@@ -42,7 +42,7 @@ export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], 
 // ---------------------------------------------------------------- the end of a turn, for both
 function judge(s) {
   if (s.over) return true
-  if (s.lights <= 0) s.over = 'lost'; else if (s.him.lights <= 0) { s.over = 'won'; say({ t: 'gone', id: 'him', at: [s.him.x, s.him.y], why: 'destroyed' }) }
+  for (const [id, q] of [['him', s.him], ['me', s]]) if (q.lights <= 0) { s.over = id === 'me' ? 'lost' : 'won'; say({ t: 'gone', id, at: [q.x, q.y], why: 'destroyed' }) }
   return !!s.over
 }
 export function match(s, weigh) {

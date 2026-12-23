@@ -8,6 +8,8 @@ import { board } from './lessons.mjs'
 import { CARDS } from './cards.mjs'
 import { WORDS } from './words.mjs'
 import { G } from '../players/game.mjs'
+import { acts } from '../board/acts.js'
+import { bodies } from '../board/future.js'
 
 const dice = (seed) => () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff }
 const press = (s, ...keys) => keys.reduce((q, key) => rules.step(q, key).state, s)
@@ -159,4 +161,12 @@ test('a flight whose way home closes is told while it can still come home, and t
     else { met.late++; assert.ok(!home(s)) }
   }
   assert.ok(Object.values(met).every((n) => n > 3), JSON.stringify(met))
+})
+
+test('a great ship that is lost, his or hers, is told as the last thing of the turn and lies there afterwards', () => { // the lead and two players, 2026-12-23: a beaten captain was simply gone, and her own end was not told at all
+  for (const who of ['him', 'me']) {
+    const s = rules.start(3, 'match.headlong'), h = s.him, [a, b] = who === 'him' ? [s, h] : [h, s]; s.helm = null; s.rubble = []; a.face = 0; b.face = 1; b.x = a.x + 6; b.y = a.y; b.lights = 1; b.still = 2 // one bow goes into the other's side
+    const before = press(s, 'his'), { state, events } = rules.step(before, 'end'), told = acts(events, bodies(rules.see(before)))
+    assert.equal(rules.over(state), who === 'him' ? 'won' : 'lost'); assert.deepEqual([told.at(-1).do, told.at(-1).id], ['dies', who]); assert.ok(bodies(rules.see(state)).some((q) => q.id === who && q.hull <= 0))
+  }
 })

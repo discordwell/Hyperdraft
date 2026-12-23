@@ -142,7 +142,7 @@ The same as before. **Whatever he or a ship of his does carries `his: 1`, and he
 | `hit { ..., side, armor }` | on a great ship: which side, and how much of `n` its armor has taken. `dmg` is what the hull lost |
 | `ram { by, to, side, dmg, cost, swings }` | `swings`: which way the bow that rams was coming round, 0 for straight on, first the one that rams (for `both`: hers, his). `by: 'both'` for bow against bow. A `shove { id: 'me' or 'him' }` follows for the one that was hit |
 | `gone { why: 'crushed' }` | a small ship lay in the way of the other great ship |
-| `gone { id: 'him', why: 'destroyed' }`, `away` | the end of a match |
+| `gone { id: 'him' or 'me', why: 'destroyed' }`, `away` | the end of a match. The board shows the first as the act `dies`, and what is left of the ship stays |
 | `taken { bay, card }` | a Boarding Pod has a bay: it is out of the match (`shut: 'taken'`) with what lay in it. `bay: null`: it was one of his ships |
 
 ### End turn in a match

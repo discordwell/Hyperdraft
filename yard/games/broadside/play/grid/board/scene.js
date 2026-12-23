@@ -187,7 +187,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   // ------------------------------------------------ who stands where
   const kindOf = (b) => (b.id === 'me' ? 'her' : b.id === 'him' || b.great ? ship.shipOf(b.great) : boats.OF[b.kind] ?? kinds[b.kind]?.piece ?? (METRES[b.kind] ? b.kind : 'corvette'))
   const cut = (p) => { p.act = null; p.held = null; p.queue = Promise.resolve(); p.rate = 1 }
-  const rest = (b) => { const [x, z] = flat(b.at); return { x, z, turn: face(b.face), hurt: b.hullMax ? (ship.has(kindOf(b)) ? 1 : 0.8) * (1 - b.hull / b.hullMax) : 0, run: 0, sunk: false } }
+  const rest = (b) => { const [x, z] = flat(b.at); return { x, z, turn: face(b.face), hurt: b.hullMax ? (ship.has(kindOf(b)) ? 1 : 0.8) * (1 - b.hull / b.hullMax) : 0, run: 0, sunk: ship.has(kindOf(b)) && b.hull <= 0 } }
   function put(b) {
     const kind = kindOf(b); let p = on.get(b.id); if (p?.kind === kind) return p
     if (p) drop(p) // another fight, and another ship by the same number
@@ -329,6 +329,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       else if (a.do === 'push') { for (const w of a.with) carry(w.id, w.to, 0, 0.35); does(0.35); await wait(0.5) }
       else if (a.do === 'held') await wait(0.25)
       else if (a.do === 'new') { if (a.bay >= 0) ship.leaves(on.get(a.of), a.bay); const q = put(a.piece), h = rest(a.piece), [cx, cz] = [h.x - Math.cos(h.turn) * S, h.z - Math.sin(h.turn) * S]; pose(q, h); go(q, 'launch', { from: [cx, cz], to: [h.x, h.z] }); await wait(list[i + 1]?.do === 'new' ? 0.12 : 0.4) }
+      else if (a.do === 'dies' && big) { hurt.take(p, ship.dies(p), { n: 4 }); jolt(0.6); await wait(ship.DIES); if (live()) say('gone', { t: 'gone', id: a.id, why: 'destroyed' }) } // it breaks, and what is left of it stays
       else if (a.do === 'gone' && p) { const f = p.at0.turn; go(p, 'move', { to: [p.at0.x + Math.cos(f) * S, p.at0.z + Math.sin(f) * S] }); await wait(0.3); if (!live()) return; drop(p); on.delete(a.id) }
       else if (a.do === 'order') { say('order', a); if (a.is !== 'given') await wait(0.18) }
       await goes
