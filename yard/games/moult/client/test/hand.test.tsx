@@ -16,6 +16,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import type { HandLaid as Laid, Measure } from "../hand/lay.ts";
 import { phoneNeeds } from "../hand/Entry.tsx";
+import { OVER_A_FOE } from "../hand/Dragged.tsx";
 import { saysMore } from "../hand/figures.ts";
 import { CLOSE_X, LINE, NAME_PX, SLIP, WORDS_PX, closeName, layEntries, lifted, linesOf, longName, nameAt, slipLies, wordsFrom } from "../hand/lay.ts";
 import { measure } from "../hand/measure.ts";
@@ -46,9 +47,12 @@ const fightOf = (caseId: string) => {
   return encounterOf(core.observe(game, state))!;
 };
 
-function pageOf(ids: readonly string[], energy: number, form: Form, size: { readonly w: number; readonly h: number }): string {
+const storeOf = (ids: readonly string[], energy: number) => {
   const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer });
   store.loadFixture(holding(ids, energy));
+  return store;
+};
+function pageOf(ids: readonly string[], energy: number, form: Form, size: { readonly w: number; readonly h: number }, store = storeOf(ids, energy)): string {
   const at = boxFor(size, form, client.fillsWindow);
   if (!at.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: at.box })));
@@ -166,6 +170,24 @@ describe.each([[1366, 768], [1440, 810], [1728, 934]])("a slip at %i px", (w, h)
       }
     }
   });
+});
+
+// Taken up while the last blow was told, a card said "34 → 37": it counted from before that blow (a film, 2026-12-23).
+it("a card taken up while a blow is told says what it leaves after both", () => {
+  const ids = ["cut", "cut"], store = storeOf(ids, 3), healths = () => encounterOf(store.getSnapshot().obs)!.enemies.map((e) => e.hp);
+  const cut = (uid: number) => store.getSnapshot().legal.find((l) => l.action.t === "play" && (l.action.card as unknown as number) === uid)!;
+  const before = healths()[0]!;
+  store.send({ kind: "act", key: cut(1).key });
+  store.send({ kind: "local", msg: { t: "aim", card: 2 } } as never);
+  const page = pageOf(ids, 3, "desk", { w: 1728, h: 934 }, store), after = 2 * healths()[0]! - before;
+  expect(store.getSnapshot().model.shown).not.toBe(store.getSnapshot().obs);
+  expect(after).toBeLessThan(before);
+  expect(/data-region="play-says"[^>]*>\d+ → (\d+)/.exec(page)?.[1]).toBe(String(after));
+});
+
+// Held over a foe it lay on his sign, high as it was (2026-12-23): it is as high as its square, and its name stands beside that.
+it("a card held over a foe is its cost and its whole name", () => {
+  expect(ALL.map((c) => `${c.name}+`).filter((name) => closeName(name, OVER_A_FOE.w, { beside: true, lines: 2 }, measure).lines > 2)).toEqual([]);
 });
 
 describe("what an entry says that has no room for its words", () => {
