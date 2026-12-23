@@ -54,9 +54,9 @@ export const HEADS: Readonly<Record<string, readonly [number, number, number]>> 
   lamplighter: [0.42, 0.15, 0.06],
   masked_guest: [0.54, 0.11, 0.075],
   usher: [0.51, 0.11, 0.075],
-  hollow_man: [0.53, 0.11, 0.075],
   guest_from_below: [0.46, 0.11, 0.075],
-  pale_crawler: [0.13, 0.68, 0.12],
+  // He has no face: the disc holds the whole skull.
+  pale_crawler: [0.212, 0.6, 0.29],
   // Read again on the boss's idle by eye on a 0.05 grid (Her Mark 4c, W13): the old disc stood left of his face.
   ashworth: [0.335, 0.125, 0.06],
   vail: [0.41, 0.18, 0.065],

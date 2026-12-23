@@ -39,9 +39,24 @@ export function changed(from: string, to: string): readonly Piece[] {
     else if (j < b.length && (i >= a.length || both[i]![j + 1]! >= both[i + 1]![j]!)) put(b[j++]!, "new");
     else put(a[i++]!, "gone");
   }
-  // A space alone between two changes belongs to them.
-  for (let k = 1; k < out.length - 1; k++) if (out[k]!.as === "same" && /^\s+$/.test(out[k]!.text) && out[k - 1]!.as !== "same" && out[k + 1]!.as !== "same") out[k]!.as = out[k - 1]!.as === "new" || out[k + 1]!.as === "new" ? "new" : "gone";
-  // Words gone beside words that are new were changed into them, and the new ones say it, as one piece.
-  const told = joined(out);
-  return joined(told.filter((p, k) => p.as !== "gone" || (told[k - 1]?.as !== "new" && told[k + 1]?.as !== "new" && p.text.trim() !== "")));
+  // Changes with no more than a space of both between them are one change. Its new words, and every space `to` has among
+  // them, say it as one piece; the words gone were changed into them, and are told only where nothing new stands there.
+  // Regression (2026-12-23): "by a third of its" into "by half its" lost the space, and read "by halfits".
+  const told: Piece[] = [];
+  for (let k = 0; k < out.length; ) {
+    if (out[k]!.as === "same") {
+      told.push(out[k++]!);
+      continue;
+    }
+    let end = k + 1;
+    while (end < out.length && (out[end]!.as !== "same" || (/^\s+$/.test(out[end]!.text) && end + 1 < out.length))) end++;
+    const change = out.slice(k, end);
+    const text = (of: readonly Piece[]): string => of.map((p) => p.text).join("");
+    const [all, stands] = [text(change), text(change.filter((p) => p.as !== "gone"))];
+    if (change.some((p) => p.as === "new")) told.push({ text: stands, as: "new" });
+    else if (stands !== "") told.push({ text: all.trimEnd(), as: "gone" }, { text: stands, as: "same" });
+    else if (all.trim() !== "") told.push({ text: all, as: "gone" });
+    k = end;
+  }
+  return joined(told);
 }

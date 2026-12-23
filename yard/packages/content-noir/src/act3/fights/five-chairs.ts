@@ -81,7 +81,7 @@ export const fiveChairs: Fight = {
     {
       opens: true,
       def: { id: leadId("a3_51_five_chairs"), act: 3, kind: "pool", title: "Five Chairs", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [...BALL_EXHIBITS] },
-      says: "He takes a shave at the Harrow Club before the ball. They put a towel on you. They all look the same.",
+      says: "Ashworth takes his shave at the Harrow Club, mister. Under the towels they all look the same.",
       by: "bust/dot",
       story: { channel: "phone", circles: ["hill"] },
     },
@@ -89,8 +89,7 @@ export const fiveChairs: Fight = {
   spot: { district: "crown_hill", spot: [0.74, 0.22] },
   story: {
     speaker: "bust/dot", knows: ["hill", "press"],
-    cracked: ["You were in a barber's an hour, mister, and you still need a shave."],
-    passed: ["The Harrow Club wants its towels back, mister."],
+    cracked: [],
     hands: {},
   },
 };

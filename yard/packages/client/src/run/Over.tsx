@@ -16,9 +16,14 @@
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (no continue after a loss).
 
+import type { ReactNode } from "react";
+import type { RunView } from "@yard/core";
+import { WALKED_DOWN } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
-import { resolveAsset } from "../shared/assets/resolve.ts";
+import { castFigure, resolveAsset } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
 import { useFrameNow } from "../shared/layout/phone.ts";
 import { spare } from "../shared/layout/screens.ts";
 import { WonOnHard } from "./Bench.tsx";
@@ -36,6 +41,46 @@ function Shorthand() {
         <path key={d} d={d} fill="none" stroke="var(--paper)" strokeWidth={1.8} strokeLinecap="round" opacity={0.85} />
       ))}
     </svg>
+  );
+}
+
+/** One face of the run's end and its name. */
+function EndFace(props: { readonly name: string; /** What it means that they are here, in their tooltip. */ readonly line?: string; readonly children: ReactNode }) {
+  const tip = useTip({ page: null, title: props.name, line: props.line ?? "" });
+  return (
+    <figure {...(props.line === undefined ? {} : tip)} className="end-face">
+      {props.children}
+      <figcaption>{props.name}</figcaption>
+    </figure>
+  );
+}
+
+/** Who finished him, or whoever walked down the hill with him: their faces and names. Nobody where the run has nobody to show. */
+function EndPeople(props: { readonly won: boolean; readonly run: RunView }) {
+  const store = useStore();
+  const by = useSnap().profile.beatenBy;
+  const phone = useFrameNow()?.form === "phone";
+  const { won, run } = props;
+  const home = won ? WALKED_DOWN.filter((w) => run.flags.includes(w.flag)) : [];
+  if (home.length > 0)
+    return (
+      <div className="end-people" data-region="end-people">
+        {home.map((w) => (
+          <EndFace key={w.flag} name={w.name} {...(run.flagMeanings[w.flag] === undefined ? {} : { line: run.flagMeanings[w.flag]! })}>
+            <PersonFace person={w.who} act={run.act} size={phone ? 44 : 96} />
+          </EndFace>
+        ))}
+      </div>
+    );
+  if (won || by === undefined) return null;
+  const name = by.cast ?? store.game.content.enemies[by.enemy as keyof typeof store.game.content.enemies]?.name;
+  if (name === undefined) return null;
+  return (
+    <div className="end-people" data-region="end-people">
+      <EndFace name={name}>
+        <EnemyFace enemy={castFigure(by.enemy, by.cast, []) ?? by.enemy} act={run.act} size={phone ? 84 : 200} ring="var(--mark)" />
+      </EndFace>
+    </div>
   );
 }
 
@@ -66,6 +111,7 @@ export function Over() {
           )}
           <h1 style={{ fontSize: "calc(var(--fs-title) * 0.9)", lineHeight: 0.95 }}>{won ? "You won." : "You lost."}</h1>
           <EndCount end={snap.runEnd} />
+          <EndPeople won={won} run={run} />
           {/* Room 9's win (R9): Strand beside his portrait squaring the statement, no name under it (BUILD-WORDS W10). */}
           {won && strand !== null && (
             <div data-region="strand" className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>

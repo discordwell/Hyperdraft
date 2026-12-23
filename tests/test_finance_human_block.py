@@ -1,7 +1,6 @@
 """A person's block reaches the engine in the shape the board sends.
 
-The Finance board declares blocks as a list of ``{attacker_id, blocker_id}``
-(``useFinanceGame.declareBlockers``), which is how
+Blocks are declared as a list of ``{attacker_id, blocker_id}``, which is how
 ``PlayerActionRequest.blockers`` is typed. The server read the field only when
 it was a dict, so every block a person declared became "no blocks" and the
 attacker hit the Capital Reserve. The test plays a real match made by the

@@ -17,14 +17,14 @@ import type { PhoneFightLayout } from "./fight.tsx";
 // ---- the run bar -------------------------------------------------------------------------------------------------
 
 /** What the bar holds at the moment: a rest just taken, the keepsakes held, the keepers' count, the ore's metals, the run's deal. */
-export type BarNeeds = { readonly rested: boolean; readonly keepsakes: number; readonly keepers: boolean; readonly ore: number; readonly deal: boolean };
+export type BarNeeds = { readonly found?: boolean; readonly rested: boolean; readonly keepsakes: number; readonly keepers: boolean; readonly ore: number; readonly deal: boolean };
 
 /**
  * Each bar item's width on a phone: its glyph (18) and its number at 13 px, a finger wide at least. Health holds
  * "999/999". The keepsakes fold to one chip (the first one's picture and "+N"); a tap lists them all. The ore folds to
  * one chip too (`oreFolded`) when the bar has no room for a chip a metal.
  */
-export const BAR_ITEM = { health: 88, rested: 52, gold: 56, keepsakes: 56, keepers: 56, deal: TAP, depth: 56, ore: 48, oreFolded: 64, deck: 56, stats: TAP, rules: TAP, settings: TAP } as const;
+export const BAR_ITEM = { health: 88, rested: 52, gold: 56, keepsakes: 56, keepers: 56, deal: TAP, depth: 56, ore: 48, oreFolded: 64, found: 52, deck: 56, stats: TAP, rules: TAP, settings: TAP } as const;
 /** Between two of the bar's items (phone/bar.tsx `PHONE_BAR_CSS` sets it; the shell's own gap is a desk's). */
 export const BAR_GAP = 4;
 
@@ -42,6 +42,7 @@ export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolde
   const right = (fold: boolean, depth: boolean): [string, number, Part["kind"]][] => [
     ...(depth ? ([["depth", BAR_ITEM.depth, "explain"]] as [string, number, Part["kind"]][]) : []),
     ...(fold ? ([["ore", BAR_ITEM.oreFolded, "explain"]] as [string, number, Part["kind"]][]) : Array.from({ length: need.ore }, (_, i): [string, number, Part["kind"]] => [`ore ${i}`, BAR_ITEM.ore, "explain"])),
+    ...(need.found === true ? ([["found", BAR_ITEM.found, "explain"]] as [string, number, Part["kind"]][]) : []),
     ["deck", BAR_ITEM.deck, "control"],
     ["stats", BAR_ITEM.stats, "control"],
     // The shell's own two, last (RunBar.tsx): the "?" was left out of this sum, and a bar with a deal's mark, keepsakes and
@@ -485,10 +486,15 @@ export type EventNeeds = {
   readonly choices: readonly { readonly label: string; readonly line: string | null }[];
   /** A choice taken: the page says what came of it, and Go on. */
   readonly chose: boolean;
+  /** What the choice taken gave, over Go on: a keepsake with its words, a card, or marks of what is counted; absent, nothing. */
+  readonly gave?: keyof typeof GAVE_H;
   /** The words under the picture: its way in, or what came of the choice. */
   readonly text: string;
   readonly leftover: number;
 };
+
+/** How tall what an event gave stands on its page, where the room has it: a card as tall as the desk's. */
+export const GAVE_H = { keepsake: 104, card: 212, marks: TAP } as const;
 
 /** The event's picture at most: the voxel vignettes' own shape, two wide to one high (views.tsx `EVENT_ART`). */
 export const EVENT_ART_MOST = { w: 312, h: 156 } as const;
@@ -508,7 +514,7 @@ export function choiceH(c: { readonly label: string; readonly line: string | nul
 /**
  * An event (the lane's A4 r3 page, views.tsx `EventPage`) on a phone: at the left its keeper and its name over its
  * picture, and under the picture its way in (or what came of the choice taken), scrolling where it runs long; at the
- * right its choices, each a button holding its label and what it costs and gives, or Go on once one is taken; the
+ * right its choices, each a button holding its label and what it costs and gives, or what the one taken gave and Go on; the
  * leftover actions at the right's foot. Choices the room cannot hold scroll in it (`choicesScroll`).
  */
 export function phoneEventLayout(size: Size, need: EventNeeds): Page & { readonly choicesScroll: boolean; readonly textScrolls: boolean } {
@@ -528,8 +534,11 @@ export function phoneEventLayout(size: Size, need: EventNeeds): Page & { readonl
   const textScrolls = wrap(need.text, 13, text.w).lines * lineH(13) > text.h + 0.5;
   const room = over(right, ways);
   let choicesScroll = false;
-  if (need.chose) parts.push(part("go on", "control", { x: right.x, y: right.y, w: Math.min(GO_ON_W, right.w), h: TAP }, { px: 14 }));
-  else {
+  if (need.chose) {
+    const high = need.gave === undefined ? 0 : Math.min(GAVE_H[need.gave], room.h - TAP - GAP);
+    if (high > 0) parts.push(part("gave", "explain", { x: right.x, y: right.y, w: right.w, h: high }));
+    parts.push(part("go on", "control", { x: right.x, y: right.y + (high > 0 ? high + GAP : 0), w: Math.min(GO_ON_W, right.w), h: TAP }, { px: 14 }));
+  } else {
     parts.push(part("choices", "area", room));
     let y = room.y;
     for (let i = 0; i < need.choices.length; i++) {
@@ -714,38 +723,7 @@ export function phoneNightLayout(size: Size, need: { readonly cards: number; rea
 /** Its Back's width. */
 const NIGHT_BACK_W = 96;
 
-// ---- the ending, the title ------------------------------------------------------------------------------------------
-
-/**
- * The ending's slab (views.tsx `Ending`): the heading, what the run did to his wins in a row, the counts (or what took
- * Wren and the depth), the one press to the next run, and the other ways on beside each other under it.
- */
-export function phoneEndingLayout(size: Size, need: { readonly counts: number; readonly lost: boolean }): Page {
-  const w = Math.min(size.w - 4 * SIDE, 640);
-  const gap = 8;
-  const h = 10 + lineH(26) + gap + lineH(15) + gap + TAP + gap + TAP + 10 + TAP + 10;
-  const slab: Rect = { x: Math.round((size.w - w) / 2), y: Math.round(BAR_H + (size.h - BAR_H - h) / 2), w, h };
-  const parts: Part[] = [part("slab", "area", slab)];
-  let y = slab.y + 10;
-  /** Parts side by side in the middle of the slab, each by its name and width. */
-  const across = (role: "explain" | "control", px: number, items: readonly (readonly [string, number])[], between: number): void => {
-    let x = Math.round(slab.x + (w - items.reduce((a, [, iw]) => a + iw, 0) - (items.length - 1) * between) / 2);
-    for (const [name, iw] of items) {
-      parts.push(part(name, role, { x, y, w: iw, h: TAP }, { in: "slab", px }));
-      x += iw + between;
-    }
-  };
-  parts.push(part("heading", "words", { x: slab.x + 16, y, w: w - 32, h: lineH(26) }, { in: "slab", px: 26 }));
-  y += lineH(26) + gap;
-  parts.push(part("wins in a row", "words", { x: slab.x + 16, y, w: w - 32, h: lineH(15) }, { in: "slab", px: 15 }));
-  y += lineH(15) + gap;
-  across("explain", 18, need.lost ? [["took", 200], ["depth", 64]] : Array.from({ length: need.counts }, (_, i) => [`count ${i + 1}`, 64] as const), 8);
-  y += TAP + gap;
-  across("control", 14, [["again", 400]], 10);
-  y += TAP + 10;
-  across("control", 14, need.lost ? [["choose how hard", 220], ["to title", 220]] : [["choose how hard", 220], ["credits", 110], ["to title", 220]], 10);
-  return { size, parts };
-}
+// ---- the title --------------------------------------------------------------------------------------------------------
 
 /**
  * The title's h1 on a phone (theatre.tsx's `.mine-title h1` is 70 px on the desk): "The King Below" in Georgia's black

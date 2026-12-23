@@ -33,14 +33,14 @@ def built(folder: Path, gid: str, files: dict | None = None, **entry) -> Path:
     return folder
 
 
-def put(shelf: Path, gid: str, files: dict | None = None, *, commit: str = "aaaaaaaa", art: str | None = None, note: str | None = None, **entry) -> str:
+def put(shelf: Path, gid: str, files: dict | None = None, *, commit: str = "aaaaaaaa", art: str | None = None, note: str | None = None, news: dict | None = None, **entry) -> str:
     """Publishes a build of ``gid`` in ``shelf`` and returns its version."""
     shelf.mkdir(parents=True, exist_ok=True)
     incoming = shelf / ".incoming"
     incoming.mkdir(exist_ok=True)
     copy = incoming / f"test-{gid}"
     build = built(copy / "build", gid, files, **entry)
-    said = published.described(build, {"id": gid, "commit": commit, "art": art, "note": note, "date": "2026-12-21T00:00:00+00:00"})
+    said = published.described(build, {"id": gid, "commit": commit, "art": art, "note": note, "news": news, "date": "2026-12-21T00:00:00+00:00"})
     published.write(copy / "version.json", said)
     published.take(shelf, gid, said["row"]["version"], copy)
     return said["row"]["version"]

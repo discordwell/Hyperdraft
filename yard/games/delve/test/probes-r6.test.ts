@@ -121,9 +121,10 @@ describe("F4: a spike's ring is said as the noise tuning sets it", () => {
 
   it("F4: under ring-and-a-half, Struck Lode's falling ore is not said to be heard as dug ore is", () => {
     const lode = pack.content.cards[kindId("lode")] as CardDef;
-    // A3 r2 (the true-text C5): the loose ore's noise is said with the loose ore.
-    expect(cardText(pack, lode, 1)).toContain("loose each fire, which makes 1 noise.");
-    expect(cardText(ring, lode, 1)).toContain("loose each fire, which makes 1.5 noise.");
+    // 2026-12-23, as asked for shorter words: the loose ore's noise is the tip's of "Shake 1 ore loose" (wiki/terms.ts),
+    // so the card says none that a variant would make untrue.
+    expect(cardText(pack, lode, 1)).toContain("Shake 1 ore loose.");
+    expect(cardText(ring, lode, 1)).not.toMatch(/\bnoise\b/i);
     expect(cardText(ring, lode, 1)).not.toContain("as dug ore");
   });
 });

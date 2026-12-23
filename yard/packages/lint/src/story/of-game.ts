@@ -103,10 +103,10 @@ async function shownPictures(game: Game, files: ReadonlySet<string> | null): Pro
 
 /** The telling a pack exports (the first game's `noirStory`), as far as the story checks read it. */
 type Told = {
-  readonly cases?: readonly { readonly case: string; readonly speaker: string; readonly cracked: readonly string[]; readonly answer?: { readonly speaker: string; readonly line: readonly string[] } }[];
+  readonly cases?: readonly { readonly case: string; readonly speaker: string; readonly cracked: readonly string[] }[];
 };
 /** A lead card's words as the pack's client draws them: its corner's face (a bust, or a thing) and its one speech. */
-type CardWords = (told: Told, lead: string, act: number, scene: null) => { readonly corner: string | null; readonly says: readonly string[] };
+type CardWords = (lead: string, scene: null) => { readonly corner: string | null; readonly says: readonly string[] };
 
 /** Who says a line of the telling, by the face beside it: a bust is its person's (`bust/ida` is Ida); any other picture is the screen's. */
 const faceOf = (key: string): string => (key === "augie" ? "augie" : key.startsWith("bust/") ? key.slice("bust/".length) : "narrator");
@@ -135,12 +135,12 @@ export function contentOf(game: Game, gameId: string, bible: Story | null): Prom
         // by its lead card, whose speech the pack's own `cardWords` gives as its client draws the card (W5), and left by its
         // close (W6). The content reader takes the way in from these and from the fight's first frame.
         const cardWords = typeof mod["cardWords"] === "function" ? (mod["cardWords"] as CardWords) : null;
-        const leads = Object.values(game.content.leads as Readonly<Record<string, { readonly id: string; readonly act: number }>>);
+        const leads = Object.values(game.content.leads as Readonly<Record<string, { readonly id: string }>>);
         telling = {
-          cases: Object.fromEntries((told.cases ?? []).map((c) => [c.case, { close: { by: faceOf(c.speaker), text: c.cracked.join(" ") }, ...(c.answer === undefined ? {} : { answer: { by: faceOf(c.answer.speaker), text: c.answer.line.join(" ") } }) }])),
+          cases: Object.fromEntries((told.cases ?? []).map((c) => [c.case, { close: { by: faceOf(c.speaker), text: c.cracked.join(" ") } }])),
           cards: Object.fromEntries(
             leads.flatMap((l) => {
-              const w = cardWords?.(told, l.id, l.act, null);
+              const w = cardWords?.(l.id, null);
               return w === undefined || w.says.length === 0 ? [] : [[l.id, { by: w.corner === null ? "narrator" : faceOf(w.corner), text: w.says.join(" ") }] as const];
             }),
           ),
