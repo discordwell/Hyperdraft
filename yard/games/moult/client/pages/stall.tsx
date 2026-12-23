@@ -73,7 +73,7 @@ export function Stall(props: { readonly box: Props["box"]; readonly act: number;
       </div>
       {at.pask !== null && <img className="m-pask" src={PASK} alt="" aria-hidden="true" draggable={false} style={{ left: px(at.pask.x), top: px(board - at.pask.h), height: px(at.pask.h + 4) }} />}
       <div className="m-board" aria-hidden="true" style={{ left: px(at.x + edge), width: px(at.w - 2 * edge), top: px(board), height: px(at.thick), backgroundImage: `url("${BOARD}")` }} />
-      <svg className="m-cord" data-sags="" aria-hidden="true" viewBox={`0 0 ${LEAF.w} 100`} style={{ width: px(LEAF.w), height: px(100), transformOrigin: `0 ${px(at.cord)}px` }}>
+      <svg className="m-cord" data-sags="" aria-hidden="true" viewBox={`0 0 ${at.x + at.w} 100`} style={{ width: px(at.x + at.w), height: px(100), transformOrigin: `0 ${px(at.cord)}px` }}>
         {[[phone ? 4 : 6.4, INK.iron] as const, [phone ? 2 : 3.4, CORD] as const].map(([w, c]) => <path key={c} d={`M${at.x + edge} ${at.cord}Q${mid} ${at.cord + 2 * at.sag} ${at.x + at.w - edge} ${at.cord}`} fill="none" stroke={c} strokeWidth={w} />)}
       </svg>
       {cards.map((w, i) => {
