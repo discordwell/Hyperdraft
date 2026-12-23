@@ -6,6 +6,13 @@ do not come from this page and do not change for it: the ids in the code (`kettl
 Medium-hard science fiction. Nobody in it is joking. If a thing would make
 sense in a kitchen, an office or a harbour, it does not belong.
 
+## The premise
+
+The owner's words, 2026-12-23: "the in-universe premise is that humans, being peerless bioengineers, instead of accepting that space was just hostile to life and zero-gravity hard vacuum industry was either
+going to be brutally dangerous or left to robots, decided to lock in and harden the fuck up."
+
+So people met the hardest place there is, and changed themselves for it. That is true of everybody in this game, of her most of all. No page explains it; whoever has seen three people of ours can feel it.
+
 ## Six facts
 
 1. **Every ship has a shield, and so has she** (asked for so, 2026-12-22). A shield stops whatever comes fast and lets through whatever
@@ -41,6 +48,9 @@ Some of us went further and went in together. **She** is one of those: a freight
 tendon and skin, larger than anything of the same strength. Anybody in her could step out tomorrow and be
 one person again, with knees. Hardly anybody does. A body of ours is flesh: skin, muscle, tendon, bone, membrane, vessel, gland, tubes, and machines taken into tissue.
 **No shells, no claws, no pincers, no insects, no crabs**: that is another game's.
+**She is a whale who carries cargo and has arms like harbour cranes,** and nothing of her looks put together out of human bodies (the owner, 2026-12-23: "I don't like the 'human bodies making up the ship' aesthetic."). Her arms grow
+out of her back in one piece with her, massive at the root, her own hide down to the wrist; only from there on is it a hand. At rest an arm stands, the elbow high, the hand hanging, ready. Whoever guards a rib does it from below, the
+forearm along her flank. In her ribs lies cargo and nothing else: whoever travels with her is a guest, and is shown beside her, never as a part of her.
 
 **How a person of ours is thought out.** The owner's words, 2026-12-23; the people and the word in them stay as they are: "some people are going
 to go for efficiency, like Doctor Weight (a xenosurgeon who has extremely precise fingers). A few terratos, people who have adapted themselves to
@@ -54,11 +64,18 @@ with feathers, the guy in a suit with wolf fur instead of hair, flexible feet. T
   that run in a slow spiral round sleeve and leg, gathered at wrist and ankle because there is often no down, soft boots with a parted toe. No buttons, zips, lapels, caps or aprons with strings.
   An old fashion of ours, worn for style, is a good joke once; it belongs to the wolf, Maud and the Abernathys.
 - **For the work:** one thing done very well, and thought through (ears, arms, eyes, fingers); the rest of the person quite ordinary.
-- **Terratos**, a few. The owner, 2026-12-23: "Terratos should be like a humanoid ball of tentacles; it's still a person but it's deeply inhuman and would be real biohorror if they
-  weren't having a good time." A living knot of dozens of tentacles, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, a human face deep in the
-  coils. At home in weightlessness and nowhere else; dockers, riggers, movers. Visibly having the time of their life, and the best company aboard.
-  The owner, 2026-12-23: "Terratos are meant for zero gravity so the whole thing with tentacles is that they're better for moving around in space!" So one always sees one of them *moving*: shoving off,
-  swinging from hull to hull, holding on to three things and catching a fourth. And no two alike: Norm has four enormous arms, Ulla seven long thin ones, the warden hundreds of fine ones.
+- **What is strange makes sense, and is ordinary here** (2026-12-23, said of the terratos and true of everybody): a change is for what somebody does, nobody aboard looks twice at it, and it is best seen while they do something ordinary with it.
+- **Terratos**, a few: people who had themselves rebuilt for heavy work in hard vacuum and free fall. The owner's words, 2026-12-23, and they take the place of what stood here before (a ball of tentacles):
+  "It has to make sense; they have bodies and mouths and eyes all over (remember they are bioengineered for zero gravity, the people who choose to become terratos are the same blue collar dudes who would be buying
+  a F150 with their first roofing paycheck." "They *are* offputting to our normal human eyes. They look kinda like lovecraftian horrors! In the context of this world they are completely normal and we should make an
+  effort to show them doing ordinary human things. Sitting at a table playing cards is a perfect example." "They should be drawn with an eye for toughness and efficiency." "A human face on a terrato body is fine";
+  "terratos take a variety of forms, some more recognizably human than others."
+  - **The build is the work.** Little Norm is a pusher: short, square, all shoulder, a human face set deep between them. Ulla is a rigger: long, lean, no face, all reach. Fourth Gate was a gatekeeper: broad and flat as a round
+    door, ridged like a bulkhead, five mouths. Bernadette is a lifter: a barrel, two tentacles far thicker than the others, a human face.
+  - **Tough and efficient, nothing for show.** Hide like a tyre, with tread where it grips; eyes on every side, because a load can come from anywhere, under lids that shut airtight, one of them at the tip of a thin
+    tentacle to look round corners with; fins that give off heat. Always at home in weightlessness: braced, reaching, holding on to one thing and handling another.
+  - **What they do is what everybody does,** with one true small detail: cards after the shift, a shower with a dainty pink bottle, a bedtime story, lunch with the crew. One hand of cards each, one lunch each.
+  - **Nobody in the game ever finds one of them strange,** and no sentence of ours does: no joke about monsters, none about machines.
 - **A person is no bust.** The owner, 2026-12-23, of the pictures: "Give me some different shots, different angles, slightly different styles. person facing the camera and smiling is fine as a default but it can't just be that."
   So every picture that is ordered says from where one looks, in which moment and in which light, and the list is laid out as a table first; where a column says the same more than four times, it is changed.
   A picture may be tall, wide or square, somebody may hang into it from above, be seen from behind or be small in a large place, and the page gives way to the picture.
