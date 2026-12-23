@@ -237,6 +237,24 @@ export function zineSize(map: MapFacts, room: { readonly w: number; readonly h: 
 const ZINE_MOST = { w: 1400, h: 640 } as const;
 
 /**
+ * Where a page of `size` is scrolled to in a `box` smaller than it: the middle of the ways `open` and of where she stands,
+ * so they're in sight together (T7 r6, looker-screen 1: brought to the first way open alone, three of four ways open and
+ * her stop were out of the box at 750 by 340). Where the box can't hold them all the ways come before her stop, and the
+ * highest of them is whole: the box says that it holds more below (`ScrollMore`), and says nothing of what is above it.
+ */
+export function zineScroll(map: MapFacts, open: readonly string[], size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }): { readonly x: number; readonly y: number } {
+  const g = zineGeometry(map, size.w, size.h, game, true);
+  const spots = (ids: readonly string[]) => ids.map((id) => g.at(id));
+  const span = (ps: readonly { readonly y: number }[]) => Math.max(...ps.map((p) => p.y)) - Math.min(...ps.map((p) => p.y)) + g.stop * 1.2;
+  const all = [...open, ...(map.at == null ? [] : [map.at])];
+  const ps = spots(open.length > 0 && span(spots(all)) > box.h ? open : all);
+  if (ps.length === 0) return { x: 0, y: 0 };
+  const mid = (of: "x" | "y"): number => (Math.min(...ps.map((p) => p[of])) + Math.max(...ps.map((p) => p[of]))) / 2;
+  const heads = map.stops.filter((s) => open.includes(s.id)).map((s) => g.at(s.id).y - g.sizeOf(s, true) / 2 - PHONE.gap);
+  return { x: Math.max(0, Math.min(size.w - box.w, mid("x") - box.w / 2)), y: Math.max(0, Math.min(mid("y") - box.h / 2, ...heads)) };
+}
+
+/**
  * The act's page in a box of `room` that scrolls both ways where the page is larger (zineSize), brought on its first
  * draw to the stops open now (else where she stands), so the ways on are in sight.
  */
@@ -246,9 +264,6 @@ function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record
   // The key stands under the page's box, whole and in the window, never along the page's foot (grid.tsx `MapKey`).
   const room = { w: props.room.w, h: Math.max(PHONE.tap, props.room.h - KEY_APART_H) };
   const size = zineSize(map, room);
-  // Brought to the middle of every stop open now and where she stands, so the ways on and her own stop are in sight
-  // together (T7 r6, looker-screen 1: brought to the first way open alone, three of four ways open and her stop were out
-  // of the box at 750 by 340).
   const focus = [...Object.keys(props.open), ...(map.at === null || map.at === undefined ? [] : [map.at])];
   const focusKey = focus.join(" ");
   const [right, setRight] = useState(false);
@@ -270,16 +285,9 @@ function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record
     if (el === null) return;
     if (placed.current !== at && focus.length > 0) {
       placed.current = at;
-      const g = zineGeometry(map, size.w, size.h, game, true);
-      // Where the box cannot hold them all, the ways on come before where she stands: a way down the hole in the street is
-      // at the page's foot, and one of the street's ways may be at its head.
-      const spots = (ids: readonly string[]) => ids.map((id) => g.at(id));
-      const span = (ps: readonly { readonly y: number }[]) => Math.max(...ps.map((p) => p.y)) - Math.min(...ps.map((p) => p.y)) + g.stop * 1.2;
-      const ways = Object.keys(props.open);
-      const ps = ways.length > 0 && span(spots(focus)) > el.clientHeight ? spots(ways) : spots(focus);
-      const mid = { x: (Math.min(...ps.map((p) => p.x)) + Math.max(...ps.map((p) => p.x))) / 2, y: (Math.min(...ps.map((p) => p.y)) + Math.max(...ps.map((p) => p.y))) / 2 };
-      el.scrollLeft = Math.max(0, Math.min(size.w - room.w, mid.x - room.w / 2));
-      el.scrollTop = Math.max(0, mid.y - el.clientHeight / 2);
+      const to = zineScroll(map, Object.keys(props.open), size, { w: room.w, h: el.clientHeight });
+      el.scrollLeft = to.x;
+      el.scrollTop = to.y;
     }
     setRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
   });

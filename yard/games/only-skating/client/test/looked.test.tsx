@@ -57,7 +57,7 @@ import { godsOfRun } from "../turn.tsx";
 import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, lineData, owing as owingRun, tricksOf } from "./pack.tsx";
 import { saidAt } from "../slice.tsx";
 import { sceneSpeakers, standIn } from "../standins.tsx";
-import { JUST_IN, WAITS_CHIP, debtChip, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
+import { JUST_IN, WAITS_CHIP, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
 import { lossLine, viewsOf } from "../views.tsx";
 import { PART_TILE } from "../shop.tsx";
 
@@ -324,7 +324,8 @@ describe("the debt's price", () => {
       }
     }
     expect(termsOf(game)["debt"]).toContain("Bailiff");
-    expect(debtChip({ places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "Land 4 spins in one line." }], letGo: 0, seen: [], waits: [], line: null })!.tip).toContain(means);
+    const owes = tagsWith(page(frame("line-counter")), "data-region").find((t) => t.value === "debts")!;
+    expect(unescape(owes.tag)).toContain(means);
   });
 });
 
