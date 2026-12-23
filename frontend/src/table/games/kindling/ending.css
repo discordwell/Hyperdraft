@@ -3,7 +3,7 @@
 .kin-end > * { position: absolute; left: var(--x); translate: -50% 0; }
 .kin-end[data-wide][data-mood=won] { --x: 63.6%; }
 .kin-end[data-wide][data-mood=lost] { --x: 36.4%; }
-.kin-end h2 { top: calc(100% * 142 / 894); display: grid; justify-items: center; --cell: calc(min(108, 860 / var(--most)) * var(--u)); }
+.kin-end h2 { display: grid; justify-items: center; } /* on a desk Ending.tsx says where it hangs, and how large */
 .kin-garland { position: relative; display: block; width: calc(var(--all) * var(--cell)); height: calc(1.760 * var(--cell)); }
 .kin-garland + .kin-garland { margin-top: calc(-.35 * var(--cell)); }
 .kin-garland-thread { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }

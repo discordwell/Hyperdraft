@@ -2,7 +2,6 @@
 import { useRef, type CSSProperties } from 'react';
 import type { FaceProps } from '../../module';
 import { useMaybePlay } from '../../here';
-import { Painting } from '../../kit';
 import { jobOf, Lit, Pane, SCREEN, useScale } from './Pane';
 import { useFlicker } from './flicker';
 import { Gem } from './Gem';
@@ -50,24 +49,31 @@ export function Held({ id, card, edge = 'warm' }: { id?: string; card: Card; edg
   );
 }
 
-/** The painting, whole. Beside it stand its words, or under it when it is held up on its way to the table. */
-function Large({ card }: { card: Card }) {
-  return (
-    <span className="hs-large" data-kind={card.kind}>
-      <span className="hs-canvas"><Painting art={card.art} width={300} /></span>
-      {card.trap === null && card.kind !== 'hero' && <Gem kind="mana" n={card.kind === 'power' ? card.power_cost : card.cost} className="hs-cost" />}
-      {card.attack !== undefined && <Gem kind="attack" n={card.attack} className="hs-attack" quiet={card.kind === 'hero'} />}
-      <Gem kind="armor" n={card.armor} className="hs-armor" quiet label="Armor" />
-      {card.health !== undefined && <Gem kind="health" n={card.health} most={card.max_health} className="hs-health" />}
-      <span className="hs-scroll"><b>{card.name}</b>{wordsOf(card)}</span>
-    </span>
-  );
-}
-
 /** A card of theirs that is held up to be read, in units of the board: it is the pane that goes from there to its place. */
 export const UP: Record<'pane' | 'round' | 'plate', [number, number]> = { pane: [236, 307], round: [236, 236], plate: [150, 190] };
 const upOf = (card: Card) => shapeOf(card) as keyof typeof UP;
 export const upJob = (card: Card) => jobOf(card.art, upOf(card), 'cool', SCREEN, UP[upOf(card)]);
+
+/** One of yours, as it comes up out of the hand to be read. */
+export const readJob = (card: Card) => jobOf(card.art, upOf(card), 'warm', SCREEN, UP[upOf(card)]);
+
+/** Held up into the light, whole: the glass, its lead, its gems. Its words hang under it (the frame's strip where it is read, its own where it is on its way to the table). */
+function Large({ card }: { card: Card }) {
+  const shape = upOf(card), hero = card.kind === 'hero';
+  return (
+    <span className="hs-up" data-kind={card.kind} data-lit="">
+      <span className="hs-up-glass">
+        <Pane art={card.art} shape={shape} edge="warm" size={UP[shape]} />
+        {card.trap === null && !hero && <Gem kind="mana" n={card.kind === 'power' ? card.power_cost : card.cost} className="hs-cost" />}
+        {card.attack !== undefined && <Gem kind="attack" n={card.attack} className="hs-attack" quiet={hero} />}
+        <Gem kind="armor" n={card.armor} className="hs-armor" quiet label="Armor" />
+        {card.health !== undefined && <Gem kind="health" n={card.health} most={card.max_health} className="hs-health" />}
+        <Tabs card={card} />
+      </span>
+      <span className="hs-up-words"><b>{card.name}</b>{wordsOf(card)}</span>
+    </span>
+  );
+}
 
 /** In and out, s. */
 const BREATH = 2.6;

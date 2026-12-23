@@ -152,7 +152,7 @@ def ask(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
 
 def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts: dict[str, Any]) -> Happening:
     """One thing that happened inside a move (``core.tell``), as a step of its own."""
-    g, words = game.g, Words(game.g, me)
+    g, words, stands = game.g, Words(game.g, me), game
     active, name = "you" if g.active == me else "foe", facts.get("name") or words.name(source)
     by, targets, beats = active, (), ()
     if "by" in facts:
@@ -180,20 +180,42 @@ def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts:
         took = [f"{'you take' if s == me else 'they take'} {n}" for s, n in hit.items() if n]
         targets = tuple(dict.fromkeys(to for _, to, _ in facts["strikes"]))
         label = ("First strike" if facts["first"] else "Combat damage") + (": " + ", ".join(took) if took else "")
-        beats = blows(facts["strikes"], g.blk)
+        stands, dead = buried(game)
+        beats = blows(facts["strikes"], g.blk, dead, {SEATS[s]: g.life[s] for s in (me, 1 - me)})
     else:
         label = ""
-    return Happening(kind, label, board(game, SEATS[me]), by, source, targets, beats)
+    return Happening(kind, label, board(stands, SEATS[me]), by, source, targets, beats)
 
 
-def blows(strikes: tuple, blocked: dict[str, list[str]]) -> tuple[dict[str, Any], ...]:
-    """The blows of a fight, one lane after another: what the attacker does, and what those before it strike back."""
+def buried(game: DraftGame) -> tuple[DraftGame, set[str]]:
+    """The table once the blows have fallen, without those who died of them, and who they are. The core tells of the
+    blows before it takes the dead away, and a match that is over takes nobody away any more."""
+    then = game.copied()
+    h, life = then.g, then.g.life
+    h.life = [max(1, n) for n in life]
+    while D.state_based(h):
+        pass
+    h.life = life
+    return then, {i for i in game.g.bf if h.obj[i].zone != "bf" or h.obj[i].stamp != game.g.obj[i].stamp}
+
+
+def blows(strikes: tuple, blocked: dict[str, list[str]], dead: set[str], left: dict[str, int]) -> tuple[dict[str, Any], ...]:
+    """The blows of a fight, one lane after another: what the attacker does, what those before it strike back, and who
+    ``falls`` of it. ``left`` is each player's life after all of them: from the lane that is enough on, everybody who is
+    still to come goes at once, and nobody strikes a dead man one by one."""
     lane = {b: a for a, bs in blocked.items() for b in bs}
     lanes: dict[str, list] = {}
     for source, target, amount in strikes:
         lanes.setdefault(lane.get(source, source), []).append([source, target, amount])
-    return tuple({"kind": "blow", "source": hits[0][0], "targets": list(dict.fromkeys(to for _, to, _ in hits)), "blows": hits}
-                 for hits in lanes.values())
+    each = list(lanes.values())
+    for nth in range(len(each)):
+        after = [hit for hits in each[nth + 1:] for hit in hits]
+        if any(life + sum(n for _, to, n in after if to == who) <= 0 for who, life in left.items()):
+            each[nth:] = [each[nth] + after]
+            break
+    return tuple({"kind": "blow", "source": hits[0][0], "targets": list(dict.fromkeys(to for _, to, _ in hits)), "blows": hits,
+                  "falls": [to for to in dict.fromkeys(to for _, to, _ in hits) if to in dead]}
+                 for hits in each)
 
 
 def visible(g: D.Game, oid: str, me: int) -> bool:

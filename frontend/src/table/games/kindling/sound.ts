@@ -79,10 +79,8 @@ const voices: Record<string, Voice> = {
     thud(s, 0, 132, 0.12, 0.4);
     paper(s, 0.01, 0.09, 1500, 700, 0.25);
   }),
-  draw: v(150, -12, (s) => {
-    paper(s, 0, 0.1, 2700, 1000);
-    knock(s, 0, 2400, 0.3, 0.006);
-  }),
+  /** Heard more often than anything else, and so the softest of what the cards do. */
+  draw: v(110, -20, (s) => paper(s, 0, 0.08, s.vary(2100, 0.12), s.vary(1000, 0.1))),
   deal: v(740, -10, (s) => {
     for (let i = 0; i < 5; i++) {
       paper(s, i * 0.11, 0.07, 2600, 1100, 0.6);
@@ -132,6 +130,11 @@ const voices: Record<string, Voice> = {
     glass(s, 0, note('D5'), 0.42, 0.8);
     breath(s, 0, 0.3, 900, 500, 0.2);
   }, 2),
+  /** A light on its way to somebody: a breath, and one tooth of the comb, gone as it arrives. */
+  flit: v(300, -15, (s) => {
+    breath(s, 0, 0.24, s.vary(800, 0.1), 2700);
+    tine(s, 0.05, s.vary(note('A5'), 0.004), 0.2, 0.3);
+  }),
   /** A light goes out of a cup. */
   dim: v(330, -13, (s) => {
     pinched(s, 0, 0.6);
@@ -154,7 +157,7 @@ const voices: Record<string, Voice> = {
   /** The same into one of the largest: at 0.47 s. */
   tower: v(1900, -1, (s) => s.hall(1, 1700, -12, () => {
     s.chain(s.noise(0, 0.52), s.filter('bandpass', 190, 0.8, { to: 1400, at: 0, until: 0.48 }), s.swell(0, 0.43, 0.02, 0.05, 1.3));
-    for (const at of [0.06, 0.18, 0.29, 0.39]) paper(s, at, 0.1, 420, 1500, 0.7);
+    for (const at of [0.01, 0.15, 0.28, 0.39]) paper(s, at, 0.1, 420, 1500, 0.7);
     thud(s, 0.47, 86, 0.42, 1.3);
     s.burst({ at: 0.47, dur: 0.16, type: 'bandpass', freq: 900, to: 360, q: 0.6, attack: 0.001, peak: 1.3 });
     flame(s, 0.46, 0.8, 110, 0.9);
@@ -236,7 +239,7 @@ const voices: Record<string, Voice> = {
     tines(s, ['A5', 'E5'], 0.03, 0.09, 0.5, 0.4);
   }, 2),
   /** One of yours: the same, and the room is darker by it. */
-  hurt: v(1300, -1, (s) => s.hall(0.9, 900, -11, () => {
+  hurt: v(1000, -1, (s) => s.hall(0.75, 900, -11, () => {
     thud(s, 0, 98, 0.34);
     pinched(s, 0.01, 1.3);
     struck(s, { at: 0.012, f: note('Bb3'), ring: 0.5, peak: 0.35, dull: 1.5 });
@@ -360,7 +363,7 @@ type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' |
 /** Yours are heard a little to the left, where they stand, and theirs to the right. */
 const SIDE = 0.35;
 function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard>): Cue[] | undefined {
-  if (is === 'move') return step.kind === 'play' ? [{ voice: 'play' }] : /^(open|lay|feed|eat|grow|attack|promote|step_back)$/.test(step.kind) ? [] : usual;
+  if (is === 'move') return step.kind === 'play' && theirs ? [{ voice: 'play' }] : /* yours has been heard as it left the hand */ /^(open|lay|feed|eat|grow|attack|promote|step_back|play)$/.test(step.kind) ? [] : usual;
   if (!beat) {
     const passes = before.turn_of === 'you' && after.turn_of === 'foe' && !/^end/.test(step.kind); // an attack ends the turn too, without the bell
     return passes ? [{ voice: 'theirs', after: 0.15 }] : step.beats.length ? [] : undefined;

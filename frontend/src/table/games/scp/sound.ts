@@ -279,14 +279,14 @@ const rooms = {
       s.from(-0.35, () => s.air({ type: 'bandpass', freq: 480, q: 1.1, peak: 0.168, sways: { times: 5, by: 0.4, moves: 0.16 } }));
       s.from(0.45, () => s.air({ type: 'bandpass', freq: 1150, q: 1.6, peak: 0.056, sways: { times: 9, by: 0.6, moves: 0.2 } }));
       s.air({ type: 'lowpass', freq: 210, q: 0.5, peak: 0.16, sways: { times: 3, by: 0.4 } });
-      for (const [at, pan] of [[3.4, 0.7], [29, -0.6]] as const) s.from(pan, () => { for (const [late, peak] of [[0, 0.1], [0.21, 0.08], [0.5, 0.15]] as const) tube(s, at + late, peak); });
+      for (const [at, pan] of [[3.4, 0.7], [29, -0.6]] as const) s.from(pan, () => { for (const [late, peak] of [[0, 0.08], [0.21, 0.06], [0.5, 0.11]] as const) tube(s, at + late, peak); });
       s.hall(1.5, 700, -3, () => s.from(0.5, () => { for (let i = 0; i < 5; i++) boot(s, 18 + i * 0.7 + s.between(0, 0.06), 0.13 - 0.02 * i); }));
       s.from(-0.2, () => s.strew(32, (at) => bubble(s, at, s.between(260, 620), s.between(0.02, 0.08))));
       s.hall(1.8, 1500, -4, () => s.strew(16, (at) => {
         const f = s.between(680, 1500);
-        s.from(s.between(-0.8, 0.8), () => s.tone({ type: 'sine', freq: f, to: f * s.between(1.3, 1.7), at, dur: s.between(0.05, 0.1), attack: 0.003, peak: s.between(0.12, 0.38) }));
+        s.from(s.between(-0.8, 0.8), () => s.tone({ type: 'sine', freq: f, to: f * s.between(1.3, 1.7), at, dur: s.between(0.05, 0.1), attack: 0.003, peak: s.between(0.11, 0.27) }));
       }));
-      s.hall(2.4, 500, -2, () => s.strew(2, (at) => s.from(s.between(-0.7, 0.7), () => iron(s, at, s.between(130, 170), 0.8, 0.1)))); // a door, far off
+      s.hall(2.4, 500, -2, () => s.strew(2, (at) => s.from(s.between(-0.7, 0.7), () => iron(s, at, s.between(130, 170), 0.8, 0.065)))); // a door, far off
     },
   },
   /** At the doors, and near the end: what is behind the curtains can be heard. */
