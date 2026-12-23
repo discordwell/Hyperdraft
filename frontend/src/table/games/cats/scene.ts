@@ -150,8 +150,8 @@ export function overHedge(thing: HTMLElement, at: Layout, ms: number, springs: (
 const HOP_MS = 380;
 /** So far into its hop a cat is highest, ms: there its number is turned over, if it has another one now. */
 export const HOP_UP = 200;
-/** When the cat that sits at `i` of `n` hops: as your turn begins from the left to the right; where the couch has changed what they are worth (`couch`), from the couch outwards and slower, so that each is seen to get it. */
-export const hopMs = (i: number, n: number, couch: boolean): number => (couch ? (n - 1 - i) * 75 : i * 45);
+/** When the cat that sits at `i` of `n` hops: as your turn begins from the left to the right; where the couch has changed what they are worth (`couch`), once the cat is down there, from the couch outwards and slower, so that each is seen to get it. */
+export const hopMs = (i: number, n: number, couch: boolean): number => (couch ? 130 + (n - 1 - i) * 75 : i * 45);
 const hops = (cat: HTMLElement, delay: number) =>
   moves(cat.querySelector('.cats-act'), [{ transform: 'none' }, { transform: 'scale(1.05, .92)', offset: 0.2, easing: 'ease-out' }, { transform: 'translateY(-11%) translateY(-10px) scale(.97, 1.05)', offset: 0.55, easing: 'ease-in' }, { transform: 'scale(1.06, .93)', offset: 0.82 }, { transform: 'none' }], HOP_MS, { delay });
 
