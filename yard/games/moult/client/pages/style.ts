@@ -453,6 +453,11 @@ const DECK = `
 .m-numbers [data-blow] { flex: 1.9 1 0; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: calc(18 * var(--u)); }
 .m-numbers [data-blow] b { color: ${INK.lobster}; font-size: calc(78 * var(--u)); }
 .m-numbers [data-blow] span { white-space: normal; }
+/* Beside four others there is no room for its words: it has a line of its own. */
+.m-numbers:has([data-blow]:nth-child(5)) { flex-wrap: wrap; }
+.m-numbers [data-blow]:nth-child(5) { flex: 1 0 100%; box-sizing: border-box; padding: calc(2 * var(--u)) 0 calc(6 * var(--u)); border-left: none; border-top: 1.5px solid ${INK.line}; }
+.m-page:not([data-form="phone"]) .m-numbers br { display: none; }
+.m-numbers [data-waits] :is(b, small) { visibility: hidden; }
 .m-numbers small { display: block; margin-top: calc(4 * var(--u)); font-size: .92em; color: ${INK.umber}; }
 .m-end nav { display: flex; align-items: stretch; justify-content: flex-start; gap: calc(12 * var(--u)); }
 .m-end nav .m-way { white-space: nowrap; font-size: max(17px, calc(28 * var(--u))); }
