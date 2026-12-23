@@ -14,7 +14,7 @@ export const FOES = {
   monitor: { size: 6, wide: 2, go: 2, hits: 6, reach: 12, every: 1, worth: 34, leads: 2, long: 3, shifts: 6 },
   minelayer: { size: 3, wide: 1, go: 3, hits: 0, reach: 0, every: 2, worth: 14, leads: 1, lays: 3 },
   screen: { size: 4, wide: 2, go: 3, hits: 0, reach: 0, every: 1, worth: 12, idle: 1 },
-  carrier: { size: 10, wide: 2, go: 1, hits: 0, reach: 0, every: 2, worth: 45, sends: 'flight', most: 3, calls: 1 },
+  carrier: { size: 8, wide: 2, go: 1, hits: 0, reach: 0, every: 2, worth: 45, sends: 'flight', most: 3, calls: 1 },
   chaser: { size: 3, wide: 1, go: 3, hits: 3, reach: 3, every: 2, worth: 12 }, // 3 and not 4: it keeps up straight on, and a swing leaves it at her side for its next shot, where what lies in a bay takes it
 }
 
@@ -59,11 +59,13 @@ function shoot(s, f) {
     if (IN(...at) && !g[at[1] * W + at[0]]) { const p = { id: s.next++, kind: 'torpedo', x: at[0], y: at[1], face: f.face, n: K.hits, run: RULES.run }; s.torps.push(p); say({ t: 'new', piece: smallOf(p) }) }
     return
   }
-  const fires = (line, n = K.hits) => { if (!line || s.over) return; say({ t: 'shot', id: fid(f), cells: line.cells, at: line.v ? [line.x, line.y] : null }); lands(s, f, line, n) }, all = lineOf(f, grid(s), s)
+  const fires = (line, n = K.hits) => { if (!line || friend(line.v) || s.over) return; say({ t: 'shot', id: fid(f), cells: line.cells, at: line.v ? [line.x, line.y] : null }); lands(s, f, line, n) }, all = lineOf(f, grid(s), s)
   if (K.twice && all.length > 1) { fires(all[0]); fires(lineOf(f, grid(s), s)[1]) } // the second meets what the first has left
   else if (K.twice) fires(all[0], K.hits * 2) // a Decoy or an upgraded Corvette takes both
-  else fires(all.sort((a, b) => (b.v > 2 || b.v === 1 ? 100 - b.far : 0) - (a.v > 2 || a.v === 1 ? 100 - a.far : 0))[0])
+  else fires(all.filter((l) => !friend(l.v)).sort((a, b) => (b.v > 2 || b.v === 1 ? 100 - b.far : 0) - (a.v > 2 || a.v === 1 ? 100 - a.far : 0))[0])
 }
+/** In a match: he and his ships, whom no small foe shoots at. */
+const friend = (v) => v === 3 || (v >= 55 && v < 70)
 /** What stands first in its line takes it, whoever that is: she, a small ship or a torpedo of hers, or one of their own. */
 function lands(s, f, { v, x, y }, n) {
   if (v === 1) hitHer(s, x, y, f.kind === 'flight' ? sideways(s, x, y) : f.face, n, fid(f), !!FOES[f.kind].long)
@@ -107,7 +109,7 @@ export function tight(s) {
     say({ t: 'shot', id: `f${c.by}`, cells: [], at: at ?? c.mid, falls: `c${c.by}.${s.turn + 1}` })
     for (const p of s.ships.slice()) if (p.bay === null && c.cells.some(([x, y]) => x === p.x && y === p.y)) hurt(s, p, c.n, `f${c.by}`)
     if (!at) continue
-    const { n } = c; s.lights -= n; say({ t: 'hit', by: `f${c.by}`, to: 'me', cell: at, bay: -1, dmg: n, stopped: 0, card: null, lost: false, past: 'falls' }); if (s.lights <= 0) { s.over = 'lost'; return }
+    const { n } = c; if (s.him) { hitHer(s, ...at, (s.face + (B.dirs[s.face][0] * (at[0] - s.x) + B.dirs[s.face][1] * (at[1] - s.y) > 0 ? 2 : 0)) % 4, n, `f${c.by}`); continue } s.lights -= n; say({ t: 'hit', by: `f${c.by}`, to: 'me', cell: at, bay: -1, dmg: n, stopped: 0, card: null, lost: false, past: 'falls' }); if (s.lights <= 0) { s.over = 'lost'; return }
   }
 }
 
@@ -185,7 +187,7 @@ const MINDS = {
   monitor: { place: (q) => -Math.abs(Math.abs(q.o) - 7.5) * 2 - Math.max(0, Math.abs(q.t) - 2) - (q.o * q.was < 0 ? 4 : 0), look: (q) => (q.hit && q.side ? 20 : 0) },
   minelayer: { place: (q) => -Math.abs(q.t - 6) * 2 - Math.max(0, Math.abs(q.o) - 1) * 3 - (Math.abs(q.o - q.was) < 1 ? 1 : 0), look: (q) => (q.rel === 0 ? 1 : 0) }, // from side to side before her bow
   screen: { goal: (s, f, to) => shield(s, f, to), place: (q) => (q.goal ? -Math.abs(q.mx - q.goal[0]) - Math.abs(q.my - q.goal[1]) : 0), look: (q) => toward(q, q.to.x, q.to.y) },
-  carrier: { place: (q) => Math.min(16, q.far) * 0.6, look: (q) => (q.d === q.face ? 1 : 0) },
+  carrier: { place: (q) => MINDS.monitor.place(q), look: (q) => (q.d === q.face ? 1 : 0) }, // it kept away first, one space a turn, and nobody got there in twenty turns (23 December)
 }
 const toward = (q, x, y) => D[q.d][0] * Math.sign(x - q.mx) * Math.abs(x - q.mx) + D[q.d][1] * Math.sign(y - q.my) * Math.abs(y - q.my) > Math.max(Math.abs(x - q.mx), Math.abs(y - q.my)) - 0.1 ? 1 : 0
 /** Where a Screen belongs: right before the largest of them, on the side toward her. */
@@ -198,6 +200,7 @@ const Q = { t: 0, o: 0, far: 0, mx: 0, my: 0, was: 0, goal: null, to: null, face
 export function moves(s, f, g, to, me = 10 + s.foes.indexOf(f), on = 1) {
   const K = FOES[f.kind], M = MINDS[f.kind], z = K.wide, go = goes(s, f), T = K.leads ? outline(s)[Math.min(3, on + K.leads)] : to, [hx, hy] = D[T.face], [x0, y0, x1, y1] = T.box, half = (z - 1) / 2
   let danger = K.tough ? none : to.swept; const mark = (x, y) => { if (IN(x, y) && !danger[y * W + x]) { if (danger === to.swept || danger === none) danger = danger.slice(); danger[y * W + x] = 1 } }
+  if (s.him) course(s.him).swept.forEach((n, c) => { if (n) mark(c % W, Math.floor(c / W)) }) // his way is no place for a friend either
   if (go) for (const p of s.torps) if (!p.mine && p.kind !== 'mine') for (let k = 0; k <= (p.run ?? RULES.run) * 2; k++) mark(p.x + D[p.face][0] * k, p.y + D[p.face][1] * k) // they know where their own torpedoes run
   for (const c of s.chains) if (c.row != null && c.by !== f.id) for (const [x, y] of c.cells) mark(x, y) // and keep out of a line that is told
   const n = (q) => { let k = 0; for (let b = q; b < q + 3; b++) if (s.bays[b]?.what === 'gun') k++; return k }

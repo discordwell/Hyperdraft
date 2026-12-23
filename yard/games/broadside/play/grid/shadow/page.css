@@ -31,3 +31,10 @@
 .phone .tag.work{min-width:17px;height:17px;border-radius:9px;padding:0 4px;font-size:13px;line-height:17px}.phone .tag.runs{font-size:14px;padding:1px 4px;translate:0 -14px}.phone .tag.runs i{font-size:11px}.phone .tag.own{translate:0 15px}.phone .tag.own em{font-size:16px}.phone .tag.own b{font-size:12px}.phone .tag.own u s{width:4px;height:7px}.phone .tag.needs b{padding:0 6px}.phone .tag.hit i{font-size:11px}
 .tag.hit.held{background:#8d0f1e;color:#fff;font-size:19px}
 .tag.needs s.lead{position:absolute;z-index:-1;height:1.5px;background:linear-gradient(90deg,#b9d3ff,#b9d3ff88);transform-origin:0 50%;pointer-events:none}
+.tag.armor{display:flex;align-items:center;gap:3px;font:700 22px/1 "Barlow Condensed";color:#fff;padding:3px 6px;border-radius:6px;background:#0b1424d9}.tag.armor b{color:#8ff0c8}.tag.armor.hers b{color:#ff8b95}
+.tag.armor i{font-style:normal;min-width:20px;height:23px;line-height:21px;text-align:center;color:#0b1424;background:#e8f0fb;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}.tag.armor.through i{background:#8a99b3}.tag.armor.bare i{background:none;color:#8ff0c8;clip-path:none}.tag.armor em{font-style:normal;color:#8ff0c8;font-size:26px}.tag.armor.hers em{color:#ff5a78}
+.tag.work.theirs{background:#ff4d6d;color:#2a0410}.tag.chip.his{border-left-color:#7fb0ff}.phone .tag.armor{font-size:15px;padding:2px 4px}.phone .tag.armor em{font-size:18px}.phone .tag.armor i{min-width:14px;height:17px;line-height:15px}
+.tag.own.his u s{background:#7fb0ff}
+.tag.own.up{translate:0 -24px}.phone .tag.own.up{translate:0 -14px}
+@media (max-width:1500px){.tb:not(.phone) .card{height:168px}} /* the cards are narrower there, and the last line of Fighters was cut off */
+.tag.needs i{font:inherit;margin:0}

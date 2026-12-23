@@ -5,7 +5,7 @@ import { refresher } from '../board/refresher.js'
 import { lessons } from './lessons.mjs'
 import * as rules from './rules.mjs'
 import { WORDS } from './words.mjs'
-import { HERS, plan } from '../board/plan.js'
+import { HERS, THEIRS, plan } from '../board/plan.js'
 import CSS from './page.css?inline'
 
 document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
@@ -55,10 +55,12 @@ function marks(t, future) {
   if (!future?.turns.length) { if (was && t.busy) { ice(t, was.me, was.then); for (const c of was.falls) band(t, c, 1); for (const c of was.bays) bay(t, was.me, c) } return }
   if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.size ?? q.hull }]))
   const now = future.seen, turn = future.turns[0]
+  if (now.him) captain(t, now.him, turn)
   ahead(t, future); plan(t, future)
   const shot = new Map(); for (const h of turn.shots.flatMap((s) => s.hits).concat(turn.bumps)) if (h.to === 'me' && h.bay >= 0) shot.set(h.bay, { n: (shot.get(h.bay)?.n ?? 0) + (h.dmg || h.stopped || 0), lost: h.lost })
   for (const c of now.me.bays) bay(t, now.me, c, shot.get(c.bay))
   for (const [side, o] of [['port', -1], ['starboard', 1]]) if (now.me.full?.[side]) { for (let k = -3; k <= 3; k++) sc.high.line([sc.flat(from(now.me, k - 0.5, o * 1.52)), sc.flat(from(now.me, k + 0.5, o * 1.52))], now.me.fires ? 10 : 6, GOLD, now.me.fires ? 1 : 0.7, { y: sc.UP + 0.4 }); t.tag(sc.flat(from(now.me, -4.3, o * 1.5)), 0, '×2', 'fullside') }
+  if (now.him) { const holds = !!t.held; armor(t, now.him, false, holds); armor(t, now.me, true, false) }
   // whom she comes down on is marked even when she is lost before she goes
   const goes = future.turns.at(-1).over === 'lost' && rules.afloat ? coming(rules, rules.afloat(future.state), 2) : future
   for (const q of now.foes) foe(t, q, turn, goes)
@@ -75,8 +77,10 @@ function apart(t) {
   // What she loses gives way to nothing: on a bay with somebody at her rail the chip stands on her deck, and the number moves inward from it (a fresh player, 2026-12-22: a -4 under the label of a Tug)
   for (const e of [...t.root.querySelectorAll('.tag.hit')].sort((a, b) => box(a).top - box(b).top)) { const b = box(e), way = up(b) ? 1 : -1; let by = 0; for (let k = 0; k < 6; k++) { const q = still.find((c) => over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, c)); if (!q) break; by = way > 0 ? q.bottom - b.top + 1 : q.top - b.bottom - 1 } if (by) e.style.translate = `0 ${by.toFixed(0)}px`; still.push(box(e)) }
   for (const e of t.root.querySelectorAll('.tag.ns')) { const b = box(e); let by = 0; for (const q of still) if (over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, q)) by = up(b) ? q.top - b.bottom - 1 : q.bottom - b.top + 1; e.style.translate = by ? `0 ${by.toFixed(0)}px` : '' } // the numbers of the shots give way outward
+  // what is written at a small ship or a torpedo stands outward of the bays, and nothing of it over anything else
+  for (const e of [...t.root.querySelectorAll('.tag:is(.runs,.own,.work)')]) { e.style.marginTop = ''; if (e.classList.contains('own')) { e.classList.remove('up'); e.classList.toggle('up', up(box(e))) } const b = box(e), out = up(b); let by = 0; for (let k = 0; k < 6; k++) { const q = still.find((c) => over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, c) > 6); if (!q) break; by = out ? q.top - b.bottom - 1 : q.bottom - b.top + 1 } if (by) e.style.marginTop = `${by.toFixed(0)}px`; still.push(box(e)) }
   const rims = []; for (const e of t.root.querySelectorAll('.tag.needs[data-rim]')) { e.classList.remove(...SIDES, 'tight', 'low'); e.style.marginTop = e.style.marginLeft = ''; const aside = innerWidth - 6 - box(e).right; if (aside < 0) e.style.marginLeft = `${aside.toFixed(0)}px`; const b = box(e), way = b.top < innerHeight / 2 ? 1 : -1; let by = 0; for (let k = 0; k < 6; k++) { const q = rims.find((c) => over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, c)); if (!q) break; by = way > 0 ? q.bottom - b.top + 2 : q.top - b.bottom - 2 } if (by) e.style.marginTop = `${by.toFixed(0)}px`; rims.push(box(e)) } // who lies outside the picture: one name under the other
-  const all = [...t.root.querySelectorAll('.tag.needs:not([data-rim])')], taken = [...t.root.querySelectorAll('.tag:is(.hit,.ns,.chip,.runs,.when,.fullside,.needs[data-rim]), .tb-first:not(:empty)')].map(box), bar = [...t.root.querySelectorAll('.tb-top > *, .tb-left > *, .tb-right > *, .tb-hand .card, .tb-info:not([hidden])')].map(box)
+  const all = [...t.root.querySelectorAll('.tag.needs:not([data-rim])')], taken = [...t.root.querySelectorAll('.tag:is(.hit,.ns,.chip,.runs,.own,.work,.armor,.when,.fullside,.needs[data-rim]), .tb-first:not(:empty)')].map(box), bar = [...t.root.querySelectorAll('.tb-top > *, .tb-left > *, .tb-right > *, .tb-hand .card, .tb-info:not([hidden])')].map(box)
   const ships = t.seen.foes.map((q) => { const [x, y] = t.scene.px(t.scene.flat(q.at), 4), r = q.cells.length > 1 ? 20 : 12; return { left: x - r, right: x + r, top: y - r, bottom: y + r } })
   for (const e of all.sort((a, b) => !!b.querySelector('.now') - !!a.querySelector('.now'))) {
     const was = SIDES.find((c) => e.classList.contains(c)), at = was ? [was, ...SIDES.filter((c) => c !== was)] : [null, 'down', 'east', 'west'], h = e.offsetHeight + 3; let best = null
@@ -95,21 +99,44 @@ function leads(t, e, b) {
   i.style.cssText = `left:${(cx - b.left).toFixed(1)}px;top:${(cy - b.top).toFixed(1)}px;width:${Math.max(0, d - 8).toFixed(1)}px;rotate:${Math.atan2(y - cy, x - cx).toFixed(3)}rad`
 }
 /** One bay: its outline on her deck, and what lies in it beside her rail. shot: what comes at it this turn. */
-function bay(t, me, c, shot = null) {
+function bay(t, me, c, shot = null, tone = HERS) {
   const sc = t.scene, o = c.side === 'port' ? -1 : 1, id = c.card ?? c.id, holds = c.holds ?? (c.id ? 'gun' : null)
   t.outline(sc.high, c.cells, shot ? HARM : '#ffffff', shot ? 1 : c.shut ? 0.12 : holds ? 0.75 : 0.32, { w: shot ? 3.4 : 1.4, y: sc.UP + 0.3 })
   if (c.shut) for (const q of c.cells) sc.high.hatch(sc.poly(q, 0.92), '#0a0f18', 0.8, sc.UP + 0.2, { every: 7, w: 3.4 }) // its doors are shut
   if (!id) return
   const at = sc.flat(c.at), to = sc.flat([c.at[0] - o * me.facing[1] * 0.75, c.at[1] + o * me.facing[0] * 0.75]), dir = holds === 'home' ? [to, at] : [at, to]
-  if (holds !== 'gun') { sc.high.line(dir, 3, HERS, 0.9, { y: sc.UP + 0.4 }); sc.high.tip(dir[1], Math.atan2(dir[1][1] - dir[0][1], dir[1][0] - dir[0][0]), 17, HERS, 1, sc.UP + 0.5) }
-  t.tag(at, sc.UP + 6, `<i>${short(id)}</i>${holds === 'gun' && c.n ? `<b>${c.n}</b>` : ''}`, `chip ${holds}${shot ? ' struck' : ''}${shot?.lost ? ' gone' : ''}`).style.setProperty('--tone', cards[id]?.tone ?? '#3f6fa8')
+  if (holds !== 'gun') { sc.high.line(dir, 3, tone, 0.9, { y: sc.UP + 0.4 }); sc.high.tip(dir[1], Math.atan2(dir[1][1] - dir[0][1], dir[1][0] - dir[0][0]), 17, tone, 1, sc.UP + 0.5) }
+  t.tag(at, sc.UP + 6, `<i>${short(id)}</i>${holds === 'gun' && c.n ? `<b>${c.n}</b>` : ''}`, `chip ${holds}${shot ? ' struck' : ''}${shot?.lost ? ' gone' : ''}${tone === THEIRS ? ' his' : ''}`).style.setProperty('--tone', cards[id]?.tone ?? '#3f6fa8')
+}
+/** The other great ship: his way as certain as hers and never like it, where he can lie the turn after (one of them is true), what lies in his bays, and his armor. */
+const WAY = '#4d8dff'
+function captain(t, him, turn) {
+  const { low, high, UP } = t.scene, way = him.shadow.filter((c) => !has(him.cells, c)), arrow = (cells, size, k) => { const mid = cells.reduce((a, c) => [a[0] + c[0] / cells.length, a[1] + c[1] / cells.length], [0, 0]); return { mid, size, k } }
+  for (const c of way) low.poly(t.scene.poly(c), '#0b2350', 0.6, 0.35); if (way.length) t.outline(low, way, WAY, 1, { w: 4, y: 1.1 })
+  for (const { by, cells } of him.cone ?? []) { const sure = him.cone.length === 1, wide = Math.max(...cells.map((c) => c[0])) - Math.min(...cells.map((c) => c[0])) > 3; t.outline(low, cells, THEIRS, sure ? 0.95 : 0.5, { w: 2.4, dash: 10, y: 0.7 })
+    const f = (him.face + (by && wide !== (him.facing[0] !== 0) ? by + 4 : 0)) % 4, d = [[1, 0], [0, 1], [-1, 0], [0, -1]][f], { mid } = arrow(cells); low.tip(t.scene.flat([mid[0] + d[0] * 3, mid[1] + d[1] * 3]), t.scene.face(f), 20, THEIRS, sure ? 1 : 0.6) }
+  const shot = new Map(); for (const h of turn.shots.flatMap((s) => s.hits).concat(turn.bumps)) if (h.to === 'him' && h.bay >= 0) shot.set(h.bay, { lost: h.lost })
+  for (const c of him.bays) bay(t, him, c, shot.get(c.bay), THEIRS)
+  for (const [side, o] of [['port', -1], ['starboard', 1]]) if (him.full?.[side] || him.fires && him.bays.some((c) => c.side === side && c.holds === 'gun')) for (let k = -3; k <= 3; k++) high.line([t.scene.flat(from(him, k - 0.5, o * 1.52)), t.scene.flat(from(him, k + 0.5, o * 1.52))], him.fires ? 10 : 5, him.fires ? HARM : THEIRS, him.fires ? 1 : 0.7, { y: UP + 0.4 })
+}
+/** What stands between a great ship and whatever comes: one plate for each point of armor, along the side it lies on, and none behind. What reaches a side takes its plates from the outside in; what is left over goes into her.
+ *  shows: the numbers of every side, while something is held that could go there. */
+function armor(t, g, mine, shows) {
+  if (!g.armor) return
+  const { high, flat, UP } = t.scene, bad = mine ? HARM : HERS, at = { port: [0, -1], starboard: [0, 1], bow: [1, 0], stern: [-1, 0] }
+  for (const [side, [a, o]] of Object.entries(at)) {
+    const { armor: n, reached, through } = g.armor[side], used = Math.min(n, reached), line = (d, w, color, k) => high.line(a ? [flat(from(g, a * (3.5 + d), -1.3)), flat(from(g, a * (3.5 + d), 1.3))] : [flat(from(g, -3.3, o * (1.5 + d))), flat(from(g, 3.1, o * (1.5 + d)))], w, color, k, { y: UP * 0.6 })
+    for (let i = 0; i < n; i++) line(0.12 + i * 0.13, 3.6, i >= n - used ? bad : '#e8f0fb', i >= n - used ? 0.95 : 0.8)
+    if (!reached && !shows) continue
+    const spot = flat(from(g, a * 5, o * 2.5)); t.tag(spot, 0, reached ? `<b>${reached}</b><i>${n}</i>${through ? `<em>−${through}</em>` : ''}` : `<i>${n}</i>`, `armor${mine ? ' hers' : ' his'}${through ? ' through' : ''}${n ? '' : ' bare'}`)
+  }
 }
 /** Where a foe's words stand: away from her rail. */
 const outer = (t, q) => { const { me } = t.seen, [a, b] = me.facing, dx = q.at[0] - me.at[0], dy = q.at[1] - me.at[1], ahead = dx * a + dy * b, abeam = dy * a - dx * b; return Math.abs(ahead) < 4.5 ? (abeam < 0 ? 'up' : 'down') : ahead < 0 ? 'west' : 'east' }
 const ENDS = { destroyed: 'breaks', taken: 'taken', crushed: 'crushed', left: 'leaves' }
 /** A foe: how much of its size reaches it this turn, and how it ends. */
 function foe(t, q, turn, { turns: [come, later] }) {
-  const size = q.size ?? q.hull, hit = turn.events.filter((e) => e.t === 'hit' && e.to === q.id).at(-1), got = q.reached ?? hit?.took ?? 0
+  const size = q.size ?? q.hull, hit = turn.events.filter((e) => e.t === 'hit' && e.to === q.id).at(-1), got = Math.min(size, q.reached ?? hit?.took ?? 0)
   const ends = q.ends ?? (turn.gone.find((e) => e.id === q.id) ?? come.gone.find((e) => e.id === q.id && e.why === 'crushed'))?.why ?? null, soon = !ends && later?.gone.some((e) => e.id === q.id && e.why === 'crushed')
   if (ends === 'crushed' || soon) { for (const c of q.cells) t.scene.low.hatch(t.scene.poly(c), GOLD, soon ? 0.4 : 0.9, 0.7); t.outline(t.scene.low, q.cells, GOLD, 1, { w: soon ? 3 : 4, dash: soon ? 8 : 0, y: 0.8 }) }
   else if (ends === 'destroyed' || ends === 'taken') t.outline(t.scene.low, q.cells, HERS, 1, { w: 4, y: 0.8 })
@@ -121,7 +148,7 @@ const name = (q) => kinds[q.kind]?.name ?? q.kind
 function due(t, v, future) {
   const sc = t.scene, now = (future.turns[0].events ?? []).filter((e) => e.t === 'new' && e.due).map(({ piece: p }) => ({ kind: p.kind, in: 1, size: p.size ?? p.hull, cells: p.cells })), later = (v.comes ?? []).filter((q) => q.in > 1 || !now.length)
   for (const q of now) if (!v.comes.some((c) => c.in === 1 && c.kind === q.kind)) { const i = later.findIndex((c) => c.kind === q.kind); if (i >= 0) later.splice(i, 1) }
-  for (const q of [...now, ...later]) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; t.outline(sc.low, q.cells, FOE, q.in === 1 ? 0.95 : 0.5, { w: 2, dash: 7 }); t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${name(q)}<em>in ${q.in}</em></span><u>${name(q)}</u>`, 'needs comes over', true) }
+  for (const q of [...now, ...later]) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; t.outline(sc.low, q.cells, FOE, q.in === 1 ? 0.95 : 0.5, { w: 2, dash: 7 }); t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span><i>${name(q)}</i><em>in ${q.in}</em></span><u>${name(q)}</u>`, 'needs comes over', true) }
 }
 /** Does it hit her, as things stand? on: she lies there when it comes. off: whoever sent it is gone by then. */
 function strikes(c, { seen, turns }) {
@@ -132,7 +159,7 @@ function strikes(c, { seen, turns }) {
 /** The rows at the left: what each END does to her as things stand, summed for each side. */
 let known = null
 const losses = (f) => (known?.state === f.state ? known : known = { state: f.state, all: rules.over(f.state) || !rules.losses ? [] : rules.losses(f.state) }).all
-const crowd = (ids) => [...new Set(ids)].map((k) => { const n = ids.filter((q) => q === k).length; return `${n > 1 ? `${n} ` : ''}${kinds[k]?.name ?? k}` }).join(', ')
+const crowd = (ids) => [...new Set(ids)].map((k) => { const n = ids.filter((q) => q === k).length; return `${kinds[k]?.name ?? k}${n > 1 ? ` ×${n}` : ''}` }).join(', ')
 const way = (f) => losses(f).flatMap(({ sides, lost }, i) => [
   ...sides.flatMap((q) => (q.side.startsWith('falls') ? [{ text: `${kinds[q.side.slice(6)]?.falls ?? kinds[q.side.slice(6)]?.name}: −${q.n}`, harm: true }] : [q.n && { text: `${q.side} −${q.n}: ${crowd(q.by)}`, harm: true }, q.out.length && { text: `${q.side}: ${q.out.map((c) => cards[c]?.name ?? c).join(', ')} hit` }])),
   lost && { text: 'She is lost', harm: true },
@@ -169,6 +196,8 @@ function land(what, d, t) {
   if (what === 'act') { if (['move', 'turn'].includes(d.do) && d.id === 'me' && was?.bays.length) { was.bays = []; clear(); t.scene.high.clear(); t.scene.high.done() } return false }
   if (what === 'hit' && d.to === 'me' && d.card) { t.fly(d.cell, `−${d.stopped || d.dmg || ''}<i>${short(d.card)}</i>`, d.lost ? 'harm' : 'held'); if (was && d.lost) { was.bays = was.bays.map((c) => (c.bay === d.bay ? { ...c, id: null, card: null, holds: null } : c)); redraw() } return true }
   if (what === 'hit' && d.to === 'me' && was?.falls.some((c) => c.by === d.by) && !(d.bay >= 0)) { t.scene.jolt(1); t.scene.sound('deep'); return false }
+  if (what === 'hit' && d.to === 'him') { t.fly(d.cell, d.dmg ? `−${d.dmg}` : `<i>${d.armor ?? d.n} held</i>`, d.dmg ? 'good' : 'weak'); return true }
+  if (what === 'ram') { t.scene.jolt(1.3); t.scene.sound('deep'); return true }
   if (what === 'hit' && d.to !== 'me' && d.size) { t.fly(d.cell, `${d.took} of ${d.size}`, d.took >= d.size ? 'good' : 'weak'); return true }
   if (what === 'hit' && String(d.to)[0] === 's') { t.fly(d.cell, `−${d.dmg || d.n || 1}`, 'harm'); return true }
   if (what === 'gone' && (d.why === 'fuel' || d.why === 'destroyed') && String(d.id)[0] === 's') { t.fly(t.scene.cellOf(d.id) ?? d.at, d.why === 'fuel' ? 'no fuel' : '✕', 'harm'); return true }
@@ -181,8 +210,7 @@ function land(what, d, t) {
 const SEEN = 'broadside.shadow.refresher', seen = (set) => { try { if (set) localStorage.setItem(SEEN, '1'); return !!localStorage.getItem(SEEN) } catch { return false } }
 /** Whatever fight stood there stands there again. */
 const led = (show) => (t, first) => { const stood = t.guided ? null : t.state, was = t.road?.on; show(t, () => { seen(true); if (t.road?.back(was)) return; t.begin(stood); if (first) t.menu() }) } // after the very first lessons he chooses what to begin: the voyage stands first there (a player who was told nothing had to look for it, 2026-12-22)
-const options = { marks, then, rests: (t) => { if (!t.busy) apart(t) }, land, way, refresher: led((t, back) => refresher(t, lessons, back)) }
-options.host = window.host // who holds the run, when this page stands in the shell: ../../../client/play.tsx
+const options = { host: window.host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, rests: (t) => { if (!t.busy) apart(t) }, land, way, refresher: led((t, back) => refresher(t, lessons, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
 if (options.refresher && !seen() && !/fight|wall|look/.test(location.hash)) options.refresher(table, true)

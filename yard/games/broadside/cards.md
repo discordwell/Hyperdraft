@@ -44,6 +44,8 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Again | 2 | 0 old | Every ship that is out works twice this turn |
 | Run Again | 1 | 2 seldom | Every torpedo of yours that is out runs twice this turn |
 | Full Burn | 1 | 1 seldom | She goes four this turn. Her way shows it at once. No swing can be ordered in the same turn, nor this when a swing is under way. (+) It can |
+| Seal the Bays | 1 | 1 plain | Every side has 3 more armor this turn, in a fight against small foes too, where there is none. Nothing leaves the bays. (+) It does all the same |
+| Hold Fire | 1 | 1 seldom | No Fire this turn. Next turn the guns reach eight and pass armor: one gun is worth something then, and he sees it a turn before. (+) They can fire this turn too |
 | Swing Now | 2 | 1 old | She swings this turn. Once a fight |
 
 ## Parts (they are no cards; each gives something and takes something)

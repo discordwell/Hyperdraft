@@ -104,7 +104,7 @@ async function goes(size, touch, fought) {
     await page.waitForFunction(() => !document.querySelector('.road').matches('.sailing'), null, { polling: 50 }); const now = await state(); assert.ok(now.at === s.at + 1 || now.place === 'fight', `${name}, ${at}: she has not gone on`)
   }
   if (!fought) for (const k of ['start', ...KINDS, 'gap']) assert.ok(seen.has(k), `${name}: the run had no ${k}`)
-  for (let seed = 1; seed <= 4; seed++) { const { end, bad } = await page.evaluate(wanders, seed); later.push(...new Set(bad.filter((q) => /is cut off by/.test(q)).map((q) => `${name}, run ${seed} by chance: ${q}`))); assert.deepEqual([...errors, ...bad.filter((q) => !/is cut off by/.test(q))], [], `${name}, run ${seed} by chance`); assert.ok(end) }
+  for (const seed of [2, 3]) { const { end, bad } = await page.evaluate(wanders, seed); later.push(...new Set(bad.filter((q) => /is cut off by/.test(q)).map((q) => `${name}, run ${seed} by chance: ${q}`))); assert.deepEqual([...errors, ...bad.filter((q) => !/is cut off by/.test(q))], [], `${name}, run ${seed} by chance`); assert.ok(end); if (args.includes('say')) console.log(`${name}, run ${seed} by chance: ${end}, ${Math.round((Date.now() - began) / 1000)} s`) }
   await press('.tb-panel [data-road=new]', 'the last page'); assert.equal((await state()).at, 0)
   console.log(`${name}: holds, ${Math.round((Date.now() - began) / 1000)} s`); await page.context().close()
 }

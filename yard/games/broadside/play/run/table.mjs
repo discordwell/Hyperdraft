@@ -5,17 +5,18 @@
 export const HULL = { hard: 12, regular: 16 }
 export const REGULAR = { mended: 2 }
 
-/** A chart: `abreast` lanes, `rows` stops and then the end. `first` and `last`: what stands in the first and the last row; `holds`: what the rows between hold, in every run the same. `hardFrom`: no hard fight before this stop. */
+/** A chart: `abreast` lanes, `rows` stops and then the end. `first` and `last`: what stands in the first and the last row; `holds`: what the rows between hold, in every run the same.
+ *  Two kinds of fight (../duel.md): `captains`: how many matches any way through it passes, the least and the most, and `from` which stop on; `fights`: the short ones against small foes, the most on any way. With the ends that makes ten to fourteen captains in a run. */
 export const ACTS = [
-  { id: 'outer', name: 'The Outer Ring', end: 'The Carrier', abreast: 3, rows: 9, crossings: 0.85, hardFrom: 4,
-    first: 'fight', last: ['quiet', 'yard', 'quiet'], holds: { fight: 8, hard: 3, signal: 5, wreck: 1, quiet: 2, yard: 2 } },
-  { id: 'dense', name: 'The Dense Ring', end: 'The Fort', abreast: 4, rows: 9, crossings: 0.85, hardFrom: 2,
-    first: null, last: ['quiet', 'yard', 'quiet', 'quiet'], holds: { fight: 11, hard: 5, signal: 7, wreck: 4, quiet: 2, yard: 3 } },
-  { id: 'inner', name: 'The Inner Edge', end: 'The Other One', abreast: 3, rows: 6, crossings: 0.85, hardFrom: 1,
-    first: null, last: ['quiet', 'yard', 'quiet'], holds: { fight: 5, hard: 4, signal: 3, wreck: 1, quiet: 1, yard: 1 } },
+  { id: 'outer', name: 'The Outer Ring', end: 'The Carrier', abreast: 3, rows: 9, crossings: 0.85, captains: { least: 3, most: 4, from: 3 }, fights: 2,
+    first: 'fight', last: ['quiet', 'yard', 'quiet'], holds: { fight: 3, captain: 10, signal: 4, wreck: 1, quiet: 2, yard: 1 } },
+  { id: 'dense', name: 'The Dense Ring', end: 'The Fort', abreast: 4, rows: 9, crossings: 0.85, captains: { least: 3, most: 4, from: 1 }, fights: 2,
+    first: null, last: ['quiet', 'yard', 'quiet', 'quiet'], holds: { fight: 5, captain: 14, signal: 6, wreck: 2, quiet: 3, yard: 2 } },
+  { id: 'inner', name: 'The Inner Edge', end: 'The Other One', abreast: 3, rows: 6, crossings: 0.85, captains: { least: 2, most: 3, from: 1 }, fights: 1,
+    first: null, last: ['quiet', 'yard', 'quiet'], holds: { fight: 2, captain: 7, signal: 3, wreck: 1, quiet: 1, yard: 1 } },
 ]
-/** No way through a chart passes more fights than this one after another, hard ones counted; and none passes two of these running. */
-export const RUNNING = { fights: 3, never: ['hard', 'yard', 'quiet', 'wreck'] }
+/** No way through a chart passes two of these running, nor more captains than this one after another. */
+export const RUNNING = { captains: 2, never: ['yard', 'quiet', 'wreck'] }
 /** An order with one answer is no order. No way through a chart has two of them running, and none has more than this in all. */
 export const ALONE = { most: 3 }
 /** From every stop there is a way on which cover or a foundry lies at most this many stops ahead: however little of her is left, a way back can be seen. (The owner's lead, 23 December 2026.) */
@@ -28,20 +29,21 @@ export const KINDS = 3
 /** She sets out with the first deck, this much steel, and one card of three on her deck: one of each kind, refitted. */
 export const START = { steel: 20, offer: { odds: { plain: 1, seldom: 1 }, refitted: 1 } }
 
-/** One of three, all of what the foe carried, or none. Steel is cut out of the wrecks. */
+/** A short fight: one of three, all of what the foe carried, or none. Steel is cut out of the wrecks. Nothing mends her on the way but Cover, a foundry and what has a price: a match hurts her for the rest of the road. */
 export const FIGHT = {
-  steel: 12, mended: 1,
+  steel: 10, mended: 0,
   offer: { cards: 3, odds: { plain: 62, seldom: 33, old: 5 }, refitted: [0, 0.25, 0.5] /* by act: how likely a card comes refitted */ },
-  jammed: { atMost: 0.5, brings: 1 }, // a fight that leaves her with this share of her hull or less has jammed a hold
 }
+/** A captain who is beaten: one of three out of his own deck, or none, and a part off his ship, or none. `best`: so many of the three are the rarest he has, so that what one has seen in his deck before is no matter of luck. One who has got away leaves nothing. */
+export const CAPTAIN = { steel: 20, mended: 0, offer: { cards: 3, best: 1 } }
+/** The captain at the end of an act: the gap is open, whoever comes up through it makes her whole again, and of his deck the three rarest lie there. */
+export const END = { steel: 40, mended: 'whole', offer: { cards: 3, best: 3 } }
+/** The fight that brings her down to this share of her hull has jammed a hold. */
+export const JAM = { at: 0.5, brings: 1 }
 /** An old card comes likelier by 1 with every card shown that was not one, and starts over when one comes. */
 export const LUCK = { start: 0, adds: 1 }
-/** No offer shows a card that was left lying at one of the last so many, as long as there is another. */
+/** No offer of a short fight shows a card that was left lying at one of the last so many, as long as there is another. */
 export const REFUSED = 2
-/** The part one has seen on its hull, or none. */
-export const HARD = { steel: 24, mended: 1 }
-/** The end of an act: the gap is open, whoever comes up through it makes her whole again, and in the wreck lies one old card of each kind: one, or none. */
-export const END = { steel: 40, mended: 'whole', offer: { odds: { old: 1 }, refitted: 0 } }
 
 /** Found, unseen: one thing, and more for hull. `looks`: what each look costs. A card or a part can be left there. */
 export const WRECK = { odds: { card: 45, part: 25, steel: 30 }, card: { seldom: 1, old: 1 }, steel: 20, looks: [0, 2, 3] }
@@ -69,7 +71,7 @@ export const SIGNALS = {
   berth: { name: 'An empty foundry, as long as she is', acts: [2], choices: { lie: ['Lie in it', { next: 'tailed' }, { hull: 6 }], strip: ['Take the plates off its walls', {}, { steel: 15 }] } },
 }
 
-const RARE = { plain: 'plain', seldom: 'uncommon', old: 'rare' }
+export const RARE = { plain: 'plain', seldom: 'uncommon', old: 'rare' }
 const COSTS = { hull: (n) => `${n} hull`, steel: (n) => `${n} steel`, jammed: (n) => `${n} Jammed`, next: (how) => `the next fight begins with ${NEXT[how]}` }
 const GIVES = { hull: (n) => `${n} hull back`, steel: (n) => `${n} steel`, card: ([kind, how], trades) => `one ${RARE[how]} card${trades ? `, ${trades[kind]}` : ''}`, part: () => 'the part on its hull', refit: () => 'one card refitted', strike: () => 'one card out of the deck, for good' }
 const said = (verbs, what, trades) => Object.entries(what).map(([v, x]) => verbs[v](x, trades)).join(', ') || 'nothing'
