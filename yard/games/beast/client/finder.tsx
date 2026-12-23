@@ -13,7 +13,7 @@ import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import { DressMark, RulesButton, SettingsButton, VariantMark } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { DressMark, OPENS_ONLY, RulesButton, SettingsButton, VariantMark } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -128,7 +128,7 @@ export function Tapes(props: { /** The size of its count. */ readonly px?: numbe
     </g>
   );
   return (
-    <button type="button" {...tip} data-control={CONTROL.deck} aria-label={props.label} onClick={props.open} className="display" style={{ ...at(rect), padding: 0, minHeight: 0, minWidth: 0, border: "none", background: "transparent", color: PALETTE.paper, zIndex: "var(--z-live)" }}>
+    <button type="button" {...tip} {...OPENS_ONLY} data-control={CONTROL.deck} aria-label={props.label} onClick={props.open} className="display" style={{ ...at(rect), padding: 0, minHeight: 0, minWidth: 0, border: "none", background: "transparent", color: PALETTE.paper, zIndex: "var(--z-live)" }}>
       {/* The front one is as teal as every other thing one presses: with a paper label it was not taken for a button (a first look, 2026-12-23). */}
       <svg aria-hidden="true" width={rect.w} height={rect.h} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         {spine(-6, 7, PALETTE.chalk)}
@@ -242,7 +242,7 @@ export function Finder(props: {
 function MapKey(props: { readonly tip: TipWords; readonly here: boolean; readonly open: () => void; readonly style?: CSSProperties }) {
   const tip = useTip(props.tip);
   return (
-    <button type="button" {...tip} data-control={CONTROL.map} aria-label="Map" {...(props.here ? { "aria-pressed": true } : { onClick: props.open })} style={{ ...KEY, ...props.style, ...(props.here ? { background: PALETTE.paper, color: PALETTE.ink } : {}) }}>
+    <button type="button" {...tip} data-control={CONTROL.map} aria-label="Map" {...(props.here ? { "aria-pressed": true } : { ...OPENS_ONLY, onClick: props.open })} style={{ ...KEY, ...props.style, ...(props.here ? { background: PALETTE.paper, color: PALETTE.ink } : {}) }}>
       <Glyph name="map" size={22} />
     </button>
   );
