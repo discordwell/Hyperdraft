@@ -1,8 +1,9 @@
-// Nobody comes aboard without a yes. Every way that brings somebody, taken once: they stand there and ask, all of them at
-// once, a yes takes that one, and a no leaves the run as it was.
+// Nobody comes aboard without a yes, but who was paid for. Every way that brings somebody unasked, taken once: they stand there and
+// ask, all of them at once, a yes takes that one, and a no leaves the run as it was.
 
 import { describe, expect, test } from "vitest";
 import { book } from "../content/index.ts";
+import { broughtUp } from "../rules/older.ts";
 import { asked, rulesOf } from "../rules/reckon.ts";
 import type { Ask, Asker, RunEvent, RunState } from "../rules/types.ts";
 import { begin, find, must, press, quick, wander } from "./quick.ts";
@@ -31,7 +32,6 @@ const WAYS: readonly { readonly way: string; readonly s: RunState; readonly key:
   { way: "the ship at the way out of an act", s: fightOf("boss"), key: "f:slip", from: "boss", n: 1 },
   { way: "a lifeboat", s: lifeboat.s, key: `go:${lifeboat.id}`, from: "lifeboat", n: book.numbers.lifeboat },
   { way: "a lifeboat she was told of", s: told, key: `go:${lifeboat.id}`, from: "lifeboat", n: 3 },
-  { way: "a passage in a port", s: port, key: `deal:${passage}`, from: "port", n: 1 },
   ...Object.entries(book.signals).flatMap(([id, x]) => x.choices.filter((c) => c.gain.some((u) => u.v === "person" || u.v === "gain")).map((c) => ({ way: `the signal ${id}, ${c.id}`, s: signal(id), key: `choose:${c.id}`, from: "signal" as const, n: 1 }))),
 ];
 
@@ -72,14 +72,14 @@ test("whom she was told of is who sits there", () => {
   expect(askOf(press(told, `go:${lifeboat.id}`)).who).toEqual(told.told.lifeboats[lifeboat.id]);
 });
 
-test("a passage is paid with the yes, and after a no it is still to be had", () => {
+// Asked for so, 2026-12-23: whoever is bought is wanted, and nobody is asked about them again.
+test("whoever is bought in a port comes aboard with that press", () => {
   const deal = port.place.at === "port" ? port.place.deals[passage] : undefined;
   if (deal?.goods.kind !== "person") return expect.fail("no passage");
-  const price = asked(rulesOf(book, port), deal), there = press(port, `deal:${passage}`);
-  expect(quick.observe(there).page).toMatchObject({ ask: "aboard", price });
-  expect(there.containers).toBe(port.containers);
-  expect(press(there, "nobody")).toEqual(port);
-  const paid = press(there, `yes:${deal.goods.id}`);
+  const price = asked(rulesOf(book, port), deal), paid = press(port, `deal:${passage}`);
+  expect(paid.asks).toEqual([]);
+  expect(ids(paid)).toEqual([...ids(port), deal.goods.id]);
+  expect(paid.shown.people).toContain(deal.goods.id);
   expect(paid.containers).toBe(port.containers - price);
   expect(quick.legal(paid).map((a) => a.key)).not.toContain(`deal:${passage}`);
 });
@@ -91,14 +91,23 @@ test("a lifeboat with fewer left to meet has those, and with nobody left there a
   expect(press(met(0), `go:${id}`)).toMatchObject({ asks: [], containers: book.numbers.noPerson });
 });
 
+test("a run saved while somebody bought in a port was asked about once more stands in the port again, and nothing is paid", () => {
+  const deal = port.place.at === "port" ? port.place.deals[passage] : undefined;
+  if (deal?.goods.kind !== "person") return expect.fail("no passage");
+  expect(broughtUp(book, { ...port, asks: [{ ask: "aboard", who: [deal.goods.id], from: "port", deal: passage }] } as unknown as RunState)).toEqual(port);
+});
+
 test("in whole runs nobody comes aboard by any other press", () => {
-  let came = 0;
+  let came = 0, bought = 0;
   for (let seed = 1; seed <= 40; seed++) {
     let was = begin(seed);
     const look = (s: RunState, events: readonly RunEvent[]): void => {
       const now = ids(s).filter((id) => !ids(was).includes(id));
       const [ask] = was.asks;
-      if (now.length > 0) {
+      if (now.length > 0 && was.asks.length === 0) {
+        bought++;
+        expect(was.place.at === "port" && was.place.deals.some((d) => d.goods.kind === "person" && d.goods.id === now[0])).toBe(true);
+      } else if (now.length > 0) {
         came++;
         expect(now).toHaveLength(1);
         expect(ask?.ask === "aboard" && ask.who.includes(now[0] as string)).toBe(true);
@@ -109,4 +118,5 @@ test("in whole runs nobody comes aboard by any other press", () => {
     wander(seed, look, was);
   }
   expect(came).toBeGreaterThan(100);
+  expect(bought).toBeGreaterThan(5);
 });

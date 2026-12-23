@@ -2,20 +2,20 @@
 
 import type { Book } from "./book.ts";
 import { somebody } from "./stock.ts";
-import type { Ask, Asker, RunState } from "./types.ts";
+import type { Ask, Asker, RunState, Unasked } from "./types.ts";
 
 /** Raised with every change of what a state is made of, so that a run saved before it comes through `broughtUp`. */
-export const SHAPE = 2;
+export const SHAPE = 3;
 
 /** Until 2026-12-22 people in a lifeboat asked one at a time, and whoever else came was aboard without being asked for. */
 type OldPlace = { readonly at: "lifeboat"; readonly who: string; /** How many were still to ask after this one, and those of them she had been told of. */ readonly behind: number; readonly known: readonly string[] };
-type OldAsk = { readonly ask: "aboard"; readonly who: string; readonly from: Asker };
+type OldAsk = { readonly ask: "aboard"; readonly who: string; readonly from: Unasked } | /** Until 2026-12-23 somebody bought in a port was asked about once more, and nothing was paid yet. */ { readonly ask: "aboard"; readonly who: readonly string[]; readonly from: Asker; readonly deal: number };
 type Older = Omit<RunState, "place" | "asks"> & { place: RunState["place"] | OldPlace; asks: (Ask | OldAsk)[] };
 
 /** The state given is never changed. */
 export function broughtUp(book: Book, saved: RunState): RunState {
   const s = structuredClone(saved) as Older;
-  s.asks = s.asks.map((a) => (a.ask === "aboard" && typeof a.who === "string" ? { ask: "aboard", who: [a.who], from: a.from, deal: null } : a));
+  s.asks = s.asks.filter((a) => !(a.ask === "aboard" && "deal" in a && a.deal !== null)).map((a) => (a.ask === "aboard" && typeof a.who === "string" ? { ask: "aboard", who: [a.who], from: a.from as Unasked, deal: null } : a));
   if (s.place.at === "lifeboat") {
     const { who, behind, known } = s.place;
     s.place = { at: "chart" };

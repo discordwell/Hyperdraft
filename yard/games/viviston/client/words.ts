@@ -1,7 +1,7 @@
 // Every word the pages say of themselves. Names and sentences of the game's things are in `content/`.
 
 import type { No } from "../rules/observe.ts";
-import type { Asker, DealKind, StopKind } from "../rules/types.ts";
+import type { DealKind, StopKind, Unasked } from "../rules/types.ts";
 
 export const TITLE = "HOLD FAST";
 const s = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
@@ -127,12 +127,11 @@ export const ROOM = {
  * does and costs in the same places. (Asked for by the lead, 2026-12-22.)
  */
 export const ABOARD = {
-  title: { lifeboat: "Escape pods", hard: "Somebody was locked up in there", boss: "Somebody was locked up in there", signal: "Somebody asks to come aboard", port: "Somebody wants a passage" } satisfies Readonly<Record<Asker, string>>,
-  under: (from: Asker, n: number, price: number): string => `Take ${n === 1 ? "them" : "one"}, or nobody. ${from === "port" ? `A passage is ${boxes(price)}, and we pay when we take them.` : `Whoever we leave, we don't meet again.${from === "signal" ? " What we paid stays paid." : ""}`}`,
+  title: { lifeboat: "Escape pods", hard: "Somebody was locked up in there", boss: "Somebody was locked up in there", signal: "Somebody asks to come aboard" } satisfies Readonly<Record<Unasked, string>>,
+  under: (from: Unasked, n: number): string => `Take ${n === 1 ? "them" : "one"}, or nobody. Whoever we leave, we don't meet again.${from === "signal" ? " What we paid stays paid." : ""}`,
   does: "Does", costs: "Costs", nothing: "Nothing.",
-  now: (price: number): string => `${boxes(price)} now.`,
   yes: (name: string): string => `${name} comes aboard`,
-  nobody: { act: "Nobody comes aboard", name: "Nobody", was: "we go on as we are", says: { lifeboat: "We leave them their pod, and what's in it.", hard: "We leave the door open, and go.", boss: "We leave the door open, and go.", signal: "We say no, and go.", port: "We keep our containers." } satisfies Readonly<Record<Asker, string>> },
+  nobody: { act: "Nobody comes aboard", name: "Nobody", was: "we go on as we are", says: { lifeboat: "We leave them their pod, and what's in it.", hard: "We leave the door open, and go.", boss: "We leave the door open, and go.", signal: "We say no, and go." } satisfies Readonly<Record<Unasked, string>> },
 } as const;
 export const ARM = {
   title: "She grows another arm",
