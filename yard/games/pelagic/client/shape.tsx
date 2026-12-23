@@ -320,6 +320,8 @@ export type PgObs = Observation & {
   readonly deck: DeckView | null;
   /** The cards each way of the Unknown she stands at gives one of, by the way's offer (mechanics/fall/gang.ts `wayCards`); none anywhere else. */
   readonly ways: Readonly<Record<string, readonly string[]>>;
+  /** The Unknown she stands at, by its piece in the story, from its ways to the last card it asks; null anywhere else. */
+  readonly unknown: string | null;
   /** The hunt the run last won, by its key (content/keys.ts `FIGHTS`), or null: the map names no act's last fight. */
   readonly won: string | null;
   /** The boss at the foot of this act's slope, by its fight's key: which of the act's two the run was dealt, known from the act's first day. */
