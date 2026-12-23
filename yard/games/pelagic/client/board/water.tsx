@@ -931,7 +931,7 @@ function HunterAnchor(props: AnchorProps) {
   const h = b.hunter!;
   const after = b.outcome?.after ?? null;
   // Only what it does next: its life, each strike and what all of them take are said where they stand.
-  const next = h.does === "hidden" ? "Its next move is hidden." : h.foe.intent === null ? termShort(TERM.hunter) : h.own?.word === "hungry" && h.does === "strike" ? `Next: ${h.eats === null ? "it strikes with all it has" : "it eats, and leaves out its heavy strike"}.` : `Next: ${h.foe.intent.text}.`;
+  const next = h.does === "hidden" ? "Its next move is hidden." : h.foe.intent === null ? termShort(TERM.hunter) : `Next: ${h.foe.intent.text}.`;
   const line = withLine(next, after === null ? null : foeLine(after, h.uid, true)) + eatLine(h.eats, h.uid);
   const size = hunterSize(b);
   return <FoeAnchor fig={h.fig} uid={h.uid} name={h.name} page={THING.foe(h.foe.enemy as string)} line={line} w={size.w * 0.9 * u.k} h={size.h * 0.9 * u.k} pin={props.pin} k={u.k} aimed={props.aimed.has(h.uid)} on={props.over === DROP.foe(h.uid)} aim={aimOn(props, h.uid)} />;
@@ -1083,8 +1083,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   const a = b.outcome?.after ?? null;
   const said = u.phone ? statusChips(h.foe.statuses).map((c) => ` ${c.tip}`).join("") : "";
   const tip = useTip({ title: h.name, line: withLine(`Health ${h.hp} of ${h.max}.${said}`, a === null ? null : foeLine(a, h.uid, true)) }, { page: THING.foe(h.foe.enemy as string) });
-  // Whether the hungry one eats hangs on her orders: its meal is said, not the turn it shows.
-  const chips = besideLanes(h.foe).filter((c) => c.glyph !== "eat" || h.own?.word !== "hungry");
+  const chips = besideLanes(h.foe);
   // Under his life on a desk; before it on a phone, where his kin stand right under it.
   const kx = u.hunterBar.x * u.k;
   const v = h.view;
@@ -1221,9 +1220,15 @@ function TailMark(props: { readonly h: Hunter; readonly size: number }) {
     </span>
   );
 }
-/** The count as so many marks: those there are, those the plan adds (half lit) or takes (struck out), and those there might be. */
+/** The count as so many marks: those there are, those the plan adds (half lit) or takes (struck out), and those there might be. More than can be counted at a look are one bar. */
 function Pips(props: { readonly n: number; readonly of: number; readonly then: number }) {
   const { n, of, then } = props;
+  if (of > 15)
+    return (
+      <span aria-hidden="true" style={{ position: "relative", width: "8em", height: ".62em", borderRadius: 99, boxSizing: "border-box", border: "1.6px solid var(--game-hunt)", overflow: "hidden" }}>
+        {([[then, "var(--game-glow)"], [n, "var(--game-hunt)"]] as const).map(([to, background]) => <span key={background} style={{ position: "absolute", inset: 0, width: `${(100 * to) / of}%`, background }} />)}
+      </span>
+    );
   return (
     <span aria-hidden="true" style={{ display: "inline-flex", gap: ".22em" }}>
       {Array.from({ length: of }, (_, i) => {

@@ -344,7 +344,9 @@ export type FallFoe = {
  * - `races`: a kin that goes for the food eats as her turn ends, before any follower of hers does.
  * - `bites`: a strike of a kin's that no guard meets lands on her biggest follower and not on her, and what a kin's strike
  *   takes of anyone's toughness is gone for the fight.
- * - `hungry`: where `at` food lies as the hunt's turn begins it eats so much, and leaves out the heavy strike of its turn.
+ * - `feeds`: each of hers that it sinks gives it `each` of its health back.
+ * - `wards`: each hit on it is `each` smaller for every `kin` that stands by it.
+ * - `curls`: a strike of hers that hurts it curls it up, and through her next turn nothing does. Tricks, Vents and Sting do not curl it up.
  * - `carries`: while no `kin` stands by it, it picks up another: she has one whole turn without.
  * - `watch`: its kin block in one of her turns and strike after the next, as their rounds are written; the fall says when none can block.
  * - `keeps`: what it sinks it has swallowed whole: that has not sunk, and leaves no food. For every `each` health it loses
@@ -368,7 +370,9 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "buried" }
   | { readonly word: "ribbons"; readonly of: number }
   | { readonly word: "breath"; readonly at: number }
-  | { readonly word: "hungry"; readonly at: number }
+  | { readonly word: "feeds"; readonly each: number }
+  | { readonly word: "wards"; readonly each: number; readonly kin: string }
+  | { readonly word: "curls" }
   | { readonly word: "carries"; readonly kin: string }
   | { readonly word: "watch" }
   | { readonly word: "keeps"; readonly each: number; readonly most: number }
@@ -386,7 +390,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "smallest"; readonly risen: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "tires", "holds", "barrels", "races", "bites", "smells", "arms", "buried", "ribbons", "breath", "keeps", "hungry", "carries", "watch", "sword", "mouth", "smallest"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "tires", "holds", "barrels", "races", "bites", "smells", "arms", "buried", "ribbons", "breath", "keeps", "feeds", "wards", "curls", "carries", "watch", "sword", "mouth", "smallest"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`
@@ -502,7 +506,8 @@ export const FALL_EV = {
   arms: "arms", // as the hunt's turn begins, a strike more for each that struck; n: how many
   unfound: "unfound", // a strike of hers does not find it; n: 0; `who` struck, about.foe
   air: "air", // it goes up to breathe, and the hunt is won; n: the turn
-  finds: "finds", // as the hunt's turn begins the hungry one looks in the fall; n: the food it finds there, no more than it wants
+  feeds: "feeds", // the hunter has sunk one of hers, and gets health back for it: about.who; n: how much
+  curls: "curls", // a strike has hurt it, and it curls up; n: the turn of hers through which nothing hurts it
   wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on
   bitten: "bitten", // a kin's strike that nobody guards lands on her biggest: about.foe; n: the toughness it takes for good; `strike` in own
   sword: "sword", // his sword breaks off in the guard that lived through it, which keeps it; n: the power it gives

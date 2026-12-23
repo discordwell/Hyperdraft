@@ -106,7 +106,7 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   // One of hers that the Pram Bug sank. It blocks in her next turn before it strikes in the hunt's.
   "kin-barrel": { name: "Pram", family: "slime", bodies: [[2, 2], [3, 3], [4, 4]], moves: ["strike", "wait"] },
   // It strikes every turn, so it never blocks, and left alone it is soon the worst of them. Whoever guards against it may bite it first.
-  "kin-waver": { name: "Waver", family: "legs", bodies: [[1, 3], [2, 3], [2, 4]], moves: [{ wave: 1 }, { wave: 1 }] },
+  "kin-waver": { name: "Waver", family: "legs", bodies: [[1, 3], [2, 3], [2, 5]], moves: [{ wave: 1 }, { wave: 1 }] },
   // It never strikes, so it can block every turn.
   "kin-sponge": { name: "Sponge", family: "legs", bodies: [[0, 5], [0, 7], [0, 9]], moves: ["wait", "wait"] },
 };
@@ -280,10 +280,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "a3-first-slime": { name: "Hagfish Knot", health: 78,
     turns: [[grow(1)], [light(6), light(3)], [eat(2), heavy(12), light(3)], [light(7), light(3)], [heavy(11, "through"), light(2)]],
     frenzy: [[light(6), heavy(10), light(2)]], grows: 2 },
-  // One big hit, not many small ones.
-  "a3-first-shells": { name: "Giant Isopod", health: 82,
-    turns: [[grow(1)], [heavy(11), light(3)], [light(7), light(3)], [heavy(12), light(3)], [light(7), heavy(7), light(2)]],
-    frenzy: [[light(6), heavy(9), light(2)]], grows: 2 },
+  // No small strikes: all of them in one turn, and the next one all on guard or at the food. Vents and tricks go on.
+  "a3-first-shells": { name: "Giant Isopod", health: 90,
+    own: { word: "curls", says: "Strike it, and nothing hurts it in your next turn." },
+    turns: [[grow(1)], [heavy(9), light(7), light(5)], [heavy(12), light(8), light(6)], [heavy(11), light(8), light(6), light(4)], [heavy(14), light(9), light(7)]],
+    frenzy: [[heavy(12), light(8), light(6), light(4)]], grows: 2 },
   // An answer to a pack from the first turn.
   "a3-first-frozen": { name: "Frozen Squid", health: 80, how: "reach",
     turns: [[grow(1)], [light(7), light(2)], [heavy(13), light(3)], [light(7), heavy(8), light(2)], [heavy(13), light(3)]],
@@ -299,22 +300,21 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "buried", says: "Your strikers cannot find it, but your guards hit it back." },
     turns: [[grow(1)], [light(9), light(4)], [heavy(14), light(7)], [light(10), light(7), light(5)], [heavy(15), light(9)]],
     frenzy: [[light(10), light(8), heavy(13)]], grows: 2 },
-  // The kin first, and at once, while a small guard can still bite them.
-  "a3-wavers": { name: "Hairy Crab", health: 78,
-    own: { word: "told", says: "Its Wavers strike every turn, and then grow 1." },
-    turns: [[grow(1)], [light(9)], [heavy(12), light(5)], [light(9), light(5)], [heavy(13), light(5)]],
-    frenzy: [[light(8), heavy(11), light(3)]], grows: 2 },
+  // The kin first, by guards that bite, tricks and ink: with three of them there a small striker does nothing at all.
+  "a3-wavers": { name: "Hairy Crab", health: 95,
+    own: { word: "wards", each: 2, kin: kinKey("kin-waver", 3), says: "Each Waver that stands takes 2 off every hit on it." },
+    turns: [[grow(1)], [light(9), light(4)], [heavy(12), light(6)], [light(9), light(7)], [heavy(14), light(7)]],
+    frenzy: [[light(9), heavy(11), light(4)]], grows: 2 },
   // Many of one size, or one that has grown past the sponge.
   "a3-carrier": { name: "Carrier Crab", health: 76,
     own: { word: "carries", kin: kinKey("kin-sponge", 3), says: "Its Sponge blocks your biggest striker that cannot sink it." },
     turns: [[grow(1)], [heavy(10), light(3)], [light(7), light(3)], [heavy(12), light(2)], [light(7), heavy(8)]],
     frenzy: [[light(6), heavy(8), light(2)]], grows: 2 },
-  // Food left lying is a guard for once, and dear: what it eats is in each of its strikes from then on. Hungry early, fed late.
-  "a3-unfed": { name: "The One That Hasn't Eaten", health: 108,
-    own: { word: "hungry", at: 3, says: "Leave it 3 food, and it eats instead of its heavy strike." },
-    // The heavy one last, so that a guard told to one of the others keeps it when that one is left out.
-    turns: [[grow(1)], [light(4), heavy(10, "gape")], [light(5), heavy(13, "gape")], [light(7), light(3), heavy(11, "gape")], [light(6), heavy(14, "gape", "through")], [light(8), light(3), heavy(12, "gape")]],
-    frenzy: [[light(7), light(3), heavy(13, "gape")]], grows: 2 },
+  // Let nobody sink: guards thick enough to live, or none, where a thin one is what any other hunt wants there.
+  "a3-unfed": { name: "The One That Hasn't Eaten", health: 125,
+    own: { word: "feeds", each: 8, says: "Each of yours it sinks gives it 8 health back." },
+    turns: [[grow(1)], [heavy(10, "gape"), light(6), light(4)], [heavy(13, "gape"), light(7), light(5)], [heavy(11, "gape"), heavy(9, "gape"), light(6)], [heavy(15, "gape"), light(8), light(6)], [heavy(12, "gape"), heavy(10, "gape"), light(7)]],
+    frenzy: [[heavy(15, "gape"), light(8), light(6)]], grows: 2 },
   // Many guards, or thick ones.
   "a3-spider": { name: "Long Legs", health: 96, how: "reach",
     own: { word: "watch", says: "An Isopod that strikes cannot block in your next turn." },
@@ -385,7 +385,6 @@ export function strikePowerOf(turns: readonly Turn[]): number {
 
 const ROLE = { normal: "regular", elite: "elite", boss: "boss" } as const satisfies Readonly<Record<(typeof FIGHTS)[number]["tier"], EnemyDef["role"]>>;
 
-const isHeavy = (t: Turn): boolean => t.some((m) => m.does === "strike" && m.flags.includes("heavy"));
 /** A turn with each of its strikes made so many times over. */
 const made = (t: Turn, times: number): Turn => t.flatMap((m): readonly Move[] => (m.does === "strike" ? Array.from({ length: times }, () => m) : [m])) as unknown as Turn;
 
@@ -404,9 +403,7 @@ function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   const armed = more === null ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: more.most }, (_, i) => actionOf(`${id}_x${i + 1}`, [...t, ...made([light(more.each)], i + 1)] as unknown as Turn, h.how)) : []));
   // One that sleeps: whichever turn it wakes on, the turns it has awake.
   const woken = h.turns.flatMap((_, i) => (i === 0 ? [] : (h.awake ?? []).map((t, k) => actionOf(`turn_${i + 1}_w${k + 1}`, t, h.how))));
-  // One that would sooner eat than fight: each turn without its heavy strike, and a meal in its place.
-  const fed = own?.word !== "hungry" ? [] : written.flatMap(([id, t]) => (isHeavy(t) ? [actionOf(`${id}_fed`, [eat(own.at), ...t.filter((m) => m.does !== "strike" || !m.flags.includes("heavy"))], h.how)] : []));
-  const forms = most === 1 ? [...armed, ...woken, ...fed] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
+  const forms = most === 1 ? [...armed, ...woken] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
   // A turn that eats and strikes, over an empty fall: the strike alone.
   const dry = written.flatMap(([id, t]) => {
     const left = t.filter((m) => m.does !== "eat");

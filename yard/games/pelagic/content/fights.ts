@@ -3,7 +3,7 @@
 //
 // - `kin`: who comes as that turn of hers starts, while fewer than six stand. Turn 1's stand there before her first card.
 // - `every`: one more of these as each turn of hers starts, from turn 2 on.
-// - `food`: what the fall opens on: the whale's in Carmine's fight, a heap for the Rattails, a few pieces for the Tiger Shark, a meal for The One That Hasn't Eaten, nothing in any other.
+// - `food`: what the fall opens on: the whale's in Carmine's fight, a heap for the Rattails, a few pieces for the Tiger Shark, nothing in any other.
 // - `kit`: Carmine's alone, where who comes to the whale stands on Maren's side (content/kit.ts).
 // - `deeds`: Bring everyone through and Don't get touched where nothing is said. Win in a crowd is the Blue Shark's, where
 //   the story places it. Glim's reads Don't get touched alone, since Whisk is gone there. Carmine's reads none: a deed pays
@@ -82,9 +82,9 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a3-first-frozen": { name: "Frozen Squid", kin: { 1: "kin-squid", 2: "kin-squid", 3: "kin-squid" } },
   "a3-rattails": { name: "They Can Smell It", kin: {}, food: 6 },
   "a3-lizardfish": { name: "Something in the Mud", kin: {} },
-  "a3-wavers": { name: "They're Not Waving", kin: { 1: ["kin-waver", "kin-waver"], 2: "kin-waver", 3: "kin-waver" } },
+  "a3-wavers": { name: "They're Not Waving", kin: { 1: ["kin-waver", "kin-waver"] }, every: "kin-waver" },
   "a3-carrier": { name: "It's Carrying Something", kin: { 1: "kin-sponge" } },
-  "a3-unfed": { name: "The One That Hasn't Eaten", kin: {}, food: 3 },
+  "a3-unfed": { name: "The One That Hasn't Eaten", kin: {} },
   "a3-spider": { name: "Long Legs", kin: { 1: "kin-isopod", 4: "kin-isopod" } },
   "a3-brisinga": { name: "Eleven Arms", kin: {} },
   "a3-goosebeak": { name: "One Breath", kin: {} },

@@ -173,8 +173,13 @@ function turnedLines(key: FightKey): string[] {
 /** Who comes to a hunt, and when. */
 function arrivalLines(key: FightKey): string[] {
   const { every } = given(FIGHT_SPECS, key);
-  if (every !== undefined) return [`One ${KIN_SPECS[every].name} comes on turn 2, and one more on every turn after it, while fewer than ${numberWord(FALL_TUNING.floor)} are there.`];
   const comes = kinOf(key);
+  if (every !== undefined) {
+    const { name } = KIN_SPECS[every];
+    const first = comes.filter((x) => x.turn === 1).length;
+    const there = first === 0 ? "" : `${cap(numberWord(first))} ${name}s are there from the start. `;
+    return [`${there}One ${there === "" ? name : "more"} comes on turn 2, and one more on every turn after it, while fewer than ${numberWord(FALL_TUNING.floor)} are there.`];
+  }
   if (comes.length === 0) return ["It comes alone, and no kin joins it."];
   return [...new Set(comes.map((x) => x.kin))].map((kin) => {
     const { name } = KIN_SPECS[kin];
@@ -206,7 +211,6 @@ function mealLines(key: FightKey): string[] {
   // One that eats every turn from its first meal on is told so once.
   const always = meals.length > 1 && meals.length === h.turns.length - meals[0]!.turn + 1 && [...h.turns.slice(meals[0]!.turn - 1), ...h.frenzy].every((t) => eaten(t) === meals[0]!.n);
   const own = always ? [`If there is food in the fall as a turn starts, from turn ${meals[0]!.turn} on, it eats up to ${meals[0]!.n}, and from the next turn its strikes are 1 stronger for each.`] : meals.map(({ turn, n }) => `If there is food in the fall as turn ${turn} starts, it eats up to ${n}, and from turn ${turn + 1} its strikes are 1 stronger for each.`);
-  if (h.own?.word === "hungry") return [`If ${h.own.at} food lies in the fall as its turn begins, from turn 2 on, it eats that and leaves out its heavy strike. With less there it eats nothing.`];
   if (h.own?.word === "smallest") return ["He eats creatures, by his own rule, and no food. Neither do his kin eat any."];
   if (own.length > 0) return [...own, ...(kin.length === 0 ? [] : [`Its kin eat too, ${and(kin)}.`])];
   if (kin.length > 0) return [`It never eats itself, but its kin do, ${and(kin)}.`];
@@ -217,7 +221,9 @@ function mealLines(key: FightKey): string[] {
 function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   const start = first.reduce((n, m) => n + (m.does === "grow" ? m.n : 0), 0);
   if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink, and what they stir up, counts from the turn after."];
-  if (own.word === "hungry") return [`The food is counted as its turn begins, when your followers have eaten. It eats ${own.at} and no more, and from the next turn each of its strikes is ${own.at} stronger.`];
+  if (own.word === "feeds") return [`It gets back no more than it has lost. What sinks by your own doing gives it nothing.`];
+  if (own.word === "wards") return ["Every hit is smaller: a strike, a guard's bite, a Vent, a trick. A hit of no more than they take off does nothing."];
+  if (own.word === "curls") return ["Only a strike that costs it health curls it up. A Vent, a trick or Sting does not, but while it is curled up they do nothing to it either."];
   if (own.word === "carries") return ["If it loses its Sponge it picks up another. You have one whole turn with nothing in the way, and the new one is there as the turn after that starts."];
   if (own.word === "arms") return [`Each of those is a light strike for ${onRegular(own.each) + start}, or for ${own.each + start} on Hard, and grows with its others. One that strikes more than once still counts as one.`];
   if (tails) return ["One that its tail stuns stays tapped through your next turn: it strikes, eats and guards nothing then. The tail is no strike, so no guard stops it and Dazzling the hunter does not dim it."];
