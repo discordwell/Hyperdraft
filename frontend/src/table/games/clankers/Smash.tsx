@@ -1,5 +1,5 @@
 /** The blows over the hall: what is seen and heard of each part of one, by its clock (`beat.ts`), and what comes down on the floor. */
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
@@ -11,7 +11,7 @@ import { sizeOf, type Hall, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
 import { after, burst, dust, flash, glow, grit, muzzle, onward, shards, shot, weld, type At, type Paint } from './paints';
 import { picture } from './pictures';
-import { fires, isShot } from './strike';
+import { fires, isShot, nowOf } from './strike';
 import { bulkOf, hangs, isPart, shopOf, type Clankers, type Robot } from './types';
 
 export interface CoreSpot { you: At; foe: At }
@@ -27,13 +27,13 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
   const loop = useRef(0);
   // Where everything stood before the beat: what breaks is no longer on the board.
   const before = useRef({ board, places });
-  const { beat, step } = table; // `struck` is null where nothing moves; what is heard is heard there too
+  const { beat, step } = table; // `struck` is null where nothing moves: there all is heard at once
   const n = step?.n;
 
   const begin = (...paints: (Paint | null)[]) => {
     const el = canvas.current;
     if (!el || still()) return;
-    const from = performance.now();
+    const from = nowOf();
     for (const paint of paints) if (paint) running.current.push({ paint, from });
     if (loop.current || !running.current.length) return;
     const scale = Math.min(2, window.devicePixelRatio || 1) * (hall.phone ? 1 : 0.75);
@@ -41,7 +41,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     if (el.width !== w || el.height !== h) [el.width, el.height] = [w, h];
     const g = el.getContext('2d')!;
     const tick = () => {
-      const now = performance.now();
+      const now = nowOf();
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, el.width, el.height);
       g.setTransform(scale * hall.s, 0, 0, scale * hall.s, 0, 0);
@@ -69,10 +69,10 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     canvas.current?.parentElement?.querySelector('.clk-hand')?.animate?.([{ transform: 'none' }, { transform: `translateY(${far}px)`, offset: 0.16 }, { transform: `translateY(${-far * 0.7}px)`, offset: 0.45 }, { transform: `translateY(${far * 0.2}px)`, offset: 0.75 }, { transform: 'none' }], { duration: 300, delay, easing: 'ease-out' });
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!beat) return;
     const b = beat as Beat & Blow, { board: was, places: stood } = before.current, u = hall.phone ? 0.46 : 1, theirs = (table.coming ?? step)?.by === 'foe';
-    const clock = struck?.clock ?? timesOf(b, was, table.beatMs), s = (ms: number) => ms / 1000, holds = s(clock.gives - clock.hits);
+    const clock = struck?.clock ?? timesOf({ ...b, source: null }, was, table.beatMs), s = (ms: number) => ms / 1000, holds = s(clock.gives - clock.hits);
     const hear = (voice: string, ms: number, x: number, gain = 0) => say(voice, { after: s(ms), gain, pan: pan(x), theirs });
     const spotOf = (id: string | null | undefined) => (id ? stood.get(id) : undefined);
     const point = (id: string | null | undefined, up = 0.5): At | null => {
@@ -111,7 +111,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     });
     /** The workshop of a side is hit, `ms` from now. */
     const workshop = (side: Who, amount: number, ms: number, goes: 1 | -1 | 0) => {
-      const core = cores[side], last = was[side].workshop - amount <= 0, hard = last ? 1.5 : hardness(amount), size = (hall.phone ? 62 : 128) * (0.8 + 0.45 * hard);
+      const core = cores[side], had = was[side].workshop, last = had > 0 && had <= amount, hard = last ? 1.5 : hardness(amount), size = (hall.phone ? 62 : 128) * (0.8 + 0.45 * hard);
       later(ms, burst(core, { size, hard, way: goes, paint: paintOf(side), floor: core.y + (hall.phone ? 60 : 210), holds, seed: seed + 3 }));
       shake(last ? 24 : amount, goes, ms + clock.gives - clock.hits);
       if (last || amount >= 8) later(ms, flash(hall.w, hall.h, last ? 0.55 : 0.3, holds));

@@ -11,7 +11,7 @@ import type { Struck } from './Board';
 import { across, inPack, sizeOf, type Hall, type Lying, type Spot } from './layout';
 import { Chains, Cutout, Duo, Machine, Pips, Tags, Worn, partsOf, usePart } from './Machine';
 import { Digits, Live, Sign, useArrived } from './signs';
-import { isShot, recoil, settles, strike, thrown } from './strike';
+import { isShot, moves, recoil, settles, strike, thrown, walks } from './strike';
 import SAID from './said.json';
 import { bulkOf, hangs as hangsNow, isPart, shopOf, type Card, type Clankers, type Robot } from './types';
 
@@ -36,8 +36,8 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, goes 
     const { clock } = struck;
     if (acts && goes) {
       const near = Math.max((hall.phone ? 9 : 26) * hall.s, (Math.abs(goes.x) - goes.wide * 0.42) * hall.s) * (Math.sign(goes.x) || 1);
-      el.animate(strike(style!, clock, { way: who === 'you' ? -1 : 1, go: near, goY: goes.y * hall.s, u }), { duration: clock.ends });
-    } else if (isHit) el.animate(recoil(clock, { way: who === 'you' ? 1 : -1, u, force: beat.hit ?? 0 }), { duration: clock.ends });
+      moves(el, strike(style!, clock, { way: who === 'you' ? -1 : 1, go: near, goY: goes.y * hall.s, u }), { duration: clock.ends });
+    } else if (isHit) moves(el, recoil(clock, { way: who === 'you' ? 1 : -1, u, force: beat.hit ?? 0 }), { duration: clock.ends });
     // Once for each beat.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
@@ -53,10 +53,24 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, goes 
     else if (!was && came) el.animate([{ translate: '0 0' }, { translate: `0 ${9 * u}px` }, { translate: `0 ${-5 * u}px` }, { translate: `0 ${2 * u}px` }, { translate: '0 0' }], { duration: 620, delay: 200, easing: 'ease-in-out' }); // the chains take it
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hung, bears]);
+  // Sent, called back or put in the way, it walks there.
+  const at = useRef(spot);
+  useLayoutEffect(() => {
+    const was = at.current, far = Math.hypot(spot.x - was.x, spot.y - was.y);
+    at.current = spot;
+    if (robot && !ghost && !hung && far > (hall.phone ? 26 : 70) && !still()) fig.current?.animate?.(walks(far, bulkOf(robot), u), { duration: 330 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spot.x, spot.y]);
+  // Your turn begins, and those that slept straighten up, one after another.
+  const tired = !!robot && (!robot.ready || !!robot.held_by) && !hung && !robot.sent, slept = useRef(tired);
+  useLayoutEffect(() => {
+    if (robot && slept.current && !tired && !still()) fig.current?.animate?.(settles(0.7, u), { duration: 360, delay: 90 + Math.abs(spot.x - hall.mid) * (hall.phone ? 0.6 : 0.24) });
+    slept.current = tired;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tired]);
   if (!robot) return null;
   const { s, phone } = hall, { w, h } = sizeOf(robot, spot), way = who === 'you' ? -1 : 1;
   const hangs = hung;
-  const tired = (!robot.ready || !!robot.held_by) && !hangs && !robot.sent;
   const lift = hangs ? h * 0.1 : 0;
   const parts = partsOf(board.cards[id] ? board : (play.preview!.board as Clankers), robot);
   const body = aboutTo(seen.body, id), power = aboutTo(seen.power, id), gone = body === 0;
@@ -142,9 +156,9 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
   const times = hurt ? struck!.clock : null, there = times ? (blow!.kind === 'clash' ? times.arrives : times.hits) : 0, late = times ? there + times.gives - times.hits : 0;
   const left = useArrived(side.workshop, late), ai = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    if (!times || !ai.current?.animate) return;
-    const frames = recoil(times, { way: who === 'you' ? 1 : -1, u: (hall.phone ? 0.42 : 0.62) * hall.s, force: blow!.through ?? 0, from: there, gives: late });
-    ai.current.animate(frames.map(({ translate, rotate, scale, ...f }) => ({ ...f, transform: `translate(${String(translate).replace(' ', ', ')}) rotate(${rotate}) scale(${String(scale).replace(' ', ', ')})` })), { duration: times.ends + (blow!.kind === 'clash' ? 160 : 0) });
+    if (!times) return;
+    const frames = recoil(times, { way: who === 'you' ? 1 : -1, u: (hall.phone ? 0.24 : 0.36) * hall.s, force: blow!.through ?? 0, from: there, gives: late });
+    moves(ai.current, frames.map(({ translate, rotate, scale, ...f }) => ({ ...f, transform: `translate(${String(translate).replace(' ', ', ')}) rotate(${rotate}) scale(${String(scale).replace(' ', ', ')})` })), { duration: times.ends + (blow!.kind === 'clash' ? 160 : 0) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [struck]);
   const { s, phone } = hall, h = phone ? 88 : 262, wide = phone ? 96 : 238;
