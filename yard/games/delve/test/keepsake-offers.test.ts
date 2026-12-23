@@ -166,7 +166,7 @@ describe("an event and a dug hole, which give a keepsake before it is read", () 
     expect(below.filter((k) => COSTS.test(KEEPSAKE_WORDS[k])).sort()).toEqual([...PRICED].sort());
     for (const act of [1, 2, 3] as const) {
       for (const run of runsAt(act, (x) => x.kind === "bench")) {
-        const gives = keepsakesLeft(game, run) as readonly string[];
+        const gives = keepsakesLeft(game, run, { k: "keepsake" }) as readonly string[];
         expect(gives.length, `act ${act}`).toBeGreaterThan(10);
         expect(PRICED.filter((k) => gives.includes(keepsakeId(k))), `act ${act}`).toEqual([]);
       }

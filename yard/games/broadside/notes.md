@@ -1,9 +1,9 @@
 # Broadside: decisions on the run's rules, one line each
 
-- The rules know no content: `rules/` never imports `content/`. `content/game.ts` puts cards, words, numbers and the fight into one Book and hands it to `sail(book)`.
+- The rules know no content: `packages/run/src/` never imports `content/`. `content/game.ts` puts cards, words, numbers and the fight into one Book and hands it to `sail(book)`.
 - Every name is in `content/names.ts`, every sentence in `content/words.ts`; TypeScript refuses an id without its name or a verb without its sentence.
 - Worth is counted in points of hull, the unit the fight's `value` uses; 3 gold is a point.
-- Files: `rules/` types, dice, verbs (registry), run-verbs, chart, stock (offers, shelves), reckon (bent numbers), run (steps), observe, fight-door, stand-in (throwaway fight); `players/run.ts` test player and table.
+- Files: `packages/run/src/` types, dice, verbs (registry), run-verbs, chart, stock (offers, shelves), reckon (bent numbers), run (steps), observe, fight-door; `players/run.ts` test player and table.
 - The chart promises 4 to 6 fights on any path with hard ones counted in: eleven stops cannot hold 4 plain fights, 3 hard ones and everything else.
 - Two promises were added to the chart: a hard fight is never the only way on, and a fork always leads to two different kinds.
 - Which foes stand at a stop is drawn on arrival, so the chart holds nothing hidden; only the boss is named from the start.
@@ -16,7 +16,6 @@
 - An artifact won in a hard fight is taken up last: what it does after a fight begins with the next one.
 - One card of every offer after a fight is of a build the deck holds least of (`docs/yard/broadside/cards.md`, rule 2).
 - The door has four calls more than a toy: `read` (an act by its key, so a freely dragged course can be recorded), `see` (what the player may see), `result`, and `reveals` on a step (undo stops there). An adapter for the chosen toy is those four and `start`.
-- To put the real fight in: its verb table takes the stand-in's place in `content/verbs.ts`, its door in `content/game.ts`, its sentences in `content/words.ts`, its foes in `content/foes.ts`; then `rules/stand-in.ts` goes.
 - Run everything from `yard/`: `node_modules/.bin/vitest run --project game --maxWorkers 2 games/broadside`, `node_modules/.bin/tsc -p games/broadside`, `node games/broadside/players/run.ts [--wheel strong] [--habits careful]` (the table, in a minute).
 
 # Broadside: decisions on the page around the fight, one line each

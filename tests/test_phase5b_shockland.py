@@ -33,9 +33,7 @@ from src.engine import (
 )
 from src.engine.priority import PlayerAction, ActionType
 from src.engine.mana import ManaSystem, ManaType
-
-from src.cards import edge_of_eternities as eoe
-from src.cards import lorwyn_eclipsed as ecl
+from src.cards.mtg.lands import BREEDING_POOL, HALLOWED_FOUNTAIN, OVERGROWN_TOMB, STEAM_VENTS, WATERY_GRAVE
 
 
 # ---------------------------------------------------------------------------
@@ -93,7 +91,7 @@ def test_shockland_etb_emits_pay_choice():
         game, p1, _ = _new_game()
         # No set_ai_player → p1 is treated as human; the framework leaves the
         # choice pending instead of auto-resolving.
-        obj = _spawn_in_hand(game, p1.id, eoe.BREEDING_POOL)
+        obj = _spawn_in_hand(game, p1.id, BREEDING_POOL)
         await _play_land(game, p1.id, obj.id)
         pc = game.state.pending_choice
         assert pc is not None, "expected pending shockland choice for human"
@@ -121,7 +119,7 @@ def test_shockland_pay_life_keeps_untapped_costs_2_life():
     async def go():
         game, p1, _ = _new_game()
         starting_life = p1.life
-        obj = _spawn_in_hand(game, p1.id, ecl.HALLOWED_FOUNTAIN)
+        obj = _spawn_in_hand(game, p1.id, HALLOWED_FOUNTAIN)
         await _play_land(game, p1.id, obj.id)
         pc = game.state.pending_choice
         assert pc is not None
@@ -154,7 +152,7 @@ def test_shockland_decline_taps_land_no_life_change():
     async def go():
         game, p1, _ = _new_game()
         starting_life = p1.life
-        obj = _spawn_in_hand(game, p1.id, eoe.STOMPING_GROUND)
+        obj = _spawn_in_hand(game, p1.id, BREEDING_POOL)
         await _play_land(game, p1.id, obj.id)
         pc = game.state.pending_choice
         assert pc is not None
@@ -185,7 +183,7 @@ def test_shockland_decline_taps_land_no_life_change():
         assert game.state.pending_choice is None
 
     asyncio.run(go())
-    print("  PASS: decline submission taps Stomping Ground without losing life")
+    print("  PASS: decline submission taps Breeding Pool without losing life")
 
 
 # ---------------------------------------------------------------------------
@@ -201,7 +199,7 @@ def test_shockland_ai_heuristic_pays_when_high_life():
         game, p1, _ = _new_game()
         game.priority_system.set_ai_player(p1.id)
         starting_life = p1.life
-        obj = _spawn_in_hand(game, p1.id, eoe.GODLESS_SHRINE)
+        obj = _spawn_in_hand(game, p1.id, WATERY_GRAVE)
         await _play_land(game, p1.id, obj.id)
         # AI auto-resolves inline → choice cleared, life reduced, untapped.
         assert game.state.pending_choice is None
@@ -209,7 +207,7 @@ def test_shockland_ai_heuristic_pays_when_high_life():
         assert game.state.objects[obj.id].state.tapped is False
 
     asyncio.run(go())
-    print("  PASS: AI at life=20 pays 2 life and Godless Shrine enters untapped")
+    print("  PASS: AI at life=20 pays 2 life and Watery Grave enters untapped")
 
 
 def test_shockland_ai_heuristic_declines_when_low_life():
@@ -221,7 +219,7 @@ def test_shockland_ai_heuristic_declines_when_low_life():
         game.priority_system.set_ai_player(p1.id)
         p1.life = 3  # below cost+3 = 5 → decline
         starting_life = p1.life
-        obj = _spawn_in_hand(game, p1.id, ecl.OVERGROWN_TOMB)
+        obj = _spawn_in_hand(game, p1.id, OVERGROWN_TOMB)
         await _play_land(game, p1.id, obj.id)
         assert game.state.pending_choice is None
         assert p1.life == starting_life, (
@@ -244,26 +242,16 @@ def test_shockland_ai_heuristic_declines_when_low_life():
 # from the basic-land subtypes by ManaSystem; we assert both subtypes survive
 # the wiring and that ``_get_land_mana_production`` returns both colors.
 _SHOCKLAND_MANA_TABLE: list[tuple[str, object, set[ManaType], set[str]]] = [
-    ("Breeding Pool", eoe.BREEDING_POOL,
+    ("Breeding Pool", BREEDING_POOL,
      {ManaType.GREEN, ManaType.BLUE}, {"Forest", "Island"}),
-    ("Godless Shrine", eoe.GODLESS_SHRINE,
-     {ManaType.WHITE, ManaType.BLACK}, {"Plains", "Swamp"}),
-    ("Sacred Foundry", eoe.SACRED_FOUNDRY,
-     {ManaType.RED, ManaType.WHITE}, {"Mountain", "Plains"}),
-    ("Stomping Ground", eoe.STOMPING_GROUND,
-     {ManaType.RED, ManaType.GREEN}, {"Mountain", "Forest"}),
-    ("Watery Grave", eoe.WATERY_GRAVE,
+    ("Watery Grave", WATERY_GRAVE,
      {ManaType.BLUE, ManaType.BLACK}, {"Island", "Swamp"}),
-    ("Blood Crypt", ecl.BLOOD_CRYPT,
-     {ManaType.BLACK, ManaType.RED}, {"Mountain", "Swamp"}),
-    ("Hallowed Fountain", ecl.HALLOWED_FOUNTAIN,
+    ("Hallowed Fountain", HALLOWED_FOUNTAIN,
      {ManaType.WHITE, ManaType.BLUE}, {"Plains", "Island"}),
-    ("Overgrown Tomb", ecl.OVERGROWN_TOMB,
+    ("Overgrown Tomb", OVERGROWN_TOMB,
      {ManaType.BLACK, ManaType.GREEN}, {"Swamp", "Forest"}),
-    ("Steam Vents", ecl.STEAM_VENTS,
+    ("Steam Vents", STEAM_VENTS,
      {ManaType.BLUE, ManaType.RED}, {"Island", "Mountain"}),
-    ("Temple Garden", ecl.TEMPLE_GARDEN,
-     {ManaType.GREEN, ManaType.WHITE}, {"Forest", "Plains"}),
 ]
 
 

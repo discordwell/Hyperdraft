@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { caseId, enemyId, mechFoePuts } from "../../../../packages/core/src/index.ts";
-import { describeEnemy, foeOrder, plainSentence } from "../../../../packages/wiki/src/behaviour.ts";
+import { describeEnemy, foeOrder, movesAhead, plainSentence } from "../../../../packages/wiki/src/behaviour.ts";
 import type { Readings } from "../../../../packages/wiki/src/own.ts";
 import { checkClaim, simulateFights } from "../../../../packages/wiki/src/simulate.ts";
 import { game } from "../../content/index.ts";
@@ -93,6 +93,32 @@ describe("a move a thing's own rule puts in", () => {
     const over = (deck: typeof STRONG_DECK) => checkClaim(claim, simulateFights(game, 40, [caseId("beast_a3_reptile")], READINGS, deck).enemies.get(e.id)!);
     expect(over(STRONG_DECK)).toMatchObject({ ok: true });
     expect(over([])).toMatchObject({ ok: false });
+  });
+});
+
+// Regression (2026-12-23, the wiki's own check: "Kennel Dog: opens, 1100 of 4600 differ"): two of the three at Loose Dogs growl
+// in place of showing their teeth and then snap, and the page said "Always opens with Show Its Teeth". The hover of one that
+// growls had it show its teeth next, over a sign that said it hits for 12.
+describe("a move a room has a thing make before its order", () => {
+  const rooms = Object.values(game.content.cases).filter((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].some((e) => e.opensWith !== undefined));
+  const tracks = simulateFights(game, 4, rooms.map((c) => c.id), READINGS).enemies;
+  const kinds = [...new Set(rooms.flatMap((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)]).flatMap((e) => (e.opensWith === undefined ? [] : [e.enemy])))];
+
+  it.each(kinds)("%s: its page says what it opens with, and where its order goes on, as the fights deal it", (id) => {
+    const b = describeEnemy(game, game.content.enemies[id]!);
+    const claims = b.claims.filter((c) => c.kind === "opens" || c.kind === "opensWith" || c.kind === "cycle");
+    expect(claims.map((c) => c.kind)).toContain("opensWith");
+    for (const c of claims) expect(checkClaim(c, tracks.get(id)!, new Map(), new Map(), b.setByFight), `${id}: ${c.kind}`).toMatchObject({ ok: true });
+  });
+
+  it("the Kennel Dog's page and its hover both have one that growled snap next", () => {
+    const dog = game.content.enemies[enemyId("beast_a3_kennel_dog")]!;
+    const growl = dog.pattern.actions.find((a) => a.name === "Growl Low")!.id;
+    const page = describeEnemy(game, dog).sentences.map(plainSentence);
+    expect(page[0]).toMatch(/^Opens with Show Its Teeth 5, then alternates Snap/);
+    expect(page[1]).toMatch(/^In some fights it opens with Growl Low: .*, then goes straight to Snap\.$/);
+    expect(foeOrder(game, dog, undefined, true, growl)).toBe("After this move its moves go in order: Snap, then Lunge, then round again.");
+    expect(movesAhead(game, dog, growl, 3)).toEqual(["Growl Low", "Snap", "Lunge"]);
   });
 });
 

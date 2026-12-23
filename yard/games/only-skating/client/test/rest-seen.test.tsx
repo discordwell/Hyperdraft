@@ -16,7 +16,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
-import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import { CLOSER } from "../closer.tsx";
 import client from "../index.tsx";

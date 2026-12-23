@@ -12,6 +12,8 @@ import type { Difficulty, GameShape } from "../../../../packages/shell/src/game.
 import { boxFor, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore, writeLast } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { DEALS } from "../../deals/index.ts";
+import { TERMS } from "../deals.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 
@@ -57,5 +59,12 @@ describe("the new-run page", () => {
     // A phone has no room for the card over them: the shell's page of them, each way on once.
     const phone = controls(page("hard", PHONE, true));
     expect([...phone].sort()).toEqual(["back", "start", ...deals].sort());
+  });
+
+  // The coordinator, 2026-12-23: what each deal gives and takes is plain before the first press, in signs, a line of words each.
+  it("says what each contract gives and what it takes, in signs and one short line each", () => {
+    expect(Object.keys(TERMS)).toEqual(Object.keys(DEALS));
+    for (const [id, terms] of Object.entries(TERMS)) for (const { signs, line } of [terms.gives, terms.takes]) expect([signs.length > 1, line.length <= 32], `${id}: ${line}`).toEqual([true, true]);
+    for (const box of [DESK, PHONE]) for (const side of ["gives", "takes"]) expect(page("hard", box, true).split(`data-side="${side}"`)).toHaveLength(DEALS_OFFERED + 1);
   });
 });

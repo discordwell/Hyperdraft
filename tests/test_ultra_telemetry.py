@@ -697,6 +697,7 @@ def test_action_endpoint_logs_ultra_decision(isolated_dirs, monkeypatch):
 
     class StubSession:
         id = "m-action-test"
+        home = None
         game = StubGame()
         ai_profiles_by_player = {"seat-A": {"difficulty": "ultra"}}
         is_finished = False
@@ -714,10 +715,7 @@ def test_action_endpoint_logs_ultra_decision(isolated_dirs, monkeypatch):
         async def handle_action(self, action):
             return True, "ok"
 
-        def next_state_seq(self):
-            return 1
-
-        def get_client_state(self, pid):
+        def next_state(self, pid):
             # Return a dummy GameStateResponse-compatible object via duck typing
             from src.server.models import GameStateResponse
             return GameStateResponse(
@@ -779,6 +777,7 @@ def test_action_endpoint_skips_non_ultra_seat(isolated_dirs, monkeypatch):
 
     class StubSession:
         id = "m-skip-test"
+        home = None
         game = StubGame()
         ai_profiles_by_player = {"seat-Heur": {"difficulty": "medium"}}
         is_finished = False
@@ -796,10 +795,7 @@ def test_action_endpoint_skips_non_ultra_seat(isolated_dirs, monkeypatch):
         async def handle_action(self, action):
             return True, "ok"
 
-        def next_state_seq(self):
-            return 1
-
-        def get_client_state(self, pid):
+        def next_state(self, pid):
             from src.server.models import GameStateResponse
             return GameStateResponse(
                 match_id=self.id, turn_number=1, phase="MAIN1", step="",

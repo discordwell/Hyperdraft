@@ -14,7 +14,7 @@
 //                                                             deck and one on the card: ADDENDUM-12, LN539; a card
 //                                                             Keld raises at the bunk, after a click on her choice)
 //   inner  a drag of a card of the pack at the trader's onto the one of hers it pays for (stall.tsx; onto the take-out
-//                                                             tile too, the same as picking it in the deck)
+//                                                             tile it opens the deck with that card picked)
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";

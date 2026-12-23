@@ -8,8 +8,8 @@
 // right, the rim of the light at the right edge where told arrivals wait; the plates under the figures' feet; the course
 // along the floor from Wren toward the foes, the Work at its far end; the hand under it, between its piles.
 
-import type { CardFaceView, EncounterView, EnemyView, IntentView, MovesView, Observation, Op, PartView, RunState, Statuses } from "../../../packages/core/src/index.ts";
-import { actionDef, enemyMaxHp, gameForRun } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, EncounterView, EnemyId, EnemyView, IntentView, MovesView, Observation, Op, PartView, RunState, Statuses } from "../../../packages/core/src/index.ts";
+import { actionDef, enemyMaxHp, gameForRun, onDifficulty } from "../../../packages/core/src/index.ts";
 import { CLASS } from "../../../packages/shell/src/stage/classes.ts";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { NAME_PX } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -287,9 +287,10 @@ export const COURSE_SPAN = 8;
 
 /**
  * The fight's layout for a box, the foes standing now (left to right), the arrivals told, and the course's length. A
- * block keeps its size whatever the length up to the cap, or to `COURSE_SPAN` for a course with no top, so a prop that
- * widens the course moves nothing but Work; past that the blocks shrink so the whole course fits. `cap`: the most blocks
- * a course holds (8.1), 0 for no top (A3 r1 cap 1).
+ * block keeps its size whatever the length up to the cap, or to `COURSE_SPAN` for a course with no top; past that the
+ * blocks shrink so the whole course fits. Work stands past the longest course of full blocks, so a course that widens
+ * moves nothing (a fresh player, 2026-12-23: with a fifth block Work had gone from where it was). `cap`: the most blocks a
+ * course holds (8.1), 0 for no top (A3 r1 cap 1).
  */
 export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonly number[], told: number, len: number, cap = 8, shapes: FigureShapes = {}, pack = 0, group = foes.length, names = false): FightLayout {
   if (box.form === "phone") return phoneFightLayout(box, foes, told, len, cap, shapes, pack, group, names);
@@ -305,17 +306,22 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // The course: blocks sized so the cap fits the width with Work at its end, no taller than the height allows.
   const workW = Math.round(lerp(124, 150, fx));
   const workGap = 14;
-  const span = cap > 0 ? cap : Math.max(COURSE_SPAN, len);
-  const fit = (W - 2 * EDGE - BESIDE_W - 8 - workW - workGap - span * BLOCK_GAP) / (span + DEN.w / DEN.h);
-  const block = Math.floor(Math.min(fit, lerp(96, 112, fy)));
+  const courseX = EDGE + BESIDE_W + 8;
+  // The blocks that `span` of them and the den after them may have, short of `right`.
+  const sized = (span: number, right: number): number => (right - workGap - courseX - span * BLOCK_GAP) / (span + DEN.w / DEN.h);
+  const span = cap > 0 ? cap : COURSE_SPAN;
+  const fullBlock = Math.floor(Math.min(sized(span, W - EDGE - workW), lerp(96, 112, fy)));
+  const workX = courseX + span * (fullBlock + BLOCK_GAP) + denW(fullBlock) + workGap;
+  const block = len <= span ? fullBlock : Math.floor(sized(len, workX));
   const marks = 26;
   const cell = Math.round(block * 1.3);
   const courseTop = bandTop - 8 - marks - cell;
-  const course: CourseBox = { x: EDGE + BESIDE_W + 8, y: courseTop, block, gap: BLOCK_GAP, marks, cell };
+  const course: CourseBox = { x: courseX, y: courseTop, block, gap: BLOCK_GAP, marks, cell };
   const n = Math.max(1, cap > 0 ? Math.min(len, cap) : len);
   const end = courseEnd(course, n);
   const den: Rect = { x: end + BLOCK_GAP, y: course.y + marks + cell - block, w: denW(block), h: block };
-  const work: Rect = { x: den.x + den.w + workGap, y: course.y + marks + Math.round((cell - 64) / 2), w: workW, h: 64 };
+  const fullCell = Math.round(fullBlock * 1.3);
+  const work: Rect = { x: workX, y: bandTop - 8 - fullCell + Math.round((fullCell - 64) / 2), w: workW, h: 64 };
   const beside: Rect = { x: EDGE, y: course.y, w: BESIDE_W, h: marks + cell };
   // The plates under the feet, and the stage above them. With Names on each plate is taller by the names' line, so the
   // marks and their names stay inside it (T7 r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4: "Snaps back"
@@ -651,6 +657,12 @@ export type Waiting = {
   readonly from: "wave" | "cleared" | "noise";
   /** A wave that waits for the cleared room, but not for good: the turns until it is here in any case (2026-12-22). */
   readonly within?: number;
+  /**
+   * The second foe of a hard room on Hard (content/second.ts): the turn on the sign over him, and the move he opens with.
+   * As asked, 2026-12-23: "his head and name with "turn 2" on the room's edge ... the hover says what he is, his health and
+   * his first move. No sentence more."
+   */
+  readonly second?: { readonly turn: number; readonly opens: string | null };
   /** The room it waited in: with the act's boss, whom it steps in front of, or this one (noise/waits.ts). Null: it did not. */
   readonly waited: WaitRoom | null;
 };
@@ -723,7 +735,10 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
   const coming = wavesComing(enc);
   const by = coming.when === "cleared" && enc.ifCleared?.then === "next" ? playedGame(o.inner).content.cases[enc.case.id]?.waves.find((w) => typeof w.turn === "number" && w.turn > enc.turn)?.turn : undefined;
   const within = typeof by === "number" ? { within: by - enc.turn } : {};
-  const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, turns: 0, from: coming.when, ...within, waited: null }));
+  const kase = playedGame(o.inner).content.cases[enc.case.id];
+  const signed = coming.when === "wave" && o.inner.run.difficulty === "hard" && kase?.hardWaves?.some((w) => w.turn === enc.turn + 1) === true;
+  const second = (enemy: string) => (signed ? { second: { turn: enc.turn + 1, opens: opensWith(movesOfKind(o.inner, enemy)) } } : {});
+  const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, turns: 0, from: coming.when, ...within, ...second(a.enemy), waited: null }));
   const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, turns: t.turns, from: "noise", waited: t.waited ?? null }));
   const all = [...waves, ...told];
   // Each foe the replay brought in that the page did not hold takes the first waiting figure of its kind with it.
@@ -805,8 +820,9 @@ function comesInFront(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<num
  * until then (the King's line needs the room his rank leaves it).
  */
 export function packOf(o: DelveObs, enc: EncounterView): number {
-  const c = playedGame(o.inner).content.cases[enc.case.id];
-  if (c === undefined) return 0;
+  const def = playedGame(o.inner).content.cases[enc.case.id];
+  if (def === undefined) return 0;
+  const c = onDifficulty(def, o.inner.run.difficulty);
   const written = c.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0);
   return Math.max(written, Math.min(COMMON_PACK, written + 1));
 }
@@ -1028,7 +1044,7 @@ function moveWords(i: IntentView): string {
  * A foe's intent in sentences, for its figure's hover: the move's name once, then what each part does (T7 r2 fixer,
  * 2026-12-09, looker-rules 7: the Thaw's hover said "Breath of Rime" before each part).
  */
-export function intentLine(i: IntentView | null, hidden: boolean, justIn = false, next?: string): string | null {
+export function intentLine(i: IntentView | null, hidden: boolean, justIn = false, next?: NextMove): string | null {
   if (justIn) return justInLine(i, hidden);
   if (hidden) return next === undefined ? UNREAD_LINE : darkNextLine(next);
   if (i === null) return null;
@@ -1076,9 +1092,23 @@ export const UNREAD_LINE = "You can't see what it will do from where you stand."
  * A foe in the dark whose next move the pack marks all the same (core `MovesView.next`; content `firstMoveShown`, LN94:
  * a foe's first move is shown on the opening): its move by name, and that the dark hides what it does. Regression (G2 r1
  * p1, looker-rules 6): on the Menders' opening turn the hover said "You can't see what it will do from where you stand."
- * and then "Next is Hammer.", and the chip said "Its next move is hidden."
+ * and then "Next is Hammer.", and the chip said "Its next move is hidden." Regression (a fresh player, 2026-12-23): over a
+ * Shield-bearer whose rule says what Set the Shield does stood a closed eye alone, and "Next is Set the Shield. In the dark
+ * you can't see what it does." The dark hides how hard it hits, and no more.
  */
-export const darkNextLine = (next: string): string => `Next is ${next}. In the dark you can't see what it does.`;
+export const darkNextLine = (next: NextMove): string => `Next is ${next.name}.${next.hits ? " In the dark you can't see how hard it hits." : ""}`;
+
+/** A hidden move the foes' order tells: its name, and whether it hits. */
+export type NextMove = { readonly name: string; readonly hits: boolean };
+
+/** Whether any part of a move's effect is a hit. */
+const hitsIn = (x: unknown): boolean => typeof x === "object" && x !== null && ((x as { readonly op?: unknown }).op === "attack" || Object.values(x).some(hitsIn));
+
+/** The move a foe of this kind makes next, where its order tells it whatever the dark hides. */
+export function nextInDark(enemy: EnemyId, moves: MovesView | undefined): NextMove | undefined {
+  const name = nextOf(moves);
+  return name === undefined ? undefined : { name, hits: hitsIn(game.content.enemies[enemy]?.pattern.actions.find((a) => a.name === name)?.effect) };
+}
 
 /** The move a foe's moves mark as its next, by name; undefined when none is marked. */
 export function nextOf(m: MovesView | undefined): string | undefined {
@@ -1092,7 +1122,7 @@ export function nextOf(m: MovesView | undefined): string | undefined {
  * carries it for the screen checks (ask T7-unread-chip, answered by HG; T7 r4 fixer, 2026-12-09, LN37 (3): delve's own
  * stand-in chip is gone). Its course words are the marks' (marksOf).
  */
-export function intentOf(i: IntentView | null, hidden: boolean, justIn = false, next?: string): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, justIn = false, next?: NextMove): Intent | null {
   // A foe just in does nothing in the coming foes' turn, seen or not: a chip with no number says so first. Lit, its move
   // after that follows as its own chips, each saying it comes after this turn (2.10: an arrival shows its intent at
   // once unless the dark hides it; T7 r7 fixer, 2026-12-10, looker-rules 2: an eel's bite of 14 was only in a hover).
@@ -1101,7 +1131,8 @@ export function intentOf(i: IntentView | null, hidden: boolean, justIn = false, 
     const waits: IntentChip = { glyph: "waits", n: null, times: 1, tip: justInLine(i, hidden) };
     return { chips: [waits, ...(hidden || i === null ? [] : nextChips(i))], unread: false };
   }
-  if (hidden) return next === undefined ? { chips: [], unread: true } : { chips: [{ glyph: "unread", n: null, times: 1, tip: darkNextLine(next) }], unread: false };
+  // What the order tells of a hidden move: that it hits, and the closed eye for how hard; or that it does something else.
+  if (hidden) return next === undefined ? { chips: [], unread: true } : { chips: (next.hits ? ["hit", "unread"] : ["act"]).map((glyph) => ({ glyph, n: null, times: 1, tip: darkNextLine(next) })), unread: false };
   if (i === null) return null;
   // A lost move names no cause: the screen cannot tell a light's shy from a card's stone (ask T7-mech-about), and the
   // move's own name is the chassis's word (T7 r1 p1 fixer, 2026-12-09, looker-rules 2, looker-first-timer F4).
@@ -1330,7 +1361,7 @@ export function figuresOf(o: Observation): readonly FigureHeld[] {
   return [
     { figure: HERO, statuses: held(e.statuses), intent: null },
     ...e.enemies.map((x) => {
-      const i = intentOf(bothSides(x.intent, course), x.intentHidden === true, x.justIn, x.intentHidden === true ? nextOf(x.moves) : undefined);
+      const i = intentOf(bothSides(x.intent, course), x.intentHidden === true, x.justIn, x.intentHidden === true ? nextInDark(x.enemy, x.moves) : undefined);
       return { figure: foeFigure(x.uid as unknown as number), statuses: held(x.statuses), intent: i === null ? null : { unread: i.unread, chips: i.chips.map((c) => ({ glyph: c.glyph, n: c.n, times: c.times })) } };
     }),
   ];
@@ -1344,8 +1375,8 @@ export const heroSaid = (hp: number, maxHp: number): { readonly title: string; r
  * (`intentLine`), and its moves in order where the game shows them, lit or in the dark, the next one named while it can
  * be read (`movesLine`; ask T3-moves-order). `asks` (2026-12-22): the question it asks, first (course/foes `saysOf`).
  */
-export function foeSaid(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView, asks = ""): { readonly title: string; readonly line: string } {
-  const next = hidden ? nextOf(moves) : undefined;
+export function foeSaid(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView, asks = "", enemy?: EnemyId): { readonly title: string; readonly line: string } {
+  const next = hidden && enemy !== undefined ? nextInDark(enemy, moves) : undefined;
   return { title: name, line: [asks, `It has ${hp} of ${maxHp} health.`, intentLine(intent, hidden, justIn, next) ?? "", movesLine(moves, next === undefined) ?? ""].join(" ").replace(/ +/g, " ").trim() };
 }
 
@@ -1408,7 +1439,7 @@ export function foePlate(e: EnemyView, now: { readonly hp: number; readonly stat
   const hidden = e.intentHidden === true;
   // Its page in the wiki (`e:<id>`), but for a foe of the act the wiki keeps to itself (things.tsx `foePage`).
   const page = foePage(e.enemy);
-  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", ...(page === null ? {} : { page }), statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn, hidden ? nextOf(e.moves) : undefined), tip: foeSaid(e.name, hp, e.maxHp, e.intent, hidden, e.justIn, e.moves, asks).line };
+  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", ...(page === null ? {} : { page }), statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn, hidden ? nextInDark(e.enemy, e.moves) : undefined), tip: foeSaid(e.name, hp, e.maxHp, e.intent, hidden, e.justIn, e.moves, asks, e.enemy).line };
 }
 
 // ---- a foe's status line --------------------------------------------------------------------------------------------
@@ -2386,6 +2417,9 @@ export function movesOfKind(o: Observation, enemy: string): MovesView | undefine
   const name = (id: string) => p.actions.find((a) => a.id === id)?.name ?? id;
   return { opener: p.opener.map(name), then: p.then.kind === "cycle" ? { kind: "cycle", order: p.then.order.map(name) } : { kind: "pick", options: p.then.options.map((x) => name(x.action)) } } as MovesView;
 }
+
+/** The move a foe opens with; null for one that picks at random, or whose moves the game does not show. */
+const opensWith = (m: MovesView | undefined): string | null => m?.opener[0] ?? (m?.then.kind === "cycle" ? (m.then.order[0] ?? null) : null);
 
 /** A foe's moves with the one the row gives it now marked: next where its order holds it, else in its order's place (2026-12-22, a Lamp-eater with a light laid). */
 export function movesWith(m: MovesView, name: string): MovesView {

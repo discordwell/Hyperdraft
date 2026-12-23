@@ -36,13 +36,14 @@ import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { EncounterView } from "../../../packages/core/src/index.ts";
-import { capitalize } from "../../../packages/core/src/index.ts";
+import { capitalize, gameForRun } from "../../../packages/core/src/index.ts";
 import { sceneOf } from "../content/act1.ts";
 import { castName } from "../content/act2.ts";
 import { game } from "../content/index.ts";
 import { PARK } from "../content/park.ts";
 import { awayWords } from "../mechanics/debt/away.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
+import { countedFx } from "../mechanics/line/boards.ts";
 import { cardFxOf, cardLineOf, isPlain, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { clauseWords } from "../mechanics/line/effects.ts";
@@ -57,6 +58,7 @@ import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { PartPops, SentMark } from "./pops.tsx";
 import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
+import { PayFlight, SpotBoard, SpotThing, useThing, wouldDo } from "./spot-board.tsx";
 import { FallenWords, FoePlate } from "./fallen.tsx";
 import { LandingCount } from "./sum.tsx";
 import { LINE_UID, LandMark, Line, NextIn, SEEN_LINE, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd } from "./line.tsx";
@@ -374,11 +376,12 @@ export const herOf = (o: Pick<SkateObs, "run" | "screen">, mech: FightMech | nul
 
 /** The cards of the line as its chips draw them, each with the kind its card is filed under and what it does from the line. */
 export function lineChips(v: LineView, o: SkateObs): LineChip[] {
+  const played = gameForRun(game, o.run.tuning === null ? {} : { tuning: o.run.tuning.name });
   return v.cards.map((c) => {
     const held = o.run.deck.find((d) => (d.uid as number) === c.uid);
     const def = held === undefined ? undefined : game.content.cards[held.card as keyof typeof game.content.cards];
     const does = def === undefined ? null : cardFxOf(def);
-    const says = (does?.fx[held!.tier > 0 ? 1 : 0] ?? []).filter((x) => x.on !== "play").map((x) => clauseWords(x, false));
+    const says = countedFx(played, does?.fx[held!.tier > 0 ? 1 : 0] ?? [], !c.plain).filter((x) => x.on !== "play").map((x) => clauseWords(x, false));
     return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, kind: def === undefined ? null : (kindOf(def) ?? (c.plain ? null : (v.spot.kinds[0] ?? null))), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }) };
   });
 }
@@ -512,6 +515,8 @@ export function Fight(props: Props) {
   const deal = useStore().deal();
   const o = pageObs(m);
   const enc = encounterOf(o);
+  const trick = mechOf(o)?.line.spot.trick ?? null;
+  useThing(trick, m.paid ?? null);
   if (o === null || enc === null) return null;
   const v = m.view;
   const presented = v?.encounter ?? null;
@@ -635,6 +640,8 @@ export function Fight(props: Props) {
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} />}
       {mech !== null && <Line line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} feat={featTerm(mech.line, o.run.act, placeIn(enc, o.run.act) === "last-park")} />}
+      {trick !== null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn)} paid={m.paid ?? null} wide={box.size.w} top={BAR_H} />}
+      {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} turn={o.turn} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} />}
       {mech !== null && dealt && <NextIn next={mech.line.next} hits={mech.line.nextHits} style={{ right: 16, top: BAR_H + 10 }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} />}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} />}
@@ -642,6 +649,7 @@ export function Fight(props: Props) {
       {mech !== null && dealt && <BoardSign line={mech.line} style={{ left: l.line.x + l.line.w + 14, top: l.line.y + (crowd === null ? 0 : 54) }} />}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.02 }} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }} />
+      <PayFlight paid={m.paid ?? null} wide={box.size.w} top={BAR_H} />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={34} wide={box.size.w} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
       {m.said != null && (

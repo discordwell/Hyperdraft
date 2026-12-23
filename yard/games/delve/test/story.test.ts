@@ -41,6 +41,19 @@ function contentKeys(): readonly string[] {
   );
 }
 
+// 2026-12-23, as asked: "a story that is invisible". The bible keeps every line as the reason nobody says.
+describe("the story nobody says", () => {
+  const cases = Object.values(game.content.cases);
+
+  it("opens and closes every fight of the three acts in silence, but for one line of the Mason's and one of the King's", () => {
+    expect(cases.filter((c) => c.opening !== null).map((c) => [c.name, c.opening!.who.by, c.opening!.says])).toEqual([
+      ["The Mason", "enemy", "This stair comes up under your house."],
+      ["The King", "enemy", "You’re building on my roof."],
+    ]);
+    expect(cases.filter((c) => c.told !== undefined).map((c) => c.name)).toEqual([]);
+  });
+});
+
 describe("the story's names (LN12)", () => {
   const title = wordsOf(manifest.title).filter((w) => !SMALL.has(w));
   const id = wordsOf(manifest.id);

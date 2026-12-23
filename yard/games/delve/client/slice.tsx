@@ -65,11 +65,8 @@ export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "sho
   // the map with one way on, core run/days.ts `startDay`), opens with its name over its first frame, and a harder one
   // says that it is.
   if (wentStraightOn(step)) return { over: game.content.cases[after.case.id]?.tier === "elite" ? "A harder fight" : null, title: after.case.name };
-  // G2 (the architect's unit `fight`, 2026-12-12; screens.json, Event: "the pool pieces of section 7, each with a way in,
-  // a way out"): any fight whose stage opens on a line (core `CaseDef.opening`, a pool piece's as a boss's) opens with
-  // its name over the stage, the line under it, read off the observation so a fixture's piece opens as the pack's will.
-  if (fresh && after.stage.line !== null) return { over: null, title: after.case.name };
-  return null;
+  // Any other fight opens with its room's name over the stage, and says nothing more (2026-12-23, content/told.ts).
+  return fresh ? { over: null, title: after.case.name } : null;
 }
 
 /**
@@ -141,7 +138,9 @@ export function nightOf(step: Pick<Committed<Shape>, "before" | "after" | "actio
   const is = card(step.after);
   const tiles = forgeTiles(step.before, step.before.legal).length;
   if (on === "sit" && is !== undefined) return { on, tiles, uid: is.uid as unknown as number, tier: is.tier };
-  return on === "burn" && was !== undefined ? { on, tiles, card: was } : null;
+  if (on !== "burn" || was === undefined) return null;
+  const copies = (o: Committed<Shape>["before"]) => o.inner.run.deck.filter((c) => c.card === was.card && c.tier === was.tier).length;
+  return { on, tiles, card: was, n: copies(step.before) - copies(step.after) };
 }
 
 /** What a step gave to keep at an event, dug or chosen at, at the trader's, or on a night up with Keld (`night`); null for any other step. */
@@ -175,7 +174,7 @@ export function removedBy(step: Pick<Committed<Shape>, "before" | "action">): Ca
  */
 export const cancel = (l: Local): Local | null => {
   if ((l.peek ?? null) !== null) return { ...l, peek: null };
-  if (l.removing === true) return { ...l, removing: false };
+  if (l.removing === true) return { ...l, removing: false, removes: null };
   if ((l.picked ?? null) !== null) return { ...l, picked: null, refused: null };
   if ((l.night ?? null) !== null) return { ...l, night: null, nightPick: null };
   return l.aim === null ? null : { ...l, aim: null };
@@ -203,6 +202,7 @@ export const slice: Slice<Shape> = {
     credits: i.local.credits ?? false,
     removed: i.local.removed ?? null,
     removing: i.local.removing ?? false,
+    removes: i.local.removes ?? null,
     more: i.local.more ?? [],
     given: i.local.given ?? null,
     picked: i.local.picked ?? null,
@@ -222,7 +222,7 @@ export const slice: Slice<Shape> = {
       case "credits":
         return { ...local, credits: true };
       case "removing":
-        return { ...local, removing: msg.open };
+        return { ...local, removing: msg.open, removes: msg.open ? (msg.card ?? null) : null };
       case "picked":
         return { ...local, picked: msg.pick, refused: null };
       case "refused":
@@ -285,6 +285,7 @@ export const slice: Slice<Shape> = {
       credits: false,
       removed: removedBy(step),
       removing: false,
+      removes: null,
       ...handOpened(step, local),
       given: givenBy(step, night),
       picked: null,

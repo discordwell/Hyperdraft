@@ -4,12 +4,13 @@ import type { BuiltLook, FelledLook, Place } from "../shape.tsx";
 import { GROUND, INK as I, tone } from "../skin.tsx";
 import { construction, implement } from "./equipment.ts";
 import { keepsake } from "./keepsakes.ts";
+import { villager } from "./portraits.ts";
 import { courseStone } from "./rooms.ts";
 import { Model, Raster, cached, noise } from "./voxels.ts";
 import { tool, type Tool } from "./tools.ts";
 
 type ObjectName = Tool | Exclude<BuiltLook, FelledLook> | "ore" | "forge" | "box" | "heavypack" | "lantern" | "bunk" | "fire"
-  | "rubble" | "anvil" | "bench" | "well" | "pail" | "arrow" | "bedroll" | "pan" | "cups" | "table" | "painting" | "ladder";
+  | "tinker" | "rubble" | "anvil" | "bench" | "well" | "pail" | "arrow" | "bedroll" | "pan" | "cups" | "table" | "painting" | "ladder";
 type Item = [Place, ObjectName | null, string?, ObjectName?];
 
 /**
@@ -18,8 +19,8 @@ type Item = [Place, ObjectName | null, string?, ObjectName?];
  */
 const EVENT_ITEMS: Readonly<Record<string, Item>> = {
   cottage: ["fell","rubble",I.iron,"anvil"], seam: ["salt","ore",I.iron,"lamp"], bench: ["fell","bench",I.iron,"wall"],
-  tinker: ["fell","box",I.iron,"heavypack"], well: ["fell","well",I.iron,"pail"], chalk: ["salt","arrow"],
-  camp: ["salt","bedroll",I.iron,"pan"], cups: ["salt","cups"], melt: ["hall","forge",I.iron,"pick"],
+  tinker: ["fell","box",I.iron,"tinker"], well: ["fell","well",I.iron,"pail"], chalk: ["salt","arrow"],
+  camp: ["salt","bedroll",I.iron,"pan"], cups: ["salt","cups",I.iron,"tinker"], melt: ["hall","forge",I.iron,"pick"],
   table: ["hall","table",I.iron,"painting"], sky: ["hall","ladder",I.iron,"pick"],
 };
 
@@ -104,6 +105,8 @@ function object(name: ObjectName, place: Place, metal: string, scale = 1) {
       return m.project(false,scale);
     }
     case "box": case "heavypack": return keepsake(name,.7*scale)!;
+    // The tinker, on his feet beside what he sells or plays for.
+    case "tinker": return villager("tinker",true).project(false,.5*scale);
     // Marl's arrow, pointing down, and a line of his writing under it.
     case "arrow": {
       const m = new Model();
@@ -236,6 +239,6 @@ export const vignette = cached(64, key => {
   if (key === "event/sky") lowSky(r);
   if (second === "painting") stamp(r,object(second,place,metal),38,8);
   if (name !== null) stamp(r,object(name,place,metal),second ? 15 : 26);
-  if (second && second !== "painting") stamp(r,object(second,place,metal),37);
+  if (second && second !== "painting") stamp(r,object(second,place,metal),second === "tinker" ? 41 : 37);
   return r;
 });

@@ -62,7 +62,7 @@ describe("the Stair Watch's spear", () => {
     expect(stateOfFoe(still.next, still.foes[0]!)).toMatchObject({ at: 4, next: 3 });
   });
 
-  it("is up while he lowers it, his opening in Marl's Lamp: a card in his light draws nothing, standing or falling, and one does from the turn after", () => {
+  it("is up while he lowers it, his opening in A Lamp on the Stair: a card in his light draws nothing, standing or falling, and one does from the turn after", () => {
     const opens = [{ ...WATCH, move: LOWERS }];
     const first = turn(["pick", null, null, null, "pick"], {}, opens);
     expect(first).toMatchObject({ spears: [], lamps: [4], lost: 0 });

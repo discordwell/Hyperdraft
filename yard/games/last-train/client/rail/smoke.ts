@@ -3,17 +3,19 @@ import { Container, Sprite, type Texture } from "pixi.js";
 import { gaitOf, type Gait } from "./ride.ts";
 import { AXLES, DRIVER, ENGINE_WIDTH } from "./gear.ts";
 import { FULL_ENGINE, type Going, type Smoke, type Standing } from "./parts.ts";
-import { smokeAtlas } from "./smoke-atlas.ts";
+import type { SmokeAtlas } from "./smoke-atlas.ts";
 
 const BEAT = DRIVER * Math.PI / 2;
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
-function seed(n: number) {
+/** A number from 0 to 1 by a whole one, the same each time. */
+export function seed(n: number) {
   let v = Math.imul(n ^ (n >>> 16), 0x7feb352d);
   v = Math.imul(v ^ (v >>> 15), 0x846ca68b);
   return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
 }
 
-function pool(count: number, first: Texture) {
+/** As many sprites as `count`, laid out anew each frame: what is not put this frame is not drawn. */
+export function pool(count: number, first: Texture) {
   const layer = new Container();
   const sprites = Array.from({ length: count }, () => {
     const s = layer.addChild(new Sprite(first));
@@ -40,8 +42,7 @@ function pool(count: number, first: Texture) {
   return { layer, put, end };
 }
 
-export function makeSmoke(): Smoke {
-  const t = smokeAtlas();
+export function makeSmoke(t: SmokeAtlas): Smoke {
   const back = pool(168, t.soot);
   const front = pool(144, t.spark);
 
@@ -282,7 +283,7 @@ export function makeSmoke(): Smoke {
       const unit = e.w / ENGINE_WIDTH;
       const headX = e.x - 580 * unit;
       const headY = e.y - 312 * unit;
-      front.put(t.beam, headX - 150 * k, headY + 25 * k, 315 * k, 72 * k, 0.055 + 0.15 * g.rush, 0);
+      front.put(t.beam, headX - 150 * k, headY + 25 * k, 315 * k, 72 * k, 0.055 + 0.15 * g.rush + 0.3 * g.night, 0);
       const caboose = g.standing.find((s) => s.id === "caboose");
       if (caboose !== undefined) front.put(t.glow, caboose.x + caboose.w * 0.47, caboose.y - caboose.h * 0.58, 24 * k, 24 * k, 0.26);
       // The stage anchors a figure at the mean of its feet (x 711), not the file centre.
@@ -304,7 +305,6 @@ export function makeSmoke(): Smoke {
     destroy() {
       back.layer.destroy({ children: true });
       front.layer.destroy({ children: true });
-      t.destroy();
     },
   };
 }

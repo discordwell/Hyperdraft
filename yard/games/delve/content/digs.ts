@@ -109,7 +109,7 @@ const WELL: DigDef = {
 };
 
 /**
- * Marl's Chalk (Act 2): do you believe the arrow? It points down. As likely as not Marl drew it, and lake-iron lies under
+ * A Chalk Arrow (Act 2): do you believe the arrow? It points down. As likely as not a miner drew it, and lake-iron lies under
  * it; or something with claws did. One of the four blocks round her hides a mark that says who, and each costs a swing to
  * look in. A den she knows of is still a den with something in it.
  */

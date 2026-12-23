@@ -13,12 +13,14 @@ minion(P, "ash_reader", "Ash Reader", 2, 2, 3, "When played: Copy a card from th
        "kamigawa/kami_of_ancient_law", target="foe:stone", target_if=_up,
        play=lambda g, me, m, t: t and g.give(me, g.make(next(s for s in g.sides[1 - me].hearth if s.card.id == t).card.key), True))
 
-spell(P, "soul_theft", "Steal the Fire", 4, "Take a stone from the enemy's hearth into yours.",
-      "kamigawa/honden_of_nights_reach", lambda g, me, src, t: g.steal_stone(me, t), "foe:stone")
+spell(P, "soul_theft", "Steal the Fire", 5,
+      "Take a stone from the enemy's hearth into yours. Costs 1 less for each stone they have more than you.",
+      "kamigawa/honden_of_nights_reach", lambda g, me, src, t: g.steal_stone(me, t), "foe:stone",
+      price=lambda g, me, card: max(0, len(g.sides[1 - me].hearth) - len(g.sides[me].hearth)))
 
-spell(P, "last_rites", "Last Rites", 4, "Destroy a minion. Ember: Deal 2 damage to a minion.",
+spell(P, "last_rites", "Last Rites", 4, "Destroy a minion. Ember: You may deal 2 damage to a minion.",
       "kamigawa/iname_death_aspect", lambda g, me, src, t: g.destroy(t), "any:minion",
-      ember=lambda g, me, card, t: t and g.hit(t, 2, card.id, me), ember_target="any:minion")
+      ember=lambda g, me, card, t: t and g.hit(t, 2, card.id, me), ember_target="any:minion", ember_may="Hurt nobody")
 
 
 def _smite(g, me, src, t):
@@ -47,8 +49,9 @@ def _light(g, me, src, t):
     g.heal(own_hero(g, me), 2, me)
 
 
-spell(P, "open_heart", "Open Heart", 5, "Deal {2} damage to all enemies. Restore 2 Health to all your characters.",
-      "kamigawa/heart_of_light", _light)
+spell(P, "open_heart", "Open Heart", 6,
+      "Deal {2} damage to all enemies. Restore 2 Health to all your characters. Costs 1 less for each enemy minion.",
+      "kamigawa/heart_of_light", _light, price=lambda g, me, card: len(g.sides[1 - me].board))
 
 
 def _turned(g, me, m, seat, info):
