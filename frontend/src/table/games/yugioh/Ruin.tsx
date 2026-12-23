@@ -4,9 +4,10 @@ import { useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { usePlay } from '../../kit';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
+import { cracks } from './cracks';
 import { chips, dust, jolt } from './grit';
 import type { Step } from '../../types';
-import type { Court, Point } from './layout';
+import type { Court } from './layout';
 import { fall } from './Shards';
 import { panOf, useCourt } from './Slab';
 import { STONE } from './stone';
@@ -25,33 +26,12 @@ export function ends(steps: readonly Step<DuelBoard>[]): number {
   return who ? TOLD + Math.min(ALL_WITHIN, EACH * [...last![who].monsters, ...last![who].backs].filter(Boolean).length) : PLAIN;
 }
 
-/** The cracks in the floor, wide where the blow fell and thin at their ends, as one path on the page. */
+/** The floor from under a life outwards: the long cracks run under what stood there, the short ones all round. */
 function cracksOf(court: Court, who: Side): string {
-  let n = 7;
-  const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;
-  const { x: cx, z: cz } = court.life[who], out: string[] = [], river = 24;
-  const walk = (x: number, z: number, a: number, wide: number, left: number) => {
-    const line: Point[] = [[x, z]], all = left;
-    for (; left > 0; left--) {
-      const bend = a + (left % 2 ? 1 : -1) * (0.2 + rnd() * 0.45), far = 34 + rnd() * 74; // stone breaks in straight pieces, this way and that
-      x += Math.cos(bend) * far;
-      z += Math.sin(bend) * far * 0.8;
-      if (who === 'foe' ? z > -river : z < river) break; // the water keeps it from the other side
-      line.push([x, z]);
-      if (left > 2 && rnd() < 0.34) walk(x, z, a + (rnd() < 0.5 ? -1 : 1) * (0.6 + rnd() * 0.6), wide * 0.5 * (left / all), Math.ceil(left * 0.5));
-    }
-    if (line.length < 2) return;
-    const sides = [1, -1].map((side) => line.map(([px, pz], i): Point => {
-      const [ax, az] = line[Math.max(0, i - 1)], [bx, bz] = line[Math.min(line.length - 1, i + 1)], long = Math.hypot(bx - ax, bz - az) || 1;
-      const half = (wide / 2) * (1 - i / (line.length - 1)) * (0.7 + rnd() * 0.6) * side;
-      return court.project(px - ((bz - az) / long) * half, 0, pz + ((bx - ax) / long) * half);
-    }));
-    out.push(`M${[...sides[0], ...sides[1].reverse()].map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}Z`);
-  };
-  // The long ones run under what stood there, the short ones all round.
-  const rows = (court.monster(who, 0, [], 'atk', 0).z + court.back(who, 0, [], true).z) / 2, steps = court.phone ? 9 : 15, aim = Math.atan2(rows - cz, court.W / court.s / 4 - cx);
-  for (const [a, much] of [[-0.2, 1], [0.26, 1], [-0.6, 0.6], [1.1, 0.5], [2.3, 0.4], [-1.9, 0.4], [3.2, 0.4]]) walk(cx, cz, aim + a, 14 + 20 * much, Math.ceil(steps * much));
-  return out.join('');
+  const { x, z } = court.life[who], river = 24, steps = court.phone ? 9 : 15;
+  const rows = (court.monster(who, 0, [], 'atk', 0).z + court.back(who, 0, [], true).z) / 2, aim = Math.atan2(rows - z, court.W / court.s / 4 - x);
+  const rays = ([[-0.2, 1], [0.26, 1], [-0.6, 0.6], [1.1, 0.5], [2.3, 0.4], [-1.9, 0.4], [3.2, 0.4]] as const).map(([a, much]) => ({ a: aim + a, wide: 14 + 20 * much, steps: Math.ceil(steps * much) }));
+  return cracks(court, { x, z }, rays, (at) => (who === 'foe' ? at <= -river : at >= river)); // the water keeps it from the other side
 }
 
 export function Ruin() {
