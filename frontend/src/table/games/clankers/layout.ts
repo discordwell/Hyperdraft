@@ -218,8 +218,8 @@ function seen(hall: Hall, board: Clankers, places: Map<string, Spot>): Map<strin
   const all = [...places].flatMap(([id, spot]) => {
     const card = board.cards[id];
     if (!card) return [];
-    const reach = Math.min(hall.w / 2, (spot.spread + 1.13) * spot.r), x = Math.max(reach, Math.min(hall.w - reach, spot.x));
-    const wide = hall.phone ? spot.wide : Math.min(spot.wide, 2 * (Math.min(x, hall.w - x) - 4)), { w, h } = sizeOf(card, { h: spot.h, wide });
+    const figure = sizeOf(card, spot).w / 2, reach = Math.min(hall.w / 2, Math.max((spot.spread + 1.13) * spot.r, hall.phone ? Math.min(figure + 1, hall.w / 2 - Math.abs(spot.x - hall.w / 2) + 5) : 0));
+    const x = Math.max(reach, Math.min(hall.w - reach, spot.x)), wide = Math.min(spot.wide, 2 * (Math.min(x, hall.w - x) - (hall.phone ? 1 : 4))), { w, h } = sizeOf(card, { h: spot.h, wide }); // it steps in a little, and what still sticks out is drawn smaller
     return [{ id, w, h, spot: { ...spot, x, wide } }];
   });
   return new Map(all.map(({ id, spot, w, h }) => {

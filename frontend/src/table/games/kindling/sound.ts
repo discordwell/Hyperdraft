@@ -58,7 +58,7 @@ const voices: Record<string, Voice> = {
   }),
   aim: v(190, -18, (s) => tine(s, 0, s.vary(note('A5'), 0.004), 0.15, 0.7)),
   drop: v(170, -10, (s) => cloth(s, 0)),
-  back: v(200, -14, (s) => {
+  back: v(270, -14, (s) => {
     paper(s, 0, 0.15, 2500, 1000);
     cloth(s, 0.12, 0.4);
   }),
@@ -84,6 +84,7 @@ const voices: Record<string, Voice> = {
   lay: v(620, -7, (s) => {
     paper(s, 0, 0.17, 2600, 900, 0.35);
     slap(s, 0.17, 118, 0.9);
+    thud(s, 0.17, 112, 0.2, 0.8);
     cloth(s, 0.17, 0.8);
     paper(s, 0.21, 0.13, 700, 2700, 0.9);
     crumple(s, 0.3, 0.1, 5, 0.6, 1300);
@@ -201,7 +202,8 @@ const voices: Record<string, Voice> = {
   zap: v(260, -7, (s) => {
     s.burst({ at: 0, dur: 0.03, type: 'highpass', freq: 2600, attack: 0.0004, peak: 1.2 });
     s.grains({ at: 0, span: 0.2, count: 20, dur: [0.002, 0.006], freq: [1500, 6000], q: 2.2, db: [-12, -1], accel: 1.4 });
-    s.tone({ type: 'sawtooth', freq: 900, to: 180, at: 0, dur: 0.12, attack: 0.001, peak: 0.2 });
+    s.tone({ type: 'sawtooth', freq: 900, to: 180, at: 0, dur: 0.16, attack: 0.001, peak: 0.4 });
+    thud(s, 0, 190, 0.14, 0.6);
   }, 2),
   rustle: v(300, -9, (s) => {
     crumple(s, 0, 0.24, 20, 1, 1500);
@@ -214,7 +216,8 @@ const voices: Record<string, Voice> = {
   chime: v(520, -10, (s) => tines(s, ['F#5', 'B5', 'E6'], 0, 0.035, 0.36, 0.7), 1),
   clack: v(200, -7, (s) => {
     struck(s, { at: 0, f: s.vary(620, 0.04), ring: 0.18, peak: 0.8, dull: 1.3 });
-    wood(s, 0, 240, 0.7, 0.1);
+    wood(s, 0, 240, 0.9, 0.14);
+    thud(s, 0, 170, 0.12, 0.6);
   }, 2),
   hush: v(480, -10, (s) => breath(s, 0, 0.44, 1300, 360), 2),
   // ---- candles

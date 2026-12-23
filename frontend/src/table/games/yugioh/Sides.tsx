@@ -97,7 +97,7 @@ export function Life({ side }: { side: Side }) {
         {gone ? <><b>{life}</b><b aria-hidden>{life}</b></> : <Stat of={`${side}.life`} label={side === 'you' ? 'Your life' : 'Their life'} floats={false} />}
       </span>
       {taken && !gone && <span key={taken.n} className="yg-loss yg-taken" data-good={taken.by > 0 ? '' : undefined} style={{ '--hard': Math.min(1, Math.abs(taken.by) / 2400) } as CSSProperties}>{taken.by > 0 ? '+' : '-'}{Math.abs(taken.by)}</span>}
-      {!(loss && side === 'foe') && <Danger side={side} />}
+      {!((loss || taken) && side === 'foe') && <Danger side={side} />}
       {loss && !taken && <span className="yg-loss" data-open={loss.open ? '' : undefined} data-good={loss.by > 0 ? '' : undefined}>{loss.by === 0 ? '?' : `${loss.by > 0 ? '+' : '-'}${Math.abs(loss.by)}`}</span>}
       {board[side].unhurt && <span className="yg-spared" title="No battle damage this turn"><Sign name="shield" /></span>}
     </div>

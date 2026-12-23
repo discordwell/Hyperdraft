@@ -55,7 +55,7 @@ export function Credit({ id, card, debt, lay, room }: { id: string; card: Card; 
   );
 }
 
-const LANDS = 300; // ms: one that comes without having been laid down by a hand stands on its weight by then
+const LANDS = 300, COMES = 140; // ms: it stands on its weight by then, one laid down by a hand and one that nobody carries
 /** One that comes: limp and small until its weight stands on the street (the frame says when, `t-lands`), and then the air goes in until
  *  the rope is taut. A dear one is larger, takes longer and shakes the street. `stood`: who was there before. */
 function useComing(id: string, ghost: boolean, cost: number, u: number, stood: MutableRefObject<Map<string, Stood>>) {
@@ -65,11 +65,12 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
     const it = own.current?.closest<HTMLElement>('.fi-trader'), street = it?.closest<HTMLElement>('.fi');
     if (ghost || !it || !street || stood.current.has(id) || street.dataset.open === undefined || table.lookingBack) return;
     const heavy = cost >= 5 ? 2 : cost >= 3 ? 1 : 0, ms = 430 + 60 * Math.min(7, cost), pan = it.offsetLeft / (street.offsetWidth || 1) - 0.4, theirs = it.dataset.who === 'foe';
+    const first = table.beat?.kind === 'come' ? COMES : LANDS, low = Math.min(26 * u, it.offsetHeight * 0.13); // a small one would sink behind its numbers
     const air = it.querySelector<HTMLElement>('.fi-air'), body = it.querySelector<HTMLElement>('.fi-body'), shade = own.current!, moves = !still() && typeof it.animate === 'function';
     const waits = moves ? [
-      air?.animate([{ scale: '.62 .5', rotate: '-7deg' }, { scale: '.66 .46', rotate: '6deg' }], { duration: LANDS, fill: 'forwards' }),
-      body?.animate([{ translate: `0 ${20 * u}px` }, { translate: `0 ${26 * u}px` }], { duration: LANDS, fill: 'forwards' }),
-      shade.animate([{ scale: '.3', opacity: 0 }, { scale: '.5', opacity: 0.6 }], { duration: LANDS, fill: 'forwards' }),
+      air?.animate([{ scale: '.62 .5', rotate: '-7deg' }, { scale: '.66 .46', rotate: '6deg' }], { duration: first, fill: 'forwards' }),
+      body?.animate([{ translate: `0 ${low * 0.75}px` }, { translate: `0 ${low}px` }], { duration: first, fill: 'forwards' }),
+      shade.animate([{ scale: '.3', opacity: 0 }, { scale: '.5', opacity: 0.6 }], { duration: first, fill: 'forwards' }),
     ] : [];
     const lands = () => {
       it.removeEventListener('t-lands', lands);
@@ -81,7 +82,7 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
         { scale: '.68 .42', rotate: '5deg', easing: 'cubic-bezier(.3,.2,.4,1)' }, { scale: '1.12 1.02', rotate: '-2deg', offset: 0.62, easing: 'ease-in-out' },
         { scale: '.965 1.04', rotate: '1deg', offset: 0.82, easing: 'ease-in-out' }, { scale: '1', rotate: '0deg' },
       ], { duration: ms });
-      body?.animate([{ translate: `0 ${26 * u}px`, easing: 'cubic-bezier(.3,0,.3,1)' }, { translate: `0 ${-(8 + 5 * heavy) * u}px`, offset: 0.68, easing: 'ease-in-out' }, { translate: '0 0' }], { duration: ms });
+      body?.animate([{ translate: `0 ${low}px`, easing: 'cubic-bezier(.3,0,.3,1)' }, { translate: `0 ${-(8 + 5 * heavy) * u}px`, offset: 0.68, easing: 'ease-in-out' }, { translate: '0 0' }], { duration: ms });
       shade.animate([{ scale: '.5', opacity: 0.6 }, { scale: '1', opacity: 1 }], { duration: ms });
       const box = street.querySelector<HTMLElement>('.fi-coins'), foot = { x: it.offsetLeft + it.offsetWidth / 2, y: it.offsetTop + it.offsetHeight - 10 * u };
       for (const side of [-1, 1]) spray(box, 'dust', { ...foot, dx: side, dy: -0.15, spread: 0.35, n: 2 + heavy * 2, size: (26 + heavy * 12) * u, speed: (190 + heavy * 110) * u, ms: 460 });
@@ -92,11 +93,29 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
     const timer = setTimeout(() => {
       say('down', { gain: heavy * 3 - 3, pan, theirs });
       lands();
-    }, moves ? LANDS : 0);
+    }, moves ? first : 0);
     it.addEventListener('t-lands', lands);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, ghost]);
   return own;
+}
+
+/** What it wears. Put on, it comes from the hand that let it go, or down on it from a little above. */
+function Worn({ name, draw, style, fresh }: { name: string; draw: string; style: CSSProperties; fresh: boolean }) {
+  const { landed, table } = usePlay<FinanceBoard>(), own = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const it = own.current, r = it?.getBoundingClientRect();
+    if (!fresh || !it || !r?.width || still() || table.lookingBack || typeof it.animate !== 'function') return;
+    const from = landed.current?.rect, x = from ? from.left + from.width / 2 - r.left - r.width / 2 : 0, y = from ? from.top + from.height * 0.3 - r.top - r.height / 2 : -r.height * 0.9;
+    const large = from ? Math.min(2.6, from.width * 0.7 / r.width) : 1.7, ms = from ? 300 : 240, set = 0.62;
+    it.animate([
+      { translate: `${x}px ${y}px`, scale: String(large), easing: 'cubic-bezier(.4,0,.8,.6)' }, { translate: '0 0', scale: '1.12 .84', offset: set, easing: 'ease-out' }, { translate: '0 0', scale: '.95 1.08', offset: 0.8 }, { translate: '0 0', scale: '1' },
+    ], { duration: ms });
+    it.closest('.fi-body')?.animate([{ translate: '0 0' }, { translate: '0 5px', offset: 0.3 }, { translate: '0 0' }], { duration: 260, delay: ms * set, easing: 'ease-out' });
+    say('bump', { after: ms * set / 1000, gain: -2 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <span ref={own} className="fi-gear" style={style} title={name}><Fitted name={draw} /></span>;
 }
 
 export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number; stood: MutableRefObject<Map<string, Stood>> }) {
@@ -135,7 +154,7 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
       <span className="fi-body" style={{ '--sway': `${-0.25 * (Number(id.replace(/\D/g, '')) * 7 % 19)}s` } as CSSProperties}>
         <span className="fi-air"><Drawn name={card.draw} debt={debt} scale={scale} style={{ left: wide / 2 + (empty.x - empty.w / 2 - s.x) * scale, top: 0 }} /></span>
         {(card.gear ?? []).slice(0, 4).map((g, i) => (
-          <span key={i} className="fi-gear" style={{ right: `${-4 + i * 20}%`, top: `${-6 + (i % 2) * 12}%` }} title={g.name}><Fitted name={g.draw} /></span>
+          <Worn key={i} name={g.name} draw={g.draw} style={{ right: `${-4 + i * 20}%`, top: `${-6 + (i % 2) * 12}%` }} fresh={!ghost && stood.current.has(id)} />
         ))}
       </span>
       {signs.length > 0 && <span className="fi-signs">{signs.map((k) => <Sign key={k} of={k} />)}</span>}

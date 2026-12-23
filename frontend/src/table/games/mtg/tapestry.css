@@ -281,6 +281,8 @@
 .t-table .t-line[data-good] g path, .t-table .t-line[data-good] circle { fill: #dcb25c; }
 .t-held .ty-face { width: 100%; } .t-held .ty-lift { filter: drop-shadow(0 calc(var(--u) * 14) calc(var(--u) * 10) #0d061388) !important; }
 .t-held .t-fate { display: none; }
+/* The card that hangs from the needle is not in the hand a second time. */
+.ty:has(.ty-needle) .t-hand-card[data-raised] { opacity: .3; }
 
 @media (max-width: 700px) {
   .ty-pt { min-width: calc(var(--u) * 48); height: calc(var(--u) * 27); padding: 0 calc(var(--u) * 5); font-size: calc(var(--u) * 24); } .ty-pt s { font-size: calc(var(--u) * 14); }
