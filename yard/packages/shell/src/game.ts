@@ -906,6 +906,11 @@ export type StageFigure = {
    */
   readonly turned?: boolean;
   /**
+   * What it will strike with next, where the page shows that: the word its attack will have (Beat "attack" `with`). One
+   * that moves by itself may hold what it carries ready for it (`Told.ready`). Absent: it only stands.
+   */
+  readonly ready?: string;
+  /**
    * The figure it stands on (a cow on an engine's footplate, a foe on a car's roof; ask last-train T6-train-stage), its
    * feet where it stands on it at rest: every move its carrier makes carries it, its own moves on top. It never walks
    * in or across on its own: it comes and goes with its carrier, or by its own beats. Absent: it stands on the ground.

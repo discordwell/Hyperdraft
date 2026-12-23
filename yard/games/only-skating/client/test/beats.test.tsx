@@ -411,6 +411,13 @@ describe("a ride and their turn", () => {
     expect(melee(boot.swing)).toBe(false);
   });
 
+  it("tells the Mummer's cue by what he does it with, and a cue on a line that rides from one on an empty line", () => {
+    const s0 = fightOf(game, fight("a3-first-play"), STARTER, { act: 3 }), of = (s: GameState) => beatsOf(take(s, "endTurn:ride").laid, "attack").filter((b) => b.with?.startsWith("cue"));
+    expect(new Set(of(s0).map((b) => b.with))).toEqual(new Set(["cue"]));
+    const rides = beatsOf(take(plays(s0, ["ollie"], ["ollie"]).state, "endTurn:ride").laid, "attack").filter((b) => b.with?.startsWith("cue"));
+    expect(new Set(rides.map((b) => b.with))).toEqual(new Set(["cueRiding"]));
+  });
+
   // Regression (seen on film, 2026-12-23): the next Greedygut took 8 off her as he stood up in the fallen one's body, with no blow.
   it("has one who steps in with a hit for her strike it as he comes, once the one before him has fallen", () => {
     const s0 = edit(game, fightOf(game, fight("a2-first-scouts"), STARTER, { seed: SEED }), (es) => { es.enc.enemies.length = 1; es.enc.enemies[0]!.hp = 1; });
