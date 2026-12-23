@@ -1658,7 +1658,7 @@ const GIVES_GUARD: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["guard
 export type LaidCounts = Counted & { readonly times?: number; readonly gives?: number };
 
 /**
- * The hits a wall deals in the Work as laid, in words: under a Fold a wall hits for the health cards give it, and no word of
+ * The hits a wall deals in the Work as laid, in words: under a Fold a wall hits for a card laid to its right, and no word of
  * its own says so (a Turf Wall and a Gate Hurdle say their own hit, for their health). Empty for a wall that deals none, and for any other card. (The owner's fresh player,
  * 2026-12-22: under Raise the Fold a laid Drystone Wall's face showed a hit of 5 its words never spoke of.)
  */
@@ -1668,7 +1668,7 @@ export function wallHits(o: DelveObs, uid: number): string {
   const data = c === undefined ? null : cardData(playedGame(o.inner), c.card);
   if (data?.wall === undefined || dealt.length === 0) return "";
   const own = data.ops.some((op) => op.op === "strikeOff");
-  return ` In this Work it hits for ${dealt.map((d) => d.amount).join(" and ")}${own ? "" : ", for the health cards give it"}.`;
+  return ` In this Work it hits for ${dealt.map((d) => d.amount).join(" and ")}${own ? "" : ", for the card laid to its right"}.`;
 }
 
 /**
@@ -1862,7 +1862,7 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
     if (line !== "") parts.push(line);
   }
   if (rings !== "" && data.wall !== undefined) parts.push(rings);
-  if (data.digs !== undefined) parts.push(`${g("seam")}${data.digs * digAt(t, tier)}`);
+  if (data.digs !== undefined) parts.push(`${g("digs")}${data.digs * digAt(t, tier)}`);
   if (data.usedUp === true) parts.push(g("exhausted"));
   return sameHits(parts).flatMap((p) => p.split(THEN)).map(held).join(" ");
 }
@@ -2330,7 +2330,7 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
         : s.count === 0 ? "No other wall stands" : s.count === 1 ? "One other wall stands" : `${s.count} other walls stand`;
       if (!s.counts) return { title, line: "Two of these don't add up: only the larger counts, so this one is a plain wall that makes no noise." };
       const more = s.folds === undefined ? "" : s.folds === 1 ? " The other Fold gives its own on top." : " The other Folds give their own on top.";
-      return { title, line: `${stand}, so each card you lay next to a wall gives that wall ${s.gives * size} health${s.hitsNone === true ? "" : ", and the wall hits the front foe for it"}.${more}` };
+      return { title, line: `${stand}: each card you lay just left of a wall mends it ${s.gives * size}${s.hitsNone === true ? "" : `; just right, that wall hits for ${s.gives * size}`}.${more}` };
     }
     case "edgeTier": {
       const title = `${name}: ${plural(s.count, "edge", "edges")}`;

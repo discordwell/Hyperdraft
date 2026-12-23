@@ -308,7 +308,7 @@ export type Beside = {
  * functions (course/standing.ts `driveTimes`, `foldGives`, `temperTiers`), never a copy of their rules.
  *
  * - `hitStanding` (Drive Home): `count` Cairns standing as it fires; it hits `times` of its size.
- * - `foldMend` (Raise the Fold): `count` other walls standing (standing.ts `foldCounted`); a card laid next to a wall gives it `gives` times the Fold's own size.
+ * - `foldMend` (Raise the Fold): `count` other walls standing (standing.ts `foldCounted`); a card laid just left of a wall mends it `gives` times the Fold's own size, and just right has it hit for as much.
  * - `edgeTier` (Temper): `count` edges it counts laid this Work; every edge laid fires `tiers` higher; `next`: the next card alone (Pass It Down).
  * - `countLaid` (Counting Stones): `count` cards counted once the Work is done, since the last that fired more; every
  *   `of`th fires `times` times.
@@ -466,7 +466,7 @@ export type Local = {
    * among them, and does not come back (A4 carry, 2026-12-19; ADDENDUM 10 item 6a). Absent or null: none.
    */
   readonly linePassed?: string | null;
-  /** The health Wren got back as the fight ended, while its reward stands (0 or absent: none). */
+  /** The health Wren got back as the fight ended, while its reward stands, or from an event's choice while its page does (0 or absent: none). */
   readonly healed?: number;
   /**
    * G2 r1 p1: the gold and the ore the fight's end put in the run (the ore by metal, a plain fight's pay among it), while
@@ -515,11 +515,18 @@ export type Local = {
   readonly hand?: number | null;
   /** The cards by which the fight just opened deals more than the last one did, by uid, until its first act: they are seen to come in. */
   readonly more?: readonly number[];
+  /** What the last step gave to keep at an event, the trader's or the bunk (2026-12-23). Absent or null: nothing. */
+  readonly given?: GivenNow | null;
   /** What is pressed at the trader's to trade (2026-12-22, stall.tsx): a card of the pack, one of hers, or both, which stand side by side to be agreed to. Absent: nothing. */
   readonly picked?: TradePick | null;
   /** The card of the pack that just went back from a drop nothing there takes (`n` counts them), and why where her line would not say it of a card picked. */
   readonly refused?: Refused | null;
 };
+/**
+ * What a step at an event, at the trader's or at the bunk gave Wren to keep: keepsakes by their ids, and cards by their
+ * uids, one Keld raised among them. gave.tsx sends each from where the page shows it to where it is kept.
+ */
+export type GivenNow = { readonly relics: readonly string[]; readonly cards: readonly number[] };
 /** A card of the pack by its uid, and one of hers by its id. */
 export type TradePick = { readonly mine: number | null; readonly hers: string | null };
 export type Refused = { readonly uid: number; readonly why: string | null; readonly n: number };
@@ -627,6 +634,7 @@ export type Model = {
   readonly removed?: CardView | null;
   readonly removing?: boolean;
   readonly more?: readonly number[];
+  readonly given?: GivenNow | null;
   readonly picked?: TradePick | null;
   readonly refused?: Refused | null;
   readonly shell: ShellState;
@@ -771,7 +779,7 @@ export const GLYPHS = [
   "void",
   // the course: a card's width and tier, a fire twice, the seam's face, the noise, what is built, a card that stands, a
   // word that finds nothing to change
-  "width", "tier", "twice", "seam", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
+  "width", "tier", "twice", "seam", "digs", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
   // what a foe will do to a thing of Wren's, drawn on it (signs.tsx, 2026-12-22): each a flat shape in one ink
   "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "horn", "rolls", "ring", "ring-broken", "broken", "topples",
   // round 9 (2026-12-11): Light the Room, never the Lampstone's lamp (LN108: a player tells the light that grows from

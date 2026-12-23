@@ -168,6 +168,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   cracks: { as: "tag", glyph: "broken", title: "Will crack", rank: 27 },
   pick: { as: "tag", glyph: "foe-pick", title: "Pick", rank: 60, blow: true },
   rolls: { as: "tag", glyph: "rolls", title: "Rolls here", rank: 57, blow: true },
+  // 2026-12-23: his step is trodden unless a card lies on it.
+  treads: { as: "tag", glyph: "boulder", title: "Treads here", rank: 57, blow: true },
   bite: { as: "tag", glyph: "jaws", title: "Bite", rank: 59, blow: true },
   snaps: { as: "tag", glyph: "jaws", title: "Snaps back", rank: 58, blow: true },
   spear: { as: "tag", glyph: "spear", title: "Spear", rank: 58, blow: true },
@@ -365,9 +367,12 @@ function Lamplight(props: { readonly cell: Rect; readonly next: boolean; readonl
 /** A boulder's outline, in a box 100 by 100. */
 const BOULDER = "M8 96L4 58L18 26L46 8L76 14L95 44L97 96Z";
 
-/** Where a stone will land: a boulder's outline over the block, dashed, with nothing in it yet. */
-const FallingStone = (props: { readonly face: Rect }) => (
-  <Svg name="stone" r={props.face} html={svg(100, 100, `<path d="${BOULDER}" fill="${INK.coal}" fill-opacity="0.34" stroke="${INK.coal}" stroke-width="6.5" stroke-linejoin="round"/><path d="${BOULDER}" fill="none" stroke="${INK.rose}" stroke-width="4" stroke-dasharray="11 7" stroke-linejoin="round"/>`)} />
+/** The Mason's step: one cut stone on another (skin/foe-things.ts `step`). */
+const STEP = "M2 96V52H26V8H98V96Z";
+
+/** Where a stone will land: its outline over the block, dashed, with nothing in it yet. */
+const FallingStone = (props: { readonly face: Rect; readonly shape: string }) => (
+  <Svg name="stone" r={props.face} html={svg(100, 100, `<path d="${props.shape}" fill="${INK.coal}" fill-opacity="0.34" stroke="${INK.coal}" stroke-width="6.5" stroke-linejoin="round"/><path d="${props.shape}" fill="none" stroke="${INK.rose}" stroke-width="4" stroke-dasharray="11 7" stroke-linejoin="round"/>`)} />
 );
 
 /**
@@ -413,7 +418,7 @@ function spanBox(sign: Sign, course: CourseBox): Rect | null {
 }
 
 /** What is on the blocks themselves, under the cards: the lamp's light and where it goes next, and stones about to land. One that lies there is the course's (foe-things.tsx). */
-export function SignGround(props: { readonly on: SignsOn; readonly course: CourseBox; readonly full: ReadonlySet<number>; readonly phone: boolean }): ReactNode {
+export function SignGround(props: { readonly on: SignsOn; readonly course: CourseBox; readonly full: ReadonlySet<number>; /** The stones are the Mason's steps. */ readonly cut: boolean; readonly phone: boolean }): ReactNode {
   const out: ReactNode[] = [];
   for (const s of props.on.range) {
     // The shade under a shield lies behind the cards, so their numbers stay as clear as ever.
@@ -424,7 +429,7 @@ export function SignGround(props: { readonly on: SignsOn; readonly course: Cours
     for (const s of signs) {
       if (s.kind === "lit" || s.kind === "raised" || s.kind === "lamp") out.push(<Lamplight key={`${s.kind}-${s.foe}`} cell={cellAt(props.course, at)} next={s.kind === "lamp"} phone={props.phone} />);
       // A block that something lies on wears that thing's own mark (the push that makes the room), and its hover says the stone.
-      if (s.kind === "stone" && !props.full.has(at)) out.push(<FallingStone key={`stone-${at}`} face={blockAt(props.course, at)} />);
+      if (s.kind === "stone" && !props.full.has(at)) out.push(<FallingStone key={`stone-${at}`} face={blockAt(props.course, at)} shape={props.cut ? STEP : BOULDER} />);
     }
   return out;
 }

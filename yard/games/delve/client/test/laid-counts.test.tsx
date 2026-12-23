@@ -248,7 +248,7 @@ describe("a thing beside the course says what its card does there", () => {
       const o = { inner: observe(game, r.state), row: [], turn: turnOf(game, r.state, []) } as unknown as DelveObs;
       return besideOf({ obs: o, shown: o, view: null } as never).map((b) => besideWords(b, null).line);
     };
-    expect(said("cart")).toEqual(["It stands beside the course for the rest of the fight. While it stands, each ore dug from the seam puts one more in your pack. That ore makes no noise and does not count as dug."]);
-    expect(said("faultline")).toEqual(["It stands beside the course for the rest of the fight. When a foe that holds Cracks falls, the front foe gains them, or the next to come if none stands."]);
+    expect(said("cart")).toEqual(["It stands beside the course for the rest of the fight. Each ore you dig puts one more in your pack, silent and not counted as dug."]);
+    expect(said("faultline")).toEqual(["It stands beside the course for the rest of the fight. A fallen foe's Cracks go to the next front foe."]);
   });
 });

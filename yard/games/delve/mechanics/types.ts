@@ -195,9 +195,9 @@ export type TodayOp =
    */
   | { readonly op: "edgeTier"; readonly count: typeof EDGES; readonly at?: "next" }
   /**
-   * Raise the Fold (synthesis 2.4, 6.1, promise 28; 2026-12-22): while it stands on the course, not flat, each card laid
-   * next to a wall gives it `foldGives` times the Fold's own M, and the walls hit `who` for the health cards give them;
-   * `count` is the kind it reads (`wall`) and `from` the wall its count pays from (2: 1, 1, 3, 6, 10 for 0 to 4 other
+   * Raise the Fold (synthesis 2.4, 6.1, promise 28; 2026-12-23): while it stands on the course, not flat, each card laid
+   * to the left of a wall mends it by `foldGives` times the Fold's own M, and one laid to its right has it hit `who` for as
+   * much; `count` is the kind it reads (`wall`) and `from` the wall its count pays from (2: 1, 1, 3, 6, 10 for 0 to 4 other
    * walls). It grows by nothing (`SpikeData.grows` 0).
    */
   | { readonly op: "foldMend"; /** Null under a deal whose walls strike nobody (course/deals.ts `harmless`). */ readonly who: Who | null; readonly count: FeedKind; readonly from: number }
@@ -655,6 +655,8 @@ export type FoeSign = {
     | "hands" | "gives"
     /** It stops this card, which breaks a ring of its shell: `n` less on its blow. */
     | "ring"
+    /** The Mason comes up a step he laid: the stone there goes, and he strikes past her walls. */
+    | "treads"
     /** A Hound runs a block nearer. */
     | "nears"
     /** It strikes past this one wall of hers, from under it. */

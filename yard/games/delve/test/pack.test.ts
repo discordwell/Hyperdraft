@@ -287,13 +287,13 @@ describe("the probe pack", () => {
       // Drive Home is a move from T3 round 4 (synthesis 16.1 item 2); A3 r1's pool adds its own edges, so the list is the
       // game's (words.ts `edgeNames`).
       const edges = edgeNames(game);
-      // T5 r10 looker-first-timer F5: the starter holds no Cairn, so Drive Home's words say where Cairns come from.
-      const unseen = k === "drive" ? " You find Cairns among the rewards." : "";
-      // Ask T7-width-opening (A1): the words open on what the card does and end on its width. A3 r1 (the integrator): a
+      // Ask T7-width-opening (A1): the words open on what the card does and end on its width, said of a card wider than
+      // one block (2026-12-23, as asked for shorter words). A3 r1 (the integrator): a
       // thing that counts as a Cairn says so by its own name's measure (words.ts `fieldText`).
-      // 2026-12-22: a card with one text at every tier says no forge raises it.
-      const never = new Set(Array.from({ length: topTier(game) + 1 }, (_, tier) => courseText(KINDS[k].course, tier, t))).size === 1 ? " No forge raises it." : "";
-      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges, undefined, undefined, def.name)}${unseen}${never} Width ${KINDS[k].width}.`]);
+      // 2026-12-22: a card with one text at every tier says the forge can't raise it.
+      const never = new Set(Array.from({ length: topTier(game) + 1 }, (_, tier) => courseText(KINDS[k].course, tier, t))).size === 1 ? " The forge can't raise it." : "";
+      const wide = KINDS[k].width === 1 ? "" : ` Width ${KINDS[k].width}.`;
+      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges, undefined, undefined, def.name)}${never}${wide}`]);
     }
   });
 

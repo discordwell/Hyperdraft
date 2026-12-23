@@ -24,9 +24,12 @@ import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { handOpened } from "../slice.tsx";
 import { obsOf, onward, played } from "./deep-run.ts";
+import { eventAt } from "./event-at.ts";
 import { script } from "./scripted.ts";
 
+/** A frame of the scripted run, or for "bench" Keld's own bench, whichever event the run's seed drew there. */
 const frame = (id: string): DelveState => {
+  if (id === "bench") return eventAt("bench", { act: 1, gold: 200 });
   const f = script(null).frames.find((x) => x.id === id);
   if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
   return f.save as DelveState;

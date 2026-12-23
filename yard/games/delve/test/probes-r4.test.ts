@@ -210,11 +210,11 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
     const words = (Object.keys(game.content.cards) as (keyof typeof game.content.cards)[]).map((id) => cardText(game, game.content.cards[id]!, 1) ?? "");
     for (const w of words) expect([w, /in place of the rest|with no top|Used up|shaken loose into the pack|heard as ore is|Rings:|never laid|^Width \d+\. Stands\./.test(w)]).toEqual([w, false]);
     const temper = cardText(game, game.content.cards[kindId("temper")]!, 1);
-    expect(temper).toMatch(/edges? to its right/);
+    expect(temper).toMatch(/[Ee]dges? to its right/);
     expect(temper).not.toMatch(/Drive Home/);
     // The pool's words (synthesis 11, T1): a wall's kind rule is its keyword, "Wall N, +M each fire", with its sentence in
     // the rules and the keyword's tooltip; its numbers and what it does at 0 health stay on its face.
-    expect(cardText(game, game.content.cards[kindId("wall")]!, 1)).toMatch(/^Wall 10, \+5 each fire\. At 0 health it breaks\b/);
+    expect(cardText(game, game.content.cards[kindId("wall")]!, 1)).toMatch(/^Wall 10, \+5 each fire\.$/);
   });
 
   // Regression (S32, F8): the snap clause said for each of three wolves; the foes had no numbers; "intents are unread".
