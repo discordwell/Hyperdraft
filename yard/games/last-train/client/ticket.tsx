@@ -177,7 +177,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
       title!.style.whiteSpace = lines === 2 ? "normal" : "nowrap";
       return title!.scrollWidth <= room + 0.5 && (lines === 1 || title!.offsetHeight <= px * (NAME_LINE * lines + 0.2));
     };
-    const named = title === null ? { name: most, lines: 1 } : nameAt(holds, most, face.title.includes(" "));
+    const named = title === null ? { name: most, lines: 1 } : nameAt(holds, most, /[ -]/.test(face.title));
     let words = sizes.read.at(-1)!;
     if (!narrow) {
       const high = (px: number): number => ((el.style.fontSize = `${px}px`), el.scrollWidth <= w + 0.5 ? el.offsetHeight : Infinity);

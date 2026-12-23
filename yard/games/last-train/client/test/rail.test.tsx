@@ -75,6 +75,23 @@ describe("how fast the train goes", () => {
     expect(travel.way).toBeGreaterThan(was);
   });
 
+  it("comes to a stand where a page has her stand, all of her still, and runs on from it", () => {
+    const travel = new Travel();
+    travel.stand(true, false);
+    for (let t = 0; t < 2000; t += 16) travel.step(16);
+    const at = travel.way;
+    for (let t = 0; t < 500; t += 16) travel.step(16);
+    expect(travel.way).toBe(at);
+    travel.stand(false, false);
+    for (let t = 0; t < 2000; t += 16) travel.step(16);
+    expect(travel.pace).toBeCloseTo(1, 3);
+    // A page opened from the save finds her standing.
+    const saved = new Travel();
+    saved.stand(true, true);
+    saved.step(16);
+    expect(saved.way).toBe(0);
+  });
+
   it("runs quicker while the turn's cars fire, and settles by itself where nothing says they are done", () => {
     const travel = new Travel();
     travel.car();
