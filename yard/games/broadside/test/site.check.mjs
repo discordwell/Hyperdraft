@@ -8,7 +8,7 @@
 // --act N [--from A] [--to B] [--seed S]: instead of all that act N is sailed by the strong player's advice, act.mjs. It ends with "act N done",
 // or names the stop where nothing could be pressed. A whole act takes some minutes: two halves run side by side.
 // --run [--regular]: instead of all that one whole run, from the first lesson to the last page, act.mjs `whole`. About ten minutes.
-// --speed [--slow N] [--net MBIT]: instead of all that how long it is from the link to the first press that does something, speed.mjs.
+// --speed [--slow N] [--net MBIT] [--reads S]: instead of all that how long it is from the link to the first press that does something, speed.mjs.
 // --title: takes the picture behind the title, client/title.webp, of the ships as the build has them.
 import { createReadStream, existsSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -25,7 +25,7 @@ const { chromium } = createRequire(join(yard, 'packages/shell/package.json'))('@
 const shell = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium-/.test(d)).sort().reverse().flatMap((d) => readdirSync(join(cache, d)).map((e) => join(cache, d, e, 'chrome'))).find(existsSync) : undefined
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' }
 const server = createServer((q, r) => { if (q.url === `${AT}runlog`) return r.writeHead(204).end() // the host keeps the runs
-  const p = decodeURIComponent(q.url.split('?')[0]), f = p.startsWith(AT) && join(dist, p.slice(AT.length) || 'index.html'); if (!f || !existsSync(f) || statSync(f).isDirectory()) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TYPE[extname(f)] ?? 'application/octet-stream' }); createReadStream(f).pipe(r) })
+  const p = decodeURIComponent(q.url.split('?')[0]), f = p.startsWith(AT) && join(dist, p.slice(AT.length) || 'index.html'); if (!f || !existsSync(f) || statSync(f).isDirectory()) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TYPE[extname(f)] ?? 'application/octet-stream', 'cache-control': p.startsWith(`${AT}assets/`) ? 'public, max-age=31536000, immutable' : 'no-cache' }); createReadStream(f).pipe(r) })
 await new Promise((go) => server.listen(0, '127.0.0.1', go))
 const address = `http://127.0.0.1:${server.address().port}${AT}`
 const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errors = []
@@ -50,7 +50,7 @@ check: try {
   const agree = async (when) => { const [a, b] = [JSON.stringify(await saved()), JSON.stringify(await mine())]; must(a === b, `the page and the saved run differ ${when}`) }
   const rest = () => frame().waitForFunction(() => !window.table.busy, null, { timeout: 40000 }).catch(async (e) => { await shot('stuck'); throw new Error(`the page never came to rest: ${JSON.stringify(await T(() => ({ guided: window.table?.guided, on: window.table?.road?.on, place: window.table?.road?.state?.place, busy: window.table?.busy, turn: window.table?.state?.turn, waits: window.table?.state?.waits })).catch((e) => String(e)))}, ${e.message}`) })
 
-  if (process.argv.includes('--speed')) { await speed({ page, address, phone, shot }, { slow: +(arg('--slow') ?? 4), net: +(arg('--net') ?? 0) }); if (errors.length) throw new Error(errors.join('\n')); break check }
+  if (process.argv.includes('--speed')) { await speed({ page, address, phone, shot }, { slow: +(arg('--slow') ?? 4), net: +(arg('--net') ?? 0), reads: +(arg('--reads') ?? 0) }); if (errors.length) throw new Error(errors.join('\n')); break check }
   await page.goto(address); await title('new-hard').waitFor(); await page.waitForTimeout(800); await shot('title')
   await press(title(begins)); await there(); await page.waitForTimeout(2500); await shot('first')
   const over = async () => { must(!errors.length, errors.join('\n')) }
