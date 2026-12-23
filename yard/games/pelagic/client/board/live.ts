@@ -3,10 +3,11 @@
 // elements that ride on the animals. Nothing here is the game's state: an order is a key the engine takes, and all of
 // this is made again from the observation.
 
-import type { Input } from "../../../../packages/shell/src/game.ts";
+import type { Beat, Input } from "../../../../packages/shell/src/game.ts";
 import type { Held, Msg, OrderChoice } from "../shape.tsx";
 import { actKey, riseKey } from "./act.ts";
 import type { Board } from "./board.ts";
+import { isIn } from "./looms.ts";
 import type { Measure, Pt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
 import { livePins } from "./pins.ts";
@@ -93,6 +94,23 @@ class Live {
 
   // ---- the page's side
 
+  /** A boss is on its way in: nothing of it is written while it is still "dark"; "in", it all comes up with it. Null once it is there. */
+  private coming: "dark" | "in" | null = null;
+  looming = (): "dark" | "in" | null => this.coming;
+  /** The page holds its first turn back for a boss (beats.tsx `looms`), from there on and till a press. The page may have the boss only after that, so the scene is told as it does. */
+  private awaited = false;
+  cued(d: { readonly beats: readonly Beat[]; readonly snap: boolean }): void {
+    if (d.snap) this.awaited = false;
+    else if (d.beats.some((b) => b.beat === "own" && b.move === "looms" && b.ms > 0)) this.awaited = true;
+  }
+  private looks(): void {
+    const L = this.scene?.looms ?? null;
+    const now = L === null ? null : isIn(L, this.scene!.clock) ? "in" : "dark";
+    if (now === this.coming) return;
+    this.coming = now;
+    this.told();
+  }
+
   subscribe = (fn: () => void): (() => void) => {
     this.pages.add(fn);
     return () => this.pages.delete(fn);
@@ -176,6 +194,9 @@ class Live {
         if (atOnce && s.hand === null) s.settle();
       }
     }
+    if (!atOnce && (board.hunter?.boss === true ? this.awaited : diving())) s.meets();
+    if (board.hunter !== null) this.awaited = false;
+    this.looks();
     s.may = may;
     if (s.hand !== null && (!board.planning || !board.fish.some((f) => f.id === s.hand!.id))) {
       s.hand = null;
@@ -188,6 +209,8 @@ class Live {
   leave(): void {
     if (this.scene?.hand != null) tips.quiet(false);
     this.scene = null;
+    this.coming = null;
+    this.awaited = false;
     this.card = null;
     this.spots.clear();
     this.word = null;
@@ -211,6 +234,7 @@ class Live {
   }
   /** Puts every pinned element where its animal is now. */
   ride(): void {
+    this.looks();
     const s = this.scene;
     if (s === null || this.pinned.size === 0) return;
     const at = livePins(s);
