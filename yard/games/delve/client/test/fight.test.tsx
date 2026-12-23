@@ -32,7 +32,7 @@ import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Sh
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H } from "../phone/fight.tsx";
 import { pinnedOf } from "../skin.tsx";
-import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, HAND_LEAST } from "../table.tsx";
+import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, HAND_LEAST } from "../table.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
 import type { LineSign } from "../fight.tsx";
@@ -496,13 +496,14 @@ describe("a card's face", () => {
 describe("a foe's intent and marks", () => {
   const hit = (flags: readonly string[]): IntentView => ({ action: "a" as never, name: "Batter", text: "Batter 9", hesitate: false, nothing: null, parts: [{ part: "hit", how: null, hits: 1, perHit: 9, byThen: [], flags }] });
 
-  it("marks a hit that batters walls or passes them, each a chip with its own words", () => {
+  it("marks a hit that batters walls beside it, and one that passes them by its own sign, with its number", () => {
     const i = intentOf(hit(["batter", "reach"]), false)!;
     expect(i.chips.map((c) => [c.glyph, c.n])).toEqual([
-      ["hit", 9],
+      ["reach", 9],
       ["batter", null],
-      ["reach", null],
     ]);
+    // Held to the walls by a card on the course (Get Behind the Wall), it is a plain hit.
+    expect(intentOf(metByWalls(hit(["batter", "reach"])), false)!.chips.map((c) => [c.glyph, c.n])).toEqual([["hit", 9], ["batter", null]]);
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-screen 1 and 6, looker-rules 8, looker-first-timer F5): a foe's marks stood in one

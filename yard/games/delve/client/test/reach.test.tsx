@@ -61,6 +61,8 @@ function layAll(s: DelveState, card: string): DelveState {
 
 const thief = Object.values(game.content.enemies).find((e) => e.name === "Lamp-thief")!;
 
+/** The blows over the foes' heads, by their signs. */
+const chipsOf = (page: string) => [...page.matchAll(/data-chip-glyph="(hit|reach)"/g)].map((m) => m[1]);
 const walls = (s: DelveState) => (courseOf(engine.observe(s))?.blocks ?? []).flatMap((b) => (b.stands?.wall === true ? [b.stands.health] : []));
 
 describe("a foe whose hits pass walls", () => {
@@ -71,7 +73,8 @@ describe("a foe whose hits pass walls", () => {
     const next = laid.inner.screen.enc.enemies[0]!.intent?.action;
     expect(thief.pattern.actions.find((a) => a.id === next)?.name).toBe("Snatch");
     const before = render(laid);
-    expect(before).toContain('data-mark="reach"');
+    // Over its head, in the arrow's place, and listed under it.
+    expect(chipsOf(before)).toEqual(["reach"]);
     expect(before).toContain(html("Its Snatch reaches past your walls. Your Guard still takes it first."));
     // The fight itself.
     const built = engine.observe(laid).turn!.after.walls.map((w) => w.health);
@@ -97,8 +100,9 @@ describe("a foe whose hits pass walls", () => {
     const page = render(s);
     expect(page).toContain(html(wallLine(null)));
     expect(page).toContain(html("Its Snatch reaches past your walls, but a card on your course makes them take it this turn."));
-    // Its blow is a plain one this turn, and says no more that it passes them.
-    expect([render(stood), page].map((x) => [...x.matchAll(/data-chip-glyph="(hit|reach)"/g)].map((m) => m[1]))).toEqual([["reach"], ["hit"]]);
+    // Its blow is a plain one that turn, and says no more that it passes them.
+    const snatch = press(fight("delve_fight_306", ["wall", "getbehind", "getbehind", "getbehind", "getbehind"]), KEY.work);
+    expect([snatch, layAll(snatch, "getbehind")].map((x) => chipsOf(render(x)))).toEqual([["reach"], ["hit"]]);
   });
 
   it("reads each foe's moves at the run's difficulty, and says when only part of a move passes", () => {

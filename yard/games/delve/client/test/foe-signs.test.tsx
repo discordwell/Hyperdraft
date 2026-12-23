@@ -167,9 +167,9 @@ describe("the harder foes of the caves on the page", () => {
 describe("the Lamp-eater on the page", () => {
   it("its blow of 28 on its head turns to a hand and a grasp of 14 as a light is laid, with a hand on that light, and its hover says it eats and grabs", () => {
     const EATER: FoePut = { key: "hungry" };
-    expect(head(laid([EATER], [null]))[0]).toEqual(["hit", 28]);
+    expect(head(laid([EATER], [null]))[0]).toEqual(["reach", 28]);
     const s = laid([EATER], ["lamp"]);
-    expect(head(s)).toEqual([["hit", 14], ["reach", null], ["claim", null]]);
+    expect(head(s)).toEqual([["reach", 14], ["claim", null]]);
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(page, box).toContain('data-sign="eats"');
