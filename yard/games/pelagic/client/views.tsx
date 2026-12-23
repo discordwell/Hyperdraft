@@ -129,7 +129,7 @@ export function runLayout(box: DesignBox, body: Rect): { readonly map: Rect; rea
  * its marks at its foot, opened on the stops open now (or where the player stands), so the choice is the first thing
  * seen.
  */
-function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly act: number; readonly rect: Rect }) {
+function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly act: number; readonly foot: string; readonly rect: Rect }) {
   const box = useRef<HTMLDivElement>(null);
   const scrolls = props.rect.h < mapHeight(props.map);
   const w = scrolls ? props.rect.w - SCROLL_BAR : props.rect.w;
@@ -143,7 +143,7 @@ function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<s
     const mid = stops.reduce((n, s) => n + s.offsetTop + s.offsetHeight / 2, 0) / stops.length;
     el.scrollTop = Math.max(0, mid - el.clientHeight / 2);
   }, [scrolls, focus]);
-  const map = <RunMap map={props.map} open={props.open} w={w} h={h} glyphs={mapGlyphs()} backdrop={ART.slope(props.act)} direction="down" legend={scrolls} />;
+  const map = <RunMap map={props.map} open={props.open} w={w} h={h} glyphs={mapGlyphs()} backdrop={ART.slope(props.act, props.foot)} direction="down" legend={scrolls} />;
   if (!scrolls)
     return (
       <div data-region="slope" style={at(props.rect)}>
@@ -168,7 +168,7 @@ function Run(props: Dressed) {
     <>
       <RunBar m={props.model} box={props.box} send={props.send} dress={props.dress} />
       <div data-region="run" style={at(body)}>
-        {layer.map !== undefined && <Slope map={layer.map} open={stopsOpen(props.model.legal)} act={o.run.act} rect={l.map} />}
+        {layer.map !== undefined && <Slope map={layer.map} open={stopsOpen(props.model.legal)} act={o.run.act} foot={o.foot} rect={l.map} />}
         {layer.map !== undefined && l.key !== null && (
           <div style={{ ...at(l.key), display: "flex", alignItems: "center", justifyContent: "center" }}>
             <MapKey map={layer.map} />
@@ -189,7 +189,8 @@ function MapDrawer(props: Props) {
   // body scrolls: the map is drawn to its width, every row a finger apart, its key under it.
   const w = phone ? Math.round(Math.max(360, props.box.size.w * 0.64)) - 2 * PHONE.edge - SCROLL_BAR : 320;
   const h = Math.max(mapHeight(map) + keyUnder(w), phone ? 0 : props.box.size.h - 140);
-  return <RunMap map={map} open={{}} w={w} h={h} glyphs={mapGlyphs()} backdrop={ART.slope(pageObs(props.model)?.run.act ?? 1)} direction="down" />;
+  const o = pageObs(props.model);
+  return <RunMap map={map} open={{}} w={w} h={h} glyphs={mapGlyphs()} backdrop={ART.slope(o?.run.act ?? 1, o?.foot)} direction="down" />;
 }
 
 // ---- the picture an act begins on, over its first page --------------------------------------------------------------------

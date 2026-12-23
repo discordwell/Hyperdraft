@@ -69,7 +69,7 @@ export type Fish = {
   readonly cut: number | null;
   /** It strikes at one that lies under the mud, or stands too high for it, and does nothing to it. */
   readonly lost: boolean;
-  /** The hunter eats it as it sinks, and has health back for it. */
+  /** The hunter eats it as it sinks, and has health for it. */
   readonly feeds: boolean;
   /** The power it is left with once its strike has slimed it; null for one that is not slimed by the plan. */
   readonly slimes: number | null;

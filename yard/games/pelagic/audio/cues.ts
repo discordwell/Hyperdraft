@@ -33,6 +33,8 @@ export const ONES = [
   "hunt.rests", "hunt.fewer", "hunt.ring", "hunt.tail", "hunt.away",
   // A boss's, each of which turns its fight but the last two: his sword breaks, his pack goes mad, her lamp goes out; her jaws shut on one, his arm brings him one
   "boss.sword", "boss.mad", "boss.dark", "boss.jaws", "boss.meal",
+  // Mother Holdfast's: an arm of hers takes hold and stays, and she lets go of one to close all of them
+  "boss.holds", "boss.closes",
   // The Bottom's: they smell what lies there, its arms draw back, a strike goes into the mud, and it goes up to breathe
   "hunt.smells", "hunt.arms", "hunt.mud", "hunt.air",
   // The run
@@ -45,13 +47,20 @@ export type One = (typeof ONES)[number];
 export const GATHERS = ["spray.0", "spray.1", "spray.2", "spray.3", "spray.4", "run.1", "run.2", "run.3", "run.4", "wash.1", "wash.2", "wash.3", "wash.4", "wash.5"] as const;
 export type Gather = (typeof GATHERS)[number];
 
+/** Her own hand on the page (touch.ts says which is heard when): what it does to a thing, and the water a page moves as it turns. */
+export const HANDS = [
+  "ui.over", "ui.press", "ui.go", "ui.lift", "ui.back", "ui.put", "ui.refused", "ui.undo", "ui.start", "ui.end",
+  "ui.open", "ui.close", "ui.turn", "ui.picture", "ui.down", "ui.up",
+] as const;
+export type Hand = (typeof HANDS)[number];
+
 export type Cue = Ladder | One;
-export type PelagicSound = `${Ladder}.${Rung}` | One | Gather;
+export type PelagicSound = `${Ladder}.${Rung}` | One | Gather | Hand;
 
 export const rungOf = (l: Ladder, rung: Rung): PelagicSound => `${l}.${rung}`;
 const rungs = (some: readonly Rung[]): PelagicSound[] => LADDERS.flatMap((l) => some.map((r) => rungOf(l, r)));
 /** Every sound, what the first turns need first: the shell draws the takes in this order, for some seconds after the first press. */
-export const SOUNDS: readonly PelagicSound[] = [...rungs(RUNGS.slice(0, 3)), ...ONES, ...rungs(RUNGS.slice(3)), ...GATHERS];
+export const SOUNDS: readonly PelagicSound[] = [...HANDS, ...rungs(RUNGS.slice(0, 3)), ...ONES, ...rungs(RUNGS.slice(3)), ...GATHERS];
 
 const LADDER_SET: ReadonlySet<string> = new Set(LADDERS);
 export const isLadder = (c: Cue): c is Ladder => LADDER_SET.has(c);
@@ -181,8 +190,8 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   blood: "silent",
   circles: "silent",
   mad: "boss.mad",
-  clasp: "hunt.ring",
-  "lets-go": "hunt.arms",
+  clasp: "boss.holds",
+  "lets-go": "boss.closes",
 };
 
 // ---- the engine's events -------------------------------------------------------------------------------------------------
@@ -295,8 +304,11 @@ export const cueOfBeat = (b: Beat): One | null => (b.beat === "own" && Object.ha
 
 const DEPTH = { 1: { calm: "blue", fight: "blue-fight", boss: "broadbill" }, 2: { calm: "sparks", fight: "sparks-fight", boss: "glim" }, 3: { calm: "bottom", fight: "bottom-fight", boss: "carmine" } } as const satisfies Record<number, Record<"calm" | "fight" | "boss", BedId>>;
 
+/** The beds of the bosses who share a depth with its first, by the enemy's key. */
+const OTHER: Readonly<Record<string, BedId>> = { hunter_boss_2b: "holdfast" };
+
 /** The water at the depth the run stands at: calm between fights, tenser in one, and each boss's own. Before a run, the top's. */
 export function bedFor(page: PageKind, at: BedAt): BedId {
   const d = DEPTH[at.act === 2 || at.act === 3 ? at.act : 1];
-  return page !== "fight" ? d.calm : at.boss ? d.boss : d.fight;
+  return page !== "fight" ? d.calm : at.boss ? (OTHER[at.who ?? ""] ?? d.boss) : d.fight;
 }
