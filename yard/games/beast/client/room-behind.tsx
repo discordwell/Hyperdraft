@@ -19,7 +19,7 @@ import type { Dress } from "./dress.tsx";
 import { CellOver, DrawnBox, cellDrawn } from "./fight.tsx";
 import type { Model } from "./shape.tsx";
 import { thingFigure } from "./shape.tsx";
-import { floorOf } from "./skin/brush.ts";
+import { floorOf, litBy } from "./skin/brush.ts";
 import { Corridor } from "./skin/site.tsx";
 import { cagedOf, encounterOf, fightLayout, pageObs, sceneOf, standOf, standing } from "./table.tsx";
 
@@ -169,7 +169,7 @@ export function RoomBehind(props: { readonly model: Model; readonly dress: Dress
   const foot = stage === null ? at.h : Math.min(at.h, stage.y + stage.h - at.y);
   return (
     // Its own layer, so nothing in it comes over the page; the stage is under it, where the shade's blur reads it.
-    <div data-region="behind" data-behind={won === null ? "place" : "won"} aria-hidden="true" style={BEHIND}>
+    <div data-region="behind" data-behind={won === null ? "place" : "won"} aria-hidden="true" style={scene === null ? BEHIND : { ...BEHIND, ...litBy(scene.backdrop) }}>
       {won !== null && <RoomWon won={won} dress={dress} box={box} />}
       <Pane at={at} radius={dress?.frame.radius ?? 0} page={`[data-region="${view === "board" ? "rest" : view}"]`} place={won === null ? placeOfStop(props.model) : null} foot={foot} ground={scene?.backdrop} comes={won !== null && moves} />
     </div>
