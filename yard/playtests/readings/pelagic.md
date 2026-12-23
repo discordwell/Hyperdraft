@@ -1,10 +1,10 @@
-# Pelagic: Hard after the step down of 23 December 2026 (719ddd158 and 0e0817fb2, not hosted), read by 11:30 UTC
+# Pelagic: Hard with pairs that meet more often, 23 December 2026 (1b71ca653), read by 13:55 UTC
 
-- **A strong human should win about half the runs on Hard.** Our strongest test player, going boldly over the map, won 16 of 30 runs, so 36 to 70 in 100. On the build before (4712e29ba) it won 17 of the same 30.
-- **A player with a person's habits wins about one run in four:** 8 of 30, so 14 to 44 in 100. It won 4 of the same 30 on the build before, and 11 before the four new rules came into Act 2.
-- **The two heavy hunts of Act 2 are right now.** Round Holes takes 11 to 17 health of 80 where it took 23 to 26, Don't Wake It 4 to 9 where it took 17 to 23. Cold Squid is the dearest left, 12 and 18.
-- **Act 2's bosses are where runs end.** They take 23 or 24 health and ended 9 of 47 meetings. Carmine, the last boss, takes 29 from the strong player and ended 3 of 19.
-- **Act 3 has one ordinary hunt far above the rest:** They're Not Waving takes 17 and 24 health where the others take about 5 and 8. Its hard hunts are soft for the strong player: 12 health, none of 28 ended.
-- **The new pairs are good and nearly never met.** Both halves of Nine Brains and Ambergris came up in 2 of 30 runs and were held together in one, which was won with cheap, short hunts. The other three pairs were never held together. Ambergris and Kettle are strong alone: all eight runs that held one of them were won.
-- **What to change first:** when a run holds one half of a pair, let the other half come up more often. Then Cold Squid and They're Not Waving a step down.
-- How: 60 runs on Hard from the same 30 starts, 30 by each of two players that see only what a player sees; the habits' runs were on 0e0817fb2, which has the same hunts without the new cards. The careful road was not played again.
+- **A strong human should win about half the runs on Hard.** Our strongest test player, going boldly over the map, won 16 of 30, so 36 to 70 in 100, as on the build before (719ddd158).
+- **A player with a person's habits wins about one run in three:** 11 of 30, so 22 to 54 in 100. It was 8 of the same 30 two builds before. One of its runs found no end within an hour and counts as not won.
+- **They're Not Waving is the hunt to look at.** It ended 3 of the 15 runs of the strongest that met it and takes 22 health, where Act 3's ordinary hunts take 9. The Hairy Crab does most of it, and hits hardest on turn 6.
+- **Bosses end fewer runs than before:** Act 2's two ended 2 of 26 for the strongest, Carmine 2 of 18. Carmine still takes 28 health.
+- **Cold Squid is right now:** 11 health, and it ended 1 of 32 meetings.
+- **The pairs meet twice as often and are still rare.** Once one half was held, the other was shown later in 10 of 33 cases (5 of 31 before). Both halves were held together in 2 of 30 runs, and both were won.
+- **What to change first:** a step off the Hairy Crab. Then make the other half of a pair certain at the next shop or boss, if a pair is to be a plan. None of the seven is too strong when held.
+- How: 60 runs on Hard from the same 30 starts, 30 by each of two test players that see only what a player sees.
