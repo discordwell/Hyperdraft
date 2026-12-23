@@ -434,6 +434,14 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     did: () => "Only those",
     worth: (w) => 0.8 * w.card,
   },
+  velvet_rope: {
+    suits: (c) => rides(c.card),
+    says: () => "The first time you ride on in a fight, nobody closes in, and the foe in front does nothing.",
+    did: () => "Nobody past it",
+    // The first closing in, and one foe's hit.
+    worth: (w) => Math.min(1, w.rides) * 14,
+    reads: ["closing-in", "ride"],
+  },
   heavy_wheels: {
     works: (c, h) => trickNow(c, h) && costOf(c) >= 2,
     says: (p) => `Your tricks with a printed cost of ${p.heavyCost} or more have ${p.heavyPoints} more points.`,

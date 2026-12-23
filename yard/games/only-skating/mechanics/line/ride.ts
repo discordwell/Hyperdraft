@@ -30,7 +30,7 @@ import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE } from "./landing.ts";
 import { interestAtTurnStart } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
-import { spotRides, spotTurnStarts, would } from "./spots.ts";
+import { spotDrags, spotRides, spotTurnStarts, would } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** What is said over the stage as they have had enough, a caption at a time. */
@@ -56,6 +56,7 @@ export const hadEnough = (es: EncSim): boolean => es.enc.turn >= lineTuning(es.g
 
 /** The next closing-in hit (promise 7; none while `allJustIn`, nor on a turn she has landed in until they have had enough): first times growth to the count of turns since her last landing, or since they had enough, less a Grip a point at a Hands spot, later under Loophole. */
 export function closingHit(es: EncSim, s: LineState): number {
+  if (ropeUp(es, s)) return 0;
   const enough = hadEnough(es);
   // They close in on a turn that ends without a landing: one she landed in, and went on with, is none.
   if (allJustIn(es) || (s.landedOn.length > 0 && !enough)) return 0;
@@ -69,6 +70,9 @@ export function closingHit(es: EncSim, s: LineState): number {
   if (s.spot.bonus && s.spot.kinds.includes("hands")) hit -= s.grip * t.spot.handsOff;
   return Math.max(0, hit);
 }
+
+/** Whether the Velvet Rope is still up: she hasn't ridden on in this fight. */
+const ropeUp = (es: EncSim, s: LineState): boolean => (s.rides ?? 0) === 0 && holds(es, "velvet_rope");
 
 /** Deals what Dead Hang held onto her, at once (promise 14). */
 export function payHeld(es: EncSim, s: LineState): void {
@@ -108,11 +112,20 @@ export function rideOn(es: EncSim, s: LineState): void {
   const trick = s.cards.length > 0 ? rideTrickOf(s.bar) : null;
   if (s.held > 0 && trick !== "deadHang") payHeld(es, s);
   s.riding = trick;
-  const hit = closingHit(es, s);
+  const hit = roped(es, s) ? 0 : closingHit(es, s);
   if (!allJustIn(es) && s.landedOn.length === 0) s.closing += 1;
   closeIn(es, s, trick, hit, LINE_EV.rode);
   pitPays(es, hit);
   if (es.enc.outcome === null) foesAtRide(es, s);
+}
+
+/** The Velvet Rope, on her first ride of a fight: nobody closes in, and the first of them who was going to do something doesn't. */
+function roped(es: EncSim, s: LineState): boolean {
+  if (s.rides !== 1 || !holds(es, "velvet_rope")) return false;
+  const front = es.enc.enemies.find((e) => e.hp > 0 && !e.justIn && e.intent !== null && !e.intent.hesitate);
+  if (front !== undefined) hesitate(es, front.uid);
+  partDid(es, "velvet_rope", 1);
+  return true;
 }
 
 /** Pit Pass: they pay for closing in, wherever the hit went. */
@@ -194,6 +207,8 @@ export const grabber = (es: EncSim, s: LineState): EnemyUid | null => (s.grabbed
 function tearLoose(es: EncSim, s: LineState): void {
   const by = grabber(es, s);
   if (by === null || s.cards.length === 0) return;
+  // Dragged along: he has her still, and it costs her nothing.
+  if (spotDrags(es, s)) return;
   const { grip } = lineTuning(es.game).tearLoose;
   const pays = s.grip >= grip;
   s.grabbedBy = null;
