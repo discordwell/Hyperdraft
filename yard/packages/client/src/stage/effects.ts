@@ -334,6 +334,24 @@ export class FxLayer {
             .stroke({ color: PAPER, width: skin.stroke.hair });
           break;
         }
+        case "answer": {
+          // Short strokes off it, as off a door that is knocked on; from a hand, chips of it too.
+          if (reduced) break;
+          const u = Math.min(1, (t - f.t0) / (f.t1 - f.t0));
+          const r0 = (16 + 30 * f.size * ease.out(u)) * k;
+          const len = 20 * f.size * k * (1 - u);
+          for (let i = 0; i < 7; i++) {
+            const a = (i * Math.PI * 2) / 7 + f.size;
+            L.moveTo(f.at.x + Math.cos(a) * r0, f.at.y + Math.sin(a) * r0).lineTo(f.at.x + Math.cos(a) * (r0 + len), f.at.y + Math.sin(a) * (r0 + len));
+          }
+          L.stroke({ color: INK, width: Math.max(5, 7 * k), cap: "round" });
+          for (let i = 0; i < 7; i++) {
+            const a = (i * Math.PI * 2) / 7 + f.size;
+            L.moveTo(f.at.x + Math.cos(a) * r0, f.at.y + Math.sin(a) * r0).lineTo(f.at.x + Math.cos(a) * (r0 + len), f.at.y + Math.sin(a) * (r0 + len));
+          }
+          L.stroke({ color: PAPER, width: Math.max(2.5, 3.5 * k), cap: "round" });
+          break;
+        }
         case "dust": {
           if (reduced) break;
           // Three puffs in the floor's shadow ink, growing and fading.

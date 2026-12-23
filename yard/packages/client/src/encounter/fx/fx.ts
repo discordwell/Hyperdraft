@@ -27,6 +27,7 @@ import { encounterCues, encounterMarkCues } from "../cues.ts";
 import type { FxRequest } from "../cues.ts";
 import { stepsOf } from "../beats.ts";
 import { BOSS, BREATH, CLOSED_AT, COIN, FILE, HAND_OUT_EVERY, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
+import { endsOnStamp } from "../../shared/timeline/blows.ts";
 import { StageClock } from "../../stage/clock.ts";
 import { lossSize } from "../../shared/theme/weight.ts";
 import { stageReach } from "../../stage/reach.ts";
@@ -62,6 +63,9 @@ export type Item =
 export const LOSS = { rise: 40, up: 160, his: 240, stays: 420, goes: 120 } as const;
 /** The stage draws a blow's mark within this long of its number. */
 const MARKED = 60;
+
+/** How large a step stands out over the place while its symbols come home in it, from its own corner. */
+export const STANDS = 1.5;
 
 /** The discard pile coming back: this many backs at most, `apart` and each `fly` on its way, ms at Normal. */
 const SQUARED = { most: 6, apart: 20, fly: 160 } as const;
@@ -396,19 +400,16 @@ export class EncounterFx {
     const e = c.event;
     if (e.e === "encounterEnded") return e.result === "victory" ? "won" : "lost";
     if (e.e === "defeated") return c.blow?.fells === "last" ? "won" : null;
-    if (e.e !== "stepFilled" && !(e.e === "hit" && c.blow?.fells === "augie")) return null;
-    for (const { cue } of this.store.timeline.pending()) {
-      if (cue.t !== "event") continue;
-      if (cue.event.e === "encounterEnded") return cue.event.result === "victory" ? "won" : "lost";
-      if (e.e === "stepFilled" && (cue.event.e === "stepFilled" || cue.event.e === "hit")) return null;
-    }
+    if (e.e === "stepFilled") return endsOnStamp(this.store.timeline.pending())?.how ?? null;
+    if (!(e.e === "hit" && c.blow?.fells === "augie")) return null;
+    for (const { cue } of this.store.timeline.pending()) if (cue.t === "event" && cue.event.e === "encounterEnded") return cue.event.result === "victory" ? "won" : "lost";
     return null;
   }
 
-  /** Whether symbols are on their way to `step`: its tile stands up to take them. */
+  /** Whether symbols are on their way to `step`, or its stamp is falling: its tile stands out over the place (`STANDS`), and goes back after it. */
   takes(step: StepKey): boolean {
     const t = this.now();
-    return this.worked?.step === step && t >= this.worked.from && t < this.worked.to;
+    return (this.worked?.step === step && t >= this.worked.from && t < this.worked.to) || (this.stamped(step) ?? STAMP) < 1 + BREATH / STAMP;
   }
 
   /** The step Augie sets out for as its first symbol leaves, and null once the case has him there. */
@@ -691,7 +692,10 @@ export class EncounterFx {
           const it = this.items.find((x) => x.id === taken[k]?.id);
           if (it === undefined || it.kind !== "token") return;
           const from = center(tokenAt(it, t0 + trip.away).r);
-          const to = this.locate(`[data-step-key="${req.step}"] [data-ring-index="${req.after - req.n + k}"]`) ?? this.locate(`[data-step-key="${req.step}"]`) ?? around(from, ON_CARD, ON_CARD);
+          const tile = this.locate(`[data-step-key="${req.step}"]`);
+          const ring = this.locate(`[data-step-key="${req.step}"] [data-ring-index="${req.after - req.n + k}"]`) ?? tile ?? around(from, ON_CARD, ON_CARD);
+          // It is over its ring as the tile has it while it stands out.
+          const to = tile === null || idx === -1 ? ring : { x: tile.x + (ring.x - tile.x) * STANDS, y: tile.y + (ring.y - tile.y) * STANDS, w: ring.w * STANDS, h: ring.h * STANDS };
           if (!this.still) it.flight = { from, by: { x: from.x + BENT, y: to.y + to.h / 2 }, to: around(center(to), Math.min(to.w, to.h, DISC), Math.min(to.w, to.h, DISC)), t0: t0 + trip.away, t1: lands };
           it.step = req.step;
           it.lands = lands;

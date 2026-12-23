@@ -664,7 +664,8 @@ describe("a hit taken", () => {
     const d = stage([{ uid: 9, id: "goon" }]);
     const hs = stopOf(7, "medium");
     d.hit("augie", 7, 0, 9, 500, 220 + hs);
-    const back = 500 + hs + CLASS.medium.hold;
+    // As the Goon turns for home.
+    const back = 500 + hs + 220;
     expect(Math.abs(rig(d, "augie").squash.at(back) - rig(d, "augie").squash.at(back - 1))).toBeLessThan(0.001);
     expect(look(d, "augie", back).from).toMatchObject({ pose: "hurt", left: 1 });
   });
@@ -677,7 +678,8 @@ describe("a hit taken", () => {
     const d = stage([{ uid: 9, id: "goon" }]);
     const hs = stopOf(7, "medium");
     d.hit("augie", 7, 0, 9, 500, 220 + hs);
-    const back = 500 + hs + CLASS.medium.hold;
+    // As the Goon turns for home.
+    const back = 500 + hs + 220;
     expect(look(d, "augie", 500).from).toBeNull();
     expect(look(d, "augie", back - 1).pose).toBe("hurt");
     expect(look(d, "augie", back)).toMatchObject({ pose: "idle", from: { pose: "hurt", left: 1 } });

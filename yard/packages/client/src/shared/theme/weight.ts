@@ -110,6 +110,10 @@ export function stopOf(amount: number, attacker: Weight | null, of: Struck = {})
   return Math.max(STOP.least, of.whole === true ? 0.7 * stop : stop) + (of.fells === "foe" ? STOP.kill : 0);
 }
 
+/** A hit of this much or more that gets through puts Augie on one knee, where his stagger is painted (art top-up 4); a lost fight puts him there, and he is down in so long. */
+export const STAGGER_AT = 15;
+export const KNEE_MS = 120;
+
 /** How far the picture jolts at a blow, px at 1440 wide: nothing for a small one, and from a hard one on the more the harder. */
 export function joltOf(amount: number, attacker: Weight | null, of: Struck = {}): number {
   const hard = 8 + 8 * beyondHard(amount);
