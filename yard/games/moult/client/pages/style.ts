@@ -288,6 +288,7 @@ const REST = `
 .m-doings { position: absolute; left: calc(96 * var(--u)); top: calc(210 * var(--u)); display: flex; flex-direction: column; gap: calc(30 * var(--u)); }
 .m-doing, .m-doing:hover { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; text-align: left; width: calc(450 * var(--u)); height: calc(290 * var(--u)); padding: calc(22 * var(--u)) calc(32 * var(--u)) calc(26 * var(--u)); background: ${INK.verdigris}; color: ${INK.flake}; border: none; border-radius: 0; box-shadow: calc(10 * var(--u)) calc(10 * var(--u)) 0 ${INK.fall}; transition: translate .12s, box-shadow .12s; }
 .m-doing[data-does="study"]:not(:disabled) { background: ${INK.lobster}; }
+button.m-doing.m-doing:disabled { opacity: 1; background: ${INK.flake}; color: ${INK.umber}; border: none; box-shadow: calc(10 * var(--u)) calc(10 * var(--u)) 0 ${INK.fall}; cursor: default; }
 .m-doing b { display: flex; align-items: center; gap: calc(18 * var(--u)); font-family: var(--font-display); font-weight: 700; font-size: max(26px, calc(84 * var(--u))); line-height: 1; white-space: nowrap; }
 .m-doing b svg { width: calc(78 * var(--u)); height: calc(78 * var(--u)); }
 .m-doing span { font-family: var(--font-body); font-weight: 500; font-size: max(14px, calc(26 * var(--u))); }
