@@ -17,8 +17,10 @@ export function taken(f: Fight, all: readonly Move[], id: string): Taken {
   const own = by === undefined ? [] : all.filter((m) => m.who === by.id && (pressed !== undefined || m.verb === "drop" || m.verb === "use" || (m.verb === "move" && !itself && thingOf(f, id) === undefined && (isWound(id) || foeOf(f, m.to) === undefined))));
   // Taking over goes both ways: what is held is brought to the hand that takes it, or that hand to the one that holds it (asked for so by the lead, 2026-12-22).
   const takes = pressed === undefined ? [] : all.flatMap((m): Move[] => { const from = m.verb === "pass" && m.to === pressed.id ? m.key.split(":")[3] : undefined; return from === undefined ? [] : [{ key: m.key, verb: m.verb, who: pressed.id, to: from }]; });
+  // A container is gripped where it stands and brought out of its place: the hand it is brought to takes it (asked for so, 2026-12-23).
+  const out = thingOf(f, id)?.home == null ? [] : all.flatMap((m): Move[] => (m.to === id && (m.verb === "grab" || m.verb === "move") ? [{ ...m, who: id, to: m.who }] : []));
   const moves: Move[] = [];
-  for (const m of [...theirs, ...own, ...takes]) if (!moves.some((q) => q.verb === m.verb && q.to === m.to)) moves.push(m);
+  for (const m of [...theirs, ...own, ...takes, ...out]) if (!moves.some((q) => q.verb === m.verb && q.to === m.to)) moves.push(m);
   // A ship that can only be handed over stays where it is while the hand on it is pulled.
   const comes = load.find((x) => thingOf(f, x) !== undefined || (foeOf(f, x) !== undefined && theirs.some((m) => m.who === x && m.verb !== "pass")));
   return { id: pressed !== undefined ? (comes ?? id) : isWound(id) ? (by?.id ?? id) : id, hand: by?.id ?? null, load: pressed === undefined ? (isWound(id) && by !== undefined ? null : id) : (load.find((x) => thingOf(f, x) !== undefined || foeOf(f, x) !== undefined) ?? null), moves };
@@ -74,7 +76,9 @@ function stops(id: string, rib: number, end: Tried | null): string | null {
  * `instead`: the hand holds something else until then. `brief`: what the board says of it already, at the plate, the ring, the
  * number or the rib of what it is brought to, is not said a second time over it (asked for so by the lead, 2026-12-23).
  */
-export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rules: Rules, { instead = false, brief = false }: { readonly instead?: boolean; readonly brief?: boolean } = {}): string {
+export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: Rules, { instead = false, brief = false }: { readonly instead?: boolean; readonly brief?: boolean } = {}): string {
+  // A container that is brought to a hand is taken by that hand.
+  const m = asked.to !== null && thingOf(before, asked.who)?.home != null && handOf(before, asked.to) !== undefined ? { ...asked, who: asked.to, to: asked.who } : asked;
   const twice = (word: string): string => (brief ? "" : word);
   if (it.events.some((e: Ev) => e.t === "putoff")) return "Next turn";
   const was = m.to === null ? undefined : foeOf(before, m.to), is = m.to === null ? undefined : foeOf(it.state, m.to);

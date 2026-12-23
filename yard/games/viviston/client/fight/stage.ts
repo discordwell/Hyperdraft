@@ -461,9 +461,18 @@ export class Stage {
     if (this.trial) for (const q of mine) torn(this.paint(q.id));
     // One that held a blow before the page was opened is as it was.
     if (this.playing === null) for (const q of v.things) if (q.kind === "crate" && q.n > 0 && q.n < this.o.rules.crates.n && !this.bends.struck(q.id)) this.bends.dent(q.id, 0, 1 - q.n / this.o.rules.crates.n, -99);
-    const still = new Set(mine.flatMap((q) => this.berths.get(q.id) ?? [])), gone = her.boxes().filter((b) => !still.has(b)), key = gone.join();
+    const { gripped } = this, still = new Set(mine.flatMap((q) => (q.id === gripped ? [] : (this.berths.get(q.id) ?? [])))), gone = her.boxes().filter((b) => !still.has(b)), key = gone.join();
     if (this.berths.size > 0 && key !== this.away) { this.away = key; her.lifted(gone); }
   }
+  /** The container that the pointer has out of its place, until it lies there again or a hand has it: she does not draw it, and its place stands empty (asked for so, 2026-12-23). */
+  private get gripped(): string | null {
+    const { grab, view: v } = this, up = grab !== null && (grab.moved || grab.stuck) && this.isStowed(grab.id) ? grab.id : null; if (up !== null) return (this.wasGripped = up);
+    const id = this.wasGripped, home = id === null ? undefined : this.berths.get(id), at = home === undefined ? null : this.o.her.place(home), p = id === null ? undefined : this.pos.get(id);
+    if (id === null || v === null || at === null || p === undefined || !this.isStowed(id) || Math.hypot(p.x - at.x, p.y - at.y) < 3 * this.k) this.wasGripped = null;
+    return this.wasGripped;
+  }
+  private wasGripped: string | null = null;
+  private isStowed(id: string): boolean { return this.berths.has(id) && thingOf(this.view as Fight, id)?.home != null; }
   /** She is there, and what she carries is still being put on her. */
   private unmoored(): boolean { return this.berths.size === 0 && this.o.her.boxes().length > 0 && this.o.her.place("rib:0") !== null; }
   /** A turn plays, or not everybody who is in the fight can be drawn yet. */
@@ -712,7 +721,9 @@ export class Stage {
     }, meets = this.grab === null ? null : (aim?.to ?? this.beneath());
     const stands = into < 0 || this.grab === null ? null : rules.front(v, into), put = this.frontOf(Math.max(0, into));
     // What is brought to a rib where something stands already is shown over its shoulder.
-    if (lift !== null && at.has(lift) && stands !== null && stands !== lift) at.set(lift, { x: put.x + 74 * this.z, y: put.y - (this.phone ? 40 : 78) * this.z });
+    // One that is gripped itself goes with the pointer wherever that is: it is the hand that comes to it.
+    if (lift !== null && this.isStowed(lift)) at.set(lift, this.mouse);
+    else if (lift !== null && at.has(lift) && stands !== null && stands !== lift) at.set(lift, { x: put.x + 74 * this.z, y: put.y - (this.phone ? 40 : 78) * this.z });
     else if (lift !== null && at.has(lift)) at.set(lift, bring(meets, foeOf(v, lift) === undefined ? 40 * this.z : this.radius(lift) + 20 * this.z));
     for (const [id, p] of this.aloof()) if (at.has(id) || handOf(v, id) !== undefined) at.set(id, p);
     const tip = (a: Hand, deep: number): void => {
@@ -954,7 +965,7 @@ export class Stage {
   // ---- the pointer ----
   /** All that can be done by pulling at this. */
   private legalFor(id: string): readonly Move[] {
-    const all = taken((this.shown as Shown).see, this.moves, id).moves, moves = this.felled.size === 0 ? all : all.filter((m) => m.to === null || !this.felled.has(m.to)), only = this.grab?.by === id ? this.grab.only : null;
+    const all = taken((this.shown as Shown).see, this.moves, this.standsFor(id)).moves, moves = this.felled.size === 0 ? all : all.filter((m) => m.to === null || !this.felled.has(m.to)), only = this.grab?.by === id ? this.grab.only : null;
     return only === null ? moves : moves.filter((m) => m.verb === only);
   }
   private take(by: string, stuck: boolean, moved: boolean, only: string | null = null): void {
@@ -1040,6 +1051,7 @@ export class Stage {
     // Chosen by the arrow keys it is that one, also where two lie on one another.
     const { stepped } = this, chosen = stepped?.at === this.mouse ? this.legalFor(grab.by).find((m) => m.key === stepped.key) : undefined;
     if (chosen !== undefined || this.nevermind()) return chosen ?? null;
+    if (this.isStowed(grab.by)) return this.whoTakes(grab.by);
     for (const [key, q] of this.calls) if (Math.abs(this.mouse.x - q.x) < q.w && Math.abs(this.mouse.y - q.y) < q.h) { const its = this.legalFor(grab.by).find((m) => m.key === key); if (its !== undefined) return its; }
     let top: Move | null = null, near = 1; const met = this.brought();
     // A shot that can be taken comes before whatever lies behind its number (asked for so by the lead, 2026-12-22).
@@ -1070,6 +1082,11 @@ export class Stage {
     const down = this.seat(grab.hand ?? "");
     return down !== undefined && grab.moved && this.mouse.y > down.y - 24 * this.k ? (this.legalFor(grab.by).find((m) => m.verb === "drop") ?? null) : null;
   }
+  /** Which hand takes the container that the pointer has out of its place: the one it is brought to, or else the nearest that is free (asked for so, 2026-12-23). */
+  private whoTakes(id: string): Move | null {
+    const far = (m: Move): number => { const p = this.p(m.to as string); return Math.hypot(p.x - this.mouse.x, p.y - this.mouse.y); }, all = this.legalFor(id).toSorted((a, b) => far(a) - far(b)), [first] = all;
+    return first !== undefined && far(first) < 48 * this.z ? first : (all.find((m) => m.verb === "grab") ?? null);
+  }
   /** Of these moves the one with the top box of the bay that is pointed at. */
   private topmost(all: readonly Move[]): Move | undefined {
     if (this.o.her.stacks !== true) return undefined;
@@ -1082,15 +1099,24 @@ export class Stage {
   private room(id: string, at: Spot): number { return Math.min(60 * this.z, ...this.legalFor(id).flatMap((m) => { const p = m.verb === "drop" ? null : this.spot(m), d = p === null ? 0 : 0.6 * Math.hypot(p.x - at.x, p.y - at.y); return p === null ? [] : [m.verb === "move" ? Math.max(42 * this.z, d) : d]; })); }
   /** What can be done with this at a rib that is bare: it stands before it, or a hand takes hold of the rib itself (Thick Skin was let go of over one twice, and "There is nothing to hold here."; 2026-12-22). */
   private laid(id: string, rib: number): Move | undefined { return this.legalFor(id).filter((m) => m.to === `r${rib}`).sort((a, b) => Number(b.verb === "put") - Number(a.verb === "put"))[0]; }
-  /** Only the top one of a stack can be taken, and for the rules one container is as good as another: the one under the pointer becomes that one. What is dropped on is what is taken (asked for so by the lead, 2026-12-22). */
+  /** Only the last of a bay can be taken, and for the rules one container is as good as another: the one that is meant becomes that one. Which that is; else this itself. */
+  private standsFor(id: string): string {
+    const v = this.view as Fight, q = this.isStowed(id) ? thingOf(v, id) : undefined, top = q === undefined ? undefined : v.things.findLast((x) => x.home === q.home);
+    return q === undefined || top === undefined || !this.berths.has(top.id) || top.n !== q.n || this.o.rules.pays(v, top.id) !== this.o.rules.pays(v, q.id) ? id : top.id;
+  }
+  /** These two change places, and with them their paint. */
+  private trade(a: string, b: string): void {
+    if (a === b) return;
+    for (const at of [this.berths, this.pos, this.home] as readonly Map<string, unknown>[]) { const p = at.get(a), q = at.get(b); if (p !== undefined && q !== undefined) { at.set(a, q); at.set(b, p); } }
+    for (const id of [a, b]) this.paint(id);
+  }
+  /** What is dropped on is what is taken (asked for so by the lead, 2026-12-22). */
   private meant(): void {
     const { grab, view: v, mouse } = this;
-    if (grab === null || v === null || this.busy) return;
+    if (grab === null || v === null || this.busy || this.isStowed(grab.by)) return;
     const far = (id: string): number => { const p = this.p(id); return Math.hypot(p.x - mouse.x, p.y - mouse.y); }, stowed = v.things.filter((q) => q.home !== null && this.berths.has(q.id));
-    const q = stowed.reduce<Thing | null>((best, x) => (far(x.id) < (best === null ? this.radius(x.id) + 26 * this.z : far(best.id)) ? x : best), null), top = q === null ? undefined : v.things.findLast((x) => x.home === q.home);
-    if (q === null || top === undefined || top.id === q.id || !this.berths.has(top.id) || top.n !== q.n || this.o.rules.pays(v, top.id) !== this.o.rules.pays(v, q.id) || !this.legalFor(grab.by).some((m) => m.to === top.id)) return;
-    for (const at of [this.berths, this.pos, this.home] as readonly Map<string, unknown>[]) { const a = at.get(top.id), b = at.get(q.id); if (a !== undefined && b !== undefined) { at.set(top.id, b); at.set(q.id, a); } }
-    for (const id of [top.id, q.id]) this.paint(id);
+    const q = stowed.reduce<Thing | null>((best, x) => (far(x.id) < (best === null ? this.radius(x.id) + 26 * this.z : far(best.id)) ? x : best), null), top = q === null ? null : this.standsFor(q.id);
+    if (q !== null && top !== null && this.legalFor(grab.by).some((m) => m.to === top)) this.trade(top, q.id);
   }
   /** The rib in whose column this lies, from over her back down to the mark on her belly; null: none. */
   private column(at: Spot): number | null {
@@ -1127,7 +1153,7 @@ export class Stage {
     for (const f of v.foes) if (!this.felled.has(f.id) && this.grasped(f.id) !== undefined && handsOn(v, f.id).length > 0) test(f.id, 38 * this.z);
     if (top !== null) return top;
     for (const [id, p] of this.incoming) test(id, 28 * this.z, p);
-    for (const q of v.things) if (q.home !== null) test(q.id, 26 * this.k);
+    for (const q of v.things) if (q.home !== null) { const p = this.trial ? this.o.her.place(this.berths.get(q.id) ?? "") : null; if (p?.wide === undefined || p.high === undefined) test(q.id, 26 * this.k); else if (top === null && !but.includes(q.id) && 2 * Math.abs(p.x - at.x) < p.wide && 2 * Math.abs(p.y - at.y) < p.high) top = q.id; }
     for (const f of v.foes) if (!this.felled.has(f.id)) test(f.id, this.radius(f.id) + 10 * this.z);
     // A ship is met on all of its hull.
     if (top === null && this.trial) for (const f of v.foes) if (!this.felled.has(f.id) && !but.includes(f.id) && !DRAWN.has(f.kind) && this.offPlates(f, at, [this.p(f.id)]) < 0) top = f.id;
@@ -1149,7 +1175,7 @@ export class Stage {
     this.refusal = null;
     this.home = this.layout(this.view as Fight);
     if (this.grab?.stuck === true) { this.release(); return; }
-    const id = this.under(at);
+    let id = this.under(at); if (id !== null && this.isStowed(id) && this.legalFor(id).length > 0) { const top = this.standsFor(id); this.trade(top, id); id = top; }
     if (id !== null && this.legalFor(id).length === 0) {
       // A hand that can do nothing now says why, each time it is pulled at.
       const no = handOf(this.view as Fight, id) === undefined ? null : this.refuses(id, id);
@@ -2145,8 +2171,8 @@ export class Stage {
   goesOn(id: string, to: Spot, lead: number, rests = Infinity): void { this.strikes.goesOn(id, to, this.now, lead, rests / 1000); }
   /** How a container of hers is painted, and what tells this look from another. */
   /** On trial a container that held a blow is a picture of its own. */
-  private crushed(id: string): ((g: CanvasRenderingContext2D) => void) | null { return this.o.her.rests === true ? crushed(this.paint(id), this.crate()) : null; }
-  private boxed(id: string): { readonly key: string; readonly paint: (g: CanvasRenderingContext2D) => void } { const paint = this.paint(id); return { key: `${paint} ${boxSeen(paint)}`, paint: (g) => box(g, paint, this.crate()) }; }
+  private crushed(id: string): ((g: CanvasRenderingContext2D) => void) | null { return this.o.her.rests === true && /* only a long one is painted so */ this.deep() < 0.6 * this.crate() ? crushed(this.paint(id), this.crate()) : null; }
+  private boxed(id: string): { readonly key: string; readonly paint: (g: CanvasRenderingContext2D) => void } { const paint = this.paint(id); return { key: `${paint} ${boxSeen(paint)}`, paint: (g) => box(g, paint, this.crate(), this.trial ? this.deep() : undefined) }; }
   /** What she holds before a rib has stopped a blow of `n`, and `left` of it is there: it is driven back towards her with every hand on it, comes up again, and shows for good where it was struck (asked for so, 2026-12-23). */
   checks(id: string, by: string, rib: number, n: number, left: number): void {
     const v = this.view as Fight, p = this.p(id), to = this.rib(rib), long = Math.hypot(to.x - p.x, to.y - p.y) || 1, hard = n / Math.max(1, n + left);
@@ -2162,7 +2188,7 @@ export class Stage {
   shatters(id: string, rib: number): void {
     const v = this.view as Fight, q = thingOf(v, id), p = this.p(id), to = this.rib(rib), z = this.z, long = Math.hypot(to.x - p.x, to.y - p.y) || 1; if (q === undefined || this.o.calm) return;
     const way = { x: (to.x - p.x) / long, y: (to.y - p.y) / long }, halves = this.trial && q.kind === "crate" ? torn(this.paint(id)) : null;
-    if (halves !== null) this.bends.tears(id, p, this.crate(), halves, way, this.now);
+    if (halves !== null) this.bends.tears(id, p, this.crate(), this.deep(), halves, way, this.now);
     else if (q.kind === "crate") this.bends.burst(id, p, this.crate(), this.deep(), this.boxed(id).paint, way, this.now);
     else if (q.kind === "plate") this.bends.burst(id, p, 105 * z, 90 * z, (g) => plate(g, 50 * z), way, this.now);
     else if (q.kind === "wreck") this.hulls?.breaks(id, null);
@@ -2233,7 +2259,7 @@ export class Stage {
   private golds: Record<string, number> = {}; private gilded = "{}";
   private gilds(): void { const now = JSON.stringify(this.golds); if (now !== this.gilded) { this.gilded = now; this.o.her.tell({ golden: this.golds }); } }
   private thing(g: CanvasRenderingContext2D, t: CanvasRenderingContext2D, q: Thing, end: Fight | null, alpha: number): void {
-    const v = this.view as Fight, p = this.p(q.id), j = this.jitter(q.id), z = this.z, held = handsOn(v, q.id).length > 0, stowed = q.home !== null, flies = this.flights.has(q.id), drifts = !held && !flies && q.left !== null && (q.land === undefined || q.land === null);
+    const v = this.view as Fight, p = this.p(q.id), j = this.jitter(q.id), z = this.z, held = handsOn(v, q.id).length > 0, stowed = q.home !== null && q.id !== this.gripped, flies = this.flights.has(q.id), drifts = !held && !flies && q.left !== null && (q.land === undefined || q.land === null);
     const home = this.homing(q.id);
     // Two that drift side by side: the words of the second stand a line lower (asked for so by the lead, 2026-12-22).
     const above = v.things.slice(0, v.things.indexOf(q)).filter((x) => x.left !== null && x.home === null && handsOn(v, x.id).length === 0 && Math.abs(this.p(x.id).x - p.x) < 150 * z && Math.abs(this.p(x.id).y - p.y) < 20 * z).length;

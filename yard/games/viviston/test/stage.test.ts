@@ -803,6 +803,22 @@ test("the container a hand is dropped on is the one it takes, wherever in the st
   cargo = new Map();
 });
 
+test("a container is gripped itself, wherever it stands: its place is empty while it is out, the hand it is brought to takes it or else the nearest free one, and put back it stands as before", async () => {
+  cargo = new Map(Array.from({ length: 9 }, (_, i) => [`box:${i}`, { x: 1000 - 75 * Math.floor(i / 2), y: 520 - 52 * (i % 2) }]));
+  const s = board({ hand: ["palm", "palm"], foes: ["picket"], crates: 9, turn: 2 });
+  for (const [box, at] of cargo as Map<string, Spot>) for (const to of ["a0", "a1", "the sky", "its place"]) {
+    done = []; let lifted: readonly string[] = [];
+    const stage = up(), seen = stage as unknown as { p(id: string): Spot; berths: ReadonlyMap<string, string>; o: { her: { lifted: (gone: readonly string[]) => void } } }; seen.o.her.lifted = (gone) => { lifted = gone; }; await lies(stage, s);
+    const hand = to[0] === "a" ? { ...seen.p(to) } : to === "its place" ? at : { x: at.x + 40, y: at.y - 300 };
+    stage.down({ ...at }); stage.move({ x: at.x + 60, y: at.y - 160 }); frame?.(400); frame?.(416); expect(lifted, `${box} is out`).toEqual([box]);
+    stage.move({ ...hand }); frame?.(432); stage.up({ ...hand }); const [, who, id = ""] = done[0]?.split(":") ?? [];
+    if (to === "its place") { expect(done, `${box} is put back`).toEqual([]); for (let i = 0; i < 90; i++) frame?.(450 + 16 * i); expect(lifted, `${box} stands there again`).toEqual([]); }
+    else expect([done.length, seen.berths.get(id), to[0] === "a" ? who : "a hand"], `${box} to ${to}`).toEqual([1, box, to[0] === "a" ? to : "a hand"]);
+    stage.dispose();
+  }
+  cargo = new Map();
+});
+
 test("in her open bays the box that can be taken is the highest of its bay, and what stands under her strip goes last, however many bays have become machines", async () => {
   stacks = true;
   for (const [bays, crates] of [[5, 16], [3, 9], [2, 9], [1, 4]] as const) {
