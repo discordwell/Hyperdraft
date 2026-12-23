@@ -15,6 +15,7 @@ import type { Goes } from "../../skin/goes.ts";
 import { HOLDS, LANDS, OWN_END, goesOf } from "../ends.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
+import { windMs } from "../blow.ts";
 import { burned, dashes, frontOf, glances, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
 import type { BlowsNow } from "./blows.ts";
 import type { BottomNow, Step } from "./bottom.ts";
@@ -807,8 +808,14 @@ export class Scene {
           this.bottom.told.set(ofFish(b.who)!, false);
           this.after(this.calm ? 0 : 0.12, () => this.fizz(a.x, a.y + a.h * 0.3, 7));
         }
-        a.play = { strike: 0.7 };
-        this.after(Math.min(0.2, secs), () => (a.play = null));
+        a.play = { strike: b.who === this.board.hunter?.fig ? 1 : 0.7 };
+        this.after(Math.min(0.2, secs), () => {
+          a.play = null;
+          // Its jaws shut on it, and it goes down.
+          if (this.calm || b.who !== this.board.hunter?.fig) return;
+          Object.assign(a, { strike: 0, swell: 0.12 });
+          a.v["x"] = -150;
+        });
         return;
       }
       case "lunge": {
@@ -1049,6 +1056,9 @@ export class Scene {
         if (curled(this.board.hunter)) this.counted = 0;
         return;
       case "wind": {
+        // What it does first is told with it, and it draws back as that is done (beats.tsx `winds`).
+        const waits = this.calm ? 0 : secs * Math.max(0, 1 - windMs(n, this.blows.row === a.id ? 1 : 0) / Math.max(1, b.ms));
+        if (waits > 0.05) return this.after(waits, () => this.play({ ...b, ms: 0 }, secs - waits));
         // It goes home first if it has been away defending, draws back, then the blow runs down its lane.
         const uid = ofFoe(b.who)!;
         const ref = refOf(b.to);

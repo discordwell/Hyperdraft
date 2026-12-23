@@ -133,10 +133,11 @@ export const FULL_LINKS = 5;
 const EASY = { most: 3, closest: 0.4 } as const;
 const pace = (n: number): number => Math.min(1, Math.max(EASY.closest, EASY.most / Math.max(1, n)));
 
-/** A strike of the hunt's draws back and comes down its way: the first of a turn from rest, each after it out of the one before (blow.ts). One of a pack that goes for its own has less far to go. `long`: what is told with it takes so long. */
+/** A strike of the hunt's draws back and comes down its way: the first of a turn from rest, each after it out of the one before (blow.ts). One of a pack that goes for its own has less far to go. `long`: what it does first, told with it, takes so long, and it draws back as that is nearly done. */
 const winds = (level: MotionLevel | undefined, foe: number, s: { readonly ref: StrikeRef | null; readonly n: number; readonly blood?: boolean }, nth: number, long = 0): readonly Beat[] => {
   const ms = windMs(s.n, nth) * (s.blood === true ? 0.76 : 1);
-  return [own(level, "wind", FIG.foe(foe), { ...(s.ref === null ? {} : { to: String(s.ref) }), n: s.n }, ms / MS.wind.on), ...(level === "off" ? [] : [{ beat: "sound", ...heardComing(s.n, nth, ms), ...(long > ms ? { after: long - ms } : {}) } as const])];
+  const waits = long * 0.7;
+  return [own(level, "wind", FIG.foe(foe), { ...(s.ref === null ? {} : { to: String(s.ref) }), n: s.n }, (waits + ms) / MS.wind.on), ...(level === "off" ? [] : [{ beat: "sound", ...heardComing(s.n, nth, ms), ...(waits > 0 ? { after: Math.round(waits) } : {}) } as const])];
 };
 /** `n` of a strike lands on `who`; `on`: it goes on past him, to land on another. */
 const struck = (level: MotionLevel | undefined, who: FigureId, foe: number, n: number, on: { readonly who: FigureId; readonly n: number } | null): readonly Beat[] => {
@@ -558,7 +559,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return who === null ? [] : [own(lv, "miss", who)];
       case FALL_EV.huntEats:
         // What the hunter itself eats is seen to go down.
-        return foe === undefined ? [] : [own(lv, "eat", FIG.foe(foe), { n: e.n }, foe === hunterOf(at) ? 2.2 : 1)];
+        return foe === undefined ? [] : [own(lv, "eat", FIG.foe(foe), { n: e.n }, foe === hunterOf(at) ? 1.6 : 1)];
       case FALL_EV.vent: {
         const h = hunterOf(at);
         return h === null || e.n <= 0 ? [] : [own(lv, "vent", FIG.hero, { to: FIG.foe(h), n: e.n })];
