@@ -242,6 +242,8 @@ export type Local = {
   readonly falls?: number | "she";
   /** The land the last fight was fought on (`Land`): from its last foe's fall until her pay is taken, and on the last page of a run lost. */
   readonly land?: Land;
+  /** The shop's page or the shed's the last step left stands still for a moment over the chart (going.ts `staysFor`), on its own land. */
+  readonly stands?: true;
   /** The cars the last step took off the train, each marked on its flatcar until the next step (absent for none). */
   readonly lost?: readonly Lost[];
   /** A Berth's card the last step set: said in the Berth's row's place until the next step (absent elsewhere). */
@@ -362,6 +364,8 @@ export type Msg =
   | { readonly t: "near" }
   /** The chart has opened over the land, and nothing of it is seen any more. */
   | { readonly t: "covered" }
+  /** The page left has stood still long enough, and goes off the chart. */
+  | { readonly t: "goes" }
   /** The lesson ended for good, or asked for again from its first step. */
   | { readonly t: "lesson"; readonly to: "skip" | "again" };
 
@@ -376,6 +380,7 @@ export type Model = {
   readonly before?: LtObs;
   readonly won?: Won;
   readonly land?: Land;
+  readonly stands?: true;
   readonly lost?: readonly Lost[];
   readonly berthed?: BerthSet;
   readonly picked?: number;
@@ -451,7 +456,6 @@ export const ZONE = {
   remove: "remove",
   shed: "study",
   /** The shed's copies as they are, beside what the work makes of one of them. */
-  shedNow: "study-now",
   /** A card coupled on flatcar n: drawn on the train, on its car. */
   car: (flatcar: number): string => `car:${flatcar}`,
   /** A card marked to lay on flatcar n: drawn on that flatcar, out of the hand, until the whistle or a lift. */
@@ -539,7 +543,7 @@ const SHARE: Readonly<Record<string, string>> = { "half of ": "½", "one and a h
 
 /** What a card gives, by its own words (the shell's narrow faces): a number it takes from her is none of it. */
 const MARKS: readonly MarkRule[] = [
-  { find: /(?<!take |\d)(\d+) (?:more )?damage(?: (\w+) times)?/i, glyph: "hit", text: (m) => `${m[1]}${m[2] === undefined || COUNTED[m[2]] === undefined ? "" : `×${COUNTED[m[2]]}`}` },
+  { find: /(?<!take |\d)(\d+) (?:(?:more )?damage|back\b)(?: (\w+) times)?/i, glyph: "hit", text: (m) => `${m[1]}${m[2] === undefined || COUNTED[m[2]] === undefined ? "" : `×${COUNTED[m[2]]}`}` },
   { find: /damage equal to/i, glyph: "hit", text: () => "=" },
   { find: /(\d+) Block/, glyph: "guard" },
   { find: /(?<=equal to )(half of |one and a half times )?your Block/, glyph: "guard", text: (m) => SHARE[m[1] ?? ""] ?? "" },
@@ -552,16 +556,17 @@ const MARKS: readonly MarkRule[] = [
   { find: /draw (\d+|a) card/i, glyph: "draw", text: (m) => (m[1] === "a" ? "1" : m[1]!) },
   { find: /draw until you hold (\d+)/i, glyph: "draw", text: (m) => `→${m[1]}` },
   { find: /put (a|\d+) cop(?:y|ies) of/i, glyph: "draw", text: (m) => (m[1] === "a" ? "1" : m[1]!) },
-  { find: /comes back to your hand/, glyph: "draw", text: () => "1" },
+  { find: /comes back (?:to your hand|\d+ cheaper)/, glyph: "draw", text: () => "1" },
   { find: /gain (\d+) energy/i, glyph: "energy" },
   { find: /activate/i, glyph: "fire" },
-  { find: /highball now/i, glyph: "highball" },
+  { find: /highball (?:now|once)/i, glyph: "highball" },
   { find: /flag [\w ]+? for (\d+) turn/i, glyph: "exposed" },
   { find: /rattle [\w ]+? for (\d+) turn/i, glyph: "shaken" },
   { find: /couple the (?:last|top) (\d+) cards/i, glyph: "couple" },
   { find: /next (two|three) cards you lay/, glyph: "flatcar", text: (m) => String(COUNTED[m[1]!]) },
   { find: /set (?:your )?(two|three)?[\w ]*alight/i, glyph: "light", text: (m) => (m[1] === undefined ? "" : String(COUNTED[m[1]])) },
   { find: /(\d+|a) cows? (?:climbs? )?aboard/i, glyph: "cows", text: (m) => (m[1] === "a" ? "1" : m[1]!) },
+  { find: /gains (\d+|a) cows?\b(?! for)/, glyph: "cows", text: (m) => (m[1] === "a" ? "1" : m[1]!) },
   { find: /gains (\d+|a) cows? for every cow/, glyph: "cows", text: (m) => `×${m[1] === "a" ? 2 : Number(m[1]) + 1}` },
 ];
 

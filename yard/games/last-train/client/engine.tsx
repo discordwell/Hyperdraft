@@ -68,7 +68,7 @@ import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
 import type { AshView, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, TrainView } from "./shape.tsx";
-import { BLOCK, layKey, liftKey, openKey, readKey } from "./shape.tsx";
+import { BLOCK, berthOfPayload, layKey, liftKey, openKey, readKey } from "./shape.tsx";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
 const STATUSES = statusTableOf(game);
@@ -156,11 +156,11 @@ function startAt(s: LtState): Started | null {
   return { id: s.start.id, at };
 }
 
-/** The legal actions, in the order the page draws them: plays, END TURN, HIGHBALL, Wide open, the sight's moves, lays, lifts on a turn; the pack's anywhere else. A start is its one fight: it opens, and past it nothing is legal. */
+/** The legal actions, in the order the page draws them: plays, END TURN, HIGHBALL, Wide open, the sight's moves, lays, lifts on a turn; the pack's anywhere else, but that a Berth asks for its card on the chart, never over an offer. A start is its one fight: it opens, and past it nothing is legal. */
 function legalOf(g: Game, s: LtState, o: Observation): Legal<Shape>[] {
   const start = startAt(s);
   if (start !== null && start.at !== "fight") return start.at === "door" ? [{ key: openKey(start.id), action: { t: "open" } }] : [];
-  if (!onTurn(s.inner)) return innerLegal(o);
+  if (!onTurn(s.inner)) return innerLegal(o).filter((l) => o.screen.view !== "reward" || l.action.t !== "inner" || l.action.action.t !== "mech" || berthOfPayload(l.action.action.payload) === null);
   const es = quiet(g, s.inner);
   const ts = trainIn(es);
   const out: Legal<Shape>[] = innerLegal(o).filter((l) => l.action.t === "inner" && l.action.action.t === "play");

@@ -169,7 +169,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       const drawer = store.getSnapshot().shell.drawer !== null;
       const budget = drawer || !isPageKind(kind) || kind === "fight" ? null : (facts.budgets[kind] ?? null);
       const shell = store.getSnapshot().shell;
-      const intro = shell.intro ? game.words.intro : undefined;
+      const intro = shell.intro ? (store.intro ?? undefined) : undefined;
       const staging = obs === null || kind !== "fight" ? null : (facts.staging?.(obs) ?? null);
       const figures = obs === null || kind !== "fight" ? undefined : facts.figures?.(obs);
       // The act's map, on the run page of a run travelled on one and under a drawer open over any page (a map opened over
