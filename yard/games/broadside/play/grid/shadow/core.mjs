@@ -5,7 +5,7 @@
 // What goes out of her bays is ./ships.mjs, who comes at her ./foes.mjs, the numbers of the cards ./cards.mjs.
 import { board, long } from '../rules/board.mjs'
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { along, bays, clear, dodge, fits, hurt, left, load, lose, restand, run, settled, trail, work } from './ships.mjs'
+import { along, bays, clear, dodge, fits, hurt, left, load, lose, rel, restand, run, settled, trail, work } from './ships.mjs'
 import { FOES, breakOff, cellsOf, come, fid, foe, midOf, moves, settle, sizeOf, spot, theyAim, theyFire, theyGo, tight, trips, wideOf } from './foes.mjs'
 import { match, seat, them } from './duel.mjs'
 
@@ -17,7 +17,7 @@ const MIDDLE = [W / 2, H / 2], ROOM = [5, 4] // so far she goes from the middle 
 export const RULES = {
   reach: 4, orders: 3, hand: 5, lights: 12, ahead: 2, full: 2, run: 3, told: 2, // told: so many turns before it comes a foe is seen coming
   seen: true, // when the wheel answers at once, they choose again where to go: only who cannot leave is caught
-  armor: { port: 2, starboard: 2, bow: 4, stern: 0 }, ram: 6, ramCost: 1, bows: 3, lasts: 12, apart: 26, // a match: ./duel.mjs
+  armor: { port: 2, starboard: 2, bow: 4, stern: 0 }, ram: 6, ramCost: 1, bows: 3, lasts: 12, apart: 26, kept: 32, scrape: 2, // a match: ./duel.mjs
   long: 8, // a fight that has no end of its own lasts so many turns: then they break off
 }
 export const B = board({ kind: 'square', w: W, h: H, shapes: { her: long(3, 3, 1) } })
@@ -38,11 +38,11 @@ const OTHER = { me: 'him', him: 'me' }, other = ({ his, ...e }) => { for (const 
 // ---------------------------------------------------------------- where things are
 export const cell = (s, t, o) => { const [dx, dy] = D[s.face]; return [s.x + t * dx - o * dy, s.y + t * dy + o * dx] }
 export const her = (s) => ({ shape: 'her', at: [s.x, s.y], face: s.face })
-/** 0 nobody, 1 she, 2 a ridge, 3 the other great ship, 4 a small foe that is a friend, 10 + i foe i, 40 + i ship i of hers, 55 + i ship i of his, 70 + i torpedo i. A mine is in nobody's way, and a ship in a bay lies on her.
+/** 0 nobody, 1 she, 2 rubble with nobody in it (small ships can go in), 3 the other great ship, 4 a small foe that is a friend, 10 + i foe i, 40 + i ship i of hers, 55 + i ship i of his, 70 + i torpedo i. A mine is in nobody's way, and a ship in a bay lies on her.
  *  but: the id of whom ships go with that are not in its way, or 'keep' for all that keep a place beside her, 'him' beside him. */
 const goesWith = (p, but, hers) => but !== null && (but === 'keep' ? p.on === (hers ? null : 'him') : but === 'him' ? p.on === (hers ? 'him' : null) : p.on === but)
 export function grid(s, but = null) {
-  const g = lying(s).lies.slice(); for (const c of s.ridge) if (!g[c]) g[c] = 2
+  const g = lying(s).lies.slice(); for (const c of s.rubble) if (!g[c]) g[c] = 2
   for (let i = 0; i < s.foes.length; i++) { const f = s.foes[i], n = wideOf(f); for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const c = (f.y + b) * W + f.x + a; if (g[c] !== 1) g[c] = 10 + i } }
   for (let i = 0; i < s.torps.length; i++) { const c = s.torps[i].y * W + s.torps[i].x; if (g[c] !== 1 && s.torps[i].kind !== 'mine') g[c] = 70 + i }
   for (let i = 0; i < s.ships.length; i++) { const p = s.ships[i], c = p.y * W + p.x; if (p.bay === null && g[c] !== 1 && !goesWith(p, but, 1)) g[c] = 40 + i }
@@ -54,6 +54,18 @@ export function grid(s, but = null) {
   return g
 }
 export const free = (g, x, y, n, me = -1) => { for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { if (!IN(x + a, y + b)) return false; const c = g[(y + b) * W + x + a]; if (c && c !== me) return false } return true }
+
+/** Rubble: blocks of ice and rock on some cells. What is shot ends at it, whoever lies in it, so nobody aims at a small ship in there; it goes in and out at half its pace and stays where it is. Foes go round it. A great ship breaks it. */
+export const inRubble = (s, x, y) => s.rubble.length > 0 && s.rubble.includes(y * W + x)
+/** These cells of it are gone, and whoever hid in them goes along with its great ship again. */
+export function breaks(s, gone) { if (!s.rubble.some(gone)) return; s.rubble = s.rubble.filter((n) => !gone(n)); uncovered(s) }
+export const uncovered = (s) => { for (const list of [s, s.him ?? { ships: [] }]) for (const p of list.ships) if (p.on === 'here' && !inRubble(s, p.x, p.y)) list === s ? restand(s, p) : them(s, () => restand(s, p)) }
+/** A swing sweeps bow and stern sideways: rubble in the way hits the bay that comes against it, past armor. nums: the cells swept. Straight on, her bow breaks it and she feels nothing. */
+export function scrapes(s, nums, by) {
+  const met = new Map(); for (const n of nums) if (s.rubble.includes(n)) { const [t] = rel(s, n % W, Math.floor(n / W)), q = (t >= 0) === by > 0 ? 3 : 0; if (!met.has(q)) met.set(q, q + (Math.abs(t) <= 1 ? 1 : t > 0 ? 0 : 2)) }
+  for (const [q, b] of met) hitHer(s, ...cell(s, ROWS[b % 3][0], q ? 1 : -1), (s.face + (q ? 3 : 1)) % 4, RULES.scrape, 'rubble', false, true)
+  breaks(s, (n) => nums.includes(n))
+}
 
 /** So many spaces she goes this turn. */
 export const pace = (s) => s.dash || s.speed
@@ -75,31 +87,31 @@ export function course(s, by = s.helm?.in === 1 ? s.helm.by : 0, go = pace(s)) {
 
 const each = (list) => list.map((q) => q && { ...q })
 const one = (s) => ({ ...s, helm: s.helm && { ...s.helm }, bays: each(s.bays), shut: s.shut.slice(), shuts: s.shuts.slice(), hand: s.hand.slice(), deck: s.deck.slice(), pile: s.pile.slice(), home: s.home.slice(), gone: s.gone.slice(), dead: s.dead.slice(), ships: each(s.ships), ...(s.took && { took: { ...s.took } }) })
-export const clone = (s) => ({ ...one(s), foes: each(s.foes), torps: each(s.torps), late: s.late.slice(), wake: s.wake.slice(), ridge: s.ridge.slice(), chains: each(s.chains), ...(s.him && { him: one(s.him), mates: each(s.mates) }) })
+export const clone = (s) => ({ ...one(s), foes: each(s.foes), torps: each(s.torps), late: s.late.slice(), wake: s.wake.slice(), rubble: s.rubble.slice(), chains: each(s.chains), ...(s.him && { him: one(s.him), mates: each(s.mates) }) })
 export function rnd(s) { s.seed = (s.seed * 1664525 + 1013904223) >>> 0; return s.seed / 4294967296 }
 export const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 export function draw(s, n) { for (let i = 0; i < n; i++) { if (!s.deck.length) { s.deck = shuffle(s, s.pile); s.pile = [] } if (!s.deck.length) return; s.hand.push({ uid: `${s.turn}.${i}`, id: s.deck.pop() }) } }
 export const handOf = (s) => (has(s, 'deck2') ? PARTS.deck2.hand : RULES.hand)
 
-/** foes: [the turn at whose end it comes, 0 for there from the start; kind; ahead of her; to her starboard; face against hers]. place: the ridges, [ahead of her, to her starboard]. */
+/** foes: [the turn at whose end it comes, 0 for there from the start; kind; ahead of her; to her starboard; face against hers]. place: the rubble, [ahead of her, to her starboard]. */
 export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], left = lights, taken = [], place = [], captain = null }) {
   const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, ox: 4 - MIDDLE[0], oy: 6 - MIDDLE[1], x: MIDDLE[0], y: 0, face: 0, lights: left, lightsMax: lights, parts, speed: RULES.ahead, dash: 0, rung: 0, orders: RULES.orders, helm: null, fire: 0,
-    bays: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], home: [], gone: [], dead: [], hand: [], deck: [], pile: [], foes: [], torps: [], late: [], wake: [], ridge: [], chains: [],
+    bays: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], home: [], gone: [], dead: [], hand: [], deck: [], pile: [], foes: [], torps: [], late: [], wake: [], rubble: [], chains: [],
     again: 0, rerun: 0, seal: 0, aim: 0, aimed: 0, took: {}, many: foes.length > 1 ? 1 : 0, healed: 0, tugged: 0, next: 1, over: null, him: null }
   for (let i = 0; i < 5; i++) rnd(s)
   s.y = MIDDLE[1] - 2 + Math.floor(rnd(s) * 4)
-  const field = stand(s, foes, place)
+  const turned = stand(s, foes, place)
   s.deck = shuffle(s, deck.slice()); for (const c of taken) { s.deck.splice(s.deck.indexOf(c), 1); s.deck.push(c) } draw(s, handOf(s)) // what was just taken lies in the first hand
   if (has(s, 'magazine')) for (const b of PARTS.magazine.bays) s.bays[b] = { card: 'torpedo', what: 'torpedo', hull: 1, part: 1 }
-  if (captain) { seat(s, captain, field); follow(s) } // the window lies about both from the start: he may begin far off
+  if (captain) { seat(s, turned, captain); follow(s) } // the window lies about both from the start: he may begin far off
   spot(s); const g = grid(s), to = course(s); for (const f of s.foes) { moves(s, f, g, to); f.aims = 0 } // nobody has aimed yet on turn one
   settle(s)
   return s
 }
-/** The ridges and everybody who is there stay together, the captain too: the seed turns port and starboard about and moves the whole by a space, and nothing else. Gives which way about, and by how much. */
-function stand(s, foes, ridge) {
+/** The rubble and everybody who is there stay together, the captain too: the seed turns port and starboard about and moves the whole by a space, and nothing else. Gives which way about, and by how much. */
+function stand(s, foes, rubble) {
   const m = rnd(s) < 0.5 ? -1 : 1, a = Math.floor(rnd(s) * 3) - 1
-  s.ridge = ridge.map(([t, o]) => cell(s, t, o * m + a)).filter(([x, y]) => IN(x, y)).map(([x, y]) => y * W + x)
+  s.rubble = rubble.map(([t, o]) => cell(s, t, o * m + a)).filter(([x, y]) => IN(x, y)).map(([x, y]) => y * W + x)
   for (const [t, kind, x, y, face = 2] of foes) { const o = (m < 0 ? -y - (FOES[kind].wide - 1) : y) + a, f = m < 0 && face % 2 ? 4 - face : face; if (t) s.late.push({ t, kind, from: [x, o, f] }); else s.foes.push(foe(s, kind, s.x + x, s.y + o, f)) }
   return [m, a]
 }
@@ -128,7 +140,7 @@ export function hitHer(s, x, y, way, n, by, through = false, pierce = false) { /
   const e = { t: 'hit', by, to: 'me', cell: [x, y], bay: b, dmg: 0, stopped: 0, card: null, lost: false }, c = across ? s.bays[b] : null
   if (rel === 2 && has(s, 'ram')) n *= 2
   if (s.him || s.seal) { // armor: what reaches a side in a turn is added up, and the first of it does nothing
-    const side = e.side = SIDES[rel], stood = pierce ? 0 : Math.max(0, armorAt(s, side) - (s.took[side] ?? 0)); s.took[side] = (s.took[side] ?? 0) + n; e.n = n; e.armor = Math.min(n, stood); n -= e.armor; if (s.him && by?.[0] !== 'f') e.his = 1
+    const side = e.side = SIDES[rel], stood = pierce ? 0 : Math.max(0, armorAt(s, side) - (s.took[side] ?? 0)); s.took[side] = (s.took[side] ?? 0) + n; e.n = n; e.armor = Math.min(n, stood); n -= e.armor; if (s.him && by?.[0] !== 'f' && by !== 'rubble') e.his = 1
     if (n <= 0) { say(e); return }
   }
   e.dmg = !c || has(s, 'bunkers') ? n : through ? Math.max(0, n - (c.what === 'home' ? s.ships.find((q) => q.id === c.ship).hull : c.hull)) : 0; s.lights -= e.dmg // through: what is left of it goes on into her
@@ -151,7 +163,7 @@ const flights = (s) => [...s.deck].reverse().concat(s.pile).filter((id) => CARDS
 /** Where an order card can go: a foe by its id, 'me', or the way she should swing, `w-1` or `w1`. Orders are not counted here. */
 export function marksOf(s, id) {
   const K = CARDS[id], now = plain(id)
-  if (K.order === 'foe') return [...s.foes.filter((f) => FOES[f.kind].go && f.held < K.turns && away(s, f) <= K.within).map(fid), ...(s.him?.ships ?? []).filter((q) => q.bay === null && (q.held ?? 0) < K.turns && away(s, q) <= K.within).map((q) => `s${q.id}`)]
+  if (K.order === 'foe') return [...s.foes.filter((f) => FOES[f.kind].go && f.held < K.turns && away(s, f) <= K.within).map(fid), ...(s.him?.ships ?? []).filter((q) => q.bay === null && (q.held ?? 0) < K.turns && !inRubble(s, q.x, q.y) && away(s, q) <= K.within).map((q) => `s${q.id}`)]
   if (K.order === 'wheel') return s.helm ? [] : ['w-1', 'w1']
   if (now === 'scramble') return flights(s).length ? ['me'] : []
   if (now === 'aboard') return s.ships.some((p) => CARDS[p.card].fly && !CARDS[p.card].stays) ? ['me'] : []
@@ -263,14 +275,14 @@ function sail(s) {
   const guns = gunsOf(s), p = her(s), by = s.helm && s.helm.in === 0 ? s.helm.by : 0, dark = course(s, by).swept
   const fires = () => { for (const b of [0, 3, 1, 4, 2, 5]) if (guns.brings[b] && gunOn(s, b) && (s.fire || gunOn(s, b).itself)) { const shot = look(s, b, guns.brings[b], guns.full[b < 3 ? 0 : 1]); if (shot) { shot(); guns.brings[b] = 0 } } }
   fires()
-  if (by) { const q = B.turnsBy(p, by), was = B.nums(p); s.face = q.face; s.helm = null; say({ t: 'turn', id: 'me', at: [s.x, s.y], face: s.face, by, pivot: 0 }); under(s, q.nums, dark); wake(s, was); settled(s); fires() }
+  if (by) { const q = B.turnsBy(p, by), was = B.nums(p); s.face = q.face; s.helm = null; say({ t: 'turn', id: 'me', at: [s.x, s.y], face: s.face, by, pivot: 0 }); under(s, q.nums, dark); scrapes(s, q.nums, by); wake(s, was); settled(s); fires() }
   else for (let i = 0, go = pace(s); i < go && !s.over; i++) {
     const q = B.goes(p), was = B.nums(p); [s.x, s.y] = p.at = [...q.at]; say({ t: 'go', id: 'me', at: [s.x, s.y] }); under(s, q.nums, dark, true); wake(s, was); along(s); fires()
   }
   ramsBeside(s)
 }
 export function ramsBeside(s) { for (const f of s.foes.slice()) { if (has(s, 'ram') && !f.shoved && away(s, f) === 1) reach(s, f, PARTS.ram.beside, 'ram'); f.shoved = 0 } }
-export function wake(s, was) { const now = B.nums(her(s)); if (s.ridge.length) s.ridge = s.ridge.filter((n) => !now.includes(n)); for (const n of was) if (!now.includes(n) && !s.wake.includes(n)) s.wake.push(n) }
+export function wake(s, was) { const now = B.nums(her(s)); breaks(s, (n) => now.includes(n)); for (const n of was) if (!now.includes(n) && !s.wake.includes(n)) s.wake.push(n) }
 /** Out from under her, to the nearest place with room. */
 function aside(s, f, on) {
   const g = grid(s), z = wideOf(f), me = 10 + s.foes.indexOf(f); let far = 999, at = null
@@ -292,12 +304,12 @@ export function under(s, nums, dark, ahead = false) {
     gone(s, f, 'crushed', { lights })
   }
 }
-/** The gun of one bay looks out along its rows, near to far. The moment anything of theirs is there it goes off at the first thing. A Long Gun goes on through what it breaks; a full side breaks ridges. */
+/** The gun of one bay looks out along its rows, near to far. The moment anything of theirs is there it goes off at the first thing. A Long Gun goes on through what it breaks; a full side breaks rubble. */
 function look(s, b, n, full) {
   const g = grid(s), o = b < 3 ? -1 : 1, side = b < 3 ? 'port' : 'starboard', way = (s.face + (b < 3 ? 3 : 1)) % 4, ends = new Map(), broken = [], card = s.bays[b].card, K = CARDS[card], far1 = 1 + (K.itself ? 1 : Math.max(K.reach ?? RULES.reach, s.aimed ? CARDS.hold.reach : 0)), pierce = !!s.aimed; let met = null; const more = []
   for (let far = 2; far <= far1; far++) for (const t of ROWS[b % 3]) {
     const [x, y] = cell(s, t, o * far); if (!IN(x, y) || ends.has(t)) continue
-    const v = g[y * W + x]; if (!v) continue; if (v === 2) { if (full) broken.push(y * W + x); else ends.set(t, far); continue } if (v === 4) return null; if (v >= 40 && v < 70) { if (CARDS[(v < 55 ? s.ships[v - 40] : s.him.ships[v - 55]).card].fly) continue; if (v < 55) return null } // a ship of hers is in the way: the bay waits. Flights keep clear of guns
+    const v = inRubble(s, x, y) ? 2 : g[y * W + x]; if (!v) continue; if (v === 2) { if (full) broken.push(y * W + x); else ends.set(t, far); continue } if (v === 4) return null; if (v >= 40 && v < 70) { if (CARDS[(v < 55 ? s.ships[v - 40] : s.him.ships[v - 55]).card].fly) continue; if (v < 55) return null } // a ship of hers is in the way: the bay waits. Flights keep clear of guns
     if (v >= 70 && s.torps[v - 70].mine) continue
     const q = v === 3 ? { him: 1, at: [x, y] } : v >= 70 ? { p: s.torps[v - 70], at: [x, y] } : v >= 55 ? { q: s.him.ships[v - 55], at: [x, y] } : { f: s.foes[v - 10], at: [x, y] }, same = (a) => (q.f && a.f === q.f) || (q.q && a.q === q.q) || (q.him && a.him)
     if (!met) met = q; else if (!q.p && K.through && !same(met) && !more.some(same)) more.push(q)
@@ -307,7 +319,7 @@ function look(s, b, n, full) {
   return () => {
     const cells1 = (t) => { const cells = []; for (let far = 2; far <= (ends.get(t) ?? far1); far++) { const c = cell(s, t, o * far); if (IN(...c)) cells.push(c) } return cells }
     if (s.bays[b]?.card === card) s.bays[b] = null; s.pile.push(card); if (s.shuts[b] !== 'taken') s.shuts[b] ??= 'steam' // only the bay that fired: with all six shut, a turn with five cards and three orders had nothing to do in it (23 December)
-    if (broken.length) s.ridge = s.ridge.filter((n) => !broken.includes(n))
+    if (broken.length) breaks(s, (n) => broken.includes(n))
     for (const t of ROWS[b % 3]) say({ t: 'gun', id: 'me', side, bay: b, from: cell(s, t, o), face: way, cells: cells1(t), shot: Math.max(1, n), full, card })
     for (const q of [met, ...more]) {
       if (q.p) { if (s.torps.includes(q.p)) sunk(s, q.p); continue }
@@ -331,12 +343,13 @@ function apart(s) {
 /** The window follows her. What is so far behind that it falls out of it is lost, a foe comes along at its rim, and so does a ship of hers. */
 export function follow(s) {
   const h = s.him, one = (a, mid, room) => (Math.abs(a - mid) > room ? mid - a : 0)
-  if (h) { h.x = Math.max(s.x - RULES.apart, Math.min(s.x + RULES.apart, h.x)); h.y = Math.max(s.y - RULES.apart, Math.min(s.y + RULES.apart, h.y)) } // only the captain at the end of an act: he keeps up. With any other the match is over by then
+  if (h) { h.x = Math.max(s.x - RULES.kept, Math.min(s.x + RULES.kept, h.x)); h.y = Math.max(s.y - RULES.kept, Math.min(s.y + RULES.kept, h.y)) } // only a captain who stays: with any other the match is over by then
   const two = (a, b, n) => (Math.min(a, b) < 9 || Math.max(a, b) > n - 10 ? (n >> 1) - ((a + b) >> 1) : 0), dx = h ? two(s.x, h.x, W) : one(s.x, MIDDLE[0], ROOM[0]), dy = h ? two(s.y, h.y, H) : one(s.y, MIDDLE[1], ROOM[1]); if (!dx && !dy) return
   const put = (q, n = 1) => ({ ...q, x: Math.max(0, Math.min(W - n, q.x + dx)), y: Math.max(0, Math.min(H - n, q.y + dy)) }), in1 = (q) => IN(q.x + dx, q.y + dy)
   s.ox -= dx; s.oy -= dy; s.x += dx; s.y += dy; s.foes = s.foes.map((f) => put(f, wideOf(f))); s.late = s.late.map((q) => (q.from ? q : put(q, FOES[q.kind].wide)))
   s.torps = s.torps.filter(in1).map((p) => put(p)); s.ships = s.ships.map((p) => ({ ...put(p), left: null })); if (h) { h.x += dx; h.y += dy; h.ships = h.ships.map((p) => ({ ...put(p), left: null })) } s.chains = s.chains.map((c) => ({ ...c, mid: [c.mid[0] + dx, c.mid[1] + dy], cells: c.cells.map(([x, y]) => [x + dx, y + dy]).filter(([x, y]) => IN(x, y)) }))
   if (s.foes.some((f) => FOES[f.kind].go && atRim(f, wideOf(f))) || [...s.ships, ...(s.him?.ships ?? [])].some((p) => atRim(p, 1))) apart(s)
   const goes = (list) => list.map((n) => ({ x: n % W, y: Math.floor(n / W) })).filter(in1).map(({ x, y }) => (y + dy) * W + x + dx)
-  s.wake = goes(s.wake); s.ridge = goes(s.ridge); if (s.ridge.length) for (const f of s.foes) for (const [x, y] of cellsOf(f)) s.ridge = s.ridge.filter((n) => n !== y * W + x) // whoever came along at the rim
+  s.wake = goes(s.wake); s.rubble = goes(s.rubble); if (s.rubble.length) for (const f of s.foes) for (const [x, y] of cellsOf(f)) s.rubble = s.rubble.filter((n) => n !== y * W + x) // whoever came along at the rim
+  uncovered(s)
 }

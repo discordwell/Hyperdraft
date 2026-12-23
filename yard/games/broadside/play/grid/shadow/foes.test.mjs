@@ -1,10 +1,10 @@
 // node --test grid/shadow/foes.test.mjs: what the foes tell is what they do, and it is told in time.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CARDS, FOES, W, cellsOf, clone, course, end, her, listen, newFight, B } from './core.mjs'
-import { rel } from './ships.mjs'
+import { CARDS, FOES, W, cell, cellsOf, clone, course, end, her, listen, newFight, B } from './core.mjs'
+import { rel, send, sid } from './ships.mjs'
 import { fallsOf, theyFire, tight } from './foes.mjs'
-import { DECKS } from './rules.mjs'
+import { DECKS, losses, step } from './rules.mjs'
 
 const fight = (foes, seed = 1) => newFight(seed, foes, { deck: DECKS.first, lights: 99, place: [] })
 /** Plays n turns; `each(before, events, after)`. Where `steer` says so the wheel goes over. */
@@ -35,7 +35,7 @@ test('a Flight goes for the nearest small ship, and for her bays when none is ou
   assert.deepEqual(s.ships.map((q) => q.id), [far.id]); assert.equal(s.lights, hull); assert.equal(alone.lights, hull - 1)
 })
 test('whoever is boxed in stays where it is', () => {
-  const s = fight([[0, 'gunboat', 2, 5, 3]]), [f] = s.foes; for (const [a, b] of [[-1, 0], [-1, 1], [2, 0], [2, 1], [0, -1], [1, -1], [0, 2], [1, 2]]) s.ridge.push((f.y + b) * W + f.x + a)
+  const s = fight([[0, 'gunboat', 2, 5, 3]]), [f] = s.foes; for (const [a, b] of [[-1, 0], [-1, 1], [2, 0], [2, 1], [0, -1], [1, -1], [0, 2], [1, 2]]) s.rubble.push((f.y + b) * W + f.x + a)
   const was = [f.x, f.y]; end(s); assert.deepEqual([s.foes[0].x, s.foes[0].y], was); assert.ok(B.nums(her(s)).length)
 })
 test('two foes she has left far behind do not end up in the same place', () => { // 23 December: the window follows her and drew both to its rim, one into the other
@@ -47,11 +47,24 @@ test('whoever aims, aims at a Decoy that lies nearer than she does, and nobody s
   const d = boat(lured, f.x - 1, f.y, 'decoy'), c = boat(stood, f.x, f.y + (way > 0 ? 2 : -1), 'corvette2'); theyFire(lured); theyFire(stood); assert.equal(lured.lights, hull); assert.ok(!lured.ships.includes(d) && !lured.ships.some((q) => q.id === d.id)); assert.equal(stood.lights, hull); assert.ok(!stood.ships.some((q) => q.id === c.id))
 })
 
+test('rubble: whoever is sent into it stays there and no shot reaches it; a swing into it costs what the page says, straight on nothing', () => {
+  const far = [[0, 'monitor', 17, -14, 2]], [ox, oy] = [fight(far).ox, fight(far).oy], lies = (rubble) => { // a Corvette goes a space further out, and a torpedo comes down that row
+    const s = fight(far), [x, y] = cell(s, 2, 5), p = boat(s, ...cell(s, 2, 4), 'corvette'); p.go = CARDS.corvette.go; if (rubble) s.rubble.push(y * W + x)
+    assert.ok(send(s, sid(p), `c${x + s.ox},${y + s.oy}`)); s.torps.push({ id: s.next++, kind: 'torpedo', x: x + 2, y, face: 2, n: 3, run: 3 })
+    const seen = []; listen(seen); end(s); end(s); listen(null); const q = s.ships.find((r) => r.id === p.id); return { hit: seen.some((e) => e.t === 'hit' && e.to === sid(p)), stays: !!q && q.x + s.ox === x + ox && q.y + s.oy === y + oy }
+  }
+  assert.deepEqual(lies(true), { hit: false, stays: true }); assert.equal(lies(false).hit, true)
+  for (const [by, o, costs] of [[1, 2, 2], [1, -2, 0], [-1, -2, 2], [0, 0, 0]]) {
+    let s = fight(far); const [x, y] = cell(s, 5, o); s.rubble.push(y * W + x); if (by) s = step(s, `wheel:${by}`).state; s = step(s, 'end').state
+    assert.equal(losses(s)[0].n, costs, `told, ${by} ${o}`); assert.equal(s.lights - step(s, 'end').state.lights, costs, `is, ${by} ${o}`)
+  }
+})
+
 test('a captain, his friends and the ground lie as the data puts them, whichever way about the seed turns the field', () => { // 23 December: each had a coin of its own, and half the time they were on the wrong side of him
   const about = new Set()
   for (let seed = 1; seed <= 20; seed++) {
     const s = newFight(seed, [[0, 'chaser', 1, -8, 2]], { deck: Array(8).fill('gun'), place: [[4, -8]], captain: { deck: Array(8).fill('gun'), at: [15, -8, 2] } }), [f] = s.foes
-    assert.equal(Math.sign(s.him.y - s.y), Math.sign(f.y - s.y), `seed ${seed}: he and his friend`); assert.equal(s.him.y, Math.floor(s.ridge[0] / W), `seed ${seed}: he and the ground`); about.add(Math.sign(s.him.y - s.y))
+    assert.equal(Math.sign(s.him.y - s.y), Math.sign(f.y - s.y), `seed ${seed}: he and his friend`); assert.equal(s.him.y, Math.floor(s.rubble[0] / W), `seed ${seed}: he and the ground`); about.add(Math.sign(s.him.y - s.y))
   }
   assert.equal(about.size, 2, 'both ways about come up')
 })
