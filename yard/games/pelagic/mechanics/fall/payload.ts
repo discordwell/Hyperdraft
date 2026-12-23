@@ -16,7 +16,7 @@ import { idOf } from "./data.ts";
 import { byId, eatsNothing, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, theHunter } from "./floor.ts";
 import { handLimit } from "./hand.ts";
 import type { FallView } from "./observe.ts";
-import { ownHeeds, ownHides } from "./own.ts";
+import { ownGoesAt, ownHeeds, ownHides } from "./own.ts";
 import { eatsUpTo } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 import { lastTurn } from "./verbs/join.ts";
@@ -187,18 +187,19 @@ function spread(fl: Floor, fs: readonly Follower[], into: Map<number, Order>, st
  * before it. Where none does, one is given up for a strike that would take as much health as it is big: the least of them,
  * since a strike stops at its first guard; or the thickest where it goes Through, and then more behind it that live through
  * what is left. A young one counts for more than the 1/1 it is, being the start of a bigger one. Where what gets by would
- * be the end of Maren, no strike is too small for a guard.
+ * be the end of Maren, no strike is too small for a guard. Where his pack bites whoever bled, every strike of his own is
+ * stopped if they all can be, and the pack, which then finds none of her blood, is left alone.
  */
 function guardAsWanted(fl: Floor, fs: readonly Follower[], into: Map<number, Order>): void {
   const { es, s } = fl;
   const t = fallTuning(es.game);
   const size = new Map(fs.map((f) => [f.id, sizeOf(es, s, f) + (f.young === null ? 0 : YOUNG)]));
   const least = [...fs].sort((a, b) => size.get(a.id)! - size.get(b.id)! || powerOf(es, s, a) - powerOf(es, s, b) || b.joined - a.joined);
-  const set = (all: boolean): { readonly guards: ReadonlyMap<number, StrikeRef>; readonly reaches: number } => {
+  const set = (all: boolean, strikes = fl.strikes): { readonly guards: ReadonlyMap<number, StrikeRef>; readonly reaches: number } => {
     const free = [...least];
     const guards = new Map<number, StrikeRef>();
     let reaches = 0;
-    for (const x of fl.strikes) {
+    for (const x of strikes) {
       const goes = x.hidden === true || x.flags.includes("through");
       let left = x.hidden === true ? DARK : x.amount;
       for (let met = 0; left > 0; met++) {
@@ -213,8 +214,9 @@ function guardAsWanted(fl: Floor, fs: readonly Follower[], into: Map<number, Ord
     }
     return { guards, reaches };
   };
+  const dry = ownGoesAt(es, s).her ? null : set(true, fl.strikes.filter((x) => typeof x.ref === "string"));
   const calm = set(false);
-  const { guards } = calm.reaches < es.run.hp ? calm : set(true);
+  const { guards } = dry?.reaches === 0 ? dry : calm.reaches < es.run.hp ? calm : set(true);
   for (const f of fs) if (guards.has(f.id)) into.set(f.id, order(f, into.get(f.id)?.kind ?? "g", guards.get(f.id)!));
 }
 
