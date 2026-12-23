@@ -16,39 +16,24 @@ import { mix } from "./kit.ts";
 export { TAIL };
 
 /** Each bed's own gain, so that all of them are heard as equally loud: measured, 20 LUFS under full scale; the quiet places 2 less. */
-const LEVEL = { title: 1, lanes: 1.08, ring: 0.87, roads: 1.16, hard: 1.01, boss1: 0.95, boss2: 0.87, boss3: 0.78, quiet: 0.69, port: 1.41, won: 1, lost: 0.78, fight1: 0.88, fight2: 0.86, fight3: 0.83 } as const;
+const LEVEL = { title: 1, lanes: 1.06, ring: 0.87, roads: 1.14, hard: 0.95, boss1: 1.07, boss2: 1.26, boss3: 0.73, quiet: 0.75, port: 0.99, won: 0.93, lost: 0.57, fight1: 1.16, fight2: 1.29, fight3: 1.51 } as const;
 
 // ---------------------------------------------------------------------------
 // The song. Six eighths to a bar; a line starts one eighth before its first bar.
 
-/** Her half: A, D, E, A held, G, E. It stops on the second, which is not where a tune stops. */
-const HALF: Sung = [[-1, 57, 1], [0, 62, 2], [2, 64, 1], [3, 69, 5], [8, 67, 1], [9, 64, 5.5]];
+/** Her half: A, D, E, A held, G, E. It stops on the second, which is not where a tune stops. Twenty-two beats, and as slow as whoever hums it is breathing. */
+const HERS: Sung = [[0, 57, 2], [2, 62, 2], [4, 64, 2], [6, 69, 6], [12, 67, 2], [14, 64, 8]];
 /** The city's half: A, B, A, F sharp held, E, D. Home. */
-const OTHER: Sung = [[-1, 69, 1], [0, 71, 2], [2, 69, 1], [3, 66, 5], [8, 64, 1], [9, 62, 6.5]];
-/** What she sings in its place when nobody is listening: back down to where she began. */
-const MAKESHIFT: Sung = [[-1, 64, 1], [0, 69, 2], [2, 67, 1], [3, 64, 3], [6, 62, 2], [8, 60, 1], [9, 57, 5.5]];
+const CITYS: Sung = [[0, 69, 2], [2, 71, 2], [4, 69, 2], [6, 66, 6], [12, 64, 2], [14, 62, 8]];
+/** What she hums in its place when nobody is listening: back down to where she began. */
+const WANDERS: Sung = [[0, 64, 2], [2, 69, 2], [4, 67, 2], [6, 64, 4], [10, 62, 2], [12, 60, 2], [14, 57, 8]];
 /** She reaches for the rest and has lost it. */
-const LOST_IT: Sung = [[-1, 69, 1], [0, 71, 2], [2, 69, 1], [3, 67, 2.4], [8, 64, 1], [9, 67, 4]];
-/** Somebody always goes up there. */
-const HIGHER: Sung = [[-1, 57, 1], [0, 62, 2], [2, 64, 1], [3, 71, 3], [6, 69, 2], [8, 64, 1], [9, 67, 2], [11, 64, 4]];
+const REACHES: Sung = [[0, 69, 2], [2, 71, 2], [4, 69, 2], [6, 67, 4], [12, 64, 2], [14, 67, 6]];
 /** Under her half: a third voice that goes nowhere much, and the bottom. */
-const ALTO: Sung = [[-1, 57, 1], [0, 57, 2], [2, 59, 1], [3, 62, 5], [8, 62, 1], [9, 60, 5.5]];
-const BASS: Sung = [[0, 50, 3], [3, 47, 3], [6, 43, 3], [9, 48, 5.5]];
-
-/** Her half as she hums it when nothing hurries her: the same six notes, as long as a breath lets them be. Twenty-two beats. */
-const HERS: Sung = [[0, 57, 2], [2, 62, 3], [5, 64, 2], [7, 69, 6], [13, 67, 2], [15, 64, 7]];
-/** And the city's. */
-const CITYS: Sung = [[0, 69, 2], [2, 71, 3], [5, 69, 2], [7, 66, 6], [13, 64, 2], [15, 62, 8]];
-/** Back down to where she began. */
-const WANDERS: Sung = [[0, 64, 2], [2, 69, 3], [5, 67, 2], [7, 64, 4], [11, 62, 2], [13, 60, 2], [15, 57, 7]];
-/** She reaches for the rest and has lost it. */
-const REACHES: Sung = [[0, 69, 2], [2, 71, 3], [5, 69, 2], [7, 67, 4], [13, 64, 2], [15, 67, 5]];
-/** Under her half: a third voice that goes nowhere much, and the bottom. */
-const UNDER: Sung = [[0, 57, 2], [2, 57, 3], [5, 59, 2], [7, 62, 6], [13, 62, 2], [15, 60, 7]];
-const FLOOR: Sung = [[0, 50, 6], [7, 43, 5], [13, 48, 8]];
+const UNDER: Sung = [[0, 57, 2], [2, 57, 2], [4, 59, 2], [6, 62, 6], [12, 62, 2], [14, 60, 8]];
+const FLOOR: Sung = [[0, 50, 6], [6, 43, 6], [12, 48, 10]];
 
 const up = (song: Sung, by: number): Sung => song.map(([at, n, long]) => [at, n + by, long]);
-const slow = (song: Sung, by: number): Sung => song.map(([at, n, long]) => [at * by, n, long * by]);
 
 type Chord = readonly number[];
 const D: Chord = [38, 57, 62, 66];
@@ -71,21 +56,6 @@ const Edim: Chord = [40, 58, 62, 67];
 const A9: Chord = [45, 55, 61, 70];
 const D5: Chord = [38, 50, 57, 62];
 
-/** Chords by the eighth they come in on. */
-type Prog = readonly (readonly [at: number, chord: Chord])[];
-const P1: Prog = [[0, D], [6, G], [9, C], [18, GB]];
-const P2: Prog = [[0, DF], [3, D], [6, Em], [9, C], [15, A4], [21, A]];
-const P3: Prog = [[0, Bm], [6, G], [9, Em], [15, C], [21, D]];
-const P4: Prog = [[0, G], [3, Em], [6, [36, 55, 60, 67]], [9, Fmaj], [18, GB]];
-const I1: Prog = [[0, G], [6, D], [12, C], [18, G]];
-const I2: Prog = [[0, Bm], [9, G], [15, DF]];
-const I3: Prog = [[0, Em], [8, C], [16, A4]];
-const HOME: Prog = [[0, G], [3, DF], [6, A4], [9, D], [18, D]];
-
-function pads(b: Band, prog: Prog, from: number, unit: number, bars: number, loud: number, seats: Pair, how: Mass, up = 1.8, down = 2.4): void {
-  prog.forEach(([at, notes], i) => b.chord(notes, from + at * unit, ((prog[i + 1]?.[0] ?? bars * 6) - at) * unit, loud, seats, how, up, down));
-}
-
 /** Her crowd at a size: the far ones (a mass) and the near ones (each a person). */
 function her(grown: number): { readonly far: Mass; readonly near: (more?: Partial<Hum>) => Omit<Hum, "unit"> } {
   const v = voiceOf(grown);
@@ -101,8 +71,8 @@ function lay(b: Band, laid: Laid, loud: number, seats: Pair, how: Mass, up = 2.6
   laid.forEach(([at, chord], i) => b.chord(chord, at, (laid[i + 1]?.[0] ?? b.secs + laid[0]![0]) - at, loud, seats, how, up, down));
 }
 /** The chords her half stands on, and the city's, as far as a line of that length goes. */
-const hers = (at: number, unit: number): Laid => [[at, D], [at + 7 * unit, G], [at + 13 * unit, C], [at + 22 * unit, GB]];
-const citys = (at: number, unit: number): Laid => [[at, G], [at + 7 * unit, DF], [at + 13 * unit, A4], [at + 15 * unit, D]];
+const hers = (at: number, unit: number): Laid => [[at, D], [at + 6 * unit, G], [at + 12 * unit, C], [at + 22 * unit, GB]];
+const citys = (at: number, unit: number): Laid => [[at, G], [at + 6 * unit, DF], [at + 12 * unit, A4], [at + 14 * unit, D]];
 
 /** Her body round it: a tendon that takes the load now and then, and all of her weight shifting. */
 function frame(b: Band, grown: number, much: number, every: readonly [number, number]): void {
@@ -210,12 +180,17 @@ export function lanes(ctx: BaseAudioContext, grown: number): void {
     b.hit("gut", root, t + b.between(0, 0.05), b.between(0.34, 0.46), gut);
     if (b.chance(0.5)) b.hit("gut", root + 7, t + b.between(2.6, 3.6), b.between(0.14, 0.24), gut);
   });
+  // The Melk hold it: now and then, through her flank, an engine a long way off that runs away with itself.
+  const flank = [b.seat(-0.8, 0.3, 0.4, (to) => b.filter("lowpass", 380, 0.6, to)), b.seat(0.8, 0.3, 0.4, (to) => b.filter("lowpass", 380, 0.6, to))] as const;
+  for (const [i, at] of [27, 76, 106, 148, 183].entries()) b.hit("engine", 0, at, b.between(0.3, 0.44), flank[i % 2]!, 4);
+  for (const at of [39, 115]) b.hit("iron", 33, at, 0.3, flank[at === 39 ? 1 : 0]);
   frame(b, grown, 1, [13, 26]);
   b.go();
 }
 
 // ---------------------------------------------------------------------------
-// The Cordon: the same thing held too long, and under it something of a very great weight, which rings low and slowly.
+// The Cordon: the same thing held too long. The Bitaxi hold it, and are heard a long way off: air in hollow spars, one
+// that sings, a few quick touches, and twice a garden goes by, behind glass.
 
 export const RING = 192;
 export function theRing(ctx: BaseAudioContext, grown: number): void {
@@ -227,14 +202,14 @@ export function theRing(ctx: BaseAudioContext, grown: number): void {
   // What is under her moves, slowly, and never to where the held note wants it.
   const under: readonly (readonly [secs: number, chord: Chord])[] = [[8, D5], [9, Dm], [8, Bb], [9, Eb], [8, DmF], [7, Gm], [9, Edim], [10, Am], [8, Bb], [8, C], [9, Gm], [9, Am], [8, Dm], [8, A9], [9, DmF], [10, Bb], [8, Gm], [8, Edim], [9, A9], [9, Dm], [9, Am], [12, D5]];
   const total = under.reduce((a, [s]) => a + s, 0);
-  const deep = [b.seat(-0.25, 0.35, 0.6), b.seat(0.3, 0.3, 0.65)] as const;
+  const spars = [b.seat(-0.7, 0.2, 0.7), b.seat(0.7, 0.2, 0.7), b.seat(-0.2, 0.2, 0.7), b.seat(0.35, 0.2, 0.7)] as const;
   let t = 0;
   under.forEach(([secs, chord], i) => {
     const long = (secs * RING) / total;
     b.chord(chord, t, long, 0.22, all, far, 3.2, 3.6);
-    // It rings as the ground changes, and now and then once more, a fifth over it, before that has died.
-    b.hit("slab", chord[0]!, t + 0.4, b.between(0.42, 0.56), deep[i % 2]!);
-    if (i % 3 === 1) b.hit("slab", chord[0]! + 7, t + long * 0.52, b.between(0.18, 0.28), deep[(i + 1) % 2]!);
+    b.hit("hollow", chord[0]! + 12, t + b.between(0, 1.5), b.between(0.5, 0.75), spars[i % 4]!, 2);
+    if (i % 3 === 1) b.hit("spar", chord[1]! + 24, t + long * 0.4, b.between(0.1, 0.17), spars[(i + 1) % 4]!, 2);
+    if (i % 4 === 2) b.hit("touch", 0, t + long * b.between(0.3, 0.8), b.between(0.12, 0.22), spars[(i + 2) % 4]!, 6);
     t += long;
   });
   const few = b.pair(1, 0.55, 0.6);
@@ -246,13 +221,20 @@ export function theRing(ctx: BaseAudioContext, grown: number): void {
   b.hum([[3, 62, 7], [10, 61, 1], [11, 57, 6]], 70, 0.42, few, { ...near({ ...long, singers: 9 }), unit: 2.05 });
   b.hum(HELD, 131, 0.7, few, { ...near({ ...long, vowel: "oo" }), unit: 2.1 });
   b.hum([[3, 62, 8], [11, 61, 3.6]], 131, 0.42, few, { ...near({ ...long, singers: 10 }), unit: 2.1 });
-  frame(b, Math.max(0.35, grown), 1.2, [6, 12]);
+  // The garden: it comes nearer, drips, and is gone.
+  for (const [from, long, pan] of [[48, 20, -0.45], [110, 24, 0.5]] as const) {
+    const glass = b.led(b.seat(pan, 0.22, 0.6, (to) => b.filter("highpass", 420, 0.6, to)), [[0, 0], [from, 0], [from + long * 0.45, 1], [from + long * 0.6, 1], [from + long, 0], [RING, 0]]);
+    for (let x = from; x < from + long; x += b.between(0.7, 2.6)) b.hit("drip", b.pick([74, 77, 79, 81, 84]), x, b.between(0.16, 0.34), glass, 2);
+    for (let x = from + 2; x < from + long - 4; x += b.between(4, 7)) b.hit("leaves", 0, x, b.between(0.4, 0.6), glass, 4);
+  }
+  frame(b, Math.max(0.35, grown), 1.1, [8, 15]);
   b.go();
 }
 
 // ---------------------------------------------------------------------------
-// The Shadow: cold. Nearly nothing. One of her goes on humming, low and close; things shrink, and tick as they do; and
-// a long way off the city has the rest of the tune, and is let say a little more of it each time.
+// The Shadow: cold. Nearly nothing. One of her goes on humming, low and close; things shrink, and tick as they do; the
+// city has the rest of the tune, and is let say a little more of it each time. Every forty-eight seconds there is the
+// Court: one tick, one tone, exactly as long as the last one was.
 
 export const ROADS = 192;
 export function roads(ctx: BaseAudioContext, grown: number): void {
@@ -283,8 +265,13 @@ export function roads(ctx: BaseAudioContext, grown: number): void {
       wait *= 1.36;
     }
   }
+  const still = b.seat(0, 0.9, 0.06);
+  for (let t = 30; t < b.secs; t += 48) {
+    b.hit("click", 0, t, 0.24, still);
+    b.tone(t, 4, 0.2, still);
+  }
   const city = b.radio(0.35);
-  answers(b, CITYS.slice(0, 2), 36, 0.95, 0.42, city);
+  answers(b, CITYS.slice(0, 2), 38, 0.95, 0.42, city);
   answers(b, CITYS.slice(0, 4), 86, 0.95, 0.48, city);
   answers(b, CITYS, 134, 0.95, 0.56, city, 3);
   heart(b, 28, 0.2);
@@ -293,431 +280,341 @@ export function roads(ctx: BaseAudioContext, grown: number): void {
 }
 
 // ---------------------------------------------------------------------------
-// The fights: the same song at work. Feet on the deck, everybody pulls on one, and across it the Orders' four to her three.
+// The fights. Quiet enough to think under. She works: a tendon that is plucked, the muscles of her back drawing together
+// on the first of eight, unevenly after that (three, three and two), and she hums. Across it, through her flank, whoever
+// is alongside. One knows who it is before one has looked.
+
+type Bar = { /** Where it begins, its eighth part, and which of eight it is. */ readonly at: number; readonly unit: number; readonly i: number; readonly chord: Chord; /** How near they are: 1, 2. */ readonly near: 1 | 2 };
+type Them = (b: Band) => (bar: Bar) => void;
+
+/** The Melk: engines that knock and overrun, iron under load, a chain. They keep no time at all. */
+const melk = (heavy = 1): Them => (b) => {
+  const flank = [b.seat(-0.55, 0.6, 0.3, (to) => b.filter("lowpass", 700, 0.6, to)), b.seat(0.6, 0.6, 0.3, (to) => b.filter("lowpass", 700, 0.6, to))] as const;
+  const load = b.seat(-0.2, 0.45, 0.45), chain = b.seat(0.4, 0.3, 0.35, (to) => b.filter("lowpass", 1500, 0.6, to));
+  return ({ at, unit, i, chord, near }) => {
+    const side = (i >> 1) % 2;
+    if (i % (near === 2 ? 2 : 4) === 0) b.hit("engine", 0, at + b.between(0, 3) * unit, b.between(0.3, 0.42) * near * 0.8 * heavy, flank[side]!, 4);
+    if (i % 4 === 2) b.hit("iron", chord[0]! + (chord[0]! < 38 ? 12 : 0) - (heavy > 1 ? 5 : 0), at + b.between(1, 4) * unit, b.between(0.3, 0.42) * near * heavy, load, 3);
+    if (near === 2 && i % 4 === 3) b.hit("chain", 0, at + b.between(4, 7) * unit, b.between(0.16, 0.26), chain, 4);
+  };
+};
+/** The Bitaxi: hollow bone, tapped in quick pairs, now here and now there; small touches; and high over it a spar that sings. */
+const bitaxi: Them = (b) => {
+  const round = [b.seat(-0.75, 0.45, 0.3), b.seat(0.7, 0.45, 0.3), b.seat(-0.25, 0.4, 0.35), b.seat(0.3, 0.4, 0.35)] as const;
+  const high = [b.seat(-0.5, 0.12, 0.6), b.seat(0.55, 0.12, 0.6)] as const;
+  let k = 0;
+  return ({ at, unit, i, chord, near }) => {
+    const pairs = near === 2 ? ([[2, 2, 3], [5, 3, 1], [6.5, 1, 2]] as const) : ([[i % 2 === 0 ? 3 : 5, 2, 3]] as const);
+    for (const [x, m, n] of pairs) {
+      const seat = round[k++ % 4]!;
+      b.hit("bone", chord[m]! + 12, at + x * unit, b.between(0.3, 0.42), seat);
+      b.hit("bone", (chord[n] ?? chord[1]!) + 12, at + (x + 0.42) * unit, b.between(0.2, 0.3), seat);
+    }
+    if (i % (near === 2 ? 2 : 4) === 1) b.hit("touch", 0, at + b.between(0, 6) * unit, b.between(0.22, 0.36), b.pick(round), 6);
+    if (i % 4 === 0) b.hit("spar", chord[near === 2 && i > 3 ? 2 : 1]! + 24, at + b.between(0, 2) * unit, 0.16 * near, high[(i >> 2) % 2]!, 2);
+  };
+};
+/** The Court: one dry tick, and one low tone, a bar long, every time the same. Then nothing. */
+const court: Them = (b) => {
+  const still = b.seat(0, 0.9, 0.06);
+  return ({ at, unit, i, near }) => {
+    if (i % (near === 2 ? 2 : 4) !== 0) return;
+    b.hit("click", 0, at, 0.24, still);
+    b.tone(at, 8 * unit, 0.24, still);
+  };
+};
 
 type Part = {
   /** A chord a bar, eight bars. */
   readonly ch: readonly Chord[];
-  /** The plucked sinews: none, the lilt, every eighth. */
+  /** The tendon: none, three to the bar, five. */
   readonly gut: 0 | 1 | 2;
-  /** Feet: none, on one, on one and four, and the chain with them. */
-  readonly feet: 0 | 1 | 2 | 3;
-  /** The clicks: none, two a bar, four a bar. */
-  readonly clicks: 0 | 1 | 2;
-  readonly heave?: boolean;
-  /** The spinet's manners over it. */
-  readonly spinet?: boolean;
+  /** Her back: none, every second bar, every bar. */
+  readonly pull: 0 | 1 | 2;
+  readonly them: 0 | 1 | 2;
   readonly pad?: number;
   readonly sing?: readonly (readonly [song: Sung, bar: number, loud: number, more?: Partial<Hum>])[];
-  readonly lamps?: boolean;
+  /** The city, over the radio, from this bar on. */
+  readonly city?: number;
 };
-type Haul = { readonly name: "fight1" | "fight2" | "fight3"; readonly unit: number; readonly parts: readonly Part[]; readonly grown: number; readonly weight: number };
+type Work = {
+  readonly name: "fight1" | "fight2" | "fight3" | "boss1" | "boss2"; readonly unit: number; readonly parts: readonly Part[]; readonly grown: number; readonly weight: number; readonly them: Them;
+  /** She keeps still while they are heard. */
+  readonly hush?: boolean;
+  /** Whatever she does comes back out of them two bars later, dull and slow. */
+  readonly late?: boolean;
+};
 
-function haul(ctx: BaseAudioContext, how: Haul): Band {
+function work(ctx: BaseAudioContext, how: Work): Band {
   const { unit, parts, grown } = how;
-  const bar = unit * 6;
+  const bar = unit * 8;
   const b = new Band(ctx, how.name, parts.length * 8 * bar, LEVEL[how.name], "ribs", 0.42);
   const { far, near } = her(grown);
   const crowd = b.pair(0.8, 0.5, 0.4);
-  const few = b.pair(0.9, 0.72, 0.4);
-  const gut = [b.seat(-0.3, 0.8, 0.14), b.seat(0.3, 0.75, 0.16)] as const;
-  const deck = b.seat(0, 0.95, 0.16);
-  const chain = b.seat(0.45, 0.4, 0.3);
-  const them = b.seat(0.6, 0.7, 0.18);
-  const room = b.seat(-0.55, 0.55, 0.4);
-  const city = b.seat(0.5, 0.35, 0.7);
+  const few = b.pair(0.9, 0.68, 0.42);
+  const gut = [b.seat(-0.25, 0.8, 0.14), b.seat(0.25, 0.75, 0.16)] as const;
+  const back = b.seat(0, 0.95, 0.16);
+  const tar = b.pair(0.45, 0.6, 0.6, (to) => b.filter("lowpass", 420, 0.8, to));
+  const they = how.them(b);
   parts.forEach((p, k) => {
     const from = k * 8 * bar;
     p.ch.forEach((c, i) => {
-      const t0 = from + i * bar;
-      const next = p.ch[i + 1] ?? parts[(k + 1) % parts.length]!.ch[0]!;
+      const at = from + i * bar;
       if (p.ch[i - 1] !== c) {
         let long = 1;
         while (p.ch[i + long] === c) long++;
-        b.chord(c, t0, long * bar, (p.pad ?? 0.22) * how.weight, crowd, far, 0.7, 1.1);
+        b.chord(how.hush === true ? c.slice(1) : c, at, long * bar, (p.pad ?? 0.2) * how.weight, crowd, far, 1.2, 1.8);
       }
-      if (p.gut > 0) {
+      const heard = how.hush === true && p.them > 0 && i % (p.them === 2 ? 2 : 4) === 0;
+      if (p.gut > 0 && !heard) {
         const root = c[0]! + (c[0]! < 36 ? 12 : 0);
-        const lilt = [root, root + 7, root + 12, c[1]!, c[2]!] as const;
-        const line: readonly (readonly [number, number, number])[] = p.gut === 1 ? [[0, 0, 1], [2, 1, 0.55], [3, 2, 0.8], [5, i % 2 === 0 ? 1 : 3, 0.5]] : [[0, 0, 1], [1, 2, 0.4], [2, 1, 0.55], [3, i % 4 === 3 ? 4 : 2, 0.85], [4, 1, 0.4], [5, 3, 0.55]];
-        for (const [x, n, l] of line) b.hit("gut", lilt[n]!, t0 + x * unit + b.between(0, 0.014), 0.52 * l * b.between(0.88, 1.06), gut[x % 2]!);
-        if (i === 7) b.hit("gut", next[0]! + (next[0]! < 36 ? 12 : 0) + 2, t0 + 5.5 * unit, 0.2, gut[1]);
+        const line: readonly (readonly [x: number, note: number, loud: number])[] = p.gut === 1 ? [[0, root, 1], [3, root + 7, 0.55], [6, root + 12, 0.5]] : [[0, root, 1], [3, root + 7, 0.6], [4, c[1]!, 0.4], [6, root + 12, 0.6], [7, i % 2 === 0 ? c[2]! : root + 7, 0.36]];
+        for (const [x, n, l] of line) {
+          const t = at + x * unit + b.between(0, 0.02), loud = 0.38 * l * b.between(0.88, 1.06);
+          b.hit("gut", n, t, loud, gut[x % 2]!);
+          if (how.late === true && x % 3 === 0) b.hit("wire", n - 12, t + 2 * bar, loud * 0.8, tar[x === 3 ? 0 : 1]!);
+        }
       }
-      if (p.feet > 0) {
-        b.hit("stomp", 0, t0 + b.between(0, 0.008), 0.68, deck, 4);
-        if (p.feet > 1) b.hit("stomp", 0, t0 + 3 * unit + b.between(0, 0.01), 0.4, deck, 4);
-        if (p.feet > 1 && i % 4 === 3) b.hit("stomp", 0, t0 + 5 * unit, 0.34, deck, 4);
-        if (p.feet > 2 && i % 2 === 1) b.hit("chain", 0, t0 + 3 * unit, b.between(0.2, 0.34), chain, 4);
+      if (p.pull > 0 && !heard && (p.pull === 2 || i % 2 === 0)) {
+        b.hit("pull", 0, at + b.between(0, 0.012), 0.46, back, 3);
+        if (p.pull === 2 && i % 2 === 1) b.hit("pull", 0, at + 6 * unit, 0.24, back, 3);
       }
-      if (p.heave === true && i % 2 === 0) for (const n of [c[1]! - 12, c[2]! - 12]) b.hum([[0, n, 0.9]], t0 - 0.03, 0.62, few, { ...near({ vowel: "oh", singers: 9, loose: 0.035, breath: 0.6, low: 0.2 }), unit });
-      // Four to the bar and not a hair out.
-      const n = p.clicks * 2;
-      for (let x = 0; x < n; x++) b.hit(x === 0 ? "clack" : "click", 0, t0 + (x * bar) / n, x === 0 ? 0.25 : 0.17, them);
-      if (p.spinet === true) for (const [x, m] of i % 2 === 0 ? ([[0, 2], [1, 1], [2, 2], [3, 3]] as const) : ([[0, 3], [2, 1]] as const)) b.hit("spinet", c[m]! + 12, t0 + (x * bar) / 4, x === 0 ? 0.3 : 0.2, room);
+      if (p.them > 0) they({ at, unit, i, chord: c, near: p.them as 1 | 2 });
     });
-    for (const [song, at, loud, more] of p.sing ?? []) b.hum(song, from + at * bar, loud, few, { ...near({ vowel: "oo", loose: 0.055, breath: 0.7, ...more }), unit });
-    if (p.lamps === true) for (const [t, n, long] of OTHER) b.hit("lamp", n + 12, from + 4 * bar + t * unit, long > 2 ? 0.62 : 0.46, city);
+    for (const [song, at, loud, more] of p.sing ?? []) {
+      const how_ = { ...near({ vowel: "oo" as const, loose: 0.09, breath: 0.8, ...more }), unit: 2 * unit };
+      b.hum(song, from + at * bar, loud, few, how_);
+      if (how.late === true) b.hum(up(song, -12), from + (at + 2) * bar, loud * 0.75, tar, { ...how_, singers: Math.min(8, how_.singers), low: 0, fourth: 0 });
+    }
+    if (p.city !== undefined) answers(b, CITYS, from + p.city * bar, 2 * unit, 0.5, b.radio(0.4));
   });
-  b.blood(0.1, 0.26, 6, b.pair(0.8, 1, 0));
   const deep = b.seat(0.2, 0.3, 0.6);
-  for (let t = b.between(15, 25); t < b.secs - 6; t += b.between(24, 40) * mix(1, 0.6, grown)) b.note(weight(b), t, mix(0.12, 0.34, grown), deep, mix(1, 0.75, grown));
+  for (let t = b.between(15, 25); t < b.secs - 6; t += b.between(24, 40) * mix(1, 0.6, grown)) b.note(weight(b), t, mix(0.12, 0.32, grown), deep, mix(1, 0.75, grown));
   return b;
 }
+/** The chords her half stands on, a bar each, and the city's; bright and dark. */
+const MINE = [D, A4, G, C, C, GB] as const, DARK = [Dm, Am, Bb, C, C, Gm] as const, THEIRS = [G, DF, DF, A4, D, D] as const;
 
-const F1U = 0.34;
-export const FIGHT1 = 96 * 6 * F1U;
+const F1U = 0.42;
+export const FIGHT1 = 448 * F1U;
 export function fight1(ctx: BaseAudioContext, grown: number): void {
-  const a = [D, D, C, C, G, G, C, A4];
-  const t = [D, G, C, GB, A4, C, G, A4];
-  const v = [Bm, G, Em, C, Am, C, G, A];
-  haul(ctx, {
-    name: "fight1", unit: F1U, grown, weight: 1, parts: [
-      { ch: [D5, D5, D5, D5, D5, D5, C, C], gut: 1, feet: 1, clicks: 1 },
-      { ch: t, gut: 1, feet: 2, clicks: 0, sing: [[HALF, 0, 0.7], [MAKESHIFT, 4, 0.66]] },
-      { ch: a, gut: 2, feet: 3, clicks: 2, heave: true },
-      { ch: v, gut: 2, feet: 2, clicks: 0, sing: [[HIGHER, 0, 0.7], [ALTO, 0, 0.45, { singers: 10 }], [MAKESHIFT, 4, 0.7]] },
-      { ch: [D5, D5, Dm, Dm, Bb, Bb, C, C], gut: 0, feet: 1, clicks: 2, spinet: true, pad: 0.17 },
-      { ch: [Dm, Bb, C, C, Gm, Bb, A4, A], gut: 1, feet: 2, clicks: 2, sing: [[up(HALF, -12), 0, 0.75, { low: 0 }], [up(HALF, -7), 4, 0.7, { low: 0.3 }]] },
-      { ch: [G, D, G, D, Em, C, A4, A], gut: 2, feet: 3, clicks: 0, heave: true, pad: 0.27 },
-      // Two watches, two bars apart.
-      { ch: t, gut: 1, feet: 2, clicks: 0, sing: [[HALF, 0, 0.66, { wide: 0.3 }], [up(HALF, -12), 2, 0.6, { low: 0 }], [MAKESHIFT, 4, 0.66], [up(MAKESHIFT, -12), 6, 0.5, { low: 0 }]] },
-      { ch: [D5, D5, C, C, D5, D5, Bb, C], gut: 0, feet: 1, clicks: 1, pad: 0.14, sing: [[[[0, 57, 5], [6, 60, 5], [12, 62, 8]], 2, 0.4, { vowel: "mm", singers: 8 }]] },
-      { ch: [Bb, C, Dm, Dm, Bb, C, A4, A], gut: 2, feet: 3, clicks: 2, heave: true, pad: 0.26 },
-      { ch: t, gut: 2, feet: 3, clicks: 0, pad: 0.27, sing: [[HALF, 0, 0.8, { vowel: "oh" }], [ALTO, 0, 0.5, { singers: 12 }], [BASS, 0, 0.45, { singers: 8, low: 0.5 }], [MAKESHIFT, 4, 0.78, { vowel: "oh" }]] },
-      { ch: [G, G, D, D, C, C, D5, D5], gut: 1, feet: 1, clicks: 1, sing: [[[[8, 67, 1], [9, 64, 6]], 1, 0.4, { singers: 6 }]] },
+  work(ctx, {
+    name: "fight1", unit: F1U, grown, weight: 1, them: melk(), parts: [
+      { ch: [D5, D5, D5, D5, C, C, D5, D5], gut: 1, pull: 1, them: 1 },
+      { ch: [...MINE, D5, D5], gut: 1, pull: 1, them: 1, sing: [[HERS, 0, 0.66, { singers: 9 }]] },
+      { ch: [Dm, Dm, Bb, Bb, C, C, A4, A4], gut: 2, pull: 2, them: 2 },
+      { ch: [Em, D, C, Am, Am, G, D5, D5], gut: 1, pull: 2, them: 1, sing: [[WANDERS, 0, 0.62, { singers: 11 }]] },
+      { ch: [D5, D5, D5, D5, Bb, Bb, C, C], gut: 0, pull: 1, them: 2, pad: 0.15 },
+      { ch: [...MINE, C, A4], gut: 2, pull: 2, them: 1, pad: 0.24, sing: [[HERS, 0, 0.74], [UNDER, 0, 0.42, { singers: 10 }]] },
+      { ch: [G, G, D, D, C, C, D5, D5], gut: 1, pull: 1, them: 1, sing: [[[[0, 67, 4], [4, 66, 4], [8, 64, 10]], 0, 0.36, { singers: 5 }]] },
     ],
   }).go();
 }
 
-const F2U = 0.385;
-export const FIGHT2 = 88 * 6 * F2U;
+const F2U = 0.43;
+export const FIGHT2 = 448 * F2U;
 export function fight2(ctx: BaseAudioContext, grown: number): void {
-  const t = [Dm, Bb, C, Am, Gm, Bb, A4, A9];
-  const HELD: Sung = [[-1, 57, 1], [0, 62, 2], [2, 64, 1], [3, 69, 20], [23, 67, 1], [24, 64, 14]];
-  const b = haul(ctx, {
-    name: "fight2", unit: F2U, grown, weight: 1.12, parts: [
-      { ch: [D5, D5, D5, D5, Bb, Bb, D5, D5], gut: 0, feet: 1, clicks: 2 },
-      { ch: [Dm, Dm, Bb, Bb, C, C, Dm, Dm], gut: 1, feet: 1, clicks: 2, sing: [[up(HELD, -12), 0, 0.72, { low: 0, tired: 3 }]] },
-      { ch: [Gm, Gm, Dm, Dm, Edim, Edim, A4, A9], gut: 2, feet: 3, clicks: 1, heave: true, pad: 0.26 },
-      { ch: t, gut: 1, feet: 2, clicks: 2, sing: [[HALF, 0, 0.7], [up(MAKESHIFT, -12), 4, 0.66, { low: 0 }]] },
-      { ch: [Eb, Eb, Eb, Eb, Dm, Dm, Dm, Dm], gut: 0, feet: 1, clicks: 2, spinet: true, pad: 0.2 },
-      { ch: [Dm, Bb, Eb, Dm, Bb, Gm, Edim, A9], gut: 2, feet: 3, clicks: 2, heave: true, sing: [[HELD, 0, 0.6, { tired: 3 }]] },
-      { ch: [DmF, DmF, Gm, Gm, Bb, Bb, C, C], gut: 1, feet: 2, clicks: 0, pad: 0.28, sing: [[up(HIGHER, -12), 0, 0.68, { low: 0 }], [HALF, 4, 0.6]] },
-      { ch: [D5, D5, D5, D5, D5, D5, D5, D5], gut: 0, feet: 1, clicks: 2, pad: 0.12, sing: [[[[0, 62, 11], [12, 61, 11], [24, 62, 14]], 1, 0.36, { vowel: "mm", singers: 9 }]] },
-      { ch: [Bb, Bb, Gm, Gm, Eb, Eb, A4, A9], gut: 2, feet: 3, clicks: 1, heave: true, pad: 0.28 },
-      { ch: t, gut: 2, feet: 3, clicks: 2, pad: 0.28, sing: [[HALF, 0, 0.8, { vowel: "oh" }], [up(ALTO, -12), 0, 0.5, { low: 0 }], [MAKESHIFT, 4, 0.76, { vowel: "oh" }]] },
-      { ch: [Dm, Dm, Bb, Bb, Gm, Gm, D5, D5], gut: 1, feet: 1, clicks: 2, sing: [[[[3, 69, 14], [17, 67, 1], [18, 64, 8]], 1, 0.4, { singers: 8, tired: 4 }]] },
+  work(ctx, {
+    name: "fight2", unit: F2U, grown, weight: 1, them: bitaxi, parts: [
+      { ch: [Dm, Dm, Dm, Dm, Bb, Bb, C, C], gut: 0, pull: 1, them: 1 },
+      { ch: [...DARK, D5, D5], gut: 1, pull: 1, them: 1, sing: [[up(HERS, -12), 0, 0.7, { low: 0, tired: 3 }]] },
+      { ch: [Gm, Gm, Dm, Dm, Edim, Edim, A4, A9], gut: 2, pull: 2, them: 2 },
+      { ch: [DmF, DmF, Gm, Gm, C, C, Dm, Dm], gut: 1, pull: 1, them: 1, sing: [[[[0, 69, 14], [14, 67, 2], [16, 64, 12]], 0, 0.42, { singers: 10, tired: 3 }]] },
+      { ch: [Eb, Eb, Eb, Eb, Dm, Dm, Dm, Dm], gut: 0, pull: 1, them: 2, pad: 0.17 },
+      { ch: [...DARK, A4, A9], gut: 2, pull: 2, them: 2, pad: 0.23, sing: [[HERS, 0, 0.72], [up(UNDER, -12), 0, 0.42, { singers: 10, low: 0 }]] },
+      { ch: [Bb, Bb, Gm, Gm, Dm, Dm, D5, D5], gut: 1, pull: 1, them: 1, sing: [[up(WANDERS, -12), 0, 0.5, { singers: 6, low: 0 }]] },
     ],
-  });
-  b.go();
+  }).go();
 }
 
-const F3U = 0.3;
-export const FIGHT3 = 104 * 6 * F3U;
+const F3U = 0.415;
+export const FIGHT3 = 448 * F3U;
 export function fight3(ctx: BaseAudioContext, grown: number): void {
-  const t = [Dm, Bb, C, C, G, DF, A4, D];
-  const b = haul(ctx, {
-    name: "fight3", unit: F3U, grown, weight: 1.05, parts: [
-      { ch: [D5, D5, Bb, Bb, C, C, D5, D5], gut: 1, feet: 2, clicks: 1 },
-      { ch: t, gut: 2, feet: 2, clicks: 0, lamps: true, sing: [[HALF, 0, 0.74]] },
-      { ch: [Bb, C, Dm, Dm, Bb, C, Fmaj, A4], gut: 2, feet: 3, clicks: 2, heave: true, pad: 0.26 },
-      { ch: [Gm, Bb, C, Am, Gm, Bb, A4, A], gut: 1, feet: 2, clicks: 2, sing: [[up(HALF, -12), 0, 0.74, { low: 0 }], [MAKESHIFT, 4, 0.66]] },
-      { ch: [Dm, Dm, C, C, Bb, Bb, A4, A4], gut: 0, feet: 1, clicks: 2, spinet: true, pad: 0.18 },
-      { ch: t, gut: 2, feet: 3, clicks: 0, lamps: true, pad: 0.27, sing: [[HALF, 0, 0.78, { vowel: "oh" }], [ALTO, 0, 0.46, { singers: 11 }], [OTHER, 4, 0.5, { singers: 14 }]] },
-      { ch: [Bb, Bb, C, C, Dm, Dm, C, C], gut: 2, feet: 3, clicks: 1, heave: true, pad: 0.27 },
-      { ch: [G, C, Am, Am, Bb, C, A4, A9], gut: 1, feet: 2, clicks: 2, sing: [[up(HIGHER, -12), 0, 0.72, { low: 0 }], [HALF, 4, 0.66]] },
-      { ch: [D5, D5, D5, D5, Bb, Bb, C, C], gut: 0, feet: 1, clicks: 1, pad: 0.13, sing: [[[[0, 69, 11], [12, 67, 11], [24, 69, 12]], 1, 0.36, { vowel: "mm", singers: 9 }]] },
-      { ch: [Bb, C, Dm, G, G, C, D, D], gut: 2, feet: 2, clicks: 0, pad: 0.28, sing: [[up(HALF, 5), 0, 0.56, { low: 0.5 }], [HIGHER, 4, 0.66]] },
-      { ch: [Gm, Gm, Bb, Bb, C, C, A4, A], gut: 2, feet: 3, clicks: 2, heave: true, pad: 0.28 },
-      { ch: t, gut: 2, feet: 3, clicks: 0, lamps: true, pad: 0.29, sing: [[HALF, 0, 0.82, { vowel: "ah" }], [up(ALTO, -12), 0, 0.5, { low: 0 }], [OTHER, 4, 0.76, { vowel: "ah" }], [up(OTHER, -12), 4, 0.5, { low: 0 }]] },
-      { ch: [G, G, D, D, Bb, C, D5, D5], gut: 1, feet: 1, clicks: 1 },
+  work(ctx, {
+    name: "fight3", unit: F3U, grown, weight: 0.95, them: court, hush: true, parts: [
+      { ch: [D5, D5, D5, D5, D5, D5, D5, D5], gut: 1, pull: 1, them: 1, pad: 0.13 },
+      { ch: [...DARK, D5, D5], gut: 1, pull: 1, them: 1, sing: [[up(HERS, -12), 0, 0.74, { singers: 1, low: 0, fourth: 0, wide: 0.1 }]] },
+      { ch: [Dm, Dm, Bb, Bb, C, C, A4, A4], gut: 2, pull: 2, them: 2 },
+      { ch: [...THEIRS, D5, D5], gut: 0, pull: 1, them: 1, pad: 0.17, city: 0 },
+      { ch: [Dm, Dm, Gm, Gm, Eb, Eb, A9, A9], gut: 1, pull: 1, them: 2, pad: 0.17 },
+      { ch: [...DARK, A4, A], gut: 2, pull: 2, them: 2, pad: 0.24, sing: [[HERS, 0, 0.74, { vowel: "oh" }], [up(UNDER, -12), 0, 0.46, { singers: 10, low: 0 }]] },
+      { ch: [G, DF, DF, A4, D5, D5, D5, D5], gut: 1, pull: 1, them: 1, sing: [[CITYS, 0, 0.44, { singers: 7 }]] },
     ],
-  });
-  const guns = [b.seat(-0.8, 0.5, 0.5), b.seat(0.85, 0.4, 0.5)] as const;
-  for (let x = 6; x < b.secs - 3; x += b.between(8, 17)) b.hit("far", 0, x, b.between(0.22, 0.4), b.pick(guns), 3);
-  b.go();
+  }).go();
 }
 
 // ---------------------------------------------------------------------------
-// The hard one: a named ship with somebody locked up in it. The clock on its wall, somebody practising the spinet, and
-// through a bulkhead one voice humming what she hums. It gets a note further each time. The last time she is under it.
+// The hard one: a ship with a name and somebody locked up in it. Through its hull, and through her hand on it, one voice
+// hums what she hums, and gets a note further each time. The last time she is under it. Most of these are the Court's.
 
 export const HARD = 192;
 export function hard(ctx: BaseAudioContext, grown: number): void {
   const b = new Band(ctx, "hard", HARD, LEVEL.hard, "ribs", 0.5);
   const { far, near } = her(grown);
   const crowd = b.pair(0.8, 0.5, 0.45);
-  const office = b.seat(0.45, 0.6, 0.1);
-  const spinet = b.seat(-0.35, 0.55, 0.3);
+  const still = b.seat(0, 0.9, 0.06);
+  const back = b.seat(0, 0.9, 0.16);
+  const gut = b.seat(-0.2, 0.7, 0.2);
   // A chord a bar of four seconds, eight to a round.
   const rounds: readonly (readonly Chord[])[] = [
-    [D5, D5, Dm, Dm, Bb, Bb, D5, D5],
-    [Dm, C, Bb, A4, Gm, Dm, Edim, A9],
+    [D5, D5, D5, D5, Bb, Bb, D5, D5],
+    [Dm, Dm, Bb, Bb, Gm, Gm, Edim, A9],
     [Dm, Dm, Eb, Eb, Bb, Bb, A4, A9],
-    [Dm, C, Bb, A4, Gm, DmF, Eb, A9],
+    [Dm, C, Bb, Bb, Gm, DmF, Eb, A9],
     [DmF, Gm, Bb, C, Dm, Bb, A4, A],
-    [Dm, G, C, Bb, Gm, Bb, A4, D5],
+    [Dm, Am, Bb, C, C, Gm, D5, D5],
   ];
-  rounds.forEach((ch, r) => {
-    ch.forEach((c, i) => {
-      const t = (r * 8 + i) * 4;
-      if (ch[i - 1] !== c) b.chord(c, t, ch[i + 1] === c ? 8 : 4, [0.17, 0.21, 0.23, 0.22, 0.27, 0.27][r]!, crowd, far, 1.2, 1.6);
-      // Four seconds, four clicks. On the half too, once there are things to be put in order.
-      for (let x = 0; x < 4; x++) b.hit(x === 0 ? "clack" : "click", 0, t + x, x === 0 ? 0.24 : 0.17, office);
-      if (r === 2 || r === 4) for (let x = 0; x < 4; x++) b.hit("click", 0, t + x + 0.5, 0.09, office);
-      if (r === 0 ? i > 3 : r !== 5) {
-        // The exercise: up the chord and down it, correctly.
-        const n = [c[1]!, c[2]!, c[3]!, c[2]! + 12];
-        const order = i % 4 === 3 ? [3, 2, 1, 0] : i % 2 === 0 ? [0, 1, 2, 3] : [1, 2, 3, 2];
-        order.forEach((k, x) => b.hit("spinet", n[k]! + (n[k]! < 60 ? 12 : 0), t + x, 0.26, spinet));
-        if (i % 2 === 0) b.hit("spinet", c[0]! + 12, t, 0.24, spinet);
-        if (i % 4 === 3) b.hit("spinet", n[1]! + 12, t + 3.5, 0.14, spinet);
-      }
-      if (r > 2 && i % 2 === 0) b.hit("stomp", 0, t, 0.42, crowd[i % 4 === 0 ? 0 : 1]!, 4);
-    });
-    b.hit("table", 81, r * 32 + 31, 0.16, office);
-  });
+  rounds.forEach((ch, r) => ch.forEach((c, i) => {
+    const t = (r * 8 + i) * 4;
+    if (ch[i - 1] !== c) b.chord(c.slice(1), t, ch[i + 1] === c ? 8 : 4, [0.13, 0.17, 0.19, 0.2, 0.24, 0.24][r]!, crowd, far, 1.6, 2);
+    // Sixteen seconds, one tick, four seconds of the tone. It has been sixteen seconds since before there was writing.
+    if (i % 4 === 0) {
+      b.hit("click", 0, t, 0.24, still);
+      b.tone(t, 4, 0.24, still);
+    } else if (r > 1) {
+      b.hit("pull", 0, t, r > 3 ? 0.5 : 0.36, back, 3);
+      const root = c[0]! + (c[0]! < 36 ? 12 : 0);
+      for (const [x, n, l] of [[0, root, 0.44], [1.5, root + 7, 0.24], [3, root + 12, 0.2]] as const) b.hit("gut", n, t + x, l, gut);
+    }
+  }));
   // Behind a bulkhead: no top, no bottom, and not much of a room.
   const cell = b.seat(0.3, 0.75, 0.22, (to) => b.filter("lowpass", 620, 1, b.filter("highpass", 190, 0.7, to)));
   const one = { singers: 1, low: 0, fourth: 0, size: 1, rough: 0, loose: 0.02, wide: 0, breath: 1.6 } as const;
-  for (const [n, at] of [[3, 34], [4, 66], [5, 102], [6, 132]] as const) b.hum(HALF.slice(0, n), at, 0.56, [cell, cell], { ...near(one), unit: 0.62 });
-  b.hum(HALF, 162, 0.56, [cell, cell], { ...near(one), unit: 0.62 });
+  const u = 0.86;
+  for (const [n, at] of [[3, 21], [4, 54], [5, 86], [6, 118]] as const) b.hum(HERS.slice(0, n), at, 0.6, [cell, cell], { ...near(one), unit: u });
+  b.hum(HERS, 160, 0.6, [cell, cell], { ...near(one), unit: u });
   const few = b.pair(1, 0.62, 0.5);
-  b.hum(up(HALF, -12), 118, 0.45, few, { ...near({ low: 0, singers: 14 }), unit: 0.62 });
-  b.hum(up(HALF, -12), 162, 0.72, few, { ...near({ low: 0 }), unit: 0.62 });
-  b.hum(up(ALTO, -12), 162, 0.42, few, { ...near({ low: 0, singers: 10 }), unit: 0.62 });
-  frame(b, Math.max(0.3, grown), 0.85, [9, 17]);
+  b.hum(up(HERS, -12), 160, 0.68, few, { ...near({ low: 0 }), unit: u });
+  b.hum(up(UNDER, -12), 160, 0.42, few, { ...near({ low: 0, singers: 10 }), unit: u });
+  heart(b, 48, 0.2);
+  frame(b, Math.max(0.3, grown), 0.85, [11, 21]);
   b.go();
 }
 
 // ---------------------------------------------------------------------------
-// The first boss: a slow dance of the Orders', eight bars of bass that come round and round, correct in every step. She
-// does not dance. She hums across it, two to its three, until it is her floor.
+// The Harrow, two kilometres of the Melk. Its shield is as thick as tar: what she does goes in, and comes back out of it two
+// bars later, dull and slow. Under it the engines of forty ships, none with another.
 
-const Q1 = 0.64;
-export const BOSS1 = 96 * 3 * Q1;
+const B1U = 0.48;
+export const BOSS1 = 384 * B1U;
 export function boss1(ctx: BaseAudioContext, grown: number): void {
-  const b = new Band(ctx, "boss1", BOSS1, LEVEL.boss1, "ribs", 0.45);
-  const { far, near } = her(mix(0.12, 1, grown));
-  const crowd = b.pair(0.8, 0.5, 0.4);
-  const few = b.pair(0.9, 0.7, 0.42);
-  const spinet = b.seat(0.35, 0.7, 0.24);
-  const organ = b.seat(0.15, 0.5, 0.3);
-  const deck = b.seat(-0.1, 0.9, 0.2);
-  const clock = b.seat(0.6, 0.6, 0.15);
-  const bar = 3 * Q1;
-  /** Their march; a bar left out of it, and two; what it is answered with; and hers, which is slower and pulls it down. */
-  const march: readonly Chord[] = [Dm, C, Bb, A4, Gm, DmF, Eb, A];
-  const less: readonly Chord[] = [Dm, C, Bb, A4, Gm, DmF, A];
-  const least: readonly Chord[] = [Dm, C, Bb, Gm, Eb, A];
-  const answer: readonly Chord[] = [DmF, Dm, C, C, Am, Gm, Bb, A9, Dm];
-  const pull: readonly Chord[] = [Dm, Dm, Bb, Bb, C, C, Am, Gm, A4, A];
-  // `step`: how the spinet goes (0 not at all, 1 long, short-long, 2 running, 3 only between the beats, 4 the other way up).
-  // `wrong`: how much goes wrong with it, 0 to 1. It is very sorry each time.
-  type Turn = { readonly ch: readonly Chord[]; readonly step: 0 | 1 | 2 | 3 | 4; readonly organ?: 1 | 2; readonly feet: 0 | 1 | 2; readonly tick: 0 | 1 | 2; readonly pad: number; readonly wrong: number };
-  const plan: readonly Turn[] = [
-    { ch: march, step: 1, feet: 0, tick: 1, pad: 0.08, wrong: 0 },
-    { ch: less, step: 1, organ: 1, feet: 1, tick: 1, pad: 0.12, wrong: 0 },
-    { ch: answer, step: 0, organ: 2, feet: 1, tick: 0, pad: 0.18, wrong: 0 },
-    { ch: least, step: 2, feet: 1, tick: 1, pad: 0.16, wrong: 0.15 },
-    { ch: pull, step: 0, feet: 1, tick: 0, pad: 0.25, wrong: 0 },
-    // They begin again, higher, as one repeats a thing to somebody hard of hearing.
-    { ch: [Gm, DmF, Eb, Dm, C, Bb, A4, A], step: 4, organ: 1, feet: 2, tick: 1, pad: 0.2, wrong: 0.35 },
-    { ch: [Dm, Dm, Bb, Bb, Gm, Gm, A4, A4], step: 0, feet: 0, tick: 2, pad: 0.12, wrong: 0.4 },
-    // A bar is played twice. Nobody mentions it.
-    { ch: [Dm, C, C, Bb, A4, Gm, DmF, A], step: 1, feet: 2, tick: 1, pad: 0.22, wrong: 0.6 },
-    { ch: answer, step: 3, organ: 2, feet: 2, tick: 1, pad: 0.24, wrong: 0.6 },
-    { ch: [Dm, Bb, C, Am, G, DF, A4, D], step: 0, organ: 1, feet: 2, tick: 0, pad: 0.29, wrong: 0 },
-    { ch: least, step: 4, feet: 1, tick: 1, pad: 0.18, wrong: 1 },
-    { ch: [Dm, C, Bb, Bb, Gm, Eb, A4, A4, A], step: 3, feet: 0, tick: 1, pad: 0.13, wrong: 0.9 },
-  ];
-  const starts: number[] = [];
-  let n0 = 0;
-  for (const { ch, step, organ: org = 0, feet, tick, pad, wrong } of plan) {
-    starts.push(n0);
-    /** A note of the spinet: now and then its neighbour first, and then, a little too soon after, itself. */
-    const play = (n: number, t: number, l: number): void => {
-      const luck = b.rng();
-      const at = t + wrong * b.between(0, 0.045);
-      if (luck < wrong * 0.17) {
-        b.hit("spinet", n + 1, at, l, spinet);
-        b.hit("spinet", n, at + 0.27, l * 0.7, spinet);
-      } else if (luck > 1 - wrong * 0.16) return;
-      else b.hit("spinet", n, at, l, spinet);
-    };
-    ch.forEach((c, i) => {
-      const t = (n0 + i) * bar;
-      const root = c[0]! + (c[0]! < 36 ? 12 : 0);
-      b.chord(c, t, bar, pad, crowd, far, 0.6, 0.9);
-      b.hit("gut", root, t, 0.5, deck);
-      if (feet > 1) b.hit("gut", root + 7, t + 2 * Q1, 0.28, deck);
-      const [lo, mid, hi] = [c[1]!, c[2]!, c[3]!];
-      if (step === 1) {
-        // Long, short-long: one steps, and one waits.
-        play(hi + 12, t, 0.34);
-        play(mid + 12, t + Q1, 0.3);
-        play(lo + 12, t + Q1, 0.2);
-        if (i % 2 === 1) play(hi + 14, t + 2.5 * Q1, 0.18);
-      } else if (step === 2) for (let x = 0; x < 6; x++) play([lo, mid, hi, mid + 12, hi, mid][(x + i) % 6]!, t + (x * Q1) / 2, 0.17);
-      else if (step === 3) for (const [x, n] of [[0.5, lo + 12], [1.5, mid + 12], [2.5, i % 2 === 0 ? hi + 12 : mid + 12]] as const) play(n, t + x * Q1, 0.24);
-      else if (step === 4) for (const [x, n] of [[0, lo + 12], [1, mid + 12], [1.5, hi + 12], [2, mid + 24]] as const) play(n, t + x * Q1, x === 0 ? 0.32 : 0.22);
-      if (org === 1) for (const n of [lo, mid, hi]) b.held("regal", n, t + Q1, Q1 * 1.8, 0.09, organ);
-      // The answer: the organ has a tune of its own, in steps, over the bar.
-      if (org === 2) for (const [x, n] of [[0, hi + 12], [1, hi + 10], [2, mid + 12]] as const) b.held("regal", x === 1 && (n % 12 === 8 || n % 12 === 1 || n % 12 === 3) ? n - 1 : n, t + x * Q1, Q1 * 0.9, 0.13, organ);
-      if (feet > 0) b.hit("stomp", 0, t + Q1, 0.5, deck, 4);
-      if (feet > 1) b.hit("stomp", 0, t, 0.34, deck, 4);
-      // The clock loses one, and has it back at once so that nobody need know.
-      const loses = wrong > 0.3 && i % 3 === 2 ? 1 + (i % 2) : -1;
-      for (let x = 0; x < 3 * tick; x++) if (x !== loses) b.hit(x === 0 ? "clack" : "click", 0, t + (x * Q1) / tick, x === 0 ? 0.2 : 0.14, clock);
-      if (loses > 0 && tick > 0) for (const late of [0.36, 0.5]) b.hit("click", 0, t + ((loses + late) * Q1) / tick, 0.15, clock);
-    });
-    n0 += ch.length;
-    if (n0 % 2 === 0) b.hit("table", wrong > 0.5 ? 85 : 86, n0 * bar - Q1, 0.14, clock);
-  }
-  const sing = (song: Sung, turn: number, loud: number, more: Partial<Hum> = {}, late = 0): void => b.hum(song, (starts[turn]! + late) * bar, loud, few, { ...near({ vowel: "oo", loose: 0.07, ...more }), unit: (bar * 2) / 6 });
-  sing(HALF, 2, 0.6, { singers: 9 });
-  sing(up(HALF, -12), 4, 0.78, { low: 0 });
-  sing([[0, 62, 11], [12, 58, 11]], 6, 0.5, { singers: 12, vowel: "oo" });
-  sing(HALF, 6, 0.55, { singers: 10 }, 2);
-  sing(up(HALF, -12), 8, 0.7, { low: 0.2 });
-  sing(HALF, 9, 0.84, { vowel: "ah", singers: 26 });
-  sing(up(ALTO, -12), 9, 0.46, { singers: 12, low: 0 });
-  sing([[0, 57, 5], [6, 60, 5], [12, 62, 5]], 11, 0.45, { singers: 7 }, 3);
-  b.blood(0.1, 0.26, 6, b.pair(0.8, 1, 0));
-  b.go();
-}
-
-// ---------------------------------------------------------------------------
-// The second boss: what holds her. Five to a bar, a chain on every bar, and one note over it that nobody will let go.
-
-const Q2 = 0.62;
-export const BOSS2 = 60 * 5 * Q2;
-export function boss2(ctx: BaseAudioContext, grown: number): void {
-  const b = new Band(ctx, "boss2", BOSS2, LEVEL.boss2, "ribs", 0.5);
-  const { far, near } = her(Math.max(0.4, grown));
-  const crowd = b.pair(0.8, 0.5, 0.42);
-  const few = b.pair(1, 0.66, 0.45);
-  const low = [b.seat(-0.35, 0.8, 0.2), b.seat(0.35, 0.8, 0.2)] as const;
-  const deck = b.seat(0, 0.9, 0.2);
-  const chain = b.seat(-0.5, 0.5, 0.35);
-  const clock = b.seat(0.6, 0.6, 0.15);
-  const bar = 5 * Q2;
-  const rounds: readonly (readonly Chord[])[] = [
-    [D5, D5, D5, D5, Eb, Eb], [Dm, Dm, Bb, Bb, Dm, Dm], [Bb, Bb, Gm, Gm, Edim, A9], [Dm, Dm, C, C, Bb, A4], [D5, D5, D5, D5, D5, D5],
-    [Gm, Gm, Eb, Eb, Edim, A9], [DmF, DmF, Bb, Bb, Eb, Eb], [Dm, Eb, Dm, Bb, Edim, A9], [Bb, C, Dm, Bb, Gm, A9], [Dm, Dm, Eb, Eb, D5, D5],
-  ];
-  const how = [[0, 1, 1], [1, 1, 0], [2, 2, 1], [1, 1, 2], [0, 0, 2], [2, 2, 1], [1, 2, 0], [2, 2, 2], [2, 2, 0], [1, 1, 1]] as const;
-  rounds.forEach((ch, r) => {
-    const [grind, feet, tick] = how[r]!;
-    ch.forEach((c, i) => {
-      const t = (r * 6 + i) * bar;
-      if (ch[i - 1] !== c) b.chord(c, t, (ch[i + 1] === c ? 2 : 1) * bar, r === 4 ? 0.12 : 0.24, crowd, far, 1, 1.4);
-      const root = c[0]! + (c[0]! < 36 ? 12 : 0);
-      // A bow the size of an oar, leaning on the half step.
-      if (grind > 0) for (const [x, n, long] of i % 2 === 0 ? ([[0, 0, 1.8], [2, 0, 0.8], [3, 1, 1.8]] as const) : ([[0, 0, 0.8], [1, 0, 0.8], [2, 7, 0.9], [3, 1, 0.9], [4, 0, 0.9]] as const)) b.held("bowed", root + n, t + x * Q2, long * Q2 + 0.2, grind === 2 ? 0.44 : 0.32, low[x % 2]!);
-      if (grind === 2) for (let x = 0; x < 10; x++) b.hit("gut", root + (x % 5 === 3 ? 13 : x % 2 === 0 ? 12 : 0), t + (x * Q2) / 2, x % 5 === 0 ? 0.34 : 0.2, low[x % 2]!);
-      b.hit("chain", 0, t, 0.3, chain, 4);
-      if (feet > 0) b.hit("stomp", 0, t, 0.6, deck, 4);
-      if (feet > 0) b.hit("stomp", 0, t + 3 * Q2, 0.42, deck, 4);
-      if (feet > 1 && i % 2 === 1) b.hit("stomp", 0, t + 4 * Q2, 0.34, deck, 4);
-      for (let x = 0; x < 5 * tick; x++) b.hit(x === 0 ? "clack" : "click", 0, t + (x * Q2) / tick, x === 0 ? 0.22 : 0.13, clock);
-    });
+  const b = work(ctx, {
+    name: "boss1", unit: B1U, grown: mix(0.12, 1, grown), weight: 1, them: melk(1.35), late: true, parts: [
+      { ch: [D5, D5, D5, D5, Bb, Bb, D5, D5], gut: 1, pull: 1, them: 2, pad: 0.14 },
+      { ch: [...DARK, D5, D5], gut: 1, pull: 1, them: 1, sing: [[up(HERS, -12), 0, 0.72, { low: 0 }]] },
+      { ch: [Dm, Dm, Eb, Eb, Bb, Bb, A4, A9], gut: 2, pull: 2, them: 2 },
+      { ch: [Gm, Dm, C, Am, Am, Bb, C, C], gut: 1, pull: 1, them: 1, pad: 0.17, sing: [[WANDERS, 0, 0.56, { singers: 10 }]] },
+      { ch: [...DARK, A4, A], gut: 2, pull: 2, them: 2, pad: 0.24, sing: [[HERS, 0, 0.76, { vowel: "oh" }], [up(UNDER, -12), 0, 0.42, { singers: 10, low: 0 }]] },
+      { ch: [Bb, Bb, C, C, D5, D5, D5, D5], gut: 1, pull: 1, them: 1, pad: 0.16 },
+    ],
   });
-  // The note: A, from one watch to the next, and flat by the end of each.
-  const held = (from: number, bars: number, n: number, loud: number, more: Partial<Hum> = {}): void => b.hum([[0, n, bars]], from * bar, loud, few, { ...near({ vowel: "oo", loose: 0.3, tired: 3, singers: 12, low: 0.2, ...more }), unit: bar });
-  held(2, 3.7, 69, 0.44);
-  held(12, 5.4, 69, 0.5);
-  held(24, 5.6, 57, 0.44, { low: 0 });
-  held(36, 5.4, 69, 0.46);
-  held(54, 4.5, 69, 0.4);
-  const sing = (song: Sung, from: number, loud: number, more: Partial<Hum> = {}): void => b.hum(song, from * bar, loud, few, { ...near({ vowel: "oo", loose: 0.09, ...more }), unit: Q2 });
-  sing(up(HALF, -12), 7, 0.72, { low: 0 });
-  sing(HALF, 19, 0.66, { singers: 16 });
-  sing(up(MAKESHIFT, -12), 31, 0.7, { low: 0, vowel: "oh" });
-  sing(HALF, 43, 0.76, { vowel: "oh" });
-  sing(up(ALTO, -12), 43, 0.44, { low: 0, singers: 12 });
-  sing(up(HALF, 5), 48, 0.5, { low: 0.6, singers: 20 });
-  sing(HALF, 51, 0.72, { vowel: "ah" });
-  b.blood(0.12, 0.3, 6, b.pair(0.8, 1, 0));
-  const deep = b.seat(0.2, 0.3, 0.7);
-  for (let t = 17; t < b.secs - 6; t += b.between(20, 33)) b.note(weight(b), t, 0.3, deep, 0.75);
+  const under = b.seat(0, 0.5, 0.4);
+  for (let t = 3; t < b.secs; t += b.between(13, 21)) b.hit("iron", b.pick([26, 29, 31]), t, b.between(0.4, 0.6), under, 2);
   b.go();
 }
 
 // ---------------------------------------------------------------------------
-// The dreadnought: one very low, very steady note from the first second to the last, and a clock. She does everything she
-// can think of over it, and so, each time it comes round, does the city.
+// The Winter Garden: three keels of the Bitaxi with forests behind glass. Water drips on leaves, two spars sing to each
+// other, and it is lovely; and there is a line between it and her that she hauls in, and it is as tight as it will go.
+
+const B2U = 0.5;
+export const BOSS2 = 384 * B2U;
+export function boss2(ctx: BaseAudioContext, grown: number): void {
+  const b = work(ctx, {
+    name: "boss2", unit: B2U, grown: mix(0.2, 1, grown), weight: 1, them: bitaxi, parts: [
+      { ch: [G, G, D, D, C, C, D5, D5], gut: 0, pull: 1, them: 1, pad: 0.16 },
+      { ch: [...MINE, D, D], gut: 1, pull: 1, them: 1, sing: [[HERS, 0, 0.62, { singers: 10 }]] },
+      { ch: [Em, Em, Bm, Bm, G, G, A4, A4], gut: 2, pull: 2, them: 2 },
+      { ch: [DmF, DmF, Bb, Bb, Gm, Gm, C, C], gut: 1, pull: 2, them: 1, sing: [[up(WANDERS, -12), 0, 0.6, { low: 0 }]] },
+      { ch: [...MINE, A4, A], gut: 2, pull: 2, them: 2, pad: 0.24, sing: [[HERS, 0, 0.72, { vowel: "oh" }], [UNDER, 0, 0.42, { singers: 10 }]] },
+      { ch: [G, G, DF, DF, C, C, D5, D5], gut: 0, pull: 1, them: 1, pad: 0.16 },
+    ],
+  });
+  // Behind the glass, which keeps the bottom of it to itself.
+  const glass = [-0.6, 0.15, 0.65].map((pan) => b.seat(pan, 0.3, 0.55, (to) => b.filter("highpass", 420, 0.6, to)));
+  for (let t = 1.5; t < b.secs; t += b.between(1.1, 4.6)) {
+    const n = b.pick([74, 76, 78, 81, 83, 86]);
+    b.hit("drip", n, t, b.between(0.12, 0.3), b.pick(glass), 2);
+    if (b.chance(0.3)) b.hit("drip", n + b.pick([-5, 3]), t + b.between(0.13, 0.32), 0.12, b.pick(glass), 2);
+  }
+  for (let t = 5; t < b.secs; t += b.between(7, 13)) b.hit("leaves", 0, t, b.between(0.3, 0.55), b.pick(glass), 4);
+  // The two that sing: one asks, and the other has the third under it.
+  const spars = [b.seat(-0.45, 0.16, 0.6), b.seat(0.45, 0.16, 0.6)] as const;
+  for (const [bar, one, two] of [[4, 86, 83], [14, 81, 78], [22, 83, 79], [30, 81, 77], [38, 86, 83], [44, 81, 78]] as const) {
+    b.hit("spar", one, bar * 8 * B2U, 0.34, spars[0]);
+    b.hit("spar", two, bar * 8 * B2U + 2.6, 0.3, spars[1]);
+  }
+  // The line: every four bars it is brought in by a length, and gives a tone more.
+  const line = b.seat(-0.1, 0.4, 0.5);
+  for (let i = 0; i < 12; i++) b.sinks([38, 40, 43, 45][i % 4]!, -1, i * 32 * B2U + 1, 13, 0.36, line);
+  b.go();
+}
+
+// ---------------------------------------------------------------------------
+// The last ship, Absolute: built for nine hundred, and one is left. One low tone that goes from shutter to shutter, a
+// tick as each of them opens, and round it the air in all the places where nobody is. When half of her is gone he is in
+// three at once, and it is tearing him. She does everything she can think of over it; and so, over the radio, does the city.
 
 export const BOSS3 = 188;
 export function boss3(ctx: BaseAudioContext, grown: number): void {
-  const b = new Band(ctx, "boss3", BOSS3, LEVEL.boss3, "ribs", 0.5);
+  const b = new Band(ctx, "boss3", BOSS3, LEVEL.boss3, "ranks", 0.5);
   // She is never small here; how large she can still get is heard.
   const { far, near } = her(mix(0.35, 1, grown));
   const big: Mass = { ...far, vowel: grown > 0.3 ? "ah" : "oh" };
   const crowd = b.pair(0.85, 0.5, 0.45);
   const few = b.pair(1, 0.66, 0.45);
-  const city = [b.seat(0.35, 0.35, 0.65), b.seat(0.7, 0.3, 0.7)] as const;
-  const deck = b.seat(0, 0.9, 0.2);
-  const clock = b.seat(0.55, 0.6, 0.15);
-  const spinet = b.seat(-0.4, 0.5, 0.4);
-  const one = b.seat(0, 1, 0.1);
-  b.hold(b.record({ of: "steady", hz: 55, secs: 2 }), [[0, 0.34], [b.secs, 0.34]], one);
-  for (let t = 0; t < b.secs; t++) b.hit(t % 4 === 0 ? "clack" : "click", 0, t, t % 4 === 0 ? 0.2 : 0.13, clock);
+  const back = b.seat(0, 0.9, 0.2);
   // Its bass is always the A, so none of these stands on its own feet until the last.
-  const on = (c: Chord): Chord => c.slice(1);
-  const F: Chord = [41, 57, 60, 65];
   const bars: readonly Chord[] = [
-    D5, D5, D5, Dm, Bb, Bb, C, C, Dm, Bb, C, A4, Gm, Dm, Eb, Eb, A9, A9, Dm, Bb, C, C, G, DF, A4, D, D,
-    Eb, Eb, Bb, Gm, Dm, Dm, F, C, Bb, A9, Dm, Bb, C, A4, G, DF, A4, D, D5, D5,
+    D5, D5, D5, ...DARK, Gm, Dm, Eb, Eb, A9, A9, Dm, Am, Bb, C, C, A4, ...THEIRS,
+    Eb, Eb, Bb, Gm, A9, ...DARK, ...THEIRS, D5, D5, D5,
   ];
+  const half = 24;
+  // He goes along the rank, and past nobody.
+  const shutters = [-0.85, -0.42, 0, 0.42, 0.85].map((pan) => b.seat(pan, 1, 0.14));
+  const tick = shutters.map((_, i) => b.seat(-0.85 + i * 0.425, 0.6, 0.3));
   bars.forEach((c, i) => {
     const t = i * 4;
-    const much = i < 3 || i > 44 ? 0.15 : i < 12 ? 0.24 : i > 26 && i < 31 ? 0.2 : 0.3;
-    if (bars[i - 1] !== c) b.chord(on(c), t, bars[i + 1] === c ? 8 : 4, much, crowd, i > 11 ? big : far, 0.8, 1.3);
-    if (i > 2 && i < 45) {
-      b.hit("stomp", 0, t, 0.62, deck, 4);
-      b.hit("stomp", 0, t + 2, 0.44, deck, 4);
-      if (i > 11 && i % 2 === 1) for (const x of [2.667, 3.333]) b.hit("stomp", 0, t + x, 0.3, deck, 4);
-      if (i > 17) b.hit("chain", 0, t + 2, 0.22, deck, 4);
-      const g = [c[1]! - 12, c[2]! - 12, c[1]!, c[2]!, c[1]!, c[2]! - 12];
-      if (i > 7) g.forEach((n, x) => b.hit("gut", n, t + (x * 4) / 6, x % 3 === 0 ? 0.42 : 0.25, deck));
+    const more = i >= half && i < 44;
+    for (const [k, step] of (more ? [0, 2, 3] : [0]).entries()) {
+      const at = (i * (more ? 3 : 2) + step) % 5;
+      b.tone(t, 4, more ? 0.2 : 0.34, shutters[at]!, [1, 1.013, 0.985][k]!);
+      b.hit("click", 0, t, more ? 0.15 : 0.22, tick[at]!);
     }
-    if (i % 8 === 2) for (const [x, n] of [[0, 69], [0, 74], [1, 69], [1, 73], [2, 66], [2, 74]] as const) b.hit("spinet", n, t + x, 0.2, spinet);
+    // The empty places.
+    if (i % 2 === 0) for (const k of [1, 2]) b.hit("hollow", c[k]! + (i % 4 === 0 ? 0 : 12), t + b.between(0, 2), i < 3 || i > 43 ? 0.6 : 0.36, shutters[(i + k * 2) % 5]!, 2);
+    const much = i < 3 || i > 43 ? 0.08 : i < 9 ? 0.2 : i >= 27 && i < 32 ? 0.16 : 0.26;
+    if (bars[i - 1] !== c) {
+      let long = 1;
+      while (bars[i + long] === c) long++;
+      b.chord(c.slice(1), t, long * 4, much, crowd, i > 14 ? big : far, 1.2, 1.8);
+    }
+    if (i > 2 && i < 44) {
+      b.hit("pull", 0, t, 0.58, back, 3);
+      if (i > 14 && i % 2 === 1) b.hit("pull", 0, t + 3, 0.34, back, 3);
+      if (i > 8) for (const [x, n, l] of [[0, c[1]! - 12, 0.42], [1.5, c[2]! - 12, 0.28], [2, c[1]!, 0.2], [3, c[2]!, 0.26]] as const) if (i > 14 || x !== 2) b.hit("gut", n, t + x, l, back);
+    }
   });
-  const sing = (song: Sung, bar: number, loud: number, more: Partial<Hum> = {}): void => b.hum(song, bar * 4, loud, few, { ...near({ vowel: "oh", loose: 0.09, ...more }), unit: 4 / 6 });
-  const answer = (bar: number, loud: number, only = 6): void => OTHER.slice(0, only).forEach(([t, n, long], i) => {
-    for (const by of long > 2 ? [0, 12] : [12]) b.hit("lamp", n + by, bar * 4 + (t * 4) / 6, loud * (long > 2 ? 1 : 0.75), city[(i + by) % 2]!);
-  });
-  /** The city's guns, by the clock: as many as it has. */
-  const fires = (bar: number, n: number): void => {
-    for (let i = 0; i < n; i++) b.hit("far", 0, bar * 4 + i * 0.5, 0.42, city[i % 2]!, 3);
-  };
-  sing(up(HALF, -12), 4, 0.7, { low: 0 });
-  answer(9, 0.36, 2);
-  sing(HALF, 9, 0.72);
-  fires(12, 4);
-  sing([[0, 62, 5], [6, 62, 5], [12, 63, 11]], 12, 0.5, { singers: 14 });
-  sing(HALF, 18, 0.82, { vowel: "ah" });
-  sing(up(ALTO, -12), 18, 0.5, { low: 0, singers: 14 });
-  answer(22, 0.5);
-  sing(OTHER, 22, 0.5, { singers: 16 });
-  fires(27, 6);
-  sing([[0, 67, 10], [12, 65, 5], [18, 62, 11]], 27, 0.46, { singers: 12, vowel: "oo" });
-  sing(up(HALF, -12), 32, 0.72, { low: 0 });
-  sing(HALF, 37, 0.86, { vowel: "ah" });
-  sing(HIGHER, 37, 0.5, { vowel: "ah", singers: 16 });
-  sing(up(BASS, 0), 37, 0.5, { low: 0.6, singers: 12 });
-  answer(41, 0.62);
-  sing(OTHER, 41, 0.84, { vowel: "ah" });
-  sing(up(OTHER, -12), 41, 0.52, { low: 0, singers: 14 });
-  fires(45, 5);
-  // What she has grown into: a second her under the first, then a third, and a heart that will not keep the clock's time.
-  if (grown > 0.3) for (const at of [9, 18, 37]) sing(up(HALF, -12), at, 0.56, { low: 0.6 });
-  if (grown > 0.6) for (const at of [22, 41]) sing(up(OTHER, -12), at, 0.5, { low: 0.7 });
-  if (grown > 0.9) for (const at of [13, 28, 33]) sing([[0, 45, 11], [12, 46, 5], [18, 45, 8]], at, 0.66, { low: 0.8, vowel: "ah" });
+  const sing = (song: Sung, bar: number, loud: number, more: Partial<Hum> = {}): void => b.hum(song, bar * 4, loud, few, { ...near({ vowel: "oh", loose: 0.09, ...more }), unit: 1 });
+  const city = b.radio(0.35);
+  sing(up(HERS, -12), 3, 0.7, { low: 0 });
+  answers(b, CITYS.slice(0, 2), 37, 1, 0.5, city);
+  sing([[0, 62, 8], [8, 63, 8], [16, 61, 7]], 9, 0.42, { singers: 12, vowel: "oo" });
+  sing(HERS, 15, 0.8, { vowel: "ah" });
+  sing(up(UNDER, -12), 15, 0.5, { low: 0, singers: 14 });
+  answers(b, CITYS, 84, 1, 0.62, city, 3);
+  sing([[0, 67, 8], [8, 65, 4], [12, 62, 7]], 27, 0.42, { singers: 12, vowel: "oo" });
+  sing(HERS, 32, 0.84, { vowel: "ah" });
+  sing(up(HERS, -12), 32, 0.56, { low: 0 });
+  sing(CITYS, 38, 0.82, { vowel: "ah" });
+  sing(up(CITYS, -12), 38, 0.52, { low: 0, singers: 14 });
+  answers(b, CITYS, 152, 1, 0.5, city, 4);
+  // What she has grown into: a second her under the first, then a third, and a heart that will not keep anybody's time.
+  if (grown > 0.3) for (const at of [15, 32]) sing(up(HERS, -12), at, 0.5, { low: 0.6 });
+  if (grown > 0.6) for (const at of [21, 38]) sing(up(CITYS, -12), at, 0.46, { low: 0.7 });
+  if (grown > 0.9) for (const at of [9, 27]) sing([[0, 45, 8], [8, 46, 5], [13, 45, 6]], at, 0.6, { low: 0.8, vowel: "ah" });
   const chest = b.seat(-0.1, 0.9, 0.15);
-  if (grown > 0.3) for (let t = 13; t < b.secs - 2; t += mix(3.7, 2.3, grown)) b.hit("heart", 0, t, mix(0.1, 0.42, grown), chest);
-  b.blood(0.1, 0.26, 6, b.pair(0.8, 1, 0));
+  if (grown > 0.3) for (let t = 13; t < b.secs - 2; t += mix(3.7, 2.3, grown)) b.hit("heart", 0, t, mix(0.1, 0.4, grown), chest);
   const deep = b.seat(0.2, 0.3, 0.7);
   for (let t = 14; t < b.secs - 6; t += b.between(18, 30) * mix(1.3, 0.7, grown)) b.note(weight(b), t, mix(0.18, 0.4, grown), deep, mix(0.9, 0.66, grown));
   b.go();
@@ -821,7 +718,7 @@ export function won(ctx: BaseAudioContext, grown: number): void {
   const here = b.pair(0.6, 0.8, 0.3);
   b.hum(CITYS, 125, 0.7, here, { ...her(0).near({ vowel: "ah", singers: 7, loose: 0.08, low: 0.2 }), unit: u });
   sing(CITYS, 125, 0.62, { vowel: "oh" });
-  sing([[0, 62, 5], [5, 62, 2], [7, 62, 6], [13, 61, 2], [15, 57, 7]], 125, 0.44, { singers: 12 });
+  sing([[0, 62, 4], [4, 62, 2], [6, 62, 6], [12, 61, 2], [14, 57, 8]], 125, 0.44, { singers: 12 });
   sing(HERS, 164, 0.56, { singers: 6, low: 0.1 });
   heart(b, 48, 0.24);
   frame(b, 0, 0.7, [14, 27]);

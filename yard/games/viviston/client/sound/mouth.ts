@@ -11,6 +11,7 @@ import type { Shape } from "../engine.ts";
 import type { Sound } from "./index.ts";
 import { SAID, SOUND, begin, tell } from "./index.ts";
 import { mix } from "./kit.ts";
+import type { People } from "./whose.ts";
 
 const settings = (): Settings => readSettings(localStorage, namespaceOf("viviston"));
 let mouth: AudioPlayer<Shape> | null = null;
@@ -38,6 +39,8 @@ if (typeof window !== "undefined") {
 
 /** When it starts, in ms from now, and how much louder or softer than drawn, in dB. */
 export type How = Pick<SoundAsk, "after" | "gain" | "dip" | "rate">;
+/** And whose ship it is that she feels (whose.ts); the Melk when it is not said. */
+export type Whose = How & { readonly whose?: People | undefined };
 /** Says it. */
 export function say(sound: Sound, how: How = {}): void {
   if (mouth === null || document.hidden) return;
@@ -62,6 +65,10 @@ function beat(): void {
   beating = setTimeout(beat, mix(4100, 860, low) * (leaks > 0 ? 0.72 : 1) * (0.97 + Math.random() * 0.06));
 }
 
+/** The Melk and the Bitaxi are never twice the same; the Court is. */
+function theirs(what: "comes" | "shot" | "grip" | "squeeze" | "caught" | "hull", { whose = "melk", rate = 1, ...how }: Whose): void {
+  say(`${what}.${whose}`, { ...how, rate: whose === "court" ? rate : rate * (0.96 + Math.random() * 0.08) });
+}
 const size = (n: number, some: number, much: number): 1 | 2 | 3 => (n >= much ? 3 : n >= some ? 2 : 1);
 
 /** One name for each thing that can be heard. Each takes `How` last: `sound.day({ after: 400 })`. */
@@ -85,9 +92,10 @@ export const sound = {
   groan: (how?: How): void => say("groan", how),
   // Her hands.
   arm: (how?: How): void => say("arm", how),
-  grip: (how?: How): void => say("grip", how),
+  /** It closes on a ship, or on what is left of one. */
+  grip: (how: Whose = {}): void => theirs("grip", how),
   /** `harm`: what it took off the hull. */
-  squeeze: (harm = 6, how: How = {}): void => say("squeeze", { gain: [-5, -2, 0][size(harm, 5, 12) - 1]!, ...how }),
+  squeeze: (harm = 6, how: Whose = {}): void => theirs("squeeze", { gain: [-5, -2, 0][size(harm, 5, 12) - 1]!, ...how }),
   letGo: (how?: How): void => say("letGo", how),
   // Her wounds. `harm`: the blood it cost.
   wound: (harm = 8, how: How = {}): void => say("wound", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 4 : 0, ...how }),
@@ -107,28 +115,33 @@ export const sound = {
   grow: (how: How = {}): void => say("grow", { dip: 3, ...how }),
   aboard: (how: How = {}): void => say("aboard", { dip: 5, ...how }),
   home: (how: How = {}): void => say("home", { dip: 6, ...how }),
-  // Them, and their shields. `harm`: what it does.
-  /** What is fast slides off a shield. */
-  slides: (how?: How): void => say("slides", how),
+  // Shields.
+  /** Something fast stops dead at one. */
+  stops: (how?: How): void => say("stops", how),
   /** A hand goes slowly through one. */
   through: (how?: How): void => say("through", how),
-  /** One dies in the grip. */
-  dies: (how: How = {}): void => say("dies", { dip: 3, ...how }),
-  gun: (harm = 8, how: How = {}): void => say(`gun.${size(harm, 7, 15)}`, { dip: harm >= 7 ? 4 : 0, ...how }),
-  /** They burn her, being so near. */
+  /** Hers and theirs rub, being so near, and burn. */
   burn: (how?: How): void => say("burn", how),
-  clicks: (how?: How): void => say("clicks", how),
+  // Them. `harm`: what it does. `whose`: by ear one knows who it is.
   /** One of them comes alongside. */
-  comes: (how?: How): void => say("comes", how),
-  /** Something lands on them, and they hold: what it took off the hull. */
-  dent: (harm = 8, how: How = {}): void => say("dent", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 3 : 0, ...how }),
+  comes: (how: Whose = {}): void => theirs("comes", how),
+  /** They strike her: the heavier it is, the lower and the slower. */
+  shot: (harm = 8, how: Whose = {}): void => { const k = size(harm, 7, 15) - 1; theirs("shot", { gain: [-5, -2.5, 0][k]!, dip: harm >= 7 ? 4 : 0, ...how, rate: (how.rate ?? 1) * [1.16, 1, 0.86][k]! }); },
+  /** They do something to her that is no blow. */
+  holds: (how: Whose = {}): void => theirs("grip", { gain: -5, ...how, rate: (how.rate ?? 1) * 1.22 }),
+  /** Something lands on one of them, and it holds: what it took off the hull. */
+  dent: (harm = 8, how: Whose = {}): void => theirs("squeeze", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 3 : 0, ...how, rate: (how.rate ?? 1) * 0.84 }),
   /** A ship is held fast, and does nothing now. */
-  caught: (how: How = {}): void => say("caught", { dip: 4, ...how }),
-  hull: (how: How = {}): void => say("hull", { dip: 6, ...how }),
-  dreadnought: (how: How = {}): void => say("dreadnought", { dip: 5, ...how }),
-  // Old names, kept for whoever still calls them.
-  bell: (how?: How): void => say("brace", how),
-  chord: (how?: How): void => say("comes", how),
+  caught: (how: Whose = {}): void => theirs("caught", { dip: 4, ...how }),
+  hull: (how: Whose = {}): void => theirs("hull", { dip: 6, ...how }),
+  /** The last ship. */
+  absolute: (how: How = {}): void => say("absolute", { dip: 5, ...how }),
+  // Old names of these, for whoever still calls them.
+  bell: (how?: How): void => sound.brace(how),
+  clicks: (how?: Whose): void => sound.holds(how),
+  chord: (how?: Whose): void => sound.comes(how),
+  gun: (harm?: number, how?: Whose): void => sound.shot(harm, how),
+  dreadnought: (how?: How): void => sound.absolute(how),
   // The radio.
   radio: (how?: How): void => say("radio", how),
   /** One word: a quarter of the city is about to fire. */

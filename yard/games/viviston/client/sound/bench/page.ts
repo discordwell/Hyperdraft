@@ -4,6 +4,7 @@ import type { Settings } from "../../../../../packages/shell/src/game.ts";
 import { DEFAULT_SETTINGS } from "../../../../../packages/shell/src/game.ts";
 import type { Bed, Place, Sound } from "../index.ts";
 import { SAID, SOUND } from "../index.ts";
+import type { People } from "../whose.ts";
 
 let settings: Settings = DEFAULT_SETTINGS;
 const player = new AudioPlayer({ sounds: SAID, beds: SOUND.beds, ...(SOUND.mix === undefined ? {} : { mix: SOUND.mix }), bed: () => null }, browserWorld(), settings);
@@ -108,12 +109,15 @@ for (const [name, list] of PLACES) {
     });
   }
 }
+const of = (who: People): readonly (readonly [Sound, string])[] => [[`comes.${who}`, "Comes alongside"], [`shot.${who}`, "Strikes us"], [`grip.${who}`, "A hand closes on it"], [`squeeze.${who}`, "Presses"], [`caught.${who}`, "Held fast"], [`hull.${who}`, "Breaks"]];
 const SOUNDS: readonly (readonly [string, readonly (readonly [Sound, string])[]])[] = [
-  ["Her hands", [["arm", "An arm goes out"], ["grip", "Grip"], ["squeeze", "Presses"], ["letGo", "Lets go"], ["tumble", "Throws"]]],
-  ["Shields", [["slides", "A hit slides off"], ["through", "A hand goes slowly through"], ["dies", "One dies in the grip"]]],
+  ["Her hands", [["arm", "An arm goes out"], ["letGo", "Lets go"], ["tumble", "Throws"]]],
+  ["Shields", [["through", "A hand goes slowly through"], ["stops", "Something fast stops"], ["burn", "Two of them rub"]]],
+  ["The Melk", of("melk")],
+  ["The Bitaxi", of("bitaxi")],
+  ["The Lishanist Court", [...of("court"), ["absolute", "The last ship is met"]]],
   ["Her body", [["breath", "Breath"], ["heart", "Heart"], ["rush", "An open wound, with each beat"], ["groan", "She stretches"], ["wound", "A wound opens"], ["shut", "Held shut"], ["seal", "Sealed"], ["brace", "Holds her breath"], ["eat", "Feeds on a wreck"], ["grow", "A part grows in"], ["aboard", "Somebody comes aboard"], ["home", "Somebody goes home"]]],
   ["Containers", [["leaves", "One leaves its rack"], ["rack", "One goes onto its rack"], ["burst", "One bursts"]]],
-  ["Them", [["comes", "One comes alongside"], ["gun.1", "A hit"], ["gun.2", "Harder"], ["gun.3", "Hardest"], ["burn", "They burn us"], ["clicks", "They take hold"], ["dent", "One we hold is hit"], ["caught", "One is held fast"], ["hull", "One breaks"], ["dreadnought", "The last ship"]]],
   ["The radio", [["radio", "Somebody is on it"], ["word", "One word"], ["day", "A light goes out"]]],
   ["The page", [["take", "Taken up"], ["lay", "Laid down, pressed"], ["undo", "Undo"], ["choice", "A choice"], ["no", "No"]]],
 ];
@@ -122,21 +126,22 @@ for (const [name, list] of SOUNDS) {
   const row = make("div", main, "", "row");
   for (const [id, says] of list) make("button", row, says).addEventListener("click", () => void play(id));
 }
-// A turn, to hear them against each other and against whatever plays.
-const TURN: readonly (readonly [number, Sound])[] = [[0, "take"], [500, "arm"], [900, "through"], [1900, "grip"], [3100, "squeeze"], [3500, "dies"], [4900, "caught"], [7400, "take"], [7800, "leaves"], [9000, "tumble"], [9900, "burst"], [9960, "dent"], [12000, "brace"], [13300, "slides"], [14100, "gun.2"], [14180, "wound"], [16100, "rush"], [17000, "take"], [17300, "shut"], [19000, "arm"], [19700, "grip"], [20900, "squeeze"], [21300, "hull"], [25200, "eat"], [28600, "day"], [29400, "day"]];
-make("h2", main, "A turn");
-make("button", make("div", main, "", "row"), "Play a whole turn").addEventListener("click", async () => {
-  if (now === null) {
-    now = "fight.1";
+// A turn with each of them, to hear the sounds against each other and against the bed they are heard over.
+const turn = (who: People): readonly (readonly [number, Sound])[] => [[0, "take"], [500, "arm"], [900, "through"], [1900, `grip.${who}`], [3100, `squeeze.${who}`], [3500, `caught.${who}`], [6200, "take"], [6600, "leaves"], [7800, "tumble"], [8700, "burst"], [8760, `squeeze.${who}`], [10800, "burn"], [12300, "brace"], [13600, "stops"], [14400, `shot.${who}`], [14480, "wound"], [16400, "rush"], [17300, "take"], [17600, "shut"], [19300, "arm"], [20000, `grip.${who}`], [21200, `squeeze.${who}`], [21600, `hull.${who}`], [25500, "eat"], [28900, "day"], [29700, "day"]];
+make("h2", main, "A whole turn");
+const turns = make("div", main, "", "row");
+for (const [who, says, over] of [["melk", "With the Melk", "fight.1"], ["bitaxi", "With the Bitaxi", "fight.2"], ["court", "With the Court", "fight.3"]] as const)
+  make("button", turns, says).addEventListener("click", async () => {
     player.unlock();
+    now = over;
     lay();
-  }
-  await play("no", { gain: -40 });
-  await Promise.all(TURN.map(([, id]) => (player as unknown as { takesOf(id: string): Promise<unknown> }).takesOf(id)));
-  const t0 = performance.now();
-  for (const [at, id] of TURN) {
-    await wait(Math.max(0, at - (performance.now() - t0)));
-    void play(id);
-  }
-});
+    await play("no", { gain: -40 });
+    const all = turn(who);
+    await Promise.all(all.map(([, id]) => (player as unknown as { takesOf(id: string): Promise<unknown> }).takesOf(id)));
+    const t0 = performance.now();
+    for (const [at, id] of all) {
+      await wait(Math.max(0, at - (performance.now() - t0)));
+      void play(id);
+    }
+  });
 Object.assign(window, { player, play });

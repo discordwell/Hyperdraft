@@ -220,10 +220,12 @@ type Room = {
 };
 
 export const ROOMS = {
-  /** Inside her: ribs and wet walls the length of a harbour. Long, dark, no edge to it. */
+  /** Inside her: ribs and wet walls, a long way apart. Long, dark, no edge to it. */
   ribs: { secs: 5.5, low: 6, high: 1.1, walls: [], air: 1 },
   /** Bone, from where she was touched to where it is heard: it answers at once, and is done. */
   bone: { secs: 0.7, low: 0.8, high: 0.18, walls: [[0.004, 0.5], [0.009, 0.35], [0.017, 0.25]], air: 0.6 },
+  /** The last ship: ninety shutters in a rank, each as far from the next, and nobody behind them. */
+  ranks: { secs: 5.5, low: 5, high: 1.4, walls: [[0.21, 0.5], [0.42, 0.42], [0.63, 0.35], [0.84, 0.28], [1.05, 0.22], [1.26, 0.17], [1.47, 0.13]], air: 0.7 },
   /** A warm low room in a dock with a great many people in it, who take the top off everything. */
   dock: { secs: 1.6, low: 1.3, high: 0.6, walls: [[0.013, 0.4], [0.029, 0.3], [0.047, 0.2]], air: 0.8 },
 } as const satisfies Record<string, Room>;
