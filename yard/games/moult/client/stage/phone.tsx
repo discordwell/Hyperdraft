@@ -102,12 +102,22 @@ function upright(W: number, H: number): Parts {
   };
 }
 
+/** Those the fight began with, each in its place, alive or not; and who has come since at the end, or before the one he was put before: the shell the Dowager left bars the way to her. */
+export function rowOf(began: readonly Foe[], alive: readonly Foe[]): readonly Foe[] {
+  const row = began.map((x) => alive.find((e) => e.uid === x.uid) ?? x);
+  for (const [i, e] of alive.entries()) {
+    if (row.some((x) => x.uid === e.uid)) continue;
+    const next = alive.slice(i + 1).map((x) => row.findIndex((y) => y.uid === x.uid)).find((k) => k >= 0);
+    row.splice(next ?? row.length, 0, e);
+  }
+  return row;
+}
+
 /** The fight's layout on a phone. `began`: the foes the fight began with, each of whom keeps its place. */
 export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: readonly Foe[]): Layout {
   const { w: W, h: H } = box.size;
   const alive = foes.map((e): Foe => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
-  const start = began.map((x) => alive.find((e) => e.uid === x.uid) ?? x);
-  const all = [...start, ...alive.filter((e) => !start.some((x) => x.uid === e.uid))];
+  const all = rowOf(began, alive);
   const outside = (e: Foe): boolean => !inSuit(e.enemy, all), row = (all.filter(outside).length <= 5 ? all : alive).filter(outside);
   // Five on a narrow page: their marks take a row more.
   const parts = partsOf(box.size), p = parts.upright && row.length > 4 ? { ...parts, feet: parts.feet - 20 } : parts;
