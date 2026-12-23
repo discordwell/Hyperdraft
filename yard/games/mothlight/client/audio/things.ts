@@ -87,6 +87,16 @@ export const THINGS = {
     s.tone({ type: "sine", freq: 250, to: 92, at: 0.17, dur: 0.17, attack: 0.006, peak: 0.8 });
     thud(s, 0.2, 74, 0.16, 0.55);
   }),
+  // The Sexton's spade goes in, and the earth comes down on it in two loads, the second softer.
+  "card.buried": fx("effects", 760, -3, 3, (s) => {
+    s.burst({ at: 0, dur: 0.1, type: "bandpass", freq: 1900, to: 900, q: 1, attack: 0.004, peak: 0.6 });
+    s.grains({ at: 0, span: 0.13, count: 14, dur: [0.002, 0.007], freq: [1500, 3600], q: 1.4, db: [-14, -5] });
+    for (const [at, peak] of [[0.24, 1], [0.44, 0.7]] as const) {
+      thud(s, at, s.vary(92, 0.08), 0.15, 0.75 * peak);
+      s.burst({ at, dur: 0.16, type: "lowpass", freq: 900, to: 260, q: 0.7, attack: 0.004, peak: 1.1 * peak });
+      s.grains({ at: at + 0.02, span: 0.2, count: 16, dur: [0.004, 0.014], freq: [300, 1300], q: 1.1, db: [-18, -7] });
+    }
+  }),
   // The Verger's locks on two cards of the hand: two clacks as they shut, and a spring let go as they open.
   "lock.shut": fx("effects", 420, -3, 2, (s) => {
     for (const [at, f, peak] of [[0, 310, 0.8], [0.13, 262, 1]] as const) {

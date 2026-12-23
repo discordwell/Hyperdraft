@@ -4,15 +4,15 @@
 import type { ActionDef, CaseDef, CaseTier, EnemyDef, Json, Op, PatternDef, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { BeastData, Begins, RoomData, Rule } from "../../mechanics/beasts.ts";
-import { ASIDE, BANG, FALL, GUARDS, OVER, PAST, STAYS_DRAWN, does, drawsBack, traitsOf } from "../../mechanics/beasts.ts";
+import { ASIDE, BANG, FALL, GUARDS, OVER, PAST, does, drawsBack, traitsOf } from "../../mechanics/beasts.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
 
 export const strikes = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 /** Goes to health whatever she wears; `fall`: takes as much as the Shell she wears. */
-export const past = (amount: number, times = 1): Op => ({ op: "attack", amount, times, flags: [PAST] });
+export const past = (amount: number, times = 1, ...flags: string[]): Op => ({ op: "attack", amount, times, flags: [PAST, ...flags] });
 export const fall = (): Op => ({ op: "attack", amount: 0, times: 1, flags: [FALL] });
 /** No cast takes it. `aside`: it comes beside what the foe is really doing, which is no attack. */
-export const over = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [OVER] });
+export const over = (amount: number, times = 1): Op => ({ op: "attack", amount, times, flags: [OVER] });
 export const aside = (amount: number, ...flags: string[]): Op => ({ op: "attack", amount, times: 1, flags: [...flags, OVER, ASIDE] });
 /** The bang that follows a fist: double where the fist broke her Shell. */
 export const bang = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [BANG] });
@@ -58,7 +58,7 @@ function nose(b: Beast): TraitDef[] {
   const times = typeof op.times === "number" && op.times > 1 ? (op.times === 2 ? ", twice" : `, ${op.times} times`) : "";
   const more = b.grows?.["lunge"] !== undefined || b.rules?.some((r) => r.is === "waits" || r.is === "buries" || r.is === "loads") === true;
   const past = op.flags?.includes(PAST) === true ? ", past Shell" : "";
-  return [{ id: "smells_moult", name: "Smells a moult", says: `If you moult while it is not attacking, it comes for you instead: ${b.lunge.name}, ${op.amount}${more ? " or more" : ""}${times}${past}.${b.moves.some(drawsBack) ? ` ${STAYS_DRAWN}` : ""}` }];
+  return [{ id: "smells_moult", name: "Smells a moult", says: `Moult while it is not attacking, and it comes for you: ${b.lunge.name}, ${op.amount}${more ? " or more" : ""}${times}${past}.` }];
 }
 
 /** The lunge. That of a foe which draws a blow back shows the blow that is still to come: whatever else it does that is no attack, it cannot smell her in. */

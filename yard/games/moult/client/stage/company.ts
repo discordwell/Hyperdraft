@@ -90,18 +90,18 @@ export type Seen = {
   readonly t: number;
 };
 
-/** A number over a figure: what it lost, what its Shell held, what it gained; the title of the rule it comes of, over it; how large it is, px, and since when, by the page's clock. */
+/** A number over a figure: what it lost, what its Shell held, what it gained; the sign of the rule it comes of, before it; how large it is, px, and since when, by the page's clock. */
 export type Struck = { readonly id: number; readonly who: FigureId; readonly how: "hit" | "held" | "guard" | "heal" | "might"; readonly n: number; readonly why?: string; readonly x: number; readonly y: number; readonly px: number; readonly t: number };
 /** Six is a Cut's, fourteen a Crusher's and twice as large; a hundred is a sight. */
 const sizeOf = (n: number): number => clamp(44 + 50 * Math.log(Math.max(1, n) / 6), 34, 210);
 const STANDS_MS = 700;
-/** One with words over it stands there till they are read. It holds nothing up. */
-const READ_MS = 1700;
+/** One that says by what rule it comes stands there a little longer. It holds nothing up. */
+const READ_MS = 1200;
 export const standsFor = (s: Pick<Struck, "why">): number => (s.why === undefined ? STANDS_MS : READ_MS);
-/** The words on a number, for its size: as large as they must be to be read, and no larger. */
-export const wordsOf = (px: number): number => clamp(px * 0.46, 14, 26);
-/** As it is written: the number, and what of hers or its own it is where its colour does not say. */
-export const written = (s: Pick<Struck, "how" | "n">): readonly [number: string, word: string] => [`${s.n < 0 ? "\u2212" : s.how === "hit" || s.how === "held" ? "" : "+"}${Math.abs(s.n)}`, s.how === "might" ? "Might" : ""];
+/** As it is written: the number, and after it the sign of what of its own rises, where its colour does not say. */
+export const written = (s: Pick<Struck, "how" | "n">): readonly [number: string, sign: string | null] => [`${s.n < 0 ? "\u2212" : s.how === "hit" || s.how === "held" ? "" : "+"}${Math.abs(s.n)}`, s.how === "might" ? "grit" : null];
+/** How large a sign beside a number is, a share of its size, and with what is between the two. */
+export const SIGNED = { px: 0.86, with: 1.02 } as const;
 /** None is smaller than this, on a desk and on a phone; and what one takes of the page, shares of its size: a figure's width, its height, and what is left about it. */
 const LEAST = [50, 30] as const, TAKES = { wide: 0.6, high: 0.86, about: 0.4 } as const;
 /** Where one goes that would lie over another: beside it and up, by its own width and height. */
@@ -1312,7 +1312,7 @@ export class Company {
   private feel(t: number, px: number, near: number, dir: number, x: number, y: number): void {
     if (!this.still && px > 0) this.table.push({ t, px, near, dir, x, y });
   }
-  /** The title of the rule that the next number comes of. */
+  /** The sign of the rule that the next number comes of. */
   private why: string | undefined;
   /** Says what it came to over whoever it is about, beside the last one while that still stands there. */
   private numbered(who: FigureId, how: Struck["how"], n: number, x?: number, y?: number): void {
@@ -1322,10 +1322,9 @@ export class Company {
     if (a === undefined || a.foe === MAN) return;
     const phone = this.sides[1] < 1000, px = Math.max(LEAST[phone ? 1 : 0], sizeOf(n) * (how === "hit" ? 1 : 0.75) * (phone ? 0.6 : 1));
     type Own = Pick<Struck, "px" | "n" | "how" | "why">;
-    const letters = (px: number, words: string): number => 0.5 * wordsOf(px) * words.length;
-    const wideOf = (s: Own): number => (([n, word]) => Math.max(s.px * TAKES.wide * n.length + letters(s.px, word), letters(s.px, s.why ?? "")) + s.px * TAKES.about)(written(s)), highOf = (s: Own): number => s.px * (TAKES.high + TAKES.about) + (s.why === undefined ? 0 : wordsOf(s.px));
+    const wideOf = (s: Own): number => (([n, sign]) => s.px * (TAKES.wide * n.length + SIGNED.with * ((sign === null ? 0 : 1) + (s.why === undefined ? 0 : 1)) + TAKES.about))(written(s)), highOf = (s: Own): number => s.px * (TAKES.high + TAKES.about);
     const there = this.numbers.filter((s) => this.clock - s.t < standsFor(s));
-    // Two that come of one rule have its title once.
+    // Two that come of one rule have its sign once.
     const why = there.some((s) => s.who === who && s.why === rule) ? undefined : rule, own: Own = { px, n, how, ...(why === undefined ? {} : { why }) }, w = wideOf(own), h = highOf(own);
     // Each stands clear of those that are still there, beside them or over them, and in the page.
     const x0 = x ?? a.x, y0 = y === undefined ? a.y - a.tall * 0.62 : y - 0.55 * px - 16, places = BESIDE.map(([u, v]) => ({ x: clamp(x0 + u * w, this.sides[0] + w / 2, this.sides[1] - w / 2), y: Math.max(h * 0.6, y0 + v * h) }));
@@ -2042,6 +2041,8 @@ export class Company {
     for (const id of this.order) {
       const a = this.actors.get(id);
       if (a === undefined || a.slid.t >= 1e15 || t >= a.slid.t + SLIDES_MS || t < a.slid.t) continue;
+      // Off the page he takes nothing along: Loy's health stood there with nobody over it, and was seen to run down to that of the shell he was getting into.
+      if (a.doing?.is === "enter" && t < a.doing.t) continue;
       const left = 1 - ease.both(part(t, a.slid.t, a.slid.t + SLIDES_MS));
       if (left > 0) out.set(id, { x: a.slid.from * left, y: (a.slid.up ?? 0) * left, left });
     }

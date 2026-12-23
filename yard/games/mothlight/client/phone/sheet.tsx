@@ -78,9 +78,11 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
           Back
         </button>
         {offer.deed !== undefined && (
-          <ActionButton actionKey={offer.k} className="go" control="sheet-deed" onPressed={() => { goes(); close(); }}>
-            <span className="ph-deed">{offer.deed}</span>
-          </ActionButton>
+          <span data-sheet-act="" style={{ display: "contents" }}>
+            <ActionButton actionKey={offer.k} className="go" control="sheet-deed" onPressed={() => { goes(); close(); }}>
+              <span className="ph-deed">{offer.deed}</span>
+            </ActionButton>
+          </span>
         )}
       </div>
     </div>,

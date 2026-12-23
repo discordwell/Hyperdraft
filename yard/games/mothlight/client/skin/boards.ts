@@ -100,11 +100,13 @@ const LAPS = 4;
 type Drawn = { readonly w: number; readonly h: number; readonly defs: string; readonly body: string; readonly left: string; readonly right: string };
 /**
  * It as a `background`: its two ends `end` px wide and what is between them as long as the button is, each a picture of its own,
- * a few px over one another, for the last px of a picture is half there and a line stood at every join. In nine pieces, as a `border-image`, a drawing lost some of them at some sizes of the page (Chrome, 2026-12-23).
+ * a few px over one another; an end thins out before its last px, where every ink of a picture is half there and the dark ones under
+ * the paint stood as a line at every join (seen 2026-12-23). In nine pieces, as a `border-image`, a drawing lost some of them at some sizes of the page (Chrome, 2026-12-23).
  */
 function ends({ w, h, defs, body, left, right }: Drawn, end: number): string {
-  const part = (x: number, wide: number, more: string): string => urlOf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} 0 ${wide} ${h}" preserveAspectRatio="none"><defs>${defs}</defs>${body}${more}</svg>`);
-  return `${part(0, end, left)} 0 0 / ${end}px 100% no-repeat, ${part(w - end, end, right)} 100% 0 / ${end}px 100% no-repeat, ${part(end - LAPS, w - 2 * (end - LAPS), "")} 50% 0 / calc(100% - ${2 * (end - LAPS)}px) 100% no-repeat`;
+  const part = (x: number, wide: number, drawn: string): string => urlOf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} 0 ${wide} ${h}" preserveAspectRatio="none"><defs>${defs}</defs>${drawn}</svg>`);
+  const thins = (from: number, to: number, more: string): string => `<linearGradient id="u" gradientUnits="userSpaceOnUse" x1="${from}" x2="${to}"><stop stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="v" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="url(#u)"/></mask><g mask="url(#v)">${body}${more}</g>`;
+  return `${part(0, end, thins(end - 2.5, end - 1, left))} 0 0 / ${end}px 100% no-repeat, ${part(w - end, end, thins(w - end + 2.5, w - end + 1, right))} 100% 0 / ${end}px 100% no-repeat, ${part(end - LAPS, w - 2 * (end - LAPS), body)} 50% 0 / calc(100% - ${2 * (end - LAPS)}px) 100% no-repeat`;
 }
 
 /** A name board: blue paint in a brass rim; or with a lamp behind it; or one that can't be pressed. */

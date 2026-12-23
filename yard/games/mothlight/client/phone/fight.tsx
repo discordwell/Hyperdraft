@@ -230,7 +230,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         )}
       </div>
 
-      {held !== null && <HeldCard key={held.uid} card={held} live={live(held)} rect={l.sheet} turns={l.turns} />}
+      {held !== null && <HeldCard key={held.uid} card={held} live={live(held)} rect={l.sheet} turns={l.turns} book={l.book} />}
       {ask !== null && <span role="status" data-words="prompt" className="ph-says display" style={at(l.asks)}>{ask}</span>}
       <Aim goes={(uid) => playsOf(m.legal, uid).map((x) => (x.target === null ? "stage" : enemyId(x.target)))} pip={l.columns[0]!.r} drop={() => send({ kind: "local", msg: { t: "drop" } })} />
       <DragLayer

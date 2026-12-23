@@ -10,6 +10,7 @@ import { game } from "../content/index.ts";
 import { PEOPLE } from "../content/people.ts";
 import { jarCards, jars } from "../content/potions.ts";
 import type { Begins, RoomData } from "../mechanics/beasts.ts";
+import { moreOf } from "../mechanics/beasts.ts";
 import { CAST, MAN, OPEN, SHELLS } from "../mechanics/beasts/loy.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Cost, EventDef, Gain } from "../mechanics/road.ts";
@@ -88,7 +89,7 @@ function shell(whole: Game, id: string): string[] {
     `**${d.name}**, ${regular} health${hard === null ? "" : `, ${hard} on Hard`}.`,
     ...(LEAVES[id] ?? []),
     describeEnemy(whole, d).sentences.map(plainSentence).join(" "),
-    ...traitLines(d), ...marksOf(id),
+    ...traitLines(d), ...moreOf(d).map((m) => `**${m.name}**: ${m.says}`), ...marksOf(id),
   ];
 }
 const end = (): OwnPart => ({
@@ -125,8 +126,8 @@ function opensPart(id: string): readonly OwnPart[] {
 
 /** What the site adds to a foe's page: its leaf at the head, how it opens where that is chance, and the marks it can wear at the foot. */
 export function foeParts(id: string): readonly OwnPart[] {
-  const marks = marksOf(id);
-  return [...leafPart(id), ...opensPart(id), ...(marks.length === 0 ? [] : [{ title: "Marks under it", lines: ["The numbers are those of one moment in a fight.", ...marks] }])];
+  const marks = marksOf(id), foe = content.enemies[id as never] as EnemyDef | undefined, more = foe === undefined ? [] : moreOf(foe);
+  return [...leafPart(id), ...(more.length === 0 ? [] : [{ title: "What else there is to it", lines: more.map((m) => `**${m.name}**: ${m.says}`) }]), ...opensPart(id), ...(marks.length === 0 ? [] : [{ title: "Marks under it", lines: ["The numbers are those of one moment in a fight.", ...marks] }])];
 }
 /** The leaf alone, as the page in the game has it too. */
 export const leafPart = (id: string): readonly OwnPart[] => (LEAVES[id] === undefined ? [] : [{ title: "From the bestiary", lines: LEAVES[id], place: "first" }]);

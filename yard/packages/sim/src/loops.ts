@@ -29,7 +29,7 @@ type Numbers = Readonly<Record<string, number>>;
  * How a turn went on: it was `over`; it went round and added nothing (`idle`); it still added at the last (`endless`); it
  * came round STOPPED times at no cost until a rule of the game's own stopped it (`stopped`: moult's 30 moults a turn); or
  * its last move sets off one play after another and never comes to an end (`chain`). Or each round costs health, and before
- * that is gone the foes have lost more than the first boss has (`bought`; Only Skating had three, 2026-12-23).
+ * that is gone the foes have lost more than the first boss has, or than any has where a round costs more each time and so ends by itself (`bought`; Only Skating had three, 2026-12-23).
  */
 type How = "over" | "idle" | "endless" | "stopped" | "chain" | "bought";
 type Walk = { readonly start: GameState; readonly end: GameState; readonly moves: readonly Action[]; readonly kinds: readonly string[]; readonly how: How };
@@ -96,6 +96,13 @@ function makeAll(es: EncSim, a: Action): void {
   for (let k = 0; k < 40 && es.enc.pending !== null; k++) make(es, movesOf(es)[0]!);
 }
 const kindOf = (es: EncSim, a: Action): string => (a.t === "play" ? `${es.run.deck[a.card]!.card}${es.run.deck[a.card]!.tier > 0 ? "+" : ""}` : a.t === "mech" ? `act ${a.id} ${a.payload}` : a.t);
+
+/** What a round of `n` moves costs, over the first fourth of them and over the last: it may grow, or fall due every third round only. `health`: hers before the first of them and after each move. */
+function prices(health: readonly number[], n: number): readonly [number, number] {
+  const laps = Math.floor((health.length - 1) / n), some = Math.ceil(laps / 4);
+  const cost = (at: number): number => Math.max(1, Math.round((health[at]! - health[at + some * n]!) / some));
+  return [cost(0), cost(health.length - 1 - some * n)];
+}
 
 /** After how many moves (`n`) the same moves come again, in any order, and from which move on; null where they never do. */
 function lapOf(kinds: readonly string[]): { readonly n: number; readonly from: number } | null {
@@ -322,11 +329,16 @@ export class LoopFinder {
       stood.push(() => (has ??= this.numbers(then)));
     };
     const adds = (): boolean => this.adds(stood.slice(-3).map((has) => has()));
-    /** The turn as it stood before the last move that costs health, and after how many moves; and whether the rounds are paid for so, and do damage each time. */
+    /** The turn as it stood before the last move that cost health, and after how many moves; whether the rounds are paid for so, and do damage each time; and her health after each move. */
     let [before, paid]: [{ readonly state: GameState; readonly n: number } | null, boolean] = [null, false];
+    const health = [state.run.hp];
     const buys = (): boolean => before !== null && stood.slice(-3).every((has, i, all) => i === 0 || (has()[ENDS] ?? 0) > (all[i - 1]!()[ENDS] ?? 0));
     const bought = (how: How): Walk => {
-      if (before === null || lapOf(kinds.slice(0, before.n)) === null || (this.numbers(before.state)[ENDS] ?? 0) <= (this.bosses[0]?.hp ?? Infinity)) return told(how);
+      const lap = before === null ? null : lapOf(kinds.slice(0, before.n));
+      if (before === null || lap === null) return told(how);
+      const [first, last] = prices(health.slice(lap.from, before.n + 1), lap.n);
+      const need = last > first ? Math.max(...this.bosses.map((b) => b.hp)) : (this.bosses[0]?.hp ?? Infinity);
+      if ((this.numbers(before.state)[ENDS] ?? 0) <= need) return told(how);
       return { ...told("bought", before.n), end: before.state };
     };
     /** What each move left her with: energy, cards, and what is on her. */
@@ -366,7 +378,7 @@ export class LoopFinder {
       const { a, kind } = best;
       const hp = state.run.hp;
       if (a.t === "mech") seen.add(nodeKey(es));
-      if (dear.has(kind)) before = { state: cloneState(state), n: moves.length };
+      const stand = dear.has(kind) ? { state: cloneState(state), n: moves.length } : null;
       moves.push(a);
       kinds.push(kind);
       try {
@@ -376,6 +388,8 @@ export class LoopFinder {
         throw x;
       }
       if (es.enc.turnState.played >= LIMIT) return told("chain");
+      health.push(state.run.hp);
+      if (state.run.hp < hp && stand !== null) before = stand;
       if (es.enc.outcome !== null || state.run.hp <= 0 || es.enc.turn !== turn) return bought("over");
       if (a.t === "mech" && seen.has(nodeKey(es))) idle.add(kind);
       if (state.run.hp < hp) dear.add(kind);
@@ -526,13 +540,10 @@ export class LoopFinder {
     }
     const [x, y, last, end] = [from + n, from + 3 * n, moves.length - 4 * n, moves.length].map((i) => this.numbers(stood[i]!)) as [Numbers, Numbers, Numbers, Numbers];
     if (how === "bought") {
-      const [laps, did] = [(moves.length - from) / n, end[ENDS]!];
+      const did = end[ENDS]!;
       const beats = this.bosses.filter((b) => b.hp < did).reduce((a, b) => (b.hp > a.hp ? b : a));
-      // What a round costs over the first and over the last fourth of them: it may grow, or fall due every third round only.
-      const some = Math.ceil(laps / 4);
-      const cost = (i: number): number => Math.max(1, Math.round((this.numbers(stood[i]!)["health"]! - this.numbers(stood[i + some * n]!)["health"]!) / some));
-      const pays = [...new Set([cost(from), cost(moves.length - some * n)])].join(" to ");
-      return { ...told, round: counted(names.slice(-n).filter((x) => x !== "")), adds: [`${pays} health`, `${Math.round(did)} damage`, `the boss of act ${beats.act} on Hard (${beats.hp})`], times: Math.floor(laps) };
+      const pays = [...new Set(prices(stood.slice(from).map((x) => x.run.hp), n))].join(" to ");
+      return { ...told, round: counted(names.slice(-n).filter((x) => x !== "")), adds: [`${pays} health`, `${Math.round(did)} damage`, `the boss of act ${beats.act} on Hard (${beats.hp})`], times: Math.floor((moves.length - from) / n) };
     }
     if (!this.adds([y, last, end])) return null;
     const adds = [...new Set([ENDS, TOOK, ...Object.keys(end)])].flatMap((k) => {
