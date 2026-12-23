@@ -6,6 +6,7 @@ import type { Bout } from './fight';
 import { ringOf, type Layout } from './layout';
 import { coatOf } from './paint/coats';
 import type { Breed, CatCard, PlaceName, Who } from './types';
+import { growlsAt } from './wait';
 
 /** Where in the room something is heard: a little to its side. */
 export const panOf = (x: number, at: Layout) => ((x / at.W) * 2 - 1) * 0.6;
@@ -27,6 +28,7 @@ export function fightScene(room: Element | null, bout: Bout, at: Layout, { best,
   const pan = panOf(mid, at), theirs = winner === 'foe';
   const on = still() ? 0.0004 : 0.001; // where nothing moves it is decided sooner, and is heard in the same order
   const heard: Parameters<typeof say>[] = [];
+  if (bout.met > 200) heard.push(['growl', { pan: panOf(from.x, at), theirs, gain: 2 }]);
   heard.push(['crouch', { after: bout.met * on, pan: panOf(from.x, at), theirs }]);
   heard.push([breed === 'sneaky' ? 'slink' : 'swipe', { after: Math.max(0, bout.hits[0] * on - (breed === 'sneaky' ? 0.48 : 0.11)), pan, theirs, gain: -4 + 4 * hard }]);
   bout.hits.forEach((ms, i) => {
@@ -58,6 +60,17 @@ export function fightScene(room: Element | null, bout: Bout, at: Layout, { best,
     off = true;
     clearTimeout(timer);
   };
+}
+
+/** They are asked who comes to meet it. It growls, each time a little higher and sooner than before, and at every growl all of them behind the hedge duck alike: nobody is told who it will be, or whether anybody can. What comes back calls it off. */
+export function waitScene(act: HTMLElement, { x, who }: { x: number; who: Who }, at: Layout, pace: number): () => void {
+  const room = act.closest('.cats'), px = at.k * at.s;
+  const timers = growlsAt(pace).map((ms, i) => setTimeout(() => {
+    say('growl', { pan: panOf(x, at), theirs: who === 'foe', pitch: 1.4 * i, gain: -3 + i });
+    moves(act.querySelector('.cats-cat'), [0, 1.6, -1.6, 1.4, -1.2, 0.8, 0].map((n) => ({ transform: `translateX(${n * px}px)` })), 240);
+    if (who === 'you') room?.querySelectorAll('.cats-ears, .cats-thing[data-where=ears] .cats-act').forEach((one) => moves(one, [{ transform: 'none' }, { transform: `translateY(${(11 + i * 2) * px}px)`, offset: 0.3 }, { transform: 'none' }], 320, { easing: 'ease-out' }));
+  }, ms));
+  return () => timers.forEach(clearTimeout);
 }
 
 interface Down { x: number; y: number; who: Who; where: 'hand' | 'sill' | 'house' | 'ears' | 'gone'; place?: PlaceName; card: CatCard | undefined }
@@ -121,9 +134,11 @@ export function outOfBasket(thing: HTMLElement, at: Layout): Animation | null {
   }), 330 + Math.abs(x) * 0.12, { delay, fill: 'backwards', easing: 'cubic-bezier(.35,.1,.6,1)' });
 }
 
+/** So much of its way over the hedge one of theirs looks out first. */
+export const LOOKS = 0.38;
 /** One of theirs looks over the hedge and jumps onto the sill, growing on the way; `springs` is called as it lets go of the hedge. */
 export function overHedge(thing: HTMLElement, at: Layout, ms: number, springs: () => void): Animation | null {
-  const { hedge, ears, stand: { foe }, standU, k, s } = at, [cx, cy] = [thing.offsetLeft + thing.offsetWidth / 2, thing.offsetTop + thing.offsetHeight / 2], small = (ears.u * 1.3) / standU, x = ears.x - ears.w * 0.3, LOOKS = 0.38;
+  const { hedge, ears, stand: { foe }, standU, k, s } = at, [cx, cy] = [thing.offsetLeft + thing.offsetWidth / 2, thing.offsetTop + thing.offsetHeight / 2], small = (ears.u * 1.3) / standU, x = ears.x - ears.w * 0.3;
   /** With its feet there, and so large. */
   const stands = (fx: number, fy: number, size: number, zIndex: number, more: Keyframe = {}): Keyframe => ({ translate: `${(fx - cx - size * (foe.x - cx)).toFixed(1)}px ${(fy - cy - size * (foe.y - cy)).toFixed(1)}px`, scale: size.toFixed(3), zIndex, ...more });
   const up = hedge.y + hedge.h * 0.35, high = 70 * k * s;

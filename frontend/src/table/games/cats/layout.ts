@@ -62,8 +62,8 @@ export interface Layout {
   standU: number;
   /** What the trick is about, between them. */
   stake: Area;
-  /** What the two cats say of themselves. */
-  words: Record<Who, Area>;
+  /** What the two cats say of themselves; `mid`: what theirs does as it comes to meet yours, between the two or under them. */
+  words: Record<Who | 'mid', Area>;
   /** Who of theirs may answer you, while nobody of theirs sits on the sill; and who may lie under the blanket. */
   rivals: Record<'open' | 'covered', Area>;
   tag: number;
@@ -102,7 +102,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       bowl: { x: X(236), y: 640 + more * 0.7, w: 176 },
       head: { x: X(1322), y: 232 + more * 0.3, u: 1.32 },
       shelf: { x: X(1322), y: 232 + more * 0.3, w: 226 },
-      score: { x: X(1560), y: 176 + more * 0.3, h: 104 },
+      score: { x: X(1508), y: 176 + more * 0.3, h: 104 },
       rule: { x: X(1452), y: 262 + more * 0.3, w: 236, h: 84 },
       signs: { couch: { x: X(1449), y: 652 + more * 0.8 }, sunbeam: { x: X(560), y: 500 + more * 0.45 }, bowl: { x: X(236), y: 616 + more * 0.7 } },
       sign: 44,
@@ -118,10 +118,10 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       beam: [[X(556), 150], [X(716), 150], [X(800), 266], [X(552), 266]],
       beamFrom: 0.36,
       bowl: { x: X(938), y: 232, w: 104 },
-      head: { x: X(612), y: 104, u: 0.62 },
-      shelf: { x: X(612), y: 104, w: 108 },
-      score: { x: X(712), y: 78, h: 56 },
-      rule: { x: X(800), y: 42, w: 246, h: 60 },
+      head: { x: X(572), y: 104, u: 0.62 },
+      shelf: { x: X(572), y: 104, w: 108 },
+      score: { x: X(664), y: 78, h: 56 },
+      rule: { x: X(812), y: 42, w: 236, h: 60 },
       signs: { couch: { x: X(363), y: 236 }, sunbeam: { x: X(588), y: 168 }, bowl: { x: X(938), y: 216 } },
       sign: 32,
       touch: {
@@ -137,7 +137,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     stand: { foe: { x: X(262), y: 428 + more * 0.45 }, you: { x: X(1004), y: 428 + more * 0.45 } },
     standU: 1.42,
     stake: { x: X(538), y: 304 + more * 0.3, w: 190, h: 118 },
-    words: { foe: { x: X(346), y: 312 + more * 0.45, w: 196, h: 104 }, you: { x: X(724), y: 312 + more * 0.45, w: 196, h: 104 } },
+    words: { foe: { x: X(346), y: 312 + more * 0.45, w: 196, h: 104 }, you: { x: X(724), y: 312 + more * 0.45, w: 196, h: 104 }, mid: { x: X(539), y: 312 + more * 0.45, w: 188, h: 104 } },
     rivals: { open: { x: X(158), y: 290 + more * 0.45, w: 366, h: 126 }, covered: { x: X(368), y: 290 + more * 0.45, w: 196, h: 126 } },
     tag: 25,
     basket: { x: X(118), y: H - 18, w: 158 },
@@ -179,9 +179,9 @@ function small(H: number): Omit<Layout, 's'> {
       beam: [[166, 78], [222, 78], [262, 142], [164, 142]],
       beamFrom: 0.36,
       bowl: { x: 316, y: 123, w: 56 },
-      head: { x: 176, y: 54, u: 0.42 },
-      shelf: { x: 176, y: 54, w: 50 },
-      score: { x: 220, y: 38, h: 33 },
+      head: { x: 166, y: 54, u: 0.42 },
+      shelf: { x: 166, y: 54, w: 50 },
+      score: { x: 208, y: 38, h: 33 },
       rule: { x: 266, y: 14, w: 99, h: 42 },
       signs: { couch: { x: 91, y: 127 }, sunbeam: { x: 186, y: 91 }, bowl: { x: 316, y: 115 } },
       sign: 19,
@@ -198,7 +198,7 @@ function small(H: number): Omit<Layout, 's'> {
     stand: { foe: { x: 58, y: sill }, you: { x: 330, y: sill } },
     standU: 0.92,
     stake: { x: 112, y: 172 + top * 0.6, w: 166, h: 86 + top * 0.4 },
-    words: { foe: { x: 4, y: sill + 14, w: 188, h: 48 }, you: { x: 198, y: sill + 16, w: 188, h: 48 } },
+    words: { foe: { x: 4, y: sill + 14, w: 188, h: 48 }, you: { x: 198, y: sill + 16, w: 188, h: 48 }, mid: { x: 101, y: sill + 14, w: 188, h: 48 } },
     rivals: { open: { x: 16, y: sill - 98, w: 122, h: 92 }, covered: { x: 4, y: sill + 12, w: 188, h: 48 } },
     tag: 15,
     basket: { x: 44, y: H - 8, w: 68 },

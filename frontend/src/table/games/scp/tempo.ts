@@ -18,12 +18,14 @@ export const SLAM_MS = 190;
 /** The curtain: it comes up from where it hangs, holds, tears. `bars`: the shutters fall on what is locked up; `ashes`: the cards catch fire; `lunges`: 47% of `scp-looms`. */
 export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, ashes: 860, lunges: 1400 } as const;
 
+const CORRIDOR = '.scp-hall, .scp-world, .scp-scene > .scp-stage';
+export const HOUSE = '.scp-dive';
 /** Everything there shakes under a blow, `after` ms: down and back, less each time. */
-export function shake(from: Element | null, weight: number, after = 0): void {
+export function shake(from: Element | null, weight: number, after = 0, where = CORRIDOR): void {
   if (!weight || still()) return;
   const board = from?.closest('.scp');
   const d = 9 * weight;
-  for (const el of board?.querySelectorAll<HTMLElement>('.scp-hall, .scp-world, .scp-scene > .scp-stage') ?? []) {
+  for (const el of board?.querySelectorAll<HTMLElement>(where) ?? []) {
     el.animate?.([ // a hair larger, so that no edge shows
       { transform: 'none' }, { transform: `translate(${d * 0.35}px, ${d}px) scale(1.014)`, offset: 0.12 }, { transform: `translate(${-d * 0.4}px, ${-d * 0.5}px) scale(1.014)`, offset: 0.36 },
       { transform: `translate(${d * 0.15}px, ${d * 0.25}px) scale(1.007)`, offset: 0.62 }, { transform: 'none' },

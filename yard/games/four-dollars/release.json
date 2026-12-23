@@ -1,14 +1,14 @@
 {
- "commit": "8dab8aec46dda2f22ccb6631fcf98081ffb527cf",
+ "commit": "b02f82889d8a59882ab119a1f9f9aa0a2aecf51c",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T14:36:18Z",
+ "moved": "2026-12-23T16:32:24Z",
  "news": {
-  "said": "Cards leave one by one",
-  "at": "2026-12-23T14:36:18Z"
+  "said": "Newcomers act as they step in",
+  "at": "2026-12-23T16:32:24Z"
  }
 }

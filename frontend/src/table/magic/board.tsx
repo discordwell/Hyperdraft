@@ -490,7 +490,7 @@ function asked({ board, table, card }: Play<MagicBoard>): ReactNode {
   const ends = table.moves.filter((m) => m.placement !== null && m.placement in TO);
   if (ends.length) return <LookedAt moves={ends} />;
   return (
-    <div className="mx-asked" data-kind={ask.kind}>
+    <div className="mx-asked" data-asks="" data-kind={ask.kind}>
       {source && <span className="mx-asked-from" data-look={ask.source!}><Painting art={drawn(source.art)} width={90} /></span>}
       <div>
         {!!ask.prompt && <p>{withSigns(asking(ask.prompt, source?.text))}{(ask.most ?? 1) > 1 && ask.kind === 'target' && <Count of={ask.most!} got={ask.picked.length} />}</p>}

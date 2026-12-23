@@ -124,6 +124,13 @@
 .yg-grit i { position: absolute; will-change: transform, opacity; }
 .yg-puff { border-radius: 50%; background: radial-gradient(closest-side at 44% 36%, #fffaf0 0 30%, #f0e3c8 62%, transparent) , radial-gradient(closest-side, rgb(190 166 126 / .9) 60%, transparent); }
 .yg-ray { border-radius: 9px; background: linear-gradient(transparent, #fff8d8 30%, #ffd873 80%, transparent); }
+/* one of 2500 and more comes down (towers.ts) */
+.yg-nightfall { position: absolute; inset: 0; z-index: -3; background: rgb(22 18 56 / .5); pointer-events: none; }
+.yg-looms { position: absolute; z-index: -1; inset: 22% -8% -12%; border-radius: 50%; background: radial-gradient(closest-side, rgb(16 12 40 / .82) 40%, rgb(16 12 40 / .5) 72%, transparent); pointer-events: none; }
+.yg-split { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.yg-eye { position: absolute; z-index: 1; aspect-ratio: 200 / 124; transform-origin: 50% 50%; pointer-events: none; }
+.yg-eye svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.yg-lash { position: fixed; z-index: 1; transform-origin: 0 50%; background: linear-gradient(#ff8a5c, #d8202f 38%, #7d1026); clip-path: polygon(0 0, 12% 22%, 88% 30%, 100% 0, 100% 100%, 87% 72%, 13% 78%, 0 100%); pointer-events: none; }
 .yg-shard { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; }
 
 /* ---- a turn begins */
@@ -171,7 +178,7 @@
 .yg-stance { position: absolute !important; z-index: 10; display: grid; justify-items: center; gap: .1em; padding: calc(14 * var(--s)) calc(18 * var(--s)); transform: translate(-50%, 0); font: 400 calc(46 * var(--s))/1 Nib, var(--t-font); }
 .yg-stance.t-place::after { inset: calc(5 * var(--s)); border: 0; border-radius: 0; z-index: -1; background: #ffe2a0; box-shadow: inset 0 0 0 calc(4 * var(--s)) var(--yg-gold), 0 .1em .3em rgb(20 20 50 / .4); opacity: 1; }
 .yg-stance.t-place[data-aimed]::after { background: var(--yg-gold); }
-.yg-stance small { color: var(--yg-ink); font: 600 max(13px, calc(18 * var(--s)))/1.1 var(--t-font); }
+.yg-stance small { color: var(--yg-ink); font: 400 max(14px, calc(21 * var(--s)))/1 Nib, var(--t-font); text-transform: uppercase; }
 
 /* ---- life, painted on the floor */
 .yg-life { position: absolute; z-index: -1; pointer-events: none; }
@@ -191,7 +198,7 @@
 .yg-danger { position: absolute; left: 3%; bottom: 102%; font-size: calc(40 * var(--s)); pointer-events: auto; }
 .yg-life[data-side=foe] .yg-danger { top: 108%; bottom: auto; }
 .yg-danger.yg-late { animation: yg-in .2s .5s backwards; } /* the one who struck is home again first */
-.yg-danger small { margin-left: .5em; font: 600 max(12px, .4em)/1 var(--t-font); }
+.yg-danger small { margin-left: .5em; padding-top: .12em; font: 400 max(13px, .47em)/1 Nib, var(--t-font); text-transform: uppercase; }
 .yg-danger .t-stat[data-change] .t-now { opacity: .5; }
 .yg-danger .t-then { position: static; translate: none; margin-left: .25em; padding: .06em .2em 0; transform: none; }
 .yg-spared { position: absolute; right: 0; top: 0; color: var(--yg-blue); font-size: calc(40 * var(--s)); }
@@ -446,12 +453,12 @@
 .yg-asks { position: absolute; left: 50%; bottom: calc(224 * var(--s)); z-index: 17; display: flex; align-items: center; gap: .7em; transform: translateX(-50%); white-space: nowrap; }
 
 /* ---- their cards nobody has seen */
-.yg-unknown { display: grid; gap: 16px; }
+.yg-unknown { display: flex; flex-wrap: wrap; gap: 18px 40px; width: min(1180px, calc(100vw - 60px)); } @media (max-width: 700px) { .t-table .yg-unknown { gap: 14px; width: 100%; } .t-table .yg-unknown figure { width: 98px; } }
 .yg-unknown h3 { display: flex; gap: 8px; font-size: 16px; }
 .yg-unknown h3 span { opacity: .6; }
-.yg-unknown section > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px 10px; padding-top: 8px; }
-.yg-unknown figure { margin: 0; }
-.yg-unknown figcaption { padding-top: 5px; font-size: 12.5px; line-height: 1.15; text-align: center; }
+.yg-unknown section > div { display: flex; flex-wrap: wrap; gap: 12px 10px; padding-top: 8px; }
+.yg-unknown figure { width: 104px; margin: 0; }
+.yg-unknown figcaption { padding-top: 5px; font-size: 14px; line-height: 1.12; text-align: center; }
 .yg-tile { --front: #7d3640; --cut: rgb(0 0 0 / .3); position: relative; display: block; aspect-ratio: 1.1; background: #9c4b55; }
 .yg-tile[data-tone=spell] { background: #259c97; }
 .yg-tile[data-tone=trap] { background: #7d3479; }
@@ -467,7 +474,7 @@
 .t-table:has(.yg-door) .t-start { border-radius: 0; font: 400 34px/1 Nib, var(--t-display); text-transform: uppercase; box-shadow: 0 9px 0 #131f52, 0 16px 14px rgb(20 20 50 / .4); }
 .t-table:has(.yg-door) .t-start:active { transform: translateY(6px); }
 .t-table:has(.yg) .t-strip-name { padding-top: 3px; font: 400 20px/1 Nib, var(--t-display); text-transform: uppercase; }
-@media (max-width: 700px) { .t-table:has(.yg) .t-strip-name { font-size: 16px; } }
+@media (max-width: 700px) { .t-table:has(.yg) .t-strip-name { font-size: 14.5px; } }
 .t-table:has(.yg) .t-note { padding: .5em .8em .36em; border-radius: 0; background: #f3ecdf; color: #1c2140; font: 400 21px/1.1 Nib, var(--t-font); text-transform: uppercase; box-shadow: inset 0 0 0 1px #fffaf0, 0 6px 0 #cabda8, 0 12px 12px rgb(20 20 50 / .38); }
 .t-table:has(.yg-door) .t-level .t-button:not([aria-checked=true]) { background: rgb(247 241 227 / .16); color: #f7f1e3; }
 .t-table:has(.yg-door) :is(.t-seat-face, .t-seat-deck) { border-radius: 3px; }
@@ -560,8 +567,8 @@
 .yg-ruin i { position: absolute; left: 0; right: 0; top: 0; height: var(--water); background: rgb(16 18 48 / .42); }
 .yg-ruin[data-side=you] i { top: var(--water); bottom: 0; height: auto; }
 .yg-ruin svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.yg-ruin path { fill: #120f1f; }
-.yg-ruin .yg-ruin-light { fill: rgb(255 246 228 / .6); transform: translate(1px, 1.6px); }
+.yg-ruin path, .yg-split path { fill: #120f1f; }
+.yg-ruin .yg-ruin-light, .yg-split .yg-ruin-light { fill: rgb(255 246 228 / .6); transform: translate(1px, 1.6px); }
 .yg-ruin[data-shown] i { animation: yg-in .7s .1s both; }
 .yg-ruin[data-shown] svg { animation: yg-splits .55s cubic-bezier(.2, .7, .4, 1) both; }
 .yg-court:has(> .yg-ruin[data-shown]) { animation: yg-jolt .34s; }

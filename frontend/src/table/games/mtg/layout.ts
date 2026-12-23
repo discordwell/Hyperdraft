@@ -27,7 +27,12 @@ export interface Layout {
   row: Two<Row>;
   /** The same while a fight fills the middle. */
   aside: Two<Row>;
-  lane: { from: number; to: number; most: number; top: number; foot: number; foe: number; you: number; k: number; few: number; tall: number; short: [number, number, number] };
+  lane: { from: number; to: number; most: number; top: number; foot: number; foe: number; you: number; k: number; few: number; tall: number; short: [number, number, number];
+    /** What changes when two ranks stand behind it: the banners are shorter. */
+    deep?: { foot: number; foe: number; you: number; tall: number } };
+  /** Where there is room beside the banners nobody is smaller in a fight than out of it: from the flag to the piles; how far an attacker steps forward,
+   *  and the foot of its banner while the attack is laid out; how tall one may be whom nobody blocks, and the largest scale of both. */
+  wide?: { x0: number; x1: number; steps: number; foot: number; free: number; few: number };
   stack: Foot & { k: number };
   hand: Foot & { card: number; low: number };
 }
@@ -40,6 +45,8 @@ export interface Row {
   /** While there is room for it they stand as large as this, but no higher than so many units. */
   few?: number;
   tall?: number;
+  /** From, to, when there are more than find room. */
+  crowd?: [number, number];
 }
 
 function desk(w: number, h: number): Layout {
@@ -53,8 +60,9 @@ function desk(w: number, h: number): Layout {
     piles: { foe: { y: 22, w: 62 }, you: { y: H - 372, w: 62 } },
     backs: { x: mid, y: 0, w: 50 },
     row: { foe: { x0: mid - 440, x1: mid + 440, y: 262, rise: 108, k: 0.93, few: 1.3, tall: 240 }, you: { x0: mid - 446, x1: mid + 446, y: H - 281, rise: 116, k: 1, few: 1.45, tall: H - 281 - 348 } },
-    aside: { foe: { x0: mid - 440, x1: mid + 440, y: 164, rise: 0, k: 0.54 }, you: { x0: mid - 460, x1: mid + 460, y: H - 138, rise: 0, k: 0.5 } },
+    aside: { foe: { x0: mid - 440, x1: mid + 440, y: 164, rise: 0, k: 0.54 }, you: { x0: mid - 460, x1: mid + 460, y: H - 166, rise: 0, k: 0.5, crowd: [58, W - 326] } },
     lane: { from: mid - 505, to: mid + 505, most: 330, top: 200, foot: H - 238, foe: 396, you: H - 282, k: 0.88, few: 1.2, tall: 214, short: [290, 520, 474] },
+    wide: { x0: 262, x1: W - 184, steps: 66, foot: 596, free: 240, few: 1.45 },
     stack: { x: mid, y: 414, k: 0.86 },
     hand: { x: mid, y: H - 4, card: 152, low: 128 },
   };
@@ -71,8 +79,8 @@ function phone(w: number, h: number): Layout {
     piles: { foe: { y: 44, w: 24 }, you: { y: H - 234, w: 24 } },
     backs: { x: 352, y: 0, w: 22 },
     row: { foe: { x0: 6, x1: 384, y: at(240), rise: 92 * f, k: 0.48 * k, few: 0.72 * k, tall: 150 * f }, you: { x0: 6, x1: 384, y: at(531), rise: 104 * f, k: 0.54 * k, few: 0.78 * k, tall: 150 * f } },
-    aside: { foe: { x0: 90, x1: 384, y: at(118), rise: 0, k: 0.3 * k }, you: { x0: 6, x1: 384, y: at(552), rise: 0, k: 0.36 * k } },
-    lane: { from: 6, to: 384, most: 180, top: at(148), foot: at(470), foe: at(258), you: at(430), k: 0.5 * k, few: 0.66 * k, tall: 116 * f, short: [at(256), at(384), at(362)] },
+    aside: { foe: { x0: 90, x1: 384, y: at(118), rise: 0, k: 0.3 * k, crowd: [6, 384] }, you: { x0: 6, x1: 384, y: at(546), rise: 78 * f, k: 0.36 * k } },
+    lane: { from: 6, to: 384, most: 180, top: at(148), foot: at(470), foe: at(258), you: at(430), k: 0.5 * k, few: 0.66 * k, tall: 116 * f, short: [at(256), at(384), at(362)], deep: { foot: at(404), foe: at(232), you: at(366), tall: 84 * f } },
     stack: { x: 195, y: at(334), k: 0.54 },
     hand: { x: 195, y: H - 54, card: 90, low: 0 },
   };
@@ -88,25 +96,32 @@ export interface Body {
   /** Its picture at full size. */
   w: number;
   h: number;
-  /** What its numbers and signs need, at least. */
+  /** How far over its foot it flies, however large it is; `h` counts it in. */
+  air?: number;
+  /** What its numbers and signs need, at least; and the numbers alone, where they stand so close that the signs go under them. */
   tag: number;
+  bare: number;
 }
 export interface Spot extends Foot {
   k: number;
   z: number;
   /** How wide its name may be. */
   room?: number;
+  /** The signs are under its numbers and not beside them. */
+  bare?: boolean;
 }
 
 /** How close they stand, as a part of their width with the cloth they are sewn on: apart, or at the worst one a little before the other. */
 const APART = 1.08, SQUEEZE = 0.8, CLOTH = 20;
 const BEHIND = 17;
+const HEM = 8; // the cloth round a head
 
 /** Side by side in the order they came, so that nobody changes places when one leaves. */
 export function line(list: Body[], { x0, x1, y, k: most, few = most, tall = y }: Row, z: number, step: number): { k: number; spots: [string, Spot][] } {
   let k = Math.max(few, most), close = APART;
-  const room = x1 - x0, high = (b: Body) => Math.min(k, Math.max(Math.min(k, most), tall / b.h), y / b.h); // its head stays on the board
-  const own = (b: Body) => Math.max((b.w + CLOTH) * close * high(b) + (b.ids.length - 1) * BEHIND, b.tag);
+  const room = x1 - x0, high = (b: Body) => Math.min(k, Math.max(Math.min(k, most), tall / b.h), (y - (b.air ?? 0) - HEM) / (b.h - (b.air ?? 0))); // its head stays on the board
+  const all = (of: 'tag' | 'bare') => list.reduce((sum, b) => sum + b[of], 0), bare = all('tag') > room, says = bare ? Math.min(1, room / all('bare')) : 1; // what is written makes nobody smaller
+  const own = (b: Body) => Math.max((b.w + CLOTH) * close * high(b) + (b.ids.length - 1) * BEHIND, bare ? b.bare * says : b.tag);
   const wide = () => list.reduce((sum, b) => sum + own(b), 0);
   while (k > most * 0.34 && wide() > room) {
     if (k <= most && close > SQUEEZE) close -= 0.02;
@@ -118,17 +133,21 @@ export function line(list: Body[], { x0, x1, y, k: most, few = most, tall = y }:
     const w = own(b) * fit;
     b.ids.forEach((id, n) => {
       const back = b.ids.length - 1 - n;
-      spots.push([id, { x: x + w / 2 + (n - (b.ids.length - 1) / 2) * BEHIND * fit, y: y + (i % 2 ? step : 0) - back * 5, k: high(b), z: z + (i % 2) + (b.h < 180 ? 2 : 0) - back * 0.1, room: list.length > 1 ? w : room }]);
+      spots.push([id, { x: x + w / 2 + (n - (b.ids.length - 1) / 2) * BEHIND * fit, y: y + (i % 2 ? step : 0) - back * 5, k: high(b), z: z + (i % 2) + (b.h < 180 ? 2 : 0) - back * 0.1, room: list.length > 1 ? w : room, bare }]);
     });
     x += w;
   });
   return { k: k * fit, spots };
 }
 
-/** One rank while they are large in it; two when that leaves them larger. */
+/** Whether they stand in two ranks: one rank while they are large in it. */
+const deep = (list: Body[], row: Row, one: number): boolean => list.length > 3 && row.rise > 0 && one <= row.k * 0.72;
+export const inTwo = (list: Body[], row: Row): boolean => deep(list, row, line(list, row, 10, 0).k);
+/** One rank, or two when that leaves them larger. */
 export function rows(list: Body[], row: Row, step: number): [string, Spot][] {
-  const one = line(list, row, 10, step);
-  if (list.length < 4 || !row.rise || one.k > row.k * 0.72) return one.spots;
+  let one = line(list, row, 10, step);
+  if (row.crowd && (one.k < row.k || one.spots[0]?.[1].bare)) one = line(list, { ...row, x0: row.crowd[0], x1: row.crowd[1] }, 10, step);
+  if (!deep(list, row, one.k)) return one.spots;
   const tall = [...list].sort((a, b) => b.h - a.h || list.indexOf(a) - list.indexOf(b)), half = Math.floor(list.length / 2), back = new Set(tall.slice(0, half));
   const far = line(list.filter((b) => back.has(b)), { ...row, x0: row.x0 + 20, x1: row.x1 - 20, y: row.y - row.rise, k: row.k * 0.74 }, 8, 0);
   const near = line(list.filter((b) => !back.has(b)), { ...row, k: row.k * 0.78 }, 16, 0);
@@ -145,6 +164,31 @@ export function banners(l: Layout, blockers: number[]): { x: number; w: number }
     x += w;
     return { x: at, w: w - (l.phone ? 6 : Math.min(26, w * 0.14)) };
   });
+}
+
+const GAP = 26;
+/** The same where there is room: each as wide as who fights on it needs. */
+export function abreast(l: Layout, wants: number[]): { x: number; w: number }[] {
+  const all = wants.reduce((sum, w) => sum + w + GAP, 0), fit = Math.min(1, (l.lane.to - l.lane.from) / Math.max(1, all));
+  let x = (l.lane.from + l.lane.to) / 2 - (all * fit) / 2;
+  return wants.map((want) => {
+    const w = (want + GAP) * fit, at = x + w / 2;
+    x += w;
+    return { x: at, w: w - GAP * fit };
+  });
+}
+
+/** Those who stay out of a fight stand where they stood, to the left and to the right of its banners (`from` to `to`); null where that would make them
+ *  smaller than `least`. */
+export function outside(list: Body[], row: Row, { x0, x1 }: { x0: number; x1: number }, from: number, to: number, least: number): [string, Spot][] | null {
+  let best: { k: number; even: number; spots: [string, Spot][] } | null = null;
+  for (let n = 0; n <= list.length; n++) {
+    const parts = [[list.slice(0, n), x0, from], [list.slice(n), to, x1]] as const;
+    if (parts.some(([some, a, b]) => some.length > 0 && b - a < 120)) continue;
+    const placed = parts.map(([some, a, b]) => line([...some], { ...row, x0: a, x1: b }, 10, 0)), k = Math.min(...placed.map((p, i) => (parts[i][0].length ? p.k : Infinity))), even = -Math.abs(list.length - 2 * n);
+    if (!best || k > best.k + 0.02 || (k > best.k - 0.02 && even > best.even)) best = { k, even, spots: placed.flatMap((p) => p.spots) };
+  }
+  return best && best.k >= least ? best.spots : null;
 }
 
 /** Blossoms on a crown: a round heap. */
