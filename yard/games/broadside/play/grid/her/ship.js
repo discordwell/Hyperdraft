@@ -135,14 +135,14 @@ function load(p, b, name, holds) {
   g.position.set(b.x, p.build.floor + (holds === 'torpedo' ? 3 : 1.4 * k), b.s * Math.max(p.build.back + 3 + it.long * k / 2, 44)); g.way = [holds === 'home' ? b.s * 78 : b.s * 2, g.position.z]; g.rotation.y = -b.s * Math.PI / 2 * (holds === 'home' ? -1 : 1); p.sway.add(g); return g
 }
 // ---------------------------------------------------------------- the mouth in its bow (tube.js)
-/** What lies in it, as see(state) says it: { card } or { kind }, or null. The leaves fold out, it comes up from below, and its nose looks out until it leaves. quiet: at once */
+/** What lies in it, as see(state) says it of a bay: { holds, id }, or null: a Torpedo, a Slow one, or the three of a Spread side by side. The leaves fold out, it comes up from below, and its nose looks out until it leaves. quiet: at once */
 export function tubed(p, q, { quiet = false } = {}) {
-  const t = p.tube, name = q ? hullOf(String(q.kind ?? q.card ?? q.id ?? 'torpedo').match(/^[a-zA-Z]+/)?.[0], p.side) ?? (p.side === 'you' ? 'torpedoOurs' : 'theirTorpedo') : null; if (quiet) t.left = -9; if (name === t.has) { if (quiet) t.open = name ? 1 : 0; return }
+  const t = p.tube, name = q?.holds ? hullOf(String(q.kind ?? q.card ?? q.id ?? 'torpedo').match(/^[a-zA-Z]+/)?.[0], p.side) ?? (p.side === 'you' ? 'torpedoOurs' : 'theirTorpedo') : null; if (quiet) t.left = -9; if (name === t.has) { if (quiet) t.open = name ? 1 : 0; return }
   t.what?.removeFromParent(); t.what = null; t.has = name; t.came = quiet ? -9 : clock; if (quiet) t.open = name ? 1 : 0; if (!name) return
-  const it = boatOf(name, p.side), k = Math.min(1.9, 2 * t.wide / it.wide), m = body(name, it), g = t.what = new T.Group(); m.scale.setScalar(k); g.add(m); g.long = it.long * k; p.sway.add(g); if (!quiet) voice.lies('torpedo', aside(p, t.x, 0))
+  const it = boatOf(name, p.side), n = /small/i.test(name) ? 3 : 1, k = Math.min(1.9, 2 * t.wide / it.wide / n), g = t.what = new T.Group(); for (let i = 0; i < n; i++) { const m = body(name, it); m.scale.setScalar(k); m.position.set(n > 1 && i !== 1 ? -5 : 0, 0, (i - (n - 1) / 2) * 2 * t.wide / n); g.add(m) } g.long = it.long * k; p.sway.add(g); if (!quiet) voice.lies('torpedo', aside(p, t.x, 0))
 }
 /** It leaves: a thrust that fills the tube, and then the leaves close. Gives where its nose was, in the world: from there on it is a ship like any other */
-export function fires(p) { const t = p.tube, at = world(p, t.x, 0); t.what?.removeFromParent(); t.what = null; t.has = null; t.left = clock; voice.leaves('torpedo', aside(p, t.x, 0)); return at }
+export function fires(p) { const t = p.tube, at = world(p, t.x, 0); if (clock - t.left < 0.4) return at /* the second and third of a Spread */; t.what?.removeFromParent(); t.what = null; t.has = null; t.left = clock; voice.leaves('torpedo', aside(p, t.x, 0)); return at }
 const FOLD = new T.Quaternion(), ALONG = V(1, 0, 0)
 function tubes(p, dt) {
   const t = p.tube, by = dt * (t.has ? 3.4 : 1.8), to = t.has || clock - t.left < 0.5 ? 1 : 0; t.open = Math.abs(to - t.open) <= by ? to : t.open + Math.sign(to - t.open) * by
