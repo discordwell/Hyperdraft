@@ -1,7 +1,7 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
 // A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, on: the id of whom it stays with, 'him' for the other great ship, keep: [ahead, to starboard] beside her or beside him, at: which bay of his, 'bow' or 'stern', held: turns it cannot be sent, bay: where it is coming aboard, prey: the torpedo it is sent for, boarded: turns with that foe }.
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { B, D, IN, ROWS, RULES, W, bayAt, berth, blocked, cell, course, free, gone, grid, her, hitHer, inMass, inRubble, lying, reach, say, smallOf, struck, sunk, under, wake } from './core.mjs'
+import { B, D, IN, ROWS, RULES, W, bayAt, berth, blocked, breaks, cell, course, free, gone, grid, her, hitHer, inMass, inRubble, lying, reach, say, smallOf, struck, sunk, under, wake } from './core.mjs'
 import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 import { them } from './duel.mjs'
 
@@ -26,8 +26,8 @@ export const mayOut = (s) => (has(s, 'deck2') ? PARTS.deck2.out : 5)
 const outside = (s) => s.ships.filter((p) => p.bay === null).length
 /** Ships that are out, and those on their way out. Who is coming aboard has left its place free, and who waits in a bay for a place is not counted. */
 export const out = (s) => Math.min(mayOut(s), outside(s) + s.bays.reduce((n, c) => n + (c?.what === 'out' ? pieces(c.card) : 0), 0))
-/** A Boarder lies at that bay and holds it shut. */
-const boarded = (s, b) => !has(s, 'rail') && s.foes.some((f) => FOES[f.kind].shuts && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return cellsOf(f).some(([a, c]) => a === x && c === y) }))
+/** Somebody lies at this bay and holds it shut: a Boarder, and a Boarding Pod of the other side from its first turn there. */
+const boarded = (s, b) => !has(s, 'rail') && ((s.him?.ships ?? []).some((p) => CARDS[p.card].boards && p.bay === null && !p.rests && partOf(s, p.x, p.y) === b) || s.foes.some((f) => FOES[f.kind].shuts && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return cellsOf(f).some(([a, c]) => a === x && c === y) })))
 export const shutBy = (s, b) => s.shut[b] ?? (boarded(s, b) ? 'boarded' : null)
 export const open = (s, b) => !s.bays[b] && !shutBy(s, b)
 /** Can this card go on bay b? Orders are not asked. */
@@ -350,7 +350,7 @@ export function bays(s) {
   for (const p of s.ships.slice()) {
     const K = CARDS[p.card], by = tended(p); if (by) { p.hull = p.of; if (K.loads && tenders.some((t) => CARDS[t.card].loads && t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= CARDS[t.card].mends)) p.load = K.loads }
     if (K.heals && !p.struck) p.hull = p.of
-    if (p.fuel !== null && !by && (p.fuel -= 1) <= 0) lose(s, p, 'fuel')
+    if (p.fuel !== null && !by && (p.fuel -= 1) <= 0) { const at = p.y * W + p.x; lose(s, p, 'fuel'); if (!grid(s)[at]) s.rubble.push(at) } // a wreck: rubble like any other, one stops at it and hides in it, and whoever swings into it pays (the lead, 2026-12-23)
   }
   for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && s.bays[b].what !== 'gun' && !s.over && s.seal !== 1) leaves(s, b)
   for (const p of s.ships) { p.sent = 0; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
@@ -359,7 +359,7 @@ export function bays(s) {
 export function run(s, p, n = p.run) {
   for (let i = 0; i < n && s.torps.includes(p) && !s.over; i++) {
     const [dx, dy] = D[p.face], x = p.x + dx, y = p.y + dy; if (!IN(x, y)) { sunk(s, p, 'left'); break }
-    if (blocked(s, x, y)) { sunk(s, p, 'spent'); break } // it breaks up there, whoever lies in it
+    if (blocked(s, x, y)) { breaks(s, (n) => n === y * W + x); sunk(s, p, 'spent'); break } // it breaks up there, whoever lies in it, and that block of rubble with it: the next one comes through (the lead, 2026-12-23: an act that does nothing leaves something behind)
     const v = grid(s)[y * W + x]; const q = v >= 40 && v < 70 ? (v < 55 ? s.ships[v - 40] : s.him.ships[v - 55]) : null
     if (!v || (q && p.from === q.id)) { p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] }); if (p.mine ? them(s, () => guarded(s, p)) : guarded(s, p)) return; continue }
     say({ t: 'held', id: sid(p), by: v === 1 ? 'me' : v === 3 ? 'him' : v < 40 ? fid(s.foes[v - 10]) : q ? sid(q) : sid(s.torps[v - 70]) })

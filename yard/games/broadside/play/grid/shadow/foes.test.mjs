@@ -47,13 +47,13 @@ test('whoever aims, aims at a Decoy that lies nearer than she does, and nobody s
   const d = boat(lured, f.x - 1, f.y, 'decoy'), c = boat(stood, f.x, f.y + (way > 0 ? 2 : -1), 'corvette2'); theyFire(lured); theyFire(stood); assert.equal(lured.lights, hull); assert.ok(!lured.ships.includes(d) && !lured.ships.some((q) => q.id === d.id)); assert.equal(stood.lights, hull); assert.ok(!stood.ships.some((q) => q.id === c.id))
 })
 
-test('rubble: whoever is sent into it stays there and no shot reaches it; a swing into it costs what the page says, straight on nothing', () => {
-  const far = [[0, 'monitor', 17, -14, 2]], [ox, oy] = [fight(far).ox, fight(far).oy], lies = (rubble) => { // a Corvette goes a space further out, and a torpedo comes down that row
+test('rubble: whoever is sent into it stays there and no shot reaches it, a torpedo breaks that block and they go along again; a swing into it costs what the page says, straight on nothing', () => {
+  const far = [[0, 'monitor', 17, -14, 2]], [ox, oy] = [fight(far).ox, fight(far).oy], lies = (rubble, comes = true) => { // a Corvette goes a space further out, and a torpedo comes down that row
     const s = fight(far), [x, y] = cell(s, 2, 5), p = boat(s, ...cell(s, 2, 4), 'corvette'); p.go = CARDS.corvette.go; if (rubble) s.rubble.push(y * W + x)
-    assert.ok(send(s, sid(p), `c${x + s.ox},${y + s.oy}`)); s.torps.push({ id: s.next++, kind: 'torpedo', x: x + 2, y, face: 2, n: 3, run: 3 })
+    assert.ok(send(s, sid(p), `c${x + s.ox},${y + s.oy}`)); if (comes) s.torps.push({ id: s.next++, kind: 'torpedo', x: x + 2, y, face: 2, n: 3, run: 3 })
     const seen = []; listen(seen); end(s); end(s); listen(null); const q = s.ships.find((r) => r.id === p.id); return { hit: seen.some((e) => e.t === 'hit' && e.to === sid(p)), stays: !!q && q.x + s.ox === x + ox && q.y + s.oy === y + oy }
   }
-  assert.deepEqual(lies(true), { hit: false, stays: true }); assert.equal(lies(false).hit, true)
+  assert.deepEqual([lies(true), lies(true, false)], [{ hit: false, stays: false }, { hit: false, stays: true }]); assert.equal(lies(false).hit, true)
   for (const [by, o, costs] of [[1, 2, 2], [1, -2, 0], [-1, -2, 2], [0, 0, 0]]) {
     let s = fight(far); const [x, y] = cell(s, 5, o); s.rubble.push(y * W + x); if (by) s = step(s, `wheel:${by}`).state; s = step(s, 'end').state
     assert.equal(losses(s)[0].n, costs, `told, ${by} ${o}`); assert.equal(s.lights - step(s, 'end').state.lights, costs, `is, ${by} ${o}`)

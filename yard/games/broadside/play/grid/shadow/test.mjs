@@ -1,7 +1,7 @@
 // node --test grid/shadow/test.mjs, from play/. What a player can see of the rules: that what is told is what comes, and what her ships do.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { RULES, cell } from './core.mjs'
+import { RULES, W, cell } from './core.mjs'
 import { SIDE, swap } from './duel.mjs'
 import { shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
@@ -165,6 +165,15 @@ test('one ship that is out can be told to work twice: both blows are told togeth
   const again = (q) => press(q, `card:${q.hand.find((k) => k.id === 'again').uid}:me`); assert.equal(again(on).orders, again(s).orders); assert.deepEqual([brings(again(on), c), at(again(then), c).rests], [4, false])
   const flew = press(s, `twice:${f}`); assert.equal(press(flew, 'end').ships.find((p) => p.card === 'fighters').fuel, CARDS.fighters.fuel - 1)
   const home = rules.legal(flew).find((k) => k.key.startsWith(`send:${f}:b`)); if (home) assert.equal(press(flew, home.key).orders, s.orders)
+})
+
+test('what fails leaves something behind: a torpedo breaks the block it runs into, a flight without fuel lies there as rubble, a Pod holds the bay shut from its first turn', () => { // the lead, 23 December
+  const begin = () => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); s.rubble = []; s.torps = []; s.him.bays.fill(null); s.him.ships = []; return s }, lies = (s) => rules.see(s).rubble.length, quiet = (s) => press(s, 'end')
+  const put = (s, id, [x, y], more) => { const p = { id: s.next++, kind: id, card: id, x, y, face: 0, hull: 1, of: 1, go: CARDS[id].go, fuel: CARDS[id].fuel ?? null, load: 0, guard: 0, sent: 0, on: null, keep: null, bay: null, prey: null, boarded: 0, age: 1, struck: 0, ...more }; s.ships.push(p); return p }
+  const s = begin(), [a, b] = cell(s, 0, 4); for (const d of [5, 6]) { const [x, y] = cell(s, 0, d); s.rubble.push(y * W + x) }
+  s.torps = [{ id: s.next++, kind: 'torpedo', card: 'torpedo', mine: 1, x: a, y: b, face: (s.face + 1) % 4, n: 4, run: 3, turns: 0, hull: 1 }]; assert.deepEqual([lies(s), lies(quiet(s))], [2, 1], 'one block, and not both')
+  const t = begin(), f = put(t, 'fighters', cell(t, 0, 6), { fuel: 1, keep: [0, 6] }), end = quiet(t); assert.ok(!end.ships.length && lies(end) === 1); assert.equal(rules.see(t).ships.find((p) => p.id === `s${f.id}`).ends, 'fuel')
+  const u = begin(); put(u, 'boat', cell(u.him, 0, 2), { on: 'him', keep: [0, 2] }); assert.equal(rules.see(u).him.bays.filter((c) => c.shut === 'boarded').length, 1)
 })
 
 test('a mine under a great ship brings what its card says, past the armor of the bow that comes over it', () => { // 23 December: four of its five were stopped there
