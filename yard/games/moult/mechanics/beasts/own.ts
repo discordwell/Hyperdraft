@@ -3,7 +3,7 @@
 // them is ../beasts.ts.
 
 import type { CardUid, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, FoeAttack, FoeHit, FoeTrait, LandedOnYou, UnitRef } from "../../../../packages/core/src/index.ts";
-import { actionId, addEnemy, applyStatus, arrivalOrigin, defOf, drawFrom, emitMech, enemyByUid, enemyDef, enemyMaxHp, raiseFallen, rngKeys } from "../../../../packages/core/src/index.ts";
+import { actionId, addEnemy, applyStatus, arrivalOrigin, defOf, drawFrom, emitMech, enemyByUid, enemyDef, enemyMaxHp, raiseFallen, rngKeys, showMove } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
 import type { Fight } from "../moult.ts";
 import { TUNING } from "../moult.ts";
@@ -172,10 +172,21 @@ export const comeIn = (es: EncSim, enemy: string): EnemyUid => addEnemy(es, enem
 export const cardName = (es: EncSim, card: CardUid): string => defOf(es.game, es.run, card).name;
 /** A few of them, in words: "a card", "two cards". */
 export const counted = (n: number, what: string): string => (n === 1 ? `a ${what}` : `${["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][n] ?? n} ${what}s`);
-/** It is another kind from here on, with `hp` health: said in the log, or the page's own count of the fight parts from it. */
+/**
+ * It is another kind from here on, with `hp` health: said in the log, or the page's own count of the fight parts from it.
+ * From that moment it shows a move of the new kind's, whatever brought the change on: the one it showed, if the new kind has
+ * that too, or else the first of the new kind's order, which it then begins.
+ */
 export function becomes(es: EncSim, e: EnemyState, enemy: string, hp: number, maxHp = hp): void {
-  const delta = hp - e.hp;
+  const delta = hp - e.hp, { actions, opener, then } = enemyDef(es.game.content, enemy as EnemyId).pattern;
   Object.assign(e, { enemy: enemy as EnemyId, hp, maxHp });
+  if (e.intent !== null && !actions.some((a) => a.id === e.intent!.action)) {
+    e.cursor.taken = 0;
+    const first = opener[0] ?? (then.kind === "cycle" ? then.order[0] : undefined) ?? actions[0]!.id;
+    // In the foes' own turn the next move is told with everybody's, as that turn ends.
+    if (yourTurn(es)) showMove(es, e.uid, first);
+    else e.intent.action = first;
+  }
   if (delta !== 0) es.log.emit({ e: "hp", unit: unit(e), delta, after: hp, cause: delta > 0 ? "heal" : "damage" });
 }
 /** One that has just left the board gets up as another beast, whole or with `hp`, and shows `move` if it is her turn. */
