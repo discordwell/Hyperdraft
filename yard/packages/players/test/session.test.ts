@@ -206,7 +206,7 @@ describe("the turn record", () => {
     const rec = turnRecord(noir, readMeta(dir), readLog(dir));
     expect(rec[0]).toBe(`D1 ${v0.case.name} (cold open) HP 70, relics none`);
     expect(rec[1]).toMatch(/^T1 HP 70 B0 E3\/3 D0 \| case: /);
-    expect(rec[2]).toBe(`   foes: ${v0.enemies.map((e) => `${e.name} ${e.hp}/${e.maxHp} -> ${e.intent!.text}`).join("; ")} | incoming ${v0.incoming.total}/${v0.incoming.afterBlock}`);
+    expect(rec[2]).toBe(`   foes: ${v0.enemies.map((e) => `${e.name} ${e.hp}/${e.maxHp} -> ${e.justIn ? "just in, then " : ""}${e.intent!.text}`).join("; ")} | incoming ${v0.incoming.total}/${v0.incoming.afterBlock}`);
     expect(rec[3]).toBe(`   hand: ${v0.hand.map((h) => `${h.name}(${h.cost ?? "-"} ${h.symbols.join("/") || "-"})${h.paired ? "P" : ""}`).join(" ")}`);
     expect(rec[4]).toBe("   did: end turn");
     expect(rec[5]).toMatch(/^   then: nothing placed; .*you take \d+/);

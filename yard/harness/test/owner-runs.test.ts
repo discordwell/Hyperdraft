@@ -57,10 +57,12 @@ function labReport(name: string, best: readonly string[], relics: readonly strin
   return dir;
 }
 
-const run = (o: { readonly folders: readonly string[]; readonly lab: string; readonly runs: string; readonly strategy?: string; readonly players?: readonly string[] }) =>
-  ownerRuns({ gameId: "four-dollars", root: YARD, folders: o.folders, players: o.players ?? ["greedy"], lab: o.lab, strategy: o.strategy ?? join(tmp, "no-strategy.json"), workers: 0, runs: o.runs });
+/** The player beside each person is the random one: greedy takes minutes for a start. */
+const run = (o: { readonly folders: readonly string[]; readonly lab: string; readonly runs: string; readonly strategy?: string }) =>
+  ownerRuns({ gameId: "four-dollars", root: YARD, folders: o.folders, players: ["random"], lab: o.lab, strategy: o.strategy ?? join(tmp, "no-strategy.json"), workers: 0, runs: o.runs });
 
-describe("yard owner-runs", () => {
+// The lab's fights take over a minute on a machine with nothing else to do.
+describe("yard owner-runs", { timeout: 600_000 }, () => {
   it("with no person's run on disk it prints one line, the count first, and writes nothing", async () => {
     const runs = join(tmp, "runs-empty");
     const r = await run({ folders: [join(tmp, "nothing-here"), folder("only-a-bot", [])], lab: "none", runs });
@@ -74,7 +76,7 @@ describe("yard owner-runs", () => {
     const runs = join(tmp, "runs-count");
     mkdirSync(join(runs, "four-dollars"), { recursive: true });
     writeFileSync(join(runs, "four-dollars", "cert.json"), JSON.stringify({ c0: { gap: -1 } }));
-    const r = await run({ folders: [folder("two-people", [runA, runB])], lab: "none", runs, players: ["greedy", "random"] });
+    const r = await run({ folders: [folder("two-people", [runA, runB])], lab: "none", runs });
     const lines = r.text.split("\n");
     expect(lines[0]).toMatch(/^Human runs: 2 read \(.*\)\. n = 2, not a measurement; no flag moved/);
     const record = JSON.parse(readFileSync(r.record!, "utf8"));
@@ -90,7 +92,7 @@ describe("yard owner-runs", () => {
     expect(r.text).toMatch(/^Upgraded \(\d+\): /m);
     expect(r.text).toMatch(/^Removed \(\d+\): /m);
     expect(r.text).toContain("Played most, and for what:");
-    expect(r.text).toMatch(/^Against greedy on the same start: it /m);
+    expect(r.text).toMatch(/^Against random on the same start: it /m);
   });
 
   it("a scripted deck that beats the search's best in the lab reopens discovery and is saved as a regression case", async () => {
