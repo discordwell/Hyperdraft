@@ -12,7 +12,17 @@ import { hers, outline } from "../../../skin/palette.ts";
 type G = CanvasRenderingContext2D;
 
 /** Her own colours, as the stage's light makes them (skin/cephalopods.ts `maren`). */
-const SKIN = { rim: "#cf8dab", body: "#a8577f", lit: "#c7779d", glint: "#fac0d6", spot: "#6b3050", sucker: hers.ring, hollow: hers.deep } as const;
+const HERS = { rim: "#cf8dab", body: "#a8577f", lit: "#c7779d", glint: "#fac0d6", spot: "#6b3050", sucker: hers.ring, hollow: hers.deep } as const;
+/** The same without strength. */
+const PALE: Readonly<Record<keyof typeof HERS, string>> = { rim: "#f6ebe8", body: "#dfccd0", lit: "#f3e6e4", glint: "#fffaf6", spot: "#b39aa6", sucker: "#fbf2ee", hollow: "#a98d9d" };
+const mixed = (a: string, b: string, k: number): string => `rgb(${[1, 3, 5].map((i) => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), k))).join(",")})`;
+let skins: { readonly wan: number; readonly of: Readonly<Record<keyof typeof HERS, string>> } = { wan: 0, of: HERS };
+/** Her colours, so far gone pale. */
+function skinAt(wan: number): Readonly<Record<keyof typeof HERS, string>> {
+  const k = Math.round(20 * wan) / 20;
+  if (skins.wan !== k) skins = { wan: k, of: Object.fromEntries(Object.entries(HERS).map(([part, c]) => [part, mixed(c, PALE[part as keyof typeof HERS], k)])) as Record<keyof typeof HERS, string> };
+  return skins.of;
+}
 
 /** Where a card rests in an arm, and how big it is there, in the stage's units; `s` is against the hand's card. */
 export type Slot = Pt & { readonly w: number; readonly h: number; readonly s: number; readonly rot: number; readonly side: 1 | -1 };
@@ -137,7 +147,8 @@ export function reach(i: number, n: number, m: Measure, slot: Slot, o: Doing): P
 export type Tint = { readonly cols: readonly string[]; /** How far down from its end the colour has come, 0 to 1. */ readonly fill: number };
 
 /** An arm drawn along its points, from `from` to `to` of them: line, body, light, spots and suckers, and a card's colour running down it. */
-export function limb(g: G, act: Act, pts: readonly Pt[], o: { readonly up: number; readonly clock: number; readonly side: 1 | -1; readonly alpha?: number; readonly dusk?: number; readonly tint?: Tint | null; readonly from?: number; readonly to?: number; /** How much thicker than one that holds a card. */ readonly thick?: number }): void {
+export function limb(g: G, act: Act, pts: readonly Pt[], o: { readonly up: number; readonly clock: number; readonly side: 1 | -1; readonly alpha?: number; readonly dusk?: number; readonly tint?: Tint | null; readonly from?: number; readonly to?: number; /** How much thicker than one that holds a card. */ readonly thick?: number; /** How pale it is, 0 to 1. */ readonly wan?: number }): void {
+  const SKIN = skinAt(o.wan ?? 0);
   const n = pts.length - 1;
   const [from, to] = [o.from ?? 0, o.to ?? n];
   const base = lerp(15, 25, o.up);

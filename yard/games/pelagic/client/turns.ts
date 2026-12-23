@@ -56,7 +56,16 @@ const OLD = "::view-transition-old(root)";
 const HER = "pelagic-her";
 /** What of the page that comes moves in: a picture of the story, the slope under its bar, or her water on the title. */
 const WATER = ' :is([data-scene],[data-region="run"],[data-maren])';
+/** What stands round every page of a run, the line on a desk and the bar on a phone. */
+const ROUND = "pelagic-round";
 const SHEET = [
+  // The line stands while the water behind it moves: as it was until the page that goes has gone, and the next page's hangs
+  // as it did (line.tsx). A page of no run has none, and it goes with the one it hung on.
+  `html[data-goes-from][data-goes-to] [data-line]{view-transition-name:${ROUND}}`,
+  each("won", ' [data-region="run-bar"]', `view-transition-name:${ROUND}`),
+  `::view-transition-group(${ROUND}){z-index:1;animation:none}`,
+  `::view-transition-old(${ROUND}){animation:none}`,
+  `html:not(:has([data-region="run-bar"]))::view-transition-old(${ROUND}){animation:pelagic-goes var(--turn-ms) linear both}`,
   "@keyframes pelagic-goes{to{opacity:0}}",
   "@keyframes pelagic-words{from{opacity:0;translate:0 14px}}",
   "@keyframes pelagic-up-past{to{opacity:0;transform:translateY(-9%) scale(1.2)}}",
@@ -75,9 +84,8 @@ const SHEET = [
   // Into a stop: she darts to it, ahead of the slope, which comes up to the glass about the place he pressed and is gone.
   // She is gone before it: she is in the page that comes, too.
   "@keyframes pelagic-nears{54%{opacity:1}to{opacity:0;transform:scale(2.6)}}",
-  "@keyframes pelagic-she-goes{48%,to{translate:var(--her-dx) var(--her-dy)}}",
+  "@keyframes pelagic-she-goes{0%,12%,24%,36%{animation-timing-function:linear}12%{translate:var(--her-1x) var(--her-1y)}24%{translate:var(--her-2x) var(--her-2y)}36%{translate:var(--her-3x) var(--her-3y)}48%,to{translate:var(--her-dx) var(--her-dy)}}",
   "@keyframes pelagic-she-dives{25%{transform:rotate(var(--her-turn)) scale(1.18,.82)}48%{transform:rotate(var(--her-turn)) scale(.86,1.08);opacity:1}66%,to{transform:rotate(var(--her-turn)) scale(1.5);opacity:0}}",
-  each("into", " [data-her]", `view-transition-name:${HER}`),
   each("into", OLD, "transform-origin:var(--turn-x) var(--turn-y);animation:pelagic-nears var(--turn-ms) cubic-bezier(.5,.1,.7,.6) both"),
   each("into", `::view-transition-group(${HER})`, "animation:pelagic-she-goes var(--turn-ms) cubic-bezier(.3,.1,.3,1) both"),
   each("into", `::view-transition-old(${HER})`, "animation:pelagic-she-dives var(--turn-ms) cubic-bezier(.3,.2,.5,1) both"),
@@ -133,12 +141,25 @@ export function fixOn(her: Element): void {
   root.setProperty("--her-in-x", px((x - (page?.x ?? 0)) / k));
   root.setProperty("--her-in-y", px((y - (page?.y ?? 0)) / k));
 }
-/** And how far from her, and which way, the last press was. */
+let current: ((t: number) => { readonly x: number; readonly y: number }) | null = null;
+/** The current from her to the stop just pressed, by how far down it (0 to 1), in the window's px (slope.tsx). */
+export const swimsBy = (way: NonNullable<typeof current>): void => void (current = way);
+/** How far down it she is at each eighth of the turn: slow to set out, fast at the end. */
+const STROKES = [0.14, 0.44, 0.76] as const;
+/** And how far from her, and which way, the last press was, and the way there. */
 function aimed(her: Element): void {
   const r = her.getBoundingClientRect(), root = document.documentElement.style, press = lastPress();
   const dx = press === null ? 0 : press.x - r.x - r.width / 2, dy = press === null ? 0 : press.y - r.y - r.height / 2;
-  root.setProperty("--her-dx", px(dx));
-  root.setProperty("--her-dy", px(dy));
+  const to = current?.(1) ?? null, runs = to !== null && press !== null && Math.hypot(to.x - press.x, to.y - press.y) < 260 ? current : null, from = runs?.(0);
+  const [ex, ey] = runs === null ? [dx, dy] : [runs(1).x - from!.x, runs(1).y - from!.y];
+  STROKES.forEach((t, i) => {
+    const at = runs?.(t);
+    root.setProperty(`--her-${i + 1}x`, px(at === undefined ? dx * t : at.x - from!.x));
+    root.setProperty(`--her-${i + 1}y`, px(at === undefined ? dy * t : at.y - from!.y));
+  });
+  current = null;
+  root.setProperty("--her-dx", px(ex));
+  root.setProperty("--her-dy", px(ey));
   root.setProperty("--her-turn", `${Math.round(Math.max(-40, Math.min(40, Math.atan2(dy, Math.abs(dx) + 40) * (180 / Math.PI) * (dx < 0 ? -1 : 1))))}deg`);
 }
 
@@ -151,7 +172,11 @@ export const turn: NonNullable<Exclude<GameClient<Shape>["turn"], false>> = (fro
   if (to === "fight") dove = performance.now();
   if (move === "into" && typeof document !== "undefined") {
     const her = document.querySelector("[data-her]");
-    if (her !== null) aimed(her);
+    if (her !== null) {
+      aimed(her);
+      // Named here and not by the sheet: the root has the names of both ends only after the browser has its picture of the page that goes.
+      (her as HTMLElement).style.setProperty("view-transition-name", HER);
+    }
   }
   say(to !== "run" ? null : { how: move === "down" ? "whole" : "back" });
   if (typeof document !== "undefined" && document.getElementById(SHEET_ID) === null) {

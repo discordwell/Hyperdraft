@@ -189,7 +189,7 @@ describe("a boss's keepsake (LN2045)", () => {
 
 describe("the place a keepsake lies in", () => {
   it("is where the hunter of the hunt just won went down, each hard one's and each boss's its own", () => {
-    for (const { key, tier } of FIGHTS) if (tier !== "normal") expect(draw(storeAt(wonAt(key)), [1440, 900]), key).toContain(`data-art="stop/fallen-${key}"`);
+    for (const { key, tier } of FIGHTS) if (tier !== "normal") expect(draw(storeAt(wonAt(key)), [1440, 900]), key).toMatch(new RegExp(`data-art="stop/fallen-${key}["~]`));
   });
 
   it("is drawn for a hunt that says nothing of how its hunter lies, and every row that does is a hunt's", () => {

@@ -4,6 +4,7 @@
 
 import type { ReactNode } from "react";
 import type { ActionKey, DesignBox, Send } from "../../../packages/shell/src/game.ts";
+import type { Point } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -11,7 +12,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { crest, nearer } from "../skin/stops/frame.ts";
-import { RunBar } from "./bar.tsx";
+import { RunBar, lostNow } from "./bar.tsx";
 import { Place } from "./place.tsx";
 import type { Out } from "./reward.tsx";
 import type { Model, Shape } from "./shape.tsx";
@@ -40,7 +41,7 @@ export function lying(box: DesignBox, window: { readonly w: number; readonly h: 
 }
 
 /** A place's page, with what lies in it: `art`, the place by its art key; `bank`, whether who was beaten lies on a bank behind them, over which a phone has no room for the title in the middle; `leave`, the key that takes none; `others`, the keys that have no place here. */
-export function Lying(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly art: string; readonly bank?: boolean; readonly title: ReactNode; readonly offers: readonly KeepsakeOffer[]; readonly leave: ActionKey | null; readonly others: readonly ActionKey[]; /** How each comes out of the one that was beaten, where it does not only lie there (reward.tsx). */ readonly out?: Out; readonly children?: ReactNode }) {
+export function Lying(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly art: string; readonly bank?: boolean; /** Under her, where she is not at the page's foot. */ readonly her?: Point | undefined; readonly title: ReactNode; readonly offers: readonly KeepsakeOffer[]; readonly leave: ActionKey | null; readonly others: readonly ActionKey[]; /** How each comes out of the one that was beaten, where it does not only lie there (reward.tsx). */ readonly out?: Out; readonly children?: ReactNode }) {
   const { box, offers } = props;
   const l = stopLayout(box, pageObs(props.m), true);
   const window = { w: l.body.w, h: box.size.h - l.body.y };
@@ -52,7 +53,7 @@ export function Lying(props: { readonly m: Model; readonly box: DesignBox; reado
       <style>{DRESS}</style>
       <div data-region={props.region} style={{ position: "absolute", left: l.body.x, top: l.body.y, width: window.w, height: window.h, overflow: "hidden" }}>
         <div aria-hidden="true" data-region="lain" style={{ position: "absolute", inset: 0 }}>
-          <Place art={props.art} w={window.w} h={window.h} level={levelOf(props.m.shell.settings.motion)} lit />
+          <Place art={props.art} w={window.w} h={window.h} level={levelOf(props.m.shell.settings.motion)} lit lost={lostNow(props.m)} />
         </div>
         <div className="col" style={{ position: "absolute", left: 0, right: 0, top: phone ? 4 : 14, alignItems: phone && bank ? "flex-start" : "center", padding: `0 ${PHONE.edge}px`, pointerEvents: "none" }}>
           <span className="plate" style={{ pointerEvents: "auto", padding: phone ? "0 14px" : "4px 22px" }}>{props.title}</span>
@@ -63,7 +64,7 @@ export function Lying(props: { readonly m: Model; readonly box: DesignBox; reado
           ))}
         </div>
       </div>
-      <RunBar m={props.m} box={box} send={props.send} />
+      <RunBar m={props.m} box={box} send={props.send} her={props.her} />
       {props.children}
       {l.foot !== null && (props.leave !== null || props.others.length > 0) && (
         <div data-region="foot" className="row" style={{ ...at(l.foot), alignItems: "center", justifyContent: phone ? "center" : "flex-end", gap: l.gap, padding: `0 ${l.pad}px`, flexWrap: "nowrap", pointerEvents: "none" }}>
