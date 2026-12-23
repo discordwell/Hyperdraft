@@ -14,10 +14,7 @@ import { trainOf } from "../../players/record.ts";
 
 export const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 export const encOf = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc : null);
-const billed = (s: GameState): number => {
-  const a = encOf(s)?.mech?.[ASH] as unknown as AshState | undefined;
-  return a === undefined ? 0 : a.thrown + a.owed;
-};
+const ashOf = (s: GameState): AshState | null => (encOf(s)?.mech?.[ASH] ?? null) as unknown as AshState | null;
 
 /**
  * The carriages an end of the turn burned up, in order, with the foes that fell as each went, and each foe's health once the
@@ -86,7 +83,7 @@ export function done(game: Game, before: GameState, payload: string) {
   const after = encOf(r.state);
   const ended = all[end];
   const result = ended !== undefined && ended !== "act" && ended.e === "encounterEnded" ? ended.result : null;
-  return { events: r.events, state: r.state, lost: lostIn(r.events), hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : billed(r.state) - billed(before), won: result === "victory", falls: result === "loss" };
+  return { events: r.events, state: r.state, lost: lostIn(r.events), hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), pan: ashOf(r.state)?.pan ?? null, tips: flat(r.events).some((e) => e.e === "mech" && e.by === ASH && e.ev === "tipped"), won: result === "victory", falls: result === "loss" };
 }
 
 /** Holds a reading to what was done; returns whether every number of it was sure. */
@@ -114,6 +111,7 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
     if (sure) expect(`${where}: loses ${d.lost}`).toBe(`${where}: loses ${a.acts.flatMap((x) => x.loses)}`);
     if (sure) expect(`${where}: drag ${d.drag}`).toBe(`${where}: drag ${a.drag}`);
     if (sure) expect(`${where}: cinders ${d.cinders}`).toBe(`${where}: cinders ${a.cinders}`);
+    if (d.pan !== null && a.pan.sure) expect(`${where}: pan ${d.pan}, tips ${d.tips}`).toBe(`${where}: pan ${a.pan.n}, tips ${a.pan.tips}`);
   }
   return sure;
 }
@@ -174,7 +172,7 @@ export function endsAsSaid(game: Game, s: GameState, payload = ""): { readonly s
   return { said, state: keeps(game, said, s, payload) };
 }
 
-/** Plays a card (`play:12`, `play:12:e3`), and holds what the page said of it, and of a plain end after it, to what each did. Returns the fight with the card played. */
+/** Plays a card (`play:12`, `play:12:e3`), or a Cinder of the ash pan (`mech:train:cinder:3`), and holds what the page said of it, and of a plain end after it, to what each did. Returns the fight with the card played. */
 export function playsAsSaid(game: Game, s: GameState, key: string): GameState {
   const said = playAhead(game, s, key, "");
   const l = legalAction(game, s, key);

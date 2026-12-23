@@ -22,7 +22,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  *   whole train is set alight (`n` the carriages that were not alight yet), told before that pass.
  * - `light`: a carriage is set alight; `burnUp`: its time is up and it is destroyed, its damage to each foe the chassis's lines after.
  * - `cows`: cows climbed aboard (`n`) a carriage (`about`); `cab`: they went into the cab, no carriage standing.
- * - `throw`: Cinders thrown by acts (`n`); `burned`: a Cinder burned; `held`: the Cinders that burned in the hand as the turn ended (`n`), which the ash bills.
+ * - `burned`: a Cinder burned; `held`: the Cinders that burned in the hand as the turn ended (`n`), which the ash bills.
  * - `later`, `laterEnergy`: the cards and the energy the train gave as the turn ended (`n`), there next turn.
  * - `boiler`: Runaway Boiler's clause (`n` the damage, which the chassis's line after it says).
  * - `loose`, `uncouple`, `hook`, `pull`, `board`: a carriage taken off or climbed aboard (`about` its card and carriage).
@@ -40,8 +40,8 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `standsUp`: her health would have reached 0 and is `n`. `answered`: Mabel answers for Daisy, and the Devil's pull takes
  *   nothing. `sitsOnIt`: the cow on the line is sitting on the brake he goes to throw. `noOne`: nobody builds the Town a model.
  * - `collected`: the Devil takes the carriages his bills are on (`n`). `billed`: he nails one to a card.
- * - `firing` (a carriage starting to activate), `aim` (the sight moved) and `gather` (cows on their way to one place) are the
- *   screen's marks and say no line.
+ * - `firing` (a carriage starting to activate), `aim` (the sight moved), `gather` (cows on their way to one place) and `fling`
+ *   (a Cinder out of the ash pan on its way to a foe) are the screen's marks and say no line.
  *
  * `card`: the name of the card the event is about, where the port gives it (port.ts `emit`). Core's `tell`, which sees
  * no card, says the line without it.
@@ -51,6 +51,7 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   firing: () => "",
   aim: () => "",
   gather: () => "",
+  fling: () => "",
   fire: (ev) => `${carOf(ev)} activates${ev.n > 0 ? `: ${ev.n} damage` : ""}.`,
   run: (ev) => (ev.n === 0 ? "The train makes its pass, and no carriage activates." : `The train makes its pass: ${ev.n === 1 ? "1 carriage activates" : `${ev.n} carriages activate`}.`),
   // It is told of every pass past the turn's own, Wide open's too, and with no Drag to clear. Regressions: a highball played
@@ -62,7 +63,6 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   burnUp: (ev, _w, card) => `${cardOn(ev, card)} burns up.`,
   cows: (ev, _w, card) => `${ev.n === 1 ? "A cow climbs" : `${ev.n} cows climb`} aboard ${named(ev, card) ? `${card} on carriage ${flatcarOf(ev)}` : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`}.`,
   cab: (ev) => `${ev.n === 1 ? "A cow climbs" : `${ev.n} cows climb`} into the cab.`,
-  throw: (ev) => `${cinders(ev.n)} thrown into your next hand.`,
   burned: () => "A Cinder burns.",
   // What they cost is the ash's to say, next.
   // The ash says what they do (ash/index.ts `burned`). Told here too, it read "You still held 1 Cinder as your turn ended. The Cinder you held burns you."

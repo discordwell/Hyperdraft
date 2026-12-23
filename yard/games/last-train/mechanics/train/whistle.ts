@@ -6,8 +6,8 @@
 // 2. The laid cards couple, front to back: those laid in the turn, and those the payload lays, which are paid for now.
 //    Then each fires once, front to back, in a pass of their own that Drag does not hold, with those laid over a loaded
 //    carriage in the turn, and is heard (`coupled`). The foes are settled.
-// 3. The lever. A highball: its energy, then the whole train runs again. Wide open: its energy, every car is set alight,
-//    then that same pass. The foes are settled.
+// 3. The lever. A highball: its energy, then the whole train runs again and its Cinders drop. Wide open: its energy, every
+//    car is set alight, then that same pass. The foes are settled.
 // 4. What listens for the end of the turn hears it (`turnEnd`). The foes are settled.
 // 5. Runaway Boiler's burn: for each clause, 1 damage for every `boilerEvery` Heat left.
 // 6. The fires: each alight car's count falls by 1, and those at 0 burn up, front to back. Each comes off the train to the
@@ -15,14 +15,13 @@
 //    or never burns up stays, and its fire goes out.
 // 7. The Cinders in the hand burn, each heard by the train, and `held` says how many: the ash bills them. The foes are
 //    settled.
-// 8. What the ash bills is told, on a turn that ends the fight too: `highball` for each highball of the turn (n the cars
-//    that ran) and `throw` for the Cinders acts threw. Then what waits for the next turn: `later`, `laterEnergy` and
-//    `laterBlock`.
+// 8. What waits for the next turn is told: `later`, `laterEnergy` and `laterBlock`.
 // 9. The train as the foes' turn begins is kept (`turn.lineup`), which their words read, and what cards played left for
 //    this turn is over, but for what keeps the hand, which core asks for next.
 //
 // What a turn's end will do is this function on a copy (`payload.ts` `forecastOn`), so what is shown is what happens.
 
+import { cindersThrown } from "../ash/tuning.ts";
 import type { Lay, TrainCtx, Whistle } from "../types.ts";
 import { at } from "../types.ts";
 import { settleIn, stand } from "./couple.ts";
@@ -56,10 +55,6 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
   if (!port.over()) burnBoiler(ctx);
   if (!port.over()) burnCars(ctx);
   if (!port.over()) burnHand(ctx);
-  for (const n of s.turn.highballs) port.emit("highball", n);
-  if (s.turn.thrown > 0) port.emit("throw", s.turn.thrown);
-  // Billed. One a carriage throws in the foes' turn is billed with the next turn's (index.ts `turnStart`).
-  s.turn.thrown = 0;
   if (!port.over() && s.next.draw > 0) port.emit("later", s.next.draw);
   if (!port.over() && s.next.energy > 0) port.emit("laterEnergy", s.next.energy);
   if (!port.over() && s.next.block > 0) port.emit("laterBlock", s.next.block);
@@ -162,14 +157,17 @@ function burnHand(ctx: TrainCtx): void {
 }
 
 /**
- * A highball: the whole train runs now, ignoring Drag and clearing it, and once more for each of `morePasses`. The cars
- * of its first pass are the ash's to bill (`turn.highballs`), but for a `clean` one, which throws nothing; both are
- * Highballs of the turn. Its energy is the caller's. Returns the cars that ran.
+ * A highball: the whole train runs now, ignoring Drag and clearing it, and once more for each of `morePasses`. Then it is
+ * told and its Cinders drop, for the cars of its first pass; but for a `clean` one, which throws nothing. Both are Highballs
+ * of the turn. Its energy is the caller's. Returns the cars that ran.
  */
 export function highball(ctx: TrainCtx, clean = false): number {
   const n = runTrain(ctx, "highball");
   for (let i = holding(ctx, "morePasses", 0); i > 0 && !ctx.port.over(); i--) runTrain(ctx, "highball");
   ctx.s.turn.highballed += 1;
-  if (!clean) ctx.s.turn.highballs.push(n);
+  if (!clean) {
+    ctx.port.emit("highball", n);
+    ctx.port.drop(cindersThrown(n, holding(ctx, "fewerCinders", 0)));
+  }
   return n;
 }

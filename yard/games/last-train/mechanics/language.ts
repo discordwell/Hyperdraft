@@ -77,7 +77,7 @@
  * - `burnedFight`: Cinders burned. `foeHits`: the times a foe has hit, Daisy or a carriage, your Block stopping it or not.
  *
  * Now:
- * - `cinders`: Cinders in your hand. `hand`: cards in your hand (a card being played has left it).
+ * - `cinders`: Cinders in your hand and in the ash pan. `hand`: cards in your hand (a card being played has left it).
  * - `cars`: loaded carriages, those with a card laid this turn among them. `full`: 1 if every carriage is loaded, one with
  *   a card laid this turn too, else 0. `atBack`: 1 if this is the back carriage, else 0. `wallCars`: coupled carriages
  *   whose Couple side makes Block. `colours`: the different paints among the coupled carriages.
@@ -233,7 +233,7 @@ export type Which = {
  * laid on a loaded carriage [any].
  *
  * The lever and the ash: `highballCost`: a Highball costs n energy [least]. `noWideOpen`: the lever has no Wide open [any].
- * `fewerCinders`: a Highball throws n fewer [add]. `softCinders`: a Cinder you hold burns you for n [least].
+ * `fewerCinders`: a Highball drops n fewer [add]. `softCinders`: a Cinder you hold burns you for n [least].
  *
  * What you see: `seeTwo`: each foe's next two moves [any]. `noSmoke`: no smoke hides a foe [any].
  *
@@ -294,8 +294,9 @@ export type Share = { readonly of: Tally; readonly bps: number };
  * - `spend`: spend n of it (Heat when not said) and do `then`; with too little spend none and do `else`. `all`, `half`
  *   (rounded down) or `upTo` n take what there is: `then` if that was any, else `else`.
  * Cards:
- * - `burn`: burn a Cinder in your hand, or every one, and do `each` for each; with none, `else`. `discard`: the whole hand,
- *   or one Cinder of it, and `then` if anything went. `throw`: n Cinders on your next draw, or into your hand. `drawTo`:
+ * - `burn`: burn a Cinder, or every one, and do `each` for each; with none, `else`. `discard`: the whole hand, or one
+ *   Cinder, and `then` if anything went. Both take the hand's Cinders first, then the ash pan's. `throw`: n Cinders into the
+ *   ash pan, or into your hand. `drawTo`:
  *   draw until you hold n. `shuffle`: the discard pile into the draw pile; an empty one is no shuffle, and nobody hears it.
  * - `couple`: n cards (or all) from the top of the draw pile, the top of the discard pile, those of carriages destroyed
  *   this fight (newest first, wherever the card is now: the hand and the draw pile too) or your hand couple on your empty carriages from the front,
@@ -314,7 +315,7 @@ export type Share = { readonly of: Tally; readonly bps: number };
  * - `destroy`: the carriages named come off, to the discard pile or `to` your hand; `then` once if any did.
  * - `sitOut`: the carriages named miss their own turn in the pass under way, where it has not come yet; between passes, and
  *   for this carriage itself, in the next one. `tune`: they work as if upgraded for the rest of the fight. `copy`: n copies of the card on the carriage named into your hand, for this fight.
- * - `highball`: the whole train makes a pass now, as with the lever, `per` times a tally; `clean`: it throws no Cinders.
+ * - `highball`: the whole train makes a pass now, as with the lever, `per` times a tally; `clean`: it drops no Cinders.
  * - `cows`: n climb aboard each carriage named, or into the cab. `gather`: every cow aboard the train or in the cab climbs
  *   there, but those that are there already; with no such carriage, into the cab.
  * - `light`: set the carriages named alight. `putOut`: every fire of the train goes out. `drag`: n more or fewer Drag, or
