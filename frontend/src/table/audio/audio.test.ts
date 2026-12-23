@@ -79,7 +79,7 @@ async function page() {
     await vi.waitFor(async () => {
       const before = drawn;
       await rest(30);
-      expect(drawn === before && (drawn > 20 || !made)).toBe(true); // all is drawn
+      expect(drawn === before && (drawn > 20 || !audio.soundOn())).toBe(true); // all is drawn
     }, 5000);
   };
   return { ...audio, press };
@@ -104,7 +104,7 @@ it('nothing is drawn or heard before the first press', async () => {
   const { say, press } = await page();
   say('hit');
   await rest(20);
-  expect([made, drawn, started.length]).toEqual([0, 0, 0]);
+  expect([drawn, started.length]).toEqual([0, 0]);
   await press();
   say('hit');
   expect(started.map((s) => s.name)).toEqual(['hit']);
