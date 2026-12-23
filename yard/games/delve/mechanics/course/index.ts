@@ -14,6 +14,7 @@ import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, fro
 import { drawnTo, handTopple, handWaits, layFelled, layLent, lookBeforeWork, markLent, returnLent, sendBack } from "./deals.ts";
 import { BEHIND, behindRule, behindView, behindWords, fromBehind, partBehind } from "./behind.ts";
 import { fires } from "./forecast.ts";
+import { countWork, dayDug, fightDug, foeFelled } from "./dug.ts";
 import { courseHub } from "./events.ts";
 import { SWING_NOISE } from "../../content/digs.ts";
 import { KIT } from "../../content/kit.ts";
@@ -685,7 +686,8 @@ export const course: Mechanic = {
     // The ore paid goes to the pack as the seam's metal, loose ore with it (4.2: ore keeps its metal).
     // The run state's other fields (the forge's free raises, forge.ts `freeOf`) are carried through as they stand, with one
     // raise more owed where Keld's Commission fired in the fight (`freeRaise`).
-    close: (es, s, r): CourseRun => {
+    close: (es, s, was): CourseRun => {
+      const r = fightDug(es, s === null ? null : st(s), was);
       const ore = oreOf(r);
       const owed = s !== null && st(s).freeRaise === true ? withFree(r, 1) : ((r ?? {}) as object);
       const keep = (o: CourseRun["ore"]): CourseRun => ({ ...owed, ore: o });
@@ -705,6 +707,7 @@ export const course: Mechanic = {
       emitMech(es, COURSE, "paid", more.n, () => `The fight pays ${plainPayWords(more)}.`);
       return keep({ ...dug, [more.metal]: (dug[more.metal] ?? 0) + more.n });
     },
+    settle: (sim, r, after) => (after === "day" ? dayDug(sim.state.run, r) : r),
     carried: (game, r) => oreText(oreOf(r), (m) => forgePrice(courseTuning(game), m)),
   },
   // What the close above pays beyond the ore dug, said as data for the harness's reading of a fight's pay (LN118,
@@ -760,6 +763,7 @@ export const course: Mechanic = {
       c.atWork = true;
       work(c, laid, { ...port, built, fired }, r);
       delete c.atWork;
+      countWork(c, port.foesAsk?.tally ?? [], cracked);
       layFelled(es, c);
       // Keepsake point `workEnd`: the rings the keepsakes make once the Work is done (Ever-Lit Stone, Stone Annex, ...).
       atPoint("workEnd", { es, c, n: 0, row: laid });
@@ -864,6 +868,7 @@ export const course: Mechanic = {
     },
     gone: (es, s, foe, was) => {
       FOE_RULES.gone!(es, s, foe, was);
+      foeFelled(es, st(s), was);
       passesOn(es, st(s), was);
     },
   },

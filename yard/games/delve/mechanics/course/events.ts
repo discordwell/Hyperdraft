@@ -19,6 +19,7 @@ import { actMetal, cardsOfKind, change, getWord, keepsakesLeft, priceWord, worth
 import { DIG_ON, digOnApply, digOnMenu } from "./digon.ts";
 import type { Dig } from "./digsite.ts";
 import { digApply, digAt, digMenu } from "./digsite.ts";
+import { nightDug } from "./dug.ts";
 import { forgeApply, forgeMenu, oreOf } from "./forge.ts";
 import { kindId } from "./kinds.ts";
 
@@ -275,7 +276,8 @@ export const courseHub: HubActs = {
   apply: (sim, r, payload) => {
     if (payload.startsWith("event:")) return eventApply(sim, r, payload);
     if (payload === DIG_ON) return digOnApply(sim, r);
-    return NIGHT_ACT.test(payload) ? bunkApply(sim, r, payload) : forgeApply(sim, r, payload);
+    const night = NIGHT_ACT.exec(payload);
+    return night === null ? forgeApply(sim, r, payload) : nightDug(bunkApply(sim, r, payload), night[1] as "sit" | "burn");
   },
   trap: (_game, payload) => payload === DIG_ON || isTrap(payload),
 };

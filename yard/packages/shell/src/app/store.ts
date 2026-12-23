@@ -581,7 +581,7 @@ export class Store<G extends GameShape> {
   }
 
   private onCue(d: Delivered<EventOf<G>>): void {
-    this.local = this.game.slice.onCue?.(d, this.local) ?? this.local;
+    this.local = this.game.slice.onCue?.(d, this.local, this.replayer.view()) ?? this.local;
     // A cut is the picture changing: the page draws the newest observation from here.
     if (d.beats.some((b) => b.beat === "cut")) this.shownObs = this.session?.obs() ?? null;
     if (!d.snap) this.emit();

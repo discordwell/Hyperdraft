@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 import { coreDeal, corePlan, unplanned } from "../../../packages/wiki/src/plan/core.ts";
 import type { PlanSource } from "../../../packages/wiki/src/plan/core.ts";
 import { held, rolls } from "../../../packages/wiki/src/plan/held.ts";
+import { oddsAlong } from "../../../packages/wiki/src/plan/odds.ts";
 import { planFaults, usualRoute } from "../../../packages/wiki/src/plan/plan.ts";
 import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
+import { waiting } from "../wiki/pack.ts";
 import { oneHandPays } from "../wiki/parts.ts";
 import { own } from "../wiki/plan.ts";
 
@@ -74,17 +76,30 @@ describe("the plan of a run", () => {
     }
   });
 
-  // 2026-12-22: Velvet Rope, Collector's Shelf and The Seeker's Lamp come only to a run that holds what makes their mark.
-  it("draws the trophies core draws, but for the three that wait for a maker of their mark", () => {
-    const { pools: _pools, sets: _sets, ...bare } = own;
-    const cores = corePlan(source, bare).pools;
-    for (const pool of ["found", "sold", "boss"]) {
-      const { holds, ...rest } = plan.pools[pool]!;
-      expect({ ...rest, holds: holds.map(({ weight: _w, leans: _l, ...h }) => h) }, pool).toEqual(cores[pool]);
-    }
-    const waits = new Map(["found", "sold", "boss"].flatMap((p) => plan.pools[p]!.holds.filter((h) => h.weight === 0).map((h) => [h.id, plan.sets![h.leans!.once]])));
-    const guests = ["c:beast_plus_one", "c:beast_knitted", "r:beast_name_tags"];
-    expect(Object.fromEntries(waits)).toEqual({ "r:beast_velvet_rope": guests, "r:beast_collector_shelf": guests, "r:beast_seekers_lamp": ["c:beast_peekaboo", "c:beast_musical_chairs"] });
+  // Regression (2026-12-23): told by `Pool.leans` that three trophies wait for a maker of their mark, the plan drew for minutes over the odds of any trophy, on a page that works them out as it is read. Counted in draws, for a clock says nothing on a full machine: the most today is 3,805.
+  it("has the odds of anything in it after a few thousand draws", () => {
+    const route = usualRoute(plan);
+    const over = plan.things.filter(({ id }) => {
+      let draws = 0;
+      const pools = new Proxy(plan.pools, {
+        get: (of, pool: string) => {
+          if (++draws > 20_000) throw new Error("too many draws");
+          return of[pool];
+        },
+      });
+      try {
+        oddsAlong({ ...plan, pools }, route, id);
+        return false;
+      } catch {
+        return true;
+      }
+    });
+    expect(over.map((t) => t.id)).toEqual([]);
+  });
+
+  it("says that it counts a trophy that waits for its maker as if he had one", () => {
+    for (const { name } of waiting) expect(own.taken).toContain(name);
+    expect(plan.pools).toEqual(corePlan(source, {}).pools);
   });
 
   it("agrees with ten thousand runs down the usual way", () => {

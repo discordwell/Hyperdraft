@@ -46,7 +46,14 @@ function standing(s: DelveState) {
     seen.push({ t: now, beats: d.beats });
     stage.cue(d as never);
   });
-  const rests = () => { for (let i = 0; i < 300; i++) step(); };
+  /** The replay is over: the page shows her new turn. */
+  const rests = (at: (stage: FightStage) => void = () => {}) => {
+    before = after;
+    for (let i = 0; i < 300; i++) {
+      step();
+      at(stage);
+    }
+  };
   rests();
   const works = (from: DelveState, at: (stage: FightStage, t: number) => void): DelveState => {
     const r = engine.step(from, KEY.work);
@@ -114,6 +121,55 @@ describe("the ring of Standing Stones as it turns", () => {
     });
     expect(passed).toBeGreaterThan(5);
     expect(went).toBeGreaterThan(400);
+  });
+});
+
+// 2026-12-23, as asked: "As her turn two starts one board falls, as turn three starts the other, and something looks out."
+describe("the hole behind her", () => {
+  const eel: readonly FoePut[] = [{ key: "eel", move: "Bite" }], wall: Row = [{ stands: { kind: "wall", tier: 4, health: 200 } }];
+  const on = (turn: number, opts: Parameters<typeof foeFight>[2] = {}): DelveState => ({ inner: foeFight(eel, wall, { hard: true, lit: true, before: (es) => void (es.enc.turn = turn), ...opts }).s, row: [] });
+
+  it("has two boards over it, one from turn 2 and none from turn 3, each seen to fall as her turn starts", () => {
+    const page = standing(on(1));
+    expect(page.stage.behindHer()).toEqual({ boards: 2, falls: 0, out: 0, reach: 0 });
+    let s = on(1);
+    for (const boards of [1, 0]) {
+      s = page.works(s, () => {});
+      const looks: NonNullable<ReturnType<FightStage["behindHer"]>>[] = [];
+      page.rests((stage) => looks.push(stage.behindHer()!));
+      expect(looks.every((l) => l.boards === boards)).toBe(true);
+      expect(looks[0]!.falls).toBeLessThan(0.1);
+      expect(looks.some((l) => l.falls > 0.3 && l.falls < 0.7 && l.out === 0)).toBe(true);
+      expect(looks.at(-1)).toEqual({ boards, falls: 1, out: boards === 0 ? 1 : 0, reach: 0 });
+    }
+  });
+
+  it("is not there on Regular, in Act 1 or at a boss", () => {
+    expect([on(3, { hard: false }), on(3, { meadow: true }), on(3, { room: game.content.acts[2]!.boss.fallback })].map((s) => standing(s).stage.behindHer())).toEqual([null, null, null]);
+  });
+
+  it("the part from behind is a second blow, that comes out of it and throws her the other way", () => {
+    const blows = (turn: number) => {
+      let out = 0;
+      const { seen } = played(on(turn), (stage) => void (out = Math.max(out, stage.behindHer()!.reach)));
+      const hit = seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "hit" && b.who === HERO ? [{ t: c.t, n: b.amount, blocked: b.blocked, toward: b.toward }] : [])));
+      return { out, hit: hit.map(({ t: _, ...h }) => h), apart: hit.length < 2 ? 0 : hit[1]!.t - hit[0]!.t };
+    };
+    expect(blows(2)).toEqual({ out: 0, hit: [{ n: 17, blocked: true, toward: undefined }], apart: 0 });
+    const third = blows(3);
+    expect(third.hit).toEqual([{ n: 9, blocked: true, toward: undefined }, { n: 8, blocked: false, toward: 1 }]);
+    expect(third.out).toBeGreaterThan(0.9);
+    // One after the other, and read as two.
+    expect(third.apart).toBeGreaterThan(200);
+    expect(third.apart).toBeLessThan(600);
+  });
+
+  it("of three blows each is two, and the three are done in a little over two seconds", () => {
+    const f = foeFight([{ key: "crawler", move: "Skitter" }], wall, { hard: true, lit: true, before: (es) => void (es.enc.turn = 3) });
+    const { seen } = played({ inner: f.s, row: [] }, () => {});
+    const hit = seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "hit" && b.who === HERO ? [{ t: c.t, n: b.amount, toward: b.toward }] : [])));
+    expect(hit.map((h) => [h.n, h.toward])).toEqual([[4, undefined], [3, 1], [4, undefined], [3, 1], [4, undefined], [3, 1]]);
+    expect(hit.at(-1)!.t - hit[0]!.t).toBeLessThan(2000);
   });
 });
 

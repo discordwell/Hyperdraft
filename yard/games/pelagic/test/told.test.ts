@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { observe } from "../../../packages/core/src/index.ts";
 import { aheadText, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Given } from "./helpers/water.ts";
+import { fallView } from "../mechanics/fall/observe.ts";
 import { Water, saidAs } from "./helpers/water.ts";
 
 type Said = readonly [given: Given, does: (w: Water) => unknown, sentence: string];
@@ -75,6 +76,34 @@ describe("the text game shows a thing as it is", () => {
   it("who makes room is said ahead, whatever the cards drawn before it", () => {
     const w = new Water({ hand: ["krill"], floor: ["fry", "rockfish", "rockfish", "rockfish", "rockfish", "rockfish"], keepsakes: ["cork"], turn: { joined: 3 } });
     expect(ahead(w, "play Krill")).toContain("The floor is full, and Fry 100 makes room.");
+  });
+
+  // Regression (who played the bosses by hand, 2026-12-22): the line under the hand weighed a card by its print, so one the
+  // Barnacles grow as it joins "would itself sink", and it was silent of a card that brings a fry on to a floor of five.
+  it("who makes room is said under the hand as the card would do it, whatever grows it or comes with it", () => {
+    const full = ["krill", "rockfish", "rockfish", "rockfish", "rockfish", "rockfish"];
+    const grown = new Water({ hand: ["krill"], floor: full, keepsakes: ["barnacles"] });
+    expect(ahead(grown, "play Krill")).toContain("The floor is full, and Krill 100 makes room.");
+    expect(screen(grown)).toMatch(/Krill #\d+: [^\n]*Krill 100 would sink to make room\./);
+    expect(screen(new Water({ hand: ["krill"], floor: full }))).toMatch(/Krill #\d+: [^\n]*would itself sink to make room\./);
+    // Two fry come with it on to a floor of five, and she could not even pay for it now.
+    const five = new Water({ hand: ["herring-ball"], floor: full.slice(1) });
+    five.s.mana.any = 0;
+    expect(screen(five)).toMatch(/Herring Ball #\d+: [^\n]*one that it brings would sink to make room\./);
+  });
+
+  // Regression (the same players): "6 damage will reach you" of a strike of 8 and the Ledger's 2.
+  it("what the strikes take and what she heals are said apart", () => {
+    const w = new Water({ hunt: "a2-first-teeth", keepsakes: ["sailors-ledger"] });
+    w.s.mana.any = 0;
+    w.end();
+    w.s.mana.any = 3;
+    const { reaches } = fallView(w.es, w.s);
+    expect(screen(w)).toContain(`${reaches} damage will reach you. You heal `);
+    const hurt = w.hurt;
+    const { heals } = fallView(w.es, w.s);
+    w.end();
+    expect(w.hurt - hurt).toBe(reaches! - heals!);
   });
 });
 

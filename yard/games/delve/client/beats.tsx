@@ -31,7 +31,7 @@ import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 import { BOSS_FALLS, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "./foe-looks.ts";
-import type { LastBeat } from "./plan.ts";
+import { IN_HOLE, type LastBeat } from "./plan.ts";
 import { herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
@@ -472,10 +472,30 @@ function turnsRing(cue: EventCue, foe: number, at: At): readonly Beat[] {
   return turns ? [{ beat: "own", move: ROUNDS, who: foeFigure(foe), ms: 0 }] : [];
 }
 
-/** A hit: a knock and a number. Its `amount` is what reached health, and it is `blocked` when Guard and walls took it all. */
-function hitBeat(e: Of<"hit">): Beat {
-  const through = e.amount - (e.taken ?? 0) - e.absorbed;
-  return { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null };
+/** A blow of `amount` lands, `through` of it to health: a knock and a number, what reached health, or the whole of it `blocked` when Guard and walls took it all. */
+const lands = (who: FigureId, amount: number, through: number): Extract<Beat, { readonly beat: "hit" }> => ({ beat: "hit", who, amount: through > 0 ? through : amount, blocked: amount > 0 && through <= 0, by: null });
+
+/** What of a hit on Wren comes from behind her (mechanics/course/behind.ts), which the rules say on the line before it; 0 for one whole from the front. */
+const rearOf = (cue: EventCue): number => {
+  const said = before(cue).find((x) => isHeroHit(x) || isMech(x, COURSE, "behind"));
+  return said?.e === "mech" ? said.n : 0;
+};
+
+/**
+ * A hit. One that a part of comes from behind (2026-12-23, as asked: "the second blow lands from the left") is two blows,
+ * and this is the second, which her Guard meets first and no wall does: it throws her to the right.
+ */
+function hitBeat(e: Of<"hit">, rear: number): Beat {
+  if (rear > 0) return { ...lands(HERO, rear, rear - Math.min(rear, e.absorbed)), toward: 1 };
+  return lands(whoOf(e.target), e.amount, e.amount - (e.taken ?? 0) - e.absorbed);
+}
+
+/** The first of the two: the foe's own blow, from the front, on what Guard is left and her walls. Then what is in the hole strikes, where she stands before it. */
+function frontOf(rear: number, cue: EventCue): readonly Beat[] {
+  const { list, i } = placeOf(cue), hit = list.slice(i + 1).flatMap(flat).find(isHeroHit);
+  if (hit === undefined) return [];
+  const front = hit.amount - rear, home = cue.within.some((x) => x.block === "enemyAct");
+  return [lands(HERO, front, front - (hit.taken ?? 0) - Math.max(0, hit.absorbed - rear)), ...(home ? [{ beat: "attack", who: IN_HOLE, at: [HERO], hits: 1, swing: "sweep", weight: "medium" } as const] : [])];
 }
 
 /** The foe whose sign of `kind` on the card `uid` is told next, before any other sign; null where there is none. */
@@ -596,8 +616,12 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const acted = dig?.e === "mech" && playOf(dig, placeOf(cue).list, at) !== null && !("level" in at && at.level === "off");
       return dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" }, { beat: "hold", ms: HOLD.dig }] : [{ beat: "hold", ms: HOLD.dig }];
     }
-    case "walled":
-      return [{ beat: "hold", ms: HOLD.wall }];
+    case "walled": {
+      // Of several blows that come from both sides (2026-12-23) the wall's part is told with each, and held for on the last: a
+      // Crawler's three took two seconds and a half.
+      const { list, i } = placeOf(cue);
+      return list.slice(i + 1).flatMap(flat).some((x) => isMech(x, COURSE, "behind")) ? [] : [{ beat: "hold", ms: HOLD.wall }];
+    }
     case "wallHits": {
       const { foe, block } = e.about ?? {};
       if (foe === undefined || block === undefined || ("level" in at && at.level === "off")) return [];
@@ -638,6 +662,8 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const own: readonly Beat[] = d?.id !== TOR || ("level" in at && at.level === "off") ? [] : [{ beat: "own", move: TOR_SNAPS, who: foeFigure(uid), ms: 0 }];
       return [...own, { beat: "attack", who: foeFigure(uid), at: [HERO], hits: 1, swing: d === undefined ? "bite" : swingOfDef(d), weight: weightOf(uid, cue, at) }];
     }
+    case "behind":
+      return frontOf(e.n, cue);
     case "sign":
       return signBeats(e, cue, at);
     case "stoned":
@@ -674,8 +700,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":
-      if (!isFoeHit(e)) return [...(cameUp(before(cue)[0]) === "holds" ? [] : [hitBeat(e)]), ...goesOn(cue, at)];
-      return [...(e.amount === 0 ? takesNothing(e.target.uid as unknown as number, at) : [hitBeat(e)]), ...turnsRing(cue, e.target.uid as unknown as number, at), ...beginsLast(cue, e.target.uid as unknown as number, at)];
+      if (!isFoeHit(e)) return [...(cameUp(before(cue)[0]) === "holds" ? [] : [hitBeat(e, rearOf(cue))]), ...goesOn(cue, at)];
+      return [...(e.amount === 0 ? takesNothing(e.target.uid as unknown as number, at) : [hitBeat(e, 0)]), ...turnsRing(cue, e.target.uid as unknown as number, at), ...beginsLast(cue, e.target.uid as unknown as number, at)];
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     case "status":

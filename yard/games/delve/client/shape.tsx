@@ -27,6 +27,7 @@ import type { Counted, Fire, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeName } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { DigOn } from "../mechanics/course/digon.ts";
+import type { Dig } from "../mechanics/course/dug.ts";
 import type { ArrivalView, NoiseView } from "../mechanics/noise/index.ts";
 import type { FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
 import type { EventPage } from "./event.ts";
@@ -134,6 +135,8 @@ export type DelveObs = {
    * `RunState.lastEncounter`), and the kind of the map's stop she fell at; absent on every other page.
    */
   readonly fell?: { readonly name: string; readonly kind: string; readonly by?: DelveTook };
+  /** On the run's last page, won or lost: her way through it stop by stop, what waited below, and her biggest Work (mechanics/course/dug.ts, 2026-12-23); absent on every other page. */
+  readonly dig?: Dig;
   /**
    * On the board while the run stands at an event (A4 r3, 2026-12-19; LN469, LN480; event.ts): the event, its choices,
    * and what the one taken did; absent on every other page.
@@ -754,6 +757,8 @@ export const VALUE = {
   /** G2: the act and the row of the act's map the run stands on, from 1, as the run bar draws them (the depth). */
   act: "act",
   row: "row",
+  /** The most health one Work of the run took from the foes, on its last page (lastdig.tsx). */
+  bestWork: "best-work",
   /** G2: a count of the run's, by its name (shape.tsx `RunCounts`), as the statistics drawer draws it. */
   count: (name: keyof RunCounts) => `count:${name}`,
 } as const;

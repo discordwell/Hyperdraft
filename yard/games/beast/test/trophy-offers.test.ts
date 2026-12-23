@@ -72,8 +72,9 @@ describe("a trophy offered and left", () => {
   });
 });
 
-// 2026-12-22: Velvet Rope, Collector's Shelf and The Seeker's Lamp came to runs that held nothing they act on, and most never would.
-describe("a trophy that acts on a mark few cards make", () => {
+// 2026-12-22: Velvet Rope, Collector's Shelf and The Seeker's Lamp came to runs that held nothing they act on, and most
+// never would. 2026-12-23: so did Night-Vision Camera, Gaffer Tape and Foam Finger, "both dead when offered".
+describe("a trophy that acts on one thing the starting deck has none of", () => {
   const RARITIES = ["common", "uncommon", "rare", "boss"] as const;
   const offered = (deck: readonly string[], relics: readonly string[] = []): ReadonlySet<string> => {
     const { run } = cloneState(newRun(game, { seed: seed(1), difficulty: "hard" }));
@@ -93,7 +94,8 @@ describe("a trophy that acts on a mark few cards make", () => {
       for (const c of cards) expect(offered([c]).has(relic), `${relic} with ${c}`).toBe(true);
       for (const r of relics) expect(offered([], [r]).has(relic), `${relic} with ${r}`).toBe(true);
     }
-    // One mark's maker brings no trophy of the other's.
+    // What brings one brings no trophy that waits for another; and what only doubles the thing does not bring it.
     expect(offered([kindId("peekaboo")]).has(trophyId("velvet_rope"))).toBe(false);
+    expect(offered([kindId("go_viral")]).has(trophyId("foam_finger"))).toBe(false);
   });
 });
