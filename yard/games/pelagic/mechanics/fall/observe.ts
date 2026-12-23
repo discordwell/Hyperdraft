@@ -11,7 +11,7 @@ import { fallOf } from "../state.ts";
 import type { Ahead, Ask, BlockWhy, CardKind, Colour, FallState, Follower, HitFlag, KeywordName, KinBlock, ManaCost, ManaPool, Order, OrderKind, StingAhead, StrikeRef, Thing, ToldOf, Who } from "../types.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV, parsePayload } from "../types.ts";
 import { actText, howText } from "../how.ts";
-import type { Goes } from "./ahead.ts";
+import type { Goes, Room } from "./ahead.ts";
 import { ahead, roomFor } from "./ahead.ts";
 import { kinBlocks, strikesOn, turnText } from "./block.ts";
 import { cardOf, caseOf, faceAt, foeOf, idOf, wholeCost } from "./data.ts";
@@ -228,8 +228,8 @@ export type HandView = {
   readonly aims: Aims;
   /** What it would do as an ink, by its colours; empty: she picks one. */
   readonly clouds: readonly Colour[];
-  /** Who would sink to make room if she played it now, as it stands or young: followers, itself, or one that it brings; none while there is a place. */
-  readonly room: readonly Goes[];
+  /** Who would sink to make room if she played it now, whole and young where she can do both: followers, itself, or one that it brings; nobody while there is a place. */
+  readonly room: readonly Room[];
   /** What it counts, as it stands now; none where its sentence says the number itself ("(3 now)", words.ts). */
   readonly counts: readonly CountNow[];
 };
@@ -858,14 +858,27 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
 
 const sameCost = (a: ManaCost, b: ManaCost): boolean => a.generic === b.generic && COLOURS.every((c) => (a.pips[c] ?? 0) === (b.pips[c] ?? 0));
 
+/** Who would make room for a card, or null where nobody has to: "Krill 1 and 2 Fry that it brings would sink to make room". */
+function roomSaid(goes: readonly Goes[], mine: ReadonlyMap<number, string>): string | null {
+  if (goes.length === 0) return null;
+  const same = new Map<string, number>();
+  for (const g of goes) {
+    const who = g === "itself" ? "it" : typeof g === "number" ? `${mine.get(g) ?? "a follower"} ${g}` : g.brings;
+    same.set(who, (same.get(who) ?? 0) + 1);
+  }
+  const brings = new Set(goes.flatMap((g) => (typeof g === "object" ? [g.brings] : [])));
+  return `${andList([...same].map(([who, n]) => (brings.has(who) ? `${n} ${who} that it brings` : who)))} would sink to make room`;
+}
+
 /** What only this moment tells of a card in her hand: its cost now, what it counts, who would make room for it. */
 function handLines(v: FallView, mine: ReadonlyMap<number, string>): string[] {
   const out = v.hand.flatMap((h): string[] => {
     const parts: string[] = [];
     if (h.cost !== null && !sameCost(h.cost.now, h.cost.printed)) parts.push(`costs ${costFree(h.cost.now) ? "nothing" : costWords(h.cost.now)} now${v.nextFree !== null && h.kind === "trick" ? `, if it is the next trick you play${v.nextFree === "paid" ? " that costs mana" : ""}` : ""}`);
     if (h.counts.length > 0) parts.push(countWords(h.counts));
-    const goes = h.room.map((x) => (x === "itself" ? "it" : x === "brought" ? "one that it brings" : `${mine.get(x) ?? "a follower"} ${x}`));
-    if (goes.length > 0) parts.push(h.room.length === 1 && h.room[0] === "itself" ? "would itself sink to make room" : `${andList(goes)} would sink to make room`);
+    const rooms = h.room.map(({ young, goes }) => ({ young, says: roomSaid(goes, mine) }));
+    if (rooms.length === 2 && rooms[0]!.says !== rooms[1]!.says) parts.push(...rooms.flatMap((r) => (r.says === null ? [] : [`cast ${r.young ? "young" : "whole"}, ${r.says}`])));
+    else if (rooms[0]?.says != null) parts.push(rooms[0].says);
     return parts.length === 0 ? [] : [`  ${h.name} #${h.card}: ${parts.join("; ")}.`];
   });
   return out.length === 0 ? [] : ["Of your hand, now:", ...out];

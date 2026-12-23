@@ -13,14 +13,16 @@
 
 import type { Action, CardUid, EncSim, EnemyUid, EventLog, Game, GameState, UnseenKind } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, cannotPlay, cloneState, createLog, drive, encSim, endTurnThroughEnemyTurn, mechAct, mechHidesIntent, placeScried, playCard, redrawOtherwise, redrawPiles, scryAnswerProblem, scryMenu, settle, showEnemyIntent, startPlayerTurn, waysUnseen } from "../../../../packages/core/src/index.ts";
+import { isRefused, parseHow } from "../how.ts";
 import { fallOf } from "../state.ts";
-import type { Ahead, FallEv, FallState, Playing, Told, ToldOf } from "../types.ts";
+import type { Ahead, FallEv, FallState, Playing, Told, ToldOf, Was } from "../types.ts";
 import { FALL, FALL_EV } from "../types.ts";
 import { cardOf, faceAt, wholeCost } from "./data.ts";
 import { allMine } from "./floor.ts";
 import { floorNow, ownWaits } from "./own.ts";
 import { fallEndTurn } from "./payload.ts";
 import { fallActs, fallPlays } from "./play.ts";
+import { creatureName } from "./say.ts";
 
 /** Why the action is not legal in her turn, or null; undefined for an action that is no fight's. */
 function problemOf(es: EncSim, s: FallState, a: Action): string | null | undefined {
@@ -155,22 +157,42 @@ export function ahead(game: Game, state: GameState, action: Action, unread: read
   return { ...first, unknown, others: () => (others ??= played()), blind: ends ? blind.map(Number) : [], whole };
 }
 
-/** Who would sink because the floor is full: a follower by its id, the card itself, or one that it brings. */
-export type Goes = number | "itself" | "brought";
+/** Who would sink because the floor is full: a follower by its id, the card itself, or one that it brings, by its name. */
+export type Goes = number | "itself" | { readonly brings: string };
+/** Who goes where the card is cast whole (a trick and a guest too), and where it is cast young. */
+export type Room = { readonly young: boolean; readonly goes: readonly Goes[] };
 /** With this many places open no card is asked: few bring more bodies at once. */
 const OPEN = 4;
-/** Who would sink to make room if she played this card now, or could pay for it: read off the play run ahead, up to the first card nobody has seen. */
-export function roomFor(es: EncSim, s: FallState, uid: CardUid): readonly Goes[] {
+/**
+ * Who would sink to make room if she played this card now, or could pay for it: read off the play run ahead, up to the first
+ * card nobody has seen. One that she can cast both whole and young is asked both ways, for a young one is another size.
+ */
+export function roomFor(es: EncSim, s: FallState, uid: CardUid): readonly Room[] {
   if (floorNow(es, s) - s.followers.length >= OPEN || es.enc.phase !== "player" || es.enc.pending !== null) return [];
   const state = cloneState(es.state);
   const at = encSim({ game: es.game, state, log: createLog(false) });
   const copy = fallOf(at)!;
-  let [way] = fallPlays.menu(at, copy, uid);
-  if (way === undefined) {
+  let ways = fallPlays.menu(at, copy, uid);
+  if (ways.length === 0) {
     copy.mana.any += 99;
-    [way] = fallPlays.menu(at, copy, uid);
+    ways = fallPlays.menu(at, copy, uid);
   }
-  const a = way === undefined ? null : ahead(es.game, state, { t: "play", card: uid, target: way.target, how: way.how });
-  if (a === null) return [];
-  return a.told.slice(0, a.unknown.from ?? a.told.length).flatMap((t) => (t.ev !== FALL_EV.room || t.who === undefined || !("f" in t.who) ? [] : [t.who.f < s.nextId ? t.who.f : t.who.f === s.nextId ? "itself" : "brought"]));
+  const isYoung = ({ how }: (typeof ways)[number]): boolean => {
+    const read = parseHow(how);
+    return !isRefused(read) && read.way.way === "young";
+  };
+  return [false, true].flatMap((young): Room[] => {
+    const way = ways.find((w) => isYoung(w) === young);
+    const a = way === undefined ? null : ahead(es.game, state, { t: "play", card: uid, target: way.target, how: way.how });
+    if (a === null) return [];
+    // Who it was is told as it sinks.
+    const was = (id: number): Was | undefined => a.told.find((t) => t.ev === FALL_EV.sink && t.who !== undefined && "f" in t.who && t.who.f === id)?.was;
+    const goes = a.told.slice(0, a.unknown.from ?? a.told.length).flatMap((t): Goes[] => {
+      if (t.ev !== FALL_EV.room || t.who === undefined || !("f" in t.who)) return [];
+      if (t.who.f < s.nextId) return [t.who.f];
+      const it = was(t.who.f);
+      return it === undefined || it.card === (uid as number) ? ["itself"] : [{ brings: creatureName(es.game, it.key) }];
+    });
+    return [{ young, goes }];
+  });
 }
