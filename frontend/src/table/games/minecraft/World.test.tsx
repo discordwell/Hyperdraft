@@ -104,3 +104,13 @@ it('who blows itself up as it strikes is gone with the blow, and does not come b
   expect((fall.board as McBoard).lanes[1].you.mobs).toEqual(['g']);
   expect(more).toEqual([]);
 });
+
+it('all who stand in the light when the day comes burn at once', () => {
+  const zombie = { name: 'Zombie', kind: 'monster' as const, side: 'foe' as const, attack: 2, health: 3, max_health: 3, lane: 'hills', keywords: [], says: '', text: '' };
+  const before: McBoard = { ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, foe: { ...l.foe, mobs: ['a', 'b', 'c'] } } : l)), cards: { ...world.cards, a: zombie, b: zombie, c: zombie } };
+  const beats = ['a', 'b', 'c'].flatMap((id) => [{ is: 'burn', id }, { is: 'die', id }]);
+  const [burn, fall, ...more] = played({ ...page.steps[0], n: 1, by: 'foe', kind: 'end_turn', board: before, beats } as unknown as Step<McBoard>, before, minecraft.beat as never);
+  expect(burn.beat).toMatchObject({ kind: 'burn', targets: ['a', 'b', 'c'] });
+  expect((fall.board as McBoard).lanes[1].foe.mobs).toEqual([]);
+  expect(more).toEqual([]);
+});

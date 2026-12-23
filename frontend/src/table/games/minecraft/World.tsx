@@ -518,7 +518,7 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
       if (beat.falls) stage.drop(at);
       if (cast && SPELLS[cast]) stage.rise(at, SPELLS[cast]);
     }
-    else if (beat.kind === 'burn' && at) stage.rise(at, [0xff9a30, 0xffd868, 0xff5a2a]);
+    else if (beat.kind === 'burn') for (const id of beat.targets ?? []) stage.rise(id, [0xff9a30, 0xffd868, 0xff5a2a]);
     else if (beat.kind === 'frozen' && at) stage.rise(at, [0xc9f4ff, 0x8fdcf7, 0xffffff]);
     else if (beat.kind === 'wake' && at) stage.wakes(at, bedOf(beat)?.at);
     else if (beat.kind === 'die') { const bed = bedOf(beat); if (bed) stage.breaks(bed.at); }

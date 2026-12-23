@@ -45,6 +45,8 @@ interface Part {
   also?: Log;
   /** Who stands beside and is hurt by the same blow. */
   beside?: Log[];
+  /** Who burns together with it: the day comes for all at once. */
+  burn?: string[];
   /** Who falls together with it. */
   fall?: string[];
   /** Has been told with another. */
@@ -65,8 +67,22 @@ function partsOf(step: Step<McBoard>, board: McBoard): Map<Raw, Part> {
   const put = (raw: Raw, part: Part) => all.set(raw, { ...all.get(raw), ...part });
   let blow: { raw: Raw; by?: string; at?: string; blasts?: boolean; first?: Raw; met?: Raw; fell?: Raw; last?: Raw; beside: Log[]; fall: string[] } | null = null;
   const lanes = board.lanes.flatMap((l) => [...l.you.mobs, ...l.foe.mobs]);
+  const burn: string[] = [], ashes: string[] = [];
+  let lit: Raw | undefined, fell: Raw | undefined;
   for (const raw of step.beats as Raw[]) {
     const { is, id, side, target, left } = raw as unknown as Log;
+    if (is === 'burn') {
+      lit ??= raw;
+      burn.push(id!);
+      put(raw, raw === lit ? { burn } : { told: true });
+      continue;
+    }
+    if (is === 'die' && burn.includes(id!)) {
+      fell ??= raw;
+      if (raw !== fell) ashes.push(id!);
+      put(raw, raw === fell ? { fall: ashes } : { told: true });
+      continue;
+    }
     if (is === 'strike' || is === 'hit') blow = { raw, by: id ?? side, at: target, blasts: is === 'strike' && blasts(board.cards[id ?? '']), beside: [], fall: [] };
     if (!blow || !/^(hurt|die|player|torch_out)$/.test(is)) continue;
     const back = (is === 'player' ? side : id) === blow.by;
@@ -136,7 +152,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
   const own = step.by === 'you';
   const figure = (who: Who) => board[who].id;
   const there = id in board.cards;
-  const { also, told, goesOn, from, gone, beside = [], fall = [] } = partsOf(step, board).get(raw) ?? {};
+  const { also, told, goesOn, from, gone, beside = [], burn = [], fall = [] } = partsOf(step, board).get(raw) ?? {};
   if (told) return null;
   /** What the same blow does all around. */
   const round = { blast: !!gone, beside: Object.fromEntries(beside.map((l) => [l.id!, l.n ?? 1])) };
@@ -174,7 +190,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
     case 'night': return { kind: 'sky', words: step.board.clock.blood_moon ? 'Blood Moon' : 'Night', set: { 'clock.now': 'night', 'clock.blood_moon': step.board.clock.blood_moon, ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch])) } };
     case 'day': return { kind: 'sky', words: 'Day', good: true, set: { 'clock.now': 'day', 'clock.blood_moon': false, 'clock.fog': false, 'clock.fog_lifts_in': 0, ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch || n < 2])) } };
     case 'fog': return { kind: 'sky', words: 'Fog', set: { 'clock.fog': true, 'clock.fog_lifts_in': 2, ...Object.fromEntries(board.lanes.map((_, n) => [`lanes.${n}.lit`, false])) } };
-    case 'burn': return there ? { kind: 'burn', targets: [id], words: 'Burns' } : null;
+    case 'burn': return there ? { kind: 'burn', targets: burn, words: 'Burns' } : null;
     case 'frozen': return there ? { kind: 'frozen', targets: [id], words: 'Frozen', set: { [`${id}.tired`]: true, [`${id}.frozen`]: true } } : null;
     case 'home': {
       if (!there) return null;
