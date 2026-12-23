@@ -66,6 +66,7 @@ it('lays down the card that was held up, and leaves up a spell that brings anoth
   const none = { monsters: [null], backs: [null], hand: [], grave: [], banished: [], extra: [], life: 8000 };
   const before = { active: 'foe', you: none, foe: none, cards: {}, chain: [], clashes: {}, moment: null } as unknown as DuelBoard;
   const after = { ...before, foe: { ...none, monsters: ['m'] }, cards: { m: { name: 'Blade' }, s: { name: 'Call' } } } as unknown as DuelBoard;
-  const lays = (source: string) => beat({ what: 'land', who: 'foe', card: 'm', stands: 'atk' }, before, { n: 1, by: 'foe', kind: 'summon', source, targets: [], beats: [{ what: 'land', who: 'foe', card: 'm', stands: 'atk' }], board: after } as unknown as Step<DuelBoard>)!.down;
+  const lands = { what: 'land', who: 'foe', card: 'm', stands: 'atk' };
+  const lays = (source: string) => beat(lands, before, { n: 1, by: 'foe', kind: 'summon', source, targets: [], beats: [lands], board: after } as unknown as Step<DuelBoard>)!.down;
   expect([lays('m'), lays('s')]).toEqual([true, undefined]);
 });

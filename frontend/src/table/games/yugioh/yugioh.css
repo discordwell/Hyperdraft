@@ -206,7 +206,7 @@
 
 /* ---- a card as a slab: the hand, the panels, held up */
 .yg-face { --top: #f3ecdf; --front: #cfc3ae; --cut: rgb(28 33 64 / .3); --edge: #fffaf0; position: relative; display: block; width: 100%; aspect-ratio: 1 / 1.32; container-type: inline-size; background: var(--top); box-shadow: inset 0 0 0 1px var(--edge), 0 5px 0 var(--front), 0 12px 16px rgb(20 20 50 / .4); color: #1c2140; }
-.yg-face[data-tone=foe] { --top: #9c4b55; --front: #7d3640; --cut: rgb(44 8 24 / .5); --edge: #b9636c; }
+.yg-face[data-tone=foe], .t-announce-back .yg-face { --top: #9c4b55; --front: #7d3640; --cut: rgb(44 8 24 / .5); --edge: #b9636c; }
 .yg-face[data-tone=spell] { --top: #259c97; --front: #115654; --edge: #45b8b2; }
 .yg-face[data-tone=trap] { --top: #7d3479; --front: #421846; --edge: #a0539b; }
 .yg-face .yg-face-art { position: absolute; inset: 0; }
