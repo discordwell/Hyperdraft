@@ -789,7 +789,7 @@ describe('a match in the page', () => {
   // Most of a full table said nothing under a held finger (2026-12-23).
   describe('a sign that is no card', () => {
     const rung = vi.fn(), sheet = () => document.querySelector<HTMLElement>('.t-read');
-    const box = (el: Element) => (el.matches('.lamp, .lamp *') ? new DOMRect(300, 100, 40, 40) : el.matches('.bell') ? new DOMRect(300, 200, 40, 40) : el.matches('[data-thing]') ? new DOMRect(500, 100, 120, 160) : new DOMRect(0, 0, 0, 0));
+    const box = (el: Element) => (el.matches('.lamp, .lamp *') ? new DOMRect(300, 100, 40, 40) : el.matches('.bell') ? new DOMRect(300, 200, 40, 40) : el.matches('.door, .door *') ? new DOMRect(300, 300, 90, 40) : el.matches('[data-thing]') ? new DOMRect(500, 100, 120, 160) : new DOMRect(0, 0, 0, 0));
     const hold = async (el: Element, x: number, y: number, pointerType = 'touch') => {
       under(el);
       point('pointerdown', el, x, y, pointerType);
@@ -801,6 +801,7 @@ describe('a match in the page', () => {
       vi.mocked(loadGame).mockResolvedValue({ ...small, terms: { oil: 'What a lamp burns.' }, Board: () => <>
         <span className="lamp" data-say="It goes out without oil." aria-label="Lamp 3"><b>3</b></span>
         <button type="button" className="bell" title="Ends your turn" onClick={rung}><svg /></button>
+        <span className="door" data-say="Costs 5, and you have 2."><button type="button" onClick={rung}>Break in</button></span>
         <Small />
       </> });
     });
@@ -826,6 +827,28 @@ describe('a match in the page', () => {
       point('pointerup', bell, 320, 220, 'touch');
       fireEvent.click(bell);
       expect(rung).toHaveBeenCalledOnce(); // a tap still rings it
+    });
+
+    it('what is said round a button with a word on it is said of the button', async () => {
+      await sit();
+      await hold(screen.getByRole('button', { name: 'Break in' }), 320, 320);
+      expect(sheet()).toHaveTextContent('Costs 5, and you have 2.');
+    });
+
+    // With a cat taken up, a finger resting on a sign of the table played it (2026-12-23).
+    it('asked about with a card taken up, it leaves that in the hand and plays nothing', async () => {
+      await sit();
+      const bolt = screen.getByLabelText('Bolt');
+      under(bolt);
+      point('pointerdown', bolt, 510, 120, 'touch');
+      point('pointerup', bolt, 510, 120, 'touch');
+      expect(bolt.dataset.held).toBe('tap');
+      const lamp = screen.getByText('3');
+      await hold(lamp, 320, 120);
+      expect(sheet()).toHaveTextContent('It goes out without oil.');
+      point('pointerup', lamp, 320, 120, 'touch');
+      expect(bolt.dataset.held).toBe('tap');
+      expect(moves()).toEqual([]);
     });
 
     it('says the same under a mouse that rests on it, in place of the slip of the browser, and is gone with it', async () => {
