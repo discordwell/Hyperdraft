@@ -48,33 +48,33 @@ const inOrder = (who: readonly string[]): readonly string[] => { const at = (id:
 
 /** So long somebody is on the way into her, in milliseconds. */
 const INTO = 420;
-/** So low a painting that ends in the dark goes down, behind her back. */
-const BEHIND = 0.565;
+/** So low a painting goes down: she holds it up over her back. They are guests, and nobody comes out of her (asked for so, 2026-12-23). */
+const FOOT = 0.526;
 /** Where each of them stands, how large, and where the words are: beside one alone, and beside whoever hangs down from above; over each of several otherwise. The painting decides (asked for so, 2026-12-23). */
 function layOf({ size: { w, h }, form }: Pick<Props["box"], "size" | "form">, all: readonly One[]): readonly Laid[] {
   const n = all.length, phone = form === "phone", hand = (t: Sized): number => Math.min(n === 1 ? 0.96 : 0.62, Math.max((0.52 * Math.min(t.h, t.w * 1.5)) / 200, t.w / 520));
+  /** Their place goes on in the dark of the page: so words may begin over its edge. */
+  const place = (one: One): boolean => one.shot?.is === "place", deep = (one: One): boolean => one.shot !== null && dark(one.shot), room = (one: One, t: Sized): number => t.w * (deep(one) ? 0.42 : 0.5);
   /** Of a painting with a place only her fingertips are seen, on its lower edge. */
-  const holds = (one: One, t: Sized): number => (one.shot?.is === "place" ? (n === 1 ? 0.6 : 0.42) * (phone ? 0.5 : 1) : hand(t));
-  /** Their place goes on in the dark of the page: so it may be larger, words may begin over its edge, and its lower edge lies behind her back. */
-  const deep = (one: One): boolean => one.shot !== null && dark(one.shot), room = (one: One, t: Sized): number => t.w * (deep(one) ? 0.42 : 0.5);
+  const holds = (one: One, t: Sized): number => (place(one) ? (n === 1 ? 0.6 : 0.42) * (phone ? 0.5 : 1) : hand(t));
   /** From the edge of the page they come in over, or with their foot at `foot`. */
   const at = (one: One, x: number, foot: number, most: { readonly w: number; readonly h: number }): Sized => {
     const { from } = one, wide = Math.min(most.w, (from === "above" ? foot : most.h) * one.aspect), high = wide / one.aspect;
-    return { x: from === "left" ? wide / 2 - 20 : from === "right" ? w - wide / 2 + 20 : x, y: from === "above" ? high / 2 - 4 : Math.min(foot - high / 2, /* a side of the page is cut by the bar */ n === 1 && from !== null && deep(one) ? high / 2 + 30 : Infinity), w: wide, h: high };
+    return { x: from === "left" ? wide / 2 - 20 : from === "right" ? w - wide / 2 + 20 : x, y: from === "above" ? high / 2 - 4 : Math.min(foot - high / 2, /* a side of the page is cut by the bar */ n === 1 && from !== null && place(one) ? high / 2 + 30 : Infinity), w: wide, h: high };
   };
   if (n === 1) {
-    const [one] = all as readonly [One], right = one.from === "right", thing = at(one, w * (right ? 0.65 : deep(one) ? 0.33 : 0.375), h * (deep(one) ? BEHIND : 0.505), deep(one) ? { w: w * 0.58, h: h * BEHIND } : { w: w * 0.36, h: h * 0.42 }), left = right ? w * 0.06 : Math.max(w * (phone ? 0.53 : 0.6), thing.x + room(one, thing) + 40);
+    const [one] = all as readonly [One], right = one.from === "right", thing = at(one, w * (right ? 0.65 : place(one) ? 0.33 : 0.375), h * (place(one) ? FOOT : 0.505), place(one) ? { w: w * 0.58, h: h * FOOT } : { w: w * 0.36, h: h * 0.42 }), left = right ? w * 0.06 : Math.max(w * (phone ? 0.53 : 0.6), thing.x + room(one, thing) + 40);
     return [{ thing, hand: holds(one, thing), words: { left, top: h * 0.14, width: (right ? thing.x - room(one, thing) - 40 : w - (phone ? 24 : 90)) - left } }];
   }
   // On a phone there is no room over them: the words stand beside each, clear of the hand, which is 1.2 times as broad as they are high and reaches further to the side its arm comes from.
   if (phone) {
     const gap = 10, col = Math.min(330, (w - 20 - gap * (n - 1)) / n), left = (w - col * n - gap * (n - 1)) / 2, high = Math.min(h * 0.33, col * 0.345), room = high * 1.26;
-    return all.map((one, i) => { const from = left + i * (col + gap), thing = at(one, from + high * (from + room / 2 > w * 0.55 ? 0.5 : 0.72), h * 0.52, deep(one) ? { w: room * 1.15, h: high * 1.35 } : { w: high, h: high }); return { thing, hand: 0.0026 * high, words: { left: from + room, top: 46, width: col - room } }; });
+    return all.map((one, i) => { const from = left + i * (col + gap), thing = at(one, from + high * (from + room / 2 > w * 0.55 ? 0.5 : 0.72), h * 0.52, place(one) ? { w: room * 1.15, h: high * 1.35 } : { w: high, h: high }); return { thing, hand: 0.0026 * high, words: { left: from + room, top: 46, width: col - room } }; });
   }
   /* Their words are over them and as long as they are: whoever stands there is no higher than that leaves room for. */ const under = (one: One, wide: number): number => 128 + 22.1 * one.says.reduce((n, p) => n + rowsOf(p, wide - 60, 17), 0);
   const gap = 36, col = Math.min(520, (w - 120 - gap * (n - 1)) / n), left = (w - col * n - gap * (n - 1)) / 2;
   return all.map((one, i) => {
-    const from = left + i * (col + gap), hangs = one.from === "above", thing = at(one, from + col / 2, h * (deep(one) ? BEHIND : 0.527), { w: col * (hangs ? 0.46 : deep(one) ? 1.04 : 0.76), h: hangs ? h * 0.25 : Math.min(h * (deep(one) ? 0.34 : 0.25), deep(one) ? 1.08 * (h * BEHIND - under(one, col)) : h * 0.527 - under(one, col)) });
+    const from = left + i * (col + gap), hangs = one.from === "above", thing = at(one, from + col / 2, h * FOOT, { w: col * (hangs ? 0.46 : deep(one) ? 1.04 : place(one) ? 1 : 0.76), h: hangs ? h * 0.25 : Math.min(h * (place(one) ? 0.32 : 0.25), (deep(one) ? 1.08 : 1) * (h * FOOT - under(one, col))) });
     if (hangs) return { thing: { ...thing, x: from + thing.w / 2 }, hand: holds(one, thing), words: { left: from + thing.w + 14, top: 66, width: col - thing.w - 14 } };
     return { thing, hand: holds(one, thing), words: { left: from, top: 66, width: col } };
   });
