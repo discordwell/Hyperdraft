@@ -18,7 +18,7 @@ const LAST = 8, SAFE = 5 // what the end of an act costs her, and what she wants
 export function sailor(R, toy, plan) {
   const T = toy.ROAD, first = toy.VOYAGE?.deck ?? Object.values(toy.DECKS)[0]
   const named = (deck) => (plan === 'knows' ? suits(deck.map(R.plain)) : PLANS[plan] ? plan : null)
-  const card = (id, by) => { if (id === 'jammed') return WORTH.jammed; if (plan === 'best') return AHEAD * (VALUES[id] ?? VALUES[R.plain(id)] ?? 0); const [kind, how] = T.cards[R.plain(id)] ?? []; if (by) return cardFor(by, R.plain(id)) + (R.plain(id) !== id ? WORTH.refitted : 0); return (kind === undefined ? 0 : kind === plan || plan === 'any' ? WORTH.own + (how === 'old' ? WORTH.old : 0) : WORTH.other) + (R.plain(id) !== id ? WORTH.refitted : 0) }
+  const card = (id, by) => { if (id === 'jammed') return WORTH.jammed; const itself = AHEAD * (VALUES[id] ?? VALUES[R.plain(id)] ?? 0); if (plan === 'best') return itself; const [kind, how] = T.cards[R.plain(id)] ?? []; if (by) return itself + cardFor(by, R.plain(id)); return (kind === undefined ? 0 : kind === plan || plan === 'any' ? WORTH.own + (how === 'old' ? WORTH.old : 0) : WORTH.other) + (R.plain(id) !== id ? WORTH.refitted : 0) }
   const cards = (deck, by) => deck.reduce((n, id) => n + card(id, by), 0) - first.reduce((n, id) => n + card(id, by), 0)
   /** What she is worth when she has sailed from here. */
   const worth = (t, by = named(t.deck)) => t.hull - WORTH.low * Math.max(0, t.of / 2 - t.hull) + cards(t.deck, by) + t.parts.reduce((n, id) => n + (plan === 'best' ? AHEAD * Math.max(0.2, VALUES[id] ?? 0) : (by && partFor(by, id)) ?? WORTH.part[R.PARTS[id]]), 0) + t.steel * WORTH.steel + t.next.length * WORTH.harder

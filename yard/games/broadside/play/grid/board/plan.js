@@ -34,7 +34,7 @@ export function plan(t, f) {
   for (const q of ships) {
     if (q.cell) for (const w of [q.work ?? []].flat()) { const foe = body.get(w.to); if (!foe) continue
     const near = foe.cells.map(at).sort((a, b) => Math.hypot(a[0] - at(q.cell)[0], a[1] - at(q.cell)[1]) - Math.hypot(b[0] - at(q.cell)[0], b[1] - at(q.cell)[1]))[0], [a, b] = short(at(q.cell), near, 10)
-    const theirs = q.mine === false; arrow(a, b, 4.5, theirs ? HARM : HERS, 0.95, { y: 1.1 }); if (w.n) t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, w.n, `work${theirs ? ' theirs' : ''}`) }
+    const theirs = q.mine === false; arrow(a, b, 4.5, theirs ? HARM : HERS, 0.95, { y: 1.1 }); if (w.n) t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, ['shove', 'pull'].includes(w.how) ? `${w.how === 'pull' ? 'pulls' : 'pushes'} ${w.n}` : w.how === 'board' ? 'boards' : w.n /* a number alone is what it hits for (a stranger, 2026-12-23: a Pusher's 2 beside a Corvette's 2) */, `work${theirs ? ' theirs' : ''}`) }
   }
   for (const q of v.foes) { const to = turn.events.filter((e) => e.t === 'shove' && e.id === q.id).at(-1)?.at; if (to && !same(to, q.at)) arrow(at(q.at), at(to), 3, HERS, 0.8, { dash: 9 }) }
 
