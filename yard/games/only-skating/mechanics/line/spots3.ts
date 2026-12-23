@@ -184,7 +184,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
     turnStarts: ({ now }) => void (now.n = 0),
     at: ({ now }) => (now.n > THIRD ? 1 : now.n === THIRD ? 0.45 : 0),
-    note: ({ now }) => (now.n === THIRD - 1 ? "the third is next" : now.n === THIRD ? "one more, and it's doubled" : null),
+    note: ({ now }) => (now.n === THIRD - 1 ? "the third is next" : now.n === THIRD ? "one more doubles it" : null),
   },
   "a3-ditch": {
     says: (h) => `Ride on: the flood hits you for ${flood(h)} and takes everyone you've landed on.`,
@@ -370,7 +370,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     came: ({ es, now }) => {
       if (!firstRoom(es)) now.state = "gone";
     },
-    note: ({ es }) => (theirs(es).length === 1 ? "one left: ride" : null),
+    note: ({ es }) => (theirs(es).length === 1 ? "one left" : null),
     worth: ({ es }) => (theirs(es).length === 1 ? 0.6 : 0),
   },
   "a3-famous": {

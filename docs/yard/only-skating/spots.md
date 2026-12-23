@@ -723,6 +723,7 @@ in the drain says nothing about them:
   And only those three: with others round them eight of twelve decks did it without meaning to, in whatever they were
   landing anyway. A landing that clears the room calls off the next one, or the trick was worth nothing to a deck that
   does.
+- **Rows:** 3 without, 3 with. Done in three of twelve. Dearest: 31 of 40 health, where it was 34.
 
 ### 3. The Plaza (`a3-ledges`, ledges)
 > **Land a line of exactly six tricks. Rides count, plain cards don't.**
@@ -793,9 +794,10 @@ in the drain says nothing about them:
   line are both worth having.
 - **Clears on turn 1:** 372, and starts on the two Troopers with nothing on the line. Wet them, and it starts with
   everything.
-- **Tried:** 1.8 health today, 1.8 with it; 3.2 turns, then 3.0.
 - **Changed:** the water hits her too. Without that a ride with somebody wet had nothing against it, and the fight cost
   a deck that got to Act 3 one health.
+- **Rows:** 1 without, 2 with. The flood comes in five of twelve; in eight of a player who sends it whenever he can, for 3.
+  Dearest: 17 of 61 health.
 
 ### 7. First Night (`a3-review`, floor)
 > **Your first landing is reviewed: a star at 250, one more each doubling.**
@@ -848,6 +850,7 @@ in the drain says nothing about them:
 - **Changed:** it was any turn of theirs that took no health, and eight decks of eleven had that on turn 1 with whatever
   they were landing anyway. Now it is the landing or him. Only what they do counts, and not what she pays herself: a
   Slam or a fall she chose is no blow of theirs.
+- **Rows:** 2 without, 2 with; 1.9 turns and then 1.5. The Mask goes in five of twelve.
 
 ### 10. Next in Line (`a3-next`, bowl)
 > **The first in line hits once for each of them. Land on another: he's first.**
@@ -865,11 +868,11 @@ in the drain says nothing about them:
   the clown where he is and takes a 17 a turn while the line grows. *A big deck* goes past him and takes the Bailiff
   while he stands there.
 - **Clears on turn 1:** 371, and there is no queue.
-- **Tried:** with the Bailiff at that size 4.6 health without the queue and 4.7 with it, and a turn longer. As he is it
-  costs 46, and with the first mend 23.
 - **Changed:** with one of them hitting once, the fight cost nothing at all, and once for each man standing cost hardly
   more. So the one still to come is in the queue as well, and the front of it is worth choosing: the clown's 17 three
   times, or the Bailiff, who waits his first turn out like any other, and then hits for 10 and doubles.
+- **Rows:** 1 without, 1 with. Somebody else is put at the front in all twelve, and a player who minds it every time loses
+  nothing.
 
 ### 11. Two Bidders (`a3-bids`, gap; comes back after One for the Wall)
 > **Your first landing: the one you leave up pays what he bids, and goes.**
@@ -905,11 +908,10 @@ in the drain says nothing about them:
   its grinds, 82 without its hands. So who doesn't collect tonight, and who falls first? *A mixed deck* has 246 with no
   hands in it already, and 158 without the grinds as well.
 - **Clears on turn 1:** 480.
-- **Tried:** at that size 5.4 health without this and 2.2 with it. As they are, 59 of the 60 they came with; with the
-  first mend, 47.
 - **Changed:** it was one pay for a fight in which nobody had collected, and since they wait turn 1 out, a landing that
   clears them on turn 1 had it for nothing. For each, by his own kind, a big landing is asked too: which card do you
   leave out?
+- **Rows:** none without, none with: twelve decks of twelve fell the three by turn 2. Ten of them are paid by one at least.
 
 ### 13. The Play, Again (`a3-rewrite`, ramp; comes back after The Play)
 > **Wipe out here and the fight is over. Nobody else comes.**
