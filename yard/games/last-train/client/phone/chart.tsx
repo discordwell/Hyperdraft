@@ -14,7 +14,7 @@ import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
-import type { BerthItem, Drink } from "../chart.tsx";
+import type { BerthItem } from "../chart.tsx";
 import { BERTH_LATER, BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, CAB_WALL, OWES_SAID, Owes, berthFitting, berthTitle, mapOf, runParts, sheetOf } from "../chart.tsx";
 import { BILL } from "../road.tsx";
 import type { Model } from "../shape.tsx";
@@ -35,8 +35,8 @@ export function phoneRunLayout(size: Size, column: boolean): { readonly sheet: R
   return { sheet: { x: 0, y: BAR_H, w: col === null ? size.w : col.x - GAP, h }, column: col };
 }
 
-/** The run page's body on a phone; `drink`: one just taken. */
-export function PhoneRunBody(props: { readonly model: Model; readonly size: Size; readonly drink?: Drink }) {
+/** The run page's body on a phone; `drink`: what one just taken healed. */
+export function PhoneRunBody(props: { readonly model: Model; readonly size: Size; readonly drink?: number }) {
   const m = props.model;
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;

@@ -170,7 +170,7 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
     does: (sim, r, s) => putAhead(sim.state.run, r, s.who),
     worth: (at) => FITTING.uncommon * 1.5 - once(at.run, FIGHT_COSTS.hard - FIGHT_COSTS.plain),
   },
-  late: { gives: () => "You are late: the next plain fight you come to is a hard one.", does: (_sim, r) => onRoad(r, { late: true }), worth: (at) => -once(at.run, FIGHT_COSTS.hard - FIGHT_COSTS.plain) / 2 },
+  late: { gives: () => "The next plain fight you come to is a hard one.", does: (_sim, r) => onRoad(r, { late: true }), worth: (at) => -once(at.run, FIGHT_COSTS.hard - FIGHT_COSTS.plain) / 2 },
   jump: { gives: () => "Skip a row of the line.", does: (sim, r) => (jumpRow(sim.state.run), r), worth: () => 0 },
   ask: {
     can: (at, s) => ASK_ROWS[s.of].choices(at).length > 0,

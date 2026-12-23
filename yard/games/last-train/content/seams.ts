@@ -5,14 +5,13 @@
 //
 // - The seams between acts (B5.14-seam-shown, gate `content.act-seams`; T5 r1 finding 4): each act that leads to another
 //   closes on the story's closing scene, and the next opens on its opening scene, as the story's seams list them
-//   (bible/story.ts `seams`: a1-close then a2-open, a2-close then a3-open). The opening goes on into the act's call, the
-//   talk aboard the train as the act begins (`call`); Act 1's is the introduction's last screen (client/intro.ts).
+//   (bible/story.ts `seams`: a1-close then a2-open, a2-close then a3-open).
 // - The chart's row scenes (content/map.ts; story 6.2 and 13, "To A1"; ask T7-scene-days): The First Switch on Act 1's
 //   row 1, before the first fight, and each act's midpoint (row 6) and late scene (row 10), each played as the train comes to its row, whatever
-//   stop it then takes. First One's Free (day 1.5) is not one: it is the run's opening choice after the first fight.
-// - What is said at the stops that ask something of her (`STOP_SCENES`; mechanics/road/stops.ts names which, by id): an Unknown
-//   stop's scene as the train comes to it, and what its choice is answered with; a rider's first lines, the ones of a rider
-//   who stood there before, and those once she is aboard; a Wreck's line; the Devil's, one for each offer, and his price.
+//   stop it then takes. First One's Free (day 1.5) is not one: no page plays it.
+// - What is said at the stops that ask something of her (`STOP_SCENES`; mechanics/road/stops.ts names which, by id): one line
+//   where an Unknown stop or a rider has one, as the train comes to it; what Lost and Herd answers one who asks; the Devil's
+//   price. The rest say nothing, and what has no words has no page: a choice goes straight on to what it gives.
 //
 // A line that turns on what the run has done (bible `only`) is chosen by the run's flags as its picture is shown.
 
@@ -20,8 +19,7 @@ import type { EnemyId, EndingSays, EndingSlot, Line, PersonDef, Speaker } from "
 import { HERO, flagId, personId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
-import { EVENTS, EVENT_KEYS } from "./events/index.ts";
-import { DEALS, OFFER_KEYS } from "./events/offers.ts";
+import { EVENT_KEYS } from "./events/index.ts";
 import { foe } from "./keys.ts";
 import { RIDERS, RIDER_KEYS } from "./riders.ts";
 
@@ -90,53 +88,33 @@ function seamScene(act: number, kind: "closing" | "opening"): string | null {
   return null;
 }
 
-/** The talk aboard as an act begins (the story's slot `call`), which its opening goes on into. */
-function callOf(act: number): Scene {
-  const s = story.scenes.find((x) => x.act === act && x.slot === "call");
-  if (s === undefined) throw new Error(`content/seams.ts: the bible has no call of act ${act}`);
-  return s;
-}
-
-/** An act's closing and opening cutscenes, from the story's seams, its opening with its call; absent where the seam names none. */
+/** An act's closing and opening cutscenes, from the story's seams; absent where the seam names none. */
 export function seamsOf(act: number): { readonly closing?: readonly EndingSlot[]; readonly opening?: readonly EndingSlot[] } {
   const closing = seamScene(act, "closing");
   const opening = seamScene(act, "opening");
-  return { ...(closing === null ? {} : { closing: cutscene(closing) }), ...(opening === null ? {} : { opening: [...cutscene(opening), ...cutscene(callOf(act).key)] }) };
+  return { ...(closing === null ? {} : { closing: cutscene(closing) }), ...(opening === null ? {} : { opening: cutscene(opening) }) };
 }
 
-/** The seams' scenes, as the story's seams name them, each opening with its act's call. */
-const SEAM_SCENES: readonly Scene[] = story.seams.flatMap((s) => s.steps.flatMap((x) => (x.kind === "closing" ? [scene(x.scene)] : x.kind === "opening" ? [scene(x.scene), callOf(s.to)] : [])));
+/** The seams' scenes, as the story's seams name them. */
+const SEAM_SCENES: readonly Scene[] = story.seams.flatMap((s) => s.steps.flatMap((x) => (x.kind === "closing" || x.kind === "opening" ? [scene(x.scene)] : [])));
 
 // ---- what is said at a stop ------------------------------------------------------------------------------------------
 
-/** A line of the bible's strings, and who says it. */
-function stringLine(path: string, by: StoryLine["by"]): StoryLine {
-  const said = story.strings?.find((x) => x.path === path);
-  if (said === undefined) throw new Error(`content/seams.ts: the bible has no ${path}`);
-  return { by, text: said.text };
+/** What the Devil asks for his offers, said once for both. */
+function price(): StoryLine {
+  const said = story.strings?.find((x) => x.path === "offer/price");
+  if (said === undefined) throw new Error("content/seams.ts: the bible has no offer/price");
+  return { by: "villain", text: said.text };
 }
 
 /** Each line said at a stop, by its scene's id, with the story's scene it is drawn as. */
 const STOP_LINES: readonly (readonly [string, string, readonly StoryLine[]])[] = [
   ...EVENT_KEYS.flatMap((key) => {
     const s = scene(key);
-    const out = s.close === undefined || s.close.text === "" ? [] : [s.close];
-    return [
-      [key, key, [...(s.opening === undefined ? [] : [s.opening]), ...(s.lines ?? [])]] as const,
-      ...Object.entries(s.answers ?? {}).map(([choice, lines]) => [`${key}/${choice}`, key, lines] as const),
-      [`${key}/out`, key, out] as const,
-    ];
+    return [[key, key, spoken(s)] as const, ...Object.entries(s.answers ?? {}).map(([choice, lines]) => [`${key}/${choice}`, key, lines] as const)];
   }),
-  ...RIDER_KEYS.flatMap((who) => {
-    const { scene: key, hail } = RIDERS[who];
-    const lines = spoken(scene(key));
-    return [[`ride/${who}`, key, lines.slice(0, hail)] as const, [`ride/${who}/again`, key, scene(key).answers?.["again"] ?? lines.slice(0, hail)] as const, [`ride/${who}/aboard`, key, lines.slice(hail)] as const];
-  }),
-  ...([["wreck-1", "wreck/act-1", "stoker"], ["wreck-2", "wreck/act-2", "ox"], ["wreck-3", "wreck/act-3", "yokemate"]] as const).map(([id, path, by]) => [id, id, [stringLine(path, by)]] as const),
-  ...Object.entries(DEALS).map(([act, { scene: key }]) => [`deal-${act}`, key, [scene(key).opening!]] as const),
-  ...OFFER_KEYS.map((k) => [`deal/${k}`, "a1-deal", [stringLine(`offer/${k}`, "villain")]] as const),
-  ["deal/price", "a1-deal", [stringLine("offer/price", "villain")]],
-  ["deal/taken", "a2-deal", [scene("a2-deal").close!]],
+  ...RIDER_KEYS.map((who) => [`ride/${who}`, RIDERS[who].scene, spoken(scene(RIDERS[who].scene))] as const),
+  ["deal/price", "a1-deal", [price()]],
 ];
 
 /** What is said at the stops that ask something of her, by id (core `MapRules.stopScenes`); an id with nothing said is not one. */

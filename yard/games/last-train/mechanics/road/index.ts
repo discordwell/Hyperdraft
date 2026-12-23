@@ -38,7 +38,7 @@ export function owes(game: Game, run: RunState, r: TrainRun | null): string[] {
   return [
     ...bills.map((uid) => `The Devil has a bill of sale on a card of yours. ${billWords(game, run, [uid])}`),
     ...(tab > 0 ? [`You owe the Company Store ${tab} ${money(game)}, and what you earn pays it first.`] : []),
-    ...(late === true ? ["You are late: the next plain fight you come to is a hard one."] : []),
+    ...(late === true ? ["The next plain fight you come to is a hard one."] : []),
     ...allOwed(game, r),
   ];
 }

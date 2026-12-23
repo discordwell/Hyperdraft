@@ -1,9 +1,8 @@
 // The pages between fights and at the run's end (packages/shell/src/game.ts `Views`): the reward after a fight, the
 // water tower's rest, the Cash Cow's shop, the engine shed, the ending won or lost, the deck's drawer, where the model
 // says the page is, and the act seam drawn over any page. Every page of a run draws the run bar (health, scrip, the
-// deck, the fittings; LN294), and every legal action on a page is one control with its key. The lines said on them are
-// the bible's strings (bible/story.ts `strings`): the Cash Cow's line by act, Clinker's at the water tower, the Devil's
-// and Daisy's at a loss.
+// deck, the fittings; LN294), and every legal action on a page is one control with its key. Nobody speaks on them but at a
+// loss (bible/story.ts `strings`) and where a fight closes with something said (said.ts `closingOf`).
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView, EndingPanel, Observation } from "../../../packages/core/src/index.ts";
@@ -30,18 +29,17 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
 import { STRIP } from "./strip.tsx";
-import type { Drink } from "./chart.tsx";
 import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, berthLay, bible } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
 import { BERTH } from "../content/keys.ts";
 import { SHE_BUYS } from "../mechanics/road/shop.ts";
-import { ACT_CARD, ART, CONTROL, ZONE, berthOfPayload, cardKind, faceOf, keptDeck, pageObs } from "./shape.tsx";
+import { ACT_CARD, ART, CONTROL, ZONE, berthOfPayload, cardKind, faceOf, inPictures, keptDeck, pageObs } from "./shape.tsx";
 import { art, hasOwnCar } from "./art.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
 import { AGAIN } from "./ran.ts";
-import { castName, closingOf, metBefore } from "./said.ts";
+import { castName, closingOf } from "./said.ts";
 import { trainNow } from "./road.tsx";
 import { startPage } from "./start.tsx";
 import type { Found } from "./find.tsx";
@@ -49,9 +47,10 @@ import { FindPlace, findLayout } from "./find.tsx";
 import type { Staging } from "./staged.tsx";
 import { Front, Moving, actStaging, atRest, moves, painted, shopStaging, stagingOf } from "./staged.tsx";
 import type { Given } from "./stop.tsx";
-import { BillOn, GivenThing, HIS_BILL, SELL_WORDS, answerStaging, collecting, givenCards, ridingOn } from "./stop.tsx";
+import { BillOn, GivenThing, HIS_BILL, SELL_WORDS, collecting, givenCards, onItsWay, stopPicture } from "./stop.tsx";
 import { phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
 import { PhoneScenePanel } from "./phone/scene.tsx";
+import { SilentPicture } from "./silent.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -276,16 +275,6 @@ export function Lines(props: { readonly lines: readonly Said[] }) {
   return <Captions lines={props.lines} words="story" by={{ words: "screen" }} />;
 }
 
-/**
- * One speaker's line said over a page in breaths: a caption a sentence, the speaker named on the first. The bible's
- * words, every one kept; a caption over the stage holds at most twelve words (screen.dress, L61-dress: the stoker's
- * water tower line held 15 with his name, the Cash Cow's 17).
- */
-export function breaths(by: string, text: string): Said[] {
-  const parts = text.match(/[^.?!]+[.?!]+["')]*\s*|[^.?!]+$/g)?.map((x) => x.trim()).filter((x) => x !== "") ?? [text];
-  return parts.map((t, i) => ({ by: i === 0 ? by : null, text: t }));
-}
-
 /** An offered card: large enough that its name and words read whole. */
 export const REWARD_CARD = { w: 188, h: 262 } as const;
 const CARD = REWARD_CARD;
@@ -331,26 +320,29 @@ export function Paid(props: { readonly glyph: string; readonly n: string; readon
   );
 }
 
+/** What is said as the fight a haul is of closes (said.ts `closingOf`). */
+export function saidAt(won: Won): ReturnType<typeof closingOf> {
+  const beaten = Object.values(game.content.cases).find((c) => c.name === won.fight);
+  return beaten === undefined ? [] : closingOf(beaten.id as string);
+}
+
 /**
  * The reward's heading: the fight beaten, and what it paid (the scrip, the health healed), each a glyph and a number. Regression (early slice, verifier r1 finding 6): the page had no heading and said nothing of what
  * the fight had paid.
  */
 function Haul(props: { readonly won: Won; readonly o: Observation }) {
   const w = props.won;
-  // The fight's closing line, said under its name (said.ts `closingOf`).
-  const beaten = Object.values(game.content.cases).find((c) => c.name === w.fight);
-  const close = beaten === undefined ? null : closingOf(beaten.id as string, metBefore(props.o, w.fight));
   return (
     <div data-region="haul" className="col" style={{ alignItems: "center", gap: 10 }}>
       <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)" }}>
         {w.fight}: beaten
       </h2>
-      {close !== null && (
-        <p data-said="close" data-words="story" style={{ margin: 0, fontSize: "var(--fs-md)" }}>
-          <span className="display">{close.by}: </span>
-          {close.text}
+      {saidAt(w).map((l) => (
+        <p key={l.text} data-said="close" data-words="story" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.2 }}>
+          <span className="display">{l.by}: </span>
+          {l.text}
         </p>
-      )}
+      ))}
       <div className="row" style={{ gap: 28, alignItems: "center" }}>
         {w.gold > 0 && <Paid glyph="gold" n={`+${w.gold}`} tip={{ title: `Paid ${w.gold}`, line: "The fight's pay, for the Cash Cow's shop." }} />}
         {w.heal > 0 && <Paid glyph="health" n={props.o.run.hp >= props.o.run.maxHp ? `+${w.heal}, to full` : `+${w.heal}`} tip={{ title: `Healed ${w.heal}`, line: `Daisy heals ${game.content.economy.healAfterCase[props.o.run.difficulty]} after each fight, up to her full health.` }} />}
@@ -380,11 +372,16 @@ export function fittingsOf(m: Model): readonly Found[] | null {
   }));
 }
 
-/** What is said over fittings no fight paid (find.tsx). */
-export const FIND_SAID = { title: bible("find/title"), by: castName("stoker"), line: bible("find/line") } as const;
+/** Over fittings no fight paid (find.tsx): left on a siding where the stop is a Wreck, else the name of the stop they were had at. */
+export function foundAt(o: Observation): string {
+  const { map } = o.run;
+  const here = map?.stops.find((s) => s.id === map.at);
+  return here === undefined || here.name === undefined || here.kind === "find" ? bible("find/title") : here.name;
+}
 
-/** The room the page's words take over the place where fittings are found: a fight's heading and what it paid, or the Find's title and line. */
-export const FIND_HEAD = { haul: 142, find: 96 } as const;
+/** The room the page's words take over the place where fittings are found: a fight's heading and what it paid, each line said as it closed, or the name of where they were had. */
+export const FIND_HEAD = { haul: 112, line: 32, find: 60 } as const;
+const findHead = (won: Won | null): number => (won === null ? FIND_HEAD.find : FIND_HEAD.haul + FIND_HEAD.line * saidAt(won).length);
 /** How far under those words their dark ground fades into the sky: every act's sky is bright behind the last of them. */
 const FIND_DUSK = 48;
 /** The width LEAVE keeps at the foot, beside the carriage. */
@@ -394,13 +391,13 @@ export const FIND_ASIDE = 118;
 function Find(props: Props & { readonly found: readonly Found[]; readonly leave: ActionKey | null; readonly below: number; readonly children: ReactNode }) {
   const { box } = props;
   const { left, right } = box.bleed ?? { left: 0, right: 0 };
-  const head = props.model.won == null ? FIND_HEAD.find : FIND_HEAD.haul;
+  const head = findHead(props.model.won ?? null);
   const o = pageObs(props.model);
   const l = findLayout({ w: box.size.w, h: box.size.h - BAR_H - props.below, bleed: Math.max(left, right), n: props.found.length, head, aside: props.leave === null ? 0 : FIND_ASIDE, phone: false });
   return (
     <>
       <div data-region="reward" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: props.below }}>
-        <FindPlace l={l} picture={backdropOf(o?.inner.run.act ?? 1)} train={trainNow(o)} found={props.found} finder={props.model.won == null} phone={false} />
+        <FindPlace l={l} picture={backdropOf(o?.inner.run.act ?? 1)} train={trainNow(o)} found={props.found} phone={false} />
         <div className="col" style={{ position: "absolute", left: -left, right: -right, top: 0, height: head + FIND_DUSK, alignItems: "center", gap: 8, padding: "12px 16px 0", background: `linear-gradient(color-mix(in srgb, var(--game-ink-plum) 72%, transparent) ${head}px, transparent)`, color: "var(--game-ink-bone)" }}>
           {props.children}
         </div>
@@ -452,12 +449,9 @@ export function Reward(props: Props) {
           {won !== null ? (
             <Haul won={won} o={o} />
           ) : (
-            <>
-              <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)", lineHeight: 1.1 }}>
-                {FIND_SAID.title}
-              </h2>
-              <Lines lines={[{ by: FIND_SAID.by, text: FIND_SAID.line }]} />
-            </>
+            <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)", lineHeight: 1.1 }}>
+              {foundAt(o)}
+            </h2>
           )}
         </Find>
         {berths}
@@ -489,30 +483,27 @@ export function Reward(props: Props) {
 
 // ---- the water tower ---------------------------------------------------------------------------------------------------
 
-/** A drink just taken at Water, on the chart whose ways go on from it: what it healed and Clinker's line stand on the board beside her. */
+/** A drink just taken at Water, on the chart whose ways go on from it: what it healed stands on the board beside her. */
 export function Rest(props: Props) {
   return (
     <div data-region="rest" style={{ position: "absolute", inset: 0 }}>
-      <RunBody model={props.model} box={props.box} drink={drinkOf(props.model)} />
+      <RunBody model={props.model} box={props.box} drink={props.model.rest?.heal ?? 0} />
       <TrainBar model={props.model} send={props.send} />
     </div>
   );
 }
 
-/** The drink the last step took, as the board says it. */
-export const drinkOf = (m: Model): Drink => ({ heal: m.rest?.heal ?? 0, says: breaths(castName("stoker"), bible("water/line")) });
-
 // ---- the Cash Cow's shop -----------------------------------------------------------------------------------------------
 
 const SHOP_GAP = 14;
-/** The Cash Cow's picture beside her line where the page has no room for her pitch (T7 r2 first-timer 17: she spoke and was never pictured). */
+/** The Cash Cow's picture over what she sells where the page has no room for her pitch. */
 export const TRADER = { w: 118, h: 55 } as const;
 /** The least of the page under what she sells that her pitch is drawn in. */
 const PITCH_LEAST = 190;
-/** About where her pitch begins, under her line, a row of cards `card` tall with their prices, and the removal's control. */
-const pitchTop = (card: number): number => BAR_H + 12 + 70 + 12 + card + 4 + 24 + 12 + 46 + 14;
+/** About where her pitch begins, under a row of cards `card` tall with their prices, and the removal's control. */
+const pitchTop = (card: number): number => BAR_H + 12 + card + 4 + 24 + 12 + 46 + 14;
 const TRADER_ART = "char/trader/idle";
-/** The Cash Cow beside her line, once she is painted: her stand-in, at this size, was a sliver that read as nothing. */
+/** The Cash Cow small, once she is painted: her stand-in, at this size, was a sliver that read as nothing. */
 export function TraderPicture() {
   if (art.picture(TRADER_ART) === null) return null;
   return (
@@ -534,7 +525,7 @@ export function crateOf(box: DesignBox, cards: number, relics: number): { readon
   return { card: { w: Math.floor(SHOP_CARD.w * fit), h: Math.floor(SHOP_CARD.h * fit) }, relicW: Math.floor(SHOP_RELIC * fit) };
 }
 
-/** The Cash Cow's handcar: her cards and fittings at her prices, a card taken off Daisy's hands, and her line for the act. */
+/** The Cash Cow's handcar: her cards and fittings at her prices, and a card taken off Daisy's hands. */
 export function Shop(props: Props) {
   const m = props.model;
   const o = pageObs(m)?.inner;
@@ -544,16 +535,12 @@ export function Shop(props: Props) {
   const leave = key("leaveFence", () => true);
   const removal = removalOf(m);
   const { card, relicW } = crateOf(props.box, s.cards.length, s.relics.length);
-  const said = breaths(castName("trader"), bible(`shop/act-${o.run.act}`));
   const sells = sellsOf(m);
   const pitch = props.box.size.h - pitchTop(card.h) >= PITCH_LEAST;
   return (
     <WithRemoval {...props} top={BAR_H}>
     <Page {...props} region="shop" style={{ justifyContent: "flex-start", gap: 12 }}>
-      <div className="row" style={{ justifyContent: "center", alignItems: "center", gap: 12, flexWrap: "nowrap" }}>
-        {!pitch && <TraderPicture />}
-        <Lines lines={said} />
-      </div>
+      {!pitch && <TraderPicture />}
       <div className="row" style={{ justifyContent: "center", alignItems: "flex-start", gap: SHOP_GAP, flexWrap: "nowrap" }}>
         {s.cards.map((c, i) => {
           const k = c.sold ? null : key("buyCard", (a) => a["card"] === c.card.card);
@@ -652,7 +639,7 @@ export function TakenOut(props: Props & { readonly top: number }) {
   return (
     <>
       <div aria-hidden="true" style={{ position: "absolute", left: -l, right: -r, top: props.top, bottom: 0 }}>
-        <Front s={ridingOn(o)} />
+        <Front s={onItsWay(o)} />
       </div>
       <TakeOut
         top={props.top}
@@ -945,8 +932,8 @@ export function Shed(props: Props) {
 const LAST_SCENE = story.scenes.find((s) => s.key === "a3-end");
 
 /**
- * The pictures a won run ends on, before its last page: the bible's last scene, a line a picture, Daisy's answer with the
- * line it answers. Each stands the figures the fights drew in front of a place (staged.tsx). Regression (a player's
+ * The pictures a won run ends on, before its last page: the bible's last scene, a picture for each line of it and for each
+ * that says nothing. Each stands the figures the fights drew in front of a place (staged.tsx). Regression (a player's
  * look, 2026-12-21): a won run went from the last blow to one picture of a roaring firebox, with nobody in it, over the
  * words that the fire was going out.
  */
@@ -955,14 +942,13 @@ export function endingPictures(flags: readonly string[] = []): readonly ScenePic
   // A line only some runs hear (bible `Line.only`: Ezra's, once she has paid her way) opens the picture of the line after it.
   let first: Said[] = [];
   for (const l of LAST_SCENE?.lines ?? []) {
-    const line = { by: castName(l.by), text: l.text };
+    const line = l.text === "" ? [] : [{ by: castName(l.by), text: l.text }];
     if (l.only !== undefined) {
-      if (flags.includes(l.only)) first = [line];
-    } else if (l.by === "player") said.at(-1)?.push(line);
-    else {
-      said.push([...first, line]);
-      first = [];
+      if (flags.includes(l.only)) first = line;
+      continue;
     }
+    said.push([...first, ...line]);
+    first = [];
   }
   return said.map((lines, i) => picturedOf(`scene/a3-end-${i + 1}`, lines));
 }
@@ -1159,21 +1145,22 @@ export function panelKey(panel: string): string {
  * scenes of the row it came to on the act's map (core `MapView.scenes`, shown until the player's next action).
  */
 export function seamPictures(o: LtObs | null): readonly ScenePicture[] {
-  // What a stop says as the train comes to it is on its own page (stop.tsx), with who says it standing there.
-  const here = o?.road?.stop?.scenes ?? [];
-  const seam = o?.seam ?? [];
-  const taken = o === null ? null : collecting(o);
-  const takes = taken === null ? -1 : seam.findLastIndex((p) => p.panel === COLLECTS);
+  if (o === null) return [];
+  // What a stop says as the train comes to it is on its own page (stop.tsx).
+  const here = o.road?.stop?.scenes ?? [];
+  const taken = collecting(o);
   const pictures = [
-    ...seam.map((p, i) => (i === takes ? stagedAs(taken!, saidOn(p)) : picturedOf(p.panel, saidOn(p), o))),
-    ...(o?.inner.run.map?.scenes ?? []).filter((x) => !here.includes(x.id)).flatMap((x) => {
-      const met = answerStaging(o!, x.id);
-      return x.panels.map((p) => (met === null ? picturedOf(p.panel, saidOn(p), o) : stagedAs(met, saidOn(p))));
+    ...inPictures(o.seam).flatMap((p) => {
+      const said = saidOn(p);
+      // The last of what is said there is said over the carriages he takes, as they roll away.
+      return taken !== null && p.panel === COLLECTS ? [picturedOf(p.panel, said.slice(0, -1), o), stagedAs(taken, said.slice(-1))] : [picturedOf(p.panel, said, o)];
+    }),
+    ...(o.inner.run.map?.scenes ?? []).filter((x) => !here.includes(x.id)).flatMap((x) => {
+      const met = stopPicture(o, x.id);
+      return inPictures(x.panels).map((p) => (met === null ? picturedOf(p.panel, saidOn(p), o) : stagedAs(met, saidOn(p))));
     }),
   ];
-  // A rider picked up with nothing said is still seen aboard, and the one passed still seen left.
-  if (o?.road?.taken !== undefined && pictures.length === 0) pictures.push(stagedAs(ridingOn(o), []));
-  const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
+  const won = o.inner.screen.view === "over" && o.inner.screen.result === "won";
   return won ? [...pictures, ...endingPictures(o.inner.run.flags)] : pictures;
 }
 
@@ -1193,14 +1180,22 @@ export function SeamOver(props: Props) {
   if (picture === undefined) return null;
   const { w, h } = props.box.size;
   const onGo = () => props.send({ kind: "local", msg: { t: "seam" } });
-  // On a phone the game's own panel (phone/scene.tsx): the picture beside words a finger scrolls, CONTINUE under them.
-  if (props.box.form === "phone")
+  const phone = props.box.form === "phone";
+  const rect = phone ? phoneSeamPanel(props.box.size) : { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
+  if (picture.lines.length === 0)
     return (
       <Moving.Provider value={moves(m)}>
-        <PhoneScenePanel rect={phoneSeamPanel(props.box.size)} pictures={pictures} n={n} level={levelOf(m.shell.settings.motion)} onGo={onGo} />
+        {!phone && <UnderStrip box={props.box} top={BAR_H} ends />}
+        <SilentPicture rect={rect} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} />
       </Moving.Provider>
     );
-  const rect = { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
+  // On a phone the game's own panel (phone/scene.tsx): the picture beside words a finger scrolls, CONTINUE under them.
+  if (phone)
+    return (
+      <Moving.Provider value={moves(m)}>
+        <PhoneScenePanel rect={rect} pictures={pictures} n={n} level={levelOf(m.shell.settings.motion)} onGo={onGo} />
+      </Moving.Provider>
+    );
   return (
     <Moving.Provider value={moves(m)}>
       {/* The land goes by to the window's sides: under a picture and its words it is covered, or it runs past them on both. */}

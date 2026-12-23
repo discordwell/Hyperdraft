@@ -37,8 +37,6 @@ export function ticketName(name: string, w: number, phone: boolean): number {
 const STAND = { tall: 0.28, wide: 0.8, air: 8, least: 44 } as const;
 /** The train on the line behind: its engine's height, of the picture's. */
 const TRAIN = { most: 0.17, least: 0.07 } as const;
-/** Who found them, on the ground before the carriage: his height of the carriage's, and the least of it worth standing him at. */
-const FINDER = { art: "stoker", tall: 1.3, least: 0.85 } as const;
 
 export type FindLayout = {
   /** Where the picture is cut, of what the window leaves over (staged.tsx `Staging.low`), and its height. */
@@ -54,8 +52,6 @@ export type FindLayout = {
   readonly deck: number;
   readonly side: number;
   readonly stand: number;
-  /** Who found them, where the ground before the carriage has the room. */
-  readonly finder: Rect | null;
 };
 
 /**
@@ -89,8 +85,6 @@ export function findLayout(a: { readonly w: number; readonly h: number; readonly
   // The picture is cut evenly from both its sides (`findStaging`), and the area is what is left of the column.
   const left = (pictureW - wide) / 2 + bleed;
   const x0 = carriage.x + (long - deckW) / 2;
-  const before = Math.min(FINDER.tall * tall, (carriage.x - 2 * GAP) / aspectDrawn(FINDER.art));
-  const finderW = before * aspectDrawn(FINDER.art);
   return {
     low,
     pictureH,
@@ -101,7 +95,6 @@ export function findLayout(a: { readonly w: number; readonly h: number; readonly
     deck,
     side: carriage.y + DECK.side * tall,
     stand: Math.max(STAND.least, Math.min(STAND.tall * a.h, deck - rail - band - STAND.air)),
-    finder: before < FINDER.least * tall ? null : { x: carriage.x - GAP - finderW, y: foot - before, w: finderW, h: before },
   };
 }
 
@@ -113,8 +106,8 @@ export const fittingH = (l: Pick<FindLayout, "stand">, w: number, aspect: number
 
 export type Found = { readonly relic: string; readonly name: string; readonly text: string; readonly key: ActionKey | null; readonly take: { readonly title: string; readonly line: string } };
 
-/** The place, its siding and the fittings on it, filling the area it stands in (`findLayout`, of that area); `finder`: who says so is there too. */
-export function FindPlace(props: { readonly l: FindLayout; readonly picture: string; readonly train: DrawnTrain; readonly found: readonly Found[]; readonly finder: boolean; readonly phone: boolean }) {
+/** The place, its siding and the fittings on it, filling the area it stands in (`findLayout`, of that area). */
+export function FindPlace(props: { readonly l: FindLayout; readonly picture: string; readonly train: DrawnTrain; readonly found: readonly Found[]; readonly phone: boolean }) {
   const { l } = props;
   const near = l.pictureH * NEARER;
   return (
@@ -131,11 +124,6 @@ export function FindPlace(props: { readonly l: FindLayout; readonly picture: str
       <div aria-hidden="true" data-stood={ART.empty} style={at(l.carriage)}>
         <Filled art={ART.empty} />
       </div>
-      {props.finder && l.finder !== null && (
-        <div aria-hidden="true" data-stood={FINDER.art} style={at(l.finder)}>
-          <Filled art={FINDER.art} />
-        </div>
-      )}
       <style>{CSS}</style>
       <div data-region="options">
         {props.found.map((f, i) => (

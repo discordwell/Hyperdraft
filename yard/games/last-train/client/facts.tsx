@@ -33,7 +33,7 @@ import { INTRO } from "./intro.ts";
 import type { BerthSet, LtEvent, LtObs, LtState, Shape, Won } from "./shape.tsx";
 import { berthSetBy, pickedBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
 import type { TurnAhead } from "./shape.tsx";
-import { FIG, VALUE, ZONE, keptDeck } from "./shape.tsx";
+import { FIG, VALUE, ZONE, inPictures, keptDeck } from "./shape.tsx";
 import { townWork } from "./table.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------
@@ -423,10 +423,10 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
    */
   const seamFrames = (r: { readonly s: GameState; readonly events: readonly EventBlock[] }, before: GameState): GameState => {
     const seam = seamOf(r.events);
-    for (let k = 0; k < seam.length; k++) push(`seam-${before.run.act}${k === 0 ? "" : `-${k + 1}`}`, lt(own(r.s), seam), [`seam:${k}`]);
-    let k = seam.length;
+    let k = 0;
+    for (; k < inPictures(seam).length; k++) push(`seam-${before.run.act}${k === 0 ? "" : `-${k + 1}`}`, lt(own(r.s), seam), [`seam:${k}`]);
     for (const x of observe(g, r.s).run.map?.scenes ?? [])
-      for (let i = 0; i < x.panels.length; i++, k++) push(`scene-${x.id}${i === 0 ? "" : `-${i + 1}`}`, lt(own(r.s), seam), [`seam:${k}`]);
+      for (let i = 0; i < inPictures(x.panels).length; i++, k++) push(`scene-${x.id}${i === 0 ? "" : `-${i + 1}`}`, lt(own(r.s), seam), [`seam:${k}`]);
     return r.s;
   };
   /** The kind of stop a map's stop is, by what the chassis does there (content `StopDoes`), or null. */

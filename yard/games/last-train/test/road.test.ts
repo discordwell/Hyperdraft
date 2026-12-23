@@ -623,7 +623,7 @@ describe("a fight that a stop starts or puts on the line", () => {
 
   it("late: the next plain fight she comes to is a hard one, and the one after is plain again", () => {
     const s = choose(standing("unknown", { act: 3, stands: "a3-moon" }), "look").state;
-    expect(owes(s)).toContain("You are late: the next plain fight you come to is a hard one.");
+    expect(owes(s)).toContain("The next plain fight you come to is a hard one.");
     const { stops, at } = s.run.map!;
     const ahead = stops.filter((x) => stops.find((y) => y.id === at)!.to.includes(x.id));
     expect(ahead.filter((x) => x.kind === "fight")).toEqual([]);

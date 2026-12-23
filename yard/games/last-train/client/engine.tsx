@@ -46,7 +46,6 @@ import { RIDERS, isRider } from "../content/riders.ts";
 import type { StartId } from "../content/starts.ts";
 import { STARTS, openFight, startRun } from "../content/starts.ts";
 import { asKeptNow, laidAgain } from "./carried.ts";
-import { standing } from "../mechanics/road/riders.ts";
 import { roadOf, trainRunOf } from "../mechanics/road/state.ts";
 import { stopNow } from "../mechanics/road/stops.ts";
 import { carriedWords } from "../mechanics/road/terms.ts";
@@ -551,12 +550,9 @@ function trainOf(g: Game, run: RunState): RunTrain {
   };
 }
 
-/** What a step did on the road that its pictures show: who got on and who was passed, and the train before the Devil took his carriages off it. */
+/** What a step did on the road that its pictures show: the train before the Devil took his carriages off it. */
 function didOnRoad(g: Game, before: RunState, after: RunState): RoadDid | null {
-  const [was, is] = [trainRunOf(before), trainRunOf(after)];
-  const taken = (is?.riders ?? []).find((k) => !(was?.riders ?? []).includes(k));
-  if (taken !== undefined && isRider(taken)) return { taken, passed: standing(before, was).filter((k) => k !== taken) };
-  const collected = after.act === 3 && before.act === 2 && (roadOf(was).bills ?? []).length > 0;
+  const collected = after.act === 3 && before.act === 2 && (roadOf(trainRunOf(before)).bills ?? []).length > 0;
   return collected ? { collected: trainOf(g, before) } : null;
 }
 

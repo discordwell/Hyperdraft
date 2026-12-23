@@ -32,7 +32,6 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { PLOT_LINE, stopSays } from "../../../packages/shell/src/ui/RunMap.tsx";
-import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
@@ -337,7 +336,7 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
         style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
         left={
           <>
-            <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "The Devil's own paper money, spent at the shop." }} />
+            <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "Spent at the shop." }} />
             {day && <BarItem glyph="on" n={`${o.run.day}/${DAYS}`} valueOf={undefined} label={`Day ${o.run.day} of ${DAYS}`} tip={{ title: `Day ${o.run.day} of ${DAYS}`, line: `One day a stop. The end of the line is day ${DAYS}.` }} />}
             <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
           </>
@@ -426,17 +425,14 @@ export function runParts(m: Model): RunParts {
 const BOARD_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", minWidth: 0, minHeight: 50, padding: "4px 12px", justifyContent: "flex-start", textTransform: "none", fontSize: 18, background: INKS.lemon, color: INKS.plum, border: `2px solid ${INKS.plum}`, borderRadius: 7, lineHeight: 1.15 };
 const BOARD_BUTTON_PHONE: CSSProperties = { ...BOARD_BUTTON, minHeight: TAP, padding: "2px 8px", fontSize: 15 };
 
-/** What the water tower gave her as she drank (pages.tsx `Rest`): the health, and what Clinker says, a sentence a caption. */
-export type Drink = { readonly heal: number; readonly says: readonly Said[] };
-
 /**
- * The board beside her on the chart: a drink just taken, what the stop she stands at offers, what the last step set or
+ * The board beside her on the chart: what a drink just taken healed (`drink`), what the stop she stands at offers, what the last step set or
  * picked up, and every other legal action. Null where there is nothing to say. Its height is reckoned from what is on it.
  */
-export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolean, drink: Drink | null = null): SheetProps["board"] {
+export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolean, drink: number | null = null): SheetProps["board"] {
   const rows: { readonly h: number; readonly node: ReactNode }[] = [];
   const button = phone ? BOARD_BUTTON_PHONE : BOARD_BUTTON;
-  if (drink !== null) rows.push({ h: phone ? 92 : 104, node: <DrinkNote key="drink" drink={drink} phone={phone} /> });
+  if (drink !== null) rows.push({ h: phone ? TAP : 48, node: <DrinkNote key="drink" healed={drink} phone={phone} /> });
   if (parts.choice.length > 0) {
     const { word } = stopWords(o);
     const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
@@ -459,40 +455,20 @@ export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolea
   if (parts.plain.length > 0) rows.push({ h: parts.plain.length * (phone ? TAP + 6 : 58) - 6, node: <PlainActs key="plain" keys={parts.plain} style={button} /> });
   if (rows.length === 0) return null;
   const [around, gap] = phone ? [16, 6] : [26, 8];
-  // A note alone takes less of a phone's chart than a choice or a drink does.
-  const note = drink === null && parts.choice.length === 0 && parts.plain.length === 0;
+  // A note alone takes less of a phone's chart than a choice does.
+  const note = parts.choice.length === 0 && parts.plain.length === 0;
   return { node: rows.map((r) => r.node), w: phone ? (note ? 164 : 200) : 284, h: around + rows.reduce((a, r) => a + r.h, 0) + (rows.length - 1) * gap };
 }
 
-/** A drink taken: what it healed, and Clinker, who swings the spout across, with his line. */
-function DrinkNote(props: { readonly drink: Drink; readonly phone: boolean }) {
-  const { drink, phone } = props;
-  const tip = useTip({ title: `Healed ${drink.heal}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
-  const [w, h] = phone ? [34, 46] : [54, 72];
+/** A drink taken: what it healed. */
+function DrinkNote(props: { readonly healed: number; readonly phone: boolean }) {
+  const { healed, phone } = props;
+  const tip = useTip({ title: `Healed ${healed}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
   return (
-    <div data-region="rest-note" style={{ display: "flex", alignItems: "center", gap: phone ? 6 : 10 }}>
-      <span style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "none" }}>
-        <span {...tip} role="img" aria-label={`Healed ${drink.heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: phone ? TAP : 0, minHeight: phone ? TAP : 0, fontSize: phone ? 18 : 26, lineHeight: 1.1, color: INKS.plum }}>
-          <Glyph name="water" size={phone ? 18 : 26} />
-          <span>+{drink.heal}</span>
-        </span>
-        <span data-region="rest-stoker" style={{ display: "block", width: w, height: h }}>
-          <Art artKey="char/stoker/idle" w={w} h={h} fit="contain" alt="" />
-        </span>
-      </span>
-      <div data-said="rest" style={{ flex: 1, minWidth: 0, fontSize: phone ? 12 : 15, lineHeight: 1.25 }}>
-        {drink.says.map((x) => (
-          <p key={x.text} data-caption="" style={{ margin: 0, textWrap: "balance" }}>
-            {x.by !== null && (
-              <span className="display" data-words="screen" style={{ display: "block" }}>
-                {x.by}
-              </span>
-            )}
-            <span data-words="story">{x.text}</span>
-          </p>
-        ))}
-      </div>
-    </div>
+    <span {...tip} data-region="rest-note" role="img" aria-label={`Healed ${healed}`} className="display" style={{ ...BOARD_NOTE, fontSize: phone ? 18 : 26, color: INKS.plum }}>
+      <Glyph name="water" size={phone ? 18 : 26} />
+      <span>+{healed}</span>
+    </span>
   );
 }
 
@@ -859,7 +835,7 @@ function OwedSlips(props: { readonly owes: readonly string[] }) {
 export const OWES_SAID = { title: "What you owe", line: "What waits for you up the line." } as const;
 
 /** What the act's chart is drawn from, on a desk or a phone: the page's map in its words, her way on it, and the stop she runs to while the step that takes her there plays. */
-export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts, drink: Drink | null, phone: boolean): Omit<SheetProps, "w" | "h" | "foot"> {
+export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts, drink: number | null, phone: boolean): Omit<SheetProps, "w" | "h" | "foot"> {
   const { act } = o.run;
   const said = chartWords(map, act);
   const now = m.shown === null ? null : (m.obs?.inner ?? null);
@@ -896,9 +872,9 @@ export function stripOf(m: Model, box: DesignBox): number {
 
 /**
  * The run's body between fights in the box under the bar: the strip where the land goes by under the run's train (the
- * stage's, scene.tsx `runScene`), the act's chart, and under it a Berth's cards. `drink`: one just taken (pages.tsx `Rest`).
+ * stage's, scene.tsx `runScene`), the act's chart, and under it a Berth's cards. `drink`: what one just taken healed (pages.tsx `Rest`).
  */
-export function RunBody(props: { readonly model: Model; readonly box: DesignBox; readonly drink?: Drink }) {
+export function RunBody(props: { readonly model: Model; readonly box: DesignBox; readonly drink?: number }) {
   const m = props.model;
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;

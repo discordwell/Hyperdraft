@@ -66,12 +66,9 @@ const taken = (sim: Sim, it: string): void => (isFitting(it) ? dropFitting(sim, 
 const REPENTING = 5;
 const FAVOUR = { run: true } as const;
 
-/** What the Devil pays for a card left on his siding, as the rules say it; he says it himself as he offers it. */
-export const SIDING_PAYS = "Leave a card on that siding, and he pays you twice what it's worth.";
-
 export const ASK_ROWS: Readonly<Record<RoadAsk["of"], AskRow>> = {
   siding: {
-    says: () => `${SIDING_PAYS} He nails a bill of sale to the card that has activated most of those you keep.`,
+    says: () => "He pays you twice what the card is worth. He nails a bill of sale to the card that has activated most of those you keep.",
     asks: () => "a card and a bill of sale",
     choices: ({ game, run, r }) =>
       listed(game, run).flatMap(({ uid, label }) => {

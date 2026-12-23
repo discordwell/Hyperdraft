@@ -98,9 +98,7 @@ export function StartPage(props: Props & { readonly start: Started }) {
   const says: ReactNode =
     start.at === "door" ? (
       <p data-words="story" style={{ margin: 0 }}>{bible(`start/${start.id}/who`)}</p>
-    ) : start.at === "won" ? (
-      <Say by="stoker" path={`start/${start.id}/won`} />
-    ) : (
+    ) : start.at === "won" ? null : (
       // On a phone in one row: it has the width for both and not the height.
       <div className={phone ? "row" : "col"} style={{ gap: phone ? 20 : 12, justifyContent: "center", flexWrap: "nowrap" }}>
         <Say by="villain" path="loss/line" />

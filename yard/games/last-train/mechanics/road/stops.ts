@@ -69,12 +69,11 @@ function choicesAt(game: Game, run: RunState, r: TrainRun, stop: MapStop): { rea
   return { kind: "unknown", key, choices };
 }
 
-/** The story's scenes said as the train comes to a stop. */
+/** The story's scenes said as the train comes to a stop: an id with nothing said is not in content/seams.ts `STOP_SCENES`. A rider calls out once a run. */
 function scenesAt(game: Game, run: RunState, r: TrainRun, stop: MapStop): string[] {
   const { kind, key, choices } = choicesAt(game, run, r, stop);
-  if (kind === "wreck") return [`wreck-${run.act}`];
-  if (kind === "pickup") return choices.map((c) => (stoodBefore(r, c.key as RiderKey) ? `ride/${c.key}/again` : `ride/${c.key}`));
-  if (kind === "deal") return [`deal-${run.act}`, ...choices.map((c) => `deal/${c.key}`), "deal/price"];
+  if (kind === "pickup") return choices.flatMap((c) => (stoodBefore(r, c.key as RiderKey) ? [] : [`ride/${c.key}`]));
+  if (kind === "deal") return ["deal/price"];
   return key === null ? [] : [key];
 }
 
@@ -110,10 +109,6 @@ export function stopNow(game: Game, run: RunState): StopNow | null {
 export const roadOffers = (game: Game, run: RunState): HubOffer[] =>
   (stopNow(game, run)?.ways ?? []).filter((w) => w.can).map((w) => ({ payload: w.payload, name: w.name, price: w.asks, ...(w.gives === "" ? {} : { gives: w.gives }), forced: true, ...weighed(w.worth) }));
 
-/** What was said as the train came there is behind it; what a choice is answered with shows next (core: until the player's next act). */
-function say(run: RunState, scenes: readonly string[]): void {
-  if (run.map !== undefined) run.map = { ...run.map, scenes };
-}
 
 /** The stop is answered: nothing more is listed here. */
 const answered = (run: RunState, r: TrainRun, stop: MapStop, how: string | null): TrainRun =>
@@ -128,7 +123,6 @@ export function takeAtStop(sim: Sim, r: TrainRun, payload: string, scenes: Reado
   const way = now?.ways.find((w) => w.payload === payload && w.can);
   if (stop === null || now === null || way === undefined) throw new Error(`no stop takes ${JSON.stringify(payload)} now`);
   const what = payload.slice(ROAD_ACT.length);
-  const says = (...ids: readonly string[]): void => say(run, ids.filter((id) => Object.hasOwn(scenes, id)).slice(0, 1));
   const { ask } = roadOf(r);
   // Ezra knows the works, and what stands at an Unknown stop is good for something on top. It comes last, so what was asked
   // for all her money is what was said.
@@ -137,28 +131,23 @@ export function takeAtStop(sim: Sim, r: TrainRun, payload: string, scenes: Reado
     ezra(answered(run, now.kind === "deal" ? onRoad(x, { deals: (roadOf(x).deals ?? 0) + 1 }) : x, stop, now.key === null ? null : `${now.key}/${how}`));
   if (ask !== undefined) {
     if (what === "back") return offRoad(r, "ask");
-    if (what === "enough") {
-      says(`${now.key}/${ask.of}`, `${now.key}/out`);
-      return over(r, ask.of);
-    }
+    if (what === "enough") return over(r, ask.of);
     const row = ASK_ROWS[ask.of];
     const next = rehang(game, run, row.does(sim, r, what.slice(3)));
     const left = ask.left === undefined ? undefined : ask.left - 1;
     const more = row.enough !== undefined && left !== 0 && row.choices({ game, run, r: next, stop: stop.id, choice: ask.of }).length > 0;
     if (more) return onRoad(next, { ask: { of: ask.of, ...(left === undefined ? {} : { left }), told: true } });
-    says(...(now.kind === "deal" ? ["deal/taken"] : [`${now.key}/${ask.of}`, `${now.key}/out`]));
     return over(next, ask.of);
   }
-  if (what === ON) {
-    says(`${now.key}/out`);
-    return over(now.kind === "pickup" ? leaveOthers(run, r, null) : r, ON);
-  }
+  if (what === ON) return over(now.kind === "pickup" ? leaveOthers(run, r, null) : r, ON);
   const { choices } = choicesAt(game, run, r, stop);
   const c = choices.find((x) => x.key === what)!;
   // One that asks which card is not answered yet: it may be gone back on.
   if (c.steps.some((s) => s.do === "ask")) return takeSteps(sim, r, c.steps, { stop: stop.id, choice: c.key });
   const rider = now.kind === "pickup" && isRider(what) ? what : null;
   const before = now.kind === "pickup" ? leaveOthers(run, r, rider) : r;
-  says(...(rider !== null ? [`ride/${rider}/aboard`] : now.kind === "deal" ? ["deal/taken"] : c.steps.some((s) => s.do === "fight") ? [] : [`${now.key}/${c.says ?? what}`, `${now.key}/out`]));
+  // A choice goes straight on to what it gives, but for the one that is told something: that shows next (core: until the player's next act).
+  const told = `${now.key}/${what}`;
+  if (run.map !== undefined && Object.hasOwn(scenes, told)) run.map = { ...run.map, scenes: [told] };
   return rehang(game, run, over(takeSteps(sim, before, c.steps, { stop: stop.id, choice: c.key }), what));
 }
