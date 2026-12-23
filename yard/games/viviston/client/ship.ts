@@ -20,6 +20,12 @@ export type View =
   | { readonly is: "whole"; /** Her middle, and how long she is. */ readonly at: Spot; readonly long: number }
   | { readonly is: "close"; readonly part: string; readonly at: Spot; /** 1 is ordinary. */ readonly near: number; /** One length of hers takes this many pixels at the most. */ readonly most: number };
 
+/** What there is to be seen, in places of the window. */
+export type Sees = {
+  /** What is pointed at or taken up, or where she has just been struck. */ readonly near?: Spot | null;
+  /** The ships that are there: the one that strikes next is the first, those that will not strike come last. `onto`: the rib that one will hit. None: they are gone. Left out: there is no fight, and she may get tired. */ readonly ships?: readonly { readonly id: string; readonly at: Spot; readonly onto?: Spot }[];
+  /** It comes out of the dark, and she has eyes for nothing else. */ readonly all?: Spot | null;
+};
 /** What she is told, in the game's own words. Only what has changed is named: all else stays as it was told last. */
 export type Told = {
   /** All that is on her, by id: `box:3` a container in the third rack, `card:s4`, `person:pim`, `arm:0`, `maybe` what is only thought of, `way` how far she has come. Each says itself where it sits, how far it has grown, and whether it is lit or out of sight. */
@@ -45,8 +51,10 @@ export type Told = {
   readonly handled?: { readonly box: string; readonly out: number; readonly roll: number };
   /** These of her containers turn gold where they lie: 1 when the light has gone all over it, and it settles until 4. All that are not named are as they are painted. It stays as it was told last. */
   readonly golden?: Readonly<Record<string, number>>;
-  /** What her eye is on, a place in the window; null: nothing. It stays as it was told last. */
-  readonly sees?: Spot | null;
+  /** The piece of a part, by the part's id, is being set into its seat on her strip: 0, a hand still has it and she does not draw it; up to 1, its foot has sunk in. All that are not named stand in theirs. It stays as it was told last. */
+  readonly sinks?: Readonly<Record<string, number>>;
+  /** What her eyes have to look at beside the pointer; null: nothing. It stays as it was told last. */
+  readonly sees?: Sees | null;
   /** How hard a ship in her hands pulls at her, about 0 to 1: she goes up with it. It stays as it was told last. */
   readonly pulled?: number;
   /** How far she opens her mouth, 0 shut to 1. It stays as it was told last. */
@@ -57,8 +65,8 @@ export type Told = {
 export type Answers = {
   /** She is still being made, and is not seen. */
   coming(): boolean;
-  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` where a blow ends there that nothing stops, and `bleeds:0` where the number of its wound stands; `front:0` where that stands which is held before it; `belly:0` her belly under it; `arm:2/5` where the third of five arms grows out of her when she has uprights for them. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. `wide`: of a container, how wide it stands there. */
-  place(id: string, level?: boolean): (Mark & { readonly wide?: number }) | null;
+  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` where a blow ends there that nothing stops, and `bleeds:0` where the number of its wound stands; `front:0` where that stands which is held before it; `belly:0` her belly under it; `seat:3` where the piece of the fourth part that joins her stands on her strip; `arm:2/5` where the third of five arms grows out of her when she has uprights for them. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. `wide` and `high`: of a container, of a piece on her strip and of a seat there, how large it stands there. */
+  place(id: string, level?: boolean): (Mark & { readonly wide?: number; readonly high?: number }) | null;
   /** Where an arm that hangs at this x grows out of her: the way out of her there, one long, and how dark her skin has become, 0 to 1. null: she has no body there.
    *  The x that comes back may be another one than was asked for, for a body whose arms stand in certain places only: whoever asks takes the one that comes back. */
   under(x: number, /** Out of her belly, and not out of her back; null where no arm can. */ below?: boolean): (Spot & { readonly nx: number; readonly ny: number; readonly tone: number }) | null;
