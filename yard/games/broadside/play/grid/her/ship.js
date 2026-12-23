@@ -125,6 +125,8 @@ export function bays(p, list, { quiet = false } = {}) {
 }
 /** the card that is held lies over the bay at this place, or over none: the light in it goes up before the card is let go */
 export const over = (p, at) => { const q = at && own(p, at); p.over = q && Math.abs(q[1]) > 10 /* else it goes to the whole of her */ ? p.bays.filter((b) => b.s === Math.sign(q[1])).sort((a, b) => Math.abs(a.x - q[0]) - Math.abs(b.x - q[0]))[0].i : null }
+/** The light in bay i goes up, and down again by itself: he shows what he has while he goes by (../board/entrance.js) */
+export const lights = (p, i) => { if (p.bays[i]) p.bays[i].lit = 1 }
 /** how long until one sees what was laid in bay i, in seconds: whoever writes its name waits for that. While the card is held over it no name stands there: the card has it */
 export const until = (p, i) => Math.max(0, 0.5 - (clock - (p?.bays[i]?.came ?? -9)))
 /** What lay in bay i has left it: from now on it is a ship like any other. kind: what it is; none when it was lost in there */
@@ -266,7 +268,7 @@ function shine(p) {
 /** The engines. Those behind burn while it goes ahead, those on its flanks while it comes round: at the bow on the one side, at the stern on the other */
 function burns(p, dt) {
   const { x, z } = p.position, a = -p.rotation.y, was = p.was ?? { x, z }, ahead = dt > 0 ? ((x - was.x) * Math.cos(a) + (z - was.z) * Math.sin(a)) / dt / p.u : 0; p.was = { x, z }
-  p.runs += (clamp(Math.abs(ahead) > 400 ? 0 : ahead / 26) - p.runs) * (1 - Math.exp(-dt * 4)); const rests = calm || p.end ? 0 : 1 - clamp(p.runs * 6), run = p.runs, [warm, hot] = p.build.burns, at = (x, y, z) => p.sway.localToWorld(V(x, y, z)), flick = (i) => 0.92 + 0.08 * Math.sin(clock * 31 + i * 2.4)
+  p.runs += ((p.at0.burn ?? clamp(Math.abs(ahead) > 400 ? 0 : ahead / 26)) - p.runs) * (1 - Math.exp(-dt * 4)); const rests = calm || p.end ? 0 : 1 - clamp(p.runs * 6), run = p.runs, [warm, hot] = p.build.burns, at = (x, y, z) => p.sway.localToWorld(V(x, y, z)), flick = (i) => 0.92 + 0.08 * Math.sin(clock * 31 + i * 2.4)
   /** two long points, one in the other: pale, and what is hottest in it */
   const flame = (from, to, r, k) => { light.streak(to, from, r * 1.5, warm, 1, 0.02); light.streak(from.clone().lerp(to, 0.55), from, r * 0.95, hot, 1, 0.05) }
   if (run > 0.02) [...p.build.engines, ...p.more.engines].forEach(([x, y, z, r], i) => { const k = run * flick(i); flame(at(x + 1, y, z), at(x - r * (2 + 7 * k), y, z), r, k) })

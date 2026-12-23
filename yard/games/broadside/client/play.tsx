@@ -12,6 +12,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Run } from "../play/run/road.mjs";
 import type { Shape } from "./engine.ts";
+import { savedRun } from "./saved.ts";
 import { Title } from "./title.tsx";
 import picture from "./title.webp?inline";
 import { MENU, pageNow, setPage, tunedOf } from "./window.ts";
@@ -28,7 +29,9 @@ body[data-page-kind="ending"] [data-region="page-rules"]{display:none}
 /* What the shell lays over the game is of the same steel and has the same letters as the game's own pages (play/grid/board/table.css): the drawer, the rules, the two ways in the title's corner. */
 :is(${OVER}) :is(h1,h2,h3,button,.display){text-transform:none;letter-spacing:normal;font-weight:700}
 :is(${OVER}) button:not(.wiki-row){border:1px solid var(--game-line);border-radius:6px;background:var(--game-sea);color:var(--game-white)}
-:is(${OVER}) button:hover:not(:disabled){outline:none;border-color:var(--game-white)}
+:is(.sa-title,${OVER}) button{transition:border-color .06s linear,box-shadow .06s linear}
+/* Pointed at, its edge catches light, from above. (The list of 23 December, 8: "Within 80 ms the edge catches light, with a soft tick.") */
+@media (hover:hover){:is(.sa-title,${OVER}) button:hover:not(:disabled){outline:none;border-color:#fff;box-shadow:inset 0 2px 0 #fff,0 -1px 0 #fff}:is(.sa-title .sa-first,${OVER.split(",").map((o) => `${o} [data-selected="true"]`).join(",")}):hover{background:#fff}}
 :is(${OVER}) button:active:not(:disabled),.sa-title button:active{translate:0 1px;filter:brightness(1.25)}
 :is(${OVER}) button[data-selected="true"]{background:var(--game-first);color:var(--game-dark);border-color:var(--game-white);outline:none}
 :is(${OVER}) :is(h2,button:not(.wiki-row,.sa-menu *)){text-transform:lowercase}
@@ -93,6 +96,7 @@ export function Game(props: ViewProps<Shape>) {
       loud: () => store.getSnapshot().shell.settings.sound,
       sound: (on) => void store.send({ kind: "settings", patch: { sound: on } }),
       tuned: () => tunedOf(store.getSnapshot().shell.settings),
+      saved: () => (store.getSnapshot().shell.save.kind === "ok" ? savedRun(store.game) : null),
       front: () => store.getSnapshot().shell.screen !== "game",
       stands: () => setStands(true),
     };
@@ -128,8 +132,15 @@ export function Game(props: ViewProps<Shape>) {
     const heard = (e: MouseEvent): void => {
       if ((e.target as Element).closest?.("button, a, input")) pageNow()?.pressed();
     };
+    let last: Element | null = null;
+    const pointed = (e: PointerEvent): void => {
+      const at = e.pointerType === "mouse" ? ((e.target as Element).closest?.("button:enabled") ?? null) : null;
+      if (at !== null && at !== last) pageNow()?.pointed();
+      last = at;
+    };
     document.addEventListener("click", heard);
-    return () => document.removeEventListener("click", heard);
+    document.addEventListener("pointerover", pointed);
+    return () => (document.removeEventListener("click", heard), document.removeEventListener("pointerover", pointed));
   }, []);
   // The keys go to the page when nothing lies over it.
   const { drawer } = snap.shell;

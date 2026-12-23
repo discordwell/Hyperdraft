@@ -19,7 +19,10 @@ const BLOCKS = [[13, 0.3, 17, 3], [14, 2.5, 15, 1], [15, 4.4, 13, 5], [23, 1.5, 
 const LIE = [[5, 0.4, 6], [12, 2.0, 1], [12, 4.0, 3], [13, 5.6, 0], [11, 3.0, 10]], OUT = 0.24, TOGETHER = 2.4 // the seconds from one engine that goes out to the next; until they have come together
 /** and what they have torn off each other when they met: how far, which way, how large, how high */
 const TORN = [[4, 1.2, 17, -2], [15, 0.2, 13, -3], [17, 1.5, 11, -1], [14, 2.9, 15, -4], [18, 4.8, 12, -2], [22, 3.7, 7, 2], [23, 5.9, 6, 3], [21, 2.2, 5, 6]], MEET = 1.25
-const stuff = () => new T.ShaderMaterial({ toneMapped: false, uniforms: { uSun: SUN }, vertexShader: 'attribute float aT; varying vec3 vN; varying float vT; void main(){ vT = aT; vN = mat3(instanceMatrix)*normal; gl_Position = projectionMatrix*viewMatrix*instanceMatrix*vec4(position, 1.0); }',
+const DEEP = { value: 0 }
+/** All of it lies so far below the board: out of the way of an eye that is low over it (../board/entrance.js) */
+export const sinks = (deep) => { DEEP.value = deep }
+const stuff = () => new T.ShaderMaterial({ toneMapped: false, uniforms: { uSun: SUN, uDeep: DEEP }, vertexShader: 'attribute float aT; varying vec3 vN; varying float vT; uniform float uDeep; void main(){ vT = aT; vN = mat3(instanceMatrix)*normal; vec4 p = instanceMatrix*vec4(position, 1.0); p.y -= uDeep; gl_Position = projectionMatrix*viewMatrix*p; }',
   fragmentShader: `varying vec3 vN; varying float vT; uniform vec3 uSun; ${FLAT} void main(){ float l = dot(normalize(vN), uSun); vec3 c = mix(${vec(INK.ice)}, ${vec(INK.rock)}, step(0.84, vT)); gl_FragColor = vec4(l > 0.74 ? mix(c, ${vec(INK.herEdge)}, 0.62) : l > 0.22 ? c*0.84 : c*0.42, 1.0); }` })
 
 let told = '', shapes = [], cells = new Map(), doomed = new Set(), clock = 0, still = false, last = -99, stale = true, drifts = { on: false, until: -99, from: '' }, way = null, whose = new Map(), craft = new Map(), scene = null // way: which way all of it goes, [x, z] of length 1; whose: the cells where a flight lies, { kind, mine }; craft: the shapes those are drawn with
