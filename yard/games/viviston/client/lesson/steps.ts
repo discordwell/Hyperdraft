@@ -80,4 +80,4 @@ export const steps = (): readonly Step<State>[] => [
   },
 ];
 /** The lines of the first fight (client/fight/teach.ts) that whoever has finished the lesson has learnt. */
-export const TAUGHT: readonly string[] = ["move", "cover", "cover2", "cover3", "half", "caught", "fling", "wound", "wound2", "wound3"];
+export const TAUGHT: readonly string[] = ["move", "cover", "half", "caught", "fling", "wound"];
