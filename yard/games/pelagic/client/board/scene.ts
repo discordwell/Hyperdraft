@@ -680,7 +680,7 @@ export class Scene {
     this.glide(a, { x, y, rot }, secs, (t) => 1 - (1 - t) ** 3);
   }
 
-  /** The tide draws back: everyone in their places again, each from where the water before left it; who swims in anew (`dive`) does so. */
+  /** The tide draws back: everyone in their places again, each from where the water before left it; who swims in anew (`dive`, `meets`) does so. */
   ebb(was: Scene): void {
     this.mood.dusk = was.mood.dusk;
     if (this.calm) return;
