@@ -74,5 +74,5 @@ export default defineGame<Hearthstone>({
   stopWord: (move) => { const none = move.label.split(': ').pop()!; return none[0].toUpperCase() + none.slice(1); },
   cause: (over, _last, _page, whose) => (over.won === null ? over.cause : over.cause.replace(/^the /, `${whose(over.won ? 'foe' : 'you')} `)),
   emptyDeck: 'With no cards left, every draw takes back your oldest stone. Without a stone it hurts your hero: 1, then 2, then 3.',
-  dies: (from, to) => /minions|weapon/.test(from) && (to === null || /graveyard/.test(to)),
+  dies: (from, to) => /minions|weapon/.test(from) && (to === null || /graveyard|hearth/.test(to)), // into a hearth: "When this dies, it becomes a stone"
 });
