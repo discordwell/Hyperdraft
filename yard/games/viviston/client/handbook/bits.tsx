@@ -134,7 +134,7 @@ export function Hovers({ go, children }: { readonly go: (page: string) => void; 
 /** A part's own picture, in a frame. */
 export function PartArt({ id, way = null, style }: { readonly id: string; readonly way?: Way | null; readonly style?: CSSProperties }) {
   const pic = partPicture({ id, way }), people = madeBy(id);
-  return <span className="hb-art" data-ground={pic?.ground} style={style}>{pic === null ? (people === null ? <Mark name="her" /> : <Piece people={people} />) : <img src={pic.url} alt="" />}</span>;
+  return <span className="hb-art" style={style}>{pic === null ? (people === null ? <Mark name="her" /> : <Piece people={people} />) : <img src={pic.url} alt="" />}</span>;
 }
 const Drawn = ({ slot, children }: { readonly slot: string; readonly children: ReactNode }) => { const url = painted(slot); return url === null ? <>{children}</> : <img src={url} alt="" />; };
 export const PersonArt = ({ id, size }: { readonly id: string; readonly size: number }) => <span className="hb-face" style={{ width: size, height: size }}>{size < 80 ? <Face id={id} size={size} /> : <Figure id={id} w={size} h={size} />}</span>;
