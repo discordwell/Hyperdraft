@@ -1,0 +1,5 @@
+const Y="~/w/sound/yard/"; const core=await import(Y+"packages/core/src/index.ts"); const {game}=await import(Y+"games/mothlight/content/index.ts");
+import {readFileSync} from "node:fs";
+const pr=(x:any,d=0)=>{ if("block" in x){ const {children,...r}=x; console.log(" ".repeat(d)+"B "+JSON.stringify(r)); for(const c of children) pr(c,d+2);} else console.log(" ".repeat(d)+JSON.stringify(x)); };
+let st=core.newRun(game,{seed:core.seed(3),difficulty:"hard"});
+for(let i=0;i<Number(process.argv[2]??12);i++){ const o=core.observe(game,st); const L=o.legal.filter((l:any)=>!(l.action.t==="endTurn"&&l.action.payload!=="")); const play=L.find((l:any)=>l.action.t==="play")??L.find((l:any)=>l.action.t!=="play")!; const g=core.gameForRun(game,st.run); const r=core.step(g,st,core.legalAction(g,st,play.key)!.action); if(!r.ok) throw new Error("no"); const before=core.observe(game,st); st=r.state; console.log("\n### "+play.key+"  ["+o.screen.view+"]"); for(const e of core.playerEvents(r.events,before,core.observe(game,st))) pr(e); }

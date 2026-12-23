@@ -1,0 +1,6 @@
+import { readFileSync } from "node:fs";
+const Y = (process.env.YARD || "~/w/foes/yard") + "/"; const core = await import(Y + "packages/core/src/index.ts"); const { game } = await import(Y + "games/mothlight/content/index.ts");
+const L = readFileSync(process.argv[2]!, "utf8").trim().split("\n").map((x) => JSON.parse(x)); let st = core.newRun(game, { seed: core.seed(L[0].setup.seed), difficulty: L[0].setup.difficulty }); const from = +(process.argv[3] ?? 0), to = +(process.argv[4] ?? 1e9);
+for (const l of L) { if (l.t !== "act") continue; const o = core.observe(game, st), sc = o.screen; const a = core.legalAction(game, st, l.key); if (!a) { console.log("BAD at", l.n, l.key); break; }
+  if (l.n >= from && l.n <= to && sc.view === "encounter") { console.log(l.n, l.key, "| turn", sc.turn, "energy", sc.energy, "hp", o.run.hp, "block", sc.block, "| hand", sc.hand.map((c: any) => c.uid + ":" + (c.card ?? c.id ?? c.name)).join(" "), "| draw", sc.piles?.draw?.length ?? sc.draw, "disc", sc.piles?.discard?.length ?? "", "|", sc.enemies.map((e: any) => `${e.name} ${e.hp}/${e.maxHp} b${e.block} ${JSON.stringify(e.intent ?? e.next ?? "").slice(0, 160)} ${JSON.stringify(e.statuses ?? "").slice(0, 200)}`).join(" ; ")); }
+  const r = core.step(game, st, a.action); if (!r.ok) { console.log("BAD step", l.n); break; } st = r.state; }

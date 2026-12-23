@@ -1,0 +1,14 @@
+// many.mjs DIST SIZE OUTDIR STATE[+SEL...]...: a still of each page, three at a time; SEL may be hover:SEL.
+import { createServer } from "node:http"; import { readFile } from "node:fs/promises"; import { readFileSync } from "node:fs"; import { join, extname } from "node:path"; import { createRequire } from "node:module"; import { homedir } from "node:os";
+const YARD = process.env.YARD ?? homedir() + "/w/foes/yard"; const req = createRequire(YARD + "/packages/shell/package.json"); const { chromium } = (() => { for (const n of ["playwright", "playwright-core", "@playwright/test"]) { try { return req(n); } catch {} } throw new Error("no playwright"); })();
+const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2" };
+const [dist, size, least, ...states] = process.argv.slice(2), [W, H, dpr = 1] = size.split("x").map(Number);
+const srv = createServer(async (q, r) => { let f = new URL(q.url, "http://x").pathname; if (f.endsWith("/")) f += "index.html"; try { const b = await readFile(join(dist, f)); r.writeHead(200, { "content-type": T[extname(f)] ?? "application/octet-stream" }); r.end(b); } catch { r.writeHead(404); r.end(); } }).listen(0, "127.0.0.1"); await new Promise((ok) => srv.once("listening", ok));
+const b = await chromium.launch({ headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const todo = [...states]; const one = async () => { for (let st; (st = todo.shift()) !== undefined; ) { const [name, ...sels] = st.split("+"); const p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: dpr, hasTouch: W < 1000, isMobile: W < 1000 })).newPage(); p.on("pageerror", (e) => console.log("PAGE ERROR", st, String(e)));
+  try { await p.goto(`http://127.0.0.1:${srv.address().port}/?hooks=1&seed=11`); await p.waitForFunction(() => "__yard" in window, null, { timeout: 90000 }); await p.waitForTimeout(1500);
+    if (name !== "title") { await p.evaluate((v) => { window.__yard.loadSave(v); }, JSON.parse(readFileSync(`${homedir()}/moth-tools/states/${name}.json`, "utf8"))); await p.waitForTimeout(+(process.env.FIRST ?? 7000)); }
+    for (const x of sels) { if (x.startsWith("hover:")) await p.locator(x.slice(6)).first().hover({ timeout: 20000 }); else await p.locator(x).first().click({ timeout: 20000, force: true }); await p.waitForTimeout(3000); }
+    await p.screenshot({ path: `${least}/${st.replace(/[^\w-]+/g, "_")}-${W}.png`, timeout: 60000 }); } catch (e) { console.log("ERROR", st, String(e).split("\n")[0]); }
+  await p.close(); } }; await Promise.all([one(), one(), one()]);
+await b.close(); srv.close(); process.exit(0);

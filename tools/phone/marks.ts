@@ -1,0 +1,3 @@
+import { readFileSync, readdirSync } from "node:fs";
+const Y = process.env.YARD; const core = await import(Y + "/packages/core/src/index.ts"); const { game } = await import(Y + "/games/mothlight/content/index.ts");
+const d = process.env.HOME + "/moth-notes/phone/base/"; for (const f of readdirSync(d)) { const s = core.observe(game, JSON.parse(readFileSync(d + f, "utf8"))).screen; if (s.view !== "encounter") continue; const k = s.mech?.foes?.foes ?? {}; const n = s.enemies.map((e: any) => (k[e.uid] ?? []).map((m: any) => m.id + ":" + m.n).join("+") || "-"); if (n.some((x: string) => x !== "-")) console.log(f, s.enemies.length, n.join(" | ")); }

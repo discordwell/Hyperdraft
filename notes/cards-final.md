@@ -1,0 +1,22 @@
+# The cards, final pool: working notes (unit: cards-final)
+- Found in the engine: damage from a Habit or a relic takes no Flame and no Exposed (damage.ts isAttack: only an Attack card's). A delayed blow of an Attack card does take them.
+- Play driver: ~/moth-notes/cards-final-play/play.ts SEED "cmd;cmd" (run<seed>.txt keeps the line)
+- Must hold (AGENT.md, "Read from 1600 runs"): a card with no partner makes the deck worse; no card is simply a better Strike; cheap cards that replace themselves priced up; Dusk Oil and Dead Calm repriced; Comet Tail does nothing for anyone.
+- 07:00 PLAYED (Hard, my own play.ts). Run 21: Act 1 whole and the Act 2 boss by hand, two Act 2 fights and an elite by the search player, into Act 3 (alive, 54/64). Run 34 and 47: Act 1 whole by hand and one or two fights of Act 2, then left.
+  - The joy: ordering the hand so that the killing blow lands with exactly 1 left (Mother of Bells and a Chime both fell to a First Light of exactly 20 at 1 energy). The best turn was one set up a turn before (Night Watch + Dusk Oil: 7 energy, 10 cards).
+  - The trouble: an unbroken streak is everything. 8 lights = 16 Flame: Act 2's first fight and its elite (173 health) fell on turn 1 to four attacks; the same deck with the streak broken took 4 turns and 29 health for an ordinary fight.
+  - Too much energy (4 a turn, 5 with Hot Coals) makes landing on 1 hard: run 34 stood three turns before a Barnacle of 4 health and took 23 damage for it. A card that spends down to 1 is missing at common.
+  - Any card that hits several times at 1 energy is the pick in every deck, because Flame is per hit.
+- Order now: settle pool -> cards-final.json -> check_pool -> paper test + loops -> cards.md -> commit -> report.
+- 07:10 Run 21 WON on Hard (29/64 health, lantern lit from Act 2 day 4 to the end). Last boss 567 health in 3 turns, 28 cards: turn 1 set-up, turn 2 Block and Sea Wall, turn 3 finish: Sea Wall's 71 Block as the last blow with 1 energy left. A finish across three plans (Block, plays, one energy) was the best moment of all three runs. Most Act 3 fights by the search player: 2 turns, 10 to 20 plays.
+- FINAL (pool-v12.cpp = the model; make.py = the pool; cards.tmpl.md + doc.py = the document). Every table reads from one model: act2.txt (300 shuffles), cards12.txt (300), drop12.txt (400), lamps12.txt, streak12.txt, streak-dial12.txt (300), boss12.txt and lastboss.txt (540 health, lights worth nothing), loops12.txt (12,000 decks), size.txt (300).
+- Changed after the last tests, each because of a number:
+  - Hush was good in all 12 decks (+1 to +10). At 3 energy, 1 less for each thing set for next turn: the Tide +11 and +13, everyone else 0 to -6.
+  - Candle Stub was good in all 12 (+2 to +9): all of it was its 3 damage, which Flame makes 13. Now no blow and two more catches: +5 with one Pilot Light, +11 with two, +10 to +18 with Twin Flint, and -5 to 0 in other plans.
+  - Storm Lantern (2 Block a catch) was among the best three for every deck, mean 22. Now 5 Block for ending a turn on 1, mean 13, like Hot Coals and Twin Flint.
+  - Leave the Nest (draw 3 after 3 cards) made every deck worse: no energy left. Now 2 energy after 4 other cards, burns. It must burn: two copies that give back their price and draw are an endless turn.
+  - Twin Stars moved from the Wings (0 and -4) to the Wall (+9 and +3).
+- 77 of 86 cards help a deck of their plan or a bridge, added or held. The nine that do not: Lantern Spark (a starter: +44 on the bare starting deck), White Flame and Pour the Oil (a last boss), Drift Net (the model's foes put no marks), Soundings, Daybreak, Prism, Dead Calm (within 2), Burn the Boats (the model cannot play it).
+- Outside plan and bridges 68 of 86 raise a deck's cost, median 1.7. What still helps strangers is Block (Mooring Line +4, Lightkeeper +3.5), and the model's foes only hit.
+- Doubts: the Tide's commons (167 against 117 to 152), the Oil Jar, whether 2 more catches reads clearly on Candle Stub, Lightkeeper in the dark, the 30-play limit.
+- The late-win fault is real in today's engine (latewin.ts coal): turn ended on exactly 1, Bleeding fells the last foe, lantern goes dark. Not mended here.

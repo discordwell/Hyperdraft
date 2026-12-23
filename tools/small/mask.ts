@@ -1,0 +1,12 @@
+// How far each sound stands over the beds it plays on: third-octave bands, its loudest 93 ms against the bed's loud tenth.
+const Y="~/w/sound/yard/games/mothlight/client/audio/"; const { take } = await import(Y+"render.ts"); const { spectrum } = await import(Y+"picture.ts"); const { SOUNDS } = await import(Y+"table.ts");
+import { readFileSync } from "node:fs"; const H = process.env.HOME + "/moth-notes/sound/out/"; const N = 4096;
+const wav=(f:string)=>{ const b=readFileSync(f); const ch=b.readUInt16LE(22), rate=b.readUInt32LE(24); const n=(b.length-44)/2/ch; const x=new Float32Array(n); for(let i=0;i<n;i++) x[i]=b.readInt16LE(44+i*2*ch)/32768; return {x,rate}; };
+const edges:number[]=[]; for(let f=160;f<7000;f*=2**(1/3)) edges.push(f);
+const bandsOf=(x:Float32Array,at:number,rate:number,n:number)=>{ const s=spectrum(x,at,n); const o=edges.map(()=>0); s.forEach((m:number,i:number)=>{ const f=i*rate/n; let k=-1; while(k+1<edges.length&&edges[k+1]!<=f)k++; if(k>=0) o[k]!+=m*m; }); return o.map(v=>10*Math.log10(v+1e-12)); };
+const bed=(ids:string[],gain:number)=>{ const per=ids.map(id=>{ const {x,rate}=wav(H+id+".wav"); const n=2048; const rows:number[][]=[]; for(let at=0;at+n<x.length;at+=rate>>1) rows.push(bandsOf(x,at,rate,n)); return edges.map((_,k)=>{ const c=rows.map(r=>r[k]!).sort((a,b)=>b-a); return c[Math.floor(c.length/10)]!; }); }); return edges.map((_,k)=>gain+10*Math.log10(per.reduce((s,p)=>s+10**(p[k]!/10),0))); };
+const beds={ sea1:bed(["sea.1"],-6), sea2:bed(["sea.2"],-6), k1:bed(["keeper.1","keeper.1.late"],-6), k2:bed(["keeper.2","keeper.2.late"],-6), k3:bed(["keeper.3","keeper.3.late"],-6) };
+const want=(process.argv[2]??"blow,weight,note,hurt,block,wick,card.lay,card.draw,mark").split(",");
+console.log("best band over the bed, dB (bands over it by 3)".padEnd(30), Object.keys(beds).join("       "));
+for(const [id,s] of Object.entries(SOUNDS) as any){ if(!want.some(w=>id.startsWith(w))) continue; const {data}=await take(s,0); let best=0,at=0; for(let i=0;i+N<data.length+N;i+=1024){ let e=0; for(let j=i;j<Math.min(data.length,i+N);j++) e+=data[j]!**2; if(e>best)(best=e,at=i);} const pad=new Float32Array(at+N); pad.set(data.subarray(0,at+N)); const b=bandsOf(pad,at,48000,N).map(v=>v+(s.bus==="ui"?-4:0));
+ console.log(id.padEnd(16), Object.values(beds).map(d=>{ const over=b.map((v,k)=>v-d[k]!); return `${Math.max(...over).toFixed(0).padStart(4)} (${over.filter(v=>v>3).length})`; }).join("  ")); }

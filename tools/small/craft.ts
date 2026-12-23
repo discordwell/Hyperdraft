@@ -1,0 +1,11 @@
+// A crafted turn: a keeper, a hand of light cards and much energy. node craft.ts OUT STATE HP card,card,...|- draw,draw
+import { readFileSync, writeFileSync } from "node:fs";
+const Y = "~/w/sound/yard/"; const core = await import(Y + "packages/core/src/index.ts"); const { game } = await import(Y + "games/mothlight/content/index.ts");
+const [, , out, from, hp, hand, draw, energy] = process.argv; const st = JSON.parse(readFileSync(process.env.HOME + "/moth-tools/states/" + from + ".json", "utf8"));
+const enc = st.screen.enc; const h = hand!.split(","), d = draw!.split(","); let k = 100; const deck = st.run.deck;
+const add = (c: string) => { const uid = k++; deck[uid] = { uid, card: "moth_" + c, tier: 0, lifetime: "run", origin: String(uid) }; return uid; };
+enc.piles.hand = h.map((c) => ({ uid: add(c), paired: false })); enc.piles.unseen = [...d.map(add), ...enc.piles.unseen.slice(0, 5)]; enc.player.energy = Number(energy ?? 16); enc.player.statuses.grit = 2; enc.enemies[0].hp = Number(hp); st.contentHash = core.contentHash(game);
+let s = st; const keys: string[] = []; for (let i = 0; i < 40; i++) { const o = core.observe(game, s); if (o.screen.view !== "encounter") { console.log("->", o.screen.view); break; } const L = o.legal.filter((l: any) => l.action.t === "play"); const cd = (l: any) => o.screen.hand.find((c: any) => c.uid === l.action.card);
+  if (i === 0) console.log(o.screen.hand.map((c: any) => `${c.name}(${c.cost}): ${c.text}`).join("\n"));
+  const done = o.screen.energy === 1 && keys.length >= 14; const pick = (done ? o.legal.find((l: any) => l.key === "endTurn:") : null) ?? L.find((l: any) => l.action.card >= 100) ?? L[0] ?? (o.legal.find((l: any) => l.action.t !== "play" && l.action.t !== "endTurn")) ?? o.legal.find((l: any) => l.key === "endTurn:"); if (pick.key === "endTurn:") console.log("ends on", o.screen.energy); keys.push(pick.key); const r = core.step(core.gameForRun(game, s.run), s, core.legalAction(game, s, pick.key).action); if (!r.ok) throw new Error(pick.key); s = r.state; if (pick.key === "endTurn:") break; }
+const o = core.observe(game, s); console.log(keys.join(" "), "\nplays", keys.filter((x) => x.startsWith("play")).length, "foe", o.screen.enemies?.[0]?.hp, "energy left", o.screen.energy); writeFileSync(out!, JSON.stringify(st));

@@ -1,0 +1,19 @@
+# foes-codex (moth/foes-codex, ports 47889/47890)
+- 09:05 merged moth/foes and origin/mothlight/main; scaffold committed: skin/foes/kit.ts (Part, rig, build), skin/foes/bearing.ts (rule and shown move as numbers), one stub file a foe in skin/foes and skin/drawn, stage wiring in theatre.tsx/show.ts/views.tsx.
+- viewer: ~/moth-notes/foes-codex/tools/foes-view.sh (study/group/strip/big/turn), pictures in /tmp/foes-codex; driver: YARD=~/w/foes-codex/yard SHOTS=/tmp/foes-codex ~/moth-tools/up.sh 47889 /tmp/foes-codex 47890
+- plan: five Codex runs (1, 2a, 2b, 3a, 3b), each own files; common text in foes-codex/common.prompt; then judge, up to three rounds.
+- 09:03 round 1 started: r1-*.prompt/.log in foes-codex/, 4 at a time (xargs), runner foes-codex/run.sh (codex-run.sh with a longer idle wait)
+- 09:28 r1-2a back: weak (soft toys, raw ovals, dark coats). Added kit sheet()/mixed() for sculpting, in prompts from 2c on. Round 2 = one or two foes a run, with sheet attached (-i) and hard notes.
+- 09:57 round 2 started: r2-<unit>.prompt/.log, 6 at a time, list r2a.list (light+keeper+lit after r1-3d), notes r2notes.py, builder r2.py, runner r2run.sh UNIT ROUND
+- 10:17 round 2 is a big step up (Bollard, Clam, Bellows, lamps good; Seal, Sprat need round 3)
+- 10:42 r2 judged: keep post, puff, wax. Round 3 (mend, not rebuild): clam (shut must be shut; open lid is a sliver), sprat (murky, eye), seal (three balls: rework), port/star (dustbin lid, hoop), snuff (hood must glow at ask 1), leech (belly bigger, clear of the rim), beadle (too small and thin; beads unreadable)
+- 11:08 round 3 started for r3a.list, 3 at a time (r3notes.py, r3.py)
+- 11:37 round 3 second list r3b.list started, 4 at a time
+- 11:42 r3 seen: sprat, seal, clam good (seal's left flipper floats off the body; clam's drawing at rest not shut). r4 = last sending back, only for what is still broken
+- 12:15 UTC, from the lead: Codex runs two jobs at a time now (AGENT.md, last part). No round 4: what is still broken after round 3 goes in your report by name, and the Opus hand that joins the two mends it.
+- 12:24 a machine-wide codex gate stands before codex now (~/moth-tools/codex-gate.sh, codex-slots): my runs wait in line, that is right, do not go round it
+- 12:25 at most two Codex at once on the machine: took my waiting r3 jobs (port+star dial stone ring leech, and unstarted total drop last) out of the line; will send only the needed ones again, light
+- 12:30 q1-q6 looked at: beadle, organ, snuff, light, lit, keeper, pipe, angler, gloam, lamprey fine; weight and urchin still dark; AGENT.md 12:15 says no new round: NOT sending port+star total ring last dial again. Left: mourner's end, commit, tests, game look, contact sheet, report
+- 12:40 second half of round 3 committed; types clean, client tests 48/48 after two expectations put right; real-page pictures g3-* under way (/tmp/foes-codex/j/g3a.jpg g3b.jpg)
+- 12:42 contact sheet saved (rest, attack, rule full, flat drawings); a fight in the page (1_slip) is being played by /tmp/foes-codex/play3.js; then the report
+- 12:52 fight won by hand in the page, no page errors; driver 47889 stopped; reported. Done.

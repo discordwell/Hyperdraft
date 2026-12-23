@@ -1,0 +1,3 @@
+import { readFileSync } from "node:fs";
+const Y = process.env.YARD + "/"; const core = await import(Y + "packages/core/src/index.ts"); const { game } = await import(Y + "games/mothlight/content/index.ts");
+for (const n of process.argv.slice(2)) { const st = JSON.parse(readFileSync(`${process.env.HOME}/moth-tools/states/${n}.json`, "utf8")); try { const s = core.cloneState(st); core.initRunMech(game, s.run); if (s.screen.screen === "encounter") core.initEncMech(core.encSim({ game, state: core.cloneState(s), log: core.createLog(false) })); const r = core.continueRetired(game, s); console.log(n, r === null ? "null" : "ok"); } catch (e: any) { console.log(n, e.stack.split("\n").slice(0, 5).join(" | ")); } }

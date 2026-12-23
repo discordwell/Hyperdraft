@@ -1,0 +1,19 @@
+// roombench.ts SNAPS ACT [--n 16] [--only key,key] [--tier elite] [--workers 8]: every room of an act against the decks real runs brought there (snaps.ts), played by t2 at 160 health. One line a room: health it costs, how often it would have ended the run, turns, share over on turn 1.
+import { spawn } from "node:child_process"; import { readFileSync } from "node:fs"; import { fileURLToPath } from "node:url";
+const Y = process.env.YARD + "/"; const core = await import(Y + "packages/core/src/index.ts"); const sim = await import(Y + "packages/sim/src/index.ts"); const { game } = await import(Y + "games/mothlight/content/index.ts");
+const [, , file, act] = process.argv; const flag = (n: string, d: string) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : process.argv[i + 1]!; };
+const N = Number(flag("n", "16")), W = Number(flag("workers", "8")), only = flag("only", ""), tier = flag("tier", ""), shard = flag("shard", ""), HP = 160;
+if (shard === "") {
+  const rows: any[] = []; await Promise.all(Array.from({ length: W }, (_, k) => new Promise<void>((ok) => { const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2), "--shard", `${k}/${W}`], { stdio: ["ignore", "pipe", "inherit"] }); let s = ""; c.stdout.on("data", (d) => (s += d)); c.on("close", () => { for (const l of s.trim().split("\n")) if (l) rows.push(JSON.parse(l)); ok(); }); })));
+  const by = new Map<string, any[]>(); for (const r of rows) by.set(r.room, [...(by.get(r.room) ?? []), r]); const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+  for (const t of ["normal", "elite", "boss"]) { const G = [...by].filter(([, r]) => r[0].tier === t).sort((a, b) => mean(b[1].map((x) => x.lost)) - mean(a[1].map((x) => x.lost))); if (G.length === 0) continue; console.log(`act ${act} ${t}: mean cost ${mean(G.flatMap(([, r]) => r.map((x) => x.lost))).toFixed(1)}, ends ${Math.round(100 * mean(G.flatMap(([, r]) => r.map((x) => Number(x.lost >= x.hp)))))}%`);
+    for (const [k, r] of G) console.log(`  ${k.padEnd(12)} ${r[0].name.padEnd(20)} costs ${mean(r.map((x) => x.lost)).toFixed(1).padStart(5)}  ends ${String(Math.round(100 * mean(r.map((x) => Number(x.lost >= x.hp))))).padStart(3)}%  turns ${mean(r.map((x) => x.turns)).toFixed(1)}  T1 ${Math.round(100 * mean(r.map((x) => Number(x.turns === 1))))}%  n ${r.length}`); }
+} else {
+  const [k, n] = shard.split("/").map(Number) as [number, number]; const snaps = JSON.parse(readFileSync(file!, "utf8")).filter((s: any) => s.act === Number(act)).slice(0, N); const bot = sim.makeBot(game, sim.parseFlags(["--bot", "t2"]).spec); let i = 0;
+  const cases = (Object.values(game.content.cases) as any[]).filter((c) => c.act === Number(act) && (tier === "" || c.tier === tier) && (only === "" || only.split(",").includes(c.id.replace(/^moth_\d_/, ""))));
+  for (const c of cases) for (const [j, s] of snaps.entries()) { if (i++ % n !== k) continue;
+    let st = core.newRun(game, { seed: core.seed(100 + j), difficulty: "hard", relics: s.relics, deck: s.deck.map(([card, t]: any) => ({ card, upgraded: t > 0 })) }); st.run.act = Number(act); st.run.hp = st.run.maxHp = HP; st.run.gold = s.gold; st.run.mech = { ...st.run.mech, wick: { ...st.run.mech?.wick, lit: s.lit, last: "lit" } };
+    core.startEncounter({ game, state: st, log: core.createLog(false) }, { caseId: c.id, soured: false, street: null }); let turns = 1;
+    for (let g = 0; st.screen.screen === "encounter" && g < 700; g++) { turns = st.screen.enc.turn; const { key } = bot.decide(core.observe(game, st), sim.publicModel(game, st)); const r = core.step(game, st, core.legalAction(game, st, key).action); if (!r.ok) throw new Error(c.id + key); st = r.state; }
+    console.log(JSON.stringify({ room: c.id.replace(/^moth_\d_/, ""), tier: c.tier, name: c.name, lost: HP - Math.max(0, st.run.hp), hp: s.hp, turns })); }
+}

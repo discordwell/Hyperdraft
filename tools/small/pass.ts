@@ -1,0 +1,15 @@
+// node pass.ts DIR "0,0.25,0.5" [i/n]: each fight of Acts 2 and 3 in the logs, played by t2 with the deck as it stood and without the share of its chosen cards that are worth least. Would the run have done better to pass them?
+import { readdirSync, readFileSync } from "node:fs";
+const Y = (process.env.YARD || process.env.HOME + "/w/cards/yard") + "/"; const core = await import(Y + "packages/core/src/index.ts"); const { game } = await import(Y + "games/mothlight/content/index.ts"); const sim = await import(Y + "packages/sim/src/index.ts"); const { deckWorth } = await import(Y + "games/mothlight/mechanics/worth.ts");
+const dir = process.argv[2]!, by = process.argv[3]!.split(",").map(Number), [i, n] = (process.argv[4] ?? "0/1").split("/").map(Number);
+const starts: { k: string; tier: string; pre: any; key: string }[] = []; const first = new Set<string>();
+for (const f of readdirSync(dir).sort()) { const L = readFileSync(dir + "/" + f, "utf8").trim().split("\n").map((x) => JSON.parse(x)); let st = core.newRun(game, { seed: core.seed(L[0].setup.seed), difficulty: "hard" }); let inn = false; if (first.size === 0) for (const d of Object.values(st.run.deck) as any[]) first.add(d.card);
+  for (const l of L) { if (l.t !== "act") continue; const a = core.legalAction(game, st, l.key); if (!a) { console.log("BAD", f); break; } const r = core.step(game, st, a.action); if (!r.ok) break; const sc: any = r.state.screen;
+    if (sc.screen !== "encounter") inn = false; else if (!inn) { inn = true; const c: any = game.content.cases[sc.enc.caseId]; if (c.act >= 2) starts.push({ k: sc.enc.caseId, tier: c.tier, pre: st, key: l.key }); } st = r.state; } }
+const bot = sim.makeBot(game, sim.parseFlags(["--bot", "t2"]).spec);
+starts.forEach(({ k, tier, pre, key }, at) => { if (at % n! !== i) return;
+  for (const cut of by) { let s = structuredClone(pre); const all = Object.values(s.run.deck) as any[]; const plain = (d: any) => ({ card: d.card, upgraded: d.tier > 0 }); const whole = deckWorth(game, all.map(plain));
+    const chosen = all.filter((d) => !first.has(d.card) && game.content.cards[d.card].type !== "junk").map((d) => ({ d, w: whole - deckWorth(game, all.filter((x) => x !== d).map(plain)) })).sort((x, y) => x.w - y.w); for (const { d } of chosen.slice(0, Math.round(cut * chosen.length))) delete s.run.deck[d.uid];
+    const size = Object.keys(s.run.deck).length, hp0 = s.run.hp; const a0 = core.legalAction(game, s, key); if (!a0) continue; const r0 = core.step(game, s, a0.action); if (!r0.ok || r0.state.screen.screen !== "encounter") continue; s = r0.state; let turns = 1, acts = 0;
+    while (s.screen.screen === "encounter" && turns < 25 && acts++ < 600) { const o = core.observe(game, s); const d = bot.decide(o, sim.publicModel(game, s)); if (d.key.startsWith("endTurn")) turns++; const r = core.step(game, s, core.legalAction(game, s, d.key).action); if (!r.ok) break; s = r.state; }
+    console.log(JSON.stringify({ k, tier, at, m: cut, size, turns, lost: hp0 - Math.max(0, s.run.hp), died: s.run.hp <= 0 })); } });

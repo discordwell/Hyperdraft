@@ -1,0 +1,13 @@
+// node nobody.ts DIR: reads the two sets of runs of nobody.sh.
+import { readdirSync, readFileSync } from "node:fs";
+const Y = (process.env.YARD || "~/Hyperdraft/yard") + "/"; const core = await import(Y + "packages/core/src/index.ts"); const { game } = await import(Y + "games/mothlight/content/index.ts");
+const dir = process.argv[2]!; const mean = (x: number[]) => x.reduce((a, b) => a + b, 0) / Math.max(1, x.length); const sq = (x: number[]) => { const m = mean(x); return mean(x.map((v) => (v - m) ** 2)) / Math.max(1, x.length - 1); };
+const read = (a: string) => readdirSync(`${dir}/${a}`).map((f) => { const L = readFileSync(`${dir}/${a}/${f}`, "utf8").trim().split("\n").map((x) => JSON.parse(x)); const setup = L[0].setup; let st = core.newRun(game, { seed: core.seed(setup.seed), difficulty: setup.difficulty }); let fights = 0, k = 0; const asks: { act: number; k: number; took: boolean; at: number }[] = [];
+  for (const l of L) { if (l.t !== "act") continue; const act = core.legalAction(game, st, l.key); if (!act) break; const t = act.action.t, was = st.screen.screen; if (was === "reward" && (t === "takeCard" || t === "skipCard" || t === "skipReward" || t === "skip")) asks.push({ act: st.run.act, k: k++, took: t === "takeCard", at: fights }); const r = core.step(game, st, act.action); if (!r.ok) break; st = r.state; if (was === "encounter" && st.screen.screen !== "encounter" && st.run.hp > 0) fights++; }
+  return { seed: setup.seed as number, fights, won: st.run.hp > 0 && st.screen.screen === "over", asks }; });
+const dice = read("dice"), picks = read("picks");
+for (const act of [1, 2, 3]) { let num = 0, den = 0, va = 0, took = 0, all = 0; const at = dice.flatMap((r) => r.asks.filter((a) => a.act === act).map((a) => ({ ...a, after: r.fights - a.at })));
+  for (const k of new Set(at.map((a) => a.k))) { const y = at.filter((a) => a.k === k && a.took).map((a) => a.after), n = at.filter((a) => a.k === k && !a.took).map((a) => a.after); took += y.length; all += y.length + n.length; if (y.length < 3 || n.length < 3) continue; const w = 1 / (sq(y) + sq(n) || 1); num += w * (mean(y) - mean(n)); den += w; va += w; }
+  console.log(`act ${act}: a card nobody chose is worth ${(num / den).toFixed(2)} more fights won, give or take ${(2 / Math.sqrt(va)).toFixed(2)} (taken ${took} of ${all})`); }
+const by = new Map(dice.map((r) => [r.seed, r])); const d = picks.filter((p) => by.has(p.seed)).map((p) => p.fights - by.get(p.seed)!.fights);
+console.log(`own picks: ${picks.filter((r) => r.won).length} of ${picks.length} runs won; dice: ${dice.filter((r) => r.won).length} of ${dice.length}; own picks less dice: ${mean(d).toFixed(2)} fights a run, give or take ${(2 * Math.sqrt(sq(d))).toFixed(2)}`);

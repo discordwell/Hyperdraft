@@ -1,0 +1,2 @@
+// node shipwright-set.ts IN OUT block=18 hp=50: sets the first foe's numbers in a saved fight.
+import { readFileSync, writeFileSync } from "node:fs"; const [, , a, b, ...kv] = process.argv; const s = JSON.parse(readFileSync(a!, "utf8")); for (const x of kv) { const [k, v] = x.split("="); (k!.startsWith("me.") ? s.screen.enc.player : s.screen.enc.enemies[0])[k!.replace("me.", "")] = Number(v); } writeFileSync(b!, JSON.stringify(s));

@@ -1,0 +1,3 @@
+import { pathToFileURL } from "node:url"; import { readdirSync, realpathSync } from "node:fs"; import { homedir } from "node:os";
+const Y = process.env.YARD; const d = readdirSync(Y + "/node_modules/.pnpm").find((x) => x.startsWith("rolldown@")); const { build } = await import(pathToFileURL(`${Y}/node_modules/.pnpm/${d}/node_modules/rolldown/dist/index.mjs`));
+await build({ input: process.argv[2] ?? homedir() + "/moth-tools/pip-lab.ts", resolve: { alias: { "@": Y, three: realpathSync(Y + "/packages/shell/node_modules/three") } }, output: { file: homedir() + "/moth-tools/lab/pip.js", format: "iife" }, logLevel: "warn" });

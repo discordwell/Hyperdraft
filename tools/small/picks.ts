@@ -1,0 +1,12 @@
+// node picks.ts DIR: the first five cards each run was offered and took, by the table's worth, and what each was worth to the player.
+import { readdirSync, readFileSync } from "node:fs";
+const Y = (process.env.YARD || process.env.HOME + "/w/cards/yard") + "/"; const core = await import(Y + "packages/core/src/index.ts"); const { game } = await import(Y + "games/mothlight/content/index.ts"); const { CARDS } = await import(Y + "games/mothlight/mechanics/measured.ts");
+const dir = process.argv[2]!; const N = Number(process.argv[3] ?? 5); const v = (id: string) => CARDS[id.replace("moth_", "")]?.[0] ?? 0;
+const seen: Record<string, [number, number]> = {}; let best = 0, all = 0, took: number[] = [], most: number[] = [], mean: number[] = [], skips = 0; const when: number[] = [];
+for (const f of readdirSync(dir)) { const L = readFileSync(dir + "/" + f, "utf8").trim().split("\n").map((x) => JSON.parse(x)); let st = core.newRun(game, { seed: core.seed(L[0].setup.seed), difficulty: "hard" }); let k = 0;
+  for (const l of L) { if (l.t !== "act") continue; const o = core.observe(game, st), sc: any = o.screen; const a = core.legalAction(game, st, l.key); if (!a) break;
+    if (sc.view === "reward" && k < N) { const cards = (sc.choice?.options ?? []).map((c: any) => c.card?.card ?? c.card).filter((c: any) => typeof c === "string"); if (cards.length > 1) { const r0 = Object.keys(st.run.deck).length; const r = core.step(game, st, a.action); if (r.ok) { const now: any[] = Object.values(r.state.run.deck); const got = now.length > r0 ? now.at(-1).card : null; k++; all++; const top = Math.max(...cards.map(v)); most.push(top); mean.push(cards.reduce((x: number, c: string) => x + v(c), 0) / cards.length); if (got === null) skips++; else { took.push(v(got)); if (v(got) >= top - 0.01) best++; when.push(st.run.day + (st.run.act - 1) * 10); } for (const c of cards) (seen[c] ??= [0, 0])[0]++; if (got) seen[got]![1]++; } } }
+    const r = core.step(game, st, a.action); if (!r.ok) break; st = r.state; } }
+const m = (a: number[]) => (a.reduce((x, y) => x + y, 0) / Math.max(1, a.length)).toFixed(1);
+console.log(`offers ${all}, passed by ${skips}, the table's best taken ${best}; worth of what was taken ${m(took)}, of the best offered ${m(most)}, of the average offered ${m(mean)}; day of a pick ${m(when)}`);
+console.log(Object.entries(seen).sort((a, b) => b[1][0] - a[1][0]).map(([c, [n, t]]) => `${c.slice(5)} ${t}/${n} (${v(c)})`).join("  "));

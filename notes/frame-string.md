@@ -1,0 +1,7 @@
+# frame, part 1: the string of lights + the boat. Checkout ~/w/phone, branch moth/frame-string, worker 4
+- Design: string = data-region="run-bar" (top 66 design px desk, 40 phone), lamps out from Pip's lantern left/right, quay at the right end (book = rules, burner = settings). Boat = data-region="boat", lower left, two columns: purse|deck, chart, health or the piles.
+- Files: client/line.ts (geometry), client/string.tsx, client/boat.tsx, client/skin/string.ts (css, rope, hull), client/relic-art/aboard.ts (pictures). TOP in table.tsx replaces BAR_H/barOf; tapOf stands alone.
+- 12-23: first working version committed and pushed (string.tsx, boat.tsx, berth.ts, line.ts; phone/strip.tsx gone). Stills by ~/moth-notes/frame-string/look.sh DIST PREFIX ITEMS into ~/results/films/string. Next: slack of line, hull wider, burnt pile hidden at 0, chart frame top, tests, README, films on w4.
+- 12-23 later: hand builders' energy (opus: 176x176 box at x20,y625; astra: dish left of hand.x) needs the band over the boat, so the desk fight boat becomes low and wide: 164x~144, purse+chart in the bow, deck/draw/discard/burnt in one row. Then: phone chart jitter, Burn test five cards, films on w4, tests, README, merge.
+- merged origin/moth/next 51343deaa2 (285 tests pass), pushed. Next: films on w4 of flare/gust/flights/motion off, tests, README.
+- 12-23 end: finger fight + phone mouse run filmed on w4, piles wider on phone, merged next 9462a9d408, pushed; stills in ~/results/films/frame/string-*.

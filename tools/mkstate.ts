@@ -1,0 +1,7 @@
+// node mkstate.ts LOGDIR OUTDIR: saved states at every kind of page from a set of hard runs, and one with ten cards in hand.
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+const Y = (process.env.YARD || "~/Hyperdraft/yard") + "/"; const core = await import(Y + "packages/core/src/index.ts"); const { game } = await import(Y + "games/mothlight/content/index.ts"); const [, , dir, out] = process.argv; mkdirSync(out!, { recursive: true }); const got = new Set<string>();
+for (const f of readdirSync(dir!).slice(0, 12)) { const L = readFileSync(dir + "/" + f, "utf8").trim().split("\n").map((x) => JSON.parse(x)); let st = core.newRun(game, { seed: core.seed(L[0].setup.seed), difficulty: L[0].setup.difficulty });
+  for (const l of L) { if (l.t !== "act") continue; const o = core.observe(game, st), s = o.screen; const tags = [s.view === "encounter" ? `a${o.run.act}-${s.case.id.replace("moth_", "")}-T${s.turn}` : `a${o.run.act}-${s.view}${s.view === "reward" ? "-" + s.choice.choice : ""}`]; if (s.view === "encounter" && s.hand.length >= 10) tags.push(`hand10-a${o.run.act}`); if (s.view === "encounter" && s.energy === 1) tags.push(`one-a${o.run.act}`);
+    for (const t of tags) if (!got.has(t)) { got.add(t); writeFileSync(`${out}/${t}.json`, JSON.stringify(st)); } const a = core.legalAction(game, st, l.key); if (!a) break; const r = core.step(game, st, a.action); if (!r.ok) break; st = r.state; } }
+console.log([...got].sort().join(" "));

@@ -1,0 +1,10 @@
+const Y = process.env.HOME + "/w/foes/yard/";
+const { caseId, createLog, legalAction, newRun, relicId, seed, startEncounter, step } = await import(Y + "packages/core/src/index.ts");
+const { game } = await import(Y + "games/mothlight/content/index.ts");
+const state = newRun(game, { seed: seed(1), difficulty: "regular", relics: [relicId("moth_jar")], deck: ["beam","fold","fold","fold","fold"].map((c) => ({ card: `moth_${c}`, upgraded: false })) });
+state.run.act = 1;
+startEncounter({ game, state, log: createLog(false) }, { caseId: caseId("moth_1_shore"), soured: false, street: null });
+const enc = state.screen.enc; enc.enemies.length = 1; enc.enemies[0].hp = 1;
+const r = step(game, state, legalAction(game, state, "play:1:e1").action);
+const show = (x: any, d: number): void => { if ("children" in x) { console.log(" ".repeat(d) + "[" + x.block); x.children.forEach((c: any) => show(c, d + 2)); } else console.log(" ".repeat(d) + JSON.stringify(x).slice(0, 170)); };
+r.events.forEach((x: any) => show(x, 0));

@@ -1,0 +1,11 @@
+// firsts.ts DIR [act]: every ordinary fight won on turn 1, play by play: what each play did, energy and Flame at each step.
+import { readdirSync, readFileSync } from "node:fs";
+const Y = process.env.YARD + "/"; const core = await import(Y + "packages/core/src/index.ts"); const { game } = await import(Y + "games/mothlight/content/index.ts");
+const dir = process.argv[2]!, only = Number(process.argv[3] ?? 0); const short = (id: string) => String(id).replace("moth_", "");
+for (const f of readdirSync(dir)) { const L = readFileSync(dir + "/" + f, "utf8").trim().split("\n").map((x) => JSON.parse(x)); let st = core.newRun(game, { seed: core.seed(L[0].setup.seed), difficulty: "hard" }); let line: string[] = [], id = "", head = "";
+  for (const l of L) { if (l.t !== "act") continue; const o = core.observe(game, st), sc: any = o.screen; const a = core.legalAction(game, st, l.key); if (!a) break; const inFight = sc.view === "encounter"; const here = inFight ? sc.case.id + o.run.day : "";
+    if (inFight && here !== id) { id = here; line = []; head = `a${o.run.act} ${short(sc.case.id)} hp ${sc.enemies.map((e: any) => e.hp).join("+")} lit ${st.run.mech?.wick?.lit ?? 0} [${st.run.relics.map(short).join(" ")}]`; }
+    const turn = inFight ? sc.turn : 0, tier = inFight ? game.content.cases[sc.case.id]?.tier : ""; let name = l.key; if (l.key.startsWith("play:")) { const h = sc.hand.find((c: any) => c.uid === Number(l.key.split(":")[1])); name = short(h?.card ?? h?.def ?? "?") + (h?.tier ? "+" : ""); } else if (l.key.startsWith("endTurn")) name = "END"; else if (/choose/i.test(l.key)) name = "pick";
+    const hp = inFight ? sc.enemies.reduce((n: number, e: any) => n + e.hp, 0) : 0, bl = inFight ? sc.enemies.map((e: any) => e.statuses?.bleeding ?? 0).join("/") : "";
+    const r = core.step(game, st, a.action); if (!r.ok) break; st = r.state; const s2: any = core.observe(game, st).screen; const after = s2.view === "encounter" ? s2.enemies.reduce((n: number, e: any) => n + e.hp, 0) : 0;
+    if (turn === 1) { line.push(`${name}${hp - after ? "=" + (hp - after) : ""}(E${sc.energy} F${sc.statuses?.grit ?? 0} h${sc.hand.length}${name === "END" ? " bl" + bl : ""})`); if (s2.view !== "encounter" && st.run.hp > 0 && tier === "normal" && (!only || o.run.act === only)) console.log(head + "\n    " + line.join(" ")); } } }

@@ -1,0 +1,22 @@
+# Verger — notes
+- 00:52 started, checkout ~/w/art-opus on moth/verger at f8d6ca34d2
+- Rule plan: trait {is:"locks"} in mechanics/foes.ts; locks taken in hooks.turnBegun (after turn-start draws), core Mechanic.canPlay refuses with a reason (core already has it; wick uses it for `needs`). Need = min(2, others that can be played); none locked when too few others. Lock leaves with the card; redrawn = not locked.
+- Must grow (test cannot be waited out): a move with flame(1) on itself like Undersong.
+- addendum 163 = difficulty readings only, nothing for this unit.
+- Places that must know a foe (from reading, not grep alone): content/foes.ts, content/coasts.ts, mechanics/foes.ts (Trait, WORDS, marksOf, hooks), client/glyphs.tsx (`foe-<trait>`), client/skin/foes.ts BODIES, skin/bodies.ts STAND_IN, skin/foes/kit.ts `Said` (tell of the trait), skin/drawings/choir.ts, audio/voices.ts VOICE_OF, audio/cues.ts (mech event sound), skin/blows.ts NAMED (moves by name), client/test/foes.test.tsx `before` list, test/foes.test.ts ("cannot be waited out" list). heirs.ts finds a second wave by itself.
+- Page: card hand is shell ui/hand/Hand.tsx (desk) + phone/hand.tsx; HandCard has `tip`; whyNot() already says core's `why`. Padlock overlay needs a small general seam in the shell's hand (none exists).
+- Body idea: a seahorse in a gown (stooped neck, snout down), great key ring in front, a church door leaf on its back with two bolts that draw as cards are played.
+- (day 2) Rule + foe + room written, types pass, uncommitted. Bench w4: Undercroft 44, Candlemas 37, West Window 34, Rehearsal 24, mine 17.5 (3.1 turns, T1 6%), Organ Pit 13. Target 28-34. Lock 0/2/3 cost the bot the same (15.2/14.3/16.0): it is a puzzle of order, not of health. Judge by hand.
+- helpers: verger-lay.ts OUT SNAP SEED lays a real run's deck; verger-play.ts plays typed commands.
+TODO: numbers -> hand play 2-3 decks -> rule tests -> commit -> glyph, body, tells, flat drawing, voice, cues, blows, padlock in hand (shell seam + phone) -> page tests -> wiki check -> pictures -> final checks -> commit -> stop driver 47889 -> StructuredOutput
+- Numbers settled: 190 written, Rattle 7x3, Slam 28, Shoot the bolts b16 f2 h14, Candles shaken h16; lock 2. Bench n40 elite: Undercroft 32.6, Candlemas 31.0, West Window 26.4, MINE 25.2 (ends 23%, 3.5 turns, T1 3%), Rehearsal 23.6, Organ Pit 9.6. Before the raise 17.5.
+- verger-bind.ts (moth-tools): lock 2 breaks the test player's own line in 53% of 108 turns, 26% on the first card, a card it wanted is never played 19%; lock 3: 72/35/35 but a 3-energy hand of 5 then has no choice left. Kept 2.
+- By hand: p3 T2 (3 energy, Cocoon 1, Afterglow 1, Daybreak 2 locked): Daybreak cannot be paid after two others: the hand played otherwise. p0: Letters Home (energy, Flame, a card) had to wait behind two Blocks. p14, p20 T1: openers in the middle, nothing changed.
+- rules + tests committed; NEXT: client work (glyph, body, tells, flat, voice, cues, blows, padlock)
+- Client so far (uncommitted until noted): skin/foes/verger.ts (seahorse + church door + two padlocks), kit Said "locks", foes.ts BODIES, bodies.ts, glyph foe-locks, blows.ts NAMED + kinds keys/doors/bolts/snuff, strikes.ts four looks, drawings/choir.ts flat.
+- My viewer: verger-view/build.sh then verger-sheet.sh OUT W H SCALE COLS '[{size,move,at,hit,tells}]' (needs driver 47889).
+- STILL: voices, cues (locks/opens), padlock in the hand (shell seam + phone), page tests, wiki, pictures.
+- padlock written (locks.tsx, Hand 'over' seam, phone); committed as a safe step; NEXT build, look, page tests
+- pictures of padlock on desk+phone and 4 blows OK (verger-hand.sh, verger-strip.sh); NEXT dark/phone/fallen pictures, page tests (before list, padlock, sounds), shell test, wiki, final checks
+- locks.test.tsx, shell hand-over.test.tsx written and pass; struck/fallen pictures OK; NEXT wiki check, full tests, a/b/c.png, final commit message, stop driver 47889
+- DONE: final commit made, pictures verger-a/b/c.png left; only StructuredOutput remains

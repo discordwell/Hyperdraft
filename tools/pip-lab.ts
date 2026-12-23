@@ -1,0 +1,11 @@
+import * as THREE from "three";
+import { makePip } from "@/games/mothlight/client/skin/pip.ts";
+const C = 260, times = [0.0, 0.5, 1.1, 1.7, 2.6], states = [0, 0.5, 1, 1.5, 2];
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(C * times.length, C * states.length); document.body.append(renderer.domElement); renderer.autoClear = false;
+const scene = new THREE.Scene(); scene.background = new THREE.Color("#0b1a33"); const cam = new THREE.OrthographicCamera(-0.78, 0.78, 0.78, -0.78, 0.01, 20); cam.position.z = 5;
+const moon = new THREE.DirectionalLight("#cfe0ff", 1.3); moon.position.set(3, 5, -5); scene.add(moon, new THREE.HemisphereLight("#9fc4ff", "#1c2a4c", 0.42));
+const lamp = new THREE.PointLight("#ffb75a", 5, 8, 0.5); lamp.position.set(0.3, 0.05, 1.5); scene.add(lamp);
+const pip = makePip(); scene.add(pip.root); pip.light(0.9);
+renderer.setScissorTest(true);
+states.forEach((s, r) => times.forEach((t, i) => { pip.worn(s); pip.animate(t, 0, 0); const y = C * (states.length - 1 - r); renderer.setViewport(i * C, y, C, C); renderer.setScissor(i * C, y, C, C); renderer.clear(); renderer.render(scene, cam); }));
+(window as any).done = true;

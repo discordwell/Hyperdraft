@@ -1,0 +1,1 @@
+const p=await open("quay",{w:1728,h:934}); await p.waitForFunction(()=>"__yard" in window,null,{timeout:80000}); await p.evaluate(()=>window.__yard.ready()); await loadst(p,"quay"); await p.waitForTimeout(1500); await p.screenshot({path:"~/moth-tools/shots/quay.png",timeout:60000}); log(p.errs);

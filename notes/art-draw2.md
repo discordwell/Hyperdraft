@@ -1,0 +1,8 @@
+# art-draw2 notes (branch moth/art-opus, ports 47937 driver / 47938 site)
+Mine: brine.ts, tide.ts, wings.ts and relic-art/. The other hand has wick.ts, wall.ts, ash.ts. Never touch those.
+- 37 cards: brine 12 (salt barb rust buoy drift prism shells shoal sting sparkle red shark), tide 14 (dusk flare ripples mooring soundings under low sluice tonight comet groundswell hush spring highwater), wings 11 (openjar foam launch swoop nest stream dance updraft swarm chorus third).
+- Relics with no picture: lanterns storm dark paper; fee owl stone spyglass ashpan rope gaff hook vane porch honey trimmer lens whale warmnest float table chime lamp doublewick reading line dial fireflyjar plimsoll; boss clock candle bell. (Newest names: ~/w/cards/docs/yard/mothlight/cards.md.)
+- Tools: ~/moth-notes/art-draw2/tools/draw.mjs OUT ids (own copy: does not break when the other hand's file is half written).
+- 13:55 UTC: all 37 cards drawn and committed. Next: relics (31 less the three lanterns, which art-draw1 has), then frames at 150/300, the game, contact sheet. Client tests: cd games/mothlight/client && npx vitest run test/card-art.test.tsx; theme rule: cd packages/shell && npx vitest run theme
+- 14:00 UTC: 28 relics drawn (lamps.ts, shore.ts), committed. Next: cards in the frame at 150/300, in the game (fan of nine, shop, deck, relics on the run bar), contact sheet.
+- 14:05 UTC: DONE. Last changes committed (d35edafc7). Looked at in the frame, in the game at 1728x934 and at 844x390. Sheet: ~/moth-notes/art-draw2.png (tools/stack.mjs). Still open: the theme rule fails on lanterns.ts:123, a colour literal in the other hand's file.

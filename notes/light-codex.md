@@ -1,0 +1,12 @@
+- 06:10 before pictures in light-codex/before; run 1 (light) started, prompt light-codex.prompt, log light-codex.log. Next: run 2 (blows).
+- 06:35 round 1 back: timid (flame 0=24, one land for all acts, eclipse over all act 3, shared code knew Flame). Round 2 = lantern rig only, started 06:40 (prompt rewritten). Then round 3 = nights/beacon/eclipse/title, then blows (light-codex-2.prompt).
+- 07:22 round 2 lost ~40 min to 5-minute stream cuts; next runs use light-codex-run.sh (long idle wait, effort high).
+- 08:05 round 3 (lantern strength, meter ~/moth-tools/light-meter.js). Then light-codex-3.prompt (nights) and light-codex-2.prompt (blows).
+- 09:38 lantern run committed; run 'nights' started (light-codex-3.prompt). Then blows (light-codex-2.prompt), then polish.
+- 10:24 nights run 1 turned down (threw the liked coast away); nights run 2 = light-codex-4.prompt. Keep seams. Then blows (light-codex-2.prompt).
+- 10:55 tools: ~/moth-tools/blow.sh (strips of plays), light-meter.js. nights run 2 in progress.
+- 11:42 I wrote the frame (skin/nights/frame.ts, paint.ts) myself and committed; Codex paints choir/sound/harbour extras/art.tsx inside it (light-codex-5.prompt). Tool: ~/moth-tools/beacon.js. Next: blows.
+- 12:15 UTC, from the lead: Codex runs two jobs at a time now (AGENT.md, last part). This run is the last one: when it ends, commit the best and report what is weak.
+- 12:55 r5 ended exit 0. AGENT.md 12:15: no new round. Opus hand's light AND blows already in origin/mothlight/main: no blows run, no merge. Now: small fixes, fallback check, commit, report.
+- 13:00 painting committed. Remaining: meter, motion off, sizes, opening, hand-played fight; then report.
+- 13:15 all checks done at a5c9f954; report.

@@ -1,0 +1,5 @@
+// node scaled.ts FILE: the lines of scale.ts by room and by act.
+import { readFileSync } from "node:fs";
+const R = readFileSync(process.argv[2]!, "utf8").trim().split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l)); const by = [...new Set(R.map((r) => r.m))].sort((a, b) => a - b);
+const say = (name: string, rows: any[]) => console.log(name.padEnd(12) + String(rows.length / by.length).padStart(4) + "  " + by.map((m) => { const x = rows.filter((r) => r.m === m); const a = (f: (r: any) => number) => x.reduce((s, r) => s + f(r), 0) / Math.max(1, x.length); return `x${m}: T1 ${String(Math.round(100 * a((r) => +(r.turns === 1 && !r.died)))).padStart(3)}% ${a((r) => r.turns).toFixed(1)}t ${a((r) => r.lost).toFixed(1).padStart(5)} lost ${x.filter((r) => r.died).length || "-"} died`; }).join("  |  "));
+for (const act of ["2", "3"]) { const rows = R.filter((r) => r.k.split("_")[1] === act); if (!rows.length) continue; say("ACT " + act, rows); for (const k of [...new Set(rows.map((r) => r.k))].sort()) say("  " + k.slice(5), rows.filter((r) => r.k === k)); }

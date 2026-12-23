@@ -1,0 +1,9 @@
+// health.ts DIR: where health comes from and goes, a run, by act: fights, coves, dark water, beacons, shops.
+import { readdirSync, readFileSync } from "node:fs"; const Y = process.env.YARD + "/"; const core = await import(Y + "packages/core/src/index.ts"); const { game } = await import(Y + "games/mothlight/content/index.ts"); const dir = process.argv[2]!;
+const up: any = {}, down: any = {}; let runs = 0; const at: any = {};
+for (const f of readdirSync(dir)) { const L = readFileSync(dir + "/" + f, "utf8").trim().split("\n").map((x) => JSON.parse(x)); let st = core.newRun(game, { seed: core.seed(L[0].setup.seed), difficulty: L[0].setup.difficulty }); runs++; let act = 0, tier = "";
+  for (const l of L) { if (l.t !== "act") continue; const o = core.observe(game, st), s: any = o.screen; const a = core.legalAction(game, st, l.key); if (!a) break; if (s.view === "encounter") tier = game.content.cases[s.case.id].tier; const hp = st.run.hp, k = `${o.run.act} ${s.view === "encounter" ? tier : s.view + ":" + l.key.split(":").slice(0, 3).join(":").replace(/\d+/g, "")}`;
+    if (o.run.act !== act) { act = o.run.act; (at[act] ??= []).push(hp); }
+    const r = core.step(game, st, a.action); if (!r.ok) break; st = r.state; const d = st.run.hp - hp; if (d > 0) up[k] = (up[k] ?? 0) + d; if (d < 0) down[k] = (down[k] ?? 0) - d; } }
+const show = (m: any) => Object.entries(m).sort(([, a]: any, [, b]: any) => b - a).slice(0, 16).map(([k, n]: any) => `${k} ${(n / runs).toFixed(1)}`).join(" | ");
+console.log(runs, "runs\nGAINED a run:", show(up), "\nLOST a run:", show(down)); for (const [k, v] of Object.entries(at) as any) { v.sort((a: number, b: number) => a - b); console.log("act", k, "starts with (low, mid, high)", v[Math.floor(v.length / 10)], v[Math.floor(v.length / 2)], v[Math.floor(v.length * 0.9)], "of", v.length); }

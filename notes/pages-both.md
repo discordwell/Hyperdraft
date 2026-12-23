@@ -1,0 +1,10 @@
+# pages-both (judge of pages-opus and pages-codex; base ~/w/pages-opus, branch moth/pages-opus)
+- One driver on 47905, site 47906, serving ~/scratch-pages-both/dist/{opus,codex,now}/ ; open with q "opus/?hooks=1". Pictures in ~/moth-notes/pages-both/.
+- pages-opus (75f706c94) is wholly inside origin/mothlight/main: merging main is a fast-forward.
+- 10:05 looked at both at 1728 over the same states: base = pages-opus, plainly (coasts, lanterns, relics, card type, reward). From codex to graft: right click = a pair on a dimmed page, card and upgrade the same size, no box; "Upgrade 2 cards" in one line; the deck's count and its kinds. Weak in both: copies fill the upgrade page.
+- Branch fast-forwarded to origin/mothlight/main 857963cca. Tools: ~/scratch-pages-both/{tour.sh BUILD W H [pages]}.
+- Road (moth/road) replaces market, board, cove, ending; phone (moth/phone-road) edits offers/deck/title/shore: keep my edits there small.
+- 10:25 committed: right-click pair (Tip.tsx drawnAs + pages.ts PAIR), study piles + "Upgrade 2 cards", red/iron beacons, page-rules pill. 1728 and 1366 looked at. Next: play codex and now by hand (play.js), 844 local phone form, right click in the deck and in a fight, side-by-side picture, pages-pick.md, merge main again, tests, report.
+- 10:40 committed: kind/rarity leave the right click to the card (shell useCardPart, test card-part), held card marked (data-held-card), edges of a pile. mouse-run seed 5 regular on w1 -> ~/scratch-pages-both/mouse5.log, ~/pb-run there. Next: final tour of now, pages-both.png, pages-pick.md, fight right click, 844.
+- 11:25 merged main with the road (746d3f161), c2f209a43 = PAIR on .road-pick, counts over the next row, old market styles out. Types, client 47, game 80, shell 122 pass. Played by mouse to stop 4 on seed of the page (final-*.png). mouse-run seed 7 on w2 -> ~/scratch-pages-both/mouse7.log (waits for a browser slot). Then: stop driver 47905, StructuredOutput.
+- 12:05 merged main again, final build looked at, driver stopped; done, report.

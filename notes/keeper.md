@@ -1,0 +1,8 @@
+# keeper: the Harbour Master, Act 1's second boss (branch moth/foes, checkout ~/w/foes; ports 47941 driver / 47942 site)
+- 15:55 UTC start. Merged origin/mothlight/main b78a63e86 (fast forward). Read AGENT.md, next.md, foes-join.md. Core deals others.bosses already (run/deal.ts), never the last one met.
+- 16:10 the rule: trait `arms` (mechanics/foes.ts; FoeRules.attack sizes the hits), foe moth_1_master, room moth_1_quay "Hand Them Over". Benches in ~/moth-notes/keeper: act1.ts (decks of real runs up to the boss), duel.ts / four.sh (King against variants before four crowds). King: hard decks 1.7 lost, 2.74 turns; thin decks greedy 11.2 lost, 5.95; starting deck 19.7, 6.45; regular 1.2, 2.28.
+  Best draft so far: hp 160, [2],[3],[Shaken 1 + 1],[2 + Block 6],[Block 8 + Flame 1]: 1.6/2.68, 12.1/5.82, 29.1/6.80, 1.3/2.13.
+- 16:30 body foes/master.ts, voice.harbour, foe-arms sign, flat drawing, fall (fray.ts givenBack), all client tests pass (cd games/mothlight/client; npx vitest run). Lab: ~/moth-notes/keeper/lab. Page driver up on 47941/47942 (dist packages/shell/dist/mothlight). Next: look at end of turn (do arms come back before he strikes?), the fall in the page, 844x390.
+- 16:35 page seen at 1728x934 and 844x390 (pics/). reel() in film.txt records the stage's canvas. Now: whole runs hard 60 (sims/keeper-hard, W=3 here), duel '{}' check.
+- 16:45 merged main, pushed efa0e3154. Running 24 whole runs on Hard (sims/keeper-hard).
+- 17:18 done: pushed 1130de307. Final (merged main): King 1.6/2.90, Master 1.7/2.86 (hard, n 120); 12.3/6.10 and 12.7/5.97 (3 cards, greedy); Regular 1.4/2.38 and 1.3/2.28. 24 whole runs: nobody died in Act 1. Driver stopped.

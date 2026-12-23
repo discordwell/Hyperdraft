@@ -1,0 +1,7 @@
+// opens.ts: what each fight's foes deal on turns 1 to 3 on Hard with a dark lantern, if nobody touches them, and their health.
+const Y = process.env.YARD + "/"; const core = await import(Y + "packages/core/src/index.ts"); const { game } = await import(Y + "games/mothlight/content/index.ts"); const diff = process.argv[2] ?? "hard";
+for (const act of [1, 2, 3]) for (const c of Object.values(game.content.cases) as any[]) { if (c.act !== act) continue; const T: number[] = []; let hp = 0;
+  let st: any = core.newRun(game, { seed: core.seed(5), difficulty: diff }); const b = core.legalAction(game, st, "leaveRelic"); if (b) st = core.step(game, st, b.action).state; st.run.act = act; if (act > 1) st.run.map = core.makeMap(game, st.run, act); st.run.maxHp = st.run.hp = 999;
+  core.startEncounter({ game, state: st, log: core.createLog(false) }, { caseId: c.id, soured: false, street: null });
+  for (let t = 0; t < 3 && st.screen.screen === "encounter"; t++) { if (t === 0) hp = st.screen.enc.enemies.reduce((n: number, e: any) => n + e.hp, 0); const before = st.run.hp; const e = core.legalAction(game, st, "endTurn:"); if (!e) break; st = core.step(game, st, e.action).state; T.push(before - st.run.hp); }
+  console.log(`${act} ${c.tier.padEnd(6)} ${c.name.padEnd(22)} hp ${String(hp).padStart(4)}  ${T.map((x) => String(x).padStart(3)).join(" ")}   ${c.enemies.map((s: any) => game.content.enemies[s.enemy].name).join("+")}`); }

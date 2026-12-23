@@ -1,0 +1,11 @@
+# frame part 2, the hand on the water (hand-opus). Checkout ~/w/light-opus, branch moth/frame-hand-opus, worker 2
+- 12:00 Branch made on origin/moth/next 55d5c4786a. Base stills (dist-sea46): ~/results/films/frame/w/was-*.png, wasp-*.png. States: ~/moth-tools/hand-make.mjs -> hand-1,3,5,5two,5full,7,10,10full,one,long. Stills: ~/moth-tools/hand.sh DIST PREFIX desk|phone STATES... (state:uid = pointer on that card)
+- Design: shell's Hand and Card stay; CSS on [data-hand-card] (skin/swell.ts): swell on `translate`/`rotate` of the button, sinking/hover on `transform`; [data-cant] = low and dark (card tokens turn night). client/afloat.tsx: Swell (beats by uid, order of sinking), Lights (energy as floating flames, seat 0 = the wick). End turn = driftwood board. 16 px design = 16.6 px at 1728.
+- 12:08 first desk version committed and pushed; next: look, phone, refusal
+- 12:19 phone done as a first version, pushed. measure running: ~/moth-tools/hand-measure.sh (films/hand-measure.js, hand-all.mjs)
+- measured: every one of 184 faces stands at 16.6 px in hands of 5, 6, 7, 8 (hand-measure.sh); in 10 narrow: only Groundswell+ name 15.6. Picture squeezed at 7: Burn the Boats 18 px high, + 31, Moth Swarm+ 37; at 8: BtB(+) 2, Dead Calm+ 2, Moth Swarm+ 27 -> report as too long.
+- films: ~/moth-tools/hand-film.sh NAME hand-moves.js [ENV=..]; crops: crop-sheet.sh
+- 13:08 merged moth/next debe4352ed, whole client folder 28 files 298 tests green, types clean, pushed. Stills v6-*/v6p-* (w/). Fight films by mouse/finger: films/hand-fight.js -> w/fightd, w/fightp (/tmp/fights.sh). Left: look at them, 1440x900/1024x768, last stills hand-opus-*.png, sheet, report
+- 13:35 finger fight done to its end (w/fightp, 45 frames, no page error). Mended: hand sank for a moment before a choice (table.tsx asks, test in afloat); discarded dark cards flew white. Film w/out1, out1p (dist-hand-opus4). Then: v8 stills on dist4 -> hand-opus-*.png, sheet, report
+- 13:47 merged 9462a9d408, 30 files 305 tests green, types clean, pushed. Mouse fight done too (w/fightd 34 frames no error). Left: final stills from v8/v8p, sheet, report
+- 13:51 final stills hand-opus-*.png and two sheets saved from the merged build 2886cfef5d; report given

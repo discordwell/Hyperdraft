@@ -1,0 +1,8 @@
+const Y = "~/Hyperdraft/yard/"; const core = await import(Y + "packages/core/src/index.ts"); const { game } = await import(Y + "games/mothlight/content/index.ts"); const { turnEndOf } = await import(Y + "games/mothlight/client/turn-end.ts");
+const from = Number(process.argv[2] ?? 1), to = Number(process.argv[3] ?? 40);
+for (let n = from; n <= to; n++) { let s: any = core.newRun(game, { seed: core.seed(n), difficulty: "hard" }); const t0 = Date.now(); let worst = 0, at = "";
+  for (let k = 0; k < 700 && s.screen.screen !== "over"; k++) { const t = Date.now(); const legal = core.observe(game, s).legal; const pick = legal.find((l: any) => l.action.t === "play") ?? legal[(k * 7 + n) % legal.length]!; const act = core.legalAction(game, s, pick.key)!; if (act.action.t === "endTurn") turnEndOf(s);
+    if (s.screen.screen === "encounter" && Date.now() - t > 400) { const e = s.screen.enc; console.log(n, k, "slow", Date.now() - t, e.caseId, "turn", e.turn, "hand", e.piles.hand.length, "powers", e.piles.habits.map((u: any) => s.run.deck[u].card).join(), "foes", e.enemies.map((x: any) => x.enemy + ":" + x.hp).join(" "), pick.key); if (Date.now() - t > 3000) process.exit(1); }
+    const r = core.step(game, s, act.action); const d = Date.now() - t; if (d > worst) { worst = d; at = `${k} ${pick.key} ${s.screen.screen === "encounter" ? s.screen.enc.caseId + " turn " + s.screen.enc.turn + " powers " + s.screen.enc.piles.habits.map((u: any) => s.run.deck[u].card).join() : s.screen.screen}`; }
+    s = r.state.screen.screen === "over" ? r.state : { ...r.state, run: { ...r.state.run, hp: Math.max(r.state.run.hp, r.state.run.maxHp) } }; if (d > 3000) { console.log(n, "STEP", d, at); process.exit(1); } }
+  console.log(n, Date.now() - t0, "ms, worst", worst, at); }
