@@ -219,6 +219,7 @@ export class Paint {
     const night = this.def(id => `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix values=".84 0 0 0 0 0 .8 0 0 .01 0 0 .92 0 .03 0 0 0 1 0"/></filter>`);
     const lamp = { x: x + (o.flip === true ? -h * 0.26 : h * 0.26), y: y - h * 0.34 };
     this.lives.pip = { x, y, h, lamp };
+    if (o.lit !== false) this.lives.lamps.push({ x: lamp.x, y: lamp.y + 13, h: 26 });
     return (o.lit === false ? "" : this.shine(lamp.x, lamp.y, h * 1.9, 0.6)) +
       `<g transform="translate(${f(x)} ${f(y)})${o.flip === true ? " scale(-1 1)" : ""}" filter="${night}">${drawn.replace(/^<svg[^>]*?viewBox="([^"]*)"[^>]*>/, `<svg x="${f(-h / 2)}" y="${f(-h * 0.86)}" width="${f(h)}" height="${f(h)}" viewBox="$1">`)}</g>`;
   }

@@ -8,7 +8,7 @@ export type Lives = {
   readonly horizon: number;
   /** Pip as he stands, and the flame in his hand. */
   pip: { readonly x: number; readonly y: number; readonly h: number; readonly lamp: { readonly x: number; readonly y: number } } | null;
-  /** The feet of flames in the open, and of those behind a lantern's glass. */
+  /** The feet of flames in the open, and of those behind a lantern's glass, his too while it burns. */
   readonly fires: Light[];
   readonly lamps: Light[];
   readonly stars: { readonly x: number; readonly y: number; readonly r: number }[];

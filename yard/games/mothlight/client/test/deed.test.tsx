@@ -120,9 +120,15 @@ describe.each(places)("%s", (id, act) => {
     for (const answer of spots.out ?? []) {
       expect(answers.map(a => a.key)).toContain(answer);
       const out = livesOf(picture(id, act as 1 | 2 | 3, true))!;
-      expect(out.fires.length + out.lamps.length).toBe(0);
+      expect(out.fires).toEqual([]);
+      expect(out.lamps).toHaveLength(1); // Pip's own.
       expect(out.pip).toEqual(lives.pip);
       expect(out.stars).toEqual(lives.stars);
     }
   });
+});
+
+it("lights nothing where the light went out", () => {
+  expect(livesOf(picture("lost", 1))!.lamps).toEqual([]);
+  expect(livesOf(picture("won", 3))!.lamps.length).toBeGreaterThan(0);
 });

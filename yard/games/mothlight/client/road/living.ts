@@ -54,8 +54,7 @@ export function livingOver(painting: HTMLCanvasElement, lives: Lives, few: boole
     el.style.background = mote.color;
     el.style.setProperty("--x", `${Math.round((roll(i, 10) - 0.5) * 50)}px`);
   });
-  const lamps = [...lives.lamps, ...(lives.pip === null ? [] : [{ ...lives.pip.lamp, h: 26 }])].slice(0, MOST.lamps[of]);
-  lamps.forEach((lamp, i) => at("flicker", lamp.x, lamp.y - lamp.h / 2, lamp.h * 7, lamp.h * 7, [4.2 + 2.4 * roll(i, 11), roll(i, 12)]));
+  lives.lamps.slice(0, MOST.lamps[of]).forEach((lamp, i) => at("flicker", lamp.x, lamp.y - lamp.h / 2, lamp.h * 7, lamp.h * 7, [4.2 + 2.4 * roll(i, 11), roll(i, 12)]));
   if (layer.childElementCount === 0) return null;
   const style = document.createElement("style");
   style.textContent = livingStyle;

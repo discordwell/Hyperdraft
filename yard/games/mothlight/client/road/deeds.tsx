@@ -195,7 +195,8 @@ class Scene {
     const r = this.box(picture), at = this.on({ x: 0, y: 0 });
     el.className = "road-out";
     Object.assign(el.style, { left: `${at.x - r.x}px`, top: `${at.y - r.y}px`, width: `${OUT_W * this.k}px`, height: `${HIGH * this.k}px` });
-    picture.append(el);
+    // Over the painting and what moves in it, and under whatever else stands there.
+    (picture.querySelector(".road-living") ?? picture.firstElementChild)?.after(el);
     this.comes(el, from, 260);
   }
 }
