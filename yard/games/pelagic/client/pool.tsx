@@ -16,6 +16,7 @@ import { cup } from "../skin/ui.ts";
 import type { Laying } from "./board/live.ts";
 import { live } from "./board/live.ts";
 import { CHIP, Count } from "./count.tsx";
+import { Stone } from "./ground.tsx";
 import { landed, nudge, swim } from "./offered.tsx";
 import type { Colour, FallView } from "./shape.tsx";
 import { THING, VALUE, ZONE } from "./shape.tsx";
@@ -55,7 +56,8 @@ function ManaCup(props: { readonly fall: FallView; readonly then: number | null;
         {then !== null && <span className="display" data-mana-then={then} style={{ whiteSpace: "nowrap" }}>→ {then}</span>}
       </span>
       {/* On a phone the cup is as small as its number: each colour stands beside it. */}
-      <div className={props.quiet ? "col" : "row"} style={{ position: "absolute", ...(props.quiet ? { left: "100%", bottom: -3, gap: 0, lineHeight: 1 } : { left: "4%", right: "4%", top: "57%", gap: pool.length + (fall.mana.any > 0 ? 1 : 0) > 3 ? 3 : 6 }), justifyContent: "center", alignItems: "center", flexWrap: "nowrap" }}>
+      <div className={props.quiet ? "col" : "row"} style={{ position: "absolute", ...(props.quiet ? { left: "calc(100% + 4px)", bottom: 0, gap: 0, lineHeight: 1, isolation: "isolate" } : { left: "4%", right: "4%", top: "57%", gap: pool.length + (fall.mana.any > 0 ? 1 : 0) > 3 ? 3 : 6 }), justifyContent: "center", alignItems: "center", flexWrap: "nowrap" }}>
+        {props.quiet && pool.length + (fall.mana.any > 0 ? 1 : 0) > 0 && <Stone nth={4} />}
         {pool.map((c) => (
           <Count key={c} glyph={c} n={fall.mana[c]} title={word(c)} line={`${word(c)} mana in the pool.`} field={VALUE.mana(c)} thing={THING.term(c)} size={bead} quiet={props.quiet} style={{ color: "var(--paper)", minWidth: 0, minHeight: 0, flex: "none", gap: 2 }} />
         ))}
@@ -105,6 +107,8 @@ export function Sources(props: {
   const phone = useForm() === "phone";
   const { tokens, cupH } = props.laid;
   const cupW = Math.min(rect.w, Math.round(cupH * (phone ? 1.4 : 1.75)));
+  // On a phone each colour stands beside it, clear of the hand's first card.
+  const cupX = phone ? 8 : (rect.w - cupW) / 2;
   const { fall, beads, over } = usePour(props);
   const stones = fall.stones.colours ?? [];
   const laid = fall.sources.length === 0 ? "No source laid." : `${fall.sources.length} ${fall.sources.length === 1 ? "source" : "sources"} laid: ${fall.sources.map((s) => `${s.colours.join(" or ")}${s.rested ? " (spent)" : ""}`).join(", ")}.`;
@@ -118,13 +122,13 @@ export function Sources(props: {
     if (fall.sources.length > was.current.n && last !== was.current.last && props.telling) nudge(newest.current, pace);
     was.current = { last, n: fall.sources.length };
   }, [last, fall.sources.length]);
-  const cupAt: Rect = { x: rect.x + (rect.w - cupW) / 2, y: rect.y + rect.h - cupH, w: cupW, h: cupH };
+  const cupAt: Rect = { x: rect.x + cupX, y: rect.y + rect.h - cupH, w: cupW, h: cupH };
   return (
     <>
       <div {...(phone ? tip : {})} data-zone={ZONE.sources} style={at(rect)}>
         {fall.sources.map((s, i) => <div key={s.card} ref={s.card === last ? newest : null} style={cell(tokens[i]!)}><SourceToken card={s.card} colours={s.colours} rested={s.rested} size={size} quiet={phone} /></div>)}
         {stones.map((c, i) => <div key={`stone-${i}`} style={cell(tokens[fall.sources.length + i]!)}><StoneToken nth={i} colour={c} size={size} quiet={phone} /></div>)}
-        <div ref={cupEl} style={{ position: "absolute", left: (rect.w - cupW) / 2, bottom: 0 }}>
+        <div ref={cupEl} style={{ position: "absolute", left: cupX, bottom: 0 }}>
           <ManaCup fall={fall} then={props.then} w={cupW} h={cupH} quiet={phone} />
         </div>
       </div>

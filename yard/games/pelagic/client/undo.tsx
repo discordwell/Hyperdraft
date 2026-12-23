@@ -88,6 +88,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   // too many opened its card, and that card took the next touch, a card's drag or END TURN.
   const tip = useTip({ title: "Undo", line: given !== null ? `Takes ${given} back out of her arms.` : undoWords(depth, key, name, kept), key: undoKey() }, { acts: true });
   const { phone } = props;
+  const nothing = depth === 0 && kept === null;
   const style: CSSProperties = {
     ...at(props.rect),
     minWidth: 0,
@@ -100,14 +101,14 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
     justifyContent: "center",
     gap: 1,
     background: "var(--chip)",
-    color: "var(--on-chip)",
-    border: `1.5px ${kept === null ? "solid" : "dashed"} var(--chip-frame)`,
+    // Nothing to take back: its word dimmed; a step kept says why at full strength, so it is read. The stone under it stays whole.
+    color: nothing ? "color-mix(in srgb, var(--on-chip) 55%, var(--chip))" : "var(--on-chip)",
+    border: `1.5px ${kept === null ? "solid" : "dashed"} ${nothing ? "color-mix(in srgb, var(--chip-frame) 55%, var(--chip))" : "var(--chip-frame)"}`,
     borderRadius: 12,
     lineHeight: 1,
     textTransform: "none",
     cursor: depth > 0 ? "pointer" : "default",
-    // Nothing to take back: dimmed; a step kept says why at full strength, so it is read.
-    opacity: depth === 0 && kept === null ? 0.55 : 1,
+    opacity: 1,
     zIndex: 13,
   };
   const word = phone ? 13 : 16;

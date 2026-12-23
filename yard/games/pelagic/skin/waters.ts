@@ -32,3 +32,13 @@ export function turns(own: Water | null): string {
     return mix(c,w,${own.far.toFixed(3)});
   }`
 }
+
+const channels = (ink: string) => [1,3,5].map(i => parseInt(ink.slice(i,i+2),16)/255)
+const mixed = (a: readonly number[], b: readonly number[], t: number) => a.map((v,i) => v+(b[i]!-v)*t)
+/** What `turned` makes of one colour, `#rrggbb`, out of the boss's own light: for what is drawn flat in that water. */
+export function inWater(own: Water | null, ink: string): string {
+  if (own === null) return ink
+  const c = channels(ink), l = c[0]!*.3+c[1]!*.59+c[2]!*.11
+  const w = l < .5 ? mixed(channels(own.dark),channels(own.mid),l*2) : mixed(channels(own.mid),channels(own.high),l*2-1)
+  return '#'+mixed(c,w,own.far).map(v => Math.round(v*255).toString(16).padStart(2,'0')).join('')
+}
