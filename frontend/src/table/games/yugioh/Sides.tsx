@@ -15,11 +15,12 @@ import { Chip, Stone, Top, boxStyle, useCourt } from './Slab';
 import { lying, useWait } from './wait';
 import type { DuelBoard, Side, Unseen } from './types';
 
-/** What the other side's monsters can take from this life as the table stands, and with the move that is looked at; while one of
- * them attacks, what is still to come after it. */
+/** What the other side's monsters can take from this life as the table stands, and with the move that is looked at; while you are asked
+ * about an attack of theirs, what is still to come after it. While somebody strikes it is silent: the blow has the word. */
 function Danger({ side }: { side: Side }) {
-  const { board, preview } = usePlay<DuelBoard>(), fight = useFight(), n = board[side].can_lose, change = preview?.change(`${side}.can_lose`);
+  const { board, preview, aimed, sent } = usePlay<DuelBoard>(), fight = useFight(), n = board[side].can_lose, change = preview?.change(`${side}.can_lose`);
   const struck = !!fight && !board[side].monsters.includes(fight.a), then = typeof change?.to === 'number' ? change.to : n;
+  if (fight && (!aimed || sent || !fight.t) && board.moment?.asked !== 'you') return null;
   if (struck ? !then || side === 'foe' : !n && !change) return null;
   const left = preview?.change(`${side}.life`)?.to, all = then >= (typeof left === 'number' ? left : board[side].life);
   const when = struck ? 'still to come' : side === 'you' && board.active === 'you' ? 'next turn' : 'this turn';

@@ -1,4 +1,4 @@
-/** Two numbers that meet: the attacker's against what it runs into, and what the weaker side loses. */
+/** Two numbers that meet: the attacker's against what it runs into. One that goes at a life meets no number: what it takes stands beside that. */
 import { useRef, type CSSProperties } from 'react';
 import { usePlay } from '../../kit';
 import { beside, flat } from './layout';
@@ -18,7 +18,7 @@ export function useClash(): Clash | null {
 export function Fight() {
   const court = useCourt(), { board, table, aimed } = usePlay<DuelBoard>(), fight = useFight(), clash = useClash(), blockOf = useBlock(), back = useBack();
   const from = fight && blockOf(fight.a), to = fight?.t ? blockOf(fight.t) : null;
-  if (!fight || !clash || !from) return null;
+  if (!fight?.t || !clash || !from) return null;
   const side: Side = board.you.monsters.includes(fight.a) ? 'you' : 'foe';
   const [dx, dy] = reach(court, from, to, side), a = flat(court, from, from.h), mid = (a[0][0] + a[1][0] + a[2][0] + a[3][0]) / 4 + dx;
   // Over the edge of the two that meet, where nothing stands beside them, else on the side of the middle: the numbers never reach a life.

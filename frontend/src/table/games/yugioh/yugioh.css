@@ -93,7 +93,8 @@
 .yg-chip[data-solid] { background: var(--yg-red); color: #fff3df; box-shadow: 0 .09em 0 #741020, 0 .22em .3em rgb(20 20 50 / .38); }
 .yg-chip .t-stat { gap: 0; }
 .yg-chip .t-then { background: var(--yg-ink); color: #fff; font: inherit; border-radius: 2px; }
-.yg-mon[data-fights] .yg-strength { opacity: 0; } /* its number is in the fight */
+.yg-mon .yg-strength { transition: opacity .12s .46s; }
+.yg-mon[data-fights] .yg-strength { opacity: 0; transition: none; } /* its number is in the fight, and comes back to it at home */
 .yg-edge { position: absolute; inset: 0; z-index: 1; display: flex; align-items: flex-end; justify-content: flex-start; gap: calc(4 * var(--s)); pointer-events: none; }
 .yg-block[data-side=you] .yg-edge { align-items: flex-start; }
 .yg-block .yg-chip { font-size: min(calc(48 * var(--s)), calc(var(--w) * .26)); }
@@ -235,7 +236,9 @@
 .yg-face[data-size=large] .yg-face-numbers { flex-wrap: wrap; width: 106cqw; }
 .yg-face[data-size=large] .yg-face-numbers .yg-chip { font-size: 15.5cqw; }
 .yg-face[data-size=large] .yg-face-numbers .yg-chip:not([data-tone=attack], [data-tone=guard]) { font-size: 13cqw; }
-.yg-face-name { position: absolute; inset: auto 5cqw 5cqw; padding: 2.4cqw 3cqw 2.8cqw; background: rgb(28 33 64 / .88); color: #fff6e2; font: 600 8.6cqw/1.08 var(--t-font); text-align: center; text-wrap: balance; }
+.yg-face-foot { position: absolute; inset: auto 5cqw 5cqw; display: grid; gap: 2.4cqw; } /* at the foot: what the card shows is seen */
+.yg-face-foot .yg-face-numbers { position: static; width: auto !important; }
+.yg-face-name { padding: 2.4cqw 3cqw 2.8cqw; background: rgb(28 33 64 / .88); color: #fff6e2; font: 600 8.6cqw/1.08 var(--t-font); text-align: center; text-wrap: balance; }
 .t-inspect .yg-face-name { display: none; }
 
 /* ---- the hand */
