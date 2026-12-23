@@ -146,7 +146,7 @@ export type HerProps = Body & {
   readonly view: Stand;
   /** She is not on this page. */
   readonly away?: boolean;
-  /** She has died: she lies as she went down, her wounds open. */
+  /** She has died: she lies as she came to rest, her wounds open. */
   readonly dead?: boolean;
   /** What is pointed at is shown on her, close. */
   readonly preview?: boolean;

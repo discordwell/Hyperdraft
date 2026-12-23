@@ -167,7 +167,7 @@ function nearest(uids: readonly string[], el: HTMLElement): string | null {
  * shows what it leaves on the bar, a press takes it, a right click on a part shows both ways it can grow. A finger points
  * with its first tap and takes with its second.
  */
-export function Choice(props: Over & { readonly k: string; readonly className?: string; readonly control?: string; readonly children: ReactNode; readonly can?: Can; readonly card?: CardOffer; readonly send?: Send<Shape>; readonly moveOn?: string; readonly style?: CSSProperties; /** It is drawn small: its whole card shows beside it. */ readonly peek?: boolean; /** Somebody it names, who is told of beside it. */ readonly who?: string | undefined; /** The reason is said by the page already. */ readonly quiet?: boolean; /** It stands for all of these cards of hers: the one nearest to it is shown. */ readonly alike?: readonly string[] }) {
+export function Choice(props: Over & { readonly k: string; readonly className?: string; readonly control?: string; readonly children: ReactNode; readonly can?: Can; readonly card?: CardOffer; readonly send?: Send<Shape>; readonly moveOn?: string; readonly style?: CSSProperties; /** It is drawn small: its whole card shows beside it. */ readonly peek?: boolean; /** Somebody it names, who is told of beside it. */ readonly who?: string | undefined; /** The reason is said by the page already. */ readonly quiet?: boolean; /** What she has too few of to do it, where the reason alone does not say. */ readonly short?: string | undefined; /** It stands for all of these cards of hers: the one nearest to it is shown. */ readonly alike?: readonly string[] }) {
   const { can, card, who, send } = props;
   const touch = useInputKind() === "touch";
   const el = useRef<HTMLSpanElement>(null);
@@ -185,7 +185,7 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
   const why = can !== undefined && !can.open && can.why !== null ? WHY[can.why] : undefined;
   return (
     <span
-      ref={el} className="hf-choice" data-solid="" data-can={can?.open !== false} data-why={can?.open === false ? (can.why ?? undefined) : undefined} style={props.style}
+      ref={el} className="hf-choice" data-solid="" data-can={can?.open !== false} data-why={can?.open === false ? (can.why ?? undefined) : undefined} data-short={props.short} style={props.style}
       onPointerEnter={(e: PointerEvent) => { if (e.pointerType !== "touch") enter(); }}
       onPointerLeave={(e: PointerEvent) => { if (e.pointerType !== "touch") point.leave(el.current); }}
       onFocus={(e) => { if ((e.target as Element).matches(":focus-visible")) enter(); }}

@@ -241,6 +241,8 @@ export const sound = {
   day: (how?: How): void => say("day", how),
   choice: (how?: How): void => say("choice", how),
   no: (how?: How): void => say("no", how),
+  /** A container of the price that she has not got. */
+  empty: (how?: How): void => say("empty", how),
   // The music.
   /** It is over, gone within so many ms, and does not begin again while the page is the same. The next page's begins as ever. */
   still: (over = 500): void => hand?.end(over),
