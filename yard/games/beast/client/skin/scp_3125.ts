@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Build, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
+import { lidNow, type Lid } from './lid.ts';
 
 const { sin, cos, PI } = Math;
 const fifth = 2 * PI / 5;
@@ -322,6 +323,85 @@ function lettering(p: Piece, w: number, h: number, z: number, paint: (c: CanvasR
   p.add(panel);
 }
 
+// The laptop's screen: the logo, and under it what the last line left there (lid.ts). It is painted again as that changes.
+const FILLS = .9;
+function screenOf(p: Piece) {
+  const screen = new THREE.MeshBasicMaterial({ color: white });
+  const canvas = typeof document === 'undefined' ? null : document.createElement('canvas');
+  if (canvas) {
+    canvas.width = 512;
+    canvas.height = 320;
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    screen.map = map;
+  }
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(63, 40), screen);
+  panel.position.z = 1.6;
+  p.add(panel);
+  let shown: Lid | null = null, was = 0, share = 0, since = 0;
+  return (t: number) => {
+    const c = canvas?.getContext('2d');
+    if (!c) return;
+    const lid = lidNow();
+    if (lid !== shown) {
+      was = shown?.share ?? 0;
+      since = t;
+      shown = lid;
+      share = -1;
+    }
+    // The bar fills from where the last line left it; on a held clock it stands filled.
+    const k = t === 0 ? 1 : Math.min(1, Math.max(0, (t - since) / FILLS));
+    const filled = lid.share === null ? 0 : was + (lid.share - was) * (1 - (1 - k) ** 3);
+    if (filled === share) return;
+    share = filled;
+    paintLid(c, lid, filled);
+    screen.map!.needsUpdate = true;
+  };
+}
+
+function paintLid(c: CanvasRenderingContext2D, lid: Lid, filled: number) {
+  c.fillStyle = '#171426';
+  c.fillRect(0, 0, 512, 320);
+  c.fillStyle = '#ff9068';
+  c.save();
+  c.translate(48, 56);
+  for (let i = 0; i < 10; i++) {
+    c.rotate(PI/5);
+    c.beginPath();
+    c.moveTo(-7, 0);
+    c.lineTo(0, i%2 ? 30 : 41);
+    c.lineTo(7, 0);
+    c.fill();
+  }
+  c.restore();
+  c.fillStyle = '#fff3d2';
+  c.font = 'bold 64px sans-serif';
+  c.fillText('Claude Code', 96, 78, 403);
+  const round = (x: number, y: number, w: number, h: number, r: number, ink: string) => {
+    c.fillStyle = ink;
+    c.beginPath();
+    c.roundRect(x, y, w, h, r);
+    c.fill();
+  };
+  if (lid.asks) {
+    // The dialog, too small here to read: its paper, its lines and its one lit key.
+    round(66, 112, 380, 186, 18, '#fff3d2');
+    for (const [y, w] of [[142, 316], [172, 316], [202, 210]] as const) round(98, y, w, 14, 7, '#8d84a8');
+    round(330, 236, 90, 42, 10, '#ff7f52');
+    return;
+  }
+  c.font = 'bold 41px monospace';
+  if (lid.share !== null) {
+    round(22, 132, 468, 62, 14, '#3a3357');
+    if (filled > .03) round(30, 140, 452 * filled, 46, 9, '#ff9068');
+    c.fillStyle = '#fff3d2';
+    c.fillText(lid.said, 24, 262, 464);
+    return;
+  }
+  c.fillStyle = lid.hers ? '#fa9568' : '#fff3d2';
+  c.fillText(lid.hers ? `> ${lid.said}` : lid.said, 24, 196, 464);
+}
+
 // A curved taper for the trouser legs and the locks gathered into her hair tie.
 function taper(p: Piece, color: number, radii: number[], ...points: Point[]) {
   const curve = new THREE.CatmullRomCurve3(points.map(q => new THREE.Vector3(...q)));
@@ -377,33 +457,7 @@ const terminal: Build = ({ body, joint, move, turn }) => {
   const lid = joint(laptop, 0, 26, -22.5);
   lid.box(steel, 0, 0, -1, 68, 46, 3.4);
   lid.box(ink, 0, 0, 0, 67, 45, 3);
-  lettering(lid, 63, 40, 1.6, c => {
-    c.fillStyle = '#171426';
-    c.fillRect(0, 0, 512, 320);
-    c.fillStyle = '#ff9068';
-    c.save();
-    c.translate(48, 56);
-    for (let i = 0; i < 10; i++) {
-      c.rotate(PI/5);
-      c.beginPath();
-      c.moveTo(-7, 0);
-      c.lineTo(0, i%2 ? 30 : 41);
-      c.lineTo(7, 0);
-      c.fill();
-    }
-    c.restore();
-    c.fillStyle = '#fff3d2';
-    c.font = 'bold 64px sans-serif';
-    c.fillText('Claude Code', 96, 78, 403);
-    c.font = 'bold 26px monospace';
-    c.fillStyle = '#fa9568';
-    c.fillText('> containment', 22, 143);
-    c.fillStyle = '#c1ece4';
-    c.fillText('  inspecting SCP-3125', 22, 184);
-    c.fillText('  tracing pattern', 22, 223);
-    c.fillStyle = '#fff6de';
-    c.fillText('>', 22, 284);
-  });
+  const repaint = screenOf(lid);
   const keys = joint(laptop, 0, 5.2, -5);
   const lit = new THREE.PlaneGeometry(62, 25, 12, 5).rotateX(-PI/2);
   const glow = [], pos = lit.getAttribute('position');
@@ -566,6 +620,7 @@ const terminal: Build = ({ body, joint, move, turn }) => {
     };
   });
   move(t => {
+    repaint(t);
     const sec = t%7;
     const ease = (a: number, b: number) => THREE.MathUtils.smoothstep(sec,a,b);
     const lift = ease(2.35,2.93)-ease(3.54,4.15);
@@ -588,7 +643,7 @@ const terminal: Build = ({ body, joint, move, turn }) => {
     // The desk stays still while the people in the fight sway.
     body.rotation.set(.28,.345,0);
     lid.rotation.x = -.20;
-    cursor.visible = t % .8 < .47;
+    cursor.visible = t % .8 < .47 && lidNow().share === null && !lidNow().asks;
     light.opacity = .22 + .075*lean + .096*typing*(.5+.5*sin(rhythm*2)) + (cursor.visible ? .05 : 0);
   });
 };

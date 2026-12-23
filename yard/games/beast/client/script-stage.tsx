@@ -16,6 +16,7 @@ import type { GateStage } from "../mechanics/types.ts";
 import { run } from "./door.tsx";
 import type { Timed } from "./script-lines.ts";
 import { TERMINAL, lettersAt, linesAt, sceneAt, sceneHold, timed, verbOf } from "./script-lines.ts";
+import { showOnLid } from "./skin/lid.ts";
 import type { BeastObs, Model, ScriptHeard } from "./shape.tsx";
 import { HERO, thingFigure } from "./shape.tsx";
 import { FACES } from "./skin.tsx";
@@ -59,7 +60,7 @@ export function scriptSpots(i: { readonly him: Stand; readonly her: Stand | null
   const h = her.height;
   const lid: Rect = { x: her.feet.x - 0.56 * h, y: her.feet.y - 1.02 * h, w: 0.72 * h, h: 0.48 * h };
   const w = Math.min(phone ? 372 : 600, room.w * 0.46);
-  const tall = Math.round(typed * 7.4);
+  const tall = Math.round(typed * 7.7);
   const x = Math.min(edge - w, lid.x + lid.w / 2 - w / 2);
   const over = i.clear.filter((c) => c.x < x + w && x < c.x + c.w).map((c) => c.y - 6);
   const y = Math.max(room.y + (phone ? 4 : 14), Math.min(lid.y - (phone ? 6 : 18), ...over) - tall);
@@ -128,8 +129,24 @@ function Window(props: { readonly at: Rect; readonly lid: Rect; readonly out: nu
   const mix = (a: number, b: number): number => a + (b - a) * out;
   return (
     <div data-script-window="" onPointerDown={props.onPress} style={{ position: "absolute", left: 0, top: 0, width: at.w, height: at.h, transformOrigin: "0 0", transform: `translate(${mix(lid.x, at.x)}px, ${mix(lid.y, at.y)}px) scale(${mix(lid.w / at.w, 1)}, ${mix(lid.h / at.h, 1)})`, opacity: Math.min(1, out * 3), boxSizing: "border-box", padding: "0.55em 0.8em", borderRadius: 8, background: SCREEN.ground, border: `2px solid ${SCREEN.edge}`, boxShadow: "0 0 0 2px var(--ink), 0 10px 30px #000a", fontFamily: FACES.mono, fontSize: props.px, lineHeight: 1.32, color: SCREEN.words, overflow: "hidden", pointerEvents: "auto" }}>
+      <div aria-hidden="true" style={{ display: "flex", gap: "0.3em", height: "0.6em", marginBottom: "0.3em" }}>
+        {["#ff9068", "#fff3d2", "#8d84a8"].map((ink) => <i key={ink} style={{ width: "0.5em", height: "0.5em", borderRadius: "50%", background: ink }} />)}
+      </div>
       {props.children}
     </div>
+  );
+}
+
+/** The lid's light on the window it holds up. */
+function Beam(props: { readonly at: Rect; readonly lid: Rect; readonly out: number }) {
+  const { at, lid } = props;
+  const foot = lid.y + lid.h * 0.12;
+  if (props.out < 1 || foot - (at.y + at.h) < 4) return null;
+  const points = [[at.x + 10, at.y + at.h], [at.x + at.w - 10, at.y + at.h], [lid.x + lid.w * 0.94, foot], [lid.x + lid.w * 0.06, foot]].map((p) => p.join(",")).join(" ");
+  return (
+    <svg aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "visible", pointerEvents: "none" }}>
+      <polygon points={points} fill={SCREEN.mark} opacity={0.16} />
+    </svg>
   );
 }
 
@@ -158,6 +175,7 @@ export function ScriptAt(props: { readonly lines: readonly Timed[]; readonly ms:
           {of("her").map(({ x }) => <Bubble key={x.line.text} x={x} ms={ms} px={spots.px} from="below" tail={spots.her.tail} onPress={press} />)}
         </div>
       )}
+      {typed.length > 0 && <Beam at={spots.machine} lid={spots.lid} out={out} />}
       {typed.length > 0 && (
         <Window at={spots.machine} lid={spots.lid} out={out} px={spots.typed} onPress={press}>
           {typed.map(({ x, n }, i) => <Typed key={x.line.text} x={x} n={n} ms={ms} last={i === typed.length - 1} />)}
@@ -185,7 +203,7 @@ export function heardBetween(lines: readonly Timed[], from: number, to: number):
 }
 
 /** Lines on the page's clock from now. A press on them finishes the one being typed, or goes on from one that stands. */
-function Running(props: { readonly lines: readonly Timed[]; readonly spots: ScriptSpots; readonly rate: number }) {
+function Running(props: { readonly lines: readonly Timed[]; readonly spots: ScriptSpots; readonly rate: number; readonly onAt: (ms: number) => void }) {
   const store = useStore();
   const [ms, setMs] = useState(0);
   const jump = useRef(0);
@@ -198,6 +216,7 @@ function Running(props: { readonly lines: readonly Timed[]; readonly spots: Scri
       for (const what of heardBetween(lines, was, now)) store.send({ kind: "local", msg: { t: "heard", what } });
       was = now;
       setMs(now);
+      props.onAt(now);
       return now < end;
     });
     // Its lines are the ones it began with.
@@ -256,8 +275,16 @@ function ScriptStage(props: { readonly now: ScriptNow; readonly spots: ScriptSpo
 
 /** A turn's lines, chosen as the turn begins. */
 function Turn(props: { readonly turn: number; readonly seen: () => boolean; readonly still: boolean; readonly rate: number; readonly spots: ScriptSpots }) {
-  const [lines] = useState(() => timed(linesAt(props.turn, props.seen()), props.still));
-  return <Running lines={lines} spots={props.spots} rate={props.rate} />;
+  const { turn } = props;
+  const [lines] = useState(() => {
+    // Before the stage is drawn with this turn: a stage that holds still is drawn once for it.
+    if (props.still) showOnLid(turn);
+    return timed(linesAt(turn, props.seen()), props.still);
+  });
+  // The lid keeps the line before until this one goes back into it.
+  const last = lines.at(-1);
+  const ends = props.still || last?.place !== "machine" ? 0 : last.upto - TERMINAL.shuts;
+  return <Running lines={lines} spots={props.spots} rate={props.rate} onAt={(ms) => showOnLid(ms >= ends ? turn : turn - 1)} />;
 }
 
 /** On the page for less, a scene's line has not been seen. */

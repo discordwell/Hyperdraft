@@ -12,6 +12,7 @@ import type { Timed } from "../script-lines.ts";
 import { lettersAt, linesAt, readsIn, sceneAt, sceneHold, timed } from "../script-lines.ts";
 import { ScriptAt, heardBetween, scriptBeats, scriptNow, scriptSpots } from "../script-stage.tsx";
 import type { CageTold, Model } from "../shape.tsx";
+import { lidOf } from "../skin/lid.ts";
 import { toldAfter } from "../slice.tsx";
 import type { Stand } from "../table.tsx";
 
@@ -114,6 +115,16 @@ describe("the last room's lines", () => {
     expect(lettersAt(x!, x!.at)).toBe("✻ Reticulating… ".length);
     expect(lettersAt(x!, x!.whole)).toBe(x!.line.text.length);
     expect(lettersAt(x!, x!.upto)).toBeNull();
+  });
+
+  it("leave their end on her laptop: his percent as a bar, and the dialog once it asks", () => {
+    expect(TURNS.flatMap((t) => lidOf(t).share ?? [])).toEqual([0.2, 0.4, 0.6, 0.8]);
+    for (const t of TURNS) {
+      const { said, asks } = lidOf(t);
+      expect(asks, `T${t}`).toBe(t === 8);
+      if (!asks) expect(SCRIPT[t === 2 ? 1 : t]!.at(-1)!.text.endsWith(said) && said !== "", `T${t}: ${said}`).toBe(true);
+    }
+    expect(lidOf(0)).toEqual({ said: "", hers: false, share: null, asks: false });
   });
 
   it("keep the machine's window off the things' intents", () => {
