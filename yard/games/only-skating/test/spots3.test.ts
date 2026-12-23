@@ -100,11 +100,31 @@ describe("what a room asks for a landing", () => {
       if (cost > 0) expect(landing(s, foe).words).toContain(`you lose ${cost} health.`);
     }
   });
+  it("The Play: the one who steps in does it over again, 3 for each trick; the sign says so before", () => {
+    const [s, foe] = clears("a3-first-play", 5);
+    expect([viewOf(s).nextSwing, took(s, foe)]).toEqual([15, 15]);
+    expect(landing(s, foe).words).toContain("3 a trick, 15.");
+  });
+  it("First Night: the next Critic costs her 4 health for each star of her first landing, whenever he comes, whatever Block she has", () => {
+    const S = unhurt(spotFight("a3-review"));
+    const foe = uids(S)[0]!;
+    expect([viewOf(lineFor(S, 1000)).nextSwing, took(lineFor(S, 1000), foe, 50)]).toEqual([12, 12]);
+    const second = lineFor(endTurn(game, lineFor(S, 260), `land:${foe}`).state, 2000);
+    expect([viewOf(second).nextSwing, took(second, uids(second)[0]!, 50)], "one star, though this one is bigger").toEqual([4, 4]);
+  });
 });
 
 describe("More Attendants", () => {
   const S = unhurt(spotFight("a3-seen"));
   const [a, b] = uids(S) as [number, number];
+  it("has the one who steps in stand behind the rope: she can't reach him in her next turn, and he acts at its end", () => {
+    const in_ = endTurn(game, lineFor(S, 500), `land:${a}`).state;
+    const him = uids(in_)[0]!;
+    expect([in_.run.hp, viewOf(lineFor(in_, 300)).lands, waits(in_, him)]).toEqual([999, [], false]);
+    const after = endTurn(game, withGrip(lineFor(in_, 300), 1), "ride").state;
+    expect(999 - after.run.hp, "his own hit, and nobody closes in").toBe(22);
+    expect(viewOf(after).lands.map((l) => l.foe)).toEqual([him]);
+  });
   it("ropes off whoever a landing leaves standing: no hit from him now, and out of reach for a turn", () => {
     const s = lineFor(S, 100);
     expect(landing(s, a).landing.trick?.foe).toBe(a);
@@ -200,11 +220,18 @@ describe("Bad News", () => {
   const S = unhurt(spotFight("a3-blind"));
   const mask = standing(S).find((e) => e.enemy === "seer")!.uid;
   it("sends the Long Mask home after a ride on which nothing they do takes health, and after no other turn", () => {
-    expect(uids(endTurn(game, withBlock(lineFor(S, 20), 500), `land:${mask}`).state), "she landed").toContain(mask);
+    expect(uids(endTurn(game, withBlock(lineFor(S, 20), 500), `land:${uids(S)[0]!}`).state), "she landed").toContain(mask);
     expect(uids(endTurn(game, withBlock(S, 500), "ride").state)).not.toContain(mask);
     const hurt = endTurn(game, withBlock(S, 5), "ride").state;
     expect(uids(hurt)).toContain(mask);
     expect(uids(endTurn(game, withBlock(hurt, 500), "ride").state), "it is open all fight").not.toContain(mask);
+  });
+  it("keeps him out of reach while a Trooper stands, and no landing runs on to him from one; he hits from there", () => {
+    const [one] = uids(S) as [number];
+    expect(viewOf(lineFor(S, 900)).lands.map((l) => l.foe)).not.toContain(mask);
+    const alone = endTurn(game, lineFor(S, 900), `land:${one}`).state;
+    expect([uids(alone), hpOf(alone, mask), 999 - alone.run.hp], "his own hit, and 6 health for landing while he stands").toEqual([[mask], 236, 17 + 6]);
+    expect(viewOf(lineFor(alone, 900)).lands.map((l) => l.foe)).toEqual([mask]);
   });
   it("says on Ride on that he goes, where nothing of theirs gets through", () => {
     expect([viewOf(withBlock(S, 500)).ride.trick?.says, viewOf(withBlock(S, 5)).ride.trick]).toEqual(["Not a scratch on her: he takes off his mask and goes.", undefined]);
@@ -267,6 +294,12 @@ describe("The Bailiffs", () => {
     const hand = plantHand(game, later(unhurt(fightOf(game, fight("a3-early"), [...STARTER, ...keys], { difficulty: "hard", act: 3, hp: 60 }))), keys);
     const ground = play(game, hand, inHand(game, hand, "five_o")[0]!).state;
     expect(uids(ground).map((u) => waits(ground, u))).toEqual([false, true, true]);
+  });
+  it("costs her 4 health for the first trick in a turn of a kind one of them stands there for, as it is played", () => {
+    const hand = plantHand(game, unhurt(fightOf(game, fight("a3-early"), [...STARTER, ...keys], { difficulty: "hard", act: 3, hp: 60 })), keys);
+    const spun = play(game, hand, inHand(game, hand, "ollie_180")[0]!).state;
+    const ground = play(game, spun, inHand(game, spun, "five_o")[0]!).state;
+    expect([999 - spun.run.hp, 999 - ground.run.hp]).toEqual([lineIn(game, spun).printed.flip > 0 ? 4 : 0, (lineIn(game, spun).printed.flip > 0 ? 4 : 0) + 4]);
   });
   it("pays 25 coin for one felled on a turn without his kind, and nothing for one with it", () => {
     const s = lineFor(later(S), 160);
