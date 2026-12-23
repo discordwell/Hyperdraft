@@ -9,15 +9,18 @@
 // search's players weigh a choice on futures with other seeds (sim lookahead.ts), and the event in front of them must
 // not change under them. A gamble falls by the run's seed, which those futures do change.
 
-import type { CardId, Game, HubActs, HubAt, HubOffer, Json, MapState, RelicId, RunState, Seed, Sim } from "../../../../packages/core/src/index.ts";
-import { createCard, drawFrom, gainGold, gainPlace, giveRelic, healRun, offerTier, relicPool, rngKeys, rollBelow, seed, stopAt } from "../../../../packages/core/src/index.ts";
+import type { Game, HubActs, HubAt, HubOffer, Json, MapState, RunState, Seed, Sim } from "../../../../packages/core/src/index.ts";
+import { drawFrom, isOffered, rngKeys, rollBelow, seed, stopAt } from "../../../../packages/core/src/index.ts";
 import type { Change, EventChoice, EventDef, Outcome } from "../../content/events.ts";
 import { EVENTS, EVENT_BY_ID, betOf, givesOf, walksOn } from "../../content/events.ts";
 import type { CourseRun, EventMet } from "../types.ts";
-import { forgeApply, forgeMenu, oreOf, withFree } from "./forge.ts";
+import { NIGHT_ACT, bunkApply, bunkMenu } from "./bunk.ts";
+import { actMetal, cardsOfKind, change, getWord, keepsakesLeft, priceWord, worth } from "./changes.ts";
+import { DIG_ON, digOnApply, digOnMenu } from "./digon.ts";
+import type { Dig } from "./digsite.ts";
+import { digApply, digAt, digMenu } from "./digsite.ts";
+import { forgeApply, forgeMenu, oreOf } from "./forge.ts";
 import { kindId } from "./kinds.ts";
-import { courseTuning } from "./tuning.ts";
-import { numberWord, tierName } from "./words.ts";
 
 /** The events the run has come to (`CourseRun.met`). */
 export const metOf = (r: Json | null): readonly EventMet[] => (r as CourseRun | null)?.met ?? [];
@@ -30,28 +33,26 @@ function withMet(r: Json | null, m: EventMet): CourseRun {
 
 /** The seed an act's events are drawn by: a hash of its map, every stop's place, kind and fight, as the run's seed laid them. */
 function mapSeed(map: MapState): Seed {
+  return hashOf(map, (s) => `${s.id}:${s.kind}:${s.case ?? ""};`);
+}
+
+function hashOf(map: MapState, say: (s: MapState["stops"][number]) => string): Seed {
   let h = 0x811c9dc5;
   for (const s of map.stops) {
-    const text = `${s.id}:${s.kind}:${s.case ?? ""};`;
+    const text = say(s);
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
   }
   return seed(h);
 }
 
-/** The metal of the act's own seams: the ore an event pays or takes is of it. */
-const actMetal = (game: Game, run: RunState): number => {
-  const t = courseTuning(game);
-  return t.seamMetal[Math.min(Math.max(run.act, 1), t.seamMetal.length) - 1]!;
-};
-
-/** The run's cards of a kind that an event may take, lowest tier first (an act-long card is not the deck's to give). */
-const cardsOfKind = (run: RunState, card: CardId) =>
-  Object.values(run.deck)
-    .filter((c) => c.card === card && c.lifetime === "run")
-    .sort((a, b) => a.tier - b.tier || a.uid - b.uid);
-
-/** The keepsakes an event may give: common to rare, none the run holds. */
-const keepsakesLeft = (game: Game, run: RunState): RelicId[] => relicPool(game, run, ["common", "uncommon", "rare"]);
+/**
+ * The seed a site's face and gold are drawn by: a hash of its act's map as the map shows it, every stop's place, kind and
+ * ways on, never its fight. A sample that a player looks ahead on has another run seed and other fights at the stops the
+ * map does not name (packages/sim, honest-sample.ts), and must find the site as the page shows it (2026-12-22).
+ */
+function shownSeed(map: MapState): Seed {
+  return hashOf(map, (s) => `${s.id}:${s.kind}:${s.to.join()};`);
+}
 
 /** Whether the run can pay a change of a choice's price in full; health is paid only while some is left after it. */
 function canPay(game: Game, run: RunState, r: Json | null, c: Change): boolean {
@@ -90,13 +91,13 @@ export function shortfall(game: Game, run: RunState, r: Json | null, c: EventCho
 
 /** Whether the run can take a choice now: it pays all of its price, and all it may give can be had. */
 export function canTake(game: Game, run: RunState, r: Json | null, c: EventChoice): boolean {
-  return shortfall(game, run, r, c) === null;
+  return shortfall(game, run, r, c) === null && !getsOf(c).some((x) => x.k === "card" && !isOffered(game, kindId(x.kind)));
 }
 
 /** The act's events the run may meet next: not met before, and with a choice besides Walk on it can take now. */
 function drawable(game: Game, run: RunState, r: Json | null): EventDef[] {
   const met = new Set(metOf(r).map((m) => m.event));
-  return EVENTS.filter((e) => e.acts.includes(run.act as 1 | 2 | 3) && !met.has(e.id) && e.choices.some((c) => !walksOn(c) && canTake(game, run, r, c)));
+  return EVENTS.filter((e) => e.acts.includes(run.act as 1 | 2 | 3) && !met.has(e.id) && (e.dig !== undefined || e.choices.some((c) => !walksOn(c) && canTake(game, run, r, c))));
 }
 
 /** The event at the stop the run stands on, where it is one: its stop, the event, and what the run did there. */
@@ -117,46 +118,13 @@ export function eventHere(game: Game, run: RunState, r: Json | null): EventHere 
   return def === undefined ? null : { stop: here.id, def, met: null };
 }
 
+/** The site at an event that is dug, as the run left it; null at one that is not, and at one a run saved before it was dug has chosen at. */
+export function digOf(run: RunState, here: EventHere): Dig | null {
+  const map = run.map;
+  return here.def.dig === undefined || map === undefined || here.met?.choice !== undefined ? null : digAt(run, shownSeed(map), here.stop, here.def.dig, here.met?.dug ?? [], here.met?.drew);
+}
+
 // ---- words -----------------------------------------------------------------------------------------------------------
-
-const article = (name: string): string => (/^[AEIOU]/.test(name) ? `an ${name}` : `a ${name}`);
-const cardName = (game: Game, c: Extract<Change, { readonly k: "card" | "lose" }>): string => game.content.cards[kindId(c.kind)]?.name ?? c.kind;
-
-/** One change as a choice's price says it: "6 health", "45 gold", "a Brace from your deck". */
-function priceWord(game: Game, run: RunState, c: Change): string {
-  switch (c.k) {
-    case "hp":
-      return `${Math.abs(c.n)} health`;
-    case "gold":
-      return `${Math.abs(c.n)} gold`;
-    case "ore":
-      return `${Math.abs(c.n)} ${tierName(actMetal(game, run))} ore`;
-    case "lose":
-      return `${article(cardName(game, c))} from your deck`;
-    default:
-      return getWord(game, run, c);
-  }
-}
-
-/** One change as what a choice gives says it: "35 gold", "lose 6 health", "a Cairn", "a raise at the forge for nothing". */
-function getWord(game: Game, run: RunState, c: Change): string {
-  switch (c.k) {
-    case "hp":
-      return c.n < 0 ? `lose ${-c.n} health` : `${c.n} health back`;
-    case "gold":
-      return c.n < 0 ? `lose ${-c.n} gold` : `${c.n} gold`;
-    case "ore":
-      return `${c.n} ${tierName(actMetal(game, run))} ore`;
-    case "raise":
-      return c.n === 1 ? "a raise at the forge for nothing" : `${numberWord(c.n)} raises at the forge for nothing`;
-    case "card":
-      return article(cardName(game, c));
-    case "lose":
-      return `lose ${article(cardName(game, c))}`;
-    case "keepsake":
-      return "a keepsake";
-  }
-}
 
 const joined = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "nothing") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
@@ -189,30 +157,6 @@ export const choicePayload = (def: EventDef, i: number): string => `event:${def.
 /** The act that goes on once what a choice did has been read. */
 export const GO_ON = "event:on";
 
-/**
- * About what a change is worth to a run, in health, for the cheap player that takes the first act listed: the order of
- * the choices, best first. Draft weights (A6 tunes them): a keepsake 15, a raise 10, a card 8, a gold 1/5, an ore 2.5,
- * a health lost twice over once half is gone. The search's players weigh each choice on futures instead.
- */
-function worth(run: RunState, c: Change): number {
-  switch (c.k) {
-    case "hp":
-      return c.n < 0 ? c.n * (run.hp * 2 <= run.maxHp ? 2 : 1) : Math.min(c.n, run.maxHp - run.hp);
-    case "gold":
-      return c.n / 5;
-    case "ore":
-      return c.n * 2.5;
-    case "raise":
-      return c.n * 10;
-    case "card":
-      return 8;
-    case "lose":
-      return 0;
-    case "keepsake":
-      return 15;
-  }
-}
-
 /** A choice's worth: its price's and what it gives, a gamble's by its odds. */
 function choiceWorth(run: RunState, c: EventChoice): number {
   const sum = (xs: readonly Change[]) => xs.reduce((a, x) => a + worth(run, x), 0);
@@ -231,6 +175,8 @@ export function eventMenu(game: Game, run: RunState, r: Json | null, at?: HubAt)
   if (at !== undefined && at.screen !== "board") return [];
   const here = eventHere(game, run, r);
   if (here === null) return [];
+  const dig = digOf(run, here);
+  if (dig !== null) return here.met?.on === true ? [] : digMenu(game, run, dig, here.def);
   if (here.met !== null) return here.met.on === true ? [] : [{ payload: GO_ON, name: "Go on", price: "nothing", forced: true }];
   return here.def.choices
     .map((c, i) => ({ c, i }))
@@ -245,66 +191,17 @@ export function eventMenu(game: Game, run: RunState, r: Json | null, at?: HubAt)
 
 /**
  * Whether an event's act is a gift with a catch (core `HubActs.trap`): a choice that costs health, or whose gamble may,
- * and that gives something or may. A price in gold, ore or a card of the deck is a trade, and Walk on gives nothing.
+ * and that gives something or may. A price in gold, ore or a card of the deck is a trade, and Walk on gives nothing. A
+ * swing at one that is dug is always such a gift: it is heard, and what hears it may wake.
  */
 export function isTrap(payload: string): boolean {
+  const dug = /^event:([a-z]+):b[0-9]+$/.exec(payload);
+  if (dug !== null) return EVENT_BY_ID.get(dug[1]!)?.dig !== undefined;
   const m = /^event:([a-z]+):([0-9]+)$/.exec(payload);
   const c = m === null ? undefined : EVENT_BY_ID.get(m[1]!)?.choices[Number(m[2])];
   if (c === undefined) return false;
   const hurts = (x: Change): boolean => x.k === "hp" && x.n < 0;
   return [...c.pays, ...getsOf(c)].some(hurts) && getsOf(c).some((x) => !hurts(x));
-}
-
-/** Makes one change to the run; returns the course's run state as it then stands. `k` counts the cards made, for their rolls. */
-function change(sim: Sim, r: Json | null, here: EventHere, c: Change, k: { n: number }): Json | null {
-  const run = sim.state.run;
-  const game = sim.game;
-  switch (c.k) {
-    case "hp": {
-      if (c.n > 0) {
-        healRun(sim, c.n);
-        return r;
-      }
-      // An event never ends a run: what it takes leaves at least 1 health.
-      const lost = Math.min(-c.n, run.hp - 1);
-      if (lost <= 0) return r;
-      run.hp -= lost;
-      sim.log.emit({ e: "hp", unit: { unit: "player" }, delta: -lost, after: run.hp, cause: "damage" });
-      return r;
-    }
-    case "gold":
-      gainGold(sim, c.n < 0 ? -Math.min(-c.n, run.gold) : c.n);
-      return r;
-    case "ore": {
-      const m = actMetal(game, run);
-      const ore = oreOf(r);
-      return { ...((r ?? {}) as object), ore: { ...ore, [m]: Math.max(0, (ore[m] ?? 0) + c.n) } } satisfies CourseRun;
-    }
-    case "raise":
-      return withFree(r, c.n);
-    case "card": {
-      const id = kindId(c.kind);
-      const def = game.content.cards[id];
-      const rarity = def !== undefined && (def.rarity === "uncommon" || def.rarity === "rare") ? def.rarity : "common";
-      const roll = () => rollBelow(run.seed, rngKeys.event(run.act, here.stop, "tier"), k.n++, 10000);
-      const tier = offerTier(game, run, rarity, roll);
-      const uid = createCard(run, id, tier, "run", gainPlace(sim.state));
-      sim.log.emit({ e: "cardGained", card: uid, def: id, tier, lifetime: "run" });
-      return r;
-    }
-    case "lose": {
-      const card = cardsOfKind(run, kindId(c.kind))[0];
-      if (card === undefined) throw new Error(`the deck holds no ${c.kind} to give`);
-      delete run.deck[card.uid];
-      sim.log.emit({ e: "cardRemoved", card: card.uid });
-      return r;
-    }
-    case "keepsake": {
-      const got = drawFrom(run.seed, rngKeys.event(run.act, here.stop, "keepsake"), 0, keepsakesLeft(game, run), (x) => x);
-      if (got !== undefined) giveRelic(sim, got);
-      return r;
-    }
-  }
 }
 
 /** Which way a gamble falls: by the run's seed, each way at its odds. */
@@ -323,6 +220,13 @@ export function eventApply(sim: Sim, r: Json | null, payload: string): Json {
   const run = sim.state.run;
   const here = eventHere(sim.game, run, r);
   if (here === null) throw new Error(`no event stands here to take ${payload}`);
+  const dig = digOf(run, here);
+  if (dig !== null) {
+    const done = here.met?.on === true ? null : digApply(sim, r, dig, here.def.id, payload);
+    if (done === null) throw new Error(`the site here does not take ${payload} now`);
+    const got = done.got ?? here.met?.got, drew = done.drew ?? here.met?.drew;
+    return withMet(done.r, { act: run.act, stop: here.stop, event: here.def.id, dug: done.dug, ...(got === undefined ? {} : { got }), ...(drew === undefined ? {} : { drew }), ...(done.on ? { on: true as const } : {}) });
+  }
   if (payload === GO_ON) {
     if (here.met === null || here.met.on === true) throw new Error("nothing has been chosen here to go on from");
     return withMet(r, { ...here.met, on: true });
@@ -333,11 +237,11 @@ export function eventApply(sim: Sim, r: Json | null, payload: string): Json {
   if (m === null || m[1] !== here.def.id || here.met !== null || c === undefined || !canTake(sim.game, run, r, c)) throw new Error(`the event here does not take ${payload} now`);
   const k = { n: 0 };
   let next: Json | null = r;
-  for (const x of c.pays) next = change(sim, next, here, x, k);
+  for (const x of c.pays) next = change(sim, next, here.stop, x, k);
   const bet = betOf(c);
   const fell = bet === null ? null : fall(run, here.stop, bet);
   const gets = bet === null || fell === null ? givesOf(c) : bet[fell]!.gets;
-  for (const x of gets) next = change(sim, next, here, x, k);
+  for (const x of gets) next = change(sim, next, here.stop, x, k);
   return withMet(next, { act: run.act, stop: here.stop, event: here.def.id, choice: i, ...(fell === null ? {} : { fell }), ...(walksOn(c) ? { on: true as const } : {}) });
 }
 
@@ -353,13 +257,18 @@ export function saidAt(here: EventHere): string | null {
 
 /**
  * The course's acts between fights: the event the run stands at, while it waits on a choice or a Go on, else Keld's
- * forge (forge.ts), so the forge is open again once the event is done.
+ * forge (forge.ts), so the forge is open again once the event is done; and before the forge's raises, the bunk's nights
+ * while it waits on one (bunk.ts). After a fight won, dig on stands behind the raises (digon.ts).
  */
 export const courseHub: HubActs = {
   menu: (game, run, r, at) => {
     const given = eventMenu(game, run, r, at);
-    return given.length > 0 ? given : forgeMenu(game, run, r);
+    return given.length > 0 ? given : [...bunkMenu(game, run), ...forgeMenu(game, run, r), ...digOnMenu(game, run, r, at)];
   },
-  apply: (sim, r, payload) => (payload.startsWith("event:") ? eventApply(sim, r, payload) : forgeApply(sim, r, payload)),
-  trap: (_game, payload) => isTrap(payload),
+  apply: (sim, r, payload) => {
+    if (payload.startsWith("event:")) return eventApply(sim, r, payload);
+    if (payload === DIG_ON) return digOnApply(sim, r);
+    return NIGHT_ACT.test(payload) ? bunkApply(sim, r, payload) : forgeApply(sim, r, payload);
+  },
+  trap: (_game, payload) => payload === DIG_ON || isTrap(payload),
 };

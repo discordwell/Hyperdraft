@@ -39,7 +39,7 @@ from src.cards.hearthstone.priest import NORTHSHIRE_CLERIC
 from src.cards.hearthstone.hunter import SAVANNAH_HIGHMANE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

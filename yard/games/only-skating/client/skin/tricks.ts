@@ -92,6 +92,26 @@ const OWN: Readonly<Record<string, Partial<Trick>>> = {
   // no kind
   ollie: { air: .5 }, boneless: { grab: 'heel', air: .5 }, brace: { act: 'brace' }, bail_out: { act: 'slide' }, scout: { act: 'look' }, mixtape: { act: 'nod' },
   owe_it: { act: 'raise' }, pay_them_back: { act: 'raise' }, long_way_round: { act: 'nod' }, lean_on_it: { act: 'brace' }, scab_over: { act: 'brace' }, dig_in: { grind: 'tail' },
+  // the pool
+  show_off: { grab: 'nose', air: .6 }, let_it_ride: { grab: 'back', air: .3 }, cannonball: { grab: 'both', air: .64, ms: 1000 }, tough_crowd: { air: .6 }, come_at_me: { air: .36 },
+  hospital_flip: { act: 'bail', flips: 2 }, hung_up: { grind: 'board', ms: 1000 }, drop_in: { grind: 'tail', air: .1 }, slam_section: { act: 'bail', ms: 900 }, stomp: { shove: .5, air: .5, ms: 620 },
+  energy_drink: { act: 'look' }, put_money_on_it: { act: 'raise' },
+  call_it_a_night: { act: 'nod' }, blindside: { turns: 1.5, air: .56 }, hush_money: { act: 'raise' }, barricade: { grind: 'fifty', ms: 1000 }, victory_lap: { act: 'raise' },
+  do_a_kickflip: { flips: 1, air: .5 }, primo: { flips: .5, air: .34, ms: 620 }, getting_warmer: { shove: 1, air: .34 }, hair_trigger: { flips: 3, air: .6, ms: 1000 }, noise_complaint: { grind: 'tail', ms: 1000 },
+  curl_up: { grab: 'both', air: .16, ms: 700 }, loose_board: { act: 'bail', ms: 900 }, lunch_money: { flips: 1, air: .44 }, photo_incentive: { grab: 'toe', air: .5 }, crowd_surf: { act: 'raise' },
+  rail_burn: { grind: 'tail', ms: 1100 }, layback: { grind: 'smith', grab: 'back', ms: 1050 }, look_no_hands: { flips: 1, air: .5 }, tre_flip: { flips: 1, turns: .5, air: .56, ms: 1000 },
+  run_it_back: { grab: 'back', air: .5, ms: 900 }, muscle_memory: { act: 'nod' },
+  hurricane: { grind: 'fifty', turns: 1, ms: 1200 }, axle_stall: { grind: 'fifty', ms: 900 }, caveman: { grind: 'board', air: .6, ms: 1050 }, timber: { grind: 'nose', ms: 1050 },
+  everything_is_a_ledge: { grind: 'crook', ms: 1050 }, jersey_barrier: { grind: 'feeble', ms: 1050 }, method: { grab: 'back', air: .66, ms: 1000 }, break_a_leg: { grab: 'foot', air: .6 },
+  roast_beef: { grab: 'heel', air: .56 }, kick_out: { grab: 'nose', shove: .5, air: .5 }, chicken: { grab: 'both', air: .2, ms: 700 }, stunt_double: { act: 'nod' },
+  no_comply: { shove: .5, flips: 0, air: .3, ms: 700 }, bomb_the_hill: { grab: 'heel', air: .12, ms: 900 },
+  push: { shove: .5, air: .08, ms: 640 }, shrapnel: { grind: 'smith', ms: 1000 }, easy_come: { flips: 1, shove: .5, air: .5 }, too_easy: { act: 'nod' }, pop_out: { flips: 1, air: .64, ms: 900 }, no_pads: { grind: 'dark', ms: 1050 },
+  sweep_the_spot: { grind: 'nose', shove: .5, ms: 950 }, hold_my_drink: { grab: 'foot', air: .5 }, full_send: { turns: 1.5, air: .72, ms: 1200 }, seeing_stars: { act: 'bail', turns: .5, ms: 900 },
+  sleep_when_youre_dead: { act: 'brace' }, dominoes: { flips: 2, air: .56, ms: 900 }, say_yes: { act: 'raise' },
+  disaster: { turns: 1, grab: 'back', air: .6, ms: 1000 }, cover_shot: { turns: .5, grab: 'toe', air: .6 }, where_am_i: { turns: 1.5, air: .5, ms: 1000 }, on_a_roll: { turns: .5, grind: 'nose', air: .3 }, broken_record: { turns: 1, air: .34, ms: 1000 }, did_you_see_that: { act: 'raise' },
+  juggling_act: { flips: 3, air: .62, ms: 1050 }, steeze: { shove: .5, grab: 'back', air: .5 }, encore: { flips: 1, turns: .5, air: .58 }, fingerflip: { flips: 1, grab: 'nose', air: .5 }, gazelle_flip: { flips: 1, turns: 1, air: .68, ms: 1150 }, impossible: { flips: 0, shove: 1.5, air: .66, ms: 1050 }, nightmare_flip: { flips: 2, shove: .5, air: .58, ms: 950 },
+  eat_it: { act: 'bail', ms: 900 }, say_your_prayers: { act: 'plant', grab: 'both', ms: 1100 }, ledge_hog: { grind: 'board', ms: 1100 }, salad_grind: { grind: 'smith', ms: 1000 }, bluntslide: { grind: 'tail', shove: .5, ms: 1000 },
+  duck: { grab: 'both', air: .06, ms: 640 }, too_cool: { act: 'nod' }, bank_it: { act: 'raise' }, whiplash_claim: { act: 'bail', ms: 900 }, money_talks: { act: 'raise' }, manual: { act: 'slide', ms: 900 }, when_in_rome: { act: 'raise' }, not_yet: { act: 'look' },
   bail: { act: 'bail', ms: 900 }, land: { air: .3 },
   // The golden hand's (golden.ts), and what is left of it run off (theatre.tsx), at the pace it was going.
   high_five: { act: 'high_five' }, fist_bump: { act: 'fist_bump' }, five_over: { act: 'over' },
@@ -301,8 +321,8 @@ function stomp(t: Trick, u: number): Stance {
 }
 
 /** The golden hand's moment: the two hands meet at `MEET` of it and come apart at `PART`, still between (its half is what motion off shows). */
-export const FIVE_PARTS = { MEET: .42, PART: .54 } as const;
-const LEAP: Readonly<Record<Five, readonly [number, number]>> = { high_five: [9, 13], fist_bump: [13, 11] };
+export const FIVE_PARTS = { MEET: .4, PART: .6 } as const;
+const LEAP: Readonly<Record<Five, readonly [number, number]>> = { high_five: [9, 4], fist_bump: [13, 11] };
 /** Where they meet, in her units from her place: the top of her leap and the reach of her front hand. */
 export const FIVE_AT: Readonly<Record<Five, Pt>> = {
   high_five: [LEAP.high_five[0]+forms.reach[7][0], LEAP.high_five[1]+forms.reach[7][1], forms.reach[7][2]],
@@ -311,8 +331,8 @@ export const FIVE_AT: Readonly<Record<Five, Pt>> = {
 
 /** She sees it come, loads up, and leaps to meet it; it stops her in the air; she drops away from it with her arms up. */
 function meets(five: Five, u: number): Stance {
-  const { MEET, PART } = FIVE_PARTS, up: Form = five === 'high_five' ? 'reach' : 'punch', [x, top] = LEAP[five], DOWN = .74;
-  const ride = copy(through([[0, 'roll'], [.15, 'load'], [.24, 'load'], [.32, 'pop'], [MEET, up], [PART, up], [.63, 'tuck'], [DOWN, 'land'], [.78, 'land'], [.85, 'cheer'], [.93, 'cheer'], [1, 'roll']], u));
+  const { MEET, PART } = FIVE_PARTS, up: Form = five === 'high_five' ? 'reach' : 'punch', [x, top] = LEAP[five], DOWN = .76;
+  const ride = copy(through([[0, 'roll'], [.15, 'load'], [.24, 'load'], [.32, 'pop'], [MEET, up], [PART, up], [.68, 'tuck'], [DOWN, 'land'], [.8, 'land'], [.86, 'cheer'], [.94, 'cheer'], [1, 'roll']], u));
   const rise = Math.sin(Math.PI/2*clamp((u-.24)/(MEET-.24))), fall = clamp((u-PART)/(DOWN-PART));
   // The weight of it goes through her: a shudder while the hands are together.
   const jar = u > MEET && u < PART ? Math.exp(-(u-MEET)*42)*Math.sin((u-MEET)*260)*2.4 : 0;

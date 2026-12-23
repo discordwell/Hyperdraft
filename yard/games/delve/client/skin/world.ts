@@ -1,5 +1,6 @@
 import { GROUND, INK as I } from "../skin.tsx";
-import { gate, groundAt, heights, lampPost, land, pillar } from "./land.ts";
+import type { Place } from "../shape.tsx";
+import { gate, groundAt, heights, lampPost, land, pillar, room } from "./land.ts";
 import { noise, type Grain, type Raster } from "./voxels.ts";
 
 // Both halls turn the same way as the court. The copy sits against
@@ -70,51 +71,99 @@ function houseFront(r: Raster, x: number, z: number, u: number) {
   for (let j=0;j<5;j++) put(-50,24+2*j,-4+3*j,52,2,10-j,I.copper,"bed",-3+j%2);
 }
 
-// Tansy's handcart, its length running back from the viewer: a plank bed on
-// two wheels with its shafts towards us, a canvas hood banded in her cloth's teal,
-// a crate and a sack at its front, and a lantern on a pole.
-function handcart(r: Raster, x: number, z: number, u: number) {
-  const put = (a: number, b: number, c: number, w: number, h: number, d: number, ink: string, grain: Grain = "grain", light = 0) =>
-    r.box(x+a*u,b*u,z+c*u,w*u,h*u,d*u,ink,grain,light,Math.abs(a+b+c));
-  for (const a of [-1,4]) {
-    for (const [b,c,d] of [[0,2,2],[1,1,4],[2,1,4],[3,1,4],[4,2,2]] as const) put(a,b,c,1,1,d,b===2 ? I.oak : I.peat,b===2 ? "grain" : "steel",-1);
-    put(a+.5,2,2.5,1,1,1,I.brass,"steel");
+// The sky over the house at night: a star in each column that `clear` leaves in
+// sight, and the moon at `moon`.
+function night(r: Raster, clear: (x: number) => boolean, moon: number | null) {
+  r.fill(0,0,r.w,r.h,GROUND.fell.sky);
+  for (let i=0;i<r.w;i++) {
+    const x=noise(i,9)%r.w;
+    if (clear(x)) r.fill(x,r.h-1-noise(i,4)%Math.ceil(r.h/2),1,1,i%5 ? I.mist : I.moon);
   }
-  put(0,3,0,4,1,6,I.oak,"grain");
-  for (const a of [.5,3]) put(a,3.25,-2,.5,.5,2,I.oak,"grain",-2);
-  for (const [b,a,w] of [[6,-.5,5],[7,0,4],[8,1,2]] as const) put(a,b,2,w,1,4,I.mist,"weave",-2+b%2);
-  put(-.5,5,2,5,1,4,I.mantleDeep,"weave",-1);
-  for (const a of [0,3.5]) put(a,4,2,.5,2,.5,I.oak,"grain",-2);
-  put(0,4,.5,2,2,1.5,I.wood,"grain",-2);
-  put(2.5,4,.5,1.5,1.5,1.5,I.ash,"hide",-2);
-  lampPost(r,x+4*u,4*u,z,1);
+  if (moon !== null) for (let j=-5;j<=5;j++) for (let k=-5;k<=5;k++)
+    if (j*j+k*k < 26 && (j-2)**2+(k-2)**2 > 18) r.fill(moon+j,r.h-14+k,1,1,I.moon);
 }
 
 // ADDENDUM-13 item 3 (2026-12-20): Tansy at the door, at night. The house's
-// door stands at the left and her handcart at the right, each in the `side`
-// texels her shelves leave free, and so do the stars and the moon. Behind her
-// wares there is only the sky, the bluffs and the yard. A side too narrow for
-// its piece goes without it.
+// door stands in the `side` texels at the left, and so do the stars and the
+// moon there and in those at the right. Between them there is only the sky, the
+// bluffs and the yard. A side too narrow for the door goes without it. Her
+// handcart stood at the right until 2026-12-22: the pack stands over that side,
+// and a player took the wheels under it for somebody's boots.
 export function doorstep(w: number, h: number, side: number) {
   const r=land(w,h);
-  r.fill(0,0,w,h,GROUND.fell.sky);
-  for (let i=0;i<w;i++) {
-    const x=noise(i,9)%w;
-    if (x < side || x >= w-side) r.fill(x,h-1-noise(i,4)%Math.ceil(h/2),1,1,i%5 ? I.mist : I.moon);
-  }
-  if (side >= 12) for (let j=-5;j<=5;j++) for (let k=-5;k<=5;k++)
-    if (j*j+k*k < 26 && (j-2)**2+(k-2)**2 > 18) r.fill(Math.round(w-side/2)+j,h-14+k,1,1,I.moon);
+  night(r,x => x < side || x >= w-side,side >= 12 ? Math.round(w-side/2) : null);
   heights(r,false);
   const door = side >= 18 ? groundAt(r,side+3,62,1) : null;
-  // Her cart is 3 texels a unit where the side is wide enough, else 2. It
-  // reaches .75 of a unit left of its corner and 8.75 right: 9.5 in all.
-  const u = side >= 29 ? 3 : 2;
-  const cart = side >= 19 ? groundAt(r,Math.round(w-side/2-4*u),28,1) : null;
   if (door) r.lamp(door.x-12,40,door.z-4,30);
-  if (cart) r.lamp(cart.x+4*u,4*u+12,cart.z,24);
   yard(r,10);
   if (door) houseFront(r,door.x,door.z,2);
-  if (cart) handcart(r,cart.x,cart.z,u);
+  return r.contact();
+}
+
+// 2026-12-22, the coordinator: "Give her page the place of the act you are in: her lamp and her sheep on the Stair, and in
+// the Old Country." A player met her in Act 2 and stood in Act 1's meadow. She is at the house's door in Act 1 alone. Further
+// down she has set her lamp on the floor of the act's own hall, her sheep by it: in front, under her wares, where the page
+// leaves the floor in sight, and short of the pack.
+export function herPlace(place: Place, w: number, h: number, side: number) {
+  if (place === "fell") return doorstep(w,h,side);
+  const lamp = { u: Math.round(w*.4), v: 9 };
+  const r = room(place,w,h,false,{ burning: 0, none: true, hers: lamp });
+  const post = groundAt(r,lamp.u,lamp.v,1), sheep = groundAt(r,Math.round(w*.31),6,1);
+  r.layer();
+  lampPost(r,post.x,0,post.z);
+  ewe(r,sheep.x,sheep.z);
+  return r.contact();
+}
+
+// A sheep, its feet about (x, z), looking to the right.
+function ewe(r: Raster, x: number, z: number) {
+  const put = (a: number, b: number, c: number, w: number, h: number, d: number, ink: string, grain: Grain = "hide", light = 0) =>
+    r.box(x+a,b,z+c,w,h,d,ink,grain,light,Math.abs(a+b+c));
+  for (const a of [-6,2]) for (const c of [0,5]) put(a,0,c,2,4,2,I.furDeep);
+  put(-8,4,-1,13,7,9,I.beard,"rock");
+  put(-7,11,0,11,2,7,I.beard,"rock",1);
+  put(5,7,0,5,6,6,I.oak,"hide",1);
+  put(4,12,-1,4,3,8,I.beard,"rock",1);
+  for (const c of [-2,6]) put(6,10,c,2,2,2,I.oak);
+  put(7,10,-.5,2,2,.5,I.eye);
+  put(8,10,-1,1,2,.5,I.key);
+}
+
+// Keld's forge, its corner at (x, z): a stone hearth with the fire in its
+// mouth and embers on top under a copper hood, and her anvil on its block.
+function hearth(r: Raster, x: number, z: number, u: number) {
+  const put = (a: number, b: number, c: number, w: number, h: number, d: number, ink: string, grain: Grain = "grain", light = 0) =>
+    r.box(x+a*u,b*u,z+c*u,w*u,h*u,d*u,ink,grain,light,Math.abs(a+b+c));
+  for (let a=0;a<12;a+=4) for (let b=0;b<8;b+=4) put(a,b,1,4,4,7,I.stone,"rock",-3-(a+b)/4%2);
+  put(3,0,.5,6,5,.5,I.amber,"glass");
+  put(4.5,0,0,3,3,.5,I.flame,"glass",2);
+  put(1,8,2,10,1,5,I.amber,"glass",1);
+  for (const a of [0,10.5]) put(a,8,6,1.5,7,1.5,I.iron,"steel",-4);
+  put(-.5,15,1,13,2,7,I.copper,"bed",-2);
+  put(1.5,17,2.5,9,3,4.5,I.copper,"bed",-3);
+  put(4,20,4,4,8,3,I.stone,"rock",-4);
+  put(-9,0,-1,5,4,4,I.oak,"grain",-2);
+  put(-10,4,-1,8,2,4,I.iron,"steel",-1);
+  put(-11.5,4.5,0,1.5,1,2,I.iron,"steel",-2);
+}
+
+// 2026-12-22: the house at night, for the bunk's page: its door and lit window
+// in the `left` texels the page leaves free, and Keld's forge burning in the
+// yard, whole, just left of the `right` texels the page's own forge takes and
+// low enough that her anvil shows under the page's choices. On a page too
+// narrow for the house the window still stands whole at the edge.
+const HOUSE_W = 48, HEARTH_W = 35;
+export function homeyard(w: number, h: number, left: number, right: number) {
+  const r=land(w,h);
+  night(r,() => true,Math.round((w-right)*.62));
+  heights(r,false);
+  const door = groundAt(r,Math.max(left+3,HOUSE_W),62,1);
+  const fire = groundAt(r,w-right-HEARTH_W,31,1);
+  r.lamp(door.x-12,40,door.z-4,30);
+  r.lamp(fire.x+12,10,fire.z-2,34);
+  yard(r,10);
+  houseFront(r,door.x,door.z,2);
+  hearth(r,fire.x,fire.z,2);
   return r.contact();
 }
 

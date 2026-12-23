@@ -4,8 +4,10 @@ Yu-Gi-Oh! Effect Helper Factories
 Reusable helpers for creating card effects, following the interceptor_helpers.py pattern.
 """
 
+from . import faults
+from .abilities import register_abilities
 from .types import (
-    GameState, GameObject, Event, EventType, ZoneType, CardType,
+    GameState, GameObject, Event, EventType, ZoneType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     new_id
 )
@@ -75,15 +77,8 @@ def _resolve_ygo_query(obj: GameObject, state: GameState,
     ``extra_payload`` is merged into the QUERY event payload so callers can
     expose battle context (battle_opponent_id, etc.) to TRANSFORM handlers.
     """
-    # Sort registered interceptors by timestamp so QUERY layer composes
-    # deterministically.
-    interceptors = sorted(
-        [i for i in state.interceptors.values()
-         if i.priority == InterceptorPriority.QUERY],
-        key=lambda i: i.timestamp,
-    )
     value = base_value
-    for inter in interceptors:
+    for inter in state.interceptors.of(InterceptorPriority.QUERY):
         payload = {'object_id': obj.id, 'value': value}
         if extra_payload:
             payload.update(extra_payload)
@@ -91,11 +86,9 @@ def _resolve_ygo_query(obj: GameObject, state: GameState,
         try:
             if not inter.filter(ev, state):
                 continue
-        except Exception:
-            continue
-        try:
             result = inter.handler(ev, state)
         except Exception:
+            faults.tripped(state, inter.source, "ability")
             continue
         if result and result.transformed_event:
             value = result.transformed_event.payload.get('value', value)
@@ -144,30 +137,6 @@ def make_ygo_destroy_trigger(obj: GameObject, effect_fn):
         target_ids = event.payload.get('target_ids')
         if target_ids:
             return obj.id in target_ids
-        return event.payload.get('card_id') == obj.id
-
-    def _handler(event: Event, state: GameState) -> InterceptorResult:
-        events = effect_fn(obj, state)
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=events or [])
-
-    return Interceptor(
-        id=new_id(), source=obj.id, controller=obj.controller,
-        priority=InterceptorPriority.REACT, filter=_filter, handler=_handler,
-        duration='forever', uses_remaining=1,
-    )
-
-
-def make_ygo_send_to_gy_trigger(obj: GameObject, effect_fn):
-    """Create a trigger that fires when this card is sent to the Graveyard
-    for any reason (tribute, discard, destruction, cost).
-
-    Listens for ``YGO_SENT_TO_GY`` (new pipeline notification). Also fires on
-    ``YGO_SEND_TO_GY`` for backward compatibility with any test or card that
-    pre-empts the pipeline by emitting the action event directly.
-    """
-    def _filter(event: Event, state: GameState) -> bool:
-        if event.type not in (EventType.YGO_SEND_TO_GY, EventType.YGO_SENT_TO_GY):
-            return False
         return event.payload.get('card_id') == obj.id
 
     def _handler(event: Event, state: GameState) -> InterceptorResult:
@@ -284,7 +253,7 @@ def make_ygo_equip_boost(obj: GameObject, atk_boost: int = 0, def_boost: int = 0
 # =============================================================================
 
 def destroy_all_monsters(state: GameState) -> list[Event]:
-    """Destroy all monsters on the field (Dark Hole effect)."""
+    """Destroy all monsters on the field (Dark Hole). Each slot is left empty in place."""
     events = []
     for pid in state.players:
         zone_key = f"monster_zone_{pid}"
@@ -308,14 +277,12 @@ def destroy_all_monsters(state: GameState) -> list[Event]:
                     type=EventType.YGO_DESTROY,
                     payload={'card_id': obj_id, 'card_name': obj.name}
                 ))
-        # Clean up None entries
-        while None in zone.objects:
-            zone.objects.remove(None)
     return events
 
 
 def destroy_attacking_monsters(state: GameState, controller_id: str) -> list[Event]:
-    """Destroy all attack-position monsters the opponent controls (Mirror Force)."""
+    """Destroy all attack-position monsters the opponent controls (Mirror Force). Each slot
+    is left empty in place, so a monster left standing keeps its slot."""
     events = []
     for pid in state.players:
         if pid == controller_id:
@@ -340,8 +307,6 @@ def destroy_attacking_monsters(state: GameState, controller_id: str) -> list[Eve
                     type=EventType.YGO_DESTROY,
                     payload={'card_id': obj_id, 'card_name': obj.name}
                 ))
-        while None in zone.objects:
-            zone.objects.remove(None)
     return events
 
 
@@ -366,13 +331,7 @@ def _reregister_setup_interceptors(state: GameState, obj: GameObject) -> None:
             del state.interceptors[int_id]
     obj.interceptor_ids = []
 
-    interceptors = obj.card_def.setup_interceptors(obj, state) or []
-    for interceptor in interceptors:
-        ts = getattr(state, 'next_timestamp', None)
-        if callable(ts):
-            interceptor.timestamp = state.next_timestamp()
-        state.interceptors[interceptor.id] = interceptor
-        obj.interceptor_ids.append(interceptor.id)
+    register_abilities(obj, state, obj.card_def.setup_interceptors)
 
 
 def revive_from_graveyard(state: GameState, player_id: str, card_id: str) -> list[Event]:
@@ -390,11 +349,11 @@ def revive_from_graveyard(state: GameState, player_id: str, card_id: str) -> lis
     if not obj:
         return events
 
-    # Remove from GY
-    gy_key = f"graveyard_{obj.owner}"
-    gy = state.zones.get(gy_key)
-    if gy and card_id in gy.objects:
-        gy.objects.remove(card_id)
+    # Out of whichever graveyard holds it, its owner's or not.
+    for pid in state.players:
+        gy = state.zones.get(f"graveyard_{pid}")
+        if gy and card_id in gy.objects:
+            gy.objects.remove(card_id)
 
     # Find empty monster slot
     zone_key = f"monster_zone_{player_id}"
@@ -470,18 +429,15 @@ def make_ygo_standby_trigger(obj: GameObject, effect_fn, *, controllers_only: bo
 def make_ygo_battle_damage_trigger(obj: GameObject, effect_fn):
     """Trigger that fires when this monster inflicts battle damage.
 
-    Filters on ``EventType.YGO_BATTLE_DAMAGE`` where the payload's ``source``
-    (the attacker) equals this object's id. Used by cards like Airknight
-    Parshath (draw on battle damage) and Spirit Reaper (force discard).
+    Filters on ``EventType.YGO_BATTLE_DAMAGE`` whose ``source`` (the payload's, else the
+    event's) is this object: the monster that inflicted the damage, which is the defender's
+    when an attack on it rebounds (``yugioh_combat.py``). An ``attacker_id`` on the event is
+    not read. Used by Airknight Parshath (draw) and Spirit Reaper (force a discard).
     """
     def _filter(event: Event, state: GameState) -> bool:
         if event.type != EventType.YGO_BATTLE_DAMAGE:
             return False
-        # The attacker may be in payload['attacker_id'] or payload['source'].
-        attacker = (event.payload.get('attacker_id')
-                    or event.payload.get('source')
-                    or event.source)
-        return attacker == obj.id
+        return (event.payload.get('source') or event.source) == obj.id
 
     def _handler(event: Event, state: GameState) -> InterceptorResult:
         events = effect_fn(obj, event, state) or []
@@ -591,145 +547,3 @@ def draw_cards(state: GameState, player_id: str, count: int = 1) -> list[Event]:
                      'count': 1, 'source': 'draw'},
         ))
     return events
-
-
-def search_deck(state: GameState, player_id: str, predicate,
-                *, filter_desc: str | None = None,
-                destination: str = 'hand') -> list[Event]:
-    """Search ``player_id``'s deck for the first card matching ``predicate``.
-
-    ``predicate(GameObject) -> bool`` is evaluated on each card in the library
-    until one matches; that card is moved to the destination zone (default:
-    hand). Library order is preserved (we remove the matched card in place).
-
-    Emits two events on success:
-      1. ``YGO_SEARCH_DECK`` — for anti-search tech.
-      2. ``YGO_DRAW`` with ``source='search'`` — for generic draw-reactive
-         triggers.
-
-    Emits nothing on miss. Caller is responsible for shuffling the deck
-    afterwards (per YGO rules, but most modern decks don't shuffle on a
-    failed search — we don't auto-shuffle to keep state deterministic).
-    """
-    library = state.zones.get(f"library_{player_id}")
-    hand = state.zones.get(f"hand_{player_id}")
-    if not library or not hand:
-        return []
-
-    matched_id: str | None = None
-    for cid in list(library.objects):
-        obj = state.objects.get(cid)
-        if obj is None or obj.card_def is None:
-            continue
-        try:
-            if predicate(obj):
-                matched_id = cid
-                break
-        except Exception:
-            continue
-
-    if matched_id is None:
-        return []
-
-    library.objects.remove(matched_id)
-    obj = state.objects.get(matched_id)
-    if destination == 'hand':
-        hand.objects.append(matched_id)
-        if obj is not None:
-            obj.zone = ZoneType.HAND
-    elif destination == 'field':
-        # Caller must position the card; we still emit the search event so
-        # the caller can chain it. (Modern engines special-summon directly,
-        # so leave that to the calling card.)
-        pass
-
-    events: list[Event] = [Event(
-        type=EventType.YGO_SEARCH_DECK,
-        payload={'player': player_id, 'card_id': matched_id,
-                 'card_name': obj.name if obj else '',
-                 'filter_desc': filter_desc or '',
-                 'destination': destination},
-    )]
-    events.append(Event(
-        type=EventType.YGO_DRAW,
-        payload={'player': player_id, 'card_id': matched_id,
-                 'card_name': obj.name if obj else '',
-                 'count': 1, 'source': 'search'},
-    ))
-    return events
-
-
-def add_from_gy_to_hand(state: GameState, player_id: str,
-                        card_id: str) -> list[Event]:
-    """Move a specific card from ``player_id``'s GY (or anywhere else) to hand.
-
-    Emits a single ``YGO_DRAW`` event with ``source='recovery'``. Returns
-    empty list if the card isn't found.
-    """
-    obj = state.objects.get(card_id)
-    if obj is None:
-        return []
-    moved = False
-    for z in state.zones.values():
-        if card_id in z.objects:
-            for i, oid in enumerate(z.objects):
-                if oid == card_id:
-                    z.objects[i] = None
-                    moved = True
-                    break
-            while card_id in z.objects:
-                z.objects.remove(card_id)
-    if not moved:
-        # card_id wasn't present in any zone — don't fabricate a phantom hand
-        # card (and report nothing happened, consistent with the empty return).
-        return []
-    hand = state.zones.get(f"hand_{player_id}")
-    if hand is None:
-        return []
-    hand.objects.append(card_id)
-    obj.zone = ZoneType.HAND
-    obj.state.face_down = False
-    obj.state.ygo_position = None
-    return [Event(
-        type=EventType.YGO_DRAW,
-        payload={'player': player_id, 'card_id': card_id,
-                 'card_name': obj.name, 'count': 1, 'source': 'recovery'},
-    )]
-
-
-def search_deck_by_subtype(state: GameState, player_id: str,
-                           subtype: str,
-                           *, max_level: int | None = None,
-                           exclude_id: str | None = None) -> list[Event]:
-    """Convenience: search deck for a monster with the given subtype.
-
-    Optional level cap (e.g. "Level 4 or lower Moonfolk"). Excludes a given
-    card_id from matches (so a searcher doesn't find a copy of itself if the
-    deck contains one).
-    """
-    def _pred(card_obj: GameObject) -> bool:
-        if exclude_id is not None and card_obj.id == exclude_id:
-            return False
-        cd = card_obj.card_def
-        if cd is None:
-            return False
-        subtypes = cd.characteristics.subtypes or set()
-        if subtype not in subtypes:
-            return False
-        if max_level is not None:
-            level = getattr(cd, 'level', None) or 99
-            if level > max_level:
-                return False
-        return True
-
-    desc = f"{subtype}" + (f" (Level <={max_level})" if max_level else "")
-    return search_deck(state, player_id, _pred, filter_desc=desc)
-
-
-def search_deck_by_name(state: GameState, player_id: str,
-                        card_name: str) -> list[Event]:
-    """Convenience: search deck for a card with exact name match."""
-    def _pred(card_obj: GameObject) -> bool:
-        return (card_obj.card_def is not None and
-                card_obj.card_def.name == card_name)
-    return search_deck(state, player_id, _pred, filter_desc=f"name='{card_name}'")

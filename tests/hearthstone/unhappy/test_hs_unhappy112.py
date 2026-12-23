@@ -48,7 +48,7 @@ from src.cards.hearthstone.priest import POWER_WORD_SHIELD
 from src.cards.hearthstone.warlock import HELLFIRE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

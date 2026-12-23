@@ -13,7 +13,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { cloneState } from "../../../../packages/core/src/index.ts";
+import { cloneState, dealsOf, gameForRun } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -32,7 +32,7 @@ import { engine } from "../engine.tsx";
 import { facts } from "../facts.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { BeastObs, BeastState, PlayPreview } from "../shape.tsx";
-import { HERO, VALUE, thingFigure } from "../shape.tsx";
+import { HERO, VALUE, plateMarks, thingFigure } from "../shape.tsx";
 
 /** A fight of the moths' room with ten of one card at one face, his trophies held: its first hand is that card. */
 function fightOf(k: KindKey, upgraded: boolean, relics: readonly string[] = []): BeastState {
@@ -45,7 +45,7 @@ const playsOf = (s: BeastState): readonly ActionKey[] => engine.legal(engine.obs
 
 /** The counts a preview stands for, by the fields the page draws them under. */
 function countsOf(pv: PlayPreview): Readonly<Record<string, number | null>> {
-  const out: Record<string, number | null> = { [VALUE.bars]: pv.bars, [VALUE.push]: pv.push, [VALUE.own]: pv.own, [VALUE.short]: pv.door.short, [VALUE.hype]: pv.hype, [VALUE.noise]: pv.noise, [VALUE.chalk]: pv.chalk, [valueField.block(HERO)]: pv.block };
+  const out: Record<string, number | null> = { [VALUE.bars]: pv.bars, [VALUE.push]: pv.push, [VALUE.short]: pv.door.short, [VALUE.hype]: pv.hype, [VALUE.noise]: pv.noise, [VALUE.chalk]: pv.chalk, [valueField.block(HERO)]: pv.block };
   for (const [uid, x] of Object.entries(pv.things)) {
     const fig = thingFigure(Number(uid));
     Object.assign(out, { [VALUE.fright(fig)]: x.fright, [VALUE.panic(fig)]: x.panic, [VALUE.thingPush(fig)]: x.push });
@@ -101,12 +101,12 @@ describe("a card's preview (LN675)", () => {
       }
     expect(held).toBeGreaterThan(KIND_KEYS.length);
     expect(hype.length, "a card of the pool raises Hype in a deck that reads none").toBeGreaterThan(0);
-  });
+  }, 900_000); // Every card of the pool at both faces: 450 s on a full machine.
 
   // 2026-12-21 (LN743): Duck's calm leaves half and a found one pays by what it takes off, so each is held with a thing in
   // the cage: at its nerve, one step past it, and a long way past it, with a loose one a point from its nerve beside it.
   it("shows what each calm takes off, what it leaves and what it pays, at no panic, at a little and at a lot", () => {
-    const calms: readonly KindKey[] = ["duck", "hold_still", "quiet_set", "bump", "mosh_pit", "mic_drop", "reaction_shot"];
+    const calms: readonly KindKey[] = ["duck", "hold_still", "quiet_set", "mosh_pit", "mic_drop", "reaction_shot"];
     for (const k of calms)
       for (const upgraded of [false, true])
         for (const panic of [0, 1, 3, 40]) {
@@ -139,6 +139,107 @@ describe("a card's preview (LN675)", () => {
   });
 });
 
+// ---- under a deal ----------------------------------------------------------------------------------------------------------
+
+/** What each deal turns over, and cards its rule is about. */
+const UNDER = {
+  "enormous-trousers": ["surprise", "put_up_bars", "duck", "hello"],
+  "same-again-porridge": ["surprise", "put_up_bars", "duck", "hello", "bump", "steel_bars"],
+  "back-to-front-earmuffs": ["surprise", "put_up_bars", "duck", "hello", "jump_scare"],
+  "one-more-crisp": ["surprise", "put_up_bars", "duck", "hello"],
+  "a-cell-for-two": ["surprise", "put_up_bars", "duck", "hello"],
+} as const satisfies Readonly<Record<string, readonly KindKey[]>>;
+
+describe("a turn under a deal (2026-12-22)", () => {
+  it.each(Object.entries(UNDER))("%s: every play changes the counts its preview shows, and END TURN does what it says, for three turns", (id, kinds) => {
+    const deal = dealsOf(game).find((d) => d.id === id)!;
+    const dealt = gameForRun(game, { tuning: deal.tuning });
+    let ends = 0;
+    for (const room of ["moths", "guards", "chairs"] as const) {
+      const deck = Array.from({ length: 12 }, (_, i) => ({ card: kindId(kinds[i % kinds.length]!), upgraded: false }));
+      let s = encounterState(dealt, { caseId: fightId(room), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 3) as BeastState;
+      expect(s.run.tuning).toBe(deal.tuning);
+      for (let turn = 0; turn < 3 && s.screen.screen === "encounter"; turn++) {
+        // Each card of the hand in turn while one may be played, its preview held at every step.
+        for (let i = 0; i < 6; i++) {
+          expect(holdPreviews(s, `${id} in ${room}`)).toBeGreaterThanOrEqual(0);
+          const plays = playsOf(s);
+          const r = plays.length === 0 ? null : engine.step(s, plays[(i * 3) % plays.length]!);
+          if (r === null || !r.ok || r.state.screen.screen !== "encounter") break;
+          s = r.state as BeastState;
+        }
+        const next = holdEnds(s, `${id} in ${room}, turn ${turn + 1}`);
+        ends += next.held;
+        s = next.state;
+      }
+    }
+    // One in each room at the least: a deck that does twice as much clears one within its three turns.
+    expect(ends).toBeGreaterThanOrEqual(3);
+  });
+
+  it("one-more-crisp: a card held shows the same whatever comes up next, Buffering too", () => {
+    const deal = dealsOf(game).find((d) => d.id === "one-more-crisp")!;
+    const dealt = gameForRun(game, { tuning: deal.tuning });
+    const deck = [...Array.from({ length: 6 }, () => ({ card: kindId("put_up_bars"), upgraded: false })), { card: game.content.hardJunk, upgraded: false }];
+    const s = encounterState(dealt, { caseId: fightId("moths"), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 3) as BeastState;
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const caged = s.screen.enc.enemies[0]!;
+    caged.hp = 0;
+    (s.screen.enc.mech![CAGE] as unknown as CageState).inCage.push(caged.uid as unknown as number);
+    const isJunk = (uid: number): boolean => s.run.deck[uid as never]!.card === game.content.hardJunk;
+    const shown = [true, false].map((junkFirst) => {
+      const t = cloneState(s as GameState) as BeastState;
+      if (t.screen.screen !== "encounter") throw new Error("no fight");
+      const { piles } = t.screen.enc;
+      piles.unseen = [...piles.unseen].sort((a, b) => (Number(isJunk(b as unknown as number)) - Number(isJunk(a as unknown as number))) * (junkFirst ? 1 : -1));
+      return { pv: engine.observe(t).turn!.previews, after: engine.step(t, playsOf(t)[0]!) };
+    });
+    expect(shown[0]!.pv).toEqual(shown[1]!.pv);
+    // The play itself is told apart: Buffering lets out what is in the cage.
+    const inCage = shown.map(({ after }) => (after.ok && after.state.screen.screen === "encounter" ? (after.state.screen.enc.mech![CAGE] as unknown as CageState).inCage.length : -1));
+    expect(inCage).toEqual([0, 1]);
+  });
+
+  it("a-cell-for-two: a card held shows whom it would pair off, who would be left over, and the push with it doubled", () => {
+    const deal = dealsOf(game).find((d) => d.id === "a-cell-for-two")!;
+    const dealt = gameForRun(game, { tuning: deal.tuning });
+    const deck = Array.from({ length: 8 }, () => ({ card: kindId("surprise"), upgraded: false }));
+    const s = encounterState(dealt, { caseId: fightId("moths"), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 3) as BeastState;
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const [caged, near, last] = s.screen.enc.enemies;
+    caged!.hp = 0;
+    near!.hp = 5;
+    (s.screen.enc.mech![CAGE] as unknown as CageState).inCage.push(caged!.uid as unknown as number);
+    const { cage, previews } = engine.observe(s).turn!;
+    const marks = (pv: PlayPreview | null) => cage.things.map((x) => plateMarks(x, pv === null ? null : pv.things[String(x.uid)]!).map((m) => m.id).filter((id) => id === "paired" || id === "leftOver").join());
+    expect([marks(null), cage.push]).toEqual([["leftOver", "", ""], 8]);
+    // It breaks the second moth to the point, and the third flies in behind it.
+    const pv = previews[playsOf(s).find((k) => k.endsWith(String(near!.uid)))!]!;
+    expect(pv.things[String(last!.uid)]!.inCage).toBe(true);
+    expect([marks(pv), pv.push]).toEqual([["paired", "paired", "leftOver"], pv.things[String(last!.uid)]!.push + pv.things[String(caged!.uid)]!.panic + pv.things[String(near!.uid)]!.panic]);
+    expect(pv.things[String(last!.uid)]!.push).toBe(8);
+  });
+});
+
+/** Each end of the turn offered at `s`, held to its step: the health it takes, who it shuts in, and whether it clears the room. Hands back the state after the press. */
+function holdEnds(s: BeastState, name: string): { readonly held: number; readonly state: BeastState } {
+  let held = 0;
+  let after = s;
+  for (const e of engine.observe(s).turn?.ends ?? []) {
+    const r = engine.step(s, e.key);
+    if (!r.ok) throw new Error(`${name}: ${e.key} was refused`);
+    expect([name, e.key, r.state.screen.screen !== "encounter"], `${name}: ${e.key} clears the room`).toEqual([name, e.key, e.clears || e.endsRun]);
+    if (r.state.screen.screen === "encounter") {
+      if (!e.hits.unknown) expect([name, e.key, s.run.hp - r.state.run.hp], `${name}: ${e.key} takes`).toEqual([name, e.key, e.takes + e.hits.afterBlock]);
+      const inCage = (r.state.screen.enc.mech![CAGE] as unknown as CageState).inCage;
+      if (e.does === "shut") expect(e.caught.filter((uid) => inCage.includes(uid)), `${name}: ${e.key} shuts in`).toEqual([]);
+      held++;
+    }
+    if (e.payload === "press") after = r.state as BeastState;
+  }
+  return { held, state: after };
+}
+
 // ---- drawn -----------------------------------------------------------------------------------------------------------------
 
 function render(el: ReturnType<typeof createElement>): string {
@@ -152,7 +253,7 @@ const ghost = (n: number): RegExp => new RegExp(`data-preview=""[^>]*>→${n}<`)
 
 describe("the counts by his plate, with a card held", () => {
   it("draw the Hype a card would give, in a deck that reads none and from none", () => {
-    const s = fightOf("wait_for_it", false);
+    const s = fightOf("reaction_shot", false);
     const o = engine.observe(s);
     const t = o.turn!;
     expect(t.cage.hype).toBeNull();
@@ -161,8 +262,9 @@ describe("the counts by his plate, with a card held", () => {
     const markup = render(createElement(CageCounts, { cage: t.cage, chalk: t.chalk, box: BOX, preview: pv, held: o.hype }));
     expect(markup).toMatch(ghost(pv.hype!));
     expect(markup).toContain(`data-hype-after="${pv.hype}"`);
-    // Nothing held, nothing drawn: Hype stands only once he has some.
-    expect(render(createElement(CageCounts, { cage: t.cage, chalk: t.chalk, box: BOX, preview: null, held: o.hype }))).toBe("");
+    // Nothing held, nothing drawn but the room's own bonus: Hype stands only once he has some.
+    const { step: _bonus, ...cage } = t.cage;
+    expect(render(createElement(CageCounts, { cage, chalk: t.chalk, box: BOX, preview: null, held: o.hype }))).toBe("");
   });
 
   it("draw the Stick of Chalk's Fright a card takes", () => {

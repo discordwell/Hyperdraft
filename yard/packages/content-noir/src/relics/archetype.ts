@@ -38,7 +38,7 @@ export const MOUTHGUARD = relic("mouthguard", "Mouthguard", "common", [
 // 2026-12-06, BRIEF 5.10 (no cap kept only for safety): Lead Pipe's stop at 4 Grit (ruling 13) is gone. Grit dies with
 // the fight (rule 97), so kills farmed in a room that keeps sending people pay only inside it, by ending it sooner; the
 // spikes design measured no fight longer with it uncapped. Prize Belt keeps its cap, which guards a real loop: with
-// Double Shift and kills that refill, the spend limit would climb without end.
+// kills that refill, the spend limit would climb without end.
 export const LEAD_PIPE = relic("lead_pipe", "Lead Pipe", "uncommon", [
   { on: "enemyDefeated", when: null, effect: [{ op: "gainGrit", n: 2 }] },
 ]);
@@ -129,8 +129,10 @@ export const TWO_HEADED_COIN = relic("two_headed_coin", "Two-Headed Coin", "comm
   { on: "cardDrawnPaired", when: null, effect: [apply("bleeding", 1, allEnemies)] },
 ]);
 
-/** Form F1 of the doubled pool: a scry bonus that holds only while its condition does, read as each scry begins. */
-export const SHINER = relic("shiner", "Shiner", "uncommon", [], [{ mod: "scryBonus", n: 2, when: atLeast({ count: "pairedInHand" }, 3) }]);
+/** The black eye is the point: what a blow took off you goes back to the one who threw it, twice over. */
+export const SHINER = relic("shiner", "Shiner", "uncommon", [
+  { on: "enemyAttacked", when: null, effect: [{ op: "damage", amount: { base: 0, per: 2, of: { count: "tookFromYou" } }, times: 1, target: { sel: "subject" } }] },
+]);
 
 // Scholar (book)
 

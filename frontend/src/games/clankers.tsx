@@ -2,9 +2,10 @@
  * Clankers — game board + deckbuilder module.
  *
  * Two exports live in this file (mirroring cats.tsx):
- *   1. `ClankersGame` (default) — in-game React board for a future
- *      ClankersGameView page. Reads from useClankersGame; the hook returns
- *      mock data until the server route is wired.
+ *   1. `ClankersGame` (default) — the in-game board ClankersGameView renders.
+ *      Reads the match from useClankersGame and stands in GameViewLayout,
+ *      whose header leaves the match; with no match it shows an empty state
+ *      with a way back to the Draft page.
  *   2. `clankers` (named) — the deckbuilder GameModule registered in
  *      registry.ts so the Clankers card pool plays nicely with the existing
  *      filter / stats panel.
@@ -20,9 +21,13 @@
  * render as smaller cards connected by a thin wire-graphic SVG.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { CSSProperties } from 'react';
+import { Link } from 'react-router-dom';
 import type { GameModule } from './types';
+import { DRAFT } from '../routes';
+import { GameViewLayout } from '../components/brand';
+import { useGameStore } from '../stores/gameStore';
 import type { DeckStats } from '../types/deckbuilder';
 import { StackedBar } from './StackedBar';
 import {
@@ -81,9 +86,6 @@ const CLANK = {
   ink: '#e5e7eb',
   inkDim: '#9ca3af',
   inkFaint: '#6b7280',
-  // Oil-slick gradient used for chassis frames + emphasis.
-  oilSlick:
-    'linear-gradient(135deg, #6366f1 0%, #06b6d4 25%, #84cc16 50%, #f59e0b 75%, #ec4899 100%)',
 } as const;
 
 const MONO = '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -112,22 +114,8 @@ const PHASE_ORDER: { key: ClankersPhase; short: string; flavor: string }[] = [
   { key: 'allocate', short: 'Allocate', flavor: 'Hand refill query. Compute pool topped off.' },
   { key: 'assemble', short: 'Assemble', flavor: 'Play chassis, attach parts, activate.' },
   { key: 'combat', short: 'Combat', flavor: 'Declare attackers. Assign blockers.' },
-  { key: 'reassemble', short: 'Reassemble', flavor: 'After-action repairs. Burn leftover Compute.' },
-  { key: 'cleanup', short: 'Cleanup', flavor: 'End-of-turn triggers. Damage persists.' },
-];
-
-// Rotating "the AIs are thinking" microcopy — they're earnest about it.
-const IDLE_LOADING_QUIPS = [
-  'optimizing affection metrics',
-  'reticulating ambition splines',
-  'compiling enthusiasm',
-  'calibrating self-worth',
-  'rebooting decorum',
-  'allocating spite',
-  'recompiling joy.exe',
-  'indexing camaraderie',
-  'caching schadenfreude',
-  'parsing wistfulness',
+  { key: 'reassemble', short: 'Reassemble', flavor: 'Play cards after combat.' },
+  { key: 'cleanup', short: 'Cleanup', flavor: 'Turn ends. Damage stays on chassis.' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -138,11 +126,6 @@ const CLANKERS_KEYFRAMES = `
 @keyframes clank-rivet-pulse {
   0%, 100% { opacity: 0.6; box-shadow: 0 0 2px currentColor; }
   50%      { opacity: 1;   box-shadow: 0 0 6px currentColor; }
-}
-@keyframes clank-oilshift {
-  0%   { background-position: 0% 50%; }
-  50%  { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
 }
 @keyframes clank-scanline {
   0%   { transform: translateY(-100%); opacity: 0; }
@@ -160,16 +143,6 @@ const CLANKERS_KEYFRAMES = `
   60%      { transform: translateX(-0.5px); }
   80%      { transform: translateX(0.5px); }
 }
-@keyframes clank-fade-cycle {
-  0%, 100% { opacity: 0.3; }
-  50%      { opacity: 0.85; }
-}
-@keyframes clank-quip {
-  0%   { opacity: 0; transform: translateY(2px); }
-  20%  { opacity: 0.85; transform: translateY(0); }
-  80%  { opacity: 0.85; transform: translateY(0); }
-  100% { opacity: 0; transform: translateY(-2px); }
-}
 `;
 
 // ---------------------------------------------------------------------------
@@ -177,59 +150,57 @@ const CLANKERS_KEYFRAMES = `
 // ---------------------------------------------------------------------------
 
 export default function ClankersGame() {
-  const { state, dispatch, isLoading, error } = useClankersGame();
+  const { screen, dispatch, refusal, dismissRefusal } = useClankersGame();
+  const matchId = useGameStore((s) => s.matchId);
 
-  if (isLoading) {
-    return <ClankersBootScreen />;
+  switch (screen.kind) {
+    case 'no-match':
+      return <ClankersEmptyState message="No Clankers match is open in this browser." />;
+    case 'connecting':
+      return <ClankersEmptyState message="Connecting to the match…" />;
+    case 'failed':
+      return <ClankersEmptyState message={screen.message} />;
+    case 'board': {
+      const { state } = screen;
+      return (
+        <GameViewLayout
+          mode="clankers"
+          matchId={matchId ?? undefined}
+          turn={state.turn_number}
+          opponentName={state.opponent.core.name}
+          playerName={state.player.core.name}
+          live={!state.game_over}
+        >
+          <ClankersBoardInner
+            state={state}
+            onAction={dispatch}
+            refusal={refusal}
+            onDismissRefusal={dismissRefusal}
+          />
+        </GameViewLayout>
+      );
+    }
   }
-  if (!state) {
-    return (
-      <ClankersEmptyState
-        message="No workshop has been allocated yet."
-        error={error}
-      />
-    );
-  }
-  return <ClankersBoardInner state={state} onAction={dispatch} />;
 }
 
-function ClankersBootScreen() {
-  const [idx, setIdx] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setIdx((i) => (i + 1) % IDLE_LOADING_QUIPS.length), 1400);
-    return () => clearInterval(t);
-  }, []);
+function BackToDraftLink() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ background: CLANK.panelDeeper, color: CLANK.ink, fontFamily: MONO }}
+    <Link
+      to={DRAFT}
+      className="mt-4 inline-block rounded-sm border px-3 py-1 text-xs font-semibold uppercase"
+      style={{
+        borderColor: CLANK.coolantBlue,
+        color: CLANK.coolantBlue,
+        fontFamily: MONO,
+        letterSpacing: '0.14em',
+      }}
     >
-      <style>{CLANKERS_KEYFRAMES}</style>
-      <div className="text-center">
-        <div
-          className="text-xs uppercase"
-          style={{ letterSpacing: '0.35em', color: CLANK.inkFaint }}
-        >
-          Clankers · v0.1
-        </div>
-        <div
-          className="mt-2 text-lg"
-          style={{ animation: 'clank-fade-cycle 1.6s ease-in-out infinite' }}
-        >
-          {IDLE_LOADING_QUIPS[idx]}…
-        </div>
-      </div>
-    </div>
+      Back to Draft
+    </Link>
   );
 }
 
-export function ClankersEmptyState({
-  message,
-  error,
-}: {
-  message: string;
-  error?: string | null;
-}) {
+export function ClankersEmptyState({ message }: { message: string }) {
   return (
     <div
       className="flex min-h-screen items-center justify-center"
@@ -242,17 +213,8 @@ export function ClankersEmptyState({
           borderColor: CLANK.steelLight,
         }}
       >
-        <div className="text-base font-semibold" style={{ fontFamily: MONO }}>
-          The workshop is dark.
-        </div>
-        <div className="mt-1 text-sm" style={{ color: CLANK.inkDim }}>
-          {message}
-        </div>
-        {error && (
-          <div className="mt-3 text-xs" style={{ color: CLANK.coreRed }}>
-            {error}
-          </div>
-        )}
+        <div className="text-sm">{message}</div>
+        <BackToDraftLink />
       </div>
     </div>
   );
@@ -261,6 +223,9 @@ export function ClankersEmptyState({
 interface BoardProps {
   state: ClankersState;
   onAction: (action: ClankersAction) => void;
+  /** The server's reason for the last refused action. */
+  refusal?: string | null;
+  onDismissRefusal?: () => void;
 }
 
 /**
@@ -268,7 +233,7 @@ interface BoardProps {
  * spectator/replay adapter can share one source of truth for the industrial
  * board visuals (same pattern as CatsBoardInner).
  */
-export function ClankersBoardInner({ state, onAction }: BoardProps) {
+export function ClankersBoardInner({ state, onAction, refusal, onDismissRefusal }: BoardProps) {
   return (
     <div
       className="relative min-h-screen w-full overflow-x-hidden"
@@ -309,7 +274,39 @@ export function ClankersBoardInner({ state, onAction }: BoardProps) {
 
       {state.deathclock.active && <DeathclockBanner deathclock={state.deathclock} />}
 
-      {state.game_over && <GameOverOverlay winner={state.winner ?? null} />}
+      {refusal && <RefusalBar message={refusal} onDismiss={onDismissRefusal} />}
+
+      {state.game_over && <GameOverOverlay state={state} />}
+    </div>
+  );
+}
+
+/** The server's reason for a refused action, pinned where it stays in view. */
+function RefusalBar({ message, onDismiss }: { message: string; onDismiss?: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="fixed inset-x-0 bottom-4 z-40 mx-auto flex w-fit max-w-[90vw] items-center gap-3 rounded-sm border px-4 py-2 text-sm"
+      style={{
+        background: CLANK.panelDeeper,
+        borderColor: CLANK.coreRed,
+        color: CLANK.ink,
+        fontFamily: MONO,
+        boxShadow: `0 0 12px ${CLANK.coreRed}55`,
+      }}
+    >
+      <span>{message}</span>
+      {onDismiss && (
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Dismiss"
+          className="text-base leading-none"
+          style={{ color: CLANK.inkDim, cursor: 'pointer' }}
+        >
+          ×
+        </button>
+      )}
     </div>
   );
 }
@@ -679,10 +676,8 @@ function PlayerArea({
         )}
       </div>
 
-      {/* Action prompts for the viewer during their Assemble / Reassemble */}
-      {isMe && isActive && (phase === 'assemble' || phase === 'reassemble') && (
-        <ActionPromptStrip onAction={onAction} />
-      )}
+      {/* Pass is always open to the viewer on their turn, whatever the phase. */}
+      {isMe && isActive && <ActionPromptStrip phase={phase} onAction={onAction} />}
     </section>
   );
 }
@@ -693,7 +688,10 @@ function PlayerArea({
 
 function PlayerStatusBar({ state, seat }: { state: ClankersPlayerState; seat: ClankersSeat }) {
   const isMe = seat === 'me';
-  const integrityPct = (state.workshop_integrity / state.workshop_integrity_max) * 100;
+  const integrityMax = state.workshop_integrity_max;
+  const integrityLabel = integrityMax === null
+    ? `${state.workshop_integrity}`
+    : `${state.workshop_integrity}/${integrityMax}`;
   // Color shifts: <10 amber, <5 red, else green
   const integrityColor =
     state.workshop_integrity < 5
@@ -736,7 +734,7 @@ function PlayerStatusBar({ state, seat }: { state: ClankersPlayerState; seat: Cl
           label="SCRAP"
           value={state.scrap_pool.toString()}
           color={CLANK.rivetGlow}
-          title="Scrap — persists; earned by destroying parts"
+          title="Scrap: some cards give it, some spend it (max 10)"
         />
         {/* Refill dot — lit when used this turn */}
         <RefillDot used={state.refill_used} />
@@ -750,25 +748,28 @@ function PlayerStatusBar({ state, seat }: { state: ClankersPlayerState; seat: Cl
           >
             WSH
           </span>
-          <div
-            className="relative h-2 w-32 rounded-sm"
-            style={{ background: '#1a2230', border: `1px solid ${CLANK.steelLight}` }}
-            title={`Workshop Integrity: ${state.workshop_integrity}/${state.workshop_integrity_max}`}
-          >
+          {integrityMax !== null && (
             <div
-              className="h-full rounded-sm transition-all"
-              style={{
-                width: `${Math.max(0, integrityPct)}%`,
-                background: integrityColor,
-                boxShadow: `0 0 6px ${integrityColor}88`,
-              }}
-            />
-          </div>
+              className="relative h-2 w-32 rounded-sm"
+              style={{ background: '#1a2230', border: `1px solid ${CLANK.steelLight}` }}
+              title={`Workshop Integrity: ${integrityLabel}`}
+            >
+              <div
+                className="h-full rounded-sm transition-all"
+                style={{
+                  width: `${Math.max(0, (state.workshop_integrity / integrityMax) * 100)}%`,
+                  background: integrityColor,
+                  boxShadow: `0 0 6px ${integrityColor}88`,
+                }}
+              />
+            </div>
+          )}
           <span
             className="text-xs font-semibold"
             style={{ fontFamily: MONO, color: integrityColor, minWidth: 38, textAlign: 'right' }}
+            title="Workshop Integrity"
           >
-            {state.workshop_integrity}/{state.workshop_integrity_max}
+            {integrityLabel}
           </span>
         </div>
       </div>
@@ -936,7 +937,7 @@ function CoreProcessorCard({
 }: {
   core: ClankersCore;
   integrity: number;
-  integrityMax: number;
+  integrityMax: number | null;
   seat: ClankersSeat;
 }) {
   const isMe = seat === 'me';
@@ -977,13 +978,12 @@ function CoreProcessorCard({
       >
         {core.name}
       </div>
-      {core.passive && (
+      {core.text && (
         <div
-          className="mt-1 text-center text-[10px] italic leading-tight"
+          className="mt-1 text-center text-[10px] leading-tight"
           style={{ color: CLANK.inkDim, fontFamily: UI_SANS }}
-          title={core.text}
         >
-          {core.passive}
+          {core.text}
         </div>
       )}
       <div
@@ -1004,9 +1004,11 @@ function CoreProcessorCard({
           }}
         >
           {integrity}
-          <span style={{ color: CLANK.inkFaint, fontWeight: 400, fontSize: 11 }}>
-            /{integrityMax}
-          </span>
+          {integrityMax !== null && (
+            <span style={{ color: CLANK.inkFaint, fontWeight: 400, fontSize: 11 }}>
+              /{integrityMax}
+            </span>
+          )}
         </span>
       </div>
     </div>
@@ -1076,7 +1078,7 @@ function AssemblyFloor({
     (c) => c.card_type !== 'CLANKERS_CHASSIS' && (c.attached_to == null || c.attached_to === undefined),
   );
   const isMe = seat === 'me';
-  const canAttack = isMe && phase === 'combat';
+  const canAttack = isMe && !!isActive && phase === 'combat';
   const canDrop =
     isMe &&
     !!isActive &&
@@ -1091,7 +1093,7 @@ function AssemblyFloor({
       if (!canDrop) return;
       const card = findHandCard(cardId);
       if (!card) return;
-      if ((computePool ?? 0) < card.compute_cost) return;
+      if ((computePool ?? 0) < (card.compute_cost ?? 0)) return;
       playFromHand(card, onAction);
     },
   });
@@ -1143,7 +1145,7 @@ function AssemblyFloor({
             key={c.id}
             chassis={c}
             seat={seat}
-            canAttack={canAttack && !c.tapped && (c.damage_marked ?? 0) === 0}
+            canAttack={canAttack && !c.tapped}
             onAttack={() =>
               onAction({ type: 'CLANKERS_DECLARE_ATTACK', chassisId: c.id })
             }
@@ -1180,15 +1182,6 @@ function ChassisUnit({
   const tapped = !!chassis.tapped;
   const damage = chassis.damage_marked ?? 0;
 
-  // Effective stats — UI-only summation (engine will do this server-side).
-  const effPower =
-    (chassis.power ?? 0) +
-    weapons.reduce((s, w) => s + (w.power_bonus ?? 0), 0) +
-    addOns.reduce((s, a) => s + (a.power_bonus ?? 0), 0);
-  const effIntegrity =
-    (chassis.integrity ?? 0) +
-    addOns.reduce((s, a) => s + (a.integrity_bonus ?? 0), 0);
-
   return (
     <div
       className="relative flex items-start gap-2"
@@ -1201,6 +1194,8 @@ function ChassisUnit({
       }}
     >
       <div className="relative" style={{ transform: tapped ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 180ms ease' }}>
+        {/* The frame's stat line is the server's effective power/integrity,
+            parts and static effects included. */}
         <CardFrame card={chassis} variant="floor" tint={tint} damageMarked={damage}>
           {/* Slot indicators around the chassis */}
           <SlotIndicators
@@ -1210,21 +1205,6 @@ function ChassisUnit({
             addOnsUsed={addOns.length}
           />
         </CardFrame>
-        {/* Effective stat overlay */}
-        <div
-          className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-sm border px-2 py-0.5 text-[10px] font-bold tabular-nums"
-          style={{
-            background: CLANK.panelDeeper,
-            borderColor: tint,
-            color: tint,
-            fontFamily: MONO,
-            letterSpacing: '0.06em',
-            boxShadow: `0 0 6px ${tint}66`,
-          }}
-          title={`Effective ${effPower}/${effIntegrity} (after attachments)`}
-        >
-          {effPower}/{effIntegrity}
-        </div>
       </div>
 
       {/* Attached parts column, connected via SVG wires */}
@@ -1412,7 +1392,8 @@ function AttachedPartChip({ part }: { part: ClankersCard }) {
   );
 }
 
-/** A part that isn't attached — sits on the floor as a 1/1. */
+/** A part with no host. Its power/integrity are the server's effective
+ *  numbers (1/1 unless its own text raises them). */
 function SoloPartCard({ part }: { part: ClankersCard }) {
   const tint = CARD_TYPE_TINT[part.card_type];
   return (
@@ -1425,7 +1406,7 @@ function SoloPartCard({ part }: { part: ClankersCard }) {
         fontFamily: MONO,
         boxShadow: `0 0 8px ${tint}44, inset 0 0 16px ${tint}10`,
       }}
-      title={part.text + ' (solo — 1/1)'}
+      title={part.text}
     >
       <div
         className="absolute -top-2 left-2 rounded-sm border px-1 py-px text-[8px] uppercase"
@@ -1441,17 +1422,8 @@ function SoloPartCard({ part }: { part: ClankersCard }) {
       <div className="mt-1 truncate text-xs font-semibold" style={{ color: CLANK.ink }}>
         {part.name}
       </div>
-      <div className="flex items-center justify-between text-[10px]" style={{ color: tint }}>
-        <span title="solo stat floor">1/1</span>
-        <span className="tabular-nums">
-          {(part.power_bonus ?? 0) > 0 && <span>+{part.power_bonus}P*</span>}
-        </span>
-      </div>
-      <div
-        className="text-[9px] italic"
-        style={{ color: CLANK.inkFaint, fontFamily: UI_SANS }}
-      >
-        *bonus only when attached
+      <div className="text-sm font-bold tabular-nums" style={{ color: tint }} title="power/integrity">
+        {part.power ?? 0}/{part.integrity ?? 0}
       </div>
     </div>
   );
@@ -1493,7 +1465,7 @@ function StructuresRow({
       if (!canDrop) return;
       const card = (hand ?? []).find((c) => c.id === cardId);
       if (!card || card.card_type !== 'CLANKERS_STRUCTURE') return;
-      if ((computePool ?? 0) < card.compute_cost) return;
+      if ((computePool ?? 0) < (card.compute_cost ?? 0)) return;
       playFromHand(card, onAction!);
     },
   });
@@ -1556,7 +1528,9 @@ function StructureChip({ structure }: { structure: ClankersCard }) {
     >
       <div className="flex items-center justify-between gap-2 text-[10px]" style={{ color: tint }}>
         <span className="uppercase" style={{ letterSpacing: '0.18em' }}>Structure</span>
-        <ComputeCostChip cost={structure.compute_cost} small />
+        {structure.compute_cost !== undefined && (
+          <ComputeCostChip cost={structure.compute_cost} small />
+        )}
       </div>
       <div className="text-xs font-semibold" style={{ color: CLANK.ink }}>
         {structure.name}
@@ -1659,7 +1633,7 @@ function MyHand({
         id: card.id,
         name: card.name,
         text: card.text,
-        cost: String(card.compute_cost),
+        cost: String(card.compute_cost ?? 0),
         subtitle: cardKindLabel(card.card_type),
         stats,
         engine: 'clankers',
@@ -1672,7 +1646,7 @@ function MyHand({
           disabledReason: !playable
             ? 'Not your phase to play'
             : !affordable
-            ? `Costs ${card.compute_cost} · you have ${computePool}`
+            ? `Costs ${card.compute_cost ?? 0} · you have ${computePool}`
             : undefined,
           onClick: () => playFromHand(card, onAction),
         },
@@ -1694,7 +1668,7 @@ function MyHand({
       </div>
       <div className="flex flex-wrap gap-2">
         {cards.map((card) => {
-          const affordable = card.compute_cost <= computePool;
+          const affordable = (card.compute_cost ?? 0) <= computePool;
           return (
             <ClankersHandCard
               key={card.id}
@@ -1884,7 +1858,7 @@ function CardFrame({ card, variant, tint, damageMarked = 0, children }: CardFram
         >
           {card.name}
         </div>
-        <ComputeCostChip cost={card.compute_cost} />
+        {card.compute_cost !== undefined && <ComputeCostChip cost={card.compute_cost} />}
       </div>
 
       {/* Type chip */}
@@ -1904,15 +1878,6 @@ function CardFrame({ card, variant, tint, damageMarked = 0, children }: CardFram
         >
           {CARD_TYPE_LABEL[card.card_type]}
         </span>
-        {card.archetype && (
-          <span
-            className="text-[8px] italic"
-            style={{ color: CLANK.inkDim, fontFamily: MONO }}
-            title={`Archetype: ${card.archetype}`}
-          >
-            · {card.archetype}
-          </span>
-        )}
       </div>
 
       {/* Art slot — abstract glyph per type */}
@@ -2185,7 +2150,15 @@ function CoreGlyph({ color }: { color: string }) {
 // Action prompts strip
 // ---------------------------------------------------------------------------
 
-function ActionPromptStrip({ onAction }: { onAction: (a: ClankersAction) => void }) {
+function ActionPromptStrip({
+  phase,
+  onAction,
+}: {
+  phase: ClankersPhase;
+  onAction: (a: ClankersAction) => void;
+}) {
+  // The server ends the turn when Reassemble is passed.
+  const endsTurn = phase === 'reassemble';
   return (
     <div
       className="mt-3 flex items-center justify-end gap-2"
@@ -2208,9 +2181,9 @@ function ActionPromptStrip({ onAction }: { onAction: (a: ClankersAction) => void
           letterSpacing: '0.14em',
           cursor: 'pointer',
         }}
-        title="End your current phase"
+        title={endsTurn ? 'End your turn' : 'Go to the next phase'}
       >
-        pass phase
+        {endsTurn ? 'end turn' : 'pass'}
       </button>
     </div>
   );
@@ -2256,9 +2229,12 @@ function DeathclockBanner({
 // Game-over overlay
 // ---------------------------------------------------------------------------
 
-function GameOverOverlay({ winner }: { winner: ClankersSeat | null }) {
+function GameOverOverlay({ state }: { state: ClankersState }) {
+  const { winner, player, opponent } = state;
   return (
     <div
+      role="dialog"
+      aria-label="Game over"
       className="fixed inset-0 z-50 flex items-center justify-center"
       style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}
     >
@@ -2272,22 +2248,14 @@ function GameOverOverlay({ winner }: { winner: ClankersSeat | null }) {
           color: CLANK.ink,
         }}
       >
-        <div
-          className="text-[10px] uppercase"
-          style={{ color: CLANK.inkFaint, letterSpacing: '0.32em' }}
-        >
-          // simulation complete
+        <div className="text-2xl font-bold">
+          {winner === 'me' ? 'You won' : winner === 'opponent' ? 'You lost' : 'Draw'}
         </div>
-        <div className="mt-1 text-2xl font-bold">
-          {winner === 'me' ? 'workshop secured' : winner === 'opponent' ? 'workshop breached' : 'mutual containment failure'}
+        <div className="mt-2 text-sm" style={{ color: CLANK.inkDim }}>
+          Workshops: you {player.workshop_integrity} · {opponent.core.name}{' '}
+          {opponent.workshop_integrity}
         </div>
-        <div className="mt-2 text-sm italic" style={{ color: CLANK.inkDim }}>
-          {winner === 'me'
-            ? 'your core remains. it is, briefly, proud.'
-            : winner === 'opponent'
-              ? 'the opposing AI is the supreme intellect of the workshop.'
-              : 'both AIs explode together. it is, allegedly, beautiful.'}
-        </div>
+        <BackToDraftLink />
       </div>
     </div>
   );

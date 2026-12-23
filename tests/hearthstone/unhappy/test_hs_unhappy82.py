@@ -40,7 +40,7 @@ from src.cards.hearthstone.druid import MARK_OF_THE_WILD
 from src.cards.hearthstone.mage import FLAMESTRIKE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, Game, MapRules, MapState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, dealOnEntry, indexById, initialRun, kindPools, makeMap, mapFaults, minForks, rowOf, seed } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, aheadOf, dealOnEntry, indexById, initialRun, kindPools, makeMap, mapFaults, minForks, rowOf, seed } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 import mapMade, { leastChoice, mapCensus, strandedStops, unmetRules } from "../../../harness/checks/content/map-made.check.ts";
@@ -21,7 +21,7 @@ import { page, story } from "../bible/story.ts";
 import { caseDefOf, firstsOf } from "../content/act1.ts";
 import { FIGHTS, FIGHT_KEYS, NEWCOMER, fight } from "../content/keys.ts";
 import { act4 } from "../content/park.ts";
-import { AGAIN, FIRSTS, FOLLOWS, HARD, MAP, OWN_ROWS, PEOPLE, PLAIN, SCENES, STORY_ROWS, WEIGHTS, rowOfDay } from "../content/map.ts";
+import { AGAIN, FIRSTS, FOLLOWS, HARD, MAP, OWN_ROWS, PEOPLE, PLAIN, SCENES, STASH, STORY_ROWS, WEIGHTS, rowOfDay } from "../content/map.ts";
 
 /** The four acts: the story's fights as cases (their rooms are the pack's), each act's first fights and boss, and Act 4's one road. */
 function onPage(rules: MapRules): Game {
@@ -108,7 +108,7 @@ describe("the page as the story writes it (6.3)", () => {
       const at = `seed ${n} act ${a}`;
       expect(rowOf(map, 9).map((s) => s.kind), at).toEqual([LAST_STOP]);
       for (let r = 1; r <= 7; r++) expect(rowOf(map, r).length, `${at} row ${r + 1}`).toBeGreaterThanOrEqual(2);
-      for (let r = 1; r <= 7; r++) expect(rowOf(map, r).length, `${at} row ${r + 1}`).toBeLessThanOrEqual(4);
+      for (let r = 1; r <= 7; r++) expect(rowOf(map, r).filter((s) => s.detour !== true).length, `${at} row ${r + 1}`).toBeLessThanOrEqual(4);
     }
   });
 
@@ -141,8 +141,33 @@ describe("the page as the story writes it (6.3)", () => {
     }
   });
 
-  it("puts a row of Rests before the boss, every one reached", () => {
-    for (const [n, a, map] of MAPS) expect(new Set(rowOf(map, 8).map((s) => s.kind)), `seed ${n} act ${a}`).toEqual(new Set(["rest"]));
+  // 2026-12-22: an act ended in four Rests alike, a choice of nothing.
+  it("ends on Rests and Shops: every road can rest before the boss, and a fork there is never between Rests alone", () => {
+    for (const [n, a, map] of MAPS) {
+      const byId = new Map(map.stops.map((s) => [s.id, s]));
+      for (const s of rowOf(map, 7).filter((x) => x.detour !== true)) {
+        const ends = s.to.map((t) => byId.get(t)!.kind);
+        expect(ends, `seed ${n} act ${a} ${s.id}`).toContain("rest");
+        if (ends.length > 1) expect(ends, `seed ${n} act ${a} ${s.id}`).toContain("shop");
+      }
+    }
+  });
+
+  // 2026-12-22: a run with 400 coin in hand met no Shop in the whole of Act 2.
+  // The way down to the undercity is a road of its own, chosen past the fork's other ways, and is not held to it.
+  it("keeps a Shop ahead of every stop of the first four rows, whichever side of the page she is on", () => {
+    for (const [n, a, map] of MAPS) {
+      const byId = new Map(map.stops.map((s) => [s.id, s]));
+      for (const s of map.stops.filter((x) => x.row <= 3 && x.detour !== true)) expect([...aheadOf(map, s.id)].some((t) => byId.get(t)!.kind === "shop"), `seed ${n} act ${a} ${s.id}`).toBe(true);
+    }
+  });
+
+  it("break: a page that asks for no Shop ahead has sides with none, which the page's own rule names", () => {
+    const { shop: _, ...counts } = MAP.counts!;
+    const { lastFork: __, ...spacing } = MAP.spacing!;
+    const bare = onPage({ ...MAP, counts, spacing: { ...spacing, beforeLast: ["rest"] } });
+    const faults = SEEDS.flatMap((n) => ACTS.flatMap((a) => mapFaults(game, mapOf(bare, n, a)))).filter((f) => f.includes("has no shop on any way on"));
+    expect(faults.length).toBeGreaterThan(0);
   });
 
   it("never puts two hard fights, Stashes, Rests or Shops in a row along a road", () => {
@@ -170,11 +195,12 @@ describe("the page as the story writes it (6.3)", () => {
     for (const d of Object.values(MAP.kinds)) expect(key, d.word).toContain(d.word);
     expect(key).toContain(MAP.last.word);
     expect(Object.values(MAP.kinds).filter((d) => d.hidden === true)).toEqual([]);
-    expect(Object.fromEntries(Object.entries(MAP.kinds).map(([k, d]) => [k, d.word]))).toEqual({ first: "Fight", fight: "Fight", again: "Fight", hard: "Hard fight", stash: "Stash", rest: "Rest", shop: "Shop" });
+    expect(Object.fromEntries(Object.entries(MAP.kinds).map(([k, d]) => [k, d.word]))).toEqual({ first: "Fight", fight: "Fight", again: "Fight", hard: "Hard fight", stash: "Stash", rest: "Rest", shop: "Shop", door: "Undercity", under: "Undercity", under_hard: "Undercity, hard fight" });
   });
 
-  it("offers at a Stash two parts, one taken; at a Rest a rest or a fix; at a Shop Wheels's cart", () => {
-    expect(MAP.kinds["stash"]!.does).toEqual({ does: "prize", relics: 2 });
+  it("offers at a Stash three unlike things, one taken, none of them a part; at a Rest a rest or a fix; at a Shop Wheels's cart", () => {
+    expect(MAP.kinds["stash"]!.does).toEqual({ does: "prize", oneOf: STASH });
+    expect(STASH.shows).toBe(3);
     expect(MAP.kinds["rest"]!.does).toEqual({ does: "either", of: ["rest", "study"] });
     expect(MAP.kinds["shop"]!.does).toEqual({ does: "fence" });
   });
@@ -186,7 +212,8 @@ describe("the page as the story writes it (6.3)", () => {
 
 describe("the fights each kind deals (story 7)", () => {
   const byKey = (keys: readonly string[]) => keys.map(fight).sort();
-  const pageKeys = (pred: (k: string) => boolean) => byKey(Object.keys(page).filter(pred));
+  // The undercity's fights stand on its own side road (undercity.test.ts), never on the page.
+  const pageKeys = (pred: (k: string) => boolean) => byKey(Object.keys(page).filter((k) => FIGHTS[k]!.under !== true && pred(k)));
 
   it("deals the first fights, the plain pieces, the follow-ups and the hard fights, each from the story's page", () => {
     expect([...FIRSTS].sort()).toEqual(pageKeys((k) => FIGHTS[k]!.first));
@@ -283,7 +310,7 @@ describe("the fights each kind deals (story 7)", () => {
 
   it("stands each piece no lower than its own row, the story's row for it", () => {
     for (const [k, p] of Object.entries(page)) {
-      if (FIGHTS[k]!.first || k === NEWCOMER) continue;
+      if (FIGHTS[k]!.first || FIGHTS[k]!.under === true || k === NEWCOMER) continue;
       const s = story.scenes.find((x) => x.key === k)!;
       expect(OWN_ROWS[fight(k)], k).toBe(rowOfDay(s.day));
       expect(p.stop === "hard-fight" ? MAP.kinds["hard"] : MAP.kinds["fight"]).toBeDefined();
@@ -340,7 +367,8 @@ describe("the hard fights stand on the page beside a plain one (content.board-wa
   });
 
   it("break: a page that never draws a hard fight leaves the hard fights unoffered, caught by content.board-ways", async () => {
-    const { counts: _, ...noCount } = MAP;
+    // Without the undercity too, whose own road ends on one.
+    const { counts: _, detours: __, ...noCount } = MAP;
     const broken = onPage({ ...noCount, kinds: { ...MAP.kinds, hard: { ...MAP.kinds["hard"]!, weight: 0 } } });
     const v = await boardWays.run(broken, ctx);
     expect(v.state).toBe("fail");

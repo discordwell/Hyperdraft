@@ -9,18 +9,21 @@ import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Action, EndingPanel, EventBlock, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
-import { legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
+import { legalActions, newRun, observe, relicsOffered, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, GlyphSet, Legal, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { SCENE_OVER } from "../../../../packages/shell/src/page.ts";
 import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { story } from "../../bible/story.ts";
 import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
+import { art } from "../art.tsx";
 import { RunPage } from "../chart.tsx";
-import { Ending, PILE_STEP, REST_OVER, Rest, Reward, Shed, Shop, deckRows, layRows, over, panelKey, route, shedRows, straightLine } from "../pages.tsx";
+import { Ending, PILE_STEP, Rest, Reward, Shed, Shop, deckRows, layRows, over, panelKey, route, seamPictures, shedRows } from "../pages.tsx";
+import { stagingOf } from "../staged.tsx";
 import { FACE_LEAST } from "../faces.ts";
 import { SLOT } from "../layout.tsx";
 import { BERTH_FACE } from "../chart.tsx";
@@ -29,7 +32,8 @@ import { slice } from "../slice.tsx";
 import { backdropOf } from "../scene.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
-import { BLOCK_WORDS, KEYWORDS, KINDS } from "../words.tsx";
+import { terms } from "../../wiki/terms.ts";
+import { BLOCK_WORDS, KINDS } from "../words.tsx";
 
 // ---- fixtures ------------------------------------------------------------------------------------------------------
 
@@ -39,7 +43,7 @@ const GLYPH_SET: GlyphSet = glyphs;
 function storeFor(m: Model): Store<GameShape> {
   const real = new Store({ randomSeed: () => 1, strict: true, game: tiny, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   const snap = { ...real.getSnapshot(), legal: m.legal, model: m };
-  const client = { ...tiny, words: { ...tiny.words, keywords: KEYWORDS, kinds: KINDS, block: BLOCK_WORDS }, glyphs: GLYPH_SET, art: { picture: () => null, figure: () => null, standIn: () => () => '<svg xmlns="http://www.w3.org/2000/svg"/>' } };
+  const client = { ...tiny, words: { ...tiny.words, keywords: {}, terms, kinds: KINDS, block: BLOCK_WORDS }, glyphs: GLYPH_SET, art: { picture: () => null, figure: () => null, standIn: () => () => '<svg xmlns="http://www.w3.org/2000/svg"/>' } };
   return new Proxy(real as unknown as Store<GameShape>, {
     get(t, p) {
       if (p === "game") return client;
@@ -58,11 +62,11 @@ const SHELL = new Store({ randomSeed: () => 1, strict: true, game: tiny, clock: 
 function modelOf(s: GameState, more: Partial<Model> = {}, seam: readonly EndingPanel[] = []): Model {
   const inner = observe(game, s);
   const legal: Legal<Shape>[] = inner.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: { t: "inner", action: l.action } }));
-  return { obs: { inner, lays: [], seam, fight: null, legal }, shown: null, view: null, legal, aim: null, rest: null, seamAt: 0, taken: [], shell: SHELL, ...more };
+  return { obs: { inner, lays: [], seam, fight: null, legal }, shown: null, view: null, legal, aim: null, rest: null, seamAt: 0, shell: SHELL, ...more };
 }
 
 function draw(m: Model, View: ComponentType<ViewProps<Shape>>, w = 1440, h = 900): string {
-  const r = boxFor({ w, h });
+  const r = boxFor({ w, h }, "desk", true);
   if (!r.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeFor(m) }, createElement(View, { box: r.box, model: m, send: () => undefined }))).replace(/<!-- -->/g, "");
 }
@@ -90,17 +94,23 @@ type Seen = {
   shop?: GameState;
   shed?: GameState;
   rest?: { readonly before: GameState; readonly after: GameState };
-  /** A water stop that runs straight into a fight: the next day's fight fixed (verifier r3 finding 3). */
-  restIntoFight?: { readonly before: GameState; readonly after: GameState; readonly events: readonly EventBlock[] };
   seam?: { readonly after: GameState; readonly panels: readonly EndingPanel[] };
   won?: GameState;
   encounter?: GameState;
 };
 
+/** What the chassis does at a stop of the run's map (content `StopDoes`), a hard fight as `elite`, or null. */
+function doesAt(s: GameState, stop: string): string | null {
+  const kind = s.run.map?.stops.find((x) => x.id === stop)?.kind;
+  const d = kind === undefined ? undefined : game.content.map?.kinds[kind]?.does;
+  return d === undefined ? null : d.does === "fight" && d.tier === "elite" ? "elite" : d.does;
+}
+
 /**
  * One seeded run of the pack to its end, Daisy at full health between steps: each fight by its first play else the
- * plain end of the turn; on the board the hard fight first, then the shop, the engine shed, the water tower (taken at
- * half health), then any fight; the first state of each page kept.
+ * plain end of the turn; on the chart Water until a drink has come back to the chart (its engine shed once, then its
+ * drink, taken at half health), a hard fight until one has paid its fittings, the shop once, then the first stop open;
+ * the first state of each page kept.
  */
 function walk(n: number): Seen {
   const seen: Seen = {};
@@ -126,28 +136,19 @@ function walk(n: number): Seen {
       seen.shed ??= s;
       a = (find("upgrade") ?? find("finishStudy")!).action;
     } else if (v === "board") {
-      // Every water stop offered is tried aside; the first that runs straight into a fight is kept.
+      // Water's drink is tried aside at half health: the first is the rest's page.
       const drink = find("offDuty", (x) => x.t === "offDuty" && x.what === "rest");
-      if (drink !== undefined && seen.restIntoFight === undefined) {
+      if (drink !== undefined) {
         const before: GameState = { ...s, run: { ...s.run, hp: Math.floor(s.run.maxHp / 2) } };
         const r = step(game, before, drink.action);
-        if (r.ok && r.state.screen.screen === "encounter") seen.restIntoFight = { before, after: r.state, events: r.events };
+        if (r.ok && r.state.screen.screen === "board") seen.rest ??= { before, after: r.state };
       }
-      const hard = legal.find((l) => l.action.t === "follow" && o.screen.view === "board" && o.screen.leads.find((x) => x.lead === (l.action as { lead: string }).lead)?.harder === true);
-      const pick = (what: "fence" | "study" | "rest") => (tried.has(what) ? undefined : find("offDuty", (x) => x.t === "offDuty" && x.what === what));
-      const way = hard ?? pick("fence") ?? pick("study") ?? pick("rest") ?? find("follow") ?? find("offDuty") ?? legal[0]!;
+      const to = (what: string) => (tried.has(what) ? undefined : find("travel", (x) => x.t === "travel" && doesAt(s, x.stop) === what));
+      const shed = tried.has("study") ? undefined : find("offDuty", (x) => x.t === "offDuty" && x.what === "study");
+      const way = shed ?? (seen.rest === undefined ? to("either") : undefined) ?? (seen.relicReward === undefined ? to("elite") : undefined) ?? to("fence") ?? find("travel") ?? drink ?? legal[0]!;
       a = way.action;
-      if (a.t === "offDuty" && a.what !== "rest") tried.add(a.what);
-      // A drink taken at half health, kept where the next day is a board of ways (not a lone way straight to a fight).
-      if (a.t === "offDuty" && a.what === "rest") {
-        const before: GameState = { ...s, run: { ...s.run, hp: Math.floor(s.run.maxHp / 2) } };
-        const r = step(game, before, a, { events: false });
-        if (!r.ok) throw new Error("refused rest");
-        if (r.state.screen.screen === "board") {
-          seen.rest ??= { before, after: r.state };
-          tried.add("rest");
-        }
-      }
+      if (a.t === "offDuty") tried.add(a.what);
+      if (a.t === "travel" && doesAt(s, a.stop) === "fence") tried.add("fence");
     }
     const r = step(game, s, a);
     if (!r.ok) throw new Error(`refused ${JSON.stringify(a)}`);
@@ -173,8 +174,11 @@ function lost(from: GameState): GameState {
 }
 
 const seen = walk(7);
+const more = (want: (x: Seen) => boolean): Seen | undefined => (want(seen) ? seen : [8, 9, 10, 11, 12, 13, 14, 15].map(walk).find(want));
 /** A run won: the first of a few seeds whose walk wins. */
-const won = seen.won ?? [8, 9, 10, 11, 12, 13, 14, 15].map(walk).find((x) => x.won !== undefined)?.won;
+const won = more((x) => x.won !== undefined)?.won;
+/** A drink at Water: the first of a few seeds' walks. */
+const rested = more((x) => x.rest !== undefined)?.rest;
 
 // ---- the pages -----------------------------------------------------------------------------------------------------
 
@@ -193,7 +197,7 @@ describe("the pages between fights", () => {
     expectPage(m, html);
     const o = m.obs!.inner;
     if (o.screen.view !== "reward" || o.screen.choice.choice === "card") throw new Error("not a fittings reward");
-    for (const r of o.screen.choice.options) expect(html).toContain(`data-offer="relic/${r.relic}"`);
+    for (const r of relicsOffered(o.screen.choice)) expect(html).toContain(`data-offer="relic/${r.relic}"`);
   });
 
   it("draws the Cash Cow's shop: her line for the act, every card and fitting at its price, a removal and LEAVE", () => {
@@ -219,10 +223,10 @@ describe("the pages between fights", () => {
   });
 
   it("draws the water tower's rest: what it healed, Clinker's line, and the chart's ways on", () => {
-    const { before, after } = seen.rest!;
+    const { before, after } = rested!;
     const heal = after.run.hp - before.run.hp;
     expect(heal).toBeGreaterThan(0);
-    const m = modelOf(after, { rest: { heal, straight: null } });
+    const m = modelOf(after, { rest: { heal } });
     expect(route(m)).toEqual({ view: "rest" });
     const html = draw(m, Rest);
     expectPage(m, html);
@@ -235,8 +239,8 @@ describe("the pages between fights", () => {
   // caption over a page holds more than twelve words with its speaker's name.
   it("says the stoker's and the Cash Cow's lines in captions of twelve words or fewer, every word kept", () => {
     const shop = draw(modelOf(seen.shop!), Shop);
-    const { after, before } = seen.rest!;
-    const rest = draw(modelOf(after, { rest: { heal: after.run.hp - before.run.hp, straight: null } }), Rest);
+    const { after, before } = rested!;
+    const rest = draw(modelOf(after, { rest: { heal: after.run.hp - before.run.hp } }), Rest);
     for (const html of [shop, rest]) {
       const caps = captionsOf(html);
       expect(caps.length).toBeGreaterThan(0);
@@ -261,10 +265,16 @@ describe("the run's end", () => {
     const m = modelOf(won!);
     expect(m.obs!.inner.screen.view === "over" && m.obs!.inner.screen.result).toBe("won");
     expect(route(m)).toEqual({ view: "ending" });
-    const html = draw(m, Ending);
-    expectPage(m, html);
+    // The bible's last scene stands over it first, picture by picture; then the train at rest, and the way back.
+    const pictures = seamPictures(m.obs);
+    expect(pictures.length).toBeGreaterThan(1);
+    for (let n = 0; n < pictures.length; n++) expect(over({ ...m, seamAt: n })?.name).toBe(`${SCENE_OVER}:${n + 1}`);
+    expect(pictures.flatMap((x) => x.lines.map((l) => l.text)).join(" ")).toContain("Let it.");
+    const last = { ...m, seamAt: pictures.length };
+    expect(over(last)).toBeNull();
+    const html = draw(last, Ending);
+    expectPage(last, html);
     expect(html).toContain('data-control="to-title"');
-    expect(html).toContain("Let it.");
   });
 
   it("draws the run lost: the Devil's line and Daisy's answer, the money on screen and TITLE", () => {
@@ -312,8 +322,9 @@ describe("the act seam", () => {
       const o = over(at);
       expect(o?.name).toBe(`scene:${n + 1}`);
       const html = draw(at, o!.view);
+      for (const [i, l] of panels[n]!.lines.entries()) expect(o!.says?.[i]).toContain(l.says);
       for (const l of panels[n]!.lines) expect(html).toContain(l.says.replace(/'/g, "&#x27;"));
-      expect(html).toContain(`data-art="${panelKey(panels[n]!.panel)}"`);
+      expect(html).toContain(`data-art="${seamPictures(m.obs)[n]!.picture}"`);
       expect(html).toContain('data-control="scene-continue"');
     }
     expect(over({ ...m, seamAt: panels.length })).toBeNull();
@@ -325,10 +336,14 @@ describe("the act seam", () => {
     }
   });
 
-  it("finds Act 3's painted opening and Act 2's cab by their scenes' keys", () => {
+  // Regression (a player's run, 2026-12-22): the Devil riding beside the cab was one picture four times in a run.
+  it("finds a picture for every scene the run plays, and no two scenes' the same", () => {
     expect(panelKey("scene/a3-open")).toBe("panel/act3_open");
-    expect(panelKey("scene/a2-open")).toBe("panel/home_cab");
-    expect(panelKey("scene/a1-close")).toBe("panel/a1_close");
+    const scenes = new Set([...game.content.acts.flatMap((a) => [...(a.closing ?? []), ...(a.opening ?? [])]), ...(game.content.map?.scenes ?? []).flatMap((x) => x.panels)].flat().map((x) => x.panel));
+    expect(scenes.size).toBeGreaterThan(8);
+    for (const x of scenes) expect(art.picture(panelKey(x)), x).not.toBeNull();
+    const seen = [...scenes].map((x) => { const key = panelKey(x); return key.startsWith("panel/") ? key : JSON.stringify(stagingOf(x)); });
+    expect(new Set(seen).size).toBe(scenes.size);
   });
 });
 
@@ -378,13 +393,13 @@ describe("a deck's copies as piles, on the Cash Cow's page and in the engine she
       const faces = [...html.matchAll(/data-card-zone="remove"[^>]*style="[^"]*width:(\d+)px;height:(\d+)px/g)].map((x) => Number(x[1]));
       expect(faces.length, `${w}x${h}`).toBe(o.run.deck.length);
       for (const f of faces) expect(f, `${w}x${h}`).toBeGreaterThanOrEqual(FACE_LEAST.w);
-      const r = boxFor({ w, h });
+      const r = boxFor({ w, h }, "desk", true);
       if (!r.ok) throw new Error("no box");
       expect(deckRows(r.box, [...kinds].map((k) => o.run.deck.filter((c) => `${c.card}:${c.text}` === k).length)).face.w, `${w}x${h}`).toBe(SLOT.w);
     }
   });
 
-  it("draws each card of the shed once as it is, beside a pile of its copies worked on, each copy its own control", () => {
+  it("draws each card of the shed as its copies stand, beside the one the work makes, each copy a control of its own", () => {
     const m = modelOf(seen.shed!);
     const o = m.obs!.inner;
     if (o.screen.view !== "study") throw new Error("not the shed");
@@ -393,46 +408,13 @@ describe("a deck's copies as piles, on the Cash Cow's page and in the engine she
     for (const [w, h] of sizes) {
       const html = draw(m, Shed, w, h);
       expectPage(m, html);
-      expect((html.match(/data-pile="/g) ?? []).length, `${w}x${h}`).toBe(kinds.size);
-      expect((html.match(/data-card-zone="study"/g) ?? []).length, `${w}x${h}`).toBe(ups.length);
-      const r = boxFor({ w, h });
+      expect((html.match(/data-card-zone="study"/g) ?? []).length, `${w}x${h}`).toBe(kinds.size);
+      expect((html.match(/data-card-zone="study-now"/g) ?? []).length, `${w}x${h}`).toBe(ups.length);
+      for (const c of ups) expect(html, `${w}x${h} card ${c.uid}`).toContain(`data-action-key="upgrade:${c.uid}"`);
+      const r = boxFor({ w, h }, "desk", true);
       if (!r.ok) throw new Error("no box");
       expect(shedRows(r.box, [...kinds].map((k) => ups.filter((c) => o.run.deck.find((d) => d.uid === c.uid)!.text === k).length)).face.w, `${w}x${h}`).toBeGreaterThanOrEqual(FACE_LEAST.w);
     }
-  });
-});
-
-describe("a water stop that runs straight into a fight (verifier r3 finding 3)", () => {
-  it("draws its note over the fight, what it healed and Clinker's line, until the player goes on", () => {
-    const { before, after, events } = seen.restIntoFight!;
-    const heal = after.run.hp - before.run.hp;
-    expect(heal).toBeGreaterThan(0);
-    // The slice keeps what the drink healed on the step that took it, and the page the step lands on is the fight.
-    const local = slice.onStep!({ before: { inner: observe(game, before) }, after: { inner: observe(game, after) }, action: { t: "inner", action: { t: "offDuty", what: "rest" } }, shown: events } as never, slice.init());
-    expect(local.rest?.heal).toBe(heal);
-    const m = modelOf(after, { rest: local.rest });
-    expect(route(m)).toEqual({ view: "fight" });
-    const o = over(m);
-    expect(o?.name).toBe(REST_OVER);
-    const html = draw(m, o!.view);
-    expect(html).toContain(`+${heal}`);
-    saysWhole(html, story.strings!.find((x) => x.path === "water/line")!.text);
-    expect(html).toContain('data-control="rest-continue"');
-    // Verifier r4 finding 2: the note says, drawn, which fight the stop ran into and why, as the engine's step says it.
-    const all: GameEvent[] = [];
-    const walk = (xs: readonly LogEntry[]): void => {
-      for (const x of xs) if ("children" in x) walk((x as EventBlock).children);
-      else all.push(x as GameEvent);
-    };
-    walk(events as readonly LogEntry[]);
-    const gone = all.find((e): e is Extract<GameEvent, { e: "leadGone" }> => e.e === "leadGone" && e.straightOn !== undefined);
-    expect(gone, "the step went straight on to a fight").toBeDefined();
-    expect(local.rest?.straight).toEqual({ fight: gone!.title, why: gone!.straightOn === "one" ? "one" : "wait" });
-    expect(html.replace(/<!-- -->/g, "")).toContain(`<span data-words="straight"`);
-    expect(html.replace(/<!-- -->/g, "")).toContain(straightLine(local.rest!.straight!).replace(/'/g, "&#x27;"));
-    // CONTINUE lets it go, and the fight is the player's.
-    const seenIt = slice.update(local, { t: "restSeen" }, null);
-    expect(over(modelOf(after, { rest: seenIt.rest }))).toBeNull();
   });
 });
 
@@ -457,16 +439,16 @@ describe("a Berth's choice (verifier r3: its blocker and finding 4)", () => {
       expect(faces.length, `${w}x${h}`).toBe(keys.length);
       for (const f of faces) expect({ w: Number(f[1]), h: Number(f[2]) }, `${w}x${h}`).toEqual(BERTH_FACE);
       // What the row asks, in words, and each card's control names the card and the flatcar.
-      expect(html.replace(/<[^>]*>/g, "")).toContain("Pick a card for flatcar 2");
+      expect(html.replace(/<[^>]*>/g, "")).toContain("Pick a card for carriage 2");
       for (const k of keys) {
         const uid = Number(/:(\d+)$/.exec(k)![1]);
         const name = m.obs!.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)!.name;
-        expect(html, k).toMatch(new RegExp(`data-tip="Put ${name.replace(/[+]/g, "\\+")} on flatcar 2"[^>]*data-tip-line="It rides there in every fight`));
+        expect(html, k).toMatch(new RegExp(`data-tip="Put ${name.replace(/[+]/g, "\\+")} on carriage 2"[^>]*data-tip-line="It rides there in every fight`));
       }
     }
   });
 
-  it("says which card rides the flatcar once one is picked: in the row's place, and on the fitting in the bar", () => {
+  it("says which card rides the carriage once one is picked: in the row's place, and on the fitting in the bar", () => {
     const m0 = modelOf(withBerth);
     const key = berthKeys(m0)[0]!;
     const action = m0.legal.find((l) => l.key === key)!.action;
@@ -481,7 +463,7 @@ describe("a Berth's choice (verifier r3: its blocker and finding 4)", () => {
     const m = { ...modelOf(r.state, { berthed: local.berthed! }), obs: after, legal: after.legal };
     const html = draw(m, Reward);
     expect(html).not.toContain('data-zone="berth"');
-    expect(html.replace(/<[^>]*>/g, "")).toContain(`${name} rides on flatcar 2`);
+    expect(html.replace(/<[^>]*>/g, "")).toContain(`${name} rides on carriage 2`);
     // The fitting on the bar names its card, with the note and once the note is gone.
     const { berthed: _gone, ...noted } = m;
     for (const page of [html, draw(noted, Reward)]) expect(page).toContain(`aria-label="Second Berth: ${name}" data-held="relic/berth_2"`);

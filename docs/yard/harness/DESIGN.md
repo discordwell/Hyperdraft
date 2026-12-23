@@ -1957,8 +1957,8 @@ the slot alone sees it.
 Since LN380 (2026-12-14, the owner: "No one card should be run-winning by
 itself", and a card far stronger than the rest is allowed) the check is an
 advisory: each card it names below is listed with its reading for the tuning
-stages, and fails nothing. A card that wins a run by itself fails
-`balance.no-cruise`.
+stages, and fails nothing. (Until 2026-12-22 a card that won a run by itself
+failed `balance.no-cruise`, which went with the per-card census it read.)
 
 - **The slot.** A card's worth in a deck is the deck with it against the same
   deck with the game's junk in that slot, paired fight by fight; its excess is

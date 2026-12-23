@@ -40,7 +40,7 @@ from src.cards.hearthstone.paladin import (
 )
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

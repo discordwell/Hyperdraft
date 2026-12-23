@@ -1,95 +1,49 @@
-# Card definitions
 """
-Card Registry Module
+The printed Magic sets, and `ALL_CARDS`, every card of them by name. The fan-made sets are in `src.cards.custom`.
 
-Exports all card registries from the different sets.
-All sets contain real card data fetched from Scryfall API.
-Custom/themed sets (fan-made) available separately via .custom module.
+A set is read when somebody first asks for its table, so starting the server, or a game that is not Magic, reads none.
 """
 
-# Test sets
-from .test_cards import TEST_CARDS
+from importlib import import_module
 
-# MTG Standard rotation sets
-from .wilds_of_eldraine import WILDS_OF_ELDRAINE_CARDS
-from .lost_caverns_ixalan import LOST_CAVERNS_IXALAN_CARDS
-from .murders_karlov_manor import MURDERS_KARLOV_MANOR_CARDS
-from .outlaws_thunder_junction import OUTLAWS_THUNDER_JUNCTION_CARDS
-from .the_big_score import THE_BIG_SCORE_CARDS  # OTJ bonus sheet
-from .bloomburrow import BLOOMBURROW_CARDS
-from .duskmourn import DUSKMOURN_CARDS
-from .foundations import FOUNDATIONS_CARDS
-from .aetherdrift import AETHERDRIFT_CARDS
-from .tarkir_dragonstorm import TARKIR_DRAGONSTORM_CARDS
+# A set's table and the module that holds it. Where two sets hold a card of the same name, `ALL_CARDS` has the later one.
+_SETS = {
+    'TEST_CARDS': 'test_cards',
+    # Standard
+    'WILDS_OF_ELDRAINE_CARDS': 'wilds_of_eldraine',
+    'LOST_CAVERNS_IXALAN_CARDS': 'lost_caverns_ixalan',
+    'MURDERS_KARLOV_MANOR_CARDS': 'murders_karlov_manor',
+    'OUTLAWS_THUNDER_JUNCTION_CARDS': 'outlaws_thunder_junction',
+    'THE_BIG_SCORE_CARDS': 'the_big_score',
+    'BLOOMBURROW_CARDS': 'bloomburrow',
+    'DUSKMOURN_CARDS': 'duskmourn',
+    'FOUNDATIONS_CARDS': 'foundations',
+    'AETHERDRIFT_CARDS': 'aetherdrift',
+    'TARKIR_DRAGONSTORM_CARDS': 'tarkir_dragonstorm',
+    # Universes Beyond
+    'EDGE_OF_ETERNITIES_CARDS': 'edge_of_eternities',
+    'LORWYN_ECLIPSED_CARDS': 'lorwyn_eclipsed',
+    'SPIDER_MAN_CARDS': 'spider_man',
+    'AVATAR_TLA_CARDS': 'avatar_tla',
+    'FINAL_FANTASY_CARDS': 'final_fantasy',
+}
 
-# Universes Beyond sets
-from .edge_of_eternities import EDGE_OF_ETERNITIES_CARDS
-from .lorwyn_eclipsed import LORWYN_ECLIPSED_CARDS
-from .spider_man import SPIDER_MAN_CARDS
-from .avatar_tla import AVATAR_TLA_CARDS
-from .final_fantasy import FINAL_FANTASY_CARDS
-
-# Custom sets available via: from src.cards.custom import CUSTOM_CARDS
+__all__ = [*_SETS, 'ALL_CARDS', 'build_combined_registry']
 
 
 def build_combined_registry() -> dict:
-    """
-    Build a combined card registry from all real MTG sets.
-
-    Returns a dictionary mapping card names to their CardDefinition objects.
-    Later sets override earlier ones if there are name conflicts.
-    """
+    """Every printed card by its name."""
     registry = {}
-
-    # Test sets
-    registry.update(TEST_CARDS)
-
-    # MTG Standard rotation
-    registry.update(WILDS_OF_ELDRAINE_CARDS)
-    registry.update(LOST_CAVERNS_IXALAN_CARDS)
-    registry.update(MURDERS_KARLOV_MANOR_CARDS)
-    registry.update(OUTLAWS_THUNDER_JUNCTION_CARDS)
-    registry.update(THE_BIG_SCORE_CARDS)
-    registry.update(BLOOMBURROW_CARDS)
-    registry.update(DUSKMOURN_CARDS)
-    registry.update(FOUNDATIONS_CARDS)
-    registry.update(AETHERDRIFT_CARDS)
-    registry.update(TARKIR_DRAGONSTORM_CARDS)
-
-    # Universes Beyond
-    registry.update(EDGE_OF_ETERNITIES_CARDS)
-    registry.update(LORWYN_ECLIPSED_CARDS)
-    registry.update(SPIDER_MAN_CARDS)
-    registry.update(AVATAR_TLA_CARDS)
-    registry.update(FINAL_FANTASY_CARDS)
-
+    for table in _SETS:
+        registry.update(__getattr__(table))
     return registry
 
 
-# Pre-built combined registry for convenience
-ALL_CARDS = build_combined_registry()
-
-__all__ = [
-    # Test sets
-    'TEST_CARDS',
-    # MTG Standard
-    'WILDS_OF_ELDRAINE_CARDS',
-    'LOST_CAVERNS_IXALAN_CARDS',
-    'MURDERS_KARLOV_MANOR_CARDS',
-    'OUTLAWS_THUNDER_JUNCTION_CARDS',
-    'THE_BIG_SCORE_CARDS',
-    'BLOOMBURROW_CARDS',
-    'DUSKMOURN_CARDS',
-    'FOUNDATIONS_CARDS',
-    'AETHERDRIFT_CARDS',
-    'TARKIR_DRAGONSTORM_CARDS',
-    # Universes Beyond
-    'EDGE_OF_ETERNITIES_CARDS',
-    'LORWYN_ECLIPSED_CARDS',
-    'SPIDER_MAN_CARDS',
-    'AVATAR_TLA_CARDS',
-    'FINAL_FANTASY_CARDS',
-    # Combined
-    'ALL_CARDS',
-    'build_combined_registry',
-]
+def __getattr__(name: str):
+    if name == 'ALL_CARDS':
+        table = build_combined_registry()
+    elif name in _SETS:
+        table = getattr(import_module(f'.{_SETS[name]}', __name__), name)
+    else:
+        raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+    return globals().setdefault(name, table)

@@ -27,10 +27,10 @@ import { Drawer } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Settings } from "../../../../packages/shell/src/ui/Settings.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, FRAME } from "../shape.tsx";
+import { script } from "./scripted.ts";
 
 /** An element of rendered markup: its tag, its attributes, the element it stands in, its children, and its own words. */
 type El = { readonly tag: string; readonly attrs: Readonly<Record<string, string>>; readonly parent: El | null; readonly kids: El[]; text: string };
@@ -47,7 +47,8 @@ function elements(markup: string): El[] {
       continue;
     }
     if (m[1] === "/") {
-      at = at.parent ?? at;
+      // A shape's closing tag closes nothing: it was never gone into.
+      if (!VOID.has(m[2]!.toLowerCase())) at = at.parent ?? at;
       continue;
     }
     const attrs: Record<string, string> = {};

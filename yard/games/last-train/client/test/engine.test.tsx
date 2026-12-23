@@ -8,11 +8,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState, RngKey } from "../../../../packages/core/src/index.ts";
-import { SCHEMA, cloneState, contentHash, createLog, encounterKey, gameForRun, initialRun, legalAction, observe, rngKeys, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, SCHEMA, buildExampleState, cloneState, contentHash, createLog, encounterKey, gameForRun, initialRun, legalAction, observe, rngKeys, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Difficulty, Log, LogEntry } from "../../../../packages/shell/src/game.ts";
 import { makeBot, seedsOf } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
-import { game } from "../../content/index.ts";
+import { examples, game } from "../../content/index.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
 import { parsePayload, payloadOf } from "../../mechanics/train/payload.ts";
 import type { TrainRun } from "../../mechanics/types.ts";
@@ -56,8 +56,8 @@ function checkTurn(s: LtState, o: LtObs): void {
     return;
   }
   const ends = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "endTurn").map((l) => l.key as string);
-  const end = END + payloadOf({ lays: s.lays, highball: false });
-  const hb = END + payloadOf({ lays: s.lays, highball: true });
+  const end = END + payloadOf({ lays: s.lays, lever: "end" });
+  const hb = END + payloadOf({ lays: s.lays, lever: "highball" });
   expect(ends[0]).toBe(end);
   expect(ends.slice(1).every((k) => k === hb)).toBe(true);
   expect(ends.length).toBeLessThanOrEqual(2);
@@ -73,7 +73,7 @@ function checkTurn(s: LtState, o: LtObs): void {
     if (marked.has(uid)) continue;
     for (let f = 1; f <= flatcars + 1; f++) {
       const lay = { card: uid, flatcar: f };
-      const takes = !used.has(f) && coreTakes(inner, payloadOf({ lays: [...s.lays, lay], highball: false }));
+      const takes = !used.has(f) && coreTakes(inner, payloadOf({ lays: [...s.lays, lay], lever: "end" }));
       expect(offered.has(layKey(lay)), `${layKey(lay)} offered: ${offered.has(layKey(lay))}, core takes: ${takes}`).toBe(takes);
     }
   }
@@ -156,7 +156,9 @@ function botPolicy(difficulty: Difficulty): (s: LtState, o: LtObs) => readonly A
     const lay = o.legal.find((l) => l.action.t === "lay");
     if (marked.has(id) || lay === undefined) return player.next(s);
     marked.add(id);
-    return inner.screen.enc.turn % 2 === 0 ? [lay.key, liftKey((lay.action as { card: number }).card)] : [lay.key];
+    // A card laid over a loaded carriage (Swing Coupling) is coupled at once, so there is no mark to lift.
+    const swings = lay.action.t === "lay" && lay.action.swing === true;
+    return inner.screen.enc.turn % 2 === 0 && !swings ? [lay.key, liftKey((lay.action as { card: number }).card)] : [lay.key];
   };
 }
 
@@ -207,6 +209,25 @@ describe("a whole run by keys", () => {
   }
 });
 
+// Regression (a player's run, 2026-12-22): a screen reader heard "[scene/a1-close]" and the whole scene the moment the act
+// ended, before its first page. Each page says its own as it comes (pages.tsx `over`).
+describe("a scene between acts", () => {
+  it("is not told with the step that crosses into the next act", () => {
+    const at = start(seedsOf("dev", 1)[0]!, "hard").inner;
+    const options = Object.keys(game.content.relics).slice(0, 2) as never;
+    const map = at.run.map!;
+    const boss = map.stops.find((x) => x.kind === LAST_STOP)!;
+    const won: GameState = { ...at, run: { ...at.run, day: boss.row, map: { ...map, at: boss.id } }, screen: { screen: "reward", queue: [{ choice: "eliteRelic", options }], later: [], followUps: [], bossClosed: true } };
+    const a = act({ inner: won, lays: [], seam: [] }, "leaveRelic" as ActionKey);
+    expect(a.state.inner.run.act).toBe(2);
+    const told = engine.narrate(a.log, a.before, a.after).join(" ");
+    const lines = a.state.seam.flatMap((p) => p.lines.map((l) => l.says));
+    expect(lines.length).toBeGreaterThan(2);
+    for (const l of lines) expect(told).not.toContain(l);
+    for (const p of a.state.seam) expect(told).not.toContain(p.panel);
+  });
+});
+
 /** A pack's turn from `s`: the first play the pack offers, then the most cards laid in hand order on the lowest free flatcars, highballed where it can be. */
 function packTurn(s: GameState): string[] {
   const g = played(s);
@@ -226,13 +247,13 @@ function packTurn(s: GameState): string[] {
     for (let f = 1; f <= flatcars; f++) {
       if (lays.some((l) => l.flatcar === f)) continue;
       const next = [...lays, { card: h.uid as number, flatcar: f }];
-      if (coreTakes(q, payloadOf({ lays: next, highball: false }))) {
+      if (coreTakes(q, payloadOf({ lays: next, lever: "end" }))) {
         lays = next;
         break;
       }
     }
-  const hb = payloadOf({ lays, highball: true });
-  keys.push(END + (coreTakes(q, hb) ? hb : payloadOf({ lays, highball: false })));
+  const hb = payloadOf({ lays, lever: "highball" });
+  keys.push(END + (coreTakes(q, hb) ? hb : payloadOf({ lays, lever: "end" })));
   return keys;
 }
 
@@ -282,8 +303,37 @@ describe("the pack's bridge", () => {
     expect(engine.observe(entered).legal.map((l) => l.key)).toEqual(engine.observe(s).legal.map((l) => l.key));
   });
 
-  it("names a save of its own shape: core's schema, one past the bench's", () => {
-    expect(engine.schema).toBe(SCHEMA * 100 + 2);
+  it("names a save of its own shape: core's schema, past the bench's", () => {
+    expect(engine.schema).toBe(SCHEMA * 100 + 4);
+  });
+});
+
+// ---- a Coupling Rod's swap --------------------------------------------------------------------------------------------
+
+// Regression (A1 r1 integrator, from examples-train's finding 2): a swap was told by no event, so the page's fold kept
+// each car on the flatcar it was laid on while the state had moved it, and the shell's replay ended on a mismatch. The
+// fight is the rod-fires-no-rod example's: two Braces coupled, then two Coupling Rods laid behind them.
+describe("a Coupling Rod's swap on the page", () => {
+  it("folds each step's shown log to the carriages where the swaps left them, at the whistle and on the next pass", () => {
+    const ex = examples.find((e) => e.id === "rod-fires-no-rod");
+    if (ex === undefined || !("setup" in ex)) throw new Error("the example rod-activates-no-rod is gone");
+    let page: LtState = engine.pack!.enter!(buildExampleState(game, ex.setup));
+    const take = (key: string): Act => {
+      const a = act(page, key as ActionKey);
+      expect(engine.differ(a.folded, engine.present(a.state)), key).toBeNull();
+      page = a.state;
+      return a;
+    };
+    // Deck uids are 1..n in the setup's order: BraceA 1, BraceB 2, RodA 6, RodB 7.
+    take(layKey({ card: 1, flatcar: 1 }));
+    take(layKey({ card: 2, flatcar: 2 }));
+    take(`${END}1@1,2@2`);
+    take(layKey({ card: 6, flatcar: 3 }));
+    take(layKey({ card: 7, flatcar: 4 }));
+    const whistle = take(`${END}6@3,7@4`);
+    expect(whistle.shown.length).toBeGreaterThan(0);
+    // The next pass leaves RodA on 1 and RodB on 2, the Braces behind them.
+    expect(whistle.folded.cars).toEqual({ "1": 6, "2": 7, "3": 1, "4": 2 });
   });
 });
 
@@ -347,10 +397,10 @@ describe("the plan's worked encounter by the page's keys", () => {
     const marked = engine.observe(page);
     expect(marked.fight!.reserved).toBe(2);
     expect(marked.fight!.energy).toBe(1);
-    expect(marked.fight!.forecast!.map((f) => [f.at, f.card as number])).toEqual([[0, SHOVEL], [1, HAMMER]]);
+    expect(marked.fight!.end!.cars.slice(0, 2).map((w) => [w.flatcar, w.card, w.when])).toEqual([[1, SHOVEL, "laid"], [2, HAMMER, "laid"]]);
     expect(marked.legal.map((l) => l.key as string)).toContain(liftKey(SHOVEL));
-    expect(engine.name(marked, `${END}${SHOVEL}@1,${HAMMER}@2` as ActionKey)).toBe("End turn: lay Coal Shovel on flatcar 1 and Steam Hammer on flatcar 2");
-    expect(engine.name(marked, layKey({ card: SHOVEL, flatcar: 1 }))).toBe("Lay Coal Shovel on flatcar 1");
+    expect(engine.name(marked, `${END}${SHOVEL}@1,${HAMMER}@2` as ActionKey)).toBe("End turn: lay Coal Shovel on carriage 1 and Steam Hammer on carriage 2");
+    expect(engine.name(marked, layKey({ card: SHOVEL, flatcar: 1 }))).toBe("Lay Coal Shovel on carriage 1");
     expect(engine.name(marked, liftKey(SHOVEL))).toBe("Take Coal Shovel back");
     take(`play:${BR[0]}`);
     // With the Brace paid, a third lay would cost past the energy left: none is offered, and the page shows none left.

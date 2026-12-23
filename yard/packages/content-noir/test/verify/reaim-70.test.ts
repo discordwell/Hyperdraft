@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, GameState, Op } from "@yard/core";
-import { cardUid, enemyUid, observe, progressSteps, withTuning } from "@yard/core";
+import { cardId, cardUid, enemyUid, observe, progressSteps, withTuning } from "@yard/core";
 import { act, attackCard, caseOf, DUMMY, edit, enc, flatEvents, gameWith, play, POST, skill, start, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -17,13 +17,16 @@ const chosen = { sel: "chosen" } as const;
 const damage = (amount: number, times = 1): Op => ({ op: "damage", amount, times, target: chosen });
 const gate = (cond: Extract<Op, { op: "if" }>["cond"], then: Op[]): Op => ({ op: "if", cond, then, else: [] });
 
-/** By the Book, from the plan: "Deal 8 damage. If 2 or more steps are filled, deal 8 damage." */
+/** By the Book, from the plan: "Deal 8 damage. If 2 or more steps are filled, deal 8 damage again." */
 const BY_THE_BOOK: CardDef = attackCard("r70_by_the_book", ["boot", "lens", "book"], [damage(8), gate({ cond: "compare", of: { count: "filledSteps" }, atLeast: 2 }, [damage(8)])], 1);
 /** Kidney Punch, from the plan: "Deal 2 damage 3 times. If the target has 1 or more Exposed, deal 2 damage 3 times." */
 const KIDNEY_PUNCH: CardDef = attackCard("r70_kidney_punch", ["boot", "lens"], [damage(2, 3), gate({ cond: "compare", of: { count: "statusStacks", status: "exposed", target: chosen }, atLeast: 1 }, [damage(2, 3)])], 1);
 /** "Deal 3 damage 3 times. If this defeats the target, gain 4 Block.": the plan's 'If this defeats the target' on a repeat. */
 const FINISHER: CardDef = attackCard("r70_finisher", ["boot"], [damage(3, 3), gate({ cond: "targetDefeated" }, [{ op: "block", amount: 4 }])], 1);
 const FILL_TWO: CardDef = skill("r70_fill_two", ["lips"], [{ op: "fill", n: 2 }]);
+const drawing = { cost: 1, keywords: [], effect: [], passives: { triggers: [{ on: "enemyDefeated", when: null, effect: [{ op: "draw", n: 1 }] }], statics: [] } } as const;
+/** "Whenever an enemy is defeated, draw 1 card." */
+const DRAWS_ON_KILL: CardDef = { id: cardId("r70_draws_on_kill"), name: "Draws on a Kill", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["book"], base: drawing, upgraded: drawing };
 
 const cases = [
   caseOf("r70_dummy_post", { enemies: [DUMMY, POST], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] }),
@@ -39,7 +42,7 @@ const cases = [
   // A Dummy alone, and a Post the cleared room brings in.
   caseOf("r70_dummy_wave", { enemies: [DUMMY], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }], waves: [{ enemies: [{ enemy: POST, cast: null, ownStep: null }], turn: 9 }] as never }),
 ];
-const g = gameWith({ cases, cards: [BY_THE_BOOK, KIDNEY_PUNCH, FINISHER, FILL_TWO] });
+const g = gameWith({ cases, cards: [BY_THE_BOOK, KIDNEY_PUNCH, FINISHER, FILL_TWO, DRAWS_ON_KILL] });
 /** The game as the other games play rule 70: the re-aim off. */
 const off = withTuning(g, { repeatHitsRetarget: false });
 
@@ -72,12 +75,12 @@ describe("rule 70: a repeat's later hits land on the next enemy (LN447)", () => 
     expect(hpOf(play(off, filledOff, 2, 1))).toEqual([[2, 200]]);
   });
 
-  it("Double Cross: its Paired second hit lands on the next enemy once the first puts the target down", () => {
+  it("Blackjack: its later Paired hits land on the next enemy once the first puts the target down", () => {
     const paired = (game: Game) => {
-      const s = start(game, { case: "r70_dummy_post", deck: deck("double_cross") });
+      const s = start(game, { case: "r70_dummy_post", deck: deck("blackjack") });
       return edit(s, (c) => void (enc(c).piles.hand[0]!.paired = true));
     };
-    expect(hpOf(play(g, paired(g), 1, 1))).toEqual([[2, 192]]);
+    expect(hpOf(play(g, paired(g), 1, 1))).toEqual([[2, 190]]);
     expect(hpOf(play(off, paired(off), 1, 1))).toEqual([[2, 200]]);
   });
 });
@@ -121,15 +124,15 @@ describe("the hand shows the numbers the play deals (LN446)", () => {
 
   it("Sucker Punch between two Dummies: the Exposed is the target's, so the hit that moves on lands at 3, and the hand says so", () => {
     const s = start(g, { case: "r70_two_dummies", deck: deck("sucker_punch") });
-    expect(handText(g, s, 1)).toBe("Apply 1 Exposed. Deal 4 damage, then 4, then 3.");
+    expect(handText(g, s, 1)).toBe("Apply 1 Exposed. Deal 4 damage twice, then 3.");
     expect(hitsOf(g, s, 1, 1)).toEqual([[1, 4], [1, 4], [2, 3]]);
     expect(hitsOf(g, s, 1, 2)).toEqual([[2, 4], [2, 4], [1, 3]]);
   });
 
-  // The doubled pool's review (2026-12-20): beside Back Alley Rules, whose draw on the Dummy's fall meets cards nobody
-  // has seen, the part printed the target's own 4 for every hit, and the hit that moved on to the Post landed 3.
-  it("Sucker Punch beside Back Alley Rules: a hit that moves on after an unseen draw is not promised the target's Exposed", () => {
-    const s = edit(play(g, start(g, { case: "r70_dummy_post", deck: ["back_alley_rules", "sucker_punch", ...Array<string>(12).fill("duck")] }), 1), (c) => void (enc(c).player.energy = 9));
+  // The doubled pool's review (2026-12-20): beside a Habit whose draw on the Dummy's fall meets cards nobody has seen,
+  // the part printed the target's own 4 for every hit, and the hit that moved on to the Post landed 3.
+  it("Sucker Punch beside a Habit that draws on a kill: a hit that moves on after an unseen draw is not promised the target's Exposed", () => {
+    const s = edit(play(g, start(g, { case: "r70_dummy_post", deck: ["r70_draws_on_kill", "sucker_punch", ...Array<string>(12).fill("duck")] }), 1), (c) => void (enc(c).player.energy = 9));
     expect(hitsOf(g, s, 2, 1)).toEqual([[1, 4], [1, 4], [2, 3]]);
     expect(handText(g, s, 2)).toBe("Apply 1 Exposed. Deal 3 damage 3 times.");
   });
@@ -139,16 +142,13 @@ describe("the hand shows the numbers the play deals (LN446)", () => {
   it("Blackjack Paired into the wave the cleared room brings: the hand lists its hits as they land", () => {
     const s = withStatus(edit(start(g, { case: "r70_dummy_wave", deck: deck("blackjack") }), (c) => void (enc(c).piles.hand[0]!.paired = true)), 1, "exposed", 2);
     expect(hitsOf(g, s, 1, 1)).toEqual([[1, 7], [2, 5], [2, 5]]);
-    expect(handText(g, s, 1)).toBe("Pocket. Deal 7 damage. Paired: deal 7 damage, then 5, then 5 instead.");
+    expect(handText(g, s, 1)).toBe("Pocket. Deal 7 damage. Paired: deal 7 damage, then 5 twice instead.");
   });
 
-  it("By the Book and Double Cross between two Exposed Dummies: the second part's hit moves on at 12, and the hand says 12", () => {
+  it("By the Book between two Exposed Dummies: the second part's hit moves on at 12, and the hand says 12", () => {
     const exposed = (s: GameState) => withStatus(withStatus(s, 1, "exposed", 2), 2, "exposed", 2);
-    const filled = exposed(play(g, start(g, { case: "r70_steps_dummies", deck: deck("r70_fill_two", "by_the_book") }), 1));
+    const filled = exposed(play(g, start(g, { case: "r70_steps_dummies", deck: deck("r70_fill_two", "r70_by_the_book") }), 1));
     expect(hitsOf(g, filled, 2, 1)).toEqual([[1, 12], [2, 12]]);
     expect(handText(g, filled, 2)).toBe("Deal 12 damage. If 2 or more steps are filled, deal 12 damage.");
-    const paired = exposed(edit(start(g, { case: "r70_two_dummies", deck: deck("double_cross") }), (c) => void (enc(c).piles.hand[0]!.paired = true)));
-    expect(hitsOf(g, paired, 1, 1)).toEqual([[1, 12], [2, 12]]);
-    expect(handText(g, paired, 1)).toBe("Deal 12 damage. Paired: deal 12 damage again.");
   });
 });

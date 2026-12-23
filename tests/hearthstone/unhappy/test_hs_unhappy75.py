@@ -39,7 +39,7 @@ from src.cards.hearthstone.hunter import ANIMAL_COMPANION, HOUNDMASTER
 from src.cards.hearthstone.paladin import DIVINE_FAVOR, BLESSING_OF_KINGS
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
@@ -737,6 +737,7 @@ class TestAnimalCompanionAllThreeReachable:
         for seed in range(100):
             random.seed(seed)
             game, p1, p2 = new_hs_game()
+            game.state.rng_seed = seed  # the card draws from the state's RNG
 
             obj = game.create_object(
                 name=ANIMAL_COMPANION.name, owner_id=p1.id,

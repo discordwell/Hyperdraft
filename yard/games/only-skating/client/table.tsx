@@ -16,24 +16,28 @@
 // An intent is a glyph by the party's want or its act and a number; a status a chip under its owner; sentences sit
 // behind a hover (L74). Every chip's words are its own part's.
 
+import { yoursFigures } from "./yours.tsx";
 import type { CardFaceView, EncounterView, EnemyView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, CardMark, DesignBox, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { SOFT_HYPHEN, syllables } from "../../../packages/shell/src/ui/card/name.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
-import { handRow } from "../../../packages/shell/src/ui/hand.ts";
+import { roomyRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
 import { FOES } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
-import { DEBT, GOD_TRICK_OF } from "../mechanics/types.ts";
+import { DEBT, GOD_TRICK_OF, type ManagementView } from "../mechanics/types.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
-import { cardLineOf, kindOf } from "../mechanics/line/data.ts";
+import { THIRD } from "../mechanics/line/cardop.ts";
+import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.ts";
+import type { Her } from "../mechanics/line/data.ts";
 import { glanceOf } from "../mechanics/line/glance.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
-import { debtMeans, godName, owedWords } from "./offer.tsx";
+import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
+import { DEBT_MEANS, godName, owedWords } from "./offer.tsx";
 import { phoneLayoutOf } from "./phone/table.ts";
-import type { FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LayoutOf, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
-import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, pageObs, placeOfFight } from "./shape.tsx";
+import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LayoutOf, Model, PartyId, SceneOf, Seized, SetLevels, Share, Turned } from "./shape.tsx";
+import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
 import type { Span } from "./spans.ts";
 import { SPANS } from "./spans.ts";
@@ -51,6 +55,16 @@ export const END_W = 236;
 /** The slots the hand always lays, and a slot's size: a card's. */
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
+/**
+ * The most a slot grows to where the row has the room (the shell's ui/hand.ts `roomyRow`): the owner's window, 1728 by 934,
+ * stands a hand of seven at it. As tall as the band holds, a picked card raised over it included.
+ */
+export const SLOT_MOST = { w: 160, h: 186 } as const;
+/** The least size the words of a grown hand card are drawn at (Card `textLeast`): a hand is read without being pointed at. */
+export const HAND_WORDS = 14;
+/** The least a hand card's picture is tall, in design px, while its words can go down a step for it, and the size they stop at (hand-face.tsx). */
+export const PICTURE_LEAST = 47;
+export const HAND_WORDS_LEAST = 11;
 
 /** Room over the tallest head for its intent's row. */
 const INTENT_ROOM = 48;
@@ -109,6 +123,7 @@ const PARTY_SCALE: Readonly<Record<PartyId, number>> = {
   turncoats: inScuffs(1.72),
   seers: inScuffs(1.12),
   collectors: inScuffs(1.47),
+  undercity: inScuffs(1.4),
 };
 /** A foe the look sizes apart from its party (client/skin/pictures.ts `heights`). */
 const FOE_SCALE: Readonly<Record<string, number>> = {
@@ -119,6 +134,13 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
   swarm_mother: inScuffs(1.1),
   shrine_walker: inScuffs(1.6),
   marshal: inScuffs(1.12),
+  many: inScuffs(1.42),
+  handful: inScuffs(0.5),
+  bedtime: inScuffs(1.5),
+  quiet: inScuffs(1.5),
+  inspector: inScuffs(1.36),
+  lost: inScuffs(1.1),
+  old_no: inScuffs(2.05),
 };
 
 /** A foe's height in Scuffs: the look's size for it, else its party's. */
@@ -381,7 +403,7 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
       };
     }),
     line: { x: EDGE, y: plateY + PLATE_H + UNDER.line, w: Math.round(W * LINE_TO) - EDGE, h: LINE_H },
-    hand: { x: COUNTERS_W, y: bandTop + 14, w: W - COUNTERS_W - END_W, h: SLOT.h + 8 },
+    hand: { x: COUNTERS_W, y: bandTop + 6, w: W - COUNTERS_W - END_W, h: SLOT_MOST.h + 8 },
     counters: { x: 0, y: bandTop, w: COUNTERS_W, h: BAND_H },
     endColumn: { x: W - END_W, y: bandTop, w: END_W, h: BAND_H },
   } satisfies FightLayout;
@@ -408,9 +430,10 @@ export const saidUnder = (r: Rect, n: number): Rect => (n === 0 ? r : { ...r, y:
 
 /**
  * The hand's slots for a hand of `n`, inside the layout's `hand` (at least SLOTS, so the hand stands the same each turn):
- * side by side while they fit, else fanned, each card but the last drawn by its spine (the shell's ui/hand.ts).
+ * side by side while they fit, as large as the row has room for, else fanned, each card but the last drawn by its spine
+ * (the shell's ui/hand.ts).
  */
-export const slotsOf = (l: FightLayout, n: number): readonly HandSlot[] => handRow(n, l.hand.w, SLOT, SLOT.gap, SLOTS, { wholeLeast: CARD_W_LEAST });
+export const slotsOf = (l: FightLayout, n: number): readonly HandSlot[] => roomyRow(n, l.hand.w, SLOT, SLOT_MOST, SLOT.gap, SLOTS, { wholeLeast: CARD_W_LEAST });
 
 /**
  * A hand card's least width side by side: the widest word of a card's name in the pool ("Boardslide", 61.4 px at the
@@ -499,6 +522,12 @@ export const placeOf = (l: FightLayout, uid: number): FightLayout["foes"][number
   return f;
 };
 
+/** Where the words over a foe that fell stand: `up` of his height over his feet; he keeps his place, standing or not. */
+export const overFallen = (l: FightLayout, fallen: Fallen | null, up: number): { readonly x: number; readonly y: number } => {
+  const f = l.foes.find((x) => x.uid === fallen?.uid);
+  return f === undefined ? { x: 0, y: 0 } : { x: f.feet.x, y: f.feet.y - up * f.height };
+};
+
 /** The gods whose blessings she holds, in `KINDS` order: each changes her body once (packet section 5; `heroArt`). */
 export const godsHeld = (gods: Pick<Gods, "places">): Kind[] => KINDS.filter((k) => gods.places.some((p) => p.blessing?.god === k));
 
@@ -506,6 +535,12 @@ export const godsHeld = (gods: Pick<Gods, "places">): Kind[] => KINDS.filter((k)
  * What the stage stands now (shape.tsx `SceneOf`): Scuff and each foe the presented view still shows, where the layout
  * puts them, on the place's plate; Scuff drawn with the changes of the gods whose blessings she holds (`heroArt`).
  */
+/** The Bailiffs on her side as the page stands: those the page knows, then those come over in the step being replayed. */
+const yoursNow = (m: Model): readonly Turned[] => {
+  const known = mechOf(pageObs(m))?.debt.yours ?? [];
+  return [...known, ...(m.turned ?? []).filter((t) => !known.some((k) => k.id === t.id))];
+};
+
 export const sceneOf: SceneOf = (m, box) => {
   const o = pageObs(m);
   const enc = laidFoes(m);
@@ -526,6 +561,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const art = look.figureArt(e.enemy as string);
         return { id: FIG.foe(f.uid), art, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...lifts(art) };
       }),
+      ...yoursFigures(yoursNow(m), l, look.figureArt),
     ],
     acting: null,
     bandTop: l.bandTop,
@@ -535,7 +571,7 @@ export const sceneOf: SceneOf = (m, box) => {
 // ---- the hand -----------------------------------------------------------------------------------------------------------
 
 /** A card in the hand as the page draws it: its face, and whether it can be played now. */
-export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean };
+export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean; readonly health?: number };
 
 /**
  * The hand and its piles as the replay has folded them (the presented view): a card leaves the hand when its discard
@@ -560,11 +596,22 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   });
   const inPlay = (v?.habits ?? []).flatMap((uid) => {
     const f = faces.get(uid as unknown as number);
-    return f === undefined ? [] : [faceOf(f)];
+    return f === undefined ? [] : [counting(faceOf(f), mechOf(m.shown ?? m.obs)?.line.tricksThisTurn ?? 0)];
   });
   // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
   if (v === null || v.turn === 0) return { hand, draw: null, discard: null, inPlay };
   return { hand, draw: v.unseen.length, discard: v.discard.length, inPlay };
+}
+
+/**
+ * A Style in play that waits for a turn's third trick says how far along the turn is, "Quick Feet 2/3". Regression
+ * (2026-12-22): a hand trick, a flip and two plain cards went by and Quick Feet did nothing, for a plain card is no
+ * trick, and nothing on the screen said so.
+ */
+function counting(f: CardFace, tricks: number): CardFace {
+  const def = game.content.cards[f.id as keyof typeof game.content.cards];
+  if (def === undefined || !(cardFxOf(def)?.fx.flat() ?? []).some((x) => x.on === "third")) return f;
+  return { ...f, title: `${f.title}${f.upgraded ? "+" : ""} ${tricks % THIRD}/${THIRD}`, upgraded: false };
 }
 
 /** A card's line data, or null where it has none or the line cannot read it yet. */
@@ -579,7 +626,7 @@ function lineOf(def: Parameters<typeof cardLineOf>[1]): ReturnType<typeof cardLi
 /**
  * A card's glyph on its face (LN617: a kind has one symbol everywhere): a trick's kind, the kind its card is filed under;
  * a card of no kind by what it does: the guard where it gives Block, a draw where it draws, the gods' crack where it opens
- * a debt (the codex arm's Call cards, the Oathless's Sign Here), else the plain card's mark; Junk its own. T7 r2
+ * a debt (the Oathless's Sign Here), else the plain card's mark; Junk its own. T7 r2
  * (looker-rules 6, first-timer 10): every card that is no trick wore the Block shield, so Sign Here, which leaves the
  * deck once played, looked like Brace, which stays.
  */
@@ -601,16 +648,28 @@ export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
  * on the first row what it puts on the line, as the line's own sticker of it reads; under it its Block, its cards and
  * its energy, and "…" where there is more to it than these say.
  */
-export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier">): readonly (readonly CardMark[])[] {
+export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier">, her?: Her, uid?: number): readonly (readonly CardMark[])[] {
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
   if (def === undefined) return [[{ glyph: cardGlyph(c) }]];
-  const g = glanceOf(game, def, c.tier);
+  const g = glanceOf(game, def, c.tier, her, uid);
   const kinds = g.line?.symbols ?? [];
-  const icons: CardMark[] = kinds.length > 0 ? kinds.map((k) => ({ glyph: kindGlyph(k) })) : g.line !== null ? [{ glyph: "plain" }] : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
+  // Past four symbols, as many of each kind: each kind once and how many times ("Say Your Prayers+", eight).
+  const each = [...new Set(kinds)];
+  const times = kinds.length / Math.max(1, each.length);
+  const many = kinds.length > 4 && each.every((k) => kinds.filter((x) => x === k).length === times);
+  // Three of a kind or more are said once and counted, so a phone's spine has room left for the picture.
+  const counted = (k: Kind): CardMark[] => {
+    const n = kinds.filter((x) => x === k).length;
+    return n > 2 ? [{ glyph: kindGlyph(k) }, { text: `×${n}` }] : Array.from({ length: n }, () => ({ glyph: kindGlyph(k) }));
+  };
+  const icons: CardMark[] = many ? [...each.map((k) => ({ glyph: kindGlyph(k) })), { text: `×${times}` }] : kinds.length > 0 ? each.flatMap(counted) : g.line !== null ? [{ glyph: "plain" }] : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
   const line = [...icons, ...(g.line !== null && g.line.points > 0 ? [{ text: `+${g.line.points}` }] : [])];
   const some = (glyph: GlyphName, n: number): CardMark[] => (n > 0 ? [{ glyph, text: String(n) }] : []);
-  const beside = [...some("guard", g.block), ...some("draw", g.draw), ...some("energy", g.energy), ...(g.more ? [{ text: "…" }] : [])];
-  return [line, beside].filter((row) => row.length > 0);
+  const rows = [line, [...some("guard", g.block), ...some("draw", g.draw), ...some("energy", g.energy)]].filter((row) => row.length > 0);
+  if (!g.more) return rows;
+  // The "…" stands on the last number, where there is one: a row of its own took the picture's room.
+  const last = rows.at(-1)?.at(-1);
+  return last?.text === undefined ? [...rows, [{ text: "…" }]] : [...rows.slice(0, -1), [...rows.at(-1)!.slice(0, -1), { ...last, text: `${last.text}…` }]];
 }
 
 /** A card's kind tag on its face: `style` for one that stays in play, `trick` for a card that prints a symbol, `plain` for one of the line's that prints none, else its type. */
@@ -627,7 +686,7 @@ export function faceKind(c: Pick<CardFaceView, "type" | "card">): string {
  * `tierMark` says: by the game's word in the title, or by its "+" marks, the last of them the frame's own mark. Its
  * picture is the art run's where one is painted (look's `cardArt`), else its kind's glyph.
  */
-export const faceOf: FaceOf = (c, uid = c.uid ?? 0) => {
+export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?: Her): ReturnType<FaceOf> => {
   const { word, plus } = c.tierMark;
   const face = {
     uid,
@@ -639,8 +698,8 @@ export const faceOf: FaceOf = (c, uid = c.uid ?? 0) => {
     rarity: c.rarity,
     art: look.cardArt(c.card as string),
     glyph: cardGlyph(c),
-    marks: cardMarks(c),
-    cost: c.cost,
+    marks: cardMarks(c, her, uid),
+    cost: costShown(game.content.cards[c.card as keyof typeof game.content.cards], c.tier, c.cost, her),
     upgraded: plus > 0,
   } satisfies CardFace;
   VIEW_OF.set(face, c);
@@ -681,16 +740,26 @@ export function statusChips(s: Statuses): StatusChip[] {
   });
 }
 
-/** The debts as her plate's chip: one crack, edged violet, with the count (the packet's section 4), and what a debt means in the arm. */
+/** The debts as her plate's chip: one crack, edged violet, with the count (the packet's section 4), and what a debt means. */
 export function debtChip(gods: Gods): StatusChip | null {
   const n = gods.owed.length;
   if (n === 0) return null;
   // The cold read (T7 r1 fixer, 2026-12-15): said as a person says it, each part of it one plain step.
-  return { glyph: "debt", n, tip: `You owe the dark gods ${n === 1 ? "one debt" : `${n} debts`}. ${owedWords(gods)} ${debtMeans(gods.arm)}` };
+  return { glyph: "debt", n, tip: `You owe the dark gods ${n === 1 ? "one debt" : `${n} debts`}. ${owedWords(gods)} ${DEBT_MEANS}` };
 }
 
 /** A foe's name as the fight shows it, by uid. */
 const nameIn = (enc: EncounterView, uid: number): string => enc.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
+
+/** What the undercity's people are doing to her, as marks of hers (line/habits.ts `managementNow`). */
+export function managementChips(v: ManagementView): StatusChip[] {
+  return [
+    ...(v.worms > 0 ? [{ glyph: "worms", n: v.worms, tip: `Worms in your bearings: ${v.worms === 1 ? "one spin" : `${v.worms} spins`} of each landing ${v.worms === 1 ? "counts" : "count"} for nothing. Beat what they came from.` }] : []),
+    ...(v.hush === null ? [] : [{ glyph: "hush", n: v.hush.nth, tip: `Shh: ${v.hush.next ? "your next trick scores nothing." : `trick number ${v.hush.nth} each turn scores nothing.`}` }]),
+    ...(v.long === null ? [] : [{ glyph: "long", n: v.long.left, tip: `Too long: ${longSays(v.long)}` }]),
+    ...(v.sign === null ? [] : [{ glyph: `no-${v.sign.kind}`, n: v.sign.hits, tip: `NO ${KIND_WORD[v.sign.kind].many.toUpperCase()}. Each one you play hits you for ${v.sign.hits}.` }]),
+  ];
+}
 
 /** Her marks as chips under her plate (the line's `marks`): Grabbed, Roped, Whistled, and the Bought's mark on her next landing. */
 export function markChips(mech: FightMech | null, enc: EncounterView): StatusChip[] {
@@ -699,11 +768,12 @@ export function markChips(mech: FightMech | null, enc: EncounterView): StatusChi
   const on = (glyph: GlyphName, tip: string): StatusChip => ({ glyph, n: 1, tip, shown: "none" });
   return [
     // Each chip says its name first, so its line does not (the cold read: "Whistled. Whistled: ...").
-    ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You can't ride, and you can land only on him.`)]),
+    ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You land only on him, until he falls or you ride on: that tears you loose, for ${mech.line.tearGrip} Grip or a wipe-out.`)]),
     ...(m.roped ? [on("roped", "You can't play grinds this turn.")] : []),
     ...(m.whistled ? [on("whistled", "You can't ride this turn.")] : []),
     ...(m.marked ? [on("marked", "Your next landing is a fifth smaller.")] : []),
     ...(m.heckled ? [on("heckled", `A trick of the same kind as the one before it scores nothing this turn.${mech.line.stale === null ? "" : ` Your last was a ${KIND_WORD[mech.line.stale].one}.`}`)] : []),
+    ...managementChips(mech.line.management),
   ];
 }
 
@@ -761,7 +831,14 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
   const framed = (mech?.line.cards ?? []).filter((c) => c.framed === (e.uid as number));
   const held = seized.filter((x) => x.by === (e.uid as number));
   const god = phone ? null : bailiffGod(e.enemy as string);
+  const seen = mech?.line.management.seen.find((x) => x.uid === (e.uid as number));
+  const fat = mech?.line.management.fat.find((x) => x.uid === (e.uid as number));
+  const up = mech?.line.management.getsUp.find((x) => x.uid === (e.uid as number));
   return [
+    // A boss's rule stands on his plate from the first turn (line/habits.ts).
+    ...(seen === undefined ? [] : [{ glyph: "seen", n: seen.best, tip: `A landing no bigger than your best on him does half.${seen.best === 0 ? "" : ` Your best is ${seen.best}.`}` }]),
+    ...(fat === undefined ? [] : [{ glyph: "fat", n: fat.per, tip: `Every ${fat.per} health a landing takes off him hits you for 1. Block stops it.` }]),
+    ...(up === undefined ? [] : [{ glyph: "gets_up", n: up.with, tip: getsUpSays(`${up.with} health`, mech?.line.board?.on !== "encore") }]),
     ...(held.length === 0 ? [] : [{ glyph: "seized", n: held.length, tip: `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
     ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `Has ${framed.map((c) => `${c.name} (${c.points})`).join(", ")} in a frame. Land on it, or beat it, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
     ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god) }]),
@@ -805,9 +882,12 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   wages: "wages",
   heckle: "heckled",
   frame: "framed",
+  aim: "aim",
+  collect: "collect",
+  pocket: "hook",
 };
 /** The words whose number a player reads on the chip: how much, how many tricks, the points the net waits for. The rest are a glyph alone. */
-export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "net", "fee", "sand", "penance", "load", "squeeze", "wages"]);
+export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "net", "fee", "sand", "penance", "load", "squeeze", "wages", "aim"]);
 
 /**
  * What a hit carries by the time it lands, which its number counts: the Ridden a ride would stamp on it (the pack's
@@ -853,7 +933,7 @@ export function traitWords(e: Pick<EnemyView, "traits">): string {
 }
 
 /** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'; a hit's with the foe's traits after it. */
-function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = ""): IntentChip {
+function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = "", spare = 0): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
@@ -881,24 +961,37 @@ function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = ""):
     case "junk":
       return { glyph: "junk", n: null, times: 1, tip: said(`puts ${p.name} in your ${p.to === "discard" ? "discard pile" : "draw pile"}`) };
     case "mech":
+      // The Block she would have to spare if she rode on now is the number on the chip that takes it.
+      if (p.ev === "collect") return { glyph: "collect", n: spare > 0 ? spare : null, times: 1, tip: `${said(p.text)}${spare > 0 ? ` Ride on now, and that's ${spare}.` : ""}` };
       return { glyph: MECH_GLYPH[p.ev] ?? "unknown", n: MECH_NUMBERED.has(p.ev) ? p.n : null, times: 1, tip: said(p.text) };
     default:
       return { glyph: "unknown", n: null, times: 1, tip: i.text };
   }
 }
 
+/** Beside a hit that grows by itself: what it will be the next time, unless something is done about it. */
+const growsChip = (g: FightMech["line"]["grows"][number], times: number): IntentChip => ({
+  glyph: "grows",
+  n: g.to,
+  times,
+  tip: `Harder every ${g.every ? "turn" : "time"}: ${g.to} next.`,
+});
+
 /**
  * A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp while it is hidden (the
  * Forewarned on a ridden line, or every intent hidden). Null for a foe with none. The facts give the same chips as the
  * state's (facts.tsx `figures`), so the held glyph is the drawn one.
  */
-export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden">): Intent | null {
+export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">): Intent | null {
   if (enc.intentsHidden || e.intentHidden === true) return { chips: [], unread: true };
   if (e.intent === null) return null;
   const party = partyOf(e.enemy as string);
   const i = e.intent;
   const traits = traitWords(e);
-  const chips = i.parts.map((p) => chipOf(p, i, party, traits));
+  const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collected ?? 0;
+  const grows = (enc.mech as Partial<FightMech> | undefined)?.line?.grows?.find((g) => g.uid === (e.uid as number));
+  const first = i.parts.findIndex((p) => p.part === "hit");
+  const chips = i.parts.flatMap((p, k) => [chipOf(p, i, party, traits, spare), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])]);
   // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
   // and each chip says so, so it is not read as this turn's hit (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 10).
   if (!e.justIn) return { chips, unread: false };

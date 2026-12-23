@@ -9,13 +9,15 @@ import type { Statuses, TraitView } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { ReactNode } from "react";
 import { skin } from "../shared/theme/skin.ts";
-import { STATUS_SYMBOL, words } from "../shared/theme/symbols.ts";
+import { STATUS_SYMBOL, SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
 import type { PartAttrs } from "../shared/ui/Sym.tsx";
 import { STATUS_CHIP_H, StatusChip, Sym, TraitChip } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { TERMS, termPage } from "../shared/wiki/terms.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { blockTip, statusKind } from "./chips.ts";
+import type { EncounterModel } from "./model.ts";
 
 /** A plate's look by the skin: B's bare plate stands on the picture; A's is its paper panel (skin.ts `parts.plates`). */
 export const bare = skin.parts.plates === "bare";
@@ -58,8 +60,9 @@ export function HpNumbers(props: { readonly hp: number; readonly max: number; re
 }
 
 /** Block's shield with its number on it, at the bar's left (ui-v2 D6). `attr` is its read-back attribute. */
-export function BlockShield(props: { readonly n: number; readonly u: number; readonly attr: "data-block" | "data-enemy-block"; readonly reduced: boolean }) {
-  const tip = useTip(blockTip(props.n), { reduced: props.reduced });
+export function BlockShield(props: { readonly n: number; readonly u: number; readonly attr: "data-block" | "data-enemy-block"; readonly reduced: boolean; readonly m: EncounterModel }) {
+  const room = props.m.enc.mech?.["case"] as { readonly now?: { readonly blockStays?: boolean } } | null | undefined;
+  const tip = useTip(room?.now?.blockStays === true ? { title: `Block ${props.n}`, line: `Stops the next ${props.n} damage. In here it stays until something hits it.` } : blockTip(props.n), { reduced: props.reduced });
   // On a phone the shield is pressed as a tap's size (it is positioned already; verify r1: 22 by 24).
   const pad = useTapPad(true);
   return (
@@ -75,15 +78,18 @@ export function BlockShield(props: { readonly n: number; readonly u: number; rea
 
 /** Rule 76's kept Exposed, as the tooltip says it (gameplay-client-asks.md, EnemyView.exposedFresh). */
 export const EXPOSED_FRESH_LINE = "Lasts through your next turn.";
+/** One just in sits the coming enemy turn out, and the loss as it starts with it (rule 54). */
+export const NOT_YET_BLEEDING = "It just came in, so it starts losing HP next turn.";
 
 /**
  * One status chip with its tooltip; a ghost is a play preview's count after the card (SPEC §6.4), dashed. `fresh`:
  * Exposed put on since the enemies' statuses last dropped, which loses no stack this enemy turn (rule 76; the owner,
  * BRIEF 5.8: "the giving one, Expose, that ends after the turn ends, is fairly weak"): a next-turn mark on the chip.
  */
-function StatusPart(props: { readonly status: (typeof STATUSES)[number]; readonly n: number; readonly ghost: boolean; readonly u: number; readonly reduced: boolean; readonly fresh?: boolean }) {
+function StatusPart(props: { readonly status: (typeof STATUSES)[number]; readonly n: number; readonly ghost: boolean; readonly u: number; readonly reduced: boolean; readonly fresh?: boolean; readonly justIn?: boolean }) {
   const fresh = props.fresh === true && !props.ghost;
-  const base = words(STATUS_SYMBOL[props.status], { n: props.n });
+  const said = words(STATUS_SYMBOL[props.status], { n: props.n });
+  const base = props.justIn === true && props.status === "bleeding" ? { ...said, line: `${said.line} ${NOT_YET_BLEEDING}` } : said;
   const tip = useTip(fresh ? { ...base, line: `${base.line} ${EXPOSED_FRESH_LINE}` } : base, { reduced: props.reduced });
   const attrs: PartAttrs = props.ghost ? { ...tip, "data-ghost-status": props.status, "data-preview": "true" } : { ...tip, "data-status": props.status, ...(fresh ? { "data-fresh": "true" } : {}) };
   return (
@@ -97,13 +103,13 @@ function StatusPart(props: { readonly status: (typeof STATUSES)[number]; readonl
 /** Rule 188: an enemy's trait in its status row (Her Mark 4b, K5), from turn 1: its glyph, its name and meaning the tooltip. */
 function TraitPart(props: { readonly trait: TraitView; readonly u: number; readonly reduced: boolean }) {
   const t = props.trait;
-  const tip = useTip({ title: t.name, line: t.says }, { reduced: props.reduced });
-  return <TraitChip id={t.id} label={`${t.name}. ${t.says}`} scale={props.u} attrs={tip} />;
+  const tip = useTip({ title: t.name, line: t.says, page: termPage(TERMS.byId.has(t.id) ? t.id : "trait") }, { reduced: props.reduced });
+  return <TraitChip id={t.id} {...(t.n === undefined ? {} : { n: t.n })} label={`${t.name}. ${t.says}`} scale={props.u} attrs={tip} />;
 }
 
 /** A chip of the status row that is not a status (the Drunk chip, Reeling, the next turn's marks) with its tooltip. */
 export function RowChip(props: { readonly sym: Parameters<typeof Sym>[0]["name"]; readonly n: number | string | null; readonly kind: "hurt" | "help" | "board"; readonly tip: TipWords; readonly u: number; readonly reduced: boolean; readonly ghost?: boolean; readonly attrs?: PartAttrs; readonly children?: ReactNode }) {
-  const tip = useTip(props.tip, { reduced: props.reduced });
+  const tip = useTip({ page: SYMBOL_PAGE[props.sym], ...props.tip }, { reduced: props.reduced });
   return (
     <StatusChip sym={props.sym} n={props.n ?? ""} kind={props.kind} ghost={props.ghost === true} label={`${props.tip.title}. ${props.tip.line}`} scale={props.u} attrs={{ ...tip, ...props.attrs }}>
       {props.children}
@@ -115,7 +121,7 @@ export function RowChip(props: { readonly sym: Parameters<typeof Sym>[0]["name"]
  * The status row (ui-v2 D6): each status now with its count, and, with `ghost`, a play preview's count beside the
  * chip it changes. `extra` follows (Augie's Drunk chip and marks).
  */
-export function StatusRow(props: { readonly statuses: Statuses; readonly ghost?: Partial<Statuses> | null; readonly u: number; readonly reduced: boolean; readonly extra?: ReactNode; readonly exposedFresh?: boolean; readonly traits?: readonly TraitView[] }) {
+export function StatusRow(props: { readonly statuses: Statuses; readonly ghost?: Partial<Statuses> | null; readonly u: number; readonly reduced: boolean; readonly extra?: ReactNode; readonly exposedFresh?: boolean; readonly justIn?: boolean; readonly traits?: readonly TraitView[] }) {
   const ghost = props.ghost ?? {};
   return (
     <span data-status-row="true" style={{ display: "flex", flexWrap: "wrap", gap: 4 * props.u, minHeight: STATUS_CHIP_H * props.u, alignItems: "center" }}>
@@ -126,7 +132,7 @@ export function StatusRow(props: { readonly statuses: Statuses; readonly ghost?:
         const now = props.statuses[s];
         const then = ghost[s];
         return [
-          ...(now > 0 ? [<StatusPart key={s} status={s} n={now} ghost={false} u={props.u} reduced={props.reduced} fresh={s === "exposed" && props.exposedFresh === true} />] : []),
+          ...(now > 0 ? [<StatusPart key={s} status={s} n={now} ghost={false} u={props.u} reduced={props.reduced} fresh={s === "exposed" && props.exposedFresh === true} justIn={props.justIn === true} />] : []),
           ...(then !== undefined && then !== now ? [<StatusPart key={`${s}-ghost`} status={s} n={then} ghost u={props.u} reduced={props.reduced} />] : []),
         ];
       })}

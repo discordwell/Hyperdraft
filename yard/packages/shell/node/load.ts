@@ -4,6 +4,7 @@
 // Its views are never drawn here; only `engine` is read.
 
 import { join } from "node:path";
+import type { Plugin } from "vite";
 import type { Manifest } from "../../core/node/manifest.ts";
 import { clientOf, gameIds, readManifest } from "../../core/node/manifest.ts";
 import type { Engine, GameShape } from "../src/engine.ts";
@@ -26,20 +27,37 @@ export async function loadShellClient(m: Manifest): Promise<ShellClient> {
 }
 
 /**
+ * As `loadShellClient`, with the part the client makes its drawings with already here (game.ts `ArtTable.part`): vite's
+ * runner imports nothing more once it has given its module, so a part fetched later never comes and every drawing is empty.
+ */
+export async function loadDrawingClient(m: Manifest): Promise<ShellClient> {
+  return (await importShellClient(m, true)).client;
+}
+
+/** The id a client is loaded under with its drawings' part (`loadDrawingClient`). */
+const DRAWS = "virtual:yard-client-draws";
+
+/**
  * The game's client module as `loadShellClient` loads it, and the files it was loaded from: the module itself and every
  * module it imports that vite loaded (a package's own, which vite leaves to Node, are not among them).
  */
-async function importShellClient(m: Manifest): Promise<{ readonly client: ShellClient; readonly files: readonly string[] }> {
+async function importShellClient(m: Manifest, draws = false): Promise<{ readonly client: ShellClient; readonly files: readonly string[] }> {
   const c = clientOf(m);
   if (c?.kind !== "shell") throw new Error(`${m.id}'s client is not a module the shell draws`);
   const { runnerImport } = await import("vite");
   const module = join(m.root, c.module);
-  const r = await runnerImport<{ readonly default: ShellClient }>(module, {
+  const entry = {
+    name: "yard-client-draws",
+    enforce: "pre" as const,
+    resolveId: (id: string) => (id === DRAWS ? `\0${DRAWS}` : null),
+    load: (id: string) => (id === `\0${DRAWS}` ? `import client from ${JSON.stringify(module)};\nawait client.art.part?.want();\nexport default client;\n` : null),
+  };
+  const r = await runnerImport<{ readonly default: ShellClient }>(draws ? DRAWS : module, {
     root: SHELL,
     configFile: false,
     logLevel: "error",
     // As the build (vite.config.ts): the client plays the pack its manifest names.
-    plugins: [yardPack(module, m)],
+    plugins: [...(draws ? [entry] : []), yardPack(module, m)],
     // As the build (vite.config.ts): one copy of React whoever imports it, and the manifest's words.
     resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
     define: {
@@ -81,9 +99,10 @@ const WITH = "virtual:yard-client-with";
  * module graph, as the build would load the client: its pack the manifest's, one React for both, the manifest's words.
  * What reads a game's pages in Node (the harness's page checks, which draw them through the shell's own Page) takes the
  * client and its own module from here, so the two share one React. `C`: the client's type as the caller reads it (the
- * whole `GameClient` needs the DOM's types, which a Node project of the loader's has not).
+ * whole `GameClient` needs the DOM's types, which a Node project of the loader's has not). `plugins`: vite's, for a
+ * reader that marks the modules as they load.
  */
-export async function loadClientWith<T, C extends ShellClient = ShellClient, A = never>(m: Manifest, other: string, also?: string): Promise<{ readonly client: C; readonly other: T; readonly also: A | null }> {
+export async function loadClientWith<T, C extends ShellClient = ShellClient, A = never>(m: Manifest, other: string, also?: string, plugins: readonly Plugin[] = []): Promise<{ readonly client: C; readonly other: T; readonly also: A | null }> {
   const c = clientOf(m);
   if (c?.kind !== "shell") throw new Error(`${m.id}'s client is not a module the shell draws`);
   const { runnerImport } = await import("vite");
@@ -99,7 +118,7 @@ export async function loadClientWith<T, C extends ShellClient = ShellClient, A =
     root: SHELL,
     configFile: false,
     logLevel: "error",
-    plugins: [entry, yardPack(module, m)],
+    plugins: [entry, yardPack(module, m), ...plugins],
     resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
     define: {
       "import.meta.env.VITE_YARD_GAME": JSON.stringify(m.id),

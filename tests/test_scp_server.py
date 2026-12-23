@@ -6,7 +6,8 @@ SCPModeAdapter.setup_game → get_client_state → handle_action. Asserts:
   2. get_client_state serializes a `scp` payload with me/opponent + the viewer's own hand.
   3. FOG OF WAR: the Insurgency viewer's payload redacts the Foundation's face-down cards —
      the real card name never appears in that JSON blob, but advancement 'heat' does.
-  4. A human SCP_PLAY action succeeds, and SCP_END_TURN drives the AI's turn without error.
+  4. A human SCP_PLAY action succeeds, and SCP_END_TURN answers at once; the AI's turn then runs
+     as a task (``bot_turn``) without error and passes the turn back.
 
 Run: HYPERDRAFT_STRICT=1 PYTHONPATH=. python3 -m pytest tests/test_scp_server.py -q
 """
@@ -26,6 +27,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
 from src.server.models import CreateMatchRequest, PlayerActionRequest  # noqa: E402
+from src.server.modes.scp import bot_turn  # noqa: E402
 from src.server.routes import match as match_routes  # noqa: E402
 from src.server.routes.match import create_match  # noqa: E402
 from src.server.session import session_manager  # noqa: E402
@@ -105,6 +107,7 @@ def test_scp_match_setup_and_fog_of_war():
             action_type="SCP_END_TURN", player_id=human_id,
         ))
         assert ok, f"SCP_END_TURN failed: {msg}"
+        await bot_turn(session)
         # Control returns to the human (Foundation) for their next turn, unless the
         # game ended (it won't this early).
         st2 = session.get_client_state(human_id)
@@ -289,7 +292,7 @@ def test_insurgency_view_redacts_facedown_central_layers():
 
 
 def test_spectator_view_populates_both_seats():
-    """Regression (review finding): _serialize_scp_state with no viewer (spectator /
+    """Regression (review finding): SCPModeAdapter.client_fields with no viewer (spectator /
     replay frames) must show the Foundation's perspective with both seats + central
     layer stacks — it previously returned me/opponent=None, blanking the SCPBoard."""
     async def _run():
@@ -304,7 +307,9 @@ def test_spectator_view_populates_both_seats():
         random.seed(2024)
         await session.mode_adapter.setup_game(session)
 
-        spec = session._serialize_scp_state(session.game.state, None)  # no viewer
+        from src.server.modes import get_server_mode_adapter
+
+        spec = get_server_mode_adapter("scp").client_fields(session, session.game.state, None)["scp"]  # no viewer
         assert spec["me"] is not None and spec["opponent"] is not None, \
             "spectator/replay must see both seats, not a blank board"
         assert spec["me"]["faction"] == "foundation"

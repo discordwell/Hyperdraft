@@ -39,16 +39,24 @@ import type { CaseData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX, thingId } from "../keys.ts";
 import type { ActThreeThingKey } from "./things.ts";
-import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, actThreeThingId } from "./things.ts";
+import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, actThreeFirst, actThreeThingId, actThreeWaits } from "./things.ts";
+import { ACT_ONE_THINGS, actOneThingId } from "../act1/things.ts";
+import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
+import { windUpIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
+import type { OneHandRoom } from "../one-hand.ts";
+import { oneHandData } from "../one-hand.ts";
 
 // ---- the things and the people ---------------------------------------------------------------------------------------
 
-/** A thing of the act: one of its own kinds (act3/things.ts). */
-export type Foe = ActThreeThingKey;
-export const foeId = actThreeThingId;
-export const foeName = (k: Foe): string => ACT_THREE_THINGS[k].name;
+/**
+ * A thing of the act: one of its own kinds (act3/things.ts), or one of another act's: Office Security, who is at the
+ * gatehouse too, and the Thing in the Old Wing, which is up the watchtower.
+ */
+export type Foe = ActThreeThingKey | "security" | "old_wing";
+export const foeId = (k: Foe): EnemyId => (k === "security" ? actTwoThingId(k) : k === "old_wing" ? actOneThingId(k) : actThreeThingId(k));
+export const foeName = (k: Foe): string => (k === "security" ? ACT_TWO_THINGS[k] : k === "old_wing" ? ACT_ONE_THINGS[k] : ACT_THREE_THINGS[k]).name;
 
 /** A person of the bible's cast as the content names them: `beast_<role>` (content/map.ts's keys, kept). */
 const personOf = (role: string): PersonId => personId(`${PREFIX}${role.replace(/-/g, "_")}`);
@@ -95,10 +103,28 @@ export type Piece = {
   readonly kind: PieceKind;
   /** The first wave, front first: on the board from the first turn. */
   readonly things: NonEmpty<Foe>;
+  /**
+   * Only so many of them, from the front, hit on turn one: each other waits that turn, its next hit over its head, and then
+   * goes its own way (things.ts `actThreeWaits`). 2026-12-22: the act's two first rooms opened on 15 and 21, two of its Hard
+   * rooms on 20 and Over the Fence on 18, which no hand could stop.
+   */
+  readonly hitFirst?: 1 | 2;
+  /**
+   * How many turns each of them waits so before its own order, front first, where they do not all begin on turn two. Act 1's
+   * thing winds up in its one and then strikes for both its first moves, as it does there (content/things.ts `windUpOf`).
+   */
+  readonly waits?: readonly (0 | 1 | 2)[];
+  /**
+   * For two of a kind: the first makes its first move twice, and the second starts a move ahead in its order (core
+   * `EnemySlot.skip`), so one hits on turn one and both on turn two.
+   */
+  readonly twoOnTwo?: true;
   /** The waves after it, "in order": each comes in by its way once the room is clear. */
   readonly then?: readonly { readonly things: NonEmpty<Foe>; readonly via: Way }[];
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly Foe[];
+  /** The room is one hand long, and which of them it is (content/one-hand.ts). */
+  readonly oneHand?: OneHandRoom;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
   /** The things its boss or elite calls in, each once a fight (mechanics/types.ts `CaseData.calls`). */
@@ -108,69 +134,92 @@ export type Piece = {
 /** Ruth, behind him at the picture's left: she walks with him through the yard (story 7.3). */
 const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
 
-/** The ways the later waves come in by: the fence's top wire, a floodlight pole, the kennel run, the drain grate, the gatehouse door, the gate itself. */
-const FENCE: Way = { id: wayId("fence"), at: { x: 0.92, lift: 0.2 } };
+/** The ways the later waves come in by: a floodlight pole, the kennel run, the drain grate, the gatehouse door, the gate itself. */
 const POLE_TOP: Way = { id: wayId("pole_top"), at: { x: 0.85, lift: 0.3 } };
 const RUN: Way = { id: wayId("kennel_run"), at: 0.9 };
 const GRATE: Way = { id: wayId("grate"), at: 0.8 };
 const GATEHOUSE_DOOR: Way = { id: wayId("gatehouse_door"), at: 0.9 };
 const QUEUE: Way = { id: wayId("queue"), at: 0.95 };
 
-/** Act 3's pieces, in the bible's order. A piece's own row is the bible's day less one (`ACT_THREE.caseRows`). */
+/**
+ * Act 3's pieces, in the bible's order. 2026-12-22, with a question on every common thing (mechanics/cage/foes): the
+ * drains, the gatehouse, the Extra Dog, the middle room and the flagpole have company chosen for what the things ask
+ * together. A piece's own row is the bible's day less one (`ACT_THREE.caseRows`).
+ *
+ * LIGHTER, 2026-12-22: what a room costs is to come from its rule and not from its company. On Hard this act's plain
+ * fights took 14 health each where they had taken 8, the Queue 27. Each room below that names this lost one thing or one
+ * wave. The same decks and shuffles, 60 health at the door, a cheap search, health lost before and after: the Queue 43 and
+ * 25, Over the Fence 37 and 15, the Floodlights 36 and 18, the Kennels 30 and 14, the Gatehouse 29 and 8, First One Out 25
+ * and 17, the Flagpole 25 and 21, the Extra Dog 23 and 12 (5 to 11 fights each).
+ */
 export const ACT_THREE_PIECES: readonly Piece[] = [
   // The cold opens, one a run: the yard at night, the first fight. Together.
   // "Three of the Site's dogs are loose in the yard."
-  { key: "a3_dogs", scene: "a3-first-dogs", kind: "open", things: ["kennel_dog", "kennel_dog", "kennel_dog"], people: [RUTH_BEHIND] },
+  { key: "a3_dogs", scene: "a3-first-dogs", kind: "open", things: ["kennel_dog", "kennel_dog", "kennel_dog"], hitFirst: 1, people: [RUTH_BEHIND] },
   // "Things are coming up under the loading dock's shutters."
-  { key: "a3_dock", scene: "a3-first-dock", kind: "open", things: ["crawler", "crawler", "crawler"], people: [RUTH_BEHIND] },
+  { key: "a3_dock", scene: "a3-first-dock", kind: "open", things: ["crawler", "crawler", "crawler"], hitFirst: 1, people: [RUTH_BEHIND] },
 
-  // Row 2. Two walkers on the wire and a crawler under it; the third walker steps over once they are in.
-  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "crawler", "fence_walker"], then: [{ things: ["fence_walker"], via: FENCE }], people: [RUTH_BEHIND] },
+  // Row 2. Two walkers on the wire. 2026-12-22 (`LIGHTER`): no crawler under it and no third walker after them. Both in the
+  // cage push 20, past the lowest wall that holds one, so the wall is asked of a walker shut in alone.
+  // 2026-12-22, later: the second waited on turn one, and they hit for 9, 9 and 14, one at a time. That cost the
+  // strongest test player 4 health, too little for this act. Now the second opens with a leg up while the first steps over twice:
+  // 9, then 23, the 14 of it seen from turn one, then 9, then 14.
+  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], twoOnTwo: true, people: [RUTH_BEHIND] },
   // Row 2: the Radio Room (an Unknown room): a guard at the set, and something in the static, hiding.
   { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["gate_guard", "crawler"], hides: ["crawler"], people: [RUTH_BEHIND] },
+  // Row 2, one hand long (content/one-hand.ts): four asleep by the kennels' bowls.
+  { key: "a3_bowls", scene: "a3-bowls", kind: "odd", oneHand: "feeding", things: ["crawler", "kennel_dog", "storm_arm", "fence_walker"], people: [RUTH_BEHIND] },
+  // Row 2, one hand long: three asleep on what the gate took off people.
+  { key: "a3_kept", scene: "a3-kept", kind: "odd", oneHand: "lost", things: ["crawler", "kennel_dog", "gate_guard"], people: [RUTH_BEHIND] },
 
-  // Row 3. Three car-sized moths at the lights, a fourth off the top of the pole.
-  { key: "a3_floodlights", scene: "a3-floodlights", kind: "fight", things: ["big_moth", "big_moth", "big_moth"], then: [{ things: ["big_moth"], via: POLE_TOP }], people: [RUTH_BEHIND] },
-  // The tracking dogs: three out, two more down the run. He counts them back in, and there is one too many.
-  { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN }], people: [RUTH_BEHIND] },
+  // Row 3. Two car-sized moths at the lights, then one more off the pole (`LIGHTER`: three at once before).
+  { key: "a3_floodlights", scene: "a3-floodlights", kind: "fight", things: ["big_moth", "big_moth"], then: [{ things: ["big_moth"], via: POLE_TOP }], people: [RUTH_BEHIND] },
+  // The tracking dogs: two out, two more down the run (`LIGHTER`: three and two before). He counts them back in, and there
+  // is one too many.
+  { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN }], people: [RUTH_BEHIND] },
+  // One hand long (content/one-more.ts): three in the van's open cage already, two asleep against its wheels.
+  { key: "a3_more", scene: "a3-more", kind: "odd", oneHand: "more", things: ["kennel_dog", "crawler", "big_moth", "crawler", "storm_arm"], people: [RUTH_BEHIND] },
 
-  // Row 4. Arms up out of the drain, two more up the grate.
-  { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["storm_arm", "storm_arm", "storm_arm"], then: [{ things: ["storm_arm", "crawler"], via: GRATE }], people: [RUTH_BEHIND] },
-  // The last guards, a fourth out of the gatehouse door.
-  { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "fight", things: ["gate_guard", "gate_guard", "gate_guard"], then: [{ things: ["gate_guard"], via: GATEHOUSE_DOOR }], people: [RUTH_BEHIND] },
+  // Row 4. Two arms up out of the drain and a crawler between them, then one more crawler up the grate. 2026-12-22: no arm
+  // with that one, for the Floodlights' reason: over six turns and 38 health, with the arms' rule or without it. With no
+  // second wave it was over in two turns for grown Hard decks; the crawler makes it three, at no more health.
+  // 2026-12-22, later: all three hit from turn one, 17 and then 32, and no player had a hand for both and the bars. One more
+  // hits each turn now, 6, 17 and 20: on the same boards the room costs 12 health on Hard where it cost 25.
+  { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["storm_arm", "crawler", "storm_arm"], waits: [0, 1, 2], then: [{ things: ["crawler"], via: GRATE }], people: [RUTH_BEHIND] },
+  // One of the last guards and a dog, then one with a net out of the gatehouse door: Office Security, for nobody else in
+  // Act 3 asks anything of a deck that draws or keeps its cards. 2026-12-22 (`LIGHTER`): one guard in front, not two.
+  { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "fight", things: ["gate_guard", "kennel_dog"], then: [{ things: ["security"], via: GATEHOUSE_DOOR }], people: [RUTH_BEHIND] },
   // Hard, the one before the middle room (A4 r3, LN703, LN729, LN730: the bible's row 4, one row before the middle's 5):
   // SCP-079 in the gatehouse cupboard, and the crawlers it let up through every hatch it opened.
-  { key: "a3_machine_room", scene: "a3-machine-room", kind: "hard", things: ["scp_079", "crawler", "crawler"], people: [RUTH_BEHIND] },
+  { key: "a3_machine_room", scene: "a3-machine-room", kind: "hard", things: ["scp_079", "crawler", "crawler"], hitFirst: 2, people: [RUTH_BEHIND] },
 
-  // Row 5. The extra dog, after the kennels: two dogs sit with it, a third comes down the run.
-  { key: "a3_extra_dog", scene: "a3-extra-dog", kind: "fight", things: ["extra_dog", "kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog"], via: RUN }], people: [RUTH_BEHIND] },
-  // The Old Watchtower (an Unknown room): a moth at the dark searchlight, a walker on the fence beside it.
-  { key: "a3_watchtower", scene: "a3-watchtower", kind: "odd", things: ["big_moth", "fence_walker"], people: [RUTH_BEHIND] },
+  // Row 5. The extra dog, after the kennels: one dog sits with it (`LIGHTER`: two before), and no more come, for it gets up
+  // when it is alone.
+  { key: "a3_extra_dog", scene: "a3-extra-dog", kind: "fight", things: ["extra_dog", "kennel_dog"], people: [RUTH_BEHIND] },
+  // The Old Watchtower (an Unknown room): the Thing in the Old Wing up its stairs, and a crawler under its door. Only bars
+  // that stood before this turn hold the one, and with more than 1 to spare the other slips out, so turn one asks how tall
+  // a wall to leave standing for tomorrow. 2026-12-22: it was a moth and a walker, 15 in hits on turn one and nothing to
+  // decide. On the same 77 boards of Hard runs with 45 health or more it costs 12 health for 8, and 25 in 100 pay nothing
+  // for 35. With the moth beside the old one it cost 19, and up to 68: both push at a wall that took a day to put up.
+  { key: "a3_watchtower", scene: "a3-watchtower", kind: "odd", things: ["old_wing", "crawler"], waits: [1, 0], people: [RUTH_BEHIND] },
 
-  // Row 6: the middle room, on the road outside the gate: the big one, and the moths it put the street lights out for.
-  { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "big_moth", "big_moth"], people: [RUTH_BEHIND] },
-  // The flagpole: the thing at the top, moths round the lights, one more off the pole once they are in.
-  { key: "a3_pole", scene: "a3-pole", kind: "fight", things: ["pole", "big_moth", "big_moth"], then: [{ things: ["big_moth"], via: POLE_TOP }], people: [RUTH_BEHIND] },
+  // Row 6: the middle room, on the road outside the gate: the big one with a moth. 2026-12-22 (`LIGHTER`): no second moth
+  // after them; its rule is met in the first turns.
+  { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "big_moth"], people: [RUTH_BEHIND] },
+  // The flagpole: the thing at the top and a moth round the lights. 2026-12-22 (`LIGHTER`): no second moth off the pole.
+  { key: "a3_pole", scene: "a3-pole", kind: "fight", things: ["pole", "big_moth"], people: [RUTH_BEHIND] },
 
   // Row 7. Hard, after the middle (A4 r3, LN703): SCP-035 on the gatehouse desk; its opener puts it on a guard, then on
-  // another, each called in once.
-  { key: "a3_mask", scene: "a3-mask", kind: "hard", things: ["scp_035"], calls: ["gate_guard", "gate_guard"], people: [RUTH_BEHIND] },
+  // another, and on a third since 2026-12-22, each called in once.
+  { key: "a3_mask", scene: "a3-mask", kind: "hard", things: ["scp_035"], calls: ["gate_guard", "gate_guard", "gate_guard"], people: [RUTH_BEHIND] },
 
-  // Row 8. Hard, the last (A4 r3, LN703: SCP-682 late, never in Act 1): SCP-682 out by the kennels, two dogs with it.
-  { key: "a3_reptile", scene: "a3-reptile", kind: "hard", things: ["scp_682", "crawler", "crawler"], people: [RUTH_BEHIND] },
+  // Row 8. Hard, the last (A4 r3, LN703: SCP-682 late, never in Act 1): SCP-682 out by the kennels, two crawlers with it.
+  { key: "a3_reptile", scene: "a3-reptile", kind: "hard", things: ["scp_682", "crawler", "crawler"], hitFirst: 2, people: [RUTH_BEHIND] },
 
-  // Row 10: the last guard post, the queue at the gate: three at the front, two more, then the last one.
-  {
-    key: "a3_queue",
-    scene: "a3-late",
-    kind: "post",
-    things: ["gate_guard", "kennel_dog", "fence_walker"],
-    then: [
-      { things: ["storm_arm", "big_moth"], via: QUEUE },
-      { things: ["crawler"], via: QUEUE },
-    ],
-    people: [RUTH_BEHIND],
-  },
+  // Row 10: the last guard post, the queue at the gate: two at the front, then a crawler. 2026-12-22 (`LIGHTER`): three
+  // things and two waves in place of six and three. The guard wants his bars up first and the walker wants a tall wall of them. With a
+  // storm drain arm beside the crawler, once the guard asked that, it cost 30 health and not 21 (9 to 12 Hard fights).
+  { key: "a3_queue", scene: "a3-late", kind: "post", things: ["gate_guard", "fence_walker"], then: [{ things: ["crawler"], via: QUEUE }], people: [RUTH_BEHIND] },
 
   // Row 12: the front gate. The Doorman alone (LN696); his second form lets the queue through, a guard and a walker of
   // the yard at its end; then the door of SCP-3125's room (`GATE_CHAIN`; mechanics/cage/gate.ts).
@@ -259,9 +308,16 @@ function caseOf(p: Piece): CaseDef {
   const opening = SAID_BY_ROW.includes(p.kind) ? null : his(s.opening);
   const told = toldOf(s);
   const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null });
+  const opens = (k: Foe, i: number): Partial<EnemySlot> => {
+    const turns = p.waits?.[i] ?? (i >= (p.hitFirst ?? Infinity) ? 1 : 0);
+    if (turns > 0) return { opensWith: k === "old_wing" ? windUpIds(k) : actThreeWaits(k, turns) };
+    if (p.twoOnTwo !== true) return {};
+    return i === 0 ? { opensWith: actThreeFirst(k) } : { skip: 1 };
+  };
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_THREE_STEPS.find((x) => x.piece === p.key);
   const own: CaseData = {
+    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId), 3)),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
@@ -280,7 +336,7 @@ function caseOf(p: Piece): CaseDef {
     place: { plate: `bg/case/${id}`, mirror: false, ways: [...new Map((p.then ?? []).map((w) => [w.via.id, w.via])).values()] },
     opening: opening === null ? null : { who: HERO, says: opening },
     people: p.people ?? [],
-    enemies: p.things.map(slot),
+    enemies: p.things.map((k, i): EnemySlot => ({ ...slot(k), ...opens(k, i) })),
     waves,
     scene: { name: s.title, pattern: null },
     beats: [],
@@ -316,8 +372,11 @@ const FLAGS: readonly FlagDef[] = [
     const what = foeName(p.things[0]);
     return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it waits for you with the Doorman.` };
   }),
-  { id: WON, name: "SCP-3125, out of everybody's mind", meaning: "you went into SCP-3125's room after the Doorman and lasted until the proof went out." },
-  { id: KEPT, name: "A spider entity, in a cell", meaning: "a spider entity was shut in a cell before the rest faded out of this world." },
+  // 2026-12-22, a reader of the wiki: these two stand on its open page of what a run remembers, under Act 1, since no case
+  // of an act sets them (the kit's flags page), and they told the whole of what waits behind the Doorman. So their words say
+  // only that the ending reads them.
+  { id: WON, name: "How the run ended", meaning: "the run ended another way than most, and its ending says how." },
+  { id: KEPT, name: "Who was in a cell at the end", meaning: "somebody was still in a cell as the run ended, and its ending says who." },
 ];
 
 // ---- the plan's rows -------------------------------------------------------------------------------------------------
@@ -386,7 +445,7 @@ const SCENE_SOURCES: readonly (readonly [string, Scene, readonly StoryLine[], nu
     .map((s) => [`${s.key}.after`, s, afterTheFight(s), rowOf(s) + 1] as const),
 ];
 
-const SCENES: readonly RowScene[] = SCENE_SOURCES.map(([id, s, lines, row]): RowScene => ({ id, act: 3, row, panels: panelsOf(s.key, lines) })).sort((a, b) => a.row - b.row);
+const SCENES: readonly RowScene[] = SCENE_SOURCES.map(([id, s, lines, row]): RowScene => ({ id, act: 3, row, panels: panelsOf(id, lines) })).sort((a, b) => a.row - b.row);
 
 /** The act's opening cutscene (story 8, `a3-open`): the yard at night, the gate held open; after the act's card. */
 const OPENING_LINES: readonly StoryLine[] = sceneOf("a3-open").lines ?? [];

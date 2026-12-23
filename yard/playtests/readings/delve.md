@@ -1,8 +1,11 @@
-# Delve!: the build of 22 December 2026 (08fe50136), read the same day
+# Delve!: the build of 22 December 2026, 22:42 (93216ddc5), read at 23:05
 
-- **What changed:** against this morning's build (173b6ad74) only one thing plays differently: skipping a card pays nothing again. So the 313 runs read on that build still count, and are used here beside 44 new ones.
-- **A strong player wins on Hard far more often than not.** The strongest test player won 13 of 15 runs (62 to 96 in 100), and 13 of 17 on the build before. The player with a person's habits (takes every gift and every hard fight, improves cards rather than rests) won 12 of 14: here those habits cost nothing one can see (few runs).
-- **Choosing cards well matters here,** unlike in Only Skating and Mothlight: with cards drawn at random a quick form of the same player won 52 of 161 (likely).
-- **A card nobody chose:** on the build before, taking one at random helped early (0.7 more fights won a run in Act 1) and cost something in Act 3 (0.4 fewer). Neither is sure. So a middling card seems to cost this deck something late, which is what makes skipping a real choice, but not early.
-- No kind of deck stands out over the others: lamplight, mason, cairn and edge won 12 or 13 of 20 each, quarry 8 and lode 7 (too close to call). No card of 113 is one to always take or always leave.
-- How sure: "likely" is something luck does less than once in 20 tries. A Delve! run takes the test player minutes, so there are few; the players see only what a player sees, and play the turns better than a person does at first meeting.
+- **Burst the Vein is now priced too high.** A deck built round it won 6 of 44 runs on Hard; on c1e3409a0, two builds back, the same deck on the same starts won 18. Of the runs that ended with Burst in the deck 4 of 26 won (15 of 26 before); the Lode decks without it did as before, 2 of 18 (3 of 18).
+- **It costs the deck on the road, not at the end.** An ordinary fight takes 6 health in Act 1, 17 in Act 2 and 31 in Act 3, where it took 2, 10 and 14; sixteen runs ended in ordinary fights and fourteen in hard ones (5 and 6 before). Seven ended at The Keystone, four at The Thing in the Lake.
+- **It is not the purse.** The Lode decks came to each boss with the same gold, relics and number of cards as before. What is gone is the ore itself: it goes up in the blast, so the next Burst and the other Lode cards find none to count.
+- **It is not the player's short sight.** The same deck played by the test player that also looks one turn ahead won 2 of 20; on those starts the plain one won 1.
+- **A player that chooses freely leaves Burst alone.** The strongest test player, choosing cards by trial fights, was offered it 24 times, took it once, and won 14 of 20 (48 to 85 in 100) with no Burst in any deck at the end.
+- **The King still gives a sound deck little fight.** Of 22 runs that came to him with 45 health or more he ended 3: 1 of 14 of the free players' (17 health, six or seven turns), 2 of 8 of the Lode decks'.
+- What ended the six free runs: The Shield-bearer twice, and The Foreman, The Miners, The Keystone and The King once each. An ordinary fight cost those players 4, 9 and 14 health in the three acts.
+- **What to change first:** Burst's price, to about half way back (half the ore goes up, say), and then these 44 starts again.
+- How: 84 runs on Hard by test players that see only what a player sees, in their quick form. The other five kinds of deck were not played on this build; their numbers on c1e3409a0 were Light 24 of 44, Ore (the deck above) 18, Cracks 16, Walls 13, Edges 12, Cairns 11.

@@ -21,7 +21,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createPortal } from "react-dom";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Card } from "./pictured.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TIP_PRESS_MS, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { whenHeld } from "../../../packages/shell/src/ui/hold.ts";
@@ -190,7 +190,8 @@ export const IN_THE_WAY = '[data-move-on], [data-control], [data-action-key], [d
 /** The boxes a raised face of the card in `el` stands clear of, in `host`'s design px (`k` its scale): its layer's controls and cards, never the card itself, what holds it, or the face. */
 function inTheWay(el: HTMLElement, host: HTMLElement, k: number): readonly Box[] {
   const b = host.getBoundingClientRect();
-  const layer = el.closest<HTMLElement>('[data-region^="drawer-"]') ?? host;
+  // In a drawer or a deck opened over the page, that layer's own: what lies under it is in no one's way.
+  const layer = el.closest<HTMLElement>('[data-region^="drawer-"], [data-region="take-out"]') ?? host;
   const out: Box[] = [];
   for (const e of layer.querySelectorAll<HTMLElement>(IN_THE_WAY)) {
     if (el.contains(e) || e.contains(el) || e.closest('[data-region="raised"]') !== null) continue;
@@ -245,7 +246,7 @@ function FaceDrawn(props: { readonly face: BeastFace; readonly w: number; readon
 
 /**
  * The face drawn beside its card: the card made better, with its words a tooltip, a ring of the focus ink and the
- * raised mark on a chip over its top edge, so it never reads as one more card offered or of the hand. A picture, never a
+ * raised mark on a chip that stands on its top edge, off its name (a first-time player, 2026-12-22), so it never reads as one more card offered or of the hand. A picture, never a
  * control: a press on it goes no further (React carries a portal's events to its parents: an offered card is its take
  * button), and a right-click on it shuts it.
  */
@@ -278,7 +279,7 @@ function FaceBeside(props: { readonly raised: Raised; readonly uid: number; read
       <span aria-hidden="true" style={{ position: "absolute", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", ...mark }}>
         <Glyph name="raised" size={14} />
       </span>
-      <span aria-hidden="true" data-raised-badge="" style={{ position: "absolute", left: "50%", top: -RAISED_BADGE / 2, width: RAISED_BADGE, height: RAISED_BADGE, transform: "translateX(-50%)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--focus)", pointerEvents: "none" }}>
+      <span aria-hidden="true" data-raised-badge="" style={{ position: "absolute", left: "50%", bottom: "calc(100% - 4px)", width: RAISED_BADGE, height: RAISED_BADGE, transform: "translateX(-50%)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--focus)", pointerEvents: "none" }}>
         <Glyph name="raised" size={RAISED_BADGE - 8} />
       </span>
     </div>

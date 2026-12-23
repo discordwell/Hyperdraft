@@ -166,9 +166,9 @@ describe("P-dread: each word played", () => {
     playKind(r, "under_bed", 1);
     const f0 = r.fright(1);
     playKind(r, "flicker", null);
-    expect(r.fright(1) - f0).toBe((4 + 1) * 3 + 1);
+    expect(r.fright(1) - f0).toBe(4 * 3 + 1);
     expect(creepOf(r.s, 1)).toBe(0);
-    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("Give every loose thing Creeped Out 1, then turn all Creeped Out into three times as much Fright.");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toBe("Turn all Creeped Out into three times the Fright. Put up bars for the push it drives in. Unplayed, it stays in your hand. Loud 1.");
   });
 
   // A3 r2 (judge-bold B15): what the cash-in runs in puts up bars of all its push, so the room it runs in at once has a
@@ -179,7 +179,7 @@ describe("P-dread: each word played", () => {
     playKind(r, "cold_spot", null);
     const bars = r.s.bars;
     playKind(r, "flicker", null);
-    // Each small thing: 5, then Cold Spot's 1 and Lights Flicker's 1, 3 times over now: past its nerve, so it runs in and puts up its push (its panic in it).
+    // Each small thing: 5, then Cold Spot's 1 three times over and Lights Flicker's Loud 1: at its nerve, so it runs in and puts up its push.
     expect(r.s.inCage).toEqual([1, 2]);
     const pushed = r.s.inCage.reduce((n, u) => n + kitOf(r.s, r.port, r.ctx).pushOf(r.port.things().find((x) => x.uid === u)!), 0);
     expect(r.s.bars - bars).toBe(pushed);
@@ -189,7 +189,7 @@ describe("P-dread: each word played", () => {
     applyCardEv(r.s, r.port, "scare", 40, 3, r.ctx);
     applyCardEv(r.s, r.port, "loud", 0, 3, r.ctx);
     expect([r.s.inCage, r.s.bars]).toEqual([[1, 2, 3], after]);
-    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("What this card runs in puts up bars equal to its push.");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("Put up bars for the push it drives in.");
   });
 
   // A3 r2 (judge-buildable 3.2; content.fire-census): Nightmare Fuel's stacks land every turn from the door on, so its worth
@@ -361,7 +361,7 @@ describe("P-dread: its trophies", () => {
 
   it("Creepy Doll: every thing starts the fight Creeped Out 2, which lands with the first card of turn 1", () => {
     const r = room(["creepy_doll"]);
-    at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: kitOf(r.s, r.port, r.ctx), block: [] });
+    at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: kitOf(r.s, r.port, r.ctx), block: [], ahead: 0 });
     expect([creepOf(r.s, 1), creepOf(r.s, 2)]).toEqual([DREAD_TROPHY.doll, DREAD_TROPHY.doll]);
     turnStartRules(r.s, r.port, r.ctx, 1);
     bare(r);
@@ -539,20 +539,20 @@ describe("P-dread: words and worth", () => {
   // Each card says what its words do, in its own words, at both faces (L52: the words are rendered from the effects).
   it("each card says its Dread words", () => {
     const said: Readonly<Record<keyof typeof DREAD_KINDS, readonly [string, string]>> = {
-      under_bed: ["Give a thing Creeped Out 4.", "Give a thing Creeped Out 6."],
+      under_bed: ["Give a thing Creeped Out 4. Frighten it 2.", "Give a thing Creeped Out 4. Frighten it 1 for each Creeped Out on it."],
       cold_spot: ["Give every loose thing Creeped Out 1, and 1 more for every 2 quiet cards played before it this turn.", "Give every loose thing Creeped Out 1, and 1 more for each quiet card played before it this turn."],
       look_behind: ["Give every other loose thing Creeped Out 2.", "Give every other loose thing Creeped Out 4."],
-      overnight: ["every loose thing gains Creeped Out 1 with your first card each turn", "Give every loose thing Creeped Out 2."],
+      overnight: ["every loose thing gains Creeped Out 1 with your first card each turn", "every loose thing gains Creeped Out 1 with each of your first 2 cards each turn"],
       night_terrors: ["Double its Creeped Out.", "Give a thing Creeped Out 4."],
-      flicker: ["then turn all Creeped Out into three times as much Fright.", "then turn all Creeped Out into four times as much Fright."],
+      flicker: ["Turn all Creeped Out into three times the Fright.", "Turn all Creeped Out into four times the Fright."],
       boo: ["Frighten it by twice its Creeped Out.", "Frighten it by three times its Creeped Out."],
-      ghost_story: ["equal to half its Fright", "equal to three quarters of its Fright"],
+      ghost_story: ["Each gains Creeped Out equal to half its Fright", "Each gains Creeped Out equal to three quarters of its Fright"],
       monster_vents: ["Give a thing Creeped Out 3.", "Give a thing Creeped Out 5."],
       under_covers: ["Gain Block equal to half the Creeped Out on every loose thing, added up.", "three quarters of the Creeped Out on every loose thing"],
       across_hall: ["Copy half its Creeped Out onto every other loose thing.", "Copy three quarters of its Creeped Out"],
-      contagious: ["each thing that runs in copies all its Creeped Out onto every loose thing", "each thing that runs in copies one and a half times its Creeped Out onto every loose thing"],
+      contagious: ["what runs in copies all its Creeped Out onto every loose thing. Each gains 1 now.", "what runs in copies one and a half times its Creeped Out onto every loose thing"],
       nightmare_fuel: ["each door that shuts gives every loose thing Creeped Out 2", "Creeped Out 3"],
-      double_feature: ["the Creeped Out on every loose thing frightens it once more each turn", "Give every loose thing Creeped Out 3."],
+      double_feature: ["all Creeped Out lands once more each turn", "Give every loose thing Creeped Out 3."],
     };
     for (const [k, [base, better]] of Object.entries(said)) {
       expect(text(k as KindKey, 0), k).toContain(base);
@@ -593,7 +593,7 @@ describe("P-dread: the route's spike", () => {
     expect(r.fright(1) - f0).toBe(23);
     const f1 = r.fright(1);
     playKind(r, "flicker", null);
-    expect(r.fright(1) - f1).toBe((23 + 1) * 3 + 1);
+    expect(r.fright(1) - f1).toBe(23 * 3 + 1);
   });
 });
 

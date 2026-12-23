@@ -19,23 +19,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
+from importlib import import_module
 from typing import Any, Callable, Optional
-
-from src.cards import ALL_CARDS as MTG_CARDS
-from src.cards.cats.CATS import ALL_CARDS as _CATS_LIST
-# CATS exports a list (one CardDefinition per row in CATS.csv); the registry
-# wants a name→def dict like every other engine. Normalize at import time so
-# deckbuilder routes (which call `.items()`) don't trip on the list.
-CATS_CARDS: dict[str, Any] = {c.name: c for c in _CATS_LIST}
-from src.cards.clankers.CLAN import CLAN_CARDS
-from src.cards.finance import FINANCE_CARDS
-from src.cards.hearthstone import ALL_CARDS as HS_CARDS_LIST
-from src.cards.minecraft import MINECRAFT_CARDS
-from src.cards.scp import ALL_CARDS as _SCP_LIST
-# Deckbuilder pools are name-keyed dicts; the scp pool ships as a flat list.
-SCP_CARDS = {c.name: c for c in _SCP_LIST}
-from src.cards.pokemon.sv_starter import SV_STARTER_CARDS as POKEMON_CARDS
-from src.cards.yugioh import ALL_YGO_CARDS as YGO_CARDS
 
 from src.engine.types import CardDefinition, CardType
 
@@ -80,29 +66,30 @@ def normalize_game(game: Optional[str]) -> str:
 # Card-pool dispatch
 # ---------------------------------------------------------------------------
 
-def _hs_pool_dict() -> dict[str, CardDefinition]:
-    """Hearthstone ALL_CARDS is a list — collapse to name-keyed dict.
-    Duplicates (same name across class lists) win in last-seen order."""
-    return {c.name: c for c in HS_CARDS_LIST}
-
-
-_POOLS: dict[str, Callable[[], dict[str, CardDefinition]]] = {
-    "mtg": lambda: MTG_CARDS,
-    "finance": lambda: FINANCE_CARDS,
-    "minecraft": lambda: MINECRAFT_CARDS,
-    "pokemon": lambda: POKEMON_CARDS,
-    "yugioh": lambda: YGO_CARDS,
-    "hearthstone": _hs_pool_dict,
-    "scp": lambda: SCP_CARDS,
-    "cats": lambda: CATS_CARDS,
-    "clankers": lambda: CLAN_CARDS,
+# Where each game's cards are: a table by name, or a list of cards (where two share a name, the later one is kept).
+_POOLS: dict[str, tuple[str, str]] = {
+    "mtg": ("src.cards", "ALL_CARDS"),
+    "finance": ("src.cards.finance", "FINANCE_CARDS"),
+    "minecraft": ("src.cards.minecraft", "MINECRAFT_CARDS"),
+    "pokemon": ("src.cards.pokemon.sv_starter", "SV_STARTER_CARDS"),
+    "yugioh": ("src.cards.yugioh", "ALL_YGO_CARDS"),
+    "hearthstone": ("src.cards.hearthstone", "ALL_CARDS"),
+    "scp": ("src.cards.scp", "ALL_CARDS"),
+    "cats": ("src.cards.cats.CATS", "ALL_CARDS"),
+    "clankers": ("src.cards.clankers.CLAN", "CLAN_CARDS"),
 }
 
 
+@lru_cache(maxsize=None)
+def _pool(game: str) -> dict[str, CardDefinition]:
+    module, table = _POOLS[game]
+    cards = getattr(import_module(module), table)
+    return cards if isinstance(cards, dict) else {card.name: card for card in cards}
+
+
 def get_card_pool(game: str) -> dict[str, CardDefinition]:
-    """Return the canonical card pool for a game (name → CardDefinition)."""
-    g = normalize_game(game)
-    return _POOLS[g]()
+    """A game's cards by name. They are read when somebody first asks for them."""
+    return _pool(normalize_game(game))
 
 
 # ---------------------------------------------------------------------------
@@ -189,12 +176,12 @@ def _pokemon_extras(card_def: CardDefinition) -> dict[str, Any]:
 
 def _yugioh_extras(card_def: CardDefinition) -> dict[str, Any]:
     return {
-        "attribute": getattr(card_def, "ygo_attribute", None),
-        "monster_type": getattr(card_def, "ygo_type", None),
-        "level": getattr(card_def, "ygo_level", None),
-        "atk": getattr(card_def, "ygo_atk", None),
-        "def": getattr(card_def, "ygo_def", None),
-        "spell_trap_kind": getattr(card_def, "ygo_spell_trap_kind", None),
+        "attribute": card_def.attribute,
+        "monster_type": card_def.ygo_monster_type,
+        "level": card_def.level,
+        "atk": card_def.atk,
+        "def": card_def.def_val,
+        "spell_trap_kind": card_def.ygo_spell_type or card_def.ygo_trap_type,
     }
 
 
@@ -354,7 +341,7 @@ def _hs_cost(card_def: CardDefinition) -> int:
 
 def _ygo_level(card_def: CardDefinition) -> int:
     """For YGO, "cost" is meaningless — sort by level/rank instead."""
-    return int(getattr(card_def, "ygo_level", 0) or 0)
+    return int(card_def.level or 0)
 
 
 def _pkm_cost(card_def: CardDefinition) -> int:
@@ -535,7 +522,7 @@ def compute_stats(game: str, mainboard: list[dict], sideboard: list[dict]) -> di
                 extras["energy_card_count"] += qty
 
         if g == "yugioh":
-            attr = getattr(card_def, "ygo_attribute", None)
+            attr = card_def.attribute
             if attr:
                 extras["attribute_distribution"][attr] = extras["attribute_distribution"].get(attr, 0) + qty
             type_names = {t.name for t in chars.types}

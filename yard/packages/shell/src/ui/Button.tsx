@@ -23,9 +23,10 @@ export function ActionButton(props: {
   /**
    * A tooltip's handlers (Tip.tsx): what the control does, in the game's words. Absent, its tooltip is the engine's own
    * name for the action (a disabled control's, the reason it gives), so no control the shell draws for an action stands
-   * with none (ask T7-tip-every-control).
+   * with none (ask T7-tip-every-control). Null: the game says it its own way, beside the pointer or in the control, and
+   * the control has no tooltip at all.
    */
-  readonly tip?: TipProps | undefined;
+  readonly tip?: TipProps | null | undefined;
   /** A control that moves the game on (END TURN, SKIP, LEAVE ...): the screen checks hold it whole on screen. */
   readonly moveOn?: string | undefined;
   /** The control's name for a gesture or a test (page.ts `data-control`). */
@@ -40,7 +41,7 @@ export function ActionButton(props: {
   const legal = key !== null && legalNow.some((l) => l.key === key);
   const name = key !== null && legal ? store.nameOf(key) : undefined;
   const said = useTip({ title: name ?? props.reason ?? "", line: "" });
-  const own = props.tip ?? (name !== undefined || props.reason !== undefined ? said : undefined);
+  const own = props.tip === null ? undefined : (props.tip ?? (name !== undefined || props.reason !== undefined ? said : undefined));
   // A disabled control's reason, read by a finger (touch rule 4): its native `title` and a hover never reach one. A tap
   // on it opens the control's words with the reason under them (a disabled control acts on no tap, Tip.tsx `actsOf`).
   const whyTitle = own?.["data-tip"] || (props.reason ?? "");

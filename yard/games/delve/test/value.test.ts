@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, EnemyDef, Game, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, endTurnThroughEnemyTurn, legalAction, mechValue, observe, step } from "../../../packages/core/src/index.ts";
+import { caseId, cloneState, endTurnThroughEnemyTurn, enemyId, enemyMaxHp, legalAction, mechValue, observe, step } from "../../../packages/core/src/index.ts";
 import { EVAL_WEIGHTS, encounterState, evaluate, makeBot, publicModel, simOf } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
 import { game as pack } from "../content/index.ts";
@@ -235,7 +235,8 @@ const TRACE_STARTER: readonly KindKey[] = ["pick", "pick", "mattock", "chisel", 
 /**
  * The game as the read was taken on it, at the trace's fight: A4 (2026-12-18) raised the Old Country's Mender's Hammer
  * (19 to 22) and the King's Miner's Strike and Two Blows (14 to 17, 8 to 10) by about a fifth, and the trace is a
- * position the read recorded, so it is played at the hits it had.
+ * position the read recorded, so it is played at the hits it had, and with the Mender in front, where he stood until the
+ * foes' round (2026-12-22).
  */
 function asRead(game: Game): Game {
   const amounts: Readonly<Record<string, Readonly<Record<string, number>>>> = { delve_tender: { Hammer: 19 }, delve_household: { Strike: 14, "Two Blows": 8 } };
@@ -246,7 +247,10 @@ function asRead(game: Game): Game {
     const actions = e.pattern.actions.map((a) => (byMove[a.name] === undefined ? a : { ...a, effect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: byMove[a.name]! } : op)) }));
     enemies[id] = { ...e, pattern: { ...e.pattern, actions: actions as unknown as typeof e.pattern.actions } };
   }
-  return { ...game, content: { ...game.content, enemies: enemies as Game["content"]["enemies"] } };
+  const yard = game.content.cases[fightId(18)]!;
+  const front = yard.enemies.filter((e) => e.enemy === "delve_tender");
+  const cases = { ...game.content.cases, [yard.id]: { ...yard, enemies: [...front, ...yard.enemies.filter((e) => !front.includes(e))] } };
+  return { ...game, content: { ...game.content, cases, enemies: enemies as Game["content"]["enemies"] } };
 }
 
 /** The pack at the trace, as the read had it. */
@@ -257,7 +261,8 @@ function theReadsTrace(game: Game = READ): GameState {
   const deck = [...TRACE_STARTER.map((k) => ({ card: kindId(k), upgraded: true, tier: tiers[k] ?? 1 })), { card: game.content.hardJunk, upgraded: false, tier: 0 }];
   const s = cloneState(encounterState(game, { caseId: fightId(18), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 1000024));
   const wall = sizeAt(courseTuning(game), KINDS.wall.course.wall.health, 4);
-  return position(s, game, [{ k: "wall", health: wall }, { k: "cairn" }], ["drive", "grain", "chisel", "swing"], "discard");
+  // No foe had a rule of its own then: the Mender has got nobody up (2026-12-22).
+  return edit(position(s, game, [{ k: "wall", health: wall }, { k: "cairn" }], ["drive", "grain", "chisel", "swing"], "discard"), (_es, c) => void (c.foes = {}), game);
 }
 
 /** Worn foes for the trace: the Mender, then each of the King's folk. */
@@ -467,7 +472,7 @@ describe("the cairn road at the leaf: a Cairn standing is worth what a later Dri
   }, 60_000);
 
   it("break: the deck's share read as whole whenever it holds a Drive Home, caught by the share's example", async () => {
-    const n = termsShare(await plantedValue(["  return Math.min(1, (n * handSize(c, t)) / Math.max(1, deck.length - c.built.length));", "  return 1;"]));
+    const n = termsShare(await plantedValue(["boolean): number => Math.min(1, drawn(es, c, t, pick));", "boolean): number => (drawn(es, c, t, pick) > 0 ? 1 : 0);"]));
     expect(n.bigger).toBeCloseTo(n.base, 9);
   }, 60_000);
 
@@ -542,22 +547,27 @@ const foldThenWall = (row: readonly string[]): boolean => row.includes("fold") &
 const noFold = (game: Game = pack): GameState => position(packFight(17, [...TRACE_STARTER, "wall"], 1), game, [], ["wall", "wall", "pick", "chisel"], "discard");
 
 /**
- * What the Fold's term pays past its road's bonus (the T4 r4 verifier's finding 2, break V6): the Great Tor, three
- * drystone walls standing and one block free, a wall and a stone Pick in hand; `fold` puts a Fold in the draw pile, else
- * a Brace. Once the Fold stands, a fourth wall takes its step from 3 to 6. The bonus alone pays a wall less than the Pick.
+ * What the Fold's term pays past its road's bonus (the T4 r4 verifier's finding 2, break V6): the Great Tor, two
+ * drystone walls standing and two blocks free, a wall and a Mattock in hand, which holds both; `fold` puts a Fold in the
+ * draw pile, else a Brace. Once the Fold stands, a third wall takes what it gives from 3 to 6. The bonus alone pays a
+ * wall less than the Mattock.
  */
-const fourthWall = (fold: boolean, game: Game = fixture): GameState =>
-  atTheTor([fold ? "fold" : "brace", "wall", "wall", "wall", "wall", "pick", "pick", "chisel", "mattock", "brace", "brace", "brace"], THREE_WALLS, ["wall", "pick"], null, game);
+const thirdWall = (fold: boolean, game: Game = fixture): GameState =>
+  atTheTor([fold ? "fold" : "brace", "wall", "wall", "wall", "wall", "pick", "pick", "mattock", "chisel", "brace", "brace", "brace"], THREE_WALLS.slice(1), ["wall", "mattock"], null, game);
+
+/** The same with three walls standing and one block free, a wall and a Pick in hand: the one block a card can lift walls from. */
+const lastBlock = (game: Game = fixture): GameState =>
+  atTheTor(["fold", "wall", "wall", "wall", "wall", "pick", "pick", "chisel", "mattock", "brace", "brace", "brace"], THREE_WALLS, ["wall", "pick"], null, game);
 
 /**
- * The Fold's road bonus is paid only while the deck holds a drystone wall (break V8): the Great Tor, three Hones
- * standing and one block free, the Fold and a stone Pick in hand; `wall` puts a drystone wall in the draw pile, else a
- * second Pick.
+ * The Fold's road bonus is paid only while the deck holds a drystone wall (break V8): the Great Tor, two Hones standing
+ * and two blocks free, the Fold and a Mattock in hand, which holds both; `wall` puts a drystone wall in the draw pile,
+ * else a Brace.
  */
 const foldAlone = (wall: boolean, game: Game = fixture): GameState =>
-  atTheTor(["fold", "pick", "chisel", "brace", "brace", "hone", "hone", "hone", "mattock", "swing", "grain", wall ? "wall" : "pick"], [{ k: "hone" }, { k: "hone" }, { k: "hone" }], ["fold", "pick"], null, game);
+  atTheTor(["fold", wall ? "wall" : "brace", "hone", "hone", "hone", "pick", "pick", "mattock", "chisel", "brace", "brace", "brace"], [{ k: "hone" }, { k: "hone" }], ["fold", "mattock"], null, game);
 
-describe("the mason's road at the leaf: a wall standing is worth what a Fold will add to it (rounds 5 and 6)", () => {
+describe("the mason's road at the leaf: a wall standing is worth what cards laid next to it will give it under a Fold", () => {
   it("16.0 item 8: with a Fold in the deck and one wall standing, the player builds a second wall in a fight with turns left", () => {
     expect(laid(fixture, secondWall())).toContain("wall");
   }, 60_000);
@@ -584,27 +594,39 @@ describe("the mason's road at the leaf: a wall standing is worth what a Fold wil
   }, 60_000);
 
   it("break: the road term paid for a wall whatever the deck holds (the probe's), caught by finding 7's walls", async () => {
-    const planted = await plantedLeaf(pack, ["if (kind !== undefined && onCourse(thing) && deckHolds(es, (cd) => countsKind(cd, kind))) road +=", "if (kind !== undefined && onCourse(thing)) road +="]);
+    const planted = await plantedLeaf(pack, ["if (counts && onCourse(thing) && deckHolds(es, (cd) => countsKind(cd, kind))) road +=", "if (counts && onCourse(thing)) road +="]);
     expect(laid(planted, noFold(planted))).toContain("wall");
   }, 60_000);
 
-  it("with a Fold in the deck and three walls standing, the player builds a fourth wall on the last free block over a stone Pick; with no Fold, it lays the Pick", () => {
-    expect(laid(fixture, fourthWall(true))).toEqual(["wall"]);
-    expect(laid(fixture, fourthWall(false))).toEqual(["pick"]);
+  it("with a Fold in the deck and two walls standing, the player builds a third wall over a Mattock, a block kept free beside it; with no Fold, it lays the Mattock", () => {
+    expect(laid(fixture, thirdWall(true))).toEqual(["wall"]);
+    expect(chosen(fixture, thirdWall(true))).toMatch(/@3$/);
+    expect(laid(fixture, thirdWall(false))).toEqual(["mattock"]);
   }, 60_000);
 
-  it("break: the leaf with no term for the Fold's count and its road bonus kept, caught by the Pick laid where the fourth wall goes", () => {
+  it("break: the leaf with no term for the Fold's count and its road bonus kept, caught by the Mattock laid where the third wall goes", () => {
     const planted = leafed({ ...LEAF, foldTerm: 0 }, fixture);
-    expect(laid(planted, fourthWall(true, planted))).toEqual(["pick"]);
+    expect(laid(planted, thirdWall(true, planted))).toEqual(["mattock"]);
   }, 60_000);
 
-  it("with no drystone wall in the deck, the player does not set the Fold on the last free block: it lays the Pick; with a wall in the draw pile, it sets the Fold", () => {
-    expect(laid(fixture, foldAlone(false))).toEqual(["pick"]);
+  // 2026-12-22: under the Fold a wall hits only for what a card laid next to it gives it. The player filled the course
+  // with walls, and they hit for nothing.
+  it("with three walls standing, the player keeps the last free block for the hand: it lays the Pick there, not a fourth wall", () => {
+    expect(laid(fixture, lastBlock())).toEqual(["pick"]);
+  }, 60_000);
+
+  it("break: walls paid as if a card could always be laid beside them, caught by the fourth wall on the last block", async () => {
+    const planted = await plantedLeaf(fixture, ["(n, w) => n + freeBeside(r.c, w)", "(n) => n + 2"], ["isOtherWall(d) && freeBeside(c, thing) > 0", "isOtherWall(d)"]);
+    expect(laid(planted, lastBlock(planted))).toEqual(["wall"]);
+  }, 60_000);
+
+  it("with no drystone wall in the deck, the player does not set the Fold: it lays the Mattock; with a wall in the draw pile, it sets the Fold", () => {
+    expect(laid(fixture, foldAlone(false))).toEqual(["mattock"]);
     expect(laid(fixture, foldAlone(true))).toEqual(["fold"]);
   }, 60_000);
 
-  it("break: the Fold's road bonus paid with no wall in the deck, caught by the Fold set where the Pick goes", async () => {
-    const planted = await plantedLeaf(fixture, ["if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, (cd) => cd.feeds === fed.count)) {", "if (fed !== undefined && !foldPaid && onCourse(thing)) {"]);
+  it("break: the Fold's road bonus paid with no wall in the deck, caught by the Fold set where the Mattock goes", async () => {
+    const planted = await plantedLeaf(fixture, ["onCourse(thing) && deckHolds(es, isOtherWall) && givenAt(r) > 0) {", "onCourse(thing) && givenAt(r) > 0) {"]);
     expect(laid(planted, foldAlone(false, planted))).toEqual(["fold"]);
   }, 60_000);
 });
@@ -664,7 +686,7 @@ describe("the smith's road at the leaf: a Temper standing is worth the edges it 
     const planted = await plantedLeaf(
       fixture,
       ["const draws = drawShare(es, c, t, temperCounts);", "const draws = 1;"],
-      ['if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, temperCounts) && temperRoom(thing, c) > 0)', 'if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && temperRoom(thing, c) > 0)'],
+      ['if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, temperCounts) && temperRoom(thing, c, nextAlone(thing)) > 0)', 'if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && temperRoom(thing, c, nextAlone(thing)) > 0)'],
     );
     expect(laid(planted, noneCounted(planted))).toContain("temper");
   }, 60_000);
@@ -710,8 +732,8 @@ const BESIDE_WORTH_NOTHING: readonly [string, string] = [
 ];
 /** Break V16's light: since A2 (2026-12-12) a light is priced once, foe by foe (`lightWorth`); beside the course, nothing. */
 const BESIDE_LIGHT_NOTHING: readonly [string, string] = [
-  "if (!c.litAlways && c.built.some((x) => isLight(data(x.card))))",
-  "if (!c.litAlways && c.built.some((x) => x.at >= 0 && isLight(data(x.card))))",
+  "if (!c.litAlways && c.built.some((x) => isLight(data(x.card)) && x.dark !== true))",
+  "if (!c.litAlways && c.built.some((x) => x.at >= 0 && isLight(data(x.card)) && x.dark !== true))",
 ];
 /** Break V15: the leaf bills a thing beside the course for a block it does not hold. */
 const BESIDE_BILLED: readonly [string, string] = ["return y - thing.width * FOE_HP * r.b.m;", "return y - Math.max(1, thing.width) * FOE_HP * r.b.m;"];
@@ -766,6 +788,18 @@ describe("the wave at the leaf: a written wave still to come is priced as its fo
     const after = read(work(s, row, atLeaf).state, atLeaf);
     expect(after.enc.waves[0]!.came).toBe(1);
   }, 60_000);
+
+  // 2026-12-22: priced at Regular's health on Hard, the wave cost more in the room than to come once Hard's foes held
+  // twice as much, and the player stood twelve turns with Picks in hand before a Crawler at 4 health.
+  it("a wave to come is priced at the health its foes will have on the run's own difficulty", () => {
+    for (const difficulty of ["regular", "hard"] as const) {
+      const s = encounterState(pack, { caseId: caseId("delve_a2_lamp"), difficulty, soured: false, deck: [{ card: kindId("brace"), upgraded: true }], relics: [], flags: [], hp: 70 }, 1);
+      const [es, c] = [read(s, pack), courseIn(s, pack)];
+      const crawler = enemyMaxHp(pack, s.run, pack.content.enemies[enemyId("delve_crawler")]!);
+      const one = courseValue(es, c, 1, { ...LEAF, waveTerm: 0 }) - courseValue(es, c);
+      expect(one, difficulty).toBeCloseTo(EVAL_WEIGHTS.enemyHp * crawler + EVAL_WEIGHTS.enemyAlive, 9);
+    }
+  });
 
   // A4 r1 (the integrator, 2026-12-18): the pack states the chassis's roomWaves as well (test/room-waves.test.ts), which
   // prices the same wave at the chassis's leaf; the leaf blind to the wave has neither.

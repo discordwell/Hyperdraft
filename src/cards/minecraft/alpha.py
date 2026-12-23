@@ -7,8 +7,12 @@ Card model:
     - Actions resolve from hand to graveyard.
 
 Available card hooks (all optional, attached via _attach):
-    mc_keywords          set of: aerial, climb, siege, ranged, haste
+    mc_keywords          printed set of: aerial, climb, siege, ranged, reach, infect
+                         (grants go on the object; read with mc.mc_keywords_of)
     mc_on_play(obj, state, target_id)            -> list[Event]
+    mc_target       = mc.TargetRule | None   what the play names as its target
+                      (mc.target_choices lists it); _attach copies it from
+                      mc_on_play's own rule (mc.targets)
     mc_on_attack(obj, state, target_id)          -> list[Event]
     mc_on_block(obj, state, attacker_id)         -> list[Event]
     mc_on_death(obj, state)                      -> list[Event]
@@ -18,8 +22,9 @@ Available card hooks (all optional, attached via _attach):
     mc_turn_draw   = int                         applied on turn start
     mc_mining_bonus = dict | str                 extra mining yield
     mc_tool_slot    = "weapon" | "armor" | "tool"
-    mc_attack       = int    (Avatar damage when this weapon is equipped)
-    mc_armor        = int    (description-only for now)
+    mc_attack       = int    (printed avatar damage with this weapon; the weapon
+                              object's power modifiers add to it)
+    mc_armor        = int    (damage to the avatar is lowered by this while equipped)
 """
 
 from __future__ import annotations
@@ -30,11 +35,20 @@ from src.engine.types import (
     CardType,
     Event,
     EventType,
-    GameObject,
-    GameState,
     ZoneType,
 )
 from src.engine import minecraft as mc
+from .effects import (
+    aoe_enemy_mobs,
+    damage_attacker,
+    damage_opponent,
+    damage_target,
+    draw,
+    explore_free,
+    gain,
+    heal,
+    summon_token,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -50,6 +64,8 @@ def _attach(card: CardDefinition, **attrs) -> CardDefinition:
         if value is None:
             continue
         setattr(card, key, value)
+        if key == "mc_on_play":
+            card.mc_target = getattr(value, "mc_target", None)
     return card
 
 
@@ -182,72 +198,8 @@ def make_action(name: str, cost: dict[str, int], text: str, effect):
 
 
 # ---------------------------------------------------------------------------
-# Effect helpers — used to build interesting on_play / on_block / on_death etc.
+# Alpha's own effect helpers (the shared ones are in effects.py)
 # ---------------------------------------------------------------------------
-
-def _opponent(state: GameState, controller: str):
-    return next((pid for pid in state.players if pid != controller and not state.players[pid].has_lost), None)
-
-
-def _gain(materials: dict[str, int]):
-    def effect(obj, state, target_id=None):
-        return [mc.gain_materials(state, obj.controller, materials)]
-    return effect
-
-
-def _draw(count: int):
-    def effect(obj, state, target_id=None):
-        return [Event(type=EventType.DRAW, payload={"player": obj.controller, "count": count}, source=obj.id)]
-    return effect
-
-
-def _damage_target(amount: int):
-    """Action damage: hit `target_id` if given (already resolved by play_card),
-    else hit a frontmost-on-any-column or the avatar."""
-    def effect(obj, state, target_id=None):
-        target = target_id
-        opponent = _opponent(state, obj.controller)
-        if not target and opponent:
-            for column in range(mc.GRID_SIZE):
-                front = mc.column_target(state, opponent, column)
-                if front:
-                    target = front
-                    break
-            target = target or opponent
-        if not target:
-            return []
-        return [Event(type=EventType.DAMAGE, payload={"target": target, "amount": amount, "source": obj.id}, source=obj.id)]
-    return effect
-
-
-def _damage_then_destroy_block(amount: int):
-    def effect(obj, state, target_id=None):
-        events = _damage_target(amount)(obj, state, target_id)
-        # If the resolved target is a Block, ALSO destroy it outright.
-        if events:
-            payload = events[0].payload
-            tgt_obj = state.objects.get(payload.get("target"))
-            if tgt_obj and CardType.MC_BLOCK in tgt_obj.characteristics.types:
-                events.append(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": tgt_obj.id, "reason": "tnt"}, source=obj.id))
-        return events
-    return effect
-
-
-def _summon_token(name: str, attack: int, health: int, subtypes=None, on_death=None):
-    def effect(obj, state, target_id=None):
-        ev = mc.make_minecraft_token(name, obj.controller, attack, health, set(subtypes or {"Mob"}))
-        if on_death:
-            ev.payload["token"]["on_death"] = on_death
-        return [ev]
-    return effect
-
-
-def _heal_avatar(amount: int):
-    def effect(obj, state, target_id=None):
-        # Pipeline LIFE_CHANGE handler applies the delta and respects life_cap.
-        return [Event(type=EventType.LIFE_CHANGE, payload={"player": obj.controller, "amount": amount}, source=obj.id)]
-    return effect
-
 
 def _untap_workers(count: int):
     def effect(obj, state, target_id=None):
@@ -275,52 +227,6 @@ def _untap_workers(count: int):
                 biome["mined"] = False
         return events
     return effect
-
-
-def _explore_any(obj, state, target_id=None):
-    biomes = state.minecraft_biomes.get(obj.controller, [])
-    for i, biome in enumerate(biomes):
-        repl = mc.BIOME_UPGRADES.get(biome.get("name"))
-        if repl:
-            biomes[i] = dict(repl, yields=dict(repl["yields"]))
-            return [Event(type=EventType.MC_EXPLORE_BIOME, payload={"player": obj.controller, "biome_index": i, "biome": biomes[i]}, source=obj.id)]
-    return []
-
-
-def _wither_aoe(obj, state, target_id=None):
-    """Wither summons: deal 2 to every opponent grid object."""
-    opponent = _opponent(state, obj.controller)
-    if not opponent:
-        return []
-    events = []
-    grid = state.minecraft_grid.get(opponent) or []
-    for row in grid:
-        for oid in row:
-            if not oid:
-                continue
-            events.append(Event(type=EventType.DAMAGE, payload={"target": oid, "amount": 2, "source": obj.id, "is_combat": False}, source=obj.id))
-    return events
-
-
-def _warden_smash(obj, state, target_id=None):
-    """Warden enters: deal 4 damage to every enemy mob in the battle row."""
-    opponent = _opponent(state, obj.controller)
-    if not opponent:
-        return []
-    events = []
-    battlefield = state.zones.get("battlefield")
-    if not battlefield:
-        return events
-    for oid in battlefield.objects:
-        o = state.objects.get(oid)
-        if not o or o.controller != opponent:
-            continue
-        if CardType.MC_MOB not in o.characteristics.types:
-            continue
-        if o.state.mc_grid_x is not None:  # skip on-grid objects
-            continue
-        events.append(Event(type=EventType.DAMAGE, payload={"target": oid, "amount": 4, "source": obj.id, "is_combat": False}, source=obj.id))
-    return events
 
 
 def _eyes_of_ender(obj, state, target_id=None):
@@ -354,25 +260,28 @@ def _eyes_of_ender(obj, state, target_id=None):
 
 
 def _enchant_weapon(obj, state, target_id=None):
-    """Enchanting Table on play: permanently +1 attack to your weapon."""
+    """Enchanting Table on play: your equipped weapon gets +1 attack for as
+    long as it stays equipped. The +1 is a modifier on that weapon object;
+    the card definition, shared by every game, keeps its printed attack."""
     player = state.players.get(obj.controller)
     if not player:
         return []
     weapon_id = (player.mc_avatar_gear or {}).get("weapon")
-    weapon = state.objects.get(weapon_id) if weapon_id else None
-    if not weapon or not weapon.card_def:
+    if not weapon_id or weapon_id not in state.objects:
         return []
-    current = int(getattr(weapon.card_def, "mc_attack", 0) or 0)
-    setattr(weapon.card_def, "mc_attack", current + 1)
-    return []
+    return [Event(
+        type=EventType.PT_MODIFICATION,
+        payload={"object_id": weapon_id, "power_mod": 1, "toughness_mod": 0, "duration": "permanent"},
+        source=obj.id,
+    )]
 
 
 # ---------- Build-around payoff hooks ----------
 
 def _ender_dragon_etb(obj, state, target_id=None):
     """Ender Dragon: deal 2x diamond-cost permanents you control to opponent."""
-    opponent = _opponent(state, obj.controller)
-    if not opponent:
+    opp = mc.opponent(state, obj.controller)
+    if not opp:
         return []
     n = 0
     battlefield = state.zones.get("battlefield")
@@ -390,15 +299,15 @@ def _ender_dragon_etb(obj, state, target_id=None):
         return []
     return [Event(
         type=EventType.DAMAGE,
-        payload={"target": opponent, "amount": 2 * n, "source": obj.id, "is_combat": False},
+        payload={"target": opp, "amount": 2 * n, "source": obj.id, "is_combat": False},
         source=obj.id,
     )]
 
 
 def _wither_etb(obj, state, target_id=None):
     """Wither: deal damage = 2x hostile count to opponent's avatar."""
-    opponent = _opponent(state, obj.controller)
-    if not opponent:
+    opp = mc.opponent(state, obj.controller)
+    if not opp:
         return []
     n = 0
     battlefield = state.zones.get("battlefield")
@@ -415,15 +324,15 @@ def _wither_etb(obj, state, target_id=None):
         return []
     return [Event(
         type=EventType.DAMAGE,
-        payload={"target": opponent, "amount": 2 * n, "source": obj.id, "is_combat": False},
+        payload={"target": opp, "amount": 2 * n, "source": obj.id, "is_combat": False},
         source=obj.id,
     )]
 
 
 def _iron_golem_etb(obj, state, target_id=None):
     """Iron Golem: deal damage = 2x worker count to opponent's avatar."""
-    opponent = _opponent(state, obj.controller)
-    if not opponent:
+    opp = mc.opponent(state, obj.controller)
+    if not opp:
         return []
     n = 0
     battlefield = state.zones.get("battlefield")
@@ -438,7 +347,7 @@ def _iron_golem_etb(obj, state, target_id=None):
         return []
     return [Event(
         type=EventType.DAMAGE,
-        payload={"target": opponent, "amount": 2 * n, "source": obj.id, "is_combat": False},
+        payload={"target": opp, "amount": 2 * n, "source": obj.id, "is_combat": False},
         source=obj.id,
     )]
 
@@ -510,33 +419,9 @@ def _blaze_on_event(obj, state, event):
 
 # ---------- Hook builders for triggered abilities ----------
 
-def _on_block_chip(amount: int):
-    def hook(obj, state, attacker_id):
-        if not attacker_id:
-            return []
-        return [Event(type=EventType.DAMAGE, payload={"target": attacker_id, "amount": amount, "source": obj.id, "is_combat": False}, source=obj.id)]
-    return hook
-
-
 def _on_block_gain(materials: dict[str, int]):
     def hook(obj, state, attacker_id):
         return [mc.gain_materials(state, obj.controller, materials)]
-    return hook
-
-
-def _on_block_token(name: str, atk: int, hp: int, subtypes=None):
-    def hook(obj, state, attacker_id):
-        return [mc.make_minecraft_token(name, obj.controller, atk, hp, set(subtypes or {"Mob"}))]
-    return hook
-
-
-def _on_attack_burn(amount: int):
-    """When this attacks, also chip the defending player."""
-    def hook(obj, state, target_id):
-        opp = _opponent(state, obj.controller)
-        if not opp:
-            return []
-        return [Event(type=EventType.DAMAGE, payload={"target": opp, "amount": amount, "source": obj.id, "is_combat": False}, source=obj.id)]
     return hook
 
 
@@ -544,7 +429,7 @@ def _on_death_column_blast(amount: int):
     """Deal damage to whatever is now frontmost in the column this mob last attacked."""
     def hook(obj, state):
         column = obj.state.mc_last_attack_column
-        opp = _opponent(state, obj.controller)
+        opp = mc.opponent(state, obj.controller)
         if column is None or opp is None:
             # Fallback: hit attacker that killed us if we were blocking
             target = obj.state.mc_last_blocked_attacker
@@ -559,16 +444,10 @@ def _on_death_column_blast(amount: int):
 def _on_death_avatar_blast(amount: int):
     """Deal damage to opponent's avatar (TNT Trap going off)."""
     def hook(obj, state):
-        opp = _opponent(state, obj.controller)
+        opp = mc.opponent(state, obj.controller)
         if not opp:
             return []
         return [Event(type=EventType.DAMAGE, payload={"target": opp, "amount": amount, "source": obj.id, "is_combat": False}, source=obj.id)]
-    return hook
-
-
-def _on_death_summon(name: str, atk: int, hp: int, subtypes=None):
-    def hook(obj, state):
-        return [mc.make_minecraft_token(name, obj.controller, atk, hp, set(subtypes or {"Mob"}))]
     return hook
 
 
@@ -593,6 +472,11 @@ def _wolf_pack_bonus(obj, state):
 # Card pool
 # ---------------------------------------------------------------------------
 
+# Creeper Ambush's token is this card's copy, so the two cannot drift.
+CREEPER = make_mob("Creeper", 4, 1, _cost(stone=2), {"Hostile"},
+                   "Hostile. Deathrattle: deal 3 to the frontmost in the column it attacked.",
+                   on_death=_on_death_column_blast(3))
+
 _cards = [
     # ===== Workers / passives =====
     make_mob("Steve's Helper", 1, 2, _cost(wood=1), {"Worker"},
@@ -616,18 +500,18 @@ _cards = [
     make_mob("Snow Golem", 1, 4, _cost(stone=2), {"Golem"},
              "Reach — can block Aerial. When this blocks, deal 1 damage to the attacker.",
              mc_keywords={"reach"},
-             on_block=_on_block_chip(1)),
+             on_block=damage_attacker(1)),
     make_mob("Iron Golem", 3, 4, _cost(iron=1, redstone=1), {"Golem"},
              "When played, deal 2x your Worker count to opponent's avatar. "
              "When destroyed, summon a 0/4 Iron Block.",
              on_play=_iron_golem_etb,
-             on_death=_on_death_summon("Iron Block", 0, 4, {"Iron Block", "Mob"})),
+             on_death=summon_token("Iron Block", 0, 4, {"Iron Block", "Mob"})),
     make_mob("Axolotl Guardian", 2, 4, _cost(wood=1, iron=1), {"Animal"},
              "When this blocks, gain 1 Wood.",
              on_block=_on_block_gain({"wood": 1})),
     make_mob("Mooshroom Herd", 2, 5, _cost(wood=2, stone=1), {"Animal"},
              "When played, heal your avatar 2.",
-             on_play=_heal_avatar(2)),
+             on_play=heal(2)),
 
     # ===== Hostiles =====
     make_mob("Zombie", 2, 2, _cost(wood=1), {"Hostile", "Undead"},
@@ -635,20 +519,18 @@ _cards = [
     make_mob("Skeleton Archer", 3, 1, _cost(wood=1, stone=1), {"Hostile", "Undead"},
              "Hostile. Ranged + Reach — no counter-damage; can block Aerial.",
              mc_keywords={"ranged", "reach"}),
-    make_mob("Creeper", 4, 1, _cost(stone=2), {"Hostile"},
-             "Hostile. Deathrattle: deal 3 to the frontmost in the column it attacked.",
-             on_death=_on_death_column_blast(3)),
+    CREEPER,
     make_mob("Spider", 2, 3, _cost(wood=1, stone=1), {"Hostile"},
              "Hostile. Climb — ignores Walls.",
              mc_keywords={"climb"}),
     make_mob("Enderman", 4, 4, _cost(iron=2, redstone=1), {"Hostile", "End"},
              "Hostile. When played, draw a card.",
-             on_play=_draw(1)),
+             on_play=draw(1)),
     make_mob("Blaze", 3, 3, _cost(redstone=2, iron=1), {"Hostile", "Nether"},
              "Hostile. Ranged. When this attacks, deal 1 to the defender's avatar. "
              "Whenever you spend Redstone, Blaze gets +1 ATK until end of turn.",
              mc_keywords={"ranged"},
-             on_attack=_on_attack_burn(1),
+             on_attack=damage_opponent(1),
              on_event=_blaze_on_event),
     make_mob("Ghast", 5, 3, _cost(redstone=2, diamond=1), {"Hostile", "Nether"},
              "Hostile. Aerial — ignores Blocks.",
@@ -667,7 +549,7 @@ _cards = [
     # ===== Bosses / iconic high-end =====
     make_mob("Warden", 7, 8, _cost(iron=4, redstone=2, diamond=1), {"Hostile", "Boss"},
              "When played, deal 4 damage to every enemy mob in the battle row.",
-             on_play=_warden_smash),
+             on_play=aoe_enemy_mobs(4)),
     make_mob("Elder Guardian", 4, 6, _cost(stone=2, iron=1), {"Hostile", "Boss"},
              "Boss. Whenever a Worker you control mines, each Worker you control gets +1 ATK until end of turn.",
              on_event=_elder_guardian_on_event),
@@ -680,7 +562,7 @@ _cards = [
              on_play=_ender_dragon_etb),
     make_mob("Shulker Sentry", 3, 5, _cost(redstone=2, diamond=1), {"Hostile", "End"},
              "When this blocks, summon a 0/2 Shulker Bullet.",
-             on_block=_on_block_token("Shulker Bullet", 0, 2, {"Mob", "End"})),
+             on_block=summon_token("Shulker Bullet", 0, 2, {"Mob", "End"})),
 
     # ===== Structures =====
     make_structure("Bed", 4, _cost(wood=2), {"Structure", "Bed"},
@@ -697,7 +579,7 @@ _cards = [
     make_structure("Farm Plot", 4, _cost(wood=1, stone=1), {"Structure", "Farm"},
                    "Start of turn: gain 1 Wood. When played: heal 2.",
                    turn_bonus={"wood": 1},
-                   on_play=_heal_avatar(2)),
+                   on_play=heal(2)),
     make_structure("Redstone Engine", 4, _cost(stone=1, redstone=2), {"Structure", "Redstone"},
                    "Start of turn: gain 1 Redstone.",
                    turn_bonus={"redstone": 1}),
@@ -779,31 +661,32 @@ _cards = [
               "Avatar takes 5 less damage.",
               armor=5),
     make_tool("Elytra", "armor", _cost(diamond=2, redstone=2),
-              "Avatar takes 1 less damage. Aerial.",
+              "Avatar takes 1 less damage. Avatar attack has Aerial.",
               armor=1, mc_keywords={"aerial"}),
 
     # ===== Actions =====
-    make_action("Chop Trees", _cost(), "Gain 2 Wood.", _gain({"wood": 2})),
+    make_action("Chop Trees", _cost(), "Gain 2 Wood.", gain({"wood": 2})),
     make_action("Strip Mine", _cost(stone=1), "Gain 1 Iron and 1 Redstone.",
-                _gain({"iron": 1, "redstone": 1})),
-    make_action("Find Diamonds", _cost(iron=2), "Gain 1 Diamond.", _gain({"diamond": 1})),
-    make_action("Villager Trade", _cost(wood=1), "Draw a card.", _draw(1)),
+                gain({"iron": 1, "redstone": 1})),
+    make_action("Find Diamonds", _cost(iron=2), "Gain 1 Diamond.", gain({"diamond": 1})),
+    make_action("Villager Trade", _cost(wood=1), "Draw a card.", draw(1)),
     make_action("Bone Meal", _cost(wood=1),
                 "Untap a Worker; that Worker can mine again this turn.",
                 _untap_workers(1)),
     make_action("TNT Blast", _cost(redstone=1, stone=1),
                 "Deal 4 to a target. If it's a Block, also destroy it.",
-                _damage_then_destroy_block(4)),
+                damage_target(4, destroy_block=True)),
     make_action("Creeper Ambush", _cost(stone=2),
                 "Summon a 4/1 Creeper token (deathrattle: deal 3 to its column).",
-                _summon_token("Creeper", 4, 1, {"Hostile", "Mob"})),
+                summon_token(CREEPER.name, CREEPER.characteristics.power, CREEPER.characteristics.toughness,
+                             CREEPER.characteristics.subtypes, card_def=CREEPER)),
     make_action("Redstone Contraption", _cost(redstone=2),
                 "Untap up to 2 Workers.",
                 _untap_workers(2)),
-    make_action("Explore Map", _cost(wood=1), "Upgrade a biome.", _explore_any),
+    make_action("Explore Map", _cost(wood=1), "Upgrade a biome.", explore_free),
     make_action("Village Reinforcements", _cost(wood=2, iron=1),
                 "Create a 2/3 Village Guard.",
-                _summon_token("Village Guard", 2, 3, {"Mob", "Villager"})),
+                summon_token("Village Guard", 2, 3, {"Mob", "Villager"})),
     make_action("Nether Expedition", _cost(redstone=1, iron=1),
                 "Gain 1 Redstone and draw a card.",
                 lambda obj, state, target_id=None: [
@@ -815,7 +698,7 @@ _cards = [
                 _eyes_of_ender),
     make_action("Totem of Undying", _cost(diamond=1, redstone=2),
                 "Heal your avatar to 20.",
-                _heal_avatar(20)),
+                heal(20)),
 ]
 
 
@@ -866,9 +749,3 @@ def make_miner_deck() -> list[CardDefinition]:
 def make_raider_deck() -> list[CardDefinition]:
     return _deck(RAIDER_NAMES)
 
-
-MINECRAFT_STARTER_DECKS = {
-    "builder": make_builder_deck,
-    "miner": make_miner_deck,
-    "raider": make_raider_deck,
-}

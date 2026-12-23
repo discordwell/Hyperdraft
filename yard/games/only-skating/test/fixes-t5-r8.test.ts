@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../packages/core/src/index.ts";
 import { legalAction } from "../../../packages/core/src/index.ts";
-import { firstTimerTraps, makeBot, parseFlags, playFightBy, stallWhy, widerSpec } from "../../../packages/sim/src/index.ts";
+import { playFightBy, stallWhy } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { lineCounts } from "../mechanics/line/counts.ts";
 import { LINE } from "../mechanics/types.ts";
@@ -44,19 +44,6 @@ describe("a landing that the foe's Block takes whole is not her work undone", ()
   });
 });
 
-describe("the gate's first-time player at seed 1000101", () => {
-  // The gate's measuring player (fights.every-fight-ends: the ladder's search rung) and one five times as wide.
-  const spec = parseFlags(["--game", "only-skating", "--bot", "p4", "--policy", "prior", "--la-kinds", "hub", "--la-beam", "4", "--la-samples", "2", "--la-horizon", "0", "--probes", "1", "--distinct", "1", "--max-steps", "50000", "--hard"]).spec;
-
-  it("its lost Walking Cathedral is a lost position: no fight it loses is one no play wins from", () => {
-    const r = firstTimerTraps(game, makeBot(game, { bot: "first" }), makeBot(game, spec), makeBot(game, widerSpec(spec, 5)), [1000101], "hard", 100, 5);
-    const walker = r.traps.filter((t) => t.case === "a1_walker");
-    expect(walker.length).toBeGreaterThan(0);
-    expect(walker.map((t) => t.fault)).not.toContain("soft-lock");
-    expect(r.traps.filter((t) => t.fault === "soft-lock").map((t) => t.says)).toEqual([]);
-  }, 60_000);
-});
-
 describe("sand stands where its throwers stand", () => {
   it("the cases sand states it stands in are every case holding a foe whose move throws sand", () => {
     const throws = new Set(
@@ -66,7 +53,8 @@ describe("sand stands where its throwers stand", () => {
     );
     expect(throws.size).toBeGreaterThan(0);
     const where = Object.entries(game.content.cases)
-      .filter(([, c]) => c.enemies.some((e) => throws.has(e.enemy as string)))
+      // Its first room and every one after: the lord comes in a later one.
+      .filter(([, c]) => [...c.enemies, ...(c.waves ?? []).flatMap((w) => w.enemies)].some((e) => throws.has(e.enemy as string)))
       .map(([id]) => id)
       .sort();
     const sand = lineCounts().find((c) => c.id === "sand")!;

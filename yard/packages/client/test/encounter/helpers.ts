@@ -9,6 +9,7 @@ import { noir } from "@yard/content-noir";
 import { Screen } from "../../src/shared/app/App.tsx";
 import { CutscenePlayer } from "../../src/run/Seam.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
+import { BETWEEN, FIGHT } from "../../src/shared/app/parts.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
 import type { Frame } from "../../src/shared/layout/screens.ts";
@@ -17,6 +18,10 @@ import type { Speed } from "../../src/shared/timeline/durations.ts";
 import { cellarSession } from "../../src/shared/hooks/fixtures.ts";
 import type { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { testStore } from "../shared/store-runs.ts";
+import { DRAWINGS } from "../../src/shared/app/parts.ts";
+
+// A screen rendered to markup waits for nothing: the page's later parts are here before any is.
+await Promise.all([BETWEEN.load(), FIGHT.load()]);
 
 export function frameAt(w: number, h: number): Frame {
   const f = frameFor({ w, h });
@@ -25,7 +30,8 @@ export function frameAt(w: number, h: number): Frame {
 }
 
 export async function assets(): Promise<void> {
-  await initAssets(noir.content, async () => null);
+  // And the pictures drawn in code, which the page fetches with the first thing that has no painting.
+  await Promise.all([initAssets(noir.content, async () => null), DRAWINGS.load()]);
 }
 
 /** S1, settled, past the 300 ms after the intro card. */

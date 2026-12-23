@@ -42,7 +42,7 @@ from src.cards.hearthstone.rogue import (
 )
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
@@ -350,6 +350,7 @@ def test_nat_pagle_draws_with_favorable_rng():
     """Nat Pagle draws a card when RNG is favorable (< 0.5)."""
     game, p1, p2 = new_hs_game()
     random.seed(1)  # seed where random() < 0.5
+    game.state.rng_seed = 1  # the card draws from the state's RNG: Random(1).random() = 0.134...
     pagle = make_obj(game, NAT_PAGLE, p1)
 
     game.emit(Event(type=EventType.TURN_START, payload={'player': p1.id}, source='test'))
@@ -363,6 +364,7 @@ def test_nat_pagle_no_draw_with_unfavorable_rng():
     """Nat Pagle doesn't draw when RNG is unfavorable (>= 0.5)."""
     game, p1, p2 = new_hs_game()
     random.seed(0)  # seed where random() >= 0.5
+    game.state.rng_seed = 0  # the card draws from the state's RNG: Random(0).random() = 0.844...
     pagle = make_obj(game, NAT_PAGLE, p1)
 
     game.emit(Event(type=EventType.TURN_START, payload={'player': p1.id}, source='test'))

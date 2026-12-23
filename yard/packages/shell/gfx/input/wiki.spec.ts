@@ -11,18 +11,29 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
 import { SUBPATH } from "../serve.ts";
-import { ACT_MS, fightWhere, moveOn, opened, openTip, revision } from "./finger.ts";
+import { ACT_MS, busy, fightWhere, moveOn, opened, openTip, revision, skipPoint } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
+// A fight on the 3D stage takes 10 to 20 s to load without a graphics card, and a test may try three before one fits.
+test.beforeEach(() => test.setTimeout(150_000));
+
 type Term = Point & { readonly id: string; readonly name: string; readonly card: string | null };
 
-/** A term in sight on the fight, not in a control's label, at its centre; a hand card's first when there is one. */
+/**
+ * A term in sight on the fight, not in a control's label, at its centre; a hand card's first when there is one. A card may
+ * stand whole in its own control (ui/hand/): its words count, and a click on one is the card's.
+ */
 const termInSight = (): Term | null => {
   const LABEL = "button, a[href], input, select, textarea, summary, label";
+  const inLabel = (el: HTMLElement): boolean => {
+    const control = el.closest(LABEL);
+    const card = el.closest("[data-card]");
+    return control !== null && (card === null || !control.contains(card));
+  };
   const all = [...document.querySelectorAll<HTMLElement>("[data-term]")].filter((el) => {
     const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("[data-term]") === el && el.closest(LABEL) === null && el.closest("[data-region=wiki]") === null;
+    return r.width > 0 && r.height > 0 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("[data-term]") === el && !inLabel(el) && el.closest("[data-region=wiki]") === null;
   });
   const el = all.find((e) => e.closest('[data-card-zone="hand"]') !== null) ?? all[0];
   if (el === undefined) return null;
@@ -54,8 +65,9 @@ async function clickToPage(page: Page, t: Term): Promise<void> {
   }
   await page.mouse.click(t.x, t.y, { button: "right" });
   await expect.poll(() => page.evaluate(() => document.querySelector('#yard-tip[data-pinned="true"] [data-explain-card]') !== null), { message: "a right click on a term in a card holds the card's explanation" }).toBe(true);
+  // The first in sight: a skin may leave out the card's own sentence, where the card stands drawn beside it.
   const word = await page.evaluate((id) => {
-    const r = document.querySelector(`#yard-tip[data-pinned="true"] [data-in-page="t:${id}"]`)!.getBoundingClientRect();
+    const r = [...document.querySelectorAll(`#yard-tip[data-pinned="true"] [data-in-page="t:${id}"]`)].find((e) => e.getClientRects().length > 0)!.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }, t.id);
   await page.mouse.click(word.x, word.y);
@@ -187,6 +199,62 @@ test("the ask box answers from the wiki with no model, in plain words, with the 
   expect((await answer.textContent())!.length).toBeGreaterThan(10);
 });
 
+/** The wiki opened from the title at the game's words, its ask box and the first word listed. */
+async function openedAtWords(page: Page) {
+  await opened(page);
+  await page.locator('[data-control="rules"]').filter({ visible: true }).first().click();
+  const box = page.locator("[data-region=wiki] [data-wiki-question]");
+  test.skip(!(await box.waitFor({ timeout: 15_000 }).then(() => true, () => false)), "no wiki file stands beside the page");
+  const first = page.locator('[data-region=wiki] [data-wiki-page=index] [data-wiki-link^="t:"]').first();
+  return { box, id: (await first.getAttribute("data-wiki-link"))!, word: (await first.locator(".kw").textContent())! };
+}
+
+// Regression (2026-12-22): an answer stood over every page opened after it, so on a phone a press on a page under an answer
+// showed the same answer again, the page out of sight beneath it.
+test("a page opened from an answer stands alone at the panel's top, and the way back leads to the answer", async ({ page }) => {
+  const { box, word } = await openedAtWords(page);
+  await box.fill(`how do I get ${word}`);
+  await box.press("Enter");
+  const answer = page.locator("[data-region=wiki] [data-wiki-answer]");
+  await expect(answer).toHaveCount(1);
+  expect(await wikiPage(page), "the answer stands alone").toBeNull();
+  const said = (await answer.textContent())!;
+  const link = answer.locator("[data-wiki-link]").first();
+  const to = await link.getAttribute("data-wiki-link");
+  await link.click();
+  await expect.poll(() => wikiPage(page)).toBe(to);
+  await expect(answer).toHaveCount(0);
+  const under = await page.evaluate(() => document.querySelector("[data-region=wiki] [data-wiki-page]")!.getBoundingClientRect().top - document.querySelector("[data-region=wiki] [data-wiki-body]")!.getBoundingClientRect().top);
+  expect(Math.abs(under), "the page's top is the panel's").toBeLessThan(2);
+  await expect(box).toHaveValue("");
+  await page.click("[data-region=wiki] [data-wiki-back]");
+  await expect(answer).toHaveText(said);
+  await expect(box).toHaveValue(`how do I get ${word}`);
+  await page.click("[data-region=wiki] [data-wiki-back]");
+  await expect.poll(() => wikiPage(page)).toBe("index");
+});
+
+test("a name typed lists the pages it may be of, each a press from its page, and the way back finds the list where it was left", async ({ page }) => {
+  const { box, id, word } = await openedAtWords(page);
+  const body = page.locator("[data-region=wiki] [data-wiki-body]");
+  await box.fill(word.slice(0, 3));
+  const typed = page.locator("[data-region=wiki] [data-wiki-typed]");
+  await expect(typed.locator(`[data-wiki-link="${id}"]`)).toHaveCount(1);
+  await typed.locator(`[data-wiki-link="${id}"]`).click();
+  await expect.poll(() => wikiPage(page)).toBe(id);
+  await expect(typed).toHaveCount(0);
+  await expect(box).toHaveValue("");
+  await page.click("[data-region=wiki] [data-wiki-back]");
+  const last = page.locator('[data-region=wiki] [data-wiki-page=index] [data-wiki-link^="t:"]').last();
+  await last.scrollIntoViewIfNeeded();
+  const left = await body.evaluate((b) => b.scrollTop);
+  await last.click();
+  await expect.poll(() => wikiPage(page)).not.toBe("index");
+  expect(await body.evaluate((b) => b.scrollTop), "a page opens at its top").toBe(0);
+  await page.click("[data-region=wiki] [data-wiki-back]");
+  await expect.poll(() => body.evaluate((b) => b.scrollTop)).toBe(left);
+});
+
 // The page at an address like the site's (`/roguelike/<id>/`), where the ask endpoint stands beside it (wiki/ask.ts).
 // Regression (2026-12-21): the model's answer to "What is Loud?" took the place of the wiki's own, its meaning lost.
 test.describe("on the site's page", () => {
@@ -214,7 +282,8 @@ test.describe("on the site's page", () => {
   test("a model that finds no answer in the wiki leaves the page the question names, and says so where it names none", async ({ page }) => {
     const none = "The wiki does not cover that.";
     const { t, asked, box, answer } = await hosted(page, none, false);
-    await box.fill(`why did ${t.name} go away?`);
+    // Beside the name, words no game has a question of its own for: that question's answer would stand here instead.
+    await box.fill(`zyx ${t.name} wvu?`);
     await box.press("Enter");
     await expect(answer.locator(`[data-wiki-link="t:${t.id}"]`)).toHaveCount(1);
     await expect.poll(() => asked.length).toBe(1);
@@ -297,15 +366,6 @@ test("opened during the foe's turn, the replay plays on under it and nothing is 
   expect((await moment(page)).revision).toBe(during.revision);
 });
 
-/** Whether the page is playing a replay (page.ts `data-busy`). */
-const busy = (page: Page) => page.evaluate(() => document.body.getAttribute("data-busy"));
-
-/** A point on the app's page away from the Rules control and the run bar: a press there during a replay is a skip. */
-const skipPoint = (): Point => {
-  const a = document.querySelector("[data-region=app]")!.getBoundingClientRect();
-  return { x: a.left + a.width * 0.3, y: a.top + a.height * 0.45 };
-};
-
 // Regression (shell-wiki verify, round 1): the Rules control clicked during the foe's replay skipped the replay and
 // opened nothing, as any press on the page does then; only the keys reached the wiki mid-replay.
 // Regression (shell-wiki verify, round 2): this spec read the page's busy flag 100 ms after the click, and under load the
@@ -321,7 +381,7 @@ test("the Rules control clicked during the foe's turn opens the wiki, and the re
     const r = document.querySelector('[data-region=run-bar] [data-control="rules"]')!.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   });
-  const away = await page.evaluate(skipPoint);
+  const away = await skipPoint(page);
   await page.mouse.click(end!.x, end!.y);
   await expect.poll(() => busy(page), { timeout: ACT_MS }).toBe("true");
   await page.mouse.click(rules.x, rules.y);

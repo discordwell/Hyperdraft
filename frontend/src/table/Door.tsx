@@ -1,0 +1,134 @@
+/** `/draft/<game>`: a game's door. The even first match is picked already, so one press plays; any two decks can be. */
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { DRAFT, playOf } from '../routes';
+import { isOldGame } from '../shelf/openMatch';
+import { table as server } from './api';
+import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
+import { keepPicked, lastPicked, leftMatches } from './memory';
+import type { GameModule } from './module';
+import type { Deck, GameOnTable, Level, Who } from './types';
+import { Painting } from './kit/face';
+
+const OldDoor = lazy(() => import('../shelf/OldDoor'));
+
+const WORDS: Record<Level, string> = { regular: 'Regular', hard: 'Hard' };
+
+export default function DoorPage() {
+  const { game: id = '' } = useParams();
+  const loaded = useGameModule(id);
+  const [games, setGames] = useState<GameOnTable[] | 'failed' | null>(null);
+  useEffect(() => {
+    let live = true;
+    server.games().then((all) => live && setGames(all), () => live && setGames('failed'));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (games === 'failed' || loaded.state === 'failed') {
+    return <Plain title="The server does not answer."><button type="button" className="t-button t-main" onClick={() => location.reload()}>Try again</button></Plain>;
+  }
+  if (loaded.state === 'loading' || games === null) return <Waiting />;
+  const served = games.find((g) => g.id === id);
+  if (loaded.state === 'none' || !served) {
+    return isOldGame(id) ? <Suspense fallback={<Waiting />}><OldDoor key={id} id={id} /></Suspense> : <Navigate to={DRAFT} replace />;
+  }
+  return <Dressed game={loaded.game} page="door"><Door key={id} game={loaded.game} served={served} /></Dressed>;
+}
+
+function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
+  const go = useNavigate();
+  const [was] = useState(() => {
+    const last = lastPicked(game.id);
+    const there = (deck: string) => served.decks.some((d) => d.id === deck);
+    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: last?.level ?? 'regular' };
+  });
+  const [you, setYou] = useState(was.you);
+  const [foe, setFoe] = useState(was.foe);
+  const [level, setLevel] = useState<Level>(was.level);
+  const [asked] = useSearchParams(); // the shelf's "Hook it up" comes with ?guest=foe
+  const [guest, setGuest] = useState<Who | null>(asked.get('guest') === 'foe' ? 'foe' : null);
+  const [state, setState] = useState<'ready' | 'busy' | 'failed'>('ready');
+  const left = leftMatches()[game.id];
+  const decks = useMemo(() => new Map(served.decks.map((d) => [d.id, d])), [served]);
+  const sideOf = (deck: string) => decks.get(deck)?.side ?? null;
+
+  /** Two decks of one side cannot meet: the other seat takes the first deck that can. */
+  const pick = (seat: 'you' | 'foe', deck: string) => {
+    const [set, other, setOther] = seat === 'you' ? [setYou, foe, setFoe] as const : [setFoe, you, setYou] as const;
+    set(deck);
+    if (sideOf(deck) !== null && sideOf(other) === sideOf(deck)) {
+      const across = [served.first.you, served.first.foe, ...decks.keys()].find((d) => sideOf(d) !== sideOf(deck));
+      if (across) setOther(across);
+    }
+  };
+  const play = () => {
+    setState('busy');
+    keepPicked(game.id, { you, foe, level });
+    server.open({ game: game.id, deck: you, foe_deck: foe, level, guest: guest ?? undefined }).then((page) => go(playOf(page.id)), () => setState('failed'));
+  };
+  const { Picture, DoorTop } = game;
+  return (
+    <main className="t-door">
+      <div className="t-door-picture" aria-hidden>
+        {Picture ? <Picture /> : <Painting art={decks.get(you)?.art} width={1280} />}
+      </div>
+      <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link to={`${DRAFT}/${game.id}/wiki`}>Wiki</Link>}</nav>
+      <header className="t-door-head">
+        <h1>{game.name}</h1>
+        <p>{game.line}</p>
+      </header>
+      {DoorTop && <div className="t-door-top"><DoorTop /></div>}
+      <section className="t-door-seats">
+        <Seat title={guest === 'you' ? 'Your AI plays' : 'You play'} decks={served.decks} chosen={you} onPick={(d) => pick('you', d)} game={game} />
+        <span className="t-door-v" aria-hidden>v</span>
+        <Seat title="Against" decks={served.decks} chosen={foe} onPick={(d) => pick('foe', d)} game={game} />
+      </section>
+      <footer className="t-door-foot">
+        {left && (
+          <Link className="t-button t-continue" to={playOf(left.id)}>
+            <b>Continue</b> <span>{left.you} v {left.foe}, turn {left.turn}</span>
+          </Link>
+        )}
+        <div className="t-level" role="radiogroup" aria-label="How well it plays">
+          {served.levels.map((l) => (
+            <button key={l} type="button" role="radio" aria-checked={guest !== 'foe' && l === level} className="t-button" onClick={() => { setLevel(l); if (guest === 'foe') setGuest(null); }}>{WORDS[l]}</button>
+          ))}
+          <button type="button" role="radio" aria-checked={guest === 'foe'} className="t-button" title="Claude or another AI, on your own account" onClick={() => setGuest(guest === 'foe' ? null : 'foe')}>Your own AI</button>
+        </div>
+        {guest !== 'foe' && (
+          <label className="t-watch"><input type="checkbox" checked={guest === 'you'} onChange={(e) => setGuest(e.target.checked ? 'you' : null)} /> My AI plays, I watch</label>
+        )}
+        <button type="button" className="t-button t-main t-start" disabled={state === 'busy'} onClick={play}>Play</button>
+        {state === 'failed' && <p role="alert">The match did not open. Try again.</p>}
+      </footer>
+    </main>
+  );
+}
+
+function Seat({ title, decks, chosen, onPick, game }: {
+  title: string; decks: Deck[]; chosen: string; onPick: (deck: string) => void; game: GameModule;
+}) {
+  const deck = decks.find((d) => d.id === chosen);
+  return (
+    <div className="t-seat" role="radiogroup" aria-label={title}>
+      <div className="t-seat-now">
+        <div className="t-seat-face">{deck && <DeckPicture deck={deck} game={game} width={420} />}</div>
+        <div className="t-seat-words"><small>{title}</small><strong>{deck?.name}</strong>{deck?.line && <p>{deck.line}</p>}</div>
+      </div>
+      <div className="t-seat-decks">
+        {decks.map((d) => (
+          <button key={d.id} type="button" role="radio" aria-checked={d.id === chosen} aria-label={d.name} title={d.name} className="t-seat-deck" onClick={() => onPick(d.id)}>
+            <DeckPicture deck={d} game={game} width={160} />
+            <span>{d.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DeckPicture({ deck, game, width }: { deck: Deck; game: GameModule; width: number }) {
+  const { DeckFace } = game;
+  return DeckFace ? <DeckFace deck={deck} /> : <Painting art={deck.art} width={width}><span className="t-initial">{deck.name.charAt(0)}</span></Painting>;
+}

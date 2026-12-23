@@ -7,6 +7,7 @@ import { game } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
+import { freeCards } from "../mechanics/cage/bag.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
@@ -19,9 +20,10 @@ export const dare = dareTuning(game);
 const { content } = game;
 const eco = content.economy;
 
-/** A share of ten thousand as a person says it: "half", "a tenth", "nine tenths"; a percent where tenths don't say it. */
+/** A share of ten thousand as a person says it: "half", "a quarter", "a tenth", "nine tenths"; a percent where tenths don't say it. */
 export function share(bps: number): string {
   if (bps === 5000) return "half";
+  if (bps === 2500) return "a quarter";
   if (bps === 1000) return "a tenth";
   return bps % 1000 === 0 ? `${numberWord(bps / 1000)} tenths` : `${bps / 100}%`;
 }
@@ -32,6 +34,8 @@ export const listedAnd = (xs: readonly string[]): string => (xs.length <= 1 ? (x
 export const doorPrice = cage.doorPrice;
 /** What a burst leaves a thing of its nerve. */
 export const burstShare = share(cage.burstBps);
+/** How many cards the last boss lets in free. */
+export const bagFree = freeCards(game)!;
 /** What a cell of so many things pays (the cage's own `cellPay`). */
 export const cellOf = (heads: number): number => cellPay({ heads, classes: Array.from({ length: heads }, () => "safe" as const) }, false);
 /** The sizes of dare the pack's cards bet on, each once, the least first. */

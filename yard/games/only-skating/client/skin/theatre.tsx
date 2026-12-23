@@ -18,7 +18,7 @@ function fightCast(key: string, mode: Step, rank: number) {
   const rig = makeCast(key, rank, mode);
   // The rig starts in its resting pose. Measure the actual vertices once,
   // including the weapon, so a trick or a recoil keeps its full travel.
-  const idle = new Box3().setFromObject(rig.root, true);
+  const idle = 'rest' in rig ? rig.rest : new Box3().setFromObject(rig.root, true);
   const scale = 1 / (DRAWN_SHARE * (idle.max.y - idle.min.y));
   // Cinema centres the group .53 heights above feet and writes its bob to
   // the outer root each frame. Anchor the inner rig to the contact instead.

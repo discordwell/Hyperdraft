@@ -40,6 +40,9 @@ const rules = new Map(modulesOf(game).flatMap((m) => rulesOf(game, m).map((r) =>
 /** The feat terms, whose figures wait on a rule that names the feats by act (ask T7-feat-rule). */
 const FEAT_TERMS = new Set([IDS.feat.hatTrick, IDS.feat.fourByFour, IDS.feat.groove, IDS.eightByFour, "feat"]);
 
+/** The terms that are stops of the map with something to give. */
+const STOPS = new Set(["fight", "hard-fight", "stash", "shop", "boss"]);
+
 describe("the terms", () => {
   it("are a registry the wiki and the shell read: well formed, one id a term, every name read before a term", () => {
     expect(termsShapeFaults(terms)).toEqual([]);
@@ -82,7 +85,7 @@ describe("the terms", () => {
     // on the board, flip the decay it saves.
     expect(byId(terms, IDS.kind.spin).short).toMatch(/^Spin is the best kind for big damage/);
     expect(byId(terms, IDS.kind.grind).short).toMatch(/^Grind is for Block/);
-    expect(byId(terms, IDS.kind.hands).short).toMatch(/^Hands keep you on the board.*Grip/);
+    expect(byId(terms, IDS.kind.hands).short).toMatch(/^Hand tricks keep you on the board.*Grip/);
     expect(byId(terms, IDS.kind.flip).short).toMatch(/^Flip protects your line.*decays/);
     // Each popout is a line or two (the registry's popout).
     for (const t of terms.terms) expect(t.short.split(/(?<=[.!?])\s+/).length, `${t.name}: ${t.short}`).toBeLessThanOrEqual(2);
@@ -96,7 +99,9 @@ describe("the terms", () => {
   });
 
   it("give only figures the rules they rest on say, the feats' while no rule names them by act", async () => {
-    const r = await figureMisses(game, terms, TITLE);
+    // The questions' figures are measured in play (test/wiki-questions.test.ts), most of them on no rule's page.
+    // A map stop's are the run's own (`economy`, `STASH`), read from them as the page is made, and no rule says them.
+    const r = await figureMisses(game, { ...terms, terms: terms.terms.filter((t) => !STOPS.has(t.id)), questions: {} }, TITLE);
     expect(r.unknown).toEqual([]);
     const featRule = rules.has("debt.feats");
     expect(r.misses.filter((m) => featRule || !FEAT_TERMS.has(m.term)).map((m) => `${m.name}: ${m.figures.join(", ")}`)).toEqual([]);
@@ -146,7 +151,7 @@ describe("the terms", () => {
     for (const c of Object.values(game.content.cards)) {
       const line = cardLineOf(game, c);
       for (const k of KINDS) {
-        const puts = cardFxOf(c)?.fx.some((tier) => tier.some((x) => x.do.some((d) => d.kind === k || d.act === "fill"))) === true;
+        const puts = cardFxOf(c)?.fx.some((tier) => tier.some((x) => x.do.some((d) => d.kind === k || d.act === "fill" || d.act === "suits"))) === true;
         const prints = puts || (line !== null && line.symbols.some((s) => (s[k] ?? 0) > 0));
         expect(byId(terms, IDS.kind[k]).makes.some((r) => r.kind === "card" && r.id === c.id), `${c.name}, ${k}`).toBe(prints);
       }

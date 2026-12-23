@@ -1,176 +1,53 @@
-"""CATS — Sneaky-category Cats (7 cards).
-
-Sneaky cats install the Sneaky rule when played as Pounce: comparison is by
-each card's HIDDEN ``sneaky_value`` field. Published Value is a bluff. The
-mind game is: opponent doesn't know who actually wins until resolution.
-
-Capabilities exercised: trick-time triggers, pile-time triggers, vanilla.
-The sneaky_value is set per-card via make_cat_card's sneaky_value=N kwarg
-and intentionally diverges from public Value to create the bluff.
-"""
+"""CATS — the 7 Sneaky Cats. As Pounce a Sneaky card sets Sneaky: the hidden Sneaky values decide
+(printed on each card as ``sneaky``); a card that is not Sneaky uses its printed Value."""
 
 from __future__ import annotations
 
-from src.engine import (
-    Event,
-    EventType,
-    GameObject,
-    GameState,
-    Interceptor,
-    InterceptorAction,
-    InterceptorPriority,
-    InterceptorResult,
-    new_id,
-)
-from src.engine.cats import make_cat_card
+from src.engine.cats_core import CAT, CardSpec, DRAW, ENTER, LOSE, NAP, Triggered, WIN
 
-from .sleek_cats import _on_win_trigger, _on_lose_trigger, _on_enter_pile_trigger
+from .card import card
 
-
-# ---------------------------------------------------------------------------
-# Sneaky 1: Whispertoes — looks low, plays high
-# ---------------------------------------------------------------------------
-
-def whispertoes_setup(obj: GameObject, state: GameState):
-    def react(ev: Event, st: GameState):
-        return [
-            Event(
-                type=EventType.DRAW,
-                payload={"player": obj.controller, "count": 1, "reason": "whispertoes_smug"},
-                source=obj.id,
-            )
-        ]
-    return [_on_win_trigger(obj, react)]
-
-
-WHISPERTOES = make_cat_card(
-    name="Whispertoes",
-    value=2,
-    category="Sneaky",
-    text="Looks like nothing. Bites like everything. Draw when wins a trick.",
+WHISPERTOES = card(
+    CardSpec("Whispertoes", CAT, 2, "Sneaky", sneaky=9, effects=(Triggered(WIN, DRAW),)),
     rarity="rare",
-    setup_interceptors=whispertoes_setup,
-    sneaky_value=9,
+    flavor="Looks like nothing. Bites like everything.",
 )
 
-
-# ---------------------------------------------------------------------------
-# Sneaky 2: The Shadow Loaf — vanilla low public, high private
-# ---------------------------------------------------------------------------
-
-THE_SHADOW_LOAF = make_cat_card(
-    name="The Shadow Loaf",
-    value=1,
-    category="Sneaky",
-    text="A loaf in the dark. Best not stepped on.",
+THE_SHADOW_LOAF = card(
+    CardSpec("The Shadow Loaf", CAT, 1, "Sneaky", sneaky=8),
     rarity="uncommon",
-    sneaky_value=8,
+    flavor="A loaf in the dark. Best not stepped on.",
 )
 
-
-# ---------------------------------------------------------------------------
-# Sneaky 3: Midnight Pancake — vanilla
-# ---------------------------------------------------------------------------
-
-MIDNIGHT_PANCAKE = make_cat_card(
-    name="Midnight Pancake",
-    value=4,
-    category="Sneaky",
-    text="The hours between 1am and 4am belong to Pancake. Bring offerings.",
+MIDNIGHT_PANCAKE = card(
+    CardSpec("Midnight Pancake", CAT, 4, "Sneaky", sneaky=5),
     rarity="common",
-    sneaky_value=5,
+    flavor="The hours between 1am and 4am belong to Pancake. Bring offerings.",
 )
 
-
-# ---------------------------------------------------------------------------
-# Sneaky 4: Madam Inkblot — high public, low private (the trap)
-# ---------------------------------------------------------------------------
-
-def madam_inkblot_setup(obj: GameObject, state: GameState):
-    def react(ev: Event, st: GameState):
-        return [
-            Event(
-                type=EventType.DRAW,
-                payload={"player": obj.controller, "count": 1, "reason": "inkblot_consolation"},
-                source=obj.id,
-            )
-        ]
-    return [_on_lose_trigger(obj, react)]
-
-
-# Nerf: draw on lose reduced from 2 -> 1 (deckbuilding-pass flagged her as the
-# single strongest card in the pool — positive in BOTH win and lose paths).
-# Public value kept at 7 — dropping it to 5 crushed Greg's Diary (which doubles
-# Inkblot) without moving Naptime Denial.
-MADAM_INKBLOT = make_cat_card(
-    name="Madam Inkblot",
-    value=7,
-    category="Sneaky",
-    text="Looks fearsome. Is not. When she loses a trick, draw a card. Sacrifices were made.",
+MADAM_INKBLOT = card(
+    CardSpec("Madam Inkblot", CAT, 7, "Sneaky", sneaky=2, effects=(Triggered(LOSE, DRAW),)),
     rarity="rare",
-    setup_interceptors=madam_inkblot_setup,
-    sneaky_value=2,
+    flavor="Looks fearsome. Is not. Sacrifices were made.",
 )
 
-
-# ---------------------------------------------------------------------------
-# Sneaky 5: Knives — vanilla mid
-# ---------------------------------------------------------------------------
-
-KNIVES = make_cat_card(
-    name="Knives",
-    value=5,
-    category="Sneaky",
-    text="Yes, the name fits. No, do not pet her.",
+KNIVES = card(
+    CardSpec("Knives", CAT, 5, "Sneaky", sneaky=6),
     rarity="common",
-    sneaky_value=6,
+    flavor="Yes, the name fits. No, do not pet her.",
 )
 
-
-# ---------------------------------------------------------------------------
-# Sneaky 6: The Penumbra Twin — sneaky high
-# ---------------------------------------------------------------------------
-
-def penumbra_setup(obj: GameObject, state: GameState):
-    def react(ev: Event, st: GameState):
-        return [
-            Event(
-                type=EventType.DRAW,
-                payload={"player": obj.controller, "count": 1, "reason": "penumbra_slipshadow"},
-                source=obj.id,
-            )
-        ]
-    return [_on_enter_pile_trigger(obj, "pile_nap", react)]
-
-
-THE_PENUMBRA_TWIN = make_cat_card(
-    name="The Penumbra Twin",
-    value=6,
-    category="Sneaky",
-    text="When this enters your Nap pile, draw a card. She sleeps in both worlds.",
+THE_PENUMBRA_TWIN = card(
+    CardSpec("The Penumbra Twin", CAT, 6, "Sneaky", sneaky=7, effects=(Triggered(ENTER, DRAW, pile=NAP),)),
     rarity="uncommon",
-    setup_interceptors=penumbra_setup,
-    sneaky_value=7,
+    flavor="She sleeps in both worlds.",
 )
 
-
-# ---------------------------------------------------------------------------
-# Sneaky 7: The Unobserved — top of the sneaky curve. Vanilla bomb.
-# ---------------------------------------------------------------------------
-
-THE_UNOBSERVED = make_cat_card(
-    name="The Unobserved",
-    value=9,
-    category="Sneaky",
-    text="By the time you see this cat, this cat has already won.",
+THE_UNOBSERVED = card(
+    CardSpec("The Unobserved", CAT, 9, "Sneaky", sneaky=10),
     rarity="mythic",
-    sneaky_value=10,
+    flavor="By the time you see this cat, this cat has already won.",
 )
-
-
-# ---------------------------------------------------------------------------
-# Aggregate
-# ---------------------------------------------------------------------------
 
 SNEAKY_CATS = [
     WHISPERTOES,

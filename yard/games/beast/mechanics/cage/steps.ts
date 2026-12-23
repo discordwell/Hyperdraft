@@ -149,7 +149,7 @@ function pay(sim: Sim, step: CageStep, card: () => void): void {
   const run = sim.state.run;
   let named: string | null = null;
   if (step.pays === "heal") healRun(sim, stepAmount(sim.game, run.maxHp, "heal"));
-  else if (step.pays === "gold") gainGold(sim, stepAmount(sim.game, run.maxHp, "gold"));
+  else if (step.pays === "gold") gainGold(sim, stepMoney(sim, step));
   else if (step.pays === "card") card();
   else if ((named = tell(sim)) === null) card();
   const line = named === null ? `Bonus done: ${step.name}.` : `Bonus done: ${step.name}. The plan now names the ${fightWord(sim.game)} ahead: ${named}.`;
@@ -159,14 +159,16 @@ function pay(sim: Sim, step: CageStep, card: () => void): void {
 /**
  * The step as the fight closes (the cage's `run.close`), won: a step met pays at once, its card as the fight's bonus
  * reward (core rewards.ts `closeCase` rolls it after the case's own); a step taken in place of the prize money is owed to
- * the reward page with the prize money the fight paid (`prize`). Returns what the block owes, or undefined.
+ * the reward page with the prize money the fight paid (`prize`). Returns what the block owes, if anything, and the prize
+ * money the step paid.
  */
-export function closeStep(es: EncSim, s: CageState, prize: number): StepOwed | undefined {
+export function closeStep(es: EncSim, s: CageState, prize: number): { readonly owed?: StepOwed; readonly money: number } {
   const step = stepOf(es.game, es.enc.caseId);
-  if (step === null || es.enc.outcome !== "victory") return undefined;
-  if (step.judge.judge === "or-prize") return prize > 0 ? { case: es.enc.caseId as string, stop: es.run.map?.at ?? null, prize } : undefined;
-  if (stepNow(es, s, step) === "met") pay(es, step, () => void es.enc.bonusRewards.push({ grant: "card", tier: "normal" }));
-  return undefined;
+  if (step === null || es.enc.outcome !== "victory") return { money: 0 };
+  if (step.judge.judge === "or-prize") return prize > 0 ? { owed: { case: es.enc.caseId as string, stop: es.run.map?.at ?? null, prize }, money: 0 } : { money: 0 };
+  if (stepNow(es, s, step) !== "met") return { money: 0 };
+  pay(es, step, () => void es.enc.bonusRewards.push({ grant: "card", tier: "normal" }));
+  return { money: stepMoney(es, step) };
 }
 
 // ---- the reward page's offer (core `HubActs`, on the reward screen) -----------------------------------------------------
@@ -181,6 +183,9 @@ function owedNow(run: RunState, r: CageRun | null): StepOwed | null {
 
 /** An offer's payload: the step's pay and the prize money it gives back, so the players can price it (`leave.worth`). */
 const payloadOf = (step: CageStep, owed: StepOwed): string => `step:${step.pays}:${owed.prize}`;
+
+/** The prize money a step pays, none for one that pays another way. */
+const stepMoney = (sim: Sim, step: CageStep): number => (step.pays === "gold" ? stepAmount(sim.game, sim.state.run.maxHp, "gold") : 0);
 
 /** What a step's pay is worth to a run, in health (the leaf's unit; value.ts prices prize money and a card so). */
 export function payWorth(game: Game, run: { readonly hp: number; readonly maxHp: number } | null, pays: StepPay, told: boolean): number {
@@ -213,13 +218,14 @@ export const stepHub = {
     const owed = owedNow(run, r);
     const step = owed === null ? null : stepOf(sim.game, owed.case);
     if (owed === null || step === null || payload !== payloadOf(step, owed)) throw new Error(`the cage offers no ${payload} now`);
-    gainGold(sim, -Math.min(owed.prize, run.gold));
+    const back = Math.min(owed.prize, run.gold);
+    gainGold(sim, -back);
     pay(sim, step, () => {
       const screen = sim.state.screen;
       if (screen.screen !== "reward") return;
       screen.later = [...screen.later, { choice: "card", key: rngKeys.prize(run.act, `${owed.stop ?? owed.case}/step`, "card"), tier: "normal" }];
     });
-    return { cells: r?.cells ?? [] };
+    return { cells: r?.cells ?? [], extra: [...(r?.extra ?? []), { from: "step", n: stepMoney(sim, step) - back }] };
   },
   // The players weigh it against the prize money it gives back, never take it as the first listed (core `HubActs.leave`).
   leave: {

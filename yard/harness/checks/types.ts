@@ -54,10 +54,9 @@ export type Side =
 export type Falls = "unplayable" | "private" | "before hosting" | "advice";
 
 /**
- * The long measures a check reads, in the order a reading makes them: the player's reading first, then the census before
- * the growth measure that reads it (ask T5-growth-table).
+ * The long measures a check reads, in the order a reading makes them: the player's reading first.
  */
-export const MEASURES = ["player-cause", "strength", "strength-tiers", "census", "pool-seen", "growth", "boss", "fight-ends"] as const;
+export const MEASURES = ["player-cause", "strength", "strength-tiers", "pool-seen", "growth", "boss", "fight-ends"] as const;
 export type MeasureId = (typeof MEASURES)[number];
 
 export type CheckLevel = "data" | "engine" | "lab" | "reference" | "reader";
@@ -90,7 +89,8 @@ export type Plan = {
    * How a card's own words say each count it grows with (harness unit HR-C, `mechanic.scales-said`): for each count the
    * defining or the risk module's `scales` names, in the words `scales` gives it ("course:ore dug this fight", "turns"), the words of
    * a card's text that say the card grows with it, as a phrase read in any case ("for each ore dug this fight") or a
-   * pattern (/goes up by \d+ each time it fires/). A card whose words say a count states it, and states no other.
+   * pattern (/goes up by \d+ each time it fires/). A card whose words say a count states it, and states no other. `{}`
+   * says that no card of a module grows with a count.
    */
   readonly scalesSaid?: Readonly<Record<string, string | RegExp>>;
   /** The rest DESIGN 6.1 puts in the plan, by name, for the stages that read them: the archetypes, the hub's places, the promises. */

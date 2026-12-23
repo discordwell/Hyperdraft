@@ -1,4 +1,4 @@
-// A click never spends a card (the owner, 2026-12-21, every game): "If I pick a card I should be able to drop it back in my
+// A click never spends a card (the owner, 2026-12-12, every game): "If I pick a card I should be able to drop it back in my
 // hand unless I've moved it into the play area ... I need to drag it fully to make it clear that I want to play, instead
 // of releasing it back into my hand just because I'm clicking." This walk holds a fight's hand to it, one card at a time,
 // on a page the harness's hand pass has loaded (loops/hand-facts.ts), by the mouse or by a finger:
@@ -24,7 +24,7 @@ type Win = { __yard: ShellHooks };
 type Point = { readonly x: number; readonly y: number };
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
-export const HAND_VERSION = 1;
+export const HAND_VERSION = 2;
 
 /** The ways a hand is walked: a mouse on the desk, and a finger (in WebKit, the phone's own engine). */
 export type HandWay = "mouse" | "finger";
@@ -41,7 +41,7 @@ export type HandFaultKind =
   | "drag-dead"
   /** Picked, the card's place is on no page: no control outside the hand carries an action of it. */
   | "place-unshown"
-  /** Its place is there and draws nothing a player sees. */
+  /** Its place is there and the page looks no different at it. */
   | "place-unseen"
   /** Its place pressed, the card was not played. */
   | "place-dead";
@@ -221,6 +221,26 @@ const putDown = async (page: Page): Promise<void> => {
   await page.waitForTimeout(40);
 };
 
+/** How far round a place its ring may stand, in px. */
+const RING = 12;
+
+/**
+ * Whether the page looks different at a place while the card at `card` is picked, which it is now and is again after: a
+ * place whose own control draws nothing may be shown by a ring the page draws round it, or by the stage.
+ */
+async function changesAt(page: Page, hand: Hand, card: Point, place: Box): Promise<boolean> {
+  const view = page.viewportSize()!;
+  const [x, y] = [Math.max(0, place.x - RING), Math.max(0, place.y - RING)];
+  const clip = { x, y, width: Math.min(view.width, place.x + place.w + RING) - x, height: Math.min(view.height, place.y + place.h + RING) - y };
+  const held = await page.screenshot({ clip });
+  await putDown(page);
+  await page.waitForTimeout(AFTER_MS);
+  const rest = await page.screenshot({ clip });
+  await hand.press(card);
+  await page.waitForTimeout(AFTER_MS);
+  return !held.equals(rest);
+}
+
 /** Waits for a play: the game's revision past `from`'s. */
 const played = (page: Page, from: Now): Promise<boolean> =>
   page
@@ -306,7 +326,7 @@ export async function walkCard(page: Page, hand: Hand, card: HandRead["cards"][n
     const first = places.find((p) => p.drawn) ?? places[0];
     if (first === undefined) faults.push({ kind: "place-unshown", what: "picked by a press, nothing outside the hand takes the card: no control carries an action of it" });
     else {
-      if (!first.drawn) faults.push({ kind: "place-unseen", what: `picked by a press, its place (${Math.round(first.box.w)} by ${Math.round(first.box.h)} px) draws nothing to see` });
+      if (!first.drawn && !(await changesAt(page, hand, at, first.box))) faults.push({ kind: "place-unseen", what: `picked by a press, its place (${Math.round(first.box.w)} by ${Math.round(first.box.h)} px) looks as it did before` });
       await hand.press(first.at);
       place = await played(page, before);
       if (!place) faults.push({ kind: "place-dead", what: `picked, then its place pressed at (${Math.round(first.at.x)}, ${Math.round(first.at.y)}), it was not played` });

@@ -15,8 +15,9 @@
 // Owned by the T4 architect: a unit that finds it wrong works to it as written and names the change it needs; the
 // integrator makes it.
 
-import type { Json, Tuning } from "../../../packages/core/src/index.ts";
+import type { CardId, Json, Tuning } from "../../../packages/core/src/index.ts";
 import type { Kind, PartyId, SpotShape } from "../bible/story.ts";
+import type { CardKey, PartKey } from "../content/keys.ts";
 
 export type { Kind, PartyId, SpotShape };
 
@@ -26,10 +27,6 @@ export const DEBT = "debt";
 
 /** A value at each tier the game has: index 0 is tier 0 (the chassis's `base`), index 1 a fixed card (`upgraded`; topTier 1). */
 export type ByTier<T> = readonly [T, T];
-
-/** The switch `bargain` (synthesis 3): each attempt's own rules. `session` is built first; `codex` waits on its asks. */
-export type Arm = "session" | "codex";
-export const ARMS: readonly Arm[] = ["session", "codex"];
 
 // ---- the four kinds and the bar (2.2) -------------------------------------------------------------------------------
 
@@ -50,8 +47,8 @@ export const kindsOn = (b: BarRead): Kind[] => KINDS.filter((k) => b[k] > 0);
 
 /**
  * The lead kind (2.5, promise 16): four or more symbols and more than any other kind. A line has one lead or none; the
- * Emperor's Own Groove (four of each) has none. The definition every unit reads: the ride's god trick, the session arm's
- * 4x4 "led by his god's kind", the button's words.
+ * Emperor's Own Groove (four of each) has none. The definition every unit reads: the ride's god trick, the 4x4
+ * "led by his god's kind", the button's words.
  */
 export function leadOf(b: BarRead, at = 4): Kind | null {
   const top = KINDS.filter((k) => b[k] >= at).sort((x, y) => b[y] - b[x]);
@@ -83,15 +80,15 @@ export const SHAPE_KIND: Readonly<Record<SpotShape, Kind>> = { rail: "grind", le
  *   Darkslide, Showboat);
  * - `handsWithGrip`: the lesser of Hands on the bar beside its own and the Grip she holds (Hold Tight, Late Grab);
  * - `kinds`: kinds on the bar, its own print left out;
- * - `paidRides`: rides she paid for on this line, a Grip spent or health taken (Long Way Round);
+ * - `ridden`: rides on this line so far, the one under way included (Long Way Round);
  * - `grindBlock`: the Block printed on the grind tricks in the line, each card that put a grind its face's Block at its
  *   tier (Lean On It: half of it). The T4 r4 fixer (verifier, finding 3): it read the Block she held, which the starter's
  *   Brace and Boneless and the plain Bail Out give, against this promise and LN297;
- * - `blessings`: blessings she holds (the session arm counts those awake: Owe It);
+ * - `blessings`: blessings she holds (Owe It);
  * - `debtsLetGo`: debts let go this run (Pay Them Back).
  */
-export type ReaderCount = "otherSpins" | "otherGrinds" | "otherFlips" | "handsWithGrip" | "kinds" | "paidRides" | "grindBlock" | "blessings" | "debtsLetGo";
-export const READER_COUNTS: readonly ReaderCount[] = ["otherSpins", "otherGrinds", "otherFlips", "handsWithGrip", "kinds", "paidRides", "grindBlock", "blessings", "debtsLetGo"];
+export type ReaderCount = "otherSpins" | "otherGrinds" | "otherFlips" | "handsWithGrip" | "kinds" | "ridden" | "grindBlock" | "blessings" | "debtsLetGo";
+export const READER_COUNTS: readonly ReaderCount[] = ["otherSpins", "otherGrinds", "otherFlips", "handsWithGrip", "kinds", "ridden", "grindBlock", "blessings", "debtsLetGo"];
 
 /**
  * A reader on a card: its count, what it pays (points to the line, which are trick points, or Block as it is played) and
@@ -105,7 +102,6 @@ export type Reader = { readonly count: ReaderCount; readonly pays: "points" | "b
  * - `windUp`: the next spin trick this turn has `n` more spin;
  * - `scabOver`: her Block does not fall at her next turn's start;
  * - `deathGrip`: the first wipe-out this fight costs nothing.
- * The codex arm's Call cards are the debt's (`DebtCardAct`).
  */
 export type CardAct = "windUp" | "scabOver" | "deathGrip";
 export const CARD_ACTS: readonly CardAct[] = ["windUp", "scabOver", "deathGrip"];
@@ -119,32 +115,46 @@ export const CARD_ACTS: readonly CardAct[] = ["windUp", "scabOver", "deathGrip"]
  * - `land`: she has landed, the line is empty and the fight goes on;
  * - `hurt`: she lost health; - `hit`: a foe's hit reached her, through her Block or not;
  * - `turn`: her turn starts, decay taken; - `gripSpent`: a Grip was spent, once for each;
- * - `third`: the turn's third, sixth, ninth trick was played.
+ * - `third`: the turn's third, sixth, ninth trick was played;
+ * - `wipeOut`: she wiped out, from a ride or a card, a fall that cost her nothing too;
+ * - `shuffle`: her discard pile became her draw pile (never the shuffle that opens a fight), once a turn: a deck small enough
+ *   to be shuffled by every card she draws would do it without end;
+ * - `secondRide`: a line rides on for the second time, just before its `ride`;
+ * - `paid`: her cards spent coin.
  */
-export type Moment = "play" | "ride" | "land" | "hurt" | "hit" | "turn" | "gripSpent" | "third" | "first" | "seven20" | "fell" | "blockGained" | "while" | "held";
+export type Moment = "shed" | "end" | "wipeOut" | "shuffle" | "play" | "ride" | "secondRide" | "land" | "hurt" | "hit" | "turn" | "gripSpent" | "third" | "first" | "seven20" | "fell" | "blockGained" | "paid" | "while" | "held";
 
 /** What a clause may count (`line/effects.ts` `COUNTS`): a reader's counts, and these, which count the card's own print too. */
-export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tricksThisTurn" | "tricksInLine" | "before" | "lost" | "spent" | "gained" | "landings" | "onBar";
+export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tricksThisTurn" | "tricksInLine" | "before" | "lost" | "spent" | "gained" | "landings" | "onBar" | "flips" | "inHand" | "foes" | "moreFoes" | "coming" | "spins" | "styles" | "felled" | "linePoints";
 
 /** What a clause may do (`line/effects.ts` `ACTS`); a card act is one of them. */
-export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "turn" | StandKey;
+export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "shave" | "turn" | "become" | "suits" | "heal" | "pebble" | "later" | "wipe" | "land" | "landAll" | "mult" | "add" | "coin" | "spray" | "flinch" | StandKey;
 
 /** What a clause may say is so for as long as its card is in the line, in play or in the hand (`line/effects.ts` `standing` reads it): nothing is done as it happens. */
-export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "allSpin" | "keepSpins" | "hang" | "freeGrind" | "cheaper";
+export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "handTimes" | "styleTimes" | "allSpin" | "stays" | "softFall" | "hang" | "freeGrind" | "cheaper" | "holdBar" | "noFall" | "blockPoints";
 
-/** One thing done: `n` of it, for each `per` counted where it names a count; `kind`, the symbol `put` puts. */
-export type Do = { readonly act: ActKey; readonly n: number; readonly per?: CountKey; readonly kind?: Kind };
+/** What a card that `stays` keeps when she lands: itself, itself and the trick before it, every spin on the bar, or the whole line but itself. */
+export type StayKey = "this" | "pair" | "spins" | "rest";
 
-/** One clause of a card: when it happens, the Grip it spends first (it does nothing where she holds too few; `all` is what she has), and what it does. */
-export type Clause = { readonly on: Moment; readonly if?: IfKey; readonly spend?: number | "all"; readonly do: readonly Do[] };
+/**
+ * One thing done: `n` of it, for each `per` counted where it names a count (for each `every` of it, rounded down, where
+ * it goes by steps); `kind`, the symbol `put` puts; `keeps`, what `stays` keeps; `card`, the card `add` adds, by its key; `to`, the pile a Pebble goes in.
+ */
+export type Do = { readonly act: ActKey; readonly n: number; readonly per?: CountKey; readonly every?: number; readonly kind?: Kind; readonly keeps?: StayKey; readonly card?: CardKey; readonly to?: "top" | "discard" };
+
+/** What a clause is paid in: her Grip, the run's coin, the cards left in her hand, her Block, or her energy (`line/effects.ts` `PURSES`). */
+export type Purse = "grip" | "coin" | "hand" | "block" | "energy";
+
+/** One clause of a card: when it happens, what it spends first, of its `purse` (Grip where it names none; it does nothing where she holds too little; `all` is what she has), and what it does; `next`, that the cards and energy it gives come next turn. */
+export type Clause = { readonly on: Moment; readonly if?: IfKey; readonly spend?: number | "all"; readonly purse?: Purse; readonly next?: true; readonly do: readonly Do[] };
 
 /** What a clause may ask before it does anything (`line/effects.ts` `IFS`). */
-export type IfKey = "untouched";
+export type IfKey = "untouched" | "early";
 
 /** What a card does by tier, for a trick and a Style alike: the rule, the words, the preview, the wiki and the price all read it. */
 export type CardFx = { readonly key: string; readonly kind: Kind | null; readonly fx: ByTier<readonly Clause[]> };
 
-/** The debt's card operation `{ op: "mech", id: "debt", ev: "call", n }` (the codex arm's Call cards; synthesis 3). */
+/** The debt's card operation `{ op: "mech", id: "debt", ev: "call", n }` (Sign Here). */
 export type DebtCardAct = "call";
 
 /**
@@ -169,6 +179,7 @@ export type CardLine = {
 /**
  * A foe's word to the line, the operation `{ op: "mech", id: "line", ev, n }` in its intent (`line/foes.ts` `enemyOp`):
  * - `polish` (the Attendants): a riding line loses its last trick;
+ * - `pocket` (the Receiver): a riding line loses a trick, the last the crowd did not call while it holds one (`line/crowd.ts`);
  * - `rope` (the Attendants): no grinds on her next turn;
  * - `grab` (the Greedyguts): no riding while that foe stands, and she lands on him;
  * - `whistle` (the Provosts): no riding on her next turn;
@@ -181,10 +192,12 @@ export type CardLine = {
  * - `mark` (the Bought): her next landing is a fifth smaller;
  * - `load`, `wages` (the Pay Wagon): her coin into its strongbox; its health for each foe its act called in;
  * - `heckle` (the Mummers' critic): on her next turn a trick of the same kind as the one before it scores nothing;
- * - `frame` (the Attendants' framer): the best trick of a riding line scores only when she lands on him, while he stands.
+ * - `frame` (the Attendants' framer): the best trick of a riding line scores only when she lands on him, while he stands;
+ * - `aim` (the Huntsman): the move is lost when she takes `n` or more of his health in the turn before it;
+ * - `collect` (the Receiver, and its arm out of Velvet): the Block she has left goes on that foe, who wears it.
  */
-export type LineFoeEv = "polish" | "rope" | "grab" | "whistle" | "net" | "fee" | "sand" | "eat" | "seize" | "penance" | "mark" | "load" | "wages" | "heckle" | "frame";
-export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "rope", "grab", "whistle", "net", "fee", "sand", "eat", "seize", "penance", "mark", "load", "wages", "heckle", "frame"];
+export type LineFoeEv = "polish" | "pocket" | "rope" | "grab" | "whistle" | "net" | "fee" | "sand" | "eat" | "seize" | "penance" | "mark" | "load" | "wages" | "heckle" | "frame" | "aim" | "collect";
+export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "pocket", "rope", "grab", "whistle", "net", "fee", "sand", "eat", "seize", "penance", "mark", "load", "wages", "heckle", "frame", "aim", "collect"];
 
 /** A foe's word to the debt: `sign` (the Oathless), Sign Here into her hand for the fight (core `addCard`, temporary). */
 export type DebtFoeEv = "sign";
@@ -206,19 +219,44 @@ export const HIT_FLAGS: readonly HitFlag[] = ["cue", "loot", "lantern", "oath", 
 /**
  * A foe's line data, `mech.line` on its definition: its party (the story's), and what it is in the line's rules:
  * `velvet` stops at 1 (2.10, promise 30), `receiver` stands up out of her when she is hit at 1 (promise 31), `rails` is a
- * rails' Bailiff on Velvet's account (LN633), `boss` an act's boss.
+ * rails' Bailiff on Velvet's account (LN633), `boss` an act's boss. `getsUp`: the first time it falls it gets back up
+ * with half its health, unless a landing with three kinds of trick felled it (`line/habits.ts` `getsUpTrait`): a hard
+ * fight's or a boss's second part, and the deck and the line that answer it.
  */
-export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails" };
+export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails"; readonly habit?: FoeHabit; readonly getsUp?: true };
+
+/**
+ * What one of the Management, or a boss, does to her skating for as long as it stands (`line/habits.ts`, its words from `habitTrait`).
+ * It is no move, so no turn of its cycle is without it:
+ * - `worms` (a Handful): in her bearings, `n` spins of each landing count for nothing;
+ * - `upLate` (Bedtime): its hits are `n` more for each turn she rides on, until she lands on it;
+ * - `hush` (Quiet Please): her `n`th trick of each turn scores nothing;
+ * - `unimpressed` (the Inspector): a landing under `n` does nothing to it;
+ * - `keeps` (Lost Property): it takes the last card left in her hand as her turn ends, `n` at most, until it falls;
+ * - `signs` (Old No): each turn a sign against the kind she played most in her last; each trick of that kind hits her for `n`;
+ * - `learns` (the Oathless): the same of whoever has seen it, with no sign: what felled the last of them costs her on the next;
+ * - `fat` (Suet the Cook): a landing on him burns her for 1 for each `n` health it takes, so one huge line is paid for in Block;
+ * - `seen` (Lord Alabaster): a landing no bigger than the biggest she has put on him counts for one part in `n`, so her lines
+ *   have to climb;
+ * - `long` (the Critic): each trick past her `n`th of a turn hits her for `hits`, so a deck that never stops drawing is asked
+ *   when it will;
+ * - `interest` (the Receiver): its hits are `n` more every turn, from its arm's first out of Velvet at 1 (`line/park.ts`).
+ *
+ * `hard`: its number on Hard, where that is another.
+ */
+export type HabitKey = "worms" | "upLate" | "hush" | "unimpressed" | "keeps" | "signs" | "learns" | "fat" | "seen" | "long" | "interest";
+export const HABIT_KEYS: readonly HabitKey[] = ["worms", "upLate", "hush", "unimpressed", "keeps", "signs", "learns", "fat", "seen", "long", "interest"];
+/** `n` is the habit's number; `hard`, Hard's where it is another; `hits`, what each trick too many costs her (`long`). */
+export type FoeHabit = { readonly does: HabitKey; readonly n: number; readonly hard?: number; readonly hits?: number };
 /** A Bailiff's debt data, `mech.debt` on his definition: the god whose coin he collects in (2.8). */
 export type FoeDebt = { readonly god: Kind };
 
 /**
  * A fight's line data, `mech.line` on its case: the spot's shape (the story's page), the kinds it favours (`kinds[0]` is
  * its shape's, `SHAPE_KIND`; more spots than not wear two; the Last Park all four), whether it carries the Ultimate bonus
- * (the Last Park in the session arm; two fights an act and the park in the codex arm: `ultimate: "codex"`), and whether
- * it is the Last Park (where `skate` is listed and Velvet stands).
+ * (the Last Park), and whether it is the Last Park (where `skate` is listed and Velvet stands).
  */
-export type CaseLine = { readonly spot: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate?: "always" | "codex"; readonly park?: true };
+export type CaseLine = { readonly spot: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate?: "always"; readonly park?: true };
 
 // ---- the line's fight state (2.1 to 2.6; 9.1) ----------------------------------------------------------------------------
 
@@ -236,6 +274,8 @@ export type LineCard = {
   readonly put: Bar;
   /** Played like the trick before it on a heckled turn: it scores nothing, whatever a clause would add to it. */
   readonly stale?: true;
+  /** It was landed before and stayed: it is no trick of the landing's own (the golden hand, `hand.ts`). */
+  kept?: true;
   /** The foe who has it in a frame, by uid: it scores only in a landing on that foe, while he stands (`landing.ts` `counted`). */
   framed?: number;
 };
@@ -246,7 +286,7 @@ export type LineCard = {
  * fight opens; promise 7): the next closing-in hit is `closing.first * closing.times ** closing`.
  */
 export type LineState = {
-  /** The cards in the line, in play order (polish takes the last; the codex arm's lock reads them). */
+  /** The cards in the line, in play order (polish takes the last). */
   cards: LineCard[];
   /** Points of cards that print a symbol, and what readers added (2.3: these spin multiplies). */
   trickPoints: number;
@@ -263,10 +303,14 @@ export type LineState = {
   printed: Bar;
   /** Tricks played this turn (the Sisters' penance, Shrine Nose; the screen shows it: ask T7-penance-sum). */
   tricksThisTurn: number;
+  /** Her deck has been shuffled this turn: what waits for a shuffle comes once a turn. */
+  shuffled: boolean;
+  /** What cards add to this line's multiplier, until it is landed. */
+  mult: number;
   /** Wind Ups waiting for this turn's next spin trick. */
   windUps: number;
-  /** Rides paid for on this line: a Grip spent or health taken (Long Way Round, Trench Wheels). */
-  paidRides: number;
+  /** Rides on this line so far, the one under way included: turns ended with a card in it and no landing (Long Way Round, Trench Wheels). */
+  ridden: number;
   /** This turn ended on a ride: the Grip, the wipe-out and decay settle at her next turn's start. */
   rode: boolean;
   /** The ride's god trick, set as the ride is taken: `lastRail`, `deadHang` or `fourUnder`, or null. */
@@ -278,8 +322,6 @@ export type LineState = {
   /** She wiped out: energy less this turn (`afterDraw` reads it). */
   wipedOut: boolean;
   deathGrip: { armed: boolean; spent: boolean };
-  /** The codex arm: tricks out of the deck until she lands (by uid). */
-  locked: number[];
   /** The fight's spot: its shape and kinds, the Ultimate bonus, and whether its bonus still stands (the Teeming eat it). */
   spot: { readonly shape: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate: boolean; bonus: boolean };
   /** Her marks (11.4): Grabbed by that foe; Roped and Whistled for her next turn; sand and the Bought's mark on her next landing. */
@@ -290,37 +332,100 @@ export type LineState = {
   marked: boolean;
   /** For her next turn: a trick of the same kind as the one before it scores nothing (`cardop.ts` `staleKind`). */
   heckled: boolean;
-  /** Tricks a Wright holds out of her discard pile, by the Wright's uid. */
+  /** The kind of trick Old No's sign forbids this turn, or null (`habits.ts`). */
+  sign: Kind | null;
+  /** Tricks a Wright holds out of her discard pile, and cards Lost Property ate out of her hand, by the holder's uid. */
   seized: { readonly by: number; readonly uid: number }[];
   /** Each foe she landed on this turn. */
   landedOn: number[];
   /** By arrival (a foe's uid less 1), the most health taken off that foe: what `progress` keeps through a mend (promise 40). */
   mostTaken: number[];
+  /** The foes that have got back up (`FoeLine.getsUp`): each does it once. */
+  gotUp: number[];
+  /** The foes that would have got back up, felled by a landing that keeps them down (`habits.ts` `keepsDown`). */
+  keptDown: number[];
+  /** The biggest landing that has reached each foe, whole, by its uid in order from 1 (`seen` is measured against it). */
+  biggestOn: number[];
+  /** The kind she told the Last Park's crowd she came for (`crowd.ts`), or null: before she has, and in every other fight. */
+  called: Kind | null;
   /** The Receiver has stood up (promise 31). */
   receiver: boolean;
+  /** Her turns begun with the Receiver at her, in Velvet at 1 or out of her: what its hits grow by (`park.ts`). */
+  reached: number;
+  /** The Receiver came out as her last turn ended: as this one starts it takes the Block she keeps. */
+  cameOut: boolean;
   /** She has landed the 8x4 in this fight (`payload.ts` `skateFor` reads it: half of what earns the secret ending). */
   doubled: boolean;
-  /** Landings this fight (Hunger, the codex arm's: her first landing in a fight). */
+  /** Landings this fight. */
   landings: number;
+  /** Coin her cards have taken this fight, less what they paid her: what the test player counts against them. */
+  paid: number;
+  /** The cards that left her deck for good in this fight (the Wood Chipper's, the worms'), which the test player counts against it too. */
+  lost: readonly { readonly card: CardId; readonly upgraded: boolean }[];
+  /** The Wood Chipper has had its card for this fight, and the copies that came out of it, by uid (`chipper.ts`). */
+  fed: boolean;
+  chips: readonly number[];
   /** What a clause outside her turn owes her next one: cards to draw, energy, and cards that come back to her hand, by uid. */
   next: { draw: number; energy: number; back: number[] };
   /** Whether a hit took health since her last turn ended (Not a Scratch). */
   scratched: boolean;
+  /** The health a foe who takes aim (`aim`) had as her turn started, by uid. */
+  aimers: { readonly uid: number; readonly hp: number }[];
+  /** Rides and cards played, this fight: a part may answer the first. */
+  rides: number;
+  plays: number;
+  /** Foes, by uid, who lose the move they show next (`flinch` in their own turn): it is taken as her turn starts. */
+  flinch: number[];
+  /** Bail Money has just paid: nothing hurts her until her next turn. */
+  bailed: boolean;
+  /** The sponsor has been paid this fight: its energy comes every turn. */
+  sponsored: boolean;
+  /** The bar the landing that won the fight had, which Long Ride Home keeps; null until then. */
+  wonWith: Bar | null;
+  /** How many times over the landing that won the fight could have won all of it, from the health they came with (`habits.ts` `wholeFight`); null until one has. */
+  over: number | null;
+  /** The points the Notched Deck has given each card for good (`LineRun`). */
+  notches: Notches;
+  /** Whoever came up out of the undercity with her (`LineRun`). */
+  company: Company;
+  /** The kind of trick that counts for nothing in this fight (`boards.ts`, No.); null on any other board. */
+  refused: Kind | null;
+  /** The tricks done this fight, by kind; the kind done most, the later of two that are level; and the most done in one turn. */
+  did: Bar;
+  didMost: Kind | null;
+  mostTricks: number;
 };
+
+/** What the line keeps in the run between fights: what the run counts of its tricks, on any board (`tally`); the kind the next fight counts for nothing (`boards.ts`, No.); the bar Long Ride Home starts the next one with, the points the Notched Deck has given each card for good, by uid, what whoever came up out of the undercity with her has done, and how many times over the last landing that won a fight could have won all of it. */
+export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; readonly company?: Company; readonly over?: number | null; readonly tally?: RunTally; readonly refused?: Kind };
+/** The tricks of a run by kind, the most of them in one turn, and the fights after Act 1 that were won on their first turn. */
+export type RunTally = { readonly did: Bar; readonly turn: number; readonly first: number };
+/**
+ * What whoever came up out of the undercity with her has done (`line/company.ts`), its cards by uid: the symbols the worms
+ * have eaten; her last landing since the Inspector came (`before`), the cards he has turned into free copies of a last trick, and
+ * those of them she has not played yet (`fresh`); the card Lost Property holds for her, and the turns it has waited.
+ */
+export type Company = { readonly eaten: Bar; readonly before: number; readonly stamped: readonly number[]; readonly fresh?: readonly number[]; readonly waits?: Waits | null };
+/** `out`: she has played it in this fight, and has it every turn of it. */
+export type Waits = { readonly uid: number; readonly turns: number; readonly out?: true };
+/** Points a card has for good past the printed ones, by its uid. */
+export type Notches = Readonly<Record<string, number>>;
 
 /** One item of what a landing deals, as the Land button shows it, item by item (2.3, promise 3): "17 × 1.5 + 6". */
 export type LandingItem = {
-  readonly what: "tricks" | "spin" | "plain" | "seven20" | "codex" | "blessing" | "part" | "sand" | "mark";
+  readonly what: "tricks" | "spin" | "plain" | "seven20" | "blessing" | "part" | "board" | "sand" | "mark";
   /** The item's number: points added, or a multiplier (`spin`, `blessing` at a share). */
   readonly n: number;
   readonly words: string;
+  /** The part of hers it comes from: it is seen to do it as she lands. */
+  readonly by?: PartKey;
 };
 
 /**
  * One thing the line's multiplier is made of (`line/bar.ts` `timesParts`): how many of it there are and what they add to
  * the 1 it starts at. The screen writes the sum from these: "×3.5: 1, four tricks +1, two spins +0.5, three kinds +1".
  */
-export type TimesPart = { readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips"; readonly n: number; readonly adds: number };
+export type TimesPart = { readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "cards" | "crowd" | "most"; readonly n: number; readonly adds: number };
 
 /**
  * The line as it stood once a card was in it (`line/landing.ts` `tallyOf`), oldest first: the tricks' points and the
@@ -334,6 +439,8 @@ export type Landing = {
   readonly deals: number;
   readonly trickPoints: number;
   readonly plainPoints: number;
+  /** Whether it wins the fight: every foe falls for good, and none is still to come. */
+  readonly endsFight: boolean;
   /** The multiplier on trick points: spin's figure and the additions for each trick and for the kinds (LN665, LN666). */
   readonly times: number;
   /** What `times` is made of, beside the 1 it starts at. */
@@ -343,6 +450,10 @@ export type Landing = {
   readonly items: readonly LandingItem[];
   /** The foes it fells, by uid, in the order it carries (promise 5); Velvet stops at 1 and nothing carries past her. */
   readonly fells: readonly number[];
+  /** Those of them that get back up. */
+  readonly up: readonly number[];
+  /** The health and Block it takes off the foes in all: what is past a foe's last health, or past Velvet's 1, takes nothing. */
+  readonly takes: number;
   /** What Dead Hang holds that this landing pays: 0 when it ends the fight (promise 14). */
   readonly heldLands: number;
 };
@@ -363,6 +474,9 @@ export function parsePayload(text: string): LinePayload | null {
   return m === null ? null : { t: m[1] as "land" | "skate", foe: Number(m[2]) };
 }
 
+/** A landing a card made in the middle of a turn, as its `landed` carries it: what it dealt, to one foe or to every one. */
+export type CardLanding = { readonly all: boolean; readonly landing: Landing };
+
 /**
  * The line's public events (`emitMech(es, "line", ev, n, say, about)`). At a landing, in this order: `landed`, then one
  * `ultimate` for each kind at four or more. The debt hears them in its `turnEnd` and runs `feats.ts` `settle` on
@@ -371,7 +485,8 @@ export function parsePayload(text: string): LinePayload | null {
 export const LINE_EV = {
   /** A trick joined the line; n: its points. */
   trick: "trick",
-  /** A landing; n: the bar, packed (`packBar`); about.foe: the foe landed on; about.shares: the cards by share. */
+  /** A landing; n: the bar, packed (`packBar`); about.foe: the foe landed on; about.shares: the cards by share; about.own: a
+   * card's landing, in the middle of a turn, as the page plays it back (`CardLanding`). */
   landed: "landed",
   /** The golden hand comes down for the landing just dealt (line/hand.ts), and its coin after it; n: the tricks in the line. */
   hand: "hand",
@@ -379,6 +494,10 @@ export const LINE_EV = {
   ultimate: "ultimate",
   /** A ride; n: the closing-in hit dealt (0 when held). */
   rode: "rode",
+  /** They have had enough: from this turn on they close in even when she lands. */
+  enough: "enough",
+  /** They closed in after a landing; n: the hit. */
+  closedIn: "closedIn",
   /** Dead Hang held the closing-in hit; n: held now. */
   held: "held",
   /** What Dead Hang held landed on her; n: its size. */
@@ -394,24 +513,29 @@ export const LINE_EV = {
   receiver: "receiver",
   /** She skated with Velvet: the secret ending. */
   skated: "skated",
-  /** A card's clause happened; n: how much; about.card: whose. A Style in play flashes on it. */
+  /** She told the crowd what she came for; n: the kind's place in `KINDS`. */
+  called: "called",
+  /** A trick of the called kind joined the line; n: how many of them it holds. */
+  cheered: "cheered",
+  /** A line with the called kind in it is landed; n: how many of them it holds. */
+  roared: "roared",
+  /** She fed the Wood Chipper; about.card: what it ate; n: how many copies come out. */
+  fed: "fed",
+  /** A card's clause happened, or a part of hers did something; n: how much; about.card or about.relic: whose. A Style in play and a part in the run bar light on it. */
   fired: "fired",
 } as const;
 export type LineEv = (typeof LINE_EV)[keyof typeof LINE_EV];
 
 // ---- the gods: blessings and debts (2.7, 2.8, 3) ---------------------------------------------------------------------------
 
-/** Each arm's twelve blessings, three a god (synthesis 3), by id. The data is `debt/blessings.ts`'s. */
-export const BLESSINGS_OF = {
-  session: ["frenzy", "edge", "bloodIn", "callus", "overgrowth", "regrowth", "more", "again", "afterglow", "foresight", "loophole", "upTheSleeve"],
-  codex: ["frenzy", "hunger", "spite", "nerve", "shelter", "bone", "luck", "echo", "thorns", "air", "silk", "wings"],
-} as const satisfies Readonly<Record<Arm, readonly string[]>>;
-export type BlessingId = (typeof BLESSINGS_OF)[Arm][number];
+/** The twelve blessings, three a god, by id. The data is `debt/blessings.ts`'s. */
+export const BLESSINGS = ["frenzy", "edge", "bloodIn", "callus", "overgrowth", "regrowth", "more", "again", "afterglow", "foresight", "loophole", "upTheSleeve"] as const;
+export type BlessingId = (typeof BLESSINGS)[number];
 
-/** A blessing she holds: its god, the act it was taken in, its debt, and (session) whether it is awake. */
-export type Blessing = { readonly id: BlessingId; readonly god: Kind; readonly act: number; readonly debt: number; awake: boolean };
+/** A blessing she holds, which works from the taking: its god, the act it was taken in, and its debt. */
+export type Blessing = { readonly id: BlessingId; readonly god: Kind; readonly act: number; readonly debt: number };
 
-/** Where a debt was opened: a blessing at the stash, a Rest or the pump room; a card (codex Call); a foe (the Oathless). */
+/** Where a debt was opened: a blessing at the stash, a Rest or the pump room; a card; a foe (the Oathless). */
 export type DebtFrom = "stash" | "rest" | "pump" | "card" | "foe";
 
 /** One debt, a crack in her board, oldest first. `id` counts from 1 in the run; its god is its blessing's. */
@@ -427,13 +551,6 @@ export type OfferPlace = { readonly at: "stash" | "rest" | "pump"; readonly stop
 export type Offer = { readonly place: OfferPlace; readonly shown: readonly BlessingId[]; taken: BlessingId[]; ended: boolean };
 
 /**
- * A collection written once (9.2, draft-codex's receipts): its id survives a save, so a collection commits whole or not
- * at all. `cut`: most health taken for a debt left unpaid in a won fight (session); `price`: health and most health at
- * taking (codex); `toll` (codex); `letGo`: a debt let go by a feat; `handedBack` (session).
- */
-export type Receipt = { readonly id: string; readonly what: "cut" | "price" | "toll" | "letGo" | "handedBack"; readonly debt: number; readonly n: number };
-
-/**
  * The debt's run state, `run.mech.debt`. `owed` oldest first. `letGo`: debts let go this run, by id (Pay Them Back; the
  * ending's fact). `seen`: Act 1's feats seen. `offers`: each offer answered, at its stop (LN322, LN323: refusals by
  * act), one she walked on from or moved on from included: a fight's close answers every offer passed since the last.
@@ -446,17 +563,20 @@ export type DebtRun = {
   nextId: number;
   offer: Offer | null;
   offers: { readonly act: number; readonly at: OfferPlace["at"]; readonly stop: string; readonly shown: number; readonly taken: number }[];
-  receipts: Receipt[];
 };
 
 /** A Bailiff on the board: his uid, the debt he collects and his god. */
 export type BailiffOn = { readonly uid: number; readonly debt: number; readonly god: Kind };
 
+/** A Bailiff whose feat she landed, on her side for the run: the debt he came for and his god. */
+export type BailiffWith = { readonly debt: number; readonly god: Kind };
+
 /**
- * The debt in a fight, `enc.mech.debt`: the run's state as the fight opened, changed by the fight (a debt let go, a
- * blessing woken, a debt a card or a foe opened); `run.close` writes it back. `standing`: Bailiffs on the board. `out`:
- * debts whose Bailiff was knocked out this fight (gone for the fight; the debt stands, promise 45). `arrived`: the first
- * turn's Bailiffs are in. `said`: debts let go this fight, for the owner's line once each (promise 23).
+ * The debt in a fight, `enc.mech.debt`: the run's state as the fight opened, changed by the fight (a debt let go, a debt a
+ * card or a foe opened); `run.close` writes it back. `standing`: Bailiffs on the board. `out`: debts whose Bailiff was
+ * knocked out this fight (gone for the fight; the debt stands, promise 45). `arrived`: the fight has opened. `said`: debts
+ * let go this fight, for the owner's line once each (promise 23). `landed`: the tricks she has landed this fight, by kind,
+ * which is what the Bailiffs on her side hit by.
  */
 export type DebtState = {
   blessings: Blessing[];
@@ -468,6 +588,7 @@ export type DebtState = {
   out: number[];
   arrived: boolean;
   said: number[];
+  landed: Bar;
 };
 
 /** The debt's public events (`emitMech(es, "debt", ev, n, say, about)`). */
@@ -480,14 +601,14 @@ export const DEBT_EV = {
   bailiff: "bailiff",
   /** A feat let a debt go; n: its id. The owner's line is said with it (LN264). */
   letGo: "letGo",
-  /** A blessing woke (session); n: its debt's id. */
-  woke: "woke",
+  /** The Bailiff whose feat she landed is on her side from now on; n: his debt's id; about.own: his god. */
+  turned: "turned",
+  /** A Bailiff on her side hits; n: his debt's id; about.foe: who he hits. */
+  helps: "helps",
   /** "We've seen that" (LN569): a feat seen let nothing go; n: 1. */
   seen: "seen",
-  /** Most health taken for a debt left unpaid (session) or at taking (codex); n: how much. */
-  cut: "cut",
-  /** A blessing handed back with its debt (session); n: the debt's id. */
-  handedBack: "handedBack",
+  /** A landing held a god's feat with his Bailiff away, so it paid nothing; n: the god's place in `KINDS`. */
+  away: "away",
   /** Walk on at an offer: the gods' answer by act (`gods/refused/act-N`); n: 1. */
   refused: "refused",
 } as const;
@@ -507,10 +628,57 @@ export type EndPrice = {
   readonly closingHit: number;
   readonly held: number;
   readonly godTrick: GodTrick | null;
+  /** The Block she would have left that the Receiver, or its arm, takes. */
+  readonly collected: number;
 };
 
-/** A landing on one foe with its words (2.3, promise 3): "17 × 1.5 = 25. The Kick lets one go." */
-export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; readonly landing: Landing; readonly letsGo: number };
+/** A landing on one foe with its words (2.3, promise 3): "17 × 1.5 = 25. The Kick lets one go." `brings`: it lands on Velvet at 1, and the Receiver comes out of her. `goesOn`: her turn goes on after it. */
+export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; readonly landing: Landing; readonly letsGo: number; readonly brings: boolean; readonly goesOn: boolean };
+
+/**
+ * The Management's hold on her now: the spins its worms take off each landing; which trick of a turn scores nothing and
+ * whether that is the next one; the kind its sign forbids and what each costs; and the card it eats if she ends her turn
+ * now, by uid.
+ */
+export type ManagementView = {
+  readonly worms: number;
+  readonly hush: { readonly nth: number; readonly next: boolean } | null;
+  readonly sign: { readonly kind: Kind; readonly hits: number } | null;
+  /** How many more tricks she may play this turn before each one hits her, and for how much; null with nobody counting. */
+  readonly long: { readonly left: number; readonly hits: number } | null;
+  readonly eats: number | null;
+  /** The foes a landing has to outdo, each by uid with the biggest she has put on it. */
+  readonly seen: readonly { readonly uid: number; readonly best: number }[];
+  /** The foes in hot fat, each by uid with the health of a landing that spits back 1. */
+  readonly fat: readonly { readonly uid: number; readonly per: number }[];
+  /** The foes that will get back up when they fall, each by uid with the health it gets up with. */
+  readonly getsUp: readonly { readonly uid: number; readonly with: number }[];
+};
+
+/**
+ * The crowd at the Last Park (`line/crowd.ts`): the kinds she may call, her deck's strongest first, while it asks; then the
+ * kind called, how many tricks of it are in the line, what they add to the multiplier and what one more would.
+ */
+export type CrowdView = {
+  readonly asks: readonly { readonly kind: Kind; readonly tricks: number; readonly key: string }[] | null;
+  readonly called: Kind | null;
+  readonly n: number;
+  readonly adds: number;
+  readonly next: number;
+  readonly step: number;
+};
+
+/** What the board she is on does now (`line/boards.ts`): whether the line has to be ridden on first; the kind that counts for nothing here, and the one that will in the next fight as this one stands; what the next landing counts. */
+export type BoardView =
+  | { readonly on: "hold-it"; readonly held: boolean; readonly times: number }
+  | { readonly on: "no"; readonly refused: Kind | null; readonly next: Kind | null; readonly did: BarRead; readonly times: number }
+  | { readonly on: "encore"; readonly times: number }
+  | { readonly on: "all-the-skin"; readonly takes: number; readonly out: boolean }
+  | { readonly on: "the-same-ten"; readonly better: number }
+  | { readonly on: "one-trick-pony"; readonly done: boolean; readonly times: number };
+
+/** The Wood Chipper beside her (`line/chipper.ts`): whether it has had this fight's card, how many copies come out, and the copies out in this fight, by uid. */
+export type ChipperView = { readonly fed: boolean; readonly n: number; readonly chips: readonly number[] };
 
 /** The line as a screen reads it (`observe`'s `mech.line`). */
 export type LineView = {
@@ -518,16 +686,33 @@ export type LineView = {
   readonly cards: readonly { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly framed?: number }[];
   /** What a landing counts, a framed trick's points left out. */
   readonly points: { readonly tricks: number; readonly plain: number };
+  /** What her tricks are multiplied by as the bar stands, and what that is made of beside the 1 it starts at. It may wait over an empty line. */
+  readonly times: { readonly n: number; readonly parts: readonly TimesPart[] };
   readonly bar: BarRead;
   readonly lead: Kind | null;
   readonly grip: number;
-  readonly closing: { readonly turns: number; readonly next: number };
+  /** The next closing-in hit; `anyway`: a landing no longer keeps them off. */
+  readonly closing: { readonly turns: number; readonly next: number; readonly anyway: boolean };
   readonly held: number;
   readonly spot: { readonly shape: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate: boolean; readonly bonus: boolean };
   readonly marks: { readonly grabbedBy: number | null; readonly roped: boolean; readonly whistled: boolean; readonly sand: number; readonly marked: boolean; readonly heckled: boolean };
+  /** The Grip it takes to ride on out of a grab. */
+  readonly tearGrip: number;
   /** The kind of trick that would score nothing now: the last one's, on a heckled turn. */
   readonly stale: Kind | null;
+  /** What the Management's foes standing now do to her (`line/habits.ts`). */
+  readonly management: ManagementView;
+  /** Who steps in once the room is cleared, by name with how many: a landing carries nothing on to them. Empty with nobody left to come. */
+  readonly next: readonly { readonly name: string; readonly n: number }[];
+  /** What they hit for between them on the first turn they do anything, all told; null with nobody to come, or where it goes by who stands. */
+  readonly nextHits: number | null;
   readonly tricksThisTurn: number;
+  /** The Last Park's crowd; null in any other fight. */
+  readonly crowd: CrowdView | null;
+  /** The board Wheels lent her; null on her own. */
+  readonly board: BoardView | null;
+  /** The Wood Chipper; null for a run without one. */
+  readonly chipper: ChipperView | null;
   readonly lands: readonly LandPrice[];
   readonly ride: EndPrice;
   readonly skate: string | null;
@@ -535,14 +720,28 @@ export type LineView = {
   readonly counter: string | null;
   /** The symbols the counter draws as outlines. */
   readonly missing: BarRead;
+  /** The points each of her cards has for good past the printed ones. */
+  readonly notches: Notches;
+  /**
+   * Whoever came up with her: the symbols eaten and whether the next card she plays is (`feeds`); what
+   * the landing before was worth, the cards the Inspector has turned into her tricks, by uid, free for good, and those not played since; the card Lost Property holds and for how many turns, and the one it takes if her turn ends now.
+   */
+  readonly company: { readonly eaten: BarRead; readonly feeds: boolean; readonly before: number; readonly stamped: readonly number[]; readonly fresh: readonly number[]; readonly waits: (Waits & { readonly name: string }) | null; readonly takes: number | null };
+  /** What a landing that beats the one before it makes of the line: its last trick, and the card, its first, that turns into a free copy of it; null where there is none, or nobody to stamp it. */
+  readonly beats: { readonly last: string; readonly first: { readonly uid: number; readonly name: string } } | null;
+  /** The foes whose shown hit is harder the next time with nothing done about it (`line/grows.ts`): what each hit of it will be then, and whether that is every turn or each time the move comes round. */
+  readonly grows: readonly { readonly uid: number; readonly to: number; readonly every: boolean }[];
+  /** Each Bailiff who hits another foe in her place (the Crossed Ledger), and who he hits. */
+  readonly sent: readonly { readonly from: number; readonly to: number }[];
 };
 
 /** The gods as a screen reads them (`observe`'s `mech.debt`, and the board's carried line). Eight places, two an act. */
 export type DebtView = {
-  readonly arm: Arm;
-  readonly places: readonly { readonly act: number; readonly blessing: { readonly id: BlessingId; readonly name: string; readonly god: Kind; readonly awake: boolean } | null; readonly dark: boolean }[];
+  readonly places: readonly { readonly act: number; readonly blessing: { readonly id: BlessingId; readonly name: string; readonly god: Kind } | null; readonly dark: boolean }[];
   readonly owed: readonly { readonly id: number; readonly god: Kind; readonly blessing: BlessingId | null; readonly bailiff: "standing" | "out" | null; /** What pays it in this act (feats.ts `askWords`). */ readonly asks: string }[];
   readonly letGo: number;
+  /** The Bailiffs on her side, first paid first: what each would hit for if she landed now, and for each trick of his kind. */
+  readonly yours: readonly { readonly id: number; readonly god: Kind; readonly hits: number; readonly per: number }[];
   readonly seen: readonly Seen[];
   /** The gods' line said in this fight's last step, or null. */
   readonly line: string | null;
@@ -555,61 +754,116 @@ export type SpinCurve = { readonly step: number; readonly at720: number; readonl
 
 /**
  * The line's numbers and switches (`line/tuning.ts`). Every fork's built arm is the default; a fork's other arm is a value
- * set by path (`tuning.mech.line.<key>`) from `bible/forks.json`. `bargain` is set with the debt's by the variant.
+ * set by path (`tuning.mech.line.<key>`) from `bible/forks.json`.
  */
 export type LineTuning = {
-  readonly bargain: Arm;
   /** The owner's 720: four spins (LN263, LN264, LN605). Built first exactly as given. */
   readonly seven20: number;
-  /** By arm, and at a spin spot (2.9). */
-  readonly spin: Readonly<Record<Arm, { readonly plain: SpinCurve; readonly spot: SpinCurve }>>;
+  /** Spin's figure, and at a spin spot (2.9). */
+  readonly spin: { readonly plain: SpinCurve; readonly spot: SpinCurve };
   /**
    * The line's additions to the multiplier on trick points (LN665, LN666): `perTrick` for each symbol on the bar, and
    * `kinds[n]` for a bar that holds n kinds, both on top of spin's own figure.
    */
   readonly adds: { readonly perTrick: number; readonly kinds: readonly [number, number, number, number, number] };
-  /** The closing-in hit: `first`, then times `times` for each turn since her last landing (LN619, built as given). */
-  readonly closing: { readonly first: number; readonly times: number };
+  /** The closing-in hit: `first`, then times `times` for each turn since her last landing (LN619, built as given); from turn `enough` of a fight a landing no longer keeps them off. */
+  readonly closing: { readonly first: number; readonly times: number; readonly enough: number };
   /** A wipe-out: health more, and energy less next turn (2.4). */
   readonly wipeOut: { readonly hp: number; readonly energy: number };
+  /** Riding on out of a foe's grab: the Grip it takes; short of it she wipes out. */
+  readonly tearLoose: { readonly grip: number };
   /** The spots' bonuses (2.9): Block a grind symbol, saves a flip, off the closing-in hit a Grip, symbols the Ultimate bonus adds. */
   readonly spot: { readonly grindBlock: number; readonly flipSaves: number; readonly handsOff: number; readonly ultimateExtra: number };
-  /** The codex arm's own line rules (3): the length rule, and Block for riding with two of a kind. */
-  readonly codex: { readonly lengthPer: number; readonly secondKind: number; readonly perRide: number; readonly twoOfKindBlock: number };
   /** The golden hand (line/hand.ts): how many tricks in one landed line bring it, and the coin it leaves. */
   readonly hand: { readonly tricks: number; readonly coin: number };
+  /** The Last Park's crowd (line/crowd.ts): what a line's first trick of the called kind adds to the multiplier; each one after adds this much more than the one before. */
+  readonly crowd: { readonly step: number };
   /** Velvet's floor (2.10, promise 30). */
   readonly velvetFloor: number;
   /** The board parts' numbers (6.3), by what each does. */
   readonly parts: {
     readonly bellMetal: number;
-    readonly foldedDeck: number;
-    readonly slateTape: number;
+    /** Slate Tape: the Hands cards of her deck each Grip takes. */
+    readonly slatePer: number;
     readonly organTrucks: number;
     readonly wheelsShare: number;
     readonly crackedDeck: number;
+    /** Wire Pads: the Block a turn ended with none is given. */
     readonly wirePads: number;
+    /** Shrine Nose: what the first trick of a turn adds for each energy it costs. */
     readonly shrineNose: number;
     readonly brassKicktail: number;
+    /** Toe Caps: the deck's size each card short of which is a Block a turn. */
     readonly toeCaps: number;
     readonly nightWheels: number;
     readonly marbleBearings: number;
+    /** Patchwork Deck: the Block for landing three kinds, and all four. */
     readonly patchworkDeck: number;
+    readonly patchworkFour: number;
     readonly trenchWheels: number;
-    /** The codex arm's Dark God's Wheels: energy more on each fight's first turn. */
-    readonly codexWheels: number;
+    /** Flat Bar: what every card costs. */
+    readonly flatCost: number;
+    /** The Strongbox: what each landing deals more, for each so many coin. */
+    readonly strongbox: number;
+    readonly strongboxPer: number;
+    readonly strongboxOver: number;
+    /** Bail Money: the coin each health she stays at takes. */
+    readonly bailPer: number;
+    /** Cargo Shorts: the cards fewer she draws each turn. */
+    readonly cargoFewer: number;
+    /** Blood Tape: the health each energy she is short of takes. */
+    readonly bloodPer: number;
+    /** The Sponsor's Sticker: the coin a fight takes, and the energy it gives every turn of it. */
+    readonly stickerCoin: number;
+    readonly stickerEnergy: number;
+    /** Bolts: what the trick that stays has its points multiplied by. */
+    readonly boltsTimes: number;
+    /** Training Wheels: the most a landing is multiplied by, and how much higher that goes for each ride on the line. */
+    readonly timesMost: number;
+    readonly timesRide: number;
+    /** The Cleaver: what each landing of a fight deals more than the one before it. */
+    readonly cleaver: number;
+    /** Grip Tape Halo: how many more each kind on the bar counts as, to a landing. */
+    readonly halo: number;
+    /** Thin Soles: the cards more she draws each turn, and the most health it takes. */
+    readonly thinDraw: number;
+    readonly thinHealth: number;
+    /** Pit Pass: how many times the closing-in hit every foe takes. */
+    readonly pitTimes: number;
+    /** Heavy Wheels: the points every trick has more, and the cards fewer she draws each turn. */
+    readonly heavyPoints: number;
+    readonly heavyCost: number;
+    /** Kicker: what the rest of a landing is multiplied by each time it carries on. */
+    readonly kicker: number;
+    /** Loose Trucks: the energy more every turn. */
+    readonly looseEnergy: number;
+    /** Two-Tone Deck: what a bar of exactly two kinds adds to the multiplier past what two kinds add for anybody. */
+    readonly twoTone: number;
+    /** Notched Deck: the points a landing that fells a foe gives its last trick, for good. */
+    readonly notch: number;
+    /** Hat on the Ground: the coin for the landing that wins a fight, and what each time it could have won the whole of it adds. */
+    readonly hatWin: number;
+    readonly hatPer: number;
+    /** Wood Chipper: the copies that come out for the card that goes in. */
+    readonly chips: number;
+    /** All-Nighter: the cards a Rest fixes. */
+    readonly allNighter: number;
   };
 };
 
 /**
  * The weighing (LN345): what a blessing is worth against its debt, in health a fight, from the module's own terms, and
  * the rule that makes each term (`debt/weigh.ts` states it). `fightCost`: what each fight is expected to cost, by act and
- * tier (the table LN345 asks for). `bailiffTurns`: turns a Bailiff stands before his feat or his fall. `margin`: what a
- * blessing's worth must clear.
+ * tier (the table LN345 asks for). `through`: by act, how much of a Bailiff's first hit a fight
+ * with him costs her, past her Block and the landing that fells him.
+ * `reach`: how many times an average hand's symbols a line holds, picked and drawn for its feat. `yours`: the share of a
+ * fight's cost a Bailiff on her side saves. `margin`: what a blessing's worth must clear.
  */
 export type Weigh = {
   readonly fightCost: Readonly<Record<"1" | "2" | "3" | "4", { readonly plain: number; readonly hard: number; readonly boss: number }>>;
-  readonly bailiffTurns: number;
+  readonly through: readonly [number, number, number, number];
+  readonly reach: number;
+  readonly yours: number;
   readonly margin: number;
 };
 
@@ -618,8 +872,6 @@ export type Weigh = {
  * the harness's players): `weighed` (built: the menu lists first what the weighing answers), `always`, `never`.
  */
 export type DebtTuning = {
-  /** The switch (synthesis 3); the line's copy is set beside it by the variant. */
-  readonly bargain: Arm;
   readonly offer: "weighed" | "always" | "never";
   /** Blessings shown at an offer; taken an act and a run at most (2.7, LN612). */
   readonly shown: number;
@@ -627,17 +879,15 @@ export type DebtTuning = {
   readonly perRun: number;
   /** The seen rule (LN569): in Act 1 (`act1`, built) or `off`. */
   readonly seen: "act1" | "off";
-  /** The session arm's Bailiff (3): health and first hit by act (Acts 1 to 4), more for each blessing held, doubling each turn. */
+  /** A Bailiff who comes for a debt: health and first hit by act (Acts 1 to 4), more for each blessing held, doubling each turn. */
   readonly bailiff: { readonly hp: readonly [number, number, number, number]; readonly hit: readonly [number, number, number, number]; readonly perBlessing: number; readonly times: number };
   /** The manners (2.8): the Carver's hit times `cut`; the Scab's rot of her Block; Grip the Catch's takes. */
   readonly manners: { readonly cut: number; readonly rot: number; readonly grip: number };
-  /** The session arm's cut: most health for each debt left unpaid in a won fight, never under `floor`. */
-  readonly cut: { readonly maxHp: number; readonly floor: number };
-  /** The codex arm (3): the price at taking, the toll by act, the Bailiff's line. Built when its asks are answered. */
-  readonly codex: { readonly priceHp: number; readonly priceMaxHp: number; readonly toll: readonly [number, number, number, number]; readonly handSize: number; readonly hands: number; readonly lineHit: readonly [number, number, number, number]; readonly lineHitPerRide: readonly [number, number, number, number] };
+  /** A Bailiff on her side: what he hits for, by act, for each trick of his god's kind she has landed this fight. */
+  readonly yours: { readonly per: readonly [number, number, number, number] };
   /** The Last Park's rails' Bailiffs (LN633): how many, their health and first hit; `rails` (built) or `own` (Scuff's debts only). */
   readonly park: { readonly bailiffs: "rails" | "own"; readonly rails: number; readonly hp: number; readonly hit: number };
-  /** Each blessing's numbers, by id (the session arm's twelve; the codex arm's when it is built). */
+  /** Each blessing's numbers, by id. */
   readonly blessings: Readonly<Partial<Record<BlessingId, Readonly<Record<string, number>>>>>;
   readonly weigh: Weigh;
 };

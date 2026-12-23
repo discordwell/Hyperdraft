@@ -32,7 +32,7 @@ from src.cards.hearthstone.classic import (
 from src.cards.hearthstone.rogue import PATIENT_ASSASSIN
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

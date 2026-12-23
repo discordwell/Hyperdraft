@@ -21,7 +21,7 @@ import { gods, story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { PartyId, StandIn } from "./shape.tsx";
 import { FIGURE_INKS as P } from "./skin.tsx";
-import { symbols } from "./skin/signs.ts";
+import { symbols } from "./skin/flat.ts";
 
 // ---- the kit --------------------------------------------------------------------------------------------------------
 
@@ -1194,41 +1194,10 @@ function cardPicture(id: string): string {
   return pictureSvg(w, h, sky + mark + her);
 }
 
-/** A board part by what its name says: bearings, wheels, trucks, grip tape, a deck or a kicktail, pads, a receipt. */
-/**
- * What a part is made of, by the first word of its name, drawn on its class's shape: two bearings, two decks, two
- * of anything were one picture (T7 r1 p1 fixer, 2026-12-15; the screen looker's found 9: Marble and Bell-Metal Bearings
- * offered side by side as twins).
- */
-function material(id: string): { readonly ink: string; readonly mark: string } {
-  if (id.startsWith("marble")) return { ink: P.paper, mark: stroke("M30 36q10 8 6 18t10 16M58 30q-4 12 8 20", P.pencil, 2) };
-  if (id.startsWith("bell")) return { ink: P.lemon, mark: path("M42 40h16l-2 -3v-6a6 6 0 0 0 -12 0v6z", P.lemon, 2) };
-  if (id.startsWith("hook")) return { ink: P.concrete, mark: stroke("M50 30v16a8 8 0 1 1 -8 8", K, 3) };
-  if (id.startsWith("shrine")) return { ink: P.verdigris, mark: path("M44 52v-8a6 6 0 0 1 12 0v8z", P.paper, 2) };
-  if (id.startsWith("patchwork")) return { ink: P.concrete, mark: rect(26, 42, 14, 10, P.lemon, 1.5) + rect(52, 44, 16, 9, P.cobaltLight, 1.5) };
-  if (id.startsWith("cracked")) return { ink: P.concrete2, mark: "" };
-  // T4 r4's parts (2026-12-20): the gods' wheels in their violet, the night's dark, the trench's mud.
-  if (id.startsWith("gods")) return { ink: P.uv, mark: "" };
-  if (id.startsWith("night")) return { ink: P.keyDeep, mark: "" };
-  if (id.startsWith("trench")) return { ink: P.olive, mark: "" };
-  return { ink: P.silver, mark: "" };
-}
-
+/** A part whose picture has not come: its name's first letters on a round sticker. Each has its own (skin/partshots.ts). */
 function partPicture(id: string): string {
-  const s = 100;
-  const m = material(id);
-  let body: string;
-  if (/bearings/.test(id)) body = circle(50, 50, 34, m.ink) + circle(50, 50, 16, P.paper3) + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => circle(50 + Math.cos((i * 45) * DEG) * 25, 50 + Math.sin((i * 45) * DEG) * 25, 5, P.paper, 2)).join("") + m.mark;
-  else if (/wheels/.test(id)) body = circle(36, 52, 24, P.paper3) + circle(36, 52, 8, P.concrete2) + circle(66, 48, 24, m.ink === P.silver ? P.paper : m.ink) + circle(66, 48, 8, P.concrete2);
-  else if (/trucks/.test(id)) body = path("M14 46h72l-8 12h-56z", P.concrete) + rect(42, 30, 16, 18, P.concrete2) + circle(16, 64, 10, P.paper) + circle(84, 64, 10, P.paper);
-  else if (/grip|tape/.test(id)) body = path("M18 22h64v56h-64z", P.slate) + Array.from({ length: 12 }, (_, i) => `<circle cx="${26 + (i % 4) * 16}" cy="${32 + Math.floor(i / 4) * 16}" r="1.8" fill="${P.paper3}"/>`).join("");
-  else if (/deck|kicktail|nose/.test(id)) body = path("M10 60q0 -20 20 -20h40q20 0 20 20z", /brass/.test(id) ? P.lemon : m.ink) + crack(30, 44, 70, 58, id, /cracked/.test(id) ? 0.8 : 0) + m.mark;
-  else if (/pads/.test(id)) body = path("M30 20h40q8 30 0 60h-40q-8 -30 0 -60z", P.concrete) + stroke("M30 40h40M30 60h40", K, 2);
-  // A pair of steel toe caps.
-  else if (/caps/.test(id)) body = path("M14 66q0 -26 22 -26h4v26z", P.silver) + path("M52 66q0 -26 22 -26h4v26z", P.silver) + stroke("M18 58h20M56 58h20", K, 2);
-  else if (/receipt/.test(id)) body = path("M30 14h40v72l-6 -5l-7 5l-7 -5l-7 5l-7 -5l-6 5z", P.paper) + stroke("M38 28h24M38 38h24M38 48h18", P.pencil, 2) + crack(52, 58, 64, 74, id, 0.5);
-  else body = circle(50, 50, 30, P.concrete);
-  return pictureSvg(s, s, body);
+  const letters = id.split("_").map((w) => w.charAt(0).toUpperCase()).join("").slice(0, 3);
+  return pictureSvg(100, 100, circle(50, 50, 40, P.concrete) + `<text x="50" y="62" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="34" fill="${P.chalk}">${letters}</text>`);
 }
 
 /** Anything else: a framed paper box with a diagonal, so a missing picture is plain to see. */

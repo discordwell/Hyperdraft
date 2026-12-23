@@ -1023,6 +1023,22 @@ const round = Math.round;
 /** A fight at rest: the fight's page, with no panel pressed anywhere over it. */
 export const fightAtRest = (f: PageRead): boolean => f.page.kind === "fight" && f.page.over === null;
 
+const TURN_NUMBER = /\bturn\s*\d+\b/i;
+
+/**
+ * Whether a run of text reads as the game's turn clock. With no words from the game it is the walker's own reading (a
+ * turn number, or the word Heat: the first game's clock). A game that names its clock's words (`clockWords`, possibly
+ * none) is read by those and a turn number alone, so a game whose Heat is a colour of mana may name it on a fight
+ * (ask T6-heat-word).
+ */
+function isClock(r: TextRun, words: readonly string[] | undefined): boolean {
+  if (words === undefined) return r.clock;
+  if (r.tokens.length === 0 || r.kind === "rules") return false;
+  if (TURN_NUMBER.test(r.text)) return true;
+  const said = r.tokens.map((w) => w.toLowerCase().replace(/[^\p{L}\d]/gu, ""));
+  return words.some((w) => said.includes(w.toLowerCase()));
+}
+
 /**
  * The words at rest against the page's budget. A fight at rest holds the screen's and the cards' words to `fightBudget`
  * (the owner's, harness/targets.ts `screen.words-at-rest-fight`), with no block of five words and no turn number or
@@ -1034,7 +1050,7 @@ export function wordsProblems(f: PageRead, fightBudget: number): string[] {
   const of = (k: string) => f.text.filter((r) => r.kind === k).flatMap((r) => r.tokens);
   const screen = of("screen");
   const story = of("story");
-  const clock = [...page.turnMarks, ...f.text.filter((r) => r.clock).map((r) => `"${r.text}"`)];
+  const clock = [...page.turnMarks, ...f.text.filter((r) => isClock(r, f.game?.clockWords)).map((r) => `"${r.text}"`)];
   if (fightAtRest(f)) {
     const cards = of("cards");
     const atRest = screen.length + cards.length;

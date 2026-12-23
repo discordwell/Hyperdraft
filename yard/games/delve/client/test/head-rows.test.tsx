@@ -14,7 +14,6 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { IntentRow, JOINED_GAP } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import { headMarks } from "../fight.tsx";
 import client from "../index.tsx";
 import type { HeadForm, HeadMark, HeadRow } from "../phone/fight.tsx";
@@ -23,15 +22,26 @@ import { glyphTitle } from "../phone/hand.tsx";
 import { PHONE_SIZES, TAP, TEXT_LEAST } from "../phone/rect.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { intentLine, intentOf } from "../table.tsx";
+import { script } from "./scripted.ts";
 
 /** The kit's four phones and the shell's smallest phone box; the desk's least size and two common ones. */
 const PHONES: readonly Size[] = [{ w: 712, h: 300 }, ...PHONE_SIZES];
 const DESKS: readonly Size[] = [{ w: 1024, h: 768 }, { w: 1280, h: 720 }, { w: 1440, h: 900 }];
 
-function page(state: DelveState, size: Size, form: HeadForm): string {
+/** The page's store on a state, loaded once for every size it is drawn at. */
+const stores = new WeakMap<DelveState, Store<Shape>>();
+function storeOf(state: DelveState): Store<Shape> {
+  const was = stores.get(state);
+  if (was !== undefined) return was;
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
+  stores.set(state, store);
+  return store;
+}
+
+function page(state: DelveState, size: Size, form: HeadForm): string {
+  const store = storeOf(state);
   const b = boxFor(size, form);
   if (!b.ok) throw new Error(`no ${form} box at ${size.w} by ${size.h}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
@@ -102,8 +112,8 @@ function kingsTurns(turns: number, hurtBy = 30): DelveState[] {
 }
 
 describe("the foes' intents beside each other", () => {
-  // Regression (2026-12-22): with a lamp lit, the King's marks (hurt, his Stand in the Dark has five: a hit, past walls,
-  // Guard, Rise and a mend) lay over the numbers of the miners beside him, on every phone and at a desk of 1024 by 768.
+  // Regression (2026-12-22): with a lamp lit, the King's marks (hurt, his Stand in the Dark had five: a hit, past walls,
+  // Guard, Rise and a mend; four since he rises only as he calls the rows) lay over the numbers of the miners beside him, on every phone and at a desk of 1024 by 768.
   it("draws the King's longest moves clear of the miners beside him, at every phone's size and the desk's, for eight turns", () => {
     const turns = kingsTurns(8);
     let longest = 0;
@@ -130,7 +140,7 @@ describe("the foes' intents beside each other", () => {
           }
         });
     // The test met the moves it is about.
-    expect(longest).toBe(5);
+    expect(longest).toBe(4);
     expect(joined).toBeGreaterThan(0);
   });
 

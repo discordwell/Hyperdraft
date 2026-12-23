@@ -10,6 +10,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { INK } from "../skin.tsx";
 import { mineStyle } from "../skin/theatre.tsx";
@@ -31,6 +32,25 @@ function page(screen: "title" | "newRun", w: number, h: number): string {
 }
 
 describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
+  // The owner's fresh player, 2026-12-22: nothing said what Hard changes. The pack's own numbers say it.
+  it("says what Hard does: the healing it takes and the card it adds, by the pack's own numbers", () => {
+    const heal = game.content.economy.healAfterCase;
+    const said = page("newRun", 1440, 900).match(/aria-label="HARD: ([^"]*)"/)![1]!;
+    expect(said).toContain(`${heal.hard} health, not ${heal.regular}`);
+    expect(said).toContain("Rubble");
+    // Act one is on Hard as Regular has it (content/hard.ts), so the line may not say otherwise.
+    expect(said).toContain("Foes hit harder from Act two on.");
+  });
+
+  // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.
+  it("says in one small line what a win on Hard opens, and draws no mark of a wager not met", () => {
+    for (const [w, h] of SIZES) {
+      const m = page("newRun", w, h);
+      expect(m).toContain("Win on Hard and your next run can take a wager.");
+      expect(m).not.toContain("data-deal-mark");
+    }
+  });
+
   it("stands in the title's voxel scene, with the choice of Regular or Hard over it", () => {
     for (const [w, h] of SIZES) {
       const newRun = page("newRun", w, h);

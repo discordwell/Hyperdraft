@@ -20,6 +20,7 @@ import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
 import { CREDITS } from "../client/credits.ts";
+import { ON_LAST_TURN } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
@@ -27,7 +28,8 @@ import { dareTuning } from "../mechanics/dare/tuning.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { exampleWords } from "./examples.ts";
 import { BASED_ON, LICENCE_LINE, NOTICE } from "./notice.ts";
-import { caseParts, enemyParts, mapStops, runParts } from "./parts.ts";
+import { caseParts, enemyParts, letIn, mapStops, oneHandPays, runParts } from "./parts.ts";
+import { READINGS, STRONG_DECK } from "./readings.ts";
 
 /** The rule sections by the player's words: the cage's rules, and the dares'. */
 const SECTION_TITLES: Readonly<Record<string, string>> = { cage: "The cage", dare: "Dares" };
@@ -105,7 +107,7 @@ const PICTURES: Readonly<Record<string, string>> = {
 const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   hit: { title: "Hit", line: "It hits you for N. Your Block takes the hit first." },
   cut: { title: "Cuts the bars", line: "It cuts N bars off the cage." },
-  call: { title: "Calls one in", line: "It calls one more thing into the room. Each call brings its thing in once a fight." },
+  call: { title: "Calls one in", line: "It calls one more thing into the room." },
   heal: { title: "Fright off", line: "It takes N Fright off itself." },
   hesitate: { title: "Does nothing", line: "It does nothing this turn." },
 };
@@ -132,7 +134,7 @@ export const wikiData: PackWikiData = {
       // W1 r2, looker-rules F8: a hider shows no intent until a card is aimed at it (rule 17), and the map has Unknown
       // stops; looker-first-timer 5: the basics named Stores and never said what it is.
       "Things show their intents before they act, but one that hides shows its intent only once a card is aimed at it. Block stops their hits until your next turn.",
-      "After a fight you take a card from 3 or skip it. Your health carries over. Three acts, each ending in a boss. Lose all your health and the run is over.",
+      "After a fight you take one of a few cards or skip them. Your health carries over. Three acts, each ending in a boss. Lose all your health and the run is over.",
       `Each act is a map of stops: Fights, Hard fights, Unknown stops, which hold a fight too, Rests, Shops and Stores, which offer a choice of ${STORES} trophies. Trophies are this game's relics.`,
     ],
     different: [
@@ -145,7 +147,7 @@ export const wikiData: PackWikiData = {
         title: "Every card is free",
         // W1 r2, looker-rules F8: not every card in a hand can be played (Hard's Buffering never can, and a card that picks
         // its own thing waits for one that fits).
-        text: "There is no energy: playing a card costs nothing, and no card is played twice in a turn.",
+        text: "There is no energy: playing a card costs nothing, and no card is played twice in a turn, unless something gives it back to you.",
         rules: rules("cage.hand"),
       },
       {
@@ -157,7 +159,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Bars against push",
-        text: "Things in the cage push its bars, each with the push shown on it. Fright past a thing's nerve is panic, and in the cage every point of it pushes one harder. Calming the cage takes panic off: Duck takes half, and any other card that calms it takes it all.",
+        text: "Things in the cage push its bars, each with the push shown on it. Fright past a thing's nerve is panic, and in the cage every point of it pushes one harder. Calming the cage takes panic off: Duck takes half, and any other card that calms takes it all.",
         rules: rules("cage.push", "cage.panic"),
       },
       {
@@ -178,7 +180,7 @@ export const wikiData: PackWikiData = {
       {
         title: "The last door wins",
         // W1 r2, looker-first-timer 4: a room that clears may bring more in, and the fight goes on.
-        text: "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear. As the fight is won, each cell pays prize money by the square of its head count.",
+        text: "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear. As the fight is won, each cell pays prize money by the square of its head count, and the fullest cell counts the cards you choose from: one more than it held.",
         rules: rules("cage.win"),
       },
       {
@@ -205,7 +207,7 @@ export const wikiData: PackWikiData = {
               title: "A Hard fight you pass waits for you",
               // W1 r2, looker-first-timer surprise 1: going past is taking another stop on its row, whether or not a path
               // led to it (core run/map.ts `travel`).
-              text: "If you take any other stop on a Hard fight's row of the map, whether or not your path led to it, its thing goes on ahead to the front gate at the end of Act 3, and you fight it there.",
+              text: `If you take any other stop on a Hard fight's row of the map, whether or not your path led to it, its thing goes on ahead to the front gate at the end of Act 3. ${letIn(game)}`,
               // The map's own, which no module's rule states (content/map.ts `PLAN.passed`).
               rules: [],
             },
@@ -230,10 +232,16 @@ export const wikiData: PackWikiData = {
   // (./parts.ts; W1 r1, looker-rules F3, F4 and F9). The flags page is named for what it holds, in the game's words, not
   // the workshop's (W1 r2, looker-screen 10).
   own: {
+    pays: (id) => oneHandPays(game, id),
     caseParts: (id) => caseParts(game, id),
     enemyParts: (id) => enemyParts(game, id),
     runParts: runParts(game),
     stops: mapStops(game),
-    lines: { flags: "What the run remembers" },
+    readings: READINGS,
+    strongDeck: STRONG_DECK,
+    // The only move the game itself sets that no thing's own rule puts in is the spider's, on the last turn of the act.
+    lines: { flags: "What the run remembers", called: ON_LAST_TURN },
+    // Act 3's script sets it as the last fight ends, and its words name nobody: it stands in that act's fold.
+    flagActs: { beast_a3_spider_kept: 3 },
   },
 };

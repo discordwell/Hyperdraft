@@ -74,12 +74,13 @@ export type Scenery = {
   readonly stance: Stance;
   readonly trick: Trick;
   readonly light: Light;
-  /** Another figure of the cast, `tall` high, its feet at a place; Scuff again at another moment of the trick with `at`. */
   /** Takes the board from under her: the picture has it elsewhere. */
   readonly drop: () => void;
+  /** Another figure of the cast, `tall` high, its feet at a place, turned so many degrees. */
   readonly cast: (key: string, x: number, y: number, z: number, tall: number, turn?: number, move?: Parameters<Cast['pose']>[0]) => T.Group;
   /** A second Scuff, as sharp as the first, in a stance of her own; her feet at a place. */
   readonly twin: (at: number, shift?: Pt, pose?: (s: Loose) => void) => T.Group;
+  /** Scuff in one flat ink at another moment of the trick, so far from where she is: an echo. */
   readonly again: (at: number, ink: number, opacity: number, shift?: Pt, pose?: (s: Loose) => void) => T.Group;
 };
 

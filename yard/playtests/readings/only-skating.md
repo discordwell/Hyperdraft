@@ -1,9 +1,10 @@
-# Only Skating: the build of 22 December 2026 (f856f7a86), read the same day
+# Only Skating: the build of 22 December 2026 (10905c035), read by 13:54
 
-- **Making the second gift payable worked.** A player with a person's habits (takes every gift and every hard fight, improves cards rather than rests) died in Act 1 in 42 of 77 runs on the build before and in 9 of 77 on this one, on the same seeds (sure). The second fight, the one after the gifts, cost it 34 health; now 15.
-- That player now dies in Act 2 instead: 61 of 77, and it won none (1 before). 43 of the 61 fell in Act 2's second and third fights, and the second cost it 24 health against 13 for the strongest player, who takes few gifts. It looks like the same bill, one act later (likely, not tried).
-- The strongest test player won 8 of 80 runs, and 11 of the same 80 on the build before (too close to call). It ended 1 time in Act 1, 40 in Act 2, 20 in Act 3 and 11 in Act 4.
-- Suet the Cook, Act 2's boss, ended the most of those, 19 of the 58 that met Suet: they came with about 17 of 67 health, those that won with 47. The new last boss, The Last Park, beat 11 of the 19 runs that reached it.
-- **Choosing cards well earned the test player nothing.** With cards drawn at random it won 9 of 73. No kind of deck (flip, grind, spin, hands) and no card of the 71 stands out, for good or bad (too few runs to say that none does).
-- **Adding a card nobody chose costs nothing.** On the build before, in 424 runs where taking or passing was a roll, it neither helped nor hurt in any act (at most half a fight won a run either way). So passing saves the deck nothing here, whether or not it pays.
-- How sure: "sure" is something luck does less than once in 1000 tries. The players see only what a player sees, and play the turns better than they choose cards; a person who knows the cards may do better than they do.
+- **PUT RIGHT at 13:57: what this page first said of The Last Park was our player's fault, not the game's.** On this build the test player sees no worth in landing on Velvet once she is held at 1 health, so it waits before an arm that hits harder every turn until it dies. A person would land. The game has since told the player (211624342, in the build hosted at 13:33), and its lead finds whole runs' arrivals win 21 of 23 there on 069bde336. So read nothing here about the last fight, and take the wins below as too low.
+- On Hard the strongest test player won 4 of 37 runs, so 4 to 25 in 100; on 6eb4f64fb, the build this page read before, 15 of 32. Three more runs were still going after 40 minutes; long runs are won more often. The lost ones ended in Act 2 (6), Act 3 (11) and at the last fight (16).
+- The player with a person's habits won 4 of 38, so 4 to 24 in 100. The lost ones ended in Act 1 (4), Act 2 (11), Act 3 (7) and at the last fight (12).
+- The strongest brought 20 runs of 37 to the last fight and the other player 16 of 38: that is the part of this page that stands. They came there with 56 of 67 and 30 of 35 health.
+- **The way there is right.** An ordinary fight takes 6, 4 and 8 health by act, a hard one 7, 10 and 15, a boss 8, 17 and 10. No other fight ended more than 3 of the strongest's runs.
+- A person's habits cost most health at the start: that player sells health for gifts, and has 35 at most by the end.
+- Fights are short until then: two or three turns in Act 1, about two in Acts 2 and 3.
+- How: 75 runs on Hard by test players that see only what a player sees, in their quick form (they do not play ahead between fights). Kinds of deck and single cards were not played on this build.

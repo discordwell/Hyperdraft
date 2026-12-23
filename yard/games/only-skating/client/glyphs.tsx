@@ -20,7 +20,8 @@ import { KINDS, SHAPE_KIND } from "../mechanics/types.ts";
 import type { GlyphName, Kind, PartyId, SpotShape } from "./shape.tsx";
 import { partyGlyph } from "./shape.tsx";
 import { KIND_INK, PALETTE } from "./skin.tsx";
-import { godMark, icons } from "./skin/ui.ts";
+import { godMark, icons } from "./skin/flat.ts";
+import { SIGN_RED } from "./skin/palette.ts";
 
 type G = { readonly svg: string; readonly title: string };
 
@@ -47,6 +48,9 @@ const dues = `<g transform="translate(12 12) scale(0.76)"><path fill-rule="eveno
 
 /** A skate spot's shape, drawn as the symbol of the kind it helps (the pack's `SHAPE_KIND`; LN617, LN638). */
 const spot = (shape: SpotShape, title: string): G => ({ svg: kind(SHAPE_KIND[shape]), title });
+
+/** A kind of trick with the forbidding ring struck across it: Old No's sign. */
+const NO = Object.fromEntries(KINDS.map((k) => [`no-${k}`, { svg: `<g transform="translate(12 12) scale(.62) translate(-12 -12)">${kind(k)}</g>` + `<g color="${SIGN_RED}">${ring(12, 12, 10, 2.8) + pen("M5 5l14 14", 2.8)}</g>`, title: `No ${k === "hands" ? "Hands" : `${k}s`}` }])) as { readonly [K in Kind as `no-${K}`]: G };
 
 /** A strike's three short marks at a glyph's top right corner: what a hit wears beside its party's picture. */
 const STRIKE = pen("M17 6.5l3-3M19 9.5l4-1M15 4.5l.5-3.5", 1.8);
@@ -99,6 +103,10 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   land: { svg: board(12) + pen("M12 2.5v4.5M9.5 5l2.5 2.5L14.5 5", 2) + pen("M3 21l3-3M21 21l-3-3M12 21.5v-2.5", 1.6), title: "Land" },
   ride: { svg: look("ride"), title: "Ride on" },
   skate: { svg: board(9, 2, 14) + board(17, 10, 22), title: "Skate with her" },
+  // The Last Park's crowd: three of them, arms up.
+  crowd: { svg: dot(4.4, 12, 1.6) + dot(19.6, 12, 1.6) + dot(12, 8, 2) + pen("M1.2 7.6l1.6 6.6M7.6 7.6l-1.6 6.6M16.4 7.6l1.6 6.6M22.8 7.6l-1.6 6.6M8.1 2.7l2 8M15.9 2.7l-2 8", 1.5) + fill("M2.2 22V16q0 -1.8 1.8 -1.8h0.8q1.8 0 1.8 1.8V22ZM17.4 22V16q0 -1.8 1.8 -1.8h0.8q1.8 0 1.8 1.8V22ZM9.4 22V12.8q0 -2.2 2.2 -2.2h0.9q2.2 0 2.2 2.2V22Z"), title: "The crowd" },
+  // The Receiver's reach: a hook with a board on it.
+  hook: { svg: pen("M20 2v9a5.5 5.5 0 0 1-11 0", 2.8) + pen("M9 11l-2.6 2.6M9 11l2.6 2.6", 2) + board(17.5, 2, 16), title: "Reach" },
   sand: { svg: ring(12, 15, 6, 2.2) + dot(12, 15, 1.8) + dot(6, 4, 1.3) + dot(10, 3, 1.3) + dot(14.5, 4.5, 1.3) + dot(18.5, 3, 1.3) + dot(8, 7, 1.1) + dot(16.5, 7.5, 1.1), title: "Sand" },
   seized: { svg: pen("M10 5h10v14H10z") + pen("M6 3v8a3 3 0 0 1-3 3", 2.4) + pen("M6 11h5", 2), title: "Seized" },
   // ---- the gods: a debt is a crack, each gift its own mark edged in their light ----
@@ -109,8 +117,9 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   "god-hands": { svg: god("hands"), title: godTitle("hands") },
   "god-flip": { svg: god("flip"), title: godTitle("flip") },
   // ---- statuses on a foe, and her marks ----
-  strongbox: { svg: pen("M3.5 9h17v11h-17zM5 9V6.5a1.5 1.5 0 0 1 1.5-1.5h11A1.5 1.5 0 0 1 19 6.5V9") + fill("M10 12h4v4h-4z"), title: "Strongbox" },
+  strongbox: { svg: pen("M3.5 9h17v11h-17zM5 9V6.5a1.5 1.5 0 0 1 1.5-1.5h11A1.5 1.5 0 0 1 19 6.5V9") + fill("M10 12h4v4h-4z"), title: "Taken Coin" },
   dues: { svg: dues, title: "Dues" },
+  grows: { svg: pen("M4 19.5L19 4.5M8.500 4.500H19.500V15.500", 3.200), title: "Next time" },
   grabbed: { svg: pen("M4 20V11a2 2 0 0 1 4 0M8 11V6.5a2 2 0 0 1 4 0V11M12 10V5a2 2 0 0 1 4 0v6M16 10a2 2 0 0 1 4 0v3c0 4-3 7-7 7H8", 2), title: "Grabbed" },
   roped: { svg: look("rope"), title: "Roped" },
   // The Lantern Men's lamp (2 harder for each blessing she holds) and the Oathless's broken oath (3 harder for each debt).
@@ -118,10 +127,28 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   oath: { svg: pen("M6 3.5h12v17H6z", 2) + pen("M9 8h6M9 11.5h6", 1.4) + crack("M8 20l8-8", 1.4), title: "Oath" },
   // A foe pulled off its feet: a figure tipped back, and the hand's pull on it.
   yanked: { svg: dot(16.5, 5, 2.3) + pen("M14.5 8.5L9 14.5l4.5 2.5-1.5 4.5M9 14.5L5.5 20", 2.2) + pen("M2.5 7.5h8M5.5 4.5l-3 3 3 3", 1.8), title: "Yanked" },
+  // The Receiver's: what its hits have grown by; and a hand under the Block it takes.
+  interest: { svg: ring(6.8, 6.8, 3.4, 2.4) + ring(17.2, 17.2, 3.4, 2.4) + pen("M19 4.5L5 19.5", 2.6), title: "Interest" },
+  collect: { svg: pen("M8 2.5h8v5c0 3-2 4.6-4 5.500-2-.9-4-2.500-4-5.500Z", 2) + pen("M2.500 17c3-2 5-1 7.500.5h4M2.500 21.500h10l8-5.500c-1.500-1.800-3-1.500-4.500-.5L13 17.500", 2), title: "Takes your Block" },
   marked: { svg: ring(12, 12, 8.5, 2) + crack("M7 17L17 7", 1.6), title: "Marked" },
   // A critic's cross through the trick she did twice; a trick of hers behind glass.
+  aim: { svg: pen("M12 4.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6", 2), title: "Aim" },
   heckled: { svg: pen("M4 5h16v11h-9l-4 4v-4H4z", 2) + crack("M9 8l6 5M15 8l-6 5", 1.8), title: "Heckled" },
   framed: { svg: pen("M3.5 5.5h17v14h-17z", 2.6) + pen("M7 9h10v7H7z", 1.4) + pen("M8 5.5l4-3 4 3", 1.4), title: "Framed" },
+  // The Management's (line/habits.ts): a clock past bedtime, worms, a finger on lips, a kind of trick forbidden, a bite gone from a card.
+  fat: { svg: pen("M12 2.5c4.5 5.5 6.8 9 6.8 12.2a6.8 6.8 0 0 1-13.6 0C5.2 11.5 7.5 8 12 2.5Z", 2.4) + dot(9.6, 15, 1.8) + dot(14, 17.2, 1.3), title: "Hot Fat" },
+  gets_up: { svg: pen("M3 20.5h18", 2.6) + pen("M12 16.5V4M6.5 9.5 12 4l5.5 5.5", 2.8), title: "Gets Back Up" },
+  seen: { svg: pen("M2 12c5-8.5 15-8.5 20 0c-5 8.5-15 8.5-20 0Z", 2.4) + dot(12, 12, 3.4), title: "Seen Better" },
+  up_late: { svg: ring(12, 12, 9, 2.4) + pen("M12 12V6M12 12l-4 2.5", 2.2) + dot(12, 12, 1.4), title: "Up Late" },
+  long: { svg: pen("M6 3h12M6 21h12M7.5 3c0 5 3 6.500 4.500 9-1.500 2.500-4.500 4-4.500 9M16.500 3c0 5-3 6.500-4.500 9 1.500 2.500 4.500 4 4.500 9", 2.2) + dot(12, 17.5, 1.8), title: "Too Long" },
+  worms: { svg: pen("M3 8c2.5-4 4.5 4 7 0s4.5 4 7 0 3-1 4-2M3 14c2.5-4 4.5 4 7 0s4.5 4 7 0 3-1 4-2M5 20c2.5-4 4.5 4 7 0s4.5 3 6 0", 2.2), title: "Worms" },
+  hush: { svg: pen("M3.5 13.5c2.5-3 6-4 8.5-2.5 2.5-1.5 6-.5 8.5 2.5-2.500 3.500-6 5-8.500 5s-6-1.500-8.500-5Z", 2) + pen("M12 22V6.500a1.800 1.800 0 0 1 3.600 0V22", 2.2), title: "Shh" },
+  ...NO,
+  eaten: { svg: pen("M20 10.5V20H5V4h7.500a3 3 0 0 0 1.500 4 3 3 0 0 0 4 1.500 2.500 2.500 0 0 0 2 1Z", 2.2) + dot(17.5, 4.5, 1.3) + dot(20.5, 6.800, 1), title: "Eaten next" },
+  worm: { svg: pen("M3 19c2.500-4 4.500-4 6 0s4 3.500 5-1-2-6-1-9.500 5-4.500 7-2", 3.4) + dot(20.2, 5.4, 1.2), title: "Eaten for good if you play it first" },
+  put_by: { svg: pen("M4 11h16v9H4z") + pen("M4 11l2.500-6h11l2.500 6") + pen("M12 13v5M9.500 15.600L12 18l2.500-2.400", 2.2), title: "Left in your hand, it waits, and goes off once more for every turn it does" },
+  stamped: { svg: pen("M5 20h14") + pen("M6 16.500h12v-2.500l-4-1.500 1-6a3 3 0 0 0-6 0l1 6-4 1.500z", 2.2), title: "Turned into this by the Inspector: it costs nothing" },
+  chip: { svg: pen("M3.500 4h17l-4 7h-9z", 2.2) + pen("M7.500 13.500l2.200 3 2.300-3 2.300 3 2.200-3", 2.2) + pen("M12 19v2M7 18.500l-1.500 2M17 18.500l1.500 2", 2.2), title: "Out of the Wood Chipper: one free play, then it's gone" },
   whistled: { svg: pen("M3 11h9.5a4.5 4.5 0 1 1-4.3 5.8H3z", 2) + pen("M15 6.5l2-3M18.5 8.5l3-1.5M19 12h2.5", 1.6), title: "Whistled" },
   // ---- intents, by the parties' wants and acts ----
   sack: { svg: look("sack"), title: "Takes coin" },
@@ -209,6 +236,8 @@ const FACE: { readonly [P in PartyId]: string } = {
   turncoats: pen("M5.5 3.5h13V18l-3 3h-7l-3-3z", 2) + pen("M8 10h3.5", 2.2) + crack("M12 3.5l-1 5 1.5 4-1 8.5", 1.2),
   // a long mask whose eyeholes sit too high
   seers: pen("M8.5 21.5C7.5 14 8 6 12 2.5c4 3.5 4.5 11.5 3.5 19z", 2.2) + fill("M10.2 5.5h1.4v2.6h-1.4zM12.6 5.5H14v2.6h-1.4z"),
+  // a hood with worms where the face would be
+  undercity: pen("M4 21C3.5 13 7 5 12 2.5 17 5 20.5 13 20 21z", 2.2) + pen("M8.5 12c1.5-2 2.5 1.5 4 0s2.5 1 3 0M8 15.5c1.5 1.5 2.5-1.5 4 0s2.5 1 4-.5M9 19c1.2-1.5 2 1 3.2 0s2 .8 2.8 0", 1.5),
   // curled horns over a long face
   collectors: pen("M8 7C5 3 2 5 3.5 8.5M16 7c3-4 6-2 4.5 1.5", 2) + pen("M7 8.5h10l-1 9-4 3-4-3z", 2) + dot(10, 12, 1.3) + dot(14, 12, 1.3),
 };

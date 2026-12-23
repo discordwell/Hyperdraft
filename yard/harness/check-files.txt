@@ -117,12 +117,9 @@ tools/art/check/rules.ts
 tools/art/check/measure.py
 tools/art/check/references/**
 
-# Fixtures for the backtest, and the reference game's figures the targets are read from.
-harness/fixtures/**
+# The reference game's figures the targets are read from.
 harness/reference/**
 
-# The anchor game. It is never tuned.
-packages/content-anchor/**
 
 # The word counter's targets: MAX_AT_REST for the fight screen and RUN_TARGETS for the other screens.
 packages/client/src/shared/hooks/words.ts

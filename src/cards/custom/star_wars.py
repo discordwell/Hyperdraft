@@ -171,66 +171,9 @@ def make_pilot_crew_bonus(source_obj: GameObject, power_bonus: int = 1, toughnes
     )
 
 
-def make_lightsaber_bonus(source_obj: GameObject, equipped_creature_id: str) -> list[Interceptor]:
-    """
-    Lightsaber - Equipped creature gets +2/+0 and has first strike.
-    If equipped creature is a Jedi or Sith, it gets +3/+0 instead.
-    """
-    interceptors = []
-
-    def is_equipped(target: GameObject, state: GameState) -> bool:
-        return target.id == equipped_creature_id
-
-    def is_equipped_force_user(target: GameObject, state: GameState) -> bool:
-        if target.id != equipped_creature_id:
-            return False
-        subtypes = target.characteristics.subtypes
-        return 'Jedi' in subtypes or 'Sith' in subtypes
-
-    def is_equipped_non_force(target: GameObject, state: GameState) -> bool:
-        if target.id != equipped_creature_id:
-            return False
-        subtypes = target.characteristics.subtypes
-        return 'Jedi' not in subtypes and 'Sith' not in subtypes
-
-    # Base bonus for non-Force users
-    interceptors.extend(make_static_pt_boost(source_obj, 2, 0, is_equipped_non_force))
-    # Enhanced bonus for Force users
-    interceptors.extend(make_static_pt_boost(source_obj, 3, 0, is_equipped_force_user))
-    # First strike for all
-    interceptors.append(make_keyword_grant(source_obj, ['first_strike'], is_equipped))
-
-    return interceptors
-
-
-def jedi_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
-    """Filter for Jedi creatures you control."""
-    return creatures_with_subtype(source, "Jedi")
-
-
 def sith_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
     """Filter for Sith creatures you control."""
     return creatures_with_subtype(source, "Sith")
-
-
-def droid_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
-    """Filter for Droid creatures you control."""
-    return creatures_with_subtype(source, "Droid")
-
-
-def trooper_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
-    """Filter for Trooper creatures you control."""
-    return creatures_with_subtype(source, "Trooper")
-
-
-def rebel_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
-    """Filter for Rebel creatures you control."""
-    return creatures_with_subtype(source, "Rebel")
-
-
-def empire_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
-    """Filter for Empire creatures you control."""
-    return creatures_with_subtype(source, "Empire")
 
 
 # =============================================================================
@@ -295,22 +238,6 @@ def _swr_s11_count_type(state: GameState, controller: str, cardtype: CardType) -
     return n
 
 
-def _swr_s11_count_in_graveyard(state: GameState, controller: str) -> int:
-    """Count cards in controller's graveyard (graveyard zone read)."""
-    gy = state.zones.get(f'graveyard_{controller}')
-    if gy is None:
-        return 0
-    return len(gy.objects)
-
-
-def _swr_s11_count_in_hand(state: GameState, controller: str) -> int:
-    """Count cards in controller's hand (hand zone read)."""
-    hd = state.zones.get(f'hand_{controller}')
-    if hd is None:
-        return 0
-    return len(hd.objects)
-
-
 # =============================================================================
 # REAL slice-11 replacement helpers (text-driven). These replace the deleted
 # _swr_s11_* info-pulse stubs. Each emits events matching the card's rules text.
@@ -340,10 +267,6 @@ def _swr_tids(targets) -> list:
             tid = getattr(t, 'object_id', None)
         out.append(tid if tid is not None else t)
     return out
-
-
-def _swr_opponents(state: GameState, caster: str) -> list:
-    return [pid for pid in state.players if pid != caster]
 
 
 def _swr_pt_mod(oid, p, t, src, dur='end_of_turn') -> Event:
@@ -783,14 +706,6 @@ def _swr_etb_token_setup(name, power, toughness, colors, subtypes, count=1, keyw
     return setup
 
 
-def _swr_etb_gain_life_setup(amount):
-    def setup(obj, state):
-        def eff(event, st):
-            return [_swr_life(obj.controller, amount, obj.id)]
-        return [make_etb_trigger(obj, eff)]
-    return setup
-
-
 def resistance_commander_setup(obj, state):
     """ETB: create a 1/1 Rebel Soldier; Rebels you control get +1/+0."""
     def eff(event, st):
@@ -1022,19 +937,22 @@ def yaddle_setup(obj, state):
 
 def coruscant_peacekeeper_setup(obj, state):
     """First strike. {1}{W}: gains lifelink until end of turn."""
-    return [make_pump_self_ability(obj, "{1}{W}", power_mod=0, toughness_mod=0,
-                                   grant_keyword='lifelink', description="gains lifelink")]
+    make_pump_self_ability(obj, "{1}{W}", power_mod=0, toughness_mod=0,
+                                   grant_keyword='lifelink', description="gains lifelink")
+    return []
 
 
 def pyke_enforcer_setup(obj, state):
     """First strike. {R}: gets +1/+0 until end of turn."""
-    return [make_pump_self_ability(obj, "{R}", power_mod=1, toughness_mod=0)]
+    make_pump_self_ability(obj, "{R}", power_mod=1, toughness_mod=0)
+    return []
 
 
 def aurra_sing_setup(obj, state):
     """Reach. {T}: deal 2 damage to target creature or planeswalker."""
-    return [make_damage_ability(obj, "{T}", 2, target_kind="creature",
-                                description="deal 2 damage to target creature or planeswalker")]
+    make_damage_ability(obj, "{T}", 2, target_kind="creature",
+                                description="deal 2 damage to target creature or planeswalker")
+    return []
 
 
 def ewok_shaman_setup(obj, state):
@@ -1045,13 +963,15 @@ def ewok_shaman_setup(obj, state):
         return []
     def mana(o, st, targets):
         return [Event(type=EventType.MANA_PRODUCED, payload={'player': o.controller, 'mana': {'G': 1}}, source=o.id)]
-    return [make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {G}"),
-            make_activated_ability(obj, cost="{2}{G}{T}", effect_fn=pump, description="+2/+2 to a creature you control")]
+    make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {G}")
+    make_activated_ability(obj, cost="{2}{G}{T}", effect_fn=pump, description="+2/+2 to a creature you control")
+    return []
 
 
 def coruscant_archivist_setup(obj, state):
     """{1}{U},{T}: Draw a card, then discard a card (loot)."""
-    return [make_loot_ability(obj, "{1}{U}{T}")]
+    make_loot_ability(obj, "{1}{U}{T}")
+    return []
 
 
 def gungan_warrior_setup(obj, state):
@@ -1292,7 +1212,8 @@ def protocol_droid_setup(obj, state):
     """{T}: Add {U} (artifact-spell-only)."""
     def mana(o, st, targets):
         return [Event(type=EventType.MANA_PRODUCED, payload={'player': o.controller, 'mana': {'U': 1}}, source=o.id)]
-    return [make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {U}")]
+    make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {U}")
+    return []
 
 
 def holo_projector_droid_setup(obj, state):
@@ -1304,7 +1225,8 @@ def holo_projector_droid_setup(obj, state):
                                    set(c.characteristics.colors or set()),
                                    set(c.characteristics.subtypes or set()) | {'Illusion'}, o.id)]
         return []
-    return [make_activated_ability(obj, cost="{T}", effect_fn=eff, description="Create illusion copy")]
+    make_activated_ability(obj, cost="{T}", effect_fn=eff, description="Create illusion copy")
+    return []
 
 
 # --- Lands with static/triggered sub-abilities (base mana is text-parsed) ---
@@ -1487,15 +1409,17 @@ def sith_holocron_setup(obj, state):
         evs = [_swr_life(opp, -1, o.id) for opp in all_opponents(o, st)]
         evs.append(_swr_life(o.controller, 1, o.id))
         return evs
-    return [make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {B}{B}, pay 1 life"),
-            make_activated_ability(obj, cost="{2}{T}", effect_fn=drain, description="each opp -1, you +1")]
+    make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {B}{B}, pay 1 life")
+    make_activated_ability(obj, cost="{2}{T}", effect_fn=drain, description="each opp -1, you +1")
+    return []
 
 
 def bacta_tank_setup(obj, state):
     """{2},{T}: remove all damage from target creature; gain 2 life."""
     def eff(o, st, targets):
         return [_swr_life(o.controller, 2, o.id)]
-    return [make_activated_ability(obj, cost="{2}{T}", effect_fn=eff, description="heal + gain 2 life")]
+    make_activated_ability(obj, cost="{2}{T}", effect_fn=eff, description="heal + gain 2 life")
+    return []
 
 
 def jedi_holocron_setup(obj, state):
@@ -1504,15 +1428,17 @@ def jedi_holocron_setup(obj, state):
         return [Event(type=EventType.MANA_PRODUCED, payload={'player': o.controller, 'mana': {'C': 1}}, source=o.id)]
     def scry(o, st, targets):
         return [Event(type=EventType.SCRY, payload={'player': o.controller, 'amount': 2}, source=o.id)]
-    return [make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add one mana (creature spells)"),
-            make_activated_ability(obj, cost="{2}{T}", effect_fn=scry, description="Scry 2")]
+    make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add one mana (creature spells)")
+    make_activated_ability(obj, cost="{2}{T}", effect_fn=scry, description="Scry 2")
+    return []
 
 
 def kyber_crystal_setup(obj, state):
     """{T}: Add {C}. {T},Sac: Add any color."""
     def mana(o, st, targets):
         return [Event(type=EventType.MANA_PRODUCED, payload={'player': o.controller, 'mana': {'C': 1}}, source=o.id)]
-    return [make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {C}")]
+    make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {C}")
+    return []
 
 
 def training_remote_setup(obj, state):
@@ -1521,7 +1447,8 @@ def training_remote_setup(obj, state):
         for c in _swr_my_creatures(st, o.controller):
             return [_swr_grant(c.id, 'first_strike', o.id)]
         return []
-    return [make_activated_ability(obj, cost="{2}{T}", effect_fn=eff, description="grant first strike")]
+    make_activated_ability(obj, cost="{2}{T}", effect_fn=eff, description="grant first strike")
+    return []
 
 
 # --- Pilot / block-trigger creatures ---
@@ -2416,13 +2343,6 @@ PROTOCOL_DROID = make_artifact_creature(
     setup_interceptors=protocol_droid_setup,
 )
 
-
-def jedi_scholar_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever you scry, draw a card if you put a card on bottom"""
-    # Simplified - triggers on scry
-    def scry_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Complex trigger handled by game engine
-    return []
 
 JEDI_SCHOLAR = make_creature(
     name="Jedi Scholar",
@@ -8748,8 +8668,6 @@ STAR_WARS_CARDS = {
     "Asajj Ventress, Dathomiri Bounty Hunter": ASAJJ_VENTRESS,
     "Jocasta Nu, Jedi Archivist": JOCASTA_NU_ARCHIVIST,
 }
-
-print(f"Loaded {len(STAR_WARS_CARDS)} Star Wars: Galactic Conflict cards")
 
 
 # =============================================================================

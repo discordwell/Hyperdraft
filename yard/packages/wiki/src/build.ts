@@ -4,7 +4,7 @@
 import type { CheckResult, Coverage } from "./checks.ts";
 import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
-import { checkBehaviour, checkCoverage, checkExamples, checkFlagClauses, checkLinks, checkOnFill, checkPatterns, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
+import { checkBehaviour, checkCoverage, checkExamples, checkFlagClauses, checkLeftOut, checkLinks, checkOnFill, checkPatterns, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
 import { checkPlayerRules, checkPlayerText, checkTermsLinked } from "./player.ts";
 import type { Source } from "./game.ts";
 import type { Credits } from "../../protocol/src/credits.ts";
@@ -14,7 +14,9 @@ import type { RuleBook } from "./rules.ts";
 import { loadNoExample, loadRules } from "./rules.ts";
 import { SEEDS, simulateFights } from "./simulate.ts";
 import { CSS, JS, searchIndexJs } from "./site/assets.ts";
+import { lookCss } from "./site/look.ts";
 import { buildPages, checksPage, tipsJs } from "./site/pages.ts";
+import type { RunPlan } from "./plan/plan.ts";
 import type { Draw, Finals } from "./pictures.ts";
 import { fillPictures, pointersNote } from "./pictures.ts";
 
@@ -48,8 +50,12 @@ export type WikiGame = {
 export type BuildOptions = {
   /** Seeds per case for the behaviour check (default 400). */
   readonly seeds?: number;
+  /** Whether the foes' sentences are held against fights played here (default true): it reads no page and writes none, and takes a minute of a big game. */
+  readonly fights?: boolean;
   /** Record today's coverage as the new floor before checking. */
   readonly raiseBaseline?: boolean;
+  /** What a run of the game gives (plan/load.ts `loadPlan`), for its page "Plan a run"; none, and the wiki has no such page. */
+  readonly plan?: RunPlan;
 };
 
 export type BuildResult = {
@@ -77,21 +83,21 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
   const baseline = game.baseline === null ? [] : opts.raiseBaseline === true ? raiseBaseline(cov, game.baseline) : readBaseline(game.baseline);
 
   const checks: CheckResult[] = [checkRulesCurrent(book, game.bible), checkPlayerRules(model, book), checkCoverage(model, baseline), checkExamples(model)];
-  const claims = claimResults(model, simulateFights(source.game, seeds));
-  checks.push(checkBehaviour(model, claims, seeds), checkTextCollisions(model), checkFlagClauses(model));
+  if (opts.fights !== false) checks.push(checkBehaviour(model, claimResults(model, simulateFights(source.game, seeds, undefined, model.own.readings, model.own.strongDeck)), seeds));
+  checks.push(checkTextCollisions(model), checkFlagClauses(model));
 
   const manual = buildManual(model);
   const md = manualMarkdown(manual);
   checks.push(checkManual(model, manual, md));
-  const { files, search } = buildPages(model, manual, game.credits, { ...(game.licence === undefined ? {} : { licence: game.licence }), ...(game.basedOn === undefined ? {} : { basedOn: game.basedOn }) });
+  const { files, search } = buildPages(model, manual, game.credits, { ...(game.licence === undefined ? {} : { licence: game.licence }), ...(game.basedOn === undefined ? {} : { basedOn: game.basedOn }), ...(opts.plan === undefined ? {} : { plan: opts.plan }) });
   checks.push(checkOnFill(model, files), checkPatterns(model, files), checkTermsLinked(model, files), checkPlayerText(model, files, md));
   const art = fillPictures(files, game.finals ?? new Map(), game.draw);
   files.set("manual.md", md);
-  files.set("assets/site.css", CSS);
+  files.set("assets/site.css", model.look === null ? CSS : `${CSS}${lookCss(model.look)}`);
   files.set("assets/site.js", JS);
   files.set("assets/tips.js", tipsJs(model));
   files.set("assets/search-index.js", searchIndexJs(search));
-  checks.push(checkLinks(files, new Set(art.keys())));
+  checks.push(checkLinks(files, new Set(art.keys())), ...(model.leftOut === null ? [] : [checkLeftOut(model.leftOut, files)]));
   const pointers = pointersNote(game.pointers ?? []);
   const notes = pointers === null ? [] : [pointers];
   const report = checksPage(model, checks, notes);

@@ -20,11 +20,11 @@ import type { GlyphName, Landed, SkateObs } from "./shape.tsx";
 /** A number of the sum as the screen writes it: two places at most, none it does not need. */
 export const figure = (x: number): string => String(Number(x.toFixed(2)));
 
-const PART_GLYPH: Readonly<Record<TimesPart["what"], GlyphName>> = { tricks: "trick", spin: "spin", kinds: "otherkind", grip: "grip", flips: "flip" };
-const PART_WORD: Readonly<Record<TimesPart["what"], { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip };
+const PART_GLYPH: Readonly<Record<Exclude<TimesPart["what"], "most">, GlyphName>> = { tricks: "trick", spin: "spin", kinds: "otherkind", grip: "grip", flips: "flip", cards: "deck", crowd: "crowd" };
+const PART_WORD: Readonly<Record<TimesPart["what"], { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, cards: { one: "cards", many: "cards" }, crowd: { one: "for the crowd", many: "for the crowd" }, most: { one: "at most", many: "at most" } };
 
 /** The multiplier's parts in words: "1, four tricks +1, two spins +0.5, three kinds +1". */
-export const partsSaid = (parts: readonly TimesPart[]): string => ["1", ...parts.map((p) => `${numberWord(p.n)} ${p.n === 1 ? PART_WORD[p.what].one : PART_WORD[p.what].many} +${figure(p.adds)}`)].join(", ");
+export const partsSaid = (parts: readonly TimesPart[]): string => ["1", ...parts.map((p) => (p.what === "most" ? `and no more than ${p.n}` : p.what === "cards" ? `cards +${figure(p.adds)}` : `${numberWord(p.n)} ${p.n === 1 ? PART_WORD[p.what].one : PART_WORD[p.what].many} +${figure(p.adds)}`))].join(", ");
 
 /**
  * The multiplier's parts in symbols, the 1 it starts at first: how many of each, and what they add. (2026-12-21, the
@@ -35,10 +35,12 @@ export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly
   return (
     <span data-sum={partsSaid(props.parts)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.55), lineHeight: 1, whiteSpace: "nowrap", ...props.style }}>
       <span>1</span>
-      {props.parts.map((p) => (
+      {props.parts.map((p) => p.what === "most" ? (
+        <span key={p.what} style={{ color: "var(--hot)" }}>{`\u2264${p.n}`}</span>
+      ) : (
         <span key={p.what} style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.2) }}>
           <Glyph name={PART_GLYPH[p.what]} size={size} />
-          <span>{p.n}</span>
+          {p.what !== "cards" && <span>{p.n}</span>}
           <span style={{ color: "var(--game-spin)" }}>+{figure(p.adds)}</span>
         </span>
       ))}
@@ -47,7 +49,7 @@ export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly
 }
 
 /** The time into a replay's moment, ms at Normal, read every frame while `at` is given; null once that replay is over. */
-function useSince(at: Landed | null): number | null {
+export function useSince(at: Pick<Landed, "replay" | "at"> | null): number | null {
   const store = useStore();
   const [, frame] = useState(0);
   const on = at !== null;
@@ -67,12 +69,12 @@ function useSince(at: Landed | null): number | null {
 }
 
 /** What comes into the sum after the multiplier and the plain points, as the landing says it: "× 1.33 for Blood In". */
-const LATER: ReadonlySet<LandingItem["what"]> = new Set(["codex", "part", "blessing", "mark", "sand"]);
+const LATER: ReadonlySet<LandingItem["what"]> = new Set(["part", "blessing", "board", "mark", "sand"]);
 
-const INK_EDGE = "0 0 3px var(--ink), 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink)";
-const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
+export const INK_EDGE = "0 0 3px var(--ink), 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink)";
+export const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 /** Slams on from `big` times its size. */
-const slam = (ms: number, big: number): number => 1 + (big - 1) * (1 - clamp01(ms / 120)) ** 2;
+export const slam = (ms: number, big: number): number => 1 + (big - 1) * (1 - clamp01(ms / 120)) ** 2;
 
 /**
  * The count beside her at `at` (its left, and the middle of its number), `unit` its size against a desk's. Nothing of it
@@ -82,7 +84,7 @@ export function LandingCount(props: { readonly landed: Landed | null; readonly o
   const level = levelOf(useSnap().shell.settings.motion);
   const t = useSince(props.landed);
   if (props.landed === null || t === null) return null;
-  const landing = landingOn(props.obs, props.landed.foe);
+  const landing = props.landed.own ?? landingOn(props.obs, props.landed.foe);
   if (landing === null || landing.tally.length === 0) return null;
   const p = playbackOf(landing, level);
   const gone = level === "off" ? 0 : clamp01((t - p.hit) / 160);

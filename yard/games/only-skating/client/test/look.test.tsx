@@ -12,15 +12,28 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "../../../../harness/targets.ts";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { SHAPE_KIND } from "../../mechanics/types.ts";
 import { FINAL_NAMES, HERO_ART, KIND_POSE, LIFTS, STYLE, art, canvasOf, finalIdOf, look, poseOfCard, stage } from "../art.tsx";
 import { AS, LAND_POSE, WIPE_OUT_POSE } from "../beats.tsx";
+import { Cover } from "../cover.tsx";
 import { glyphs } from "../glyphs.tsx";
+import client from "../index.tsx";
+import type { Shape } from "../shape.tsx";
 import { ART, GLYPHS, KINDS, PARTY_FACES, PLATE, SEVEN_TWENTY, cardSlug, heroArt, placeOfFight } from "../shape.tsx";
 import { FIGURE_INKS, KIND_INK, PALETTE, skins, vigil } from "../skin.tsx";
 import { Theatre } from "../skin/theatre.tsx";
@@ -111,9 +124,49 @@ function balanced(svg: string): boolean {
   return stack.length === 0;
 }
 
+describe("the title", () => {
+  const store = (storage: KeyValueStore | null) => new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), replayer: fakeReplayer, storage });
+  const title = (s: Store<Shape>): string => {
+    s.toTitle();
+    s.settleNow();
+    const fit = boxFor({ w: 1440, h: 900 });
+    if (!fit.ok) throw new Error("no box at 1440 by 900");
+    const page = createElement(Cover, { box: fit.box, model: s.getSnapshot().model, send: () => {} });
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: s as unknown as Store<GameShape> }, page));
+  };
+
+  // Regression (2026-12-22): after a won run CONTINUE came first, and all it did was play the ending again.
+  it("puts a new run over CONTINUE once the saved run is won, and under it while the run goes on", () => {
+    const storage = memoryStore();
+    store(storage).newRun("regular", { seed: 1 });
+    const going = title(store(storage));
+    expect(going).toContain('data-control="continue"');
+    expect(going).not.toContain("data-run-over");
+    const at = storageKey(client.ns, KEY.save);
+    const env = JSON.parse(storage.data.get(at)!);
+    storage.data.set(at, JSON.stringify({ ...env, state: { ...env.state, screen: { screen: "over", result: "won" } }, won: true }));
+    const won = title(store(storage));
+    expect(won).toContain('data-control="continue"');
+    expect(won).toMatch(/\[data-run-over\] \[data-control="new-run"\] \{ order: -1; \}.*<div data-run-over/s);
+  });
+
+  // Regression (2026-12-22): a browser with no 3D had the box of a missing picture where Scuff rides, her final named by
+  // a key the table has none under.
+  it("has the city's plate and her own final under the 3D, and her drawing until it comes", () => {
+    const html = title(store(null));
+    const keys = [...html.matchAll(/data-art="([^"]+)"/g)].map((m) => m[1]!);
+    expect(keys).toHaveLength(2);
+    for (const key of keys) expect(art.picture(key), key).not.toBeNull();
+    const size = { w: 400, h: 400 };
+    expect(art.standIn(keys[1]!)(size)).toBe(art.standIn("hero")(size));
+  });
+});
+
 describe("the stage", () => {
-  it("is the look's Theatre, with the 2D stage as its fallback (LN369, LN527)", () => {
-    expect(stage.renderer).toBe(Theatre);
+  it("is the look's Theatre, with the 2D stage as its fallback (LN369, LN527)", async () => {
+    const part = stage.renderer?.part;
+    await part?.want();
+    expect(part?.now().it).toMatchObject({ Theatre });
     expect(STYLE).toBe("vigil");
   });
 

@@ -7,7 +7,7 @@
 //
 //   node yard-beds-built.mjs <client dir> required|optional
 //
-// "optional" reports the missing beds and passes (deploy.sh YARD_MUSIC=optional,
+// "optional" reports the missing beds and passes (publish.sh with YARD_MUSIC=optional,
 // for when the music hosts are down and the download cache is empty).
 // Node 25 imports beds.ts directly (type stripping).
 

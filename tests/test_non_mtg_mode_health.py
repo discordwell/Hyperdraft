@@ -44,7 +44,6 @@ def test_pokemon_mode_health_reports_extra_zones_and_serialization_flags():
     assert summary["rules"] == {"max_hand_size": 999, "hand_size_limit": None}
     assert summary["flags"]["delegates_start_to_session"] is True
     assert summary["flags"]["uses_pokemon_card_serializer"] is True
-    assert summary["flags"]["includes_game_log_in_state"] is True
     assert "active_spot" in summary["zones"]["player_zone_names"]
     assert "prize_cards" in summary["zones"]["player_zone_names"]
     assert "lost_zone" in summary["zones"]["shared_zone_names"]

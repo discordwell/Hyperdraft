@@ -14,6 +14,7 @@ generated.
 | `redrawn.jpg` | Four older foes drawn new: the Same Thing, the Thing in the Old Wing, the Thing in the White Room, the Quiet Thing |
 | `two-hands.jpg` | The Grey Man and SCP-682, each drawn by Codex and by Opus |
 | `lineup.jpg` | All 53 foes of the game at their own sizes, act by act |
+| `acts-2026-12-22.jpg` | His act for each of the 127 cards, just after its blow lands |
 
 Codex (`gpt-6.3-astra`, xhigh) drew all of them but one: the Grey Man in the game is Opus's (Opus 5.6, xhigh). The two
 figures that are not in the game are kept: Codex's Grey Man on `play/beast-figures-bosses`

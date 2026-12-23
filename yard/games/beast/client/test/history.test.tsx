@@ -212,6 +212,17 @@ describe("the drawers", () => {
     expect(html).not.toMatch(MAP_AHEAD);
   });
 
+  it("name the sponsor a video was shot under, after a reload too, and none on a video with none", () => {
+    const deal = engine.deals!.list[0]!;
+    const kept = (o: BeastObs) => readHistory(JSON.parse(JSON.stringify(writeHistory(historyAfter(NO_HISTORY, ending(o, "lost"), [])))));
+    const said = (h: History, video: number | null = null) => drawn(Videos, h, video).replaceAll("&#x27;", "'");
+    const under = kept(engine.observe(endingLost(deal.tuning)));
+    expect(said(under)).toContain(`with ${deal.name}.`);
+    expect(said(under, 0)).toContain(`${deal.name}: ${deal.face}`);
+    expect(said(kept(lostObs()))).not.toContain(" with ");
+    expect(said(kept(lostObs()), 0)).not.toContain("data-run-deal");
+  });
+
   it("open a video as its plans, with his route and the doors he shut, and no stop or path attribute", () => {
     const html = drawn(Videos, h(), 1);
     expect(html).toContain('data-past-video="2"');
@@ -250,12 +261,12 @@ describe("the drawers", () => {
     expect(html).not.toMatch(MAP_AHEAD);
   });
 
-  // Regression (G2 r2 p0, the looker-rules 2, 2026-12-17): the book gave the Night Guard's Cut the Bars as "It hits for
-  // 9." and left out the two bars it cuts, which the fight's intent says.
-  it("say every move's work in the book as the fight's intent says it, the bars a guard cuts with its hit", () => {
+  // Regression (G2 r2 p0, the looker-rules 2, 2026-12-17): the book gave a move that cuts the bars as "It hits for 9." and
+  // left out the bars it cuts, which the fight's intent says.
+  it("say every move's work in the book as the fight's intent says it, the bars a move cuts with its hit", () => {
+    const old = game.content.enemies["beast_a2_scp_106" as keyof typeof game.content.enemies]!;
+    expect(moveLine(movesOf(old).find((m) => m.name === "Out of the Wall")!)).toBe("It hits for 7, and cuts 2 bars off the cage.");
     const guard = game.content.enemies["beast_guard" as keyof typeof game.content.enemies]!;
-    const cut = movesOf(guard).find((m) => m.name === "Cut the Bars")!;
-    expect(moveLine(cut)).toBe("It hits for 9, and cuts 2 bars off the cage.");
     expect(moveLine(movesOf(guard).find((m) => m.name === "Baton")!)).toBe("It hits for 6.");
     expect(moveLine({ name: "Call", hit: 0, times: 0, does: ["calls one more in"] })).toBe("It calls one more in.");
   });

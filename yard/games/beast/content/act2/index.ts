@@ -32,8 +32,11 @@ import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
 import type { ActTwoThingKey } from "./things.ts";
 import { ACT_TWO_ENEMIES, ACT_TWO_THINGS, actTwoThingId } from "./things.ts";
+import { waitIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_TWO_STEPS } from "./steps.ts";
+import type { OneHandRoom } from "../one-hand.ts";
+import { oneHandData } from "../one-hand.ts";
 
 const ACT: ActNo = 2;
 
@@ -78,8 +81,16 @@ export type Piece = {
   readonly then?: { readonly things: NonEmpty<ActTwoThingKey>; readonly via: Way };
   /** What the first wave's callers call in, in the order their moves call them (the case's `mech.cage.calls`). */
   readonly calls?: NonEmpty<ActTwoThingKey>;
+  /** Its calls bring one in each time they are made, or never (`CaseData.again`). */
+  readonly again?: true;
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly ActTwoThingKey[];
+  /** The things that ask nothing of their own in it (mechanics/types.ts `CaseData.plain`). */
+  readonly plain?: readonly ActTwoThingKey[];
+  /** The room is one hand long, and which of them it is (content/one-hand.ts). */
+  readonly oneHand?: OneHandRoom;
+  /** Only the front one strikes on turn one: the ones behind it wait the turn out and then keep their order (things.ts `ThingTwo.waits`). */
+  readonly inTurn?: true;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -89,50 +100,85 @@ const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
 /** The Thing from the Bottom, hiding behind the guards at the control room's door (story 7.2). */
 const RUNNER_HIDING: Person = { who: RUNNER, at: { x: 0.95, lift: 0.08 } };
 
-/** The door the office's alarm brings Security in by, at the back of the room. */
-const ALARM_DOOR: Way = { id: wayId("alarm_door"), at: { x: 0.95, lift: 0.06 } };
+// The ways of the second waves of 2026-12-22: the top of the stairs, and the back office's door.
+const STAIR_TOP: Way = { id: wayId("stair_top"), at: { x: 0.95, lift: 0.06 } };
+const BACK_OFFICE: Way = { id: wayId("back_office"), at: { x: 0.95, lift: 0.06 } };
 
-/** Act 2's pieces, in the bible's order. A piece's own row is the bible's day less one (`ACT_TWO.caseRows`). */
+/**
+ * Act 2's pieces, in the bible's order. 2026-12-22, with a question on every common thing (mechanics/cage/foes): the
+ * White Room, Her Desk, the Quiet Room, Burned Open, the middle room and the last guard post have company chosen for what
+ * the things ask together. A piece's own row is the bible's day less one (`ACT_TWO.caseRows`).
+ */
 export const ACT_TWO_PIECES: readonly Piece[] = [
   // The cold opens, one a run: the top of the stairs, Ruth behind him. Together.
-  { key: "a2_nets", scene: "a2-first-nets", kind: "open", things: ["security", "security"], people: [RUTH_BEHIND] },
-  { key: "a2_rats", scene: "a2-first-rats", kind: "open", things: ["lab_rat", "lab_rat", "lab_rat"], people: [RUTH_BEHIND] },
+  // 2026-12-22: the second guard comes in once the first is shut in; side by side they hit for 14 on the first
+  // turn. On the same decks the room costs 11 health on Hard where it cost 15.
+  { key: "a2_nets", scene: "a2-first-nets", kind: "open", things: ["security"], then: { things: ["security"], via: STAIR_TOP }, people: [RUTH_BEHIND] },
+  // Two rats. 2026-12-22: there were three. On the same decks the room costs 9 health on Hard where it cost 20.
+  { key: "a2_rats", scene: "a2-first-rats", kind: "open", things: ["lab_rat", "lab_rat"], people: [RUTH_BEHIND] },
 
   // Row 2 (the bible's day 2). Three typewriters typing the same page.
   { key: "a2_typing", scene: "a2-typing", kind: "fight", things: ["typewriter", "typewriter", "typewriter"] },
   // Clerks in the drawers: one shows, one hides in its drawer.
   { key: "a2_filing", scene: "a2-filing", kind: "odd", things: ["clerk", "clerk"], hides: ["clerk"] },
-  // The thing at the head of the table and a clerk; its first move calls one more clerk to the meeting.
-  { key: "a2_meeting", scene: "a2-meeting", kind: "fight", things: ["head", "clerk"], calls: ["clerk"] },
-  // Row 3. In order: the clerks at their desks, then Security in by the alarm door.
-  { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "clerk", "clerk"], then: { things: ["security"], via: ALARM_DOOR } },
-  // Four of Lab Four's small things.
+  // One hand long (content/one-hand.ts): four asleep in the canteen queue, the front one badly.
+  { key: "a2_canteen", scene: "a2-canteen", kind: "odd", oneHand: "feeding", things: ["specimen", "clerk", "lab_rat", "white"] },
+  // One hand long (content/lift.ts): three asleep before the goods lift's doors.
+  { key: "a2_lift", scene: "a2-lift", kind: "odd", oneHand: "lift", things: ["lab_rat", "white", "security"] },
+  // One hand long (content/copy-room.ts): three asleep by the photocopier, one of them a copy of him.
+  { key: "a2_copies", scene: "a2-copies", kind: "odd", oneHand: "copies", things: ["specimen", "typewriter", "copy"] },
+  // The thing at the head of the table, and the clerk who takes the minutes. 2026-12-22: its first move called him in, and 33
+  // of the players' 76 Hard runs shut it in before that, and 36 paid nothing for the room. He is there from the start now,
+  // so on turn one he cuts for the aimed cards the Head leaves in the hand: on the same boards the room costs 4 health more.
+  { key: "a2_meeting", scene: "a2-meeting", kind: "fight", things: ["head", "clerk"] },
+  // Row 3. In order: a clerk at his desk and one of Lab Two's rats, then one more clerk out of the back office.
+  // 2026-12-22: three clerks at once and then Security; on Hard the room ended 6 of the 17 runs that met it, and cost 17
+  // health on the same decks. Then two clerks and a third, which was the Filing Room's fight over again a row later. With
+  // the rat, what he starts on it he has to finish today, and the clerk cuts for each card he keeps back. It costs 7.
+  { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "lab_rat"], then: { things: ["clerk"], via: BACK_OFFICE } },
+  // Four of Lab Four's small things, which go in by twos (mechanics/cage/foes/specimen.ts).
   { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"] },
-  // The thing in the white room, alone with its tally.
-  { key: "a2_white_room", scene: "a2-white-room", kind: "odd", things: ["white"] },
-  // Row 4. The typewriters on her row.
-  { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "typewriter"] },
-  { key: "a2_quiet_room", scene: "a2-quiet", kind: "odd", things: ["quiet"] },
+  // The thing in the white room with its tally, and one of Lab Four's small things come to wait with it.
+  { key: "a2_white_room", scene: "a2-white-room", kind: "odd", things: ["white", "specimen"] },
+  // One hand long: three asleep on the post.
+  { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "lab_rat", "head"] },
+  // Row 4. The typewriters on her row, and a clerk filing what they type.
+  { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "clerk", "typewriter"] },
+  // What eats every sound, and two of Lab Four's small things hiding behind it.
+  { key: "a2_quiet_room", scene: "a2-quiet", kind: "odd", things: ["quiet", "specimen", "specimen"], hides: ["specimen"] },
   // The clerk under the one desk.
   { key: "a2_department", scene: "a2-department", kind: "odd", things: ["clerk"], hides: ["clerk"] },
   // Row 5. The last one from Lab Four, alone, after Lab Four.
   { key: "a2_lab_last", scene: "a2-lab-last", kind: "fight", things: ["vents"] },
-  // The men in masks by the burned cage.
-  { key: "a2_burned", scene: "a2-burned", kind: "fight", things: ["masked", "masked"] },
+  // A man in a mask between two of Lab Four's small things, which are running from him. 2026-12-22: another came after
+  // him, and for an hour he came in alone once the two were shut in, which asked nothing: with him there from the start,
+  // who goes in first is the question in one turn of three. On the same decks the room costs 10 health on Hard where it
+  // cost 26.
+  { key: "a2_burned", scene: "a2-burned", kind: "fight", things: ["specimen", "masked", "specimen"] },
   // The Hard rooms (A4 r3, 2026-12-21; LN703, LN729, LN730): three famous SCPs, one before the middle room and two after
   // it, by their own rows (content/map.ts `PLAN.counts.hard.before`).
-  // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it; on 1:1 it puts out one more.
-  { key: "a2_clockworks", scene: "a2-clockworks", kind: "hard", things: ["scp_914", "copy"], calls: ["copy"] },
+  // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it. 2026-12-22: on 1:1 it puts out
+  // one more only where he aimed at it that turn (mechanics/cage/foes/scp_914.ts); one came on turn 1 whatever he played.
+  { key: "a2_clockworks", scene: "a2-clockworks", kind: "hard", things: ["scp_914", "copy"], calls: ["copy"], again: true },
   // After it (row 7): SCP-049 and one of his patients; his second move cures one more, who joins the fight.
   { key: "a2_surgery", scene: "a2-surgery", kind: "hard", things: ["scp_049", "patient"], calls: ["patient"] },
   // SCP-106, alone, rotting the bars off the cage.
   { key: "a2_rot", scene: "a2-rot", kind: "hard", things: ["scp_106"] },
-  // The middle room, the hall outside the shelters: two guards come to hold Ruth, who stands behind him.
-  { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "security"], people: [RUTH_BEHIND] },
-  // The last guard post: her guards three deep, the Thing from the Bottom hiding behind them.
-  { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security", "security"], people: [RUNNER_HIDING] },
-  // The lift to the yard: O-5 and the guard holding its door; her first move calls one more guard to the lift.
-  { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director", "security"], calls: ["security"] },
+  // The middle room, the hall outside the shelters: a guard and a clerk come to hold Ruth, who stands behind him.
+  // 2026-12-22: no second guard after them. Every run meets this room, and on Hard it ended 11 of the 64 that did; on the
+  // same decks it costs 7 health where it cost 11.
+  { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "clerk"], people: [RUTH_BEHIND] },
+  // The last guard post: two of her guards side by side, the Thing from the Bottom hiding behind them. 2026-12-22: no
+  // third guard after them. On Hard the room ended 10 of the 53 runs that met it; on the same decks it costs 8 health
+  // where it cost 15. And only the front one shoots on turn one: with both, no play of a third of the real decks lost
+  // less than 7 there, and seven runs that came in with 15 health or less ended in it.
+  { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security"], inTurn: true, people: [RUNNER_HIDING] },
+  // The lift to the yard: O-5 alone, and her first move calls one guard to the lift. 2026-12-22, the Hard tuning: a guard
+  // stood beside her from the start as well, and she ended 42 of the 161 whole Hard runs that met her. On 24 of
+  // those boards, two shuffles each, the search player beat her 67% with him there and 81% without (15 points more, 4 to
+  // 27); from 30 to 44 health, 69% and 94%.
+  // He is her own man and brings no net (2026-12-22): four cards a turn against a boss was too much.
+  { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director"], calls: ["security"], plain: ["security"] },
 ];
 
 /** The kinds whose pieces the run comes to by a row's scene: its way in is said there, not in the room. */
@@ -161,12 +207,18 @@ function caseOf(p: Piece): CaseDef {
   const his = (line: Scene["opening"]): string | null => (line?.by === "player" ? line.text : null);
   const opening = SAID_BY_ROW.includes(p.kind) ? null : his(s.opening);
   const told = his(s.close);
-  const slot = (k: ActTwoThingKey): EnemySlot => ({ enemy: actTwoThingId(k), cast: null, ownStep: null });
+  // In a room one hand long each opens on its first move that hits: what he wakes there hits him, and the Head of the
+  // Table's first only calls a clerk.
+  const past = (k: ActTwoThingKey): number => (p.oneHand === undefined ? 0 : [...(ACT_TWO_THINGS[k].opener ?? []), ...ACT_TWO_THINGS[k].moves].findIndex((m) => m.hit > 0));
+  const slot = (k: ActTwoThingKey): EnemySlot => ({ enemy: actTwoThingId(k), cast: null, ownStep: null, ...(past(k) > 0 ? { skip: past(k) } : {}) });
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_TWO_STEPS.find((x) => x.piece === p.key);
   const data: CaseData = {
+    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(actTwoThingId), 2)),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(actTwoThingId) }),
+    ...(p.plain === undefined ? {} : { plain: p.plain.map(actTwoThingId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(actTwoThingId) }),
+    ...(p.again === undefined ? {} : { again: p.again }),
     ...(step === undefined ? {} : { step: cageStep(step, actTwoThingId) }),
   };
   const marks = marksOf(p);
@@ -180,7 +232,7 @@ function caseOf(p: Piece): CaseDef {
     place: { plate: `bg/case/${id}`, mirror: false, ways: p.then === undefined ? [] : [p.then.via] },
     opening: opening === null ? null : { who: HERO, says: opening },
     people: p.people ?? [],
-    enemies: p.things.map(slot),
+    enemies: p.things.map((k, i): EnemySlot => (p.inTurn === true && i > 0 ? { ...slot(k), opensWith: waitIds(`a2_${k}`) } : slot(k))),
     waves: p.then === undefined ? [] : [{ enemies: nonEmpty(p.then.things.map(slot), `${p.key}'s second wave`), turn: null, via: p.then.via.id }],
     scene: { name: s.title, pattern: null },
     beats: [],
@@ -252,7 +304,7 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
 
 // ---- the scenes by row ------------------------------------------------------------------------------------------------
 
-/** A scene's lines as its pictures: one picture, its lines two at a time (`EndingSays` holds at most two). */
+/** A scene's lines as its pictures: one picture, its lines two at a time (`EndingSays` holds at most two). A key ending in `.after` is the room once its fight is over. */
 function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
   const out: EndingSlot[] = [];
   for (let i = 0; i < lines.length; i += 2) {
@@ -302,7 +354,7 @@ const SCENES: readonly RowScene[] = [
     const s = sceneOf(p.scene);
     const before: RowScene = { id: s.key, act: ACT, row: rowOf(s), panels: panelsOf(s.key, beforeTheFight(s)) };
     const after = afterTheFight(s);
-    return after.length === 0 ? [before] : [before, { id: `${s.key}-after`, act: ACT, row: rowOf(s) + 1, panels: panelsOf(s.key, after) }];
+    return after.length === 0 ? [before] : [before, { id: `${s.key}-after`, act: ACT, row: rowOf(s) + 1, panels: panelsOf(`${s.key}.after`, after) }];
   }),
 ].sort((a, b) => a.row - b.row);
 

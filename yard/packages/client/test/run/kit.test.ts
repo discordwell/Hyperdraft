@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ActNo, EventBlock, GameState, KitPiece, LeadId, LogEntry, Observation } from "@yard/core";
-import { contentHash, initialRun, REFUSED_FIND_GOLD, SCHEMA, seed } from "@yard/core";
+import { contentHash, initialRun, nobodyCalls, REFUSED_FIND_GOLD, SCHEMA, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { Store } from "../../src/shared/app/store.ts";
 import { StoreContext } from "../../src/shared/app/context.tsx";
@@ -33,6 +33,7 @@ function board(act: ActNo, kit: readonly KitPiece[] | null, leads: readonly Lead
   if (kit !== null) run.kit = [...kit];
   run.leads = leads.map((lead) => ({ lead, lastDay: 7, soured: false }));
   run.offered = [...leads];
+  nobodyCalls(noir, run);
   run.actLog = { ...run.actLog, followed: 1 };
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
   const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });
@@ -156,7 +157,7 @@ describe("the kit's note", () => {
   it("points at the run bar's first piece once the kit holds one, on any screen, and not before", async () => {
     const { NOTES } = await import("../../src/run/hub/Margin.tsx");
     const note = NOTES.find((n) => n.id === "kit")!;
-    expect(note.line).toBe("You'll need these in the last case, and you can carry four.");
+    expect(note.line).toBe("These help in the last case, and you can carry four.");
     expect(note.at).toContain("[data-kit-piece]");
     const snap = (store: Store) => ({ ...store.getSnapshot(), profile: { ...store.getSnapshot().profile, taught: ["first-fight"] } });
     expect(note.on(snap(board(3, [CHALK], [RAIN])))).toBe(true);

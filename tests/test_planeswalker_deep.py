@@ -26,6 +26,8 @@ if _PROJECT_ROOT not in sys.path:
 
 import asyncio
 
+import pytest
+
 from src.engine import (
     Game, Event, EventType, ZoneType, CardType, Color,
     Characteristics, GameObject,
@@ -493,8 +495,9 @@ def test_ral_emblem_fires_on_instant_or_sorcery_cast():
                      'types': [CardType.INSTANT]},
             controller=p1.id,
         ))
-        # Damage TRANSFORM redirected to PW only when target IS a PW; here
-        # we deal directly to Bob (a player), so life should drop by 4.
+        choice = game.state.pending_choice
+        ok, error, _ = game.submit_choice(choice.id, p1.id, [p2.id])
+        assert ok, error
         assert game.state.players[p2.id].life == bob_life - 4, \
             f"expected Bob's life {bob_life - 4}; got {game.state.players[p2.id].life}"
         print("PASS: Ral emblem — instant cast deals 4 to opponent")
@@ -573,8 +576,9 @@ async def _create_ral_emblem_async(game, controller_id):
     return next(e for e in emblems if e.source_card_name == "Ral, Crackling Wit")
 
 
+@pytest.mark.priority
 def test_ral_emblem_interactive_opens_target_choice():
-    """With auto_resolve_triggers=False, casting an instant queues a
+    """Casting an instant queues a
     TriggeredStackItem; resolving it opens a PendingChoice for "any target".
     Submitting a chosen target deals 4 damage to that target."""
     async def _run():
@@ -593,9 +597,6 @@ def test_ral_emblem_interactive_opens_target_choice():
         # clear the stack before the interactive test so the new trigger
         # resolves cleanly on its own.
         game.stack.items.clear()
-        # Force interactive mode AFTER emblem creation so the -10 itself can
-        # still resolve under auto-resolve.
-        game.state.options.auto_resolve_triggers = False
 
         # Cast an instant — emblem should queue (not fire inline).
         bob_life_pre = game.state.players[p2.id].life
@@ -674,110 +675,12 @@ def test_ral_emblem_interactive_opens_target_choice():
     asyncio.get_event_loop().run_until_complete(_run())
 
 
-def test_ral_emblem_auto_resolve_picks_default_opponent():
-    """With auto_resolve_triggers=True (default), the emblem's TriggeredStackItem
-    resolves inline against the first opponent — preserving the legacy
-    behaviour for tests that don't drive PendingChoice."""
-    async def _run():
-        game = Game()
-        p1 = game.add_player("Alice")
-        p2 = game.add_player("Bob")
-        _setup_active(p1.id, game)
-
-        emblem = await _create_ral_emblem_async(game, p1.id)
-        # Auto-resolve mode is the default — assert it explicitly so the
-        # test documents intent.
-        assert game.state.options.auto_resolve_triggers is True
-
-        bob_life_pre = game.state.players[p2.id].life
-        game.emit(Event(
-            type=EventType.SPELL_CAST,
-            payload={'caster': p1.id, 'types': [CardType.SORCERY]},
-            controller=p1.id,
-        ))
-
-        assert game.state.players[p2.id].life == bob_life_pre - 4, (
-            f"auto-resolve: Bob should have lost 4 life; got "
-            f"{game.state.players[p2.id].life}"
-        )
-        # No PendingChoice should be left behind.
-        assert game.state.pending_choice is None
-        assert game.state.pending_triggers == []
-        print("PASS: Ral emblem — auto-resolve targets first opponent")
-
-    asyncio.get_event_loop().run_until_complete(_run())
-
-
-def test_ral_emblem_no_legal_targets_does_nothing():
-    """If the emblem's controller is the only living player (and no opposing
-    permanents exist), the trigger fizzles silently rather than crashing."""
-    async def _run():
-        game = Game()
-        p1 = game.add_player("Alice")
-        # No opponent added — single-player edge.
-        _setup_active(p1.id, game)
-
-        emblem = await _create_ral_emblem_async(game, p1.id)
-        alice_life_pre = game.state.players[p1.id].life
-
-        # Cast an instant. With no opponents, default_target picker returns
-        # None and the trigger fizzles. Alice's own life MUST NOT drop.
-        game.emit(Event(
-            type=EventType.SPELL_CAST,
-            payload={'caster': p1.id, 'types': [CardType.INSTANT]},
-            controller=p1.id,
-        ))
-        assert game.state.players[p1.id].life == alice_life_pre, (
-            f"with no opponents the emblem shouldn't damage its own "
-            f"controller; Alice's life {alice_life_pre} -> "
-            f"{game.state.players[p1.id].life}"
-        )
-        print("PASS: Ral emblem — no legal target -> fizzle (no self-damage)")
-
-    asyncio.get_event_loop().run_until_complete(_run())
-
-
 # ---------------------------------------------------------------------------
 # W27 — hexproof / shroud interaction with Ral's emblem target paths
 # ---------------------------------------------------------------------------
 
 
-def test_ral_emblem_auto_resolve_skips_hexproof_creature_when_no_player():
-    """W27 — auto-resolve mode: with no opponent player and the only opposing
-    creature having hexproof, the trigger fizzles (no self-damage)."""
-    async def _run():
-        game = Game()
-        p1 = game.add_player("Alice")
-        # No opponent player — only opposing creatures will be picked. We
-        # populate a single hexproof bear with no controller (None) to
-        # simulate "creature not controlled by emblem.controller".
-        _setup_active(p1.id, game)
-
-        emblem = await _create_ral_emblem_async(game, p1.id)
-        # Spawn a hexproof creature owned by a synthetic opposing controller
-        # so _default_any_target sees it as opposing. We re-use the bear
-        # spawn helper but flip the controller.
-        bear = _spawn_creature(game, p1, name="Hexproof Bear", power=2, toughness=2)
-        bear.controller = "OPPOSING_GHOST"   # synthetic non-controller id.
-        bear.characteristics.abilities.append({'keyword': 'hexproof'})
-
-        alice_life_pre = game.state.players[p1.id].life
-        game.emit(Event(
-            type=EventType.SPELL_CAST,
-            payload={'caster': p1.id, 'types': [CardType.INSTANT]},
-            controller=p1.id,
-        ))
-        # No legal target (no opp player, hexproof bear filtered out) ->
-        # default picker returns None -> emblem fizzles.
-        assert game.state.players[p1.id].life == alice_life_pre, (
-            "emblem must not damage its own controller when only opposing "
-            "creatures have hexproof"
-        )
-        print("PASS: Ral emblem — auto-resolve skips hexproof opposing creature, fizzles")
-
-    asyncio.get_event_loop().run_until_complete(_run())
-
-
+@pytest.mark.priority
 def test_ral_emblem_interactive_excludes_hexproof_creature_from_options():
     """W27 — interactive mode: a hexproof opposing creature is NOT enumerated
     as a legal option in the PendingChoice. Player-controlled hexproof
@@ -803,7 +706,6 @@ def test_ral_emblem_interactive_excludes_hexproof_creature_from_options():
 
         emblem = await _create_ral_emblem_async(game, p1.id)
         game.stack.items.clear()
-        game.state.options.auto_resolve_triggers = False
 
         game.emit(Event(
             type=EventType.SPELL_CAST,
@@ -830,7 +732,7 @@ def test_ral_emblem_interactive_excludes_hexproof_creature_from_options():
         assert p2.id in choice.options
         # Alice's own hexproof is still legal (hexproof only blocks opponents).
         assert alice_hexproof.id in choice.options
-        # Cancel cleanly (auto-resolve disabled won't auto-fire).
+        # Cancel cleanly.
         game.state.pending_choice = None
         print("PASS: Ral emblem — interactive options exclude opponent hexproof, "
               "include self-hexproof + player")
@@ -838,6 +740,7 @@ def test_ral_emblem_interactive_excludes_hexproof_creature_from_options():
     asyncio.get_event_loop().run_until_complete(_run())
 
 
+@pytest.mark.priority
 def test_ral_emblem_interactive_target_gains_hexproof_at_resolution():
     """W27 / CR 608.2b — sole legal target gains hexproof at choice-resolution
     time. Emblem trigger fizzles (no DAMAGE event) per illegal-target rule."""
@@ -853,7 +756,6 @@ def test_ral_emblem_interactive_target_gains_hexproof_at_resolution():
 
         emblem = await _create_ral_emblem_async(game, p1.id)
         game.stack.items.clear()
-        game.state.options.auto_resolve_triggers = False
 
         game.emit(Event(
             type=EventType.SPELL_CAST,
@@ -1105,10 +1007,7 @@ def run_all():
         test_ral_emblem_fires_on_instant_or_sorcery_cast,
         test_ral_minus10_updated_creates_emblem_event,
         test_ral_emblem_interactive_opens_target_choice,
-        test_ral_emblem_auto_resolve_picks_default_opponent,
-        test_ral_emblem_no_legal_targets_does_nothing,
         # W27 — hexproof / shroud interactions on emblem target paths.
-        test_ral_emblem_auto_resolve_skips_hexproof_creature_when_no_player,
         test_ral_emblem_interactive_excludes_hexproof_creature_from_options,
         test_ral_emblem_interactive_target_gains_hexproof_at_resolution,
         test_ajani_caller_full_activation_cycle,

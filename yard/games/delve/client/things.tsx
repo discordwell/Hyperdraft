@@ -4,22 +4,16 @@
 
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
+import type { GameTerm } from "../../../packages/wiki/src/registry.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import { terms } from "../wiki/terms.ts";
 
-/** The act whose foes the wiki keeps to itself (packages/wiki/src/ask.ts `hiddenAct`, which the browser cannot import): the last of several. */
-const HIDDEN_ACT = game.content.acts.length > 1 ? Math.max(...game.content.acts.map((a) => a.act)) : 0;
-
 /**
- * A foe's wiki page by its enemy id (`e:<id>`), or null where the wiki holds none: an id the pack lacks, or a foe first
- * met in the act the wiki keeps to itself (packages/wiki/src/ask.ts `spoilerFoe`; `HIDDEN_ACT`), whose page is left out.
+ * A foe's wiki page by its enemy id (`e:<id>`), or null for an id the pack lacks. A foe first met in the last act has its
+ * page held back until a run has come there: the shell opens no page it holds back.
  */
-export function foePage(enemy: string): string | null {
-  const def = (game.content.enemies as Readonly<Record<string, { readonly acts: readonly number[] } | undefined>>)[enemy];
-  if (def === undefined) return null;
-  return def.acts.length > 0 && Math.min(...def.acts) === HIDDEN_ACT ? null : `e:${enemy}`;
-}
+export const foePage = (enemy: string): string | null => (enemy in game.content.enemies ? `e:${enemy}` : null);
 
 /** A keepsake's wiki page by its id (`r:<id>`, as wiki/ask.json holds every keepsake of the pack), or null for one the pack lacks. */
 export function keepsakePage(relic: string): string | null {
@@ -44,6 +38,12 @@ const COMPILED = compileTerms(terms);
 export function thingPage(title: string): string | null {
   const hit = findTerms(COMPILED, title)[0];
   return hit === undefined ? null : `t:${hit.term.id}`;
+}
+
+/** The term a card's name is, whole ("Cairn"), or undefined: most cards' names are no terms. */
+export function termOfName(name: string): GameTerm | undefined {
+  const hit = findTerms(COMPILED, name)[0];
+  return hit !== undefined && hit.start === 0 && hit.end === name.length ? hit.term : undefined;
 }
 
 /**

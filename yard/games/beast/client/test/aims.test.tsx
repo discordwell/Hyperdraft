@@ -15,9 +15,10 @@ import type { Kind, KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
+import { ownMoves } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
 import { breakPreview, picksOn } from "../cage.tsx";
-import type { BeastEvent, BeastObs, CageTurn, Shape } from "../shape.tsx";
+import type { BeastEvent, BeastObs, CageTurn, PlayPreview, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import { cardNumbers, chipNumber, pickOf } from "../table.tsx";
 import { stacksOn, turnOf } from "../turn.tsx";
@@ -55,9 +56,12 @@ function cast(s: GameState, k: KindKey, target: number | null) {
 const popsOn = (laid: ReturnType<typeof cast>["laid"], uid: number) =>
   laid.flatMap((c) => c.beats.filter((b): b is Extract<Beat, { readonly beat: "hit" }> => b.beat === "hit" && b.who === thingFigure(uid)).map((b) => ({ n: b.amount, at: c.at })));
 
+/** Each thing's numbers after a play; its next move's sign is engine.test.tsx's to hold. */
+const numbersOf = (things: PlayPreview["things"]) => Object.fromEntries(Object.entries(things).map(([k, { move: _move, ...x }]) => [k, x]));
+
 describe("three hits are seen as three", () => {
   it("each lands in its own beat with its Jittery in it, then the card's Loud, inside a second and a half", () => {
-    const s = room("boss", [["over_shoulder", 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st, c) => void ((c.fam ??= {}).marks = { ...((c.fam.marks ?? { jittery: {}, unbonus: {} }) as object), jittery: { [String(foes(st)[0]!.uid)]: 2 } } as never));
+    const s = room("boss", [["over_shoulder", 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st, c) => void ((c.fam ??= {}).marks = { ...((c.fam.marks ?? { jittery: {} }) as object), jittery: { [String(foes(st)[0]!.uid)]: 2 } } as never));
     const him = foes(s)[0]!.uid as number;
     const { laid } = cast(s, "over_shoulder", him);
     const pops = popsOn(laid, him);
@@ -69,7 +73,7 @@ describe("three hits are seen as three", () => {
   });
 
   it("a card that hits once lands one number, whatever the hit sets off", () => {
-    const s = room("boss", [["got_you", 0], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st, c) => void ((c.fam ??= {}).marks = { jittery: { [String(foes(st)[0]!.uid)]: 2 }, unbonus: {} } as never));
+    const s = room("boss", [["got_you", 0], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st, c) => void ((c.fam ??= {}).marks = { jittery: { [String(foes(st)[0]!.uid)]: 2 } } as never));
     const him = foes(s)[0]!.uid as number;
     expect(popsOn(cast(s, "got_you", him).laid, him).map((p) => p.n)).toEqual([4 + 2, 1]);
   });
@@ -80,6 +84,22 @@ describe("three hits are seen as three", () => {
     expect(said("got_you", 0)).toEqual([["scare", "4", null], ["scare", "4×", "aimed"]]);
     expect(said("shout_out", 0)).toEqual([["scare", "5", null], ["hype", "1", null], ["hype", "2×", "mark"]]);
     expect(said("prize", 1)).toEqual([["gift", "", null], ["scare", "", "hit"]]);
+  });
+
+  // The nine cards rebuilt (2026-12-22): each sign on the face stands for a clause of it, the better one's own among them.
+  it.each([
+    ["take_cover", [["block", "7", null]], [["block", "7", null], ["block", "½×", "block"]]],
+    ["wait_for_it", [["hype", "2×", "deck"], ["block", "3×", "deck"], ["box", "", null]], [["hype", "3×", "deck"], ["block", "4×", "deck"], ["box", "", null]]],
+    ["lean_on_it", [["block", "1×", "played"], ["bars", "1×", "played"]], [["block", "1×", "played"], ["bars", "1×", "played"], ["played", "2×", "quiet"]]],
+    ["cage_match", [["bars", "6", null], ["block", "", null]], [["bars", "6", null], ["block", "", null]]],
+    ["check_locks", [["draw", "1×", "cell"], ["bars", "3×", "draw"]], [["draw", "1×", "cell"], ["bars", "5×", "draw"]]],
+    ["tally_marks", [["bars", "6", null], ["bars", "1/5", "cell"]], [["bars", "6", null], ["bars", "1/5", "cell"], ["bars", "", "cell"]]],
+    ["there_there", [["calm", "", null]], [["calm", "", null], ["push", "½×", null]]],
+    ["not_you", [["bars", "4", null], ["bars", "1×", "push"]], [["bars", "4", null], ["bars", "1×", "push"]]],
+    ["behind", [["block", "4", null], ["block", "1/2", "bars"]], [["block", "4", null], ["block", "1×", "bars"]]],
+  ] as const)("%s wears what it does at both faces", (k, base, better) => {
+    const said = (tier: number) => cardNumbers(null, { card: kindId(k), tier } as never).map((x) => [x.glyph, chipNumber(x), x.per ?? null]);
+    expect([said(0), said(1)]).toEqual([base, better]);
   });
 });
 
@@ -101,14 +121,14 @@ describe("what the page shows before a play is what the play does", () => {
       const { after, key } = cast(s, k, target);
       const pv = turn(s).previews[key]!;
       const now = turn(after).cage;
-      expect(pv.things).toEqual(Object.fromEntries(now.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t) }])));
+      expect(numbersOf(pv.things)).toEqual(Object.fromEntries(now.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t) }])));
       expect([pv.push, pv.bars, pv.hype, pv.block]).toEqual([now.push, now.bars, cageState(after).hype, after.screen.screen === "encounter" ? after.screen.enc.player.block : null]);
     }
   });
 
   it("a hidden move thrown back shows the least it does and says why, and nothing on the page tells the rest", () => {
     for (const k of ["prize", "house"] as const) {
-      const s = room("coat_rack", [[k, 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]]);
+      const s = room("coat_rack", [[k, 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => foes(st).forEach(ownMoves));
       const rack = turn(s).cage.things.find((x) => x.marks.some((m) => m.id === "hiding"))!;
       const { after, key } = cast(s, k, k === "prize" ? rack.uid : null);
       const pv = turn(s).previews[key]!;
@@ -118,6 +138,7 @@ describe("what the page shows before a play is what the play does", () => {
       expect(turn(after).cage.things.find((x) => x.uid === rack.uid)!.fright).toBeGreaterThan(rack.fright + loud);
       // A move that hits for another number makes the same preview.
       const other = room("coat_rack", [[k, 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => {
+        foes(st).forEach(ownMoves);
         const e = foes(st).find((x) => x.uid === rack.uid)!;
         (e.statuses as unknown as Record<string, number>)[STARSTRUCK] = 1;
       });
@@ -132,7 +153,8 @@ describe("what the page shows before a play is what the play does", () => {
     const marked = (tier: number): readonly number[] => picksOn(t.cage, pickOf(o, { card: kindId("last_one"), tier } as never));
     const better = legalActions(game, s).find((x) => x.action.t === "play" && s.run.deck[x.action.card]!.tier === 1 && s.run.deck[x.action.card]!.card === kindId("last_one"))!;
     const ran = step(game, s, better.action);
-    expect(marked(1)).toEqual(ran.ok ? cageState(ran.state).inCage : null);
+    // A Hall Moth flies in behind whatever runs in, by its own rule (mechanics/cage/foes/moth.ts), and no mark is the card's on it.
+    expect(marked(1)).toEqual(ran.ok ? cageState(ran.state).inCage.slice(0, 2) : null);
     expect([marked(1).length, marked(0)]).toEqual([2, marked(1).slice(0, 1)]);
   });
 });

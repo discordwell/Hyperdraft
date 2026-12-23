@@ -26,11 +26,12 @@ export function whatBeat(log: readonly LogEntry[], before: Observation): Beat | 
 }
 
 const ACT = ["", "one", "two", "three", "four"] as const;
+/** An act as a sentence names it: "act two". */
+export const actSaid = (act: number): string => `act ${ACT[act] ?? String(act)}`;
 
 /** How far along its act's map a run stands, counted in the game's own word for a stop: "5 rooms into act two"; "in act two" before its first. */
 export function howFar(o: Pick<Observation, "run">, stop: { readonly one: string; readonly many: string }): string {
   const { act, map } = o.run;
   const row = map?.stops.find((s) => s.id === map.at)?.row;
-  const word = ACT[act] ?? String(act);
-  return row === undefined ? `in act ${word}` : `${row + 1} ${row === 0 ? stop.one : stop.many} into act ${word}`;
+  return row === undefined ? `in ${actSaid(act)}` : `${row + 1} ${row === 0 ? stop.one : stop.many} into ${actSaid(act)}`;
 }

@@ -6,6 +6,7 @@ import type { InputKind } from "../../../../packages/shell/src/app/input.ts";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { withoutPeek } from "../table.tsx";
 
 /** A held card's raised face: the desk's right-click is a finger's hold. */
 export const PEEK_LINE_TOUCH = "Hold it to see it raised.";
@@ -41,8 +42,19 @@ export function sayFor(kind: InputKind, line: string, says: typeof TOUCH_SAYS = 
 /** A tooltip's words as the hand that plays reads them. */
 export const saidFor = (kind: InputKind, w: TipWords, says: typeof TOUCH_SAYS = TOUCH_SAYS): TipWords => (kind !== "touch" ? w : { ...w, line: sayFor(kind, w.line, says) });
 
+/**
+ * A card's words once they are held, with its raised faces under them: without the sentence that says how to see them
+ * (the owner's fresh player, 2026-12-22: the right-click's own view still said "Right-click it to see it raised.").
+ * A hand card's on a phone keep theirs: a hold there opens the words, and a tap the faces.
+ */
+export function heldFor(kind: InputKind, w: TipWords, says: typeof TOUCH_SAYS = TOUCH_SAYS): TipWords {
+  const bare = withoutPeek(w.line);
+  if (bare === w.line || (kind === "touch" && says === HAND_SAYS)) return saidFor(kind, w, says);
+  return { ...saidFor(kind, w, says), held: sayFor(kind, bare, says) };
+}
+
 /** `useTip` with its words read for the hand that plays. */
 export function useSaid(words: TipWords, opts?: Parameters<typeof useTip>[1], says: typeof TOUCH_SAYS = TOUCH_SAYS): ReturnType<typeof useTip> {
   const kind = useInputKind();
-  return useTip(saidFor(kind, words, says), opts);
+  return useTip(heldFor(kind, words, says), opts);
 }

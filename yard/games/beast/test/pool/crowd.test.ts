@@ -84,7 +84,7 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     expect(r.said("crowd:guest")).toEqual([{ ev: "crowd:guest", n: 1, foe: 1 }]);
     r.s.bars = 10;
     const end = endOfTurn(r.s, r.port, "press", r.ctx);
-    expect(end.mark).toEqual({ kind: "door", heads: 2, held: false, mid: false });
+    expect(end.mark).toMatchObject({ kind: "door", heads: 2, held: false, mid: false, spare: 7 });
     expect(r.s.cells.map((c) => c.heads)).toEqual([2]);
     expect(cellPay(r.s.cells[0]!, false)).toBe(4);
     // It pushes as itself, and the state keeps no guest for a thing gone into its cell.
@@ -96,7 +96,7 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     const r = room([{ nerve: 8, push: 3, fright: 2 }], ["collector_shelf"]);
     playKind(r, "plus_one", 1);
     r.s.bars = 10;
-    expect(endOfTurn(r.s, r.port, "press", r.ctx).mark).toEqual({ kind: "door", heads: 1 + CROWD_TROPHIES.shelf, held: false, mid: false });
+    expect(endOfTurn(r.s, r.port, "press", r.ctx).mark).toMatchObject({ kind: "door", heads: 1 + CROWD_TROPHIES.shelf, held: false, mid: false, spare: 7 });
   });
 
   it("stays on its thing through a burst, and counts at the door that shuts on it later", () => {
@@ -108,7 +108,7 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     applyCardEv(r.s, r.port, "scare", 8, 1, r.ctx);
     applyCardEv(r.s, r.port, "loud", 0, 1, r.ctx);
     r.s.bars = 10;
-    expect(endOfTurn(r.s, r.port, "press", r.ctx).mark).toEqual({ kind: "door", heads: 2, held: false, mid: false });
+    expect(endOfTurn(r.s, r.port, "press", r.ctx).mark).toMatchObject({ kind: "door", heads: 2, held: false, mid: false, spare: 3 });
   });
 
   it("is a count on each thing: read on every thing, set as a card would", () => {
@@ -191,7 +191,7 @@ describe("the heads readers: n for each head in the cage", () => {
   it("Packed House puts up bars for each head, then shuts the door now on the three heads", () => {
     const r = crowded();
     playKind(r, "packed_house");
-    expect(r.s.marks).toEqual([{ kind: "door", heads: 3, held: false, mid: true }]);
+    expect(r.s.marks).toMatchObject([{ kind: "door", heads: 3, held: false, mid: true, spare: 10 }]);
     expect(r.said("barsUp").map((e) => e.n)).toEqual([4, 4 * 3]);
     expect(r.caged).toEqual([[1, 2]]);
     // Its Loud lands after the door, on what is left.
@@ -221,7 +221,7 @@ describe("the chain and the crowd's bill", () => {
     playKind(r, "help_me_out");
     expect(r.s.fam?.crowd?.onRun).toBe(100);
     // The screen says what is down, in the card's words.
-    expect(cageView(r.port.things(), new Map(), r.s, r.port, r.ctx, new Set()).fight).toEqual(["each thing that runs in puts up bars equal to all its push"]);
+    expect(cageView(r.port.things(), new Map(), r.s, r.port, r.ctx, new Set()).fight).toEqual(["what runs in puts up its push in bars"]);
     applyCardEv(r.s, r.port, "aimed", 0, 1, r.ctx);
     applyCardEv(r.s, r.port, "scare", 30 - r.fright(1), 1, r.ctx);
     applyCardEv(r.s, r.port, "loud", 0, 1, r.ctx);
@@ -338,15 +338,15 @@ describe("the Crowd's words, worth and what they grow with", () => {
       at("runAll", 50),
       at("runAll", 33),
     ]).toEqual([
-      "make it a Special Guest: in the cage it counts 1 more head",
+      "make it a Special Guest",
       "gain 2 Block for each head in the cage",
       "gain 2 Hype for each head in the cage",
       "put up 4 bars for each head in the cage",
-      "for the rest of the fight, each thing that runs in puts up bars equal to half its push",
-      "for the rest of the fight, each thing that runs in puts up bars equal to three quarters of its push",
+      "this fight, what runs in puts up half its push in bars",
+      "this fight, what runs in puts up three quarters of its push in bars",
       "frighten it 3 for each head in the cage",
       "frighten it and every other loose thing of its class 5",
-      "all its Fright lands on the loose thing to its right too, and on down the row past each thing it brings to its nerve",
+      "all its Fright lands on the loose thing to its right too, and on past each it brings to its nerve",
       "every loose thing at half its nerve or more runs into the cage now",
       "every loose thing at a third of its nerve or more runs into the cage now",
     ]);
@@ -354,14 +354,14 @@ describe("the Crowd's words, worth and what they grow with", () => {
 
   it("each card says it at both faces, a reader with the count it reads (a floor and its reader may be said as one clause)", () => {
     const says: readonly [KindKey, string, string][] = [
-      ["plus_one", "Frighten a thing 5. Make it a Special Guest: in the cage it counts 1 more head.", "Make a thing a Special Guest: in the cage it counts 1 more head. Frighten it 5, and 4 more for each Special Guest, loose or caged."],
+      ["plus_one", "Frighten a thing 5. Make it a Special Guest.", "Make a thing a Special Guest. Frighten it 5, and 4 more for each Special Guest, loose or caged."],
       ["lean_in_hard", "for each head in the cage", "for each head in the cage"],
       ["group_photo", "for each head in the cage", "for each head in the cage"],
       ["packed_house", "for each head in the cage", "for each head in the cage"],
-      ["help_me_out", "each thing that runs in puts up bars equal to half its push.", "each thing that runs in puts up bars equal to three quarters of its push."],
+      ["help_me_out", "what runs in puts up half its push in bars.", "what runs in puts up three quarters of its push in bars."],
       ["peer_pressure", "Frighten a thing 2, and 3 more for each head in the cage.", "Frighten a thing 2, and 5 more for each head in the cage."],
       ["bring_friend", "Frighten it and every other loose thing of its class 5.", "Frighten it and every other loose thing of its class 9."],
-      ["domino", "All its Fright lands on the loose thing to its right too, and on down the row past each thing it brings to its nerve.", "All its Fright lands on the loose things on both sides of it too, and on down the row past each thing it brings to its nerve."],
+      ["domino", "All its Fright lands on the loose thing to its right too, and on past each it brings to its nerve.", "All its Fright lands on the loose thing on each side too, and on past each it brings to its nerve."],
       ["conga_line", "Frighten every loose thing 5. If that runs one in, do it again. Loud 3.", "Frighten every loose thing 5. If that runs one in, do it again, 3 harder each time. Loud 3."],
       ["squeeze_in", "Put up as many bars as the push in the cage, and 3 more. Used up. Quiet.", "Put up as many bars as the push in the cage, and 3 more. It is used up the second time you play it. Quiet."],
     ];

@@ -6,23 +6,26 @@
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
+import { DECK_KINDS } from "./deck-kinds.ts";
 import type { CardDef, Content, Economy, Game, JunkCardDef, Words } from "../../../packages/core/src/index.ts";
-import { cardId, indexById } from "../../../packages/core/src/index.ts";
+import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { cage } from "../mechanics/cage/index.ts";
+import { HAND_CAP } from "../mechanics/cage/kind.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { dare } from "../mechanics/dare/index.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { BeastTuning } from "../mechanics/types.ts";
 import { ACT_DEFS, ACT_ENEMIES, CASES, FLAGS, LEADS } from "./fights.ts";
 import { INTRO } from "./intro.ts";
-import { CORNERED, COUNTED, PREFIX, trophyId } from "./keys.ts";
+import { BAG, CORNERED, COUNTED, PREFIX, trophyId } from "./keys.ts";
 import { PEOPLE, PLAN } from "./map.ts";
 import { NAN_DRAWS, NAN_TEN, RELICS } from "./relics.ts";
 import { STARSTRUCK_BPS, STATUSES } from "./statuses.ts";
 import { ENEMIES } from "./things.ts";
 import { beastTunings } from "../variants/index.ts";
+import { DEALS } from "../deals/index.ts";
 
 export { PREFIX };
 // The rules' examples (A1; bible/rules.json): the text game plays one by `--example <id>`, test/examples.test.ts runs each.
@@ -47,12 +50,6 @@ const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
 
 /** The Beast's health (synthesis 12.5: 70 in every act). */
 const MAX_HP = 70;
-/**
- * The hand's cap, above any hand a draw makes: he draws five a turn (`tuning.draw`), and what a card draws comes from
- * his own deck, so no hand is bigger than the deck. No deck the probe or its players build passes 24 cards (16.1).
- */
-const HAND_CAP = 40;
-
 const economy: Economy = {
   maxHp: MAX_HP,
   // Prize money is what a cell, a dare and a story's pockets pay (12.2): the chassis's prices and its purse at a fifth,
@@ -60,8 +57,8 @@ const economy: Economy = {
   startGold: 20,
   // A card costs nothing to play: its price is its Loud number (promise 2).
   energy: 0,
-  // No card is played twice in a turn (`playedStaysOut`), so the plays a turn never pass the hand: a cap on them that
-  // no hand reaches.
+  // No card is played twice in a turn (`playedStaysOut`) but one a thing hands back (cage/foes/gold.ts), so the plays a
+  // turn never pass the hand by more than that: a cap on them that no hand reaches.
   handCap: HAND_CAP,
   playsPerTurn: { limit: 60, shownFrom: 50 },
   // Health carries from fight to fight (2.8): the plan's Rest rooms heal (12.6). The heal between acts is the bible's
@@ -94,7 +91,12 @@ const economy: Economy = {
   // could offer, a shelf of Nan's own, two of the cards only she sells (mechanics/cage/pool/nan.ts), at a fifth over a
   // card's price as Spire's colourless shelf costs over its class cards (uncommon 18, rare 36). One of her five at half
   // price, as Spire's shop puts one card on sale (the same notes).
-  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } } },
+  // 2026-12-22 (the owner, BRIEF 5.103, that our games stop sharing one way of paying and selling; own.md): her lift
+  // brings those on trays, two things on each, bought whole or not at all: each trophy, and each of her own two, with one
+  // of the five beside it, never two cards of one kind of deck. The good thing comes with a card that takes room in the bag.
+  // 2026-12-22 (a first-time player, whom her shop put out on the map with 5 left and his second tray unseen): nothing
+  // ends the visit but LEAVE (core `FenceDef.stays`).
+  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } }, trays: { kinds: Object.fromEntries(DECK_KINDS.flatMap((k) => k.cards.map((c) => [c, k.id]))) }, stays: "open" },
   // A3 r1 (synthesis 12.4, draft-1 10): a fight offers 55, 38 and 7 in a hundred (common, uncommon, rare) and a Hard room
   // 35, 45 and 20, for a pool of 35, 53 and 30 that A3 took past the probe's 49 (LN247; LN364 read the probe's odds of 60,
   // 35 and 5 at 61, 36 and 16 percent of runs showing a given one). A boss offers rares only (B5.14-rarity-boss): core
@@ -108,6 +110,8 @@ const economy: Economy = {
   offerSize: 3,
   // A Hard fight pays a trophy among its reward (12.6): a choice of two, as the chassis's elite.
   eliteRelicOffer: 2,
+  // 2026-12-22: a trophy left comes again only when the others are too few.
+  leftLast: true,
   // The lead board's numbers: a run on the plan reads none of them (core run/map.ts).
   daysPerAct: 12,
   offDutyPerAct: 0,
@@ -174,9 +178,6 @@ const content: Content = {
   // them there, after the first fight's own rewards, under `words.opening`. A3 r2 (LN340, LN364; ask A3-nan-draw): three
   // of her ten, drawn by the run's key (core `FirstChoice.drawRelics`), so no run counts on a given one.
   firstChoice: { at: "firstFight", relics: NAN_TEN.map(trophyId), drawRelics: NAN_DRAWS },
-  // Every trophy offer can be left, a Hard fight's as Nan's and the Stores' (T5 r7, looker-screen S7 and looker-first-timer
-  // F7; ask T5-trophy-leave, answered by core's `leaveRelics`; LN321, LN324: an offer a strong player sometimes refuses).
-  leaveRelics: "any",
   // The run's introduction, the story's first two scenes, printed by the text game before the first screen (T5 r8,
   // looker-screen S2; ask T5-text-intro: a game whose intro lived only in its client moves it into its pack).
   intro: INTRO,
@@ -236,7 +237,7 @@ const words: Partial<Words> = {
   // LN229 (asks T5-status-count, T7-shaken-count): Cornered and the count are what they add. A3 r1 (synthesis 3, B6):
   // Starstruck stacks, read by Short Circuit and counted by Never Seen This Before, so its count is said as the chassis
   // says a count.
-  statusCounts: { [CORNERED]: "adds", [COUNTED]: "adds" },
+  statusCounts: { [CORNERED]: "adds", [COUNTED]: "adds", [BAG]: "adds" },
   // LN229 (ask T7-health-forms): a thing loses nerve ("loses 5 nerve to Surprise!"), where its row's label is "nerve left".
   healthLost: "nerve",
   // T5 r5 triage F10: a burst lets a thing out at half its nerve, which read "Hall Moth 1 mends 4, to 4." as healing.
@@ -245,8 +246,8 @@ const words: Partial<Words> = {
   keptWhy: "Nan keeps one of each in every deck, because every cage needs bars, a calm and a noise",
   // LN229 (ask T5-close-speaker): a room's closing line is the Beast's, named as his way-in line is.
   toldBy: "hero",
-  // LN229 (ask T7-unknown-ahead): every Unknown room of the three acts deals a fight (content/fights.ts, kind `odd`).
-  unknownHolds: "a fight",
+  // LN229 (ask T7-unknown-ahead): an Unknown room is one hand long or a fight (content/map.ts `PLAN.some`).
+  unknownHolds: "one hand to win something with, or a fight",
   // LN125: the line over Nan's three things, the run's first choice (`firstChoice`).
   opening: "Nan has kept these for sixty years. Take one:",
   // 2026-12-13, beast LN356 (maintainer): "the words state exhaust 'Used up'": the pile line says it as every card does
@@ -260,6 +261,15 @@ const words: Partial<Words> = {
 
 /**
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the cage and the
- * dare, and the variants (variants/: as decided).
+ * dare, the variants (variants/: as decided) and the deals (deals/).
  */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: cage, risk: dare } }, tunings: beastTunings(content), statuses: STATUSES, words };
+export const game: Game = {
+  content,
+  // A run saved on an earlier build goes on (client/engine.tsx `goesOn`): the game changes several times a day.
+  anyBuild: true,
+  rules: { ...rules, mechanics: { defining: cage, risk: dare } },
+  tunings: withDeals(beastTunings(content), DEALS),
+  statuses: STATUSES,
+  words,
+  deckKinds: DECK_KINDS,
+};

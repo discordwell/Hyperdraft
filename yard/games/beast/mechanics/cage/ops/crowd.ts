@@ -43,7 +43,7 @@ import type { CardFight } from "../value.ts";
 import { BAR, FOE_HP, moneyWorth } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 import { numberWord } from "../words.ts";
-import type { Family, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
+import type { Family, PushTold, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
 import { familyOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.crowd`), plain JSON. */
@@ -113,10 +113,14 @@ function makeGuest(st: CrowdState, uid: number): void {
 const guestsHere = (s: CageState, port: WordAct["port"]): number => port.things().filter((th) => guestsOf(s, th.uid) > 0).length;
 
 /** A thing's push with Clown Car's and Velvet Rope's shares taken off (each rounded down). */
-function pushIn(push: number, guests: number, ctx: RuleCtx): number {
+function pushIn(push: number, guests: number, ctx: RuleCtx, told?: PushTold): number {
   let p = push;
-  if (ctx.r.clown_car) p = Math.floor((p * (100 - T.clownCar)) / 100);
-  if (ctx.r.velvet_rope && guests > 0) p = Math.floor((p * T.velvetRope) / 100);
+  const now = (by: TrophyKey, n: number): void => {
+    if (n !== p) told?.(by, n - p);
+    p = n;
+  };
+  if (ctx.r.clown_car) now("clown_car", Math.floor((p * (100 - T.clownCar)) / 100));
+  if (ctx.r.velvet_rope && guests > 0) now("velvet_rope", Math.floor((p * T.velvetRope) / 100));
   return p;
 }
 
@@ -235,7 +239,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "scareClass": {
       if (aim === undefined) return;
-      for (const th of kit.loose().filter((t) => t.cls === aim.cls)) kit.frighten(th.uid, n);
+      for (const th of kit.reached().filter((t) => t.cls === aim.cls)) kit.frighten(th.uid, n);
       return;
     }
     case "passOn":
@@ -274,12 +278,12 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     }
     case "runAll": {
-      const fit = kit.loose().filter((t) => kit.frightOf(t) >= shareUp(t.nerve, n));
+      const fit = kit.reached().filter((t) => kit.frightOf(t) >= shareUp(t.nerve, n));
       if (fit.length === 0) {
         port.emit("crowd:none", 0);
         return;
       }
-      for (const th of fit) if (th.left > 0) kit.frighten(th.uid, th.left);
+      for (const th of fit) kit.toNerve(th.uid);
       kit.runIn();
       return;
     }
@@ -312,6 +316,9 @@ function share(pct: number, noun: string, whole: string): string {
   }
 }
 
+/** Dinner Gong's act, said of `who`. */
+const runsAt = (who: string, k: number): string => `${who} at ${share(k, "its nerve", "its nerve")} or more runs into the cage now`;
+
 /** "second", "third": the play a card is used up on. */
 const ordinal = (k: number): string => ["first", "second", "third", "fourth"][k - 1] ?? `${k}th`;
 
@@ -323,7 +330,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
   switch (ev) {
     // A3 r2 (TT-4): under Collector's Shelf each Special Guest counts its heads.
     case "guest":
-      return `make ${who} a Special Guest: in the cage it counts ${said.held.has("collector_shelf") ? `${T.shelf} more heads` : "1 more head"}`;
+      return `make ${who} a Special Guest`;
     case "blockByHeads":
       return `gain ${num} ${said.block} for each head in the cage`;
     case "hypeByHeads":
@@ -331,7 +338,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "barsByHeads":
       return `put up ${q(barsNoun)} for each head in the cage`;
     case "barsOnRun":
-      return `for the rest of the fight, each thing that runs in puts up bars equal to ${share(k, "its push", "all its push")}`;
+      return `this fight, what runs in puts up ${share(k, "its push", "its push")} in bars`;
     case "scareByHeads":
       return `frighten ${who} ${num} for each head in the cage`;
     // A3 r2 (judge-true-text, minor): the target takes it too, said as the grammar says a target left out ("every other").
@@ -339,11 +346,11 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `${lead}frighten it and every other loose thing of its class ${num}`;
     // A3 r2 (judge-true-text TT-3: "too" after "Frighten a thing 5" read as the 5 landing twice; judge-bold B16: the row).
     case "passOn":
-      return `${lead}all its Fright lands on the loose thing to its right too, and on down the row past each thing it brings to its nerve`;
+      return `${lead}all its Fright lands on the loose thing to its right too, and on past each it brings to its nerve`;
     case "passBoth":
-      return `${lead}all its Fright lands on the loose things on both sides of it too, and on down the row past each thing it brings to its nerve`;
+      return `${lead}all its Fright lands on the loose thing on each side too, and on past each it brings to its nerve`;
     case "runAll":
-      return `every loose thing at ${share(k, "its nerve", "its nerve")} or more runs into the cage now`;
+      return runsAt("every loose thing", k);
     case "scareRun":
       return `frighten every loose thing ${num}. If that runs one in, do it again`;
     case "scareRunUp":
@@ -477,12 +484,13 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
   const money = moneyWorth(es.game);
   const per = perGuest(ctx);
   let v = 0;
-  for (const th of cagePort(es, null).things()) {
+  const port = cagePort(es, null);
+  for (const th of port.things()) {
     if (s.inCage.includes(th.uid)) continue;
     const runs = frightOf(s, th) * 2 >= th.nerve ? 1 : FIGHT.later;
     const g = guestsOf(s, th.uid);
     if (g > 0) v += runs * money * moreHeads(CELL, g * per);
-    if (st.onRun > 0) v += runs * BAR * Math.floor((pushOf(s, th, ctx) * st.onRun) / 100);
+    if (st.onRun > 0) v += runs * BAR * Math.floor((pushOf(s, port, ctx, th) * st.onRun) / 100);
   }
   return v;
 }
@@ -600,6 +608,8 @@ export const crowd: Family = {
     creepByGuests: "Special Guests",
     scareByShut: "heads in the cage",
   } satisfies Partial<Record<PoolCardEv, ScalesCount>>,
+  // Dinner Gong's floor of Fright, and the loose things it has just named.
+  joins: (ev, k, _q, last) => (ev === "runAll" && last.ev === "scareLoose" ? `${last.text}. ${runsAt("Each", k)}` : null),
   line,
   counts,
   value,
@@ -642,7 +652,7 @@ export const crowd: Family = {
       s.bars += x;
       port.emit("crowd:helped", x, th.uid);
     },
-    push: ({ s, ctx, th, push }) => pushIn(push, guestsOf(s, th.uid), ctx),
+    push: ({ s, ctx, th, push, told }) => pushIn(push, guestsOf(s, th.uid), ctx, told),
     heads: ({ s, ctx, th, heads }) => heads + guestsOf(s, th.uid) * perGuest(ctx),
     holdPrice: ({ ctx, price }) => (ctx.r.clown_car ? price * T.clownPrice : price),
     // A thing caged takes its guests into its cell: the state keeps none for a thing gone from the board.

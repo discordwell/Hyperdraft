@@ -183,7 +183,8 @@ export const vigil: Skin = {
   fonts: {
     // The look's type is League Gothic, Courier Prime and Source Serif 4 (packet 3), which the shell's build does not
     // ship; a condensed sans, a serif and a typewriter's face stand for them.
-    faces: { display: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', body: 'Georgia, "Times New Roman", serif', mono: '"Courier New", Courier, monospace' },
+    // A card's rule is in one face wherever the card is shown, the deck's list too (2026-12-22, yardkit: Georgia there).
+    faces: { display: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', card: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', body: 'Georgia, "Times New Roman", serif', mono: '"Courier New", Courier, monospace' },
     load: (fonts) => loadFaces(fonts, []),
   },
   game: {
@@ -208,5 +209,8 @@ export const vigil: Skin = {
     lit: PALETTE.pearl,
   },
 };
+
+/** A card of the line in somebody's picture frame: the frame, in gilt. */
+export const FRAMED_EDGE = "3px ridge #c9a24b";
 
 export const skins: SkinSet = { skins: [vigil], pick: () => vigil };

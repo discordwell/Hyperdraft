@@ -9,13 +9,16 @@
 // glossary, which are the sections every manual shares (below). It holds nothing met only after Act 1.
 
 import type { Rarity } from "@yard/core";
-import { andList, hasEnergyPool, healthWord, pluralOf, relicWord, wordsOf } from "@yard/core";
-import { plainSentence } from "./behaviour.ts";
+import { hasEnergyPool, mechFoeBody, pluralOf, relicWord, wordsOf } from "@yard/core";
+import { besides, plainSentence } from "./behaviour.ts";
 import type { CardFacts, EnemyFacts, Model } from "./model.ts";
 import type { CaseFacts } from "./cases.ts";
 import { healthSaid, roleSaid } from "./cases.ts";
 import { slugOf } from "./glossary.ts";
-import { RARITY_ORDER } from "./model.ts";
+import { hardJunkName, startsWith } from "./hard.ts";
+import { RARITY_ORDER, relicRarity } from "./model.ts";
+import type { OwnPart } from "./own.ts";
+import { placed } from "./own.ts";
 import type { Rule } from "./rules.ts";
 
 export type ManualBlock =
@@ -63,10 +66,12 @@ function sceneRow(c: CaseFacts): string[] | null {
 
 function enemyRow(model: Model, e: EnemyFacts): string[] {
   const hard = e.hpHard.map((h) => h.hp).filter((hp, i, all) => all.indexOf(hp) === i);
-  const hp = hard.length === 1 && hard[0] === e.hpRegular ? String(e.hpRegular) : `${e.hpRegular} (Hard ${hard.join(" or ")})`;
+  const hp = mechFoeBody(model.game, e.def.id) ?? (hard.length === 1 && hard[0] === e.hpRegular ? String(e.hpRegular) : `${e.hpRegular} (Hard ${hard.join(" or ")})`);
   // What its game's module data says of it (own.ts `enemyParts`: the third game's push and class; looker-rules F4).
-  const own = (model.own.enemyParts?.(e.def.id) ?? []).flatMap((p) => p.lines);
-  return [e.def.name, roleSaid(model.game, e.def.role), hp, [...e.behaviour.sentences.map(plainSentence), ...own].join(" ")];
+  const { first, moves, after } = placed(model.own.enemyParts?.(e.def.id) ?? []);
+  const lines = (parts: readonly OwnPart[]): string[] => parts.flatMap((p) => p.lines);
+  const kit = moves.length > 0 ? [...lines(moves), ...besides(model.game, e.def).map(plainSentence)] : e.behaviour.sentences.map(plainSentence);
+  return [e.def.name, roleSaid(model.game, e.def.role), hp, [...lines(first), ...kit, ...lines(after)].join(" ")];
 }
 
 /** The manual, from the model: the game's own (`WikiOwn.manual`). */
@@ -90,30 +95,38 @@ export function cardsSection(model: Model, tail: string, text = true): ManualSec
   return { id: "cards", title: "Cards", blocks };
 }
 
-/** Every relic by rarity, its opening the count and `tail` (the game's line on where relics come from). */
+/**
+ * Every relic by rarity, its opening the count and `tail` (the game's line on where relics come from). One that an answer
+ * at the office leaves with you for a case or two (RelicPlace "caller") is told on the screen that gives it, and is left
+ * out: the manual is the game up to the end of Act 1, and those callers come later.
+ */
 export function relicsSection(model: Model, tail: string): ManualSection {
-  const relics = [...model.relics].sort((a, b) => RARITY_ORDER.indexOf(a.def.rarity) - RARITY_ORDER.indexOf(b.def.rarity) || a.def.name.localeCompare(b.def.name));
+  const relics = model.relics.filter((r) => r.def.place?.at !== "caller").sort((a, b) => RARITY_ORDER.indexOf(a.def.rarity) - RARITY_ORDER.indexOf(b.def.rarity) || a.def.name.localeCompare(b.def.name));
   // The game's word for a relic (W1 r1, looker-screen 9: beast's trophies were "Relics" in the manual).
   const one = relicWord(wordsOf(model.game));
   return {
     id: "relics",
     title: cap(pluralOf(one)),
     blocks: [
-      { kind: "p", text: `${model.relics.length} ${pluralOf(one)}.${tail}` },
-      { kind: "table", head: [cap(one), "Rarity", "Text"], rows: relics.map((r) => [r.def.name, cap(r.def.rarity), r.text]) },
+      { kind: "p", text: `${relics.length} ${pluralOf(one)}.${tail}` },
+      { kind: "table", head: [cap(one), "Rarity", "Text"], rows: relics.map((r) => [r.def.name, cap(relicRarity(r.def.rarity)), r.text]) },
     ],
   };
 }
 
-/** The first act's enemies, each with what it does, under `lede`. */
-export function enemiesSection(model: Model, lede: string): ManualSection {
+/**
+ * The first act's enemies, each with what it does, under `lede`. With `ordinary` false only the hard fights' people and
+ * the bosses say it, and anybody else leaves it to the screen, which shows his next move, and to his page (a game whose
+ * people would take the manual past its words).
+ */
+export function enemiesSection(model: Model, lede: string, ordinary = true): ManualSection {
   const act1 = model.enemies.filter((e) => e.def.acts.includes(1)).sort((a, b) => a.def.name.localeCompare(b.def.name));
   return {
     id: "enemies-act-1",
     title: "Act 1 enemies",
     blocks: [
       { kind: "p", text: lede },
-      { kind: "table", head: ["Enemy", "Role", healthHead(model), "What it does"], rows: act1.map((e) => enemyRow(model, e)) },
+      { kind: "table", head: ["Enemy", "Role", healthHead(model), "What it does"], rows: act1.map((e) => (ordinary || e.def.role === "elite" || e.def.role === "boss" ? enemyRow(model, e) : [...enemyRow(model, e).slice(0, 3), ""])) },
     ],
   };
 }
@@ -166,15 +179,7 @@ export function glossarySection(model: Model): ManualSection {
  */
 export function packManual(model: Model): Manual {
   const words = wordsOf(model.game);
-  const eco = model.game.content.economy;
-  const starter = model.game.content.starterDeck.map((id) => model.game.content.cards[id]?.name ?? id);
-  const counts = new Map<string, number>();
-  for (const n of starter) counts.set(n, (counts.get(n) ?? 0) + 1);
-  // Every card with its count and the last after "and", so a name with a comma in it stays one card (W1 r2, looker-rules
-  // F10: "2 Duck, Hello, Everybody!." read as two cards).
-  const deckText = andList([...counts].map(([n, k]) => `${k} ${n}`));
-  const hardJunk = model.game.content.cards[model.game.content.hardJunk]?.name;
-  const health = healthWord(words);
+  const hardJunk = hardJunkName(model.game);
   const chapters: ManualSection[] = model.book.sections.map((s) => {
     const live = rulesInForce(model).filter((r) => s.rules.includes(r.n));
     return { id: slugOf(s.title), title: s.title, blocks: [{ kind: "rules", rules: live }] };
@@ -193,8 +198,7 @@ export function packManual(model: Model): Manual {
           { kind: "p", text: `You play ${words.hero.replace(/^The /, "the ")}.` },
           {
             kind: "terms",
-            // The hero's health and the money by the game's words for them (a thing's health word is not the hero's).
-            items: [["You start with", `${eco.maxHp} ${words.heroHealth ?? health} (also your maximum), ${eco.startGold} ${words.money ?? "gold"} and ${starter.length} cards: ${deckText}.${hardJunk === undefined ? "" : ` On Hard the deck also holds ${hardJunk}.`}`]],
+            items: [["You start with", `${startsWith(model.game)}${hardJunk === undefined ? "" : ` On Hard the deck also holds ${hardJunk}.`}`]],
           },
         ],
       },
@@ -221,12 +225,14 @@ export function packManual(model: Model): Manual {
  * clauses of 105, 107, 139 and 141; Bleeding, Dead symbols, Defeat step, Discard, Draw, Energy, Follow-up lead, Habit,
  * Held symbols, Incoming, Intent, Junk, Late case, Lead, Relic, Spent: and Step point to their rules), and now past 17
  * (Her Mark 5, 2026-12-12: to stay under 12,000 words with rule 182's growth; Piece, Profile, Scene, Street case, Trait,
- * Wild and Window point to their rules). The site's glossary keeps every line.
+ * Wild and Window point to their rules), and now past 15 (2026-12-22, with the rooms' own rules of Harrow's second and
+ * third acts the manual was 12,035 words; Exposed, Pocket, Skill, Red track, Grit, Both, Attack, Scene, Who is coming,
+ * Day, Shop, Card reward, Piece and Rare cards point to their rules). The site's glossary keeps every line.
  */
 function glossaryLine(model: Model, t: Model["terms"][number]): string {
   const own = model.book.rules.find((r) => r.n === t.rules[0]);
   if (own === undefined) return t.short;
-  return wordCount(t.short) > 17 ? `Rule ${own.n}.` : t.short;
+  return wordCount(t.short) > 15 ? `Rule ${own.n}.` : t.short;
 }
 
 /** The rules a player plays by: every numbered rule but the retired ones (no-example.json's "retired"). */
@@ -244,16 +250,25 @@ export function rulesLeftOut(manual: Manual, model: Model): number[] {
   return rulesInForce(model).map((r) => r.n).filter((n) => !placed.has(n));
 }
 
-/** Act 2 and Act 3 names the manual must not print: their cases and enemies met nowhere else. */
-/** The names laterActNames gives that the manual mentions; a card's or relic's name may hold one (Bootlegger's Truck holds Act 2's Bootlegger), which is no mention. */
+/**
+ * The names laterActNames gives that the manual mentions. The name of a card, a relic, or an enemy or case of Act 1 may
+ * hold one (Bootlegger's Truck holds Act 2's Bootlegger, Carmine's Biggest is met long before Carmine), and so may a
+ * heading, which is the manual's own words ("Special cards" and Act 2's Special): neither is a mention.
+ */
 export function laterActMentions(model: Model, md: string): string[] {
-  const plain = [...Object.values(model.game.content.cards), ...Object.values(model.game.content.relics)].reduce((t, x) => t.split(x.name).join(""), md);
+  const { cards, relics, cases } = model.game.content;
+  const later = new Set(laterActNames(model));
+  const known = [...Object.values(cards), ...Object.values(relics), ...Object.values(cases), ...model.enemies.map((e) => e.def)].filter((x) => !later.has(x.name));
+  const plain = known.reduce((t, x) => t.split(x.name).join(""), md.replace(/^#+ .*$/gm, ""));
   return laterActNames(model).filter((n) => plain.includes(n));
 }
 
+/** Act 2 and Act 3 names the manual must not print: their cases and enemies met nowhere else. */
 export function laterActNames(model: Model): string[] {
   const names = new Set<string>();
-  for (const e of model.enemies) if (!e.def.acts.includes(1)) names.add(e.def.name);
+  // An enemy may stand in each act under one name (Pelagic's Squid, a body an act): met in Act 1, it is no spoiler.
+  const known = new Set(model.enemies.filter((e) => e.def.acts.includes(1)).map((e) => e.def.name));
+  for (const e of model.enemies) if (!e.def.acts.includes(1) && !known.has(e.def.name)) names.add(e.def.name);
   // A later act's street case keeps its Act 1 shape's name (Rats in the Coal Cellar is both acts'), which is no spoiler.
   const act1 = new Set(Object.values(model.game.content.cases).filter((c) => c.act === 1).map((c) => c.name));
   for (const c of Object.values(model.game.content.cases)) if (c.act !== 1 && !act1.has(c.name)) names.add(c.name);

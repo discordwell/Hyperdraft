@@ -530,6 +530,9 @@ const BYSTANDERS: Readonly<Record<string, Bystander>> = {
     pose: "standing at his ease, the folded notes held at his chest, a thin, courteous smile toward screen-left, three-quarter view facing screen-left",
     act: 3,
     figure: "char.ashworth.idle",
+    // Harrow art (2026-12-20): he speaks (cast.ts SPEAKERS) and his figure came first, so his bust is painted from it;
+    // without it the bust's job passed no picture of the man its words call "the man of his figure".
+    bust: "fromFigure",
   },
   dunne: {
     name: "Harlan Dunne",
@@ -543,6 +546,8 @@ const BYSTANDERS: Readonly<Record<string, Bystander>> = {
     pose: "standing with his feet apart and his arms folded across his chest, smug, looking toward screen-left, three-quarter view facing screen-left",
     act: 2,
     figure: "char.dunne.idle",
+    // Harrow art (2026-12-20): he speaks (cast.ts SPEAKERS) and his figure came first, so his bust is painted from it.
+    bust: "fromFigure",
   },
   // Words-art 2 (2026-12-09; the W13 painter's not-reached list, words-art-report.md): the fight scenes' additions that are a
   // figure of their own, each painted from the person's figure where one exists. Dot's room: the landlady in her doorway

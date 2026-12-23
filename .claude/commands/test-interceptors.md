@@ -74,7 +74,7 @@ Run before spawning the subagent:
    Note the conventions in your discovery summary so the subagent
    knows what to grep for.
 3. Find an existing test file for the engine (e.g.
-   `tests/test_<game>.py`, `tests/test_lorwyn.py`,
+   `tests/test_<game>.py`, `tests/test_fae_but_mid.py`,
    `tests/hearthstone/test_*.py`). The subagent will mirror its
    "create object → fire trigger → assert" scaffolding.
 4. Find the test runner. Most engines run via `python tests/test_X.py`

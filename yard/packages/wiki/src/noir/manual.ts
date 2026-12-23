@@ -24,6 +24,7 @@
 // and 186 (Her Mark 4a, 2026-12-09): a glossary term its own rule names in bold, in a line past 20 words, points to
 // that rule.
 
+import { jobPayText, jobSays } from "@yard/core";
 import type { Manual, ManualBlock, ManualSection } from "../manual.ts";
 import { cardsSection, enemiesSection, glossarySection, relicsSection, rulesInForce, scenesSection } from "../manual.ts";
 import type { Model } from "../model.ts";
@@ -67,6 +68,23 @@ function topicOf(r: Rule): Topic {
     if ([145, 147, 148, 149].includes(r.n) || /\blead\b/.test(r.text)) return "days";
   }
   return SECTION_TOPIC[r.section] ?? "encounters";
+}
+
+/** The kinds of lead: what each pays in Act 1 in place of its case, and what else it changes. */
+function jobsBlocks(model: Model): ManualBlock[] {
+  const { game } = model;
+  const kinds = Object.values(game.content.jobs?.kinds ?? {});
+  return [
+    { kind: "p", text: "Most leads come as one of these, stamped on their picture. The board never shows two of a kind while it has another to show." },
+    { kind: "table", head: ["Kind", "Pays in Act 1", "And"], rows: kinds.map((k) => [k.name, jobPayText(game, k.id, 1) ?? (k.id === game.content.jobs!.hard ? "what a hard case pays" : "what its case pays"), jobSays(game, k.id, 1)]) },
+  ];
+}
+
+/** Who calls at the office of a morning. His answers, their prices and what comes of them stand on the screen he comes on. */
+function callersBlocks(model: Model): ManualBlock[] {
+  const { days, list } = model.game.content.callers ?? { days: [], list: [] };
+  const names = list.filter((c) => c.on === undefined && c.act === 1).map((c) => c.name);
+  return [{ kind: "p", text: `On the mornings of days ${days.join(" and ")} of Act 1 somebody is in the office: two of ${names.length}, those your last run met coming last. You answer before you pick a lead, and it takes no day. Some answers come back in a later act.` }];
 }
 
 /** Her Mark's manual, from the model. */
@@ -132,7 +150,11 @@ export function noirManual(model: Model): Manual {
         rules("encounters"),
         { kind: "h3", text: "Days and leads" },
         rules("days"),
-        { kind: "h3", text: "Rewards, the Fence and upgrades" },
+        { kind: "h3", text: "Kinds of lead" },
+        ...jobsBlocks(model),
+        { kind: "h3", text: "Who calls at the office" },
+        ...callersBlocks(model),
+        { kind: "h3", text: "Rewards, the shop and upgrades" },
         rules("rewards"),
         { kind: "h3", text: "Difficulty" },
         rules("difficulty"),
@@ -144,10 +166,12 @@ export function noirManual(model: Model): Manual {
     // with them and is 6 without; at the doubled pool's 212 cards the table alone was about 6,300 words, and the manual
     // about 15,700. The card and its wiki page give both.
     cardsSection(model, " Cards are the same on Regular and Hard. Each card's text and upgrade are on the card and on its wiki page.", false),
-    relicsSection(model, " Boss relics are offered after a boss; Fence relics are sold only at the Fence."),
+    relicsSection(model, " Boss relics are offered after a boss; shop relics are sold only at the shop."),
     // Cut to "with rough odds where it is random" and "Numbers are before statuses" (Her Mark 4a, 2026-12-09, to stay under
     // 12,000 words with rule 182's bound): rule 47, quoted above, says the screen shows the hit as it will land.
-    enemiesSection(model, "What each enemy does, with rough odds where it is random. Numbers are before statuses (rule 47); Hard HP is given where it differs (rule 137)."),
+    // Act 1 has twice the people it had, and with what each does the manual was 12,431 words: only the hard cases' and the
+    // boss say it here (the owner's 12,000, 2026-12-03).
+    enemiesSection(model, "What a hard case's people and the boss do, with rough odds where it is random. Everybody shows his next move over his head, and his wiki page has them all. Numbers are before statuses (rule 47); Hard HP is given where it differs (rule 137).", false),
     // Rule 48 puts each Scene's pattern on its wiki page, which a newcomer reading only the manual never sees (tier 2
     // pilot 1, missing information 12). "with the case it is in" cut (B1, 2026-12-04, to stay under 12,000 words): the
     // table's Case column says it.

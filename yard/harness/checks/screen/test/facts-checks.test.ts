@@ -123,10 +123,10 @@ describe("screen.clipping", () => {
   });
 
   it("is blind for a game no client draws, and with no facts, saying which", async () => {
-    const other = testRoot("anchor");
+    const other = testRoot("probe");
     try {
       const v = await clipping.run({} as never, other.ctx);
-      expect([v.state, v.evidence]).toEqual(["blind", "anchor has no client: yard/games/anchor/game.json names none, so no page of it is drawn"]);
+      expect([v.state, v.evidence]).toEqual(["blind", "probe has no client: yard/games/probe/game.json names none, so no page of it is drawn"]);
     } finally {
       other.remove();
     }

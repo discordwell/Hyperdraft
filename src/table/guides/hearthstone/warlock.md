@@ -1,0 +1,27 @@
+## The plan
+
+Burn more cards than anyone. Pay in blood, win in fire.
+
+Early, Grinning Goblin on turn one. Burn your largest minion first: it is getting cheap for later, or waiting for Lord Under the Fire.
+
+In the middle, Ash Fiend, then burn: Feed the Fire, Midnight Rite and Burning Mare burn cards beside the turn's own, and each makes him larger. Hearth Keeper lets you burn twice every turn. Feed the Fire with a dear card kills any minion and leaves you its stone.
+
+Late, Lord Under the Fire calls up to three minions out of your hearth at once: Ember Mountain and two Red Sky Dragons are 22/22 for one card. The Last Fire melts the whole hearth for 2 damage a stone, up to 18.
+
+## What to keep
+
+Grinning Goblin, Ash Fiend, Lord Under the Fire or a Red Sky Dragon to burn first, Midnight Rite.
+
+## Lines
+
+- Lord Under the Fire burned on your first turn costs 4 on your sixth. Take it back and play it in the same turn.
+- Feed the Fire: the damage is the printed cost of the card you burn, so Ember Mountain deals 11.
+- With 16 life left on the other side, eight stones and 8 mana, The Last Fire ends the match.
+- Dark Bargain with 2 mana over, as long as your life is above 12 or so.
+- Everything Burns also hits both heroes: it can be the last 3.
+
+## Traps
+
+- Your own life: Pit Lord, two goblins and three Bargains are 14 damage you did to yourself. Drink the Heart gives 3 back.
+- In a full hearth a burned card only does its Ember and is gone. Take something back first.
+- Minions called out of the hearth do not do what they do when played.

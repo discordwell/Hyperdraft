@@ -31,7 +31,14 @@ describe("a Scene's water on its page", () => {
   });
 
   it("with the glyphs the fight screen draws them with", () => {
-    expect(noirArt.partGlyph({ part: "harm" })).toBe(partSymbol({ part: "harm", enemy: kind.id, name: kind.name, amount: 2 }));
+    expect(noirArt.partGlyph({ part: "harm", how: null })).toBe(partSymbol({ part: "harm", enemy: kind.id, name: kind.name, amount: 2 }));
     expect(noirArt.partGlyph({ part: "drain" })).toBe(partSymbol({ part: "drain", n: 1 }));
+  });
+});
+
+describe("an amount that grows with a count", () => {
+  it("a move's Strength is its least and a plus, and a count alone is X", () => {
+    const grows = (base: number): ActionDef => ({ id: actionId("press"), name: "Press", effect: [{ op: "applyStatus", status: "grit", stacks: { base, per: 1, of: { count: "statusStacks", status: "grit", target: { sel: "self" }, every: 6 } }, target: { sel: "self" } }] });
+    expect([1, 0].map((base) => actionChips(noir.content, grows(base)).map((c) => c.n))).toEqual([["1+"], ["X"]]);
   });
 });

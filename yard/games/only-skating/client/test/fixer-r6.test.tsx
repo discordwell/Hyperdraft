@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, legalActions } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -17,6 +17,8 @@ import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
+import { STARTER, fight } from "../../content/keys.ts";
+import { edit, fightOf, inHand, play } from "../../test/helpers/fight.ts";
 import { terms } from "../../wiki/terms.ts";
 import { spokenLines } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -29,6 +31,7 @@ import { mechOf, pageObs } from "../shape.tsx";
 import { bibleScene, toldOf, wonOf } from "../slice.tsx";
 import { heroPlate, nameInSight, phoneLineChips } from "../table.tsx";
 import { lossWhere } from "../views.tsx";
+import { plantHand } from "./pack.tsx";
 
 const desk = (w = 1024, h = 768): DesignBox => {
   const b = boxFor({ w, h });
@@ -58,9 +61,10 @@ function storeOf(state: GameState, tags: readonly string[] = []): Store<Shape> {
   store.settleNow();
   return store;
 }
+const drawn = (store: Store<Shape>, box: DesignBox): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
 const pageOf = (id: string, box: DesignBox): string => {
   const f = frameOf(id);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(f.save as GameState, f.tags) as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+  return drawn(storeOf(f.save as GameState, f.tags), box);
 };
 const tagsWith = (markup: string, attr: string): string[] => [...markup.matchAll(new RegExp(`<[a-zA-Z][^>]*\\s${attr}="[^"]*"[^>]*>`, "g"))].map((m) => m[0]);
 /** The markup from an element's opening tag to the end of the page (what stands inside it and after). */
@@ -185,11 +189,11 @@ describe("the pages around the fights (looker-screen 5)", () => {
 describe("the fight's coin on the pages after it (looker-screen 6)", () => {
   const run = { gold: 99, maxHp: 70 };
   it("goes from a fight's cards to its hard fight's part, and never onto a Stash or the run's first pick", () => {
-    const won = { won: 15, cut: null };
+    const won = { won: 15 };
     const card = { view: "reward", choice: { choice: "card" } };
-    expect(wonOf({ before: { screen: { view: "reward", choice: { choice: "eliteRelic" } }, run }, after: { screen: card, run } }, won)).toEqual(won);
-    expect(wonOf({ before: { screen: card, run }, after: { screen: { view: "reward", choice: { choice: "prizeRelic" } }, run } }, won)).toEqual({ won: null, cut: null });
-    expect(wonOf({ before: { screen: card, run }, after: { screen: { view: "reward", opening: true, choice: { choice: "prizeRelic" } }, run } }, won)).toEqual({ won: null, cut: null });
+    expect(wonOf({ before: { screen: { view: "reward", choice: { choice: "eliteRelic" } }, run }, after: { screen: card, run } }, won)).toBe(15);
+    expect(wonOf({ before: { screen: card, run }, after: { screen: { view: "reward", choice: { choice: "prizeRelic" } }, run } }, won)).toBeNull();
+    expect(wonOf({ before: { screen: card, run }, after: { screen: { view: "reward", opening: true, choice: { choice: "prizeRelic" } }, run } }, won)).toBeNull();
   });
 });
 
@@ -198,7 +202,7 @@ describe("the fight's coin on the pages after it (looker-screen 6)", () => {
 describe("a lost run's page (looker-screen 7)", () => {
   it("draws the act's place as a picture and says where she fell", () => {
     const html = pageOf("ending-lost", desk(1440, 900));
-    expect(html).toContain('data-region="loss-picture"');
+    expect(html).toContain('data-region="end-picture"');
     expect(html).toMatch(/data-loss-where[^>]*>Act [0-9]/);
     const s = frameOf("ending-lost").save as GameState;
     const o = pageObs(storeOf(s).getSnapshot().model);
@@ -261,7 +265,7 @@ describe("what a first-timer read wrong (first-timer 8, 10, 11, 12, 14)", () => 
   });
 
   it("says Closing in comes with every turn ended without landing, not only a ride", () => {
-    expect(closingWords(4)).toMatch(/^Every turn you end without landing/);
+    expect(closingWords({ next: 4, anyway: false })).toMatch(/^Every turn you end without landing/);
   });
 
   it("names who the boss is on its stop", () => {
@@ -279,5 +283,26 @@ describe("what a first-timer read wrong (first-timer 8, 10, 11, 12, 14)", () => 
     expect(afterLine({ after: { takes: 4, coin: 0, grip: 1, wipeOut: false, held: 0 } } as never)).toContain("lose a Grip");
     expect(terms.terms.find((t) => t.id === "rest")!.short).not.toContain("where the run starts");
     expect(story.scenes.length).toBeGreaterThan(0);
+  });
+});
+
+// ---- a boss won like any trooper (2026-12-22) -------------------------------------------------------------------------------
+
+describe("a boss beaten", () => {
+  it("is named on the pages the win pays, and gives nothing she did not pick", () => {
+    const boss = plantHand(fightOf(game, fight("a1-boss"), STARTER, { act: 1 }), ["ollie", "ollie", "ollie"]);
+    const s = edit(game, boss, (es) => {
+      for (const e of es.enc.enemies) e.hp = 1;
+    });
+    const lined = play(game, s, inHand(game, s, "ollie")[0]!).state;
+    const store = storeOf(lined);
+    store.send({ kind: "act", key: legalActions(game, lined).find((l) => (l.key as string).startsWith("endTurn:land"))!.key as never });
+    store.settleNow();
+    expect(store.getSnapshot().model.obs!.run.relics.map((r) => r.relic)).toEqual(lined.run.relics);
+    for (const box of [desk(1440, 900), phoneBox(844, 390)]) {
+      const html = drawn(store, box);
+      expect(html, box.form).toContain("The Pay Wagon is down");
+      expect(html, box.form).not.toContain("Fight won");
+    }
   });
 });

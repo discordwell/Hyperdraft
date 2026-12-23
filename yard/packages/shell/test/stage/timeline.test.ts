@@ -51,6 +51,16 @@ describe("the layout", () => {
     expect(hp.view.hp["hero"]).toBe(14);
   });
 
+  it("lays every cue where it stood when the cue table asks for sounds beside or in place of its beats", () => {
+    const log = [...act("e1", "hero", { hits: 2, amount: 6 }), { e: "won" } as FxEvent];
+    const heard: typeof fixtureCues = { ...fixtureCues, beats: (cue, at) => [...fixtureCues.beats(cue, at), { beat: "sound", sound: "any" }] };
+    const laid = layoutReplay<FxShape>(V, { shown: log, panels: [] }, { engine: fixtureEngine, cues: heard, obs: V, timing: { level: "light", reach: () => 0 } }, "normal");
+    const plain = lay(log);
+    expect(laid.cues.map((c) => [c.at, c.dur])).toEqual(plain.cues.map((c) => [c.at, c.dur]));
+    expect(laid.total).toBe(plain.total);
+    expect(laid.cues.every((c) => c.beats.some((b) => b.beat === "sound"))).toBe(true);
+  });
+
   it("lays an attack's wind-up by its weight and a step out where its blow cannot reach, and ends its cue on its first blow", () => {
     for (const [who, lead] of [["e1", ACT_LEAD.medium], ["e2", ACT_LEAD.heavy]] as const) {
       const near = lay(act(who, "hero"));
@@ -97,6 +107,13 @@ describe("the layout", () => {
     const men = lay([...act("e1", "hero"), ...act("e1", "hero")], { level: "off" }).total;
     expect(turn("off")).toBe(men);
     expect(turn("light")).toBeGreaterThan(men);
+  });
+
+  it("holds nothing up for a quick pose, at any motion level", () => {
+    const pose = (quick?: boolean) => (level: "off" | "light" | "lively") => cueTiming([{ beat: "pose", who: "hero", pose: "guard", ...(quick === undefined ? {} : { quick }) }], { level, reach: () => 0 }).gap;
+    for (const level of ["off", "light", "lively"] as const) expect(pose(true)(level), level).toBe(0);
+    expect(pose()("light")).toBeGreaterThan(0);
+    expect(pose(false)("light")).toBe(pose()("light"));
   });
 
   // The maintainer's ruling on ask T7-off-pace (2026-12-09): at OFF a Work of three cards held the page 5.1 s against

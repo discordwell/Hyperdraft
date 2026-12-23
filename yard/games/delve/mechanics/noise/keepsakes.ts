@@ -33,7 +33,7 @@ const WORDS: Readonly<Record<NoiseKeepsake, { readonly name: string; readonly ra
   cloth: { name: "Sacking Cloth", rarity: "uncommon", says: "Noise that rings, from a card or a keepsake, does not carry to the act's later fights. Dug ore's noise still does." },
   loudhammer: { name: "Loud Hammer", rarity: "uncommon", says: `Each time the dark hears you, gain ${T.loudGuard} Guard.` },
   crackedbell: { name: "Cracked Bell", rarity: "uncommon", says: `Each time the dark hears you, every foe gains ${T.bellCracks} Cracks.` },
-  listening: { name: "Listening Stick", rarity: "uncommon", says: `Everything the dark wakes comes ${levels(T.stickLower)} lighter, and you see the next two things it would wake.` },
+  listening: { name: "Listening Stick", rarity: "uncommon", says: `Everything the dark wakes comes ${levels(T.stickLower)} lighter.` },
   // A3 r2 (the true-text K5): a level, as rule noise.level and the other keepsakes say it.
   toll: { name: "Toll Jar", rarity: "uncommon", says: `Each foe your noise woke pays ${T.tollGold} gold when you win the fight, and ${T.tollGold} more for each level heavier it came.` },
   // A4 r2 integrator (2026-12-19, LN443, LN448): it said "cards", and `workNoise` hears no ring in such a Work, a

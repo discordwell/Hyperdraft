@@ -329,15 +329,13 @@ async def apply_action_id(
     action_type = action["type"]
     events: list[Event] = []
 
-    if action_type == "YGO_END_TURN":
+    if action_type == "YGO_END_TURN" or (
+            action_type == "YGO_END_PHASE" and turn_mgr.ygo_turn_state.phase == YGOPhase.MAIN2):
         events.extend(end_turn(referee))
-    elif action_type == "YGO_ENTER_BATTLE":
-        turn_mgr.ygo_turn_state.battle_phase_entered = True
-        turn_mgr.ygo_turn_state.phase = YGOPhase.BATTLE_STEP
-        events.append(Event(type=EventType.PHASE_START, payload={"phase": "battle_step", "player": player_id}))
     elif action_type == "YGO_END_PHASE":
-        turn_mgr.ygo_turn_state.phase = YGOPhase.MAIN2
-        events.append(Event(type=EventType.PHASE_START, payload={"phase": "main2", "player": player_id}))
+        # The engine's own step: Main Phase 1 to the Battle Phase (Main Phase 2 on the game's first turn), the
+        # Battle Phase to Main Phase 2.
+        events.extend(turn_mgr._move_on(player_id))
     elif action_type == "YGO_DECLARE_ATTACK":
         opponent_id = next(pid for pid in referee.player_ids if pid != player_id)
         events.extend(turn_mgr._resolve_attack(
@@ -367,7 +365,7 @@ async def apply_action_id(
         "label": action["label"],
         "tags": list(action.get("tags", [])),
     }
-    entry["engine_ok"] = action_type in {"YGO_END_TURN", "YGO_ENTER_BATTLE", "YGO_END_PHASE"} or bool(events)
+    entry["engine_ok"] = action_type in {"YGO_END_TURN", "YGO_END_PHASE"} or bool(events)
     entry["events"] = [event.type.name for event in events]
     entry["public_summary"] = public_summary(referee)
     referee.transcript.append(entry)

@@ -1,0 +1,142 @@
+// Dig on's control on the page after a fight (2026-12-22; digon.tsx), on a desk and on a phone: before each press it shows
+// the ore it gives, how often it may still be pressed and who waits for it with the boss; the map then shows him.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
+import { DIG_ON_KEY, digOnWords } from "../digon.tsx";
+import { engine } from "../engine.tsx";
+import client from "../index.tsx";
+import type { DelveState, Shape } from "../shape.tsx";
+import { FRAME } from "../shape.tsx";
+import { script } from "./scripted.ts";
+
+/** What each dig at the first fight adds: the wolf's own 16 health, then twice the act's step and three times. */
+const STEP = COURSE_TUNING.digOnHealth[0]!;
+const [A, B, C] = [16, STEP * 2, STEP * 3];
+
+const FORMS = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;
+const frames = script(null).frames;
+const frame = (id: string): DelveState => structuredClone(frames.find((f) => f.id === id)!.save) as DelveState;
+
+function page(s: DelveState, form: "desk" | "phone", size: { readonly w: number; readonly h: number }): string {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(s);
+  const b = boxFor(size, form);
+  if (!b.ok) throw new Error(`no ${form} box`);
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
+}
+
+/** What the control shows, or null where it is not drawn. */
+function shown(markup: string) {
+  const control = /<button[^>]*data-dig-on="(\d)"[^>]*>.*?<\/button>/s.exec(markup);
+  if (control === null) return null;
+  const m = control[0];
+  return {
+    left: Number(control[1]),
+    open: !/^<button[^>]* disabled/.test(m),
+    dug: [...m.matchAll(/data-face-block="dug"/g)].length,
+    ore: m.includes(">+1<") || m.includes("+1</span>"),
+    // The health the boss has gained so far, and what this dig adds; his own head beside them.
+    gained: Number(/data-wait-gained="(\d+)"/.exec(m)![1]),
+    adds: Number(/data-dig-adds="(\d+)"/.exec(m)?.[1] ?? 0),
+    boss: /data-boss-head="(\w+)"/.exec(m)![1],
+  };
+}
+
+const press = (s: DelveState): DelveState => {
+  const r = engine.step(s, DIG_ON_KEY as ActionKey);
+  if (!r.ok) throw new Error("dig on was refused");
+  return r.state;
+};
+
+describe("dig on's control", () => {
+  it.each(FORMS)("on a %s, shows its ore, who waits for it and how often is left, before each press", (form, size) => {
+    let s = frame("reward");
+    const seen = [shown(page(s, form, size))];
+    for (let i = 0; i < 3; i++) seen.push(shown(page((s = press(s)), form, size)));
+    expect(seen).toEqual([
+      { left: 3, open: true, dug: 0, ore: true, gained: 0, adds: A, boss: "delve_tor" },
+      { left: 2, open: true, dug: 1, ore: true, gained: A, adds: B, boss: "delve_tor" },
+      { left: 1, open: true, dug: 2, ore: true, gained: A + B, adds: C, boss: "delve_tor" },
+      { left: 0, open: false, dug: 3, ore: false, gained: A + B + C, adds: 0, boss: "delve_tor" },
+    ]);
+  });
+
+  // Regression (a fresh player, 2026-12-22): "+1 [wolf] heart +16" read as health for Wren. The heart is hers; a foe about to
+  // come wears his health beside the sign he wears for it in the fight.
+  it.each(FORMS)("on a %s, the health of him who comes wears the sign of one about to come, never her heart", (form, size) => {
+    const glyphs = (m: string) => [...m.matchAll(/data-glyph="([\w-]+)"/g)].map((x) => x[1]);
+    const first = frame("reward"), run = frame("run"), dug = press(first);
+    for (const s of [first, dug]) {
+      const control = /<button[^>]*data-dig-on="\d"[^>]*>.*?<\/button>/s.exec(page(s, form, size))![0];
+      expect(glyphs(control)).toContain("arrive");
+      expect(glyphs(control)).not.toContain("health");
+    }
+    const s = { ...run, inner: { ...run.inner, run: { ...run.inner.run, act: 1 as const, mech: { ...run.inner.run.mech, noise: dug.inner.run.mech!["noise"]! } } } };
+    expect(glyphs(/data-boss-wait="".*?data-wait-hp="\d+".*?<\/svg>.*?<\/span>/s.exec(page(s, form, size))![0])).toContain("arrive");
+  });
+
+  // Regression (a fresh player, 2026-12-22): the tooltip of "Take Bag of Wedges" lay over the ore won and half of Dig on.
+  it("stands with what the fight paid in one row that every tooltip keeps clear of", () => {
+    const markup = page(frame("reward-keepsake"), "desk", FORMS[0][1]);
+    const row = markup.lastIndexOf("data-tip-clear", markup.indexOf("data-won"));
+    const kept = markup.slice(row, markup.indexOf("</button>", row));
+    expect(row).toBeGreaterThan(0);
+    for (const part of ["data-won", "data-dig-on"]) expect(kept).toContain(part);
+    expect(kept).not.toContain('aria-label="Take ');
+  });
+
+  it.each(FORMS)("on a %s, the act's map shows the same sum by the boss's stop", (form, size) => {
+    const run = frame("run");
+    const dug = press(press(frame("reward")));
+    const noise = dug.inner.run.mech!["noise"]!;
+    const s = { ...run, inner: { ...run.inner, run: { ...run.inner.run, act: 1 as const, mech: { ...run.inner.run.mech, noise } } } };
+    expect(/data-boss-wait="".*?data-wait-hp="(\d+)"/s.exec(page(s, form, size))![1]).toBe(String(A + B));
+  });
+
+  it("says the same in words, and names itself to a reader of the page", () => {
+    const s = frame("reward");
+    expect(digOnWords(engine.observe(s).face!)).toBe(`Take 1 bluesilver ore. Its noise wakes a Starving Wolf with ${A} health, which waits with the Great Tor and steps in front of him on turn 2. You can do this 3 times here.`);
+    expect(digOnWords(engine.observe(press(s)).face!)).toBe(`Take 1 bluesilver ore. The Starving Wolf waiting with the Great Tor comes with ${A + B} health, not ${A}. You can do this twice more here.`);
+    expect(page(s, "desk", FORMS[0][1])).toContain(`aria-label="Dig on: 1 bluesilver ore. A Starving Wolf (${A} health) goes to wait with the Great Tor"`);
+  });
+
+  // A first player's wolf: 56 health as he left it, 60 on the page after the next win, and nothing had said why.
+  const WOLF = "delve_wolf";
+  const grown = (was: number | null): DelveState => {
+    const s = frame("reward"), run = s.inner.run;
+    const noise = { act: run.act, count: 9, waits: { kind: WOLF, level: (was ?? 0) + 1 }, grew: { by: WOLF, was: was === null ? null : { kind: WOLF, level: was } } };
+    return { ...s, inner: { ...s.inner, run: { ...run, mech: { ...run.mech, noise } } } };
+  };
+
+  it.each(FORMS)("on a %s, shows what the fight's last Work made of him who waits, until she digs on", (form, size) => {
+    const s = grown(4), now = engine.observe(s).face!;
+    const was = now.grew!.was!, is = now.more.was!;
+    const [hp, rise] = [is.hp - was.hp, is.rise - was.rise];
+    expect(Math.min(hp, rise)).toBeGreaterThan(0);
+    const m = page(s, form, size);
+    expect(shown(m)).toMatchObject({ gained: is.hp });
+    expect(m).toContain(`data-wait-gains="${hp}/${rise}"`);
+    expect(m).toContain(`data-wait-rise="${is.rise}"`);
+    expect(digOnWords(now)).toContain(`What your last Work woke made the Starving Wolf waiting with the Great Tor heavier: ${is.hp} health, not ${was.hp}, and each hit ${is.rise} harder, not ${was.rise}.`);
+    expect(page(press(s), form, size)).not.toContain("data-wait-gains");
+    // The first of all has nothing to add to: he is there, with the health he comes with.
+    const first = page(grown(null), form, size);
+    expect(shown(first)).toMatchObject({ gained: A });
+    expect(first).not.toContain("data-wait-gains");
+  });
+
+  it("is on no page but one after a fight won", () => {
+    for (const id of ["opening", "run", FRAME.bossWaits]) expect(shown(page(frame(id), "desk", FORMS[0][1])), id).toBeNull();
+  });
+});

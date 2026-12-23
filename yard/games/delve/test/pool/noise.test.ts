@@ -15,7 +15,8 @@ import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import type { Say } from "../../mechanics/course/words.ts";
 import { courseText } from "../../mechanics/course/words.ts";
 import { NOISE_TUNING } from "../../mechanics/noise/tuning.ts";
-import type { NoiseState } from "../../mechanics/types.ts";
+import { WHO_WORDS } from "../../mechanics/course/who.ts";
+import type { CourseOp, NoiseState } from "../../mechanics/types.ts";
 import { callsOf, eventsOf } from "../helpers/fake-port.ts";
 import { M, inline, laid, move, size, workOnce } from "./kit.ts";
 
@@ -37,9 +38,17 @@ describe("P-noise: the noise's ops (synthesis 12.2 S36, S42, S43, S44)", () => {
     expect(callsOf(f.calls, "pool").filter((c) => c.verb === "hush").map((c) => c.args)).toEqual([[3]]);
   });
 
-  it("S44 arrived: Ambush strikes only the foes that arrived this fight (the port's record)", () => {
+  it("S44 arrived: Ambush strikes only the foes that came in this fight, as the port names them", () => {
     const { f } = workOnce([laid(1, move("ambush", { op: "hit", who: "arrived", size: size(3) }), 0)], { foes: [{ hp: 999 }, { hp: 999 }], fight: (x) => void x.arrived.push(101) });
     expect(callsOf(f.calls, "hit").map((h) => [h.foe, h.amount])).toEqual([[101, 3 * M()]]);
+  });
+});
+
+describe("whom a card names has one form of words (course/who.ts)", () => {
+  it("an op of a family and one of the course's own say the foes that came in this fight alike", () => {
+    const words = (op: CourseOp) => courseText({ kind: "move", ops: [op] }, 1, COURSE_TUNING).toLowerCase();
+    const s = size(1);
+    for (const op of [{ op: "hit", who: "arrived", size: s }, { op: "hits", who: "arrived", size: s, times: 2 }, { op: "status", who: "arrived", status: "cracks", stacks: s }, { op: "cairnfall", who: "arrived", size: s }] as const) expect(words(op), op.op).toContain(WHO_WORDS.arrived);
   });
 });
 

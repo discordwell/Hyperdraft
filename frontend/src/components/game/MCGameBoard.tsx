@@ -1,10 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { CardData, GameState, PlayerData } from '../../types';
 import { getMinecraftArtPaths } from '../../utils/cardArt';
 import { useCardInspector } from '../../hooks/useCardInspector';
 import { useHandCard } from '../../hooks/useHandCard';
 import { useCardZone } from '../../hooks/useCardZone';
+import { useCardZoneStore } from '../../stores/cardZoneStore';
+import {
+  isEnabled, playOffers, readMinecraftModeState, type MinecraftAttack, type MinecraftModeState, type MinecraftOffer,
+} from '../../hooks/useMinecraftGame';
 import ZoneHighlight from '../cards/ZoneHighlight';
+import { RefusalNote } from '../draft/RefusalNote';
 
 const MATERIALS = [
   ['wood', 'Wood'],
@@ -16,12 +21,17 @@ const MATERIALS = [
 
 const COLUMN_COUNT = 3;
 
-// Shared card-zone primitive — engine constants.
-// Drop zones are scoped to the viewer's own 3x3 base columns; the opponent
-// grid is read-only so it never appears in any hand card's validZones.
+// Shared card-zone primitive — engine constants. A grid card (structure or
+// block) takes the empty cells of the viewer's 3x3 as its zones; every other
+// card takes the three columns. The opponent's grid is never a zone.
 const MC_ENGINE_ID = 'minecraft';
 const MC_ACCENT = '#a3e635'; // grass / leaves green
 const MC_COLUMN_ZONE_ME = (col: number) => `mc-column-${col}-me`;
+const MC_CELL_ZONE_ME = (x: number, y: number) => `mc-cell-${x}-${y}-me`;
+const MC_COLUMN_ZONES = [0, 1, 2].map(MC_COLUMN_ZONE_ME);
+
+const isGridCard = (card: CardData) =>
+  card.types.includes('MC_STRUCTURE') || card.types.includes('MC_BLOCK');
 
 interface MCGameBoardProps {
   gameState: GameState;
@@ -32,15 +42,19 @@ interface MCGameBoardProps {
   myMobs: CardData[];
   opponentMobs: CardData[];
   isMyTurn: boolean;
+  /** Why the engine refused the last move, shown next to End Turn; absent or null when it took it. */
+  refusal?: string | null;
   canPlayCard: (card: CardData) => boolean;
   canUseMob: (card: CardData) => boolean;
   canBlockMob: (card: CardData) => boolean;
-  onPlayCard: (cardId: string, cell?: { x: number; y: number }, targetColumn?: number) => void;
+  /** Plays a hand card: a grid card on a cell, a card that names a target with that target. */
+  onPlayCard: (cardId: string, cell?: { x: number; y: number }, targetId?: string) => void;
   onMineWorker: (workerId: string, biomeIndex: number) => void;
   onAvatarMine: (biomeIndex: number) => void;
   onAvatarExplore: (biomeIndex: number) => void;
   onAvatarAttack: (targetColumn: number) => void;
-  onAttack: (attackerId: string, targetColumn: number) => void;
+  /** Sends every picked attacker in one declaration, in pick order. */
+  onAttack: (attacks: MinecraftAttack[]) => void;
   onDeclareBlockers: (blockers: { attacker_id: string; blocker_id: string }[]) => void;
   onEndTurn: () => void;
 }
@@ -125,25 +139,38 @@ function MCCardArt({ card }: { card: CardData }) {
   );
 }
 
+/** A card or avatar lit as the target of the card being played: its title, and the click that plays there. */
+interface TargetMark {
+  title: string;
+  onClick: () => void;
+}
+
 function CardTile({
   card,
+  attack,
   compact = false,
   selected = false,
+  target,
   onClick,
 }: {
   card: CardData;
+  /** What this mob deals in combat now, attacking or blocking; shown in place of its power. */
+  attack?: number;
   compact?: boolean;
   selected?: boolean;
+  /** Set while this card may be the target of the card being played. */
+  target?: TargetMark;
   onClick?: () => void;
 }) {
   const isHostile = card.subtypes.includes('Hostile');
   const isStructure = card.types.includes('MC_STRUCTURE') || card.types.includes('MC_BLOCK');
   return (
     <button
-      onClick={onClick}
+      onClick={target?.onClick ?? onClick}
+      title={target?.title}
       className={`relative w-full overflow-hidden text-left border-2 bg-slate-950/85 shadow-sm transition ${
         selected ? 'border-yellow-300' : isHostile ? 'border-red-700' : isStructure ? 'border-lime-700' : 'border-sky-700'
-      } ${compact ? 'min-h-[58px] p-1.5' : 'min-h-[86px] p-2'} hover:border-white/70`}
+      } ${target ? 'ring-2 ring-lime-300' : ''} ${compact ? 'min-h-[58px] p-1.5' : 'min-h-[86px] p-2'} hover:border-white/70`}
     >
       <MCCardArt card={card} />
       {/* Darken the art so the existing white/amber chrome stays readable
@@ -153,7 +180,9 @@ function CardTile({
         <div className="min-w-0 text-[12px] font-bold text-white leading-tight break-words">{card.name}</div>
         {(card.power !== null || card.toughness !== null) && (
           <div className="shrink-0 rounded bg-black px-1 text-[11px] font-bold text-amber-100">
-            {card.power ?? '-'} / {card.toughness ?? '-'}
+            {attack !== undefined
+              ? <span title={`Deals ${attack} in combat`}>{attack}</span>
+              : card.power ?? '-'} / {card.toughness ?? '-'}
           </div>
         )}
       </div>
@@ -163,80 +192,133 @@ function CardTile({
   );
 }
 
-function Grid({
-  title,
-  rows,
-  exposed,
-  isMine,
-  placing,
-  onCell,
-}: {
-  title: string;
-  rows: (CardData | null)[][];
-  exposed: string[];
-  isMine: boolean;
-  placing: CardData | null;
-  onCell: (x: number, y: number) => void;
-}) {
+const GLYPHS = {
+  deck: 'M5 1h8v11H5z M3 3v11h8',
+  hand: 'M1 5l6-2 2 10-6 2z M7 3l6 1-1 10-3-1',
+  hit: 'M3 13L13 3 M2 9l5 5 M1 15l2-2',
+  armor: 'M8 1l6 2v5c0 4-6 7-6 7s-6-3-6-7V3z',
+} as const;
+
+function Glyph({ name }: { name: keyof typeof GLYPHS }) {
   return (
-    <section className="min-w-0">
-      <div className="mb-1 flex items-center justify-between">
-        <div className="text-xs font-bold uppercase tracking-wide text-stone-200">{title}</div>
-        {isMine && placing && <div className="text-[11px] text-yellow-200">Place {placing.name}</div>}
-      </div>
-      <div className="grid grid-cols-3 gap-1">
-        {rows.map((row, y) => row.map((card, x) => (
-          <button
-            key={`${x}-${y}`}
-            onClick={() => onCell(x, y)}
-            disabled={!isMine || !placing || !!card}
-            className={`aspect-square border bg-[linear-gradient(135deg,#254d31_0_50%,#2f5938_50%)] p-1 text-left transition ${
-              card && exposed.includes(card.id) ? 'border-red-300' : 'border-black/40'
-            } ${!card && isMine && placing ? 'hover:border-yellow-300' : ''}`}
-          >
-            {card ? <CardTile card={card} compact /> : <div className="h-full border border-white/5 bg-black/10" />}
-          </button>
-        )))}
-      </div>
-    </section>
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth={1.5}>
+      <path d={GLYPHS[name]} />
+    </svg>
   );
 }
 
+function Stat({ glyph, title, children }: { glyph?: keyof typeof GLYPHS; title: string; children: ReactNode }) {
+  return (
+    <span title={title} className="inline-flex items-center gap-1 border border-slate-700 bg-black/30 px-1.5 py-0.5">
+      {glyph && <Glyph name={glyph} />}
+      {children}
+    </span>
+  );
+}
+
+/** The name of the card in a seat's gear slot, if one is equipped. */
+function gearName(gameState: GameState, player: PlayerData | null, slot: 'weapon' | 'armor' | 'tool') {
+  const id = player?.mc_avatar_gear?.[slot];
+  return id ? gameState.battlefield.find((c) => c.id === id)?.name ?? null : null;
+}
+
+/** A seat's numbers under its name: deck, hand (opponent only), oil, avatar hit and armor. */
+function SeatStats({
+  gameState,
+  player,
+  modeState,
+  showHand,
+  className = '',
+}: {
+  gameState: GameState;
+  player: PlayerData | null;
+  modeState: MinecraftModeState;
+  showHand: boolean;
+  className?: string;
+}) {
+  if (!player) return null;
+  const oil = modeState.oil[player.id] ?? 0;
+  const avatar = modeState.avatar[player.id];
+  const weapon = gearName(gameState, player, 'weapon');
+  const armor = gearName(gameState, player, 'armor');
+  return (
+    <div className={`mt-1 flex flex-wrap gap-1 text-xs font-bold text-slate-200 ${className}`}>
+      <Stat glyph="deck" title={`Deck: ${player.library_size} cards`}>{player.library_size}</Stat>
+      {showHand && <Stat glyph="hand" title={`Hand: ${player.hand_size} cards`}>{player.hand_size}</Stat>}
+      {oil > 0 && modeState.oil_to_lose !== null && (
+        <Stat title={`Oil counters: ${oil}. At ${modeState.oil_to_lose} this seat loses`}>
+          <span className="text-lime-300">Oil {oil}/{modeState.oil_to_lose}</span>
+        </Stat>
+      )}
+      {avatar && (
+        <Stat glyph="hit" title={`Avatar hit: ${avatar.attack}${weapon ? ` (${weapon})` : ' (no weapon)'}`}>
+          {avatar.attack}
+        </Stat>
+      )}
+      {avatar && armor && (
+        <Stat glyph="armor" title={`Armor: takes ${avatar.armor} less damage (${armor})`}>{avatar.armor}</Stat>
+      )}
+    </div>
+  );
+}
+
+const CELL_CLASS =
+  'relative aspect-square border border-black/40 bg-[linear-gradient(135deg,#254d31_0_50%,#2f5938_50%)] p-1 text-left transition';
+
+function CellContent({ card, target }: { card: CardData | null; target?: TargetMark }) {
+  return card ? <CardTile card={card} compact target={target} /> : <div className="h-full border border-white/5 bg-black/10" />;
+}
+
 /**
- * Player-side 3x3 base, laid out as three column drop zones. Each column is
- * a `useCardZone` target: dropping or click-priming + clicking a column
- * fires `onColumnPlay(card, col)`. Cells inside the column still drive the
- * legacy onCell click flow so cell-specific placement (structures / blocks)
- * keeps working after the drop. The opponent's read-only grid continues to
- * use the original `Grid` component.
+ * The opponent's 3x3. Row 2 (the bottom row) is the front. A card on it is
+ * clickable only while it may be the target of the card being played.
  */
-function MyGridZones({
+function OpponentGrid({
   rows,
-  placing,
-  onCell,
+  targetFor,
+}: {
+  rows: (CardData | null)[][];
+  targetFor: (id: string, name: string) => TargetMark | undefined;
+}) {
+  return (
+    <div className="grid grid-cols-3 gap-1">
+      {rows.map((row, y) => row.map((card, x) => (
+        <div key={`${x}-${y}`} className={CELL_CLASS}>
+          <CellContent card={card} target={card ? targetFor(card.id, card.name) : undefined} />
+        </div>
+      )))}
+    </div>
+  );
+}
+
+type PlayCard = (cardId: string, cell?: { x: number; y: number }, targetId?: string) => void;
+
+/**
+ * The viewer's 3x3, laid out as three column zones of three cell zones. A
+ * grid card played on an empty cell is placed there; a mob, tool or action
+ * dropped on a column starts its play (`onColumnPlay`), and the column is
+ * not sent.
+ */
+function MyGrid({
+  rows,
+  armed,
+  onPlayCard,
   onColumnPlay,
 }: {
   rows: (CardData | null)[][];
-  placing: CardData | null;
-  onCell: (x: number, y: number) => void;
-  onColumnPlay: (cardId: string, col: number) => void;
+  armed: CardData | null;
+  onPlayCard: PlayCard;
+  onColumnPlay: (cardId: string) => void;
 }) {
   return (
     <section className="min-w-0">
       <div className="mb-1 flex items-center justify-between">
         <div className="text-xs font-bold uppercase tracking-wide text-stone-200">Your 3x3 Base</div>
-        {placing && <div className="text-[11px] text-yellow-200">Place {placing.name}</div>}
+        {armed && <div className="text-[11px] text-yellow-200">Place {armed.name}</div>}
       </div>
       <div className="grid grid-cols-3 gap-1">
         {[0, 1, 2].map((col) => (
-          <MCColumnZone
-            key={`col-${col}`}
-            col={col}
-            rows={rows}
-            placing={placing}
-            onCell={onCell}
-            onColumnPlay={onColumnPlay}
-          />
+          <MCColumnZone key={`col-${col}`} col={col} rows={rows} onPlayCard={onPlayCard} onColumnPlay={onColumnPlay} />
         ))}
       </div>
     </section>
@@ -246,20 +328,18 @@ function MyGridZones({
 function MCColumnZone({
   col,
   rows,
-  placing,
-  onCell,
+  onPlayCard,
   onColumnPlay,
 }: {
   col: number;
   rows: (CardData | null)[][];
-  placing: CardData | null;
-  onCell: (x: number, y: number) => void;
-  onColumnPlay: (cardId: string, col: number) => void;
+  onPlayCard: PlayCard;
+  onColumnPlay: (cardId: string) => void;
 }) {
   const zone = useCardZone({
     zoneId: MC_COLUMN_ZONE_ME(col),
     engineId: MC_ENGINE_ID,
-    onPlay: (cardId) => onColumnPlay(cardId, col),
+    onPlay: onColumnPlay,
   });
   return (
     <div
@@ -277,46 +357,75 @@ function MCColumnZone({
         hasActiveCard={zone.hasActiveCard}
         activeAccent={zone.activeAccent}
       />
-      {[0, 1, 2].map((y) => {
-        const card = rows[y]?.[col] ?? null;
-        return (
-          <button
-            key={`${col}-${y}`}
-            onClick={() => {
-              // When a card is primed and this column is valid, the outer
-              // column click handles the play via `zone.onClick` (the cell
-              // button is disabled while `placing` is null, so this branch
-              // only fires from the structure / block cell-picker flow).
-              if (zone.isValid) return;
-              onCell(col, y);
-            }}
-            disabled={!placing || !!card}
-            className={`aspect-square border bg-[linear-gradient(135deg,#254d31_0_50%,#2f5938_50%)] p-1 text-left transition border-black/40 ${
-              !card && placing ? 'hover:border-yellow-300' : ''
-            }`}
-          >
-            {card ? <CardTile card={card} compact /> : <div className="h-full border border-white/5 bg-black/10" />}
-          </button>
-        );
-      })}
+      {[0, 1, 2].map((y) => (
+        <MCCellZone
+          key={`${col}-${y}`}
+          x={col}
+          y={y}
+          card={rows[y]?.[col] ?? null}
+          columnLive={zone.isValid}
+          onPlayCard={onPlayCard}
+        />
+      ))}
     </div>
+  );
+}
+
+function MCCellZone({
+  x,
+  y,
+  card,
+  columnLive,
+  onPlayCard,
+}: {
+  x: number;
+  y: number;
+  card: CardData | null;
+  columnLive: boolean;
+  onPlayCard: PlayCard;
+}) {
+  const zone = useCardZone({
+    zoneId: MC_CELL_ZONE_ME(x, y),
+    engineId: MC_ENGINE_ID,
+    onPlay: (cardId) => onPlayCard(cardId, { x, y }),
+  });
+  // A cell takes the armed grid card only while it is empty. While a column
+  // is live (a mob or action is armed) the cell stays enabled so the click
+  // reaches the column around it.
+  const live = !card && zone.isValid;
+  return (
+    <button
+      type="button"
+      onClick={live ? zone.onClick : undefined}
+      onDragOver={live ? zone.onDragOver : undefined}
+      onDragLeave={live ? zone.onDragLeave : undefined}
+      onDrop={live ? zone.onDrop : undefined}
+      disabled={!live && !columnLive}
+      className={CELL_CLASS}
+    >
+      {live && (
+        <ZoneHighlight isValid isHovered={zone.isHovered} hasActiveCard activeAccent={zone.activeAccent} />
+      )}
+      <CellContent card={card} />
+    </button>
   );
 }
 
 /**
  * Single hand card slot. Wraps the existing CardTile in the shared
  * `useHandCard` primitive so the card can be clicked (prime) or dragged
- * onto one of the three column drop zones. The inspector modal still opens
- * on click — both flows are independent (matching Cats / Clankers).
+ * onto its zones. The inspector modal still opens on click — both flows
+ * are independent (matching Cats / Clankers).
  */
 function MCHandCard({
   card,
-  playable,
+  zones,
   selected,
   onInspect,
 }: {
   card: CardData;
-  playable: boolean;
+  /** Zones this card can be played on now; empty when it cannot be played. */
+  zones: string[];
   selected: boolean;
   onInspect: () => void;
 }) {
@@ -325,10 +434,8 @@ function MCHandCard({
     cardName: card.name,
     engineId: MC_ENGINE_ID,
     accent: MC_ACCENT,
-    validZones: playable
-      ? [MC_COLUMN_ZONE_ME(0), MC_COLUMN_ZONE_ME(1), MC_COLUMN_ZONE_ME(2)]
-      : [],
-    disabled: !playable,
+    validZones: zones,
+    disabled: zones.length === 0,
   });
   return (
     <div
@@ -358,41 +465,59 @@ function MCHandCard({
 
 function BiomeRow({
   biomes,
-  canAvatarAct,
-  isMyTurn,
+  offers,
   workers,
   onAvatarMine,
   onAvatarExplore,
   onMineWorker,
 }: {
   biomes: { name: string; yields: Record<string, number>; mined?: boolean; level?: number }[];
-  canAvatarAct: boolean;
-  isMyTurn: boolean;
-  workers: CardData[];
+  /** The server's offers (`mode_state.legal`): each button is lit by an enabled offer for its biome. */
+  offers: MinecraftOffer[];
+  /** The Workers that can mine now, each with a label unique on the board. */
+  workers: { card: CardData; label: string }[];
   onAvatarMine: (idx: number) => void;
   onAvatarExplore: (idx: number) => void;
   onMineWorker: (workerId: string, idx: number) => void;
 }) {
-  const [workerId, setWorkerId] = useState<string>('');
+  const [pickedId, setPickedId] = useState('');
+  // A Worker that has tapped leaves `workers`, so the pick drops with it;
+  // a lone ready Worker is picked without asking.
+  const picked = workers.find((w) => w.card.id === pickedId) ?? (workers.length === 1 ? workers[0] : null);
+  const offerAt = (idx: number, match: (o: MinecraftOffer) => boolean) => (
+    offers.find((o) => o.request.biome_index === idx && match(o))
+  );
+  // A button is off without an enabled offer; a refused offer's reason shows on hover.
+  const control = (offer: MinecraftOffer | undefined) => ({
+    disabled: !offer || !isEnabled(offer),
+    title: offer?.disabled_reason ?? undefined,
+  });
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(94px,1fr))] gap-2">
-      {biomes.map((b, idx) => (
-        <div key={`${b.name}-${idx}`} className={`border p-2 ${b.mined ? 'border-slate-700 bg-slate-900/70' : 'border-emerald-700 bg-emerald-950/50'}`}>
-          <div className="text-sm font-bold text-emerald-100">{b.name}</div>
-          <div className="mt-1 text-[11px] text-slate-300">
-            {Object.entries(b.yields || {}).map(([k, v]) => `${k} ${v}`).join(' / ')}
+      {biomes.map((b, idx) => {
+        const avatar = offerAt(idx, (o) => o.kind === 'mine' && o.request.action_type === 'MC_AVATAR_ACTION');
+        const worker = picked ? offerAt(idx, (o) => o.kind === 'mine' && o.request.source_id === picked.card.id) : undefined;
+        const explore = offerAt(idx, (o) => o.kind === 'explore');
+        return (
+          <div key={`${b.name}-${idx}`} className={`border p-2 ${b.mined ? 'border-slate-700 bg-slate-900/70' : 'border-emerald-700 bg-emerald-950/50'}`}>
+            <div className="text-sm font-bold text-emerald-100">{b.name}</div>
+            <div className="mt-1 text-[11px] text-slate-300">
+              {Object.entries(b.yields || {}).map(([k, v]) => `${k} ${v}`).join(' / ')}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1">
+              <button {...control(avatar)} onClick={() => onAvatarMine(idx)} className="bg-emerald-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Avatar</button>
+              <button {...control(worker)} onClick={() => picked && onMineWorker(picked.card.id, idx)} className="bg-sky-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Worker</button>
+              <button {...control(explore)} onClick={() => onAvatarExplore(idx)} className="bg-violet-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Explore</button>
+            </div>
           </div>
-          <div className="mt-2 flex flex-wrap gap-1">
-            <button disabled={!canAvatarAct || b.mined} onClick={() => onAvatarMine(idx)} className="bg-emerald-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Avatar</button>
-            <button disabled={!isMyTurn || b.mined || !workerId} onClick={() => workerId && onMineWorker(workerId, idx)} className="bg-sky-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Worker</button>
-            <button disabled={!canAvatarAct} onClick={() => onAvatarExplore(idx)} className="bg-violet-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Explore</button>
-          </div>
-        </div>
-      ))}
-      <select value={workerId} onChange={(e) => setWorkerId(e.target.value)} className="col-span-full bg-slate-900 border border-slate-700 px-2 py-1 text-xs text-slate-100">
-        <option value="">Select worker</option>
-        {workers.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-      </select>
+        );
+      })}
+      {workers.length > 0 && (
+        <select value={picked?.card.id ?? ''} onChange={(e) => setPickedId(e.target.value)} className="col-span-full bg-slate-900 border border-slate-700 px-2 py-1 text-xs text-slate-100">
+          {!picked && <option value="">Select worker</option>}
+          {workers.map((w) => <option key={w.card.id} value={w.card.id}>{w.label}</option>)}
+        </select>
+      )}
     </div>
   );
 }
@@ -406,6 +531,7 @@ export function MCGameBoard({
   myMobs,
   opponentMobs,
   isMyTurn,
+  refusal = null,
   canPlayCard,
   canUseMob,
   canBlockMob,
@@ -418,12 +544,18 @@ export function MCGameBoard({
   onDeclareBlockers,
   onEndTurn,
 }: MCGameBoardProps) {
-  const [placingCard, setPlacingCard] = useState<CardData | null>(null);
   const [blockAssignments, setBlockAssignments] = useState<Record<string, string>>({});
+  // The mob waiting for a column, and the attackers picked so far, in order.
   const [attackingMobId, setAttackingMobId] = useState<string | null>(null);
+  const [picks, setPicks] = useState<MinecraftAttack[]>([]);
   const [avatarTargeting, setAvatarTargeting] = useState(false);
+  // The hand card waiting for its target to be picked on the board.
+  const [targetingCardId, setTargetingCardId] = useState<string | null>(null);
   const [showOppBiomes, setShowOppBiomes] = useState(false);
   const inspector = useCardInspector();
+  const primedCardId = useCardZoneStore((s) => s.primedCardId);
+  const primeCard = useCardZoneStore((s) => s.primeCard);
+  const unprime = useCardZoneStore((s) => s.unprime);
 
   const myGrid = gameState.minecraft_grid?.[playerId] || Array.from({ length: COLUMN_COUNT }, () => Array(COLUMN_COUNT).fill(null));
   const oppGrid = opponentId
@@ -431,6 +563,31 @@ export function MCGameBoard({
     : Array.from({ length: COLUMN_COUNT }, () => Array(COLUMN_COUNT).fill(null));
   const myBiomes = gameState.minecraft_biomes?.[playerId] || [];
   const oppBiomes = opponentId ? (gameState.minecraft_biomes?.[opponentId] || []) : [];
+  const emptyCellZones = myGrid.flatMap((row, y) => row.flatMap((card, x) => (card ? [] : [MC_CELL_ZONE_ME(x, y)])));
+  const modeState = useMemo(() => readMinecraftModeState(gameState), [gameState]);
+  // A card's plays as the server offers them: each target and each cell it
+  // may take now, or one refused play with the engine's reason.
+  const enabledPlays = (card: CardData) => playOffers(modeState.legal, card.id).filter(isEnabled);
+  const targetsOf = (card: CardData) => enabledPlays(card).flatMap((o) => o.request.targets?.[0] ?? []);
+  const zonesFor = (card: CardData) => {
+    if (!canPlayCard(card) || enabledPlays(card).length === 0) return [];
+    if (!isGridCard(card)) return MC_COLUMN_ZONES;
+    const cells = new Set(enabledPlays(card).map((o) => (o.request.cell ? MC_CELL_ZONE_ME(o.request.cell.x, o.request.cell.y) : '')));
+    return emptyCellZones.filter((zone) => cells.has(zone));
+  };
+  // The grid card waiting for a cell: the primed hand card, when it is one.
+  const armedGridCard = gameState.hand.find((c) => c.id === primedCardId && isGridCard(c)) ?? null;
+
+  // Workers that can mine now. Workers that share a name are numbered by
+  // their place among all of yours, so a label holds while another taps.
+  const myWorkers = myMobs.filter((mob) => mob.subtypes.includes('Worker'));
+  const readyWorkers = myWorkers
+    .map((card) => {
+      const namesakes = myWorkers.filter((w) => w.name === card.name);
+      const label = namesakes.length > 1 ? `${card.name} ${namesakes.indexOf(card) + 1}` : card.name;
+      return { card, label };
+    })
+    .filter(({ card }) => canUseMob(card));
 
   // Frontmost-per-column on opponent grid (what each column attack would hit).
   const columnFrontmost: (CardData | null)[] = useMemo(() => {
@@ -446,11 +603,32 @@ export function MCGameBoard({
     return out;
   }, [oppGrid]);
 
-  const gearNames = useMemo(() => {
-    const all = gameState.battlefield;
-    const gear = myPlayer?.mc_avatar_gear || {};
-    return Object.fromEntries(Object.entries(gear).map(([slot, id]) => [slot, all.find((c) => c.id === id)?.name || 'Empty']));
-  }, [gameState.battlefield, myPlayer?.mc_avatar_gear]);
+  const myAvatar = modeState.avatar[playerId];
+  // The avatar attacks a column; every column's offer is refused for one reason or none is.
+  const avatarAttackOffer = modeState.legal.find((o) => o.kind === 'avatar_attack');
+
+  // While a card waits for its target, each listed card or avatar the board
+  // draws is lit; a click on one plays the card there.
+  const targetingCard = gameState.hand.find((c) => c.id === targetingCardId) ?? null;
+  const targetIds = new Set(targetingCard ? targetsOf(targetingCard) : []);
+  const playAt = (targetId: string) => {
+    if (!targetingCard) return;
+    onPlayCard(targetingCard.id, undefined, targetId);
+    setTargetingCardId(null);
+  };
+  const targetFor = (id: string, name: string): TargetMark | undefined => (
+    targetIds.has(id) ? { title: `Target ${name}`, onClick: () => playAt(id) } : undefined
+  );
+  const opponentTarget = opponentId ? targetFor(opponentId, opponentPlayer?.name || 'Opponent') : undefined;
+
+  useEffect(() => {
+    if (!targetingCardId) return undefined;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setTargetingCardId(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [targetingCardId]);
 
   const combatPrompt = (gameState.minecraft_combat || {}) as MCCombatPrompt;
   const pendingAttacks = combatPrompt.attackers || [];
@@ -465,10 +643,23 @@ export function MCGameBoard({
         : gameState.battlefield.find((c) => c.id === attack.target_id)?.name || 'Target',
     }))
     .filter((entry) => entry.card), [pendingAttacks, gameState.battlefield, opponentId]);
+  // Exactly the server's list: a mob that blocked this turn is not on it.
   const blockableMobs = useMemo(() => {
     const legal = new Set(combatPrompt.legal_blockers || []);
-    return myMobs.filter((mob) => canBlockMob(mob) && (!legal.size || legal.has(mob.id)));
+    return myMobs.filter((mob) => canBlockMob(mob) && legal.has(mob.id));
   }, [combatPrompt.legal_blockers, myMobs, canBlockMob]);
+
+  // A picked mob that can no longer attack (it mined, or left) drops out.
+  const readyPicks = picks.filter((pick) => myMobs.some((mob) => mob.id === pick.attacker_id && canUseMob(mob)));
+
+  // Picks belong to this turn.
+  useEffect(() => {
+    if (isMyTurn) return;
+    setPicks([]);
+    setAttackingMobId(null);
+    setAvatarTargeting(false);
+    setTargetingCardId(null);
+  }, [isMyTurn]);
 
   // Per-attacker eligibility: aerial attackers can only be blocked by aerial / reach.
   const blockersForAttacker = (attackerCard: CardData | null) => {
@@ -492,16 +683,30 @@ export function MCGameBoard({
     onDeclareBlockers(blockers);
   };
 
-  // Resolve the actual play once the user confirms in the inspector.
-  // For structures / blocks, we still want the existing column-pick flow
-  // on the 3x3 grid — Play just stages the card via setPlacingCard, and
-  // the next grid cell click commits via onPlayCard(id, {x,y}).
-  const resolveHandPlay = (card: CardData) => {
-    if (card.types.includes('MC_STRUCTURE') || card.types.includes('MC_BLOCK')) {
-      setPlacingCard(card);
+  // Every play starts here: the inspector's Play and a drop on a column. A
+  // grid card needs a cell, so it is armed and the next click on an empty
+  // cell places it; a card that names a target waits for one on the board;
+  // any other card plays at once, with no target.
+  const startPlay = (card: CardData) => {
+    // A card that waited for its target stops waiting: this play replaces it.
+    setTargetingCardId(null);
+    if (isGridCard(card)) {
+      primeCard(card.id, MC_ENGINE_ID, zonesFor(card), MC_ACCENT);
+      return;
+    }
+    unprime();
+    if (targetsOf(card).length > 0) {
+      setAttackingMobId(null);
+      setAvatarTargeting(false);
+      setTargetingCardId(card.id);
       return;
     }
     onPlayCard(card.id);
+  };
+
+  const startColumnPlay = (cardId: string) => {
+    const card = gameState.hand.find((c) => c.id === cardId);
+    if (card) startPlay(card);
   };
 
   // Format the MC mana-cost record as a compact "W2 S1" string for the modal.
@@ -513,7 +718,15 @@ export function MCGameBoard({
   };
 
   const handleHandClick = (card: CardData) => {
-    const playable = canPlayCard(card);
+    // A second click on the card waiting for its target backs out.
+    if (targetingCard?.id === card.id) {
+      unprime();
+      setTargetingCardId(null);
+      return;
+    }
+    const playable = zonesFor(card).length > 0;
+    const refused = playOffers(modeState.legal, card.id).find((o) => !isEnabled(o));
+    const blockedReason = refused?.disabled_reason ?? 'Cannot play this card right now';
     const stats =
       card.power !== null || card.toughness !== null
         ? `${card.power ?? '-'} / ${card.toughness ?? '-'}`
@@ -536,9 +749,9 @@ export function MCGameBoard({
           label: 'Play',
           variant: 'primary',
           disabled: !playable,
-          disabledReason: !playable ? 'Cannot play this card right now' : undefined,
+          disabledReason: !playable ? blockedReason : undefined,
           onClick: () => {
-            resolveHandPlay(card);
+            startPlay(card);
           },
         },
       ],
@@ -552,9 +765,24 @@ export function MCGameBoard({
       return;
     }
     if (attackingMobId) {
-      onAttack(attackingMobId, column);
+      const id = attackingMobId;
+      setPicks((prev) => (prev.some((p) => p.attacker_id === id)
+        ? prev.map((p) => (p.attacker_id === id ? { ...p, target_column: column } : p))
+        : [...prev, { attacker_id: id, target_column: column }]));
       setAttackingMobId(null);
     }
+  };
+
+  const sendPicks = () => {
+    onAttack(readyPicks);
+    setPicks([]);
+  };
+
+  const endTurn = () => {
+    setPicks([]);
+    setAttackingMobId(null);
+    setTargetingCardId(null);
+    onEndTurn();
   };
 
   const isTargeting = !!attackingMobId || avatarTargeting;
@@ -565,7 +793,19 @@ export function MCGameBoard({
         <header className="grid grid-cols-1 items-center gap-3 border-b border-slate-800 pb-2 sm:grid-cols-[1fr_auto_1fr]">
           <div>
             <div className="text-xs uppercase tracking-wide text-slate-500">Opponent</div>
-            <div className="text-xl font-black text-red-200">{opponentPlayer?.name || 'Opponent'} {opponentPlayer?.life ?? 20} HP</div>
+            {opponentTarget ? (
+              <button
+                type="button"
+                title={opponentTarget.title}
+                onClick={opponentTarget.onClick}
+                className="text-xl font-black text-red-200 ring-2 ring-lime-300"
+              >
+                {opponentPlayer?.name || 'Opponent'} {opponentPlayer?.life ?? 20} HP
+              </button>
+            ) : (
+              <div className="text-xl font-black text-red-200">{opponentPlayer?.name || 'Opponent'} {opponentPlayer?.life ?? 20} HP</div>
+            )}
+            <SeatStats gameState={gameState} player={opponentPlayer} modeState={modeState} showHand />
           </div>
           <div className={`border px-5 py-2 text-center ${gameState.minecraft_day_phase === 'night' ? 'border-indigo-400 bg-indigo-950 text-indigo-100' : 'border-yellow-300 bg-yellow-900/40 text-yellow-100'}`}>
             <div className="text-xs uppercase tracking-widest">Cycle</div>
@@ -574,6 +814,7 @@ export function MCGameBoard({
           <div className="text-right">
             <div className="text-xs uppercase tracking-wide text-slate-500">You</div>
             <div className="text-xl font-black text-emerald-200">{myPlayer?.name || 'Player'} {myPlayer?.life ?? 20} HP</div>
+            <SeatStats gameState={gameState} player={myPlayer} modeState={modeState} showHand={false} className="justify-end" />
           </div>
         </header>
 
@@ -582,7 +823,9 @@ export function MCGameBoard({
             <section>
               <div className="mb-1 flex items-center justify-between">
                 <div className="text-xs font-bold uppercase tracking-wide text-stone-200">Opponent Base</div>
-                {isTargeting && <div className="text-[11px] text-yellow-200">Pick a column</div>}
+                {(isTargeting || targetingCard) && (
+                  <div className="text-[11px] text-yellow-200">{targetingCard ? 'Pick a target' : 'Pick a column'}</div>
+                )}
               </div>
               {/* Column-attack targets sit above the grid so it's clear what each column hits. */}
               <div className="mb-2 grid grid-cols-3 gap-1">
@@ -602,12 +845,14 @@ export function MCGameBoard({
                   </button>
                 ))}
               </div>
-              <Grid title="" rows={oppGrid} exposed={[]} isMine={false} placing={null} onCell={() => undefined} />
+              <OpponentGrid rows={oppGrid} targetFor={targetFor} />
             </section>
             <section>
               <div className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-300">Opponent Mobs</div>
               <div className="grid grid-cols-2 gap-2">
-                {opponentMobs.map((card) => <CardTile key={card.id} card={card} />)}
+                {opponentMobs.map((card) => (
+                  <CardTile key={card.id} card={card} attack={modeState.attack[card.id]} target={targetFor(card.id, card.name)} />
+                ))}
               </div>
             </section>
             <section>
@@ -680,7 +925,7 @@ export function MCGameBoard({
                     const isAerial = (card?.mc_keywords || []).map((k) => k.toLowerCase()).includes('aerial');
                     return (
                       <div key={attack.attacker_id} className="grid gap-2 border border-orange-800 bg-black/25 p-2 sm:grid-cols-[1fr_1fr]">
-                        {card && <CardTile card={card} compact />}
+                        {card && <CardTile card={card} attack={modeState.attack[card.id]} compact />}
                         <div className="grid content-center gap-1">
                           <div className="text-[11px] uppercase tracking-wide text-orange-200">
                             Targeting {target}{isAerial && <span className="ml-1 text-cyan-300">· Aerial</span>}
@@ -693,7 +938,14 @@ export function MCGameBoard({
                             <option value="">No block</option>
                             {eligible
                               .filter((mob) => !assignedElsewhere.has(mob.id) || blockAssignments[attack.attacker_id] === mob.id)
-                              .map((mob) => <option key={mob.id} value={mob.id}>{mob.name} ({mob.power}/{mob.toughness})</option>)}
+                              .map((mob) => {
+                                const atk = modeState.attack[mob.id] ?? mob.power;
+                                return (
+                                  <option key={mob.id} value={mob.id} title={`Deals ${atk} back to the attacker it blocks, none to a Ranged one`}>
+                                    {mob.name} ({atk}/{mob.toughness})
+                                  </option>
+                                );
+                              })}
                           </select>
                           {isAerial && eligible.length === 0 && (
                             <div className="text-[10px] text-orange-300">No Aerial / Reach defender.</div>
@@ -710,7 +962,19 @@ export function MCGameBoard({
             <section className="border border-slate-800 bg-slate-900/60 p-3">
               <div className="mb-2 flex items-center justify-between">
                 <div className="text-xs font-bold uppercase tracking-wide text-slate-300">Materials</div>
-                <button onClick={onEndTurn} disabled={!isMyTurn} className="shrink-0 bg-red-700 px-4 py-1.5 text-sm font-black text-white disabled:opacity-40">End Turn</button>
+                <div className="flex min-w-0 items-center gap-2">
+                  <RefusalNote reason={refusal} className="min-w-0 text-right" />
+                  {readyPicks.length > 0 && (
+                    <button
+                      onClick={sendPicks}
+                      title={`Send ${readyPicks.length} attacker${readyPicks.length === 1 ? '' : 's'}`}
+                      className="shrink-0 bg-orange-700 px-4 py-1.5 text-sm font-black text-white"
+                    >
+                      Attack {readyPicks.length}
+                    </button>
+                  )}
+                  <button onClick={endTurn} disabled={!isMyTurn} className="shrink-0 bg-red-700 px-4 py-1.5 text-sm font-black text-white disabled:opacity-40">End Turn</button>
+                </div>
               </div>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(70px,1fr))] gap-2">
                 {MATERIALS.map(([key, label]) => (
@@ -726,9 +990,8 @@ export function MCGameBoard({
               <div className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-300">Biomes</div>
               <BiomeRow
                 biomes={myBiomes}
-                canAvatarAct={isMyTurn && !myPlayer?.mc_avatar_action_used}
-                isMyTurn={isMyTurn}
-                workers={myMobs.filter((mob) => canUseMob(mob) && mob.subtypes.includes('Worker'))}
+                offers={modeState.legal}
+                workers={readyWorkers}
                 onAvatarMine={onAvatarMine}
                 onAvatarExplore={onAvatarExplore}
                 onMineWorker={onMineWorker}
@@ -741,18 +1004,31 @@ export function MCGameBoard({
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(112px,1fr))] gap-2">
                   {myMobs.map((card) => {
                     const targeting = attackingMobId === card.id;
+                    const pick = readyPicks.find((p) => p.attacker_id === card.id);
+                    const marked = targeting || !!pick;
                     return (
-                      <div key={card.id} className={targeting ? 'border border-yellow-400 p-0.5' : ''}>
-                        <CardTile card={card} selected={targeting} />
+                      <div key={card.id} className={marked ? 'border border-yellow-400 p-0.5' : ''}>
+                        <CardTile
+                          card={card}
+                          attack={modeState.attack[card.id]}
+                          selected={marked}
+                          target={targetFor(card.id, card.name)}
+                        />
                         <button
                           disabled={!canUseMob(card)}
+                          title={pick ? `Attacks column ${pick.target_column + 1}. Click to remove` : undefined}
                           onClick={() => {
                             setAvatarTargeting(false);
+                            setTargetingCardId(null);
+                            if (pick) {
+                              setPicks((prev) => prev.filter((p) => p.attacker_id !== card.id));
+                              return;
+                            }
                             setAttackingMobId(targeting ? null : card.id);
                           }}
-                          className={`mt-1 w-full px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40 ${targeting ? 'bg-yellow-600' : 'bg-orange-700'}`}
+                          className={`mt-1 w-full px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40 ${marked ? 'bg-yellow-600' : 'bg-orange-700'}`}
                         >
-                          {targeting ? 'Cancel' : 'Attack'}
+                          {targeting ? 'Cancel' : pick ? `Col ${pick.target_column + 1}` : 'Attack'}
                         </button>
                       </div>
                     );
@@ -766,8 +1042,8 @@ export function MCGameBoard({
                     <MCHandCard
                       key={card.id}
                       card={card}
-                      playable={canPlayCard(card)}
-                      selected={placingCard?.id === card.id}
+                      zones={zonesFor(card)}
+                      selected={armedGridCard?.id === card.id || targetingCard?.id === card.id}
                       onInspect={() => handleHandClick(card)}
                     />
                   ))}
@@ -777,45 +1053,36 @@ export function MCGameBoard({
           </div>
 
           <div className="space-y-3 overflow-y-auto">
-            <MyGridZones
-              rows={myGrid}
-              placing={placingCard}
-              onCell={(x, y) => {
-                if (!placingCard) return;
-                onPlayCard(placingCard.id, { x, y });
-                setPlacingCard(null);
-              }}
-              onColumnPlay={(cardId, col) => {
-                const card = gameState.hand.find((c) => c.id === cardId);
-                if (!card) return;
-                // Structures / blocks need a specific cell — defer to the
-                // existing cell-picker via placingCard. The user drags onto
-                // the column, then clicks a cell in that column to commit.
-                if (
-                  card.types.includes('MC_STRUCTURE') ||
-                  card.types.includes('MC_BLOCK')
-                ) {
-                  setPlacingCard(card);
-                  return;
-                }
-                // Everything else plays into the column directly.
-                onPlayCard(card.id, undefined, col);
-              }}
-            />
+            <MyGrid rows={myGrid} armed={armedGridCard} onPlayCard={onPlayCard} onColumnPlay={startColumnPlay} />
             <section className="border border-slate-800 bg-slate-900/60 p-3">
               <div className="text-xs font-bold uppercase tracking-wide text-slate-300">Avatar Gear</div>
               <div className="mt-2 grid gap-2 text-sm">
-                {['weapon', 'armor', 'tool'].map((slot) => (
-                  <div key={slot} className="flex justify-between border border-slate-700 bg-black/30 px-2 py-1">
-                    <span className="capitalize text-slate-400">{slot}</span>
-                    <span className="font-bold text-slate-100">{gearNames[slot] || 'Empty'}</span>
-                  </div>
-                ))}
+                {(['weapon', 'armor', 'tool'] as const).map((slot) => {
+                  const name = gearName(gameState, myPlayer, slot);
+                  return (
+                    <div key={slot} className="flex justify-between gap-2 border border-slate-700 bg-black/30 px-2 py-1">
+                      <span className="capitalize text-slate-400">{slot}</span>
+                      <span className="flex items-center gap-2 font-bold text-slate-100">
+                        {name || 'Empty'}
+                        {slot === 'weapon' && myAvatar && (
+                          <Stat glyph="hit" title={`Avatar hit: ${myAvatar.attack}${name ? ` (${name})` : ' (no weapon)'}`}>
+                            {myAvatar.attack}
+                          </Stat>
+                        )}
+                        {slot === 'armor' && name && myAvatar && (
+                          <Stat glyph="armor" title={`Armor: takes ${myAvatar.armor} less damage (${name})`}>{myAvatar.armor}</Stat>
+                        )}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
               <button
-                disabled={!isMyTurn || !!myPlayer?.mc_avatar_action_used}
+                disabled={!avatarAttackOffer || !isEnabled(avatarAttackOffer)}
+                title={avatarAttackOffer?.disabled_reason ?? undefined}
                 onClick={() => {
                   setAttackingMobId(null);
+                  setTargetingCardId(null);
                   setAvatarTargeting(!avatarTargeting);
                 }}
                 className={`mt-3 w-full px-3 py-2 text-sm font-black text-white disabled:opacity-40 ${avatarTargeting ? 'bg-yellow-600' : 'bg-cyan-700'}`}
@@ -828,7 +1095,6 @@ export function MCGameBoard({
 
         <footer className="border-t border-slate-800 pt-2 text-xs text-slate-400">
           {isBlocking ? 'Choose blockers for the incoming attack.' : (isMyTurn ? 'Your turn: craft, mine, attack, then end turn.' : 'Waiting for opponent.')}
-          {placingCard && <span className="ml-3 text-yellow-200">Select an empty cell for {placingCard.name}.</span>}
         </footer>
       </div>
     </div>

@@ -18,7 +18,8 @@ describe("action names", () => {
     ]);
   });
 
-  it("keeps names unique: two actions that would share a name get their keys", () => {
+  // Regression (ask mothlight, 2026-12-22): burning one of two alike read "… [mech:wick:light:1]" in the list of choices.
+  it("keeps names unique: actions that would share a name are numbered, and none shows its key", () => {
     const obs = encounterObservation();
     const twice: Observation = {
       ...obs,
@@ -28,8 +29,8 @@ describe("action names", () => {
     const names = actionNames(twice).map((n) => n.name);
     expect(new Set(names).size).toBe(names.length);
     expect(names).toContain("end turn, optional step first");
-    expect(names).toContain("end turn [endTurn::]");
-    expect(names).toContain("end turn [endTurn::b]");
+    expect(names).toContain("end turn (1)");
+    expect(names).toContain("end turn (2)");
   });
 
   it("names board, reward and fence actions from what the screen shows", () => {
@@ -42,6 +43,7 @@ describe("action names", () => {
         offDutyLeft: 4,
         offDutyNot: null,
         offDutyUsable: 4,
+        offDutyLosers: [],
         restHeals: 0,
         mustFollow: null,
         leads: [
@@ -70,10 +72,10 @@ describe("action names", () => {
       ],
     };
     expect(actionNames(board).map((n) => n.name)).toEqual(["follow Mr. Ashworth's Letter by the docks", "follow Mr. Ashworth's Letter by the house", "rest"]);
-    // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why, and how many the days still allow.
+    // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why; the days off are those that can still be taken.
     const barred = renderObservation({ ...board, screen: { ...board.screen, offDutyLeft: 3, offDutyUsable: 2, offDutyNot: "No day off two days running" } as never, legal: board.legal.slice(0, 2) });
     // The words table's name for an off-duty action, "day off" (noirWords.daysOff, 2026-12-09).
-    expect(barred.split("\n").slice(1, 3)).toEqual(["Leads (3 days off left; the days left allow 2):", "  No day off two days running (rule 109)."]);
+    expect(barred.split("\n").slice(1, 3)).toEqual(["Leads (2 days off left):", "  No day off two days running (rule 109)."]);
 
     const fence: Observation = {
       ...NOIR_VOCABULARY,
@@ -93,6 +95,8 @@ describe("action names", () => {
       ],
     };
     expect(actionNames(fence).map((n) => n.name)).toEqual(["buy Duck for 50", "buy Matchbook for 150", "remove Jab #1 for 75", "leave the shop"]);
+    // The number and the price may be left out.
+    for (const [typed, i] of [["buy Duck", 0], ["buy matchbook", 1], ["remove Jab", 2], ["remove Jab #1", 2]] as const) expect(parseCommand(typed, actionNames(fence))).toEqual({ ok: true, legal: fence.legal[i] });
   });
 });
 
@@ -230,7 +234,7 @@ describe("the Ashworth Study screen", () => {
     // The flags' meanings in the words table's words (2026-12-09).
     expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: gives 10 gold and sets *cufflink* (You took a cufflink off Mr. Ashworth's desk).");
     // The Rewrite by its step's name (Words.rewriteBy, 4d item 3).
-    expect(lines).toContain('  Rival: The butler burns the letter: "The locked cabinet" now asks 3 of book, and set *letter_burned* (The butler burned the letter). Meter 0 of 4');
+    expect(lines).toContain('  Rival: The butler burns the letter: "The locked cabinet" now asks 4 of book, and set *letter_burned* (The butler burned the letter). Meter 0 of 2');
   });
 
   it("shows the Scene doing nothing on turn 1", () => {
@@ -249,17 +253,19 @@ describe("narration", () => {
   });
 
   // Regression (game2-b2, 2026-12-04, found playing Night Court in the text game): an enemy shown under a cast name acted
-  // under its type, "Mugger: you take 4." while the screen listed "the lawyer's man 3". The Anchor's Haller is a Mugger
-  // (tune-attrition, 2026-12-05), who swings for 3 on his first turn.
+  // under its type, "Mugger: you take 4." while the screen listed "the lawyer's man 3". The Anchor's Haller is a Mugger.
   it("names an acting enemy as the screen does, by its cast name", () => {
     const deck = Array.from({ length: 10 }, (_, i) => ({ label: `d${i}`, card: cardId("sweet_talk"), upgraded: false }));
-    const state = buildExampleState(noir, {
+    const first = step(noir, buildExampleState(noir, {
       case: caseId("closing_time_at_the_anchor"), difficulty: "regular", hp: 70, gold: 99, deck, relics: [], flags: [], shuffles: [], enemies: { Haller: 1 }, picks: [],
-    });
+    }), spendAction([]));
+    if (!first.ok) throw new Error("rejected");
+    // Nobody swings on turn 1, so his first blow is turn 2's.
+    const state = first.state;
     const r = step(noir, state, spendAction([]));
     if (!r.ok) throw new Error("rejected");
     const lines = narrate(r.events, observe(noir, state), observe(noir, r.state));
-    expect(lines).toContain("Fritz Haller: you take 3.");
+    expect(lines).toContain("Fritz Haller: you take 4.");
     expect(lines.some((l) => l.startsWith("Mugger:"))).toBe(false);
   });
 });
@@ -275,7 +281,7 @@ describe("narrating a beat that opens and fills in the spend that closes the cas
     for (const a of actions) {
       const before = observe(noir, state);
       const action =
-        a.do === "play" ? { t: "play" as const, card: uid(a.card), target: a.target === null ? null : (Number(a.target.slice(1)) as never) } : a.do === "endTurn" ? { t: "endTurn" as const, payload: examplePayload(a, uid) } : null;
+        a.do === "play" ? { t: "play" as const, card: uid(a.card), target: a.target === null ? null : (wineCellarExample.setup.enemies[a.target] as never) } : a.do === "endTurn" ? { t: "endTurn" as const, payload: examplePayload(a, uid) } : null;
       if (action === null) throw new Error("the cellar's script holds no scry");
       const r = step(noir, state, action);
       if (!r.ok) throw new Error("rejected");

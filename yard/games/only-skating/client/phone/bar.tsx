@@ -13,9 +13,9 @@ import { ThingHeld } from "../../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar as ShellRunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { DebtBoard, actPlace, blessingSays, blessingsByGod } from "../bar.tsx";
+import { DebtBoard, placeNow, blessingState, blessingsByGod } from "../bar.tsx";
 import { BehindItem } from "../grid.tsx";
-import { GODS_INK, debtMeans, godName, owedWords } from "../offer.tsx";
+import { GODS_INK, DEBT_MEANS, godName, owedWords } from "../offer.tsx";
 import type { Gods, Shape } from "../shape.tsx";
 import { ART, CONTROL, FIG, TERM, VALUE, godGlyph, pageObs } from "../shape.tsx";
 import { usePhoneTermTip } from "./line.tsx";
@@ -32,8 +32,8 @@ const PART_GAP = PHONE.tap - PART_PX;
 const TAP = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, minWidth: PHONE.tap, minHeight: PHONE.tap, flex: "none" } as const;
 
 /** The act at the bar's left: "ACT 1", its place in its words. */
-function Act(props: { readonly act: number }) {
-  const place = actPlace(props.act);
+function Act(props: { readonly act: number; readonly place: string | null }) {
+  const place = props.place;
   const tip = useTip({ title: `Act ${props.act}${place === null ? "" : `: ${place}`}`, line: "Four acts, each with its boss at the end of the map." }, { focusable: false });
   return (
     <span {...tip} data-region="act" role="img" aria-label={`Act ${props.act}${place === null ? "" : `, ${place}`}`} className="display" style={{ ...TAP, whiteSpace: "nowrap", color: "var(--game-brass, var(--hot))" }}>
@@ -68,7 +68,7 @@ function Parts(props: { readonly parts: readonly { readonly relic: string; reado
 function Debts(props: { readonly gods: Gods }) {
   const g = props.gods;
   const n = g.owed.length;
-  const tip = usePhoneTermTip(TERM.debt, { title: `You owe ${n} ${n === 1 ? "debt" : "debts"}`, line: `${owedWords(g)} ${debtMeans(g.arm)}` });
+  const tip = usePhoneTermTip(TERM.debt, { title: `You owe ${n} ${n === 1 ? "debt" : "debts"}`, line: `${owedWords(g)} ${DEBT_MEANS}` });
   if (n === 0) return null;
   return (
     <span {...tip} data-region="debts" role="img" aria-label={`Debts ${n}`} style={TAP}>
@@ -87,18 +87,14 @@ function Blessings(props: { readonly gods: Gods }) {
   const held = by.reduce((n, x) => n + x.held.length, 0);
   const room = g.places.filter((p) => p.blessing === null && !p.dark).length;
   const each = by.flatMap((x) =>
-    x.held.map((b) => {
-      const says = blessingSays(g.arm, b.id);
-      const state = !b.awake ? "It sleeps until its debt is paid." : g.owed.some((d) => d.blessing === b.id) ? "You owe a debt for it." : "It is yours for good.";
-      return `${b.name}, of ${godName(x.god)}: ${says === null ? "" : `${says} `}${state}`;
-    }),
+    x.held.map((b) => `${b.name}, of ${godName(x.god)}: ${blessingState(g, b.id)}`),
   );
   const tip = usePhoneTermTip(TERM.blessing, { title: `${held} ${held === 1 ? "blessing" : "blessings"} of the dark gods`, line: `${each.join(" ")}${room === 0 ? "" : ` You can take ${room} more.`}` });
   if (held === 0) return null;
   return (
     <span {...tip} data-region="blessings" data-n={held} data-room={room} role="img" aria-label={`Blessings ${held}`} style={{ ...TAP, padding: "0 4px" }}>
       {by.map((x) => (
-        <span key={x.god} data-god={x.god} data-held={x.held.length} style={{ display: "inline-flex", color: GODS_INK, opacity: x.held.every((b) => !b.awake) ? 0.6 : 1 }}>
+        <span key={x.god} data-god={x.god} data-held={x.held.length} style={{ display: "inline-flex", color: GODS_INK }}>
           <Glyph name={godGlyph(x.god)} size={16} />
         </span>
       ))}
@@ -125,7 +121,7 @@ export function PhoneBar(props: ViewProps<Shape> & { readonly fight?: boolean; r
       style={{ position: "absolute", left: 0, top: 0, width: props.box.size.w, height: PHONE.bar, boxSizing: "border-box", gap: GAP, padding: `0 ${PHONE.edge - 4}px` }}
       left={
         <>
-          <Act act={o.run.act} />
+          <Act act={o.run.act} place={placeNow(o)} />
           {props.fight !== true && <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />}
           <BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `${gold} coin`, line: "Spent at a shop." }} />
           <Parts parts={o.run.relics} />

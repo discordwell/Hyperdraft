@@ -431,6 +431,21 @@ def test_register_mtg_set_appends_all_three_locations(tmp_path: Path = None):
         wire_set.CUSTOM_INIT_PATH = saved_init
 
 
+def test_a_printed_set_becomes_a_row_of_the_table_of_sets(tmp_path, monkeypatch):
+    registry, init = tmp_path / "set_registry.py", tmp_path / "__init__.py"
+    registry.write_text(_FAKE_REGISTRY, encoding="utf-8")
+    init.write_text(wire_set.CARDS_INIT_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(wire_set, "SET_REGISTRY_PATH", registry)
+    monkeypatch.setattr(wire_set, "CARDS_INIT_PATH", init)
+    for _ in range(2):  # the second time changes nothing
+        wire_set.register_mtg_set(code="NEW", name="New", module="new_set", registry_var="NEW_CARDS",
+                                  set_type="standard", custom=False)
+        module: dict = {"__name__": "cards"}
+        exec(init.read_text(encoding="utf-8"), module)
+        assert list(module["_SETS"].items())[-1] == ("NEW_CARDS", "new_set")
+        assert registry.read_text().count('("NEW", NEW_CARDS),') == 1
+
+
 _FAKE_ENGINE_INIT = textwrap.dedent('''
     """fake engine."""
     from .alpha import ALPHA_CARDS

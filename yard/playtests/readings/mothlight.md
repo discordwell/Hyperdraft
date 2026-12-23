@@ -1,11 +1,10 @@
-# Mothlight: the build of 22 December 2026 (00d1c45e2), read the same day
+# Mothlight: the build of 22 December 2026, 23:07 (f7b80589d), read by 23:22
 
-- **Act 1 is no danger, even on Hard.** None of 1600 runs ended there, and a fight costs about 5 of 64 health. In Acts 2 and 3 a fight costs 13.
-- **The two later bosses decide the run.** The strongest test player won 31 of 200 runs. Wake the Choir ended 73 of the others and Call Them Home 59: 132 of 169. Runs that beat Wake the Choir came to it with 49 health, those that lost with 28; at Call Them Home 46 and 23.
-- White Reef, an ordinary fight of Act 2, takes 30 health of the runs that meet it (one in four). That is more than the act's boss takes (26) and about twice its hard fight, Deep Channel (16).
-- The player with a person's habits (takes every gift and every hard fight, improves cards rather than rests) won 13 of 200 and fell at the same two bosses. So the habits cost it something (likely), but no fight stops it early.
-- **Adding a card nobody chose helps, so passing is never right here.** In 800 runs where taking or passing was a roll, taking a random card was worth 0.9 more fights won a run in Act 1 (sure), 0.3 in Act 2 (likely) and nothing in Act 3. A middling card costs a deck nothing yet.
-- **Choosing cards well earned the test player nothing:** 31 of 200 with its own picks, 138 of 800 with cards drawn at random.
-- **Two cards carry runs, and both were tried twice.** Dusk Oil: runs that always took it won 35 of 70, runs that never did 6 of 57 (sure). Dead Calm: 38 of 86 against 15 of 84 (likely). Dusk Oil is a common that costs nothing to play. Comet Tail looks like the weakest of the 82 (3 of 69 when taken at first sight, 40 of 186 when passed), but a second trial was too close to call.
-- Against the build of 21 December, on the same 184 seeds: 26 won then, 31 now (too close to call). The changes made it neither easier nor harder.
-- How sure: "sure" is something luck does less than once in 1000 tries, "likely" once in 20. The players see only what a player sees, and play the turns better than they choose cards; a person who knows the cards may do better than they do.
+- **Hard is as winnable as on the two builds before:** the test player that looks one turn ahead won 9 of 30 runs, so 17 to 48 in 100. It won 8 from the same thirty starts on each of the two builds before.
+- **The Coral Crown (1 more energy, and 3 Flame for every foe on turn 1) is taken now, and it does not pay yet.** It was taken 16 of the 21 times it was offered, never before. Those 16 runs won 3; the same starts won 2 on each build before.
+- **It costs in Act 2 and pays in Act 3.** An ordinary fight of Act 2 took 10 health with it (6 without), and all six runs that ended in one held it. In Act 3 it took 5 with it and 10 without.
+- **The warm bed is bought and spoils nothing:** 30 of the 73 times it was offered, in 21 of the 30 runs, mostly in Act 2. Runs end with 51 gold (68 before) and come to their fights with no more health than before.
+- **The North Star matters less again:** 5 of the 13 runs that held it as Act 3 began won, and 4 of the 8 without.
+- **Deadweight (The Drop) is harder now:** 16 health and 2 of 8 ended, where it was 6 to 9 and 1 of 8.
+- **Cold Mooring cost 44 health in the two runs that met it** (14 before). Two is few, but look at it. Noon Hole ended 4 of 9, more than any other room.
+- How: 30 runs on Hard by one test player that sees only what a player sees. Regular and the player with a person's habits were not played on this build.

@@ -123,6 +123,93 @@ export const CARD_KEYS = [
   "pay_them_back",
   "long_way_round",
   "lean_on_it",
+  // The pool: the ways to win no kind owns.
+  "show_off",
+  "tough_crowd",
+  "come_at_me",
+  "hospital_flip",
+  "drop_in",
+  "slam_section",
+  "energy_drink",
+  "put_money_on_it",
+  "let_it_ride",
+  "hung_up",
+  "stomp",
+  "cannonball",
+  "call_it_a_night",
+  "blindside",
+  "hush_money",
+  "barricade",
+  "victory_lap",
+  "do_a_kickflip",
+  "primo",
+  "getting_warmer",
+  "hair_trigger",
+  "noise_complaint",
+  "curl_up",
+  "loose_board",
+  "lunch_money",
+  "photo_incentive",
+  "crowd_surf",
+  "rail_burn",
+  "layback",
+  "look_no_hands",
+  "tre_flip",
+  "run_it_back",
+  "muscle_memory",
+  "hurricane",
+  "axle_stall",
+  "caveman",
+  "timber",
+  "everything_is_a_ledge",
+  "jersey_barrier",
+  "method",
+  "break_a_leg",
+  "roast_beef",
+  "kick_out",
+  "chicken",
+  "stunt_double",
+  "no_comply",
+  "bomb_the_hill",
+  "push",
+  "shrapnel",
+  "easy_come",
+  "too_easy",
+  "pop_out",
+  "no_pads",
+  "sweep_the_spot",
+  "hold_my_drink",
+  "full_send",
+  "seeing_stars",
+  "sleep_when_youre_dead",
+  "dominoes",
+  "say_yes",
+  "disaster",
+  "juggling_act",
+  "duck",
+  "steeze",
+  "encore",
+  "fingerflip",
+  "cover_shot",
+  "too_cool",
+  "bank_it",
+  "where_am_i",
+  "on_a_roll",
+  "broken_record",
+  "ledge_hog",
+  "eat_it",
+  "gazelle_flip",
+  "impossible",
+  "did_you_see_that",
+  "whiplash_claim",
+  "money_talks",
+  "salad_grind",
+  "bluntslide",
+  "nightmare_flip",
+  "manual",
+  "say_your_prayers",
+  "when_in_rome",
+  "not_yet",
 ] as const;
 export type CardKey = (typeof CARD_KEYS)[number];
 export const card = (k: CardKey): CardId => cardId(k);
@@ -134,7 +221,7 @@ export const card = (k: CardKey): CardId => cardId(k);
  */
 export const STARTER: readonly CardKey[] = ["ollie", "ollie", "ollie", "ollie_180", "ollie_flip", "brace", "brace", "five_o", "nose_grab", "boneless"];
 
-// ---- board parts (6.3's fourteen; the run's relics) ---------------------------------------------------------------------
+// ---- board parts (6.3's fourteen, then pool.md's; the run's relics) ---------------------------------------------------------------------
 
 export const PART_KEYS = [
   "bell_metal_bearings",
@@ -151,6 +238,49 @@ export const PART_KEYS = [
   "marble_bearings",
   "patchwork_deck",
   "trench_wheels",
+  "flat_bar",
+  "razor_tail",
+  "strongbox",
+  "wood_chipper",
+  "provosts_whistle",
+  "shopping_cart",
+  "bail_money",
+  "stencil",
+  "locals_only",
+  "long_ride_home",
+  "cargo_shorts",
+  "blood_tape",
+  "dumpster_key",
+  "sponsors_sticker",
+  "knee_pads",
+  "double_set",
+  "bolts",
+  "training_wheels",
+  "cleaver",
+  "grip_tape_halo",
+  "thin_soles",
+  "bald_grip_tape",
+  "best_trick_medal",
+  "pit_pass",
+  "swellbow",
+  "no_skating_sign",
+  "heavy_wheels",
+  "kicker",
+  "sawdust",
+  "loose_trucks",
+  "twin_tail",
+  "pro_model",
+  "crossed_ledger",
+  "worn_in_deck",
+  "two_tone_deck",
+  "notched_deck",
+  "hat_on_the_ground",
+  "unbending_plate",
+  "bolt_cutters",
+  "all_nighter",
+  "can_of_worms",
+  "finders_keepers",
+  "stamp_of_approval",
 ] as const;
 export type PartKey = (typeof PART_KEYS)[number];
 export const part = (k: PartKey): RelicId => relicId(k);
@@ -174,6 +304,14 @@ export const FOES = {
   shrine_walker: { party: "priests", act: 1, kind: "hard", sim: "cathedral" },
   knight_captain: { party: "knights", act: 1, kind: "hard", sim: "unbending" },
   pay_wagon: { party: "conscripts", act: 1, kind: "boss", sim: "pay_wagon" },
+  // The undercity, Act 1's side road. The simulation knew none of them.
+  many: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  handful: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  bedtime: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  quiet: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  inspector: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  lost: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  old_no: { party: "undercity", act: 1, kind: "hard", sim: "none" },
   // Act 2, No Man's Land
   brute: { party: "brutes", act: 2, kind: "plain", sim: "greedygut" },
   crawler: { party: "swarm", act: 2, kind: "plain", sim: "teeming" },
@@ -194,7 +332,7 @@ export const FOES = {
   framer: { party: "keepers", act: 3, kind: "plain", sim: "attendant3" },
   oathless: { party: "turncoats", act: 3, kind: "hard", sim: "oathless" },
   lord: { party: "keepers", act: 3, kind: "boss", sim: "lord" },
-  // Every act: each god's collector (2.8; the session arm's Bailiff, synthesis 3). His health and hit are the debt's by
+  // Every act: each god's collector (2.8). His health and hit are the debt's by
   // act and by the blessings she held (`DebtTuning.bailiff`); his manner is his god's (`mech.debt.god`, `dueFlag`).
   bailiff_spin: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
   bailiff_grind: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
@@ -223,7 +361,12 @@ export type FightSpec = {
   readonly spot: SpotShape;
   readonly first: boolean;
   readonly newcomer?: true;
+  /** It stands on the undercity's side road alone (content/map.ts `UNDER`), and pays double (act1.ts `UNDER_PAYS`). */
+  readonly under?: true;
 };
+
+/** The fight at the undercity's way in. */
+export const UNDER_DOOR = "a1-under-robe";
 
 /** The fight a new player's very first run opens on. */
 export const NEWCOMER = "a1-new-boots";
@@ -242,7 +385,7 @@ const BOSSES: Readonly<Record<string, FightSpec>> = {
 /** Every fight of the probe, by its key: the story's page, then the bosses. */
 export const FIGHTS: Readonly<Record<string, FightSpec>> = {
   ...Object.fromEntries(
-    Object.entries(page).map(([key, p]) => [key, { act: actOf(key), tier: p.stop === "hard-fight" ? "elite" : "normal", party: p.party, spot: p.spot, first: key.includes("-first-"), ...(key === NEWCOMER ? { newcomer: true as const } : {}) } satisfies FightSpec]),
+    Object.entries(page).map(([key, p]) => [key, { act: actOf(key), tier: p.stop === "hard-fight" ? "elite" : "normal", party: p.party, spot: p.spot, first: key.includes("-first-"), ...(key === NEWCOMER ? { newcomer: true as const } : {}), ...(p.under === true ? { under: true as const } : {}) } satisfies FightSpec]),
   ),
   ...BOSSES,
 };
@@ -255,8 +398,8 @@ export const fight = (k: string): CaseId => {
 
 // ---- the map's stops (story 6.2; 10) ---------------------------------------------------------------------------------------
 
-/** The page's kinds of stop (core `MapRules.kinds`; the boss is core's `last`). `first`: an act's first fight, one of two or three. */
-export const STOP_KINDS = ["first", "fight", "hard", "stash", "rest", "shop"] as const;
+/** The page's kinds of stop (core `MapRules.kinds`; the boss is core's `last`). `first`: an act's first fight, one of two or three; `door`, `under` and `under_hard`: the undercity's first fight, its fights and its hard fight, on its side road alone. */
+export const STOP_KINDS = ["first", "fight", "hard", "stash", "rest", "shop", "door", "under", "under_hard"] as const;
 export type StopKey = (typeof STOP_KINDS)[number];
 
 // ---- statuses (11.4) -----------------------------------------------------------------------------------------------------------

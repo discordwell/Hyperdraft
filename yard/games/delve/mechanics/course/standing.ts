@@ -7,22 +7,36 @@
 
 import type { CourseCardData, CourseOp, CourseState, CourseTuning, Tier } from "../types.ts";
 import { fedCount, onCourse, rise } from "./ops/counts.ts";
+import { stepsAt } from "./tiers.ts";
 
 type DriveOp = Extract<CourseOp, { readonly op: "hitStanding" }>;
 type FoldOp = Extract<CourseOp, { readonly op: "foldMend" }>;
 
-/** Drive Home's hits in sizes as it fires (promise 25): `base + rise(c)`, c its kind standing: 1, 2, 4, 7, 11 for 0 to 4 Cairns. */
+/** Drive Home's hits in sizes as it fires (promise 25): `base + rise(count)`, 1, 2, 4, 7, 11 for 0 to 4 of its kind. */
+export const driveHits = (op: DriveOp, count: number): number => op.base + rise(count);
+
+/** Drive Home's hits by what stands of its kind, outside a Work. */
 export function driveTimes(op: DriveOp, c: CourseState, data: (card: string) => CourseCardData): number {
-  return op.base + rise(fedCount(c, data, op.count));
+  return driveHits(op, fedCount(c, data, op.count));
 }
 
+/** What a hit for a count deals, `per` its size: that much for each, or with `climbs` that much more for each than for the one before. */
+export const perCount = (op: { readonly climbs?: true }, count: number, per: number): number => per * (op.climbs === true ? rise(count) : count);
+
 /**
- * The Fold's steps (promise 28): its counted walls k are the walls of its kind standing from the `from`th on, so with
- * `from` 2 the steps are 0, 1, 3, 6 for 1 to 4 walls (round 6), and k*k under `foldShape` "square". A wall mends this
- * many times the Fold's own M more.
+ * Topple's hits for the `walls` it throws, at its own metal: one a wall, each for the health of them all, and with a wall
+ * thrown one more for each step of its raise. Where a deal has it throw one wall (`toppleWalls`), a raise adds none.
  */
-export function foldSteps(op: FoldOp, c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning): number {
-  const k = Math.max(0, foldCounted(op, c, data) - (op.from - 1));
+export const toppleHits = (op: Extract<CourseOp, { readonly op: "topple" }>, t: CourseTuning, walls: number, own: Tier): number =>
+  walls <= 0 ? 0 : walls + (t.toppleWalls === undefined ? stepsAt(op.again, own) : 0);
+
+/**
+ * What a card laid next to a wall gives it while a Fold stands, in the Fold's own M (promise 28): `rise` of one and its
+ * counted walls, the other walls standing from the `from`th on. With `from` 2 it gives 1, 1, 3, 6, 10 for 0 to 4 of them,
+ * and their squares, 1, 1, 4, 9, 16, under `foldShape` "square".
+ */
+export function foldGives(op: FoldOp, c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning): number {
+  const k = 1 + Math.max(0, foldCounted(op, c, data) - (op.from - 1));
   return t.foldShape === "square" ? k * k : rise(k);
 }
 

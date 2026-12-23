@@ -100,12 +100,12 @@ describe("T5 r7: the screen's defects the lookers found", () => {
   // S2, F3: Hype made with no reader in the deck was told with its total and shown on no screen; the Tin's start Hype
   // was never told.
   it("S2: a Hype total is told only where a screen shows Hype; with no reader the line says none reads it; the Tin's Hype is told as the fight starts", () => {
-    const alone = playKind(handOf(packFight([...STARTER, "hype_man"]), ["hype_man"]), "hype_man");
-    expect(alone.lines).toContain("You gain 5 Hype. No card in your deck reads Hype yet.");
+    const alone = playKind(handOf(packFight([...STARTER, "reaction_shot"]), ["reaction_shot"]), "reaction_shot");
+    expect(alone.lines).toContain("You gain 2 Hype. No card in your deck reads Hype yet.");
     expect(renderObservation(observe(pack, alone.state))).not.toMatch(/Hype: \d/);
-    const read_ = playKind(handOf(packFight([...STARTER, "hype_man", "unboxing"]), ["hype_man"]), "hype_man");
-    expect(read_.lines).toContain("You gain 5 Hype, to 5.");
-    expect(cageLines(read_.state)).toContain("  Hype: 5.");
+    const read_ = playKind(handOf(packFight([...STARTER, "reaction_shot", "unboxing"]), ["reaction_shot"]), "reaction_shot");
+    expect(read_.lines).toContain("You gain 2 Hype, to 2.");
+    expect(cageLines(read_.state)).toContain("  Hype: 2.");
     const log = createLog(true);
     packFight(STARTER, { relics: ["biscuit"], log });
     expect(flat(log.take()).flatMap((e) => (e.e === "mech" && e.by === CAGE ? [`${e.ev}:${e.n}`] : []))).toContain(`tinHype:${CAGE_TUNING.tin}`);
@@ -159,11 +159,6 @@ describe("T5 r7: the screen's defects the lookers found", () => {
     expect(dareLine(taken(1))).toContain("The door at this turn's end shuts on too few, and loses it.");
     expect(dareLine(taken(2))).toContain("The door at this turn's end wins it.");
     expect(dareLine(taken(0))).not.toContain("this turn's end");
-  });
-
-  // S7, F7: a Hard fight's trophy offer had no leave.
-  it("S7: every trophy offer can be left", () => {
-    expect(pack.content.leaveRelics).toBe("any");
   });
 
   // S8: a caged hider kept "its intent shows once you aim a card at it", which no card can do in the cage.

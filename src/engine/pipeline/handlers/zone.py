@@ -5,6 +5,7 @@ SACRIFICE, EXILE, CREATE_TOKEN, TAP/UNTAP, RETURN_TO_HAND/BOUNCE.
 
 from typing import Optional
 
+from ...abilities import register_abilities
 from ...types import (
     Event, EventType, GameState, ZoneType, CardType, Color,
 )
@@ -14,6 +15,63 @@ from .._shared import (
     _KEYWORD_COUNTER_TYPES,
     _sync_keyword_counter_abilities,
 )
+
+
+def _keyword_abilities(keywords) -> list[dict]:
+    """One keyword ability per name in ``keywords`` (a list, or a set, sorted)."""
+    if isinstance(keywords, (set, frozenset)):
+        keywords = sorted(keywords, key=str)
+    return [{'keyword': str(kw).lower()} for kw in keywords or []]
+
+
+def _created_abilities(spec: dict) -> list:
+    """A created object's abilities from its ``abilities``, else its ``keywords``.
+
+    A dict stays as it is. A string with no colon is a keyword
+    (``'first_strike'``, ``'Crew 2'``). A string with a colon is ability text
+    (``'{2}, Sacrifice: Draw a card.'``), kept as ``{'text': ...}`` so that
+    ``has_ability`` never meets a bare string.
+    """
+    abilities = [
+        ({'text': a} if ':' in a else {'keyword': a.lower()}) if isinstance(a, str) else a
+        for a in spec.get('abilities') or []
+    ]
+    return abilities or _keyword_abilities(spec.get('keywords'))
+
+
+def _token_spec(payload: dict):
+    """Where a CREATE_TOKEN payload keeps the token's characteristics.
+
+    ``token``, else ``token_data``, else the payload's own keys when it names
+    the token (``name`` or ``power``). ``controller``, ``count`` and
+    ``tapped`` are read from the payload itself in every shape.
+    """
+    if 'token' in payload:
+        return payload['token']
+    if 'token_data' in payload:
+        return payload['token_data']
+    if 'name' in payload or 'power' in payload:
+        return payload
+    return {}
+
+
+def _apply_keyword_states(obj_state, abilities: list) -> None:
+    """Set the HS state flags a created object's keyword abilities imply."""
+    keywords = {
+        a.get('keyword', '').lower()
+        for a in abilities
+        if isinstance(a, dict) and a.get('keyword')
+    }
+    if 'divine_shield' in keywords:
+        obj_state.divine_shield = True
+    if 'stealth' in keywords:
+        obj_state.stealth = True
+    if 'windfury' in keywords:
+        obj_state.windfury = True
+    if 'frozen' in keywords:
+        obj_state.frozen = True
+    if 'charge' in keywords:
+        obj_state.summoning_sickness = False
 
 
 def _handle_object_created(event: Event, state: GameState):
@@ -121,10 +179,7 @@ def _handle_object_created(event: Event, state: GameState):
             et = event.payload['except_types']
             characteristics.types = set(et) if et is not None else set()
         if 'except_keywords' in event.payload:
-            new_keywords = event.payload['except_keywords'] or []
-            characteristics.abilities = [
-                {'keyword': str(k).lower()} for k in new_keywords
-            ]
+            characteristics.abilities = _keyword_abilities(event.payload['except_keywords'])
 
         name = (
             event.payload.get('except_name')
@@ -163,15 +218,6 @@ def _handle_object_created(event: Event, state: GameState):
         if isinstance(colors, list):
             colors = set(colors)
 
-        # Abilities/keywords (best-effort). Many callers use `keywords=[...]`.
-        abilities = event.payload.get('abilities', [])
-        if isinstance(abilities, list) and abilities and not isinstance(abilities[0], dict):
-            abilities = []
-
-        keywords = event.payload.get('keywords', [])
-        if keywords and not abilities:
-            abilities = [{'keyword': str(kw).lower()} for kw in keywords]
-
         characteristics = Characteristics(
             types=types,
             subtypes=subtypes,
@@ -179,11 +225,13 @@ def _handle_object_created(event: Event, state: GameState):
             colors=colors,
             power=event.payload.get('power'),
             toughness=event.payload.get('toughness'),
-            abilities=abilities or []
+            abilities=_created_abilities(event.payload),
         )
         name = event.payload.get('name', 'Token')
-        is_token = bool(event.payload.get('is_token') or event.payload.get('token'))
         inherited_card_def = event.payload.get('card_def')
+        is_token = bool(event.payload.get('is_token') or event.payload.get('token')
+                        # Every Magic card has a definition: what is made without one is a token.
+                        or (state.game_mode == 'mtg' and inherited_card_def is None and zone_type == ZoneType.BATTLEFIELD))
 
     enters_tapped = bool(event.payload.get('tapped', False))
     enters_face_down = bool(event.payload.get('face_down', False))
@@ -212,22 +260,7 @@ def _handle_object_created(event: Event, state: GameState):
         if _default_depth is not None:
             obj_state.depth_band = _default_depth
 
-    # Apply keyword states from abilities (mirror make_minion behavior)
-    obj_keywords = {
-        a.get('keyword', '').lower()
-        for a in characteristics.abilities
-        if isinstance(a, dict) and a.get('keyword')
-    }
-    if 'divine_shield' in obj_keywords:
-        obj_state.divine_shield = True
-    if 'stealth' in obj_keywords:
-        obj_state.stealth = True
-    if 'windfury' in obj_keywords:
-        obj_state.windfury = True
-    if 'frozen' in obj_keywords:
-        obj_state.frozen = True
-    if 'charge' in obj_keywords:
-        obj_state.summoning_sickness = False
+    _apply_keyword_states(obj_state, characteristics.abilities)
 
     created = GameObject(
         id=obj_id,
@@ -250,18 +283,8 @@ def _handle_object_created(event: Event, state: GameState):
     # see a vanilla 2/2 even on the same tick. We import lazily to avoid the
     # interceptor-helpers -> pipeline.zone circular import.
     if enters_face_down and zone_type == ZoneType.BATTLEFIELD:
-        try:
-            from src.cards.interceptor_helpers import _face_down_query_interceptors
-            face_down_interceptors = _face_down_query_interceptors(created)
-            for interceptor in face_down_interceptors:
-                interceptor.timestamp = state.next_timestamp()
-                state.interceptors[interceptor.id] = interceptor
-                created.interceptor_ids.append(interceptor.id)
-        except Exception:
-            # Don't break OBJECT_CREATED if helpers aren't loadable in this
-            # context (e.g. early bootstrapping). Card-side scripts can still
-            # call make_face_down_setup() directly.
-            pass
+        from src.cards.interceptor_helpers import _face_down_query_interceptors
+        register_abilities(created, state, lambda obj, _state: _face_down_query_interceptors(obj))
 
     # Add to zone list if we can resolve a key.
     zone_key = None
@@ -272,6 +295,10 @@ def _handle_object_created(event: Event, state: GameState):
 
     if zone_key in state.zones:
         state.zones[zone_key].objects.append(obj_id)
+
+    if created.state.is_token and created.card_def is None and state.game_mode == 'mtg':
+        from src.cards.interceptor_helpers import give_token_its_rules
+        give_token_its_rules(created, state)
 
     # Optional attachment support (Auras/Equipment tokens, etc.)
     attach_to = event.payload.get('attach_to') or event.payload.get('attached_to')
@@ -293,19 +320,39 @@ def _handle_object_created(event: Event, state: GameState):
         and inherited_card_def is not None
         and getattr(inherited_card_def, 'setup_interceptors', None)
     ):
-        try:
-            new_interceptors = inherited_card_def.setup_interceptors(created, state) or []
-            for interceptor in new_interceptors:
-                interceptor.timestamp = state.next_timestamp()
-                state.interceptors[interceptor.id] = interceptor
-                created.interceptor_ids.append(interceptor.id)
-        except Exception:
-            # Defensive: never let a card's setup_interceptors break OBJECT_CREATED.
-            pass
+        register_abilities(created, state, inherited_card_def.setup_interceptors)
 
     # Surface created id/zone for downstream triggers/tests.
     event.payload['object_id'] = obj_id
     event.payload['to_zone_type'] = zone_type
+
+
+def _run_graveyard_setup(obj, state: GameState) -> None:
+    """Register the abilities a card has in the graveyard.
+
+    Cards with abilities activatable while in the graveyard (Reassembling
+    Skeleton's "{1}{B}: Return this card from your graveyard ...") declare them
+    via card_def.setup_in_graveyard. Every way into the graveyard runs it:
+    ZONE_CHANGE, OBJECT_DESTROYED and SACRIFICE. Abilities are registered on
+    obj.state.activated_abilities and discovered by priority.
+    """
+    gy_setup = getattr(obj.card_def, 'setup_in_graveyard', None) if obj.card_def else None
+    if not callable(gy_setup):
+        return
+    register_abilities(obj, state, gy_setup)
+
+
+def _board_index(objects: list[str], controller: Optional[str], slot: int, state: GameState) -> int:
+    """Where in ``objects`` a minion goes to be its controller's ``slot``-th minion
+    (0 is the left end); past the last minion it goes to the end."""
+    seen = 0
+    for index, oid in enumerate(objects):
+        other = state.objects.get(oid)
+        if other is not None and other.controller == controller and CardType.MINION in other.characteristics.types:
+            if seen == slot:
+                return index
+            seen += 1
+    return len(objects)
 
 
 def _handle_zone_change(event: Event, state: GameState):
@@ -425,10 +472,16 @@ def _handle_zone_change(event: Event, state: GameState):
                     obj.entered_zone_at = state.timestamp
                     return
 
-    # Add to new zone
+    # Add to new zone: at the end, or, for a minion entering the battlefield
+    # with a ``slot`` (Hearthstone's place on the board), before its
+    # controller's slot-th minion.
     if to_zone and to_zone in state.zones:
         zone = state.zones[to_zone]
-        zone.objects.append(object_id)
+        slot = event.payload.get('slot')
+        if to_zone_type == ZoneType.BATTLEFIELD and isinstance(slot, int) and not isinstance(slot, bool):
+            zone.objects.insert(_board_index(zone.objects, obj.controller, slot, state), object_id)
+        else:
+            zone.objects.append(object_id)
 
     # Update object's zone
     if to_zone_type is not None:
@@ -482,25 +535,10 @@ def _handle_zone_change(event: Event, state: GameState):
     if to_zone_type == ZoneType.BATTLEFIELD and obj.card_def:
         if obj.card_def.setup_interceptors and not obj.interceptor_ids:
             # Run setup with the current object state (post-type-changes)
-            new_interceptors = obj.card_def.setup_interceptors(obj, state) or []
-            for interceptor in new_interceptors:
-                interceptor.timestamp = state.next_timestamp()
-                state.interceptors[interceptor.id] = interceptor
-                obj.interceptor_ids.append(interceptor.id)
+            register_abilities(obj, state, obj.card_def.setup_interceptors)
 
-    # Phase: graveyard-zone setup. Cards with abilities activatable while in
-    # the graveyard (e.g. Goldmeadow Nomad's "{W}, Exile this from graveyard:
-    # ..." ability) declare them via card_def.setup_in_graveyard. The hook
-    # runs on entry to the graveyard zone; abilities should be registered on
-    # obj.state.activated_abilities and discovered by priority.
-    if to_zone_type == ZoneType.GRAVEYARD and obj.card_def:
-        gy_setup = getattr(obj.card_def, 'setup_in_graveyard', None)
-        if callable(gy_setup):
-            new_interceptors = gy_setup(obj, state) or []
-            for interceptor in new_interceptors:
-                interceptor.timestamp = state.next_timestamp()
-                state.interceptors[interceptor.id] = interceptor
-                obj.interceptor_ids.append(interceptor.id)
+    if to_zone_type == ZoneType.GRAVEYARD:
+        _run_graveyard_setup(obj, state)
 
     # Hand-zone setup (Cycling, Evoke, etc.). Runs when a card moves into the
     # hand zone (drawn, returned, etc.). Cards declare hand-only abilities
@@ -508,11 +546,7 @@ def _handle_zone_change(event: Event, state: GameState):
     if to_zone_type == ZoneType.HAND and obj.card_def:
         hand_setup = getattr(obj.card_def, 'setup_in_hand', None)
         if callable(hand_setup):
-            new_interceptors = hand_setup(obj, state) or []
-            for interceptor in new_interceptors:
-                interceptor.timestamp = state.next_timestamp()
-                state.interceptors[interceptor.id] = interceptor
-                obj.interceptor_ids.append(interceptor.id)
+            register_abilities(obj, state, hand_setup)
 
 
 def _handle_tap(event: Event, state: GameState):
@@ -543,6 +577,7 @@ def _handle_object_destroyed(event: Event, state: GameState):
 
     obj = state.objects[object_id]
     owner_id = obj.owner
+    from_zone_type = obj.zone
     exile_on_leave = bool(getattr(getattr(obj, "state", None), "_exile_on_leave_battlefield", False))
 
     # Remove from any zone that currently references it (robust).
@@ -561,6 +596,8 @@ def _handle_object_destroyed(event: Event, state: GameState):
 
     obj.zone = dest_type
     obj.entered_zone_at = state.timestamp
+    if dest_type == ZoneType.GRAVEYARD and from_zone_type != ZoneType.GRAVEYARD:
+        _run_graveyard_setup(obj, state)
 
     # Mode-specific weapon cleanup (HS clears player.weapon_*). Default no-op.
     from ...mode_adapter import get_mode_adapter
@@ -614,6 +651,8 @@ def _handle_sacrifice(event: Event, state: GameState):
 
     obj.zone = dest_type
     obj.entered_zone_at = state.timestamp
+    if dest_type == ZoneType.GRAVEYARD:
+        _run_graveyard_setup(obj, state)
 
 
 def _handle_create_token(event: Event, state: GameState):
@@ -624,22 +663,28 @@ def _handle_create_token(event: Event, state: GameState):
 
     Payload:
         controller: Player ID who controls the token
-        token: dict with token characteristics:
+        token: dict with token characteristics (else ``token_data``, else
+        the payload's own keys; see ``_token_spec``):
             - name: str
             - power: int
             - toughness: int
             - types: set[CardType] (optional, defaults to {CREATURE})
-            - subtypes: set[str] (optional)
+            - subtypes, supertypes: set[str] (optional)
             - colors: set[Color] (optional)
             - text: str (optional)
-            - abilities: list[dict] (optional, for keywords like flying, haste)
+            - abilities: list of dicts or strings (optional; see
+              ``_created_abilities``)
+            - keywords: list[str] | set[str] (optional; used when abilities
+              is absent, converted into abilities=[{'keyword': ...}])
+            - card_def: CardDefinition (optional; the token is a copy of
+              that card, and gets it as its ``card_def``)
         count: int (optional, defaults to 1)
         tapped: bool (optional, whether token enters tapped)
     """
     from ...types import new_id, GameObject, Characteristics, ObjectState
 
     controller_id = event.payload.get('controller')
-    token_data = event.payload.get('token', {})
+    token_data = _token_spec(event.payload)
     count = event.payload.get('count', 1)
     enters_tapped = event.payload.get('tapped', False)
 
@@ -675,6 +720,10 @@ def _handle_create_token(event: Event, state: GameState):
         if isinstance(subtypes, list):
             subtypes = set(subtypes)
 
+        supertypes = token_data.get('supertypes', set())
+        if isinstance(supertypes, list):
+            supertypes = set(supertypes)
+
         colors = token_data.get('colors', set())
         if isinstance(colors, list):
             colors = set(colors)
@@ -682,10 +731,11 @@ def _handle_create_token(event: Event, state: GameState):
         characteristics = Characteristics(
             types=types,
             subtypes=subtypes,
+            supertypes=supertypes,
             colors=colors,
             power=token_data.get('power'),
             toughness=token_data.get('toughness'),
-            abilities=token_data.get('abilities', [])
+            abilities=_created_abilities(token_data),
         )
 
         # Create the token object
@@ -696,22 +746,7 @@ def _handle_create_token(event: Event, state: GameState):
             summoning_sickness=True  # Tokens can't attack the turn they're created
         )
 
-        # Apply keyword states from abilities (mirror make_minion behavior)
-        token_keywords = {
-            a.get('keyword', '').lower()
-            for a in characteristics.abilities
-            if isinstance(a, dict) and a.get('keyword')
-        }
-        if 'divine_shield' in token_keywords:
-            token_state.divine_shield = True
-        if 'stealth' in token_keywords:
-            token_state.stealth = True
-        if 'windfury' in token_keywords:
-            token_state.windfury = True
-        if 'frozen' in token_keywords:
-            token_state.frozen = True
-        if 'charge' in token_keywords:
-            token_state.summoning_sickness = False
+        _apply_keyword_states(token_state, characteristics.abilities)
 
         token = GameObject(
             id=obj_id,
@@ -723,6 +758,7 @@ def _handle_create_token(event: Event, state: GameState):
             state=token_state,
             created_at=state.next_timestamp(),
             entered_zone_at=state.timestamp,
+            card_def=token_data.get('card_def'),
             _state_ref=state,
         )
 
@@ -738,11 +774,10 @@ def _handle_create_token(event: Event, state: GameState):
         # Run setup_interceptors if provided in token payload
         setup_fn = token_data.get('setup_interceptors')
         if setup_fn:
-            interceptors = setup_fn(token, state)
-            for interceptor in (interceptors or []):
-                interceptor.timestamp = state.next_timestamp()
-                state.interceptors[interceptor.id] = interceptor
-                token.interceptor_ids.append(interceptor.id)
+            register_abilities(token, state, setup_fn)
+        elif token.card_def is None and state.game_mode == 'mtg':
+            from src.cards.interceptor_helpers import give_token_its_rules
+            give_token_its_rules(token, state)
 
     # Make created token IDs available to REACT interceptors on this event.
     if created_ids:
@@ -790,29 +825,31 @@ def _handle_exile(event: Event, state: GameState):
         obj.entered_zone_at = state.timestamp
 
 
-def _handle_return_to_hand(event: Event, state: GameState):
+def _handle_return_to_hand(event: Event, state: GameState) -> Optional[Event]:
     """
-    Handle RETURN_TO_HAND / BOUNCE event.
+    Handle RETURN_TO_HAND / BOUNCE: the ZONE_CHANGE that moves an object from
+    its current zone (usually the battlefield) to its owner's hand.
 
-    Moves an object from its current zone (usually battlefield) to its owner's hand.
+    The move is returned, not made here, so the pipeline processes it in the
+    same emit like any other ZONE_CHANGE: its interceptors hear it (a cost
+    aura's remover, a leave-the-battlefield trigger) and the object's
+    battlefield interceptors are cleaned up after it.
     Payload:
         object_id: The ID of the object to return
     """
     obj_id = event.payload.get('object_id')
     if not obj_id or obj_id not in state.objects:
-        return
+        return None
 
     obj = state.objects[obj_id]
-    from_zone_type = obj.zone or ZoneType.BATTLEFIELD
-
-    # Delegate to the zone change handler
-    zone_event = Event(
+    return Event(
         type=EventType.ZONE_CHANGE,
         payload={
             'object_id': obj_id,
-            'from_zone_type': from_zone_type,
+            'from_zone_type': obj.zone,
             'to_zone_type': ZoneType.HAND,
+            'to_zone': f"hand_{obj.owner}",
         },
-        source=event.source
+        source=event.source,
+        controller=event.controller,
     )
-    _handle_zone_change(zone_event, state)

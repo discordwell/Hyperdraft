@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Build, Kit } from './kit.ts';
 import { Piece, coat, ink, pool, sides, white } from './kit.ts';
+import { RING } from './foe-acts.ts';
 
 const { PI, sin, cos } = Math;
 const red = coat(0xbf173b, .09, .13), wine = 0x690f32, jet = 0x17152b;
@@ -86,13 +87,35 @@ function face(kit: Kit, head: Piece) {
   });
 }
 
-function key(part: Piece, x: number, y: number, z: number, tilt: number, size = 1) {
+function key(part: Piece, x: number, y: number, z: number, tilt: number, size = 1, color = gold) {
   function set(g: THREE.BufferGeometry) {
-    part.shape(gold, g.scale(size, size, size), x, y, z, tilt);
+    part.shape(color, g.scale(size, size, size), x, y, z, tilt);
   }
   set(new THREE.TorusGeometry(2.05, .77, 6, 12));
   set(new THREE.CylinderGeometry(.85, .85, 9, 8).translate(0, -6, 0));
   for (const at of [-7.4, -10]) set(new THREE.BoxGeometry(3.1, 1.5, 1.4).translate(1, at, 0));
+}
+
+/**
+ * The keys on his ring (2026-12-22; mechanics/cage/ring.ts), each on a joint of its own where `at` puts the nth of them: it
+ * goes on as he plays a card that stays at work, and glows once he has turned it.
+ */
+function ringOfKeys(kit: Kit, ring: Piece, size: number, at: (n: number) => readonly [x: number, y: number, tilt: number]) {
+  for (const n of RING) {
+    const [x, y, tilt] = at(n);
+    const [hung, lit] = [gold, light].map((color, i) => {
+      const on = kit.joint(ring, x, y);
+      key(on, 0, 0, 0, tilt, size * (1 + .3 * i), color);
+      return on;
+    }) as [Piece, Piece];
+    kit.move(t => {
+      const turned = kit.wears(`lit_${n}`, t), on = kit.wears(`key_${n}`, t);
+      for (const [piece, k] of [[hung, on * (1 - turned)], [lit, turned]] as const) {
+        piece.visible = k > .01;
+        piece.scale.setScalar(Math.max(.01, k));
+      }
+    });
+  }
 }
 
 function uniform(kit: Kit, suit: Piece) {
@@ -130,8 +153,12 @@ function uniform(kit: Kit, suit: Piece) {
   }
   const keys = joint(suit, 11, 2, 8);
   suit.ball(brass, 10.5, 2, 5, 2.1, 2.1, 4.2);
-  keys.ring(gold, 0, -5, 0, 5.6, 1.1);
-  for (let i = -1; i <= 1; i++) key(keys, 4.2 * i, -11 + 2.3 * i * i, 1, i * .38, 1.14 - .18 * i);
+  keys.ring(gold, 0, -8, 0, 8, 1.3);
+  ringOfKeys(kit, keys, 1.9, n => {
+    // The first hangs straight down, and the rest to either side of it by turns.
+    const angle = .5 * (n % 2 ? (1 - n) / 2 : n / 2);
+    return [8 * sin(angle), -8 - 8 * cos(angle), angle];
+  });
   move((t, a, h) => {
     keys.rotation.set(-.15 - .16 * sin(t * 2), .62 * sin(t * 2.4), .16 + .15 * cos(t * 2.8) - .47 * a + h);
   });
@@ -196,7 +223,9 @@ function doorway(kit: Kit) {
   leaf.box(brass, 29, 52, 2.5, 6, 17, 1.5);
   leaf.ball(gold, 29, 54, 6, 3.5);
   kit.move((t, a, h) => {
-    leaf.rotation.y = -.63 - 1.46 * a + .18 * h;
+    // Before his next move (foe-acts.ts `DOORMAN_READY`): the door held for him, flapping, or pulled to and straining.
+    const flap = kit.stands('flaps', t) * (1 - a), shut = kit.stands('winds', t) * (1 - a), held = kit.stands('bows', t) * (1 - a);
+    leaf.rotation.y = -.63 - 1.46 * a + .18 * h - .55 * held - .62 * flap * (.5 + .5 * sin(t * 9)) + shut * (.55 + .035 * sin(t * 34));
     frame.position.x = -65 + a * 6;
     eye.scale.y = (.03 + .97 * a) / frame.scale.y;
     eye.position.x = -2.1 - 1.3 * a;
@@ -256,7 +285,7 @@ const doorman: Build = kit => {
   const left = new THREE.Vector3(-1, 0, 0), v = new THREE.Vector3();
   move((t, a, h) => {
     body.rotation.x = body.rotation.z = 0;
-    const bow = Math.max(0, sin(1.2 * t)) ** 4 * (1 - a);
+    const bow = Math.max(Math.max(0, sin(1.2 * t)) ** 4, 1.35 * kit.stands('bows', t)) * (1 - a) * (1 - kit.stands('winds', t));
     const check = Math.max(0, sin(t * 1.53 - .21)) ** 6 * (1 - a);
     suit.rotation.set(.18 * bow + .15 * a, -.15 * bow, .085 * bow + .26 * a - .19 * h);
     head.rotation.set(.07 * bow - .19 * h, -.06 - .58 * check - .17 * a, -.04 + .11 * check + .04 * cos(t * 2));
@@ -396,10 +425,11 @@ function bubbles(kit: Kit, skin: Skin, mass: Piece) {
 function haloOfKeys(kit: Kit, mass: Piece) {
   const halo = kit.joint(mass, 0, 100, -9);
   halo.ring(gold, 0, 0, 0, 28, 1.9);
-  for (let i = -3; i <= 3; i++) {
-    const angle = .395 * i;
-    key(halo, 28 * sin(angle), 28 * cos(angle), 0, PI - angle, i % 2 ? 1.4 : 1.75);
-  }
+  ringOfKeys(kit, halo, 1.75, n => {
+    // From the side toward the Beast round over his hat, so the first he turns are clear of the signs over his head.
+    const angle = .395 * (n - 4);
+    return [28 * sin(angle), 28 * cos(angle), PI - angle];
+  });
   kit.move((t, a, h) => {
     halo.rotation.set(.12, .13, .09 * sin(t) - .48 * a + .38 * h);
   });
@@ -423,10 +453,15 @@ function littleDoor(kit: Kit, skin: Skin) {
   lock(door, jet, 7, 5, 2.4, 2.35);
   door.ball(gold, 11.5, -3, 2, 1.6);
   kit.move((t, a, h) => {
-    const open = .5 + .5 * cos(t * 1.94);
-    door.rotation.y = -2.38 * (open + (1 - open) * a) * (1 - h);
-    frame.position.y = 31 + 2.2 * sin(t * 2.6 - .7) - 5 * h;
-    frame.position.z = 39 + 3.1 * sin(t * 2 + .3) + a * 2 - 4 * h;
+    // Wide open and out in front for whoever comes in next, or clapped shut before every door swings (foe-acts.ts `DOORMAN_READY`).
+    const lets = kit.stands('opens', t) * (1 - a), shut = kit.stands('winds', t) * (1 - a);
+    const idle = .5 + .5 * cos(t * 1.94);
+    const open = (idle + (1 - idle) * lets) * (1 - shut);
+    door.rotation.y = -2.38 * (open + (1 - open) * a) * (1 - h) - .16 * shut * (.5 + .5 * sin(t * 27)) - .2 * lets * sin(t * 3);
+    frame.scale.setScalar(1 + .55 * lets + .12 * shut);
+    frame.rotation.z = .16 * (1 - lets);
+    frame.position.y = 31 + 2.2 * sin(t * 2.6 - .7) - 5 * h + 5 * lets;
+    frame.position.z = 39 + 3.1 * sin(t * 2 + .3) + a * 2 - 4 * h + 6 * lets;
   });
 }
 
@@ -478,10 +513,14 @@ function reaching(kit: Kit, skin: Skin) {
   third.scale.setScalar(1.06);
   glove(third, -1);
   move((t, attack, h) => {
-    const a = attack * (2 - attack);
-    high.position.set(-11 - 25 * a, 57 + 37 * a - 19 * h, -7);
+    // All three gloves are up before Past, Present, Future, each on its own beat, and drawn in before every door swings.
+    const up = kit.stands('reaches', t) * (.62 + .07 * sin(t * 4)), back = kit.stands('winds', t) * -.34;
+    const a = Math.max(attack * (2 - attack), up) + back * (1 - attack);
+    // One glove cupped at his mouth, for a call, while the bell is up.
+    const calls = kit.stands('rings', t) * (1 - attack);
+    high.position.set(-11 - 25 * a + 15 * calls, 57 + 37 * a - 19 * h + 7 * calls, -7 + 24 * calls);
     high.rotation.z = .09 * sin(t * 1.8) + .45 * a - .18 * h;
-    first.rotation.z = .47 + .48 * a + .18 * cos(t * 2.4);
+    first.rotation.z = .47 + .48 * a + .18 * cos(t * 2.4) * (1 - calls) - .95 * calls;
     middle.position.set(-18 - 19 * a, 30 + 57.5 * a - 6 * h, 4);
     middle.rotation.z = -.11 + .1 * sin(t * 1.8 + 1) + .61 * a;
     second.rotation.z = .22 + .85 * a + .25 * sin(t * 2);
@@ -573,10 +612,13 @@ const unlocked: Build = kit => {
     const a = attack * (2 - attack);
     body.rotation.x = body.rotation.z = 0;
     spare.rotation.z = .58 + .17 * sin(t * 2.6) - .55 * a + .38 * h;
-    chime.rotation.z = .06 * sin(t * 2) + .38 * a - .18 * h;
+    // Before somebody is called in: the bell held up at the top of its swing, its mouth to the gate.
+    const ring = kit.stands('rings', t) * (1 - a);
+    chime.position.y = 42 + 9 * ring;
+    chime.rotation.z = .06 * sin(t * 2) + .38 * a - .18 * h + ring * (.1 + .05 * sin(t * 7));
     drip.rotation.z = -.76 * chime.rotation.z;
     drip.scale.y = 1 + .13 * cos(t * 2.7);
-    bell.rotation.z = -.24 - .16 * cos(t * 2) - 1.22 * a + .47 * h;
+    bell.rotation.z = -.24 - .16 * cos(t * 2) - 1.22 * a + .47 * h + ring * (2.3 + .22 * sin(t * 7 + 1));
     swell.rotation.z = .057 * sin(t * 1.4) + a * .36 - h * .15;
     swell.position.x = -7 * a;
     swell.scale.y = 1 + .035 * sin(t * 2) + a * .114 - h * .34;

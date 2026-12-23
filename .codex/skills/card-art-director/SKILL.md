@@ -16,7 +16,6 @@ Follow `$imagegen` whenever this skill reaches actual raster image generation or
 Before creating prompts or images, inspect the target set and any existing art manifest.
 
 - SCP example manifest: `frontend/public/scp_art_manifest.json`
-- SCP manifest exporter: `scripts/art/scp_art_manifest.py`
 - SCP set source: `src/cards/scp/`
 - MTG art packet reference: `references/mtg-art-direction.md`
 - SCP defaults: `references/scp-art-direction.md`
@@ -30,7 +29,7 @@ If the set has no manifest, create or ask for a manifest with a top-level `cards
 3. **Write a compact set style packet.** Include core fantasy, recurring motifs, palette ranges, materials, camera rules, subject rules, and a negative list. Add explicit variety rules so not every card shares the same camera angle, lighting, setting, or pose.
 4. **Generate 12 style explorations.** Use square 1024x1024 explorations that sample different subjects, compositions, and moods from the set style packet. Save the run notes beside the images.
 5. **Choose 3 style references.** Select the strongest three that together cover the set's range. Record why each was chosen and what traits later prompts should borrow.
-6. **Split the manifest.** Run `scripts/split_manifest.py` to create 6 even slices. Do not hand-edit slice membership unless the user asks for a thematic split.
+6. **Split the manifest.** Run `.codex/skills/card-art-director/scripts/split_manifest.py` to create 6 even slices. Do not hand-edit slice membership unless the user asks for a thematic split.
 7. **Coordinate 6 subagents.** The user has explicitly requested 6 subagents for this workflow. Before spawning more than 5 agents in one command, follow this repo's `AGENTS.md` preference and ask whether to use `model: "sonnet"` to reduce cost/latency. Assign each subagent exactly one slice and tell it that other agents own other slices.
 8. **Generate per-card packets.** Each subagent writes one card-level art packet per card: setting/faction, card type, location, action, focus, mood, artist-reference traits, final prompt, target path, and QA notes.
 9. **Generate and save images.** Use `$imagegen` built-in mode by default. Generate one distinct 1024x1024 image per card, then move/copy the final PNG to the manifest `target_path`. Do not overwrite existing images unless the user requested replacement.

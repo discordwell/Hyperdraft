@@ -5,17 +5,12 @@ API endpoints for deck building, card search, and deck management.
 """
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 
-from src.cards import ALL_CARDS
-from src.cards.set_registry import (
-    SETS, get_set_info, get_cards_in_set, get_all_sets,
-    get_rarity_breakdown, get_sets_for_card
-)
 from src.decks.deck import validate_deck, Deck, DeckEntry
 from src.engine.types import CardType, Color
-from ..services.deck_storage import deck_storage
+from ..services.deck_storage import deck_storage, is_deck_id
 from ..services import game_registry as gr
 from ..models import CardDefinitionData
 
@@ -65,6 +60,13 @@ class SaveDeckRequest(BaseModel):
     mainboard: list[DeckEntryData]
     sideboard: list[DeckEntryData] = Field(default_factory=list)
     format: str = Field(default="Standard")
+
+    @field_validator("deck_id")
+    @classmethod
+    def _a_deck_s_id(cls, deck_id: Optional[str]) -> Optional[str]:
+        if deck_id is not None and not is_deck_id(deck_id):
+            raise ValueError("not a deck's id")
+        return deck_id
 
 
 class DeckResponse(BaseModel):
@@ -705,6 +707,8 @@ async def list_sets(
     Optionally filter by set type (standard, universes_beyond, custom).
     Sets are sorted by release date (newest first).
     """
+    from src.cards.set_registry import get_all_sets
+
     sets = get_all_sets(set_type)
 
     return SetListResponse(
@@ -729,6 +733,8 @@ async def get_set_details(set_code: str) -> SetDetailResponse:
 
     Includes rarity breakdown.
     """
+    from src.cards.set_registry import get_rarity_breakdown, get_set_info
+
     set_info = get_set_info(set_code)
     if not set_info:
         raise HTTPException(status_code=404, detail=f"Set '{set_code}' not found")
@@ -753,6 +759,8 @@ async def search_set_cards(set_code: str, request: SetCardSearchRequest) -> SetC
     Supports filtering by type, color, rarity, CMC, and text search.
     Supports sorting by name, cmc, rarity, color, type, or power.
     """
+    from src.cards.set_registry import get_cards_in_set, get_set_info
+
     set_info = get_set_info(set_code)
     if not set_info:
         raise HTTPException(status_code=404, detail=f"Set '{set_code}' not found")

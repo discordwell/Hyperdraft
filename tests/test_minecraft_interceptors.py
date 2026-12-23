@@ -24,6 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.engine.types import CardType, Event, EventType, GameState, ZoneType
 from src.engine.game import Game
+from src.engine import minecraft as mc
+from src.engine.queries import get_power
 from src.cards.minecraft import MINECRAFT_CARDS
 
 
@@ -32,8 +34,6 @@ from src.cards.minecraft import MINECRAFT_CARDS
 # ---------------------------------------------------------------------------
 
 SKIPPED_CARDS = {
-    # on_play effects that mutate state only (no events emitted by design)
-    "Enchanting Table":    "on_play mutates weapon.mc_attack in-place; returns [] by design",
     # Conditional on opponent grid/mobs being non-empty — returns [] in empty state
     "Warden":              "on_play hits enemy mobs — returns [] when opp battlefield is empty",
     "Entity 303":          "on_play hits enemy grid — returns [] when opp grid is empty",
@@ -53,8 +53,6 @@ SKIPPED_CARDS = {
     "Inkmoth Surge":       "on_play needs target mob and target_id — returns [] without one",
     "Possession":          "on_play needs a target enemy mob with ≤2 HP — returns [] without target",
     "Drag to the Dark":    "on_play needs a target with ≤3 HP — returns [] without target",
-    "Fog Roll":            "on_play grants keyword to target — mutates in-place, returns [] by design",
-    "Bloodmoon Ritual":    "on_play grants aerial to target — mutates in-place, returns [] by design",
     "Skinwalker, Wearer of Faces": "on_play needs a target enemy mob — returns [] without one",
     "The Mimicer":         "on_play needs a target enemy mob — returns [] without one",
     # These damage/destroy based on opponents — return [] with no opponent
@@ -94,14 +92,12 @@ SKIPPED_CARDS = {
     "Herobrine, World's Eye": "on_play destroys target mob — returns [] without target",
     # Putrefy needs a target mob
     "Putrefy":             "on_play destroys target mob — returns [] without target",
-    # Disfigure: returns [] with no opponent and no target
-    "Disfigure":           "on_play damages frontmost or avatar — returns [] with no opponent",
-    # Voltage Surge: same
-    "Voltage Surge":       "on_play damages frontmost or avatar — returns [] with no opponent",
-    # Wither Skull: same
-    "Wither Skull":        "on_play damages frontmost or avatar — returns [] with no opponent",
-    # TNT Blast: same
-    "TNT Blast":           "on_play damages frontmost or target — returns [] with no opponent",
+    # Disfigure, Voltage Surge, Wither Skull, TNT Blast: deal their damage to
+    #   the target the play names
+    "Disfigure":           "on_play damages the named target — returns [] with no target",
+    "Voltage Surge":       "on_play damages the named target — returns [] with no target",
+    "Wither Skull":        "on_play damages the named target — returns [] with no target",
+    "TNT Blast":           "on_play damages the named target — returns [] with no target",
     # Creeper Ambush: token summon (has an opponent requirement in targeting fallback,
     #   but the token itself is unconditional — we DO test this one)
 }
@@ -1271,6 +1267,57 @@ def test_card_whispering_wraith_on_block():
     assert len(events) > 0, "Whispering Wraith on_block returned no events"
     assert any(e.type == EventType.DAMAGE for e in events), \
         f"Expected DAMAGE, got {[e.type for e in events]}"
+
+
+# ─── played through mc.play_card: weapon enchant and keyword grants ────────
+
+def _stocked_game():
+    game, p1, p2 = _build_game()
+    p1.mc_materials.update({m: 10 for m in mc.MATERIALS})
+    return game, p1, p2
+
+
+def test_card_enchanting_table_play_raises_equipped_weapon():
+    """Enchanting Table: played with an Iron Sword equipped, a +1 PT_MODIFICATION
+    goes on the sword, and the avatar then hits for 4 + 1."""
+    game, p1, p2 = _stocked_game()
+    sword = _place_in_hand(game, p1.id, MINECRAFT_CARDS["Iron Sword"])
+    assert mc.play_card(game, p1.id, sword.id)[0]
+    table = _place_in_hand(game, p1.id, MINECRAFT_CARDS["Enchanting Table"])
+    ok, msg, events = mc.play_card(game, p1.id, table.id, cell={"x": 0, "y": 0})
+    assert ok, msg
+    assert any(
+        e.type == EventType.PT_MODIFICATION and e.payload["object_id"] == sword.id and e.payload["power_mod"] == 1
+        for e in events
+    ), f"Expected PT_MODIFICATION on the sword, got {[e.type for e in events]}"
+    assert get_power(sword, game.state) == 1
+    life = p2.life
+    assert mc.avatar_attack(game, p1.id, target_column=0)[0]
+    assert p2.life == life - 5
+
+
+def _play_keyword_grant(name, keyword):
+    game, p1, p2 = _stocked_game()
+    zombie = _place_in_hand(game, p1.id, MINECRAFT_CARDS["Zombie"])
+    assert mc.play_card(game, p1.id, zombie.id)[0]
+    card = _place_in_hand(game, p1.id, MINECRAFT_CARDS[name])
+    ok, msg, events = mc.play_card(game, p1.id, card.id, target_id=zombie.id)
+    assert ok, msg
+    assert any(
+        e.type == EventType.GRANT_KEYWORD and e.payload["object_id"] == zombie.id and e.payload["keyword"] == keyword
+        for e in events
+    ), f"Expected GRANT_KEYWORD {keyword} on the Zombie, got {[e.type for e in events]}"
+    assert keyword in mc.mc_keywords_of(zombie)
+
+
+def test_card_fog_roll_play_grants_climb():
+    """Fog Roll: played on your own Zombie, it gets Climb."""
+    _play_keyword_grant("Fog Roll", "climb")
+
+
+def test_card_bloodmoon_ritual_play_grants_aerial():
+    """Bloodmoon Ritual: played on your own Zombie, it gets Aerial."""
+    _play_keyword_grant("Bloodmoon Ritual", "aerial")
 
 
 # ---------------------------------------------------------------------------

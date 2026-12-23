@@ -56,7 +56,7 @@ from src.cards.hearthstone.priest import (
 )
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
@@ -407,7 +407,10 @@ class TestRagnaros:
         assert len(damage_8) == 1
 
     def test_ragnaros_single_enemy_always_hits(self):
-        """Ragnaros with single enemy: always hits it."""
+        """Ragnaros with one enemy minion fires once, for 8, at that minion or the enemy hero.
+
+        The enemy hero is also a random enemy, so the minion is not the only target.
+        """
         game, p1, p2 = new_hs_game()
         yeti = make_obj(game, CHILLWIND_YETI, p2)
         rag = make_obj(game, RAGNAROS, p1)
@@ -418,11 +421,12 @@ class TestRagnaros:
             source='test'
         ))
 
-        # Should hit the yeti (only target)
-        damage_events = [e for e in game.state.event_log if e.type == EventType.DAMAGE and e.payload.get('target') == yeti.id]
+        damage_events = [e for e in game.state.event_log if e.type == EventType.DAMAGE and e.source == rag.id]
         assert len(damage_events) == 1, (
-            f"Ragnaros should hit single enemy exactly once, found {len(damage_events)} hits"
+            f"Ragnaros should fire exactly once, found {len(damage_events)} hits"
         )
+        assert damage_events[0].payload.get('amount') == 8
+        assert damage_events[0].payload.get('target') in (p2.hero_id, yeti.id)
 
     def test_ragnaros_cant_attack(self):
         """Ragnaros has Can't Attack (verify interceptor exists)."""
@@ -750,7 +754,8 @@ class TestNatPagle:
         # Test multiple turns
         draw_count = 0
         for seed in range(10):
-            random.seed(seed)
+            # Nat Pagle draws from the game's RNG (_get_rng), so seed that.
+            game.state._rng = random.Random(seed)
             game.state.event_log.clear()
 
             game.emit(Event(

@@ -125,11 +125,11 @@ export function stopsOpen(legal: readonly Legal<Shape>[]): Readonly<Record<strin
 
 /**
  * Each kind of the game's map drawn by a glyph of the template's, by what the chassis does there: a fight, a harder
- * fight, a rest, a study, the shop, a prize; the act's last fight and a stop hidden on purpose have their own.
+ * fight, a rest, a study, the shop, a prize, an event; the act's last fight and a stop hidden on purpose have their own.
  */
 export function mapGlyphs(): Readonly<Record<string, string>> {
   const kinds = game.content.map?.kinds ?? {};
-  const of = Object.entries(kinds).map(([k, d]) => [k, d.does.does === "fight" ? (d.does.tier === "elite" ? "elite" : "hit") : d.does.does === "fence" ? "gold" : d.does.does === "study" ? "upgrade" : d.does.does === "prize" ? "prize" : "rest"] as const);
+  const of = Object.entries(kinds).map(([k, d]) => [k, d.does.does === "fight" ? (d.does.tier === "elite" ? "elite" : "hit") : d.does.does === "fence" ? "gold" : d.does.does === "study" ? "upgrade" : d.does.does === "prize" ? "prize" : d.does.does === "event" ? "event" : "rest"] as const);
   return { ...Object.fromEntries(of), [LAST_STOP]: "last", [UNKNOWN_STOP]: "unknown" };
 }
 
