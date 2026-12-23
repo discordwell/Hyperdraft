@@ -279,7 +279,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turned: { turns: [[light(8), heavy(10), light(4)], [heavy(13), light(6), light(4)], [light(8), heavy(12), light(5)]], frenzy: true } },
   // ---- Act 3, the Bottom
   // Who strikes and who eats, turn about: what struck it last turn is worth half of what a fresh one is until it has eaten.
-  "a3-first-slime": { name: "Hagfish Knot", health: 110,
+  "a3-first-slime": { name: "Hagfish Knot", health: 104,
     own: { word: "slimes", says: "Its slime halves a striker's power until it eats." },
     turns: [[grow(1)], [light(9), light(5)], [eat(2), heavy(14), light(7), light(4)], [light(9), light(8), light(5)], [heavy(14, "through"), light(7), light(5)]],
     frenzy: [[light(8), heavy(13), light(6)]], grows: 2 },
@@ -315,10 +315,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [heavy(11), light(6)], [light(9), light(7), light(4)], [heavy(14), light(7), light(4)], [light(9), heavy(11), light(6)]],
     frenzy: [[light(9), heavy(12), light(6)]], grows: 2 },
   // Let nobody sink: guards thick enough to live, or none, where a thin one is what any other hunt wants there.
-  "a3-unfed": { name: "The One That Hasn't Eaten", health: 125,
+  "a3-unfed": { name: "The One That Hasn't Eaten", health: 115,
     own: { word: "feeds", each: 8, says: "Each of yours it sinks gives it 8 health back." },
-    turns: [[grow(1)], [heavy(10, "gape"), light(6), light(4)], [heavy(13, "gape"), light(7), light(5)], [heavy(11, "gape"), heavy(9, "gape"), light(6)], [heavy(15, "gape"), light(8), light(6)], [heavy(12, "gape"), heavy(10, "gape"), light(7)]],
-    frenzy: [[heavy(15, "gape"), light(8), light(6)]], grows: 2 },
+    turns: [[grow(1)], [heavy(9, "gape"), light(5), light(3)], [heavy(12, "gape"), light(6), light(4)], [heavy(10, "gape"), heavy(8, "gape"), light(5)], [heavy(14, "gape"), light(7), light(5)], [heavy(11, "gape"), heavy(9, "gape"), light(6)]],
+    frenzy: [[heavy(14, "gape"), light(7), light(5)]], grows: 2 },
   // Who is to be big: food for one or two of them, and the rest on guard. A floor of small ones cannot so much as touch it.
   "a3-spider": { name: "Long Legs", health: 100, how: "reach",
     own: { word: "tall", at: 4, says: "Nobody with less than 4 power can reach it." },
@@ -331,7 +331,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(12), light(9)], [heavy(17), light(8)]], grows: 2 },
   // How to stand seven turns, not how to win: few decks can take so much health off it in the time. It frenzies on its last
   // two, short of breath.
-  "a3-goosebeak": { name: "Goosebeak", health: 210,
+  "a3-goosebeak": { name: "Goosebeak", health: 240,
     own: { word: "breath", at: 7, says: "After turn 7 it must go up for air, and you win." },
     turns: [[grow(1)], [light(8), light(5)], [heavy(14), light(7)], [light(8), light(6), light(4)], [heavy(15), light(6), light(4)]],
     // Out of breath it strikes with all it has: a strike more on each, and the last turn is the worst there is.
