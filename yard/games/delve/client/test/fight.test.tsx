@@ -33,7 +33,7 @@ import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
-import { AWAY_LINE, LINE_LEAST, READ_SCALE, afterLine, foeLineHeld, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, refuser, waitingWords, watchAway } from "../fight.tsx";
+import { AWAY_LINE, LINE_LEAST, READ_SCALE, afterLine, foeLineHeld, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, openingSky, refuser, waitingWords, watchAway } from "../fight.tsx";
 import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { DragStore } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -1104,6 +1104,12 @@ describe("a fight's opening", () => {
                 expect(b.x, at).toBeGreaterThanOrEqual(0);
                 expect(b.x + b.w, at).toBeLessThanOrEqual(l.rim.x);
                 expect(b.px, at).toBeGreaterThanOrEqual(18);
+                // In the sky it is over every foe's marks, a row of them 40 px tall with their names on.
+                const sky = openingSky(l, o);
+                if (sky !== null) {
+                  expect(sky.y, at).toBeGreaterThanOrEqual(l.stage.y);
+                  for (const f of l.figures.slice(1)) expect(sky.y + sky.h, `${at}: ${f.id}'s marks`).toBeLessThanOrEqual(f.intent.y - 40);
+                }
                 // With a line at the room's foot it stands at the top, clear of it, or the line waits for it to go
                 // (2026-12-22, 1728 by 934: the first fight's line lay over "Wolves at the Door").
                 if (openingShares(l, o)) {
