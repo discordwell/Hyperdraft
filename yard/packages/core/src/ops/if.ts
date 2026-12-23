@@ -30,6 +30,8 @@ export const ifOp: OpModule<"if"> = {
       return otherwise === "" ? `Paired: ${then}` : `${otherwise}. Paired: ${then} instead`;
     }
     const cond = conditionText(tc, op.cond);
+    // In brackets after what it holds back, so that what the move does next is not read as part of the condition.
+    if (isThroughBlock(op.cond) && otherwise === "") return `${then} (${cond})`;
     // Nothing when it holds: the effect, then the condition turned round ("19 damage twice, unless the kit holds warmth").
     // It read "if X, ; otherwise, 19 damage twice" (T5 r1, ask T5-if-text: delve writes each kit piece so).
     if (then === "") return otherwise === "" ? "" : `${otherwise}, ${turned(cond)}`;

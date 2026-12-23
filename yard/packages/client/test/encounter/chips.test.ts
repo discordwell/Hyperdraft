@@ -68,6 +68,17 @@ describe("an intent's chips", () => {
     expect(chipsOf(e, "Pickpocket").map(look)).toEqual([{ family: "self", sym: "shield", times: null, n: "6", riders: [], byThen: null, faces: [] }]);
   });
 
+  it("shows a card the blow brings only if it gets through as landing, or struck out while your Block stops it", () => {
+    const palm = { part: "junk", card: "chalked_palm", name: "Chalked Palm", to: "discard", through: true } as const;
+    const hit = { part: "hit", how: "fist", hits: 1, perHit: 13, byThen: [] } as const;
+    const chalk = { action: actionId("chalk"), name: "Chalk Your Palm", text: "", hesitate: false, nothing: null };
+    const e = elite();
+    const ctx = { actor: e.enemies[0]!.statuses, you: e.statuses, meter: null, steps: [] };
+    const junk = (i: Partial<IntentView>) => intentChips({ ...chalk, parts: [hit], ...i }, ctx).filter((c) => c.sym === "junk").map((c) => [c.nothing, c.tip.line]);
+    expect(junk({ parts: [hit, palm] })).toEqual([[false, "If the blow gets through your Block, a Chalked Palm goes into your discard pile. It can't be played or spent."]]);
+    expect(junk({ stopped: [palm] })).toEqual([[true, "Your Block stops the blow, so no Chalked Palm goes into your discard pile."]]);
+  });
+
   // The words build's cold look (2026-12-09): the hit's math said Shaken was "25% less" while Shaken's own tooltip, the
   // wiki and rule 75 say a third less.
   it("counts a Shaken hitter's hit as a third less, in Shaken's own words", () => {

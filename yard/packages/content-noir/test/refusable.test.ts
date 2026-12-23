@@ -88,7 +88,7 @@ describe("whatever has a price can be left", () => {
     // Enough for the first blow and not for the second.
     const first = enemiesOf(at)[0]!.intent!.parts.find((x) => x.part === "hit")!;
     expect(palms(first.part === "hit" ? first.perHit : 0)).toEqual({ shown: [{ lands: 0, stopped: 1 }, { lands: 1, stopped: 0 }], deck: 1 });
-    expect(enemiesOf(at).map((e) => e.intent!.text)).toEqual([expect.stringContaining("if it gets through your Block, puts a Chalked Palm on top of your draw pile"), expect.stringContaining("if it gets through your Block, adds a Chalked Palm to your discard pile")]);
+    expect(enemiesOf(at).map((e) => e.intent!.text)).toEqual([expect.stringContaining("puts a Chalked Palm on top of your draw pile (if it gets through your Block) and gains 1 Grit"), expect.stringContaining("adds a Chalked Palm to your discard pile (if it gets through your Block)")]);
   });
 
   it("every caller takes a plain no, but one who comes to collect what was agreed", () => {
