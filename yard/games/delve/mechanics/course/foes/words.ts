@@ -88,6 +88,13 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} comes to ${at}.`;
     case "steps":
       return `${s.by === undefined ? "" : `${thing(s.by)} breaks a notch. `}${foe} steps onto ${at}: nothing there fires until he is felled.`;
+    // 2026-12-23, as asked, of The King's staff: "A loss she did not see coming is the one thing this must never be."
+    case "sets":
+      return `${foe}'s staff cracks ${at}. His next blow comes up through it, unless something stands there.`;
+    case "heaves":
+      return `${foe}'s blow comes up through ${at} at you${for_}, past your walls and your Guard.`;
+    case "holds":
+      return `${s.by === undefined ? "What stands there" : thing(s.by)} holds ${foe}'s blow${s.n === undefined ? "" : ` of ${s.n}`} off you.`;
     case "nears":
       return `${foe} runs on to ${at}.`;
     case "shakes":

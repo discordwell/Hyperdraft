@@ -48,24 +48,26 @@ import { whyMore } from "./things.tsx";
 import { MOUNTAIN } from "../bible/story.ts";
 import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
-import { look, portraitArt } from "./art.tsx";
+import { look } from "./art.tsx";
 import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
 import { KIT_FLAGS } from "../content/kit.ts";
 import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, useOpenRoom } from "./digon.tsx";
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { ActMap, HarderTag, OreTag, RunSection, Tag, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
+import { ActMap, HarderTag, OreTag, RunSection, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
 import { useOfferedNext } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
+import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
-import type { DelveObs, ForgePlace, GlyphName, Model, Msg, Next, OrePay, Raised, RunCounts, Shape } from "./shape.tsx";
-import { CONTROL, COUNTS, DRAWER, HOUSE_ART, VALUE, ZONE, actWord, keepsakeArt } from "./shape.tsx";
+import { ACTS } from "./skin/lastdig.ts";
+import type { DelveObs, ForgePlace, GlyphName, Model, Msg, Next, OrePay, Raised, Shape } from "./shape.tsx";
+import { CONTROL, DRAWER, HOUSE_ART, VALUE, ZONE, actWord, keepsakeArt } from "./shape.tsx";
 import { Trader } from "./stall.tsx";
 import { WaitsAhead } from "./waits.tsx";
-import { Stats, runCounts } from "./stats.tsx";
+import { Stats } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
@@ -570,9 +572,11 @@ const KIT_TAKEN_H = 56;
 /**
  * The heal after a fight won, on its reward (T7 r6 fixer, 2026-12-09, looker-first-timer F10), as its tooltip says it: the
  * rule with its number (2026-12-22, a first player: +4, then +12, then +5, and nothing said why). `n`: what she got back
- * as the fight ended; `heals`: what each fight won gives back; what is past that came from what she holds.
+ * as the fight ended; `heals`: what each fight won gives back; what is past that came from what she holds. Where another act
+ * gives back another, it says that the number is this act's.
  */
-export const healedWords = (n: number, heals: number, full: number): string => `Each fight you win gives back ${heals} health, up to your full ${full}.${n > heals ? ` Your cards and keepsakes gave ${n - heals} more.` : ""}`;
+export const healedWords = (n: number, full: number, heals: NonNullable<DelveObs["heals"]> = { n, byAct: false }): string =>
+  `Each fight you win${heals.byAct ? " in this act" : ""} gives back ${heals.n} health, up to your full ${full}.${n > heals.n ? ` Your cards and keepsakes gave ${n - heals.n} more.` : ""}`;
 
 /**
  * The fight a reward's choice opens, in few words, its tooltip (`nextTip`) saying the rest: the act's end, the act's last
@@ -918,7 +922,7 @@ function Reward(props: Props) {
           </h2>
         )}
         {/* What the fight gave, as marks beside the words that it was won: the health got back, and the ore the fight paid. */}
-        {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed, o.heals ?? healed, o.inner.run.maxHp) }} attrs={{ "data-healed": String(healed) }} />}
+        {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />}
         {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={26} font="var(--fs-xl)" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
         {dug.map((x) => (
           <Gain key={x.metal} glyph="ore" n={x.n} size={26} font="var(--fs-xl)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />
@@ -1005,42 +1009,6 @@ export const ENDING = { won: "Your house is still standing.", lost: "The King’
 /** The ending's one press to the next run, won or lost (ui/Again.tsx says the difficulty after it, 2026-12-22). */
 export const AGAIN_WORDS = "Defend the house again";
 
-/** How the ending draws each of the run's counts (shape.tsx `RunCounts`): its glyph, its name, and what it says of the run. */
-const COUNT_LOOK: { readonly [K in (typeof COUNTS)[number]]: { readonly glyph: GlyphName; readonly title: string; readonly line: (n: number) => string } } = {
-  fights: { glyph: "fight", title: "Fights won", line: (n) => `You won ${n} ${n === 1 ? "fight" : "fights"}.` },
-  harder: { glyph: "elite", title: "Harder fights won", line: (n) => `${n} of them ${n === 1 ? "was a harder fight" : "were harder fights"}.` },
-  // Not "Keepers beaten": a player who had beaten all three bosses read "1" as wrong (a fresh player, 2026-12-23).
-  keepers: { glyph: "kit", title: "Taken from the King", line: (n) => `You took ${n === 1 ? "one thing" : `${n} things`} from the King's own people, and each took away some of his help.` },
-  act: { glyph: "depth", title: "The act you reached", line: (n) => `You reached act ${actWord(n)}.` },
-  row: { glyph: "on", title: "How far down", line: (n) => `You got ${n} ${n === 1 ? "row" : "rows"} down its map.` },
-  dug: { glyph: "ore", title: "Ore dug", line: (n) => `You dug ${n} ore.` },
-};
-
-/** One of the run's counts: its glyph and its number, what it is its tooltip. */
-function Count(props: { readonly name: (typeof COUNTS)[number]; readonly n: number }) {
-  const look = COUNT_LOOK[props.name];
-  const tip = useTip({ title: look.title, line: look.line(props.n) });
-  return (
-    <span {...tip} role="img" aria-label={look.line(props.n)} data-count={props.name} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
-      <Glyph name={look.glyph} size={30} />
-      <span data-value-of={VALUE.count(props.name)}>{props.n}</span>
-    </span>
-  );
-}
-
-/** The run's counts as a row of glyphs and numbers, those the observation holds (a null count is not drawn). */
-export function Counts(props: { readonly o: DelveObs; readonly only?: readonly (typeof COUNTS)[number][] }) {
-  const counts = runCounts(props.o);
-  return (
-    <div data-region="run-counts" className="row" style={{ gap: 28, justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
-      {(props.only ?? COUNTS).flatMap((name) => {
-        const n = counts[name];
-        return n === null ? [] : [<Count key={name} name={name} n={n} />];
-      })}
-    </div>
-  );
-}
-
 /**
  * The fight Wren fell in, by the pack's record of the run's last fight (engine.tsx `fellIn`): its name, and the kind of
  * the map's stop she fell at for its glyph; null when the run was not lost in a fight. Regression (G2 r1 p1,
@@ -1048,47 +1016,6 @@ export function Counts(props: { readonly o: DelveObs; readonly only?: readonly (
  */
 export function tookWren(o: DelveObs): NonNullable<DelveObs["fell"]> | null {
   return o.fell ?? null;
-}
-
-/**
- * What took Wren: the foe whose hit took her last health, by its picture and its name, the fight she fell in its tooltip;
- * where no foe's hit did, the fight, by its stop's glyph. Regression (G2 r2, looker-rules 5): the page named only the
- * fight, "THE ICE CAVE", which names no foe (screens.json, Death and victory: "Death names what took Wren").
- */
-/** The size of the picture of the foe that took Wren, on the lost ending; on a phone a finger's, so the page stands whole. */
-const TOOK_PX = { desk: 64, phone: PHONE.tap } as const;
-
-export function Took(props: { readonly took: NonNullable<DelveObs["fell"]> }) {
-  const by = props.took.by;
-  const px = TOOK_PX[useForm()];
-  const tip = useTip(by === undefined ? { title: props.took.name, line: "The fight you fell in." } : { title: by.name, line: `It took you down in ${props.took.name}.` });
-  const name = by?.name ?? props.took.name;
-  return (
-    <span {...tip} role="img" aria-label={by === undefined ? `You fell at ${props.took.name}` : `${by.name} took you down in ${props.took.name}`} data-took={by?.enemy ?? ""} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" }}>
-      {/* The foe's picture in a box of its own size: drawn bare, the picture took its own size and pushed Back to the title past the window's foot at 1024 by 768 (screen.clipping). */}
-      {by === undefined ? <Glyph name={mapGlyphs()[props.took.kind] ?? "fight"} size={30} /> : (
-        <span style={{ position: "relative", display: "inline-block", width: px, height: px, overflow: "hidden", flex: "none" }}>
-          <Art artKey={portraitArt(by.enemy)} w={px} h={px} fit="contain" />
-        </span>
-      )}
-      <span>{name}</span>
-    </span>
-  );
-}
-
-/** How deep Wren got: the act and the row of its map, each a number by the depth's glyph; the place by name its tooltip. */
-function Depth(props: { readonly o: DelveObs }) {
-  const { act, row } = runCounts(props.o);
-  const place = PLACE_NAMES[placeOfAct(act)];
-  const tip = useTip({ title: place, line: `Act ${actWord(act)}, ${row} ${row === 1 ? "row" : "rows"} down.` });
-  return (
-    <span {...tip} role="img" aria-label={`${place}: act ${actWord(act)}, ${row} ${row === 1 ? "row" : "rows"} down`} data-depth="" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
-      <Glyph name="depth" size={30} />
-      <span data-value-of={VALUE.count("act")}>{act}</span>
-      <span aria-hidden="true">·</span>
-      <span data-value-of={VALUE.count("row")}>{row}</span>
-    </span>
-  );
 }
 
 /**
@@ -1117,75 +1044,50 @@ export const CREDITS = ["Made with Claude.", "Thank you for playing."] as const;
  * The run's end: won or lost, and the way back to the title, with a tooltip as every control of the game's has (T7 r9
  * fixer, 2026-12-11, the verifier's finding 2: it was the one control of delve's pages with none).
  *
- * G2 (2026-12-12): a lost run names the fight Wren fell in and how deep she got, over the place she fell (screens.json,
- * Death and victory; Death and respawn). A won run shows the run's counts by the house, then the credits, then the
- * title. Its last line is the owner's (2026-12-13, through Codex): "Your house is still standing." or "The King's miners
- * got through.", with no pictures played before it. Each page starts the next run in one press (AGAIN_WORDS); the
- * page that says how hard, the credits and the title stand quieter under it.
+ * 2026-12-23, the coordinator: the page is the dig of the run, drawn (lastdig.tsx), after a loss as much as after a win,
+ * where a flat panel over a wood said "1, 3, 7". Its words stand in the sky and its ways on along the foot, never over a
+ * hollow, and none of them waits for the picture. Its last line is the owner's (2026-12-13, through Codex): "Your house is
+ * still standing." or "The King's miners got through.", with no pictures played before it. Each page starts the next run
+ * in one press (AGAIN_WORDS); the page that says how hard, the credits and the title stand quieter beside it.
  */
 function Ending(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   const store = useStore();
-  const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
   const tip = useTip({ title: "Back to the title", line: "Leave the ending." });
   const creditsTip = useTip({ title: "Credits", line: "Who made the game." });
+  const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
   const offer = useEndingOffer(won, o?.inner.run.difficulty ?? "regular");
+  const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone";
+  const dug = o === null ? null : dugOf(o), reached = won ? ACTS - 1 : (dug?.hollows.at(-1)?.act ?? (o?.inner.run.act ?? 1) - 1);
+  const room = digRoom({ w: size.w, h: size.h - (phone ? PHONE.bar : BAR) }, form, reached, offer);
+  const measure = useDigFrame(room, form, reached);
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
-  const phone = props.box.form === "phone";
-  // On a phone 300 px high the wagers and the ways on leave one line over them: how it ended, with his wins in a row beside it.
-  const low = offer && phone && props.box.size.h < 330;
-  // On a phone the wagers take the page's middle, and every way on stands in one row under them.
-  const tight: CSSProperties = offer && phone ? { fontSize: 12, padding: "0 9px", letterSpacing: 0 } : {};
-  // The way on after a loss says its wager's whole name, in smaller letters where a phone's slab would be too narrow for it.
-  const named: CSSProperties = phone && !offer && store.deal() !== null ? { fontSize: 16, letterSpacing: 0 } : tight;
-  const toTitle = (
-    <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...tight }} onClick={() => props.send({ kind: "title" })}>
-      Back to the title
-    </button>
-  );
-  const ways = (more: ReactNode = null) => (
-    <div className={offer && phone ? "row" : "col"} style={{ gap: phone ? 10 : 14, alignItems: "center", justifyContent: "center" }}>
-      <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} noDeal={offer} style={named} />
-      <div className="row" style={{ gap: 10, justifyContent: "center" }}>
-        <ChooseButton send={props.send} deals={!offer} style={tight} />
-        {more}
-        {toTitle}
-      </div>
+  // Closed rock under each of the quieter ways, so its words stand clear of the picture.
+  const quiet: CSSProperties = { ...QUIET, background: RUN.shut[2], color: "var(--paper)", ...(phone ? { fontSize: 12, padding: "0 9px", letterSpacing: 0 } : {}) };
+  // The way on after a loss says its wager's whole name, in smaller letters where a phone's row would be too narrow for it.
+  const again: CSSProperties = !phone ? {} : { fontSize: offer || store.deal() !== null ? 12 : 14, padding: "0 12px", letterSpacing: 0 };
+  const ways = (credits: boolean) => (
+    <div data-region="ways" className="row" style={{ gap: phone ? 8 : 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
+      <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} noDeal={offer} style={again} />
+      <ChooseButton send={props.send} deals={!offer} style={quiet} />
+      {credits && (
+        <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" style={quiet} onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
+          Credits
+        </button>
+      )}
+      <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={quiet} onClick={() => props.send({ kind: "title" })}>
+        Back to the title
+      </button>
     </div>
   );
-  const heading = (words: string, attrs: Readonly<Record<string, string>> = {}) => (
-    <h1 {...attrs} className="display" style={{ margin: 0, fontSize: offer && phone ? "var(--fs-lg)" : "var(--fs-title)", textAlign: "center", maxWidth: "min(90vw, 960px)" }}>
+  const heading = (words: string, style: CSSProperties = {}) => (
+    <h1 className="display" style={{ margin: 0, fontSize: phone ? 26 : "var(--fs-title)", textAlign: "center", ...style }}>
       {words}
     </h1>
   );
-  // What the run did to his wins in a row, under how it ended (the owner, 2026-12-22: "I want to try streaking on these runs."),
-  // and on a desk his last runs under it.
-  const streak = (
-    <div className="col" style={{ alignItems: "center", gap: 6 }}>
-      <EndLine style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", textAlign: "center" }} />
-      {!phone && <LastRuns />}
-    </div>
-  );
-  const slab: CSSProperties = { ...ON_SLAB, padding: "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: 24, maxWidth: "min(92%, 1040px)", boxSizing: "border-box", position: "relative", ...(offer && phone ? { padding: 10, gap: 8, maxWidth: "100%" } : {}) };
-  if (!won) {
-    const took = tookWren(o);
-    return (
-      <Page {...props} region="ending" body={{ gap: 28 }}>
-        <Backdrop artKey={look.backdrop(placeOfAct(o.inner.run.act))} box={props.box} />
-        <div data-ending="lost" style={slab}>
-          {heading(ENDING.lost)}
-          {streak}
-          <div className="row" style={{ gap: 32, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
-            {took !== null && <Took took={took} />}
-            <Depth o={o} />
-          </div>
-          {ways()}
-        </div>
-      </Page>
-    );
-  }
-  if (m.credits === true)
+  const slab: CSSProperties = { ...ON_SLAB, padding: phone ? 10 : "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 8 : 24, maxWidth: "min(96%, 1040px)", boxSizing: "border-box", position: "relative" };
+  if (won && m.credits === true)
     return (
       <Page {...props} region="ending" body={{ gap: 28 }}>
         <Backdrop artKey={HOUSE_ART} box={props.box} />
@@ -1196,41 +1098,54 @@ function Ending(props: Props) {
               {line}
             </p>
           ))}
-          {ways()}
+          {ways(false)}
         </div>
       </Page>
     );
+  // How it ended stands on one line, beside what the sky has to its right.
+  const from = measure === null ? size.w * 0.1 : clearOf(measure), gap = phone ? 16 : 44, dealt = won && !(offer && phone) && store.deal() !== null;
+  const ended = won ? ENDING.won : ENDING.lost, beside = ((o.dig?.best ?? null) === null ? 0 : gap + (phone ? 90 : 120)) + (dealt ? gap + (phone ? 210 : 320) : 0);
+  const large = Math.min(phone ? (offer ? 19 : 26) : offer ? 36 : 56, oneLine(ended, size.w * 0.92 - from - beside));
+  // What the run did to his wins in a row, under how it ended (the owner, 2026-12-22: "I want to try streaking on these runs."),
+  // and on a desk his last runs beside it.
+  const words = (
+    <div data-region="ending-words" className="row" style={{ gap, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
+      <div className="col" style={{ alignItems: "center", gap: phone ? 2 : 8 }}>
+        {heading(ended, { fontSize: large, whiteSpace: "nowrap", ...(phone ? { lineHeight: 1.2 } : {}) })}
+        <div className="row" style={{ gap: 20, alignItems: "center", justifyContent: "center" }}>
+          <EndLine style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)", textAlign: "center" }} />
+          {!phone && <LastRuns />}
+        </div>
+      </div>
+      <BestWork o={o} size={phone ? 30 : 44} />
+      {dealt && <RunDeal />}
+    </div>
+  );
+  // The King's next wagers, after a win on Hard.
+  const deals = (style: CSSProperties) => offer && <DealOffer send={props.send} none={false} style={{ ...style, minHeight: DEALS_H[form] }} />;
+  // The credits are the title page's too: a phone's one row of ways under the wagers leaves them there.
+  const credits = won && !(offer && phone);
+  const ending = { "data-ending": won ? "won" : "lost" } as const;
+  if (dug === null || room === null || measure === null)
+    return (
+      <Page {...props} region="ending" body={{ gap: 28 }}>
+        <Backdrop artKey={HOUSE_ART} box={props.box} />
+        <div {...ending} data-low="" style={slab}>
+          {words}
+          {deals({ alignSelf: "stretch" })}
+          {ways(credits)}
+        </div>
+      </Page>
+    );
+  const rock = WAYS_H[form] - (phone ? 4 : 8);
   return (
-    <Page {...props} region="ending" body={{ gap: 28 }}>
-      <Backdrop artKey={HOUSE_ART} box={props.box} />
-      <div data-ending="won" data-low={low ? "" : undefined} style={slab}>
-        {low ? (
-          <div className="row" style={{ gap: 16, alignItems: "baseline", justifyContent: "center", flexWrap: "nowrap" }}>
-            {heading(ENDING.won)}
-            {streak}
-          </div>
-        ) : (
-          <>
-            {heading(ENDING.won)}
-            {streak}
-          </>
-        )}
-        {/* The King's next wagers, after a win on Hard; a phone has no room for the run's counts beside them. */}
-        {!(offer && phone) && (
-          <div className="row" style={{ gap: 28, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
-            <Counts o={o} />
-            <RunDeal />
-          </div>
-        )}
-        {offer && <DealOffer send={props.send} none={false} style={{ alignSelf: "stretch", minHeight: phone ? 140 : 250 }} />}
-        {ways(
-          // The credits are the title page's too: a phone's one row of ways under the wagers leaves them there.
-          offer && phone ? null : (
-            <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" style={QUIET} onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
-              Credits
-            </button>
-          ),
-        )}
+    <Page {...props} region="ending" body={{ padding: 0, gap: 0 }}>
+      <div {...ending} style={{ position: "absolute", inset: 0 }}>
+        <DigPicture dug={dug} {...measure} />
+        <div style={{ position: "absolute", left: from, right: "8%", top: 0, height: room.sky * (phone ? (offer ? 0.92 : 0.8) : 0.78), display: "flex", alignItems: "center", justifyContent: "center", color: won ? "var(--ink)" : "var(--paper)" }}>{words}</div>
+        {deals({ position: "absolute", left: "4%", right: "4%", bottom: rock, height: DEALS_H[form] })}
+        <div style={{ position: "absolute", left: 8, right: 8, bottom: 0, height: rock, display: "flex", alignItems: "center", justifyContent: "center" }}>{ways(credits)}</div>
+        <DigSpots o={o} {...measure} form={form} />
       </div>
     </Page>
   );

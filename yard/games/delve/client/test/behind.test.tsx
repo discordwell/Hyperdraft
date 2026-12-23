@@ -61,6 +61,14 @@ describe("what comes from behind, on the page", () => {
     }
   });
 
+  it("the hole behind her says from the first turn what will come, when and how much, on the desk and on the phone", () => {
+    const says = "The hole behind you. From turn 3 half of each blow comes from behind you. Walls do not stop it, Guard does.";
+    for (const box of ["desk", "phone"] as const) {
+      expect([1, 2, 3].map((turn) => render(at([{ key: "eel", move: "Bite" }], turn), box).includes(`aria-label="${says}"`)), box).toEqual([true, true, true]);
+      expect(render({ inner: foeFight([{ key: "eel" }], WALL, { lit: true }).s, row: [] }, box), box).not.toContain("data-hole");
+    }
+  });
+
   it("a wall says what it does not take, from the first turn on", () => {
     expect([1, 2, 3].map((turn) => pastWalls(engine.observe(at([{ key: "eel", move: "Bite" }], turn))))).toEqual([
       "From turn 3 half of each blow comes from behind you, where no wall stands.",

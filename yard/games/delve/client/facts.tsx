@@ -93,6 +93,7 @@ export const facts: FactsTable<Shape> = {
       const n = counts[k];
       if (n !== null) t[VALUE.count(k)] = n;
     }
+    if (o.dig != null && o.dig.best !== null) t[VALUE.bestWork] = o.dig.best;
     const e = o.inner.screen;
     // At the bunk, Wren's health after a night asleep, as its choice draws it (bunk.tsx `HealthAfter`).
     if (e.view === "board" && atBunk(o)) t[VALUE.afterHp(HERO)] = run.hp + e.restHeals;

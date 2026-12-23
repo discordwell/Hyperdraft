@@ -4,12 +4,12 @@
 // down on one knee. All of it is drawn from the stage's own clock, and nothing here holds the replay.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STANDS, slabsUnder } from "../foe-looks.ts";
+import { KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STANDS, slabsUnder } from "../foe-looks.ts";
 import type { BossSeen } from "../plan.ts";
 import { DARKER, GROUND, INK as I } from "../skin.tsx";
-import { Boss, at, both, clamp, fall, flights, goes, onWay, out, part, put, sprite, still, turned, type Body, type Coming, type Doing, type Hall, type Stands, type Thrown } from "./boss.ts";
+import { Boss, at, both, burst, clamp, fall, flights, goes, onWay, out, part, put, sprite, still, turned, type Body, type Coming, type Doing, type Hall, type Stands, type Thrown } from "./boss.ts";
 import { crown, plain } from "./cast.ts";
-import { STILL, type Blow } from "./foes.ts";
+import { STAFF, STILL, type Blow } from "./foes.ts";
 import { BAY, hallWall, posts as onlyPosts, type Lamps } from "./land.ts";
 import { poseAt, type Motion } from "./motions.ts";
 import { buried, drawFigure, surface } from "./paint.ts";
@@ -74,7 +74,12 @@ const posts = cached(4, key => {
   return surface(onlyPosts(w, h, { burning: LAMPS-n }), `lamps-${SHADES[n]!}`);
 });
 
-type Wave = { readonly t0: number; readonly t1: number; readonly from: number; readonly to: number };
+/** `high`: how high it throws the floor, of the Great Blow's; `only`: nothing past its two ends is thrown. */
+type Wave = { readonly t0: number; readonly t1: number; readonly from: number; readonly to: number; readonly high?: number; readonly only?: true };
+/** What comes up through a block of the course: at whose `x`, when, and how high. */
+type Burst = { readonly x: number; readonly t: number; readonly high: number };
+/** How long (ms) what is thrown up out of a block is in the air. */
+const BURSTS = 460;
 
 export class King extends Boss {
   private rose = still(0);
@@ -88,6 +93,8 @@ export class King extends Boss {
   private readonly comes = new Map<FigureId, { readonly t0: number; readonly t1: number }>();
   /** The Great Blow on its way through the floor to her, for each time his staff comes down. */
   private waves: Wave[] = [];
+  /** What his staff brings up through a block. */
+  private up: Burst | null = null;
   private painted = { key: "", n: 0 };
   /** On how many slabs he stood as he went down. */
   private stood = 0;
@@ -100,6 +107,7 @@ export class King extends Boss {
     this.guarded = false;
     this.comes.clear();
     this.waves = [];
+    this.up = null;
   }
 
   override seen(k: BossSeen | null, now: number, playing: boolean, jump: boolean) {
@@ -121,7 +129,18 @@ export class King extends Boss {
     this.guarded = guarded;
   }
 
-  override does({ move, lands, t, dur, from, to }: Doing) {
+  override does({ move, lands, t, dur, from, to, spots, n }: Doing) {
+    const at = n === undefined ? undefined : spots[n];
+    if (at !== undefined && (move === KING_HEAVES || move === KING_HELD)) {
+      const up = t+dur*STAFF.up, held = move === KING_HELD;
+      this.waves = [{ t0: t+dur*STAFF.drives, t1: up, from, to: at, high: .8, only: true }, ...(held ? [] : [{ t0: up, t1: t+dur, from: at, to, high: 1.1, only: true } as const])];
+      this.up = { x: at, t: up, high: held ? .45 : 1 };
+    }
+    if (at !== undefined && move === KING_SETS) {
+      const down = t+STAFF.sets*STAFF.down;
+      this.waves = [{ t0: down, t1: down+170, from, to: at, high: .3, only: true }];
+      this.up = { x: at, t: down+170, high: .22 };
+    }
     if (move === KING_CALLS) this.called = t;
     if (move === KING_DARKENS) this.dark = { ...goes(this.dark, LAMPS, t, OUT), t0: t+Math.max(0, dur-OUT) };
     if (move === KING_CRASHES) this.waves = flights(lands, t, DOWN, AGAIN).map(w => ({ ...w, from, to }));
@@ -135,7 +154,7 @@ export class King extends Boss {
   }
 
   override moving(now: number): boolean {
-    return super.moving(now) || onWay(this.rose, now) || onWay(this.dark, now) || this.comes.size > 0 || this.waves.some(w => now < w.t1+2*TOSSED) || (this.called !== null && now < this.called+CALLED);
+    return super.moving(now) || onWay(this.rose, now) || onWay(this.dark, now) || this.comes.size > 0 || this.waves.some(w => now < w.t1+2*TOSSED) || (this.up !== null && now < this.up.t+BURSTS) || (this.called !== null && now < this.called+CALLED);
   }
 
   /** How many of the hall's lamps are out now. */
@@ -222,26 +241,41 @@ export class King extends Boss {
     return { x: from+(home-from)*u, y: foot+(y-foot)*u, far: 1-u, body: { ...STILL, stride: u < 1 ? 26*Math.sin(v.t/46) : 0, tilt: -6*(1-u) } };
   }
 
-  /** The Great Blow on its way: the floor is thrown up slab by slab from his staff to her. */
+  /** A blow on its way under the floor: it is thrown up slab by slab from his staff to her, or to the block it comes up through. */
   override before(v: View, _home: number, y: number, height: number) {
+    this.bursts(v, y, height);
     if (this.waves.every(w => v.t >= w.t1+2*TOSSED)) this.waves = [];
     const k = (height*this.body/v.unit/50).toFixed(2), foot = y+height*.05;
     this.waves.forEach((w, n) => {
-      const many = Math.max(6, Math.round(Math.abs(w.from-w.to)/(height*.13)));
+      const many = Math.max(w.only ? 2 : 6, Math.round(Math.abs(w.from-w.to)/(height*.13)));
       for (let i = 0; i <= many; i++) for (const row of [0, 1]) {
         const x = w.from+(w.to-w.from)*(i+row*.5)/many, s = this.since(w, x, v.t);
         if (s <= 0 || s >= 1) continue;
-        const up = Math.sin(Math.PI*Math.min(1, s*1.15))*height*(.13+.1*chance(n, i*2+row)), img = paver(`${i%2 ? GROUND.hall.top : GROUND.hall.course}:${k}`);
+        const up = Math.sin(Math.PI*Math.min(1, s*1.15))*height*(w.high ?? 1)*(.13+.1*chance(n, i*2+row)), img = paver(`${i%2 ? GROUND.hall.top : GROUND.hall.course}:${k}`);
         if (up > 0) put(v, img, x, foot-up-(row ? height*.05 : 0));
         for (let j = 0; j < 3; j++) chip(v, j ? GROUND.hall.lip : I.stone, [x+(chance(i, j)-.5)*height*.2*(1+s), foot-height*(.08+.22*chance(i, j+7))*4*s*(1-s)], 1+Math.round(chance(i, j+3)), 1);
       }
     });
   }
+  /** What comes up through a block: light first, and the slab in pieces after it. */
+  private bursts(v: View, y: number, height: number) {
+    if (this.up === null) return;
+    const { x, t, high } = this.up, s = (v.t-t)/BURSTS, foot = y+height*.05;
+    if (s >= 1) this.up = null;
+    if (s <= 0 || s >= 1) return;
+    burst(v, clamp(s*1.5), 11, Math.round(34*high), x, foot, height*.16, height*.62*high, [I.flame, I.amber, I.lamp]);
+    burst(v, s, 12, Math.round(30*high), x, foot, height*.3, height*.42*high, [GROUND.hall.top, GROUND.hall.lip, I.stone, GROUND.hall.course]);
+    const k = (height*this.body/v.unit/50).toFixed(2), img = paver(`${GROUND.hall.top}:${k}`);
+    for (let i = 0; i < Math.round(6*high); i++) put(v, img, x+(chance(13, i)-.5)*height*.34*(.4+s), foot-height*(.3+.42*chance(14, i))*high*4*s*(1-s));
+  }
   /** How far through its toss a slab at `x` is as the blow goes under it (0 to 1). */
-  private since(w: Wave, x: number, now: number): number { return clamp((now-w.t0-(w.t1-w.t0)*(x-w.from)/(w.to-w.from || 1))/TOSSED); }
+  private since(w: Wave, x: number, now: number): number {
+    const along = (x-w.from)/(w.to-w.from || 1);
+    return w.only && (along < -.02 || along > 1.02) ? 0 : clamp((now-w.t0-(w.t1-w.t0)*along)/TOSSED);
+  }
   /** How far (px) up one so tall is thrown that stands at `x`. */
   override tossed(x: number, height: number, now: number): number {
-    return Math.max(0, ...this.waves.map(w => Math.sin(Math.PI*this.since(w, x, now))*height*.07));
+    return Math.max(0, ...this.waves.map(w => Math.sin(Math.PI*this.since(w, x, now))*height*.07*(w.high ?? 1)));
   }
   /** How far (px) up each block of the course is that the Great Blow goes under, and how far round, in degrees: what stands on it goes with it. */
   override shaken(spots: readonly number[], unit: number, now: number): ReadonlyMap<number, Thrown> {
@@ -251,7 +285,9 @@ export class King extends Boss {
       if (s <= 0 || s >= 1) return;
       // Up, down, and once more a little.
       const up = s < .66 ? Math.sin(Math.PI*s/.66) : .3*Math.sin(Math.PI*(s-.66)/.34);
-      thrown.set(i, { up: up*3.2*unit, turn: (i%2 ? -1 : 1)*2.4*up });
+      // Of two blows under it the higher throws it; and highest of all the block one comes up through.
+      const high = up*(w.high ?? 1)*(w.only && Math.abs(x-w.to) < 1 ? 1.6 : 1), was = thrown.get(i);
+      if (was === undefined || was.up < high*3.2*unit) thrown.set(i, { up: high*3.2*unit, turn: (i%2 ? -1 : 1)*2.4*high });
     });
     return thrown;
   }
