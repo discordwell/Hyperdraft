@@ -300,7 +300,7 @@ function Deed({ id, picture, name, w, h, says, slim = false, children }: { reado
     <span className="hf-card hf-wide" data-family="grown" data-slim={slim} style={{ width: w, height: h, fontSize: Math.max(slim ? 8.5 : 9.5, Math.min(slim ? 11 : h * 0.1, slim ? 11 : w * 0.056, px || 9)) }}>
       <Hide family="grown" id={id} w={w} h={h} />
       <span className="hf-deed-pic">{picture}</span>
-      <span className="hf-words"><b>{name}</b>{all || !slim ? <span>{children}</span> : <span className="hf-lines"><Said text={says?.[0] ?? ""} /></span>}</span>
+      <span className="hf-words"><b>{name}</b>{all || !slim ? <span>{children}</span> : <span><Said text={says?.[0] ?? ""} /></span>}</span>
     </span>
   );
 }
