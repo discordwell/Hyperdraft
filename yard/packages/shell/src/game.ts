@@ -58,9 +58,9 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
 /**
  * The names a page stores under its namespace: every key it keeps, the anonymous player id's included, so two games
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
- * a kept run.
+ * a kept run. `next` and `sought` are the tab's own, kept over a reload (app/newest.ts).
  */
-export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood" } as const;
+export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", next: "next", sought: "sought" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
