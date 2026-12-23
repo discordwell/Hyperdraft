@@ -13,7 +13,7 @@ import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { upgradesOf } from "../pack.tsx";
 import { faceOf } from "../table.tsx";
 import type { Owned } from "./deck.tsx";
-import { EntryFace, INITIAL, Initial, LINE, nameOf } from "./entry.tsx";
+import { EntryFace, INITIAL, Initial, LINE, TITLE, nameOf } from "./entry.tsx";
 import { upgradeHint } from "./face.tsx";
 import type { Laid } from "./hers.tsx";
 import { Hers, MARGIN, linesOf } from "./hers.tsx";
@@ -23,32 +23,37 @@ import type { Props } from "./page.tsx";
 import { FRIEZE, onPhone, roomOf, unitOf } from "./page.tsx";
 
 type Offered = CardFaceView & { readonly card: string };
-/** All of it, px: where it begins, her lines, the line over the entries, how high one is, how large its words and its miniature are, and the line under them. */
-type Look = { readonly top: number; readonly h: number; readonly side: number; readonly between: number; readonly hers: Laid; readonly k: number; readonly head: number; readonly each: number; readonly apart: number; readonly name: number; readonly e: number; readonly mini: number; readonly foot: number };
+/** All of it, px: where it begins, her lines, the line over the entries, how high one is, how large its words, its name in those, and its miniature are, and the line under them. */
+type Look = { readonly top: number; readonly h: number; readonly side: number; readonly between: number; readonly hers: Laid; readonly k: number; readonly head: number; readonly each: number; readonly apart: number; readonly name: number; readonly e: number; readonly title: number; readonly mini: number; readonly foot: number };
 
 /** How wide a letter of the words is, in their own size, with what a line loses at its end; the lines on a phone are longer, and lose less. */
-const LETTER = 0.495, LONG = 0.465;
-/** The words of the longest as large as `most`, beside a miniature as wide as they leave, `minis` at the most and at the least; or else as large as they go in. */
-function sizeFor(longest: number, w: number, h: number, name: number, most: number, minis: readonly [most: number, least: number], letter = LETTER): { readonly e: number; readonly mini: number } {
+const LETTER = 0.495, LONG = 0.49;
+/** The same of a name. */
+const NAMED = 0.55;
+/** How many letters the longest of the texts and of the names has. */
+type Longest = { readonly text: number; readonly name: number };
+/** The words of the longest as large as `most` and every name on one line, beside a miniature as wide as they leave, `minis` at the most and at the least; or else as large as they go in. */
+function sizeFor(longest: Longest, w: number, h: number, name: number, most: number, minis: readonly [most: number, least: number], letter = LETTER): { readonly e: number; readonly title: number; readonly mini: number } {
   // The initial and the spaces beside the words are as wide as this many of their sizes.
-  const goes = (e: number, mini: number): boolean => (name + Math.ceil((longest * letter * e) / (w - mini - (INITIAL + 1.24) * e)) * LINE) * e <= h;
-  for (let mini = minis[0]; mini >= minis[1]; mini -= 4) if (goes(most, mini)) return { e: most, mini };
+  const beside = (e: number, mini: number): number => w - mini - (INITIAL + 1.24) * e, named = (e: number, mini: number): number => beside(e, mini) / (longest.name * NAMED * e);
+  const goes = (e: number, mini: number): boolean => (name + Math.ceil((longest.text * letter * e) / beside(e, mini)) * LINE) * e <= h;
+  for (let mini = minis[0]; mini >= minis[1]; mini -= 4) if (goes(most, mini) && named(most, mini) >= TITLE) return { e: most, title: TITLE, mini };
   let e = most;
   while (e > most / 2 && !goes(e, minis[1])) e -= 0.25;
-  return { e, mini: minis[1] };
+  return { e, title: Math.min(TITLE, named(e, minis[1])), mini: minis[1] };
 }
 
 /** `lines`: how many her entry comes to with one more in it. */
-export function layTakes(box: Props["box"], n: number, longest: number, lines: number, strip: boolean): Look {
+export function layTakes(box: Props["box"], n: number, longest: Longest, lines: number, strip: boolean): Look {
   const room = roomOf(box);
   if (onPhone(box)) {
-    const top = 4, h = room.h - top - 4, side = 12, between = 18, head = 34, foot = 44, apart = 4.6, name = 1.85, k = 0.46, pitch = 25.4, rows = Math.floor(h / pitch), colW = 222;
+    const top = 4, h = room.h - top - 4, side = 12, between = 16, head = 34, foot = 44, apart = 4.6, name = 1.85, k = 0.46, pitch = 25.4, rows = Math.floor(h / pitch), colW = 206;
     const each = (h - head - foot - n * apart) / n, wide = room.w - 2 * side - MARGIN * k - colW - between;
-    return { top, h, side, between, k, head, hers: { pitch, rows, cols: 1, colW, gap: 0 }, each, apart, foot, name, ...sizeFor(longest, wide, each, name, 17.5, [Math.min(104, (each - 6) * 1.5), 76], LONG) };
+    return { top, h, side, between, k, head, hers: { pitch, rows, cols: 1, colW, gap: 0 }, each, apart, foot, name, ...sizeFor(longest, wide, each, name, 17.5, [Math.min(104, (each - 6) * 1.5), 66], LONG) };
   }
-  const u = unitOf(box), top = (strip ? FRIEZE + 24 : 44) * u, h = room.h - top - 20 * u, side = 48 * u, head = 66 * u, foot = 56 * u, apart = 13 * u, name = 2.25;
-  const one = lines <= Math.floor(h / (48 * u)), between = (one ? 84 : 48) * u, pitch = one ? 48 * u : Math.max(27 * u, Math.min(44 * u, h / Math.ceil(lines / 2))), rows = Math.floor(h / pitch + 0.01);
-  const hers: Laid = { pitch, rows, cols: one ? 1 : 2, colW: (one ? 420 : 352) * u, gap: 14 * u };
+  const u = unitOf(box), top = (strip ? FRIEZE + 24 : 44) * u, h = room.h - top - 20 * u, side = 30 * u, head = 66 * u, foot = 56 * u, apart = 13 * u;
+  const one = lines <= Math.floor(h / (48 * u)), name = one ? 2.25 : 1.85, between = (one ? 84 : 44) * u, pitch = one ? 48 * u : Math.max(27 * u, Math.min(44 * u, h / Math.ceil(lines / 2))), rows = Math.floor(h / pitch + 0.01);
+  const hers: Laid = { pitch, rows, cols: one ? 1 : 2, colW: (one ? 420 : 324) * u, gap: 14 * u };
   const each = Math.min(230 * u, (h - head - foot - n * apart) / n), wide = room.w - 2 * side - MARGIN * u - hers.cols * hers.colW - (hers.cols - 1) * hers.gap - between;
   return { top, h, side, between, k: u, head, hers, each, apart, foot, name, ...sizeFor(longest, wide, each, name, (one ? 28 : 26.4) * u, [Math.min((one ? 250 : 200) * u, (each - 10 * u) * 1.5), 130 * u]) };
 }
@@ -57,9 +62,9 @@ export function Takes(props: { readonly box: Props["box"]; readonly deck: readon
   const { box, deck, cards, took } = props, phone = onPhone(box), head = useRef<HTMLElement>(null), from = useRef<HTMLSpanElement>(null), [aim, setAim] = useState<string | null>(null), [told, setTold] = useState<string | null>(null);
   const could = cards.find((c) => c.of.card === (took ?? told ?? aim)) ?? null, one = (id: string, on: boolean) => (was: string | null): string | null => (on ? id : was === id ? null : was), as = (of: Offered): Owned => ({ ...of, uid: -1 }) as unknown as Owned;
   const lines = Math.max(...cards.map((c) => linesOf(deck, as(c.of)).length));
-  const look = layTakes(box, cards.length, Math.max(...cards.map((c) => c.of.text.length)), lines, props.strip);
+  const look = layTakes(box, cards.length, { text: Math.max(...cards.map((c) => c.of.text.length)), name: Math.max(...cards.map((c) => nameOf(faceOf(c.of, 0)).length)) }, lines, props.strip);
   return (
-    <div className="m-takes" data-taking={took === null ? undefined : ""} style={{ left: look.side, right: look.side, top: look.top, height: look.h, columnGap: look.between, ["--h" as string]: `${look.k}px`, ["--e" as string]: `${look.e}px`, ["--mini" as string]: `${look.mini}px`, ["--apart" as string]: `${look.apart}px`, ["--name" as string]: look.name }}>
+    <div className="m-takes" data-taking={took === null ? undefined : ""} style={{ left: look.side, right: look.side, top: look.top, height: look.h, columnGap: look.between, ["--h" as string]: `${look.k}px`, ["--e" as string]: `${look.e}px`, ["--mini" as string]: `${look.mini}px`, ["--apart" as string]: `${look.apart}px`, ["--name" as string]: look.name, ["--title" as string]: look.title }}>
       <Hers deck={deck} could={could === null ? null : as(could.of)} writes={took !== null} laid={look.hers} h={look.h} k={look.k} told={phone ? { now: told !== null && took === null, from } : null} />
       <div className="m-could" data-zone="reward">
         <header ref={head} style={{ height: look.head }}><h1 className="m-rubric">Take a card</h1>{props.paid}</header>
@@ -113,14 +118,16 @@ export const TAKES_CSS = `
 .m-one > .m-card.m-card { width: 100%; font-weight: 500; translate: none; } .m-one > .m-card.m-card:disabled { cursor: default; }
 .m-one > .m-card:focus-visible { outline: none; } .m-one:has(> .m-card:focus-visible) .m-slip path { stroke-width: 3; }
 .m-one[data-on] { position: relative; z-index: 1; } .m-one[data-on] .m-slip { opacity: 1; }
+.m-could .m-entry-name { white-space: nowrap; }
 .m-could .m-entry-mini { width: var(--mini); height: calc(var(--mini) / 1.5); }
 .m-could .m-foot { flex: none; align-items: center; justify-content: flex-start; min-height: 0; padding-left: calc(${INITIAL} * var(--e)); }
 .m-could .m-way:not(.m-main) { white-space: nowrap; text-decoration: underline ${INK.horn} 3px; text-underline-offset: 6px; } .m-could .m-way:hover:not(:disabled):not(.m-main) { text-decoration-color: ${INK.iron}; }
 .m-could .m-rubric { flex: none; }
-/* The name of a jar goes on two lines where there is no room for one. */
+/* The name of a jar goes on two lines where there is no room for one. Beside a deck of two columns the longest needs all there is. */
+.m-takes:has(.m-ruled + .m-ruled) .m-could > header { gap: calc(8 * var(--u)); } .m-takes:has(.m-ruled + .m-ruled) .m-could .m-paid { gap: calc(8 * var(--u)); } .m-takes:has(.m-ruled + .m-ruled) .m-rubric { font-size: calc(54 * var(--u)); }
 .m-could .m-paid { flex: 0 1 auto; min-width: 0; white-space: normal; line-height: 1.05; gap: calc(26 * var(--u)); } .m-could .m-paid > span { text-wrap: balance; gap: max(6px, calc(9 * var(--u))); } .m-could .m-paid > span:first-child { flex: none; } .m-could .m-foot .m-way { padding-left: calc(.62 * var(--e)); }
 /* On a phone what is said of one lies on her list, under the line it would have there, no wider and no longer than that leaves. Its name stands on the page twice already. */
-.tip:has(.m-becomes-head) { width: 270px !important; max-height: calc(100% - 104px) !important; }
+.tip:has(.m-becomes-head) { width: 254px !important; max-height: calc(100% - 66px) !important; }
 .tip:has(.m-becomes-head) > .display, .tip:has(.m-becomes-head) > [data-tip-head] > .display { position: absolute; width: 1px !important; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .tip:has(.m-becomes-head) > [data-tip-head] { position: relative !important; margin-bottom: -44px !important; background: none !important; }
 .tip:has(.m-becomes-head) :is([data-tip-wiki], [data-tip-close]) { margin-top: 2px !important; }
