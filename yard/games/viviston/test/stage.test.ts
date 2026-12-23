@@ -52,7 +52,7 @@ const clashes = (): string[] => [...discs.flatMap((d) => written.slice(0, d.afte
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
   return w > 0 && h > 0 && w * h > 0.1 * Math.min(a.w * a.h, b.w * b.h) ? [`"${b.s}" and "${a.s}" at ${Math.round(a.x)},${Math.round(a.y)}`] : [];
 }))];
-let frame: ((t: number) => void) | null = null, Made: typeof Stage;
+let frame: ((t: number) => void) | null = null, Made: typeof Stage, makeArms: typeof import("../client/fight/arms.ts").makeArms;
 beforeAll(async () => {
   vi.stubGlobal("document", { hidden: false, createElement: () => { const it = { className: "", width: 0, height: 0, style: {}, remove: () => undefined, addEventListener: () => undefined, getContext: (kind: string) => (kind === "2d" ? (own ??= paper(it)) : null) }; let own: unknown; return it; } });
   vi.stubGlobal("Image", class { complete = false; });
@@ -62,6 +62,7 @@ beforeAll(async () => {
   vi.stubGlobal("cancelAnimationFrame", () => undefined);
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
   ({ Stage: Made } = await import("../client/fight/stage.ts"));
+  ({ makeArms } = await import("../client/fight/arms.ts"));
 });
 afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -83,7 +84,7 @@ function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728;
   const stage = new Made({ dataset: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null } as unknown as HTMLElement, {
     rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: { readonly told: { readonly title: string } } | null) => { card = what?.told.title ?? null; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
-    her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
+    her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: () => null, canvas: () => null, arms: makeArms, tell: () => undefined, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : 54, phone);
   return stage;
@@ -169,7 +170,7 @@ test("while her body is still being made none of her hands is there, and then th
   stage.dispose();
 });
 
-// Player ten, 2026-12-22: of two red arrows one did nothing, and only a number that was not there said so.
+// 2026-12-22: of two red arrows one did nothing, and only a number that was not there said so.
 test("a shot that somebody aboard makes harmless says so at its number, and one that wounds does not", async () => {
   for (const people of [["warden"], []]) {
     const stage = up();
@@ -224,7 +225,7 @@ test("an act taken back leaves the board at the fight before it, also when the a
   stage.dispose();
 });
 
-// Player two, 2026-12-22: Undo, Undo, and a drag while that still ran: no hand could be taken up any more.
+// 2026-12-22: Undo, Undo, and a drag while that still ran: no hand could be taken up any more.
 // Asked for so by the lead, 2026-12-23.
 test("what Sunny has bet stands by the end of the turn: until when it must be won, and that it is lost", async () => {
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const [turn, says] of [[1, /Sunny pays if we win by turn 3/], [3, /Sunny pays if we win by turn 3/], [4, /Bet lost\. Sunny takes a container if we don't win by turn 6/], [7, /Bet lost\. Sunny takes a container$/]] as const) {
@@ -589,7 +590,7 @@ test("when no ship stands any more the end of the turn is the end of the fight, 
   expect(rules.over(at(["blockship"]))).toBe("take");
   expect(rules.over(at([], { act: 3, rank: "boss" }))).toBe("in");
   expect(rules.over(at([], { act: 2, rank: "boss" }))).toBe("take");
-  // She bleeds to death with a ship still there: then it says that. With none left her wounds do not take the last of her (player seven, 2026-12-22).
+  // She bleeds to death with a ship still there: then it says that. With none left her wounds do not take the last of her (2026-12-22).
   for (const [foes, over] of [[[], "in"], [["picket"], "lost"]] as const) expect(rules.over({ ...board({ hand: ["palm"], foes: foes.map((kind) => ({ kind, acts: [] })), blood: 5, wounds: { 1: 9 }, turn: 3 }), act: 3, rank: "boss" } as unknown as Fight)).toBe(over);
 });
 
@@ -659,7 +660,7 @@ test("why nothing came of a drop is read first: the card of the same ship does n
 });
 
 test("two ships that are caught and come free next turn say so at once, and the end of the turn says how many hands come", async () => {
-  // Every hand holds on: the turn that broke player five's run (2026-12-22).
+  // Every hand holds on: the turn that broke a player's run (2026-12-22).
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
     const s = board({ hand: ["greatArm:7", "palm:3", "palm:3", "palm:3"], deck: ["palm", "palm"], foes: [{ kind: "wrecker", acts: [{ t: "shot", n: 8, rib: 1 }] }, { kind: "tagalong", acts: [{ t: "shot", n: 8, rib: 1 }] }, { kind: "tagalong", acts: [{ t: "shot", n: 8, rib: 1 }] }], crates: 4, wounds: { 2: 6 }, on: { a0: "f1", a1: "f2", a2: "f2", a3: "w2" }, turn: 1 }), stage = up(w, h, phone);
     await lies(stage, s);
@@ -677,7 +678,7 @@ test("two ships that are caught and come free next turn say so at once, and the 
 
 test("without the long ship its windows are dark, and when nothing can come of them any more they are gone", async () => {
   const last = (more: object): Fight => ({ ...board({ hand: ["palm:3", "palm:3"], foes: [{ kind: "station", acts: [{ t: "shot", n: 13, rib: 1 }] }, { kind: "station", acts: [{ t: "load", in: 1 }] }], turn: 6, city: 5, ...more }), act: 3, rank: "boss" }) as unknown as Fight;
-  // Also when the wounds of that turn are more than her blood: they hung there, and nobody knew that it was over (player seven, 2026-12-22).
+  // Also when the wounds of that turn are more than her blood: they hung there, and nobody knew that it was over (2026-12-22).
   for (const [f, over, there] of [[last({}), "in", false], [last({ blood: 5, wounds: { 1: 9 } }), "in", false]] as const) {
     const stage = up();
     await lies(stage, f as never);
@@ -703,7 +704,7 @@ test("what drifts stays where it was when the wreck beside it is taken", async (
 });
 
 test("a sixth hand in the middle of a turn moves no other, on a desktop's page", async () => {
-  // Player five reached for the Palm and it had moved aside (2026-12-22).
+  // A player reached for the Palm and it had moved aside (2026-12-22).
   const stage = up(), seen = stage as unknown as { home: ReadonlyMap<string, Spot> }, of = (n: number) => board({ hand: Array.from({ length: n }, () => "palm"), foes: ["picket"], turn: 2 });
   await lies(stage, of(5));
   const was = [0, 1, 2, 3, 4].map((i) => seen.home.get(`slota${i}`));
@@ -714,7 +715,7 @@ test("a sixth hand in the middle of a turn moves no other, on a desktop's page",
 });
 
 test("a thing a ship is going for is ringed while the ship gets there, and not when it breaks first", async () => {
-  // Player five read the ring of a doomed Snatcher as a threat (2026-12-22).
+  // A player read the ring of a doomed Snatcher as a threat (2026-12-22).
   for (const [hull, goes] of [[60, true], [2, false]] as const) {
     const s = board({ hand: ["palm:3"], foes: [{ kind: "bailiff", hull, pull: 9 }], things: [{ kind: "crate", n: 7, rib: 2, stands: true }], on: { a0: "f1" }, turn: 2 }), id = s.things[0]!.id;
     s.foes[0]!.acts = [{ t: "seize", id }];
@@ -728,7 +729,7 @@ test("a thing a ship is going for is ringed while the ship gets there, and not w
 });
 
 test("a ship before a rib takes the shot at its ring; the number stands on no other ship, and no name lies on its count", async () => {
-  // Player five read the 5 that hits the held Snatcher as the Raider's own shot (2026-12-22).
+  // A player read the 5 that hits the held Snatcher as the Raider's own shot (2026-12-22).
   for (const rib of [0, 1, 2, 3, 4]) {
     const s = board({ hand: ["palm:4", "palm:4"], foes: [{ kind: "greaser", acts: [{ t: "shot", n: 5, rib }] }, { kind: "picket", acts: [] }, { kind: "bailiff", acts: [] }], on: { a0: "f3", a1: "f3" }, turn: 2 });
     s.foes[2]!.rib = rib; Object.assign(s.foes[2] as object, { stands: true });
@@ -755,7 +756,7 @@ test("two ships before neighbouring ribs can both be read, on a phone too", asyn
 });
 
 test("two containers that are lifted as one are two in the corner and in the bar, and two come home", async () => {
-  // Player two was afraid for one the whole fight long (2026-12-22).
+  // A player was afraid for one the whole fight long (2026-12-22).
   const before = board({ hand: ["palm", "palm"], foes: ["picket"], people: ["keepDry"], crates: 5 }), key = keys(K, before).find((k) => /^grab:a0:c/.test(k)) as string, s = step(K, before, key).state, stage = up();
   expect(s.things).toHaveLength(4);
   await lies(stage, s);
@@ -767,7 +768,7 @@ test("two containers that are lifted as one are two in the corner and in the bar
 });
 
 test("when the biggest ship breaks and others stay, she counts them; not when the fight is over", async () => {
-  // Player five's boss broke and its Clerk stayed, and nothing said so (2026-12-22).
+  // A player's boss broke and its Clerk stayed, and nothing said so (2026-12-22).
   const ends = (s: ReturnType<typeof board>): ReturnType<typeof counts> => { const it = step(K, s, "end"); return counts({ events: it.events as readonly Ev[], before: s as unknown as Fight, after: it.state as unknown as Fight }); };
   const row = (foes: readonly { kind: string; hull: number }[]) => board({ hand: ["palm:9"], foes: foes.map((f) => ({ ...f, acts: [] })), on: { a0: "f1" }, turn: 3 });
   const last = (s: ReturnType<typeof board>, max: number) => { Object.assign(s.foes[0] as object, { max }); return s; };
@@ -778,7 +779,7 @@ test("when the biggest ship breaks and others stay, she counts them; not when th
 });
 
 test("a wreck in one hand does not hang under a ship that another hand holds: no column of numbers", async () => {
-  // Player five read 5, 13, 5 one under another and could not tell whose was whose (2026-12-22).
+  // A player read 5, 13, 5 one under another and could not tell whose was whose (2026-12-22).
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const [holds, takes] of [["a1", "a0"], ["a0", "a1"], ["a2", "a0"], ["a1", "a3"]] as const) {
     const stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot };
     let s = board({ hand: ["palm:5", "palm:5", "palm:5", "palm:5"], foes: [{ kind: "clerk", hull: 7, pull: 3, acts: [] }], things: [{ kind: "wreck", of: "usualChannels", n: 13, in: holds }], turn: 4 });
@@ -804,7 +805,7 @@ test("where the page has no board after the last act, nobody is counted in a fig
 });
 
 test("a caught ship leaves nothing on the board or its card of an act it will not do, whoever caught it", async () => {
-  // Player five (2026-12-22): a Cutter in Bernadette's hold still had its red line to the strongest hand, and "Cuts the strongest hand".
+  // A player (2026-12-22): a Cutter in Bernadette's hold still had its red line to the strongest hand, and "Cuts the strongest hand".
   type S = ReturnType<typeof board>;
   const stage = up(), quiet = new Set<string>(), loud = new Set<string>(), at = (s: S): Fight => s as unknown as Fight;
   let clock = 0;
@@ -841,7 +842,7 @@ test("a caught ship leaves nothing on the board or its card of an act it will no
 }, 240_000);
 
 test("a shot that a hand makes a caught ship fire at another has its line's number there, and the card says it", async () => {
-  // Player five (2026-12-22): the Captain's Chair took 10 from a ship, and only its sum had it.
+  // A player (2026-12-22): the Captain's Chair took 10 from a ship, and only its sum had it.
   const at = (hand: string, hulls: readonly [number, number]) => board({ hand: [`${hand}:14`, "palm"], foes: [{ kind: "picket", hull: hulls[0], pull: 9, acts: [] }, { kind: "bailiff", hull: hulls[1], acts: [] }], on: { a0: "f1" }, turn: 3 });
   for (const [hand, hulls, to] of [["captainsChair", [90, 60], "f2"], ["captainsChair", [50, 80], "f1"], ["palm", [90, 60], null]] as const) {
     const s = at(hand, hulls), stage = up(), seen = stage as unknown as { p(id: string): Spot; radius(id: string): number };
@@ -863,7 +864,7 @@ test("a shot that a hand makes a caught ship fire at another has its line's numb
 });
 
 test("what a ship scrapes off her is a word, and a drop at a ship is what the ship bleeds", async () => {
-  // Player two (2026-12-22) read a drop with "−2" under a ship's hull as what the ship loses.
+  // A player (2026-12-22) read a drop with "−2" under a ship's hull as what the ship loses.
   for (const phone of [false, true]) for (const bleeds of [0, 5]) {
     const s = board({ hand: ["palm"], foes: [{ kind: "duellist", hull: 50 }, "picket"], turn: 2 }), stage = phone ? up(844, 390, true) : up();
     (s.foes[0] as { bleeds: number }).bleeds = bleeds;
@@ -950,7 +951,7 @@ test("where one hand can hold another or take over from it, both places are lit 
 });
 
 test("a hand that can grab a bare rib takes it anywhere in its column, over her back or on her belly", async () => {
-  // Player five (2026-12-22) let go of Thick Skin over a rib twice: "There is nothing to hold here."
+  // A player (2026-12-22) let go of Thick Skin over a rib twice: "There is nothing to hold here."
   const s = board({ hand: ["thickSkin", "palm"], foes: ["cutter"], wounds: { 3: 4 }, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; rib(r: number): Spot; frontOf(r: number): Spot };
   await lies(stage, s);
   for (const r of [0, 1, 2, 4]) for (const at of [seen.frontOf(r), seen.rib(r), { x: seen.rib(r).x + 20, y: (seen.frontOf(r).y + seen.rib(r).y) / 2 }]) {
@@ -963,7 +964,7 @@ test("a hand that can grab a bare rib takes it anywhere in its column, over her 
 });
 
 test("a hand taken up by its key and put back, a drag, and one Undo leave the board free at once, in whatever order", async () => {
-  // Player two (2026-12-22): key 3, Escape, a drag, one Undo, and no hand could be taken up any more, twice of twice.
+  // A player (2026-12-22): key 3, Escape, a drag, one Undo, and no hand could be taken up any more, twice of twice.
   type S = ReturnType<typeof board>;
   type Way = (stage: Stage, at: (id: string) => Spot, playing: (() => void) | null) => void;
   const drag: Way = (stage, at) => { const from = { ...at("a1") }, to = { ...at("f1") }; stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to); stage.up(to); }, sky = { x: 860, y: 120 };
@@ -1034,7 +1035,7 @@ test("the arrow keys come to every goal of a hand, also where two lie at one pla
 });
 
 test("a ship out of reach has a broken ring without a number, and says so and until when", async () => {
-  // Player six (2026-12-22) planned a turn on throwing at a Tagalong, which looked as if it could be had like all others.
+  // A player (2026-12-22) planned a turn on throwing at a Tagalong, which looked as if it could be had like all others.
   for (const phone of [false, true]) for (const [foes, on, far, why] of [
     [["bailiff", "tagalong"], {}, "f2", "Out of reach until the Snatcher is caught."],
     [[{ kind: "bailiff", pull: 3 }, "tagalong"], { a0: "f1" }, null, null],
@@ -1078,7 +1079,7 @@ test("what is out of reach by the board is out of reach by the rules, for every 
 });
 
 test("the container that will not be hers when the turn ends says so itself, as the bar does", async () => {
-  // Player seven (2026-12-22) saw "4 -> 3" in the bar and no reason: Pim lets go of what is held for two turns.
+  // A player (2026-12-22) saw "4 -> 3" in the bar and no reason: Pim lets go of what is held for two turns.
   for (const phone of [false, true]) for (const people of [["pim"], []]) {
     const stage = phone ? up(844, 390, true) : up();
     let s = board({ hand: ["palm:8", "palm", "palm"], deck: ["palm", "palm", "palm", "palm", "palm", "palm", "palm", "palm"], foes: [{ kind: "picket", acts: [] }], crates: 3, people, turn: 2 });
@@ -1098,7 +1099,7 @@ test("the container that will not be hers when the turn ends says so itself, as 
 });
 
 test("a hand that takes shots takes one that goes at a ship before a rib, over whatever lies there", async () => {
-  // Player seven (2026-12-22): the Letterbox took a container where the number of a shot had been.
+  // A player (2026-12-22): the Letterbox took a container where the number of a shot had been.
   const s = board({ hand: ["letterbox", "palm:9"], foes: [{ kind: "monitor", pull: 5 }, { kind: "picket", acts: [{ t: "shot", n: 20, rib: 2 }] }], crates: 6, on: { a1: "f1" }, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; incoming: ReadonlyMap<string, Spot> };
   s.foes[0]!.rib = 2;
   s.foes[1]!.acts = [{ t: "shot", n: 20, rib: 2 }];
@@ -1115,7 +1116,7 @@ test("a hand that takes shots takes one that goes at a ship before a rib, over w
 });
 
 test("a ship that goes away unbroken has no green cross, and says in red what it takes with it; caught, it says what it dropped", async () => {
-  // Player six (2026-12-22) read the cross at a Snatcher that left with a container as one that breaks, and nobody said why a container drifted when it was caught.
+  // A player (2026-12-22) read the cross at a Snatcher that left with a container as one that breaks, and nobody said why a container drifted when it was caught.
   const s0 = board({ hand: ["palm:9"], foes: [{ kind: "bailiff", hull: 40, pull: 5, acts: [] }], things: [{ kind: "crate", n: 7, in: "a0" }], deck: ["palm:9", "palm:9", "palm:9"], turn: 2 });
   s0.foes[0]!.acts = [{ t: "seize", id: s0.things[0]!.id }];
   expect(rules.tell(s0 as unknown as Fight, "f1")?.now).toContain("Takes our container.");
@@ -1140,7 +1141,7 @@ test("a hand that can hold nothing says that it is this hand, and shows one that
 });
 
 test("a held thing keeps its place while the turn lasts, whatever the other hands do", async () => {
-  // Player five (2026-12-22): it stood at 1170, then at 1021, then at 607 across, and the next drag took hold of nothing.
+  // A player (2026-12-22): it stood at 1170, then at 1021, then at 607 across, and the next drag took hold of nothing.
   let acts = 0;
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const kind of ["wreck", "crate"] as const) for (const order of [[1, 2, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]) for (const holder of [0, 2, 4]) {
     const hands = [0, 1, 2, 3, 4].filter((i) => i !== holder);
@@ -1226,7 +1227,7 @@ test("a pointer that goes from one place straight to the next shows what the act
 });
 
 test("what is brought back to where it was taken up is put down again, whatever lies there", async () => {
-  // Player two (2026-12-22) only looked at what a throw would do, brought the hand back, and his containers went to the hand beside it.
+  // A player (2026-12-22) only looked at what a throw would do, brought the hand back, and the containers went to the hand beside it.
   let near = 0, all = 0;
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
     const s = board({ hand: ["palm:6", "palm:6", "palm:4", "bootScraper", "palm:4", "palm"], foes: ["picket", "bailiff", "wrecker"], things: [{ kind: "crate", n: 14, in: "a0" }, { kind: "crate", n: 9, in: "a1" }, { kind: "wreck", n: 5 }], on: { a2: "w3", a4: "f2" }, crates: 3, wounds: { 1: 4, 3: 5 }, turn: 2 });
@@ -1361,7 +1362,7 @@ test("a hand with a thing in it takes a container off her back only on the conta
 });
 
 test("no blow and no throw goes to the Cable, and it is said who hauls it in", () => {
-  // Player five (2026-12-22): a hand was spent on it for nothing, and not a word.
+  // A player (2026-12-22): a hand was spent on it for nothing, and not a word.
   const s = board({ hand: ["bootScraper", "palm", "palm"], foes: ["properDistance", "cable"], things: [{ kind: "crate", n: 7, in: "a2" }], turn: 2 }), f = s as unknown as Fight, id = s.things[0]!.id, can = keys(K, s);
   // The hand with the container leaves that for it: it is not thrown.
   expect(can.filter((k) => k.endsWith(":f2"))).toEqual(["grab:a1:f2", "move:a2:f2"]);
@@ -1433,7 +1434,7 @@ test("a turn that puts a light out says so, and no other does", async () => {
 });
 
 test("the hint about the open shutter lies on no shutter's name", async () => {
-  // Player seven (2026-12-22): it lay over the name of the very window it meant.
+  // A player (2026-12-22): it lay over the name of the very window it meant.
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
     const s = board({ hand: ["palm", "palm", "palm", "palm", "palm"], foes: ["everythingInItsPlace", "station", "station", "station", "station"], city: 22, lights: 22, turn: 1 }), stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot; z: number; radius(id: string): number };
     await lies(stage, s);
@@ -1448,7 +1449,7 @@ test("the hint about the open shutter lies on no shutter's name", async () => {
 });
 
 test("the picture of the city says what its light waits for, and only while it is there", async () => {
-  // Player five (2026-12-22) pointed at "Goes out next turn", and nothing answered.
+  // A player (2026-12-22) pointed at "Goes out next turn", and nothing answered.
   for (const [turn, now] of [[3, null], [8, "One goes out as the next turn ends, unless the fight is won by then."], [9, "One goes out as this turn ends, unless the fight is won by then."]] as const) {
     const s = board({ hand: ["palm"], foes: ["picket"], lights: 13, turn }), stage = up();
     await lies(stage, s);
@@ -1463,7 +1464,7 @@ test("the picture of the city says what its light waits for, and only while it i
 });
 
 test("under a Reading Lamp every line, number and lit rib is where the shots come", async () => {
-  // Player five (2026-12-22): the ring at the lamp's rib said +27, and the three lines still went to the first, the fourth and the fifth.
+  // A player (2026-12-22): the ring at the lamp's rib said +27, and the three lines still went to the first, the fourth and the fifth.
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
     const shoots = (rib: number, n: number) => ({ kind: "picket", hull: 90, acts: [{ t: "shot", n, rib }] as readonly Act[] });
     const s = board({ hand: ["readingLamp", "palm", "palm"], foes: [shoots(0, 10), shoots(3, 10), shoots(4, 7)], wounds: { 3: 6 }, crates: 2, turn: 3 }), stage = up(w, h, phone);
@@ -1519,7 +1520,7 @@ test("an act taken back before its first picture leaves the board free in the sa
 });
 
 test("a hand told to take what is gone by now says so, and points nowhere", async () => {
-  // Player five (2026-12-22): its dotted line ran to the corner of the screen.
+  // A player (2026-12-22): its dotted line ran to the corner of the screen.
   const s = board({ hand: ["sling", "palm"], foes: ["usualChannels"], crates: 1, turn: 2 }), told = (key: string): typeof s => ({ ...s, arms: s.arms.map((a) => (a.id === "a0" ? { ...a, waits: key } : a)) }) as typeof s;
   for (const [key, says] of [["grab:a0:c0", "next turn"], ["grab:a0:c7", "too late: it's gone"]] as const) {
     const stage = up();

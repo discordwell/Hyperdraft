@@ -19,7 +19,8 @@ import { useCost, useReckoning } from "./cost.ts";
 import { Craft } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { linesOf } from "./face.ts";
-import { HIGH, standAt, under } from "./her-layer.tsx";
+import { standAt, under } from "./her-layer.tsx";
+import { body } from "./ship.ts";
 import type { Rest } from "./mouse.ts";
 import { mouseAt, moved } from "./mouse.ts";
 import { Face } from "./marks.tsx";
@@ -59,7 +60,7 @@ function layout(box: DesignBox) {
 
 /** Where she lies at a stop: beside it, on whichever side she covers no stop and least of the ways. `y0`: how far up she can lie with her stern at `left`. */
 function berth(at: At, stops: readonly At[], ways: readonly At[], w: number, ground: { readonly x0: number; readonly x1: number; readonly y0: (left: number) => number; readonly y1: number }): At {
-  const [a, b] = [w * 0.54, w * HIGH * 0.62];
+  const [a, b] = [w * 0.54, w * body.high * 0.62];
   const off = w * 0.17;
   let best: At = { x: at.x, y: at.y - b - off };
   let least = Infinity;

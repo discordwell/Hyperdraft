@@ -190,7 +190,7 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | Tam Ferrier | charged dock engines with her arms | Her arms are electric organ and take three turns to charge; the discharge goes through our hands too, and they open. |
 | Pim de Graaf | threw cargo from hull to hull | With a skin sealed against vacuum she works outside among our hands, and keeps cargo moving: taken and thrown in one go, and never kept. |
 | Ulla Brandt | moored ships with her own arms | Ships were moored to her tentacles; where a hand of ours slips off she leaves one of them on the ship as a line, and it holds until that ship is gone. |
-| Keep Dry | carried containers, two at a time | Two pairs of shoulders: he hands up two containers tied as one, and what breaks one breaks both. |
+| Keep Dry | carried containers, two at a time | Two pairs of shoulders: he hands up two containers tied as one, and when they break he has hold of one of them still, and puts it back. |
 | The Sixtieth | told Bitaxi ships when to strike | She gave the sign on which a Bitaxi line strikes or waits. Every ship in the siege has learnt it, and obeys it once; after that it asks who gives it. |
 | Miss Lunt | heard where a hull was thin | Her ears hear where a hull is thin. She tells the first hand that takes hold of it, and it digs in there; the next finds that place taken. |
 | Bashir Noor | carried light into dark quarters | His light glands shine brighter the darker it is, and light is what wakes our folded arms. |
