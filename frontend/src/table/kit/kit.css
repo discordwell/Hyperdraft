@@ -83,19 +83,27 @@
 .t-asked { display: contents; }
 .t-choice { position: fixed; inset: auto 0 24px; width: fit-content; max-width: calc(100vw - 16px); margin: 0 auto; display: grid; gap: 10px; justify-items: center; padding: 14px 18px 16px; border-radius: calc(var(--t-radius) + 6px); background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 14px 50px rgb(0 0 0 / .4); animation: t-rise .18s; }
 .t-choice-head { font: 700 17px var(--t-display); }
-.t-choice-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-height: 60dvh; overflow: auto; padding: 6px; }
+.t-choice-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 13px; max-height: 60dvh; overflow: auto; padding: 6px; }
 .t-choice-rows { max-height: 60dvh; overflow: auto; }
 .t-choice-rows .t-choice-row { max-height: none; overflow: visible; }
 .t-choice-shared { flex: 0 0 100%; margin-top: 4px; font-size: 14px; font-weight: 600; text-align: center; }
-.t-choice-one { flex-direction: column; min-height: 52px; padding: 8px 18px; background: color-mix(in srgb, currentColor 9%, transparent); color: inherit; }
-.t-choice-one small { font-size: 12.5px; font-weight: 500; }
-.t-choice-one[data-aimed] { box-shadow: 0 0 0 3px var(--t-aim); }
+/* What can be pressed on a panel is made of the game's own too (`--key`, games/<id>/read.css), the rest beside it is only marked; a card is itself what is pressed. */
+.t-stuff .t-button { border-radius: var(--key-round, var(--t-radius)); background: color-mix(in srgb, currentColor 13%, transparent); color: inherit; box-shadow: none; font-size: 17px; line-height: 1.25; text-shadow: none; }
+.t-stuff .t-button:is(.t-main, .t-choice-one, .t-menu-ways > *, [aria-pressed=true], [aria-checked=true]) { background: var(--key, color-mix(in srgb, currentColor 13%, transparent)); color: var(--key-ink, inherit); box-shadow: var(--key-edge, none); }
+.t-stuff .t-button.t-danger.t-danger { background: var(--t-bad); color: #fff; }
+.t-choice-one { flex-direction: column; min-height: 52px; padding: 8px 18px; }
+.t-choice-one small { font-size: 14.5px; font-weight: 500; }
 .t-choice-one .t-face { width: var(--t-card-w); }
-.t-choice-one:has([data-look]) { padding: 7px; border-radius: 12px; }
+.t-stuff .t-choice-one.t-choice-one:has([data-look]) { padding: 5px; border-radius: 12px; background: none; box-shadow: none; }
+.t-stuff .t-choice-one.t-choice-one[data-aimed] { box-shadow: 0 0 0 3px var(--t-aim); }
+.t-goes [data-taken] { visibility: hidden; } .t-goes:has([data-taken]) { z-index: 0 !important; } /* it is on its way already, and seen going */
+/* The card that asks, laid beside what it holds out to you. */
+.t-choice.t-stuff > .t-choice-by { position: absolute; right: calc(100% + 18px); top: 50%; width: calc(var(--t-card-w) * 1.5); translate: 0 -50%; rotate: -3deg; }
+.t-choice-by > * { width: 100% !important; }
 .t-again { display: block; margin-top: 6px; padding: 5px 10px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); font-size: 14px; max-width: calc(var(--t-card-w) * 1.1); }
 .t-again-word { padding: 2px 9px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); }
 .t-choice-number { min-width: 1.4em; font: 800 22px/1 var(--t-display); text-align: center; }
-.t-choice[data-at] { padding: 8px; border-radius: 14px; max-width: min(560px, calc(100vw - 16px)); }
+.t-choice[data-at] { padding: var(--rim, 8px); border-radius: 14px; max-width: min(560px, calc(100vw - 16px)); }
 .t-choice[data-at] .t-choice-one { min-height: 44px; }
 @media (min-width: 701px) { .t-choice[data-at] .t-choice-close { display: none; } }
 .t-controls { display: flex; flex-direction: column; align-items: stretch; gap: 8px; pointer-events: none; } /* its box may lie over a pile */
@@ -174,33 +182,18 @@
 @keyframes t-no { 20% { translate: -7px; } 45% { translate: 6px; } 70% { translate: -3px; } }
 @keyframes t-tells { from { opacity: 0; } }
 
-/* ---- a card held up to be read, in the games that do not do it themselves yet */
-.t-inspect-shade { z-index: 69; }
-.t-inspect { position: fixed; z-index: 70; display: flex; gap: 0; width: max-content; max-width: min(620px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; border-radius: 14px; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 18px 60px rgb(0 0 0 / .45); pointer-events: none !important; animation: t-in .12s; }
-.t-inspect[data-pinned] { pointer-events: auto !important; }
-.t-inspect-face { flex: none; width: 290px; padding: 10px; }
-.t-inspect-words { display: grid; align-content: start; gap: 10px; width: 300px; padding: 16px 40px 16px 8px; font-size: 16px; line-height: 1.45; }
-.t-inspect-words > p, .t-announce-words { white-space: pre-line; }
-.t-inspect-name { font: 700 21px/1.1 var(--t-display); }
-.t-inspect-line { margin-top: -6px; opacity: .7; font-size: 14px; }
-.t-inspect-why { color: var(--t-bad); font-weight: 700; }
-.t-inspect dl { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 14.5px; }
-.t-inspect dt { font-weight: 700; }
-.t-inspect-flavour { font-style: italic; opacity: .72; font-size: 14.5px; }
-.t-inspect > .t-close { position: absolute; top: 4px; right: 4px; }
+.t-announce-words { white-space: pre-line; }
 .t-term { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; }
 button.t-term { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
 
 @media (max-width: 700px) {
   .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x, var(--x)), -34%) scale(1.5); }
-  .t-inspect { flex-direction: column; align-items: center; width: min(330px, calc(100vw - 16px)); }
-  .t-inspect-face { width: 230px; padding-bottom: 0; }
-  .t-inspect-words { width: 100%; padding: 12px 18px 18px; }
   .t-controls .t-button { min-height: 44px; padding: 0 12px; }
   .t-controls .t-end { max-width: calc(100vw - 118px); white-space: normal; line-height: 1.1; } /* Undo stays beside the longest word */
   .t-undo small { display: none; }
   .t-controls { position: relative; z-index: 32; } /* a card lifted out of the hand does not cover them */
-  .t-choice { bottom: 12px; padding: 12px 8px; }
+  .t-choice { bottom: 12px; }
+  .t-choice.t-stuff > .t-choice-by { right: auto; left: 12px; top: auto; bottom: calc(100% - 16px); width: 88px; translate: none; }
   /* Under the strip, its words beside it: so low that whoever fights is still seen. */
   .t-announce-card { left: 50%; top: calc(var(--t-strip) + 8px); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 16px); translate: -50% 0; }
   .t-announce-card > .t-announce-face { flex: none; width: 132px; }

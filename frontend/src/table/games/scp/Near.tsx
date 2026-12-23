@@ -107,7 +107,7 @@ export function Near({ s, onFlame, away }: { s: Site; onFlame: (at: { x: number;
       <Tokens s={s} onFlame={flame} />
       <Purse s={s} />
       {(!guards || s.phone) && <Deck s={s} />}
-      <div className="scp-hand" style={s.phone ? spot(8, 670, { width: unit(374) }) : spot(708, 664, { width: unit(694) })}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" /><PlayIt id={c.id} /></>}</Hand></div>
+      <div className="scp-hand" style={s.phone ? spot(8, 670, { width: unit(374) }) : spot(708, 664, { width: unit(694) })}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" short={(board.cards[c.id]?.cost ?? 0) > board.you.money} /><PlayIt id={c.id} /></>}</Hand></div>
       {!away && (
         <div className="scp-controls" data-waits={board.run ? '' : undefined} style={s.phone ? box([228, 616, 386, 664]) : guards ? box([1424, 796, 1716, 872]) : box([1508, 796, 1716, 872])}>
           <Controls />

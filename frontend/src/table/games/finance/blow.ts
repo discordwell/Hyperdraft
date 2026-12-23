@@ -30,18 +30,20 @@ const WOUND = [115, 135, 165, 200], DRIVE = [95, 100, 110, 120], HOLD = [45, 60,
 const EASY = 500; // ms a beat has at the usual pace: with less, every part of the blow is shorter and none is left out
 /** One that has breathed in while it waited has drawn back already. */
 const POISED = 0.45;
+/** To a banner it goes all the way across the street, stays in the cloth long enough to be seen there, and swings home on its string. */
+const FAR = { drive: 1.7, hold: 1.7, home: 2 };
 
-export function timing(weight: Weight, beatMs: number, poised = false): Timing {
-  const k = Math.max(0.5, Math.min(1.15, beatMs / EASY));
-  const wound = WOUND[weight] * k * (poised ? POISED : 1), lands = wound + DRIVE[weight] * k, holds = lands + HOLD[weight] * k;
-  return { wound, lands, holds, ms: holds + HOME[weight] * k };
+export function timing(weight: Weight, beatMs: number, poised = false, far = false): Timing {
+  const k = Math.max(0.5, Math.min(1.15, beatMs / EASY)), { drive, hold, home } = far ? FAR : { drive: 1, hold: 1, home: 1 };
+  const wound = WOUND[weight] * k * (poised ? POISED : 1), lands = wound + DRIVE[weight] * drive * k, holds = lands + HOLD[weight] * hold * k;
+  return { wound, lands, holds, ms: holds + HOME[weight] * home * k };
 }
 
 /** What a beat of kind `blow` is: how hard, and when it lands. Null for any other beat. */
 export function blowOf(beat: Beat | null | undefined, beatMs: number): (Timing & { weight: Weight; dealt: number }) | null {
   if (beat?.kind !== 'blow') return null;
   const dealt = num(beat.dealt) ?? 0, weight = weightOf(dealt, beat.ends === true);
-  return { dealt, weight, ...timing(weight, beatMs, beat.poised === true) };
+  return { dealt, weight, ...timing(weight, beatMs, beat.poised === true, beat.struck === 'you' || beat.struck === 'foe') };
 }
 
 /** When what a beat takes is taken: as its blow lands, or as what a Trader lets fly at them gets there. Null: at once. */
@@ -62,26 +64,31 @@ export const DRAWN: Record<Way, { back: number; up: number; turn: number; wide: 
   bite: { back: 34, up: 0, turn: 7, wide: 0.9, tall: 1.06 }, roll: { back: 40, up: 0, turn: -70, wide: 0.94, tall: 0.94 }, slam: { back: 12, up: 58, turn: -6, wide: 1.1, tall: 1.1 }, peck: { back: 24, up: 0, turn: -8, wide: 0.94, tall: 0.94 },
 };
 
-/** The way there and back for a target (x, y) pixels away. `lean`: to which side it strikes when it is there. */
-export function path(way: Way, x: number, y: number, t: Timing, lean = Math.sign(x || 1)): Keyframe[] {
+/** The way there and back for a target (x, y) pixels away. `lean`: to which side it strikes when it is there. `swings`: it comes home from so far that its string takes it past its place and back. */
+export function path(way: Way, x: number, y: number, t: Timing, lean = Math.sign(x || 1), swings = false): Keyframe[] {
   const far = Math.hypot(x, y) || 1, ux = x / far, uy = y / far;
   const to = (k: number, dx = 0, dy = 0) => `${x * k + dx}px ${y * k + dy}px`;
   const wound = t.wound / t.ms, lands = t.lands / t.ms, holds = t.holds / t.ms, drive = lands - wound;
   const IN = 'cubic-bezier(.55,0,.95,.45)', OUT = 'cubic-bezier(.2,.7,.3,1)', SET = 'cubic-bezier(.3,.7,.4,1)';
   const rest: Keyframe = { translate: '0 0', rotate: '0deg', scale: '1' }, from = DRAWN[way];
   const drawn: Keyframe = { translate: `${-ux * from.back}px ${-uy * from.back - from.up}px`, rotate: `${from.turn * lean}deg`, scale: `${from.wide} ${from.tall}` };
+  const at = (k: number) => holds + (1 - holds) * k;
+  const home: Keyframe[] = swings ? [
+    { translate: to(0.3, 0, 26), rotate: `${12 * lean}deg`, scale: '1', offset: at(0.32), easing: 'linear' }, { translate: `${-ux * 42}px ${-uy * 42 - 8}px`, rotate: `${-9 * lean}deg`, scale: '1', offset: at(0.6), easing: 'ease-in-out' },
+    { translate: `${ux * 14}px ${uy * 14}px`, rotate: `${4 * lean}deg`, offset: at(0.82), easing: 'ease-in-out' },
+  ] : [{ translate: `${-ux * 9}px ${-uy * 9}px`, rotate: `${-2 * lean}deg`, scale: '1', offset: at(0.72), easing: 'ease-in-out' }];
   /** Drawn back, on the way (only some), against it, and still against it: pressed flat. */
   const blow = (hit: Keyframe, flat: Keyframe, over?: Keyframe): Keyframe[] => [
     { ...rest, easing: OUT }, { ...drawn, offset: wound, easing: over ? 'ease-out' : IN }, ...(over ? [{ ...over, offset: wound + drive * 0.45, easing: IN }] : []),
     { ...hit, offset: lands, easing: 'ease-out' }, { ...hit, ...flat, offset: holds, easing: SET },
-    { translate: `${-ux * 9}px ${-uy * 9}px`, rotate: `${-2 * lean}deg`, scale: '1', offset: holds + (1 - holds) * 0.72, easing: 'ease-in-out' }, rest,
+    ...home, rest,
   ];
   switch (way) {
     case 'charge': return blow({ translate: to(0.86), rotate: `${9 * lean}deg`, scale: '1.08' }, { translate: to(0.88), scale: '.94 1.1' });
     case 'pounce': return blow({ translate: to(0.9), rotate: `${11 * lean}deg`, scale: '1.04' }, { translate: to(0.9, 0, 8), scale: '1.1 .92' }, { translate: to(0.45, 0, -80), rotate: `${-10 * lean}deg`, scale: '.95 1.1' });
     case 'dive': return blow({ translate: to(0.9), rotate: `${17 * lean}deg`, scale: '1.02' }, { translate: to(0.92), scale: '.95 1.06' });
     case 'bite': return blow({ translate: to(0.86), rotate: `${-6 * lean}deg`, scale: '1.26 1.14' }, { translate: to(0.9), rotate: `${7 * lean}deg`, scale: '.94' });
-    case 'roll': return blow({ translate: to(0.88), rotate: `${360 * lean}deg`, scale: '.96' }, { translate: to(0.9), rotate: `${368 * lean}deg`, scale: '1.04 .94' }).map((f, i, all) => (i < all.length - 2 ? f : { ...f, rotate: `${360 * lean}deg` }));
+    case 'roll': return blow({ translate: to(0.88), rotate: `${360 * lean}deg`, scale: '.96' }, { translate: to(0.9), rotate: `${368 * lean}deg`, scale: '1.04 .94' }).map((f, i, all) => (i < all.length - 1 - home.length ? f : { ...f, rotate: `${360 * lean + parseFloat(String(f.rotate))}deg` }));
     case 'slam': return blow({ translate: to(0.88), rotate: `${4 * lean}deg`, scale: '1.16 1.02' }, { translate: to(0.88, 0, 10), scale: '1.24 .8' }, { translate: to(0.6, 0, -110), rotate: `${-4 * lean}deg`, scale: '1.16' });
     case 'peck': return blow({ translate: to(0.88), rotate: `${9 * lean}deg`, scale: '1' }, { translate: to(0.8), rotate: `${-3 * lean}deg`, scale: '1' });
   }

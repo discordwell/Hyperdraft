@@ -11,7 +11,7 @@ import type { Step, Who } from '../../types';
 import { bodyOf, cutOf, hangOf } from './art';
 import { programOf } from './beat';
 import { machineSize, standsAt } from './Floor';
-import { across, placesOf, sizeOf, type Hall, type Spot } from './layout';
+import { across, homesOf, placesOf, sizeOf, type Hall, type Homes, type Spot } from './layout';
 import { bolted, Cutout, Duo, hung, Machine, partsOf, type Way } from './Machine';
 import { Sign } from './signs';
 import { isPart, type Card, type Clankers, type Robot } from './types';
@@ -126,7 +126,7 @@ const ease = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
 /** The parts of the way of one that is lifted out: the hook is on it, it hangs high, it goes. */
 const HOOKED = 0.2, HIGH = 0.56;
 
-export function Crane({ board, hall, places, aside, load }: { board: Clankers; hall: Hall; places: Map<string, Spot>; aside: boolean; load: Load | null }) {
+export function Crane({ board, hall, places, homes, aside, load }: { board: Clankers; hall: Hall; places: Map<string, Spot>; homes: Homes; aside: boolean; load: Load | null }) {
   const play = usePlay<Clankers>();
   const { pointer, by, table, aim, sent, landed, el } = play;
   const [taken, isAway] = useTaken(board, places);
@@ -156,9 +156,11 @@ export function Crane({ board, hall, places, aside, load }: { board: Clankers; h
   const stands = useMemo(() => {
     const then = table.coming?.board, nth = then?.foe.machines.indexOf(load?.id ?? '') ?? -1;
     if (load?.theirs && nth >= 0) return standsAt(hall, 'foe', nth);
-    return load?.theirs && !load.over && then ? placesOf(hall, then, (who) => then[who].robots).get(load.id) : undefined;
+    if (!load?.theirs || load.over || !then) return undefined;
+    const zone = (who: Who) => then[who].robots;
+    return placesOf(hall, then, zone, homesOf(hall, then, zone, homes)).get(load.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [load?.id, load?.theirs, load?.over, hall]);
+  }, [load?.id, load?.theirs, load?.over, hall, homes.foe]);
   // A program of theirs is a sheet one reads, and as such it goes to whom it is for.
   const sheet = !!load?.runs && load.theirs, { standsMs, beats } = table, bill = useRef<HTMLDivElement>(null);
   const [tall, setTall] = useState(phone ? 190 : 260), [read, setRead] = useState(false);
@@ -367,14 +369,14 @@ export function Crane({ board, hall, places, aside, load }: { board: Clankers; h
         </div>
       )}
       {card && sheet && (
-        <div ref={hung_} className="clk-load">
+        <div ref={hung_} className="clk-load" data-theirs={load!.theirs ? '' : undefined}>
           <div className="clk-bill" ref={bill} key={load!.id} data-read={read ? '' : undefined} style={{ width: wide * s, marginLeft: (-wide * s) / 2, marginTop: (-tall * s) / 2, scale: read ? String(DONE) : undefined }}>
             <Cutout card={card} /><Bill card={card} id={load!.id} board={table.coming?.board ?? board} />
           </div>
         </div>
       )}
       {card && !sheet && (
-        <div ref={hung_} className="clk-load" data-over={goal && !load?.runs ? '' : undefined}>
+        <div ref={hung_} className="clk-load" data-theirs={load?.theirs ? '' : undefined} data-over={goal && !load?.runs ? '' : undefined}>
           <div style={{ width: wide * s, height: high * s, marginLeft: (-wide * s) / 2, marginTop: (-high * s) / 2 }}>
             {(isPart(card) || cut) && (
               <svg className="clk-sling" viewBox="-50 0 100 100" preserveAspectRatio="none" style={{ width: wide * 0.6 * s, height: sling * s, bottom: '56%' }}>

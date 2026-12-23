@@ -1,7 +1,7 @@
 import type { Move, Step } from '../../types';
 import { defineGame } from '../../module';
 import { ASKS } from './Asked';
-import { beat } from './beat';
+import { beat, leaves, letGo } from './beat';
 import { Table } from './Board';
 import { Face, lineOf } from './Face';
 import { heavy } from './Field';
@@ -121,13 +121,14 @@ export default defineGame<DuelBoard>({
   DeckFace: DeckStone,
   terms,
   about,
-  says: () => [],
   reminder: (board) => (board.you.can_lose >= board.you.life ? 'They can finish you next turn' : board.you.backs.some((id) => id !== null && !board.cards[id]?.up) ? 'They see what your face-down cards let pass' : null),
   intro: [{ ...PAGES[0], picture: <AnswerScreen /> }, { ...PAGES[1], picture: <StrengthScreen /> }],
   Intro: Opening,
   wiki: true,
   tell,
   beat,
+  leaves,
+  goesOn: (step, last) => (last.by === 'you' && letGo(step)) || undefined,
   reads,
   modeName,
   pickWord,

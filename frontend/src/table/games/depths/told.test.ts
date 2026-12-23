@@ -101,3 +101,11 @@ it('goes on with their answer to your shot at once, and takes as long where some
   expect(alone).toBeGreaterThan(hits); // and the moment they think
   expect(alone).toBeLessThan(hits + 0.25);
 });
+
+// On 2026-12-23 a boat had sunk one depth when the next card stood in the middle of the sea before it.
+it('lets a boat go down before their next step begins', () => {
+  const told = (n: number) => tellingOf(steps as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', read: () => true, waited: 0, still: 0 });
+  expect(steps[27].beats.map((b) => b.kind)).toEqual(['fire', 'run', 'hurt', 'sunk']);
+  expect(steps[28].by).toBe('foe');
+  expect(told(28).before + told(27).beats[3]).toBeGreaterThan(0.8);
+});

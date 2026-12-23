@@ -6,7 +6,7 @@ import { say } from '../../audio';
 import { Here, type Play } from '../../here';
 import { Choice, Controls, Pile, Place, Stat, usePlay } from '../../kit';
 import { fetchAll, picture } from './art';
-import { Blows, Dues, Joins, Losses, Throws } from './Blows';
+import { Blows, Dues, Joins, Numbers, Losses, Throws } from './Blows';
 import { letGo, pumped } from './blow';
 import { Face } from './Face';
 import { Grave, Hand, Opening } from './Hand';
@@ -194,8 +194,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const rows = WHO.map((who) => ({ who, zone: play.zone(`${who}.floor`).filter((c) => !out || !stood.current.size || stood.current.has(c.id)) })); // nobody comes after the last blow
   const blocks = blocksIn(board.attack, coming), fights = Object.keys(blocks).length > 0;
   const floors = ([foe, you]: typeof rows) => ({ foe: foe.zone.map(({ id }) => ({ id, card: drawn(play.card(id)) })), you: you.zone.map(({ id }) => ({ id, card: drawn(play.card(id)) })) });
-  /** While the blows fall everybody keeps the place he had as the first one struck: nobody closes up behind one who has burst in the middle of it. */
-  const stand = useRef<{ lay: typeof lay; places: Map<string, Spot> } | null>(null), kept = fights && beat && stand.current?.lay === lay ? stand.current.places : null;
+  /** While the blows fall, and while two become one, everybody keeps the place he had as it began: nobody closes up behind one who has burst in the middle of it, or been taken in. */
+  const stand = useRef<{ lay: typeof lay; places: Map<string, Spot> } | null>(null), kept = beat && (fights || beat.kind === 'join' || beat.joined) && stand.current?.lay === lay ? stand.current.places : null;
   const places = new Map([...street(lay, floors(rows), blocks, board.active), ...kept ?? []]);
   useLayoutEffect(() => { if (!kept) stand.current = { lay, places }; });
   useEffect(() => {
@@ -304,6 +304,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       {table.over && !table.lookingBack && <Ending won={won} was={wasOver.current} />}
       <Throws />
       <Joins />
+      <Numbers />
       <Dues stood={stood} />
     </div>
     </Here.Provider>

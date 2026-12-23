@@ -3,7 +3,6 @@ import type { FaceProps } from '../../module';
 import { Painting, usePlay } from '../../kit';
 import { Back } from './Face';
 import { Life, Sign } from './marks';
-import { site } from './plan';
 import { SAYS, span, spanOf } from './words';
 import { known, placesOf, type Card, type Lie, type Scp, type Unseen } from './types';
 
@@ -26,48 +25,48 @@ export function Takes({ lies, most, hand, mine }: { lies: Lie[] | undefined; mos
   );
 }
 
-export function Suspects({ unseen, lies = [], heat, mine }: { unseen: Unseen; lies?: Lie[]; heat: number; mine: boolean }) {
+type One = { key: string; art?: string; focus?: string; say: string; hot?: boolean; left: number } & ({ need: number; worth: number } | { burns: number; money: number });
+
+/** The most dangerous first: to the thieves the lies that take most and the monster they came for, to the guards the monsters worth most. */
+function inOrder({ monsters }: Unseen, lies: Lie[], heat: number, mine: boolean): One[] {
+  const them: One[] = [...monsters].sort((a, b) => b.worth - a.worth).map((m) => ({ ...m, key: m.name, focus: m.name === 'The Concrete Saint' ? '50% 30%' : '50% 45%', hot: m.need <= heat, say: SAYS.suspect(m, m.need <= heat) }));
+  if (mine || !Array.isArray(lies) || !lies.some((l) => l.name)) return them;
+  const traps: One[] = [...lies].sort((a, b) => Number(!a.name) - Number(!b.name) || b.burns - a.burns || b.money - a.money).map(({ name, ...l }) => ({ ...l, key: name ?? '', say: SAYS.lies({ name, ...l }) }));
+  const worst = traps.filter((l) => l.key).slice(0, 2);
+  return [...worst, ...them, ...traps.slice(worst.length)];
+}
+
+/** `whole`: with every number of every card. Else the three that matter, each with its one number, and the rest under the pointer. */
+export function Suspects({ unseen, lies = [], heat, mine, whole }: { unseen: Unseen; lies?: Lie[]; heat: number; mine: boolean; whole?: boolean }) {
   if (!Array.isArray(unseen.monsters)) return null; // a preview that cannot know
-  const { monsters } = unseen, traps = !mine && Array.isArray(lies) && lies.some((l) => l.name);
+  const all = inOrder(unseen, lies, heat, mine), first = whole ? 0 : 3;
+  const one = (o: One) => (
+    <i key={o.key} data-hot={o.hot ? '' : undefined} data-lie={'burns' in o ? '' : undefined} data-say={o.say}>
+      {o.art ? <Painting art={o.art} width={220} focus={o.focus} alt="" /> : <div className="t-painting scp-lies-rest"><Back side="guards" /></div>}
+      {'worth' in o ? <b>+{o.worth}</b> : o.burns || !o.money ? <b><Sign is="burn" />{o.burns}</b> : <b><Sign is="coin" />{o.money}</b>}
+      {'need' in o ? <span><Sign is="heat" />{o.need}</span> : o.burns > 0 && o.money > 0 && <span><Sign is="coin" />{o.money}</span>}
+      {o.left > 1 && <em>×{o.left}</em>}
+    </i>
+  );
   return (
-    <div className="scp-suspects">
+    <div className="scp-suspects" tabIndex={whole ? undefined : -1}>
       <small>{mine ? 'To them it could be' : 'It could be'}</small>
-      <span>
-        {monsters.map((m) => (
-          <i key={m.name} data-hot={m.need <= heat ? '' : undefined} data-say={SAYS.suspect(m, m.need <= heat)}>
-            <Painting art={m.art} width={110} focus={m.name === 'The Concrete Saint' ? '50% 30%' : '50% 45%'} alt="" />
-            <b>+{m.worth}</b>
-            <span><Sign is="heat" />{m.need}</span>
-            {m.left > 1 && <em>×{m.left}</em>}
-          </i>
-        ))}
-      </span>
-      {traps && (
-        <span className="scp-lies">
-          {lies.map((l) => (
-            <i key={l.name ?? ''} data-say={SAYS.lies(l)}>
-              {l.name ? <Painting art={l.art} width={110} alt="" /> : <div className="t-painting scp-lies-rest"><Back side="guards" /></div>}
-              <b><Sign is="burn" />{l.burns}</b>
-              {l.money > 0 && <span><Sign is="coin" />{l.money}</span>}
-              {l.left > 1 && <em>×{l.left}</em>}
-            </i>
-          ))}
-        </span>
-      )}
+      {!whole && <span className="scp-first">{all.slice(0, first).map(one)}</span>}
       <small><Share unseen={unseen} /></small>
+      {all.length > first && <span className="scp-rest">{all.slice(first).map(one)}</span>}
     </div>
   );
 }
 
-/** A curtain held up to be read, on a phone, where there is no room for this on the curtain itself. */
+/** A curtain held up to be read: all that is not on the curtain itself. */
 export function Curtained({ id }: Pick<FaceProps<Card>, 'id'>) {
   const { board } = usePlay<Scp>(), cell = placesOf(board).find((c) => c.card === id);
-  if (!cell || known(board.cards[id]) || !site(window.innerWidth, window.innerHeight).phone) return <Back side="guards" />;
+  if (!cell || known(board.cards[id])) return <Back side="guards" />;
   return (
     <div className="scp-curtained">
       <small>If it is a lie</small>
       <Takes lies={cell.lies} most={cell.lie_burns ?? 0} hand={board.you.hand_size} mine={false} />
-      <Suspects unseen={board.unseen} lies={cell.lies} heat={cell.heat} mine={false} />
+      <Suspects unseen={board.unseen} lies={cell.lies} heat={cell.heat} mine={false} whole />
     </div>
   );
 }

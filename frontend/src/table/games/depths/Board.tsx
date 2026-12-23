@@ -12,6 +12,7 @@ import { PRESS_MS } from '../../reading';
 import type { DepthsBeat } from './beats';
 import { DEPTHS, DEPTH_NAMES, canFire, isBoat, sideOf, type Aim, type Card, type DepthsBoard, type Shot, type Side } from './board';
 import { Face, fetchPaintings } from './Face';
+import { says } from './losses';
 import glassUrl from './paint/glass.webp?url';
 import { fetchHulls, hullOf } from './scene/hulls';
 import { Berths, lightEdge, measure, type Berth, type Metrics } from './scene/layout';
@@ -244,7 +245,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const raised = table.shows?.id ?? null; // from where a card is held up, its boats go in
   const told = useRef<{ beat: unknown; step: number | null; raised: string | null }>({ beat: null, step: null, raised: null });
   useLayoutEffect(() => {
-    const s = stage.current ??= new Stage(sea.current!, live.current!, still(), say);
+    const s = stage.current ??= new Stage(sea.current!, live.current!, still(), say, (id, by) => says(root.current!, stage.current!, id, by));
     const n = table.step?.n ?? null;
     if (table.lookingBack || (n !== told.current.step && (table.step?.kind === 'undo' || (told.current.step !== null && n !== null && Math.abs(n - told.current.step) > 1)))) s.settle();
     if (beat && beat !== told.current.beat) {
@@ -254,9 +255,9 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       else if (beat.kind === 'run') s.run(beat.from!, beat.to!, table.beatMs, blow(beat.to!));
       else if (beat.kind === 'guard') s.guard(beat.from!, table.beatMs, blow(beat.from!));
       else if (beat.kind === 'strike') s.strike(beat.how!, beat.sources!, beat.hits!, beat.whose!, table.beatMs, blow);
-      else if (beat.kind === 'mend') s.mend(beat.to!);
+      else if (beat.kind === 'mend') s.mend(beat.to!, beat.n ?? 1);
       else if (beat.kind === 'hurt') s.hit(beat.to!, beat.n ?? 1);
-      else if (beat.kind === 'mine') s.hit(beat.to!, 4);
+      else if (beat.kind === 'mine') s.hit(beat.to!, blow(beat.to!).n);
       else if (beat.kind === 'sunk') s.sink(beat.to!);
       else if (beat.kind === 'found') s.ping(flag(sideOf(board, beat.to!) === 'you' ? 'foe' : 'you'), beat.to!);
       if (beat.answer) s.answer(beat.answer.by, beat.answer.at, table.beatMs, beat.answer.blow);
@@ -451,7 +452,7 @@ function Boat({ b, m, stage, lie, then, may, quiet, saved, guards, finds, lensed
   finds: boolean;
   lensed: boolean; usable: boolean; look: boolean;
 }) {
-  const { bind, el, hold, open, table, preview, lands } = usePlay<DepthsBoard>();
+  const { el, hold, open, table, preview, lands } = usePlay<DepthsBoard>();
   const { id, card, who } = b;
   const mine = who === 'you';
   const w = b.grip;
@@ -486,7 +487,7 @@ function Boat({ b, m, stage, lie, then, may, quiet, saved, guards, finds, lensed
         {guards && <Guard unsure={!card.known} />}
         {!guards && perhaps && <Guard unsure={perhaps.open} />}
         {numbers && (
-          <span className="dp-hull" ref={bind(`stat:${id}.left`)} data-came={came ? '' : undefined} role="img" aria-label={`Hull ${now}${changes ? `, would be ${will}` : ''}`}>
+          <span className="dp-hull" data-came={came ? '' : undefined} role="img" aria-label={`Hull ${now}${changes ? `, would be ${will}` : ''}`}>
             <Plate is="hull" max={card.hull}>{now}</Plate>
             {comes !== null && <><To /><Plate is="hull" max={card.hull} then={comes > 0 ? 'less' : 'none'} went={!changes}>{comes}</Plate></>}
             {perhaps && <><To /><Plate is="hull" maybe>{perhaps.left === 0 ? <Skull /> : perhaps.left ?? '?'}</Plate></>}

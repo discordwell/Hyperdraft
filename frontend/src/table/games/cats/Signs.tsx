@@ -149,14 +149,14 @@ const Paw = () => (
 export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; box: Area; blanket: boolean; held: boolean }) {
   const { board } = usePlay<CatsBoard>(), say = rivalsSay(all, blanket, held, (key) => board.cards[`~${key}`]?.name ?? 'one of theirs');
   const rivals = blanket ? all : all.filter(([, , beats]) => beats !== false);
-  const line = Math.min(20, box.h * 0.22), room = box.h - line - 4;
+  const line = Math.min(20, box.h * 0.22, box.w * 0.125), room = box.h - line - 4;
   let r = 0, rows = 1; // the largest faces that fit
   for (let n = 1; n <= 4; n++) {
     const each = Math.min(room / n, box.w / Math.ceil(rivals.length / n), 52);
     if (each > r) [r, rows] = [each, n];
   }
   return (
-    <span className="cats-rivals" style={{ left: box.x, top: box.y + box.h, width: box.w, zIndex: 10, '--r': `${r}px`, '--per': Math.ceil(rivals.length / rows) } as CSSProperties}>
+    <span className="cats-rivals" style={{ left: box.x, top: box.y + box.h, width: box.w, zIndex: 10, '--high': `${box.h}px`, '--r': `${r}px`, '--per': Math.ceil(rivals.length / rows) } as CSSProperties}>
       <b style={{ fontSize: Math.max(12, line * 0.94) }}>{say}</b>
       <span>
         {rivals.map(([key, number, beats]) => (

@@ -36,8 +36,9 @@ export interface Blow {
   broken?: string[];
   /** Nobody goes for this hit, a card throws it: out of the robot that wears the card, out of the workshop whose program it is, or a machine does. */
   thrown?: string;
-  /** One of several who get through to the same workshop: the how manieth, of how many. `run`: so many of them struck right before it; `next`: who strikes right after it. */
-  volley?: { nth: number; of: number; run: number; next: string[] };
+  /** One of several who get through to the same workshop: the how manieth, of how many. `run`: so many of them struck right before it; `next`: who strikes right after it.
+   * `heavy`: the how manieth takes most of it, the last one if several do; `kills`: the last of them brings the workshop down. */
+  volley?: { nth: number; of: number; run: number; next: string[]; heavy: number; kills?: boolean };
   /** Overtime: the press over the workshops does it. */
   press?: boolean;
 }
@@ -59,9 +60,13 @@ export function clockOf(ms: number): Clock {
   const all = Math.max(220, Math.min(1000, ms)), winds = Math.min(180, all * 0.19), hits = winds + Math.min(95, all * 0.105), gives = hits + Math.max(24, Math.min(80, all * 0.085));
   return { winds, hits, gives, arrives: gives + all * 0.22, ends: all * 0.96 };
 }
-/** In a row of blows the next one is on its way while the one before still walks home; the last draws back furthest, and is held. */
-function volleyed({ winds, hits, gives, arrives }: Clock, { nth, of }: NonNullable<Blow['volley']>, ms: number): Clock {
-  if (nth < of - 1) return { winds, hits, gives, arrives, ends: Math.max(ms, 430) };
+type Row = Omit<NonNullable<Blow['volley']>, 'next'>;
+/** Of a row one blow has all the weight: the picture is held, the hall goes white, and it is the loudest. That is the heaviest, and whichever ends the match; the last
+ * one had it before, and one flinched at a 1 after a 7 (the critic, 2026-12-23). */
+export const weighs = ({ nth, of, heavy, kills }: Pick<Row, 'nth' | 'of' | 'heavy' | 'kills'>): boolean => nth === heavy || (!!kills && nth === of - 1);
+/** In a row of blows the next one is on its way while the one before still walks home; the one with all the weight draws back furthest, and is held. */
+function volleyed({ winds, hits, gives, arrives }: Clock, row: Row, ms: number): Clock {
+  if (!weighs(row)) return { winds, hits, gives, arrives, ends: Math.max(ms, 430) };
   const more = Math.min(130, ms * 0.13), holds = Math.min(90, ms * 0.1);
   return { winds: winds + more, hits: hits + more, gives: gives + more + holds, arrives: arrives + more + holds, ends: Math.max(ms, 700) };
 }
@@ -70,8 +75,9 @@ const farther = (c: Clock, shoots: boolean): Clock => {
   const more = c.ends * 0.14;
   return { ...c, winds: c.winds + (shoots ? more : 0), hits: c.hits + more, gives: c.gives + more, arrives: c.arrives + more };
 };
-/** How long each of `of` blows in a row takes, in ms at the usual pace: faster and faster, and then the last. The first one after a fight (`run` 0) has its way still to go. */
-export const volleyOf = (nth: number, of: number, run = nth): number => (nth === of - 1 ? 1000 : Math.max(215, 600 * 0.77 ** (run ? nth : Math.min(nth, 1))));
+/** How long a blow of a row takes, in ms at the usual pace: faster and faster, and the one with all the weight long. The first one after a fight (`run` 0) has its way still to go, and the last has to walk home. */
+export const volleyOf = (row: Omit<Row, 'run'> & { run?: number }): number => (weighs(row) ? 1000
+  : Math.max(row.nth === row.of - 1 ? 440 : 215, 600 * 0.77 ** (row.run === 0 ? Math.min(row.nth, 1) : row.nth)));
 /** What the frame makes of one that says it lasts 1, the `nth` of its kind in a row, on somebody's workshop (`pace.ts`). */
 const PACED = (nth: number): number => 1300 * 0.42 * Math.max(0.5, 0.82 ** nth);
 
@@ -86,22 +92,22 @@ export function timesOf(b: Beat & Blow, board: Clankers, ms: number): Clock {
   return b.thrown || b.press || isBlow(b, board) ? clock : { ...clock, winds: 0, hits: 0, gives: clock.gives - clock.hits, arrives: clock.arrives - clock.hits };
 }
 
-/** The first of a row sets out as its blow begins, and so does the last of all, which is waited for; the others are on their way before. */
-const ownClock = ({ nth, of, run }: Omit<NonNullable<Blow['volley']>, 'next'>): boolean => run === 0 || nth === of - 1;
+/** The first of a row sets out as its blow begins, and so does the one with all the weight, which is waited for; the others are on their way before. */
+const ownClock = (row: Row): boolean => row.run === 0 || weighs(row);
 /** How long one of a row is seen to come before it strikes, in ms at the usual pace. */
 const COMES = 470;
 /** What the frame makes of `volleyOf`, for the blows of a row beside each other: one that says less than 1 strikes where the eye is already, and gets .82 of it. */
-const told = (nth: number, of: number, run: number): number => volleyOf(nth, of, run) * (run > 0 && volleyOf(nth, of, run) <= PACED(run) ? 0.82 : 1);
+const told = (row: Row): number => volleyOf(row) * (row.run > 0 && volleyOf(row) <= PACED(row.run) ? 0.82 : 1);
 /** One of a row that sets out while others still strike: when, in ms from the beginning of the beat on the screen, and how long before its own beat begins. */
 export interface SetsOut { wait: number; lead: number; /** How long its own beat will have. */ takes: number }
 /** Who of a row is on its way, or sets out, during this beat, which has `ms`. `quick`: 1 at the usual pace, less on a faster one. */
 export function setsOut({ volley }: Blow, ms: number, quick = 1): Map<string, SetsOut> {
   const out = new Map<string, SetsOut>();
   if (!volley) return out;
-  const { nth, of, run, next } = volley, real = ms / told(nth, of, run);
+  const { next, ...row } = volley, real = ms / told(row);
   let begins = ms;
   next.forEach((id, i) => {
-    const its = { nth: nth + 1 + i, of, run: run + 1 + i }, takes = told(its.nth, of, its.run) * real, wait = Math.max(0, begins - Math.max(0, COMES * quick - clockOf(takes).hits));
+    const its = { ...row, nth: row.nth + 1 + i, run: row.run + 1 + i }, takes = told(its) * real, wait = Math.max(0, begins - Math.max(0, COMES * quick - clockOf(takes).hits));
     if (wait < ms && !ownClock(its)) out.set(id, { wait, lead: begins - wait, takes });
     begins += takes;
   });
@@ -186,9 +192,10 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
         for (let i = nth + way; row.includes(step.beats[i] as unknown as Told) && row.indexOf(step.beats[i] as unknown as Told) < of; i += way) all.push(step.beats[i] as unknown as Told);
         return all;
       };
-      const volley = row.length > 2 && at >= 0 ? { nth: at, of, run: beside_(-1).length, next: beside_(1).map((x) => x.by!) } : undefined;
+      const most = Math.max(...row.slice(0, of).map((x) => x.amount!)), heavy = row.slice(0, of).reduce((last, x, i) => (x.amount === most ? i : last), 0);
+      const volley = row.length > 2 && at >= 0 ? { nth: at, of, run: beside_(-1).length, next: beside_(1).map((x) => x.by!), heavy, kills: falls_ >= 0 || undefined } : undefined;
       return {
-        kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: volley ? volleyOf(volley.nth, volley.of, volley.run) / PACED(volley.run) : e.cause === 'overtime' ? 1.8 : 1.25, volley, press: e.cause === 'overtime' || undefined, side: e.side, through: e.amount, thrown: wears,
+        kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: volley ? volleyOf(volley) / PACED(volley.run) : e.cause === 'overtime' ? 1.8 : 1.25, volley, press: e.cause === 'overtime' || undefined, side: e.side, through: e.amount, thrown: wears,
         says: e.goes_on ? `${e.amount} goes on into ${SHOP[e.side]}` : by ? `${name(board, by)} hits ${SHOP[e.side]} for ${e.amount}` : `${e.cause === 'overtime' ? 'Overtime' : e.cause} takes ${e.amount} off ${SHOP[e.side]}`,
       };
     }
