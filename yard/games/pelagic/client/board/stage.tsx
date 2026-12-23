@@ -14,7 +14,7 @@ import { coast, svg } from "../../skin/sea.ts";
 import { makesWebgl2 } from "../../skin/theatre.ts";
 import type { Cast } from "./cast.ts";
 import { cast3d, castFlat, onSheet } from "./cast.ts";
-import { figureOfActor, inInk, order, paintOver, paintUnder } from "./draw.ts";
+import { figuresNow, order, paintOver, paintUnder } from "./draw.ts";
 import { live } from "./live.ts";
 import type { Sea } from "./sea.ts";
 import { sea3d } from "./sea.ts";
@@ -112,7 +112,9 @@ export function WaterStage(props: StageProps) {
         live.painter?.[more](pencil, s, act);
       }
       const list = order(s);
-      animals.draw(list.filter((a) => !inInk(a)).map((a) => figureOfActor(a, s)), s.m);
+      animals.draw(figuresNow(s), s.m);
+      s.tip = animals.tip();
+      s.marks = animals.marks();
       live.ride();
       renders++;
       facts = {

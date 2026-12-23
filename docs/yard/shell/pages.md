@@ -42,6 +42,13 @@ it (`src/app/NewRun.tsx`, `src/ui/Past.tsx`): `<HowHard />` picks Regular or Har
 that does, `<Tunings />` and `<RecordNotice />` draw themselves only where they are wanted, `<GivesUp />` and `<StreakLine />`
 are as above. A whole one: `HowHardCard` in `games/beast/client/cover.tsx`.
 
+## The title over a saved run
+
+`goingOn(shell.save)` (`src/app/going-on.ts`) gives the button on the run the browser holds: its label, its words, and whether it
+stands before NEW RUN. A run that goes on has CONTINUE, first. One that is won has only its ending left: SEE THE ENDING, after
+NEW RUN, which asks nothing there and gives nothing up. The shell's title does this by itself; a title a game draws takes the
+label and the order from it. The title before the script (`node/early.ts`) is drawn once more for a won run, from the same page.
+
 ## A card's face
 
 A face shares its height between its picture and its words (`fitText` in `src/ui/card/Card.tsx`). In order: the words stand at

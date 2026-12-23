@@ -223,7 +223,7 @@ describe("Fingers Farrow", () => {
   it("offers no card and no relic that only gives energy", () => {
     const g = gameOf(opened("fingers-farrow"));
     const only = (effect: readonly { readonly op: string }[]): boolean => effect.some((o) => o.op === "gainEnergy") && effect.every((o) => o.op === "gainEnergy" || o.op === "drink" || o.op === "exhaustFromHand");
-    const idle = Object.values(content.cards).filter((c) => c.type !== "junk" && c.rarity !== "special" && c.rarity !== "starter" && only(c.base.effect) && c.base.passives === undefined).map((c) => c.id);
+    const idle = Object.values(content.cards).filter((c) => c.type !== "junk" && c.rarity !== "special" && c.rarity !== "starter" && only(c.base.effect) && !("passives" in c.base && c.base.passives !== undefined)).map((c) => c.id);
     expect(idle.length).toBeGreaterThan(3);
     expect(idle.filter((id) => isOffered(g, id))).toEqual([]);
     const relics = Object.values(content.relics).filter((r) => JSON.stringify(r).includes("energyPerTurn"));

@@ -36,8 +36,9 @@ describe("the odds the wiki gives", () => {
   it("of Bristlemouth rise six times once she owns one, as the page says", () => {
     const share = (owns: readonly string[]) => pages(runIn(2, owns), "normal").flat().filter((c) => c.id === idOf("bristlemouth")).length / (3 * PAGES);
     expect(part("cards").lines.join(" ")).toContain("six times as likely");
-    // Six times the weight, a little less of the pages: its own weight is in the sum it is drawn from.
-    const [none, one] = [share([]), share(["bristlemouth"])];
+    // Six times the weight, a little less of the pages: its own weight is in the sum it is drawn from. Both runs own a card of
+    // its colour, so the page leans to that in both.
+    const [none, one] = [share(["krill"]), share(["krill", "bristlemouth"])];
     expect(one / none).toBeGreaterThan(4);
     expect(one / none).toBeLessThan(6.5);
   });

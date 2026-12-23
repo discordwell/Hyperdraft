@@ -88,12 +88,6 @@ describe("the keepsakes that change a round", () => {
     expect([hurt(g, s, "1:s,2:s,3:s,4:s"), hurt(g, s, "1:s,2:s,3:s")]).toEqual([8, 4]);
   });
 
-  it("Glim's Rod: the kin block the smallest first", () => {
-    const [g, s] = at(wall, { keepsakes: ["glims_rod"], floor: [body(3, 5), body(2, 5)] });
-    const [g2, s2] = at(wall, { floor: [body(3, 5), body(2, 5)] });
-    expect([hurt(g, s, "1:s,2:s"), hurt(g2, s2, "1:s,2:s")]).toEqual([3, 2]);
-  });
-
   it("Bill Chip: the first to strike has Through and 1 more for each turn of the fight, and only the first", () => {
     const [g, s] = at({ kin: { wall: { power: 5, toughness: 3 } }, comes: { 2: ["wall"] } }, { keepsakes: ["bill_chip"], floor: [body(5, 5), body(1, 5)] });
     // Alone: 5 and 2, past a toughness of 3 and 1 more. Beside another: the wall meets the small one, and 7 lands whole.

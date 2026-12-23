@@ -642,8 +642,12 @@ function openingChoice(game: Game, run: RunState, of: "cards" | "relics"): Rewar
   const relics = rs?.relics ?? [];
   for (const r of relics) if (game.content.relics[r] === undefined) throw new Error(`firstChoice offers ${r}, which is not a relic of the content`);
   const held = relics.filter((r) => !run.relics.includes(r) && isOffered(game, r));
+  if (rs?.drawRelics === undefined) return { choice: "prizeRelic", options: held, opening: true };
   const pool = unseen(game, held, run.deal?.relics ?? []);
-  return { choice: "prizeRelic", options: rs?.drawRelics === undefined ? held : drawnOf(run, pool, rs.drawRelics, rngKeys.firstChoiceRelics()), opening: true };
+  // The sure one on a roll of its own, so which it is says nothing of what comes beside it.
+  const sure = drawnOf(run, pool.filter((r) => rs.sureRelics?.includes(r)), 1, rngKeys.firstChoiceRelics(), 1);
+  const rest = drawnOf(run, pool.filter((r) => !sure.includes(r)), rs.drawRelics - sure.length, rngKeys.firstChoiceRelics());
+  return { choice: "prizeRelic", options: pool.filter((r) => sure.includes(r) || rest.includes(r)), opening: true };
 }
 
 /** The partner a card of the first choice comes with (content `FirstChoice.partners`), drawn on the card's own stream, or null where it names none. */
@@ -653,12 +657,12 @@ function partnerOf(game: Game, run: RunState, card: CardId): CardId | null {
   return drawFrom(run.seed, rngKeys.firstChoicePartner(card), 0, partners, (p) => p.card)?.card ?? null;
 }
 
-/** `n` of `listed` by the run's key on `stream`, each the lowest item roll of what is left (rule 129), in their listed order. */
-function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: number, stream: RngKey): T[] {
+/** `n` of `listed` by the run's key on `stream`, each the lowest item roll of what is left (rule 129; `roll`: which of its rolls), in their listed order. */
+function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: number, stream: RngKey, roll = 0): T[] {
   const left = [...listed];
   const drawn = new Set<T>();
   for (let i = 0; i < n && left.length > 0; i++) {
-    const pick = drawFrom(run.seed, stream, 0, left, (c) => c)!;
+    const pick = drawFrom(run.seed, stream, roll, left, (c) => c)!;
     drawn.add(pick);
     left.splice(left.indexOf(pick), 1);
   }

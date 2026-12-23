@@ -25,7 +25,8 @@ function rests(s: FallState): void {
   for (const f of allMine(s)) {
     f.damage = 0;
     f.pump = { power: 0, toughness: 0 };
-    f.tapped = false;
+    f.tapped = f.stunned === true;
+    delete f.stunned;
     f.isNew = false;
     f.stood += 1;
     f.more = 0;

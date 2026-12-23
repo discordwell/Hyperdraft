@@ -1825,6 +1825,12 @@ export type FirstChoice = {
    * A3-nan-draw: the opening lists ten trophies and offers three, so no run counts on one). Absent: every relic listed.
    */
   readonly drawRelics?: number;
+  /**
+   * With `drawRelics`: some of `relics`, one of which is drawn first and the others from all that are left, so at least
+   * one is in every offer (the Beast, 2026-12-22: one opening in six held nothing that did a thing for the first deck).
+   * Absent: all are drawn alike.
+   */
+  readonly sureRelics?: readonly RelicId[];
 };
 
 /** Builds a content table from a list, failing on a repeated id. Content packages use it at load. */
