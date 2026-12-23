@@ -273,43 +273,15 @@ export const sorryGun = part({
   },
 });
 
-/** It throws what it holds at the foe the other throw was for; that one gone, at the weakest. */
-const joins = (c: C, a: Hand, to: string): void => {
-  if (!loose(c, a.on)) return;
-  const f = (to === a.on ? undefined : c.foe(to)) ?? c.weakest(a.on);
-  if (f) c.hurl(a.on, f.id);
-};
+/** What it hits with: more by half of a container, wreck or missile it holds, once it has grown that way. */
+const lance = (c: C, a: Hand, n: { readonly x: number; readonly half: number }): number => n.x + (has(a, "looseOne", "own") ? Math.floor((c.thing(a.on)?.n ?? 0) / n.half) : 0);
 export const looseOne = part({
-  id: "looseOne", name: "Second Lance", family: "taken", rarity: "common", looks: "gun", grip: 3, places: 1, n: { half: 2 },
-  text: "When another hand throws at a ship, this one throws what it holds at that ship too, even if just grabbed.",
-  job: "a throw that costs no act",
-  on: { otherThrew: (c, a, _n, t) => { if (t.act && !isWound(t.to)) joins(c, a, t.to); } },
-  own: {
-    name: "Half Release", grip: 4, text: "Instead: each time another hand throws at a ship, this one throws half of the container, wreck or missile it holds at it.",
-    on: {
-      otherThrew: (c, a, n, t) => {
-        if (!t.act || isWound(t.to)) return;
-        const x = c.thing(a.on);
-        // A foe is not halved, and what is too small for it goes whole.
-        if (!x || x.n < n.half) return joins(c, a, t.to);
-        const f = c.foe(t.to) ?? c.weakest();
-        if (!f) return;
-        const part = Math.floor(x.n / n.half);
-        c.grow(x, -part, a.id);
-        c.hurl(c.scrap(part).id, f.id);
-      },
-    },
-  },
-  metal: {
-    name: "Answers Blows", grip: 4, text: "It throws so when a ship strikes, too: at that ship, once a turn.",
-    on: {
-      foeFires: (c, a, _n, f) => {
-        if (a.memo["swung"] === c.s.turn) return;
-        c.memo(a, "swung", c.s.turn);
-        if (a.on !== f.id && loose(c, a.on)) c.hurl(a.on, f.id);
-      },
-    },
-  },
+  id: "looseOne", name: "Second Lance", family: "taken", rarity: "common", looks: "gun", grip: 3, places: 1, n: { x: 3, half: 2 },
+  text: "Each time another hand grabs a ship, this one hits that ship for {x}.",
+  job: "moves when the others do",
+  on: { otherGrab: (c, a, n, _b, id) => { const f = c.foe(id); if (f && !a.limp) c.hurt(f, lance(c, a, n), a); } },
+  own: { name: "Half Release", grip: 4, text: "It hits harder by half the number of a container, wreck or missile it holds." },
+  metal: { name: "Answers Blows", grip: 4, text: "So it does each time a ship strikes: that ship.", on: { foeFires: (c, a, n, f) => { if (!a.limp) c.hurt(f, lance(c, a, n), a); } } },
 });
 
 /** The largest of what a foe fires this turn; of equals the first. */
@@ -412,21 +384,22 @@ export const jackInTheBox = part({
 // Uncommons.
 
 export const bigLoudOne = part({
-  id: "bigLoudOne", name: "Stoop", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: { x: 2, later: 1 },
-  text: "Throws a container, wreck or missile slowly: it lands when the next turn ends, {x:times} as large.",
-  job: "a throw that can be taken back, and grows for waiting",
+  id: "bigLoudOne", name: "Stoop", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: { x: 2 },
+  text: "Can throw a container, wreck or missile in the turn it grabs it. It lands as the turn ends, {x:times} as large.",
+  job: "a throw that comes late and hard",
   on: {
+    again: (c, _a, _n, id) => c.thing(id) !== undefined,
     hurls: (c, a, n, id, to) => {
       const x = c.thing(id);
       if (!x || !c.foe(to)) return false;
       c.words(x, a);
-      c.loft(x, to, n.later);
+      c.grow(x, x.n * (n.x - 1), a.id);
+      c.loft(x, to);
       return true;
     },
-    aloft: (c, x, n) => c.grow(x, x.n * (n.x - 1)),
   },
   own: {
-    name: "Breaks Up", grip: 4, text: "It lands on every ship.",
+    name: "Breaks Up", grip: 4, text: "It hits every ship, not only that one.",
     on: { lands: (c, x) => { for (const f of c.s.foes.slice()) c.hurt(f, x.n, x.id); return true; } },
   },
   metal: {
