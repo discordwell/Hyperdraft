@@ -19,7 +19,7 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
   const room = useRoom(own);
   const phone = usePhone();
   const size = phone ? { width: (room.w - 32) / 3, across: 3 } : fit(cards.length, room.w, room.h, 10, 240);
-  useGlide(root, held ?? '', () => null);
+  useGlide(root, held ?? '', () => ({ how: 'down' }), run.cards);
   const take = async (card: string | null) => {
     setBusy(true);
     const next = await does(draft.take(run.id, card));

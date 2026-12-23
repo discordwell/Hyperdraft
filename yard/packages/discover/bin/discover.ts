@@ -18,7 +18,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BotSpec } from "@yard/sim";
 import { contentHash } from "@yard/core";
-import { BUDGETS, DiskCache, ONE_RUN, Pool, ROLLOUT_PILOT, billOf, discover, gameRefOf, gauntletFor, loadGame, measureBill, passOf, renderBill, renderPass, renderReport } from "../src/index.ts";
+import { BUDGETS, DiskCache, ONE_RUN, Pool, ROLLOUT_PILOT, billOf, discover, gameRefOf, gauntletFor, loadGame, measureBill, passOf, referenceOf, renderBill, renderPass, renderReport } from "../src/index.ts";
 import type { Budget, Config, Pilot, Report } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
@@ -43,8 +43,8 @@ const seeds = (flag("--seeds") ?? flag("--seed") ?? "1,2").split(",").map(Number
 if (seeds.some((s) => !Number.isInteger(s))) throw new Error("--seeds is a list of whole numbers");
 const secondFlag = flag("--second");
 const second: Pilot | null = secondFlag === "none" ? null : secondFlag === undefined ? ROLLOUT_PILOT : { bot: JSON.parse(secondFlag) as BotSpec, rules: [] };
-// The shipped strongest preset: the turn search with the fitted run policy.
-const reference: BotSpec = { bot: "t2" };
+// The shipped strongest preset: the turn search with the game's fitted run policy (`referenceOf`).
+const reference: BotSpec = referenceOf(flag("--game") ?? "");
 // The engine's other in-fight players, for the pilot ladder.
 const ladder: { name: string; bot: BotSpec }[] = [
   { name: "one play at a time", bot: { bot: "greedy" } },

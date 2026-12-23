@@ -10,6 +10,7 @@
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { IntroFacts, ShellHooks } from "../../src/page.ts";
+import { pressable } from "./finger.ts";
 
 type Win = { __yard: ShellHooks };
 
@@ -35,6 +36,7 @@ async function newRun(browser: Browser, size: (typeof SIZES)[number], level: str
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
   await page.locator('[data-control="new-run"]').click();
   await page.locator('[data-setting="difficulty-regular"]').click();
+  await pressable(page);
   await page.locator('[data-control="start"]').click();
   await page.evaluate(() => (window as unknown as Win).__yard.settle());
   return page;
@@ -63,7 +65,8 @@ async function screenHeld(page: Page, size: (typeof SIZES)[number], said: string
   });
   expect(drawn.n, `${said}: the screen drawn`).toBe(at + 1);
   expect(drawn.art, `${said}: its picture`).toBe(declared.picture);
-  expect(drawn.status, `${said}: its picture is the game's own exactly when the facts say so`).toBe(f.standIn === true ? "drawn" : "real");
+  // The game's own picture is a file, or a drawing on its painting.
+  expect(f.standIn === true ? ["drawn"] : ["real", "drawn"], `${said}: its picture is a stand-in only where the facts say so`).toContain(drawn.status);
   expect(drawn.story, `${said}: its lines`).toEqual(declared.lines.map((l) => l.text));
   expect(drawn.by, `${said}: who says them`).toEqual(declared.lines.flatMap((l) => (l.by === null ? [] : [l.by])));
   for (const b of drawn.boxes) expect(b !== null && b.x >= 0 && b.y >= 0 && b.r <= size.width + 0.5 && b.b <= size.height + 0.5, `${said}: picture and controls inside the window (${JSON.stringify(drawn.boxes)})`).toBe(true);

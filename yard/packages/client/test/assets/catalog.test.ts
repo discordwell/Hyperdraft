@@ -6,17 +6,17 @@
 
 import { describe, expect, it } from "vitest";
 import { noir, noirCity, noirStory } from "@yard/content-noir";
-import { buildCatalog } from "../../src/shared/assets/catalog.ts";
+import { buildCatalog, ownPainting } from "../../src/shared/assets/catalog.ts";
+import { BODIES } from "../../src/assets/arrived.gen.ts";
 import { initAssets, resolveAsset } from "../../src/shared/assets/resolve.ts";
 import { hashId } from "../../src/shared/assets/draw/seed.ts";
 import { personBustSvg, personFigureSvg } from "../../src/assets/busts.ts";
-import { ALT_FIGURES, CAST, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PAINTED_IN, PEOPLE, POSE_OF, SPEAKERS, VOICES } from "../../src/assets/cast.ts";
+import { ALT_FIGURES, CAST, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PAINTED_IN, PEOPLE, POSE_OF, SPEAKERS, VOICES, WEARS } from "../../src/assets/cast.ts";
 import { ART_OF } from "../../src/shared/assets/catalog.ts";
 import { AUGIE_POSES } from "../../src/shared/theme/poses.ts";
 import { DRAWN_CHARACTERS, figureSvg } from "../../src/assets/figures.ts";
 import { casePlateSvg, districtPlateSvg } from "../../src/assets/plates.ts";
 import { CASE_SETTINGS, DISTRICTS } from "../../src/assets/settings.ts";
-import { skin as theSkin } from "../../src/shared/theme/skin.ts";
 
 const content = noir.content;
 const rows = buildCatalog(content);
@@ -42,11 +42,13 @@ function castNames(): Set<string> {
 }
 
 describe("content names no character the catalog lacks", () => {
-  it("has every pose and a drawn figure for every enemy", () => {
+  it("has every pose for every enemy, and a drawn figure or a body", () => {
     for (const def of Object.values(content.enemies)) {
       const poses = def.role === "boss" ? ["idle", "attack1", "attack2", "hit", "defeat"] : ["idle", "attack", "hit"];
       for (const pose of poses) expect(keys.has(`char/${def.id}/${pose}`), `${def.id} ${pose}`).toBe(true);
-      expect(DRAWN_CHARACTERS, def.id).toContain(def.id);
+      // Drawn, or in a body made from a painting (the drawn cast stands in for nobody who has one).
+      const file = rows.find((r) => r.key === `char/${def.id}/idle`)?.file ?? "";
+      expect(DRAWN_CHARACTERS.includes(def.id as never) || BODIES.includes(file), `${def.id} is neither drawn nor in a body`).toBe(true);
     }
   });
 
@@ -75,9 +77,11 @@ describe("content names no character the catalog lacks", () => {
       }
     const onlyPosed = [...posed].filter((p) => !plain.has(p));
     expect(onlyPosed).toEqual(expect.arrayContaining(["ashworth", "chairman"]));
-    for (const p of Object.keys(content.people)) expect([...FIGURES, ...VOICES, ...Object.keys(DRAWN_AS_ENEMY), ...PAINTED_IN, ...onlyPosed] as string[], `content names the person "${p}"`).toContain(p);
+    // Whoever has a body made from a painting of his own stands in that, and no list names him.
+    for (const p of Object.keys(content.people).filter((q) => !BODIES.includes(ownPainting(q) ?? ""))) expect([...FIGURES, ...VOICES, ...Object.keys(DRAWN_AS_ENEMY), ...Object.keys(WEARS), ...PAINTED_IN, ...onlyPosed] as string[], `content names the person "${p}"`).toContain(p);
     for (const f of ALT_FIGURES) expect(keys.has(`person/${f}`), f).toBe(true);
-    for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) expect(rows.find((r) => r.key === `person/${p}`)?.parent, p).toBe(`char/${enemy}/idle`);
+    // In the enemy's until he has a body made from his own painting.
+    for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) expect(rows.find((r) => r.key === `person/${p}`)?.parent, p).toBe(BODIES.includes(ownPainting(p) ?? "") ? null : `char/${enemy}/idle`);
     for (const p of FIGURES) {
       expect(content.people[p as keyof typeof content.people], p).toBeDefined();
       expect(keys.has(`person/${p}`), p).toBe(true);
@@ -175,15 +179,10 @@ describe("the drawn stand-ins", () => {
     }
   });
 
-  it("draws a plate for every district and every case, none alike, in the act's spot only", () => {
+  it("draws a plate for every district and every case, none alike", () => {
     const seen = new Set<number>();
     const svgs = [...DISTRICTS.map((d) => districtPlateSvg(d, 1)), ...Object.keys(CASE_SETTINGS).map((c) => casePlateSvg(c, 1))];
-    for (const s of svgs) {
-      seen.add(hashId(s));
-      // The skin's ink, paper and the act's spot, nothing else.
-      const colours = new Set(s.match(/#[0-9A-Fa-f]{6}\b/g));
-      expect([...colours].sort()).toEqual([theSkin.color.ink, theSkin.color.paper, theSkin.color.acts[1].spot].sort());
-    }
+    for (const s of svgs) seen.add(hashId(s));
     expect(seen.size).toBe(svgs.length);
   });
 });

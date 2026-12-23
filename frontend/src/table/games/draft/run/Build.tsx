@@ -79,7 +79,7 @@ export function Build({ run, does, show }: PartProps<Settled>) {
       return { to: playOf(next.match), enter: () => show(next) };
     });
   };
-  useGlide(root, `${deck.spells.join()}|${phone}`, () => null);
+  useGlide(root, `${deck.spells.join()}|${phone}`, () => ({ how: 'down' }), run.cards);
   const foe = playing ? run.matches[run.matches.length - 1].name : run.next!.name;
   const swap = !still && run.swap && deck.spells.includes(run.swap.out) && !deck.spells.includes(run.swap.in) ? run.swap : null;
   const word = playing ? `Back to ${foe}` : short > 0 ? `${short} short of ${run.least}` : `Play ${foe}`;

@@ -41,7 +41,7 @@ class Clankers(TableGame):
         return [Deck(d.id, d.name, d.line, picture(d.face)) for d in C.decks().values()]
 
     def first_match(self) -> tuple[str, str]:
-        return "forge", "bulwark"
+        return "forge", "mirth"  # the even one, on Regular (49 of 100) and on Hard (54)
 
     def printed(self) -> dict[str, Any]:
         return C.catalog()
@@ -144,7 +144,8 @@ class Clankers(TableGame):
                 "library": len(x.lib), "robots": [robot(r, i, n) for r, n in zip(x.floor, C.powers(s, i))],
                 "machines": [m.id for m in x.machines], "programs_run": list(x.spent),
                 "this_turn": {"built": x.built, "welded": x.welded, "programs": x.programs} if s.active == i else None,
-                "workshop_if_they_all_strike_back": max(0, C.struck_back(s)) if s.active == i and s.phase == "main" else None}
+                "workshop_if_they_all_strike_back":
+                    max(0, C.turn_ended(C.blow_back(s)).seats[i].life) if s.active == i and s.phase == "main" else None}
 
         you, foe = side(me), side(1 - me)
         for p in s.yard:
@@ -171,7 +172,8 @@ class Clankers(TableGame):
 
     def beats(self, before: ClankersGame, after: ClankersGame, action: Action, seat: str) -> list[dict[str, Any]]:
         """The rules' own log of the move, in order, sides as ``seat`` sees them. Two robots that trade hits are one beat,
-        "clash", with what each lost and what went through."""
+        "clash", with what each lost and what went through. The parts one hit takes off a robot are one, and what is left of
+        a card's hit and goes on into the workshop says so."""
         out: list[dict[str, Any]] = []
         lane: Optional[dict[str, Any]] = None
         for event in after.state.log or ():
@@ -188,7 +190,14 @@ class Clankers(TableGame):
             elif lane and told["what"] == "workshop" and told.get("by") == lane["attacker"]:
                 lane["through"], lane["side"] = told["amount"], told["side"]
             else:
-                lane = None
+                lane, last = None, out[-1] if out else {}
+                if told["what"] == "off" == last.get("what") and told["robot"] == last["robot"]:
+                    last["off"].append(told["part"])
+                    continue
+                if told["what"] == "off":
+                    told["off"] = [told["part"]]
+                elif told["what"] == "workshop" and last.get("what") == "hit" and told.get("by") and told["by"] == last.get("by"):
+                    told["goes_on"] = True
                 out.append(told)
         return out
 
@@ -249,7 +258,7 @@ def _turned(whose: re.Match) -> str:
 
 def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
     """The attack under way and what it does as the blocks stand now, fought out in a copy."""
-    then = C.forecast(s)
+    then, hits = C.forecast(s), C.hits_for(s)
     through: dict[str, int] = {}
     for e in then.log:
         if e["what"] == "workshop" and e.get("by"):
@@ -269,10 +278,12 @@ def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
         b = s.blocks.get(x)
         mine, theirs = loses(x), loses(b)
         lanes.append({"attacker": x, "blocker": b, "through": through.get(x, 0),
+                      "attacker_hits_for": hits.get(x), "blocker_hits_for": hits.get(b),
                       "attacker_breaks": mine["breaks"], "attacker_loses": mine["loses"], "attacker_body_after": mine["left"],
                       "blocker_breaks": theirs["breaks"], "blocker_loses": theirs["loses"], "blocker_body_after": theirs["left"]})
     return {"by": side_of[s.active], "lanes": lanes,
-            "workshop_after": max(0, then.seats[1 - s.active].life), "ends_the_match": then.phase == "over"}
+            "workshop_after": max(0, then.seats[1 - s.active].life),
+            "workshop_at_the_end_of_the_turn": max(0, C.turn_ended(then).seats[1 - s.active].life), "ends_the_match": then.phase == "over"}
 
 
 # ── the board in words ──────────────────────────────────────────────────────
@@ -331,6 +342,9 @@ def _told(board: dict[str, Any]) -> str:
             said += f", takes {val(c['takes_mounts']) or 'no'} mounts"
         return said + f", costs {val(c['cost'])}{', alone ' + val(c['cost_alone']) if 'cost_alone' in c else ''})"
 
+    def hitting(n: Any) -> str:
+        return "" if n is None else f", which hits for {val(n)}"
+
     you, foe = board["you"], board["foe"]
     active = you if board["active"] == "you" else foe
     whose = "Your" if board["active"] == "you" else "Their"
@@ -354,7 +368,7 @@ def _told(board: dict[str, Any]) -> str:
             out.append("  programs run: " + ", ".join(val(known(x)["name"]) if known(x) else "?" for x in ids(s["programs_run"])))
         back = s["workshop_if_they_all_strike_back"]
         if isinstance(back, int) and back < s["workshop"]:
-            out.append(f"  if every robot that stands on the other side now attacks next turn, and whoever is ready then blocks, the workshop is at {back}")
+            out.append(f"  if every robot that stands on the other side now attacks next turn, and whoever is ready then blocks, the workshop is at {back} when that turn ends")
         if s is you:
             out.append("  hand: " + ("; ".join(held(x) for x in ids(s["hand"])) or "empty"))
         elif ids(s["hand"]):
@@ -365,15 +379,17 @@ def _told(board: dict[str, Any]) -> str:
     if isinstance(fight, dict) and not fight.get("unsure"):
         out.append("The attack as it stands:")
         for lane in ids(fight["lanes"]):
-            against = f"blocked by {name(lane['blocker'])}" if lane["blocker"] else "not blocked"
+            against = f"blocked by {name(lane['blocker'])}{hitting(lane['blocker_hits_for'])}" if lane["blocker"] else "not blocked"
             ends = [f"{val(lane['through'])} to the workshop"]
             for who, x in (("attacker", lane["attacker"]), ("blocker", lane["blocker"])):
                 if lane[f"{who}_breaks"] is True:
                     ends.append(f"{name(x)} breaks")
                 elif ids(lane[f"{who}_loses"]):
                     ends.append(f"{name(x)} loses {', '.join(name(p) for p in ids(lane[f'{who}_loses']))}")
-            out.append(f"  {name(lane['attacker'])}, {against}: {'; '.join(ends)}")
-        out.append(f"  the workshop attacked is at {val(fight['workshop_after'])} after it")
+            out.append(f"  {name(lane['attacker'])}{hitting(lane['attacker_hits_for'])}, {against}: {'; '.join(ends)}")
+        after, ended = fight["workshop_after"], fight["workshop_at_the_end_of_the_turn"]
+        out.append(f"  the workshop attacked is at {val(after)} after it" + (
+            f", and at {val(ended)} when the turn ends, by what the attacking side has standing now" if ended != after else ""))
     q = board["question"]
     if isinstance(q, dict) and not q.get("unsure"):
         out.append(f"{val(q['by'])} asks {'you' if q['side'] == 'you' else 'them'}: {val(q['words'])}")

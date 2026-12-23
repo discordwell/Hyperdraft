@@ -636,7 +636,7 @@ def _after(snapshot: Any, attacks: tuple, outcome: Any, score: Score) -> float:
     value = score(outcome, snapshot.attacker)
     if outcome.lost:
         return value
-    back = C._crack_back(C._next_turn(snapshot, attacks, outcome), score, None, value, None)
+    back = C._crack_back(C._next_turn(snapshot, attacks, outcome), score, None, value)
     return back[0] if back is not None else value
 
 

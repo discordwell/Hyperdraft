@@ -5,13 +5,14 @@
 
 import type { FlagId } from "@yard/core";
 import { leadId } from "@yard/core";
-import { LETTER_BURNED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../flags.ts";
+import { LETTER_BURNED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../act1/flags.ts";
 import { WINE_CELLAR } from "../act1/wine-cellar.ts";
 import { NIGHT_COURT } from "../act1/boss.ts";
 import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, CLEAN_HANDS, GRAY_HOMBURG, NINTH_STREET, SORKIN, TAR_STREET, TWELVE_DOLLARS, WATER_TOWER } from "../act1/cases.ts";
 import { FULTON_STREET_AT_DAWN, SOMEBODYS_BEEN_IN_HER_ROOM, SORKINS_VAULT, THE_JUNGLE_UNDER_THE_VIADUCT, THE_LEDGER_CAGE, THE_ROOFS } from "../act1/spine.ts";
 import { COAL_CELLAR, JUNGLE_COFFEE, PADDY_WAGON, RAGMANS_CART, SHELL_GAME, TROLLEY_DIPS, TRUCK_OFF_THE_PIER, TWO_DRUNKS } from "../act1/street.ts";
 import { A1_1, A1_10, A1_11, A1_1B, A1_3, A1_3B, A1_6, A1_6B, A1_7, A1_7B, A1_8, A1_8B, A1_9, A1_MIDPOINT } from "../act1/leads.ts";
+import { fightArrivals, fightCloses } from "../act1/fights/index.ts";
 import type { ActStory, CaseStory, DayOffStory, FlagCondition, LeadStory } from "./types.ts";
 
 export const on = (flag: FlagId): FlagCondition => ({ cond: "flag", flag, set: true });
@@ -82,9 +83,9 @@ export const act1Cases: readonly CaseStory[] = [
   {
     case: ASHWORTH_STUDY, speaker: "bust/bridget", knows: ["house", "hill"],
     picture: { cracked: "close/study", passed: "close/study.fought", when: [{ when: [on(LETTER_BURNED)], then: "close/study.letter_burned" }] },
-    cracked: [],
-    passed: [],
-    swap: [{ when: [on(LETTER_BURNED)], then: { cracked: [] } }],
+    cracked: ["You keep that, sir. If Fritz wants it so badly, he can ask you for it."],
+    passed: ["Cook wants to know who's to serve at dinner, now you've laid out the butler."],
+    swap: [{ when: [on(LETTER_BURNED)], then: { cracked: ["He burned it? Then I still owe Fritz eleven dollars."] } }],
     hands: {},
   },
   {
@@ -103,7 +104,7 @@ export const act1Cases: readonly CaseStory[] = [
     case: CLEAN_HANDS, speaker: "bust/doc", knows: ["morgue", "river", "docks"],
     picture: { cracked: "close/morgue" },
     cracked: ["That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct. I'll put his name on the tag."],
-    passed: ["That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct. I'll put his name on the tag."],
+    passed: ["I still don't know who he is. He'll be buried as Number Eleven."],
     hands: {},
   },
   {
@@ -113,7 +114,7 @@ export const act1Cases: readonly CaseStory[] = [
     hands: {},
   },
   {
-    // No passed: nobody to fight.
+    // No passed: only the steps close it.
     case: TAR_STREET, speaker: "bust/lottie", knows: ["flats", "laundry"],
     picture: { cracked: "close/fire" },
     cracked: ["You're the one looking for Dot? It wasn't the Ragman she was scared of, mister. It was some gentleman."],
@@ -158,27 +159,30 @@ export const act1Cases: readonly CaseStory[] = [
 
   // --- The street. A street case's how is the same cracked or passed: the street does not care how.
   {
-    case: SHELL_GAME, speaker: "augie", knows: ["street"],
+    case: SHELL_GAME, speaker: "bust/cobbler", knows: ["street"],
     picture: { cracked: "close/shell_game" },
-    cracked: [],
+    cracked: ["There was never a pea? I've been picking the left one all summer."],
+    passed: ["You knocked him cold, and I still don't know which shell it was."],
     hands: {},
   },
   {
     case: COAL_CELLAR, speaker: "bust/super", knows: ["flats", "street"],
     picture: { cracked: "close/coal_cellar" },
-    cracked: [],
+    cracked: ["There's heat on the fifth floor! Here's your dollar. I'd shake your hand, but I know where it's been."],
+    passed: ["You ran them all off, so I went down and lit it myself. Here's your dollar anyhow."],
     hands: {},
   },
   {
-    case: TRUCK_OFF_THE_PIER, speaker: "augie", knows: ["docks", "river"],
+    case: TRUCK_OFF_THE_PIER, speaker: "bust/truck_driver", knows: ["docks", "river"],
     picture: { cracked: "close/truck" },
-    cracked: [],
+    cracked: ["I can't swim. I told them that when they gave me the harbor route."],
     hands: {},
   },
   {
-    case: TWO_DRUNKS, speaker: "augie", knows: ["docks"],
+    case: TWO_DRUNKS, speaker: "bust/stevedore", knows: ["docks"],
     picture: { cracked: "close/two_drunks" },
-    cracked: [],
+    cracked: ["They're buying each other drinks. It turns out neither one ever met the girl."],
+    passed: ["You put them both on the ground, and they got up friends. Neither one ever met the girl."],
     hands: {},
   },
   {
@@ -187,21 +191,24 @@ export const act1Cases: readonly CaseStory[] = [
     hands: {},
   },
   {
-    case: RAGMANS_CART, speaker: "augie", knows: ["docks", "morgue"],
+    case: RAGMANS_CART, speaker: "bust/doc", knows: ["docks", "morgue"],
     picture: { cracked: "close/cart" },
-    cracked: [],
+    cracked: ["She's burying him in it, Augie. She wants to sew the button on first."],
+    passed: ["There's blood on it that isn't his, Augie. She says she'll get it out."],
     hands: {},
   },
   {
     case: JUNGLE_COFFEE, speaker: "bust/tuesday", knows: ["jungle", "rail"],
     picture: { cracked: "close/coffee" },
-    cracked: [],
+    cracked: ["He says he was saving it for the boys. He ain't said which boys."],
+    passed: ["He'd have poured you a cup, Sloane, if you'd let him stand up."],
     hands: {},
   },
   {
     case: TROLLEY_DIPS, speaker: "bust/motorman", knows: ["street", "docks"],
     picture: { cracked: "close/trolley" },
-    cracked: [],
+    cracked: ["Everybody got his wallet back. That's bad for business, mister. Mine."],
+    passed: ["That was a friend of mine you put off my car. He had my quarter on him."],
     hands: {},
   },
 
@@ -209,6 +216,7 @@ export const act1Cases: readonly CaseStory[] = [
   { case: THE_ROOFS, ...ragmanLoft(null) },
   { case: SORKINS_VAULT, ...ragmanLoft(null) },
   { case: THE_LEDGER_CAGE, ...ragmanLoft("close/ragman") },
+  ...fightCloses,
 ];
 
 const street = (id: string) => leadId(id);
@@ -240,6 +248,7 @@ export const act1Leads: readonly LeadStory[] = [
   { lead: street("street_ragmans_cart_act1"), channel: "tag", circles: ["docks", "morgue"] },
   { lead: street("street_jungle_coffee_act1"), channel: "chalk", circles: ["jungle"] },
   { lead: street("street_trolley_dips_act1"), channel: "cobbler", circles: ["street"], about: ["bust/motorman"] },
+  ...fightArrivals,
 ];
 
 // A day off's close is a picture with no words (first-run.new.md 40 and 97; act1.read.md 83): the desk at two with the

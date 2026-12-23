@@ -1,115 +1,115 @@
-// A run to Act 2's cold open (seed 1, Regular, verify-4a/hand-run-seed1.txt) replayed through
-// step, narration and the text screen: the text defects the verifier's
-// hand-played run found (T1-T4), rule 101 after the boss (D3), and the screen
-// additions for its surprises. Rule 129's keyed draws (2026-12-03, review R3
-// and R42) changed every seed's deals and leads, so the verifier's seed 3
-// transcript stopped replaying; this one is recorded by
-// sim/bin/record-hand-run.ts, a T2 steered into the same situations, and is
-// recorded again the same way when the rules move the deals. Naming a gained
-// card by its origin (rule 129) moved them again: seed 1 no longer met every
-// situation, seed 18 was the first that did; the maintainer's rulings 16 to 29
-// (2026-12-04: days off earned, an elite's relic chosen of two) moved them
-// again, and seed 1 was the first that did; the retuning's regulars and rule
-// 185 (2026-12-05) moved them again, and seed 16 was the first that did; the elites and the boss resized (tune-fights,
-// 2026-12-06) moved them again, and seed 19 was the first that did; the trunk (2026-12-07), with the one-panel scry
-// (rules 86-90) and the run to Act 2's cold open, moved them again, and seed 16 is the first that does; the card rework
-// (tune-cards, 2026-12-06), joined to the trunk (2026-12-07), moved them again, and seed 1 is the first that does; teeth
-// (2026-12-07: the elite's take, the boss's interest and the bots' won-encounter evaluation), joined, moved them again,
-// and seed 1 still does; the one tuning (2026-12-08: extra loose folded in and dialled) moved them again, and seed 1
-// still does.
+// What the text game says of a run between and in its fights: the text defects the verifier's hand-played run found (T1 to
+// T4) and the screen's additions for its surprises. Each is met in a state built for it by the engine's own start of a
+// fight or a day, so it holds whatever the seeds deal (it was one recorded run, which every change to a fight or a card
+// made unplayable). The way from a boss's reward into the next act is seams.test.ts's and the client's seam.test.ts.
 
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
-import { newRun, observe, seed, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
-import { actionNames, narrate, parseCommand, renderObservation } from "../src/index.ts";
+import type { Action, GameState, LeadId } from "@yard/core";
+import { cardId, caseId, contentHash, createLog, initialRun, legalActions, observe, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
+import { finishEndedEncounters, caseSteps } from "@yard/core";
+import { narrate, renderObservation } from "../src/index.ts";
+import { noir, start } from "./truth/helpers.ts";
 
-const file = new URL("../../content-noir/test/verify-4a/hand-run-seed1.txt", import.meta.url);
+const content = noir.content;
 
-function replay(): { narration: string[]; screens: string[]; state: GameState } {
-  let state = newRun(noir, { seed: seed(1), difficulty: "regular" });
-  const narration: string[] = [];
-  const screens: string[] = [renderObservation(observe(noir, state))];
-  for (const cmd of readFileSync(file, "utf8").split("\n").map((l) => l.trim()).filter((l) => l !== "")) {
-    const before = observe(noir, state);
-    const parsed = parseCommand(cmd, actionNames(before), before);
-    if (!parsed.ok) throw new Error(`${cmd}: ${parsed.error}`);
-    const r = step(noir, state, parsed.legal.action);
-    if (!r.ok) throw new Error(`${cmd}: ${r.rejected.reason}`);
-    state = r.state;
-    const after = observe(noir, state);
-    narration.push(...narrate(r.events, before, after));
-    screens.push(renderObservation(after));
-  }
-  return { narration, screens, state };
+/** A day at the lead board of Act 1 with these leads open, each until `last`. */
+function board(day: number, leads: readonly LeadId[], last = day + 1): GameState {
+  const run = initialRun(noir, { seed: seed(7), difficulty: "regular", forced: {}, hp: content.economy.maxHp, gold: 50, relics: [], flags: [] });
+  run.act = 1;
+  run.day = day;
+  run.leads = leads.map((lead) => ({ lead, lastDay: last, soured: false }));
+  run.offered = [...leads];
+  run.actLog = { ...run.actLog, followed: 3, lastOffDuty: 0 };
+  return { schema: SCHEMA, contentHash: contentHash(content), run, screen: { screen: "board" } };
 }
 
-describe("the seed 1 run, replayed", () => {
-  const { narration, screens, state } = replay();
+/** One action, with what the log says of it and the screen after it. */
+function does(state: GameState, action: Action): { readonly state: GameState; readonly says: readonly string[]; readonly screen: string } {
+  const r = step(noir, state, action);
+  if (!r.ok) throw new Error(`${action.t}: ${r.rejected.reason}`);
+  const after = observe(noir, r.state);
+  return { state: r.state, says: narrate(r.events, observe(noir, state), after), screen: renderObservation(after) };
+}
+const legal = (s: GameState, t: Action["t"]): Action[] => legalActions(noir, s).map((l) => l.action).filter((a) => a.t === t);
 
-  it("closes Act 1 after a boss relic choice (D3), then rule 186: Act 1's closing, Act 2's card with no quoted line and its opening, then its cold open", () => {
-    expect(state.run.act).toBe(2);
-    expect(state.screen.screen).toBe("encounter");
-    // The words table's seams (BUILD-WORDS W1 and W2, 2026-12-09): Augie's one line on Act 1's closing panel 3, Ida's
-    // and Dot's opening Act 2; every other panel a picture. The act's name is the table's to cut (W3).
-    const at = narration.indexOf("[panel.a1.book]");
-    expect(at).toBeGreaterThan(0);
-    expect(narration.slice(at, at + 4)).toEqual([
-      "[panel.a1.book]",
-      "[panel.a1.pages]",
-      "[panel.a1.lighter] I signed the Ragman's papers for two years and never read one.",
-      "[panel.a1.hill]",
-    ]);
-    // The act's number alone: the words table cuts its name, and the log no longer prints it (the words build's lookers,
-    // 2026-12-09, found "ACT TWO: BLACK WATER." there).
-    const card = narration.indexOf("ACT TWO.");
-    expect(card).toBeGreaterThan(at);
-    expect(narration.slice(card, card + 4)).toEqual([
-      "ACT TWO.",
-      "[panel.a2.home] Ida Pruitt: “Keep it, Mr. Sloane. I won't have it in the house.”",
-      "[panel.a2.office] Dot Pruitt: “Half the miners at Number Nine signed one of these, mister. They're still paying on them.”",
-      "[panel.a2.pithead]",
-    ]);
-    expect(state.run.relics).toContain("late_hours");
-    expect(screens.some((s) => s.includes("Choose a relic:"))).toBe(true);
-  });
+/** This case won, its rewards not yet taken. */
+function won(id: string, day: number): GameState {
+  const state = board(day, []);
+  const sim = { game: noir, state, log: createLog(false) };
+  startEncounter(sim, { caseId: caseId(id), soured: false, street: null });
+  if (state.screen.screen !== "encounter") throw new Error(`${id} did not start`);
+  state.screen.enc.outcome = "victory";
+  finishEndedEncounters(sim);
+  return state;
+}
+
+const act1 = content.acts[0]!;
+const pool = act1.pool.filter((l) => content.leads[l]!.target.kind === "case").slice(0, 2);
+
+describe("what the text game says of a run", () => {
   // The maintainer's ruling 23 (2026-12-04): "An elite's relic is a choice of two ... not one at random."
-  it("T1: a relic is narrated by name as it is taken, the elite's chosen of two (rule 100) as the boss's of three", () => {
-    expect(narration.filter((l) => l.startsWith("Relic: ")).length).toBeGreaterThanOrEqual(2);
-    expect(narration.filter((l) => l.startsWith("Relic, drawn at random"))).toEqual([]);
-    expect(narration).toContain("Relic: Late Hours.");
-    expect(narration.filter((l) => /^Relic[^:]*: [a-z_]+\.$/.test(l))).toEqual([]);
+  it.each([["an elite's, chosen of two (rule 100)", "twelve_dollars_and_a_watch", 6, 2], ["the boss's, of three", act1.boss.fallback, 12, 3]] as const)("T1: a relic is narrated by name as it is taken: %s", (_what, id, day, of) => {
+    let s = won(id, day);
+    for (let i = 0; i < 6 && legal(s, "takeRelic").length === 0; i++) s = does(s, legalActions(noir, s)[0]!.action).state;
+    const offered = legal(s, "takeRelic");
+    expect(offered).toHaveLength(of);
+    expect(renderObservation(observe(noir, s))).toContain("Choose a relic");
+    const took = offered[0]!;
+    if (took.t !== "takeRelic") throw new Error("no relic");
+    expect(does(s, took).says).toContain(`Relic: ${content.relics[took.relic]!.name}.`);
   });
+
   it("T2: a lead going cold is named", () => {
-    expect(narration.filter((l) => l.startsWith("A lead goes"))).toEqual([]);
-    expect(narration.some((l) => /^“.+” goes cold/.test(l))).toBe(true);
+    const said = does(board(5, pool, 5), legal(board(5, pool, 5), "offDuty").find((a) => a.t === "offDuty" && a.what === "rest")!).says;
+    expect(said.filter((l) => l.startsWith("A lead goes"))).toEqual([]);
+    for (const l of pool) expect(said.some((x) => x.startsWith(`\u201c${content.leads[l]!.title}\u201d goes cold`)), content.leads[l]!.title).toBe(true);
   });
+
   it("T3: the encounter start shuffles your deck; only a later shuffle is the discard pile's", () => {
-    // 9 encounters, Act 2's cold open the last; the first starts inside newRun, before any step is narrated.
-    expect(narration.filter((l) => l.startsWith("Your deck is shuffled")).length).toBe(8);
-    expect(narration.some((l) => l.startsWith("The discard pile is shuffled"))).toBe(true);
+    let at = does(board(5, pool), { t: "follow", lead: pool[0]!, route: null });
+    expect(at.says.filter((l) => l.startsWith("Your deck is shuffled"))).toHaveLength(1);
+    expect(at.says.some((l) => l.startsWith("The discard pile is shuffled"))).toBe(false);
+    const later: string[] = [];
+    for (let i = 0; i < 4 && at.state.screen.screen === "encounter"; i++) later.push(...(at = does(at.state, spendAction([]))).says);
+    expect(later.some((l) => l.startsWith("The discard pile is shuffled"))).toBe(true);
+    expect(later.some((l) => l.startsWith("Your deck is shuffled"))).toBe(false);
   });
+
   it("T4: intents print their numbers once, and a 0-hit attack shows no intent", () => {
-    const all = screens.join("\n");
-    expect(all).toContain("intends Two Swings 5x2\n");
+    const all = Object.values(content.cases).filter((c) => c.act === 1).map((c) => renderObservation(observe(noir, start(noir, { case: c.id, deck: Array<string>(10).fill("duck") })))).join("\n");
+    expect(all).toMatch(/intends [^\n]* \d+x\d+\n/);
     expect(all).not.toMatch(/\(\d+ x \d+\)/);
     expect(all).not.toMatch(/intends [^\n]*\dx0\b/);
   });
+
   it("no lead is open past day 11, the day before the boss", () => {
-    expect(screens.join("\n")).not.toContain("Open until day 12");
+    const fresh = does(board(9, pool, 9), legal(board(9, pool, 9), "offDuty").find((a) => a.t === "offDuty" && a.what === "rest")!);
+    expect(fresh.screen).toMatch(/[Oo]pen until day 1[01]/);
+    expect(fresh.screen).not.toContain("Open until day 12");
   });
+
   it("Study prints each upgrade's text", () => {
-    const study = screens.find((s) => s.includes("Study: 2 upgrades left"))!;
-    expect(study).toContain("Rough Up+ #5 (2) [boot]: Deal 14 damage. Apply 2 Exposed.");
+    const study = does(board(5, pool), legal(board(5, pool), "offDuty").find((a) => a.t === "offDuty" && a.what === "study")!).screen;
+    expect(study).toMatch(/Study: \d+ upgrades? left/);
+    expect(study).toMatch(/\+ #\d+ \(\d+\) \[[a-z, ]+\]: [A-Z][^\n]+\./);
   });
+
   it("after a Both card, the screen lists what it will spend at the end of the turn", () => {
-    // The card, its number, its cost and its symbols, as the hand lists them; which card it is is the run's own.
-    const lines = screens.flatMap((s) => s.split("\n")).filter((l) => l.startsWith("Spent at the end of the turn (Both): "));
-    expect(lines.length).toBeGreaterThan(0);
-    for (const l of lines) expect(l).toMatch(/^Spent at the end of the turn \(Both\): [A-Z][^#]* #\d+ \(\d+\) \[[a-z]+(, [a-z]+)*\]\.$/);
+    const both = Object.values(content.cards).find((c) => c.type === "attack" && c.base.keywords.includes("both") && c.symbols.length > 0)!;
+    const s = start(noir, { case: "ninth_street_shakedown", deck: [both.id, ...Array<string>(9).fill("duck")] });
+    const play = legalActions(noir, s).map((l) => l.action).find((a) => a.t === "play" && a.card === 1);
+    const lines = does(s, play!).screen.split("\n").filter((l) => l.startsWith("Spent at the end of the turn (Both): "));
+    expect(lines).toHaveLength(1);
+    // The card, its number, its cost and its symbols, as the hand lists them.
+    expect(lines[0]).toMatch(new RegExp(`^Spent at the end of the turn \\(Both\\): ${both.name} #1 \\(\\d+\\) \\[[a-z]+(, [a-z]+)*\\]\\.$`));
   });
+
   it("an open beat whose steps take no symbols says spent symbols are lost (rules 28, 33, 183)", () => {
-    expect(screens.some((s) => s.includes("No open step takes symbols: symbols spent now are lost"))).toBe(true);
+    const only = Object.values(content.cases).find((c) => c.act === 1 && c.beats[0]!.steps.every((st) => st.goals.every((x) => x.goal === "defeat")));
+    const dace = content.cases[caseId("soldier_dace")]!;
+    const s = start(noir, { case: (only ?? dace).id, deck: Array<string>(10).fill("duck") });
+    if (only === undefined && s.screen.screen === "encounter") for (const b of s.screen.enc.progress.beats.slice(0, -1)) for (const st of b.steps) st.filled = true;
+    expect(caseSteps(only ?? dace).length).toBeGreaterThan(0);
+    expect(renderObservation(observe(noir, s))).toContain("No open step takes symbols: symbols spent now are lost");
   });
 });

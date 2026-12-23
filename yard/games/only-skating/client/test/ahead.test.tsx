@@ -9,27 +9,32 @@ import { describe, expect, it } from "vitest";
 import type { GameState, Observation } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
-import { aheadOf } from "../../../../harness/checks/screen/map-shows-ahead.check.ts";
-import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
-import { layerOf, mapGlyphs, marksOf, zineGeometry } from "../grid.tsx";
+import { rowOf, spotSays } from "../../mechanics/line/spots.ts";
+import { layerOf, mapGlyphs, marksOf, spotKindsOf, stopWords, trickOf, zineGeometry } from "../grid.tsx";
+import { spotsAhead } from "../sets-ahead.ts";
+import { spotOfFight } from "../spots.ts";
 import type { Model } from "../shape.tsx";
 import { partyGlyph } from "../shape.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
 
-/** Plays a new run by the greedy player (a `prefer`red act first) to the first state `want` holds, her health kept full. */
+/** Plays new runs by the greedy player (a `prefer`red act first), from the seed `n` on, to the first state `want` holds, her health kept full. */
 function playTo(n: number, want: (s: GameState, o: Observation) => boolean, prefer: (l: Legal) => boolean = () => false): GameState {
-  const r = rand(n);
-  let s = newRun(game, { seed: seed(n), difficulty: "regular" });
-  for (let i = 0; i < 3000; i++) {
-    if (want(s, observe(game, s))) return s;
-    const legal = legalActions(game, s);
-    const pick = legal.find(prefer) ?? greedyPolicy(r, legal, s, game);
-    const out = step(game, s, pick.action, { events: false });
-    if (!out.ok) break;
-    s = { ...out.state, run: { ...out.state.run, hp: out.state.run.maxHp } };
+  for (let from = n; from < n + 12; from++) {
+    const r = rand(from);
+    let s = newRun(game, { seed: seed(from), difficulty: "regular" });
+    for (let i = 0; i < 3000 && s.screen.screen !== "over"; i++) {
+      if (want(s, observe(game, s))) return s;
+      const legal = legalActions(game, s);
+      const pick = legal.find(prefer) ?? greedyPolicy(r, legal, s, game);
+      const out = step(game, s, pick.action, { events: false });
+      if (!out.ok) break;
+      s = { ...out.state, run: { ...out.state.run, hp: out.state.run.maxHp } };
+    }
   }
   throw new Error("the run never came to the state asked for");
 }
@@ -79,9 +84,15 @@ describe("the run page's view of the act ahead", () => {
     const o = observe(game, ways);
     const html = renderState(client, ways, [1024, 768]);
     const travel = o.legal.filter((l) => l.action.t === "travel");
+    const map = mapOf(ways);
     for (const l of travel) {
       const stop = (l.action as { readonly stop: string }).stop;
       expect(tagsWith(html, { "data-action-key": l.key as string, "data-stop": stop, "data-stop-been": "next" })).toHaveLength(1);
+      // A fight open now wears its party's face and its spot's kinds before it is chosen (LN616, LN638).
+      const s = map.stops.find((x) => x.id === stop)!;
+      const { party } = marksOf(s);
+      if (party !== null) expect(html.slice(html.indexOf(tagsWith(html, { "data-stop": stop })[0]!))).toContain(`data-glyph="${partyGlyph(party)}"`);
+      if (spotKindsOf(s).length > 0) expect(tagsWith(html, { "data-kinds-of": stop }), stop).toHaveLength(1);
     }
     expect(tagsWith(html, { "data-stop-been": "ahead" }).length).toBeGreaterThan(0);
   });
@@ -121,6 +132,17 @@ describe("the run page's view of the act ahead", () => {
   });
 
   // The verifier's finding 12: a Shop not reached yet was drawn in her pen's rose, the ink of a way on.
+  // A fight waits for its place's set when it is not here, so the page fetches the set of every fight the map offers.
+  it("knows the place of every fight open now, before she goes there", () => {
+    for (const s of [ways, hard]) {
+      const map = mapOf(s), next = map.next ?? [], dealt = new Map((s.run.map?.stops ?? []).map((x) => [x.id, x.case]));
+      const ahead = spotsAhead(map.stops, Object.fromEntries(next.map((id) => [id, true])), s.run.act);
+      const fights = next.flatMap((id) => dealt.get(id) ?? []);
+      expect(fights.length).toBeGreaterThan(0);
+      for (const f of fights) expect(ahead, String(f)).toContain(spotOfFight(String(f).replaceAll("_", "-")));
+    }
+  });
+
   it("draws a Shop's wheel in her rose only while it is open now", () => {
     const html = renderState(client, ways, [1440, 900]);
     const map = mapOf(ways);
@@ -134,29 +156,74 @@ describe("the run page's view of the act ahead", () => {
     }
   });
 
-  it("draws a fight whose party the map shows as that party's face over its spot's shape", () => {
+  // T7 r5 (unit pages; LN616, LN617, LN638): a fight's spot is drawn by the kinds of trick it helps, from the pack's own
+  // spot data, each kind's one symbol; a spot's shape glyph under the face read as a kind (a ramp under spin's arrow).
+  it("draws a fight whose party the map shows as that party's face, with its spot's kinds from the pack", () => {
     const map = mapOf(ways);
     const html = renderState(client, ways, [1440, 900]);
     let faces = 0;
+    let tagged = 0;
     for (const s of map.stops) {
       const { party, spot } = marksOf(s);
       if (party === null || s.id === map.at) continue;
       faces++;
       expect(html).toContain(`data-glyph="${partyGlyph(party)}"`);
-      if (spot !== null) expect(html).toContain(`data-glyph="${spot}"`);
+      const at = html.indexOf(tagsWith(html, { "data-stop": s.id }).find((t) => t.includes("style="))!);
+      const inner = html.slice(at, html.indexOf("</", at + 1) + 200);
+      if (spot !== null) expect(inner, s.id).not.toContain(`data-glyph="${spot}"`);
+      const c = Object.values(game.content.cases).find((x) => x.name === s.name);
+      if (c === undefined) continue;
+      const trick = trickOf(s);
+      if (trick !== null) {
+        expect(attr(tagsWith(html, { "data-stop": s.id })[0]!, "data-tip-line") ?? "", s.id).toContain(spotSays(trick, false)!.says);
+        tagged++;
+        continue;
+      }
+      const kinds = spotKindsOf(s);
+      expect(kinds, s.id).toEqual((c.mech as { readonly line: { readonly kinds: readonly string[] } }).line.kinds);
+      const tag = tagsWith(html, { "data-kinds-of": s.id });
+      expect(tag, s.id).toHaveLength(1);
+      expect(attr(tag[0]!, "data-kinds"), s.id).toBe(kinds.join(" "));
+      expect(attr(tagsWith(html, { "data-stop": s.id })[0]!, "data-tip-line") ?? "", s.id).toContain("The spot helps");
+      tagged++;
     }
     expect(faces).toBeGreaterThan(0);
+    expect(tagged).toBeGreaterThan(0);
+  });
+
+  // A fork between two fights is a choice by what each spot's trick asks and pays: the stop says both, at the run's
+  // difficulty, and nothing of a kind the spot doesn't help any more.
+  it("says a fight's own trick and what it pays in the place of the kinds its spot helps", () => {
+    const stop = { id: "x", kind: "fight", x: 0, y: 0, name: "The Flyover" } as unknown as Parameters<typeof stopWords>[0];
+    expect(rowOf(trickOf(stop) ?? "")).not.toBeNull();
+    const hard = stopWords(stop, "Fight", 2, { hard: true, kinds: false }).line;
+    expect(hard).toContain("Land for 90 to 120");
+    expect(hard).toContain("It pays 30 coin, and two fewer come.");
+    expect(hard).not.toContain("The spot helps");
+    expect(stopWords(stop, "Fight", 2).line).toContain("Land for 60 to 80");
+    expect(spotKindsOf(stop)).toEqual([]);
+    expect(spotKindsOf(stop, game, { hard: true, kinds: true }).length).toBeGreaterThan(0);
+  });
+
+  it("names the four kinds of trick in the key, each by its symbol", () => {
+    const html = renderState(client, ways, [1024, 768]);
+    const at = html.indexOf('data-region="map-key-kinds"');
+    expect(at).toBeGreaterThan(0);
+    const key = html.slice(at, html.indexOf("</div>", at));
+    for (const k of ["spin", "grind", "flip", "hands"]) expect(key, k).toContain(`data-glyph="${k}"`);
+    expect(unescape(key.replace(/<[^>]*>/g, " "))).toMatch(/Spin[\s\S]*Grind[\s\S]*Hands[\s\S]*Flip/);
   });
 
   it("lays the whole act inside the page at every size, the boss at the far edge, no stop on another", () => {
     for (const n of [1, 5, 11, 23]) {
       const map = mapOf(playTo(n, (_, o) => o.screen.view === "board"));
-      // The run page at the narrow and the wide size, with and without the offer's band at its foot, and the map drawer.
+      // The run page at the narrow and the wide size, with and without the offer's band at its foot (212 high, T7 r5),
+      // and the map drawer.
       for (const [w, h] of [
         [992, 696],
         [1408, 828],
-        [992, 484],
-        [1408, 616],
+        [992, 468],
+        [1408, 600],
         [320, 628],
       ] as const) {
         const geo = zineGeometry(map, w, h);

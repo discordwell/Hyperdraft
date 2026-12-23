@@ -1,5 +1,5 @@
-// Written by yard/tools/words/bible.ts from the game as the story checks read it: each scene's lines, the words table's,
-// beside the face that says each one. Do not edit by hand: run `node tools/words/bible.ts` from yard/.
+// Written by write-told.ts beside it, from the game as the story checks read it: each scene's lines, the words table's,
+// beside the face that says each one. Do not edit by hand: run `node games/four-dollars/bible/write-told.ts` from yard/.
 
 import type { Line } from "../../../packages/lint/src/story/types.ts";
 
@@ -7,6 +7,7 @@ export type Told = { readonly opening?: Line; readonly lines: readonly Line[]; r
 
 export const told: Readonly<Record<string, Told>> = {
   "a1.intro": {
+    opening: { by: "augie", text: "Ten years ago the Ragman took nine-year-old Dot Pruitt for her mother's debt, and I signed the paper as witness.", dates: [{ since: "dot-went-on-account", years: 10 },{ person: "dot", age: 9, year: 1921 }] },
     lines: [
       { by: "ida", text: "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?" },
       { by: "ida", text: "That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?", dates: [{ person: "dot", age: 9, year: 1921 }] },

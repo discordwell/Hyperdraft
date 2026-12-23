@@ -1,24 +1,27 @@
-// What the slice draws in code where the art run has no picture (T7 r1, the look unit, 2026-12-14; LN372: the slice
-// paints no picture, its visuals go to Codex): every figure, plate and picture with no final, in the style packet's inks
-// (docs/yard/only-skating/style/packet-hot-rose.md; skin.tsx `PALETTE`), the same for a key and pose every time.
+// What the slice draws in code where the art run has no picture (T7 r1, the look unit, 2026-12-14; brought to the kept
+// look `vigil` by T7 r5's look unit, 2026-12-20, LN518, LN527: no flat picture is painted, the finals are the look's own
+// renders): every figure, plate and picture with no final, in the stand-in inks of the skin (skin.tsx `FIGURE_INKS`),
+// the same for a key and pose every time.
 //
-// - A figure is its party's silhouette and prop (packet section 3's table; the bible's `parties` glance), drawn as a
-//   cut-out: a heavy key-ink line round flat inks, the shade side (the front, since the light falls from behind) one
-//   flat shape of a second tone, faces and hands bare paper. Foes face screen-left, Scuff screen-right. Each has its
-//   idle, attack and hit; a boss adds contact (its second blow) and defeat. No cue of another game's design (LN266,
-//   LN281): the knights carry no round shoulder plates, back unit, skull, eagle, wing or heraldry; no party carries a
-//   skull as an ornament; the metal dead are polished silver, never bone (LN314 finding 4).
-// - A plate is its act's place in the top four tenths and the dark ground under it (LN314 finding 1).
-// - A picture is the act's place with Scuff in it; the intro's zine and road are pages of the zine; a card is its trick;
-//   a board part is its part; the map is the zine's double page (B5.27-run-page; packet section 5).
+// - A figure is its party's silhouette and prop (packet-vigil.md section 5, the glance table of the twelve plain
+//   parties; the bible's `parties` glance), drawn as a dark silhouette: a near-black line round dark dyes, the shade side
+//   one flat shape of a deeper dye, faces and hands a dim cold skin, and a thin rim of the war's rose along its back edge
+//   (`figureSvg`). Foes face screen-left, Scuff screen-right. Each has its idle, attack and hit; a boss adds contact (its
+//   second blow) and defeat. No cue of another game's design (LN266, LN281, the packet's "Belongs to one work"): the
+//   knights carry no round shoulder plates, back unit, skull, eagle, wing or heraldry; no party carries a skull as an
+//   ornament; what a figure holds is a weapon of its kind (LN520: the Attendants a staff with a lit blade).
+// - A plate is its act's place over the dark ground; a picture is the act's place with Scuff in it; the intro's zine and
+//   road are pages of the zine; a card is its trick; a board part is its part; the map is the zine's dark double page
+//   (B5.27-run-page; packet section 7).
 //
 // `standIn(art, pose)` returns an SVG with a view box and no size: art.tsx sizes it for the stage or the page.
 
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
-import { story } from "../bible/story.ts";
+import { gods, story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { PartyId, StandIn } from "./shape.tsx";
-import { PALETTE as P } from "./skin.tsx";
+import { FIGURE_INKS as P } from "./skin.tsx";
+import { symbols } from "./skin/flat.ts";
 
 // ---- the kit --------------------------------------------------------------------------------------------------------
 
@@ -54,7 +57,14 @@ const DEG = Math.PI / 180;
 const reach = (x: number, y: number, a: number, len: number, face: -1 | 1): readonly [number, number] => [x + face * Math.sin(a * DEG) * len, y + Math.cos(a * DEG) * len];
 
 /** A drawing in a view box, standing on its bottom edge: art.tsx gives it its size. */
-const figureSvg = (w: number, body: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 240" preserveAspectRatio="xMidYMax meet">${body}</svg>`;
+/**
+ * A figure's drawing: its body over a copy of itself in the war's rose, a little toward its back (`face` is the way it
+ * faces: -1 screen-left, a foe; 1 screen-right, Scuff), so a thin rim of the light behind it runs along its back edge
+ * (packet section 1: "on every figure a thin rose rim along its back edge").
+ */
+const RIM = 2.4;
+const figureSvg = (w: number, body: string, face: -1 | 1 = -1): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 240" preserveAspectRatio="xMidYMax meet"><style>.rim *{fill:${P.rose};stroke:${P.rose}}</style><g class="rim" transform="translate(${n(-face * RIM)} ${n(-RIM * 0.4)})">${body}</g>${body}</svg>`;
 const pictureSvg = (w: number, h: number, body: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">${body}</svg>`;
 
 // ---- a person ---------------------------------------------------------------------------------------------------------
@@ -231,11 +241,15 @@ const whistle = (f: Frame): string => {
 /** A bell on a short handle, verdigris. */
 const handBell = (x: number, y: number, s = 1): string => at(x, y, 0, path("M-9 10q0 -16 9 -16q9 0 9 16z", P.verdigris, 2.6) + limb([[0, -6], [0, -13]], P.pencil, 3) + circle(0, 12, 2.6, K, 1.5), s);
 
-/** A broom: a long handle and a soft head. */
-function broom(f: Frame, a: number): string {
-  const [b, t] = along(f, f.front, a, f.h * 0.75, f.h * 0.3);
+/**
+ * The Attendants' staff (LN520, LN524; packet section 5): a tall staff ending in a long blade whose core is lit cold
+ * white, a conduit up the staff, never a household thing.
+ */
+function glaive(f: Frame, a: number): string {
+  const [b, t] = along(f, f.front, a, f.h * 0.78, f.h * 0.3);
   const [hx, hy] = t;
-  return limb([b, t], P.concrete2, f.h * 0.022) + at(hx, hy, -f.face * a + 180, path("M-10 0h20l6 26h-32z", P.paper3, 2.6) + stroke("M-6 6l-2 18M0 6v18M6 6l2 18", K, 1.6));
+  const blade = path("M-5 0L0 -44L5 0L2 6h-4z", P.silverDeep, 2.2) + stroke("M0 -38V-2", P.ice, 2.2);
+  return limb([b, t], P.pencil, f.h * 0.02) + stroke(`M${n(b[0])} ${n(b[1])}L${n(hx)} ${n(hy)}`, P.ice, 0.8) + at(hx, hy, -f.face * a + 180, blade);
 }
 
 /** A velvet rope on a short lemon post. */
@@ -351,9 +365,10 @@ const WRIGHT = (h: number): Person => ({
   wide: 0.14,
   hem: 0.2,
   hemAt: 0.01,
-  coat: P.verdigris,
-  shade: P.verdigrisDeep,
-  legs: P.verdigrisDeep,
+  // Hooded robes of soot-grey wool over iron bodies, brass hands (packet section 5's glance table; no rust red).
+  coat: P.concrete2,
+  shade: P.pencil,
+  legs: P.keyDeep,
   feet: K,
   skin: P.paper,
   hands: P.lemon,
@@ -650,6 +665,30 @@ const MUMMER: Person = {
   arms: { idle: [40, 70], attack: [130, -40], hit: [-30, 160] },
 };
 
+/** The Mummers' critic: a mourner's coat, a stovepipe hat, a mask that is nearly all nose, and a pencil as long as he is. */
+const CRITIC: Person = {
+  ...MUMMER,
+  h: 188,
+  wide: 0.11,
+  hem: 0.14,
+  coat: P.slate,
+  shade: P.key,
+  legs: P.key,
+  head: (f) => {
+    const [x, y] = f.head;
+    const r = f.hr;
+    const hat = path(`M${n(x - r * 0.9)} ${n(y - r * 0.6)}l${n(-r * 0.1)} ${n(-r * 2)}h${n(r * 2)}l${n(-r * 0.1)} ${n(r * 2)}z`, P.key, 2.2) + limb([[x - r * 1.7, y - r * 0.6], [x + r * 1.7, y - r * 0.6]], P.key, 4) + stroke(`M${n(x - r * 0.9)} ${n(y - r)}h${n(r * 1.8)}`, P.lemon, 4);
+    const mask = path(`M${n(x - r * 0.9)} ${n(y - r * 0.5)}h${n(r * 1.8)}l${n(-r * 0.4)} ${n(r * 1.6)}h${n(-r)}z`, P.paper, 2);
+    const nose = path(`M${n(x + f.face * r * 0.3)} ${n(y - r * 0.2)}L${n(x + f.face * r * 2.7)} ${n(y + r * 0.9)}L${n(x + f.face * r * 0.3)} ${n(y + r * 0.6)}z`, P.paper, 2);
+    return limb([[x, y + r], [x, f.shoulder]], P.paper, f.h * 0.03) + hat + mask + nose + circle(x + f.face * r * 0.2, y - r * 0.1, 2.4, K, 0);
+  },
+  over: (f) => buttons(f, 3),
+  holdFront: (f) => {
+    const [b, t] = along(f, f.front, f.pose === "attack" ? 100 : f.pose === "hit" ? 200 : 170, f.h * 0.3, f.h * 0.22);
+    return limb([b, t], P.lemon, 6) + stroke(`M${n(b[0])} ${n(b[1])}L${n(t[0])} ${n(t[1])}`, K, 1.2);
+  },
+};
+
 const OATHLESS: Person = {
   h: 225,
   wide: 0.15,
@@ -774,14 +813,14 @@ function payWagon(pose: Pose): string {
   return figureSvg(400, `<g transform="translate(60 0)">${body}</g>`);
 }
 
-/** Scuff, if her finals were missing: a small girl in a rose parka on her board, facing right. */
+/** Scuff, if her finals were missing: a small, slight woman in her twenties in a verdigris parka on her board, facing right. */
 const SCUFF: Person = {
   h: 170,
   wide: 0.14,
   hem: 0.17,
   hemAt: 0.4,
-  coat: P.rose,
-  shade: P.roseDeep,
+  coat: P.verdigris,
+  shade: P.verdigrisDeep,
   legs: P.pencil,
   feet: P.paper,
   skin: P.paper,
@@ -794,13 +833,13 @@ const WHEELS: Person = {
   wide: 0.14,
   hem: 0.15,
   hemAt: 0.36,
-  coat: P.cyan,
-  shade: P.verdigrisDeep,
+  coat: P.olive,
+  shade: P.oliveDeep,
   legs: P.concrete2,
-  feet: P.rose,
+  feet: P.paper,
   skin: P.paper,
-  over: (f) => path(`M${n(f.fx - 14)} ${n(f.shoulder - 2)}q14 10 28 0l-2 8q-12 6 -24 0z`, P.rose, 2.2),
-  feetDraw: (f, front, back) => circle(front[0] - 6, f.fy - 6, 6, P.rose, 2) + circle(front[0] + 6, f.fy - 6, 6, P.rose, 2) + circle(back[0] - 6, f.fy - 6, 6, P.rose, 2) + circle(back[0] + 6, f.fy - 6, 6, P.rose, 2),
+  over: (f) => path(`M${n(f.fx - 14)} ${n(f.shoulder - 2)}q14 10 28 0l-2 8q-12 6 -24 0z`, P.lemon, 2.2),
+  feetDraw: (f, front, back) => circle(front[0] - 6, f.fy - 6, 6, P.paper, 2) + circle(front[0] + 6, f.fy - 6, 6, P.paper, 2) + circle(back[0] - 6, f.fy - 6, 6, P.paper, 2) + circle(back[0] + 6, f.fy - 6, 6, P.paper, 2),
 };
 
 const VELVET: Person = {
@@ -843,9 +882,10 @@ const FIGURES: Readonly<Record<string, FigureSpec>> = {
   knight: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(UNBENDING(198, false), p, PERSON_W / 2)) },
   knight_captain: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(UNBENDING(206, true), p, PERSON_W / 2)) },
   // ---- the Attendants (keepers) ----
-  attendant: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(ATTENDANT(214, (f) => broom(f, f.pose === "attack" ? 120 : f.pose === "hit" ? 200 : 178)), p, PERSON_W / 2)) },
+  attendant: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(ATTENDANT(214, (f) => glaive(f, f.pose === "attack" ? 120 : f.pose === "hit" ? 200 : 178)), p, PERSON_W / 2)) },
   crater_attendant: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(ATTENDANT(214, (f) => ropePost(f.front[0], f.front[1] + 26) + stroke(`M${n(f.front[0])} ${n(f.front[1] - 8)}q${n(-f.face * 30)} 24 ${n(-f.face * 50)} 10`, P.plum, 6)), p, PERSON_W / 2)) },
   deep_attendant: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(ATTENDANT(220, (f) => at(f.front[0], f.front[1], 0, path("M-8 0q8 -14 16 0v14q-8 6 -16 0z", P.paper, 2.2))), p, PERSON_W / 2)) },
+  framer: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(ATTENDANT(214, (f) => { const [x, y] = f.front; return stroke(`M${n(x - 26)} ${n(y - 34)}h52v68h-52z`, P.lemon, 8) + stroke(`M${n(x - 21)} ${n(y - 29)}h42v58h-42z`, K, 1.4); }), p, PERSON_W / 2)) },
   lord: { w: 280, draw: (p) => figureSvg(280, person(LORD, p, 140)) },
   // ---- the Greedyguts (brutes) ----
   brute: { w: 320, draw: (p) => brute(p, false) },
@@ -853,27 +893,39 @@ const FIGURES: Readonly<Record<string, FigureSpec>> = {
   // ---- the Teeming (swarm) ----
   crawler: { w: 320, draw: (p) => teeming(p, false, "crawler") },
   swarm_mother: { w: 320, draw: (p) => teeming(p, true, "swarm_mother") },
-  // ---- the Owing (debtors), the Licensed, the Huntsman, the Mummers, the Oathless, the Forewarned, the Bailiffs ----
-  owing: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(OWING, p, PERSON_W / 2)) },
+  // ---- the Bought (debtors), the Licensed, the Huntsman, the Mummers, the Oathless, the Forewarned, the Bailiffs ----
+  bought: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(OWING, p, PERSON_W / 2)) },
   privateer: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(PRIVATEER, p, PERSON_W / 2)) },
   huntsman: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(HUNTSMAN, p, PERSON_W / 2)) },
   mummer: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(MUMMER, p, PERSON_W / 2)) },
+  critic: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(CRITIC, p, PERSON_W / 2)) },
   oathless: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(OATHLESS, p, PERSON_W / 2)) },
   seer: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(SEER, p, PERSON_W / 2)) },
   bailiff: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
+  // T4 r4 (2026-12-20): one Bailiff a god (LN617) and the rails' Bailiffs on Velvet's account (LN633) draw as the Bailiff;
+  // Velvet at the Last Park as she is drawn in the story's scenes; the Receiver who stands up out of her as the Bailiff
+  // until the look draws him (the 3D look's own figure is client/skin/receiver.ts).
+  bailiff_spin: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
+  bailiff_grind: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
+  bailiff_hands: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
+  bailiff_flip: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
+  rails_bailiff: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
+  velvet: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(VELVET, p, PERSON_W / 2)) },
+  receiver: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
   // ---- the bosses' own ----
   pay_wagon: { w: 400, draw: payWagon },
   // ---- her side, if their finals were missing ----
-  player: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(SCUFF, p, PERSON_W / 2, 1)) },
-  mentor: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(WHEELS, p, PERSON_W / 2, 1)) },
+  player: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(SCUFF, p, PERSON_W / 2, 1), 1) },
+  mentor: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(WHEELS, p, PERSON_W / 2, 1), 1) },
   villain: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(VELVET, p, PERSON_W / 2)) },
   // The armoured knights' painted id, drawn as the Sentry if its final were missing.
   unbending: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(UNBENDING(198, false), p, PERSON_W / 2)) },
 };
 
-/** The figure an art key names (`hero`, `player`, `enemy/<id>`, `person/<id>`, `char/<id>`), or null. */
+/** The figure an art key names (`hero`, `player`, `player~<gods>`, `enemy/<id>`, `person/<id>`, `char/<id>`), or null. */
 export function figureId(art: string): string | null {
-  if (art === "hero") return "player";
+  // Scuff's keys: `hero`, `player`, and `player~<gods>` with the gods whose blessings she holds (shape.tsx `heroArt`).
+  if (art === "hero" || /^(?:hero|player)~/.test(art)) return "player";
   const m = /^(?:enemy|person|char)\/([a-z0-9_]+)$/.exec(art);
   if (m !== null) return m[1]!;
   return art in FIGURES ? art : null;
@@ -895,8 +947,8 @@ function skyline(act: number, w: number, top: number, seed: string): string {
   const h = hashId(seed);
   let out = "";
   if (act === 2) {
-    // The front: an overcast of bare paper, lemon signal smoke, a broken flyover, wire, a verdigris wreck, the far pot.
-    out += `<rect width="${w}" height="${n(top)}" fill="${P.paper}"/>`;
+    // The front: a low cloud lit cold from beneath (packet section 4), signal smoke, a broken flyover, wire, a wreck, the far pot.
+    out += `<rect width="${w}" height="${n(top)}" fill="${P.haze}"/>`;
     out += path(`M${n(w * 0.3)} ${n(top * 0.35)}q${n(w * 0.06)} ${n(-top * 0.25)} ${n(w * 0.14)} ${n(-top * 0.12)}q${n(w * 0.08)} ${n(-top * 0.2)} ${n(w * 0.16)} 0q${n(w * 0.08)} ${n(top * 0.05)} ${n(w * 0.06)} ${n(top * 0.2)}q${n(-w * 0.18)} ${n(top * 0.12)} ${n(-w * 0.36)} ${n(-top * 0.08)}z`, P.lemon, 2);
     out += rect(w * 0.04, top * 0.42, w * 0.3, top * 0.1, P.concrete2, 3) + rect(w * 0.08, top * 0.52, w * 0.03, top * 0.48, P.concrete2, 3) + rect(w * 0.24, top * 0.52, w * 0.03, top * 0.48, P.concrete2, 3);
     out += path(`M${n(w * 0.58)} ${n(top * 0.98)}l${n(w * 0.03)} ${n(-top * 0.22)}h${n(w * 0.16)}l${n(w * 0.04)} ${n(top * 0.22)}z`, P.verdigris, 3) + rect(w * 0.64, top * 0.66, w * 0.07, top * 0.1, P.verdigris, 3) + stroke(`M${n(w * 0.64)} ${n(top * 0.7)}h${n(-w * 0.08)}`, K, 5);
@@ -912,6 +964,18 @@ function skyline(act: number, w: number, top: number, seed: string): string {
     out += rect(w * 0.6, top * 0.74, w * 0.22, top * 0.18, P.cyan, 3);
     for (let i = 0; i < 9; i++) out += rect(w * (0.05 + i * 0.11), top * 0.8, w * 0.012, top * 0.18, P.lemon, 2);
     out += stroke(Array.from({ length: 8 }, (_, i) => `M${n(w * (0.056 + i * 0.11))} ${n(top * 0.82)}q${n(w * 0.055)} ${n(top * 0.1)} ${n(w * 0.11)} 0`).join(""), P.plum, 5);
+  } else if (act >= 4) {
+    // The Last Park in the dark: the dust sheet's folds over it, a ramp, a stair set and a bowl in white concrete nobody
+    // has touched, and the four gods' signs lit in dark light, one over each.
+    out += `<rect width="${w}" height="${n(top)}" fill="${P.key}"/>`;
+    const folds = 14;
+    for (let i = 0; i < folds; i++) out += flat([[(w * i) / folds, 0], [(w * (i + 0.62)) / folds, 0], [(w * (i + 0.5)) / folds, top * (0.5 + 0.1 * ((h >>> i) % 3))], [(w * (i + 0.12)) / folds, top * 0.46]], P.slate);
+    out += path(`M${n(w * 0.04)} ${n(top * 0.96)}q${n(w * 0.16)} 0 ${n(w * 0.17)} ${n(-top * 0.5)}h${n(w * 0.05)}v${n(top * 0.5)}z`, P.concrete, 3);
+    out += path(`M${n(w * 0.34)} ${n(top * 0.96)}v${n(-top * 0.36)}h${n(w * 0.05)}v${n(top * 0.12)}h${n(w * 0.03)}v${n(top * 0.12)}h${n(w * 0.03)}v${n(top * 0.12)}z`, P.concrete2, 3) + stroke(`M${n(w * 0.36)} ${n(top * 0.42)}l${n(w * 0.12)} ${n(top * 0.36)}`, P.paper, 5);
+    out += path(`M${n(w * 0.56)} ${n(top * 0.6)}h${n(w * 0.38)}q${n(-w * 0.02)} ${n(top * 0.36)} ${n(-w * 0.19)} ${n(top * 0.36)}t${n(-w * 0.19)} ${n(-top * 0.36)}z`, P.concrete, 3);
+    const lit = (k: keyof typeof symbols, x: number): string => at(w * x, top * 0.26, 0, `<path fill-rule="evenodd" d="${symbols[k]}" fill="${P.uv}" transform="scale(${n(top / 90)})"/>`);
+    out += lit("spin", 0.13) + lit("grind", 0.4) + lit("flip", 0.62) + lit("hands", 0.86);
+    out += `<rect y="${n(top * 0.96)}" width="${w}" height="${n(top * 0.04)}" fill="${K}"/>`;
   } else out += cathedralCity(w, top, h);
   return out;
 }
@@ -991,9 +1055,11 @@ export const CAST_FIGURE: Readonly<Record<string, string>> = {
   plated: "knight",
   scout: "brute",
   raider: "privateer",
-  restless: "owing",
+  restless: "bought",
   hunter: "huntsman",
   clown: "mummer",
+  reviewer: "critic",
+  hanger: "framer",
   turncoat: "oathless",
   seer: "seer",
   taker: "bailiff",
@@ -1040,7 +1106,11 @@ function zinePage(w: number, h: number, seed: string, body: string): string {
     const y = h * (0.3 + i * 0.09) + (((s >>> i) % 9) - 4);
     pencil += `M${n(w * 0.04)} ${n(y)}Q${n(w * 0.3)} ${n(y + (((s >>> (i + 4)) % 15) - 7))} ${n(w * 0.47)} ${n(y + 3)}M${n(w * 0.53)} ${n(y - 2)}Q${n(w * 0.7)} ${n(y + (((s >>> (i + 9)) % 15) - 7))} ${n(w * 0.96)} ${n(y + 1)}`;
   }
-  return pictureSvg(w, h, `<rect width="${w}" height="${h}" fill="${P.paper}"/>` + flat([[w * 0.47, 0], [w * 0.5, 0], [w * 0.5, h], [w * 0.47, h]], P.paper2) + flat([[w * 0.5, 0], [w * 0.515, 0], [w * 0.515, h], [w * 0.5, h]], P.paper3) + stroke(pencil, P.paper3, 2) + body);
+  // Soot-dark and water-stained, burnt at its edges (packet section 7: "never a bright sheet"), with a few small stains
+  // in its corners, clear of the stops.
+  const stains = [0.08, 0.91].flatMap((x, i) => [0.18, 0.86].map((y, j) => `<ellipse cx="${n(w * x)}" cy="${n(h * y)}" rx="${n(w * (0.035 + (((s >>> (i * 2 + j)) % 5) * 0.006)))}" ry="${n(h * 0.04)}" fill="${P.stain}" opacity="0.7"/>`)).join("");
+  const burnt = `<rect x="${n(w * 0.006)}" y="${n(h * 0.01)}" width="${n(w * 0.988)}" height="${n(h * 0.98)}" fill="none" stroke="${P.burn}" stroke-width="${n(Math.min(w, h) * 0.03)}" stroke-linejoin="round" opacity="0.85"/>`;
+  return pictureSvg(w, h, `<rect width="${w}" height="${h}" fill="${P.page}"/>` + flat([[w * 0.47, 0], [w * 0.5, 0], [w * 0.5, h], [w * 0.47, h]], P.page2) + flat([[w * 0.5, 0], [w * 0.515, 0], [w * 0.515, h], [w * 0.5, h]], P.burn) + stains + stroke(pencil, P.paper3, 2) + body + burnt);
 }
 
 /**
@@ -1052,25 +1122,43 @@ function introZine(): string {
   const h = 900;
   const shelf = rect(0, 0, w, h * 0.3, P.pencil, 0) + [0, 1, 2, 3, 4, 5, 6].map((i) => path(`M${n(120 + i * 200)} ${n(h * 0.28)}v${n(-h * 0.22)}q30 -20 60 0v${n(h * 0.22)}z`, i % 2 === 0 ? P.concrete2 : P.paper3, 4)).join("");
   const counter = rect(0, h * 0.86, w, h * 0.14, P.slate, 4);
-  const pages = path(`M${n(w * 0.2)} ${n(h * 0.86)}l${n(w * 0.04)} ${n(-h * 0.56)}h${n(w * 0.27)}q${n(w * 0.02)} 10 ${n(w * 0.04)} 0h${n(w * 0.27)}l${n(w * 0.04)} ${n(h * 0.56)}z`, P.paper, 5) + stroke(`M${n(w * 0.5)} ${n(h * 0.31)}V${n(h * 0.86)}`, P.paper3, 4);
+  // Its two soot-darkened pages (the art tables' `intro_zine`), lit by the one caged work lamp.
+  const pages = path(`M${n(w * 0.2)} ${n(h * 0.86)}l${n(w * 0.04)} ${n(-h * 0.56)}h${n(w * 0.27)}q${n(w * 0.02)} 10 ${n(w * 0.04)} 0h${n(w * 0.27)}l${n(w * 0.04)} ${n(h * 0.56)}z`, P.paper2, 5) + stroke(`M${n(w * 0.5)} ${n(h * 0.31)}V${n(h * 0.86)}`, P.page2, 4);
+  const lamp = `<circle cx="${n(w * 0.62)}" cy="${n(h * 0.1)}" r="${n(h * 0.03)}" fill="${P.lemon}"/>`;
   const pool = path(`M${n(w * 0.56)} ${n(h * 0.45)}q${n(w * 0.01)} ${n(h * 0.3)} ${n(w * 0.13)} ${n(h * 0.3)}q${n(w * 0.12)} 0 ${n(w * 0.13)} ${n(-h * 0.3)}`, "none", 5) + stroke(`M${n(w * 0.54)} ${n(h * 0.45)}H${n(w * 0.84)}`, K, 6);
-  const digits = `<text x="${n(w * 0.785)}" y="${n(h * 0.66)}" transform="rotate(-62 ${n(w * 0.785)} ${n(h * 0.66)})" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="${n(h * 0.09)}" fill="${P.rose}">720</text>`;
+  const digits = `<text x="${n(w * 0.785)}" y="${n(h * 0.66)}" transform="rotate(-62 ${n(w * 0.785)} ${n(h * 0.66)})" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="${n(h * 0.09)}" fill="${P.chalk}">720</text>`;
   const notes = stroke(`M${n(w * 0.27)} ${n(h * 0.4)}h${n(w * 0.18)}M${n(w * 0.27)} ${n(h * 0.46)}h${n(w * 0.15)}M${n(w * 0.27)} ${n(h * 0.52)}h${n(w * 0.17)}M${n(w * 0.27)} ${n(h * 0.58)}h${n(w * 0.12)}`, P.pencil, 3);
   const hands = ellipse(w * 0.2, h * 0.72, 36, 22, P.paper) + ellipse(w * 0.8, h * 0.72, 36, 22, P.paper);
   // Wheels, who speaks over it, behind her counter at the right (the rules looker's found 5: she was first drawn at the stash).
   const wheels = figureAt("mentor", w * 0.9, h * 0.9, h * 0.62);
-  return pictureSvg(w, h, `<rect width="${w}" height="${h}" fill="${P.key}"/>` + shelf + wheels + counter + pages + pool + digits + notes + hands);
+  return pictureSvg(w, h, `<rect width="${w}" height="${h}" fill="${P.key}"/>` + shelf + lamp + wheels + counter + pages + pool + digits + notes + hands);
 }
 
-/** The intro's third picture: the whole road as a page of the zine, blots of ink in its margins with DON'T written over each. */
+/**
+ * The intro's third picture (the bible's `a1-intro`, its third `when`): the whole road as a page of the zine, with four
+ * blots of black ink in its margins, each in the shape of one kind of trick's sign (the look's own symbol, LN617, LN624),
+ * DON'T written over it and its god's name beside it in an old skater's hand.
+ */
 function introRoad(): string {
   const w = 1600;
   const h = 900;
-  const road = stroke(`M${n(w * 0.08)} ${n(h * 0.86)}C${n(w * 0.3)} ${n(h * 0.7)} ${n(w * 0.2)} ${n(h * 0.4)} ${n(w * 0.45)} ${n(h * 0.45)}S${n(w * 0.7)} ${n(h * 0.75)} ${n(w * 0.88)} ${n(h * 0.2)}`, P.pencil, 6) + stroke(`M${n(w * 0.08)} ${n(h * 0.86)}C${n(w * 0.3)} ${n(h * 0.7)} ${n(w * 0.2)} ${n(h * 0.4)} ${n(w * 0.45)} ${n(h * 0.45)}`, P.rose, 6);
+  const road = stroke(`M${n(w * 0.08)} ${n(h * 0.86)}C${n(w * 0.3)} ${n(h * 0.7)} ${n(w * 0.2)} ${n(h * 0.4)} ${n(w * 0.45)} ${n(h * 0.45)}S${n(w * 0.7)} ${n(h * 0.75)} ${n(w * 0.88)} ${n(h * 0.2)}`, P.pencil, 6) + stroke(`M${n(w * 0.08)} ${n(h * 0.86)}C${n(w * 0.3)} ${n(h * 0.7)} ${n(w * 0.2)} ${n(h * 0.4)} ${n(w * 0.45)} ${n(h * 0.45)}`, P.pen, 6);
   const pool = ellipse(w * 0.88, h * 0.16, 60, 26, P.cyan, 4);
-  const blot = (x: number, y: number, s: number): string => at(x, y, 0, path("M-40 -10q-6 -30 26 -34q20 -18 40 2q34 0 26 30q14 26 -18 34q-20 22 -44 4q-30 4 -30 -36z", P.uv, 0) + path("M-34 -8q-4 -24 22 -28q18 -14 34 2q28 0 22 24q10 22 -16 28q-18 18 -38 4q-26 2 -24 -30z", P.key, 0) + `<text x="0" y="8" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="28" fill="${P.paper}">DON'T</text>`, s);
+  const lettering = (x: number, y: number, size: number, text: string): string => `<text x="${n(x)}" y="${n(y)}" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="${n(size)}" fill="${P.chalk}">${text}</text>`;
+  const blot = (kind: keyof typeof symbols, x: number, y: number, s: number): string =>
+    at(x, y, 0, `<path fill-rule="evenodd" d="${symbols[kind]}" fill="${P.key}" stroke="${P.uv}" stroke-width="1.4" transform="scale(4)"/>` + lettering(0, 10, 24, "DON'T") + lettering(0, 84, 22, gods[kind].name), s);
   const city = at(w * 0.08, h * 0.86, 0, rect(-20, -60, 18, 60, P.concrete, 3) + poly([[-22, -60], [-11, -84], [0, -60]], P.verdigris, 3) + rect(4, -44, 16, 44, P.concrete, 3) + poly([[2, -44], [12, -64], [22, -44]], P.verdigris, 3));
-  return zinePage(w, h, "intro-road", road + pool + city + blot(w * 0.1, h * 0.16, 1.3) + blot(w * 0.9, h * 0.8, 1.1) + blot(w * 0.62, h * 0.12, 0.9));
+  const blots = blot("spin", w * 0.1, h * 0.2, 1.1) + blot("grind", w * 0.62, h * 0.13, 0.95) + blot("flip", w * 0.9, h * 0.72, 1.05) + blot("hands", w * 0.38, h * 0.78, 0.95);
+  return zinePage(w, h, "intro-road", road + pool + city + blots);
+}
+
+/**
+ * A word scrawled in chalk across a picture `w` by `h` (DON'T on the gods' gift, offer.tsx): lettering that is the
+ * picture's, drawn into it, so no reader takes it for words on the page. Regression (T7 r5, the cold read: the gift's
+ * DON'T read as words, three readers of three would cut it, and ran into the tile's words, "DON'Tthe Kick More").
+ */
+export function scrawl(text: string, w: number, h: number): string {
+  return pictureSvg(w, h, `<text x="${n(w * 0.12)}" y="${n(h * 0.74)}" transform="rotate(-9 ${n(w * 0.12)} ${n(h * 0.74)})" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" letter-spacing="1" font-size="${n(h * 0.2)}" fill="${P.chalk}" opacity="0.85">${text.replace(/'/g, "&#39;")}</text>`);
 }
 
 /** The share of the map's page its skyline's band takes, over the stops (grid.tsx keeps its stops under it). */
@@ -1083,18 +1171,20 @@ export const MAP_SKY = 0.15;
  * 12, 2026-12-15).
  */
 export function mapPage(act: number, w = 1600, h = 1000): string {
-  return zinePage(w, h, `map-${act}`, `<g opacity="0.92">${skyline(act, w, h * MAP_SKY, `map-${act}`)}</g>`);
+  // The skyline is the act's place seen through the night's soot: a dim silhouette, never the page's brightest part (T7
+  // r6, looker-screen 5 and first-timer 5: at full strength its pale spires and green needles read as a flat cartoon).
+  return zinePage(w, h, `map-${act}`, `<g opacity="0.42">${skyline(act, w, h * MAP_SKY, `map-${act}`)}</g><rect width="${w}" height="${n(h * MAP_SKY)}" fill="${P.burn}" opacity="0.25"/>`);
 }
 
 /** A card's picture: Scuff doing the trick's kind over the act's inks. */
 function cardPicture(id: string): string {
   const w = 400;
   const h = 200;
-  const line = (game.content.cards as Readonly<Record<string, { readonly mech?: { readonly line?: { readonly kind?: string | null; readonly half?: number } } }>>)[id]?.mech?.line;
+  const line = (game.content.cards as Readonly<Record<string, { readonly mech?: { readonly line?: { readonly kind?: string | null; readonly symbols?: readonly [Readonly<Record<string, number>>, unknown] } } }>>)[id]?.mech?.line;
   const kind = line?.kind ?? null;
-  const half = line?.half ?? 0;
+  const half = line?.symbols?.[0]["spin"] ?? 0;
   const sky = `<rect width="${w}" height="${h}" fill="${P.cobalt}"/><rect y="${h * 0.7}" width="${w}" height="${h * 0.3}" fill="${P.key}"/>`;
-  const her = at(w * 0.5, h * 0.7 - 236 * 0.36, kind === "spin" ? -20 : 0, person(SCUFF, kind === "grab" ? "attack" : "idle", 0, 1), 0.36);
+  const her = at(w * 0.5, h * 0.7 - 236 * 0.36, kind === "spin" ? -20 : 0, person(SCUFF, kind === "hands" ? "attack" : "idle", 0, 1), 0.36);
   let mark = "";
   if (kind === "grind") mark = limb([[w * 0.15, h * 0.66], [w * 0.85, h * 0.6]], P.concrete, 5);
   else if (kind === "flip") mark = stroke(`M${n(w * 0.38)} ${n(h * 0.75)}q${n(w * 0.12)} 24 ${n(w * 0.24)} 0`, P.paper, 4) + stroke(`M${n(w * 0.6)} ${n(h * 0.68)}l8 8l-10 4`, P.paper, 4);
@@ -1104,35 +1194,10 @@ function cardPicture(id: string): string {
   return pictureSvg(w, h, sky + mark + her);
 }
 
-/** A board part by what its name says: bearings, wheels, trucks, grip tape, a deck or a kicktail, pads, a receipt. */
-/**
- * What a part is made of, by the first word of its name, drawn on its class's shape: two bearings, two decks, two
- * of anything were one picture (T7 r1 p1 fixer, 2026-12-15; the screen looker's found 9: Marble and Bell-Metal Bearings
- * offered side by side as twins).
- */
-function material(id: string): { readonly ink: string; readonly mark: string } {
-  if (id.startsWith("marble")) return { ink: P.paper, mark: stroke("M30 36q10 8 6 18t10 16M58 30q-4 12 8 20", P.pencil, 2) };
-  if (id.startsWith("bell")) return { ink: P.lemon, mark: path("M42 40h16l-2 -3v-6a6 6 0 0 0 -12 0v6z", P.lemon, 2) };
-  if (id.startsWith("hook")) return { ink: P.concrete, mark: stroke("M50 30v16a8 8 0 1 1 -8 8", K, 3) };
-  if (id.startsWith("shrine")) return { ink: P.verdigris, mark: path("M44 52v-8a6 6 0 0 1 12 0v8z", P.paper, 2) };
-  if (id.startsWith("patchwork")) return { ink: P.concrete, mark: rect(26, 42, 14, 10, P.rose, 1.5) + rect(52, 44, 16, 9, P.cobaltLight, 1.5) };
-  if (id.startsWith("cracked")) return { ink: P.concrete2, mark: "" };
-  return { ink: P.silver, mark: "" };
-}
-
+/** A part whose picture has not come: its name's first letters on a round sticker. Each has its own (skin/partshots.ts). */
 function partPicture(id: string): string {
-  const s = 100;
-  const m = material(id);
-  let body: string;
-  if (/bearings/.test(id)) body = circle(50, 50, 34, m.ink) + circle(50, 50, 16, P.paper3) + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => circle(50 + Math.cos((i * 45) * DEG) * 25, 50 + Math.sin((i * 45) * DEG) * 25, 5, P.paper, 2)).join("") + m.mark;
-  else if (/wheels/.test(id)) body = circle(36, 52, 24, P.paper3) + circle(36, 52, 8, P.concrete2) + circle(66, 48, 24, P.paper) + circle(66, 48, 8, P.concrete2);
-  else if (/trucks/.test(id)) body = path("M14 46h72l-8 12h-56z", P.concrete) + rect(42, 30, 16, 18, P.concrete2) + circle(16, 64, 10, P.paper) + circle(84, 64, 10, P.paper);
-  else if (/grip/.test(id)) body = path("M18 22h64v56h-64z", P.slate) + Array.from({ length: 12 }, (_, i) => `<circle cx="${26 + (i % 4) * 16}" cy="${32 + Math.floor(i / 4) * 16}" r="1.8" fill="${P.paper3}"/>`).join("");
-  else if (/deck|kicktail|nose/.test(id)) body = path("M10 60q0 -20 20 -20h40q20 0 20 20z", /brass/.test(id) ? P.lemon : m.ink) + crack(30, 44, 70, 58, id, /cracked/.test(id) ? 0.8 : 0) + m.mark;
-  else if (/pads/.test(id)) body = path("M30 20h40q8 30 0 60h-40q-8 -30 0 -60z", P.concrete) + stroke("M30 40h40M30 60h40", K, 2);
-  else if (/receipt/.test(id)) body = path("M30 14h40v72l-6 -5l-7 5l-7 -5l-7 5l-7 -5l-6 5z", P.paper) + stroke("M38 28h24M38 38h24M38 48h18", P.pencil, 2) + crack(52, 58, 64, 74, id, 0.5);
-  else body = circle(50, 50, 30, P.concrete);
-  return pictureSvg(s, s, body);
+  const letters = id.split("_").map((w) => w.charAt(0).toUpperCase()).join("").slice(0, 3);
+  return pictureSvg(100, 100, circle(50, 50, 40, P.concrete) + `<text x="50" y="62" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="34" fill="${P.chalk}">${letters}</text>`);
 }
 
 /** Anything else: a framed paper box with a diagonal, so a missing picture is plain to see. */
@@ -1144,7 +1209,7 @@ function actOf(key: string): number {
   if (key.startsWith("bg/dome")) return 3;
   const c = /^bg\/case\/([a-z0-9_]+)$/.exec(key);
   if (c !== null) return (game.content.cases as Readonly<Record<string, { readonly act: number }>>)[c[1]!]?.act ?? 1;
-  const m = /(?:act|a)([123])(?![0-9])/.exec(key);
+  const m = /(?:act|a)([1-4])(?![0-9])/.exec(key);
   return m === null ? 1 : Number(m[1]);
 }
 

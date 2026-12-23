@@ -15,14 +15,15 @@
 // seeds, so the run never reached a reward or the run layer.
 // And without the hooks, as a player's page: the run is recorded, kept in the browser and sent to the run log.
 
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Gesture, ShellHooks, StageProbe } from "../../src/page.ts";
 import type { Control } from "./progress.ts";
 import { pick, pressed, start } from "./progress.ts";
-import { perform, still } from "../drive.ts";
+import { DESK, perform, still } from "../drive.ts";
+import { proveBehind } from "./behind-proof.ts";
+import type { Plan } from "./plan.ts";
+import { derivePlan } from "./plan.ts";
 
 type Win = { __yard: ShellHooks };
 
@@ -37,22 +38,6 @@ const TURN_MS = 10_000;
 const LIGHT_TURNS = 4;
 /** The page kinds every run that passes a fight and ends goes through. */
 const KINDS = ["title", "newRun", "fight", "reward", "run", "ending"] as const;
-const YARD = fileURLToPath(new URL("../../../../", import.meta.url));
-
-/** The play plan's shape (loops/play-plan.ts `Plan`), as the spec reads it. */
-type Tried = { readonly seed: number; readonly firstFight: string; readonly result: string | null; readonly actions: number };
-type Plan = { readonly game: string; readonly player: string; readonly rule: string; readonly tried: readonly Tried[]; readonly runs: readonly (Tried & { readonly keys: readonly string[] })[] };
-
-/** The play plan of the game served, derived in Node (loops/play-plan.ts) and printed. */
-function derivePlan(game: string): Plan {
-  const r = spawnSync(process.execPath, [`${YARD}loops/play-plan.ts`, "--game", game], { cwd: YARD, encoding: "utf8", maxBuffer: 64 << 20 });
-  if (r.status !== 0) throw new Error(`the play plan of ${game} failed: ${(r.stderr || r.stdout).trim().split("\n").slice(-4).join(" ")}`);
-  const plan = JSON.parse(r.stdout.trim().split("\n").at(-1)!) as Plan;
-  console.log(`play: ${plan.rule}`);
-  console.log(`play: tried ${plan.tried.map((t) => `${t.seed} (first fight ${t.firstFight}, ${t.result ?? "no end"} in ${t.actions})`).join(", ")}`);
-  console.log(`play: listed ${plan.runs.length === 0 ? "none" : plan.runs.map((x) => `seed ${x.seed} (${x.actions} actions)`).join(", ")}`);
-  return plan;
-}
 
 const kind = (page: Page) => page.evaluate(() => document.body.getAttribute("data-page-kind"));
 
@@ -71,6 +56,15 @@ async function pastPanels(page: Page): Promise<void> {
     if (await page.evaluate(() => "__yard" in window)) await still(page);
     else await page.waitForFunction((before) => `${document.body.getAttribute("data-page-over")}#${document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen") ?? ""}` !== before && document.body.getAttribute("data-busy") === "false", was);
   }
+}
+/** NEW RUN and START on a player's page, which has no hooks to ask: START again where it had only just come up and took no press (`GameClient.settleMs`). */
+async function startRun(page: Page): Promise<void> {
+  await page.locator('[data-control="new-run"]').click();
+  const start = page.locator('[data-control="start"]');
+  await expect(async () => {
+    if ((await start.count()) > 0) await start.click({ timeout: 1000 });
+    await expect(start).toHaveCount(0, { timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
 }
 const legal = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.legal().map((l) => l.key));
 const errors = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.errors());
@@ -95,7 +89,7 @@ async function setting(page: Page, name: string): Promise<void> {
 async function movesOn(page: Page, key: string): Promise<boolean> {
   return page.evaluate((k) => {
     const g = (window as unknown as Win).__yard.gesture(k);
-    return g !== null && g.kind === "click" && document.querySelector(g.at)?.closest("[data-move-on]") !== null;
+    return g !== null && g.kind === "click" && (document.querySelector(g.at)?.closest("[data-move-on]") ?? null) !== null;
   }, key);
 }
 
@@ -204,6 +198,7 @@ async function playRun(page: Page, run: Plan["runs"][number], shown: Shown): Pro
   // Two difficulties, Regular picked.
   await expect(page.locator('[data-setting^="difficulty-"]')).toHaveCount(2);
   await page.locator('[data-setting="difficulty-regular"]').click();
+  await still(page);
   await page.locator('[data-control="start"]').click();
   await still(page);
   // A new run opens with the game's introduction, when it has one: read, then pressed past.
@@ -342,6 +337,19 @@ test("runs played from the title by the page's own controls: drag, undo, motion 
   for (const k of KINDS) expect([...shown.seen], `no run reached a ${k} page, in ${bound}`).toContain(k);
 });
 
+// An action whose control stands behind a click (page.ts `Gesture`'s `via`; the owner, LN539: a shop's removal "should
+// only show your deck when you click and should allow you to back out"): on the game's frames, once per page kind that
+// has one, opened, backed out of with nothing changed, opened again and taken, by the mouse (input/behind-proof.ts).
+test("an action behind a click: opened, backed out of with nothing changed, opened again and taken, on each page kind that has one", async ({ page }) => {
+  // Every frame of the game is loaded once: a hundred and more, two to three seconds each where a stage in 3D is drawn without a graphics card.
+  test.setTimeout(900_000);
+  await open(page, LIVE_PAGE);
+  const proved = await proveBehind(page, DESK);
+  test.skip(proved.length === 0, `no frame of ${process.env["YARD_GAME"]} has an action whose control stands behind a click`);
+  for (const p of proved) console.log(`play: behind a click: ${p}`);
+  test.info().annotations.push({ type: "behind", description: proved.join("; ") });
+});
+
 test("a run recorded as a player's page records it: kept in the browser and sent to the run log", async ({ page }) => {
   test.setTimeout(300_000);
   const sent: unknown[] = [];
@@ -350,8 +358,7 @@ test("a run recorded as a player's page records it: kept in the browser and sent
     await route.fulfill({ status: 200, body: "{}" });
   });
   await page.goto("index.html");
-  await page.locator('[data-control="new-run"]').click();
-  await page.locator('[data-control="start"]').click();
+  await startRun(page);
   await pastPanels(page);
   // The first fight: where the run opens between fights (a run on a map opens on the map), the page's first enabled
   // action until a fight opens.
@@ -384,8 +391,7 @@ test("a run recorded as a player's page records it: kept in the browser and sent
   expect(JSON.stringify(sent[0])).toContain('"act"');
   // A new run in its place: the first is kept in the browser's history.
   await page.reload();
-  await page.locator('[data-control="new-run"]').click();
-  await page.locator('[data-control="start"]').click();
+  await startRun(page);
   await pastPanels(page);
   const runs = await page.evaluate(() => {
     const k = Object.keys(localStorage).find((x) => /^yard\.[a-z0-9-]+\.runs$/.test(x));
