@@ -36,6 +36,8 @@ const DRESS: { readonly desk: Dress; readonly phone: Dress } = {
 };
 /** How far its corner stands out, and the least it keeps from the thing it points at. */
 const NIB = 9;
+/** Further off than this, its corner seems to point at something nearer: each px more counts for four. */
+const FAR = 90;
 /** The bite the perforation takes out of each edge. */
 const BITE = 5;
 const ROUND = 7;
@@ -85,7 +87,7 @@ export function ticketAt(shapes: readonly TicketShape[], things: readonly Rect[]
           const gap = apart(rect, thing);
           // Level with the thing's middle, or over it, its corner points straight at it.
           const off = gap.x > gap.y ? Math.abs(y + shape.h / 2 - thing.y - thing.h / 2) : Math.abs(x + shape.w / 2 - thing.x - thing.w / 2);
-          let cost = gap.x + gap.y + 0.12 * off + 0.02 * Math.abs(x + shape.w / 2 - middle) + 10 * i;
+          let cost = gap.x + gap.y + 3 * Math.max(0, gap.x + gap.y - FAR) + 0.12 * off + 0.02 * Math.abs(x + shape.w / 2 - middle) + 10 * i;
           if (best !== null && cost >= best.cost) continue;
           if (never.some((r) => meets(r, rect))) break;
           // A corner of a thing under the ticket is a quarter of the whole of it.
