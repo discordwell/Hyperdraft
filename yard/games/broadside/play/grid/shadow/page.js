@@ -26,15 +26,15 @@ const far = (me, [x, y]) => Math.abs(x - me.at[0]) + Math.abs(y - me.at[1])
 /** What the two dark places are is said on turn one; after that they need no word. */
 function ahead(t, f) {
   const next = f.turns[0], me = f.seen.me, after = next.after.me
-  was = { me, then: after, bays: f.seen.me.bays, falls: (f.seen.falls ?? []).filter((c) => c.in === 1) }; if (f.seen.turn === 1) broke = []
-  ice(t, me, after)
+  was = { rubble: [f.seen.rubble, next.after.rubble], me, then: after, bays: f.seen.me.bays, falls: (f.seen.falls ?? []).filter((c) => c.in === 1) }; if (f.seen.turn === 1) broke = []
+  ice(t, was.rubble, me, after)
   const { low } = t.scene, arrow = (q, size, color, text, cls, past) => { const [x, z] = t.scene.flat(from(q, 3.45, 0)), a = t.scene.face(q.face); low.tip([x, z], a, size, color, 1); if (f.seen.turn === 1) t.tag(t.scene.flat(from(q, past ? 4.5 : 2.4, 0)), 0, text, `${cls}${past ? ' past' : ''}`) }
   if (!same(me.at, after.at) || me.face !== after.face) arrow(after, 30, EDGE, 'next turn', 'when', me.face !== after.face)
   const last = f.turns[1]?.after.me; if (last && (!same(last.at, after.at) || last.face !== after.face)) arrow(last, 22, THEN, 'the turn after', 'when two', true)
 }
-function ice(t, me, after) {
+function ice(t, rubble, me, after) {
   const { low } = t.scene
-  t.scene.heaps(me.ridge, after.ridge) // ice pressed up, one wall where the cells touch: ../pieces/ridges.js
+  t.scene.heaps(...rubble) // blocks of ice and rock, on these cells and nowhere else: ../pieces/ridges.js
   const dark = me.shadow.filter((c) => !has(me.cells, c))
   t.scene.opens(me.wake, dark) // her wake is the lane she leaves in the ice, and where she comes down next it is breaking already: the ice draws both, ../her/ring.js
   const then = after.shadow.filter((c) => !has(me.shadow, c) && !has(me.cells, c))
@@ -54,7 +54,7 @@ function cracks(t, cells, wide = false) {
 // ---------------------------------------------------------------- her bays, the foes, who comes
 function marks(t, future) {
   const sc = t.scene, v = t.seen
-  if (!future?.turns.length) { if (was && t.busy) { ice(t, was.me, was.then); for (const c of was.falls) band(t, c, 1); for (const c of was.bays) bay(t, was.me, c) } return }
+  if (!future?.turns.length) { if (was && t.busy) { ice(t, was.rubble, was.me, was.then); for (const c of was.falls) band(t, c, 1); for (const c of was.bays) bay(t, was.me, c) } return }
   if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.size ?? q.hull }]))
   const now = future.seen, turn = future.turns[0]
   if (now.him) captain(t, now.him, turn)

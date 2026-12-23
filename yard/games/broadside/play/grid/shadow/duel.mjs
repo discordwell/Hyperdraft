@@ -1,7 +1,7 @@
 // The match: a second great ship and whoever commands it, by the same rules (../../../duel.md). The state holds her side as it always did and his in `him`.
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
-import { B, CARDS, D, PARTS, RULES, W, cell, chants, clone, course, draw, drawn, follow, gunsOf, handOf, her, lying, pace, ramsBeside, rnd, say, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
+import { B, CARDS, D, PARTS, RULES, W, cell, chants, clone, course, draw, drawn, follow, gunsOf, handOf, her, lying, pace, ramsBeside, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
 import { along, bays, fights, hurt, mines, rel, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 
@@ -31,9 +31,9 @@ export const open = (s) => (sealed(s) ? { ...s, him: { ...s.him, helm: null } } 
 /** What the one in this chair can know. A sealed swing is not in it, and the order it took is not missing either. */
 export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; const h = c.him; h.deck = [...h.deck, ...h.hand.map((q) => q.id)].sort(); h.held = h.hand.length; h.hand = []; if (sealed(s)) h.orders++; c.seed = 1; return c }
 
-/** He takes his place. at: [ahead of her, to her starboard, face against hers]; the seed turns port and starboard about. */
-export function seat(s, { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', stays = 0, far }) {
-  const m = rnd(s) < 0.5 ? -1 : 1, [t, o, f] = at, [x, y] = cell(s, t, o * m), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
+/** He takes his place. at: [ahead of her, to her starboard, face against hers]; m, a: how the seed has turned and moved everything that is there (`stand`), him with it. */
+export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', stays = 0, far }) {
+  const [t, o, f] = at, [x, y] = cell(s, t, o * m + a), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
   s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders: RULES.orders, helm: null, fire: 0, bays: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], home: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {} }
   s.mates = []; s.chair = 0; s.captain = { name, temper, stays, far, deck: deck.slice() }; s.waits = 1
   them(s, () => { draw(s, handOf(s)); if (parts.includes('magazine')) for (const b of PARTS.magazine.bays) s.bays[b] = { card: 'torpedo', what: 'torpedo', hull: 1, part: 1 } })
@@ -94,7 +94,7 @@ function go(s) {
       return now
     })
     chairs((_, i) => { if (by[i] && !k) s.helm = null; if (was[i]) w[i].by ? settled(s) : along(s, !!was[1 - i]) })
-    chairs((_, i) => { if (was[i]) { under(s, w[i].by ? w[i].over : B.nums(her(s)), dark[i]); wake(s, was[i]) } })
+    chairs((_, i) => { if (was[i]) { under(s, w[i].by ? w[i].over : B.nums(her(s)), dark[i]); if (w[i].by) scrapes(s, w[i].over, w[i].by); wake(s, was[i]) } })
     if (ram === 'both') { const { bows } = RULES; s.lights -= bows; s.him.lights -= bows; say({ t: 'ram', by: 'both', to: 'both', side: 'bow', dmg: bows, cost: bows }) }
     else if (ram !== null) hit(1 - ram, () => rammed(s, w[ram].way))
     if (s.lights <= 0 || s.him.lights <= 0) return
