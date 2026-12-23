@@ -158,7 +158,7 @@
 @keyframes clk-smoke { 0% { opacity: 0; transform: translateY(20%) scale(.5); animation-timing-function: steps(3); } 18% { opacity: 1; animation-timing-function: steps(15); } 100% { opacity: 0; transform: translate(calc(var(--lean) * -46%), -190%) scale(1.9); } }
 @media (prefers-reduced-motion: reduce) { .clk-smoke i { animation: none; opacity: .8; translate: 0 -40%; } }
 @keyframes clk-shake { 20% { translate: 9px 3px; rotate: 2.5deg; } 45% { translate: -7px 0; rotate: -2deg; } 70% { translate: 4px 1px; rotate: 1deg; } }
-.clk-if { position: absolute; top: 1.7em; left: 0; z-index: 2; translate: -50% 0; line-height: 1; }
+.clk-if { position: absolute; bottom: 1.7em; left: 0; z-index: 2; translate: -50% 0; line-height: 1; }
 .clk-if small { display: block; padding: .3em .7em .34em; border-radius: .3em; background: #2a2624; color: #fffdf4; font-size: max(13px, .36em); font-weight: 600; line-height: 1.1; white-space: nowrap; }
 .clk-core[data-can=spot] .clk-ai { filter: drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 3px #fffdf4); cursor: pointer; }
 .clk-core[data-aimed] .clk-ai { filter: drop-shadow(0 0 3px #fffdf4) drop-shadow(0 0 3px #fffdf4) drop-shadow(0 0 12px #fffdf4); }

@@ -33,6 +33,22 @@ def _likeliest(may: dict[str, float]) -> str:
     return ", ".join(f"{name} {max(1, round(100 * v / total))}%" for name, v in sorted(may.items(), key=lambda x: (-x[1], x[0]))[:5])
 
 
+def _own_chain(d: Duel, me: int) -> bool:
+    """Whether ``me`` is asked for one more card on a chain that holds one of its own."""
+    return d.over is None and d.ask is not None and d.ask.kind == "respond" and d.ask.seat == me and any(link[1] == me for link in d.chain)
+
+
+def _let_be(d: Duel, me: int, chain: bool = False) -> bool:
+    """The other side lets everything happen, and with ``chain`` ``me`` adds nothing to its own. Whether the other side was not asked."""
+    sure, shown = True, d.shown
+    while d.over is None and d.ask is not None and d.ask.kind == "respond" and (d.ask.seat != me or chain and _own_chain(d, me)):
+        sure = sure and d.ask.seat == me
+        Y.take(d, Y.PASS, me)
+        shown = shown or d.shown
+    d.shown = shown
+    return sure
+
+
 def picture(card: Card) -> str:
     """Its painting, as a path under ``/api/pic/``."""
     return f"ygo/{card.art}.jpg"
@@ -64,17 +80,19 @@ class Yugioh(TableGame):
         return heard(game.duel, action.id)
 
     def foresee(self, game: Any, action: Action, seat: str) -> tuple[Result, bool]:
-        """The move, and what comes of it when the other side lets it happen: not sure where that side is asked."""
+        """The move, and what comes of it when nothing more follows: not sure where the other side is asked. A second card that
+        ``seat`` may put on its chain stays open to a line that goes on with it; the board shows the chain without one."""
         d, me = game.duel, SEATS.index(seat)
-        result, sure, shown = self.hand.apply(game, action), True, d.shown
-        while d.over is None and d.ask is not None and d.ask.kind == "respond" and d.ask.seat != me:
-            Y.take(d, Y.PASS, me)
-            sure, shown = False, shown or d.shown
-        d.shown = shown
+        result, sure = self.hand.apply(game, action), _let_be(d, me)
+        game.settled = None
+        if _own_chain(d, me):
+            game.settled = d.copy()
+            game.settled.shown = d.shown
+            sure = _let_be(game.settled, me, chain=True) and sure
         return result, sure
 
     def shows(self, before: Any, after: Any, seat: str, action: Action) -> bool:
-        return after.duel.shown
+        return (after.settled or after.duel).shown
 
     def library(self, game: Any, seat: str) -> list[str]:
         d = game.duel
@@ -182,7 +200,7 @@ class Yugioh(TableGame):
     # ---- what the screen shows
 
     def board(self, game: Any, seat: str) -> dict[str, Any]:
-        d, me = game.duel, SEATS.index(seat)
+        d, me = game.settled or game.duel, SEATS.index(seat)
         foe = 1 - me
         cards: dict[str, Any] = {}
 
@@ -248,7 +266,7 @@ class Yugioh(TableGame):
                      "by": "you" if l[1] == me else "foe", "targets": [p for p in l[3] if p in d.name], "undone": not l[4]}
                     for l in d.chain],
                 "guess": {"at": Y.guessable(d, foe), "cost": Y.GUESS_COST, "done": you["guessed"]},
-                "asks": self._asks(d, me, face), "clashes": self._clashes(d, me), "ends_battle": self._ends_battle(d, me),
+                "asks": self._asks(d, me, face), "clashes": self._clashes(d, me), "ends_battle": self._ends_battle(d, me), "no_attack": self._no_attack(d, me),
                 "unseen": self._unseen(d, foe),
                 "cards": cards}
 
@@ -281,6 +299,22 @@ class Yugioh(TableGame):
             return []
         left = {m.id for m in d.up(me) if m.pos == Y.ATK and Y.why_no_attack(d, m) is None}
         return [move_id(m) for m in Y.moves(d, every=True) if left - {m[1]} and Y.ends_battle(d, m)]
+
+    @staticmethod
+    def _no_attack(d: Duel, me: int) -> list[str]:
+        """The monsters of this hand that would not attack this turn, came they now."""
+        if d.active != me or d.over is not None or d.ask is None or d.ask.kind != "main":
+            return []
+        out = []
+        for cid in d.hand[me]:
+            if d.card(cid).kind == Y.MONSTER:
+                then = d.copy()
+                then.phase = "main" if d.phase == "main" else "after"
+                row = then.field[me]
+                row[row.index(None) if None in row else 0] = m = Mon(cid, d.card(cid), me, Y.ATK, d.turn)
+                if Y.why_no_attack(then, m) is not None or Y.held_down(then, m):
+                    out.append(cid)
+        return out
 
     def _moment(self, d: Duel, me: int) -> Optional[dict[str, Any]]:
         """What just happened and may be answered now."""
@@ -476,6 +510,8 @@ def _told(b: dict[str, Any]) -> str:
     if ends:
         out.append("No more attacks this turn after any of these: " + ", ".join(
             f"{verb} {say(_known(cards.get(c), dict).get('name', '?'))}" for verb, c in ends))
+    if late := dict.fromkeys(say(_known(cards.get(c), dict).get("name", "?")) for c in _known(b.get("no_attack"), list) if isinstance(c, str)):
+        out.append(f"Summoned now, no attack this turn: {', '.join(late)}")
     if b["active"] == "you" and (at := _known(_known(b.get("guess"), dict).get("at"), list)) and b["guess"].get("done") is not True:
         out.append(f"You may guess at {', '.join('[' + telling.short(c) + ']' for c in at if isinstance(c, str))}: wrong costs "
                    f"{say(b['guess']['cost'])}")
