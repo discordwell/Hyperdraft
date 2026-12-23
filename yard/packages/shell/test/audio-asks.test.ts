@@ -85,6 +85,22 @@ describe("a sound a cue table asks for", () => {
     expect(1000 * (blow!.at - own!.at)).toBeCloseTo(ms, 5);
   });
 
+  // Regression (Last Train, 2026-12-23): its lever's sounds came at Fast in half the time, and its arm goes by the page's clock.
+  it.each([
+    ["at Normal", "normal", 0],
+    ["at Fast", "fast", 0],
+    ["at Fast, hurried by a press", "fast", 1],
+  ] as const)("comes behind its cue by the page's own clock where it says so: %s", async (_how, speed, skips) => {
+    const real: CueTable<TinyShape> = { ...struck, beats: (cue, at) => struck.beats(cue, at).map((b): Beat => (b.beat === "sound" ? { ...b, real: true } : b)) };
+    const p = page(table({ event: (e) => (e.e === "hit" ? "page" : null) }), real, new RecordingWorld(), speed);
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await p.play(p.hit(), skips);
+    const [[blow], [own]] = [takes(p.world, SOUNDS.blow), takes(p.world, SOUNDS.page)];
+    expect(1000 * (blow!.at - own!.at)).toBeCloseTo(40, 5);
+  });
+
   it("rings out when the next action overtakes its replay, for a game that asks so, and is cut for one that does not", async () => {
     for (const ringOn of [false, true]) {
       const world = new RecordingWorld();

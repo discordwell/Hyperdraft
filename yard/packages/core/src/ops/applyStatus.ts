@@ -60,7 +60,7 @@ export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: 
     const said = quantity(at(0), first.stacks, (n) => (saysEqual(at(0), first.stacks) ? andList(names) : names.join(` and ${n} `)), { after: all ? "to all enemies" : "" });
     return `apply ${all ? said.replace(EACH_ENEMY, "for each of them") : said}`;
   }
-  const parts = andList(ops.map((op, k) => quantity(at(k), op.stacks, () => gameStatusName(tc.game, op.status))));
+  const parts = andList(ops.map((op, k) => (ramps(op) && at(k).combat === null ? `${(op.stacks as { readonly base: number }).base} or more ${gameStatusName(tc.game, op.status)}` : quantity(at(k), op.stacks, () => gameStatusName(tc.game, op.status)))));
   const target = first.target;
   if (voiceOf(tc) === "it") {
     switch (target.sel) {
@@ -100,6 +100,15 @@ export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: 
 export function doubles(op: ApplyStatusOp): boolean {
   const n = op.stacks;
   return typeof n !== "number" && n.base === 0 && n.per === 1 && n.of.count === "statusStacks" && n.of.every === undefined && n.of.status === op.status && n.of.target.sel === "chosen" && (op.target.sel === "chosen" || op.target.sel === "allEnemies");
+}
+
+/**
+ * A foe's stacks on itself that grow with the stacks it has: a page says "gains 1 or more Strength" of each such move, not
+ * the whole count each time, which made a foe's page the same clause four times over. In a fight the number stands there.
+ */
+function ramps(op: ApplyStatusOp): boolean {
+  const n = op.stacks;
+  return typeof n !== "number" && n.base > 0 && n.per > 0 && n.of.count === "statusStacks" && n.of.status === op.status && n.of.target.sel === "self" && op.target.sel === "self";
 }
 
 /** Whether a status goes on every enemy by a count: its clause says who before how many, so it stands alone. */

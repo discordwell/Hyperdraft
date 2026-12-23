@@ -102,6 +102,12 @@ export type Engine<G extends GameShape> = {
   /** The game's deals; absent for a game with none, whose pages say nothing of them. */
   readonly deals?: DealTable<G> | undefined;
   newRun(setup: RunSetup, profile: ProfileOf<G>): StateOf<G>;
+  /**
+   * What the game opens by itself, by name (the page's address, `?start=<name>`, or a control the game's title draws):
+   * each its whole state for a seed. It is no run of the player's: nothing of it is saved, counted or recorded, and the
+   * run in the slot waits as it was left.
+   */
+  readonly starts?: Readonly<Record<string, (seed: number) => StateOf<G>>>;
   /** The variant a state plays, or null for the default. */
   variantOf(state: StateOf<G>): string | null;
   observe(state: StateOf<G>): ObsOf<G>;

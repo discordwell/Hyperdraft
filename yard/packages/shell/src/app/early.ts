@@ -177,8 +177,8 @@ export function askedNow(t: EarlyTitles, storage: KeyValueStore | null, kept: Ke
   };
 }
 
-/** Addresses the title is not told for: a page under test, and one that names its skin or its variant. */
-const NAMED = ["hooks", "skin", "variant"] as const;
+/** Addresses the title is not told for: a page under test, one that names its skin or its variant, and one that opens a start and never shows the title. */
+const NAMED = ["hooks", "skin", "variant", "start"] as const;
 
 /** What this file leaves on the page for the script: the title's small copies by their pictures' whole addresses, and the presses that bring its page where he is on this file's. */
 type Leaves = { yardEarly?: { readonly stills: Readonly<Record<string, string>>; readonly presses: () => readonly string[] } };
