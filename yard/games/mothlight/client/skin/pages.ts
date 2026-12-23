@@ -189,6 +189,12 @@ ${cornerStyle}
 .setting-out[data-deals] .pip { display: none; }
 .setting-out[data-deals] .setting-how { width: ${u(900, 520)}; padding-bottom: 0; }
 .setting-out[data-deals] .ways { flex-direction: row; }
+/* The deals lie in the dark until Hard is chosen, and the light goes over them one after the other. */
+.setting-deals { align-self: stretch; flex: none; }
+.setting-deals [data-deal] { transition: filter 320ms ease-out, opacity 320ms ease-out !important; }
+.setting-deals [data-deal]:nth-child(2) { transition-delay: 70ms !important; }
+.setting-deals [data-deal]:nth-child(3) { transition-delay: 140ms !important; }
+[data-deals="dark"] .setting-deals [data-deal] { filter: brightness(0.3) saturate(0.6) !important; opacity: 0.6 !important; }
 .setting-out[data-deals] .ways > * { flex: 1 1 0; }
 /* On the sea itself it stands where the title's own words stood, Pip and the harbour staying as they were (skin/harbour.ts). */
 .shore.shore-new-run[data-sea]::before { background: linear-gradient(90deg, #040a1cf2, #071326c4 30%, transparent 58%), linear-gradient(0deg, #04061799, transparent 30%); }
