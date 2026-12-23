@@ -51,20 +51,21 @@ type Now = {
   readonly won: boolean;
   /** Pictures are being told: who has what she broke. */
   readonly told: boolean;
+  /** The last fight is over and nobody has said so: he sits on the floor with nothing on. */
+  readonly still: boolean;
 };
 // The shell hands on one number (BedAt.part).
-const pack = (n: Now): number => n.worn + 4 * (n.hurt + 3 * (Number(n.hard) + 2 * (Number(n.late) + 2 * (Number(n.won) + 2 * (Number(n.told) + 2 * n.boss)))));
+const pack = (n: Now): number => n.worn + 4 * (n.hurt + 3 * (Number(n.hard) + 2 * (Number(n.late) + 2 * (Number(n.won) + 2 * (Number(n.told) + 2 * (Number(n.still) + 2 * n.boss))))));
 function unpack(p: number): Now {
   const digit = (of: number): number => {
     const d = p % of;
     p = Math.floor(p / of);
     return d;
   };
-  return { worn: digit(4) as Now["worn"], hurt: digit(3) as Now["hurt"], hard: digit(2) === 1, late: digit(2) === 1, won: digit(2) === 1, told: digit(2) === 1, boss: p };
+  return { worn: digit(4) as Now["worn"], hurt: digit(3) as Now["hurt"], hard: digit(2) === 1, late: digit(2) === 1, won: digit(2) === 1, told: digit(2) === 1, still: digit(2) === 1, boss: p };
 }
 
 const figureOf = (enemy: string): number => FIGURES.findIndex(([id]) => enemy.startsWith(id)) + 1;
-const roleOf = (enemy: string): string | undefined => (game.content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>)[enemy]?.role;
 /** Who waits at the end of the act's road, by the name on the map. */
 function ahead(obs: ObsOf<Shape>): number {
   const name = obs.run.map?.stops.at(-1)?.name;
@@ -76,12 +77,13 @@ export function at(obs: ObsOf<Shape>): BedAt {
   const s = obs.screen;
   const share = obs.run.hp / Math.max(1, obs.run.maxHp);
   const hurt = share > 0.5 ? 0 : share > 0.22 ? 1 : 2;
-  if (s.view !== "encounter") return { act: obs.run.act, boss: false, part: pack({ worn: 0, hurt, hard: false, late: false, won: s.view === "over" && s.result === "won", told: (obs.run.map?.scenes ?? []).length > 0, boss: ahead(obs) }) };
-  const boss = s.enemies.find((e) => roleOf(e.enemy) === "boss");
+  if (s.view !== "encounter") return { act: obs.run.act, boss: false, part: pack({ worn: 0, hurt, hard: false, late: false, won: s.view === "over" && s.result === "won", told: (obs.run.map?.scenes ?? []).length > 0, still: false, boss: ahead(obs) }) };
+  // Whoever has a part of his own is heard as a boss is, wherever he stands.
+  const boss = s.enemies.find((e) => figureOf(e.enemy) > 0);
   return {
     act: obs.run.act, boss: boss !== undefined,
     part: pack({
-      worn: s.block <= 0 ? 0 : s.block < 8 ? 1 : s.block < 20 ? 2 : 3, hurt, won: false, told: false,
+      worn: s.block <= 0 ? 0 : s.block < 8 ? 1 : s.block < 20 ? 2 : 3, hurt, won: false, told: false, still: boss?.enemy === "loy",
       hard: s.enemies.some((e) => roleOf(e.enemy) === "elite"), late: boss !== undefined && boss.hp * 2 <= boss.maxHp, boss: boss === undefined ? ahead(obs) : figureOf(boss.enemy),
     }),
   };
@@ -96,6 +98,7 @@ export function bed(page: PageKind, { act, part = 0, boss }: BedAt): readonly Be
   if (page === "ending" && now.won) return act === 3 ? ["wood", "hers"] : ["king", "loy"];
   const p = partsOf(act);
   if (page !== "fight") return now.told ? [p.ground, "loy"] : page === "run" ? [p.ground, p.sparse, p.far] : [p.ground, p.sparse];
+  if (now.still) return [p.ground];
   const own = boss ? FIGURES[now.boss - 1]?.[1] : undefined;
   const last = now.hurt === 2;
   return [

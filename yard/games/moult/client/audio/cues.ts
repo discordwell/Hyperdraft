@@ -71,6 +71,7 @@ function blow(e: Event<"hit">, uid: number, within: Within, at: At): Ask[] {
   const k = Math.max(0, hits.indexOf(e));
   const last = k === hits.length - 1;
   const foe = foeOf(foeAt(uid, at)?.enemy ?? null);
+  if (foe.bare === true) return k === 0 ? [{ sound: foe.hit }] : [];
   const through = e.amount - (e.taken ?? 0) - e.absorbed;
   const size = held(semitones(-2.6 * Math.log2(Math.max(2, e.amount) / 9) + Math.min(5, 0.8 * k)), 0.62, 1.5);
   // Between the first and the last of many, softer; past the twelfth, not at all: nobody hears thirteen.
@@ -227,11 +228,13 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     }
     case "defeated": {
       const foe = foeOf(foeAt(e.enemy, at)?.enemy ?? null);
+      if (foe.bare === true) return [];
       return foe.falls === "falls.boss" ? [{ sound: "falls.boss", dip: 12, alone: 4200 }] : [{ sound: foe.falls, rate: foe.size, dip: 3 }, { sound: foe.voice, rate: foe.size * 0.86, gain: -9 }];
     }
     case "encounterStarted": return [{ sound: tierOf(at) === null ? "fight.begins" : "fight.hard", dip: 4 }];
     case "day": return [{ sound: "road" }];
-    case "runEnded": return [e.result === "won" ? { sound: "run.won", after: 1200, dip: 12, alone: 4200 } : { sound: "run.lost", dip: 14, alone: 5200 }];
+    // The last of it is a man on a floor, and then pictures.
+    case "runEnded": return e.result === "won" && (fightOf(at.before)?.enemies ?? []).some((x) => foeOf(x.enemy).bare === true) ? [] : [e.result === "won" ? { sound: "run.won", after: 1200, dip: 12, alone: 4200 } : { sound: "run.lost", dip: 14, alone: 5200 }];
     default: return [];
   }
 }

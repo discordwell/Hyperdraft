@@ -90,7 +90,7 @@ export const LEFT = { dead: "loy_dead" as FlagId, alive: "loy_left" as FlagId } 
 const ENDS: readonly EndingSlot[] = [
   byBoss([
     ["kings_tongue", { panel: "scene/king-out", says: [["king", "What day is it?"], ["her", "Friday."]] }],
-    ["dowager", { panel: "scene/king-out", says: [["king", "Was that my mother?"], ["her", "Yes."]] }],
+    ["dowager_1", { panel: "scene/king-out", says: [["king", "Was that my mother?"], ["her", "Yes."]] }],
     ["king_at_nineteen", { panel: "scene/king-out", says: [["king", "I had one like that."], ["her", "You were nineteen."]] }],
   ]),
   [
@@ -114,7 +114,7 @@ export const scenesOf = (acts: number): readonly RowScene[] => WAYS.filter((w) =
 /** What a run of so many acts ends on. */
 export const endingOf = (acts: number): readonly EndingSlot[] => (acts === 1 ? SOLD : acts === 2 ? KING : ENDS);
 
-const BOSSES: readonly (readonly [string, string])[] = [["stag", "the Stag"], ["wallfish", "the Wallfish"], ["hornet", "the Hornet"], ["number_nine", "Number Nine"], ["robber", "the Robber"], ["victualler", "the Victualler"], ["kings_tongue", "the King’s Tongue"], ["dowager", "the Dowager"], ["king_at_nineteen", "the King at Nineteen"]];
+const BOSSES: readonly (readonly [string, string])[] = [["stag", "the Stag"], ["wallfish", "the Wallfish"], ["hornet", "the Hornet"], ["number_nine", "Number Nine"], ["robber", "the Robber"], ["victualler", "the Victualler"], ["kings_tongue", "the King’s Tongue"], ["dowager_1", "the Dowager"], ["king_at_nineteen", "the King at Nineteen"]];
 export const FLAGS: Readonly<Record<FlagId, FlagDef>> = Object.fromEntries([
   ...BOSSES.map(([id, name]) => ({ id: brokeFlag(id), meaning: `she broke ${name}` })),
   { id: LEFT.dead, meaning: "she hit Perkin Loy with nothing on him" }, { id: LEFT.alive, meaning: "she let Perkin Loy sit there" },
