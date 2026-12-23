@@ -80,8 +80,9 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     const { wipes, ...was } = told;
     return toldAfter(was, d);
   }
-  // The field's own word is the wipe; what comes after it is told with the card gone.
-  if (told?.palm !== undefined && (d.at ?? 0) > (told.palmAt ?? 0) && !(e.e === "mech" && e.by === CAGE && e.ev === "field")) {
+  // The field's own word is the wipe, and what shows nothing of its own is told in the same moment: the card is gone with the first after that.
+  if (told?.palm !== undefined && e.e === "mech" && e.by === CAGE && e.ev === "field") return { ...told, palmAt: d.at ?? 0 };
+  if (told?.palm !== undefined && (d.at ?? 0) > (told.palmAt ?? 0)) {
     const { palm, palmAt, ...was } = told;
     return toldAfter(was, d);
   }

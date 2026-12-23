@@ -74,9 +74,14 @@ describe("the Grey Man's field takes a card", () => {
     const next = laid.find((x) => x.at > wipe.at);
     if (next !== undefined) expect(next.at - took.at).toBeGreaterThanOrEqual(PALM.gone);
     expect(beatsIn(wipe, "hold").map((b) => b.ms)).toEqual([PALM.gone - PALM.wipes]);
-    // The page knows the card from the cue it leaves the hand on until the wipe is over.
-    expect([took, wipe].map((x) => x.told?.palm)).toEqual([beatsIn(took, "card")[0]!.uid, beatsIn(took, "card")[0]!.uid]);
-    expect(next?.told?.palm).toBeUndefined();
+    // The page knows the card from the cue it leaves the hand on until the wipe is over: what is told in the wipe's own moment
+    // is not after it. Regression (filmed 2026-12-23): it was gone the moment the wipe began.
+    const uid = beatsIn(took, "card")[0]!.uid, during = laid.filter((x) => x.at >= took.at && x.at <= wipe.at);
+    expect(during.length).toBeGreaterThan(2);
+    expect(during.map((x) => x.told?.palm)).toEqual(during.map(() => uid));
+    // The first event after it takes it off the page.
+    const after = { cue: { t: "event", event: { e: "turnStarted" } }, at: wipe.at + 1 } as unknown as Parameters<typeof toldAfter>[1];
+    expect(toldAfter(wipe.told, after)?.palm).toBeUndefined();
   });
 
   it("has it grey before it leaves the hand, in his palm before it is wiped, and his hand out all that time", () => {
