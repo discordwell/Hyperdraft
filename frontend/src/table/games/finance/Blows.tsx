@@ -7,7 +7,7 @@ import { imageOf, picture, sprite } from './art';
 import { fly, spray } from './bits';
 import { blowOf, gives, path, wayOf, type Way } from './blow';
 import { Slip, Star } from './signs';
-import { SWELLS, type Stood } from './Sky';
+import { POPS, SWELLS, type Stood } from './Sky';
 import { list, type FinanceBoard } from './types';
 
 const MARKS: Record<Way, JSX.Element> = {
@@ -57,7 +57,7 @@ export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> })
     const side = beat.to === 'you' ? -0.55 : 0.55, flight = Math.max(170, Math.min(470, beatMs * 0.8)), apart = Math.min(240, beatMs * 0.35); // the first is there before the Capital goes, at any pace
     list(beat.burst).forEach((id, i) => { // the more it owed, the louder
       const owed = stood.current.get(id)?.debt ?? 0;
-      say('fall', { after: (still() ? 0 : SWELLS / 1000) + i * 0.07, gain: Math.min(4, owed) - 3, pan: side / 2 });
+      say('fall', { after: ((still() ? 0 : SWELLS) + i * POPS) / 1000, gain: Math.min(4, owed) - 3, pan: side / 2 });
       if (!i) say('gasp', { after: 0.2, gain: Math.min(4, owed) - 4 });
     });
     for (let i = 0; i < due; i++) say('slip', { after: ((still() ? 0 : flight - 25) + i * Math.min(45, apart / due)) / 1000, gain: -i, pan: side });
@@ -72,7 +72,7 @@ export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> })
     list(beat.burst).forEach((id, i) => {
       const at = stood.current.get(id);
       if (!at || !street) return;
-      const spot = { x: at.x + at.w / 2, y: at.y + at.h / 2 }, middle = `${spot.x}px ${spot.y}px`, size = Math.min(2.8, at.w / 130 * (1 + at.debt * 0.09)), wait = SWELLS + i * 30;
+      const spot = { x: at.x + at.w / 2, y: at.y + at.h / 2 }, middle = `${spot.x}px ${spot.y}px`, size = Math.min(2.8, at.w / 130 * (1 + at.debt * 0.09)), wait = SWELLS + i * POPS;
       send(star, [{ translate: middle, scale: size * 0.35, opacity: 0 }, { translate: middle, scale: size * 0.5, opacity: 1, offset: 0.04 }, { translate: middle, scale: size * 1.05, opacity: 1, offset: 0.22, easing: 'ease-out' }, { translate: middle, scale: size * 1.35, rotate: '12deg', opacity: 0 }], { duration: 330, delay: wait });
       spray(box, 'paper', { ...spot, n: 7 + Math.min(8, at.debt * 2), size: 12 * u, speed: 560 * u, gravity: 800, wait, ms: 950 });
       letsGo(box, spot, at.h, u, wait);
