@@ -13,7 +13,7 @@ export const endsOf = (route: Route): readonly number[] => route.reduce<number[]
 /** What a run has met of several things: how many of them on average, and how often at least one. */
 export type Met = { readonly n: number; readonly any: number };
 /** By the end of each act. `each`: the points of every one of them; `any`: those of all of them as one group (`new Odds(plan, ids)`). */
-export const metBy = (route: Route, each: readonly (readonly Point[])[], any: readonly Point[], by: "free" | "seen"): readonly Met[] =>
+export const metBy = (route: Route, each: readonly (readonly Pick<Point, "free" | "seen">[])[], any: readonly Pick<Point, "free" | "seen">[], by: "free" | "seen"): readonly Met[] =>
   endsOf(route).map((at) => ({ n: each.reduce((n, points) => n + points[at]![by], 0), any: any[at]![by] }));
 
 /** The two ways a chance is counted, by the words of the press that sets it (`Point`). */
