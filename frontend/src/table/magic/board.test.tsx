@@ -53,6 +53,14 @@ describe.each(['draft', 'mtg'])('%s, while it waits for your answer', (game) => 
   });
 });
 
+describe.each(['draft', 'mtg'])('%s, a hand on a phone', (game) => {
+  it('a creature carries its strength and toughness beside its picture, where the next card does not lie over them', async () => {
+    await sit(game, board({ you: side('p1', { creatures: ['seer'], hand: ['titan', 'blade'], hand_size: 2 }), cards: { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }), blade: card('Doom Blade', { types: ['Instant'], line: 'Instant', power: undefined, toughness: undefined, base: undefined }) } }));
+    const told = () => [...document.querySelectorAll('.t-hand-card')].map((c) => c.querySelector(game === 'mtg' ? '.ty-pt' : '.mx-face-pt')?.textContent);
+    await waitFor(() => expect(told()).toEqual(['6/6', undefined]), { timeout: 8000 });
+  });
+});
+
 describe.each(['draft', 'mtg'])('%s, when you are struck', (game) => {
   it('your life stands where it was until the blow is felt, and then goes down', async () => {
     const before = board({ stack: [], ask: null, foe: side('p2', { creatures: ['titan'] }), cards: { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }) } });
