@@ -251,7 +251,7 @@ describe("the run's gods and a recorded run", () => {
     const s = owingTheCarver();
     const inFight = godsOf(s);
     expect(inFight.owed).toHaveLength(1);
-    expect(inFight.owed[0]).toMatchObject({ god: "spin", bailiff: "standing" });
+    expect(inFight.owed[0]).toMatchObject({ god: "spin", stands: expect.any(Number) });
     expect(inFight.places).toHaveLength(8);
     expect(inFight.places.filter((p) => p.blessing !== null).map((p) => p.blessing!.god)).toEqual(["spin"]);
     const { state: card } = firstFight();

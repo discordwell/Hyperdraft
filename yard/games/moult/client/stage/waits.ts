@@ -40,7 +40,6 @@ export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<Encounter
   if (v.decoys > 0) out.push(chip("decoy", v.decoys, "An empty shell", more(v.decoys, "The next hit that would reach you finds an empty shell.", "The next % hits that would reach you find an empty shell.")));
   if (v.better >= ANY) out.push(chip("wBetter", 1, "A limb instead", "Every hit that would get past your Shell this turn takes a limb and no health, while you have one to spare.", true));
   else if (v.better > 0) out.push(chip("wBetter", v.better, "A limb instead", more(v.better, "The next hit that would get past your Shell takes a limb and no health.", "The next % hits that would get past your Shell take a limb each and no health.")));
-  if (v.halved) out.push(chip("wHalf", 1, "Behind the hurdle", "Foes do half damage this turn, as long as you stay Soft.", true));
   if (v.roped) out.push(chip("wRope", 1, "Tied to the cast", "Your attacks hit twice while the cast stands.", true));
   if (v.boundless) out.push(chip("wBoundless", 1, "No end to it", "Your shell holds any amount.", true));
   if (v.door) out.push(chip(v.door === "used" ? "openDoor" : "door", 1, "Number Nine's Hinge", HINGE[v.door], true));

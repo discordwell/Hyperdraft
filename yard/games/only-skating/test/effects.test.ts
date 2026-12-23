@@ -13,7 +13,7 @@ import { lineOf } from "../mechanics/state.ts";
 import type { LineState, LineView } from "../mechanics/types.ts";
 import { LINE_EV } from "../mechanics/types.ts";
 import { FOE_STATUS } from "../mechanics/line/foes.ts";
-import { edit, endTurn, fightOf, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
+import { act, edit, endTurn, fightOf, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { testFight, withTestFoes } from "./helpers/foes.ts";
 
@@ -333,6 +333,16 @@ describe("flip", () => {
     expect(pays).toBe(paid! + 3);
     // Smith's own 3 Block, and 3 for the grind it puts on the bar.
     expect(guards).toBe(guarded! - 6);
+  });
+  // Regression (2026-12-23, a whole run): Long Game done again as she rode asked her to sort the top of her draw pile before the
+  // foes had their turn. Their hits waited behind the choice, and once the turn's draw had taken those cards there was nothing
+  // left to choose and no way on.
+  it("Ghost Ride: a trick that has her look at her draw pile asks her nothing as she rides, and the foes have their turn", () => {
+    const looks = playAll(at(["hang_on", "long_game", "ghost_ride"], "bite"), ["hang_on", "long_game"]);
+    const s = playAll(act(game, looks, observe(game, looks).legal[0]!.key).state, ["ghost_ride"]);
+    const after = ride(s);
+    expect([read(game, after).enc.pending, read(game, after).enc.turn]).toEqual([null, 2]);
+    expect(after.run.hp).toBeLessThan(s.run.hp);
   });
   it("Kitchen Sink: one of each kind the bar was missing, a Hands with its Grip", () => {
     const s = played(["kickflip", "kitchen_sink"]);

@@ -153,7 +153,7 @@ const ABOARD = 4;
  */
 export const deadCart: CaseDef = {
   id: DEAD_CART, name: "The Dead Cart", act: 3, tier: "normal", street: false,
-  mech: says(`While the driver is up, one gets off his cart every turn. Put anybody on it, and you get ${A_BODY} gold.`, `Back on the cart: ${A_BODY} gold`, { rule: { id: "cart", driver: { enemy: LAMPLIGHTER, cast: CARTER }, pays: A_BODY, off: CART_PASSENGER, aboard: ABOARD, from: CART_TAIL } }),
+  mech: says(`While the driver is up, one gets off his cart every turn. Put anybody on it, and you get $${A_BODY}.`, `Back on the cart: $${A_BODY}`, { rule: { id: "cart", driver: { enemy: LAMPLIGHTER, cast: CARTER }, pays: A_BODY, off: CART_PASSENGER, aboard: ABOARD, from: CART_TAIL } }),
   place: { plate: "bg/case/the_dead_cart_act3", mirror: false, ways: [] },
   opening: { who: { by: "enemy", enemy: LAMPLIGHTER, cast: CARTER }, says: "The League pays a dollar a body." },
   people: [],

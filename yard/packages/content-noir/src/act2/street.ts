@@ -39,7 +39,7 @@ const numbersMan: EnemyDef = {
 /** Everybody is here when you walk in, and the one worth hitting is the one who does you no harm. */
 export const policyWriter: CaseDef = {
   id: POLICY_WRITER, name: "The Numbers Man", act: 2, tier: "normal", street: false,
-  mech: says(`He's full of nickels: ${NICKELS.pays} gold for each ${NICKELS.every} damage you do him, up to ${NICKELS.most}. He leaves on turn ${NICKELS.on}.`, "Nickels fall out of him", { rule: { id: "nickels", who: NUMBERS_MAN, out: outTheDoor.id, ...NICKELS } }),
+  mech: says(`He's full of nickels: $${NICKELS.pays} for each ${NICKELS.every} damage you do him, up to $${NICKELS.most}. He leaves on turn ${NICKELS.on}.`, "Nickels fall out of him", { rule: { id: "nickels", who: NUMBERS_MAN, out: outTheDoor.id, ...NICKELS } }),
   place: lanternRowMirrored,
   opening: null,
   people: [],

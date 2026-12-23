@@ -14,6 +14,7 @@ import { Quiet } from "./place.tsx";
 import { LastPage as Ending } from "./ending.tsx";
 import { Shop as Market } from "./shop.tsx";
 import { lightSale } from "./sale.ts";
+import { lostStood } from "../water.ts";
 
 type Props = ViewProps<Shape>;
 export const obsOf = (props: Props): MothObs | null => props.model.shown ?? props.model.obs;
@@ -56,5 +57,5 @@ export function Shop(props: Props) {
 
 export function LastPage(props: Props) {
   const o = obsOf(props);
-  return o?.screen.view === "over" ? <Ending box={props.box} won={o.screen.result === "won"} run={o.run} road={o.road} send={props.send} /> : null;
+  return o?.screen.view === "over" ? <Ending box={props.box} stood={lostStood(props.model)} won={o.screen.result === "won"} run={o.run} road={o.road} send={props.send} /> : null;
 }

@@ -4,7 +4,8 @@
 // A staged card leaves an empty dashed place (its tooltip says where it went),
 // so no card moves when another is staged; and while the pointer is over the hand, cards
 // keep their places after a play, so the next card never slides under it.
-// Cards that drew as a pair are tied by a short link across the gap.
+// While something of yours goes by it (pairs.ts), two cards that drew as a pair hang on one chain across the gap, which says
+// what they have in common and whose business it is.
 // While a scry is placing a card the hand stays drawn under an ink veil that dims it and takes its presses (the
 // owner's first game, 2026-12-06: the scry tray hid the hand, and the turn read as over).
 
@@ -14,6 +15,8 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { fxOf } from "./fx/fx.ts";
 import { asideOf, handPlaces } from "./hand-places.ts";
+import { pairLine, tiedToNext } from "./pairs.ts";
+import { playersNow } from "./showing.tsx";
 import { designPoint, dragOf } from "./drag.ts";
 import { HandCard } from "./HandCard.tsx";
 import { handTags } from "./Holds.tsx";
@@ -56,6 +59,35 @@ export function Cuffs(props: { readonly m: EncounterModel; readonly rectOf: (uid
   });
 }
 
+/** The chain between two cards: how big, how far over their feet, and how far it leans where one stands higher. */
+const TIE = { w: 34, h: 26, up: 26, lean: 24 } as const;
+
+function Chain(props: { readonly x: number; readonly y: number; readonly lean: number; readonly line: string }) {
+  const tip = useTip({ page: "t:paired", title: "Paired", line: props.line }, { focusable: false });
+  return (
+    <span {...tip} data-pair-tie="true" className="enc-pair-tie" role="img" aria-label={`Paired. ${props.line}`} style={at({ x: props.x - TIE.w / 2, y: props.y - TIE.h / 2, w: TIE.w, h: TIE.h }, { zIndex: 14, transform: `rotate(${props.lean}deg)` })}>
+      <Sym name="link" size={TIE.h} />
+    </span>
+  );
+}
+
+/** What the profile keeps once a player has seen a chain light with whoever goes by it. */
+const CHAIN_SEEN = "chain-seen";
+const LIGHTS = 1500;
+
+/** The first chain a player ever has, once whoever goes by it is in sight too, in the hand, in play or on the sill, lights together with them. */
+function useFirstChain(m: EncounterModel, drawn: boolean): void {
+  const store = useStore();
+  const snap = useSnap();
+  const seen = m.pairReaders.filter((r) => r.on.some((on) => !on.startsWith("[data-pile")));
+  const now = drawn && seen.length > 0 && !snap.profile.taught.includes(CHAIN_SEEN) && playersNow(snap, m) && m.enc.pending === null;
+  useEffect(() => {
+    if (!now) return;
+    fxOf(store).lightTogether([["[data-pair-tie]"], ...seen.slice(0, 3).map((r) => r.on)], LIGHTS);
+    store.markTaught(CHAIN_SEEN);
+  }, [now]);
+}
+
 export function Hand(props: { readonly m: EncounterModel }) {
   const store = useStore();
   const fx = fxOf(store);
@@ -86,19 +118,15 @@ export function Hand(props: { readonly m: EncounterModel }) {
   const chosen = useSnap().selected;
   const up = carried ? null : (pointed ?? chosen);
   const aside = asideOf([...rects], up);
-  const ties: (Rect & { readonly drop: number })[] = [];
-  for (let i = 0; i + 1 < m.hand.length; i++) {
-    const a = m.hand[i]!;
-    const b = m.hand[i + 1]!;
-    if (!a.paired || !b.paired || a.staged || b.staged) continue;
-    if (!fx.seen.pairs.has(`${Math.min(a.uid, b.uid)}-${Math.max(a.uid, b.uid)}`)) continue;
-    const ra = rects.get(a.uid);
-    const rb = rects.get(b.uid);
-    if (ra === undefined || rb === undefined) continue;
-    const x0 = Math.min(ra.x + ra.w, rb.x) - 10;
-    const x1 = Math.max(ra.x + ra.w, rb.x) + 10;
-    ties.push({ x: x0, y: ra.y + ra.h - 44, w: x1 - x0, h: 10, drop: rb.y - ra.y });
-  }
+  const tied = tiedToNext(m.hand, m.faceOf);
+  const ties = m.hand.flatMap((h, i) => {
+    const next = m.hand[i + 1];
+    const [a, b] = [rects.get(h.uid), next === undefined ? undefined : rects.get(next.uid)];
+    if (!tied.has(h.uid) || next === undefined || a === undefined || b === undefined) return [];
+    const x = (Math.min(a.x + a.w, b.x) + Math.max(a.x + a.w, b.x)) / 2;
+    return [{ uid: h.uid, x, y: (a.y + a.h + b.y + b.h) / 2 - TIE.up, lean: Math.max(-1, Math.min(1, (b.y - a.y) / 40)) * TIE.lean, under: up === h.uid || up === next.uid }];
+  });
+  useFirstChain(m, ties.length > 0);
   const tags = handTags(m);
   const pulls = new Set(m.live ? pullsOf(m) : []);
   const veiled = m.live && m.enc.pending?.choice === "scryPlace";
@@ -117,16 +145,10 @@ export function Hand(props: { readonly m: EncounterModel }) {
         // Tip-Off's ON TOP buttons overlapped, and a press on one's middle landed on the next card's).
         const next = m.hand[i + 1] === undefined ? undefined : rects.get(m.hand[i + 1]!.uid);
         const shown = next === undefined || next.x <= r.x ? r.w : Math.min(r.w, next.x - r.x);
-        return <HandCard key={h.uid} up={up === h.uid} aside={aside.get(h.uid) ?? 0} m={m} slot={h} index={i} rect={r} shownW={shown} spendable={spendable.has(h.uid)} pulls={pulls.has(h.uid)} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
+        return <HandCard key={h.uid} up={up === h.uid} aside={aside.get(h.uid) ?? 0} m={m} slot={h} index={i} rect={r} tied={tied.has(h.uid) || (m.hand[i - 1] !== undefined && tied.has(m.hand[i - 1]!.uid))} shownW={shown} spendable={spendable.has(h.uid)} pulls={pulls.has(h.uid)} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
       })}
       <Cuffs m={m} rectOf={(uid) => rects.get(uid)} />
-      {ties.map((t, i) => (
-        <svg key={i} data-pair-tie="true" width={t.w} height={t.h} style={{ ...at(t), zIndex: 3, pointerEvents: "none", overflow: "visible" }} aria-hidden="true">
-          <path d={`M4 ${t.h / 2}L${t.w - 4} ${t.h / 2 + t.drop}`} style={{ stroke: "var(--paper)", strokeWidth: 3 }} />
-          <circle cx={4} cy={t.h / 2} r={4} style={{ fill: "var(--paper)", stroke: "var(--ink)", strokeWidth: 1.5 }} />
-          <circle cx={t.w - 4} cy={t.h / 2 + t.drop} r={4} style={{ fill: "var(--paper)", stroke: "var(--ink)", strokeWidth: 1.5 }} />
-        </svg>
-      ))}
+      {ties.map((t) => (t.under ? null : <Chain key={t.uid} x={t.x} y={t.y} lean={t.lean} line={pairLine(m.pairReaders)} />))}
     </>
   );
 }

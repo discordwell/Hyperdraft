@@ -29,9 +29,9 @@ line for the lead to read.
 - **Every made thing in that paragraph is told by its parts and by what it must not be taken for,** never by a word that already has a
   picture (ship, deck, station, castle): "a closed steel hull with no top and no bottom, no deck, no mast, engines at the back".
 - **What is this, and where is it?** Somebody who has been told nothing is asked that of the paragraph, which is cheap and proves nothing, and then of
-  each picture, before it is used. What they take for something else is mended in
-  words and painted again: his page holds only the others. What had to be invented goes under his page as questions (`--ask`), three at most: he may
-  have been there.
+  each picture. It is on his page as soon as it is painted, marked new; their answer stands under it when it is there. What they take for something
+  else is painted again, in other words. Nothing more is painted in a hand before its first picture was seen rightly, or he liked it. What had to be
+  invented goes under his page as questions (`--ask`), three at most: he may have been there.
 - **A fight nobody knows is judged by somebody who has not seen it grow.** After its first floor they say in one sentence what they did and why
   they won or lost: what one is there to do, what a blow is, what each thing one spends is good for, how one loses. If they can't, the
   lesson and the picture are not done, however good the fight is. (Put It Down, 12-23: everybody who praised its fight had watched it being made.)
@@ -76,10 +76,11 @@ The pool is as large as its jobs.
 ## 3. Balance
 
 - **Before the difficulty is set, the turn without end is looked for:** a small deck, and all that gives an act, a card or energy back.
-  He found Only Skating's in one run. Such a turn pays less each time round, or its halves are met far apart.
+  He found Only Skating's in one run. Such a turn pays less each time round, or its halves are met far apart. `pnpm yard heads --game X`
+  prints what it finds first, in one minute (`pnpm sim:loops --game X` alone; `--variant NAME` under one of its deals).
 - **Then two test players, from the first table on:** one takes what looks best, as a newcomer does, and one knows what things are worth.
-  `pnpm yard heads --game X` says how far each gets on Hard, in about two minutes. The first sets Act 1, with strangers; the second sets
-  the last act. A game with rules of its own writes both in `players/run.ts` (`yard/games/README.md`).
+  `pnpm yard heads --game X` says how far each gets on Hard, in about two minutes more. The first sets Act 1, with strangers; the second
+  sets the last act. A game with rules of its own writes both in `players/run.ts` (`yard/games/README.md`).
 - **The players' lead reads every hosted build:** where runs end, for the strongest player and for one that takes every gift; what wins
   share; how many acts each side had, turn by turn (this count is being built); what is never taken, and what always is. Lines, never a gate.
 - **More than one way to win.** The reading forces each kind of deck and says how often it wins. Several must, and no one card does it.

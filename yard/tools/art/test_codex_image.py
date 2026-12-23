@@ -149,6 +149,29 @@ class Batch(unittest.TestCase):
 
 
 
+class Matte(unittest.TestCase):
+    # Put It Down, 2026-12-23: black curls came off a green ground with a bright green rim, and the widow's dress is green.
+    def test_the_ground_leaves_the_edge_of_dark_hair_and_a_green_dress_stays(self):
+        from PIL import Image, ImageDraw, ImageFilter
+        ground, hair, dress = (2, 249, 2), (20, 18, 22), (62, 118, 48)
+        im = Image.new("RGB", (400, 200), ground)
+        draw = ImageDraw.Draw(im)
+        draw.ellipse((40, 40, 160, 160), fill=hair)
+        draw.rectangle((240, 40, 360, 160), fill=dress)
+        with tempfile.TemporaryDirectory() as d:
+            sheet, cut = Path(d) / "sheet.png", Path(d) / "cut.png"
+            im.filter(ImageFilter.GaussianBlur(2)).save(sheet)
+            codex_image.matte(sheet, cut)
+            out = Image.open(cut).convert("RGBA")
+        green = lambda p: p[1] - max(p[0], p[2])
+        seen = [[p for x in xs for y in range(200) if (p := out.getpixel((x, y)))[3] > 25] for xs in (range(200), range(200, 400))]
+        self.assertLess(max(map(green, seen[0])), 20)
+        self.assertGreater(min(map(green, seen[1])), 40)
+        self.assertLess(max(map(green, seen[1])), 70)
+        self.assertEqual(out.getpixel((300, 100)), (*dress, 255))
+        self.assertGreater(out.getpixel((243, 100))[3], 230)
+
+
 class LockPath(unittest.TestCase):
     """Regression (ask T6-image-lock): the lock lay in the temporary folder, which follows TMPDIR, so a seat that points
     TMPDIR at its own scratch held a lock of its own and its batch ran beside another seat's."""

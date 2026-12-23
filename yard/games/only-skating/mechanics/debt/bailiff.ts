@@ -131,12 +131,6 @@ export function roomSize(game: Game, act: number, god: Kind): { readonly hp: num
   return { hp: hp[actAt(act)]!, hit: hitFrom(game, hit[actAt(act)]!, god) };
 }
 
-/** The gods' Bailiffs a fight has in its room stand at the health the act gives those (`room`). */
-export function sizePlaced(es: EncSim): void {
-  const hp = debtTuning(es.game).bailiff.room.hp[actAt(es.run.act)]!;
-  es.enc.enemies = es.enc.enemies.map((e) => (placed(e) && godOf(es.game.content.enemies[e.enemy]) !== null ? { ...e, hp, maxHp: hp } : e));
-}
-
 /** How many of the Bailiffs she owes for stand there as a fight of this act opens: the act's number, so a debt left unpaid weighs more in each act. */
 export const atTheDoor = (game: Game, act: number): number => debtTuning(game).bailiff.door[actAt(act)]!;
 

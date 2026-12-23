@@ -376,7 +376,7 @@ describe("street cases", () => {
     expect(legalActions(game, s0).some((l) => l.action.t === "play" && l.action.card === 3)).toBe(false);
     expect(end(game, s0, [1, 2], true).run.gold).toBe(99 + 10);
     expect(end(game, s0, [1, 2], false).run.gold).toBe(99 + 10);
-    expect(view(s0).optional?.reward).toBe("gives 10 gold");
+    expect(view(s0).optional?.reward).toBe("gives $10");
   });
   // Encounter v2's A1 (2026-12-04): its outlast way (Survive 2 enemy turns) and its Defeat-all way are gone; it is talked apart.
   it("Two Drunks Swinging: get between them with 3 of lips or key, then break it up with 4 of boot or lips", () => {
