@@ -40,7 +40,7 @@ export function phoneRunLayout(size: Size, column: boolean): { readonly sheet: R
 export function PhoneRunBody(props: { readonly model: Model; readonly size: Size; readonly drink?: number }) {
   const m = props.model;
   const chart = useRef<HTMLDivElement>(null);
-  useOpens(chart, m);
+  useOpens(chart, m, "no strip");
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
   const map = mapOf(o);

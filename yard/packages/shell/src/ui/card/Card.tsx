@@ -24,8 +24,8 @@ import { InWord, TermWord, useCardPart, wordOnPage } from "../Words.tsx";
 import { EXPLANATION, ExplainContext } from "../explain.ts";
 import { cardPage } from "../../wiki/pages.ts";
 import { useTerms } from "../../wiki/terms.ts";
-import type { NowRun } from "./diff.ts";
-import { newIn } from "./diff.ts";
+import type { Change, NowRun } from "./diff.ts";
+import { changeIn, newIn } from "./diff.ts";
 import { setCardFace } from "./faces.ts";
 import type { Keyword, TextPart } from "./keywords.ts";
 import { glyphGroups, textParts } from "./keywords.ts";
@@ -401,10 +401,11 @@ export function RulesText(props: RulesProps) {
   );
 }
 
-type RulesProps = { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined };
+type RulesProps = { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined; /** Each change is written where it is (`CardFace.was.inPlace`). */ readonly inPlace?: boolean };
 
 function SaidRules(props: RulesProps) {
-  const { was, ...rest } = props;
+  const { was, inPlace, ...rest } = props;
+  if (inPlace === true && was !== undefined && was !== rest.text) return <ChangedRules {...rest} was={was} />;
   // Read against the words it had (`CardFace.was`): the new ones marked, the lost ones not drawn. A number and the word
   // after it stay on one line, as they do unmarked (keywords.ts `wordParts`), and so does a run of glyphs marked in part.
   if (was !== undefined && was !== rest.text) {
@@ -426,6 +427,36 @@ function SaidRules(props: RulesProps) {
   }
   return <PlainRules {...rest} />;
 }
+
+/** The words with each change in its place: what it was, and what it is now after an arrow; words added stand alone in the new ink, words gone are struck through. */
+function ChangedRules(props: { readonly text: string; readonly was: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined }) {
+  const { was, ...rest } = props;
+  const piece = (c: Change, i: number) => {
+    if ("text" in c) return <PlainRules key={i} {...rest} text={c.text} />;
+    const number = /^\d+$/.test(c.now) && c.was.length <= 4;
+    const old = c.was === "" ? null : <span className="card-was" data-gone={c.now === "" ? "" : undefined}><PlainRules {...rest} tips={false} text={c.was} /></span>;
+    const now = c.now === "" ? null : <mark className="card-new"><PlainRules {...rest} text={c.now} /></mark>;
+    return (
+      <span key={i} data-change={number ? "number" : "words"} style={c.was.length + c.now.length <= 16 ? { whiteSpace: "nowrap" } : undefined}>
+        {old}
+        {old !== null && now !== null && <span className="card-to" aria-label="now">{ARROW}</span>}
+        {now}
+      </span>
+    );
+  };
+  return (
+    <>
+      {changeIn(was, rest.text).map((run, i) => (
+        <Fragment key={i}>
+          {i > 0 && " "}
+          {run.length === 1 ? run.map(piece) : <span style={{ whiteSpace: run.some((c) => !("text" in c) && c.now.length > 16) ? undefined : "nowrap" }}>{run.map(piece)}</span>}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+/** Between what a thing was and what it is now. */
+const ARROW = "\u25b8";
 
 function PlainRules(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined }) {
   const store = useStore();
@@ -942,7 +973,7 @@ function ShellCard(props: CardProps) {
   const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f, at);
   // The claim rides on the mark that shows it, the skin's own mark or the shell's.
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
-  const cost =
+  const costNow =
     slots?.cost !== undefined ? (
       props.says === null || props.says === undefined ? (
         slots.cost(f, at)
@@ -954,6 +985,17 @@ function ShellCard(props: CardProps) {
     ) : f.cost === null ? null : (
       <span className="card-cost display" {...says} data-playable={knocked ? "false" : "true"} data-new={f.was !== undefined && f.was.cost !== f.cost ? "" : undefined} aria-label={`costs ${f.cost}${knocked ? ", cannot be played now" : ""}`} style={{ width: disc, height: disc, fontSize: narrow ? 17 : 20 }}>
         {f.cost}
+      </span>
+    );
+  // A cost that is another, written in its place: the mark it had, small, and the one it has now.
+  const cost =
+    f.was?.inPlace !== true || f.was.cost === f.cost ? costNow : (
+      <span data-change="cost" style={{ display: "inline-flex", alignItems: "center", flex: "none", gap: 1 }}>
+        <span className="card-was card-cost display" style={{ width: Math.round(disc * 0.8), height: Math.round(disc * 0.8), fontSize: narrow ? 14 : 16 }}>
+          {f.was.cost}
+        </span>
+        <span className="card-to" aria-label="now">{ARROW}</span>
+        {costNow}
       </span>
     );
   // The title on a row of its own under the cost (name.ts `phoneNameSteps`): the whole width, clear of the rarity mark
@@ -1010,7 +1052,7 @@ function ShellCard(props: CardProps) {
                 above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
             <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} data-fit-tall={now.tall} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
               <div>
-                <RulesText text={rules} size={textSize} tips={props.tips === true} names={now.names} was={f.was?.text} />
+                <RulesText text={rules} size={textSize} tips={props.tips === true} names={now.names} was={f.was?.text} inPlace={f.was?.inPlace === true} />
               </div>
             </div>
           </div>

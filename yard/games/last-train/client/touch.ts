@@ -25,7 +25,7 @@ import type { SharedSound } from "../../../packages/shell/src/audio/patches.ts";
 import type { HandSound } from "../audio/hand.ts";
 import type { TrainSound } from "../audio/sounds.ts";
 import type { RiderKey } from "../content/riders.ts";
-import { CLOSES_HEARD, COMES_HEARD, OWED_HEARD, aboardHeard, kindOf } from "./going.ts";
+import { CLOSES_HEARD, COMES_HEARD, OWED_HEARD, PULLED_HEARD, aboardHeard, kindOf } from "./going.ts";
 import { INTRO } from "./intro.ts";
 import { RIDER_TALL } from "./road.tsx";
 import type { Model } from "./shape.tsx";
@@ -52,10 +52,10 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^(play|lay|lift|travel):|^(intro|scene)-continue$|^sheet-close$/, null],
   // A volume answers for itself as it is let go, by the blow it is tried on (packages/shell/src/ui/settings.ts).
   [/^(music|effects)(-|$)/, null],
-  // The arm is heard as it lands (beats.tsx): this is the glove on it.
-  [/^endTurn:/, GRIP],
+  // The arm is heard as it lands (beats.tsx, going.ts `leave`): this is the glove on it.
+  [/^(endTurn:|skipCard$|leaveRelic$)/, GRIP],
   [/^(start|again)$|^open:/, ask("hand.start")],
-  [/^(intro-skip|scene-skip|skipCard|skip-lesson)$/, SKIPS],
+  [/^(intro-skip|scene-skip|skip-lesson)$/, SKIPS],
   [/^(takeCard:|mech:train:buck:(?!pass))/, ask("hand.card")],
   [/^(buyCard|buyRelic):/, ask("hand.pay")],
   [/^removeCard:/, ask("hand.gone")],
@@ -66,11 +66,11 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^(undo|lesson-again)$/, TAKES_BACK],
   [/^(deck|settings|credits|rules|plan|take-out-open|sell-open)$/, OPENS],
   [/^drawer-close$/, SHUTS],
-  [/^(back|to-title|leaveRelic|leaveFence|finishStudy)$/, GOES_BACK],
+  [/^(back|to-title|leaveFence|finishStudy)$/, GOES_BACK],
   [/^(new-run|choose-run|continue|done-choosing)$|^(offDuty|mech:train:(road|buck|berth)):?/, GOES_ON],
 ];
 /** An offered card is pressed as a card: what is done with it goes by where it lies. One laid on a carriage is taken off it, and heard as it goes. */
-const OFFERED: Readonly<Record<string, Ask>> = { [ZONE.reward]: ask("hand.card"), [ZONE.shop]: ask("hand.pay"), [ZONE.shed]: ask("hand.better"), [ZONE.shedNow]: ask("hand.better") };
+const OFFERED: Readonly<Record<string, Ask>> = { [ZONE.reward]: ask("hand.card"), [ZONE.shop]: ask("hand.pay"), [ZONE.shed]: ask("hand.better") };
 const LAID = /^lay:/;
 
 function pressed(on: Touched): Ask | null {
@@ -85,11 +85,12 @@ const sinks = (on: Touched, a: Ask | null): boolean => on.kind === "control" && 
 export const LEVER_HEARD = { grip: "lever:grip", tooth: "lever:tooth", falls: "lever:falls", keyed: "lever:keyed" } as const;
 const LIFTED: Readonly<Record<string, Ask>> = { [LEVER_HEARD.grip]: GRIP, [LEVER_HEARD.tooth]: ask("lever.notch", { gain: -7 }) };
 
-/** What the page itself moves, by what is said of it (going.ts): what a fight paid comes up, a page that stood still closes on the chart, a slip of what is owed is written, a rider lands on the train and says so, the tallest of them lowest. */
+/** What the page itself moves, by what is said of it (going.ts): what a fight paid comes up, a page that stood still closes on the chart, a slip of what is owed is written, the lever goes over as she goes on from an offer, a rider lands on the train and says so, the tallest of them lowest. */
 const MOVED: Readonly<Record<string, Ask>> = {
   [COMES_HEARD]: ask("hand.slide", { gain: -7 }),
   [CLOSES_HEARD]: CHART_TURNS,
   [OWED_HEARD]: ask("hand.mark"),
+  [PULLED_HEARD]: ask("lever.drop"),
   ...Object.fromEntries((Object.keys(RIDER_TALL) as RiderKey[]).flatMap((key) => {
     const [lands, moo] = aboardHeard(key);
     return [[lands, ask("train.couple", { rate: 0.86, gain: -3 })], [moo, ask("cow.moo", { rate: 0.6 + 0.11 / RIDER_TALL[key], gain: 3, after: 90 })]];
@@ -140,7 +141,7 @@ export function hearsThePage(): void {
 }
 
 /** Cards that lie by the dozen, the whole deck of them: the pointer goes over them in silence. */
-const MANY: ReadonlySet<string | undefined> = new Set([ZONE.deck, ZONE.remove, ZONE.shed, ZONE.shedNow]);
+const MANY: ReadonlySet<string | undefined> = new Set([ZONE.deck, ZONE.remove, ZONE.shed]);
 /** So it does over a card to pick, and over a stop of the chart she can't go to next: a sweep to one she can crosses dozens. */
 const PASSED = /^(pick-out|upgrade):|^plot-/;
 
@@ -174,8 +175,6 @@ function changed(from: Model, to: Model): Ask | null {
   if (to.shell.revision !== from.shell.revision) return to.shell.undoDepth < from.shell.undoDepth && to.shell.announce[0]?.startsWith("Taken back") === true ? TAKES_BACK : null;
   if (to.shell.drawer !== from.shell.drawer) return to.shell.drawer === null ? SHUTS : OPENS;
   if (to.removing !== from.removing) return to.removing === undefined ? SHUTS : OPENS;
-  // On a phone Buck is met in a picture of his own, and what lies over the page has the one name on both (gift.tsx).
-  if (to.seamAt > from.seamAt) return PICTURE;
   return null;
 }
 

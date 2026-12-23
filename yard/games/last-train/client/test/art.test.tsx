@@ -21,6 +21,7 @@ import { backdropSource } from "../../../../packages/shell/src/stage/place.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Frame } from "../../../../packages/shell/gfx/frames.ts";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
+import type { Line } from "../../../../packages/core/src/index.ts";
 import { readPacket } from "../../../../tools/art/packets.ts";
 import { artPaths, catalogFor, loadGame } from "../../../../tools/art/catalog.ts";
 import { isSkip, skipAs } from "../../../../tools/art/jobs.ts";
@@ -36,7 +37,10 @@ import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, finalUrl, hasOwn
 import { SHELL_GLYPHS, glyphs } from "../glyphs.tsx";
 import { INTRO } from "../intro.ts";
 import type { Staging } from "../staged.tsx";
-import { Front, STAGINGS, painted, shopStaging } from "../staged.tsx";
+import { MOUTHS } from "../scenes.tsx";
+import { panelKey } from "../pages.tsx";
+import { STOP_SCENES } from "../../content/seams.ts";
+import { Front, PAINTED_LOW, painted, shownOf } from "../staged.tsx";
 import { GLYPHS, type Model } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 import { ALL_INKS, INK, NIGHT, PAINT, RARITY, nightLine, skins } from "../skin.tsx";
@@ -464,16 +468,28 @@ describe("the skin", () => {
 });
 
 describe("the story's paintings", () => {
-  // Regression (2026-12-22, the live build at his window and on a phone): the window cut them, the Devil's lifted hat on the desk, Clinker in half on a phone.
-  it("each stand whole in the window, and a place with the run's train on it fills it", () => {
+  // Regression (2026-12-22, the live build at his window and on a phone): the window cut them, the Devil's lifted hat on
+  // the desk, Clinker in half on a phone. They fill the page, and are cut where nobody who speaks stands.
+  it("fill the page, with everyone who speaks in them in sight", () => {
     const front = (s: Staging): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: { game: { art } } as unknown as Store<GameShape> }, createElement(Front, { s })));
     const scenes = readdirSync(FINALS_DIR).filter((f) => /^panel\.(a[1-3]_|act3_).*\.webp$/.test(f)).map((f) => painted(`panel/${f.slice("panel.".length, -".webp".length)}`));
     expect(scenes.length).toBeGreaterThanOrEqual(10);
-    for (const s of [...scenes, STAGINGS["a1-switch"]!]) {
-      const size = webpSize(readFileSync(join(FINALS_DIR, `${s.picture.replace("/", ".")}.webp`)))!;
-      expect(front(s), s.picture).toMatch(new RegExp(`width:min\\(100cqw, calc\\(100cqh \\* ${String(size.w / size.h).slice(0, 5).replace(".", "\\.")}`));
-    }
-    expect(front(shopStaging("bg/steerworks/flats", { cars: [], bills: [], seated: [] }))).toContain("width:max(100cqw");
+    for (const s of scenes) expect(front(s), s.picture).toContain("width:max(100cqw");
+    for (const [picture, who] of Object.entries(MOUTHS))
+      for (const [w, h] of [[1665, 864], [1024, 732], [1800, 764], [844, 342], [712, 252], [932, 382]] as const) {
+        const seen = shownOf({ w, h }, PAINTED_LOW[picture] ?? 0.5);
+        for (const [id, { at: [x, y] }] of Object.entries(who)) {
+          const at = [(x - seen.from) / seen.w, (y - seen.top) / seen.h];
+          for (const a of at) expect(a, `${id} in ${picture} at ${w} by ${h}`).toBeGreaterThan(0.02);
+          for (const a of at) expect(a, `${id} in ${picture} at ${w} by ${h}`).toBeLessThan(0.98);
+        }
+      }
+  });
+
+  it("have a mouth for everyone the story has speaking in one", () => {
+    const played = [...game.content.acts.flatMap((a) => [...(a.closing ?? []), ...(a.opening ?? [])]), ...(game.content.map?.scenes ?? []).filter((x) => STOP_SCENES[x.id] === undefined).flatMap((x) => x.panels)].flat();
+    const without = played.flatMap((p) => (Array.isArray(p.says) ? p.says : []).some((l: Line) => l.narrated !== true) ? [panelKey(p.panel)] : []).filter((picture) => picture !== "panel/home_cab" && MOUTHS[picture] === undefined);
+    expect([...new Set(without)]).toEqual([]);
   });
 });
 

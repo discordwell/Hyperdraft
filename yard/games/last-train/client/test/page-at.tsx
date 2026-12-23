@@ -4,6 +4,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect } from "vitest";
+import { relicText } from "../../../../packages/core/src/index.ts";
 import type { GameShape, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -134,3 +135,5 @@ export const esc = (x: string): string => x.replace(/&/g, "&amp;").replace(/'/g,
 
 export const attr = (tag: string, name: string): string | undefined => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
 
+/** Every fitting there is, as its plate says it. */
+export const FITTINGS = Object.values(game.content.relics).map((def) => ({ name: def.name, text: relicText({ game, combat: null }, def) }));
