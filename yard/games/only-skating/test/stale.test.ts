@@ -212,12 +212,51 @@ describe("a trick that happens again by a part, a board or a Style", () => {
   });
 });
 
+// Regression, 2026-12-23: three ways in which a turn went on for ever that the search does not look for: two were paid for with health, and the third wants four parts and Styles at once.
+describe("a turn that lands itself, or buys back what it pays", () => {
+  /** Against somebody who does not fall. */
+  const tall = (s: GameState): GameState => edit(game, s, (es) => void es.enc.enemies.forEach((e) => Object.assign(e, { hp: 1e6, maxHp: 1e6 })));
+  /** With this Style in play. */
+  const under = (s: GameState, k: CardKey): GameState => edit(game, tall(s), (es) => {
+    const uid = uidOf(es.state, k);
+    es.enc.piles.hand.splice(es.enc.piles.hand.findIndex((h) => h.uid === uid), 1);
+    es.enc.piles.habits.push(uid);
+  });
+  it("has Primo's price go on over a landing: under Hair Trigger it was three health for every landing, for ever", () => {
+    const start = under(at(["primo", "hair_trigger"]), "hair_trigger");
+    const all = times(start, "primo", 9);
+    expect(line(all.at(-1)!).landings).toBe(3);
+    expect(steps(all.map((s) => start.run.hp - s.run.hp))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+  it("has Bail Money pay once a turn: with Whiplash Claim the health she paid bought her more than that", () => {
+    let [s, primos] = [edit(game, under(at(["primo", "whiplash_claim"], ["whiplash_claim"], ["bail_money"]), "whiplash_claim"), (es) => void Object.assign(es.run, { hp: 70, gold: 0 })), 0];
+    for (; s.screen.screen === "encounter" && s.run.hp > 0 && primos < 30; primos++) s = again(s, "primo");
+    expect(primos).toBe(18);
+  });
+  it("has the Stamp of Approval's copy as used as the card it was until the turn is over", () => {
+    const s = again(again(tall(at(["kickflip", "double_flip", "stomp"], [], ["stamp_of_approval"])), "kickflip"), "double_flip");
+    const stomped = play(game, s, uidOf(s, "stomp"), read(game, s).enc.enemies[0]!.uid).state;
+    const made = Math.max(...Object.keys(stomped.run.deck).map(Number)) as CardUid;
+    expect(stomped.run.deck[made]!.card).toBe(cardId("double_flip"));
+    const drawn = (from: GameState): number | undefined => {
+      const held = edit(game, from, (es) => {
+        Object.assign(es.enc.piles, { hand: [{ uid: made, paired: false }], window: [], unseen: [], discard: [] });
+        es.enc.player.energy = 9;
+      });
+      return line(play(game, held, made).state).cards.at(-1)!.share;
+    };
+    expect(drawn(stomped)).toBe(1 / 2);
+    expect(drawn(endTurn(game, stomped).state)).toBeUndefined();
+  });
+});
+
 describe("a line that goes on for ever", () => {
   // Some that the search (packages/sim/src/loops.ts) named: before a trick done again was worth less, and before one that counts for nothing gave no energy and nothing by the Twin Tail.
   it.each([
     ["quick_feet", "ollie_180+", "ollie_180+", "darkslide+"], ["quick_feet", "where_am_i", "japan+", "japan+"], ["push+", "where_am_i+", "where_am_i+"], ["duck+", "duck+"],
     ["mixtape", "mixtape"], ["drop_in", "drop_in+"], ["not_a_scratch", "not_a_scratch+"], ["relic twin_tail", "double_take+", "double_take+", "darkslide+"], ["relic twin_tail", "fingerflip", "fingerflip", "ollie_flip+"],
     ["relic twin_tail", "ghost_ride+", "where_am_i+", "scout"], ["relic twin_tail", "fingerflip", "ollie_flip+", "stomp+"], ["relic twin_tail", "triple_flip", "double_take+", "double_take+"],
+    ["hair_trigger", "relic twin_tail", "relic cleaver", "relic stamp_of_approval", ...Array.from({ length: 6 }, () => "pop_shove_it+")],
   ])("adds nothing more in the end: %s %s %s %s", (...deck) => {
     expect(new LoopFinder(pack).endless(deck.filter((k) => k !== undefined))).toBeNull();
   });
@@ -231,7 +270,7 @@ describe("a line that goes on for ever", () => {
     for (const parts of [[], ["bail_money"]]) {
       // Twelve of them cost 66 of her 70 health; the next is paid with all her coin, and four more with the 66 health it buys.
       let [s, primos] = [edit(game, at(["primo"], [], parts), (es) => void Object.assign(es.run, { hp: 70, gold: 200 })), 0];
-      for (; s.screen.screen === "encounter" && s.run.hp > 0 && primos < 40; primos++) s = again(s, "primo");
+      for (; s.screen.screen === "encounter" && s.run.hp > 0 && primos < 30; primos++) s = again(s, "primo");
       expect(primos - 1).toBe(parts.length === 0 ? 12 : 17);
     }
   });
