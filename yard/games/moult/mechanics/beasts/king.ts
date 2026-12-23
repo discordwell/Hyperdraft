@@ -5,7 +5,7 @@ import { actionId, addBlock, applyStatus, changeStacks, dealHit, defOf, defeatEn
 import { MOULT } from "../kinds.ts";
 import { LUNGE } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PAST, PLAYER, SELF, STAYS_DRAWN, breaksBy, cardName, comeIn, isRest, nameOf, pick, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
+import { PAST, PLAYER, SELF, STAYS_DRAWN, breaksBy, cardName, comeIn, isRest, nameOf, nextBlow, pick, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
 
 /** On the hit that comes from the guards, for an order she broke. */
 export const GUARDS = "guards";
@@ -17,8 +17,8 @@ export type KingRule =
   | { readonly is: "drinks"; readonly might: number }
   /** The move it looks in. */
   | { readonly is: "courses"; readonly on: string; readonly under: number }
-  /** The move it stands shut in, and the least single hit that shuts it. */
-  | { readonly is: "doors"; readonly on: string; readonly shell: number; readonly least: number }
+  /** The move it stands shut in, the blow that comes after it, and the least single hit that shuts it. */
+  | { readonly is: "doors"; readonly on: string; readonly then: string; readonly shell: number; readonly least: number }
   /** What each turn puts in, and how many it fires at once. */
   | { readonly is: "loads"; readonly on: string; readonly n: number; readonly full: number }
   | { readonly is: "barbers"; readonly heals: number }
@@ -178,7 +178,10 @@ export const KING: Table<KingRule> = {
       if (a.mine.flat) a.e.cursor.taken -= 1;
       a.mine.flat = false;
     },
-    marks: (a, r) => [shows(a.e) === r.on ? { id: "shutDoor", name: "Shut", says: `You cannot hit anybody behind it.${a.mine.flat ? ` No hit takes it below ${quarterOf(a.e)} now.` : ""}`, ...(a.mine.flat ? { n: quarterOf(a.e) } : {}) } : { id: "openDoor", name: "Open", n: r.least, says: `You can hit whoever is behind it. One hit of ${r.least} or more on this one and it shuts.` }],
+    marks: (a, r) => {
+      if (shows(a.e) !== r.on) return [{ id: "openDoor", name: "Open", n: r.least, says: `You can hit whoever is behind it. One hit of ${r.least} or more on this one and it shuts.` }];
+      return [{ id: "shutDoor", name: "Shut", says: `You cannot hit anybody behind it.${a.mine.flat ? ` No hit takes it below ${quarterOf(a.e)} now.` : ""}`, ...(a.mine.flat ? { n: quarterOf(a.e) } : {}) }, ...nextBlow(a, r.then)];
+    },
   },
   // n: turns it has loaded.
   loads: {
@@ -188,7 +191,7 @@ export const KING: Table<KingRule> = {
     put: (a, r) => (a.mine.n >= r.full - 1 ? "fires" : r.on),
     size: (a, r, move, n) => (move === r.on ? n : r.n * (a.mine.n + 1)),
     acted: (a, r, move) => void (a.mine.n = move === r.on ? a.mine.n + 1 : 0),
-    marks: (a, r) => [{ id: "loaded", name: "In the claw", n: r.n * (a.mine.n + 1), says: "What it fires if you moult now." }],
+    marks: (a, r) => [{ id: "loaded", name: "In the claw", n: r.n * (a.mine.n + 1), says: "What it fires if you moult now." }, ...(shows(a.e) === r.on && a.mine.n + 1 === r.full - 1 ? nextBlow(a, "fires", { n: a.mine.n + 1 }) : [])],
     worth: (a, r) => -0.4 * r.n * a.mine.n,
   },
   barbers: {

@@ -42,13 +42,13 @@ import { Binding } from "./pages/binding.tsx";
 import { nameOf } from "./pages/entry.tsx";
 import { usePace } from "./pages/goes.tsx";
 import { useMeanings } from "./pages/meaning.tsx";
-import { ALL, aimed as aimedAt, alone, did, dry, laid, meant, named, spoken, would } from "./stage/castnow.ts";
+import { ALL, aimed as aimedAt, alone, did, dry, laid, meant, named, spoken, usePasses, would } from "./stage/castnow.ts";
 import { quiet } from "./stage/quiet.ts";
 import { groundOf } from "./stage/scene.ts";
 import { Dragged, OVER_A_FOE } from "./hand/Dragged.tsx";
 import { Entry, EntrySlip, HAND_CSS, Inked, namesOn, useMeasure } from "./hand/Entry.tsx";
 import type { Measure, Written } from "./hand/lay.ts";
-import { GAP, SLIP, entrySpots, slipAs, written } from "./hand/lay.ts";
+import { GAP, SLIP, entrySpots, linesIn, slipAs, written } from "./hand/lay.ts";
 import { INK } from "./inks.ts";
 import { useStanding, withComing } from "./stand.ts";
 import { Slip } from "./stage/Slip.tsx";
@@ -62,7 +62,7 @@ import { BIG, CastPlate, Shelled } from "./stage/Moult.tsx";
 import { MOULT_KEY } from "./stage/keys.ts";
 import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots, tagsAt } from "./stage/phone.tsx";
 import { AGAIN, AT_A_FOE, EmptyPlaces, JAR_CSS, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, rowWith, spotIn } from "./stage/Rack.tsx";
-import { BAR_H, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, landing, layoutOf, presentedHand, standing, traitChips } from "./table.tsx";
+import { BAR_H, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, landing, layoutOf, presentedHand, standing, traitChips, withSigns } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -76,18 +76,6 @@ function foeRect(f: Placed): Rect {
   // Of one inside another both: what is his of it, and the slip beside that.
   const top = f.face === undefined ? f.intent.y : Math.min(f.intent.y - 34, f.feet.y - f.height), foot = f.plate.y + f.plate.h;
   return { x, y: top, w: to - x, h: (f.face === undefined ? foot : Math.max(foot, f.feet.y)) - top };
-}
-
-/** A mark's width on a plate, with its number: the shell's (ui/plate/PlateParts.tsx `ChipFace`) at the size it has on this page, with no room at its left (book/sheet.ts); and a row's height with its gap. */
-const markWide = (c: PlateModel["statuses"][number]): number => 31 + (c.shown === "none" ? 0 : 2 + 12.3 * (String(c.n).length + (c.shown === "adds" ? 1 : 0))), ROW = 31;
-/** Where a plate stands: a second row of marks lifts it, and so does a foe's Shell, which is taller than its numbers: its foot is never on the hand. */
-function plateRect(r: Rect, { statuses: marks, block }: PlateModel): Rect {
-  let rows = 1, at = 0;
-  for (const w of marks.map(markWide)) {
-    if (at > 0 && at + w > r.w) { rows += 1; at = 0; }
-    at += w + 4;
-  }
-  return { ...r, y: r.y - ROW * (rows - 1) - (block > 0 ? 6 : 0) };
 }
 
 /** All of a beast, from over its head to its feet: its words open beside it, never on it. */
@@ -378,6 +366,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const picks = useMarked(m.shell.revision, pending !== null && pending.choice !== "scryPlace" ? pending.remaining : 0);
   const [going, setGoing] = useState<readonly Going[]>([]);
   const won = useSyncExternalStore(alone.subscribe, alone.get, alone.get);
+  usePasses(m.shell.replayKind === "own", () => send({ kind: "skip" }));
   // Nothing of the table before the leaf is painted, and nothing answers a mouse that has not been moved since the map (the lead, 2026-12-23).
   const painted = useSyncExternalStore(laid.subscribe, laid.get, laid.get);
   useLayoutEffect(() => quiet.falls(true), []);
@@ -407,19 +396,20 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // Until the replay has folded the fight's start in (a step that cuts to the fight through another cut: a day ends,
   // then its first fight), nothing of it is dealt: no enemy stands, the hand is empty and the numbers are blank.
   const enemies = standing(enc, v), phone = box.form === "phone";
-  const l = layoutOf(box, enc, enemies, framedOf(dress, box, o));
   // Whoever climbs out of a shell stands there while the page still knows the shell: of him nothing is said till the step is told.
   if (o === m.obs) broken.current.clear();
   else for (const x of v?.enemies ?? []) if (x.hp <= 0) broken.current.add(x.uid);
   const climbs = (e: EnemyView): boolean => broken.current.has(e.uid) && (v?.enemies.find((x) => x.uid === e.uid)?.hp ?? 0) > 0;
   const caption = dress?.caption?.(m) ?? null;
+  const hp = m.view?.hp ?? o.run.hp;
+  const plain = layoutOf(box, enc, enemies, framedOf(dress, box, o));
+  const l = phone ? plain : withSigns(plain, new Map([[HERO, heroPlate(o, enc, v, hp)], ...enemies.filter((e) => !climbs(e) && (e.enemy as string) !== MAN).map((e) => [enemyId(e.uid), enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, enc)] as const)]));
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   for (const f of l.figures) stood.current.set(f.id, f);
   const end = endTurnKey(m.legal);
   /** Whether what stands beside a foe's intent has the room there; where one of them has not, it stands over all of them. */
   const besides = (f: Placed): boolean => Math.min(l.window.x + l.window.w + ASIDE / 4, ...l.figures.map((x) => x.intent.x).filter((x) => x > f.intent.x)) - f.intent.x >= ASIDE;
   const aside = enemies.every((e) => besides(placed(enemyId(e.uid)))), signs = phone ? (enemies.length > 2 ? 1 : 1.3) : 1.5;
-  const hp = m.view?.hp ?? o.run.hp;
   const held = dealt!;
   const hero = placed(HERO);
   // A choice from the hand the engine waits on (a card to put on top, to stuff in): the hand's cards are marked for it.
@@ -448,7 +438,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const jars = phone ? phoneJars(l.rack) : rackPlaces(l.rack);
   const jarred = new Map(rack.map((r) => [r.card.uid as unknown as number, r.favor as unknown as string]));
   // A hand that is being dealt stands from its first card on as it will with its last.
-  const faces = (places === stands ? held.hand : whole).map((h) => faceOf(h as Parameters<typeof faceOf>[0])), lines = written(faces.map((f) => ({ title: nameOf(f), text: f.text })), places.length, l.hand.w, letters);
+  const faces = (places === stands ? held.hand : whole).map((h) => faceOf(h as Parameters<typeof faceOf>[0])), lines = written(faces.map((f) => ({ title: nameOf(f), text: f.text })), places.length, l.hand.w, letters, linesIn(l.hand.h));
   const all = phone ? phoneSpots(places.length, l.hand) : entrySpots(lines.form, places.length, l.hand.w, l.hand.h), names = namesOn(faces, all[0]?.w ?? 0, letters), spots = places.flatMap((u, i) => (u === null ? [] : [all[i]!]));
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   // Over one foe, what it does is what that play does, to each of them; else each says what it would do to him.
@@ -505,7 +495,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const lies = phone || slipped === null ? undefined : ((i) => (i < 0 ? undefined : slipAt(slipped, spots[i]!).rect))(cards.findIndex((c) => c.uid === slipped.uid));
   const under = new Set(lies === undefined ? (dragged === null ? [] : [dragged]) : cards.filter((c, i) => c.uid === shown || (l.hand.x + spots[i]!.x + spots[i]!.w > lies.x && l.hand.x + spots[i]!.x < lies.x + lies.w && l.hand.y + spots[i]!.y + spots[i]!.h > lies.y)).map((c) => c.uid));
   return (
-    <div data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} style={{ position: "absolute", inset: 0, ["--pace" as string]: pace }}>
+    <div data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} style={{ position: "absolute", inset: 0, ["--pace" as string]: pace, ["--signs-apart" as string]: `${l.signs?.apart ?? 4}px` }} data-sign-rows={l.signs?.rows}>
       <Inked />
       <style>{`${HAND_CSS} ${LIFTS_CSS} ${JAR_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} ${NAMED_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"], [data-region="moult"], [data-region="band"], [data-region="rack"]) { opacity: 0 !important; }`}</style>
       {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
@@ -513,7 +503,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {phone && <PhoneSheet box={box} foes={enemies.length} />}
       <Binding box={box} model={m} send={send} fight />
       <Tags faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} style={{ left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y }} />
-      <Plate plate={mine} name="Dame Gunnora Tull" rect={phone ? hero.plate : plateRect(hero.plate, mine)} clear />
+      <Plate plate={mine} name="Dame Gunnora Tull" rect={hero.plate} clear />
       {hers !== undefined && <HerSays took={hers} hp={hp} shell={v?.block ?? enc.block} at={hero} phone={phone} />}
       {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} enc={enc} then={climb} hit={atMoult(o, enemies)} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} her={hero} under={(phone ? tagsAt(box.size) : l.stage.y + INSIDE.y) + tagsTo(enc.habits.map((h) => faceOf(h)), phone)} />}
@@ -564,7 +554,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               {across !== null && then === null && <span style={{ position: "absolute", ...(aside ? { left: "calc(100% + 10px)", bottom: 0 } : { left: 0, bottom: "calc(100% + 5px)" }), whiteSpace: "nowrap" }}><OtherBlow intent={across} soft={!bare} phone={phone} /></span>}
             </div>
             {left !== undefined && left > 0 && <OnBack n={left} f={f} />}
-            <Plate plate={plate} name={e.name} rect={phone ? f.plate : plateRect(f.plate, plate)} clear />
+            <Plate plate={plate} name={e.name} rect={f.plate} clear />
             {plays.length > 0 ? plays : atOnce !== undefined && <AtOnce n={atOnce} style={{ left: f.feet.x, top: f.plate.y - 44, translate: "-50% 0", zIndex: "var(--z-live)" }} />}
           </div>
         );

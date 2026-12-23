@@ -148,6 +148,9 @@ ${kinds}
 [data-status] > .display { background: none !important; border-color: transparent !important; padding-left: 0 !important; }
 /* As large as on a phone, and so read as soon as the bar over them (a stranger, 2026-12-23). */
 [data-form="desk"] [data-status] > .display { font-size: 21px !important; min-height: 26px !important; border-width: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; } [data-form="desk"] [data-status] > .display svg[data-glyph] { width: 26px; height: 26px; }
+[data-form="desk"] [data-status-row] { gap: 0 var(--signs-apart, 4px) !important; }
+/* A second row of them stands close under the first, and the hand under it (plates.ts). */
+[data-form="desk"] [data-sign-rows]:not([data-sign-rows="1"]) [data-status-row] { margin-top: -4px; }
 
 /* She would not live through it: the label itself is red. */
 [data-deadly] [data-intent-of] [data-chip-glyph="hit"] > .display { background: ${b.initial.attack} !important; color: ${INK.flake} !important; border-image: ${frame([[ink, 1.8], ["none", 1.6], [INK.flake, 1.4]])} !important; }

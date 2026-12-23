@@ -63,8 +63,8 @@ export const Initial = (props: { readonly cost: number | null }): ReactNode => <
 
 export const nameOf = (face: CardFace): string => `${face.title}${face.upgraded ? "+" : ""}`;
 
-/** How large its initial is, and how high a line of its words, in the size of the words. */
-export const INITIAL = 2.35, LINE = 1.17;
+/** How large its initial is, how high a line of its words, and how large its name is written, in the size of the words. */
+export const INITIAL = 2.35, LINE = 1.17, TITLE = 1.36;
 
 /** `h`: how high it stands; `e`: how large its words are written, px; `k`: how large its penwork is drawn. */
 export function EntryFace(props: { readonly face: CardFace; readonly h: number; readonly e: number; readonly k: number }): ReactNode {
@@ -76,7 +76,7 @@ export function EntryFace(props: { readonly face: CardFace; readonly h: number; 
     return () => setCardFace(on, null);
   });
   return (
-    <span ref={el} className="m-entry" data-card={nameOf(face)} data-card-uid={face.uid} data-card-zone="reward" data-kind={face.kind} data-rarity={face.rarity} style={{ height: props.h }}>
+    <span ref={el} className="m-entry" data-card={nameOf(face)} data-card-uid={face.uid} data-card-zone="reward" data-pick="" data-kind={face.kind} data-rarity={face.rarity} style={{ height: props.h }}>
       <Slip />
       <Initial cost={face.cost} />
       <span className="m-bar"><Penwork h={props.h - INITIAL * props.e} k={props.k} colour={initial[face.kind as keyof typeof initial] ?? INK.iron} /></span>
@@ -89,7 +89,7 @@ export function EntryFace(props: { readonly face: CardFace; readonly h: number; 
 
 const kinds = (["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entry[data-kind="${k}"], .m-line[data-kind="${k}"] { --kind: ${initial[k]}; }`).join("\n");
 
-/** `--e` is the size its words are written at, px, `--name` how high the line of its name is in that, and `--apart` what is between it and the next. */
+/** `--e` is the size its words are written at, px, `--name` how high the line of its name is in that, `--title` how large the name, and `--apart` what is between it and the next. */
 export const ENTRY_CSS = `
 ${kinds}
 .m-initial { box-sizing: border-box; display: grid; place-items: center; background: var(--kind); color: ${INK.flake}; font-family: var(--font-display); font-style: normal; font-weight: 700; line-height: 1; box-shadow: inset 0 0 0 1.4px ${INK.iron}; }
@@ -102,7 +102,7 @@ ${kinds}
 .m-entry[data-rarity="uncommon"] > .m-initial { box-shadow: inset 0 0 0 1.6px ${INK.iron}, inset 0 0 0 calc(1.6px + .06 * var(--e)) var(--kind), inset 0 0 0 calc(3.2px + .06 * var(--e)) ${fillet.gold}; }
 .m-entry > .m-bar { position: absolute; left: 0; top: calc(${INITIAL} * var(--e)); }
 .m-penwork { display: block; overflow: visible; }
-.m-entry-name { grid-area: 1 / 2; align-self: start; height: calc(var(--name) * var(--e)); display: flex; align-items: center; font-family: var(--font-display); font-weight: 700; font-size: calc(1.36 * var(--e)); line-height: 1.02; }
+.m-entry-name { grid-area: 1 / 2; align-self: start; height: calc(var(--name) * var(--e)); display: flex; align-items: center; font-family: var(--font-display); font-weight: 700; font-size: calc(var(--title, ${TITLE}) * var(--e)); line-height: 1.02; }
 .m-entry-says { grid-area: 2 / 2; font-family: var(--font-body); font-weight: 500; line-height: ${LINE}; text-wrap: pretty; }
 .m-entry-mini { grid-area: 1 / 3 / 3 / 4; align-self: start; box-sizing: border-box; border: 1.6px solid ${INK.iron}; overflow: hidden; }
 .m-slip { position: absolute; left: calc(-.6 * var(--e)); top: calc(-.5 * var(--apart)); width: calc(100% + 1.2 * var(--e)); height: calc(100% + var(--apart)); opacity: 0; transition: opacity .1s; overflow: visible; }

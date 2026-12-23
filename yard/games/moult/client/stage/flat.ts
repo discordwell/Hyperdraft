@@ -1,8 +1,7 @@
 // The painter for a browser with no WebGL: the same figures, blows and falls (company.ts), each figure its whole picture
-// leaned, stretched and turned, and its shadow the same picture in the shadow's ink laid down along the ground.
+// leaned, stretched and turned. The page draws the ground (book/Leaf.tsx); and here she is finished or bare, and nothing between.
 
 import type { Ink, Sink } from "./bits.ts";
-import { BOOK } from "./bestiary.ts";
 import { lay } from "./bits.ts";
 import type { Look, Seen } from "./company.ts";
 import type { Ground, Painter } from "./paint.ts";
@@ -26,7 +25,7 @@ function inked(img: CanvasImageSource, w: number, h: number, ink: string): HTMLC
 }
 
 export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Painter {
-  const g = canvas.getContext("2d", { alpha: BOOK })!;
+  const g = canvas.getContext("2d", { alpha: true })!;
   const held = new Map<string, Held | null>();
   const waits = new Set<Promise<void>>();
   let page = { w: 1, h: 1 }, per = 1, dead = false;
@@ -81,10 +80,9 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
   };
 
   /** A figure's own axes: forward and up, in heights of it, from its feet. */
-  function stand(l: Look, shadow: boolean): { readonly w: number; readonly h: number; readonly foot: readonly [number, number] } {
+  function stand(l: Look): { readonly w: number; readonly h: number; readonly foot: readonly [number, number] } {
     const def = PICTURES[l.pic] ?? standIn(l.pic), s = l.s, high = def.tall * l.tall, wide = (high * def.w) / def.h;
-    if (shadow) g.transform(1, 0, -0.62, 0.17, l.x + (s.x * l.face) * l.tall, l.y - Math.max(0, s.y) * l.tall * 0.17 + 0);
-    else g.translate(l.x + s.x * l.face * l.tall, l.y - (s.y - s.sink) * l.tall);
+    g.translate(l.x + s.x * l.face * l.tall, l.y - (s.y - s.sink) * l.tall);
     const mid = s.about * high * 0.5 * s.sy;
     g.translate(0, -mid);
     g.rotate(s.rot * l.face);
@@ -97,32 +95,8 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
   function draw(seen: Seen, ground: Ground, t: number): void {
     const k = per * (1 + seen.shove.near);
     g.setTransform(per, 0, 0, per, 0, 0);
-    // On a leaf the page draws the ground (book/Leaf.tsx); and here she is finished or bare, and nothing between.
-    if (BOOK) g.clearRect(0, 0, page.w, page.h);
-    else {
-      g.fillStyle = "#cbcabf";
-      g.fillRect(0, 0, page.w, page.h);
-    }
+    g.clearRect(0, 0, page.w, page.h);
     g.setTransform(k, 0, 0, k, per * (seen.shove.x - seen.shove.cx * seen.shove.near), per * (seen.shove.y - seen.shove.cy * seen.shove.near));
-    const under = BOOK ? null : has(ground.pic);
-    if (under !== null) {
-      g.save();
-      g.translate(0, 2 * (ground.y + ground.h));
-      g.scale(1, -1);
-      g.drawImage(under.img, ground.x, ground.y, ground.w, ground.h);
-      g.restore();
-      g.drawImage(under.img, ground.x, ground.y, ground.w, ground.h);
-    }
-    g.globalAlpha = 0.42;
-    for (const l of seen.looks) {
-      const h = has(l.pic);
-      if (h === null || l.shade <= 0 || BOOK) continue;
-      g.save();
-      const at = stand(l, true);
-      g.drawImage(h.dark, -at.foot[0] * at.w, -at.foot[1] * at.h, at.w, at.h);
-      g.restore();
-    }
-    g.globalAlpha = 1;
     for (const b of seen.bursts) if (b.lies === true && t - b.t > 900) lay(b, t, sink);
     for (const l of seen.looks) {
       const h = has(l.pic);
@@ -130,13 +104,7 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
       g.save();
       if (l.s.sink > 0) { g.beginPath(); g.rect(l.x - l.tall * 3, l.y - l.tall * 3, l.tall * 6, l.tall * 3); g.clip(); }
       if (l.comes !== undefined) { const [from, to] = ground.sides, out = 400 * l.comes ** 6; g.beginPath(); g.rect(from - out, -1000, to - from + 2 * out, 9000); g.clip(); }
-      const at = stand(l, false);
-      if (l.ring !== undefined) {
-        g.beginPath();
-        if (!l.ring.inside) g.rect(-l.tall * 2, -l.tall * 2, l.tall * 4, l.tall * 4);
-        g.ellipse(0, -0.52 * l.tall, l.ring.r * l.tall * 0.8, l.ring.r * l.tall, 0, 0, Math.PI * 2, !l.ring.inside);
-        g.clip();
-      }
+      const at = stand(l);
       const box = [-at.foot[0] * at.w, -at.foot[1] * at.h, at.w, at.h] as const;
       g.drawImage(h.img, ...box);
       if (l.dark > 0) { g.globalAlpha = l.dark; g.drawImage(h.dark, ...box); }

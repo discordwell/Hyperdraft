@@ -215,10 +215,14 @@ function fallsAs(b: Extract<Beat, { readonly beat: "defeat" | "own" }>, h: Heard
  * louder; the last deep"): five notes to the octave, so that any two agree. Past the eighth they climb no more.
  */
 const STEPS = [0, 2, 4, 7, 9, 12, 14, 16] as const;
-/** A block fires. The last of a row is struck an octave under the first, with the floor under it; a row of one is struck as ever. */
+/**
+ * A block fires. The last of a row is struck an octave under the first, with the floor under it, and is the fullest of its
+ * row, the more so the longer the row; the last of all eight is as loud as a heavy blow and no louder (2026-12-23). A row
+ * of one is struck as ever.
+ */
 function fires(sound: DelveSound, { step, last }: NonNullable<Heard["run"]>): readonly Ask[] {
   const n = Math.min(step, STEPS.length - 1);
-  if (last) return [ask(sound, { rate: 0.5, gain: n }), ask("blow.deep", { gain: Math.min(0, n - 5) })];
+  if (last) return [ask(sound, { rate: 0.5, gain: n / 2 - 1 }), ask("blow.deep", { gain: Math.min(-2, n - 6) })];
   return [ask(sound, n === 0 ? {} : { rate: Math.round(2 ** (STEPS[n]! / 12) * 1000) / 1000, gain: n })];
 }
 
