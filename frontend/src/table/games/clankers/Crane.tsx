@@ -9,6 +9,7 @@ import { still } from '../../kit/motion';
 import { aboutOf } from '../../module';
 import type { Who } from '../../types';
 import { bodyOf, cutOf, hangOf } from './art';
+import { programOf } from './beat';
 import { machineSize, standsAt } from './Floor';
 import { across, placesOf, sizeOf, type Hall, type Spot } from './layout';
 import { bolted, Cutout, Duo, hung, Machine, partsOf, type Way } from './Machine';
@@ -47,7 +48,8 @@ export function useLoad(board: Clankers): Load | null {
   const { coming } = table;
   if (!coming?.source) return null;
   const load = { id: coming.source, over: null, theirs: coming.by === 'foe' }, kind = (coming.board.cards[coming.source] ?? board.cards[coming.source])?.kind, at = coming.targets[0];
-  if (coming.kind === 'run' && kind === 'program') return { ...load, over: (at && [...board.you.robots, ...board.foe.robots].find((id) => id === at || (board.cards[id] as Robot).parts.includes(at))) || null, runs: true };
+  const program = programOf(coming, board, coming.board);
+  if (program) return { ...load, id: program, over: (at && [...board.you.robots, ...board.foe.robots].find((id) => id === at || (board.cards[id] as Robot).parts.includes(at))) || null, runs: true };
   if (!load.theirs) return null;
   if (/^(weld|yard)$/.test(coming.kind) && at) return { ...load, over: at };
   return (coming.kind === 'build' && kind === 'chassis') || (coming.kind === 'set up' && kind === 'machine') ? load : null;
