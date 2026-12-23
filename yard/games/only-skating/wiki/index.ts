@@ -5,7 +5,7 @@
 // - `glyphs`, `partGlyphs`, `mechChips`, `hitGlyph`: a foe's move as the fight draws it, and what each sign means (./signs.ts).
 // - `look`: the game's own colours and letters (./look.ts).
 // - `own.cardType`: what kind of card one is, as its face says it.
-// - `own.caseParts`: what a fight's spot has of its own (mechanics/line/spots.ts), its sign and the words said beside it, and the size of a Bailiff who belongs to its room.
+// - `own.caseParts`: what a fight's spot has of its own (mechanics/line/spots.ts), its sign and the words said beside it, the size of a Bailiff who belongs to its room, and the signs Old No puts up in his.
 // - `own.health`, `own.enemyParts`: a Bailiff's size, which the debt sets by the act and a fight's room by itself.
 // - `differ`: the quick start (./start.ts). `own.runParts`: the page of debts, spots and boards (./run.ts).
 // - `own.held`: what gives the end of the game away.
@@ -14,11 +14,13 @@
 import type { OwnPart, OwnSign } from "../../../packages/wiki/src/own.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import type { CardId, CaseId, EnemyId, Game } from "../../../packages/core/src/index.ts";
+import { andList, enemyMaxHp } from "../../../packages/core/src/index.ts";
 import { signRows, thingGlyph } from "../client/place-marks.ts";
-import { card } from "../content/keys.ts";
+import { card, fight, foe as foeId } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { godOf, roomSize } from "../mechanics/debt/bailiff.ts";
 import { cardLineOf, caseLineOf } from "../mechanics/line/data.ts";
+import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
 import { IDS } from "./terms.ts";
 import { LOOK } from "./look.ts";
@@ -47,11 +49,22 @@ function signOf(key: string): readonly OwnSign[] {
   ];
 }
 
+/** Old No's fight, and the signs he puts up in it: his place brings them (mechanics/line/spots-hard.ts), so no list of who is in the fight has them. */
+const HIS = fight("a1-under-last");
+const signs = Object.values(SIGNS).map((k) => foeId(k));
+function itsSigns(caseId: string, game: Game): readonly OwnPart[] {
+  const def = game.content.cases[caseId as CaseId];
+  if (def === undefined || def.id !== HIS) return [];
+  const [regular, hard] = (["regular", "hard"] as const).map((difficulty) => [...new Set(signs.map((id) => enemyMaxHp(game, { difficulty }, game.content.enemies[id]!, def)))].join(" or "));
+  return [{ title: "His signs", lines: [`${andList(signs.map((id) => game.content.enemies[id]!.name))}: ${regular} health each, ${hard} on Hard. One of them stands in front of him as the fight starts.`] }];
+}
+
 export function caseParts(caseId: string, game: Game): readonly OwnPart[] {
   const key = caseLineOf(game, caseId as CaseId)?.trick;
   const [plain, hard] = key === undefined ? [null, null] : [spotSays(key, false), spotSays(key, true)];
-  if (plain === null || hard === null) return itsBailiffs(caseId, game);
-  return [...itsBailiffs(caseId, game), { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule ? [] : [`On Hard: ${hard.rule}`])] }];
+  const its = [...itsBailiffs(caseId, game), ...itsSigns(caseId, game)];
+  if (plain === null || hard === null) return its;
+  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule ? [] : [`On Hard: ${hard.rule}`])] }];
 }
 
 /** The health of a god's Bailiff, which the debt sets (mechanics/debt/bailiff.ts): in a fight that has him in its room, and where he comes for a debt. */
@@ -62,6 +75,7 @@ function health(foe: string, caseId: string | null): string | null {
 }
 
 function enemyParts(foe: string): readonly OwnPart[] {
+  if (signs.some((id) => id === foe)) return [{ title: "Where it stands", lines: [`${game.content.enemies[foeId("old_no")]!.name} puts it up in his fight, at the end of the undercity.`] }];
   const god = godOf(game.content.enemies[foe as EnemyId]);
   return god === null ? [] : [{ title: "When he comes for a debt", lines: bailiffByAct(god) }];
 }
