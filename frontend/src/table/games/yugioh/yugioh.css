@@ -108,6 +108,7 @@
 .yg-court[data-deals] :is(.t-hand-card, .yg-theirs-card) { opacity: 0; }
 .yg-water { position: absolute; left: 0; right: 0; z-index: -4; pointer-events: none; }
 .yg-water i { position: absolute; top: calc(-3 * var(--s)); width: calc(120 * var(--s)); height: calc(6 * var(--s)); border-radius: 50%; background: radial-gradient(closest-side, #fff 10%, rgb(190 244 255 / .8) 40%, transparent); opacity: 0; animation: yg-glints 6.4s ease-in-out infinite; }
+.yg-cloud { position: absolute; left: 0; top: -12%; z-index: -3; width: 760px; height: 112%; opacity: .16; background: radial-gradient(48% 34% at 40% 34%, #23305a, transparent), radial-gradient(40% 28% at 66% 52%, #23305a, transparent), radial-gradient(44% 26% at 38% 72%, #23305a, transparent); animation: yg-drifts 52s linear -14s infinite; pointer-events: none; }
 .yg-sweep { position: absolute; left: 0; right: 0; top: var(--water); z-index: 5; height: 56%; opacity: 0; will-change: transform, opacity; background: linear-gradient(transparent, rgb(255 226 140 / .3) 34%, rgb(255 240 190 / .42) 56%, rgb(255 253 238 / .9) 64%, transparent 69%); pointer-events: none; }
 .yg-sweep[data-side=foe] { top: auto; bottom: calc(100% - var(--water)); background: linear-gradient(transparent 28%, rgb(44 22 84 / .82) 36%, rgb(74 44 120 / .56) 46%, rgb(74 44 120 / .34) 66%, transparent); }
 .t-table:has(.yg) .t-banner { place-items: start center; padding-top: var(--yg-water); animation: yg-called .95s both; }
@@ -291,6 +292,8 @@
 .yg-weather[data-kind=flood] i { position: absolute; left: 0; right: 0; height: calc(560 * var(--s)); background: linear-gradient(rgb(226 250 255 / .95), rgb(46 160 196 / .86) 9%, rgb(15 88 130 / .82)); animation: yg-flood .86s cubic-bezier(.2, .7, .4, 1) both; }
 .yg-weather[data-kind=flood] i:first-child { bottom: calc(100% - var(--water)); transform-origin: 50% 100%; }
 .yg-weather[data-kind=flood] i:last-child { top: var(--water); transform-origin: 50% 0; background: linear-gradient(rgb(15 88 130 / .82), rgb(46 160 196 / .86) 91%, rgb(226 250 255 / .95)); }
+.yg-weather[data-kind=flood] i::before { content: ''; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: calc(34 * var(--s)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 34'%3E%3Cpath d='M0 34V20C18 4 34 2 52 13 62 19 74 24 92 14 112 2 128 0 150 12 168 22 186 28 206 16 226 6 242 8 260 20V34Z' fill='%23e6fbff'/%3E%3C/svg%3E") 0 0 / calc(260 * var(--s)) 100%; }
+.yg-weather[data-kind=flood] i:last-child::before { bottom: auto; top: calc(100% - 1px); transform: scaleY(-1); }
 .yg-weather[data-kind=storm] svg { width: calc(230 * var(--s)); height: calc(230 * var(--s)); fill: none; stroke: #f0fff9; stroke-width: 7; stroke-linecap: round; animation: yg-whirl .85s cubic-bezier(.3, .2, .6, 1) both; }
 .yg-weather[data-kind=storm] [data-wide] svg { width: calc(1300 * var(--s)); height: calc(620 * var(--s)); stroke-width: 4; }
 .yg-weather[data-kind=hole] span::before { content: ''; position: absolute; left: 0; top: 0; width: calc(320 * var(--s)); height: calc(290 * var(--s)); border-radius: 50%; background: radial-gradient(#05030f 52%, #3a1a66 63%, rgb(150 90 255 / .5) 67%, transparent 71%); transform: translate(-50%, -50%); animation: yg-hole .86s cubic-bezier(.3, 0, .4, 1) both; }
@@ -415,6 +418,7 @@
 .t-table .t-announce-card .t-announce-words { margin-top: 14px; border-radius: 3px; }
 .t-held-card .yg-face { box-shadow: inset 0 0 0 1px var(--edge), 0 8px 0 var(--front); }
 
+@keyframes yg-drifts { from { transform: translateX(-800px); } to { transform: translateX(max(100vw, 1000px)); } }
 @keyframes yg-glints { 0%, 18%, 60%, 100% { opacity: 0; transform: translateX(-30%) scaleX(.3); } 32% { opacity: .95; transform: scaleX(1); } 46% { opacity: .5; transform: translateX(30%) scaleX(.7); } }
 @keyframes yg-called { 0% { opacity: 0; transform: translateY(calc(34 * var(--s))) scale(.94); } 15% { opacity: 1; transform: translateY(calc(-9 * var(--s))); } 25%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(calc(16 * var(--s))); } }
 @keyframes yg-in { from { opacity: 0; } }
@@ -428,7 +432,7 @@
 @keyframes yg-turn { from { transform: perspective(900px) rotateY(180deg) scale(.6); } }
 @keyframes yg-stamp { from { transform: translate(-50%, -50%) scale(2.6); opacity: 0; } }
 @keyframes yg-beckon { 50% { transform: translateY(-3px); } }
-@media (prefers-reduced-motion: reduce) { .yg-dusk, .yg-shade path { transition: none; } .yg-water { display: none; } .t-table:has(.yg) .t-banner { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .yg-dusk, .yg-shade path { transition: none; } .yg-water, .yg-cloud { display: none; } .t-table:has(.yg) .t-banner { animation: none; } }
 
 /* ---- a phone */
 .yg[data-phone] .yg-question { inset: auto 0 24px; justify-items: center; padding: 0 8px; }
