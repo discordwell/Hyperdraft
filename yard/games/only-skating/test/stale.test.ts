@@ -87,6 +87,11 @@ describe("the same trick again in one line", () => {
     const icons = (worn: number): number => glanceOf(game, game.content.cards[cardId("mixtape")]!, 0, { ...PRINTED, worn: { 1: worn } }, 1).energy;
     expect([icons(1 / 4), icons(0)]).toEqual([1, 0]);
   });
+  // Regression, 2026-12-23: a Powerslide with nothing left in it still emptied the bar, and Primo beside it cost nothing for ever.
+  it("takes symbols off the bar until it counts for nothing", () => {
+    const flips = Array.from({ length: 4 }).reduce<GameState[]>((all) => [...all, again(edit(game, all.at(-1)!, (es) => void (lineIn(game, es.state).bar.flip = 2)), "powerslide")], [at(["powerslide"])]);
+    expect(flips.slice(1).map((s) => line(s).bar.flip)).toEqual([0, 0, 0, 2]);
+  });
   // Regression, 2026-12-23: at a quarter there was nothing left of it to pay for.
   it("asks no price for what it has nothing left of", () => {
     const s = edit(game, at(["kickflip", "fingerflip"]), (es) => void (lineIn(game, es.state).grip = 20));
@@ -215,6 +220,12 @@ describe("a line that goes on for ever", () => {
     ["relic twin_tail", "ghost_ride+", "where_am_i+", "scout"], ["relic twin_tail", "fingerflip", "ollie_flip+", "stomp+"], ["relic twin_tail", "triple_flip", "double_take+", "double_take+"],
   ])("adds nothing more in the end: %s %s %s %s", (...deck) => {
     expect(new LoopFinder(pack).endless(deck.filter((k) => k !== undefined))).toBeNull();
+  });
+  it("nor does Primo's beside a card that empties the bar", () => {
+    const finder = new LoopFinder(pack);
+    // What the search measures first: these give a card back.
+    for (const k of ["scout", "scout+", "primo+"]) finder.feeds.set(k, 1);
+    expect(finder.endless(["primo+", "powerslide", "scout", "scout+"])).toBeNull();
   });
   it("Primo's costs a health more each time round, with Bail Money behind it too", () => {
     for (const parts of [[], ["bail_money"]]) {
