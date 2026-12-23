@@ -206,12 +206,17 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const mark = held?.target ? held.card.aims?.[held.target] : undefined;
   const asksThings = !!hold && [...play.asked.spots.keys()].some((s) => s.startsWith('thing:'));
 
+  /** Who might step in front of my shot, for all I know: they are in the light with it until somebody has decided, whether one of them can or not. */
+  const inWay = useRef<{ from: string; to: string; ids: string[] } | null>(null);
+  if (beat?.kind === 'fire') inWay.current = { from: beat.from!, to: beat.to!, ids: beat.stirs ?? [] };
+  const stirs = inWay.current && (beat?.kind === 'fire' || (shot?.from === inWay.current.from && shot.to === inWay.current.to)) ? inWay.current.ids : [];
+
   const lens = useLens(root);
   const focus = ((): Set<string> | null => {
     if (lens.over) return new Set([lens.over.targets[0]]);
     if (beat?.hits) return new Set([...beat.hits, ...beat.sources!, board.you.flagship, board.foe.flagship]);
-    if (beat?.from && beat.to) return new Set([beat.from, beat.to, ...(board.shot ? [board.shot.from, board.shot.to] : [])]);
-    if (shot) return new Set([shot.from, shot.to, ...guards]);
+    if (beat?.from && beat.to) return new Set([beat.from, beat.to, ...stirs, ...(board.shot ? [board.shot.from, board.shot.to] : [])]);
+    if (shot) return new Set([shot.from, shot.to, ...guards, ...stirs]);
     if (held?.target) return new Set([held.id, held.target, ...Object.keys(mark?.guards ?? {})]);
     if (asksThings) return new Set([hold!.source ?? '', ...[...play.asked.spots.keys()].map((s) => s.slice(6)), ...hold!.picked.map((s) => s.slice(6))]);
     return null;
@@ -230,6 +235,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       hidden: berth.who === 'you' && !berth.card.seen,
     }])),
     shot: shot ? { from: shot.from, to: shot.to } : null,
+    telling: beat !== null,
     cold: board.depths.flatMap((d, depth) => d.cold.map((who) => ({ depth, who }))),
     flares: board.depths.flatMap((d, depth) => (d.flare ? [depth] : [])),
   };
@@ -244,10 +250,10 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     if (beat && beat !== told.current.beat) {
       const flag = (who: 'you' | 'foe') => board[who].flagship;
       const blow = (id: string) => beat.blows?.[id] ?? { n: 1, sinks: false };
-      if (beat.kind === 'fire') s.fire(beat.from!, beat.to!);
+      if (beat.kind === 'fire') s.fire(beat.from!, beat.to!, beat.stirs);
       else if (beat.kind === 'run') s.run(beat.from!, beat.to!, table.beatMs, blow(beat.to!));
       else if (beat.kind === 'guard') s.guard(beat.from!, table.beatMs, blow(beat.from!));
-      else if (beat.kind === 'strike') s.strike(beat.how!, beat.sources!, beat.hits!, beat.whose!, blow);
+      else if (beat.kind === 'strike') s.strike(beat.how!, beat.sources!, beat.hits!, beat.whose!, table.beatMs, blow);
       else if (beat.kind === 'mend') s.mend(beat.to!);
       else if (beat.kind === 'hurt') s.hit(beat.to!, beat.n ?? 1);
       else if (beat.kind === 'mine') s.hit(beat.to!, 4);
@@ -265,6 +271,11 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     s.set(view);
     if (raised === null) s.raise(null);
   });
+  // Whoever fires winds up while that is on its way: mine as soon as I let go, theirs while it is said.
+  const winds = held?.sent && held.can.fire && held.target ? held.id : table.coming?.kind === 'fire' && !table.beats.length ? table.coming.source ?? table.coming.beats[0]?.source ?? null : null;
+  useLayoutEffect(() => {
+    if (winds !== null) stage.current?.opens(winds);
+  }, [winds]);
   useLayoutEffect(() => {
     const s = stage.current!;
     s.start();
@@ -291,6 +302,11 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   }, [last]);
 
   const then = forecast(play, held, beat);
+  // Another boat has taken it: the one it was meant for is well from there on, whatever was foreseen of it.
+  const answer = table.coming?.kind === 'guard' ? table.coming : table.step?.kind === 'guard' ? table.step : null;
+  const meant = answer && table.steps[answer.n - 1]?.board.shot?.to;
+  const saved = meant && !answer.beats.some((b) => b.kind === 'guard' && b.source === meant) ? meant : null;
+  if (saved) then.delete(saved);
   const may = risks(board, held, mark, shot, aim);
   const lie = useSpread(play, stage, boats, m, focus);
   /** Where what is held would come to: whoever listens there finds it at once. */
@@ -335,7 +351,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       {mine && boats.map((b) => play.open(`thing:${b.id}`) && <span key={b.id} className="dp-near" style={reach(b, m)} />)}
       {boats.map((b) => (
         <Boat
-          key={b.id} b={b} m={m} stage={stage} lie={lie} then={then.get(b.id)} may={may.get(b.id)} quiet={!!focus && !focus.has(b.id)}
+          key={b.id} b={b} m={m} stage={stage} lie={lie} then={then.get(b.id)} may={may.get(b.id)} quiet={!!focus && !focus.has(b.id)} saved={b.id === saved}
           guards={guards.includes(b.id) || (!!mark && b.id in mark.guards)} finds={b === finder} lensed={lens.over?.targets[0] === b.id} usable={usable.has(b.id)} look={table.moves.some((x) => x.kind === 'look' && x.targets[0] === b.id && x.why_not === null)}
         />
       ))}
@@ -420,13 +436,15 @@ function Rider({ stage, of, at, className = '', children }: { stage: React.RefOb
   return <div ref={own} className={`dp-rider ${className}`}>{children}</div>;
 }
 
-function Boat({ b, m, stage, lie, then, may, quiet, guards, finds, lensed, usable, look }: {
+function Boat({ b, m, stage, lie, then, may, quiet, saved, guards, finds, lensed, usable, look }: {
   b: Berth; m: Metrics; stage: React.RefObject<Stage>;
   /** Where each boat's numbers lie, from its middle. */
   lie: React.RefObject<Map<string, Box>>;
   /** Its hull if you let go now, and what may come of it beside. */
   then?: number; may?: Risk;
   quiet: boolean;
+  /** Another has taken the torpedo that was meant for it. */
+  saved: boolean;
   /** It can step into the torpedo's way, or may be able to. */
   guards: boolean;
   /** It would find what is held. */
@@ -460,7 +478,7 @@ function Boat({ b, m, stage, lie, then, may, quiet, guards, finds, lensed, usabl
   return (
     <Thing
       id={id} className="dp-boat" data-own-way="" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-flag={card.flagship ? '' : undefined}
-      data-quiet={quiet ? '' : undefined} data-lensed={lensed ? '' : undefined} data-spot={spot ? '' : undefined} data-usable={usable ? '' : undefined} data-small={b.k < 0.8 ? '' : undefined}
+      data-quiet={quiet ? '' : undefined} data-saved={saved ? '' : undefined} data-lensed={lensed ? '' : undefined} data-spot={spot ? '' : undefined} data-usable={usable ? '' : undefined} data-small={b.k < 0.8 ? '' : undefined}
       style={{ width: w, height: h, zIndex: usable && table.board?.shot ? 19 : spot ? 18 : (mine ? 14 : 12) + (changes ? 4 : 0) }} // who can step in, or be fired at, lies on top
       label={card.name}
     >

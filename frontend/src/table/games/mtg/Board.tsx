@@ -11,7 +11,7 @@ import { Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePla
 import { useArrival } from '../../kit';
 import { fatesOf, type Dies } from '../../kit/compare';
 import { still } from '../../kit/motion';
-import { Aims, Asked, Buried, Uses, drawn, fit, has, useStays, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
+import { Aims, Asked, Buried, Uses, drawn, fit, has, signsOf, useStays, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
 import { InAir, clockOf } from '../../magic/clock';
 import { Blow, type Hit } from './Blow';
 import { upright } from './flights';
@@ -26,7 +26,7 @@ import { Bare, Grain, Ground, Ribs, Tree, u } from './Cloth';
 import type { Dye } from './cloth/dye';
 import { crownOf } from './cloth/plants';
 import { dyesOf, manaOf, sizeOf } from './cut';
-import { banners, abreast, outside, cluster, layout, line, rows, type Body, type Layout, type Spot } from './layout';
+import { banners, abreast, outside, cluster, inTwo, layout, line, rows, type Body, type Layout, type Spot } from './layout';
 
 const SIDES = ['foe', 'you'] as const;
 const DESK = layout(1728, 894);
@@ -109,7 +109,7 @@ function bodies(board: MagicBoard, ids: string[], l: Layout, mine: boolean): Bod
       there.ids.push(id);
       continue;
     }
-    const body = { ids: [id], w, h: own + air, air, tag: tagOf(card, l.phone, mine) };
+    const body = { ids: [id], w, h: own + air, air, tag: tagOf(card, l.phone, mine), bare: l.phone ? 44 : 78 };
     out.push(body);
     if (like) piles.set(like, body);
   }
@@ -157,14 +157,16 @@ function useStands(l: Layout, fight: Combat | null, mode: Mode): { stands: Stand
   const { board, zone, card } = usePlay<MagicBoard>();
   const fighting = fight?.lanes ?? [], out = new Set(fighting.flatMap((lane) => [lane.attacker, ...lane.blockers])), { wide } = l;
   const stands: Stand[] = [], by = fight?.by ?? 'you', foeUp = by === 'foe', short = mode === 'short';
+  const calm = (who: Who) => [...zone(`${who}.creatures`), ...zone(`${who}.others`).filter((c) => isWalker(card(c.id)))];
+  const homes = Object.fromEntries(SIDES.map((who) => [who, bodies(board, calm(who).filter((c) => !out.has(c.id) && !c.ghost).map((c) => c.id), l, who === 'you')])) as Record<Who, Body[]>;
+  const on = mode === 'full' && l.lane.deep && inTwo(homes.you, l.aside.you) ? { ...l.lane, ...l.lane.deep } : l.lane;
   // How large each may be who fights: whom nobody blocks has the banner for itself.
-  const large = (id: string, alone: boolean, few = l.lane.few) => Math.max(l.lane.k, Math.min(wide?.few ?? few, (alone && wide ? wide.free : l.lane.tall) / sizeOf(card(id)).h));
+  const large = (id: string, alone: boolean, few = on.few) => Math.max(Math.min(on.k, on.tall / sizeOf(card(id)).h), Math.min(wide?.few ?? few, (alone && wide ? wide.free : on.tall) / sizeOf(card(id)).h));
   let lanes: Lane[] = (wide ? abreast(l, fighting.map(({ attacker, blockers }) => Math.max(180, sizeOf(card(attacker)).w * large(attacker, !blockers.length), blockers.reduce((sum, id) => sum + (sizeOf(card(id)).w + 20) * large(id, false), 0))))
-    : banners(l, fighting.map((lane) => lane.blockers.length))).map((b) => ({ ...b, top: short ? l.lane.short[0] : l.lane.top, foot: short ? l.lane.short[1] : l.lane.foot }));
+    : banners(l, fighting.map((lane) => lane.blockers.length))).map((b) => ({ ...b, top: short ? on.short[0] : on.top, foot: short ? on.short[1] : on.foot }));
   let stepped = false;
   for (const who of SIDES) {
-    const every = [...zone(`${who}.creatures`), ...zone(`${who}.others`).filter((c) => isWalker(card(c.id)))], all = every.filter((c) => !out.has(c.id));
-    const home = bodies(board, all.filter((c) => !c.ghost).map((c) => c.id), l, who === 'you'), row = mode === 'full' ? l.aside[who] : l.row[who];
+    const every = calm(who), all = every.filter((c) => !out.has(c.id)), home = homes[who], row = mode === 'full' ? l.aside[who] : l.row[who];
     const steps = short && who === 'you' ? stepping(l, home, fighting.flatMap((lane) => bodies(board, [lane.attacker], l, true)), every.map((c) => c.id)) : null;
     if (steps) {
       stepped = true;
@@ -183,11 +185,11 @@ function useStands(l: Layout, fight: Combat | null, mode: Mode): { stands: Stand
     }
   }
   if (!stepped) fighting.forEach((lane, i) => {
-    const { x, w } = lanes[i], k = short ? l.lane.k * 0.84 : large(lane.attacker, !lane.blockers.length);
-    stands.push({ id: lane.attacker, who: by, ghost: false, count: 1, fights: true, spot: { x, y: short ? l.lane.short[2] : foeUp ? l.lane.foe : l.lane.you, k: Math.min(k, (w * 1.04) / sizeOf(card(lane.attacker)).w), z: 22, room: w } });
+    const { x, w } = lanes[i], k = short ? on.k * 0.84 : large(lane.attacker, !lane.blockers.length);
+    stands.push({ id: lane.attacker, who: by, ghost: false, count: 1, fights: true, spot: { x, y: short ? on.short[2] : foeUp ? on.foe : on.you, k: Math.min(k, (w * 1.04) / sizeOf(card(lane.attacker)).w), z: 22, room: w, bare: w + 8 < tagOf(card(lane.attacker), l.phone, by === 'you') } });
     // Those who block the only attacker have the whole width to stand in.
-    const [x0, x1] = fighting.length > 1 || wide ? [x - w * 0.54, x + w * 0.54] : [l.lane.from, l.lane.to], row = { x0, x1, y: foeUp ? l.lane.you : l.lane.foe, rise: 0, k: l.lane.k, few: wide?.few ?? l.lane.few, tall: l.lane.tall };
-    for (const [id, spot] of line(bodies(board, lane.blockers, l, !foeUp).map((body) => ({ ...body, tag: fighting.length > 1 ? (l.phone ? 40 : 60) : body.tag })), row, 24, 4).spots) stands.push({ id, who: foeUp ? 'you' : 'foe', ghost: false, count: 1, fights: true, spot });
+    const [x0, x1] = fighting.length > 1 || wide ? [x - w * 0.54, x + w * 0.54] : [on.from, on.to], row = { x0, x1, y: foeUp ? on.you : on.foe, rise: 0, k: on.k, few: wide?.few ?? on.few, tall: on.tall };
+    for (const [id, spot] of line(bodies(board, lane.blockers, l, !foeUp), row, 24, 4).spots) stands.push({ id, who: foeUp ? 'you' : 'foe', ghost: false, count: 1, fights: true, spot });
   });
   return { stands, lanes };
 }
@@ -345,7 +347,7 @@ function Banners({ lanes, fight, shown, short, bare }: { lanes: Lane[]; fight: C
         const now = shown.lanes.find((x) => x.attacker === lane.attacker) ?? lane, spot = `thing:${lane.attacker}` as const;
         const big = !short && now.blockers.length === 0, down = fight.by === 'foe';
         return (
-          <div key={lane.attacker} className="ty-banner" data-thing={lane.attacker} data-by={fight.by} data-hot={aim === spot ? '' : undefined} data-shut={hold?.source && fight.by === 'foe' && !asked.spots.has(spot) && asked.spots.size > 0 ? '' : undefined}
+          <div key={lane.attacker} className="ty-banner" data-thing={lane.attacker} data-by={fight.by} data-slim={lanes[i].w < 62 ? '' : undefined} data-hot={aim === spot ? '' : undefined} data-shut={hold?.source && fight.by === 'foe' && !asked.spots.has(spot) && asked.spots.size > 0 ? '' : undefined}
             style={{ left: u(lanes[i].x - lanes[i].w / 2), width: u(lanes[i].w), top: u(lanes[i].top), height: u(lanes[i].foot - lanes[i].top) }}>
             <i className="ty-rod" />
             {now.through > 0 && !bare && (
@@ -546,7 +548,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
         <div className="ty-plates">
           {stands.map((s) => !undone.includes(s.who) && (s.count > 0 || falls.get(s.id)?.dies) && (
             <Plate key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} fall={falls.get(s.id) ?? null} then={then} count={s.count} mine={s.who === 'you'}>
-              {(s.fights || mode === 'calm' || (mode === 'short' && s.who === 'you')) && <Called card={card(s.id)} room={s.spot.room} phone={l.phone} />}
+              {(s.fights || mode === 'calm' || (mode === 'short' && s.who === 'you')) && !(s.spot.bare && signsOf(card(s.id)).length) && <Called card={card(s.id)} room={s.spot.room} phone={l.phone} />}
             </Plate>
           ))}
           {board.stack.flatMap((it, i) => it.targets.map((t) => {

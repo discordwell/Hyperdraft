@@ -5,6 +5,7 @@ import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { imageOf, picture, sprite } from './art';
 import { fly, spray } from './bits';
+import { letsLoose } from './Breath';
 import { blowOf, FLIES_MS, gives, landsIn, letGo, path, wayOf, type Way } from './blow';
 import { Slip, Star } from './signs';
 import { POPS, SWELLS, type Stood } from './Sky';
@@ -263,24 +264,23 @@ export function Blows() {
     const a = by.getBoundingClientRect(), b = at.getBoundingClientRect(), base = street.getBoundingClientRect(), off = { x: way.left - a.left, y: way.top - a.top };
     const middle = { x: b.left + b.width / 2, y: b.top + (side ? b.height * 0.62 : Math.min(b.height * 0.45, 140)) };
     let x = middle.x - a.left - a.width / 2, y = middle.y - a.top - a.height * 0.45, lean = Math.sign(x || 1);
-    if (!side && street.dataset.phone === undefined) {
-      // Two who fight stand side by side, not one over the other: both and their numbers are seen.
-      const half = [by, at].reduce((sum, it) => sum + (it.querySelector('.fi-drawn') ?? it).getBoundingClientRect().width / 2, 0) * 0.72, reach = x;
-      if (Math.abs(x) < 40) lean = middle.x < base.left + base.width / 2 ? -1 : 1; // straight at it: from the middle of the street
-      const beside = () => (reach - lean * half) / 0.88;
-      const out = a.left + beside() < base.left || a.right + beside() > base.right;
-      if (out) lean = -lean;
-      [x, y] = [beside(), y / 0.88];
+    const wide = (it: HTMLElement) => (it.querySelector('.fi-drawn') ?? it).getBoundingClientRect().width / 2;
+    if (side) x = (x - lean * (wide(by) * 0.8 - b.width * 0.2)) / 0.88; // until his horns are in the cloth
+    else {
+      // The two stand side by side (`street` in layout.ts): he goes as far as the other's skin.
+      x = lean * Math.max(b.width * 0.2, Math.abs(x) - (wide(by) + wide(at)) * 0.72) / 0.88;
+      y /= 0.88;
       middle.x -= lean * b.width * 0.24;
     }
     const goes = by.animate(path(drew, x, y, blow, lean).map((f, i) => ({ ...f, zIndex: 40, ...(!i && { translate: `${off.x}px ${off.y}px` }) })), { duration: ms });
     goes.id = 'blow';
+    letsLoose(String(beat.striker), by.querySelector<HTMLElement>('.fi-air'), blow);
     by.dataset.ownWay = ''; // the frame would slide it home over its own blow
     goes.onfinish = () => delete by.dataset.ownWay;
     void goes.ready.then(sounds, () => {});
     if (side) swings(at, x, dealt, lands, holds);
     else {
-      const { frames, ms: gone } = gives(street.dataset.phone === undefined ? lean * Math.abs(y) * 2 : x, y, dealt, blow);
+      const { frames, ms: gone } = gives(x, y * 0.4, dealt, blow);
       at.animate(frames, { duration: gone, delay: lands });
       if (back) by.querySelector('.fi-air')?.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.7)', offset: 0.2 }, { filter: 'brightness(1)' }], { duration: 220, delay: lands });
     }
