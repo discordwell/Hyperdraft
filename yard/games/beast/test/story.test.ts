@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { HERO, type IntroLine } from "../../../packages/core/src/index.ts";
 import { everyRun } from "../../../packages/lint/src/story/runs.ts";
+import { fromBible } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import { UNLOCKED_SAYS } from "../content/act3/script.ts";
 import type { Foe, Piece } from "../content/act1/index.ts";
@@ -266,7 +267,7 @@ describe("the fear", () => {
     expect(runner).toBeDefined();
     // Of a row's three rooms a run sees one, so all three have to have it.
     const speaks = (s: (typeof story.scenes)[number]): boolean => linesOf(s).some((l) => l.by === runner!.id);
-    expect([1, 2, 3].filter((act) => everyRun(story, speaks, (s) => s.act === act))).toEqual([1, 2, 3]);
+    expect([1, 2, 3].filter((act) => everyRun(fromBible(story), speaks, (s) => s.act === act))).toEqual([1, 2, 3]);
   });
 
   // The Counting Man is caged at Act 1's end, not gone: it speaks again, so the cast must not mark it gone.
@@ -334,7 +335,7 @@ describe("the last boss", () => {
   it("has its page read by the keeper before the fight, on a row every run comes through", () => {
     const met = story.scenes.filter((s) => (s.meets ?? []).some((m) => m.person === last.boss && m.by === "keeper"));
     expect([...new Set(met.map((s) => `${s.act}/${s.day}/${s.slot}`))]).toEqual([`${lastAct}/10/late`]);
-    expect(everyRun(story, (s) => met.includes(s), (s) => at(s) < at(fight))).toBe(true);
+    expect(everyRun(fromBible(story), (s) => met.includes(s), (s) => at(s) < at(fight))).toBe(true);
   });
 
   // LN198: "Act 1's villain and outline stay", and Act 2 only leads up to it.
