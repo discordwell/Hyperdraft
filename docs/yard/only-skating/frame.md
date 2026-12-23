@@ -210,11 +210,13 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   reward with the gods' offer under it, the offer's Walk on stays in its band, since Skip is the tail. Debts crack the deck's board and
   keep their count in violet beside it: the cracks alone do not say how many. On a phone the act is left out; the map says it.
 - **Gone round:** the shell draws the settings' and the rules' buttons itself. The sheet lays the radio's picture over the one and puts both in their
-  place. When yardkit's SettingsButton and RulesButton take a drawing, those lines of `sheet.ts` go. "Nuts" stands in the kerb's own words
-  only; everywhere else it is still coin (step 7).
+  place. When yardkit's SettingsButton and RulesButton take a drawing, those lines of `sheet.ts` go. The nuts are
+  a sign alone: the word stays coin until he has heard it (step 7).
 - **Next is step 2.** The fight still has its strip, plates and line (`table.tsx` `rooms`, `layoutOf`; `phone/table.ts` `laidOut`). The stage goes to the top
   (`BAR_H` 0) and keeps its height; line on the iron, `Hers` with Block and her marks in its `under`, each foe's plate on the stone. Then `RunBar`,
-  `PhoneBar` and `BAR_H` go.
+  `PhoneBar` and `BAR_H` go. Wide pages hold it as drawn. At 1024 wide the foes' part begins at 450 px and five plates need 700, so her half, 565 px at
+  its least, does not fit beside them: there coin, deck, map, `?` and radio go to the iron's right end with the parts, and the line gets about 500 px.
+- **Stills:** `frame/built-kerb.jpg` is the reward with the kerb.
 
 ## What else was thought of
 
