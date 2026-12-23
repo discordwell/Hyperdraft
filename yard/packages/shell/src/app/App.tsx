@@ -530,7 +530,8 @@ export function App() {
 
   const first = useFirstAlone(store, intro !== null);
   const alone = useAlone(store.game, intro, s.screen === "game");
-  const staging = useRef(false);
+  /** Whether the stage stands already, its canvas with it. */
+  const built = useRef(false);
   const began = useRef(false);
 
   // A first load held upright, or too small, has no box yet: the ask alone.
@@ -538,8 +539,8 @@ export function App() {
   const staged = store.game.stage.pages ?? FIGHT_ALONE;
   const on = stagePage(kind, intro !== null, staged);
   // A stage that stood on the page before stays where it is.
-  const drawn = staged.includes(on) && (first || on !== kind) && (!alone || staging.current) ? views.stage(snap.model, f, on) : null;
-  staging.current = drawn !== null;
+  const drawn = staged.includes(on) && (first || on !== kind) && (!alone || built.current) ? views.stage(snap.model, f, on) : null;
+  built.current = drawn !== null && !partComing;
   // As the first lesson's things leave, the player's own stands there alone.
   const scene = drawn === null || !store.clears() ? drawn : { ...drawn, figures: drawn.figures.filter((f) => f.kind === "down" || (f.kind === "fighter" && f.faces === "right")) };
   // The window a game's pages stand in, on its pages and its introduction (the shell's own title and new-run pages have none).
