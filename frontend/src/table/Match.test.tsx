@@ -207,6 +207,27 @@ describe('a match in the page', () => {
     });
   });
 
+  // Who was to fall stood as smoke over its candles before the blow had come (2026-12-23, Kindling).
+  it('what a move brings somewhere else does not stand there before its step has brought it', async () => {
+    const there = board({ you: { hand: ['rock'], units: ['imp'] } }, { units: [] });
+    preview = { ok: true, sure: true, board: there };
+    moved = page([step(1, there, { source: 'bolt', targets: ['imp'], beats: [{ kind: 'flash', source: 'bolt', targets: ['imp'] }, { kind: 'strike', source: 'bolt', targets: ['imp'], set: { 'foe.units': [], 'you.units': ['imp'] } }] })], { moves: [MOVES[2]] });
+    await sit();
+    const imp = screen.getByLabelText('Imp'), yours = screen.getByLabelText('Your field'), early: string[] = [];
+    under(imp);
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(sent.some((s) => s.path.endsWith('/preview'))).toBe(true));
+    const by = new MutationObserver(() => { if (yours.querySelector('[data-ghost]')) early.push('there'); });
+    by.observe(document.body, { childList: true, subtree: true, attributes: true });
+    await act(() => new Promise((r) => { setTimeout(r, 100); }));
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(yours.querySelector('[data-thing=imp]:not([data-ghost])')).not.toBeNull());
+    by.disconnect();
+    expect(early).toEqual([]);
+  });
+
   it('Escape puts a dragged card back though the button is still down', async () => {
     await sit();
     const imp = screen.getByLabelText('Imp');
@@ -1472,6 +1493,7 @@ describe('a match in the page', () => {
     expect(screen.getByText('Their king fell')).toBeInTheDocument();
     expect(recordOf('small').matches).toEqual({}); // somebody else's match, or one that was counted when it ended
     first = { ...page([step(0, board())]), id: 'm2' };
+    await act(() => new Promise<void>((then) => { setTimeout(then, 650); })); // a press as the end comes was meant for the board
     fireEvent.click(screen.getByText('Again on Hard'));
     await waitFor(() => expect(sent.map((s) => s.path)).toContain('/m1/again'));
     await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'));

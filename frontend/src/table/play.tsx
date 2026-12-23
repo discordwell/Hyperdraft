@@ -426,9 +426,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [first, hold]);
   const zone = useCallback((path: string) => {
-    if (!aiming) return zoneOf(board, seen?.board ?? null, path);
+    // Once it is let go, only numbers, lives and deaths stay foreseen: nothing stands where it will be before it has got there.
+    if (!aiming) return zoneOf(board, looked?.board ?? null, path);
     return zoneOf(board, put && put.hold === hold ? put.board : null, path).filter((c) => !c.ghost || c.id === hold?.source);
-  }, [aiming, board, seen, put, hold]);
+  }, [aiming, board, looked, put, hold]);
 
   const marked = useMemo(() => {
     const got = mark === null || hold ? null : answer(moves, NOTHING, mark, nowhere);
