@@ -33,7 +33,7 @@ import { Burnt } from "./burnt.tsx";
 import { HandFull, LanternItem, LanternStake, LostCard, lostToDark, numbers } from "./lantern.tsx";
 import { Lock, lockOn } from "./locks.tsx";
 import { paceOf } from "./pace.ts";
-import { Played } from "./played.tsx";
+import { Played } from "./flight.tsx";
 import { whyNot } from "./wiki.tsx";
 import type { Outcome } from "./outcome.tsx";
 import { Loss, outcomeOf, wonBy } from "./outcome.tsx";
@@ -194,7 +194,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     return { name: enemyId(e.uid), says: e.name, rect: { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y } };
   });
   return (
-    <div data-region="fight" data-won={m.won ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
+    <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
       <RunBar
         style={{ ...at(l.bar), background: "linear-gradient(to bottom, #040b1af2, #040b1acc)", borderColor: "#7fc4cc3d" }}
         middle={<span>{enc.case.name}</span>}

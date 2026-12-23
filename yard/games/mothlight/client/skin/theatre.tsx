@@ -16,6 +16,7 @@ import { makeCalm } from "../phone/calm.ts";
 import type { Tell, Tells } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
 import { comingAfter } from "./heirs.ts";
+import { FELT_MS } from "../fell.ts";
 import type { Mood } from "./light.ts";
 import { CATCHES, PAGE, beaconAt, eclipseOf, say } from "./light.ts";
 import type { Lights, Stand } from "./show.ts";
@@ -50,7 +51,7 @@ const COVERS_MS = 700;
 /** A blow's number and a status's stamp stand on ink of their own: they are read over fire, foam and the lantern alike. */
 const crossingStyle = `[data-region=fx] [data-fx=pop] span{font-size:38px!important;letter-spacing:2px;color:#fff6dc;-webkit-text-stroke:9px #04101e;paint-order:stroke fill}
       [data-region=fx] [data-fx=stamp]{color:#fff6dc;filter:drop-shadow(0 0 2px #04101e) drop-shadow(0 0 3px #04101e) drop-shadow(0 0 7px #04101e)}`;
-/** How long a felled foe takes to go down into the sea, at the end of the time the stage gives its fall. */
+/** How long a felled foe takes to go down into the sea: from the blow that fells it, or at the end of the time the stage gives its fall. */
 const SINK_MS = 620;
 
 /**
@@ -263,7 +264,7 @@ export function Crossing(props: StageProps) {
           id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, act, away: director.awayAt(rig, stamp), tells: told.at(stamp, rig.who, fell?.[2]),
           x: (pose.x - w / 2 + director.punchAt(stamp)) * unit,
           y: (h / 2 - pose.y + tall * MIDDLE + rise - director.punchDownAt(stamp)) * unit - (down ? size * unit * 0.24 : 0),
-          ...(fell === undefined ? { sx: pose.sx * (own ? at.face : 1), sy: pose.sy * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45 } : { sx: 1, sy: 1, turn: 0 }),
+          ...(fell === undefined || stamp < fell[0] ? { sx: pose.sx * (own ? at.face : 1), sy: pose.sy * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45 } : { sx: 1, sy: 1, turn: 0 }),
         };
         return { rig, pose, rise, size, act, stand };
       });
@@ -328,7 +329,8 @@ export function Crossing(props: StageProps) {
     const unsubscribe = replay.subscribe((cue: StageCue) => {
       const { t, dur } = driver.time.of(cue), still = cue.snap || levelOf(latest.current.motion()) === "off";
       for (const b of cue.beats) if (b.beat === "pose") weather.cue(t, b.pose, still);
-      if (!still) for (const b of cue.beats) if (b.beat === "defeat" && b.how === "fall") {
+      if (!still) for (const b of cue.beats) if (b.beat === "own" && b.move === say.fells) felled.set(b.who, [t + FELT_MS, t + FELT_MS + SINK_MS, t]);
+      else if (b.beat === "defeat" && b.how === "fall" && !felled.has(b.who)) {
         const gone = t + director.goingMs(b.who, "fall", null);
         felled.set(b.who, [Math.max(t + 120, gone - SINK_MS), gone, t]);
       }

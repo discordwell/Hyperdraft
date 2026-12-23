@@ -86,8 +86,8 @@ function Flying({ card, from, o, lamp, pace, small, onOver }: Flight & { readonl
       ? [{ scale: 1, filter: "brightness(1)" }, { scale: 1.04, filter: "brightness(1.5) saturate(1.3)", offset: 0.2 }, { scale: 0.98, filter: "brightness(1.1)", offset: 1 }]
       : [
           { translate: "0 0", scale: 1, opacity: 1, filter: "brightness(1)", easing: "cubic-bezier(0.2, 0.9, 0.4, 1)" },
-          { translate: `${x * 0.06}px ${y * 0.06 - 22}px`, scale: 0.42, opacity: 1, filter: "brightness(1.9)", offset: 0.34, easing: "cubic-bezier(0.55, 0, 0.75, 0.6)" },
-          { translate: `${x}px ${y}px`, scale: k, opacity: 0.9, filter: "brightness(2.4)" },
+          { translate: `${x * 0.06}px ${y * 0.06 - 22}px`, scale: 0.42, opacity: 1, filter: "brightness(1.15) saturate(1.2)", offset: 0.34, easing: "cubic-bezier(0.55, 0, 0.75, 0.6)" },
+          { translate: `${x}px ${y}px`, scale: k, opacity: 0.9, filter: "brightness(1.2) saturate(1.3)" },
         ];
     const run = el.animate(moves, { duration: (burns ? BURNS_MS : GOES_MS) * pace, fill: "both" });
     let over = false;

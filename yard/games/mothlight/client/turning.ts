@@ -54,6 +54,15 @@ function chosenGoes(thing: Element, page: HTMLElement): Spot | null {
   return at === null ? null : middle(at, page);
 }
 
+/** A copy of `el` over `home` that thins to nothing in `ms`, for a layer that is gone at once. */
+export function fadeAway(el: HTMLElement, home: Element, ms: number): void {
+  if (!moves(el)) return;
+  const copy = copyOf(el);
+  copy.style.zIndex = "3";
+  home.append(copy);
+  void copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished.then(() => copy.remove(), () => copy.remove());
+}
+
 let left: { readonly copy: HTMLElement; readonly form: PageForm; readonly pace: number } | null = null;
 
 /** The page `el` is about to be taken off: a copy of it stands in its place until the next page is there. */

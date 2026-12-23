@@ -68,7 +68,7 @@ export const eclipseOf = (act: number, tier: number): number => (act < 3 ? 0 : t
 /** The beacon's own moment, in ms from the fall of its keeper: the wick, the beam coming round, the fog going. */
 export const BEACON = { wick: 350, beam: 800, sweep: 2600, fog: 1200, all: 3400 } as const;
 /** What the lantern does as a fight ends: it settles for the crossing, or gutters and goes out. */
-export const AFTER_MS = 850;
+export const AFTER_MS = 480;
 /** A lost fight's end: every light goes out, last the moon, and the foes' eyes are left. */
 export const LOST_MS = 1700;
 
@@ -101,4 +101,6 @@ export const say = {
   later: (hits: number) => `later::${hits}`,
   /** The fight is won with the wick alight, or without; it is lost; its beacon is lit, by itself or by the lantern's lights. */
   kept: "lantern:kept", spent: "lantern:out", lost: "sky:dark", beacon: "sky:beacon", given: "sky:beacon:given",
+  /** A foe goes down with the blow just struck (fell.ts). */
+  fells: "fells",
 } as const;

@@ -88,7 +88,7 @@ export function Shore(props: ShoreProps) {
   const pace = paceOf(model), page = useTurning(sea ? "open" : "covered", pace);
   return (
     <ReadFirst box={box}>
-    <div ref={page} className="shore" data-region={props.region} data-act={act} data-sea={sea ? "" : undefined} data-goes={props.goes === undefined ? undefined : `${props.goes.x} ${props.goes.y}`} data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px`, "--pace": pace, "--side": `${sideOf(box)}px`, "--other": `${otherOf(box, props.right == null)}px`, "--feet": `${pipOn("reward", box).feet.y - (props.bar === undefined ? 0 : barOf(box))}px`, "--bar": props.bar === undefined ? "0px" : `${barOf(box)}px`, ...scaled(box) } as CSSProperties}>
+    <div ref={page} className={`shore shore-${props.region}`} data-region={props.region} data-act={act} data-sea={sea ? "" : undefined} data-goes={props.goes === undefined ? undefined : `${props.goes.x} ${props.goes.y}`} data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px`, "--pace": pace, "--side": `${sideOf(box)}px`, "--other": `${otherOf(box, props.right == null)}px`, "--feet": `${pipOn("reward", box).feet.y - (props.bar === undefined ? 0 : barOf(box))}px`, "--bar": props.bar === undefined ? "0px" : `${barOf(box)}px`, ...scaled(box) } as CSSProperties}>
       {props.ground ?? (sea ? null : <Coast box={box} act={act} beacon={props.beacon ?? beaconLit(o)} />)}
       {props.quiet === true && <div className="shore-quiet" style={overWindow(box)} />}
       <div className="shore-page" data-stand={props.stand ?? "water"} data-wide={props.wide === true ? "" : undefined} data-full={props.quiet === true ? "" : undefined} data-strip={props.quiet === true || props.strip === true ? "" : undefined}>
