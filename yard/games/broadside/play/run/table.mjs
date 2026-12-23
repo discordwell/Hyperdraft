@@ -51,9 +51,9 @@ export const REFUSED = 2
 /** A wreck: what lies in it stands on the map, a card or a part, and all of it is good. `looks`: the hull it costs to get at it, the first number when she takes it, and then what each look further in costs, unseen. `refitted`: how likely a card is a refitted one. `steel`: where there is nothing left she could use.
  *  (It cost nothing and was taken 86 times of 100 where it lay beside another stop. The lead, 2026-12-23: "give a wreck a price one weighs", "about half is right". The first number is what to turn. Sixty Hard runs of the test sailor: at 2 it steers for a wreck beside another stop 42 times of 100 when it builds a plan, at 1 53 times, at 3 17 times; at 2 it leaves one thing of three there.) */
 export const WRECK = { odds: { card: 60, part: 40 }, card: { seldom: 1, old: 2 }, refitted: 1, steel: 20, looks: [2, 2, 3] }
-/** Cover: so many hours, and each of these takes one. `strip`: a ship of hers is broken up for its plates: what hull it has is hers, and it is out of the deck.
- *  (It was 4 for any ship against 2 for mending, and so always the poorest ship: an answer that is always right is none.) */
-export const QUIET = { watches: 2, mend: { watches: 1, hull: 3 }, strip: { watches: 1, most: 9 /* hull, whatever ship it is */ }, refit: { watches: 1 }, clear: { watches: 1 } }
+/** Cover: so many hours, and each of these takes one. `strip`: a ship of hers is broken up for its plates, and it is out of the deck, whether she is hurt or not.
+ *  (It gave what hull the ship has, more than mending did, and so the poorest ship was always the answer, and an answer that is always right is none. The lead, 2026-12-23: mending gives 3 and a ship 2, "so one mends when one is hurt and breaks up when a card is in the way, and neither does the other's work". For who wins it hardly matters.) */
+export const QUIET = { watches: 2, mend: { watches: 1, hull: 3 }, strip: { watches: 1, hull: 2 }, refit: { watches: 1 }, clear: { watches: 1 } }
 /** The foundry: bought, for steel. `plates`: so much hull, as often as he likes. `more`: what each card struck off makes the next one dearer. `dearer`: with a part that says so.
  *  (A run comes to one or two foundries and earns 400 steel. At 40 and 60 for a part it could buy all three every time and had 220 left at the end: nothing was a choice.) */
 export const YARD = { parts: 3, price: { small: 60, great: 90 }, plates: { price: 20, hull: 3 }, rebuild: 25, strike: 30, more: 10, dearer: 10 }
