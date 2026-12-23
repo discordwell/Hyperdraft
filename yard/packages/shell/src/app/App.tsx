@@ -482,6 +482,9 @@ export function App() {
     if (s.screen !== "title") void part?.want();
   }, [part, s.screen]);
   const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
+  // Under the introduction, a game whose pages wait for what they need (`GameClient.needs`) draws nothing of a fight whose
+  // stage is on its way: the pictures of its hand would have the line before the one he looks at, and before the stage.
+  const covered = partComing && s.screen === "game" && kind === "fight" && intro !== null && store.game.needs !== undefined;
   const waiting = useRef(false);
   waiting.current = waits;
   // The pictures of the page he left give the line to it.
@@ -554,22 +557,24 @@ export function App() {
       ) : (
         <>
           {frame !== null && <FramePage at={frame} />}
-          {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
+          {scene !== null && !covered && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
           {frame !== null && <FrameLine at={frame} />}
-          <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
-            <PresenceContext.Provider value={present}>
-              <AlongContext.Provider value={store.stageAlong()}>
-                <Page box={f} />
-              </AlongContext.Provider>
-            </PresenceContext.Provider>
-            {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
-          </div>
+          {!covered && (
+            <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
+              <PresenceContext.Provider value={present}>
+                <AlongContext.Provider value={store.stageAlong()}>
+                  <Page box={f} />
+                </AlongContext.Provider>
+              </PresenceContext.Provider>
+              {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
+            </div>
+          )}
         </>
       )}
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
-          <FxLayer fx={store.fx} glyphs={store.game.glyphs} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} />
+          <FxLayer fx={store.fx} glyphs={store.game.glyphs} travelled={() => store.stageApi?.travelled?.() ?? null} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} />
         </div>
       )}
       {Over !== undefined && (
@@ -712,7 +717,7 @@ export function App() {
       onClickCapture={(e) => {
         // A key's click (detail 0) comes from the control the focus is on, so nothing has come up under it.
         const early = settling !== null && e.detail !== 0 && !clickSettled(settling, e.target, e.timeStamp);
-        if (!swallowClick.current && !early) return;
+        if (!swallowClick.current && !early && !store.waits) return;
         swallowClick.current = false;
         e.preventDefault();
         e.stopPropagation();

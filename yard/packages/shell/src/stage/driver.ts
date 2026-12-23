@@ -72,11 +72,13 @@ export class StageDriver {
 
   /**
    * A cue from the replay: each of its beats, at its stage time. A snap (a skip to the end, or Instant) shows the end
-   * state with no motion.
+   * state with no motion: whoever goes down for good in it (Beat "pose" `stays`) lies there.
    */
   onCue(d: StageCue): void {
     if (d.snap) {
-      this.director.snap();
+      this.director.snap(true);
+      const { t } = this.time.of(d);
+      for (const b of d.beats) if (b.beat === "pose" && b.stays === true) this.director.beat(b, t - (b.after ?? 0) - (b.ms ?? 0), 0);
       return;
     }
     if (d.beats.length === 0) return;

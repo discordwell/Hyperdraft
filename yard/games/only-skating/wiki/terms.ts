@@ -349,7 +349,7 @@ export function termsFor(g: Game): GameTerms {
       rules: only("line.trick"),
     },
     { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks put their symbols: spins, grinds, hand tricks and flips. It empties when you land.", rules: only("line.trick", "line.decay", "line.landing") },
-    { id: "line", name: "Line", kind: "term", forms: ["line"], short: "Every card you play adds its points to your line. It hits nothing until you land it.", rules: only("line.trick", "line.end", "line.end-of-fight"), glyph: "line" },
+    { id: "line", name: "Line", kind: "term", forms: ["line"], short: "Your tricks put points in it for the multiplier, and your plain cards add damage after that. Nothing hits until you land it.", rules: only("line.trick", "line.end", "line.end-of-fight"), glyph: "line" },
     { id: "land", name: "Land", kind: "term", forms: ["land", "lands", "landing", "landings", "landed"], short: "Landing ends your turn: the whole line hits the foe you pick, multiplied by spin. Then the line and the bar are empty.", rules: only("line.landing", "line.end", "line.spin", "line.words"), glyph: "land" },
     { id: "style", name: STYLE, kind: "keyword", forms: [STYLE, `${STYLE}s`], short: "It stays in play until the fight ends.", rules: only("line.style") },
     {
@@ -536,10 +536,9 @@ export function termsFor(g: Game): GameTerms {
       name: bibleWord("page/key/rest", "Rest"),
       kind: "term",
       forms: [bibleWord("page/key/rest", "Rest")],
-      // T7 r5 p1 (first-timer 18): "the dark gods make their offer there" read as there alone, and their first offer
-      // comes at the stash a run starts at (debt.offer). T7 r6 (first-timer 14): that stash comes after the first fight,
-      // and the map calls only its X stops a stash, so "where the run starts" read as somewhere never seen.
-      short: "A stop on the map where you rest to heal or fix a card. The dark gods make an offer at every Rest, and after the first fight of Acts 1 to 3.",
+      // T7 r5 p1 (first-timer 18): "the dark gods make their offer there" read as there alone, and their first offer comes
+      // after a fight (debt.offer).
+      short: "A stop on the map where you rest to heal or fix a card. The dark gods make an offer at every Rest, after your second fight, and after the first of Acts 2 and 3.",
       rules: only("debt.offer"),
     },
 

@@ -327,7 +327,7 @@ export function stands(at: { readonly trick: Did; readonly next: Did | null; rea
  * turn begins (`turn`). The chalk on the thing is awake while the line would do the trick (`lit`), and struck as it is done.
  * `guard`: the Block a boss has as the page shows it now, whose plates go as it does.
  */
-export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; /** The trick as the step being shown leaves it: this one, where none is. */ readonly next: SpotTrickView | null; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly guard: number | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
+export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; /** The trick as the step being shown leaves it: this one, where none is. */ readonly next: SpotTrickView | null; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly guard: number | null; readonly l: Pick<FightLayout, "stage" | "foes" | "hero"> }) {
   const { turn, paid, guard, next } = props;
   const now = props.trick.things;
   const trick = guard === null || props.trick.n === 0 || now["plates"] === undefined ? props.trick : { ...props.trick, things: { ...now, plates: Math.min(1, guard / props.trick.n) } };
@@ -369,7 +369,7 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   useEffect(() => {
     if (down !== null && !asked.has(LOOSE)) run(LOOSE, 0.9);
   }, [down]);
-  return paid !== null && paid.to === null && paid.thing === "wall" ? <NewNumber paid={paid} stage={stage} /> : null;
+  return paid !== null && paid.to === null && paid.thing === "wall" ? <NewNumber paid={paid} stage={stage} over={props.l.hero.plate.y} /> : null;
 }
 
 /** What stands loose on a stair and rolls to its foot as she first comes down there; where the pram is the trick's own thing, the trick has it. */
@@ -379,13 +379,14 @@ const LOOSE = "pram";
 const BY_HER_NAME: Share = { x: 0.2235, y: 0.712 };
 
 /** The number of a new best, cut into the stone beside her name as the chisel goes over it. */
-function NewNumber(props: { readonly paid: Paid; readonly stage: Rect }) {
+function NewNumber(props: { readonly paid: Paid; readonly stage: Rect; /** The top of her plate, which reaches up to it on a low window. */ readonly over: number }) {
   const { paid, stage } = props;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   const ms = useSince(paid);
+  const size = Math.round(stage.h * 0.045);
   const cut = still ? 1 : clamp01((ms ?? 0) / (HOLD.trick * 0.8));
   return (
-    <span aria-hidden="true" data-new-best={paid.n} className="display" style={{ position: "absolute", left: stage.x + BY_HER_NAME.x * stage.w, top: stage.y + BY_HER_NAME.y * stage.h, transform: "translateY(-50%)", clipPath: `inset(-10% ${Math.round((1 - cut) * 100)}% -10% -5%)`, fontSize: Math.round(stage.h * 0.045), lineHeight: 1, color: "var(--on-paper)", textShadow: "1px 2px 0 var(--paper)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+    <span aria-hidden="true" data-new-best={paid.n} className="display" style={{ position: "absolute", left: stage.x + BY_HER_NAME.x * stage.w, top: Math.min(stage.y + BY_HER_NAME.y * stage.h, props.over - size * 0.6), transform: "translateY(-50%)", clipPath: `inset(-10% ${Math.round((1 - cut) * 100)}% -10% -5%)`, fontSize: size, lineHeight: 1, color: "var(--on-paper)", textShadow: "1px 2px 0 var(--paper)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
       {figure(paid.n)}
     </span>
   );

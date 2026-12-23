@@ -22,13 +22,14 @@ import { heldOf } from "../../mechanics/line/fit.ts";
 import type { LineState } from "../../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
-import { AS, HANG_POSE, HOLD, WIPE_OUT_POSE, cues } from "../beats.tsx";
+import { AS, HANG_POSE, HOLD, WIPE_OUT_POSE, cues, endingIn } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, ZONE } from "../shape.tsx";
 import { PACE } from "../pace.ts";
 import { landingOn } from "../playback.ts";
 import { fallenAt } from "../slice.tsx";
 import { BOSS_GOES, inLine } from "../skin/plays.ts";
+import { DIE, RISE, STRIKES } from "../skin/below/names.ts";
 import { claimsOf, leavesAt, tookWords, upAt } from "../line.tsx";
 import { godsOfRun, turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid, lineData, owing, plantHand, tricksOf } from "./pack.tsx";
@@ -213,6 +214,11 @@ describe("a landing", () => {
     expect(beatsOf([quiet], "hold")).toEqual([{ beat: "hold", ms: 300, press: "ends" }]);
     expect(cut.at).toBe(quiet.at + 300);
     expect(only(beatsOf(laid, "attack"), "attacks").past).toBe(true);
+    // Regression (2026-12-23): her hand and the line went off on the blow's own frame, while the eye was on the blow. They stay as long as it is held.
+    const ends = endingIn(hit.beats)!, held = blowPause(only(beatsOf([hit], "hit"), "blows"));
+    expect(ends.how).toBe("won");
+    expect(ends.after).toBeGreaterThanOrEqual(held / only(beatsOf([hit], "pace"), "paces").rate);
+    expect(ends.after).toBeLessThan((cut.at - hit.at) / 2);
     // One that leaves somebody standing does none of it, and neither does a page with motion off.
     const goesOn = take(lineOfThree().state, "endTurn:land:1").laid;
     expect(beatsOf(goesOn, "pace")).toEqual([]);
@@ -320,6 +326,41 @@ describe("the undercity's people", () => {
   });
 });
 
+describe("Old No", () => {
+  it("brings his hammer down on his floor, and a sign swings up out of it", () => {
+    const s = fightOf(game, fight("a1-under-last"), STARTER, { seed: SEED });
+    const laid = take(s, "endTurn:ride").laid;
+    const moves = laid.slice(laid.findIndex((c) => isMech(c, LINE, LINE_EV.spotMoved))).flatMap((c) => c.beats.flatMap((b) => (b.beat === "pose" && b.who !== FIG.hero ? [{ who: b.who, pose: b.pose, at: c.at }] : [])));
+    expect(moves.map((m) => m.pose)).toEqual([STRIKES, RISE]);
+    expect(moves[0]!.who).toBe(FIG.foe(read(game, s).enc.enemies.find((x) => x.enemy === foe("old_no"))!.uid));
+    expect(moves[1]!.at, "the hammer is seen to fall first").toBeGreaterThan(moves[0]!.at);
+  });
+
+  it("has the sign itself whip down at her for a trick of its kind, and as she rides by, from where it stands", () => {
+    const s = fightOf(game, fight("a1-under-last"), STARTER, { seed: SEED }), sign = (read(game, s).enc.enemies.find((x) => x.enemy !== foe("old_no"))!);
+    const own = ({ [foe("no_spin")]: "ollie_180", [foe("no_grind")]: "five_o", [foe("no_flip")]: "ollie_flip", [foe("no_hands")]: "nose_grab" } as const)[sign.enemy as string]!;
+    const who = FIG.foe(sign.uid);
+    for (const laid of [plays(s, [own], [own]).steps[0]!.laid, take(plays(s, ["ollie"], ["ollie"]).state, "endTurn:ride").laid]) {
+      const whips = laid.findIndex((c) => c.beats.some((b) => b.beat === "pose" && b.who === who && b.pose === STRIKES)), hurts = laid.findIndex((c) => c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero));
+      expect(whips).toBeGreaterThanOrEqual(0);
+      expect(laid[hurts]!.at, "it is down before she feels it").toBeGreaterThan(laid[whips]!.at);
+      expect(beatsOf(laid, "attack").filter((b) => b.who === who), "it walks nowhere").toEqual([]);
+    }
+  });
+
+  // Regression (2026-12-23): he fell to pieces, the page said that he got back up, and he lay there for the rest of the
+  // fight and slid over the floor to hit her: his own end was played, and never backwards. That his body stands again is
+  // vigil.test.tsx's.
+  it("falls to pieces and gets up out of them", () => {
+    const s = edit(game, plays(fightOf(game, fight("a1-under-last"), STARTER, { seed: SEED }), ["ollie", "ollie", "ollie"], ["ollie", "ollie"]).state, (es) => {
+      es.enc.enemies.find((x) => x.enemy === foe("old_no"))!.hp = 1;
+    });
+    const him = FIG.foe(read(game, s).enc.enemies.find((x) => x.enemy === foe("old_no"))!.uid);
+    const poses = beatsOf(take(s, `endTurn:land:${him.slice(1)}`).laid, "pose").filter((b) => b.who === him).map((b) => b.pose);
+    expect(poses.slice(0, 2)).toEqual([DIE, RISE]);
+  });
+});
+
 describe("a ride and their turn", () => {
   // Regression (2026-12-23): the rules call it no attack, so she was hurt by nobody: a number on her and every one of them still.
   it("has the one in front put his boot in as she comes by, where they close in, and holds on the line's count where they don't", () => {
@@ -363,6 +404,19 @@ describe("a ride and their turn", () => {
     const cut = laid.find((c) => c.beats.some((b) => b.beat === "cut"))!;
     expect(cut.at - blow.at).toBeGreaterThanOrEqual(1200);
     expect(cut.at - blow.at).toBeLessThanOrEqual(1500);
+  });
+
+  // Regression (seen on film, 2026-12-23): she did what the place asks and died of the ride it asks for: the page took the
+  // trick for the fight's end, and hand, iron and signs were gone two seconds before anybody hit her.
+  it("ends on the blow that ends her, not on the place's trick she did on the same ride", () => {
+    const s = edit(game, plays(boots(), ["ollie", "ollie", "ollie", "brace", "boneless"], ["ollie", "ollie", "ollie"]).state, (es) => {
+      es.run.hp = 1;
+    });
+    const { laid } = take(s, "endTurn:ride");
+    expect(laid.some((c) => isMech(c, LINE, LINE_EV.spotDone))).toBe(true);
+    const ends = laid.filter((c) => endingIn(c.beats) !== null);
+    expect(ends.map((c) => endingIn(c.beats)!.how)).toEqual(["lost"]);
+    expect(beatsOf(ends, "hit").map((b) => b.who)).toEqual([FIG.hero]);
   });
 
   it("stamps a Grip spent covering their turn", () => {

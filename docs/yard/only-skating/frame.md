@@ -192,7 +192,7 @@ One builder, one after the other. Each step can be landed alone and looks finish
 points of this game, which took 15 to 30 minutes each on full machines, looking at them included.
 
 1. **The kerb on every page but the fight, with the tail.** 0.9 h, its model among them. The most seen change, and all later steps stand on it. The shop's things
-   fit above it (799 px of 828), the Stash's too; the map's page is about 50 px too tall and gives up a row of its key.
+   fit above it (799 px of 828), the Stash's too; the map has no key.
 2. **The kerb in the fight.** 0.7 h. Plates, line and strip become one; ten cards in hand and five foes looked at, and the phone.
 3. **The stickers.** 0.6 h. Hand, line, shop, deck.
 4. **The reward.** 0.4 h.
@@ -224,11 +224,16 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   - Where her half is too narrow for one row (1024 wide, and the Last Park on every page), coin, deck, map, `?` and radio stand in a second row under her
     plasters, and what she owes and her blessings go up on the iron, before her parts.
   - A foe's health is his number and his bar; how much he had is in his tooltip. The bar says it already, and the number can be large.
-  - What the multiplier is made of stands over the iron, above the multiplier (it lay behind the hand's tallest card), and what the next debt asks one row
-    higher.
+  - What the multiplier is made of stands over the iron, above the multiplier (it lay behind the hand's tallest card), told by kind: a kind's signs and what
+    they add. No kind is counted a second time beside the sum, and one that is not in the line is not on the page. Grip stands after the sum while she holds
+    some or a card in her hand speaks of it. What a debt still asks stands on the Bailiff who collects it.
+  - The sum ends where the foes' half of the stone begins. A trick's points are gold, on the card, on its sticker and in the sum, as the multiplier that
+    takes them is; a plain card's are bone and stand after it, since they are added when the rest is multiplied.
+  - RIDE ON says one number, all the health riding takes, and a line under the pointer for each thing it is made of. What they close in with is one of those
+    lines and has no sign of its own.
   - The crowd's sign and her board's stand on the iron after the counts, and her parts lie over each other where these leave them little room.
   - On a phone the place's rule hangs at the top left over Scuff, up to the foes' part; so does a choice the hand has to answer. Her Block stands after
-    her plasters, the marks on her over the iron. The closing-in hit is always there, of the kinds those above nought. What a debt asks stands on
+    her plasters, the marks on her over the iron. Of the kinds and Grip only what is above nought stands on the iron. What a debt asks stands on
     his Bailiff, or over the line's start while he is not there.
   - By the last boss the place's words hang beside him: over him they hid what he is about to do.
   - The multiplier grows and shines with its worth, from the size of the points after it at ×1 to the height of the iron from ×8 on (`timesLook` in

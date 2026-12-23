@@ -24,7 +24,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import type { Reads } from "../grid.tsx";
-import { MapKey, ZineMap, keyFaces, lastDoor, layerOf, readsOf, stopsOpen, zineGeometry } from "../grid.tsx";
+import { ZineMap, lastDoor, layerOf, readsOf, stopsOpen, zineGeometry } from "../grid.tsx";
 import { offTo } from "../ways.ts";
 import { EndingPage } from "../end.tsx";
 import { Offer, WalkOn, blessingCloser, deckTricks, offerParts } from "../offer.tsx";
@@ -40,7 +40,7 @@ import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { fitsOf } from "../fit.tsx";
 import { QuitsHead } from "../quits.tsx";
-import { PrizeTray, Sellers } from "../sellers.tsx";
+import { FirstParts, PrizeTray } from "../sellers.tsx";
 import { ThingPicture } from "../placed.tsx";
 import type { RestThing } from "../rest.tsx";
 import { RestPlace, restClose, restThings } from "../rest.tsx";
@@ -260,9 +260,7 @@ export function zineScroll(map: MapFacts, open: readonly string[], size: { reado
  */
 function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly room: { readonly w: number; readonly h: number }; readonly reads: Reads; readonly act: number; readonly bound?: string | null }) {
   const ref = useRef<HTMLDivElement>(null);
-  const { map } = props;
-  // The key stands under the page's box, whole and in the window, never along the page's foot (grid.tsx `MapKey`).
-  const room = { w: props.room.w, h: Math.max(PHONE.tap, props.room.h - KEY_APART_H) };
+  const { map, room } = props;
   const size = zineSize(map, room);
   const focus = [...Object.keys(props.open), ...(map.at === null || map.at === undefined ? [] : [map.at])];
   const focusKey = focus.join(" ");
@@ -270,16 +268,7 @@ function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record
   // The box is brought to its focus only when the focus or the sizes change, never on a draw for anything else: the map
   // is a new object each draw, and with it in the effect's keys a finger's scroll was put back whenever the page drew.
   const placed = useRef("");
-  // The box is as tall as the key under it leaves, known only once the key's rows are laid out.
-  const [tall, setTall] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (el === null || typeof ResizeObserver === "undefined") return;
-    const seen = new ResizeObserver(() => setTall(el.clientHeight));
-    seen.observe(el);
-    return () => seen.disconnect();
-  }, []);
-  const at = `${focusKey}|${size.w}|${size.h}|${room.w}|${tall}`;
+  const at = `${focusKey}|${size.w}|${size.h}|${room.w}|${room.h}`;
   useEffect(() => {
     const el = ref.current;
     if (el === null) return;
@@ -291,29 +280,18 @@ function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record
     }
     setRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
   });
-  // The key takes the room its rows need under the page's box, and the box the rest: a key of a fixed height whose rows
-  // wrapped stood over the map's foot, Scuff's stop and two ways open now under it at 750 by 340 (T7 r5 p1,
-  // looker-screen 13). The box says when it holds more below (the shell's ScrollMore).
   return (
-    <div style={{ width: room.w, height: props.room.h, flex: "none", display: "flex", flexDirection: "column" }}>
-      <div style={{ position: "relative", width: room.w, flex: "1 1 0", minHeight: PHONE.tap, display: "flex", flexDirection: "column" }}>
-        <div ref={ref} data-region="map-scroll" onScroll={(e) => setRight(e.currentTarget.scrollLeft + e.currentTarget.clientWidth < e.currentTarget.scrollWidth - 2)} style={{ width: room.w, flex: "1 1 0", minHeight: 0, overflow: "auto", overscrollBehavior: "contain" }}>
-          <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} bound={props.bound ?? null} keyApart />
-        </div>
-        <ScrollMore list={ref} name="map-scroll" />
-        {/* The page goes on to the right: a chevron at the box's right edge says so (looker-screen 1: only the down chevron
-            said the box held more). A picture, never pressed: the page is swiped. */}
-        {right && <MoreRight />}
+    <div style={{ position: "relative", width: room.w, height: room.h, flex: "none", display: "flex", flexDirection: "column" }}>
+      <div ref={ref} data-region="map-scroll" onScroll={(e) => setRight(e.currentTarget.scrollLeft + e.currentTarget.clientWidth < e.currentTarget.scrollWidth - 2)} style={{ width: room.w, flex: "1 1 0", minHeight: 0, overflow: "auto", overscrollBehavior: "contain" }}>
+        <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} bound={props.bound ?? null} />
       </div>
-      {/* On a phone the key is the kinds of stop alone: each kind of trick says itself on a stop's tag and on the fight's
-          bar, and its row took a tap's height off a map already too small (looker-screen 1). */}
-      <MapKey map={map} faces={keyFaces(map, 1)} kinds={false} act={props.act} style={{ width: room.w, minHeight: KEY_APART_H, flex: "none", padding: "2px 0" }} />
+      <ScrollMore list={ref} name="map-scroll" />
+      {/* The page goes on to the right: a chevron at the box's right edge says so (looker-screen 1: only the down chevron
+          said the box held more). A picture, never pressed: the page is swiped. */}
+      {right && <MoreRight />}
     </div>
   );
 }
-
-/** The map's key under the page's box on a phone: the kinds of stop, each its glyph a tap across, on one row (grid.tsx `MapKey`). */
-export const KEY_APART_H = PHONE.tap + 4;
 
 /** A chevron at the map box's right edge while the page goes on past it: a picture, never pressed. */
 function MoreRight() {
@@ -440,7 +418,7 @@ function PhoneReward(props: Props) {
   if (o?.screen.view === "reward" && o.screen.opening === true && relics.length > 0)
     return (
       <>
-        <Sellers o={o} parts={relics} legal={legal} room={props.box.size} foot={PHONE_KERB_H} />
+        <FirstParts o={o} parts={relics} legal={legal} room={props.box.size} foot={PHONE_KERB_H} />
         <KerbBar {...props} />
       </>
     );

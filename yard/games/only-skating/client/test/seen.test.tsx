@@ -387,18 +387,18 @@ describe("undo", () => {
 // ---- the home -------------------------------------------------------------------------------------------------------------------
 
 describe("the opening stash", () => {
-  // Found 2: the composed home was a flat panel; the stash's plate, Wheels and Velvet were drawn by no view.
-  it("is drawn at home: the stash's plate, Wheels standing and Velvet sitting, and no other reward is", () => {
+  // Found 2: the composed home was a flat panel; the stash's plate and Wheels were drawn by no view.
+  it("is drawn at home: the stash's plate and Wheels standing, and no other reward is", () => {
     const { frames } = script();
     const save = (id: string): GameState => frames.find((f) => f.id === id)!.save as GameState;
     const home = page(save("stash"));
     expect(tagsWith(home, "data-region").map((t) => t.value)).toContain("home");
     const arts = tagsWith(home, "data-art").map((t) => t.value);
-    // The stash's plate by its key (T7 r5: vigil's final, with no dark veil laid over it), and its two people.
+    // The stash's plate by its key (T7 r5: vigil's final, with no dark veil laid over it), and whose cart it is.
     expect(arts.some((a) => a === ART.home || a.startsWith(`${ART.home}@`)), ART.home).toBe(true);
-    for (const key of ["char/mentor/idle", "char/villain/sit"]) expect(arts, key).toContain(key);
+    expect(arts).toContain("char/mentor/idle");
     const people = tagsWith(home, "data-art-status").filter((t) => t.tag.includes("char/")).map((t) => t.value);
-    expect(people.length).toBeGreaterThanOrEqual(2);
+    expect(people.length).toBeGreaterThanOrEqual(1);
     expect(people.every((v) => v === "real"), people.join(", ")).toBe(true);
     expect(tagsWith(page(save("reward")), "data-region").map((t) => t.value)).not.toContain("home");
   });

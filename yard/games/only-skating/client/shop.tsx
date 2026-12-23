@@ -83,8 +83,8 @@ export const shelfName = { card: (c: CardFaceView): string => `buyCard:${c.card}
 export function shelfCloser(shop: ShopRead, name: string): CloseUp | null {
   const buy = (n: number, full?: number): ReactNode => (
     <>
-      <span className="display">Buy it</span>
-      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+      <span>Buy it</span>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "0.72em" }}>
         <Coin n={n} full={full} />
       </span>
     </>

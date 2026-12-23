@@ -256,7 +256,7 @@ describe("the sum in its parts", () => {
   it("is 1 and what each trick, the spins and the kinds add, and makes the multiplier", () => {
     const l = played();
     expect(l.parts).toEqual([
-      { what: "tricks", n: 4, adds: 1 },
+      { what: "tricks", n: 4, adds: 1, of: l.parts[0]!.of },
       { what: "spin", n: 2, adds: 0.5 },
       { what: "kinds", n: 3, adds: 1 },
     ]);

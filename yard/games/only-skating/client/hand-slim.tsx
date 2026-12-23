@@ -14,6 +14,7 @@ import { TitleWords, useFlying } from "../../../packages/shell/src/ui/card/Card.
 import { setCardFace } from "../../../packages/shell/src/ui/card/faces.ts";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
 import { cardTop, standsAt } from "./hand-face.tsx";
+import { Scuffed } from "./scuffed.tsx";
 import { CardSigns } from "./signs.tsx";
 
 /** The sizes its name and its signs are tried at, the largest first, and how much of it is picture. */
@@ -28,12 +29,15 @@ const SIDE = 4;
 /** One this narrow for its height has its name on three lines sooner than smaller on two. */
 const LINES = 3;
 
+/** `counts`: how much of itself it counts for, where that is less than the whole (scuffed.tsx). */
+type Slim = CardProps & { readonly inSight: number; readonly counts?: number | undefined };
+
 /** One of a desk's hand: as high as the others of its cost stand, on the place's foot, and straight, so what the next one covers of each is the same. */
-export function HandSlim(props: CardProps & { readonly inSight: number }) {
+export function HandSlim(props: Slim) {
   return <SlimFace {...props} h={standsAt(props.h, props.face.cost)} style={{ top: cardTop(props.h, props.face.cost), "--askew": "0deg" } as CSSProperties} />;
 }
 
-export function SlimFace(props: CardProps & { readonly inSight: number }) {
+export function SlimFace(props: Slim) {
   const { face: f, w, h } = props;
   const form = useForm() === "phone" ? "phone" : "desk", at = FORM[form];
   const flying = useFlying(f.uid);
@@ -78,7 +82,7 @@ export function SlimFace(props: CardProps & { readonly inSight: number }) {
       {f.cost}
     </span>
   );
-  return (
+  const card = (
     <div
       ref={el}
       className="card"
@@ -120,9 +124,10 @@ export function SlimFace(props: CardProps & { readonly inSight: number }) {
           )}
         </div>
       </div>
-      {f.pinned !== undefined && <CardSigns symbols={f.pinned} h={h} cutOnly />}
+      {f.pinned !== undefined && <CardSigns pinned={f.pinned} h={h} cutOnly />}
     </div>
   );
+  return <Scuffed counts={props.counts} uid={f.uid}>{card}</Scuffed>;
 }
 /** Its name's strip: the sheet gives it its black, and the room round the words is the face's own here. */
 const BAR: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", minHeight: 20 };

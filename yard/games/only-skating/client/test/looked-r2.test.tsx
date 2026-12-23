@@ -43,7 +43,7 @@ import { script } from "../facts.tsx";
 import { lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
-import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, nextShort, offWords } from "../line.tsx";
+import { LAND_TO_END, Sticker, afterLine, countsW, nextShort, offWords, rowIn } from "../line.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
@@ -207,16 +207,15 @@ describe("the words of the line and the turn", () => {
     expect(m).toContain(`0 → ${after.run.hp}`);
   });
   // The Mac, 2026-12-23, from a still: three soldiers show 6 each, two of them fall down the stairs, and RIDE ON said 8.
-  it("RIDE ON says what they close in with beside its own sign, so that the hits it shows are the hits they show", () => {
+  it("RIDE ON says why its number is more than the hits they show: what they close in with has a line of its own under the pointer", () => {
     const s = troopers();
     const turn = turnOf(s)!;
     const ride = turn.ends.find((e) => e.kind === "ride")!;
-    const front = ride.after!.takes - ride.after!.closes!;
-    expect(ride.after!.closes).toBe(2);
+    expect(ride.made!.find((x) => x.why === "closes")).toEqual({ why: "closes", n: 2 });
     const m = unescape(wrap(storeOf(s), createElement(Sticker, { turn, open: true, hp: 70 })));
-    expect(m).toContain(`−${front}`);
-    expect(m).toContain("−2");
-    expect(m).not.toContain(`−${ride.after!.takes}`);
+    expect(m).toContain(`−${ride.after!.takes}`);
+    expect(m).toContain(`Hits take ${ride.after!.takes - 2}`);
+    expect(m).toContain("They close in for 2");
   });
 
   // First-timer 7: Whistled with a line open, END TURN went grey and nothing said how to end the turn.
@@ -242,18 +241,12 @@ describe("the pages between fights", () => {
   });
 
   // First-timer 4: at the first offer nobody on the screen was named, and the gods' line had no speaker.
-  it("name the stash's two people when pointed at, and say who makes the offer", () => {
-    const m = unescape(page(storeOf(frame("stash"))));
-    const people = tagsWith(m, "data-person");
-    expect(people.map((p) => p.value).sort()).toEqual(["mentor", "villain"]);
-    expect(people.find((p) => p.value === "villain")!.tag).toContain('data-tip="Velvet"');
-    // T7 r5 (unit pages; LN629: Velvet is a woman in every word): her tooltip said "He sells the dark gods' gifts".
-    expect(people.find((p) => p.value === "villain")!.tag).toMatch(/data-tip-line="She sells/);
-    // Her shadow lies on the flags bigger than she is (story 7.5; packet 5).
-    expect(m).toContain('data-shadow-of="villain"');
+  it("name whose cart the first parts lie on when pointed at, and say who makes the offer where it is made", () => {
+    const people = tagsWith(unescape(page(storeOf(frame("stash")))), "data-person");
+    expect(people.map((p) => p.value)).toEqual(["mentor"]);
     // A picture, never a control: no tab stop.
     for (const p of people) expect(p.tag).not.toContain(`tabindex="0"`);
-    expect(tagsWith(m, "data-gods")).toHaveLength(1);
+    expect(tagsWith(unescape(page(storeOf(frame("run-offer")))), "data-gods")).toHaveLength(1);
   });
 
   // First-timer 12: the card reward had no title, and the fight's coin came with no word.
@@ -263,16 +256,6 @@ describe("the pages between fights", () => {
     const draw = (model: Model) => words(wrap(store, createElement(client.views.reward, { model, send: () => undefined, box: box1024 })));
     expect(draw({ ...m, won: 15 })).toContain("Fight won +15");
     expect(draw({ ...m, won: null })).not.toContain("Fight won");
-  });
-
-  // Screen 10: the map's key showed one party's face beside Fight, and the act's map wore others it did not show.
-  it("show every party face the act's fights wear beside the key's Fight", () => {
-    const run = page(storeOf(frame("run")));
-    const at = run.indexOf('data-region="map-key"');
-    const key = tagsWith(run.slice(at), "data-glyph").map((t) => t.value).filter((g) => g.startsWith("face-"));
-    const onMap = new Set(tagsWith(run.slice(0, at), "data-glyph").map((t) => t.value).filter((g) => g.startsWith("face-")));
-    expect(key.length).toBeGreaterThan(1);
-    for (const f of key) expect(onMap.has(f), f).toBe(true);
   });
 });
 
@@ -438,7 +421,7 @@ describe("the replay of their turn", () => {
     const line = mechOf(o)!.line;
     expect(line.cards.length).toBe(5);
     const l = layoutFor(box1024, encounterOf(o)!);
-    const { shown, more } = chipsIn(l.line.w - countsW(line, true), lineChips(line, o));
+    const { shown, more } = rowIn({ from: l.line.x, to: l.hero.plate.w, most: l.line.x + l.line.w }, countsW(line, true), 0, lineChips(line, o));
     expect(more).toEqual([]);
     expect(shown.w).toBeGreaterThanOrEqual(34);
   });

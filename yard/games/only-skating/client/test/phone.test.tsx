@@ -11,7 +11,7 @@ import { createElement } from "react";
 import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
 import { gameForRun, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
@@ -22,10 +22,13 @@ import { FORMS, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { LIMITS, PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { FOES } from "../../content/keys.ts";
+import { FOES, STARTER } from "../../content/keys.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { CLOSER } from "../closer.tsx";
 import client from "../index.tsx";
+import { edit } from "../../test/helpers/fight.ts";
+import { spotFight } from "../../test/helpers/spots.ts";
+import { thingAt } from "../spot-board.tsx";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
 import { layerOf, zineGeometry } from "../grid.tsx";
@@ -329,12 +332,28 @@ describe("every page of a run on a phone", () => {
     }
   });
 
-  it("draws the line on a phone with each kind it has or a debt asks for, a tap's size", () => {
+  // Regression (2026-12-23): two Styles in play lay over the heat on Suet's pot and the button that tips it.
+  it("hangs the Styles in play clear of the number on Suet's pot, on every phone", () => {
+    const styles = ["muscle_memory", "ambidextrous"];
+    const state = edit(game, spotFight("a2-boss", {}, [...STARTER, ...styles]), (es) => {
+      const p = es.enc.piles, is = (u: CardUid): boolean => styles.includes(es.run.deck[u]!.card);
+      p.habits = [...p.hand.map((c) => c.uid), ...p.unseen].filter(is);
+      p.hand = p.hand.filter((c) => !is(c.uid));
+      p.unseen = p.unseen.filter((u) => !is(u));
+    });
+    for (const [w, h] of [[750, 340], [844, 390], [932, 430]] as const) {
+      const { html, store } = phoneMarkup(state, [w, h], null), l = phoneLayoutFor(store.getSnapshot().model as never, phoneBox(w, h))!;
+      const top = Number(/data-region="in-play"[^>]*?[;"]top:(\d+)px/.exec(html)?.[1]), high = Number(/data-region="in-play"[^>]*?[;"]height:(\d+)px/.exec(html)?.[1]);
+      expect(top + high, `${w}x${h}`).toBeLessThanOrEqual(thingAt(l, "a2-boss").at.y - 12);
+    }
+  });
+
+  it("draws the line on a phone with each kind it has, a tap's size", () => {
     const f = frames.find((x) => x.id === "line-counter")!;
     const { html, store } = phoneMarkup(f.save as GameState, [844, 390], null);
     const line = mechOf(pageObs(store.getSnapshot().model)!)!.line;
     expect(html).toContain('data-control="line"');
-    for (const k of KINDS) expect(drawn(html, { "data-bar-kind": k }), k).toBe(line.bar[k] > 0 || line.missing[k] > 0);
+    for (const k of KINDS) expect(drawn(html, { "data-bar-kind": k }), k).toBe(line.bar[k] > 0);
     // Each count of the line is a tap wide and high (its box, phone/line.tsx `cellLook`).
     const cells = [...html.matchAll(/<span[^>]*data-bar-kind="[a-z]+"[^>]*>/g)].map((m) => m[0]);
     for (const c of cells) {
@@ -373,7 +392,6 @@ describe("the act's page on a phone", () => {
           const size = zineSize(map, room);
           expect(size.w, `${f.id} at ${w}x${h}`).toBeGreaterThanOrEqual(room.w);
           expect(size.h, `${f.id} at ${w}x${h}`).toBeGreaterThanOrEqual(room.h);
-          // The page is drawn with its key apart, under its box (grid.tsx `MapKey`; T7 r5 fixer).
           expect(zineGeometry(map, size.w, size.h, game, true).stop, `${f.id} at ${w}x${h}${side > 0 ? " beside the offer" : ""}`).toBeGreaterThanOrEqual(PRESS);
         }
     }
@@ -398,21 +416,6 @@ describe("the act's page on a phone", () => {
     }
     expect(places).toBeGreaterThan(100);
     expect(short, "and there are places whose ways a box can't hold").toBeGreaterThan(0);
-  });
-
-  // T7 r5 integrator: the phone run stopped on the map read the key's four party faces as anchors of words at 20 by 20,
-  // under the press floor; on a phone they are pictures, and the key's words and each stop's say the rest.
-  it("anchors no words on the key's party faces, which are pictures on a phone", () => {
-    const f = frames.find((x) => x.id === "run")!;
-    const { html } = phoneMarkup(f.save as GameState, [844, 390], null);
-    const key = html.slice(html.indexOf('data-region="map-key"'));
-    expect(key.length).toBeGreaterThan(0);
-    const faces = [...key.matchAll(/<span([^>]*)><svg[^>]*data-glyph="face-[^"]+"/g)].map((m) => m[1]!);
-    expect(faces.length).toBeGreaterThan(0);
-    for (const attrs of faces) {
-      expect(attrs).toContain('aria-hidden="true"');
-      expect(attrs).not.toContain("data-tip");
-    }
   });
 
   it("draws the act's page in a box that scrolls both ways on the run page and in the map's drawer", () => {
@@ -462,7 +465,7 @@ describe("a hand card on a phone", () => {
     if (hand?.view !== "encounter") throw new Error("no fight");
     expect(html.match(/data-card-marks=""/g) ?? []).toHaveLength(hand.hand.length);
     expect(cardMarks({ type: "attack", card: "nose_grab" as never, tier: 0 })).toEqual([[{ glyph: kindGlyph("hands") }, { text: "+2" }], [{ glyph: "guard", text: "3" }]]);
-    expect(cardMarks({ type: "attack", card: "ollie" as never, tier: 0 })).toEqual([[{ glyph: "plain" }, { text: "+6" }]]);
+    expect(cardMarks({ type: "attack", card: "ollie" as never, tier: 0 })).toEqual([[{ text: "+6" }]]);
     expect(cardMarks({ type: "attack", card: "carve" as never, tier: 0 }).at(-1), "a card with more to it").toEqual([{ glyph: kindGlyph("spin") }, { text: "+3" }]);
     expect(cardMarks({ type: "attack", card: "five_forty" as never, tier: 0 }), "three of a kind").toEqual([[{ glyph: kindGlyph("spin") }, { text: "×3" }, { text: "+6" }]]);
   });
