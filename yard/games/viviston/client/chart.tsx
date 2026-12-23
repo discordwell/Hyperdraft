@@ -32,7 +32,7 @@ import { drawGround } from "./plot.ts";
 import { point } from "./point.ts";
 import { beginWords } from "./say.ts";
 import { hullOf, stopLine, stopName, whoOf } from "./stop.ts";
-import { CHART, STOPS, days } from "./words.ts";
+import { CHART, SAID, STOPS, days } from "./words.ts";
 
 /** How long she falls for each day, in ms. */
 export const DAY_MS = 330;
@@ -286,8 +286,8 @@ export function ChartPage(props: Props) {
     return s.id !== to?.id && Math.abs(p.x - x) < 100 + half && Math.abs(p.y - y) < 15 + half;
   }).length;
   const beside = [would, 0, 1, -1].reduce((best, side) => (hides(side) < hides(best) ? side : best));
-  // What the last thing done came to stands beside the name of the act; nothing is said where nothing was done (asked for so, 2026-12-23).
-  const told = local.says !== null && <p className="pl-says" style={l.phone ? { position: "absolute", left: 12, right: 12, top: l.bar + 2 } : undefined}>{local.says}</p>;
+  // Beside the name of the act stands what was left behind, and nothing else is said there (asked for so, 2026-12-23).
+  const told = local.behind > 0 && <p className="pl-says" style={l.phone ? { position: "absolute", left: 12, right: 12, top: l.bar + 2 } : undefined}>{SAID.behind(local.behind)}</p>;
   return (
     <Page {...props} at="chart" without="touch" preview={false} stand={{ ...here, w }}>
       <style>{CHART_CSS}</style>

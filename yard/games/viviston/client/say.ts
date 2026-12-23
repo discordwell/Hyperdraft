@@ -4,15 +4,13 @@ import { SIGNAL_NAMES } from "../content/names.ts";
 import { BEGIN_WORDS } from "../content/words.ts";
 import { tongue } from "../content/game.ts";
 import type { Observation } from "../rules/observe.ts";
-import type { Act, StopKind } from "../rules/types.ts";
 import { PEOPLE } from "../story/people.ts";
-import { SHE_SAYS, SHE_SAYS_IN } from "../story/said.ts";
 import type { Fact, Say } from "../story/seams.ts";
 import { ALSO, DELIVERED, ENDINGS, INSIDE, LAST, LAST_MEETING, PROVOST, SEAMS } from "../story/seams.ts";
 import type { Signal } from "../story/signals.ts";
 import { SIGNALS } from "../story/signals.ts";
 import type { PageEvent } from "./engine.ts";
-import { END, SAID } from "./words.ts";
+import { END } from "./words.ts";
 
 export const beginWords: Readonly<Record<string, string>> = BEGIN_WORDS;
 
@@ -31,15 +29,10 @@ export function signalWords(id: string, obs: Observation): { readonly name: stri
     choice(c) { const it = s.choices.find((x) => x.id === c); return it === undefined ? plain(c) : wentHome(obs) && it.without !== undefined ? it.without : it.label; },
   };
 }
-/** The one line after a choice, when it has one. */
-const thenOf = (signal: string, choice: string): string | null => (SIGNALS as Readonly<Record<string, Signal>>)[signal]?.choices.find((c) => c.id === choice)?.then ?? null;
-
 /** What somebody did before, and what is said as they come aboard. */
 export function personSays(id: string): { readonly was: string; readonly aboard: string; readonly look: string } | null {
   return (PEOPLE as Readonly<Record<string, { readonly was: string; readonly aboard: string; readonly look: string }>>)[id] ?? null;
 }
-
-type Moment = keyof typeof SHE_SAYS;
 
 /** The days of the shortest way through the act she is in. */
 function shortest(obs: Observation): number {
@@ -110,64 +103,5 @@ export function bledOf(events: readonly unknown[]): string {
   return n === 0 ? "" : END.bled(n, new Set(bled.flatMap((e) => (typeof e.rib === "number" ? [e.rib] : []))).size);
 }
 
-const AT_STOP: Readonly<Partial<Record<StopKind, Moment>>> = { quiet: "quietWater", port: "port", lifeboat: "lifeboat", graveyard: "graveyard" };
-type Gives = { readonly weighty: readonly Moment[]; readonly small: readonly Moment[] };
-/** What this step gives her to say: first what weighs, in its order, and then what may as well pass. */
-function moments(events: readonly PageEvent[], act: Act, now: Observation): Gives {
-  const of = <E extends PageEvent["e"]>(e: E): Extract<PageEvent, { e: E }>[] => events.filter((x): x is Extract<PageEvent, { e: E }> => x.e === e);
-  const boxes = of("containers");
-  const parts = of("part");
-  const dark = of("days").some((d) => d.lights > 0);
-  const homes = parts.filter((p) => p.what === "home").length;
-  const stop = of("stop").at(-1);
-  const fights = of("fightBegun").length > 0, wilf = wilfHere(now);
-  const at = stop === undefined ? undefined : AT_STOP[stop.kind];
-  return {
-    weighty: [
-      ...(boxes.some((b) => b.n < 0) && now.containers === 1 ? ["lastContainer" as const] : []),
-      ...(dark && now.lights === 0 ? ["lastLight" as const] : []),
-      ...(homes > 0 ? [now.tally.home <= homes ? ("wilfGoesHome" as const) : ("goesHome" as const)] : []),
-      ...(of("arm").length > 0 ? ["armGrown" as const] : []),
-      ...(boxes.some((b) => b.why === "overboard") ? ["overboard" as const] : []),
-      ...(parts.some((p) => p.what === "overboard") ? ["partOverboard" as const] : []),
-    ],
-    small: [
-      ...parts.flatMap((p): Moment[] => (p.what === "furthered" ? ["partFurther"] : p.what === "joined" ? [tongue.card(p.id, p.way).family === "taken" ? "partTaken" : "partGrown"] : [])),
-      ...(act.do === "eat" ? ["wreckEaten" as const] : act.do === "strip" ? ["wreckStripped" as const] : act.do === "heal" ? ["healed" as const] : act.do === "deal" && boxes.some((b) => b.why === "paid") ? ["bought" as const] : []),
-      ...(act.do === "nobody" && of("person").length > 0 ? ["lifeboatRefused" as const] : []),
-      ...(of("fightWon").length > 0 ? ["fightWon" as const] : []),
-      ...(fights ? ["fightBegins" as const, ...(wilf ? ["wilfFightBegins" as const] : [])] : []),
-      ...(at === undefined ? [] : [at]),
-      ...(dark ? ["lightOut" as const] : []),
-      // A signal has words of its own.
-      ...(stop !== undefined && stop.kind !== "signal" ? ["sailing" as const, ...(wilf ? ["wilfSailing" as const] : [])] : []),
-    ],
-  };
-}
-/** How often a small moment is not let pass. */
-const SPEAKS = 0.65;
-/** A number from 0 to 1 that is the same for the same step of the same run: an act taken back and done again says the same. */
-function chance(word: string, now: Observation, told: ReadonlySet<string>): number {
-  let h = 0x811c9dc5;
-  for (const c of `${word}|${now.act}|${now.day}|${now.blood}|${told.size}|${now.deck.map((x) => x.id).join()}|${now.chart.at}|${now.chart.stops[1]?.x}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
-  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
-  return ((h ^ (h >>> 13)) >>> 0) / 2 ** 32;
-}
-/** Her one line after a step: a choice's own, or one of the moment's that she has not said in this run, this act's before any act's. */
-export function answer(events: readonly PageEvent[], act: Act, now: Observation, before: Observation, told: ReadonlySet<string>): string | null {
-  const own = act.do === "choose" && "at" in before.page && before.page.at === "signal" ? thenOf(before.page.id, act.id) : null;
-  if (own !== null) return own;
-  // Containers she had and has not any more come before anything she might say of them.
-  const behind = events.find((e) => e.e === "behind");
-  if (behind?.e === "behind") return SAID.behind(behind.n);
-  const { weighty, small } = moments(events, act, now);
-  const from = Math.floor(chance("small", now, told) * small.length);
-  for (const m of [...weighty, ...(chance("pass", now, told) < SPEAKS ? [...small.slice(from), ...small.slice(0, from)] : [])]) {
-    for (const lines of [now.act === 2 || now.act === 3 ? (SHE_SAYS_IN[now.act][m] ?? []) : [], SHE_SAYS[m]]) {
-      const left = lines.filter((x) => !told.has(x));
-      const line = left[Math.floor(chance(m, now, told) * left.length)];
-      if (line !== undefined) return line;
-    }
-  }
-  return null;
-}
+/** Containers that found no rack in what was just done: the one thing that is told of it, for nothing shows it. */
+export const behindOf = (events: readonly PageEvent[]): number => events.reduce((n, e) => (e.e === "behind" ? n + e.n : n), 0);
