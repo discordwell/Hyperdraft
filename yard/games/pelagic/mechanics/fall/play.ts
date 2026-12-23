@@ -18,6 +18,7 @@ import { PULLEY, allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsM
 import type { Body, CardLine, CardRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
 import { CAST, costFree, costNow, pay, payProblem } from "./mana.ts";
+import { ownHears } from "./own.ts";
 import type { Named } from "./queue.ts";
 import { NOTHING_NAMED, THRICE, atOnce, firstId, happen, oneThing, tell } from "./queue.ts";
 import { castOnce } from "./run.ts";
@@ -503,6 +504,7 @@ function ink(es: EncSim, s: FallState, a: InkAct): void {
     toDiscard(es, card as CardUid);
   }
   const times = floorStatic(es, s, "ink_twice") > 0 ? 2 : 1;
+  ownHears(es, s, "inked", clouds.length * times);
   oneThing(es, s, () => {
     for (let i = 0; i < times; i++)
       for (const { card, colours } of clouds) {

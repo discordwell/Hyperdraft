@@ -149,7 +149,6 @@ const STRIKE = ruleCause("strike");
 export function setOut(es: EncSim, s: FallState, orders: readonly Order[]): ReadonlySet<string> {
   s.flags[ENDED] = 1;
   s.orders = [...ordersTaken(es, s, orders)];
-  ownHears(es, s, "feeds");
   const out = new Set<string>();
   eachOnce(s, () => ordered(s, "e"), (f) => {
     if (!fit(es, s, f)) return;

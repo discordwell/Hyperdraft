@@ -1,4 +1,5 @@
 import { alight, coat, line, oval, p, path, round, shape, stroke } from '../unknowns/kit.ts'
+import { moves, type Own, type Way } from '../alive.ts'
 import type { Act } from '../palette.ts'
 
 /** Those who clean at the cleaners' station. Each has its middle at 0, 0 and its mouth to the right. */
@@ -10,11 +11,6 @@ export const wrasse = () => shape('M-34 -24Q-2 -46 44 -22L30 -14H-26Z',coat('#3f
   path('M96 -1Q60 -8 20 -12Q-40 -20 -98 -21Q-93 0 -98 20Q-40 12 20 4Q60 1 96 1Z','#151a2c') + oval(66,-7,9,9,'#f6e58c') + oval(67,-7,5,5,'#151a2c') + oval(69,-9,2,2,p.foam) +
   shape('M22 6Q4 2 -8 20Q12 24 26 14Z',coat('#d6ecfa','#ffffff'),3)
 
-/** A cleaner shrimp, 200 long: red, with a white stripe down its back and long white feelers. */
-export function shrimp(act: Act) {
-  const body = alight('glass_shrimp',act,0,0,200,'#8e1626','#ff8f72')
-  return body + stroke('M22 -32Q-4 -42 -36 -28Q-62 -20 -82 -4',p.foam,9) + stroke('M28 -22Q66 -64 98 -34M30 -18Q78 -30 100 26',p.foam,5) + stroke('M28 -22Q66 -64 98 -34M30 -18Q78 -30 100 26',line(),1,.25)
-}
 /** The light on a tooth that is done. */
 export const shine = (x: number, y: number, r: number) => { const q = round(r*.16); return path(`M${x} ${y-r}Q${x+q} ${y-q} ${x+r} ${y}Q${x+q} ${y+q} ${x} ${y+r}Q${x-q} ${y+q} ${x-r} ${y}Q${x-q} ${y-q} ${x} ${y-r}Z`,p.foam) }
 /** A tooth `w` across at its root and `l` long, hanging from 0, 0; one not done yet is yellow, with weed grown on it. */
@@ -24,3 +20,30 @@ export function tooth(w: number, l: number, sharp: number, clean: boolean, seed:
   if (clean) return shape(d,coat('#efe9d2','#ffffff'),5) + stroke(`M${round(-s*.5)} 6L${round(-tip*.5+bend-2)} ${round(l*.62)}`,p.foam,6,.9)
   return shape(d,coat('#b3a261','#e4d79a'),5) + stroke(`M${round(-s*.7)} 4Q${round(-s*.2)} ${round(l*.34)} ${round(-s*.5)} ${round(l*.5)}M${round(s*.3)} 2Q${round(s*.7)} ${round(l*.2)} ${round(s*.3)} ${round(l*.36)}`,seed%2 ? '#6f8f3e' : '#5a7a4e',9,.85)
 }
+
+/** What of the wrasse its tail is, and what the rest: cut where the stripe is widest, one a little over the other. */
+const half = (id: string, x: number, w: number) => `<clipPath id="${id}"><path d="M${x} -70H${x+w}V70H${x}Z"/></clipPath><g clip-path="url(#${id})">${wrasse()}</g>`
+/** It darts at what it cleans twice and backs off, every so often. */
+const pecks = (ms: number, from: number): Way => ({ ms, from, ease: 'ease-in-out', steps: [{},{ at: .55, x: -5 },{ at: .74 },{ at: .78, x: 15 },{ at: .82, x: 3 },{ at: .86, x: 17 },{ at: .92, x: -3 },{}] })
+/** Never belly up, whichever way its mouth is. */
+const heading = (angle: number) => { const a = ((angle+180)%360+360)%360-180; return Math.abs(a) > 90 ? { angle: a > 0 ? a-180 : a+180, flip: true } : { angle: a, flip: false } }
+
+/** A wrasse at work, its mouth along `angle`. */
+export const wrasseAt = (x: number, y: number, k: number, angle: number, from = 0): Own => ({
+  own: 'wrasse', x: round(x), y: round(y), k, ...heading(angle),
+  pieces: [
+    moves(half('rear',-130,74),[-130,-60,76,120],pecks(3700,from),{ ms: 460, from, back: true, ease: 'ease-in-out', about: [-58,0], steps: [{ turn: -13 },{ turn: 13 }] }),
+    moves(half('fore',-60,170),[-62,-60,176,120],pecks(3700,from),{ ms: 460, from, back: true, ease: 'ease-in-out', about: [40,0], steps: [{ turn: 1.8 },{ turn: -1.8 }] }),
+  ],
+})
+const whiskers = 'M28 -22Q66 -64 98 -34M30 -18Q78 -30 100 26'
+/** A cleaner shrimp at work: it rocks on its legs, and its feelers go over what is before it. */
+export const shrimpAt = (act: Act, x: number, y: number, k: number, angle: number, flip = false, from = 0): Own => ({
+  own: 'shrimp', x: round(x), y: round(y), k, angle, flip,
+  pieces: [
+    moves(alight('glass_shrimp',act,0,0,200,'#8e1626','#ff8f72') + stroke('M22 -32Q-4 -42 -36 -28Q-62 -20 -82 -4',p.foam,9),[-130,-110,260,220],{ ms: 1700, from, back: true, ease: 'ease-in-out', about: [-10,40], steps: [{ turn: -2.5 },{ turn: 3 }] }),
+    moves(stroke(whiskers,p.foam,5) + stroke(whiskers,line(),1,.25),[10,-70,110,120],{ ms: 620, from, back: true, ease: 'ease-in-out', about: [28,-20], steps: [{ turn: -9 },{ turn: 11 }] }),
+  ],
+})
+/** A light that comes and goes on a tooth that is done. */
+export const shines = (x: number, y: number, r: number, from: number) => moves(shine(x,y,r),[round(x-r),round(y-r),2*r,2*r],{ ms: 4200, from, ease: 'ease-in-out', about: [round(x),round(y)], steps: [{},{ at: .5 },{ at: .62, size: .2, seen: 0 },{ at: .72, size: .2, seen: 0 },{ at: .8, size: 1.35, turn: 20 },{ at: .9 },{}] })
