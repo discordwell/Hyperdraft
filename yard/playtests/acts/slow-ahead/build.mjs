@@ -9,8 +9,8 @@ export async function open(folder) {
   const R = await load('grid/shadow/rules.mjs', 'start', 'step', 'over', 'legal', 'veiled', 'turned', 'minds', 'ROAD', 'NAMES', 'CAPTAIN_OF', 'FOES_OF')
   const { CARDS, FOES, PARTS, RULES } = await load('grid/shadow/core.mjs', 'CARDS', 'FOES', 'PARTS')
   const { player } = await load('grid/players/who.mjs', 'player'), { answer, captain } = await load('grid/players/captain.mjs', 'answer', 'captain'), { HURRY } = await load('grid/players/guess.mjs', 'HURRY')
-  const { road } = await load('run/road.mjs', 'road'), { sailor } = await load('run/sailor.mjs', 'sailor')
-  return { at, R, CARDS, FOES, PARTS, RULES, player, answer, captain, HURRY, road, sailor }
+  const { road } = await load('run/road.mjs', 'road'), { sailor } = await load('run/sailor.mjs', 'sailor'), { VALUES } = await load('grid/players/plans.mjs', 'VALUES')
+  return { at, R, CARDS, FOES, PARTS, RULES, player, answer, captain, HURRY, road, sailor, VALUES }
 }
 /** What lies in a hand and does nothing: what stands in a card's place when the card is taken away. */
 export const BLANK = 'jammed'

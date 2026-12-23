@@ -54,7 +54,7 @@ function choice(W, s, keys) {
 export function run(B, who, seed, { on = 'hard', acts = 3, book = true, turned = {} } = {}) {
   const { R } = B, W = B.road(R), sails = B.sailor(W, R, PLAYERS[who].plan), she = turned.she ?? mind(B, who), stops = [], choices = []; let s = W.start(seed, on)
   while (!s.end && s.act < acts) {
-    if (s.place !== 'fight') { let keys = sails.keys(s); if (turned.stop) keys = turned.stop(W, s, keys, sails) ?? keys; choices.push(choice(W, s, keys)); for (const key of keys) s = W.step(s, key).state; continue }
+    if (s.place !== 'fight') { let keys = sails.keys(s); if (turned.stop) keys = turned.stop(W, s, keys, sails) || keys; choices.push(choice(W, s, keys)); for (const key of keys) s = W.step(s, key).state; continue }
     const { kind } = W.stopAt(s), where = { act: s.act + 1, day: s.at, case: s.fighting, tier: kind }, match = { seed: s.match.seed, id: s.match.id, has: s.match.has }, { state, keys, ...f } = fight(B, s.fight, she, undefined, { book, where, choices: book })
     stops.push({ ...where, match, ...f, ...(book ? {} : { keys }) }); if (!state.over) return { player: who, seed, end: 'stalled', act: s.act + 1, stops, choices }
     s = W.stands(s, state, true)

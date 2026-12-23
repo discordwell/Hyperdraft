@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import { open } from './build.mjs'
 import { again, played } from './again.mjs'
+import { STOPS } from './others.mjs'
 import { run } from './play.mjs'
 
 export const read = (file) => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)] } catch { return [] } }) : [])
@@ -16,6 +17,6 @@ export async function pool(build, jobs, file, { workers = 6, until = Infinity, s
   }))); return read(file)
 }
 if (!isMainThread && workerData?.build) {
-  const B = await open(workerData.build), DO = { run: (j) => run(B, j.player, j.seed, { on: j.on, acts: j.acts, book: j.book ?? true }), again: (j) => again(B, j), played: (j) => played(B, j) }
+  const B = await open(workerData.build), DO = { run: (j) => run(B, j.player, j.seed, { on: j.on, acts: j.acts, book: j.book ?? true, turned: j.stop ? { stop: STOPS[j.stop](B) } : {} }), again: (j) => again(B, j), played: (j) => played(B, j) }
   parentPort.on('message', (j) => { const t = Date.now(); let r; try { r = DO[j.do](j) } catch (e) { r = { error: String(e?.stack ?? e).slice(0, 600) } } parentPort.postMessage({ key: j.key, ...r, seconds: +((Date.now() - t) / 1000).toFixed(1) }) }); parentPort.postMessage('ready')
 }
