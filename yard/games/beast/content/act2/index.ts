@@ -175,9 +175,9 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // for each card kept back for it. He stands where one of Lab Four's small things did until 2026-12-23, which asked nothing.
   { key: "a2_white_room", scene: "a2-white-room", kind: "middle", things: ["clerk", "white"], hardDoor: "specimen", people: [RUTH_BEHIND] },
   // The Quiet Room, who can hear him: what eats every sound eats it on its own side of the bars, and two of Lab Four's small
-  // things hide behind it, to be aimed at one by one while it is loose. Nobody stands at its door on Hard: with a third small thing
-  // there it cost 7 health more than Held.
-  { key: "a2_quiet_room", scene: "a2-quiet", kind: "middle", things: ["quiet", "specimen", "specimen"], hides: ["specimen"], people: [RUTH_BEHIND] },
+  // things hide behind it, to be aimed at one by one while it is loose. A clerk stands at its door on Hard: with a third small
+  // thing there it cost 7 health more than Held, and with nobody 5 less.
+  { key: "a2_quiet_room", scene: "a2-quiet", kind: "middle", things: ["quiet", "specimen", "specimen"], hardDoor: "clerk", hides: ["specimen"], people: [RUTH_BEHIND] },
   // The last guard post, one of three a run (2026-12-23): it was the control room's door in every run. What each asks:
   // The Control Room, four cards a turn: two of her guards side by side, each with his net, the Thing from the Bottom hiding
   // behind them. 2026-12-22: no third guard after them. On Hard the room ended 10 of the 53 runs that met it; on the same
