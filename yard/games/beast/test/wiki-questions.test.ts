@@ -455,7 +455,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       { setup: fight(fightId("monitor"), { Big: 1, G: 2 }, some(20, "Quiet", "wait_for_it")), script: [now(intent("Big", "Patrol 11")), end(), now(intent("Big", "Hall Pass 6")), end(), now(intent("Big", "Detention 14")), end(), now(intent("Big", "Patrol 11"))] },
       {
         setup: fight(room("a3_kennels"), { Dog: 1, D: 2 }, some(30, "Quiet", "wait_for_it")),
-        script: [now(intent("Dog", "Show Its Teeth 5")), end(), now(intent("Dog", "Snap 5x2")), end(), now(intent("Dog", "Lunge 11")), end(), now(intent("Dog", "Snap 5x2"))],
+        script: [now(intent("Dog", "Show Its Teeth 5")), end(), now(intent("Dog", "Snap 6x2")), end(), now(intent("Dog", "Lunge 11")), end(), now(intent("Dog", "Snap 6x2"))],
       },
     ],
     holds: () => {

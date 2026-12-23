@@ -482,7 +482,7 @@ const act2: Scene[] = [
   // six weeks (the wiki's entry). One desk is left. The cover is an out-of-the-way office on a floor of them.
   // 2026-12-19, A4 r1 (act two): the way in names the clerk its fight deals.
   find("a2-department", 2, 4, "No Such Department",
-    host("The sign on this door says Antimemetics Division. There's one clerk in here, and like everyone else on this floor, he's never heard of it.", { hint: { cover: "an out-of-the-way office on a floor of them" } }),
+    host("The sign on this door says Antimemetics Division. There's one clerk in here, and like everyone else on this floor, he's never heard of it. The rats have.", { hint: { cover: "an out-of-the-way office on a floor of them" } }),
     host("There's one desk, one coat on the hook, and a calendar with every sixth week ringed. I've shut the door."),
     { optional: { name: "See what's ringed for tonight", pays: [{ kind: "tip" }] } }),
   // 5.3: the one thing in this act his cheer does not undo. Nothing is left in the cage.
