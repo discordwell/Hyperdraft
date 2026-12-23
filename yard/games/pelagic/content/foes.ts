@@ -268,7 +268,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turned: { turns: [[light(7), heavy(9), light(3)], [heavy(12), light(5), light(3)], [light(7), heavy(11), light(4)]], frenzy: true } },
   "boss-2-b": { name: "Uncle Hugo", health: V?.hp ?? 100, how: "reach",
     own: { word: "clings", arms: 4, each: V?.each ?? 2, says: "An arm that reaches Maren holds on, squeezing harder until she inks." },
-    turns: V?.t === "b" ? [rested("Circle"), [light(5, "arm1"), light(4, "arm2")], hugs(5, 4, 9), hugs(5, 4, 10), hugs(6, 5, 11, 9), hugs(6, 5, 12, 10), hugs(7, 6, 13, 11)] : [rested("Circle"), [light(5, "arm1"), light(4, "arm2")], hugs(5, 4, 10), hugs(6, 5, 11, 9), hugs(6, 5, 12, 10), hugs(7, 6, 13, 11), hugs(7, 6, 14, 12)],
+    turns: V?.t === "c" ? [rested("Circle"), [light(6, "arm1")], hugs(6, 5, 10), hugs(6, 5, 11, 9), hugs(7, 6, 12, 10), hugs(7, 6, 13, 11), hugs(8, 7, 14, 12)] : V?.t === "b" ? [rested("Circle"), [light(5, "arm1"), light(4, "arm2")], hugs(5, 4, 9), hugs(5, 4, 10), hugs(6, 5, 11, 9), hugs(6, 5, 12, 10), hugs(7, 6, 13, 11)] : [rested("Circle"), [light(5, "arm1"), light(4, "arm2")], hugs(5, 4, 10), hugs(6, 5, 11, 9), hugs(6, 5, 12, 10), hugs(7, 6, 13, 11), hugs(7, 6, 14, 12)],
     frenzy: [hugs(8, 7, 14, 12)],
     turned: { turns: V?.r !== "h" && V?.r !== "g" ? [[light(7), heavy(10), light(3)], [heavy(12), light(5), light(3)], [light(7), heavy(11), light(4)]] : V?.r === "g" ? [[heavy(14), light(6)], [heavy(15), light(7)], [heavy(16), light(7)]] : [[light(9), heavy(11), light(5)], [heavy(13), light(7), light(5)], [light(9), heavy(12), light(6)]], frenzy: true } },
   // ---- Act 3, the Bottom
