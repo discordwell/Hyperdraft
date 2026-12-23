@@ -18,6 +18,8 @@ export type Timed = { readonly line: ScriptLine; readonly place: Place; readonly
 
 /** How long a line takes to read once. */
 const READS = { least: 300, letter: 24 } as const;
+/** A letter said aloud, ms. */
+const SAYS = 24;
 export const readsIn = (text: string): number => READS.least + READS.letter * text.length;
 
 /** The window comes up out of the lid, and goes back in; the verb stands alone this long; a letter of hers and one of the machine's; ENTER; a line it has typed stands on, and hers do. */
@@ -83,6 +85,10 @@ export function lettersAt(x: Timed, ms: number): number | null {
   const verb = verbOf(x.line).length;
   return ms < x.from ? verb : verb + Math.floor((x.line.text.length - verb) * ((ms - x.from) / (x.whole - x.from)));
 }
+
+/** Who is saying a line at `ms`, his mouth or hers open for as long as it takes to say, or null. */
+export const sayingAt = (lines: readonly Timed[], ms: number): "him" | "her" | null =>
+  lines.map((x) => (x.place !== "machine" && ms >= x.at && ms < x.at + SAYS * x.line.text.length ? x.place : null)).find((by) => by !== null) ?? null;
 
 /** How long the replay waits on line `i` of a turn's scene: until the next is said, and the last until it has been read. */
 export function sceneHold(turn: number, i: number): number {

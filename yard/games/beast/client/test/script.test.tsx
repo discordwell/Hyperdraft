@@ -10,7 +10,8 @@ import { AFTER_FIVE, CLOSING, FIGHT_TURNS, SCRIPT } from "../../content/act3/scr
 import { CAGE } from "../../mechanics/types.ts";
 import type { Timed } from "../script-lines.ts";
 import { lettersAt, linesAt, readsIn, sceneAt, sceneHold, timed } from "../script-lines.ts";
-import { ScriptAt, heardBetween, scriptBeats, scriptNow, scriptSpots } from "../script-stage.tsx";
+import { ScriptAt, heardBetween, scriptBeats, scriptSpots } from "../script-stage.tsx";
+import { scriptNow } from "../script-shots.ts";
 import type { CageTold, Model } from "../shape.tsx";
 import { lidOf } from "../skin/lid.ts";
 import { toldAfter } from "../slice.tsx";

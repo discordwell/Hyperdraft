@@ -7,35 +7,23 @@ import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Beat, Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { SCRIPT_SOUND } from "../audio/cues.ts";
-import { foeId } from "../content/act3/index.ts";
-import { CAGE } from "../mechanics/types.ts";
-import type { GateStage } from "../mechanics/types.ts";
 import { run } from "./door.tsx";
 import type { Timed } from "./script-lines.ts";
-import { TERMINAL, lettersAt, linesAt, sceneAt, sceneHold, timed, verbOf } from "./script-lines.ts";
+import { TERMINAL, lettersAt, linesAt, sayingAt, sceneAt, sceneHold, timed, verbOf } from "./script-lines.ts";
+import { AT_LAPTOP, scriptNow, scriptStill } from "./script-shots.ts";
+import type { Cut, ScriptNow } from "./script-shots.ts";
 import { showOnLid } from "./skin/lid.ts";
-import type { BeastObs, Model, ScriptHeard } from "./shape.tsx";
+import { says } from "./skin/saying.ts";
+import type { Model, ScriptHeard } from "./shape.tsx";
 import { HERO, thingFigure } from "./shape.tsx";
 import { FACES } from "./skin.tsx";
 import type { FightLayout, Stand } from "./table.tsx";
 import { INTENT_REACH, INTENT_ROOM } from "./table.tsx";
 
-/** Where the script stands on the page: the turn whose lines are on, and the line of a scene the replay waits on, or null. */
-export type ScriptNow = { readonly turn: number | null; readonly held: { readonly turn: number; readonly line: number } | null };
-
-/** The script as the page tells it now, or null off it. */
-export function scriptNow(m: Pick<Model, "obs" | "shown" | "told">): ScriptNow | null {
-  const o: BeastObs | null = m.shown ?? m.obs;
-  const cage = o !== null && o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: GateStage; readonly turn: number } } | undefined) : undefined;
-  const turn = cage?.gate?.stage === "script" ? cage.gate.turn : null;
-  const told = m.told?.script;
-  if (told === undefined) return turn === null ? null : { turn, held: null };
-  if (told.over !== true && told.line < sceneAt(told.turn).length) return { turn, held: { turn: told.turn, line: told.line } };
-  return { turn: told.turn, held: null };
-}
+/** What stands over the stage, while the camera is cut to a part of it: the lines alone are seen there (`ScriptStage`). */
+export const inCut = (cut: Cut | null): CSSProperties => (cut === null ? {} : { visibility: "hidden" });
 
 /** The beats of the script's `line`-th line of `turn`: a scene's hold the replay until it is read, and a press ends it; any other runs beside what follows. */
 export function scriptBeats(turn: number, line: number, still: boolean): readonly Beat[] {
@@ -185,6 +173,16 @@ export function ScriptAt(props: { readonly lines: readonly Timed[]; readonly ms:
   );
 }
 
+/** A line in its cut: alone, large, beside the face that says it. */
+export function LineIn(props: { readonly cut: Cut; readonly x: Timed; readonly ms: number; readonly px: number; readonly onPress: () => void }) {
+  const { line } = props.cut;
+  return (
+    <div className="col" style={{ position: "absolute", left: line.x, top: line.y, width: line.w, height: line.h, justifyContent: "center", alignItems: "flex-start" }}>
+      <Bubble x={props.x} ms={props.ms} px={props.px} from="left" onPress={props.onPress} />
+    </div>
+  );
+}
+
 /** What is heard between two moments of the lines, in order. */
 export function heardBetween(lines: readonly Timed[], from: number, to: number): readonly ScriptHeard[] {
   const passed = (at: number): boolean => from < at && at <= to;
@@ -211,14 +209,19 @@ function Running(props: { readonly lines: readonly Timed[]; readonly spots: Scri
   useLayoutEffect(() => {
     const end = Math.max(0, ...lines.map((x) => x.upto));
     let was = -1;
-    return run(store.clock, (real) => {
+    const stop = run(store.clock, (real) => {
       const now = real / rate + jump.current;
       for (const what of heardBetween(lines, was, now)) store.send({ kind: "local", msg: { t: "heard", what } });
       was = now;
       setMs(now);
+      says(sayingAt(lines, now));
       props.onAt(now);
       return now < end;
     });
+    return () => {
+      says(null);
+      stop();
+    };
     // Its lines are the ones it began with.
   }, [store]);
   const press = (): void => {
@@ -233,11 +236,8 @@ function Running(props: { readonly lines: readonly Timed[]; readonly spots: Scri
 /** A scene the replay waits on: its lines so far, whole. */
 const heldLines = (turn: number, line: number): readonly Timed[] => timed(sceneAt(turn)).slice(0, line + 1).map((x) => ({ ...x, upto: Infinity }));
 
-/** The laptop with Ruth at it, as the pack names it. */
-const AT_LAPTOP: string = foeId("terminal");
-
 /** The last room's lines over a fight's stage, as either form lays it out (`room`: what of it they may stand on); nothing in any other fight. */
-export function ScriptOver(props: { readonly m: Model; readonly l: Pick<FightLayout, "stands" | "things">; readonly things: readonly { readonly uid: unknown; readonly enemy: unknown }[]; readonly room: Rect; readonly phone?: boolean }) {
+export function ScriptOver(props: { readonly m: Model; readonly cut: Cut | null; readonly l: Pick<FightLayout, "stands" | "things">; readonly things: readonly { readonly uid: unknown; readonly enemy: unknown }[]; readonly room: Rect; readonly phone?: boolean }) {
   const now = scriptNow(props.m);
   if (now === null) return null;
   const { stands, things } = props.l;
@@ -248,19 +248,19 @@ export function ScriptOver(props: { readonly m: Model; readonly l: Pick<FightLay
     const s = t.stand === "loose" ? stands.get(t.figure) : undefined;
     return s === undefined || s === her ? [] : [{ x: s.intent.x - INTENT_REACH / 2, y: s.intent.y - INTENT_ROOM * (phone ? 0.8 : 1), w: INTENT_REACH, h: INTENT_ROOM }];
   });
-  return <ScriptStage now={now} spots={scriptSpots({ him: stands.get(HERO)!, her, room: props.room, clear, phone })} />;
+  return <ScriptStage now={now} cut={props.cut} big={phone ? 20 : 38} spots={scriptSpots({ him: stands.get(HERO)!, her, room: props.room, clear, phone })} />;
 }
 
-function ScriptStage(props: { readonly now: ScriptNow; readonly spots: ScriptSpots }) {
+function ScriptStage(props: { readonly now: ScriptNow; readonly cut: Cut | null; readonly big: number; readonly spots: ScriptSpots }) {
   const store = useStore();
   const { shell } = useSnap();
   const rate = speedFactor[shell.settings.speed];
-  const still = levelOf(shell.settings.motion) === "off" || rate === 0;
+  const still = scriptStill(shell.settings);
   const seen = useRef(new Set<number>());
   const { turn } = props.now;
   const held = still ? null : props.now.held;
   return (
-    <div data-region="script" data-script-turn={turn ?? undefined} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-live)" }}>
+    <div data-region="script" data-script-turn={turn ?? undefined} style={{ position: "absolute", inset: 0, visibility: "visible", pointerEvents: "none", zIndex: "var(--z-live)" }}>
       {turn !== null && (
         <div style={held === null ? undefined : { display: "none" }}>
           <Turn key={turn} turn={turn} seen={() => seen.current.has(turn)} still={still} rate={rate === 0 ? 1 : rate} spots={props.spots} />
@@ -268,7 +268,7 @@ function ScriptStage(props: { readonly now: ScriptNow; readonly spots: ScriptSpo
       )}
       {/* A press anywhere goes on from a scene, as it does from the hold it stands in. */}
       {held !== null && <div onPointerDown={() => store.send({ kind: "skip" })} style={{ position: "absolute", inset: 0, pointerEvents: "auto" }} />}
-      {held !== null && <Held key={`${held.turn}:${held.line}`} {...held} rate={rate} spots={props.spots} onSeen={() => seen.current.add(held.turn)} />}
+      {held !== null && <Held key={`${held.turn}:${held.line}`} {...held} rate={rate} cut={props.cut} big={props.big} spots={props.spots} onSeen={() => seen.current.add(held.turn)} />}
     </div>
   );
 }
@@ -290,21 +290,26 @@ function Turn(props: { readonly turn: number; readonly seen: () => boolean; read
 /** On the page for less, a scene's line has not been seen. */
 const READS_AT_ALL = 250;
 
-function Held(props: { readonly turn: number; readonly line: number; readonly rate: number; readonly spots: ScriptSpots; readonly onSeen: () => void }) {
+function Held(props: { readonly turn: number; readonly line: number; readonly rate: number; readonly cut: Cut | null; readonly big: number; readonly spots: ScriptSpots; readonly onSeen: () => void }) {
   const store = useStore();
   const [ms, setMs] = useState(0);
   const lines = heldLines(props.turn, props.line);
   const from = lines[props.line]!.at;
-  useLayoutEffect(
-    () =>
-      run(store.clock, (real) => {
-        setMs(real / props.rate);
-        // One run past in a hurry was never read: the turn it opens says it again.
-        if (real >= READS_AT_ALL) props.onSeen();
-        return true;
-      }),
-    [store],
-  );
+  useLayoutEffect(() => {
+    const stop = run(store.clock, (real) => {
+      setMs(real / props.rate);
+      says(sayingAt(lines.slice(props.line), from + real / props.rate));
+      // One run past in a hurry was never read: the turn it opens says it again.
+      if (real >= READS_AT_ALL) props.onSeen();
+      return true;
+    });
+    return () => {
+      says(null);
+      stop();
+    };
+  }, [store]);
   // A press goes on from it: the hold it stands in ends on one.
-  return <ScriptAt lines={lines} ms={from + ms} spots={props.spots} onPress={() => store.send({ kind: "skip" })} />;
+  const on = (): void => void store.send({ kind: "skip" });
+  if (props.cut !== null) return <LineIn cut={props.cut} x={lines[props.line]!} ms={from + ms} px={props.big} onPress={on} />;
+  return <ScriptAt lines={lines} ms={from + ms} spots={props.spots} onPress={on} />;
 }
