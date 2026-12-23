@@ -30,7 +30,7 @@ import { landPrice, ridePrice, thingPrice } from "./observe.ts";
 import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
-import { landCost, landCosts, spotBehind, spotLands, spotNow, spotOut, spotTurnEnds, targetNow } from "./spots.ts";
+import { landCost, landCosts, spotBehind, spotLands, spotNow, spotOut, spotOutSays, spotTurnEnds, targetNow } from "./spots.ts";
 import type { SpotRow } from "./spot-verbs.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -131,7 +131,7 @@ function problemOf(es: EncSim, payload: string): string | null {
       if (!standing(es, p.foe)) return `No foe ${p.foe} stands to land on.`;
       if (mustRide(es, s)) return RIDE_FIRST;
       if (isRising(es, s, p.foe)) return `${foeLabel(es, p.foe)} is getting up: you can land on it from your next turn.`;
-      if (spotOut(es, s, p.foe)) return `${foeLabel(es, p.foe)} is roped off this turn.`;
+      if (spotOut(es, s, p.foe)) return spotOutSays(es, s, p.foe) ?? `${foeLabel(es, p.foe)} is roped off this turn.`;
       if (spotBehind(es, s, p.foe)) return `They stand before ${foeLabel(es, p.foe)}: land on one of them, and it goes on through.`;
       const g = grabber(es, s);
       return g !== null && g !== p.foe ? `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.` : null;
@@ -333,7 +333,6 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // The spot's trick, if this was it, before what they were holding over her: it may be the end of the fight.
   const costs = mid?.all === true && thing === undefined ? landCosts(es, s, landing) : asked;
   spotLands(spot, thing === undefined ? { t: "land", foe: foe as number, landing } : { t: "thing", landing });
-  landCost(es, s, costs);
   // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
   s.landings += 1;
@@ -393,6 +392,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     fallen = up.filter((uid) => !standing(es, uid));
   }
   stamps(es, s, landing.deals, stamped);
+  // What the place asks comes last: a fight that anything the landing set off has won asks nothing.
+  if (es.enc.outcome === null) landCost(es, s, costs);
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */

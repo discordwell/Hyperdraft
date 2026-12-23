@@ -17,6 +17,7 @@
 // so in the bar's middle, never over the hand, and DONE takes the kicktail's place (L100).
 
 import { capitalize } from "../../../../packages/core/src/index.ts";
+import type { FoeTrait } from "../../../../packages/core/src/index.ts";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useState, useSyncExternalStore } from "react";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
@@ -46,13 +47,13 @@ import { Companion } from "../quits.tsx";
 import { spineFace } from "../hand-face.tsx";
 import { TurnedUp } from "../trace.tsx";
 import { LiftFlight } from "../lifted.tsx";
-import { PayFlight, SpotBoard, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "../spot-board.tsx";
+import { PayFlight, PaysHere, SpotBoard, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "../spot-board.tsx";
 import { FallenWords, FoePlate } from "../fallen.tsx";
 import { BlowMarks, LandingCount, chestIn } from "../sum.tsx";
-import { LINE_UID, LandMark, NextIn, SkateMark, Sticker, landRect, landings, lineFace, offWords, skateEnd, written } from "../line.tsx";
+import { LINE_UID, LandComes, LandMark, NextIn, SkateMark, Sticker, blockThen, landRect, landings, lineFace, offWords, skateEnd, written } from "../line.tsx";
 import type { N } from "../num.tsx";
 import { Num, WOULD_FRAMES, wouldPace } from "../num.tsx";
-import { endThen, fallsWith, useWould } from "../would.ts";
+import { costWith, endThen, fallsWith, landsWith, useWould } from "../would.ts";
 import { herOf, holdsPart, stampOf } from "../fight.tsx";
 import { HandStamp } from "../line.tsx";
 import type { FightLayout, Shape, SkateObs } from "../shape.tsx";
@@ -135,7 +136,7 @@ const intentW = (chips: number): number => chips * PHONE.tap + Math.max(0, chips
  * foe's stand on one plate and one press, which says them all: apart, nobody could tell whose chip was whose (the Last
  * Park, 2026-12-22).
  */
-function FoeIntent(props: { readonly figure: FigureId; readonly intent: Intent | null; readonly name: string; readonly foe: FightLayout["foes"][number]; readonly joined: boolean; readonly falls: boolean | null; readonly stopped: boolean; readonly owes: ReactNode }) {
+function FoeIntent(props: { readonly figure: FigureId; readonly intent: Intent | null; readonly name: string; readonly foe: FightLayout["foes"][number]; readonly joined: boolean; readonly falls: boolean | null; readonly stopped: boolean; readonly owes: ReactNode; readonly traits: readonly FoeTrait[] | undefined }) {
   const { intent, foe: f } = props;
   const chips = intent?.chips ?? [];
   const joined = props.joined && chips.length > 1;
@@ -145,6 +146,7 @@ function FoeIntent(props: { readonly figure: FigureId; readonly intent: Intent |
       <LosesTurn on={props.stopped} size={22}>
         <IntentRow figure={props.figure} intent={intent} u={PHONE.u} {...(joined ? { joined: tip } : {})} />
       </LosesTurn>
+      <PaysHere traits={props.traits} phone />
       <FallsMark falls={props.falls} size={18} />
       {props.owes}
     </span>
@@ -417,7 +419,7 @@ export function PhoneFight(props: Props) {
       <PhoneBar {...props} fight {...(choice === null ? {} : { middle: <ChoicePrompt choice={choice} /> })} />
       {crowd !== null && <ParkDark dark={darkOf(mech, enc.enemies)} rect={l.stage} />}
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none", boxSizing: "border-box", ...stageDropLook(stageLit, false) }} />
-      <Plate plate={heroPlate(o, enc, v, mech, o.gods, true)} name={game.words?.hero ?? "You"} rect={l.hero.plate} u={PHONE.u} style={{ ...OWN_LAYER, ...onFoot(l.hero.plate, box) }} />
+      <Plate plate={{ ...heroPlate(o, enc, v, mech, o.gods, true), ...blockThen(enc.block, would?.then.block) }} name={game.words?.hero ?? "You"} rect={l.hero.plate} u={PHONE.u} clear style={{ ...OWN_LAYER, ...onFoot(l.hero.plate, box) }} />
       {foes.map((e) => {
         const uid = e.uid as number;
         const f = l.foes.find((x) => x.uid === uid);
@@ -434,9 +436,9 @@ export function PhoneFight(props: Props) {
             <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} />}
             {/* What he meant to do is over on the frame that fells him. */}
-            {plate.hp > 0 && <FoeIntent figure={plate.figure} intent={intentOf(e, enc)} name={name(uid)} foe={f} joined={joined} falls={fallsWith(would, uid)} stopped={stopped.has(uid)} owes={mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} phone />} />}
-            <FootStack rect={f.plate} box={box} ring={mech !== null && notYet(mech.line) && m.shell.replayKind !== "other" ? <NotYet rect={phoneLandRect(f)} phone /> : end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} then={then === undefined ? undefined : then.then} rect={phoneLandRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} phone />}>
-              <FoePlate fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} plate={aimed} name={name(uid)} u={f.plate.w < NARROW_PLATE ? PHONE.u * 0.76 : PHONE.u} actionKey={k} style={{ ...OWN_LAYER, ...(ringed ? AIMED_LOOK : {}), minHeight: f.plate.h }} />
+            {plate.hp > 0 && <FoeIntent figure={plate.figure} intent={intentOf(e, enc)} name={name(uid)} foe={f} joined={joined} falls={fallsWith(would, uid)} stopped={stopped.has(uid)} traits={e.traits} owes={mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} phone />} />}
+            <FootStack rect={f.plate} box={box} ring={mech !== null && notYet(mech.line) && m.shell.replayKind !== "other" ? <NotYet rect={phoneLandRect(f)} phone /> : end === undefined && landsWith(would, `endTurn:land:${uid}`) !== null ? <LandComes then={landsWith(would, `endTurn:land:${uid}`)} rect={phoneLandRect(f)} foeHp={e.hp} hp={m.obs?.run.hp ?? null} phone /> : end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} then={then === undefined ? undefined : then.then} rect={phoneLandRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} phone />}>
+              <FoePlate fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} plate={aimed} name={name(uid)} u={f.plate.w < NARROW_PLATE ? PHONE.u * 0.76 : PHONE.u} clear actionKey={k} style={{ ...OWN_LAYER, ...(ringed ? AIMED_LOOK : {}), minHeight: f.plate.h }} />
             </FootStack>
             {skate !== null && skate.foe === uid && legal.has(skate.key) && m.shell.replayKind !== "other" && <SkateMark end={skate} at={f.land} topLeft={skateAt(l)} />}
           </div>
@@ -446,7 +448,7 @@ export function PhoneFight(props: Props) {
       {mech !== null && <PhoneLine line={mech.line} then={would?.then.line ?? null} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
       {/* The bar's middle is the choice's while one waits. */}
       {trick !== null && choice === null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} top={0} phone />}
-      {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, would?.then.spot)} paid={m.paid ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
+      {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, would?.then.spot)} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} phone />}
       {mech !== null && dealt && <NextIn line={mech.line} short style={{ left: NEXT_IN_X, top: PHONE.bar / 2, transform: "translateY(-50%)" }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} phone />}
@@ -495,7 +497,7 @@ export function PhoneFight(props: Props) {
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const feeds = choice === null && feedOf(m.legal, h.uid) !== null;
             const stamp = stampOf(h, mech, holdsPart(o, "locals_only"));
-            const full = plannedCost(mech?.line ?? null, h.uid, aim === h.uid);
+            const full = costWith(would, h.uid) ?? plannedCost(mech?.line ?? null, h.uid, aim === h.uid);
             const drawn = faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech));
             const face = (
               <>

@@ -79,20 +79,23 @@ ${intoRing}${OLD} { mask: radial-gradient(circle at var(--ring-x, var(--turn-x))
 /** The cards a won fight offers come in face down from the right once the page is there, and each is turned over; heard.ts lays their sounds at the same times. */
 const DEALT = { after: PACE.page, flip: 240 } as const;
 export const DEALS_MS = DEALT.after + DEALT.flip + PACE.flip + 2 * PACE.row;
+/** A card's back: a wheel, seen from its side. */
+const WHEEL = "radial-gradient(circle, var(--card-frame) 0 9px, transparent 10px 24px, var(--card-frame) 25px 28px, transparent 29px 60px, var(--card-frame) 61px 66px, transparent 67px)";
 const DEALS = 'html[data-deals] [data-region="reward"] > [data-zone="reward"] > button';
 const paced = (ms: number): string => `calc(var(--row) * ${(ms / PACE.row).toFixed(3)})`;
 const deals = `
 ${DEALS} { position: relative; animation: skate-dealt var(--flip) ${CURVE.ride} both, skate-turned var(--flip) linear; animation-delay: ${paced(DEALT.after)}, ${paced(DEALT.after + DEALT.flip)}; }
-${DEALS}::after { content: ""; position: absolute; inset: 0; border-radius: 14px; background: var(--back); border: 4px solid var(--card-frame); box-sizing: border-box; animation: skate-covers var(--flip) step-end both; animation-delay: ${paced(DEALT.after + DEALT.flip)}; }
+${DEALS}::after { content: ""; position: absolute; inset: 0; border-radius: 14px; background: ${WHEEL}, var(--back); border: 4px solid var(--card-frame); box-sizing: border-box; animation: skate-covers var(--flip) step-end both; animation-delay: ${paced(DEALT.after + DEALT.flip)}; }
 ${[2, 3, 4].map((n) => `${DEALS}:nth-child(${n}) { animation-delay: ${paced(DEALT.after + PACE.row * (n - 1))}, ${paced(DEALT.after + DEALT.flip + PACE.row * (n - 1))}; } ${DEALS}:nth-child(${n})::after { animation-delay: ${paced(DEALT.after + DEALT.flip + PACE.row * (n - 1))}; }`).join("\n")}
-@keyframes skate-dealt { from { translate: 60vw 0; } }
+@keyframes skate-dealt { from { translate: 100vw 0; } }
 @keyframes skate-turned { 50% { scale: 0 1.03; } }
 @keyframes skate-covers { 0% { visibility: visible; } 50%, 100% { visibility: hidden; } }
 `;
 
 /** A drawer rides in from the right and goes back there, over a page that stands. */
 const drawers = `
-html[data-turn-to^="drawer:"]${OLD}, html[data-turn-from^="drawer:"]${OLD} { animation: none; opacity: 0; }
+html[data-turn-to^="drawer:"]${OLD}, html[data-turn-from^="drawer:"]${OLD} { animation: skate-gone var(--turn-ms) both; }
+@keyframes skate-gone { from, to { opacity: 0; } }
 html[data-turn-to^="drawer:"] [role="dialog"][data-region^="drawer-"] { animation: skate-drawer var(--turn-ms) ${CURVE.ride} both; }
 html[data-turn-from^="drawer:"] [role="dialog"][data-region^="drawer-"] { view-transition-name: skate-drawer; }
 html[data-turn-from^="drawer:"]::view-transition-old(skate-drawer) { animation: skate-drawer var(--turn-ms) ease-in reverse both; }
@@ -108,7 +111,7 @@ ${drawers}
 @keyframes skate-rides-in { from { opacity: 0; translate: -48px 0; } }
 @keyframes skate-behind-her { from { mask-position: 100% 0; } to { mask-position: 0 0; } }
 ${behindHer} { mask: linear-gradient(to right, transparent 45%, black 55%) 0 0 / 220% 100% no-repeat; animation: skate-behind-her var(--turn-ms) linear both; }
-[data-leaves] > * { transition: translate var(--short) var(--ride-ease), opacity var(--short) linear; translate: -72px 0; opacity: 0; }
+[data-rides-out] > * { transition: translate var(--short) var(--ride-ease), opacity var(--short) linear; translate: -72px 0; opacity: 0; }
 ${words("title", "newRun", "title", "new-run", "> *")}
 ${words("newRun", "title", "new-run", "title", ":is(p, button)")}
 `;

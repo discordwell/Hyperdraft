@@ -1,7 +1,7 @@
 // What a spot can do and what its trick pays, for the rows of the table (spots1.ts, spots2.ts, spots3.ts): a row is data
 // and a few lines that say when, and these are its verbs. The table itself, and where the line asks it, is spots.ts.
 
-import type { ActionId, CardUid, EffectSource, EncSim, EnemyUid, FoeAttack, FoeTrait, RewardGrant, SizedAttack } from "../../../../packages/core/src/index.ts";
+import type { ActionId, CardUid, EffectSource, EncSim, EnemyId, EnemyUid, FoeAttack, FoeTrait, RewardGrant, SizedAttack } from "../../../../packages/core/src/index.ts";
 import { dealHit, defeatEnemies, emitMech, enemyByUid, gainGold, hesitate, resume } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
@@ -41,6 +41,9 @@ export type SpotHeard = { readonly ev: string; readonly n: number; readonly told
  * A boss's row names him (`boss`): the spot keeps its bonus by kind beside it, and when he is down it is over, whoever
  * stood with him goes home, and the landing that fells him says so.
  */
+/** The health of each time he still gets back up, the next one first, and of all of them in the fight together. */
+export type Rises = { readonly yet: readonly number[]; readonly whole: number };
+
 export type SpotRow = {
   readonly says: Says;
   readonly rule: Says;
@@ -89,8 +92,12 @@ export type SpotRow = {
   readonly quiet?: (at: SpotAt) => boolean;
   /** No landing can be named on him, nor run on to him. */
   readonly out?: (at: SpotAt, uid: number) => boolean;
+  /** Why, where it is not that he is roped off for the turn. */
+  readonly outSays?: (at: SpotAt, uid: number) => string;
   /** Others stand before him: she can't name him, but a landing on them runs on to him. */
   readonly behind?: (at: SpotAt, uid: number) => boolean;
+  /** Whom the place has get back up when he falls, whatever felled him, and no landing keeps him down. Null for one it has no say in. */
+  readonly rises?: (at: SpotAt, enemy: EnemyId) => Rises | null;
   /** One of them has made his move and still stands; `took`: the health it took off her. */
   readonly acted?: (at: SpotAt, uid: number, took: number) => void;
   /** The Block he puts up stays on him. */
@@ -187,6 +194,9 @@ const partName = (k: PartKey): string => `the ${k.split("_").map((w) => w.charAt
 /** A Privateer's licence in her bag: what each new one gives her as he comes in, and what stands on him. */
 export const LICENCE_PAYS = 15;
 export const LICENCE_TRAIT: FoeTrait = { id: "her_licence", name: "You have the licence", says: "He charges you nothing for riding." };
+
+/** On the Pay Wagon, for the men she has sent home before she met it: so many of those it calls never come for her. */
+export const homeTrait = (n: number): FoeTrait => ({ id: "sent_home", name: `${n} ${n === 1 ? "man" : "men"} fewer`, says: `You sent ${n === 1 ? "one" : numberWord(n)} of its men home. The first ${n === 1 ? "one it calls pulls" : `${numberWord(n)} it calls each pull`} a plate off it at once and ${n === 1 ? "goes" : "go"} home.`, n });
 
 /** Keeps a mark for the rest of the act. */
 export function mark(s: LineState, m: ActMark, n = 1): void {

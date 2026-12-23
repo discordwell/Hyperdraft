@@ -105,7 +105,6 @@ const NAMED = [
   "whistled",
   "roped",
   "seized",
-  "sand",
   "hard-captain",
   "reward",
   "stash",

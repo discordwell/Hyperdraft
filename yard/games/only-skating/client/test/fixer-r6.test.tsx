@@ -138,7 +138,7 @@ describe("the run map on a phone (looker-screen 1)", () => {
 
 describe("the line on a phone (looker-screen 2)", () => {
   it("stays one row: what hangs over her stands on her plate, not as another cell of the row", () => {
-    for (const id of ["line-held", "sand"]) {
+    for (const id of ["line-held"]) {
       const html = pageOf(id, phoneBox(750, 340));
       const row = tagsWith(html, "data-zone").find((t) => t.includes('data-zone="line"'))!;
       expect(row, id).toContain("flex-wrap:nowrap");

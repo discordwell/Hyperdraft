@@ -10,9 +10,11 @@
 // the place's own moments, and what a screen and the test player read of it. Nothing outside this file and the rows knows
 // what any one trick is.
 
-import type { ActionId, EncSim, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
+import type { ActionId, EncSim, EnemyId, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
 import { caseDef, emitMech, enemyByUid, gainGold } from "../../../../packages/core/src/index.ts";
-import { debtOf } from "../state.ts";
+import { debtOf, featsInput } from "../state.ts";
+import { settle } from "../feats.ts";
+import { barLanded, withFirst } from "./bar.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import type { CaseLine, Kind, Landing, LineCard, LineState, SpotDid, SpotDone, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
@@ -23,8 +25,8 @@ import { SPOTS3 } from "./spots3.ts";
 import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
-import type { Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { LICENCE_PAYS, LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, isHard, kindOf, moved, payOf, placeCostsHer, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
+import type { Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
+import { LICENCE_PAYS, LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
@@ -78,10 +80,19 @@ function here(es: EncSim, s: LineState): (SpotAt & { readonly row: SpotRow }) | 
   return row === null ? null : { es, s, now: now!, row };
 }
 
+/** Whether a landing leaves nobody: each of them falls to it or is a Bailiff who goes with the debt it pays, and nobody is still to come. */
+function leavesNobody(es: EncSim, s: LineState, landing: Landing): boolean {
+  if (landing.endsFight) return true;
+  if (landing.up.length > 0 || es.enc.waves.some((w) => w.came === 0)) return false;
+  const paid = new Set(settle({ ...featsInput(es, barLanded(es, s.bar)), first: withFirst(es) }).letGo.map((x) => x.debt));
+  const go = new Set((debtOf(es)?.standing ?? []).filter((b) => paid.has(b.debt)).map((b) => b.uid));
+  return es.enc.enemies.every((e) => landing.fells.includes(e.uid as number) || go.has(e.uid as number));
+}
+
 /** The health a landing costs her at the place, or null: nothing where it wins the fight. */
 export function landCosts(es: EncSim, s: LineState, landing: Landing): SpotBlow | null {
   const at = here(es, s);
-  const blow = landing.endsFight ? null : (at?.row.landCosts?.(at, landing) ?? null);
+  const blow = leavesNobody(es, s, landing) ? null : (at?.row.landCosts?.(at, landing) ?? null);
   return blow === null || blow.n <= 0 ? null : blow;
 }
 /** The place takes it. */
@@ -265,10 +276,20 @@ export const spotOut = (es: EncSim, s: LineState, uid: number): boolean => {
   const at = openAt(es, s);
   return at?.row.out?.(at, uid) === true;
 };
+export const spotOutSays = (es: EncSim, s: LineState, uid: number): string | null => {
+  const at = openAt(es, s);
+  return at?.row.outSays?.(at, uid) ?? null;
+};
 /** Whether others stand before him, so that only a landing on them gets to him. */
 export const spotBehind = (es: EncSim, s: LineState, uid: number): boolean => {
   const at = openAt(es, s);
   return at?.row.behind?.(at, uid) === true;
+};
+
+/** What the place has him get back up with when he falls; null where it has no say. */
+export const spotRises = (es: EncSim, s: LineState, enemy: EnemyId): Rises | null => {
+  const at = openAt(es, s);
+  return at?.row.rises?.(at, enemy) ?? null;
 };
 
 /** The one a boss's fight is about, while he stands: the fight is over when he is down. */
@@ -320,6 +341,8 @@ export const spotAttack = (es: EncSim, s: LineState, uid: EnemyUid, as: FoeAttac
 export function spotTraits(es: EncSim, s: LineState, uid: EnemyUid): readonly FoeTrait[] {
   const at = openAt(es, s);
   const own = at?.row.stands?.(at, uid as number) ?? [];
+  const men = holdsMark(s, "home");
+  if (men > 0 && kindOf(es, "pay_wagon").includes(uid as number)) return [...own, homeTrait(men)];
   return holdsMark(s, "licence") > 0 && kindOf(es, "privateer").includes(uid as number) ? [...own, LICENCE_TRAIT] : own;
 }
 

@@ -99,7 +99,10 @@ each. To her energy: nobody. Most of what the foes of Acts 2 and 3 do punishes r
 
 **A foe's answer has to be his first move.** The three were first given theirs as a second or a third move, and in 56 fights of
 Act 3 not one was made in time to change anything; in 42 of Act 2, three were. Whoever is still up at the end of her first turn
-makes one move, and most fights end on the next.
+makes one move, and most fights end on the next. On the first move they are met, and still weigh little: over the same boards,
+foes of Act 2's three rooms with a Privateer made 0.95 moves a fight before and 1.10 after, a fight took 2.93 turns and then
+3.05, and cost 8.3 health and then 7.9 (good to about ±0.5); in Act 3's four rooms with a Critic or a Framer 0.59 moves before
+and after. All were won. A word on a move is worth no more than the moves that are made.
 
 ## Eight changes, the weightiest first
 
