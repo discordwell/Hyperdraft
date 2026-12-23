@@ -706,6 +706,8 @@ describe("his dare", () => {
     }
     expect(daresAt({ heroPlate: { x: 0, y: 100, w: 200, h: 34 }, dares: { x: 0, y: 30, w: 200, h: 30 } }, 1, 1).y).toBe(30);
     expect(daresAt({ heroPlate: { x: 0, y: 100, w: 200, h: 34 }, dares: { x: 0, y: 30, w: 200, h: 30 } }, 0, 2).y).toBe(30);
+    // A third lifts them by a row: it stood on his health.
+    expect(daresAt({ heroPlate: { x: 0, y: 100, w: 200, h: 34 }, dares: { x: 0, y: 30, w: 200, h: 30 } }, 0, 3).y).toBe(0);
   });
 });
 

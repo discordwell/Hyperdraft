@@ -391,9 +391,9 @@ export type CageTold = {
   /**
    * The dares judged since the step began, in the order the dare told them (`won`, `lost`): the page marks its open dares
    * so as they are judged, the fight's last door's among them. Regression (T7 r10 p1, looker-rules 7, 2026-12-15): a dare
-   * met by the door that ended the fight paid on the reward page with no word that it was won.
+   * met by the door that ended the fight paid on the reward page with no word that it was won. `n`: what it paid or cost.
    */
-  readonly dares?: readonly ("won" | "lost")[];
+  readonly dares?: readonly DareTold[];
   /**
    * The bars a door told since the step began took, once a door has shut on the cage (absent: none has). The door shuts
    * on everything in the cage and its cell takes the bars, so the plate draws the cage emptied. Regression (G2 r2 p0, the
@@ -936,8 +936,11 @@ export type EndsProps = { readonly ends: readonly EndOffer[]; readonly free: num
 /** The counts by his plate that a card brings (2.9): Hype once a card names it, the big noise on the speaker, the Stick of Chalk. */
 export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null; readonly held?: number | undefined };
 
+/** A dare the replay has told judged: won and what it paid, or lost and its forfeit. */
+export type DareTold = { readonly now: "won" | "lost"; readonly n: number };
+
 /** The open dares and the forfeits due, as chips by his plate (6): the bet, the forfeit, the pay. */
-export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly number[]; readonly box: Rect; readonly told?: readonly ("won" | "lost")[] };
+export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly number[]; readonly box: Rect; readonly told?: readonly DareTold[] };
 
 // ---- the look's drawn parts (art.tsx) -----------------------------------------------------------------------------------
 

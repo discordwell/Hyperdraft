@@ -57,8 +57,8 @@ import { glyphs } from "./glyphs.tsx";
 import { Leaving } from "./one-hand.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
 import { ENDS_UNDER, countedWhy, statusLine } from "./table.tsx";
-import { filled, rising, useRises } from "./door.tsx";
-import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
+import { filled, rising, useMoves, useRises } from "./door.tsx";
+import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareTold, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
 import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 import { SEAT } from "./shares.ts";
@@ -1472,13 +1472,40 @@ export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = nu
 
 const DARE_CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", minHeight: 24, boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", fontSize: 15, whiteSpace: "nowrap", flex: "none" };
 
-function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly mat: DareView["mat"] }) {
+/** A dare's end, on its chip, as its sound is heard. */
+const DARE_ENDS = { ms: 240, frames: "@keyframes beast-struck { from { transform: rotate(-5deg) scaleX(0); } } @keyframes beast-dare-paid { from { transform: scale(1.35); } }" } as const;
+
+/**
+ * The chip of a dare the replay has told judged (coordinator, 2026-12-23: "A dare that is lost is struck through or falls
+ * off as its sound is heard, a dare that is won is seen paid."): a lost one is struck through, a won one is filled with his
+ * chalk and says what it paid. Its words keep their place under the pay, so the chips beside it stand still.
+ */
+function DareEnds(props: { readonly now: "won" | "lost"; readonly pays: number }) {
+  const moves = useMoves();
+  const anim = (name: string): CSSProperties => (moves ? { animation: `${name} ${DARE_ENDS.ms}ms ease-out backwards` } : {});
+  return (
+    <>
+      {moves && <style>{DARE_ENDS.frames}</style>}
+      {props.now === "lost" ? (
+        <span data-struck="" style={{ position: "absolute", left: -3, right: -3, top: "calc(50% - 1.5px)", height: 3, borderRadius: 2, background: "currentColor", transform: "rotate(-5deg)", transformOrigin: "left", ...anim("beast-struck") }} />
+      ) : (
+        <span data-paid-dare="" style={{ position: "absolute", inset: -1.5, display: "flex", alignItems: "center", justifyContent: "center", gap: 3, borderRadius: 12, background: HIS, color: "var(--paper)", ...anim("beast-dare-paid") }}>
+          <Glyph name="shut" size={16} />
+          <Glyph name="prize" size={14} />
+          <span>+{props.pays}</span>
+        </span>
+      )}
+    </>
+  );
+}
+
+function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly mat: DareView["mat"]; /** The replay has told it judged. */ readonly told: boolean }) {
   const d = props.d;
   const w = dareWords(d, props.mat);
   const tip = useTip(w);
   const lost = d.now === "lost";
   return (
-    <span {...tip} {...CLEAR} data-thing="t:dare" data-dare={String(props.i)} data-dare-now={d.now} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...DARE_CHIP, ...(lost ? WARN : {}), border: `1.5px ${d.now === "open" ? "dashed" : "solid"} ${d.now === "won" ? HIS : "var(--chip-frame)"}` }}>
+    <span {...tip} {...CLEAR} data-thing="t:dare" data-dare={String(props.i)} data-dare-now={d.now} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...DARE_CHIP, ...(lost ? WARN : {}), ...(props.told ? { position: "relative" } : {}), border: `1.5px ${d.now === "open" ? "dashed" : "solid"} ${d.now === "won" ? HIS : "var(--chip-frame)"}` }}>
       <Glyph name={d.now === "won" ? "shut" : "dare"} size={16} />
       {d.tight === true && "≤"}
       {d.clean === undefined ? <span data-value-of={VALUE.dareBet(props.i)}>{d.bet}</span> : <Glyph name="exact" size={14} />}
@@ -1493,6 +1520,7 @@ function DareChip(props: { readonly i: number; readonly d: DareView["open"][numb
           <span data-dare-ahead="">{d.ahead}</span>
         </>
       )}
+      {props.told && d.now !== "open" && <DareEnds now={d.now} pays={d.pays} />}
     </span>
   );
 }
@@ -1524,12 +1552,15 @@ function ForfeitChip(props: { readonly n: number; readonly owed: boolean; readon
 }
 
 /**
- * The open dares as the replay has judged them so far (`CageTold.dares`, in the order the dare told them): each still
- * open takes the next judgement, so a dare met by the door that ends the fight is drawn met before the page cuts.
+ * The open dares as the replay has judged them so far (`CageTold.dares`), so a dare met by the door that ends the fight is
+ * drawn met before the page cuts. The dare tells them in the order it holds them, those a door of his own judged in the
+ * turn among them, and those stand first: the first told is the first here.
  */
-export function judgedSoFar(open: DareView["open"], told: readonly ("won" | "lost")[]): DareView["open"] {
-  let k = 0;
-  return open.map((d) => (d.now !== "open" || k >= told.length ? d : { ...d, now: told[k++]! }));
+export function judgedSoFar(open: DareView["open"], told: readonly DareTold[]): DareView["open"] {
+  return open.map((d, i) => {
+    const t = told[i];
+    return t === undefined ? d : { ...d, now: t.now, ...(t.now === "won" ? { pays: t.n } : {}) };
+  });
 }
 
 /**
@@ -1541,11 +1572,12 @@ export function DareChips(props: DareChipsProps) {
   const arrived = useArrived(HERO);
   const v = props.dare;
   if (v.open.length + v.due.length + props.owed.length === 0 && v.ahead === undefined) return null;
-  const open = judgedSoFar(v.open, props.told ?? []);
+  const told = props.told ?? [];
+  const open = judgedSoFar(v.open, told);
   return (
     <div data-region="dares" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "flex-start", alignContent: "flex-start", gap: 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       {open.map((d, i) => (
-        <DareChip key={`o${i}`} i={i} d={d} mat={v.mat} />
+        <DareChip key={`o${i}`} i={i} d={d} mat={v.mat} told={i < told.length} />
       ))}
       {v.due.map((n, i) => (
         <ForfeitChip key={`d${i}`} n={n} owed={false} mat={v.mat} />
