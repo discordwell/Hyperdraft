@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
+import { passed } from "../client/road.ts";
 import { pilot, play } from "../players/run.ts";
 import { book, run } from "../content/index.ts";
 import { KINDS } from "../content/foes.ts";
@@ -57,6 +58,12 @@ describe("a run", () => {
         expect(now.lights).toBeGreaterThanOrEqual(0);
       }, begin(seed, seed % 2 ? "hard" : "regular"));
       expect(quick.ended(s)).toBe("won");
+      // The last page draws the way she came: every stop of all the acts, in order.
+      const { road } = quick.observe(s);
+      expect(road.map((x) => x.act)).toEqual(road.map((x) => x.act).toSorted((a, b) => a - b));
+      for (const [kind, n] of Object.entries(s.tally.stops)) expect(road.filter((x) => x.kind === kind)).toHaveLength(n);
+      const lies = passed(road, 3, true).map((x) => x.at);
+      expect(lies.every((x, i) => x > (lies[i - 1] ?? 0)) && lies.at(-1) === 1).toBe(true);
     }
   });
 

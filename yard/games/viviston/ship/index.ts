@@ -9,7 +9,8 @@ import { yard } from './yard.ts';
 import type { Soup, V3 } from './sculpt.ts';
 import { clamp, rng } from './sculpt.ts';
 import { ARMS, WOUNDS, WOUND_PHI } from './body.ts';
-import { grains, noTiles, tiles } from './grain.ts';
+import { grains, grinding, noTiles, tiles } from './grain.ts';
+import { breath } from './slices.ts';
 import { crateShape, dishes, drops, letters, looks } from './look.ts';
 import type { Looks, Shared } from './look.ts';
 import type { Origin, Part } from './part.ts';
@@ -116,8 +117,20 @@ function join(patches: readonly Patch[], soup: Soup): { g: THREE.BufferGeometry;
   return { g, tris: m / 3 };
 }
 
+/** A canvas that the graphics card already has a hold of, for the next one of her. */
+let spare: HTMLCanvasElement | null = null;
+/** What can be made of her before she is asked for, piece by piece. */
+export function* preparing(): Generator<void, void> {
+  yield* grinding(); yield;
+  if (spare !== null) return;
+  // Asked for as three asks for it: it takes what is there.
+  const canvas = document.createElement('canvas');
+  if (canvas.getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false }) !== null) spare = canvas;
+}
+
 export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options = {}): Ship {
-  const own = !(host instanceof HTMLCanvasElement), canvas = own ? document.createElement('canvas') : host;
+  const own = !(host instanceof HTMLCanvasElement), canvas = own ? (spare ?? document.createElement('canvas')) : host;
+  if (own) spare = null;
   if (own) { canvas.style.cssText = 'display:block;width:100%;height:100%'; host.appendChild(canvas); }
   const high = (opts.quality ?? 'high') === 'high', seed = opts.seed ?? 1, H = high ? 0.055 : 0.078;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -441,7 +454,15 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     const lit = new THREE.Scene(), cast = new THREE.Scene();
     lit.add(h.group, sore, discs); cast.add(h.shade);
     await Promise.all([renderer.compileAsync(lit, cam), renderer.compileAsync(cast, sun)]);
-    lit.clear(); cast.clear();
+    // Then each is drawn once by itself, very small: the rest of the making is done at a first drawing, and all at once it held the page up again (2026-12-23).
+    const tiny = new THREE.WebGLRenderTarget(4, 4), one = new THREE.Scene();
+    for (const [from, eye] of [[h.group, cam], [sore, cam], [h.shade, sun]] as const) for (const o of [...from.children]) {
+      await breath();
+      if (gone) break;
+      one.add(o); renderer.setRenderTarget(tiny); renderer.render(one, eye); renderer.setRenderTarget(null); from.add(o);
+    }
+    tiny.dispose(); lit.clear(); cast.clear();
+    await breath();
   }
   function show(h: Hull, next: Part[]): void {
     for (const p of next) if (!lives.has(p.id)) lives.set(p.id, { age: HEALED, long: 1.6, flies: false, seated: true, lit: p.lit ?? 0, litNow: 0, hurt: p.hurt ?? 0, flash: 0, push: new THREE.Vector3(), roll: 0, whole: 0, hold: new THREE.Vector3(), shut: 0 });

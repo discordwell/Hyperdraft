@@ -5,7 +5,7 @@ import type { Fought } from "../engine.ts";
 import type { BoardProps } from "../fight.tsx";
 import { boxPart } from "../her.ts";
 import { SLOTS } from "../racks.ts";
-import { her, placeOf } from "../her-layer.tsx";
+import { bear, her, placeOf } from "../her-layer.tsx";
 import { painted } from "../art.ts";
 import { body } from "../ship.ts";
 import { sound } from "../sound/mouth.ts";
@@ -48,8 +48,8 @@ export function Board(p: BoardProps & Rest) {
   }, []);
   // Her own arms hang under her while she fights with these; she has them back, and is whole, on every other page; where she lies dead, `Her` opens her wounds again at once.
   useEffect(() => {
-    void her()?.tell({ hang: false });
-    return () => { void her()?.tell({ hang: true, wounds: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 } }); sound.blood(null); sound.open(0); sound.creeps(null); };
+    bear({ hang: false });
+    return () => { bear({ hang: true, wounds: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 } }); sound.blood(null); sound.open(0); sound.creeps(null); };
   }, []);
   useLayoutEffect(() => {
     // The lesson's box hangs lower than the bar it lies on: the ships stand under it, and no word goes behind it (asked for so by the lead, 2026-12-23).
@@ -64,7 +64,7 @@ export function Board(p: BoardProps & Rest) {
     heard.knows(see);
     up.current?.show({ see, next: p.next as Fight | null, played: played === null ? null : { n: played.n, key: played.step.key, events: played.step.events as readonly Ev[] }, clock: p.clock, legal: p.legal } satisfies Shown);
   }, [p.see, p.next, p.played, p.legal]);
-  useEffect(() => { void her()?.tell({ wounds: { ...see.wounds.map((w) => gape(w.n)) } }); }, [open]);
+  useEffect(() => { bear({ wounds: { ...see.wounds.map((w) => gape(w.n)) } }); }, [open]);
   useEffect(() => sound.blood(see.blood / see.max), [see.blood]);
   // What bleeds, and no hand is on it.
   const free = see.wounds.reduce((n, w, rib) => n + (handsOn(see, `w${rib}`).length > 0 ? 0 : w.n), 0);
