@@ -31,7 +31,7 @@ Thirty-two ordinary fights out of whole runs, eight from each of four moments (t
 | **Loophole** | They start closing in 2 turns late. | They start closing in 2 turns late. Bailiffs start hitting a turn late. | 31%, now 34% | 0.5, now 0.8 |
 | **Night Wheels** | After you ride on, draw 3 more cards next turn. | Draw 3 more cards on the first turn of a fight, and after every ride. | 34%, now 100% | 3.7, now 10.5 |
 | **Pit Pass** | When they close in, every foe takes four times the hit. | When a foe hits you, it takes 4. When they close in, every foe takes four times the hit. | 34%, now 97% | 3.1, now 2.9 |
-| **Sawdust** | When you lose a symbol from the bar, +8 to the line. | When you lose a symbol from the bar, +8 to the line. When you land, your next line starts with 3 points for each symbol on the bar. | 34%, now 97% | 4.6, now 10.3 |
+| **Sawdust** | When you lose a symbol from the bar, +8 to the line. | When you lose a symbol from the bar, +8 to the line. When you land, your next line starts with 2 points for each symbol on the bar. | 34%, now 97% | 4.6, now 10.6 |
 | **Folded Deck** | When you ride on, nothing comes off the bar, and what you have most of gets one more. | When you ride on, nothing comes off the bar, and what you have most of gets one more. When you land, one of it stays. | 38%, now 97% | 2.9, now 4.0 |
 | **The Strongbox** | Every landing deals 1 more for each 2 coin you hold over 150. | The landing that wins a fight pays 15 coin. Every landing deals 1 more for each 2 coin you hold over 150. | 38%, now 100% | 10.8, now 10.8 |
 | **Heavy Wheels** | Your tricks with a printed cost of 2 or more have 15 more points. | Your tricks have 2 more points, or 15 more if their printed cost is 2 or more. | 38%, now 100% | 5.9, now 14.6 |
@@ -42,6 +42,7 @@ Thirty-two ordinary fights out of whole runs, eight from each of four moments (t
 | **Razor Tail** | Your plain cards cost 0 and Snap. | Your plain cards cost 0 and Snap. On the first turn of a fight your other cards cost 1 less. | 53%, now 100% | 3.6, now 9.3 |
 | **Locals Only** | Your plain cards are tricks of this spot's kind. | Your plain cards are tricks of this spot's kind, and every trick of that kind has 5 more points. | 53%, now 91% | 5.9, now 8.5 |
 | **Training Wheels** | You can't wipe out. Your multiplier stops at 4, plus 5 for each ride on this line. | You can't wipe out, and each ride on this line adds 1 to your multiplier. It stops at 6, plus 5 for each ride. | 59%, now 41% | -9.4, now -3.9 |
+| **Finders Keepers** | Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight, and it goes off once more for each turn it waited. | It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited. | 97%, now 97% | 10.6, now 10.6 |
 | **Cargo Shorts** | The cards left in your hand stay there. Draw 1 fewer each turn. | The cards left in your hand stay there. Draw 3 more on the first turn of a fight, and 1 fewer on every other. | 100%, now 100% | -5.4, now 12.1 |
 
 Four of these read lower than they are:
@@ -58,7 +59,7 @@ The same fights against foes of twice their health, by a player who rides on unt
 |---|---|---|
 | The Provost's Whistle | 66%, now 100% | 15.0, now 30.7 |
 | Swellbow | 59%, now 100% | 13.1, now 20.0 |
-| Sawdust | 97%, now 97% | 4.9, now 11.2 |
+| Sawdust | 97%, now 97% | 4.9, now 13.1 |
 | Bald Grip Tape | 91%, now 100% | 3.9, now 9.1 |
 | Folded Deck | 100%, now 100% | 7.1, now 8.5 |
 | Training Wheels | 69%, now 69% | 5.4, now 7.9 |
@@ -80,7 +81,6 @@ A part that does nothing reads 5 in this table, and all of it is good to about �
 | Blood In | 100% | 11.0 |
 | Bolts | 97% | 10.8 |
 | Kicker | 97% | 10.8 |
-| Finders Keepers | 97% | 10.6 |
 | Sponsor's Sticker | 100% | 10.3 |
 | Again | 69% | 10.0 |
 | Wood Chipper | 97% | 9.6 |
@@ -137,11 +137,11 @@ These fights are against foes with about a boss's health for the time (three tim
 | 2. **Flat Bar** + Impossible | 33 | -4, 6 | 27 ± 7 | any boss, end of Act 1 at the soonest | a rare card |
 | 3. **Flat Bar** + 900 | 26 | -4, -5 | 26 ± 8 | any boss, end of Act 1 at the soonest | a rare card |
 | 4. **Blood Tape** + Triple Flip | 41 | 18, -7 | 23 ± 4 | any boss, end of Act 1 at the soonest | a rare card |
-| 5. **Sawdust** + Powerslide | 28, now 34 | 7, -3, now 27, -3 | 21 ± 5, now 7 | a shop or a hard fight, **from Act 2 on** | a common card |
+| 5. **Sawdust** + Powerslide | 28, now 31 | 7, -3, now 21, -3 | 21 ± 5, now 11 | a shop or a hard fight, **from Act 2 on** | a common card |
 | 6. **Pro Model** + Too Easy | 28 | 5, 5 | 18 ± 4 | a shop or a hard fight, **from Act 2 on** | a rare card |
 | 7. **Wood Chipper** + 900 | 41 | 25, -5 | 17 ± 7 | the first Stash | a rare card |
-| 8. **Sawdust** + Push | 22, now 30 | 7, -3, now 27, -3 | 15 ± 5, now 4 | a shop or a hard fight, **from Act 2 on** | an uncommon card |
-| 9. **Sawdust** + Bank It | 21, now 28 | 7, -4, now 27, -4 | 14 ± 4, now 2 | a shop or a hard fight, **from Act 2 on** | a common card |
+| 8. **Sawdust** + Push | 22, now 27 | 7, -3, now 21, -3 | 15 ± 5, now 7 | a shop or a hard fight, **from Act 2 on** | an uncommon card |
+| 9. **Sawdust** + Bank It | 21, now 27 | 7, -4, now 21, -4 | 14 ± 4, now 6 | a shop or a hard fight, **from Act 2 on** | a common card |
 | 10. **Sponsor's Sticker** + Triple Flip | 40 | 27, -7 | 13 ± 4 | a shop | a rare card |
 | 11. **Flat Bar** + Long Rail | 13 | -4, -3 | 13 ± 7 | any boss, end of Act 1 at the soonest | an uncommon card |
 | 12. **Pro Model** + Red Mist | 18 | 5, 0 | 13 ± 3 | a shop or a hard fight, **from Act 2 on** | an uncommon card |
@@ -150,17 +150,17 @@ These fights are against foes with about a boss's health for the time (three tim
 | 15. **Flat Bar** + Double Flip | 13 | -4, 2 | 11 ± 7 | any boss, end of Act 1 at the soonest | an uncommon card |
 | 16. **Pro Model** + Kinetic | 25 | 5, 10 | 11 ± 2 | a shop or a hard fight, **from Act 2 on** | a rare card |
 | 17. **Double Set** + Bolts | 43 | -8, 33 | 11 ± 2 | any boss, end of Act 1 at the soonest | a shop or a hard fight |
-| 18. **Bald Grip Tape** + White Knuckles | 27 | 8, 9 | 10 ± 3 | the first Stash | a common card |
+| 18. **Bald Grip Tape** + White Knuckles | 27, now 30 | 8, 9, now 13, 9 | 10 ± 3, now 8 | the first Stash | a common card |
 | 19. **Patchwork Deck** + Kitchen Sink | 34 | 12, 13 | 8 ± 4 | a shop or a hard fight, **from Act 2 on** | an uncommon card |
-| 20. **Swellbow** + Loose Trucks | 26 | 9, 9 | 8 ± 3 | a shop or a hard fight | any boss, end of Act 1 at the soonest |
+| 20. **Swellbow** + Loose Trucks | 26, now 29 | 9, 9, now 20, 9 | 8 ± 3, now 1 | a shop or a hard fight | any boss, end of Act 1 at the soonest |
 | 21. **Kicker** + Say Yes | 25 | 17, -30 | 8 ± 9 | a shop or a hard fight | an uncommon card |
-| 22. **Heavy Wheels** + Run It Back | 22 | 15, 0 | 7 ± 4 | the first Stash | a rare card |
+| 22. **Heavy Wheels** + Run It Back | 22, now 29 | 15, 0, now 25, 0 | 7 ± 4, now 5 | the first Stash | a rare card |
 | 23. **Night Wheels** + Double Set | 18 | 11, -2 | 7 ± 6 | a shop or a hard fight | any boss, end of Act 1 at the soonest |
 | 24. **Pro Model** + Hangtime | 24 | 5, 12 | 7 ± 3 | a shop or a hard fight, **from Act 2 on** | a rare card |
 | 25. **Cracked Deck** + Up the Sleeve | 29 | 2, 22 | 6 ± 2 | a shop or a hard fight | the gods, from the first Stash on |
 | 26. **Again** + Triple Flip | 34 | 28, -1 | 6 ± 6 | the gods, from the first Stash on | a rare card |
 | 27. **Pro Model** + Vertigo | 36 | 5, 25 | 6 ± 3 | a shop or a hard fight, **from Act 2 on** | an uncommon card |
-| 28. **Heavy Wheels** + 900 | 20 | 15, -5 | 6 ± 4 | the first Stash | a rare card |
+| 28. **Heavy Wheels** + 900 | 20, now 25 | 15, -5, now 25, -5 | 6 ± 4, now 1 | the first Stash | a rare card |
 | 29. **Pro Model** + Both Hands | 29 | 5, 18 | 6 ± 3 | a shop or a hard fight, **from Act 2 on** | a rare card |
 | 30. **Cracked Deck** + Frenzy | 29 | 2, 22 | 5 ± 2 | a shop or a hard fight | the gods, from the first Stash on |
 
