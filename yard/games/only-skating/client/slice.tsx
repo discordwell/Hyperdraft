@@ -204,7 +204,7 @@ export function beatenOf(step: { readonly before: { readonly screen: { readonly 
 }
 
 /**
- * What a fight's trick pays at a later stop, in the words of the pay ("2 men fewer at the Pay Wagon"), on every page the
+ * What a fight's trick pays at a later stop, in the words of the pay ("2 plates off the Pay Wagon"), on every page the
  * fight pays; null where it pays nothing later. Regression (2026-12-23, a fresh player): the trick a run was proudest of
  * was never seen to pay at all.
  */
