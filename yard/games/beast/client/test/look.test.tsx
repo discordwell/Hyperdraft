@@ -26,7 +26,7 @@ import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { PIECES } from "../../content/fights.ts";
 import { PREFIX, THING_KEYS } from "../../content/keys.ts";
-import { ACT_PLATE, CROWD, FINAL_NAMES, NINE_CROWD, PLATE, PLAN_ROWS, ROLE_ART, ROOMS, art, figureReach, figureScale, groundOf, look, planRowY, sceneOf, smudgeIn, stage, standIns, standInFamily } from "../art.tsx";
+import { ACT_PLATE, CROWD, FINAL_NAMES, NINE_CROWD, PLATE, PLAN_ROWS, ROLE_ART, ROOMS, artWith, figureReach, figureScale, groundOf, look, planRowY, sceneOf, smudgeIn, stage, standIns, standInFamily } from "../art.tsx";
 import { story } from "../../bible/story.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { FallenRole } from "../shape.tsx";
@@ -54,6 +54,8 @@ function fileOf(url: string): string {
 const FINAL_DIR = join(import.meta.dirname, "../../../../../art-runs/yard-beast/final/gloss");
 const KEPT = readdirSync(FINAL_DIR).filter((f) => /\.(png|webp)$/i.test(f)).map((f) => f.replace(/\.[^.]+$/, ""));
 
+/** The game's pictures as they are put together: a page of the story painted whole (whole.test.tsx) is nothing drawn here. */
+const art = artWith({});
 const STAND_IN_BOX = { w: 240, h: 480 } as const;
 const THINGS = THING_KEYS.map((k) => `beast_${k}`);
 const ROLES: readonly FallenRole[] = ["dclass", "scientist", "soldier"];

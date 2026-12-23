@@ -361,8 +361,9 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
   wall.scale.set(38.4, 10.8, 1);
   const floor = new THREE.Mesh(plane, new THREE.ShaderMaterial({ uniforms: { ...uniforms, reflection: { value: wall.material.map } }, vertexShader: vertex, fragmentShader: deck }));
   floor.rotation.x = -Math.PI / 2;
-  floor.scale.set(40, 9, 1);
-  floor.position.set(0, -1.68, -1.5);
+  // It goes on past the stage's foot, for a page that shows more of it (the shell's `StageScene.below`), and ends short of the lens.
+  floor.scale.set(40, 10, 1);
+  floor.position.set(0, -1.68, -1);
   const lives = wallLives(backdrop, title, plane);
   root.add(wall, floor, lives.root);
   const fill = new THREE.HemisphereLight(0xe4f9ff, 0x9684aa, 1.42);
