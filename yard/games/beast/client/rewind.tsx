@@ -12,9 +12,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Profile } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
-import type { DesignBox, Rect, Send, StageScene } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, GameShape, Rect, Send, StageScene } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -214,15 +215,20 @@ function LockedUp(props: { readonly place: string; readonly x: number; readonly 
   useLayoutEffect(() => {
     const el = own.current;
     // The room as it stood at the press: by the time this page goes, the stage may be built anew for another.
-    let stood: HTMLElement | null = null;
+    let stood: HTMLElement | null = null, dark = false;
     const pressed = (e: Event): void => {
-      if ((e.target as Element | null)?.closest('[data-control="again"]') != null) stood = stageCopied(() => store.stageApi?.draw());
+      if (!onAgain(e)) return;
+      // Before the cell has landed nothing stands here yet to go on from.
+      if (el?.getAnimations().some((a) => a.playState === "running") === true) {
+        dark = true;
+        lightOut(store)();
+      } else stood = stageCopied(() => store.stageApi?.draw());
     };
     window.addEventListener("click", pressed, true);
     return () => {
       window.removeEventListener("click", pressed, true);
       const model = store.getSnapshot().model as Model, stage = stageOn(), { speed, motion } = model.shell.settings;
-      if (el === null || stage === null || model.shown?.screen.view !== "encounter" || speed === "instant" || levelOf(motion) === "off" || store.clock.frozen()) return;
+      if (dark || el === null || stage === null || model.shown?.screen.view !== "encounter" || speed === "instant" || levelOf(motion) === "off" || store.clock.frozen()) return;
       const cuts = look.backdrop(model.shown.screen.case.id as string) !== props.place;
       if (cuts && stood !== null) {
         Object.assign(stood.style, { left: "0", top: "0" });
@@ -234,7 +240,7 @@ function LockedUp(props: { readonly place: string; readonly x: number; readonly 
       stage.append(goes);
       void goes.animate([{ transform: "none" }, { transform: `translateY(${-(y + h)}px)` }], { duration: AGAIN.lifts * PACE[speed], easing: "cubic-bezier(.5, 0, .9, .5)" }).finished.finally(() => {
         goes.remove();
-        if (cuts) lightOut(AGAIN.dark * PACE[speed]);
+        if (cuts) lightOut(store)();
         stood?.remove();
       });
     };
@@ -259,14 +265,34 @@ const STYLES = `@keyframes beast-cell-falls { from { transform: translateY(-110%
 /** The shell's own stage on the page: what of it there is to move with the tape. */
 const stageOn = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-region="stage"]');
 
-/** The whole picture dark for `ms`, under the words and keys in his camera's corners. */
-function lightOut(ms: number): void {
-  const dark = document.createElement("div");
+/** Whether a press is on SHOOT IT AGAIN. */
+const onAgain = (e: Event): boolean => (e.target as Element | null)?.closest?.('[data-control="again"]') != null;
+
+/**
+ * The whole picture dark at once, under the words and keys in his camera's corners. What it answers, once called, brings
+ * the light back when the next run's picture stands, `AGAIN.dark` after it went at the soonest; `stays` is told instead
+ * where the run is still the one that was lost.
+ */
+function lightOut(store: Store<GameShape>): (stays?: () => void) => void {
+  const { speed } = store.getSnapshot().shell.settings, dark = document.createElement("div");
   dark.dataset["lightOut"] = "";
   dark.style.cssText = "position: absolute; inset: 0; z-index: calc(var(--z-live) - 1); background: #000; pointer-events: none";
   document.querySelector('[data-region="app"]')?.append(dark);
-  void dark.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms }).finished.finally(() => dark.remove());
+  const least = dark.animate([{ opacity: 1 }, { opacity: 1 }], { duration: AGAIN.dark * (speed === "instant" ? 0 : PACE[speed]) }).finished;
+  return (stays) => {
+    const look = (): void => {
+      const lost = (store.getSnapshot().model as Model).obs?.screen.view === "over";
+      // The page he goes to may still wait for its pictures (`GameClient.needs`).
+      if (!lost && document.querySelector("[data-tape]") !== null) return void requestAnimationFrame(look);
+      if (lost) stays?.();
+      requestAnimationFrame(() => void least.finally(() => dark.remove()));
+    };
+    requestAnimationFrame(look);
+  };
 }
+
+/** The end of a press: a click, where it makes one, comes with it. */
+const UPS = ["pointerup", "pointercancel", "keyup"] as const;
 
 /** A lost run's tape on the page: `still` at the blow, `back` through the run, `halted` at its first cage. */
 export type Tape = {
@@ -354,8 +380,17 @@ export function useTape(m: Model, box: DesignBox, w: number, send: Send<Shape>):
       if (goes) setAt("back");
       return !goes;
     });
-    // A press anywhere ends it, and does what it does besides: the buttons stand there from the first moment.
-    const ends = (): void => setAt("halted");
+    // A press anywhere ends it, and does what it does besides: the buttons stand there from the first moment. One on SHOOT
+    // IT AGAIN goes dark at once, and the next run's picture is the first seen after it. Regression (filmed on a Mac,
+    // 2026-12-23): the hall the tape would halt in flashed up for 100 ms before the new run's, which was another.
+    const ends = (e: Event): void => {
+      if (!onAgain(e)) return setAt("halted");
+      const lights = lightOut(store), up = (): void => {
+        for (const u of UPS) window.removeEventListener(u, up, true);
+        lights(() => setAt("halted"));
+      };
+      for (const u of UPS) window.addEventListener(u, up, true);
+    };
     for (const e of ["pointerdown", "keydown"] as const) window.addEventListener(e, ends, true);
     return () => {
       stop();
