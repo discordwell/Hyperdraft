@@ -34,7 +34,8 @@ export const attack: OpModule<"attack"> = {
   text(said, tc) {
     const op = tc.combat === null ? said : attackNow(tc.combat.es, said, tc.combat.ctx);
     const hits = hitsPhrase(tc, op.times);
-    return `${words(quantity(tc, op.amount, () => "damage", { fix: (n) => shownAttack(tc, n) }), hits)}${hitWordsText(tc, op)}`;
+    const size = sizedByWords(tc, op) ? "damage" : quantity(tc, op.amount, () => "damage", { fix: (n) => shownAttack(tc, n) });
+    return `${words(size, hits)}${hitWordsText(tc, op)}`;
   },
 };
 
@@ -48,6 +49,9 @@ export function hitWordsText(tc: TextCtx, op: { readonly flags?: readonly string
   const said = mechHitWords(tc.game, op.flags, at);
   return said.length === 0 ? "" : ` (${said.join("; ")})`;
 }
+
+/** Whether a module's words tell the hit's size, which its move leaves at 0 until a fight gives it: "damage (as much as the Shell you wear)". */
+export const sizedByWords = (tc: TextCtx, op: AttackOp): boolean => tc.combat === null && op.amount === 0 && hitWordsText(tc, op) !== "";
 
 /** An attack as it lands now: as its move says it, or as a module sizes a foe's (mechanic.ts `FoeRules.attack`), read once. */
 export function attackNow(es: EncSim, op: AttackOp, ctx: EffectCtx): AttackOp {
