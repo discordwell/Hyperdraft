@@ -218,27 +218,27 @@ export function Joins() {
   return null;
 }
 
-/** A number that flies off a Trader's goes along with that Trader: while it strikes, gives way, or moves up as another has gone. */
+/** A number that flies off a Trader's stays beside it, Attack on the left and Health on the right, wherever that Trader goes: while it strikes, gives way, or moves up as another has gone. */
 export function Numbers() {
   const { el } = usePlay<FinanceBoard>(), own = useRef<HTMLElement>(null), find = useRef(el);
   find.current = el;
   useEffect(() => {
     const over = own.current?.closest('.t-table')?.querySelector('.t-moving');
     if (!over || still() || typeof MutationObserver === 'undefined') return;
-    const all = new Map<HTMLElement, { stat: Element; x: number; y: number }>();
+    const all = new Map<HTMLElement, { stat: Element; side: 1 | -1; half: number }>();
     let frame = 0;
     const follow = () => {
-      for (const [number, { stat, x, y }] of all) {
+      for (const [number, { stat, side, half }] of all) {
         const r = stat.getBoundingClientRect();
         if (!number.isConnected) all.delete(number);
-        else if (r.width) Object.assign(number.style, { marginLeft: `${r.left + r.width / 2 - x}px`, marginTop: `${r.top + r.height / 2 - y}px` });
+        else if (r.width) Object.assign(number.style, { left: `${Math.max(half, Math.min(window.innerWidth - half, r.left + r.width / 2 + side * (r.width / 2 + half)))}px`, top: `${r.top + r.height / 2}px` });
       }
       frame = all.size ? requestAnimationFrame(follow) : 0;
     };
     const comes = new MutationObserver((changes) => {
       for (const number of changes.flatMap((c) => [...c.addedNodes])) {
-        const of = number instanceof HTMLElement && number.matches('.t-float') ? number.dataset.of ?? '' : '', stat = of.startsWith('stat:') ? find.current(of) : undefined, r = stat?.closest('.fi-trader') ? stat.getBoundingClientRect() : null;
-        if (stat && r?.width) all.set(number as HTMLElement, { stat, x: r.left + r.width / 2, y: r.top + r.height / 2 });
+        const of = number instanceof HTMLElement && number.matches('.t-float') ? number.dataset.of ?? '' : '', stat = of.startsWith('stat:') ? find.current(of) : undefined;
+        if (stat?.closest('.fi-trader')) all.set(number as HTMLElement, { stat, side: of.endsWith('.attack') ? -1 : 1, half: (number as HTMLElement).offsetWidth * 0.62 });
       }
       if (all.size && !frame) follow();
     });
