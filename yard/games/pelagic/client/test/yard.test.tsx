@@ -3,7 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import { moveOf } from "../turns.ts";
-import { yardLay } from "../yard.tsx";
+import { faceOf } from "../cards.tsx";
+import type { Learner } from "../yard.tsx";
+import { kindsOf, yardLay } from "../yard.tsx";
 
 describe("the yard", () => {
   it("has a place for every one of a deck, and leaves its two cards a size they can be read at", () => {
@@ -15,6 +17,13 @@ describe("the yard", () => {
         expect(lay.high, `${n} in ${w}`).toBeGreaterThanOrEqual(268);
         if (n <= 24 && w > 1500) expect(lay.high, `${n} in ${w}`).toBeGreaterThanOrEqual(400);
       }
+  });
+
+  it("has one of each kind on its stones, and of its kind the one that goes down", () => {
+    const card = (uid: number, name: string): Learner["was"] => ({ uid, card: name, tier: 0, name, type: "pel:follower", rarity: "common", cost: null, symbols: [], upgraded: false, tierMark: null, text: name, upgrade: null }) as unknown as Learner["was"];
+    const all = [card(4, "rockfish"), card(5, "bosun"), card(6, "rockfish"), card(7, "rockfish")].map((was) => ({ was, up: faceOf(was, 0), k: null }));
+    const kinds = kindsOf(all, (uid) => uid === 4);
+    expect(kinds.map((k) => [k.was.name, k.was.uid, k.n]).sort()).toEqual([["bosun", 5, 1], ["rockfish", 6, 3]]);
   });
 
   it("is come to and gone from as every other page is, and a card practised there goes on as before", () => {

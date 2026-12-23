@@ -155,8 +155,10 @@ export function YardPage(props: YardPage) {
     return <StopPage {...page} head={title} foot={foot}>{all.length > 0 && <Stones all={all} zone={zone} act={act} room={room} settings={m.shell.settings} />}</StopPage>;
   }
   const l = stopLayout(box, o, true);
+  // Her gang is at the foot here, also where the page it is of has none (an Unknown's).
+  const stands = met === undefined ? {} : { met: { ...met, words: l.body } };
   return (
-    <StopPage {...page} head={null} foot={<><Strip all={all} at={at} to={(i) => void pairs.current?.scrollTo({ left: i * pairs.current.clientWidth, behavior: "smooth" })} />{foot}</>}>
+    <StopPage {...page} {...stands} head={null} foot={<><Strip all={all} at={at} to={(i) => void pairs.current?.scrollTo({ left: i * pairs.current.clientWidth, behavior: "smooth" })} />{foot}</>}>
       <Slides all={all} zone={zone} act={act} room={{ w: l.body.w - 2 * l.pad, h: l.body.h - 2 * l.pad }} title={title} pairs={pairs} slid={slid} />
     </StopPage>
   );
