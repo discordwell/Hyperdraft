@@ -117,6 +117,9 @@ ${CARD} .card-text .kw { border-bottom: 1.5px dotted var(--card-frame); }
 /* The cost is a wheel. */
 ${CARD} .card-cost { border: none; color: var(--game-ink); background: ${STICKER.wheel}; }
 ${CARD} .card-cost[data-playable="false"] { filter: none; color: var(--game-ink); background: ${STICKER.wheelOff}; }
+/* One she can't play this turn whatever she pays has its picture out. */
+[data-roped] ${CARD} .card-window { filter: grayscale(1) brightness(0.45); }
+[data-roped] ${CARD} .card-text > div { opacity: 0.55; }
 ${CARD} .card-also { z-index: 2; background: var(--game-ink); color: var(--game-bone); }
 ${CARD} .card-bar::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: 100cqw; background: inherit; }
 /* One with no room for its rule, in a fan or on a phone, has its picture all the same, and on the cream what it gives, as signs. */

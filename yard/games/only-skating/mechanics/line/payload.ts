@@ -385,7 +385,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (stays.cards.size > 0 || (stays.spins && lies.spin > 0)) stood(es, s, "stays");
   if (es.enc.outcome === null && bolted !== null) partDid(es, "bolts", bolted.points);
   const puts = heldPuts(s);
-  const { mult, trickPoints } = s;
+  const { mult, gave, trickPoints } = s;
   const counted = landed.reduce((n, c) => n + (c.into ?? 0), 0);
   freshLine(es, s);
   if (es.enc.outcome === null) wormsStart(es, s);
@@ -409,6 +409,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // The whole line but the cards that leave it: what is on the bar and in the sum with no card of its own stays too.
   if (stays.rest) {
     s.mult = mult;
+    if (gave !== undefined) s.gave = gave;
     s.trickPoints = landed.reduce((n, c) => n - (stays.cards.has(c) || c.plain ? 0 : c.points), trickPoints - counted);
     for (const k of KINDS) s.bar[k] = landed.reduce((n, c, i) => n - (stays.cards.has(c) ? 0 : puts[i]![k]), lies[k]);
   }

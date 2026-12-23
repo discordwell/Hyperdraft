@@ -13,7 +13,7 @@ import { addBlock, andList, beginModuleChoice, capitalize, cardId, cloneState, c
 import type { PartKey } from "../../content/keys.ts";
 import { card, part } from "../../content/keys.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo, lineOf } from "../state.ts";
-import type { ActKey, BarRead, Clause, CountKey, Do, IfKey, Kind, LineCard, LineState, Moment, Purse, StandKey, StayKey, TimesPart } from "../types.ts";
+import type { ActKey, BarRead, Clause, CountKey, Do, Gives, IfKey, Kind, LineCard, LineState, Moment, Purse, StandKey, StayKey, TimesPart } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
 import { blessingSize, holds, spotPays, symbolBlock, symbolParts, symbolsHere, timesOf, timesParts } from "./bar.ts";
 import { countedFx, countsTimes } from "./boards.ts";
@@ -682,7 +682,11 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     terms: [],
   },
   mult: {
-    apply: (at, n) => ((at.s.mult += n), true),
+    apply: (at, n) => {
+      at.s.mult += n;
+      at.s.gave = { ...at.s.gave, [String(at.by)]: (at.s.gave?.[String(at.by)] ?? 0) + n };
+      return true;
+    },
     say: (n, by) => `add ${figure(n)} to the multiplier${by}`,
     worth: (n, p) => n * LANDS_FOR * p.point,
     terms: ["line"],
@@ -904,8 +908,28 @@ export const playedBack = (es: EncSim, by: CardUid): boolean => clausesOf(es, by
 
 /** How much of a thing cards say is so now (`while`), a trick from the line and a Style from in play, together; 0 where none says it. Reads; writes nothing. */
 export function standing(es: EncSim, s: LineState, act: StandKey): number {
-  const says = (uid: CardUid): number => clausesOf(es, uid).reduce((n, c) => n + (c.on === "while" ? c.do.reduce((m, d) => m + (d.act === act ? d.n : 0), 0) : 0), 0);
-  return s.cards.reduce((n, c) => n + worn(says(c.uid as CardUid), countsFor(c)), 0) + es.enc.piles.habits.reduce((n, uid) => n + says(uid), 0);
+  return s.cards.reduce((n, c) => n + worn(saysSo(es, c.uid as CardUid, act), countsFor(c)), 0) + es.enc.piles.habits.reduce((n, uid) => n + saysSo(es, uid, act), 0);
+}
+/** The same for one card's own words. */
+const saysSo = (es: EncSim, uid: CardUid, act: StandKey): number => clausesOf(es, uid).reduce((n, c) => n + (c.on === "while" ? c.do.reduce((m, d) => m + (d.act === act ? d.n : 0), 0) : 0), 0);
+
+/** Who gives so much of the multiplier, cards of one name together, the most first. */
+function givers(es: EncSim, gave: readonly (readonly [by: By, n: number])[]): readonly Gives[] {
+  const out = new Map<string, Gives>();
+  for (const [by, n] of gave) {
+    const key = isPart(by) ? by : es.run.deck[by]?.card;
+    if (n === 0 || key === undefined) continue;
+    const name = isPart(by) ? (es.game.content.relics[part(by)]?.name ?? by) : defOf(es.game, es.run, by).name;
+    out.set(name, { key, name, adds: (out.get(name)?.adds ?? 0) + n });
+  }
+  return [...out.values()].sort((a, b) => b.adds - a.adds);
+}
+
+/** What cards make of the multiplier by saying that each of `times` things adds to it (`standing`), and which cards. */
+function addedBy(es: EncSim, s: LineState, act: StandKey, times: number): Pick<TimesPart, "adds" | "from"> {
+  const adds = times === 0 ? 0 : standing(es, s, act) * times;
+  if (adds === 0) return { adds };
+  return { adds, from: givers(es, [...s.cards.map((c) => [c.uid as CardUid, worn(saysSo(es, c.uid as CardUid, act), countsFor(c)) * times] as const), ...es.enc.piles.habits.map((uid) => [uid, saysSo(es, uid, act) * times] as const)]) };
 }
 
 /** What cards say is so has just changed what happened: each card that says it is heard. The rule that read `standing` calls this where it made a difference. */
@@ -968,21 +992,23 @@ export const twoToned = (es: EncSim, bar: BarRead): boolean => holds(es, "two_to
 
 /** What cards in the line and in play, and her parts, add to the multiplier with this bar, each as its own part of the sum (`bar.ts` `timesParts`). */
 export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number, cards: readonly LineCard[] = s.cards): readonly TimesPart[] {
-  // What the cards themselves add: what they have put on it, and what they count as it stands.
-  const given = s.mult + standing(es, s, "handTimes") * es.enc.piles.hand.length + standing(es, s, "styleTimes") * es.enc.piles.habits.length;
+  const t = lineTuning(es.game), { hand, habits } = es.enc.piles;
+  const ofPart = (key: PartKey, adds: number): Pick<TimesPart, "adds" | "from"> => (adds === 0 ? { adds } : { adds, from: givers(es, [[key, adds]]) });
   const more: readonly TimesPart[] = [
-    { what: "spin", n: spins, adds: standing(es, s, "pastTwo") * Math.max(0, spins - 2) },
-    { what: "grip", n: s.grip, adds: standing(es, s, "gripTimes") * s.grip },
-    { what: "flips", n: bar.flip, adds: standing(es, s, "flipTimes") * bar.flip },
-    { what: "cards", n: given, adds: given },
+    { what: "spin", n: spins, ...addedBy(es, s, "pastTwo", Math.max(0, spins - 2)) },
+    { what: "grip", n: s.grip, ...addedBy(es, s, "gripTimes", s.grip) },
+    { what: "flips", n: bar.flip, ...addedBy(es, s, "flipTimes", bar.flip) },
+    { what: "styles", n: habits.length, ...addedBy(es, s, "styleTimes", habits.length) },
+    { what: "hand", n: hand.length, ...addedBy(es, s, "handTimes", hand.length) },
+    // What cards have put on it as they were played or ridden on.
+    { what: "cards", n: s.mult, adds: s.mult, ...(s.mult === 0 ? {} : { from: givers(es, Object.entries(s.gave ?? {}).map(([by, n]) => [/^\d+$/.test(by) ? (Number(by) as CardUid) : (by as PartKey), n] as const)) }) },
     // Two-Tone Deck's goes with what the kinds add for anybody.
-    { what: "kinds", n: 2, adds: twoToned(es, bar) ? lineTuning(es.game).parts.twoTone : 0 },
+    { what: "kinds", n: 2, ...ofPart("two_tone_deck", twoToned(es, bar) ? t.parts.twoTone : 0) },
     // Training Wheels: she gets better at it each time round.
-    { what: "rides", n: s.ridden ?? 0, adds: holds(es, "training_wheels") ? lineTuning(es.game).parts.wheelsRide * (s.ridden ?? 0) : 0 },
-    ...crowdPart(lineTuning(es.game), s, cards),
+    { what: "rides", n: s.ridden ?? 0, ...ofPart("training_wheels", holds(es, "training_wheels") ? t.parts.wheelsRide * (s.ridden ?? 0) : 0) },
+    ...crowdPart(t, s, cards),
   ];
   // Training Wheels' limit is on the whole of it, so it comes last; each ride on the line lifts it.
-  const t = lineTuning(es.game);
   const most = t.parts.timesMost + t.parts.timesRide * (s.ridden ?? 0);
   const over = holds(es, "training_wheels") ? timesOf(timesParts(t, bar, spins, spotPays(s, "spin"), more)) - most : 0;
   return over > 0 ? [...more, { what: "most", n: most, adds: -over }] : more;

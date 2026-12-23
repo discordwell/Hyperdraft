@@ -83,12 +83,14 @@ const troopersFelled = (): GameState =>
   edit(game, troopersWithALine(), (es) => {
     es.enc.enemies[0]!.hp = 1;
   });
-/** The troopers with four spins on the bar, of a trick that is worth points: a landing of four of a kind, an Ultimate (LN509). */
-const troopersFourSpins = (): GameState => {
+/** The troopers with four spins on the bar, a landing of four of a kind, an Ultimate (LN509), worth `points` before the multiplier. */
+const troopersFourSpins = (points = 20): GameState => {
   const spin = tricksOf("spin").find((k) => lineData(k)!.points[0] > 0)!;
   let s = troopers();
   for (let i = 0; i < 4 && read(game, s).enc.mech!["line"] !== undefined && (read(game, s).enc.mech!["line"] as { bar: { spin: number } }).bar.spin < 4; i++) s = lay(s, [spin, spin, spin, spin, spin], [spin]);
-  return s;
+  return edit(game, s, (es) => {
+    Object.assign(es.enc.mech!["line"] as object, { trickPoints: points, plainPoints: 0 });
+  });
 };
 
 /** A Greedygut on his second turn: she is Grabbed; three Ollies in the line. */
@@ -107,7 +109,7 @@ function page(state: GameState, size: readonly [number, number] = [1024, 768], t
   store.loadFixture(state as Shape["state"]);
   store.settleNow();
   then?.(store);
-  const b = boxFor({ w: size[0], h: size[1] });
+  const b = boxFor({ w: size[0], h: size[1] }, size[1] < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }
@@ -631,10 +633,7 @@ describe("a landing mark", () => {
   // Regression (2026-12-23, seen on film): four spins on a line of no points said ULTIMATE and LAND 0 in the colour of what is
   // worth doing; she spun in place, nothing was hit, and she was struck four times.
   it("has no light and no word on a landing that does nothing to anybody", () => {
-    const none = edit(game, troopersFourSpins(), (es) => {
-      const l = es.enc.mech!["line"] as unknown as { trickPoints: number; plainPoints: number };
-      l.trickPoints = 0;
-      l.plainPoints = 0;
+    const none = edit(game, troopersFourSpins(0), (es) => {
       es.enc.player.energy = 0;
     });
     const lands = tagsWith(page(none), "data-land");
@@ -646,6 +645,20 @@ describe("a landing mark", () => {
     }
     expect(page(none)).not.toContain(`>${ULTIMATE}<`);
     expect(tagsWith(page(troopersFourSpins()), "data-idle")).toEqual([]);
+  });
+});
+
+// Regression (2026-12-23, a person on Hard at The Ledges): spins were roped off, and her spin lay in the hand as bright as the others.
+describe("a trick roped off", () => {
+  it("has its picture out and the rope's own sign on it, and nothing else in the hand has", () => {
+    const s = edit(game, lay(troopers(), ["ollie", tricksOf("spin")[0]!, tricksOf("grind")[0]!, "brace", "brace"], []), (es) => {
+      Object.assign(es.enc.mech!["line"] as object, { roped: true, ropedOff: "spin" });
+    });
+    for (const m of [page(s), page(s, [844, 390])]) {
+      expect(tagsWith(m, "data-roped")).toHaveLength(1);
+      expect(m.slice(m.indexOf('data-roped=""')).split("data-stale")[1]).toContain('data-glyph="no-spin"');
+    }
+    expect(tagsWith(page(troopers()), "data-roped")).toEqual([]);
   });
 });
 

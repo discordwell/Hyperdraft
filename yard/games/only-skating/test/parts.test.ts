@@ -369,7 +369,7 @@ describe("the parts at work", () => {
     const ridden = edit(game, s, (es) => void ((es.enc.mech!["line"] as unknown as LineState).ridden = 2));
     const plain = lineView(s).times.n;
     expect(lineView(ridden).times.n).toBe(plain + 2 * P.wheelsRide);
-    expect(landing(ridden).parts).toContainEqual({ what: "rides", n: 2, adds: 2 * P.wheelsRide });
+    expect(landing(ridden).parts).toContainEqual({ what: "rides", n: 2, adds: 2 * P.wheelsRide, from: [{ key: "training_wheels", name: "Training Wheels", adds: 2 * P.wheelsRide }] });
     const long = edit(game, s, (es) => {
       const line = es.enc.mech!["line"] as unknown as LineState;
       line.bar.spin = 60;
