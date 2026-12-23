@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { useDesignBox } from "../app/box.ts";
-import type { Rect, StageScene } from "../game.ts";
+import type { Rect, StageScene, Swing } from "../game.ts";
 import type { Form } from "../layout/screens.ts";
 import type { Act, Gait, Knock, Told } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
@@ -54,6 +54,12 @@ export interface Cast {
    * at does (2026-12-23, as asked: it "looks straight into the lens, once", and never after the pointer).
    */
   lens?(held:number): void;
+  /** It goes on legs of its own: the shell leaves out its bob and its lean on the way, and tells it of its strides and its blow (`Told`). */
+  readonly gait?:Gait;
+  /** How far before its middle its blow ends as it lands, in the units it is built in: it stops that far short of whom it strikes. `using`: what it strikes with, where the game has said (game.ts Beat "attack" `with`), and `by`, how; with neither, what the time of its way is reckoned by. Absent: reckoned from its height. */
+  reach?(using:string|null, by?:Swing|null):number;
+  /** It strikes with its own body: the shell leaves out its lean, its hop and its squash in a blow, and tells it all of that (`Told.swing`). */
+  readonly strikes?:true;
 }
 
 /** One shot this frame, in the units the cast stands in: the stage five high, right and up from its middle. */
@@ -112,6 +118,14 @@ export interface Cinema {
   blow?:number;
   /** One strong lamp and what goes with it (keyed.ts `keyed`), in place of the shell's own three lamps; never on the title. */
   lit?:Lighting;
+  /** Whose blows trail light: the hero's alone. Absent: everybody's. */
+  trails?:"hero";
+  /**
+   * Where Block takes a blow, before the figure's middle and up from it, in its heights: a small light there, an arc turned
+   * to the blow and sparks off it to the sides, and none of a blow's light on the figure; one that Block held in part has
+   * both. Absent: the blow's own light, in the guard's colour.
+   */
+  ward?:readonly [before:number,up:number];
 }
 
 /** Everything of it that lies on the graphics card. */
@@ -263,18 +277,25 @@ function actor(key: string, style: Cinema, keyed: boolean) {
   const sparks = new THREE.Points(particles, new THREE.PointsMaterial({map, color:style.accent, size:18, sizeAttenuation:false, transparent:true, depthWrite:false, ...lit}));
   sparks.frustumCulled = false;
   group.add(sparks);
+  const ward = style.ward && hero ? warded(style.ward,map,lit) : null;
+  if (ward) group.add(ward.root);
   const darken = dimmer(model.root);
   let lastLight = 1;
   /** Answers with how far it stands from its place, across and up. `hit`: the light of the blow on it; `bend`: how far that blow has it out of its stance. */
   function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number, told:Told|null, bend:number) {
     // One on legs of its own leaves no streak of light where it goes, only where it strikes.
-    if (model.gait && !told?.swing) attack = 0;
+    if (model.gait && !told?.swing && !told?.shoots) attack = 0;
     if (light !== lastLight) {
       darken(light);
       lastLight = light;
     }
     const direction = hero ? 1 : -1;
     const [across,up] = moves.animate(time,attack,bend,act,away,told);
+    if (style.trails === "hero" && !hero) attack = 0;
+    if (ward) {
+      ward.draw(across,up,guard,alpha);
+      guard = 0;
+    }
     // Its light goes with it; its shadow stays on the ground under it, thinner the higher it is.
     halo.position.set(across,up,-.55);
     const aloft = 1 / (1 + Math.max(0,up));
@@ -321,7 +342,47 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     held = on ? Math.min(1,held+ms/TO_THE_LENS) : Math.max(0,held-ms/TO_THE_LENS);
     model.lens?.(held);
   };
-  return { group, root: model.root, halo, footing: model.footing, gait: model.gait, falls: model.falls, get lies() { return model.lies?.() ?? 0; }, muzzle: model.muzzle, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
+  return { group, root: model.root, halo, footing: model.footing, gait: model.gait, falls: model.falls, get lies() { return model.lies?.() ?? 0; }, reach: model.reach, strikes: model.strikes, muzzle: model.muzzle, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
+}
+
+/** How far round the blow the arc of a Block goes, and how many sparks fly off it, half to each side. */
+const WARD = { arc: 1.9, sparks: 22 } as const;
+
+/** What is seen where Block takes a blow (`Cinema.ward`): `draw` it for a figure standing `across` and `up` from its place, `power` 1 as it lands to 0. */
+function warded([before,high]: NonNullable<Cinema["ward"]>, map: THREE.Texture, lit: object) {
+  const root = new THREE.Group();
+  root.position.z = .62;
+  const spot = new THREE.Sprite(new THREE.SpriteMaterial({map, color:0xf4f1e2, transparent:true, depthWrite:false, ...lit}));
+  const arc = new THREE.Mesh(new THREE.RingGeometry(.5,.53,40,1,-WARD.arc/2,WARD.arc), new THREE.MeshBasicMaterial({color:0xcfe6ea, transparent:true, depthWrite:false, side:THREE.DoubleSide, ...lit}));
+  const lines = new THREE.BufferGeometry(), ends = new THREE.BufferAttribute(new Float32Array(WARD.sparks*6),3);
+  lines.setAttribute("position",ends);
+  const sparks = new THREE.LineSegments(lines, new THREE.LineBasicMaterial({color:0xffd9a0, transparent:true, depthWrite:false, ...lit}));
+  sparks.frustumCulled = false;
+  root.add(spot,arc,sparks);
+  root.visible = false;
+  function draw(across:number, up:number, power:number, alpha:number) {
+    root.visible = power > 0;
+    if (!root.visible) return;
+    root.position.x = across + before;
+    root.position.y = up + high;
+    const gone = 1 - power;
+    spot.scale.setScalar(.34 + .3 * gone);
+    spot.material.opacity = power * power * alpha;
+    arc.position.x = -.5;
+    arc.scale.setScalar(1 + .12 * gone);
+    arc.material.opacity = .85 * power * alpha;
+    sparks.material.opacity = Math.min(1,1.6 * power) * alpha;
+    for (let i = 0; i < WARD.sparks; i++) {
+      // Along the board, up it and down it, and a little back at him.
+      const side = i % 2 ? 1 : -1, wild = Math.sin(i*73.1), far = (.16 + .5 * Math.abs(Math.sin(i*31.7))) * Math.sqrt(gone + .02);
+      const x = far * (.18 + .5 * Math.abs(wild)), y = side * far * (.9 - .3 * wild) - .35 * gone * gone, long = .05 + .07 * power;
+      const l = Math.hypot(x,y) || 1;
+      ends.setXYZ(2*i,x,y,0);
+      ends.setXYZ(2*i+1,x + long*x/l,y + long*y/l,0);
+    }
+    ends.needsUpdate = true;
+  }
+  return { root, draw };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -449,6 +510,10 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     cast.delete(was);
     cast.set(id,figure);
   }
+  /** How far before its middle the blow of the figure standing as `id` ends, in the units it is built in, or null where it does not say. */
+  const reach = (id:string, using:string|null, by:Swing|null) => cast.get(id)?.reach?.(using,by) ?? null;
+  /** Whether the figure standing as `id` strikes with its own body. */
+  const strikes = (id:string) => cast.get(id)?.strikes ?? false;
   /** Has the figure standing as `id` look into the lens, or no more (`actor`'s `lens`). */
   function lens(id:string, on:boolean, ms:number) {
     cast.get(id)?.lens(on,ms);
@@ -539,7 +604,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,gait,falls,lifted,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
+  return {size,look,lens,sees,place,rename,plays,gait,falls,strikes,reach,lifted,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

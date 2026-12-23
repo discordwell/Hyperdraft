@@ -15,6 +15,8 @@ export type Stride = {
   readonly twist: number;
   /** Each leg about its hip, forward positive: its right and its left. */
   readonly legs: readonly [number, number];
+  /** How far each of them is taken up on its way forward, 0 to 1: for one with knees. */
+  readonly lifts: readonly [number, number];
 };
 /** How the stage carries it: how long a stride is at the most, ms, and how far each jolts the ground, in px. */
 export type Gait = { readonly stride: number; readonly jolt: number };
@@ -30,7 +32,7 @@ function goes(gait: Gait, k: { readonly up: number; readonly lean: number; reado
     at(steps, of) {
       const u = steps - Math.floor(steps), side = Math.floor(steps) % 2 === 0 ? 1 : -1, on = Math.max(0, under(steps, of));
       const swings = Math.cos(PI * u) * side * on, lands = steps < 1 ? 0 : Math.max(0, 1 - u * 3.2) * on;
-      return { up: Math.sin(PI * u) * k.up * on, gives: lands * k.gives, on, lean: k.lean * on, rock: -Math.sin(PI * u) * side * k.rock * on, twist: -swings * k.twist, legs: [-swings * k.swing, swings * k.swing] };
+      return { up: Math.sin(PI * u) * k.up * on, gives: lands * k.gives, on, lean: k.lean * on, rock: -Math.sin(PI * u) * side * k.rock * on, twist: -swings * k.twist, legs: [-swings * k.swing, swings * k.swing], lifts: side === 1 ? [Math.sin(PI * u) * on, 0] : [0, Math.sin(PI * u) * on] };
     },
   };
 }

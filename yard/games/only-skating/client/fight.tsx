@@ -65,6 +65,7 @@ import { look } from "./art.tsx";
 import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { LiftFlight } from "./lifted.tsx";
+import { SignAnswers } from "./answers.tsx";
 import { PayFlight, PaysHere, SpotBoard, besideBoard, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "./spot-board.tsx";
 import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
@@ -801,6 +802,7 @@ export function Fight(props: Props) {
       <BlowMarks layout={l} wide={box.size.w} />
       <PayFlight paid={m.paid ?? null} wide={box.size.w} top={0} foes={l.foes} />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} />
+      <SignAnswers draws={m.draws ?? null} />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={34} wide={box.size.w} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
       {m.said != null && (

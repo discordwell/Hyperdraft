@@ -1,7 +1,8 @@
 // Figures out of files, for a game that has some (read.ts; cast.ts for one with clips of its own, follow.ts for one the game's poses move): the whole of it is one part of the page, asked
 // for with the first file.
 
-export type { Stands } from "./cast.ts";
+export type { Stands, Strikes } from "./cast.ts";
+export type { BlowBy } from "./blows.ts";
 export { stand } from "./cast.ts";
 export type { Follows } from "./follow.ts";
 export { follow } from "./follow.ts";

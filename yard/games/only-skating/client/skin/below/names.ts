@@ -7,5 +7,7 @@ export const isBelow = (name: string): name is BelowId => (BELOW_IDS as readonly
 export const DIE = 'die', RISE = 'rise';
 /** A Bailiff who is paid: round on his heel, and off the way he came (theatre.tsx). */
 export const LEAVES = 'leaves';
+/** What the front one puts into her as she rides on past: whoever has a leg kicks with it (goes.ts). */
+export const BOOT = 'boot';
 /** Whoever has an end of its own: they, and the Pay Wagon, which goes over (cast.ts). */
 export const endsItself = (name: string): boolean => isBelow(name) || name === 'pay_wagon';

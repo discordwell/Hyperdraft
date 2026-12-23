@@ -4,11 +4,13 @@
 // `crown`, `weapon…` for the arm with what it carries, `leg1` and `leg-1`. A bone a file has not is left out.
 
 import * as THREE from "three";
+import type { Swing } from "../../game.ts";
 import type { Told } from "../../stage/director.ts";
 import type { Footing } from "../keyed.ts";
 import { footingOf } from "../keyed.ts";
 import type { Cast } from "../scene.tsx";
 import { join } from "../shared.ts";
+import type { Blow, BlowBy } from "./blows.ts";
 import { BLOWS } from "./blows.ts";
 import { copyOf } from "./copy.ts";
 import type { Fallen, Falls } from "./falls.ts";
@@ -18,6 +20,7 @@ import type { Piece, Pieces } from "./pieces.ts";
 import { piecesOf } from "./pieces.ts";
 import type { Clips, Figure } from "./read.ts";
 import { CLIPS, cornerOf, isWeapon, meshesOf, settle } from "./read.ts";
+import { strikerOf } from "./strike.ts";
 import type { GoesBy } from "./steps.ts";
 import { GOES } from "./steps.ts";
 
@@ -35,9 +38,18 @@ export type Stands = {
   readonly tint?: number | undefined;
   /** Told as a foot of his comes down, and whether he is on his way home. */
   readonly foot?: ((home: boolean) => void) | undefined;
+  /** How it strikes (blows.ts), by what it strikes with where the stage names that, else by how (game.ts `Swing`). What stands in neither is `blow`. Absent: by the clip `attack` of its file. */
+  readonly strikes?: Strikes | undefined;
+  /** How far ahead of its middle it is taken to strike where only the time of its way is asked for, in the units it is built in. */
+  readonly paces?: number | undefined;
+  /** How far its face is turned out of its front towards whom it strikes as it stands, degrees. */
+  readonly looks?: number | undefined;
   /** The meshes left out of this one. */
   readonly without?: readonly string[] | undefined;
 };
+
+/** How a body strikes, by a word of its game's or by the stage's (`Swing`). */
+export type Strikes = { readonly blow: BlowBy } & { readonly [with_: string]: BlowBy };
 
 const clamp = (n: number): number => Math.min(1, Math.max(0, n));
 const soft = (n: number): number => THREE.MathUtils.smoothstep(n, 0, 1);
@@ -79,14 +91,14 @@ function clipsOf(model: THREE.Object3D, clips: Clips, phase: number) {
 
 /** Bones to be turned further than the clips have them, about the figure's own axes, from where the clips left them this frame. */
 function turner(model: THREE.Object3D) {
-  type Held = { readonly bone: THREE.Object3D; readonly at: THREE.Vector3; readonly turn: THREE.Quaternion };
+  type Held = { readonly bone: THREE.Object3D; readonly at: THREE.Vector3; readonly turn: THREE.Quaternion; readonly long: number };
   const held = new Map<string, Held>(), above = new THREE.Quaternion(), mine = new THREE.Quaternion(), by = new THREE.Quaternion();
   const boneOf = (name: string): Held | null => {
     const known = held.get(name);
     if (known !== undefined) return known;
     const bone = model.getObjectByName(name);
     if (bone === undefined) return null;
-    const is = { bone, at: bone.position.clone(), turn: bone.quaternion.clone() };
+    const is = { bone, at: bone.position.clone(), turn: bone.quaternion.clone(), long: bone.scale.y };
     held.set(name, is);
     return is;
   };
@@ -99,9 +111,10 @@ function turner(model: THREE.Object3D) {
   return {
     // The mixer writes only what changed since it wrote last, so its own answer is put back before it is asked again.
     back(): void {
-      for (const { bone, at, turn } of held.values()) {
+      for (const { bone, at, turn, long } of held.values()) {
         bone.position.copy(at);
         bone.quaternion.copy(turn);
+        bone.scale.y = long;
       }
     },
     keep(): void {
@@ -118,6 +131,7 @@ function turner(model: THREE.Object3D) {
       mine.copy(above).invert().multiply(by).multiply(above);
       it.bone.quaternion.premultiply(mine);
     },
+    hold: (bone: THREE.Object3D): { readonly at: THREE.Vector3; readonly turn: THREE.Quaternion } => boneOf(bone.name)!,
     /** Moves it down, in the file's lengths. */
     drop(name: string, down: number): void {
       const it = down === 0 ? null : boneOf(name);
@@ -206,12 +220,15 @@ export function stand(figure: Figure, as: Stands): Cast {
   model.position.y = -figure.low;
   over.position.y = as.ground;
   round.rotation.y = THREE.MathUtils.degToRad(front);
-  const show = clipsOf(model, figure.clips, own), bones = turner(model), goes = GOES[as.goes], falls = FALLS[as.falls];
+  const show = clipsOf(model, figure.clips, own), bones = turner(model), goes = GOES[as.goes], falls = FALLS[as.falls], { strikes } = as;
+  const blowOf = (by: Swing | null | undefined, using: string | null | undefined): Blow | null => (strikes === undefined ? null : BLOWS[(using != null ? strikes[using] : undefined) ?? (by != null ? strikes[by] : undefined) ?? strikes.blow]);
   const arms = [...new Set(meshesOf(model).filter(isWeapon).flatMap((m) => (m instanceof THREE.SkinnedMesh ? [m.skeleton.bones[(m.geometry as THREE.BufferGeometry).getAttribute("skinIndex").getX(0)]!.name] : [])))];
   const still = { at: 0, weight: 0 };
   show(0, { at: 0.9999, weight: 1 }, 0, still);
   const muzzle = mouthOf(root, faces);
   show(0, still, 0, still);
+  bones.keep();
+  const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0, hip: figure.legs.hip }, bones.hold, () => lowest() - rests);
   kind.footing ??= footingOf(root, root);
   const breaks = as.breaks === undefined ? undefined : model.getObjectByName(as.breaks);
   if (breaks instanceof THREE.SkinnedMesh) {
@@ -265,6 +282,30 @@ export function stand(figure: Figure, as: Stands): Cast {
     lies = Math.min(1, fallen.over / 1.3 + 0.8 * clamp(fallen.pitch)) * left * -faces;
   }
 
+  /** Out of every blow and every stride, as the clips have it. */
+  function stands(): void {
+    over.position.set(0, as.ground, 0);
+    over.rotation.z = 0;
+    round.rotation.y = THREE.MathUtils.degToRad(front);
+    model.rotation.set(0, 0, 0);
+    model.position.set(0, -figure.low, 0);
+  }
+  const ends = new Map<Blow, number | null>();
+  /** How far ahead of its middle a blow of it ends as it lands. */
+  function reach(using: string | null, by?: Swing | null): number {
+    const blow = blowOf(by, using), known = blow === null ? undefined : ends.get(blow);
+    if (by == null || blow === null || body === null) return as.paces ?? 0.3 * as.height;
+    if (known !== undefined) return known ?? as.paces ?? 0;
+    bones.back();
+    show(0, still, 0, still);
+    bones.keep();
+    stands();
+    body.strikes(blow, { at: 1, left: 1 }, 1);
+    const far = body.ends(blow);
+    ends.set(blow, far);
+    return far ?? as.paces ?? 0;
+  }
+
   return {
     root,
     ...(muzzle === null ? {} : { muzzle }),
@@ -272,37 +313,33 @@ export function stand(figure: Figure, as: Stands): Cast {
     gait: goes,
     falls,
     lies: () => lies,
+    ...(body === null ? {} : { strikes: true as const, reach }),
     animate(time, attack, hit, _act, told?: Told | null) {
       const felled = told?.felled ?? null, steps = felled ? null : (told?.steps ?? null), swing = felled ? null : (told?.swing ?? null);
       const stride = steps && goes.at(steps.at, steps.of);
       footfalls(steps);
       // As he stands among the others of his kind; in his blow he is the clip's alone.
-      const stands = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0), strikes = swing && BLOWS[swing.by];
+      const blow = swing && body ? blowOf(swing.by, swing.with) : null, calm = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
       bones.back();
-      show(time, swing ? { at: swing.at, weight: strikes ? 0 : 1 - stands } : { at: 0.5 * attack, weight: told === undefined ? soft(attack / 0.2) : 0 }, hit, steps ? { at: steps.at / 2, weight: clamp(Math.min(steps.at, steps.of - steps.at) * 3) } : still);
+      show(time, swing ? { at: swing.at, weight: blow ? 0 : 1 - calm } : { at: 0.5 * attack, weight: told === undefined ? soft(attack / 0.2) : 0 }, hit, steps ? { at: steps.at / 2, weight: clamp(Math.min(steps.at, steps.of - steps.at) * 3) } : still);
       bones.keep();
-      bones.turn("crown", Y, look * stands);
-      bones.turn("chest", X, bend * stands);
-      for (const arm of arms) bones.turn(arm, X, holds * stands);
-      if (swing && strikes) {
-        const { chest, crown, arm } = strikes(swing.at), on = 1 - stands;
-        bones.turn("chest", X, chest * on);
-        bones.turn("crown", X, crown * on);
-        for (const it of arms) bones.turn(it, X, arm * on);
-      }
-      over.position.set(0, as.ground, 0);
-      over.rotation.z = 0;
-      round.rotation.y = THREE.MathUtils.degToRad(front);
-      model.rotation.set(0, 0, 0);
-      model.position.set(0, -figure.low, 0);
+      bones.turn("crown", Y, look * calm);
+      bones.turn("chest", X, bend * calm);
+      for (const arm of arms) bones.turn(arm, X, holds * calm);
+      stands();
       lies = 0;
       let up = 0;
       if (stride && steps) {
         // His side to the one who plays as he goes; on his way home he turns to where he goes, and back as he gets there.
         const turned = soft(clamp(Math.min(steps.at, steps.of - steps.at) * 1.6));
         round.rotation.y *= 1 + (steps.way === faces ? 0.75 : -2.5) * turned;
-        up = stride.up * as.height;
-        if (figure.clips.walk === undefined) {
+        up = body?.steps ? 0 : stride.up * as.height;
+        if (figure.clips.walk === undefined && body?.steps) {
+          model.rotation.set(stride.lean, 0.5 * stride.twist, 0);
+          bones.turn("crown", X, -0.6 * stride.lean);
+          model.position.y -= stride.gives * figure.tall;
+          body.steps(stride);
+        } else if (figure.clips.walk === undefined) {
           model.rotation.set(stride.lean, stride.twist, stride.rock);
           bones.turn("chest", Y, -1.5 * stride.twist);
           bones.turn("crown", X, -0.6 * stride.lean);
@@ -314,6 +351,7 @@ export function stand(figure: Figure, as: Stands): Cast {
         }
         over.position.y += up;
       }
+      if (swing && blow) body!.strikes(blow, swing, 1 - (stride?.on ?? 0));
       if (felled) fall(falls.at(Math.min(LYING_MS, felled.ms), own), felled.left);
       const lands = falls.knocks.at(-1)!.at;
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);

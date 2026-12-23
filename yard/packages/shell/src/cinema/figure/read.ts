@@ -54,7 +54,7 @@ export function cornerOf(mesh: THREE.Mesh, i: number, into: THREE.Vector3): THRE
 const HANGS = /^(sleeve|fore|fist|weapon|root)/;
 const LEG = /^(leg|shin|shoe)/;
 /** The bone that holds most of a corner. */
-function holderOf(mesh: THREE.Mesh, at: number): string {
+export function holderOf(mesh: THREE.Mesh, at: number): string {
   if (!(mesh instanceof THREE.SkinnedMesh)) return "";
   const { skinIndex, skinWeight } = (mesh.geometry as THREE.BufferGeometry).attributes;
   const [most] = [0, 1, 2, 3].toSorted((a, b) => skinWeight!.getComponent(at, b) - skinWeight!.getComponent(at, a));

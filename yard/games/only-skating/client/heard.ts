@@ -84,6 +84,9 @@ export function trickAsks(t: Trick, ms: number, from: number): readonly Ask[] {
       return [{ sound: "line.bail", after: at(0.03), dip: 7 }];
     case "brace":
       return [];
+    // Up on its tail and into her hands; what it takes is heard as it lands (`hitAsks`).
+    case "guard":
+      return [{ sound: "mark.grip", after: from + 120, gain: -6 }];
     case "look":
     case "nod":
       return [{ sound: "card.slide", after: at(0.05), gain: 2 }];
@@ -176,8 +179,6 @@ function poseAsks(poses: readonly BeatOf<"pose">[], at: At, strikes: boolean, fo
       out.push({ sound: rise[0], after: Math.max(0, Math.round(from + wind - rise[1] / (rate * pace))), dip: 9, ...(rate === 1 ? {} : { rate }) });
       continue;
     }
-    // His boots, one for each step he goes (skin/theatre.tsx `GOES`).
-    if (p.pose === LEAVES) out.push({ sound: "foe.runs", after: (p.after ?? 0) + Math.round((p.ms ?? 0) * 0.18), rate: 0.7 });
     if (isFive(p.pose)) out.push({ sound: p.pose, after: p.after ?? 0, dip: 10 });
     else if (p.who === HERO && p.pose !== "five_over") out.push(...trickAsks(trickFor(p.pose), p.ms ?? trickFor(p.pose).ms, p.after ?? 0));
   }
@@ -214,9 +215,10 @@ function comesAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly A
   const size = SIZE[b.weight];
   // One who does not strike only moves.
   if (b.hits === 0) return [{ sound: `foe.comes.${size}`, gain: -3 }];
-  // One on legs of its own is heard at each foot it sets down, by the picture (skin/figures.ts).
-  const walks = at.level !== "off" && hasLegs(foeAt(at, b.who) ?? "");
-  return [...(walks ? [] : [{ sound: `foe.comes.${size}` } as const]), ...(at.level === "off" ? [] : [swingAsk(size)])];
+  // His boots as he sets out, and none where he stands beside her since the blow before, nor where he goes on legs of his own:
+  // then he is heard at each foot he sets down, by the picture (skin/figures.ts).
+  const walks = b.there === true || (at.level !== "off" && hasLegs(foeAt(at, b.who) ?? ""));
+  return [...(walks ? [] : [{ sound: `foe.comes.${size}`, ...((b.raises ?? 0) > 0 ? { after: b.raises! } : {}) } satisfies Ask]), ...(at.level === "off" ? [] : [swingAsk(size)])];
 }
 
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
@@ -239,6 +241,8 @@ function endsHer(cue: EventCue): boolean {
 
 function hitAsks(b: BeatOf<"hit">, base: CueTable<Shape>, cue: EventCue, at: At): readonly Ask[] {
   const after = b.after === undefined ? {} : { after: b.after };
+  // What a fall costs her is heard in the fall (`poseAsks`).
+  if (b.who === HERO && cue.event.e === "mech") return [];
   if (b.who === HERO) {
     const e = cue.event.e === "hit" ? cue.event : null, most = (at.before ?? at.obs)?.run.maxHp ?? 60;
     if (b.blocked) return [{ sound: `her.block.${hurtOf(e?.amount ?? b.amount, most)}`, dip: 3, ...after }];
@@ -292,8 +296,8 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   const hit = beats.find((x): x is BeatOf<"hit"> => x.beat === "hit" && x.who === b.who);
   // One that goes over to lie there and get up again is the cue table's own (`case.floor`).
   if (b.how === "down" && hit === undefined) return [];
-  // A Bailiff who is paid has walked off by now, and was heard (`poseAsks`).
-  if (b.how === "flee") return at.level !== "off" && besideOf(cue).before.some((x) => "e" in x && x.e === "mech" && x.by === DEBT && x.ev === DEBT_EV.letGo) ? [] : [{ sound: "foe.runs" }];
+  // A Bailiff who is paid walks: his boots, one for each step he goes (skin/theatre.tsx `GOES`).
+  if (b.how === "flee") return at.level !== "off" && b.by?.pose === LEAVES ? [{ sound: "foe.runs", after: Math.round(b.by.ms * 0.18), rate: 0.7 }] : [{ sound: "foe.runs" }];
   if (hit === undefined && liesAlready(base, cue, b.who, at)) return [];
   const uid = cue.event.e === "defeated" ? cue.event.enemy : cue.event.e === "hit" && cue.event.target.unit === "enemy" ? cue.event.target.uid : null;
   const last = uid !== null && fellsLast(cue, uid, at);
