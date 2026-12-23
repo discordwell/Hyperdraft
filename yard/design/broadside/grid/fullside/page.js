@@ -23,18 +23,9 @@ const by = (me, f, l) => { const [a, b] = me.facing; return [me.at[0] + f * a - 
 /** And back: how far ahead of her middle a cell is, and how far to starboard. */
 const from = (me, at) => { const [a, b] = me.facing, x = at[0] - me.at[0], y = at[1] - me.at[1]; return [x * a + y * b, y * a - x * b] }
 
-/** The chain across the mouth, from one edge of the board to the other: a flat link, a link on its edge, and so on. It lies along the three spaces of its float. */
-function chain(t, q) {
-  const sc = t.scene, [a, , b] = q.cells, d = [Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1])], put = (k, w = 0) => sc.flat([q.at[0] + d[0] * k + d[1] * w, q.at[1] + d[1] * k + d[0] * w]), STEP = 0.36
-  for (let k = -7, flat = true; k < 7; k += STEP, flat = !flat) if (Math.abs(k + STEP / 2) > 1.1) {
-    if (flat) for (const w of [-0.09, 0.09]) sc.low.line([put(k - 0.05, w), put(k + STEP + 0.05, w)], 3, '#8497b5', 0.9, { y: 1 })
-    else sc.low.line([put(k - 0.07), put(k + STEP + 0.07)], 5, '#b4c4db', 0.95, { y: 1.5 })
-  }
-}
-
 function marks(t, future) {
   const sc = t.scene, v = t.seen
-  for (const q of v.foes) if (q.kind === 'chain') chain(t, q)
+  sc.chain(v.foes.find((q) => q.kind === 'chain')) // across the mouth, from shore to shore: ../pieces/boom.js
   if (t.swings) return // her guns are told again where she lies then
   if (!future) { for (const c of chips) gun(t, c); return }
   chips = v.me.loads
