@@ -51,7 +51,7 @@
 @media (max-width: 700px) {
   .scp-end-room { left: 50%; bottom: 0; width: 100%; height: calc(446 * var(--u)); }
   .scp-end-wall { padding: calc(8 * var(--u)) calc(30 * var(--u)) max(calc(8 * var(--u)), env(safe-area-inset-bottom)); gap: calc(9 * var(--u)); }
-  .scp-end h2 { font-size: calc(74 * var(--u) * min(1, 8.200 / var(--n))); }
+  .scp-end h2 { font-size: calc(74 * var(--u) * min(1, 7.200 / var(--n))); }
   .scp-end-cause { font-size: calc(18 * var(--u)); }
   .scp-end .scp-story > p { font-size: calc(14 * var(--u)); }
   .scp-end .scp-story > div { gap: calc(8 * var(--u)); }
