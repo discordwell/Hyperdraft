@@ -26,7 +26,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Their cards burn on the one they’re for', at: '2026-12-23T19:28:19Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'In their turn, what hits you stands out', at: '2026-12-23T17:50:45Z' } },
+    news: { said: 'What you touch stays where it is', at: '2026-12-23T20:48:55Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
     news: { said: 'Fresh minions stay bright; fire marks who can attack', at: '2026-12-23T17:26:00Z' } },
