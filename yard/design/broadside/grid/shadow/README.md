@@ -94,12 +94,16 @@ The three hard fights ask for about 4 and carry a part on their deck; the two be
 | Two Laden Freighters (`laden`) | a full side, a Twin Breech on the deck | swing into the mouth of the crack, or a full side of 10 | 3.0 | 0 | 5.0 |
 | A Depot in Its Berth (`berth`) | small ships, Grapnels | small ships over the open side, or come down on it | 4.1 | 2 | 5.2 |
 | Two Ferry Lines (`lines`) | under her, a Telegraph | swing along one line, then along the other | 3.6 | 6 | 6.7 |
-| Before the Wall (`wall`) | the wall | a full side for the Icebreaker, the ridges pin the others | 7.4 | 20 | 5.8 |
-| The Depot Before the Wall (`works`) | the wall | reach it before its third throw | 8.0 | 8 | 6.9 |
+| Before the Wall (`wall`) | the wall | a full side for the Icebreaker, the ridges pin the others | 8.5 | 22 | 6.8 |
+| The Depot Before the Wall (`works`) | the wall | reach it before its third throw | 6.6 | 5 | 6.5 |
 
 The menu's Chain Ferries and Depot Ship cost 5.2 and 6.7 with the same deck. That is why they are not the road's hard fights.
 
 The Depot Ship lies one row nearer to her line than it did first. One row farther out nobody reached it, its ice made the whole price, and with the same company the fight cost 5.6 on one set of seeds and 7.4 on the next.
+
+A Chaser comes to both last fights, and small ships too: a drilled Fighters takes out a Chaser, and until 23 December it had nobody to go for there. The last offer before the wall was of no use in it.
+
+Where a foe will come up is told two turns before and marked on the ice. The mark does not turn with her: it is right after a swing as well. One time in eleven somebody lay on it by then and the foe came up a space beside it, so for the next turn the page marks where it will really be.
 
 A Chaser that is there from the start costs 3 in every fight, whatever is done. So it comes a turn later, or from farther astern.
 
@@ -123,7 +127,7 @@ A Chaser that is there from the start costs 3 in every fight, whatever is done. 
 
 ## The drilled cards
 
-Each of the sixteen cards an offer or the first deck can hold has a drilled form that does one thing more. It is never only a larger number. In the rules it is a card of its own, `charge2` beside `charge`; `drill` in `core.mjs` says what is different, and `plain(id)` says which card it is in everything else. The texts stand beside the first ones in `../names/shadow.json`.
+Each of the sixteen cards an offer or the first deck can hold has a drilled form that does one thing more. It is never only a larger number. The nine of the road have theirs in the next part. In the rules it is a card of its own, `charge2` beside `charge`; `drill` in `core.mjs` says what is different, and `plain(id)` says which card it is in everything else. The texts stand beside the first ones in `../names/shadow.json`.
 
 Counted with `node shadow/count.mjs drill seeds=20 from=700` on The Chain Ferries, The Depot Ship and Behind a Ridge, 60 fights each, 22 December. One copy of the card is drilled. A single price is good to about 1 district.
 
@@ -147,6 +151,31 @@ Counted with `node shadow/count.mjs drill seeds=20 from=700` on The Chain Ferrie
 | Bombers | come back to the spent cards | 0.5 | 5.6 | 5.5 |
 
 One drilled card moves a fight little. With 150 fights each (`from=2000`) the plain deck pays 4.9, and a drilled Fighters 4.9, Hook 4.8, Tug 4.6 and Charge 4.5: what the table says against those four is luck. A drilled Torpedo is worth the most: 1.6 districts less in one count of 90 fights and nothing in the next of 60. A plain Torpedo often meets nobody.
+
+## Nine more cards for the road
+
+The menu's offers hold eight cards. The road has nine more, three for each plan: one plain, one seldom, one old (23 December). An old one is one great turn, once a fight. Every one has its drilled form. They are in the road's offers only.
+
+| Card (id) | Plan, how often | What it does | Drilled | Worth without a plan | Worth in its plan |
+|---|---|---|---|---|---|
+| Cold Water (`cold`) | full side, plain | Counts 2. Once it has fired, there is no steam | can be laid in steam too | +11 | +2 |
+| Closed Lids (`lids`) | full side, seldom | Counts 2. Foes take its side for empty, and come to it | that side fires before they do | +1 | +1 |
+| Both Watches (`watches`) | full side, old | Next turn three more cards, and nothing costs an order | this turn too nothing costs an order | +7 | +6 |
+| Mine (`mine`) | small ships, plain | No order. Lies beside its bay, hits the first foe that stops on it for 4 | and holds it for two turns | +4 | +13 |
+| Powder Tug (`powder`) | small ships, seldom | No order. A Tug, and whoever hits it is hit for 4 | for every bay of its side | +3 | +13 |
+| Every Boat (`every`) | small ships, old | A Tug goes out beside every bay | they are Powder Tugs | +9 | +25 |
+| Waterline (`water`) | under her, plain | Counts 2, or 5 at a foe in open water | goes off by itself at that one | +6 | +6 |
+| Hard Over (`swing`) | under her, seldom | Counts 1. When she swings it goes off by itself and counts 4 | stays on its bay | +25 | +13 |
+| Hard Frost (`frost`) | under her, old | No foe moves or fires this turn | the wheel answers at once too | +14 | +6 |
+
+Worth: how many more of 100 of the two last fights are won with two copies in the first hand than with none, give or take 6 (Closed Lids and Both Watches: one copy). Measured the same way without a plan, the eight old ones are worth: All Hands 29, Held Breath 23, Escort 17, Winch 15, Say Again 11, Long Roll 3, Tug -7, Deep Note -7.
+
+In the two last fights each does its own thing 0.6 to 1.6 times a fight plain and 0.7 to 2.9 times drilled (`node shadow/count.mjs drill lineup=road.wall,road.works seeds=20`).
+
+- **Mines, Tugs and Powder Tugs carry their names on the board.** Every Boat lends its Tugs: they never come into the spent cards.
+- **No card draws in the middle of a turn.** Undo would show what lies on top of the pile. So Both Watches gives its cards next turn.
+- **Pictures.** Eight borrow one from another card: Cold Water the Charge, Closed Lids `drill`, Both Watches `volunteers`, Powder Tug the Tug, Every Boat `rollCall`, Waterline `scattershot`, Hard Frost `stand`, and Hard Over the one that was there for it. Mine has none and shows a plain card.
+- **Weak.** Closed Lids gives nearly nothing. Cold Water and Waterline give little in their own plan.
 
 ## How it was counted
 
@@ -250,6 +279,7 @@ So the second offer asks what was taken first. After Long Rolls, All Hands or Ec
 
 ## Tried and left out
 
+- **Road cards that were tried (23 December), in wins of 100 at the two last fights.** A full side that goes off by itself: 15 fewer. The same card making Fire cost no order: 0 to 13 fewer. The same loading every open bay: 19 to 32 fewer, because foes stay away from a full side. A Second Bridge, one order more each turn while it stands: 1 to 4 fewer, also for no order. A Boat Deck, small ships cost no order: 20 fewer without a plan and nothing with one. Both Watches as "nothing costs an order this turn": 10 fewer to 3 more. A Mine that hits for 3 and costs an order: 7 to 11 fewer.
 - **Drilled cards that did nothing.** A Double Charge that goes through everything in its way found nobody behind the first foe in 60 fights. One that goes off at whoever knocks it out did so once in eight. A Shutter that holds shots out of open water: never in 60 fights. A Hook that also holds whoever lies beside: once in ten. A Charge that goes on a bay in steam: in one fight of three.
 - **A Depot Ship that gives three districts back when it is crushed.** 6 to 8 voyages more of 100 came home. It gives one.
 - **A Depot Ship that no gun breaks (size 20).** Whoever does not come down on it by chance never ends the fight: 25 of 60 for PARK.
