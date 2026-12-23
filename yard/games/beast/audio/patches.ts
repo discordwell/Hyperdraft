@@ -247,7 +247,8 @@ function swish(s: Synth, at: number, dur: number, from: number, to: number, peak
   s.burst({ at, dur, type: "bandpass", freq: s.vary(from, 0.06), to: s.vary(to, 0.06), q: 1.1, attack: dur * 0.22, peak });
 }
 
-export const PATCHES: { readonly [K in BeastSound]: Patch } = {
+/** Every sound as it is drawn. The page and the tools play `PATCHES`. */
+export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   // ---- The hand: a card is a card
   // What comes to the hand and leaves it, 5 dB under where the shared library has it: a hand dealt was as loud as a scare
   // (2026-12-23, as asked: "what an act means decides how loud it is").
@@ -1086,3 +1087,20 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     }
   }),
 };
+
+/**
+ * How many throws of its dice a sound leaves out before it is drawn, so that its takes are as loud as each other within
+ * 1.5 dB (2026-12-23, as asked; audio.test.ts holds it). Written by `node tools/audio/takes.ts --game beast`: to be run
+ * again when a sound here is drawn anew.
+ */
+const THROWS: { readonly [K in BeastSound]?: number } = {
+  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "comes.arms": 17, "bars.shiver": 2, "hype.up": 17, "lands.rug": 1, "lands.person": 2,
+  "hit.blocked": 6, "block.breaks": 2, "plan.walks": 2, "plan.lands": 1,
+};
+
+export const PATCHES = Object.fromEntries(
+  Object.entries<Patch>(DRAWN).map(([id, p]) => [id, { ...p, draw: (s: Synth) => {
+    for (let n = THROWS[id as BeastSound] ?? 0; n > 0; n--) s.rng();
+    p.draw(s);
+  } }]),
+) as { readonly [K in BeastSound]: Patch };
