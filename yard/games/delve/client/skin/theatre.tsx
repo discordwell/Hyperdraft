@@ -13,7 +13,7 @@ import { HERO, HERO_OUT } from "../shape.tsx";
 import { drawFigure, flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { COURSE_UP } from "./pieces.ts";
-import { unitOf } from "./rooms.ts";
+import { room as placeRoom, unitOf } from "./rooms.ts";
 import { FightStage } from "./stage.ts";
 import { bunkhouse, type Glow, type Rooms } from "./bunkhouse.ts";
 import { DARK } from "./nights.ts";
@@ -42,8 +42,8 @@ export function fitCanvas(canvas: HTMLCanvasElement, w: number, h: number, scale
   }
 }
 
-/** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, the stall by the road, and the bunk at night. */
-type Scene = "title" | "garden" | "reward" | "trader" | "rest";
+/** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, the stall by the road, the bunk at night, and The King's hall. */
+type Scene = "title" | "garden" | "reward" | "trader" | "rest" | "king";
 
 /** A scene as wide as its page's shape, in texels. The page paints it again when it is given another. */
 type Painting = (w: number, h: number) => Raster;
@@ -164,6 +164,12 @@ function Digging(props: OpenRoom) {
     {/* Where the course she digs next stands: its ore flies from there to the pack (digon.tsx). */}
     <span data-dig-face="" style={{ position: "absolute", left: `${100*(face+4)/wide}%`, top: `${100*(props.room.floor-6-(props.of-props.made+.5)*COURSE_UP)/ROWS}%` }} />
   </div>;
+}
+
+const hall: Painting = (w, h) => placeRoom("hall", w, h);
+/** The King's hall as his fight has it, with nobody in it (king-page.tsx). */
+export function KingsHall() {
+  return <Behind scene="king" place="hall" paints={hall} />;
 }
 
 /** The trader's stall by the road (world.ts `roadside`; 2026-12-23), on the act's own ground, its cart where the page's wares stand on it. Nobody is there. */

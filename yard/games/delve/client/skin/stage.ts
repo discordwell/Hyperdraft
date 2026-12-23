@@ -70,6 +70,8 @@ const SCATTERS = 260;
 
 /** A felled foe's plate and marks are gone this long (ms) after it leaves its place. */
 const MARKS = 160;
+/** And how much of a plain fall they take, once it has met the ground: gone before the page has lost it. */
+const GOES_WITH = .3;
 
 /** Two figures stand clear of one another this far apart, of both their pictures' widths. */
 const CLEAR = .46;
@@ -131,6 +133,8 @@ export class FightStage {
   private heaved = false;
   private contacts: Contact[] = [];
   private struckNo = 0;
+  /** Who is thrown down, from when it meets the ground, and how long its plate takes to go with it. */
+  private readonly down = new Map<string, { readonly t0: number; readonly ms: number }>();
   private thuds: { readonly x: number; readonly y: number; readonly tall: number; readonly wide: number; readonly t0: number }[] = [];
   private reaches: { readonly from: number; readonly lands: number }[] = [];
   private scene: StageScene;
@@ -229,6 +233,7 @@ export class FightStage {
     this.digging.clear();
     this.waking.clear();
     this.lasts.clear();
+    this.down.clear();
     this.spilt = [];
     this.cold = [];
     this.running = [];
@@ -254,6 +259,7 @@ export class FightStage {
     const landsOf = (who: string) => (d.blows?.[who] ?? []).map(b => driver.time.of({ at: b.at, dur: b.dur, replay: d.replay }).t);
     for (const b of d.beats) {
       if (b.beat === "own" && b.move === GETS_UP) this.rising.set(b.who, { t0: t, t1: t+dur });
+      if (b.beat === "own" && b.move === GETS_UP) this.down.delete(b.who);
       if (b.beat === "own" && b.move === WAKES_UP) {
         this.waking.set(b.who, { t, ms: dur });
         this.wakeUp();
@@ -263,7 +269,7 @@ export class FightStage {
       if (b.beat === "own" && own !== undefined) this.foes.takes(b.who, own.blow, t, own.ms ?? dur/own.held, b.n === undefined || own.home === true ? undefined : this.wayTo(b.who, b.n, own));
       if (b.beat === "attack") this.heaved = false;
       if (b.beat === "own" && b.move === KING_HEAVES) this.heaved = true;
-      if (b.beat === "own" && b.move === FELLED) this.fells(b.who, t, driver.time.of({ ...d, dur: FALLS.ms }).dur);
+      if (b.beat === "own" && b.move === FELLED) this.fells(b.who, t, FALLS.ms);
       if (b.beat === "own" && b.move === ROUNDS) this.turnRing(b.who, t+RING.after);
       if (b.beat === "own" && (b.move === GOES_UNDER || b.move === COMES_UP)) this.digs(b.who, b.move === COMES_UP, t, dur);
       if (b.beat === "own" && b.move === COLD_TO && b.n !== undefined) this.breathe(b.who, b.n, t, dur);
@@ -289,7 +295,7 @@ export class FightStage {
       else this.foes.struck(rig.who, t, b.beat === "hit" ? takesBlow(blowsOf(rig.art)[0], b.amount, b.blocked) : null);
     }
     for (const b of d.beats) if (b.beat === "hit" && b.who === HERO && !actor.busy(t))
-      this.hurt = throwsHer(b.blocked || b.amount <= 0 ? "held" : b.toward === 1 ? "behind" : this.heaved ? "under" : "front", b.amount, t, driver.time.of({ ...d, dur: 1000 }).dur/1000);
+      this.hurt = throwsHer(b.blocked || b.amount <= 0 ? "held" : b.toward === 1 ? "behind" : this.heaved ? "under" : "front", b.amount, t);
     // What strikes her from behind is no blow of the foes' on the stage.
     if (d.beats.some(b => b.beat === "hit" && b.who === HERO && b.toward === undefined)) this.foes.landed(t);
     actor.ground = this.ground();
@@ -384,10 +390,14 @@ export class FightStage {
   /** How dark the ground under the stage is now, with the hall's lamps out (0: as it is). */
   dusk(): number { return this.boss.dusk(this.driver.time.now()); }
 
-  /** How far gone (0 to 1) the marks of each foe are that is felled and about the last thing it does: they fall with it. */
+  /**
+   * How far gone (0 to 1) the plate and the marks of each foe are that is felled: they fall with it, from the last thing it
+   * does or from when it meets the ground (2026-12-23: they went between two frames, as it lay there already).
+   */
   leaving(): ReadonlyMap<string, number> {
     const now = this.driver.time.now();
-    return new Map([...this.lasts].flatMap(([who, l]) => (now < l.t0 ? [] : [[who, Math.min(1, (now-l.t0)/MARKS)] as const])));
+    const gone = (who: string, t0: number, ms: number) => (now < t0 ? [] : [[who, Math.min(1, (now-t0)/ms)] as const]);
+    return new Map([...[...this.down].flatMap(([who, d]) => gone(who, d.t0, d.ms)), ...[...this.lasts].flatMap(([who, l]) => gone(who, l.t0, MARKS))]);
   }
 
   /** `who` digs himself in at his own place, once he is home from his blow, or comes up where his act has him now. */
@@ -469,6 +479,7 @@ export class FightStage {
     if (rig === undefined || this.boss.is(who)) return;
     const back = rig.height*(rig.looks.defeat === "stays" ? FALLS.lies : FALLS.back);
     this.foes.falls(rig.who, fallsBy(blowsOf(rig.art)[0]), t, ms, back);
+    this.down.set(rig.who, { t0: t+ms*FALLS.down, ms: ms*GOES_WITH });
     this.thuds.push({ x: rig.slot.final()+back, y: rig.feetY, tall: rig.height, wide: rig.height*figureAspect(rig.art), t0: t+ms*FALLS.down });
   }
 
