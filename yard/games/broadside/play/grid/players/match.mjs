@@ -7,6 +7,7 @@
 // Steps are counted, never time: `how` is so many of each.
 import { sendings, look } from './sends.mjs'
 import { SHIP } from './looks.mjs'
+import { wished } from './wishes.mjs'
 
 export const HARD = { ships: 8, sets: 4, cards: 5, plans: 20, last: 5, far: 3 }
 export const REGULAR = { ships: 5, sets: 2, cards: 3, plans: 6, last: 0, far: 2 } // the swing of this turn has come round, and no more
@@ -52,7 +53,7 @@ export function worth(M, s, T) {
   for (let b = 0; b < 6; b++) { v += M.brings(s, b) * T.guns * 0.35; v -= M.brings(h, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies
   v -= T.reach * apart(M, mine, h); v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
   // How they lie to each other now, after the turn that is certain, and after one more straight on: a ship this heavy is judged by where she is going.
-  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * posture(M, me, you, T); me = M.next(me); you = M.next(you) }
+  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(me); you = M.next(you) }
   return v
 }
 
@@ -94,7 +95,8 @@ export function* thinking(M, s, T, how = HARD, first = true) {
   const weigh = (p) => { const c = M.clone(p.mid); M.end(c, true); stats.ends++; p.b = worth(M, c, T) - p.keys.length * 0.05; return p }
   // 1. plans
   const seen = new Set(), all = [], add = (p, keys) => { const q = more(p, keys); if (!q) return null; const k = q.said.slice().sort().join(); if (seen.has(k)) return null; seen.add(k); all.push(weigh(q)); return q }
-  all.push(weigh(start)); let front = [start, ...strikes(M, root).map((q) => q.keys.length && add(start, q.keys)).filter(Boolean)]
+  all.push(weigh(start)); const engines = M.helms(root).filter((k) => /^(ring|tugs)/.test(k)) // the two parts that move the whole ship: one more order beside the wheel
+  let front = [start, ...engines.map((k) => add(start, [k])), ...strikes(M, root).map((q) => q.keys.length && add(start, q.keys))].filter(Boolean)
   for (const p of M.ships(root, 1)) {
     const next = front.slice(); for (const q of front) if (!q.keys.some((k) => k.startsWith(`send:s${p.id}:`))) for (const { key } of sendings(M, root, p, see)) if (key) { const r = add(q, [key]); if (r) next.push(r); if (beat()) yield }
     front = next.sort((a, b) => b.b - a.b).slice(0, how.ships)
@@ -123,7 +125,7 @@ export function* thinking(M, s, T, how = HARD, first = true) {
     return Math.max(...rows.map((r) => 0.5 * Math.min(...r) + (0.5 * r.reduce((a, b) => a + b, 0)) / r.length))
   }
   const list = all.sort((a, b) => b.b - a.b).slice(0, how.plans); if (!list.includes(start)) list.push(start)
-  const judge = function* (p, far) { const t = yield* table(p, far), g = odds(t.A); Object.assign(p, t, { odds: g, v: 0.8 * g.v + 0.2 * p.b - p.keys.length * 0.05 }) }
+  const judge = function* (p, far) { const t = yield* table(p, far); if (T.nerve) t.A = t.A.map((r) => r.map((x) => x + (r[0] - x) * T.nerve)); const g = odds(t.A); Object.assign(p, t, { odds: g, v: 0.8 * g.v + 0.2 * p.b - p.keys.length * 0.05 }) }
   for (const p of list) yield* judge(p, Math.min(2, how.far))
   list.sort((a, b) => b.v - a.v)
   // 3. deeper
