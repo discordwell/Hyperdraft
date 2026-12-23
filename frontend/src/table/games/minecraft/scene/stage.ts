@@ -49,7 +49,7 @@ interface Live {
   force: number;
   dir: [number, number];
   /** Let go by the pointer here: from there it comes down to its place, or goes into its blow. */
-  let?: { at: P3; size: number; t: number };
+  let?: { at: P3; size: number; t: number; ms: number };
   /** The last of its lives is gone, or its player's is: it falls and lies there. */
   down?: number;
   /** Its player has won: since when it jumps for joy. */
@@ -70,6 +70,7 @@ const SORE = (much: number) => [1.5, 0.1, 0.08, much]; // and who lives goes red
 const GIVES = 320; // who is hit gives way and comes back
 const LIFTS = 120; // taken up, until it is at the pointer
 const DROPS = 210; // let go by the pointer, until it stands
+const STEPS_OUT = 300; // out of its card, until it stands
 const LANDS = 0.5; // so much of its coming is the fall; the rest is what the ground does to it
 const COMES = 420;
 /** What is dug comes out of the ground so long after the pick is swung, one after another, is up, and is in the purse. */
@@ -251,8 +252,9 @@ export class Stage {
     this.worker.postMessage({ is: 'light', sky: { sunDir: sky.sunDir, sunCol: sky.sunCol, skyUp: sky.skyUp, skySide: sky.skySide, ground: sky.ground }, torches: view.lamps, solid: view.solid });
   }
 
-  /** How things stand now. What was there before goes where it stands now, comes or leaves. Told is who goes how. */
-  show(view: View): Map<string, Goes> {
+  /** How things stand now. What was there before goes where it stands now, comes or leaves. Told is who goes how. `out`: who has
+   * been held up as a card, over which point: it comes down out of that. */
+  show(view: View, out: { id: string; x: number; y: number } | null = null): Map<string, Goes> {
     const goes = new Map<string, Goes>();
     const before = this.view;
     const t = now();
@@ -265,10 +267,12 @@ export class Stage {
     for (const a of view.actors) {
       const was = this.live.get(a.id);
       if (!was || was.gone) {
-        this.live.set(a.id, { a, from: a.at, moved: 0, by: GOES, born: before && !a.fade ? t : -1e6, hurt: 0, force: 0, dir: [0, 0] });
+        const card = out?.id === a.id && before && a.as !== 'monster' && this.places && !calm() ? this.overPage(a, out.x, out.y) : null;
+        const after = card ? STEPS_OUT : COMES * LANDS;
+        this.live.set(a.id, { a, from: a.at, moved: 0, by: GOES, born: before && !a.fade && !card ? t : -1e6, hurt: 0, force: 0, dir: [0, 0], let: card ? { ...card, t, ms: STEPS_OUT } : undefined });
         if (before && !a.fade) {
-          if (a.as !== 'monster') this.lands(a, t + COMES * LANDS);
-          goes.set(a.id, { after: COMES * LANDS, ms: 140, by: null });
+          if (a.as !== 'monster') this.lands(a, t + after);
+          goes.set(a.id, { after, ms: 140, by: null });
         }
       } else {
         if (!near(was.a.at, a.at)) {
@@ -294,6 +298,17 @@ export class Stage {
     this.lightUp();
     this.wake(1000);
     return goes;
+  }
+
+  /** Over a point of the page, near the eye: where a figure hangs there, and how large it is. */
+  private overPage(a: Actor, x: number, y: number): { at: P3; size: number } {
+    const { cam, phone } = this.places!;
+    const { eye } = cam;
+    const ray = cam.ray(x, y);
+    const by = phone ? 0.78 : 0.8;
+    const d = (Math.hypot(eye[0] - a.at[0], eye[1] - a.at[1], eye[2] - a.at[2]) * by) / Math.hypot(...ray);
+    const size = a.size * by * 1.14;
+    return { at: [eye[0] + ray[0] * d, eye[1] + ray[1] * d - 0.62 * size, eye[2] + ray[2] * d], size };
   }
 
   /** A match begins: these two come down onto the land, one after the other. */
@@ -335,7 +350,7 @@ export class Stage {
   private letGo() {
     const { held } = this;
     const l = held && this.live.get(held.id);
-    if (l && held.at && !calm()) l.let = { at: held.at, size: held.size!, t: now() };
+    if (l && held.at && !calm()) l.let = { at: held.at, size: held.size!, t: now(), ms: DROPS };
     this.held = null;
   }
 
@@ -657,7 +672,7 @@ export class Stage {
         }
       }
       if (l.let) {
-        const k = (t - l.let.t) / DROPS;
+        const k = (t - l.let.t) / l.let.ms;
         if (k < 1) { at = mix(l.let.at, at, k * k); size = l.let.size + (size - l.let.size) * k; how = 'held'; }
         else if (k < 1.7) press(squash, Math.sin(((k - 1) / 0.7) * Math.PI) * (0.08 + a.weight * 0.12));
         else l.let = undefined;
@@ -756,15 +771,10 @@ export class Stage {
         const pull = Math.max(-26, Math.min(26, ((hand.px - was) / Math.max(8, gap)) * 22));
         hand.lean += (pull - hand.lean) * Math.min(1, gap / 90);
         const { lean } = hand;
-        const ray = places.cam.ray(hand.px + hand.dx, hand.py + hand.dy);
-        const { eye } = places.cam;
-        const near0 = places.phone ? 0.78 : 0.8;
-        const d = Math.hypot(eye[0] - a.at[0], eye[1] - a.at[1], eye[2] - a.at[2]) * near0;
-        const len = Math.hypot(...ray);
+        const over = this.overPage(a, hand.px + hand.dx, hand.py + hand.dy);
         const lifted = quiet ? 1 : ease(Math.min(1, (t - hand.since) / LIFTS)); // it comes up off the ground, and is not there at once
-        const large = size * near0 * 1.14;
-        size += (large - size) * lifted;
-        at = mix(at, [eye[0] + (ray[0] / len) * d, eye[1] + (ray[1] / len) * d - 0.62 * large, eye[2] + (ray[2] / len) * d], lifted);
+        size += (over.size - size) * lifted;
+        at = mix(at, over.at, lifted);
         up *= 1 - lifted;
         hand.at = at;
         hand.size = size;

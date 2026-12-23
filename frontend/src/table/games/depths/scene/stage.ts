@@ -609,7 +609,7 @@ export class Stage {
     }
     const pan = this.pan(at.x);
     this.say(n <= 1 ? 'graze' : n >= 5 || last ? 'slam' : 'hit', { pan, gain: last ? 3 : clamp((n - 3) * 0.6, -1.5, 2) });
-    if (own && n > 1) this.say('hurt', { pan, gain: b.card.flagship ? 0 : -4, after: 0.05 });
+    if (own && n > 1) this.say('hurt', { pan, gain: b.card.flagship && !last ? 0 : -4, after: 0.05 });
   }
 
   /** The number falls. What hit it is there by now, or it is something nobody has seen coming. */
