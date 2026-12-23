@@ -4,6 +4,8 @@
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { GoesOn } from "../../../../packages/shell/src/app/GoesOn.tsx";
+import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
 import { RecordNotice, difficultyLine } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, Rect } from "../../../../packages/shell/src/game.ts";
@@ -13,6 +15,7 @@ import { RULES_TIP, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBa
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
+import { Falls } from "../book/Falls.tsx";
 import type { Props } from "./page.tsx";
 import { Figures, painted } from "./figures.tsx";
 import { Picture, onPhone, sized, unitOf } from "./page.tsx";
@@ -32,7 +35,7 @@ function Front(props: { readonly box: Props["box"]; readonly region: string; rea
   useEffect(() => { climbed = true; }, []);
   return (
     <div className="m-page m-front" data-form={props.box.form} data-region={props.region} style={sized(props.box)}>
-      <Picture figures={painted("her", "hero/idle")} field="gold" ground="ground/hanger-wood" at={frontAt(box)} k={phone ? 0.5 : 1} clear={(phone ? 24 : 120) * u} stand={(of, room) => <Figures of={of} room={room} breathes />} />
+      <Picture figures={painted("her", "hero/idle")} field="gold" ground="ground/hanger-wood" at={frontAt(box)} k={phone ? 0.5 : 1} clear={(phone ? 24 : 120) * u} stand={(of, room) => <Figures of={of} room={room} breathes />} over={(room) => <Falls ground="ground/hanger-wood" free={[[0, 0.2 * room.w], [0.84 * room.w, room.w]]} />} />
       <h1 className="m-name" aria-label={title}>
         <span className="m-name-cast" aria-hidden="true">{title}</span>
         <span className="m-name-new" data-climbs={climbs ? "" : undefined} aria-hidden="true">{title}</span>
@@ -51,19 +54,22 @@ const Rules = () => (
 export function Title({ box, model, send }: Props) {
   const { hook } = useStore().game.words;
   const { save } = model.shell;
-  const go = save.kind === "ok";
+  const going = goingOn(save), first = going?.first === true;
+  const onward = going !== null && (
+    <button type="button" data-control="continue" data-move-on="continue" className={first ? "m-way m-main" : "m-way"} onClick={() => send({ kind: "continue" })}>
+      {going.words.title}
+      <GoesOn going={going} />
+    </button>
+  );
   return (
     <Front box={box} region="title">
       {hook !== null && <p className="m-hook">{hook}</p>}
       <nav>
-        {go && (
-          <button type="button" data-control="continue" data-move-on="continue" className="m-way m-main" onClick={() => send({ kind: "continue" })}>
-            Continue
-          </button>
-        )}
-        <button type="button" data-control="new-run" data-move-on="new-run" className={go ? "m-way" : "m-way m-main"} onClick={() => send({ kind: "newRunPage" })}>
+        {first && onward}
+        <button type="button" data-control="new-run" data-move-on="new-run" className={first ? "m-way" : "m-way m-main"} onClick={() => send({ kind: "newRunPage" })}>
           New run
         </button>
+        {!first && onward}
         <TipButton words={SETTINGS_TIP} data-control="settings" className="m-way" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
           Settings
         </TipButton>

@@ -219,17 +219,36 @@ export function drawn(box: HTMLElement, scale: number, what: string, is: (el: HT
   return out;
 }
 
+/** How long another place must be the best one before the guide's box goes there, in ms, while what it points at stands still. */
+const SETTLES = 300;
+type Better = { readonly x: number; readonly y: number; readonly since: number };
+
+/**
+ * The better place `at` as it is waited for at `now`, or null once it has been the best one long enough to go there.
+ * Regression (from play, 2026-12-23): the guide stood in four places within half a second as the first hand was dealt, one
+ * for each card in the air.
+ */
+export function waitsFor(better: Better | null, at: { readonly x: number; readonly y: number }, now: number): Better | null {
+  const same = better !== null && better.x === at.x && better.y === at.y ? better : { x: at.x, y: at.y, since: now };
+  return now - same.since < SETTLES ? same : null;
+}
+
 /** The guide's words beside what they point at, never over it, what they speak about or a live control; a ring round it; Skip. */
 function Bubble(props: { readonly id: string; readonly at: string; readonly clear: string | undefined; readonly by: string | undefined; readonly words: string; readonly phone: boolean; readonly onSkip: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   // Said aloud by somebody, it is as big as a spoken line (ui/Caption.tsx).
   const spoken = props.by !== undefined;
   const [place, setPlace] = useState<{ readonly target: Box; readonly x: number; readonly y: number } | null>(null);
+  const stands = useRef(place), better = useRef<Better | null>(null);
+  const put = (p: typeof place) => {
+    better.current = null;
+    if (p !== stands.current) setPlace((stands.current = p));
+  };
   const measure = () => {
     const el = ref.current;
     const box = el?.offsetParent as HTMLElement | null | undefined;
     const target = box?.querySelector<HTMLElement>(props.at) ?? null;
-    if (el === null || box === null || box === undefined || target === null) return setPlace((p) => (p === null ? p : null));
+    if (el === null || box === null || box === undefined || target === null) return put(null);
     const scale = scaleOf(box);
     const t = placeIn(box, target);
     const size = { w: el.offsetWidth, h: el.offsetHeight };
@@ -237,7 +256,11 @@ function Bubble(props: { readonly id: string; readonly at: string; readonly clea
     const s = el.querySelector<HTMLElement>("[data-guide-skip]");
     const skip = s === null ? { x: 0, y: 0, w: 0, h: 0 } : { x: s.offsetLeft, y: s.offsetTop, w: s.offsetWidth, h: s.offsetHeight };
     const at = guidePlace(t, size, skip, room, liveControls(box, scale), props.clear === undefined ? [] : drawn(box, scale, props.clear));
-    setPlace((p) => (p !== null && p.x === at.x && p.y === at.y && p.target.x === t.x && p.target.y === t.y && p.target.w === t.w && p.target.h === t.h ? p : { target: t, ...at }));
+    const p = stands.current, still = p !== null && p.target.x === t.x && p.target.y === t.y && p.target.w === t.w && p.target.h === t.h;
+    if (still && p.x === at.x && p.y === at.y) return put(p);
+    // Only what it keeps off moves.
+    if (still && (better.current = waitsFor(better.current, at, performance.now())) !== null) return;
+    put({ target: t, x: at.x, y: at.y });
   };
   useLayoutEffect(measure);
   // What it points at moves (a card dealt, a window resized): it follows.

@@ -75,6 +75,9 @@ export const PAINT: { readonly [P in Paint]: string } = {
   pink: "#F7A6C8",
 };
 
+/** The stub of a card's ticket, by the paint of the carriage it becomes: the same paint as pale paper, so that plum words read on it (ticket.tsx). */
+export const STOCK: { readonly [P in Paint]: string } = { lemon: "#EFE59A", azure: "#A7D2EF", jade: "#93D9BA", bone: "#EFE7D4", ash: "#D2C2F6", pink: "#F6C4D8" };
+
 /** Each act's night (packet section 1, "Each place"): its sky, the sky low at the horizon, its open ground, the ground's foot. */
 export const NIGHT = {
   1: { sky: "#5A3F8E", low: "#8A6BB8", ground: "#8FA67E", foot: "#5E5A78" },
@@ -134,6 +137,7 @@ export const nightLine: Skin = {
   game: {
     // ---- the paints (shape.tsx `paintToken`: `var(--game-paint-<paint>)`) ----
     ...Object.fromEntries(Object.entries(PAINT).map(([k, v]) => [`paint-${k}`, v])),
+    ...Object.fromEntries(Object.entries(STOCK).map(([k, v]) => [`stock-${k}`, v])),
     // ---- the Devil's own ----
     devil: INK.raspberry,
     // ---- the chart (packet section 4, corrected by LN279): plum ink on bone paper, the way taken in soot, the ways
@@ -206,7 +210,7 @@ export const DRAW = {
 
 /** Every ink the skin names, upper case: what a drawing made in code may draw with (the look test reads it). */
 export const ALL_INKS: ReadonlySet<string> = new Set(
-  [...Object.values(INK), ...Object.values(PAINT), ...Object.values(RARITY), ...Object.values(NIGHT).flatMap((n) => Object.values(n))].map((c) => c.toUpperCase()),
+  [...Object.values(INK), ...Object.values(PAINT), ...Object.values(STOCK), ...Object.values(RARITY), ...Object.values(NIGHT).flatMap((n) => Object.values(n))].map((c) => c.toUpperCase()),
 );
 
 export const skins: SkinSet = { skins: [nightLine], pick: () => nightLine };

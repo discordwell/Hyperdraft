@@ -27,6 +27,7 @@ import type { Shape } from "./engine.tsx";
 import type { TurnEnd } from "./turn-end.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
+import { SPENT, buttons } from "../content/economy.ts";
 import type { WickView } from "../mechanics/wick.ts";
 import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
 import { Burnt } from "./burnt.tsx";
@@ -220,7 +221,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <RunBar
         style={{ ...at(l.bar), background: "linear-gradient(to bottom, #040b1af2, #040b1acc)", borderColor: "#7fc4cc3d" }}
         middle={<span data-fight-name="">{enc.case.name}</span>}
-        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />}
+        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={buttons(o.run.gold)} tip={{ title: buttons(o.run.gold), line: SPENT }} />}
         right={
           <>
             <BarItem glyph="deck" n={o.owned.length} valueOf="deck" label={`Deck ${o.owned.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.owned.length} cards`, line: "Every card you own." }} />

@@ -410,7 +410,8 @@ function boltsTurn(box: HTMLElement, ms: number): void {
   const plate = words.cloneNode(true) as HTMLElement;
   newWords(box);
   Object.assign(plate.style, { position: "absolute", left: `${words.offsetLeft}px`, top: `${words.offsetTop}px`, width: `${words.offsetWidth}px`, height: `${words.offsetHeight}px`, margin: "0", boxSizing: "border-box", background: "var(--card)", outline: "2px solid var(--game-ink-plum-deep)", borderRadius: "3px", transformOrigin: "0 0" });
-  const card = words.offsetParent ?? words.parentElement!;
+  // On the ticket and not in the sheet it is punched from, which would cut the plate off at its edge.
+  const card = words.closest("[data-ticket]") ?? words.offsetParent ?? words.parentElement!;
   // Off by its own weight, over the edge of the card.
   if (card instanceof HTMLElement) card.style.overflow = "visible";
   card.append(plate);

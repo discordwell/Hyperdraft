@@ -148,8 +148,10 @@ export type GateState = { stage: GateStage; since: number; hits?: true; behind?:
  * no net.
  *
  * `oneHand` (2026-12-22): the room is one hand long and pays by rungs (cage/one-hand.ts).
+ * `blow` (2026-12-23): how much harder each move that hits him hits in it on Hard from turn two on, shared out over its hits.
+ * `slips` (2026-12-23): the enemy ids that slip a door in it (cage/foes/moth.ts, scp_1048.ts): in the Yard on Hard alone.
  */
-export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly string[]; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
+export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly string[]; readonly slips?: readonly string[]; readonly blow?: number; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
 
 /** What a rung of a one-hand room pays: prize money, Ruth reading a page (a card made better), a card out of the deck, one of so many trophies, shown as he walks in, or a second one of the last card he played there. */
 export type RungPay = { readonly pays: "money"; readonly n: number } | { readonly pays: "page" } | { readonly pays: "off" } | { readonly pays: "trophy"; readonly of: number } | { readonly pays: "copy" };
@@ -962,6 +964,8 @@ export type FoeState = {
   memory?: number;
   /** The slip he holds out (cage/foes/scp_049.ts). */
   slip?: Slip;
+  /** It slips a door in this room (`CaseData.slips`). */
+  slips?: true;
   /** Its rule is done for this fight, and its hover says so (cage/foes `spent`). */
   spent?: true;
   /** What it alone reads, never shown. */
@@ -974,6 +978,7 @@ export const OUT_KINDS = [
   "stepsOver",
   "pulled",
   "stepsOut",
+  "letOut",
   "walksOut",
 ] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
@@ -1044,7 +1049,7 @@ export type EndResult = { readonly mark: TurnMark | null; readonly shut: readonl
 export type Trophies = Readonly<Record<TrophyKey, boolean>>;
 
 /** What every rule is given beside the state and the port: the tuning and the run's trophies. */
-export type RuleCtx = { readonly t: CageTuning; readonly r: Trophies; /** The run is on Hard. */ readonly hard?: true; /** The enemy ids that ask nothing in this room (`CaseData.plain`). */ readonly plain?: readonly string[]; /** The heads in the cage pair off (cage/rules.ts `pairOf`). */ readonly pairsOff?: true };
+export type RuleCtx = { readonly t: CageTuning; readonly r: Trophies; /** The run is on Hard. */ readonly hard?: true; /** The enemy ids that ask nothing in this room (`CaseData.plain`). */ readonly plain?: readonly string[]; /** The enemy ids that slip a door in this room (`CaseData.slips`). */ readonly slips?: readonly string[]; /** The heads in the cage pair off (cage/rules.ts `pairOf`). */ readonly pairsOff?: true };
 
 // ---- the dare's fight state and run state (6, 13.2) ----------------------------------------------------------------
 

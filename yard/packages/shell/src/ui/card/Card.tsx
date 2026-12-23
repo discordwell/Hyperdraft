@@ -34,7 +34,7 @@ import { BriefFace, LOW } from "./Brief.tsx";
 import type { Marked } from "./rarity.tsx";
 import { RARITY_WORDS, RarityCorner, marked, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 import type { NameStep } from "./name.ts";
-import { NAME_INK, NAME_LINE, nameBox, nameSteps, phoneNameSteps, syllables } from "./name.ts";
+import { NAME_INK, NAME_LINE, keptNameSteps, nameBox, nameSteps, phoneNameSteps, syllables } from "./name.ts";
 import { installCardCss } from "./style.ts";
 
 installCardCss();
@@ -307,8 +307,8 @@ function LegacyKeyword(props: { readonly text: string; readonly keyword: Keyword
  * last word, never on a line of its own. Regression (a player's runs, 2026-12-22): beside the name's box it stood off
  * by itself, level with neither of two lines, and after a word of syllables it stood alone on the next.
  */
-export function TitleWords(props: { readonly title: string; readonly step: NameStep; readonly plus: boolean; /** The style of a plus kept unseen (`CardSlots.shape`). */ readonly plusStyle?: CSSProperties | undefined }) {
-  const plus = props.plus ? <span data-plus="true" style={props.plusStyle}>{"\u2060+"}</span> : null;
+export function TitleWords(props: { readonly title: string; readonly step: NameStep; readonly plus: boolean }) {
+  const plus = props.plus ? <span data-plus="true">{"\u2060+"}</span> : null;
   if (props.step.syllables !== true)
     return (
       <>
@@ -696,14 +696,6 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
 /** How tall a face's words stand in their box: the one block that holds them (`scrollHeight` is never less than the box's own height). */
 const wordsTall = (text: HTMLElement): number => (text.firstElementChild as HTMLElement | null | undefined)?.offsetHeight ?? text.scrollHeight;
 
-/** How far down a face the line between its words' two parts stands (`CardSlots.sides`), in px of the face; null where they are one, or where the page lays nothing out. */
-function seamOf(text: HTMLElement | null): number | null {
-  let el = text?.querySelector<HTMLElement>('[data-side="1"]') ?? null;
-  let y = 0;
-  for (; el !== null && !el.classList.contains("card"); el = el.offsetParent as HTMLElement | null) y += el.offsetTop;
-  return y > 0 ? y : null;
-}
-
 /** The gap under the picture window, in px: none under a window cut to nothing. The face draws it and the fit measures with it. */
 export const windowGap = (height: number): number => (height === 0 ? 0 : 6);
 
@@ -830,7 +822,61 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
   };
 }
 
+/** A card: the shell's face, or the game's own (`CardSlots.whole`) in the same element. */
 export function Card(props: CardProps) {
+  const whole = useStore().skin.card?.whole;
+  if (whole === undefined || props.faceDown === true) return <ShellCard {...props} />;
+  const { face, w, h } = props;
+  const narrow = props.spine === true || props.brief === true;
+  return <OwnCard {...props} drawn={whole({ face, w, h, zone: props.zone ?? null, narrow, inSight: props.inSight ?? w, playable: props.playable !== false, selected: props.selected === true, tips: props.tips === true, says: props.says ?? null, readAt: props.readAt ?? 0, onCut: props.onCut })} />;
+}
+
+function OwnCard(props: CardProps & { readonly drawn: ReactNode }) {
+  const phone = useForm() === "phone";
+  const flying = useFlying(props.face.uid);
+  const thing = useCardThing(props.face, props, phone ? marked(props.face.rarity) : null);
+  return (
+    <CardBox card={props} thing={thing} flying={flying}>
+      {props.drawn}
+    </CardBox>
+  );
+}
+
+/** A card's element, whatever is drawn in it: what the page reads of the card, its explanation, its presses and its flight. */
+function CardBox(props: { readonly card: CardProps; readonly thing: ReturnType<typeof useCardThing>; readonly flying: boolean; readonly names?: "after" | undefined; readonly children: ReactNode }) {
+  const { face: f, w, h, ...card } = props.card;
+  const { ref, on } = props.thing;
+  return (
+    <div
+      className="card"
+      data-card={f.title}
+      data-card-uid={f.uid}
+      data-card-zone={card.zone}
+      data-card-kind={f.kind}
+      data-names={props.names}
+      data-rarity={f.rarity}
+      data-upgraded={f.upgraded ? "true" : undefined}
+      data-tier={f.tier}
+      data-selected={card.selected === true ? "true" : undefined}
+      ref={ref}
+      data-thing={on === null || f.id === undefined ? undefined : `c:${f.id}`}
+      onPointerDown={on === null ? card.onPointerDown : on.onPointerDown}
+      onPointerEnter={on?.onPointerEnter}
+      onPointerLeave={on?.onPointerLeave}
+      onPointerMove={on?.onPointerMove}
+      onPointerUp={on?.onPointerUp}
+      onPointerCancel={on?.onPointerCancel}
+      onClickCapture={on?.onClickCapture}
+      onContextMenu={on?.onContextMenu}
+      onClick={card.onClick}
+      style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...(card.onPointerDown === undefined ? {} : DRAGGED), ...card.style, ...(props.flying ? { visibility: "hidden" } : {}) }}
+    >
+      {props.children}
+    </div>
+  );
+}
+
+function ShellCard(props: CardProps) {
   const f = props.face;
   const store = useStore();
   const flying = useFlying(f.uid);
@@ -855,17 +901,22 @@ export function Card(props: CardProps) {
   const under: readonly number[] = phone ? [] : TEXT_LAST;
   const sizeAt = (step: number): number => sizes[step] ?? under[step - sizes.length] ?? sizes[sizes.length - 1]!;
   const windowLeast = f.art === null && f.glyph !== null ? GLYPH_WINDOW : 0;
-  const startPx = Math.max(props.textLeast ?? 0, f.text.length > 90 ? 11 : narrow ? 12 : 13);
+  const labels = useSnap().shell.settings.labels;
+  // With Names on a face writes its signs' names too, and keeps the shell's sizes.
+  const kept = phone || labels ? null : (slots?.reads?.(f, w, h) ?? null);
+  const rules = kept?.text ?? f.text;
+  const textLeast = kept === null ? props.textLeast : Math.max(kept.words, props.textLeast ?? 0);
+  const wordsFirst = props.wordsFirst === true || kept !== null;
+  const startPx = Math.max(textLeast ?? 0, f.text.length > 90 ? 11 : narrow ? 12 : 13);
   const start: Fit = { name: 0, text: Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, tall: 0, names: "under" };
   const words = f.title.trim().includes(" ");
   const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
-  const names: readonly NameStep[] = [...(slots?.nameFrom?.(w) ?? []).map((px) => ({ px, wrap: false })), ...(nameLeast === undefined ? nameSteps(narrow, words) : phoneNameSteps(narrow, words, nameLeast))];
+  const names = nameLeast !== undefined ? phoneNameSteps(narrow, words, nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name) : nameSteps(narrow, words);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
-  const labels = useSnap().shell.settings.labels;
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${f.title}|${f.upgraded}|${f.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${props.textLeast ?? 0}|${props.wordsFirst === true}|${band}|${grows}`;
+  const fitKey = `${f.title}|${f.upgraded}|${rules}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
   const now = fit.key === fitKey ? fit.fit : start;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -883,7 +934,7 @@ export function Card(props: CardProps) {
     let next: Fit = now;
     if (!nameFits(name) && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
     // The text, fitted to the box as drawn now; a title that steps to two lines draws again and is fitted again.
-    const t = fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, props.textLeast, under, props.wordsFirst);
+    const t = fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, textLeast, under, wordsFirst);
     const tall = grows && t.art === 0 ? tallStep(w - 2 * pad, h, pad, t.free) : 0;
     // Names under the glyphs that fit at none of the face's sizes: written after them instead, and fitted again.
     if ((!t.fits || t.text >= sizes.length) && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0, tall: 0 };
@@ -898,16 +949,8 @@ export function Card(props: CardProps) {
     // A title still stepping down gives the words more room yet, and so do names not yet written after their glyphs.
     if ((!t.fits || sizeAt(t.text) < (props.readAt ?? 0)) && next.name === now.name && next.names === now.names) props.onCut?.();
   }, [fitKey, now]);
-  // A shape of the game's own stands by where the words' two parts meet, which is known once they are laid out.
-  const [seam, setSeam] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    if (slots?.shape !== undefined) setSeam(seamOf(textRef.current));
-  });
   if (props.faceDown === true) return <CardBack w={w} h={h} />;
   const stroke = 3;
-  const ink = (slots?.frame === "game" ? null : rarityFrame(f.rarity)) ?? "var(--card-frame)";
-  const shape = slots?.shape?.({ face: f, w, h, ink, seam: props.brief === true || now.cut === true ? null : seam });
-  const plusStyle: CSSProperties | undefined = shape === undefined ? undefined : { fontSize: 0 };
   const marksIn = props.marksIn ?? props.inSight ?? 0;
   const given = props.spine === true && f.marks !== undefined && marksIn - 2 * pad >= MARK.least ? f.marks : null;
   /** How far in an upgraded face's second line stands: nearer the frame on a narrow one, whose words stand nearer it too. */
@@ -970,33 +1013,10 @@ export function Card(props: CardProps) {
   const beside = lay?.at === "beside" ? lay.picture + SPINE_PICTURE.gap : 0;
   const above = lay?.at === "above" ? lay.picture + SPINE_PICTURE.gap : 0;
   return (
-    <div
-      className="card"
-      data-card={f.title}
-      data-card-uid={f.uid}
-      data-card-zone={props.zone}
-      data-card-kind={f.kind}
-      data-names={labels && now.names === "after" ? "after" : undefined}
-      data-rarity={f.rarity}
-      data-upgraded={f.upgraded ? "true" : undefined}
-      data-tier={f.tier}
-      data-selected={props.selected === true ? "true" : undefined}
-      ref={thing.ref}
-      data-thing={thing.on === null || f.id === undefined ? undefined : `c:${f.id}`}
-      onPointerDown={thing.on === null ? props.onPointerDown : thing.on.onPointerDown}
-      onPointerEnter={thing.on?.onPointerEnter}
-      onPointerLeave={thing.on?.onPointerLeave}
-      onPointerMove={thing.on?.onPointerMove}
-      onPointerUp={thing.on?.onPointerUp}
-      onPointerCancel={thing.on?.onPointerCancel}
-      onClickCapture={thing.on?.onClickCapture}
-      onContextMenu={thing.on?.onContextMenu}
-      onClick={props.onClick}
-      style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...(props.onPointerDown === undefined ? {} : DRAGGED), ...props.style, ...(flying ? { visibility: "hidden" } : {}) }}
-    >
+    <CardBox card={props} thing={thing} flying={flying} names={labels && now.names === "after" ? "after" : undefined}>
       <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">
-        {shape ?? <path d={framePath(w, h, stroke, radius)} style={{ fill: "var(--card)", stroke: ink, strokeWidth: stroke }} />}
-        {f.upgraded && shape === undefined && <path d={framePath(w - 2 * inset, h - 2 * inset, 1.5, Math.max(1, radius - inset + 1))} transform={`translate(${inset} ${inset})`} style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
+        <path d={framePath(w, h, stroke, radius)} style={{ fill: "var(--card)", stroke: (slots?.frame === "game" ? null : rarityFrame(f.rarity)) ?? "var(--card-frame)", strokeWidth: stroke }} />
+        {f.upgraded && <path d={framePath(w - 2 * inset, h - 2 * inset, 1.5, Math.max(1, radius - inset + 1))} transform={`translate(${inset} ${inset})`} style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
       </svg>
       {props.brief === true || now.cut === true ? (
         <BriefFace face={f} w={w} h={h} cost={cost} foot={slots?.band?.(f, h < LOW) ?? null} />
@@ -1004,14 +1024,14 @@ export function Card(props: CardProps) {
         <>
           {rarityMark}
           <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band === 0 ? pad : band + pad + OVER_FOOT, display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
-            <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: 5, ...(ownRow ? { flexWrap: "wrap", rowGap: 2 } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots) : 4, paddingLeft: cost === null && f.upgraded && shape === undefined ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
+            <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: 5, ...(ownRow ? { flexWrap: "wrap", rowGap: 2 } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
               {cost}
               <span className="display" style={{ flex: 1, minWidth: 0, ...(ownRow ? { flexBasis: "100%" } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
                 <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>
-                  <TitleWords title={f.title} step={nameStep} plus={f.upgraded && nameStep.wrap} plusStyle={plusStyle} />
+                  <TitleWords title={f.title} step={nameStep} plus={f.upgraded && nameStep.wrap} />
                 </span>
                 {f.upgraded && !nameStep.wrap && (
-                  <span data-plus="true" style={{ flex: "none", ...plusStyle }}>
+                  <span data-plus="true" style={{ flex: "none" }}>
                     +
                   </span>
                 )}
@@ -1028,9 +1048,9 @@ export function Card(props: CardProps) {
             </div>
             {/* The words stand in the middle of their box, as a printed card's do: what a short text leaves free is split
                 above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
-            <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} data-fit-tall={now.tall} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", ...(f.upgraded && shape === undefined ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
+            <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} data-fit-tall={now.tall} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
               <div>
-                <RulesText text={f.text} size={textSize} tips={props.tips === true} names={now.names} was={f.was?.text} inPlace={f.was?.inPlace === true} />
+                <RulesText text={rules} size={textSize} tips={props.tips === true} names={now.names} was={f.was?.text} inPlace={f.was?.inPlace === true} />
               </div>
             </div>
           </div>
@@ -1056,6 +1076,6 @@ export function Card(props: CardProps) {
           <Glyph name={f.glyph} size={disc} />
         </span>
       )}
-    </div>
+    </CardBox>
   );
 }

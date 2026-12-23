@@ -457,6 +457,9 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null }];
     case "leaves":
       return leavesBeats(at);
+    // They have stood there since the fight began.
+    case "rides":
+      return [];
   }
   const g = e as GameEvent;
   switch (g.e) {
