@@ -113,6 +113,8 @@ export type EffectsOptions = {
   readonly capture?: Capture;
   /** How much the stage moves, read as each beat is laid: at off nothing flies and numbers stand still. */
   readonly level?: () => MotionLevel;
+  /** Where the pointer let a card go, for the one a drop is playing: its flight sets out from there. */
+  readonly letGo?: (uid: number) => Rect | null;
 };
 
 /** The effects of one page: what flies and pops now, laid from the beats the replay delivers. */
@@ -122,6 +124,7 @@ export class Effects {
   private readonly locate: Locate;
   private readonly capture: Capture;
   private readonly level: () => MotionLevel;
+  private readonly letGo: (uid: number) => Rect | null;
   private items: Item[] = [];
   private replayId = -1;
   private seq = 0;
@@ -136,6 +139,7 @@ export class Effects {
     this.locate = opts.locate ?? domLocate;
     this.capture = opts.capture ?? domCapture;
     this.level = opts.level ?? (() => "light");
+    this.letGo = opts.letGo ?? (() => null);
     this.off = replay.subscribe((d) => this.onCue(d));
   }
 
@@ -240,8 +244,11 @@ export class Effects {
       case "card": {
         if (this.level() === "off") return;
         const at = cardIn(b.uid, b.from);
-        const from = this.locate(at);
-        if (from !== null) {
+        const drawn = this.locate(at);
+        if (drawn !== null) {
+          // One let go over the page flies from under the pointer, at the size it is drawn at, not from the place it left.
+          const held = this.letGo(b.uid);
+          const from = held === null ? drawn : { ...drawn, x: held.x + (held.w - drawn.w) / 2, y: held.y + (held.h - drawn.h) / 2 };
           // Drawn where it starts (played or discarded from the hand): into its place where it goes, else its zone.
           const zone = this.locate(zoneOf(b.to));
           const to = this.locate(cardIn(b.uid, b.to)) ?? (zone === null ? null : landIn(from, zone));

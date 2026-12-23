@@ -96,7 +96,7 @@ const economy: Economy = {
   // ADDENDUM-15 item 3 (2026-12-20; the coordinator after the Mac's browser check of the hosted b5251c643: "let it stay
   // open until the player leaves"): her shop stays open after the last thing the gold reaches is bought, until Leave is
   // pressed (core `FenceDef.stays`). It closed by itself, on the map's rule that a page with one way on goes on.
-  // 2026-12-22 (BRIEF 5.103, own.md: this game's own way of selling): Tansy trades. A card of Wren's pays for one of hers
+  // 2026-12-22 (BRIEF 5.103, own.md: this game's own way of selling): the trader's stall trades. A card of Wren's pays for one of hers
   // of the same rarity, and it comes in the metal of the card given, so a raise is never lost by a trade and never got by
   // one. A card of the first pack is worth less than a common: it pays for one with gold on top, as much as she takes to
   // put a first card out (`removal.base`), so at her stall a card of the pack goes out for 75 or goes in for a common for
