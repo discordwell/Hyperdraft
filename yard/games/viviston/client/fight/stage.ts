@@ -30,6 +30,9 @@ import { END, known, learnt, line, stays } from "./teach.ts";
 import type { Line as Spoken } from "./speak.ts";
 import { counts, news, type Speak, reads, stand, tell as saying } from "./talk.ts";
 import { comes } from "./play.ts";
+import type { Moment } from "../steps/explain.ts";
+import { momentOf } from "../steps/explain.ts";
+import { lastBy } from "../steps/open.ts";
 import { SHE_SAYS, THEY_SAY } from "../../story/said.ts";
 import { PROVOST } from "../../story/seams.ts";
 
@@ -83,7 +86,7 @@ export type Options = {
   /** Sends one of the fight's keys. */
   readonly act: (key: string) => void;
   /** Says what is pointed at, beside `at`; null: nothing. */
-  readonly tell: (what: { readonly told: Told; readonly at: Spot & { readonly r: number }; /** Its picture, where it has one. */ readonly art: string | null } | null) => void;
+  readonly tell: (what: { readonly told: Told; readonly at: Spot & { readonly r: number }; /** Its picture, where it has one. */ readonly art: string | null; /** The numbers of its words as things lie. */ readonly now: Moment } | null) => void;
   /** A line of teaching, over what it is about; null: none. */
   /** `shy`: only where it covers no number. It says whether it is shown. */
   readonly note: (what: { readonly text: string; readonly shy: boolean; readonly at: Spot & { readonly r: number } } | null) => boolean;
@@ -1047,9 +1050,11 @@ export class Stage {
     g.restore(); t.restore();
     // Why nothing came of it is read first; the card of the same thing lies where that stands (asked for so by the lead, 2026-12-22).
     if (this.refusal !== null && focus === this.refusal.at && this.now - this.refusedAt > reads(this.refusal.text) + 2) this.refusal = null;
-    const told = focus === null || focus === this.refusal?.at ? null : this.words(v, focus);
-    const palm = focus === null ? undefined : handOf(v, focus);
-    this.o.tell(told === null || focus === null ? null : { told, art: palm === undefined ? null : painted(rules.slot(palm)), at: { ...(focus[0] === "x" && focus.includes(".") ? (this.incoming.get(focus) ?? this.mouse) : this.p(focus)), r: handOf(v, focus) !== undefined ? 84 * z : this.radius(focus) + (foeOf(v, focus) !== undefined ? 40 * z : 0) } });
+    // The keys cannot point: a hand taken up by its number and brought nowhere yet is what is asked about.
+    const it = focus ?? (this.grab !== null && lastBy() === "keys" && this.stepped?.at !== this.mouse ? this.grab.by : null);
+    const told = it === null || it === this.refusal?.at ? null : this.words(v, it);
+    const palm = it === null ? undefined : handOf(v, it);
+    this.o.tell(told === null || it === null ? null : { told, now: momentOf(rules, v), art: palm === undefined ? null : painted(rules.slot(palm)), at: { ...(it[0] === "x" && it.includes(".") ? (this.incoming.get(it) ?? this.mouse) : this.p(it)), r: handOf(v, it) !== undefined ? 84 * z : this.radius(it) + (foeOf(v, it) !== undefined ? 40 * z : 0) } });
     void rules;
   }
   /** What has to do with the thing pointed at; null: nothing is pointed at, or it concerns only itself. */

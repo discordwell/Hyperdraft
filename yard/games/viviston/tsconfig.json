@@ -23,6 +23,7 @@
     "test/hulls.test.ts",
     "test/bar.test.ts",
     "test/speak.test.ts",
+    "test/steps.test.ts",
     "test/pages.test.ts",
     "players/retell.ts"
   ]

@@ -2,6 +2,9 @@
 // bench both put it up through this.
 
 import { CSS } from "./board.css.ts";
+import { bits } from "../steps/explain.ts";
+import type { Moment } from "../steps/explain.ts";
+import { during, lastBy, means, wordsOn } from "../steps/open.ts";
 import type { Told } from "./seam.ts";
 import type { Options, Shown } from "./stage.ts";
 import { Stage } from "./stage.ts";
@@ -9,20 +12,41 @@ import { Stage } from "./stage.ts";
 /** Where a line of teaching is put: a note that a press takes away. */
 export type Mounted = { show(s: Shown): void; size(w: number, h: number, bar: number, phone: boolean): void; dispose(): void; readonly stage: Stage };
 
+/** Milliseconds a pointer has to get from a hand to its card. */
+const CROSSING = 600;
+
 /** `layers`: where the canvases go, over her and under the page. `page`: where the touch and the small card go. */
 export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "tell" | "note">): Mounted {
   if (document.getElementById("hff-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hff-css", textContent: CSS }));
   const host = Object.assign(document.createElement("div"), { id: "hff" }), touch = Object.assign(document.createElement("div"), { className: "hff-touch" }), card = Object.assign(document.createElement("div"), { className: "hff-tell" }), note = Object.assign(document.createElement("button"), { className: "hff-note", type: "button" });
   touch.dataset["solid"] = "";
   layers.append(host); page.append(touch); document.body.append(note); document.body.append(card);
-  let phone = false, said: Told | null = null;
+  let phone = false, said: Told | null = null, moment: Moment | null = null, by = lastBy(), left: number | null = null, pointer = { x: -1, y: -1 };
+  /** A line of the card, its words that open marked. */
+  const line = (name: string, text: string | undefined): readonly HTMLElement[] => {
+    if (text === undefined || text === "") return [];
+    const p = Object.assign(document.createElement("p"), { className: name });
+    p.append(...bits(text).map((b) => { if (b.word === null) return b.text; const el = document.createElement("span"); el.dataset["word"] = b.word; el.textContent = b.text; return el; }));
+    return [p];
+  };
+  /** The card lies beside the hand: it stays while the pointer goes over to it, and as long as it is there, so that a word on it can be pointed at (asked for so by the lead, 2026-12-23). */
+  const over = (): boolean => { const r = card.getBoundingClientRect(); return said !== null && !stage.holding && pointer.x > r.left - 6 && pointer.x < r.right + 6 && pointer.y > r.top - 6 && pointer.y < r.bottom + 6; };
+  const reached = (): boolean => {
+    if (stage.holding || stage.busy) return false;
+    left = over() ? null : (left ?? performance.now());
+    return left === null || performance.now() - left < CROSSING;
+  };
   const tell: Options["tell"] = (what) => {
-    if (what === null) { if (said !== null) card.style.visibility = "hidden"; said = null; return; }
-    const { told, at, art } = what;
-    if (said === null || said.title !== told.title || said.words !== told.words || said.now !== told.now) {
+    if (what === null) { if (said !== null && !reached()) { card.style.visibility = "hidden"; said = null; } return; }
+    left = null;
+    const { told, at, art, now } = what;
+    if (said === null || said.title !== told.title || said.words !== told.words || said.now !== told.now || moment !== now || by !== lastBy()) {
+      by = lastBy(); moment = now;
       const face = art === null ? [] : [Object.assign(document.createElement("img"), { src: art, alt: "" })];
-      const line = (name: string, text: string | undefined): readonly HTMLElement[] => (text === undefined || text === "" ? [] : [Object.assign(document.createElement("p"), { className: name, textContent: text })]);
       card.replaceChildren(...face, Object.assign(document.createElement("b"), { textContent: told.title }), ...line("words", told.words), ...line("now", told.now), ...line("next", told.next));
+      during(card, now);
+      // Neither the keys nor a finger rest on a word: what the words mean stands under them.
+      if (by !== "mouse") card.append(...wordsOn(card).flatMap((w) => means(w, now) ?? []));
     }
     said = told;
     const p = stage.beside(at, card.offsetWidth, card.offsetHeight);
@@ -44,7 +68,8 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   const cursor = (): void => { touch.dataset["hand"] = stage.holding ? "shut" : stage.canTake ? "open" : ""; };
   let from = { x: 0, y: 0 };
   touch.addEventListener("pointerdown", (e) => { stage.finger = e.pointerType === "touch"; from = spot(e); if (e.button !== 0) return; touch.setPointerCapture(e.pointerId); stage.down(spot(e)); cursor(); });
-  touch.addEventListener("pointermove", (e) => { stage.move(spot(e)); cursor(); });
+  // What lies behind the card is not pointed at through it. A press goes through.
+  touch.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && over()) stage.leave(); else stage.move(spot(e)); cursor(); });
   touch.addEventListener("pointerup", (e) => { if (e.button !== 0) return; stage.up(spot(e)); const far = Math.hypot(e.clientX - from.x, e.clientY - from.y) > 9; if (e.pointerType === "touch" && far) stage.leave(); cursor(); });
   touch.addEventListener("pointercancel", () => stage.cancel());
   touch.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") stage.leave(); });
@@ -64,10 +89,12 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     e.preventDefault(); e.stopImmediatePropagation();
   };
   addEventListener("keydown", key, true);
+  const where = (e: PointerEvent): void => { pointer = { x: e.clientX, y: e.clientY }; };
+  addEventListener("pointermove", where, true);
   return {
     stage,
     show: (s) => stage.show(s),
     size(w, h, bar, isPhone) { phone = isPhone; note.dataset["form"] = card.dataset["form"] = phone ? "phone" : "desk"; stage.size(w, h, bar, phone); },
-    dispose() { removeEventListener("keydown", key, true); stage.dispose(); host.remove(); touch.remove(); card.remove(); note.remove(); },
+    dispose() { removeEventListener("keydown", key, true); removeEventListener("pointermove", where, true); stage.dispose(); host.remove(); touch.remove(); card.remove(); note.remove(); },
   };
 }
