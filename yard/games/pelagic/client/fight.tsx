@@ -44,7 +44,7 @@ import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Askew, Ground, Heaps, Hollows, Stone, riseOf, stands } from "./ground.tsx";
-import { Backs, Names, PhoneLook, PhonePrices, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom, useSmall } from "./hand.tsx";
+import { Backs, Names, PhoneLook, PhoneFaces, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom, useSmall } from "./hand.tsx";
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { LessonLook, useFirst } from "./lesson/look.tsx";
@@ -451,7 +451,7 @@ function Hunt(props: Props) {
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
       {l.math !== null && <MathToggle rect={l.math} />}
-      <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(purse.sources.length)} pool={l.sources} onDone={(key) => send({ kind: "act", key })} />
+      <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(purse.sources.length)} pool={l.sources} asked={pending !== null} onDone={(key) => send({ kind: "act", key })} />
       <AskLook settings={m.shell.settings} />
       <RingsCome settings={m.shell.settings} />
       <Asked card={card} board={board} stage={l.stage} u={u} phone={phone} settings={m.shell.settings} onBack={() => send({ kind: "local", msg: { t: "drop" } })} />
@@ -514,7 +514,7 @@ function Hunt(props: Props) {
         {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : small ? { draw: () => undefined } : {})}
       />
       <Heaps backdrop={backdrop} cards={phone ? [] : lain} pace={paceOf(m.shell.settings)} />
-      {stood[0] !== undefined && (phone ? <PhonePrices w={stood[0].w} /> : <Names w={stood[0].w} least={wordsAt(stood[0])} />)}
+      {stood[0] !== undefined && (phone ? <PhoneFaces w={stood[0].w} /> : <Names w={stood[0].w} least={wordsAt(stood[0])} />)}
       {askew && <Askew uids={cards.filter((c) => c.picked !== true).map((c) => c.uid)} />}
       {/* What the play she holds would draw or look at. */}
       {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}

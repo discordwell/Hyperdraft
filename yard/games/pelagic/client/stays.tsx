@@ -14,15 +14,15 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import { Bank } from "./bank.tsx";
 import { faceOf } from "./cards.tsx";
 import { DECK_WORDS, NOTE_HIGH, inOrder, wentOf } from "./deck.tsx";
 import { LINE_W, byHerCards } from "./frame.ts";
+import { useCardTip } from "./meant.ts";
 import type { Model, PgObs } from "./shape.tsx";
-import { ART, THING, moveKey, pageObs } from "./shape.tsx";
+import { ART, moveKey, pageObs } from "./shape.tsx";
 
 /** One kind she is asked about: `n` of them go down, and a press sends `card` home. */
 type Kind = { readonly card: CardView; readonly n: number };
@@ -95,7 +95,7 @@ function One(props: { readonly kind: Kind; readonly i: number; readonly lay: Lay
   const { kind, i, lay, every, phone } = props;
   const { card, n } = kind;
   const face = <Card face={faceOf(card, card.uid)} w={lay.card.w} h={lay.card.h} zone="stays" tips={false} kindWord={false} wordsFirst />;
-  const tip = useTip({ title: DECK_WORDS.leave(card.name), line: "", extra: { key: `${card.uid}`, node: face } }, { page: THING.card(card.card) });
+  const tip = useCardTip(card, { title: DECK_WORDS.leave(card.name), extra: { key: `${card.uid}`, node: face } });
   return (
     <span data-one={card.uid} style={{ left: i * every, width: every, ...props.style }}>
       <ActionButton actionKey={moveKey(card.uid, "home")} tip={tip} label={DECK_WORDS.leave(card.name)} control="stays" style={{ height: lay.one.h + 26, touchAction: phone ? "manipulation" : undefined }}>

@@ -39,6 +39,7 @@ import { fallPayload, stepOf } from "./hub.ts";
 import { LINE_W } from "./frame.ts";
 import { readable } from "./letters.ts";
 import { Lying } from "./lying.tsx";
+import { useCardTip } from "./meant.ts";
 import { Pass } from "./pass.tsx";
 import { YardPage, learners } from "./yard.tsx";
 import { Place } from "./place.tsx";
@@ -75,7 +76,6 @@ export const STOP_WORDS = {
   practiseTip: { title: "Practise", line: "Improve one card of the gang. Each is shown beside what it becomes." },
   /** That a press does it, and to one card alone, was not seen from the page (a stranger's look, 2026-12-23). */
   practiseLeft: (n: number) => `Look at each, then press one to practise it.${n === 1 ? "" : ` ${n} to go.`}`,
-  takeCard: (name: string) => ({ title: `Take ${name}`, line: "It joins the gang's deck." }),
   takeKeepsake: (name: string) => ({ title: `Take ${name}`, line: "A keepsake works for the rest of the run." }),
   skipTip: { title: "Skip", line: "Take no card, and go on." },
   leaveKeepsakes: { title: "Leave them", line: "Take no keepsake, and go on." },
@@ -370,11 +370,11 @@ export function MoveOn(props: { readonly k: ActionKey; readonly word: string; re
 // ---- cards offered ----------------------------------------------------------------------------------------------------------
 
 /** A card offered on a page: its face, the key that takes it (null: it cannot be taken now), and anything under it. */
-export type Offer = { readonly face: CardFaceView; readonly uid: number; readonly key: ActionKey | null; readonly tip: { readonly title: string; readonly line: string } | null; readonly under?: ReactNode; /** Who stands over it, a part of its button, in room `high`; and how it comes up to its place (reward.tsx). */ readonly over?: { readonly who: ReactNode; readonly high: number; readonly rises: CSSProperties }; /** It has been taken, and its place stands empty. */ readonly gone?: boolean; /** She has not the catch for it. */ readonly short?: boolean; /** And how much is missing, as it is said where it is pressed. */ readonly lacks?: string | null };
+export type Offer = { readonly face: CardFaceView; readonly uid: number; readonly key: ActionKey | null; readonly under?: ReactNode; /** Who stands over it, a part of its button, in room `high`; and how it comes up to its place (reward.tsx). */ readonly over?: { readonly who: ReactNode; readonly high: number; readonly rises: CSSProperties }; /** It has been taken, and its place stands empty. */ readonly gone?: boolean; /** She has not the catch for it. */ readonly short?: boolean; /** And how much is missing, as it is said where it is pressed. */ readonly lacks?: string | null };
 
 /**
  * Cards offered, each the button that takes it, in rows that wrap: drawn as the hand draws them, with its wiki page on
- * the button that carries its words (`useTip`'s `page`) and what it does when pointed at or held.
+ * the button, and what its own words mean when it is pointed at or held (meant.ts).
  */
 const OFFERED = `
 [data-offered] .card { transition: translate 140ms cubic-bezier(.2,.9,.3,1.4), box-shadow 140ms ease-out; }
@@ -399,13 +399,13 @@ export function Offered(props: { readonly cards: readonly Offer[]; readonly zone
 
 function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly size: Size }) {
   const c = props.c;
-  const tip = useTip(c.tip ?? { title: c.face.name, line: "" }, { page: THING.card(c.face.card) });
+  const tip = useCardTip(c.face);
   // On a phone a tap on the card opens the card's own words, never a keyword's inside it (LN4012, the slice's fixer,
   // 2026-12-20: a tap on Pumice for sale opened "Vent"); its words are read whole on its face.
   const tips = useForm() !== "phone";
   return (
     <span className="col" data-offered="" {...(c.short === true ? { "data-short": "", ...whyNot(c.lacks) } : {})} {...(c.over === undefined ? {} : { "data-rises": "" })} style={{ alignItems: "center", gap: 4, ...c.over?.rises }}>
-      <ActionButton actionKey={c.key} tip={c.tip === null ? undefined : tip} style={{ padding: c.over === undefined ? 0 : `${c.over.high}px 0 0`, position: "relative", border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+      <ActionButton actionKey={c.key} tip={tip} style={{ padding: c.over === undefined ? 0 : `${c.over.high}px 0 0`, position: "relative", border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         {c.over?.who}
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
         <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
@@ -560,7 +560,7 @@ export function Unknown(props: Props) {
   if (now?.step === "practise") return <YardPage m={m} box={props.box} send={props.send} region="unknown" zone="unknown" all={learners(now.cards)} title={head} under={24 + l.gap} foot={foot} {...met} />;
   return (
     <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={head} {...met}>
-      {now !== null && now.cards.length > 0 && <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />}
+      {now !== null && now.cards.length > 0 && <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key }))} />}
     </StopPage>
   );
 }
@@ -591,10 +591,11 @@ function WayButton(props: { readonly w: Way; readonly tap: number; readonly phon
 
 /** The cards a way gives one of, whole, in its words: what she pays for is read before she pays. */
 function WayFaces(props: { readonly cards: readonly CardFaceView[] }) {
+  const phone = useForm() === "phone";
   return (
     <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
       {props.cards.map((c, i) => (
-        <Card key={c.card} face={faceOf(c, 3000 + i)} w={SMALL_TIP.w} h={SMALL_TIP.h} tips={false} kindWord={false} />
+        <Card key={c.card} face={faceOf(c, 3000 + i)} w={SMALL_TIP.w} h={SMALL_TIP.h} tips={false} kindWord={false} {...readable(phone, SMALL_TIP.w)} />
       ))}
     </div>
   );

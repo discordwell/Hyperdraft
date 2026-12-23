@@ -36,7 +36,6 @@ type Props = ViewProps<Shape>;
 export const SHOP_WORDS = {
   title: game.words?.dayOffName?.fence ?? "The cleaners",
   catch: (n: number) => `${n} catch`,
-  buyCard: (name: string, n: number) => ({ title: `Buy ${name}: ${n} catch`, line: "It joins the gang's deck." }),
   buyKeepsake: (name: string, n: number, text: string) => ({ title: `Buy ${name}: ${n} catch`, line: text }),
   cleanOut: "CLEAN OUT",
   cleanOutTitle: "Clean out a card",
@@ -48,7 +47,6 @@ export const SHOP_WORDS = {
   poor: (n: number) => `You need ${n} catch.`,
   pick: "Pick a card to clean out.",
   kept: (names: readonly string[]) => `Never cleaned out: ${names.join(", ")}.`,
-  removeCard: (name: string, n: number) => ({ title: `Clean out ${name}: ${n} catch`, line: "It leaves the gang's deck for good." }),
   leave: "LEAVE",
   leaveTip: { title: "Leave", line: "Go on down the slope." },
   back: "BACK",
@@ -68,7 +66,7 @@ export const CLEAN_OUT = {
 export function Price(props: { readonly n: number; readonly on: readonly ActionKey[] }) {
   const claim = props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.n, on: props.on.map((k) => k as string) });
   return (
-    <span {...claim} role="img" data-price="" aria-label={SHOP_WORDS.catch(props.n)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+    <span {...claim} role="img" data-price="" data-tip-clear="" aria-label={SHOP_WORDS.catch(props.n)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
       <Glyph name="catch" size={18} />
       <span>{props.n}</span>
     </span>
@@ -220,7 +218,7 @@ function Stock(props: Page) {
   return (
     <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={phone && footed ? null : title}>
       <style>{SHORT}</style>
-      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), gone: c.sold, short: (buys[i] ?? null) === null, lacks: c.sold ? null : shortOf(c.price, o.run.gold), under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} /> }))} />
+      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, gone: c.sold, short: (buys[i] ?? null) === null, lacks: c.sold ? null : shortOf(c.price, o.run.gold), under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} /> }))} />
       {f.relics.length > 0 && (
         <div className="row" data-region="keepsakes" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
           {f.relics.map((r, i) => (
@@ -315,7 +313,7 @@ function CleanOut(props: Page) {
   const byUid = new Map(props.removes.map((r) => [r.uid, r.key] as const));
   const cards = o.run.deck.flatMap((c) => {
     const key = byUid.get(c.uid);
-    return key === undefined ? [] : [{ face: c, uid: c.uid, key, tip: SHOP_WORDS.removeCard(c.name, f.removalPrice) }];
+    return key === undefined ? [] : [{ face: c, uid: c.uid, key }];
   });
   const backTip = useTip(SHOP_WORDS.backTip);
   const foot = (
