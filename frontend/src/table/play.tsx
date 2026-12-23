@@ -646,11 +646,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
     } else {
       const no = refusedUnder(x, y);
       if (s.hold || s.aim || s.mark) drop();
-      const why = no?.why ?? (id === null ? null : refusalOf(s.moves, id));
+      const why = no?.why ?? (id === null ? null : refusalOf(s.moves, id, game.refusal));
       if (why) note(why, no?.spot ?? thing(id!));
       else if (id !== null && touch && !s.hold) look(id, true);
     }
-  }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, spotAt, onself, athome, refusedUnder, nowhere, el]);
+  }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, spotAt, onself, athome, refusedUnder, nowhere, el, game]);
 
   // What was clicked early has its turn, one at a time.
   const { yours } = table;
@@ -766,7 +766,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       else if (usable(press.id) && s.hold?.picked.every(isUse)) setBy('drag');
       else if (press.id !== null) {
         press.slid = true;
-        const why = s.table.yours && !s.hold && !press.told ? refusalOf(s.moves, press.id) : null; // known only once the last move is back
+        const why = s.table.yours && !s.hold && !press.told ? refusalOf(s.moves, press.id, game.refusal) : null; // known only once the last move is back
         if (!why) return;
         press.told = true;
         note(why, thing(press.id));
@@ -881,7 +881,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         else if (id !== null && id === s.hold?.source && s.asked.spots.has(TABLE)) give(TABLE);
         else if (usable(id)) pick(id!, 'tap', null);
         else if (id !== null) {
-          const why = refusalOf(s.moves, id);
+          const why = refusalOf(s.moves, id, game.refusal);
           if (why) note(why, thing(id));
           else look(id, true);
         }
