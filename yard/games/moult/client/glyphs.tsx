@@ -73,6 +73,8 @@ export const DRAWN: GlyphSet = {
 const MOVES: GlyphSet = {
   winds: { svg: ["translate(2.9 3.2) scale(.76) rotate(-27 11 22)", "matrix(-1 0 0 1 24 0) translate(2.9 3.2) scale(.76) rotate(-27 11 22)"].map((t) => `<path d="${JAW}" transform="${t}" fill="none" stroke="currentColor" stroke-width="2.3" stroke-dasharray="4.4 2.7" stroke-linejoin="round"/>`).join(""), title: "Next turn" },
   lies: { svg: TRAIT_MARKS["topples"]!.svg, title: "On its back" },
+  // A man down, on one arm.
+  tumbles: { svg: `${cut("M5.4 6.2A3 3 0 1 1 5.39 6.2ZM1.2 20.4H22.8V22.8H1.2Z")}${line("M6.6 12.8L13.4 16.2L18.4 13L22.4 18.2M8.4 13.6L5.4 19.2M13.2 16.4L15.4 19.2", 2.8)}`, title: "Falls out of it" },
   spent: { svg: cut("M11.2 2.4V7L9 9L11.2 11.4L9 13.8L11.2 16.2V21.6C6 20.6 2.6 16.8 2.6 12S6 3.4 11.2 2.4ZM12.8 2.4C18 3.4 21.4 7.2 21.4 12S18 20.6 12.8 21.6V16.6L15 14.2L12.8 11.8L15 9.4L12.8 7Z"), title: "Has bitten" },
   body: { svg: cut("M9 7.4C13 7.4 15.6 10.4 15.6 14.6S13 22 9 22S2.4 18.8 2.4 14.6S5 7.4 9 7.4ZM4.4 13.2V15.4H13.6V13.2ZM17.2 1.6H19.6V4.8H22.8V7.2H19.6V10.4H17.2V7.2H14V4.8H17.2Z"), title: "Another body" },
   buries: TRAIT_MARKS["buries"]!,
@@ -91,7 +93,7 @@ const MOVES: GlyphSet = {
 };
 /** The moves that do what a mark or a move above says already, by its name: the same glyph, each with its own words in the tooltip. */
 const DOING: Readonly<Record<string, string>> = {
-  feelers: "still", cleans: "still", lies_up: "still", sits: "still", tumbles: "lies", steps: "winds", sharpens: "edge", trims: "barbers", stands: "doors", pours: "sours", coming: "scratches", scrapes: "scratches",
+  feelers: "still", cleans: "still", lies_up: "still", sits: "still", steps: "winds", sharpens: "edge", trims: "barbers", stands: "doors", pours: "sours", coming: "scratches", scrapes: "scratches",
 };
 /** Names the shell and the core ask for, and moves and states that are what she has too, each drawn by one of the above. */
 const ALSO: Readonly<Record<string, string>> = { elite: "hard", prize: "chest", potion: "unknown", eyes: "guard", split: "moult", holds: "guard", block: "guard", decoy: "cast", decoys: "cast", pinch: "hit", barely: "limb", misses: "slip", empty: "stand", mends: "health", waves: "health", fans: "guard", visor: "guard", sheds: "moult" };

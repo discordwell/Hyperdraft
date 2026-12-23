@@ -1,15 +1,24 @@
 // Every mark a foe can carry in a fight, found by playing: each fight of the three acts is opened and played on by chance, with
 // any card in hand, and what stands on its foes, over them and on her is taken down through the page's own functions
 // (client/table.tsx). For the sheet of the outlines, and for its --check (outlines.mjs).
-import { registerHooks, stripTypeScriptTypes } from "node:module";
+import { createRequire, registerHooks } from "node:module";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { legalActions, newRun, observe, seed, startEncounter, createLog, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 
 process.removeAllListeners("warning");
-registerHooks({ load: (url, on, next) => (url.endsWith(".tsx") ? { format: "module", shortCircuit: true, source: stripTypeScriptTypes(readFileSync(new URL(url), "utf8")) } : next(url, on)) });
+// Node takes the types out of a .ts by itself, but reads no JSX: that is done by what builds the page.
+const CLIENT = new URL("../../../packages/client/package.json", import.meta.url).href, vite = createRequire(CLIENT).resolve("vite/package.json");
+const { transformSync } = await import(pathToFileURL(createRequire(vite).resolve("rolldown/utils")).href);
+const made = (source) => ({ format: "module", shortCircuit: true, source });
+registerHooks({ resolve: (name, on, next) => next(name, /^react(\/|$)/.test(name) ? { ...on, parentURL: CLIENT } : on), load: (url, on, next) => {
+  const { pathname } = new URL(url);
+  if (pathname.endsWith(".tsx")) return made(transformSync(pathname, readFileSync(new URL(url), "utf8")).code);
+  // A letter or a picture is its address.
+  return /\.(woff2|webp|png|svg|css)$/.test(pathname) ? made(`export default ${JSON.stringify(url)};`) : next(url, on);
+} });
 const { enemyPlate, heroPlate } = await import("../client/table.tsx");
 const { glyphs } = await import("../client/glyphs.tsx");
 const MECH = join(dirname(fileURLToPath(import.meta.url)), "../mechanics");

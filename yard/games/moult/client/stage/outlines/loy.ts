@@ -18,7 +18,7 @@ const legs = (p: Pen, x: number, high: number, k = 1): void => {
 const looksOut = (p: Pen, x: number, y: number, r: number, turn = 0): void => p.over(() => { p.limb(x + r * 0.9, y - r * 1.7, r * 0.9, x + r * 0.2, y - r * 0.5, r * 0.95); face(p, x, y, r, turn); }, 1.4);
 
 /** The King's: plates that go up out of the picture, one arm of it hauled on ropes, and in the slit of the breastplate a small man, hauling. */
-const king: Draw = (p) => {
+const inKing = (p: Pen, up: boolean): void => {
   for (const [u, d] of [[24, 1], [-20, -1]] as const) {
     p.mass(u - 17, 34, u - 17, 34, u - 15, 20, u - 15, 9, u + 15, 9, u + 16, 22, u + 18, 34, u + 18, 34);
     p.over(() => p.mass(u - 19, 34, u - 16, 45, u, 50, u + 17, 45, u + 20, 34, u + 1, 28), 1.4);
@@ -36,14 +36,21 @@ const king: Draw = (p) => {
   p.limb(-11, 74, 4, -18, 82, 3.4, -17, 92, 2.8);
   p.limb(-1, 74, 4, 4, 82, 3.4, -3, 95, 2.8);
   p.limb(-24, 96, 1.4, 6, 95, 1.4);
-  // The arm, hung on its ropes.
-  p.over(() => p.limb(-52, 104, 24, -80, 96, 20, -92, 70, 18), 1.6);
-  p.over(() => p.mass(-82, 70, -82, 70, -80, 54, -78, 36, -84, 20, -86, 40, -92, 46, -98, 28, -110, 14, -112, 34, -106, 56, -101, 70, -101, 70), 1.6);
+  // The arm, hung on its ropes; `up`, it is hauled to the top of the window and the claw stands open over her.
+  if (up) {
+    p.over(() => p.limb(-52, 108, 24, -84, 122, 20, -100, 104, 18), 1.6);
+    p.over(() => p.put(-101, 101, 1, () => p.mass(-10, 0, -10, 0, -16, -14, -27, -34, -27, -54, -13, -42, -3, -25, 4, -25, 9, -38, 21, -51, 23, -33, 15, -15, 10, 0, 10, 0), -24), 1.6);
+  } else {
+    p.over(() => p.limb(-52, 104, 24, -80, 96, 20, -92, 70, 18), 1.6);
+    p.over(() => p.mass(-82, 70, -82, 70, -80, 54, -78, 36, -84, 20, -86, 40, -92, 46, -98, 28, -110, 14, -112, 34, -106, 56, -101, 70, -101, 70), 1.6);
+  }
   p.over(() => p.mass(-32, 98, -34, 124, -54, 134, -74, 122, -78, 98, -78, 98, -54, 106), 1.6);
   p.gap(() => p.whip(-80, 108, 1.2, -56, 118, 1.3, -32, 110, 1.2));
+  if (up) return;
   p.limb(-92, 72, 1.6, -98, 140, 1.6);
   p.limb(-104, 60, 1.6, -112, 140, 1.6);
 };
+const king: Draw = (p) => inKing(p, false);
 
 /** Number Nine's: in the doorway, the jaws held up before him like two clubs, the door still on its hinge. */
 const numberNine: Draw = (p) => {
@@ -193,6 +200,6 @@ const sitting: Draw = (p) => {
 };
 
 export const LOY: Readonly<Record<string, Draw>> = {
-  "loy-king": king, "loy-number-nine": numberNine, "loy-number-nine/shut": doorShut, "loy-robber": robber, "loy-victualler": (p) => p.put(0, 0, 0.92, () => victualler(p)), "loy-stag": (p) => p.put(0, 0, 0.96, () => stag(p)),
+  "loy-king": king, "loy-king/lifts": (p) => inKing(p, true), "loy-number-nine": numberNine, "loy-number-nine/shut": doorShut, "loy-robber": robber, "loy-victualler": (p) => p.put(0, 0, 0.92, () => victualler(p)), "loy-stag": (p) => p.put(0, 0, 0.96, () => stag(p)),
   "loy-wallfish": wallfish, "loy-hornet": (p) => p.put(0, 0, 0.94, () => hornet(p)), "loy-her": inHers, "loy-cast": inCast, "loy-open": running, loy: (p) => p.put(0, 0, 0.57, () => sitting(p)),
 };
