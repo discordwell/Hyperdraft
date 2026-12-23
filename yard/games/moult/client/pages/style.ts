@@ -109,9 +109,13 @@ const FRONT = `
 .m-pick:hover { border-left-color: ${INK.horn}; }
 .m-pick[data-on] { border-left-color: ${INK.lobster}; }
 .m-pick[data-on] b { color: ${INK.lobster}; }
-[data-form="phone"].m-front .m-side { width: 46%; gap: 8px; }
+[data-form="phone"].m-front .m-side { width: 46%; gap: 8px; top: calc(325 * var(--u)); }
 [data-form="phone"].m-front nav { flex-direction: row; flex-wrap: wrap; align-items: baseline; }
-[data-form="phone"].m-front .m-side { top: calc(400 * var(--u)); }
+/* A run to go on with has a line of its own under Continue; her wins stand beside Settings and Rules then, the last row there is room for (2026-12-23). */
+[data-form="phone"].m-front [data-region="goes-on"] { font-size: 14px; }
+[data-form="phone"].m-front nav:has([data-control="continue"]) > :nth-child(2) { margin-right: calc(150 * var(--u)); }
+[data-form="phone"].m-front .m-side:has([data-control="continue"]) .m-before { position: absolute; right: 0; bottom: 14px; }
+[data-form="phone"].m-front .m-side:has([data-control="continue"]) [data-region="last-runs"] { display: none !important; }
 `;
 
 const TOLD = `

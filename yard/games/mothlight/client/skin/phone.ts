@@ -258,6 +258,9 @@ const CSS = `
 /* Cards this large light the whole glass as they come. */
 [data-form="phone"] .deal > * { animation-duration: calc(420ms * var(--pace, 1)), calc(520ms * var(--pace, 1)); }
 [data-form="phone"] .harbour nav button { min-height: ${TAP}; }
+/* With runs behind Pip the name went over the glass's top edge (2026-12-23): how the last ones went stands beside their row. */
+[data-form="phone"] .harbour .title-side { gap: 8px; padding-bottom: 0; }
+[data-form="phone"] .harbour .before { grid-auto-flow: column; align-items: center; min-height: 0; gap: 14px; white-space: nowrap; }
 /* Three deals under the choice of Hard: clear of the glass's sides and of the button, since a press on one sets out. */
 [data-form="phone"] .setting-out[data-deals] { gap: 10px; box-sizing: border-box; padding: 0 12px 14px; }
 [data-form="phone"] :is([data-region="page-rules"], .left-corner) button { min-width: 56px; min-height: 48px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }

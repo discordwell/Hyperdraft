@@ -135,7 +135,7 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot): bo
     else {
       const said = hand.find((h) => h.uid === snap.selected)?.why ?? null;
       const why = said === null ? null : plainWhy(said);
-      store.setStatus(why === null ? "You cannot play this now." : `You cannot play this now: ${why}.`);
+      store.refuse(why === null ? "You cannot play this now." : `You cannot play this now: ${why}.`);
     }
     return true;
   }

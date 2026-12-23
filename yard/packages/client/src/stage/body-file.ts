@@ -9,8 +9,8 @@ export type Joint = (typeof JOINTS)[number];
 export type Turn = { readonly x?: number; readonly y?: number; readonly z?: number; readonly across?: number; readonly up?: number };
 export type Pose = Partial<Record<Joint, Turn>>;
 
-/** A blow of a person's own, where the common one does not do (cast/<id>.json `strike`): how he is wound up, and how far past the painted blow he comes before he settles in it. */
-export type Strike = { readonly wound?: Pose; readonly past?: Pose };
+/** A blow of a person's own, where the common one does not do (cast/<id>.json `strike`): how he is wound up, how far past the painted blow he comes before he settles in it, and how many seconds his arm `takes` (a gun comes up, a fist is through at once). */
+export type Strike = { readonly wound?: Pose; readonly past?: Pose; readonly takes?: number };
 
 /**
  * A blow, a flinch or a fall that has no painting, made of the body he stands in (cast/<id>.json `acts`, by the pose's name):
