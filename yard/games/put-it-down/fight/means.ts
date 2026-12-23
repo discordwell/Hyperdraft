@@ -24,7 +24,7 @@ export function meansOf(f: Fight, uid: string): Means | null {
     case "put": return sign("crate", KINDS["crate"]!.weight);
     case "tug": return sign("tugs", w.weight);
     case "tie": return sign("ties");
-    case "walk": return sign("walks", 0, w.plan.end === 0);
+    case "walk": return sign(kindOf(w).way === "sleep" ? "tobed" : "uphill", 0, w.plan.end === 0);
     case "run": return sign("runs", 0, w.plan.end === 0);
     case "settle": return sign("settles", 1);
     case "jump": return sign("jumps", 2);

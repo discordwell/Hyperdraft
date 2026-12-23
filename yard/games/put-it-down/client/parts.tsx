@@ -1,9 +1,10 @@
 // What the pages share: a card's and a thing's face, the run bar, the page on the piano's front (front.tsx), and what stands or lies on it.
 
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, CardFace, ObsOf, ViewProps } from "../../../packages/shell/src/game.ts";
+import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -16,7 +17,9 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { MORNING, TURN_MINUTES } from "../content/index.ts";
 import { LIP, floorOf, leftOn, minutes, tillNoon } from "../content/says.ts";
 import { WAY, rungs, words } from "../content/words.ts";
+import type { Ev } from "../fight/beam.ts";
 import { GROUPS, KINDS } from "../fight/foes.ts";
+import { PRESS } from "../fight/times.ts";
 import { Grand } from "./building.tsx";
 import type { Shape } from "./engine.ts";
 import { engine } from "./engine.ts";
@@ -64,9 +67,22 @@ export const clock = (left: number): string => ((at) => `${Math.floor(at / 60)}:
 /** How high it is on this form of the page. */
 export const useBar = (): number => (useForm() === "phone" ? PHONE_BAR : BAR_H);
 
+/** How many rungs are whole, as it is seen: a rung that breaks in the moment that plays is counted until it bursts (../fight/times.ts). */
+export function useWhole(health: number, ev: Ev | null): number {
+  const pace = speedFactor[useSnap().shell.settings.speed], { replayer } = useStore();
+  const [seen, setSeen] = useState(health);
+  useEffect(() => {
+    if (ev?.t !== "weigh" || health >= seen) return setSeen(health);
+    const t = setTimeout(() => setSeen(health), (PRESS.first * pace) / (replayer.progress()?.rate ?? 1));
+    return () => clearTimeout(t);
+  }, [health, ev]);
+  return ev?.t === "weigh" ? Math.max(seen, health) : health;
+}
+
 /** `clear`: on a phone it lies over the painted landing, whose people come up before it. */
 export function Bar(props: Props & { readonly clear?: boolean }) {
   const { obs: o, view: v } = props.model, phone = useForm() === "phone";
+  const whole = useWhole(v?.health ?? 0, v?.moment?.ev ?? null);
   if (o === null || v === null) return null;
   const open = (drawer: string) => () => props.send({ kind: "drawer", open: drawer });
   return (
@@ -75,7 +91,7 @@ export function Bar(props: Props & { readonly clear?: boolean }) {
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, /* Over the painted landing too, which fills the fight's page. */ zIndex: 7, fontSize: 17, ["--fs-md" as string]: "17px", ...(phone ? { height: PHONE_BAR, ...(props.clear === true ? { zIndex: 1, borderBottom: "none", background: "linear-gradient(180deg, rgb(23 22 27 / .9) 0, rgb(23 22 27 / .72) 55%, transparent 100%)" } : {}) } : {}) }}
       left={
         <>
-          <BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Rungs: ${v.health} of ${v.healthMax}`} tip={{ title: `${v.health} of ${rungs(v.healthMax)}`, line: "How high both ends can still be lifted. A weight that nobody holds breaks one." }} />
+          <BarItem glyph="health" n={`${whole}/${v.healthMax}`} valueOf="health" label={`Rungs: ${v.health} of ${v.healthMax}`} tip={{ title: `${v.health} of ${rungs(v.healthMax)}`, line: "How high both ends can still be lifted. A weight that nobody holds breaks one." }} />
           <BarItem glyph="gold" n={clock(v.gold)} valueOf={undefined} label={`${clock(v.gold)}, ${v.gold} minutes till noon`} tip={{ title: `${v.gold} minutes till noon`, line: `Each turn of a fight takes ${TURN_MINUTES}. At noon people come home, and every floor has one more of them.` }} />
           {/* A cut-out is seen whole in its ring; the shell fills the ring with the middle of it. */}
           <style>{`[data-held] img { object-fit: contain !important; box-sizing: border-box; padding: 3px; }${phone ? ' [data-region="run-bar"] button { background: transparent; }' : ""}`}</style>

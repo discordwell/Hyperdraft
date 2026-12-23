@@ -33,7 +33,7 @@ import { Rungs } from "./rungs.tsx";
 import { INK } from "./skin.tsx";
 import { pointsAt } from "./lesson.ts";
 import type { Props } from "./parts.tsx";
-import { BAR_H, Bar, Behind, faceOf, key, uidOf } from "./parts.tsx";
+import { BAR_H, Bar, Behind, faceOf, key, uidOf, useWhole } from "./parts.tsx";
 
 /** His keys lie to the left and hers to the right, as the low and the high ones do. */
 const pitch = (id: string): number => ({ his: 0, both: 1, hers: 2 })[CARDS[id]!.by];
@@ -140,6 +140,7 @@ export function FightPage(props: Props) {
   const now = !m.shell.busy && m.legal.size > 0;
   const { asks, first } = useLastPress(held, look, m.local.up);
   const on = useForm() === "phone" ? phoneFight({ w, h }) : null;
+  const whole = useWhole(shown === null ? 0 : shown.fight.reach[0] + shown.fight.reach[1], shown?.ev ?? null);
   /** The end whose rungs are laid out for a thumb. */
   const [laid, setLaid] = useState<End | null>(null);
   useEffect(() => setLaid(null), [m.shell.busy, held]);
@@ -170,7 +171,7 @@ export function FightPage(props: Props) {
     return placeLook({ x: row.x + spot.x, y: on!.row.y, w: spot.w, h: on!.row.h }, size, { x: 0, y: 0, w, h }, on!.foot, aims.length > 0 ? aims : [{ ...lid, h: on!.bed }]);
   };
   const lost = f.down !== null || (then !== null && then.end.down !== null);
-  const has = f.reach[0] + f.reach[1];
+  const has = whole;
   const left = then === null || lost ? has : then.end.reach[0] + then.end.reach[1];
   const pile = (glyph: string, n: number, title: string, line: string, drawer: string, at?: Rect) => <Counter at={at} glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
   return (

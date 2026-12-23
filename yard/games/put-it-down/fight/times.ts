@@ -23,6 +23,8 @@ export const falls = (u: number): number => u ** 2.1;
 export const passes = (i: number, far: number): number => (i / far) ** (1 / 2.1);
 /** A weight nobody holds presses one rung down at a time, and this is when the first and each next one does. */
 export const PRESS = { first: 420, each: 170, most: 6 } as const;
+/** Whoever hung from an end lets go of it so long after the weights began to count: when the last rung has burst. */
+export const letsGo = (ev: Extract<Ev, { t: "weigh" }>): number => ((most) => (most === 0 ? 90 : PRESS.first + PRESS.each * (most - 1) + 320))(Math.min(PRESS.most, Math.max(...ev.short)));
 /** How much later each of several goes home. */
 export const GO_EACH = 130;
 
@@ -48,7 +50,7 @@ export function when(ev: Ev | null): When {
     case "act":
       switch (ev.does) {
         case "on": return plain(110, 370, 520);
-        case "hang": return plain(100, 260, 560);
+        case "hang": return plain(100, 260, 440);
         case "tug": return ev.far > 0 ? plain(460, 580, 900) : plain(80, 200, 520);
         case "put": return plain(120, 380, 980);
         // The rope is round it at `wind`, and tight at `at`.

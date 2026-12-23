@@ -84,7 +84,7 @@ export function Front(props: {
   readonly region?: string;
   /** At the right end of the board. */
   readonly corner?: ReactNode;
-  /** What stands on the board's upper edge. */
+  /** What stands on the board's upper edge, at its right: whoever is in the picture is at its left. */
   readonly stands?: ReactNode;
   /** What stands in the picture. */ readonly children?: ReactNode;
 }) {
@@ -115,7 +115,7 @@ export function Front(props: {
         <h1 className="display" style={{ margin: 0, fontFamily: MAKER, fontWeight: 900, fontSize: name, lineHeight: 1, letterSpacing: "0.03em", textTransform: "none", color: INK.lamp }}>{props.title}</h1>
         {props.says !== undefined && props.says !== null && <div data-words="story" style={{ maxWidth: phone ? 560 : 900, fontSize: phone ? 14 : 20, lineHeight: 1.25, color: INK.bone, textWrap: "balance" }}>{props.says}</div>}
       </div>
-      {props.stands !== undefined && <div style={{ position: "absolute", left: 0, right: 0, bottom: deep + board - 3, display: "flex", alignItems: "flex-end", justifyContent: "center", gap: phone ? 14 : 36, ...(phone && cards ? { left: undefined, right: 76, bottom: deep + rises } : {}) }}>{props.stands}</div>}
+      {props.stands !== undefined && <div style={{ position: "absolute", left: 0, right: 0, bottom: deep + board - 3, display: "flex", alignItems: "flex-end", justifyContent: phone ? "center" : "flex-end", gap: phone ? 14 : 36, ...(phone ? {} : { paddingRight: 32 }), ...(phone && cards ? { left: undefined, right: 76, bottom: deep + rises } : {}) }}>{props.stands}</div>}
       {props.corner !== undefined && <div style={{ position: "absolute", right: phone ? 10 : 24, bottom: deep + rises, height: board - rises, display: "flex", alignItems: "center" }}>{props.corner}</div>}
       <div data-region={props.region} className={phone ? "pid-phone" : undefined} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: deep, borderTop: `5px solid ${INK.rust}`, background: INK.lacquer, ["--pid-lip" as string]: `${Math.round(deep * 0.1)}px`, ...(phone ? { ["--pid-price" as string]: "14px" } : {}) }}>
         {Array.from({ length: keys }, (_, i) => blank(i) && <span key={i} aria-hidden="true" className="pid-white" style={{ left: i * each, width: each + 0.5 }} />)}

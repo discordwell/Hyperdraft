@@ -42,6 +42,8 @@ export type Body = {
   slid: number;
   /** He plays, should this turn end level with him in the middle: so much less everybody else on it wants it. */
   plays: number;
+  /** He hangs from the end he stands at, until what weighs has weighed. */
+  hung?: true;
 };
 /**
  * The lift at her end. Whatever is on the floor there stands in it, and each weight of it lights a square of its sign. When all are lit it goes
@@ -397,6 +399,7 @@ function act(f: Fight, w: Body, load: [number, number], log: Log): void {
       if (hangs(f, w, p.end)) {
         w.weight = kindOf(w).weight;
         load[p.end] += w.weight;
+        w.hung = true;
         return say(f, log, { t: "act", uid: w.uid, does: "hang", far: 0 });
       }
       getsOn(w, free(f, p.end));
@@ -501,6 +504,7 @@ function ending(f: Fight, log: Log): void {
     f.h[e] = Math.max(f.floor[e], Math.min(f.h[e] - short[e], f.reach[e]));
     if (f.h[e] !== from[e]) f.prop[e] = 0;
   }
+  for (const w of f.who) delete w.hung;
   const down = ENDS.find((e) => f.h[e] <= f.floor[e]);
   // Where no rung breaks the end only comes down, as if a hand had let it.
   const soft = f.just.soft > 0 && (short[0] > 0 || short[1] > 0);

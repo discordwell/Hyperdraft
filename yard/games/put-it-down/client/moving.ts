@@ -10,7 +10,7 @@ import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
 import { INK } from "./skin.tsx";
 
 /** The classes of what moves by itself, while the board says it may (`on`). */
-export const IDLE = { on: "pid-on", body: "pid-body", mover: "pid-mover", piano: "pid-piano", rests: "pid-rests", waits: "pid-waits" } as const;
+export const IDLE = { on: "pid-on", body: "pid-body", mover: "pid-mover", piano: "pid-piano", rests: "pid-rests", waits: "pid-waits", stuck: "pid-stuck" } as const;
 const STYLE = `
 @keyframes pid-late { from { visibility: hidden } }
 @keyframes pid-breathe { to { scale: 1.014 .972 } }
@@ -19,7 +19,9 @@ const STYLE = `
 @keyframes pid-sway { from { rotate: -.11deg; translate: 0 -.7px } to { rotate: .11deg; translate: 0 .9px } }
 @keyframes pid-other { 0%, 74.9% { visibility: hidden } 75%, 95% { visibility: visible } 95.1%, 100% { visibility: hidden } }
 @keyframes pid-same { 0%, 74.9% { visibility: visible } 75%, 95% { visibility: hidden } 95.1%, 100% { visibility: visible } }
+@keyframes pid-stuck { 0%, 100% { translate: 0 } 20%, 60% { translate: -5px 0 } 40%, 80% { translate: 5px 0 } }
 .${IDLE.waits} { visibility: hidden }
+.${IDLE.on} .${IDLE.stuck} { animation: pid-stuck .32s linear }
 .${IDLE.on} .${IDLE.waits} { animation: pid-other 9s step-end infinite }
 .${IDLE.on} .${IDLE.rests} { animation: pid-same 9s step-end infinite }
 .${IDLE.on} .${IDLE.body} { animation: pid-breathe 1.55s ease-in-out infinite alternate, pid-shift 11s ease-in-out infinite }
@@ -134,7 +136,8 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, glides }: P
     if (own) return a;
     running.push(a);
     // Then it is where the page has it, but for the end that is still coming down (`settle`) and the one that lies on the floor.
-    if (ev.t !== "weigh" && !(ev.t === "tip" && ev.sink === true)) a.onfinish = () => a.cancel();
+    // And whoever hangs from an end hangs there until the next moment takes him on.
+    if (ev.t !== "weigh" && now.who.every((x) => x.hung !== true) && !(ev.t === "tip" && ev.sink === true)) a.onfinish = () => a.cancel();
     return a;
   };
   /** A thing of the air: there for as long as it moves. */
@@ -184,6 +187,18 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, glides }: P
     const delay = from / rate, soon = (a: Animation): Animation => (delay > 0 && waits.push({ a, delay }), a);
     const a = soon(el.animate(glides ? [{ opacity: 1, transform: "translateY(26px) scale(.5)" }, { opacity: 1, transform: "translateY(-6px) scale(1.18)", offset: 0.08 }, { opacity: 1, transform: "none", offset: 0.17 }, { opacity: 1, transform: "none", offset: 0.82 }, { opacity: 0, transform: "translateY(-14px)" }] : [{ opacity: 1 }, { opacity: 1 }], { duration: READ, delay, fill: "forwards" }));
     if (delay > 0) soon(el.animate([{ visibility: "hidden" }, { visibility: "visible" }], { duration: delay + 1, easing: "steps(1, end)" }));
+    // What others say where it stands goes for as long as it can be read.
+    const over = (): void => {
+      // The number is narrower than the box it stands in.
+      const mine = el.getBoundingClientRect(), [from, to] = [mine.x + mine.width * 0.18, mine.right - mine.width * 0.18];
+      for (const other of root.querySelectorAll<HTMLElement>("[data-chip] > [data-tip-clear]")) {
+        if (other === says) continue;
+        const r = other.getBoundingClientRect();
+        if (r.right > from && r.x < to && r.bottom > mine.y && r.y < mine.bottom) under.add(other.animate([{ opacity: 0 }, { opacity: 0, offset: 0.86 }, { opacity: 1 }], { duration: READ - 100 }));
+      }
+    };
+    if (delay > 0 && glides) soon(el.animate([], { duration: delay })).onfinish = over;
+    else if (glides) requestAnimationFrame(over);
     if (says !== null && glides) soon(says.animate([{ opacity: 0 }, { opacity: 0, offset: 0.86 }, { opacity: 1 }], { duration: READ, delay }));
     a.onfinish = () => el.remove();
     const number = find(`data-number="${uid}"`), old = find(`data-was="${uid}"`), had = was.who.find((x) => x.uid === uid)?.want;
