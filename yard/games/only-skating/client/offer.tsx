@@ -181,7 +181,7 @@ export function GodsHead(props: { readonly gods: Gods; readonly act: number; rea
 export function TrayHead(props: { readonly phone: boolean; readonly ink: string; readonly children: ReactNode }) {
   const { phone } = props;
   return (
-    <div data-region="tray-head" className="display" style={{ flex: "none", boxSizing: "border-box", height: phone ? TRAY_HEAD.phone : TRAY_HEAD.desk, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 8 : 16, whiteSpace: "nowrap", textTransform: "none", color: "var(--game-bone)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)", lineHeight: 1, background: `color-mix(in srgb, ${props.ink} 16%, transparent)`, borderBottom: `var(--stroke-hair) solid color-mix(in srgb, ${props.ink} 40%, transparent)` }}>
+    <div data-region="tray-head" data-tip-clear="others" className="display" style={{ flex: "none", boxSizing: "border-box", height: phone ? TRAY_HEAD.phone : TRAY_HEAD.desk, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 8 : 16, whiteSpace: "nowrap", textTransform: "none", color: "var(--game-bone)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)", lineHeight: 1, background: `color-mix(in srgb, ${props.ink} 16%, transparent)`, borderBottom: `var(--stroke-hair) solid color-mix(in srgb, ${props.ink} 40%, transparent)` }}>
       {props.children}
     </div>
   );

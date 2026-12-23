@@ -145,7 +145,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   framed: { svg: pen("M3.5 5.5h17v14h-17z", 2.6) + pen("M7 9h10v7H7z", 1.4) + pen("M8 5.5l4-3 4 3", 1.4), title: "Framed" },
   // The Management's (line/habits.ts): a clock past bedtime, worms, a finger on lips, a kind of trick forbidden, a bite gone from a card.
   fat: { svg: pen("M12 2.5c4.5 5.5 6.8 9 6.8 12.2a6.8 6.8 0 0 1-13.6 0C5.2 11.5 7.5 8 12 2.5Z", 2.4) + dot(9.6, 15, 1.8) + dot(14, 17.2, 1.3), title: "Hot Fat" },
-  falls: { svg: pen("M3 20.5h18", 2.6) + pen("M12 3.5V16M6.5 10.5 12 16l5.5-5.5", 2.8), title: "Goes Down" },
+  falls: { svg: pen("M2.5 20.8h19", 2) + dot(5, 14.6, 2.8) + pen("M9 16.8h10.5", 3) + pen("M11.5 15.5l3.6-4.6 2.6 5", 2.2), title: "Goes Down" },
   gets_up: { svg: pen("M3 20.5h18", 2.6) + pen("M12 16.5V4M6.5 9.5 12 4l5.5 5.5", 2.8), title: "Gets Back Up" },
   seen: { svg: pen("M2 12c5-8.5 15-8.5 20 0c-5 8.5-15 8.5-20 0Z", 2.4) + dot(12, 12, 3.4), title: "Seen Better" },
   up_late: { svg: ring(12, 12, 9, 2.4) + pen("M12 12V6M12 12l-4 2.5", 2.2) + dot(12, 12, 1.4), title: "Up Late" },

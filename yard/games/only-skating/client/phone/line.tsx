@@ -84,6 +84,7 @@ function SpotCell(props: { readonly line: LineView }) {
   const eaten = spotEaten(s);
   // The spot's term, its popout what the kinds it favours are for (LN496, LN606; T7 r5, the verifier's finding 3).
   const tip = usePhoneTermTip(TERM.spot, { title: `This fight's spot: ${SPOT_WORDS[s.shape]}`, line: spotLine(s) });
+  if (s.bare === true) return null;
   return (
     <span {...tip} data-spot={s.shape} role="img" aria-label={`This fight's spot: ${SPOT_WORDS[s.shape]}${eaten ? ", eaten" : ""}`} style={cellLook(LINE_CELL.spot, { opacity: eaten ? 0.45 : 1 })}>
       <Glyph name={spotGlyph(s.shape)} size={18} />

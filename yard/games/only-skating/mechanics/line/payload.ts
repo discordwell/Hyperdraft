@@ -333,7 +333,6 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // The spot's trick, if this was it, before what they were holding over her: it may be the end of the fight.
   const costs = mid?.all === true && thing === undefined ? landCosts(es, s, landing) : asked;
   spotLands(spot, thing === undefined ? { t: "land", foe: foe as number, landing } : { t: "thing", landing });
-  landCost(es, s, costs);
   // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
   s.landings += 1;
@@ -393,6 +392,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     fallen = up.filter((uid) => !standing(es, uid));
   }
   stamps(es, s, landing.deals, stamped);
+  // What the place asks comes last: a fight that anything the landing set off has won asks nothing.
+  if (es.enc.outcome === null) landCost(es, s, costs);
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */

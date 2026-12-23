@@ -74,6 +74,13 @@ const letters = `
 /** The live picture comes up over the still of her in one short fade, and no second one of the shell's. */
 const picture = `[data-region="cover-picture"] > div:has([data-cinema="title"]) { animation: none !important; }`;
 
+/** A picture of the story comes slowly nearer while it stands. */
+const story = `
+[data-region="intro-picture"], [data-region="scene-picture"] { overflow: hidden; }
+:is([data-region="intro-picture"], [data-region="scene-picture"]) > div > :first-child { animation: skate-nearer 6000ms linear both; }
+@keyframes skate-nearer { to { scale: 1.04; } }
+`;
+
 /** Over a button it is lighter and 1 px up; pressed, darker and 2 px down on that frame. A card and a thing on a shelf answer in their own way. */
 const PLAIN = "button:not(:disabled, [data-hand-card] *, [data-own-touch], :has([data-card]))";
 const buttons = `
@@ -103,4 +110,4 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 [data-form="phone"] ${ON} { padding: 0 16px 6px 22px; font-size: 26px; }
 `;
 
-export const SHEET = [letters, buttons, kerb, title, newRun, picture, TURNS].join("\n");
+export const SHEET = [letters, buttons, kerb, title, newRun, picture, story, TURNS].join("\n");

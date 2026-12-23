@@ -1,7 +1,7 @@
-// The keys that play a card of the hand (hand-keys.ts): the shell's rule (packages/shell ui/hand) on the Beast's own hand.
+// The keys that play a card of the hand (ui/hand/keys.ts), on a hand of five places.
 
 import { describe, expect, it } from "vitest";
-import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey } from "../src/game.ts";
 import { keyDoes, type HandRow } from "../src/ui/hand/keys.ts";
 
 const play = (key: string, target: number | null) => ({ key: key as ActionKey, target });
