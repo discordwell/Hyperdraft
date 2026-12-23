@@ -65,9 +65,9 @@ export const snuffer: Build = (kit) => {
   body.plume(coat.to, 0.8, [22, 0, 4, 7], [25, -16, 9, 6.4], [14, -26, 17, 6]);
   body.oval(teal, 10, -26, 19, 4, 3, 3);
   times(3, (i) => body.plume(teal, 1, [10, -25 - i * 2, 20, 1.5], [4, -25 - i * 2.4, 22, 1.2], [0, -27 - i * 2.4, 21, 0]));
-  kit.moves(({ time, wind, strike, hit, move, tell }) => {
+  kit.moves(({ time, wind, strike, flares, hit, move, tell }) => {
     const held = clamp(tell("light") / 3), near = Math.max(held, 0.0), creep = sin(time * 0.9), down = move === 0 ? 0.35 : 1;
-    kit.lamps[DRUNK] = clamp(0.06 + 0.42 * tell("light") + (tell("light") > 0.02 ? 0.12 * sin(time * 7) : 0) + 0.9 * strike, 0, 1.7) * (1 - tell("fallen"));
+    kit.lamps[DRUNK] = clamp(0.06 + 0.42 * tell("light") + (tell("light") > 0.02 ? 0.12 * sin(time * 7) : 0) + 0.9 * flares, 0, 1.7) * (1 - tell("fallen"));
     crook.rotation.z = 0.04 * creep + 0.3 * near - 0.24 * wind + 0.62 * strike * down - 0.34 * hit;
     crook.scale.set(1 + 0.2 * near + 0.16 * strike * down, 1 - 0.06 * near, 1);
     hood.rotation.z = -0.7 * crook.rotation.z + 0.1 * sin(time * 1.3) - 0.42 * near - 0.5 * strike * down + 0.3 * wind;

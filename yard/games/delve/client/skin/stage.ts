@@ -7,8 +7,8 @@ import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
-import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES } from "../foe-looks.ts";
-import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, ontoOf, planOf, rowOf, runOf, lowOf, spotsOf, yardOf, type BossKey } from "../plan.ts";
+import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
+import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, ontoOf, planOf, rowOf, runOf, lowOf, spotsOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import { INK as I, type Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
@@ -28,7 +28,7 @@ import { clods, coldBreath, cracksOn, drawPieces, flungStone, looseOre, type Clo
 import { room, unitOf } from "./rooms.ts";
 import { CONTACT, contactOn, hardOf, type Contact } from "./chips.ts";
 import { SINKS, gutters, stooped } from "./hurt.ts";
-import { LIES, fallenBody, struckBody, throwsHer, wayOf, type Fallen, type Struck } from "./struck.ts";
+import { LIES, THROUGH, fallenBody, struckBody, throwsHer, wayOf, type Fallen, type Struck } from "./struck.ts";
 import { Model, cached } from "./voxels.ts";
 import { REST, wren, type Body, type Hands } from "./wren.ts";
 
@@ -97,6 +97,8 @@ const flareAt = (since: number): number => (since < 0 || since >= FLARE.ms ? 0 :
 const DUST = 420;
 /** The dust one throws up as it comes down, and what it is of. */
 const THUD = 340, DUSTS = [I.stone, I.granite, I.slateLight] as const;
+/** The dust off each block as the last of a row lands: across so much of the way from one to the next, and so many of the picture's cells high. */
+const ROW_DUST = { wide: .9, high: 8 } as const;
 
 /**
  * A figure on its way round the ring: how far it is drawn from the page's place for it (`x`) and from where it set out
@@ -305,6 +307,7 @@ export class FightStage {
       if (b.beat === "own" && own !== undefined) this.foes.takes(b.who, own.blow, t, own.ms ?? dur/own.held, b.n === undefined || own.home === true ? undefined : this.wayTo(b.who, b.n, own));
       if (b.beat === "attack") this.heaved = false;
       if (b.beat === "own" && b.move === KING_HEAVES) this.heaved = true;
+      if (b.beat === "own" && b.move === ROW_LANDS) this.rowDust(t);
       if (b.beat === "own" && b.move === FELLED) this.fells(b.who, t, FALLS.ms);
       if (b.beat === "own" && b.move === LAST_BLOW) endMusic();
       if (b.beat === "own" && b.move === FIGHT_WON) this.flares = t+(b.n ?? 0);
@@ -361,9 +364,13 @@ export class FightStage {
       acts = true;
     }
     const out = hero !== undefined && actor.busy(t);
-    for (const b of d.beats) if (b.beat === "hit" && b.amount > 0 && b.after === undefined) this.meets(b.who, b.amount, b.blocked, b.toward === 1 || b.who !== HERO ? 1 : -1, t);
+    for (const b of d.beats) if (b.beat === "hit" && b.amount > 0 && b.after === undefined) {
+      const way = b.toward === 1 || b.who !== HERO ? 1 : -1, held = b.held ?? 0;
+      if (held > 0) this.meets(b.who, held, "guard", way, t);
+      if (held <= 0 || !b.blocked) this.meets(b.who, b.amount, b.blocked ? "walls" : null, way, t+(held > 0 ? THROUGH : 0));
+    }
     // What is stopped strikes a few chips off all the same, what breaks a ring of a shell more, and what splits a stone a great many (beats.tsx `BREAKS`).
-    for (const b of d.beats) if (b.beat === "own" && b.move === STOPPED) this.meets(b.who, d.beats.flatMap(x => x.beat === "own" && x.move === BREAKS_OFF ? [x.n ?? 5] : [])[0] ?? 5, false, 1, t);
+    for (const b of d.beats) if (b.beat === "own" && b.move === STOPPED) this.meets(b.who, d.beats.flatMap(x => x.beat === "own" && x.move === BREAKS_OFF ? [x.n ?? 5] : [])[0] ?? 5, null, 1, t);
     // A foe that strikes at her strikes where she is.
     const home = hero?.slot.final() ?? 0, away = out && d.beats.some(b => b.beat === "attack" && b.who !== HERO);
     if (away) hero!.slot.place(actor.x(t));
@@ -523,15 +530,21 @@ export class FightStage {
     if (rig !== undefined && x !== undefined) this.flung.push({ x, from: rowOf(this.scene), to: this.placeOf(rig)-rig.height*figureAspect(rig.art)*.12, y: rig.feetY-rig.height*.5, t0: t, t1: t+ms, gone: t+ms+SCATTERS });
   }
 
-  /** A blow of `amount` meets `who`: on the side it comes from, half way up. What her Guard or her walls take flies off those. */
-  private meets(who: string, amount: number, blocked: boolean, way: 1 | -1, t: number) {
+  /** A blow of `amount` meets `who`: on the side it comes from, half way up. What Guard or her walls take (`by`) flies off those. */
+  private meets(who: string, amount: number, by: "guard" | "walls" | null, way: 1 | -1, t: number) {
     const rig = this.driver.director.rigs.get(who);
     if (rig === undefined) return;
     const x = rig.who === HERO && this.actor.busy(t) ? this.actor.x(t) : rig.slot.final()+this.foes.off(rig.who, t).x;
     this.contacts.push({
-      x: x-way*rig.height*figureAspect(rig.art)*.3, y: rig.feetY-rig.height*.56, floor: rig.feetY, way: blocked ? (way === 1 ? -1 : 1) : way,
-      inks: blocked ? [I.slateLight, I.guard, I.stone] : inksOf(rig.art), much: hardOf(amount)*(blocked ? .6 : 1), t0: t, seed: ++this.struckNo,
+      x: x-way*rig.height*figureAspect(rig.art)*.3, y: rig.feetY-rig.height*.56, floor: rig.feetY, way: by !== null ? (way === 1 ? -1 : 1) : way,
+      inks: by === "guard" ? [I.guard, I.rime, I.azure] : by === "walls" ? [I.slateLight, I.guard, I.stone] : inksOf(rig.art), much: hardOf(amount)*(by !== null ? .6 : 1), t0: t, seed: ++this.struckNo, ...(by === "guard" ? { blocks: true } : {}),
     });
+  }
+
+  /** Dust jumps off every block of the course at `t`, over the foot of the stage. */
+  private rowDust(t: number) {
+    const spots = spotsOf(this.scene), wide = spots.length > 1 ? spots[1]!-spots[0]! : 0, tall = ROW_DUST.high/.16*unitOf(this.scene.rect);
+    for (const x of spots) this.thuds.push({ x, y: this.scene.rect.h, tall, wide: wide*ROW_DUST.wide, t0: t });
   }
 
   /** The blow that lands at `t` throws `who` off its feet, and it lies still `ms` after. */
@@ -583,7 +596,7 @@ export class FightStage {
       o.reeled = true;
       if (now >= o.over) continue;
       this.foes.struck(rig.who, o.gapes, takesBlow(blowsOf(rig.art)[0], o.n, false));
-      for (const way of [1, -1] as const) this.meets(who, o.n, false, way, o.gapes);
+      for (const way of [1, -1] as const) this.meets(who, o.n, null, way, o.gapes);
     }
   }
   private runOn(from: string, to: string, t: number, dur: number) {
@@ -633,14 +646,14 @@ export class FightStage {
   draw(stamp: Stamp, show: Showing, over: Stamp | null = null): { readonly facts: StageProbe; readonly ids: ReturnType<StageDriver["director"]["present"]> } {
     const { director, time } = this.driver, { actor, scene } = this;
     const reduced = show.level === "off", now = time.now(), { w, h } = scene.rect, unit = unitOf(scene.rect);
-    const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit), { backdrop } = scene, yard = yardOf(scene);
-    const place = backdrop.includes("stair") ? "salt" : backdrop.includes("hall") ? "hall" : "fell", behind = `${backdrop}:${yard}:${this.hole !== null}`;
+    const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit), { backdrop } = scene, yard = yardOf(scene), hour = hourOf(scene);
+    const place = backdrop.includes("stair") ? "salt" : backdrop.includes("hall") ? "hall" : "fell", behind = `${backdrop}:${yard}:${this.hole !== null}:${hour.gone}:${hour.round}`;
     if (this.background === null || this.behind !== behind || this.background.width !== rw || this.background.height !== rh) {
       const lamps = { burning: 3, ...(this.hole === null ? {} : { hole: true as const }) };
-      this.background = surface(room(place, rw, rh, yard, lamps));
+      this.background = surface(room(place, rw, rh, yard, lamps, undefined, hour));
       this.behind = behind;
       this.flaring = null;
-      this.flare = () => this.flaring ??= picture(room(place, rw, rh, yard, { ...lamps, reach: FLARE.reach, most: FLARE.most }), 0, FOOT);
+      this.flare = () => this.flaring ??= picture(room(place, rw, rh, yard, { ...lamps, reach: FLARE.reach, most: FLARE.most }, undefined, hour), 0, FOOT);
       // Painted while nothing goes on, before the blow that needs it.
       if (typeof requestIdleCallback === "function") requestIdleCallback(() => void this.flare?.());
     }

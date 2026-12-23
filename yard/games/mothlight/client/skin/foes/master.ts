@@ -88,13 +88,13 @@ export const master: Build = (kit) => {
     return { arm, fore, lamp, side, tall: ty - ry + 44 };
   });
 
-  kit.moves(({ time, wind, strike, blow, hit, move, tell }) => {
+  kit.moves(({ time, wind, strike, flares, blow, hit, move, tell }) => {
     const up = tell("arms"), standing = Math.round(up), fallen = tell("fallen");
     arms.forEach(({ arm, fore, lamp, side, tall }, i) => {
       // The arms are named from the outermost in, so the one with the highest number goes under last.
       const place = ARMS.length - 1 - i, there = ramp(clamp(up - place), 0, 1) * (1 - fallen), under = 1 - there;
       const mine = move >= 0 && place < standing && blow % standing === place ? 1 : 0, t = time * 0.9 + i * 1.3;
-      kit.lamps[LAMP + i] = there * (0.86 + 0.14 * sin(time * 6 + i * 2.1)) * (1 + 0.5 * strike * mine);
+      kit.lamps[LAMP + i] = there * (0.86 + 0.14 * sin(time * 6 + i * 2.1)) * (1 + 0.5 * flares * mine);
       arm.position.y = ARMS[i]!.root[1] - tall * under;
       arm.rotation.z = 0.035 * sin(t) + side * 0.5 * under - side * 0.14 * wind + mine * strike * (side < 0 ? 0.5 : 0.62) + 0.05 * hit * side;
       fore.rotation.z = 0.06 * sin(t - 0.9) - side * 0.7 * under + side * 0.12 * wind + mine * strike * 0.35;

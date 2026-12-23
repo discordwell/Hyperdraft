@@ -10,6 +10,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { placeIn } from "../../../packages/shell/src/stage/fx/fx.ts";
 import { HERO, HERO_OUT } from "./shape.tsx";
 import { INK } from "./skin.tsx";
+import { THROUGH } from "./skin/struck.ts";
 
 /** How tall a wound's digits stand by what it takes, px in a window of 1728 by 934 (2026-12-23, as asked); as a share of Wren's height anywhere else. */
 const TALL = [[1, 22], [5, 28], [18, 50], [30, 80], [80, 110]] as const;
@@ -142,6 +143,8 @@ function bodyOf(who: string): Rect | null {
 
 /** How far down a body its wounds are, and how far to a side of one the next number may go, as shares of its height and of Wren's. */
 const WOUND = 0.44, REACH = 0.9;
+/** How far before the middle of a body its Guard holds, as a share of Wren's height. */
+const BEFORE = 0.24;
 
 function place(said: NumberSaid, taken: readonly Rect[]): Rect | null {
   // A blow that takes nothing shows no figure.
@@ -149,10 +152,14 @@ function place(said: NumberSaid, taken: readonly Rect[]): Rect | null {
   const wren = bodyOf(HERO), page = one('[data-region="app"]'), tall = wren?.h ?? WREN;
   // Out in her row she has no box there: her feet are where her number is born.
   const body = said.who === HERO_OUT ? null : said.who === HERO ? wren : bodyOf(said.who);
-  const wound = body === null ? { x: said.at.x, y: said.at.y - tall * (1 - WOUND) } : { x: body.x + body.w / 2, y: body.y + body.h * WOUND };
+  const over = body === null ? { x: said.at.x, y: said.at.y - tall * (1 - WOUND) } : { x: body.x + body.w / 2, y: body.y + body.h * WOUND };
+  // What Guard held is said before the body, where the blow met it.
   const size = numberSize(said.of, said.n, digitsTall(said.of, said.n, tall));
+  // What Guard or a heal gives rises from the plate it is added to: she may be out in her row as it comes.
+  const wound = said.of === "guard" || said.of === "heal" ? { x: said.at.x, y: said.at.y - size.h / 2 - GAP.page - 1 }
+    : said.of === "blocked" ? { ...over, x: over.x + (said.who === HERO || said.who === HERO_OUT ? 1 : -1) * BEFORE * tall } : over;
   const room = page === null ? { x: 0, y: 0, w: 1440, h: 900 } : { x: 4, y: 40, w: page.w - 8, h: page.h - 44 };
   return standsAt(size, wound, room, seen(KEEPS), taken, Math.max(tall * REACH, 2.2 * size.w));
 }
 
-export const numbers: NumberLook = { stands: NUMBER_MS.down + NUMBER_MS.stands + NUMBER_MS.goes, place, Draw };
+export const numbers: NumberLook = { stands: NUMBER_MS.down + NUMBER_MS.stands + NUMBER_MS.goes, then: THROUGH, place, Draw };

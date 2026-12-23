@@ -14,6 +14,7 @@ import { signIn, startsFire } from "../mechanics/course/forecast.ts";
 import type { CourseEvent, FoeSign, NoiseEvent } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import type { BedId } from "./beds.ts";
+import type { MinersId } from "./miners.ts";
 
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
 export const SOUNDS = [
@@ -318,19 +319,25 @@ export function beatSound(b: Beat): DelveSound | null {
 }
 
 /** Where the run stands, as a bed needs it: its act (null before a run) and whether the fight is a boss's. */
-export type BedAt = { readonly act: number | null; readonly boss: boolean };
+export type BedAt = { readonly act: number | null; readonly boss: boolean; /** The fight is one of the harder ones. */ readonly hard?: boolean; /** The run stands at an event, whose page is a service's as the stall's is. */ readonly event?: boolean };
 
 const ACT_BED: Readonly<Record<number, BedId>> = { 1: "meadow", 2: "stair", 3: "old-country" };
 
 /**
- * The bed a page plays: home on the title, a new run and a rest; the boss's bed in a boss's fight; the ending's on the
- * ending; and every other page of a run its act's place.
+ * The bed a page plays: home on the title, a new run, a rest and at a stall (2026-12-23, as asked: "The stall has the
+ * harp"); the boss's bed in a boss's fight; the ending's on the ending; and every other page of a run its act's place.
  */
 export function bedFor(page: PageKind, at: BedAt): BedId {
-  if (page === "title" || page === "newRun" || page === "rest") return "home";
+  if (page === "title" || page === "newRun" || page === "rest" || (page === "service" && at.event !== true)) return "home";
   if (page === "ending") return "ending";
   if (page === "fight" && at.boss) return "boss";
   return (at.act === null ? undefined : ACT_BED[at.act]) ?? "home";
+}
+
+/** Whose hammers are heard under a page (miners.ts): far ones in a fight, nearer in a harder one, none under a boss's drums. */
+export function minersFor(page: PageKind, at: BedAt): MinersId | null {
+  if (page !== "fight" || at.boss) return null;
+  return at.hard === true ? "miners.near" : "miners.far";
 }
 
 /**
@@ -356,7 +363,7 @@ export function pageSound(from: PageKind, to: PageKind): DelveSound | null {
 }
 
 /** The presses that are heard by what they do: a card or a keepsake taken, bought or traded, a stop walked to, a Work. */
-const HEARD = /^(takeCard|takeRelic|buy\w*|tradeCard|removeCard|travel|lay|lift|move|work)\b/;
+const HEARD = /^(takeCard|buy\w*|tradeCard|removeCard|travel|lay|lift|move)\b/;
 
 /** What stands on a stall's cart and can be taken: a card by the zone it lies in, a keepsake by its action. */
 const isWare = (on: Touched): boolean => (on.kind === "card" ? on.zone === "shop" : on.id.startsWith("buyRelic:"));
@@ -370,8 +377,11 @@ const isWare = (on: Touched): boolean => (on.kind === "card" ? on.zone === "shop
 export function touchSound(what: Touch, on: Touched): DelveSound | null {
   const card = on.kind === "card";
   switch (what) {
-    case "press":
+    // A button knocks as it goes down (client/blocks.ts), Work too (2026-12-23, as asked: "down 4 px on the press, with a knock").
+    case "down":
       return !card && !HEARD.test(on.id) ? "ui.press" : null;
+    case "press":
+      return null;
     case "over":
       // A card a reward offers comes up under the pointer as one of the hand does; a ware of the stall knocks on its shelf.
       return isWare(on) ? "stall.lift" : card || /^takeCard\b/.test(on.id) ? "card.over" : null;
