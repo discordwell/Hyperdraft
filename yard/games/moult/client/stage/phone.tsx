@@ -266,8 +266,8 @@ ${tight ? `${F} [data-region="play-says"] { padding: 1px 4px !important; font-si
 ${F} [data-region="cast"] { gap: 3px !important; }
 ${F} [data-region="cast"] .display { font-size: 18px !important; }
 ${F} [data-region="in-play"] { left: ${p.hero.x}px !important; top: ${p.hero.y}px !important; max-width: ${p.hero.w}px !important; }
-${F} [data-region="orders"] { left: ${p.foes.x}px !important; translate: none !important; top: ${p.foes.y}px !important; padding: 3px 10px 5px !important; max-width: ${Math.min(190, Math.round(p.foes.w * 0.34))}px; box-sizing: border-box; }
-${F} [data-region="orders"] > span:first-child { font-size: 19px !important; }
+${F} [data-region="orders"] { left: ${p.foes.x - (p.upright ? 0 : 16)}px !important; top: ${p.foes.y + 4}px !important; width: ${p.upright ? 190 : 130}px !important; padding: 3px 5px 5px !important; }
+${F} [data-region="orders"] > span:first-child { font-size: 17px !important; }
 ${F} [data-region="orders"] > span:not(:first-child) { font-size: 13px !important; margin: 0 !important; }
 ${F} [data-region="says"] { font-size: 16px !important; max-width: 210px !important; padding: 5px 11px 7px !important; }
 ${F} [data-phone-card] .card-window { position: absolute !important; right: -2px; top: -28px; width: 22px !important; height: 22px; min-height: 0 !important; overflow: visible !important; color: inherit; }
