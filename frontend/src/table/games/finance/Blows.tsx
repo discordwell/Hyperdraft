@@ -73,7 +73,7 @@ export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> })
       const at = stood.current.get(id);
       if (!at || !street) return;
       const spot = { x: at.x + at.w / 2, y: at.y + at.h / 2 }, middle = `${spot.x}px ${spot.y}px`, size = Math.min(2.8, at.w / 130 * (1 + at.debt * 0.09)), wait = SWELLS + i * 30;
-      send(star, [{ translate: middle, scale: size * 0.35, opacity: 1 }, { translate: middle, scale: size * 1.05, opacity: 1, offset: 0.22, easing: 'ease-out' }, { translate: middle, scale: size * 1.35, rotate: '12deg', opacity: 0 }], { duration: 330, delay: wait, fill: 'forwards' });
+      send(star, [{ translate: middle, scale: size * 0.35, opacity: 0 }, { translate: middle, scale: size * 0.5, opacity: 1, offset: 0.04 }, { translate: middle, scale: size * 1.05, opacity: 1, offset: 0.22, easing: 'ease-out' }, { translate: middle, scale: size * 1.35, rotate: '12deg', opacity: 0 }], { duration: 330, delay: wait });
       spray(box, 'paper', { ...spot, n: 7 + Math.min(8, at.debt * 2), size: 12 * u, speed: 560 * u, gravity: 800, wait, ms: 950 });
       // Its string is left hanging in the air, and falls.
       const string = document.createElement('i');
@@ -127,6 +127,29 @@ export function Joins() {
   return null;
 }
 
+/** Capital that is paid, or lost without a blow: the banner jerks on its pole as the piece is torn off it. What ends the match falls as hard as a last blow. */
+export function Losses() {
+  const { table: { beat, beats, coming }, el } = usePlay<FinanceBoard>();
+  const own = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const lost = Number(beat?.lost) || 0, who = beat?.by === 'you' ? 'you' : 'foe', ends = beat?.ends === true;
+    if (!lost || (beat?.kind !== 'bill' && beat?.kind !== 'capital')) return;
+    const pan = who === 'you' ? -0.55 : 0.55;
+    if (ends) say('slam', { pan });
+    else if (lost >= 4) say('hit', { pan, gain: -4 });
+    const banner = el(`thing:${who}`), box = own.current, street = box?.closest<HTMLElement>('.fi');
+    if (still() || !banner || !box || !street || typeof banner.animate !== 'function') return;
+    const u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1, side = who === 'you' ? 1 : -1, r = banner.getBoundingClientRect(), base = street.getBoundingClientRect();
+    swings(banner, side, lost, 0, 50);
+    spray(box, 'coin', { x: r.left + r.width / 2 - base.left, y: r.top + r.height * 0.6 - base.top, dx: side * 0.5, dy: -0.7, spread: 1, n: Math.min(12, lost), size: 21 * u, speed: 380 * u, wait: 50, ms: 900 });
+    const hard = ends ? 3 : lost >= 7 ? 2 : lost >= 4 ? 1 : 0;
+    if (SHAKES[hard]) shakes(street, 0, 1, SHAKES[hard] * u, 0);
+    if (hard >= 2) cheer(street, 40, hard);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat && `${coming?.n}.${beats.length}`]);
+  return <div ref={own} className="fi-bits" aria-hidden />;
+}
+
 const SHAKES = [0, 3, 7, 13]; // px of the whole street, by the weight of the blow
 
 /** Plays the blow of the beat that is happening, over the board: drawn back, driven, held for a moment against what it hits;
@@ -144,18 +167,21 @@ export function Blows() {
     const by = el(`thing:${String(beat.striker)}`), at = el(`thing:${struck}`);
     const pan = side ? (side === 'you' ? -0.55 : 0.55) : 0, after = still() ? 0 : lands / 1000;
     const drew = wayOf(board.cards[String(beat.striker)]?.draw);
-    if (!still()) say('swish', { after: wound / 1000 * 0.75, gain: weight * 2 - 4, pan: -pan / 2 });
-    say(side ? (['graze', 'hit', 'slam', 'slam'] as const)[weight] : (['bump', 'thump', 'thump', 'thump'] as const)[weight], { after, pan, gain: weight === 3 ? 2 : side ? 0 : weight - 1 });
-    if (side) say('coins', { after: after + 0.09, gain: Math.min(6, dealt) - 6, pan });
+    /** Heard from the moment it is seen to set out: a slow page would show the contact after its sound. */
+    const sounds = () => {
+      if (!still()) say('swish', { after: wound / 1000 * 0.75, gain: weight * 2 - 4, pan: -pan / 2 });
+      say(side ? (['graze', 'hit', 'slam', 'slam'] as const)[weight] : (['bump', 'thump', 'thump', 'thump'] as const)[weight], { after, pan, gain: weight === 3 ? 2 : side ? 0 : weight - 1 });
+      if (side) say('coins', { after: after + 0.09, gain: Math.min(6, dealt) - 6, pan });
+    };
     // The numbers it changes float up when it is there, not as it sets out.
     const late = [`${struck}.${side ? 'capital' : 'health'}`, ...(back ? [`${String(beat.striker)}.health`] : [])].flatMap((of) => el(`stat:${of}`) ?? []);
     for (const it of late) it.dataset.late = String(still() ? 0 : lands);
     const box = own.current, street = box?.closest<HTMLElement>('.fi');
-    if (still() || !by || !at || !box || !street || typeof by.animate !== 'function') return;
+    if (still() || !by || !at || !box || !street || typeof by.animate !== 'function') return sounds();
     const a = by.getBoundingClientRect(), b = at.getBoundingClientRect(), base = street.getBoundingClientRect();
     const middle = { x: b.left + b.width / 2, y: b.top + (side ? b.height * 0.62 : Math.min(b.height * 0.45, 140)) };
     const x = middle.x - a.left - a.width / 2, y = middle.y - a.top - a.height * 0.45;
-    by.animate(path(drew, x, y, blow).map((f) => ({ ...f, zIndex: 40 })), { duration: ms });
+    void by.animate(path(drew, x, y, blow).map((f) => ({ ...f, zIndex: 40 })), { duration: ms }).ready.then(sounds, () => {});
     if (side) swings(at, x, dealt, lands, holds);
     else {
       const { frames, ms: gone } = gives(x, y, dealt, blow);

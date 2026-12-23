@@ -7,7 +7,7 @@ import { still } from '../../kit/motion';
 import type { Beat, Who } from '../../types';
 import { picture } from './art';
 import { fly, spray } from './bits';
-import { blowOf } from './blow';
+import { blowOf, pumped } from './blow';
 import { cheer } from './Blows';
 import type { Layout } from './layout';
 import type { FinanceBoard } from './types';
@@ -63,15 +63,20 @@ export function useStruck(board: FinanceBoard, beat: Beat | null, beatMs: number
   });
   useEffect(() => {
     if (!flies) return;
-    const timer = setTimeout(() => setLanded(key), wait);
-    return () => clearTimeout(timer);
+    let timer = 0; // from the picture in which it sets out
+    const frame = requestAnimationFrame(() => { timer = window.setTimeout(() => setLanded(key), wait); });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
   }, [flies, key, wait]);
   return flies ? before.current : board;
 }
 
 const COINS_MOST = 5;
-/** Coins on their way: out of a purse for what is played, into it from the pump, from the sky as the day begins. `poured`: those the hand at the pump has shown already. */
-export function Coins({ poured }: { poured: React.MutableRefObject<number> }) {
+const POURED_MS = 1500; // from the last stroke of the hand to the answer to it
+/** Coins on their way: out of a purse for what is played, into it from the pump, from the sky as the day begins. Those the hand at the pump has shown already are not shown twice. */
+export function Coins() {
   const { board, el, table: { lookingBack, step } } = usePlay<FinanceBoard>();
   const own = useRef<HTMLDivElement>(null);
   const was = useRef<{ you: number; foe: number; n: number } | null>(null);
@@ -80,8 +85,7 @@ export function Coins({ poured }: { poured: React.MutableRefObject<number> }) {
     const before = was.current;
     was.current = { you: cash, foe: theirs, n: step?.n ?? 0 };
     if (!before || lookingBack || (step?.n ?? 0) < before.n) return;
-    if (poured.current && cash > before.you) poured.current = 0;
-    else coins(own.current, el('place:cash'), cash - before.you, false);
+    if (performance.now() - pumped.at > POURED_MS) coins(own.current, el('place:cash'), cash - before.you, false);
     coins(own.current, own.current?.closest('.fi')?.querySelector<HTMLElement>('.fi-their-cash') ?? null, theirs - before.foe, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cash, theirs]);

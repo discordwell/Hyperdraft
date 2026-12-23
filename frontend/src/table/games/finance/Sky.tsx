@@ -1,7 +1,7 @@
 /** Rain when the Rate is high, a little paper in the air when it is not, and the scraps of a balloon that bursts. */
-import { useEffect, useRef, type MutableRefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from 'react';
 import { still } from '../../kit/motion';
-import { sprite } from './art';
+import { imageOf } from './art';
 
 /** Where a balloon hung last, as it was drawn. */
 export interface Stood { x: number; y: number; w: number; h: number; draw: string; debt: number }
@@ -11,7 +11,7 @@ const COLOURS = ['#ff7a5c', '#ffd23e', '#7fc4ff', '#ff9ad0', '#fff6e2'];
 const LIFE = 900;
 /** One that bursts swells and trembles for so long first. */
 export const SWELLS = 110;
-const PARTY = 150;
+const PARTY = 230;
 
 /** `calm`: nothing falls while a card is held, or while the opening hand lies over the street. `party`: you have won, and all the paper of the street is in the air. */
 export function Sky({ rate, burst, stood, calm, party }: { calm: boolean; party: boolean; rate: number; burst: { ids: string[]; n: number } | null; stood: MutableRefObject<Map<string, Stood>> }) {
@@ -20,14 +20,12 @@ export function Sky({ rate, burst, stood, calm, party }: { calm: boolean; party:
   const wake = useRef<() => void>(() => {});
   const quiet = useRef(calm);
   useEffect(() => { quiet.current = calm; if (!calm) wake.current(); }, [calm]);
-  useEffect(() => {
+  useLayoutEffect(() => { // in the very picture in which the balloon itself is gone
     if (!burst || still()) return;
     for (const id of burst.ids) {
       const at = stood.current.get(id);
       if (!at) continue;
-      const img = new Image();
-      img.src = sprite(at.draw, at.debt).src;
-      const n = 13, t0 = performance.now() + SWELLS;
+      const img = imageOf(at.draw, at.debt), n = 13, t0 = performance.now() + SWELLS;
       for (let i = 0; i < n; i++) {
         const a = (i + 0.5) / n * Math.PI * 2, v = 0.35 + ((i * 7) % 5) * 0.09;
         scraps.current.push({ img, at, from: i / n * Math.PI * 2, to: (i + 1) / n * Math.PI * 2, dx: Math.cos(a) * v, dy: Math.sin(a) * v - 0.22, spin: ((i * 5) % 7 - 3) * 0.0013, t0 });
@@ -75,7 +73,7 @@ export function Sky({ rate, burst, stood, calm, party }: { calm: boolean; party:
           g.rotate(now / 700 * (b.k - 0.5) + i);
           g.fillStyle = COLOURS[i % COLOURS.length];
           g.globalAlpha = 0.8;
-          const wide = party && i % 3 === 0 ? 9 : 6, tall = (party ? 15 : 10) * Math.abs(Math.cos(now / (party ? 170 + b.k * 120 : 500) + i));
+          const wide = party ? 8 + (i % 3) * 3 : 6, tall = (party ? 19 : 10) * Math.abs(Math.cos(now / (party ? 170 + b.k * 120 : 500) + i));
           g.fillRect(-wide / 2, -tall / 2, wide, tall);
           g.restore();
         });
@@ -102,7 +100,12 @@ export function Sky({ rate, burst, stood, calm, party }: { calm: boolean; party:
         g.restore();
       }
     };
-    const start = () => { if (!frame) { last = performance.now(); frame = requestAnimationFrame(draw); } };
+    const start = () => {
+      if (frame && !scraps.current.length) return;
+      cancelAnimationFrame(frame);
+      last = performance.now();
+      draw(last);
+    };
     wake.current = start;
     start();
     document.addEventListener('visibilitychange', start);

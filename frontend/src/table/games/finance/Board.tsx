@@ -1,12 +1,12 @@
 /** Wall Street on parade day: your balloons in front, theirs behind, the Rates on the line across the street. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import type { BoardProps } from '../../module';
 import type { Move } from '../../types';
 import { say } from '../../audio';
 import { Here, type Play } from '../../here';
 import { Choice, Controls, Pile, Place, Stat, usePlay } from '../../kit';
 import { fetchAll, picture } from './art';
-import { Blows, Dues, Joins, Throws } from './Blows';
+import { Blows, Dues, Joins, Losses, Throws } from './Blows';
 import { pumped } from './blow';
 import { Face } from './Face';
 import { Grave, Hand, Opening } from './Hand';
@@ -55,16 +55,16 @@ const UNMEANT_MS = 130; // a stroke that came as the hand let go was not waited 
 /** A Trader held over the pump takes one Debt after another for as long as it is held there, and the board shows each; let
  *  go, it has borrowed what it took. Over the coin it pays back the same way. Let go before the first stroke, or tapped
  *  there, it is asked how much. Gives back the strokes so far. */
-function usePouring(done: MutableRefObject<number>): { n: number; into: 'pump' | 'cash' | null } {
+function usePouring(): { n: number; into: 'pump' | 'cash' | null } {
   const { hold, by, aim, ways, rest, make, table, landed, sent, el } = usePlay<FinanceBoard>();
   const [n, setN] = useState(0);
   /** A stroke is felt and heard: higher as the rubber gets tighter; a coin comes out for it, or goes in. */
   const pull = useCallback((k: number, back: boolean) => {
-    done.current = k;
+    pumped.at = performance.now();
     say(back ? 'vent' : `pump${Math.min(5, k)}`, { pan: -0.6 });
     say('coin', { after: 0.23, gain: -2, pan: -0.7 });
     strokeCoin(el('place:pump')?.closest('.fi')?.querySelector<HTMLElement>('.fi-coins') ?? null, el('place:pump'), el('place:cash'), back);
-  }, [done, el]);
+  }, [el]);
   const poured = useRef<{ move: Move; before: Move | null; at: number } | null>(null);
   const into = !ways && by !== 'tap' && hold?.source ? (aim === 'place:pump' ? 'pump' : aim === 'place:cash' ? 'cash' : null) : null;
   const source = hold?.source;
@@ -104,26 +104,25 @@ function usePouring(done: MutableRefObject<number>): { n: number; into: 'pump' |
   useLayoutEffect(() => {
     if (!sent || (aim !== 'place:pump' && aim !== 'place:cash')) return;
     landed.current = null; // it stood in the street all the while
-    if (done.current) pumped.at = performance.now();
-  }, [sent, aim, landed, done]);
-  useEffect(() => {
-    if (!into && !sent) done.current = 0;
-  }, [into, sent, done]);
+    if (n) pumped.at = performance.now();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sent, aim, landed]);
   useLayoutEffect(() => {
     if (!ways || !poured.current) return;
     const { move, before, at } = poured.current;
     poured.current = null;
     landed.current = null;
+    pumped.at = performance.now();
     make(before && performance.now() - at < UNMEANT_MS ? before : move);
   }, [ways, make, landed]);
   return { n, into };
 }
 
 /** Cash is a coin, credit is a pump: a Trader brought to the pump borrows, brought to the coin it pays back. */
-function Till({ pumping, poured }: { pumping: boolean; poured: MutableRefObject<number> }) {
+function Till({ pumping }: { pumping: boolean }) {
   const { open, board, hold, note, table, sent, aim } = usePlay<FinanceBoard>();
   const air = open('place:pump'), pay = open('place:cash');
-  const { n, into } = usePouring(poured);
+  const { n, into } = usePouring();
   const ask = (e: MouseEvent) => {
     if (hold || !table.yours || !(e.target as HTMLElement).closest('[data-place=pump]')) return;
     note(table.moves.some((m) => m.kind === 'borrow' && m.why_not === null) ? 'Hold a Trader over the pump' : 'None of your Traders can take more Debt now', 'place:pump');
@@ -165,17 +164,17 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   // What is held is drawn beside the board, not in it, and must be as large there.
   useLayoutEffect(() => own.current?.closest<HTMLElement>('.t-table')?.style.setProperty('--u', `${lay.u}px`), [lay.u]);
   const then = ahead(play.preview);
-  const rate = Math.min(3, rateOn(then?.tape?.[0]) ?? rateOn(board.tape[0]) ?? 1);
+  const won = table.over && !table.over.broke ? table.over.won : null;
+  /** The weather is the day's Rate. But whoever wins has the sun, and whoever is out the rain. */
+  const rate = won === true ? 0 : won === false ? 3 : Math.min(3, rateOn(then?.tape?.[0]) ?? rateOn(board.tape[0]) ?? 1);
 
   const beat = table.beat;
   const burst = useMemo(() => (beat && Array.isArray(beat.burst) ? { ids: list(beat.burst), n: table.beats.length } : null), [beat, table.beats.length]);
 
   // Where each balloon stood last: its scraps fly from there.
   const stood = useRef(new Map<string, Stood>());
-  const poured = useRef(0);
   const [rung, ring] = useState(0);
   const wasOver = useRef(!!table.over);
-  const won = table.over && !table.over.broke ? table.over.won : null;
   const rows = WHO.map((who) => {
     const zone = play.zone(`${who}.floor`);
     return { who, zone, at: spots(lay, who, zone.map((c) => drawn(play.card(c.id)))) };
@@ -232,7 +231,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
     <Here.Provider value={play as unknown as Play}>
     <div ref={own} className="fi" data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
       {[0, 1, 2, 3].map((r) => <i key={r} className="fi-street" data-on={r === rate ? '' : undefined} style={{ backgroundImage: r === rate || size.w ? `url(${picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`)})` : undefined }} />)}
-      <Crowd lay={lay} rate={rate} />
+      <Crowd key={rate} lay={lay} rate={rate} />
       <Light lay={lay} on={theirs ? 'foe' : 'you'} />
       <Sky rate={rate} burst={burst} stood={stood} calm={!!play.hold || deal} party={won === true} />
       <Tape />
@@ -253,7 +252,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       {lit && <span className="fi-half-word" style={{ top: lay.half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}</span>}
       {board.phase === 'block' && table.yours && !play.hold && !Object.keys(attack?.blocks ?? {}).length && <p className="fi-say">They attack for {force}. Drag a Trader onto an attacker to block it, one to each.</p>}
       <div className="fi-ledge" />
-      <Till pumping={!!air} poured={poured} />
+      <Till pumping={!!air} />
       {!deal && <Grave />}
       {!deal && <Hand />}
       {deal && <Opening />}
@@ -267,7 +266,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       </div>
       {picks.length > 0 && <div className="fi-ask"><Choice moves={picks} title={board.ask?.words}>{(m) => <span data-look={m.source ?? undefined}><Face id={m.source!} card={board.cards[m.source!]} size="large" /></span>}</Choice></div>}
       <Blows />
-      <Coins poured={poured} />
+      <Losses />
+      <Coins />
       {table.over && !table.lookingBack && <Ending won={won} was={wasOver.current} />}
       <Throws />
       <Joins />

@@ -102,7 +102,7 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
   const attack = then?.attack === undefined || isUnsure(then.attack) ? board.attack : then.attack;
   const lined = !!attack && list(attack.line).includes(id);
   const active = board.active === who;
-  const rest = !lined && (card.spent || (card.just_came && active && !card.can_attack)) && !ghost;
+  const rest = !lined && !table.over && (card.spent || (card.just_came && active && !card.can_attack)) && !ghost;
   const doomed = !!attack?.as_it_stands && list(attack.as_it_stands.die).includes(id);
   const s = sprite(card.draw, debt), empty = sprite(card.draw);     // it swells about its own middle
   const scale = spot.scale * (1 + 0.035 * Math.min(8, debt));
