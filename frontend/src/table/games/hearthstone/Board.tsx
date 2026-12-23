@@ -130,8 +130,8 @@ function Motes() {
 }
 
 /** Your hand. In a match that begins with its first turn (a lesson, whose hand was kept already) it is let down first. */
-function InHand({ board, table, phone, chosen }: BoardProps<Hearthstone> & { phone: boolean; chosen: boolean }) {
-  const [first, setFirst] = useState(() => (chosen || table.steps.some((s) => s.by === 'you' && s.kind !== 'done') ? [] : board.you.hand)), down = useLetDown();
+function InHand({ board, table, phone, kept }: BoardProps<Hearthstone> & { phone: boolean; kept: boolean }) {
+  const [first, setFirst] = useState(() => (kept && !table.steps.some((s) => s.by === 'you' && s.kind !== 'done') ? board.you.hand : [])), down = useLetDown();
   useEffect(() => { const timer = setTimeout(setFirst, 6000, []); return () => clearTimeout(timer); }, []);
   const nth = (id: string) => (first.includes(id) ? first.indexOf(id) : undefined);
   return <div style={{ display: 'contents' }} {...down}><Hand fan={phone ? 10 : 5}>{(c) => <HandCard id={c.id} nth={nth(c.id)} />}</Hand></div>;
@@ -142,7 +142,7 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
   const { zone, preview } = usePlay<Hearthstone>();
   const doing = useDoing();
   const { window: w, half, pane } = l, k = scaleOf(l), mulligan = board.phase === 'mulligan';
-  const [chosen] = useState(mulligan && table.yours); // the first hand was let down to choose from
+  const [kept] = useState(() => table.steps.some((s) => s.by === 'you' && s.kind === 'done')); // the first hand was not chosen here: it lies in the hand from the start
   const then = preview?.board as Hearthstone | undefined;
   const mana = (who: 'you' | 'foe') => `${who}.${board.active === who ? 'mana' : 'mana_next_turn'}`;
   const inner = (whose: 'you' | 'foe'): CSSProperties => ({ top: `${((half[whose].y - w.y) / w.h) * 100}%`, height: `${(half[whose].h / w.h) * 100}%` });
@@ -167,9 +167,9 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
       ))}
       {(['foe', 'you'] as const).map((who) => <Piles key={who} who={who} side={board[who]} layout={l} />)}
       <Kiln side={board.you} layout={l} />
-      {mulligan ? <Opening board={board} /> : (
+      {mulligan && !kept ? <Opening board={board} /> : (
         <Place name="hand" exact className="hs-hand" style={at(l.hand)} label="Your hand">
-          <InHand board={board} table={table} phone={l.phone} chosen={chosen} />
+          <InHand board={board} table={table} phone={l.phone} kept={kept} />
         </Place>
       )}
       <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls /></div>

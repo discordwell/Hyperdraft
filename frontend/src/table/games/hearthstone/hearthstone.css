@@ -297,7 +297,7 @@
 .hs-dealt { width: calc(196 * var(--u)); border-radius: 0; transition: transform .2s, filter .2s; }
 /* Each is let down once its glass is cut (`useLetDown` waits no longer than a second). */
 .hs-down { animation: hs-lowered .56s calc(.07s + var(--nth) * .15s) cubic-bezier(.3, .75, .3, 1.04) backwards paused; }
-.hs-hand .hs-down { animation-delay: calc(.4s + var(--nth) * .1s); } /* after the bell */
+.hs-hand .hs-down { animation-delay: calc(.1s + var(--nth) * .1s); }
 .hs-down:has(.hs-glass[data-ready]), .hs-opening[data-late] .hs-down, [data-late] > .t-hand .hs-down { animation-play-state: running; }
 /* Not behind the first pages or the page before, and not before the window stands. */
 body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-state: paused !important; }
