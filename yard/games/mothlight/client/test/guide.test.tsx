@@ -56,7 +56,7 @@ describe("the first fight's guide", () => {
   // Filmed 2026-12-23: as the last foe fell the guide said "None left. Next turn, stop at 1 energy."
   it("is silent once the fight is won", () => {
     const s = fight(["beam", "beam", "beam", "beam", "beam"], { room: "1_shore" });
-    for (const e of Object.values((s.screen as { enc: { enemies: Record<string, { hp: number; block: number }> } }).enc.enemies)) Object.assign(e, { hp: 1, block: 0 });
+    for (const e of Object.values((s.screen as unknown as { enc: { enemies: Record<string, { hp: number; block: number }> } }).enc.enemies)) Object.assign(e, { hp: 1, block: 0 });
     let won = s, key: string | null = null;
     while (won.screen.screen === "encounter") { key = engine.legal(engine.observe(won)).find((l) => l.key.startsWith("play:"))!.key; won = play(won, key); }
     expect(tutorial.map((t) => t.when!(seen(won, key)))).toEqual(tutorial.map(() => false));
