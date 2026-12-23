@@ -430,7 +430,7 @@ function ThingMark(props: { readonly end: End; readonly name: string; readonly a
           on {props.name}
         </span>
         <LandHarm end={e} hp={props.hp} phone={p} wide={rect.w} then={props.then} />
-        {e.trick !== undefined && <EdgeWord word={e.trick.name} trick {...(p ? { phone: true } : {})} />}
+        {e.trick !== undefined && <EdgeWord word={e.trick.name} trick phone={p} />}
         <BestLine end={e} then={props.then ?? null} over={e.trick === undefined ? 0 : 1} phone={p} />
         {claimsOf(e).map((s, i) => (
           <Claim key={i} says={s} />
