@@ -35,6 +35,7 @@ export function touch(what: Touch, on: Touched): Ask | null {
   if (said !== undefined) return { sound: said };
   switch (what) {
     case "over": return { sound: on.kind === "card" ? "card.under" : on.id.startsWith("travel:") ? "place.under" : "tick" };
+    case "down": return null;
     case "lift": return { sound: "card.up" };
     case "back": return { sound: "card.back" };
     case "refused": return { sound: tooDear() ? "price.short" : "refused" };

@@ -19,7 +19,6 @@
 // the list before this file has run.
 
 import type { CountClaims, CountDef } from "../../../../packages/core/src/index.ts";
-import { fight } from "../../content/keys.ts";
 import type { Kind, LineState } from "../types.ts";
 
 /** The core mechanics by the names the counts give them (11.8). */
@@ -207,9 +206,8 @@ export function lineCounts(): readonly CountDef<LineState>[] {
       says: "Sand takes from my next landing.",
       // Thrown in their turn, gone with the landing it takes from; taken away, the landing takes more of the fight.
       claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "objective", when: "turn-end" }] },
-      // Only the lord throws it ("Fill It In", content/act3.ts), and he stands only in Act 3's boss fight (T5 r8: the
-      // gate read it as raised by nothing in runs that never reached him).
-      standsIn: [fight("a3-boss")],
+      // No foe throws it now.
+      standsIn: [],
     },
     {
       id: "tricks",

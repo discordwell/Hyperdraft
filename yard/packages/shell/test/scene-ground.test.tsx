@@ -31,6 +31,21 @@ describe("a scene's pictures", () => {
     }
   });
 
+  // Regression (the Beast's ending, 2026-12-23): the controls came in anew with every picture, and a press on CONTINUE was
+  // lost while it had only just come.
+  it.each([["a scene", scene, "scene-continue"], ["the introduction", intro, "intro-continue"]] as const)("%s: what goes on from a picture stands beside its words, and does not come in with them", (_, page, go) => {
+    const m = page("lively");
+    const [lines] = tagsWith(m, { "data-scene-lines": "" });
+    expect(lines).toContain("animation:yard-comes");
+    // Out of the words' element by the time the control is there.
+    const from = m.indexOf(lines!), between = m.slice(from, m.indexOf(`data-control="${go}"`));
+    const open = between.split("<div").length - between.split("</div").length;
+    const row = between.lastIndexOf('<div class="row"');
+    expect(row).toBeGreaterThan(0);
+    const before = between.slice(0, row);
+    expect(before.split("<div").length - before.split("</div").length, `${open}`).toBe(0);
+  });
+
   it("the picture that stood stays under the next until that is there, and never two of them", () => {
     const [one, two, three] = ["one", "two", "three"].map((picture, n) => ({ n, picture }));
     const first: Pictured = { now: one!, under: null };

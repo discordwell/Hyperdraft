@@ -1,4 +1,4 @@
-// Day Twenty (fights.md 18): a man sits on a flagpole over the fight. Every Attack you play shakes it, and so does the
+// The Man on the Flagpole (fights.md 18): a man sits on a flagpole over the fight. Every Attack you play shakes it, and so does the
 // saw. What the case pays is read from how much, and at the end of it he comes down and nobody pays.
 
 import type { EncSim } from "@yard/core";

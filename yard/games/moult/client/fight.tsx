@@ -38,6 +38,7 @@ import { BehindItem } from "./grid.tsx";
 import { TRIMS } from "./book/Border.tsx";
 import type { FieldOf } from "./book/Field.tsx";
 import { fieldOf, miniatureOn } from "./book/Leaf.tsx";
+import { pearls } from "../mechanics/kinds.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { said } from "../mechanics/words.ts";
 import { usePace } from "./pages/goes.tsx";
@@ -499,7 +500,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <RunBar
         style={{ ...at(l.bar) }}
         {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
-        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />}
+        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Pearls ${o.run.gold}`} tip={{ title: pearls(o.run.gold), line: "Spent between fights." }} />}
         right={
           <>
             <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />

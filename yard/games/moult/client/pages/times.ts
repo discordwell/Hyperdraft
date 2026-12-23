@@ -13,9 +13,10 @@ export const TRADES = { pays: 180, gets: 240, lands: 80 } as const;
 /** A card she takes after a fight is written into her entry (hers.tsx): the pen, then the colour in its initial, and it stands there a moment. The replay holds the page for all of it. */
 export const WRITES = { pen: 400, paint: 100, stands: 60 } as const;
 export const WRITES_MS = WRITES.pen + WRITES.paint + WRITES.stands;
-/** The gold it paid: the first coin rises after so long, when the leaf is off what lies there, the next so long after it, each so long on the way; and how long the purse counts. */
-export const COIN = { most: 6, after: 300, apart: 55, goes: 440, counts: 320 } as const;
-/** A jar that lay in a fight's litter goes to its place on the bar once the gold is in: it rises after so long, the next so long after it, each so long on the way. */
+/** The pearls it paid: the first rises after so long, when the leaf is off what lies there, the next so long after it, each so long on the way; and how long the purse counts. Each is seen by itself, up to `most`; the rest go in with the last. */
+export const PEARL = { most: 8, after: 300, apart: 55, goes: 440, counts: 320 } as const;
+export const pearlsSeen = (n: number): number => Math.min(PEARL.most, Math.abs(n));
+/** A jar that lay in a fight's litter goes to its place on the bar once the pearls are in: it rises after so long, the next so long after it, each so long on the way. */
 export const JAR = { after: 900, apart: 260, goes: 620, lands: 260 } as const;
 /** She sleeps: her eyes shut, dusk falls, her back rises once and falls, the fire sinks, her health goes up; then it is the next day. The replay holds the page for all of it. */
 export const SLEEPS = { ms: 1100, dusk: 500, breath: 980, sinks: 620, heals: 280, healing: 560 } as const;

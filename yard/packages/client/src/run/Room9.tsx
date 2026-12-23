@@ -19,13 +19,21 @@ import { witnessOf } from "@yard/content-noir";
 import { useFrameNow } from "../shared/layout/phone.ts";
 import { WIDE } from "../shared/layout/screens.ts";
 import type { ClientProfile } from "../shared/session/profile.ts";
+import { sound } from "../audio/door.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { usePace } from "../shared/app/pace.ts";
 import { resolveAsset } from "../shared/assets/resolve.ts";
 import { NO_SPOT_ACT } from "../assets/ink.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { PersonFace } from "../shared/ui/Face.tsx";
+import { TypedLines, typedLength, useTyping } from "./hub/Close.tsx";
+import { useHold } from "./hub/parts.tsx";
 import { Bulb } from "./parts.tsx";
 import "./style.ts";
+
+/** Out of the dark: when the bulb first catches and when it holds, in ms at Normal (style.ts `.bulb-on`); and Strand's letters a second. */
+const BULB = { catches: 300, holds: 620 } as const;
+const STRAND_CPS = 35;
 
 /** The painting's panel, in its own px (desk draws it at this size; a phone scales it to cover the screen). */
 const PANEL = { w: 960, h: 540 } as const;
@@ -113,6 +121,21 @@ export function Room9() {
   const panelStyle: CSSProperties = phone && frame !== null
     ? { position: "absolute", left: (frame.size.w - PANEL.w * cover) / 2, top: (frame.size.h - PANEL.h * cover) / 2, width: PANEL.w, height: PANEL.h, transform: `scale(${cover})`, transformOrigin: "0 0", overflow: "hidden" }
     : { position: "absolute", left: "50%", top: 40, width: PANEL.w, height: PANEL.h, transform: `translateX(-50%) scale(${grown})`, transformOrigin: "50% 0", border: "var(--stroke-heavy) solid var(--paper)", overflow: "hidden" };
+  // It is dark, the bulb comes on, and then he speaks: what he says is typed, and a press on the room shows all of it.
+  const pace = usePace();
+  useHold(pace === 0 ? null : BULB.catches * pace, () => sound("bulb"));
+  const said = [...(line === null ? [] : [line]), ...(under === null ? [] : [under])];
+  const typing = useTyping(typedLength(said), scene, pace === 0, { cps: STRAND_CPS / (pace === 0 ? 1 : pace), from: BULB.holds * pace, on: (nth) => said.join(" ")[nth] !== " " && sound("key") });
+  const words = (
+    <>
+      <TypedLines lines={said.slice(0, 1)} chars={typing.chars} />
+      {under !== null && (
+        <span className="room9-proved">
+          <TypedLines lines={[under]} chars={typing.chars - typedLength(said.slice(0, 1)) - 1} />
+        </span>
+      )}
+    </>
+  );
   const run = snap.obs?.run;
   const teller = witnessOf(run?.tuning?.name);
   const next = (
@@ -137,7 +160,8 @@ export function Room9() {
     </div>
   );
   return (
-    <div data-region="room9" className="run-screen" style={{ display: "block" }}>
+    <div data-region="room9" className="run-screen" style={{ display: "block" }} onClick={typing.finish}>
+      {pace !== 0 && <div className="dark bulb-on" aria-hidden="true" />}
       <div style={panelStyle}>
         {own ? (
           <Art assetKey={thingKey} act={NO_SPOT_ACT} />
@@ -172,8 +196,7 @@ export function Room9() {
             <div data-room9-line={scene?.id ?? "read-back"} className="row" style={{ flex: 1, minWidth: 0, gap: 12, alignItems: "center", flexWrap: "nowrap" }}>
               <PersonFace person="strand" act={NO_SPOT_ACT} size={44} ring="var(--paper)" />
               <p className="serif" data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.3, textAlign: "left" }}>
-                {line}
-                {under !== null && <span className="room9-proved">{under}</span>}
+                {words}
               </p>
             </div>
           )}
@@ -185,8 +208,7 @@ export function Room9() {
             <div data-room9-line={scene?.id ?? "read-back"} className="row" style={{ gap: 14, alignItems: "center", flexWrap: "nowrap", maxWidth: 880 }}>
               <PersonFace person="strand" act={NO_SPOT_ACT} size={64} ring="var(--paper)" />
               <p className="serif" data-words="story" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.35, textAlign: "left" }}>
-                {line}
-                {under !== null && <span className="room9-proved">{under}</span>}
+                {words}
               </p>
             </div>
           )}

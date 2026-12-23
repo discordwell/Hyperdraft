@@ -46,6 +46,7 @@ function landed(events: readonly EventBlock[]): Landed {
   let lost = 0;
   let next = false;
   let drawn = false;
+  let over = false;
   const walk = (entries: readonly LogEntry[], inTurn: boolean): void => {
     for (const x of entries) {
       if (isBlock(x)) walk(x.children, inTurn || x.block === "enemyTurn");
@@ -55,8 +56,10 @@ function landed(events: readonly EventBlock[]): Landed {
   const visit = (e: GameEvent, inTurn: boolean): void => {
     if (e.e === "turnStarted") next = true;
     if (next && e.e === "cardMoved") drawn = true;
+    // What he sleeps off once the case is over is the day's, not the turn's: Strand's second cuff ends it with 20 more health.
+    if (e.e === "encounterEnded") over = true;
     if (inTurn && e.e === "hit" && e.target.unit === "player") hits.push(e.amount);
-    if (!drawn && e.e === "hp" && e.unit.unit === "player") lost -= e.delta;
+    if (!drawn && !over && e.e === "hp" && e.unit.unit === "player") lost -= e.delta;
   };
   walk(events, false);
   // More health than he had is no loss: a case closed gives him some back.
