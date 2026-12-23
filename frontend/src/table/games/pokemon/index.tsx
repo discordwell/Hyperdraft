@@ -13,6 +13,7 @@ import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
 import { Mon, Scan, abilityAimed, ready } from './Mon';
+import { lateOf, Stir } from './Meadow';
 import { decksAhead } from './pictures';
 import { still } from './strikes';
 import { Place as Court, Scenery, isDark } from './scenes';
@@ -21,6 +22,7 @@ import { Toss, useToss } from './Toss';
 import type { Card, PkBeat, PokemonBoard, Side, Type } from './types';
 import { TERMS } from './terms';
 import './pokemon.css';
+import './meadow.css';
 
 const PRIZES = 6;
 const BENCH = 5;
@@ -160,7 +162,8 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
   const name = place ? ((preview?.board as PokemonBoard | undefined)?.cards[place] ?? board.cards[place])?.name ?? null : null;
   return (
     <div className="pk" data-own-light="" data-own-blow="" data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined} data-under={preview && !aimed ? '' : undefined} data-toss={toss ? '' : undefined} data-won={won === null ? undefined : String(won)}>
-      <Court stadium={name} glad={!!won && !still()} />
+      <Court stadium={name} glad={!!won && !still()} late={lateOf(board)} />
+      <Stir />
       <i className="pk-light" data-who="you" aria-hidden /><i className="pk-light" data-who="foe" aria-hidden />
       <div className="pk-field">
         <Prizes who="you" side={board.you} />
@@ -306,6 +309,7 @@ export default defineGame<PokemonBoard>({
   cause: (over) => {
     if (over.cause === 'prizes') return over.won ? 'You took your last Prize card' : 'They took their last Prize card';
     if (over.cause === 'no_pokemon') return over.won ? 'They have no Pokémon left' : 'You have no Pokémon left';
+    if (over.won === null) return 'It was over for both at once';
     if (over.cause === 'deck_out') return over.won ? 'They had no card left to draw' : 'You had no card left to draw';
     return over.cause;
   },
