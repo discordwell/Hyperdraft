@@ -18,6 +18,7 @@ import { describe, expect, it } from "vitest";
 import * as core from "../../../../packages/core/src/index.ts";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
 import { callOf, fileOfUrl, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
+import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
 import { mapLayout } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/light.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
@@ -199,8 +200,9 @@ describe("the finals", () => {
     for (const name of FINAL_NAMES) {
       const call = callOf(name, art.hero ?? null);
       expect(call, name).not.toBeNull();
-      const url = call!.kind === "figure" ? art.figure(call!.art, call!.pose) : art.picture(call!.key);
-      expect(url, name).not.toBeNull();
+      // A painting with its people drawn again on it is the file its drawing stands on.
+      const url = call!.kind === "figure" ? art.figure(call!.art, call!.pose) : filesOf(art, call!.key)[0];
+      expect(url ?? null, name).not.toBeNull();
       expect(loadsFinal(url!, name), `${name} loads ${url}`).toBe(true);
       expect(existsSync(fileOf(url!)), `${name} at ${fileOf(url!)}`).toBe(true);
     }
@@ -697,6 +699,11 @@ describe("what the later acts name with no picture of their own (G2), on the nea
       expect(files, key).toEqual([expect.stringContaining(`panel.intro_${i}`)]);
       expect(who(page), key).toEqual(people);
     }
+    // Regression (2026-12-22): at his desk the window is wider than the painting, and the Doorman's cap was cut off.
+    const seen = (w: number, h: number) => /viewBox="([^"]+)"/.exec(at(ART.intro(2), w, h))![1]!.split(" ").map(Number);
+    expect(seen(1705, 650).slice(0, 3)).toEqual([0, 0, PLATE.w]);
+    expect(seen(1705, 650)[3]!).toBeLessThan(PLATE.h * 0.8);
+    expect(seen(488, 340)).toEqual([0, 0, PLATE.w, PLATE.h]);
     // Another villain needs other drawings here.
     expect(story.cast.find((p) => p.id === "villain")?.name).toBe("the Doorman");
   });
