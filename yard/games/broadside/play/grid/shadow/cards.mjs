@@ -7,7 +7,7 @@ export const CARDS = {
   bombers: { cost: 1, ship: 1, fly: 1, go: 4, hull: 1, hits: 4, loads: 1, fuel: 4 },
   drones: { cost: 1, ship: 1, fly: 1, go: 5, hull: 1, hits: 1, flights: 2, stays: 1 }, // stays: there is no way back aboard
   lead: { cost: 1, ship: 1, fly: 1, go: 6, hull: 1, hits: 1, leads: 1, fuel: 3 },
-  guard: { cost: 1, ship: 1, fly: 1, go: 4, hull: 1, guards: 1, fuel: 4 },
+  guard: { cost: 1, ship: 1, fly: 1, go: 4, hull: 1, guards: 1, fuel: 3 }, // fuel: 4 until 23 December 2026; right in every deck, 1.1 hull a match (the lead: "a choice that is always right is none")
   // escorts
   corvette: { cost: 1, ship: 1, go: 3, hull: 2, hits: 2 },
   tug: { cost: 1, ship: 1, go: 4, hull: 1, shoves: 2 },
