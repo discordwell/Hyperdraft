@@ -424,7 +424,8 @@ export type DealDress = {
     readonly again?: { readonly none: string; readonly on: (name: string) => string };
     /**
      * One line in place of the wall while the player has met none of them and is offered none ("Win on Hard and your next
-     * run can take a wager."). The wall of unknown marks stands there for a game that gives none.
+     * run can take a wager."), once a run has ended in this browser. The wall of unknown marks stands there for a game
+     * that gives none.
      */
     readonly closed?: string;
   };

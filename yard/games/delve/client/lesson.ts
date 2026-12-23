@@ -21,7 +21,7 @@ const STEPS: Readonly<Record<LessonStep, { readonly says: string; readonly tap?:
   lay: { says: "Drag the Pick onto a block.", tap: "Tap the Pick, then a block.", laid: "Now WORK.", did: allFell },
   order: { says: "Cards work from the left. Fell him.", did: allFell },
   wall: { says: "Let a wall take his blow.", did: (c) => c.after.inner.run.hp === c.before.inner.run.hp },
-  dig: { says: "Dig the last block.", did: dug },
+  dig: { says: "Dig the seam, the last block.", did: dug },
   noise: { says: "Noise wakes what sleeps. Dig quietly.", did: (c) => dug(c) && foesIn(c.after) === foesIn(c.before) },
   two: { says: "Fell both in one Work.", did: allFell },
 };

@@ -671,10 +671,10 @@ export const terms: GameTerms = {
     // What a card says in a word or two, and the rule under the word (2026-12-23, as asked: a card's words are short).
     row({
       id: T.joins,
-      name: "Hits with the card beside it",
+      name: "Hits with cards beside it",
       kind: "keyword",
-      forms: ["Hits with the card beside it"],
-      short: "When a card laid beside this wall hits a foe, the wall hits the front foe too, for its health. Then it loses half its health.",
+      forms: ["Hits with cards beside it"],
+      short: "When a card laid beside this wall hits a foe, the wall hits the front foe too, for all its health. Then it loses half its health.",
       page: [
         "When a card laid beside a Turf Wall or a Gate Hurdle hits a foe, that wall hits the front foe for its health, then loses half its health.",
         "It hits once each time that card activates, however many foes the card hits.",
@@ -699,7 +699,7 @@ export const terms: GameTerms = {
       name: "Cards beside walls",
       kind: "keyword",
       forms: ["beside walls", "left of a wall"],
-      short: "Each turn, a card laid just left of a wall adds health to it, and a card laid just right of one has that wall hit the front foe. Both grow with your other walls.",
+      short: "Each turn, a card laid just left of a wall heals it. One laid just right has that wall hit the front foe, and the wall loses nothing. Both grow with your other walls.",
       page: [
         "While Raise the Fold stands, each card laid just left of a wall adds to that wall's health as it activates.",
         "Each card laid just right of a wall has that wall hit the front foe for as much. A card between two walls does both.",

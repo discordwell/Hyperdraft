@@ -187,7 +187,7 @@ describe("P-roads: the words and the lines of the roads' rules", () => {
     const heap = { kind: "stands" as const, ops: [], wall: { health: size(0), mend: size(0), healthPer: { count: "oreDug" as const, per: size(1) } } };
     expect(courseText(heap, STONE, t)).toBe("Wall 5 per ore dug this fight.");
     const hurdle = { kind: "stands" as const, feeds: "wall" as const, ops: [], wall: { health: size(1, 2), mend: size(1), bites: { status: "blinded" as const, stacks: size(0, 1) } } };
-    expect(courseText(hurdle, STONE, t)).toBe("Wall 7, +5 each turn. Blinds a foe that hits it.");
+    expect(courseText(hurdle, STONE, t)).toBe("Wall 7, +5 each turn. Blinds attackers.");
     const rampart = { kind: "stands" as const, feeds: "wall" as const, ops: [], wall: { health: size(3), mend: size(1), guards: true as const, fall: "flat" as const } };
     expect(courseText(rampart, STONE, t)).toBe("Wall 15, +5 each turn. You gain that Guard too. Broken, it stands up again.");
     expect(courseText(crowbar.data, STONE, t)).toBe("Hit 15. What is left over hits the next foe twice as hard, and so on.");

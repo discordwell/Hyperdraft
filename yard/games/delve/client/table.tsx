@@ -1762,7 +1762,7 @@ export function wallHits(o: DelveObs, uid: number): string {
   const data = c === undefined ? null : cardData(playedGame(o.inner), c.card);
   if (data?.wall === undefined || dealt.length === 0) return "";
   const own = data.ops.some((op) => op.op === "strikeOff");
-  return ` In this Work it hits for ${dealt.map((d) => d.amount).join(" and ")}${own ? "" : ", for the card laid to its right"}.`;
+  return ` In this Work it hits for ${dealt.map((d) => d.amount).join(" and ")}, ${own ? `and loses half its health${dealt.length > 1 ? " each time" : ""}` : "for the card laid to its right"}.`;
 }
 
 /**

@@ -163,7 +163,7 @@ describe("the walls' and stones' marks before Work", () => {
     expect(render(act(s, KEY.lay(hand[1]!, 1)))).not.toContain("In this Work it hits");
     const laid = act(s, KEY.lay(hand[0]!, 1));
     const page = render(laid);
-    expect(page).toContain("In this Work it hits for 40.");
+    expect(page).toContain("In this Work it hits for 40, and loses half its health.");
     expect(page).toContain("Turf Wall has 25 health. The hit takes 20 from it.");
     // And over the wall itself (2026-12-22: the foe's number and the wall's went down, and nothing at the wall said why); a card that hits nobody puts nothing there.
     const mark = (x: string): string | undefined => /data-glyph="hit".*?<span>(\d+)<\/span>/.exec(x.split("data-marks-at=").find((row) => row.startsWith('"2"')) ?? "")?.[1];
