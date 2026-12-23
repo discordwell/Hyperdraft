@@ -21,4 +21,9 @@ export function chip(x: number, y: number, force: number): void {
 }
 /** The gold is whole again, for the next fight. */
 export const mendGold = (): void => { if (all.length > 0) tell([]); };
+
+/** The ground is swept, as a turn of hers begins: whatever lies there of itself goes too (Falls.tsx). */
+const sweepers = new Set<() => void>();
+export const swept = { tell: (): void => { for (const s of sweepers) s(); }, subscribe: (s: () => void): (() => void) => { sweepers.add(s); return () => { sweepers.delete(s); }; } };
+
 export const chips = { subscribe: (h: () => void): (() => void) => { hearers.add(h); return () => { hearers.delete(h); }; }, now: (): readonly Chip[] => all };

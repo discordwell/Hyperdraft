@@ -8,7 +8,9 @@
 // `--tiers normal,elite`: hard fights as well. `--cases a3_loy`: these fights and no others. `--decks cord,bed`: these decks. `--deck "name=cards|relics|hard fights won"`: one more.
 
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { closeSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { actionKey, createLog, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
@@ -35,6 +37,9 @@ function fight(deck: Deck, who: string, id: string, act: number, deal: number): 
   let state: GameState = newRun(game, { seed: seed(7000 + deal), difficulty: "hard", ...(deck.runs === undefined ? { relics: deck.relics.split(","), deck: cards } : {}) } as never);
   if (deck.runs === undefined) Object.assign(state.run, { act, hp: Math.min(FROM, state.run.maxHp) });
   else state = { ...state, run: { ...structuredClone(deck.runs[act]!), seed: state.run.seed, ...(flag("jars", "") === "" ? { favors: [] } : {}) } };
+  // `--health 2`: so much more of it, and room for it.
+  state.run.maxHp += Number(flag("health", "0"));
+  state.run.hp += Number(flag("health", "0"));
   const from = state.run.hp;
   if (deck.hard > 0) Object.assign((state.run.mech ??= {} as never), { [MOULT]: { ...((state.run.mech as Record<string, object>)[MOULT] ?? {}), trophies: deck.hard } });
   startEncounter({ game, state, log: createLog(false) }, { caseId: id as never, soured: false, street: null });
@@ -53,11 +58,15 @@ function fight(deck: Deck, who: string, id: string, act: number, deal: number): 
 }
 
 if (mode === "play") {
-  const [part, of] = flag("part", "-1/1").split("/").map(Number) as [number, number];
-  if (part < 0) {
+  const taken = flag("taken", "");
+  if (taken === "") {
+    const dir = mkdtempSync(join(tmpdir(), "careful-"));
     const n = Number(flag("workers", "7"));
-    await Promise.all(Array.from({ length: n }, (_, k) => new Promise<void>((ok) => spawn(process.execPath, [fileURLToPath(import.meta.url), "play", ...argv, "--part", `${k}/${n}`], { stdio: ["ignore", "inherit", "inherit"] }).on("close", () => ok()))));
+    await Promise.all(Array.from({ length: n }, () => new Promise<void>((ok) => spawn(process.execPath, [fileURLToPath(import.meta.url), "play", ...argv, "--taken", dir], { stdio: ["ignore", "inherit", "inherit"] }).on("close", () => ok()))));
+    rmSync(dir, { recursive: true });
   } else {
+    /** Whoever comes first plays it: fights are of very different length. */
+    const mine = (i: number): boolean => { try { closeSync(openSync(join(taken, String(i)), "wx")); return true; } catch { return false; } };
     dial(game, flag("dial", ""));
     for (const more of flag("deck", "").split(";").filter(Boolean)) { const [name, how] = more.split("=") as [string, string], [cards, relics, hard] = how.split("|") as [string, string, string?]; DECKS[name] = { cards, relics, hard: Number(hard ?? 0) }; }
     if (flag("runs", "") !== "") {
@@ -68,7 +77,7 @@ if (mode === "play") {
     const cases = (Object.values(game.content.cases) as unknown as { readonly id: string; readonly act: number; readonly tier: string }[]).filter((c) => (only === "" ? c.act >= 2 && flag("tiers", "normal").split(",").includes(c.tier) : only.split(",").includes(c.id)));
     let i = 0;
     for (let deal = 0; deal < Number(flag("deals", "4")); deal++) for (const c of cases) for (const deck of decks) for (const who of flag("who", "knows,first,later").split(",")) {
-      if (i++ % of !== part) continue;
+      if (!mine(i++)) continue;
       process.stdout.write(`${JSON.stringify({ deck, who, id: c.id, act: c.act, tier: c.tier, deal, ...fight(DECKS[deck]!, who, c.id, c.act, deal) } satisfies Row)}\n`);
     }
   }

@@ -73,7 +73,8 @@ const PAGE = `
 .m-thing { display: inline-grid; place-items: center; width: 32px; height: 32px; }
 .m-thing:has(> b) { position: relative; }
 .m-thing > b { position: absolute; right: -3px; bottom: 0; padding: 0 3px; background: ${INK.iron}; color: ${INK.flake}; font-family: var(--font-display); font-size: 14px; line-height: 16px; }
-.m-thing[data-empty] { width: 24px; height: 26px; margin: 0 4px; border: 1.5px dashed ${INK.line}; border-radius: 4px 4px 9px 9px; }
+.m-thing[data-empty] > * { opacity: .3; }
+.m-thing[data-waits] > * { visibility: hidden; }
 `;
 
 const FRONT = `
