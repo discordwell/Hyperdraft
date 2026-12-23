@@ -216,8 +216,8 @@ describe("the forecast over each block", () => {
       { at: 1, uid: 9, tier: 1, times: 1 },
       { at: 1, uid: 9, tier: 2, times: 2 },
     ]);
-    expect(marks.get(5)).toEqual({ tier: 1, times: 1, uid: 5, first: 1, at: 0 });
-    expect(marks.get(9)).toEqual({ tier: 2, times: 2, uid: 9, first: 1, at: 1 });
+    expect(marks.get(5)).toEqual({ tier: 1, times: 1, uid: 5, at: 0 });
+    expect(marks.get(9)).toEqual({ tier: 2, times: 2, uid: 9, at: 1 });
     expect(marksByBlock(marks).get(1)).toEqual(marks.get(9));
   });
 
@@ -234,15 +234,8 @@ describe("the forecast over each block", () => {
     expect([...marksByBlock(marks).keys()]).toEqual([0]);
   });
 
-  // T7 r2 fixer, 2026-12-09 (looker-first-timer F7): "Fires once" stood over the mark's large tier digit, and two fires
-  // both at bluesilver read "the last at bluesilver".
-  it("names the tier its number shows, and says when every fire is at it", () => {
-    // T7 r3 fixer, 2026-12-09 (looker-first-timer F8): by the number the mark shows, the metal after it, and what a tier
-    // does; the metal's name alone came before the game had shown its ladder.
-    const more = " The higher the level, the bigger its numbers.";
-    expect(fireWords({ tier: 2, times: 1, uid: 1, first: 2 })).toEqual({ title: "Activates at level 2", line: `This Work activates it once, at level 2 (bluesilver).${more}` });
-    expect(fireWords({ tier: 2, times: 2, uid: 1, first: 2 }).line).toBe(`This Work activates it 2 times, each at level 2 (bluesilver).${more}`);
-    expect(fireWords({ tier: 3, times: 2, uid: 1, first: 2 }).line).toBe(`This Work activates it 2 times, the last at level 3 (lake-iron).${more}`);
+  it("says how often a thing that fires more than once does", () => {
+    expect([2, 3].map((times) => fireWords({ times }))).toEqual([{ title: "Activates twice", line: "This Work activates it twice." }, { title: "Activates 3 times", line: "This Work activates it 3 times." }]);
   });
 });
 
@@ -673,13 +666,13 @@ describe("a waiting figure's words", () => {
   // next turn or the turn after; a won fight cancels it (2.10).
   // 2026-12-22 (noise/waits.ts): what waits still goes on to the act's boss.
   it("says who a row that ends the fight sends on to the boss, and what waited steps in front of him", () => {
-    expect(waitingWords(wolf, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight first, so it goes on ahead and waits with the Great Tor, with 20 health.");
-    expect(waitingWords({ ...wolf, from: "cleared" }, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight, so it never comes in.");
+    expect(waitingWords(wolf, true, false, null, false, "the Great Tor")).toBe("Your cards as laid end the fight first, so it goes on ahead and waits with the Great Tor, with 20 health.");
+    expect(waitingWords({ ...wolf, from: "cleared" }, true, false, null, false, "the Great Tor")).toBe("Your cards as laid end the fight, so it never comes in.");
     // One waits with the boss already: what goes on makes him heavier, and no second one waits (a fresh player, 2026-12-23).
     const eel = (hp: number, rise: number) => ({ kind: "delve_eel", name: "Lake Eel", level: 1, hp, rise, hit: 14 + rise });
     const joins = { was: eel(196, 4), who: eel(213, 6) };
     const heavier = "The Lake Eel waiting with the Mason comes with 213 health, not 196, and each hit 6 harder, not 4.";
-    expect(waitingWords(wolf, true, false, null, false, "the Mason", joins)).toBe(`The course as laid ends the fight first, so it goes on ahead. ${heavier}`);
+    expect(waitingWords(wolf, true, false, null, false, "the Mason", joins)).toBe(`Your cards as laid end the fight first, so it goes on ahead. ${heavier}`);
     const woke = { kind: "delve_crawler", name: "Crawler", level: 1, hp: 84, rise: 0 };
     const after = (j: typeof joins | null) => wakesOf({ won: true, noise: { woke, ahead: "the Mason", owed: woke, joins: [j] } as unknown as NoiseView });
     expect(wakeWords(after(joins)!).line).toBe(`A Crawler (84 health) is awake as the fight is won, so it goes on ahead. ${heavier}`);
@@ -706,7 +699,7 @@ describe("a waiting figure's words", () => {
   });
   it("says a row that ends the fight keeps out what waits", () => {
     for (const w of [wolf, { ...wolf, id: "wave0", from: "wave" as const }, { ...wolf, id: "wave0", from: "cleared" as const }]) {
-      expect(waitingWords(w, true)).toBe("The course as laid ends the fight, so it never comes in.");
+      expect(waitingWords(w, true)).toBe("Your cards as laid end the fight, so it never comes in.");
       expect(waitingWords(w, false)).toMatch(/comes in/);
     }
   });
@@ -815,9 +808,8 @@ describe("a foe's marks, intent and statuses", () => {
     // One that passes walls says so there, with its number (2026-12-23), and beside one that does not as a second.
     expect(at(chip("reach", 26), chip("rise", 2))).toEqual([["reach"], ["rise"], []]);
     expect(at(chip("hit", 9), chip("reach", 5))).toEqual([["hit", "reach"], [], []]);
-    // From the front and from behind her: two numbers of one blow. Told by the order alone: that it hits, and how hard cannot be seen.
+    // From the front and from behind her: two numbers of one blow.
     expect(at(chip("hit", 9), chip("behind", 5))).toEqual([["hit", "behind"], [], []]);
-    expect(at(chip("hit"), chip("unread"))).toEqual([["hit", "unread"], [], []]);
     expect(at(chip("guard", 8), chip("rise", 2))).toEqual([["guard"], ["rise"], []]);
     // One just in waits, and what it does after that changes nothing yet.
     expect(at(chip("waits"), chip("reach", 14))).toEqual([["waits"], ["reach"], []]);
@@ -935,8 +927,8 @@ describe("a light laid in the Work being replayed", () => {
     expect(lightFired(at(k + 1))).toBe(true);
     expect(darkIn(at(k + 1)), "lit once it has activated").toEqual([]);
     // Before Work, a dark foe's mark says the light laid lights it.
-    expect(marksOf(dark[0], "fell", { laid: true, lost: false }).find((x) => x.glyph === "dark")!.tip.line).toContain("The light on your course lights it when it activates.");
-    expect(marksOf(dark[0], "fell", null).find((x) => x.glyph === "dark")!.tip.line).not.toContain("The light on your course");
+    expect(marksOf(dark[0], "fell", { laid: true, lost: false }).find((x) => x.glyph === "dark")!.tip.line).toContain("The light on your blocks lights it when it activates.");
+    expect(marksOf(dark[0], "fell", null).find((x) => x.glyph === "dark")!.tip.line).not.toContain("The light on your blocks");
   });
 });
 
@@ -1083,19 +1075,24 @@ describe("a night thing's words on the Fell, with a light in the row", () => {
 });
 
 describe("a drop and a key", () => {
-  it("lays a card dropped on a block that takes it, says the course's words where it refuses, and does nothing off the course (M31, M50)", () => {
+  it("lays a card dropped on a block that takes it, on the nearest where that one refuses, says why where none takes it, and does nothing away from them (M31, M50)", () => {
     const acted: string[] = [];
     const said: [string, number][] = [];
-    const drop = dropper(() => turnOf() as CourseTurn, (k) => acted.push(k), (why, at) => said.push([why, at]));
+    const none = { widths: { 1: 1 }, moves: {}, spots: { 1: [0, 1, 2].map((at) => ({ why: `block ${at + 1} is frozen` })) } } as unknown as CourseTurn;
+    let turn = turnOf() as CourseTurn;
+    const drop = dropper(() => turn, (k) => acted.push(k), (why, at) => said.push([why, at]));
     const held = (over: string | null) => ({ uid: 1, over, x: 10, grab: { x: 10 }, w: 100 });
     expect(drop(held("block:1"))).toBe("taken");
-    expect(acted).toEqual([KEY.lay(1, 1)]);
-    expect(drop(held("block:2"))).toBe("none");
-    expect(said).toEqual([["block 3 is frozen", 2]]);
+    expect(drop(held("block:2"))).toBe("taken");
+    expect(acted).toEqual([KEY.lay(1, 1), KEY.lay(1, 3)]);
     expect(drop(held("hand"))).toBe("none");
     expect(drop(held(null))).toBe("none");
-    expect(acted).toHaveLength(1);
-    expect(said).toHaveLength(1);
+    expect(said).toEqual([]);
+    turn = none;
+    expect(drop(held("block:2"))).toBe("none");
+    expect(drop(held("near:1"))).toBe("none");
+    expect(said).toEqual([["block 3 is frozen", 2], ["block 2 is frozen", 1]]);
+    expect(acted).toHaveLength(2);
   });
 
   // T7 r11 fixer, 2026-12-11 (looker-first-timer F6): at 1024 by 768 the block's tooltip, opened as the card was dragged
@@ -1155,10 +1152,10 @@ describe("a drop and a key", () => {
     const sent: unknown[] = [];
     const key = (k: string, mods: Partial<KeyboardEvent> = {}) => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, ...mods }) as KeyboardEvent;
     // T7 r11 fixer, 2026-12-11 (looker-screen 5): a Work pressed shuts the tooltip open over it, by W as by a press.
-    tips.show(tips.id(), { title: "Work", line: "Everything on the course activates." }, {} as HTMLElement, false);
+    tips.show(tips.id(), { title: "Work", line: "Everything on the blocks activates." }, {} as HTMLElement, false);
     expect(views.keys!(key("w"), m, (x) => sent.push(x))).toBe(true);
     expect(tips.get()).toBeNull();
-    tips.show(tips.id(), { title: "Work", line: "Everything on the course activates." }, {} as HTMLElement, false);
+    tips.show(tips.id(), { title: "Work", line: "Everything on the blocks activates." }, {} as HTMLElement, false);
     workPressed();
     expect(tips.get()).toBeNull();
     expect(sent).toEqual([{ kind: "act", key: KEY.work }]);
@@ -1592,7 +1589,8 @@ describe("a fight's opening (G2: the Event screen; LN46)", () => {
       expect((plate.tip ?? "").split(`Next is ${next.name}`).length - 1, e.name).toBe(1);
       expect(next.hits, e.name).toBe(true);
       expect(plate.tip, e.name).not.toContain("can't see what");
-      expect(plate.intent, e.name).toEqual({ chips: ["hit", "unread"].map((glyph) => ({ glyph, n: null, times: 1, tip: darkNextLine(next) })), unread: false });
+      // One sign, whatever the order tells (2026-12-23).
+      expect(plate.intent, e.name).toEqual({ chips: [{ glyph: "unread", n: null, times: 1, tip: darkNextLine(next) }], unread: false });
     }
     // One whose next move is no hit has nothing the dark hides: the Horn-blower calls.
     const horn = "delve_hornblower" as (typeof marked)[number]["enemy"];

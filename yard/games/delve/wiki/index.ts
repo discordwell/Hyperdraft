@@ -62,7 +62,7 @@ import { READINGS } from "./readings.ts";
 import { FIGHT_HEALS, STOPS, pct, said } from "./run.ts";
 
 /** The rule sections by the player's words: the course's rules, and the noise's. */
-const SECTION_TITLES: Readonly<Record<string, string>> = { course: "The course", noise: "Noise" };
+const SECTION_TITLES: Readonly<Record<string, string>> = { course: "The blocks", noise: "Noise" };
 
 /** Each rule's number in the wiki's rule book, by its id (`course.width`). */
 const numberOf: ReadonlyMap<string, number> = new Map(packBook(game, SECTION_TITLES).rules.flatMap((r) => (r.id === undefined ? [] : [[r.id, r.n] as const])));
@@ -151,7 +151,7 @@ function fightParts(caseId: string): { readonly title: string; readonly lines: r
   const hole = holeIn(game, c.id, COURSE);
   const woken = sends === undefined ? undefined : game.content.enemies[sends as keyof typeof game.content.enemies]?.name;
   const lines = [
-    `${where}: the course opens with ${COURSE.lengths[at]} blocks. ${DARK[place]}`,
+    `${where}: ${COURSE.lengths[at]} blocks. ${DARK[place]}`,
     seam.ore === 0 ? "The seam holds no ore." : `The seam opens with ${seam.ore} ${tierName(seam.metal)} ore.`,
     ...(pay === null ? [] : [`Won, it pays ${plainPayWords(pay)} beyond what was dug.`]),
     ...(hole === null ? [] : [`On Hard a boarded hole is in the rock behind Wren here. ${behindSays(hole.from, hole.part)}`]),
@@ -188,13 +188,13 @@ function foeParts(enemyId: string): OwnPart[] {
   if (game.content.enemies[id] === undefined) return [];
   const lines: string[] = [...ruleOf(id)];
   const snaps = snapsOf(game, id);
-  if (snaps > 0 && !snapsPast(id)) lines.push(`It snaps: struck by a card laid this Work while no wall stands on the course, it hits Wren back at once for ${snaps}.`);
+  if (snaps > 0 && !snapsPast(id)) lines.push(`It snaps: struck by a card laid this Work while no wall stands on the blocks, it hits Wren back at once for ${snaps}.`);
   if (isNight(game, id)) {
     lines.push(`It is a night thing. ${NIGHT}`);
   }
   const turns = turnsOf(enemyId);
   const rest = lines.filter((line) => !turns.some((part) => part.lines.includes(line)));
-  return [...turns, ...(rest.length === 0 ? [] : [{ title: "On the course", lines: rest }]), ...roomsOf(id)];
+  return [...turns, ...(rest.length === 0 ? [] : [{ title: "On the blocks", lines: rest }]), ...roomsOf(id)];
 }
 
 /** What a card only a stall sells costs, by its rarity: a card's price and the stall's markup on it. */
@@ -327,7 +327,7 @@ export const DARK: Readonly<Record<Place, string>> = {
 export const wikiData: PackWikiData = {
   differ: {
     // W1 r1 p1 (looker-first-timer F9): no line that the rest is familiar; nine ways it is not follow.
-    lede: "Delve! is a roguelike deckbuilder. You play Wren, and you lay your cards on a row of blocks, the course, which activates from left to right when you end your turn.",
+    lede: "Delve! is a roguelike deckbuilder. You play Wren, and you lay your cards on a row of blocks, which activates from left to right when you end your turn.",
     standard: [
       // looker-first-timer F4: Hard's junk card, as the run shows it before the first choice.
       `You start with a deck of ${said(STARTER)} cards${FIRST?.draw === undefined ? "" : `, and choose ${FIRST.partners === undefined ? `one more from ${said(FIRST.draw)}` : `two more from ${said(FIRST.draw)} pairs`}`}.${RUBBLE === undefined ? "" : ` On Hard the deck also holds a ${RUBBLE}, which is never laid.`} Each turn you draw a hand, lay cards, then end your turn.`,
@@ -343,12 +343,12 @@ export const wikiData: PackWikiData = {
       {
         title: "Width, not energy",
         // looker-first-timer F6: the found cards' draw, rule course.found-draw.
-        text: `A card takes as many touching free blocks of the course as its width. Width is its only cost: there is no energy. The course has ${MEADOW} blocks on the meadow, ${CAVES} in the caves and ${OLD_COUNTRY} in the Old Country. Each turn you draw ${said(COURSE.drawOver)} more cards than it has blocks, and one more for every ${said(DRAW_PER_FOUND)} different cards you have found.`,
+        text: `A card takes as many touching free blocks as its width. Width is its only cost: there is no energy. There are ${MEADOW} blocks on the meadow, ${CAVES} in the caves and ${OLD_COUNTRY} in the Old Country. Each turn you draw ${said(COURSE.drawOver)} more cards than there are blocks, and one more for every ${said(DRAW_PER_FOUND)} different cards you have found.`,
         rules: rules("course.width", "course.draw", "course.found-draw"),
       },
       {
         title: "The Work",
-        text: "When you end your turn, the Work activates the cards on the course once, from left to right: each card you laid, and every thing built on the course. Then the foes act.",
+        text: "When you end your turn, the Work activates the cards on the blocks once, from left to right: each card you laid, and every thing built on the blocks. Then the foes act.",
         rules: rules("course.work-order"),
       },
       {
@@ -360,7 +360,7 @@ export const wikiData: PackWikiData = {
       {
         title: "Things that stand",
         // looker-first-timer F10: Cairn, which the first choice's cards count.
-        text: "A card that stays on its block is built when the Work comes to it, keeps its block for the fight and activates every turn. A Cairn is one, and some cards count the Cairns standing. When the course is full, a card may be laid over a thing that stands.",
+        text: "A card that stays on its block is built when the Work comes to it, keeps its block for the fight and activates every turn. A Cairn is one, and some cards count the Cairns standing. When no block is free, a card may be laid over a thing that stands.",
         rules: rules("course.stands", "course.full", "course.count"),
       },
       {
@@ -376,7 +376,7 @@ export const wikiData: PackWikiData = {
       {
         title: "Dig the seam, raise your cards",
         // looker-first-timer F8: the face's tier limit, as rule course.face states it.
-        text: `While the fight's seam holds ore, a card that digs, laid on the last block of the course, digs ore in place of the rest of its words, if its level is no more than ${said(COURSE.digReach)} below the seam's metal. Ore is paid when the fight is won, and after each fight the forge spends it to raise your cards a level at a time.`,
+        text: `While the fight's seam holds ore, a card that digs, laid on the last block, digs ore in place of the rest of its words, if its level is no more than ${said(COURSE.digReach)} below the seam's metal. Ore is paid when the fight is won, and after each fight the forge spends it to raise your cards a level at a time.`,
         rules: rules("course.face", "course.forge"),
       },
       {

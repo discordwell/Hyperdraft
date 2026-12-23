@@ -52,7 +52,7 @@ describe("LN32 (2), looker-screen S1, looker-rules R1: a full course always leav
     expect(rowProblem(v, [{ uid: pick, at: 2 }])).toMatch(/block 3 is not free/);
     expect(rowProblem(v, [{ uid: pick, at: 1 }])).toBeNull();
     const text = renderObservation(observe(fixture, s));
-    expect(text).toMatch(/The course is full\. You may lay a card over a thing that stands/);
+    expect(text).toMatch(/Every block is taken\. You may lay a card over a thing that stands/);
     expect(text).toMatch(/1 Cairn, may be laid over \| 2 Hone, may be laid over \| 3 frozen \| 4 frozen/);
   });
 
@@ -133,7 +133,7 @@ describe("looker-screen S16, S17; looker-first-timer F9: a Work's lines name the
     expect(lines).toContain("Block 1: Cairn activates.");
     expect(lines).toContain("Cairn stands on block 1.");
     expect(lines).toContain("Block 2: Pick activates, a level higher, at bluesilver.");
-    expect(lines.some((l) => l.startsWith("A card stands on the course"))).toBe(false);
+    expect(lines.some((l) => l.startsWith("A card stands on its block"))).toBe(false);
   });
 
   it("S16: a snap's line names its foe and says it is a snap", () => {
@@ -199,7 +199,7 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
   });
 
   it("a row the course refuses is not forecast, and says why", () => {
-    expect(forecastText(g, start(), "Work: Pick+ #1 on 0", forecastWork)[0]).toMatch(/^No forecast: .*block 0: the course's blocks are counted from 1/);
+    expect(forecastText(g, start(), "Work: Pick+ #1 on 0", forecastWork)[0]).toMatch(/^No forecast: .*block 0: blocks are counted from 1/);
   });
 
   // Regression (found writing the forecast): "Pick #9" read Drystone Wall #9, as a number alone reads a card.
@@ -219,7 +219,7 @@ describe("LN32 (3); looker-screen S10, Rubble, S11, S21; looker-first-timer F10:
 
   it("S10: the hand says once that its cards are laid with Work; no card is marked as one that cannot be played, but Rubble", () => {
     const text = renderObservation(observe(game, hardStart()));
-    expect(text).toMatch(/^Hand \(each card is laid on the course, and activates when you Work\):$/m);
+    expect(text).toMatch(/^Hand \(each card is laid on a block, and activates when you Work\):$/m);
     expect(text.match(/\[cannot play: /g) ?? []).toHaveLength(1);
     expect(text).toMatch(/Rubble #\d+: You can't lay it\. It stays in your deck\. \[cannot play: Rubble is never laid\]/);
   });

@@ -613,13 +613,15 @@ export type Msg =
  * G2: a first-time hint (screens.json, First-time hints: "Hints inside the first night's fight and the first dig. Each
  * goes when done and never shows again on that device"). hints.tsx `HINTS` holds each one's words and what does it.
  */
-export const HINT_IDS = ["lay", "work", "dig"] as const;
+export const HINT_IDS = ["lay", "work", "dig", "dark"] as const;
 export type HintId = (typeof HINT_IDS)[number];
+/** The hints the shell's guide draws; what the dark does is said in the lesson's place (hints.tsx `DarkSaid`). */
+export type GuideId = Exclude<HintId, "dark">;
 /**
  * A hint as a page draws it: its id, its words (one sentence, held to WORDS.md and counted at rest), and where it points:
  * a block of the course, the hand, Work, or the seam's face (`DROP.block`, `ZONE.hand`, `CONTROL.work`, `face`).
  */
-export type Hint = { readonly id: HintId; readonly words: string; readonly at: "hand" | "work" | "face" | { readonly block: number } };
+export type Hint = { readonly id: GuideId; readonly words: string; readonly at: "hand" | "work" | "face" | { readonly block: number } };
 
 /**
  * G2: the run's counts, for the statistics drawer (stats.tsx; screens.json, Pause and statistics: "blocks dug, fights,
@@ -741,8 +743,8 @@ export const ZONE = {
   box: (foe: number) => `box:${foe}`,
 } as const;
 
-/** Drop targets (`data-drop`): each block of the course, by its index from 0; at the trader's, each card she trades, by its id, and where a card leaves the deck. */
-export const DROP = { block: (at: number) => `block:${at}`, trade: (card: string) => `trade:${card}`, takeOut: "take-out" } as const;
+/** Drop targets (`data-drop`): each block of the course, by its index from 0, and a place by a block and not on it (`table.tsx` `nearBlock`, no element's own); at the trader's, each card she trades, by its id, and where a card leaves the deck. */
+export const DROP = { block: (at: number) => `block:${at}`, near: (at: number) => `near:${at}`, trade: (card: string) => `trade:${card}`, takeOut: "take-out" } as const;
 
 /** Named controls (`data-control`) that take no action key of their own. Every other control carries its action's key. */
 export const CONTROL = {
@@ -782,8 +784,6 @@ export const VALUE = {
   wall: (at: number) => `wall:${at}`,
   /** A spike's own number on block `at`. */
   spike: (at: number) => `spike:${at}`,
-  /** The tier the thing on block `at` fires at in the Work as laid (its last fire), as `turn.fires` says. */
-  fireTier: (at: number) => `fire-tier:${at}`,
   /** How many times the thing on block `at` fires in the Work as laid; drawn only when 2 or more. */
   fireTimes: (at: number) => `fire-times:${at}`,
   /** A standing wall's health on block `at` once the Work as laid is done (`turn.after.walls`), drawn only when it changes. */

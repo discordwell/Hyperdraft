@@ -13,15 +13,20 @@
 // The shell's guide draws them (client/wiki.tsx `tutorial`, the YARD kit's design 2.5): these are its moments and words,
 // and the page draws no hint of its own (delve-wiki, 2026-12-21).
 
+import { useLayoutEffect, useRef, useState } from "react";
+import { STANDS, boardsAt } from "../../../packages/shell/src/app/Boards.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Committed } from "../../../packages/shell/src/game.ts";
+import { drawn } from "../../../packages/shell/src/wiki/Tutorial.tsx";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import { keepsakeId } from "../mechanics/course/keepsakes.ts";
 import { COURSE } from "../mechanics/types.ts";
-import type { DelveEvent, DelveObs, Hint, HintId, Model, Shape } from "./shape.tsx";
+import type { DelveEvent, DelveObs, GuideId, Hint, HintId, Model, Shape } from "./shape.tsx";
 import { HINT_IDS } from "./shape.tsx";
 import { pageObs, raisesTo } from "./table.tsx";
 
-/** Each hint's words and where it points, by id (shape.tsx `HINT_IDS`), in the order they show. */
-export const HINTS: Readonly<Record<HintId, Omit<Hint, "id">>> = {
+/** Each hint's words and where it points, by id (shape.tsx `GuideId`), in the order they show. */
+export const HINTS: Readonly<Record<GuideId, Omit<Hint, "id">>> = {
   lay: { words: "Drag cards onto blocks.", at: { block: 0 } },
   work: { words: "Then press Work.", at: "work" },
   // The card is the one in the hand that digs now (`digWords`): a Pick in the starter.
@@ -60,7 +65,7 @@ function faceTaken(o: DelveObs): boolean {
  * A hint by its id when this is its moment, else null. `opening`: the first fight's first turn, before any Work (a turn
  * past it was reached by a Work, so the hints to lay and to press Work are done by then whatever the save kept).
  */
-function momentOf(id: HintId, o: DelveObs, opening: boolean): Hint | null {
+function momentOf(id: GuideId, o: DelveObs, opening: boolean): Hint | null {
   switch (id) {
     case "lay":
       return opening && o.row.length === 0 ? { id, ...HINTS.lay } : null;
@@ -93,11 +98,51 @@ export function hintNow(m: Pick<Model, "obs" | "shown" | "view" | "hintsDone">, 
   const screen = o.inner.screen;
   const opening = screen.view === "encounter" && screen.turn <= 1;
   for (const id of HINT_IDS) {
-    if (done.includes(id)) continue;
+    if (id === "dark" || done.includes(id)) continue;
     const h = momentOf(id, o, opening);
     if (h !== null) return h;
   }
   return null;
+}
+
+/**
+ * What the dark does on the meadow, said once in this browser (as asked, 2026-12-23: "the odd rule is said once, at the first
+ * dark foe in this browser, in the place of the lesson's sentence, until the first card is laid").
+ */
+export const DARK_SAID = "In the dark you can't see a foe's next move, and it hits past Guard.";
+
+/** Whether the page says `DARK_SAID` now: a foe stands in the meadow's dark (elsewhere, and with a Hard Hat, Guard meets its hits), no card is laid, and the guide has nothing to say. */
+export function saysDark(m: Pick<Model, "obs" | "shown" | "view" | "hintsDone">): boolean {
+  const o = pageObs(m), turn = o?.turn ?? null;
+  if (o === null || turn === null || o.row.length > 0 || (m.view?.fired ?? 0) > 0 || (m.hintsDone ?? []).includes("dark") || hintNow(m) !== null) return false;
+  return turn.course.place === "fell" && turn.course.foes.some((f) => !f.lit) && !o.inner.run.relics.some((r) => r.relic === keepsakeId("hardhat"));
+}
+
+/**
+ * `DARK_SAID` where the lesson's sentence stands: under the bar, `top` down, clear of who stands there. The signs over the
+ * heads come in after it, so it looks again while the page is up, and moves only off what stands under it. On a phone it is
+ * as narrow as the lesson's (its first still there, 2026-12-23: it lay over the "?" it speaks of).
+ */
+export function DarkSaid({ top }: { readonly top: number }) {
+  const phone = useForm() === "phone", ref = useRef<HTMLDivElement>(null), [x, setX] = useState<number | null>(null);
+  const y = top + (phone ? 4 : 12);
+  useLayoutEffect(() => {
+    const place = (): void => {
+      const el = ref.current, box = el?.offsetParent as HTMLElement | null | undefined;
+      if (el === null || box === null || box === undefined || box.offsetWidth === 0) return;
+      const w = el.offsetWidth, h = el.offsetHeight, stands = drawn(box, box.getBoundingClientRect().width / box.offsetWidth, STANDS);
+      const covers = (at: number): boolean => stands.some((s) => s.x < at + w && at < s.x + s.w && s.y < y + h && y < s.y + s.h);
+      setX((at) => (at !== null && !covers(at) ? at : Math.round(boardsAt({ w, h }, y, box.offsetWidth, stands))));
+    };
+    place();
+    const timer = setInterval(place, 250);
+    return () => clearInterval(timer);
+  }, [y]);
+  return (
+    <div ref={ref} role="status" data-dark-said="" data-words="line" className="tip" style={{ position: "absolute", left: x ?? 0, top: y, visibility: x === null ? "hidden" : "visible", width: "max-content", padding: phone ? "4px 8px" : "8px 16px", border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius)", boxShadow: "var(--shadow-hard)", pointerEvents: "none", zIndex: "var(--z-live)", ...(phone ? { fontSize: 15, lineHeight: 1.15, maxWidth: 176, textWrap: "balance" } : { fontSize: "var(--fs-xl)", lineHeight: 1.2, whiteSpace: "nowrap" }) }}>
+      {DARK_SAID}
+    </div>
+  );
 }
 
 /** Every event of a step's log, depth first. */
@@ -107,7 +152,11 @@ const events = (log: Committed<Shape>["shown"]): DelveEvent[] => log.flatMap((x)
 const isDig = (e: DelveEvent): boolean => e.e === "mech" && e.by === COURSE && (e.ev === "dug" || e.ev === "quiet");
 
 /** The hints done once a step is taken: those done before, and each this step did. */
-export function hintsAfter(step: Pick<Committed<Shape>, "action" | "shown">, done: readonly HintId[]): readonly HintId[] {
-  const did = (id: HintId): boolean => (id === "lay" ? step.action.t === "lay" || step.action.t === "move" : id === "work" ? step.action.t === "work" : events(step.shown).some(isDig));
+export function hintsAfter(step: Pick<Committed<Shape>, "action" | "shown"> & Partial<Pick<Committed<Shape>, "before">>, done: readonly HintId[]): readonly HintId[] {
+  const did = (id: HintId): boolean =>
+    id === "lay" ? step.action.t === "lay" || step.action.t === "move"
+    : id === "work" ? step.action.t === "work"
+    : id === "dig" ? events(step.shown).some(isDig)
+    : step.action.t === "lay" && step.before !== undefined && saysDark({ obs: step.before, shown: null, view: null, hintsDone: done });
   return HINT_IDS.filter((h) => done.includes(h) || did(h));
 }
