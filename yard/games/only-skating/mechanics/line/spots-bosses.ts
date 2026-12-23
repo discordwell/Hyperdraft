@@ -49,7 +49,7 @@ export const LORD = {
   wants: { hard: 4, regular: 3 },
   /** What a mark costs him as her turn ends, and what it costs her on each floor. */
   him: { hard: 80, regular: 52 },
-  her: { hard: [1, 2, 3], regular: [1, 1, 2] },
+  her: { hard: [1, 1, 2], regular: [1, 1, 2] },
   /** The marks each Attendant rubs out as her turn ends, if he still stands. */
   rubs: { hard: 1, regular: 1 },
   /** What he hits for as he calls his Attendants and as he comes for her himself, turn about, before the act's level. */
@@ -74,7 +74,7 @@ const marksLeft = ({ es, now }: SpotAt, felled: readonly number[] = []): number 
 const standsYet = (at: SpotAt, end: SpotEnd): number => {
   const lord = enemyByUid(at.es, (lordOf(at) ?? 0) as EnemyUid);
   if (lord === null) return 0;
-  return lord.hp + lord.block - (end.t === "land" && end.foe === (lord.uid as number) ? end.landing.takes : 0);
+  return lord.hp + lord.block - (end.t === "ride" ? 0 : (end.landing.hurts[lord.uid] ?? 0));
 };
 /** How many marks the floor has on the stage at the most (client/skin/spots/pool.ts). */
 const FLOOR_HOLDS = 24;

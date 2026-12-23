@@ -685,7 +685,8 @@ function goesOn(e: Of<"hit">, hit: Beat, cue: EventCue): { readonly pause?: numb
 /** Whether they get a hit in as she rides by. */
 function closesIn(cue: EventCue): boolean {
   const { list, i } = placeOf(cue), next = list[i + 1];
-  return next !== undefined && !isBlock(next) && isHeroHit(next);
+  // No attack in the rules (line/ride.ts `closeIn`), so nothing that answers one does.
+  return next !== undefined && !isBlock(next) && next.e === "hit" && next.target.unit === "player";
 }
 
 /** How long his whole going takes with her bag in his hand, from the moment he lifts it down. */

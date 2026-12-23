@@ -71,11 +71,14 @@ function leaving(rig: Pick<Cast, 'animate' | 'plays'>, root: Group): Pick<Cast, 
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
-/** How far down one is `ms` into his own going: he creaks in the angle of the blow, gives way, stops dead, and gives way again to the ground. */
+/**
+ * How far down one is `ms` into his own going: he creaks in the angle of the blow, gives way, stops dead, and gives way
+ * again to the ground. The blow bent him back and he goes down forward, so he is well past upright where he stops first.
+ */
 export function sunkAt(ms: number): number {
   const [first, last] = BOSS_GOES.knocks, falls = 150;
   const to = (knock: number) => clamp((ms-(knock-falls))/falls)**2;
-  return .04*clamp((ms-300)/(first-falls-300))+.46*to(first)+.5*to(last);
+  return .04*clamp((ms-300)/(first-falls-300))+.74*to(first)+.22*to(last);
 }
 
 /** One of theirs, who has a wreck of his own drawn (`defeat`) and goes down into it where he stands. */

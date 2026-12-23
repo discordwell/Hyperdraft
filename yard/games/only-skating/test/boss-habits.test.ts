@@ -225,7 +225,8 @@ describe("foes who call each other", () => {
 describe("the test player in a fight with more in it than one landing", () => {
   it("plays for her life, however much is still to beat", () => {
     const HAND = ["brace", "brace", "brace"];
-    let s = plantHand(game, fightOf(game, fight("a3-boss") as string, [...STARTER, "brace"], { difficulty: "hard", hp: 34, act: 3 }), HAND);
+    const at = (hp: number) => plantHand(game, fightOf(game, fight("a3-boss") as string, [...STARTER, "brace"], { difficulty: "hard", hp, act: 3 }), HAND);
+    let s = at(80 - endTurn(game, at(80), "ride").state.run.hp);
     expect(endTurn(game, s, "ride").state.run.hp, "a turn of nothing is her last").toBe(0);
     const player = playerOf("careful");
     for (let i = 0; i < 9 && s.screen.screen === "encounter" && s.screen.enc.turn === 1; i++) s = act(game, s, player.decide(observe(game, s), publicModel(game, s)).key as string).state;

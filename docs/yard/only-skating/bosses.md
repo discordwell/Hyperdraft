@@ -194,6 +194,16 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
   each cloth: 6 to 7 turns. Then 1,700, 2,400 and 3,400 with both Attendants back at every call and 20 for his own blow:
   7 to 10 turns, and half of the runs ended there. With every blow at once that was 64 in a turn, which is a whole run's
   health; now it is 58 at the most beside the marks, and it is said a turn ahead.
+- **Counted as built**, on Hard, from his door, by a player who plays each turn out in full before choosing:
+
+  | Deck at his door | Fights | Turns | Health it costs | Lost |
+  |---|---|---|---|---|
+  | The old fight, a careful player's | 32 | 3.3 | 4 | 0 |
+  | This one, a careful player's | 9 | 5.9 | 41 | 1 |
+  | This one, picked blind | 4 | 6 to 7 | 10 to 49 | 1 |
+
+  The aim was 15 to 30 health. Most of what it costs a careful player is the Attendants' blows and his own on the turns
+  she rides, not the marks.
 - **To make it harder or easier:** `LORD.her`, what a mark costs her on each floor. It is what he asks of every deck.
   `LORD.wants` is how many she must make before she can land on him, and is felt most by a deck that needs few.
   `LORD.floor` only makes him longer, and asks a very strong deck little.
