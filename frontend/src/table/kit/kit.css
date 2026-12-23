@@ -153,7 +153,7 @@
 .t-read[data-pinned] { pointer-events: auto !important; }
 .t-read-shade { z-index: 69; }
 .t-read-face { flex: none; align-self: center; width: calc(100% * var(--fit, 1)); }
-.t-read-words { display: grid; align-content: start; gap: 6px; padding: 10px 14px 12px; background: var(--t-panel); color: var(--t-panel-ink); font: 500 16px/1.32 var(--t-font); text-wrap: pretty; }
+.t-read-words { position: relative; display: grid; align-content: start; gap: 6px; padding: 10px 14px 12px; background: var(--t-panel); color: var(--t-panel-ink); font: 500 16px/1.32 var(--t-font); text-wrap: pretty; }
 .t-read[data-pinned] .t-read-words { min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .t-whole { white-space: nowrap; }
 .t-read-words p { margin: 0; white-space: pre-line; }
@@ -164,7 +164,8 @@
 .t-read-terms dt { display: inline; font-weight: 700; } .t-read-terms dt::after { content: ': '; } .t-read-terms dd { display: inline; margin: 0; }
 .t-read-flavour { font-style: italic; opacity: .72; font-size: 14.5px; }
 .t-read-wiki { font-size: 14.5px; color: inherit; }
-.t-read > .t-close { position: absolute; top: 4px; right: 4px; }
+.t-read .t-close { position: absolute; z-index: 1; top: 4px; right: 4px; color: inherit; }
+.t-read[data-pinned] .t-read-name { padding-inline-end: 26px; }
 /* The place it came up from: seen no more, but all of what stands there is still the card. */
 .t-hand-card[data-read]:not([data-held]) { opacity: 0; transform: translate(var(--x), 0) !important; transition: none; z-index: 30 !important; pointer-events: none; }
 .t-hand-card[data-read]:not([data-held])::before { content: ''; position: absolute; z-index: 1; pointer-events: auto; inset: calc(-1 * var(--read-top, 0px)) calc(-1 * var(--read-right, 0px)) -30px calc(-1 * var(--read-left, 0px)); }
