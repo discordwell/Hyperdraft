@@ -74,8 +74,8 @@ const hearing = (on: (t: Told) => void, unseen: () => void = () => {}): EventLog
 });
 
 const NOTHING_STARTS = { stings: [], ring: null, back: null } as const;
-/** What her next turn does to her as it starts, the turn's start run on a copy of its own: what her own followers' Sting takes, the place the hunter's ring does, and who joins her. */
-function startsAfter(game: Game, after: GameState): Pick<Playing<GameState>, "stings" | "ring" | "back"> {
+/** What her next turn does to her as it starts, the turn's start run on a copy of its own: what her own followers' Sting takes, the place the hunter's ring does, and who joins her: none of the cards `unseen` as she ends this one, which the hunt may turn up. */
+function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[]): Pick<Playing<GameState>, "stings" | "ring" | "back"> {
   const then = cloneState(after);
   const told: Told[] = [];
   let seen: number | null = null;
@@ -92,7 +92,7 @@ function startsAfter(game: Game, after: GameState): Pick<Playing<GameState>, "st
   const of = (t: Told): number | null => (t.cause.by === "rule" && t.cause.key === "sting" ? fish(t) : null);
   const sunk = new Set(told.filter((t) => t.ev === FALL_EV.sink).map(of));
   const at = told.findIndex((t) => t.ev === FALL_EV.ring);
-  const ids = told.slice(0, seen ?? told.length).flatMap((t) => (t.ev === FALL_EV.join ? (fish(t) ?? []) : []));
+  const ids = told.slice(0, seen ?? told.length).flatMap((t) => (t.ev === FALL_EV.join ? (fish(t) ?? []) : [])).filter((id) => !unseen.includes(s.followers.find((f) => f.id === id)?.card as CardUid));
   return {
     back: ids.length === 0 ? null : { ids, after: then },
     stings: told.filter((t) => t.ev === FALL_EV.stung).flatMap((t) => ((f) => (f === null ? [] : [{ follower: f, n: t.n, sinks: sunk.has(f) }]))(of(t))),
@@ -143,7 +143,7 @@ export function ahead(game: Game, state: GameState, action: Action, unread: read
       hunt = told.length;
     });
     for (let looks = way === null ? [] : scryMenu(es.enc); looks.length > 0; looks = scryMenu(es.enc)) placeScried(es, looks[way! % looks.length]!);
-    return { told, after: copy, hunt, ...(ends ? startsAfter(game, copy) : NOTHING_STARTS) };
+    return { told, after: copy, hunt, ...(ends ? startsAfter(game, copy, now.enc.piles.unseen) : NOTHING_STARTS) };
   };
 
   const first = playing((copy) => redrawPiles(copy, SCREEN_SEED), null);
