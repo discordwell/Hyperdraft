@@ -36,7 +36,7 @@ export function Sheet(props: { readonly title: string; readonly kind: string; re
 }
 
 /** A drawer of cards: room for three or four of them and the large one beside them, and the page behind it still in sight. */
-const OF_CARDS = "min(1290px, 82%)";
+const OF_CARDS = "min(1180px, 82%)";
 
 /** `wide`: a drawer of two pages; `cards`: of cards, whose list scrolls by itself (run/CardRoom.tsx). `behind`: the way to the page behind it, beside its title. */
 export function Drawer(props: { readonly title: string; readonly kind: string; readonly wide?: boolean; readonly cards?: boolean; readonly behind?: ReactNode; readonly children: ReactNode }) {

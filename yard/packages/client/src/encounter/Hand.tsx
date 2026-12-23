@@ -9,6 +9,7 @@
 // While a scry is placing a card the hand stays drawn under an ink veil that dims it and takes its presses (the
 // owner's first game, 2026-12-06: the scry tray hid the hand, and the turn read as over).
 
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { useEffect, useSyncExternalStore } from "react";
 import type { CardUid } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -25,6 +26,17 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { useVeil } from "./veil.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
+
+/**
+ * What hangs between two cards says under the pointer what it is, and takes no press: that is the card's it hangs over.
+ * Regression (played, 2026-12-23): a press on the left edge of a card's foot was the chain's, and the card stayed down.
+ */
+function under(e: ReactMouseEvent<HTMLElement>): void {
+  e.stopPropagation();
+  const link = e.currentTarget;
+  const card = document.elementsFromPoint(e.clientX, e.clientY).find((el) => !link.contains(el));
+  card?.dispatchEvent(e.type === "click" ? new MouseEvent("click", e.nativeEvent) : new PointerEvent(e.type, e.nativeEvent));
+}
 
 /** A cuff's side, over the gap between two cards. */
 const LINK = 30;
@@ -52,7 +64,7 @@ export function Cuffs(props: { readonly m: EncounterModel; readonly rectOf: (uid
     if (!pulls.has(h.uid) || a === undefined || b === undefined) return null;
     const x = (Math.min(a.x + a.w, b.x) + Math.max(a.x + a.w, b.x)) / 2;
     return (
-      <span key={h.uid} {...tip} data-cuff-link="true" className="enc-cuff-link" aria-hidden="true" style={at({ x: x - side / 2, y: a.y + a.h * hangs - side / 2, w: side, h: side }, { zIndex: 14 })}>
+      <span key={h.uid} {...tip} onPointerDown={under} onClick={under} data-cuff-link="true" className="enc-cuff-link" aria-hidden="true" style={at({ x: x - side / 2, y: a.y + a.h * hangs - side / 2, w: side, h: side }, { zIndex: 14 })}>
         <Sym name="cuff" size={side * 0.72} />
       </span>
     );
@@ -65,7 +77,7 @@ const TIE = { w: 34, h: 26, up: 26, lean: 24 } as const;
 function Chain(props: { readonly x: number; readonly y: number; readonly lean: number; readonly line: string; /** One of the two is up, and it hangs from that one's side. */ readonly up: boolean }) {
   const tip = useTip({ page: "t:paired", title: "Paired", line: props.line }, { focusable: false });
   return (
-    <span {...tip} data-pair-tie="true" className="enc-pair-tie" role="img" aria-label={`Paired. ${props.line}`} style={at({ x: props.x - TIE.w / 2, y: props.y - TIE.h / 2, w: TIE.w, h: TIE.h }, { zIndex: props.up ? "var(--z-inspect)" : 14, transform: `rotate(${props.lean}deg)` })}>
+    <span {...tip} onPointerDown={under} onClick={under} data-pair-tie="true" className="enc-pair-tie" role="img" aria-label={`Paired. ${props.line}`} style={at({ x: props.x - TIE.w / 2, y: props.y - TIE.h / 2, w: TIE.w, h: TIE.h }, { zIndex: props.up ? "var(--z-inspect)" : 14, transform: `rotate(${props.lean}deg)` })}>
       <Sym name="link" size={TIE.h} />
     </span>
   );

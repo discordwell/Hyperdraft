@@ -409,8 +409,10 @@ export function TipLayer(props: { readonly height: number }) {
       if (i === 0) {
         // A word of the reason a card cannot be played is explained clear of the whole reason.
         const over = root.el.closest?.("[data-cannot-play]") ?? root.el;
-        const inRow = root.words.card === undefined || root.pinned ? null : (root.el.closest?.("[data-hand-uid]")?.parentElement ?? null);
-        if (inRow !== null && !phone) {
+        // A hand card's words, and those of a word on it, stand clear of the whole card.
+        const held = phone || (root.words.card !== undefined && root.pinned) ? null : root.el.closest?.("[data-hand-uid]");
+        const inRow = held?.parentElement ?? null;
+        if (held != null && inRow !== null) {
           const box = (el: Element | null): Box | null => (el === null ? null : rel(el.getBoundingClientRect()));
           const [from, to] = [box(inRow.querySelector("[data-region=left-column]")), box(inRow.querySelector("[data-region=clip]"))];
           const row: Row = { cards: [...inRow.querySelectorAll("[data-hand-uid], [data-ghost-uid]")].map((c) => rel(c.getBoundingClientRect())), from: from === null ? 0 : from.x + from.w, to: to?.x ?? room.w };
@@ -418,7 +420,7 @@ export function TipLayer(props: { readonly height: number }) {
             el.style.maxWidth = `${Math.floor(w)}px`;
             return { w: el.offsetWidth, h: el.offsetHeight };
           };
-          const p = placeByRow(rel(root.el.getBoundingClientRect()), row, sized, room);
+          const p = placeByRow(rel((held.querySelector(".enc-lift") ?? held).getBoundingClientRect()), row, sized, room);
           out.push({ id: o.id, box: { ...p, w: el.offsetWidth, h: el.offsetHeight } });
           continue;
         }

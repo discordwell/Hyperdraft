@@ -383,7 +383,7 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
   return (
     <>
       <div data-dialog-outside="true" aria-hidden="true" onPointerDown={() => store.setRemoval(null)} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" }} />
-      <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: phone ? 820 : 1330, maxWidth: "calc(100% - 16px)", height: phone ? 720 : 860, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
+      <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: phone ? 820 : 1430, maxWidth: "calc(100% - 16px)", height: phone ? 720 : 860, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
         <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
           <Fact sym="remove" tone="paper" size={30} tip={{ page: "t:removal", title: "Remove a card", line: "Pick a card to take out of your deck for good." }} />
           <Price price={props.price} short={0} />

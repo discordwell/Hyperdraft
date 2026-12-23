@@ -91,10 +91,11 @@ export class HandPlaces {
   private look(): void {
     const { pointer: p, row } = this;
     const i = p === null ? null : placeAt(row.spots, p.x + (row.off ?? 0));
-    const r = i === null ? undefined : row.spots[i];
-    // While one is up they all reach as high as it stands, so along its top the next one takes over.
-    const top = r === undefined || this.up === null ? (r?.y ?? 0) - STRIP : Math.min(this.top, r.y);
-    const on = p === null || r === undefined || p.y < top || p.y > r.y + r.h + STRIP ? null : (row.uids[i!]! as CardUid);
+    // One strip over the whole row and one under it, though some of its cards stand higher; and while one is up they all
+    // reach as high as it does, so along its top the next one takes over.
+    const top = Math.min(...row.spots.map((s) => s.y - STRIP), ...(this.up === null ? [] : [this.top]));
+    const foot = Math.max(...row.spots.map((s) => s.y + s.h)) + STRIP;
+    const on = p === null || i === null || p.y < top || p.y > foot ? null : (row.uids[i]! as CardUid);
     this.up = p === null ? null : (this.on ?? on);
   }
 

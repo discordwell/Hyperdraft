@@ -16,8 +16,8 @@ import { Sym } from "../shared/ui/Sym.tsx";
 /** A card of a list, once for `n` equal ones; `up`, what it becomes where the list is of upgrades. */
 export type Listed<F extends CardFaceView = CardFaceView> = { readonly id: string; readonly now: F; readonly up?: F | undefined; readonly n: number };
 
-/** The least a face of a list is drawn at on the desk, against the hand's: its smallest words, 11 px, are then read at 15. */
-export const LIST_K = 1.37;
+/** How large a face of a list is drawn on the desk, against the hand's: the smallest words of any card are then read at 15 px and more. */
+export const LIST_K = 1.28;
 
 /** Equal cards once, in the list's order, each with all that it stands for. */
 export function once<T>(cards: readonly T[], face: (t: T) => CardFaceView): readonly (readonly [T, ...T[]])[] {
@@ -45,7 +45,7 @@ export function Many(props: { readonly n: number }) {
 const DESK = { w: 1440, h: 900 } as const;
 
 /** The large card's room: its share of the page's width, and the most of its height. */
-const BESIDE = { one: 0.2, two: 0.32, high: 0.62 } as const;
+const BESIDE = { one: 0.19, two: 0.325, high: 0.62 } as const;
 
 /**
  * The list (`children`, whose cards carry `data-listed`) and the large card beside it. `held`, the card a press picked
