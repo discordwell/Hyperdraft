@@ -127,8 +127,17 @@
 .t-announce-card { position: fixed; left: 5vw; top: 50%; z-index: 48; width: min(250px, 40vw); translate: 0 -54%; pointer-events: none !important; filter: drop-shadow(0 20px 40px rgb(0 0 0 / .5)); animation: t-announce .22s cubic-bezier(.2, .8, .25, 1); }
 .t-announce-card .t-announce-words { margin: 10px 0 0; padding: 10px 14px 12px; border-radius: 10px; background: var(--t-panel); color: var(--t-panel-ink); font-size: 17px; line-height: 1.35; text-align: center; text-wrap: balance; }
 .t-note { position: fixed; z-index: 80; max-width: min(320px, calc(100vw - 16px)); padding: 8px 14px; border-radius: 9px; background: #14191c; color: #fff; font-weight: 600; white-space: pre-line; box-shadow: 0 6px 24px rgb(0 0 0 / .4); pointer-events: none; animation: t-rise .14s; }
-.t-banner { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; pointer-events: none !important; animation: t-banner 1.3s both; }
-.t-banner span { padding: 10px 44px 12px; border-radius: 99px; background: var(--t-ink); color: var(--t-ground); font: 700 40px/1.1 var(--t-display); }
+/* Whose turn it is: a light along your edge or along theirs (kit/Turns.tsx), in the light of what can act (`--t-can`) and of what hurts, or a theme's `--t-turn` and `--t-turn-foe`. */
+.t-turns { position: fixed; inset: var(--t-strip) 0 0; z-index: 44; overflow: clip; pointer-events: none !important; --lights: var(--t-turn, var(--t-can)); }
+.t-turns > * { position: absolute; left: 0; right: 0; }
+.t-turns > i { bottom: 0; height: 58px; opacity: 0; scale: .5 1; transition: opacity .3s ease-out, scale .5s cubic-bezier(.2, .7, .2, 1);
+  background: linear-gradient(90deg, transparent 3%, var(--lights) 32% 68%, transparent 97%) 0 100% / 100% 4px no-repeat, radial-gradient(50% 100% at 50% 100%, color-mix(in srgb, var(--lights) 60%, transparent), transparent); }
+.t-turns > [data-side=foe] { --lights: var(--t-turn-foe, var(--t-bad)); inset: 0 0 auto; rotate: 180deg; }
+.t-turns[data-lit=you] > [data-side=you], .t-turns[data-lit=foe] > [data-side=foe] { opacity: 1; scale: 1; }
+.t-turns > b { top: 0; height: 46%; opacity: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--lights) 34%, transparent) 50%, transparent); }
+.t-turns > b[data-to=foe] { --lights: var(--t-turn-foe, var(--t-bad)); }
+.t-banner { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; pointer-events: none !important; animation: t-banner .95s both; }
+.t-banner span { box-shadow: 0 0 46px color-mix(in srgb, var(--t-turn, var(--t-can)) 70%, transparent); padding: 10px 44px 12px; border-radius: 99px; background: var(--t-ink); color: var(--t-ground); font: 700 40px/1.1 var(--t-display); }
 
 /* ---- a card held up to be read */
 .t-inspect-shade { z-index: 69; }
@@ -167,4 +176,4 @@ button.t-term { cursor: help; text-decoration: underline dotted; text-underline-
 @keyframes t-pop { from { scale: .5; } }
 @keyframes t-float { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.25); } 32% { transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-54px); } }
 @keyframes t-announce { from { opacity: 0; transform: translateY(-40px) scale(.7); } }
-@keyframes t-banner { 0% { opacity: 0; transform: scale(.92); } 14%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes t-banner { 0% { opacity: 0; transform: translateY(-38px) scale(.94); animation-timing-function: cubic-bezier(.15, .8, .3, 1); } 24% { opacity: 1; transform: none; } 72% { opacity: 1; transform: translateY(3px); animation-timing-function: ease-in; } 100% { opacity: 0; transform: translateY(34px) scale(.97); } } /* the way the light goes: to you */

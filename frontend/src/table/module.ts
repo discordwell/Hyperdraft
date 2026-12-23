@@ -135,6 +135,9 @@ export interface GameModule<B extends Board = Board> {
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
 
+  /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
+   * not say it is lit for whoever has to act. */
+  whose?: (board: B) => Who | null;
   /** What the strip says while it is your move, where that is not always your turn. Default: "Your turn". */
   yourMove?: (board: B) => string;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
@@ -192,7 +195,14 @@ export function hasModule(id: string): boolean {
   return `./games/${id}/index.tsx` in found;
 }
 
+const here = new Map<string, GameModule>();
+/** A game that has been loaded, at once: a page that knows its game stands with its first picture. */
+export const gameHere = (id: string | null): GameModule | undefined => (id === null ? undefined : here.get(id));
+
 export async function loadGame(id: string): Promise<GameModule | null> {
   const load = found[`./games/${id}/index.tsx`];
-  return load ? (await late(load)()).default : null;
+  if (!load) return null;
+  const game = (await late(load)()).default;
+  here.set(id, game);
+  return game;
 }

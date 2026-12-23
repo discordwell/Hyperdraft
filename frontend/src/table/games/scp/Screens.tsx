@@ -4,6 +4,7 @@ import { Painting } from '../../kit';
 import { Life, Sign } from './marks';
 import { Cloth } from './Reveal';
 import { personOf } from './Face';
+import { useHouseAhead } from './ahead';
 
 const art = (name: string) => `scp/${name}.png`;
 
@@ -29,6 +30,7 @@ export function BreakScreen() {
 }
 
 export function DoorPicture() {
+  useHouseAhead();
   return (
     <div className="scp-front">
       <Painting art={art('core/the-concrete-saint')} width={1280} focus="50% 30%" />

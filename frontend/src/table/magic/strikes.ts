@@ -61,7 +61,9 @@ export function blowOf(raw: Record<string, unknown>, board: MagicBoard): Beat {
   // Long enough to draw back, to be there for a moment, and to see what comes of it. What falls on the person has more time already (`pace.ts`).
   const mine = hits.some(([, to]) => to === board.you.id || board.you.creatures.includes(to));
   // No line from the frame: the creature goes there itself.
-  return { ...(raw as Beat), targets: [], lasts: mine || board.active === 'you' ? 1.3 : 1.8, says: hits.map(([from, to, n]) => `${name(from)} hits ${name(to)} for ${n}`).join(', '), set };
+  // The last of a match has all the time it wants.
+  const last = (['you', 'foe'] as const).some((w) => (set[`${w}.life`] ?? 1) <= 0);
+  return { ...(raw as Beat), targets: [], last, lasts: last ? 2.5 : mine || board.active === 'you' ? 1.3 : 1.8, says: hits.map(([from, to, n]) => `${name(from)} hits ${name(to)} for ${n}`).join(', '), set };
 }
 
 /** What it does where it is aimed, read from its words. */

@@ -5,7 +5,7 @@
  */
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import type { Synth } from '../../audio/synth';
-import { BEAD_MS, DOWN_MS, energyCame, monCame } from './arrive';
+import { BEAD_MS, DEALT, DEAL_EVERY_MS, energyCame, handCame, usesPower } from './arrive';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -109,6 +109,9 @@ const PLACE: Record<string, string> = { 'Beach Court': 'shore', 'Festival Ground
 const DEEP = 170, LIGHT = 50; // a blow of so much is a great one; of so little, a graze
 const side = (id: string | undefined, b: PokemonBoard): number => (!id ? 0 : id === b.you.active || b.you.bench.includes(id) ? -0.35 : 0.35);
 
+/** Cards that leave the deck one after another. */
+const draws = (n: number): Cue[] => Array.from({ length: Math.min(n, 7) }, (_, i) => ({ voice: n >= DEALT ? 'deal' : 'draw', after: (i * DEAL_EVERY_MS) / 1000, gain: -i * 0.7 }));
+
 /** One thing that happens inside a move. */
 function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
   const pan = side(b.on, m.before);
@@ -128,7 +131,7 @@ function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
     case 'ko': return [{ voice: 'fall', pan }];
     case 'prize': return [{ voice: 'prize', after: 0.05 }, ...((b.n ?? 1) > 1 ? [{ voice: 'prize', after: 0.17, gain: 1 }] : [])];
     case 'flip': return [{ voice: 'coin' }, { voice: b.heads ? 'heads' : 'tails', after: 0.56 }];
-    case 'draw': return Array.from({ length: Math.min(b.n ?? 1, 5) }, (_, i) => ({ voice: 'draw', after: i * 0.06, gain: -i }));
+    case 'draw': return draws(b.n ?? 1);
     case 'find': case 'recover': case 'look': case 'mulligan': return [{ voice: 'spread' }];
     case 'discard': return [{ voice: 'spread', gain: -3 }];
     case 'nothing': return [{ voice: 'refuse' }];
@@ -136,15 +139,14 @@ function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
   }
 }
 
-/** What stands or lies on the court now and did not before, at the moment `Lands.tsx` sets it down. */
+/** What lies on the court now and did not before, at the moment `Lands.tsx` sets it down; that lets a Pokémon be heard itself, when it is down. */
 function arrives({ before, after, step }: Moment<PokemonBoard>): Cue[] {
-  const came = monCame(before, after), became = [after.you, after.foe].flatMap((s) => [s.active, ...s.bench]).filter((id): id is string => !!id && !!before.cards[id]?.place && before.cards[id].name !== after.cards[id]?.name);
-  const front = ([s, was]: [PokemonBoard['you'], PokemonBoard['you']]) => (s.active && was.active && s.active !== was.active && !came.includes(s.active) ? [s.active] : []);
-  const stepped = [...front([after.you, before.you]), ...front([after.foe, before.foe])];
+  const became = [after.you, after.foe].flatMap((s) => [s.active, ...s.bench]).filter((id): id is string => !!id && !!before.cards[id]?.place && before.cards[id].name !== after.cards[id]?.name);
+  const power = usesPower(before, step);
   return [
+    ...(power ? [{ voice: `cast${before.cards[power]?.type ?? 'Colorless'}`, pan: side(power, before) }] : []),
+    ...draws(handCame(before, after, step).filter((c) => c.from !== 'prizes').length),
     ...energyCame(before, after).slice(0, 5).map((e, i): Cue => ({ voice: 'energy', after: (BEAD_MS + i * 70) / 1000, gain: -i, pan: side(e.on, after) })),
-    ...came.slice(0, 1).map((id): Cue => ({ voice: 'lands', after: DOWN_MS / 1000, gain: after.cards[id]?.place === 'active' ? 0 : -4, pan: side(id, after) })),
-    ...stepped.map((id): Cue => ({ voice: 'lands', after: DOWN_MS / 1000, gain: -1, pan: side(id, after) })),
     ...became.slice(0, 1).map((id): Cue => ({ voice: 'grow', pan: side(id, after) })),
     ...(after.stadium && after.stadium !== before.stadium && step.kind !== 'deal' ? [{ voice: 'stadium' }] : []),
   ];
@@ -274,8 +276,8 @@ export default {
     if (m.beat) return happens(m.beat as unknown as PkBeat, m);
     if (m.is === 'beat') {
       // What its beats have shown is not heard once more as the move settles.
-      const usual = m.step.beats.length ? m.usual.filter((c) => !/^(hit|graze|slam|hurt|heal|fall|blocked|draw)$/.test(c.voice)) : m.usual;
-      return [...usual, ...arrives(m)];
+      const own = arrives(m), told = m.step.beats.length ? /^(hit|graze|slam|hurt|heal|fall|blocked|draw)$/ : own.some((c) => c.voice === 'draw' || c.voice === 'deal') ? /^draw$/ : null;
+      return [...(told ? m.usual.filter((c) => !told.test(c.voice)) : m.usual), ...own];
     }
     switch (m.step.kind) {
       case 'energy': return [{ voice: 'draw' }];
