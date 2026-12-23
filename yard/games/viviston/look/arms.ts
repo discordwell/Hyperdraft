@@ -1,7 +1,7 @@
 // Her arms, as cranes with human hands: one painted arm drawn along a line that bends at the elbow, and a painted hand at the end of it. At rest they lie folded along her back.
 import type { Arms, Reach, Spot } from '../client/fight/arms-types.ts';
 import { skin } from '../painted/page.ts';
-import { clamp, picture } from './art.ts';
+import { clamp, herBack, picture } from './art.ts';
 import { type Here, limbsOn, wayOf } from './limb.ts';
 
 /** The arm as it is painted, drawn out straight from her back to the wrist: its size, the middle of it, where the elbow is, half its wrist. */
@@ -21,6 +21,8 @@ const LEAST = 11;
 const FOLDS = 0.34;
 /** How round the middle of an elbow is, in halves of a wrist, and how much of its length an arm goes over into her skin where it grows out of her. */
 const ELBOW = 1.0, FOOT = 0.20;
+/** How steeply it goes into her back, 1 straight down. */
+const SHOULDER = 0.7;
 const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement): Promise<Arms> {
@@ -55,15 +57,16 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   function limb(g: CanvasRenderingContext2D, p: Pose): void {
     const { root: a, elbow: e, wrist: b } = p, H = HANDS[p.hand], dot = p.arm * ARM.wrist, l1 = away(a, e), l2 = away(e, b), into = Math.min(ROUND * H.wrist[2] * p.s, l2 * 0.5), begins = onHand(p, H.wrist[0], H.wrist[1]), ends = onHand(p, H.whole[0], H.whole[1]);
     // Round at the elbow, round into the hand, and there as wide as the hand is and shaded as it is.
-    const way = wayOf(a, [{ at: e, round: dot * ELBOW, room: Math.min(l1 * 0.8, l2 - into) }, { at: b, round: 1e4, room: into }], ends), long = way.long, wrist = long - away(begins, ends), bend = way.pieces.findIndex((q) => 'round' in q), mid = bend < 0 ? long * (ARM.elbow / ARM.w) : way.begins[bend]! + way.pieces[bend]!.long / 2, U = ARM.elbow / ARM.w, smooth = (t: number): number => { const k = clamp(t); return k * k * (3 - 2 * k); };
-    // One that leaves her flat grows out of a point under her skin; else it is broad where it leaves her. And it is as thin as the wrist it ends in, however far it reaches.
-    const flat = clamp(1 - Math.abs(e.y - a.y) / Math.max(1, l1) / 0.6), skinned = FOOT * long, soon = Math.min(skinned * 0.95, 0.55 * ARM.h * p.arm), last = 3.2 * H.wrist[2] * p.s;
-    const here = (far: number): Here => {
-      const u = far < mid ? (U * far) / mid : U + ((1 - U) * (far - mid)) / Math.max(1, long - mid), near = Math.max(0, 1 - u / 0.24), own = (p.arm + (p.thin - p.arm) * smooth((u - 0.5) / 0.42)) * (1 + 0.45 * (1 - flat) * Math.max(0, 1 - u / 0.18) ** 2 - 0.92 * flat * near * near), at = clamp((far - wrist) / Math.max(1, long - wrist)), hers = 1 - far / skinned;
+    // It has a shoulder: however flat it leaves her, it turns down into her there, and begins so deep under her back that nothing of its beginning is seen.
+    const grows = herBack.at(a.x), thick = 1.25 * dot, /* how wide the hollow is where it joins her */ soft = 0.8 * dot, dive = Math.max(SHOULDER, Math.abs(a.y - e.y) / Math.max(1, l1)), level = Math.sqrt(Math.max(0, 1 - dive * dive)), sunk = grows === null ? 0 : Math.max(0, (thick * level + 1.3 * soft - (a.y - grows)) / dive), start = { x: a.x + Math.sign(a.x - e.x) * level * sunk, y: a.y + dive * sunk };
+    const way = wayOf(start, [...(sunk > 0 ? [{ at: a, round: 1.5 * thick, room: Math.min(sunk * 0.9, l1 * 0.3) }] : []), { at: e, round: dot * ELBOW, room: Math.min(l1 * 0.65, l2 - into) }, { at: b, round: 1e4, room: into }], ends), long = way.long - sunk, wrist = long - away(begins, ends), elbow = way.pieces.findIndex((q, i) => 'round' in q && way.begins[i]! > sunk + l1 * 0.3), mid = elbow < 0 ? long * (ARM.elbow / ARM.w) : way.begins[elbow]! - sunk + way.pieces[elbow]!.long / 2, U = ARM.elbow / ARM.w, smooth = (t: number): number => { const k = clamp(t); return k * k * (3 - 2 * k); };
+    const /* where her back is not known it grows out of a point */ flat = grows !== null ? 0 : clamp(1 - Math.abs(e.y - a.y) / Math.max(1, l1) / 0.6), skinned = FOOT * long, soon = Math.min(skinned * 0.95, 0.55 * ARM.h * p.arm), last = 3.2 * H.wrist[2] * p.s;
+    /* It is broad where it leaves her, and as thin as the wrist it ends in, however far it reaches. */ const here = (along: number): Here => {
+      const far = Math.max(0, along - sunk), u = far < mid ? (U * far) / mid : U + ((1 - U) * (far - mid)) / Math.max(1, long - mid), near = Math.max(0, 1 - u / 0.24), own = (p.arm + (p.thin - p.arm) * smooth((u - 0.5) / 0.42)) * (1 + 0.45 * (1 - flat) * Math.max(0, 1 - u / 0.18) ** 2 - 0.92 * flat * near * near), at = clamp((far - wrist) / Math.max(1, long - wrist)), hers = 1 - far / skinned;
       return { u, dot: far < wrist ? own : (0.985 * p.s * (H.wrist[2] + (H.whole[2] - H.wrist[2]) * at)) / ARM.wrist, hers: hers <= 0 ? 0 : hers > 0.55 ? 0.95 : (0.95 * hers) / 0.55, seen: smooth(far / soon), hand: smooth((far - wrist + last) / last) };
     };
     const /* its shade lies where that of the hand lies */ up = p.hand === 'hand-hold' ? -p.flip : p.flip; g.filter = p.lit > 0.02 || p.pale > 0.02 ? `brightness(${(1 + 0.12 * p.lit).toFixed(2)}) saturate(${(1 - 0.5 * p.pale).toFixed(2)})` : 'none';
-    limbs.draw(g, way, here, up, hands[p.hand], { x: H.whole[0], mid: H.whole[1], half: H.whole[2] * up * p.flip }, skin.at(a.x, a.y), d);
+    limbs.draw(g, way, here, up, hands[p.hand], { x: H.whole[0], mid: H.whole[1], half: H.whole[2] * up * p.flip }, skin.at(a.x, a.y), d, grows === null ? undefined : { at: herBack.at, soft });
     lay(g, p, hands[p.hand]); g.filter = 'none';
   }
   const lay = (g: CanvasRenderingContext2D, p: Pose, what: HTMLImageElement): void => { const c = Math.cos(p.aim) * p.s * d, z = Math.sin(p.aim) * p.s * d, H = HANDS[p.hand]; g.globalAlpha = 1; g.setTransform(c, z, -z * p.flip, c * p.flip, d * p.palm.x, d * p.palm.y); g.drawImage(what, -H.palm[0], -H.palm[1]); };
