@@ -306,6 +306,13 @@ export const signsListed = (signs: readonly Sign[] = [], names: Names): readonly
 /** The sizes of a tag: a finger's form is smaller, never under a phone's number. */
 const TAG = { desk: { h: 38, glyph: 30, px: 28, pad: 7 }, phone: { h: 21, glyph: 17, px: 17, pad: 3 } } as const;
 
+/** How much of its size a sign's tag is drawn at in a row whose chips are at `u`, its number no smaller than `least`; and how wide it stands. */
+export const tagScale = (phone: boolean, u: number, least: number): number => Math.max((26 * u) / TAG[phone ? "phone" : "desk"].h, least / TAG[phone ? "phone" : "desk"].px);
+export function tagWidth(sign: Sign, phone: boolean, k: number): number {
+  const t = TAG[phone ? "phone" : "desk"], n = numberOf(sign);
+  return (phone ? 3 : 4) + k * Math.max(t.h, 2 * t.pad + t.glyph + (n === null ? 0 : 3 + String(n).length * 0.62 * t.px));
+}
+
 /** A card that does nothing, by a foe or a stone: its mark is a 0. */
 const zeroed = (s: Sign): boolean => s.kind === "stops" || s.kind === "breaks";
 /** The number a mark shows: the sign's own, what a blow loses by it, or that 0. */

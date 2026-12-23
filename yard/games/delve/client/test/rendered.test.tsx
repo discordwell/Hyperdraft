@@ -33,7 +33,8 @@ import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
 import { NEXT_TITLE, PICK_KEYS, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
-import { movesLine, movesOfKind, waitingOf } from "../table.tsx";
+import { chipNamePx, movesLine, movesOfKind, waitingOf } from "../table.tsx";
+import { NAMED_PX, voxel } from "../skin.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
 import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
@@ -160,8 +161,9 @@ describe("the fight page", () => {
     const o = engine.observe(s);
     const front = o.turn!.course.foes.find((f) => f.front)!;
     const page = render(s);
+    // 2026-12-23, as asked (bodies first): it stands at the front, and its plate counts that sign with the others it lists.
     const marks = page.split(`data-marks-of="${foeFigure(front.uid)}"`)[1]!.split("</div>")[0]!;
-    expect(marks).toContain('data-glyph="front"');
+    expect(/data-lists="([^"]*)"[^>]*data-folded/.exec(marks)![1]).toContain("The front foe");
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-screen 1 and 6, looker-rules 8, looker-first-timer F5): a foe's marks stood beside
@@ -1194,17 +1196,28 @@ describe("Names", () => {
   // marks stayed bare, and in the Salt the intents' names were white on the pale ground. The voxel plates are dark in
   // every place, so the names take the page's own pale ink there (fight.tsx `stageWordsInk`; T7 r9 fight unit).
   it("names each mark under its owner, in ink that reads on the place's ground", () => {
-    const s = frame("salt-row");
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-    store.setSettings({ speed: "instant", labels: true });
-    store.loadFixture(s);
-    const page = renderStore(store);
-    const marks = [...page.matchAll(/data-mark="([a-z]+)"/g)].map((m) => m[1]!);
+    const named = (id: string) => {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant", labels: true });
+      store.loadFixture(frame(id));
+      return renderStore(store);
+    };
+    const meadow = named("fell-woken");
+    const marks = [...meadow.matchAll(/data-mark="([a-z-]+)"/g)].map((m) => m[1]!);
     expect(marks.length).toBeGreaterThan(0);
-    for (const g of new Set(marks)) expect(page, g).toContain(`data-label-of="${g}"`);
-    const heads = tagsWith(page, {}).filter((t) => t.includes("data-head-of="));
+    for (const g of new Set(marks)) expect(meadow, g).toContain(`data-label-of="${g}"`);
+    const heads = tagsWith(named("salt-row"), {}).filter((t) => t.includes("data-head-of="));
     expect(heads.length).toBeGreaterThan(0);
     for (const h of heads) expect(h).not.toContain("color:var(--game-ink-key)");
+  });
+
+  // 2026-12-23, as asked: "bring it to 13 or more", with a window 1728 wide.
+  it("prints them at 13 px or more at 1728 by 934", () => {
+    const b = boxFor({ w: 1728, h: 934 });
+    if (!b.ok) throw new Error("no box");
+    expect(NAMED_PX * b.box.scale).toBeGreaterThanOrEqual(13);
+    expect(voxel.tokens.plate.named).toBe(NAMED_PX);
+    expect(chipNamePx(0.65)).toBeGreaterThanOrEqual(NAMED_PX);
   });
 
   // T7 r3 fixer, 2026-12-09: a status chip's name (the shell's chip prints it under the chip in the ink of what holds
@@ -1749,14 +1762,15 @@ describe("a foe just in", () => {
     expect(just.intent?.parts.some((p) => p.part === "hit"), "its move after this turn hits").toBe(true);
     const page = render(s);
     const head = page.slice(page.indexOf(`data-head-of="${foeFigure(uid)}"`)).split("</div></div>")[0]!;
-    // The wait first, then its move after it as glyphs and numbers, each saying it waits this turn first (T7 r7 fixer,
-    // 2026-12-10, looker-rules 2: an eel's bite of 14 was only in the chip's sentence).
     expect(head).toContain('data-chip-glyph="waits"');
-    expect(head.indexOf('data-chip-glyph="waits"')).toBeLessThan(head.indexOf('data-chip-glyph="hit"'));
-    const bite = just.intent!.parts.find((p) => p.part === "hit")!;
-    expect(head).toContain(`>${(bite as { readonly perHit: number }).perHit}<`);
+    // 2026-12-23, as asked: "above a head only what the foe is about to do". What it does after that is listed with its
+    // other signs, by the number under its feet.
+    expect(head).not.toContain('data-chip-glyph="hit"');
     expect(head).toContain(html(JUST_IN_LINE));
-    expect(head).toContain(html(`After that it uses ${just.intent!.name}.`));
+    const line = page.split(`data-marks-of="${foeFigure(uid)}"`)[1]!.split("</div>")[0]!;
+    const bite = just.intent!.parts.find((p) => p.part === "hit") as { readonly perHit: number };
+    expect(line).toContain(html(`After that it uses ${just.intent!.name}.`));
+    expect(line).toMatch(new RegExp(`for ${bite.perHit}\\b`));
     expect(head).not.toContain("Next turn, ");
     // A foe not just in still shows its move.
     const other = enc.enemies.find((e) => (e.uid as unknown as number) !== uid)!;
