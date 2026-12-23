@@ -86,18 +86,20 @@ function Laid<G extends GameShape>(props: { readonly deal: Deal | null; readonly
  */
 export function DealOffer<G extends GameShape>(props: { readonly send: Send<G>; readonly none?: boolean; readonly first?: string | null; readonly style?: CSSProperties }) {
   const deals = useStore().dealsNow();
-  const { widest = 300 } = useDress();
+  const { widest } = useDress();
   const phone = useForm() === "phone";
   if (deals === null || deals.offered.length === 0) return null;
   const won = (d: Deal) => deals.wall.find((m) => m.deal.id === d.id)?.won ?? 0;
+  // A game that says how wide its own are draws the way on with none as one of them, in as much room.
+  const each: CSSProperties = { flex: "1 1 0", maxWidth: widest ?? 300 };
   const first = deals.wall.find((m) => m.deal.id === props.first)?.deal;
   const laid = first === undefined ? deals.offered : [first, ...deals.offered.filter((d) => d.id !== first.id)].slice(0, Math.max(1, deals.offered.length));
   return (
     <div data-region="deals" style={{ display: "flex", alignItems: "stretch", justifyContent: "center", gap: phone ? 8 : 20, ...props.style }}>
       {laid.map((d) => (
-        <Laid key={d.id} deal={d} won={won(d)} send={props.send} style={{ flex: "1 1 0", maxWidth: widest }} />
+        <Laid key={d.id} deal={d} won={won(d)} send={props.send} style={each} />
       ))}
-      {props.none !== false && <Laid deal={null} won={0} send={props.send} style={{ flex: phone ? "0 0 104px" : "0 1 190px" }} />}
+      {props.none !== false && <Laid deal={null} won={0} send={props.send} style={phone ? { flex: "0 0 104px" } : widest === undefined ? { flex: "0 1 190px" } : each} />}
     </div>
   );
 }
