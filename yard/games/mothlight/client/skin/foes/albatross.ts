@@ -129,7 +129,7 @@ export const albatross: Build = (kit) => {
     const a = tell("aloft"), up = ramp(a, 0, 1), is = (n: number, x: number): number => (move === n ? x : 0), struck = clamp(hit * 8), loose = tell("wing") * (1 - up);
     // Aloft it turns its breast to you, further off, and goes round slowly on the wind.
     const down = up * clamp(is(0, strike) + is(1, strike)), beats = is(2, wind + strike) + is(3, wind + strike);
-    body.rotation.set(0.04 + 0.05 * up * sin(time * 0.7), mix(0.24, 1.04, up) + 0.03 * sin(time * 0.5) + (1 - up) * 0.5 * clamp(beats) - 0.3 * is(1, strike), 0.018 * sin(time * 0.8) + 0.09 * up * sin(time * 0.62) - 0.1 * is(0, wind) + 0.12 * is(0, strike) - 0.03 * struck);
+    body.rotation.set(0.04 + 0.05 * up * sin(time * 0.7), mix(0.24, 1.04, up) + 0.03 * sin(time * 0.5) + (1 - up) * 0.5 * clamp(beats) + mix(0.62, -0.3, up) * is(1, strike), 0.018 * sin(time * 0.8) + 0.09 * up * sin(time * 0.62) - 0.1 * is(0, wind) + 0.12 * is(0, strike) - 0.03 * struck);
     kit.lift = up * (56 + 3.4 * sin(time * 1.24)) - 36 * down;
     body.position.set(4 * struck + 6 * up * sin(time * 0.31), kit.lift + 1.4 * sin(time * 0.8 + 0.5) * (1 - up) + 2 * loose + 10 * is(0, wind) + (1 - up) * 12 * is(0, strike) - 12 * tell("fallen"), 0);
     body.scale.setScalar(mix(1, 0.62, up * (1 - down)));
@@ -152,15 +152,15 @@ export const albatross: Build = (kit) => {
       arm.visible = wide > 0.03;
       arm.scale.setScalar(mix(0.12, 1, ramp(wide, 0, 0.75)));
       const fold = 1 - wide, tip = 0.16 * sin(time * 1.24 - 0.5);
-      arm.rotation.set(-s * (mix(0.2, 0.44, up) + flap + 0.2 * stoop * wind), s * (1.25 * fold + 0.5 * swept), mix(-1.12, -0.5, flat) - 0.3 * flap);
+      arm.rotation.set(-s * (mix(0.2, 0.44, up) + flap + 0.2 * stoop * wind), s * (1.25 * fold + 0.5 * swept), mix(-1.12, -0.75, flat) - 0.3 * flap);
       fore.rotation.set(0, s * (-2.5 * fold + mix(0.24, 0.34, up) - 0.7 * swept + 0.3 * flap - 0.1 * flat), 0);
       hand.rotation.set(-s * 0.12 * flap, s * (2.6 * fold + 0.3 + tip + 0.9 * swept + 0.35 * flap - 0.1 * flat), 0);
     }
     // The neck: an S on the water, laid along the wind in the air.
-    const looks = 0.5 * sin(time * 0.37) + 0.5 * sin(time * 0.23 + 1), out = strike * (stoop + 0.4 * glide);
-    root.rotation.z = 0.03 * breath + 0.78 * up - 0.12 * loose + 0.1 * wind + 0.55 * out - 0.12 * struck + 0.7 * fallen;
-    nape.rotation.z = -0.02 * breath + 0.5 * up - 0.24 * wind * (1 - up) + 0.4 * out - 0.12 * struck + 0.5 * fallen;
-    head.rotation.z = 0.34 + 0.05 * looks - 0.88 * up - 0.12 * loose - 0.2 * wind - 0.55 * out - 0.2 * struck - 0.35 * ill * strike + 0.1 * fallen;
+    const looks = 0.5 * sin(time * 0.37) + 0.5 * sin(time * 0.23 + 1), out = strike * (stoop + 0.4 * glide), hung = up * (1 - 0.9 * out);
+    root.rotation.z = 0.03 * breath + 0.78 * hung - 0.12 * loose + 0.1 * wind + 0.55 * out - 0.12 * struck + 0.7 * fallen;
+    nape.rotation.z = -0.02 * breath + 0.5 * hung - 0.24 * wind * (1 - up) + 0.4 * out - 0.12 * struck + 0.5 * fallen;
+    head.rotation.z = 0.34 + 0.05 * looks - 0.88 * hung - 0.12 * loose - 0.2 * wind - 0.55 * out - 0.2 * struck - 0.35 * ill * strike + 0.1 * fallen;
     head.rotation.y = 0.12 + 0.14 * looks - 0.5 * up;
     jaw.rotation.z = 0.02 + 0.42 * clamp(0.3 * wind + strike * (0.5 + 0.5 * ill) + struck * 0.8 + 0.3 * fallen + 0.12 * loose);
     const awake = clamp(0.46 + 0.3 * loose + 0.3 * up + 0.5 * wind + 0.4 * strike - 0.9 * struck - fallen);
