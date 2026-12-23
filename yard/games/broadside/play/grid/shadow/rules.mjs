@@ -349,7 +349,8 @@ function laterOf(s, a) {
   if (!s.him || s.waits || over(s) || a.after.over) return null
   const sure = losses(s, 2)[1]?.n ?? 0, each = cone(s, lies(s, a)).map(({ by }) => ahead(given(s, by)).after).filter((q) => !q.over).flatMap((q) => (q.him.grip && q.him.ships.some((p) => CARDS[p.card].hits) ? [q, { ...q, ships: q.ships.filter((p) => p.card !== 'claw'), him: { ...q.him, grip: 0 } }] : [q])) /* held, and it may break loose */; return { sure, ...most(each, ahead, sure) }
 }
-const ramOf = (a) => { const e = a.events.find((q) => q.t === 'ram'); return e ? { by: e.by, side: e.side, to: e.dmg, cost: e.cost } : null }
+/** The ram this turn as things stand. to: what it takes in all, with every space the other one is pushed on under Full Burn; spaces: how many blows that is. */
+const ramOf = (a) => { const all = a.events.filter((q) => q.t === 'ram'), [e] = all; return e ? { by: e.by, side: e.side, to: all.reduce((n, q) => n + q.dmg, 0), cost: all.reduce((n, q) => n + q.cost, 0), spaces: all.length } : null }
 export function see(s) {
   const g = grid(s), a = over(s) ? { after: s, events: [], dx: 0, dy: 0 } : ahead(s)
   const v = told(s, {

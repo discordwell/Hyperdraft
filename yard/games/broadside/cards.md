@@ -46,7 +46,7 @@ Torpedoes of one side fly past one another. A torpedo hits everything else it me
 | Recall | 0 | 0 seldom | Every flight comes aboard now, from anywhere, and is in your hand |
 | Again | 2 | 0 old | Every ship that is out works twice this turn, and none rests after it (one ship alone does it for an order, and rests the next turn) |
 | Run Again | 1 | 2 seldom | Every torpedo of yours that is out runs twice this turn |
-| Full Burn | 1 | 1 seldom | She goes four this turn. Her way shows it at once. No swing can be ordered in the same turn, nor this when a swing is under way. (+) It can |
+| Full Burn | 1 | 1 seldom | She goes four this turn. Her way shows it at once. No swing can be ordered in the same turn, nor this when a swing is under way. (+) It can, and a ram does not stop her: she pushes him before her for what is left of the four, 2 a space past any armor. Bow against bow too, unless both burn |
 | Seal the Bays | 1 | 1 plain | Every side has 3 more armor this turn, in a fight against small foes too, where there is none; what it stops at the bow costs no plate. Nothing leaves the bays. (+) It does all the same |
 | Hold Fire | 1 | 1 seldom | No Fire this turn, but each loaded gun hits and stops one torpedo or small ship that strikes at its side, and stays loaded. Next turn her guns reach eight spaces and bring 1 more each. (+) And they stay loaded when they fire |
 | Swing Now | 2 | 1 old | She swings this turn. Once a fight |

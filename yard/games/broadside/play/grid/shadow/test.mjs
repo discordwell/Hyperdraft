@@ -496,6 +496,14 @@ test('whoever has rammed lies still the whole next turn: no Full Burn takes him 
   const next = rules.step(press(state, 'his'), 'end'); assert.ok(!next.events.some((e) => e.t === 'ram')); assert.deepEqual([next.state.him.x + next.state.ox, next.state.him.y + next.state.oy], at)
 })
 
+test('under the upgraded Full Burn a ram does not stop her: she pushes him on, and the preview says what it takes; his is the same', () => { // 23 December: the deck of the ram had no turn that makes one laugh
+  const begin = (t, face, who, stuck) => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })), at = cell(s, t, 0); Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], waits: 0, helm: null, speed: 0 }); Object.assign(s.him, { x: at[0], y: at[1], face: (s.face + face) % 4, ships: [], hand: [], parts: [], helm: null, speed: 0, bays: Array(6).fill(null), lights: 30, lightsMax: 30 }); s.lights = s.lightsMax = 30
+    const [a, b] = who === 'me' ? [s, s.him] : [s.him, s]; if (who === 'him') { [a.x, a.y, a.face, b.x, b.y, b.face] = [b.x, b.y, b.face, a.x, a.y, a.face] } Object.assign(a, { dash: 4, stuck }); b.speed = face === 2 ? 2 : 0; return s } // bow against bow only while both of them go
+  for (const who of ['me', 'him']) for (const [t, face, stuck, takes, on, she] of [[6, 1, 0, 9, 3, 4], [6, 1, 1, 5, 1, 1], [5, 3, 0, 11, 4, 4], [7, 2, 0, 8, 4, 4], [7, 2, 1, 1, 0, 0]] /* so far off, how he lies, plain or not: what it takes, how far he is pushed, how far she goes */) {
+    const s = begin(t, face, who, stuck), v = rules.see(s), { state } = rules.step(s, 'end'), other = who === 'me' ? state.him : state, own = who === 'me' ? state : state.him, was = who === 'me' ? [s.him, s] : [s, s.him], far = (q, p) => Math.abs(q.x + state.ox - p.x - s.ox) + Math.abs(q.y + state.oy - p.y - s.oy), told = `${who} ${t} ${face} ${stuck}`
+    assert.equal(30 - other.lights, takes, told); assert.equal(v.ram.to, takes, told); assert.deepEqual([far(other, was[0]), far(own, was[1])], [on, she], told) }
+})
+
 test('whoever lies in wait comes, from the turn he has or as soon as she is near', () => { // the players hand, 2026-12-23: Ambush went along behind his rubble and got away in 10 of 18 matches
   const { then } = rules.CAPTAIN_OF['match.ambush'], far = rules.start(3, 'match.ambush'), near = rules.start(3, 'match.ambush'); far.him.x = far.x; far.him.y = far.y + (far.y < 22 ? 18 : -18); near.him.x = near.x + then.near; near.him.y = near.y; assert.ok(then.from > 2)
   const on = (s) => rules.step(press(s, 'his'), 'end').state; assert.notDeepEqual(rules.see(on(far)).him.temper, then.temper); assert.deepEqual(rules.see(on(near)).him.temper, then.temper)
