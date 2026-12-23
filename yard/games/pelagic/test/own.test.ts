@@ -473,13 +473,13 @@ describe("the Hairy Crab's Wavers", () => {
 });
 
 describe("The One That Hasn't Eaten", () => {
-  it("gets 8 health for each of hers it sinks, and nothing for one who sinks by her own doing", () => {
+  it("gets 7 health for each of hers it sinks, and nothing for one who sinks by her own doing", () => {
     const w = new Water({ hunt: "a3-unfed", floor: ["krill", "goatfish", "ghost"], hand: ["krill", "krill", "krill", "krill"] });
     for (let i = 0; i < 4; i++) w.cast("krill");
     w.es.enc.enemies[0]!.hp -= 20;
     expect([w.floor.length, w.dealt, own(w).count]).toMatchObject([6, 20, { n: 0, what: "health gained" }]);
     const heard = saidAs(w, () => w.end([["goatfish", "g>h"], ["ghost", "g>h2"]]));
-    expect([w.dealt, own(w).count!.n, own(w).figure, heard.filter((x) => /^The hunter eats (Whisk|Ghost) /.test(x)).length]).toEqual([4, 16, 2, 2]);
+    expect([w.dealt, own(w).count!.n, own(w).figure, heard.filter((x) => /^The hunter eats (Whisk|Ghost) /.test(x)).length]).toEqual([6, 14, 2, 2]);
   });
 
   // Regression (two players by hand, 2026-12-23): at full health it was fed for nothing, so whoever sank early cost her nothing.
@@ -487,7 +487,7 @@ describe("The One That Hasn't Eaten", () => {
     const w = new Water({ hunt: "a3-unfed", floor: ["goatfish", "ghost"] });
     const { hp, maxHp } = w.es.enc.enemies[0]!;
     w.end([["goatfish", "g>h"], ["ghost", "g>h2"]]);
-    expect([w.es.enc.enemies[0], own(w).count!.n]).toMatchObject([{ hp: hp + 16, maxHp: maxHp + 16 }, 16]);
+    expect([w.es.enc.enemies[0], own(w).count!.n]).toMatchObject([{ hp: hp + 14, maxHp: maxHp + 14 }, 14]);
   });
 });
 
