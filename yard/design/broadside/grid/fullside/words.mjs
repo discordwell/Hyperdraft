@@ -15,16 +15,16 @@ const drill = (cards, texts) => ({ ...cards, ...Object.fromEntries(Object.entrie
 const guns = (id) => `port gun ${SEAT[id].row + 1} and starboard gun ${SEAT[id].row + 1}`
 const SITS = {
   battery: `At the bow. ${guns('battery').replace('p', 'P')} fire out ahead of her when nobody is beside them. A hit on one of them costs 1 district more.`,
-  ironbow: 'A Freighter that meets her bow is wrecked. A shot from ahead costs 1 district more.',
-  doors: 'Whoever knocks out a card is hit for 3. Loaded guns stop nothing of a hit.',
-  mast: `Each side counts 1 more while a small ship is out. A hit on ${guns('mast')} costs 1 district more.`,
-  gallery: 'Five guns that fire together count 4 more. A side with fewer than three ready guns does not fire.',
-  bench: 'The first card knocked out in a fight is back in your hand next turn. Every fight begins with two orders.',
-  boatyard: 'Small ships cost no order. You draw four cards, not five.',
+  ironbow: 'At the end of a turn it wrecks the nearest foe ahead of her, up to size 3, and any Freighter that meets it. A shot from ahead costs 1 district more.',
+  doors: 'Whoever knocks out a card is hit for 5. Loaded guns stop nothing of a hit.',
+  mast: `Each side counts 2 more while a small ship is out. A hit on ${guns('mast')} costs 1 district more.`,
+  gallery: 'Four guns or more that fire together count 4 more. A side with fewer than three ready guns does not fire.',
+  bench: 'The first card knocked out each turn is back in your hand next turn. Every fight begins with two orders.',
+  boatyard: 'Small ships cost no order, and the first one each turn draws a card. You draw four cards, not five.',
   passage: `Joins ${guns('passage')}. When one side fires, the gun across fires with it, if it is ready, and stands open too.`,
   deck: 'Every fifth turn from the first, Fighters stand on it in the place of a card, and cost no order. Small ships come home to your hand.',
   magazine: `Between ${guns('magazine')}. Cards there are ready at once, and stop nothing of a hit.`,
-  anchor: 'The wheel costs no order and answers at once: she swings at the end of this turn, not of the next.',
+  anchor: 'The wheel costs no order, and she swings at the end of this turn, not of the next. Then the anchor is hauled in: the wheel does not answer for two turns.',
   fires: 'Once a turn, an order: she draws ahead at once, and all beside her fall back two guns. Behind her they cannot shoot.',
 }
 
@@ -33,7 +33,8 @@ const COSTS = 'An open gun costs 2 districts, on Hard a loaded one 1.'
 const LEE = 'Hides behind a Freighter on its side, and does not shoot from there.'
 export const PEOPLE = given.said
 export const WHERE = given.where.paragraphs.map(({ title, text }) => ({ title, text: text.replace('timer is 0', 'timer says now') }))
-export const LESSONS = given.lessons
+/** (A player, 2026-12-23: the first page says "no loss" on a loaded gun, and Hard lets some of it through. So it says for which of the two it holds.) */
+export const LESSONS = given.lessons.map((l, i) => (i ? l : { ...l, answer: `${l.answer} On Regular it stops the whole hit, on Hard 1 of it.` }))
 /** The road's more cards: names and texts are mine (2026-12-22) until the lead gives others; pic is its picture in ../pieces/cards.js. */
 const more = (name, tone, pic, text, goes = 'In an open gun', rest = {}) => ({ name, text, goes, tone, pic, ...rest })
 const MORE = {
@@ -63,11 +64,18 @@ export const WORDS = {
   decks: Object.fromEntries(['first', 'great', 'boats', 'anvil'].map((id, i) => [id, given.decks[i].name])),
   about: Object.fromEntries(['first', 'great', 'boats', 'anvil'].map((id, i) => [id, given.decks[i].text])),
   held: '<i>no loss</i><b>0</b>', // on a gun that stops a hit whole; the short one is for a phone. (The lead, 2026-12-22: "say it as it is, where the shot stands")
+  // on END, when the last one leaves. came: it was only on its way. (A player, 2026-12-23: "The last ones run", though a Line Boat was said to come next turn.)
+  ran: ([q]) => q && `the ${q.name}${q.came ? ', on its way here, turns back' : ' turns away'}: you win`,
   last: { astern: 'turn a side to it', sinks: 'could sink her' }, // on the last one alone: why it has not turned away
   // in a Freighter's box, before it is too late to turn. (The lead, 2026-12-22: "A hit astern costs 2 more than her two end guns suggest"; and why it shows no timer.)
   astern: '2 of them at her stern, where she has no gun', inWay: (name) => `The ${name} is in its way. When that is gone, it comes on.`,
-  through: (n) => `The Gun Barge ahead fires in ${n}: 5 districts, and no gun stops it. The wheel answers one turn late.`, // the first line of a fight on Hard
-  chained: (n) => `The chain ahead: in ${n} she comes up against it, for 3 districts. Break it, and she is through.`, tied: 'A line holds her. The wheel waits',
+  // the first line of a fight on Hard, true for her parts. (A player, 2026-12-23: "The wheel answers one turn late" stood there while they had the Anchor.)
+  through: (n, cost, anchor) => `The Gun Barge ahead fires in ${n}: ${cost} districts, and no gun stops it. ${anchor ? 'With your Anchor the wheel answers this turn' : 'The wheel answers one turn late'}.`,
+  lobs: (name, n, side, guns) => `The ${name} fires ${n ? `in ${n}` : 'now'} at ${side} guns ${guns}. No gun reaches it there.`, // the first line, beside the Gun Barge's
+  hauls: (n) => `hauling in, ${n === 1 ? '1 turn' : `${n} turns`}`, // on the wheel after an Anchor's swing (the lead's words, 2026-12-23)
+  /** Where one lies to her when her swing is done: f to her bow, l to starboard. */
+  lies: (f, l, short) => { const side = l < 0 ? 'port' : 'starboard', at = Math.abs(f) <= 2 && Math.abs(l) >= 2 ? (short ? `${side} ${3 - f}` : `at ${side} gun ${3 - f}`) : Math.abs(l) <= 1 ? (f > 0 ? (short ? 'ahead' : 'ahead of her') : short ? 'astern' : 'astern of her') : `off her ${f > 0 ? 'bow' : 'stern'}`; return short ? `then ${at}` : `next turn, ${at}` },
+  chained: (n, cost) => `The chain ahead: in ${n} she comes up against it, for ${cost} districts. Break it, and she is through.`, tied: 'A line holds her. The wheel waits',
   // why a small ship or the Winch cannot go to a foe. It: { torpedo, rams: comes on and does not shoot, has: one is there already, beside: her }
   not: {
     bombers: (it) => (it.torpedo ? 'Not at a torpedo' : it.has ? 'Bombers are on their way there' : 'A gun of hers faces it'),
@@ -82,7 +90,7 @@ export const WORDS = {
     barge: card('tug', BLUE, { text: 'Costs no order. Takes two hits for one gun, or a Freighter\'s whole blow. That gun cannot fire.' }),
     // the rules of these six changed on 2026-12-22, so that a card can be passed: README.md
     double: card('hardOver', RED, { short: 'Over', text: 'Counts 1, after a swing 2, or 4 with a Held Breath on its side. Free while the wheel is over.' }), // the lead named it, 2026-12-22: what a helmsman says when the wheel is as far as it goes
-    breath: card('heldBreath', RED, { short: 'Breath', text: 'Counts 1. Grows by 2 a turn, up to 7, if a Hard Over is on its side or Fighters fly. Stops no hit.' }),
+    breath: card('heldBreath', RED, { short: 'Breath', text: 'Counts 1, then 2 more a turn, up to 7, if a Hard Over is on its side or Fighters fly. Stops no hit.' /* (A player, 2026-12-23: "Grows by 2 a turn" was read as 3 at its first shot, and it is 1.) */ }),
     lamp: card('rollCall', GOLD, { short: 'Calls', text: 'Counts 2 for each small ship out. Calls all back free, lost or not. Once a fight. Free if one is away.' }), // the lead's card, 2026-12-22: "every small ship that is out or was lost this fight comes back to your hand"
     grudge: card('grit', RED, { text: 'Counts 1 for each card knocked out this fight, up to 5, and 2 more for each Trapdoor.' }), trap: card('trapdoor', VIOLET, { short: 'Trap', text: 'Counts 0. Whoever knocks it out is hit for 5. Costs no order in a gun a foe stands before.' }),
     fighters: card('fighters', BLUE, { text: "Take a foe's next shot, or a torpedo of theirs. After a loss, the next cost 2 orders." }), bombers: card('bombers', BLUE, { goes: 'On one no gun faces', text: 'Next turn, hit a foe no gun faces for 4, and 2 more for each other small ship out. Come home.' }), tow: card('winch', VIOLET, { goes: 'Along her side', text: 'Costs no order. Pull a foe beside you one or two guns along, either way.' }),
@@ -94,7 +102,7 @@ export const WORDS = {
     shell: ['Counts 1.', 'Counts 1, and 1 more for each Charge beside it.'],
     shutter: ['Takes two hits.', 'Takes two whole shots.'],
     double: ['with a Held Breath on its side.', 'with a Held Breath on its side, until it fires.'],
-    breath: ['Grows by 2 a turn,', 'Grows by 2 a turn, the first too,'],
+    breath: ['Counts 1, then', 'Counts 1 when laid, then'],
     lamp: [' Once a fight.', ' As often as it is laid.'],
     grudge: ['knocked out this fight, up to 5,', 'knocked out and each district lost,'],
     trap: ['is hit for 5.', 'is hit for 5, and the foe nearest them.'],
@@ -118,6 +126,7 @@ export const WORDS = {
     // The two that have to be answered two turns early, on Hard only. (Asked for by the lead on 2026-12-22; the names and texts are mine until the lead gives others.)
     laden: foe('freighter', { name: 'Laden Freighter', who: 'Hauls cut ice for the harbor. If she goes, that work goes.', text: 'A Freighter with its holds full: it hits each gun for 3, on Hard a loaded one for 2. If it meets your bow, it glances off, 1 smaller, and comes again.' }),
     gunbarge: { name: 'Gun Barge', who: 'The harbor\'s one ice gun, on a barge.', text: 'Keeps ahead of her, where she has no gun. From there its shot costs 5 districts, and no gun stops it. After a swing it lies beside her for one turn.', piece: 'depot' },
+    powder: { name: 'Powder Boat', who: 'Opens ice with charges, a hundred yards at a time. Knows to the yard how far one carries.', text: `Its first charge comes from off her bow or her stern, where no gun reaches it, and hits the two guns nearest to it. Then it comes beside her. ${COSTS}`, piece: 'minelayer' },
     tug: { name: 'Harbor Tug', who: 'Has brought her in for thirty winters. Today it holds her.', text: 'Makes a line fast to her on the side you load less. While the line holds, the wheel does not answer. It has no gun.', piece: 'tug' },
     chain: { name: 'The Chain', who: 'Closes the mouth at night. The Harbormaster had it drawn at noon.', text: 'Lies across the mouth ahead of her. Coming up against it costs 3 districts, and then it is 2 smaller. After a swing it lies beside her for one turn. When it breaks she is through, and the others let her go.', piece: 'depot' },
     torpedo: { name: given.things['their torpedo'].name, who: given.things['their torpedo'].who, text: given.things['their torpedo'].text.replace('Runs 2 spaces a turn and hits', 'Reaches her at the end of next turn and hits').replace('Any shot stops it.', `Any shot stops it. ${COSTS}`), piece: 'torpedo' },

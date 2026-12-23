@@ -48,11 +48,12 @@ function marks(t, future) {
   }
   const falls = new Set(Object.values(t.sides).flatMap((q) => q.shot?.gone ?? []))
   const bombs = strikes(t, future); for (const q of now.foes) foe(t, q, falls.has(q.id), bombs[q.id])
-  apart(t)
   for (const q of now.small) if (q.mine && q.kind === 'barge') t.tag(sc.flat(q.at), 6, q.hull, `keeps ${from(now.me, q.at)[1] < 0 ? 'port' : ''}`)
   for (const q of now.small) if (q.mine && q.hits) t.tag(sc.flat(q.at), 6, q.hits, 'keeps')
   runs(t, future)
   coming(t, future)
+  first(t, future)
+  apart(t)
 }
 
 /** The card a key lays, by its name. */
@@ -105,15 +106,38 @@ function foe(t, q, falls, bombs) {
 function apart(t) {
   const put = []
   for (const e of t.root.querySelectorAll('.tag.needs:not(.comes)')) {
-    const { left, right, top, height } = e.getBoundingClientRect(), on = (x, y) => put.filter((q) => q.left < right + x && left + x < q.right && Math.abs(q.top - top - y) < height)
+    const { left, right, top, bottom, height } = e.getBoundingClientRect(), on = (x, y) => put.filter((q) => q.left < right + x && left + x < q.right && Math.abs(q.top - top - y) < height)
     const aside = on(0, 0).flatMap((q) => [q.right - left + 2, q.left - right - 2]).filter((x) => Math.abs(x) < 0.6 * (right - left)).sort((a, b) => Math.abs(a) - Math.abs(b)), [x, y] = [[0, 0], ...aside.map((x) => [x, 0]), ...[-1, 1, -2, 2].map((k) => [0, k * (height + 2)])].find((d) => !on(...d).length) ?? [0, 0]
     if (x) e.style.marginLeft = `${x}px`; if (y) e.style.marginTop = `${y}px`
-    put.push({ left: left + x, right: right + x, top: top + y })
+    put.push({ left: left + x, right: right + x, top: top + y, bottom: bottom + y })
   }
+  // The mark of one that lies off her bow or quarter keeps clear of the number of that side, which is a button. (The Powder Boat on a phone, 2026-12-23.)
+  const sides = [...t.root.querySelectorAll('.tag.side')].map((e) => e.getBoundingClientRect())
+  for (const e of t.root.querySelectorAll('.tag.needs:not(.comes)')) { const r = e.getBoundingClientRect(), q = sides.find((q) => q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom); if (q) { const y = r.top + r.height / 2 > q.top + q.height / 2 ? q.bottom - r.top + 2 : q.top - r.bottom - 2; e.style.marginTop = `${(parseFloat(e.style.marginTop) || 0) + y}px`; const p = put.find((o) => Math.abs(o.left - r.left) < 1 && Math.abs(o.top - r.top) < 1); if (p) { p.top += y; p.bottom += y } } }
+  put.push(...sides)
+  // Who is only coming gives way to who is there: a line up or down, or aside, or without its words; `before she swings` is left out where there is no room. (A player, 2026-12-23, with four or five on the board.)
+  const box = (e) => { const all = [...e.children].map((c) => c.getBoundingClientRect()).filter((r) => r.width); return all.length ? all : [e.getBoundingClientRect()] }
+  for (const e of t.root.querySelectorAll('.tag.when,.tag.needs.comes,.tag.first')) {
+    const free = (rs, x, y) => rs.every((r) => put.every((q) => q.left > r.right + x - 1 || r.left + x > q.right - 1 || q.top > r.bottom + y - 1 || r.top + y > q.bottom - 1))
+    const all = box(e), h = Math.max(...all.map((r) => r.height)) + 1, w = all[0].width + 2, ways = [[0, 0], [0, -h], [0, h], [w, 0], [-w, 0], [0, -2 * h], [0, 2 * h]]
+    let way = ways.find(([x, y]) => free(all, x, y)), rs = all
+    if (!way && e.matches('.first')) { e.remove(); continue }
+    if (!way && e.matches('.when')) way = [0, 0]
+    if (!way) { e.querySelector('span')?.remove(); e.classList.remove('left'); e.classList.add('mute'); rs = box(e); way = ways.find(([x, y]) => free(rs, x, y)) ?? [0, 0] }
+    const [x, y] = way; if (x) e.style.marginLeft = `${x}px`; if (y) e.style.marginTop = `${y}px`
+    put.push(...rs.map((r) => ({ left: r.left + x, right: r.right + x, top: r.top + y, bottom: r.bottom + y })))
+  }
+}
+/** In a turn at whose end she swings: where each of them will be to her when that is done. Its place on the ice stays where it is.
+ *  (A player, 2026-12-23, thought she swings and then they move. "before she swings" was true, and they loaded the wrong side because of it. The lead: "say what they need: where it will be to HER when the swing is done".) */
+const swung = (t, a) => (a && a.after.me.face !== t.seen.me.face ? (q) => WORDS.lies(...from(a.after.me, q.at), t.root.classList.contains('phone')) : null)
+function first(t, future) {
+  const a = future.turns[0], lies = swung(t, a), here = new Set(t.seen.foes.map((q) => q.id)); if (!lies) return
+  for (const q of a.after.foes) if (here.has(q.id)) t.tag(t.scene.flat(q.at), 0, lies(q), 'first')
 }
 /** Who comes at the end of this turn and of the next, where they will be. */
 function coming(t, future) {
-  const sc = t.scene, me = t.seen.me, here = new Set(t.seen.foes.map((q) => q.id)), all = []
+  const sc = t.scene, me = t.seen.me, here = new Set(t.seen.foes.map((q) => q.id)), all = [], lies = swung(t, future.turns[0])
   future.turns.forEach((turn, i) => { for (const q of turn.after.foes) if (!here.has(q.id)) { here.add(q.id); all.push({ q, i }) } })
   // its words stand where nothing else does: to the right of it, or to the left, or not at all; the number in its dashed ring stays. A foe's own number hangs over the space behind it, so that one is full too.
   // One that comes where somebody stands now has its ring beside the space: the second of two Freighters is what the first is held for. (2026-12-22: its ring lay on the number of the first, and two turns ahead it was not shown.)
@@ -121,7 +145,7 @@ function coming(t, future) {
   const full = new Set([...stand, ...all.map(({ q }) => q.at), ...(future.turns[0]?.shots.filter((s) => !s.mine).flatMap((s) => s.lines.flatMap((l) => l.cells)) ?? []), ...[-1, 1].flatMap((l) => [-3, -4, -5].flatMap((f) => [2, 3].map((k) => by(me, f, l * k))))].map(String))
   for (const { q, i } of all) {
     const [f, l] = from(me, q.at), beside = (k) => (t.root.classList.contains('phone') ? [1, 2, 3, 4] : [1, 2]).map((n) => String(by(me, f + k * n, l))), k = [1, -1].find((k) => !beside(k).some((c) => full.has(c))); off = stand.includes(String(q.at)) ? (k ?? 1) * (t.root.classList.contains('phone') ? 1.9 : 1.2) : 0; if (k) for (const c of beside(k)) full.add(c)
-    t.outline(sc.low, q.cells, '#5f9dff', i ? 0.45 : 0.9, { w: 2, dash: 7 }); t.tag(sc.flat(off ? by(me, f + off, l) : q.at), 0, `<b>${q.hull}</b>${k ? `<span>${kinds[q.kind].name}, ${i ? 'the turn after' : 'next turn'}${q.quiet && !t.root.classList.contains('phone') ? ',<br>where you load less' : ''}</span>` : ''}`, `needs comes${i ? ' two' : ''}${k === -1 ? ' left' : k ? '' : ' mute'}`)
+    t.outline(sc.low, q.cells, '#5f9dff', i ? 0.45 : 0.9, { w: 2, dash: 7 }); t.tag(sc.flat(off ? by(me, f + off, l) : q.at), 0, `<b>${q.hull}</b>${k ? `<span>${kinds[q.kind].name}, ${i ? 'the turn after' : lies ? lies(q) : 'next turn'}${q.quiet && !t.root.classList.contains('phone') ? ',<br>where you load less' : ''}</span>` : ''}`, `needs comes${i ? ' two' : ''}${k === -1 ? ' left' : k ? '' : ' mute'}`)
   }
 }
 
