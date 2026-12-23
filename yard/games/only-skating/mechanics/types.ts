@@ -292,15 +292,19 @@ export type SpotPay = { readonly for?: Kind } & (
  * fight is over with it. `thing`: what moves on the stage as this is done, where it isn't the row's, or where a step moves
  * something whole (one bell of three, the tram); it goes to `foe` where it is a thing that comes to somebody. `later`: the
  * button says it, and the place does it as her turn ends (`SpotRow.turnEnds`), so a landing in the middle of a turn does not;
- * `takes`: what it takes off one of them then, after the landing has.
+ * `takes`: what it takes off one of them then, after the landing has. `goes`: the one who is gone with it, whatever health
+ * the landing leaves him.
  */
-export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly thing?: string; readonly foe?: number; readonly later?: true; readonly takes?: { readonly foe: number; readonly n: number }; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[] };
+export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly thing?: string; readonly foe?: number; readonly goes?: number; readonly later?: true; readonly takes?: { readonly foe: number; readonly n: number }; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[] };
 
 /**
  * Where a spot's trick stands in a fight: open until it is done or can't be any more; the row's own count and list
  * (steps left, which shelves are down); what it has paid the run so far, in coin's worth (the test player's).
  */
 export type SpotNow = { readonly key: string; state: "open" | "done" | "gone"; n: number; on: number[]; won: number };
+
+/** Those who step in together, by name with how many. */
+export type Lot = readonly { readonly name: string; readonly n: number }[];
 
 /** The trick as a screen reads it, its sentence and its exact rule at the run's difficulty: how far along each thing on the stage is as the page rests, 0 to 1, by its name there, and what stands now in a few words, or null. */
 export type SpotTrickView = {
@@ -328,7 +332,7 @@ export type SpotSign = { readonly foe: number; readonly does: "plate"; readonly 
  * for nothing as the line stands; the kind of trick or the card it is about; what it goes by, and what a landing now would bring,
  * a sentence each.
  */
-export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame" | "fee" | "hush" | "heckle"; readonly n: number; readonly kind?: Kind; readonly card?: number; readonly asks: string; readonly says: string };
+export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame" | "fee" | "hush" | "heckle" | "grab"; readonly n: number; readonly kind?: Kind; readonly card?: number; readonly asks: string; readonly says: string };
 
 /** What the line's `spotDone` carries: what the trick pays, and what moves on the stage as it is done. */
 export type SpotDone = { readonly pays: readonly SpotPay[]; readonly thing: string };
@@ -833,7 +837,9 @@ export type LineView = {
   /** What the Management's foes standing now do to her (`line/habits.ts`). */
   readonly management: ManagementView;
   /** Who steps in once the room is cleared, by name with how many: a landing carries nothing on to them. Empty with nobody left to come. */
-  readonly next: readonly { readonly name: string; readonly n: number }[];
+  readonly next: Lot;
+  /** Each lot that comes after those, in order, once the one before it is cleared. */
+  readonly nextThen: readonly Lot[];
   /** What they hit for between them on the first turn they do anything, all told; null with nobody to come, or where it goes by who stands. */
   readonly nextHits: number | null;
   /** What they hit her for as they step in, all told, while they sit that turn out; 0 for none. */
