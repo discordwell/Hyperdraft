@@ -25,7 +25,7 @@ describe("a landing's button", () => {
           const s = landSizes(wide, n, from, to, null, phone);
           const at = `${n} on ${from}, ${wide} wide`;
           expect(s.deals * written(n, phone) + (s.word ? (phone ? 12 : 16) * 2.6 : 0), at).toBeLessThanOrEqual(wide - 8);
-          const leaves = (s.before ? digits(from) + digits(to) + 1.5 : digits(to) + 1.5) * s.leaves + (phone ? 13 : 19);
+          const leaves = (s.before ? digits(from) + digits(to) + 1.5 : digits(to) + 1.5) * s.leaves + (s.heart ? (phone ? 13 : 19) : 0);
           expect(leaves, at).toBeLessThanOrEqual(wide - 6);
           // A sign wide enough for two rows has the two beside each other in the first.
           if (!phone && wide >= 180) expect(leaves + s.deals * written(n, phone) + (s.word ? 16 * 2.6 : 0), at).toBeLessThanOrEqual(wide - 8);
@@ -34,9 +34,15 @@ describe("a landing's button", () => {
   });
 
   it("is as big as it ever was while its numbers are small", () => {
-    expect(landSizes(204, 38, 36, 0, null, false)).toEqual({ deals: 26, word: true, leaves: 16, before: true });
+    expect(landSizes(204, 38, 36, 0, null, false)).toEqual({ deals: 26, word: true, leaves: 16, before: true, heart: true });
     expect(landSizes(110, 38, 36, 0, null, false)).toMatchObject({ deals: 26, word: true, leaves: 16 });
-    expect(landSizes(92, 38, 36, 0, null, true)).toEqual({ deals: 15, word: true, leaves: 11, before: true });
+    expect(landSizes(92, 38, 36, 0, null, true)).toEqual({ deals: 15, word: true, leaves: 11, before: true, heart: true });
+  });
+
+  // Regression (2026-12-23, a player at Lord Alabaster, 900 and up again with 1300): the sign said a heart and "→ 0".
+  it("says the health he has before the arrow, and leaves the heart out where there is no room for both", () => {
+    expect(landSizes(151, 2373, 900, 0, 1300, false, 1)).toMatchObject({ before: true, heart: false });
+    expect(landSizes(110, 40, 18, 0, null, false, 1)).toMatchObject({ before: true, heart: false });
   });
 });
 
