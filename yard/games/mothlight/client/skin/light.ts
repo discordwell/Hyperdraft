@@ -131,8 +131,10 @@ export const say = {
   kept: "lantern:kept", spent: "lantern:out", lost: "sky:dark", beacon: "sky:beacon", given: "sky:beacon:given",
   /** A foe goes down with the blow just struck (fell.ts). */
   fells: "fells",
-  /** A blow lands: what goes through, what a shield takes of it, and the share of all the health of whom it strikes that is. */
-  struck: (through: number, held: number, share: number) => `struck:${through}:${held}:${share.toFixed(3)}`,
+  /** A blow lands: what goes through, what a shield takes of it, the share of all the health of whom it strikes that is, and how heavy it is (heft.ts). */
+  struck: (through: number, held: number, share: number, heft: number) => `struck:${through}:${held}:${share.toFixed(3)}:${heft.toFixed(2)}`,
+  /** A blow is drawn back for: how heavy the heaviest of it is, and whether the one who strikes goes there for it. */
+  aims: (heft: number, goes: boolean) => `aims:${heft.toFixed(2)}:${goes ? "goes" : "stays"}`,
   /** Health goes with no blow: Bleeding, or a price. */
   bleeds: (n: number) => `bleeds:${n}`,
   /** The sea falls quiet before the blow this move ends in. */
@@ -142,7 +144,12 @@ export const say = {
 } as const;
 
 /** What `say.struck` said; null for another move. */
-export function struckOf(move: string): { readonly through: number; readonly held: number; readonly share: number } | null {
-  const m = /^struck:(\d+):(\d+):([\d.]+)$/.exec(move);
-  return m === null ? null : { through: Number(m[1]), held: Number(m[2]), share: Number(m[3]) };
+export function struckOf(move: string): { readonly through: number; readonly held: number; readonly share: number; readonly heft: number } | null {
+  const m = /^struck:(\d+):(\d+):([\d.]+):([\d.]+)$/.exec(move);
+  return m === null ? null : { through: Number(m[1]), held: Number(m[2]), share: Number(m[3]), heft: Number(m[4]) };
+}
+/** What `say.aims` said; null for another move. */
+export function aimsOf(move: string): { readonly heft: number; readonly goes: boolean } | null {
+  const m = /^aims:([\d.]+):(goes|stays)$/.exec(move);
+  return m === null ? null : { heft: Number(m[1]), goes: m[2] === "goes" };
 }

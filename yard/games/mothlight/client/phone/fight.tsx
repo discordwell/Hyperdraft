@@ -21,7 +21,7 @@ import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
 import { Lights, SINKS, Swell } from "../afloat.tsx";
 import { Burnt } from "../burnt.tsx";
 import { paceOf } from "../pace.ts";
-import { Played, standsOf } from "../flight.tsx";
+import { Played, clearOf, standsOf } from "../flight.tsx";
 import { Rises } from "../rises.tsx";
 import { HandFull, LostCard, OnOne, lostToDark } from "../lantern.tsx";
 import type { Outcome } from "../outcome.tsx";
@@ -213,7 +213,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
           })}
           {lost && <LostCard rect={slots.at(-1)!} over={slots.length} small />}
         </div>
-        <Played played={m.played} small stands={stands} lamp={lamp} pace={paceOf(m)} />
+        <Played played={m.played} small stands={stands} lamp={lamp} clear={clearOf(pip, l.figures.slice(1))} pace={paceOf(m)} />
         <Rises played={m.played} replays={m.shown !== m.obs} stands={stands} pace={paceOf(m)} />
         <Burnt uids={m.burnt} o={o} x={l.boat.w + 4} y={l.bandTop - 46} small />
         <HandFull hand={hand.hand.length} x={(pip.plate.x + pip.plate.w + (l.figures[1]?.plate.x ?? l.stage.w / 2)) / 2} y={l.hand.y - 3} small />

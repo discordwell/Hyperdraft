@@ -28,6 +28,9 @@ function wings(s: Synth, at: number, beats: number, gap: number, freq: number, p
 /** A blow: what it is made of lifted out of the low end that they all share. */
 const blow = (ms: number, level: number, variants: number, draw: (s: Synth) => void): AudioSound => fx("effects", ms, level, variants, draw, 7);
 
+/** How long a heavy blow is heard to come before it lands, in ms. */
+export const COMING = 300;
+
 export const BLOWS = {
   // The first ten cards: a beam of light, a tap of glass where it lands.
   "blow.first": blow(420, -1, 3, (s) => {
@@ -97,6 +100,21 @@ export const BLOWS = {
       thud(d, 0.02, 82, 0.8, 0.7);
       d.burst({ at: 0, dur: 0.6, type: "bandpass", freq: 760, to: 300, q: 0.6, attack: 0.003, peak: 3.2 });
       slosh(d, 0.1, 1.3, 850, 260, 0.5, 8);
+    }),
+  ),
+  // A heavy one is heard to come: air drawn in, thinner and faster, and cut off by the blow.
+  "blow.comes": blow(320, -5, 2, (s) => {
+    s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 210, to: 1500, q: 0.8, attack: 0.285, peak: 1.5 });
+    s.burst({ at: 0.1, dur: 0.2, type: "bandpass", freq: 900, to: 3000, q: 1.1, attack: 0.19, peak: 0.55 });
+    s.tone({ type: "sine", freq: 64, to: 150, at: 0.02, dur: 0.28, attack: 0.24, peak: 0.3 });
+  }),
+  // And after it the sea it threw up comes down again, and the ground of it rolls away.
+  "blow.falls": blow(2300, -8, 2, (s) =>
+    room(s, 1.5, 1300, -7, (d) => {
+      d.burst({ at: 0, dur: 1.5, type: "lowpass", freq: 260, to: 70, q: 0.7, attack: 0.05, peak: 0.9 });
+      slosh(d, 0.12, 1.1, 1500, 300, 0.8, 7);
+      slosh(d, 0.42, 1.2, 900, 220, 0.55, 5);
+      for (let i = 0; i < 9; i++) bubble(d, 0.35 + i * d.between(0.06, 0.13), d.between(320, 1000), 0.12 * 0.9 ** i);
     }),
   ),
   // A foe's Block takes it.
