@@ -58,6 +58,8 @@ declare module "*/shadow/rules.mjs" {
   /** Who comes in a fight: [after which turn, who, ...]. */
   export const FOES_OF: Readonly<Record<string, readonly (readonly [number, string, ...unknown[]])[]>>;
   export const ROAD: { readonly trades: readonly string[]; readonly cards: Readonly<Record<string, readonly [number, Rarity]>>; readonly drilled: Readonly<Record<string, string>>; readonly parts: Readonly<Record<string, string>>; readonly ways: readonly string[]; readonly lineups: readonly { readonly id: string; readonly name: string }[] };
+  /** Who sits in the other chair, by fight; nobody in a short one. */
+  export const CAPTAIN_OF: Readonly<Record<string, object | undefined>>;
   export function start(seed: number, fight: string, hard: Hard, more?: object): Fight;
   export function see(s: Fight): { readonly turn: number; readonly me: { readonly hull: number } };
 }
@@ -66,6 +68,12 @@ declare module "*/players/who.mjs" {
   import type { Fight } from "*/run/road.mjs";
   /** The keys of a whole turn, without `end`. */
   export function player(who: string, how?: object): (s: Fight) => readonly string[];
+}
+
+declare module "*/players/captain.mjs" {
+  import type { Fight } from "*/run/road.mjs";
+  /** What is said next in a match: his orders, or her whole turn with `end`. */
+  export function says(rules: unknown, s: Fight, hows?: object): readonly string[];
 }
 
 declare module "*/run/sailor.mjs" {

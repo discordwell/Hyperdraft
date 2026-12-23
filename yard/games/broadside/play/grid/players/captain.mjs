@@ -11,9 +11,13 @@ export function captain(...of) { const it = captaining(...of); for (;;) { const 
 /** The one in her chair: she has seen his open orders and does not know his swing. */
 export function* answering(state, temper = PLAIN, how = HARD) { return (yield* thinking(M, state, weights(temper), how, false)).keys }
 export function answer(...of) { const it = answering(...of); for (;;) { const r = it.next(); if (r.done) return r.value } }
-/** A whole turn of a match through the door of the rules, both chairs: his orders, her answer, End turn. Gives the state after it. how: how far she looks, and his: how far he does. */
-export function* turning(rules, s, { temper = PLAIN, how = HARD, his = how } = {}) {
-  if (s.waits) s = rules.step(s, `his:${(yield* captaining(rules.veiled(rules.turned(s)), s.captain.temper, his)).join(';')}`).state
-  for (const k of [...(yield* answering(rules.veiled(s), temper, how)), 'end']) if (!rules.over(s)) s = rules.step(s, k).state
+/** What is said next in a match, as keys for the door of the rules: his orders while it waits for them, else her turn up to End turn. how: how far she looks, and his: how far he does. */
+export function* saying(rules, s, { temper = PLAIN, how = HARD, his = { ...HARD, far: s.captain.far ?? HARD.far } } = {}) {
+  return s.waits ? [`his:${(yield* captaining(rules.veiled(rules.turned(s)), s.captain.temper, his)).join(';')}`] : [...(yield* answering(rules.veiled(s), temper, how)), 'end']
+}
+export function says(...of) { const it = saying(...of); for (;;) { const r = it.next(); if (r.done) return r.value } }
+/** A whole turn, both chairs: the state after it. */
+export function* turning(rules, s, hows) {
+  do { for (const k of yield* saying(rules, s, hows)) if (!rules.over(s)) s = rules.step(s, k).state } while (!s.waits && !rules.over(s))
   return s
 }

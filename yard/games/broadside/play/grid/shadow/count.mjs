@@ -17,7 +17,7 @@ import { G } from '../players/game.mjs'
 import { player } from '../players/who.mjs'
 import { answers, pool } from '../players/pool.mjs'
 import { census } from '../players/pairs.mjs'
-import { answer, captain } from '../players/captain.mjs'
+import { answer, captain, says } from '../players/captain.mjs'
 
 const LONG = 25 // turns after which a fight has stalled
 const { CARDS, FOES } = G, base = (id) => CARDS[id]?.of ?? id
@@ -54,6 +54,11 @@ export function fight(s, who, how, tell = null) {
   }
   return { won: s.over === 'won', stalled: !s.over, before, left: s.over === 'won' ? s.lights : 0, turns, went, laid, did, lost, acts, still, ms, longest, most, first, state: s }
 }
+/** A match of a run to its end, both chairs by captain.mjs. */
+function bout(s) {
+  const before = s.lights, begun = performance.now(); while (!R.over(s) && s.turn < 2 * LONG) for (const k of says(R, s)) if (!R.over(s)) s = R.step(s, k).state
+  const how = R.over(s), ms = performance.now() - begun; return { won: how === 'won', away: how === 'away', stalled: !how, before, left: how === 'lost' || !how ? 0 : s.lights, turns: s.turn - 1, went: {}, laid: {}, did: {}, lost: {}, acts: [], still: 0, ms, longest: 0, most: 0, first: 0, state: s }
+}
 const slim = ({ state, ...r }) => r
 
 const JOBS = {
@@ -70,7 +75,7 @@ const JOBS = {
   },
   run({ who, how, plan, seed, acts = 3 }) {
     const W = road(R), sails = sailor(W, R, plan), stops = []; let s = W.start(seed)
-    while (!s.end && s.act < acts) { if (s.place !== 'fight') { s = sails(s); continue } const { at, fighting, hull } = s, act = s.act + 1, { kind } = W.stopAt(s), f = fight(s.fight, who, how); stops.push({ act, at, kind, id: fighting, had: hull, deck: s.deck.length, parts: s.parts.length, ...slim(f) }); if (f.stalled) { return { seed, plan, end: 'stalled', stops } } s = W.stands(s, f.state, true) }
+    while (!s.end && s.act < acts) { if (s.place !== 'fight') { s = sails(s); continue } const { at, fighting, hull } = s, act = s.act + 1, { kind } = W.stopAt(s), f = s.fight.captain ? bout(s.fight) : fight(s.fight, who, how); stops.push({ act, at, kind, id: fighting, had: hull, deck: s.deck.length, parts: s.parts.length, ...slim(f) }); if (f.stalled) { return { seed, plan, end: 'stalled', stops } } s = W.stands(s, f.state, true) }
     return { seed, plan, end: s.end ?? 'won', act: s.act + 1, left: s.hull, deck: s.deck, parts: s.parts, stops }
   },
 }
@@ -86,7 +91,7 @@ const row = (l) => `costs ${f1(mean(l.map(cost))).padStart(4)}, lost ${String(pc
 if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
   const [what, ...words] = process.argv.slice(2), hows = words.filter((q) => q[0] === '[').map((q) => JSON.parse(q))[0], rest = words.filter((q) => q[0] !== '['), o = { who: 'looks', seeds: what === 'cards' ? 6 : 8, time: 55, from: 1, cores: 4, copies: 2, plan: 'any', by: '1,2,4', ...Object.fromEntries(rest.map((q) => [q.slice(0, q.indexOf('=')), q.slice(q.indexOf('=') + 1)])) }, list = (q) => (q ?? '').split(',').filter(Boolean), how = o.how ? JSON.parse(o.how) : {}
   const all = R.ROAD.lineups.map((l) => l.id), wants = list(o.fight), of = (act) => Object.values(R.ROAD.acts[Math.min(act, R.ROAD.acts.length) - 1])
-  const fights = wants.length ? all.filter((id) => wants.some((w) => id === w || id.endsWith(`.${w}`))) : [...new Set(of(+(o.act ?? 1)).flat(9).map((q) => q.id ?? q))]
+  const fights = wants.length ? all.filter((id) => wants.some((w) => id === w || id.endsWith(`.${w}`))) : [...new Set(of(+(o.act ?? 1)).flat(9).map((q) => q.id ?? q))].filter((id) => !R.CAPTAIN_OF[id] === (what !== 'match'))
   if (!fights.length && what !== 'match') { console.log(`no fight ${wants.join(', ')}: ${all.map((id) => id.replace('road.', '')).join(', ')}`); process.exit(1) }
   let first = [...(R.DECKS[o.deck ?? 'first'] ?? Object.values(R.DECKS)[0])]; for (const id of list(o.less)) first.splice(first.indexOf(id), 1); first.push(...list(o.add))
   const seeds = Array.from({ length: +o.seeds }, (_, i) => +o.from + i), t0 = Date.now()
