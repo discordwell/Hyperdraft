@@ -434,6 +434,10 @@
 /* While your own card is held the cards to pick from stay over the river: what you hold, and where it could be set, stay free. */
 .yg-tray[data-held] { top: 0; max-height: calc(var(--yg-room) - 16px); transform: translate(-50%, 8px); }
 .yg-tray[data-clear] { top: var(--yg-from); max-height: calc(var(--yg-room) - 16px); transform: translate(-50%, 8px); }
+.yg-tray[data-few] { width: fit-content; min-width: 428px; }
+.yg-tray[data-few] .yg-tray-head { flex-wrap: wrap; width: 0; min-width: 100%; }
+.yg-tray[data-few] :is(.yg-tray-cards, .yg-tray-cards section > div) { justify-content: center; }
+.yg-tray[data-beside] { left: auto; right: 12px; top: 8px; max-width: 428px; max-height: calc(100% - 8px - 150 * var(--s)); transform: none; }
 .yg-tray[data-aside] { top: 0; max-height: none; transform: translate(-50%, 8px); }
 .yg-tray[data-aside] .yg-tray-cards { display: none; }
 .yg-tray-head { display: flex; align-items: center; gap: 12px; }
@@ -450,7 +454,7 @@
 .yg-pick .yg-face { box-shadow: 0 0 0 3px var(--yg-gold), 0 4px 0 3px var(--front); }
 .yg-pick:hover .yg-face, .yg-pick[data-aimed] .yg-face { box-shadow: 0 0 0 5px #ffe08a, 0 4px 0 5px var(--front); }
 .yg-pick .yg-answer-name { margin-top: 9px; padding: 0; background: none; color: inherit; font-size: 14px; }
-.yg-asks { position: absolute; left: 50%; bottom: calc(224 * var(--s)); z-index: 17; display: flex; align-items: center; gap: .7em; transform: translateX(-50%); white-space: nowrap; }
+.yg-asks { position: absolute; left: 50%; top: var(--yg-river); z-index: 17; display: flex; align-items: center; gap: .7em; transform: translate(-50%, -50%); white-space: nowrap; } /* on the river, where nobody stands */
 
 /* ---- their cards nobody has seen */
 .yg-unknown { display: flex; flex-wrap: wrap; gap: 18px 40px; width: min(1180px, calc(100vw - 60px)); } @media (max-width: 700px) { .t-table .yg-unknown { gap: 14px; width: 100%; } .t-table .yg-unknown figure { width: 98px; } }
@@ -548,7 +552,7 @@
 .yg[data-phone] .yg-hand .t-hand-card { top: 10px; }
 .yg[data-phone] .yg-pick { width: 92px; }
 /* Over your hand, or over your monsters when a card of the hand is asked for. */
-.yg[data-phone] .yg-asks { bottom: 14px; flex-wrap: wrap; gap: .2em .5em; font-size: 15px; justify-content: center; width: calc(100% - 16px); white-space: normal; text-align: center; }
+.yg[data-phone] .yg-asks { top: auto; bottom: 14px; transform: translateX(-50%); flex-wrap: wrap; gap: .2em .5em; font-size: 15px; justify-content: center; width: calc(100% - 16px); white-space: normal; text-align: center; }
 .yg[data-phone] .yg-asks[data-hand-asked] { bottom: calc(100% - var(--yg-line) + 8px); }
 /* It ends above Undo and the button that says yes. */
 .yg[data-phone] .yg-tray { top: 0; width: calc(100% - 12px); max-height: calc(var(--yg-room) - 16px); padding: 12px; transform: translate(-50%, 6px); }

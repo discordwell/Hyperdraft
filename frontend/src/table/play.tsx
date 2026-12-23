@@ -828,6 +828,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const out = !was.hand || dataset(target, 'hand') === null; // else it slid along the hand, and was let go in it
       const early = s.table.page!.turn === 'you' && !s.table.lookingBack && (!s.table.yours || s.sent);
       if (was.slid && out && early && was.id !== null) note(NOT_YET, POINTER);
+      // A card of the hand that is an answer is pulled as every card is: let go outside, it is pointed out as if it had been pressed.
+      const pulled = was.slid && was.hand && out && !early && !s.hold && was.id !== null && s.asked.spots.has(thing(was.id)) ? el(thing(was.id)) : null;
+      if (pulled) return tap(pulled, was.x, was.y, was.touch, was.at);
       if (was.slid && (out || (early && !was.touch))) return;
       tap(target, e.clientX, e.clientY, was.touch, was.at);
     };
