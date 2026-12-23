@@ -5,6 +5,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Act, At, Part } from "./acts.ts";
+import { stillOf } from "../../../../packages/shell/src/art/coming.ts";
+import { usePainting } from "../book/Painting.tsx";
+import { soon } from "../stage/ahead.ts";
 import { ACTS, lasts } from "./acts.ts";
 import { usePace } from "./goes.tsx";
 import { SHAPES } from "./pictures.ts";
@@ -47,7 +50,9 @@ const left = (act: Act, h: number): string => cutTo(h, [[0, 0], [W, 0], [W, h], 
 
 /** One picture: in pieces for as long as it is at it, and whole from then on. */
 function Once(props: { readonly url: string; readonly act: Act; readonly w: number; readonly h: number }): ReactNode {
-  const { url, act, w, h } = props, pace = usePace(), [on, setOn] = useState(false), [over, setOver] = useState(pace === 0);
+  const { url, act, w, h } = props, pace = usePace(), [on, setOn] = useState(false), here = usePainting(url, { fit: "fill" });
+  // One whose small copy stood there first has been seen as it ends, and lies still.
+  const [over, setOver] = useState(pace === 0 || (here.coming && stillOf(url, 0) !== null));
   useEffect(() => {
     let gone = false;
     const img = new Image();
@@ -60,7 +65,7 @@ function Once(props: { readonly url: string; readonly act: Act; readonly w: numb
     const t = setTimeout(() => setOver(true), lasts(act) * pace + 60);
     return () => clearTimeout(t);
   }, [on, over]);
-  if (over) return <img src={url} alt="" draggable={false} />;
+  if (over) return <img ref={here.ref} src={here.src} alt="" draggable={false} onLoad={here.onLoad} onError={here.onError} style={here.style} />;
   return (
     <Playing.Provider value={{ url, h, u: w / W, pace, on }}>
       <Piece part={act.all ?? {}}>
@@ -89,7 +94,7 @@ export function Acted(props: { readonly of: string; readonly url: string; readon
     const t = setTimeout(() => setWas(null), PASSES.ms * pace);
     return () => clearTimeout(t);
   }, [was]);
-  useEffect(() => { if (next !== undefined) new Image().src = next; }, [next]);
+  useEffect(() => soon([next]), [next]);
   const act = ACTS[of], same = act?.same === true, how = (name: string): CSSProperties => (was === null || pace === 0 ? {} : { animation: `${name} ${(same ? PASSES.same : PASSES.ms) * pace}ms ${same ? "linear" : "cubic-bezier(.45,.05,.3,1)"} both` });
   return (
     <div className="m-acted" data-of={of}>

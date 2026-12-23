@@ -239,7 +239,7 @@ function FaceTap(props: { readonly card: CardFaceView; readonly uid: number; rea
     <UiButton control={`face-${props.uid}`} label={props.label} tip={tip} attrs={{ "data-card-uid": String(props.uid), "data-card-zone": props.zone }} onClick={props.open} style={{ ...box(props.r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", ...(props.faded === true ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
       {/* The face is the tap's whole: its words' marks are read on its sheet, so none of them takes the tap here. */}
       <span style={{ display: "block", pointerEvents: "none" }}>
-        <Card face={face} w={props.r.w} h={props.r.h} zone={props.zone} kindWord={false} tips={false} />
+        <Card face={face} w={props.r.w} h={props.r.h} zone={props.zone} tips={false} />
       </span>
     </UiButton>
   );
