@@ -30,7 +30,8 @@ export const usualChannels = foe({
 /** Whoever is sent out to whatever touched it. */
 export const clerk = foe({
   act: 0, hull: 7, pull: 3, wreck: 4, parts: ["letterbox", "frontDoor", "wrongWayUp"], n: { hit: 3 },
-  text: "Goes for whatever has touched the Harrow.",
+  // What it does, and nothing else: asked for so, 2026-12-23. It never went for what had touched the Harrow.
+  text: "Strikes every turn.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });
 
@@ -69,7 +70,7 @@ export const cable = foe({
 /** Whoever is sent out to keep us off. */
 export const porter = foe({
   act: 0, hull: 13, pull: 6, wreck: 5, parts: ["dogLead", "coldHands", "bagOfBolts"], n: { hit: 6 },
-  text: "Sent out to keep us off the glass.",
+  text: "Strikes every turn.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });
 

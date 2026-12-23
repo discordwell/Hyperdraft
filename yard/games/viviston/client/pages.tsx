@@ -423,7 +423,7 @@ export function SignalPage(props: Props) {
   const page = placeOf(props, "signal");
   const { send, model: { obs } } = props;
   if (page === null || obs === null) return null;
-  const words = signalWords(page.id, obs);
+  const words = signalWords(page.id);
   return (
     <StoryPage {...props} at="signal" slot={`log/${page.id}`} picture={words.picture} foot={props.model.legal.has("leave") ? <Go k="leave" quiet>{SIGNAL.none}</Go> : undefined}>
       <h1>{words.name}</h1>

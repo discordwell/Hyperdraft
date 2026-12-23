@@ -154,7 +154,7 @@ export const FOLLOWS_SAY = {
   fuller: (n: number): string => `The room for ${n} more comes full.`, awaits: "If this act has none left, it holds for the next act.",
   fewer: "What then has no rack is cut loose, and you choose what. If her parts alone need more racks than are left, it cannot be chosen.",
   anybody: (n: number): string => `One of ${n} people, but nobody she has met.`, outOf: (n: number): string => `The three are out of ${n}, each as likely as any other. You can take none.`,
-  fight: "It is with ships of this act, those she has not met first, and pays like any other.", without: (label: string): string => `Once somebody has gone home it reads "${label}".`,
+  fight: "It is with ships of this act, those she has not met first, and pays like any other.",
   shut: (act: string): string => `In ${inside(act)} it cannot be chosen, for no act comes after.`, nothing: (act: string): string => `In ${inside(act)} nothing follows.`,
   from: (name: string, orHome: boolean): string => `It follows from a choice at ${name}${orHome ? ", or when somebody goes home for the first time in a run" : ""}.`,
   when: (ifFirst: boolean): string => (ifFirst ? "In its turn among the signals from the next act on, if nobody has gone home before in this run" : "At the first signal of the next act"),

@@ -25,7 +25,7 @@ export type Use =
   | { readonly v: "know"; readonly what: "lifeboat" | "ports" | "graveyard" | "weak" }
   | { readonly v: "promise"; readonly id: string }
 
-export type Choice = { readonly id: string; readonly label: string; readonly price: readonly Use[]; readonly gain: readonly Use[]; /** The label once Wilf has gone. */ readonly without?: string }
+export type Choice = { readonly id: string; readonly label: string; readonly price: readonly Use[]; readonly gain: readonly Use[] }
 export type Signal = {
   readonly acts?: readonly number[]
   /** Comes only because it was promised there. */
