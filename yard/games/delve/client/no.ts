@@ -48,16 +48,26 @@ let last: { readonly no: No; readonly at: number } | null = null;
 /** The No said just now, or about to be seen: what is heard with it (audio.ts). */
 export const saidNow = (): No => (last !== null && performance.now() - last.at < 400 ? last.no : "stone");
 
-/** Where the sign stands: on `words`, else over the top of `el`, and on a tall one in its upper half, where a finger on it leaves it to be seen. */
-function place(no: No, el: DOMRect, words: DOMRect | null, cell: number): { readonly x: number; readonly y: number } {
+/** The upper edge of some words. */
+type Edge = Pick<DOMRect, "left" | "top" | "width">;
+/** The words that say why a press on `el` was refused: those said at the press, else its tooltip where it stands right over it; null where neither does. */
+function wordsFor(el: Element): Edge | null {
+  const said = document.querySelector('[data-region="refused"] > span')?.getBoundingClientRect();
+  if (said !== undefined) return said;
+  const tip = document.querySelector("[data-tip-open]")?.getBoundingClientRect(), r = el.getBoundingClientRect();
+  return tip !== undefined && Math.abs(r.top - tip.bottom) < 40 && tip.left < r.right && tip.right > r.left ? { left: r.left, width: r.width, top: tip.top } : null;
+}
+
+/** Where the sign stands: on `words`, else over the top of `el`, and on the middle of a tall one. */
+function place(no: No, el: DOMRect, words: Edge | null, cell: number): { readonly x: number; readonly y: number } {
   const side = 10 * cell, on = words ?? el;
   // The coin rolls this far under the purse's middle.
-  const y = words !== null ? words.top - (no === "purse" ? 17 - 0.5 * cell : 0) : el.top + (el.height > 100 ? el.height * 0.4 : 4);
+  const y = words !== null ? words.top - (no === "purse" ? 17 - 0.5 * cell : 0) : el.top + (el.height > 100 ? el.height * 0.5 : 4);
   return { x: Math.max(side, Math.min(window.innerWidth - side - 40, on.left + on.width / 2)), y: Math.max(side + 4, y) };
 }
 
-/** Says No at `el`. `seen`: whether things may move; `words`: where why is said, if it is said at the press. */
-export function sayNo(no: No, el: Element | null, seen = true, words: DOMRect | null = null): void {
+/** Says No at `el`. `seen`: whether things may move; `words`: where why is said, if it is said there. */
+export function sayNo(no: No, el: Element | null, seen = true, words: Edge | null = null): void {
   last = { no, at: performance.now() };
   up?.remove();
   up = null;
@@ -84,6 +94,6 @@ export function watchNo(): void {
     // The shell marks a refusal so only where things may move. A press while a replay plays goes on to its end: nothing was refused.
     if (e.animationName !== "yard-refused" || document.querySelector('[data-busy="true"]') !== null) return;
     // The words are drawn after the press is over.
-    requestAnimationFrame(() => sayNo(noOf(thing), thing, true, document.querySelector('[data-region="refused"] > span')?.getBoundingClientRect() ?? null));
+    requestAnimationFrame(() => sayNo(noOf(thing), thing, true, wordsFor(thing)));
   }, { capture: true });
 }

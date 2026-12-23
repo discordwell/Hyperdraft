@@ -381,11 +381,11 @@ export function trickle(v: View, o: Trickle, x: number, floor: number) {
   const since = (v.t-o.t)/o.pace, cell = v.k*v.unit, fades = 1-clamp((since-o.ms)/TRICKLE_GOES);
   if (fades <= 0) return;
   for (const [i, lands] of [...o.runs, o.last].entries()) {
-    const last = i === o.runs.length, size = last ? 1 : .5+.2*chance(i, 10), to = x+(chance(i, 11)-.5)*34*cell, way = chance(i, 12) < .5 ? -1 : 1, down = clamp((since-lands+DROPS)/DROPS), hop = clamp((since-lands)/HOPS);
+    const last = i === o.runs.length, size = last ? .38 : .2+.08*chance(i, 10), to = x+(chance(i, 11)-.5)*34*cell, way = chance(i, 12) < .5 ? -1 : 1, down = clamp((since-lands+DROPS)/DROPS), hop = clamp((since-lands)/HOPS);
     const stone = (turns: number, at: readonly [number, number], alpha = 1) => put(v, thing({ kind: "stone", size, ink: i%2 ? I.slateLight : I.stone }, Math.floor(turns*4)*30, v.k), at, alpha);
     if (o.falls && down < 1 && down > 0) stone(down, [to, floor*down*down]);
     if (since < lands) continue;
-    stone(way*hop, [to+way*hop*6*cell, floor-(last ? 12 : 9-i)*cell*4*hop*(1-hop)], fades);
+    stone(way*hop, [to+way*hop*6*cell, floor-(last ? 10 : 8-i)*cell*4*hop*(1-hop)], fades);
     // The dust each knocks up.
     for (let k = 0; k < (last ? 7 : 4); k++) if (hop < 1) chip(v, k%2 ? I.granite : I.slateLight, [to+(chance(i*8+k, 13)-.5)*18*cell*(.4+hop), floor-7*cell*4*hop*(1-hop)*chance(i*8+k, 14)], last ? 2 : 1, 1-hop);
   }
