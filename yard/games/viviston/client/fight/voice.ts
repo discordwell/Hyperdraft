@@ -150,6 +150,8 @@ export function voice(): Voice {
       // Its shadow begins to pass over her.
       case "shadows": shadowed = id; return isHarrow(id) ? sound.shadow() : undefined;
       case "beats": return !isHarrow(id) ? sound.once({ gain: 2, rate: 0.8 }) : shadowed === id ? undefined : sound.shadow();
+      // The Harrow shuts its rake once over her, before anybody has moved.
+      case "snaps": return isHarrow(id) ? sound.bite(biteOf("usualChannels"), 6, { gain: -2 }) : undefined;
       case "pushes": shadowed = null; sound.hold(false); sound.again(); return isHarrow(id) ? undefined : sound.comes({ ...whose(id), gain: 2, rate: GREAT });
       case "undone": return sound.again();
       // The music goes. Her heart beats twice more; then nothing is heard, until she goes.
