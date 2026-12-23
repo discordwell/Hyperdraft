@@ -1,7 +1,7 @@
 // reach.js: where a hand goes next for an order, told to whoever plays this page from outside with a real mouse (../../../client/window.ts `handAt`; the shell calls it `HandHook`).
 // It says places and gives no order, and it says them by the page's own word: a button where it can be hit, a card where it lies now, and of the board only a point of which `under` says that this order is there. What it cannot find by that a player cannot find either.
 
-const wait = (ms) => new Promise((go) => setTimeout(go, ms)), PATIENCE = 20000 /* milliseconds */, COMES = 15 /* looks, a tenth of a second between them */
+const wait = (ms) => new Promise((go) => setTimeout(go, ms)), PATIENCE = 20000, COMES = 1500 // milliseconds: until she has come to rest, and until what comes up then is there
 
 /** A point of it that a press meets, its middle first, or null. */
 function met(e) {
@@ -43,6 +43,6 @@ export function reach(t) {
   }
   return async (key) => {
     for (const from = performance.now(); t.moves; await wait(50)) if (performance.now() - from > PATIENCE) return null
-    for (let i = 0; ; i++) { const does = next(key, i === COMES); if (does || i === COMES) return does; await wait(100) } // a page or a card may still be coming up
+    for (const from = performance.now(); ; await wait(100)) { const late = performance.now() - from > COMES, does = next(key, late); if (does || late) return does } // a page or a card may still be coming up
   }
 }
