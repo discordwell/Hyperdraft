@@ -5,7 +5,7 @@
 .t-table[data-game=cats] .t-read:not([data-up]) { animation: cats-slip .16s cubic-bezier(.2, 1.3, .5, 1); }
 .t-table[data-game=cats]:has(.cats-thing[data-up][data-read]) .t-read[data-side=above]:not([data-pinned]) { translate: 0 -34px; } /* whom it speaks of sits up under it */
 .t-table[data-game=cats] .t-stuff {
-  --rim: 20px 24px; --key: #fdf0d6; --key-ink: #5b1f3b; --key-edge: 0 3px 0 rgb(58 10 36 / .5); --key-round: 12px;
+  --mine: #7fe3a8; --theirs: #ff8f7c; --rim: 20px 24px; --key: #fdf0d6; --key-ink: #5b1f3b; --key-edge: 0 3px 0 rgb(58 10 36 / .5); --key-round: 12px; font: 500 18px/1.22 var(--t-font);
   --z: 5px; /* a tooth of the shears */
   isolation: isolate; border-radius: 0; background: none; box-shadow: none; color: #fff4df;
 }
@@ -17,9 +17,9 @@
     conic-gradient(from 45deg at left, #0000, #000 1deg 89deg, #0000 90deg) 0 0 / var(--z) calc(2 * var(--z)) repeat-y, conic-gradient(from -135deg at right, #0000, #000 1deg 89deg, #0000 90deg) 100% 0 / var(--z) calc(2 * var(--z)) repeat-y;
 }
 .t-table[data-game=cats] .t-stuff::after { content: ''; position: absolute; z-index: -1; inset: calc(2 * var(--z)); border: 2px dashed rgb(255 240 214 / .62); border-radius: 5px; pointer-events: none; }
-.t-table[data-game=cats] .t-read-words { gap: 4px; padding: 17px 23px 19px; font: 500 18px/1.22 var(--t-font); text-wrap: pretty; }
+.t-table[data-game=cats] .t-read-words { gap: 4px; padding: 17px 23px 19px; text-wrap: pretty; }
 /* A panel: a larger piece of it, its teeth and its stitches larger with it. */
-.t-table[data-game=cats] .t-stuff.t-large { --z: 8px; padding: 30px 36px 36px; filter: drop-shadow(0 4px 1px rgb(40 12 40 / .35)) drop-shadow(0 16px 20px rgb(30 12 50 / .4)); }
+.t-table[data-game=cats] .t-stuff.t-large { --z: 8px; --rim-phone: 30px; padding: 30px 36px 36px; filter: drop-shadow(0 4px 1px rgb(40 12 40 / .35)) drop-shadow(0 16px 20px rgb(30 12 50 / .4)); }
 .t-table[data-game=cats] .t-stuff.t-large::after { border-width: 3px; border-radius: 9px; }
 .t-table[data-game=cats] .t-stuff :is(.t-sheet-head, .t-choice-head) { font: italic 800 23px/1.05 var(--t-display); color: #ffe6ae; }
 .t-table[data-game=cats] .t-read[data-up] .t-read-words { margin-top: -6px; }
@@ -27,3 +27,4 @@
 .t-table[data-game=cats] .t-read-name { font: italic 800 22px/1.05 var(--t-display); color: #ffe6ae; }
 .t-table[data-game=cats] .t-read-line { font-size: 16px; opacity: .92; }
 .t-table[data-game=cats] .t-read-flavour { font-size: 16px; }
+.t-table[data-game=cats] .t-stuff .t-danger.t-danger { box-shadow: 0 0 0 2px #ffe6ae, var(--key-edge); }

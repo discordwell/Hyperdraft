@@ -2,14 +2,14 @@
  * stencilled on it. Beside a machine on the floor only a plate of that steel. */
 .t-table[data-game=clankers] { --t-read-w: clamp(230px, 31vh, 330px); --t-read-words: 330px; --t-read-small: 230px; }
 .t-table[data-game=clankers] .t-stuff {
-  --rim: 13px 20px 15px; --key: linear-gradient(#ffdc72, #f3bb2f 62%, #d99c1a); --key-ink: #1d1a1c; --key-edge: inset 0 1px 0 #fff2bd, 0 0 0 2px #161c1f, 0 3px 0 2px #161c1f; --key-round: 3px;
+  --mine: #7fe3a8; --theirs: #ff8f7c; --rim: 13px 20px 15px; --key: linear-gradient(#ffdc72, #f3bb2f 62%, #d99c1a); --key-ink: #1d1a1c; --key-edge: inset 0 1px 0 #fff2bd, 0 0 0 2px #161c1f, 0 3px 0 2px #161c1f; --key-round: 3px; font: 500 17.5px/1.27 var(--t-font);
   --r: 15px; --rivet: radial-gradient(circle at 40% 34%, #dfe6e2 0 7%, #8b9794 11% 20%, #14191b 23% 28%, transparent 31%) no-repeat; /* a rivet, and how large */
   border-radius: 4px; color: #fbf3dc;
   background: var(--rivet) 2px 3px / var(--r) var(--r), var(--rivet) calc(100% - 2px) 3px / var(--r) var(--r), var(--rivet) 2px calc(100% - 3px) / var(--r) var(--r), var(--rivet) calc(100% - 2px) calc(100% - 3px) / var(--r) var(--r),
     repeating-linear-gradient(96deg, rgb(255 255 255 / .028) 0 2px, transparent 2px 5px, rgb(0 0 0 / .05) 5px 6px), linear-gradient(#46545a, #323e43 22%, #29343a);
   box-shadow: 0 0 0 2px #161c1f, inset 0 2px 0 rgb(214 230 228 / .34), inset 0 0 0 1px rgb(214 230 228 / .14), 0 10px 16px rgb(40 26 20 / .45);
 }
-.t-table[data-game=clankers] .t-read-words { gap: 5px; padding: 12px 19px 14px; font: 500 17.5px/1.27 var(--t-font); text-wrap: pretty; }
+.t-table[data-game=clankers] .t-read-words { gap: 5px; padding: 12px 19px 14px; text-wrap: pretty; }
 /* A panel: a pallet of the same steel, its striped front up. */
 .t-table[data-game=clankers] .t-stuff.t-large { --r: 24px; --stripes: 20px; padding: 40px 32px 32px; border-radius: 6px; box-shadow: 0 0 0 3px #161c1f, inset 0 0 0 1px rgb(214 230 228 / .14), 0 24px 34px rgb(40 26 20 / .55); }
 .t-table[data-game=clankers] .t-stuff.t-large::before { border-radius: 6px 6px 0 0; }

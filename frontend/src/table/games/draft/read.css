@@ -3,13 +3,13 @@
 .t-table[data-game=draft], .dr ~ .t-read { --t-read-w: 340px; --t-read-words: 320px; --t-read-small: 260px; }
 .dr ~ .t-read { z-index: 95; } .dr ~ .t-read:not([data-up]) { max-width: 300px; }
 .t-table[data-game=draft] .t-stuff, .dr ~ .t-read .t-stuff {
-  --rim: 12px 18px; --key: linear-gradient(#fffaf0, #f3e5c4); --key-ink: #0d3a3d; --key-edge: 0 0 0 2px #c79a45, 0 0 0 3px #5b3f12; --key-round: 7px;
+  --mine: #7fe3a8; --theirs: #ff8f7c; --rim: 12px 18px; --key: linear-gradient(#fffaf0, #f3e5c4); --key-ink: #0d3a3d; --key-edge: 0 0 0 2px #c79a45, 0 0 0 3px #5b3f12; --key-round: 7px; font: 500 16px/1.28 var(--t-font);
   --screw: radial-gradient(circle at 40% 35%, #fff3cf 0 .8px, #c79a45 1.4px 2.6px, #5b3f12 2.9px 3.4px, transparent 3.8px) no-repeat;
   border-radius: 9px; color: #fdf3dc;
   background: var(--screw) 1px 1px / 16px 16px, var(--screw) calc(100% - 1px) 1px / 16px 16px, var(--screw) 1px calc(100% - 1px) / 16px 16px, var(--screw) calc(100% - 1px) calc(100% - 1px) / 16px 16px, linear-gradient(172deg, rgb(255 255 255 / .17), transparent 34%), #0d4a4d;
   box-shadow: 0 0 0 2px #c79a45, 0 0 0 3px #5b3f12, inset 0 0 0 1px rgb(253 243 220 / .32), inset 0 -8px 14px rgb(0 20 24 / .28), 0 8px 16px rgb(20 36 60 / .4);
 }
-.t-table[data-game=draft] .t-read-words, .dr ~ .t-read .t-read-words { padding: 11px 20px 12px; font: 500 16px/1.28 var(--t-font); text-align: center; text-wrap: balance; }
+.t-table[data-game=draft] .t-read-words, .dr ~ .t-read .t-read-words { padding: 11px 20px 12px; text-align: center; text-wrap: balance; }
 /* An open pile: a tray of it. */
 .t-table[data-game=draft] .t-stuff.t-large { padding: 18px 26px 26px; border-radius: 14px; box-shadow: 0 0 0 4px #c79a45, 0 0 0 6px #5b3f12, inset 0 0 0 2px rgb(253 243 220 / .32), inset 0 -16px 40px rgb(0 20 24 / .28), 0 22px 40px rgb(20 36 60 / .55); }
 .t-table[data-game=draft] .t-stuff :is(.t-sheet-head, .t-choice-head) { font: 700 21px/1.1 var(--t-display); }
