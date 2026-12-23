@@ -13,7 +13,7 @@ const BEGINS = 0.22, READY = 0.5;
 /** How long it wears on after a hit, or closes after a healing, ms. */
 const WEARS_MS = 800, LONG_AGO = Number.NEGATIVE_INFINITY;
 /** How far she is from where it begins to her death, and the height it is worn down to: at 14 of 70 it has begun, at 6 a quarter of the gold is gone, at 1 a little more than a third. */
-const DOWN = [[0, WHOLE], [0.04, 1.85], [0.09, 1.5], [0.61, 0.82], [0.935, 0.5], [1, 0.45]] as const;
+const DOWN = [[0, WHOLE], [0.04, 1.85], [0.09, 1.5], [0.61, 0.8], [0.935, 0.44], [1, 0.4]] as const;
 /** Paint holds better than leaf. */
 const HOLDS: Readonly<Record<FieldOf, number>> = { gold: 1, blue: 0.7, dark: 0.7 };
 /** The most pixels it is painted in, and the most for one of the page's. */
