@@ -41,7 +41,7 @@ export function voice(): Voice {
   /** What was thrown last. */
   let thrown: string | null = null;
 
-  /** Who comes in silence now: with its touch that is over, and the touch is the heavier for it. */
+  /** Who comes in silence now: with its touch that is over, and the touch is the heavier for it. If it never comes the music is back by itself as its time is up (`sound.thins`). */
   let looms: string | null = null;
   const touches = (by: string | null | undefined): boolean => { if (looms === null || by !== looms) return false; looms = null; sound.thins(0); return true; };
 
@@ -177,7 +177,6 @@ export function voice(): Voice {
   };
   return {
     knows: (f) => {
-      touches(looms);
       for (const x of f.foes) kinds.set(x.id, x.kind);
       const things: readonly Sent[] = f.things;
       for (const x of things) if (x.of) kinds.set(x.id, x.of); else alike(x.id, x.by);

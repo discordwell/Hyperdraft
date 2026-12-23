@@ -1,6 +1,8 @@
 // The first fight teaches by touch. A hand shows a movement once when nobody has moved for a while, and one short line
 // stands by a thing that is new. Each is said once, ever.
 
+import { harderAt } from "../../rules/siege.ts";
+import { BAR } from "../words.ts";
 import { does } from "./foretell.ts";
 import { lit } from "./kinds.ts";
 import type { Fight, Foe, Hand, Rules, Thing } from "./seam.ts";
@@ -21,6 +23,11 @@ export function learnt(what: string): void {
 let hushed = false;
 export const hush = (on: boolean): void => { hushed = on; };
 export const leads = (): boolean => hushed;
+/** Who hears of what is carried: the fight if it were let go of here, null over nothing that takes it, undefined when it is carried no more. */
+type Hears = (would: Fight | null | undefined) => void;
+let hears: Hears | null = null;
+export const onCarry = (f: Hears | null): void => { hears = f; };
+export const carries: Hears = (would) => hears?.(would);
 
 export type Line = { readonly what: string; readonly at: string; readonly text: string };
 /** Lines that ask for something to be done: they may stand a second turn. All others are read in one. */
@@ -81,7 +88,10 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // What a container on her back is good for was said only once a hand had taken one. It is said where a shot comes, and until it has been done, again when she has lost blood (asked for so by the lead, 2026-12-22).
   const hit = open(f, rules), crate = f.things.find((x) => x.kind === "crate" && x.home !== null), often = again(COVER, f);
   say(often.what, hit !== null && crate !== undefined && free && often.due && (often.first || hit.n >= 7) ? `w${hit.rib}` : undefined, `This rib is struck for ${hit?.n ?? 0}. A container held in front of it takes ${(crate?.n ?? 0) >= (hit?.n ?? 0) ? "all" : crate?.n} of it.`);
-  say("late", f.foes.find((x) => x.kind === "usualChannels"), "Our first two acts wait a turn.");
+  // Both asked for so by the lead (2026-12-23): "wait a turn" said nothing of whose turn or of what, and "their blows +1" stood in the bar with no reason.
+  say("late", f.foes.find((x) => x.kind === "usualChannels"), "Until it is caught, what our first two hands do comes a turn late. Only hits come at once.");
+  const more = harderAt(f.lights ?? Infinity);
+  say("harder", more > 0 ? f.foes.find((x) => !rules.caught(f, x) && x.acts.some((a) => a.n !== undefined && (a.in ?? 0) === 0)) : undefined, BAR.harder(more));
   // A ship that fires or goes off though it is caught speaks for itself, and of one that breaks as the turn ends this is the smaller thing.
   const fast = f.foes.find((x: Foe) => rules.caught(f, x) && rules.ends(f).state.foes.some((y) => y.id === x.id) && !x.acts.some((a) => does(x, a, rules.ends(f), caughtIn(rules, f))) && !rules.ends(f).events.some((e) => e.t === "gun" && e.id === x.id));
   say("caught", fast, fast !== undefined && rules.goesOn(fast.kind) ? "Caught. It can't strike now." : "Caught. It does nothing now.");

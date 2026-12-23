@@ -24,3 +24,8 @@ export function crewRow(many: number, room: number, whole: number): { readonly s
 export const lightsCard = (lights: number, dark: number): { readonly title: string; readonly line: string; readonly math: string } => ({
   title: BAR.lights.title, line: BAR.lights.line(lights, dark), math: BAR.siege(SIEGE.filter((t) => t.harder === harderAt(lights) || t === nextAt(lights))),
 });
+/** What "their blows +1" says when it is pointed at. */
+export const harderCard = (lights: number): { readonly title: string; readonly line: string } => {
+  const n = harderAt(lights), next = nextAt(lights), said = BAR.shots(n);
+  return { title: `${said[0]?.toUpperCase()}${said.slice(1)}`, line: [BAR.harder(n), ...(next === null ? [] : [BAR.darker(next.lights, next.harder)])].join(" ") };
+};
