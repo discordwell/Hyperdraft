@@ -44,7 +44,7 @@ function foeDef(f: Foe, i: number): EnemyDef {
 
 type Card = KindKey | readonly [KindKey, number];
 /** `foes` are the test's own, or the pack's as it writes them. */
-type Setup = { readonly place?: Place; readonly foes?: readonly (Foe | EnemyDef)[]; readonly seam?: CourseCaseData["seam"]; readonly ore?: CourseRun["ore"]; readonly hp?: number; readonly seed?: number; /** Nobody sleeps by the seam. */ readonly alone?: true };
+type Setup = { readonly place?: Place; readonly foes?: readonly (Foe | EnemyDef)[]; readonly seam?: CourseCaseData["seam"]; readonly ore?: CourseRun["ore"]; readonly hp?: number; /** The act of a fight on Hard; else the fight is Regular's in Act 1. */ readonly hard?: 2 | 3; readonly seed?: number; /** Nobody sleeps by the seam. */ readonly alone?: true };
 
 function flat(entries: readonly LogEntry[]): GameEvent[] {
   return entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
@@ -56,13 +56,14 @@ class Fight {
   private s: GameState;
   private said: readonly EventBlock[] = [];
 
-  constructor(deck: readonly Card[], { place = "fell", foes = [IDLE], seam, ore, hp = HP, seed = 1, alone }: Setup = {}) {
+  constructor(deck: readonly Card[], { place = "fell", foes = [IDLE], seam, ore, hp = HP, seed = 1, alone, hard }: Setup = {}) {
     const defs = foes.map((f, i) => ("pattern" in f ? f : foeDef(f, i)));
     // The pack's first fight with its foes, place, seam and waves changed.
     const base = game.content.cases[fightId(1)] as CaseDef;
     const own: CaseDef = {
       ...base,
       id: caseId("asked"),
+      ...(hard === undefined ? {} : { act: hard }),
       enemies: defs.map((d) => ({ enemy: d.id, cast: null, ownStep: null })),
       waves: [],
       mech: { ...base.mech, [COURSE]: { place, ...(seam === undefined ? {} : { seam }) } },
@@ -72,7 +73,7 @@ class Fight {
     const open = { ...map.kinds["open"]!, does: { does: "fight", tier: "normal", cases: [own.id] } } as const;
     this.game = { ...game, content: { ...game.content, map: { ...map, kinds: { ...map.kinds, open } }, enemies: { ...game.content.enemies, ...Object.fromEntries(defs.map((d) => [d.id, d])) }, cases: { ...game.content.cases, [own.id]: own } } };
     const cards = deck.map((c) => (typeof c === "string" ? ([c, 1] as const) : c));
-    this.s = encounterState(this.game, { caseId: own.id, difficulty: "regular", soured: false, deck: cards.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 0, tier })), relics: [], flags: [], hp }, seed);
+    this.s = encounterState(this.game, { caseId: own.id, difficulty: hard === undefined ? "regular" : "hard", soured: false, deck: cards.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 0, tier })), relics: [], flags: [], hp }, seed);
     if (ore !== undefined) this.s.run.mech = { ...this.s.run.mech, [COURSE]: { ore: { ...ore } } satisfies CourseRun };
     if (alone) noneSleeps(this.enc);
   }
@@ -413,6 +414,26 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect([lost("wall@1", more, far), lost("wall@1 getbehind@2", more, far), lost("gatepost@1 wall@2", more, far)]).toEqual([9, 0, 0]);
     },
   },
+  "behind-stops": {
+    says: "fact",
+    shows: "on Hard in Act 2 from the second turn half of a hit of 8 passes a wall it could not break; a Brace, or a Stand Behind the Stones with no Cairn, takes that half and leaves the wall the other; with Get Behind the Wall laid the wall takes the whole hit; on turn one it takes it whole with none",
+    play: () => {
+      const deck: Card[] = [["wall", 3], "brace", "behindstones", "getbehind"];
+      const hole: Setup = { place: "salt", foes: [{ hit: 8 }], hard: 2 };
+      const second = (row: string) => {
+        const f = fight(deck, hole).work("wall@1");
+        expect(f.hp).toBe(HP);
+        const stood = f.on(1)!.health;
+        f.work(row);
+        return { lost: HP - f.hp, wall: f.on(1)!.health - stood };
+      };
+      const none = second("");
+      expect(none.lost).toBe(4);
+      for (const row of ["brace@2", "behindstones@2"]) expect(second(row).lost, row).toBe(0);
+      const all = second("getbehind@2");
+      expect([all.lost, none.wall - all.wall]).toEqual([0, 4]);
+    },
+  },
   "wall-breaks": {
     says: "no",
     shows: "a hit 5 over a wall's health costs Wren 5, and with a second wall costs that wall the 5; a battering hit of the wall's own health breaks it and half goes on, where a plain one stops",
@@ -625,8 +646,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const deck: Card[] = ["temper", "drawedge", "drive", "pick", "pick"];
       expect(dealt("temper@1 drive@2", deck)).toBe(dealt("drive@1", deck));
       expect(dealt("temper@1 drawedge@2 drive@3", deck)).toBeGreaterThan(dealt("drawedge@1 drive@2", deck));
-      const beside = (row: string): number => dealt(row, deck) - dealt(row.replace("pick@2 ", ""), deck);
-      expect(beside("temper@1 pick@2 drawedge@3 drive@4")).toBeGreaterThan(beside("temper@1 pick@2 pick2@3"));
+      // A Temper reads how many edges are there from its second Work on (2026-12-23).
+      const under = (row: string): number => fight(deck).work("temper@1").work(row).hurt();
+      const beside = (row: string): number => under(row) - under(row.replace("pick@2 ", ""));
+      expect(beside("pick@2 drawedge@3 drive@4")).toBeGreaterThan(beside("pick@2 pick2@3"));
       expect(fight(deck).work("drawedge@1 drive@2").work("drive@1").hurt()).toBe(dealt("drawedge@1 drive@2", deck) + dealt("drive@1", deck));
     },
   },
@@ -805,7 +828,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(cardsOf(after(s, on("removeCard")))).toEqual(less);
       const rest = atRest();
       const burn = legalActions(game, rest).find((l) => l.action.t === "mech" && l.action.payload.startsWith("burn:"))!;
-      expect(cardsOf(after(rest, burn.action)).length).toBe(cardsOf(rest).length - 1);
+      const burnt = Object.values(rest.run.deck).find((c) => burn.action.t === "mech" && burn.action.payload === `burn:${c.uid}`)!;
+      expect(cardsOf(after(rest, burn.action))).toEqual(cardsOf(rest).filter((c) => c !== `${burnt.card}@${burnt.tier}`));
       expect(cardsOf(after(rest, { t: "offDuty", what: "rest" }))).toEqual(cardsOf(rest));
     },
   },

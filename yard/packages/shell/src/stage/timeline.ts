@@ -221,7 +221,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
  */
 function withItsBlow<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, beats: readonly Beat[], d: LayoutDeps<G>): MutLaid<G> | null {
   const [fall, ...more] = beats.filter((b) => b.beat !== "sound");
-  if (fall?.beat !== "defeat" || fall.how !== "fall" || fall.late === true || more.length > 0 || d.timing.level === "off") return null;
+  if (fall?.beat !== "defeat" || fall.how !== "fall" || fall.late === true || fall.by !== undefined || more.length > 0 || d.timing.level === "off") return null;
   const from = s.struck.get(fall.who);
   if (from === undefined) return null;
   // Only on a stage that runs a fall by its blow, which is then as much longer.
@@ -283,19 +283,23 @@ function layLog<G extends GameShape>(log: Log<EventOf<G>>, within: readonly Bloc
   }
 }
 
+/** The cues of a replay on a stage that stands already: the same beats, and no cut to the page it is on. */
+const uncut = <G extends GameShape>(cues: LayoutDeps<G>["cues"]): LayoutDeps<G>["cues"] => ({ beats: (cue, at) => cues.beats(cue, at).filter((b) => b.beat !== "cut") });
+
 /**
  * Lays a replay out on its clock: its panels, then its cues depth first in log order, each with its start and length at
  * `speed`, and the presented view after it. Starts never go backwards, so folding at each start folds in log order.
  */
-export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<Replay<G>, "shown" | "panels">, deps: LayoutDeps<G>, speed: Speed): { readonly cues: readonly Laid<G>[]; readonly total: number } {
+export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<Replay<G>, "shown" | "panels" | "after">, deps: LayoutDeps<G>, speed: Speed): { readonly cues: readonly Laid<G>[]; readonly total: number } {
   const f = speedFactor[speed];
-  const d: LayoutDeps<G> = { ...deps, timing: { ...deps.timing, factor: f || 1 } };
+  const d: LayoutDeps<G> = { ...deps, timing: { ...deps.timing, factor: f || 1 }, ...(replay.after === undefined ? {} : { cues: uncut(deps.cues) }) };
   const s: LayoutState<G> = { t: 0, busy: 0, anchor: 0, view: from, cues: [], strikes: new Strikes(), awaiting: new Map(), landing: new Map(), posed: new Map(), lastHit: new Map(), low: new Set(), struck: new Map(), falls: 0, gone: 0, blow: null, held: 0, play: null, home: 0 };
   for (const panel of replay.panels) {
     lay(s, { t: "panel", panel, edge: "start" }, d);
     s.t = Math.max(s.t, s.busy);
     lay(s, { t: "panel", panel, edge: "end" }, d);
   }
+  if (replay.after !== undefined) s.t = s.busy = replay.after;
   layLog(replay.shown, [], s, d);
   const total = Math.max(s.t, s.busy, s.home) * f;
   const sped = (blows: Readonly<Record<string, readonly BlowAhead[]>>) => Object.fromEntries(Object.entries(blows).map(([who, on]) => [who, on.map((b) => ({ ...b, at: b.at * f, dur: b.dur * f, pause: b.pause * f }))]));
@@ -485,8 +489,9 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     skip(): void {
       if (!running) return;
       const c = cues.slice(0, next).findLast((x) => x.dur > 0);
-      if (c?.beats.some((b) => b.beat === "hold" && b.press === "ends") === true) {
-        const to = c.at + c.dur - PRESS_LEAD_MS * factor;
+      const held = c?.beats.flatMap((b) => (b.beat === "hold" && b.press !== undefined ? [b.press] : []))[0];
+      if (c !== undefined && held !== undefined) {
+        const to = c.at + c.dur - (held === "over" ? 0 : PRESS_LEAD_MS * factor);
         if (t < to) {
           t = to;
           return;

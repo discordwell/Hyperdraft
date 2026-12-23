@@ -4,8 +4,8 @@
 
 import type { ActionId, EnemySlot } from "../../../packages/core/src/index.ts";
 
-/** It sits the turn out, opens on another move of its order, or makes a move of its own first and then starts its order. */
-export type FirstTurn = "waits" | { readonly opensOn: ActionId } | { readonly opensWith: readonly [ActionId] };
+/** It sits the turn out, opens on another move of its order, or makes moves of its own first and then starts its order. */
+export type FirstTurn = "waits" | { readonly opensOn: ActionId } | { readonly opensWith: readonly [ActionId, ...ActionId[]] };
 
 export type TurnOne = Readonly<Record<number, FirstTurn>>;
 

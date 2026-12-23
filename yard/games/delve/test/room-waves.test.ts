@@ -58,7 +58,7 @@ describe("a wave the cleared room brings is priced as foes already in the room (
   // break is read where the word acts: the leaf's price of the wave the cleared room brings, on delve's own Crawlers.
   it("break: a pack that does not state it, caught: the leaf prices the Crawlers' room-brought wave at nothing", () => {
     const deck = (["pick", "pick", "mattock", "wall", "brace", "lamp"] as const).map((k) => ({ card: kindId(k), upgraded: true, tier: 1 }));
-    const s = encounterState(game, { caseId: fightId(10), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, SEED);
+    const s = encounterState(game, { caseId: fightId(10), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, SEED);
     const ctx = rootContext(game, s, T2_DEFAULTS, { steps: 0 } as never);
     const priced = (g: Game) => wavesToCome(simIn(g, s), EVAL_WEIGHTS, ctx, paceOf(simIn(g, s)), []);
     const kase = game.content.cases[fightId(10)]!;

@@ -9,7 +9,7 @@ import type { BeastData } from "../mechanics/beasts.ts";
 import { drawsBack, stillToCome } from "../mechanics/beasts.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Fight } from "../mechanics/moult.ts";
-import { TUNING, holdsNow, holdsRule, mightOf, moultCost } from "../mechanics/moult.ts";
+import { TUNING, holdsNow, holdsRule, mightOf, moultCost, oldNext } from "../mechanics/moult.ts";
 
 /** Each turn: damage with no Might, how often Might counts in it, Shell, and energy's worth of anything else. */
 export type Rates = { d: number; h: number; b: number; e: number };
@@ -26,7 +26,7 @@ const OFTEN: Readonly<Record<string, number>> = {
 };
 /** What a rule of hers that holds is worth a turn, in energy; -: it costs her. */
 const RULES: Readonly<Record<string, number>> = {
-  moults: 0.7, freeMoult: 0.6, rate: 1.2, keeps: 0.6, holds: 0.1, borrowed: -0.5, noShell: 0, most: 0, riveted: 0, dear: 0, barely: 0, unhealed: -0.1, worse: 0.1, often: 0.3, firstFree: 0.5, per: 0.5, softCheap: 0.8, softHurt: -0.6, softFree: 0.4, nest: 0.5, nestKnocked: 0.4, milk: 0.3, oil: 0.5, spare: 0.3, wedge: 0.1, stout: 0.3, unsmelt: 0.5,
+  moults: 0.7, freeMoult: 0.6, rate: 1.2, keeps: 0.6, holds: 0.1, noShell: 0, most: 0, riveted: 0, dear: 0, barely: 0, unhealed: -0.1, worse: 0.1, often: 0.3, firstFree: 0.5, per: 0.5, softCheap: 0.8, softHurt: -0.6, softFree: 0.4, nest: 0.5, nestKnocked: 0.4, milk: 0.3, oil: 0.5, spare: 0.3, wedge: 0.1, stout: 0.3, unsmelt: 0.5,
 };
 
 type N = { readonly n: number; readonly m: number };
@@ -189,7 +189,6 @@ const BEYOND: Readonly<Record<string, (k: Known) => number>> = {
   drinks: ({ r }) => 1.2 * r["might"]!,
   begs: ({ r, mine }) => (mine?.in === true ? r["n"]! + r["more"]! * ((mine.made["sucks"] ?? 0) + 1.5) : 0),
   roots: ({ r, mine }) => (mine?.in === true ? r["n"]! + r["more"]! * ((mine.made["feeds"] ?? 0) + 1.5) : 0),
-  sours: ({ r }) => 0.6 * r["n"]!,
 };
 /** What stands there and need not be felled: it goes when the others have. */
 const PROPS: ReadonlySet<string> = new Set(["suit", "empty", "scratches"]);
@@ -323,8 +322,8 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
   };
   const now = from(st.grit, p.block, 0, thins);
   if (p.block < TUNING.per || shut || stays) return now;
-  // What stands on her then is still on from last turn, all of it.
-  const out = from(st.grit + mightOf(es, s as never, p.block, TUNING.per, p.block), 0, 0.33 * moultCost(es), 1);
+  // What stands on her then is still on from last turn, all of it, unless a Vinegaroon has sprayed her.
+  const out = from(st.grit + mightOf(es, s as never, p.block, TUNING.per, oldNext(s as never, p.block)), 0, 0.33 * moultCost(es), 1);
   return out.loss < now.loss ? out : now;
 }
 

@@ -130,7 +130,8 @@ with his brass plate. And she has sprayed across it.
 - RULES, CHOOSE HOW HARD and TITLE at the lower left, on tape.
 
 In the first drawing the words stood across the whole glass, without the tail. Fresh eyes (gpt-6.3-astra, shown nothing but the pictures) were
-asked what starts the next run, and answered CHOOSE HOW HARD. So the tail holds here as well.
+asked what starts the next run, and answered CHOOSE HOW HARD. So the tail holds here as well. The page as it is drawn now
+has not been shown to fresh eyes again; whoever builds it does that once.
 
 The board that rolls out alone as she falls is the one that lies there: it stays where it comes to rest, the place goes dark
 behind it, the glass stands round it. Her fall, the board and the road are being built today on another branch;
@@ -245,6 +246,7 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
 - A card's words are as large as leave it its picture, 20 px down to 14 (`hand-face.tsx`), and one that had to go under 16 grows under the
   pointer. A term is as large as the words round it: in small capitals it stood at 12. The signs on the picture stand only on a card that lays
   more than one trick. A card of two kinds is cut half and half.
+- The reward's wall runs across the whole page over the kerb, so the place behind it is not seen: cut off on both sides, it stood between two dark strips.
 - The fight's coin stands large between two stickers, since there is no headline to carry it. With a boss down, or something paid beside the coin, it is a row
   over the cards, and her board gives way: smaller, and on a small page not there at all.
 - On her board the last card she took lies on the tail when nothing is offered; the dashed place is only there while a card is.

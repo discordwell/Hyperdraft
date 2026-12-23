@@ -3,8 +3,12 @@
 // it; with several targets and none under it, it asks for one.
 
 import { describe, expect, it } from "vitest";
-import { AIM_LIFT, drop, hitTest } from "../../src/encounter/drag.ts";
+import { noir } from "@yard/content-noir";
+import type { CardUid } from "@yard/core";
+import { AIM_LIFT, dragOf, drop, hitTest, placeTakes } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
+import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
+import { testStore } from "../shared/store-runs.ts";
 import { cellar, enc, frameAt, s1, uidOf } from "./helpers.ts";
 
 const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
@@ -25,7 +29,7 @@ describe("dragging a card", () => {
     expect(hitTest(m, jab, stage.x, stage.y)).toEqual({ zone: "play", target: null });
     const clip = center(m.layout.clip);
     expect(hitTest(m, jab, clip.x, m.layout.clip.y + 20).zone).toBe("spend");
-    expect(hitTest(m, jab, clip.x, m.layout.caseBand.y + 20).zone).toBe("spend");
+    expect(hitTest(m, jab, m.layout.band.x + 20, m.layout.caseBand.y + 20).zone).toBe("spend");
     const end = center(m.layout.endTurn);
     expect(hitTest(m, jab, end.x, end.y)).toEqual({ zone: null, target: null });
   });
@@ -34,13 +38,43 @@ describe("dragging a card", () => {
     const { store } = s1();
     const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
     const duck = uidOf(store, "Duck");
-    expect(drop(store, m, { uid: duck, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "spend", target: null })).toBe("staged");
+    expect(drop(store, m, { uid: duck, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, k: 1, zone: "spend", target: null })).toBe("staged");
     expect(store.getSnapshot().staging.spend).toEqual([duck]);
     // Dragged from the clip onto the stage, it leaves the clip and plays.
-    expect(drop(store, encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!, { uid: duck, from: "clip", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "play", target: null })).toBe("played");
+    expect(drop(store, encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!, { uid: duck, from: "clip", x: 0, y: 0, grab: { x: 0, y: 0 }, k: 1, zone: "play", target: null })).toBe("played");
     store.timeline.finish();
     expect(store.getSnapshot().staging.spend).toEqual([]);
     expect(enc(store).block).toBe(5);
+  });
+
+  it("says why a card was refused until the next one is taken up", () => {
+    const { store } = s1();
+    const [duck, jab] = [uidOf(store, "Duck"), uidOf(store, "Jab")];
+    store.select(duck);
+    store.refuse("You cannot play this now.");
+    expect(store.getSnapshot().status).toBe("You cannot play this now.");
+    store.select(jab);
+    expect(store.getSnapshot().status).toBeNull();
+    store.refuse("You cannot play this now.");
+    store.carries();
+    expect(store.getSnapshot().status).toBeNull();
+  });
+
+  // Regression (a player, 2026-12-23): in the Wake a Jab let go on the place that asks for lips was played at the mourner, for 6.
+  it("sends a card home from a place it does not fit, a mourner's or a step's", () => {
+    const { store } = testStore();
+    store.load(firstTurnSession(noir, "the_wake_for_augie_sloane" as never, { cards: ["jab"] }));
+    const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
+    const home = { zone: null, target: null };
+    const asks = enc(store).enemies.map((e) => ({ uid: e.uid, symbol: e.answer!.symbol! }));
+    expect(asks.map((a) => a.symbol)).toEqual(["lips", "lens", "book", "boot", "key"]);
+    const steps = { sign_your_own_book: ["lens", "book"], serve_the_papers: ["boot", "lips"] };
+    for (const card of enc(store).hand) {
+      const fits = (...asked: readonly string[]) => card.symbols.some((x) => asked.includes(x));
+      const at = (place: Parameters<typeof placeTakes>[2]) => placeTakes(m, card.uid as CardUid, place);
+      for (const { uid, symbol } of asks) expect(at({ answerOf: String(uid) }), `${card.name} where ${symbol} is asked`).toEqual(fits(symbol) ? { zone: "answer", target: uid } : home);
+      for (const [stepKey, asked] of Object.entries(steps)) expect(at({ stepKey }), `${card.name} on ${stepKey}`).toEqual(fits(...asked) ? { zone: "spend", target: null } : home);
+    }
   });
 
   it("asks for a target when the card has several and none is under it", () => {
@@ -48,11 +82,11 @@ describe("dragging a card", () => {
     const m = encounterModel(store.getSnapshot(), frameAt(1024, 768), store.game.content)!;
     const jab = uidOf(store, "Jab");
     expect(m.playsOf(jab).length).toBe(enc(store).enemies.length);
-    expect(drop(store, m, { uid: jab, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "play", target: null })).toBe("aim");
+    expect(drop(store, m, { uid: jab, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, k: 1, zone: "play", target: null })).toBe("aim");
     expect(store.getSnapshot().aiming).toBe(jab);
     expect(store.getSnapshot().status).toBe("Pick a target.");
     const third = enc(store).enemies[2]!.uid;
-    expect(drop(store, m, { uid: jab, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "play", target: third })).toBe("played");
+    expect(drop(store, m, { uid: jab, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, k: 1, zone: "play", target: third })).toBe("played");
     store.timeline.finish();
     expect(enc(store).enemies.find((e) => e.uid === third)?.hp ?? 0).toBeLessThan(5);
   });
@@ -71,7 +105,26 @@ describe("dragging a card", () => {
       expect(hitTest(m, jab, p.x, p.y), `Jab over ${e.key}`).toEqual({ zone: null, target: null });
     }
     const p = center(m.extras[0]!.box);
-    const s = { uid: free.uid, from: "hand" as const, x: p.x, y: p.y, grab: { x: 0, y: 0 }, ...hitTest(m, m.playsOf(free.uid), p.x, p.y) };
+    const s = { uid: free.uid, from: "hand" as const, x: p.x, y: p.y, grab: { x: 0, y: 0 }, k: 1, ...hitTest(m, m.playsOf(free.uid), p.x, p.y) };
     expect(drop(store, m, s)).toBe("played");
+  });
+});
+
+// Regression (2026-12-23, played through on a loaded machine: "Rye for Low Blow"): the hand closed up between the press and
+// the release, or a card came in under the pointer, and the card beside the one pressed was played.
+describe("a press on a card of the hand", () => {
+  it("is that card's or nobody's, however the hand moves until it is let go", () => {
+    const { store } = s1();
+    const drag = dragOf(store);
+    const [a, b] = enc(store).hand.map((h) => h.uid) as [CardUid, CardUid];
+    drag.press(a, true);
+    expect([drag.meant(a), drag.meant(b)]).toEqual([true, false]);
+    drag.released();
+    // One still on its way to its place takes no press for its neighbour, nor does that one.
+    drag.press(b, false);
+    expect([drag.meant(a), drag.meant(b)]).toEqual([false, false]);
+    drag.released();
+    // A key's press on a card has no pointer.
+    expect(drag.meant(b)).toBe(true);
   });
 });

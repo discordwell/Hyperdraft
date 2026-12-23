@@ -7,12 +7,15 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { GlyphSet } from "../../game.ts";
 import { CardBack } from "../../ui/card/Card.tsx";
 import type { Effects, Item } from "./fx.ts";
+import type { NumberLook } from "./numbers.ts";
 import { ON_BODY, ease, poseAt } from "./fx.ts";
 
 export type FxLayerProps = {
   /** The page's effects (the store's `fx`). */
   readonly fx: Effects;
   readonly glyphs: GlyphSet;
+  /** The game's own picture of a number (`GameClient.numbers`). */
+  readonly numbers?: Pick<NumberLook, "Draw">;
 };
 
 /** The dark edge that keeps a number read over any picture under it (white on a white machine said nothing). */
@@ -134,6 +137,14 @@ export function FxLayer(props: FxLayerProps) {
           return (
             <div key={it.id} data-fx="stamp" data-fx-glyph={it.glyph} style={{ position: "absolute", left: left - size / 2, top: top - size / 2 + drop, width: size, height: size, transform: `scale(${slam})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Glyph glyphs={props.glyphs} name={it.glyph} size={size} />
+            </div>
+          );
+        }
+        if (it.own !== undefined && props.numbers !== undefined) {
+          const { r, pace } = it.own, { Draw } = props.numbers;
+          return (
+            <div key={it.id} data-fx="pop" data-fx-of={it.of} data-fx-who={it.who} data-fx-still={it.still ? "true" : undefined} style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }}>
+              <Draw of={it.of} n={it.n} w={r.w} h={r.h} age={(t - it.from) / pace} left={(it.until - t) / pace} still={it.still} />
             </div>
           );
         }

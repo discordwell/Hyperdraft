@@ -151,6 +151,8 @@ export class RecordingWorld implements AudioWorld {
   /** Every take the page drew, in order. */
   readonly takes: Drawn[] = [];
   private out: Node | null = null;
+  /** Every source started whose end nobody has told yet. */
+  private readonly playing: { onended: (() => void) | null }[] = [];
   private readonly bedNodes: { readonly what: string | DrawnBed; readonly node: Node; stopped: boolean }[] = [];
 
   context(): AudioContext {
@@ -192,6 +194,7 @@ export class RecordingWorld implements AudioWorld {
             const drawn = src.buffer?.drawn ?? null;
             mine = { drawn, at, from, rate: src.playbackRate.value, level: levelTo(src, destination), heard: heardFrom(src, destination), loop: src.loop, cut: null };
             world.started.push(mine);
+            world.playing.push(src);
             if (drawn !== null && "bed" in drawn) world.bedNodes.push({ what: drawn.bed, node: src, stopped: false });
           },
           stop(at = world.now) {
@@ -273,6 +276,11 @@ export class RecordingWorld implements AudioWorld {
     let least = 1;
     for (let at: Node | undefined = this.bedNodes.find((x) => !x.stopped && x.what === bed)?.node; at !== undefined; at = at.outs[0]) least = Math.min(least, at.gain?.least ?? 1);
     return least;
+  }
+
+  /** Every sound started so far has run out, as a browser tells the page. */
+  ends(): void {
+    for (const src of this.playing.splice(0)) src.onended?.();
   }
 
   /** The beds heard now: a drawn bed's object, or a file bed's address. */

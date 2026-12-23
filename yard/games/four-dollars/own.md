@@ -89,4 +89,8 @@ What else he said of it, on single cards, controls and scenes, is in `docs/yard/
 
 "I can hit them, or I can find out what happened."
 
+**What only this game does:** A fight is a case, and it can be closed under those who still stand: every card carries symbols, and they are pitched into the case's steps or spent on a blow. A step that asks tells what was found. The days are counted, twelve and four, and torn off a calendar. Its bosses are people with a hold on the city, and each is told as a case: the Sergeant who has him sign, the House that rakes the table. He falls, everything leaves the table, and the dark closes on his hat; after a run lost the days of it lie torn off before the man who questions him. A card is made better with a stamp. A reward is clipped in the case's file, and what he leaves goes back into it with the string round it. The frame is what lies on his desk: today's leaf, the block of cards with its rubber band, the file, a page filled in with a pencil. It counts in days, symbols, and coins small enough for a call or a coffee. Nobody in it is joking.
+
+**What it leaves to others:** a map of round stops; a boss with no name; magic, monsters and dreams; a bar along the top; pen and knife, hammer and torch for a bettered card; gold; a joke in the narrator's mouth.
+
 **Why things are there** is in `docs/yard/four-dollars/reasons.md`, a plain sentence each, said nowhere in the game.

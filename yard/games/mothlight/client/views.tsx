@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SPENT, buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -7,18 +8,21 @@ import type { PageKind } from "../../../packages/shell/src/page.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { moodBehind, moodOf } from "./skin/light.ts";
-import { tellsOf } from "./skin/tells.ts";
+import { AHEAD, moodBehind, moodOf } from "./skin/light.ts";
+import { healthOf, tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { foesAhead } from "./ahead.ts";
 import { BETWEEN } from "./art.tsx";
-import type { Model, Shape } from "./engine.tsx";
+import type { Model, MothObs, Shape } from "./engine.tsx";
+import { SettingsPage } from "./lamp-room.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { BehindItem, layerOf } from "./grid.tsx";
 import { LanternItem } from "./lantern.tsx";
+import { withLesson } from "./lesson/page.tsx";
 import { Deck } from "./pages/deck.tsx";
 import { windowIn } from "./phone/edges.ts";
 import { PhoneFightPage } from "./phone/fight.tsx";
@@ -31,8 +35,10 @@ import { DEALS_DRESS } from "./skin/deals.tsx";
 import { NewRun, Title } from "./pages/title.tsx";
 import { beaconLit } from "./shore.tsx";
 import { pipOn } from "./water.ts";
+import type { PartKind } from "./road/deed.ts";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
-import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
+import { useLanded } from "./sums.ts";
+import { BAR_H, HERO, encounterOf, enemyId, faceOf, foesOn, layoutOf, tellerOf, weightOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -42,21 +48,29 @@ type Dressed = Props & { readonly dress: Dress | null };
 
 function Bar(props: Dressed) {
   const o = pageObs(props.model);
-  if (o === null) return null;
-  const hp = props.model.view?.hp ?? o.run.hp;
+  return o === null ? null : <Sums {...props} o={o} />;
+}
+
+function Sums(props: Dressed & { readonly o: MothObs }) {
+  const { o } = props;
+  // Between fights gold and cards are told as they come, too; the most health, the lantern and the relics as the drawing of an answer has got them there.
+  const { hp = o.run.hp, gold = o.run.gold, deck } = props.model.view ?? {}, cards = o.screen.view === "encounter" ? o.owned.length : deck?.length ?? o.owned.length;
+  const { deed, landed, obs } = props.model, now = (what: PartKind) => (deed !== null && obs !== null && landed.includes(what) ? obs : o), most = now("most").run.maxHp, kept: MothObs = { ...o, lantern: now("light").lantern, run: { ...o.run, relics: now("relic").run.relics } };
+  // What flies to a sum is counted as it lands.
+  const come = { hp: useLanded("health", hp), gold: useLanded("gold", gold), cards: useLanded("deck", cards) };
   const dress = props.dress;
-  if (props.box.form === "phone") return <PhoneBar {...props} o={o} hp={hp} />;
+  if (props.box.form === "phone") return <PhoneBar {...props} hp={come.hp} most={most} kept={kept} gold={gold} cards={cards} />;
   return (
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: framedOf(dress, props.box, o)?.bar ?? BAR_H }}
       {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
-      left={<BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />}
+      left={<BarItem glyph="health" n={`${come.hp}/${most}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${most}`} tip={{ title: `Health ${hp} of ${most}`, line: "At 0 the run is over." }} />}
       right={
         <>
-          <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
-          <BarItem glyph="deck" n={o.owned.length} valueOf="deck" label={`Deck ${o.owned.length}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.owned.length} cards`, line: "Every card you own." }} />
-          <LanternItem o={o} />
-          <Held o={o} />
+          <BarItem glyph="gold" n={come.gold} valueOf="gold" label={buttons(gold)} tip={{ title: buttons(gold), line: SPENT }} />
+          <BarItem glyph="deck" n={come.cards} valueOf="deck" label={`Deck ${cards}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${cards} cards`, line: "Every card you own." }} />
+          <LanternItem o={kept} />
+          <Held o={kept} />
           <BehindItem o={o} />
           {o.run.map !== undefined && <MapButton send={props.send} />}
         </>
@@ -66,11 +80,11 @@ function Bar(props: Dressed) {
   );
 }
 
-function PhoneBar({ o, hp, box, send, model }: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>>; readonly hp: number }) {
-  const health = <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />;
+function PhoneBar({ o, hp, most, kept, gold, cards, box, send, model }: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>>; readonly hp: number; readonly most: number; readonly kept: MothObs; readonly gold: number; readonly cards: number }) {
+  const health = <BarItem glyph="health" n={`${hp}/${most}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${most}`} tip={{ title: `Health ${hp} of ${most}`, line: "At 0 the run is over." }} />;
   return (
     <div className="ph" style={{ position: "absolute", left: 0, right: 0, top: 0, ...scaled(box) }}>
-      <Strip o={o} send={send} left={health} middle={o.screen.view === "board" ? game.content.acts[o.run.act - 1]?.name : undefined} chart={model.chart} />
+      <Strip o={o} kept={kept} gold={gold} cards={cards} send={send} left={health} middle={o.screen.view === "board" ? game.content.acts[o.run.act - 1]?.name : undefined} chart={model.chart} />
     </div>
   );
 }
@@ -130,7 +144,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
-  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
+  const enemies = foesOn(m);
   const l = box.form === "phone" ? phoneFight(box, enemies.map((e) => e.uid)) : layoutOf(box, enemies, framedOf(dress, box, o));
   // The sea runs under the hand and the bar to every edge of the window: the page's own parts lie over it.
   const sea = windowIn(box);
@@ -140,7 +154,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
     backdrop: game.content.cases[enc.case.id]!.place.plate,
     figures: l.figures.map((f) => {
       const e = enemies.find((x) => enemyId(x.uid) === f.id);
-      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: { x: f.feet.x - sea.x, y: f.feet.y - sea.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, mood: e === undefined ? { block: v?.block ?? enc.block } : tellsOf(o, v, e) };
+      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: { x: f.feet.x - sea.x, y: f.feet.y - sea.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, mood: e === undefined ? { ...healthOf(o, m.view?.hp), block: v?.block ?? enc.block } : tellsOf(tellerOf(m, e.uid) ?? o, v, e) };
     }),
     acting: null,
     bandTop: l.bandTop - sea.y,
@@ -164,7 +178,8 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
     rect: sea,
     mood: moodBehind(o, !OPEN.has(page) && !study, beaconLit(o)),
     backdrop: BETWEEN,
-    figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false }],
+    scenery: { [AHEAD]: foesAhead(o).join(" ") },
+    figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false, ...(o === null ? {} : { mood: healthOf(o) }) }],
     acting: null,
     bandTop: sea.h,
   };
@@ -173,7 +188,7 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
   const sceneView = at(SceneOver);
-  return {
+  return withLesson({
     deals: DEALS_DRESS,
     title: Title,
     newRun: NewRun,
@@ -185,11 +200,12 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     services: { fence: at(Fence), study: at((p) => <Study {...p} bar={<Bar {...p} />} />) },
     ending: at(Ending),
     drawers: { deck: Deck },
+    settings: SettingsPage,
     route,
     over: (m) => (m.chart ? { name: "chart", view: at(ChartOpen) } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
     stage: (m, box, page = "fight") => (page === "fight" ? scene(m, box, dress) : behind(m, box, page)),
     keys,
-  };
+  });
 }
 
 const keys: Views<Shape>["keys"] = (e, m, send) => {

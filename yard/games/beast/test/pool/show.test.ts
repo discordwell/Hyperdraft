@@ -17,6 +17,7 @@ import { SHOW_KINDS } from "../../mechanics/cage/pool/show.ts";
 import { applyCardEv, endOfTurn, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth, cageValue } from "../../mechanics/cage/value.ts";
 import { cageCardText } from "../../mechanics/cage/words.ts";
+import { PLAIN } from "../../content/relics.ts";
 import type { CardInfo } from "../../mechanics/types.ts";
 import { cageIn, deckOf, edit, endTurn, fightOf, fixture, inHand, play, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
 import { countRefs, movesOf, readCount, withCount } from "../../../../packages/sim/src/counts.ts";
@@ -347,18 +348,18 @@ describe("Premiere Night: all the Hype on one thing", () => {
 describe("Running Commentary (boss trophy): a card that gave Hype and frightened by itself draws a card; its Hype cards are Loud 2 more", () => {
   const held = ctxOf({}, ["commentary"]);
 
-  it("a Hype card frightens and draws a card after it, Loud 2 more; a card that gives no Hype does neither", () => {
+  it("a Hype card frightens and draws a card after it, Loud 2 more; a card that gives no Hype draws only as the fight's first aimed one", () => {
     const r = room([BIG], { ctx: held });
     const hand = r.hero.hand;
     playKind(r, "hype_man");
     expect([r.fright(1), r.hero.hand - hand]).toEqual([loudOf("hype_man") + COMMENTARY.loud, COMMENTARY.draw]);
     playKind(r, "surprise", 1);
-    expect([r.fright(1), r.hero.hand - hand]).toEqual([loudOf("hype_man") + COMMENTARY.loud + num("surprise", "base", "scare") + loudOf("surprise"), COMMENTARY.draw]);
+    expect([r.fright(1), r.hero.hand - hand]).toEqual([loudOf("hype_man") + COMMENTARY.loud + num("surprise", "base", "scare") + loudOf("surprise"), COMMENTARY.draw + PLAIN.commentary.draw]);
     // Regression (2026-12-22): a Quiet Hype card frightens by the Loud the trophy adds, and drew a card for it, so the
     // trophy's price paid for itself. It frightens still, and draws nothing.
     const before = r.fright(1);
     playKind(r, "reaction_shot");
-    expect([r.fright(1) - before, r.hero.hand - hand]).toEqual([COMMENTARY.loud, COMMENTARY.draw]);
+    expect([r.fright(1) - before, r.hero.hand - hand]).toEqual([COMMENTARY.loud, COMMENTARY.draw + PLAIN.commentary.draw]);
     expect(ownEvents(r)).toEqual(["show:price:2", "show:drew:1", "show:price:2"]);
   });
 
@@ -376,8 +377,8 @@ describe("Running Commentary (boss trophy): a card that gave Hype and frightened
     playKind(r, "turn_it_up");
     const drew = r.hero.hand - hand;
     playKind(r, "shout_out", 1);
-    // Turn It Up draws by its own words alone; Shout-Out's scare counts.
-    expect([ownEvents(r).filter((e) => e.startsWith("show:drew")).length, r.hero.hand - hand - drew]).toEqual([1, COMMENTARY.draw]);
+    // Turn It Up draws by its own words alone; Shout-Out's scare counts, and it is the fight's first aimed card.
+    expect([ownEvents(r).filter((e) => e.startsWith("show:drew")).length, r.hero.hand - hand - drew]).toEqual([1, COMMENTARY.draw + PLAIN.commentary.draw]);
   });
 
   it("a Hype card whose noise reaches nothing draws nothing", () => {
@@ -390,7 +391,7 @@ describe("Running Commentary (boss trophy): a card that gave Hype and frightened
   it("is worded from its numbers, and worth more than nothing to a run", () => {
     const rule = trophyRule("commentary")!;
     expect(rule.by.part).toBe("P-show");
-    expect(rule.text(game)).toBe("Each card that gives Hype and frightens a thing draws you a card after it. Price: each card that gives Hype is Loud 2 more, and that Loud alone draws nothing.");
+    expect(rule.text(game)).toBe("The first card you aim each fight draws you 2 cards. Cards that give Hype and frighten draw a card. Price: all that give Hype get Loud +2, which draws nothing.");
     expect(rule.worth(game)).toBeGreaterThan(0);
   });
 });
@@ -473,18 +474,18 @@ describe("the Show's words, as the cage renders them", () => {
     // as Block, not as The Unboxing's Fright.
     expect(text("thumbnail")).toBe("Frighten a thing 5. Gain 1 Block for each Hype. Put it On Camera. Loud 1.");
     expect(text("like_sub")).toBe("Put every loose thing On Camera. Loud 2.");
-    expect(text("live_stream")).toBe("This fight, gain 1 Hype each turn for each On Camera on a loose thing. Gain 2 Hype. Used up. Loud 1.");
+    expect(text("live_stream")).toBe("This fight, gain 1 Hype each turn for each loose On Camera. Gain 2 Hype. Used up. Loud 1.");
     // A3 r2 (page.look-alike): its floor and its reader one clause, so it does not open "Gain # Hype." as the Hype cards that do not stay do.
-    expect(text("going_live")).toBe("Gain 1 Hype, and Hype equal to all the big noise. Draw a card. Unplayed, it stays in your hand. Quiet.");
-    expect([text("front_row"), text("front_row", 1)]).toEqual(["This fight, each time you gain Hype, gain as much Block. Used up. Loud 2.", "This fight, each time you gain Hype, gain as much Block, and 1 more once a card. Used up. Loud 2."]);
-    expect(text("superfan")).toBe("This fight, each card that gives Hype is Loud 1 more for each Hype it gives. Gain 2 Hype. Used up. Loud 2.");
+    expect(text("going_live")).toBe("Gain 1 Hype, plus the big noise. Draw a card. Stays until played. Quiet.");
+    expect([text("front_row"), text("front_row", 1)]).toEqual(["This fight, when you gain Hype, gain as much Block. Used up. Loud 2.", "This fight, when you gain Hype, gain as much Block, +1 once a card. Used up. Loud 2."]);
+    expect(text("superfan")).toBe("This fight, cards that give Hype get Loud +1 for each. Gain 2 Hype. Used up. Loud 2.");
     // The cards round's better faces, 2026-12-22.
-    expect(text("hype_man", 1)).toBe("Gain 2 Hype, and 3 more for each loose thing. Loud 3.");
-    expect(text("like_sub", 1)).toBe("Put every loose thing On Camera, and gain 1 Hype for each On Camera out there. Loud 2.");
-    expect(text("live_stream", 1)).toBe("This fight, gain 1 Hype each turn, and 1 more for each On Camera on a loose thing. Gain 2 Hype. Used up. Loud 1.");
-    expect(text("superfan", 1)).toBe("This fight, each card that gives Hype gives 1 more, and is Loud 1 more for each Hype it gives. Gain 2 Hype. Used up. Loud 2.");
-    expect(text("reaction_shot", 1)).toBe("Gain 5 Block. Gain 2 Hype, and one and a half times the panic in the cage as Hype, then calm the cage. Quiet.");
-    expect(text("premiere")).toBe("Spend all your Hype: frighten a thing 6 for each Hype spent. Loud 3.");
+    expect(text("hype_man", 1)).toBe("Gain 2 Hype, +3 for each loose thing. Loud 3.");
+    expect(text("like_sub", 1)).toBe("Put every loose thing On Camera, and gain 1 Hype for each loose On Camera. Loud 2.");
+    expect(text("live_stream", 1)).toBe("This fight, gain 1 Hype each turn, +1 for each loose On Camera. Gain 2 Hype. Used up. Loud 1.");
+    expect(text("superfan", 1)).toBe("This fight, cards that give Hype give +1, and Loud +1 for each. Gain 2 Hype. Used up. Loud 2.");
+    expect(text("reaction_shot", 1)).toBe("Gain 5 Block. Gain 2 Hype, plus 1½ times the panic in the cage. Calm the cage. Quiet.");
+    expect(text("premiere")).toBe("Spend all your Hype: frighten a thing 6 for each. Loud 3.");
   });
 
   it("every Show card is within a card's words at both faces (cards.words)", () => {

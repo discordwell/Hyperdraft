@@ -6,6 +6,7 @@ import type { Json, MechanicId } from "./mechanic.ts";
 import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, JobId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
 import type { Amount, Condition, DeckWork, Effect, Passives, RewardGrant, Trigger } from "./ops.ts";
 import type { CardSymbol, NonEmpty, Sym, Symbols } from "./symbols.ts";
+import { SYMBOLS } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { Bps } from "./math.ts";
 
@@ -237,7 +238,8 @@ export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: N
  */
 export type Answer = { /** `wild`: any card that shows a symbol. */ readonly symbol: CardSymbol; /** What giving it does, where the room's rule makes it more than a stop: a name for the slot ("Say he's dead") and its line. */ readonly does?: AnswerDoes } | { readonly gold: number; readonly more: number; /** Or the dearest card in your hand, which uses no spend; he keeps it, and it leaves the deck as the case closes. */ readonly orCard?: true };
 
-export type AnswerDoes = { readonly name: string; readonly says: string };
+/** `once`: it is done as it is given, so one who Hesitates has nothing left to be given. */
+export type AnswerDoes = { readonly name: string; readonly says: string; readonly once?: true };
 
 export type PickOption = {
   readonly action: ActionId;
@@ -272,6 +274,8 @@ export type PatternDef = {
   readonly swaps: readonly PatternSwap[];
   /** Which of its actions comes is the room's rule to say (`FoeRules.move`), never this order: a page about him says so. */
   readonly ruled?: true;
+  /** He is at it as you walk in: his first move comes on turn 1, where nobody swings (Tuning.firstInWait). For one whose first move is no swing. */
+  readonly atIt?: true;
 };
 
 /** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text); `hardSays`, that on Hard, where a number in it is one Hard changes (`hardEffect`). `while: "covered"`: it stands only while somebody is in front of him (`behind`). */
@@ -406,18 +410,23 @@ export type Life = { readonly enemy: EnemyId; readonly each: number; readonly ri
 /** Whom a step pays off (StepDef `payroll`), what one costs, and what a symbol is worth while one of them lies beaten. */
 export type Payroll = { readonly enemy: EnemyId; readonly each: number; readonly down: number };
 
+/** More than any step holds: whatever stands on it (StepGrowth `back`). */
+export const EVERYTHING = 99;
+
 /**
  * Rules 44 and 142, a Rewrite told by what it does to the step it aims at, so one enemy type can aim at a different step
  * in each case: the step asks `grow` more symbols, and with `orDefeat` it also fills when the acting enemy is defeated
  * (under his cast name when he has one). Act 2's Bouncer (Bar the Door) and Bookkeeper (Cook the Books) and Act 3's
  * Usher (Hush): act2-staged.md section 7, "his case's step asks 1 more, once", and "becomes 'Defeat the Bookkeeper,
  * or' that step plus 1". Below 0 it asks so many fewer (Hanratty's crank at the Tin Derby).
+ * `back`: so many of the symbols that stand on it come off, all of them if it is more. `turned`: it takes every symbol
+ * but the ones it took, and what stands on it stays.
  */
-export type StepGrowth = { readonly grow: number; readonly orDefeat?: true };
+export type StepGrowth = { readonly grow: number; readonly orDefeat?: true; readonly back?: number; readonly turned?: true };
 
 /** The step a growth makes of `def`, `actor` being the enemy whose Defeat way `orDefeat` adds (none when it has one). */
 export function grownStep(def: StepDef, g: StepGrowth, actor: DefeatTarget | null): StepDef {
-  const goals = def.goals.map((goal) => (goal.goal === "symbols" ? { ...goal, count: Math.max(0, goal.count + g.grow) } : goal));
+  const goals = def.goals.map((goal) => (goal.goal === "symbols" ? { ...goal, count: Math.max(0, goal.count + g.grow), ...(g.turned === true ? { accepts: SYMBOLS.filter((s) => !goal.accepts.includes(s)) as unknown as SymbolsGoal["accepts"] } : {}) } : goal));
   const sym = goals.find((goal): goal is SymbolsGoal => goal.goal === "symbols");
   const hasDefeat = goals.some((goal) => goal.goal === "defeat");
   const next: StepGoals = g.orDefeat === true && actor !== null && !hasDefeat && sym !== undefined ? [{ goal: "defeat", enemy: actor }, sym] : (goals as unknown as StepGoals);
@@ -627,6 +636,8 @@ export type EnemySlot = {
   readonly skip?: number;
   /** Moves of its kind it makes once, in this order, before its own order begins (the Beast, 2026-12-22: the room says who winds up first, and its order says nothing of it); absent, none. */
   readonly opensWith?: readonly ActionId[];
+  /** The health he has in this room, where it isn't his kind's (only-skating, 2026-12-23: a Bailiff who comes for nobody's debt). */
+  readonly hp?: number;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
@@ -847,6 +858,11 @@ export type ActDef = {
   readonly name: string;
   /** Rules 107, 150: the profile picks one; a seeded replay names it. */
   readonly coldOpens: NonEmpty<CaseId>;
+  /**
+   * The cold opens a run on Hard may start on, some of `coldOpens`: one that is a fair first fight on Regular may cost a new
+   * run on Hard near half its health. Absent, all of them. The first act's only.
+   */
+  readonly coldOpensHard?: NonEmpty<CaseId>;
   /**
    * The cold open of a player's very first run, in place of the others: a softer fight a newcomer learns in. It stands in
    * no pool and is dealt to no later run. The first act's only.

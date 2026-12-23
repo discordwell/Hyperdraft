@@ -7,6 +7,8 @@
 // she can see coming and get ready for?"). With the shield up from his first move to his fall, a course she had filled
 // with things that stand did half its work for the whole fight and had no free block for a new card: the strongest player
 // lost 31 health to him and 15 fights of 44, and with it down after his next move 22 and 4, the same hands and his hits larger.
+// On Hard two in three are (2026-12-23, as asked: "make what each already is weigh more, no new rule"): he keeps it up
+// through his Bash. The strongest player's decks felled him in three turns, one of them under the shield, for 7 health.
 
 import { rightOverLeft } from "../tally.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
@@ -21,13 +23,14 @@ function cover({ me, c }: FoeCtx, right: boolean): void {
   me.own = { len: c.len };
 }
 
-/** The move that sets the shield; any other lowers it. */
+/** The move that sets the shield; any other lowers it, but on Hard the Bash. */
 const SETS = "Set the Shield";
+const BASH = "Bash";
 
 export const bearer: Foe = {
-  says: () => `${SETS} covers the half of your course that hurt more, until he has moved again. Nothing under it does anything but dig.`,
+  says: (hard) => `${SETS} covers the half of your course that hurt more, until ${hard ? "his Shove" : "he moves again"}. Cards under it only dig.`,
   more: [
-    "He comes in without his shield up, so your first Work has the whole course. After that one Work in three is under it, the one before his Bash. If neither half did more harm, he covers the right one.",
+    "He comes in without his shield up, so your first Work has the whole course. After that one Work in three is under it, the one before his Bash; on Hard two in three, since he keeps it up through his Bash and lowers it with his Shove. If neither half did more harm, he covers the right one.",
     "What counts is the harm the two halves did in the Work before he sets it, to any foe, by hits or by the Cracks they laid.",
     "A card laid under it does not fire, unless it digs there: then it digs, and does nothing else. A card that stands is not built.",
     "What stands there already stays, and does nothing while the shield is over it: it neither fires nor counts, a wall there takes no hit, and a light there is not lit. It works again once he lowers the shield. Things beside the course are not covered.",
@@ -46,7 +49,7 @@ export const bearer: Foe = {
       const [block, last] = half(Number(x.me.own!["len"]), right);
       cover(x, right);
       if (block !== from) x.sign("turns", { block, to: last });
-    } else if (from !== undefined) {
+    } else if (from !== undefined && !(x.hard && x.move === BASH)) {
       delete x.me.from;
       delete x.me.to;
       x.sign("lowers", { block: from, to: to! });

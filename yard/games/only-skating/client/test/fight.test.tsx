@@ -610,6 +610,19 @@ describe("a landing mark", () => {
     expect(tagsWith(page(spent), "data-ready")).toHaveLength(tagsWith(page(spent), "data-land").length);
   });
 
+  // Regression (2026-12-23, a fresh player): with nothing left to play RIDE ON glowed in the colour of a good landing over "21 -> 0".
+  it("never lights an end of the turn that takes all the health she has", () => {
+    const at = (hp: number): string => page(edit(game, troopersWithALine(), (es) => {
+      es.enc.player.energy = 0;
+      es.enc.player.block = 0;
+      es.run.hp = hp;
+    }));
+    const ride = (markup: string): string => tagsWith(markup, "data-action-key").find((t) => t.value === "endTurn:ride")!.tag;
+    expect(ride(at(60))).toContain("background:var(--hot)");
+    expect(ride(at(1))).not.toContain("--hot");
+    expect(tagsWith(at(1), "data-ready")).toEqual([]);
+  });
+
   // LN503 (2026-12-19): the screen shows where a thing held can go. The line held in a drag rings every foe it can land on.
   it("rings every foe the line can land on while the line is dragged, and none at rest", () => {
     const s = troopersWithALine();

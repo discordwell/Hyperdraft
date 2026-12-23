@@ -323,7 +323,7 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
       "Every symbol in your hand is wild this turn.",
       "Every symbol in your hand is wild this turn. Your spend limit is 1 higher this turn.",
     ],
-    ["The Big Picture", "uncommon", 1, "habit", ["book"], "Whenever you get a Hunch, deal 10 damage to all enemies.", "Draw 1 card. Whenever you get a Hunch, deal 10 damage to all enemies twice."],
+    ["The Big Picture", "uncommon", 1, "habit", ["book"], "Get a Hunch. Whenever you get a Hunch, deal 10 damage to all enemies.", "Get a Hunch. Whenever you get a Hunch, deal 10 damage to all enemies twice."],
     [
       "Public Record", "uncommon", 2, "attack", ["book"],
       "Deal 6 damage to all enemies for each different symbol in your hand.", "Apply 1 Exposed to all enemies. Deal 6 damage to all enemies for each different symbol in your hand.",
@@ -347,7 +347,7 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
       "Draw 3 cards. If the other cards in your hand show 4 or more different symbols, Fill 3.",
     ],
     ["Called Shot", "common", 1, "attack", ["boot", "lens"], "Next turn, deal 18 damage.", "Each of your next 2 turns, deal 18 damage."],
-    ["Mean Streak", "uncommon", 1, "habit", ["boot", "lips"], "Each time you gain any Grit, apply 2 Bleeding to all enemies.", "Gain 2 Grit. Each time you gain any Grit, apply 2 Bleeding to all enemies."],
+    ["Mean Streak", "uncommon", 1, "habit", ["boot", "lips"], "Gain 2 Grit. Each time you gain any Grit, apply 2 Bleeding to all enemies.", "Costs 0. Gain 2 Grit. Each time you gain any Grit, apply 2 Bleeding to all enemies."],
     ["Knock Heads", "uncommon", 1, "attack", ["boot", "key"], "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies again.", "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies twice more."],
     ["Shake Him Down", "common", 1, "attack", ["boot", "book"], "Deal 6 damage. If you have 4 or more Grit, Fill 1.", "Gain 1 Grit. Deal 6 damage. If you have 4 or more Grit, Fill 1."],
     [
@@ -419,15 +419,15 @@ describe("Scholar, the doubled pool", () => {
     expect(enc(play(G, s, 1, 1)).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 192]]);
   });
 
-  it.each([[false, [10, 10], 4], [true, [10, 10, 10, 10], 5]])("The Big Picture (upgraded %s): in play, a Hunch deals 10 to every enemy, not an attack, no Grit added: %j", (up, h, held) => {
+  it.each([[false, [10, 10]], [true, [10, 10, 10, 10]]])("The Big Picture (upgraded %s): each Hunch, its own first, deals 10 to every enemy, not an attack, no Grit added: %j", (up, h) => {
     const deck = ["the_big_picture", "s_bootlens", "s_lipskey", "s_book", "s_book"];
     const s = grit(play(G, begin(deck, { up }), 1), 5);
-    // Upgraded it draws a card as it lands.
-    expect([enc(s).piles.habits, energy(s), hand(s).length]).toEqual([[1], 2, held]);
+    const own = 5 * h.length;
+    expect([enc(s).piles.habits, energy(s), hp(s, 1), hp(s, 2)]).toEqual([[1], 2, 200 - own, 200 - own]);
     const r = endTurn(s, [2, 3]);
     expect(hunchWilds(r.events)).toBe(1);
     expect(hits(r.events)).toEqual(h);
-    expect([hp(r.state, 1), hp(r.state, 2)]).toEqual([200 - 5 * h.length, 200 - 5 * h.length]);
+    expect([hp(r.state, 1), hp(r.state, 2)]).toEqual([200 - 2 * own, 200 - 2 * own]);
     // No Hunch, nothing; out of play, nothing.
     expect(hits(endTurn(s, [4]).events)).toEqual([]);
     expect(hits(endTurn(begin(deck, { up }), [2, 3]).events)).toEqual([]);
@@ -511,8 +511,9 @@ describe("bridges, the doubled pool", () => {
 
   it.each([[false], [true]])("Mean Streak (upgraded %s): in play, each gain of Grit applies 2 Bleeding to every enemy; out of play, nothing", (up) => {
     let s = play(G, begin(["mean_streak", "s_grit", "s_grit", "s_book", "s_book"], { up }), 1);
-    const landed = up ? 2 : 0;
-    expect([enc(s).piles.habits, energy(s), enc(s).player.statuses.grit, statusOn(s, 1, "bleeding"), statusOn(s, 2, "bleeding")]).toEqual([[1], 2, landed, landed, landed]);
+    // Its own 2 Grit is a gain too.
+    const landed = 2;
+    expect([enc(s).piles.habits, energy(s), enc(s).player.statuses.grit, statusOn(s, 1, "bleeding"), statusOn(s, 2, "bleeding")]).toEqual([[1], up ? 3 : 2, landed, landed, landed]);
     s = play(G, s, 2);
     expect([enc(s).player.statuses.grit, statusOn(s, 1, "bleeding"), statusOn(s, 2, "bleeding")]).toEqual([landed + 2, landed + 2, landed + 2]);
     s = play(G, s, 3);

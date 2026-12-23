@@ -20,12 +20,13 @@ import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../../content/fights.ts";
+import { ONE_HAND, PIECES, pieceCaseId, sceneOf } from "../../content/fights.ts";
+import { ONE_HAND_SAYS } from "../../content/said.ts";
 import { game } from "../../content/index.ts";
 import { COVER_DISC, COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
 import { story } from "../../bible/story.ts";
-import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_CLOSES, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName } from "../dress.tsx";
+import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack } from "../dress.tsx";
 import type { BeastObs, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
@@ -163,90 +164,40 @@ describe("the chapter", () => {
 describe("the lines said over a fight", () => {
   it("are each twelve words or fewer, who says it included", () => {
     expect(FIGHT_LINES.size).toBeGreaterThan(0);
-    for (const [room, beats] of FIGHT_LINES)
-      for (const beat of beats)
-        for (const l of beat) expect(`${room}: ${tokens(`${l.by ?? ""} ${l.text}`).length > CAPTION_WORDS ? `${l.by} ${l.text}` : "ok"}`).toBe(`${room}: ok`);
+    for (const [room, said] of FIGHT_LINES)
+      for (const l of said) expect(`${room}: ${tokens(`${l.by ?? ""} ${l.text}`).length > CAPTION_WORDS ? `${l.by} ${l.text}` : "ok"}`).toBe(`${room}: ok`);
   });
   it("say a line too long for one caption in captions stacked at once, its speaker named on the first", () => {
-    const room = FIGHT_LINES.get(pieceCaseId({ key: "fire_door" }))!;
-    expect(room.at(-1)!.map((l) => l.text)).toEqual(["We kept the Doorman in a room with no door.", "Last month somebody put in a fire door.", "Every room has to have one."]);
-    expect(room.at(-1)!.map((l) => l.by)).toEqual(["Ruth", null, null]);
+    const [said] = beatsOf("Ruth", "We kept the Doorman in a room with no door. Last month somebody put in a fire door. Every room has to have one.");
+    expect(said!.map((l) => l.text)).toEqual(["We kept the Doorman in a room with no door.", "Last month somebody put in a fire door.", "Every room has to have one."]);
+    expect(said!.map((l) => l.by)).toEqual(["Ruth", null, null]);
     // A line of more captions than stand at once is said a sentence a turn.
     const long = "Something's tapping inside the wall of this empty cell, very softly. It wants to know if it can have the one with the felt on the walls.";
     expect(beatsOf("The Beast", long).map((b) => b.map((l) => l.text).join(" "))).toEqual(["Something's tapping inside the wall of this empty cell, very softly.", "It wants to know if it can have the one with the felt on the walls."]);
-    for (const b of FIGHT_LINES.values()) for (const beat of b) expect(beat.length).toBeLessThanOrEqual(CAPTION_LINES);
+    for (const l of FIGHT_LINES.values()) expect(l.length).toBeLessThanOrEqual(CAPTION_LINES);
   });
-  // Regression (the looker-rules, T7 r1 p1, 2026-12-11): a room's way in and way out reached only the hidden log, so the
-  // moths' "There are moths as big as dogs on my block" was never on the screen.
-  it("open each room with its way in, said whole in its clauses, and keep its way out for the reward page", () => {
-    let rooms = 0;
-    for (const p of PIECES.filter((x) => !SAID_BY_ROW.includes(x.kind))) {
-      const scene = sceneOf(p.scene);
-      const beats = FIGHT_LINES.get(pieceCaseId(p))!;
-      if (scene.opening !== undefined) {
-        rooms++;
-        const way = beatsOf(speakerName(scene.opening.by), scene.opening.text);
-        expect(beats.slice(0, way.length), p.key).toEqual(way);
-        // A sentence said over more than one beat carries on from one to the next on a subtitle's "…" (dress.tsx
-        // `CARRIED`), where the line has a comma.
-        expect(way.flat().map((l) => l.text).join(" ").replaceAll(`${CARRIED} ${CARRIED}`, ", "), p.key).toBe(scene.opening.text);
-      }
-      // Regression (the looker-rules and the first-timer, T7 r2, 2026-12-11): the way in was said a clause a turn, so a
-      // caption began in lower case and ended on a comma. Every turn's captions say whole sentences.
-      for (const beat of beats) {
-        const said = beat.map((l) => l.text).join(" ");
-        expect(said, p.key).toMatch(/^["'\p{Lu}\d…]/u);
-        expect(said, p.key).toMatch(/[.!?…]["']?$/);
-      }
-      if (scene.close !== undefined) expect(FIGHT_CLOSES.get(pieceCaseId(p))!.map((l) => l.text).join(" "), p.key).toBe(scene.close.text);
-    }
-    expect(rooms).toBeGreaterThan(10);
-    // The moths' way in, as the captions say it over the first two turns.
+  it("cut a line at its clauses, and a clause too long alone before a small word near its middle, never in even halves", () => {
     expect(captionsOf("The Beast", "There are moths as big as dogs on my block, and they're going for every light.").map((l) => l.text)).toEqual(["There are moths as big as dogs on my block,", "and they're going for every light."]);
-    for (const lines of FIGHT_CLOSES.values()) for (const l of lines) expect(tokens(`${l.by} ${l.text}`).length, l.text).toBeLessThanOrEqual(CAPTION_WORDS);
-    // A clause too long alone is cut before a small word near its middle, never in even halves (the cold read: "There
-    // are grey hands coming up out" read as nobody's words).
+    // The cold read: "There are grey hands coming up out" read as nobody's words.
     expect(captionsOf("The Beast", "There are grey hands coming up out of the drain in my floor, and they're feeling for ankles.").map((l) => l.text)).toEqual(["There are grey hands coming up", "out of the drain in my floor,", "and they're feeling for ankles."]);
   });
   it("name each speaker as a person would, never by the bible's key", () => {
-    for (const beats of FIGHT_LINES.values()) for (const beat of beats) expect(beat[0]!.by).not.toMatch(/^[a-z]+(-\d+)?$|^player$/);
+    for (const said of FIGHT_LINES.values()) expect(said[0]!.by).not.toMatch(/^[a-z]+(-\d+)?$|^player$/);
   });
-  it("play the room's way in, then its exchange, one line a turn, and hold the last (LN19)", () => {
-    const boss = inRoom(opening(), "boss");
-    // A4 r3: the Grey Man's exchange (LN701), four lines.
-    const way = FIGHT_LINES.get(boss.screen.view === "encounter" ? (boss.screen.case.id as string) : "")!.length - 4;
-    expect(way).toBeGreaterThan(0);
-    expect([1, 2, 3, 4].map((t) => captions(at(boss, way + t)))).toEqual([
-      [{ by: "The Grey Man", text: "Don't mind me." }],
-      [{ by: "The Beast", text: "I do mind! You're out of your cell!" }],
-      [{ by: "The Grey Man", text: "You won't remember I was here." }],
-      [{ by: "The Beast", text: "I won't have to. It's all on camera." }],
-    ]);
-    expect(captions(at(boss, way + 9))).toEqual([{ by: "The Beast", text: "I won't have to. It's all on camera." }]);
-    // The way in is said whole on the first turn.
-    expect(captions(at(boss, 1)).map((l) => l.text).join(" ")).toBe("The Grey Man is at the end of the block, and I keep forgetting he's there.");
-    expect(captions(at(boss, 1))[0]!.by).toBe("The Beast");
-    // By the guards' own room: which first fight a seed deals is the core's draw (the trunk's merge, T7 r5, dealt seed 7 the moths).
-    const first = inRoom(opening(), "guards");
-    const guards = FIGHT_LINES.get(first.screen.view === "encounter" ? (first.screen.case.id as string) : "")!;
-    expect(guards.at(-1)).toEqual([{ by: "The Beast", text: "You first." }]);
-  });
-  // Regression (the G2 integrator and verifier, 2026-12-17): the lines were read off Act 1's pieces alone, so no caption
-  // stood over a fight of Acts 2 and 3, the Director's and the gate's among them.
-  it("say each room's way in over the later acts' fights, the Director's and the gate's among them", () => {
-    const start = packRun({ seed: 7, difficulty: "regular", variant: null });
-    const fights = PIECES.filter((p) => p.act > 1 && !SAID_BY_ROW.includes(p.kind) && story.scenes.find((x) => x.key === p.scene)?.opening !== undefined).map((p) => ({ case: pieceCaseId(p), scene: p.scene }));
-    expect(fights.map((r) => r.case)).toEqual(expect.arrayContaining([BOSSES_LATER.cases.director, BOSSES_LATER.cases.gate]));
-    for (const act of [2, 3] as const) {
-      const s = atAct(start, act);
-      const o: BeastObs = { ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] };
-      if (o.screen.view !== "encounter") throw new Error(`act ${act} opens on no fight`);
-      for (const r of fights.filter((x) => gameOf(s).content.cases[x.case]?.act === act)) {
-        const there: BeastObs = { ...o, screen: { ...o.screen, case: { id: r.case, name: r.scene } } };
-        const opening = story.scenes.find((x) => x.key === r.scene)!.opening!;
-        expect(captions(at(there, 1)).map((l) => l.text).join(" "), r.scene).toBe(beatsOf(speakerName(opening.by), opening.text)[0]!.map((l) => l.text).join(" "));
-      }
+  // 2026-12-23, the coordinator, on the owner's "There are a lot of words and they just mean nothing": a fight says nothing;
+  // a boss says his one line as he comes in, and a room one hand long says its rule.
+  it("say nothing over a fight, of any act, but a boss's one line and a one-hand room's rule on its first turn", () => {
+    const o = opening();
+    const over = (key: string, turn: number) => captions(at(inRoom(o, key), turn));
+    const hand = new Set<string>(ONE_HAND.flat());
+    for (const p of PIECES.filter((x) => x.kind !== "boss")) {
+      expect([p.key, over(p.key, 1)]).toEqual([p.key, hand.has(pieceCaseId(p)) ? [{ by: "The Beast", text: ONE_HAND_SAYS }] : []]);
+      expect([p.key, over(p.key, 2)]).toEqual([p.key, []]);
     }
+    expect(over("boss", 1)).toEqual([{ by: "The Grey Man", text: "Don't mind me." }]);
+    expect(over("boss", 2)).toEqual([]);
+    expect(over("a2_boss", 1)).toEqual([{ by: "O-5", text: "This is O-5." }]);
+    expect(over("a2_boss", 2)).toEqual([]);
   });
   // Regression (the G2 fixer, 2026-12-17): the meeting room's way in and the gate's are one sentence of four captions,
   // which stood four at once over the stage.
@@ -264,9 +215,8 @@ describe("the lines said over a fight", () => {
     expect(beats[1]![0]!.text.startsWith(CARRIED)).toBe(true);
   });
   // A4 r3 (the act-three author, 2026-12-21): the front gate's lines follow its chain (mechanics/cage/gate.ts), not the
-  // fight's turn: the Doorman's line as he lets himself out (LN696), Ruth's at the room's open door, and the script's
-  // lines by its own turn (LN699), the terminal's spinner verb among them.
-  it("say the front gate's lines by its chain's stage and the script's turn", () => {
+  // fight's turn: the Doorman's line as he lets himself out (LN696), and Ruth's at the room's open door.
+  it("say the front gate's lines by its chain's stage", () => {
     const o = opening();
     if (o.screen.view !== "encounter") throw new Error("not a fight");
     const gate = (stage: string, turn: number): BeastObs => {
@@ -276,23 +226,41 @@ describe("the lines said over a fight", () => {
     };
     const text = (b: BeastObs, turn = 9) => captions(at(b, turn)).map((l) => l.text).join(" ");
     const boss = sceneOf("a3-boss");
-    expect(text(gate("one", 1))).toBe(beatsOf("The Beast", boss.opening!.text)[0]!.map((l) => l.text).join(" "));
-    expect(text(gate("two", 1))).toContain("I am the key and guardian of the gate.");
+    expect(captions(at(gate("one", 1), 1))).toEqual([{ by: "The Doorman", text: "After you." }]);
+    expect(text(gate("one", 2))).toBe("");
+    expect(text(gate("two", 1))).toBe("I am the key and guardian of the gate. Past, present, future, all are one in me.");
+    expect(text(gate("two", 2))).toBe("");
     expect(text(gate("door", 1))).toBe(boss.lines![5]!.text);
-    expect(text(gate("script", 1))).toBe(["claude --dangerously-skip-permissions", "/fast", "/ultracode"].join(" "));
-    expect(text(gate("script", 3))).toContain("Cogitating…");
-    expect(captions(at(gate("script", 3), 1)).length).toBeLessThanOrEqual(CAPTION_LINES);
+    // The script's own lines come from who says them (script.test.tsx).
+    expect(text(gate("script", 1))).toBe("");
     expect(captions(at(gate("one", 0), 1))).toEqual([]);
   });
 
-  it("say nothing before the fight's first turn folds in, off a fight, or in a room whose lines its row's scene says", () => {
+  // Regression (seen on film, 2026-12-23): its last line stood on for three seconds after the door had shut on it.
+  it("say nothing more of SCP-3125's part once the door has shut on it", () => {
     const o = opening();
+    if (o.screen.view !== "encounter") throw new Error("not a fight");
+    const part = o.screen.enemies[0]!;
+    const mech = { ...(o.screen.mech ?? {}), cage: { ...((o.screen.mech?.["cage"] as object | undefined) ?? {}), gate: { stage: "part", turn: 1 } } };
+    const room = { ...o, screen: { ...o.screen, case: { id: BOSSES_LATER.cases.gate, name: "The Front Gate" }, mech, enemies: [{ ...part, enemy: BOSSES_LATER.enemies.scp3125 }] } } as BeastObs;
+    const page = at(room, 1);
+    const has = (enemies: readonly { readonly uid: unknown }[]) => ({ ...page, view: { ...page.view!, encounter: { ...page.view!.encounter!, enemies } } }) as typeof page;
+    expect(captions(has([{ uid: part.uid }]))).not.toEqual([]);
+    expect(captions(has([]))).toEqual([]);
+    // Then all its field took comes back, but what he has drawn again since.
+    const [drawn] = room.screen.view === "encounter" ? room.screen.hand : [];
+    const kept = drawn!.uid as unknown as number;
+    const gate = { stage: "part", turn: 1, taken: [901, kept, 902] };
+    const took = (page: ReturnType<typeof has>) => ({ ...page, shown: { ...room, screen: { ...room.screen, mech: { ...mech, cage: { ...mech.cage, gate } } } } as unknown as BeastObs });
+    expect(givenBack(took(has([{ uid: part.uid }])))).toEqual([]);
+    expect(givenBack(took(has([])))).toEqual([901, 902]);
+  });
+
+  it("say nothing before the fight's first turn folds in, or off a fight", () => {
+    const o = inRoom(opening(), "boss");
     expect(captions(at(o, 0))).toEqual([]);
     expect(captions({ obs: o, shown: o, view: null })).toEqual([]);
     expect(captions(at({ ...o, screen: { view: "over", result: "won", ending: [] } }, 1))).toEqual([]);
-    const byRow = PIECES.filter((p) => SAID_BY_ROW.includes(p.kind));
-    expect(byRow.length).toBeGreaterThan(0);
-    for (const p of byRow) expect(captions(at(inRoom(o, p.key), 1))).toEqual([]);
   });
 });
 
@@ -427,7 +395,9 @@ function expectPlay(html: string, control: "new-run" | "continue") {
   expect(button).toContain(markup(play));
   expect(button).toContain("<polygon");
   expect(button).not.toContain("<rect");
-  expect(textOf(button!)).toBe(control === "new-run" ? "NEW RUN" : "CONTINUE");
+  const stands = /<small data-region="goes-on"[^>]*>(.*?)<\/small>/;
+  expect(textOf(button!.replace(stands, ""))).toBe(control === "new-run" ? "NEW RUN" : "CONTINUE");
+  if (control === "continue") expect(stands.exec(button!)?.[1]).toMatch(/^\d+ rooms? into act one, \d+ health$/);
 }
 
 describe("the cover", () => {
@@ -465,16 +435,17 @@ describe("the cover", () => {
       expectPlay(html, "new-run");
     }
   });
-  // Regression (Chromium, 2026-12-21): at 50 px the title in the Arial fallback measured 546 px with tracking.
-  // The last N ran off the paper. Keep the whole line between the cover's two insets.
-  it("fits the title on its paper even in the wider fallback face", async () => {
+  // Regression (Chromium, 2026-12-21): the title's last N ran off its paper in the Arial fallback. It goes over as many
+  // lines as it needs; its longest word, 6.37 times its size across in Arial's bold, stands whole in its own column.
+  it("keeps the title's longest word whole even in the wider fallback face", async () => {
     const client = await clientWith(CREDITS);
     const store = titleStore({ ...client, words: { ...client.words, title: "Everybody Back In" } });
     for (const [w, h] of SIZE_GRID) {
       const html = cover(store, w, h);
-      const paper = Number(/data-region="cover"[^>]*width:(\d+)px/.exec(html)![1]);
-      const cap = Number(/<h1[^>]*font-size:min\(var\(--fs-title\), (\d+)px\)/.exec(html)![1]);
-      expect(cap * (546 / 50)).toBeLessThanOrEqual(paper - 48);
+      const [most, share] = /data-region="cover"[^>]*width:min\((\d+)px, (\d+)%\)/.exec(html)!.slice(1).map(Number);
+      const column = Math.min(most!, (share! / 100) * w);
+      const size = Number(/<h1[^>]*font-size:(\d+)px/.exec(html)![1]);
+      expect(size * 6.37).toBeLessThanOrEqual(column);
     }
   });
   it("says its tagline in his chalk, and the game's title and hook", async () => {

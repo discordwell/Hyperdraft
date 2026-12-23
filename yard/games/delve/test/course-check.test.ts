@@ -174,10 +174,11 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
       ["temperBar", { temperBar: "card" }],
       ["temperShape", { temperShape: "square" }],
       ["temperSet", { temperSet: "never" }],
+      ["temperGrows", { temperGrows: "yes" }],
     ];
     for (const [key, change] of bad) expect([key, faults(withTuning(change as never)).map((f) => f.path)]).toEqual([key, [`content.tuning.mech.course.${key}`]]);
     // Every arm the forks name is in its set (bible/forks.json mason-blow, temper-step).
-    for (const change of [{ foldShape: "square" }, { toppleFold: 1 }, { temperPer: 2 }, { temperRings: false }, { temperBar: "place" }, { temperBar: "every" }, { temperBar: "raised" }, { temperShape: "flat" }, { temperSet: "waits" }, { temperSet: "whole" }])
+    for (const change of [{ foldShape: "square" }, { toppleFold: 1 }, { temperPer: 2 }, { temperRings: false }, { temperBar: "place" }, { temperBar: "every" }, { temperBar: "raised" }, { temperShape: "flat" }, { temperSet: "waits" }, { temperSet: "whole" }, { temperGrows: false }])
       expect([change, faults(withTuning(change as never))]).toEqual([change, []]);
   });
 

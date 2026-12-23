@@ -42,11 +42,23 @@ export const moveOf = (from: string, to: string): Move | null => {
   return place(from) === place(to) && move !== "next" ? null : move;
 };
 
-/** A rule for every turn of one move: `part` is what follows the page's root in it. */
-const each = (move: Move, part: string, css: string): string =>
-  `${MOVES.filter(([, , m]) => m === move).flatMap(([f, t]) => f.flatMap((a) => t.map((b) => `html[data-turn-from^="${a}"][data-turn-to^="${b}"]${part}`))).join(",")}{${css}}`;
+/**
+ * A rule for every turn of one move: `part` is what follows the page's root in it. A name is for a piece of the page that
+ * goes, and stands there before that page's picture is taken, when the shell calls both ends `goes` (app/turn.ts).
+ */
+const each = (move: Move, part: string, css: string): string => {
+  const on = css.startsWith("view-transition-name:") ? "goes" : "turn";
+  return `${MOVES.filter(([, , m]) => m === move).flatMap(([f, t]) => f.flatMap((a) => t.map((b) => `html[data-${on}-from^="${a}"][data-${on}-to^="${b}"]${part}`))).join(",")}{${css}}`;
+};
 
 const OLD = "::view-transition-old(root)";
+/**
+ * Once the browser has its picture of the page that goes, and the page that comes is there (packages/shell/src/app/turn.ts
+ * says so by this one style). The names of both ends stand on the root before that, so a rule for what is on both pages
+ * without it bends the page that goes: Maren leapt a fifth larger and stood so for a tenth of a second as every run began
+ * (filmed 2026-12-23).
+ */
+const COMES = '[style*="view-transition-name: none"]';
 /** Maren on the slope, as a turn carries her by herself. */
 const HER = "pelagic-her";
 /** What of the page that comes moves in: a picture of the story, the slope under its bar, or her water on the title. */
@@ -60,13 +72,13 @@ const SHEET = [
   "@keyframes pelagic-from-above{from{transform:translateY(-9%) scale(1.2)}}",
   // The title's words: what they were goes at once, and what they are comes up.
   each("words", OLD, "animation:pelagic-goes 110ms linear both"),
-  each("words", ' [data-title-words] :is([data-region="title"],[data-region="new-run"])>:not(h1,h2)', "animation:pelagic-words 240ms cubic-bezier(.2,.8,.3,1) both"),
+  each("words", COMES + ' [data-title-words] :is([data-region="title"],[data-region="new-run"])>:not(h1,h2)', "animation:pelagic-words 240ms cubic-bezier(.2,.8,.3,1) both"),
   each("down", OLD, "animation:pelagic-up-past var(--turn-ms) cubic-bezier(.3,.5,.3,1) both"),
-  each("down", WATER, "animation:pelagic-from-below var(--turn-ms) cubic-bezier(.22,.7,.3,1) both"),
-  // The strip with the story's words stands before the water, and comes up by itself; an ending's goes with its page.
-  each("down", ' [data-strip]:not([data-region="ending"] *)', "animation:pelagic-words 320ms 160ms cubic-bezier(.2,.8,.3,1) both"),
+  each("down", COMES + WATER, "animation:pelagic-from-below var(--turn-ms) cubic-bezier(.22,.7,.3,1) both"),
+  // The strip with the story's words stands before the water, and comes up by itself.
+  each("down", COMES + ' [data-strip]', "animation:pelagic-words 320ms 160ms cubic-bezier(.2,.8,.3,1) both"),
   each("up", OLD, "animation:pelagic-down-past var(--turn-ms) cubic-bezier(.3,.5,.3,1) both"),
-  each("up", WATER, "animation:pelagic-from-above var(--turn-ms) cubic-bezier(.22,.7,.3,1) both"),
+  each("up", COMES + WATER, "animation:pelagic-from-above var(--turn-ms) cubic-bezier(.22,.7,.3,1) both"),
   // Into a stop: she darts to it, ahead of the slope, which comes up to the glass about the place he pressed and is gone.
   // She is gone before it: she is in the page that comes, too.
   "@keyframes pelagic-nears{54%{opacity:1}to{opacity:0;transform:scale(2.6)}}",
@@ -80,10 +92,10 @@ const SHEET = [
   "@keyframes pelagic-leaves{50%,to{opacity:0}to{transform:scale(.16)}}",
   "@keyframes pelagic-stands-back{from{transform:scale(1.7)}}",
   each("out", OLD, "transform-origin:var(--her-x,50%) var(--her-y,50%);animation:pelagic-leaves var(--turn-ms) cubic-bezier(.3,.3,.3,1) both"),
-  each("out", ' [data-region="run"]', "transform-origin:var(--her-in-x,50%) var(--her-in-y,50%);animation:pelagic-stands-back var(--turn-ms) cubic-bezier(.2,.7,.2,1) both"),
+  each("out", COMES + ' [data-region="run"]', "transform-origin:var(--her-in-x,50%) var(--her-in-y,50%);animation:pelagic-stands-back var(--turn-ms) cubic-bezier(.2,.7,.2,1) both"),
   // She slept: night falls on the bed where it stands (rest.tsx `Slept`), and the slope behind it waits.
   each("out", `:has([data-region="slept"])${OLD}`, "animation:pelagic-goes 380ms ease-in-out both"),
-  each("out", ':has([data-region="slept"]) [data-region="run"]', "animation:none"),
+  each("out", COMES + ':has([data-region="slept"]) [data-region="run"]', "animation:none"),
   "@keyframes pelagic-out-of-dark{0%,42%{opacity:0}}",
   "@keyframes pelagic-to-dark{58%,to{opacity:0}}",
   each("fades", " body", `background:${DARK_WATER}`),

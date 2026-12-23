@@ -93,7 +93,7 @@ describe("a page the wiki holds back until a foe has stood", () => {
   it("opens it once the foe stands in a fight, with the whole page of the foe that came back, kept for the next page", () => {
     const storage = memoryStore();
     const enemies: { enemy: string }[] = [];
-    const game: GameClient<TinyShape> = { ...tiny, sort: { ...tiny.sort, observation: () => ({ run: { act: 2 }, screen: { enemies } }) } };
+    const game: GameClient<TinyShape> = { ...tiny, sort: { observation: () => ({ run: { act: 2 }, screen: { enemies } }) } };
     const { store } = testStore({ storage, game });
     setPagesFile(file);
     const stop = followActs(store as never);
@@ -114,7 +114,7 @@ describe("a page the wiki holds back until a foe has stood", () => {
 
 describe("how far this browser's player has come", () => {
   /** The tiny game with its run standing in an act of the test's choosing. */
-  const at = (run: { act: number }): GameClient<TinyShape> => ({ ...tiny, sort: { ...tiny.sort, observation: () => ({ run }) } });
+  const at = (run: { act: number }): GameClient<TinyShape> => ({ ...tiny, sort: { observation: () => ({ run }) } });
 
   it("is the furthest act of any run here, kept for the next page", () => {
     const storage = memoryStore();

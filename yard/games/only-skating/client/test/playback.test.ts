@@ -14,10 +14,11 @@ function landing(n: number): Landing {
 }
 
 describe("a landing played back", () => {
-  it.each(["light", "lively"] as MotionLevel[])("is at its blow and past its pause within two and a half seconds however long the line (motion %s)", (level) => {
+  it.each(["light", "lively"] as MotionLevel[])("is at its blow and past its pause within 2.6 seconds however long the line (motion %s)", (level) => {
+    // The page's own numbers (docs/yard/only-skating/polish.md): the line 1500 at most, the breath, and the wind by its force.
     for (const n of [1, 3, 5, 8, 12, 20, 60]) {
       const p = playbackOf(landing(n), level);
-      expect(p.hit + 220 + windowPause(p.landing.deals, null, 0) + FORCE_PAUSE, `${n} tricks`).toBeLessThanOrEqual(2500);
+      expect(p.hit + 220 + windowPause(p.landing.deals, null, 0) + FORCE_PAUSE, `${n} tricks`).toBeLessThanOrEqual(2600);
     }
   });
 

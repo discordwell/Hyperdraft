@@ -21,7 +21,7 @@ type Owned = GameState["run"]["deck"][keyof GameState["run"]["deck"]];
 /** The run's own cards: none lent for a fight. */
 const ownedOf = (run: GameState["run"]): Owned[] => Object.values(run.deck).filter((c) => (c.lifetime ?? "run") === "run");
 
-const flatten = (blocks: readonly (GameEvent | EventBlock)[]): GameEvent[] => blocks.flatMap((x) => ("block" in x ? flatten(x.children) : [x]));
+export const flatten = (blocks: readonly (GameEvent | EventBlock)[]): GameEvent[] => blocks.flatMap((x) => ("block" in x ? flatten(x.children) : [x]));
 
 /** The turns before a run is cut off that say whether its player could have done more. */
 const LAST = 10;

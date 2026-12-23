@@ -22,6 +22,8 @@ export type FoePose = {
   readonly hit?: number;
   /** How far it is in flight into the cage, 0 to 1, for what it lets go of or holds on to (kit.ts `Mood`). */
   readonly flees?: number;
+  /** How long it has been on its way in, in ms at Normal, for one that comes to its own place in the picture (Ruth to her desk; kit.ts `Mood`). */
+  readonly comes?: number;
 };
 
 const { min, max } = Math;

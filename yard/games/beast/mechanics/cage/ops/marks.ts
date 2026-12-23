@@ -82,6 +82,9 @@ function addJittery(m: MarksState, port: CagePort, uid: number, n: number): void
   port.emit("marks:jittery", now, uid);
 }
 
+/** A trophy gives a thing n Jittery (cage/plain.ts). */
+export const giveJittery = (s: CageState, port: CagePort, uid: number, n: number): void => addJittery(marksOf(s), port, uid, n);
+
 /**
  * A word's act. Only a word that writes this family's state makes it (`marksOf`): one that reads it, or finds nothing
  * to do, leaves the fight's state as it was, so the dry run that refuses a used-up card that would do nothing
@@ -187,9 +190,9 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       // No word of what stays or leaves ("move" is one to page.look-alike's reader).
       return `nothing can cut your bars ${until(k)}`;
     case "hushNext":
-      return k > 1 ? `the next ${num} cards you play this turn are quiet` : "the next card you play this turn is quiet";
+      return k > 1 ? `this turn's next ${num} cards are quiet` : "this turn's next card is quiet";
     case "drawMore":
-      return `this fight, draw ${k === 1 ? "1 more card" : `${num} more cards`} at the start of each turn`;
+      return `this fight, draw ${k === 1 ? "1 more card" : `${num} more cards`} each turn`;
     default:
       return ev;
   }
@@ -354,7 +357,7 @@ export const marks: Family = {
   apply,
   text,
   // Steel Bars: the turn starts just said are the ones the weld lasts to.
-  joins: (ev, _k, _q, last) => (ev === "weld" && (last.ev === "barsNext" || last.ev === "barsAfter") ? `${last.text}. Nothing can cut your bars until then` : null),
+  joins: (ev, _k, _q, last) => (ev === "weld" && (last.ev === "barsNext" || last.ev === "barsAfter") ? `${last.text}. Nothing cuts your bars until then` : null),
   worth,
   grows: GROWS,
   line,

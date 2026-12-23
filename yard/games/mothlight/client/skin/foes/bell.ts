@@ -53,13 +53,13 @@ export const greatBell: Build = (kit) => {
     ring.tube([i % 2 ? "#50401e" : "#174a8c", 0.3, 0.2, 9, INSIDE], 64, 5, (t) => [-sin(t * TAU) * 44, 0, -cos(t * TAU) * 44], () => 0.6);
     return ring;
   });
-  kit.moves(({ time, wind, strike, hit, tell }) => {
+  kit.moves(({ time, wind, strike, flares, hit, tell }) => {
     const ringing = clamp(tell("swells") / FULL, 0, 1.3), loud = max(ringing, hit * 0.8, strike), shake = loud * sin(time * 47);
     // Slow between blows: a long swing that hangs at each end.
     const swing = sin(time * 1.15) * (0.13 + 0.1 * ringing);
     yoke.rotation.set(-0.44 - 0.1 * wind + 0.05 * sin(time * 0.57), 0, swing - 0.4 * wind + 0.8 * strike - 0.16 * hit + 0.022 * shake);
     clapper.rotation.set(0.1, 0, -1.7 * (yoke.rotation.z - 0.4 * swing) + 0.5 * sin(time * 1.15 - 1) * (0.5 + ringing) - 0.08 * shake);
-    kit.lamps[INSIDE] = (0.1 + 0.9 * ringing + 0.6 * strike + 0.4 * hit) * (1 + 0.15 * sin(time * 9)) * (1 - tell("fallen"));
+    kit.lamps[INSIDE] = (0.1 + 0.9 * ringing + 0.6 * flares + 0.4 * hit) * (1 + 0.15 * sin(time * 9)) * (1 - tell("fallen"));
     eyes.scale.y = max(0.08, (1 - 0.94 * max(0, sin(time * 0.9)) ** 140) * (1 - 0.8 * hit) * (1 + 0.2 * ringing) * (1 - 0.92 * tell("fallen")));
     rings.forEach((ring, i) => {
       const go = (time * (0.9 + 0.5 * ringing) + i / 3) % 1;

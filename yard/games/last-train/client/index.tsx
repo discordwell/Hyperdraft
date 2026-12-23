@@ -26,7 +26,7 @@ import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
-import { runSaid } from "./ran.ts";
+import { goesOn, runSaid } from "./ran.ts";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
 import { nightLine } from "./skin.tsx";
@@ -34,9 +34,10 @@ import { slice } from "./slice.tsx";
 import { BILL } from "./road.tsx";
 import { BillOn } from "./stop.tsx";
 import { PLACE_PX, TITLE_ENGINE, TITLE_PLACE } from "./title.tsx";
+import { turn } from "./turn.tsx";
 import { views } from "./views.tsx";
-import { cardFace, thingPage, upgradesFor, why } from "./wiki.tsx";
-import { BLOCK_WORDS, KINDS } from "./words.tsx";
+import { cardFace, foeSigns, thingPage, upgradesFor, why } from "./wiki.tsx";
+import { BLOCK_WORDS, KINDS, LESSON_AGAIN } from "./words.tsx";
 import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -68,6 +69,7 @@ export const client: GameClient<Shape> = {
   art,
   glyphs,
   views,
+  turn,
   slice,
   cues,
   stage,
@@ -75,7 +77,7 @@ export const client: GameClient<Shape> = {
   frames,
   facts,
   audio,
-  wiki: { cardFace, why, thingPage },
+  wiki: { cardFace, foeSigns, why, thingPage, front: { ...LESSON_AGAIN, msg: { t: "lesson", to: "again" } } },
   upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   nextPictures,
@@ -83,11 +85,14 @@ export const client: GameClient<Shape> = {
   // Drawn on a desk's box and on a phone's held sideways (the YARD kit, last-train-phone, 2026-12-19): each view, the
   // stage and the layout functions branch on `box.form` (phone/).
   forms: ["desk", "phone"],
+  // A second tap of one place landed on what the page had put there since: SKIP, LEAVE and CONTINUE after END TURN.
+  settleMs: { phone: 600 },
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
   // The shared look at the draw pile (the shell's ui/Sort.tsx) reads the pack's observation, which this game's wraps.
   sort: { observation: (o) => o.inner },
   runSaid,
+  goesOn,
   // The title's own poster on a phone held upright: the engine on the line at dusk.
   cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE, stands: PLACE_PX.rail },
 };

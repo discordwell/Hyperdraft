@@ -2,89 +2,131 @@
 // the size it was drawn at (898 high, as wide as the window's shape asks) and scales as one.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { later } from "../../../../packages/shell/src/app/later.ts";
+import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { paceOf } from "../pace.ts";
 import { BAR_H } from "../table.tsx";
 import { useTurning } from "../turning.ts";
+import type { Standing } from "./figure.ts";
+import { castOver, standingIn } from "./figure.ts";
+import { livingOver } from "./living.ts";
 import { ROAD } from "./skin/look.ts";
+import type { Lives } from "./skin/pictures/lives.ts";
+import { livesOf } from "./skin/pictures/lives.ts";
+import { SPOTS } from "./spots.ts";
 
 export const HIGH = 898;
+/** A picture's own width, and how much of it from the left the light in it reaches. */
+const WIDE = 1728;
+export const OUT_W = 1120;
 /** What a cove's work comes to. */
 export const upgradeWord = (cards: number, verb = "upgrade"): string => `${verb} ${cards === 1 ? "a card" : `${cards} cards`}`;
 
-/** A picture: what it is called, and what draws it. */
-export type Picture = { readonly key: string; readonly svg: () => string | Promise<string> };
+/**
+ * A picture: what it is called, and what draws it. `share`: how much of a whole one's width it has, where it is a part of
+ * one. `left`: only so much of it from its left edge, at half its size, to be laid over the whole.
+ */
+export type Picture = { readonly key: string; readonly svg: () => string | Promise<string>; readonly share?: number; readonly left?: number };
 /** The places' drawings are fetched with the first one asked for, on the first chart: the title waits for none of them. */
 const DRAWINGS = later(() => import("./skin/pictures/index.ts"));
-export const pictureOf = (id: string, act: number): Picture => ({
-  key: `${id}-${act}`,
+/** `out`: its left part, with the light that is taken there gone. */
+export const pictureOf = (id: string, act: number, out = false): Picture => ({
+  key: `${id}-${act}${out ? "-out" : ""}`,
+  ...(out ? { left: OUT_W } : {}),
   svg: async () => {
     await DRAWINGS.want();
     const { it } = DRAWINGS.now();
     if (it === null) throw new Error("the places' drawings did not come");
-    return it.picture(id, act as 1 | 2 | 3);
+    return it.picture(id, act as 1 | 2 | 3, out);
   },
 });
 
 /** The last few pictures, each painted once into pixels: a page laid over the drawing itself would wait on its clouds and
  * its water, piece by piece, each time it is drawn. */
 const painted = new Map<string, Promise<HTMLCanvasElement>>();
+/** Who stands in each: they come with it (figure.ts). */
+const standing = new Map<string, Promise<readonly Standing[]>>();
+/** What lives in each picture painted so far. */
+const lives = new Map<string, Lives>();
+/** Those there now, for what cannot wait for one. */
+const ready = new Map<string, HTMLCanvasElement>();
+export const paintedNow = (of: Picture): HTMLCanvasElement | null => ready.get(of.key) ?? null;
+export const livesIn = (key: string): Lives | null => lives.get(key) ?? null;
 const KEPT = 8;
 /** Paints a picture, or finds it painted; the chart asks for the next stops' before they are sailed to. */
-export function paint({ key, svg }: Picture): Promise<HTMLCanvasElement> {
+export function paint({ key, svg, share = 1, left }: Picture): Promise<HTMLCanvasElement> {
   const known = painted.get(key) ?? new Promise<HTMLCanvasElement>((done, failed) => {
     const image = new Image();
     image.onload = () => {
       const canvas = document.createElement("canvas");
-      canvas.width = Math.round(Math.min(2592, Math.max(1200, innerWidth * Math.min(2, devicePixelRatio))));
-      canvas.height = Math.round((canvas.width * image.naturalHeight) / image.naturalWidth);
+      canvas.width = left !== undefined ? left / 2 : Math.round(share * Math.min(2592, Math.max(1200, innerWidth * Math.min(2, devicePixelRatio))));
+      const w = left !== undefined ? WIDE / 2 : canvas.width, h = Math.round((w * image.naturalHeight) / image.naturalWidth);
+      canvas.height = h;
       // `willReadFrequently` keeps the painting off the graphics card, where Chrome lost whole layers of the larger pictures.
-      canvas.getContext("2d", { willReadFrequently: true })!.drawImage(image, 0, 0, canvas.width, canvas.height);
-      done(canvas);
+      canvas.getContext("2d", { willReadFrequently: true })!.drawImage(image, 0, 0, w, h);
+      void standing.get(key)!.then(() => { ready.set(key, canvas); done(canvas); }, failed);
     };
     image.onerror = () => failed(new Error(`${key} did not draw`));
-    void Promise.resolve(svg()).then(drawn => { image.src = svgUrl(drawn); }, failed);
+    void Promise.resolve(svg()).then(drawn => {
+      const living = livesOf(drawn);
+      if (living !== null) lives.set(key, living);
+      // They stand over the whole picture, not over the part of it that has lost its light.
+      standing.set(key, left === undefined ? standingIn(key, drawn) : Promise.resolve([]));
+      image.src = svgUrl(drawn);
+    }, failed);
   });
   // One that did not come is asked for again by the next page that wants it.
   known.catch(() => { if (painted.get(key) === known) painted.delete(key); });
   painted.delete(key);
   painted.set(key, known);
-  if (painted.size > KEPT) painted.delete(painted.keys().next().value!);
+  if (painted.size > KEPT) { const last = painted.keys().next().value!; painted.delete(last); ready.delete(last); standing.delete(last); }
   return known;
 }
 
+/** A picture whose light may be taken is painted without it, once the page has been read a moment. */
+export function useLightOut(choice: string, act: number): void {
+  useEffect(() => {
+    if (SPOTS[choice]?.out === undefined) return;
+    const t = setTimeout(() => void paint(pictureOf(choice, act, true)), 900);
+    return () => clearTimeout(t);
+  }, [choice, act]);
+}
+
 export function Painted({ of }: { readonly of: Picture }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement>(null), still = levelOf(useStore().getSnapshot().shell.settings.motion) === "off";
   useLayoutEffect(() => {
     let gone = false;
     const asked = performance.now();
-    void paint(of).then(canvas => {
+    void paint(of).then(async canvas => {
+      const cast = castOver(await standing.get(of.key) ?? [], canvas, still);
       if (gone) return;
-      ref.current?.replaceChildren(canvas);
+      const place = ref.current, lights = livesIn(of.key), moves = still || lights === null || place === null ? null : livingOver(canvas, lights, place.offsetWidth < 1000);
+      place?.replaceChildren(canvas, ...(moves === null ? [] : [moves]), ...(cast === null ? [] : [cast]));
       // One that had to be painted first comes up out of the dark.
-      if (performance.now() - asked > 60) canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
+      if (performance.now() - asked > 60) for (const x of [canvas, cast]) x?.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
     }, () => {});
     return () => { gone = true; };
-  }, [of.key]);
+  }, [of.key, still]);
   return <div ref={ref} className="road-picture" aria-hidden="true" />;
 }
 
 export const wideOf = (box: DesignBox, bar = BAR_H): number => (HIGH * box.size.w) / (box.size.h - bar);
 
-export function Place(props: { readonly box: DesignBox; readonly region: string; readonly picture?: Picture; readonly shade?: string; /** A page with no run bar over it stands in the whole window. */ readonly bare?: true; readonly children: ReactNode }) {
+export function Place(props: { readonly box: DesignBox; readonly region: string; readonly picture?: Picture; readonly shade?: string; /** A page with no run bar over it stands in the whole window. */ readonly bare?: true; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children: ReactNode }) {
   const bar = props.bare === true ? 0 : BAR_H;
   const scale = (props.box.size.h - bar) / HIGH;
   const page = useTurning("covered", paceOf(useStore().getSnapshot()));
   return (
     <div ref={page} data-region={props.region} style={{ ...ROAD, position: "absolute", left: 0, right: 0, top: bar, bottom: 0, overflow: "hidden", background: "var(--chart-sea)", color: "var(--pale)", textAlign: "left", fontFamily: "var(--font-body)", fontWeight: 500 }}>
       {props.picture !== undefined && <Painted of={props.picture} />}
-      {props.shade !== undefined && <div style={{ position: "absolute", inset: 0, background: props.shade, pointerEvents: "none" }} />}
-      <div style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box, bar), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>
+      {props.over}
+      {props.shade !== undefined && <div data-shade="" style={{ position: "absolute", inset: 0, background: props.shade, pointerEvents: "none" }} />}
+      <div className="road-page" style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box, bar), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>
     </div>
   );
 }

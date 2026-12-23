@@ -5,7 +5,7 @@
 
 import type { FlagId } from "@yard/core";
 import { leadId } from "@yard/core";
-import { LETTER_BURNED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../act1/flags.ts";
+import { LETTER_BURNED, RAGMAN_WARNED, SORKIN_TICKETS } from "../act1/flags.ts";
 import { WINE_CELLAR } from "../act1/wine-cellar.ts";
 import { NIGHT_COURT } from "../act1/boss.ts";
 import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, CLEAN_HANDS, GRAY_HOMBURG, NINTH_STREET, SORKIN, TAR_STREET, TWELVE_DOLLARS, WATER_TOWER } from "../act1/cases.ts";
@@ -29,7 +29,7 @@ const ragmanLoft = (picture: string | null) =>
     speaker: "bust/ragman",
     head: "bust/ragman",
     ...(picture === null ? {} : { picture: { cracked: picture } }),
-    cracked: ["You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper."],
+    cracked: ["It was never my money, Mr. Sloane. Ida Pruitt owes somebody up on Crown Hill."],
     knows: [],
   }) as const;
 
@@ -38,27 +38,29 @@ export const act1Cases: readonly CaseStory[] = [
   {
     case: SOMEBODYS_BEEN_IN_HER_ROOM, speaker: "bust/landlady", knows: ["flats", "laundry", "street"],
     picture: { cracked: "close/dots_room", passed: "close/dots_room.fought" },
-    cracked: ["Ragman's men, the both of them."],
+    cracked: ["Dot went out by the window, mister. In a hurry."],
     hands: {},
   },
   {
     case: NIGHT_COURT, speaker: "bust/june", knows: ["street", "precinct", "flats"],
     picture: { passed: "close/night_court.fought" },
-    cracked: ["A gentleman in gray gloves came looking for her, and she ran for the Viaduct."],
+    cracked: ["She ran for the Viaduct."],
     hands: {},
   },
   {
     case: FULTON_STREET_AT_DAWN, speaker: "bust/fulton_kid", knows: ["street", "pawn", "flats"],
     picture: { cracked: "close/fulton", passed: "close/fulton.fought" },
-    cracked: ["Dot picked the Ragman's book of debts right off his wrist, and now every fence in town is after it."],
+    cracked: ["Every fence in town is after it now."],
     hands: {},
   },
 
   // --- The midpoint
   {
     case: THE_JUNGLE_UNDER_THE_VIADUCT, speaker: "bust/tuesday", knows: ["jungle", "rail"],
-    picture: { cracked: "close/jungle", when: [{ when: [on(TUESDAY_TAUGHT)], then: "close/jungle.tuesday_taught" }] },
-    cracked: ["She drew a mark on my pillar, and it ain't one of ours."],
+    // Her bedroll as he turned it out, with the clipping in it, however the case went: the other painting, Tuesday at his
+    // pillar, has neither the clipping nor a mark one can tell is hers.
+    picture: { cracked: "close/jungle" },
+    cracked: ["She left these. And a mark on my pillar that ain't one of ours."],
     hands: {},
   },
 
@@ -94,7 +96,7 @@ export const act1Cases: readonly CaseStory[] = [
   {
     case: CLEAN_HANDS, speaker: "bust/doc", knows: ["morgue", "river", "docks"],
     picture: { cracked: "close/morgue" },
-    cracked: ["That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct."],
+    cracked: [],
     passed: ["He'll be buried as Number Eleven."],
     hands: {},
   },
@@ -112,12 +114,12 @@ export const act1Cases: readonly CaseStory[] = [
   },
   {
     case: SORKIN, speaker: "bust/sorkin", knows: ["pawn", "street"],
-    cracked: ["A charity buys the silver. And the Ragman keeps a vault under his loft."],
+    cracked: [],
     passed: ["The Ragman keeps a vault under his loft. And you think he didn't hear all that?"],
     swap: [{
       when: [on(RAGMAN_WARNED)],
       then: {
-        cracked: ["A charity buys the silver. And the Ragman keeps a vault under his loft.", "And a boy went out my back door to tell him you know."],
+        cracked: ["A boy went out my back door to tell him you know."],
         passed: ["The Ragman keeps a vault under his loft. And you think he didn't hear all that?"],
       },
     }],
@@ -135,7 +137,7 @@ export const act1Cases: readonly CaseStory[] = [
   {
     case: TWELVE_DOLLARS, speaker: "bust/peacoat", knows: ["street", "jungle", "press"],
     head: "bust/peacoat",
-    cracked: ["Some swell in a gray homburg paid me for that reporter's notebook. It was all about bums going missing out of the jungle."],
+    cracked: ["That reporter's notebook was all bums going missing out of the jungle."],
     hands: {},
   },
   {

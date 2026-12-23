@@ -44,11 +44,13 @@ function modelOf(s: GameState, more: Partial<Model> = {}): Model {
 /** A store of the shell's fixture game that answers with this page's model and legal actions, and this game's words. */
 function storeFor(m: Model): Store<GameShape> {
   const real = new Store({ randomSeed: () => 1, strict: true, game: tiny, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  const snap = { ...real.getSnapshot(), legal: m.legal, model: m };
+  const snap = { ...real.getSnapshot(), legal: m.legal, offered: m.legal, model: m };
   const client = { ...tiny, words: { ...tiny.words, keywords: {}, terms, kinds: KINDS, block: BLOCK_WORDS }, glyphs: GLYPH_SET, art: { picture: () => null, figure: () => null, standIn: () => () => '<svg xmlns="http://www.w3.org/2000/svg"/>' }, wiki: { thingPage } };
   return new Proxy(real as unknown as Store<GameShape>, {
     get(t, p) {
       if (p === "game") return client;
+      // It is of one page, with none that gives way to the next (packages/shell/src/app/context.tsx).
+      if (p === "page") return undefined;
       if (p === "getSnapshot") return () => snap;
       // The engine's own name for each action, as the client's engine gives it (protocol spokenName).
       if (p === "nameOf") return (k: string) => (m.obs === null ? k : spokenName(m.obs.inner, k));
@@ -185,7 +187,7 @@ describe("the act's chart", () => {
     }
     const unknown = tips(draw(modelOf(act2))).filter((x) => x.stop === UNKNOWN_STOP);
     expect(unknown.length).toBeGreaterThan(0);
-    for (const x of unknown) expect([x.title, x.line.toLowerCase().startsWith(UNKNOWN_SAYS), thingPage(x.title)]).toEqual(["Unknown", true, "t:map"]);
+    for (const x of unknown) expect([x.title, x.line.toLowerCase().startsWith(UNKNOWN_SAYS), thingPage(x.title)]).toEqual(["Unknown", true, "t:unknown"]);
   });
 
   // LN540: a fight's gold is drawn from its tier's range, so the map says the range a fight there pays, as core's own
@@ -215,6 +217,19 @@ describe("the act's chart", () => {
     expect(runParts(m).choice.map((c) => c.what).sort()).toEqual(m.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "offDuty" ? [l.action.action.what] : [])).sort());
   });
 
+  // Regression (a player's run, 2026-12-23): with Company Time aboard Water offered the engine shed alone, and at full
+  // health its drink said "+0"; neither said why.
+  it("says why Water heals nothing: the fitting that forbids it, or her health full", () => {
+    const at = (run: Partial<GameState["run"]>) => draw(modelOf({ ...water, run: { ...water.run, ...run } }));
+    const full = at({ hp: water.run.maxHp });
+    expect(full).toContain(", health full");
+    expect(full).not.toContain("data-no-rest");
+    const dry = at({ hp: 30, relics: [...water.run.relics, "company_time" as never] });
+    expect(dry).toContain("Company Time: no healing.");
+    expect(dry).not.toContain("health full");
+    expect(at({ hp: 30 })).not.toMatch(/data-no-rest|health full/);
+  });
+
   // Every choice a stop asks (mechanics/road/stops.ts), with what it asks and what it gives before it is pressed.
   it("draws the Berth's choice as a row of the deck's cards, each the control of its act", () => {
     const s: GameState = { ...ways, run: { ...ways.run, relics: [...ways.run.relics, "first_class_berth" as never] } };
@@ -233,6 +248,16 @@ describe("the act's chart", () => {
       expect(unescape(html)).toContain(`aria-label="${pickedWords(n).title}"`);
     }
     expect(pickedWords(4).title).toBe("A carriage picked up: 4 now");
+  });
+
+  it("says on that board what the way to a new act healed her, and the carriage the Hangman took, with how many are left", () => {
+    const at = modelOf(ways);
+    const road = { stop: null, train: { cars: [1, 2, 3].map(() => ({ kind: null, billed: false })), riders: [] } };
+    const html = draw({ ...at, obs: { ...at.obs!, road: { ...road, healed: 31 } } });
+    expect(html).toContain('aria-label="Healed 31"');
+    expect(html).toContain("+31");
+    const lost = draw({ ...at, obs: { ...at.obs!, road: { ...road, lost: true, train: { ...road.train, hauled: true } } } });
+    expect(lost).toContain('aria-label="A carriage taken: 3 now"');
   });
 
   it("says nothing a player reads in the workshop's words", () => {
