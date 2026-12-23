@@ -10,6 +10,7 @@ import {
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
 import { MARKS, WICK } from "./kinds.ts";
+import { giveFirefly, isFirefly, make } from "./made.ts";
 import { cardWords, lineWords } from "./words.ts";
 import { DECK_KINDS, completes, kindsIn } from "../content/deck-kinds.ts";
 import { deckWorth, leftStanding, relicInDeck, thrown, turnsLeft, unarmed } from "./worth.ts";
@@ -269,13 +270,6 @@ const faceCost = (es: EncSim, uid: CardUid): number => {
   return def.type === "junk" ? 0 : (es.run.deck[uid]!.tier > 0 ? def.upgraded : def.base).cost;
 };
 
-function make(es: EncSim, name: "firefly" | "shadow", put: (uid: CardUid) => void): void {
-  const def = key(name);
-  const uid = createCard(es.run, def, 0, "encounter", gainPlace(es.state));
-  es.log.emit({ e: "cardGained", card: uid, def, tier: 0, lifetime: "encounter" });
-  put(uid);
-}
-
 function putOut(es: EncSim, s: Fight, n: number): void {
   const out = Math.min(n, s.lit);
   s.play.out = out;
@@ -306,7 +300,7 @@ const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: Effec
   burnHand: (es, s) => burn(es, s, es.enc.piles.hand.map((h) => h.uid)),
   burnTop: (es, s, n) => burn(es, s, [...es.enc.piles.window, ...es.enc.piles.unseen].slice(0, n)),
   firefly(es, _s, n) {
-    for (let k = 0; k < n && es.enc.piles.hand.length < es.game.content.economy.handCap; k++) make(es, "firefly", (uid) => toHandOrDiscard(es, uid));
+    for (let k = 0; k < n; k++) giveFirefly(es);
   },
   brighter: (_es, s, n) => void (s.brighter += n),
   shadow(es, _s, n) {
@@ -383,7 +377,6 @@ function copyPower(es: EncSim, card: CardUid): void {
   es.log.emit({ e: "cardMoved", card: uid, from: "deck", to: "habits", index: es.enc.piles.habits.push(uid) - 1 });
 }
 
-const isFirefly = (es: EncSim, card: CardUid): boolean => es.run.deck[card]?.card === key("firefly");
 
 const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) => number } = {
   spark: (es) => (countsAsOne(es) ? 1 : 0),

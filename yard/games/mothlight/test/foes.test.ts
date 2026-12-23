@@ -484,6 +484,16 @@ describe("what it takes from you", () => {
     expect(hps(end(s))[1]).toBe(60);
   });
 
+  it("the Angler puts a Firefly in your hand each turn, and gains Flame for each one you play", () => {
+    const s = fight("3_lights", ["match", "fold", "fold", "fold", "fold", ...FILL], { hp: 200, lit: 1 }), flies = (state: GameState) => laid.page(state).hand.filter((c) => c.name === "Firefly");
+    expect(flies(s)).toHaveLength(1);
+    const flame = (state: GameState) => foes(state)[0]!.statuses.grit ?? 0, bait = `play:${flies(s)[0]!.uid}`;
+    expect(marks(s)).toEqual({ baits: 4 });
+    expect([flame(play(s, `${bait}:e2`)) - flame(s), flame(play(s, "play:2")) - flame(s)]).toEqual([4, 0]);
+    expect(shown(foes(play(s, `${bait}:e2`))[0]!) - shown(foes(s)[0]!)).toBe(4);
+    expect(flies(end(s))).toHaveLength(1);
+  });
+
   // Three guests of three won on Hard with hands of 300 and more, and the late foes fell before they had moved (2026-12-23).
   describe("the last stand of the Gloam", () => {
     const FLASHES = ["flash", "flash", "fold", "fold", "fold", ...FILL];
