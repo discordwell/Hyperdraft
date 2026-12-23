@@ -1324,26 +1324,34 @@ function useHeart(on: boolean) {
   }, [on]);
 }
 
+/** That the hand goes down `after` ms, in the play numbered `session` (shell store `sessions`). */
+export type HandDown = { readonly after: number; readonly session: number };
+/**
+ * How long after now the hand goes down, or null where it is held: in the play it was won in, and in no other.
+ * Regression (the joined game played by mouse, 2026-12-23): the lesson opens its next fight on the same page, and its
+ * cards lay out of sight below it.
+ */
+export const downIn = (won: HandDown | null, session: number): number | null => (won?.session === session ? won.after : null);
 /** How long (ms) the hand takes to go down as the last foe lies there. */
 const HAND_SINKS = 460;
 /** The hand sinks away as a fight is won (2026-12-23, as asked: "The lamps flare, the hand sinks away"): how long after now it begins, ms; null in a fight that goes on. */
-function useWon(bare: boolean): number | null {
-  const store = useStore(), pace = usePace(), [won, setWon] = useState<number | null>(null);
+function useWon(goesOn: boolean): number | null {
+  const store = useStore(), pace = usePace(), { session } = useSnap().shell, [won, setWon] = useState<HandDown | null>(null);
   useEffect(
     () =>
       pace > 0
         ? store.replayer.subscribe((d) => {
             const b = d.snap ? undefined : d.beats.find((x) => x.beat === "own" && x.move === FIGHT_WON);
-            if (b?.beat === "own") setWon((b.n ?? 0) * pace);
+            if (b?.beat === "own") setWon({ after: (b.n ?? 0) * pace, session: store.getSnapshot().shell.session });
           })
         : undefined,
     [store, pace],
   );
-  // Its end is told: what comes next on this page is another fight.
+  // A fight begins on this page, or one is on with nothing left to play: the hand is held up.
   useEffect(() => {
-    if (bare) setWon(null);
-  }, [bare]);
-  return won;
+    if (goesOn) setWon(null);
+  }, [goesOn]);
+  return downIn(won, session);
 }
 
 export function Fight(props: Props) {
@@ -1387,7 +1395,7 @@ export function Fight(props: Props) {
   const course = courseOf(o);
   const place = course?.place ?? "fell";
   // Until the replay has folded the fight's start in, nothing of it is drawn but the ground: no foe, no card, no number.
-  const bare = useRef(false), won = useWon(v === null), health = m.view?.inner.hp ?? 0;
+  const bare = useRef(false), won = useWon(v === null || (!busy && real.obs?.inner.screen.view === "encounter")), health = m.view?.inner.hp ?? 0;
   useHeart(!busy && v !== null && health > 0 && isLow(health, o?.inner.run.maxHp ?? 0));
   if (o === null || enc === null) return <div data-region="fight" style={FIGHT}>{bar}</div>;
   const ground = groundOf(place, hourAt(place, o.inner.run.map, enc.case.id));
