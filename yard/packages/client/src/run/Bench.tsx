@@ -126,9 +126,9 @@ export function WonOnHard(props: { readonly run: RunView }) {
   );
   if (phone && sheet)
     return (
-      <RunScreen region="over">
+      <RunScreen region="over" over>
         <div className="won-sheet">
-          <StatementDays run={run} journal={journal} won />
+          <StatementDays run={run} journal={journal} />
           <StatementDeck run={run} />
           <StatementRelics run={run} />
           <button type="button" data-control="statement-back" data-move-on="back" onClick={() => setSheet(false)}>
@@ -138,7 +138,7 @@ export function WonOnHard(props: { readonly run: RunView }) {
       </RunScreen>
     );
   return (
-    <RunScreen region="over">
+    <RunScreen region="over" over>
       <div className="won">
         <div className="won-head">
           {!phone && endingArt && (
@@ -151,7 +151,7 @@ export function WonOnHard(props: { readonly run: RunView }) {
             <EndCount end={snap.runEnd} />
             {!phone && <DeckPeek run={run} />}
           </div>
-          {phone ? strand : <StatementDays run={run} journal={journal} won />}
+          {phone ? strand : <StatementDays run={run} journal={journal} />}
         </div>
         {!phone && strand}
         <Bench witnesses={bench.witnesses} augie first={bench.call?.id ?? AUGIE} act={run.act} />

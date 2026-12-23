@@ -1,4 +1,4 @@
-// What every page between fights is made of: the bar, the ground under it, a heading, and the few buttons there are.
+// What every page between fights is made of: the binding round it, the leaf, a heading, and the few buttons there are.
 // Everything on them is sized in `--u`, a pixel of a window of 1728 by 934, so a page keeps its shape on any
 // other and on a phone held sideways.
 
@@ -17,12 +17,12 @@ import type { FieldOf } from "../book/Field.tsx";
 import { GROUNDS } from "../book/pictures.ts";
 import { Miniature, fieldOf } from "../book/Leaf.tsx";
 import { PICTURES } from "../stage/pictures.ts";
-import { BAR_H } from "../table.tsx";
-import { Bar } from "./bar.tsx";
+import { Binding } from "./binding.tsx";
 import type { Stands } from "./figures.tsx";
+import { frameOf, wholeOf } from "./frame.ts";
 import type { Room } from "./figures.tsx";
 import { Figures } from "./figures.tsx";
-import { useCoins, useGoes, useJars } from "./goes.tsx";
+import { useGoes, useJars, usePearls } from "./goes.tsx";
 import { Bodies } from "./killed.tsx";
 import { moreOf } from "./more.ts";
 import { useTrade } from "./trade.ts";
@@ -34,17 +34,15 @@ type Act = Legal<Shape>["action"];
 
 /** The page's observation: the one presented (a step's first, until a cut). */
 export const pageObs = (m: Model): Observation | null => m.shown ?? m.obs;
-export const unitOf = (box: Box): number => Math.min(box.size.w / 1728, box.size.h / 934);
+/** A pixel of a window of 1728 by 934, of the window whether or not `box` is its leaf alone. */
+export const unitOf = (box: Box): number => { const { w, h } = wholeOf(box).size; return Math.min(w / 1728, h / 934); };
 export const onPhone = (box: Box): boolean => box.form === "phone";
 /** The key of the first legal action that answers. */
 export const keyOf = (legal: readonly Legal<Shape>[], is: (a: Act) => boolean): ActionKey | null => legal.find((l) => is(l.action))?.key ?? null;
 /** The variable every size on a page is reckoned in. */
 export const sized = (box: Box): CSSProperties => ({ ["--u" as string]: `${unitOf(box)}px` });
-/** The room under the bar. */
-export const roomOf = (box: Box): { readonly w: number; readonly h: number; readonly top: number } => {
-  const top = onPhone(box) ? Math.max(BAR_H, 44) : BAR_H;
-  return { w: box.size.w, h: box.size.h - top, top };
-};
+/** The room of a page: the leaf it is laid out in. */
+export const roomOf = (box: Box): Box["size"] => box.size;
 
 /** A beast's picture as it stands, or the outline of the animal where none is painted yet. */
 export function figureOf(foe: string): string {
@@ -119,16 +117,16 @@ function Frieze(props: { readonly ground: string; readonly fell: readonly string
 /** How high it stands, and she in it, in `--u`. */
 export const FRIEZE = 178, HERS = 118;
 
-/** A page under the bar. `ground`: the ground of the fight it follows, as a frieze along its head, and whoever `fell` on it. */
+/** A page of the book, `box` its leaf. `ground`: the ground of the fight it follows, as a frieze along its head, and whoever `fell` on it. */
 export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly ground?: string | undefined; readonly fell?: readonly string[]; readonly className?: string; /** She sleeps, and it gets dark. */ readonly asleep?: boolean; readonly children: ReactNode }) {
-  const room = roomOf(props.box), page = useRef<HTMLDivElement>(null), goes = useGoes(page, props.model), there = useTrade(page, props.model) || goes;
+  const { leaf } = frameOf(wholeOf(props.box)), page = useRef<HTMLDivElement>(null), goes = useGoes(page, props.model), there = useTrade(page, props.model) || goes;
   const { paid } = moreOf(pageObs(props.model));
-  useCoins(page, paid?.gold ?? 0);
+  usePearls(page, paid?.gold ?? 0);
   useJars(page, paid?.jars.length ?? 0);
   return (
     <div ref={page} className="m-page" data-form={props.box.form} style={sized(props.box)}>
-      <Bar box={props.box} model={there ? { ...props.model, shown: props.model.obs } : props.model} send={props.send} map={props.region === "run"} asleep={props.asleep === true} />
-      <main data-region={props.region} className={props.className} style={{ position: "absolute", left: 0, right: 0, top: room.top, bottom: 0 }}>
+      <Binding box={props.box} model={there ? { ...props.model, shown: props.model.obs } : props.model} send={props.send} map={props.region === "run"} asleep={props.asleep === true} />
+      <main data-region={props.region} className={props.className} style={{ position: "absolute", left: leaf.x, top: leaf.y, width: leaf.w, height: leaf.h }}>
         {props.ground !== undefined && !onPhone(props.box) && <Frieze ground={props.ground} fell={props.fell ?? []} box={props.box} />}
         {props.children}
       </main>
