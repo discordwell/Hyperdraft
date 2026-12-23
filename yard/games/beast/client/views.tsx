@@ -73,7 +73,7 @@ import { aheadLine } from "./cage.tsx";
 import type { FaceMark, PictureAt } from "./fight.tsx";
 import { bareMarks, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
-import { BagLine, DeckItem, bagSaid, bagWords, deckCount, planNote } from "./bag.tsx";
+import { BagLine, DeckItem, bagMatters, bagWords, deckCount, planNote } from "./bag.tsx";
 import { DeskBar } from "./desk-bar.tsx";
 import { gateAsked, gateStartOf } from "./gate.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
@@ -1052,7 +1052,7 @@ function Reward(props: Dressed) {
               <Plain legal={parts.plain} offered={parts.trophies.length} next={NEXT_BUTTON} />
             </div>
           )}
-          {o !== null && parts.cards.length > 0 && bagSaid(o) !== null && <BagLine o={o} by={1} said style={{ ...ON_PICTURE, position: "absolute", left, bottom: PAD, maxWidth: win.w - left - 220, minHeight: 36, padding: "4px 14px" }} />}
+          {o !== null && parts.cards.length > 0 && bagMatters(o) && <BagLine o={o} by={1} said style={{ ...ON_PICTURE, position: "absolute", left, bottom: PAD, maxWidth: win.w - left - 220, minHeight: 36, padding: "4px 14px" }} />}
         </>
         );
       }}

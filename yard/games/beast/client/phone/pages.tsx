@@ -332,7 +332,7 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
     const many = need.cards > 3;
     const across = Math.floor((room.w - (need.cards - 1) * GAP) / need.cards);
     const upright = Math.floor(room.h / 1.4);
-    const most = many ? READ_FACE_MOST.w : cellH > 0 && upright < READ_FACE_LEAST ? LOW_FACE_W : Math.min(READ_FACE_MOST.w, upright);
+    const most = many ? READ_FACE_MOST.w : cellH > 0 && upright < LOW_FACE_W ? LOW_FACE_W : Math.min(READ_FACE_MOST.w, upright);
     const w = Math.max(many ? MANY_FACE_LEAST : READ_FACE_LEAST, Math.min(most, across));
     face = { w, h: Math.min(Math.round(w * (many ? 2 : 1.4)), cellH === 0 && !many ? Number.POSITIVE_INFINITY : Math.floor(room.h)) };
     const span = need.cards * w + (need.cards - 1) * GAP;
