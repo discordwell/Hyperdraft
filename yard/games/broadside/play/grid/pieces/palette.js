@@ -6,6 +6,8 @@ export const INK = {
   hers: '#f1f4f6', hersToo: '#c2c9d1', hersSide: '#a3abb5', hersMark: '#6fb4e6', // what she sends out: paler than she is, so that it is seen before her
   him: '#96302d', himToo: '#74241f', himDark: '#1c0c0e', himEdge: '#f0a08c', // he, the same
   foe: '#c23c33', foeToo: '#8f2b26', foeMark: '#ffb59c',
+  does: '#8ff0c8', harm: '#ff2f45', told: '#ffe39a', // what hers do, and where they can go; what hits her, filled, the strongest thing there is; what is said of the guns
+  craft: '#3d759f', escort: '#5b6a79', ordnance: '#877033', order: '#6a6191', // her cards, by their trade: none of them is his red
   bay: '#4d4c49', lamp: '#fff4dc', fire: '#fff2d2', // the floor of an open bay and the lamps round it; an engine that burns, a shot
   ice: '#93b2c6', rock: '#8a8580', // rubble, and what drifts far off
 }
