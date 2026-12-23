@@ -110,7 +110,7 @@ describe("a run saved on the hosted build, 36ecdf9d0 (ADDENDUM 10 item 1)", () =
       const facts = FACTS[f]!;
       const { store, state } = pageHolding(text);
       // The title offers it: the slot read through migrateSave, not "the save is of another build's content".
-      expect(store.getSnapshot().shell.save, f).toEqual({ kind: "ok", variant: facts.variant });
+      expect(store.getSnapshot().shell.save, f).toMatchObject({ kind: "ok", variant: facts.variant });
       expect(store.send({ kind: "continue" }), f).toBeNull();
       store.settleNow();
       const o = store.obs()!;

@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useLively } from "./lively.ts";
 import { live } from "./skin/alive.ts";
-import { surface } from "./skin/paint.ts";
 import type { Raster } from "./skin/voxels.ts";
 
 /** On a page that is never idle the next part comes after so long all the same: for a picture its page waits for, and for one painted ahead of its page, under a replay. The parts drawn at once take so long. All in ms. */
@@ -112,11 +111,15 @@ export function Painted(props: { readonly region: string; readonly w: number; re
   );
 }
 
-/** A small picture already drawn, each cell of it `cell` design px. */
+/** A small picture already drawn, each cell of it `cell` design px, and what lives in it. */
 export function Cells(props: { readonly of: Raster; readonly cell: number; readonly flip?: boolean }) {
   const { of, cell } = props, canvas = useRef<HTMLCanvasElement>(null);
+  const lively = useLively();
   useLayoutEffect(() => {
-    canvas.current?.getContext("2d")?.drawImage(surface(of), 0, 0);
-  }, [of]);
+    const ctx = canvas.current?.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, of.w, of.h);
+    return live(ctx, of, 0, lively);
+  }, [of, lively]);
   return <canvas ref={canvas} width={of.w} height={of.h} style={{ display: "block", width: of.w * cell, height: of.h * cell, imageRendering: "pixelated", transform: props.flip ? "scaleX(-1)" : undefined }} />;
 }

@@ -27,8 +27,8 @@ export const lessonStyle = `
 [data-region="lesson"] button[data-is="skip"]:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
 /* After a wrong move the lantern is lit again by itself, with nothing to press; and after the last water Done and Skip are one. */
 [data-region="lesson"][data-good="false"] button:not([data-is="skip"]), [data-region="lesson"]:has([data-control="lesson-done"][data-is="on"]) [data-is="skip"] { display: none; }
-/* A water that is over takes no more cards, and nothing on them says so in red. */
-[data-region="app"]:has([data-region="lesson"][data-good]) [data-cant-play] { display: none; }
+/* A water that is over takes no more cards, and none of them goes under for it. */
+[data-region="app"]:has([data-region="lesson"][data-good]) :is([data-hand-card], .ph-slot)[data-cant] { --dark: 0; }
 @keyframes lesson-asks { from { opacity: 0; translate: 0 ${u(10, 5)}; } }
 @keyframes lesson-right { from { opacity: 0; translate: 0 ${u(10, 5)}; } }
 @keyframes lesson-helps { from { opacity: 0; } }
