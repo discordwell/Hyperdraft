@@ -5,19 +5,19 @@
 // One that can strike or eat and still guard names the strike it goes back to beside its order. A new one guards; it
 // strikes and eats only if it is Quick.
 
-import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Game, Json } from "../../../../packages/core/src/index.ts";
-import { cardId, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, EventLog, Game, Json } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, cardId, cloneState, createLog, encSim, enemyByUid, enemyDef, redrawPiles } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
 import type { FallPayload, FallState, Follower, KinBlock, Order, OrderKind, StrikeRef } from "../types.ts";
-import { parsePayload, payloadText } from "../types.ts";
+import { inPlace, parsePayload, payloadText } from "../types.ts";
 import type { ShownStrike } from "./block.ts";
 import { canStillGuard, darkStrikes, kinBlocks, shownStrikes, standingThen, strikesOn, throughLoss } from "./block.ts";
-import { idOf } from "./data.ts";
+import { cardByUid, idOf } from "./data.ts";
 import { byId, eatsNothing, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, theHunter } from "./floor.ts";
-import { handLimit } from "./hand.ts";
+import { handExtra } from "./hand.ts";
 import type { FallView } from "./observe.ts";
-import { ownHeeds, ownHides } from "./own.ts";
-import { eatsUpTo } from "./round.ts";
+import { ownAsleep, ownGoesAt, ownHeeds, ownSends } from "./own.ts";
+import { eatsUpTo, playsOut } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 import { lastTurn } from "./verbs/join.ts";
 import { nth, readNth } from "./words.ts";
@@ -44,10 +44,11 @@ function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownS
   if (o.guards !== undefined) {
     // A dark hunter's strikes are not known to the last, and those of one that heeds her orders come and go with them: any of them may be guarded.
     const open = typeof o.guards === "string" && (shown.some((x) => x.hidden === true) || ownHeeds(es, s));
+    if (shown.some((x) => x.ref === o.guards && x.flags.includes("squeeze"))) return `No guard stops a squeeze: ${who} would stand before it for nothing.`;
     if (!open && !shown.some((x) => x.ref === o.guards)) return typeof o.guards === "string" ? `The hunter shows no such strike for ${who} to guard.` : `${foeName(o.guards, es)} shows no strike for ${who} to guard.`;
   }
   if (o.kind === "g") {
-    if (o.guards === undefined) return shown.length === 0 ? `No strike is shown for ${who} to guard.` : `Say which strike ${who} guards: ${shown.map((x) => strikeName(x.ref, es)).join(", or ")}.`;
+    if (o.guards === undefined) return shown.every((x) => x.flags.includes("squeeze")) ? `No strike is shown for ${who} to guard.` : `Say which strike ${who} guards: ${shown.filter((x) => !x.flags.includes("squeeze")).map((x) => strikeName(x.ref, es)).join(", or ")}.`;
     if (f.tapped && !canStillGuard(es, s, f)) return `${who} is tapped this round.`;
     return lastTurn(es, s, f) ? `${who} leaves as this turn ends, before the hunt strikes.` : null;
   }
@@ -68,8 +69,25 @@ export function ordersTaken(es: EncSim, s: FallState, orders: readonly Order[]):
   return orders.filter((o) => o.kind !== "w").flatMap(taken);
 }
 
-/** How many cards she must give up as her turn ends: the hand over its limit. */
-export const mustSpend = (es: EncSim): number => Math.max(0, es.enc.piles.hand.length - handLimit(es.game, es.run));
+/** Her hand as a turn has played out: how many cards must go, and those that have come by then, the newest last, null for one that nobody has seen. */
+export type HandThen = { readonly extra: number; readonly comes: readonly (number | null)[] };
+
+/**
+ * Her hand as these orders play out, up to the moment that what is over its limit goes: she names what goes before END
+ * TURN, and a strike or a meal may draw. Pure, on a copy whose deck is masked.
+ * Regression (three runs by hand, 2026-12-23): with the extra cards drawn as the turn ended she could name none, and they went.
+ */
+export function handThen(es: EncSim, s: FallState, orders: readonly Order[]): HandThen {
+  const state = cloneState(es.state);
+  redrawPiles(state, SCREEN_SEED);
+  const unseen = new Set<number>();
+  const log: EventLog = { ...createLog(false), emit: (e) => void (e.e === "cardMoved" && e.from === "unseen" && unseen.add(e.card)) };
+  const at = encSim({ game: es.game, state, log });
+  if (!playsOut(at, fallOf(at)!, orders)) return { extra: 0, comes: [] };
+  const held = new Set(es.enc.piles.hand.map((h) => h.uid as number));
+  const comes = at.enc.piles.hand.map((h) => h.uid as number).filter((uid) => !held.has(uid));
+  return { extra: handExtra(at), comes: comes.map((uid) => (unseen.has(uid) || cardByUid(es, uid) === null ? null : uid)) };
+}
 
 const stonesWait = (s: FallState): boolean => s.stones.n > 0 && s.stones.colours === null;
 
@@ -86,12 +104,14 @@ function problemOf(es: EncSim, payload: string): string | null {
     if (o.kind === "e" && s.fall <= 0) return "The fall is empty: there is nothing to eat.";
   }
   if (p.spend.length === 0) return null;
-  const hand = new Set(es.enc.piles.hand.map((h) => h.uid as number));
-  const missing = p.spend.find((uid) => !hand.has(uid));
-  if (missing !== undefined) return `Card ${missing} is not in your hand to give up.`;
   if (new Set(p.spend).size !== p.spend.length) return "A card is named twice to give up.";
-  const extra = mustSpend(es);
-  return p.spend.length <= extra ? null : extra === 0 ? "Your hand is within its limit: there is nothing to give up." : `Your hand will be ${extra} over its limit: name at most ${extra} to give up.`;
+  const held = new Set<number | null>(es.enc.piles.hand.map((h) => h.uid as number));
+  // What is over already needs no turn played out to say so.
+  if (p.spend.length <= handExtra(es) && p.spend.every((uid) => held.has(uid))) return null;
+  const { extra, comes } = handThen(es, s, p.orders);
+  const missing = p.spend.find((uid) => !held.has(uid) && !comes.includes(uid));
+  if (missing !== undefined) return `Card ${missing} is not in your hand to give up.`;
+  return p.spend.length <= extra ? null : extra === 0 ? "Your hand will be within its limit: there is nothing to give up." : `Your hand will be ${extra} over its limit: name at most ${extra} to give up.`;
 }
 
 // ---- plans: the orders the game proposes and the search starts from ---------------------------------------------------------------
@@ -110,9 +130,9 @@ function readFloor(es: EncSim, s: FallState): Floor {
     strikes: worstFirst(shownStrikes(es)),
   };
 }
-/** A dark strike has no number: it is guarded as if it were the worst. */
+/** The strikes a guard can stand before, the worst first. A dark strike has no number: it is guarded as if it were the worst. */
 const worstFirst = (strikes: readonly ShownStrike[]): readonly ShownStrike[] =>
-  strikes.filter((x) => x.hidden === true || x.amount > 0).sort((a, b) => (b.hidden === true ? Infinity : b.amount) - (a.hidden === true ? Infinity : a.amount));
+  strikes.filter((x) => x.hidden === true || (x.amount > 0 && !x.flags.includes("squeeze"))).sort((a, b) => (b.hidden === true ? Infinity : b.amount) - (a.hidden === true ? Infinity : a.amount));
 /** The floor with the strikes that come of these orders. */
 const under = (fl: Floor, plan: Plan): Floor => (ownHeeds(fl.es, fl.s) ? { ...fl, strikes: worstFirst(strikesOn(fl.es, fl.s, [...plan.values()])) } : fl);
 
@@ -135,17 +155,18 @@ function eatWhileFood(fl: Floor, fs: readonly Follower[], rest: OrderKind | null
 
 /**
  * The ready followers a careful player strikes with: those with power that no kin kills as it blocks them, each read
- * against the blocks the others leave it; and none where every strike would be blocked and no kin sink, since a striker is
- * tapped and guards nothing.
+ * against the blocks the others leave it; none where every strike would be blocked and no kin sink, since a striker is
+ * tapped and guards nothing; and none at a hunter that sleeps, since what the first list says is read as what will come.
  */
 function safeStrikers(fl: Floor): readonly Follower[] {
   const { es, s } = fl;
-  if (ownHides(es, s)) return [];
+  // Regression (three players by hand, 2026-12-23): the first list woke the Hooded Seal, and it told 32 damage of a hunter that slept.
+  if (ownAsleep(es, s)) return [];
   const dies = (f: Follower, b: KinBlock): boolean => {
     const kin = enemyByUid(es, b.kin as EnemyUid);
     return b.why === "kills" || b.why === "trades" || (b.why === "saves" && kin !== null && kinPower(es, s, kin) - staticOf(es, s, f, "shell") >= leftOf(es, s, f));
   };
-  let out = fl.ready.filter((f) => powerOf(es, s, f) > 0);
+  let out = ownSends(es, s, fl.ready.filter((f) => powerOf(es, s, f) > 0).sort((a, b) => powerOf(es, s, b) - powerOf(es, s, a)));
   for (;;) {
     const blocks = kinBlocks(es, s, out.map((f) => order(f, "s")));
     const met = new Map(blocks.map((b) => [b.striker, b]));
@@ -186,18 +207,19 @@ function spread(fl: Floor, fs: readonly Follower[], into: Map<number, Order>, st
  * before it. Where none does, one is given up for a strike that would take as much health as it is big: the least of them,
  * since a strike stops at its first guard; or the thickest where it goes Through, and then more behind it that live through
  * what is left. A young one counts for more than the 1/1 it is, being the start of a bigger one. Where what gets by would
- * be the end of Maren, no strike is too small for a guard.
+ * be the end of Maren, no strike is too small for a guard. Where his pack bites whoever bled, every strike of his own is
+ * stopped if they all can be, and the pack, which then finds none of her blood, is left alone.
  */
 function guardAsWanted(fl: Floor, fs: readonly Follower[], into: Map<number, Order>): void {
   const { es, s } = fl;
   const t = fallTuning(es.game);
   const size = new Map(fs.map((f) => [f.id, sizeOf(es, s, f) + (f.young === null ? 0 : YOUNG)]));
   const least = [...fs].sort((a, b) => size.get(a.id)! - size.get(b.id)! || powerOf(es, s, a) - powerOf(es, s, b) || b.joined - a.joined);
-  const set = (all: boolean): { readonly guards: ReadonlyMap<number, StrikeRef>; readonly reaches: number } => {
+  const set = (all: boolean, strikes = fl.strikes): { readonly guards: ReadonlyMap<number, StrikeRef>; readonly reaches: number } => {
     const free = [...least];
     const guards = new Map<number, StrikeRef>();
     let reaches = 0;
-    for (const x of fl.strikes) {
+    for (const x of strikes) {
       const goes = x.hidden === true || x.flags.includes("through");
       let left = x.hidden === true ? DARK : x.amount;
       for (let met = 0; left > 0; met++) {
@@ -212,8 +234,9 @@ function guardAsWanted(fl: Floor, fs: readonly Follower[], into: Map<number, Ord
     }
     return { guards, reaches };
   };
+  const dry = ownGoesAt(es, s).her ? null : set(true, fl.strikes.filter((x) => typeof x.ref === "string"));
   const calm = set(false);
-  const { guards } = calm.reaches < es.run.hp ? calm : set(true);
+  const { guards } = dry?.reaches === 0 ? dry : calm.reaches < es.run.hp ? calm : set(true);
   for (const f of fs) if (guards.has(f.id)) into.set(f.id, order(f, into.get(f.id)?.kind ?? "g", guards.get(f.id)!));
 }
 
@@ -235,7 +258,9 @@ function guardPlans(floor: Floor, plan: Plan): readonly Plan[] {
   return [plan, wall, over, all];
 }
 
-const asText = (plan: Plan): string => payloadText({ orders: [...plan.values()], spend: [] });
+/** Her orders with the guards of one strike in the order they joined, as every plan of the game's puts them. */
+const asJoined = (s: FallState, orders: readonly Order[]): readonly Order[] => floorOf(s).flatMap((f) => orders.find((o) => o.follower === f.id) ?? []);
+const asText = (s: FallState) => (plan: Plan): string => payloadText({ orders: asJoined(s, [...plan.values()]), spend: [] });
 
 /** The distinct payloads of these that are legal, in order. */
 const legal = (es: EncSim, texts: readonly string[]): readonly string[] => [...new Set(texts)].filter((t) => problemOf(es, t) === null);
@@ -246,14 +271,14 @@ function seedsOf(es: EncSim): readonly string[] {
   const fl = readFloor(es, s);
   // In the dark the menu guards the one strike she is told of; the search weighs guards for all there may be.
   const floors = fl.strikes.some((x) => x.hidden === true) ? [fl, { ...fl, strikes: fl.strikes.flatMap((x) => darkStrikes(es, x)) }] : [fl];
-  return legal(es, [NONE, ...floors.flatMap((at) => orderPlans(at).flatMap((o) => guardPlans(at, o))).map(asText)]);
+  return legal(es, [NONE, ...floors.flatMap((at) => orderPlans(at).flatMap((o) => guardPlans(at, o))).map(asText(s))]);
 }
 
 /** The payload with cards to give up named, the newest first, while the hand will be over its limit. */
 function withSpend(es: EncSim, s: FallState, text: string): string {
   const p = parsePayload(text);
   if ("refused" in p) return text;
-  const extra = mustSpend(es);
+  const extra = handExtra(es);
   return extra <= 0 ? text : payloadText({ ...p, spend: es.enc.piles.hand.slice(-extra).map((h) => h.uid as number) });
 }
 
@@ -265,7 +290,7 @@ function menuOf(es: EncSim): readonly string[] {
   const fl = readFloor(es, s);
   const plans = orderPlans(fl);
   const guarded = plans.map((o) => guardPlans(fl, o)[2]!);
-  return legal(es, [...guarded, guardPlans(fl, plans[plans.length - 1]!)[3]!].map(asText).concat(NONE).map((t) => withSpend(es, s, t)));
+  return legal(es, [...guarded, guardPlans(fl, plans[plans.length - 1]!)[3]!].map(asText(s)).concat(NONE).map((t) => withSpend(es, s, t)));
 }
 
 /** One more order, to any follower the payload leaves waiting; or a strike to guard beside the order of one that can. */
@@ -280,7 +305,7 @@ function growOf(es: EncSim, payload: string): readonly string[] {
     if (now === undefined) more.push(order(f, "s"), order(f, "e"), ...refs.map((ref) => order(f, "g", ref)));
     else if (now.guards === undefined && (now.kind === "s" || now.kind === "e")) more.push(...refs.map((ref) => order(f, now.kind, ref)));
   }
-  return legal(es, more.map((o) => payloadText({ ...p, orders: [...p.orders.filter((x) => x.follower !== o.follower), o] }))).filter((t) => t !== payload);
+  return legal(es, more.map((o) => payloadText({ ...p, orders: asJoined(s, [...p.orders.filter((x) => x.follower !== o.follower), o]) }))).filter((t) => t !== payload);
 }
 
 // ---- its words, and reading them ------------------------------------------------------------------------------------------------------
@@ -312,10 +337,10 @@ function nameOf(payload: string, card: (uid: CardUid) => string, fight?: EncSim)
     const f = s === null ? null : byId(s, id);
     return f === null || fight === undefined ? `follower ${id}` : `${followerName(fight.game, f)} ${id}`;
   };
-  // Those that do the same are said together: "Salp 6 and Salp 7 strike". Guards meet a strike one after another, in the order
-  // they joined, so it is said in that order whatever order she typed: "Salp 6, then Moray 9 guard the hunter's strike".
+  // Those that do the same are said together: "Salp 6 and Salp 7 strike". Guards meet a strike one after another, in the
+  // order she put them there: "Salp 6, then Moray 9 guard the hunter's strike".
   const same = new Map<string, { readonly o: Order; readonly who: string[] }>();
-  for (const o of [...p.orders].sort((a, b) => a.follower - b.follower)) {
+  for (const o of inPlace(p.orders)) {
     const key = `${o.kind}>${o.guards ?? ""}`;
     if (!same.has(key)) same.set(key, { o, who: [] });
     same.get(key)!.who.push(who(o.follower));

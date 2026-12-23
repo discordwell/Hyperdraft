@@ -1,11 +1,12 @@
-// The guide of a player's first fight (the shell's wiki/Tutorial.tsx), about the one energy saved and nothing else: stop at
-// 1, see the Flame it gave, and hear that the lantern asks the same of a win. A line at a time beside what it speaks of,
-// each gone once the player has done it, all of it gone with one press of Skip. It comes back only when Settings is asked.
+// The guide of a player's first fight (the shell's wiki/Tutorial.tsx): how a card is played, then the one energy saved and
+// nothing else: stop at 1, see the Flame it gave, and hear that the lantern asks the same of a win. One thing to do at a
+// time, in eight words at most (as in the battleship's lesson, 2026-12-23), beside what it speaks of; each is gone once the
+// player has done it, all of it gone with one press of Skip. It comes back only when Settings is asked.
 //
 // To leave it out, take `tutorial` out of index.tsx. Nothing else reads this file but client/test/guide.test.tsx.
 
 import type { TutorialSeen, TutorialStep } from "../../../packages/shell/src/game.ts";
-import { flameOf, wickOf } from "../mechanics/wick.ts";
+import { wickOf } from "../mechanics/wick.ts";
 import type { Shape } from "./engine.tsx";
 import { HERO, encounterOf } from "./table.tsx";
 
@@ -27,13 +28,21 @@ const clear = "[data-plate-of], [data-intent-of]";
 
 export const tutorial: readonly TutorialStep<Shape>[] = [
   {
+    id: "play",
+    at: "[data-hand-card]",
+    clear,
+    when,
+    says: (s) => (s.input === "touch" ? "Tap a card, then tap a foe." : "Drag a card onto a foe."),
+    done: (s) => last(s).startsWith("play:"),
+  },
+  {
     id: "save",
     at: '[data-tip="Energy"], [data-value-of="energy"]',
     clear,
     when,
     says: (s) =>
-      lights(enc(s)) ? `You have ${energy(s)} energy left. End your turn now and the wick lights.`
-      : energy(s) === 0 ? "No energy is left, so the wick stays dark. Next turn, stop at 1."
+      lights(enc(s)) ? `${energy(s)} energy left: end your turn now.`
+      : energy(s) === 0 ? "None left. Next turn, stop at 1 energy."
       : "Play cards until 1 energy is left.",
     done: (s) => last(s).startsWith("endTurn") && lights(encounterOf(s.step!.before)),
   },
@@ -42,7 +51,7 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     at: `[data-plate-of="${HERO}"]`,
     clear,
     when,
-    says: (s) => `The wick lit: you have ${flame(s)} Flame. Every hit of your cards does ${flame(s)} more until the fight ends.`,
+    says: (s) => `Your wick lit: every hit does ${flame(s)} more.`,
     done: (s) => last(s).startsWith("play:"),
   },
   {
@@ -50,7 +59,7 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     at: '[data-region="lantern"]',
     clear,
     when,
-    says: () => `Win with 1 energy left too and your lantern stays lit: the next fight starts with ${flameOf(1)} Flame.`,
+    says: () => "Win with 1 left, and your lantern lights.",
     done: (s) => last(s).startsWith("endTurn"),
   },
 ];

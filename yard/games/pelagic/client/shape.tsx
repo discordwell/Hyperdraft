@@ -21,7 +21,8 @@
 
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
-import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PlateNumbers } from "../mechanics/fall/observe.ts";
+import { SECOND_BOSSES } from "../bible/story.ts";
+import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PackView, PlateNumbers } from "../mechanics/fall/observe.ts";
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
 import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
@@ -132,6 +133,9 @@ export type Outcome = {
   /** Who of hers goes into the hunter's mouth, and what it eats as the hunt's turn begins, in that order (observe.ts `EndView`). */
   readonly enters: readonly number[];
   readonly meals: readonly MealView[];
+  /** Whom each of a boss's pack goes for, by who has bled when it strikes; and the kin still to come once the hunt's turn has ended. */
+  readonly pack: readonly PackView[];
+  readonly arrivals: FallView["arrivals"];
   /** Each foe that shows Eat: how much it gets (0: nothing is left for it by then), and what it becomes. */
   readonly eats: readonly EatView[];
   /** What the hunt's strikes that show take from Maren, all together. */
@@ -142,8 +146,8 @@ export type Outcome = {
 
 /**
  * A strike the hunt shows this turn and what becomes of it; a hunter that strikes twice shows two (`h`, `h2`). `amount`:
- * as it shows now. `comes`: false where its foe is dead or held by then, or it misses. `lands`: as it comes, before any
- * guard.
+ * as it shows now. `comes`: false where its foe is dead or held by then, or it misses; one behind the strike that kills
+ * Maren comes. `lands`: as it comes, before any guard.
  */
 export type StrikeAhead = {
   readonly ref: StrikeRef;
@@ -231,9 +235,12 @@ export type TurnView = {
    * owner, 2026-12-21: what a foe will do in answer to the player is seen before he commits).
    */
   readonly blocks: readonly KinBlock[];
-  /** The spend step: open, how many must go, and the cards marked (the newest first unless she picks). Null: none needed. */
-  readonly spend: { readonly open: boolean; readonly extra: number; readonly marked: readonly number[] } | null;
-  /** What END TURN sends now: `spend:open` while the hand is above its limit and the step is shut, else the pack's end. `why`: the module's refusal while it takes no end of the turn (her stones wait for their colours). */
+  /**
+   * The spend step: open, how many must go as this turn ends, those of them she knows (once it is open), and the cards that
+   * come to her hand before then, null for one nobody has seen. What is not marked of `extra` is cards nobody has seen. Null: none needed.
+   */
+  readonly spend: { readonly open: boolean; readonly extra: number; readonly marked: readonly number[]; readonly comes: readonly (number | null)[] } | null;
+  /** What END TURN sends now: `spend:open` while the hand will be above its limit and the step is shut, else the pack's end. `why`: the module's refusal while it takes no end of the turn (her stones wait for their colours). */
   readonly end: { readonly key: ActionKey; readonly name: string; readonly why: string | null };
   readonly outcome: Outcome | null;
 };
@@ -309,8 +316,12 @@ export type PgObs = Observation & {
   readonly gang: GangView | null;
   /** Her cards, who goes down and who stays home (mechanics/fall/home.ts `deckView`), on every page of a run; null for an observation read with no run beside it. */
   readonly deck: DeckView | null;
+  /** The cards each way of the Unknown she stands at gives one of, by the way's offer (mechanics/fall/gang.ts `wayCards`); none anywhere else. */
+  readonly ways: Readonly<Record<string, readonly string[]>>;
   /** The hunt the run last won, by its key (content/keys.ts `FIGHTS`), or null: the map names no act's last fight. */
   readonly won: string | null;
+  /** The boss at the foot of this act's slope, by its fight's key: which of the act's two the run was dealt, known from the act's first day. */
+  readonly foot: string;
 };
 
 /** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does. */
@@ -478,8 +489,8 @@ export const ART = {
   relic: (relic: string) => `relic/${relic}`,
   /** An intro screen's picture, as the pack names it: `panel/intro_<n>`, from 1. */
   intro: (n: number) => `panel/intro_${n}`,
-  /** The picture an act begins on: `panel/act_2`, `panel/act_3`. */
-  act: (n: ActBegun) => `panel/act_${n}`,
+  /** The picture an act begins on: `panel/act_2`, `panel/act_3`, and by the boss just won where it was the act's other one: `panel/act_2_boss-1b`. */
+  act: (n: ActBegun, won: string | null) => `panel/act_${n}${won !== null && SECOND_BOSSES.includes(won) ? `_${won}` : ""}`,
   /** The picture a run ends on: `panel/won`, `panel/lost`. */
   ending: (result: "won" | "lost") => `panel/${result}`,
   /** The picture an Unknown opens on, by its piece in the story: `met/a1-net`. */
@@ -488,8 +499,8 @@ export const ART = {
   stop: (name: string) => `stop/${name}`,
   /** A fight's place, by depth and the skin's place kind (skin/places.ts `Place`): `bg.blue.fight`, `bg.bottom.ribs`. */
   backdrop: (depth: Depth, place: string) => `bg.${depth}.${place}`,
-  /** The run page's slope for an act. */
-  slope: (act: number) => `map/act${act}`,
+  /** The run page's slope for an act: `map/act2`, and by the boss at its foot where that is the act's other one: `map/act2_boss-2b`. */
+  slope: (act: number, foot?: string) => `map/act${act}${foot !== undefined && SECOND_BOSSES.includes(foot) ? `_${foot}` : ""}`,
 } as const;
 
 /** The story's three depths, one an act (skin/palette.ts `Act`): The Blue, The Sparks, The Bottom. */
@@ -620,7 +631,7 @@ export const GLYPHS = [
   // orders (3.1) and the round
   "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies",
   // the hunt's intents and marks (3.2 step 3), and the hunter's three stages
-  "call", "grow", "tail", "swallow", "air", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies", "wakes", "sword", "lamp",
+  "call", "grow", "tail", "swallow", "air", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies", "wakes", "sword", "lamp", "clasp",
   // how a creature stands, and her stones
   "new", "tapped", "grown", "stung", "dazzled", "stones",
   // the map's stops, and a Rest's practice

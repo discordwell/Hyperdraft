@@ -27,3 +27,20 @@ export function felledByBlow(fall: Of<"defeated">, within: Within): boolean {
 
 /** How long after the blow it begins to go down, in ms: the blow is felt first. */
 export const FELT_MS = 150;
+
+const isCome = (x: Entry): x is Of<"arrived"> => !("children" in x) && x.e === "arrived";
+
+/**
+ * Those who come in at one go with what `e` says: one straight after another, each with the move it means to make and
+ * whatever it brings along. Empty for anything else, and for what is said before the first of them.
+ */
+export function comersWith(e: GameEvent, within: Within): readonly Of<"arrived">[] {
+  const log = within.at(-1)?.children ?? [], i = log.indexOf(e);
+  const brought = (x: Entry | undefined): boolean => x !== undefined && !("children" in x) && (x.e === "arrived" || x.e === "intent" || (x.e === "status" && x.unit.unit === "enemy"));
+  if (i < 0 || !brought(e)) return e.e === "arrived" ? [e] : [];
+  let from = i, to = i;
+  while (brought(log[from - 1])) from--;
+  while (brought(log[to + 1])) to++;
+  const all = log.slice(from, to + 1).filter(isCome);
+  return all[0] !== undefined && log.indexOf(all[0]) <= i ? all : [];
+}

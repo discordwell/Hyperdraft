@@ -4,7 +4,7 @@ import { random } from './palette.ts';
 
 // A very distant cyclorama, painted in angular coordinates. Everything closer
 // is built in world.ts.
-export function horizon(front: boolean, inside: boolean, home: boolean, intro = false, beyond = false) {
+export function horizon(front: boolean, inside: boolean, home: boolean, intro = false, beyond = false, calm = false) {
   // The museum's sealed vault has one immaculate paint colour between
   // every rib. The same blue is reflected in the water below.
   if (inside) {
@@ -79,7 +79,7 @@ export function horizon(front: boolean, inside: boolean, home: boolean, intro = 
     for (let j = 0; j<22; j++) mist(x+j*4, 409-j*8, 15+j*4, 34+j*2, '#232c3532');
   }
   // Arcing tracer runs and hot fragments seen through gaps in the smoke.
-  if(front || beyond || intro) {
+  if((front && !calm) || beyond || intro) {
     for(let i=0;i<(beyond?24:8);i++) {
       const x=r()*1890-945,y=r()*215+43,d=(i%3?1:-1)*(77+r()*352);
       const a=c.createLinearGradient(x,y,x+d,y);
@@ -138,8 +138,8 @@ export function horizon(front: boolean, inside: boolean, home: boolean, intro = 
   }
   if (front) {
     if(!beyond) haze(0,415,'#05091778','#0e142066','#11243942');
-    beam(-346,202,42);
-    for (const [x, y] of [[-575, 132], [-171, 202], [90, 114], [141, 161], [491, 233], [750, 202]] as const) {
+    if (!calm) beam(-346,202,42);
+    for (const [x, y] of [[-575, 132], [-171, 202], [90, 114], [141, 161], [491, 233], [750, 202]] as const) if (!calm) {
       for (let i = 0; i<31; i++) mist(x-i*.73+Math.sin(i*.31)*3, y-i*3, 3+i*.39, 11, '#d1d8e524');
       mist(x, y, 99, 107, '#f6fbff94'); mist(x, y, 22, 32, '#f9ffffeb'); mist(x, y, 145, 3, '#edfdff77');
       rect(x-2, y-4, 4, 8, '#ffffff');
