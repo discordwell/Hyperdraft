@@ -8,3 +8,7 @@
 - How: each step's state is the engine's own end of the step before it (+ who comes and the card), so the page is not laid anew; live.anew only for W1->W2, a wrong move, and the end.
 - The way on = a pan: sea and sand slide left by one page, the next page of them is the same picture mirrored (no seam); the beaten one goes with them; she and Bosun swim on; the hunter comes in; only then lanes, numbers, words ("quiet" board until then, or until a hand is on something).
 - Two pans (W1->W2, W2->the run) end unmirrored, so the page after the first hunt (stilled.tsx) takes the canvases as they are.
+## 15:42 state
+- Written and pushed on pelagic/teach: lesson/waters.ts (five steps, two waters), lesson/look.tsx, board/onward.ts, board/slides.ts, live.ts (onward, more, quiet, swims), fight.tsx SWIMS, scene.down (one source for her dark). Tests: test/lesson.test.tsx, test/onward.test.tsx.
+- Filmed once: W1->W2 pan, guard->feed without a cut, squids, ink, last blow, pan into the run's first hunt. All good; mended after it: HUD flash at the pan's start, line at the seam, followers that came back up, hand rises.
+- Still to film: those four, the wrong way back (guard, ink), SKIP at each step, phone 844x390 touch, MOTION off, fast clicks. Camera: ~/play/teach/cam.sh (heavy place; CLOSE after), new.sh (new player), upto.sh STEP, b.sh.

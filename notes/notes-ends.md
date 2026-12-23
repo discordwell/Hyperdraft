@@ -50,3 +50,5 @@ Next: bosses' longer ends (Broadbill one long furrow, Glim's light out and the w
 - ends.ts endMs/toldOf: the fall is told 300 ms shorter than it lasts, for the shell's cut. fight.tsx WON (data-won): hand sinks, all else fades while he falls; turns.ts cleared(): then the page comes by a cut, no view transition. board/left.ts: paints (the hunt's two 2D canvases, fade 260 ms in stilled.tsx), held (who was in the mouth), riders come along.
 - water.tsx useWaits: the later sentence waits for replayKind null after looming.
 - tools: ~/play/ends/diff.sh NAME FROM (how much moves from picture to picture), prof.ts (what React spends on the page after); z.sh now films on worker 2 by itself.
+
+## 15:34 LANDED 435069e7bd: the hunt's kin go off to the right after it (board/left.ts kin, stilled.tsx away), one made of ink goes with the paint (inInk). The list is done; last message given. Tools film on w1 through heavy.sh now (cam.sh, z.sh, diff.sh); page server on 5561 stopped: node packages/shell/bin/live.ts --game pelagic --port 5561 starts it again.

@@ -1,0 +1,10 @@
+They're Not Waving (Hairy Crab), health lost to hits, the searching bot at 6000 steps, Hard. Before: c8e76ae2a3. Now: d2c0b98094 (turn 4 light 6 and 3, turn 5 heavy 9 and light 4, frenzy light 6, heavy 8, light 2).
+decks                                             before (seeds)              now (seeds 64000)
+14 of the bold thirty, as they met it             20.6 +-4.1, 3 of 28 lost (63000)   14.4 +-4.0, 2 of 28 lost
+28 of the bold thirty, as they met a hard hunt    13.3 +-1.8, 2 of 56 lost (62000)    9.6 +-2.1, 1 of 28 lost
+
+Brisinga against three decks of only small ones (value-tools/small3.jsonl), 21 fights each, seeds 60000
+an arm at 3, the old numbers (fe6ba2f1e5)                    50.3, 8 lost
+an arm at 4, its own strikes 1 harder than now (trial)       53.3, 12 lost
+an arm at 5, as it stands (c8e76ae2a3)                       48.5, 10 lost
+The same decks against the others now: Phantom 52.6 (10 lost), Long Legs 57.8 (11), the Unfed 53.8 (12), Goosebeak 21.1 (1).
