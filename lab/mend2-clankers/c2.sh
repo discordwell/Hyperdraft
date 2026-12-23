@@ -1,1 +1,0 @@
-~/lab/mend2-clankers/go2.sh "desk 9010 bulwark forge normal 30 60 d-end 'button:has-text(\"End turn\")'" "phone 9008 mirth forge normal 40 60 d-phone 'button:has-text(\"End turn\")'" "desk 9010 bulwark forge fast 30 70 d-fast 'drag@Subroutine Cascade>out'"

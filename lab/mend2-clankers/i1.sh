@@ -1,1 +1,0 @@
-cd ~/wt/mend2-clankers; $LEAD/bin/far -w 3 -s ~/lab/mend2-clankers/step.mjs ~/lab/mend2-clankers/runs.sh "desk 9011 mirth bulwark normal 30 58 h-line 'drag@Mass-Production>out'" "phone 9010 bulwark forge normal 40 50 h-phone 'button:has-text(\"End turn\")'"

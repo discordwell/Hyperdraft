@@ -1,1 +1,0 @@
-~/lab/mend2-clankers/go2.sh "desk 9012 mirth forge normal 30 50 l-tactic 'drag@Hammer-On>.clk-robot[data-side=you] .clk-part'" "desk 9012 mirth forge normal 30 50 l-inner 'drag@Hammer-On>.clk-robot[data-side=you] .clk-part + .clk-part'"

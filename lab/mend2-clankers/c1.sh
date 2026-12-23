@@ -1,1 +1,0 @@
-~/lab/mend2-clankers/go2.sh "desk 9010 bulwark forge normal 30 60 c-salvo 'drag@Scrap Salvo>Loop'" "desk 9010 bulwark forge normal 30 90 c-cascade 'drag@Subroutine Cascade>out'" "desk 9010 bulwark forge normal 30 130 c-end 'button:has-text(\"End turn\")'"

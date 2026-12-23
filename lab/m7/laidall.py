@@ -125,6 +125,16 @@ async def advice(mid: str):
     x = await asyncio.to_thread(lambda: policy.choose(m, _st.setdefault(mid, {})))
     return {'id': x.id, 'label': x.label}
 
+_bots = {}
+@app.post('/api/bot/{mid}')
+async def botsays(mid: str):
+    m = T._seated[mid].match; r = m.rules
+    if mid not in _bots: _bots[mid] = r.bot(m.you, m.setup.decks[m.seats.index(m.you)], 'hard', 5)
+    def go():
+        g = m.game.copied(); d = r.port.decision(g); a = _bots[mid].decide(g, d, r.port)
+        return {'kind': d.kind, 'id': a.id, 'does': a.kind, 'label': a.label, 'attackers': list(a.attackers or ()), 'blocks': [list(b) for b in (a.blocks or ())]}
+    return await asyncio.to_thread(go)
+
 # A slow line for the pictures alone: /tmp/m7-line holds "<ms before the first byte> <kilobytes a second>"; empty or absent, as fast as it is.
 import os
 class Line:

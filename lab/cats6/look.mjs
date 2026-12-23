@@ -24,5 +24,7 @@ if (process.env.FAST) { // a card is taken up as soon as the first of them is co
 }
 await wait(Number(secs) * 1000)
 const t0 = (await page.evaluate(() => window.__beats)); const out = await f.end(); console.log(JSON.stringify(out)); console.log(t0.map(([t, s]) => `${t - t0[0][0]} ${s}`).join('\n'))
+if (process.env.TAP) { await wait(1500); const b = await page.locator('.cats-thing[data-where=hand]').nth(1).boundingBox(); const [x, y] = [b.x + b.width / 2, b.y + 60]; await (size === 'phone' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)); await wait(300); if (size !== 'phone') await page.mouse.move(x, y - 40); await wait(400) }
+if (process.env.DRAG) { await wait(1500); const b = await page.locator('.cats-thing[data-where=hand]').nth(1).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + 60); await page.mouse.down(); await page.mouse.move(800, 620, { steps: 12 }); await wait(500) }
 await page.screenshot({ path: `shots/${name}.png` })
 for (const p of await problems()) console.log(p); await close()

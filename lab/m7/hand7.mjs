@@ -10,10 +10,12 @@ for (;;) {
   if (at >= lines.length) { await wait(60); continue }
   const line = lines[at++], [how, ...a] = line.split(' '), n = a.map(Number)
   try {
-    if (how === 'quit') break
+    if (how === 'quit') { out(`did ${at} quit`); break }
     if (how === 'go') { await page.goto(base + a[0]); await wait(1500) }
     if (how === 'click') { await page.mouse.move(n[0], n[1], { steps: 4 }); await wait(120); await page.mouse.click(n[0], n[1]) }
+    if (how === 'tap') await page.touchscreen.tap(n[0], n[1])
     if (how === 'drag') { await page.mouse.move(n[0], n[1]); await wait(150); await page.mouse.down(); await page.mouse.move((n[0] + n[2]) / 2, (n[1] + n[3]) / 2, { steps: 8 }); await page.mouse.move(n[2], n[3], { steps: 8 }); await wait(350); await page.mouse.up() }
+    if (how === 'still') await page.emulateMedia({ reducedMotion: a[0] === 'on' ? 'reduce' : 'no-preference' })
     if (how === 'move') await page.mouse.move(n[0], n[1], { steps: 6 })
     if (how === 'key') await page.keyboard.press(a[0])
     if (how === 'wait') await wait(n[0])

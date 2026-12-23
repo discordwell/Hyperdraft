@@ -1,1 +1,0 @@
-cd ~/wt/mend2-clankers; $LEAD/bin/far -w 3 -s ~/lab/mend2-clankers/step.mjs ~/lab/mend2-clankers/runs.sh "desk 9001 forge mirth normal 30 60 k-swing 'drag@Big Swing>Smelter,.clk-robot[data-side=foe] .clk-part'" "desk 9002 mirth bulwark normal 40 90 k-block 'drag@Affection-Bot>Counterweight,.t-end'"
