@@ -198,6 +198,7 @@ const NOISE_SOUND: { readonly [K in NoiseEvent]: DelveSound | null } = {
   marked: "noise.mark",
   arrived: null,
   neverCame: null,
+  forward: null,
   waits: "noise.tell",
 };
 
