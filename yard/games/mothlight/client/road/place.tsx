@@ -57,7 +57,7 @@ const lives = new Map<string, Lives>();
 const ready = new Map<string, HTMLCanvasElement>();
 export const paintedNow = (of: Picture): HTMLCanvasElement | null => ready.get(of.key) ?? null;
 export const livesIn = (key: string): Lives | null => lives.get(key) ?? null;
-const KEPT = 8;
+const KEPT = 11;
 /** Paints a picture, or finds it painted; the chart asks for the next stops' before they are sailed to. */
 export function paint({ key, svg, share = 1, left }: Picture): Promise<HTMLCanvasElement> {
   const known = painted.get(key) ?? new Promise<HTMLCanvasElement>((done, failed) => {

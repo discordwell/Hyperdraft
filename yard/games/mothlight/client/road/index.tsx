@@ -48,7 +48,7 @@ export function ChartOver(props: Props) {
 
 export function Shop(props: Props) {
   const o = obsOf(props);
-  return o?.screen.view === "fence" ? <Market box={props.box} act={o.run.act} stock={o.screen} gold={o.run.gold} deck={o.run.deck} legal={props.model.legal} light={lightSale(props.model.legal, o.lantern)} /> : null;
+  return o?.screen.view === "fence" ? <Market box={props.box} act={o.run.act} stock={o.screen} gold={o.run.gold} deck={o.run.deck} legal={props.model.legal} light={lightSale(props.model.legal, o.lantern)} sold={o.road.sold} /> : null;
 }
 
 export function LastPage(props: Props) {

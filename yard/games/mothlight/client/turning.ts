@@ -27,12 +27,12 @@ type Spot = { readonly x: number; readonly y: number };
  * page or going off one, a night slept through, and the last page over the last fight. A picture `waits` for what is
  * chosen to be on its way, or for a lantern to be in Pip's hand (`hands`), and a card is sewn (`sews`) before it goes.
  */
-export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260, hands: 800, sews: 500, sleeps: 900, ends: 900 } as const;
+export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260, hands: 800, sews: 500, sleeps: 900, ends: 900, astern: 520 } as const;
 
 const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out)";
 const CHOICES = ".deal-card, .thing";
 /** What of a page may be half come, dimmed, lifted or lit as it is left, and how that shows. */
-const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .was-card`, LIT = "button:hover, button:focus-visible";
+const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .was-card, .trader-rides, .trader-sways`, LIT = "button:hover, button:focus-visible";
 const STOOD = ["opacity", "translate", "transform", "filter"], INKS = ["color", "background-color", "border-color", "box-shadow"];
 /** The pages with no run bar over them. */
 const BARE = '.harbour, .shore-new-run, [data-region="ending"]';
@@ -251,6 +251,9 @@ function go(over: HTMLElement | null): readonly Animation[] {
     if (over !== null) ends.push(goes);
   }
   if (form === "covered") {
+    // The trading boat falls astern: Pip sails on.
+    const boat = copy.querySelector(".trader-comes");
+    if (moves(boat)) ends.push(boat.animate([{}, { translate: "-520px 0", scale: 0.94 }], { duration: TURNS.astern * pace, easing: "cubic-bezier(0.35, 0, 0.7, 0.6)", fill: "forwards" }));
     if (over !== null) {
       copy.style.zIndex = "0";
       copy.parentElement?.prepend(copy);
