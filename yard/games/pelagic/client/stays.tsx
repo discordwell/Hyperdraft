@@ -44,21 +44,21 @@ export const kindsAsked = (o: PgObs | null): readonly Kind[] =>
 
 /** The widest one stands, how large it is and where they stand close, the water between it and its words, how large its name and its words are, how high a line is and how many there may be, how wide the question stands how large who came is in it and the mark that puts it back, how high the bank and the row on it are, and how large the card shown over it is. */
 const LAY = {
-  desk: { every: 286, one: { w: 80, h: 68 }, close: { w: 48, h: 48 }, beside: 8, name: 18, words: 16, line: 1.15, lines: 4, ask: 144, came: 46, back: 26, high: 118, row: 102, card: { w: 224, h: 312 } },
-  phone: { every: 190, one: { w: 40, h: 36 }, close: { w: 28, h: 28 }, beside: 6, name: 15, words: 15, line: 1.08, lines: 3, ask: 92, came: 22, back: 20, high: 80, row: 70, card: { w: 132, h: 184 } },
+  desk: { every: 286, one: { w: 80, h: 68 }, close: [{ w: 48, h: 48 }, { w: 36, h: 36 }], beside: 8, name: 18, words: 16, line: 1.15, lines: 4, ask: 140, came: 46, back: 26, high: 118, row: 102, card: { w: 224, h: 312 } },
+  phone: { every: 190, one: { w: 40, h: 36 }, close: [{ w: 28, h: 28 }], beside: 6, name: 15, words: 15, line: 1.08, lines: 3, ask: 92, came: 22, back: 20, high: 80, row: 70, card: { w: 132, h: 184 } },
 } as const;
 /**
  * How wide a letter is on the average, of its size: a name's and the words'; what the end of a line leaves of itself where
  * there are more than one, in ems; and how many letters stand together that no line is broken in ("Drop 2 food."). Measured
  * on the page, of the four she starts with, in one line to four (2026-12-23).
  */
-const LETTER = { name: 0.57, words: 0.5, end: 0.7, together: 12 } as const;
+const LETTER = { name: 0.535, words: 0.5, end: 0.7, together: 12 } as const;
 /** ms at Normal: the bank comes up once the card taken has set out, and one after another out of her cards on it; one swims off home; one goes back in; the bank sinks behind them. */
 const MOVES = { rises: 360, first: 260, comes: 420, each: 70, off: 760, back: 240, sinks: 320 } as const;
 
 const CSS = `
 [data-stays] button { display: block; width: 100%; padding: 0; border: none; background: none; min-height: 0; min-width: 0; color: var(--ink); text-transform: none; letter-spacing: 0; }
-[data-stays] [data-one] { position: absolute; top: 0; }
+[data-stays] [data-one] { position: absolute; top: 0; scroll-snap-align: start; }
 /* A press is taken where one stands and never where it is seen to swim out from, which is on her cards; and not before it is there to be seen. */
 [data-stays] [data-comes] { pointer-events: none; }
 @keyframes stays-ready { from { pointer-events: none; } }
@@ -110,22 +110,27 @@ type Stand = { readonly x: number; readonly w: number; readonly one: Size };
 
 /**
  * How they stand in `room`: each as wide as its words ask in as few lines as all of them fit in, and what is left over
- * shared out. The words are never smaller for it nor cut: they stand in more lines, and where those are too many the animal
- * is smaller.
+ * shared out. The words are never smaller for it nor cut: they stand in more lines, where those are too many the animal is
+ * smaller, and where even so there is no room for all of them as many as stand whole in it are in sight, and the row slides
+ * (the lead, 2026-12-23, of a window of 1280 by 720: "never a cut line and never smaller words").
  */
 export function standsIn(kinds: readonly Asks[], room: number, lay: Lay): readonly Stand[] {
-  const tries = [lay.one, lay.close].flatMap((one) => Array.from({ length: lay.lines }, (_, i) => ({ one, lines: i + 1 })));
+  const tries = [lay.one, ...lay.close].flatMap((one) => Array.from({ length: lay.lines }, (_, i) => ({ one, lines: i + 1 })));
   const needs = ({ one, lines }: (typeof tries)[number]): readonly number[] =>
     kinds.map(({ card, n }) => {
       const words = Math.max(Math.min(card.text.length, LETTER.together) * 0.51, (card.text.length * LETTER.words) / lines + (lines > 1 ? LETTER.end : 0));
       return one.w + 2 * lay.beside + Math.ceil(Math.max(DECK_WORDS.kind(card.name, n).length * lay.name * LETTER.name, words * lay.words));
     });
   const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0);
-  const how = tries.find((t) => sum(needs(t)) <= room) ?? tries.at(-1)!;
+  const how = tries.find((t) => sum(needs(t)) <= room);
+  if (how === undefined) {
+    const close = tries.at(-1)!, w = Math.floor(room / Math.max(1, Math.floor(room / Math.max(...needs(close)))));
+    return kinds.map((_, i) => ({ x: i * w, w, one: close.one }));
+  }
   const need = needs(how), more = (room - sum(need)) / Math.max(1, kinds.length);
   let x = 0;
   return need.map((wants) => {
-    const w = Math.floor(more < 0 ? wants + more : Math.max(wants, Math.min(lay.every, wants + more)));
+    const w = Math.floor(Math.max(wants, Math.min(lay.every, wants + more)));
     x += w;
     return { x: x - w, w, one: how.one };
   });
@@ -221,8 +226,9 @@ export function placeOfRow(box: DesignBox, view: string, kinds: readonly Asks[])
   const row = phone && !map ? lay.row - 2 : lay.row;
   const x = phone ? (map ? PHONE.edge + 8 : 132) : byHerCards(view).left + (map ? 14 : 34);
   // On a desk left of the boss, and at a stop of LEAVE; a low window's last row and its last button end just over it.
-  const stands = standsIn(kinds, (phone ? w - PHONE.edge : map ? w * 0.72 : w - 190) - x - lay.ask, lay);
-  const wide = stands.reduce((n, s) => n + s.w, 0);
+  const room = (phone ? w - PHONE.edge : map ? w * 0.72 : w - 190) - x - lay.ask;
+  const stands = standsIn(kinds, room, lay);
+  const wide = Math.min(Math.floor(room), stands.reduce((n, s) => n + s.w, 0));
   const at = (y: number, bank: Rect, cards: Point): Place => ({ bank, open: map, ask: { x, y }, row: { x: x + lay.ask, y, w: wide, h: row }, stands, cards });
   if (phone) {
     const high = map ? lay.high : row + 3 + PHONE.tap;
@@ -250,6 +256,7 @@ export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {
   const asked = kindsAsked(o);
   // Who stood on the bank as it came up: it does not shrink under them, and none moves as another goes home.
   const stood = useRef<readonly Kind[]>([]), up = useRef(false);
+  const line = useRef<HTMLDivElement>(null), more = useTip({ title: DECK_WORDS.more, line: "" });
   const [pointed, points] = useState<CardView | null>(null);
   const leaves = useLeaves(asked, o?.deck?.sent ?? [], (MOVES.off + 60) * factor);
   const placeOf = (card: string): number => stood.current.findIndex((k) => k.card.card === card);
@@ -266,6 +273,13 @@ export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {
   const way = (i: number, { x, w }: { readonly x: number; readonly w: number }, late: number, ms: number): CSSProperties =>
     vars({ "--dx": `${Math.round(at.cards.x - row.x - x - w / 2)}px`, "--dy": `${Math.round(at.cards.y - row.y - lay.one.h / 2)}px`, "--beat": `${-610 * i}ms`, ...times(late, ms) });
   const over = asked.length === 0;
+  const last = stands.at(-1);
+  const slides = !over && last !== undefined && last.x + last.w > row.w + 1;
+  /** Slides the row on by what is in sight of it, and from its end back to its start. */
+  const on = (): void => {
+    const el = line.current;
+    if (el !== null) el.scrollTo({ left: el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 ? 0 : el.scrollLeft + el.clientWidth, behavior: factor === 0 ? "auto" : "smooth" });
+  };
   return (
     <div data-region="stays" data-stays={factor === 0 ? "still" : "alive"} role="group" aria-label={came === undefined ? "" : `${came.name} ${DECK_WORDS.insteadOf}`} style={{ position: "absolute", left: bank.x, top: bank.y, width: bank.w, height: bank.h, zIndex: 4, pointerEvents: "none" }}>
       <style>{CSS}</style>
@@ -280,7 +294,7 @@ export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {
           <Card face={faceOf(pointed, pointed.uid)} w={lay.card.w} h={lay.card.h} zone="stays" tips={false} kindWord={false} />
         </span>
       )}
-      <div style={{ position: "absolute", left: row.x - bank.x, top: row.y - bank.y, width: row.w, height: row.h, pointerEvents: over ? "none" : "auto" }}>
+      <div ref={line} data-stays-row="" style={{ position: "absolute", left: row.x - bank.x, top: row.y - bank.y, width: row.w, height: row.h, pointerEvents: over ? "none" : "auto", ...(slides ? { overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", scrollSnapType: "x mandatory", overscrollBehavior: "contain" } : {}) }}>
         {asked.map((kind, i) => <One key={kind.card.card} kind={kind} stand={standOf(kind.card.card)} lay={lay} high={row.h} phone={phone} points={points} style={way(i, standOf(kind.card.card), MOVES.first + i * MOVES.each, MOVES.comes)} />)}
         {leaves.all.map((x) => (
           <span key={`${leaves.n}:${x.i}`} data-one="" aria-hidden="true" style={{ left: standOf(x.card).x, zIndex: 1, pointerEvents: "none", ...way(x.i, standOf(x.card), x.to === "home" ? 0 : 40 * x.i, x.to === "home" ? MOVES.off : MOVES.back) }}>
@@ -288,6 +302,11 @@ export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {
           </span>
         ))}
       </div>
+      {slides && (
+        <UiButton control="stays-more" label={DECK_WORDS.more} tip={more} onClick={on} style={{ position: "absolute", left: row.x - bank.x + row.w + 4, top: row.y - bank.y + (row.h - 40) / 2, width: 40, height: 40, pointerEvents: "auto" }}>
+          <svg aria-hidden="true" width={22} height={22} viewBox="0 0 24 24" style={{ display: "block", marginInline: "auto" }}><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </UiButton>
+      )}
     </div>
   );
 }

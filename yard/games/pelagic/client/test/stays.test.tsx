@@ -117,14 +117,17 @@ describe("the row as it empties", () => {
   });
 
   // Regression: at a phone's shop Nip's last words lay behind LEAVE, and all of them were read at 12 px.
-  it.each([["desk", 1728, 934], ["desk", 1440, 900], ["phone", 844, 390]] as const)("has room for each one's words, on a %s of %i by %i", (form, w, h) => {
+  // And in a window of 1280 by 720 "Wreckfish ×2" stood on two lines over the bank's edge; in one of 1024 the row slides.
+  it.each([["desk", 1728, 934], ["desk", 1440, 900], ["desk", 1280, 720], ["desk", 1024, 768], ["phone", 844, 390]] as const)("has room for each one's words, on a %s of %i by %i", (form, w, h) => {
     const b = boxFor({ w, h }, form);
     if (!b.ok) throw new Error("no box");
     for (const view of ["board", "fence"]) {
       const kinds = kindsAsked(obsOf(taken())), { row, stands } = placeOfRow(b.box, view, kinds);
       expect(row.x + row.w).toBeLessThanOrEqual(b.box.size.w);
       expect(row.y + row.h).toBeLessThanOrEqual(b.box.size.h - (form === "phone" && view === "fence" ? PHONE.tap : 0));
-      const size = form === "phone" ? 15 : 16;
+      const size = form === "phone" ? 15 : 16, end = stands.at(-1)!;
+      if (w === 1024) expect(row.w % end.w, "as many as are in sight stand whole").toBeLessThanOrEqual(4);
+      else expect(end.x + end.w).toBeLessThanOrEqual(row.w);
       kinds.forEach(({ card }, i) => {
         const { w: wide, one } = stands[i]!, words = wide - one.w - (form === "phone" ? 12 : 16);
         // As wide as the page has measured them at 15 px in so many lines ("Drop 2 food." is never broken).
