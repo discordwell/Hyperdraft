@@ -13,7 +13,7 @@ import { INTRO } from "./intro.ts";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
-import { AFTER, tells } from "./telling.ts";
+import { AFTER, JAW, tells } from "./telling.ts";
 
 type Picture = string | null;
 
@@ -27,6 +27,12 @@ const landOf = (act: number): readonly Picture[] => Object.entries(LAND).flatMap
 const OFFERED = ["common", "uncommon", "rare"] as const;
 
 const poses = (key: string): readonly Picture[] => stage.poses(key).map((pose) => figureUrl(key, pose));
+/** The drawings a foe runs in (rail/strides.ts), and all else that rolls and gallops. */
+const isStride = (file: string): boolean => file.includes("/gear/stride-");
+const foePoses = (kind: string): readonly Picture[] => {
+  const foe = ART.foe(kind);
+  return [...poses(foe), ...Object.entries(GEAR).flatMap(([file, url]) => (file.endsWith(`/${foe.replace("enemy/", "stride-")}.webp`) ? [url] : []))];
+};
 const card = (kind: string): Picture => art.picture(`card/${kind}`);
 /** The car a card stands as on the train, and at work. */
 const car = (kind: string): readonly Picture[] => [figureUrl(ART.car(kind), "idle"), figureUrl(ART.car(kind), "attack")];
@@ -52,16 +58,19 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
   return [
     ...(tells(run !== undefined) ? INTRO.screens!.flatMap((s) => filesOf(art, s.picture)) : []),
     ...(run === undefined ? [art.picture(AFTER)] : []),
+    ...(tells(run !== undefined) ? Object.values(JAW).map(art.picture) : []),
     art.picture(backdropOf(act)),
     ...landOf(act),
-    ...[ART.hero, ART.engine, ART.empty, ART.caboose, ...first.map(ART.foe)].flatMap(poses),
-    ...Object.values(GEAR),
+    ...[ART.hero, ART.engine, ART.empty, ART.caboose].flatMap(poses),
+    ...first.flatMap(foePoses),
+    ...Object.entries(GEAR).flatMap(([file, url]) => (isStride(file) ? [] : [url])),
     ...deck.map(card),
     ...deck.flatMap(car),
     ...offers.map(card),
     ...Object.keys(game.content.relics).map((id) => art.picture(`relic/${id}`)),
-    ...later.flatMap((foe) => poses(ART.foe(foe))),
+    ...later.flatMap(foePoses),
     ...Object.values(LAND),
+    ...Object.values(GEAR),
     ...FINAL_NAMES.map(finalUrl),
   ];
 }

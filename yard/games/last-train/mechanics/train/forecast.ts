@@ -77,11 +77,11 @@ export type FoeHit = { readonly struck: number | null; readonly amount: number; 
 
 /**
  * One foe's act: its hits, the Drag it lays, the car it climbs onto, takes off or sets alight, or makes sit out the next
- * pass; the money and the Heat it takes; whether it turns the train round. A foe that moves again in the turn has an act
+ * pass; the one that stands where it would have taken it off, with the damage that one took (`wears`); the money and the Heat it takes; whether it turns the train round. A foe that moves again in the turn has an act
  * for each move, and `move` is the one it shows only then, as it stands as it makes it; null for the move its plate shows.
  * `loses`: the cards of the carriages destroyed in it, by its hits or by its move.
  */
-export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean };
+export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean };
 
 /** Cows that climb aboard a card's carriage, or into the cab (`card` null). Those whose carriage goes climb again. */
 export type CowsClimb = { readonly when: When; readonly card: number | null; readonly flatcar: number | null; readonly n: number };
@@ -130,8 +130,8 @@ export type TurnAhead = {
   readonly cars: readonly CarWork[];
   readonly acts: readonly FoeWork[];
   readonly cows: readonly CowsClimb[];
-  /** Foes that come in by then (the Company Town's next model), each with the health it comes with (`came`) and what the next pass leaves it (`hp`). */
-  readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly hp: number }[];
+  /** Foes that come in by then (the Company Town's next model, the one a felled foe becomes), each with the health it comes with (`came`), what the next pass leaves it (`hp`) and the flatcar it stands on (`on`), null for none. */
+  readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly hp: number; readonly on: number | null }[];
   /** The carriages that burn up as this turn ends or as the next one does, or null when none does. */
   readonly fire: FireAhead | null;
 };
@@ -211,7 +211,7 @@ type Read = {
   readonly cars: readonly CarWork[];
   readonly acts: readonly FoeWork[];
   readonly cows: readonly CowsClimb[];
-  readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number }[];
+  readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly on: number | null }[];
   readonly beforeActs: Moment;
   readonly beforeDraw: Moment;
   /** The next hand was drawn: the fight was not over by then. */
@@ -395,6 +395,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       case "rest":
         if (when === "pass" && flatcar !== null) rests.push(flatcar);
         return;
+      case "worn":
+        if (act !== null && flatcar !== null) act.wears = { flatcar, n: e.n };
+        return;
       case "freeze":
         if (act !== null) act.rests = flatcar;
         return;
@@ -522,7 +525,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       let uid = row.shift();
       while (uid !== undefined && (hp.get(uid) ?? 0) <= 0) uid = row.shift();
       acted = uid ?? null;
-      if (uid !== undefined) acts.push((act = { foe: uid, move: again ? intentNow(es, uid as EnemyUid) : null, hits: [], drag: 0, boards: null, takes: null, loses: [], lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false }));
+      if (uid !== undefined) acts.push((act = { foe: uid, move: again ? intentNow(es, uid as EnemyUid) : null, hits: [], drag: 0, boards: null, takes: null, wears: null, loses: [], lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false }));
       again = false;
     }
   };
@@ -548,7 +551,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     cars,
     acts,
     cows,
-    arrives,
+    arrives: arrives.map((x) => ({ ...x, on: standsOn(s, x.foe) })),
     beforeActs: beforeActs ?? moment(),
     beforeDraw: beforeDraw ?? moment(),
     drew: beforeDraw !== null,
@@ -797,6 +800,9 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
 /** The train of a fight on a public copy, or null off one. */
 const trainOn = (state: GameState): TrainState | null => (state.screen.screen === "encounter" ? ((state.screen.enc.mech?.[TRAIN] ?? null) as unknown as TrainState | null) : null);
 
+/** The flatcar a foe stands on, or null. */
+const standsOn = (s: TrainState | null, foe: number): number | null => Number(Object.keys(s?.boarders ?? {}).find((k) => s!.boarders[k] === foe) ?? 0) || null;
+
 /** Every event of a log, in order, out of its blocks. */
 const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
@@ -856,7 +862,9 @@ export function playAhead(game: Game, state: GameState, play: string, payload: s
     if (turn === null) return null;
     const up = new Set(enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number));
     const fell = foesOf(stood.filter((uid) => !up.has(uid)));
-    return { turn: { ...turn, foes: { ...fell, ...turn.foes }, now }, drew, mixed };
+    // Who came in by the play itself: what one it fells becomes.
+    const came = next.known.flatMap((e) => (e.e === "arrived" && up.has(e.enemy as number) ? [{ foe: e.enemy as number, key: String(e.def), came: e.hp, hp: turn.foes[String(e.enemy)]?.n ?? e.hp, on: standsOn(trainOn(after), e.enemy as number) }] : []));
+    return { turn: { ...turn, foes: { ...fell, ...turn.foes }, arrives: [...came, ...turn.arrives], now }, drew, mixed };
   };
   const first = read(0);
   if (first === null || !first.drew) return first?.turn ?? null;

@@ -289,8 +289,9 @@ describe("the cue table on the foes' turn", () => {
     const { laid } = steps(opened, [layKey({ card: BR[0], flatcar: 1 }), layKey({ card: HB[0], flatcar: 2 }), "endTurn:"]);
     const { i, b } = first(laid, (x) => x.beat === "attack" && x.who.startsWith("e"));
     const blows = beats(laid).filter((x) => x.b.beat === "hit" && (x.b.who === FIG.hero || x.b.who.startsWith("car:")));
-    expect(blows.map((x) => (x.b as Extract<Beat, { beat: "hit" }>).who)).toEqual([FIG.hero, FIG.car(2)]);
-    expect(b).toMatchObject({ at: [FIG.hero, FIG.car(2)], hits: 2 });
+    // A carriage takes 10 of a shell, and what is over goes on to Daisy.
+    expect(blows.map((x) => (x.b as Extract<Beat, { beat: "hit" }>).who)).toEqual([FIG.hero, FIG.car(2), FIG.hero]);
+    expect(b).toMatchObject({ at: [FIG.hero, FIG.car(2)], hits: 3 });
     expect(laid[i]!.at + laid[i]!.dur).toBe(laid[blows[0]!.i]!.at);
   });
 });

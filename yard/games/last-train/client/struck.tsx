@@ -44,7 +44,7 @@ function blowsOf(hits: readonly FoeHit[], standing: ReadonlyMap<number, number>)
 export function struckOf(a: TurnAhead | null, standing: ReadonlyMap<number, number>, chips: (foe: number, again: IntentView | null) => readonly IntentChip[]): readonly Struck[] {
   if (a === null) return [];
   const there = new Set(standing.values());
-  return a.acts.flatMap(({ foe, move, hits, boards, takes }) => {
+  return a.acts.flatMap(({ foe, move, hits, boards, takes, wears }) => {
     const its = chips(foe, move);
     const tip = its.find((c) => c.glyph === "car-hit")?.tip ?? "";
     const does = (flatcar: number | null, is: (glyph: string) => boolean): readonly Struck[] => {
@@ -55,6 +55,8 @@ export function struckOf(a: TurnAhead | null, standing: ReadonlyMap<number, numb
       ...does(boards, (g) => g === "board"),
       ...blowsOf(hits, standing).map(({ flatcar, n, times }): Struck => ({ foe, flatcar, chip: { glyph: "hit", n, times, tip } })),
       ...does(takes, isTakes),
+      // One that stands where the move would have taken it off takes this much of it.
+      ...(wears === null || wears.n <= 0 || !there.has(wears.flatcar) ? [] : [{ foe, flatcar: wears.flatcar, chip: { glyph: "hit", n: wears.n, times: 1, tip: its.find((c) => isTakes(c.glyph))?.tip ?? "" } }]),
     ];
   });
 }

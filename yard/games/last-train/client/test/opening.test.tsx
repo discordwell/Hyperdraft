@@ -13,20 +13,23 @@ import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import client from "../index.tsx";
 import { INTRO } from "../intro.ts";
-import { PAGES, plateAt } from "../opening.tsx";
+import { PAGES, Standing, plateAt } from "../opening.tsx";
 import { PHONE_GRID } from "../phone/rect.tsx";
 import { drawnAt } from "./page-at.tsx";
 
 const DESKS: readonly Size[] = [1024, 1280, 1440, 1665, 1800].flatMap((w) => [768, 860, 900].map((h) => ({ w, h })));
 const SIZES: readonly (readonly [Form, readonly Size[]])[] = [["desk", DESKS], ["phone", PHONE_GRID]];
 
-/** What a page of it says, as it is read aloud. */
-function read(at: number, form: Form): string {
+/** A page of it as it is drawn. */
+function drawn(at: number, form: Form, level: "off" | "lively" = "off"): string {
   const size = form === "desk" ? { w: 1440, h: 900 } : { w: 844, h: 390 };
   const { store, box } = drawnAt("intro", size, form);
-  const panel = createElement(IntroPanel, { intro: client.words.intro!, at, box, level: "off", frame: null, onGo: () => undefined, onSkip: () => undefined });
-  const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, panel)));
-  return markup.replace(/<style>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+  const panel = createElement(IntroPanel, { intro: client.words.intro!, at, box, level, frame: null, onGo: () => undefined, onSkip: () => undefined });
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, panel)));
+}
+/** What a page of it says, as it is read aloud. */
+function read(at: number, form: Form): string {
+  return drawn(at, form).replace(/<style>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 }
 
 describe("the run's opening", () => {
@@ -37,6 +40,29 @@ describe("the run's opening", () => {
         const said = read(i, form);
         for (const l of screen.lines.map(introLine)) expect(said, `${form}, page ${i + 1}`).toContain(l.by === null ? l.text : `${l.by}: ${l.text}`);
       }
+  });
+
+  it("has Daisy chew at the barbecue alone, and stand as she is painted with the motion off", () => {
+    const jaws = (n: number, level: "off" | "lively") => drawn(n, "desk", level).match(/<img data-jaw=/g)?.length ?? 0;
+    expect(INTRO.screens!.map((_, n) => jaws(n, "lively"))).toEqual([2, 0, 0]);
+    expect(jaws(0, "off")).toBe(0);
+  });
+
+  // Regression (played by mouse on a slow machine, 2026-12-23): a double click on CONTINUE went past a painting nobody had seen.
+  it("takes no press past a painting that has not stood: a press while it comes ends its coming", () => {
+    const s = new Standing();
+    s.comes();
+    // Asked for and not yet drawn, however long that takes.
+    expect(s.goesOn(5000)).toBe(false);
+    s.comes();
+    s.drawn(6000, 420);
+    expect([6120, 6300, 6400].map((at) => s.goesOn(at))).toEqual([false, false, false]);
+    expect(s.goesOn(6420)).toBe(true);
+    // With the motion off it stands at once, and is still seen first.
+    s.comes();
+    s.drawn(7000, 0);
+    expect(s.goesOn(7120)).toBe(false);
+    expect(s.goesOn(7400)).toBe(true);
   });
 
   it("stands every plate of speech whole on the page, clear of its buttons, at every size", () => {

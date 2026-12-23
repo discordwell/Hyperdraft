@@ -164,10 +164,10 @@ describe("how a foe keeps up", () => {
     for (let t = 0; t < 1_200_000; t += 100) travel.step(100);
     travel.whistle();
     let changes = 0;
-    let was = ride.foe("e1", "enemy/hound", 100, 0)?.pose;
+    let was = ride.foe("e1", "enemy/coyote", 100, 0)?.pose;
     for (let t = 0; t < 1000; t += 16) {
       travel.step(16);
-      const now = ride.foe("e1", "enemy/hound", 100, 0)?.pose;
+      const now = ride.foe("e1", "enemy/coyote", 100, 0)?.pose;
       if (now !== was) changes++;
       was = now;
     }
