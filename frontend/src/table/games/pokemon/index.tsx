@@ -7,6 +7,7 @@ import type { Move, Step, Who } from '../../types';
 import { Asked, lone, modeName, pickWord } from './Asked';
 import { beat } from './beat';
 import { ENDS_MS } from './arrive';
+import { Ending } from './Ending';
 import { Cheer, Fx } from './Fx';
 import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
@@ -306,5 +307,6 @@ export default defineGame<PokemonBoard>({
     return over.cause;
   },
   ends: () => ENDS_MS,
+  Ending,
   dies: (from, to) => /\.(active|bench)$/.test(from) && (to === null || /discard/.test(to)),
 });
