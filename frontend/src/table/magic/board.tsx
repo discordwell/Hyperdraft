@@ -253,16 +253,16 @@ export function Aims({ of }: { of: Item }) {
 function Stack() {
   const { board, card, el } = usePlay<MagicBoard>();
   const box = useRef<HTMLDivElement>(null);
-  const top = board.stack[0];
+  const top = board.stack[0], here = new Set(board.stack.map((it) => it.id)); // a counterspell is aimed at what lies under it
   useLayoutEffect(() => {
     const own = box.current;
     if (!own) return;
-    const wide = own.offsetWidth + 16, ends = top.targets.flatMap((t) => el(`thing:${t}`)?.getBoundingClientRect() ?? []);
+    const wide = own.offsetWidth + 16, ends = top.targets.filter((t) => !here.has(t)).flatMap((t) => el(`thing:${t}`)?.getBoundingClientRect() ?? []);
     own.toggleAttribute('data-left', ends.some((r) => r.right > window.innerWidth - wide) && !ends.some((r) => r.left < wide));
   });
   if (!top) return null;
   return (
-    <div ref={box} className="mx-stack" style={{ '--n': board.stack.length } as CSSProperties}>
+    <div ref={box} className="mx-stack" data-apart={top.targets.some((t) => t !== top.id && here.has(t)) ? '' : undefined} style={{ '--n': board.stack.length } as CSSProperties}>
       {[...board.stack].reverse().map((it, i, all) => (
         <Thing key={it.id} id={it.id} className="mx-item" data-by={it.by} data-next={i === all.length - 1 ? '' : undefined} label={it.name}>
           {it.kind === 'spell' ? <Face id={it.id} card={it.card ? card(it.card) : undefined} size="hand" />

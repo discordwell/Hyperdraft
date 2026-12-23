@@ -187,7 +187,7 @@
 .mx-stack { right: 26px; top: 40cqh; z-index: 12; display: flex; flex-direction: column; align-items: flex-end; width: 176px; transform: translateY(-50%); }
 .mx-stack[data-left] { right: auto; left: 26px; }
 .mx-item { width: 176px; filter: drop-shadow(0 8px 14px rgb(20 14 30 / .45)); }
-.mx-item + .mx-item { margin-top: -205px; }
+.mx-item + .mx-item { margin-top: -205px; } .mx-stack[data-apart] .mx-item + .mx-item { margin-top: 18px; }
 .mx-item:not([data-next]) { width: 150px; margin-right: 34px; }
 .mx-item[data-by=foe] .mx-face > .t-painting, .mx-item[data-by=foe] .mx-ability { outline: 4px solid var(--t-bad); }
 .mx-item[data-by=you] .mx-face > .t-painting, .mx-item[data-by=you] .mx-ability { outline: 4px solid var(--t-good); }
@@ -259,7 +259,7 @@
   .mx-buttons { right: 6px; left: 6px; bottom: 6px; width: auto; display: flex; align-items: flex-end; gap: 6px; }
   .mx-buttons .t-controls { flex: 1; flex-direction: row; } .mx-buttons .t-controls .t-end { flex: 1; min-height: 46px; font-size: 16px; }
   .mx-beside { gap: 4px; } .mx-small.t-button { min-height: 44px; font-size: 13px; }
-  .mx-stack { right: 6px; width: 104px; top: 38cqh; } .mx-stack[data-left] { left: 6px; } .mx-item { width: 104px; } .mx-item:not([data-next]) { width: 92px; margin-right: 12px; } .mx-item + .mx-item { margin-top: -120px; }
+  .mx-stack { right: 6px; width: 104px; top: 38cqh; } .mx-stack[data-left] { left: 6px; } .mx-item { width: 104px; } .mx-item:not([data-next]) { width: 92px; margin-right: 12px; } .mx-item + .mx-item { margin-top: -120px; } .mx-stack[data-apart] .mx-item + .mx-item { margin-top: 12px; }
   .mx-ability { font-size: 11px; } .mx-ability .t-painting { height: 54px; }
   .mx-asked { width: max-content; } .mx-asked[data-kind=mulligan] { width: min(94cqw, 380px); } .mx-asked[data-kind=mulligan] > div, .mx-asked[data-kind=mulligan] .mx-answers { width: 100%; flex-wrap: nowrap; } .mx-asked[data-kind=mulligan] .t-button { flex: 1; padding: 6px 8px; font-size: 17px; } .mx .mx-asked:not([data-kind=mulligan]) { translate: none; bottom: 88px; } .mx-asked p { font-size: 16px; } .mx-asked-from { width: 56px; height: 44px; }
   .mx-buried { right: 6px; left: 6px; top: auto; bottom: 94px; width: auto; height: 34cqh; justify-content: center; align-items: flex-end; } .mx-laid, .mx-laid section { gap: 5px; } .mx-laid section { width: calc(var(--across) * (var(--card) + 5px) - 5px); } .mx-laid section > b { font-size: 14px; line-height: 17px; }
