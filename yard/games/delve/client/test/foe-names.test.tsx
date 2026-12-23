@@ -65,7 +65,7 @@ const OF_HERS = [/^The stone on .+ breaks\.$/, /^.+ is spent on the stone and do
 const HERS_FIRST = [
   new RegExp(`^.+ takes \\d+ from (${KIND}) and no more\\. The coil ends there\\.$`),
   new RegExp(`^.+ sticks in (${KIND})\\.$`),
-  new RegExp(`^.+ holds (${KIND})'s blow(?: of \\d+)? off you\\.$`),
+  new RegExp(`^.+ holds (?:\\d+ of )?(${KIND})'s blow(?: of \\d+)? off you\\.$`),
   new RegExp(`^.+ shakes a light out of (${KIND})'s sack\\.$`),
   new RegExp(`^The \\d+ ore (${KIND}) carried (?:is|are) yours\\.$`),
   new RegExp(`^The block (${KIND}) carried is yours again next turn\\.$`),

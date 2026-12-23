@@ -16,7 +16,7 @@
 // other cards, dealt once he had chosen from the first.
 
 import type { EncSim, Game, MapStop, RunState, Sim, StopId } from "../../../../packages/core/src/index.ts";
-import { caseDef, dealOnEntry, emitMech, gainGold, healRun, mapRulesOf, nextStops } from "../../../../packages/core/src/index.ts";
+import { caseDef, caseHere, dealOnEntry, emitMech, gainGold, healRun, mapRulesOf, nextStops } from "../../../../packages/core/src/index.ts";
 import type { CageRun, CageState, CageStep, StepOwed, StepPay } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { caseDataOf } from "./data.ts";
@@ -49,7 +49,7 @@ export type StepNow = "open" | "kept" | "lost" | "met";
 /** Whether a thing of this kind is still on the board or still to come in this fight: a later wave, a call, the gate's line. */
 function stillToShut(es: EncSim, s: CageState, thing: string): boolean {
   if (es.enc.enemies.some((e) => (e.enemy as string) === thing)) return true;
-  const c = caseDef(es.game.content, es.enc.caseId);
+  const c = caseHere(es);
   if (es.enc.waves.some((w, i) => w.came === 0 && (c.waves[i]?.enemies ?? []).some((slot) => (slot.enemy as string) === thing))) return true;
   const calls = caseDataOf(es.game, es.enc.caseId).calls ?? [];
   if (calls.some((e, i) => e === thing && !s.called.includes(i))) return true;

@@ -26,6 +26,8 @@ export type Plan = {
   readonly nth: number;
   /** It stood on the course before this Work: it is tended, not built again. */
   readonly stood: boolean;
+  /** Things of hers that stood are thrown down by it. Absent: none stood, and none are seen to fall (2026-12-23: stones went through three wolves, and hit nobody). */
+  readonly falls?: true;
   /** The card that acts next in this Work, or null after the last. */
   readonly then: { readonly card: string; readonly spot: Spot; readonly digs: boolean; readonly sets?: boolean; readonly on: FigureId | null } | null;
 };
@@ -41,7 +43,7 @@ export const runOf = (b: Beat): readonly number[] | null => (b.beat === "own" &&
 /** Whose fight it is where a boss stands, by his content id less the pack's own part. */
 export type BossKey = "tor" | "maren" | "stowe";
 /** The boss as the page has him now: how much of the height it keeps for him is his own (foe-looks.ts `KING_STANDS`), his Rise, his Guard, and whether he is felled. */
-export type BossSeen = { readonly who: FigureId; readonly is: BossKey; readonly body: number; readonly rise: number; readonly guard: number; readonly felled: boolean };
+export type BossSeen = { readonly who: FigureId; readonly is: BossKey; readonly body: number; readonly rise: number; readonly guard: number; /** How much of his health is left, 0 to 1. */ readonly share: number; readonly felled: boolean };
 
 /** The hole behind Wren that blows come out of (2026-12-23, mechanics/course/behind.ts): how many of the two boards over it are still up. */
 export type HoleSeen = { readonly boards: number };
@@ -49,7 +51,9 @@ export type HoleSeen = { readonly boards: number };
 export const IN_HOLE: FigureId = "hole";
 
 /** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */
-export type CourseScene = StageScene & { readonly spots: readonly number[]; readonly row: number; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; readonly boss: BossSeen | null; readonly hole: HoleSeen | null; /** See `belowOf`. */ readonly below: readonly FigureId[] };
+export type CourseScene = StageScene & { readonly spots: readonly number[]; readonly row: number; readonly hollow: { readonly x: number; readonly y: number }; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; readonly boss: BossSeen | null; readonly hole: HoleSeen | null; /** See `belowOf`. */ readonly below: readonly FigureId[] };
+/** Where who sleeps by the seam comes up out of his hollow (den.tsx), on the stage; null on a page that lays out none. */
+export const hollowOf = (s: StageScene): CourseScene["hollow"] | null => (s as Partial<CourseScene>).hollow ?? null;
 /** Who has climbed down from the stage's floor onto her course: the page has his feet lower by `BELOW` of his height. */
 export const belowOf = (s: StageScene): readonly FigureId[] => (s as Partial<CourseScene>).below ?? [];
 export const BELOW = .4;
