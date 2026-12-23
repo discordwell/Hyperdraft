@@ -16,7 +16,8 @@ import { lead } from "./stage/blows.ts";
 import { LAST, MOULT, cardBlow, cardWord, moveBlow, moveWord } from "./stage/told.ts";
 import type { Move } from "./stage/told.ts";
 import { viewOf } from "../mechanics/moult.ts";
-import { CAST } from "./stage/company.ts";
+import { CAST, OVER } from "./stage/company.ts";
+import { waits } from "./stage/scene.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
 /** How long the hand waits for the foes as a fight opens. */
@@ -117,6 +118,13 @@ function told(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly B
   const aloud = foe === undefined || words === null ? [] : said !== undefined ? [own(`says:${said}`, enemyId(foe), 0)] : PLATES.has(e.ev) ? [own(`did:${words}`, enemyId(foe), 0)] : [];
   return [...happened(e, at), ...aloud];
 }
+/** A beast takes the shape a rule has put it in, as it stands once the step is over. */
+function poses(uid: number | undefined, at: At, ms: number): readonly Beat[] {
+  const now = uid === undefined ? undefined : fightOf(at.obs)?.enemies.find((e) => e.uid === uid), was = uid === undefined ? undefined : fightOf(at.before)?.enemies.find((e) => e.uid === uid);
+  if (uid === undefined || now === undefined) return [];
+  const pose = waits(now);
+  return [own(was === undefined || waits(was) === pose ? "stir" : `poses:${pose}`, enemyId(uid), at.level === "off" ? 0 : ms)];
+}
 function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
   const uid = (e.about as { readonly foe?: number } | undefined)?.foe;
   const foe = uid === undefined ? null : enemyId(uid);
@@ -138,7 +146,16 @@ function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readon
     case "missed": return [own("missed", HERO, 0)];
     case "ate": return [own("ate", HERO, still ? 0 : 300)];
     case "bodyOff": return foe === null ? [] : [own("body", foe, 0)];
-    case "shuts": case "opens": case "climbs": case "halfCast": case "topples": return foe === null ? [] : [own("stir", foe, still ? 0 : 160)];
+    // It is seen as it happens, and not when all of the turn is told: what the rule leaves it as.
+    case "topples": return poses(uid, at, OVER.ms);
+    case "shuts": case "opens": case "climbs": case "halfCast": case "dresses": case "staysOn": case "shedOff": case "headless": return poses(uid, at, 160);
+    // The jaws go off in the middle of her turn: no block of the foe's own says that it strikes.
+    case "springs": {
+      const it = uid === undefined ? null : foeAt(uid, at);
+      if (foe === null || it === null) return [];
+      const move: Move = { foe: it.enemy as string, move: "jaws", hits: 1, most: e.n, through: false };
+      return [...poses(uid, at, 0), own(moveWord(move), foe, still ? 0 : lead(moveBlow(move)), { to: HERO })];
+    }
     case "pullsOn": {
       const into = uid === undefined ? null : ((fightOf(at.obs)?.enemies ?? []).find((x) => x.uid === uid)?.enemy ?? null);
       return foe === null || into === null ? [] : [own(`puts:${into as string}`, foe, still ? 0 : 860, (into as string) === "loy_cast" ? { to: CAST } : {})];

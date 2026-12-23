@@ -7,7 +7,7 @@
 // its line over the stage and draws END TURN beside its own drawing.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Intent, Legal, PlateModel, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -39,7 +39,7 @@ import { BehindItem } from "./grid.tsx";
 import { viewOf } from "../mechanics/moult.ts";
 import { said } from "../mechanics/words.ts";
 import { useMeanings } from "./pages/meaning.tsx";
-import { alone, did, laid, spoken } from "./stage/castnow.ts";
+import { aimed as aimedAt, alone, did, laid, spoken } from "./stage/castnow.ts";
 import { quiet } from "./stage/quiet.ts";
 import { LOY } from "../content/story.ts";
 import type { BeastsView } from "../mechanics/beasts.ts";
@@ -157,6 +157,7 @@ function OtherBlow(props: { readonly intent: Intent; readonly soft: boolean }) {
           <Glyph name={c.glyph} size={16} />
           {c.n !== null && <span>{c.times > 1 && <span style={{ fontSize: "0.75em" }}>{c.times}×</span>}{c.n}</span>}
           {c.glyph === "hit" && c.n === null && <span>misses</span>}
+          {c.glyph === "winds" && <span style={{ fontSize: 14 }}>{LATER}</span>}
         </span>
       ))}
     </span>
@@ -192,8 +193,23 @@ const FOE_RING: CSSProperties = { borderWidth: 4, borderColor: "var(--focus)", o
 /** From the middle of one foe's intent to the next one's, for two blows side by side and the next foe's own. */
 const ASIDE = 250;
 
-/** The word under a blow that comes a turn later: under its own chip, where another blow comes before it. */
-const NEXT_CSS = '[data-intent-of] [data-chip-glyph="winds"] { position: relative; } [data-intent-of] [data-chip-glyph="winds"]::after { content: "next"; position: absolute; left: 50%; top: 100%; translate: -50% 3px; background: var(--chip); color: var(--on-chip); border: 1.5px solid var(--chip-frame); border-radius: 6px; padding: 0 7px 1px; font-family: var(--font-display); font-size: var(--fs-md); line-height: 1.15; }';
+/** A blow that comes a turn later says so in words on its own chip, over a sign and a number paler and smaller than those of a blow that comes now. */
+const LATER = "next turn", AT_NEXT = '[data-region="fight"] [data-intent-of] [data-chip-glyph="winds"] > .display';
+/** The frame about a foe's place is not drawn where the stage draws a line round the foe itself. */
+const AIM_CSS = ':root:has([data-stage="webgl"]) [data-control="aim-at"]:not(:focus-visible) { border-color: transparent !important; background: none !important; box-shadow: none !important; outline: none !important; }';
+const NEXT_CSS = `${AT_NEXT} { display: inline-grid !important; grid-template-columns: auto auto; justify-content: center; align-items: center; justify-items: center; gap: 0 4px !important; height: auto !important; font-size: 19px !important; line-height: 1.05 !important; padding: 3px 8px 2px !important; }
+${AT_NEXT}::before { content: "${LATER}"; grid-column: 1 / -1; font-size: 16px; line-height: 1.1; white-space: nowrap; }
+${AT_NEXT} > * { opacity: 0.6; } ${AT_NEXT} svg { width: 20px !important; height: 20px !important; }
+[data-form="phone"] ${AT_NEXT} { font-size: 15px !important; padding: 1px 4px !important; } [data-form="phone"] ${AT_NEXT}::before { font-size: 13px; }`;
+
+/** Tells the stage who the held card can go to (`names`, one after another), and which of them is pointed at. */
+function AimLine(props: { readonly names: string; readonly over: string | null }): null {
+  useEffect(() => {
+    aimedAt.set({ at: props.names === "" ? [] : props.names.split(","), over: props.over });
+    return () => aimedAt.set({ at: [], over: null });
+  }, [props.names, props.over]);
+  return null;
+}
 
 /** How wide the meanings beside a card are, at the page's size and at the card's. */
 const MEANS_W = 300;
@@ -338,6 +354,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // Over one foe, what it does is what that play does, to each of them; else each says what it would do to him.
   aims.spots.current = enemies.map((e) => ({ id: enemyId(e.uid), rect: foeRect(placed(enemyId(e.uid))) }));
   const aimed = heldWays.find((w) => w.at === aims.over);
+  // The line round a beast is drawn by the stage, from its own outline.
+  const canGo = heldWays.filter((w) => w.at !== TABLE).map((w) => w.at).join();
   const beasts = (enc.mech?.["moult"] as { readonly beasts?: BeastsView } | undefined)?.beasts;
   const isGlued = (uid: number): boolean => beasts?.glued.some((u) => (u as unknown as number) === uid) === true;
   const tries = (o as Tried).tries, strikes = held.hand.find((h) => h.uid === heldUid)?.type === "attack";
@@ -368,7 +386,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const reading = read === null || inHand != null || choice !== null ? null : [...cards, ...jarCards].find((c) => c.uid === read) ?? null;
   return (
     <div ref={aims.page} data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} style={{ position: "absolute", inset: 0 }}>
-      <style>{`${LIFTS_CSS} ${GIVE_CSS} ${NEXT_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"]) { opacity: 0 !important; }`}</style>
+      <style>{`${LIFTS_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"]) { opacity: 0 !important; }`}</style>
       {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
       {[HERO, "cast", ...enemies.map((e) => enemyId(e.uid))].map((id) => <span key={id} data-numbers-of={id} aria-hidden="true" style={{ position: "absolute", left: -4000, top: 0, width: 8, height: 8 }} />)}
       {phone && <PhoneSheet box={box} foes={enemies.length} />}
@@ -468,6 +486,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           )}
         </div>
       </div>
+      <AimLine names={canGo} over={aims.over} />
       {/* A tooltip stands off the hand wherever it can. */}
       <span data-tip-spare="" aria-hidden="true" style={{ ...at({ ...l.hand, h: l.hand.h }), pointerEvents: "none" }} />
       {/* Every card is told to the hand as a narrow one, so that pointing at it brings it up whole and large (`look`). */}

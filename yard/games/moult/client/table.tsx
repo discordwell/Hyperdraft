@@ -18,6 +18,7 @@ import { viewOf } from "../mechanics/moult.ts";
 import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
 import { beastOf } from "./stage/beasts.ts";
 import { tallOf } from "./stage/outline.ts";
+import { CAST_AT, grown } from "./stage/told.ts";
 import { reachOf } from "./stage/reach.ts";
 import { phoneLayout } from "./stage/phone.tsx";
 import { waitingOn, waitingOnFoe } from "./stage/waits.ts";
@@ -129,7 +130,8 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     plate: { x: Math.round(Math.max(slot[0], Math.min(slot[1] - plateW, x - plateW / 2))), y: ground + UNDER.plate, w: Math.round(plateW), h: 50 },
     intent: { x: Math.round(x), y: Math.max(win.y + UNDER.intent, ground + deep - height - 12) },
   });
-  const at = (x: number): Rect => ({ x: Math.round(x - 46), y: ground + UNDER.plate, w: 92, h: 40 });
+  // What is in the shell she shed stands over its empty collar, where one sees whose number it is.
+  const collar = ground - she * 0.921 * grown((viewOf(enc)?.moults ?? 1) - 1), above = (x: number): Rect => ({ x: Math.round(win.x + w * 0.255 + x * she - 58), y: Math.max(win.y + 34, Math.round(collar - 46)), w: 116, h: 34 });
   const from = win.x + w * 0.41, room = win.x + w - EDGE - from;
   // Everyone the fight began with has a place, and keeps it; more come in between, and the fallen give theirs up only for want of room.
   const alive = foes.map((e): Foe => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
@@ -170,7 +172,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     counters: { x: win.x + 22, y: win.y + win.h - 96, w: 218, h: 86 },
     rack: { x: win.x + w - END_COLUMN + 14, y: ground + UNDER.plate + 6, w: 212, h: 178 },
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
-    cast: { lies: { ...at(0), x: Math.round(win.x + w * 0.255 - PLATE_W / 2 - 96) }, stands: { ...at(0), x: Math.round(win.x + w * 0.255 + PLATE_W / 2 + 4) } },
+    cast: { lies: above(CAST_AT.lies), stands: above(CAST_AT.stands) },
     shell: { x: win.x + 22, y: ground + UNDER.plate - 2, w: 218, h: 160 },
     figures: [place(HERO, win.x + w * 0.255, she, PLATE_W), ...foes.map((e) => ((p: Placed): Placed => ((e.traits ?? []).some((t) => t.id === "shutIn") ? { ...p, intent: { ...p.intent, y: Math.min(p.intent.y, ground - she - 12) } } : p))(placed.get(e.uid as unknown as number)!))],
   };
@@ -265,6 +267,9 @@ export function traitChips(e: EnemyView): StatusChip[] {
 /** A status's name for a tooltip. */
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
+/** What only says what will come a turn later: its chip says so in words (fight.tsx `NEXT_CSS`). */
+const LATER: ReadonlySet<string> = new Set(["winds", "steps", "coming", "out"]);
+export const deedGlyph = (ev: string, by: string): string => (LATER.has(ev) ? "winds" : wordGlyph(ev, by));
 /** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'. */
 function chipOf(p: PartView, i: IntentView): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
@@ -290,7 +295,7 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     case "mech":
       // A word of the game's own rule: its number stands on the chip, since a player weighs it as they weigh a hit.
-      return { glyph: wordGlyph(p.ev, p.by), n: p.n === 0 ? null : p.n, times: 1, tip: said(p.text) };
+      return { glyph: deedGlyph(p.ev, p.by), n: p.n === 0 ? null : p.n, times: 1, tip: said(p.text) };
     default:
       // A part of the chassis's first game (a rival's meter, a story flag): the engine's sentence for the whole intent.
       return { glyph: "act", n: null, times: 1, tip: i.text };

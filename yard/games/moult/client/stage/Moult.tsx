@@ -92,17 +92,18 @@ function Limbs(props: { readonly v: MoultView }) {
   );
 }
 
-/** The shell she shed, its number under its own feet as a health box is: what is in it while it lies, what it has left while it stands. */
+/** The shell she shed, its name and its number over its empty collar: what is in it while it lies, what it has left while it stands. */
 export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"] }) {
   const { cast, stand } = props.v;
   const tip = useTip({ title: stand === null ? `The cast: ${cast} Shell in it` : `The cast stands: ${stand.hp} of ${stand.of}`, line: said("moult.cast") });
   const lost = useSyncExternalStore(castNow.subscribe, castNow.get, castNow.get);
   if (cast === 0 && stand === null) return null;
-  const r = stand === null ? props.at.lies : props.at.stands;
+  const r = stand === null ? props.at.lies : props.at.stands, small = r.w < 100;
   return (
-    <span {...tip} data-region="cast" data-tip-clear="" className="plate" role="img" aria-label={stand === null ? `Cast ${cast}` : `Standing cast ${stand.hp} of ${stand.of}`} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, zIndex: "var(--z-live)" }}>
-      <Glyph name={stand === null ? "cast" : "stand"} size={22} />
-      <span className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1 }}>{stand === null ? cast : Math.max(0, stand.hp - lost)}</span>
+    <span {...tip} data-region="cast" data-tip-clear="" className="display" role="img" aria-label={stand === null ? `Cast ${cast}` : `Standing cast ${stand.hp} of ${stand.of}`} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", zIndex: "var(--z-live)" }}>
+      <Glyph name={stand === null ? "cast" : "stand"} size={small ? 15 : 20} />
+      <span style={{ fontSize: small ? 15 : "var(--fs-lg)", lineHeight: 1 }}>Cast</span>
+      <span style={{ fontSize: small ? 17 : "var(--fs-xl)", lineHeight: 1 }}>{stand === null ? cast : Math.max(0, stand.hp - lost)}</span>
     </span>
   );
 }

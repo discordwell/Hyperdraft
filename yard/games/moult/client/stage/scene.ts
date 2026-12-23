@@ -31,13 +31,16 @@ export function groundOf(enc: Pick<EncounterView, "enemies"> & Partial<Pick<Enco
 const STATES: Readonly<Record<string, readonly [trait: string, pose: string]>> = { squire: ["cast", "dressed"], ked: ["on", "on"], chinch: ["full", "full"], blackbeetle: ["headless", "headless"], doorhead: ["openDoor", "open"] };
 
 /** The picture a beast waits in: by the move it shows, and by what is left of it. */
-function waits(e: EnemyView): string {
+export function waits(e: EnemyView): string {
   const live = (id: string): number | undefined => (e.traits ?? []).find((t) => t.id === id)?.n;
   const own = e.intent === null ? undefined : beastOf(e.enemy as string).holds?.[e.intent.action as string];
   if (e.enemy === "corpse_carrier") {
     const left = live("bodiesLeft") ?? 0;
     return left === 0 ? "bare" : left <= 2 ? "half" : "";
   }
+  // It sheds as she does: the back half, and then the front.
+  if (e.enemy === "slater" && e.intent?.action === "front") return "halfcast";
+  if (e.enemy === "slater" && e.intent?.action === "grows" && e.block === 0) return "bare";
   // Once they have hatched they are no longer under it.
   if (e.enemy === "earwig" && live("eggs") === undefined) return "bare";
   const state = STATES[e.enemy as string];

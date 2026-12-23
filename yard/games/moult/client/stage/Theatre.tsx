@@ -13,7 +13,7 @@ import { BORDER } from "../book/sheet.ts";
 import { GROUNDS } from "../book/pictures.ts";
 import { ahead, imageOf } from "./ahead.ts";
 import { BOOK } from "./bestiary.ts";
-import { alone, castNow, did, laid, spoken } from "./castnow.ts";
+import { aimed, alone, castNow, did, laid, spoken } from "./castnow.ts";
 import { CAST, Company } from "./company.ts";
 import { flatPainter } from "./flat.ts";
 import { numbersIn } from "./numbers.ts";
@@ -86,7 +86,8 @@ function Stage(props: StageProps) {
       if (!laid.get() && ((company.painted(paint.has) && (ground === undefined || imageOf(ground).complete)) || clock.now() - came > LAID_MS)) laid.set(true);
       const moving = company.moving(now);
       const seen = company.at(p.frozen && p.holding?.() !== true && !moving && replay.progress() === null ? 0 : now);
-      paint.draw(head === 0 ? seen : { ...seen, shove: { ...seen.shove, y: seen.shove.y + head } }, groundAt(p.scene.backdrop, w, feet), seen.t);
+      const { at, over: pointed } = aimed.get(), looks = at.length === 0 ? seen.looks : seen.looks.map((l) => (at.includes(l.who) ? { ...l, aim: l.who === pointed ? 2 as const : 1 as const } : l));
+      paint.draw(head === 0 ? { ...seen, looks } : { ...seen, looks, shove: { ...seen.shove, y: seen.shove.y + head } }, groundAt(p.scene.backdrop, w, feet), seen.t);
       numbers.show(seen.numbers, now, company.still);
       // The page goes with the table under it.
       const page = document.querySelector<HTMLElement>('[data-region="fight"]'), { x, y } = seen.shove;
@@ -135,6 +136,7 @@ function Stage(props: StageProps) {
       }
       end.ask();
     });
+    const unaimed = aimed.subscribe(() => end.ask());
     update.current = () => {
       const p = latest.current;
       company.still = levelOf(p.motion()) === "off";
@@ -174,6 +176,7 @@ function Stage(props: StageProps) {
       did.put([]);
       graphics?.stop();
       unsubscribe();
+      unaimed();
       replay.setReach(null);
       replay.setGoing(null);
       replay.setPlaced(null);

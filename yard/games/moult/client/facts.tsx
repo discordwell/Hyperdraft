@@ -17,9 +17,8 @@ import { game } from "../content/index.ts";
 import type { Shape, Tried } from "./engine.tsx";
 import { engine } from "./engine.tsx";
 import { behindCount } from "./behind.ts";
-import { wordGlyph } from "./glyphs.tsx";
 import { eventAt } from "../mechanics/road.ts";
-import { HERO, countChips, countField, enemyId, traitChips } from "./table.tsx";
+import { HERO, countChips, countField, deedGlyph, enemyId, traitChips } from "./table.tsx";
 
 /** `scene:<n>`: a frame of a scene the run plays, with n of its pictures gone on from (views.tsx `SceneOver`). */
 const SCENE_TAG = "scene";
@@ -45,7 +44,7 @@ function heldChip(p: PartView): { readonly glyph: string; readonly n: number | n
     case "junk":
       return { glyph: "junk", n: null, times: 1 };
     case "mech":
-      return { glyph: wordGlyph(p.ev, p.by), n: p.n === 0 ? null : p.n, times: 1 };
+      return { glyph: deedGlyph(p.ev, p.by), n: p.n === 0 ? null : p.n, times: 1 };
     default:
       return { glyph: "act", n: null, times: 1 };
   }

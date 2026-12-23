@@ -15,6 +15,8 @@ import { standIn } from "./outline.ts";
 const COLS = 18, ROWS = 26;
 /** How much larger than its picture a leaf's figure is drawn; and one that is finished, and whole. */
 const PAD = 0.08;
+/** The line round one that a card can go to, round the one pointed at, and the dark hair about both. */
+const AIMS = { can: [0.98, 0.95, 0.86], over: [0.99, 0.86, 0.36], edge: [0.17, 0.11, 0.075] } as const;
 const WHOLE: Made = { done: 1, drawn: 1, scraped: 0, lag: [0, 0], cracked: false, numb: false, leaking: false, dice: 0 };
 /** The light: from the upper left and a little before, so a shadow falls right, and slightly back. */
 const FALLS = { right: 0.62, back: 0.17 };
@@ -150,6 +152,8 @@ uniform sampler2D uVellum; uniform sampler2D uPen; uniform bool uPenned; uniform
 uniform int uSketch; uniform vec2 uLag; uniform vec4 uTone; uniform vec2 uSize; uniform vec3 uRing;
 // Cracked, numb, leaking.
 uniform vec3 uState;
+// The line round one a card can go to: its colour, and its width in heights of the figure; where that is not 0, nothing but the line is drawn.
+uniform vec4 uAim;
 out vec4 o;
 const vec3 INK = vec3(0.36, 0.215, 0.125), LINE = vec3(0.17, 0.11, 0.075), RULE = vec3(0.541, 0.435, 0.314);
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + uDone.z) * 43758.5453); }
@@ -209,6 +213,12 @@ float scraped(float k) {
 }
 void main() {
   if (vUp < 0.0 && uTone.w > 0.5) discard;
+  if (uAim.w > 0.0) {
+    float near = 0.0;
+    for (int i = 0; i < 24; i++) { float a = float(i) * 0.2618; vec2 way = vec2(cos(a), sin(a)) / uSize * uAim.w; near = max(near, max(at(vUv + way).a, at(vUv + way * 0.5).a)); }
+    o = vec4(uAim.rgb, 1.0) * smoothstep(0.25, 0.75, near);
+    return;
+  }
   if (uRing.z > 0.5) {
     float e = length(vec2(vBody.x * 1.25, (vBody.y - uRing.y) * 0.95)) - uRing.x;
     if (uRing.z < 1.5 ? e > 0.0 : e < 0.0) discard;
@@ -512,7 +522,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     g.uniform2f(p.u("uSize"), wide, def.tall);
     g.uniform3f(p.u("uState"), m.cracked ? 1 : 0, m.numb ? 1 : 0, m.leaking ? 1 : 0);
   }
-  function mesh(p: Program, l: Look, t: number): void {
+  function mesh(p: Program, l: Look, t: number, pad = BOOK ? PAD : 0): void {
     const g = gl!, def = PICTURES[l.pic] ?? standIn(l.pic), s = l.s, high = def.tall, wide = (def.tall * def.w) / def.h;
     g.uniform4f(p.u("uPlace"), l.x, l.y, l.tall, l.face);
     g.uniform4f(p.u("uPic"), l.turned === true ? -wide : wide, high, def.foot[0], def.foot[1]);
@@ -523,7 +533,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     const w = l.wings;
     g.uniform4f(p.u("uWing"), w?.hung[0] ?? 0, w?.hung[1] ?? 0, w === undefined ? 0 : 1, Math.floor(t / 34) % 2 === 0 ? 1 : -1);
     g.uniform1f(p.u("uSmear"), BOOK ? 0 : l.smear);
-    g.uniform1f(p.u("uPad"), BOOK ? PAD : 0);
+    g.uniform1f(p.u("uPad"), pad);
     g.uniform4f(p.u("uPin"), 0, 0, 0, 0);
     g.drawElements(g.TRIANGLES, COLS * ROWS * 6, g.UNSIGNED_SHORT, 0);
     count.draws += 1;
@@ -635,7 +645,17 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       g.uniform1f(kit.figure.u("uWorn"), l.worn ?? 0);
       if (l.wings !== undefined) g.uniform4f(kit.figure.u("uEdge"), ...l.wings.low);
       g.uniform1f(kit.figure.u("uWide"), (def.tall * def.w * l.tall) / def.h);
-      if (BOOK) made(l, t);
+      if (BOOK) {
+        made(l, t);
+        if (l.aim !== undefined) {
+          // Dark without and light within, so that it is seen on the gold, on the green, and round a pale beast.
+          for (const [ink, px] of l.aim === 2 ? [[AIMS.edge, 8], [AIMS.over, 6]] as const : [[AIMS.edge, 5], [AIMS.can, 3.5]] as const) {
+            g.uniform4f(kit.figure.u("uAim"), ink[0], ink[1], ink[2], px / l.tall);
+            mesh(kit.figure, l, t, 0.36);
+          }
+        }
+        g.uniform4f(kit.figure.u("uAim"), 0, 0, 0, 0);
+      }
       mesh(kit.figure, l, t);
       // Over it whatever turns on a pin, each with its share of the turn.
       for (const [i, a] of (PICTURES[l.pic]?.arm ?? []).entries()) {

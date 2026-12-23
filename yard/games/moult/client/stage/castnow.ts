@@ -92,6 +92,24 @@ export const alone = {
   },
 };
 
+export type Aims = { readonly at: readonly string[]; readonly over: string | null };
+const NOBODY: Aims = { at: [], over: null };
+let aims = NOBODY;
+const looks = new Set<() => void>();
+/** Who the held card can go to, and which of them is pointed at: the stage draws a line round them. */
+export const aimed = {
+  get: (): Aims => aims,
+  subscribe: (f: () => void): (() => void) => {
+    looks.add(f);
+    return () => void looks.delete(f);
+  },
+  set(now: Aims): void {
+    if (now.over === aims.over && now.at.join() === aims.at.join()) return;
+    aims = now;
+    for (const f of looks) f();
+  },
+};
+
 let there = false;
 const waits = new Set<() => void>();
 /** Whether the leaf is painted: until its ground and everybody on it are there, nothing of the table is shown on it. */

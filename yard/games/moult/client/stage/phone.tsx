@@ -28,6 +28,7 @@ import { INK } from "../skin.tsx";
 import { beastOf } from "./beasts.ts";
 import { reachOf, tallOf } from "./outline.ts";
 import { AGAIN, AT_A_FOE } from "./Rack.tsx";
+import { CAST_AT } from "./told.ts";
 
 type Foe = { readonly uid: number; readonly enemy: string };
 
@@ -130,8 +131,9 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     });
     x += slot + gap;
   });
-  const heroX = Math.round(p.hero.x + p.hero.w * (p.upright ? 0.46 : 0.54));
-  const cast = (from: number): Rect => ({ x: Math.round(from), y: p.stands - 26, w: 56, h: 26 });
+  // The shell she sheds stands whole behind her, in the picture; its number is over its collar.
+  const heroX = Math.round(Math.max(p.hero.x + p.hero.w * (p.upright ? 0.46 : 0.54), p.hero.x + she * 0.98));
+  const cast = (from: number): Rect => ({ x: Math.round(heroX + from * she - 40), y: Math.round(Math.max(p.hero.y + 2, p.stands - she * 0.921 * 1.14 - 28)), w: 80, h: 24 });
   return {
     bar: { x: 0, y: 0, w: W, h: PHONE.bar },
     window: { x: 0, y: PHONE.bar, w: W, h: H - PHONE.bar },
@@ -146,7 +148,7 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     shell: p.shell,
     counters: p.counters,
     rack: p.jars,
-    cast: { lies: cast(p.hero.x), stands: cast(p.hero.x + p.hero.w - 56) },
+    cast: { lies: cast(CAST_AT.lies), stands: cast(CAST_AT.stands) },
   };
 }
 
