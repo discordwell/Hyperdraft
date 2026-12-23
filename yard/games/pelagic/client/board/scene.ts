@@ -1469,7 +1469,8 @@ export class Scene {
         // The guard holds, and it has to let go of a breath: one bubble more leaves the row over its head.
         this.counted = n;
         a.swell = 0.07;
-        this.fizz(a.x + a.f * a.w * 0.2, a.y - a.h * 0.45, 9);
+        // Seven of them stand there, the first a fifth of its length toward its nose; this is the place of the one that goes.
+        this.fizz(a.x + a.f * a.w * (0.2 - 0.094 * n), a.y - a.h * 0.5, 9);
         return;
       case "lamps":
         // Her ink has not gone out of the water yet when it has a lamp in it.
