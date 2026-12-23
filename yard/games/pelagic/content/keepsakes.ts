@@ -132,7 +132,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "bill-chip": boss("boss-1", "Bill Chip", "Your first strike each turn has Through, and +2 power for each turn of the fight so far.", "static firststriker: 2*turn"),
   "torn-sail": boss("boss-1", "Torn Sail", "The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn.", "sinks yours: sail(it)", "static sails: 1"),
   "silkys-tooth": boss("boss-1b", "Silky's Tooth", "If the hunter has lost health this turn, each of your guards bites it for 2.", "guards yours if hunterbled>0: hit(hunter,2)", "static guards_bite: 2"),
-  "white-glove": boss("boss-1b", "White Glove", "If you lost 3 health or less last turn, your followers join Quick.", "static clean_quick: 3"),
+  "white-glove": boss("boss-1b", "White Glove", "If you lost 3 health or less last turn, any follower that joins is Quick and has grown 1.", "joins yours if lastbled<4: grow(it,1)", "static clean_quick: 3"),
   "scrap-of-glims-light": boss("boss-2", "Scrap of Glim's Light", "Each turn, the first kin you Dazzle joins you, and the first time you Dazzle the hunter a fry joins.", "dazzled kin once: takeit(it)", "dazzled any if it is hunter once: fry(1)"),
   "glims-rod": boss("boss-2", "Glim's Rod", "As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.", "starts: dazzle(big_kin)", "static dazzles_kin: 1"),
   "rolled-up-arm": boss("boss-2b", "Rolled-Up Arm", "Your biggest follower to wait each turn strikes twice the next.", "ends: coil()", "static coils: 1"),

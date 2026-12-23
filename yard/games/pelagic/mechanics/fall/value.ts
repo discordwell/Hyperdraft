@@ -139,7 +139,7 @@ type Ahead = {
   readonly back: Body | null;
   /** What a keepsake Dazzles as each turn of hers starts: so many kin, the biggest first; the hunter where there is none, or in every empty place; and what it takes off each kin. */
   readonly dazzles: { readonly kin: number; readonly fills: boolean; readonly hits: number };
-  /** What a keepsake has each guard take off a hunter that has bled in the round; how much health she may lose in a round for those that join in the next to be Quick (0: they never are), and whether the last was one; whether the biggest that waits strikes twice in the next round; whether the first to sink in a round does once more what it did as it joined. */
+  /** What a keepsake has each guard take off a hunter that has bled in the round; how much health she may lose in a round for those that join in the next to be Quick and grown 1 (0: they never are), and whether the last was one; whether the biggest that waits strikes twice in the next round; whether the first to sink in a round does once more what it did as it joined. */
   readonly guardsBite: number;
   readonly quickens: number;
   readonly clean: boolean;
@@ -399,7 +399,11 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     }
   };
   const joins = (b: Body): void => {
-    if (a.quickens > 0 && clean) b.fresh = false;
+    if (a.quickens > 0 && clean) {
+      b.fresh = false;
+      b.power += 1;
+      b.toughness += 1;
+    }
     mine.push(b);
     crowded();
   };
