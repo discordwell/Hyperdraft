@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { BoardsLayer, boardsAt } from "../src/app/Boards.tsx";
 import { TURN_MS, standing, turnOf } from "../src/app/turn.ts";
 import type { LessonBoard } from "../src/game.ts";
-import { KEY, storageKey } from "../src/game.ts";
+import { KEY, lessonOf, storageKey } from "../src/game.ts";
 import { memoryStore } from "../src/session/save.ts";
 import { Settings } from "../src/ui/Settings.tsx";
 import { guideKey } from "../src/wiki/taught.ts";
@@ -24,22 +24,22 @@ const steps: readonly LessonBoard<TinyShape>[] = ["one", "two"].map((start) => (
   came: (c) => (c.key === "end" ? true : c.key === "draw" ? false : null),
 }));
 const taught = { ...tiny, engine: { ...tiny.engine, starts: { one: board, two: board } }, boards: steps };
-const lessonOf = (store: ReturnType<typeof testStore>["store"]) => store.getSnapshot().shell.boards ?? null;
+const nowOf = (store: ReturnType<typeof testStore>["store"]) => store.getSnapshot().shell.boards ?? null;
 
 describe("who meets the lesson", () => {
   it("somebody new, over the first run they start, once", () => {
     const storage = memoryStore();
     const { store } = testStore({ game: taught, storage });
-    expect(lessonOf(store)).toBeNull();
+    expect(nowOf(store)).toBeNull();
     store.newRun("hard");
-    expect(lessonOf(store)).toEqual({ at: 0, of: 2, wrong: 0 });
+    expect(nowOf(store)).toEqual({ at: 0, of: 2, wrong: 0 });
     store.send({ kind: "boards", open: false });
     expect(store.getSnapshot().shell).toMatchObject({ boards: null, mode: "run" });
     store.newRun("regular");
-    expect(lessonOf(store)).toBeNull();
+    expect(nowOf(store)).toBeNull();
     const next = testStore({ game: taught, storage });
     next.store.newRun("regular");
-    expect(lessonOf(next.store)).toBeNull();
+    expect(nowOf(next.store)).toBeNull();
   });
 
   it.each([KEY.last, KEY.save, KEY.past, KEY.device])("nobody whose browser holds %s of an earlier run", (key) => {
@@ -47,7 +47,7 @@ describe("who meets the lesson", () => {
     storage.setItem(storageKey(taught.ns, key), "{}");
     const { store } = testStore({ game: taught, storage });
     store.newRun("regular");
-    expect(lessonOf(store)).toBeNull();
+    expect(nowOf(store)).toBeNull();
   });
 
   it("nobody who has met the first fight's guide, no page under test, no fixture, and no game with none", () => {
@@ -56,20 +56,20 @@ describe("who meets the lesson", () => {
     for (const opts of [{ game: taught, storage: met }, { game: taught, storage: memoryStore(), uncounted: true }, { storage: memoryStore() }]) {
       const { store } = testStore(opts);
       store.newRun("regular");
-      expect(lessonOf(store)).toBeNull();
+      expect(nowOf(store)).toBeNull();
     }
     const { store } = testStore({ game: taught, storage: memoryStore() });
     store.newRun("regular", { mode: "fixture" });
-    expect(lessonOf(store)).toBeNull();
+    expect(nowOf(store)).toBeNull();
   });
 
   it("after the run's introduction, where the game has one", () => {
     const { store } = testStore({ game: { ...taught, words: { ...taught.words, intro: { lines: ["You are the courier."], who: "the courier", doing: "carrying" } } }, storage: memoryStore() });
     store.newRun("regular");
     expect(store.getSnapshot().shell.intro).toBe(true);
-    expect(lessonOf(store)).toBeNull();
+    expect(nowOf(store)).toBeNull();
     store.closeIntro();
-    expect(lessonOf(store)).toEqual({ at: 0, of: 2, wrong: 0 });
+    expect(nowOf(store)).toEqual({ at: 0, of: 2, wrong: 0 });
   });
 });
 
@@ -90,10 +90,10 @@ describe("the lesson's course", () => {
     const { store } = testStore({ game: taught, storage: memoryStore() });
     store.newRun("regular");
     store.press("draw");
-    expect(lessonOf(store)).toEqual({ at: 0, of: 2, wrong: 1 });
+    expect(nowOf(store)).toEqual({ at: 0, of: 2, wrong: 1 });
     expect(store.getSnapshot().shell.revision).toBe(0);
     store.press("end");
-    expect(lessonOf(store)).toEqual({ at: 1, of: 2, wrong: 0 });
+    expect(nowOf(store)).toEqual({ at: 1, of: 2, wrong: 0 });
   });
 
   // The page turns to each page it is told of (app/turn.ts).
@@ -130,7 +130,7 @@ describe("the lesson's course", () => {
   it("asked for on the title it goes back there, and in a run back to the run", () => {
     const { store } = testStore({ game: taught, storage: memoryStore(), uncounted: true });
     store.send({ kind: "boards", open: true });
-    expect(lessonOf(store)).not.toBeNull();
+    expect(nowOf(store)).not.toBeNull();
     store.send({ kind: "boards", open: false });
     expect(store.getSnapshot().shell.screen).toBe("title");
     store.newRun("regular");
@@ -143,7 +143,26 @@ describe("the lesson's course", () => {
   it("a step's board opens by its name, as the page's address asks for it", () => {
     const { store } = testStore({ game: taught, storage: memoryStore() });
     expect(store.openStart("two")).toBe(true);
-    expect(lessonOf(store)).toEqual({ at: 1, of: 2, wrong: 0 });
+    expect(nowOf(store)).toEqual({ at: 1, of: 2, wrong: 0 });
+  });
+});
+
+// Three kinds of first lesson came to the shell in a day, each by its own hand (2026-12-23): `lesson`, `boards`, `coached`.
+describe("a game's one first lesson", () => {
+  const coached = { steps: [{ id: "a", says: () => "", at: "", begins: () => board(1), done: () => false, missed: () => false }] };
+  const kit = { steps: () => [], run: () => board(1), at: () => null, order: () => null };
+
+  it("is of one kind: a store with two of them does not start", () => {
+    expect([lessonOf(tiny), lessonOf(taught), lessonOf({ ...tiny, coached }), lessonOf({ ...tiny, lesson: kit })]).toEqual([null, "boards", "coached", "lesson"]);
+    expect(() => testStore({ game: { ...taught, coached } })).toThrow(/one first lesson.*boards and coached/);
+    expect(() => testStore({ game: { ...taught, lesson: kit } })).toThrow(/one first lesson/);
+  });
+
+  it("has one row in Settings, whichever kind it is", () => {
+    for (const game of [taught, { ...tiny, coached }, { ...tiny, lesson: kit }]) {
+      const { store } = testStore({ game });
+      expect(render(store, createElement(Settings)).match(/data-control="lesson"/g)).toHaveLength(1);
+    }
   });
 });
 
