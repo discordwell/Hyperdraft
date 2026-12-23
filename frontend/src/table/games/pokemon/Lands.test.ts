@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import recorded from '../../recorded/pokemon.json';
 import type { Beat, Step } from '../../types';
-import { comesDown, energyCame, monCame } from './arrive';
+import { comesDown, energyCame, handCame, monCame, usedUp } from './arrive';
 import sound from './sound';
 import type { PokemonBoard } from './types';
 
@@ -53,4 +53,28 @@ it('lets whatever comes to the court be heard, however it came', () => {
   expect(comesDown(board, board)).toEqual([]);
   expect(settles(board, withEnergy(board, 'new-energy'), 'pick')).toEqual(['energy']);
   expect(settles(board, board, 'pick')).toEqual([]);
+  expect(settles(board, board, 'attack')).toEqual([`cast${board.cards[mine].type}`]); // one that harms nobody has no beat
+});
+
+// Prize cards and cards taken back were dealt from the deck, and your own cards came without a sound after a move that had beats (2026-12-23).
+it('knows where your new cards come from, and lets what is drawn be heard', () => {
+  const got = (n: number) => ({ ...board, you: { ...board.you, hand: [...board.you.hand, ...Array.from({ length: n }, (_, i) => `new-${i}`)] } });
+  const prize = { kind: 'prize', seat: 'you', n: 1 };
+  expect(handCame(board, got(2), step([]))).toEqual([{ id: 'new-0', from: 'deck' }, { id: 'new-1', from: 'deck' }]);
+  expect(handCame(board, got(1), step([prize]))[0].from).toBe('prizes');
+  expect(handCame({ ...board, you: { ...board.you, discard: ['new-0'] } }, got(1), step([]))[0].from).toBe('discard');
+  const settles = (n: number, beats: object[]) => sound.hears({ is: 'beat', step: step(beats, 'play'), beat: null, before: board, after: got(n), theirs: false, usual: [{ voice: 'draw' }] })!.map((c) => c.voice);
+  expect(settles(1, [])).toEqual(['draw']);
+  expect(settles(4, [{ kind: 'discard', seat: 'foe', n: 1 }])).toEqual(['deal', 'deal', 'deal', 'deal']);
+  expect(settles(1, [prize])).toEqual([]);
+});
+
+it('knows an Item or a Supporter you have used up, and no card that is only thrown away', () => {
+  const id = board.you.hand.find((c) => board.cards[c]?.kind === 'Item' || board.cards[c]?.kind === 'Supporter') ?? 'an-item';
+  const held = { ...board, you: { ...board.you, hand: [...board.you.hand.filter((c) => c !== id), id] }, cards: { ...board.cards, [id]: { ...board.cards[id], kind: 'Item' as const } } };
+  const after = { ...held, you: { ...held.you, hand: held.you.hand.filter((c) => c !== id), discard: [...held.you.discard, id] } };
+  expect(usedUp(held, after, { source: id, by: 'you' })).toBe('Item');
+  expect(usedUp(held, after, { source: 'another', by: 'you' })).toBeNull();
+  expect(usedUp(held, after, { source: id, by: 'foe' })).toBeNull();
+  expect(usedUp(after, after, { source: id, by: 'you' })).toBeNull();
 });

@@ -7,7 +7,7 @@ import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import type { Play } from '../../here';
 import type { Step } from '../../types';
-import { BEAD_MS, DOWN_MS, comesDown, energyCame, type Came } from './arrive';
+import { BEAD_MS, DOWN_MS, USED_MS, comesDown, energyCame, handCame, usedUp, usesPower, type Came } from './arrive';
 import { COLOURS } from './signs';
 import { still } from './strikes';
 import type { PokemonBoard, Type } from './types';
@@ -94,6 +94,56 @@ export function dust(layer: HTMLElement, foot: { x: number; y: number }, w: numb
   }
 }
 
+/** An attack that harms nobody: the Pokémon draws itself up, and its light goes out from it. */
+function gathers(layer: HTMLElement, mon: HTMLElement, type: Type) {
+  const r = mon.getBoundingClientRect();
+  if (!r.width || typeof mon.animate !== 'function') return;
+  mon.querySelector<HTMLElement>('.pk-stand')?.animate([{ scale: '1' }, { scale: '.97 .96', offset: 0.25 }, { scale: '1.05', offset: 0.55 }, { scale: '1' }], { duration: 520, easing: 'ease-in-out' });
+  for (const [i, wide] of [1.5, 2.1].entries()) ring(layer, mid(r), r.width * wide, COLOURS[type], 150 + i * 110);
+}
+
+const USED = { Item: '#3f8fe0', Supporter: '#f08a35' };
+/** An Item or a Supporter goes up over the court, shines there, and goes to the discard pile; what it opens comes up behind it. */
+function useUp(layer: HTMLElement, play: Play<PokemonBoard>, id: string, kind: keyof typeof USED, letGo: DOMRect | undefined) {
+  const spread = document.querySelector<HTMLElement>('.pk-spread');
+  for (const a of spread?.getAnimations?.() ?? []) a.effect?.updateTiming({ delay: USED_MS });
+  queueMicrotask(() => { // the frame has laid it to rest by then
+    const gone = document.querySelector<HTMLElement>(`.t-moving > [data-id="${CSS.escape(id)}"]`), face = gone?.firstElementChild;
+    const from = letGo ?? gone?.getBoundingClientRect(), pile = play.el('zone:you.discard')?.getBoundingClientRect(), court = play.el('zone:board')?.getBoundingClientRect();
+    if (!gone || !face || !from?.width || !pile || !court) return;
+    gone.style.visibility = 'hidden';
+    const card = document.createElement('div'), a = mid(from), c = mid(pile), b = { x: court.left + court.width / 2, y: court.top + court.height * 0.44 };
+    const large = Math.min(230, court.width * 0.42) / from.width, small = pile.width / from.width;
+    card.className = 'pk-used';
+    card.style.width = `${from.width}px`;
+    card.append(face.cloneNode(true));
+    layer.append(card);
+    const at = (p: { x: number; y: number }, scale: number, more: Keyframe): Keyframe => ({ transform: `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${scale})`, ...more });
+    const all = USED_MS + 400, goes = card.animate([
+      at(a, 1, { filter: 'none', easing: 'cubic-bezier(.2,.8,.3,1)' }),
+      at(b, large, { filter: 'brightness(1.7)', offset: USED_MS / all, easing: 'ease-out' }),
+      at(b, large * 1.03, { filter: 'none', offset: (USED_MS + 150) / all, easing: 'cubic-bezier(.6,0,.8,.4)' }),
+      at(c, small, { filter: 'none' }),
+    ], { duration: all });
+    goes.onfinish = goes.oncancel = () => card.remove();
+    for (const [i, wide] of [1.5, 2.2].entries()) ring(layer, b, from.width * large * wide, USED[kind], USED_MS + i * 70);
+  });
+}
+
+/** A Prize card has been flown to the middle of the hand and goes to its place there; a card taken back comes out of the discard pile. */
+function joinsHand(play: Play<PokemonBoard>, id: string, from: 'discard' | 'prizes', nth: number) {
+  const card = play.el(`thing:${id}`), source = play.el(from === 'discard' ? 'zone:you.discard' : 'pk:hand:you')?.getBoundingClientRect();
+  const face = card?.firstElementChild, to = card?.getBoundingClientRect();
+  if (!source || !to?.width || !(face instanceof HTMLElement) || typeof face.animate !== 'function') return;
+  const a = mid(source), b = mid(to);
+  face.animate([
+    { transform: `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(.55)`, opacity: from === 'discard' ? 1 : 0 },
+    { opacity: 1, offset: 0.3 },
+    { transform: 'translate(0, -9px) scale(1.03)', offset: 0.75 },
+    { transform: 'none' },
+  ], { duration: 340, delay: nth * 85, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'backwards' });
+}
+
 export function Lands() {
   const play = usePlay<PokemonBoard>();
   const { board, table } = play;
@@ -107,6 +157,11 @@ export function Lands() {
     if (step !== prev.step && step.n !== prev.step.n + 1) return;
     const moves = !still(), held = play.landed.current;
     if (moves) energyCame(prev.board, board).slice(0, 8).forEach((came, i) => flyBead(layer.current!, play, came, i, held && step.source === held.id && held.rect.width ? held.rect : undefined));
+    if (moves) handCame(prev.board, board, step).forEach((c, i) => { if (c.from !== 'deck') joinsHand(play, c.id, c.from, i); });
+    const power = step === prev.step ? null : usesPower(prev.board, step), user = power && play.el(`thing:${power}`);
+    if (moves && user) gathers(layer.current, user, prev.board.cards[power]?.type ?? 'Colorless');
+    const used = usedUp(prev.board, board, step);
+    if (moves && used) useUp(layer.current, play, step.source!, used, held?.id === step.source && held.rect.width ? held.rect : undefined);
     comesDown(prev.board, board).forEach((id, i) => {
       const mon = play.el(`thing:${id}`), card = board.cards[id];
       if (!mon) return;
