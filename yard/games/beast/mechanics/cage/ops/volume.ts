@@ -154,7 +154,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
   const num = q(() => "");
   switch (ev) {
     case "mosh":
-      return `calm the cage: ${timesOf(k, "the panic calmed")} lands on every loose thing`;
+      return `calm the cage: ${timesOf(k, "the push calmed")} lands on every loose thing`;
     case "aimByNoise":
       return `frighten ${who} ${num} for each point of big noise`;
     case "stack":
@@ -263,7 +263,7 @@ export const volume: Family = {
   now,
   grows,
   // Mosh Pit's floor of Fright and its calm, one sentence.
-  joins: (ev, k, _q, last) => (ev === "mosh" && last.ev === "scareLoose" ? `${last.text}. Calm the cage: ${timesOf(k, "the panic")} lands on each` : null),
+  joins: (ev, k, _q, last) => (ev === "mosh" && last.ev === "scareLoose" ? `${last.text}. Calm the cage: ${timesOf(k, "the push calmed")} lands on each` : null),
   line,
   counts: (): readonly CountDef[] => [],
   value,

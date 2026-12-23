@@ -146,6 +146,7 @@ export function DealCard({ k, deed, now, beside, ...f }: FaceAt & Omit<Dealt, "u
   return (
     <ActionButton actionKey={k} className="deal-card" tip={(better || beside !== undefined) && !touch ? tip : undefined} style={{ display: "block", width: f.at.w * f.size, height: f.at.h * f.size }}>
       <Face {...f} />
+      {now !== undefined && beside?.uid === f.face.uid && <span className="deal-was" aria-hidden="true"><Face {...f} face={now} /></span>}
     </ActionButton>
   );
 }
@@ -213,22 +214,22 @@ function Paid({ model }: { readonly model: Model }) {
   return (
     <div ref={ref} className="stand" data-region="paid">
       <div className="paid">
-        {paid.gold > 0 && <PaidRow art="found/button" n={paid.gold} says={buttons(paid.gold)} to="gold" counted />}
-        {paid.health > 0 && <PaidRow art="found/heart" n={paid.health} says={`${paid.health} health back`} to="health" at={1} />}
+        {paid.gold > 0 && <PaidRow art="found/button" n={paid.gold} says={buttons(paid.gold)} to="gold" counted why="For winning the fight." />}
+        {paid.health > 0 && <PaidRow art="found/heart" n={paid.health} says={`${paid.health} health`} to="health" at={1} why={pageObs(model)?.lantern?.last === "out" ? "Your lantern's lights gave it as they went out." : "From what hangs on your line."} />}
       </div>
       <div className="stand-words" />
     </div>
   );
 }
 
-function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string; /** Its sum in the boat. */ readonly to: Sum; readonly at?: number; /** Few enough to lie there one by one. */ readonly counted?: boolean }) {
-  const tip = useTip({ title: `+${props.says}`, line: "For winning the fight." });
+function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string; readonly why: string; /** Its sum in the boat. */ readonly to: Sum; readonly at?: number; /** Few enough to lie there one by one. */ readonly counted?: boolean }) {
+  const tip = useTip({ title: `+${props.says}`, line: props.why });
   return (
     <span className="paid-row" {...tip} role="img" aria-label={props.says} style={{ "--n": props.at ?? 0 } as CSSProperties}>
       <i data-pours={props.to} data-counted={props.counted === true ? "" : undefined} style={{ "--of": props.n } as CSSProperties}>
         {props.counted !== true ? <Art artKey={props.art} w={72} h={72} fit="contain" /> : Array.from({ length: props.n }, (_, i) => <b key={i} data-one=""><Art artKey={props.art} w={72} h={72} fit="contain" /></b>)}
       </i>
-      <span>+{props.n}</span>
+      <span>+{props.says}</span>
     </span>
   );
 }

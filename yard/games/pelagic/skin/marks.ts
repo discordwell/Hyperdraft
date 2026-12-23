@@ -44,7 +44,8 @@ export const marks = {
   // A card's rarity is a star, never the cost's pearl (LN2088: one mark a thing; the slice's p1 fixer, 2026-12-20).
   rarity: fill('M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z'),
   source: line('M3 7Q12 11 21 7L19 19Q12 23 5 19Z') + fill(bead(12, 4, 2.5)),
-  health: fill('M12 22C-9 7 6 -2 12 6C18 -2 33 7 12 22'),
+  // An arm of hers, curled (the owner, 2026-12-23: her health is her arms, and no heart is on her).
+  health: line('M4.4 22C2.6 12 4 4.4 12.4 3.9', 6.6) + line('M12.4 3.9C20 3.6 22.2 9.6 19.6 14', 5.2) + line('M19.6 14C17 18 10.8 16.6 11.6 12C12.1 9.4 15.2 9.6 15.4 11.6', 3.3),
   catch: fish,
   keepsake: line('M10 3H16M10 3V9L5 13V21H21V13L16 9V3M10 16H16'),
   depth: line('M2 5Q7 2 12 5T22 5M4 10L12 15L20 10M6 17L12 21L18 17'),

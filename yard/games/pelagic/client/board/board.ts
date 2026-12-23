@@ -10,7 +10,7 @@ import { game } from "../../content/index.ts";
 import type { ActView, EatView, GuestView, HunterView, PlateNumbers, RiseView } from "../../mechanics/fall/observe.ts";
 import { foeOf } from "../../mechanics/fall/data.ts";
 import { plateOf } from "../../mechanics/fall/observe.ts";
-import type { BlockWhy, Told } from "../../mechanics/types.ts";
+import type { BlockWhy, Told, Who } from "../../mechanics/types.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
 import { figureOf } from "../../skin/roster.ts";
 import type { FollowerView, Held, KinView, Model, OrderChoice, Outcome, PgObs, StrikeAhead, StrikePart, StrikeRef, TurnView } from "../shape.tsx";
@@ -21,6 +21,8 @@ import { ahead, orderOf } from "../turn.tsx";
 import type { Fate } from "./fate.ts";
 import { fateOf } from "./fate.ts";
 import type { Pt } from "./measure.ts";
+import type { FoodPart } from "./heap.ts";
+import { foodParts } from "./heap.ts";
 import type { Own, Tail } from "./own.ts";
 import { leavesBy, ownOf, rests, tailOf } from "./own.ts";
 
@@ -142,14 +144,22 @@ export type Board = {
   readonly fish: readonly Fish[];
   readonly kin: readonly Kin[];
   readonly hunter: Hunter | null;
+  /** A boss's hunt that he has not come into yet. */
+  readonly nears: boolean;
   readonly lanes: readonly Lane[];
-  readonly food: { readonly now: number; readonly after: number; readonly eaten: number };
+  /** `simmers`: of the food there now, what her Kettle burns as her turn ends. */
+  /** Who was sent to strike, the first of them first: in that order they land. */
+  readonly sent: readonly number[];
+  readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number; /** Who leaves and who takes what of it (heap.ts). */ readonly parts: readonly FoodPart[] };
   /** Her places: how many are hers now, of how many, and how many as her next turn starts. */
   readonly floor: { readonly now: number; readonly all: number; readonly next: number };
-  readonly maren: { readonly hp: number; readonly max: number; readonly after: number };
+  /** `arms`: how many cards her ink takes, so many places stand over her head. */
+  readonly maren: { readonly hp: number; readonly max: number; readonly after: number; readonly arms: number };
   /** A hidden strike of the hunt's may do more than anything here says. */
   readonly doubt: boolean;
   readonly verdict: "wins" | "dies" | null;
+  /** Whether each of the fight's deeds is done as this turn leaves it, with what is held let go; null while nothing is known of it. */
+  readonly deeds: readonly boolean[] | null;
   readonly outcome: Outcome | null;
   readonly ghosts: readonly Ghost[];
   /** Cards the key in the hand would draw or look at, which nobody can know yet. */
@@ -158,6 +168,9 @@ export type Board = {
   /** The fish whose Act waits for what it names. */
   readonly acting: number | null;
 };
+
+/** Whether it is still that hunt: its hunter may come into it after her, but none takes another's place. */
+export const sameHunt = (was: Board, b: Board): boolean => was.key === b.key && (was.hunter === null || was.hunter.uid === b.hunter?.uid);
 
 /** Whether the replay that plays now is END TURN's: the page still presents the turn that was planned. */
 export function playingOf(m: Pick<Model, "obs" | "shown" | "shell">): boolean {
@@ -233,6 +246,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const out = plan?.outcome ?? null;
   const after = out?.after ?? null;
   const v = m.view?.encounter ?? null;
+  // Her next turn has begun in what is told: what the last one was to bring is there, and what grows now grows past it.
+  // Regression (2026-12-23): a Bosun that Iron Filings grew as the turn began said "5/6 → 4/5".
+  const begun = playing && v !== null && v.turn !== enc.turn;
   // While a step is told its numbers stand as far as it is told (told.ts); who stands and what is to come are the step's end.
   const stand = standNow(m);
   const fall = asTold(mech.fall, stand, v?.enemies ?? []);
@@ -283,7 +299,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     const mine = key?.hers[f.id];
     const body = bodyIn(out);
     // Regression (the lead, 2026-12-22): a young Wreckfish that would eat its last food said 5/5 all the turn, was read as grown, and struck for 1.
-    const comes = mine !== undefined && mine.fate !== "stays" ? null : body !== null ? plateOf(f.printed, body, key?.fall.followers.find((x) => x.id === f.id)?.damage ?? f.damage) : mine === undefined ? null : plateOf(f.printed, mine.body, 0);
+    const comes = begun || (mine !== undefined && mine.fate !== "stays") ? null : body !== null ? plateOf(f.printed, body, key?.fall.followers.find((x) => x.id === f.id)?.damage ?? f.damage) : mine === undefined ? null : plateOf(f.printed, mine.body, 0);
     return {
       id: f.id,
       fig: FIG.follower(f.id),
@@ -341,7 +357,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       view,
       foe: e,
       plate: view.plate,
-      then: gone ? null : other(growing(e, view.dazzled || (a?.dies ?? null) !== null, key?.fall.kin.find((k) => k.uid === uid)?.plate ?? view.plate, a?.loses ?? 0), view.plate),
+      then: gone || begun ? null : other(growing(e, view.dazzled || (a?.dies ?? null) !== null, key?.fall.kin.find((k) => k.uid === uid)?.plate ?? view.plate, a?.loses ?? 0), view.plate),
       does: doesOf(e, view.dazzled),
       tapped: view.tapped,
       dazzled: view.dazzled,
@@ -383,19 +399,24 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
 
   const acting = m.local?.act ?? null;
   const wins = after !== null && hunter !== null && (hunter.dies || hunter.leaves) && after.hp > 0;
+  const foodAfter = after?.fall ?? key?.fall.fall ?? fall.fall;
+  const artOf = (who: Who): string | null => ("f" in who ? (fish.find((f) => f.id === who.f)?.art ?? ghosts.find((g) => g.id === who.f)?.art ?? null) : "e" in who ? (hunter?.uid === who.e ? hunter.art : (kin.find((x) => x.uid === who.e)?.art ?? null)) : null);
   return {
-    key: `${o.run.act}:${o.run.map?.at ?? ""}:${hunter?.uid ?? 0}`,
+    key: `${o.run.act}:${o.run.map?.at ?? ""}`,
     turn: enc.turn,
     planning: t !== null && t.spend?.open !== true,
     playing,
     fish,
     kin,
     hunter,
+    nears: hunter === null && enc.enemies.some((e) => isHunter(e) && isBoss(e)),
     lanes,
-    food: { now: fall.fall, after: after?.fall ?? key?.fall.fall ?? fall.fall, eaten: out?.huntEats ?? 0 },
+    sent: (draft?.orders ?? []).flatMap((x) => (x.kind === "s" ? [x.follower] : [])),
+    food: { now: fall.fall, after: foodAfter, eaten: out?.huntEats ?? 0, simmers: fall.simmers, parts: playing ? [] : foodParts(told, fall.fall, foodAfter, artOf) },
     floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor },
-    maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp },
+    maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes },
     doubt: (after?.hidden === true && !over) || lifted?.doubt === true,
+    deeds: after?.deeds ?? key?.fall.deeds.map((d) => d.now) ?? null,
     verdict: lifted !== null ? lifted.verdict : after === null ? null : wins ? "wins" : after.hp === 0 ? "dies" : null,
     outcome: out,
     ghosts,

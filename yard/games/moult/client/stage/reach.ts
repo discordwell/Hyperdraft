@@ -1,6 +1,8 @@
 // How far a beast stands out before its feet and behind them, for its height: as far as its picture goes, but for those
 // that are all leg, feeler or beam, whose ends may lie over whoever is beside them and off the page.
 
+// SHED, BARE and PLATED below measure the pictures as this file is loaded: the painted ones have to be there by then.
+import "./bestiary.ts";
 import { beastOf } from "./beasts.ts";
 import { reachOf as whole, standIn } from "./outline.ts";
 import { PICTURES } from "./pictures.ts";
@@ -57,3 +59,14 @@ export function standsAt(her: Her, hers: Hers, size: number, plated: number, lie
 }
 /** Where she climbs out of her shell: at her place, or as far before it as she needs ground behind her for it. */
 export const opensAt = (her: Her, hers: Hers): number => Math.max(her.x, hers.from + 0.9 * her.tall);
+
+/** The hurdle's width, a share of her height, and how high it is for its width; where its feet are, over hers. */
+const HURDLE = { wide: 0.5, high: 0.66, back: 0.02 } as const;
+/**
+ * Where the hurdle stands: on the free ground before her bare feet, or before the cast she has stood up there. It stands
+ * behind everybody, so that it hides nobody; where they leave less ground than it needs, as far behind her as behind the first foe.
+ */
+export function hurdleAt(her: Her & { readonly y: number }, hers: Hers, lies: boolean, stands: boolean): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
+  const mine = stands ? castsAt(her, hers).stands + SHED[1] * CAST.large * her.tall : standsAt(her, hers, her.tall, 0, lies ? 1 : 0, 0) + BARE[1] * her.tall, w = HURDLE.wide * her.tall, h = w * HURDLE.high;
+  return { x: Math.min(mine, Math.max(mine - w / 2, (mine + hers.to - w) / 2)), y: her.y - HURDLE.back * her.tall - h, w, h };
+}

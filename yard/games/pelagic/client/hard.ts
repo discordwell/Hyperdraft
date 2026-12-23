@@ -37,7 +37,6 @@ export function hardLine(c: HardPack): string {
   const junk = c.cards[c.hardJunk];
   if (junk === undefined) throw new Error(`hard.ts: the pack has no card ${String(c.hardJunk)}, its Hard junk`);
   // In words a player has before a run: "the cleaners" and "Silt" are met later (T7 r2's first-timer 14), so the card
-  // is said as what it is, then by its name, and the cleaners' word is not used.
-  const stays = neverCleanedOut(c, c.hardJunk) ? "It does nothing, and it can never leave your deck." : "It does nothing.";
-  return [harder, `You start with a useless card in your deck, ${junk.name}.`, stays].filter((s) => s !== null).join(" ");
+  // is said as what it is, then by its name.
+  return [harder, `You start with a useless card in your deck, ${junk.name}.`].filter((s) => s !== null).join(" ");
 }

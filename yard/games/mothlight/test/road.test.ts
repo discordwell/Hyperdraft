@@ -57,6 +57,17 @@ it("seldom leaves a stop with one way on", () => {
   expect(free).toBeGreaterThan(40);
 });
 
+// A stranger, 2026-12-23: "The hard fight was two of the bird I had just beaten."
+it("deals no hard fight that is made of the act's ordinary foes only", () => {
+  const foesAt = (id: string) => game.content.cases[id as never]!.enemies.map((e) => e.enemy);
+  for (const act of [1, 2, 3] as const) {
+    const plain = new Set(Object.values(game.content.cases).filter((c) => c.act === act && c.tier === "normal").flatMap((c) => foesAt(c.id)));
+    const dealt = new Set(Array.from({ length: 40 }, (_, n) => makeMap(game, newRun(game, { seed: seed(n), difficulty: "hard" }).run, act).stops.filter((s) => s.kind === "hard").map((s) => s.case!)).flat());
+    expect([...dealt].filter((id) => foesAt(id).every((foe) => plain.has(foe))), `act ${act}`).toEqual([]);
+    expect(dealt.size, `act ${act}`).toBeGreaterThanOrEqual(4);
+  }
+});
+
 it("draws a chart for every act that keeps its own rules", () => {
   for (let n = 1; n <= 20; n++) for (const on of ACTS) {
     const map = makeMap(game, newRun(game, { seed: seed(n), difficulty: "hard" }).run, on);
@@ -362,11 +373,11 @@ it("sells one night in a warm bed at a cove, as good as a rest, and the cove's c
   expect(keys(state)).toContain("mech:wick:bed");
   const at = (change: Partial<GameState["run"]>) => { const s = structuredClone(state); Object.assign(s.run, change); return s; };
   const slept = act(at({ hp: 20, maxHp: 64, gold: 100 }), "mech:wick:bed");
-  expect([slept.run.hp, slept.run.gold]).toEqual([39, 100 - 8]);
+  expect([slept.run.hp, slept.run.gold]).toEqual([43, 100 - 10]);
   expect(lanternOf(slept.run).lit).toBe(lanternOf(state.run).lit);
   expect(keys(slept)).toEqual(keys(state).filter(key => key !== "mech:wick:bed"));
   const rested = act(slept, "offDuty:rest");
-  expect(rested.run.hp).toBe(58);
+  expect(rested.run.hp).toBe(64);
   expect(keys(rested).every(key => key.startsWith("travel:"))).toBe(true);
   // One hurt by less than a night pays for what is missing.
   const near = act(at({ hp: 60, maxHp: 64, gold: 100 }), "mech:wick:bed");
@@ -403,6 +414,17 @@ it("Flame an answer leaves for the foes of the next fight passes over a boss, sa
     if (change.do !== "omen" || change.omen.fights === "beacon" || change.omen.foes?.flame === undefined) continue;
     const { state, stop } = first(choice.act, (s, st) => choiceAt(st.run, s)?.id === choice.id);
     expect(viewOf(state, stop, choice.id, answer.id).lines.map(l => l.text)).toContain(`In your next fight, bosses aside, each foe starts with ${change.omen.foes.flame} more Flame`);
+  }
+});
+
+// Regression (a stranger, 2026-12-23): the event promised "start your next fight with 3 Flame", and the chart then said "1 more Flame".
+it("says on the chart the Flame an answer promised", () => {
+  const { state, stop } = first(1, (s, st) => choiceAt(st.run, s)?.id === "falselight"), r = state.run.mech!["wick"]!;
+  for (const lit of [0, 2]) {
+    const lantern = { ...(r as object), lit } as never, choice = choiceAt(state.run, stop)!;
+    const said = answersAt(game, state.run, lantern, stop, choice).find((a) => a.id === "take")!.lines.map((l) => l.text).join(" ").match(/next fight with (\d+) Flame/)![1];
+    const after = { ...(r as object), lit: Math.max(1, lit), road: { ...roadOf(state.run), omens: [{ fights: 1, you: { flame: lit === 0 ? 1 : 2 }, from: "here", act: 1 }] } } as never;
+    expect(carriedWords(after, null, game)).toEqual([`next fight: you start with ${said} Flame`]);
   }
 });
 

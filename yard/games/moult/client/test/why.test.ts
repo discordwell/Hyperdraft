@@ -9,7 +9,7 @@ import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { cues } from "../beats.tsx";
 import { CAST, Company, HERO, written } from "../stage/company.ts";
-import { enemyId } from "../table.tsx";
+import { encounterOf, enemyId, enemyPlate } from "../table.tsx";
 
 type State = ReturnType<typeof newRun>;
 const fight = (caseId: string, act: number): State => {
@@ -49,9 +49,12 @@ describe("why a foe rises", () => {
     const foe = enc(state).enemies[0]!, moult = (enc(state).mech as unknown as { moult: { cast: number } }).moult;
     Object.assign(foe, { hp: 100, block: 15 });
     moult.cast = 12;
+    // Its sign says what it will heal, too (a stranger could not tell, 2026-12-23).
+    const { screen } = observe(game, state);
+    expect(JSON.stringify(screen.view === "encounter" ? screen.enemies[0]!.intent : null)).toMatch(/gains 3 Might.*heals 21/);
     const { beats } = told(state, /^end/), { said, goes } = numbers(beats, enc(state).enemies as never, 12);
-    expect(said).toContain("Casts in halves +21");
-    expect(said.some((s) => /^\+\d+ Might$/.test(s))).toBe(true);
+    expect(said).toContain("Casts in halves +3 Might");
+    expect(said).toContain("+21");
     expect(goes).toBe(true);
   });
 
@@ -71,5 +74,19 @@ describe("why a foe rises", () => {
         state = now.state;
       }
     }
+  });
+
+  // "Dragging on" stood under every foe from the fourth turn, and nobody knew what it meant (a stranger, 2026-12-23).
+  it("a long fight gives every foe Might: over the number it says so, and the Might under the foe says when and how much", () => {
+    let state = fight("a1_watchman", 1), last: readonly string[] = [];
+    const signs = () => { const o = observe(game, state), e = encounterOf(o)!; return e.enemies.map((x) => enemyPlate(x, null, false, undefined, e).statuses); };
+    for (let turn = 1; turn < 6; turn++) {
+      state.run.hp = state.run.maxHp;
+      expect(JSON.stringify(signs())).not.toMatch(/dragging/i);
+      const now = told(state, /^end/);
+      [last, state] = [numbers(now.beats, enc(now.state).enemies as never).said, now.state];
+    }
+    expect(last).toContain("A long fight +2 Might");
+    expect(signs().flat().find((c) => c.glyph === "grit")!.tip).toContain("From turn 6 every foe gains 2 Might as each turn starts.");
   });
 });

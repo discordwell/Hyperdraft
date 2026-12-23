@@ -10,6 +10,7 @@ import { guardCards } from "../../content/cards/guard.ts";
 import client from "../index.tsx";
 import type { Shape } from "../engine.tsx";
 import { FELT_MS } from "../fell.ts";
+import { drawnOf } from "../skin/heft.ts";
 import { blowOf, blowOfDef, foeBlow } from "../skin/blows.ts";
 import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, givenAt, moodOf, nearOf, reachOf, say, lingers } from "../skin/light.ts";
 import { PAINT, answerToLight } from "../skin/dusk.ts";
@@ -62,6 +63,14 @@ it("gives the stage the fight's own numbers to light by", () => {
   expect(moodOf(o, v.encounter)).toMatchObject({ act: 2, tier: 0, flame: 7, energy: 1, lit: 0, beacons: 1, waiting: 0 });
   const later = stepped(state, "play:2").state;
   expect(moodOf(client.engine.observe(later), playerView(later).encounter)?.waiting).toBe(1);
+});
+
+// Filmed 2026-12-23: after a reload every figure came into the fight again, as if it had just begun.
+it("knows a fight just begun from one under way, so that whoever is in a run taken up again stands there", () => {
+  const begun = (s: GameState) => moodOf(client.engine.observe(s), playerView(s).encounter)?.begun;
+  const fresh = fight("2_shore", ["beam", "tonight", "fold", "fold", "fold"]);
+  expect(begun(fresh)).toBe(0);
+  for (const key of ["play:2", "endTurn:"]) expect(begun(stepped(fresh, key).state), key).toBe(1);
 });
 
 it("has the act's beacon nearer with every stop toward it, at its foot by the keeper, and the eclipse further on", () => {
@@ -135,12 +144,13 @@ it("fits a blow to a card nobody has named, by what it does", () => {
   for (const c of guardCards) expect(blowOf(c.id).plan).toBe("guard");
 });
 
-it("shows a card's own blow, and waits for it only as long as it takes to come", () => {
+it("shows a card's own blow, and waits for it only as long as it takes to come and a heavy one to be drawn back for", () => {
   const state = fight("1_pier", ["breakers", "fold", "fold", "fold", "fold"], (enc) => { enc.player.block = 5; });
   const play = toldOf(state, "play:1").find((c) => c.of === "play")!.beats;
   expect(kind(play, "pose")).toMatchObject({ who: "hero", pose: "moth_breakers", as: "play" });
   expect(kind(play, "attack")).toMatchObject({ hits: 2, swing: "shot" });
-  expect(kind(play, "hold")!.ms).toBe(blowOf("moth_breakers").lead);
+  expect(kind(play, "hold")!.ms).toBeGreaterThanOrEqual(blowOf("moth_breakers").lead);
+  expect(kind(play, "hold")!.ms).toBeLessThanOrEqual(blowOf("moth_breakers").lead + drawnOf(1));
   expect(Math.max(...Object.keys(game.content.cards).map((id) => blowOf(id).lead))).toBeLessThanOrEqual(420);
   expect(kind(toldOf(state, "play:1", "off").find((c) => c.of === "play")!.beats, "hold")!.ms).toBe(0);
 });
@@ -152,7 +162,7 @@ it("names a foe's blow by its move, and a Habit's by its card", () => {
   const moves = next.screen.enc.enemies.map((e) => e.intent?.action);
   expect(turn.filter((c) => c.of === "enemyAct").map((c) => kind(c.beats, "pose")?.pose)).toEqual(moves);
   expect(moves).toHaveLength(2);
-  expect(kind(turn.find((c) => c.of === "triggered")!.beats, "pose")!.pose).toBe("again:moth_wall:2");
+  expect(kind(turn.find((c) => c.of === "triggered")!.beats, "pose")!.pose).toBe("again:moth_wall:2:all");
 });
 
 // Regression (filmed 2026-12-23): a foe with no health left stood for half a second between the blow and its fall.

@@ -14,11 +14,15 @@ import { HERO } from "./shape.tsx";
 /** Where the script stands on the page: the turn whose lines are on, and the line of a scene the replay waits on, or null; `waits`: it waits on the turn's own line, the machine's (script-lines.ts `turnHold`). */
 export type ScriptNow = { readonly turn: number | null; readonly held: { readonly turn: number; readonly line: number; readonly part: ClosePart } | null; readonly waits: boolean };
 
+/** The turn of the last room's script an observation is in, or null. */
+export function scriptTurn(o: BeastObs | null): number | null {
+  const cage = o !== null && o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: GateStage; readonly turn: number } } | undefined) : undefined;
+  return cage?.gate?.stage === "script" ? cage.gate.turn : null;
+}
+
 /** The script as the page tells it now, or null off it. As a turn ends its lines go, and the next turn's come as they are told. */
 export function scriptNow(m: Pick<Model, "obs" | "shown" | "told"> & { readonly shell: Pick<Model["shell"], "replayKind"> }): ScriptNow | null {
-  const o: BeastObs | null = m.shown ?? m.obs;
-  const cage = o !== null && o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: GateStage; readonly turn: number } } | undefined) : undefined;
-  const turn = cage?.gate?.stage === "script" ? cage.gate.turn : null;
+  const turn = scriptTurn(m.shown ?? m.obs);
   const told = m.told?.script;
   if (told === undefined) return turn === null ? null : { turn: m.shell.replayKind === "other" ? null : turn, held: null, waits: false };
   const inScene = told.line < heldAt(told.turn);
