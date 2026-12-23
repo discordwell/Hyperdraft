@@ -212,9 +212,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   // Act 1 (story 7.1).
   beast_third_chair: actThing({
     name: "The Third Chair", act: 1, height: 0.62, noun: "chair",
-    kind: "an office swivel chair of the site that has come alive, the angry one of three",
-    look: "An office swivel chair, alive and bigger than the others: a tall padded back, a padded seat, a short gas-lift column and five spoked legs on small round castors. It has no face; its padded back leans forward like a scowl and its two armrests are held out stiff like elbows. It is read by its silhouette: a tall padded back on one column and a star of five castored legs",
-    caged: "standing on its castors with its padded back turned sharply away from the cage's door, glaring through the bars at nothing, sulking",
+    kind: "an office swivel chair of the site that has come alive, the biggest of three",
+    look: "An office swivel chair, alive and bigger than the others: a tall padded back, a padded seat, a short gas-lift column and five spoked legs on small round castors. It has no face; its padded back leans forward and its two armrests are held out stiff. It is read by its silhouette: a tall padded back on one column and a star of five castored legs",
+    caged: "standing quite still on its castors close behind the bars, square to whoever looks",
   }),
   beast_shoes: actThing({
     name: "Left Shoes", act: 1, height: 0.32, noun: "shoes", wide: true,
@@ -722,11 +722,11 @@ export const art: GameArt = {
       name: "Office Chair",
       kind: "an office swivel chair of the site that has come alive and rolls about on its own",
       noun: "chair",
-      look: "An ordinary office swivel chair, alive: a tall padded back and a padded seat, a short gas-lift column, and five spoked legs that end in small round castors. It has no face and no arms of flesh: its two padded armrests move like arms, and it leans, spins and rolls the way an eager dog bounds. It is read by its silhouette: a tall padded back on one column and a star of five castored legs",
+      look: "An ordinary office swivel chair, alive: a tall padded back and a padded seat, a short gas-lift column, and five spoked legs that end in small round castors. It has no face and no arms of flesh: its cushion is pressed in as if somebody were sitting in it, and it is always turned to whoever looks. It is read by its silhouette: a tall padded back on one column and a star of five castored legs",
       from: "idle",
       height: 0.55,
       poses: {
-        idle: `rolled back a little on its castors, its back tipped toward screen-left the way a dog cocks its head, its seat swivelled half round, ready to roll; ${LEFT}`,
+        idle: `standing quite still on its castors, square toward screen-left; ${LEFT}`,
         attack: `charging hard toward screen-left on its castors, tipped far forward so its back leads like a battering ram, its armrests thrust out in front of it; ${LEFT}`,
         hit: "spun half round and tipped back toward screen-right on two castors, its back flung back, one castor up off the floor; still facing screen-left",
         defeat: CAGED("standing still on its castors in the middle of the cage, its padded back slumped forward over its seat, sulking"),

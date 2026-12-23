@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Build, Goes, Kit, Mood, Motion, Point } from './kit.ts';
-import { Piece, blue, chalk, cream, emerald, gloss, grape, ink, lilac, navy, paled, plum, pool, sides, slate, steel, teal, white } from './kit.ts';
+import { Piece, blue, chalk, coat, cream, emerald, gloss, grape, ink, lilac, navy, paled, plum, pool, sides, slate, steel, teal, white } from './kit.ts';
 import { ACT_ONE_FIGURES } from './act1.ts';
 import { ACT_TWO_FIGURES } from './act2.ts';
 import { LAB_FOUR_FIGURES } from './lab_four.ts';
@@ -192,7 +192,7 @@ export function makeCast(key: string, close = false): Figure {
     motions.push(hero.rest);
   } else if (kind === 'hall_moth') {
     turn = .28;
-    const lemon = 0xeee96b;
+    const lemon = 0xeee96b, dull = coat(0x14202c, 0, 0);
     body.ball(cream, 0, -7, -3, 16, 26, 17);
     body.ball(white, 0, 12, 5, 19, 17, 17);
     for (let index = -4; index <= 4; index++) {
@@ -264,7 +264,16 @@ export function makeCast(key: string, close = false): Figure {
     seat.box(navy, 0, 33, -19, 52, 60, 12);
     seat.box(slate, 0, 33, -14, 47, 56, 14);
     seat.box(0x5982a5, 0, 46, -9, 45, 25, 10);
-    eyes(seat, 46, -3, 10, 6, true, 0x7fa6c4);
+    // No face (2026-12-22, the coordinator: "A THING is never the joke"): the cushion is pressed in as if somebody sat in
+    // it, their back and the back of their head are worn into the rest, and it is always turned to him.
+    const worn = coat(0x41668c, .02, .02), dent = coat(0x2f5273, .02, .01);
+    seat.ball(worn, 0, 47, -5.2, 12.5, 10, 2.6);
+    seat.ball(worn, 0, 24, -7.6, 18.5, 17, 2.6);
+    seat.ball(dent, 0, 21, -6.6, 13, 12, 2.2);
+    for (const side of sides) {
+      seat.ball(worn, side * 9.5, 9.6, 6, 8.4, 2.2, 15);
+      seat.ball(dent, side * 9.5, 10.4, 7, 5.6, 1.7, 11.5);
+    }
     for (const side of sides) {
       seat.cord(steel, 2.6, [side * 18, -3, 2], [side * 28, 2, 3], [side * 28, 20, 3]);
       seat.box(ink, side * 28, 20, 2, 9, 6, 33);
@@ -272,12 +281,10 @@ export function makeCast(key: string, close = false): Figure {
       seat.ball(navy, side * 16, 22, -7, 5, 12, 4);
       for (let index = 0; index < 5; index++) seat.ball(steel, side * 21, 13 + index * 4, -7, .8);
     }
-    seat.box(ink, 0, 33, -6, 24, 5, 5);
-    for (let index = -3; index <= 3; index++) seat.box(white, index * 3, 33, -3, 2.6, 3.7, 1);
     motions.push((time, attack, hit) => {
-      seat.rotation.y = sin(time * 2) * .23 + .39 * attack;
+      seat.rotation.y = .39 * attack;
       seat.rotation.x = attack * .74 - hit * .39;
-      seat.position.y = -15 + sin(time * 3) - 8 * attack;
+      seat.position.y = -15 + .35 * sin(time * 1.1) - 8 * attack;
     });
   } else if (kind === 'rat_swarm') {
     turn = .22;
