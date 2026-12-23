@@ -727,7 +727,11 @@ export type Beat =
    * Heard and never seen: a sound of the game's table (`GameAudio.sounds`), asked for by the cue table, which knows what
    * an event alone does not (whose card it is, how many came before it). It takes no time and moves no other beat.
    */
-  | ({ readonly beat: "sound" } & SoundAsk)
+  | ({
+      readonly beat: "sound";
+      /** In place of the sounds the cue has of its own (`GameAudio.event`, `beat`): a card that burns does not tear too. */
+      readonly instead?: true;
+    } & SoundAsk)
   /**
    * A moment for the game's own drawing on the stage (`StageTable.scenery`): a train's run starting, its highball. The
    * shell moves nothing for it. `ms` holds the next cue that long (absent: it starts with this one). `after`: the drawing
@@ -1566,6 +1570,16 @@ export type Touch = "over" | "press" | "lift" | "back" | "refused";
  */
 export type Touched = { readonly kind: "control" | "card"; readonly id: string; readonly zone?: string };
 
+/** The page's beds in the game's own hand, for a game that plays some of its sounds itself (`GameAudio.bedHand`). */
+export type BedHand = {
+  /** They give way under a sound of its own, as `SoundAsk.dip` has them do: so many dB, `after` ms from now, and back by themselves. */
+  sink(dB: number, after?: number): void;
+  /** They are over, whatever plays gone within `over` ms, and not begun again for as long as the page asks for them. Any other begins as ever. */
+  end(over: number): void;
+  /** They are not over after all, for what ended them was taken back: they begin again. */
+  again(): void;
+};
+
 /**
  * What a game gives the shell to be heard (asks G5-shell-plays, G5-shell-audio-shape): its sounds and beds, its mix,
  * and the rules that choose them. A cue of an event plays the sound `event` names for the event's own values; where it
@@ -1610,12 +1624,19 @@ export type GameAudio<G extends GameShape = GameShape> = {
    */
   model?(from: ModelOf<G>, to: ModelOf<G>): SoundAsk | readonly SoundAsk[] | null;
   /**
+   * How far the page's beds stand down for now, dB, read off the page as it is drawn at every change of it; 0 for not at
+   * all. The quiet after a last blow lasts until the page says 0 again, and a blow meanwhile takes them no higher.
+   */
+  hush?(page: PageKind, obs: ObsOf<G> | null, model: ModelOf<G> | null): number;
+  /**
    * The sound of the player's own hand on the page; null for none. `over`: the mouse, or the keys' focus, comes to a thing
    * that can be pressed, once for each and never while a replay plays. `press`: a control pressed. `lift`: a card of the
    * hand picked up, by a press or a drag. `back`: put back, or let go over nothing. `refused`: a control or a card pressed
    * that takes no press now, or a card let go where it cannot go. What an action then does is heard by its cues.
    */
   touch?(what: Touch, on: Touched): SoundAsk | null;
+  /** Given once, as the game's sound is installed, to a game whose own board says when the beds give way or are over. */
+  bedHand?(hand: BedHand): void;
   /**
    * Draws the page's drawn beds and the interface's sounds before the first press, once the page waits for none of its
    * pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.
