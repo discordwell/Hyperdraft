@@ -324,7 +324,7 @@
     {
       "id": "noise.bill",
       "by": "noise",
-      "text": "One thing sleeps in the rock beside each fight's seam. One mark of the fight wakes it: the first in the first act and the third in the second and third acts. Each mark before that one stirs it, and it sleeps on. As the Work that wakes it ends, it steps in front of the other foes, or hangs over the last block if it is of a kind that hangs. It first acts in the next turn's foes' turn.",
+      "text": "One thing sleeps in the rock beside each fight's seam. One mark of the fight wakes it: the first in the first act, the third in the second act and the fourth in the third act. Each mark before that one stirs it, and it sleeps on. As the Work that wakes it ends, it steps in front of the other foes, or hangs over the last block if it is of a kind that hangs. It first acts in the next turn's foes' turn.",
       "kind": "exact",
       "examples": [
         "noise-bill",
