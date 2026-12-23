@@ -178,7 +178,7 @@ function flights(given: GivenNow, o: DelveObs, host: HTMLElement, pace: number):
     ...given.relics.flatMap((r) => flight(r, { relic: r }, first(FROM.relic(r)), document.querySelector(`${is("data-relic", r)}, ${is("data-keepsakes", "1")}`), document.querySelector("[data-relic-more], [data-keepsakes]"))),
     ...given.cards.flatMap((uid) => {
       const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid);
-      return card === undefined ? [] : flight(String(uid), { card }, first(FROM.card(card)), document.querySelector(is("data-pack-card", String(uid))), document.querySelector(is("data-control", CONTROL.deck)));
+      return card === undefined ? [] : flight(String(uid), { card }, first(FROM.card(card)), document.querySelector(`[data-pack-card~="${uid}"]`), document.querySelector(is("data-control", CONTROL.deck)));
     }),
   ];
 }

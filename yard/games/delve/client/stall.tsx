@@ -32,11 +32,13 @@ import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
-import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { designPoint, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf, whyNot as saysWhy } from "../../../packages/shell/src/ui/refused.ts";
+import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { cardText, tierName } from "../mechanics/course/words.ts";
 import type { Change } from "./event.ts";
 import { Card, OFFERS } from "./card.tsx";
@@ -49,6 +51,8 @@ import { noOf, sayNo } from "./no.ts";
 import { useMoves } from "./refused.tsx";
 import { Crushing, HandedOver, Slot, WaresComeUp, comesUp } from "./stall-moves.tsx";
 import type { DelveObs, Msg, Shape, TradePick } from "./shape.tsx";
+import { CardPane } from "./deck.tsx";
+import { STRIP, Strip, eachOnce, useListed } from "./listed.tsx";
 import { CRUSHER_ART, CRUSHER_SPENT_ART, DROP, VALUE, ZONE } from "./shape.tsx";
 import { ROWS } from "./skin/digs.ts";
 import { CRUSHER, IN_MOUTH, OVER_STONES, type CartAt } from "./skin/stall.ts";
@@ -61,7 +65,7 @@ import { TRADE, TradePair } from "./trade.tsx";
 import type { Stock } from "./views.tsx";
 import { FRAMED, WALL } from "./frame/asked.ts";
 import { Herself, hersIn } from "./frame/herself.tsx";
-import { BAR, CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SMALL, SmallCard, EmptyPlace, CardForGold, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
+import { BAR, CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SmallCard, EmptyPlace, CardForGold, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -175,23 +179,22 @@ function onceAcross(e: globalThis.PointerEvent, lift: () => void): void {
 }
 
 /**
- * Lifts a card of the pack under the pointer. What a drop does is read as it lands, off the newest page. `tab`: a phone's
- * tab, whose list a finger scrolls up and down, and the box its ghost is drawn in; absent, the card's own.
+ * Lifts a card of the pack, whose list a finger scrolls up and down, in the box `ghost` gives it by the pointer. What a drop
+ * does is read as it lands, off the newest page.
  */
-export function useLift(props: Props, s: Stall, o: Observation): (uid: number, tab?: (card: Rect) => Rect) => (e: PointerEvent<HTMLElement>) => void {
+export function useLift(props: Props, s: Stall, o: Observation, ghost: (at: { readonly x: number; readonly y: number }) => Rect): (uid: number) => (e: PointerEvent<HTMLElement>) => void {
   const moves = useMoves();
   const latest = useRef({ s, o, model: props.model, moves });
   latest.current = { s, o, model: props.model, moves };
   const { send } = props;
-  return (uid, tab) => (e) => {
+  return (uid) => (e) => {
     const event = e.nativeEvent;
-    const own = designRect(e.currentTarget);
     const lift = () =>
       startDrag({
         uid,
         from: ZONE.hand,
         event,
-        card: tab === undefined ? own : tab(own),
+        card: ghost(designPoint(event.clientX, event.clientY)),
         blocked: () => latest.current.model.shell.replayKind === "other",
         onDrop: (held, target) => {
           const sent = letGoAt(latest.current.s, held, target);
@@ -209,7 +212,7 @@ export function useLift(props: Props, s: Stall, o: Observation): (uid: number, t
           return "taken";
         },
       });
-    if (tab !== undefined && event.pointerType !== "mouse") onceAcross(event, lift);
+    if (event.pointerType !== "mouse") onceAcross(event, lift);
     else lift();
   };
 }
@@ -571,23 +574,40 @@ export function StallTakeOut(props: { readonly s: Stall; readonly o: DelveObs; r
   return <DeckOut o={props.o} cards={s.pack.map(({ card, uid }) => ({ card, key: s.takeOut(uid) }))} words={TAKE_OUT_WORDS.trader} price={<GoldPrice n={s.fence.removalPrice} />} zone="remove" top={props.top} first={props.first} onBack={() => props.send({ kind: "local", msg: SHUT_REMOVAL })} />;
 }
 
-/** A card of the pack: dragged onto one of hers, or onto the take-out tile, or pressed to trade it. */
-function PackTile(props: { readonly change?: Change | undefined; readonly c: PackCard; readonly o: Observation; readonly size: Size; readonly lit: boolean; readonly picked: boolean; readonly came: boolean; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
-  const { card, uid } = props.c;
-  const f = faceOf(card, uid, props.o);
-  const tip = useSaid({ title: f.said.title, line: `${worthLine(props.c.worth)} ${f.said.line}` });
-  const layout = SMALL_LAYOUT;
+/** The cards of the pack that are just alike, as one of its list: the first of them is the one a drag or a press gives. */
+export type PackKind = { readonly c: PackCard; readonly uids: readonly number[] };
+export const packKinds = (s: Stall, o: Observation): readonly PackKind[] =>
+  eachOnce(s.pack.map((c) => c.card), o).map(({ card, uids }) => ({ c: s.pack.find((x) => x.card === card)!, uids }));
+
+/**
+ * A kind of card of the pack, with all it says: dragged onto one of hers or onto the crusher, or pressed to trade it.
+ * `narrow`: in a phone's column.
+ */
+export function PackStrip(props: { readonly change?: Change | undefined; readonly of: PackKind; readonly o: Observation; readonly narrow?: boolean; readonly lit: boolean; readonly picked: boolean; readonly came: boolean; readonly held: boolean; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
+  const { uids, c } = props.of, { card, uid, worth } = c, narrow = props.narrow === true;
+  const f = faceOf(card, uid, props.o), gold = worth?.gold ?? 0;
+  const tip = useListed({ title: f.said.title, line: `${worthLine(worth)} ${f.said.line}` }, cardPage(f.face));
+  const ring = props.picked ? 5 : props.lit || props.came ? 3 : 0;
   return (
-    <span data-tip-through="" data-pack-card={uid} {...(props.lit ? { "data-lit": "lit" } : {})} {...(props.came ? { "data-came": "" } : {})} style={{ position: "relative", display: "block", ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), ...(props.came ? { outline: "3px solid var(--game-lit)" } : {}) }}>
-      <Peekable change={props.change} card={card} uid={uid} o={props.o} w={props.size.w} h={props.size.h} face={CARD}>
-        <UiButton control={TRADE.mine(uid)} label={f.said.title} tip={tip} selected={props.picked} onClick={props.press} style={{ ...CARD_BUTTON, display: "block" }}>
-          <SmallCard layout={layout} size={props.size}>
-            <Card face={f.face} w={layout.w} h={layout.h} zone={ZONE.hand} kindWord={false} short="sentences" onPointerDown={props.lift} />
-          </SmallCard>
-        </UiButton>
-      </Peekable>
-      {(props.c.worth?.gold ?? 0) > 0 && <AddsGold n={props.c.worth!.gold} goes style={{ position: "absolute", right: -4, top: -TAG_RISE, padding: "0 5px", lineHeight: 1.1, pointerEvents: "none" }} />}
-    </span>
+    <Peekable change={props.change} card={card} uid={uid} o={props.o} w={narrow ? 0 : STRIP.wide} h={STRIP.least} grows face={CARD}>
+      <UiButton
+        control={TRADE.mine(uid)}
+        label={f.said.title}
+        selected={props.picked}
+        onClick={props.press}
+        tip={{
+          ...tip,
+          onPointerDown: (e) => {
+            tip.onPointerDown(e);
+            props.lift(e);
+          },
+        }}
+        attrs={{ "data-tip-through": "", "data-pack-card": uids.join(" "), ...(props.lit ? { "data-lit": "lit" } : {}), ...(props.came ? { "data-came": "" } : {}), "data-card-uid": String(uid), "data-card-zone": ZONE.hand }}
+        style={{ ...CARD_BUTTON, display: "block", width: "100%", height: "100%", touchAction: "pan-y", opacity: props.held ? 0.3 : 1, ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), borderRadius: 8, ...(ring > 0 ? { outline: `${ring}px solid var(--game-lit)`, outlineOffset: -ring } : {}) }}
+      >
+        <Strip card={card} o={props.o} rarity narrow={narrow} alike={uids.length} aside={gold > 0 ? <AddsGold n={gold} goes style={{ padding: "0 4px", gap: 2 }} /> : null} />
+      </UiButton>
+    </Peekable>
   );
 }
 
@@ -605,25 +625,10 @@ const BOARD = 32;
 const CAPTION = 24;
 /** The least room between the last shelf and the ground, for its wheels and the honesty box. */
 const UNDER = 84;
-/** The gap between the stall and the pack, and between the cards of the pack. */
+/** The gap between the stall and the pack, and between the cards of the pack and round them. */
 const ASIDE = 40;
-const PACK_GAP = 10;
-/** How far the gold a starting card wears stands over the pack's first row. */
-const TAG_RISE = 12;
-const WORN = TAG_RISE + 2;
+const PACK_GAP = 8;
 const LEAVE = 44;
-
-/** The size of the pack's cards and how many stand in a line: the largest at which all `n` stand in `room`, none wider than `most`, and at that size the most to a line. */
-export function packGrid(n: number, room: Size, most: number): { readonly cols: number; readonly size: Size } {
-  const k = SMALL.h / SMALL.w;
-  let best = { cols: 1, w: 0 };
-  for (let cols = 1; cols <= Math.max(1, n); cols++) {
-    const rows = Math.ceil(n / cols);
-    const w = Math.floor(Math.min(most, (room.w - (cols - 1) * PACK_GAP) / cols, (room.h - (rows - 1) * PACK_GAP) / rows / k));
-    if (w >= best.w) best = { cols, w };
-  }
-  return { cols: best.cols, size: { w: best.w, h: Math.round(best.w * k) } };
-}
 
 export type StallLayout = {
   readonly ware: Size;
@@ -686,7 +691,7 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly own
     crusher: { x: x + inner + POST + BESIDE, y: ground - crusherSize(crusherW).h, ...crusherSize(crusherW) },
     leave: { x: PAD, y: Math.min(ground + 14, h - PAD - LEAVE) },
     stall,
-    pack: { w: w - stall - ASIDE, h: h - 2 * PAD - CAPTION - WORN },
+    pack: { w: w - stall - ASIDE, h: h - 2 * PAD - CAPTION - PACK_GAP },
     cart: { from: Math.round((x - POST + 4) / cell), to: Math.round((x + inner + POST - 4) / cell), shelves: [up(y1 + ware.h), up(y2 + ware.h)], board: Math.round(BOARD / cell), roof: up(top), hem: up(y1 - 2), ground: up(ground) },
   };
 }
@@ -725,10 +730,12 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const t = useTrading(props, s, o, 0);
   const held = t.inHand;
   const came = useCame(s);
-  const lift = useLift(props, s, o);
+  // The card lifted is as large as one of a hand, under the pointer.
+  const lift = useLift(props, s, o, (at) => ({ x: at.x - SMALL_LAYOUT.w / 2, y: at.y - SMALL_LAYOUT.h / 2, ...SMALL_LAYOUT }));
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
   const l = stallLayout(FRAMED ? { ...props.box.size, w: props.box.size.w - WALL.desk + 8 } : props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
-  const grid = packGrid(s.pack.length, l.pack, l.ware.w);
+  const list = useRef<HTMLDivElement>(null);
+  const [over, setOver] = useState<PackCard | null>(null);
   const opened = props.model.removing === true && s.removal === "open";
   const under = opened || t.open;
   const shut = { inert: under, "aria-hidden": under ? true : undefined } as const;
@@ -789,11 +796,17 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
       <div className="col" {...shut} style={{ flex: "none", width: l.pack.w, alignItems: "center", justifyContent: "center", gap: 0, position: "relative" }}>
         {/* Why a card of the pack trades for nothing stands in the caption's room, by the card. */}
         {t.line === null ? <Caption of="data-pack-caption" text="Your pack" line="Leave a card on the cart and take one of the same rarity. It comes in your card's metal." /> : <Why text={t.line} />}
-        <div data-zone={ZONE.hand} style={{ display: "grid", gridTemplateColumns: `repeat(${grid.cols}, ${grid.size.w}px)`, gap: PACK_GAP, marginTop: WORN }}>
-          {s.pack.map((c) => (
-            <PackTile key={c.uid} c={c} o={o} size={grid.size} came={came.has(c.uid)} lift={lift(c.uid)} {...t.mine(c.uid)} />
-          ))}
+        <div className="col" style={{ gap: 0, width: "100%", maxHeight: l.pack.h }}>
+          <div ref={list} data-zone={ZONE.hand} onPointerLeave={() => setOver(null)} onBlur={() => setOver(null)} style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${STRIP.wide}px, 1fr))`, gridAutoRows: "max-content", gap: PACK_GAP, padding: PACK_GAP, flex: "0 1 auto", minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
+            {packKinds(s, o).map((k) => (
+              <div key={k.c.uid} onPointerEnter={() => setOver(k.c)} onFocus={() => setOver(k.c)} style={{ minWidth: 0 }}>
+                <PackStrip of={k} o={o} came={k.uids.some((uid) => came.has(uid))} held={held?.uid === k.c.uid} lift={lift(k.c.uid)} {...t.mine(k.c.uid)} />
+              </div>
+            ))}
+          </div>
+          <ScrollMore list={list} name="pack" bare />
         </div>
+        {over !== null && held === null && !under && <CardPane card={over.card} o={o} line={worthLine(over.worth)} style={{ right: "calc(100% + 16px)", top: PAD }} />}
       </div>
       {opened && <StallTakeOut s={s} o={props.o} top={0} first={props.model.removes ?? null} send={props.send} />}
       {t.pair}

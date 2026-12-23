@@ -8,6 +8,7 @@ import type { CardView, Observation } from "../../../packages/core/src/index.ts"
 import type { CardFace, Size } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { RarityCorner } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Still } from "./card.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -18,16 +19,16 @@ import { faceOf } from "./table.tsx";
 /** On a listed card that is a control with no words of its own to hold: it says what the card does itself, so it has a label and no tooltip. */
 export const LISTS = { "data-listed": "" } as const;
 
-/** A kind of card in a list, and how many of it there are. */
-export type Each = { readonly card: CardView; readonly alike: number };
+/** A kind of card in a list: the first of it, and every one of it there is. */
+export type Each = { readonly card: CardView; readonly uids: readonly number[] };
 
 /** A list's cards in their order, those that are the same card at the same level and say the same once. */
 export function eachOnce(cards: readonly CardView[], o: Observation): readonly Each[] {
   const each = new Map<string, Each>();
   for (const card of cards) {
-    const { first, text } = faceOf(card, card.uid as unknown as number, o).face, kind = [card.card, card.tier, first, text].join("|");
+    const uid = card.uid as unknown as number, { first, text } = faceOf(card, uid, o).face, kind = [card.card, card.tier, first, text].join("|");
     const same = each.get(kind);
-    each.set(kind, same === undefined ? { card, alike: 1 } : { ...same, alike: same.alike + 1 });
+    each.set(kind, same === undefined ? { card, uids: [uid] } : { ...same, uids: [...same.uids, uid] });
   }
   return [...each.values()];
 }
@@ -40,8 +41,8 @@ export function useListed(words: TipWords, page: string | null = null): TipProps
 /** The least a card is drawn at in a desk's list: every card at every level says all it says here at the hand's size, under a picture (test/face-room.test.tsx). */
 export const LISTED = { w: 160, h: 224 } as const satisfies Size;
 
-/** The least a strip is tall, its picture's width, its name's size and its words', and the frame and room beside its words, in px. */
-export const STRIP = { least: 64, pic: 54, name: 15, words: 15.5, round: 20 } as const;
+/** The least a strip is tall, and wide with its words beside its picture; its picture's width, its name's size and its words', and the frame and room beside its words, in px. */
+export const STRIP = { least: 64, wide: 240, pic: 54, name: 15, words: 15.5, round: 20 } as const;
 
 /** What a card's face says: its first thing, and the rest. */
 type Words = Pick<CardFace, "first" | "text">;
@@ -95,10 +96,10 @@ function Says(props: { readonly says: readonly Say[]; readonly done?: boolean })
  * A card as a strip, as wide as its place and as tall as its words: its picture in the frame of its metal, with the notches
  * of its level, its name, how many just like it there are or what else the list says of it (`aside`), and all it says.
  * `says`: its words where a raise is on offer; `done`: it was raised here, and keeps the room it took. `narrow`: its words
- * under its picture and its name, for a phone's column. `children`: what the list says of it under that.
+ * under its picture and its name, for a phone's column. `rarity`: with the corner of its rarity, where a list goes by that. `children`: what the list says of it under that.
  */
-export function Strip(props: { readonly card: CardView; readonly o: Observation; readonly says?: readonly Say[]; readonly done?: boolean; readonly alike?: number; readonly aside?: ReactNode; readonly dim?: boolean; readonly narrow?: boolean; readonly style?: CSSProperties; readonly children?: ReactNode }) {
-  const { card: c, narrow = false } = props;
+export function Strip(props: { readonly card: CardView; readonly o: Observation; readonly says?: readonly Say[]; readonly done?: boolean; readonly alike?: number; readonly aside?: ReactNode; readonly rarity?: boolean; readonly dim?: boolean; readonly narrow?: boolean; readonly style?: CSSProperties; readonly children?: ReactNode }) {
+  const { card: c, narrow = false, alike = 1 } = props;
   const { face } = faceOf(c, c.uid as unknown as number, props.o);
   const says = props.says ?? changed(face, face), pic = narrow ? { w: 44, h: 44 } : { w: STRIP.pic, h: STRIP.least };
   const words = (
@@ -115,13 +116,18 @@ export function Strip(props: { readonly card: CardView; readonly o: Observation;
             <Still card={c.card} w={pic.w} h={pic.h} sign={<Glyph name={face.glyph ?? "card"} size={36} />} />
           </span>
           {/* The notches hang where a whole face has them, under its name; here from the picture's top. */}
+          {props.rarity === true && <RarityCorner rarity={c.rarity} w={96} radius={0} words={false} />}
           {face.pinned !== undefined && <span style={{ position: "absolute", left: 6, top: -36 }}>{voxel.card?.pinned?.(face.pinned, 157)}</span>}
         </span>
         <span className="col" style={{ flex: "1 1 0", minWidth: 0, justifyContent: "center", gap: 1, padding: narrow ? "2px 6px" : "4px 8px" }}>
           <span className="display" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: narrow ? "1px 6px" : "0 8px", fontSize: narrow ? 13 : STRIP.name, lineHeight: 1.1 }}>
             <span data-tile-name="">{c.name}</span>
-            {props.aside}
-            {(props.alike ?? 1) > 1 && <span data-alike={String(props.alike)} aria-label={`${props.alike} of them`}>×{props.alike}</span>}
+            {(props.aside != null || alike > 1) && (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, ...(narrow ? {} : { marginLeft: "auto" }) }}>
+                {props.aside}
+                {alike > 1 && <span data-alike={String(alike)} aria-label={`${alike} of them`}>×{alike}</span>}
+              </span>
+            )}
           </span>
           {!narrow && words}
           {props.children}

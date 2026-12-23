@@ -64,20 +64,20 @@ export function Slot({ cart, h }: { readonly cart: CartAt; readonly h: number })
   return <span aria-hidden="true" data-slot="" style={{ position: "absolute", left: (at.x - at.w / 2) * cell, top: h - at.y * cell - 3, width: at.w * cell, height: 6, background: "var(--game-lit)", opacity: 0, pointerEvents: "none" }} />;
 }
 
-/** Where things stood on the page as a step was made: the card given, wherever the hand had it, and the cards of the pack. */
+/** Where things stood on the page as a step was made: the card given, wherever the hand had it, and the cards of the pack, each where its kind stands. */
 type Stood = { readonly gave: Box | null; readonly pack: ReadonlyMap<string, Box> };
 
 const PACK = "[data-pack-card]";
-const nameOf = (el: Element): string => el.getAttribute("data-pack-card") ?? "";
+const uidsAt = (el: Element): readonly string[] => (el.getAttribute("data-pack-card") ?? "").split(" ");
 
 /** Where a card given may stand, the first of these the page has: let go over a ware, agreed to beside it, picked for the crusher, or in the pack; at an event's place, the deck's own tile. */
-const HELD = (uid: string): readonly string[] => [`[data-drag-ghost="${uid}"]`, `[data-pair-card="give"] [data-card-uid="${uid}"]`, `[data-take-out-large] [data-card-uid="${uid}"]`, `[data-pack-card="${uid}"]`, `[data-control="${CONTROL.deck}"]`];
+const HELD = (uid: string): readonly string[] => [`[data-drag-ghost="${uid}"]`, `[data-pair-card="give"] [data-card-uid="${uid}"]`, `[data-take-out-large] [data-card-uid="${uid}"]`, `[data-pack-card~="${uid}"]`, `[data-control="${CONTROL.deck}"]`];
 
 function stood({ card }: PaidNow): Stood | null {
   const host = wholePage();
   if (host === null) return null;
   const boxOf = boxIn(host), gave = card === null ? null : first(HELD(String(card.uid)));
-  return { gave: gave === null ? null : boxOf(gave), pack: new Map([...document.querySelectorAll(PACK)].map((el) => [nameOf(el), boxOf(el)])) };
+  return { gave: gave === null ? null : boxOf(gave), pack: new Map([...document.querySelectorAll(PACK)].flatMap((el) => uidsAt(el).map((uid) => [uid, boxOf(el)] as const))) };
 }
 
 /** Reads the page as it was just before a step's own is drawn over it. */
@@ -100,7 +100,7 @@ const CLOSES = 260;
 /** Each card of the pack goes from where it stood to where it stands now. */
 function closeUp(was: Stood["pack"], boxOf: (el: Element) => Box, pace: number): void {
   for (const el of document.querySelectorAll(PACK)) {
-    const a = was.get(nameOf(el)), b = boxOf(el);
+    const a = was.get(uidsAt(el).find((uid) => was.has(uid)) ?? ""), b = boxOf(el);
     if (a === undefined || b.w === 0 || (Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1)) continue;
     hurried(el.animate([{ transform: `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(${a.w / b.w})`, transformOrigin: "0 0" }, { transform: "none", transformOrigin: "0 0" }], { duration: CLOSES * pace, easing: "cubic-bezier(.3, 0, .2, 1)" }));
   }

@@ -653,20 +653,18 @@ export const KEEPSAKE_WIDER = 1.2;
 /** A keepsake's picture in its ware on a phone. */
 export const KEEPSAKE_PIC = 40;
 
-/** What the trader's page holds on a phone: the wares by group, the cards of Wren's pack, why nothing trades, and the ways on. */
+/** What the trader's page holds on a phone: the wares by group, why nothing trades, and the ways on. */
 export type TraderNeeds = {
   readonly first: number;
   readonly own: number;
   readonly keepsakes: number;
-  readonly pack: number;
   /** Why nothing trades for the card just tried (stall.tsx `lineOf`), or "" for none. */
   readonly line: string;
   readonly leftover: number;
 };
 
-/** A card of the pack on a phone: its name on a tab in its metal, a finger high and the column wide. */
-export const PACK_TAB_H = TAP;
-export const PACK_TAB_GAP = 4;
+/** Between two cards of the pack on a phone, each a strip as wide as the column (listed.tsx), in px. */
+export const PACK_GAP = 6;
 /**
  * The ware at the room's edge is cut through, so the shelf says it goes on (2026-12-22: 720 wide showed three whole cards
  * and no fourth): at least `shown` of it in sight, and at least `hidden` of it not, or it reads as whole.
@@ -719,20 +717,18 @@ function shelfFor(need: TraderNeeds, most: number, room: number): ShelfRow {
 /**
  * The trader on a phone: the cart's shelf across the room, one row, the cards that are traded for, the two for gold under
  * their caption and the keepsakes, each with its price on the shelf's board (ADDENDUM-12; LN538, LN541). In the column
- * Wren's pack, a tab a card, scrolling up and down, where a finger drags a card across onto a ware (2026-12-22), and Leave
+ * Wren's pack, scrolling up and down, where a finger drags a card across onto a ware (2026-12-22), and Leave
  * under it. The crusher stands at the far left, always in sight: under the pack a finger's way to it was the pack's scroll.
  * Cards stand at the read face (12 px rules); a keepsake a fifth wider, its words in it. A shelf
  * wider than the room scrolls across (`shelfScrolls`), what is traded for first, a ware cut through at its edge (`SHELF_CUT`). `wares` holds every ware's place, the parts
  * only those the room shows unscrolled.
  */
-export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { readonly face: Size; readonly keepsake: Size; readonly wares: readonly WareAt[]; readonly caption: Rect | null; readonly span: number; readonly shelfScrolls: boolean; readonly packScrolls: boolean; /** The cart as skin/stall.ts paints it on the page under its bar. */ readonly cart: CartAt } {
+export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { readonly face: Size; readonly keepsake: Size; readonly wares: readonly WareAt[]; readonly caption: Rect | null; readonly span: number; readonly shelfScrolls: boolean; /** The cart as skin/stall.ts paints it on the page under its bar. */ readonly cart: CartAt } {
   const col = column(size);
   const ways = wayParts(col, [...Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`), "leave"]);
   const parts: Part[] = [...ways.parts];
   const pack = over(col, ways);
   parts.push(part("pack", "area", pack));
-  const fit = Math.max(0, Math.floor((pack.h + PACK_TAB_GAP) / (PACK_TAB_H + PACK_TAB_GAP)));
-  for (let i = 0; i < Math.min(fit, need.pack); i++) parts.push(part(`pack ${i + 1}`, "control", { x: pack.x, y: pack.y + i * (PACK_TAB_H + PACK_TAB_GAP), w: pack.w, h: PACK_TAB_H }, { in: "pack", px: 13 }));
   const all = content(size, true);
   const c = { ...all, x: all.x + TAKE_OUT_W + GAP, w: all.w - TAKE_OUT_W - GAP };
   const most = Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor((c.h - WARE_CAP - WARE_PRICE) / 1.4)));
@@ -766,7 +762,7 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   if (need.line !== "") parts.push(part("line", "words", { x: x0, y: top, w: Math.min(c.w, laid.reduce((end, l) => (l.group === "first" ? l.x + l.w : end), 0)), h: WARE_CAP }, { in: "shop", px: 12 }));
   const up = (y: number): number => Math.round((size.h - y) / cell);
   const cart: CartAt = { from: Math.round((c.x + 2) / cell), to: Math.round((c.x + c.w - 6) / cell), shelves: [up(board)], board: Math.round(WARE_PRICE / cell), roof: up(BAR_H + 3), hem: up(top + WARE_CAP - 2), ground: 2 };
-  return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls, packScrolls: need.pack > fit, cart };
+  return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls, cart };
 }
 
 /** The gap between a phone's strips (listed.tsx `Strip`), in px. */

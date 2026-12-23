@@ -1132,12 +1132,12 @@ describe("every card a page draws stands in its peek (L118: any card anywhere sh
     expect(peeks(pageOf(storeOf(s)))).toBe(cards.length + forgeTiles(o, o.legal).length);
   });
 
-  it("on the trader: each card she trades or sells, and each card of the pack", () => {
+  it("on the trader: each card she trades or sells, and each kind of card in the pack", () => {
     const s = frame(FRAME.trader);
     const o = engine.observe(s);
     const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
     // Her opened deck's cards are the shell's to raise (ui/TakeOut.tsx).
-    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length + o.inner.run.deck.length);
+    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length + new Set(o.inner.run.deck.map((c) => `${c.card}:${c.tier}`)).size);
   });
 
   it("in the deck's drawer: every kind of card in the deck", () => {
