@@ -26,3 +26,13 @@ export function grasp(i: number, bow: Spot, size: number, px: number, spar: (alo
   const half = Math.hypot(bow.x, bow.y), q = PLACES[Math.min(i, PLACES.length - 1)]!, under = "under" in q, slim = !under && spar(q.along), thick = (slim ? SPAR : THICK) * half, palm = thick + size * (under ? 0.9 : slim ? 0.45 : 0.35), side = bow.x < 0 ? 1 : -1;
   return { at: { x: bow.x * q.along, y: bow.y * q.along }, turn: Math.PI / 2 + side * q.aside, palm, number: Math.max(palm + 1.1 * size, thick + 0.62 * px) + (under ? 0.95 * px : 0), thick, under, slim };
 }
+
+/** So many hands have a place each; more of them are strewn along the hull. */
+export const PLACED = 3;
+/** The i-th of `n` hands that are strewn, from its bow to its stern: they lie apart before they lie on one another, every second one from behind its lower edge, and their arms come from both sides (asked for so, 2026-12-23). */
+export function strewn(i: number, n: number, bow: Spot, size: number, px: number, spar: (along: number) => boolean = () => false): Grasp {
+  const half = Math.hypot(bow.x, bow.y), along = 0.70 - (1.60 * i) / Math.max(1, n - 1), under = i % 2 === 1, slim = !under && spar(along), thick = (slim ? SPAR : THICK) * half, palm = slim ? thick + 0.45 * size : 0.72 * thick + size * (under ? 0.9 : 0.3), side = bow.x < 0 ? 1 : -1;
+  return { at: { x: bow.x * along, y: bow.y * along }, turn: Math.PI / 2 + side * 0.34 * along, palm, number: palm + (under ? 1.2 : 1.0) * size + 0.2 * px, thick, under, slim };
+}
+/** How large a palm may be among so many. */
+export const among = (n: number, bow: Spot): number => (n <= PLACED ? Infinity : (0.5 * 1.60 * Math.hypot(bow.x, bow.y)) / (n - 1));

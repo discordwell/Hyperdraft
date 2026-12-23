@@ -64,5 +64,7 @@ const PAINTED: Readonly<Record<string, Omit<Handed, 'like'>>> = {
   'keel-line': { w: 504, h: 578, wrist: { x: 279, y: 536 }, half: 54, pinch: { x: 231, y: 216 }, works: { x: 110, y: 38, way: -0.41 }, edge: 'above', angle: -2.731 },
   'arm-sling': { w: 565, h: 535, wrist: { x: 147, y: 493 }, half: 50, pinch: { x: 457, y: 56 }, works: { x: 457, y: 6, way: 0.02 }, edge: 'below', angle: 0 },
 };
+/** The name of its picture, painted or not. */
+export const partOf = (find: string): string | null => PICTURE[find] ?? null;
 /** The hand that has this find, and its picture; null: it has none of its own yet. */
 export function partIn(find: string): { readonly hand: Handed; readonly src: string } | null { const name = PICTURE[find] ?? '', hand = PAINTED[name]; return hand === undefined ? null : { hand: { ...hand, like: LIKE }, src: url(name.startsWith('arm-') ? name : `part-${name}`) }; }
