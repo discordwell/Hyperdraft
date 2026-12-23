@@ -317,14 +317,14 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.tone({ type: "sine", freq: 293.7, at: 0.05, dur: 0.55, attack: 0.02, peak: 0.3 });
   }, 2),
   // A hider found: a work light thrown on with a clunk, and one low brass "dun".
-  "thing.found": fx(620, -2, (s) => {
+  "thing.found": fx(620, -6, (s) => {
     s.burst({ at: 0, dur: 0.02, type: "bandpass", freq: 1800, q: 2, attack: 0.0004 });
     thump(s, 0, 140, 0.08, 0.6);
     brass(s, 0.04, 116.5, 0.5, 0.9, 5);
     buzz(s, 0.04, 0.5, 0.15);
   }, 1),
   // It takes the prize nobody asked for: three game-show bells going up.
-  "thing.prized": fx(640, -3, (s) => {
+  "thing.prized": fx(640, -8, (s) => {
     for (const [i, f] of [1046.5, 1318.5, 1568].entries()) bell(s, i * 0.09, f, 0.3, 0.8);
   }, 1),
   // A thing winds up its move: a horror whoosh coming at him, and a snarl.
@@ -398,24 +398,24 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     growl(s, 0.05, 0.45, 95, 0.45);
   }),
   // Cornered: it got out, and it hisses at him with its back to the wall.
-  "status.cornered": fx(460, -5, (s) => {
+  "status.cornered": fx(460, -7, (s) => {
     s.burst({ at: 0, dur: 0.4, type: "highpass", freq: 2600, q: 0.8, attack: 0.002 });
     growl(s, 0, 0.18, 300, 0.4);
   }, 2),
   // Starstruck: a selfie's flash charging and the shutter, and a twinkle.
-  "status.star": fx(560, -5, (s) => {
+  "status.star": fx(560, -10, (s) => {
     s.tone({ type: "sine", freq: 2800, to: 7600, at: 0, dur: 0.22, attack: 0.002, peak: 0.25 });
     latch(s, 0.2, 0.7);
     for (let i = 0; i < 4; i++) bell(s, 0.25 + i * 0.05, s.between(2600, 4200), 0.15, 0.4);
   }, 1),
   // The Counting Man counts: a clock's tock and a low bell tolling.
-  "status.counted": fx(900, -3, (s) => {
+  "status.counted": fx(900, -8, (s) => {
     s.burst({ at: 0, dur: 0.02, type: "bandpass", freq: 1400, q: 3, attack: 0.0006 });
     s.modal(0, [{ f: 700, decay: 0.05, amp: 0.6 }]);
     bell(s, 0.02, 196, 0.85, 0.8);
     bell(s, 0.02, 233, 0.7, 0.4);
   }, 1),
-  "status.other": fx(160, -6, (s) => {
+  "status.other": fx(160, -4, (s) => {
     s.burst({ at: 0, dur: 0.03, type: "lowpass", freq: s.vary(3200, 0.08), q: 0.8, attack: 0.0008 });
     thump(s, 0, 110, 0.08, 0.7);
   }, 1),
