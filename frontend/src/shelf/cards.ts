@@ -50,7 +50,7 @@ const GAMES: readonly CardGame[] = [
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
-const SHARED: News = { said: 'Light shows whose turn it is', at: '2026-12-23T08:12:00Z' };
+const SHARED: News = { said: 'Piles, choices and menus are made like their game', at: '2026-12-23T18:19:57Z' };
 export const CARD_GAMES: readonly CardGame[] = GAMES.map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));
 
 /** The games whose board stands (`table/games/<id>/`): each has its box by that alone. */
