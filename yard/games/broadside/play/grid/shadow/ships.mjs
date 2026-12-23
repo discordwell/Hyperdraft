@@ -53,7 +53,9 @@ export function load(s, id, b, part = 0, far = 1) {
 }
 const fuelOf = (s, K) => (K.fuel ? K.fuel + (has(s, 'patrol') ? PARTS.patrol.fuel : 0) : null)
 /** A ship of hers as it comes to lie at `at`, with what her parts give every one of them. */
-const made = (s, id, at, hull = hullOf(id)) => { const K = CARDS[id]; return { id: s.next++, kind: plain(id), card: id, x: at[0], y: at[1], face: s.face, hull, of: hullOf(id), go: K.go + (has(s, 'bunkers') ? PARTS.bunkers.go : 0), fuel: fuelOf(s, K), load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), prey: null, boarded: 0, age: 0, struck: 0 } }
+/** How many spaces a ship of this card goes in a turn, with what her parts add. s: a fight, or a run. */
+export const goesOf = (s, id) => CARDS[id].go + (has(s, 'bunkers') ? PARTS.bunkers.go : 0)
+const made = (s, id, at, hull = hullOf(id)) => { const K = CARDS[id]; return { id: s.next++, kind: plain(id), card: id, x: at[0], y: at[1], face: s.face, hull, of: hullOf(id), go: goesOf(s, id), fuel: fuelOf(s, K), load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), prey: null, boarded: 0, age: 0, struck: 0 } }
 /** Where a Grapple hangs on the other great ship: the free place at its side that is nearest to her, or null. */
 export function hangs(s) {
   const g = grid(s); let best = null, far = 999; const hers = B.cells(her(s))

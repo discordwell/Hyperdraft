@@ -52,6 +52,8 @@ export const ICONS = {
   plain: { name: 'Plain', says: 'The most common cards.' },
   uncommon: { name: 'Uncommon', says: 'Rarer than a plain card.' },
   rare: { name: 'Rare', says: 'The rarest cards.' },
+  stop: { name: 'Stops', says: 'This stop, and the last one before whoever holds the way out.' },
+  pic: { name: '', says: '' }, // a card, a part or a small foe by its own picture: its name and its sentence come with it
   none: { name: 'Nobody in reach', says: 'No loaded gun of hers has anybody before it this turn.' },
 }
 /** Words that have no sign, and stand in what is said of one. */
@@ -88,8 +90,8 @@ export function words(text, but = []) {
 const under = (ids) => ids.map((id) => `<p class="also"><b>${esc(ALL[id].name)}.</b> ${esc(ALL[id].says)}</p>`).join('')
 /** What the box says of these signs: the first one whole, and with it whatever word it uses. */
 export function box(all) {
-  const texts = all.map(({ id, says, more, turns }) => [says || ICONS[id]?.says || '', more, turns != null ? (turns > 1 ? `In ${turns} turns: this one is the first.` : 'At the end of this turn.') : ''].filter(Boolean)), own = all.map((q) => q.id)
-  return all.map(({ id, n, name, his, harm, turns }, i) => `<h3 class="${his ? 'his' : ''}${harm ? ' harm' : ''}">${ICONS[id] ? drawn(id) : ''}${esc(name || ICONS[id]?.name || '')}${n != null && n !== '' ? `<span>${turns != null ? '<i class="in"></i>' : ''}${esc(n)}</span>` : ''}</h3>${texts[i].map((l) => `<p>${esc(l)}</p>`).join('')}`).join('') + under(words(texts.flat().join(' '), own))
+  const texts = all.map(({ id, says, more, turns }) => [says || ALL[id]?.says || '', more, turns != null ? (turns > 1 ? `In ${turns} turns: this one is the first.` : 'At the end of this turn.') : ''].filter(Boolean)), own = all.map((q) => q.id)
+  return all.map(({ id, n, name, his, harm, turns }, i) => `<h3 class="${his ? 'his' : ''}${harm ? ' harm' : ''}">${ICONS[id] ? drawn(id) : ''}${esc(name || ALL[id]?.name || '')}${n != null && n !== '' ? `<span>${turns != null ? '<i class="in"></i>' : ''}${esc(n)}</span>` : ''}</h3>${texts[i].map((l) => `<p>${esc(l)}</p>`).join('')}`).join('') + under(words(texts.flat().join(' '), own))
 }
 const read = (e) => { const { icon: id, n = null, says = '', more = '', name = '', turns = null } = e.dataset; return { id, n, says, more, name, turns: turns === null ? null : Number(turns), his: e.classList.contains('his'), harm: e.classList.contains('harm') } }
 
@@ -100,7 +102,7 @@ export function explains(root) {
   let at = null, finger = null, rests = 0, kept = false, last = null /* where the pointer is */
   const seen = (q) => q.isConnected && q.checkVisibility({ opacityProperty: true, visibilityProperty: true }), far = (q, x, y) => { const r = q.getBoundingClientRect(); return r.width ? Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) : 1e9 }
   /** The sign there. What stands on the board lets the pointer through, for a ship can lie under it: those are found by where they are. */
-  const sign = (t, x, y, room = 0) => { const own = t?.closest?.('[data-icon]'); if (own && root.contains(own)) return own; const near = [...root.querySelectorAll(room ? '[data-icon]' : '.tb-tags [data-icon]')].map((q) => [far(q, x, y), q]).filter(([d, q]) => d <= room && seen(q)).sort((a, b) => a[0] - b[0])[0]; return near?.[1] ?? null }
+  const sign = (t, x, y, room = 0) => { const own = t?.closest?.('[data-icon]'); if (own && root.contains(own)) return own; const near = [...root.querySelectorAll(room ? '[data-icon]' : ':is(.tb-tags,.tb-lift) [data-icon]')].map((q) => [far(q, x, y), q]).filter(([d, q]) => d <= room && seen(q)).sort((a, b) => a[0] - b[0])[0]; return near?.[1] ?? null }
   function shuts() { if (!at) return; at = null; kept = false; e.hidden = true }
   function opens(q, all = [q], above = false) {
     if (q === at && !above) return; at = q; e.innerHTML = box(all.map(read)); e.hidden = false; const own = q.getBoundingClientRect(), whole = (q.closest('.tb-right, button') ?? q).getBoundingClientRect() /* what it stands on is not covered */, r = { left: own.left, right: own.right, width: own.width, top: whole.top, bottom: whole.bottom }, w = e.offsetWidth, h = e.offsetHeight, gap = above ? 26 : 9, up = r.top - gap - h, down = r.bottom + gap, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))

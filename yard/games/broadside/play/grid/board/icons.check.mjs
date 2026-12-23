@@ -16,7 +16,7 @@ const pages = [...ODD.map(([lineup, turn, seed, when]) => [`${lineup}, turn ${tu
 const met = new Set(), bad = [], began = Date.now(), say = args.includes('say') ? (...of) => console.log(`${((Date.now() - began) / 1000).toFixed(0)} s`, ...of) : () => {}; say(`${pages.length} pages are made`)
 
 /** The signs that stand on the page now, each once: [{ id, on, at: [x, y] }]. */
-const signs = () => { const seen = new Set(); return [...document.querySelectorAll('.tb [data-icon], .tb-tags [data-on]')].filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map((e) => { const r = e.getBoundingClientRect(); return { id: e.dataset.icon ?? e.dataset.on, on: e.dataset.on !== undefined, at: [r.x + r.width / 2, r.y + r.height / 2], says: e.dataset.says ?? '', host: e.parentElement.closest('[class]')?.className.split(' ')[0] ?? '', w: r.width } }).filter((q) => q.w && q.at[0] > 0 && q.at[1] > 0 && q.at[0] < innerWidth && q.at[1] < innerHeight).filter((q) => { const k = `${q.id} ${q.host} ${q.says}`; return !seen.has(k) && seen.add(k) }) }
+const signs = (sel) => { const seen = new Set(); return [...document.querySelectorAll(sel ? `${sel} [data-icon]` : '.tb [data-icon]:not(.tip *), .tb-tags [data-on]')].filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map((e) => { const r = e.getBoundingClientRect(); return { id: e.dataset.icon ?? e.dataset.on, on: e.dataset.on !== undefined, at: [r.x + r.width / 2, r.y + r.height / 2], says: e.dataset.says ?? '', host: e.parentElement.closest('[class]')?.className.split(' ')[0] ?? '', w: r.width } }).filter((q) => q.w && q.at[0] > 0 && q.at[1] > 0 && q.at[0] < innerWidth && q.at[1] < innerHeight).filter((q) => { const k = `${q.id} ${q.host} ${q.says}`; return !seen.has(k) && seen.add(k) }) }
 /** What is told now, and what is wrong with it. */
 const told = ({ on, at: [x, y], least }) => {
   const e = document.querySelector(on ? '.tb-info:not([hidden])' : '.ic-box:not([hidden])'); if (!e) return 'no box opens'; const r = e.getBoundingClientRect(), small = [...e.querySelectorAll('h3, p')].find((q) => parseFloat(getComputedStyle(q).fontSize) < least)
@@ -29,14 +29,26 @@ async function over(phone) {
     await page.goto(`${pathToFileURL(join(here, '../shadow/index.html')).href}#fight`); await page.waitForFunction(() => window.table?.state)
     for (const [where, state, kind] of pages) {
       await page.evaluate(([s, kind]) => { if (kind === 'stop') window.table.road.state = s; else window.table.begin(s) }, [state, kind]); await page.waitForFunction(() => window.table.scene.still && !document.querySelector('.tb.enters'), null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(kind === 'stop' ? 900 : 300)
-      const all = await page.evaluate(signs), was = await page.evaluate(() => JSON.stringify([window.table.road?.on && window.table.road.state, window.table.state]))
-      for (const q of all) {
-        met.add(q.id); const [x, y] = q.at, says = async () => { const wrong = await page.evaluate(told, { ...q, least: phone ? 12 : 16 }); if (wrong) bad.push(`${name}, ${where}: ${q.id} on .${q.host}: ${wrong}`) }
-        if (phone) { await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await page.waitForTimeout(420); await says(); await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(30) }
-        else { await page.mouse.move(x - 2, y - 2); await page.mouse.move(x, y); await page.waitForTimeout(60); await says(); await page.mouse.move(864, 5) }
+      const stands = () => page.evaluate(() => JSON.stringify([window.table.road?.on && window.table.road.state, window.table.state]))
+      /** Goes over the signs that are there now, or those of them under `sel`. from: where the pointer comes from each time, for what is told of a stop stays only while it is on its way there. */
+      const goes = async (where, sel, from) => {
+        const all = (await page.evaluate(signs, sel)), was = await stands()
+        for (const q of all) {
+          met.add(q.id); const [x, y] = q.at, says = async () => { await page.waitForFunction((on) => document.querySelector(on ? '.tb-info:not([hidden])' : '.ic-box:not([hidden])'), q.on, { timeout: 2500, polling: 30 }).catch(() => {}) /* a slow machine */; const wrong = await page.evaluate(told, { ...q, least: phone ? 12 : 16 }); if (wrong) bad.push(`${name}, ${where}: ${q.id} on .${q.host}: ${wrong}`) }
+          if (phone) { await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await says(); await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(30) }
+          else { if (from) { await page.mouse.move(...from); await page.mouse.move(x, y, { steps: 12 }) } else { await page.mouse.move(x - 2, y - 2); await page.mouse.move(x, y) } await says(); if (!from) await page.mouse.move(864, 5) }
+        }
+        say(name, where, all.map((q) => q.id).join(' ')); if (await stands() !== was) bad.push(`${name}, ${where}: pointing at the signs has changed the game`)
       }
-      say(name, where, all.map((q) => q.id).join(' '))
-      if (await page.evaluate(() => JSON.stringify([window.table.road?.on && window.table.road.state, window.table.state])) !== was) bad.push(`${name}, ${where}: pointing at the signs has changed the game`)
+      await goes(where); if (kind !== 'stop') continue
+      // and the map: one stop of each kind, and what is told of it below
+      await page.evaluate(() => { const r = window.table.road; if (r.place) r.act('side:chart') }); await page.waitForTimeout(1200)
+      const stops = await page.evaluate(() => { const got = new Set(); return [...document.querySelectorAll('.road .stop:not(.here)')].flatMap((e) => { const kind = [...e.classList].find((c) => /^(fight|captain|signal|wreck|quiet|yard|end)$/.test(c)), r = e.querySelector('.mark')?.getBoundingClientRect(); return !r?.width || got.has(kind) ? [] : (got.add(kind), [{ kind, at: [r.x + r.width / 2, r.y + r.height / 2] }]) }) })
+      for (const q of stops) {
+        if (phone) await page.touchscreen.tap(...q.at); else await page.mouse.move(...q.at); await page.waitForTimeout(80)
+        const lost = await page.evaluate((kind) => [...document.querySelectorAll('.road .stop.told [data-on]')].map((e) => e.dataset.on).filter((id) => !document.querySelector(`.road .tip [data-icon="${id}"]`)).map((id) => `${kind}: ${id} under the stop is not told below`), q.kind); bad.push(...lost.map((l) => `${name}, ${where}, ${l}`))
+        await goes(`${where}, the map, ${q.kind}`, '.road .tip', q.at); if (phone) await page.evaluate((s) => { window.table.road.state = s; if (window.table.road.place) window.table.road.act('side:chart') }, state); else await page.mouse.move(864, 5)
+      }
     }
   } finally { await browser.close() }
 }
