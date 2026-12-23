@@ -9,7 +9,7 @@
 
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import type { Plugin } from "vite";
@@ -70,6 +70,21 @@ const run = (cmd: string, args: readonly string[], fed?: Uint8Array): Promise<Bu
     child.stdin?.end(fed);
   });
 
+/**
+ * `painted`, kept beside the copies by what the picture is: without it a build that makes no copy still read every figure
+ * through ffmpeg, some four hundred of one game's.
+ */
+async function paintedKept(file: string, size: Size, cache: string): Promise<number> {
+  const kept = join(cache, `${createHash("sha256").update(readFileSync(file)).update(`${MADE}/painted`).digest("hex").slice(0, 20)}.painted`);
+  if (existsSync(kept)) return Number(readFileSync(kept, "utf8"));
+  const share = await painted(file, size);
+  mkdirSync(cache, { recursive: true });
+  const making = `${kept}-${process.pid}-${++begun}`;
+  writeFileSync(making, String(share));
+  renameSync(making, kept);
+  return share;
+}
+
 /** How tall what is painted stands in a picture, as a share of its height: its rows that are not clear. */
 async function painted(file: string, size: Size): Promise<number> {
   const h = 256;
@@ -86,14 +101,14 @@ async function painted(file: string, size: Size): Promise<number> {
 }
 
 /** The share of its own size a painting is sent at: 1 for one no larger than it is drawn. */
-export async function shareOf(file: string, table: SentTable): Promise<number> {
+export async function shareOf(file: string, table: SentTable, cache: string): Promise<number> {
   const row = sentRow(table, nameOf(file));
   if (row === null) return 1;
   const by = measuredBy(file);
   const size = sizeOf(by);
   if (size === null) return 1;
   if ("across" in row) return Math.min(1, row.across / size.w);
-  return Math.min(1, row.tall / (size.h * (await painted(by, size))));
+  return Math.min(1, row.tall / (size.h * (await paintedKept(by, size, cache))));
 }
 
 /** At most this many encodes at once. */
@@ -120,7 +135,7 @@ let begun = 0;
 export async function sentCopy(file: string, table: SentTable, cache: string): Promise<string> {
   const size = sizeOf(file);
   if (size === null) return file;
-  const share = await shareOf(file, table);
+  const share = await shareOf(file, table, cache);
   const w = Math.max(1, Math.round(size.w * share));
   const h = Math.max(1, Math.round(size.h * share));
   const dir = join(cache, createHash("sha256").update(readFileSync(file)).update(`${MADE}/${w}x${h}/${QUALITY}`).digest("hex").slice(0, 20));
