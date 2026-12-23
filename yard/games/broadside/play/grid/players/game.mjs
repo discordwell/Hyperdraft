@@ -1,29 +1,39 @@
 // The rules of the game as the players use them: one object G with the names of small.mjs, over ../shadow/core.mjs. A plan is tried thousands of times a turn, so the keys are done here to a copy
-// in place and not by `step` of rules.mjs, which copies the fight and tells every event. What a key does is core's own; the coordinates in a key are the board's, those in the state the window's.
+// in place and not by `step` of rules.mjs, which copies the fight and tells every event. What a key does is core's own.
 import * as C from '../shadow/core.mjs'
-import * as R from '../shadow/rules.mjs'
+import { send, ways, fits, sid } from '../shadow/ships.mjs'
 
-const { CARDS, FOES, ROWS, W, H, B } = C, plain = (id) => CARDS[id]?.of ?? id
-/** What a ship of a kind does, in the words the search uses: go, hull, works (a turn, to the foe it is with), once, fuel, shoves, takes (turns to board), holds. */
-const SHIPS = {}
-export const shipOf = (kind) => SHIPS[kind] ??= (() => { const K = CARDS[kind] ?? CARDS[plain(kind)] ?? {}; return { go: K.go ?? 4, hull: K.hull ?? 1, works: K.works ?? K.hits ?? 0, once: K.once ?? K.loads ?? 0, fuel: K.fuel ?? 0, shoves: K.shoves ?? 0, takes: K.takes && K.ship ? K.takes : 0, holds: K.holds ?? 0 } })()
-/** What a card brings as a gun when nothing helps it. */
-const GUNS = {}
-export const gunOf = (id) => GUNS[id] ??= (() => { const K = CARDS[id]; if (!K) return 0; if (typeof K.gun === 'number') return K.gun; if (typeof K.count !== 'function') return K.count ?? 0; try { return Math.max(1, K.count({ bays: Array(6).fill(null), boats: [], torps: [], tugs: Array(6).fill(null), ships: [], foes: [] }, { card: id, waited: 0 }, 1)) } catch { return 1 } })()
-
+const { CARDS, FOES } = C
+/** What a ship does, in the words the search uses: works (a turn, to the foe it is with), once (loads), takes (turns to board), and the rest as in cards.mjs. */
+const SHIPS = {}, shipOf = (card) => SHIPS[card] ??= (({ go, hull, hits = 0, loads = 0, fuel = 0, shoves = 0, boards = 0, upto = 99, holds = 0, fly = 0, clears = 0, lures = 0, guards = 0, mends = 0, pulls = 0, lays = 0, stays = 0 }) => ({ go, hull, works: hits, once: loads, fuel, shoves, takes: boards, upto, holds, fly, clears, lures, guards, mends, pulls, lays, stays }))(CARDS[card])
+/** One key, done to s itself; false when it cannot be done. Beside the keys of the door: `weigh`, an end after which nobody draws or aims, and `new` for the ship that has just gone out. */
 function act(s, key) {
-  const [what, a, b] = key.split(':')
-  if (what === 'end') { C.end(s); return true }
-  if (what === 'wheel') return C.wheel(s, +a)
-  if (what === 'fire') return C.fire(s)
-  if (what === 'tugs') return C.pull(s, +a)
-  if (what === 'ring') return C.ring(s, +a)
-  if (what === 'dark') return C.hide(s)
-  if (what === 'card') { const i = s.hand.findIndex((c) => c.uid === a); if (i < 0) return false; return /^\d$/.test(b) ? C.lay(s, i, +b) : C.lay(s, i, 0, b) }
+  const [what, a, b, how] = key.split(':')
+  switch (what) {
+    case 'end': C.end(s); return true
+    case 'weigh': C.end(s, true); return true
+    case 'send': return send(s, a === 'new' ? sid(s.ships.at(-1) ?? { id: -1 }) : a, b, how)
+    case 'card': { const i = s.hand.findIndex((c) => c.uid === a); return i >= 0 && (/^\d$/.test(b) ? C.lay(s, i, +b) : C.lay(s, i, -1, b)) }
+    case 'fire': return C.fire(s)
+    case 'wheel': return C.wheel(s, +a)
+    case 'tugs': return C.pull(s, +a)
+    case 'ring': return C.ring(s, +a)
+  }
   return false
 }
-/** Every key by which card c of the hand can be laid now. g: the grid of s. */
-const lays = (s, c, g = C.grid(s)) => (s.orders < C.costs(s, c.id) ? [] : [...C.marksOf(s, c.id), ...[0, 1, 2, 3, 4, 5].filter((b) => C.canLay(s, c.id, b, g))].map((k) => `card:${c.uid}:${k}`))
-/** Every order to the wheel, the engines and the lights there is now. '' none. */
-const helms = (s) => ['', ...(!s.helm && s.orders >= C.helmCosts(s) ? ['wheel:-1', 'wheel:1'] : []), ...(C.canPull(s) ? ['tugs:-1', 'tugs:1'] : []), ...[1, -1].filter((by) => C.canRing(s, by)).map((by) => `ring:${by}`), ...(C.canHide(s) ? ['dark'] : [])]
-export const G = { ...C, act, lays, helms, shipOf, gunOf, isShip: (id) => !!CARDS[id]?.ship, ship: (s) => s.ships ?? [], CARDS, FOES, ROWS, W, H, B, start: R.start }
+/** The same keys as the door takes them: `new` by its name. */
+function real(from, keys) { const s = C.clone(from), out = []; for (const k of keys) { const q = k.startsWith('send:new:') ? `send:${sid(s.ships.at(-1))}:${k.slice(9)}` : k; if (!act(s, q)) throw new Error(`cannot ${q}`); out.push(q) } return out }
+const midway = (s, f) => (f.x - s.x) * -C.D[s.face][1] + (f.y - s.y) * C.D[s.face][0]
+/** Every way card c of the hand can be played now, each a list of keys: a flight that leaves at once is sent on in the same breath. */
+function lays(s, c) {
+  if (s.orders < C.costs(s, c)) return []
+  const K = CARDS[c.id]; if (K.order) return C.marksOf(s, c.id).map((m) => [`card:${c.uid}:${m}`])
+  const open = [0, 1, 2, 3, 4, 5].filter((b) => fits(s, c.id, b)); if (K.at !== 'once') return open.map((b) => [`card:${c.uid}:${b}`])
+  const out = [], side = (o) => [1, 0, 2].map((i) => i + (o < 0 ? 0 : 3)).concat([1, 0, 2].map((i) => i + (o < 0 ? 3 : 0))).find((b) => open.includes(b))
+  for (const [q, id] of [...s.foes.map((f) => [f, C.fid(f)]), ...(K.clears ? s.torps.filter((t) => !t.mine).map((t) => [t, sid(t)]) : [])]) { const b = side(midway(s, q)); if (b !== undefined) out.push([`card:${c.uid}:${b}`, `send:new:${id}`]) }
+  for (const o of [-1, 1]) { const b = side(o); if (b !== undefined) out.push([`card:${c.uid}:${b}`]) }
+  return out
+}
+/** Every order to the wheel and the engines there is now. '' none. */
+const helms = (s) => ['', ...(C.canWheel(s) ? ['wheel:-1', 'wheel:1'] : []), ...(C.canPull(s) ? ['tugs:-1', 'tugs:1'] : []), ...[1, -1].filter((by) => C.canRing(s, by)).map((by) => `ring:${by}`)]
+export const G = { ...C, act, real, lays, helms, shipOf, ways, gunOf: (id) => CARDS[id]?.brings ?? 0, isShip: (id) => !!CARDS[id]?.ship, isOrder: (id) => !!CARDS[id]?.order, shows: (id) => C.plain(id) === 'scramble', plain: C.plain, CARDS, FOES }
