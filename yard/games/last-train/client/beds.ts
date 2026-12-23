@@ -1,0 +1,59 @@
+// What plays under each page: the train rolling as it does there, and the music over it. A fight has its own, and a boss
+// his; fire on the train and the last third of a boss each lay a part of their own over it, and take it away again.
+
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import type { BedAt, PageKind } from "../../../packages/shell/src/game.ts";
+import type { BedName } from "../audio/beds.ts";
+import { TRACK } from "../audio/track.ts";
+import type { LtObs } from "./shape.tsx";
+
+/** What the page's music follows, as bits of `BedAt.part`. */
+export const PART = { fire: 1, late: 2, bossNext: 4, lost: 8 } as const;
+
+/** Under this share of his health a boss is in his last third. */
+const LATE = 1 / 3;
+
+const roleOf = (kind: string): string | undefined => (game.content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>)[kind]?.role;
+
+export function bedAt(o: LtObs): BedAt {
+  const { run, screen } = o.inner;
+  // The Hangman hauls a car with a boss's part of its own: he is the larger.
+  const boss = screen.view === "encounter" ? screen.enemies.filter((e) => roleOf(e.enemy) === "boss").sort((a, b) => b.maxHp - a.maxHp)[0] : undefined;
+  const ahead = run.map?.next.some((id) => run.map!.stops.find((s) => s.id === id)?.kind === LAST_STOP) === true;
+  const part =
+    (o.fight?.train.flatcars.some((f) => f.alight !== null) === true ? PART.fire : 0) |
+    (boss !== undefined && boss.hp <= boss.maxHp * LATE ? PART.late : 0) |
+    (ahead ? PART.bossNext : 0) |
+    (screen.view === "over" && screen.result === "lost" ? PART.lost : 0);
+  return { act: run.act, boss: boss !== undefined, part };
+}
+
+const has = (at: BedAt, part: number): boolean => ((at.part ?? 0) & part) !== 0;
+
+/** The first of each is the page's ground, and plays on until the next page's is there. */
+export function bedsUnder(page: PageKind, at: BedAt): readonly BedName[] {
+  switch (page) {
+    case "title":
+    case "newRun":
+      return ["roll.near", TRACK];
+    case "run":
+      return ["roll.far", TRACK];
+    case "service":
+    case "rest":
+      return ["roll.stands", TRACK];
+    case "reward":
+      return ["roll.near", TRACK];
+    case "fight":
+      if (at.boss) return ["roll.near", "boss", ...(has(at, PART.fire) ? (["fire-boss"] as const) : []), ...(has(at, PART.late) ? (["boss-late"] as const) : [])];
+      return ["roll.near", "fight", ...(has(at, PART.fire) ? (["fire"] as const) : [])];
+    case "ending":
+      return has(at, PART.lost) ? ["roll.wind"] : ["roll.stands", "won"];
+  }
+}
+
+/** What to have ready: from the chart, the fight that may be next; in a fight, the parts that may come into it. */
+export function bedsAhead(page: PageKind, at: BedAt): readonly BedName[] {
+  if (page === "fight") return at.boss ? ["boss-late", "fire-boss"] : ["fire", "roll.far"];
+  return has(at, PART.bossNext) ? ["roll.near", "boss"] : ["roll.near", "fight"];
+}

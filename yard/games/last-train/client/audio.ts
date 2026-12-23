@@ -7,14 +7,16 @@
 // A sound that needs to know more than one event does (how many came before it, how long after its cue) is asked for by
 // the cue table (beats.tsx); what an event or a card's flight says by itself is here.
 
-import { sharedAudio, sharedBeat, sharedEvent, soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
+import { sharedBeat, sharedEvent, soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
 import { SHARED_PATCHES } from "../../../packages/shell/src/audio/patches.ts";
 import type { SharedSound } from "../../../packages/shell/src/audio/patches.ts";
 import type { Beat, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
+import { bedsHere } from "../audio/beds.ts";
 import { HAND, handBus } from "../audio/hand.ts";
 import type { HandSound } from "../audio/hand.ts";
 import { PATCHES } from "../audio/patches.ts";
 import type { TrainSound } from "../audio/patches.ts";
+import { bedAt, bedsAhead, bedsUnder } from "./beds.ts";
 import type { LtEvent, Model, Shape } from "./shape.tsx";
 import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
 import { hand } from "./touch.ts";
@@ -58,10 +60,24 @@ function modelSound(from: Model, to: Model): readonly SoundAsk[] {
   ];
 }
 
-const shared = sharedAudio<Shape>(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
+const beds = bedsHere(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
+const here = <T extends string>(ids: readonly T[]): readonly T[] => ids.filter((id) => id in beds);
 
 /** The hand's sounds come first, so that they are the first drawn, and before the first press of all: that one is answered too. */
 const SOUNDS = { ...Object.fromEntries(Object.entries(soundsFrom<string>(HAND)).map(([id, s]) => [id, { ...s, bus: handBus(id) }])), ...soundsFrom({ ...SHARED_PATCHES, ...PATCHES }) };
 const hers = hand(() => performance.now());
 
-export const audio: GameAudio<Shape> = { ...shared, sounds: SOUNDS, early: true, event: eventSound, beat: beatSound, touch: hers.touch, page: hers.page, over: hers.over, model: (from, to) => [hers.model(from, to) ?? [], modelSound(from, to)].flat() };
+export const audio: GameAudio<Shape> = {
+  sounds: SOUNDS,
+  beds,
+  early: true,
+  at: bedAt,
+  bed: (page, at) => here(bedsUnder(page, at)),
+  soon: (page, at) => here(bedsAhead(page, at)),
+  event: eventSound,
+  beat: beatSound,
+  touch: hers.touch,
+  page: hers.page,
+  over: hers.over,
+  model: (from, to) => [hers.model(from, to) ?? [], modelSound(from, to)].flat(),
+};
