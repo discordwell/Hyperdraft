@@ -172,8 +172,8 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 ${FOE} { display: grid !important; grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr); gap: 3px 5px !important; align-items: center; }
 ${FOE} > :first-child { display: contents !important; }
 ${FOE} > :first-child > [data-hp] { grid-area: 1 / 2; }
-${FOE} > :first-child > :not([data-hp], [data-hp-bar]) { grid-area: 1 / 1; justify-self: end; margin-block: 0 !important; }
-${FOE} > [data-status-row] { grid-area: 1 / 3; min-height: 0 !important; flex-wrap: nowrap !important; }
+${FOE} > :first-child > :not([data-hp], [data-hp-bar]) { grid-area: 1 / 1; justify-self: end; margin-block: -20px !important; }
+${FOE} > [data-status-row] { grid-area: 1 / 3; min-height: 0 !important; margin-block: -20px; flex-wrap: nowrap !important; }
 ${FOE} [data-hp-bar] { grid-area: 2 / 1 / 3 / 4; justify-self: center; width: min(100%, 160px); }
 ${TIGHT} { gap: 0 3px !important; }
 ${TIGHT} > [data-hp] { order: -1; width: 100%; }

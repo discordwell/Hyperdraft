@@ -28,7 +28,7 @@ import client from "../index.tsx";
 import { runsOnTo } from "../line.tsx";
 import { Foretold, Num, Taking, UNSURE } from "../num.tsx";
 import type { Shape } from "../shape.tsx";
-import { FIG, VALUE } from "../shape.tsx";
+import { FIG, VALUE, mechOf } from "../shape.tsx";
 import type { Promised } from "../would.ts";
 import { ahead, healthOfAll, numbersOf, playLooked, played, ridden, saysOf } from "../would.ts";
 
@@ -160,7 +160,8 @@ describe("an end of the turn that is pointed at", () => {
       const o = engine.observe(state), turn = o.turn;
       const left = ridden(o), now = numbersOf(o)!.line;
       if (left !== null) {
-        const comes = numbersOf(engine.observe(after(state, turn!.sticker as string)))!.line;
+        const rode = engine.observe(after(state, turn!.sticker as string)), comes = numbersOf(rode)!.line;
+        expect(left.cards, id).toEqual(mechOf(rode)!.line.cards.map((c) => c.uid));
         expect([left.points, left.times, left.plain, left.grip], id).toEqual([comes.points, comes.times, comes.plain, comes.grip]);
         if ((left.times as number) < (now.times as number)) lost++;
       }
