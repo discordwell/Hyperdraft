@@ -28,6 +28,7 @@
   .pk-m-grass { bottom: calc(126 * var(--s)); }
   .pk-m-grass[data-row='1']::after { bottom: calc(-128 * var(--s)); height: calc(176 * var(--s)); background: linear-gradient(rgb(55 108 70 / 0), #376c46 28%, #2f5f3e); }
   .pk-m-hare { left: calc(836 * var(--s)); bottom: calc(168 * var(--s)); width: calc(43 * var(--s)); height: calc(57 * var(--s)); }
-  .pk-m-hare > div { scale: -1 1; } /* not the box around it: a turned box that cuts off is one more pass for every picture */
+  .pk-m-hare > div { scale: -1 1; }
+  .pk-m-hare [data-ear] { animation: none; } /* turned round, an ear that moves is one more pass for every picture (3 for 2, 2026-12-23) */
 }
 @media (prefers-reduced-motion: reduce) { .pk-place .pk-m-clouds, .pk-m-grass, .pk-m-hare [data-ear] { animation: none; } .pk-m-eve, .pk-m-sun, .pk-place .pk-m-late { transition: none; } }
