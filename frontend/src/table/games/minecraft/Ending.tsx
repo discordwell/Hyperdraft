@@ -72,9 +72,9 @@ function Stands({ w, h, ...all }: EndingProps<McBoard> & { w: number; h: number 
   });
   useLayoutEffect(() => {
     if (seen) return;
-    for (const [i, after] of [0.12, 0.26, 0.4].entries()) say('set', { after, gain: -5 - i, pan: -0.4 + i * 0.4 });
-    say(won === false ? 'crumble' : 'build', { after: 0.56, gain: won === false ? -4 : 0 });
-    if (figure) say('land', { after: 0.78, gain: -2, pan: -0.3 });
+    if (!still()) for (const [i, after] of [0.12, 0.26, 0.4].entries()) say('set', { after, gain: -5 - i, pan: -0.4 + i * 0.4 });
+    say(won === false ? 'crumble' : 'build', { after: still() ? 0 : 0.56, gain: won === false ? -4 : 0 });
+    if (figure && !still()) say('land', { after: 0.78, gain: -2, pan: -0.3 });
     // Once, as it comes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
