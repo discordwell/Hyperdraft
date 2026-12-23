@@ -3,6 +3,7 @@
 // guard that lived through it, and before that its outline does; the water runs wild round him. Auntie Glim: whoever struck
 // her looks out from behind her teeth, and her lamp is all the light there is, until it is none. Carmine: his arms are after
 // one creature, wherever it is, and it is pale already; a thread runs from each of his pack to the life he will have of them.
+// Gloves' blood and his pack are skin-gloves.ts's.
 // What is where is boss.ts's, and the animals are cast.ts's.
 
 import type { Act } from "../../skin/palette.ts";
@@ -15,6 +16,7 @@ import type { Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
 import { tipOf } from "./skin-own.ts";
+import { paintPackOver, paintPackUnder, paintPackWater } from "./skin-gloves.ts";
 import type { G } from "./skin-paint.ts";
 import { sign, strand } from "./skin-paint.ts";
 import { berth, placesOfSix, postOf } from "./stand.ts";
@@ -339,12 +341,13 @@ function packed(g: G, s: Scene): void {
 // ---- under and over the animals ---------------------------------------------------------------------------------------------------
 
 /** The water each boss turns, before anything else is painted in it. */
-export function paintBossWater(g: G, s: Scene): void {
+export function paintBossWater(g: G, s: Scene, act: Act): void {
   const H = hunterOf(s);
   const word = s.board.hunter?.fate?.word;
   if (H === undefined || word === undefined) return;
   const { m, boss } = s;
   if (word === "mouth") lampLight(g, s, H);
+  if (word === "blood") paintPackWater(g, s, H, act);
   if (word === "sword") wildWater(g, s, H, clamp(boss.wild));
   if (word === "smallest" && boss.blood > 0.01) {
     const k = clamp(boss.blood);
@@ -362,12 +365,13 @@ export function paintBossWater(g: G, s: Scene): void {
 }
 
 /** Under the animals, over the lanes. */
-export function paintBossUnder(g: G, s: Scene, _act: Act): void {
+export function paintBossUnder(g: G, s: Scene, act: Act): void {
   const H = hunterOf(s);
   const word = s.board.hunter?.fate?.word;
   if (H === undefined || H.gone) return;
   if (word === "mouth") lines(g, s, H);
   if (word === "smallest") packed(g, s);
+  if (word === "blood") paintPackUnder(g, s, act);
 }
 
 export function paintBossOver(g: G, s: Scene): void {
@@ -385,6 +389,7 @@ export function paintBossOver(g: G, s: Scene): void {
     const soon = fate.gives === null || s.board.playing ? undefined : s.actor(fate.gives.who);
     if (soon !== undefined && s.hand?.id !== Number(soon.id.slice(1))) outline(g, onHolder(soon), clock, 1);
   }
+  if (fate.word === "blood" && !H.gone) paintPackOver(g, s, H);
   if (fate.word === "smallest" && !H.gone) {
     shadowed(g, s, H);
     after(g, s, H);

@@ -446,6 +446,21 @@ const ONE: { readonly [K in One]: Patch } = {
     s.glass(0.99, up(D4, 19), 0.5, 0.35);
     for (let i = 0; i < 9; i++) s.rush(1.05 + 0.085 * i, 0.12, 420 + 50 * i, 1500, 0.2 + 0.05 * i, 0.3, 1.1);
   }, 1, 0.45, 0.8),
+  // His own blood: teeth go in, and it bursts out of him and rolls away to the edges of the water; then all round, the flicks of tails, quicker and closer, over two low notes that will not sit together.
+  "boss.mad": fx(2700, 0, (s) => {
+    s.bite(0, 0.1, 1);
+    s.boom(0.05, 46, 1.2, 1.3);
+    s.press(0.07, 1.5, 0.8);
+    s.rush(0.04, 1.7, 2300, 110, 1, 0.07, 0.6);
+    s.bubbles(0.12, 0.9, 30, 180, 1100, 0.6);
+    for (let i = 0; i < 22; i++) {
+      const u = i / 22;
+      s.rush(0.5 + 1.7 * u ** 0.62, 0.1, 620 + 900 * s.rng(), 1700 + 1500 * u, 0.16 + 0.62 * u, 0.4, 1.7);
+    }
+    for (const [at, d] of [[1.62, 0.7], [1.86, 0.8], [2.04, 1]] as const) s.bite(at, 0.06, 0.55 * d);
+    s.voice(0.3, 2.2, D2 * 0.944, D2, 1, 7, 0.45);
+    s.voice(0.5, 2, D2 * 1.06, D2 * 1.03, 0.8, 9, 0.5);
+  }, 1, 0.55, 1.1),
   // Her lamp: a filament's rise, a pop, and the dark that comes down after it, with all their air going out past her teeth.
   "boss.dark": fx(2600, -1, (s) => {
     s.tone({ type: "sine", freq: 1870, to: 2900, at: 0, dur: 0.27, peak: 0.5, attack: 0.16 });

@@ -18,7 +18,7 @@ import { cardOf, caseOf, faceAt, foeOf, idOf, wholeCost } from "./data.ts";
 import { canBlock, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { OwnView } from "./own.ts";
-import { floorNow, ownBack, ownShown, swordOf } from "./own.ts";
+import { floorNow, ownBack, ownBrings, ownShown, swordOf } from "./own.ts";
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
 import { costFree, costNow, eachRise, manaNow, nextFree } from "./mana.ts";
@@ -511,11 +511,12 @@ function hunterView(es: EncSim, s: FallState): HunterView | null {
 
 /** Of one that comes every turn, how many are seen to wait. */
 const EVERY_SHOWN = 3;
-/** The kin the case still has to come, after this turn; none once the hunt has turned, and none as her next turn starts where Blot keeps them away. */
+/** The kin the case still has to come, after this turn; once the hunt has turned only those that this brings, and none as her next turn starts where Blot keeps them away. */
 function arrivalsOf(es: EncSim, s: FallState): FallView["arrivals"] {
-  if (s.flags[TURNED] !== undefined) return [];
-  const { arrivals = {}, every } = caseOf(es.game, es.enc.caseId);
   const name = (k: string): string => enemyDef(es.game.content, idOf(k) as never).name;
+  const brings = ownBrings(es, s);
+  if (s.flags[TURNED] !== undefined) return brings === null ? [] : [{ turn: brings.turn, kin: brings.kin.map(name) }];
+  const { arrivals = {}, every } = caseOf(es.game, es.enc.caseId);
   const back = ownBack(es, s);
   const soonest = es.enc.turn + (blotted(es, s) ? 2 : 1);
   const next = every === undefined ? 0 : Math.max(every.from, soonest);
@@ -569,13 +570,13 @@ const showsEat = (es: EncSim, e: EnemyState): boolean => {
 /**
  * What an end of the turn comes to: who will eat, what is left of the food, what Maren loses by then, and whom of hers a Sting
  * still waits for. `own`: the hunter's rule as it stands then, or null where it has none or is gone. `swallows`: whom of hers it
- * swallows; `frees`: whom it lets go of those it had swallowed; `stuns`: whom its tail stuns. `crosses`: who sinks and is one of its kin after that. `bitten`: whom a kin bites with nobody in its way. `pack`: whom each of his pack goes for, by who has bled. `enters`: who goes into its mouth. `meals`: what it eats by its
+ * swallows; `frees`: whom it lets go of those it had swallowed; `stuns`: whom its tail stuns. `crosses`: who sinks and is one of its kin after that. `bitten`: whom a kin bites with nobody in its way. `pack`: whom each of his pack goes for, by who has bled. `arrivals`: the kin still to come then. `enters`: who goes into its mouth. `meals`: what it eats by its
  * own rule, hers and its kin, one after another. `crowded`: who sinks to make room. `names`: what those of hers are called who do
  * not stand yet, or come back as another. A hunt that turns by then has `own.turned`.
  */
 export type EndView = {
   readonly eats: readonly EatView[]; readonly left: number; readonly reaches: number; readonly heals: number; readonly ends: "victory" | "loss" | null; readonly stings: readonly StingAhead[];
-  readonly own: OwnView | null; readonly swallows: readonly number[]; readonly frees: readonly number[]; readonly stuns: readonly number[]; readonly crosses: readonly number[]; readonly bitten: readonly BiteView[]; readonly pack: readonly PackView[]; readonly enters: readonly number[]; readonly meals: readonly MealView[];
+  readonly own: OwnView | null; readonly swallows: readonly number[]; readonly frees: readonly number[]; readonly stuns: readonly number[]; readonly crosses: readonly number[]; readonly bitten: readonly BiteView[]; readonly pack: readonly PackView[]; readonly arrivals: FallView["arrivals"]; readonly enters: readonly number[]; readonly meals: readonly MealView[];
   readonly crowded: readonly number[]; readonly names: Readonly<Record<string, string>>;
 };
 
@@ -617,6 +618,7 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
     crosses: a.told.flatMap((t) => (t.ev === FALL_EV.arrives ? hers(t.foe) : [])),
     bitten: a.told.flatMap((t) => (t.ev === FALL_EV.bitten && t.who !== undefined && "f" in t.who && t.foe !== undefined && "e" in t.foe ? [{ foe: t.foe.e, follower: t.who.f, n: t.n }] : [])),
     pack: ownShown(es, fallOf(es)!)?.bled == null ? [] : packOf(a.told),
+    arrivals: arrivalsOf(then, after),
     enters: a.told.flatMap((t) => (t.ev === FALL_EV.mouth ? hers(t.who) : [])),
     meals: a.told.flatMap((t) => (t.ev === FALL_EV.meal && t.who !== undefined && !("c" in t.who) ? [{ who: t.who, n: t.n }] : [])),
   };
@@ -780,7 +782,7 @@ export function eatSaid(e: EatView, hunter: number | null): string {
 }
 
 /** What turns the fight of a boss, as its own rule says: no more kin come after it. */
-export const TURNS_AS: Partial<Readonly<Record<OwnView["word"], string>>> = { sword: "his sword breaks off", mouth: "her light goes out", smallest: "he falls" };
+export const TURNS_AS: Partial<Readonly<Record<OwnView["word"], string>>> = { sword: "his sword breaks off", mouth: "her light goes out", smallest: "he falls", blood: "his pack goes mad" };
 
 function hunterLines(v: FallView): string[] {
   const h = v.hunter;

@@ -1,9 +1,9 @@
 // What a boss's own rule makes of whom, now and by the plan: who has Broadbill's sword or will, who is in Auntie Glim's mouth
-// and who goes in, whom Carmine eats. Read from the observation and the engine's own run of the turn, as own.ts is; what it
+// and who goes in, whom Carmine eats, whom Gloves' pack goes for. Read from the observation and the engine's own run of the turn, as own.ts is; what it
 // looks like is skin-boss.ts's, and how it moves boss.ts's.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import type { FallView } from "../../mechanics/fall/observe.ts";
+import type { FallView, PackView } from "../../mechanics/fall/observe.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
 import { figureOf } from "../../skin/roster.ts";
 import type { Body, Outcome } from "../shape.tsx";
@@ -16,7 +16,20 @@ export type Meal = { readonly who: FigureId; readonly hers: boolean; readonly n:
 export type Fate =
   | { readonly word: "sword"; /** Who has it. */ readonly holder: FigureId | null; /** Which guard keeps it by the plan, and the power it gets. */ readonly gives: { readonly who: FigureId; readonly n: number } | null }
   | { readonly word: "mouth"; readonly inside: readonly Inside[]; /** Whom the plan adds, and whether it has them all out again. */ readonly enters: readonly number[]; readonly opens: boolean }
-  | { readonly word: "smallest"; readonly meals: readonly Meal[] };
+  | { readonly word: "smallest"; readonly meals: readonly Meal[] }
+  | {
+      readonly word: "blood";
+      /** Health each of the two has lost this turn, and will have by its end by the plan. */
+      readonly bled: Bled;
+      readonly will: Bled;
+      /** Whom each of his pack goes for by the plan, by its uid. */
+      readonly pack: ReadonlyMap<number, Goes>;
+      /** The health at which they go mad; null once he has come to it. */
+      readonly at: number | null;
+    };
+export type Bled = { readonly her: number; readonly him: number };
+/** `him`: what its bite takes off him, null where it leaves him alone. */
+export type Goes = Pick<PackView, "her" | "him">;
 
 export function fateOf(fall: FallView, out: Outcome | null): Fate | null {
   const own = fall.hunter?.own ?? null;
@@ -31,6 +44,10 @@ export function fateOf(fall: FallView, out: Outcome | null): Fate | null {
       return { word: "mouth", inside: fall.mouth.map((x) => ({ id: x.id, art: figureOf("follower", x.kind), name: x.name, body: x.body, stays: x.stays })), enters: out?.enters ?? [], opens: told.some((t) => t.ev === FALL_EV.lightOut) };
     case "smallest":
       return { word: "smallest", meals: (out?.meals ?? []).map(({ who, n }): Meal => ("f" in who ? { who: FIG.follower(who.f), hers: true, n } : { who: FIG.foe(who.e), hers: false, n })) };
+    case "blood": {
+      const bled = own.bled ?? { her: 0, him: 0 };
+      return { word: "blood", bled, will: out?.own?.bled ?? bled, pack: new Map((out?.pack ?? fall.pack).map((x) => [x.foe, x])), at: own.at };
+    }
     default:
       return null;
   }
