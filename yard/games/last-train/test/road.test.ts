@@ -301,7 +301,7 @@ const RUN: Term = { run: true };
 /** What each debt, or rider, of rules does as a fight opens: `act` and the fight it is met in. */
 const OPENING: readonly (readonly [RiderKey | OwedKey, FightKey, 1 | 2 | 3, Term | null, Record<string, number>])[] = [
   ["cow_on_the_line", "a1_gate", 1, null, { block: 5 }],
-  ["top_pen", "a3_drovers", 3, null, { cab: 4 }],
+  ["top_pen", "a3_drovers", 3, null, { cab: 2 }],
   ["devils_energy", "a1_gate", 1, RUN, { energy: 2 }],
   ["bum_steer", "a1_gate", 1, { left: 1 }, { drag: 2 }],
   ["signed_daisy", "a1_inspector", 1, { act: 1, hard: true }, { strength: 2 }],

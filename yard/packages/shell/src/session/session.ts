@@ -42,6 +42,8 @@ export type SessionInit<G extends GameShape> = {
   readonly kept?: () => unknown;
   /** What the runs remembered here need of this one (past.ts), or null for a save that says none of it. */
   readonly run?: RunKept | null;
+  /** The page's first script, named in every save it writes (game.ts `Envelope.by`). */
+  readonly by?: string | undefined;
 };
 
 /** An accepted step: what the slice and the cue table see, and what its replay plays and must end on. */
@@ -75,6 +77,7 @@ export class Session<G extends GameShape> {
   private won = false;
   /** What the runs remembered here need of this one (Envelope.run). */
   private run: RunKept | null;
+  private readonly by: string | undefined;
   revision = 0;
   profile: ProfileOf<G>;
   /** The last save error, shown on the run bar ("Not saving: ..."). */
@@ -89,6 +92,7 @@ export class Session<G extends GameShape> {
     this.profile = init.profile;
     this.kept = init.kept ?? (() => null);
     this.run = init.run ?? null;
+    this.by = init.by;
     this.observation = this.engine.observe(state);
     this.box = init.mode === "run" ? (init.runlog ?? null) : null;
     // A saved record goes on only while recording is on: one switched off since (on another page) stops here.
@@ -98,8 +102,8 @@ export class Session<G extends GameShape> {
   /** A new run (§3.3). The run in the slot it overwrites is abandoned, and its record kept (BRIEF 5.13); a save this build refuses is set aside. */
   static newRun<G extends GameShape>(game: SessionGame<G>, setup: RunSetup, init: SessionInit<G>): Session<G> {
     const box = init.mode === "run" ? (init.runlog ?? null) : null;
-    if (box !== null && init.store !== null) abandonSaved(game, init.store, box);
-    if (init.mode === "run" && init.store !== null) setAside(init.store, expectOf(game));
+    if (box !== null && init.store !== null) abandonSaved(game, init.store, box, init.by);
+    if (init.mode === "run" && init.store !== null) setAside(init.store, expectOf(game, init.by));
     const state = game.engine.newRun(setup, init.profile);
     const profile = init.mode === "run" ? game.engine.profiles.started(init.profile, state) : init.profile;
     const s = new Session(game, state, { ...init, profile, rec: null, run: { difficulty: setup.difficulty, fought: false } });
@@ -277,6 +281,7 @@ export class Session<G extends GameShape> {
       undo: this.undoStack.length === 0 ? null : { base: this.undoStack[0]!.state, keys: this.undoStack.map((f) => f.key) },
       ...(this.won ? { won: true as const } : {}),
       ...(this.run === null ? {} : { run: this.run }),
+      ...(this.by === undefined ? {} : { by: this.by }),
     };
     this.saveError = writeSlot(this.store, env);
   }
@@ -370,9 +375,9 @@ export class Session<G extends GameShape> {
  * A run in the slot that a new run is about to overwrite: its record finishes it as abandoned, and it is kept and
  * sent. A save of another game or build is not this game's run, so it is not summed up.
  */
-function abandonSaved<G extends GameShape>(game: SessionGame<G>, store: KeyValueStore, box: RunLogBox): void {
+function abandonSaved<G extends GameShape>(game: SessionGame<G>, store: KeyValueStore, box: RunLogBox, by: string | undefined): void {
   if (!box.enabled) return;
-  const slot = readSlot<G>(store, expectOf(game));
+  const slot = readSlot<G>(store, expectOf(game, by));
   if (slot.kind !== "ok" || slot.envelope.rec === null) return;
   const rec = RunRecord.resume<G>(slot.envelope.rec, box.now);
   if (rec === null || rec.finished) return;
@@ -399,11 +404,12 @@ function rebuildUndo<G extends GameShape>(engine: Engine<G>, undo: UndoHistory<G
   return stateHash(s) === stateHash(now) ? frames : [];
 }
 
-/** What a page expects of a save of this game. A run it carries over from another build is one the engine can show and play. */
-export function expectOf<G extends GameShape>(game: SessionGame<G>): EnvelopeExpect {
+/** What a page expects of a save of this game. A run it carries over from another build is one the engine can show and play. `by`: the page's first script. */
+export function expectOf<G extends GameShape>(game: SessionGame<G>, by?: string): EnvelopeExpect {
   const { engine } = game;
   return {
     game: game.ns,
+    by,
     schema: engine.schema,
     contentHash: (variant) => engine.contentHash(variant),
     ...(engine.migrateSave === undefined

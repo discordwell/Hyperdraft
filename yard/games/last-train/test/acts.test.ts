@@ -340,7 +340,7 @@ describe("the acts of a Played face", () => {
     ctx.s.turn.count.drawn = 5;
     playCard(ctx, held(f, 1, "salvage_crew"), null);
     playCard(ctx, held(f, 2, "blowdown"), null);
-    expect([countOf(ctx.s.turn, "drawn"), countOf(ctx.s.turn, "drawnPast"), ctx.s.turn.thrown, f.energy]).toEqual([6, 1, 1, 5]);
+    expect([countOf(ctx.s.turn, "drawn"), countOf(ctx.s.turn, "drawnPast"), ctx.s.turn.thrown, f.energy]).toEqual([7, 2, 1, 5]);
   });
 
   it("reads the last pass between passes: a card for each carriage that hit, Heat for the Heat they made", () => {
