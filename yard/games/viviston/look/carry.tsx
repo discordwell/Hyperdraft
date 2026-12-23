@@ -11,7 +11,7 @@ import { shut } from "../client/steps/open.ts";
 /** What is up now, and the place it is over. `by`: pulled along by whatever presses it; lifted, and then with the pointer, or, by a finger or a key, where it is told to be. */
 export type Carried<G extends string> = { readonly id: string; readonly goal: G | null; readonly by: "pull" | "mouse" | "finger" | "keys" };
 /** Its own words stand over it: with the pointer it goes everywhere but up into those (asked for so, 2026-12-23). */
-const under = <G extends string>(places: Places<G>, id: string, { clientX: x, clientY: y }: { readonly clientX: number; readonly clientY: number }): Spot => ({ x, y: Math.max(y, places.lifts(id).y) });
+const under = <G extends string>(places: Places<G>, id: string, { clientX: x, clientY: y }: { readonly clientX: number; readonly clientY: number }): Spot => ({ x, y: Math.max(y, places.roof ?? places.lifts(id).y) });
 /** All spots on the screen. */
 export type Places<G extends string> = {
   readonly busy: boolean;
@@ -19,6 +19,8 @@ export type Places<G extends string> = {
   over(id: string, p: Spot): G | null;
   /** Where a thing is while it is only lifted, and where it is when it is held to a place. */
   lifts(id: string): Spot;
+  /** So far up it goes along where no words are over it. */
+  readonly roof?: number;
   held(goal: G): Spot | null;
   /** It is let go of there. */
   put(id: string, goal: G): void;

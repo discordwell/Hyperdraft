@@ -7,8 +7,9 @@ import { SHOTS } from './shots.ts';
 export type Round = readonly [x: number, y: number, wide: number];
 /** A piece of the painting, from its upper left corner; all in widths of the painting. */
 export type Piece = readonly [x: number, y: number, wide: number, high: number];
-/** The edges of the painting that the figure goes over: there it stands at that edge of the page, or on the ground. Two that face each other no page has at hand, but shoulders may be so broad: they go out into the dark. */
-export type Over = 'none' | 'above' | 'below' | 'left' | 'right' | 'above left' | 'above right' | 'below left' | 'below right' | 'below left right';
+type With<Edge extends string, More extends string> = More | (More extends '' ? Edge : `${Edge} ${More}`);
+/** The edges of the painting that the figure goes over: there it stands at that edge of the page, or on the ground. Whoever goes over both sides has the page to themselves, or goes out into the dark there. */
+export type Over = 'none' | Exclude<With<'above', With<'below', With<'left', With<'right', ''>>>>, ''>;
 type Painting = {
   /** Its name in `art/`, and how many dots it has. */ readonly file: string; readonly size: readonly [w: number, h: number];
   readonly over: Over; readonly round: Round;
@@ -18,7 +19,7 @@ type Painting = {
 /** Somebody cut free of the ground. `body`: what room is made for, if that is not all of them; the rest of them reaches out over the page. */
 export type Free = Painting & { readonly is: 'free'; readonly body?: Piece; readonly ends?: never };
 /** Somebody in their place, painted to all four edges. Mostly it `ends` in the dark, and goes on in the dark of the page; one that is light to its edge is a picture with edges of its own. */
-export type Place = Painting & { readonly is: 'place'; readonly ends: 'dark' | 'light'; readonly body?: never };
+export type Place = Painting & { readonly is: 'place'; readonly ends: 'dark' | 'light'; /** Of a scene: all that has to be seen of it, so that no word lies there and no cut goes through it. */ readonly body?: Piece };
 export type Shot = Free | Place;
 
 /** A bust as the first of them are painted: nothing lies over the face. */
