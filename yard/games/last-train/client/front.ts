@@ -147,7 +147,8 @@ export function newRunLayout(box: Size, form: Form, hard: boolean) {
   const at0 = train(0, rail, k, c);
   const pictures = train(at(desk ? 28 : 18) - at0.caboose.x, rail, k, c);
   const moon = desk ? { x: W - at(308), y: at(420) + HIGHER * spare, r: at(360) } : { x: W - at(154), y: at(170) + HIGHER * spare, r: at(140) };
-  const devil = hard ? (desk ? rider(W - at(1128), rail - at(630), at(1160)) : rider(W - at(532), rail - at(228), at(440))) : desk ? rider(W - at(432), rail - at(146), at(256)) : rider(W - at(210), rail - at(64.4), at(112));
+  // On the phone his hat clears the foot of the corner's buttons.
+  const devil = hard ? (desk ? rider(W - at(1128), rail - at(630), at(1160)) : rider(W - at(500), rail - at(205), at(396))) : desk ? rider(W - at(432), rail - at(146), at(256)) : rider(W - at(210), rail - at(64.4), at(112));
   const across = W / DRAWN.phone.w;
   // The one picked stands a little larger, and the other as much smaller.
   const pick = (r: Rect, is: boolean): Rect => {
