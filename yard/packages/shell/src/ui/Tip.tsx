@@ -50,15 +50,23 @@ import { PHONE } from "../theme/css.ts";
  * A tooltip's words: a title, one line, a small line of arithmetic, and the key that presses its part (a keycap after
  * the line, drawn only while the keyboard was the last input, shared/app/input.ts). `more`: a way on from the words (a
  * refusal's Why?), drawn as a control in a held popout (`[data-tip-more]`). `held`: the line once the words are held, where
- * a sentence of `line` says how to hold them ("Right-click it to see it raised", said over the raised faces).
+ * a sentence of `line` says how to hold them ("Right-click it to see it raised", said over the raised faces). `beside`:
+ * what is drawn under the title in place of the line, for a card that stands on the page as it would become: the card as
+ * it is now, drawn by the game at the size of the one on the page. It stands level with the anchor, at its left where
+ * there is room, so the two are read line by line and left to right (`placeLevel`); the line is still the anchor's own
+ * (`data-tip-line`). (A fresh player on Hard, 2026-12-22: the Beast's page of better cards said nowhere what a card is
+ * now, so nothing on it could be weighed.)
  */
-export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly more?: TipMore | undefined; readonly held?: string | undefined };
+export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly beside?: TipExtra | undefined; readonly more?: TipMore | undefined; readonly held?: string | undefined };
 
 /** A popout's way on: its words on the control, and what pressing it does (the popout closes first). */
 export type TipMore = { readonly label: string; readonly go: () => void };
 
-/** Drawn under a tooltip's words (a pattern as glyphs). `key` says when it changed, so an open tooltip redraws it. */
-export type TipExtra = { readonly key: string; readonly node: ReactNode };
+/**
+ * Drawn under a tooltip's words (a pattern as glyphs, a list). `key` says when it changed, so an open tooltip redraws it.
+ * `wide`: how wide the explanation may stand for it, where its rows want a line each and the words' own width breaks them.
+ */
+export type TipExtra = { readonly key: string; readonly node: ReactNode; readonly wide?: number };
 
 /**
  * A tooltip speaks to a player: it names no rule ("(rule 28)") and no key in its words; a key is its `key`, a keycap a
@@ -956,7 +964,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
   // An open tooltip says what its anchor says now: a staged card moves the heart tag, a cue flips an intent.
   useLayoutEffect(() => {
     const o = tips.get();
-    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.more?.label !== words.more?.label)) tips.show(o.id, words, o.el, o.pinned, o.from);
+    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.beside?.key !== words.beside?.key || o.words.more?.label !== words.more?.label)) tips.show(o.id, words, o.el, o.pinned, o.from);
   });
   // Its anchor leaves the page: so does its tooltip (ask beast T7-tip-orphan).
   useEffect(() => () => tips.gone(id.current), []);
@@ -1134,6 +1142,15 @@ function pastNeighbours(anchor: Box, tip: { readonly w: number; readonly h: numb
   const sides = [{ x: left, away: anchor.x - left - tip.w }, { x: right, away: right - anchor.x - anchor.w }].filter((s) => s.x >= GAP && s.x + tip.w <= room.w - GAP);
   const near = sides.sort((a, b) => a.away - b.away)[0];
   return near === undefined ? null : { x: near.x, y };
+}
+
+/**
+ * Where a tooltip that draws a picture (`TipWords.beside`), `top` px down in it, stands: beside its anchor, the picture's
+ * top level with the anchor's, at its left where that side has the room, else at its right; null where neither has.
+ */
+export function placeLevel(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, top: number): { readonly x: number; readonly y: number } | null {
+  const x = [anchor.x - GAP - tip.w, anchor.x + anchor.w + GAP].find((at) => at >= GAP && at + tip.w <= room.w - GAP);
+  return x === undefined ? null : { x, y: Math.max(GAP, Math.min(room.h - tip.h - GAP, anchor.y - top)) };
 }
 
 /** The attribute of a part of the page a tooltip covers only where every other place covers what is kept clear (`placeSparing`). */
@@ -1348,8 +1365,8 @@ const FINGER_HEAD: CSSProperties = { ...HEAD, flexWrap: "wrap", position: "stick
 /** Its title breaks between words only: as wide as its longest, and then all the room its controls leave. */
 const FINGER_TITLE: CSSProperties = { width: "min-content", flex: "1 0 auto", maxWidth: "100%", paddingTop: 6 };
 
-/** The widest an explanation stands: a held card's shows its upgrades' faces side by side, up to three, at the size they are drawn. */
-const widthFor = (ups: number, faceW: number): number => Math.max(WIDTH, Math.min(ups, 3) * (faceW + 8) - 8 + 24);
+/** The widest an explanation stands: a held card's shows its upgrades' faces side by side, up to three, at the size they are drawn; a list's as wide as it asks (`TipExtra`). */
+const widthFor = (ups: number, faceW: number, wide = 0): number => Math.max(WIDTH, wide, Math.min(ups, 3) * (faceW + 8) - 8 + 24);
 
 /** What the game says a card becomes, tier by tier; null where it cannot say, and with no game on the page. */
 const upgradesOf = (store: ContextType<typeof StoreContext>, face: CardFace): readonly CardFace[] | null => store?.game.upgradesOf?.(face, store.getSnapshot().model) ?? null;
@@ -1383,7 +1400,8 @@ function Explanation(props: {
   const card = depth === 1 ? cardFaceOf(anchor) : null;
   // A card's own words are the explanation of the card itself; an anchor round a card shows them once held.
   const cardOwn = card !== null && card.el === anchor;
-  const cardShown = card !== null && (held || cardOwn);
+  // Beside a picture the anchor's card is the page's: its words stand there, and what it becomes is not the picture's.
+  const cardShown = card !== null && o.words.beside === undefined && (held || cardOwn);
   const by = useRef("");
   // How large its upgrades' faces had to be drawn, for the card it is of: another card's start from the least size again.
   const of = card === null ? "" : `${card.face.title}|${card.face.text}`;
@@ -1392,7 +1410,7 @@ function Explanation(props: {
   const store = useContext(StoreContext);
   const own = store?.skin.card?.upgrade;
   const scale = useContext(BoxContext)?.scale ?? 1;
-  const becomes = card === null || !held ? null : upgradesOf(store, card.face);
+  const becomes = held && cardShown ? upgradesOf(store, card.face) : null;
   // A card offered says what it says on the page and nowhere else: what each upgrade changes is marked. A hand's says its
   // numbers as they are this turn, which its upgrade's, as printed, would be marked against for nothing.
   const ups = becomes !== null && card !== null && card.el.hasAttribute("data-pick") ? against(card.face, becomes) : becomes;
@@ -1406,12 +1424,13 @@ function Explanation(props: {
     return () => marked?.removeAttribute("data-held-card");
   }, [marked]);
   const faces: Faces = { at, drawn, size: sizes[Math.min(at, sizes.length - 1)] ?? sizes[0], larger: at + 1 < sizes.length ? () => setGrown({ of, at: at + 1 }) : undefined };
+  const widest = widthFor(ups?.length ?? 0, faces.size.w * (drawn ?? 1), o.words.extra?.wide);
   const style: CSSProperties = {
     position: "absolute",
     left: props.place?.x ?? 0,
     top: props.place?.y ?? 0,
     visibility: props.place !== null ? "visible" : "hidden",
-    maxWidth: widthFor(ups?.length ?? 0, faces.size.w * (drawn ?? 1)),
+    maxWidth: widest,
     padding: `${PAD.y}px ${PAD.x}px`,
     zIndex: "var(--z-tip)",
     pointerEvents: "none",
@@ -1422,8 +1441,10 @@ function Explanation(props: {
     textTransform: "none",
     // Held: touchable and scrolling inside, never past the box's edges, with a firmer edge (rule 2: plain that it stays).
     ...(held
-      ? { pointerEvents: "auto", maxWidth: `min(${widthFor(ups?.length ?? 0, faces.size.w * (drawn ?? 1))}px, calc(100% - ${2 * GAP}px))`, maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", outline: "2px solid var(--focus)", outlineOffset: 0 }
+      ? { pointerEvents: "auto", maxWidth: `min(${widest}px, calc(100% - ${2 * GAP}px))`, maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", outline: "2px solid var(--focus)", outlineOffset: 0 }
       : {}),
+    // As wide as the picture it draws, its title on as many lines as that takes.
+    ...(o.words.beside === undefined ? {} : { width: "min-content", maxWidth: `calc(100% - ${2 * GAP}px)` }),
   };
   const title = (
     <div className="display" style={{ fontSize: "var(--fs-lg)", letterSpacing: "var(--track-display)", lineHeight: 1.05, textTransform: "uppercase", ...(held ? (finger ? FINGER_TITLE : { flex: 1, minWidth: 0, paddingTop: 2 }) : {}) }}>
@@ -1500,7 +1521,12 @@ function Explanation(props: {
           title
         )}
         {/* A card's own explanation says its words as the card does, its glyphs and keywords drawn (`CardSection`). */}
-        {!cardOwn && (line !== "" || o.words.key !== undefined) && (
+        {o.words.beside !== undefined && (
+          <div data-tip-beside="" style={{ marginTop: 4, ...(card === null ? {} : lettersOf(card.el)) }}>
+            {o.words.beside.node}
+          </div>
+        )}
+        {!cardOwn && o.words.beside === undefined && (line !== "" || o.words.key !== undefined) && (
           <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
             <Words text={line} not={termOf(anchor)} />
             {o.words.key !== undefined && (
@@ -1630,7 +1656,9 @@ export function TipLayer() {
         const beside = card !== null && (upgradesOf(store, card.face)?.length ?? 0) > 0;
         const anchor = rel(root.el.getBoundingClientRect());
         const over = !root.pinned && root.el.closest(`[${TIP_OVER}]`) !== null;
-        const p = over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, boxesOf(TIP_SPARE), beside);
+        const picture = phone || root.words.beside === undefined ? null : el.querySelector("[data-tip-beside]");
+        const level = picture === null ? null : placeLevel(anchor, size, room, (picture.getBoundingClientRect().top - el.getBoundingClientRect().top) / scale);
+        const p = level ?? (over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, boxesOf(TIP_SPARE), beside));
         if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;

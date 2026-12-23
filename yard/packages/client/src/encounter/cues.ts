@@ -4,7 +4,7 @@
 // compile until it has an entry; `null` means the redraw from the presented
 // View is all it needs.
 
-import type { CardSymbol, CardUid, EnemyUid, StepKey } from "@yard/core";
+import type { CardId, CardSymbol, CardUid, EnemyUid, StepKey } from "@yard/core";
 import type { EventCueTable, MarkCueTable } from "../shared/timeline/cue.ts";
 
 export type FxRequest =
@@ -33,7 +33,10 @@ export type FxRequest =
    */
   | { readonly fx: "held"; readonly added: number }
   | { readonly fx: "stamp"; readonly target: string; readonly text: string; readonly size: "sm" | "lg"; readonly id?: string; readonly hold?: number }
-  | { readonly fx: "pop"; readonly target: string; readonly text: string; readonly dir: "up" | "down" }
+  /** `hold`: it stays up this long, ms, where it is words to read. */
+  | { readonly fx: "pop"; readonly target: string; readonly text: string; readonly dir: "up" | "down"; readonly hold?: number }
+  /** A card came into the deck: a dead one is said, by its name. */
+  | { readonly fx: "junk"; readonly card: CardId }
   /** A card in play or a relic does its thing: a ring of light on it, or on what it is folded into, the first of these on the page. */
   | { readonly fx: "light"; readonly on: readonly string[] };
 
@@ -53,7 +56,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   marked: null,
   mech: null,
   handFull: () => ({ fx: "pop", target: "[data-pile=draw]", text: "HAND FULL", dir: "up" }),
-  cardGained: null,
+  cardGained: (e) => ({ fx: "junk", card: e.def }),
   cardRemoved: null,
   favor: null,
   cardUpgraded: null,
@@ -70,6 +73,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   stepWorked: null,
   defeated: null,
   stoodUp: null,
+  keptOut: (e) => (e.card === null ? null : { fx: "pop", target: "[data-region=player-plate]", text: `NO ${e.card.toUpperCase()}`, dir: "up", hold: 1200 }),
   moved: null,
   triggered: (e) =>
     e.by.src === "habit"

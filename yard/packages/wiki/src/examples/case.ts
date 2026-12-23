@@ -481,4 +481,34 @@ export const hardSteps: RunExample = {
   script: [expect({ check: "case", steps: [[4, 7], [0, 4], [0, 3]] })],
 };
 
-export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, hitsMoveOn, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, hisFall, beats, hardWaves, startFromFlags, hardSteps];
+const WATER = ["CrossRef", "CaseFile", "DuckA", "DuckB", "DuckC"];
+const sitTight = [play("DuckA"), play("DuckB"), play("DuckC"), endTurn()];
+
+/**
+ * A Rewrite that comes too late: the paymaster's book is read before the water is up to it. Mayor Hale opens the gate
+ * every third turn, so the water takes seven; he starts with 100 HP, more than a run gives him, to be standing by then.
+ */
+export const rewriteTooLate: RunExample = {
+  kind: "run",
+  id: "rewrite-too-late",
+  title: "A Rewrite that comes too late",
+  teaches: [45],
+  setup: inCase("sluice_gate_nine", {
+    act: 2, day: 12, hp: 100,
+    deck: [card("CrossRef", "cross_reference"), card("CaseFile", "case_file"), card("DuckA", "duck", true), card("DuckB", "duck", true), card("DuckC", "duck", true)],
+    shuffles: Array.from({ length: 7 }, () => WATER),
+    enemies: { Hale: 1, DiverA: 2, DiverB: 3 },
+  }),
+  script: [
+    // Lens, book, lens and book fill the paymaster's book at once, and the key goes on the wheel beside it.
+    endTurn("CrossRef", "CaseFile"),
+    after({ check: "case", steps: [[1, 3], "done", [0, 4], [0, 3], "open"] }, { check: "meter", is: 1 }),
+    ...sitTight, ...sitTight, ...sitTight,
+    after({ check: "meter", is: 2 }),
+    ...sitTight, ...sitTight, ...sitTight,
+    // The water is up. It would have made the book ask 6, but the book is read, and stays read.
+    after({ check: "meter", is: 3 }, { check: "case", steps: [[1, 3], "done", [0, 4], [0, 3], "open"] }),
+  ],
+};
+
+export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, hitsMoveOn, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, hisFall, beats, rewriteTooLate, hardWaves, startFromFlags, hardSteps];

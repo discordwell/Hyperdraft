@@ -27,6 +27,7 @@ import { Words } from "../shared/ui/Words.tsx";
 import { openWiki } from "../shared/wiki/store.ts";
 import { Fact } from "./parts.tsx";
 import { Tally } from "./Streak.tsx";
+import { Folder } from "./Bench.tsx";
 import { NightCover } from "./Title.tsx";
 
 /** One variant on the new-run screen: its title, its sentence as a tooltip, lit when chosen. */
@@ -114,6 +115,7 @@ export function NewRun() {
             ?
           </button>
         </div>
+        <Folder />
         {/* Once, before this profile's first run, where the page records (docs/yard/site/DESIGN.md 4.4; BUILD-WORDS W10). */}
         {/* Its room is kept on later visits, hidden, so the buttons stand where they stood: the words build's screen look
             (2026-12-09) found every button 60 px higher on the second visit, the same click landing on the start row. */}

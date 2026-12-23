@@ -26,7 +26,7 @@ export const LEVEL: Readonly<Record<2 | 3, Readonly<Record<Who, Level>>>> = {
   },
   3: {
     ordinary: { hp: 1.1, hit: 1.4, asks: 1.35 },
-    hard: { hp: 1.4, hit: 1.15, asks: 1.25 },
+    hard: { hp: 1.4, hit: 1.35, asks: 1.25 },
     boss: { hp: 1.3, hit: 1.15, asks: 1.15 },
   },
 };
@@ -40,7 +40,7 @@ export const GROWS: Readonly<Record<2 | 3, Readonly<Partial<Record<Who, Growth>>
 export const HARD: Economy["hard"] = { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 9, largestStepExtra: 0, waveEarlier: 1 };
 
 /** A hard case has no free turn in it on Hard: he pours, prays or puts his guard up, and hits for this much with it. A move that brings somebody, and one that is a rest, stays what it is. */
-const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 6, 3: 9 };
+const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 6, 3: 12 };
 
 /** Times what a room does to you by itself: cold water, a fall. Nobody stands in those rooms, so it is all there is. */
 const ROOM = 1.3;
@@ -59,8 +59,12 @@ export const MEN: Readonly<Record<string, Partial<Pick<Level, "hp" | "hit">> & {
   ezra_lott: { hp: 1.9 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 1.6, hit: 1.4 },
   // She takes your health herself; her men need not.
   orderly: { hp: 1, hit: 1 },
+  // Six asleep, and she is the seventh.
+  matron_pruce: { hit: 1.15 },
   // Alone at the end, or slow to start: a deck has time for them.
   benny_lusk: { hp: 1.5, hit: 1.2 }, gus: { hp: 1.4, hit: 1.2 }, mayor_hale: { hp: 1.25, hit: 1.25 }, graves: { hit: 1.3 },
+  // Each piece you carried in turns one of his moves into a small one, so the small ones have to count, and so does what he does behind the glass.
+  ashworth: { hit: 1.7, meanwhile: 10 },
   // The windows mend him, so more health is only more turns: he is sharper instead, and so is the man at the top of the Incline.
   ashworth_in_court: { hp: 1.1, hit: 1.5 }, ashworth_at_the_top: { hit: 1.4 },
 };

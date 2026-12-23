@@ -16,6 +16,5 @@ export const act2Jobs: Readonly<Record<string, readonly JobId[]>> = {
   the_powder_shed: [WALK_IN, CASH_UP_FRONT, RUSH_JOB],
   the_breakwater_light: [WALK_IN, CASH_UP_FRONT, ERRAND],
   knock_three_times: [WALK_IN, LESSON, ERRAND],
-  one_of_each: [NEIGHBOR, LESSON],
   the_roxy: [WALK_IN, QUIET_JOB, OLD_FILE],
 };

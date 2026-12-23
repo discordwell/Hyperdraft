@@ -43,7 +43,7 @@ describe("the title before the script", () => {
     const stills = Object.fromEntries([...pictures, ...shown.paintings.keys()].map((name, i) => [name, `data:image/webp;base64,UklGR${i}/1e5+20=`]));
     const titles = titlesOf(client as never, other, m.title, { records: true, urlOf: (address) => (pictures.includes(address) ? `./assets/${pictures.indexOf(address)}.webp` : null) }, stills);
     const stood = new Set<string>();
-    const kepts: readonly (Kept | Asked)[] = [{ ...FIRST_RUN, notice: true }, { ...FIRST_RUN, hard: true }, { ...FIRST_RUN, hard: true, save: true, streak: true }, NEW, { save: true, runs: 0, streak: false, device: null }, { save: true, runs: 3, streak: true, device: titles.device.length > 0 ? 0 : null }];
+    const kepts: readonly (Kept | Asked)[] = [{ ...FIRST_RUN, notice: true }, { ...FIRST_RUN, hard: true }, { ...FIRST_RUN, hard: true, save: true, streak: true }, NEW, { save: true, runs: 0, streak: false, device: null }, { save: true, runs: 3, streak: true, device: titles.device.length > 0 ? 0 : null }, { save: "won", runs: 3, streak: true, device: null }];
     let drawn = 0;
     for (const [w, h] of seen) {
       const fit = boxOf({ w, h }, titles.forms, undefined, titles.fills);
@@ -119,6 +119,17 @@ describe("what a browser keeps, before the script can say", () => {
     const end = { won: false, difficulty: "regular", row: 0, best: 0, wins: 0, record: false };
     at.setItem(saveKey, JSON.stringify({ ...JSON.parse(at.getItem(saveKey)!), run: { difficulty: "regular", fought: true, end } }));
     expect(keptNow(titles, at)?.save).toBe(false);
+  });
+
+  // Regression (2026-12-22): a run that was won stood on the title as one to go back to, and the new-run page kept a place
+  // for what a new run gives up, which over a won one is nothing.
+  it("is a run that is won, whose ending alone is left, and which a new one does not give up", () => {
+    const at = played(storage());
+    const end = { won: true, difficulty: "regular", row: 1, best: 1, wins: 1, record: false };
+    at.setItem(saveKey, JSON.stringify({ ...JSON.parse(at.getItem(saveKey)!), run: { difficulty: "regular", fought: true, end }, won: true }));
+    const kept = keptNow(titles, at)!;
+    expect(kept.save).toBe("won");
+    expect(askedNow({ ...titles, deals: false, records: false }, at, kept)!()).toMatchObject({ save: false });
   });
 
   it("is left to the script for a save this build may not open, and for another skin", () => {

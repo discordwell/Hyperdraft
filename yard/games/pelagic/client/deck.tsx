@@ -2,7 +2,7 @@
 // (mechanics/fall/home.ts). Two rows, those that stay home over those that go down, so a card dragged down goes down. A
 // tap moves a card to the other row, and so does a drag; its sources follow by themselves and are drawn beside the row.
 // The act's least is said over the row; where none is to spare, a tap on a card going down says why it cannot stay.
-// In a fight the page only shows. It stands in the gang's drawer (gang.tsx), drawn over the whole page.
+// It stands in the gang's drawer (gang.tsx), drawn over the whole page; in a fight that shows her piles instead (piles.tsx).
 //
 // `WentNote` is the word under the run bar after a card is taken: which card stays home for it, with one tap to put it
 // back, and which came back as an act asks for more cards. It covers no stop and holds nothing up: it goes as she
@@ -47,7 +47,6 @@ export const DECK_WORDS = {
   take: (name: string) => `Take ${name} down`,
   cannot: (name: string, act: number, least: number) => `${name} cannot stay: Act ${act} needs ${least} cards.`,
   always: (name: string) => `${name} always goes down.`,
-  fight: "Not in a fight.",
   later: "Not here.",
   stays: (names: readonly string[]) => `${listed(names)} ${names.length === 1 ? "stays" : "stay"} home`,
   back: (names: readonly string[], act: number, least: number) => `Act ${act} needs ${least} cards: ${listed(names)} came back.`,
@@ -83,11 +82,11 @@ export function huntsAhead(map: Pick<MapView, "at" | "next" | "stops" | "paths">
 type Entry = DeckCard & { readonly face: CardView };
 
 /** What a card costs in all, the order its row is drawn in; a source and a card that is neither come last. */
-const costOf = (c: Entry): number => {
-  const cost = headOf(c.face.card, c.face.tier)?.cost;
+const costOf = (c: CardView): number => {
+  const cost = headOf(c.card, c.tier)?.cost;
   return cost == null ? 99 : cost.generic + Object.values(cost.pips).reduce((n, x) => n + (x ?? 0), 0);
 };
-const inOrder = (a: Entry, b: Entry): number => costOf(a) - costOf(b) || a.face.name.localeCompare(b.face.name) || a.uid - b.uid;
+export const inOrder = (a: CardView, b: CardView): number => costOf(a) - costOf(b) || a.name.localeCompare(b.name) || (a.uid as number) - (b.uid as number);
 
 // ---- the layout -------------------------------------------------------------------------------------------------------------
 
@@ -138,7 +137,7 @@ const CSS = `
 `;
 
 /** The page's rules, installed once. */
-function useDeckCss(): void {
+export function useDeckCss(): void {
   useInsertionEffect(() => {
     if (document.getElementById("pelagic-deck") !== null) return;
     const el = document.createElement("style");
@@ -244,19 +243,18 @@ function Rows(props: Page) {
 
   const cards = useMemo(() => {
     const faces = new Map(o.run.deck.map((c) => [c.uid as number, c]));
-    return deck.cards.flatMap((c): Entry[] => (c.stands === "follows" || !faces.has(c.uid) ? [] : [{ ...c, face: faces.get(c.uid)! }])).sort(inOrder);
+    return deck.cards.flatMap((c): Entry[] => (c.stands === "follows" || !faces.has(c.uid) ? [] : [{ ...c, face: faces.get(c.uid)! }])).sort((a, b) => inOrder(a.face, b.face));
   }, [o, deck]);
   const rows: Readonly<Record<Row, readonly Entry[]>> = { home: cards.filter((c) => c.home), down: cards.filter((c) => !c.home) };
   const plain = deck.cards.flatMap((c) => (c.stands === "follows" ? [{ uid: c.uid, card: o.run.deck.find((x) => x.uid === c.uid)?.card as string | undefined }] : []));
   const l = deckLayout(box, cards.length, deck.least);
-  const fight = o.screen.view === "encounter";
   const legal = useMemo(() => new Set(m.legal.map((x) => x.key as string)), [m.legal]);
   const keyOf = (c: Entry): ActionKey | null => {
     const k = moveKey(c.uid, OTHER[c.home ? "home" : "down"]);
     return legal.has(k) ? k : null;
   };
   const spare = deck.down - deck.least;
-  const why = (c: Entry): string => (c.stands === "always" ? DECK_WORDS.always(c.face.name) : fight ? DECK_WORDS.fight : o.gang === null ? DECK_WORDS.later : DECK_WORDS.cannot(c.face.name, o.run.act, deck.least));
+  const why = (c: Entry): string => (c.stands === "always" ? DECK_WORDS.always(c.face.name) : o.gang === null ? DECK_WORDS.later : DECK_WORDS.cannot(c.face.name, o.run.act, deck.least));
 
   const refuse = (uid: number): void => setNo((x) => ({ uid, n: (x?.n ?? 0) + 1 }));
   useEffect(() => {
@@ -305,7 +303,7 @@ function Rows(props: Page) {
   const slides = (which: Row): boolean => l.strip && rows[which].length * (l.card.w + l.gap) - l.gap + 2 * l.pad > box.size.w - 24;
 
   const press = (c: Entry) => (e: ReactPointerEvent<HTMLElement>): void => {
-    if (o.gang === null || fight) return;
+    if (o.gang === null) return;
     const card = designRect(e.currentTarget);
     const event = e.nativeEvent;
     const row: Row = c.home ? "home" : "down";
@@ -354,7 +352,7 @@ function Rows(props: Page) {
       </div>
     </section>
   );
-  const hunt = fight ? [] : huntsAhead(o.run.map);
+  const hunt = huntsAhead(o.run.map);
   return (
     <div ref={root} data-region="gang-drawer" className="col" style={{ gap: l.gap }}>
       {row(
@@ -370,7 +368,7 @@ function Rows(props: Page) {
         "down",
         <>
           <span>{DECK_WORDS.cards(deck.down)}</span>
-          <span key={no?.n ?? 0} data-words="least" style={no === null || fight ? undefined : { animation: "pg-no .35s" }}>
+          <span key={no?.n ?? 0} data-words="least" style={no === null ? undefined : { animation: "pg-no .35s" }}>
             {DECK_WORDS.needs(o.run.act, deck.least, spare)}
           </span>
           <span style={{ flex: 1 }} />
@@ -385,7 +383,7 @@ function Rows(props: Page) {
 }
 
 /** Home lies in lighter water than the deep they go down to. */
-const GROUND: Readonly<Record<Row, string>> = { home: "color-mix(in srgb, var(--ink), var(--game-sky) 34%)", down: "color-mix(in srgb, var(--ink), black 30%)" };
+export const GROUND: Readonly<Record<Row, string>> = { home: "color-mix(in srgb, var(--ink), var(--game-sky) 34%)", down: "color-mix(in srgb, var(--ink), black 30%)" };
 
 const faceFor = (cards: readonly Entry[], uid: number) => {
   const c = cards.find((x) => x.uid === uid);
@@ -450,8 +448,8 @@ function Mine(props: {
 }
 
 /** Her plain sources, one mark each in the order of the colours: one that comes in as the deck changes is seen to come. */
-function Sources(props: { readonly plain: readonly { readonly uid: number; readonly card: string | undefined }[]; readonly line: string; readonly phone: boolean }) {
-  const tip = useTip({ title: props.line, line: "They follow your deck." });
+export function Sources(props: { readonly plain: readonly { readonly uid: number; readonly card: string | undefined }[]; readonly line: string; readonly why?: string; readonly phone: boolean }) {
+  const tip = useTip({ title: props.line, line: props.why ?? "They follow your deck." });
   const opened = useRef(true);
   useEffect(() => void (opened.current = false), []);
   const size = props.phone ? 16 : 20;

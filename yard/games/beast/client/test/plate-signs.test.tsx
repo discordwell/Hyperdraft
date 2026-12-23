@@ -42,7 +42,7 @@ const family = (id: FamilyMark["id"], n: number): FamilyMark => ({ id, name: id,
 /** The Doorman late in his fight: his keys and doors, what his bag check and two bursts gave him, and three marks of the player's cards. */
 function lateDoorman() {
   const { enemy, thing } = alone(doorman);
-  const mark = (id: keyof typeof MARK_GLYPH, n: number | null) => ({ id, name: id, n, tip: `${id} says this.` });
+  const mark = (id: keyof typeof MARK_GLYPH, n: number) => ({ id, name: id, n, tip: `${id} says this.` });
   const x: CageThing = { ...thing!, out: 2, marks: [mark("doors", 2), mark("keys", 3), mark("spooked", 2)], family: [family("creeped", 2), family("jittery", 3)] };
   return { thing: x, enemy: { ...enemy, statuses: { ...enemy.statuses, [BAG]: 4, [CORNERED]: 2 } } };
 }
@@ -127,9 +127,10 @@ describe("a thing's plate", () => {
     const own = lineChips(thing, enemy, client.words.block, null, null).filter((c) => ownSign(c.key));
     const { folded } = foldSigns(plateUp(null, "1", own, false), own);
     const rows = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(FoldedRows, { signs: folded }))).split("data-folded-row=").slice(1);
-    // Cornered says what it does, not only that the thing got out.
+    // Cornered says what it does to him now (he got out twice), not that he got out, and short: at four lines on the phone
+    // its list lay over the hand.
     const hard = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(FoldedRows, { signs: own.filter((c) => c.key === `status-${CORNERED}`) })));
-    expect(hard).toContain("hits lands half again as hard");
+    expect(hard).toContain("Each of his hits lands twice as hard until he is caged.");
     expect(rows.map((r) => /^"([^"]+)"/.exec(r)![1])).toEqual(["mark-creeped", "mark-jittery", "mark-spooked", "mark-doors"]);
     for (const [i, c] of folded.entries()) {
       expect(rows[i]).toContain("<svg");
@@ -163,7 +164,8 @@ describe("a thing's hover", () => {
     const [first] = doorman.traits!;
     expect(says.startsWith(`${first!.name}: `)).toBe(true);
     expect(says).toContain(`Fright ${thing!.fright} of ${thing!.nerve}`);
-    expect(says).toMatch(/Next: [^.]+, then [^.]+, then [^.]+\.$/);
+    // His other rule follows where the lines still hold it.
+    expect(says).toMatch(/Next: [^.]+, then [^.]+, then [^.]+\.(?: |$)/);
     // A move that is hidden is hidden here too.
     expect(hoverSays({ enemy: doorman.id as string, stands: "", asks: false, next: { ...enemy, intentHidden: true } })).not.toContain("Next: ");
   });

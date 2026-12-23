@@ -26,7 +26,7 @@ function dice(seed: number): (n: number) => number {
   };
 }
 
-/** The step's fall events in order, as `ahead` tells them, short of the next turn and of a won fight's close (its deeds); and how many came before the first unseen card. */
+/** The step's fall events in order, as `ahead` tells them, short of the next turn and of a won fight's close (its deeds, and what a card then keeps for the run); and how many came before the first unseen card. */
 function happened(events: readonly LogEntry[]): { readonly told: readonly Told[]; readonly from: number | null } {
   const told: Told[] = [];
   let from: number | null = null;
@@ -37,7 +37,10 @@ function happened(events: readonly LogEntry[]): { readonly told: readonly Told[]
       if ("children" in x) walk(x.children);
       else if (x.e === "turnStarted") over = true;
       else if (x.e === "cardMoved" && x.from === "unseen") from ??= told.length;
-      else if (x.e === "mech" && x.by === FALL && x.ev !== FALL_EV.deed) told.push({ ...(x.about?.own as unknown as ToldOf), ev: x.ev as Told["ev"], n: x.n });
+      else if (x.e === "mech" && x.by === FALL && x.ev !== FALL_EV.deed) {
+        const own = x.about?.own as unknown as ToldOf;
+        if (own.gives !== "run") told.push({ ...own, ev: x.ev as Told["ev"], n: x.n });
+      }
     }
   };
   walk(events);
@@ -81,7 +84,8 @@ function playOne(seed: number, on: (a: Action, said: Ahead<GameState>, did: read
     expect(said, pick.key).not.toBeNull();
     const did = happened(r.events);
     const until = said!.unknown.from;
-    expect(until === null, `${pick.key}: a draw`).toBe(did.from === null);
+    // A strike in the dark is not foretold, and nor is the card that comes of whom it sinks.
+    if (said!.blind.length === 0) expect(until === null, `${pick.key}: a draw`).toBe(did.from === null);
     if (said!.blind.length === 0) expect(plain(said!.told.slice(0, until ?? undefined)), pick.key).toEqual(plain(did.told.slice(0, did.from ?? undefined)));
     if (until === null && pick.action.t !== "endTurn" && r.state.screen.screen === "encounter") expect(fightAt(game, said!.after), pick.key).toEqual(fightAt(game, r.state));
     // What says nothing does nothing. Regression (four who played the rares by hand, 2026-12-22): One Body, and others.
