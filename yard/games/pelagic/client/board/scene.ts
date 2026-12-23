@@ -2394,7 +2394,9 @@ export class Scene {
     const stay = Math.max(0, loose.length - claims.length);
     const pull = hand !== null && this.may(hand.id, { kind: "e" }) ? hand : null;
     this.mood.heap = stay;
-    const atMouth = (e: Actor): Pt => (e.side === "hers" ? { x: e.x + e.f * e.w * 0.4 * Math.cos(e.rot), y: e.y + e.f * e.w * 0.4 * Math.sin(e.rot) } : e.id === b.hunter?.fig ? { x: e.x + e.f * e.w * 0.45, y: e.y + e.h * 0.2 } : this.mouth(e));
+    // A squid holds its food in its arms, out before its eyes: two pearls on the head of one that hung there were its eyes (2026-12-23).
+    const armed = (e: Actor): boolean => e.id !== b.hunter?.fig && /squid/.test(e.art);
+    const atMouth = (e: Actor): Pt => (e.side === "hers" || armed(e) ? { x: e.x + e.f * e.w * 0.4 * Math.cos(e.rot), y: e.y + e.f * e.w * 0.4 * Math.sin(e.rot) } : e.id === b.hunter?.fig ? { x: e.x + e.f * e.w * 0.45, y: e.y + e.h * 0.2 } : this.mouth(e));
     for (const p of this.pearls) if (p.by !== null && !p.gone) {
       const e = this.actor(p.by);
       if (e === undefined) continue;
