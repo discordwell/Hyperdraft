@@ -1007,7 +1007,7 @@ let opening: readonly Animation[] = [];
  * The chart opens over the land from the page's foot, its edge under the train that rolls up to her strip; what stands on
  * it does not move. A phone's chart has no strip, so the land stands under it until it is covered (scene.tsx `stageScene`).
  */
-export function useOpens(chart: RefObject<HTMLElement | null>, m: Model): void {
+export function useOpens(chart: RefObject<HTMLElement | null>, m: Model, has: "strip" | "no strip"): void {
   const { send } = useStore();
   useLayoutEffect(() => {
     const el = chart.current;
@@ -1020,10 +1020,10 @@ export function useOpens(chart: RefObject<HTMLElement | null>, m: Model): void {
     };
     if (el === null || pace === 0 || m.before === undefined || !UNDER_CHART.has(m.before.inner.screen.view) || m.before === pageObs(m)) return void (goes(), covered());
     // It waits for the page that stands still first, and the land under both till it is up over most of what the shed's
-    // arches show of it. Regression (a film, 2026-12-23): the land changed at the press, behind a page at rest.
+    // arches show of it, on a phone over all. Regression (a film, 2026-12-23): the land changed at the press, behind a page at rest.
     const stays = staysFor(m.before, pageObs(m)!) * pace;
     const opens = el.animate([{ clipPath: "inset(100% -200px 0 -200px)" }, { clipPath: "inset(0 -200px 0 -200px)" }], { duration: GOES.opens * pace, delay: stays, easing: "cubic-bezier(.45, 0, .25, 1)", fill: "backwards" });
-    const stands = el.animate([], { duration: stays + 0.35 * GOES.opens * pace });
+    const stands = el.animate([], { duration: stays + (has === "strip" ? 0.35 : 1) * GOES.opens * pace });
     opening = [opens, stands];
     stands.onfinish = goes;
     opens.onfinish = covered;
