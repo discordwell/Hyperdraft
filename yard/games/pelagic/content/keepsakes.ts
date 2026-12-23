@@ -93,7 +93,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "rusty-bell": keepsake("Rusty Bell", "common", "The first time a follower sinks each turn, the hunter takes 2.", "sinks yours once: hit(hunter,2)"),
   "whale-rib": waits("home", keepsake("Whale Rib", "uncommon", "Each fight starts with the dearest follower you left at home in your hand, and the next dearest in your spent pile.", "fight: fromhome(1,1)")),
   "rib-cage": keepsake("Rib Cage", "uncommon", "On your fourth turn of each fight, the dearest follower in your spent pile joins. Any that joins from there is Quick and has grown 2.", "starts if turn==4: raiseup(it)", "static fromspent: 2"),
-  "bit-of-amber": keepsake("Bit of Amber", "uncommon", "Once a fight, as your turn starts, the biggest follower to sink last round joins again.", "starts oncefight: amber()"),
+  "bit-of-amber": keepsake("Bit of Amber", "uncommon", "Once a fight, as your turn starts, the biggest of your follower cards to sink last round joins again.", "starts oncefight: amber()"),
   "grave-goods": keepsake("Grave Goods", "rare", "When four followers have sunk in a fight, you have one more mana each turn for that fight.", "sinks yours if n==4: stone(1)"),
 
   // ---- spines ----------------------------------------------------------------------------------------------------

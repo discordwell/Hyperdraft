@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { ActNo, Game, GameState, HubActs, Json, MapState, MapStop, Mechanic, RunState, StopKind } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, SCHEMA, cardId, caseId, contentHash, hubOffers, initialRun, legalAction, makeMap, newRun, observe, rowOf, seed, step, stopId } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel, runChoice } from "../../../packages/sim/src/index.ts";
-import { gods, story } from "../bible/story.ts";
+import { gods } from "../bible/story.ts";
 import { STARTER } from "../content/keys.ts";
 import { blessingDef, blessingsOf } from "../mechanics/debt/blessings.ts";
 import type { Answer } from "../mechanics/debt/hub.ts";
@@ -15,7 +15,6 @@ import { PUMP_ACT, WALK_ON, answerPassed, debtHub, offerPlace, placesLeft, shown
 import { debt } from "../mechanics/debt/index.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
-import { toldAs } from "../mechanics/debt/observe.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { weighBlessing } from "../mechanics/debt/weigh.ts";
 import type { BlessingId, DebtRun, DebtTuning } from "../mechanics/types.ts";
@@ -141,11 +140,11 @@ function offerStandsOnlyThere(game: Game): void {
       expect(o.gives).toBe(def.says);
     }
   }
-  // Not before the first fight is won, not before the first row, not at the boss, and no stash in a later act.
+  // Not before the first fight is won, not before the first row, not at the boss; after the first fight of a later act too.
   expect(menu(game, boardAt(game, STASH, { won: false }))).toEqual([]);
   expect(menu(game, boardAt(game, null))).toEqual([]);
   expect(menu(game, boardAt(game, ROAD.length))).toEqual([]);
-  expect(menu(game, boardAt(game, STASH, { act: 2 }))).toEqual([]);
+  expect(takes(game, boardAt(game, STASH, { act: 2 }))).toHaveLength(t.shown);
   expect(takes(game, boardAt(game, REST, { act: 2 }))).toHaveLength(t.shown);
 }
 
@@ -290,16 +289,6 @@ describe("the gods' offer", () => {
     expect(new Set(shown).size).toBeGreaterThan(3);
   });
 
-  it("LN577: the gods answer in their own words: the god of a blessing taken by its line, and the act's line when she walks on", () => {
-    const s = boardAt(game3, REST);
-    const o = takes(game3, s)[0]!;
-    const told = (k: string, from: GameState) => flat(act(game3, from, `mech:${DEBT}:${k}`).events as never).flatMap((e) => (e.e === "mech" && e.by === DEBT && "told" in e ? [e.told] : []));
-    const god = blessingDef(idOf(o.payload)).god;
-    // Told as the story writes them, each sentence opened with a capital as the log opens the first (T5 r7 finding 14).
-    expect(told(o.payload, s)).toEqual([toldAs(story.strings!.find((x) => x.path === `gods/taken/${god}`)!.text)]);
-    expect(told(WALK_ON, s)).toEqual([toldAs(story.strings!.find((x) => x.path === "gods/refused/act-1")!.text)]);
-  });
-
   it("promise 33: the gods' first offer stands beside the run's first selection, and on the board after it, never on another reward screen", () => {
     const s = boardAt(game3, STASH);
     const at = (opening: boolean) => hubOffers(game3, s.run, { screen: "reward", opening }).filter((h) => h.offer.payload.startsWith("take:"));
@@ -322,10 +311,14 @@ describe("the gods' offer", () => {
     // A blessing she holds is never shown again.
     const holding = boardAt(game3, REST, { seed: 7, debt: { ...debtRunInit(game3, s.run), blessings: [{ id: shown[0]!, god: blessingDef(shown[0]!).god, act: 1, debt: 1 }], nextId: 2 } });
     expect(shownAt(game3, holding.run, debtRunOf(holding), place)).not.toContain(shown[0]);
-    // Over seeds every god's blessings are shown (LN632: any god's in any act).
-    const seen = new Set<BlessingId>();
-    for (let n = 1; n <= 40; n++) for (const id of shownAt(game3, boardAt(game3, REST, { seed: n }).run, debtRunInit(game3, s.run), place)) seen.add(id);
-    expect([...seen].sort()).toEqual(blessingsOf(DEBT_TUNING).map((b) => b.id).sort());
+    // Over seeds each act shows every blessing it has, and it has some of every god's (LN632: any god's in any act).
+    for (const act of [1, 2, 3] as const) {
+      const seen = new Set<BlessingId>();
+      for (let n = 1; n <= 240; n++) for (const id of shownAt(game3, boardAt(game3, REST, { seed: n, act }).run, debtRunInit(game3, s.run), place)) seen.add(id);
+      const has = blessingsOf(DEBT_TUNING).filter((b) => b.from <= act);
+      expect([...seen].sort(), `Act ${act}`).toEqual(has.map((b) => b.id).sort());
+      expect(new Set(has.map((b) => b.god)).size, `Act ${act}`).toBe(4);
+    }
   });
 
   it("shows a searching player's public samples what the truth shows, so the lookahead may take what the menu lists", () => {

@@ -64,6 +64,12 @@ describe("a source laid again", () => {
 });
 
 describe("mana off a card", () => {
+  // Regression (run 5203, played by hand, 2026-12-23): a Nautilus that had just risen cost 2, and the Pen, which asks for one that costs 2 or less, left it in the hand.
+  it("counts for a keepsake that asks what a card costs", () => {
+    const w = at({ floor: ["nautilus"], hand: ["scraps"], keepsakes: ["squid-pen"] }).rise("nautilus");
+    expect(cost(w, "nautilus")).toBe(2);
+    expect(w.ink("scraps:g").floor).toEqual(["nautilus 2/3"]);
+  });
   it("that is for one turn is gone after it", () => {
     const w = at({ floor: ["octopus-squid+"], kin: ["kin-squid-1"], deck: SAFE }).end([["octopus-squid+", "g>kin-squid-1"]]);
     const next = cost(w, "octopus-squid");

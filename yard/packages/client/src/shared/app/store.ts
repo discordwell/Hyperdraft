@@ -6,7 +6,7 @@
 
 import type { Action, ActNo, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, DealId, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
 import { dealNamed, defaultTuning, knownVariant, parseSpendPayload, statusTableOf, tuningOf } from "@yard/core";
-import type { JournalEntry } from "../session/journal.ts";
+import { toldDayOff, type JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { Committed, Session } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.ts";
@@ -1213,12 +1213,14 @@ export class Store {
 
   /**
    * A new day, `obs` the run on its board: what was done is told first where it tells a scene (§1.1; a day off's is its
-   * picture with no words, W4), then the walk home to the office after a case.
+   * picture with no words, W4), then the walk home to the office after a case. A case with nothing to tell or to show goes
+   * straight to the walk.
    */
   private comeHome(obs: Observation): void {
     this.presentedScreen = "board";
     this.shownObs = obs;
-    this.hub = this.session?.told()?.scene != null ? { at: "close" } : { at: "office" };
+    const s = this.session;
+    this.hub = s === null || s.told()?.scene == null ? { at: "office" } : toldDayOff(s.journal) || s.closeSays() ? { at: "close" } : { at: "walk" };
     this.page = 0;
   }
 

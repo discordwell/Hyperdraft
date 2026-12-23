@@ -30,7 +30,7 @@ export const freeClinic: Fight = {
     id: CASE, name: "The League's Free Clinic", act: 3, tier: "normal", street: false,
     mech: says(`She takes ${MOST} pints of you, no more: ${PINT} health puts 1 on a step, then ${PINT + MORE}, then ${PINT + 2 * MORE}.`, `${MOST} pints, 1 symbol each`, { health: { price: PINT, rises: MORE, most: MOST } }),
     place: { plate: "bg/case/the_leagues_free_clinic", mirror: false, ways: [] },
-    opening: { who: { by: "person", person: MARROW }, says: "It's only a pint, Mr. Sloane. You'll never miss it." },
+    opening: null,
     people: [{ who: MARROW, at: { x: 0.45, lift: 0.04 } }],
     enemies: [slot(ORDERLY), slot(ORDERLY)],
     waves: [wave([slot(ORDERLY), slot(ORDERLY)], 4)],
@@ -49,7 +49,7 @@ export const freeClinic: Fight = {
   leads: [
     {
       def: { id: leadId("a3_70_the_free_clinic"), act: 3, kind: "pool", title: "The League's Free Clinic", lifespan: 3, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "They gave my boy a dollar and a biscuit for a pint. He went back Tuesday. He went back Wednesday.",
+      says: "The League pays my boy a dollar a pint for his blood. He's been back twice.",
       by: "bust/landlady",
       story: { channel: "door", circles: ["flats", "house"] },
     },
@@ -57,8 +57,7 @@ export const freeClinic: Fight = {
   spot: { district: "narrows", spot: [0.5, 0.78] },
   story: {
     speaker: "bust/landlady", knows: ["flats", "house"],
-    cracked: ["He's home. He eats like two of him."],
-    passed: ["He's home. He says they had his name on nine jars."],
+    cracked: [],
     hands: {},
   },
 };

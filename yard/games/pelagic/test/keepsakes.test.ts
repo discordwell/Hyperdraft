@@ -163,7 +163,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ spent: ["rockfish", "wreckfish", "nip"] }, (w) => { w.end(); expect(w.floor).toEqual([]); w.end().end([["wreckfish", "s"]]); }, { floor: ["wreckfish 6/6"], dealt: 6 }],
     [{ hand: ["boil-up"], spent: ["vent-shrimp"] }, (w) => w.cast("boil-up").end([["vent-shrimp", "s"]]), { dealt: 6 + 3 }],
   ],
-  // Once a fight, as your turn starts, the biggest follower to sink last round joins again.
+  // Once a fight, as your turn starts, the biggest of your follower cards to sink last round joins again.
   "bit-of-amber": [
     [{ floor: ["goatfish"] }, (w) => w.end([["goatfish", "g>h"]]), { floor: ["goatfish 1/2"] }],
     [{ floor: ["wreckfish", "goatfish"], hand: ["let-go", "let-go"] }, (w) => w.cast("let-go", { name: ["goatfish"] }).cast("let-go", { name: ["wreckfish"] }).end(), { floor: ["wreckfish 4/4"] }],

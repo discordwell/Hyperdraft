@@ -7,14 +7,14 @@ import { CARDS } from "../content/cards.ts";
 import { EVENTS } from "../content/events.ts";
 import { tongue } from "../content/game.ts";
 import { ACT_NAMES, ARTIFACT_NAMES, EVENT_NAMES, NAMES, ODD_NAMES, STOP_NAMES } from "../content/names.ts";
-import { NUMBERS } from "../content/numbers.ts";
-import { ODD } from "../content/shop.ts";
+import { MAP, NUMBERS, PAYS } from "../content/numbers.ts";
+import { ODD, SHOP } from "../content/shop.ts";
 import { BAR_WORDS, BEGIN_WORDS, BUTTONS, CARD_WORDS, CHART_WORDS, EVENT_WORDS, TERM_WORDS, TITLE_WORDS, UNDO_WORDS } from "../content/words.ts";
-import { ON_ANY_PATH, ROWS } from "../rules/chart.ts";
-import type { Artifact, Card, Happening, Rank, StopKind, Use } from "../rules/types.ts";
+import type { Artifact, Card, Happening, Rank, Use } from "../../../packages/run/src/types.ts";
 import type { AskPage, CompiledTerms, GameTerm, Question } from "../../../packages/wiki/src/registry.ts";
 import { compileTerms, questionLine, termsUsed } from "../../../packages/wiki/src/registry.ts";
 import { PAGE_NAMES, PARTS, QUESTIONS, SAYS } from "./words.ts";
+import type { StopKind } from "../content/types.ts";
 
 export type Shelf = "words" | "stops" | "souvenirs" | "cards";
 
@@ -47,34 +47,38 @@ const roads = (acts: readonly number[] | undefined): string | null => (acts === 
 
 type Word = { readonly id: string; readonly title: string; /** How a sentence says it; none, and no sentence leads to it. */ readonly forms?: readonly string[]; readonly part: string; readonly lines: readonly string[]; readonly see?: readonly string[]; /** Only a stop met after another leads to it. */ readonly again?: boolean };
 
-const { start, rules, gold, uncommon, rare, price, shelf, dock, unknown } = NUMBERS;
+const { health, rules } = NUMBERS;
+const { offers, prizes, rest, unknown } = PAYS;
+const purse = PAYS.gold.start;
+const gold: Readonly<Record<Rank, readonly [number, number]>> = PAYS.gold.won;
+const { price, shelf, removal } = SHOP;
 const pays = (rank: Rank): string => CHART_WORDS.pays([CHART_WORDS.gold(...gold[rank]), CHART_WORDS.cards(rules.offer), ...(rank === "fight" ? [] : [CHART_WORDS.artifact])]);
-const sum = (k: Partial<typeof shelf>): number => Object.values(k).reduce((a, b) => a + b, 0);
-const kindsMet = ON_ANY_PATH.flatMap(({ kinds, least, most }) => (kinds.length > 1 || kinds[0] !== "hard" ? [{ name: (most === 1 ? STOP_NAMES[kinds[0] as StopKind] : `${STOP_NAMES[kinds[0] as StopKind]}s`).toLowerCase().replace("roadsides", "roadside stops"), least, most }] : []));
+const cardsSold = shelf.common + shelf.uncommon + shelf.rare + shelf.build.n;
+const kindsMet = MAP.promises.flatMap(({ kinds, least, most }) => (kinds.length > 1 || kinds[0] !== "hard" ? [{ name: (most === 1 ? STOP_NAMES[kinds[0] as StopKind] : `${STOP_NAMES[kinds[0] as StopKind]}s`).toLowerCase().replace("roadsides", "roadside stops"), least, most }] : []));
 const bound = Object.keys(cards).filter((id) => cards[id]?.bound === true);
 const tickets = Object.keys(cards).filter((id) => cards[id]?.rarity === "curse");
 const beginning = (how: string): string => `t:begin-${how.toLowerCase()}`;
 
 /** What the handbook adds to a word the game explains itself. */
 const MORE: Readonly<Partial<Record<keyof typeof TERM_WORDS, readonly string[]>>> = {
-  hull: [SAYS.begin(start.hull, start.gold), SAYS.crew(rules.crew), SAYS.between(NUMBERS.mend.hard, NUMBERS.mend.regular)],
-  upgrade: [SAYS.tuned(NUMBERS.upgraded.flatMap((share, i) => (share > 0 ? [[ACT_NAMES[i] as string, share] as const] : [])))],
-  "hard-fight": [pays("hard"), SAYS.rarer(rare.hard), SAYS.instead(NUMBERS.noArtifact)],
-  dock: [...dock.map((b) => tongue.words(b.does)), SAYS.one],
+  hull: [SAYS.begin(health, purse), SAYS.crew(rules.mends), SAYS.between(NUMBERS.mend.hard, NUMBERS.mend.regular)],
+  upgrade: [SAYS.tuned(offers.upgraded.flatMap((share, i) => (share > 0 ? [[ACT_NAMES[i] as string, share] as const] : [])))],
+  "hard-fight": [pays("hard"), SAYS.rarer(offers.rare.hard), SAYS.instead(prizes.instead[0].n)],
+  dock: [...rest.map((b) => tongue.words(b.does)), SAYS.one],
 };
 
 const WORDS: readonly Word[] = [
-  { id: "coins", title: BAR_WORDS.gold.title, forms: ["coins?"], part: PARTS.run, lines: [BAR_WORDS.gold.line, SAYS.begin(start.hull, start.gold), ...(["fight", "hard", "boss"] as const).map((r) => `${STOP_NAMES[r]}: ${CHART_WORDS.gold(...gold[r])}.`)] },
-  { id: "max-hull", title: PAGE_NAMES.hullMax, forms: ["max hull"], part: PARTS.run, lines: [SAYS.most, SAYS.begin(start.hull, start.gold)] },
+  { id: "coins", title: BAR_WORDS.gold.title, forms: ["coins?"], part: PARTS.run, lines: [BAR_WORDS.gold.line, SAYS.begin(health, purse), ...(["fight", "hard", "boss"] as const).map((r) => `${STOP_NAMES[r]}: ${CHART_WORDS.gold(...gold[r])}.`)] },
+  { id: "max-hull", title: PAGE_NAMES.hullMax, forms: ["max hull"], part: PARTS.run, lines: [SAYS.most, SAYS.begin(health, purse)] },
   { id: "souvenir", title: BAR_WORDS.artifacts.title, forms: ["souvenirs?"], part: PARTS.run, lines: [SAYS.kept, SAYS.tiers.opening, SAYS.tiers.plain(price.artifact), SAYS.tiers.boss] },
   { id: "ticket", title: PARTS.builds.curse, part: PARTS.run, lines: [SAYS.tickets, SAYS.bound(bound.map((id) => tongue.name(id)))], see: tickets.map((id) => `c:${id}`) },
-  { id: "throw-out", title: PAGE_NAMES.out, forms: ["throw(?:ing)? out"], part: PARTS.run, lines: [SAYS.out, SAYS.removal(price.removal, price.removalMore), SAYS.bound(bound.map((id) => tongue.name(id)))] },
+  { id: "throw-out", title: PAGE_NAMES.out, forms: ["throw(?:ing)? out"], part: PARTS.run, lines: [SAYS.out, SAYS.removal(removal.price, removal.more), SAYS.bound(bound.map((id) => tongue.name(id)))] },
   { id: "difficulty", title: PAGE_NAMES.difficulty, part: PARTS.run, lines: [...[TITLE_WORDS.regular, TITLE_WORDS.hard].map((t) => `${t.title}: ${t.line}`), SAYS.softer(NUMBERS.foeHits.regular)] },
   { id: "undo", title: UNDO_WORDS.can.title, part: PARTS.run, lines: [UNDO_WORDS.can.line, SAYS.undo] },
-  { id: "map", title: BAR_WORDS.chart.title, part: PARTS.stops, lines: [BAR_WORDS.chart.line, SAYS.roads(ACT_NAMES), SAYS.rows(ROWS), SAYS.meets(kindsMet)] },
-  { id: "fight", title: STOP_NAMES.fight, part: PARTS.stops, lines: [CHART_WORDS.kinds.fight, pays("fight"), SAYS.rarity(uncommon.fight, rare.start, rare.climb), SAYS.fresh, SAYS.crew(rules.crew)] },
-  { id: "gas-station", title: STOP_NAMES.shop, forms: ["gas stations?"], part: PARTS.stops, lines: [CHART_WORDS.kinds.shop, SAYS.shelf(sum(shelf) - shelf.artifacts - shelf.odd, shelf.artifacts, shelf.odd), SAYS.prices(price.card.common, price.card.uncommon, price.card.rare, price.artifact, price.vary), SAYS.removal(price.removal, price.removalMore), ...Object.entries(ODD).map(([id, o]) => SAYS.odd(ODD_NAMES[id as keyof typeof ODD], tongue.words(o.does), o.price))] },
-  { id: "gift-shop", title: STOP_NAMES.find, forms: ["gift shops?"], part: PARTS.stops, lines: [CHART_WORDS.kinds.find, SAYS.instead(NUMBERS.noArtifact)] },
+  { id: "map", title: BAR_WORDS.chart.title, part: PARTS.stops, lines: [BAR_WORDS.chart.line, SAYS.roads(ACT_NAMES), SAYS.rows(MAP.rows), SAYS.meets(kindsMet)] },
+  { id: "fight", title: STOP_NAMES.fight, part: PARTS.stops, lines: [CHART_WORDS.kinds.fight, pays("fight"), SAYS.rarity(offers.uncommon.fight, offers.rare.start, offers.rare.climb), SAYS.fresh, SAYS.crew(rules.mends)] },
+  { id: "gas-station", title: STOP_NAMES.shop, forms: ["gas stations?"], part: PARTS.stops, lines: [CHART_WORDS.kinds.shop, SAYS.shelf(cardsSold, shelf.artifacts, shelf.odd), SAYS.prices(price.card.common, price.card.uncommon, price.card.rare, price.artifact, price.vary), SAYS.removal(removal.price, removal.more), ...Object.entries(ODD).map(([id, o]) => SAYS.odd(ODD_NAMES[id as keyof typeof ODD], tongue.words(o.does), o.price))] },
+  { id: "gift-shop", title: STOP_NAMES.find, forms: ["gift shops?"], part: PARTS.stops, lines: [CHART_WORDS.kinds.find, SAYS.instead(prizes.instead[0].n)] },
   { id: "roadside", title: STOP_NAMES.unknown, forms: ["roadside"], part: PARTS.stops, lines: [CHART_WORDS.kinds.unknown, SAYS.choices, SAYS.odds((["event", "fight", "shop", "find"] as const).map((k) => [SAYS.oddsOf[k], unknown[k]])), SAYS.promised] },
   { id: "boss", title: STOP_NAMES.boss, part: PARTS.stops, lines: [CHART_WORDS.kinds.boss, CHART_WORDS.pays([CHART_WORDS.gold(...gold.boss)]), SAYS.end(rules.offer), SAYS.last(ACT_NAMES.at(-1) as string)] },
 ];
@@ -99,7 +103,7 @@ const COMMON = 12;
 const usesOf = (id: string): readonly Use[] => {
   if (id in cards) return tongue.face(id, 0).does;
   const a = souvenirs[id];
-  return [...(a?.always ?? []), ...(a?.when ?? []).flatMap((h) => h.does), ...(a?.dock ?? []).flatMap((b) => b.does)];
+  return [...(a?.always ?? []), ...(a?.when ?? []).flatMap((h) => h.does), ...(a?.rest ?? []).flatMap((b) => b.does)];
 };
 const TAGS = Object.keys(NAMES).map((id) => ({ id, makes: tongue.makes(usesOf(id)), reads: tongue.reads(usesOf(id)) }));
 const ref = (id: string): string => (id in cards ? `c:${id}` : `r:${id}`);

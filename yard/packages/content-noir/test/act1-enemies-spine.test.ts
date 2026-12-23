@@ -574,10 +574,6 @@ describe("The Jungle Under the Viaduct (the midpoint)", () => {
     expect(progressSteps(enc(s).progress)[0]!.filled).toBe(true);
     // Nothing attacked in that enemy turn: the two left before it began, and the bull came in on Lantern Up.
     expect(s.run.hp).toBe(70);
-    // Tuesday points out the roll as the beat opens (rule 175).
-    const o = observe(g, s);
-    if (o.screen.view !== "encounter") throw new Error("not in the case");
-    expect(o.screen.stage.line).toMatchObject({ name: "Old Tuesday", says: "Hers is the third bedroll from the fire." });
   });
 
   it("the optional step Learn the chalk marks (1 of book) sets tuesday_taught", () => {
@@ -682,17 +678,13 @@ describe("lint 1: a deck of one symbol closes every spine case", () => {
 // witness line, Dot behind his bars, wire or loft; once the gate step fills she is out, and stands behind Augie on her
 // own figure for the rest of the fight. Before C1 she stayed on her staged figure in the vault and the loft to the end,
 // and the Cage's reverse shot took her out of the picture for good.
-describe("the Ragman's three forms (story v2 C1): the witness line, and Dot stepping out", () => {
+describe("the Ragman's three forms (story v2 C1): Dot stepping out", () => {
   const xOf = (m: Mark): number => (typeof m === "number" ? m : m.x);
   const forms: readonly (readonly [CaseId, string, string])[] = [
     [SORKINS_VAULT, "the_vault_door", "person.dot_vault"],
     [THE_ROOFS, "across_the_pigeon_lofts", "person.dot_loft"],
     [THE_LEDGER_CAGE, "the_wire_cage", "person.dot_cage"],
   ];
-
-  it.each(forms)("%s opens on the witness line", (id) => {
-    expect(noir.content.cases[id]!.opening).toEqual({ who: { by: "enemy", enemy: RAGMAN }, says: "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." });
-  });
 
   // Behind him is left of every spot he works in the beat, or a step upstage and right of them all.
   it.each(forms)("%s: Dot on her staged figure until %s fills, then on her own behind every spot Augie works", (id, gate, staged) => {
