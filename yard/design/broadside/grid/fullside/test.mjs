@@ -224,19 +224,17 @@ test("each of the road's sixteen more cards does what it says, and the drilled o
 test('each part on her deck gives what it says and takes what it says', () => {
   const with_ = (id, spec) => [[], [id]].map((parts) => board({ ...spec, parts: Array.from({ length: 5 }, (_, g) => parts.find((q) => rules.ROAD.seats[q] === g) ?? null) })), power = (s) => rules.see(s).me.power.port, lost = (s) => 12 - end(s).hull
   const toll = (f, more) => foe(1, 'toll', f, -4, 1, 0, more), shells = (...g) => Object.fromEntries(g.map((k) => [k, 'shell']))
-  for (const [id, gun] of [['battery', 1], ['mast', 2]]) { // on a loaded gun and on an open one, there and beside there
-    assert.deepEqual(with_(id, { port: { [gun]: 'shell' }, foes: [toll(3 - gun), ...far] }).map(lost), [1, 2]); assert.deepEqual(with_(id, { foes: [toll(3 - gun), ...far] }).map(lost), [2, 3]); assert.deepEqual(with_(id, { foes: [toll(-1), ...far] }).map(lost), [2, 2])
-  }
-  assert.deepEqual(with_('mast', { port: shells(1), foes: [foe(1, 'toll', 0, 4, 1, 5, { fighters: 1, flies: 'fighters' }), ...far] }).map(power), [1, 3]); assert.deepEqual(with_('mast', { port: shells(1), foes: far }).map(power), [1, 1])
+  // on a loaded gun and on an open one, there and beside there
+  assert.deepEqual([{ port: { 1: 'shell' }, foes: [toll(2), ...far] }, { foes: [toll(2), ...far] }, { foes: [toll(-1), ...far] }].map((spec) => with_('battery', spec).map(lost)), [[1, 2], [2, 3], [2, 2]])
+  assert.deepEqual(with_('mast', { port: shells(1), foes: [foe(1, 'toll', 0, 4, 1, 5, { fighters: 1, flies: 'fighters' }), ...far] }).map(power), [1, 4]); assert.deepEqual([shells(1), shells(1, 2, 3)].map((port) => with_('mast', { port, foes: far }).map(power)), [[1, 1], [3, 2]])
   assert.deepEqual(with_('ironbow', { foes: [foe(1, 'breaker', 4, 0, 5, 0, { hits: 1 }), foe(2, 'toll', 0, 4, 1), foe(3, 'toll', 0, -4, 1)] }).map((s) => end(s).pieces.some((p) => p.kind === 'breaker')), [true, false])
   assert.deepEqual(with_('ironbow', { foes: [foe(1, 'gunbarge', 5, 0, 8, 0), ...far.slice(1)] }).map(lost), [5, 6])
   assert.deepEqual([['pilot', 3], ['fireboat', 4]].map(([kind, needs]) => with_('ironbow', { foes: [foe(1, kind, 4, 0, needs, 9), foe(2, 'toll', 0, 4, 1)] }).map((s) => end(s).pieces.some((p) => p.kind === kind))), [[true, false], [true, true]])
-  assert.deepEqual(with_('doors', { port: { 3: 'shell' }, foes: [toll(0), ...far] }).map((s) => [lost(s), end(s).pieces.some((p) => p.kind === 'toll')]), [[1, true], [2, false]])
+  assert.deepEqual(with_('doors', { port: { 3: 'shell' }, foes: [toll(0), ...far] }).map((s) => [lost(s), end(s).pieces.some((p) => p.kind === 'toll')]), [[1, true], [1, false]]); assert.deepEqual(with_('doors', { foes: [toll(0), ...far] }).map(lost), [2, 3])
   assert.deepEqual(with_('gallery', { port: shells(1, 2, 3, 4, 5), foes: far }).map(power), [5, 9]); assert.deepEqual(with_('gallery', { port: shells(1, 2, 3, 4), foes: far }).map(power), [4, 8]); assert.deepEqual(with_('gallery', { port: shells(1, 2, 3), foes: far }).map(power), [3, 3]); assert.deepEqual(with_('gallery', { port: shells(1, 2), foes: far }).map(power), [2, 0])
   assert.deepEqual(with_('bench', { port: { 3: 'gap', 1: 'reckon' }, foes: [toll(0), foe(2, 'toll', 2, -4, 1, 1), ...far] }).map((s) => { const a = end(s), b = end(a); return [a.hand.some((c) => c.id === 'gap'), b.hand.some((c) => c.id === 'reckon') && b.out.length === 0] }), [[false, false], [true, true]]) // the first of each turn
   const starts = (...parts) => rules.start(3, 'three', 'hard', { deck: rules.DECKS.first, parts, lights: 12, of: 12 })
-  assert.deepEqual([starts().orders, starts('bench').orders, end(starts('bench')).orders], [3, 2, 3])
-  assert.deepEqual([starts(), starts('boatyard'), starts('deck')].map((s) => [s.hand.length, s.hand.filter((c) => c.own).length, end(s).hand.length]), [[5, 0, 5], [4, 0, 4], [5, 1, 5]])
+  assert.deepEqual([starts(), starts('boatyard'), starts('deck'), starts('bench')].map((s) => [s.hand.length, s.hand.filter((c) => c.own).length, end(s).hand.length]), [[5, 0, 5], [4, 0, 4], [5, 1, 5], [4, 0, 5]])
   assert.deepEqual(with_('boatyard', { hand: ['bombers'], foes: far }).map((s) => rules.step(s, 'card:x0:#8').state).map((s) => [s.orders, s.hand.length]), [[2, 0], [3, 1]])
   for (const id of [...Object.keys(rules.ROAD.parts), ...rules.ROAD.ways]) assert.ok(rules.ROAD.seats[id] >= 0 && WORDS.parts[id].text, id)
 })
