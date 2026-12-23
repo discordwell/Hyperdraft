@@ -227,6 +227,25 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
 }
 
 /**
+ * The names of a hand whose words are kept at `HAND_WORDS`: 18 on one line, then 16, then 16 on two. The shell has no title
+ * of two lines over 15 (its ui/card/name.ts): it cut every name too long for one ("Strawberry Squid"). Its steps, which it
+ * numbers on the title (`data-fit-name`), are drawn as these, the last at 14 for one long word in a full hand
+ * ("Bristlemouth"); goes when the shell has them.
+ */
+export function Names() {
+  const at = (...steps: readonly number[]): string => `:is([data-hand-card], [data-drag-ghost]) :is(${steps.map((n) => `[data-fit-name='${n}']`).join(", ")})`;
+  const beside = ":is([data-hand-card], [data-drag-ghost]) .card-bar:has([data-fit-name='3'], [data-fit-name='4'], [data-fit-name='5'])";
+  return (
+    <style>{`${at(1, 2, 3, 4, 5, 6, 7, 8)} { font-size: 16px; }
+${at(1, 3)} { letter-spacing: inherit !important; }
+${at(2, 4)} { letter-spacing: 0 !important; }
+${at(8)} { font-size: 14px; }
+${at(3, 4, 5, 6, 7, 8)} { white-space: normal !important; }
+${beside} { flex-wrap: nowrap !important; padding-right: 12px !important; }`}</style>
+  );
+}
+
+/**
  * Cards still to come, face down, one over another at the hand's end: nobody knows them. `x`: where the hand ends; `room`:
  * how wide they may lie; `going`: how many of them, the newest, are marked to go as the turn ends.
  */
