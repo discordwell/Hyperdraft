@@ -679,12 +679,24 @@ describe("redArm", () => {
 
 describe("crane", () => {
   const places = ["plain", "plain", "plain", "plain", "plain", "crane"];
-  it("holds one great hand, and is nothing to small ones", () => {
-    expect(begin({ places }).arms.length).toBe(5);
-    const s = begin({ places, deck: ["greatArm", "palm", "palm", "palm", "palm"] });
-    expect([s.arms.find((a) => a.card === "greatArm")?.at, s.arms.length, ask(s).taken()]).toEqual([5, 5, 4]);
-    const all = begin({ places, deck: Array.from({ length: 6 }, () => "greatArm") });
-    // One in the Crane, and two and two and one more in the five others.
-    expect(all.arms.length).toBe(4);
+  it("is a place like any other, where a hand acts twice each turn", () => {
+    expect(begin({ places, deck: Array.from({ length: 12 }, () => "palm") }).arms.length).toBe(6);
+    const o: Board = { hand: places.map(() => "palm"), places, foes: [POST], crates: 4 };
+    let s = press(board(o), "grab:a5:c3");
+    const thrown = press(s, "throw:c3:f1");
+    expect([thrown.foes[0]?.hull, allowed(thrown, "grab:a5:c2")]).toEqual([93, false]);
+    expect([allowed(s, "move:a5:c0"), allowed(press(s, "move:a5:c0"), "move:a5:c1")]).toEqual([true, false]);
+    // No other place does it.
+    expect(allowed(press(s, "grab:a0:c2"), "throw:c2:f1")).toBe(false);
+    // And again next turn.
+    s = press(end(s), "throw:c3:f1");
+    expect(allowed(s, "grab:a5:c2")).toBe(true);
+    expect(allowed(press(s, "grab:a5:c2"), "throw:c2:f1")).toBe(false);
+  });
+  it("draws a hand of two places, which takes only this one", () => {
+    const s = begin({ places, deck: ["greatArm", "palm", "palm", "palm", "palm", "palm"] });
+    expect([s.arms.find((a) => a.card === "greatArm")?.at, s.arms.length, ask(s).taken()]).toEqual([5, 6, 6]);
+    // One there, and two and two in the five others.
+    expect(begin({ places, deck: Array.from({ length: 6 }, () => "greatArm") }).arms.length).toBe(4);
   });
 });
