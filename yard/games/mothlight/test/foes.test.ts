@@ -76,7 +76,8 @@ const shown = (e: EnemyView): number => (e.intent?.parts ?? []).reduce((n, p) =>
 function end(state: GameState): GameState {
   const s = page(state);
   const next = play(state, "endTurn:");
-  expect(state.run.hp - next.run.hp, "what was shown").toBe(Math.max(0, s.enemies.reduce((n, e) => n + shown(e), 0) - s.block));
+  expect(s.incoming.afterBlock, "the plates and the sum").toBe(Math.max(0, s.enemies.reduce((n, e) => n + shown(e), 0) - s.block));
+  expect(state.run.hp - next.run.hp, "what was shown").toBe(s.incoming.lost);
   return next;
 }
 
@@ -318,7 +319,7 @@ describe("what your cards do to its blow", () => {
     expect(play(s, "play:1:e1").run.hp).toBe(s.run.hp - 9);
     expect(play(s, "play:1:e2").run.hp).toBe(s.run.hp);
     // What a habit does by itself as your turn starts draws no blood.
-    const chorus = fight("3_trench", ["chorus", ...FILL, ...FILL, ...FILL], { hp: 200 });
+    const chorus = fight("3_glass", ["chorus", ...FILL, ...FILL, ...FILL], { hp: 200 });
     const sung = end(play(chorus, "play:1"));
     expect(hps(sung)[0]).toBeLessThan(hps(chorus)[0]!);
   });
@@ -499,7 +500,7 @@ describe("what it takes from you", () => {
     it("then it falls, and who comes next has not moved", () => {
       const over = end(down());
       expect(names(over)).toEqual(["Black Urchin"]);
-      expect(over.run.hp).toBe(200 - shown(foes(down())[0]!));
+      expect(over.run.hp).toBe(200 - page(down()).incoming.lost!);
     });
 
     it("Bleeding ends it before its move", () => {
