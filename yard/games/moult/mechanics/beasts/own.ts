@@ -58,6 +58,8 @@ export type RuleOf<R> = {
   /** What a hit of hers comes to on it; what it adds to one. */
   readonly takes?: (a: At, r: R, n: number) => number;
   readonly more?: (a: At, r: R) => number;
+  /** What a hit of hers does there now in place of any harm, said on the card. */
+  readonly instead?: (a: At, r: R) => string | null;
   /** Whether she can hit it at all. */
   readonly open?: (a: At, r: R) => boolean;
   /** The cards she still holds stay in her hand as this turn ends. */

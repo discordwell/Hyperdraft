@@ -1,7 +1,7 @@
 // The words the foes are written in. A foe is its moves, the order they come in, the lunge it makes when it smells a
 // moult (mechanics/moult.ts), and the one rule it has of its own (mechanics/beasts.ts).
 
-import type { ActionDef, CaseDef, CaseTier, EnemyDef, Json, Op, PatternDef } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, CaseDef, CaseTier, EnemyDef, Json, Op, PatternDef, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { BeastData, Rule } from "../../mechanics/beasts.ts";
 import { BANG, FALL, PAST, does, traitsOf } from "../../mechanics/beasts.ts";
@@ -44,6 +44,16 @@ type Beast = {
   readonly acts?: EnemyDef["acts"];
 };
 
+/** What it does when it smells a moult, told of every beast that has a lunge. */
+function nose(b: Beast): TraitDef[] {
+  const op = b.lunge?.effect.find((o) => o.op === "attack");
+  if (b.lunge === undefined || op === undefined || op.op !== "attack") return [];
+  const times = typeof op.times === "number" && op.times > 1 ? (op.times === 2 ? ", twice" : `, ${op.times} times`) : "";
+  const more = b.grows?.["lunge"] !== undefined || b.rules?.some((r) => r.is === "waits" || r.is === "buries") === true;
+  const past = op.flags?.includes(PAST) === true ? ", past Shell" : "";
+  return [{ id: "smells_moult", name: "Smells a moult", says: `If you moult while it is not attacking, it drops that and comes for you: ${b.lunge.name}, ${op.amount}${more ? " or more" : ""}${times}${past}.` }];
+}
+
 /** A beast: its health is Hard's. */
 export function beast(id: string, name: string, b: Beast): EnemyDef {
   const order: Order = b.order ?? { cycle: b.moves.map((m) => m.id) };
@@ -53,7 +63,7 @@ export function beast(id: string, name: string, b: Beast): EnemyDef {
     then: { kind: "cycle", order: order.cycle.map((m) => actionId(m)) as unknown as Extract<PatternDef["then"], { kind: "cycle" }>["order"] },
     swaps: [],
   };
-  const rules = b.rules ?? [], traits = traitsOf(rules);
+  const rules = b.rules ?? [], traits = [...traitsOf(rules), ...nose(b)];
   const data: BeastData = { rules, grows: b.grows ?? {}, blind: b.blind ?? [] };
   return {
     id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: Math.round(b.hp * 0.85), hardBaseHp: b.hp, triggers: [], pattern,

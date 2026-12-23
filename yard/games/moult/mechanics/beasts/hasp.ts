@@ -23,6 +23,8 @@ export type HaspRule =
   | { readonly is: "walks"; readonly turns: number }
   | { readonly is: "sham"; readonly on: string; readonly n: number; readonly tells: number }
   | { readonly is: "broods"; readonly turns: number; readonly into: string; readonly count: number }
+  /** Just out of the egg: it gains nothing as a fight drags on. */
+  | { readonly is: "young" }
   | { readonly is: "bangs" }
   /** The suits from the front, and which of them this one has on. */
   | { readonly is: "queues"; readonly suits: readonly string[]; readonly at: number }
@@ -50,7 +52,7 @@ function found(a: At): void {
   mine.done = true;
   mine.in = first === null ? pick(es, "sham", [true, false]) : !first;
   s.beasts.sham ??= mine.in;
-  say(a, mine.in ? "sham" : "real", 1, mine.in ? "It rings like a tray. There is nothing in it." : "That claw is his own.");
+  say(a, mine.in ? "sham" : "real", 1, mine.in ? "It rings like a tray. There is nothing in it." : "That claw is real.");
 }
 
 /** What she reddens as this turn ends. */
@@ -59,7 +61,7 @@ const reddens = (a: At, r: { readonly per: number }): number => 1 + Math.floor(a
 export const HASP: Table<HaspRule> = {
   // n: turns he has sharpened.
   waits: {
-    words: { name: "Waits for you", says: (r) => `They leave you alone while you have Shell on, and sharpen. Go Soft and they all come. From turn ${r.until} they open you themselves.` },
+    words: { name: "Waits for you", says: (r) => `It leaves you alone while you have Shell on, and sharpens. Go Soft and it cuts. From turn ${r.until} it waits no more.` },
     live: true,
     put: (a, r) => (a.es.enc.turn + (yourTurn(a.es) ? 0 : 1) >= r.until ? "opens" : soft(a.es) ? (LUNGE as string) : null),
     size: (a, r, move, n) => (move === (LUNGE as string) ? n + r.n * a.mine.n : n),
@@ -67,10 +69,10 @@ export const HASP: Table<HaspRule> = {
       if (move === "sharpens") a.mine.n += 1;
       if (move === (LUNGE as string)) a.mine.n = 0;
     },
-    marks: (a, r) => (a.mine.n > 0 ? [{ id: "edge", name: "Sharpened", n: r.n * a.mine.n, says: `His next cut does ${r.n * a.mine.n} more.` }] : []),
+    marks: (a, r) => (a.mine.n > 0 ? [{ id: "edge", name: "Sharpened", n: r.n * a.mine.n, says: `Its next cut does ${r.n * a.mine.n} more.` }] : []),
     worth: (a, r) => -0.6 * r.n * a.mine.n,
   },
-  lays: { words: { name: "Feels for a way in", says: (r) => `If her drill finds less than ${r.shell} Shell, she leaves a Grub in your deck.` } },
+  lays: { words: { name: "Feels for a way in", says: (r) => `If its drill finds less than ${r.shell} Shell on you, it leaves a Grub in your deck.` } },
   // n: turns it still lies up full.
   gorges: {
     words: { name: "Flat until it drinks", says: (r) => `While it is flat, no hit does more than ${r.most} to it. Once it has drunk, every hit does double, for ${r.turns} turns.` },
@@ -84,10 +86,10 @@ export const HASP: Table<HaspRule> = {
     },
     // The bite that filled it is no turn of lying up.
     acted: (a) => void (a.mine.flat ? (a.mine.flat = false) : a.mine.n > 0 && (a.mine.n -= 1)),
-    marks: ({ mine }) => (mine.n > 0 ? [{ id: "full", name: "Full", n: mine.n, says: "Every hit on it does double." }] : [{ id: "flat", name: "Flat", says: "It has not drunk." }]),
+    marks: ({ mine }, r) => (mine.n > 0 ? [{ id: "full", name: "Full", n: mine.n, says: "Every hit on it does double." }] : [{ id: "flat", name: "Flat", says: `${r.most} a hit and no more.` }]),
     worth: (a) => 7 * a.mine.n,
   },
-  undoes: { words: { name: "Undoes your straps", says: (r) => `For each strap he undoes, your shell holds ${r.n} less until you moult.` } },
+  undoes: { words: { name: "Undoes your straps", says: (r) => `For each strap it undoes, your shell holds ${r.n} less until you moult.` } },
   glues: {
     words: { name: "Spits glue", says: () => "When it spits, the cards left in your hand are glued there until you moult." },
     keepsHand: (a, r) => shows(a.e) === r.on,
@@ -100,6 +102,7 @@ export const HASP: Table<HaspRule> = {
       a.mine.n += 1;
       if (a.mine.n % 2 === 0) say(a, "whirls", 1, "It spins, and you hit nothing.");
     },
+    instead: (a) => (a.mine.n % 2 === 1 ? "This hit will miss." : null),
     marks: ({ mine }) => [mine.n % 2 === 1 ? { id: "misses", name: "Next hit misses", says: "It is spinning." } : { id: "lands", name: "Next hit lands", says: "The one after it will miss." }],
     worth: (a) => (a.mine.n % 2 === 1 ? -2 : 0),
   },
@@ -138,24 +141,24 @@ export const HASP: Table<HaspRule> = {
   },
   // done: she knows; in: it is a sham.
   sham: {
-    words: { name: "One big claw", says: (r) => `It is his own, or it grew back and there is nothing in it: then it does ${r.n}. One hit of ${r.tells} or more on him tells you which.` },
+    words: { name: "One big claw", says: (r) => `It is real, or it grew back and there is nothing in it: then it does ${r.n}. One hit of ${r.tells} or more tells you which.` },
     size: (a, r, move, n) => (move === r.on && a.mine.done && a.mine.in ? r.n : n),
     // The forecast is told no more than she is: it reads the whole blow.
     acts: (a, r) => void (shows(a.e) === r.on && !a.mine.done && a.es.run.ahead !== true && found(a)),
     hurt: (a, r, hit) => void (hit !== null && hit.amount >= r.tells && !a.mine.done && found(a)),
-    marks: ({ mine }, r) => (mine.done ? [mine.in ? { id: "shamClaw", name: "A sham", says: `There is nothing in it. It does ${r.n}.` } : { id: "realClaw", name: "His own", says: "There is something in it." }] : []),
+    marks: ({ mine }, r) => (mine.done ? [mine.in ? { id: "shamClaw", name: "A sham", says: `There is nothing in it. It does ${r.n}.` } : { id: "realClaw", name: "Real", says: "There is something in it." }] : []),
     worth: (a) => (a.mine.done ? 2 : 0),
   },
   // in: she is roused; n: blows since; done: the eggs are hatched.
   broods: {
-    words: { name: "Minds her eggs", says: (r) => `She leaves you alone until you hit her. At the end of turn ${r.turns} the eggs hatch.` },
+    words: { name: "Minds its eggs", says: (r) => `It leaves you alone until you hit it. At the end of turn ${r.turns} the eggs hatch.` },
     live: true,
     put: (a) => (!a.mine.in ? null : a.mine.n % 2 === 0 ? "pincers" : "nips"),
     struck(a) {
       if (a.mine.in || a.e.hp <= 0) return;
       a.mine.in = true;
       a.s.smelt = a.s.smelt.filter((uid) => uid !== a.e.uid);
-      say(a, "roused", 1, "She leaves the eggs and comes for you.");
+      say(a, "roused", 1, "It leaves the eggs and comes for you.");
       if (yourTurn(a.es)) a.show();
     },
     acted(a, r, move) {
@@ -163,9 +166,10 @@ export const HASP: Table<HaspRule> = {
       hatch(a, r);
     },
     turn: (a, r) => void (a.es.enc.turn > r.turns && hatch(a, r)),
-    marks: (a, r) => (a.mine.done ? [] : [{ id: "eggs", name: "Eggs", n: Math.max(1, r.turns + 1 - a.es.enc.turn), says: `They hatch at the end of turn ${r.turns}: ${r.count} young. Kill her first and they never will.` }]),
+    marks: (a, r) => (a.mine.done ? [] : [{ id: "eggs", name: "Eggs", n: Math.max(1, r.turns + 1 - a.es.enc.turn), says: `${r.count} young come out. Kill it first and they never will.` }]),
     worth: (a, r) => (a.mine.done ? 0 : -2.5 * Math.min(r.turns, a.es.enc.turn)),
   },
+  young: { words: null },
   // done: this move's fist has landed; flat: it broke her Shell.
   bangs: {
     words: { name: "Fist, then bang", says: () => "The fist lands, then the bang. If the fist breaks your Shell, the bang is double and goes to health." },
@@ -183,20 +187,20 @@ export const HASP: Table<HaspRule> = {
     acted: (a) => void Object.assign(a.mine, { done: false, flat: false }),
   },
   queues: {
-    words: { name: "They queue", says: () => "Kill one, and everybody smaller moves up a suit." },
+    words: { name: "They queue", says: () => "Kill one, and every smaller one moves up a suit, whole." },
     fell(a, r) {
       for (const e of a.es.enc.enemies) {
         const at = r.suits.indexOf(e.enemy);
         if (at <= r.at) continue;
         const suit = r.suits[at - 1]! as EnemyId, hp = enemyMaxHp(a.es.game, a.es.run, enemyDef(a.es.game.content, suit));
         Object.assign(e, { enemy: suit, hp, maxHp: hp });
-        say({ es: a.es, e }, "movesUp", at - 1, "He gets into the next suit.");
+        say({ es: a.es, e }, "movesUp", at - 1, "The next one gets into the suit.");
       }
     },
   },
   // n: knocks since the last fall; more: falls so far; in: it listens, and each card is two.
   knocks: {
-    words: { name: "Answers knocks", says: (r) => `Each card you play is a knock. At the ${ordinal(r.at)} the ceiling comes down on everybody: ${r.falls}, and ${r.more} more each time.` },
+    words: { name: "Answers knocks", says: (r) => `Each card you play is a knock. Every ${ordinal(r.at)} knock brings the ceiling down on everybody, you and all foes, for ${r.falls}, and ${r.more} more each time.` },
     card(a, r) {
       const { es, mine } = a;
       mine.n += mine.in ? 2 : 1;
@@ -214,6 +218,7 @@ export const HASP: Table<HaspRule> = {
   door: {
     words: { name: "Behind a door", says: (r) => `While the door is shut you cannot hurt it, and it counts your cards. Then it comes out: ${r.each} for each.` },
     takes: (a, r, n) => (shows(a.e) === r.on ? 0 : n),
+    instead: (a, r) => (shows(a.e) === r.on ? "The door is shut: it does nothing." : null),
     size: (a, r, move, n) => (move === "comes" ? n + r.each * a.mine.n : n),
     card: (a, r) => void (shows(a.e) === r.on && (a.mine.n += 1)),
     acted: (a, r, move) => void (move !== r.on && (a.mine.n = 0)),
@@ -243,23 +248,23 @@ export const HASP: Table<HaspRule> = {
     },
     marks(a, r) {
       const n = heldBy(a.es, a.e.uid).length + a.mine.more;
-      return [{ id: "took", name: "Cards it has", n, says: `It hits ${r.each * n} harder. ${Math.max(0, r.drops - a.mine.n)} more off it this turn and it drops them.` }];
+      return [{ id: "took", name: "Cards it has", n, says: n === 0 ? "It has none yet." : `Its hits do ${r.each * n} more. ${Math.max(0, r.drops - a.mine.n)} more health off it this turn and it drops them.` }];
     },
     worth: (a) => -5 * (heldBy(a.es, a.e.uid).length + a.mine.more),
   },
   // n: how red she is; more: how much hotter the water is; flat: this turn's red is on her.
   cooks: {
-    words: { name: "Cooks you", says: (r) => `You redden 1 a turn, and 1 more for every ${r.per} Shell you wear. At ${r.at} he eats: ${r.eats}, past Shell. A moult takes the red off, and makes the water 1 hotter.` },
+    words: { name: "Cooks you", says: (r) => `You redden 1 a turn, and 1 more for every ${r.per} Shell you wear. At ${r.at} it eats: ${r.eats}, past Shell. A moult takes the red off, and makes the water 1 hotter.` },
     live: true,
     put: (a, r) => (a.mine.n + (a.mine.flat ? 0 : reddens(a, r)) >= r.at ? "eats" : null),
     turn: (a) => void (a.mine.flat = false),
     dusk: (a, r) => void Object.assign(a.mine, { n: a.mine.n + reddens(a, r), flat: true }),
     moulted(a) {
       Object.assign(a.mine, { n: 0, more: a.mine.more + 1 });
-      say(a, "cools", a.mine.more, "The red stays in the old shell. He puts more wood on.");
+      say(a, "cools", a.mine.more, "The red stays in the old shell. More wood goes on the fire.");
     },
     acted: (a, _r, move) => void (move === "eats" && (a.mine.n = 0)),
-    marks: (a, r) => [{ id: "red", name: "Red", n: a.mine.n, says: `${reddens(a, r)} more as this turn ends. At ${r.at} he eats.` }],
+    marks: (a, r) => [{ id: "red", name: "Red", n: a.mine.n, says: `${reddens(a, r)} more as this turn ends.` }],
     worth: (a) => -1.2 * a.mine.n - 3 * a.mine.more,
   },
 };
@@ -275,23 +280,24 @@ function hatch(a: At, r: Extract<HaspRule, { readonly is: "broods" }>): void {
 }
 
 export const HASP_DEEDS = {
-  sharpens: { says: (n) => `${n} more on his next cut` },
-  cleans: { says: () => "cleans the eggs" },
-  feelers: { says: () => "cleans its feelers" },
-  lies_up: { says: (n) => (n > 1 ? `lies up full, ${n} turns` : "lies up full, then is hungry again"), now: (a) => a.mine.n },
+  sharpens: { says: (n) => `${n} more on its next cut` },
+  cleans: { says: () => "leaves you alone" },
+  feelers: { says: () => "does nothing" },
+  lies_up: { says: (n) => (n > 1 ? `does nothing for ${n} turns` : "does nothing, then is hungry again"), now: (a) => a.mine.n },
   // `n`: the Shell that keeps a grub out.
   lays: {
     says: (n) => (n > 0 ? "leaves a Grub in your deck" : "no Grub: you are thick enough"),
     now: (a, n) => ((yourTurn(a.es) ? a.es.enc.player.block : a.s.beasts.missed ? 99 : a.s.beasts.found) < n ? 1 : 0),
     does(a, now) {
       if (now === 0) return say(a, "noGrub", 1, null);
-      say(a, "lays", 1, "She leaves a grub in there.");
+      say(a, "lays", 1, "It leaves a grub in there.");
       pushEffect(a.es, [{ op: "addJunk", card: GRUB as CardId, to: "discard" }], SELF, null);
     },
   },
   undoes: {
-    says: (n) => `your shell holds ${n} less until you moult`,
-    does(a, n) {
+    says: (n) => `your shell holds ${n}`,
+    now: (a, n) => Math.max(0, holdsNow(a.s) - n),
+    does(a, _now, n) {
       const { es, s } = a, less = Math.min(n, s.holds);
       s.holds -= less;
       s.beasts.undone += less;
@@ -317,7 +323,7 @@ export const HASP_DEEDS = {
       dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), unit(to), now, false);
     },
   },
-  steps: { says: () => "looks at the suit in front of him" },
+  steps: { says: (n) => `${n} next turn`, now: (a) => a.hits("hits").all },
   listens: { says: () => "next turn each card is two knocks" },
   rakes: { says: (n) => `you redden ${n} more`, does(a, now) { a.mine.n += now; say(a, "rakes", now, null); } },
 } satisfies Record<string, DeedOf>;

@@ -72,7 +72,8 @@ export const WOOD: Table<WoodRule> = {
       a.mine.n -= 1;
       say(a, "bodyOff", 1, "A body comes off.");
     },
-    marks: ({ mine }) => (mine.n > 0 ? [{ id: "bodiesLeft", name: "Bodies", n: mine.n, says: mine.n === 1 ? "One body left on it." : `${mine.n} bodies on its back.` }] : []),
+    marks: ({ mine }) => (mine.n > 0 ? [{ id: "bodiesLeft", name: "Bodies", n: mine.n, says: mine.n === 1 ? "One more hit does nothing to it." : `${mine.n} more hits do nothing to it.` }] : []),
+    instead: (a) => (a.mine.n > 0 ? "Knocks off a body." : null),
     worth: (a) => -5 * a.mine.n,
   },
   // n: hits that have heated it.
@@ -130,7 +131,7 @@ export const WOOD: Table<WoodRule> = {
   reaches: { words: { name: "Long in the face", says: () => "After it squeaks, its next bite goes past Shell." } },
   // in: he is in a cast; n: the Shell it had.
   dresses: {
-    words: { name: "Wants a shell", says: () => "If your cast is lying there when your turn ends, he gets into it." },
+    words: { name: "Wants a shell", says: () => "If your cast is lying there when your turn ends, it gets into it and wears its Shell." },
     put: (a) => (a.mine.in ? "swings" : null),
     dusk(a) {
       const { es, s, e, mine } = a;
@@ -139,10 +140,10 @@ export const WOOD: Table<WoodRule> = {
       Object.assign(mine, { in: true, n: cast });
       s.cast = left;
       addBlock(es, unit(e), cast);
-      say(a, "dresses", cast, "He gets into it.");
+      say(a, "dresses", cast, "The squire gets into it.");
     },
     fell: (a) => void (a.mine.in && a.e.block > 0 && (a.s.cast = a.e.block)),
-    marks: ({ mine }) => (mine.in ? [{ id: "cast", name: "In your cast", says: "When he dies it lies there again with what is left in it." }] : []),
+    marks: ({ mine }) => (mine.in ? [{ id: "cast", name: "In your cast", says: "It dies, and the cast lies there again with what is left in it." }] : []),
     worth: (a) => (a.mine.in ? -6 : 0),
   },
   // n: steps down; more: what its sand has grown by.
@@ -162,7 +163,7 @@ export const WOOD: Table<WoodRule> = {
       if (move === "sand") a.mine.n += 1;
       if (move === "jaws") Object.assign(a.mine, { n: 0, more: a.mine.more + r.sand });
     },
-    marks: ({ mine }, r) => [{ id: "steps", name: "Steps down", n: mine.n, says: `Your hits on it deal ${r.more * mine.n} more.` }],
+    marks: ({ mine }, r) => [{ id: "steps", name: "Steps down", n: mine.n, says: mine.n === 0 ? "You are at the lip." : `Your hits on it deal ${r.more * mine.n} more.` }],
     worth: (a, r) => (a.mine.n >= r.deep ? -6 : 0),
   },
   halves: {
@@ -170,7 +171,7 @@ export const WOOD: Table<WoodRule> = {
     begins: (a, r) => addBlock(a.es, unit(a.e), r.wears),
   },
   either: {
-    words: { name: "Two blows", says: () => "She shows two blows: one if you end your turn in Shell, the other if you end it Soft." },
+    words: { name: "Two blows", says: () => "It shows two blows: one if you end your turn in Shell, the other if you end it Soft." },
     live: true,
     put: (a, r, picked) => (soft(a.es) ? (r.soft[picked] ?? null) : null),
     // The two grow as one.
@@ -188,7 +189,7 @@ export const WOOD: Table<WoodRule> = {
     },
   },
   throws: {
-    words: { name: "The fall", says: () => "When he throws you, the fall takes health equal to the Shell you are wearing." },
+    words: { name: "The fall", says: () => "When it throws you, the fall takes health equal to the Shell you are wearing." },
     size: (a, _r, move, n) => (move === "throws" ? a.es.enc.player.block : n),
   },
   rasps: {
@@ -236,16 +237,16 @@ export const WOOD: Table<WoodRule> = {
 export const WOOD_DEEDS = {
   winds: { says: (n) => (n > 0 ? `${n} next turn` : "winds up"), now: (a) => a.hits(a.order(1)).all },
   lies: { says: () => "does nothing" },
-  spent: { says: () => "has bitten, does nothing more" },
+  spent: { says: () => "does nothing more this turn" },
   body: {
-    says: (n) => (n === 1 ? "sticks on another body" : `sticks on ${n} bodies`),
+    says: (n) => (n === 1 ? "one more hit does nothing to it" : `${n} more hits do nothing to it`),
     now: (a, n) => (a.s.beasts.fell > 0 ? 2 : n),
     does(a, now) { a.mine.n += now; say(a, "body", now, null); },
   },
   buries: { says: (n) => (n <= 1 ? "the grubs come up after this" : "the grubs come up next turn"), now: (a) => 2 - a.mine.n },
-  watches: { says: () => "watches for your cast" },
+  watches: { says: () => "gets into your cast if one lies there" },
   back: {
-    says: (n) => `then its back half comes off: ${n} Might`,
+    says: (n) => `gains ${n} Might`,
     now: (a) => Math.floor(Math.floor(a.e.block / 2) / TUNING.per),
     does(a, now) {
       loseBlock(a.es, unit(a.e), Math.floor(a.e.block / 2));
@@ -254,7 +255,7 @@ export const WOOD_DEEDS = {
     },
   },
   front: {
-    says: (n) => `then its front half comes off, ${n} Might, and it eats it`,
+    says: (n) => `gains ${n} Might, eats the half and your cast, and heals`,
     now: (a) => Math.floor(a.e.block / TUNING.per),
     does(a, now) {
       const eats = loseBlock(a.es, unit(a.e), a.e.block) + Math.floor(a.s.cast / 2);
@@ -270,6 +271,6 @@ export const WOOD_DEEDS = {
     does: (a, now) => addBlock(a.es, unit(a.e), loseBlock(a.es, PLAYER, now)),
   },
   trips: { says: () => "you draw 1 card fewer", does: (a) => void (a.s.beasts.fewer = 1) },
-  shut: { says: (n) => `behind its lid, heals ${n}`, does(a, now) { healEnemy(a.es, a.e.uid, now); say(a, "shut", now, null); } },
-  out: { says: () => "comes out with the dart drawn" },
+  shut: { says: (n) => `heals ${n}`, does(a, now) { healEnemy(a.es, a.e.uid, now); say(a, "shut", now, null); } },
+  out: { says: (n) => `${n} next turn`, now: (a) => a.hits(a.order(1)).all },
 } satisfies Record<string, DeedOf>;

@@ -8,7 +8,7 @@ import { bang, beast, does, fight, move, past, strikes, winds } from "./kit.ts";
 
 const acts = [2] as const;
 /** The suits of the Queue from the front: what each holds, and hits for. */
-const SUITS = [["queue_1", "First in the Queue", 72, 18], ["queue_2", "Second in the Queue", 50, 9], ["queue_3", "Third in the Queue", 35, 6], ["queue_4", "Last in the Queue", 20, 3]] as const;
+const SUITS = [["queue_1", "First in the Queue", 64, 15], ["queue_2", "Second in the Queue", 44, 8], ["queue_3", "Third in the Queue", 30, 5], ["queue_4", "Last in the Queue", 16, 3]] as const;
 const suits = SUITS.map(([id]) => id);
 
 export const beasts2: EnemyDef[] = [
@@ -27,10 +27,10 @@ export const beasts2: EnemyDef[] = [
     rules: [{ is: "lays", shell: 12 }], grows: { drill: 3 },
   }),
   beast("chinch", "Chinch", {
-    acts, hp: 56,
+    acts, hp: 92,
     moves: [move("bite", "Bite", "bite", strikes(9))],
     put: [move("full", "Lies up", null, does("lies_up", 0))],
-    rules: [{ is: "gorges", most: 4, turns: 2 }],
+    rules: [{ is: "gorges", most: 4, turns: 2 }], grows: { bite: 4 },
   }),
   beast("dubber", "Dubber", {
     acts, hp: 75,
@@ -39,19 +39,19 @@ export const beasts2: EnemyDef[] = [
     rules: [{ is: "undoes", n: 8 }],
   }),
   beast("spitter", "Spitter", {
-    acts, hp: 80,
-    moves: [move("spit", "Spit", "water", strikes(8), does("glues", 0)), move("walks_up", "Walks up slowly", null, winds()), move("bite", "Bite", "bite", strikes(21))],
+    acts, hp: 72,
+    moves: [move("spit", "Spit", "water", strikes(8), does("glues", 0)), move("walks_up", "Walks up slowly", null, winds()), move("bite", "Bite", "bite", strikes(18))],
     lunge: move("lunge", "Snaps", "bite", strikes(14)),
     rules: [{ is: "glues", on: "spit" }],
   }),
   beast("long_legs", "Long-legs", {
-    acts, hp: 58,
+    acts, hp: 54,
     moves: [move("reaches", "Reaches down", "reach", strikes(6, 2)), move("line", "Throws a line over you", null, does("trips")), move("hook", "Hook", "hook", strikes(19))],
     lunge: move("lunge", "Drops on you", "reach", strikes(13)),
     rules: [{ is: "dodges" }],
   }),
   beast("blackbeetle", "Blackbeetle", {
-    acts, hp: 52,
+    acts, hp: 58,
     moves: [move("bite", "Bite", "bite", strikes(9)), move("bites", "Bite", "bite", strikes(9)), move("feelers", "Cleans its feelers", null, does("feelers"))],
     put: [move("kicks", "Kicks", "club", strikes(12)), move("blunders", "Walks into another", null, does("blunders", 12))],
     lunge: move("lunge", "Rushes", "bite", strikes(13)),
@@ -64,13 +64,13 @@ export const beasts2: EnemyDef[] = [
     rules: [{ is: "sham", on: "claw", n: 3, tells: 15 }],
   }),
   beast("earwig", "Earwig", {
-    acts, hp: 112,
+    acts, hp: 100,
     moves: [move("cleans", "Cleans the eggs", null, does("cleans"))],
     put: [move("pincers", "Pincers", "hook", strikes(19)), move("nips", "Pincers", "hook", strikes(10, 2))],
     lunge: move("lunge", "Turns on you", "hook", strikes(20)),
     rules: [{ is: "broods", turns: 4, into: "earwig_young", count: 5 }], grows: { pincers: 3, nips: 3 },
   }),
-  beast("earwig_young", "Young Earwig", { acts, hp: 13, moves: [move("bite", "Bite", "bite", strikes(3))], rules: [{ is: "small" }] }),
+  beast("earwig_young", "Young Earwig", { acts, hp: 10, moves: [move("bite", "Bite", "bite", strikes(3))], rules: [{ is: "young" }] }),
 
   // ---- hard ----
   beast("thumb_splitter", "Thumb-splitter", {
@@ -87,7 +87,7 @@ export const beasts2: EnemyDef[] = [
     rules: [{ is: "queues" as const, suits, at }],
   })),
   beast("death_watch", "Death-watch", {
-    acts, hp: 185, role: "elite",
+    acts, hp: 205, role: "elite",
     moves: [move("butts", "Butts", "club", strikes(15)), move("plaster", "Drops plaster", "earth", strikes(9, 2)), move("listens", "Listens", null, does("listens"))],
     lunge: move("lunge", "Falls on you", "club", strikes(17)),
     rules: [{ is: "knocks", at: 12, falls: 35, more: 10 }],
@@ -101,10 +101,10 @@ export const beasts2: EnemyDef[] = [
     rules: [{ is: "door", on: "shut", each: 5 }], grows: { drags: 4, comes: 4, fangs: 4, lunge: 3 },
   }),
   beast("robber", "The Robber", {
-    acts, hp: 320, role: "boss",
-    moves: [move("pinch", "Pinch", "hook", strikes(16)), move("climbs", "Climbs", null, winds()), move("drops", "Drops on you", "club", strikes(30)), move("pinches", "Pinch", "hook", strikes(11, 2))],
-    lunge: move("lunge", "Reaches down", "hook", strikes(19)),
-    rules: [{ is: "robs", each: 2, drops: 45 }], grows: { pinch: 3, drops: 3, pinches: 3, lunge: 3 },
+    acts, hp: 290, role: "boss",
+    moves: [move("pinch", "Pinch", "hook", strikes(14)), move("climbs", "Climbs", null, winds()), move("drops", "Drops on you", "club", strikes(27)), move("pinches", "Pinch", "hook", strikes(10, 2))],
+    lunge: move("lunge", "Reaches down", "hook", strikes(18)),
+    rules: [{ is: "robs", each: 2, drops: 40 }], grows: { pinch: 3, drops: 3, pinches: 3, lunge: 3 },
   }),
   beast("victualler", "The Victualler", {
     acts, hp: 290, role: "boss",
@@ -132,7 +132,7 @@ export const fights2: CaseDef[] = [
   fight(2, "a2_door", "Two Chuckers-out", "normal", "chucker_out", "chucker_out@boots"),
   fight(2, "a2_clutch", "Earwig", "normal", "earwig"),
   fight(2, "a2_locks", "Dubber and Chucker-out", "normal", "dubber", "chucker_out"),
-  fight(2, "a2_cavity", "Earwig and Chinch", "normal", "earwig", "chinch"),
+  fight(2, "a2_cavity", "Earwig and Blackbeetle", "normal", "earwig", "blackbeetle"),
   fight(2, "a2_thumb", "Thumb-splitter", "elite", "thumb_splitter"),
   fight(2, "a2_queue", "The Queue", "elite", ...suits),
   fight(2, "a2_deathwatch", "Death-watch", "elite", "death_watch"),

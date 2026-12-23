@@ -30,6 +30,15 @@ const answers = (r: Rule): RuleOf<Rule> => RULES[r.is] as unknown as RuleOf<Rule
 export const traitsOf = (rules: readonly Rule[]): readonly TraitDef[] =>
   rules.flatMap((r) => { const { words } = answers(r); return words === null ? [] : [{ id: r.is, name: words.name, says: words.says(r) }]; });
 
+/** What a hit of hers does to this foe now in place of any harm ("Knocks off a body."), for the card to say; null where it does harm. */
+export function insteadOf(es: EncSim, foe: EnemyUid): string | null {
+  const e = enemyByUid(es, foe), s = es.enc.mech?.[MOULT] as unknown as S | undefined;
+  if (e === null || s === undefined) return null;
+  const a = seen(es, s, e);
+  for (const r of dataOf(es, e.enemy).rules) { const says = answers(r).instead?.(a, r) ?? null; if (says !== null) return says; }
+  return null;
+}
+
 /** The beasts' operations: what their own moves do beside core's words. */
 const DEEDS = { ...WOOD_DEEDS, ...HASP_DEEDS };
 export type Deed = keyof typeof DEEDS;
@@ -306,7 +315,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
         s.beasts.last = null;
         if (es.enc.turn === 1) askAll(es, s, (rule, r, a) => rule.begins?.(a, r));
         const { from, n } = drags(es);
-        if (es.enc.turn >= from) for (const e of [...es.enc.enemies]) might(es, e, n);
+        if (es.enc.turn >= from) for (const e of [...es.enc.enemies]) if (!dataOf(es, e.enemy).rules.some((r) => r.is === "young")) might(es, e, n);
         // What Leaking took of it as it was about to act.
         askAll(es, s, (rule, r, a) => { rule.hurt?.(a, r, null); rule.turn?.(a, r); });
         show(es, s);
