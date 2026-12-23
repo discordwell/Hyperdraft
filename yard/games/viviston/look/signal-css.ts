@@ -1,0 +1,19 @@
+// How a signal looks in the new look. Light words on the dark, at the things they are about: no frame, no panel, no row of buttons.
+const DARK = '0 0 3px #0d0310, 0 0 8px #0d0310, 0 0 16px #0d0310';
+export const LOOK_SIGNAL_CSS = `
+.hf:has(.lk-call) { --good: #a9e3d3; --bad: #ff9c8a; touch-action: none; } .hf:has(.lk-call) .hf-tendon { display: none; }
+.lk-call { position: absolute; inset: 0; color: #fbefe3; text-shadow: ${DARK}; }
+.lk-call > header { position: absolute; left: 54px; top: 26px; width: 540px; } .lk-call h1 { font-size: 46px; line-height: 1.04; margin: 0 0 12px; } .lk-call p { font-size: 21px; line-height: 1.34; margin: 0; }
+.lk-call > .hf-choice { position: absolute; text-align: left; }
+.hf .lk-answer { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; box-shadow: none; text-align: inherit; color: inherit; font-family: var(--font-body); font-weight: 400; font-size: 17.4px; line-height: 1.26; text-shadow: inherit; outline-offset: 6px; }
+.lk-answer > b { display: block; font-family: var(--font-display); font-size: 22px; line-height: 1.12; margin-bottom: 4px; text-wrap: balance; } .lk-answer > em { display: block; font-style: normal; } .lk-answer > .hf-bad { color: var(--bad); } .lk-answer > .hf-good { color: var(--good); }
+.lk-zone { position: absolute; }
+.lk-answer { transition: opacity .14s; } :is([data-pulls="has"], [data-pulls="does"]) .hf .lk-answer { opacity: .14; } [data-pulls="does"] .hf .lk-answer { pointer-events: none; }
+.hf:has(.lk-call) .hf-foot button { background: rgba(20, 6, 22, .62); color: #fbefe3; border: 1.5px solid #8d7480; box-shadow: none; } .hf:has(.lk-call) .hf-foot button:is(:hover, :focus-visible) { border-color: #fbefe3; }
+.lk-brings { display: flex; gap: 10px; align-items: flex-start; margin-top: 5px; } .hf .lk-brings > .hf-grip-of { position: static; flex: none; margin-top: 3px; color: #fff6ea; } .hf .lk-answer [data-word] { color: inherit; text-decoration-color: #a78a92; } .hf .lk-answer .lk-brings :is(em, strong, [data-changed="true"]) { color: var(--good); font-style: normal; font-weight: 700; }
+.lk-answer:is(:hover, :focus-visible):not(:disabled) > b { color: #fff; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; } .lk-answer:disabled { opacity: .62; } .hf .lk-answer:active:not(:disabled) { scale: none; }
+.lk-call .hf-why { color: var(--bad); font-size: 17.4px; }
+.lk-calling { z-index: 0; } .lk-call { z-index: 1; } .lk-call-seen { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hf[data-form="phone"] .lk-call > header { left: 14px; top: 4px; width: 330px; } .hf[data-form="phone"] .lk-call h1 { font-size: 22px; margin-bottom: 3px; } .hf[data-form="phone"] .lk-call p { font-size: 12.5px; line-height: 1.24; }
+.hf[data-form="phone"] .lk-answer { font-size: 11.5px; line-height: 1.16; } .hf[data-form="phone"] .lk-answer > b { font-size: 13.5px; margin-bottom: 1px; } .hf[data-form="phone"] .lk-brings { gap: 5px; margin-top: 2px; } .hf[data-form="phone"] .lk-call .hf-why { font-size: 11.5px; }
+`;
