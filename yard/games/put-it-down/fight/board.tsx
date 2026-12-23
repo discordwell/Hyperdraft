@@ -372,7 +372,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
   const root = useRef<HTMLDivElement>(null), air = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (ev === null) settle();
-    else if (was !== null && k > 0) play({ root: root.current!, air: air.current!, l, was, drawn, shown: props.shown, pace: k, quick: replayer.progress()?.rate ?? 1, glides: props.glides });
+    else if (was !== null && k > 0) play({ root: root.current!, air: air.current!, l, was, drawn, shown: props.shown, pace: k, quick: replayer.progress()?.rate ?? 1, q, glides: props.glides });
   }, [props.shown]);
   const drawnNow = now === f ? f : { ...f, h: now.h };
   /** How near to the piano's end the words of whoever stands on the landing may come: up to the ladder; on a phone over it, and over the mover's head. */

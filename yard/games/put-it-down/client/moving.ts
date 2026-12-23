@@ -115,9 +115,9 @@ export function settle(): void {
   }
 }
 
-export type Playing = { readonly root: HTMLElement; readonly air: HTMLElement; readonly l: Lay; readonly was: Fight; /** How high the ends were drawn till now. */ readonly drawn: Two; readonly shown: Shown; /** 1 at Normal, less where all goes faster. */ readonly pace: number; /** How many times as fast a press has made the replay. */ readonly quick: number; readonly glides: boolean };
+export type Playing = { readonly root: HTMLElement; readonly air: HTMLElement; readonly l: Lay; readonly was: Fight; /** How high the ends were drawn till now. */ readonly drawn: Two; readonly shown: Shown; /** 1 at Normal, less where all goes faster. */ readonly pace: number; /** How many times as fast a press has made the replay. */ readonly quick: number; /** How much larger than the landing what is read on it is drawn (phone.ts `Fit`). */ readonly q: number; readonly glides: boolean };
 
-export function play({ root, air, l, was, drawn, shown, pace, quick, glides }: Playing): void {
+export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }: Playing): void {
   const { fight: now, ev } = shown;
   if (ev === null) return;
   const rate = quick / pace;
@@ -166,23 +166,23 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, glides }: P
     // One number over each head: this one stands where he will stand when the moment is over, in the place of what he says, which comes back
     // after it. It is never over his face, nor over whoever is under him as it falls.
     const p = moves.body(b, Math.max(shown.ms, when(ev).ms));
-    const size = Math.min(66, 36 + n), sum = ev.t === "slide" && ev.each > 1 && n === ev.counts * ev.each;
+    const size = q * Math.min(66, 36 + n), sum = ev.t === "slide" && ev.each > 1 && n === ev.counts * ev.each;
     const says = root.querySelector<HTMLElement>(`[data-chip="${uid}"] > [data-tip-clear]`);
     // As high as he is when it is over: whoever slid stands up again.
     const foot = p.y - p.up - (figureOf(b.id, b.place >= 0 ? "sits" : "stands", "stands")?.h ?? BODY) - 6;
-    const high = size + (sum ? 26 : 0);
+    const high = size + (sum ? 26 * q : 0);
     // What fell off him just before goes up, clear of this one, and its sum has been read.
     for (const older of air.querySelectorAll<HTMLElement>(`[data-fell="${uid}"]`)) older.querySelector("div")?.remove(), older.style.marginTop = `${Number.parseFloat(older.style.marginTop || "0") - high - 8}px`;
     const el = document.createElement("span");
-    const top = Math.max(62, foot - high), by = stood.find((o) => Math.abs(o.x - p.x) < 112 && Math.abs(o.y - top) < high);
-    const x = by === undefined ? p.x : by.x + (p.x < by.x ? -112 : 112);
+    const top = Math.max(62, foot - high), by = stood.find((o) => Math.abs(o.x - p.x) < 112 * q && Math.abs(o.y - top) < high);
+    const x = by === undefined ? p.x : by.x + (p.x < by.x ? -112 : 112) * q;
     stood.push({ x, y: top });
     el.className = "display";
     el.dataset["fell"] = uid;
     el.textContent = `-${n}`;
     // Where it comes from: so many places, and what each took off at this slope.
-    if (sum) el.append(Object.assign(document.createElement("div"), { textContent: `${ev.counts} × ${ev.each}`, style: `font-size: 24px; -webkit-text-stroke-width: 6px; color: ${INK.lacquer}` }));
-    Object.assign(el.style, { position: "absolute", left: `${x - 80}px`, top: `${top}px`, width: "160px", textAlign: "center", fontSize: `${size}px`, lineHeight: "1", color: "var(--hot)", webkitTextStroke: `7px ${INK.ivory}`, paintOrder: "stroke fill" });
+    if (sum) el.append(Object.assign(document.createElement("div"), { textContent: `${ev.counts} × ${ev.each}`, style: `font-size: ${24 * q}px; -webkit-text-stroke-width: ${6 * q}px; color: ${INK.lacquer}` }));
+    Object.assign(el.style, { position: "absolute", left: `${x - 80 * q}px`, top: `${top}px`, width: `${160 * q}px`, textAlign: "center", fontSize: `${size}px`, lineHeight: "1", color: "var(--hot)", webkitTextStroke: `${7 * q}px ${INK.ivory}`, paintOrder: "stroke fill" });
     air.append(el);
     const delay = from / rate, soon = (a: Animation): Animation => (delay > 0 && waits.push({ a, delay }), a);
     const a = soon(el.animate(glides ? [{ opacity: 1, transform: "translateY(26px) scale(.5)" }, { opacity: 1, transform: "translateY(-6px) scale(1.18)", offset: 0.08 }, { opacity: 1, transform: "none", offset: 0.17 }, { opacity: 1, transform: "none", offset: 0.82 }, { opacity: 0, transform: "translateY(-14px)" }] : [{ opacity: 1 }, { opacity: 1 }], { duration: READ, delay, fill: "forwards" }));
@@ -322,9 +322,12 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, glides }: P
   function presses(e: End): void {
     if (ev?.t !== "weigh") return;
     const n = Math.min(PRESS.most, ev.short[e]);
+    /** Where a thing of the page stands, in the landing's own px: it may be drawn smaller, and what is read on it larger again. */
+    const on = root.getBoundingClientRect(), by = on.width / root.offsetWidth || 1;
+    const places = (el: Element | null): { readonly x: number; readonly y: number; readonly w: number } | null => ((r) => (r === undefined ? null : { x: (r.x - on.x) / by, y: (r.y + r.height / 2 - on.y) / by, w: r.width / by }))(el?.getBoundingClientRect());
     for (let k = 0; k < n; k++) {
       const hits = onFrame(PRESS.first + PRESS.each * k), leaves = hits - 320;
-      const at = ev.held[e] + k, x0 = e === 0 ? l.x[0] - 122 + at * 26 + 10 : l.x[1] + 122 - (ev.heavy[1] - at) * 26 + 16, y0 = l.floor + 25;
+      const red = places(find(`data-red="${e}-${k}"`)), x0 = red === null ? l.x[e] : red.x + red.w / 2, y0 = red?.y ?? l.floor + 25;
       const x1 = l.x[e] + (e === 0 ? 1 : -1) * (24 + 6 * (k % 2));
       film(find(`data-red="${e}-${k}"`), ms, (t) => ({ opacity: t < leaves ? 1 : 0, easing: "step-end" }));
       fly({ width: "34px", height: "34px", boxSizing: "border-box", borderRadius: "5px", background: "var(--hot)", border: `3px solid ${INK.ivory}`, transformOrigin: "50% 100%" }, ms, (t) => {
@@ -334,13 +337,15 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, glides }: P
       });
       const high = was.reach[e] - k;
       if (high <= 0) continue;
-      const x = e === 0 ? l.x[0] - 120 : l.x[1] + 80, y = yOf(l, high) - 5, deep = l.floor - y - 8;
+      const rung = places([...(find(`data-rung="${e}-${high}"`)?.querySelectorAll("span") ?? [])].at(-1) ?? null);
+      if (rung === null) continue;
+      const { x, w: wide } = rung, y = rung.y - 5, deep = l.floor - y - 8;
       film(find(`data-rung="${e}-${high}"`), ms, (t) => ({ opacity: t < hits ? 0 : 1, easing: "step-end" }));
       const wood = { height: "11px", borderRadius: "4px", background: "var(--hot)", border: `1px solid ${INK.lacquer}`, boxSizing: "border-box" };
-      fly({ ...wood, width: "40px" }, hits, (t) => ({ transform: `translate(${x}px, ${y + (t > hits - 220 ? 2.2 * Math.sin(t * 0.7) : 0)}px)` }));
+      fly({ ...wood, width: `${wide}px` }, hits, (t) => ({ transform: `translate(${x}px, ${y + (t > hits - 220 ? 2.2 * Math.sin(t * 0.7) : 0)}px)` }));
       for (const side of [-1, 1]) {
-        fly({ ...wood, width: "21px" }, hits + 820, (t) => ((u) => ({ transform: `translate(${x + (side < 0 ? 0 : 20) + side * 46 * u}px, ${y - 70 * u * (1 - u) * 2 + deep * u ** 2.2}px) rotate(${side * (24 + 330 * u)}deg) scale(1.15)`, opacity: t < hits ? 0 : 1 - Math.max(0, u - 0.88) * 8 }))(Math.max(0, Math.min(1, (t - hits) / 760))));
-        for (let i = 0; i < 4; i++) fly({ width: "13px", height: "4px", background: i % 2 === 0 ? INK.ivory : "var(--hot)" }, hits + 420, (t) => ((u) => ({ transform: `translate(${x + 20 + side * (18 + 30 * i) * u}px, ${y + (i - 2.4) * 34 * u + 110 * u * u}px) rotate(${side * 400 * u + i * 40}deg)`, opacity: t < hits ? 0 : 1 - u * u }))(Math.max(0, Math.min(1, (t - hits) / 400))));
+        fly({ ...wood, width: `${wide / 2 + 1}px` }, hits + 820, (t) => ((u) => ({ transform: `translate(${x + (side < 0 ? 0 : wide / 2) + side * 46 * u}px, ${y - 70 * u * (1 - u) * 2 + deep * u ** 2.2}px) rotate(${side * (24 + 330 * u)}deg) scale(1.15)`, opacity: t < hits ? 0 : 1 - Math.max(0, u - 0.88) * 8 }))(Math.max(0, Math.min(1, (t - hits) / 760))));
+        for (let i = 0; i < 4; i++) fly({ width: "13px", height: "4px", background: i % 2 === 0 ? INK.ivory : "var(--hot)" }, hits + 420, (t) => ((u) => ({ transform: `translate(${x + wide / 2 + side * (18 + 30 * i) * u}px, ${y + (i - 2.4) * 34 * u + 110 * u * u}px) rotate(${side * 400 * u + i * 40}deg)`, opacity: t < hits ? 0 : 1 - u * u }))(Math.max(0, Math.min(1, (t - hits) / 400))));
       }
     }
   }
