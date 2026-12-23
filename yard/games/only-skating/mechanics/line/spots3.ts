@@ -10,7 +10,7 @@ import { debtOf, debtsOwed } from "../state.ts";
 import type { Kind, LineCard, LineState, SpotPay } from "../types.ts";
 import { KINDS } from "../types.ts";
 import { rideTrickOf } from "./bar.ts";
-import { polish } from "./foes.ts";
+import { FOE_EV, polish } from "./foes.ts";
 import { wouldHit } from "./grows.ts";
 import { carryOrder, landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
@@ -239,6 +239,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       const kind = KINDS.find((k) => hung.put[k] > 0);
       return { n: hung.points, says: "Through the frame: twice its points, now and for good.", pays: [{ pays: "better", n: hung.points, of: hung.uid, ...(kind === undefined ? {} : { kind }) }] };
     },
+    hears: (_, ev, told) => (ev === FOE_EV.framed ? { n: 1, step: true, later: true, name: "Into the frame", says: told } : null),
     note: ({ es, s }) => (kindOf(es, "framer").some((uid) => framedBy(s, uid) !== undefined) ? "he has one up" : null),
     worth: ({ es, s }) => (kindOf(es, "framer").some((uid) => framedBy(s, uid) !== undefined) ? 0.5 : 0),
   },
