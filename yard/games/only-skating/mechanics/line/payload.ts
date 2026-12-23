@@ -15,7 +15,7 @@ import { featsOn, settle } from "../feats.ts";
 import { blessingWorks, blessingsHeld, debtsOwed, featsInput } from "../state.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState, LineView } from "../types.ts";
-import { FIRSTS, KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
+import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { barLanded, blessingSize, mostOn } from "./bar.ts";
 import { RIDE_FIRST, mustRide } from "./boards.ts";
 import { stamps, stampsFor, takesLeft, wormsStart } from "./company.ts";
@@ -393,7 +393,6 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   }
   if (es.enc.outcome === "victory") s.wonWith = { ...lies };
   const landed = s.cards;
-  s.firsts = [...(s.firsts ?? []), ...landed.flatMap((c) => (c.kept === true || barSize(c.put) === 0 ? [] : [mostOn(c.put)]))].slice(0, FIRSTS);
   // Bolts: the trick that stays is worth more each time.
   const bolted = holds(es, "bolts") ? lastTrick(s) : null;
   if (bolted !== null) {

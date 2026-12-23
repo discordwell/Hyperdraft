@@ -163,8 +163,7 @@ export type SpotRow = {
   readonly good?: (at: SpotAt) => boolean;
   /** The rule's own numbers that stand chalked on the place, left to right (client/spot-board.tsx has where), null for one that is off it. */
   readonly chalked?: (at: SpotAt) => readonly (number | null)[];
-  /** The kinds of trick it asks for, in order, and whether the line has each; and whom the thing on the stage is at now. */
-  readonly asks?: (at: SpotAt) => readonly { readonly kind: Kind; readonly has: boolean }[];
+  /** Whom the thing on the stage is at now. */
   readonly who?: (at: SpotAt) => readonly number[];
   readonly worth?: (at: SpotAt) => number;
   /** The health of those it has still to bring in, each as he comes. The test player owes it from the first turn, so that having one come costs it nothing. */
@@ -237,8 +236,7 @@ function betters(es: EncSim, s: LineState, uid: number, n: number): void {
 /** A part's name from its key ("velvet_rope" is the Velvet Rope). */
 const partName = (k: PartKey): string => `the ${k.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}`;
 
-/** A Privateer's licence in her bag: what each new one gives her as he comes in, and what stands on him. */
-export const LICENCE_PAYS = 15;
+/** What stands on a Privateer while she has a licence of theirs. */
 export const LICENCE_TRAIT: FoeTrait = { id: "her_licence", name: "You have the licence", says: "He charges you nothing for riding." };
 
 /** On the Pay Wagon, for the men she has sent home before she met it: so many of those it calls never come for her. */

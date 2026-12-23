@@ -151,14 +151,14 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | --- | --- | --- | --- | --- | --- |
 | Scouts | `furrow` | none | he has her, and she can ride on | **hits them** 21, half of what he has left; **health** −5, on a landing |  |
 | The Teeming | `holes` | 2: holes still open | a landing that stops in one | **over** |  |
-| The Licensed | `stamp` | none | a landing on a Privateer that leaves him up; then it goes | **health** −4 | 15 coin from each new Privateer, and no more charges |
+| The Licensed | `stamp` | none | a landing on a Privateer that leaves him up; then it goes | **health** −4 | 15 coin |
 | More Licences | `forms` | 2: pages he has still to read | a landing on him that leaves him up | **health** −5, while he reads; **harder** ×2, once he has read them all |  |
 | The Crater | `chains` | 1/3: rides before her first landing, and so how much less a hit takes: one third, two, all of it | a line up, so she can ride on | **does not hit** | a card offered already Fixed, and a part |
 | The Floating Man | `floater` | 2/4: tricks running, each worth more than the last | four of them | **nobody else** | 25 coin |
 | The Bought | `letters` | 1/3: letters he has; beside it the kind of his trick | her last trick is of his kind | **does not hit**; **health** −4, it is not | your oldest debt goes with him, or 40 coin |
 | Gravy | `lid` | 3/8: cards played | the next card is the eighth | **hits them** 80; **health** −12 |  |
 | Two Licences | `poles` | 1: how much longer her longest row is than the next; no number once they are level | they are level | **does not hit** | 25 coin |
-| The Larder | `shelves` | 4: shelves still full | two tricks or more on the line, all of one kind, its shelf still full | **does not hit** | 30 coin for spins, 4 more health at the most for grinds, a second card for hand tricks, and a Fix for flips |
+| The Larder | `shelves` | 4: shelves still full | two tricks or more on the line, all of one kind | **does not hit** | 20 coin |
 | Acquired | `steps` | 4: steps left | a Crawler will be up as the turn ends | **over** | the Velvet Rope |
 | The Long Trench | `daylight` | 2: rides still to go, one straight after the other | a line up, so she can ride on | **over** | a second card |
 | The Field Kitchen | `pots` | none | a landing on the pots | **hits them** 34, half the line; **health** −7, a tenth of it, ten at most | one more part to pick from at the next hard fight |
@@ -171,7 +171,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | Place | The thing | Its number | It wakes when | Marks | It pays |
 | --- | --- | --- | --- | --- | --- |
 | Attendants | `case` | 2: last tricks they would take | a line up, so she can ride on | **takes a trick**; **does not hit** |  |
-| The Play | `sea` | 1/3: the three kinds in order, each lit once the line has it | the line is those three and no more | **out** 1 | one foe fewer, and 20 coin |
+| The Play | `sea` | 1/3: tricks on the line, each of another kind | the line is three such and no more | **out** 1 | one foe fewer, and 20 coin |
 | The Plaza | `ledges` | 3/6: tricks on the line | exactly six | **health** −6, counted from the line | a rare card |
 | More Attendants | `rope` | none | in the colour of a loss while a hand trick is on the line | **health** −2, 2 for each hand trick on the line |  |
 | The Forewarned | `shadow` | 2/3: tricks this turn | a fourth trick: then ×2 stands in the marks' place | **not here** 0; **health** −4 |  |
@@ -296,13 +296,10 @@ not what then happens, something that has no explanation or that a finger cannot
 ## Rules too crooked for a number
 
 These places have a sign, but it cannot say all of the rule, and the sentence is long. A simpler rule would say more, and
-the owner's side decides:
+the owner's side decides. Four are done: every shelf of The Larder pays 20 coin, whatever the kind; the licence always has
+two pages; The Licensed pays its 15 coin at once; The Play takes any three kinds, each once.
 
 | Place | What does not fit | A simpler rule |
 | --- | --- | --- |
-| The Larder | four shelves with four different pays | every shelf pays 20 coin |
-| More Licences | he reads two pages or three, and each costs health | always two pages |
-| The Licensed | the coin from later Privateers comes long after the trick | 15 coin at once |
-| The Play | which three kinds, in which order | any three kinds, each once |
 | One for the Wall | what he frames counts double, but only landed on him | it counts double, wherever it lands |
 | The Bailiffs | which kinds are theirs has to be remembered | their kinds stand on the sign, and nothing else counts |

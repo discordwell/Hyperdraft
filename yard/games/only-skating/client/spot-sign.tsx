@@ -4,7 +4,7 @@
 // again while the sign is pointed at or held with a finger; under it then come the rule to the letter and what each picture
 // on the sign means. What the numbers are is the rules' own (mechanics/line/spots*.ts `sign`).
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { Point } from "../../../packages/shell/src/game.ts";
@@ -15,8 +15,7 @@ import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import type { SpotFigure, SpotMark, SpotPay, SpotTrickView } from "../mechanics/types.ts";
-import { KINDS } from "../mechanics/types.ts";
+import type { SpotFigure, SpotMark, SpotPay } from "../mechanics/types.ts";
 import { Or } from "./asks.tsx";
 import { KIND_NAME, LINE_LOOK, spotEaten, spotLine } from "./line.tsx";
 import { UNSURE, WORSE_INK, wouldCome } from "./num.tsx";
@@ -104,17 +103,12 @@ function Fig(props: { readonly now: string | undefined; readonly then: string | 
 }
 
 /** The thing of the place and the number that counts. */
-function Thing(props: { readonly thing: string; readonly figure: SpotFigure; readonly size: Size; readonly then?: Would; readonly asks?: SpotTrickView["asks"]; readonly wouldAsk?: readonly (boolean | typeof UNSURE)[]; readonly art?: string | null }) {
-  const { figure: f, size: z, asks = [] } = props;
+function Thing(props: { readonly thing: string; readonly figure: SpotFigure; readonly size: Size; readonly then?: Would; readonly art?: string | null }) {
+  const { figure: f, size: z } = props;
   return (
     <>
       <Glyph name={thingGlyph(props.thing)} size={z.thing} />
-      {asks.length === 0 && <Fig now={f.n} then={props.then == null ? undefined : props.then.n} px={z.n} attrs={{ "data-sign-n": "" }} />}
-      {/* The kinds it asks for, in order, each lit once the line has it. */}
-      {asks.map((a, i) => {
-        const had = props.wouldAsk?.[i] ?? a.has;
-        return <Glyph key={i} name={a.kind} size={z.mark} style={{ opacity: had === true ? 1 : 0.4, ...(had === true ? { filter: "drop-shadow(0 0 3px var(--hot))" } : {}) }} />;
-      })}
+      <Fig now={f.n} then={props.then == null ? undefined : props.then.n} px={z.n} attrs={{ "data-sign-n": "" }} />
       {f.kind !== undefined && <Glyph name={kindGlyph(f.kind)} size={z.mark} />}
       {props.art != null && (
         <span data-sign-card="" style={{ display: "inline-block", flex: "none", width: Math.round(z.thing * 0.76), height: z.thing - 2, overflow: "hidden", borderRadius: 3, border: "2px solid var(--game-bone)", boxSizing: "border-box" }}>
@@ -135,17 +129,16 @@ function Marks(props: { readonly marks: readonly SpotMark[]; readonly size: Size
   ));
 }
 
-/** What it pays, on its paper; `had`: those of it she has had. More than two are their pictures alone, each after its kind. */
-function Stamp(props: { readonly pays: readonly SpotPay[]; readonly either: boolean; readonly size: Size; readonly had?: (p: SpotPay) => boolean }) {
+/** What it pays, on its paper. */
+function Stamp(props: { readonly pays: readonly SpotPay[]; readonly either: boolean; readonly size: Size }) {
   const pays = props.pays.filter((p) => payMark(p).glyphs.length > 0), z = props.size;
   if (pays.length === 0) return null;
-  const many = pays.length > 2;
   return (
     <span data-sign-pays="" className="display" style={{ ...PAY_STAMP, boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: z.gap - 2, height: z.stamp, padding: `0 ${z.gap}px`, border: "none", fontSize: z.payN, flex: "none" }}>
       {pays.map((p, i) => (
-        <span key={i} data-spot-pays={p.pays} style={{ display: "inline-flex", alignItems: "center", gap: z.gap - 3, opacity: props.had?.(p) === true ? 0.3 : 1 }}>
+        <span key={i} data-spot-pays={p.pays} style={{ display: "inline-flex", alignItems: "center", gap: z.gap - 3 }}>
           {props.either && i > 0 && <Or h={z.stamp - 8} />}
-          <PayMark pay={p} size={many ? z.pay - 4 : z.pay} />
+          <PayMark pay={p} size={z.pay} />
         </span>
       ))}
     </span>
@@ -275,15 +268,13 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const at = signAt(props.wide, p), open = (first || asked) && says !== null;
   const text = says === null ? null : sentenceIn(says.key, props.wide, p);
   const tail = says !== null && (says.sign.marks.length > 0 || pays.some((x) => payMark(x).glyphs.length > 0));
-  /** Whether a kind's own pay has been had in this fight. */
-  const had = (x: SpotPay): boolean => x.for !== undefined && says !== null && says.on.includes(KINDS.indexOf(x.for));
   return (
     <div data-region="place-sign" {...{ [SAYS_PLACE]: "" }} {...(trick === null ? {} : { "data-spot-trick": trick.key, "data-trick-state": trick.state })} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: at.x, top: at.y, zIndex: "var(--z-live)", pointerEvents: "none", opacity: goes ? 0 : spoilt || says?.sign.rests === true ? 0.5 : 1, transition: goes ? "opacity 300ms ease-in 260ms" : "opacity var(--would-ms, 0ms)" }}>
       <div {...tip} role="note" aria-label={says === null ? `${props.place}. ${spotLine(spot)}` : `${props.place}. ${says.says}`} style={{ position: "relative", display: "inline-flex", pointerEvents: "auto", ...(p ? { margin: `-${REACH.up}px 0 0 -${at.x}px`, padding: `${REACH.up}px 0 ${REACH.down}px ${at.x}px` } : {}) }}>
         <span data-sign="" style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: z.gap, height: z.h, padding: `0 ${z.pad}px`, borderRadius: z.round, borderColor: lit ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: lit ? "0 0 14px var(--hot)" : undefined, transition: "box-shadow 200ms", whiteSpace: "nowrap" }}>
           {says !== null && (
             <span data-sign-thing={row!.thing} style={{ display: "inline-flex", alignItems: "center", gap: z.near, color: ink }}>
-              <Thing thing={row!.thing} figure={says.sign} size={z} then={then?.sign ?? null} asks={says.asks} {...(then === null ? {} : { wouldAsk: then.asks })} art={says.sign.card === undefined ? null : props.art(says.sign.card)} />
+              <Thing thing={row!.thing} figure={says.sign} size={z} then={then?.sign ?? null} art={says.sign.card === undefined ? null : props.art(says.sign.card)} />
             </span>
           )}
           {says !== null && (
@@ -299,7 +290,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
           )}
           {tail && <Stroke size={z} />}
           {says !== null && <Marks marks={says.sign.marks} size={z} then={then?.sign ?? null} />}
-          <Stamp pays={pays} either={row?.either === true} size={z} had={had} />
+          <Stamp pays={pays} either={row?.either === true} size={z} />
           {says !== null && kinds.length > 0 && <Stroke size={z} />}
           {kinds.map((k) => (
             <Favours key={k} line={line} kind={k} size={z} struck={spotEaten(spot)} />

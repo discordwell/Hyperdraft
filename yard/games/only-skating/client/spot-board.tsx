@@ -25,7 +25,7 @@ import { payMark, thingGlyph } from "./place-marks.ts";
 import { Claim, EdgeMarks, LAND, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
 import { Num, ON_PAPER, wayInk } from "./num.tsx";
 import { figure, whole } from "./sum.tsx";
-import type { End, FightLayout, GlyphName, Landed, LineTurn, LineView, Paid, PlacePaid, Share } from "./shape.tsx";
+import type { End, FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share } from "./shape.tsx";
 import { ART, CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
 import { type Chalk, asked, chalk, play, run, strike } from "./spot-play.ts";
@@ -58,11 +58,10 @@ export function goesTo(p: SpotPay): string | null {
 export const PAY_STAMP: CSSProperties = { padding: "3px 9px", borderRadius: 999, background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--hot)", lineHeight: 1 };
 
 /** One pay's mark, after the kind it is paid for where each kind has its own. `bare`: without the kind, on a stop of the map. */
-export function PayMark(props: { readonly pay: SpotPay; readonly size: number; readonly bare?: boolean }) {
+export function PayMark(props: { readonly pay: SpotPay; readonly size: number }) {
   const { glyphs, n } = payMark(props.pay);
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 2, whiteSpace: "nowrap" }}>
-      {props.pay.for !== undefined && props.bare !== true && <Glyph name={props.pay.for} size={props.size} />}
       {glyphs.map((g) => (
         <Glyph key={g} name={g} size={props.size} />
       ))}
