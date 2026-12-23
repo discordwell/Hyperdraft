@@ -10,6 +10,7 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
@@ -21,7 +22,7 @@ import client from "../index.tsx";
 import { rowFace, stoppedOn } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
-import { KEY } from "../shape.tsx";
+import { DROP, KEY, ZONE } from "../shape.tsx";
 import { namesOn, signsAt, signsListed, signsOf, signsOn } from "../signs.tsx";
 import { intentOf } from "../table.tsx";
 
@@ -354,6 +355,66 @@ describe("The King's staff on the page before Work", () => {
   it("is there with no number in a turn nothing comes up", () => {
     const s = cracked([], { before: (es) => void (es.enc.enemies[0]!.intent = { ...es.enc.enemies[0]!.intent!, hesitate: true }) });
     for (const box of ["desk", "phone"] as const) expect([slab(s, box), render(s, box).includes('data-slab="quiet"')], box).toEqual([[], true]);
+  });
+});
+
+// As asked on 2026-12-23: "What the player must see before the blow, without a word: which block he comes up through (the crack, and
+// the ground moving under what stands on it as a card is held over that block) ... The block's own number says what would be lost there."
+describe("the Great Digger on the page before Work", () => {
+  /** He is under block 2 of five and comes up through it this turn; `row` stands or is in her hand. */
+  const under = (key: string, row: Row): DelveState & { readonly uids: readonly number[] } => {
+    const f = foeFight([{ key, move: "Break Ground" }, { key: "hod" }], row, { hard: true, lit: true, len: 5, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 }) });
+    return { inner: f.s, row: [], uids: f.uids.map(Number) };
+  };
+  const slabs = (page: string) => [...page.matchAll(/data-slab="(\w+)" data-over="(\d+)"[^>]*><span data-sign="(\w+)" data-sign-n="(\d+)"/g)].map((m) => [m[1], Number(m[2]), m[3], Number(m[4])]);
+  const ground = (page: string) => [...page.matchAll(/data-block="(\d+)"[^>]*data-cracked="(\w+)"/g)].map((m) => [Number(m[1]), m[2]]);
+  /** The page with a card dragged, over a block or none. */
+  const dragging = (s: DelveState, box: keyof typeof BOXES, uid: number, at: number | null): string => {
+    drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 96, h: 134, over: at === null ? null : DROP.block(at) });
+    try {
+      return render(s, box);
+    } finally {
+      drags.set(null);
+    }
+  };
+
+  it.each([["delver", 8], ["delver2", 16]] as const)("says on the block he comes up through (%s) what she would lose there, whatever lies on it", (key, n) => {
+    const s = under(key, ["pick", { stands: { kind: "wall", health: 90 } }]);
+    for (const box of ["desk", "phone"] as const) {
+      expect(slabs(render(s, box)), box).toEqual([["dug", 1, "bursts", n]]);
+      const r = engine.step(s, KEY.lay(s.uids[0]!, 1));
+      if (!r.ok) throw new Error(r.reason);
+      expect(slabs(render(r.state, box)), box).toEqual([["dug", 1, "bursts", n]]);
+    }
+  });
+
+  // As asked: "that hits do not reach him while he is under ... If a card is held whose blow would find nobody, that shows as it does anywhere else."
+  it("says of a card whose blow would find nobody while he is under that it does nothing, and not where another foe stands", () => {
+    const why = (more: readonly FoePut[]) => {
+      const s = laid([{ key: "delver2", move: "Break Ground" }, ...more], ["pick"], { len: 5, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 }) });
+      return engine.observe(s).turn!.idle.map((x) => [x.at, x.why]);
+    };
+    expect([why([]), why([{ key: "hod" }])]).toEqual([[[0, "nothing"]], []]);
+  });
+
+  // Regression (2026-12-23, seen in The Low Gallery): "0" with a Guard mark was over the Hod-carrier's head where no Stair Watch stands for him to shore up.
+  it("has the Hod-carrier wear his stone, and no Guard of 0, where nobody is there to shore up, and the Guard where a Stair Watch is", () => {
+    const hod = (key: string) => {
+      const o = engine.observe(laid([{ key: "hod", move: "Shore Up" }, { key }], [null]));
+      if (o.inner.screen.view !== "encounter") throw new Error("no fight");
+      return intentOf(o.inner.screen.enemies[0]!.intent, false)!.chips.map((c) => [c.glyph, c.n]);
+    };
+    expect([hod("delver2"), hod("watch")]).toEqual([[["boulder", null]], [["guard", 10]]]);
+  });
+
+  it("shakes the ground of that block as a card is held over it, and of no other", () => {
+    const s = under("delver2", ["pick", null, null, { stands: "cairn" }]), pick = s.uids[0]!;
+    for (const box of ["desk", "phone"] as const) {
+      expect(ground(render(s, box)), box).toEqual([]);
+      expect(ground(dragging(s, box, pick, null)), box).toEqual([[1, "cracked"]]);
+      expect(ground(dragging(s, box, pick, 1)), box).toEqual([[1, "stirs"]]);
+      expect(ground(dragging(s, box, pick, 2)), box).toEqual([[1, "cracked"]]);
+    }
   });
 });
 

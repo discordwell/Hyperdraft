@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
+import { ACT3_FIGHTS, act3FightId } from "../content/act3/index.ts";
 import { ruleOf, saysOf } from "../mechanics/course/foes/index.ts";
 import { courseIn, work } from "./helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
@@ -80,5 +81,35 @@ describe("the Great Digger", () => {
     expect(under([]).said).toEqual(["Great Digger comes up through block 2.", "Great Digger leaves a stone on block 2."]);
     expect(saysOf("delve_delver", false)).toBe("Every second turn it is under the ground, out of reach. On its next move it comes up through a block.");
     expect(ruleOf("delve_delver")).toHaveLength(5);
+  });
+});
+
+// 2026-12-23, as asked, for a second fight in the middle of Act 3: "It asks what a block is worth."
+describe("the King's Great Digger and his Hod-carrier, in The Low Gallery", () => {
+  const FOES: readonly FoePut[] = [{ key: "delver2" }, { key: "hod" }];
+  /** His two blows on Hard. */
+  const [HEAVE, UP] = [22, 16];
+  const gallery = (row: Row, more: Parameters<typeof foeFight>[2] = {}) => foeFight(FOES, row, { hard: true, lit: true, len: 5, room: act3FightId(307), ...more });
+  const second = (row: Row) =>
+    foeFight([{ key: "delver2", move: "Break Ground" }, { key: "hod", move: "Tip the Hod" }], row, {
+      hard: true, lit: true, len: 5, room: act3FightId(307),
+      before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 }),
+    });
+
+  it("is the two of them, on Hard as on Regular", () => {
+    expect(ACT3_FIGHTS.find((f) => f.n === 307)).toMatchObject({ slot: "middle", foes: ["delver2", "hod"], hard: [] });
+  });
+
+  it("opens with his Heave, block 2 cracking, and a stone on each block she left empty, that one too", () => {
+    const t = turnOf(gallery(["pick", null, { stands: "cairn" }, "pick", null]));
+    expect([t.head, t.struck, signsOf(t), t.stones]).toEqual(["Heave", [0, 0], [["cracks", 1], ["stone", 1], ["stone", 4]], [1, 4]]);
+    expect(t.lost).toBe(HEAVE);
+  });
+
+  it("then comes up past her walls through that block, throwing down what stands there, and only the Hod-carrier can be hit", () => {
+    const f = second(["pick", { stands: "cairn" }, { stands: { kind: "wall", health: 90 } }, "pick", "brace"]), t = turnOf(f);
+    expect([t.head, t.struck, signsOf(t), t.built, t.stones]).toEqual(["Break Ground", [1, 1], [["bursts", 1], ["throws", "card"], ["stone", 1]], [2], [1]]);
+    // The Hod-carrier's 18 is the wall's; the Digger's is hers, and his sign says how much.
+    expect([t.lost, t.signs[0]!.n]).toEqual([UP, UP]);
   });
 });

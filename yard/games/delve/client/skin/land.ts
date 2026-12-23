@@ -3,6 +3,7 @@
 import { GROUND, INK as I, RUN, tone } from "../skin.tsx";
 import { DUSK, type Ground, type Hour, bedrockOf, groundOf } from "../plan.ts";
 import type { Place } from "../shape.tsx";
+import { gallery, galleryOn } from "./gallery.ts";
 import { cavern, mouthOf, ray, under, underOn } from "./under.ts";
 import { Raster, noise } from "./voxels.ts";
 
@@ -422,6 +423,7 @@ export function room(place: Place, w: number, h: number, yard = false, lamps?: L
   }
   else if (place==="fell") meadow(r,hour);
   else if (place==="salt") salt(r);
+  else if (hour.round==="gallery") gallery(r);
   else hall(r);
   const outside = [...r.pixels], open = (x: number, y: number) => r.pixels[y*w+x]===outside[y*w+x];
   if (ground==="ice") iceCave(r);
@@ -429,6 +431,7 @@ export function room(place: Place, w: number, h: number, yard = false, lamps?: L
   r.contact().layer();
   court(r,ground,depth,lamps,grassAt(hour));
   if (round!==null) underOn(r,round);
+  if (hour.round==="gallery") galleryOn(r);
   if (yard) cutStone(r);
   if (deep!==null) ray(r,deep,open);
   // What lives outside is seen through the mouth alone.

@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { IDS } from "../../content/act1/index.ts";
+import { act3FightId } from "../../content/act3/index.ts";
 import { room } from "../skin/land.ts";
 import { GROUND, INK } from "../skin.tsx";
 import { hourAt } from "../table.tsx";
@@ -55,5 +56,17 @@ describe("the caves of Act 1", () => {
       }
     }
     for (const row of [4, 5]) expect(stop(row, [w, h]).living.filter((o) => o.what === "smoke" || o.what === "star")).toEqual([]);
+  });
+});
+
+// 2026-12-23, as asked: "A room of its own in the picture: a low gallery, props, one lamp she did not hang."
+describe("The Low Gallery", () => {
+  it.each(SIZES)("has a room of its own beside the halls of its act, rock to every edge, on a stage of %i by %i", (w, h) => {
+    const at = (n: number) => room("hall", w, h, false, undefined, undefined, hourAt("hall", undefined, act3FightId(n))).pixels;
+    const gallery = at(307);
+    expect(gallery).toHaveLength(w * h);
+    expect(gallery.includes("")).toBe(false);
+    expect(at(301)).toEqual(at(302));
+    expect(gallery).not.toEqual(at(301));
   });
 });

@@ -6,8 +6,9 @@
 //
 // The act's shape:
 // - the spine: three cold opens (a run meets one: The Miners, A Mender at the Wall, Lamp-eaters, the bible's three),
-//   the middle (Miner, Hound and Mender, the bible's midpoint, a row of one every road runs through), the late fight (The King's
-//   Gate, on the row before the bunk at the earliest) and the boss (The King);
+//   the middle (a run meets one of two: Miner, Hound and Mender, the bible's midpoint, or The Low Gallery; a row of one
+//   every road runs through), the late fight (The King's Gate, on the row before the bunk at the earliest) and the boss
+//   (The King);
 // - the pool: The Menders' Yard, The Horn Hall, A Dry Fountain and Stone Hounds, and the two elites, The Lamp-thief and
 //   The Shield-bearer;
 // - the kit (story 7.4): four fights give a keeper's thing as they close, the two plain ones and the two elites, and
@@ -28,7 +29,7 @@ import { KIT, gives } from "../kit.ts";
 import { second } from "../second.ts";
 import { BOSS_SAYS } from "../told.ts";
 import type { TurnOne } from "../turn-one.ts";
-import type { Act3Key } from "./foes.ts";
+import type { Act3Key, InActThree } from "./foes.ts";
 import { KING, act3FoeId, act3Slots } from "./foes.ts";
 
 /** The act's place name, as fights.ts `PLACE_NAMES.hall` says it: a fight's scene and the act's title. */
@@ -46,7 +47,7 @@ export type Act3Fight = {
   /** The bible's scene for it (bible/story.ts act 3), whose opening and close are the reasons nobody says (content/told.ts). */
   readonly scene: string;
   /** The first wave: those standing as the fight opens, front first ("together"). */
-  readonly foes: readonly Act3Key[];
+  readonly foes: readonly InActThree[];
   /** What foes of the first wave do on the foes' first turn, by their place in `foes`. */
   readonly turnOne?: TurnOne;
   /** A second wave the cleared room brings in, once ("in order"). */
@@ -84,6 +85,12 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // 18 from 9, as "a question of whom to fell first and where to stand"; mechanics/course/foes/hound.ts). She has turn one
   // to fell him in, and what falls before the Mender is there stays down.
   { n: 301, slot: "middle", kind: "normal", name: "Miner, Hound and Mender", scene: "a3.mid", foes: ["household"], then: ["hound", "tender"], by: 3, hard: ["hound"] },
+  // The other middle, one of the two a run (2026-12-23, as asked: "The Low Gallery ... asks what a block is worth"). The King's
+  // Great Digger in front comes up through the block he cracked, past her walls, and throws down what stands there; behind
+  // him the Hod-carrier drops a stone on each block she leaves empty. So she says which block she gives up, which she fills
+  // and where she digs. Every second turn the Digger is out of reach and only the Hod-carrier can be hit. Each has the rule
+  // he has in his own act, and nobody comes in on Hard.
+  { n: 307, slot: "middle", kind: "normal", name: "The Low Gallery", scene: "a3.mid.gallery", foes: ["delver2", "hod"], hard: [] },
   // The pool.
   // Two Miners in front of a Mender, in the menders' yard: fell one a turn and he gets one up a turn. Their bucket is the
   // King's mend.

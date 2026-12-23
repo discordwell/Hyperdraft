@@ -32,7 +32,7 @@ export type SignKind = FoeSign["kind"] | Now;
 export type Sign = Omit<FoeSign, "kind"> & { readonly kind: SignKind; readonly away?: true };
 
 /** What each foe with a place on the course is doing there, by its key. */
-const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers", pebble: "faces", delver: "cracked", hallminer: "trodden", stowe: "staffed" };
+const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers", pebble: "faces", delver: "cracked", delver2: "cracked", hallminer: "trodden", stowe: "staffed" };
 
 /** What the foes are doing to the course now, off their state and the blocks as the page has them. */
 export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: readonly Pick<CourseView["blocks"][number], "at" | "stone">[] }): readonly Sign[] => [
@@ -483,14 +483,15 @@ function Stretch(props: { readonly sign: Sign; readonly n?: string | undefined; 
 function Slab(props: { readonly sign: Sign; readonly picked: Picked; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
   const { sign, phone } = props;
   if (!("block" in sign.on)) return null;
-  const quiet = sign.kind === "staffed", held = sign.kind === "holds";
+  // Nothing holds a digger's blow, and no light of the King's comes up with it (2026-12-23, as asked: "The block's own number says what would be lost there").
+  const quiet = sign.kind === "staffed", held = sign.kind === "holds", dug = sign.kind === "bursts";
   // What the card picked up would leave of it for her: 0 for one that would hold it all (2026-12-23).
-  const left = quiet || props.picked === null || props.picked === "other" ? null : props.picked.left, safe = held || left === 0;
+  const left = quiet || dug || props.picked === null || props.picked === "other" ? null : props.picked.left, safe = held || left === 0;
   // Under a card picked up the hand's own card stands a little higher, so the number is within the block then.
   const down = props.picked !== null ? -8 : props.slides ? 20 : 62;
   const [rim, glow] = phone ? [2, 8] : [4, 18], ink = quiet ? INK.stone : safe ? INK.moss : INK.rose;
   return (
-    <span data-slab={quiet ? "quiet" : held ? "holds" : safe ? "would" : left !== null ? "less" : "open"} data-over={sign.on.block} aria-hidden="true" style={{ ...place(cellAt(props.course, sign.on.block)), boxSizing: "border-box", borderRadius: 6, boxShadow: quiet ? `0 0 0 ${rim / 2}px ${ink}` : `0 0 0 ${rim}px ${ink}, 0 0 ${glow}px ${glow / 2}px ${INK.amber}`, ...(left !== null && !held ? { outline: `${rim}px dashed ${INK.coal}` } : {}), zIndex: phone ? OVER_HAND : 3, pointerEvents: "none" }}>
+    <span data-slab={dug ? "dug" : quiet ? "quiet" : held ? "holds" : safe ? "would" : left !== null ? "less" : "open"} data-over={sign.on.block} aria-hidden="true" style={{ ...place(cellAt(props.course, sign.on.block)), boxSizing: "border-box", borderRadius: 6, boxShadow: quiet || dug ? `0 0 0 ${quiet ? rim / 2 : rim}px ${ink}` : `0 0 0 ${rim}px ${ink}, 0 0 ${glow}px ${glow / 2}px ${INK.amber}`, ...(left !== null && !held ? { outline: `${rim}px dashed ${INK.coal}` } : {}), zIndex: phone ? OVER_HAND : 3, pointerEvents: "none" }}>
       {sign.n !== undefined && !quiet && <SignTag sign={safe ? { ...sign, kind: "holds" } : left === null ? sign : { ...sign, n: left }} struck={safe} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${down}%)` }} />}
     </span>
   );
@@ -510,8 +511,8 @@ const Spared = (props: { readonly at: number; readonly sign: Sign; readonly cour
 
 /** The card picked up out of her hand: what it would leave of The King's blow for her on the block it comes up through, "other" for one that holds none of it; null with none. */
 export type Picked = { readonly left: number } | "other" | null;
-/** What The King's staff does on a block. */
-const ON_SLAB: ReadonlySet<SignKind> = new Set<SignKind>(["staffed", "heaves", "holds"]);
+/** What The King's staff does on a block, and a Great Digger as he comes up through one: a rim round it and the blow's number at its foot. */
+const ON_SLAB: ReadonlySet<SignKind> = new Set<SignKind>(["staffed", "heaves", "holds", "bursts"]);
 
 /** A thing the course holds that may wear a mark: its uid, its first block, its width, and whether it stands there already. `ore`: the seam's count stands at its foot's right. */
 export type Bearer = { readonly uid: number; readonly at: number; readonly width: number; readonly stands: boolean; readonly ore?: true; /** What a foe stops of it is struck through on it (course.tsx `stoppedOn`). */ readonly struck?: true };

@@ -18,7 +18,7 @@ import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" wi
 import { game } from "../content/index.ts";
 import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
 import { IDS as ACT_ONE } from "../content/act1/index.ts";
-import { KING } from "../content/act3/index.ts";
+import { KING, act3FightId } from "../content/act3/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { cardData, cardWidth } from "../mechanics/course/data.ts";
 import { BEHIND, behindWall, fromBehind } from "../mechanics/course/behind.ts";
@@ -944,9 +944,11 @@ export function stonedNow(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet
 /** What is said over a foe, or over one on his way, is at least so wide, and stands so high over his head's place. */
 const OVER = { w: 110, h: 64 } as const;
 
-/** How far the night has gone at the stop of Act 1's map she fights at, and what is round her there: the Thaw's ice, the Tor's red sky, and a cave at every stop under the first. */
+/** The room of its own that a fight of the Old Country has. */
+const GALLERY: CaseId = act3FightId(307);
+/** How far the night has gone at the stop of Act 1's map she fights at, and what is round her there: the Thaw's ice, the Tor's red sky, and a cave at every stop under the first; and in the Old Country, The Low Gallery's own room. */
 export function hourAt(place: Place, map: MapView | undefined, fight: CaseId): Hour {
-  if (place !== "fell") return DUSK;
+  if (place !== "fell") return fight === GALLERY ? { gone: 0, round: "gallery" } : DUSK;
   const row = map?.stops.find((s) => s.id === map.at)?.row ?? 0;
   const gone = fight === ACT_ONE.tor ? 1 : row / (map?.rows ?? 1);
   const own = ({ [ACT_ONE.tor]: "tor", [ACT_ONE.ice]: "ice", [ACT_ONE.tunnel]: "tunnel", [ACT_ONE.ring]: "ring" } as const)[fight];
@@ -1070,8 +1072,9 @@ function partsOf(p: PartView): { readonly glyph: string; readonly n: number | nu
       if (!isBlow(p)) return [];
       if (p.flags?.includes(BEHIND) === true) return [{ glyph: "behind", n: p.perHit, times: p.hits, line: `${p.hits > 1 ? `Each time it hits you for ${p.perHit} more` : `It hits you for ${p.perHit} more`} from behind. Your walls do not stop that, your Guard does.` }];
       return [p.flags?.includes("reach") === true ? { glyph: "reach", n: p.perHit, times: p.hits, line: `${hitLine(p)} ${p.hits > 1 ? "These hits pass" : "The hit passes"} your walls.` } : { glyph: "hit", n: p.perHit, times: p.hits, line: hitLine(p) }, ...flagParts(p.flags ?? [], p.hits).map((x) => ({ ...x, times: 1 }))];
+    // Guard for a foe who does not stand here is no Guard, and no mark (`QUIET_DOES`).
     case "block":
-      return [{ glyph: "guard", n: p.amount, times: 1, line: p.to === "self" ? `It gains ${p.amount} Guard.` : `It gives ${p.amount} Guard to the foe beside it.` }];
+      return p.amount <= 0 && p.to === "named" ? [] : [{ glyph: "guard", n: p.amount, times: 1, line: p.to === "self" ? `It gains ${p.amount} Guard.` : `It gives ${p.amount} Guard to the foe beside it.` }];
     case "status": {
       // A status the foe puts on itself or on you says what it does where it is first met, its intent (T7 r2 fixer,
       // 2026-12-09, looker-first-timer F7: the run's first intent left Rise unexplained).
@@ -1235,8 +1238,15 @@ export function intentOf(i: IntentView | null, hidden: boolean, justIn = false, 
   // lost move's, since nothing took it (T7 r7 fixer, 2026-12-10, looker-rules 4).
   // A move counted from her row that finds nothing there yet is drawn at 0, not as one that fizzles (2026-12-22): the next card laid gives it its number.
   if ((i.nothing ?? null) !== null && !(i.nothing === "noEffect" && runsRow(i))) return { chips: [{ glyph: "void", n: null, times: 1, tip: NOTHING_LINE[i.nothing!] }], unread: false };
-  return { chips: i.parts.flatMap((p) => chipsOf(p, i)), unread: false };
+  const chips = i.parts.flatMap((p) => chipsOf(p, i)), does = QUIET_DOES[i.action];
+  return { chips: chips.length > 0 || does === undefined ? chips : [{ glyph: does.glyph, n: null, times: 1, tip: does.line }], unread: false };
 }
+
+/**
+ * What a foe does by its own rule in a move that reaches nobody: its one sign then. A Hod-carrier with no Stair Watch to shore
+ * up said Guard 0 over his head (2026-12-23), and he drops his stones all the same.
+ */
+const QUIET_DOES: Readonly<Record<string, { readonly glyph: GlyphName; readonly line: string } | undefined>> = { hod_1: { glyph: "boulder", line: "He drops a stone on every block you leave empty." } };
 
 /** Whether a move's hit runs the stretch of her row (types.ts HitFlag `stretch`). */
 const runsRow = (i: IntentView): boolean => i.parts.some((p) => p.part === "hit" && p.flags?.includes("stretch") === true);

@@ -54,9 +54,9 @@ export const IN_HOLE: FigureId = "hole";
 /**
  * How far a night of Act 1 has gone, and what is round the fight (2026-12-23, as asked: "Stop by stop the moon sinks and the
  * house lies farther off. The Thaw stands among ice. Behind the Tor the sky turns red"). `gone`: from 0 at the first stop to 1
- * at the Tor's. Her house is never out of sight and never harmed: behind him it is a small light on the ridge.
+ * at the Tor's. No night passes in the Old Country: "gallery" is The Low Gallery's room there (skin/gallery.ts). Her house is never out of sight and never harmed: behind him it is a small light on the ridge.
  */
-export type Hour = { readonly gone: number; readonly round: "meadow" | "ice" | "tor" | "tunnel" | "ring"; readonly deep?: undefined } | Cave;
+export type Hour = { readonly gone: number; readonly round: "meadow" | "ice" | "tor" | "tunnel" | "ring" | "gallery"; readonly deep?: undefined } | Cave;
 /**
  * A fight at a stop of the map under the grass (2026-12-23, as asked: "It must get fights that stand in a cave"): only the
  * first stands on the meadow. `deep`: how many stops under that one; the cave's mouth is smaller and higher at each
