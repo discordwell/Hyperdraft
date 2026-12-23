@@ -68,11 +68,13 @@ export const SPINE_CSS = `${CHART_CSS}
 .hf[data-page="chart"] .hf-undo.hf-undo:disabled { visibility: hidden; }
 /* The city hangs in the dark without a box, and goes over into it (asked for so, 2026-12-23). */
 .pl-city { background: none; border: 0; box-shadow: none; color: var(--game-chalk); } .pl-city > span { -webkit-mask-image: radial-gradient(closest-side, #000 46%, transparent); mask-image: radial-gradient(closest-side, #000 46%, transparent); }
+/* On a phone it hangs before the planet: its words are as large as any, and dark round them (asked for so, 2026-12-23). */
+.hf[data-form="phone"] .pl-city :is(b, small) { font-size: 12px; text-shadow: 0 0 2px var(--space), 0 0 3px var(--space), 0 0 5px var(--space), 0 0 9px var(--space); }
 `;
 
 /** The title of the trial: what the ways on are stands in the middle over all of them, under her and on the dark (asked for so, 2026-12-23). */
 export const TITLE_CSS = `
-.hf:not([data-form="phone"]) .hf-new { display: block; } .hf:not([data-form="phone"]) .hf-new > small { position: absolute; left: 50%; bottom: 100%; width: auto; margin-bottom: 9px; translate: -50% 0; }
+.hf .hf-new { display: block; } .hf .hf-new > small { position: absolute; left: 50%; bottom: 100%; width: auto; margin-bottom: 9px; translate: -50% 0; } .hf[data-form="phone"] .hf-new > small { margin-bottom: 5px; }
 `;
 
 /** The bar on every page in the same dark plum as over the chart, and the dark she comes out of (the trial, asked for so, 2026-12-23). */
