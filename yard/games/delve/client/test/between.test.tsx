@@ -336,6 +336,30 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     }
   });
 
+  // Regression (a fresh player, 2026-12-23): after a fight, with sixteen kinds to raise, the fourth row was cut under its
+  // picture, with no name and no price, and nothing said that the list scrolls.
+  it("stands every row of up to twenty kinds whole on the page after a fight, its tiles lower where the rows need it", () => {
+    const kinds = Object.values(game.content.cards).filter((c) => c.type !== "junk").map((c) => c.id);
+    const page = (n: number, box: typeof BOX) => {
+      const s = frame("reward-raised");
+      const one = Object.values(s.inner.run.deck)[0]!;
+      const deck = Object.fromEntries(kinds.slice(0, n).map((card, i) => [i + 1, { ...one, card, tier: 1, uid: i + 1 }]));
+      const html = pageOf(storeOf(withOre({ ...s, inner: { ...s.inner, run: { ...s.inner.run, act: 3, deck } } } as unknown as DelveState, { "2": 99, "3": 99, "4": 99 })), box);
+      const grid = tagsWithAttr(html, "data-forge-tiles")[0]!;
+      const tile = px(tagsWithAttr(html, "data-action-key").find((t) => t.includes("raise:"))!, "height");
+      const rows = Math.ceil(Number(/data-forge-tiles="(\d+)"/.exec(grid)![1]) / Number(/repeat\((\d+)/.exec(html.slice(html.indexOf(grid)))![1]));
+      return { h: px(grid, "min-height"), tile, rows, tall: rows * (tile + 10) - 10 + 4 };
+    };
+    for (const box of [BOX, boxOf(1728, 934)]) {
+      for (const n of [5, 10, 15, 16, 20]) {
+        const p = page(n, box);
+        expect(p.tall, `${n} kinds, ${box.size.w} by ${box.size.h}: ${JSON.stringify(p)}`).toBeLessThanOrEqual(p.h);
+      }
+      expect(page(5, box).tile, "with one row the picture has its whole height").toBe(100);
+      expect(page(40, box).tile, "however many rows, a tile holds its picture, its name and its price").toBe(76);
+    }
+  });
+
   it("gives every legal raise its tile and its key, at each count of ore", () => {
     for (const ore of [{}, { "2": 1 }, { "2": 3 }, { "2": 7 }, { "2": 99 }]) {
       const s = withOre(frame("run"), ore);

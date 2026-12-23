@@ -20,7 +20,7 @@
 // credits, then the title.
 
 import type { CSSProperties, ComponentType, ReactNode } from "react";
-import { createElement } from "react";
+import { createElement, useRef } from "react";
 import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, GameClient, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -39,6 +39,7 @@ import { Card, OFFERS, Still } from "./card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
+import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { howFar } from "../../../packages/protocol/src/index.ts";
@@ -163,10 +164,18 @@ export function forgeOffers(o: DelveObs | null, legal: readonly Legal<Shape>[]):
  * (2026-12-22, over G2's of 2026-12-12, which left it to the tooltip): a player could not tell a tile's card by its
  * sign, and up to three pairs of tiles wore one.
  */
-const TILE = { w: 150, h: 100, pic: { w: 148, h: 52 } } as const;
+const TILE: TileBox = { w: 150, h: 100, pic: { w: 148, h: 52 } };
 /** On a phone the picture stands at the left, its name and marks beside it: a finger's column shows two tiles whole. */
-export const PHONE_TILE = { w: 150, h: 60, pic: { w: 60, h: 44 } } as const;
-type TileBox = typeof TILE | typeof PHONE_TILE;
+export const PHONE_TILE: TileBox = { w: 150, h: 60, pic: { w: 60, h: 44 }, beside: true };
+/** A tile's box and its picture's: the picture over the name and the marks, or `beside` them. */
+type TileBox = { readonly w: number; readonly h: number; readonly pic: { readonly w: number; readonly h: number }; readonly beside?: true };
+/** The least a tile's picture is tall where the rows need its room (`lowered`). */
+const PIC_LEAST = 28;
+/** A tile no taller than `h`, its picture lower for it, as far as that goes. */
+const lowered = (box: TileBox, h: number): TileBox => {
+  const pic = box.beside === true ? box.pic.h : Math.max(PIC_LEAST, Math.min(box.pic.h, box.pic.h - (box.h - h)));
+  return pic === box.pic.h ? box : { ...box, h: box.h - (box.pic.h - pic), pic: { ...box.pic, h: pic } };
+};
 
 /** The top of the ladder, roots-metal: a raise to it is the ladder's jump (LN10; screens.json, Smithing). */
 export const TOP_TIER = TIER_NAMES.length - 1;
@@ -209,29 +218,30 @@ const tileLook = (to: number | null, box: TileBox): CSSProperties => ({
   width: box.w,
   height: box.h,
   boxSizing: "border-box",
-  padding: box === TILE ? 0 : "0 2px 0 6px",
+  padding: box.beside === true ? "0 2px 0 6px" : 0,
   overflow: "hidden",
   border: to === TOP_TIER ? `var(--stroke) solid ${metalInk(TOP_TIER) ?? "var(--focus)"}` : "var(--stroke-hair) solid var(--line)",
   borderRadius: 0,
   display: "flex",
-  flexDirection: box === TILE ? "column" : "row",
+  flexDirection: box.beside === true ? "row" : "column",
   alignItems: "center",
-  gap: box === TILE ? 3 : 6,
+  gap: box.beside === true ? 6 : 3,
 });
 
 /** A tile's picture and its card's name, with what stands under the name. */
 function TileCard(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; readonly children: ReactNode }) {
   const { card: c, box } = props;
+  const beside = box.beside === true;
   const sign = <Glyph name={faceOf(c, c.uid, props.o).face.glyph ?? "card"} size={36} />;
-  const name = <span data-tile-name="" className="small" style={{ fontSize: box === TILE && c.name.length < 20 ? 13 : 12, lineHeight: 1.1, ...(box === TILE ? { whiteSpace: "nowrap" } : {}) }}>{c.name}</span>;
+  const name = <span data-tile-name="" className="small" style={{ fontSize: !beside && c.name.length < 20 ? 13 : 12, lineHeight: 1.1, ...(beside ? {} : { whiteSpace: "nowrap" }) }}>{c.name}</span>;
   return (
     <>
       <span style={{ display: "grid", placeItems: "center", width: box.pic.w, height: box.pic.h, flex: "none" }}>
         <Still card={c.card} w={box.pic.w} h={box.pic.h} sign={sign} />
       </span>
-      <span className="col" style={{ gap: box === TILE ? 4 : 2, minWidth: 0, alignItems: box === TILE ? "center" : "flex-start", textAlign: box === TILE ? "center" : "left" }}>
+      <span className="col" style={{ gap: beside ? 2 : 4, minWidth: 0, alignItems: beside ? "flex-start" : "center", textAlign: beside ? "left" : "center" }}>
         {name}
-        <span className="display" style={{ display: "flex", alignItems: "center", gap: box === TILE ? 14 : 8, fontSize: "var(--fs-md)", lineHeight: 1.05 }}>{props.children}</span>
+        <span className="display" style={{ display: "flex", alignItems: "center", gap: beside ? 8 : 14, fontSize: "var(--fs-md)", lineHeight: 1.05 }}>{props.children}</span>
       </span>
     </>
   );
@@ -438,13 +448,16 @@ export type ForgeGrid = { readonly box: TileBox; readonly stands: readonly Forge
 /**
  * The grid of a forge of `cols` columns that may stand `maxH` tall in a column centred on its page. It keeps the room it
  * opened with (`kept` tiles or more), and what a raise adds stands under that: the page gives `grew` back over the forge,
- * so no tile moves, and past half the room left the row scrolls.
+ * so no tile moves, and past half the room left the row scrolls. Rows that would open taller than `maxH` have lower
+ * tiles. Regression (a fresh player, 2026-12-23): with sixteen kinds to raise the fourth row was cut under its picture,
+ * with no name, no price and nothing that said it scrolls.
  */
-export function forgeGrid(o: DelveObs, tiles: readonly ForgeTile[], raised: Raised | null, cols: number, maxH: number, kept = 0, box: TileBox = TILE): ForgeGrid {
+export function forgeGrid(o: DelveObs, tiles: readonly ForgeTile[], raised: Raised | null, cols: number, maxH: number, kept = 0, tile: TileBox = TILE): ForgeGrid {
   const stands = forgeStands(o, tiles, raised?.places);
   const first = Math.max(raised?.opened ?? stands.length, kept);
   const room = Math.max(stands.length, first);
   const wide = Math.max(1, Math.min(first, cols));
+  const box = lowered(tile, Math.floor((maxH + 6) / Math.ceil(first / wide)) - 10);
   const tall = (n: number): number => Math.ceil(n / wide) * (box.h + 10) - 10 + 4;
   const most = Math.max(box.h + 4, maxH);
   const opened = Math.min(tall(first), most);
@@ -464,6 +477,7 @@ export function Forge(props: { readonly grid: ForgeGrid; readonly o: DelveObs; r
   // the Fell's forge goes).
   const tip = useTip({ title: "The forge", line: forgeWords(props.o.inner) });
   const { box, stands, room, cols, h } = props.grid;
+  const list = useRef<HTMLDivElement>(null);
   const open = stands.filter((t) => "open" in t).length;
   return (
     <div data-region="forge" {...(props.onPlate === true ? OTHERS_CLEAR : {})} className="col" style={{ background: props.onPlate === true ? "var(--plate)" : undefined, gap: 8, alignItems: "center", flex: "none" }}>
@@ -482,16 +496,19 @@ export function Forge(props: { readonly grid: ForgeGrid; readonly o: DelveObs; r
           </span>
         )}
       </span>
-      <div data-forge-tiles={room} style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${box.w}px)`, gap: 10, minHeight: h, alignContent: "start", maxHeight: h, overflowY: "auto", overflowX: "hidden", padding: 2 }}>
-        {stands.map((t, i) =>
-          "made" in t ? (
-            <RaisedTile key={`raised:${t.made.uid}:${t.from}`} card={t.made} o={props.o.inner} box={box} />
-          ) : "open" in t ? (
-            <ForgeButton key={t.open.key} offer={t.open} o={props.o.inner} named={i === 0} box={box} />
-          ) : (
-            <ShortTile key={`short:${t.short.card.uid}`} raise={t.short} o={props.o} named={i === 0} box={box} />
-          ),
-        )}
+      <div data-forge-tiles={room} className="col" style={{ minHeight: h, maxHeight: h, gap: 0 }}>
+        <div ref={list} style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${box.w}px)`, gap: 10, flex: "1 1 auto", minHeight: 0, alignContent: "start", overflowY: "auto", overflowX: "hidden", padding: 2 }}>
+          {stands.map((t, i) =>
+            "made" in t ? (
+              <RaisedTile key={`raised:${t.made.uid}:${t.from}`} card={t.made} o={props.o.inner} box={box} />
+            ) : "open" in t ? (
+              <ForgeButton key={t.open.key} offer={t.open} o={props.o.inner} named={i === 0} box={box} />
+            ) : (
+              <ShortTile key={`short:${t.short.card.uid}`} raise={t.short} o={props.o} named={i === 0} box={box} />
+            ),
+          )}
+        </div>
+        {box.beside !== true && <ScrollMore list={list} name="forge" bare />}
       </div>
     </div>
   );
