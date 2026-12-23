@@ -170,14 +170,15 @@ ${SLOTS}::after { z-index: 2; left: -7px; right: -7px; bottom: -35px; height: 38
 .ph .ph-end { isolation: isolate; border: none; background: none; color: #fff6e2; text-shadow: 0 1px 2px rgba(${NIGHT}, 0.8); }
 .ph .ph-end::before { content: ""; position: absolute; z-index: -1; inset: -9px -9px -5px; background: ${board} center / 100% 100% no-repeat; }
 .ph .ph-end[data-control="end-turn"]::after { left: 1px; top: 18%; width: 24px; height: 36px; }
-.ph .ph-end { padding: 0 2px 9px; }
+.ph .ph-end { padding: 0 2px 5px; }
 .ph .ph-end[data-control="end-turn"] { padding-left: 24px; line-height: 1.04; }
 .ph .ph-end b { font-size: 18.5px; }
 .ph .ph-end span { font-size: 14.5px; }
+.ph .ph-end[data-control="end-turn"][data-tight] { line-height: 1; padding-bottom: 6px; }
 .ph .ph-end small { color: #d8e6ee; }
 .ph .ph-end small[data-lit] { color: #ffdf9c; }
 .ph .ph-end small[data-out], .ph .ph-end [data-falls] { color: #ffb0a6; }
-.ph .ph-end[data-tight] b { font-size: 17px; }
+.ph .ph-end[data-tight] b { font-size: 16px; }
 .ph .ph-end[data-tight] span { font-size: 13px; }
 .ph :is(.ph-stake, [data-control="undo"]) { text-shadow: 0 0 3px rgb(${NIGHT}), 0 0 6px rgb(${NIGHT}); }
 [data-resting] :is(${SLOTS} > *, .ph .light-flame) { animation-play-state: paused; }
