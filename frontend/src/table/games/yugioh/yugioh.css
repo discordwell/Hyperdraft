@@ -239,7 +239,6 @@
 .yg-face-foot { position: absolute; inset: auto 5cqw 5cqw; display: grid; gap: 2.4cqw; } /* at the foot: what the card shows is seen */
 .yg-face-foot .yg-face-numbers { position: static; width: auto !important; }
 .yg-face-name { padding: 2.4cqw 3cqw 2.8cqw; background: rgb(28 33 64 / .88); color: #fff6e2; font: 600 8.6cqw/1.08 var(--t-font); text-align: center; text-wrap: balance; }
-.t-inspect .yg-face-name { display: none; }
 
 /* ---- the hand */
 .yg-hand { position: absolute; z-index: 8; transition: transform .3s; }
@@ -364,7 +363,6 @@
 .yg .yg-says { padding: .34em .8em .4em; background: rgb(28 33 64 / .92); color: #fff6e2; font-weight: 600; font-size: max(15px, calc(23 * var(--s))); }
 .yg-stops { position: absolute; z-index: 12; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; animation: yg-in .12s; }
 .yg-says[data-reads] { background: #f7f1e3; color: #1c2140; }
-.t-table:has(.yg-court[data-reads]) .t-inspect:not([data-pinned]) { display: none; } /* its words stand over it */
 .yg-answer .t-fate { display: none; }
 .yg-answers { display: flex; align-items: flex-end; justify-content: center; gap: calc(26 * var(--s)); }
 .yg-answer { width: calc(150 * var(--s)); border-radius: 0; animation: yg-rise .34s cubic-bezier(.2, .8, .25, 1.1) both; transition: transform .16s; }
@@ -459,9 +457,7 @@
 .t-table:has(.yg-door) .t-level .t-button:not([aria-checked=true]) { background: rgb(247 241 227 / .16); color: #f7f1e3; }
 .t-table:has(.yg-door) :is(.t-seat-face, .t-seat-deck) { border-radius: 3px; }
 .t-table:has(.yg-door) .t-seat-deck[aria-checked=true] { box-shadow: 0 0 0 4px #f0bf4c; }
-.t-table .t-shade .t-sheet, .t-table .t-inspect, .t-table .t-choice { border-radius: 4px; }
-.t-table .t-inspect-face:has(.yg-face) { width: 250px; padding: 18px 14px 18px 18px; }
-.t-table .t-inspect-words p, .t-table .t-inspect-line { white-space: pre-line; }
+.t-table .t-shade .t-sheet, .t-table .t-choice { border-radius: 4px; }
 .t-table .t-announce-card:has(.yg-face) { width: min(240px, 40vw); }
 .t-table .t-announce-card .t-announce-words { margin-top: 14px; border-radius: 3px; }
 .t-held-card .yg-face { box-shadow: inset 0 0 0 1px var(--edge), 0 8px 0 var(--front); }

@@ -35,7 +35,7 @@ export interface Told {
 }
 
 /** The strip of the game's own stuff that a card's words are on. */
-export function Strip({ told: { name, line, why, text, means, foot }, draw }: { told: Told; draw: (text: string) => ReactNode }) {
+export function Strip({ told: { name, line, why, text, means, foot }, draw, close }: { told: Told; draw: (text: string) => ReactNode; close?: ReactNode }) {
   return (
     <div className="t-read-words">
       {name && <strong className="t-read-name">{name}</strong>}
@@ -44,6 +44,7 @@ export function Strip({ told: { name, line, why, text, means, foot }, draw }: { 
       {text && <p className="t-read-text">{draw(text)}</p>}
       {means.length > 0 && <dl className="t-read-terms">{means.map(({ term, words }) => <div key={term}><dt>{term}</dt><dd>{words}</dd></div>)}</dl>}
       {foot}
+      {close}
     </div>
   );
 }
@@ -186,15 +187,15 @@ function Reads() {
   }, [told]);
 
   if (id === null || !card || !told) return null;
-  const { Face } = game;
+  const { Face } = game, close = pinned && <button type="button" className="t-icon t-close" aria-label="Close" onClick={() => look(null)}><CloseSign /></button>;
   return (
     <>
       {pinned && <div className="t-shade t-read-shade" onPointerDown={() => look(null)} data-clear={pointer.current.touch ? undefined : ''} />}
       {shown && (
         <div ref={box} key={`${id} ${up}`} className="t-read" data-way={way} data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role={pinned ? 'dialog' : 'tooltip'} aria-label={card.name}>
           {up && <div className="t-read-face"><Face id={id} card={card} size="large" /></div>}
-          {hasWords(told) && <Strip told={told} draw={(text) => <Words text={text} terms={spoken} draw={game.signs} onTerm={pinned ? (term) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined} />} />}
-          {pinned && <button type="button" className="t-icon t-close" aria-label="Close" onClick={() => look(null)}><CloseSign /></button>}
+          {hasWords(told) && <Strip told={told} draw={(text) => <Words text={text} terms={spoken} draw={game.signs} onTerm={pinned ? (term) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined} />} close={close} />}
+          {!hasWords(told) && close}
         </div>
       )}
     </>

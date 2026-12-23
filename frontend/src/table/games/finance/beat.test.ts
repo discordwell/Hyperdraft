@@ -49,13 +49,14 @@ describe('what happened inside a move', () => {
     expect(grows('stag', 'calf', 'stag', 'calf')).toEqual([['stag', 'calf'], ['stag', 'calf']]);
     expect(shown('foe', { what: 'clash', attacker: 'fox', blocker: 'stag', there: 3, back: 2 }, { what: 'hurt', id: 'stag', n: 3 }, { what: 'hurt', id: 'fox', n: 2 }).length).toBe(1);
   });
-  it('bursts those of one side who die together at once, and takes what they owed at once', () => {
+  // Hawk and Cheetah killed each other with one blow, and Hawk stood there with -4 Health for 1.2 s after she had burst, 2026-12-23.
+  it('bursts all who die together at once, on both sides, and takes what each side owed at once', () => {
     const cards = { ...before.cards, stag: { ...before.cards.stag, debt: 1 } }, was = { ...before, cards } as unknown as FinanceBoard;
     const leave = (id: string, debt: number, seat: string) => [{ what: 'leave', id, to: 'discard', debt }, ...(debt ? [{ what: 'capital', seat, n: -debt, why: 'due', by: id }] : [])];
     const told = played({ n: 1, by: 'foe', kind: 'play', source: null, undoes: null, beats: [...leave('stag', 1, 'you'), ...leave('calf', 2, 'you'), ...leave('fox', 1, 'foe')], board: was } as unknown as Step<FinanceBoard>, was, beat);
-    expect(told.map(({ beat: b }) => b.says)).toEqual(['Your Stag and your Bull Calf die', 'loses 3 Capital for the Debt of your Stag and your Bull Calf', 'Their Fox dies', 'loses 1 Capital for the Debt of their Fox']);
-    expect(told[0].beat.owes).toEqual([{ id: 'stag', n: 1 }, { id: 'calf', n: 2 }]);
-    expect(told[1].board.you.capital).toBe(17);
+    expect(told.map(({ beat: b }) => b.says)).toEqual(['Your Stag, your Bull Calf and their Fox die', 'loses 3 Capital for the Debt of your Stag and your Bull Calf', 'loses 1 Capital for the Debt of their Fox']);
+    expect(told[0].beat.owes).toEqual([{ id: 'stag', n: 1 }, { id: 'calf', n: 2 }, { id: 'fox', n: 1 }]);
+    expect([told[0].board.you.floor, told[0].board.foe.floor, told[1].board.you.capital]).toEqual([[], [], 17]);
   });
   // Whale was let go over the street and was not there until it had sent the others home, 2026-12-23.
   it('has a Trader that is played stand there before what it does, as it came', () => {
