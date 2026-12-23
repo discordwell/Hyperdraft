@@ -1335,7 +1335,7 @@ export const downIn = (won: HandDown | null, session: number): number | null => 
 /** How long (ms) the hand takes to go down as the last foe lies there. */
 const HAND_SINKS = 460;
 /** The hand sinks away as a fight is won (2026-12-23, as asked: "The lamps flare, the hand sinks away"): how long after now it begins, ms; null in a fight that goes on. */
-function useWon(bare: boolean): number | null {
+function useWon(goesOn: boolean): number | null {
   const store = useStore(), pace = usePace(), { session } = useSnap().shell, [won, setWon] = useState<HandDown | null>(null);
   useEffect(
     () =>
@@ -1347,10 +1347,10 @@ function useWon(bare: boolean): number | null {
         : undefined,
     [store, pace],
   );
-  // Its end is told: what comes next on this page is another fight.
+  // A fight begins on this page, or one is on with nothing left to play: the hand is held up.
   useEffect(() => {
-    if (bare) setWon(null);
-  }, [bare]);
+    if (goesOn) setWon(null);
+  }, [goesOn]);
   return downIn(won, session);
 }
 
@@ -1395,7 +1395,7 @@ export function Fight(props: Props) {
   const course = courseOf(o);
   const place = course?.place ?? "fell";
   // Until the replay has folded the fight's start in, nothing of it is drawn but the ground: no foe, no card, no number.
-  const bare = useRef(false), won = useWon(v === null), health = m.view?.inner.hp ?? 0;
+  const bare = useRef(false), won = useWon(v === null || (!busy && real.obs?.inner.screen.view === "encounter")), health = m.view?.inner.hp ?? 0;
   useHeart(!busy && v !== null && health > 0 && isLow(health, o?.inner.run.maxHp ?? 0));
   if (o === null || enc === null) return <div data-region="fight" style={FIGHT}>{bar}</div>;
   const ground = groundOf(place, hourAt(place, o.inner.run.map, enc.case.id));

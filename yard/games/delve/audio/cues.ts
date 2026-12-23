@@ -374,7 +374,7 @@ const FAR: Readonly<Record<number, readonly DelveSound[]>> = {
 };
 /** Every so many far sounds on the map is one of the King's miners (2026-12-23, as asked: "On the map one knocks now and then"), so it never falls with another. */
 const KNOCKS = 3;
-/** The `n`th far sound of a page; null where none is heard: in a fight, where the King's miners are heard and then stop, at a stall, whose harp plays, and once a run has ended. */
+/** The `n`th far sound of a page; null where none is heard: in a fight, where the King's miners are heard and then stop, at a stall, whose harp plays, and once a run has ended. An event is a service's page as a stall is. */
 export function farSound(page: PageKind, at: BedAt, n: number): DelveSound | null {
   if (page === "fight" || (page === "service" && at.event !== true) || page === "ending") return null;
   if (page === "run" && n % KNOCKS === KNOCKS - 1) return "far.knock";
