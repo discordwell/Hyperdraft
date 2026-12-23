@@ -1,8 +1,9 @@
 // The run along the foot of its last page, as such books have it under their pictures: whoever she beat lies there in the
 // order they fell, after each fight an empty shell for every moult in it, and at the end she lies under whoever beat her,
 // or stands at the open door. Each act begins at a rule of gold with its name at the foot. As the leaf has turned a quill
-// draws it; one too long for the leaf goes by under the quill until its end is there, and a finger draws it back. A press,
-// and it all stands there.
+// draws it; one too long for the leaf goes by under the quill until its end is there, goes back as far as the hardest blow
+// where that is not far, and a finger draws it either way. A press, and it all stands there. Of a run begun before each
+// fight was kept it has those there are.
 
 import type { CSSProperties, PointerEvent, ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
@@ -48,7 +49,7 @@ function lying(foe: string, kin: number, row: number): Drawn {
 const upright = (is: Pick<Stands, "url" | "wide">, h: number): Drawn => ({ url: is.url, w: h * is.wide, h, bend: "none", wide: h * is.wide, high: h });
 
 /** A fight: whoever fell in it one over the other, every second a little up, and the shells she left. */
-function fought(bout: Pick<Bout, "fell" | "moults">, row: number): { readonly wide: number; readonly puts: readonly Put[] } {
+function fought(bout: Bout, row: number): { readonly wide: number; readonly puts: readonly Put[] } {
   const puts: Put[] = [];
   let x = 0, end = 0;
   bout.fell.forEach((foe, i) => {
@@ -82,10 +83,10 @@ const actOf = (b: Bout): number => Number(b.at[1]);
 
 type Rows = readonly (readonly Fight[])[];
 /** What stands in each row, over `wide`, in as few rows as hold it, and all of it as large as they do; `k`: how large; `long`: how long each is. */
-export function rowsOf(run: { readonly bouts: readonly Bout[]; /** Moults nobody knows the fight of. */ readonly before: number; readonly last: Parameters<typeof ended>[0] }, wide: number, heights: readonly number[], door: number): { readonly row: number; readonly k: number; readonly rows: Rows; readonly long: readonly number[] } {
+export function rowsOf(run: { readonly bouts: readonly Bout[]; readonly last: Parameters<typeof ended>[0] }, wide: number, heights: readonly number[], door: number): { readonly row: number; readonly k: number; readonly rows: Rows; readonly long: readonly number[] } {
   const laid = (row: number, k: number, wide: number) => {
     const begins = (b: Bout, i: number): number | null => (i === 0 || actOf(run.bouts[i - 1]!) !== actOf(b) ? actOf(b) : null);
-    const all: Fight[] = [...(run.before > 0 ? [{ bout: null, act: null, ...fought({ fell: [], moults: run.before }, row * k) }] : []), ...run.bouts.map((bout, i) => ({ bout, act: begins(bout, i), ...fought(bout, row * k) })), { bout: null, act: null, ...ended(run.last, row) }], rows: Fight[][] = [[]], long = [0];
+    const all: Fight[] = [...run.bouts.map((bout, i) => ({ bout, act: begins(bout, i), ...fought(bout, row * k) })), { bout: null, act: null, ...ended(run.last, row) }], rows: Fight[][] = [[]], long = [0];
     all.forEach((f, i) => {
       const at = long.at(-1)!, needs = (at === 0 ? 0 : APART * row * k) + (f.act === null ? 0 : ACT * row) + f.wide + (i === all.length - 1 ? door * row : 0);
       if (at > 0 && at + needs > wide) { rows.push([f]); long.push(needs - APART * row * k); }
@@ -135,12 +136,12 @@ const Ground = ({ w }: { readonly w: number }) => (
 
 /** The quill draws and the leaf stands still so far across its window; from there on what is drawn goes by under it. */
 const STANDS = 0.8;
-/** Each row's window opens from the left, a quill at its edge, and what is in it stands still, or goes by where it is longer than the window; that one stands at its end. */
-function useDrawn(on: RefObject<HTMLDivElement | null>, draws: boolean, goes: boolean, long: number): void {
+/** Each row's window opens from the left, a quill at its edge, and what is in it stands still, or goes by where it is longer than the window; `rests`: how far that one has gone by once it stands. */
+function useDrawn(on: RefObject<HTMLDivElement | null>, draws: boolean, goes: boolean, rests: number): void {
   const pace = usePace(), done = useRef(false);
   useLayoutEffect(() => {
-    if (goes) { const window = on.current!.querySelector(".m-run-window")!; window.scrollLeft = window.scrollWidth; }
-  }, [on, goes, long]);
+    if (goes) on.current!.querySelector(".m-run-window")!.scrollLeft = rests;
+  }, [on, goes, rests]);
   useLayoutEffect(() => {
     if (!draws || done.current) return;
     done.current = true;
@@ -149,12 +150,14 @@ function useDrawn(on: RefObject<HTMLDivElement | null>, draws: boolean, goes: bo
     const ms = (goes ? DRAWS.passes : Math.min(DRAWS.most, DRAWS.least + DRAWS.each * on.current!.querySelectorAll(".m-run-fight").length)) * pace, going: Animation[] = [], says: ReturnType<typeof setTimeout>[] = [];
     let at = DRAWS.after * pace;
     rows.forEach((r, i) => {
-      const [window, still, quill] = [r.querySelector<HTMLElement>(".m-run-window")!, r.querySelector(".m-run-in")!, r.querySelector(".m-run-quill")!], w = window.offsetWidth, l = long[i]!, over = goes ? window.scrollWidth - w : 0, stands = STANDS * w;
+      const [window, still, quill] = [r.querySelector<HTMLElement>(".m-run-window")!, r.querySelector(".m-run-in")!, r.querySelector(".m-run-quill")!], w = window.offsetWidth, l = long[i]!, over = goes ? window.scrollWidth - w : 0, at0 = window.scrollLeft, stands = STANDS * w;
       const time = { duration: (ms * l) / all, delay: at, easing: goes ? "cubic-bezier(.3, .15, .5, 1)" : "linear" };
       // The pen, along the row: what has gone by is off to the left of it.
       const points = (over > 0 ? [0, stands, over + stands, l] : [0, l]).map((pen) => { const gone = Math.max(0, Math.min(over, pen - stands)); return { offset: pen / l, x: pen - gone, gone }; });
       const moves = (x: (p: (typeof points)[number]) => number, more: Keyframe = {}): Keyframe[] => points.map((p) => ({ offset: p.offset, transform: `translateX(${x(p)}px)`, ...more }));
-      going.push(window.animate(moves((p) => p.x - w), { ...time, fill: "backwards" }), still.animate(moves((p) => w - p.x + over - p.gone), { ...time, fill: "backwards" }), quill.animate(moves((p) => p.x, { opacity: 1 }), time));
+      // From its end back to where it rests; until then the other one, which comes after it here, holds it.
+      if (over - at0 > 1) going.push(still.animate([{ transform: `translateX(${at0 - over}px)` }, { transform: "translateX(0)" }], { duration: DRAWS.back * pace, delay: at + time.duration + DRAWS.ends * pace, easing: "cubic-bezier(.4, 0, .3, 1)", fill: "backwards" }));
+      going.push(window.animate(moves((p) => p.x - w), { ...time, fill: "backwards" }), still.animate(moves((p) => w - p.x + at0 - p.gone), { ...time, fill: "backwards" }), quill.animate(moves((p) => p.x, { opacity: 1 }), time));
       for (let s = 0; s < (goes ? 3 : 1); s++) says.push(setTimeout(() => sayTouch("back", { kind: "control", id: "run-drawn" }), at + (s * time.duration) / 3));
       at += time.duration;
     });
@@ -173,19 +176,27 @@ function pulled(e: PointerEvent<HTMLElement>): void {
   window.addEventListener("pointerup", () => stop.abort(), { signal });
 }
 
+/** The hardest blow stands in sight at the left of a row that goes by, if it is one of so many last fights. */
+const BACK = 10;
 /** The run as it stands at the foot of a leaf `leaf` px wide with `side` bare at either edge: its rows, and how high they are together. */
 export function runOf(tally: Tally, /** Who beat her, and whether she wore any of her shell; null for a run that is won. */ last: Parameters<typeof ended>[0], phone: boolean, u: number, leaf: number, side: number) {
   const bouts = tally.bouts ?? [], under = phone ? 16 : Math.max(19, 24 * u), wide = leaf - 2 * side;
-  const laid = rowsOf({ bouts, before: Math.max(0, tally.moults - bouts.reduce((n, b) => n + b.moults, 0)), last }, wide, ROWS[phone ? "phone" : "desk"].map((h) => h * (phone ? 1 : u)), last === null ? DOOR : 0);
-  return { ...laid, last, wide, side, goes: laid.rows.length === 1 && laid.long[0]! > wide, under, high: laid.rows.length * (laid.row + under) };
+  const laid = rowsOf({ bouts, last }, wide, ROWS[phone ? "phone" : "desk"].map((h) => h * (phone ? 1 : u)), last === null ? DOOR : 0);
+  const { row, k, rows: [first], long: [long] } = laid, hard = bouts.findLast((b) => b.blow === tally.blow.n && b.blow > 0), goes = laid.rows.length === 1 && long! > wide;
+  let rests = Math.max(0, long! - wide), x = 0;
+  for (const f of goes ? first! : []) {
+    x += f.act === null ? 0 : ACT * row;
+    if (f.bout !== null && f.bout === hard && bouts.indexOf(hard) >= bouts.length - BACK) rests = Math.min(rests, x);
+    x += f.wide + APART * row * k;
+  }
+  return { ...laid, last, wide, side, goes, rests, hard, under, high: laid.rows.length * (laid.row + under) };
 }
 /** How wide the open door is, of a row's height. */
 const DOOR = 0.86;
 
-export function Run(props: { readonly run: ReturnType<typeof runOf>; readonly tally: Tally; /** The leaf over it is off. */ readonly draws: boolean; /** What is said of the hardest blow. */ readonly hardest: string }) {
-  const { tally, draws, hardest, run: { row, k: large, rows, long, last, wide, side, goes, under } } = props, on = useRef<HTMLDivElement>(null);
-  useDrawn(on, draws, goes, long[0]! - wide);
-  const hard = (tally.bouts ?? []).find((b) => b.blow === tally.blow.n && b.blow > 0);
+export function Run(props: { readonly run: ReturnType<typeof runOf>; /** The leaf over it is off. */ readonly draws: boolean; /** What is said of the hardest blow. */ readonly hardest: string }) {
+  const { draws, hardest, run: { row, k: large, rows, long, last, wide, side, goes, rests, hard, under } } = props, on = useRef<HTMLDivElement>(null);
+  useDrawn(on, draws, goes, rests);
   return (
     <div ref={on} className="m-run" data-region="run-was" data-goes={goes || undefined} style={{ "--row": `${row}px`, "--under": `${under}px`, "--side": `${side}px` } as CSSProperties}>
       {rows.map((fights, i) => (

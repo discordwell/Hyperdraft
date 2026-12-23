@@ -7,6 +7,7 @@ import { useStore, useSnap } from "../../../../packages/shell/src/app/context.ts
 import { AgainButton, ChooseButton } from "../../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { EndLine } from "../../../../packages/shell/src/ui/Past.tsx";
+import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { howFar } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { Blow, Tally } from "../../mechanics/tally.ts";
@@ -41,13 +42,14 @@ export function Ending(props: Props & { readonly under: boolean }) {
   const deck = o?.run.deck ?? [], relics = o?.run.relics ?? [];
   const foes = last?.foes ?? [], ground = groundOf({ enemies: foes.map((enemy) => ({ enemy })) } as never);
   const figures = won ? victor(tally?.cast ?? null) : [...down(last?.worn === true), ...(last?.stood ?? []).map(beast)], cards = pilesOf(deck).flatMap(({ card, n }) => Array.from({ length: n }, () => card));
-  const edge = (phone ? 8 : 26) * u, side = (phone ? 14 : 56) * u, run = tally === null ? null : runOf(tally, won ? null : { by: last?.by?.foe ?? null, worn: last?.worn === true }, phone, u, box.size.w, side);
+  const edge = (phone ? 8 : 26) * u, side = (phone ? 14 : 56) * u, run = tally === null || (tally.bouts ?? []).length === 0 ? null : runOf(tally, won ? null : { by: last?.by?.foe ?? null, worn: last?.worn === true }, phone, u, box.size.w, side);
   const x = (phone ? 424 : 640) * u, high = box.size.h - 2 * edge - (run === null ? 0 : run.high + (phone ? 4 : 14) * u), wide = x - side - (phone ? 12 : 34) * u, name = won ? "Won" : (last?.by?.name ?? last?.fight ?? "Dead");
   return (
     <div className="m-page m-end" data-region="ending" data-form={box.form} style={{ ...sized(box), ["--high" as string]: `${edge + high}px`, ["--wide" as string]: `${wide}px` }}>
       <Picture picture={alone ? "page/lost" : undefined} figures={figures} field={alone ? "gold" : fieldOf(ground)} ground={ground} at={{ x, y: edge, w: box.size.w - x - edge, h: high }} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * u} stand={(of, room) => (!won ? <Fallen her={of.find((f) => f.of === "her")} foes={of.filter((f) => f.of !== "her")} room={room} /> : of.length === 2 ? <Before front={of[0]!} behind={of[1]!} side={1} room={room} /> : <Figures of={of} room={room} />)} />
       <div className="m-end-side">
         <section className="m-end-how">
+          <button type="button" data-control="rules" className="m-way m-end-rules" onClick={() => openWiki()}>Rules</button>
           {!won && last !== null && <p className="m-end-by">{alone ? "Died fighting" : "Killed by"}</p>}
           <Name of={name} wide={wide} most={phone ? 34 : 92 * u} least={phone ? 24 : 46 * u} />
           <p className="m-where">{lineOf(won, last, o === null ? "" : `${howFar(o, { one: "stop", many: "stops" })} of ${ACTS[game.content.acts.length] ?? game.content.acts.length}`)}</p>
@@ -67,7 +69,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
           <button type="button" data-control="to-title" data-move-on="title" className="m-way" onClick={() => props.send({ kind: "title" })}>Title</button>
         </nav>
       </div>
-      {run !== null && tally !== null && <Run run={run} tally={tally} draws={!props.under} hardest={hardestOf(tally.blow, featsOf(props.model))} />}
+      {run !== null && tally !== null && <Run run={run} draws={!props.under} hardest={hardestOf(tally.blow, featsOf(props.model))} />}
     </div>
   );
 }

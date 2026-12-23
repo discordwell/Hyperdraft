@@ -7,15 +7,6 @@ const P = '[data-form="phone"]';
 
 export const PHONE_CSS = `
 ${P} .m-head h1 { font-size: 24px; }
-${P} .m-strip { gap: 8px; }
-${P} .m-waits { gap: 4px; }
-${P} .m-owed { gap: 3px; padding: 0 5px 5px; }
-${P} .m-owed svg { width: 18px; height: 18px; }
-${P} .m-owed b + svg { display: none; }
-${P} .m-owed b { font-size: 16px; }
-${P} .m-owed i { left: 5px; right: 5px; gap: 2px; }
-${P} .m-owed s { width: 5px; }
-
 ${P} .m-shop { display: flex; flex-direction: column; }
 ${P} .m-shop > .m-head { display: none; }
 /* The rules of all ten side by side: the row under this one is cut by the shelf's foot, so it is seen that there is more. */
@@ -84,7 +75,7 @@ ${P} .m-term > svg { width: 20px; height: 20px; }
 ${P} .m-term[data-of="thing"] { grid-template-columns: 34px 1fr; }
 ${P} .m-term[data-of="thing"] [data-words] { font-size: 1em; }
 ${P} .m-term[data-of="thing"] > :first-child { width: 34px !important; height: 34px !important; }
-${P} .m-event > .m-foot { position: fixed; right: 14px; bottom: 8px; min-height: 0; }
+${P} .m-event > .m-foot { position: fixed; right: calc(var(--f-right) + 14px); bottom: 8px; min-height: 0; }
 ${P} .m-event .m-foot .m-way { min-height: 44px; }
 ${P} .m-done { grid-column: 1 / 3; width: 560px; padding: 8px 16px 12px; gap: 9px 14px; }
 ${P} .m-done > b { font-size: 18px; padding-bottom: 6px; }
@@ -101,7 +92,7 @@ ${P} .m-did-better { gap: 7px; }
 ${P} .m-end-side { left: 14px; top: 7px; height: calc(var(--high) - 7px); gap: 4px; } ${P} .m-end-side > .m-end-deck { flex: 0 1 auto; min-height: 44px; overflow: hidden; }
 ${P} .m-end-by { margin-bottom: 4px !important; } ${P} .m-sum { line-height: 1.24; } ${P} .m-end-how h1 { line-height: 1.06; }
 ${P} .m-where { margin-top: 6px; }
-${P} .m-end nav { gap: 8px; flex-wrap: nowrap; } ${P} .m-end nav .m-way, ${P} .m-end nav .m-way.m-main { min-height: 44px; font-size: 16px; padding: 4px 9px 7px; }
+${P} .m-end .m-end-rules { top: -7px; padding: 5px 9px 20px; font-size: 16px; } ${P} .m-end nav { gap: 8px; flex-wrap: nowrap; } ${P} .m-end nav .m-way, ${P} .m-end nav .m-way.m-main { min-height: 44px; font-size: 16px; padding: 4px 9px 7px; }
 /* On one line: those alike lie over one another like leaves, and the last of them says what they cost. */
 ${P} .m-initials.m-initials { gap: 1px; min-height: 44px; flex-wrap: nowrap; } ${P} .m-initials > * { flex: none; } ${P} .m-initials > i { margin-right: 2px; } ${P} .m-initials > i[data-same] { flex: 0 1 6px; width: auto; min-width: 1px; margin-right: 0; font-size: 0 !important; }
 ${P} .m-initials.m-initials i { font-size: 14px; } ${P} .m-end-deck .m-kept { margin-top: 0; flex-wrap: nowrap; } ${P} .m-end-deck .m-kept .m-thing { flex: 0 1 28px; min-width: 12px; height: 28px; }
