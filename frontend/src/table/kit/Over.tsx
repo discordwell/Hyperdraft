@@ -391,7 +391,7 @@ function place(box: HTMLElement, at: DOMRect | undefined) {
 
 /** A few words where they are needed: why a thing cannot be used, or that a card did not work. */
 export function Notes() {
-  const { notes, el, pointer, looking, hold, table } = usePlay();
+  const { notes, note, el, pointer, looking, hold, table } = usePlay();
   const said = !!notes && !hold && !!looking && notes.at === thing(looking.id) && refusalOf(table.moves, looking.id) === notes.words; // it stands on what is read already, and is stressed there
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -401,6 +401,11 @@ export function Notes() {
     const at = notes.at === POINTER ? new DOMRect(p.x, p.y - 12, 0, 0) : notes.at ? el(notes.at)?.getBoundingClientRect() : undefined;
     place(box, at);
   }, [notes, el, pointer]);
+  useEffect(() => { // it goes with the next touch, wherever that is
+    const down = (e: PointerEvent) => e.pointerType !== 'mouse' && note(null);
+    window.addEventListener('pointerdown', down, true);
+    return () => window.removeEventListener('pointerdown', down, true);
+  }, [note]);
   return (
     <div role="status" aria-live="polite">
       {notes && !said && <div ref={own} key={notes.n} className="t-note">{notes.words}</div>}
