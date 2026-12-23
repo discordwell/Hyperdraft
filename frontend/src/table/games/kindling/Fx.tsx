@@ -222,7 +222,7 @@ function Rides({ at, frames, ms, children }: { at: Point; frames: Keyframe[]; ms
 
 function show(beat: Beat, s: Stage) {
   if (still()) return;
-  const b = beat as Beat & { sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[] };
+  const b = beat as Beat & { sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[]; burnsOn?: string };
   const { board, unit, quick } = s;
   const cardOf = (id?: string): Card | undefined => (id ? board.cards[id] : undefined);
   const sideOf = (id?: string): Who => (id && (board.you.front === id || board.you.bench.includes(id)) ? 'you' : 'foe');
@@ -361,10 +361,8 @@ function show(beat: Beat, s: Stage) {
       const y = to.y - to.h * 0.1;
       const start = s.landed?.id === b.id ? s.landed : mine ? null : s.rect('kin:hand:foe');
       const { comes, burns } = burning(mine, quick);
-      s.add(<span className="kin-burning" data-theirs={mine ? undefined : ''} style={{ left: px(x), top: px(y), '--w': px(w), '--dx': px(start ? start.x - x : 0), '--dy': px(start ? start.y - y : -60 * unit), '--k': mine && start?.w ? between(0.4, start.w / w, 2.5).toFixed(2) : undefined, '--comes': `${comes}ms`, '--burns': `${burns}ms` } as CSSProperties}>
-        <span className="kin-burning-sheet"><Slip id={b.id ?? ''} card={card} size="hand" /></span><i />
-      </span>, comes + burns + 60, 'feed');
-      const match = mine ? s.seen(s.all('.kin-matches')[0]) : null; // it is lit with one of the matches on the table
+      s.add(<Burning id={b.id} card={card} at={{ x, y }} w={w} from={start} k={mine && start?.w ? between(0.4, start.w / w, 2.5) : undefined} comes={comes} burns={burns} />, comes + burns + 60, 'feed');
+      const match = s.seen(s.all(`.kin-matches[data-who=${who}]`)[0]); // it is lit with one of the matches on the table
       if (match) s.add(<i className="kin-lighter" style={{ left: px(x), top: px(y + w * 0.6), '--dx': px(match.x - x), '--dy': px(match.y - y - w * 0.6), '--s': px(34 * unit), animationDuration: `${comes + 90}ms` } as CSSProperties} />, comes + 100);
       const eats = b.to ? s.el(b.to) : null;
       run(bodyOf(eats), EATS(towards(who)), { duration: comes + burns + 120, delay: comes * 0.5 });
@@ -511,6 +509,14 @@ function show(beat: Beat, s: Stage) {
         <Sparks x={at.x} y={at.y} w={150 * unit} h={170 * unit} n={12} size={12 * unit} colours={['#fff3b0', COLOURS[card.gives?.[0] ?? 'sun']]} delay={200} /></>, 1100);
       const held = b.who === 'you' ? null : document.querySelector('.t-announce-face');
       const out = held && s.shown();
+      const on = b.burnsOn === 'matches' ? s.rect(b.toward ?? '') : s.thing(b.burnsOn);
+      if (out && on) { // it goes from where it was read to whom it is for, and burns there
+        const w = 112 * unit, { comes, burns } = burning(false, quick), x = on.x + (b.burnsOn === 'matches' ? 0 : towards('foe') * on.w * 0.16), y = on.y - (b.burnsOn === 'matches' ? w * 0.4 : on.h * 0.1);
+        s.add(<Burning id={b.id} card={card} at={{ x, y }} w={w} from={out} k={out.w / w} comes={comes} burns={burns} />, comes + burns + 60);
+        s.add(<Sparks x={x} y={y} w={w} h={w * 1.6} n={9} size={10 * unit} colours={['#fff3b0', COLOURS[card?.gives?.[0] ?? 'sun']]} delay={comes} over={burns} />, comes + burns + 900);
+        flies(out, on, 0);
+        return;
+      }
       if (held && out) { // it goes off in their hand, and what is still held up is burnt
         const leaves = flight(s.ms, 0.45, 160, 300).sets;
         run(held, [{ filter: 'brightness(1)' }, { filter: 'brightness(1)', scale: '.95', offset: 0.3, easing: 'ease-in' }, { filter: 'brightness(2.4)', scale: '1.08', offset: 0.42 }, { filter: 'brightness(.6) sepia(.6)', scale: '1' }], { duration: leaves / 0.42, fill: 'forwards' });
@@ -553,6 +559,15 @@ function show(beat: Beat, s: Stage) {
     }
     default:
   }
+}
+
+/** A card on its way to where it burns. `k`: how much larger than it will be there it sets off; without it, it comes out of their hand and is seen here for the first time. */
+function Burning({ id = '', card, at: { x, y }, w, from, k, comes, burns }: { id?: string; card?: Card; at: { x: number; y: number }; w: number; from: { x: number; y: number } | null; k?: number; comes: number; burns: number }) {
+  return (
+    <span className="kin-burning" data-theirs={k === undefined ? '' : undefined} style={{ left: px(x), top: px(y), '--w': px(w), '--dx': px(from ? from.x - x : 0), '--dy': px(from ? from.y - y : -0.6 * w), '--k': k?.toFixed(2), '--comes': `${comes}ms`, '--burns': `${burns}ms` } as CSSProperties}>
+      <span className="kin-burning-sheet"><Slip id={id} card={card} size="hand" /></span><i />
+    </span>
+  );
 }
 
 /** The dark shape of a form in the box of its picture. */

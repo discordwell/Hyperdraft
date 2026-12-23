@@ -425,6 +425,17 @@ def test_vulture():
     assert at(f, "Vulture").attack == before[0] + 2
 
 
+def test_the_page_is_told_who_dies_at_once_before_what_each_death_sets_off():
+    """A Crash on four with a Vulture beside them was seen as four bursts with a meal after each, 4.7 s (a critic, 2026-12-23)."""
+    f = table(["Vulture", "Hare"], [("Fox", 1), "Dove"], ["Crash"])
+    at(f, "Vulture").health += 5
+    die = [at(f, name).id for name in ("Hare", "Fox", "Dove")]
+    do(f, "play", "Crash")
+    told = [e["what"] for e in f.log]
+    assert [e["ids"] for e in f.log if e["what"] == "dead"] == [die]
+    assert told.index("dead") < told.index("leave") < told.index("grow") and told.count("grow") == 3
+
+
 def test_hyena():
     f = table(["Hyena", "Hare"], ["Fox"], ["Forced Sale", "Forced Sale"])
     do(f, "play", "Forced Sale", "Fox")

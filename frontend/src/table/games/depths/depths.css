@@ -108,6 +108,9 @@
 .dp-sun b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 23px/1 var(--dp-face); color: #2a1f0a; }
 .dp-orders { position: absolute; z-index: 9; top: 54px; left: 66px; display: flex; gap: 10px; }
 .dp-orders[data-side=foe] { left: auto; right: 26px; top: 104px; flex-direction: row-reverse; }
+.dp-goes { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.dp-goes > .dp-face { position: absolute; left: 0; top: 0; } /* the stage carries it (`carry`) */
+.t-table[data-game=depths]:has(.dp[data-own-spent]) .t-moving > .t-hand-card { display: none; } /* it has gone there already, and not to the wrecks */
 .dp-order { width: 58px; height: 58px; border-radius: 1px; box-shadow: 0 0 0 2px #d9cfb4, 0 5px 14px rgb(1 5 9 / .5); }
 .dp .dp-order[data-acting] { scale: 1.12; }
 .dp-flag { display: flex; align-items: center; gap: 8px; font: 400 19px/1 var(--dp-face); text-transform: uppercase; text-shadow: 0 1px 5px #06202a; }

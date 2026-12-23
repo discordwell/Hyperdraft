@@ -1,5 +1,5 @@
 /** Whose shadows stand on a side's part of the wall while a turn is told. They are the largest thing on the screen: once they have gone to whoever
- *  is fed they stay there, card after card and as it grows, and go back only for somebody else who is given light, or as the blow is struck. */
+ *  is fed they stay there, card after card and as it grows, and go back only for somebody else who is given light or comes to the front, or as the blow is struck. */
 import type { Beat, Step, Who } from '../../types';
 import { sideOf } from './beat';
 import type { KinBoard, Told } from './types';
@@ -37,6 +37,9 @@ export function keepsTheWall({ steps, step, coming, beats }: {
     if (coming.kind === 'attack') { struck = true; nobody(); }
     if (coming.placement?.startsWith('mouth_')) given(coming.placement.slice('mouth_'.length), step.board);
     for (const b of beats) tells(b as unknown as Told, coming.board, step.board);
+    // Who is about to come to the front has it already, while whoever makes room pays his light for that.
+    const comes = (b: Beat) => b.kind === 'front';
+    if (!beats.some(comes)) given((coming.beats.find(comes) as Told | undefined)?.id, step.board);
   }
   return kept;
 }

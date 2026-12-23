@@ -1,5 +1,5 @@
 /** Small things that fly for a moment and are gone: coins out of a banner, threads of cloth, scraps of rubber, dust, paper. */
-import { still } from '../../kit/motion';
+import { fromNow, still } from '../../kit/motion';
 
 type Kind = 'coin' | 'gold' | 'blue' | 'rubber' | 'dust' | 'paper';
 export interface Spray {
@@ -25,7 +25,7 @@ export interface Spray {
 export function fly(box: HTMLElement, el: HTMLElement, frames: Keyframe[], timing: KeyframeAnimationOptions): void {
   box.append(el);
   if (typeof el.animate !== 'function') return el.remove();
-  const flight = el.animate(frames, { fill: 'both', ...timing });
+  const flight = fromNow(el.animate(frames, { fill: 'both', ...timing }));
   flight.onfinish = flight.oncancel = () => el.remove();
 }
 

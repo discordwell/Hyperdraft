@@ -1,9 +1,11 @@
 /** The small scenes of the room, each with its sound: a fight on the sill, a cat that comes down somewhere. The page calls them; what they draw is in `act.ts`. */
 import { say } from '../../audio';
-import { still } from '../../kit/motion';
+import { fromNow, still } from '../../kit/motion';
 import { asItMoves, burst, flash, lands, moves, shakes, type Shape } from './act';
+import { friendFrom } from './beats';
+import type { Share } from './count';
 import type { Bout } from './fight';
-import { ringOf, type Layout } from './layout';
+import { edgeAt, ringOf, type Layout } from './layout';
 import { coatOf } from './paint/coats';
 import type { Breed, CatCard, PlaceName, Who } from './types';
 import { growlsAt } from './wait';
@@ -162,6 +164,38 @@ export function overHedge(thing: HTMLElement, at: Layout, ms: number, springs: (
   return flight;
 }
 
+/** A friend who is brought runs in after who brings her: up out of your basket, over the floor before the blanket in a few bounds, and up to where she lies; theirs comes from behind the hedge and runs along it. */
+export function friendComes(thing: HTMLElement, { x, y, who }: { x: number; y: number; who: Who }, at: Layout, ms: number): Animation | null {
+  const { hedge, lap, k, s } = at, yours = who === 'you', px = k * s * (yours ? 1 : 0.6), from = friendFrom(who, at), way = Math.sign(x - from.x) || 1, far = Math.abs(x - from.x), room = thing.closest('.cats');
+  const [cx, cy] = [thing.offsetLeft + thing.offsetWidth / 2, thing.offsetTop + thing.offsetHeight / 2], floor = (fx: number) => (yours ? edgeAt(lap, fx) - 7 * px : hedge.y - 14 * k * s);
+  const [out, up] = [Math.min(150 * px, far * 0.35), Math.min(190 * px, far * 0.45)], bounds = Math.min(3, Math.round((far - out - up) / (200 * px))), run = (far - out - up) * way;
+  /** Where her feet are down, how long the way there takes, how high it goes, and in front of what. */
+  const feet = [
+    { x: from.x, y: from.y, takes: 0, high: 0, z: yours ? 36 : 6 }, { x: from.x + out * way, y: floor(from.x + out * way), takes: 1.35, high: 70 * px, z: yours ? 36 : 6 },
+    ...Array.from({ length: bounds }, (_, i) => {
+      const fx = from.x + out * way + (run * (i + 1)) / bounds;
+      return { x: fx, y: floor(fx), takes: 1, high: 34 * px, z: yours ? 25 : 6 };
+    }),
+    { x, y, takes: 1.7, high: 62 * px, z: yours ? 36 : 6 },
+  ];
+  const all = feet.reduce((sum, f) => sum + f.takes, 0), frames: Keyframe[] = [];
+  let since = 0;
+  feet.slice(1).forEach((to, i) => {
+    const was = feet[i];
+    for (let n = i ? 1 : 0; n <= 5; n++) {
+      const t = n / 5, size = yours && !i ? 0.6 + 0.4 * t : 1, [fx, fy] = [was.x + (to.x - was.x) * t, was.y + (to.y - was.y) * t - to.high * 4 * t * (1 - t)];
+      frames.push({ offset: Math.min(1, (since + to.takes * t) / all), translate: `${(fx - cx - size * (x - cx)).toFixed(1)}px ${(fy - cy - size * (y - cy)).toFixed(1)}px`, scale: size.toFixed(2), rotate: `${(way * (t - 0.5) * 16).toFixed(1)}deg`, zIndex: to.z });
+    }
+    since += to.takes;
+    if (i < feet.length - 2) burst(layerOf(room), { x: to.x, y: to.y, way: way > 0 ? -160 : -20, wide: 40, shape: 'puff', n: 2, ink: ['#fbf4e2', '#e9dcc0'], far: 40 * px, sinks: -8 * px, size: 0.5 * Math.max(0.5, px), ms: 380, after: (since / all) * ms });
+  });
+  const flight = moves(thing, frames, ms, { fill: 'backwards' });
+  if (!flight) return null;
+  if (yours) moves(room?.querySelector('.cats-basket'), [0, -6, 5, -2, 0].map((n) => ({ transform: `rotate(${n}deg)` })), 280);
+  else moves(room?.querySelector('.cats-hedge'), [0, -4, 3, -1.5, 0].map((n) => ({ transform: `translateY(${n * k * s}px)` })), 260, { easing: 'ease-in-out' });
+  return fromNow(flight);
+}
+
 const HOP_MS = 380;
 /** So far into its hop a cat is highest, ms: there its number is turned over, if it has another one now. */
 export const HOP_UP = 200;
@@ -189,6 +223,26 @@ export function couchScene(cat: HTMLElement, up: boolean, nth: number, ms: numbe
   hops(cat, Math.max(0, ms - HOP_UP));
   if (up) burst(layerOf(cat.closest('.cats')), { shape: 'spark', n: 6, ink: ['#fff6d8', '#ffd978', '#ffc93c'], x, y: cat.offsetTop + (act?.offsetTop ?? 0) + (tag?.offsetTop ?? 0), way: -90, wide: 230, far: 80 * px, sinks: 8, size: 0.44 * px, ms: 440, after: ms });
   say('better', { after: ms / 1000, pitch: up ? step : -3 - step, gain: up ? 0 : -2, pan: panOf(x, at) });
+}
+
+const GOLD = ['#fff6d8', '#ffd978', '#ffc93c'];
+/** One of those that bring a house many points sits up with what it brings, heard a step higher than the one before it. `nth`: after how many others; null: it brings all of them, and has just come down. */
+export function countScene(room: Element | null, { who, cat }: Share, nth: number | null, at: Layout): void {
+  const thing = room?.querySelector<HTMLElement>(`.cats-thing[data-thing="${cat}"]:not([data-ghost])`), px = at.k * at.s * (who === 'foe' ? 0.6 : 1);
+  if (!thing) return;
+  const x = thing.offsetLeft + thing.offsetWidth / 2, y = thing.offsetTop;
+  burst(layerOf(room), { shape: 'spark', n: nth === null ? 9 : 5, ink: GOLD, x, y: y + 6 * px, way: -90, wide: 210, far: 84 * px, sinks: 10 * px, size: 0.46 * Math.max(0.5, px), ms: 460 });
+  if (nth === null) return; // `points` says it
+  const up = moves(actOf(thing), [{ transform: 'scale(1.1, .72)', easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: `translateY(${(-17 * px).toFixed(1)}px) scale(.95, 1.1)`, offset: 0.42, easing: 'ease-in' }, { transform: 'scale(1.05, .94)', offset: 0.76 }, { transform: 'none' }], 270);
+  if (up) fromNow(up);
+  say('count', { pan: panOf(x, at), theirs: who === 'foe', pitch: [0, 2, 4, 7, 9][nth % 5] + 12 * Math.floor(nth / 5) - (who === 'foe' ? 5 : 0), gain: who === 'foe' ? -4 : Math.min(3, nth * 0.6) });
+}
+
+/** All of them are counted: what they come to is heard as one, and shines. */
+export function sumScene(room: Element | null, who: Who, points: number, at: Layout): void {
+  const { x, y, h } = at[who].score, px = h / 104;
+  burst(layerOf(room), { shape: 'spark', n: Math.min(18, 6 + points), ink: GOLD, x, y, way: -90, wide: 360, far: 190 * px, sinks: 16 * px, size: 0.8 * Math.max(0.4, px), ms: 620 });
+  say('sum', { pan: panOf(x, at), theirs: who === 'foe', pitch: who === 'foe' ? -5 : 0, gain: (who === 'foe' ? -5 : 0) + Math.min(3, (points - 4) * 0.3) });
 }
 
 const homes = (room: Element | null, home: string) => [...(room?.querySelectorAll<HTMLElement>(`.cats-thing[data-home^="${home}"]`) ?? [])];

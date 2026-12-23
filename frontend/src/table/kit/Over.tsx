@@ -5,7 +5,7 @@ import { aboutOf } from '../module';
 import type { Step } from '../types';
 import { played as playedOf } from '../beats';
 import { TABLE, refusalOf, thing } from './acting';
-import { clearOf, type Box } from './clear';
+import { clearOf, covered, type Box } from './clear';
 import { GONE, UNSEEN, zonesOf } from './compare';
 import { goesFar, wayOf, LATE_MS, type Point, type Way } from './drift';
 import { follow, lean, type Carried } from './carry';
@@ -219,22 +219,37 @@ export function standClear(box: HTMLElement, about: DOMRect[], rest: DOMRect[] =
   const comes = (box.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime })); // measured as it will stand, not on its way there
   for (const { a } of comes) a.currentTime = 1e5;
   Object.assign(box.style, { left: '', top: '', right: '', bottom: '', translate: '' });
+  delete box.dataset.beside;
   const own = box.getBoundingClientRect(), parts = [...box.children].map((e) => e.getBoundingClientRect()).filter((r) => r.width); // its words may be wider than it is, or hang out of its face, or a game hides them
   if (!parts.length) parts.push(own);
   const left = Math.min(...parts.map((r) => r.left)), top = Math.min(...parts.map((r) => r.top));
-  const home = { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top };
-  const to = clearOf(home, about, roomFor(box, home.height), rest);
-  if (to !== home) Object.assign(box.style, { left: `${to.left + own.left - left}px`, top: `${to.top + own.top - top}px`, right: 'auto', bottom: 'auto', translate: 'none' });
+  const home = { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top }, room = roomFor(box, home.height);
+  let to: Box = home;
+  if (covered(home, about)) {
+    // Where only its words lie over it, they go beside the card, and it stands where their others do.
+    const [face, words] = parts, beside = () => {
+      box.dataset.beside = '';
+      const w = box.children[1].getBoundingClientRect();
+      return !covered(w, about) && w.left >= room.left && w.right <= room.left + room.width;
+    };
+    if (words && !covered(face, about) && beside()) to = { left: face.left, top: face.top, width: face.width, height: face.height }; // a rect cannot be spread
+    else {
+      delete box.dataset.beside;
+      to = clearOf(home, about, room, rest);
+      if (to !== home) Object.assign(box.style, { left: `${to.left + own.left - left}px`, top: `${to.top + own.top - top}px`, right: 'auto', bottom: 'auto', translate: 'none' });
+    }
+  }
   for (const { a, at } of comes) a.currentTime = at;
   return to;
 }
 
-/** What a card held up is for: where it will lie, else whom it is aimed at, else whom what it does is `about`, else its pile, else whoever plays it; and where nothing says it, the middle of their side. */
-function goalOf({ el, board }: Play, step: Step, id: string, about: readonly DOMRect[]): Point {
+/** What a card held up is for: where a beat of it says (`toward`), else where it will lie, else whom it is aimed at, else whom what it does is `about`, else its pile, else whoever plays it; and where nothing says it, the middle of their side. */
+export function goalOf({ el, board }: Pick<Play, 'el' | 'board'>, step: Step, id: string, about: readonly DOMRect[], toward: string[] = []): Point {
   const seen = (keys: string[]) => keys.flatMap((key) => el(key)?.getBoundingClientRect() ?? []).filter((r) => r.width);
   const mean = (rects: readonly DOMRect[]) => ({ x: rects.reduce((sum, r) => sum + middle(r).x, 0) / rects.length, y: rects.reduce((sum, r) => sum + middle(r).y, 0) / rects.length });
-  const zone = zonesOf(step.board).get(id), now = zonesOf(board), lies = zone !== undefined && zone !== now.get(id) && !UNSEEN.test(zone) && !GONE.test(zone);
+  const zone = zonesOf(step.board).get(id), now = zonesOf(board), pile = zone !== undefined && (UNSEEN.test(zone) || GONE.test(zone) || !!el(`zone:${zone}`)?.closest('.t-pile')), lies = zone !== undefined && zone !== now.get(id) && !pile; // a game may call its pile what it likes
   const ways = [
+    () => seen(toward),
     () => (step.source === id && step.placement !== null ? seen([placeOf(step)]) : []),
     () => (lies ? seen([`zone:${zone}`]) : []),
     () => (lies ? seen([...now].filter(([, at]) => at === zone).map(([other]) => thing(other))) : []), // beside whoever stands there already
@@ -265,7 +280,8 @@ export function Announce() {
   useLayoutEffect(() => {
     const held = box.current, face = card.current;
     if (!held || !face || !coming || !shows) return;
-    const inside = playedOf(coming, table.steps[coming.n - 1]?.board, game.beat).flatMap((b) => [...(b.beat.targets ?? []), ...Object.keys(b.beat.set ?? {}).map((path) => path.split('.')[0])]);
+    const told = playedOf(coming, table.steps[coming.n - 1]?.board, game.beat), toward = told.flatMap((b) => b.beat.toward ?? []);
+    const inside = told.flatMap((b) => [...(b.beat.targets ?? []), ...Object.keys(b.beat.set ?? {}).map((path) => path.split('.')[0])]);
     const about = [...new Set([...coming.targets, ...inside])].filter((at) => at !== shows.id).flatMap((at) => el(thing(at)) ?? []).filter((e) => !e.closest('[data-hand]'));
     const others = play.keys().flatMap((key) => (key.startsWith('thing:') && key !== thing(shows.id) ? el(key) ?? [] : [])).filter((e) => !about.includes(e) && !e.closest('[data-hand]'));
     // It stands clear, and from there it goes on toward what it is for, over none of them.
@@ -273,7 +289,9 @@ export function Announce() {
     const stand = (): Way => {
       const seen = (all: HTMLElement[]) => all.map((e) => e.getBoundingClientRect()).filter((r) => r.width), rects = seen(about), home = standClear(held, rects, seen(others)), wide = face.offsetWidth;
       last = `${held.offsetWidth} ${held.scrollHeight}`;
-      return wayOf(home, goalOf(play, coming, shows.id, rects), rects, roomFor(held, home.height), goesFar(wide, table.upMs));
+      const goal = goalOf(play, coming, shows.id, rects, toward);
+      held.dataset.goal = `${Math.round(goal.x)} ${Math.round(goal.y)}`; // and there it goes in the end (motion.tsx), if its thing comes to lie nowhere
+      return wayOf(home, goal, rects, roomFor(held, home.height), goesFar(wide, table.upMs));
     };
     const way = stand();
     const from = el('zone:board')?.querySelector('[data-own-shown]') ? null : comesFrom(play, shows.id, coming.by === 'you' ? 'you' : 'foe', face.offsetWidth);

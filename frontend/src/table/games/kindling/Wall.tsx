@@ -9,6 +9,7 @@ import type { Who } from '../../types';
 import { measure, paper, shadow, turned } from './figures';
 import { at, u, usePlan } from './layout';
 import { Cup, Heart, Paw } from './signs';
+import type { Points } from './Kin';
 import { formOf } from './words';
 import { list, type Become, type Card, type KinBoard, type Light, type Need } from './types';
 
@@ -36,7 +37,7 @@ function wantsOf(needs: Need[], short: Need[], lights: Light[]): { of: Need; emp
   return wants.map((w) => (w.of === 'any' && !w.empty ? { ...w, of: spare.shift() ?? w.of } : w)).sort((a, b) => Number(a.empty) - Number(b.empty));
 }
 
-export function Wall({ who, id, onPoint }: { who: Who; id: string | null; onPoint: (id: string | null) => void }) {
+export function Wall({ who, id, onPoint }: { who: Who; id: string | null; onPoint: Points }) {
   const play = usePlay<KinBoard>();
   const plan = usePlan();
   const now = id ? play.board.cards[id] : undefined;
@@ -78,7 +79,7 @@ function useFading(form: string) {
 }
 
 function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
-  who: Who; id: string; onPoint: (id: string | null) => void; b: Become; lights: Light[]; was?: Become; form?: Card; tint: string; spot: readonly [number, number, number]; aside: boolean;
+  who: Who; id: string; onPoint: Points; b: Become; lights: Light[]; was?: Become; form?: Card; tint: string; spot: readonly [number, number, number]; aside: boolean;
 }) {
   const play = usePlay<KinBoard>();
   const plan = usePlan();
@@ -134,7 +135,7 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
     <i ref={own} hidden />
     <Place name={who === 'you' ? `form_${b.form}` : undefined} theirs={who === 'foe' ? `form_${b.form}` : undefined} exact className="kin-form" data-who={who} style={style}
       label={`${b.name}${full ? '' : `, missing ${short.join(' and ')}`}`} data-full={full ? '' : undefined} data-open={open ? '' : undefined} data-grows={grows ? '' : undefined}
-      data-look={b.form} data-small="" onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint(id)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint(null)}>
+      data-look={b.form} data-small="" onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint(id, e)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint(null, e)}>
       {/* As with every creature here, the first click shows what comes of it and the second does it. */}
       {move && !move.why_not ? <MoveButton move={move} twice="card" className="kin-step-in">{inside}</MoveButton> : inside}
     </Place>
