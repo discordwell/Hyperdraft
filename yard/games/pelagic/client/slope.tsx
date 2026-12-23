@@ -18,7 +18,7 @@ import { DRAWINGS, type Drawings } from "./later.tsx";
 import { SeaKey, SeaMap, currentsOf, livesOf, thread } from "./map.tsx";
 import { type Point, along, bent, chartOf, highOf } from "./map-lie.ts";
 import { usePlacesReady } from "./place.tsx";
-import { fewByFew, inTurn } from "./ready.ts";
+import { fewByFew, inTurn, picturesIn } from "./ready.ts";
 import { HIGH, WHALE_LIES } from "../skin/foot-at.ts";
 import { ART, DEPTH_OF_ACT } from "./shape.tsx";
 import { comes, fixOn, swimsBy } from "./turns.ts";
@@ -130,11 +130,11 @@ export function partsAhead(it: Drawings, { map, act, foot, rect, level, losts }:
   const next = map.paths.flatMap(([a, b]) => (a === map.at ? [b] : []));
   return {
     all: [
-      ...(level === "off" ? [] : [[`water ${act} ${foot} ${wide}`, () => it.picturesIn(it.slopeAlive(act, depth, foot, wide))] as const]),
+      ...(level === "off" ? [] : [[`water ${act} ${foot} ${wide}`, () => picturesIn(it.slopeAlive(act, depth, foot, wide))] as const]),
       [`lives ${act} ${map.stops.map((s) => s.id + s.kind).join(" ")}`, () => livesOf(it, map, act)],
       [`currents ${w} ${h} ${JSON.stringify(map)}`, () => [currentsOf(map, chartOf(map, act, { w, h }, laid), next)]],
     ],
-    her: losts.map((lost) => [`her ${act} ${lost}`, () => it.picturesIn(it.herAlive(depth, lost))]),
+    her: losts.map((lost) => [`her ${act} ${lost}`, () => picturesIn(it.herAlive(depth, lost))]),
   };
 }
 const ready = new Map<string, readonly HTMLImageElement[]>();
