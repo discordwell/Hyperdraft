@@ -62,6 +62,9 @@ export function wonLayout(box: Size, past: Past, form: Form, riders: readonly Ri
   const fore = herd(g.fore, RODE.fore);
   const back = g.back.map((p, i) => herd(p, RODE.back[i]!));
   const title = desk ? { x: at(48), y: at(70), px: at(96) } : { x: W - at(360), y: bar + at(9), px: at(44) };
+  // Where a smaller phone has its words at the least size, their plate grows to the left with them: the words keep to one line.
+  const word = Math.max(11, at(12.6));
+  const plate = Math.max(at(350), word * 27.8);
   return {
     d,
     field,
@@ -73,7 +76,7 @@ export function wonLayout(box: Size, past: Past, form: Form, riders: readonly Ri
     herd: [...back, stand("ox", g.ox, RODE.ox), fore, stand("player", g.daisy, RODE.player), stand("stoker", g.stoker, RODE.stoker)] as readonly InGrass[],
     title,
     /** What the run was, in words: in the clear sky; on a phone, where the trees stand as high as that, on a plate under the title. */
-    said: desk ? { x: W - at(850), y: at(76), w: at(802), px: Math.max(16, at(27)) } : { x: W - at(362), y: title.y + title.px * 1.02, w: at(350), px: Math.max(11, at(12.6)) },
+    said: desk ? { x: W - at(850), y: at(76), w: at(802), px: Math.max(16, at(27)) } : { x: W - at(12) - plate, y: title.y + title.px * 1.02, w: plate, px: word },
     /** His last runs on a phone: a plate on the grass between Daisy's hooves and the way on, under everybody else's. */
     past: desk ? null : { x: (284 / D.w) * W, y: H - 45, w: W - 204 - 12 - (284 / D.w) * W, h: 44 },
     back: desk ? { x: at(44), y: H - at(76), w: at(132), h: at(52) } : { x: 14, y: H - 52, w: 76, h: 44 },
