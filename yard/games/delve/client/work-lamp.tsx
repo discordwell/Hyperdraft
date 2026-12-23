@@ -25,12 +25,13 @@ const lamp = cached(4, (key) => {
   return r.svg({ w: GRID.w * Number(px), h: GRID.h * Number(px) });
 });
 
-const LIGHTS = "@keyframes delve-lamp-lights{0%{opacity:0;transform:scale(.2)}35%{opacity:1;transform:scale(1.7)}100%{transform:none}}";
+const LIGHTS = "@keyframes delve-lamp-lights{0%{opacity:0;transform:scale(.2)}35%{opacity:1;transform:scale(1.6)}100%{transform:none}}";
 const FILLS: CSSProperties = { position: "absolute", inset: 0 };
 
-/** Stands on the top edge of what it is drawn in, `px` window px to one of its own. */
-export function WorkLamp(props: { readonly lit: boolean; readonly px: number }) {
-  const { lit, px } = props;
+/** Stands on the top edge of what it is drawn in, as large as the `room` over it lets it be. */
+export function WorkLamp(props: { readonly lit: boolean; readonly room: number }) {
+  const { lit, room } = props;
+  const px = Math.max(1, Math.min(3, Math.floor(room / GRID.h)));
   const moves = useMoves();
   const halo = 34 * px;
   return (
@@ -38,7 +39,7 @@ export function WorkLamp(props: { readonly lit: boolean; readonly px: number }) 
       {lit && (
         <>
           <style>{LIGHTS}</style>
-          <span style={{ position: "absolute", left: GLASS.x * px - halo / 2, bottom: GLASS.y * px - halo / 2, width: halo, height: halo, borderRadius: "50%", background: `radial-gradient(circle, ${INK.lamp} 0%, transparent 66%)`, opacity: 0.6, ...(moves ? { animation: "delve-lamp-lights 520ms ease-out" } : {}) }} />
+          <span style={{ position: "absolute", left: GLASS.x * px - halo / 2, bottom: GLASS.y * px - halo / 2, width: halo, height: halo, borderRadius: "50%", background: `radial-gradient(circle, ${INK.lamp} 0%, transparent 66%)`, opacity: 0.75, ...(moves ? { animation: "delve-lamp-lights 520ms ease-out" } : {}) }} />
         </>
       )}
       <span style={FILLS} dangerouslySetInnerHTML={{ __html: lamp(`${lit ? "lit" : "dark"} ${px}`) }} />

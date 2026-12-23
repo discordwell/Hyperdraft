@@ -976,7 +976,7 @@ function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null
   const face = workFace(props.l.work.w, props.l.work.h, phone);
   return (
     <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": "" }} style={{ ...place(props.l.work), ...WORK_LOOK, fontSize: face.px, gap: face.gap, padding: 0, ...(phone ? { zIndex: "var(--z-live)" } : {}) }}>
-      <WorkLamp lit={legal && nothingToLay(props.turn)} px={phone ? 1 : 2} />
+      <WorkLamp lit={legal && nothingToLay(props.turn)} room={props.l.work.y - props.l.course.y} />
       <Glyph name="work" size={face.glyph} />
       WORK
     </ActionButton>
