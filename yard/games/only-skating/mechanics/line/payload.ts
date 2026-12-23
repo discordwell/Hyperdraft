@@ -30,7 +30,7 @@ import { landPrice, ridePrice, thingPrice } from "./observe.ts";
 import { armOut, bringReceiver, heldUp, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
-import { spotLands, spotNow, spotOut, spotTurnEnds, targetNow } from "./spots.ts";
+import { landCost, landCosts, spotLands, spotNow, spotOut, spotTurnEnds, targetNow } from "./spots.ts";
 import type { SpotRow } from "./spot-verbs.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -323,7 +323,9 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     else if (after !== null && after.hp <= t.velvetFloor) emitMech(es, LINE, LINE_EV.velvet, after.hp, undefined, { foe: before.uid });
   }
   // The spot's trick, if this was it, before what they were holding over her: it may be the end of the fight.
+  const costs = landCosts(es, s, landing);
   spotLands(spot, thing === undefined ? { t: "land", foe: foe as number, landing } : { t: "thing", landing });
+  landCost(es, s, costs);
   // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
   s.landings += 1;
