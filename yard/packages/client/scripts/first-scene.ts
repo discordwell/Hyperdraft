@@ -10,6 +10,19 @@ const BUDGET_KB = 1055;
 /** The parts it waits for (shared/app/parts.ts), by the module each is asked for as. */
 const WAITS_FOR = ["src/main.tsx", "src/game.tsx", "src/encounter/fight.ts", "src/stage/app.ts", "src/stage/parts.ts"];
 
+/** The scripts of those parts and what they import, the page's first among them. */
+export function firstScripts(bundle: Rollup.OutputBundle): readonly Rollup.OutputChunk[] {
+  const chunks = Object.values(bundle).filter((c): c is Rollup.OutputChunk => c.type === "chunk");
+  const all = new Set<Rollup.OutputChunk>();
+  const add = (c: Rollup.OutputChunk | undefined): void => {
+    if (c === undefined || all.has(c)) return;
+    all.add(c);
+    c.imports.forEach((file) => add(chunks.find((x) => x.fileName === file)));
+  };
+  for (const at of WAITS_FOR) chunks.filter((c) => c.facadeModuleId?.endsWith(at) === true || (at === "src/main.tsx" && c.isEntry)).forEach(add);
+  return [...all];
+}
+
 /**
  * Says at the end of a build what the first scene weighs (`opens`: the keys of its pictures, next.ts `sceneKeys`), and when
  * it is over its budget, where the weight is. Advice: the build stands.
@@ -19,15 +32,7 @@ export function weighsFirstScene(pub: string, opens: () => readonly string[]): P
     name: "yard-first-scene",
     apply: "build",
     writeBundle(_, bundle) {
-      const chunks = Object.values(bundle).filter((c): c is Rollup.OutputChunk => c.type === "chunk");
-      const parts = new Map<string, number>();
-      const add = (file: string): void => {
-        const c = chunks.find((x) => x.fileName === file);
-        if (c === undefined || parts.has(file)) return;
-        parts.set(file, brotliCompressSync(c.code).length);
-        c.imports.forEach(add);
-      };
-      for (const at of WAITS_FOR) chunks.filter((c) => c.facadeModuleId?.endsWith(at) === true || (at === "src/main.tsx" && c.isEntry)).forEach((c) => add(c.fileName));
+      const parts = new Map<string, number>(firstScripts(bundle).map((c) => [c.fileName, brotliCompressSync(c.code).length]));
       for (const f of Object.keys(bundle)) if (/-\d+-(normal|italic)-[^/]*\.woff2$/.test(f) && !/-latin-/.test(f)) parts.set(f, Buffer.byteLength((bundle[f] as Rollup.OutputAsset).source));
       const art = `${pub}/art/B/`;
       const pictures = readdirSync(art);

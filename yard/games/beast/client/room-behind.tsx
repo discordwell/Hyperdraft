@@ -13,13 +13,14 @@ import type { PageKind } from "../../../packages/shell/src/page.ts";
 import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { gameAt } from "./acts.ts";
+import { CorridorAlive } from "./alive.tsx";
 import { look } from "./art.tsx";
 import { useMoves } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
 import { CellOver, DrawnBox, cellDrawn } from "./fight.tsx";
 import type { Model } from "./shape.tsx";
 import { thingFigure } from "./shape.tsx";
-import { floorOf } from "./skin/brush.ts";
+import { floorOf, litBy } from "./skin/brush.ts";
 import { Corridor } from "./skin/site.tsx";
 import { cagedOf, encounterOf, fightLayout, pageObs, sceneOf, standOf, standing } from "./table.tsx";
 
@@ -96,6 +97,11 @@ export function PlaceBehind(props: { readonly place: string; readonly w: number;
   return useOwnStage() ? <Corridor place={props.place} w={props.w} h={props.h} /> : <Art artKey={props.place} w={props.w} h={props.h} fit="cover" />;
 }
 
+/** What lives in that picture, over the shade: the light of the stage's wall alone, since a style's plate has no lamps of ours. */
+export function PlaceAlive(props: { readonly place: string; readonly w: number; readonly h: number }) {
+  return useOwnStage() ? <CorridorAlive {...props} /> : null;
+}
+
 /** From where to where a page is written, across: its words, pictures and controls, in the window's px. */
 export type Written = readonly [from: number, to: number];
 
@@ -149,6 +155,7 @@ function Pane(props: { readonly at: Rect; readonly radius: number | string; read
       {props.place !== null && <PlaceBehind place={props.place} w={at.w} h={at.h} />}
       {foot < at.h && props.ground !== undefined && <div style={{ ...over, top: foot - MELTS, height: at.h - foot + MELTS, background: `linear-gradient(transparent, ${floorOf(props.ground).near} ${MELTS}px)` }} />}
       <div data-shade="" style={{ ...over, top: 0, height: at.h, background: shadeOver(written), backdropFilter: blur, WebkitBackdropFilter: blur }} />
+      {props.place !== null && <PlaceAlive place={props.place} w={at.w} h={at.h} />}
     </div>
   );
 }
@@ -169,7 +176,7 @@ export function RoomBehind(props: { readonly model: Model; readonly dress: Dress
   const foot = stage === null ? at.h : Math.min(at.h, stage.y + stage.h - at.y);
   return (
     // Its own layer, so nothing in it comes over the page; the stage is under it, where the shade's blur reads it.
-    <div data-region="behind" data-behind={won === null ? "place" : "won"} aria-hidden="true" style={BEHIND}>
+    <div data-region="behind" data-behind={won === null ? "place" : "won"} aria-hidden="true" style={scene === null ? BEHIND : { ...BEHIND, ...litBy(scene.backdrop) }}>
       {won !== null && <RoomWon won={won} dress={dress} box={box} />}
       <Pane at={at} radius={dress?.frame.radius ?? 0} page={`[data-region="${view === "board" ? "rest" : view}"]`} place={won === null ? placeOfStop(props.model) : null} foot={foot} ground={scene?.backdrop} comes={won !== null && moves} />
     </div>

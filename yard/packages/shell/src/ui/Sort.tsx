@@ -27,7 +27,7 @@ import { Card } from "./card/Card.tsx";
 import { TIP_PRESS_MS, focusQuietly, tips, useTip } from "./Tip.tsx";
 import { ATTR, saysAttrs } from "../page.ts";
 import type { SortCardView, SortChoice } from "./sort.ts";
-import { SORT, lookIn, moveTo, plainFace, sortKey, sortLine, wordsOf } from "./sort.ts";
+import { SORT, lookFace, lookIn, moveTo, sortKey, sortLine, wordsOf } from "./sort.ts";
 
 /** A pointer's travel, in design px, past which a press on a card is a drag and not a click. */
 const DRAG_SLOP = 8;
@@ -164,7 +164,7 @@ export function TakePanel(props: { readonly choice: SortChoice; readonly box: De
       </div>
       <div className="row" style={{ gap: T.between, justifyContent: "center", flexWrap: "nowrap" }}>
         {props.choice.cards.map((c) => (
-          <TakeCard key={c.uid} uid={c.uid} face={store.game.sort?.face?.(c, snap.obs) ?? plainFace(c)} card={L.card} phone={props.box.form === "phone"} />
+          <TakeCard key={c.uid} uid={c.uid} face={lookFace(store.game, c, snap.obs)} card={L.card} phone={props.box.form === "phone"} />
         ))}
       </div>
     </div>
@@ -215,7 +215,7 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
   const L = sortLayout(props.box, shown.length, rows);
   const scale = props.box.scale > 0 ? props.box.scale : 1;
   const byUid = new Map(shown.map((c) => [c.uid, c]));
-  const faceOf = (c: SortCardView): CardFace => store.game.sort?.face?.(c, snap.obs) ?? plainFace(c);
+  const faceOf = (c: SortCardView): CardFace => lookFace(store.game, c, snap.obs);
   const key = sortKey(order, out);
   const doneTip = useTip(words.doneTip);
   const line = sortLine(store.game, props.choice, snap.obs);

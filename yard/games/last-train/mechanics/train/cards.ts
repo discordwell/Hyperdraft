@@ -118,7 +118,6 @@ export const CINDER_DEF: JunkCardDef = {
   name: "Cinder",
   rarity: "special",
   leaves: "encounter",
-  says: "Ash from running flat out: it clogs your hand and burns you if you hold it.",
 };
 
 /** An empty boxcar: made on the train as a fight starts, a dead carriage, and gone once it is off it (port.ts). Its words are the train's (words.ts). */
@@ -128,7 +127,6 @@ export const BOXCAR_DEF: JunkCardDef = {
   name: "Boxcar",
   rarity: "special",
   leaves: "encounter",
-  says: "Nobody aboard and nothing in it: let them shoot at that one.",
 };
 
 /** Every card the pack deals, then the two no deck holds: the Cinder and the boxcar. */

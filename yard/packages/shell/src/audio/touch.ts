@@ -6,6 +6,9 @@
 import type { Touch, Touched } from "../game.ts";
 import { inputKind } from "../app/input.ts";
 import type { DragBack, DragState } from "../ui/drag.ts";
+import { ATTR } from "../page.ts";
+import type { Refusal } from "../ui/refused.ts";
+import { REFUSES, SHUT as REFUSED_BY } from "../ui/refused.ts";
 
 /** What of the drag is heard (ui/drag.ts `drags`). */
 export type Drags = {
@@ -14,10 +17,10 @@ export type Drags = {
   getBack(): Pick<DragBack, "uid" | "from" | "id" | "refused"> | null;
 };
 
-const CONTROL = "button, a[href], [role=button], [role=radio], [role=tab], [role=switch], input, [data-action-key], [data-control]";
+const CONTROL = `button, a[href], [role=button], [role=radio], [role=tab], [role=switch], input, [data-action-key], [data-control], [${ATTR.whyNot}]`;
 const CARD = "[data-card-uid]";
 /** What takes no press now. */
-const SHUT = ":disabled, [aria-disabled=true], [data-cant]";
+const SHUT = `:disabled, [aria-disabled=true], [data-cant], [${ATTR.whyNot}]`;
 /** What stands on the page and is not of it: a card in the air, its way back, a cut card's copy. */
 const NOT_THERE = "[data-drag-ghost], [data-drag-back], [data-fx]";
 
@@ -70,6 +73,8 @@ export function watchTouch(page: Document, drags: Drags, busy: () => boolean, no
   let mouse = { x: Number.NaN, y: Number.NaN };
   let up: Touched | null = null;
   let back = drags.getBack()?.id ?? 0;
+  /** The mouse's button took a control down with it, and its click is not over. */
+  let sunk = false;
   /** A thing of the game's own is in its hand (`sayTouch`), until the press that holds it ends. */
   let own = false;
 
@@ -120,14 +125,21 @@ export function watchTouch(page: Document, drags: Drags, busy: () => boolean, no
     if (thing === null || busy()) return;
     const [was, step] = [up, now()];
     const presses = thing.on.kind === "control" || thing.on.zone !== "hand";
+    // What takes no press has refused it already.
+    if (presses && !thing.live) return;
     // Heard before the page draws what the press does: a heavy page took a fifth of a second, and the sound came after it
     // (asked by a game's lead, 2026-12-23). What lets a press go by (app/App.tsx, ui/click.ts) has said so by the time the
     // click is at the page's root, after the page's own listener there.
     const root = page.getElementById("root") ?? page.body;
+    // Under a mouse it went down with the mouse's button.
+    const down = thing.on.kind === "control" && !sunk;
+    sunk = false;
     let asked = false;
     const press = (): void => {
       asked = true;
-      if (!e.defaultPrevented && !e.cancelBubble) say("press", thing.on);
+      if (e.defaultPrevented || e.cancelBubble) return;
+      if (down) say("down", thing.on);
+      say("press", thing.on);
     };
     if (presses) root.addEventListener("click", press, { capture: true, once: true });
     // Once the page has taken the press or let it go by.
@@ -137,16 +149,23 @@ export function watchTouch(page: Document, drags: Drags, busy: () => boolean, no
       hold();
       // One that stands outside the root, as a window of the game's own may, is heard now.
       if (presses) return asked ? undefined : press();
-      // A finger's tap on a card that can go nowhere reads it.
-      if (same(was, up) && step === now() && !thing.live && inputKind() !== "touch") say("refused", thing.on);
+      // A finger's tap on a card that can go nowhere reads it. One whose control is shut has said so as it was pressed.
+      if (same(was, up) && step === now() && !thing.live && inputKind() !== "touch" && (e.target as Element).closest(REFUSED_BY) === null) say("refused", thing.on);
     }, 0);
   };
-  // A control that takes no press makes no click.
+  // What takes no press says so by itself, whether or not the press makes a click (ui/refused.ts).
+  const onRefuses = (e: Event): void => {
+    // What was pressed, which the thing that refuses may hold: a card in its button.
+    const at = (e as CustomEvent<Refusal>).detail;
+    const thing = busy() ? null : thingAt(page.elementFromPoint(at.x, at.y));
+    if (thing !== null) say("refused", thing.on);
+  };
   const onDown = (e: PointerEvent): void => {
     if (e.button !== 0 || busy()) return;
-    const at = page.elementFromPoint(e.clientX, e.clientY);
-    const thing = thingAt(at);
-    if (thing !== null && !thing.live && at?.closest(":disabled") !== null) say("refused", thing.on);
+    const thing = thingAt(page.elementFromPoint(e.clientX, e.clientY));
+    // A finger's may be the start of a scroll: its press is said once it is one.
+    sunk = e.pointerType === "mouse" && thing?.live === true && thing.on.kind === "control";
+    if (sunk) say("down", thing!.on);
   };
 
   const hear = (what: Touch, on: Touched): void => {
@@ -163,6 +182,7 @@ export function watchTouch(page: Document, drags: Drags, busy: () => boolean, no
   win.addEventListener("pointerover", onOver, quiet);
   win.addEventListener("pointermove", onMove, quiet);
   win.addEventListener("pointerdown", onDown, quiet);
+  win.addEventListener(REFUSES, onRefuses, quiet);
   win.addEventListener("focusin", onFocus, quiet);
   win.addEventListener("click", onClick, quiet);
   win.addEventListener("pointerup", letGo, quiet);
@@ -174,6 +194,7 @@ export function watchTouch(page: Document, drags: Drags, busy: () => boolean, no
     win.removeEventListener("pointerover", onOver, quiet);
     win.removeEventListener("pointermove", onMove, quiet);
     win.removeEventListener("pointerdown", onDown, quiet);
+    win.removeEventListener(REFUSES, onRefuses, quiet);
     win.removeEventListener("focusin", onFocus, quiet);
     win.removeEventListener("click", onClick, quiet);
     win.removeEventListener("pointerup", letGo, quiet);

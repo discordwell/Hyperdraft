@@ -76,12 +76,12 @@ const set: SpotSet = {
       for (const b of [160, 236]) rod(g, P.bronze, [-90, b, 0], [90, b, 0], 3);
       const no = leaned(g, 0, h+4, 17); box(no, P.vellum, 0, 0, 0, 50, 34, 4); words(no, P.deep, n, 0, 0, 3, 25, r, .2);
     };
-    wicket(.048, '2'); if (!more) wicket(.268, '3');
+    wicket(.048, '2'); if (!more) wicket(.25, '3');
     // A bell to ring for service, and somebody's pen on its chain.
     const bell = k.pin(.292, hero.y, 3.1) as Group; loft(bell, P.brass, [[2, 17, 17], [12, 15, 15], [20, 7, 7], [22, 0, 0]], 1, 0, 0, 10); egg(bell, P.nickel, 0, 24, 0, 4);
 
     // ---- the gibbet, and the stamp on it ----
-    const arm = k.pin(.452, .745, 1.5), H = 700;
+    const arm = k.pin(more ? .452 : .427, .745, 1.5), H = 700;
     if (!more) {
       box(arm, P.bark, 0, H/2, -10, 46, H, 46); box(arm, P.bark, -128, H-28, -10, 420, 44, 44, 0, .02); rod(arm, P.bark, [-8, H-250, 0], [-190, H-44, 0], 17);
       for (const [a, b, t] of [[0, 70, 0], [0, H-26, .02]] as const) { box(arm, P.iron, a, b, 16, 62, 34, 10, 0, t); for (const s of [-1, 1]) egg(arm, P.nickel, a+s*20, b, 23, 5); }
@@ -93,12 +93,12 @@ const set: SpotSet = {
       box(arm, P.bark, 26, 120, -120, 46, 260, 46, 0, -.1); plate(arm, P.bark, [[-14, 236], [0, 300], [16, 258], [28, 322], [44, 240]], -142, 44, 0);
       box(arm, P.bark, 96, 26, 60, 420, 42, 44, 0, -.12);
     }
-    const hung = k.pin(.393, .418, 1.5), it = k.part(hung) as Group;
+    const under = more ? .393 : .367, hung = k.pin(under, .418, 1.5), it = k.part(hung) as Group;
     if (!more) { stamp(it); rod(it, P.hide, [0, 430, 0], [0, 900, 0], 5); it.rotation.y = -.42; }
     else { const down = new T.Group(); down.position.set(70, -196, 90); down.rotation.set(.3, -.5, -1.36); it.add(down); stamp(down as unknown as Group); }
 
     // ---- the paper under it, on a trestle, tipped so that everybody can see it is in order ----
-    const desk = k.pin(.393, .7, 1.7) as Group, mark = k.part(desk);
+    const desk = k.pin(under, .7, 1.7) as Group, mark = k.part(desk);
     if (!more) {
       for (const s of [-1, 1]) for (const q of [-1, 1]) rod(desk, P.bark, [s*150+q*44, -60, 10], [s*150, 40, -10], 9);
       const top_ = leaned(desk, 0, 62, 0, .82); box(top_, 0x5e3f27, 0, 0, -8, 430, 190, 12); box(top_, P.vellum, -8, 2, 0, 356, 164, 3);

@@ -9,6 +9,8 @@ import type { Statuses, TraitView } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { paced } from "../shared/app/pace.ts";
+import { STAMP } from "../shared/timeline/durations.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { STATUS_SYMBOL, SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
 import type { PartAttrs } from "../shared/ui/Sym.tsx";
@@ -28,6 +30,9 @@ export const bare = skin.parts.plates === "bare";
  * The bar: HP filled, and a stretch at its end for what is coming off. `cutTo` (a play preview's HP after the card)
  * is drawn dashed; `loss` (Augie's heart tag, what the enemy turn takes after Block) hatched, as ui-v2 D7 draws it.
  */
+/** What a bar has just lost stands pale this long, then runs off over this long, ms at Normal. */
+const LOST = { stands: 250, runs: 200 } as const;
+
 export function HpBar(props: { readonly hp: number; readonly max: number; readonly cutTo?: number | null; readonly loss?: number; readonly height: number; readonly label: string }) {
   const max = Math.max(1, props.max);
   const hp = Math.max(0, Math.min(props.hp, max));
@@ -35,9 +40,21 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
   const loss = Math.max(0, Math.min(props.loss ?? 0, cut));
   const left = cut - loss;
   const pc = (n: number) => `${(100 * n) / max}%`;
+  // What was just lost stands pale where it was, then runs off; more of it lost meanwhile runs off with it.
+  const [was, setWas] = useState(hp);
+  const lost = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (was === hp) return;
+    const ms = paced(LOST.stands + LOST.runs);
+    if (was < hp || ms === 0 || lost.current?.animate === undefined) return setWas(hp);
+    const run = lost.current.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(1)", offset: LOST.stands / (LOST.stands + LOST.runs), easing: "ease-in" }, { transform: "scaleX(0)" }], { duration: ms, fill: "forwards" });
+    run.onfinish = () => setWas(hp);
+    return () => run.cancel();
+  }, [hp, was]);
   return (
     <span role="img" aria-label={props.label} style={{ flex: 1, height: props.height, border: `1.5px solid ${bare ? "var(--on-plate)" : "currentColor"}`, borderRadius: 3, background: "var(--hp-trough)", position: "relative", display: "block", minWidth: 36, overflow: "hidden" }}>
       <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pc(left), background: "var(--hp)" }} />
+      {was > hp && <span ref={lost} data-hp-lost={was - hp} style={{ position: "absolute", top: 0, bottom: 0, left: pc(hp), width: pc(was - hp), background: "var(--paper)", transformOrigin: "0 50%" }} />}
       {loss > 0 && <span data-hp-loss={loss} style={{ position: "absolute", top: 0, bottom: 0, left: pc(left), width: pc(loss), background: "repeating-linear-gradient(135deg, var(--paper) 0 3px, var(--hp) 3px 6px)" }} />}
       {cut < hp && <span data-preview="true" style={{ position: "absolute", top: 1, bottom: 1, left: pc(cut), width: pc(hp - cut), outline: "none", border: "var(--stroke-hair) dashed currentColor" }} />}
     </span>
@@ -55,7 +72,7 @@ export function HpNumbers(props: { readonly hp: number; readonly max: number; re
       style={{ fontSize: 22 * props.u, lineHeight: 1, whiteSpace: "nowrap", flex: "none", ...(bare ? { color: "var(--on-plate)", background: "var(--hp-back)", padding: `${1 * props.u}px ${4 * props.u}px`, borderRadius: 4 * props.u } : {}) }}
     >
       {props.hp}
-      <span style={{ fontSize: Math.max(12, 14 * props.u) }}>/{props.max}</span>
+      <span style={{ fontSize: Math.max(12, 15.5 * props.u) }}>/{props.max}</span>
       {props.children}
     </span>
   );
@@ -67,8 +84,16 @@ export function BlockShield(props: { readonly n: number; readonly u: number; rea
   const tip = useTip(room?.now?.blockStays === true ? { title: `Block ${props.n}`, line: `Stops the next ${props.n} damage. In here it stays until something hits it.` } : blockTip(props.n), { reduced: props.reduced });
   // On a phone the shield is pressed as a tap's size (it is positioned already; verify r1: 22 by 24).
   const pad = useTapPad(true);
+  // Block gained falls on as a stamp; what a blow takes off it knocks it.
+  const el = useRef<HTMLSpanElement>(null);
+  const was = useRef(0);
+  useLayoutEffect(() => {
+    const [from, ms] = props.n > was.current ? [1.8, STAMP] : [1.25, 160];
+    if (props.n !== was.current && paced(ms) > 0) el.current?.animate?.([{ scale: String(from) }, { scale: "1" }], { duration: paced(ms), easing: props.n > was.current ? "cubic-bezier(0.5, 0, 1, 0.7)" : "ease-out" });
+    was.current = props.n;
+  }, [props.n]);
   return (
-    <span {...tip} {...{ [props.attr]: props.n }} role="img" aria-label={`Block ${props.n}`} style={{ position: "relative", width: 28 * props.u, height: 30 * props.u, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip-self)", filter: "drop-shadow(1.5px 0 0 var(--chip-self-rim)) drop-shadow(-1.5px 0 0 var(--chip-self-rim)) drop-shadow(0 1.5px 0 var(--chip-self-rim)) drop-shadow(0 -1.5px 0 var(--chip-self-rim))" }}>
+    <span ref={el} {...tip} {...{ [props.attr]: props.n }} role="img" aria-label={`Block ${props.n}`} style={{ position: "relative", width: 28 * props.u, height: 30 * props.u, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip-self)", filter: "drop-shadow(1.5px 0 0 var(--chip-self-rim)) drop-shadow(-1.5px 0 0 var(--chip-self-rim)) drop-shadow(0 1.5px 0 var(--chip-self-rim)) drop-shadow(0 -1.5px 0 var(--chip-self-rim))" }}>
       <Sym name="shield" size={28 * props.u} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
       <span className="display" style={{ position: "relative", fontSize: 19 * props.u, lineHeight: 1, color: "var(--on-chip-self)", paddingBottom: 2 }}>
         {props.n}

@@ -38,7 +38,7 @@ export const dance: Fight = {
     scene: { name: "The Starlight Ballroom", pattern: null },
     beats: [
       together(
-        step("number_thirty_ones_locker", "Number Thirty-One's locker", [symbols(5, "key", "lens")], { at: 0.16, pose: "lens", faces: "left" }),
+        step("number_thirty_ones_locker", "Dot's locker", [symbols(5, "key", "lens")], { at: 0.16, pose: "lens", faces: "left" }),
         step("wake_eddie", "Wake Eddie without stopping him", [symbols(5, "lips", "boot")], { at: 0.4, pose: "lips", subject: { person: EDDIE } }),
       ),
       together(step("off_the_floor", "Off the floor", [symbols(4, "boot", "key")], { at: 0.3, pose: "boot" })),

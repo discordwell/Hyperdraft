@@ -17,7 +17,7 @@ import { useHold } from "./parts.tsx";
 import type { Box, Point } from "./note-place.ts";
 import { COVERS, FACES, KEEP_CLEAR, RULE, coveredShare, faceOf, placeNote, tiltOf, union } from "./note-place.ts";
 import type { Tuning } from "@yard/core";
-import { HUNCH_SHOWN, WINDOW_SHOWN, demoOwed, notesWanted } from "./teaching.ts";
+import { HUNCH_SHOWN, WINDOW_SHOWN, demoOwed, knows, notesWanted } from "./teaching.ts";
 
 export type Note = {
   readonly id: string;
@@ -32,7 +32,7 @@ const onHub = (at: Snapshot["hub"]["at"]) => (s: Snapshot) => s.screen === "boar
 // A fight's notes wait for the first fight's showing (encounter/Demo.tsx), and then say what it showed.
 const inFight = (s: Snapshot) => s.screen === "encounter" && !s.busy && !demoOwed(s);
 
-const afterShowing = (id: string) => (s: Snapshot) => inFight(s) && s.profile.taught.includes(id);
+const afterShowing = (id: string) => (s: Snapshot) => inFight(s) && knows(s, id);
 const count = (n: number): string => ["no", "one", "two", "three", "four", "five"][n] ?? String(n);
 
 /** §8's table, in the order a run meets them. */
@@ -100,7 +100,6 @@ export function Margin() {
   // Regression (a player's log, 2026-12-22): the kit's note lay on Act 2's closing painting, its arrow at nothing.
   const away = snap.seam !== null || snap.cutscene !== null;
   const off = away || snap.mode !== "run" || snap.prologue !== null || snap.caseName !== null || snap.drawer !== null || !notesWanted();
-  const taught = snap.profile.taught;
   useLayoutEffect(() => {
     if (off) {
       setPlaced(null);
@@ -118,7 +117,7 @@ export function Margin() {
     // A label that waits for the pointer is not there to point at: on a phone the arrow stopped at the map's, short of the map.
     const shown = (e: Element) => e.closest("[inert]") === null && e.getBoundingClientRect().width > 0 && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
     for (const n of NOTES) {
-      if (taught.includes(n.id) || !n.on(snap)) continue;
+      if (knows(snap, n.id) || !n.on(snap)) continue;
       const el = find(n.at);
       if (el === null) continue;
       const apart = (e: Element) => !e.contains(el) && !el.contains(e) && e !== box.current;
