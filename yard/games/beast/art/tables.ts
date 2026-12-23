@@ -456,9 +456,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a3_pole: actThing({
     name: "The Thing up the Flagpole", act: 3, height: 1.1, noun: "thing",
     kind: "the thing up the flagpole, an old thing clinging to the top of the site's tall flagpole",
-    look: "A small round grey body clinging to the top of a tall plain flagpole, wrapped round the pole by a hundred long thin grey arms, the flag tangled up among them. It has two small round eyes and no mouth. The whole pole is in the picture, standing on its base. It is read by its silhouette: a tall pole with a round knot of many arms at the top",
-    idle: `clinging tight to the very top of the pole with all of its many arms, shaking, its two small eyes wide and staring toward screen-left, terrified of him and of coming down; ${LEFT}`,
-    caged: "its many arms wrapped round a short stump of flagpole in the cage, its small eyes shut tight, sulking",
+    look: "A long grey body wound round and round the top of a tall plain flagpole, held there by a hundred long thin grey arms, the flag tangled up among them. Its long blank head hangs upside down below the coils on a thin neck, with two sunken dark hollows for eyes and a line for a mouth. The whole pole is in the picture, standing on its base. It is read by its silhouette: a tall pole with a round knot of many arms at the top",
+    idle: `wound tight round the top of the pole, quite still, its head hung upside down and turned toward screen-left; ${LEFT}`,
+    caged: "wound round a short stump of flagpole in the cage, its head hung upside down close behind the bars and turned to whoever looks",
     fits: TALL_CAGE,
   }),
   beast_a3_runner: { ...RUNNER_FIGURE, act: 3 },

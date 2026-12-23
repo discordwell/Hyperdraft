@@ -769,7 +769,7 @@ function tangledFlag(flag: Piece) {
 }
 
 const cling = 0xb7c0c6, underside = coat(0x8294a4, .12, .06);
-const polePale = coat(0xaab7d5, .12, .16);
+const polePale = coat(0xaab7d5, .12, .16), deadEye = coat(0x0d1622, 0, 0);
 
 // Three arms on each side of the face keep their grip. Wind each in from a
 // different point on the body, then behind, under and back across the shaft.
@@ -788,8 +788,9 @@ function wraps(knot: Piece, side: number) {
   }
 }
 
-// The Thing up the Flagpole — a frightened grey ball in twelve coils, a slate and hazard-yellow flag and a tall steel pole.
-// Shivers as the flag flaps, unwinds a large pale arm knot in a lashing fan, squeezes higher with its eyes screwed shut. Before a
+// The Thing up the Flagpole — a grey body wound round the top of a tall steel pole in twelve coils, under a slate and
+// hazard-yellow flag, its long blank head hung upside down below them, turned to him. It was a ball with two rolling eyes
+// (2026-12-22). Hangs quite still as the flag flaps, unwinds a large pale arm knot in a lashing fan, draws its head up. Before a
 // blow it has let go with half its arms, and hangs back on the pole until that bends (`bends`).
 const flagpole: Build = kit => {
   const { body, joint, move } = kit;
@@ -809,11 +810,17 @@ const flagpole: Build = kit => {
   tangledFlag(flag);
   for (const side of sides) pole.ring(silver, 0, 186 + side * 16, 0, 3.88, .9, PI / 2);
   const knot = joint(pole, 0, 177.5);
-  const head = joint(knot, 10, 0, -1.75);
-  head.ball(cling, 0, 0, 0, 17.2, 16.9, 16.8);
-  kit.eyes(head, 1, 16, 7.1, 6.05);
+  for (let i = 0; i < 4; i++) knot.ring(i % 2 ? underside : cling, 0, 8 - i * 4.7, 0, 6.6 + .5 * sin(i * 2), 3.9, PI / 2 + .12 * cos(i * 3));
+  // In the pole's own measure, whatever the knot is stretched to.
+  const hung = joint(knot, -2, -5, 5);
+  hung.scale.set(1 / 2.3, 1 / 1.6, 1 / 1.65);
+  const head = joint(hung);
+  head.cord(cling, 5.2, [6, 5, -4], [-10, 9, 8], [-22, 1, 13], [-24, -16, 14]);
+  head.ball(cling, -24, -40, 14, 14.5, 25, 14);
+  head.ball(polePale, -25, -37, 17, 12, 21, 12.4);
+  for (const side of sides) head.ball(deadEye, -26 + side * 5.4, -47, 26.6, 3.7, 4.8, 2.2, side * .14);
+  head.cord(deadEye, .85, [-31, -28.6, 26.4], [-26, -27.6, 28.2], [-20.5, -28.6, 27]);
   for (const side of sides) {
-    head.ball(0x415869, side * 6.2, 8.4, 11.24, 4.65, 1.09, 1.56, -.47 * side);
     wraps(knot, side);
     for (let i = 0; i < 3; i++) {
       // Each free end turns about its last curve around the pole. In the
@@ -850,15 +857,15 @@ const flagpole: Build = kit => {
     }
   }
   move((time, attack, hit) => {
-    const shiver = sin(21 * time) * (.6 + .4 * sin(time * 3)) * (1 - attack);
+    const shiver = sin(23 * time) * max(0, sin(time * .8)) ** 8 * (1 - attack);
     body.rotation.set(0, -.18, 0);
     pole.rotation.z = .012 * shiver + .02 * attack - .06 * hit;
     flag.rotation.set(0, .29 * sin(time * 4.2) + .22 * attack, .06 + .075 * cos(time * 4.2) - .012 * hit);
     knot.position.x = 5 * attack;
     knot.position.y = 177.5 + .52 * shiver + 4 * hit;
     knot.scale.set(2.3, 1.6 - .16 * hit, 1.65);
-    head.position.set(10 + .7 * shiver - 1 * attack - 2 * hit, 0, -1.75 + 5 * attack);
-    head.rotation.z = .067 * shiver + .24 * attack - .13 * hit;
+    head.position.set(-5 * attack, 15 * hit, 7 * attack);
+    head.rotation.set(-.12 * attack, .1 * sin(time * .45), .035 * sin(time * .6) + .03 * shiver - .5 * attack + .2 * hit);
   });
 };
 
