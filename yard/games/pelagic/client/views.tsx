@@ -110,7 +110,8 @@ export function runLayout(box: DesignBox, body: Rect): { readonly map: Rect; rea
   const top = { x: body.x + pad, y: body.y + pad, w: body.w - 2 * pad, h: body.h - 2 * pad };
   return {
     map: { ...top, w: phone ? top.w : top.w - keyW - gap },
-    key: phone ? null : { x: top.x + top.w - keyW, y: top.y, w: keyW, h: top.h },
+    // Under where the note of who stays home comes (deck.tsx).
+    key: phone ? null : { x: top.x + top.w - keyW, y: top.y + 124, w: keyW, h: top.h - 124 },
   };
 }
 
