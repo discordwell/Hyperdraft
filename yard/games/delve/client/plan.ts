@@ -50,14 +50,23 @@ export type HoleSeen = { readonly boards: number };
 /** What strikes out of it, as a beat names who strikes. It is no figure of the scene: the stage draws its arm (skin/hole.ts). */
 export const IN_HOLE: FigureId = "hole";
 
+/**
+ * How far a night of Act 1 has gone, and what is round the fight (2026-12-23, as asked: "Stop by stop the moon sinks and the
+ * house lies farther off. The Thaw stands among ice. Behind the Tor the sky turns red"). `gone`: from 0 at the first stop to 1
+ * at the Tor's. Her house is never out of sight and never harmed: behind him it is a small light on the ridge.
+ */
+export type Hour = { readonly gone: number; readonly round: "meadow" | "ice" | "tor" };
+export const DUSK: Hour = { gone: 0, round: "meadow" };
+
 /** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */
-export type CourseScene = StageScene & { readonly spots: readonly number[]; readonly row: number; readonly hollow: { readonly x: number; readonly y: number }; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; readonly boss: BossSeen | null; readonly hole: HoleSeen | null; /** See `belowOf`. */ readonly below: readonly FigureId[] };
+export type CourseScene = StageScene & { readonly spots: readonly number[]; readonly row: number; readonly hollow: { readonly x: number; readonly y: number }; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; readonly boss: BossSeen | null; readonly hole: HoleSeen | null; /** See `belowOf`. */ readonly below: readonly FigureId[]; readonly hour: Hour };
 /** Where who sleeps by the seam comes up out of his hollow (den.tsx), on the stage; null on a page that lays out none. */
 export const hollowOf = (s: StageScene): CourseScene["hollow"] | null => (s as Partial<CourseScene>).hollow ?? null;
 /** Who has climbed down from the stage's floor onto her course: the page has his feet lower by `BELOW` of his height. */
 export const belowOf = (s: StageScene): readonly FigureId[] => (s as Partial<CourseScene>).below ?? [];
 export const BELOW = .4;
 export const spotsOf = (s: StageScene): readonly number[] => (s as Partial<CourseScene>).spots ?? [];
+export const hourOf = (s: StageScene): Hour => (s as Partial<CourseScene>).hour ?? DUSK;
 export const yardOf = (s: StageScene): boolean => (s as Partial<CourseScene>).yard === true;
 export const bossOf = (s: StageScene): BossSeen | null => (s as Partial<CourseScene>).boss ?? null;
 export const holeOf = (s: StageScene): HoleSeen | null => (s as Partial<CourseScene>).hole ?? null;
