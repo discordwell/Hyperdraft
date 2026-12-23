@@ -148,6 +148,8 @@ const TAB = { w: 93, text: 12 } as const;
 const CHAIN = 9;
 /** Up to so many pays stand in words beside the place's name; more of them stand as their marks, and the tip has the words. */
 const WORDED = 2;
+/** What a letter of those words is wide, and a mark before them with its gap. */
+const PAYS = { letter: 7, mark: 22 } as const;
 
 /**
  * Where the board hangs: over the middle of the stage, in the same place in every fight but those where one of them stands
@@ -196,6 +198,9 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   const tip = useTip({ title: props.place, line: `${trick.rule}${trick.note === null ? "" : ` Now: ${trick.note}.`} ${pays.length === 0 ? "" : `It pays ${payWords(pays, row?.either)}.`}`.trim() });
   if (row === null || trick.here === "foes" || (trick.state === "done" && row.again !== true)) return null;
   const r = boardAt(props.wide, p, props.foes, trick.says);
+  // So do two whose words would take a row of their own, over the signs of a tall man: at 1024 wide Two Bidders' sign touched the first one's.
+  const across = (props.place.length + payWords(pays, row.either).length) * PAYS.letter + pays.reduce((n, x) => n + payMark(x).glyphs.length + 1, 0) * PAYS.mark;
+  const worded = pays.length <= WORDED && (across <= r.w - DESK.sides || !(props.foes ?? []).some((f) => f.intent.y < DESK.foot + DESK.line));
   const then = props.then ?? null;
   const gone = trick.state === "gone";
   const spoilt = !gone && then?.state === "gone";
@@ -256,7 +261,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
               <span style={{ display: "inline-flex", gap: 16 }}>
                 {pays.map((x, i) => (
                   <span key={i} data-spot-pays={x.pays} style={{ display: "inline-flex", alignItems: "center", gap: 6, opacity: had(x) ? 0.3 : 1 }}>
-                    {pays.length > WORDED ? (
+                    {!worded ? (
                       <PayMark pay={x} size={16} />
                     ) : (
                       <>
@@ -444,7 +449,8 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
   // The numbers stand on the thing, so they wait for the thing to be drawn.
   const id = spotOfFight(trick.key);
   const drawn = id !== null && setDrawn(id);
-  const p = props.phone === true ? { x: to.x, y: Math.min(Math.max(to.y, UNDER_THE_RULE), props.l.kerb.y - OVER_KERB) } : to;
+  const under = UNDER_THE_RULE + (props.line.next.length > 0 ? NEXT_IN : 0);
+  const p = props.phone === true ? { x: to.x, y: Math.min(Math.max(to.y, under), props.l.kerb.y - OVER_KERB) } : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
   if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} then={props.then?.end} {...(props.phone === true ? { phone: true } : {})} />;
   if (!own || !drawn) return null;
@@ -469,6 +475,8 @@ const THING = { w: 156, h: 76 } as const;
 const THING_TOUCH = { w: 104, h: 44 } as const;
 /** On a phone the place's rule hangs over the top of the stage: the button and the name of what it does stay under it. */
 const UNDER_THE_RULE = 88;
+/** And under who is next in, who stands there under the rule: that sign lay over LAND on the pots (2026-12-23). */
+const NEXT_IN = 27;
 /** And the button's middle stands this far over the kerb, which covers the foot of the stage. */
 const OVER_KERB = 24;
 
