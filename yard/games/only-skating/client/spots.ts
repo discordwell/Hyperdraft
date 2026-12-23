@@ -84,7 +84,7 @@ export const SPOTS = {
   // Twelve statues of the Unbending in a row, and one empty plinth.
   parade: { in: "holy-ground", fights: ["a1-orders"], rides: "the empty plinth", hour: "stiff-frost", ...LEVELS["holy-ground"], sign: { x: 0.318, y: 0.45 }, moves: [] },
   // The only gate, its portcullis over the wagon.
-  gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the toll bar", hour: "torches", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the toll bar", hour: "torches", ...LEVELS["holy-ground"], sign: { x: 0.428, y: 0.4 }, moves: [] },
 
   // ---- The undercity.
 
