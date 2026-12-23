@@ -3,6 +3,7 @@
 // his seventeenth fight, called them excellent, and had guessed until then at each of the things here.
 
 import type { Committed } from "../../../packages/shell/src/game.ts";
+import type { GameTerm } from "../../../packages/wiki/src/registry.ts";
 import { TERM } from "../content/term-ids.ts";
 import type { ToldOf } from "../mechanics/types.ts";
 import { FALL_EV } from "../mechanics/types.ts";
@@ -42,6 +43,9 @@ export function stirIn({ before, after, shown }: Pick<Committed<Shape>, "before"
   const frenzies = (o: PgObs): boolean => mechOf(o)?.fall.hunter?.stage === 3;
   return inHunt(after) && frenzies(after) && !frenzies(before) && !asked.includes(TERM.stages) ? { word: TERM.stages, event: null } : null;
 }
+
+/** What is said of the word where the seahorse is pointed at: of the ink that it takes more each time, which is what was not known. */
+export const saidOf = (t: GameTerm): string => (t.id === TERM.ink ? t.page[0]! : t.short);
 
 /** A card given to her arms, and nothing comes of it: this ink takes more than one. */
 export const inkStirs = (o: PgObs | null, arms: readonly InkCard[], asked: readonly string[]): boolean =>

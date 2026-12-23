@@ -30,6 +30,7 @@ import { GANG_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import { LINE_W } from "./frame.ts";
 import { depthName, depthNow } from "./run-said.ts";
 import type { Shape } from "./shape.tsx";
+import { saidOf } from "./stirs.ts";
 import { ART, THING, VALUE, keptZone, mechOf } from "./shape.tsx";
 
 // ---- where each thing hangs --------------------------------------------------------------------------------------------------
@@ -109,7 +110,7 @@ export function Seahorse(props: { readonly asks: string | null; readonly send: S
     if (word !== undefined) send({ kind: "local", msg: { t: "heard" } });
   };
   return (
-    <Pressed {...(w === undefined ? {} : { w })} {...(word === undefined ? {} : { stirs: word.id })} bubble={bubble} control="rules" label="Rules" tip={word === undefined ? RULES_TIP : { title: word.name, line: word.short }} at={at} onClick={open}>
+    <Pressed {...(w === undefined ? {} : { w })} {...(word === undefined ? {} : { stirs: word.id })} bubble={bubble} control="rules" label="Rules" tip={word === undefined ? RULES_TIP : { title: word.name, line: saidOf(word) }} at={at} onClick={open}>
       <Sways html={seahorseArt} i={4} far={3} style={props.style} />
     </Pressed>
   );
