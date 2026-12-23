@@ -11,6 +11,7 @@ and named in that order. `--tall`: how high each stands on a board of 934 px; it
 stands, the others as they were painted beside him. `--hands`: where each holds on, as a share of his width and of his height over his feet (- for one who does not).
 `--without`: what was painted there and nobody asked for (a lost shoe, a wire), as boxes x,y,x,y
 or shapes of more corners, in shares of the sheet; it goes first.
+`--no-green`: nothing painted is green, so the green left between thin bars is the ground's, and is taken out of them.
 """
 import argparse, json, subprocess, sys, tempfile
 from pathlib import Path
@@ -61,6 +62,7 @@ def main():
     p.add_argument("--fine", type=int, default=2)
     p.add_argument("--hands")
     p.add_argument("--without")
+    p.add_argument("--no-green", action="store_true")
     p.add_argument("--whole", action="store_true")
     p.add_argument("--wide", type=int, default=1920)
     a = p.parse_args()
@@ -81,6 +83,11 @@ def main():
         im.save(sheet)
         subprocess.run([sys.executable, str(TOOL), "matte", str(sheet), str(cut), "--key", "auto"], check=True, stdout=subprocess.DEVNULL)
         im = Image.open(cut).convert("RGBA")
+    if a.no_green:
+        px = np.asarray(im).copy()
+        most = np.maximum(px[..., 0], px[..., 2])
+        px[..., 1] = np.where(px[..., 1] > 0.95 * most, (0.62 * most).astype("uint8"), px[..., 1])
+        im = Image.fromarray(px)
     alpha = np.asarray(im)[..., 3]
     kept = HERE / "sizes.json"
     sizes = json.loads(kept.read_text()) if kept.exists() else {}
