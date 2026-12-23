@@ -40,9 +40,9 @@ export const PAINT = ({ space, fire, hot, steel }) => /* glsl */`for(int i = 0; 
             if(k < 2.5){ vec2 p = plate1(d, s.z, n); float bead = 0.75 + 0.4*abs(sin(p.y*1.7)); c = abs(p.x) < bead ? mix(line*0.5, line, sun) : p.x < 0.0 ? tone(${steel}, N, uSun, sun) : p.x < 3.2 ? c*0.62 : c; }
           #endif
           continue; }
-        bool burns = s.w > 64.0; float heat = burns ? 1.0 : fract(s.w), t = mix(0.34, 0.7, heat)*(piece(vL.xz*0.21 + vL.y*0.04 + n) - 0.5), o = torn1(d, s.z, n) + t, w = torn1(d, s.z*1.6, n + 40.0), f = frame1(d/s.z, n); // its edge is in tatters
-        if(o < 1.0){ float h = piece(vL.xz*0.13 + n*3.1), in1 = 1.0 - o; if(burns) c = f > 0.5 && o > 0.3 ? ${space} : h < in1 - 0.24 ? ${fire} : h < 1.25*in1 - 0.12 ? ${hot}*0.62 : o > 0.90 && h > 0.45 ? ${hot} : ${space}; // deep inside it burns, in pieces, and its edge is hot here and there
-          else if(heat > 0.0 && h < in1 + 0.2 - 1.2*(1.0 - heat)) c = h < in1 - 0.1 - 1.2*(1.0 - heat) ? ${fire} : uLine*0.8; // struck just now: that goes back into it and out
+        bool burns = s.w > 64.0, far = uScars.x < 0.0; float g = far ? 0.55 : 1.0, heat = burns ? 1.0 : fract(s.w), t = mix(0.34, 0.7, heat)*(piece((vL.xz*0.21 + vL.y*0.04)*g + n) - 0.5), o = torn1(d, s.z, n) + t, w = torn1(d, s.z*1.6, n + 40.0), f = far ? 0.0 : frame1(d/s.z, n); // its edge is in tatters. In a fight she is seen from far off: larger pieces, and no frames, for there they were only litter
+        if(o < 1.0){ float h = piece(vL.xz*0.13*g + n*3.1), in1 = 1.0 - o; if(burns) c = f > 0.5 && o > 0.3 ? ${space} : h < in1 - 0.24 ? ${fire} : h < 1.25*in1 - 0.12 ? ${hot}*0.62 : o > 0.90 && h > 0.45 ? ${hot} : ${space}; // deep inside it burns, in pieces, and its edge is hot here and there
+          else if(heat > 0.0 && o < 0.75*heat + 0.3*(h - 0.5)) c = o < 0.75*heat + 0.3*(h - 0.5) - 0.17 ? ${fire} : uLine*0.8; // struck just now: one hot heart, that goes back into it and out
           else c = f > 0.5 ? line*(f > 1.5 ? 0.62 : 0.30) : torn1(d + uScars.yz*s.z*0.14, s.z, n) + t > 1.0 ? line*0.20 /* the light falls in on the other side */ : ${space}; }
-        else if(torn1(d - uScars.yz*s.z*0.2, s.z*1.08, n) + t < 1.0) { float h = piece(vL.xz*0.17 + n*3.1); c = h > 1.0 - 0.6*heat ? ${fire} : burns ? ${hot}*0.62 : h > 1.0 - 1.4*heat ? uLine : line; } // the plate that stands up
+        else if(torn1(d - uScars.yz*s.z*0.2, s.z*1.08, n) + t < 1.0) { float h = piece(vL.xz*0.17*g + n*3.1); c = h > 1.0 - 0.6*heat ? ${fire} : burns ? ${hot}*0.62 : h > 1.0 - 1.4*heat ? uLine : line; } // the plate that stands up
         else if(w < 1.0) c *= 0.5; }`
