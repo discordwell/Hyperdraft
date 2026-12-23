@@ -147,7 +147,7 @@ describe("the sim's players answer every stop by what each choice is worth to th
   });
 
   it("at the shop she sells a card the deck is better without, once, and goes on to buy", () => {
-    const shop = standing("shop", { act: 1, cards: ["ram", "steam_hammer", "cowhand", "coal_shovel"] });
+    const shop = standing("shop", { act: 1, cards: ["chew_the_cud", "steam_hammer", "cowhand"], money: 60 });
     expect(takes(shop)).toMatch(/^sell\//);
     expect(runKind(observe(game, shop))).toBe("fence");
     const sold = act(shop, runChoice(game, observe(game, shop))[0]!.legal.action);

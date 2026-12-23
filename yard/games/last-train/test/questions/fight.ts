@@ -588,9 +588,9 @@ export const PROOFS: Proofs = {
           play("Spare1"),
           end("{Rear}@1"),
           now(car(1, null), seen("hook", [KINDS.headbutt.name])),
-          ...strikes("Hook"),
+          play("Coal"),
           now(seen("hook", [KINDS.headbutt.name])),
-          play("Cook", "Hook"),
+          play("Strike", "Hook"),
           now(seen("hook", []), events("drop:1")),
         ],
       },
@@ -1066,7 +1066,7 @@ export const PROOFS: Proofs = {
         script: [
           end("{Rear}@1"),
           now(strength("Engine", 1 + t.hangmanStep)),
-          ...blast("Hook"),
+          ...strikes("Hook"),
           now(foesAre("Engine"), strength("Engine", 1)),
           end(),
           now(strength("Engine", 2)),
@@ -1100,7 +1100,7 @@ export const PROOFS: Proofs = {
       },
       {
         setup: hangmanWith(),
-        script: [aim(1), end("{Head}@1,{Rear}@2"), ...blast("Hook"), now(foesAre("Engine")), end(), end(), now(seen("hook", []), car(1, "headbutt"))],
+        script: [aim(1), end("{Head}@1,{Rear}@2"), ...strikes("Hook"), now(foesAre("Engine")), end(), end(), now(seen("hook", []), car(1, "headbutt"))],
       },
       {
         setup: hangmanWith(),
@@ -1118,13 +1118,13 @@ export const PROOFS: Proofs = {
           aim(1),
           end("{Rear}@1"),
           now(seen("hook", [KINDS.headbutt.name])),
-          ...blast("Hook"),
-          now(events("drop:1"), seen("hook", []), pile("discard", "Spare1", "Spare2", "Spare3", "Spare4", "Coal", "Strike", "Rear", "Cook")),
+          ...strikes("Hook"),
+          now(events("drop:1"), seen("hook", []), pile("discard", "Spare1", "Spare2", "Spare3", "Spare4", "Coal", "Rear", "Strike")),
         ],
       },
       {
         setup: hangmanWith(4),
-        script: [aim(1), end("{Head}@1,{Rear}@2"), end(), end(), now(seen("hook", [KINDS.brace.name, KINDS.headbutt.name])), ...blast("Hook"), now(events("drop:2"), seen("hook", []))],
+        script: [aim(1), end("{Head}@1,{Rear}@2"), end(), end(), now(seen("hook", [KINDS.brace.name, KINDS.headbutt.name])), ...strikes("Hook"), now(events("drop:2"), seen("hook", []))],
       },
       { setup: hookedThenWon, script: [end("{Rear}@1"), now(seen("hook", [KINDS.headbutt.name])), ...kill("Engine"), now(ended("victory"), inDeck("Rear", true))] },
     ],
@@ -1134,7 +1134,7 @@ export const PROOFS: Proofs = {
     shows: "The Hangman Express felled with the Hook Car standing, the fight is won. The Hook Car felled first, the Hangman Express fights on.",
     plays: [
       { setup: hookedThenWon, script: [end("{Rear}@1"), now(foesAre("Engine", "Hook")), ...kill("Engine"), now(ended("victory"), turn(2))] },
-      { setup: fightOf("a1_hangman", HANGMAN, [...BLAST, ...spare(12)]), script: [...blast("Hook"), now(foesAre("Engine")), end(), now(hp(HP - blow("hangman", 1)), foesAre("Engine"))] },
+      { setup: fightOf("a1_hangman", HANGMAN, [...BLAST, ...spare(12)]), script: [...strikes("Hook"), now(foesAre("Engine")), end(), now(hp(HP - blow("hangman", 1)), foesAre("Engine"))] },
     ],
   },
   "model-win": {
@@ -1313,12 +1313,16 @@ export const PROOFS: Proofs = {
       const again = stopAt(take(once, "leaveFence").state, "shop");
       const twice = take(again, "removeCard:2").state;
       expect([twice.run.deck[2 as CardUid], again.run.gold - twice.run.gold]).toEqual([undefined, base + step]);
-      const held = Object.values(shop.run.deck).find((c) => c !== undefined && game.content.cards[c.card]!.rarity === "common")!.uid;
-      const sold = take(shop, `mech:${TRAIN}:road:sell/${held}`).state;
-      expect([sold.run.deck[held], sold.run.gold - shop.run.gold]).toEqual([undefined, Math.floor(eco.cardPrice.common / 2)]);
-      expect(legal(shop, `mech:${TRAIN}:road:sell/1`)).toBe(false);
-      const buys = (at: GameState) => legalActions(game, at).filter((l) => l.key.startsWith(`mech:${TRAIN}:road:sell/`)).length;
-      expect([buys(shop) > 0, buys(sold)]).toEqual([true, 0]);
+      // The deck of this run is ten starters, and she buys none of them: one of her own, bought, she buys back at half.
+      const buys = (at: GameState): string[] => legalActions(game, at).map((l) => l.key as string).filter((k) => k.startsWith(`mech:${TRAIN}:road:sell/`));
+      expect(buys(shop)).toEqual([]);
+      const own = take(shop, legalActions(game, shop).find((l) => l.key.startsWith("buyCard:"))!.key).state;
+      expect(buys(own)).toHaveLength(1);
+      const card = own.run.deck[Number(buys(own)[0]!.split("/")[1]) as CardUid]!;
+      const sold = take(own, buys(own)[0]!).state;
+      const price = eco.cardPrice[game.content.cards[card.card]!.rarity as keyof typeof eco.cardPrice];
+      expect([sold.run.deck[card.uid], sold.run.gold - own.run.gold]).toEqual([undefined, Math.floor(price / 2)]);
+      expect(buys(sold)).toEqual([]);
     },
   },
   "hard-what": {
