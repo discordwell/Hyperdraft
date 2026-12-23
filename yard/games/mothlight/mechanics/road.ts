@@ -170,8 +170,8 @@ const comesBetter = (game: Game, run: RunState, lit: number, change: Extract<Cha
 
 // ---- saying it ---------------------------------------------------------------------------------------------------
 
-/** One line of an answer. `cost`: it takes something. `card`, `relic`: what it names, for the page to show. */
-export type Told = { readonly cost: boolean; readonly icon: "gold" | "health" | "most" | "lantern" | "dark" | "card" | "relic" | "soot" | "burn" | "better" | "sail" | "bleeding" | "flame" | "wings"; readonly text: string; readonly card?: { readonly id: string; readonly tier: number }; readonly relic?: string };
+/** One line of an answer. `cost`: it takes something. `n`: how much is given or got, below 0 what is given. `card`, `relic`: what it names, for the page to show. */
+export type Told = { readonly cost: boolean; readonly icon: "gold" | "health" | "most" | "lantern" | "dark" | "card" | "relic" | "soot" | "burn" | "better" | "sail" | "bleeding" | "flame" | "wings"; readonly text: string; readonly n?: number; readonly card?: { readonly id: string; readonly tier: number }; readonly relic?: string };
 
 export const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
 const cards = (n: number): string => (n === 1 ? "card" : "cards");
@@ -196,16 +196,16 @@ function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
 export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, change: Change): Told[] {
   const lit = litIn(r);
   switch (change.do) {
-    case "gold": return [{ cost: change.n < 0, icon: "gold", text: change.n < 0 ? `Pay ${-change.n} gold` : `Gain ${change.n} gold` }];
-    case "allGold": return [{ cost: true, icon: "gold", text: `Give all your gold (${run.gold})` }];
+    case "gold": return [{ cost: change.n < 0, icon: "gold", n: change.n, text: change.n < 0 ? `Pay ${-change.n} gold` : `Gain ${change.n} gold` }];
+    case "allGold": return [{ cost: true, icon: "gold", n: -run.gold, text: `Give all your gold (${run.gold})` }];
     case "health": return [change.n === "all" ? { cost: false, icon: "health", text: "Heal to full" } : { cost: change.n < 0, icon: "health", text: change.n < 0 ? `Lose ${-change.n} health` : `Heal ${run.hp >= run.maxHp ? change.n : Math.min(change.n, run.maxHp - run.hp)}` }];
     case "mostHealth": return [{ cost: change.n < 0, icon: "most", text: change.n < 0 ? `Lose ${-change.n} max health` : `Gain ${change.n} max health, and heal as much` }];
-    case "lantern": return [{ cost: false, icon: "lantern", text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
+    case "lantern": return [{ cost: false, icon: "lantern", n: change.n, text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
     case "lanternOut": return [
       lit < (change.least ?? 1) ? { cost: true, icon: "dark", text: `Put out a lantern with ${lights(change.least ?? 1)}` }
-        : paidToKeep(game, run) !== null ? { cost: true, icon: "gold", text: `Pay ${paidToKeep(game, run)} gold, and your lantern stays lit` }
-        : { cost: true, icon: "dark", text: `Your lantern goes out, and its ${flameOf(lit, game)} Flame with it` },
-      ...(change.goldEach === undefined ? [] : [{ cost: false, icon: "gold" as const, text: `Gain ${change.goldEach * lit} gold: ${change.goldEach} for each light` }]),
+        : paidToKeep(game, run) !== null ? { cost: true, icon: "gold", n: -paidToKeep(game, run)!, text: `Pay ${paidToKeep(game, run)} gold, and your lantern stays lit` }
+        : { cost: true, icon: "dark", n: -lit, text: `Your lantern goes out, and its ${flameOf(lit, game)} Flame with it` },
+      ...(change.goldEach === undefined ? [] : [{ cost: false, icon: "gold" as const, n: change.goldEach * lit, text: `Gain ${change.goldEach * lit} gold: ${change.goldEach} for each light` }]),
     ];
     case "card": {
       const card = cardGiven(game, run, stop, change);

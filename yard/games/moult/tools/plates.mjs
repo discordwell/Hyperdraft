@@ -8,6 +8,7 @@
 // come from there is a bare drawing that stands in for one.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cut, read, thing } from "./cut.mjs";
@@ -28,6 +29,37 @@ const MAKE = {
   person: (from, to) => convert(from, "-trim", "+repage", "-resize", "x1100", "-quality", "84", to),
   // The rest and the empty shell are low mounds with their own ends, and stand on the frame by their foot.
   page: (from, to) => (/rest-|lost/.test(from) ? convert(from, "-trim", "+repage", "-resize", "1800x>", "-quality", "82", to) : fit("1800x1400>", "82")(from, to)), scene: fit("2000x>", "82"), event: fit("1100x1500>", "82"),
+};
+/** Slips of the painter's in a picture, in its own measure, 2000 wide: a place that is to be as another beside it is, or bare;
+ *  and a hole between limbs that he left filled with his own ground, bare out to the line round it (`from`: a point in it). */
+const MENDS = {
+  "scene/loy-robber": [{ at: [984, 116, 1037, 136], as: 160 }, { from: [175, 530] }, { from: [441, 521] }, { from: [432, 600] }],
+  "scene/loy-victualler": [{ at: [777, 420, 795, 452] }, { at: [1312, 421, 1332, 431] }],
+  "scene/loy-nine": [{ at: [1698, 68, 1732, 90], paler: 120 }, { from: [262, 300] }, { from: [695, 555] }, { from: [743, 455] }],
+};
+const mended = (key, file) => {
+  if (MENDS[key] === undefined) return file;
+  const { w, h, px } = read(file), was = Buffer.from(px), k = w / 2000, to = join(tmpdir(), `${key.replace("/", "-")}.png`);
+  for (const { at, as, paler, from } of MENDS[key]) {
+    if (from !== undefined) {
+      const go = [Math.round(from[1] * k) * w + Math.round(from[0] * k)];
+      while (go.length > 0) {
+        const p = go.pop();
+        if (px[4 * p + 3] === 0 || px[4 * p] < 120) continue;
+        px[4 * p + 3] = 0;
+        go.push(p - 1, p + 1, p - w, p + w);
+      }
+      continue;
+    }
+    const [x0, y0, x1, y1] = at.map((n) => Math.round(n * k));
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const p = 4 * (y * w + x);
+      if (as !== undefined) was.copy(px, p, p + 4 * Math.round(as * k), p + 4 * Math.round(as * k) + 4);
+      else if (paler === undefined || Math.min(px[p], px[p + 1], px[p + 2]) > paler) px[p + 3] = 0;
+    }
+  }
+  execFileSync("convert", ["-size", `${w}x${h}`, "-depth", "8", "RGBA:-", to], { input: px });
+  return to;
 };
 /** The painter's own sheets, to keep a face the same: no picture of the game. */
 const SHEET = /-head\.\w+$/;
@@ -58,7 +90,7 @@ for (const kind of Object.keys(MAKE)) {
     // A stand-in is never newer than the picture it stands in for, whatever its file says.
     if (painted.has(key) && !newer(from, to)) continue;
     mkdirSync(own, { recursive: true });
-    MAKE[kind](from, to);
+    MAKE[kind](mended(key, from), to);
     painted.add(key);
     console.log(key);
   }

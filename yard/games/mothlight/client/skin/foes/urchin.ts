@@ -40,7 +40,7 @@ export const urchin: Build = (kit) => {
   face.oval(ink, 0, -6, 20.6, 5.4, 5.4, 1.4);
   face.oval(light, 0, -6, 21.4, 2.4, 2.4, 0.8);
   for (const side of sides) face.oval(light, side * 14.4, -4, 16, 1.6);
-  kit.moves(({ time, wind, strike, hit, move, tell }) => {
+  kit.moves(({ time, wind, strike, flares, hit, move, tell }) => {
     const roller = move === 1 ? 0 : strike, bristle = move === 1 ? strike + 0.5 * wind : 0, fallen = tell("fallen"), out = max(hit, bristle);
     // It rocks on its points; to strike, it comes over and over.
     ball.rotation.z = 0.42 * sin(time * 0.8) - 0.5 * wind + 3.4 * roller;
@@ -50,7 +50,7 @@ export const urchin: Build = (kit) => {
       set.scale.setScalar(clamp(0.94 + alive - 0.13 * wind * (move === 1 ? 1 : 0.6) + (i ? 0.3 : 0.36) * out - 0.35 * fallen, 0.3, 1.36));
       set.rotation.z = (i ? 1 : -1) * (0.04 * sin(time * 1.7) + 0.05 * out);
     });
-    kit.lamps[GLOW] = (0.5 + 0.18 * sin(time * 2) + 0.9 * out + 0.6 * strike) * (1 - fallen);
+    kit.lamps[GLOW] = (0.5 + 0.18 * sin(time * 2) + 0.9 * out + 0.6 * flares) * (1 - fallen);
     petals.forEach((p, i) => {
       const a = (i / 5) * TAU + PI / 2, open = 0.5 + 0.5 * sin(time * 2.4 + i * 0.4) + 3 * max(strike, hit) + 1.2 * wind;
       p.position.set(cos(a) * open, -6 + sin(a) * open, 21.4);
