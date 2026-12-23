@@ -170,7 +170,7 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand
 /** Where in its room the wrist of a hand is. */
 const WRIST = 0.45;
 /** The letters, and what is free between the hands. How high they stand: `dock-lay.ts`. */
-const DESK = { letters: 17.4, names: [22, 20.6, 19.4, 18.2], gap: 14, side: 16 } as const, PHONE = { high: 90, hand: 64, letters: [11.5, 10.8, 10.2], room: 236, name: 13.5, gap: 10, side: 8 } as const;
+const DESK = { letters: 17.4, names: [22, 20.6, 19.4, 18.2], gap: 14, /* a hand is wider to its left than its place: the first touched the edge of the page (2026-12-23) */ side: 40 } as const, PHONE = { high: 90, hand: 64, letters: [11.5, 10.8, 10.2], room: 236, name: 13.5, gap: 10, side: 8 } as const;
 /** How high the line is that says a way. */
 const WAY = 19;
 /** What was bought keeps its room: nothing moves when it goes. */

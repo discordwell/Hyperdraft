@@ -24,6 +24,14 @@ it.each([["1296x700", 1440, 778], ["1280x720", 1422, 800], ["1728x934", 1665, 90
     expect(stand.w).toBeGreaterThanOrEqual(w * 0.5);
   }
 });
+it("no class is laid out by two style sheets of the look: with the list there every hand of a dock lay on one place", () => {
+  const sheets = import.meta.glob<Record<string, unknown>>("../look/*-css.ts", { eager: true }), of = new Map<string, Set<string>>();
+  for (const [file, has] of Object.entries(sheets)) for (const css of Object.values(has).filter((x) => typeof x === "string")) {
+    for (const [, all] of css.replace(/\/\*[^]*?\*\//g, "").matchAll(/([^{}]+)\{/g)) for (const one of all!.split(",").map((x) => x.trim())) if (/^\.lk-[a-z-]+$/.test(one)) of.set(one, (of.get(one) ?? new Set()).add(file));
+  }
+  expect(of.size).toBeGreaterThan(20);
+  expect([...of].filter(([, files]) => files.size > 1).map(([one, files]) => `${one}: ${[...files].join(", ")}`)).toEqual([]);
+});
 it("a container is gripped at every place of it, not only near its middle", () => {
   const { w, h } = FLANK.hold;
   for (const [x, y] of [[0, 0], [0.48, 0], [-0.48, 0], [0.48, 0.48], [-0.48, -0.48]] as const) expect(onBox(x * w, y * h)).toBeLessThan(1);

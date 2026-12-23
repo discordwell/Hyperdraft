@@ -49,9 +49,11 @@ export type InHand = {
   readonly becomes?: number;
   /** It lies in a hand along her back. */
   readonly waits?: boolean;
+  /** It is only there to be looked at beside the others: always quieter than they. */
+  readonly quiet?: true;
 };
 /** How much quieter than the one that is pointed at (`NEAR`) the others are: 1 is as quiet as while one is pulled. */
-const QUIET = 0.5;
+const QUIET = 0.5, STILL = 0.95;
 
 /** What leaves her hands goes on by itself: to her mouth, or away over her back. */
 function goesOff(el: HTMLElement, at: Seat, to: Spot | null, w: number, h: number, nth: number): void {
@@ -192,7 +194,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
         const large = size * (mine.grasps === true || mine.shuts !== undefined ? Math.max(0.86, seats.get(mine.id)?.s ?? 1) : (seats.get(mine.id)?.s ?? 1));
         const side = mine.palm === true ? (other ? 1 : -1) : sideOf(g.x, own, was?.side, k), wants = fronted ? growsAt(own, /* an open palm lies out before its wrist */ mine.palm === true ? g.x - side * 0.8 * long * over : g.x, side, over, k) : own, grows = was === undefined || still ? wants : was.grows + (wants - was.grows) * share(9), spot = backAt(grows), sway = still ? 0 : 0.045 * Math.sin(t / 1900 + i * 2.1);
         // It leans the way its arm comes; one that waits lies along her back.
-        const stands = sway + (mine.waits === true ? (other ? -1.36 : 1.36) : 0.6 * Math.max(-0.9, Math.min(0.9, Math.atan2(g.x - spot.x, 1.5 * Math.max(1, spot.y + 130 * k - g.y))))), to = mine.palm === true ? (other ? -1 : 1) * (PALM.level + (PALM.down - PALM.level) * over) + sway : pointsTo(stands, g.x, spot.x, side, over, k), turn = was === undefined || still ? to : turned(was.turn, to, share(fronted ? 13 : 7)), dims = quiets * (lifted !== null ? (up ? 0 : 1) : near !== null && !has.some((q) => q.id === near) ? QUIET : 0), dim = was === undefined || still ? dims : was.dim + (dims - was.dim) * share(14);
+        const stands = sway + (mine.waits === true ? (other ? -1.36 : 1.36) : 0.6 * Math.max(-0.9, Math.min(0.9, Math.atan2(g.x - spot.x, 1.5 * Math.max(1, spot.y + 130 * k - g.y))))), to = mine.palm === true ? (other ? -1 : 1) * (PALM.level + (PALM.down - PALM.level) * over) + sway : pointsTo(stands, g.x, spot.x, side, over, k), turn = was === undefined || still ? to : turned(was.turn, to, share(fronted ? 13 : 7)), dims = quiets * (lifted !== null ? (up ? 0 : 1) : mine.quiet === true ? STILL : near !== null && !has.some((q) => q.id === near) ? QUIET : 0), dim = was === undefined || still ? dims : was.dim + (dims - was.dim) * share(14);
         stood.set(arm, { turn, grows, side, dim, comes });
         const pose: Pose = { hand, at: g, turn, size: large, other };
         for (const el of imgs) el.style.transform = laidOn(pose);
@@ -219,9 +221,9 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
   if (hosts === null) return null;
   const isNear = ({ has }: Hold): boolean => has.some((t) => t.id === out);
   return hosts.map((host, i) => createPortal(holds.filter((x) => isNear(x) === (i === 1)).map(({ arm, has }) => {
-    const { whole } = has[0], lit = has.some((t) => t.id === lifted), quiet = lifted === null && near !== null && !has.some((t) => t.id === near);
+    const { whole } = has[0], lit = has.some((t) => t.id === lifted), quiet = lifted === null && (has[0].quiet === true || (near !== null && !has.some((t) => t.id === near)));
     return (
-      <span key={has[0].id} data-hand={arm} className="hf-hold-hand" {...(whole === null ? {} : { "data-whole": "" })} {...(has[0].palm === true ? { "data-palm": "" } : {})} {...(has[0].shuts === undefined ? {} : { "data-shuts": "" })} {...(lit ? { "data-lit": "" } : lifted !== null ? { "data-off": "" } : quiet ? { "data-quiet": "" } : {})} style={{ "--dims": dims } as CSSProperties}>
+      <span key={has[0].id} data-hand={arm} className="hf-hold-hand" {...(whole === null ? {} : { "data-whole": "" })} {...(has[0].palm === true ? { "data-palm": "" } : {})} {...(has[0].shuts === undefined ? {} : { "data-shuts": "" })} {...(lit ? { "data-lit": "" } : lifted !== null ? { "data-off": "" } : quiet ? { "data-quiet": "" } : {})} style={{ "--dims": has[0].quiet === true ? STILL / QUIET : dims } as CSSProperties}>
         {arm >= 0 && whole !== null && has[0].becomes !== undefined && <img data-ghost="" src={whole.src} alt="" decoding="sync" />}
         {arm >= 0 && has[0].palm !== true && <img src={whole?.src ?? handPicture(false)} alt="" decoding="sync" />}
         {arm >= 0 && has[0].before === true && <img src={PALM.src} alt="" decoding="sync" />}
