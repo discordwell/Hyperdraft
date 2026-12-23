@@ -17,7 +17,7 @@ import { useLayoutEffect, useRef } from "react";
 import { nightOver } from "./asleep.ts";
 import { sew } from "./sewn.ts";
 import { holds, saidOf } from "./sums.ts";
-import { bump, lastRelic, takeAway } from "./taken.ts";
+import { asLamp, bump, lastRelic, takeAway } from "./taken.ts";
 
 export type PageForm = "open" | "covered";
 type Spot = { readonly x: number; readonly y: number };
@@ -88,14 +88,14 @@ function copyAsItStands(el: HTMLElement): HTMLElement {
   return copy;
 }
 
-/** Sends a thing `x`, `y` px on its way, `after` ms from now: it comes up toward you first, and is small as it gets there. */
-export const fly = (thing: HTMLElement, x: number, y: number, ms: number, small = 0.1, after = 0): Animation =>
+/** Sends a thing `x`, `y` px on its way, `after` ms from now: it comes up toward you first, and is small as it gets there. It `stays` there where that is its place, and else goes in. */
+export const fly = (thing: HTMLElement, x: number, y: number, ms: number, small = 0.1, after = 0, stays = false): Animation =>
   thing.animate(
     [
       { translate: "0 0", scale: 1, opacity: 1, easing: "cubic-bezier(0.2, 0.8, 0.4, 1)" },
       { translate: "0 -26px", scale: 1.07, opacity: 1, offset: 0.24, easing: "cubic-bezier(0.6, 0, 0.8, 0.4)" },
       { translate: `${x}px ${y}px`, scale: small, opacity: 1, offset: 0.92 },
-      { translate: `${x}px ${y}px`, scale: small * 0.4, opacity: 0 },
+      { translate: `${x}px ${y}px`, scale: stays ? small : small * 0.4, opacity: stays ? 1 : 0 },
     ],
     { duration: ms, delay: after, fill: "both" },
   );
@@ -119,7 +119,7 @@ function handOf(page: HTMLElement): Spot | null {
 /** That, or the deck's or the relic's own place. */
 function chosenGoes(thing: Element, page: HTMLElement): Spot | null {
   const at = handOf(page) === null ? landing(thing) : null;
-  return at === null ? handOf(page) : middle(at, page);
+  return at === null ? handOf(page) : middle(at.querySelector(".lamp-picture") ?? at, page);
 }
 
 /** Puts a copy over `home` and thins it to nothing in `ms`. */
@@ -294,13 +294,14 @@ function go(over: HTMLElement | null): readonly Animation[] {
       const about = middle(shown, piece);
       piece.style.transformOrigin = `${about.x}px ${about.y}px`;
       const face = thing!.querySelector(".deal-face"), sewn = sews(copy) && moves(face) ? sew(face, pace) : [], after = sewn.length === 0 ? 0 : TURNS.sews * pace;
-      const way = fly(piece, x, y, TURNS.flies * pace, 0.1, after);
+      const lamp = thing!.matches(".thing") && handOf(copy) === null ? asLamp(landing(thing!), shown.getBoundingClientRect().width) : null;
+      const way = fly(piece, x, y, TURNS.flies * pace, lamp ?? 0.1, after, lamp !== null);
       const was = piece.querySelector<HTMLElement>(".was-card");
       if (was !== null && moves(face)) ends.push(under(was, face, copy, pace));
       ends.push(...sewn, way);
       if (handOf(copy) !== null) ends.push(flares(copy, to, thing!, pace, TURNS.flies * 0.9 * pace));
       const relic = thing!.matches(".thing"), sum = relic ? "relics" : "deck", lands = sews(copy) ? () => {} : holds(sum, had[sum]);
-      void way.finished.then(() => { lands(); if (handOf(copy) === null) bump(landing(thing!), pace); }, () => lands());
+      void way.finished.then(() => { lands(); if (lamp !== null) piece.style.visibility = "hidden"; if (handOf(copy) === null) bump(landing(thing!), pace); }, () => lands());
     }
   }
   void Promise.allSettled(ends.map((a) => a.finished)).then(() => copy.remove());

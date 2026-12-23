@@ -303,7 +303,7 @@ const stillTakes = (a: At): number => (shows(a.e) === "climbs" ? 1 : 0);
 /** It gets into the next suit, and is as good as new. */
 function movesUp(a: At, r: Extract<HaspRule, { readonly is: "queues" }>, e: EnemyState): void {
   const at = r.suits.indexOf(e.enemy) - 1, suit = r.suits[at]! as EnemyId, hp = enemyMaxHp(a.es.game, a.es.run, enemyDef(a.es.game.content, suit));
-  becomes(a.es, e, suit, hp);
+  becomes(a.es, e, suit, hp, r.is);
   say({ es: a.es, e }, "movesUp", at, "Gets into the next suit.");
 }
 
@@ -373,6 +373,7 @@ export const HASP_DEEDS = {
       if (now > 0) {
         Object.assign(s, { cast: 0, stand: null, roped: 0 });
         a.mine.more += 1;
+        say(a, "takesCast", now, null);
         say(a, "robbed", 2, "Takes your cast.");
       } else if (top !== undefined) {
         takeCard(es, top, a.e.uid);

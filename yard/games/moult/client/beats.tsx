@@ -16,6 +16,7 @@ import type { Blow } from "./stage/blows.ts";
 import { lead } from "./stage/blows.ts";
 import { HANGS, HARDENS, HERS, LAST, MOULT, cardBlow, cardWord, comingOf, liesFor, moveBlow, moveWord } from "./stage/told.ts";
 import type { Move } from "./stage/told.ts";
+import { BY } from "../mechanics/beasts/own.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
 import { waits } from "./stage/scene.ts";
@@ -144,21 +145,27 @@ function putsOn(uid: number, e: GameEvent, within: Within): boolean {
 /**
  * What a beast's rule did that changes something for her and that nothing else on the page says: its words stand on a small
  * plate over the beast. Not what is seen anyway: a door that shuts, a beast on its back, young that come out, an order's
- * own plate, a number.
+ * own plate, a number and the title over it (`titled`).
  */
 const PLATES: ReadonlySet<string> = new Set([
-  "springs", "again", "takesLimb", "staysOn", "shedOff", "dresses", "climbs", "trips",
-  "stops", "disobeys", "sham", "real", "drinks", "whirls", "headless", "roused", "breaks", "cracksYou", "movesUp", "ceiling", "robbed", "drops", "cools", "lays", "undoes", "glues", "blunders",
-  "drinksDeep", "seen", "looksAway", "tasted", "trims", "bursts", "fastens", "head", "tears", "bare", "sits", "takesRoot", "climbsOut",
+  "springs", "again", "takesLimb", "staysOn", "shedOff", "climbs", "trips",
+  "stops", "disobeys", "sham", "real", "drinks", "whirls", "headless", "roused", "breaks", "cracksYou", "ceiling", "robbed", "drops", "cools", "lays", "undoes", "glues", "blunders",
+  "seen", "looksAway", "tasted", "trims", "bursts", "fastens", "head", "tears", "bare", "sits", "takesRoot", "climbsOut",
 ]);
 /** And what one of her own things did, over her. */
 const OVER_HER: ReadonlySet<string> = new Set(["paysOwner"]);
 /** What Moult's own rules and the beasts' say has happened, as the stage shows it: and whoever speaks in it is heard. */
 function told(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
   if (e.by !== "moult") return [];
+  if (e.ev.startsWith(BY)) return titled(e.ev.slice(BY.length), (e.about as { readonly foe: number }).foe, at);
   const foe = (e.about as { readonly foe?: number } | undefined)?.foe, words = e.told ?? null, said = /“([^”]+)”/.exec(words ?? "")?.[1];
   const aloud = words === null ? [] : OVER_HER.has(e.ev) ? [own(`did:${words}`, HERO, 0)] : foe === undefined ? [] : said !== undefined ? [own(`says:${said}`, enemyId(foe), 0)] : PLATES.has(e.ev) ? [own(`did:${words}`, enemyId(foe), 0)] : [];
   return [...happened(e, at), ...aloud];
+}
+/** A foe is about to rise by a rule, its own or another foe's: the rule's title goes over the number that says by how much. */
+function titled(rule: string, foe: number, at: At): readonly Beat[] {
+  const rules = [foeAt(foe, at), ...[at.before, at.obs].flatMap((o) => fightOf(o)?.enemies ?? [])].flatMap((x) => x?.traits ?? []), title = rules.find((r) => r.id === rule)?.name;
+  return title === undefined ? [] : [own(`by:${title}`, enemyId(foe))];
 }
 /** A beast takes the shape a rule has put it in, as it stands once the step is over. */
 function poses(uid: number | undefined, at: At, ms: number): readonly Beat[] {
@@ -216,10 +223,17 @@ function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readon
       const into = uid === undefined ? null : ((fightOf(at.obs)?.enemies ?? []).find((x) => x.uid === uid)?.enemy ?? null);
       return foe === null || into === null ? [] : [own(`puts:${into as string}`, foe, still ? 0 : 860, (into as string) === "loy_cast" ? { to: CAST } : {})];
     }
+    case "takesCast": case "eatsCast": return foe === null ? [] : [own(e.ev, foe)];
     case "sheds": return foe === null ? [] : [own("sheds", foe, still ? 0 : 420)];
     case "squirts": return foe === null ? [] : [own("squirts", foe, still ? 0 : 200)];
     default: return [];
   }
+}
+
+/** Whether what she loses of her Might goes to a foe: it has it next. */
+function isDrunk(e: GameEvent, within: Within): boolean {
+  const all = within[0] === undefined ? [] : flat(within[0]), next = all[all.indexOf(e) + 1];
+  return next?.e === "mech" && next.ev === `${BY}drinks`;
 }
 
 /** Whether this hit is the one it falls to: nothing hits it again before it goes down. */
@@ -283,9 +297,14 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
       // What she climbs out of goes with the moult, which has a picture of its own.
       return e.after > 0 || !within.some((b) => b.block === "enemyTurn" || b.block === "play") || (e.unit.unit === "player" && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "moult"))) ? [] : [own(e.unit.unit === "player" ? "bare" : "broken", whoOf(e.unit))];
     case "status":
+      if (e.unit.unit === "player" && e.status === "grit" && e.delta < 0 && isDrunk(e, within)) return [own("might", HERO, 0, { n: e.delta })];
+      // A foe's is a number over it: the shell's own sign for it came down over that.
+      if (e.unit.unit === "enemy" && e.status === "grit" && e.delta > 0) return [own("might", whoOf(e.unit), 0, { n: e.delta })];
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
       if (e.unit.unit === "player" && e.after <= 0 && lost(at)) return within[0] !== undefined && hitsIn(within[0]).some((h) => endsHer(h, within, at)) ? [] : dies(at);
+      // Whoever gets into another shell has not healed: that one's health is its own.
+      if (e.unit.unit === "enemy" && putsOn(e.unit.uid, e, within)) return [];
       // What a night heals is counted up while she sleeps (pages/rest.tsx), not told by itself.
       return e.cause === "heal" && e.delta > 0 && !sleeps(within) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived": {

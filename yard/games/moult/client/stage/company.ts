@@ -90,11 +90,18 @@ export type Seen = {
   readonly t: number;
 };
 
-/** A number over a figure: what it lost, what its Shell held, what it gained; how large it is, px, and since when, by the page's clock. */
-export type Struck = { readonly id: number; readonly who: FigureId; readonly how: "hit" | "held" | "guard" | "heal"; readonly n: number; readonly x: number; readonly y: number; readonly px: number; readonly t: number };
+/** A number over a figure: what it lost, what its Shell held, what it gained; the title of the rule it comes of, over it; how large it is, px, and since when, by the page's clock. */
+export type Struck = { readonly id: number; readonly who: FigureId; readonly how: "hit" | "held" | "guard" | "heal" | "might"; readonly n: number; readonly why?: string; readonly x: number; readonly y: number; readonly px: number; readonly t: number };
 /** Six is a Cut's, fourteen a Crusher's and twice as large; a hundred is a sight. */
 const sizeOf = (n: number): number => clamp(44 + 50 * Math.log(Math.max(1, n) / 6), 34, 210);
-export const STANDS_MS = 700;
+const STANDS_MS = 700;
+/** One with words over it stands there till they are read. It holds nothing up. */
+const READ_MS = 1700;
+export const standsFor = (s: Pick<Struck, "why">): number => (s.why === undefined ? STANDS_MS : READ_MS);
+/** The words on a number, for its size: as large as they must be to be read, and no larger. */
+export const wordsOf = (px: number): number => clamp(px * 0.46, 14, 26);
+/** As it is written: the number, and what of hers or its own it is where its colour does not say. */
+export const written = (s: Pick<Struck, "how" | "n">): readonly [number: string, word: string] => [`${s.n < 0 ? "\u2212" : s.how === "hit" || s.how === "held" ? "" : "+"}${Math.abs(s.n)}`, s.how === "might" ? "Might" : ""];
 /** None is smaller than this, on a desk and on a phone; and what one takes of the page, shares of its size: a figure's width, its height, and what is left about it. */
 const LEAST = [50, 30] as const, TAKES = { wide: 0.6, high: 0.86, about: 0.4 } as const;
 /** Where one goes that would lie over another: beside it and up, by its own width and height. */
@@ -233,6 +240,8 @@ const atRest = ({ was, ...c }: Cast): Cast => ({ ...c, t: Number.NEGATIVE_INFINI
 
 /** How long one takes to its new place when others come or go, ms. */
 const SLIDES_MS = 260;
+/** And the shell she shed to whoever takes it from her. */
+const TAKEN_MS = 340;
 /** So far before where she stands she splits her shell, a share of her height. */
 const SPLITS_AT = 0.12;
 /** The dead beast she drags over, stood on end, and how it stands. */
@@ -935,6 +944,7 @@ export class Company {
       if (hero !== undefined && move.hits > 0 && !move.through && !this.soft) hero.put = { pose: "guard", from: t + lead(blow) - 90, to: t + lead(blow) + blow.stop + 260 };
       return;
     }
+    if (b.move.startsWith("by:")) return void (this.why = b.move.slice(3));
     if (b.move.startsWith("poses:")) return this.poses(a, b.move.slice(6), t);
     if (b.move.startsWith("becomes:")) return this.becomes(a, b.move.slice(8), t);
     if (b.move.startsWith("puts:")) return this.putsOn(a, b.move.slice(5), b.to === CAST, t);
@@ -1070,6 +1080,19 @@ export class Company {
       }
       // Not where it struck.
       case "missed": return void a.swells.push({ t: t - 40, ms: 420, to: { x: -0.17, lean: -0.14, sy: 0.93 } });
+      case "might": {
+        const n = b.n ?? 0;
+        this.numbered(b.who, "might", n);
+        return n > 0 ? this.status(b.who, "grit", t) : undefined;
+      }
+      // What she had put down goes over to it, and it has it or eats it.
+      case "takesCast": case "eatsCast": {
+        const her = this.actors.get(HERO);
+        if (her === undefined) return;
+        for (const c of [this.lying, this.upright]) if (stillHers(c)) this.puts({ ...c, is: "thrown", t, ms: TAKEN_MS, onto: a.x - her.x });
+        if (b.move === "eatsCast") this.later.push({ t: t + TAKEN_MS - 20, then: (at) => this.own({ beat: "own", move: "eats", who: b.who, ms: 0 }, at) });
+        return;
+      }
       case "ate": {
         // Where it lies, in three bites.
         const c = this.used(), lay = c?.before === false;
@@ -1289,14 +1312,21 @@ export class Company {
   private feel(t: number, px: number, near: number, dir: number, x: number, y: number): void {
     if (!this.still && px > 0) this.table.push({ t, px, near, dir, x, y });
   }
+  /** The title of the rule that the next number comes of. */
+  private why: string | undefined;
   /** Says what it came to over whoever it is about, beside the last one while that still stands there. */
   private numbered(who: FigureId, how: Struck["how"], n: number, x?: number, y?: number): void {
-    const a = this.actors.get(who === CAST ? HERO : who);
+    const a = this.actors.get(who === CAST ? HERO : who), rule = this.why;
+    this.why = undefined;
     // Nothing is said over the man himself.
     if (a === undefined || a.foe === MAN) return;
     const phone = this.sides[1] < 1000, px = Math.max(LEAST[phone ? 1 : 0], sizeOf(n) * (how === "hit" ? 1 : 0.75) * (phone ? 0.6 : 1));
-    const wideOf = (s: { readonly px: number; readonly n: number; readonly how: Struck["how"] }): number => s.px * (TAKES.wide * (String(s.n).length + (s.how === "guard" || s.how === "heal" ? 1 : 0)) + TAKES.about), highOf = (s: { readonly px: number }): number => s.px * (TAKES.high + TAKES.about);
-    const own = { px, n, how }, w = wideOf(own), h = highOf(own), there = this.numbers.filter((s) => this.clock - s.t < STANDS_MS);
+    type Own = Pick<Struck, "px" | "n" | "how" | "why">;
+    const letters = (px: number, words: string): number => 0.5 * wordsOf(px) * words.length;
+    const wideOf = (s: Own): number => (([n, word]) => Math.max(s.px * TAKES.wide * n.length + letters(s.px, word), letters(s.px, s.why ?? "")) + s.px * TAKES.about)(written(s)), highOf = (s: Own): number => s.px * (TAKES.high + TAKES.about) + (s.why === undefined ? 0 : wordsOf(s.px));
+    const there = this.numbers.filter((s) => this.clock - s.t < standsFor(s));
+    // Two that come of one rule have its title once.
+    const why = there.some((s) => s.who === who && s.why === rule) ? undefined : rule, own: Own = { px, n, how, ...(why === undefined ? {} : { why }) }, w = wideOf(own), h = highOf(own);
     // Each stands clear of those that are still there, beside them or over them, and in the page.
     const x0 = x ?? a.x, y0 = y === undefined ? a.y - a.tall * 0.62 : y - 0.55 * px - 16, places = BESIDE.map(([u, v]) => ({ x: clamp(x0 + u * w, this.sides[0] + w / 2, this.sides[1] - w / 2), y: Math.max(h * 0.6, y0 + v * h) }));
     const clear = (p: { readonly x: number; readonly y: number }, all: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[]): boolean => all.every((s) => Math.abs(s.x - p.x) >= (s.w + w) / 2 - 1 || Math.abs(s.y - p.y) >= (s.h + h) / 2 - 1);
@@ -1305,7 +1335,7 @@ export class Company {
     if (behind !== undefined) places.splice(1, 0, ...[[behind.x - (behind.w + w) / 2, first.y], [behind.x + (behind.w + w) / 2, first.y], [first.x, behind.y + (behind.h + h) / 2], [first.x, behind.y - (behind.h + h) / 2]].map(([px, py]) => ({ x: px!, y: py! })).filter((p) => p.x >= this.sides[0] + w / 2 && p.x <= this.sides[1] - w / 2 && p.y >= h * 0.6).sort((p, q) => Math.hypot(p.x - first.x, p.y - first.y) - Math.hypot(q.x - first.x, q.y - first.y)));
     const free = places.filter((p) => clear(p, signs)), open = free.length === 0 ? places : free, at = open.find((p) => clear(p, there.map((s) => ({ x: s.x, y: s.y, w: wideOf(s), h: highOf(s) })))) ?? open[this.count % open.length]!;
     this.count += 1;
-    this.numbers = [...this.numbers.filter((s) => this.clock - s.t < 2000), { id: this.count, who, how, n, t: this.clock, px, ...at }];
+    this.numbers = [...this.numbers.filter((s) => this.clock - s.t < 2000), { id: this.count, who, ...own, t: this.clock, ...at }];
   }
 
   /** The blow of this moment and the room everybody takes, for a tool that lays it out in pictures (tools/strip.mjs). */
@@ -1776,7 +1806,7 @@ export class Company {
     } else for (const a of up) looks.push(...one(a));
     for (const a of over) looks.push(...one(a));
     for (const h of this.actors.values()) if (h.doing?.is === "left" && !h.gone && !seq.some((a) => a.foe === h.foe && !(a.doing?.is === "enter" && t < a.doing.t))) looks.push(this.look(h, t));
-    return { looks, shove: this.shoved(t, clock), bursts: hero === undefined || this.hung === null || !has("cast/front") ? this.bursts : [...this.bursts, this.nail(hero, this.hung.t)], numbers: this.numbers.filter((n) => clock >= n.t && clock < n.t + STANDS_MS), t };
+    return { looks, shove: this.shoved(t, clock), bursts: hero === undefined || this.hung === null || !has("cast/front") ? this.bursts : [...this.bursts, this.nail(hero, this.hung.t)], numbers: this.numbers.filter((n) => clock >= n.t && clock < n.t + standsFor(n)), t };
   }
 
   /** What stands in for the pose it is in, where that has no picture: nothing, where it has one. */
@@ -2031,7 +2061,7 @@ export class Company {
   moving(clock: number): boolean {
     if (this.stills.some((s) => clock >= s.from && clock < s.from + s.ms + 700)) return true;
     const t = this.felt(clock);
-    if (this.numbers.some((n) => clock < n.t + STANDS_MS)) return true;
+    if (this.numbers.some((n) => clock < n.t + standsFor(n))) return true;
     for (const a of this.actors.values()) {
       const d = a.doing;
       if (a.fallen && !a.gone && a.leaves < Number.POSITIVE_INFINITY) {
