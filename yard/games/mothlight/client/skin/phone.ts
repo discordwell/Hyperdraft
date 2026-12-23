@@ -181,6 +181,7 @@ const CSS = `
 [data-form="phone"] .ph-three button.ph-answer { text-align: center; padding: 12px; }
 [data-form="phone"] .ph-three > [data-for-sale] button.ph-answer { padding: 7px 8px 8px; }
 .ph-three > [data-for-sale] .ph-answer b { font-size: 16px; }
+.ph-three .tokens { justify-content: center; }
 .shore-page[data-wide]:has(.ph-dark) { grid-template-rows: 0 minmax(0, 1fr) 0; }
 .ph-dark { width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); gap: 12px; }
 .ph-dark-gives { min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; padding: 0 0 10px 10px; }
