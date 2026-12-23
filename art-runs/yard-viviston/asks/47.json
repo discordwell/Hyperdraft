@@ -1,0 +1,200 @@
+[
+ {
+  "out": "../in/look/albatross.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Bitaxi, of the same yard as the ships of the second and third reference: long, thin, smooth, hollow spars of warm ivory ceramic drawn out to points, air between them, and between two spars curved clear glass with dense wet green plants behind it, lit from inside. A machine, never an animal: no feathers, no face, no beak, no talons. No armour plate, no camouflage, no guns, no bridge, no windows. One small clean dark engine at the right end, cold, no flame. Bow at the left. The Albatross, one of a pair that always fly side by side: a long narrow ship of two parallel spars, nearly as wide open as it is long, one glass cell of green in the middle; at its bow, one spar bends down and carries a plain steel sheave, and from the sheave a thin steel line set with small sharp teeth runs out of the picture's lower left corner, taut and straight, to its twin.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/peregrine.png",
+   "../in/look/rookery.png"
+  ]
+ },
+ {
+  "out": "../in/look/lyrebird.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Bitaxi, of the same yard as the ships of the second and third reference: long, thin, smooth, hollow spars of warm ivory ceramic drawn out to points, air between them, and between two spars curved clear glass with dense wet green plants behind it, lit from inside. A machine, never an animal: no feathers, no face, no beak, no talons. No armour plate, no camouflage, no guns, no bridge, no windows. One small clean dark engine at the right end, cold, no flame. Bow at the left. The Lyrebird: almost everything of it is one great dished fan at the left, higher than the ship is long, made of twelve long slim ivory blades that stand side by side like the ribs of an open fan, their hollow side turned to the left, a thin steel edge on each; small behind it, one glass cell of green and the engine.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/peregrine.png",
+   "../in/look/rookery.png"
+  ]
+ },
+ {
+  "out": "../in/look/oxpecker.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Bitaxi, of the same yard as the ships of the second and third reference: long, thin, smooth, hollow spars of warm ivory ceramic drawn out to points, air between them, and between two spars curved clear glass with dense wet green plants behind it, lit from inside. A machine, never an animal: no feathers, no face, no beak, no talons. No armour plate, no camouflage, no guns, no bridge, no windows. One small clean dark engine at the right end, cold, no flame. Bow at the left. The Oxpecker: one long hollow needle of pale steel as its bow, as thick as a mast, cut off slantwise at the tip so that one sees it is a tube; behind it, in a row in the ivory spars, five round upright tanks of clear glass, all of them empty and clean; only the last cell holds green.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/peregrine.png",
+   "../in/look/rookery.png"
+  ]
+ },
+ {
+  "out": "../in/look/magpie.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Bitaxi, of the same yard as the ships of the second and third reference: long, thin, smooth, hollow spars of warm ivory ceramic drawn out to points, air between them, and between two spars curved clear glass with dense wet green plants behind it, lit from inside. A machine, never an animal: no feathers, no face, no beak, no talons. No armour plate, no camouflage, no guns, no bridge, no windows. One small clean dark engine at the right end, cold, no flame. Bow at the left. The Magpie: a long, very thin ivory boom that reaches far out to the left, longer than the rest of the ship twice over, and at its end one open round loop of bright steel cable, as large as the ship is high; behind the boom one glass cell of green, a small winch with the cable wound on it, the engine.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/peregrine.png",
+   "../in/look/rookery.png"
+  ]
+ },
+ {
+  "out": "../in/look/eider.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Bitaxi, of the same yard as the ships of the second and third reference: long, thin, smooth, hollow spars of warm ivory ceramic drawn out to points, air between them, and between two spars curved clear glass with dense wet green plants behind it, lit from inside. A machine, never an animal: no feathers, no face, no beak, no talons. No armour plate, no camouflage, no guns, no bridge, no windows. One small clean dark engine at the right end, cold, no flame. Bow at the left. The Eider, one of the large ones: no spars and no glass to be seen but a thin line of green light that comes out between the layers: its whole long body is layer on layer of hundreds of thin, loose, curved ivory plates that lie over each other like shavings, soft in outline, thick, quiet, edges as thin as paper, all lying back to the right.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/peregrine.png",
+   "../in/look/rookery.png"
+  ]
+ },
+ {
+  "out": "../in/look/lapwing.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Bitaxi, of the same yard as the ships of the second and third reference: long, thin, smooth, hollow spars of warm ivory ceramic drawn out to points, air between them, and between two spars curved clear glass with dense wet green plants behind it, lit from inside. A machine, never an animal: no feathers, no face, no beak, no talons. No armour plate, no camouflage, no guns, no bridge, no windows. One small clean dark engine at the right end, cold, no flame. Bow at the left. The Lapwing, a small one: two broad curved ivory spars spread up and down as wide as the ship is long, like an open shield turned to the left, a straight cutting edge of pale steel along the whole front of both, a thread of green glass where they meet, and nothing behind them but one engine.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/peregrine.png",
+   "../in/look/rookery.png"
+  ]
+ },
+ {
+  "out": "../in/look/rook.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Bitaxi, of the same yard as the ships of the second and third reference: long, thin, smooth, hollow spars of warm ivory ceramic drawn out to points, air between them, and between two spars curved clear glass with dense wet green plants behind it, lit from inside. A machine, never an animal: no feathers, no face, no beak, no talons. No armour plate, no camouflage, no guns, no bridge, no windows. One small clean dark engine at the right end, cold, no flame. Bow at the left. The Rook, the smallest ship there is, one of the eight that hang below the third reference, now seen from close: one short slim ivory lance with a steel point, one drop-shaped glass cell with a single fern in it, one engine as large as the cell.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/peregrine.png",
+   "../in/look/rookery.png"
+  ]
+ },
+ {
+  "out": "../in/look/tether.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One length of a hawser that ties a great ship to nothing: a straight level line as wide as the picture, of four slender ivory rods laid side by side and held together every hand's breadth by a flat steel band, slightly thicker at the bands; its left and its right end are cut off so that lengths can be set one after the other without a seam.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/rookery.png"
+  ]
+ },
+ {
+  "out": "../in/look/peregrine-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same spars, same glass, with one change: it comes down on something: the four swept spars lie shut against the hull, the lance has shot out half as long again, and its steel point is white with heat.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/peregrine.png"
+  ]
+ },
+ {
+  "out": "../in/look/shrike-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same spars, same glass, with one change: the shears are shut: the two long blades lie one over the other in one straight thin line to the left, their edges bright.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/shrike.png"
+  ]
+ },
+ {
+  "out": "../in/look/rookery-empty.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same spars, same glass, with one change: all eight small ships are gone; the eight slender perches below the keel stand open and empty.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/rookery.png"
+  ]
+ },
+ {
+  "out": "../in/look/albatross-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same spars, same glass, with one change: the toothed line is running: it is a blurred bright straight streak, the sheave glows dull red, and the spar that holds it is bent by the pull.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/albatross.png"
+  ]
+ },
+ {
+  "out": "../in/look/lyrebird-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same spars, same glass, with one change: the fan has beaten once: all twelve blades have swung forward to the left and lie nearly flat side by side like a wall, trembling.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/lyrebird.png"
+  ]
+ },
+ {
+  "out": "../in/look/oxpecker-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same spars, same glass, with one change: the five round tanks are full to the brim with dark red blood, and the light falls through it.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/oxpecker.png"
+  ]
+ },
+ {
+  "out": "../in/look/magpie-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same spars, same glass, with one change: the loop of cable at the end of the boom has been drawn tight to a small ring, and the boom bends a little under a pull.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/magpie.png"
+  ]
+ },
+ {
+  "out": "../in/look/eider-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same spars, same glass, with one change: the layers have risen: hundreds of thin loose plates stand up from the body, all tipped forward to the left, and between them one sees green light everywhere.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/eider.png"
+  ]
+ },
+ {
+  "out": "../in/look/winter-garden-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same spars, same glass, with one change: one lance of the hedge, the longest and thickest, has shot out twice as far to the left as it lay before, straight and level, its steel point bright; the others have drawn back a little to let it pass.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/winter-garden.png"
+  ]
+ },
+ {
+  "out": "../in/look/winter-garden-broken.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same spars, same glass, with one change: it is beaten: the lances are snapped off to different lengths, two of the great halls are broken open, their glass gone, and trees, wet leaves and mist drift out of them into the dark; one hall is still whole and lit. No fire, no smoke. It must hurt to look at it.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/winter-garden.png"
+  ]
+ },
+ {
+  "out": "../in/look/breakage-bitaxi.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Seven separate pieces of wreckage of the ship of the second reference, in two rows with wide clear space between them: a hull snapped through with its open end to the left, the same with its open end to the right, both of splintered hollow ivory; one long splinter of ivory; one curved shard of clear glass; one clump of green plants with wet dark soil round its roots; one single broad leaf; one torn-off engine.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/peregrine.png",
+   "../in/look/rookery.png"
+  ]
+ }
+]

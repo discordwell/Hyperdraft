@@ -1,0 +1,24 @@
+[
+ {
+  "out": "../in/look/adjutant.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Lishanist Court, a people much older and much larger than the one of the second reference, so that nobody could take one for the other: massive, square, heavy, windowless, like a dam or a ministry that has come to where one lives; walls of black and slate stone-like metal in few, enormous, exactly square blocks set one on the other, every edge a right angle, one thin pale stepped line round it, and where it opens a cold gold light from deep inside. Nothing on it is there to please: no needle, no chrome, no ornament, no curve, no camouflage, no plant, no guns, no bridge, no windows. Two plain square engines at the right end, cold, no flame. Bow at the left. The Adjutant: one high square block of a hull, and on its front, in a tall frame of four square posts, one single great square hammer head, as high as a third of the ship, drawn up to the top of the frame and hanging there, still. (The small black boat in the third reference is of the same people.)",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png",
+   "../in/look/usher-tows.png"
+  ]
+ },
+ {
+  "out": "../in/look/rank.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Lishanist Court, a people much older and much larger than the one of the second reference, so that nobody could take one for the other: massive, square, heavy, windowless, like a dam or a ministry that has come to where one lives; walls of black and slate stone-like metal in few, enormous, exactly square blocks set one on the other, every edge a right angle, one thin pale stepped line round it, and where it opens a cold gold light from deep inside. Nothing on it is there to please: no needle, no chrome, no ornament, no curve, no camouflage, no plant, no guns, no bridge, no windows. Two plain square engines at the right end, cold, no flame. Bow at the left. Rank: a long low sledge of slate, and on it, side by side in one square frame as high as the ship is long, eight broad straight heavy blades of pale steel standing upright, all of one height, all drawn up, exactly even, with a hand's breadth of black between them.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png",
+   "../in/look/usher-tows.png"
+  ]
+ }
+]
