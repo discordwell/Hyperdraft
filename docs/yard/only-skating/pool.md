@@ -4,6 +4,8 @@ Two builders work from this page, one on the cards and one on the parts. It hold
 
 **How many.** The game offers 75 cards today. Its table has 103, but 7 are the starter and 21 are out of the offers. The first plan was 55 more, which makes 130. So this page has two shelves. The first shelf is 55 cards, landings 1 to 5. The second is 30 cards, landings 6 to 8, and it brings the game to 160. The second shelf needs one word that the first does not have. With the 40 parts the game offers 53, because Wire Pads leaves the offers. Toe Caps gives the same thing every turn.
 
+**What the first offer holds.** After a run's first fight she is offered only cards that put kinds and points on the line, give Block, draw a card or give energy, which is all that fight has shown (`mechanics/line/first-offer.ts` reads it off the card's data). From the second offer on it is every card.
+
 | Offered at 160 | Spin | Grind | Hands | Flip | No kind | Common | Uncommon | Rare |
 |---|---|---|---|---|---|---|---|---|
 | Today | 18 | 16 | 18 | 14 | 9 | 32 | 32 | 11 |
@@ -439,13 +441,15 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 
 **Done again** (`line/stale.ts`)
 
-- The very same card again in one line counts half, then a quarter, then for nothing: its points, its symbols, its Block and what its words give. Halves round up, so one symbol is laid twice. The cards it draws, the energy it gives and what it only moves about stay whole.
+- The very same card again in one line counts half, then a quarter, then for nothing: its points, its symbols, its Block and what its words give. Halves round up, so one symbol is laid twice. The cards it draws and what it only moves about stay whole. The energy it gives stays whole too, until the card counts for nothing: then it gives none.
 - It goes by the card and not by its name: a first deck has five Ollies, and each is a trick of its own. So the picture says which one is used: its edge is worn, tape holds its corner and it is scraped, more at a quarter and most at nothing (`client/scuffed.tsx`). Pointed at, it lights where it lies in the line. The reason is said in words once in a run (`client/again.tsx`).
-- A card that happens again (Twin Tail, Déjà Vu, Encore) counts as its play did and uses nothing up.
+- What happens again counts as its play did and uses nothing up. For Double Take, Fingerflip, Encore, Ghost Ride and Stunt Double that is the trick before, or the last one, at what that one counted for.
+- For Twin Tail, One-Trick Pony and Déjà Vu it is the card she played, all it does: under Twin Tail a Double Take is there twice, and does the trick before it twice. One that counts for nothing happens for nothing twice.
+- A card pays for nothing it has nothing left of: at a quarter Fingerflip does no trick again, and takes no Grip.
 - Everything is fresh with the next line. A line ridden on is the same line, and a landing in the middle of a turn freshens nothing until the turn is over.
 - A trick past its last step is no trick: it counts for no golden hand, no third trick and nothing that counts tricks.
 - Only Primo is never stale. Its price grows by a health each time, so it ends by itself. A card like it needs a price no loop gives back; energy and cards are none, and neither is what Bail Money forgives, so she pays what her own cards ask with it too.
-- `players/loops.ts` looks for a line that still adds past its fourth lap, with every card, Style and part.
+- So a few cheap cards that draw each other can still go round, and add nothing past the fourth lap. `pnpm sim:loops --game only-skating` looks for a turn that goes on and still adds, with every card, Style and part.
 
 **What stays**
 

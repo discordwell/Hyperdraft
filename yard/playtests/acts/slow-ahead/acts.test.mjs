@@ -102,6 +102,10 @@ test('a torpedo that a ship lets go is given when it strikes somebody, and not w
 test('the torpedoes of one card beside the first are given when they strike', { skip }, () => {
   const lays = match({ hers: ['spread'], turns: 3, she: (i, give) => { if (i === 1) give(card('spread', 4)) } }).told[0].spread; assert.deepEqual([lays.laid, lays.free, lays.gives], [1, 2, 2]); const past = by(['spread'], (i, press, uid, s) => { if (i === 1) press(`card:${uid('spread')}:${4 - side(s())}`) }, 3, { at: [0, 4] }).t.spread; assert.deepEqual([past.free, past.gives ?? 0], [2, 0])
 })
+test('a card laid in the tube at the bow is booked as itself, and what runs beside its first torpedo is given', { skip: skip || (!('tube' in lay(B, { hull: [12, 12], hand: [] }, 0)) && 'no tube at the bow in this build') }, () => {
+  const lays = (id) => by([id], (i, press, uid) => { if (i === 1) press(`card:${uid(id)}:bow`) }, 3, { at: [6, 0] }).t, slow = lays('slow2'), wide = lays('spread')
+  assert.deepEqual([slow.slow2.laid, slow.slow2.did, slow.slow2.free ?? 0, slow.torpedo], [1, 1, 0, undefined]); assert.deepEqual([wide.spread.laid, wide.spread.free, wide.torpedo], [1, 2, undefined])
+})
 test('a gun that a part lays ready is given when it hits', { skip: skip || (!B?.PARTS.gundeck.bays && 'no part lays a gun in this build') }, () => {
   const fires = (i, press) => { if (i % 2 === 0) press('fire') }, deck = by([], fires, 4, { beside: true, parts: ['gundeck'] }).t['part:gundeck'], none = by([], fires, 4, { parts: ['gundeck'] }).t['part:gundeck'] ?? {}
   assert.ok(deck.free > deck.gives); assert.equal(deck.gives, 2, 'two shots, no gun laid'); assert.equal(none.gives ?? 0, 0)
@@ -115,8 +119,10 @@ test('a torpedo that a loaded gun stops under Hold Fire is denied by Hold Fire, 
   const fight = (holds) => match({ hers: ['gun', 'hold'], theirs: ['torpedo'], turns: 3, she: (i, give) => { if (i === 1) give(card('gun', 4)); if (holds) give(card('hold')) }, he: (i, give) => { if (i === 1) give(card('torpedo', 1)) } })
   const held = fight(true), ran = fight(false); assert.equal(held.told[0].hold.denies, 1); assert.equal(held.told[0].hold.did, 1); assert.deepEqual([held.told[0].gun.did ?? 0, held.told[0].gun.denies ?? 0, held.told[0].hold.free ?? 0], [0, 0, 0]); assert.equal(held.told[1].torpedo.lost, 1); assert.equal(ran.told[1].torpedo.did, 1)
 })
-test('what else a part brings is given when it does something: a flight when it is sent, a torpedo never if nobody lies in its way', { skip }, () => {
+test('a flight that a part brings is given when it is sent', { skip: skip || (!B?.PARTS.patrol && 'no part brings a flight in this build') }, () => {
   const out = by([], (i, press, uid, s) => { if (i === 2) press(R.legal(s()).map((k) => k.key).find((k) => /^send:s\d+:f/.test(k))) }, 3, { parts: ['patrol'] }).t['part:patrol']; assert.deepEqual([out.free, out.gives], [1, 1])
+})
+test('a torpedo that a part lays ready is not given if nobody lies in its way', { skip: skip || (!B?.PARTS.magazine.bays && 'no part lays a torpedo in this build') }, () => {
   const past = by([], () => {}, 3, { parts: ['magazine'] }).t['part:magazine']; assert.deepEqual([past.free, past.gives ?? 0], [2, 0])
 })
 test('a card that Scramble brings is given when it is laid', { skip }, () => {

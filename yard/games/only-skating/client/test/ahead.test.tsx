@@ -191,7 +191,7 @@ describe("the run page's view of the act ahead", () => {
   // The coins of one stop lay over the ring of the stop above them (2026-12-23): a ring is what is pressed.
   it("stands nobody over the ring of the stop above, and Brother Many in his own", () => {
     const px = (style: string, of: string): number => Number(new RegExp(`(?:^|;)${of}:(-?[0-9.]+)px`).exec(style)![1]);
-    for (const s of [ways, hard]) for (const size of [[1440, 900], [1728, 934], [844, 390]] as const) {
+    for (const s of [ways, hard]) for (const size of [[1440, 900], [1728, 934], [1024, 768]] as const) {
       const html = renderState(client, s, size);
       const stops = mapOf(s).stops.map((x) => {
         const at = attr(tagsWith(html, { "data-stop": x.id }).find((t) => t.includes("style="))!, "style")!, d = px(at, "width");

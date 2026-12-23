@@ -157,15 +157,26 @@ function read(a: Amount, now: Now, on: (n: number, foe: Now["ctx"]["target"]) =>
   const all = new Set(foes.map((target) => on(evalAmount(now.es, a, { ...now.ctx, target }), target)));
   return all.size === 1 ? [...all][0]! : null;
 }
-/** A hit of `n` from this card as it would land on a foe, or on one with no marks. */
-function lands(now: Now, n: number, on: Now["ctx"]["target"]): number {
+/** A hit of `n` from this card as it would land on a foe, or on one with no marks. `whole`: before the foe's own rule takes from it. */
+function lands(now: Now, n: number, on: Now["ctx"]["target"], whole = false): number {
   const { es } = now;
   // Who has just come is out of reach this turn only: a line for later promised "0 damage" (a guest, 2026-12-22).
   const foe = on !== null && now.later === true && outOfReach(es, on) ? null : on;
   const marks = foe === null ? {} : statusesOf(es, { unit: "enemy", uid: foe });
   const more = foe === null ? 0 : mechHitBonus(es, foe, now.ctx.source);
   const hit = computeHit(n + more, es.enc.player.statuses, marks, now.ctx.source.src === "card" && now.ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
-  return foe === null ? hit : hitOn(es, { unit: "player" }, { unit: "enemy", uid: foe }, hit, now.later === true ? null : now.ctx.source);
+  return foe === null || whole ? hit : hitOn(es, { unit: "player" }, { unit: "enemy", uid: foe }, hit, now.later === true ? null : now.ctx.source);
+}
+
+/**
+ * " (halved)" where the foe's own rule takes half of a hit. Regression (a stranger, 2026-12-23): First Light said 8 against a
+ * shut clam. "I could not make 8 out of 10 + 2 halved. The card face never says that the number is already halved."
+ */
+function halved(now: Now, a: Amount, foe: Now["ctx"]["target"]): string {
+  // What the card does first may have felled it.
+  if (foe === null || now.later === true || now.es.enc.enemies.every((e) => e.uid !== foe)) return "";
+  const n = evalAmount(now.es, a, { ...now.ctx, target: foe }), whole = lands(now, n, foe, true);
+  return whole > 1 && lands(now, n, foe) === Math.ceil(whole / 2) ? " (halved)" : "";
 }
 
 function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
@@ -182,9 +193,9 @@ function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   const lots = read(op.times, now), whys = (n: number, foe: Now["ctx"]["target"]) =>
     `${times(op.times, now)}${now.later === true ? "" : `${because(a, n, (x) => read(x, now, (y) => lands(now, y, foe), true))}${lots === null || lots === 0 ? "" : often(op.times)}`}`;
   const alone = now.es.enc.enemies.length === 1 ? now.es.enc.enemies[0]!.uid : null;
-  if (apiece.length === 1 && (apiece[0]! > 0 || typeof a === "number")) return `${apiece[0]!} damage${whom}${whys(apiece[0]!, alone)}`;
+  if (apiece.length === 1 && (apiece[0]! > 0 || typeof a === "number")) return `${apiece[0]!} damage${halved(now, a, alone)}${whom}${whys(apiece[0]!, alone)}`;
   if (apiece.length > 1) return `${apiece.slice(0, -1).join(", ")} or ${apiece.at(-1)!} damage${whom}${whys(apiece.at(-1)!, null)}`;
-  if (n !== null && (n > 0 || typeof a === "number")) return `${n} damage${whom}${whys(n, now.ctx.target ?? alone)}`;
+  if (n !== null && (n > 0 || typeof a === "number")) return `${n} damage${halved(now, a, now.ctx.target ?? alone)}${whom}${whys(n, now.ctx.target ?? alone)}`;
   return amount(typeof a === "number" ? lands(now, a, null) : a.base === 0 ? a : { ...a, base: lands(now, a.base, null) }, word, whom) + times(op.times, now);
 }
 
