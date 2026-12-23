@@ -753,12 +753,17 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
   const enc = encounterOf(o?.inner ?? null);
   if (o === null || enc === null) return [];
   const kase = playedGame(o.inner).content.cases[enc.case.id];
+  /** The move the one more on Hard makes first: the fight's own word for him, or his kind's. */
+  const joinerOpens = (enemy: string): string | null => {
+    const id = kase?.hardWaves?.flatMap((w) => w.enemies).find((e) => e.enemy === enemy)?.opensWith?.[0], moves = movesOfKind(o.inner, enemy);
+    return id === undefined || moves === undefined ? opensWith(moves) : (playedGame(o.inner).content.enemies[enemy as EnemyId]?.pattern.actions.find((a) => a.id === id)?.name ?? null);
+  };
   const waves: Waiting[] = wavesComing(o.inner, enc).map((a, k) => {
     const by = a.when === "cleared" && enc.ifCleared?.then === "next" ? kase?.waves.find((w) => typeof w.turn === "number" && w.turn > enc.turn)?.turn : undefined;
     return {
       id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, turns: 0, from: a.when, waited: null,
       ...(typeof by === "number" ? { within: by - enc.turn } : {}),
-      ...(a.more ? { second: { turn: enc.turn + 1, opens: opensWith(movesOfKind(o.inner, a.enemy)) } } : {}),
+      ...(a.more ? { second: { turn: enc.turn + 1, opens: joinerOpens(a.enemy) } } : {}),
     };
   });
   const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, turns: t.turns, from: "noise", waited: t.waited ?? null, ...(t.low === undefined ? {} : { low: t.low }) }));

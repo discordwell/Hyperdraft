@@ -54,6 +54,8 @@ export type ActTwoFight = {
    * one after the other, a third and a fourth foe cost the strongest player nothing more. Empty: nobody.
    */
   readonly hard?: readonly InActTwo[];
+  /** What who joins on Hard does first, by his place among them (as `turnOne`): on turn two, the turn that takes the most. */
+  readonly hardOpens?: TurnOne;
   /** The turn the second wave is in the room at the latest, whether the first has fallen or not (core `WaveDef.turn`). Absent: it waits for the cleared room. */
   readonly by?: number;
   /** What foes of the first wave do on the foes' first turn, by their place in `foes` (2026-12-22, the first turn: "Unavoidable damage on the first turn feels bad"; test/first-turn.test.ts). */
@@ -83,7 +85,9 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // In order: two eels, then a third (the probe pack's fight 8).
   // 2026-12-22 (the first turn): the second opens on Coil and bites on turn 3. Its Bite beside the first one's Shock cost
   // health in 6 first hands of 40 on Hard, whatever was laid.
-  { key: "a2.open.lake", id: kept(8), slot: "cold-open", foes: ["eel", "eel"], turnOne: { 1: { opensOn: actionId("eel_2") } }, then: ["eel"], sends: "eel" },
+  // On Hard the one who joins coils as he comes in and bites on turn three (2026-12-23): he shocked at once, beside the
+  // second one's Shock and the first one's Bite, and turn two alone took most of what the room cost.
+  { key: "a2.open.lake", id: kept(8), slot: "cold-open", foes: ["eel", "eel"], turnOne: { 1: { opensOn: actionId("eel_2") } }, then: ["eel"], hardOpens: { 0: { opensWith: [actionId("eel_2"), actionId("eel_1")] } }, sends: "eel" },
   // In order: two, then a third (the probe pack's three at once cost a first turn laid bare up to 61 health of 70).
   // 2026-12-22 (the first turn): the second bites from turn 2. Both at once cost health in 5 first hands of 40 on Hard,
   // whatever was laid.
@@ -177,7 +181,7 @@ function caseOf(f: ActTwoFight): CaseDef {
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
-    opening: f.slot === "boss" ? BOSS_SAYS.mason : null, people: [], enemies: slotsTwo(f.foes, f.turnOne), waves, ...(joins === undefined || joins.length === 0 ? {} : { hardWaves: [second(slotsTwo(joins))] }),
+    opening: f.slot === "boss" ? BOSS_SAYS.mason : null, people: [], enemies: slotsTwo(f.foes, f.turnOne), waves, ...(joins === undefined || joins.length === 0 ? {} : { hardWaves: [second(slotsTwo(joins, f.hardOpens))] }),
     scene: { name: "The King's Stair", pattern: null },
     // No step: the cleared room passes the case (content/fights.ts).
     beats: [],
