@@ -13,7 +13,7 @@
 // Ids are a thing's role or name (A3.contract.md): never the title or the hook (The King Below; the king under the
 // ground, the night, the house). A card's id is `delve_<key>`, a keepsake's `delve_<key>`.
 
-import type { Rarity, RelicRarity, StatusBehaviour, StatusTicks } from "../../../../packages/core/src/index.ts";
+import type { ActNo, Rarity, RelicRarity, StatusBehaviour, StatusTicks } from "../../../../packages/core/src/index.ts";
 import type { KeepsakePoint } from "../../mechanics/course/keepsakes.ts";
 import type { Part } from "../../mechanics/course/ops/family.ts";
 import type { Count, CourseKind, DelveArchetype, FeedKind, OpName, StatusWord } from "../../mechanics/types.ts";
@@ -235,6 +235,8 @@ export type KeepsakeSkeleton = {
   readonly risk?: true;
   /** L28: it pushes one status. */
   readonly pushes?: StatusWord;
+  /** The acts that may offer it, where not all: its half of a pair that ends fights by itself is met there and the other earlier (2026-12-23). */
+  readonly acts?: readonly ActNo[];
   /** L28: it pays for variety. */
   readonly variety?: true;
   readonly waits?: readonly string[];
@@ -247,58 +249,58 @@ export const KEEPSAKE_POOL = {
   feltboots: { name: "Felt Boots", part: "P-noise", rarity: "common", hook: "noise@mark", risk: true, decided: "one mark more in each fight before anything wakes (a cost softened once a fight, B13; 2026-12-22: it was that the fight's first mark wakes nothing, and in the later acts that one only stirs)" },
   crock: { name: "Bread Crock", part: "P-keepsakes", rarity: "common", hook: "core:caseClosed", decided: "mend 4 as each fight closes" },
   vest: { name: "Sheepskin Vest", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", decided: "Guard 10 as each fight opens" },
-  hardhat: { name: "Hard Hat", part: "P-keepsakes", rarity: "common", hook: "course@foeHit", decided: "an unlit foe's hits deal 3 less and meet Guard (2026-12-22: in every act; it was the meadow's alone, then took Ravenous off the caves' night things too)" },
+  hardhat: { name: "Hard Hat", part: "P-keepsakes", rarity: "common", hook: "course@foeHit", decided: "an unlit foe's hits deal 3 less and meet Guard (2026-12-22: in every act; it was the meadow's alone, then took Ravenous off the caves' night things too) 2026-12-23: and every other hit 1 less" },
   saltpouch: { name: "Salt Pouch", part: "P-keepsakes", rarity: "common", hook: "course@stay", decided: "after each Work the first card left in the hand stays there for next turn (2026-12-22)" },
   wedgebag: { name: "Bag of Wedges", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "cracks", decided: "every foe gains Cracks 4 as each fight opens. A4 r3 (LN466, LN476): and each foe that comes in later, as it comes in (core enemyArrived)." },
   gloves: { name: "Heavy Gloves", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "rise", decided: "Wren gains Rise 2 as each fight opens" },
   strap: { name: "Pick Strap", part: "P-keepsakes", rarity: "common", hook: "course@dig", decided: "each dig on the face also shakes 1 ore loose" },
-  oresack: { name: "Ore Sack", part: "P-keepsakes", rarity: "common", hook: "course@close", risk: true, decided: "a fight won with nothing arrived pays 2 ore more" },
+  oresack: { name: "Ore Sack", part: "P-keepsakes", rarity: "common", hook: "course@close", risk: true, decided: "a fight won with nothing arrived pays 2 ore more 2026-12-23: and any fight won pays 1" },
   file: { name: "Keld's File", part: "P-keepsakes", rarity: "common", hook: "course@forge", decided: "raising an edge costs 1 ore less" },
   goodstone: { name: "Keld's Good Stone", part: "P-keepsakes", rarity: "common", hook: "course@bench", waits: ["A3-bench-keepsakes"], decided: "the bench's card comes a tier up" },
   apron: { name: "Leather Apron", part: "P-keepsakes", rarity: "common", hook: "course@snap", decided: "a snap deals 3 less, and so does each hit that reaches past walls (2026-12-22: a snap dealt half, and only Act 1's foes snap)" },
   stick: { name: "Notched Stick", part: "P-keepsakes", rarity: "common", hook: "run@actOpen", waits: ["A1-bread"], decided: "one bread more as each act opens" },
-  pocketmirror: { name: "Pocket Mirror", part: "P-keepsakes", rarity: "common", hook: "course@reveal", decided: "the first foe each fight whose move is hidden shows it (a cost softened once a fight, B13)" },
+  pocketmirror: { name: "Pocket Mirror", part: "P-keepsakes", rarity: "common", hook: "course@reveal", decided: "the first foe each fight whose move is hidden shows it (a cost softened once a fight, B13) 2026-12-23: every foe's, on the first turn, whose hits deal 3 less" },
   coldchisel: { name: "Cold Chisel", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "undermined", decided: "every foe is Undermined 1 as each fight opens. A4 r3 (LN466, LN476): and each foe that comes in later, as it comes in (core enemyArrived)." },
   hobnails: { name: "Hobnail Boots", part: "P-keepsakes", rarity: "common", hook: "course@firstHand", decided: "one card more on each fight's first turn" },
   luckystone: { name: "Lucky Stone", part: "P-keepsakes", rarity: "common", hook: "run@offer", waits: ["A3-run-keepsakes"], decided: "the first card offer after a harder fight holds a rare" },
   ropebell: { name: "Rope and Bell", part: "P-noise", rarity: "uncommon", hook: "noise@arrivalFelled", risk: true, decided: "1 ore of the place's metal for each arrival felled" },
-  cloth: { name: "Sacking Cloth", part: "P-noise", rarity: "uncommon", hook: "noise@actCount", risk: true, decided: "a spike's ring is not carried to the act's count" },
+  cloth: { name: "Sacking Cloth", part: "P-noise", rarity: "uncommon", hook: "noise@actCount", risk: true, decided: "a spike's ring is not carried to the act's count 2026-12-23: and dug ore's noise at half" },
   loudhammer: { name: "Loud Hammer", part: "P-noise", rarity: "uncommon", hook: "noise@mark", risk: true, decided: "Guard 10 each time the dark hears you" },
   crackedbell: { name: "Cracked Bell", part: "P-noise", rarity: "uncommon", hook: "noise@mark", risk: true, pushes: "cracks", decided: "every foe gains Cracks 5 each time the dark hears you" },
   glowglass: { name: "Glass of Glowworms", part: "P-keepsakes", rarity: "uncommon", hook: "core:encounterStart", pushes: "blinded", decided: "every foe is Blinded 1 as each fight opens. A4 r3 (LN466, LN476): and each foe that comes in later, as it comes in (core enemyArrived)." },
-  colours: { name: "Every Colour of Stone", part: "P-keepsakes", rarity: "uncommon", hook: "course@status", variety: true, decided: "a foe holding Cracks and Blinded is Undermined too" },
+  colours: { name: "Every Colour of Stone", part: "P-keepsakes", rarity: "uncommon", hook: "course@status", variety: true, decided: "a foe holding Cracks and Blinded is Undermined too 2026-12-23: every foe comes in with Cracks 2" },
   saddle: { name: "Pack Saddle", part: "P-keepsakes", rarity: "uncommon", hook: "core:economy", decided: "an offer shows one card more (offerSize +1)" },
   ledger: { name: "Tansy's Ledger", part: "P-keepsakes", rarity: "uncommon", hook: "run@door", waits: ["A3-run-keepsakes"], decided: "one removal an act costs nothing" },
   tongs: { name: "Keld's Tongs", part: "P-keepsakes", rarity: "uncommon", hook: "course@bench", waits: ["A3-bench-keepsakes"], decided: "the bench makes two cards a visit" },
   ration: { name: "Iron Ration", part: "P-keepsakes", rarity: "uncommon", hook: "run@rest", waits: ["A3-run-keepsakes"], decided: "a rest mends half again" },
   plumb: { name: "Plumb Line", part: "P-keepsakes", rarity: "uncommon", hook: "course@workStart", decided: "the card on block 1 fires a tier higher" },
-  mossy: { name: "Mossy Cairn", part: "P-keepsakes", rarity: "uncommon", hook: "course@face", decided: "a Cairn on the last block leaves the face open and digs it at every Work, as a Pick does (A3 r2 fixer, F8)" },
+  mossy: { name: "Mossy Cairn", part: "P-keepsakes", rarity: "uncommon", hook: "course@face", decided: "a Cairn on the last block leaves the face open and digs it at every Work, as a Pick does (A3 r2 fixer, F8) 2026-12-23: and a fight's first dig is silent" },
   tooth: { name: "Trophy Tooth", part: "P-keepsakes", rarity: "uncommon", hook: "core:enemyDefeated", pushes: "rise", decided: "Wren gains Rise 1 each time a foe falls" },
-  listening: { name: "Listening Stick", part: "P-noise", rarity: "uncommon", hook: "noise@told", risk: true, decided: "the rim shows the next two arrivals, each a level lower" },
+  listening: { name: "Listening Stick", part: "P-noise", rarity: "uncommon", hook: "noise@told", risk: true, decided: "the rim shows the next two arrivals, each a level lower 2026-12-23: one at the first level too, with 30% less health" },
   toll: { name: "Toll Jar", part: "P-noise", rarity: "uncommon", hook: "noise@arrivalFelled", risk: true, decided: "4 gold for each level an arrival felled carried" },
-  felt: { name: "Rings of Felt", part: "P-noise", rarity: "uncommon", hook: "noise@ring", risk: true, decided: "in a Work with a Muffle laid, no spike's ring is heard" },
+  felt: { name: "Rings of Felt", part: "P-noise", rarity: "uncommon", hook: "noise@ring", risk: true, decided: "in a Work with a Muffle laid, no spike's ring is heard 2026-12-23: and each Work makes 1 noise less" },
   mallet: { name: "Cairn-Builder's Mallet", part: "P-keepsakes", rarity: "rare", hook: "course@fightStart", road: "cairn", decided: "a Cairn stands on block 1 and holds it from each fight's start (S24; B11). Its price is weak (the referee's finding 11): name one" },
   crook: { name: "Shepherd's Crook", part: "P-keepsakes", rarity: "rare", hook: "course@fightStart", decided: "a Drystone Wall stands on block 1 from each fight's start (S24)" },
   everlit: { name: "Ever-Lit Stone", part: "P-keepsakes", rarity: "rare", hook: "course@fightStart", road: "lamplight", decided: "a light stands beside the course and counts from each fight's start; it rings at every Work (B11)" },
-  splitting: { name: "Splitting Wedges", part: "P-keepsakes", rarity: "rare", hook: "course@turnStart", road: "quarry", decided: "every foe with Cracks loses its Cracks in health as your turn starts too; each Work with a Cracks card laid rings once (B11)" },
+  splitting: { name: "Splitting Wedges", part: "P-keepsakes", rarity: "rare", hook: "course@turnStart", road: "quarry", decided: "every foe with Cracks loses its Cracks in health as your turn starts too; each Work with a Cracks card laid rings once (B11) 2026-12-23: every foe comes in with Cracks 2" },
   echostone: { name: "Echo Stone", part: "P-keepsakes", rarity: "rare", hook: "course@workStart", risk: true, decided: "every card fires a tier higher for each time the dark has heard you this fight. 2026-12-22: and each Work that passes a mark wakes one more foe, from the first mark, in every act (the noise's side)" },
   stamp: { name: "Keld's Stamp", part: "P-keepsakes", rarity: "rare", hook: "course@workStart", road: "edge", decided: "your Picks are worked and no longer dig (B11). A4 r2 (LN449, LN456): your Picks fire a tier higher and no longer dig." },
-  dovetail: { name: "Dovetail Gauge", part: "P-keepsakes", rarity: "rare", hook: "course@count", decided: "every wall counts as a Cairn too (the cards round, 2026-12-22)" },
-  box: { name: "Tinker's Box", part: "P-keepsakes", rarity: "rare", hook: "course@workStart", variety: true, decided: "every card fires a tier higher for each different status on the front foe (L28; a bounded count, a limit that stays)" },
-  masongloves: { name: "Stonemason's Gloves", part: "P-keepsakes", rarity: "rare", hook: "course@count", decided: "Wren has Rise 1 more for each Cairn standing" },
+  dovetail: { name: "Dovetail Gauge", part: "P-keepsakes", rarity: "rare", hook: "course@count", decided: "every wall counts as a Cairn too (the cards round, 2026-12-22) 2026-12-23: and is built with half again the health" },
+  box: { name: "Tinker's Box", part: "P-keepsakes", rarity: "rare", hook: "course@workStart", variety: true, acts: [2, 3], decided: "every card fires a tier higher for each different status on the front foe (L28; a bounded count, a limit that stays) 2026-12-23: from Act 2, since with Bag of Wedges, Cold Chisel or Glass of Glowworms it lifts every card from the first turn" },
+  masongloves: { name: "Stonemason's Gloves", part: "P-keepsakes", rarity: "rare", hook: "course@count", decided: "Wren has Rise 1 more for each Cairn standing 2026-12-23: and Rise 1 with none" },
   oldapron: { name: "Keld's Old Apron", part: "P-keepsakes", rarity: "boss", hook: "course@forge", decided: "the forge raises a card past its ore's metal, at twice the price" },
   heavypack: { name: "Heavy Pack", part: "P-keepsakes", rarity: "boss", hook: "course@draw", decided: "two cards more each turn; a Rubble joins the deck after each fight won" },
-  masonplumb: { name: "Mason's Plumb", part: "P-keepsakes", rarity: "boss", hook: "course@count", road: "mason", decided: "Raise the Fold counts from the first wall; each Fold rings twice (B11)" },
+  masonplumb: { name: "Mason's Plumb", part: "P-keepsakes", rarity: "boss", hook: "course@count", road: "mason", decided: "Raise the Fold counts from the first wall; each Fold rings twice (B11) 2026-12-23: and a card beside a wall fires a tier higher" },
   bottomless: { name: "Bottomless Sack", part: "P-keepsakes", rarity: "boss", hook: "course@seam", road: "lode", decided: "every seam holds twice its ore; every fight opens a noise level higher (B11; the noise's side: P-noise reads it by id)" },
   bargain: { name: "Night's Bargain", part: "P-keepsakes", rarity: "boss", hook: "course@workStart", decided: "every card fires a tier higher; every arrival comes two levels higher (the noise's side: P-noise reads it by id)" },
   sunstone: { name: "Sun-Stone", part: "P-keepsakes", rarity: "boss", hook: "course@fightStart", decided: "every foe is lit in every fight; every foe starts each fight with Rise 1. A4 r3 (LN466, LN476): the Rise reaches each foe that comes in later too, as it comes in (core enemyArrived); the light is the fight's, so a later foe is lit." },
   annex: { name: "Stone Annex", part: "P-keepsakes", rarity: "boss", hook: "course@fightStart", decided: "the course is two blocks longer in every fight; each Work that builds a new thing rings once" },
-  bellows: { name: "Bellows Chain", part: "P-keepsakes", rarity: "boss", hook: "course@temper", decided: "each Work a Temper lifts a worked edge, that edge fires again; each repeat rings. A4 r2 (LN456: it follows Temper): each edge a Temper lifts fires once more, and rings each time." },
+  bellows: { name: "Bellows Chain", part: "P-keepsakes", rarity: "boss", hook: "course@temper", decided: "each Work a Temper lifts a worked edge, that edge fires again; each repeat rings. A4 r2 (LN456: it follows Temper): each edge a Temper lifts fires once more, and rings each time. 2026-12-23: and the first edge of each Work fires once more" },
   doublehook: { name: "Double Hook", part: "P-keepsakes", rarity: "boss", hook: "course@workStart", decided: "block 1 fires twice; every Work makes 1 noise" },
   heavyhammer: { name: "Heavy Hammer", part: "P-keepsakes", rarity: "boss", hook: "course@forge", decided: "every edge fires a tier higher; the forge's prices are half again" },
   // A3 r2 fixer (the referee's F7; LN362, LN340): the eleventh boss keepsake, so no boss keepsake can be counted on; the
   // quarry's road had none. It lifts the quarry's rule (B11): Cracks grow by themselves, with a ring at every Work.
-  frostwedge: { name: "Frost Wedge", part: "P-keepsakes", rarity: "boss", hook: "course@turnStart", road: "quarry", decided: "as your turn starts, every foe with Cracks gains half its Cracks again; every Work rings once" },
+  frostwedge: { name: "Frost Wedge", part: "P-keepsakes", rarity: "boss", hook: "course@turnStart", road: "quarry", decided: "as your turn starts, every foe with Cracks gains half its Cracks again; every Work rings once 2026-12-23: every foe comes in with Cracks 3" },
   scale: { name: "Pedlar's Scale", part: "P-keepsakes", rarity: "fence", hook: "run@fence", waits: ["A3-run-keepsakes"], decided: "Tansy's prices are a quarter less" },
   coin: { name: "Lucky Coin", part: "P-keepsakes", rarity: "fence", hook: "core:caseClosed", decided: "each fight won pays 10 gold more" },
 } as const satisfies Readonly<Record<string, KeepsakeSkeleton>>;
