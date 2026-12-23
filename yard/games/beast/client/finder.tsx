@@ -167,6 +167,7 @@ const KEY: CSSProperties = { width: 44, height: 40, minHeight: 0, padding: 0, di
 /**
  * The lesson's sentence keeps clear of his health, which stands in the corner in a lesson too (asked for so, 2026-12-23:
  * "THE LESSON: his health stands there too"). The shell lays it across the picture's top; its last one has the picture alone.
+ * On a phone it stands under the row: in the row it lay over his money, his deck, UNDO and the map.
  */
 const inLesson = (left: number, right: number, down = 0): string =>
   `[data-region="guide"]:not([data-lesson-step="end"]) { box-sizing: border-box; padding: ${down}px ${right}px 0 ${left}px; }`;
@@ -294,7 +295,7 @@ export function PhoneFinder(props: {
     <div data-region="run-bar" className="display" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: PHONE.bar, pointerEvents: "none", fontSize: 14, zIndex: "var(--z-live)" }}>
       {/* The phone's own rules of the bar are for a row right under it (phone/parts.tsx `PHONE_CSS`). */}
       <span style={{ display: "contents" }}>
-        <style>{inLesson(6, size.w - right.health.x + BAR_GAP)}</style>
+        <style>{inLesson(6, 6, PHONE.bar)}</style>
         <Angles w={size.w} h={size.h} inset={3} arm={10} />
         <div style={{ ...spot(rect("rec")), justifyContent: "flex-start", pointerEvents: "none", ...ON_PICTURE }}>
           <Rec on={props.live} size={12} word={!folds.has("rec")} />
