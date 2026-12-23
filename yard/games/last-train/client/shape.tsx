@@ -515,15 +515,27 @@ const MARKS: readonly MarkRule[] = [
   { find: /gains (\d+|a) cows? for every cow/, glyph: "cows", text: (m) => `×${m[1] === "a" ? 2 : Number(m[1]) + 1}` },
 ];
 
+/** What a rule says that its marks don't: the words left once those a mark stands for are taken out. */
+const PLAIN = /\b(?:Play|deal|gain|draw|generate|and|cards?|cow|s|a)\b|[\s.,;:]/gi;
+const saysMore = (text: string): boolean => MARKS.reduce((t, r) => t.replace(r.find, " "), text).replace(PLAIN, "") !== "";
+/** The sign at the end of a row whose rule says more than it. */
+const MORE = { text: "…" } as const;
+
 /**
- * What a card gives played, and under it what its carriage gives coupled, for a hand too large for the words. Regression
- * (the merge with the shell's hand, 2026-12-22): what a card gives "Couple for 1:" was left out, Buckshot's five shots
- * were marked as one, and Runaway Boiler's burn of its own driver as a hit it deals.
+ * What a card gives played, and under it what its carriage gives coupled, for a hand too large for the words. Regressions:
+ * (the merge with the shell's hand, 2026-12-22) what a card gives "Couple for 1:" was left out, Buckshot's five shots
+ * were marked as one, and Runaway Boiler's burn of its own driver as a hit it deals; (a player's run, 2026-12-23) in a
+ * hand of ten Emergency Brake was "14 Block" and no more, neither of its prices told or hinted at.
  */
 function marksIn(text: string): NonNullable<CardFace["marks"]> {
-  const [play = "", couple] = text.split(/Couple(?: for \d+)?: /);
-  const coupled = couple === undefined ? [] : marksOf(couple, MARKS, 2);
-  return [...marksOf(play, MARKS, 2), ...coupled.map((row) => [{ glyph: "couple" }, ...row])];
+  const [play = "", couple = ""] = text.split(/Couple(?: for \d+)?: /);
+  const rows = [play, couple].map((x) => {
+    const [row = []] = marksOf(x, MARKS, 2);
+    return saysMore(x) ? [...row, MORE] : row;
+  });
+  // A card none of whose words has a mark is its name alone.
+  if (rows.every((row) => row.every((m) => m === MORE))) return [];
+  return rows.flatMap((row, i) => (row.length === 0 ? [] : [i === 0 ? row : [{ glyph: "couple" }, ...row]]));
 }
 
 /**
