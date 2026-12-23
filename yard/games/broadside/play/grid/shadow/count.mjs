@@ -48,7 +48,7 @@ export function fight(s, who, how, tell = null) {
       const kinds = new Map((s.ships ?? []).map((p) => [`s${p.id}`, p.card ?? p.kind])), size = new Map(s.foes.map((f) => [G.fid(f), FOES[f.kind].size])), hits = {}, { state, events } = R.step(s, key)
       for (const p of state.ships ?? []) kinds.set(`s${p.id}`, p.card ?? p.kind)
       for (const e of events) {
-        if (['hit', 'ram', 'work', 'taken', 'brings', 'crash'].includes(e.t) || (e.t === 'gone' && e.why === 'destroyed')) met = true
+        if (['hit', 'ram', 'work', 'taken', 'crash'].includes(e.t) || (e.t === 'gone' && e.why === 'destroyed')) met = true
         if (['go', 'shot'].includes(e.t)) stirred.add(e.id); if (tell && (e.t === 'gone' || (e.t === 'hit' && (e.dmg || e.to === 'me')))) tell.push(`     ${e.t === 'gone' ? `${size.has(e.id) ? s.foes.find((f) => G.fid(f) === e.id).kind : kinds.get(e.id) ?? 'a torpedo'}: ${e.why}` : `${e.to === 'me' ? 'she' : 'a foe'} is hit by ${e.by}: ${e.n ?? e.dmg}`}`)
         if (e.t === 'work' && kinds.has(e.id)) take(did, kinds.get(e.id))
         if (e.t === 'hit' && e.to !== 'me' && e.n) { const w = WAY(e.by, kinds); ((hits[e.to] ??= {})[w] = (hits[e.to][w] ?? 0) + e.n); if (CARDS[e.by]) take(did, e.by); else if (e.by === 'torpedo') take(did, 'torpedo') }
