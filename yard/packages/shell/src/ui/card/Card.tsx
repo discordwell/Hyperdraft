@@ -793,8 +793,10 @@ export function Card(props: CardProps) {
   const sizeAt = (step: number): number => sizes[step] ?? under[step - sizes.length] ?? sizes[sizes.length - 1]!;
   const windowLeast = f.art === null && f.glyph !== null ? GLYPH_WINDOW : 0;
   const labels = useSnap().shell.settings.labels;
-  // With Names on a face writes its signs' names too, and keeps the shell's sizes.
-  const kept = phone || labels ? null : (slots?.reads?.(f, w, h) ?? null);
+  // With Names on a face writes its signs' names too, and keeps the shell's sizes. On a phone it keeps those too, but what
+  // the game's words leave to the mark over its picture they leave to it there as well.
+  const read = labels || (phone && slots?.over === undefined) ? null : (slots?.reads?.(f, w, h) ?? null);
+  const kept = phone ? null : read;
   // The size its words are kept at is one of them, whatever it is.
   const sizes: readonly number[] = phone ? PHONE_TEXT_SIZES : kept === null ? TEXT_SIZES : [...TEXT_SIZES.filter((n) => n > kept.words), kept.words, ...TEXT_SIZES.filter((n) => n < kept.words)];
   const title = kept?.title ?? f.title;
@@ -809,9 +811,9 @@ export function Card(props: CardProps) {
   const fonts = useFontsIn();
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${title}|${f.upgraded}|${f.text}|${kept?.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
+  const fitKey = `${title}|${f.upgraded}|${f.text}|${read?.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
   const now = fit.key === fitKey ? fit.fit : start;
-  const rules = now.whole === true ? f.text : (kept?.text ?? f.text);
+  const rules = now.whole === true ? f.text : (read?.text ?? f.text);
   const artW = w - 2 * pad;
   const fitted = now.tall > 0 ? tallWindow(artW, h, pad, now.tall) : windowHeight(artW, h, pad, now.art, windowLeast);
   const most = props.windowMost ?? fitted;

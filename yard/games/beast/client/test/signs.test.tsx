@@ -159,8 +159,8 @@ describe("the Thing in the White Room's day", () => {
     const f = foeFight([{ key: "white", fright: 11 }], ["surprise"], { bars: 20 });
     const g = playIn(f, 0, 0);
     expect(frightLine(lineOf(g, 0))).toContain("More Fright now is lost.");
-    expect(page(f)).toContain("At 12 Fright its nerve is gone. Fright past that is lost.");
-    expect(page(foeFight(["clerk"], ["surprise"]))).toContain("At exactly 12 Fright he runs into your cage without panic. Each point past that adds one to his push.");
+    expect(page(f)).toContain("It breaks at 12 Fright. Fright past that is lost.");
+    expect(page(foeFight(["clerk"], ["surprise"]))).toContain("At 12 Fright he breaks and runs into your cage. Each point past that adds one to his push.");
   });
 });
 
@@ -372,7 +372,7 @@ describe("the reason over a thing that loses its next move", () => {
     const nerve = lineOf(foeFight(["kennel_dog"], ["duck"]), 0).nerve;
     // Surprise! is 5 and a noise of 1.
     const f = playIn(foeFight([{ key: "kennel_dog", fright: nerve - 7 }], ["cut_to_black", "surprise"], { bars: 20 }), 0);
-    expect(lost(playIn(f, 1, 0)).map((x) => x.says)).toEqual(["It stopped 1 short of its nerve, so it loses its next move."]);
+    expect(lost(playIn(f, 1, 0)).map((x) => x.says)).toEqual(["It stopped 1 short of breaking, so it loses its next move."]);
   });
 });
 

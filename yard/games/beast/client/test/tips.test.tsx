@@ -71,6 +71,12 @@ function anchorsTip(e: El): boolean {
   return false;
 }
 
+/** A card in a list says its words on its own face and stands large beside the list when it is pointed at (2026-12-23): no tooltip, and a label for a reader. */
+function saidInAList(e: El): boolean {
+  for (let x: El | null = e; x !== null; x = x.parent) if ("data-study-place" in x.attrs) return (e.attrs["aria-label"] ?? "").trim() !== "";
+  return false;
+}
+
 /** How a sentence names a control. */
 const nameOf = (e: El): string => e.attrs["data-control"] ?? e.attrs["data-action-key"] ?? e.attrs["aria-label"] ?? e.text.trim().slice(0, 30);
 
@@ -121,7 +127,7 @@ describe("the tips test's reading of markup", () => {
 describe("every control this client draws", () => {
   const frames = script().frames;
 
-  it("anchors a tooltip with words, on every scripted frame at every size of the grid", () => {
+  it("anchors a tooltip with words or stands in a list that says them, on every scripted frame at every size of the grid", () => {
     const bare: string[] = [];
     let read = 0;
     for (const f of frames) {
@@ -129,7 +135,7 @@ describe("every control this client draws", () => {
       for (const [w, h] of SIZE_GRID) {
         for (const e of elements(rendered(store, w, h)).filter(isControl)) {
           read++;
-          if (!anchorsTip(e)) bare.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
+          if (!anchorsTip(e) && !saidInAList(e)) bare.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
         }
       }
     }
