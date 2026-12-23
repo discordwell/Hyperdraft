@@ -48,7 +48,7 @@ export const PEOPLE = {
     name: 'Keeper', will: 85, n: 6, plan: (f, t, last) => [
       ...last.map((beat) => ({ kind: 'sit', beat, len: 1, n: 1 })),
       { kind: 'grab', beat: (f.at + t) % 4, len: 1, row: t % 2 },
-      { kind: 'pull', beat: (f.at + t + 2) % 4, len: 1 },
+      { kind: 'pull', beat: (f.at + t + 2) % 4, len: 1, n: 9 },
     ],
   },
 }
@@ -64,7 +64,7 @@ const roll = (s) => { s.rng = (s.rng + 0x6D2B79F5) | 0; let t = Math.imul(s.rng 
 const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(roll(s) * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a }
 
 export function start({ seed = 1, fight = 'first', deck = 'plain', health = HEALTH } = {}) {
-  const f = FIGHTS[fight], s = { rng: seed | 0, fight, turn: 0, health, max: Math.max(HEALTH, health), pos: 0, goal: f.goal, last: [3], over: null, lays: [], stays: [], hand: [], drop: [] }
+  const f = FIGHTS[fight], s = { rng: seed | 0, fight, turn: 0, health, max: Math.max(HEALTH, health), pos: 0, goal: f.goal, last: [3], quiet: 0, alone: [0, 0], over: null, lays: [], stays: [], hand: [], drop: [] }
   s.pile = shuffle(s, (Array.isArray(deck) ? deck : DECKS[deck]).map((card, id) => ({ id, card })))
   s.people = f.people.map((kind) => ({ kind, will: PEOPLE[kind].will, n: PEOPLE[kind].n, at: Math.floor(roll(s) * 12) }))
   if (fight === 'first') { s.people[0].at = 0; s.people[1].at = 1 } else for (const f of s.people) { f.twice = 1; if (f.kind === 'grabber') f.n = 8 }
@@ -118,10 +118,11 @@ export function grid(s) {
   return g
 }
 
-// The bar, beat by beat. First they speak and push, then they heave, then the people act, then the weight is felt.
+// The bar, beat by beat; what was counted, and who held it alone, goes on over the bar line.
+// First they speak and push, then they heave, then the people act, then the weight is felt.
 export function bar(s) {
-  const g = grid(s), will = s.people.map((f) => f.will), off = new Set(), beats = [], alone = [0, 0], held = [0, 0], grown = new Map(), heaved = []
-  let health = s.health, pos = s.pos, quiet = 0, won = false
+  const g = grid(s), will = s.people.map((f) => f.will), off = new Set(), beats = [], alone = [...s.alone], held = [0, 0], grown = new Map(), heaved = []
+  let health = s.health, pos = s.pos, quiet = s.quiet, won = false
   for (let b = 0; b < BEATS && !won && health > 0; b++) {
     const two = [g[0][b], g[1][b]], on = two.map((c) => !c?.cell.off), e = { b, on, up: 0, h: [0, 0], said: [0, 0], pushed: [0, 0], hurt: [], acts: [], gone: [], reached: [] }
     const here = s.marks.filter((m) => m.beat <= b && b < m.beat + m.len && will[m.who] > 0 && !off.has(m))
@@ -162,7 +163,7 @@ export function bar(s) {
       }
       for (const c of two) if (c?.cell.r && health > 0) { const n = Math.min(s.max - health, c.cell.r); health += n; e.rest = (e.rest || 0) + n }
     }
-    quiet = two[0] || two[1] ? 0 : quiet + 1
+    quiet = e.quiet = two[0] || two[1] ? 0 : quiet + 1
     health = Math.max(0, health)
     beats.push(Object.assign(e, { health, pos, will: [...will] }))
   }
@@ -170,7 +171,7 @@ export function bar(s) {
   let weight = 0
   if (!won && health > 0) { weight = Math.min(health, s.turn); health -= weight }
   for (const l of [...s.stays, ...s.lays]) if (CARDS[l.card].grows === 'alone' && held[l.row]) grown.set(l, held[l.row])
-  return { health, pos, will, beats, heaved, grown, weight, over: won ? 'won' : health <= 0 ? 'lost' : null }
+  return { health, pos, will, beats, heaved, grown, weight, quiet, alone, over: won ? 'won' : health <= 0 ? 'lost' : null }
 }
 
 function end(s) {
@@ -181,7 +182,7 @@ function end(s) {
   const card = (l) => ({ id: l.id, card: l.card })
   n.drop = [...s.drop, ...s.hand, ...s.lays.filter((l) => l.id !== undefined && !CARDS[l.card].stays).map(card), ...s.stays.filter(under).map(card)]
   n.stays = [...s.stays.filter((o) => !under(o)), ...kept].map(grow)
-  n.hand = []; n.pile = [...s.pile]; n.turn++; n.last = r.heaved
+  n.hand = []; n.pile = [...s.pile]; n.turn++; n.last = r.heaved; n.quiet = r.quiet; n.alone = r.alone
   n.marks = marks(n); deal(n)
   return { state: n, events: r.beats }
 }
@@ -190,5 +191,5 @@ function end(s) {
 export function forecast(s) {
   const r = bar(s)
   const next = r.over ? [] : marks({ ...s, people: s.people.map((f, i) => ({ ...f, will: r.will[i] })) }, s.turn + 1, r.heaved)
-  return { health: r.health, pos: r.pos, will: r.will, beats: r.beats, weight: r.weight, over: r.over, next }
+  return { health: r.health, pos: r.pos, will: r.will, beats: r.beats, weight: r.weight, quiet: r.quiet, over: r.over, next }
 }

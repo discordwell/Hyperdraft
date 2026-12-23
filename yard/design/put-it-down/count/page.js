@@ -176,7 +176,7 @@ function piece(name, x, y, cw, rh, o = {}) {
 function text(name, plus = 0) {
   const c = CARDS[name], parts = []
   const k = c.cells.find((q) => Object.keys(q).length) || {}
-  if (name === 'lift') return ['Both heave: 1 each for every quiet beat right before it.', 'Quiet: both only hold. Always here.']
+  if (name === 'lift') return ['Both heave: 1 each for every quiet beat right before it,', 'those at the end of the last bar too. Always here.']
   if (name === 'off') return ['His hands are off for this beat.', 'Press an empty beat. Always there.']
   if (k.h) parts.push(`Heaves ${k.h + plus} stairs${k.dig ? `, and ${k.dig} more for each beat he held it alone in this bar` : ''}.`)
   if (k.s) parts.push(`Wears down whoever acts on that beat by ${k.s + plus}.`)
@@ -234,7 +234,7 @@ function barView(now) {
     if (m.kind === 'grab' && !tight) s += at(x + ww - 24, y + 26, .8, `<path d="M-12-22 H12 V22 H-12Z" fill="${d}"/>` + (m.row ? `<rect x="-9" y="2" width="18" height="17" rx="3" fill="${MOVER[1].c}"/>` : `<rect x="-9" y="-19" width="18" height="17" rx="3" fill="${MOVER[0].c}"/>`))
     if (gone) s += line(`M${x + 12} ${y + 26}h${ww - 24}`, IVORY, 6)
     s += '</g>'
-    if (m.kind === 'grab' && !gone) over += `<rect x="${X + 6}" y="${ry(m.row) + 6}" width="${BW - 12}" height="${RH - 12}" rx="12" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="14 10" pointer-events="none"/>`
+    if (m.kind === 'grab' && !gone) over += `<rect opacity="${f.beats[m.beat]?.acts.some((a) => a.kind === 'grab' && a.who === m.who && a.n) ? 1 : .3}" x="${X + 6}" y="${ry(m.row) + 6}" width="${BW - 12}" height="${RH - 12}" rx="12" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="14 10" pointer-events="none"/>`
   }
   for (const m of f.next) { const q = S.people[m.who], [c] = FOLK[q.kind]; s += box(cx(m.beat) + 14 + m.who * 9, L.lane - 1, BW * m.len - 28 - m.who * 18, 8, 4, c, 'opacity=".55"') }
   // what lies there
@@ -247,6 +247,8 @@ function barView(now) {
   st.stays.forEach((l, i) => { if (g[l.row].some((q) => q?.from === l)) s += show(l, i, 'stay') })
   st.lays.forEach((l, i) => { s += `<g ${drag?.next && i === st.lays.length - 1 ? 'opacity=".72"' : ''}>${show(l, i, 'lay')}</g>` })
   s += over
+  // the count: how many quiet beats there have been, for LIFT
+  f.beats.forEach((e, b) => { if (e.quiet) s += `<g pointer-events="none">${box(cx(b) + BW / 2 - 23, L.rows + RH - 21, 46, 42, 12, '#33363e')}${t(cx(b) + BW / 2, L.rows + RH + 11, e.quiet, 30, { c: IVORY, w: 700 })}</g>` })
   // twice, where both do the same
   f.beats.forEach((e, b) => { if (e.step || e.twice) s += `<g pointer-events="none"><circle cx="${cx(b) + BW - 30}" cy="${L.rows + RH}" r="25" fill="${BRASS}"/>${t(cx(b) + BW - 30, L.rows + RH + 10, '&#215;2', 28, { c: '#fff', w: 700 })}</g>` })
   if (st.turn) s += `<g data-weight="1">${box(24, L.lane + 14, 208, 56, 12, INK)}${at(66, L.lane + 62, .19, piano())}${t(112, L.lane + 53, '&#8722;' + st.turn, 34, { a: 'start', c: IVORY, w: 700 })}</g>`

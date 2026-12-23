@@ -32,6 +32,7 @@ export function worth(s, r) {
   const up = r.pos / s.goal, talk = 1 - left / all
   let v = r.health * 2 + 75 * Math.max(up, talk) + 30 * Math.min(up, talk)
   s.people.forEach((f, i) => { if (r.will[i] <= 0) v += 8 + f.n })
+  v += r.quiet * 1.5 - 2 * r.alone[0] - r.alone[1]
   for (const l of [...s.stays, ...s.lays]) if (CARDS[l.card].stays) v += 5 + 3 * ((l.plus || 0) + (r.grown.get(l) || 0))
   return v
 }
