@@ -116,7 +116,7 @@ export const SPOTS = {
   // Six steps left, a rope round them.
   "bitten-more": { in: "no-mans-land", set: "bitten", fights: ["a2-rubble"], rides: "what is left of its landing", hour: "sick-dusk-late", hero: { x: 0.165, y: 0.592 }, floor: 0.736, perches: [{ x: 0.85, y: 0.664 }], sign: { x: 0.405, y: 0.64 }, near: { x: 0.368, y: 0.56, size: 0.6 }, moves: ["steps"] },
   // The trench running away to a point, signposts for streets it has not got.
-  trench: { in: "no-mans-land", fights: ["a2-trench"], rides: "its sandbag lip", hour: "flares", hero: { x: 0.165, y: 0.604 }, floor: 0.738, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.42, y: 0.707 }, near: { x: 0.42, y: 0.707 }, moves: ["daylight"] },
+  trench: { in: "no-mans-land", fights: ["a2-trench"], rides: "its sandbag lip", hour: "flares", hero: { x: 0.165, y: 0.604 }, floor: 0.738, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.414, y: 0.707, size: 0.9 }, near: { x: 0.42, y: 0.707 }, moves: ["daylight"] },
   // A toll booth on each side, the striped poles down.
   "trench-tolls": { in: "no-mans-land", set: "trench", fights: ["a2-fees"], rides: "its sandbag lip", hour: "flares-out", hero: { x: 0.165, y: 0.604 }, floor: 0.738, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.477, y: 0.6, size: 0.8 }, near: { x: 0.492, y: 0.655, size: 0.6 }, moves: ["poles"] },
   // A rubber stamp as tall as a house, on a gibbet.
@@ -175,7 +175,7 @@ export const SPOTS = {
   // A thing under a cloth, and nobody has lifted it.
   buffet: { in: "deep-end", fights: ["a3-private"], rides: "the long table, between the glasses", hour: "chandelier", hero: { x: 0.165, y: 0.594 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.428, y: 0.3 }, near: { x: 0.428, y: 0.36 }, moves: [] },
   // A stone hand as big as a bus that has let go of a sword.
-  sword: { in: "deep-end", fights: ["a3-oath"], rides: "the sword, flat", hour: "cold-behind", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.74, y: 0.664 }], sign: { x: 0.424, y: 0.4 }, moves: [] },
+  sword: { in: "deep-end", fights: ["a3-oath"], rides: "the sword, flat", hour: "cold-behind", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.74, y: 0.664 }], lit: [0.74], sign: { x: 0.424, y: 0.4 }, moves: [] },
   // A room with everything taken, pale shapes where it hung.
   empty: { in: "deep-end", fights: ["a3-early"], rides: "the last radiator", hour: "bare-bulb", hero: { x: 0.165, y: 0.592 }, floor: 0.732, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.414, y: 0.32 }, moves: ["shapes"] },
   // Twelve steps under glass, and a rail everybody has seen a picture of.

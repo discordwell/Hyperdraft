@@ -561,7 +561,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
   const { shown, more } = chipsIn(Math.max(CHIP_LEAST, props.rect.w - countsW(v, props.dealt)), props.cards);
   const r = props.rect;
   return (
-    <div style={{ ...at(r), zIndex: "var(--z-live)" }}>
+    <div data-goes="" style={{ ...at(r), zIndex: "var(--z-live)" }}>
       <div
         {...tip}
         onPointerDown={lift}
