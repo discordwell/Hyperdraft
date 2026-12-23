@@ -20,8 +20,8 @@ const MOVES: readonly (readonly [from: readonly string[], to: readonly string[],
   [["title", "newRun"], ["intro", "over:scene", "run"], "down"],
   [["intro", "over:scene"], ["run"], "down"],
   [["reward", "service:", "fight"], ["over:scene"], "down"],
-  // Out of a run, wherever it is: up again to where it began.
-  [["run", "fight", "reward", "rest", "service:", "over:scene", "intro"], ["title"], "up"],
+  // Out of a run, wherever it is, and from its ending: up again to where it began.
+  [["run", "ending", "fight", "reward", "rest", "service:", "over:scene", "intro"], ["title"], "up"],
   [["run"], ["fight", "rest", "service:", "reward"], "into"],
   [["fight", "rest", "service:", "reward"], ["run"], "out"],
   // From one stop straight to the next, by its button on the page of the first.
