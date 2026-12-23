@@ -310,19 +310,19 @@ function Places({ who, at, board, leading, over, beat }: { who: Who; at: Layout;
         {scene === 'sick' && <b className="cats-sick-word">Sick!</b>}
       </span>
       {PLACES.map((p) => <PlaceSign key={p} who={who} house={side} late={late || undefined} place={p} size={house.sign} over={leading ? over : null} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: mine ? Z.signs : Z.foe + 3 }} />)}
-      <Head who={who} house={house} score={side} board={board} s={s} mine={mine} above={mine && at.phone} over={over} />
+      <Head who={who} house={house} score={side} late={late} board={board} s={s} mine={mine} above={mine && at.phone} over={over} />
     </>
   );
 }
 
-function Head({ who, house, score, board, s, mine, above, over }: { who: Who; house: HouseAt; score: House; board: CatsBoard; s: number; mine: boolean; above: boolean; over: PlaceName | null }) {
+function Head({ who, house, score, late, board, s, mine, above, over }: { who: Who; house: HouseAt; score: House; late: number; board: CatsBoard; s: number; mine: boolean; above: boolean; over: PlaceName | null }) {
   const { head, next } = board[who], u = house.head.u * s, wide = 100 * u;
   return (
     <>
       <Thing id={`${who}_head`} className="cats-thing cats-boss" style={{ left: house.head.x - wide / 2, top: house.head.y - 116 * u, width: wide, height: 116 * u, zIndex: mine ? Z.you : Z.foe }}>
         <span className="cats-act" style={{ left: wide / 2, top: 116 * u }}><Cat k={head.key} pose="sit" u={u} first /></span>
       </Thing>
-      <Score who={who} house={score} size={house.score.h} over={over} style={{ left: house.score.x, top: house.score.y, zIndex: mine ? Z.signs : Z.foe + 3 }} />
+      <Score who={who} house={score} late={late} size={house.score.h} over={over} style={{ left: house.score.x, top: house.score.y, zIndex: mine ? Z.signs : Z.foe + 3 }} />
       <span className="cats-rule" data-look={`${who}_head`} data-who={who} style={{ ...areaOf(house.rule), zIndex: mine ? Z.you : Z.foe }}>
         <span>{house.rule.w / s < 200 ? board.cards[`${who}_head`]?.short : head.text}</span>
       </span>

@@ -4,7 +4,7 @@
  * where it hangs on who wins. A sick bowl's enamel turns the colour of moss.
  */
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
-import { usePlay } from '../../kit';
+import { usePlay, useSeen } from '../../kit';
 import { betAt, betOf, between, outcomes, rivalsSay, signed, takes, usually, wayOf, type Bet, type Rival, type Span } from './bets';
 import { Drawing, Head, Num } from './Drawn';
 import type { Area } from './layout';
@@ -72,9 +72,9 @@ function Torn({ bet, who, what = 'points', say, plain }: { bet: Bet; who: Who; w
 const Sure = ({ by, who, kind }: { by: number | null | undefined; who: Who; kind?: 'points' | 'better' }) =>
   (by ? <Ticket by={[by, by, by]} who={who} kind={kind}>{signed(by)}</Ticket> : by === null ? <Ticket by={null} who={who} kind={kind}>?</Ticket> : null);
 
-/** What a preview would change at a path: a number, null when nobody can say yet, undefined when nothing changes. */
-export function useChange(path: string): number | null | undefined {
-  const change = usePlay<CatsBoard>().preview?.change(path);
+/** What a preview would change at a path, until it has, `late` ms after the board: a number, null when nobody can say yet, undefined when nothing changes. */
+export function useChange(path: string, late = 0): number | null | undefined {
+  const { then, went } = useSeen(path, late), change = then ?? went;
   return !change ? undefined : change.unsure || change.by === null ? null : change.by;
 }
 
@@ -84,7 +84,7 @@ const goodFor = (who: Who) => (who === 'foe' ? 'down' : undefined);
 /** What a place of `house` is worth now (it changes when who changes it has come there, `late` ms after the board has), and beside it what the move in the hand would make of it, or may, while that hangs on a cat you cannot see. */
 export function PlaceSign({ who, house, late, place, size, over, style }: { who: Who; house: House; late?: number; place: PlaceName; size: number; over: PlaceName | null; style?: CSSProperties }) {
   const { board, bind, preview, hold } = usePlay<CatsBoard>(), couch = place === 'couch', sick = place === 'bowl' && house.sick;
-  const better = useChange(`${who}.couch_better`), points = useChange(`${who}.points.${place}`);
+  const better = useChange(`${who}.couch_better`, late), points = useChange(`${who}.points.${place}`, late);
   const bet = betAt(board, hold, place), blind = !!board.trick?.covered && hold !== null, meant = over === place || blind;
   const eats = (preview?.board as CatsBoard | undefined)?.[who].counts.bowl;
   return (
@@ -125,8 +125,8 @@ function Mouths({ eat, then, holds }: { eat: number; then: number | null; holds:
 }
 
 /** The house number: its points. What of them lies nowhere in the room has a plate of its own, so that they add up. */
-export function Score({ who, house, size, over, style }: { who: Who; house: House; size: number; over: PlaceName | null; style?: CSSProperties }) {
-  const { board, bind, hold } = usePlay<CatsBoard>(), change = useChange(`${who}.score`), { score, points: { more } } = house;
+export function Score({ who, house, late, size, over, style }: { who: Who; house: House; late?: number; size: number; over: PlaceName | null; style?: CSSProperties }) {
+  const { board, bind, hold } = usePlay<CatsBoard>(), change = useChange(`${who}.score`, late), { score, points: { more } } = house;
   const bet = hold && betOf(board, hold, over);
   return (
     <span className="cats-score" data-who={who} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
