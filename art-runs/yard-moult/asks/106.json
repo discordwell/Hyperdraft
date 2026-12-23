@@ -1,16 +1,5 @@
 [
  {
-  "out": "../book/page/rest-1.png",
-  "size": "1536x1024",
-  "transparent": true,
-  "refs": [
-   "../book/manner-bestiary.png",
-   "../in/page/rest-1.png",
-   "../book/hero/idle.png"
-  ],
-  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands on a page of the game in a frame of its own, cut out, on full transparency; gold, deep blue or near black is laid behind it. A picture 3 to 2, composed for that shape from the start, standing on the lower edge; nothing that matters in the outer tenth at either side nor in the upper sixth. The other reference pictures show the same person as this book draws them. What it is: Dame Gunnora Tull has lain down for the night in the open wood, on her side on the bare ground, like a cow in a field, in her shell, her crusher claw under her head for a pillow, her eyes shut, her travelling bag beside her. No tent and no blanket; a small fire of a few sticks, as on the road's own sign for a rest, burns low beside her. A big hedge snail as long as her arm has stopped beside her feet. One tree stands behind her. Her face is the one on the picture of her standing in her shell, line for line: a woman of forty-three, tired, the nose broken once and set a little crooked, heavy eyelids, thin arched brows that are lifted and not drawn into a scowl, a fuller lower lip, a soft jaw, a little slack, that runs in one curve to a small round chin, short rough brown hair with much grey. From the neck to the feet she is covered in a shell she has grown, in the forms of fluted plate armour of 1510, ultramarine with ochre edges; the right arm is one huge blunt-toothed crusher claw, the left ends in a small slender claw. It is a miniature on a leaf of that book. Everything behind the people and things, where a painter of that time laid gold instead of a wall or a sky, is left fully transparent, with clean real alpha: the gold is laid in later. Only what matters is painted, large and few, standing on one narrow level strip of floor. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
- },
- {
   "out": "../book/page/lost.png",
   "size": "2048x1024",
   "transparent": true,
