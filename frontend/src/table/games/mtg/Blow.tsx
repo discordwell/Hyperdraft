@@ -181,7 +181,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     draw(marks);
     if (still()) return;
     // The thread it draws across the cloth, in its own colours: one sees who did it.
-    if (comes && !burn) bits.current?.add(marks.map((one, i) => sewn(comes.x, comes.y, { dx: one.x - comes.x, dy: one.y - comes.y, high: 40 + i * 22 }, Math.max(140, quick), coloursOf(el(`thing:${top.card}`)?.querySelector<HTMLCanvasElement>('.ty-on'))[0] ?? '#dcb25c', 6)));
+    if (comes) bits.current?.add(marks.map((one, i) => sewn(comes.x, comes.y, { dx: one.x - comes.x, dy: one.y - comes.y, high: 40 + i * 22 }, Math.max(140, quick), coloursOf(el(`thing:${top.card}`)?.querySelector<HTMLCanvasElement>('.ty-on'))[0] ?? '#dcb25c', 6)));
     if (burn) for (const one of marks) burns(one, one.h * (0.94 + Math.min(0.3, much * 0.04)), one.w * 0.42, one.life && home.width < 700 ? 330 : undefined /* there it stands before the number */);
     for (const { t, x, y } of falls) {
       const struck = el(`thing:${t}`), body = struck?.querySelector<HTMLElement>('.ty-lift, .ty-pole'), at = was.places.get(top.id) ?? comes, blown = at && Math.hypot(x - at.x, y - at.y) > 90 ? { dx: x - at.x, dy: y - at.y } : { dx: 0.2, dy: 1 };
