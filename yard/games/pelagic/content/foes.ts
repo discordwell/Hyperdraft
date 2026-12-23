@@ -140,7 +140,7 @@ type HunterSpec = {
 };
 
 /** The Phantom Jelly's four arms, in the order they come down. */
-const RIBBONS: Turn = [heavy(8), light(5, "beckon"), light(7), heavy(10, "gape")];
+const RIBBONS: Turn = [heavy(9), light(5, "beckon"), light(8), heavy(11, "gape")];
 
 /** Each fight's hunter. Above each, what it asks of her deck. */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
@@ -320,22 +320,22 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [heavy(9, "gape"), light(5), light(3)], [heavy(12, "gape"), light(6), light(4)], [heavy(10, "gape"), heavy(8, "gape"), light(5)], [heavy(14, "gape"), light(7), light(5)], [heavy(11, "gape"), heavy(9, "gape"), light(6)]],
     frenzy: [[heavy(14, "gape"), light(7), light(5)]], grows: 2 },
   // Who is to be big: food for one or two of them, and the rest on guard. A floor of small ones cannot so much as touch it.
-  "a3-spider": { name: "Long Legs", health: 100, how: "reach",
+  "a3-spider": { name: "Long Legs", health: 110, how: "reach",
     own: { word: "tall", at: 4, says: "Nobody with less than 4 power can reach it." },
     turns: [[grow(1)], [light(9), light(7), light(4)], [heavy(14), light(8), light(6)], [light(10), light(9), light(7), light(4)], [heavy(16), light(10), light(8)], [light(11), light(10), light(8), light(5)]],
     frenzy: [[heavy(14), light(10), light(8), light(5)]], grows: 2 },
   // Strike with those worth an arm, and guard with the rest.
-  "a3-brisinga": { name: "Brisinga", health: 125, how: "reach",
+  "a3-brisinga": { name: "Brisinga", health: 135, how: "reach",
     own: { word: "arms", each: 4, most: 9, says: "It strikes once more for each of yours that strikes." },
-    turns: [[grow(1)], [light(9), light(6)], [heavy(15), light(7)], [light(11), light(8)], [heavy(17), light(8)], [light(12), light(9)]],
-    frenzy: [[light(12), light(9)], [heavy(17), light(8)]], grows: 2 },
+    turns: [[grow(1)], [light(9), light(6)], [heavy(16), light(8)], [light(12), light(9)], [heavy(18), light(9)], [light(13), light(10)]],
+    frenzy: [[light(13), light(10)], [heavy(18), light(9)]], grows: 2 },
   // How to stand seven turns, not how to win: few decks can take so much health off it in the time. It frenzies on its last
   // two, short of breath.
   "a3-goosebeak": { name: "Goosebeak", health: 240,
     own: { word: "breath", at: 7, says: "After turn 7 it must go up for air, and you win." },
-    turns: [[grow(1)], [light(8), light(5)], [heavy(14), light(7)], [light(8), light(6), light(4)], [heavy(15), light(6), light(4)]],
+    turns: [[grow(1)], [light(9), light(6)], [heavy(15), light(8)], [light(9), light(7), light(5)], [heavy(16), light(8), light(5)]],
     // Out of breath it strikes with all it has: a strike more on each, and the last turn is the worst there is.
-    frenzy: [[heavy(13), light(7), light(5), light(4)], [heavy(16), light(8), light(6), light(5), air]] },
+    frenzy: [[heavy(14), light(8), light(6), light(4)], [heavy(17), light(9), light(7), light(5), air]] },
   // Bodies, not size, and which of them for which arm: any will do for the first, the second takes her smallest by itself,
   // the third goes on past a thin one, and the last is the worst and eats what it sinks.
   "a3-phantom": { name: "Phantom Jelly", health: 125, how: "reach",
