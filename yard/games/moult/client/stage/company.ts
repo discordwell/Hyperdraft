@@ -9,7 +9,7 @@ import { chip } from "../book/chips.ts";
 import { BOOK } from "./bestiary.ts";
 import { HUSK, beastOf } from "./beasts.ts";
 import type { Burst } from "./bits.ts";
-import { lasts } from "./bits.ts";
+import { SWEEPS_MS, lasts } from "./bits.ts";
 import type { Blow } from "./blows.ts";
 import { CHIPS, ROCKS, ROCKS_MS, lead, weighs } from "./blows.ts";
 import type { Held } from "./limbs.ts";
@@ -154,6 +154,8 @@ type Actor = {
   next: number;
   /** Loy in the open: the shell that has still to come down on her, by its number (told.ts `numbered`). */
   stands: number;
+  /** How much of its health a foe has, a share. */
+  health: number;
   /** The shell he runs for, a word, and how much of it is left. */
   runsFor: readonly [shell: number, left: number];
   /** How many of its kind stood before it when the fight began. */
@@ -234,6 +236,8 @@ const KIN: readonly (readonly [tall: number, dark: number])[] = [[1, 0], [0.955,
 const LIES_MS = 700, SINKS_MS = 900;
 /** How far her blue has gone over to a cooked red, by how much Red she has: at 8 she is done. */
 const REDS = [0, 0.14, 0.32, 0.42, 0.56, 0.66, 0.78, 0.88, 1] as const, REDDENS_MS = 320;
+/** So little health, and what has come off it stays lying under it. */
+const NEARLY = 0.34;
 /** Who has struck her down stays over her: so much of the way it went for it. */
 const OVER_HER = 0.6;
 const STRIDE = 0.56;
@@ -454,6 +458,8 @@ export class Company {
   private room = 1000;
   /** Where the picture on the leaf begins and ends across the page: they come from behind its border. */
   sides: readonly [number, number] = [36, 1692];
+  /** And how far under their feet it ends, px. */
+  under = 18;
   /** How high one stands that the page has not laid out yet (table.tsx `layoutOf`). */
   private tallAs(foe: string, feet: number): number {
     const [before, behind] = reachOf(foe);
@@ -488,7 +494,7 @@ export class Company {
       who: f.id, kind: f.id === HERO ? "hero" : "foe", foe, beast: foe === "" ? null : beastOf(foe),
       x: f.feet.x, y: f.feet.y, tall: f.height, face: f.faces === "right" ? 1 : -1,
       doing: this.still ? null : this.opening ? { is: "enter", t: now + COMES.from + 40 * k, ms: COMES.ms, how: foe === "grub" ? "ground" : fromAbove(foe) ? "down" : "walks", ...this.walksOn(f, foe) } : { is: "enter", t: now + 60 * k, ms: ENTER_MS, how: foe === "grub" ? "ground" : "side", ...this.leftBy(foe, f.feet.x) },
-      knocks: [], swells: [], pose: "", put: null, next: 0, stands: 0, runsFor: [0, 0], kin: f.mood?.["kin"] ?? 0, fallen: false, gone: false, leaves: Number.POSITIVE_INFINITY, rank: f.weight, slid: { from: 0, t: Number.NEGATIVE_INFINITY }, lit: Number.NEGATIVE_INFINITY, shut: false, cracked: false, numb: false, leaking: false, seed: seedOf(f.id + foe),
+      knocks: [], swells: [], pose: "", put: null, next: 0, stands: 0, health: f.mood?.["health"] ?? 1, runsFor: [0, 0], kin: f.mood?.["kin"] ?? 0, fallen: false, gone: false, leaves: Number.POSITIVE_INFINITY, rank: f.weight, slid: { from: 0, t: Number.NEGATIVE_INFINITY }, lit: Number.NEGATIVE_INFINITY, shut: false, cracked: false, numb: false, leaking: false, seed: seedOf(f.id + foe),
     };
     this.actors.set(f.id, a);
     return a;
@@ -505,6 +511,7 @@ export class Company {
     const turned = a.next !== next && a.next !== 0;
     a.next = next;
     a.stands = mood["stands"] ?? 0;
+    a.health = mood["health"] ?? 1;
     a.runsFor = [mood["runsFor"] ?? 0, mood["left"] ?? 0];
     if (a.kind === "hero") {
       const soft = (mood["soft"] ?? 0) === 1;
@@ -554,7 +561,7 @@ export class Company {
     this.cast.over = Number.NEGATIVE_INFINITY;
     this.cast.knocks = [];
     if (this.cast.is === "falls" || this.cast.is === "breaks" || going(this.cast.is)) this.cast.is = "none";
-    this.bursts = this.bursts.filter((b) => b.lies === true).map((b) => ({ ...b, t: Number.NEGATIVE_INFINITY }));
+    this.bursts = this.bursts.filter((b) => b.lies === true && b.kind !== "chips").map((b) => ({ ...b, t: Number.NEGATIVE_INFINITY }));
     this.last = null;
   }
 
@@ -583,6 +590,7 @@ export class Company {
     }
     this.clock = clock;
     switch (b.beat) {
+      case "turn": return b.who === HERO ? this.sweep(t) : undefined;
       case "own": return this.own(b, t);
       case "hit": return this.hit(b, t, dur);
       case "guard": return this.guard(b.who, b.amount, t);
@@ -970,7 +978,7 @@ export class Company {
     // What flies is of whoever is hit: bits of its own shell, or the wet of what has none; and what lay on the ground.
     const soft = v.kind === "hero" ? !b.blocked && this.soft : v.beast?.sheds === "wet";
     if (soft) this.burst({ kind: "drops", t, x, y, dir, force: 0.25 + 0.55 * force, size: v.tall, floor: v.y });
-    else if (force >= 0.1) this.burst({ kind: "chips", t, x, y, dir, force: 0.35 + 0.5 * force, size: v.tall, of: this.picture(body, body.pose), floor: v.y, n: Math.max(b.blocked ? 2 : CHIPS[weight], Math.round(8 * force * force)) });
+    else if (force >= 0.1) this.burst({ kind: "chips", t, x, y, dir, force: 0.35 + 0.5 * force, size: v.tall, of: this.picture(body, body.pose), floor: v.y, whose: v.who, n: Math.max(b.blocked ? 2 : CHIPS[weight], Math.round(8 * force * force)) });
     if (by !== null && by.blow.mark !== "none" && by.blow.mark !== "splash") this.burst({ kind: "stroke", t, x: this.met(striker, by.blow, t) ?? x, y, dir, force, size: this.actors.get(HERO)?.tall ?? v.tall, mark: by.blow.mark, weight });
     if (force >= 0.45) this.kicks(t, v.x - dir * v.tall * 0.1, v.y, dir, force * 0.8, v.tall);
     this.numbered(b.who, b.blocked ? "held" : "hit", b.amount, x + dir * v.tall * 0.26, y);
@@ -1010,7 +1018,13 @@ export class Company {
     this.count += 1;
     const lying = this.bursts.filter((x) => x.lies === true);
     if (lying.length > 14) this.bursts.splice(this.bursts.indexOf(lying[0]!), 1);
-    this.bursts.push({ ...b, seed: this.count, ...(b.kind === "chips" || b.kind === "limb" || b.kind === "claw" || b.kind === "gauntlet" ? { lies: true } : {}) });
+    const her = this.actors.get(HERO), room = b.floor === undefined || her === undefined ? {} : { room: { left: this.sides[0], right: this.sides[1], foot: her.y + this.under, deep: her.tall * 0.062 } };
+    this.bursts.push({ ...b, ...room, seed: this.count, ...(b.kind === "chips" || b.kind === "limb" || b.kind === "claw" || b.kind === "gauntlet" ? { lies: true } : {}) });
+  }
+  /** As a turn of hers begins the ground is swept: what is struck off after that is seen. A few pieces stay under one that is all but dead. */
+  private sweep(t: number): void {
+    const low = [...this.actors.values()].filter((a) => a.kind === "foe" && !a.fallen && !a.gone && a.health <= NEARLY).map((a) => this.bursts.findLast((b) => b.kind === "chips" && b.whose === a.who));
+    this.bursts = this.bursts.map((b) => (b.kind !== "chips" || (b.swept !== undefined && (b.keeps === undefined || low.includes(b))) ? b : low.includes(b) ? { ...b, swept: t, keeps: 3 } : { ...b, swept: t, keeps: undefined, ...(b.keeps === undefined ? {} : { n: b.keeps }) }));
   }
   /** What a weight coming down throws up off the ground. */
   private kicks(t: number, x: number, y: number, dir: number, force: number, size: number): void {
@@ -1693,9 +1707,9 @@ export class Company {
       a.put = null;
     }
     this.table = this.table.filter((f) => t < f.t + 420);
-    this.bursts = this.bursts.filter((b) => b.lies === true || t < b.t + lasts(b));
+    this.bursts = this.bursts.filter((b) => (b.lies === true ? b.swept === undefined || (b.keeps ?? 0) > 0 || t < b.swept + SWEEPS_MS : t < b.t + lasts(b)));
     const c = this.cast;
-    return this.table.length > 0 || this.due.length > 0 || this.later.length > 0 || t < this.plated + 400 || t < this.tint.t + TINTS_MS + LINES_MS || t < this.red.t + REDDENS_MS || t < this.hard.t + HARDENS.ms || t < this.fell.t + FALLS_MS || this.bursts.some((b) => t < b.t + lasts(b)) || (c.is !== "none" && (t < c.t + (c.is === "falls" ? TOPPLES.tips + TOPPLES.lies : 500) || t < c.over + 300)) || c.knocks.some((k) => t < k.t + k.stop + k.ms);
+    return this.table.length > 0 || this.due.length > 0 || this.later.length > 0 || t < this.plated + 400 || t < this.tint.t + TINTS_MS + LINES_MS || t < this.red.t + REDDENS_MS || t < this.hard.t + HARDENS.ms || t < this.fell.t + FALLS_MS || this.bursts.some((b) => t < b.t + lasts(b) || (b.swept !== undefined && t < b.swept + SWEEPS_MS)) || (c.is !== "none" && (t < c.t + (c.is === "falls" ? TOPPLES.tips + TOPPLES.lies : 500) || t < c.over + 300)) || c.knocks.some((k) => t < k.t + k.stop + k.ms);
   }
   /** Who acts now, for the page. */
   acting(): FigureId | null {

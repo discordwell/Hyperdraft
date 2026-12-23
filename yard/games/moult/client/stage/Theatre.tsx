@@ -35,10 +35,10 @@ const IDLE_MS = 32;
 const LAID_MS = 2500;
 
 /** The plate laid over the page: its path under the figures' feet, its foot past the page's. */
-export function groundAt(pic: string, w: number, feet: number): Ground {
+export function groundAt(pic: string, w: number, feet: number): Ground & { /** How far under the feet it ends. */ readonly under: number } {
   const def = PICTURES[pic] ?? { w: 1536, h: 1024 };
   const high = (w * def.h) / def.w;
-  return { pic, x: 0, y: feet - high * 0.83, w, h: high, top: w < 1000 ? BORDER * 0.42 : LEAF.top + BORDER, sides: w < 1000 ? [150 + BORDER * 0.42, w - 8 - BORDER * 0.42] : [LEAF.left + BORDER, w - LEAF.right - BORDER] };
+  return { pic, x: 0, y: feet - high * 0.83, w, h: high, top: w < 1000 ? BORDER * 0.42 : LEAF.top + BORDER, sides: w < 1000 ? [150 + BORDER * 0.42, w - 8 - BORDER * 0.42] : [LEAF.left + BORDER, w - LEAF.right - BORDER], under: w < 1000 ? 2 : LEAF.under };
 }
 
 /** On a leaf a blow goes out over the border, and over the head of the page too: how much of the page above its rect the stage has. */
@@ -155,7 +155,9 @@ function Stage(props: StageProps) {
       const p = latest.current;
       company.still = levelOf(p.motion()) === "off";
       company.gilt = fieldOf(p.scene.backdrop) === "gold";
-      company.sides = groundAt(p.scene.backdrop, p.scene.rect.w, 0).sides;
+      const on = groundAt(p.scene.backdrop, p.scene.rect.w, 0);
+      company.sides = on.sides;
+      company.under = on.under;
       const playing = replay.progress() !== null;
       company.place(p.scene, time.now(), playing);
       if (!company.won) alone.set(false);

@@ -24,7 +24,15 @@ export type Burst = {
   readonly pale?: boolean;
   /** It stays where it fell. */
   readonly lies?: boolean;
+  /** What it comes to rest in: the picture, from side to side, down to its foot, and how much of the ground over that is lain on. */
+  readonly room?: Room;
+  /** Whom it was struck off, when it is swept away, and how many pieces of it are left lying then. */
+  readonly whose?: string; readonly swept?: number; readonly keeps?: number | undefined;
 };
+
+export type Room = { readonly left: number; readonly right: number; readonly foot: number; readonly deep: number };
+/** How long it takes to sweep the ground, ms. */
+export const SWEEPS_MS = 340;
 
 /** An ink: red, green, blue and how solid, 0 to 1. */
 export type Ink = readonly [number, number, number, number];
@@ -98,6 +106,16 @@ function thrown(x: number, y: number, vx: number, vy: number, floor: number, spi
   return { x: x1 + vx * 0.4 * w, y: floor - v2 * w + 0.5 * g * w * w, turn: spin * t1 + spin * 0.5 * w, down: u >= t1 + t2 };
 }
 
+/** Where a piece so large lies, down the page. */
+const lain = (b: Burst, size: number, k: number): number => (b.room === undefined ? (b.floor ?? b.y) - 12 + 34 * k : b.room.foot - size * 0.4 - b.room.deep * k);
+/** How fast it goes across, so that it comes to rest within the picture: one that would be out of it is thrown back from the side. */
+function kept(room: Room | undefined, x: number, y: number, vx: number, vy: number, floor: number, pad: number): number {
+  if (room === undefined) return vx;
+  const g = 0.0031, t1 = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * Math.max(0, floor - y)))) / g, t = t1 + 0.4 * ((2 * (g * t1 - vy) * 0.3) / g), to = x + vx * t, lo = room.left + pad, hi = room.right - pad;
+  const ends = to < lo ? Math.min(hi, lo + (lo - to) * 0.45) : to > hi ? Math.max(lo, hi - (to - hi) * 0.45) : to;
+  return ends === to || t <= 0 ? vx : (ends - x) / t;
+}
+
 /** The white a new shell's blue is let down with. */
 const LET_DOWN: Ink = [0.7, 0.8, 0.92, 0.66];
 /** A piece cut out of a picture (`<name>#0`: the first of what turns on a pin). What the book has no picture of is not there: it is never a blank in its shape. */
@@ -143,14 +161,17 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       if (spots === undefined || pic === undefined) return true;
       for (let i = 0; i < n; i++) {
         const size = b.size * (b.big === true ? 0.07 + 0.05 * rnd() : 0.028 + 0.05 * rnd() * rnd() + 0.022 * b.force), way = d === 0 || rnd() < 0.34 ? (rnd() < 0.5 ? -1 : 1) : d;
-        const at = thrown(b.x + (rnd() - 0.5) * b.size * 0.16, b.y + (rnd() - 0.5) * b.size * 0.3, way * (0.08 + 0.55 * rnd()) * (0.5 + b.force), (0.25 + 0.75 * rnd()) * (0.5 + b.force * 0.7), floor - 12 + 34 * rnd(), (rnd() - 0.5) * 0.03, u);
+        const x0 = b.x + (rnd() - 0.5) * b.size * 0.16, y0 = b.y + (rnd() - 0.5) * b.size * 0.3, vx = way * (0.08 + 0.55 * rnd()) * (0.5 + b.force), vy = (0.25 + 0.75 * rnd()) * (0.5 + b.force * 0.7), land = lain(b, size, rnd());
+        const at = thrown(x0, y0, kept(b.room, x0, y0, vx, vy, land, size), vy, land, (rnd() - 0.5) * 0.03, u);
+        const off = b.swept === undefined || i < (b.keeps ?? 0) ? 0 : ease.in(part(t, b.swept + 110 * ((i * 0.618) % 1), b.swept + SWEEPS_MS));
         const [cu, cv, whole] = spots[Math.floor(rnd() * spots.length)]!, sides = 4 + Math.floor(rnd() * 2), narrow = 0.34 + 0.6 * rnd(), flat = at.down ? 0.42 : 0.55 + 0.45 * Math.abs(Math.cos(at.turn * 1.7)), p: number[] = [], q: number[] = [];
         for (let j = 0; j < sides; j++) {
-          const a = (j / sides) * Math.PI * 2, r = 0.6 + 0.62 * rnd(), cx = Math.cos(a) * r * 1.15, cy = Math.sin(a) * r * narrow;
+          const a = (j / sides) * Math.PI * 2, r = 0.6 + 0.62 * rnd(), cx = Math.cos(a) * r * 1.15, cy = Math.sin(a) * r * narrow, z = size * (1 - off);
           const X = cx * Math.cos(at.turn) - cy * Math.sin(at.turn), Y = cx * Math.sin(at.turn) + cy * Math.cos(at.turn);
-          p.push(at.x + X * size, at.y + Y * size * flat);
+          p.push(at.x + X * z, at.y + Y * z * flat);
           q.push(cu + (cx / 1.4) * whole, cv + (((cy / 1.4) * whole) * pic.w) / pic.h);
         }
+        if (off >= 1) continue;
         // Its own contour goes round it, as round all there is in the book: a chip of brown before a brown beast is seen.
         out.poly(p.map((v, j) => { const m = j % 2 === 0 ? at.x : at.y, far = v - m; return m + far + Math.sign(far) * Math.min(1.7, size * 0.16); }), INK);
         cut(out, of, p, q, at.down ? 0.92 : 1.12);
@@ -199,7 +220,7 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
         y = b.y + (go.y - b.y) * f - 90 * 4 * f * (1 - f);
         turn = d * u * 0.034;
       } else {
-        const at = go === undefined ? thrown(b.x, b.y, d * 0.16, 0.5, floor - 8, d * 0.011, u) : thrown(go.x, go.y, -d * 0.2, 0.42, floor - 8, -d * 0.012, u - go.ms);
+        const at = go === undefined ? thrown(b.x, b.y, kept(b.room, b.x, b.y, d * 0.16, 0.5, floor - 8, b.size * 0.16), 0.5, floor - 8, d * 0.011, u) : thrown(go.x, go.y, -d * 0.2, 0.42, floor - 8, -d * 0.012, u - go.ms);
         x = at.x; y = at.y; down = at.down;
         turn = down ? Math.round(at.turn / Math.PI) * Math.PI + 0.12 : at.turn;
       }
@@ -247,7 +268,7 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       const n = Math.round(2 + 18 * b.force);
       for (let i = 0; i < n; i++) {
         const vx = (d * 0.25 + (rnd() - 0.5) * 0.9) * (0.4 + b.force), vy = 0.15 + 0.85 * rnd() * b.force, sx = b.x + (rnd() - 0.5) * b.size * 0.4, sy = b.y + (rnd() - 0.5) * b.size * 0.6, r = 2.2 + 4.2 * rnd() * rnd();
-        const land = floor - 8 + 30 * rnd(), g = 0.0031, tl = (vy + Math.sqrt(vy * vy + 2 * g * Math.max(0, land - sy))) / g;
+        const land = lain(b, r, rnd()), g = 0.0031, tl = (vy + Math.sqrt(vy * vy + 2 * g * Math.max(0, land - sy))) / g;
         if (u < tl) {
           const v = vy - g * u, x = sx + vx * u, y = sy - vy * u + 0.5 * g * u * u, l = Math.hypot(vx, v) || 1, e = r * (1.6 + 2.2 * l);
           blade(out, WET, x - (vx / l) * e, y + (v / l) * e, x + (vx / l) * r, y - (v / l) * r, r * 1.5, 0.72);
@@ -278,10 +299,10 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
     }
     case "litter": {
       // Off the ground where the blow is felt, and down again: a leaf turns over as it comes, a crumb drops.
-      const g = LITTER[b.ground ?? ""] ?? WOOD, n = Math.round(4 + 20 * b.force);
+      const g = LITTER[b.ground ?? ""] ?? WOOD, n = Math.round(4 + 20 * b.force), small = b.room === undefined ? 1 : clamp(b.room.deep / 26, 0.45, 1);
       let left = false;
       for (let i = 0; i < n; i++) {
-        const ink = g.bits[Math.floor(rnd() * g.bits.length)]!, side = d === 0 || rnd() < 0.3 ? (rnd() < 0.5 ? -1 : 1) : d, x0 = b.x + (rnd() - 0.5) * b.size * 0.5, land = floor - 10 + 34 * rnd(), size = (g.leaf ? 7 + 8 * rnd() : 2.5 + 5 * rnd()) * (0.7 + 0.4 * b.force), v = u - 60 * rnd(), spin = rnd() * 6.3, turns = 0.005 + 0.01 * rnd();
+        const ink = g.bits[Math.floor(rnd() * g.bits.length)]!, side = d === 0 || rnd() < 0.3 ? (rnd() < 0.5 ? -1 : 1) : d, x0 = b.x + (rnd() - 0.5) * b.size * 0.5, low = rnd(), size = (g.leaf ? 7 + 8 * rnd() : 2.5 + 5 * rnd()) * (0.7 + 0.4 * b.force) * small, land = lain(b, size, low), v = u - 60 * rnd(), spin = rnd() * 6.3, turns = 0.005 + 0.01 * rnd();
         if (v < 0) { left = true; continue; }
         if (!g.leaf) {
           const at = thrown(x0, land - 4, side * (0.04 + 0.4 * rnd()) * (0.4 + b.force), (0.25 + 0.7 * rnd()) * (0.4 + b.force), land, 0.01, v);

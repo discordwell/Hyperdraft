@@ -365,7 +365,7 @@ type Tex = { readonly t: WebGLTexture; ready: boolean };
 const BIT_FLOATS = 8;
 const BITS_MOST = 6000;
 
-export type Ground = { readonly pic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** Where the picture begins under its border. */ readonly top: number; /** And where it begins and ends across the page. */ readonly sides: readonly [number, number] };
+export type Ground = { readonly pic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** Where the picture begins under its border. */ readonly top: number; /** And where it begins and ends across the page. */ readonly sides: readonly [number, number]; };
 export type Painter = {
   /** The page's size in design px, and the buffer's pixels for each of them; of a leaf besides how much of it is above the stage, and its first ruled line under the miniature. */
   size(w: number, h: number, per: number, head?: number, ruled?: number): void;
