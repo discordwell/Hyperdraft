@@ -259,7 +259,7 @@ export class Sculpt {
   }
 
   /** A membrane: a surface over (u, v) in 0..1; `edge` says how torn or how thick it is there. */
-  sheet(nu: number, nv: number, at: (u: number, v: number) => V3, o: Opt & { free?: (u: number, v: number) => number; fade?: (u: number, v: number) => number; /** how much of the light outside gets to it */ light?: number } = {}): void {
+  sheet(nu: number, nv: number, at: (u: number, v: number) => V3, o: Opt & { free?: (u: number, v: number) => number; fade?: (u: number, v: number) => number; /** how much of the light outside gets to it */ light?: number; /** how far each place is from her blood, 0..1, if that is not v */ far?: (u: number, v: number) => number } = {}): void {
     const S = this.sheets, base = S.n, m = STUFF[o.is ?? 'wet'];
     const g: V3[] = [];
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) g.push(at(i / nu, j / nv));
@@ -267,7 +267,7 @@ export class Sculpt {
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
       const a = g[id(Math.max(0, i - 1), j)]!, b = g[id(Math.min(nu, i + 1), j)]!, c = g[id(i, Math.max(0, j - 1))]!, d = g[id(i, Math.min(nv, j + 1))]!;
       const nn = unit(cross(sub(b, a), sub(d, c))), p = g[id(i, j)]!, u = i / nu, v = j / nv;
-      S.pos.push(...p); S.nor.push(...nn); S.q.push(u, v, 0); S.mat.push(m[0], m[1], m[2], 0);
+      S.pos.push(...p); S.nor.push(...nn); S.q.push(u, o.far ? o.far(u, v) : v, 0); S.mat.push(m[0], m[1], m[2], 0);
       S.bake.push(o.fade ? o.fade(u, v) : 1, o.light ?? 1, 0.5, o.glow ?? 0);
       S.anim.push(o.free ? o.free(u, v) : 0, this.part === 0 ? 0 : 1, 0, this.part);
     }

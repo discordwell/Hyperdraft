@@ -1,5 +1,5 @@
-// What stands about the ships: their names, what they scrape off her, and the three that are no ship and have no
-// painting. The cable is hauled in length by length; the last ship is as long as she is, with one lit window that moves.
+// What stands about the ships: their names, what they burn off her, and the three that are no ship and have no
+// painting. The cable is hauled in length by length; the last ship is as long as she is, with one warm cell that moves.
 
 import type { Spot } from "./arms-types.ts";
 import { C, fold, font, write } from "./ink.ts";
@@ -16,7 +16,7 @@ export const moved = (f: Foe): boolean => f.rib !== null && f.kind !== "everythi
 
 export const lit = (f: Foe): boolean => f.acts.some((a) => a.t === "shot" && (a.in ?? 0) <= 0);
 export const next = (f: Foe): boolean => !lit(f) && f.acts.some((a) => a.t === "load" || a.t === "shot");
-/** What a ship scrapes off her each turn, whoever holds it. */
+/** What the heat of a ship takes off her each turn, whoever holds it. */
 export const grazes = (f: Foe): number => f.acts.reduce((n, a) => n + (a.t === "graze" ? (a.n ?? 0) : 0), 0);
 /** How near a ship on a cable has been brought: 0 as far off as it began, 1 there is no cable. */
 export const near = (v: Fight): number => { const c = v.foes.find((f) => f.kind === "cable"); return c === undefined ? 1 : 1 - c.hull / Math.max(1, c.max); };
@@ -84,15 +84,15 @@ function port(g: CanvasRenderingContext2D, f: Foe, e: Eye, painted: boolean): vo
 }
 
 /** What is written at a ship besides its number: who it is, and the little it takes from her whatever she does. */
-/** `by`: who has just called it. `n`: what it scrapes off her this turn, in a word: a drop with "−2" at a ship was read as what the ship loses (player two, 2026-12-22). */
+/** `by`: who has just called it. `n`: what it burns off her this turn, in a word: a drop with "−2" at a ship was read as what the ship loses (player two, 2026-12-22). */
 export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: string | null, held: boolean, n: number, phone: boolean, e: Eye, far: string | null = null): void {
   const { z } = e, p = e.p(f.id), r = e.r(f.id);
-  if (n > 0) { const m = e.mark(f); write(t, `scrapes ${n}`, m.x + 10 * z, m.y + 37 * z, phone ? 11 : 17 * z, "#ff9384", "center", "sans", 700); }
+  if (n > 0) { const m = e.mark(f); write(t, `burns ${n}`, m.x + 10 * z, m.y + 37 * z, phone ? 11 : 17 * z, "#ff9384", "center", "sans", 700); }
   // No hand gets there: said under its name, on a phone in the place of the name, and where something with a number lies there at the top of its ring (asked for so by the lead, 2026-12-22).
   if (far !== null && f.kind !== "station") { const size = phone ? 11 : 15 * z, top = name === ""; write(t, phone ? far.replace(/ (gets there|this turn)$/, "") : far, p.x, top ? Math.max(phone ? 43 : 76 * z, p.y - r - 15 * z) : p.y + r + (phone ? 14 : by === null ? 51 * z : 71 * z), size, "#aebccb", "center", "sans", 400); }
   // On a phone only what is no ship says what it is; a hand has the room under a ship it holds.
   if (held || (phone && !DRAWN.has(f.kind))) return;
-  const says = f.kind === "station" ? (lit(f) ? `${name}, lit` : next(f) ? `${name}, lit next` : name) : name;
+  const says = f.kind === "station" ? (lit(f) ? `${name}, warm` : next(f) ? `${name}, warm next` : name) : name;
   const y = p.y + (f.kind === "everythingInItsPlace" ? 96 * z : r + 31 * z), px = phone ? 11 : 16 * z;
   if (name === "") return;
   // The hook and her fin are below it. A hand of 8 was put on it, and it went from 6 to 5: how much a hand does is said (player four, 2026-12-22).

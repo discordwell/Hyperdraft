@@ -1,26 +1,27 @@
-// Pictures by id: `../art/<folder>/<id>.webp`, the folders `part`, `person` (what they grow on her), `arm` and `ship`, all
+// Pictures by id: `../art/<folder>/<id>.webp`, the folders `part`, `arm` and `ship`, all
 // made from the ship herself (`node ship/bake.mjs`), and `foe`, painted (`ship-painted/`); and `client/art/<folder>/<id>.webp`,
-// painted too: `face`, `log` and `sky` (`node client/art/bring.mjs <folder of paintings>` makes the files). A foe or a face
-// without one is drawn by `marks.tsx`.
+// painted too: `face`, `whole` (somebody from head to foot), `organ` (a part), `log` and `sky` (`node client/art/bring.mjs
+// <folder of paintings>` makes the files). A painted part stands for all of `part/<id>`, both its ways too.
 
 import { useEffect, useState } from "react";
 import type { CardOffer } from "../rules/types.ts";
 import type { Part, Ship } from "./ship.ts";
 
 const FILES = {
-  ...import.meta.glob<string>(["../art/{part,person,arm,ship,foe}/*.webp", "!../art/foe/*.relief.webp", "!../art/foe/stand-*"], { eager: true, query: "?url", import: "default" }),
+  ...import.meta.glob<string>(["../art/{part,arm,ship,foe}/*.webp", "!../art/foe/*.relief.webp", "!../art/foe/stand-*"], { eager: true, query: "?url", import: "default" }),
   ...import.meta.glob<string>("./art/*/*.webp", { eager: true, query: "?url", import: "default" }),
 };
 const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(FILES).map(([file, url]) => [file.slice(file.indexOf("/art/") + "/art/".length, -".webp".length), url]));
+const organ = (slot: string): string | undefined => (slot.startsWith("part/") ? PAINTED[`organ/${slot.slice(5).split("-")[0]}`] : undefined);
 /** The address of a picture, as `foe/picket`; null when it is not there. */
-export const painted = (slot: string): string | null => PAINTED[slot] ?? null;
+export const painted = (slot: string): string | null => organ(slot) ?? PAINTED[slot] ?? null;
 
 /**
  * Fetches the pictures no page has asked for yet, a few at a time and behind everything else: what is met first comes
  * first, so the ways a part can grow come last.
  */
 export function fetchAhead(): void {
-  const order = (slot: string): number => (/^(part|person|arm)\/[^-]*$/.test(slot) ? 0 : slot.startsWith("part/") ? 2 : 1);
+  const order = (slot: string): number => (/^(part|organ|whole|arm)\/[^-]*$/.test(slot) ? 0 : slot.startsWith("part/") ? 2 : 1);
   const left = Object.keys(PAINTED).sort((a, b) => order(a) - order(b));
   const next = (): void => {
     const slot = left.shift();
@@ -69,5 +70,8 @@ export function useWhole(name: string, parts: () => Part[], w: number, h: number
   }, [key]);
   return url;
 }
-/** A part's picture, grown the way the card is where it has a way. Null for what is only words. */
-export const partPicture = ({ id, way }: Pick<CardOffer, "id" | "way">): string | null => (way === null ? null : painted(`part/${id}-${way}`)) ?? painted(`part/${id}`);
+/** A part's picture. `ground`: it has a ground of its own, as those made before the painted ones do. Null for what is only words. */
+export function partPicture({ id, way }: Pick<CardOffer, "id" | "way">): { readonly url: string; readonly ground: boolean } | null {
+  const url = (way === null ? null : painted(`part/${id}-${way}`)) ?? painted(`part/${id}`);
+  return url === null ? null : { url, ground: organ(`part/${id}`) === undefined };
+}

@@ -1,15 +1,12 @@
-// The small drawings: hands, containers, lamps, the marks of a chart, the Orders' ships in outline, and faces.
+// The small drawings: hands, containers, the marks of rules and stops, the Orders' ships in outline, and people.
 
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { StopKind } from "../rules/types.ts";
-import { hullPicture } from "../ship-painted/hulls.ts";
-import type { Pt } from "./shapes.ts";
-import { dealt, smooth } from "./shapes.ts";
 import { painted } from "./art.ts";
 import { nameOf } from "./engine.ts";
+import { HEADS } from "./heads.ts";
 import { boxPaint } from "./racks.ts";
-import { ink } from "./theme.ts";
 
 const HAND = <><path d="M13.4 25V12.2M20.4 24V7.4M27.4 24V8.4M34 26V13.6" fill="none" stroke="currentColor" strokeWidth={5.4} strokeLinecap="round" /><path d="M11.4 31.5C8.2 28.4 5.6 25.8 3.6 24.6" fill="none" stroke="currentColor" strokeWidth={5.2} strokeLinecap="round" /><path d="M10.7 23.5H36.7V32C36.7 40.5 31.6 45.4 24 45.4S10.7 40.5 10.7 32Z" fill="currentColor" /></>;
 
@@ -38,14 +35,17 @@ export function Box({ i, racks, size = 20, gone = false }: { readonly i: number;
 const S = { fill: "none", stroke: "currentColor", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const MARKS = {
   blood: <path d="M24 4C31 15 38 22 38 31A14 14 0 0 1 10 31C10 22 17 15 24 4Z" fill="currentColor" />,
-  lamp: <><circle cx={24} cy={24} r={9} fill="currentColor" /><path d="M24 4V9M24 39V44M4 24H9M39 24H44M10 10L13.4 13.4M34.6 34.6L38 38M38 10L34.6 13.4M13.4 34.6L10 38" {...S} /></>,
-  day: <><path d="M5 33H43M11 40H37" {...S} /><path d="M12 33A12 12 0 0 1 36 33Z" fill="currentColor" /><path d="M24 9V14M8 16L11.5 19.5M40 16L36.5 19.5" {...S} /></>,
-  gate: <><path d="M24 6V12M24 12L33 35H15Z" {...S} /><path d="M9 38C14 34 18 42 24 38S34 34 39 38" {...S} /><circle cx={24} cy={6} r={3} fill="currentColor" /></>,
-  port: <><circle cx={24} cy={9} r={4.4} {...S} /><path d="M24 13.4V42M14 20H34M8 28C9 37 16 42 24 42S39 37 40 28M8 28L4.6 33.4M8 28L13 32M40 28L43.4 33.4M40 28L35 32" {...S} /></>,
-  quiet: <path d="M6 30C10 26 14 26 18 30S26 34 30 30S38 26 42 30M11 38C14 35 17 35 20 38S27 41 30 38S35 35 38 38M27 8A9.4 9.4 0 1 0 36 19A7.6 7.6 0 0 1 27 8Z" {...S} />,
-  lifeboat: <><path d="M5 27H43C41 35 36 39 30 39H18C12 39 7 35 5 27Z" fill="currentColor" /><circle cx={15} cy={20} r={3.8} fill="currentColor" /><circle cx={24} cy={17.4} r={4.2} fill="currentColor" /><circle cx={33} cy={20} r={3.8} fill="currentColor" /></>,
-  graveyard: <path d="M4 38C16 42 32 42 44 36M10 39C8 28 10 18 17 11M18 40.6C16 30 18 20 24 13M26 40.4C25 32 27 24 32 18M34 39C34 33 35 28 39 24" {...S} />,
-  signal: <><path d="M10 4V45" {...S} /><path d="M12 5L40 7L33 12L40 17L12 19Z" fill="currentColor" /><path d="M12 21L36 22.4V33.6L12 35Z" {...S} strokeWidth={2.2} /><path d="M12 28.2L36 28" {...S} strokeWidth={4.4} strokeLinecap="butt" /><path d="M12 37L29 40.4L12 43.8Z" fill="currentColor" /></>,
+  lamp: <><path d="M8 8H15V15H8ZM20.5 8H27.5V15H20.5ZM33 20.5H40V27.5H33ZM8 20.5H15V27.5H8ZM20.5 20.5H27.5V27.5H20.5ZM20.5 33H27.5V40H20.5ZM33 33H40V40H33Z" fill="currentColor" /><path d="M33 8H40V15H33ZM8 33H15V40H8Z" fill="currentColor" fillOpacity={0.28} /></>,
+  day: <><circle cx={24} cy={24} r={17} {...S} /><path d="M24 7A17 17 0 0 1 24 41A24 24 0 0 0 24 7Z" fill="currentColor" stroke="currentColor" strokeWidth={2.6} strokeLinejoin="round" /></>,
+  gate: <path d="M9 5V43M39 5V43M9 24H17M39 24H31" {...S} strokeWidth={4.4} strokeLinecap="butt" />,
+  port: <><path d="M18 6H7V42H18M30 6H41V42H30" {...S} strokeWidth={4.4} strokeLinecap="butt" strokeLinejoin="miter" /><path d="M17 17H31V31H17Z" fill="currentColor" /></>,
+  quiet: <circle cx={24} cy={24} r={17} fill="none" stroke="currentColor" strokeWidth={4.2} strokeDasharray="7.6 5.75" />,
+  lifeboat: <path d="M24 29V13M12.6 34L5.4 23.6M35.4 34L42.6 23.6" {...S} strokeWidth={8.8} />,
+  graveyard: <path d="M21 6L5 23L13 32L18 25L14 19L23 11ZM28 9L43 26L26 44L20 37L29 28L25 20Z" {...S} strokeWidth={3.4} strokeLinejoin="miter" />,
+  signal: <path d="M2 36H13L16 29L19 36H21L26 4L31 36H35L38 30L41 36H46" {...S} strokeWidth={3.6} />,
+  fight: <path d="M24 4L42 24L24 44L6 24Z" fill="currentColor" />,
+  hard: <><path d="M24 4.5L43.5 24L24 43.5L4.5 24Z" {...S} strokeWidth={5} strokeLinejoin="miter" /><path d="M17.5 11.5V36.5M30.5 11.5V36.5" {...S} strokeWidth={4.4} strokeLinecap="butt" /></>,
+  boss: <><path d="M4 9V39M44 9V39M4 24H44" {...S} strokeWidth={4.6} strokeLinecap="butt" /><path d="M24 9L38 24L24 39L10 24Z" fill="currentColor" /></>,
   undo: <path d="M17 9L7 18L17 27M8 18H28A12 12 0 0 1 28 42H20" {...S} strokeWidth={4} />,
   go: <path d="M8 24H38M27 12L39 24L27 36" {...S} strokeWidth={4} />,
   close: <path d="M12 12L36 36M36 12L12 36" {...S} strokeWidth={4} />,
@@ -54,108 +54,46 @@ const MARKS = {
   settings: <path d="M8 14H40M8 24H40M8 34H40M17 9V19M31 19V29M20 29V39" {...S} strokeWidth={3.6} />,
   her: <><path d="M3 25C12 14 32 13 45 23C34 34 13 35 3 25Z" fill="currentColor" /><path d="M14 17V9M23 15.5V6M32 17V11M18 32V39M28 32V37" {...S} strokeWidth={3} /></>,
   lock: <><rect x={11} y={21} width={26} height={20} fill="currentColor" /><path d="M16 21V15A8 8 0 0 1 32 15V21" {...S} strokeWidth={3.6} /></>,
-  own: <path d="M24 43V24M24 30C14 30 9 24 9 15C19 15 24 20 24 30ZM24 24C24 14 30 8 40 7C40 18 34 24 24 24Z" {...S} fill="currentColor" fillOpacity={0.35} />,
-  metal: <path d="M14 6H34L42 14V34L34 42H14L6 34V14ZM24 16V32M16 24H32" {...S} strokeWidth={3.4} />,
-  home: <path d="M6 24L24 8L42 24M12 20V40H36V20M20 40V29H28V40" {...S} strokeWidth={3.2} />,
+  own: <><path d="M25 43A15 15 0 1 1 33.4 16.6A15 15 0 0 1 25 43Z" fill="currentColor" fillOpacity={0.3} stroke="currentColor" strokeWidth={3} /><circle cx={35.5} cy={12.5} r={8.5} fill="currentColor" /><circle cx={21.5} cy={29} r={4.6} fill="currentColor" /></>,
+  metal: <><path d="M24 3L37 14L33 38L24 45L13 36L11 14Z" fill="currentColor" fillOpacity={0.3} stroke="currentColor" strokeWidth={3} strokeLinejoin="round" /><path d="M24 3L20 18L24 45M20 18L11 14M20 18L37 14" {...S} strokeWidth={2.4} /></>,
+  home: <><path d="M33 10.5A17 17 0 1 0 33 37.5" {...S} strokeWidth={3.2} /><path d="M18 24H43M35 15.5L43.5 24L35 32.5" {...S} strokeWidth={3.6} /></>,
 } as const satisfies Record<string, ReactNode>;
 export type MarkName = keyof typeof MARKS;
 
 export const Mark = ({ name, size = 20 }: { readonly name: MarkName; readonly size?: number }) => <svg className="hf-mark" viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">{MARKS[name]}</svg>;
-/** The mark of a kind of stop; a fight has the ships that stand there instead. */
-export const STOP_MARK: Readonly<Record<Exclude<StopKind, "fight" | "hard" | "boss">, MarkName>> = { gate: "gate", port: "port", quiet: "quiet", lifeboat: "lifeboat", graveyard: "graveyard", signal: "signal" };
-
-// ---------------------------------------------------------------------------
-// The Orders' ships as a lookout's card shows them: the outline alone, black, from the side, bow to the left.
-
-export function hull(id: string): string {
-  const r = dealt(`foe/${id}`);
-  const long = 74 + r() * 24;
-  const x0 = (100 - long) / 2;
-  const deck = 27 + r() * 2;
-  const keel = deck + 5 + r() * 3.4;
-  const rake = 5 + r() * 9;
-  const out: Pt[] = [[x0, deck], [x0 + rake * (0.4 + r() * 0.8), keel], [x0 + long - 3 - r() * 5, keel], [x0 + long, deck]];
-  // Along the deck from the stern: turrets with their barrels, houses, a tower, masts.
-  let x = x0 + long;
-  const many = 4 + Math.floor(r() * 4);
-  const tower = Math.floor(many * (0.35 + r() * 0.3));
-  const wide = long / (many + 0.6);
-  for (let i = 0; i < many; i++) {
-    const w = wide * (0.5 + r() * 0.28);
-    const a = x - wide * 0.25;
-    x -= wide;
-    const what = i === tower ? "tower" : r() < 0.45 ? "gun" : r() < 0.6 ? "house" : "mast";
-    if (what === "gun") {
-      const h = 3 + r() * 1.6;
-      const up = r() * 3;
-      out.push([a, deck], [a - 0.8, deck - h], [a - w * 0.55, deck - h], [a - w * 0.6, deck - h * 0.72], [a - w * 1.35, deck - h * 0.72 - up], [a - w * 1.35, deck - h * 0.72 - up + 0.9], [a - w * 0.6, deck - h * 0.35], [a - w * 0.6, deck]);
-    } else if (what === "house") {
-      const h = 3.5 + r() * 4;
-      out.push([a, deck], [a, deck - h * 0.6], [a - w * 0.3, deck - h * 0.6], [a - w * 0.3, deck - h], [a - w, deck - h], [a - w * 1.08, deck]);
-    } else if (what === "mast") {
-      const h = 9 + r() * 8;
-      out.push([a, deck], [a - w * 0.3, deck - 2], [a - w * 0.42, deck - h * 0.7], [a - w * 0.2, deck - h * 0.7], [a - w * 0.2, deck - h * 0.76], [a - w * 0.44, deck - h * 0.76], [a - w * 0.46, deck - h], [a - w * 0.52, deck - h], [a - w * 0.62, deck - 2], [a - w * 0.8, deck]);
-    } else {
-      const h = 13 + r() * 9;
-      out.push([a, deck], [a - w * 0.04, deck - h * 0.42], [a - w * 0.3, deck - h * 0.42], [a - w * 0.34, deck - h * 0.72], [a - w * 0.18, deck - h * 0.72], [a - w * 0.18, deck - h * 0.79], [a - w * 0.42, deck - h * 0.79], [a - w * 0.5, deck - h], [a - w * 0.58, deck - h], [a - w * 0.66, deck - h * 0.79], [a - w * 1.02, deck - h * 0.79], [a - w * 1.02, deck - h * 0.66], [a - w * 0.86, deck - h * 0.62], [a - w * 0.98, deck - h * 0.24], [a - w * 1.2, deck - h * 0.24], [a - w * 1.26, deck]);
-    }
-  }
-  return `M${out.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L")}Z`;
-}
-/** A ship as a lookout sees her against the light: her outline and no more, of the painted one where there is one. */
-export const FoeShape = ({ id, w = 90 }: { readonly id: string; readonly w?: number }) => {
-  const d = useMemo(() => hull(id), [id]);
-  const url = painted(`foe/${id}`);
-  if (url !== null) return <span className="hf-foe hf-foe-shape" style={{ width: w, height: w * 0.56, maskImage: `url("${url}")` }} />;
-  return <svg className="hf-foe" viewBox="0 0 100 38" width={w} height={w * 0.38} aria-hidden="true"><path d={d} fill="currentColor" /></svg>;
-};
-/** The same from near by, painted. */
-export const FoePicture = ({ id, w }: { readonly id: string; readonly w: number }) => {
-  const url = painted(`foe/${id}`);
-  return url === null ? <FoeShape id={id} w={w} /> : <img className="hf-foe" src={url} alt="" style={{ width: w, height: w * 0.7, objectFit: "contain" }} />;
-};
-const broken = new Map<string, Promise<string>>();
-/** What is left of her: the piece that was in the hands when the fight ended, `n` the wreck's number there. */
-export function WreckShape({ id, n, w, h }: { readonly id: string; readonly n: number; readonly w: number; readonly h: number }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    const key = `${id}:${n}`;
-    const it = broken.get(key) ?? hullPicture({ kind: id, id: `f${n}`, wreck: true, hurt: 1 }, w * 2, h * 2);
-    broken.set(key, it);
-    it.then((u) => live && setUrl(u), () => undefined);
-    return () => { live = false; };
-  }, [id, n]);
-  return <span className="hf-foe" style={{ display: "block", width: w, height: h, ...(url === null ? {} : { background: `url("${url}") center / contain no-repeat` }) }} />;
-}
-
-// ---------------------------------------------------------------------------
-// Faces: old identity photographs. Of somebody who has no picture there is the back of one, with their name in pencil.
-
 /**
- * Where the head is in a photograph and how much of its width it takes: the middle from the left and from the top, each
- * as a share of its side. One that is not named here is a plain passport picture.
+ * The mark of a kind of stop, as a plot has them, each another shape: theirs are diamonds, whole where they fight, hollow
+ * and barred where they hold somebody, broken where they are wrecks; a dock is two arms round a berth, the drift a ring that
+ * is hardly there, pods are three, a signal is a spike out of the noise, and the way in two posts with a gap. The way out
+ * has a bar and a ship across it.
  */
-const HEAD: Readonly<Record<string, readonly [x: number, y: number, wide: number]>> = {
-  abernathys: [0.6, 0.58, 0.8], agnieszka: [0.52, 0.32, 0.64], bashir: [0.5, 0.25, 0.62], colin: [0.57, 0.36, 0.66], esperanza: [0.49, 0.19, 0.46], fatoumata: [0.5, 0.41, 0.44],
-  keepDry: [0.49, 0.2, 0.36], lucian: [0.52, 0.28, 0.6], luis: [0.505, 0.31, 0.62], lunt: [0.54, 0.37, 0.74], ngaire: [0.51, 0.2, 0.46], pim: [0.535, 0.145, 0.38],
-  bernadette: [0.34, 0.13, 0.42], obuya: [0.43, 0.22, 0.52], usher: [0.48, 0.1, 0.34], wilf: [0.5, 0.2, 0.44], maud: [0.5, 0.14, 0.38], petty: [0.49, 0.27, 0.62], sunny: [0.49, 0.3, 0.7],
-  junho: [0.5, 0.74, 0.44], wiebke: [0.485, 0.19, 0.5], norm: [0.48, 0.35, 0.8], adeyemi: [0.42, 0.23, 0.5], ifeoma: [0.47, 0.23, 0.54], provost: [0.49, 0.22, 0.52],
-  doreen: [0.52, 0.28, 0.72], nasrin: [0.5, 0.15, 0.44],
-  sixtieth: [0.5, 0.2, 0.5], szabo: [0.49, 0.18, 0.46], tam: [0.52, 0.39, 0.82], ulla: [0.5, 0.29, 0.6], warden: [0.48, 0.21, 0.5],
-};
+export const STOP_MARK: Readonly<Record<StopKind, MarkName>> = { gate: "gate", fight: "fight", hard: "hard", port: "port", quiet: "quiet", lifeboat: "lifeboat", graveyard: "graveyard", signal: "signal", boss: "boss" };
+
+// ---------------------------------------------------------------------------
+// People: the whole of them, or small, their face cut out of it. Whoever is not painted yet is a dark pod with the name on it
+// (asked for by the lead, 2026-12-23).
+
 /** Somebody's face, small. */
 export function Face({ id, size }: { readonly id: string; readonly size: number }) {
-  const url = painted(`face/${id}`);
-  if (url === null) return <span className="hf-photo hf-photo-back" style={{ width: size, height: size, fontSize: size < 120 ? size * 0.5 : size * 0.13 }}><b>{size < 120 ? nameOf(id).replace(/^The /, "").charAt(0) : nameOf(id)}</b></span>;
-  const [x, y, wide] = HEAD[id] ?? [0.5, 0.3, 0.66];
-  const [w, h] = [size / wide, (size / wide) * 1.25];
-  const from = (at: number, all: number): number => -Math.max(0, Math.min(all - size, at * all - size / 2));
-  return <span className="hf-photo" style={{ width: size, height: size, backgroundImage: `url("${url}")`, backgroundSize: `${w}px ${h}px`, backgroundPosition: `${from(x, w)}px ${from(y, h)}px` }} />;
+  const url = painted(`whole/${id}`), head = HEADS[id];
+  const style = { width: size, height: size };
+  if (url === null || head === undefined) return <span className="hf-photo hf-photo-back" style={{ ...style, fontSize: size * 0.46 }}><b>{nameOf(id).replace(/^The /, "").charAt(0)}</b></span>;
+  const [x, y, wide] = head, w = size / wide;
+  return <span className="hf-photo" style={style}><img src={url} alt="" style={{ position: "absolute", maxWidth: "none", width: w, left: size / 2 - x * w, top: size / 2 - y * w }} /></span>;
 }
-/** The whole photograph, out of their papers. */
-export function Portrait({ id, w }: { readonly id: string; readonly w: number }) {
-  const url = painted(`face/${id}`);
-  const size = { width: w, height: w * 1.25 };
-  return url === null ? <span className="hf-portrait hf-photo-back" style={{ ...size, fontSize: w * 0.1 }}><b>{nameOf(id)}</b></span> : <span className="hf-portrait" style={{ ...size, backgroundImage: `url("${url}")` }} />;
+/** The pod somebody lies in, shut and dark. */
+const Pod = ({ id, w, h }: { readonly id: string; readonly w: number | string; readonly h: number | string }) => (
+  <svg className="hf-pod" viewBox="0 0 220 300" style={{ width: w, height: h }} aria-hidden="true">
+    <defs><linearGradient id="hf-pod-hull" x1="0.1" x2="0.95" y1="0.05" y2="0.4"><stop offset="0" stopColor="#c3ccd3" /><stop offset="0.05" stopColor="#77838e" /><stop offset="0.24" stopColor="#333c45" /><stop offset="0.6" stopColor="#141a20" /><stop offset="1" stopColor="#0a0d12" /></linearGradient></defs>
+    <path d="M110 6C148 6 166 40 171 92L184 226C186 262 158 292 110 294C62 292 34 262 36 226L49 92C54 40 72 6 110 6Z" fill="url(#hf-pod-hull)" />
+    <path d="M47 112H173M39 200H181M110 6V52M74 294V262M146 294V262M58 262H162" fill="none" stroke="#05070a" strokeWidth={2.4} /><path d="M47 114.4H173M39 202.4H181" fill="none" stroke="#ece5d8" strokeOpacity={0.12} strokeWidth={1} />
+    <rect x={82} y={62} width={56} height={34} rx={15} fill="#040609" stroke="#6b7680" strokeOpacity={0.6} strokeWidth={2} /><path d="M88 84C90 70 98 66 108 66" fill="none" stroke="#a9c9d6" strokeOpacity={0.35} strokeWidth={2} />
+    <circle cx={66} cy={216} r={2.6} fill="var(--game-heat)" />
+    <text x={110} y={163} textAnchor="middle" fill="var(--game-bone)" fillOpacity={0.62} style={{ font: "600 15px var(--font-body)", letterSpacing: ".04em" }}>{nameOf(id)}</text>
+  </svg>
+);
+/** Somebody as large as `w` by `h` lets them be, whole, on whatever they are before. */
+export function Figure({ id, w, h }: { readonly id: string; readonly w: number | string; readonly h: number | string }) {
+  const url = painted(`whole/${id}`);
+  return url === null ? <Pod id={id} w={w} h={h} /> : <img className="hf-figure" src={url} alt="" draggable={false} style={{ width: w, height: h }} />;
 }

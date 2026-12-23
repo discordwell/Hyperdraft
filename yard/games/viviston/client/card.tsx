@@ -1,71 +1,47 @@
-// A part as it is read before it is hers. What she grows is a piece of skin with an organ in it; what she takes is a
-// plate cut off a ship; what she set out with is a paper from the locker. The picture is large, the grip is the one number.
+// A part as it is read before it is hers: its picture large on the sky, its grip, its name, whose it was and what it does.
+// What she grows has a rose edge, what she takes off a wreck a cold one.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { CardOffer, Family } from "../rules/types.ts";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { CardOffer } from "../rules/types.ts";
 import { partPicture } from "./art.ts";
+import { Piece } from "./craft.tsx";
 import type { PartFace } from "./face.ts";
 import { faceOf } from "./face.ts";
 import { aside, letters, lies } from "./fit.ts";
 import { Hand, Mark } from "./marks.tsx";
-import { plated, skinned } from "./shapes.ts";
+import { madeBy, whose } from "./whose.ts";
 
 /** A card's height for its width. */
 export const TALL = 1.42;
 
-const outline = (family: Family, id: string, w: number, h: number): string => (family === "taken" ? plated(id, w, h) : skinned(id, w, h, family === "start" ? 0.55 : 1));
-
-/** A picture on a card: its address, null until it is there, and how much of the card it fills from the left and the top. */
-export type Pic = { readonly url: string | null; readonly w: number; readonly h: number; /** No words stand on the card: it does not fade. */ readonly whole?: boolean };
-/**
- * The outline a card's words stand on, in its family's stuff, and its picture, which runs to the card's own edge and fades
- * where the words begin.
- */
-export function Hide({ family, id, w, h, pic }: { readonly family: Family; readonly id: string; readonly w: number; readonly h: number; readonly pic?: Pic }) {
-  const d = useMemo(() => outline(family, id, w, h), [family, id, w, h]);
-  const key = useId();
-  const aside = pic !== undefined && pic.h >= h;
-  return (
-    <svg className="hf-hide" data-family={family} viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true">
-      <path className="fill" d={d} />
-      {pic !== undefined && (
-        <>
-          <defs>
-            <clipPath id={`${key}c`}><path d={d} /></clipPath>
-            <linearGradient id={`${key}g`} x2={aside ? 1 : 0} y2={aside ? 0 : 1}><stop offset=".78" stopColor="#fff" /><stop offset="1" stopColor="#000" /></linearGradient>
-            <mask id={`${key}m`}><rect width={pic.w} height={pic.h} fill={`url(#${key}g)`} /></mask>
-          </defs>
-          {/* The dark that is behind every picture stands there until the picture does. */}
-          <g clipPath={`url(#${key}c)`} className="hf-pic"><g mask={pic.whole === true ? undefined : `url(#${key}m)`}><rect width={pic.w} height={pic.h} fill="#22383f" />{pic.url !== null && <image href={pic.url} width={pic.w} height={pic.h} preserveAspectRatio="xMidYMid slice" />}</g></g>
-        </>
-      )}
-      <path className="rim" d={d} />
-    </svg>
-  );
+/** A part's picture, whole in a place of `w` by `h`, or in all the room it is left. */
+export function Organ({ card, w, h }: { readonly card: Pick<CardOffer, "id" | "way">; readonly w?: number; readonly h?: number }) {
+  const pic = partPicture(card), people = madeBy(card.id);
+  return <span className="hf-organ" data-way={card.way ?? undefined} data-ground={pic?.ground} style={w === undefined || h === undefined ? undefined : { width: w, height: h, padding: pic?.ground === false ? Math.min(w, h) * 0.04 : 0 }}>{pic !== null ? <img src={pic.url} alt="" draggable={false} /> : people !== null && <Piece people={people} />}</span>;
 }
 
 /** What a part does, its changed words marked. */
 export const Does = ({ face }: { readonly face: PartFace }) => <>{face.spans.map((s, i) => (s.changed ? <em key={i}>{s.text}</em> : <span key={i}>{s.text}</span>))}</>;
 
-/** Its grip, how strong and for how many turns, and a second hand when it takes two places. */
-export function Grip({ face, size }: { readonly face: PartFace; readonly size: number }) {
+/** Its grip, how strong and for how many turns, and a second hand when it takes two places. `said`: there is room to say what the number is. */
+export function Grip({ face, size, said = false }: { readonly face: PartFace; readonly size: number; readonly said?: boolean }) {
   return (
     <span className="hf-grip-of" data-changed={face.gripChanged} style={{ fontSize: size }} aria-label={`grip ${face.grip}, ${face.places} ${face.places === 1 ? "place" : "places"}`}>
-      <b>{face.grip}</b>{face.places > 1 && <span>{Array.from({ length: face.places }, (_, i) => <Hand key={i} size={size * 0.5} />)}</span>}
+      <b>{face.grip}</b>{face.places > 1 && <span>{Array.from({ length: face.places }, (_, i) => <Hand key={i} size={size * 0.5} />)}</span>}{said && <small>grip</small>}
     </span>
   );
 }
 const Name = ({ face, times = 1 }: { readonly face: PartFace; readonly times?: number }) => <b className="hf-card-name">{face.name}{times > 1 && <Times n={times} />}{face.way !== null && <i>{face.way}</i>}</b>;
 /** So many of the same. */
 const Times = ({ n }: { readonly n: number }) => <span className="hf-times"> &times;{n}</span>;
+/** Whose it was, and how rare it is. */
+export const Kin = ({ face }: { readonly face: Pick<PartFace, "id" | "rarity"> }) => <span className="hf-kin">{whose(face.id)}<Grain rarity={face.rarity} /></span>;
 
 /** A whole card. */
 export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked, times = 1 }: { readonly card: CardOffer; readonly w: number; readonly foot?: ReactNode; readonly tall?: number; /** It lies on its side: the picture left, the words beside it. */ readonly wide?: boolean; /** Its letters, where they have been reckoned (`fit.ts`). */ readonly size?: number; /** It stands for so many of the same. */ readonly times?: number }) {
   const face = faceOf(card);
-  const url = partPicture(card);
   const h = Math.round(w * tall);
-  const long = face.text.length;
   // The words take what they need and the picture has the rest. They are measured before the card is seen, and again when
   // the letters have come.
   const at = useRef<HTMLSpanElement>(null);
@@ -79,27 +55,46 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked
   }, [card.id, card.way, w, h]);
   if (wide) {
     const pic = aside(w);
-    const size = asked ?? (letters(face, w, h, 9, Math.max(w < 200 ? 10 : 14, Math.min(h * (long > 90 ? 0.098 : 0.112), w * 0.058, 16))) || 9);
+    const size = asked ?? (letters(face, w, h, 9, Math.max(w < 200 ? 10 : 14, Math.min(h * 0.11, w * 0.056, 16))) || 9);
     return (
       <span className="hf-card hf-wide" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size }}>
-        <Hide family={face.family} id={card.id} w={w} h={h} pic={{ url, w: w * pic, h }} />
-        <Grip face={face} size={Math.min(h * 0.27, w * 0.13)} />
-        <span className="hf-words" style={{ left: `${pic * 100}%` }}><Name face={face} times={times} /><span><Does face={face} /></span>{foot}</span>
+        <Organ card={card} w={w * pic} h={h} />
+        <Grip face={face} size={Math.min(h * 0.27, w * 0.12)} />
+        {h > 150 && w > 290 && <Kin face={face} />}
+        <span className="hf-words" style={{ left: `${pic * 100 + 1}%` }}><Name face={face} times={times} /><span><Does face={face} /></span>{foot}</span>
       </span>
     );
   }
-  const size = asked ?? (letters(face, w, h, 9, Math.max(w < 170 ? 9 : 14, w * (long > 120 ? 0.069 : long > 80 ? 0.076 : 0.084))) || 9);
-  const pic = Math.max(0.24, Math.min(0.62, 1 - (words + size * 0.7) / h - 0.1));
+  const size = asked ?? (letters(face, w, h, 9, w < 170 ? 11 : w < 240 ? 15 : 16.5) || 9);
+  const pic = Math.max(0.26, Math.min(0.66, 1 - (words + size * 1.1) / h));
   return (
     <span className="hf-card" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size, "--w": `${w}px` } as CSSProperties}>
-      <Hide family={face.family} id={card.id} w={w} h={h} pic={{ url, w, h: h * (pic + 0.05) }} />
-      <Grip face={face} size={w * 0.23} />
-      <span ref={at} className="hf-words" style={{ top: h * (pic + 0.045) }}>
+      <Organ card={card} w={w} h={h * pic} />
+      <Grip face={face} size={w * 0.19} said={w > 150} />
+      <span ref={at} className="hf-words" style={{ top: h * pic }}>
         <Name face={face} times={times} />
-        <Grain rarity={face.rarity} />
+        <Kin face={face} />
         <span><Does face={face} /></span>
         {foot}
       </span>
+    </span>
+  );
+}
+
+/** The least an open part needs, and what it can have. */
+export const OPEN = { w: 250, h: 290 } as const;
+/**
+ * A part among a few, with the room of a whole page: its picture stands on the sky itself, as large as the words leave it,
+ * and only a thin frame says that it can be taken. Asked for by the lead, 2026-12-22: without a box behind the picture.
+ */
+export function OpenPart({ card, w, h, foot }: { readonly card: CardOffer; readonly w: number; readonly h: number; readonly foot?: ReactNode }) {
+  const face = faceOf(card);
+  const [size, grip] = w < 330 ? [16, 44] : [18, 56];
+  return (
+    <span className="hf-bare" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size }}>
+      <Organ card={card} />
+      <Grip face={face} size={grip} said />
+      <span className="hf-words"><Name face={face} /><Kin face={face} /><span><Does face={face} /></span>{foot}</span>
     </span>
   );
 }
@@ -113,8 +108,8 @@ export function PartStamp({ card, w, h, size }: { readonly card: CardOffer; read
   return (
     <span className="hf-stamp" style={{ width: w, fontSize: size }}>
       <span className="hf-card" data-family={face.family} data-card={card.id} style={{ width: w, height: h }}>
-        <Hide family={face.family} id={card.id} w={w} h={h} pic={{ url: partPicture(card), w, h, whole: true }} />
-        <Grip face={face} size={h * 0.44} />
+        <Organ card={card} w={w} h={h} />
+        <Grip face={face} size={Math.min(18, h * 0.4)} />
       </span>
       <b>{face.name}</b>
     </span>
@@ -128,15 +123,14 @@ export function PartFits({ card, w, h, size, times = 1, foot }: { readonly card:
 /** A part small: its picture, its name and its grip. */
 export function PartTile({ card, w, times = 1 }: { readonly card: CardOffer; readonly w: number; readonly times?: number }) {
   const face = faceOf(card);
-  const url = partPicture(card);
   const h = Math.round(w * 1.02);
   // A name of two lines needs more of a small one.
-  const at = w < 90 ? 0.57 : 0.66;
+  const at = w < 90 ? 0.57 : 0.68;
   return (
-    <span className="hf-card hf-tile" data-family={face.family} data-card={card.id} style={{ width: w, height: h, fontSize: Math.min(Math.max(11, w * 0.115), Math.max(8.5, (w * 1.6) / Math.max(...face.name.split(" ").map((s) => s.length)))) }}>
-      <Hide family={face.family} id={card.id} w={w} h={h} pic={{ url, w, h: h * (at + 0.02) }} />
-      <Grip face={face} size={Math.max(15, w * 0.25)} />
-      {card.way !== null && <span className="hf-way" data-way={card.way}><Mark name={card.way} size={w * 0.16} /></span>}
+    <span className="hf-card hf-tile" data-family={face.family} data-card={card.id} style={{ width: w, height: h, fontSize: Math.min(Math.max(11, w * 0.105), Math.max(8.5, (w * 1.6) / Math.max(...face.name.split(" ").map((s) => s.length)))) }}>
+      <Organ card={card} w={w} h={h * at} />
+      <Grip face={face} size={Math.max(15, w * 0.2)} />
+      {card.way !== null && <span className="hf-way" data-way={card.way}><Mark name={card.way} size={w * 0.15} /></span>}
       <span className="hf-words" style={{ top: h * at }}><b>{face.name}{times > 1 && <Times n={times} />}</b></span>
     </span>
   );

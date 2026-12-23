@@ -28,9 +28,9 @@ export type Hands = {
   home(): void;
   /** Shows parts, one to take or none; of one family and one rarity, or any. */
   parts(family: Exclude<Family, "start"> | null, rarity: Shown | null): void;
-  /** Somebody this run has not met comes aboard. */
+  /** Somebody this run has not met asks to come aboard. */
   person(): void;
-  /** One person by their id. */
+  /** One person, by their id, does. */
   gain(id: string): void;
   fight(rank: "fight" | "hard"): void;
   next(how: Begin): void;
