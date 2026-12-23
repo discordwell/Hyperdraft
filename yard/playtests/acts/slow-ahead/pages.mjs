@@ -7,6 +7,7 @@ export function pages(B, runs, rows) {
   const out = [], put = (...l) => out.push(...l.flat()), again = came(runs, rows, B)
   put('1. TURN BY TURN'); for (const p of ['strongest', 'simple']) { const l = runs.filter((r) => r.player === p); put(`${p}: ${l.length} runs, won ${pc(l.filter((r) => r.end === 'won').length, l.length)} of 100, ended in act 1, 2, 3: ${[1, 2, 3].map((a) => l.filter((r) => r.end !== 'won' && r.act === a).length).join(' ')}`) }
   put('', T.turns(runs), '', T.leads(runs, 'strongest'), T.leads(runs, 'simple'), '', T.captains(runs, 'strongest'))
+  const g = T.gap(runs); if (g) put('', `matches won: strongest ${Math.round(g.strongest)} of 100 (${g.n[0]}), simple ${Math.round(g.simple)} (${g.n[1]}); of the ${Math.round(g.all)} between them ${Math.round(g.acts)} go with the lead in acts after turn 6`); for (const [, l] of again.who) put(T.same(l))
   for (const chair of [0, 1]) {
     put('', `2. WHAT EACH THING IS WORTH IN ACTS, ${chair ? 'his' : 'hers'}: told by the events, a fight it was in`, T.thingLines(T.things(runs, 'strongest', chair, B.R.CAPTAIN_OF, 8)))
     put('', `   and by taking it away (all copies blank, the same fight): what changes${chair ? ' for her' : ''}`, `${'thing'.padEnd(16)} fights | events tell, acts | lead lost without | turns        their acts    hull lost    beaten of 100`)

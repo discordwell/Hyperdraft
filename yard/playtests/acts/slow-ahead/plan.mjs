@@ -25,15 +25,16 @@ export function jobs(runs, B, { pairs = 16, turns = 32, forks = 30, stops = [] }
   const best = runs.filter((r) => r.player === 'strongest'), at = best.flatMap((r) => r.stops.map((s, i) => ({ r, s, i }))), row = (s, chair) => s.rows.map((q) => (chair ? q.him : q))
   const things = held(runs, B, 8, pairs).map(({ chair, thing, at }) => at.map(({ r, s, i }) => ({ key: `${chair ? 'his' : 'hers'} ${thing} ${id(r, i)}`, do: 'again', match: s.match, [chair ? 'his' : 'without']: thing })))
   const turned = others(runs).map(({ name, chair, open }) => even(at.filter(({ s }) => s.his && row(s, chair).some((q) => q?.open?.some((k) => k.startsWith(open)))), turns).map(({ r, s, i }) => ({ key: `turn ${name} ${id(r, i)}`, do: 'again', match: s.match, turn: name })))
+  const simple = even(at.filter(({ s }) => s.his), turns).map(({ r, s, i }) => ({ key: `who simple ${id(r, i)}`, do: 'again', match: s.match, who: 'simple' })) // the simple player in the strongest one's fights: the same deck, hull and shuffles
   const runsOf = stops.map((stop) => best.slice(0, forks).map((r) => ({ key: `stop ${stop} ${r.seed}`, do: 'run', player: 'strongest', stop, seed: r.seed, book: false, was: { choices: r.choices.map(({ did }) => ({ did })), stops: r.stops.map(({ keys }) => ({ keys })) } })))
-  return mixed([...things, ...turned, ...runsOf])
+  return mixed([simple, ...things, ...turned, ...runsOf])
 }
-/** What came of them, beside what was: { things: [{ chair, thing, copies, l }], turns: [{ name, l }], stops: [{ stop, l }] }. */
+/** What came of them, beside what was: { things: [{ chair, thing, copies, l }], turns: [{ name, l }], stops: [{ stop, l }], who: the simple player in the same fights }. */
 export function came(runs, rows, B) {
-  const best = new Map(runs.filter((r) => r.player === 'strongest').map((r) => [r.seed, r])), out = { things: new Map(), turns: new Map(), stops: new Map() }, push = (m, k, x) => { if (!m.has(k)) m.set(k, []); m.get(k).push(x) }
+  const best = new Map(runs.filter((r) => r.player === 'strongest').map((r) => [r.seed, r])), out = { things: new Map(), turns: new Map(), stops: new Map(), who: new Map() }, push = (m, k, x) => { if (!m.has(k)) m.set(k, []); m.get(k).push(x) }
   for (const q of rows) { if (q.error) continue; const [what, name, of] = q.key.split(' '), [seed, i] = of.split('.').map(Number), r = best.get(seed); if (!r) continue
     if (what === 'stop') { push(out.stops, name, { was: r, now: q }); continue } const s = r.stops[i]; if (!s) continue; const was = short(s)
-    if (what === 'turn') { push(out.turns, name, { was, now: q, s }); continue } const chair = what === 'his' ? 1 : 0, n = s.told[chair][name] ?? {}, C = chair ? B.R.CAPTAIN_OF[s.case] : s.match.has
+    if (what === 'who') { push(out.who, name, { was, now: q, s }); continue } if (what === 'turn') { push(out.turns, name, { was, now: q, s }); continue } const chair = what === 'his' ? 1 : 0, n = s.told[chair][name] ?? {}, C = chair ? B.R.CAPTAIN_OF[s.case] : s.match.has
     // From his chair the acts of the two change places.
     const his = (x) => ({ ...x, acts: x.foes, foes: x.acts }); push(out.things, `${chair} ${name}`, { was: chair ? his(was) : was, now: chair ? his(q) : q, s, r, i, copies: name.startsWith('part:') ? 1 : C.deck.filter((x) => x === name).length, told: ['gives', 'saves', 'returns', 'denies'].reduce((a, k) => a + (n[k] ?? 0), 0) })
   } return out

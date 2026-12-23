@@ -1,12 +1,15 @@
 // The book of acts, on fights written by hand: one thing that gives an act a turn, one that saves, one that returns, one that denies, and one that does none of it. And that the book changes no choice.
 //   SHIP=<a laid build>/yard node --test playtests/acts/slow-ahead/acts.test.mjs
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { after, test } from 'node:test'
 import { open } from './build.mjs'
 import { ledger } from './ledger.mjs'
-import { begin, fight, his, mind, run } from './play.mjs'
+import { STOPS } from './others.mjs'
+import { begin, fight, his, mind, rebook, run } from './play.mjs'
+import { idle, POSITIONS } from './positions.mjs'
 
 const tree = fileURLToPath(new URL('../../../', import.meta.url)), at = process.env.SHIP ?? (existsSync(`${tree}games/broadside/play`) ? tree : null), skip = at ? false : 'no build: say SHIP=<folder>/yard'
 const B = at && (await open(at)), { R, CARDS, FOES, RULES } = B || {}, was = B && { chaser: FOES.chaser, screen: FOES.screen, ahead: RULES.ahead }
@@ -70,4 +73,20 @@ test('the book changes no choice: the same start with it and without it, act for
 test('a card taken away is a blank in the same place of the same deck', { skip }, () => {
   const has = { deck: ['gun', 'torpedo', 'corvette', 'gun', 'fighters'], parts: [], lights: 12, of: 12, taken: [] }, id = R.ROAD.acts[0].first[0], a = begin(B, { seed: 9, id, has }), b = begin(B, { seed: 9, id, has }, { without: 'gun' }), all = (s) => [...s.hand.map((c) => c.id), ...s.deck]
   assert.deepEqual(all(b), all(a).map((c) => (c === 'gun' ? 'jammed' : c)))
+})
+
+test('a fight booked again out of its keys is the same fight with the same book', { skip }, () => {
+  const { stops: [s] } = run(B, 'simple', 2, { acts: 1 }), q = rebook(B, s); assert.deepEqual(q.rows, s.rows); assert.deepEqual(q.told, s.told); assert.throws(() => rebook(B, { ...s, turns: s.turns + 1 }), /another way/)
+})
+test('a run gone through by its keys ends where it ended, and goes its own way from the first choice that is turned round', { skip }, () => {
+  const was = run(B, 'simple', 2, { acts: 1 }), end = ({ end: e, act, day, left, deck, steel }) => ({ e, act, day, left, deck, steel }); assert.deepEqual(end(run(B, 'simple', 2, { acts: 1, book: false, was })), end(was))
+  const now = run(B, 'simple', 2, { acts: 1, book: false, was, turned: { stop: STOPS.nocard(B) } }); assert.equal(now.turnedAt, 0); assert.deepEqual(now.deck.length < was.deck.length || now.day !== was.day, true); assert.deepEqual(end(now), end(run(B, 'simple', 2, { acts: 1, book: false, turned: { stop: STOPS.nocard(B) } })), 'the same as thought over from the start')
+})
+test('a rule of the players is lifted beside the build and not in it: a whole Corvette may be sent home, and only there', { skip }, async () => {
+  const L = await open(at, 'home'); assert.notEqual(L.R, B.R); stage(); L.FOES.chaser = { ...FOES.chaser }; const file = join(B.at, 'grid/players/sends.mjs'); assert.ok(readFileSync(file, 'utf8').includes('p.fuel <= 2'))
+  const { sendings: plain, look } = await import(pathToFileURL(file).href), { sendings: free } = await import(`${pathToFileURL(file).href}?lifted=home`), { G } = await import(pathToFileURL(join(B.at, 'grid/players/game.mjs')).href)
+  let s = R.start(1, 'test.one', 'hard', { deck: ['jammed'], lights: 12, of: 12 }); s = R.step(R.step({ ...s, hand: [{ uid: 'c', id: 'corvette' }] }, 'card:c:2').state, 'end').state; const homes = (f) => f(G, s, s.ships[0], look(G, s)).filter((q) => q.why === 'home').length; assert.equal(homes(plain), 0); assert.ok(homes(free) > 0)
+})
+test('the positions laid by hand: with no order the turn does not end as the line ends it, for either chair', { skip }, () => {
+  for (const p of POSITIONS) for (const chair of [0, 1]) { const [me, other] = idle(B, p, chair); if (p.end === 'won') assert.equal(other, p.hull[1], p.name); else assert.ok(me < p.hull[0], p.name) }
 })

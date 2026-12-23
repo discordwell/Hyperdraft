@@ -100,3 +100,12 @@ export function shown(runs, player) {
   const open = opened(runs, player, 0); for (const [k] of open) if (k.startsWith('card:')) at(k.slice(5))
   return [...seen].sort((a, b) => a[0].localeCompare(b[0])).map(([id, q]) => { const o = open.get(`card:${id}`), s = open.get(`send:${id}`); return `  ${id.padEnd(16)} shown ${String(q.shown).padStart(4)}, taken ${pc(q.took, q.shown).padEnd(15)}${o ? ` in the hand and open ${String(o.n).padStart(5)} turns, laid in ${pc(o.k, o.n).padEnd(14)}` : ''}${s ? ` out and free ${String(s.n).padStart(5)}, sent in ${pc(s.k, s.n)}` : ''}` })
 }
+
+/** How much of the gap between the two players in matches goes with acts. At each lead in acts after turn 6 (ours less theirs) both are given the same share of wins, the mean of the two; what is left of the gap is what acts say of it (the rest: what each makes of the same lead, and what it brought along). */
+export function gap(runs, upto = 6) {
+  const of = (player) => runs.filter((r) => r.player === player).flatMap((r) => r.stops).filter((s) => s.his).map((s) => ({ won: s.how === 'won' ? 1 : 0, b: Math.max(-2, Math.min(3, Math.floor(add(s.rows.filter((q) => q.turn <= upto), (q) => q.done + q.self - q.him.done - q.him.self) / 3))) })), A = of('strongest'), Z = of('simple'); if (!A.length || !Z.length) return null
+  let acts = 0; for (let b = -2; b <= 3; b++) { const a = A.filter((q) => q.b === b), z = Z.filter((q) => q.b === b), rate = [a, z].filter((l) => l.length).map((l) => mean(l.map((q) => q.won))); if (rate.length) acts += (a.length / A.length - z.length / Z.length) * mean(rate) }
+  const all = mean(A.map((q) => q.won)) - mean(Z.map((q) => q.won)); return { strongest: 100 * mean(A.map((q) => q.won)), simple: 100 * mean(Z.map((q) => q.won)), all: 100 * all, acts: 100 * acts, n: [A.length, Z.length] }
+}
+/** The simple player in the strongest one's matches: who wins, what it costs, and the acts of both. */
+export const same = (l) => { const side = (k) => { const q = l.map((x) => x[k]); return `beats him in ${pc(q.filter((x) => x.how === 'won').length, q.length)} of 100, ${pm(q.map((x) => x.turns))} turns, loses ${pm(q.map((x) => x.cost))} hull, ${pm(q.map((x) => x.acts / x.turns))} acts a turn against his ${pm(q.map((x) => x.foes / x.turns))}, denies him ${pm(q.map((x) => (100 * x.denied) / Math.max(1, x.denied + x.foes)), 0)} of 100` }; return [`the same ${l.length} matches (deck, hull and shuffles of the strongest one's runs)`, `  strongest: ${side('was')}`, `  simple:    ${side('now')}`] }
