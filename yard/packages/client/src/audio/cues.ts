@@ -82,6 +82,8 @@ export type SoundCtx = {
   readonly floor: "wood" | "stone";
   /** The page this is heard over: a calendar's leaf is torn where there is a calendar. */
   readonly screen: ScreenKind;
+  /** A picture has just told that something flies to where he keeps it (`fly`). */
+  readonly flown?: boolean;
 };
 
 /** An event with nothing known about it but its content: what a test asks with. */
@@ -155,7 +157,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   marked: "silent",
   handFull: () => one("ui.thud"),
   mech: () => none,
-  cardGained: (_, c) => one("card.slide", { delay: 90 * c.nth }),
+  cardGained: (_, c) => (c.flown === true ? none : one("card.slide", { delay: 90 * c.nth })),
   // Several that go at once, as an act ends, are torn once.
   cardRemoved: (_, c) => (c.nth === 0 ? one("card.rip") : none),
   // The stamp is heard as it falls on the card (run/Stamped.tsx).
@@ -227,7 +229,9 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   turnStarted: "silent",
   // The best sound in the game: the tune gives way to it, and comes back when it has rung out.
   encounterEnded: (e) => (e.result === "victory" ? one("case.closed", { note: 0, duck: { db: -22, holdMs: 1900, upMs: 1600 } }) : one("run.lost", { stopMusic: true })),
-  gold: (e, c) => (e.delta < 0 && c.screen === "fence" ? one("shop.sold") : one("coins", { db: Math.min(3, Math.log2(Math.max(1, Math.abs(e.delta)) / 20)) })),
+  // Paid out, the coins are heard one by one as each lands (`coin`): the till rings with the last of them, and elsewhere
+  // it is his hand in his pocket.
+  gold: (e, c) => (e.delta < 0 && c.screen === "fence" ? one("shop.sold", { delay: 280 + 60 * Math.max(2, Math.min(7, Math.round(-e.delta / 15) - 1)) }) : one("coins", { ...(e.delta < 0 && c.screen === "board" ? { detune: -200 } : {}), db: Math.min(3, Math.log2(Math.max(1, Math.abs(e.delta)) / 20)) })),
   flag: "silent",
   relic: (_, c) => one("relic.set", { note: 0, delay: 160 * c.nth }),
   piece: () => one("relic.set", { note: 0 }),
