@@ -745,7 +745,7 @@ export const GLYPHS = [
   "fight", "hard", "unknown", "stores", "rest", "page", "shop", "boss", "left", "waits",
   // G2: a card's raised face (the deck's toggle, a raised face shown anywhere); the cover's past videos and the Site's
   // book; Act 3's last stop, the front gate, where what he walked past waits
-  "raised", "videos", "book", "gate",
+  "raised", "lowered", "videos", "book", "gate",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
