@@ -295,6 +295,8 @@ type Lifted = {
   readonly was: Observation;
   readonly gave: Gave;
   readonly things: readonly { readonly box: HTMLElement; readonly at: Placed; readonly goes: "deck" | "off" | { readonly fitting: string } | { readonly onto: Placed } }[];
+  /** What of the page set off, where the shell keeps a picture of the page. */
+  readonly sets: HTMLElement | null;
   /** The page left, and how it goes. */
   readonly page: { readonly copy: HTMLElement; readonly how: "falls" | "closes" | "clears" } | null;
   /** Where the press was, for what comes from nowhere else on the page. */
@@ -429,9 +431,13 @@ function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
     for (const el of took) delete el.dataset["took"];
     page = { copy, how };
   }
+  // The shell keeps a picture of the page itself, and what goes from it is not in that (turn.tsx). Regression (a film,
+  // 2026-12-23): the card taken last before the Devil's scene stood in the page that faded and flew over it.
+  const sets = page === null ? (took[0] ?? null) : null;
+  if (sets !== null) sets.dataset["took"] = "";
   const owed = a.inner.run.map?.owes ?? [];
   const owes = left === "stop" && comes === "chart" ? (b.inner.run.map?.owes ?? []).filter((x) => !owed.includes(x)) : [];
-  return { to: b, was: a.inner, gave, things, page, rider, owes, from: p === null || k === 0 ? null : { x: (p.x - at.left) / k, y: (p.y - at.top) / k } };
+  return { to: b, was: a.inner, gave, things, sets, page, rider, owes, from: p === null || k === 0 ? null : { x: (p.x - at.left) / k, y: (p.y - at.top) / k } };
 }
 
 /** The bar's own glyph beside a number, as what goes to it or from it: `size` px, its middle at `at`. */
@@ -465,6 +471,7 @@ function comes(of: string, app: HTMLElement, at: Spot, pace: number, delay: numb
 function send(l: Lifted, bar: HTMLElement, m: Model, box: DesignBox, pace: number): void {
   const app = appOf();
   if (app === null) return;
+  delete l.sets?.dataset["took"];
   const deck = valueAt(VALUE.deck);
   const turns = l.gave.better.length > 0 ? GOES.turns * pace : 0;
   const lies = liesFor(l.was, l.gave) * pace;

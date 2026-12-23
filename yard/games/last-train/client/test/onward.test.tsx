@@ -228,8 +228,8 @@ describe("the page that goes", () => {
   // kept, and the fight's ground, hand and lever, named by those, went as one picture with the land.
   it("has its pieces named while the shell keeps it, not after", () => {
     const named = TURNS_CSS.split("\n").filter((rule) => rule.includes("view-transition-name"));
-    expect(named).toHaveLength(4);
-    for (const rule of named) for (const on of rule.slice(0, rule.indexOf("{")).split(",")) expect(on).toMatch(/^ ?html\[data-goes-from="[^"]+"\]\[data-goes-to\^?="[^"]+"\] \[data-/);
+    expect(named).toHaveLength(5);
+    for (const rule of named) for (const on of rule.slice(0, rule.indexOf("{")).split(",")) expect(on).toMatch(/^ ?html\[data-goes-from\b/);
   });
 });
 

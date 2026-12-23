@@ -65,6 +65,9 @@ ${Object.entries(PIECES).map(([name, on]) => `${over(` ${on}`, "goes")} { view-t
 ${over(` ${PIECES.lever}`, "goes")} { width: 100%; height: 100% }
 ${over("::view-transition-old(root)")} { animation: lt-out var(--turn-ms) ease-out both }
 ${Object.keys(PIECES).map((name) => `${over(`::view-transition-old(lt-${name})`)} { animation: lt-${name} var(--turn-ms) cubic-bezier(.5, 0, .9, .6) both }`).join("\n")}
+/* A card or a fitting that has set off to the bar (going.ts) is not in the picture of the page it was on. */
+html[data-goes-from] [data-took] { view-transition-name: lt-took }
+::view-transition-old(lt-took) { animation: lt-gone var(--turn-ms) both }
 ${chart(STOPS, "::view-transition-old(root)")} ${opensAt("var(--she-x, 50%)", "var(--she-y, 50%)")}
 ${chart(FIGHT, ' [data-part="chart"]', "goes")} { view-transition-name: lt-chart }
 ${chart(FIGHT, "::view-transition-old(root)")} { animation: lt-gone var(--turn-ms) both }
