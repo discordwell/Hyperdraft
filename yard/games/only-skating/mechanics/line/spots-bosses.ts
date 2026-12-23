@@ -3,7 +3,7 @@
 // foes, their health and their moves are content/act1.ts's; numbers here are Hard's with Regular's beside them.
 
 import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { enemyByUid } from "../../../../packages/core/src/index.ts";
+import { enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
 import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
 import type { Landing } from "../types.ts";
@@ -194,10 +194,11 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     at: ({ now }) => (now.n > 0 ? 0 : 1),
     things: ({ now }) => ({ heat: Math.min(1, now.n / 800) }),
     chalked: ({ now }) => [now.n > 0 ? now.n : null],
-    note: ({ es, now }) => {
-      const left = potsOf(isHard(es)) - now.on[0]! - (now.n > 0 ? 1 : 0);
-      return now.n === 0 ? (left > 0 ? null : "The last one is over") : left === 0 ? "The last one" : `${left} more to come`;
+    note: (at) => {
+      const left = potsLeft(at);
+      return at.now.n === 0 ? (left > 0 ? null : "The last one is over") : left === 0 ? "The last one" : `${left} more to come`;
     },
+    brings: (at) => potsLeft(at) * enemyMaxHp(at.es.game, at.es.run, enemyDef(at.es.game.content, foe("brute"))),
   },
   // He took the place out of the world so that nobody would leave a mark on it, and he can't look at one. He won't set foot
   // on it clean, in case the first is his. The sand in his carts was to fill it in; there are two loads.
@@ -278,6 +279,8 @@ const splash = (heat: number): number => Math.floor(heat / 100);
 export const DIP = "Into the Pot";
 /** The pot (`on`: how many are over, and this): it hangs; it went over this turn; the next was brought before her turn began. */
 const [HANGS, TIPPED, BROUGHT] = [0, 1, 2];
+/** The pots still to be brought, each by a Greedygut. */
+const potsLeft = ({ es, now }: SpotAt): number => potsOf(isHard(es)) - now.on[0]! - (now.n > 0 ? 1 : 0);
 const cookOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "cook")[0] ?? null;
 const placeOf = (es: EncSim, uid: number): number => es.enc.enemies.findIndex((e) => (e.uid as number) === uid);
 

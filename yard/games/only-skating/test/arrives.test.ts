@@ -45,6 +45,12 @@ it("The Forewarned: has seen her next trick, so the first of her next turn score
   expect([viewOf(one).points.tricks, viewOf(two).points.tricks > 0]).toEqual([0, true]);
 });
 
+// Regression (2026-12-23, a test player's F12): the ring never lit there, four tricks up or not.
+it("The Forewarned: a turn's second trick has bad news under it, and its fourth is good", () => {
+  const trick = (n: number) => { const t = viewOf(edit(game, unhurt(spotFight("a3-masks")), (es) => void (lineIn(game, es.state).spot.trick!.n = n))).spot.trick!; return [t.good, t.noteBad]; };
+  expect([1, 2, 3, 4, 5].map(trick)).toEqual([[false, false], [false, true], [false, false], [true, false], [true, false]]);
+});
+
 describe("First Night", () => {
   const S = unhurt(spotFight("a3-review"));
   it("cuts a card out of her next hand for each star of her first landing, whatever Block she has", () => {

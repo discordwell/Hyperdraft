@@ -13,7 +13,7 @@ import { barSize } from "../types.ts";
 import { timesOf } from "./bar.ts";
 import { timesNow } from "./landing.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { PLACE, isHard, moved, placeHitsHer } from "./spot-verbs.ts";
+import { PLACE, bad, isHard, moved, placeHitsHer } from "./spot-verbs.ts";
 
 /** The stone hand has five fingers. */
 const FINGERS = 5;
@@ -66,7 +66,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     at: ({ now }) => (now.n === 0 ? 0 : (((now.n - 1) % LOUD) + 1) / LOUD),
     note: ({ now }) => {
       const [left, one] = [LOUD - (now.n % LOUD), woken(now.n) === 0 ? "one" : "another"];
-      return now.n === 0 ? null : left === 1 ? `the next trick wakes ${one}` : `${left} more wake ${one}`;
+      return now.n === 0 ? null : left === 1 ? bad(`the next trick wakes ${one}`) : `${left} more wake ${one}`;
     },
     chalked: ({ es, now }) => [woken(now.n) * noise(isHard(es)) || null],
   },
@@ -94,7 +94,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     at: ({ now }) => (now.n === 0 ? 0 : (((now.n - 1) % FINGERS) + 1) / FINGERS),
     note: ({ now }) => {
       const [left, one] = [FINGERS - (now.n % FINGERS), fists(now.n) === 0 ? "a" : "another"];
-      return now.n === 0 ? null : left === 1 ? `the next trick makes ${one} fist` : `${left} more make ${one} fist`;
+      return now.n === 0 ? null : left === 1 ? bad(`the next trick makes ${one} fist`) : `${left} more make ${one} fist`;
     },
     chalked: ({ es, now }) => [fists(now.n) * fist(isHard(es)) || null],
   },
