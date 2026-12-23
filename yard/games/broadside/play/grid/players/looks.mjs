@@ -16,7 +16,7 @@ const shipWorth = (G, id) => SHIP[G.plain(id)] ?? 0
 function ships(G, s) {
   let v = 0
   for (const p of s.ships) { const K = G.shipOf(p.card); v += shipWorth(G, p.card) * (K.once && !p.load ? 0.6 : 1) * (0.5 + (0.5 * p.hull) / K.hull) * (p.fuel === null || p.fuel > 1 ? 1 : 0.5) }
-  for (const c of s.hand) v += 0.4 * shipWorth(G, c.id); for (const l of [s.deck, s.pile, s.home]) for (const id of l) v += 0.4 * shipWorth(G, id)
+  for (const c of s.hand) v += 0.4 * shipWorth(G, c.id); for (const l of [s.deck, s.pile]) for (const id of l) v += 0.4 * shipWorth(G, id)
   return v
 }
 /** What a position is worth. care: what one of her hull is worth. */
@@ -43,7 +43,7 @@ function quick(G, s, w, h, last, { hand = (l) => l, sends = null } = {}, side = 
   else {
     const idle = [], on = new Map()
     for (const p of c.ships.slice()) {
-      const K = G.shipOf(p.card); if (p.bay !== null || p.sent) continue
+      const K = G.shipOf(p.card); if (p.sent) continue
       if (!K.stays && ((p.fuel !== null && p.fuel <= 1) || (K.once && !p.load))) { for (const b of SIDES[side]) if (!c.bays[b] && G.act(c, `send:s${p.id}:b${b}`)) break; continue }
       if (K.works && p.on !== null) on.set(p.on, (on.get(p.on) ?? 0) + K.works); else if (K.works || K.takes) idle.push(p)
     }

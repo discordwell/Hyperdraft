@@ -19,10 +19,10 @@ const outWorth = (M, l) => { let v = 0; for (const p of l) { const K = M.shipOf(
 /** The armor that a shot flying along `way` meets on great ship b. */
 const faced = (M, b, way) => M.armor(b, (way - b.face + 4) % 4)
 /** Does a Decoy of b lie on that side of a, nearer than b? Then the guns of a go off at it (ships.mjs, bait). */
-const baited = (M, a, b, o) => b.ships.some((p) => M.shipOf(p.card).lures && p.bay === null && (([, q]) => q * o > 0 && Math.abs(q) > 1 && Math.abs(q) <= Math.abs(o))(M.rel(a, p.x, p.y)))
+const baited = (M, a, b, o) => b.ships.some((p) => M.shipOf(p.card).lures && (([, q]) => q * o > 0 && Math.abs(q) > 1 && Math.abs(q) <= Math.abs(o))(M.rel(a, p.x, p.y)))
 /** What the guns of a side bring to where the other lies: { n: past the armor, k: loaded, armor }, or null when the other is not before that side. */
 function bears(M, a, b) {
-  const [t, o] = M.rel(a, b.x, b.y), q = o < 0 ? 0 : 3; if (Math.abs(o) < 2 || Math.abs(o) > 8 || Math.abs(t) > 5) return null
+  const [t, o] = M.rel(a, b.x, b.y), q = o < 0 ? 0 : 3; if (Math.abs(o) < 2 || Math.abs(o) > (a.aimed ? M.CARDS.hold.reach + 2 : 8) || Math.abs(t) > 5) return null
   let k = 0; for (let i = q; i < q + 3; i++) k += M.brings(a, i)
   if (baited(M, a, b, o)) return null
   const armor = faced(M, b, (a.face + (o < 0 ? 3 : 1)) % 4); return { k, armor, n: Math.max(0, k - armor) }
@@ -50,23 +50,23 @@ function posture(M, a, b, T) {
 /** From the chair: what s is worth to somebody of this temper. */
 export function worth(M, s, T) {
   if (s.over) return s.over === 'won' ? LOST + s.lights * T.care - s.turn : s.over === 'lost' ? -LOST + s.turn : (s.lights * T.care - M.him(s).lights * T.bite) / 2
-  const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0); let v = (s.lights - (s.worn ?? 0) * T.plate) * T.care - (h.lights - (h.worn ?? 0) * T.plate) * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
+  const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0), calm = (q) => (q.aimed ? { ...q, aimed: 0 } : q), s0 = calm(s), h0 = calm(h) /* what Hold Fire adds is gone with the turn it is for */; let v = (s.lights - (s.worn ?? 0) * T.plate) * T.care - (h.lights - (h.worn ?? 0) * T.plate) * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
   for (const f of s.foes) v -= (M.FOES[f.kind].worth ?? 5) * 1.5
   const a = arriving(M, s, M.torps(s, 1), h), b = arriving(M, s, M.torps(s, 0), s); v += a.past * T.bite * 0.45 + a.together * T.salvo + a.alone * T.alone - b.past * T.care * 0.45 - b.together
   if (T.home) for (let b = 0; b < 6; b++) { if (s.bays[b]?.what === 'out') v += shipWorth(M, s.bays[b].card) * T.ships * T.home; if (h.bays[b]?.what === 'out') v -= shipWorth(M, h.bays[b].card) * T.hunt * T.home } // as many as may be are out: it waits in its bay and goes when one is lost
   if (T.home) for (const c of s.hand) if (/\.h\d/.test(c.uid)) v += shipWorth(M, c.id) * T.ships * T.home // who came home lies in the hand, whole and with fuel
-  for (let b = 0; b < 6; b++) { v += M.brings(s, b) * T.guns * 0.35; v -= M.brings(h, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies; an empty one is an order away from it
+  for (let b = 0; b < 6; b++) { v += M.brings(s0, b) * T.guns * 0.35; v -= M.brings(h0, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies; an empty one is an order away from it
   for (let b = 0; b < 6; b++) { if (s.guns[b]) v += M.gunOf(s.guns[b]) * T.guns * 0.2; if (h.guns[b]) v -= M.gunOf(h.guns[b]) * 0.2 }
   v -= T.reach * apart(M, mine, h); v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
   // How they lie to each other now, after the turn that is certain, and after one more straight on: a ship this heavy is judged by where she is going.
-  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(me, s.mass); you = M.next(you, s.mass) }
+  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(calm(me), s.mass); you = M.next(calm(you), s.mass) }
   return v
 }
 
 // ---------------------------------------------------------------- a quick hand, in the chair it is given
 /** What can reach each side of the other this turn, together with what is there: [{ keys, n: past the armor }], the best first. */
 export function strikes(M, s) {
-  const free = M.ships(s, 1).filter((p) => !p.sent && !p.rests && p.bay === null).map((p) => { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0); return { p, k, to: k && Math.abs(p.x - M.him(s).x) + Math.abs(p.y - M.him(s).y) <= p.go + 7 ? M.ways(s, p) : null } }).filter((q) => q.to), out = []
+  const free = M.ships(s, 1).filter((p) => !p.sent && !p.rests).map((p) => { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0); return { p, k, to: k && Math.abs(p.x - M.him(s).x) + Math.abs(p.y - M.him(s).y) <= p.go + 7 ? M.ways(s, p) : null } }).filter((q) => q.to), out = []
   for (const q of M.sides(s)) {
     let n = 0; const keys = []
     for (const { p, k, to: all } of free) { const to = M.reaches(s, p, q, all); if (to === null) continue; n += k; if (to) keys.push(`send:s${p.id}:${to}`) }
@@ -78,11 +78,11 @@ export function strikes(M, s) {
 export function quick(M, s, keep = 0) {
   if (s.over) return s
   const [best] = strikes(M, s); if (best && best.n > 0) for (const k of best.keys) M.act(s, k)
-  for (const p of M.ships(s, 1)) if (!p.sent && p.bay === null) { const K = M.shipOf(p.card); if (!K.stays && ((p.fuel !== null && p.fuel <= 1) || (K.once && !p.load))) for (let b = 0; b < 6; b++) if (!s.bays[b] && M.act(s, `send:s${p.id}:b${b}`)) break }
-  const h = M.him(s), [, o] = M.rel(M.next(s, s.mass), h.x, h.y), bays = o < 0 ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2], g = bears(M, s, h) ?? bears(M, M.next(s, s.mass), M.next(h, s.mass))
+  for (const p of M.ships(s, 1)) if (!p.sent) { const K = M.shipOf(p.card); if (!K.stays && ((p.fuel !== null && p.fuel <= 1) || (K.once && !p.load))) for (let b = 0; b < 6; b++) if (!s.bays[b] && M.act(s, `send:s${p.id}:b${b}`)) break }
+  const h = M.him(s), [t, o] = M.rel(M.next(s, s.mass), h.x, h.y), before = t > 0 && t < 14 && Math.abs(o) < 3 /* he lies ahead: a torpedo leaves by the bow */, bays = o < 0 ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2], g = bears(M, s, h) ?? bears(M, M.next(s, s.mass), M.next(h, s.mass))
   if (g?.k > g?.armor && s.orders > keep) M.act(s, 'fire')
   const load = () => { for (const b of bays) if (s.orders > keep) M.act(s, `load:${b}`) }
-  for (const c of s.hand.slice().sort((a, b) => (shipWorth(M, b.id) || 6) - (shipWorth(M, a.id) || 6))) { if (M.isOrder(c.id) || s.orders - M.CARDS[c.id].cost < keep) continue; if (!M.isShip(c.id)) load(); for (const b of bays.filter((b) => !s.guns[b]).concat(bays.filter((b) => s.guns[b]))) if (!s.bays[b] && M.act(s, `card:${c.uid}:${b}`)) break }
+  for (const c of s.hand.slice().sort((a, b) => (shipWorth(M, b.id) || 6) - (shipWorth(M, a.id) || 6))) { if (M.isOrder(c.id) || s.orders - M.CARDS[c.id].cost < keep) continue; if (!M.isShip(c.id)) load(); if (before && M.CARDS[c.id].torp && M.act(s, `card:${c.uid}:bow`)) continue; for (const b of bays.filter((b) => !s.guns[b]).concat(bays.filter((b) => s.guns[b]))) if (!s.bays[b] && M.act(s, `card:${c.uid}:${b}`)) break }
   load(); for (const [k] of M.twices(s)) if (s.orders - M.RULES.twice >= keep) M.act(s, k)
   return s
 }

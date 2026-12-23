@@ -94,7 +94,12 @@ check: try {
     for (let i = 0; i < 20 && !(await T(() => window.table.road.on)); i++) { const skip = game().getByRole('button', { name: 'Skip' }).first(); if (await skip.count()) await press(skip); await page.waitForTimeout(400) }
     must(await T(() => window.table.road.on), `the lesson ${where} could not be left`); await page.waitForTimeout(2500); await agree(`after the lesson ${where}`)
   }
-  const drawer = async () => { const over = game().locator('.tb-panel:not([hidden]) [data-do=menu]'); await press((await over.count()) ? over.first() : game().locator('[data-do=menu]:visible').first()); await page.locator('[data-control=to-title]').waitFor(); await page.waitForTimeout(400) }
+  /** Menu, where it lies on the page now, pressed once as a hand does. anew: the page is written anew between the press and the letting go. */
+  const drawer = async (anew = false) => {
+    const at = await T(() => { for (const b of document.querySelectorAll('[data-do=menu]')) { const r = b.getBoundingClientRect(), at = [r.x + r.width / 2, r.y + r.height / 2]; if (r.width && b.contains(document.elementFromPoint(...at))) return at } return null }); must(at, 'there is no Menu to press')
+    if (anew) { await page.mouse.move(...at); await page.mouse.down(); must(await T(() => { const t = window.table, was = document.querySelector('.tb-top [data-do=menu]'), k = t.keys().find((q) => q.startsWith('card:')); void t.press(k); t.skip(); t.undo(); return !was.isConnected }), 'the page was not written anew'); await page.mouse.up() } else if (phone) await page.touchscreen.tap(...at); else await page.mouse.click(...at)
+    await page.locator('[data-control=to-title]').waitFor({ timeout: 8000 }).catch(() => { throw new Error(`Menu was pressed at ${at.map(Math.round)}${anew ? ' while the page was written anew' : ''}, and nothing came`) }); await page.waitForTimeout(400)
+  }
   await lesson('before the run'); await shot('quay')
   await drawer(); await press(title('lesson')); await lesson('on the map')
   // to the first fight, by the keys the page itself presses: at every stop the shortest way to sail on
@@ -109,7 +114,7 @@ check: try {
   await press(game().locator('[data-do=undo]')); await page.waitForTimeout(500); must(JSON.stringify((await mine()).fight) === before, 'Undo did not bring the board back'); await agree('after Undo')
   await T((k) => void window.table.press(k), place); await page.waitForTimeout(700); await agree('after a card')
   await press(game().locator('[data-do=end]')); await rest(); await page.waitForTimeout(1500); await agree('after the turn'); await shot('turn')
-  await drawer(); await press(title('lesson')); await lesson('in a fight'); await shot('fight-again')
+  await drawer(true); await press(title('lesson')); await lesson('in a fight'); await shot('fight-again')
   const stood = JSON.stringify(await saved())
   await page.reload(); await title('continue').waitFor(); await page.waitForTimeout(600); await shot('title-saved'); await press(title('continue')); await there(); await page.waitForTimeout(2500)
   must(JSON.stringify(await mine()) === stood, 'the run did not open where it stood'); await shot('again')

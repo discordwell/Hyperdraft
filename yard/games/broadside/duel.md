@@ -15,6 +15,7 @@ What makes that readable is weight. Where a ship of that mass can be in two turn
    **What could be brought to a side of his** is there for whoever points at that side (`brings(state)`). On Hard nobody says it unasked: finding it is the game.
 4. **The ram.** A great ship is not crushed. A bow that goes into a side or into the back takes 5 off that hull, past any armor, and costs the one who rams 1. Bow against bow both have rammed, and nothing else comes of it. (At 3 each it was a trade she won against every lighter captain.) Whoever rams has lost all way and lies still the next turn, and no Full Burn helps him (23 December: with it a second ram came before a swing of hers could be done). (At 6, and with nothing after it, he rammed her again the turn after, and a match was over on turn three.) The one that was hit is shoved a space, and the one that rammed stands.
 5. **Great guns** go off as both ships go, each at the first thing past its bay within four spaces. What is loaded can be seen, so nobody lies beside a loaded side of their own will.
+   **A bow has a tube**, hers and his (the lead, 23 December). One Torpedo a turn can be laid there; it leaves straight ahead when the turn ends, and bow against bow it hits at once. It is no bay: no gun, no ship, no Pod, no blow reaches it. Before, two ships that lay bow to bow had their guns past each other and Torpedoes that could only leave sideways.
 6. **Small ships** of his are the same cards as yours, with the same numbers and the same hull. Flights take out torpedoes and flights, his too. Whoever knows their own deck can read his board.
 7. **A match lasts eight to twelve turns.** After the twelfth he breaks off. With half his hull gone or more he is beaten, and that is a won match; if not, he gets away: no loss and nothing to take. (Before, six of ten matches against Long Fuse ended with nothing.) The captain at the end of an act does not leave; from the twelfth turn on a small ship of his joins him every second turn.
 8. **Fair.** He sees what you see: not your hand and not what you will draw, but your deck's list, as you see his. He never gets a turn that could not have been foreseen from the board.
@@ -140,8 +141,8 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Spread | 1 | gives: up to three shots for one order | 0.9 | 1.1 (0.6) |
 | Gun | 1, and Fire | saves nothing: it waits, and takes a shot that was meant for her hull | 1.4 | 1.0 (0.8); 1.8 (1.3) in a deck of five guns |
 | Long Gun | 2, and Fire | denies: the bay and what lies in it | 1.5 | 2.7 (2.2) |
-| Close Gun | 1 | saves: it stays loaded and needs no Fire | 1.1 | 1.1 (0.9) |
-| Hold Fire | 1 | returns: every gun that fires stays loaded | 0.3 | two or three orders, when a side is full |
+| Close Gun | 1 | saves: it stays loaded, needs no Fire, and keeps three spaces of a side | 1.1 | 1.1 (0.9) with a reach of one; 1.3 hull a match more with three, nothing more with two (the players hand, 23 December) |
+| Hold Fire | 1 | delays: a turn without guns, and the next one reaches him at eight spaces | 0.7 | 1 more for each gun, and he is there |
 | Again | 2 | gives: 4.6 ships work once more | 1.2 | the most acts for an order in the game, and nothing without ships |
 | Run Again | 1 | gives: every torpedo runs twice | 0.2 | nothing without torpedoes |
 | Recall | 0 | returns: flights are fresh in the hand | 0.7 | an order each, when they are laid again |
@@ -156,7 +157,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Gun Deck | gives two guns every turn | +2.0 (24 pairs, 1.0 either way) |
 | Ram | denies nothing, hits harder | +1.3 (36 pairs, 0.6 either way) |
 | Standing Patrol, Standing Escort | give one laying before the first turn | 0.4, -0.1 |
-| Magazine | gives two layings before the first turn | 0.3 |
+| Magazine | gives two layings before the first turn, and 2 more on every torpedo | 1.5 (0.4 with 1 more; the players hand, 23 December) |
 | Launch Rail | gives a turn: a ship is there a turn sooner | 0.3 |
 | Repair Crew | returns a bay | 0.3 |
 | Mine Rack | gives a mine every third turn | 0.3 |
@@ -186,6 +187,18 @@ What it says:
 | Her side fires, times a match | 1.9 / 0.9 / 0.7 | 1.3 / 0.8 / 0.4 |
 | Taken, of 100 turns in which something else was open too | - | 43 / 49 / 26 |
 
+- **Hold Fire was a card nobody ordered** (the lead, 23 December: in 2 of 100 turns in which it lay open). Its gift was that what fired stayed loaded, and he is seldom where her guns reach. Counted, 24 matches an act with one of it in the deck, acts 1 / 2 / 3:
+
+| Next turn, after a turn without guns | ordered, of 100 turns in which it was open | hull it brought, a match | won, of 100 |
+|---|---|---|---|
+| What fires stays loaded (as it was) | 4 / 1 / 2 | 0.3 / 0 / 0 | 75 / 89 / 33 |
+| 1 more each, and stays loaded | 11 / 6 / 6 | 0.8 / 0.8 / 0.2 | 79 / 88 / 38 |
+| At once every empty gun of one side is loaded | 4 / 2 / 5 | 0.3 / 0 / 0 | - |
+| **Reach eight, and 1 more each** | **11 / 10 / 13** | **0.6 / 0.4 / 1.7** | **83 / 88 / 46** |
+
+  It is worth a turn without guns when he comes and is still five to eight spaces off, and in no other: that is once or twice in a match and never always. (A first count said 35 of 100. It was wrong: the test player took the 1 more for something that lasts, and held turn after turn. `worth` in `match.mjs` now counts it for the one turn it is for.)
+  Held Fire lives on it: with the plain card he fired once and was empty (0.3 times a match for 0.8). He has two upgraded ones, after which his guns stay loaded, and is what he was (0.9 times, she has 9.9 hull left as before).
+- **A ship comes aboard at once, and one order sends it out again on the other side** (the lead, 23 December). It took until the turn ended and the next turn to go out: two turns of work for one ship. Sent out again for nothing it was done as seldom (0.2 times a match), so it was the turns that kept everybody from it and not the order. At once it is 3.0 / 1.1 / 0.9 times a match, and most of them had little fuel left.
 - **Torpedoes that wait for Fire, as guns do, were tried and left out.** Orders were used up, but on torpedoes that meet nothing: of 100 laid in act 1, 11 hit and not 27.
 
 Orders given by turn, the strongest player, 36 matches an act, after that:
