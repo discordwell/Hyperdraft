@@ -45,7 +45,7 @@ export const SOUNDS = [
   // A night at the bunk, asked for by its own beats (client/nights.ts)
   "night.bed", "night.lamp", "night.burn",
   // The night, far off, which nobody asks for (2026-12-23, as asked: "Every 8 to 15 s one far sound: owl, drip, stone")
-  "far.owl", "far.drip", "far.stone",
+  "far.owl", "far.drip", "far.stone", "far.knock",
   // The interface
   "ui.full", "ui.press",
 ] as const;
@@ -372,9 +372,12 @@ const FAR: Readonly<Record<number, readonly DelveSound[]>> = {
   2: ["far.drip", "far.stone", "far.drip", "far.owl"],
   3: ["far.stone", "far.drip", "far.stone", "far.drip"],
 };
+/** Every so many far sounds on the map is one of the King's miners (2026-12-23, as asked: "On the map one knocks now and then"), so it never falls with another. */
+const KNOCKS = 3;
 /** The `n`th far sound of a page; null where none is heard: in a fight, where the King's miners are heard and then stop, at a stall, whose harp plays, and once a run has ended. */
 export function farSound(page: PageKind, at: BedAt, n: number): DelveSound | null {
-  if (page === "fight" || page === "service" || page === "ending") return null;
+  if (page === "fight" || (page === "service" && at.event !== true) || page === "ending") return null;
+  if (page === "run" && n % KNOCKS === KNOCKS - 1) return "far.knock";
   const heard = FAR[page === "rest" ? 1 : at.act ?? 1]!;
   return heard[n % heard.length]!;
 }

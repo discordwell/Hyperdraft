@@ -204,6 +204,16 @@ describe("the cue table", () => {
     for (const id of ["start", "new-run", "skipCard", "leave"]) expect(touchSound("press", { kind: "control", id }), id).toBe("ui.press");
   });
 
+  test("one of the King's miners knocks now and then on the map, and on no other page", () => {
+    for (const act of [1, 2, 3]) {
+      const over = (page: PageKind, at = {}) => Array.from({ length: 12 }, (_, n) => farSound(page, { act, boss: false, ...at }, n)), map = over("run");
+      expect(map.filter((s) => s === "far.knock")).toHaveLength(4);
+      expect(new Set(map)).toEqual(new Set([...over("reward"), "far.knock"]));
+      for (const page of ["title", "newRun", "reward", "rest"] as const) expect(over(page), page).not.toContain("far.knock");
+      expect(over("service", { event: true })).toEqual(over("reward"));
+    }
+  });
+
   // 2026-12-23: in a fight only the King's miners are heard, for they stop after the last blow; at a stall only the harp.
   test("something is heard far off on the title, the map, a reward and at the bunk, and nothing in a fight or at a stall", () => {
     for (const page of ["title", "newRun", "run", "reward", "rest"] as const) for (const act of [null, 1, 2, 3]) for (let n = 0; n < 5; n++) expect(farSound(page, { act, boss: false }, n), page).toMatch(/^far\./);
@@ -241,6 +251,7 @@ describe("the mechanic's own sounds", () => {
     "a Work": ["fire.wood", "fire.stone", "fire.metal", "course.dug", "course.quiet", "course.rang", "course.loosed", "course.walled", "course.built", "course.nothing", "course.beside", "course.shied", "course.stoned", "course.flat", "course.broke", "hit.foe", "hit.guarded"],
     "between fights": ["forge.raise", "card.gain", "keepsake.take", "kit.take", "ore.pay"],
     "a fight won": ["gold.lands", "ore.lands", "card.laid"],
+    "far off": ["far.owl", "far.drip", "far.stone", "far.knock"],
     "the stall": ["stall.lift", "stall.slot", "stall.coin", "stall.mill", "card.gain", "keepsake.take"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))

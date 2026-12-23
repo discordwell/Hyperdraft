@@ -89,8 +89,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       return { ...at(o.inner), hard: screen.view === "encounter" && game.content.cases[screen.case.id]?.tier === "elite", event: o.event !== undefined };
     },
     bedHand: takeBeds,
-    // An event is a service's page as the stall is, but has no harp.
-    far: { every: FAR_EVERY, sound: (page, where, o) => asked(farSound(page === "service" && o?.event !== undefined ? "run" : page, where, far++)) },
+    far: { every: FAR_EVERY, sound: (page, where) => asked(farSound(page, where, far++)) },
     bed: (page, where) => {
       const music = bedFor(page, where), miners = minersFor(page, where), all = [...(beds[music] === undefined ? [] : [music]), ...(miners === null ? [] : [miners])];
       return all.length > 1 ? all : (all[0] ?? null);
