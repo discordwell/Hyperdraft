@@ -9,7 +9,9 @@
 //   Two cards may work only together. Where no card on offer is plainly worth its place, each is tried again beside each
 // card that is owned and at home.
 //   Between fights the trials look at what each kind of card is worth, by the deck without it or with it (`Worths`), and
-// the deck is made better by one swap at a time, while a swap wins its trials twice.
+// the deck is made better by one swap at a time.
+//   The best of many pairs or swaps is ahead by luck alone more often than not. So one of these has to be plainly ahead,
+// and then win again on fresh rolls.
 //
 // It stands on contest.ts, which plays the trials, and on trial-draft.ts, whose numbers for a reward it keeps.
 //
@@ -41,7 +43,7 @@ export type DeckTrialsNumbers = {
    * rounds; the foes; and the trials' share of the work of the run's own fights.
    */
   readonly swap: { readonly spread: number; readonly kinds: number; readonly look: number; readonly most: number; readonly tried: number; readonly least: number; readonly rounds: number; readonly weigh: Readonly<Record<Tier, number>>; readonly share: number };
-  /** Pairs with a card at home: the most tried at one reward (0 for none), and how many of them fight on after their first round, and their share of the work of the run's own fights. */
+  /** Pairs with a card at home: the most tried at one reward (0 for none), how many of them fight on after their first round, and their share of the work of the run's own fights. */
   readonly pairs: { readonly most: number; readonly kept: number; readonly share: number };
 };
 
