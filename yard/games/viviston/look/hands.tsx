@@ -13,11 +13,12 @@ import { pace } from "../client/move/pace.ts";
 import { body } from "../client/ship.ts";
 import { between, elbowOf, feetOf, hangs, pointsTo, reachesFrom, sideOf } from "./crane.ts";
 import { STRIP, wristIn } from "./cuff.ts";
-import { HOLD, holds as handPicture } from "./holds.ts";
+import { PLAIN, holds as handPicture } from "./holds.ts";
 import type { Sized } from "./row.ts";
 import { NEAR } from "./row.ts";
 import type { InPicture } from "./slim.ts";
-import { slimOf, slims } from "./slim.ts";
+import { slimOf } from "./slim.ts";
+import { useThere } from "./there.ts";
 
 /** One thing that she holds. */
 export type InHand = {
@@ -85,12 +86,9 @@ const sizeOf = (t: InHand, hand: Painted): number => t.dot ?? (t.thing.h * 1.5) 
 const downOf = (t: InHand, hand: Painted, size: number): number => (t.whole === null || t.dot !== undefined ? 0 : Math.max(0, hand.pinch.y * size - 0.57 * t.thing.h));
 /** So far beyond the end of the picture the arm turns into it, in halves of the wrist. */
 const ROUND = 1.8;
-/** Between the fingers of this one lies what is not painted in a hand of its own. */
-const PLAIN: InPicture = { hand: HOLD, src: handPicture(false) };
 /** The hands with a forearm as slender as her arms; what has none yet is not there yet (asked for so, 2026-12-23). */
 function useSlim(things: readonly InHand[]): { readonly things: readonly InHand[]; readonly plain: InPicture } {
-  const [, anew] = useState(0), all = [PLAIN, ...things.flatMap((t) => (t.whole === null ? [] : [t.whole]))], key = all.map((q) => q.src).join();
-  useEffect(() => { let on = true; for (const q of all) if (slimOf(q) === null) slims(q).then(() => { if (on) anew((n) => n + 1); }, (e: unknown) => console.warn("a hand did not come", e)); return () => { on = false; }; }, [key]);
+  useThere([PLAIN, ...things.flatMap((t) => (t.whole === null ? [] : [t.whole]))]);
   const plain = slimOf(PLAIN); return { plain: plain ?? PLAIN, things: things.flatMap((t) => { const whole = t.whole === null ? null : slimOf(t.whole); return t.whole === null ? (plain === null ? [] : [t]) : whole === null ? [] : [{ ...t, whole }]; }) };
 }
 /** How far a hand lies over that has something waiting; and so far, in the page's pixels, two arms leave her apart from one another at least. */

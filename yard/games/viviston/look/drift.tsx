@@ -23,7 +23,7 @@ import { usePull } from './pull.ts';
 import type { InRow } from './row.ts';
 import { rowOf } from './row.ts';
 import { standsOf } from './stand.ts';
-import { useThere } from './there.ts';
+import { type Picture, useThere } from './there.ts';
 import { BACK } from './flank.ts';
 
 type Quiet = PageOf<'quiet'>;
@@ -70,7 +70,7 @@ export function DriftPage(props: Props) {
   const way = (deed: Deed) => (): Spot => { if (deed !== 'heal') return { x: 0, y: -(grown[deed][1] - grown[deed][0]) * row[1]!.thing.h * 1.36 * box.scale }; const at = flankOf(); return at === null ? { x: 0, y: 1 } : { x: 0, y: at.on.y - at.over.y }; };
   const pulled = usePull(props, root, Object.fromEntries(DEEDS.map((d) => [d, { open: page?.[d].open === true, way: way(d), tells: { will: wills[d] }, skin: d !== 'heal' }])), { done: (id) => { if (id === 'heal') sound.palm(); pays(page === null ? null : { days: page.days, blood: page.heal.n }); } });
   const { held, near, far, grips } = pulled, still = useStill(far('heal'), near === 'heal', ghost), was = (deed: Deed): typeof paid => (held?.id === deed && held.is === 'done' ? paid : null);
-  const part = obs === null ? EMPTY : shows(obs), pictures: Readonly<Record<Deed, string>> = { heal: url('hand-flat'), further: part.src, grow: EMPTY.src }, there = useThere(Object.values(pictures));
+  const part = obs === null ? EMPTY : shows(obs), pictures: Readonly<Record<Deed, Picture>> = { heal: url('hand-flat'), further: part, grow: EMPTY }, there = useThere(Object.values(pictures));
   if (page === null || obs === null) return null;
   const stand = standsOf(box);
   const said: Readonly<Record<Deed, ReactNode>> = {

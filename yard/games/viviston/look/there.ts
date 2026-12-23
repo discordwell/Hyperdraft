@@ -3,7 +3,8 @@
 import type { RefObject } from 'react';
 import { useEffect, useState } from 'react';
 import type { InHand } from './hands.tsx';
-import { holds } from './holds.ts';
+import { holds, PLAIN } from './holds.ts';
+import { type InPicture, slimOf, slims } from './slim.ts';
 
 /** Held, so that the browser does not let go of them. */
 const kept = new Map<string, HTMLImageElement>(), here = new Set<string>(), coming = new Map<string, Promise<void>>();
@@ -22,14 +23,27 @@ export function sentFor(src: string, low = false): Promise<void> { let it = comi
 /** The picture itself, once it was sent for. */
 export const imageOf = (src: string): HTMLImageElement | null => (here.has(src) ? (kept.get(src) ?? null) : null);
 
+/** A picture, or one of a hand of hers: that is there only when its forearm is slender (asked for so, 2026-12-23). */
+export type Picture = string | InPicture;
+const srcOf = (p: Picture): string => (typeof p === 'string' ? p : p.src), isHere = (p: Picture): boolean => (typeof p === 'string' ? here.has(p) : slimOf(p) !== null);
+export const brings = async (p: Picture): Promise<void> => { await sentFor(srcOf(p)); if (typeof p !== 'string') await slims(p, imageOf(p.src)!); };
+
 /** Says of some of these pictures whether all of them are there, and draws the page again when one more is. */
-export function useThere(all: readonly string[]): (some: readonly string[]) => boolean {
-  const [, again] = useState(0), key = all.join('|');
-  useEffect(() => { let on = true; for (const src of new Set(all)) if (!here.has(src)) void sentFor(src).then(() => { if (on) again((n) => n + 1); }); return () => { on = false; }; }, [key]);
-  return (some) => some.every((src) => here.has(src));
+export function useThere(all: readonly Picture[]): (some: readonly Picture[]) => boolean {
+  const [, again] = useState(0), key = all.map(srcOf).join('|');
+  useEffect(() => { let on = true; for (const p of new Map(all.map((q) => [srcOf(q), q])).values()) if (!isHere(p)) void brings(p).then(() => { if (on) again((n) => n + 1); }); return () => { on = false; }; }, [key]);
+  return (some) => some.every(isHere);
+}
+/** So long the words of a page wait for its hands, and no longer, in ms (asked for so, 2026-12-23). */
+const TOGETHER = 500;
+/** Whether hands and words can come: all of these pictures are there, or the words have waited long enough. Once they have come they stay. */
+export function useTogether(all: readonly Picture[]): boolean {
+  const there = useThere(all)(all), [come, comes] = useState(there);
+  useEffect(() => { if (come) return; if (there) return comes(true); const late = setTimeout(() => comes(true), TOGETHER); return () => clearTimeout(late); }, [there, come]);
+  return come || there;
 }
 /** The pictures of a hand of hers with what is in it. */
-export const picturesOf = ({ whole, src }: { readonly whole: InHand['whole']; readonly src?: string | null }): readonly string[] => (whole !== null ? [whole.src] : [holds(false), holds(true), ...(src == null ? [] : [src])]);
+export const picturesOf = ({ whole, src }: { readonly whole: InHand['whole']; readonly src?: string | null }): readonly Picture[] => (whole !== null ? [whole] : [PLAIN, holds(true), ...(src == null ? [] : [src])]);
 
 /** One that has no address yet is still being made (`skins.tsx`); one that did not come at all keeps nobody waiting. */
 const drawn = (im: HTMLImageElement): boolean => im.getAttribute('src') !== null && im.complete;

@@ -51,7 +51,11 @@ export function laidFlat<T extends Pick<Held, 'wrist' | 'whole' | 'heel'>>(im: H
   return { picture: c, held: { ...it, wrist, whole, heel } };
 }
 /** The picture of that hand for the fight, its forearm cut close behind its wrist, and where its forearm is in it. */
-export async function gripIn(part: string): Promise<{ readonly picture: HTMLImageElement | HTMLCanvasElement; readonly held: Held }> {
+export function gripIn(part: string): Promise<Gripped> { let it = cut.get(part); if (it === undefined) { cut.set(part, (it = cutFor(part))); it.catch(() => cut.delete(part)); } return it; }
+type Gripped = { readonly picture: HTMLImageElement | HTMLCanvasElement; readonly held: Held };
+/** Each is cut once. */
+const cut = new Map<string, Promise<Gripped>>();
+async function cutFor(part: string): Promise<Gripped> {
   const name = partOf(part)!, it = held(part)!; if (OWN[name] !== undefined) return { picture: await picture(`grip-${name}`), held: it };
   const flat = laidFlat(await picture(`part-${name}`), it); return name === 'net' ? { ...flat, held: { ...flat.held, heel: it.heel } } : flat;
 }

@@ -44,14 +44,21 @@ const bright = (lit: number): number => 1 + 0.16 * Math.min(1, 2 * lit);
 const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 const TONES: Tones = FLANK.tones ?? { dark: [0.37, 0.21, 0.33], pale: [0.93, 0.57, 0.62] };
 
+/** All that an arm of hers is painted with, asked for at once. */
+export const brings = (): Promise<unknown> => Promise.all([...Object.keys(HANDS), ...Object.values(THUMBS)].map(picture));
+/** The hands whose thumb is a picture of its own, and that. */
+const THUMBS = { 'bare-grip': 'bare-thumb', 'hand-hold': 'hold-thumb' } as const;
+/** The hands with their forearms made slender: each is made once, and not on every page. */
+const made = new Map<HTMLImageElement | HTMLCanvasElement, { readonly c: HTMLImageElement | HTMLCanvasElement; readonly tones: readonly Colour[] }>();
 export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement): Promise<Arms> {
+  await brings();
   /* behind herself */ const deep = behind.cloneNode() as HTMLCanvasElement; under().hold.append(deep);
   const names = Object.keys(HANDS) as (keyof typeof HANDS)[], painted = await Promise.all(names.map((n) => picture(n))), grips: Record<string, Grip> = { ...HANDS }, hands: Record<string, HTMLImageElement | HTMLCanvasElement> = {}, colours: Record<string, readonly Colour[]> = {};
   /** Half as wide as an arm ends, in dots of a hand that is so wide over its knuckles. */
   const half = (wide: number): number => (0.5 * THICK.wrist * wide) / KNUCKLES;
-  const takes = (name: string, im: HTMLImageElement | HTMLCanvasElement, grip: Grip): void => { const c = slender(inSkin(im, TONES.pale), grip.wrist, grip.whole, half(grip.wide), grip.hand); hands[name] = c; grips[name] = grip; colours[name] = coloursAt(c, grip.whole, half(grip.wide)); };
+  const takes = (name: string, im: HTMLImageElement | HTMLCanvasElement, grip: Grip): void => { let it = made.get(im); if (it === undefined) { const c = slender(inSkin(im, TONES.pale), grip.wrist, grip.whole, half(grip.wide), grip.hand); made.set(im, (it = { c, tones: coloursAt(c, grip.whole, half(grip.wide)) })); } hands[name] = it.c; grips[name] = grip; colours[name] = it.tones; };
   names.forEach((n, i) => takes(n, painted[i]!, HANDS[n]));
-  const /* on a hull her whole hand is seen, thumb and all; what she holds goes between the thumb and the fingers (asked for so, 2026-12-23) */ thumbs: Readonly<Record<string, HTMLImageElement | undefined>> = { 'bare-grip': await picture('bare-thumb'), 'hand-hold': await picture('hold-thumb') };
+  const /* on a hull her whole hand is seen, thumb and all; what she holds goes between the thumb and the fingers (asked for so, 2026-12-23) */ thumbs: Readonly<Record<string, HTMLImageElement | undefined>> = Object.fromEntries(await Promise.all(Object.entries(THUMBS).map(async ([hand, thumb]) => [hand, await picture(thumb)] as const)));
   const back = behind.getContext('2d')!, fore = front.getContext('2d')!, hid = deep.getContext('2d')!, was = new Map<string, { aim: number; flip: 1 | -1; t: number; under: boolean; /** The other foot, and since when it is no longer there. */ left: { root: Spot; since: number } | null; root: Spot }>(), webs = new Map<string, Spot & { readonly turn: number }>(), figures = new Map<string, Spot>(), reach = new Map<string, NonNullable<ReturnType<NonNullable<Arms['ends']>>>>(), lines = new Map<string, readonly Spot[]>();
   let w = 0, h = 0, d = 1, drawn = '', held = false;
   // A hand with a part comes when it is first drawn; until then it is empty.

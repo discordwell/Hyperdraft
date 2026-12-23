@@ -31,9 +31,9 @@ import { Places, meets, onHer } from "./places.tsx";
 import type { Sized } from "./row.ts";
 import { WIDE } from "./row.ts";
 import { partIn } from "./parts.ts";
-import { slims } from "./slim.ts";
 import { pictureOf } from "./station.tsx";
 import { standsOf } from "./stand.ts";
+import { brings, picturesOf, useTogether } from "./there.ts";
 
 /** Where a thing can be pulled to, and what comes of it there. */
 type Goal = "ribs" | "mouth" | "racks";
@@ -50,6 +50,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   const [chosen, choose] = useState<number | null>(null), says = useFirst(), [near, nears] = useState<string | null>(null), took = useRef<Took | null>(null);
   const open = page.wrecks.flatMap((w, i) => (w.fate === null ? [i] : [])), shown = chosen !== null && open.includes(chosen) ? chosen : (open[0] ?? -1);
   const { up, waiting } = useMemo(() => roomFor((more) => layOf(box, page.wrecks, shown, open.filter((i) => i !== shown), obs.arms.length, more), phone), [box, page.wrecks, shown, open.join(), obs.arms.length]);
+  const hands = [...up, ...waiting].map(inHand), come = useTogether(hands.flatMap(picturesOf));
   const can = (goal: Goal, t: HandSpot): boolean => (goal === "ribs" ? t.card !== null && page.graft.open : /* a part joins her, and only the wreck itself goes in by the hatch or to her racks (asked for so, 2026-12-23) */ t.card !== null ? false : goal === "racks" ? page.strip.open && !page.feasts : true);
   const buttonOf = (t: HandSpot, goal: Goal): HTMLButtonElement | null => root.current?.querySelector<HTMLButtonElement>(`.hf-put[data-action-key="${keyOf(t, goal)}"]`) ?? null;
   const { carried, at, root, thing, place, page: pressed, back } = useCarry<Goal>({
@@ -79,7 +80,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   }, [looked?.id, now === null, goal]);
   useEffect(() => { if (goal === "mouth") sound.gapes(); }, [goal]);
   // What the next wrecks have is in her hands at once when it is their turn.
-  useEffect(() => { for (const c of page.wrecks.flatMap((w) => w.parts)) { const own = partIn(c.id); if (own !== null) void slims(own).catch(() => {}); } }, [page.wrecks]);
+  useEffect(() => { for (const c of page.wrecks.flatMap((w) => w.parts)) { const own = partIn(c.id); if (own !== null) void brings(own); } }, [page.wrecks]);
   /** What she eats goes to her mouth, what is left of a wreck away; a part that she builds in has a way of its own (`move/arrive.tsx`). */
   const leaves = (id: string): { readonly to: Spot | null } | null => {
     const [verb, wreck, card] = took.current?.key.split(":") ?? [], [mine, find] = id.split(":");
@@ -94,8 +95,8 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   const seen = (t: HandSpot): object => ({ onPointerEnter: (e: Pointed) => { if (e.pointerType !== "touch") nears(t.id); }, onPointerLeave: () => nears(null), onFocus: (e: FocusEvent) => { if (e.target.matches(":focus-visible")) nears(t.id); }, onBlur: () => nears(null) });
   return (
     <Page {...props} at="wrecks" stand={standsOf(box)} rest={box.size.h * 0.42} without="touch">
-      <Hands things={[...up, ...waiting].map(inHand)} arms={obs.arms.length} box={box} root={root} near={/* what is dealt with is pointed at no more */ looked?.id ?? null} lifted={now?.id ?? null} before={carried?.by === "pull" || carried?.by === "mouse" || goal !== null} at={at} leaves={leaves} />
-      <div ref={root} className="hf-hold" {...(now === null ? {} : { "data-lifted": "" })} {...(now !== null && carried?.by === "pull" ? { "data-pulled": "" } : {})} {...pressed} onClickCapture={(e) => { pressed.onClickCapture(e); const key = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-action-key]")?.dataset["actionKey"] : undefined; if (key !== undefined) took.current = { key, at: performance.now() }; }}>
+      <Hands things={come ? hands : []} arms={obs.arms.length} box={box} root={root} near={/* what is dealt with is pointed at no more */ looked?.id ?? null} lifted={now?.id ?? null} before={carried?.by === "pull" || carried?.by === "mouse" || goal !== null} at={at} leaves={leaves} />
+      <div ref={root} className="hf-hold" {...(come ? {} : { "data-coming": "" })} {...(now === null ? {} : { "data-lifted": "" })} {...(now !== null && carried?.by === "pull" ? { "data-pulled": "" } : {})} {...pressed} onClickCapture={(e) => { pressed.onClickCapture(e); const key = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-action-key]")?.dataset["actionKey"] : undefined; if (key !== undefined) took.current = { key, at: performance.now() }; }}>
         <section className="hf-wreck">
           {up.map((t) => (
             <span key={t.id} className="hf-thing-at" data-solid="" data-thing={t.id} {...off(t)} {...(now?.id === t.id ? { "data-up": "" } : {})} style={placed(t.all)} {...seen(t)} onDragStart={(e) => e.preventDefault()}>

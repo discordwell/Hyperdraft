@@ -24,7 +24,7 @@ import { EMPTY, HOLD, holds } from './holds.ts';
 import type { Area, Cell, Group, Listed } from './list-lay.ts';
 import { AIR, NAMED, listed } from './list-lay.ts';
 import { pictureOf } from './station.tsx';
-import { imageOf, picturesOf } from './there.ts';
+import { imageOf, type Picture, picturesOf } from './there.ts';
 
 /** One of hers, or as many as are the same. `note`: a line of this page about it alone, and `good`: that is something she gets. */
 export type Item = { readonly id: string; readonly n: number; readonly note?: string; readonly good?: boolean } & (
@@ -45,7 +45,7 @@ function written(one: Item): Written {
   return { name, way: null, text: gives, ...(asks === null ? foot : { foot: asks }) };
 }
 /** It in a hand of hers: the picture of that hand with it, or what lies between the fingers of one. */
-export function inHand(one: Item): Pick<InHand, 'id' | 'whole' | 'looks' | 'find'> & { readonly src: string | null; readonly pictures: readonly string[] } {
+export function inHand(one: Item): Pick<InHand, 'id' | 'whole' | 'looks' | 'find'> & { readonly src: string | null; readonly pictures: readonly Picture[] } {
   const whole = one.is === 'part' ? handOf(one.card) : one.is === 'arm' ? (handAt(deedOf(one.kind)) ?? EMPTY) : null, by = one.is === 'part' && whole === null ? pictureOf(one.card) : null, src = by?.src ?? (one.is === 'container' ? url(`box-${paintNumber(boxPaint(...one.box))}`) : null);
   return { id: one.id, whole, src, looks: src === null ? null : <img src={src} alt="" draggable={false} data-round={by?.round === true} />, find: one.is === 'part' ? one.card.id : null, pictures: one.is === 'person' ? [] : picturesOf({ whole, src }) };
 }
@@ -73,7 +73,7 @@ function small(one: Item, high: number, wide: number): { readonly w: number; rea
   ) };
 }
 /** It, raised over her back: all of the hand is seen, and its arm comes out from behind her. */
-export function raises(one: Item, { x, y, w, h }: Area): InHand & { readonly pictures: readonly string[] } {
+export function raises(one: Item, { x, y, w, h }: Area): InHand & { readonly pictures: readonly Picture[] } {
   const has = inHand(one), mid = x + w / 2, foot = y + h - 6;
   if (has.whole === null) { const tall = h * 0.82; return { ...has, arm: 0, thing: { x: mid, y: foot - 0.44 * tall, w: tall, h: tall } }; }
   const { hand } = has.whole, heel = Math.min(heelOf(hand), hand.wrist.y - 60), s = Math.min((h - 6) / heel, (0.45 * w) / hand.w, (h * 1.4) / 620), high = (s * highOf(hand)) / 1.5;
@@ -91,7 +91,7 @@ function Says({ one, way = true }: { readonly one: Item; readonly way?: boolean 
 
 /** All of them. What answers to the pointer is the place of each, from one to the next without a gap, and nothing that moves. `press`: what that place does, with all that is seen of it inside. */
 export function Rows({ at, items, phone, root, there, near, gone = null, press, more = 'more', ...on }: {
-  readonly at: Listed; readonly items: readonly Item[]; readonly phone: boolean; readonly root?: RefObject<HTMLDivElement | null>; readonly there: (some: readonly string[]) => boolean;
+  readonly at: Listed; readonly items: readonly Item[]; readonly phone: boolean; readonly root?: RefObject<HTMLDivElement | null>; readonly there: (some: readonly Picture[]) => boolean;
   /** The one that is pointed at, and the one that is out of its place, in the hand that she raises. */ readonly near: string | null; readonly gone?: string | null;
   readonly press: (one: Item, place: { readonly className: string; readonly style: CSSProperties }, inside: ReactNode) => ReactNode;
   readonly onClickCapture?: (e: React.MouseEvent) => void; /** What it says lies below. */ readonly more?: string;
