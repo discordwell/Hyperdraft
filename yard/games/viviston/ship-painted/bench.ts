@@ -1,5 +1,6 @@
 // The bench: their ships above, her side below, her arms between. By itself it is alive; ?t=3 with ?scene=fleet|caught|grab|break|rest|hands|stops|rubs stands still; &palm: chalk on them, the palm towards us; &grip=0..1: how firmly they are held in caught; &how=0..1 and &lights=n: how far on the ships are with what they do; &again: as in a second fight; &worn=0: the kinds of arm.
 import type { Reach } from "../client/fight/arms-types.ts";
+import { metalOf } from "../client/fight/metal.ts";
 import type { Hull } from "../client/fight/hulls-types.ts";
 import { peopleOf } from "../client/peoples.ts";
 import { ready, takeArms, takeHulls } from "./ahead.ts";
@@ -57,13 +58,14 @@ Object.assign(globalThis, { strip, ship: { freeze: () => undefined, draw: () => 
 if (scene === "blows") {
   document.getElementById("side")?.remove(); document.getElementById("stage")?.remove(); const all = (q.get("weapons") ?? Object.keys(BLOWS).join()).split(",") as Weapon[], times = [-9, -0.5, -0.3, -0.12, 0, 0.2, 0.45, 0.8, 1.1], z = num("z", 0.56), cw = W / times.length, ch = num("h", 215), c = document.createElement("canvas"), dpr = devicePixelRatio; c.width = W * dpr; c.height = ch * all.length * dpr; c.style.cssText = `position:static;width:${W}px;height:${ch * all.length}px`; document.body.style.overflow = "auto"; document.body.prepend(c);
   const g = c.getContext("2d") as CanvasRenderingContext2D; g.scale(dpr, dpr);
-  all.forEach((weapon, i) => times.forEach((t, j) => {
+  // Twice: their metal comes from pictures that the first time asks for.
+  const show = (): void => all.forEach((weapon, i) => times.forEach((t, j) => {
     g.save(); g.beginPath(); g.rect(j * cw, i * ch, cw - 3, ch - 3); g.clip(); g.fillStyle = "#07090c"; g.fillRect(j * cw, i * ch, cw, ch); g.translate(j * cw, i * ch); g.fillStyle = "#b08d92"; g.beginPath(); g.ellipse(cw / 2, ch + 20, cw * 0.9, 90, 0, 0, 7); g.fill();
     const it = new Strikes(), home = { x: cw * 0.62, y: 52 }, to = { x: cw * 0.42, y: ch - 44 }, fixed = q.has("fixed"), aim = { id: "f", weapon, to, bow: { x: -36, y: 24 }, size: 1, fixed }; it.ready([aim], 9); if (t > -5) it.add(aim, 0, 1); it.ready([aim], 9); const away = it.away(t + 1, () => home, z), a = away.get("f"), at = { x: home.x + (a?.x ?? 0), y: home.y + (a?.y ?? 0) };
-    it.draw(g, t + 1, () => at, away, z, () => 1); g.translate(at.x, at.y); g.rotate(a?.lean ?? 0); g.beginPath(); for (const [x, y] of [[-40, 27], [-14, -14], [40, -30], [48, -18], [20, 22]] as const) g.lineTo(x, y); g.closePath(); g.fillStyle = "#0d1114"; g.fill(); g.strokeStyle = "#7e8d99"; g.lineWidth = 1; g.stroke(); g.restore();
+    it.draw(g, t + 1, t + 1, () => at, away, z, () => 1, () => metalOf(q.get("of") ?? "picket")); g.translate(at.x, at.y); g.rotate(a?.lean ?? 0); g.beginPath(); for (const [x, y] of [[-40, 27], [-14, -14], [40, -30], [48, -18], [20, 22]] as const) g.lineTo(x, y); g.closePath(); g.fillStyle = "#0d1114"; g.fill(); g.strokeStyle = "#7e8d99"; g.lineWidth = 1; g.stroke(); g.restore();
     g.fillStyle = "#c8d2da"; g.fillText(j === 0 ? weapon : `${t}`, j * cw + 6, i * ch + 14); g.fillStyle = "#ff8b78"; g.fillRect(j * cw + to.x - 2, i * ch + to.y - 2, 4, 4); if (j === 0) mark(g, weapon, j * cw + 24, i * ch + 34, 26, "#ffc9bd");
   }));
-  (globalThis as { ready?: Promise<unknown> }).ready = Promise.resolve();
+  show(); (globalThis as { ready?: Promise<unknown> }).ready = new Promise((r) => setTimeout(r, 1500)).then(show);
 } else if (scene === "pictures") { document.getElementById("side")?.remove(); (globalThis as { ready?: Promise<unknown> }).ready = (async () => { for (const [i, kind] of KINDS.entries()) for (const [j, wreck] of [false, true, true].entries()) { const im = new Image(); im.src = await hullPicture({ kind, id: j === 2 ? `other${i}` : `w${i}`, wreck, hurt: wreck ? 1 : 0 }, 260, 260); im.style.cssText = `position:absolute;left:${20 + i * 280}px;top:${20 + j * 290}px`; document.body.append(im); await im.decode(); } })(); }
 else if (fixed) { draw(0); (globalThis as { ready?: Promise<unknown> }).ready = (async () => {
   const cast = { hands: scene === "hands" ? [...HANDS] : ["plain", "coil", "fist", "seam", "plain"], foes: KINDS }, t0 = performance.now(); await ready(cast, 60000); if (!q.has("again")) return;
