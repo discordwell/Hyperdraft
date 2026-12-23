@@ -16,7 +16,7 @@ export const steel = (own, { edge }, kind = '', side = 'you') => new T.ShaderMat
       vL = l.xyz; vN = normalize(mat3(modelMatrix)*n); vC = color; vKind = floor(aMat.x*8.0 + 0.5); if(vKind > 6.5 && vKind < 7.5) vNow.z = abs(n.x); /* how deep in an engine: 1 is its ground */ vec4 worldPosition = modelMatrix*l; vec3 transformedNormal = normalize(mat3(viewMatrix)*vN);
       #include <shadowmap_vertex>
       gl_Position = projectionMatrix*viewMatrix*worldPosition; }`,
-  fragmentShader: /* glsl */`varying vec3 vL, vN, vC; varying vec4 vNow; flat varying float vKind; uniform vec3 uLine, uSun; uniform vec2 uEnd; uniform vec3 uBreak; uniform vec4 uBay[6]; uniform float uRun, uHush, uDark; ${LIT_F}${GREAT}${FLAT}
+  fragmentShader: /* glsl */`varying vec3 vL, vN, vC; varying vec4 vNow; flat varying float vKind; uniform vec3 uLine, uSun; uniform vec2 uEnd; uniform vec3 uBreak; uniform vec4 uBay[6]; uniform float uRun, uHush, uDark; uniform vec2 uEng[8]; ${LIT_F}${GREAT}${FLAT}
     float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
     /** which piece of plate this is, when it breaks: pieces with straight sides, each with a number of its own */
     float piece(vec2 p){ vec2 i = floor(p); float d = 9.0, h = 0.0; for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 c = i + vec2(x, y); vec2 o = c + vec2(hash(c), hash(c + 7.3)) - p; float l = dot(o, o); if(l < d){ d = l; h = hash(c + 31.0); } } return h; }
@@ -28,7 +28,7 @@ export const steel = (own, { edge }, kind = '', side = 'you') => new T.ShaderMat
       else if(k > 3.5 && k < 4.5) c = N.y > 0.86 ? mix(c, line, 0.55*sun) : c; // a gun: dark, and one line of light along it
       else if(k > 4.5 && k < 5.5) c = vNow.y >= 0.0 && vNow.y < 0.5 ? ${vec(INK.fire)} : c;
       else if(k > 7.5) c = line*(well < 0.5 && vNow.w < 0.5 ? 0.62 : 1.0); // the edge of a bow is seen even when it is burnt out: it says which way she lies
-      else if(k > 6.5) c = uRun > 0.02 ? mix(c, vNow.z > 0.8 ? ${vec(INK.fire)} : ${vec(side === 'you' ? INK.hersShot : INK.foe)}, clamp(uRun + (vNow.z > 0.8 ? 0.45 : vNow.z > 0.35 ? 0.0 : -0.3), 0.0, 1.0)) : c; // the throat of an engine: hottest at its ground
+      else if(k > 6.5) { float eng = 1.0, by = 13.0; for(int i = 0; i < 8; i++){ float d = abs(vL.z - uEng[i].x); if(d < by){ by = d; eng = uEng[i].y; } } c = uRun*eng > 0.02 ? mix(c, vNow.z > 0.8 ? ${vec(INK.fire)} : ${vec(side === 'you' ? INK.hersShot : INK.foe)}, clamp(uRun*eng + (vNow.z > 0.8 ? 0.45 : vNow.z > 0.35 ? 0.0 : -0.3), 0.0, 1.0)) : c*(eng < 0.5 ? 0.5 : 1.0); } // the throat of an engine: hottest at its ground
       else if(k > 1.5) c = tone(c, N, uSun, sun); else c = lined(c, line, N, uSun, sun);
       if(bay.z > 0.0 && k < 2.5 && out1 > 0.0 && along < 47.0 && abs(vL.z) > 53.0) c = mix(c, line, 0.7); // armor that holds: for a moment the whole edge of her side there is bright
       if(k < 2.5) c *= full(vL, 26.0) > 0.22 ? 1.35 : 1.0; // when a gun fires, what lies about it is one tone lighter
