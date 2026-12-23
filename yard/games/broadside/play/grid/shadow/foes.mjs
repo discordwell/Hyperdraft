@@ -1,7 +1,7 @@
 // Who comes at her: what each foe is, how it aims, fires and moves, what falls on her from afar, who is still to come and who breaks off. Rules only, like core.mjs, which plays the turn and calls what is exported here.
 // The two files import each other. So nothing here may use anything of core.mjs before a fight begins: only inside functions.
 import { B, CARDS, D, H, IN, RULES, W, bayAt, bayHit, barred, blocked, cell, clone, count, course, free, gone, grid, her, hitHer, inMass, inRubble, loses, lying, none, pace, parries, parry, reach, rubbleIn, say, smallOf, struck, sunk, watches } from './core.mjs'
-import { hurt, lure, stopper, trail } from './ships.mjs'
+import { hooked, hurt, lure, stopper, trail } from './ships.mjs'
 const has = (s, part) => s.parts.includes(part)
 
 // ---------------------------------------------------------------- what they are
@@ -144,6 +144,9 @@ function crossed(s, f, g, go, me, [x1, y1]) {
 }
 /** They go where they said when the turn began. Is the place taken by now, or the way to it shut, then as near to it as they get. */
 export function theyGo(s) {
+  each(s); for (const f of s.foes) hooked(f)
+}
+function each(s) {
   let g = null
   for (const f of s.foes.slice()) {
     const K = FOES[f.kind], z = K.wide, to = f.to, go = goes(s, f), hers = s.ships.some((p) => p.on === f.id); f.to = null; if (!to || !s.foes.includes(f)) continue
