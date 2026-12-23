@@ -2,8 +2,8 @@
 // three. One warm light stands in the middle of it, and all else is seen by that or by the moon.
 
 import * as THREE from "three";
-import type { Glow } from "../night.ts";
-import type { Doing, Elsewhere, Guest, Within } from "../places.ts";
+import type { Glow, Skies } from "../night.ts";
+import type { Doing, Elsewhere, Within } from "../places.ts";
 import { dice } from "../paint.ts";
 import { halo, moths, motes } from "./cove-air.ts";
 import { makeGuest } from "./cove-pip.ts";
@@ -13,8 +13,7 @@ import { cliff } from "./cove-cliff.ts";
 import { planOf } from "./cove-plan.ts";
 import type { CovePlan } from "./cove-plan.ts";
 import type { Light, V3 } from "./cove-stuff.ts";
-import { Heap, makeLight, makeStuff, mix, ramp, sin, times } from "./cove-stuff.ts";
-import type { Skies } from "../night.ts";
+import { Heap, makeLight, makeStuff, mix, ramp, sin } from "./cove-stuff.ts";
 
 /** What an act's own cove is made of. */
 export type Cove = {
@@ -25,8 +24,8 @@ export type Cove = {
   readonly moon: { readonly color: string; readonly way: V3; readonly shine: number }; readonly over: string; readonly under: string; readonly dim: number;
   /** How much of the way in what stands far off comes along: 0 for land over the sea, more for walls. */
   readonly along?: number;
-  /** Where its three stand, if not as in the others; and how deep in it the glass is measured for each. */
-  readonly plan?: (half: number) => CovePlan; readonly depths?: V3;
+  /** How deep in it each of its three is where the glass is measured for it. */
+  readonly depths?: V3;
   /** How far the lantern's light goes over its water, and how bright. */
   readonly spill?: readonly [reach: number, power: number];
   /** Each puts one part of it together: no longer than a frame has room for. */
@@ -95,7 +94,7 @@ export function makeCove(act: 1 | 2 | 3): Elsewhere {
       glow: (): Glow => ({ x: flame.x, y: flame.y + cove.water, z: flame.z, reach, power: power * burn, color: light.warm.value }),
     },
     set(f) {
-      const { time, doing, half } = f, plan = (cove.plan ?? planOf)(half), [z0, z1, z2] = cove.depths ?? [-0.5, -0.2, -0.8], in_ = 1 - doing.comes;
+      const { time, doing, half } = f, plan = planOf(half, act), [z0, z1, z2] = cove.depths ?? [-0.5, -0.2, -0.8], in_ = 1 - doing.comes;
       // He turns the lantern low to sleep: it is not put out.
       const flicker = 1 + 0.035 * sin(time * 11.3) + 0.03 * sin(time * 17.9 + 1) + 0.02 * sin(time * 5.1);
       burn = mix(1, 0.17, ramp(doing.sleeps, 0.45, 1)) * flicker * (1 - f.dark);
@@ -114,7 +113,7 @@ export function makeCove(act: 1 | 2 | 3): Elsewhere {
       flame.y -= f.ground;
       lantern.position.copy(flame);
       lantern.intensity = 15 * burn;
-      making.ember.intensity = 2.4 * doing.warm * (1 + 0.12 * sin(time * 7.3) + 0.08 * sin(time * 12.1));
+      making.ember.intensity = 4 * doing.warm * (1 + 0.12 * sin(time * 7.3) + 0.08 * sin(time * 12.1));
       moon.intensity = cove.moon.shine * (1 - 0.9 * f.dark);
       sky.intensity = cove.dim * (1 - 0.9 * f.dark);
       const now: Now = { ...f, plan, burn, flame };
@@ -123,5 +122,3 @@ export function makeCove(act: 1 | 2 | 3): Elsewhere {
     },
   };
 }
-export type { Guest };
-export { ramp, times };

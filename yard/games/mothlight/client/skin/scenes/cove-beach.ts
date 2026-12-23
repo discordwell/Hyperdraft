@@ -11,7 +11,7 @@ import { FLAME_DOWN, THINGS, barrel, bedclothes, curtains, hullAt, lantern, lant
 const edgeAt = (x: number): number => -2.75 + 0.35 * sin(x * 0.55 + 0.4) + 0.12 * sin(x * 1.7);
 const EDGE = "(-2.75 + .35 * sin(x * .55 + .4) + .12 * sin(x * 1.7))";
 /** The sand's height over the water. */
-export function sandAt(x: number, z: number): number {
+function sandAt(x: number, z: number): number {
   const up = z - edgeAt(x), rise = up < 0 ? up * 0.24 : 0.16 * (1 - exp(-up * 1.3)) + 0.012 * up;
   return rise + (up > 0 ? 0.02 * sin(x * 1.3 + z * 0.9) * ramp(up, 0, 1) + 0.012 * sin(x * 3.1 - z * 2.3) * ramp(up, 0.3, 1.2) : 0);
 }
@@ -41,7 +41,7 @@ const wood: Stuff = { color: "#8a6040", under: "#472a1b", of: "wood", rough: 0.7
 
 function sand({ near, light }: Making): void {
   const heap = new Heap();
-  heap.sheet({ color: "#8f7d58", under: "#3f382f", of: "ground", rough: 0.96 }, 130, 90, (u, v): V3 => { const x = mix(-9, 9, u), z = mix(-3.9, 4.6, v ** 0.8); return [x, sandAt(x, z), z]; }, (x, _y, z) => [x, z, 0]);
+  heap.sheet({ color: "#8f7d58", under: "#3f382f", of: "ground", rough: 0.96 }, 84, 56, (u, v): V3 => { const x = mix(-9, 9, u), z = mix(-3.9, 4.6, v ** 0.8); return [x, sandAt(x, z), z]; }, (x, _y, z) => [x, z, 0]);
   near.add(heap.mesh(makeStuff(light, { ground: SAND }), false));
 }
 
@@ -105,13 +105,18 @@ function silks(it: Making): void {
   wings(it, [0.06, TOP + 0.67, -0.985], [-0.17, -0.03, 0], ["#1d2f7a", "#3f78cf", "#bfe2ff"]);
 }
 const sail = (it: Making): void => curtains(it, ["#6e3d34", "#472527", "#4a2828", "#3f6480"], sandAt(3.6, 1.1) + 0.005);
-function work({ bench: at, light }: Making): void { const heap = new Heap(); tools(heap, TOP); at.add(heap.mesh(makeStuff(light))); }
-/** Behind the head of the bed. */
-const fire = (it: Making): void => stoveAt(it, [-1.28, sandAt(-3.9, -1.5) - 0.01, -1.55], 0.5);
+function work({ bench: at, light }: Making): void { const heap = new Heap(); tools(heap, TOP); at.add(heap.mesh(makeStuff(light), false)); }
+/** Behind the head of the bed, on a hearth of stones: its door is seen over her side. */
+function fire(it: Making): void {
+  const x = -1.2, z = -1.5, y = sandAt(-3.9, z), high = 0.6, heap = new Heap();
+  for (const [dx, dy, dz, r] of [[-0.2, 0.14, 0.05, 0.3], [0.22, 0.13, 0.08, 0.27], [0.02, 0.14, -0.2, 0.3], [-0.1, 0.4, 0.06, 0.27], [0.17, 0.41, -0.04, 0.26]] as const) heap.stone({ color: "#5d5f6b", under: "#2e3240", of: "stone", rough: 0.85 }, [x + dx, y + dy, z + dz], r * 1.1, r * 0.66, r, dx * 9 + dy * 5, 2);
+  heap.within([x, y + high - 0.03, z], [-PI / 2, 0, 0.3]).board({ color: "#6b6d78", under: "#3a3d4a", of: "stone", rough: 0.8 }, 0.74, 0.6, 0.08, 3);
+  it.bed.add(heap.mesh(makeStuff(it.light)));
+  stoveAt(it, [x, y + high, z], 0.4);
+}
 
 /** Floats of the harbour's glass, washed up and kept: one hung from the bench's end, two in the sand. */
-function floats({ near, bench: at, lamp, light, onFrame }: Making): void {
-  void near;
+function floats({ bench: at, lamp, light, onFrame }: Making): void {
   const skin = new THREE.ShaderMaterial({
     uniforms: { lampAt: light.lamp, power: light.power, warmth: light.warm }, transparent: true,
     vertexShader: "varying vec3 n, p; void main() { vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }",

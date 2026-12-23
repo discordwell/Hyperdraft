@@ -342,7 +342,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     const { time, flame, caught, alive } = l;
     const within = l.within ?? null, inside = within !== null && within.way >= 1, host = inside ? night.build(within.place).hosts ?? null : null;
     let guest: Guest | null = null;
-    if (host !== null) ground += (host.water - ground) * (l.doing ?? DOING).comes;
+    // He may still be high over it, on his way from the page before: the water is not.
+    if (host !== null) ground = host.water + Math.max(-0.3, Math.min(0.3, ground - host.water)) * (1 - (l.doing ?? DOING).comes);
     const here = new Set(stands.map((s) => s.id));
     for (const [id, a] of cast) if (!here.has(id)) {
       release(a.group);

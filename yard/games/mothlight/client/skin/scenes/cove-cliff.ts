@@ -3,7 +3,6 @@
 
 import * as THREE from "three";
 import type { Cove, Making } from "./cove.ts";
-import type { CovePlan } from "./cove-plan.ts";
 import { Heap, PI, TAU, abs, clamp, cos, makeStuff, max, min, mix, ramp, sin, sqrt, times } from "./cove-stuff.ts";
 import type { Stuff, V3 } from "./cove-stuff.ts";
 import { FLAME_DOWN, THINGS, barrel, cot, lantern, lanternGlass, ridges, seated, stoveAt, tools, wings } from "./cove-things.ts";
@@ -51,14 +50,15 @@ function column(heap: Heap, x: number, z: number, low: number, high: number, own
   };
   // The further from the lantern, the blacker: the night there has only its edges.
   const tone = (color: string) => (_u: number, _v: number, px: number, y: number): THREE.Color => new THREE.Color(color).multiplyScalar(mix(1, 0.1, ramp(sqrt(px * px + (y - 1.5) ** 2 * 0.8), 1.5, 3.8)));
-  heap.sheet(rock, 12, high - low > 2 ? 5 : 2, (u, v): V3 => { const [a, b] = ring(u, R * 0.985), y = mix(high - 0.014, low + 0.014, v); return [x + a + lean * y, y, z + b]; }, (_x, y, _z, u) => [u * 1.05 + own * 9, y, own], true, tone(rock.color as string));
+  heap.sheet(rock, 12, high - low > 2 ? 4 : 1, (u, v): V3 => { const [a, b] = ring(u, R * 0.985), y = mix(high - 0.014, low + 0.014, v); return [x + a + lean * y, y, z + b]; }, (_x, y, _z, u) => [u * 1.05 + own * 9, y, own], true, tone(rock.color as string));
   const cap = (y: number, way: 1 | -1): void => {
     const out = way > 0 && abs(x) > WIDE, pale: Stuff = way > 0 ? { ...rock, color: out ? "#d9bccb" : "#7d6c74", under: out ? "#6d5668" : "#3d3340" } : rock;
-    heap.sheet(pale, 12, 2, (u, v): V3 => { const [a, b] = ring(way > 0 ? u : 1 - u, R * [0.985, 0.93, 0][Math.round(v * 2)]!); return [x + a + lean * y, y + way * [-0.014, 0, 0.008][Math.round(v * 2)]!, z + b]; }, (px, _y, pz) => [px * 0.6 + own * 9, way > 0 ? 3 : y, own], true);
+    heap.sheet(pale, 12, 2, (u, v): V3 => { const [a, b] = ring(way > 0 ? u : 1 - u, R * [0.985, 0.93, 0][Math.round(v * 2)]!); return [x + a + lean * y, y + way * [-0.014, 0, 0.008][Math.round(v * 2)]!, z + b]; }, (px) => [px * 0.6 + own * 9, way > 0 ? 3 : y, own], true);
   };
   if (ends[1]) cap(high, 1);
   if (ends[0]) cap(low, -1);
 }
+/** Each column of the rows from the face's own, 0, inward. */
 function rows(from: number, to: number, each: (x: number, z: number, own: number) => void): void {
   const across = R * sqrt(3), deep = R * 1.5;
   for (let j = from; j <= to; j++) for (let i = -24; i <= 24; i++) { const x = (i + (abs(j) % 2) * 0.5) * across, z = FACE - j * deep; each(x, z, hash(i + 0.37, j + 0.71)); }
@@ -81,7 +81,8 @@ function face(it: Making): void {
     const high = topAt(x, z) + (own - 0.5) * 0.3, r = roof(x, z);
     // Before the face only stumps stand, broken off at the foot of it.
     if (z > FACE + 0.1) { if (stump(x, own) > 0) column(heap, x, z, -0.5, stump(x, own), own, [false, true]); return; }
-    if (r < FLOOR) { column(heap, x, z, -0.5, high, own, [false, high < 5]); return; }
+    // Behind the first of them the rest is only seen where that is low, or by the hole.
+    if (r < FLOOR) { if (z > FACE - 0.1 || high < 4 || abs(x) < 2.8) column(heap, x, z, -0.5, high, own, [false, high < 5]); return; }
     column(heap, x, z, r + (own - 0.5) * 0.22, high, own, [true, false]);
     column(heap, x, z, -0.5, FLOOR + (own - 0.5) * 0.035 - (z > FACE - 0.1 ? 0.10 * hash(own, 5) : 0), own, [false, true]);
   });
@@ -181,13 +182,10 @@ function rocks(it: Making): void {
   stands(it).add(heap.mesh(makeStuff(it.light)));
 }
 
-/** The cot, the lantern and the bench are close to one another, and stand with their hole. */
-const plan = (half: number): CovePlan => { const x = half > 5 ? 0.45 : mix(0.62, 0, clamp((half - 4) / 0.625)); return { bed: x - 0.98, lamp: x, bench: x + 0.98 }; };
-
 export const cliff = (): Cove => ({
   skies: { zenith: "#05040f", upper: "#1b1138", haze: "#6a3358", moon: "#ffd3a6", at: [-3.4, 1.5], size: 0.42, shine: 0.85, deep: "#07050f", swell: 0.09, stars: 1.1, band: 1, cloud: [0.56, 0.9], fog: 0.4, shore: [0.06, 1] },
   water: -1.06,
   moon: { color: "#e6b2d0", way: [-0.88, 0.42, -0.1], shine: 1.0 }, over: "#5a4490", under: "#120a1c", dim: 0.3, along: 1, spill: [3.6, 0.6],
-  plan, depths: [FACE, FACE, FACE],
+  depths: [FACE, FACE, FACE],
   pieces: [face, hollow, cotAt, fire, lamp, bench, silks, dinghy, gulls, rocks, (it) => ridges(it, [[-70, 3.2, "#3a2348", -80, -6]])],
 });

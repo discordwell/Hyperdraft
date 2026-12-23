@@ -149,7 +149,7 @@ function silks(it: Making): void {
   seated(it.seats.works, it.bench, [-1.12, TOP + 0.62, -0.42], [0.05, 0.95, 0], 1.1);
   wings(it, [0.06, TOP + 0.68, -0.955], [-0.24, -0.03, 0], ["#24508f", "#6fb4ea", "#eaf6ff"]);
 }
-function work({ bench: at, light }: Making): void { const heap = new Heap(); tools(heap, TOP + 0.004, "#8d7ac0"); at.add(heap.mesh(makeStuff(light))); }
+function work({ bench: at, light }: Making): void { const heap = new Heap(); tools(heap, TOP + 0.004, "#8d7ac0"); at.add(heap.mesh(makeStuff(light), false)); }
 const fire = (it: Making): void => brazier(it, [1.4, DRY - 0.01, -1.3], 1.35);
 
 /** Candles, wherever there was a dry place for one. */
