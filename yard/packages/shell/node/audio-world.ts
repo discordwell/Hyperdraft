@@ -182,7 +182,6 @@ export class RecordingWorld implements AudioWorld {
       createDynamicsCompressor: () => Object.assign(new Node("limiter"), { threshold: new Param(0), knee: new Param(0), ratio: new Param(1), attack: new Param(0), release: new Param(0) }),
       createBiquadFilter: () => new Filter("filter"),
       createWaveShaper: () => Object.assign(new Node("ceiling"), { curve: null as Float32Array | null }),
-      createBiquadFilter: () => Object.assign(new Node("filter"), { type: "lowpass", frequency: new Param(350), Q: new Param(1) }),
       createBuffer: (ch: number, len: number, rate: number) => new Buffer(ch, len, rate, null),
       createBufferSource: () => {
         let mine: Started | null = null;
