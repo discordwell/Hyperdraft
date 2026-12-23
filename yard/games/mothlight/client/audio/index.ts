@@ -73,10 +73,11 @@ export const audio: GameAudio<Shape> = {
     const n = actOf(at.act);
     return [`sea.${n}`, ...(n === 2 ? ["hymn"] : []), `tune.${n}`, `tune.${n}.half`, "cove", "near", `hard.${n}`, `keeper.${n}`, `keeper.${n}.late`];
   },
-  // Called at every change of the page. The page's loops stand down for nothing here; it is Pip's wings that are told (hurt.ts).
+  // Called at every change of the page, so Pip's wings are told here too (hurt.ts). The music sinks as Pip comes to the
+  // beacon, and the sea is back as its keeper is up.
   hush: (page, obs, model) => {
     fails(model !== null && wingsHeard(page, obs, model.view), model?.shell.settings ?? null);
-    return 0;
+    return model?.comes?.hides === true && model.comes.who.length === 0 ? 22 : 0;
   },
   // A fight begun and a fight ended have their own.
   page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
@@ -92,7 +93,8 @@ export const audio: GameAudio<Shape> = {
       case "lift":
         return { sound: "touch.lift" };
       case "back":
-        return { sound: "card.drop" };
+        // In the lesson Pip's lantern goes out, and is lit again (lesson/page.tsx).
+        return { sound: on.kind === "control" && on.id === "lesson-out" ? "lantern.out" : on.kind === "control" && on.id === "lesson-lit" ? "lantern.carried" : "card.drop" };
       case "refused":
         return { sound: "touch.no" };
     }
