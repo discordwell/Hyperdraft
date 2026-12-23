@@ -5,8 +5,7 @@ import type { Observation } from "../../rules/observe.ts";
 import type { Fight } from "../fight/seam.ts";
 
 const KEY = "yard.look.viviston.lesson";
-// On the trial no lesson comes by itself.
-let seen = true;
+let seen = ((): boolean => { try { return localStorage.getItem(KEY) !== null; } catch { return false; } })();
 let asked = false;
 const hears = new Set<() => void>();
 const tell = (): void => { for (const h of [...hears]) h(); };
