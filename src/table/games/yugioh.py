@@ -370,8 +370,18 @@ class Yugioh(TableGame):
                 beat["who"] = "you" if beat.pop("seat") == me else "foe"
             if kind == "draw" and beat["who"] == "foe":
                 beat.pop("card")
+            if kind == "land" and beat["how"] == "special" and beat["stands"] != SET:
+                out.append({"what": "comes", "who": beat["who"], "card": beat["card"], "from": self._came_from(before.duel, beat["card"])})
             out.append({"what": kind, **beat})
         return out
+
+    @staticmethod
+    def _came_from(d: Duel, cid: str) -> Optional[str]:
+        """The pile of its owner that a monster comes out of; None for one that a card has made."""
+        if cid not in d.owner:
+            return None
+        zones = {"hand": d.hand, "deck": d.deck, "extra": d.extra}
+        return next((name for name, zone in zones.items() if any(cid in own for own in zone)), "grave")
 
 
 # ---- the board in words. A value a preview cannot know is {"unsure": True}, which ``telling.value`` writes "?"
