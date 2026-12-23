@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import type { GlyphSet, Route, View } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { fetchAhead } from "./art.ts";
-import { ChartPage, DAY_MS } from "./chart.tsx";
+import { ChartPage } from "./chart.tsx";
 import { CSS } from "./css.ts";
 import { EndPage } from "./ending.tsx";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
@@ -15,6 +15,7 @@ import { Over } from "./her-page.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { MOVE_CSS } from "./move/css.ts";
 import { softly } from "./move/leave.ts";
+import { ARRIVED, sails } from "./move/pace.ts";
 import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, PartsPage, PortPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
@@ -109,7 +110,7 @@ export default defineGame<Shape>({
     beats(cue, at) {
       if (cue.t !== "event") return [];
       // She sails while the days go by.
-      if (cue.event.e === "sailed") return [{ beat: "hold", ms: 260 + cue.event.days * DAY_MS }, ...heard(cue.event, at.before ?? null)];
+      if (cue.event.e === "sailed") return [{ beat: "hold", ms: sails(cue.event.days) + ARRIVED }, ...heard(cue.event, at.before ?? null)];
       if (cue.event.e !== "fought") return [...heard(cue.event, at.before ?? null)];
       const ms = board.ms(cue.event);
       return ms > 0 ? [{ beat: "hold", ms }] : [];
