@@ -30,7 +30,7 @@ import { openBeatIndex, progressSteps, slotComes } from "../query.ts";
 import { waveMark } from "../stage.ts";
 import { runEffect } from "./interpreter.ts";
 import { LAST_WAVE_AGAIN, definingTurnEnds, runCleared } from "../mechanic.ts";
-import { hereOf, lying } from "./down.ts";
+import { everybodyRises, hereOf, lying } from "./down.ts";
 
 /** The waves as the encounter starts: each one's turn as the case, already adjusted (run/difficulty.ts effectiveCase), gives it, one wave a turn. */
 export function initWaves(def: CaseDef): WaveState[] {
@@ -157,8 +157,8 @@ export function checkCleared(es: EncSim): void {
     const next = enc.waves.findIndex((w) => w.came === 0);
     // Somebody lies there who will get up (engine/down.ts): the room is quiet, not cleared, and a wave with a turn of its
     // own waits for it. With nobody left to come an ordinary case is passed, all of them being down at once; an elite or a
-    // boss waits for his people to stand.
-    if (lying(es).length > 0 && (next === -1 ? enc.tier !== "normal" : enc.waves[next]!.due !== null && waveSlotsAt(es, next).length > 0)) return;
+    // boss waits for his people to stand, and so does every case where the deal gets everybody up.
+    if (lying(es).length > 0 && (next === -1 ? enc.tier !== "normal" || everybodyRises(es) : enc.waves[next]!.due !== null && waveSlotsAt(es, next).length > 0)) return;
     if (next !== -1) {
       if (def.waves[next]?.onItsTurn === true) return;
       if (def.waves[next]?.afterTurnEnd === true && definingTurnEnds()) return;

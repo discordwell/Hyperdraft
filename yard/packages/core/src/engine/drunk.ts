@@ -11,6 +11,7 @@
 
 import type { CardUid } from "../ids.ts";
 import type { CardFace, Tuning } from "../content.ts";
+import { dealRule } from "../content.ts";
 import type { Bps } from "../math.ts";
 import type { EncSim } from "../rules.ts";
 import type { HandCard } from "../state.ts";
@@ -18,6 +19,7 @@ import { rngKeys } from "../rng-keys.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
 import { defOf, faceOf } from "./lookup.ts";
+import { pointOf } from "./energy.ts";
 import { hasStatic, staticsOf } from "./triggers.ts";
 import { hasEnergyPool } from "../chassis.ts";
 import { mechCostLess, mechCosts } from "../mechanic.ts";
@@ -103,10 +105,10 @@ export function willMiss(es: EncSim, uid: CardUid): boolean {
 /** Rule 15 with Iron Liver: the energy playing this hand card costs now, less what a module takes off (`Mechanic.costLess`), never below 0. */
 export function playCost(es: EncSim, uid: CardUid, face: CardFace): number {
   // X4b: a game with no energy pool plays its cards free of energy (chassis.ts hasEnergyPool).
-  if (!hasEnergyPool(es.game)) return 0;
+  if (!hasEnergyPool(es.game) || dealRule(es.game, "playsFree") === true) return 0;
   // It came back from whoever held it (engine/taken.ts).
   if (inHand(es, uid)?.free === true) return 0;
-  return Math.max(0, mechCosts(es, uid, face) - mechCostLess(es, uid, face)) + (inHand(es, uid)?.miss === true ? (missPaidExtra(es) ?? 0) : 0);
+  return pointOf(es.game) * (Math.max(0, mechCosts(es, uid, face) - mechCostLess(es, uid, face)) + (inHand(es, uid)?.miss === true ? (missPaidExtra(es) ?? 0) : 0));
 }
 
 /** Rule 168 with Rosa's Tab (part 4 V34c): whether a card with dead symbols may be spent, as 1 wild. */

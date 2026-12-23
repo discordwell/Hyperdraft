@@ -138,11 +138,24 @@ describe("act three on the plan", () => {
   it("opens on the bible's opening and ends on its ending, its pictures holding every line of Day One", () => {
     const lines = story.scenes.find((s) => s.key === "a3-end")!.lines!;
     const ending = ACT_THREE.act.ending ?? [];
-    expect(ending.length).toBe(12);
+    expect(ending.length).toBe(11);
     const said = ending.flatMap((slot) => slot.flatMap((c) => (Array.isArray(c.says) ? c.says : [])));
     expect(said.map((l) => l.says).sort()).toEqual(lines.map((l) => l.text).sort());
     expect((ACT_THREE.act.opening ?? []).length).toBeGreaterThan(0);
     expect(ACT_THREE.act.closing).toBeUndefined();
+  });
+
+  // Regression (the coordinator, 2026-12-23): a run that walked past SCP-3125's room ended on nine lines over one picture
+  // of the yard, with SCP-3125 in a cage that run never shut.
+  it("shows each moment of its ending in a picture of its own, and SCP-3125 caged only where the run caged it", () => {
+    const shown = (ACT_THREE.act.ending ?? []).map((slot) => slot.map((c) => ({ panel: c.panel, needs: c.when.length > 0 })));
+    const passed = shown.flatMap((slot) => slot.filter((c) => !c.needs).map((c) => c.panel));
+    expect(new Set(passed).size).toBe(passed.length);
+    expect(passed).not.toContain("scene/a3-end");
+    // Beaten in its room, it has two pages: he shows it to everybody, and it asks them not to look.
+    const beaten = shown.flatMap((slot) => slot.filter((c) => c.needs).map((c) => c.panel));
+    expect(beaten.filter((p) => p === "scene/a3-end").length).toBe(2);
+    expect(new Set([...beaten, ...passed]).size).toBe(beaten.length + passed.length - 1);
   });
 });
 

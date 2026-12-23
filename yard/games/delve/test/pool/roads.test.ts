@@ -165,7 +165,7 @@ describe("P-roads: the words and the lines of the roads' rules", () => {
   const t = COURSE_TUNING;
 
   it("Drive Home says one hit's size and how many hits each count of Cairns makes, at each tier", () => {
-    expect(courseText(KINDS.drive.course, STONE, t)).toBe("Hit the front foe for 5 once, or more with Cairns standing: 2 hits with one, 4 with two, 7 with three, 11 with four, and more after.");
+    expect(courseText(KINDS.drive.course, STONE, t)).toBe("Hit the front foe for 5 once, or more with Cairns standing: twice with one, 4 times with two, 7 times with three, 11 times with four, and more after.");
     expect(courseText(KINDS.drive.course, 3, t)).toContain("for 12 once");
   });
 

@@ -44,7 +44,7 @@ import { faceFor, faceOf, playedGame } from "./table.tsx";
 import { DeckOut, GoldPrice, TAKE_OUT_WORDS, removalCosts, staysWhy } from "./takeout.tsx";
 import { TRADE, TradePair } from "./trade.tsx";
 import type { Stock } from "./views.tsx";
-import { BAR, CARD, CARD_BUTTON, GoneCard, HostBust, KeepsakeWare, Leftover, ON_TAG, PAD, Page, SMALL, STOCK_INK, SmallCard, SoldMark, CardForGold, WarePrice, leftOver, pageObs, smallLayout, stockLine, wareInk } from "./views.tsx";
+import { BAR, CARD, CARD_BUTTON, GoneCard, HostBust, KeepsakeWare, Leftover, ON_TAG, PAD, Page, SMALL, STOCK_INK, SmallCard, SoldMark, CardForGold, WarePrice, leftOver, pageObs, SMALL_LAYOUT, stockLine, wareInk } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -526,7 +526,7 @@ function PackTile(props: { readonly c: PackCard; readonly o: Observation; readon
   const f = faceOf(card, uid, props.o);
   const names = useSnap().shell.settings.labels;
   const tip = useSaid({ title: f.said.title, line: `${worthLine(props.c.worth)} ${f.said.line}` });
-  const layout = smallLayout(names);
+  const layout = SMALL_LAYOUT;
   return (
     <span data-pack-card={uid} {...(props.lit ? { "data-lit": "lit" } : {})} {...(props.came ? { "data-came": "" } : {})} style={{ position: "relative", display: "block", ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), ...shake(props.shakes), ...(props.came ? { outline: "3px solid var(--game-lit)" } : {}) }}>
       <Peekable card={card} uid={uid} o={props.o} w={props.size.w} h={props.size.h} face={CARD}>
