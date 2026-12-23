@@ -9,12 +9,13 @@
 export const RECIPES = {
   // Early fights: a picture gives away no later boss.
   'four-dollars': { pick: 'v2-elite' },
-  beast: { pick: 'encounter-beast_eyes-scare-light', trim: 10 },
-  delve: { pick: 'encounter-delve_fight_7' },
-  mothlight: { pick: 'fight-2' },
+  beast: { pick: 'encounter-beast_eyes', trim: 10 },
+  delve: { pick: 'tor-flat' },
+  mothlight: { pick: 'encounter-moth_1_reef' },
   'last-train': { pick: 'fight-three-places' },
   pelagic: { pick: 'compose-fight-blue' },
-  'only-skating': { pick: 'fight-land-light' },
+  'only-skating': { pick: 'encounter-a1_statue', hide: '[data-region=spot-board]' },
+  viviston: { hide: '.hff-note', start: 'Regular', play: [/ and /, /^Palm: take hold of (?!Container)/, /^Great Arm: take hold of (?!Container|Palm|Snatcher)/] }, // two hands on two ships
   hearthstone: { seed: 42, pick: 'turn8', unready: '.hs-glass:not([data-ready])' },
   mtg: { seed: 11, pick: 'turn8', hide: '.ty-fig, .ty-banner, .ty-plate, .ty-hand, .ty-shield, .ty-badge, .ty-grave, .ty-exile, .ty-offer, .mx-again, .mx-buried, .ty-buttons, .ty-turn' },
   cats: { pick: 'turn7' },
