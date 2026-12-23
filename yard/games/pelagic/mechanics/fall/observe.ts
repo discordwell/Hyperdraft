@@ -721,8 +721,8 @@ function hunterLines(v: FallView): string[] {
   const own = h.own === null ? [] : [`In this hunt: ${h.own.says}${h.own.later === null ? "" : ` ${h.own.later}`}${h.own.count === null ? "" : ` Now ${h.own.count.n}${h.own.count.of === null ? "" : ` of ${h.own.count.of}`} ${h.own.count.what}.`}${h.own.now === null ? "" : ` ${h.own.now}`}`];
   const out = [`${h.name} ${stages}${h.frenzyGrows > 0 ? `: every strike Through, ${h.frenzyGrows} stronger each turn` : ""}.${marks.map((x) => ` ${x}`).join("")}`, ...own];
   const held = v.mouth.filter((m) => !m.stays);
-  if (held.length > 0) out.push(`${h.own?.word === "mouth" ? "In her mouth" : "Inside it"}: ${andList(held.map((m) => `${m.name} ${m.id}, ${bodyWord(m.body)}`))}.`);
-  for (const m of v.mouth) if (m.stays) out.push(`${m.name} is in her mouth until she is beaten.`);
+  if (held.length > 0) out.push(`${h.own?.word === "mouth" ? "In her mouth" : h.own?.word === "clasp" ? "In one of her arms" : "Inside it"}: ${andList(held.map((m) => `${m.name} ${m.id}, ${bodyWord(m.body)}`))}.`);
+  for (const m of v.mouth) if (m.stays) out.push(h.own?.word === "clasp" ? `${m.name} is in one of her arms.` : `${m.name} is in her mouth until she is beaten.`);
   if (h.second !== null) out.push(`When it falls it rises again, at ${h.second.health} health and ${h.second.each} for each kin still standing.`);
   if (h.dark) out.push("It is dark: its numbers do not show until your floor glows.");
   const first = v.arrivals.find((x) => x.every);
@@ -740,6 +740,8 @@ function bossSaid(v: FallView, named: (ids: readonly number[]) => string): strin
     ...(v.enters.length === 0 ? [] : [`${named(v.enters)} ${v.enters.length === 1 ? "goes" : "go"} into her mouth${turns ? "" : ` and ${v.enters.length === 1 ? "stays" : "stay"} there`}.`]),
     ...(turns && then.word === "mouth" ? ["Her light goes out: all she holds swim out, and she frenzies from the next turn."] : []),
     ...(turns && then.holder !== null ? [`${named([then.holder])} lives through his sword and keeps it: he frenzies from the next turn.`] : []),
+    ...(then?.word === "clasp" && (then.figure ?? 0) > (v.hunter?.own?.figure ?? 0) ? [`${(then.figure ?? 0) - (v.hunter?.own?.figure ?? 0) === 1 ? "One arm takes" : `${numberWord((then.figure ?? 0) - (v.hunter?.own?.figure ?? 0)).replace(/^./, (c) => c.toUpperCase())} arms take`} hold of you: from the next turn all strikes are ${then.figure} stronger.`] : []),
+    ...(turns && then.word === "clasp" ? ["She lets go of Whisk, who joins your floor, and from the next turn she squeezes."] : []),
     ...(turns && then.word === "smallest" ? [`He falls and rises again: from the next turn he eats ${numberWord(then.figure ?? 0)} a turn.`] : []),
     ...(eaten.length === 0 ? [] : [`He eats ${andList(eaten)}: ${more === 0 ? "nothing more on his strikes" : `+${more} on each of his strikes, counted above`}.`]),
   ];

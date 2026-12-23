@@ -31,7 +31,7 @@ const CHASSIS = { health: 0.6, alive: 4 } as const;
 // ---- the hunt, as its pattern has it ----------------------------------------------------------------------------------------
 
 /** What a foe does in one turn. */
-type Act = { readonly strikes: readonly { readonly n: number; readonly through: boolean; readonly own: boolean; readonly sword: boolean }[]; readonly eats: number; readonly grows: number; readonly rakes: number; readonly tails: boolean; readonly swallows: boolean };
+type Act = { readonly strikes: readonly { readonly n: number; readonly through: boolean; readonly own: boolean; readonly sword: boolean; readonly squeeze: boolean }[]; readonly eats: number; readonly grows: number; readonly rakes: number; readonly tails: boolean; readonly swallows: boolean };
 
 function actOf(a: ActionDef): Act {
   const strikes: Act["strikes"][number][] = [];
@@ -40,7 +40,7 @@ function actOf(a: ActionDef): Act {
     if (op.op === "attack" && typeof op.amount === "number") {
       const flags: readonly string[] = op.flags ?? [];
       // One that calls the smallest, or leaves nothing of what it hits, is met no better by a big body.
-      for (let i = 0; i < Number(op.times ?? 1); i++) strikes.push({ n: op.amount, through: flags.includes("through"), own: flags.includes("beckon"), sword: flags.includes("sword") });
+      for (let i = 0; i < Number(op.times ?? 1); i++) strikes.push({ n: op.amount, through: flags.includes("through"), own: flags.includes("beckon"), sword: flags.includes("sword"), squeeze: flags.includes("squeeze") });
     } else if (op.op === "mech" && op.id === FALL && op.ev in n) n[op.ev as keyof typeof n] += op.ev === "swallow" || op.ev === "tail" ? 1 : Number(op.n);
   }
   return { strikes, eats: n.eat, grows: n.grow, rakes: n.rake, tails: n.tail > 0, swallows: n.swallow > 0 };
@@ -290,7 +290,6 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   const smells = own?.word === "smells";
   let eaten = a.hunter.eaten;
   let { woke, held, turned, pack, loose, arms } = a.hunter;
-  const clasp = own?.word === "clasp" ? own.at : 0;
   /** What a strike of hers has more for the arms round her, however often it is made. */
   const more = (b: Body): number => (arms === 0 ? 0 : arms * Math.max(1, Math.round(strikeOf(b) / Math.max(1, b.power))));
   /** Whom it holds: in her mouth while her light burns, or swallowed whole. */
@@ -474,10 +473,10 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       meals.push(...[...kin, ...mine].sort((x, y) => size(x) - size(y)).slice(0, turned !== null && turn >= turned ? own.risen + pack : 1));
     }
     const meal = meals.reduce((sum, x) => sum + x.power, 0);
-    const strikes: { n: number; through: boolean; sword: boolean }[] = made.map((x) => ({ n: x.n + growth + meal + (smells ? Math.max(0, food) : 0), through: x.through, sword: x.sword }));
+    const strikes: { n: number; through: boolean; sword: boolean; squeeze: boolean }[] = made.map((x) => ({ n: x.n + growth + meal + (smells ? Math.max(0, food) : 0), through: x.through, sword: x.sword, squeeze: x.squeeze }));
     for (const x of kin) {
       const does = actAt(x.pattern, x.taken);
-      for (let i = 0; i < does.strikes.length; i++) strikes.push({ n: x.power, through: false, sword: false });
+      for (let i = 0; i < does.strikes.length; i++) strikes.push({ n: x.power, through: false, sword: false, squeeze: false });
     }
     if (k > 1) for (const x of strikes) x.n *= lot.strikes;
     strikes.sort((x, y) => y.n - x.n);
@@ -518,9 +517,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     // Guards: against each strike, the one it costs least to send, where that is less than the strike.
     let through = 0;
     let reached = 0;
-    const squeezed = clasp > 0 && turned !== null && turn >= turned;
     for (const x of strikes) {
-      if (squeezed) {
+      if (x.squeeze) {
         through += x.n;
         continue;
       }
@@ -636,11 +634,11 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     if (alive <= 0) break;
     turns += alive;
     lost += alive * (Math.max(0, through - Math.max(0, kept)) - Math.min(0, kept) + PER_TURN);
-    if (clasp > 0 && turned === null && reached > 0) {
-      const n = Math.min(clasp - arms, reached);
+    if (own?.word === "clasp" && reached > 0) {
+      const n = Math.min(own.most - arms, reached);
       arms += n;
       growth += n;
-      if (arms >= clasp) {
+      if (turned === null && arms >= own.at) {
         turned = turn + 1;
         joins(small(1, 2));
       }

@@ -365,7 +365,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "sword" }
   | { readonly word: "mouth"; readonly at: number; readonly holds: string }
   | { readonly word: "smallest"; readonly risen: number }
-  | { readonly word: "clasp"; readonly at: number; readonly holds: string }
+  | { readonly word: "clasp"; readonly at: number; readonly most: number; readonly holds: string }
   | { readonly word: "throat"; readonly from: number }
 );
 export type OwnWord = OwnRule["word"];

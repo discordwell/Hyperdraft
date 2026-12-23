@@ -273,27 +273,27 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   clasp: {
-    count: ({ s, own }) => (s.flags[TURNED] === undefined ? { n: heldArms(s) + (s.flags[NEW_ARMS] ?? 0), of: own.at, what: "arms" } : null),
+    count: ({ s, own }) => ({ n: heldArms(s) + (s.flags[NEW_ARMS] ?? 0), of: s.flags[TURNED] === undefined ? own.at : own.most, what: "arms" }),
     later: (own) => `With ${numberWord(own.at)} arms round you she lets go of Whisk, and squeezes: no guard stops it, and it is harder each turn.`,
-    now: ({ s, own }) => (s.flags[TURNED] === undefined ? (heldArms(s) > 0 ? `All strikes are ${heldArms(s)} stronger, yours and hers.` : null) : `She has you with all ${numberWord(own.at)}: all strikes are ${heldArms(s)} stronger.`),
+    now: ({ s }) => (heldArms(s) === 0 ? null : `${s.flags[TURNED] === undefined ? "" : "Whisk is out, and she squeezes. "}All strikes are ${heldArms(s)} stronger, yours and hers.`),
     figure: ({ s }) => heldArms(s),
     opens: ({ es, s, e, own }) => heldAtFirst(es, s, own.holds, { e: e.uid }),
     reached: ({ es, s, e, own }) => {
-      if (s.flags[TURNED] !== undefined || heldArms(s) + (s.flags[NEW_ARMS] ?? 0) >= own.at) return;
+      if (heldArms(s) + (s.flags[NEW_ARMS] ?? 0) >= own.most) return;
       s.flags[NEW_ARMS] = (s.flags[NEW_ARMS] ?? 0) + 1;
       tell(es, s, FALL_EV.clasp, heldArms(s) + s.flags[NEW_ARMS]!, { who: { e: e.uid }, cause: ruleCause("own") });
-      if (heldArms(s) + s.flags[NEW_ARMS]! >= own.at) turnsHunt(es, s);
+      if (s.flags[TURNED] === undefined && heldArms(s) + s.flags[NEW_ARMS]! >= own.at) turnsHunt(es, s);
     },
     // An arm that took hold in this turn counts from the next, so the strikes shown are the strikes that come.
     over: ({ es, s, e, own }) => {
       const n = s.flags[NEW_ARMS] ?? 0;
       if (n === 0) return;
       delete s.flags[NEW_ARMS];
-      s.flags[ARMS] = heldArms(s) + n;
+      const had = heldArms(s);
+      s.flags[ARMS] = had + n;
       foeMark(s, e.uid).growth += n;
       showMarks(es, s, e.uid);
-      if (s.flags[ARMS]! < own.at) return;
-      letsGoFirst(es, s, { e: e.uid }, own.at);
+      if (had < own.at && had + n >= own.at) letsGoFirst(es, s, { e: e.uid }, own.at);
     },
   },
   smallest: {

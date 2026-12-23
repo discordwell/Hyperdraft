@@ -439,7 +439,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.chokes:
       return `it goes down through the brain: the hunter takes ${n}`;
     case FALL_EV.letsGo:
-      return `she lets go of Whisk to hold you with all ${n}`;
+      return "she lets go of Whisk: she wants that arm for you";
     case FALL_EV.sword:
       return `his sword breaks off in ${who}, who keeps it: +${n} power${now === null ? "" : `, ${now}`}`;
     case FALL_EV.mouth:
