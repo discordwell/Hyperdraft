@@ -148,6 +148,8 @@ export type End = {
     readonly held: number;
     /** What of `takes` a wipe-out is, as her next turn starts. */
     readonly wipe?: number;
+    /** What of `takes` they close in with; absent where Block of hers met any of it, since nobody can say which. */
+    readonly closes?: number;
     readonly bail?: number;
   } | null;
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
