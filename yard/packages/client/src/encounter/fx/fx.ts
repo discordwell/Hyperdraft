@@ -52,7 +52,7 @@ export type Item =
   | { readonly kind: "token"; readonly id: string; readonly sym: CardSymbol; readonly keys: Key[]; until: number; step: StepKey | null; lands: number; lost: boolean; flight: Flight | null; /** Which of its row it is. */ readonly nth: number; /** It does not stir as it waits. */ readonly still: boolean }
   | { readonly kind: "stamp"; readonly id: string; readonly text: string; readonly at: Rect; readonly from: number; readonly until: number; readonly size: "sm" | "lg" }
   | { readonly kind: "pop"; readonly id: string; readonly text: string; readonly at: Point; readonly from: number; readonly until: number; readonly dir: "up" | "down"; /** A slip of paper out of his notebook. */ readonly slip?: true }
-  | { readonly kind: "light"; readonly id: string; readonly at: Rect; readonly from: number; readonly until: number }
+  | { readonly kind: "light"; readonly id: string; /** The thing that lights, which it stays on as that moves, and where it lay. */ readonly on: readonly string[]; readonly at: Rect; readonly from: number; readonly until: number }
   /** What a blow took, at the chest it struck, `size` px high; `his`: Augie's own. */
   | { readonly kind: "loss"; readonly id: string; readonly n: number; readonly size: number; readonly blocked: boolean; readonly his: boolean; readonly at: Point; readonly from: number; readonly until: number }
   /** One of the coins a closed case pays, on its way to the purse. */
@@ -795,8 +795,13 @@ export class EncounterFx {
 
   /** Light on the first of these the page draws. */
   private light(on: readonly string[], from: number, lasts: number): void {
-    const at = on.reduce<Rect | null>((found, sel) => found ?? this.locate(sel), null);
-    if (at !== null) this.items.push({ kind: "light", id: this.id("light"), at, from, until: from + lasts });
+    const at = this.found(on);
+    if (at !== null) this.items.push({ kind: "light", id: this.id("light"), on, at, from, until: from + lasts });
+  }
+
+  /** Where the first of these on the page lies now. */
+  found(on: readonly string[]): Rect | null {
+    return on.reduce<Rect | null>((found, sel) => found ?? this.locate(sel), null);
   }
 
   /** Several things light at once, now: what belongs together is seen to. */

@@ -39,11 +39,13 @@ async function beside(page: Page, card: string): Promise<readonly { readonly at:
     out.push(
       await page.evaluate(
         ([card, nth]) => {
-          const large = [...document.querySelectorAll("[data-region=beside], [data-region=tooltip], [role=tooltip]")].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
           const cards = [...document.querySelectorAll(card)];
+          // The list's own place: under an open drawer the page has another.
+          const place = cards[0]!.closest(".card-room")!.querySelector("[data-region=beside]")!;
+          const large = [place, ...document.querySelectorAll("[data-region=tooltip], [role=tooltip]")].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
           const over = cards.filter((c) => large.some((r) => { const q = c.getBoundingClientRect(); return q.left < r.right - 1 && q.right > r.left + 1 && q.top < r.bottom - 1 && q.bottom > r.top + 1; })).length;
-          const shown = document.querySelector<HTMLElement>("[data-region=beside] [data-shows]");
-          const r = document.querySelector("[data-region=beside]")!.getBoundingClientRect();
+          const shown = place.querySelector<HTMLElement>("[data-shows]");
+          const r = place.getBoundingClientRect();
           return { at: [r.left, r.top, r.width, r.height].map(Math.round).join(), faces: shown?.querySelectorAll("[data-card]").length ?? 0, over, shows: shown?.dataset["shows"] === (cards[nth] as HTMLElement).closest<HTMLElement>("[data-listed]")?.dataset["listed"] ? "it" : (shown?.dataset["shows"] ?? null) };
         },
         [card, nth] as const,

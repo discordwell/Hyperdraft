@@ -45,7 +45,7 @@ export function Many(props: { readonly n: number }) {
 const DESK = { w: 1440, h: 900 } as const;
 
 /** The large card's room: its share of the page's width, and the most of its height. */
-const BESIDE = { one: 0.19, two: 0.325, high: 0.62 } as const;
+const BESIDE = { one: 0.19, two: 0.32, high: 0.62 } as const;
 
 /**
  * The list (`children`, whose cards carry `data-listed`) and the large card beside it. `held`, the card a press picked
