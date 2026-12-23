@@ -190,6 +190,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     ...(says === undefined || enc.turn > 1 ? {} : { says: says.length }),
     owed: live ? (enc.rack?.length ?? 0) : 0,
     inPlay: pv.habits.length,
+    by: (snap.stage ?? enc.stage).people.map((p) => p.at),
   });
   const { layout, lying } = splitRow(whole, row);
   // The play point (SPEC §8.4): high on the stage, in the gap between Augie's reach and the first enemy's slot, under the
