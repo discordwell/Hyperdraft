@@ -448,7 +448,7 @@ export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolea
             <Words text={word} />
           </span>
           {parts.choice.map((c) => (
-            <ChoiceButton key={c.key} item={c} heal={heal} style={button} />
+            <ChoiceButton key={c.key} item={c} heal={heal} one={parts.choice.length > 1} style={button} />
           ))}
         </div>
       ),
@@ -496,14 +496,19 @@ function DrinkNote(props: { readonly drink: Drink; readonly phone: boolean }) {
   );
 }
 
-export function ChoiceButton(props: { readonly item: ChoiceItem; readonly heal: number; readonly style?: CSSProperties }) {
+/**
+ * One of the choices a stop gives. `one`: there are others, and she takes one of them. Its tooltip says what its face does
+ * not, and stands over none of the choices. Regression (a player's look, 2026-12-23): it said the face's words again, over
+ * the other choice.
+ */
+export function ChoiceButton(props: { readonly item: ChoiceItem; readonly heal: number; readonly one: boolean; readonly style?: CSSProperties }) {
   const { key, what } = props.item;
   const name = W.dayOffName[what];
+  const more = [what === "study" ? "You pick the card." : what === "rest" ? `Heals ${HERO}.` : "", props.one ? "You take one of these here." : ""].filter((x) => x !== "").join(" ");
+  const tip = useTip({ title: name, line: more === "" ? cap(W.dayOffAction[what]) : more });
   const glyph: GlyphName = what === "rest" ? "water" : what === "study" ? "shed" : "shop";
   return (
-    // It says all it does itself. Regression (a player's look, 2026-12-23): a tooltip said the same words again, over the
-    // other choice.
-    <ActionButton actionKey={key} tip={null} moveOn={what} attrs={{ "data-choice": what }} style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 48, padding: "4px 16px", textTransform: "none", ...props.style }}>
+    <ActionButton actionKey={key} tip={tip} moveOn={what} attrs={{ "data-choice": what, "data-tip-clear": "" }} style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 48, padding: "4px 16px", textTransform: "none", ...props.style }}>
       <Glyph name={glyph} size={28} />
       {what === "rest" ? (
         // What the drink does, said on its control: Daisy's health rises by the board's own heal (B5.29-page-says).

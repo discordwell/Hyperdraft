@@ -120,14 +120,16 @@ export function layOut(map: MapFacts, act: number, box: { readonly w: number; re
       });
       r.forEach((s, i) => (y[s.id]! += go[i]! * 0.35));
       // Over a row of three or four, setting one pair apart may close the pair before it.
-      for (let round = 1; round < 2 * r.length; round++)
+      for (let set = true, round = 1; set && round < 2 * r.length; round++) {
+        set = false;
         for (let i = 1; i < r.length; i++) {
           const short = least - (y[r[i]!.id]! - y[r[i - 1]!.id]!);
-          if (short > 0) {
-            y[r[i]!.id]! += short / 2;
-            y[r[i - 1]!.id]! -= short / 2;
-          }
+          if (short <= 0) continue;
+          y[r[i]!.id]! += short / 2;
+          y[r[i - 1]!.id]! -= short / 2;
+          set = true;
         }
+      }
       const over = Math.max(0, top - y[r[0]!.id]!);
       const low = Math.max(0, y[r.at(-1)!.id]! - foot);
       for (const s of r) y[s.id]! += over - low;

@@ -285,6 +285,12 @@ describe("the board beside her", () => {
           const sheet = boxOf(tagsWith(markup, { "data-region": "chart" })[0]!);
           expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= sheet.w && b.y + b.h <= sheet.h, where).toBe(true);
           for (const l of model.legal) expect(tagsWith(markup, { "data-action-key": l.key }), `${where}: ${l.key}`).toHaveLength(1);
+          // Regression (a player's look, 2026-12-23): resting on one choice opened its own words again, over the other.
+          for (const [what, said] of [["rest", "Take on water"], ["study", "Make a card better"]] as const) {
+            const [choice] = tagsWith(markup, { "data-choice": what });
+            expect(attr(choice!, "data-tip-clear"), where).toBe("");
+            expect(attr(choice!, "data-tip-line"), where).not.toContain(said);
+          }
           const map = mapOn(model);
           const here = map.stops.find((x) => x.id === map.at)!;
           for (const [a, id] of map.paths) {
