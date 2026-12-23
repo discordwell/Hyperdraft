@@ -5,6 +5,7 @@
 // A kit file (kit.ts).
 
 import * as core from "@yard/core";
+import { actionKey } from "@yard/core";
 import type { CardId, CaseId, Game, GameState, Observation, RelicId } from "@yard/core";
 import type { Bot, Decision } from "../src/bots.ts";
 import { encounterState } from "../src/bot.ts";
@@ -26,7 +27,11 @@ export type Position = {
   readonly foes?: readonly number[];
   /** It is left after so many turns; absent, the fight is played out. */
   readonly turns?: number;
-  /** The line: for each turn what is done in order, cards by id and buttons as a row of `--acts` names them, a foe's place after "@" where it is not the first that can be aimed at. */
+  /**
+   * The line: for each turn what is done in order, cards by id and buttons as a row of `--acts` names them, a foe's place
+   * after "@" where it is not the first that can be aimed at. Where a game lays its cards at the turn's end, "end " and
+   * then its payload with each card's id in its number's place ("end wall@1,pick@2").
+   */
   readonly line?: readonly (readonly string[])[];
 };
 
@@ -89,7 +94,9 @@ export class ByLine implements Bot {
     // What a card of the line asks is the player's to answer.
     if (acts === undefined || !obs.legal.some((l) => l.action.t === "endTurn")) return this.inner.decide(obs, model);
     while (this.at.next < acts.length) {
-      const [what, foe] = acts[this.at.next++]!.split("@") as [string, string?];
+      const said = acts[this.at.next++]!;
+      if (said.startsWith("end ")) return { key: actionKey({ t: "endTurn", payload: laying(said.slice(4), screen.hand) }), steps: 0, search: null };
+      const [what, foe] = said.split("@") as [string, string?];
       const ways = obs.legal.filter(({ action: a }) => (a.t === "play" ? screen.hand.some((c) => c.uid === a.card && c.card === plain(what)) : a.t === "mech" && buttonKey(a) === what));
       const aimed = foe === undefined ? ways[0] : ways.find(({ action: a }) => a.t === "play" && a.target === screen.enemies[Number(foe) - 1]?.uid);
       if (aimed !== undefined) return { key: aimed.key, steps: 0, search: null };
@@ -97,6 +104,16 @@ export class ByLine implements Bot {
     const end = obs.legal.find((l) => l.action.t === "endTurn")!;
     return { key: end.key, steps: 0, search: null };
   }
+}
+
+/** The payload with a card of the hand in place of each card's id, none twice. What the hand has not is left out. */
+function laying(said: string, hand: readonly { readonly uid: number; readonly card: string }[]): string {
+  const left = [...hand];
+  return said.split(",").flatMap((part) => {
+    const [, id, where] = /^\s*(\w+)(.*?)\s*$/.exec(part)!;
+    const i = left.findIndex((c) => c.card === id);
+    return i < 0 ? [] : [`${left.splice(i, 1)[0]!.uid}${where}`];
+  }).join(",");
 }
 
 /** Each position as the player plays it, and by its line where it has one. */
