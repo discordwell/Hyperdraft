@@ -445,7 +445,7 @@ describe("a card's face", () => {
     expect(faceLine(data("Chisel"), 1, 1, t).split(" ").some((g) => /\u00a0far$/.test(g))).toBe(true);
     // Two acts of one op are two groups. Regression (2026-12-22): held as one, Landslide's stood 98 px wide in the 86 of a
     // card in Tansy's list, cut at both sides at the smallest type, and Rebuild's 89.
-    expect(faceLine(data("Landslide"), 1, 1, t).split(" ")).toEqual(expect.arrayContaining(["{glyph:topple}{glyph:cairn}", "{glyph:hit}10/30/60\u00a0all"]));
+    expect(faceLine(data("Landslide"), 1, 1, t).split(" ")).toEqual(expect.arrayContaining(["{glyph:topple}{glyph:cairn}", "{glyph:hit}10×1/3/6{glyph:cairn}\u00a0all"]));
     expect(faceLine(data("Rebuild"), 1, 1, t).split(" ")).toContain("←{glyph:topple}{glyph:hit}");
   });
 
@@ -1326,7 +1326,7 @@ describe("a card's line of glyphs, op by op", () => {
       expect(line, op.op).toContain("{glyph:");
     }
     expect(opLine(sample.hitStanding, 1, t)).toContain("{glyph:cairn}");
-    expect(opLine(sample.foldMend, 1, t)).toMatch(/\{glyph:wall\}\+\d+\/\d+\/\d+\{glyph:wall\}/);
+    expect(opLine(sample.foldMend, 1, t)).toMatch(/\{glyph:card\}\+\d+\/\d+\/\d+\{glyph:wall\}/);
     expect(opLine(sample.edgeTier, 1, t)).toContain("{glyph:edge}");
     // Laid, Drive Home says its size and the hits it makes (A3 r1, bold B2: separate hits; faceOf passes the hits).
     expect(opLine(sample.hitStanding, 1, t, 4)).toBe("{glyph:hit}5×4");

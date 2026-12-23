@@ -117,8 +117,9 @@ const economy: Economy = {
   offerTierByAct: { tier: [COURSE_TUNING.seamMetal[0]!, COURSE_TUNING.seamMetal[1]!, COURSE_TUNING.seamMetal[2]!], below: [10000, 5000, 5000] },
   // Three cards an offer; Pack Saddle adds one (core economy.ts `offerSize`, a keepsake's economy modifier).
   offerSize: 3,
-  // A harder fight offers one keepsake (common to rare) beside its card.
-  eliteRelicOffer: 1,
+  // A harder fight offers two keepsakes (common to rare) beside its card, and one of them is taken. One until 2026-12-23: of
+  // 58 offered in the runs played by then, 58 were taken.
+  eliteRelicOffer: 2,
   // 2026-12-22 (a first-time player, whom the second boss offered the Mason's Plumb he had passed over at the first): a
   // keepsake left comes again only when the others are too few.
   leftLast: true,

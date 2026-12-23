@@ -33,6 +33,8 @@ export type FoeCtx = {
   readonly open: () => readonly number[];
   /** Says what it does to something of Wren's, as it does it: the line in the log and the mark on the page. */
   readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
+  /** Says that another foe steps onto a block of hers, and for which card of hers. */
+  readonly steps: (who: FoeRef, block: number, by?: number) => void;
   /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. One it makes as it falls has none of its statuses. */
   readonly strike: (amount: number, flags?: readonly string[], /** The walls of hers, by their uids, that do not meet it. */ unmet?: readonly number[]) => void;
   /** What a blow of `amount` at Wren is with its statuses in it, before her Guard; without an amount, all the hits of the move it shows. */
@@ -123,6 +125,8 @@ export type Foe = {
   readonly shows?: (x: FoeCtx, picked: string) => string;
   /** Its move's attack as it lands now: the number on its head, read from what `counted` wrote; null as the move says it. Rise and the rest come after. */
   readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number } | null;
+  /** The blow of its move goes past walls by its own rule now, so no part of it comes from behind her (course/behind.ts). */
+  readonly past?: (x: FoeCtx) => boolean;
   /** Its turn has come: its question before its move, or in place of it (true). */
   readonly acts?: (x: FoeCtx) => boolean | void;
   /** Its move is made and it stands. */

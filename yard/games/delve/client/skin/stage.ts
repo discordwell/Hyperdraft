@@ -2,20 +2,20 @@
 // beats, and Wren's cards are played by her own acts (actor.ts) in its stead. theatre.tsx draws it with WebGL; a tool or
 // a test can draw it with any stamp.
 
-import type { Clock, Replayer, StageCue, StageProbe, StageScene, StageTable } from "../../../../packages/shell/src/game.ts";
+import type { Clock, FigureId, Replayer, StageCue, StageProbe, StageScene, StageTable } from "../../../../packages/shell/src/game.ts";
 import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { BOSS_FALLS, COLD_TO, COMES_UP, CRACKS_ON, GETS_UP, GOES_UNDER, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP } from "../foe-looks.ts";
-import { bossOf, ontoOf, planOf, rowOf, runOf, spotsOf, yardOf, type BossKey } from "../plan.ts";
+import { BELOW, belowOf, bossOf, ontoOf, planOf, rowOf, runOf, spotsOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import type { Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
 import { blowsOf, figure, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
-import { BEHIND, BOSS_BLOWS, Foes, NEARER, OWN_MOVES, REELS, RING, passes, type Blow } from "./foes.ts";
-import { Boss, type Hall, type Stands } from "./boss.ts";
+import { BEHIND, BOSS_BLOWS, Foes, NEARER, OWN_MOVES, REELS, RING, STILL, passes, type Blow } from "./foes.ts";
+import { Boss, both, clamp, type Hall, type Stands } from "./boss.ts";
 import { King } from "./king.ts";
 import { Mason } from "./mason.ts";
 import { Tor } from "./tor.ts";
@@ -64,6 +64,9 @@ const MARKS = 160;
 /** Two figures stand clear of one another this far apart, of both their pictures' widths. */
 const CLEAR = .46;
 
+/** A Hall Miner climbs down onto her course in so long (ms). */
+const CLIMBS = 420;
+
 /** The last of the earth one throws up digging comes down this long (ms) after he is through. */
 const DUST = 420;
 
@@ -89,6 +92,8 @@ export class FightStage {
   private readonly digging = new Map<string, Clods & { readonly rises: boolean; /** Out of the bare ground: no hole of its own was there. */ readonly bare?: boolean }>();
   /** Who the noise woke, until the page has it on the stage: from when it comes up, and for how long. */
   private readonly waking = new Map<string, { readonly t: number; readonly ms: number }>();
+  /** Who has climbed down onto her course, and since when. */
+  private readonly below = new Map<string, number>();
   /** What foes do as they fall: each is drawn so from its fall on, and no more as it stood. */
   private readonly lasts = new Map<string, Last>();
   /** What felled foes had on their backs, on its way to her. */
@@ -160,6 +165,9 @@ export class FightStage {
         this.ring.set(who, { ...r, to: rig.slot.final() });
       }
     }
+    const below = belowOf(scene), climbs = playing && level !== "off" && !snap;
+    for (const who of below) if (!this.below.has(who)) this.below.set(who, climbs ? time.now() : -Infinity);
+    for (const who of this.below.keys()) if (!below.includes(who as FigureId)) this.below.delete(who);
     const boss = bossOf(scene);
     if (boss !== null && boss.is !== this.whose) {
       this.boss = BOSSES[boss.is]();
@@ -402,7 +410,12 @@ export class FightStage {
   /** Whether anything on the stage moves, or may still. */
   moving(): boolean {
     const t = this.driver.time.now();
-    return this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || this.boss.moving(t) || this.ring.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || this.flung.some(o => t < o.gone) || [...this.digging.values()].some(o => t < o.t1+DUST) || [...this.rising.values()].some(r => t < r.t1);
+    return [...this.below.values()].some(t0 => t < t0+CLIMBS) || this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || this.boss.moving(t) || this.ring.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || this.flung.some(o => t < o.gone) || [...this.digging.values()].some(o => t < o.t1+DUST) || [...this.rising.values()].some(r => t < r.t1);
+  }
+  /** One on his way down onto her course: how far (px) he still is over where the page has him, and how he goes; null for one who stands. */
+  private climbing(rig: Rig, now: number): { readonly up: number; readonly body: Blow } | null {
+    const u = (now-(this.below.get(rig.who) ?? -Infinity))/CLIMBS;
+    return u >= 1 ? null : { up: rig.height*(BELOW*(1-both(clamp(u)))+.05*Math.sin(Math.PI*u)), body: { ...STILL, stride: 24*Math.sin(now/46), tilt: -5 } };
   }
   /** Whether every figure stands in its own place. */
   placed(): boolean {
@@ -442,7 +455,8 @@ export class FightStage {
       const s = director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 }), off = this.foes.off(rig.who, now), ring = this.ringAt(rig, now), up = (ring?.behind ?? 0)*BEHIND*rig.height;
       // One of a boss's comes in by a way of its own (a Miner out of its niche in the wall), not in from the side.
       const way = reduced ? null : this.boss.way(rig.who, rig.slot.final(), rig.feetY, view, rig.slot.still(now));
-      const there = way === null ? { x: (ring?.x ?? s.x)+off.x+(this.boss.is(rig.who) ? this.boss.off(now) : 0), y: s.y+off.y-up, ground: s.ground+off.y-up, alpha: s.alpha, behind: ring?.behind ?? 0, far: 0, legs: null, size: 1 }
+      const down = reduced ? null : this.climbing(rig, now), high = up+(down?.up ?? 0);
+      const there = way === null ? { x: (ring?.x ?? s.x)+off.x+(this.boss.is(rig.who) ? this.boss.off(now) : 0), y: s.y+off.y-high, ground: s.ground+off.y-high, alpha: s.alpha, behind: ring?.behind ?? 0, far: 0, legs: down?.body ?? null, size: 1 }
         : { x: way.x, y: way.y, ground: way.y, alpha: 1, behind: way.far, far: way.far, legs: way.body, size: way.size ?? 1 };
       // The Great Blow goes under everybody on its way.
       const tossed = reduced || this.boss.is(rig.who) ? 0 : this.boss.tossed(there.x, rig.height, now);

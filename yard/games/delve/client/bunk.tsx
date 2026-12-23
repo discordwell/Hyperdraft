@@ -25,7 +25,7 @@ import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
 import { metalName } from "./bar.tsx";
-import { WaysOn } from "./grid.tsx";
+import { WaysOn, placeOfAct } from "./grid.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
 import type { DelveObs, Model, Msg, NightWork, Shape } from "./shape.tsx";
 import { CONTROL, HERO, VALUE } from "./shape.tsx";
@@ -36,7 +36,7 @@ import { neverRaised } from "../mechanics/course/words.ts";
 import { faceFor, faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, TAKE_OUT_WORDS, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
-import { BAR, CARD, CARD_BUTTON, Forge, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SMALL, SmallCard, forgeGrid, forgeShort, forgeTop, pageObs, runForge, runParts, smallLayout } from "./views.tsx";
+import { BAR, CARD, CARD_BUTTON, Forge, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SMALL, SmallCard, forgeGrid, forgeShort, forgeTop, pageObs, runForge, runParts, SMALL_LAYOUT } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -221,7 +221,7 @@ export function NightPick(props: { readonly pick: RaisedCard; readonly picked: b
   const names = useSnap().shell.settings.labels;
   const words = pickWords(pick);
   const tip = useTip(words, props.tipBy === undefined ? {} : { anchor: props.tipBy });
-  const layout = size.w === SMALL.w ? smallLayout(names) : size;
+  const layout = size.w === SMALL.w ? SMALL_LAYOUT : size;
   return (
     <span data-night-card={String(uid)} onClickCapture={once} style={{ position: "relative", display: "block", flex: "none", ...cardFrame(c.tier) }}>
       <Peekable card={c} uid={uid} o={props.o.inner} w={size.w} h={size.h} face={CARD} frame={false} note={{ title: words.title, line: `${words.line} It will read: ${pick.to.text}` }}>
@@ -294,7 +294,7 @@ export function Rest(props: Props) {
   const under = open !== null && nights!.cards[open].length > 0;
   return (
     <Page {...props} region="rest" body={{ padding: 0, isolation: "isolate" }}>
-      <RestYard left={at.x / w} right={f.clear / w} />
+      <RestYard place={placeOfAct(o.inner.run.act)} left={at.x / w} right={f.clear / w} />
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
         {nights !== null ? (
           <div className="col" style={{ position: "absolute", left: mid, top: 0, bottom: 0, transform: "translateX(-50%)", alignItems: "center", justifyContent: "center", gap: 20 }}>

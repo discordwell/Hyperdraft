@@ -70,7 +70,7 @@ export function phoneFight(box: DesignBox, enemies: readonly number[]): PhoneFig
     slots: (count) => handRow(count, hand.w, card, 6, 0, { wholeLeast: 74 }),
     figures,
     energy: { x: EDGE, y: top, w: left, h: half },
-    piles: { x: EDGE, y: top + card.h - TAP, w: left, h: TAP },
+    piles: { x: EDGE - 6, y: top + card.h - TAP, w: left + 12, h: TAP },
     undo: { x: rx, y: over, w: TAP, h: TAP },
     lantern: { x: rx + TAP + 2, y: over, w: right - TAP - 2, h: TAP },
     end: { x: rx, y: H - FOOT - end.h, w: right, h: end.h },

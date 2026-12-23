@@ -613,7 +613,8 @@ export function Hand(props: HandProps) {
             >
               <CardControl card={c} how={howSaid(c, wanted(c), isUp)} isUp={isUp} looked={looks(s)}>
                 {faceIn(c, s)}
-                {props.draw === undefined && c.answer === undefined && !plays(c) && c.face.cost !== null && <CantMark narrow={s.narrow} ink={props.cantInk ?? "var(--hot)"} />}
+                {props.draw === undefined && c.over === undefined && c.answer === undefined && !plays(c) && c.face.cost !== null && <CantMark narrow={s.narrow} ink={props.cantInk ?? "var(--hot)"} />}
+                {c.over !== undefined && <div data-over="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1 }}>{c.over(Math.min(s.w, s.inSight))}</div>}
               </CardControl>
               {input === "keys" && !phone && i < HAND_KEYS.length && (
                 <span data-hand-key={HAND_KEYS[i]} aria-hidden="true" className="display" style={{ position: "absolute", left: s.inSight / 2 - 11, top: -13, width: 22, height: 22, display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--paper)", fontSize: 15, lineHeight: 1, pointerEvents: "none" }}>

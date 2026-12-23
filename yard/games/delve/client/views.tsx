@@ -57,6 +57,8 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HarderTag, OreTag, RunSection, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
 import { useOfferedNext } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
+import { changes } from "./found.tsx";
+import { Given } from "./gave.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
@@ -71,7 +73,7 @@ import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView, EventPage as EventView } from "./event.ts";
 import { DigPage } from "./dig.tsx";
-import { HAND_WIDEST, faceFor, faceOf, playedGame, raisedTier, sceneOf } from "./table.tsx";
+import { HAND_WIDEST, faceFor, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneRest, PhoneReward, PhoneRun, PhoneEvent, PhoneTrader } from "./phone/views.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -94,15 +96,15 @@ export const pageObs = (m: Model): DelveObs | null => m.shown ?? m.obs;
 export const CARD_BUTTON: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left" };
 const bare = CARD_BUTTON;
 
-/** A card offered as a reward: pressing it takes it into the deck. Its sentence is its tooltip; its next tier, its peek. */
-export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly size?: { readonly w: number; readonly h: number }; readonly attrs?: Readonly<Record<string, string>> }) {
+/** A card offered as a reward: pressing it takes it into the deck, or the cards `takes` names. Its sentence is its tooltip; its next tier, its peek. */
+export function OfferedCard(props: { readonly takes?: readonly string[]; readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly size?: { readonly w: number; readonly h: number }; readonly attrs?: Readonly<Record<string, string>> }) {
   const f = faceOf(props.face, props.uid, props.o);
   const tip = useSaid(f.said);
   const names = useSnap().shell.settings.labels;
   // A phone's reward draws its cards at the room's read face (phone/views.tsx); the desk's at `CARD`.
   const at = props.size ?? CARD;
   return (
-    <Peekable card={props.face} uid={props.uid} o={props.o} w={at.w} h={at.h}>
+    <Peekable change={{ adds: props.takes ?? [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={at.w} h={at.h}>
       <ActionButton actionKey={props.k} tip={tip} attrs={props.attrs} style={bare}>
         <Card face={faceFor(f.face, names)} w={at.w} h={at.h} zone={ZONE.reward} tips kindWord={false} />
       </ActionButton>
@@ -136,6 +138,8 @@ export type ForgeOffer = {
   readonly card: CardView | null;
   /** The tier the raise takes it to (table.tsx `raisedTier`); 0 with no card. */
   readonly to: number;
+  /** The tier it will fire at then, under the keepsakes held (table.tsx `firesAtMetal`), as its face will say. */
+  readonly fires: number;
   readonly hub: HubView;
   /** The price as ore of a metal, or null when the module words it otherwise. */
   readonly ore: { readonly metal: number; readonly n: number } | null;
@@ -156,7 +160,8 @@ export function forgeOffers(o: DelveObs | null, legal: readonly Legal<Shape>[]):
     const card = uid === undefined ? null : (o.inner.run.deck.find((c) => c.uid === Number(uid)) ?? null);
     const price = /^(\d+) (.+) ore$/.exec(h.price);
     const metal = price === null ? -1 : (TIER_NAMES as readonly string[]).indexOf(price[2]!);
-    return [{ key, card, to: card === null ? 0 : raisedTier(card, o.inner), hub: h, ore: price === null || metal < 0 ? null : { metal, n: Number(price[1]) } }];
+    const to = card === null ? 0 : raisedTier(card, o.inner);
+    return [{ key, card, to, fires: card === null ? 0 : firesAtMetal(card.card, to, o.inner), hub: h, ore: price === null || metal < 0 ? null : { metal, n: Number(price[1]) } }];
   });
 }
 
@@ -183,7 +188,7 @@ const lowered = (box: TileBox, h: number): TileBox => {
 export const TOP_TIER = TIER_NAMES.length - 1;
 
 /** What a forge tile's words read from: its card, and the forge's own name, price and words for the raise (core `HubOffer`). */
-type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes it to (`raisedTier`); 0 with no card. */ readonly to: number; readonly hub: { readonly name: string; readonly price: string; readonly gives?: string } };
+type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes it to (`raisedTier`); 0 with no card. */ readonly to: number; /** The tier it fires at then (`firesAtMetal`). */ readonly fires: number; readonly hub: { readonly name: string; readonly price: string; readonly gives?: string } };
 
 /**
  * A forge offer's words: what it costs, then what the card will read (T7 r7 fixer, 2026-12-10, looker-first-timer F5:
@@ -196,7 +201,7 @@ export function offerWords(offer: RaiseWords): { readonly title: string; readonl
   const top = c !== null && offer.to === TOP_TIER ? ` ${metalName(TOP_TIER).replace(/^./, (a) => a.toUpperCase())} is the top of the ladder.` : "";
   return {
     title: c === null ? offer.hub.name : `Forge ${c.name} to ${metalName(offer.to)}`,
-    line: `${offer.hub.gives === undefined ? cost : `${cost} Then it will read: ${offer.hub.gives}`}${top}`,
+    line: `${offer.hub.gives === undefined ? cost : `${cost} Then it will read: ${offer.hub.gives}`}${offer.fires > offer.to ? ` ${liftWords(offer.fires - offer.to)}` : ""}${top}`,
   };
 }
 
@@ -249,8 +254,8 @@ function TileCard(props: { readonly card: CardView; readonly o: Observation; rea
   );
 }
 
-/** What a tile draws: the card, and the tier it goes to beside the ore it takes. */
-function TileBody(props: { readonly card: CardView; readonly o: Observation; readonly to: number; readonly ore: { readonly metal: number; readonly n: number } | null; readonly price: string; readonly named: boolean; readonly box: TileBox }) {
+/** What a tile draws: the card, and the tier it will fire at, as its raised face says it, beside the ore it takes. */
+function TileBody(props: { readonly card: CardView; readonly o: Observation; readonly to: number; readonly fires: number; readonly ore: { readonly metal: number; readonly n: number } | null; readonly price: string; readonly named: boolean; readonly box: TileBox }) {
   // With Names on, the first tile names its tier and ore marks; the rest draw them bare, their names in their tooltips
   // (G2 r2, looker-screen 11: "Tier" and "Ore" under each of five tiles were ten of the run page's 25 to 27 words at
   // rest, where its budget is 24, and named the same two marks five times over; L60).
@@ -259,7 +264,7 @@ function TileBody(props: { readonly card: CardView; readonly o: Observation; rea
     <TileCard card={props.card} o={props.o} box={props.box}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }} {...(props.to === TOP_TIER ? { "data-top-tier": "" } : {})}>
         <TileGlyph name="tier" size={18} labels={labels} />
-        <span>{props.to}</span>
+        <span>{props.fires}</span>
       </span>
       {props.ore === null ? (
         <span className="small">{props.price}</span>
@@ -291,7 +296,7 @@ function ForgeButton(props: { readonly offer: ForgeOffer; readonly o: Observatio
       {/* The tile has no fill of its own, so its words take the page's light ink, not the button's, which is for mustard
           (T7 r9 integrator, 2026-12-11: the voxel skin's dark button ink drew the forge's names on the dark page unread). */}
       <ActionButton actionKey={offer.key} tip={tip} style={{ ...bare, ...tileLook(offer.to, props.box), color: "var(--paper)" }}>
-        <TileBody card={c} o={props.o} to={offer.to} ore={offer.ore} price={offer.hub.price} named={props.named} box={props.box} />
+        <TileBody card={c} o={props.o} to={offer.to} fires={offer.fires} ore={offer.ore} price={offer.hub.price} named={props.named} box={props.box} />
       </ActionButton>
     </Peekable>
   );
@@ -311,7 +316,7 @@ function ShortTile(props: { readonly raise: ForgeRaise; readonly o: DelveObs; re
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={props.o.inner} w={props.box.w} h={props.box.h} face={CARD} note={said}>
       <span {...tip} role="img" aria-label={`${words.title}: ${lacks.trim()}`} data-raise-short={c.uid} style={{ ...tileLook(props.raise.to, props.box), opacity: 0.5, borderStyle: "dashed" }}>
-        <TileBody card={c} o={props.o.inner} to={props.raise.to} ore={ore} price={props.raise.hub.price} named={props.named} box={props.box} />
+        <TileBody card={c} o={props.o.inner} to={props.raise.to} fires={props.raise.fires} ore={ore} price={props.raise.hub.price} named={props.named} box={props.box} />
       </span>
     </Peekable>
   );
@@ -327,7 +332,7 @@ function RaisedTile(props: { readonly card: CardView; readonly o: Observation; r
       <span {...tip} role="img" aria-label={`${c.name}, raised to ${metalName(c.tier)}`} data-raised={c.uid} className="display" style={{ ...tileLook(c.tier, props.box), border: "var(--stroke) dashed var(--focus)" }}>
         <TileCard card={c} o={props.o} box={props.box}>
           <Glyph name="tier" size={18} />
-          <span>{c.tier}</span>
+          <span>{firesAtMetal(c.card, c.tier, props.o)}</span>
         </TileCard>
       </span>
     </Peekable>
@@ -368,7 +373,9 @@ export function forgeRaises(o: DelveObs): readonly ForgeRaise[] {
     forgeMenu(played, run, { ore } as Json).flatMap((h): ForgeRaise[] => {
       const uid = /^raise:(\d+)$/.exec(h.payload)?.[1];
       const card = uid === undefined ? undefined : o.inner.run.deck.find((c) => c.uid === Number(uid));
-      return card === undefined ? [] : [{ card, to: raisedTier(card, o.inner), hub: h, ore: oreOfPrice(h.price) }];
+      if (card === undefined) return [];
+      const to = raisedTier(card, o.inner);
+      return [{ card, to, fires: firesAtMetal(card.card, to, o.inner), hub: h, ore: oreOfPrice(h.price) }];
     });
   // Each card's raise in each metal alone, as the module prices it (it takes the lowest metal past the card's tier that
   // the ore held pays for, course/forge.ts `payWith`).
@@ -1215,14 +1222,14 @@ function DiscardPile(props: Props) {
 export const SMALL = { w: 96, h: 134 } as const;
 
 /**
- * The size a small card is laid out at before it is drawn at `SMALL`: with Names on, a hand card's at its widest
- * (table.tsx `HAND_WIDEST`), as the fight lays out every card it draws, so a face's marks and their names fit as they do
- * in the hand (G2 r2, LN191: laid out at 96 px, Temper's and Raise the Fold's names took three and four lines, and a
- * face whose words stood at the edge of the shell's last two picture steps never came to rest, which blanks the page).
+ * The size a small card is laid out at before it is drawn at its own: a hand card's at its widest (table.tsx
+ * `HAND_WIDEST`), as the fight lays out every card it draws, so a face's marks and its picture fit as they do in the
+ * hand (G2 r2, LN191, with Names on: laid out at 96 px, Temper's and Raise the Fold's names took three and four lines,
+ * and a face whose words stood at the edge of the shell's last two picture steps never came to rest, which blanks the
+ * page). Regression (a fresh player's pack at the trader's, 2026-12-22): with Names off it was `SMALL`, where one card in
+ * eight gave some of its picture to its words and Landslide gave it all (client/test/face-room.test.tsx).
  */
-export function smallLayout(names: boolean): { readonly w: number; readonly h: number } {
-  return names ? { w: HAND_WIDEST, h: Math.round(HAND_WIDEST * 1.4) } : SMALL;
-}
+export const SMALL_LAYOUT = { w: HAND_WIDEST, h: Math.round(HAND_WIDEST * 1.4) } as const;
 
 /** A card laid out at `layout` and drawn at `size`: scaled down from its top left, its box the drawn card's. */
 export function SmallCard(props: { readonly layout: { readonly w: number; readonly h: number }; readonly size?: { readonly w: number; readonly h: number }; readonly children: ReactNode }) {
@@ -1291,8 +1298,8 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
   const on = props.k === null ? null : [props.k as string];
   const costs = on === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.price, on });
   return (
-    <span className="col" data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
-      <Peekable card={props.face} uid={props.uid} o={props.o} w={size.w} h={size.h} face={layout}>
+    <span className="col" data-ware={props.face.card} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
+      <Peekable change={stock === "sold" ? undefined : { adds: [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={size.w} h={size.h} face={layout}>
         <ActionButton actionKey={props.k} tip={tip} style={bare}>
           <span style={{ position: "relative", display: "block" }}>
             <span style={{ display: "block", opacity: STOCK_INK[stock] }}>
@@ -1423,7 +1430,7 @@ export function GoneCard(props: { readonly card: CardView; readonly o: Observati
   const size = props.size ?? SMALL;
   const f = faceOf(c, c.uid, props.o);
   const names = useSnap().shell.settings.labels;
-  const layout = props.size ?? smallLayout(names);
+  const layout = props.size ?? SMALL_LAYOUT;
   const tip = useTip(props.says ?? goneWords(c.name), { focusable: false });
   return (
     <span {...tip} role="img" aria-label={`${c.name} is out of your deck`} data-removed={String(c.uid)} style={{ position: "relative", display: "block", flex: "none", width: size.w, height: size.h, ...REMOVE_RING }}>
@@ -1496,6 +1503,7 @@ function EventPage(props: Props) {
             <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
               <Named text={ev.said ?? ""} story />
             </p>
+            <Given gave={ev.gave} healed={props.model.healed ?? 0} o={o} />
             <ActionButton actionKey={on} moveOn="leave" tip={goTip}>
               Go on
             </ActionButton>
@@ -1526,7 +1534,7 @@ function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: Act
   const line = choiceLine(c);
   const tip = useTip({ title: c.label, line: c.short === null ? line : `${line} ${c.short}`, ...namedIn(line) });
   return (
-    <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload }}>
+    <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...changes(c.deck ?? {}) }}>
       <span className="col" style={{ alignItems: "flex-start", gap: 2, textAlign: "left" }}>
         <span>{c.label}</span>
         {!c.walk && (

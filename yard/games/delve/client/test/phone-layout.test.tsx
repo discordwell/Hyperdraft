@@ -294,8 +294,8 @@ describe("the pages on a phone", () => {
         for (const rested of [false, true])
           for (const keepers of [false, true])
             for (const deal of [false, true]) {
-              const bar = phoneBar(s, { rested, keepsakes: 12, keepers, ore, deal });
-              keep(bar, `the bar, ${ore} metals${deal ? ", a deal" : ""}`);
+              // The found cards' sign stands where cards are dealt in, which no page is that a night asleep leads to.
+              for (const found of rested ? [false] : [false, true]) keep(phoneBar(s, { rested, keepsakes: 12, keepers, ore, deal, found }), `the bar, ${ore} metals${deal ? ", a deal" : ""}${found ? ", the found cards" : ""}`);
             }
   });
 
@@ -417,9 +417,11 @@ describe("an event on a phone (delve-merge)", () => {
     // One that is dug has a page of its own (dig.tsx; test/dig-event.test.tsx).
     for (const s of SIZES)
       for (const ev of EVENTS.filter((e) => e.dig === undefined))
-        for (const chose of [false, true]) {
-          const page = phoneEventLayout(s, { host: ev.host !== undefined, choices: ev.choices.map((c) => ({ label: c.label, line: c.label === "Walk on" ? null : LONG })), chose, text: ev.opening.text, leftover: 1 });
-          keep(page, `${ev.id}${chose ? ", chosen" : ""}`);
+        for (const [chose, gave] of [[false], [true], [true, "keepsake"], [true, "card"], [true, "marks"]] as const) {
+          const page = phoneEventLayout(s, { host: ev.host !== undefined, choices: ev.choices.map((c) => ({ label: c.label, line: c.label === "Walk on" ? null : LONG })), chose, ...(gave === undefined ? {} : { gave }), text: ev.opening.text, leftover: 1 });
+          keep(page, `${ev.id}${chose ? ", chosen" : ""}${gave === undefined ? "" : `, ${gave} given`}`);
+          // What it gave has room to be read: a keepsake's picture and three lines of its words, a card over half the desk's.
+          if (gave !== undefined) expect(page.parts.find((p) => p.name === "gave")?.r.h ?? 0, `${gave} at ${at(s)}`).toBeGreaterThanOrEqual({ keepsake: 84, card: 110, marks: TAP }[gave]);
           const shown = page.parts.filter((p) => p.name.startsWith("choice ")).length;
           if (!chose) expect(shown > 0 && (shown === ev.choices.length || page.choicesScroll), `${ev.id} at ${at(s)}: ${shown} of ${ev.choices.length} choices, and none scroll`).toBe(true);
           else expect(page.parts.some((p) => p.name === "go on")).toBe(true);

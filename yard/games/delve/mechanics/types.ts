@@ -485,9 +485,16 @@ export type CourseFoeData = { readonly night: boolean; readonly snaps?: number }
 /**
  * An enemy's hit words, carried on its `attack` operation's `flags` (X4 ask 1): `batter` strikes walls twice as hard,
  * `reach` passes walls. `stretch` (2026-12-22) is the Lake Eel's: its number is for each block of her row's longest
- * unbroken stretch (course/foes/eel.ts).
+ * unbroken stretch (course/foes/eel.ts). `behind` (2026-12-23) is on no move of the content: the course puts it on a
+ * blow while a part of it comes from behind Wren (course/behind.ts).
  */
-export type HitFlag = "batter" | "reach" | "stretch";
+export type HitFlag = "batter" | "reach" | "stretch" | "behind";
+
+/**
+ * The hole behind Wren (course/behind.ts), from a fight's first turn: the turn blows start to come from it, the part of
+ * each, the boards still over it (2, 1, then 0 while they come), and all of that in a line.
+ */
+export type BehindView = { readonly from: number; readonly part: number; readonly boards: number; readonly says: string };
 
 // ---- the course's state ----------------------------------------------------------------------------------------------
 
@@ -560,6 +567,8 @@ export type CourseState = {
   adrift?: { readonly n: number; readonly by: number };
   /** The course is firing: a foe that falls now is the Work's to see to, not `passesOn`'s. */
   atWork?: true;
+  /** While the course fires, the first block it has yet to come to (work.ts): a man of the King's steps onto one of those (course/foes/stowe.ts, 2026-12-22). */
+  yet?: number;
   /**
    * A3 r1 (LN167 R5): ore dug this fight beyond the seam's own (loose ore, Claim Cairn's, Ore Cart's, Mother Lode's second
    * count), what the count `oreBeyond` reads. Absent in a fight saved before the pool: 0. Written by family `dig`.
@@ -651,6 +660,8 @@ export type FoeSign = {
     | "nears"
     /** It strikes past this one wall of hers, from under it. */
     | "past"
+    /** A Hall Miner steps onto a block of hers as The King comes past a notch, and nothing there does anything until he is felled. */
+    | "steps"
     /** As it falls: it drops on her, its last shock runs along the blocks, or he goes over onto the foe behind him. */
     | "drops" | "runs" | "topples"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
@@ -659,6 +670,8 @@ export type FoeSign = {
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */
   readonly n?: number;
+  /** The card of hers that brought it about (`steps`). */
+  readonly by?: number;
 };
 
 /**
@@ -731,7 +744,7 @@ export type FoesInWork = {
   readonly fired: (at: AtBlock) => void;
   /** A card laid on a stone, or on several, has broken them; `spent`, it digs none and does not fire. */
   readonly broke: (stones: readonly { readonly block: number; readonly foe: FoeRef }[], card: number, spent: boolean) => void;
-  /** The Work has come to a card or thing under a foe's shield that does not dig there, so it does nothing. */
+  /** The Work has come to a card or thing under a foe's shield that does not dig there, or under a foe's feet, so it does nothing. */
   readonly stilled: (foe: FoeRef, card: number) => void;
   readonly lets: (foe: FoeRef, hit: FoeHit) => number;
   /** The most the hit may land for, the foe's statuses and its Guard in it. */
@@ -1076,6 +1089,7 @@ export const COURSE_EVENTS = {
   spent: "ore was spent from the pack (n: the ore)",
   short: "the pack held too little ore for what a card spends, so it did nothing (n: the ore the pack held; about: the card and its block)",
   healed: "Wren mended (n: the health)",
+  behind: "a part of the foe's hit that follows comes from behind Wren, past her walls (n: how much, before her Guard; about: the foe)",
   revealed: "every foe's next move shows this turn (n: the foes)",
   lamped: "walls beside a Lamp Niche hold a light while they stand (n: the walls; about: the card that lit them)",
   again: "after the Work everything standing fires once more (n: the things that fire)",
@@ -1184,6 +1198,12 @@ export type CourseTuning = {
   readonly wallsFirst: boolean;
   /** How many times as hard a `batter` hit strikes walls. */
   readonly batter: number;
+  /**
+   * Blows from behind (2026-12-23; course/behind.ts), by act, on Hard and at no boss: the turn of a fight they start on (0:
+   * never), and the part of each blow that comes from there, from 0 to 1.
+   */
+  readonly behindFrom: readonly number[];
+  readonly behindPart: readonly number[];
   /** Blocks a spike keeps (LN23 (3): 2 is a cost of another kind than noise). */
   readonly spikeWidth: number;
   /** The seam's metal by place, as a tier (2.9). */
