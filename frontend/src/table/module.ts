@@ -172,7 +172,8 @@ export interface GameModule<B extends Board = Board> {
    * discarded, pays for something; it is held up just long enough to be known. Null: not even that, the board shows it going where it goes. Default: yes. */
   reads?: (step: Step<B>) => boolean | null;
   /** Whether this step of theirs only goes on with what their `last` one began (the card says "throw two away", and this throws them): the two are
-   * told as one movement, with nothing waited for between them. True: whomever it falls on (their spell was read, and now it happens).
+   * told as one movement, with nothing waited for between them. True: whomever it falls on (their spell was read, and now it happens), and
+   * also where `last` was your own (you fire, and this is their answer), or this is yours to theirs (they attack, and you have said who blocks).
    * Default, and for undefined: what is picked or chosen (`ANSWERS` in pace.ts), which still has its time when it falls on you. */
   goesOn?: (step: Step<B>, last: Step<B>) => boolean | undefined;
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
@@ -217,8 +218,8 @@ export interface GameModule<B extends Board = Board> {
    * first: a press on a thing lays one more there, `play.lay(id, true)` takes one back, Undo the last, and the big button
    * makes them all, one after another. Only that is final. `laid`: how many lie on each thing. */
   lays?: (board: B, laid: ReadonlyMap<string, number>) => Laying | null;
-  /** The card whose question stands open. When it was let go on one of the answers, that is the answer. */
-  asking?: (board: B) => string | null;
+  /** The card whose question stands open. When it was let go `on` one of the answers, that is the answer; null when it only lay down there. */
+  asking?: (board: B, on: string) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;
   /** The only thing that what is held can do: what the menu says of it, with its words. It was touched and is read there, so one
