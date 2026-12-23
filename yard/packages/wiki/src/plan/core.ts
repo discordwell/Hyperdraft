@@ -406,15 +406,23 @@ function relicDraws(r: Reader, own: string, most: number, pool: string, count: n
 /** Whether one of these fights always has a relic of its own in its choice: the act then says that choice fight by fight (`Who.offers`), and the stop itself does not. */
 const someOwn = (r: Reader, fights: Iterable<CaseId>): boolean => [...fights].some((id) => r.pools[ofCase(id)] !== undefined);
 
+const isOfBoss = (d: RelicDef): boolean => d.rarity === "boss";
+/** The relics of these that one of these fights alone leaves. */
+const leftBy = (relics: readonly RelicDef[], fights: readonly CaseId[]): readonly RelicDef[] => relics.filter((d) => d.place?.at === "case" && d.place.cases.some((c) => fights.includes(c)));
+/** Whether every relic of a boss is one boss's own. */
+const eachHisOwn = (ofBosses: readonly RelicDef[]): boolean => ofBosses.length > 0 && ofBosses.every((d) => d.place?.at === "case" && d.place.too !== true);
+
 /** The relics a kind of fight has him choose from, wherever its fights have none of their own; null for one with no such choice. */
 type Choice = { readonly pool: string; readonly count: number };
 function choiceOf(r: Reader, tier: CaseTier): Choice | null {
   const { eliteRelicOffer, offerSize } = r.game.content.economy;
   if (tier === "elite") return eliteRelicOffer > 0 ? { pool: POOL.found, count: eliteRelicOffer } : null;
   if (tier !== "boss") return null;
-  // No more than an act has of them: a game with two boss keepsakes an act offers both.
-  const before = acts(r.game).filter((a) => a !== lastAct(r.game));
-  const most = Math.max(0, ...before.map((a) => r.pools[POOL.boss]?.holds.filter((h) => h.acts?.includes(a) ?? true).length ?? 0));
+  // No more than an act has of them: a game with two boss keepsakes an act offers both. Where each boss leaves his own, no
+  // more than one of the act's leaves.
+  const before = r.game.content.acts.filter((a) => a.act !== lastAct(r.game));
+  const ofBosses = Object.values(r.game.content.relics).filter(isOfBoss);
+  const most = Math.max(0, ...before.map((a) => (eachHisOwn(ofBosses) ? Math.max(...bossesOf(a).map((b) => leftBy(ofBosses, casesOfBoss(b)).length)) : (r.pools[POOL.boss]?.holds.filter((h) => h.acts?.includes(a.act) ?? true).length ?? 0))));
   return most === 0 ? null : { pool: POOL.boss, count: Math.min(most, offerSize) };
 }
 const howMany = (tier: CaseTier, count: number): "given" | "choose" => (tier === "elite" && count === 1 ? "given" : "choose");
@@ -558,8 +566,8 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
   const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => ({ ...poolOf(relics.filter((d) => rarities.includes(d.rarity) && (d.place === undefined || (d.place.at === "case" && d.place.too === true)))), ...rests });
   // Where every relic of a boss is one boss's own, an act's pool of them is its bosses' together: the page says how many a boss
   // leaves, and a boss is not named for what it leaves while the act holds him back.
-  const ofBosses = relics.filter((d) => d.rarity === "boss");
-  const apart = ofBosses.length > 0 && ofBosses.every((d) => d.place?.at === "case" && d.place.too !== true);
+  const ofBosses = relics.filter(isOfBoss);
+  const apart = eachHisOwn(ofBosses);
   const actsOfBoss = (d: RelicDef): readonly ActNo[] => game.content.acts.filter((a) => bossesOf(a).flatMap(casesOfBoss).some((c) => d.place?.at === "case" && d.place.cases.includes(c))).map((a) => a.act);
   const placed = [...new Set(relics.flatMap((d) => (d.place?.at === "case" && !(apart && d.rarity === "boss") ? d.place.cases : [])))];
   // A card that only makes a thing comes once he holds a card that spends it, or beside one (core `ofUse`).
