@@ -3,10 +3,11 @@
 
 import { describe, expect, it } from "vitest";
 import { RATE } from "../../../../packages/client/tools/audio/loudness.ts";
-import type { ActionKey, Beat, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Beat, GameAudio, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { bedsHere } from "../../audio/beds.ts";
+import { STUFFS } from "../../audio/blows.ts";
 import { BEAT } from "../../audio/roll.ts";
 import { PRE, SCORES, secondsOf } from "../../audio/score-list.ts";
 import { SOUNDS } from "../../audio/sounds.ts";
@@ -46,6 +47,14 @@ describe("what plays under a page", () => {
           expect(bedsUnder(page, at)[0]).toMatch(/^roll\./);
         }
     expect(PRE).toBeGreaterThan(0);
+  });
+
+  // Regression (heard in a played run, 2026-12-23): every fight opened with the same two phrases, and few got past them.
+  it("is another phrase of a fight's music than the last fight's, begun on a joint its layers come in on", () => {
+    const { fight: it } = bedsHere({ "../audio/built/fight.webm": "/fight.webm" });
+    const begins = (it as { readonly begins: readonly number[] }).begins;
+    expect(new Set(begins).size).toBeGreaterThan(5);
+    for (const at of begins) expect(at / (4 * BEAT)).toBeCloseTo(Math.round(at / (4 * BEAT)), 6);
   });
 
   it("has fire on the train over a fight's own music, and a boss's last third over his", () => {
@@ -124,6 +133,27 @@ function step(s: LtState, key: string): { readonly state: LtState; readonly laid
 
 const told = (event: unknown, beats: readonly Beat[], beside: readonly unknown[] = [event]): readonly Sounded[] =>
   heard(withSound({ t: "event", event: event as LtEvent, within: [{ block: "enemyAct", label: "", children: beside as LtEvent[] }] }, NOWHERE, beats));
+const HIGH = ((): readonly number[] => {
+  // A phone's speaker: nothing under 280 Hz (a high-pass of the second order, twice).
+  const w = (2 * Math.PI * 280) / RATE, a = Math.sin(w) / Math.SQRT2, c = Math.cos(w);
+  return [(1 + c) / 2, -(1 + c), (1 + c) / 2, -2 * c, 1 - a].map((x) => x / (1 + a));
+})();
+function phoned(x: Float32Array): Float32Array {
+  const [b0, b1, b2, a1, a2] = HIGH as readonly [number, number, number, number, number];
+  const y = new Float32Array(x.length);
+  for (let i = 0; i < x.length; i++) y[i] = b0 * x[i]! + b1 * (x[i - 1] ?? 0) + b2 * (x[i - 2] ?? 0) - a1 * (y[i - 1] ?? 0) - a2 * (y[i - 2] ?? 0);
+  return y;
+}
+/** How loud a sound is over its first 60 ms, dB, its takes together. */
+async function front(id: string, phone: boolean): Promise<number> {
+  const n = Math.round(0.06 * RATE), takes = SOUNDS[id as keyof typeof SOUNDS].variants;
+  let sum = 0;
+  for (let v = 0; v < takes; v++) {
+    const drawn = await table.render(id, v);
+    for (const x of (phone ? phoned(phoned(drawn)) : drawn).subarray(0, n)) sum += (x * x) / (n * takes);
+  }
+  return 10 * Math.log10(sum);
+}
 const hit = (who: string, amount: number, blocked = false): Beat => ({ beat: "hit", who, amount, blocked, by: null });
 
 describe("a blow", () => {
@@ -149,6 +179,43 @@ describe("a blow", () => {
     const both = told({ ...e, absorbed: 5 }, [hit("hero", 7)]);
     expect(both.map((b) => b.sound)).toEqual(["held.breaks", "boiler.1"]);
     expect(both[1]!.after).toBeGreaterThan(0);
+  });
+
+  // Regressions (measured on film, 2026-12-23): on her own boiler the Devil's 28 was softer at its front than a 10, most of
+  // all on a phone; the Block that broke before a wound stood 17 dB under it; and one plate gained was not heard at all.
+  it("is larger at its front with each size on whatever it lands on, on a phone too; Block tears as loud as the wound after it, and a plate clinks", async () => {
+    for (const on of STUFFS)
+      for (const phone of [false, true]) {
+        const sizes = await Promise.all([0, 1, 2, 3].map((z) => front(`${on}.${z}`, phone)));
+        sizes.slice(1).forEach((x, i) => expect(x - sizes[i]!, `${on}.${i + 1} over ${on}.${i}${phone ? " on a phone" : ""}`).toBeGreaterThan(on === "boiler" ? 1.5 : 0.3));
+      }
+    const wound = await front("boiler.1", true);
+    expect(await front("held.breaks", true)).toBeGreaterThan(wound - 4);
+    expect(await front("plates.0", true)).toBeGreaterThan(wound - 12);
+  });
+
+  it("that ends the run is the largest there is, whatever its number, and there is no music after it", () => {
+    let s: LtState = { inner: fightStart(game, { caseId: fight(FIGHT_KEYS[0]!), seed: 3, deck: STARTER.map((k) => ({ card: card(k), tier: 0 })), hp: 3, maxHp: 80, flatcars: 3 }), seam: [] };
+    let last: readonly Laid<Shape>[] = [];
+    for (let turn = 0; turn < 6 && s.inner.screen.screen === "encounter"; turn++) ({ state: s, laid: last } = step(s, "endTurn:"));
+    expect(s.inner.run.hp).toBe(0);
+    const blow = last.flatMap((c) => heard(c.beats)).filter((b) => b.sound.startsWith("boiler.")).at(-1)!;
+    expect(blow.sound).toBe("boiler.3");
+    expect(blow.alone).toBeGreaterThan(1000);
+    const hush = (client.audio as GameAudio<Shape>).hush as (page: string, obs: null, m: unknown) => number;
+    const at = (hp: number): number => hush("fight", null, { view: { inner: { hp } } });
+    expect([at(0) > 40, at(3), hush("ending", null, { view: { inner: { hp: 0 } } })]).toEqual([true, 0, 0]);
+  });
+
+  it("and a foe's voice come round the same only after many, and the blows of one card are at one pitch", () => {
+    let s: LtState = { inner: fightStart(game, { caseId: fight(FIGHT_KEYS[0]!), seed: 3, deck: STARTER.map((k) => ({ card: card(k), tier: 0 })), hp: 400, maxHp: 400, flatcars: 3 }), seam: [] };
+    const voices = new Set<string>();
+    for (let turn = 0; turn < 8; turn++) {
+      const { state, laid } = step(s, "endTurn:");
+      s = state;
+      for (const v of laid.flatMap((c) => heard(c.beats)).filter((b) => b.sound.startsWith("voice.") && b.lands !== undefined)) voices.add(`${v.sound} ${v.rate}`);
+    }
+    expect(voices.size).toBeGreaterThan(new Set([...voices].map((v) => v.split(" ")[0])).size + 1);
   });
 
   it("is struck with what the card is: her brow, a hammer, shot, fire, steam", () => {

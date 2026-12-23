@@ -49,6 +49,8 @@ export const SHOT_MS = 95;
 const PLATE = 3;
 export const PLATES = 6;
 export const platesFor = (block: number): number => Math.min(PLATES, Math.ceil(Math.max(0, block) / PLATE));
+/** How long a plate falls before it sits on her side, in ms at any speed (rail/plates.ts), the clink with it. */
+export const PLATE_SITS_MS = 130;
 
 /** How long a card laid takes from the hand that lets it go down onto its flatcar, in ms at Normal. */
 export const LAYS_MS = 110;

@@ -354,8 +354,8 @@ const isBurnUp = (e: LtEvent | undefined): boolean => e !== undefined && isTrain
 /** Whether an event is part of a carriage's burning up, told before it. */
 const inBurnUp = (e: LtEvent, parent: Block<LtEvent> | undefined): boolean => ofBurnUp(e) && isBurnUp(beside(e, parent).before.find((x) => !ofBurnUp(x)));
 
-/** Whether a hit fells the foe it lands on: its health, told just after it, is gone. */
-const fells = (g: Hit, parent: Block<LtEvent> | undefined): boolean => g.target.unit === "enemy" && beside(g, parent).after.slice(0, 4).some((x) => x.e === "hp" && (x as Extract<GameEvent, { e: "hp" }>).after <= 0 && whoOf((x as Extract<GameEvent, { e: "hp" }>).unit) === whoOf(g.target));
+/** Whether a blow told by `e` fells the one it lands on, a foe or Daisy: the health told just after it is gone. */
+const fells = (e: LtEvent, who: FigureId, parent: Block<LtEvent> | undefined): boolean => beside(e, parent).after.slice(0, 4).some((x) => x.e === "hp" && (x as Extract<GameEvent, { e: "hp" }>).after <= 0 && whoOf((x as Extract<GameEvent, { e: "hp" }>).unit) === who);
 
 /** A hit's number where it lands, and how hard. */
 const landed = (g: Hit, felled = false): Beat => {
@@ -373,7 +373,7 @@ function strikes(g: LtEvent & Hit, within: readonly Block<LtEvent>[], at: At): r
   const i = blows.findIndex((b) => b.includes(g));
   const blow = blows[i] ?? [g];
   if (blow[0] !== g) return [];
-  const lands = blow.map((h) => landed(h, fells(h, parent)));
+  const lands = blow.map((h) => landed(h, fells(h, whoOf(h.target), parent)));
   return [...lands, ...shots(blows[i + 1], parent?.block === BLOCK.car ? Number(parent.label) : 0), ...hurried(lands[0]!, within, at)];
 }
 
@@ -573,7 +573,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return [{ beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null, ...weightOf(e.n) }, ...(taken ? [torn(e.flatcar), { beat: "card", uid: card, from: ZONE.car(e.flatcar), to: ZONE.discard } as Beat, heard("card.slide")] : []), { beat: "hold", ms: SOAK_MS }];
     }
     case "through":
-      return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, ...weightOf(e.n) }];
+      return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, ...weightOf(e.n, fells(e, FIG.hero, within.at(-1))) }];
     case "leaves":
       return leavesBeats(at);
     // They have stood there since the fight began.
@@ -590,7 +590,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       // A carriage's burning up shows its hits itself, on every foe at once.
       if (inBurnUp(e, within.at(-1))) return [];
       if ((g.taken ?? 0) > 0) return g.absorbed > 0 ? [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null }, { beat: "hold", ms: 200 }] : [];
-      return g.target.unit === "enemy" ? strikes(g, within, at) : [landed(g)];
+      return g.target.unit === "enemy" ? strikes(g, within, at) : [landed(g, fells(g, FIG.hero, within.at(-1)))];
     }
     case "block":
       return g.delta > 0 ? [{ beat: "guard", who: whoOf(g.unit), amount: g.delta }] : [];
