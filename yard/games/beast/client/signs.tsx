@@ -291,7 +291,7 @@ function HisDoor(props: { readonly t: Signed; readonly does: ReturnType<typeof d
   const gate = { x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 };
   const post = cage.x + cage.w * 0.79;
   // With his net back for a blow (skin/foe-acts.ts `cocks`), his hands are a head further off.
-  const fist = t.strikes === true ? { x: t.box.x + t.box.w * 0.69, y: t.box.y + t.box.h * 0.5 } : { x: t.box.x + t.box.w * 0.42, y: t.box.y + t.box.h * 0.42 };
+  const fist = t.strikes === true ? { x: t.box.x + t.box.w * 0.7, y: t.box.y + t.box.h * 0.55 } : { x: t.box.x + t.box.w * 0.44, y: t.box.y + t.box.h * 0.42 };
   const pole = `M${fist.x + 16 * u} ${fist.y + 3 * u}L${gate.x + 13 * u} ${gate.y - 9 * u}`;
   const hook = `M${gate.x + 13 * u} ${gate.y - 9 * u}C${gate.x + 4 * u} ${gate.y - 26 * u} ${gate.x - 17 * u} ${gate.y - 16 * u} ${gate.x - 13 * u} ${gate.y + 5 * u}`;
   const foot = cage.y + cage.h - 10 * u;
