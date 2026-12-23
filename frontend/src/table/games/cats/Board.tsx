@@ -183,10 +183,10 @@ function useDeal(table: BoardProps<CatsBoard>['table']): number {
   return out;
 }
 
-/** By how much your couch makes your cats better on this board than on the one before it. */
-function useBetter(board: CatsBoard): number {
-  const { couch_better: now } = board.you, last = useRef({ board, now, by: 0 });
-  if (last.current.board !== board) last.current = { board, now, by: now - last.current.now };
+/** By how much your couch makes your cats better than when it was last told what they are worth: a cat of a trick comes to the couch in one beat, and the numbers in the hand change after the last. */
+function useBetter({ marks, you: { couch_better: now } }: CatsBoard): number {
+  const worth = useMemo(() => JSON.stringify(marks), [marks]), last = useRef({ worth, now, by: 0 });
+  if (last.current.worth !== worth) last.current = { worth, now, by: now - last.current.now };
   return last.current.by;
 }
 
