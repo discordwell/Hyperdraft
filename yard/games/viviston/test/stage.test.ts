@@ -1699,6 +1699,31 @@ test("a fight begins with its ships flying in: what is written on them waits unt
   }
 });
 
+test("a boss comes after a moment of nothing, is there with all that is written of it, and a press cuts that short", async () => {
+  const said: string[] = [], s = { ...board({ hand: ["palm:8"], foes: [{ kind: "usualChannels", hull: 50, acts: [{ t: "shot", n: 9, rib: 2 }] }], turn: 1 }), rank: "boss" } as unknown as Fight, has = (...all: string[]): boolean[] => all.map((what) => written.some((q) => q.s === what)), name = rules.who("usualChannels");
+  for (const cut of [null, 200, 1700, 2900]) for (const phone of [false, true]) {
+    said.length = 0;
+    const stage = up(phone ? 844 : 1728, phone ? 390 : 934, phone, false), seen = stage as unknown as { p(id: string): Spot; pos: ReadonlyMap<string, Spot>; home: ReadonlyMap<string, Spot>; o: { say: (e: Ev) => void } }, what = `cut at ${cut}, ${phone ? "phone" : "desk"}`;
+    seen.o.say = (e) => void said.push(e.t);
+    stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(keys(K, s as unknown as State)) });
+    await opens(stage);
+    let now = 1000; const runs = (ms: number): void => { for (const end = now + ms; now < end; ) frame?.((now += 16)); }, off = (): number => Math.abs((seen.pos.get("f1") as Spot).y - (seen.home.get("f1") as Spot).y);
+    const there = (): void => { expect([off() < 12, ...has("50", "9", "+9", "8")], what).toEqual([true, true, true, true, true]); expect(said.filter((t) => t === "hushed" || t === "pushes"), what).toEqual(["hushed", "pushes"]); };
+    runs(100);
+    expect([seen.p("f1").y < 0, ...has("50", "9", "+9", "8", name)], what).toEqual([true, false, false, false, true, false]);
+    if (cut === null) {
+      // Large while nothing else is written, whole on the page.
+      runs(2800); const large = written.find((q) => q.s === name)!; expect([large.w > (phone ? 120 : 280), large.x > 0, large.x + large.w < (phone ? 844 : 1728), ...has("50")], what).toEqual([true, true, true, false]);
+      runs(2400);
+    } else {
+      runs(cut); const hand = { ...seen.p("a0") };
+      stage.hurry(); stage.down(hand); stage.move({ x: hand.x + 30, y: hand.y - 60 }); frame?.((now += 16));
+      expect(stage.holding, what).toBe(true); stage.cancel(); runs(500);
+    }
+    there(); stage.dispose();
+  }
+});
+
 test("in the lesson no rule speaks against an order that is only closed there", async () => {
   // Under a hand on its way to the ship stood "Take the container on top first." (2026-12-23), and no container could be taken.
   const s = board({ hand: ["palm:5"], foes: ["picket"], crates: 10 }) as unknown as Fight, why = "Take the container on top first.", under = s.things.find((q) => rules.refuses(s, "a0", q.id)?.text === why)!;
