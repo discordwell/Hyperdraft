@@ -71,7 +71,9 @@
 .fi-told-sign { --u: .62px; display: inline-grid; place-items: center; margin: 3px 6px 3px 1px; vertical-align: middle; font-size: 0; }
 .fi-told-sign * { box-sizing: border-box; }
 .fi-told-sign > img { width: auto; height: 32px; } .fi-told-sign[data-sign=envelope] > img { height: 24px; }
-.fi-told-sign .fi-slip { --slip: 22px; } .fi-told-sign .fi-pays .fi-slip { width: 34px; }
+.fi-told-sign .fi-pin { width: 30px; font-size: 17px; } .fi-told-sign .fi-patch { width: 28px; border-radius: 6px; font-size: 17px; } .fi-told-sign .fi-coin { width: 28px; font-size: 16px; }
+.fi-told-sign .fi-slip { --slip: 22px; } .fi-told-sign .fi-pays .fi-slip { width: 34px; } .fi-told-sign .fi-pays .fi-slip b { font-size: 14px; }
+.fi-told-sign .fi-flag-cloth { width: 70px; height: 46px; gap: 3px; } .fi-told-sign .fi-flag-cloth b { font-size: 25px; } .fi-told-sign .fi-flag-cloth s { position: static; margin: 0; font-size: 15px; } .fi-told-sign .fi-weather { width: 30px; height: 30px; }
 .fi-told-sign .fi-star { position: static; width: 32px; height: 32px; }
 .fi-told-sign .fi-sign { width: 24px; } .fi-told-sign .fi-crate { width: 32px; height: 27px; }
 .fi-told-sign > :is(.fi-gold, .fi-black, .fi-red) { display: grid; place-items: center; min-width: 48px; height: 32px; padding: 0 6px; font: 800 20px / 1 var(--t-display); }
@@ -458,7 +460,7 @@ button.fi-pin { cursor: pointer; }
   .fi-flag-slips { gap: 2px; margin-top: -3px; }
   .fi-pays .fi-slip { width: calc(32 * var(--u)); } .fi-pays .fi-slip b { font-size: calc(14 * var(--u)); }
   .fi-pays[data-who=foe] .fi-slip { width: calc(25 * var(--u)); } .fi-pays[data-who=foe] .fi-slip b { font-size: calc(11 * var(--u)); }
-  .fi-pays[data-who]::before { height: 3px; } .fi-pays em { font-size: 9px; } .fi-flag-cloth s { display: none; }
+  .fi-pays[data-who]::before { height: 3px; } .fi-pays em { font-size: 9px; } .fi-flag-cloth s { position: absolute; right: calc(5 * var(--u)); top: 0; margin: 0; font-size: calc(11 * var(--u)); }
   .fi-pays .fi-star { left: calc(50% - 11px); width: 22px; height: 22px; bottom: -17px; }
   .fi-banner[data-who=you] { left: calc(7 * var(--u)); top: 44%; width: calc(46 * var(--u)); }
   .fi-banner[data-who=foe] { right: calc(6 * var(--u)); top: calc(8 * var(--u)); width: calc(44 * var(--u)); }

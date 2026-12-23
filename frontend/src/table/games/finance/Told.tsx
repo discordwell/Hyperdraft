@@ -51,6 +51,6 @@ export function withSigns(text: string): ReactNode {
   return parts.map((part, i) => {
     if (i % 3) return null;
     const draw = i ? SIGNS[parts[i - 2]] : undefined, [, word = '', rest = ''] = /^(\S*)([\s\S]*)$/.exec(part) ?? [];
-    return draw ? <Fragment key={i}><span className="fi-told"><span className="fi-told-sign" data-sign={parts[i - 2]} aria-hidden>{draw(parts[i - 1])}</span>{word}</span>{rest}</Fragment> : <Fragment key={i}>{part}</Fragment>;
+    return draw ? <Fragment key={i}><span className="fi-told"><span className="fi-told-sign" data-sign={parts[i - 2]} aria-hidden>{draw(parts[i - 1])}</span>{word || '\u2060'}</span>{rest}</Fragment> : <Fragment key={i}>{part}</Fragment>;
   });
 }
