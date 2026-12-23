@@ -11,6 +11,7 @@ export const PICTURES: Readonly<Record<string, Pic>> = {
   "foe/bombardier/rest": { url: new URL("../pictures/foe/bombardier/rest.webp", import.meta.url).href, w: 1246, h: 602, foot: [0.564, 0.999], tall: 1 },
   "foe/corpse-carrier/rest": { url: new URL("../pictures/foe/corpse-carrier/rest.webp", import.meta.url).href, w: 1231, h: 817, foot: [0.497, 0.999], tall: 1 },
   "foe/grub/rest": { url: new URL("../pictures/foe/grub/rest.webp", import.meta.url).href, w: 437, h: 301, foot: [0.682, 0.999], tall: 1 },
+  "foe/hornet/rest": { url: new URL("../pictures/foe/hornet/rest.webp", import.meta.url).href, w: 1511, h: 998, foot: [0.622, 0.999], tall: 1 },
   "foe/ked/rest": { url: new URL("../pictures/foe/ked/rest.webp", import.meta.url).href, w: 737, h: 310, foot: [0.453, 0.999], tall: 1 },
   "foe/pismire/rest": { url: new URL("../pictures/foe/pismire/rest.webp", import.meta.url).href, w: 772, h: 387, foot: [0.617, 0.999], tall: 1 },
   "foe/sexton-hen/rest": { url: new URL("../pictures/foe/sexton-hen/rest.webp", import.meta.url).href, w: 1296, h: 533, foot: [0.421, 0.999], tall: 1 },
