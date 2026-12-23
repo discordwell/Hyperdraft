@@ -359,9 +359,6 @@ export const asksOf = (x: CageThing | null): string => (x === null ? "" : asksTe
 /** A thing's Fright, said for its bar's hover: where it stands against its nerve, and what is past it. What the thing itself does is its figure's to say (fight.tsx `figureLine`). */
 export const frightLine = (x: CageThing): string => asWho(x.name, frightStands(x));
 
-/** A thing's Fright alone, where its own words say what it asks (a phone's line, whose signs each explain themselves). */
-export const frightOf = (x: CageThing): string => asWho(x.name, frightStands(x));
-
 function frightStands(x: CageThing): string {
   if (x.waits === true && x.fright >= x.nerve) return `Fright ${x.fright} of ${x.nerve}: it's waiting, and can't run into the cage yet. More Fright now is ${pastGoes(x) === "lost" ? "lost" : "extra push"}.`;
   // What raises it is the word's own to say (`COUNT_SAYS`, the wiki). Regression (2026-12-23): the same 45 words stood

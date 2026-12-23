@@ -18,7 +18,7 @@ import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
-import { frightOf } from "../cage.tsx";
+import { frightLine } from "../cage.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { pushInLine } from "../phone/play.tsx";
@@ -119,7 +119,7 @@ it("says a thing's Fright on its line, and never its name and its rule again", (
   }
   const { waits: _, ...first } = things[0]!;
   const loose: CageThing = { ...first, name: "Night Guard", fright: 3, nerve: 14, panic: 0, inCage: false };
-  expect(frightOf(loose)).toMatch(/^Fright 3 of 14/);
-  expect(frightOf({ ...loose, fright: 16, panic: 2, inCage: true })).toMatch(/^Fright 16 of 14: 2 more than he breaks at\. /);
-  expect(frightOf({ ...loose, fright: 16, waits: true })).toMatch(/^Fright 16 of 14: he's waiting/);
+  expect(frightLine(loose)).toMatch(/^Fright 3 of 14/);
+  expect(frightLine({ ...loose, fright: 16, panic: 2, inCage: true })).toMatch(/^Fright 16 of 14: 2 more than he breaks at\. /);
+  expect(frightLine({ ...loose, fright: 16, waits: true })).toMatch(/^Fright 16 of 14: he's waiting/);
 });
