@@ -31,8 +31,8 @@ Each asks for something that would be wrong in an ordinary hunt. Twelve do it by
 | 3, plain | They're Not Waving | Hairy Crab | Each Waver that stands takes 2 off every hit on it. | the kin first, before one blow at the crab | M |
 | 3, plain | It's Carrying Something | Carrier Crab | It holds its Sponge out before your biggest striker, whoever that is. | whom to spend on it, and be ready for the turn it has none | J |
 | 3, hard | Eleven Arms | Brisinga | It strikes once more for each of yours that strikes. | send only who is worth an arm | A |
-| 3, hard | One Breath | Goosebeak | After turn 7 it must go up for air, and you win. | last seven turns | B |
-| 3, hard | Four Ribbons | Phantom Jelly | Each turn one more of its four arms comes down. | which body for which arm | none |
+| 3, hard | One Breath | Goosebeak | A guard that lives through its first strike costs it a breath. | last seven turns | B |
+| 3, hard | Four Ribbons | Phantom Jelly | Each turn one more arm comes down, unless you ink. | which body for which arm | none |
 
 ## What the rules need, in the order to build it
 
@@ -501,6 +501,7 @@ The goose-beaked whale goes deeper than any other animal that breathes air, almo
 - **Figure.** A big thick body, brown behind and pale as old teeth at the head, crossed by long white scars; a short beak, two small teeth at the tip of the lower jaw, a mouth like a small smile, a tiny fin far back. A row of seven round bubbles over it goes out one by one: they are parts of the figure and must be countable at 97 by 60, so about five pixels each. idle: hangs level, hardly moving. strike: a slow heavy swing of head and shoulders. Leaving: tips up and rises out of the top edge.
 - **Engine.** Word B again, by the turn: asked as her turn starts, before anything of that turn happens (after huntRests in turn.ts), and the start of her turn has to stop there when the fight is over.
 - **In the tries.** Cost 17.8, 6.8 turns.
+- **Since.** A guard that lives through the first strike of its turn costs it a breath more, and with the last one gone it goes up at once. So one great body on guard shortens the hunt, and the turns are as content/foes.ts has them.
 
 ### Four Ribbons (`a3-phantom`, hard)
 
@@ -511,7 +512,7 @@ The giant phantom jelly has no stinging threads, only four arms like ribbons, ea
 - **Kin.** None.
 - **Turns.** grow(1) / heavy(7) / heavy(7), heavy(7) / heavy(7), heavy(7), heavy(7) / heavy(7), heavy(7), heavy(7), heavy(7) / heavy(7), heavy(7), heavy(7), heavy(7)
 - **Frenzy.** From turn 7: heavy(7), heavy(7), heavy(7), heavy(7), all Through as in every frenzy; grows 1.
-- **Since.** The four arms differ, see above; the lines below are of four alike.
+- **Since.** The four arms differ, see above; the lines below are of four alike. And on a turn she inks no arm comes down, so the ink has something to say here.
 - **What it asks.** She counts bodies, not size: each arm wants one guard, and any guard will do. Turn 4 shows three arms of 8. Bosun 4/5, Herring Ball 4/7, Wreckfish 4/4 and two Coelacanths 7/6 strike for 26, a ghost stops one arm as well as a Coelacanth would, and 16 gets through; and turn 5 brings four arms, 32. So from turn 3 on she casts the cheapest bodies she has and gives them up, and the great ones strike.
 - **Who shines.** Lifts Shoal, Bones and the ghosts of Drift ink: four 1/1 stop four arms. A floor of two or three great bodies is the wrong floor for once: two arms stopped, two land.
 - **What is seen.** Under a dark bell as wide as the water hang four ribbons, rolled up. Each turn one more comes down and stays down, and each one down is one strike, all with the same number.

@@ -265,7 +265,11 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   breath: {
     count: ({ s, own }) => ({ n: breathsLeft(s, own.at), of: own.at, what: "breaths" }),
     next: ({ s, own }) => breathsLeft(s, own.at) - 1,
-    now: ({ es, s, own }) => (breathsLeft(s, own.at) <= 1 ? "It goes up for air this turn, and you win." : `It goes up for air after turn ${es.enc.turn + breathsLeft(s, own.at) - 1}, and you win.`),
+    now: ({ es, s, own }) => {
+      // Once the hunt has had its turn, that one's breath is gone.
+      const last = es.enc.turn + breathsLeft(s, own.at) - (s.flags[HUNTS] === 1 ? 0 : 1);
+      return last <= es.enc.turn ? UP_NOW : `It goes up for air after turn ${last}, and you win.`;
+    },
     form: ({ s, own }) => (breathsLeft(s, own.at) === 1 ? GOES_UP : null),
     forms: (_, __, turn) => (strikesIn(turn) ? [GOES_UP] : []),
     met: (at, g, _n, _sword, first) => {
@@ -671,6 +675,8 @@ const armsDown = (s: FallState): number => s.flags[DOWN] ?? 1;
 /** The flag that keeps how many breaths it has spent. */
 const SPENT = "own.spent";
 const breathsLeft = (s: FallState, all: number): number => Math.max(0, all - (s.flags[SPENT] ?? 0));
+/** What is said on the turn its last breath goes. */
+export const UP_NOW = "It goes up for air this turn, and you win.";
 /** The form of a turn that ends with its last breath. */
 export const GOES_UP = "up";
 function breathes({ es, s, e, own }: At<Extract<OwnRule, { readonly word: "breath" }>>): void {

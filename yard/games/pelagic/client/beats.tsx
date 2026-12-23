@@ -121,6 +121,9 @@ const MS = {
   smells: { on: 420, off: 120 },
   arms: { on: 420, off: 140 },
   lamps: { on: 260, off: 80 },
+  // While the cloud spreads, not after it.
+  armStays: { on: 0, off: 0 },
+  breath: { on: 240, off: 80 },
   fattens: { on: 460, off: 120 },
   unfound: { on: 760, off: 160 },
   air: { on: 2100, off: 300 },
@@ -817,6 +820,11 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       // A lamp more for each cloud she inked; the sleeper is the fatter for its night.
       case FALL_EV.lamps:
         return foe === undefined ? [] : [own(lv, "lamps", FIG.foe(foe), { n: e.n })];
+      case FALL_EV.armStays:
+        return foe === undefined ? [] : [own(lv, "armStays", FIG.foe(foe), { n: e.n })];
+      // A guard has held its first strike.
+      case FALL_EV.breath:
+        return foe === undefined ? [] : [own(lv, "breath", FIG.foe(foe), { n: e.n })];
       case FALL_EV.fattens:
         return foe === undefined ? [] : [own(lv, "fattens", FIG.foe(foe), { n: e.n })];
       // It gathers itself to strike as hard as there are many of them.
