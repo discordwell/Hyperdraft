@@ -198,6 +198,9 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   if (beside > 0) for (const [uid, p] of placed) placed.set(uid, { ...p, feet: { ...p.feet, x: Math.round(p.feet.x - beside) }, intent: { ...p.intent, x: Math.round(p.intent.x - beside) } });
   const suit = row.find((e) => e.enemy === SUIT);
   if (suit !== undefined) for (const e of alive) if (inSuit(e.enemy, all)) placed.set(e.uid, lordAt(enemyId(e.uid), e.enemy, placed.get(suit.uid)!, onKnees(foes)));
+  // Her plate stands under her, between her Shell and where the foes' begin, on however narrow a leaf.
+  const shell: Rect = { x: win.x + 22, y: ground + UNDER.plate - 2, w: 218, h: 160 }, plates = [shell.x + shell.w + GAP, from - 2 * GAP] as const;
+  const her = place(HERO, win.x + w * 0.255, she, Math.min(PLATE_W, plates[1] - plates[0]), 0, [PLATE_W / 2, PLATE_W / 2], plates);
   return {
     bar,
     window: win,
@@ -209,8 +212,8 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     floor: ground,
     cast: { lies: above(CAST_AT.lies), stands: above(CAST_AT.stands) },
-    shell: { x: win.x + 22, y: ground + UNDER.plate - 2, w: 218, h: 160 },
-    figures: [slope === null ? place(HERO, win.x + w * 0.255, she, PLATE_W) : { ...place(HERO, win.x + w * 0.255 + slope.on * she, she, PLATE_W, -slope.up * she), plate: place(HERO, win.x + w * 0.255, she, PLATE_W).plate }, ...foes.map((e) => ((p: Placed): Placed => ((e.traits ?? []).some((t) => t.id === "shutIn") ? { ...p, intent: { ...p.intent, y: Math.min(p.intent.y, ground - she - 12) } } : p))(placed.get(e.uid as unknown as number)!))],
+    shell,
+    figures: [slope === null ? her : { ...place(HERO, win.x + w * 0.255 + slope.on * she, she, PLATE_W, -slope.up * she), plate: her.plate }, ...foes.map((e) => ((p: Placed): Placed => ((e.traits ?? []).some((t) => t.id === "shutIn") ? { ...p, intent: { ...p.intent, y: Math.min(p.intent.y, ground - she - 12) } } : p))(placed.get(e.uid as unknown as number)!))],
   };
 }
 
