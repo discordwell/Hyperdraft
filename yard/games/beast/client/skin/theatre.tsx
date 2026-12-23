@@ -5,7 +5,7 @@ import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
 import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
 import { figureOf, makeCast, makeFallen } from "./cast.ts";
-import { PORTER } from "./names.ts";
+import { PORTER, SIDE_DOOR } from "./names.ts";
 import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
 import { ROOM, type Body, type Room } from "./places.ts";
 import { figureReach } from "../art.tsx";
@@ -24,6 +24,8 @@ export const cast = (key: string) => {
   if (key === PORTER) built.root.position.z = PORTER_AHEAD;
   // Behind the Beast too, who goes about behind everything else (places.ts).
   if (key === "enemy/beast_a3_portal") built.root.position.z = -3;
+  // It stands before whoever waits behind it.
+  if (unstanced(key)[0] === SIDE_DOOR) built.root.position.z = 1;
   return built;
 };
 
