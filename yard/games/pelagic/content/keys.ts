@@ -22,7 +22,7 @@ export const FRY = "fry";
 // ---- keepsakes -------------------------------------------------------------------------------------------------------------
 
 /** The bosses' own keepsakes: two of Broadbill's, two of Auntie Glim's. The rest are content/keepsakes.ts's. */
-export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "scrap-of-glims-light", "glims-rod", "coiled-arm", "yellow-bell"] as const;
+export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "scrap-of-glims-light", "glims-rod", "rolled-up-arm", "yellow-bell"] as const;
 
 // ---- the hunts --------------------------------------------------------------------------------------------------------------
 

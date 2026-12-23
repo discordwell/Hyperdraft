@@ -49,6 +49,15 @@ const DRAFTED = {
     cards: "sea-cucumber+ sea-cucumber grenadier splitting-star squat-lobster+ sea-spider sea-spider settle settle+ humboldt-squid wreckfish sea-pigs handsaw-fish",
     keepsakes: "jawbone gizzard_stone lunch_tin", late: "immortal-jelly squat-lobster humboldt-squid", more: "sunken_log bill_chip",
   },
+  // scratch: the two builds the measures have no deck of
+  ink: {
+    cards: "bomber-worm+ flashlight-fish+ flashlight-fish comb-jelly strawberry-squid strawberry-squid+ change-colour change-colour vampire-squid+ black-water shape-in-the-ink little-fry same-again",
+    keepsakes: "squid_pen squirt music_box", late: "", more: "",
+  },
+  sting: {
+    cards: "mauve-stinger+ mauve-stinger mauve-stinger trailing-threads+ trailing-threads sea-nettle+ jelly-bloom rockfish rockfish hoff-crab alarm-jelly cloak-anemone blanket-octopus",
+    keepsakes: "spiny_shell iron_filings loose_spine", late: "", more: "",
+  },
 } as const;
 
 /** Who comes to the whale with most runs: the piece each has, and those of two fights of Act 3. */

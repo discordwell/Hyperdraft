@@ -122,7 +122,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "torn-sail": boss(1, "Torn Sail", "The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn.", "sinks yours: sail(it)"),
   "scrap-of-glims-light": boss(2, "Scrap of Glim's Light", "The first kin you Dazzle each turn joins you.", "dazzled kin once: takeit(it)"),
   "glims-rod": boss(2, "Glim's Rod", "As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.", "starts: dazzle(big_kin)"),
-  "coiled-arm": boss(2, "Coiled Arm", "Your biggest follower to wait each turn strikes twice the next.", "ends: coil()"),
+  "rolled-up-arm": boss(2, "Rolled-Up Arm", "Your biggest follower to wait each turn strikes twice the next.", "ends: coil()"),
   "yellow-bell": boss(2, "Yellow Bell", "The first of your followers to sink each turn does again what it did as it joined.", "sinks yours once: rejoins(it)"),
 };
 

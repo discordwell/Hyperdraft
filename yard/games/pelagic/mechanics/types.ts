@@ -168,7 +168,7 @@ export type Follower = {
   tapped: boolean;
   /** Stunned by a hunter's tail: it stays tapped through her next turn. */
   stunned?: true;
-  /** It waited the turn before (Coiled Arm): it strikes once more in this one. */
+  /** It waited the turn before (Rolled-Up Arm): it strikes once more in this one. */
   coiled?: true;
   /** Made Quick by something other than its own card. */
   quick: boolean;
