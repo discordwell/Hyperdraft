@@ -408,7 +408,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
   qagnieszka: { as: { cast: { me: "palm", p: "agnieszka", w: 9, blood: 40 }, steps: [
     { says: "A wound", acts: [], arrow: null },
     { says: "A hand on it", acts: ["grab:me:w"], arrow: ["me", "w"] },
-    { says: "It bleeds half", acts: ["end"], during: true, arrow: ["me", "w"], hits: ["w"] },
+    { says: "It does not bleed", acts: ["end"], during: true, arrow: ["me", "w"], hits: ["w"] },
   ] } },
   qifeoma: { as: { cast: { me: "palm", p: "ifeoma", f: [40, 9], blow: { by: "f", ns: [8] } }, steps: [
     { says: "Hold a ship", acts: ["grab:me:f"] },

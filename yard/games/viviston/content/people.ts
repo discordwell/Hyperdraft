@@ -106,15 +106,17 @@ export const PEOPLE = {
   },
   sixtieth: {
     tier: "ship", looks: "tongue",
+    // Each ship once, or one hand would keep a ship that is alone still for ever (the lead, 2026-12-23).
     fight: rule({
-      n: { turns: 1, ships: 1 }, text: "The first ship you let go of in a fight does nothing that turn.",
+      n: { turns: 1, ships: 2 }, text: "The first {ships:word} ships you let go of in a fight do nothing that turn.",
       on: {
         letGo: (c, _a, n, l) => {
           const f = c.foe(l.id);
           if (!f || l.why !== "drop") return;
-          const had = Number(c.noted("sixtieth", "had") ?? 0);
-          if (had >= n.ships + c.holders("qsixtieth").length || f.still > 0) return;
-          c.note("sixtieth", "had", had + 1);
+          const often = Number(f.memo["sixtieth"] ?? 0), ships = Number(c.noted("sixtieth", "ships") ?? 0);
+          if (often > c.holders("qsixtieth").length || (often === 0 && ships >= n.ships) || f.still > 0) return;
+          c.memo(f, "sixtieth", often + 1);
+          if (often === 0) c.note("sixtieth", "ships", ships + 1);
           c.still(f, n.turns);
         },
       },
@@ -205,7 +207,7 @@ export const PEOPLE = {
   },
   agnieszka: {
     tier: "plain", looks: "eye",
-    fight: rule({ n: { share: 2 }, text: "A wound with a hand on it bleeds half as much.", on: { bleeds: (c, _a, n, b, rib) => (c.holders(`w${rib}`).length > 0 ? Math.floor(b / n.share) : b) } }),
+    fight: rule({ n: {}, text: "A wound with a hand on it does not bleed.", on: { bleeds: (c, _a, _n, b, rib) => (c.holders(`w${rib}`).length > 0 ? 0 : b) } }),
   },
   abernathys: {
     tier: "plain", looks: "sail",
@@ -410,7 +412,7 @@ export const PEOPLE = {
     tier: "plain", looks: "eye", acts: [2, 3],
     // Her words: asked for so by the lead, 2026-12-23. As often as every other turn, every other turn was one.
     fight: rule({
-      n: { quiet: 1 }, text: "The first turn of a fight on which none of your hands acts, no ship acts and no wound bleeds.",
+      n: { quiet: 2 }, text: "The first {quiet:word} turns of a fight on which none of your hands acts, no ship acts and no wound bleeds.",
       on: {
         ends: (c, _a, n) => {
           const had = Number(c.noted("ifeoma", "had") ?? 0);
