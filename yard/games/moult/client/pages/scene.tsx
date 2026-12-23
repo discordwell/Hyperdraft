@@ -42,20 +42,20 @@ const NAMED = new Map<string, Who>([...Object.entries(PEOPLE).map(([id, p]) => [
 /** Who says a line: one with no name over it is hers. */
 const speaker = (by: string | null): Who => (by === null ? "her" : (NAMED.get(by) ?? "her"));
 
-function staged(picture: string, lines: readonly IntroLine[]): { readonly ground: string | null; readonly figures: readonly Stands[] } {
+function staged(picture: string, lines: readonly IntroLine[]): { readonly ground: string | null; readonly figures: readonly Stands[]; readonly withHer: boolean } {
   const name = picture.replace(/^scene\//, ""), place = PLACES.find(([begins]) => name.startsWith(begins))?.[1];
   const who = CAST[name] ?? [...new Set(lines.map(introLine).map((l) => speaker(l.by)))];
   // She looks to the right and they to the left, so she stands to the left of them.
   const standing = [...who].sort((a, b) => Number(b in FIGURE) - Number(a in FIGURE)).flatMap(figure);
-  return { ground: place === undefined ? null : `ground/${place}`, figures: standing.length > 0 ? standing : figure("her") };
+  return { ground: place === undefined ? null : `ground/${place}`, figures: standing.length > 0 ? standing : figure("her"), withHer: who.includes("her") && who.some((w) => w in PEOPLE) };
 }
 
 function Told(props: { readonly box: Props["box"]; readonly picture: string | null; readonly lines: readonly IntroLine[]; readonly children: ReactNode }) {
   const { box, picture, lines } = props;
-  const { ground, figures } = staged(picture ?? "", lines), phone = onPhone(box), u = phone ? 1 : unitOf(box), edge = (phone ? 8 : 26) * u;
+  const { ground, figures, withHer } = staged(picture ?? "", lines), phone = onPhone(box), u = phone ? 1 : unitOf(box), edge = (phone ? 8 : 26) * u;
   const said = lines.map(introLine);
-  // Her own lines have no name over them, unless somebody else speaks beside her.
-  const both = said.some((l) => l.by !== null);
+  // Her own lines have no name over them, unless somebody stands there with her who could be the one that says it.
+  const both = withHer || said.some((l) => l.by !== null);
   const came = useRef(0);
   useEffect(() => { came.current = performance.now(); }, [picture, said[0]?.text]);
   const drop = (e: SyntheticEvent): void => { e.preventDefault(); e.stopPropagation(); };
