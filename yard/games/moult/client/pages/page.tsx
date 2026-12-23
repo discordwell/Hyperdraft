@@ -62,8 +62,6 @@ export const pictureOf = (key: string): string | undefined => PLATES[key];
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 /** How wide the frame of whoever stands alone is for its height. */
 export const STAGE = 1.5;
-/** And of a whole ground, which is as wide as a painted picture of the story. */
-export const WIDE = 2.97;
 /** A frame round a picture `shape` times as wide as it is high, as large as `room` holds and in the middle of it. */
 export const hugged = (room: Rect, shape: number, edge: number): Rect => {
   const h = Math.min(room.h, (room.w - 2 * edge) / shape + 2 * edge), w = (h - 2 * edge) * shape + 2 * edge;
@@ -83,7 +81,7 @@ export function Picture(props: Shows & { readonly at: Rect; readonly k: number; 
   const url = picture === undefined ? undefined : pictureOf(picture), drawings = figures.some((f) => f.drawn) ? figures.flatMap((f) => (f.drawn ? [f] : f.pen === undefined ? [] : [{ ...f, url: f.pen }])) : [], drawn = url !== undefined ? !PAINTED.has(picture!) : drawings.length > 0;
   const there = drawn ? drawings : figures, floor = ground === null ? undefined : GROUNDS[ground];
   if (url === undefined && props.placed === undefined && there.length === 0) return null;
-  const at = props.whole === true && (drawn || url !== undefined || props.placed !== undefined) ? hugged(props.at, props.placed !== undefined ? WIDE : (picture === undefined ? undefined : SHAPES[picture]) ?? STAGE, 24 * k - 1) : props.at, inside: Room = { w: at.w - 2 * (24 * k - 1), h: at.h - 2 * (24 * k - 1) };
+  const at = props.whole === true && (drawn || url !== undefined) ? hugged(props.at, (picture === undefined ? undefined : SHAPES[picture]) ?? STAGE, 24 * k - 1) : props.at, inside: Room = { w: at.w - 2 * (24 * k - 1), h: at.h - 2 * (24 * k - 1) };
   return (
     <div className="b-miniature m-beside" data-drawn={drawn ? "" : undefined} aria-hidden="true" style={{ left: at.x, top: at.y, width: at.w, height: at.h, ["--in" as string]: `${24 * k - 1}px` }}>
       {!drawn && <Field of={field} small={k < 0.6} />}
@@ -99,8 +97,9 @@ export function Picture(props: Shows & { readonly at: Rect; readonly k: number; 
 export function Beside(props: Pick<Shows, "picture" | "figures" | "ground"> & { readonly box: Box; readonly act: number; readonly from: number; readonly fromPhone: number | null; /** On a phone, px left free under it for the way on. */ readonly under?: number; /** Its frame ends where the picture does, and nothing of it is cut. */ readonly whole?: boolean; readonly over?: Over | undefined; readonly acted?: (url: string, w: number) => ReactNode; readonly stand?: (of: readonly Stands[], room: Room) => ReactNode; readonly placed?: Over }) {
   const { box, act } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box), from = phone ? props.fromPhone : props.from, room = roomOf(box);
   if (from === null) return null;
-  const x = from * u, y = (phone ? 6 : 22) * u, k = phone ? 0.5 : 0.8, w = box.size.w - x - (phone ? 8 : 26) * u, tall = room.h - y - (phone ? 8 + (props.under ?? 0) : 26) * u;
-  const shape = props.whole === true && props.picture !== undefined ? SHAPES[props.picture] : undefined, edge = 24 * k - 1, h = shape === undefined ? tall : Math.min(tall, (w - 2 * edge) / shape + 2 * edge);
+  const y = (phone ? 6 : 22) * u, k = phone ? 0.5 : 0.8, wide = box.size.w - from * u - (phone ? 8 : 26) * u, tall = room.h - y - (phone ? 8 + (props.under ?? 0) : 26) * u;
+  const shape = props.whole === true && props.picture !== undefined ? SHAPES[props.picture] : undefined, edge = 24 * k - 1, h = shape === undefined ? tall : Math.min(tall, (wide - 2 * edge) / shape + 2 * edge);
+  const w = shape === undefined ? wide : (h - 2 * edge) * shape + 2 * edge, x = from * u + wide - w;
   return <Picture picture={props.picture} figures={props.figures ?? []} field={fieldIn(act)} at={{ x, y, w, h }} k={k} clear={(phone ? 10 : 50) * u} {...(props.over === undefined ? {} : { over: props.over })} {...(props.stand === undefined ? {} : { stand: props.stand, ground: props.ground ?? null })} acted={props.acted} placed={props.placed} />;
 }
 /** What an act's miniatures are painted on. */

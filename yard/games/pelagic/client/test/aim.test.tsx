@@ -70,7 +70,7 @@ function put(s: PgState, uid: number, drop: string, by: "drag" | "up", marked: r
   const names = new Set([DROP.stage, DROP.pool, DROP.way("whole"), DROP.way("young"), ...namesOf(viewIn(s, uid)), ...f.followers.map((x) => DROP.follower(x.id)), ...f.sources.map((x) => DROP.source(x.card))]);
   const shut = new Set(viewIn(s, uid).full.map(DROP.follower));
   const spots = spotsOf(card, [...names].map((name) => ({ name, says: name, rect: { x: 0, y: 0, w: 1, h: 1 }, ...(shut.has(name) ? { shut: "Full" } : {}) })), marked);
-  const then = by === "drag" ? dropCard(card, spots, spots.some((x) => x.id === drop) ? drop : null, { up: false, marked }) : pressSpot(card, spots.find((x) => x.id === drop)!, marked);
+  const then = by === "drag" ? dropCard(card, spots, drop === DROP.stage || spots.some((x) => x.id === drop) ? drop : null, { up: false, marked }) : pressSpot(card, spots.find((x) => x.id === drop)!, marked);
   return { ...then, shown };
 }
 
@@ -132,6 +132,29 @@ describe("a card that names something", () => {
       for (const drop of [...f.followers.map((x) => DROP.follower(x.id)), ...f.kin.map((k) => DROP.foe(k.uid)), ...f.sources.map((x) => DROP.source(x.card)), ...view.aims.cards.map(DROP.card)])
         expect(html.includes(`data-spot="${drop}"`), `${id}: ${drop} is a place of it`).toBe(names.has(drop));
     }
+  });
+});
+
+describe("a follower that names one as it joins", () => {
+  // Regression (2026-12-23): let go on the open water a Sixgill Shark that could be paid for whole came young, and nobody had asked.
+  it("is not played by the open water, whole or young: it stays up there till one is pressed", () => {
+    const { s, uid } = holding(start, "sixgill_shark");
+    const view = viewIn(s, uid);
+    const kin = namesOf(view)[0]!;
+    expect(put(s, uid, DROP.stage, "drag")).toEqual({ t: "up", marked: [], shown: null });
+    expect(put(s, uid, kin, "up")).toMatchObject({ t: "play", key: playKey(uid, [kin]) });
+    expect(put(s, uid, DROP.way("young"), "up")).toMatchObject({ t: "play", key: `play:${uid}>young` });
+  });
+
+  it("stands pale in the water while it waits, a press on it takes it back, and a card that names nobody has no such thing", () => {
+    for (const id of ["cleaner_shrimp", "sixgill_shark", "black_swallower"]) {
+      const { s, uid } = holding(start, id);
+      const html = drawnHeld(s, uid);
+      expect(html, id).toContain("data-ghost=");
+      expect(html, id).toContain('data-control="wait-back"');
+    }
+    const { s, uid } = holding(start, "nip");
+    expect(drawnHeld(s, uid)).not.toContain('data-control="wait-back"');
   });
 });
 

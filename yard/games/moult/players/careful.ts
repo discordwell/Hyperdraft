@@ -4,6 +4,7 @@
 //   node games/moult/players/careful.ts play --deals 4 > rooms.jsonl
 //   node games/moult/players/careful.ts read rooms.jsonl [before.jsonl]
 //
+// `--runs file.json [--decks 17,31]`: runs as they stood when an act began, `{ runs: [{ seed, act, run }] }`, in place of the three; `--jars 1` lets them keep their jars.
 // `--tiers normal,elite`: hard fights as well. `--cases a3_loy`: these fights and no others. `--decks cord,bed`: these decks. `--deck "name=cards|relics|hard fights won"`: one more.
 
 import { spawn } from "node:child_process";
@@ -16,7 +17,7 @@ import { MOULT } from "../mechanics/kinds.ts";
 import { dial } from "./dial.ts";
 import { PILOTS } from "./run.ts";
 
-type Deck = { readonly cards: string; readonly relics: string; /** Hard fights won since she has the Trophy Cord. */ readonly hard: number };
+type Deck = { readonly cards: string; readonly relics: string; /** Hard fights won since she has the Trophy Cord. */ readonly hard: number; /** A run as it stood when each act began, in place of the rest. */ readonly runs?: Record<number, GameState["run"]> };
 const DECKS: Record<string, Deck> = {
   // Round the pieces two decks stood on that won whole runs on Hard, the rest filled in, and one thought out round the Camp Bed.
   cuirass: { cards: "crusher+,eyes+,plate+,plate+,plate,plate,cut+,cut,straps,brace+,rap+,four+,under+,slip,topple+,spall,tryon,wait", relics: "wedge,cuirass,steel,stone,gauge,peg,moss,horn,hinge,shirt", hard: 0 },
@@ -29,10 +30,12 @@ const [mode, ...argv] = process.argv.slice(2);
 const flag = (name: string, or: string): string => { const i = argv.indexOf(`--${name}`); return i < 0 ? or : argv[i + 1]!; };
 const FROM = 60;
 
-function fight(deck: Deck, who: string, id: string, act: number, deal: number): Pick<Row, "to" | "turns" | "first"> {
+function fight(deck: Deck, who: string, id: string, act: number, deal: number): Pick<Row, "from" | "to" | "turns" | "first"> {
   const cards = deck.cards.split(",").map((c) => ({ card: c.replace("+", ""), upgraded: c.endsWith("+") }));
-  let state: GameState = newRun(game, { seed: seed(7000 + deal), difficulty: "hard", relics: deck.relics.split(","), deck: cards } as never);
-  Object.assign(state.run, { act, hp: Math.min(FROM, state.run.maxHp) });
+  let state: GameState = newRun(game, { seed: seed(7000 + deal), difficulty: "hard", ...(deck.runs === undefined ? { relics: deck.relics.split(","), deck: cards } : {}) } as never);
+  if (deck.runs === undefined) Object.assign(state.run, { act, hp: Math.min(FROM, state.run.maxHp) });
+  else state = { ...state, run: { ...structuredClone(deck.runs[act]!), seed: state.run.seed, ...(flag("jars", "") === "" ? { favors: [] } : {}) } };
+  const from = state.run.hp;
   if (deck.hard > 0) Object.assign((state.run.mech ??= {} as never), { [MOULT]: { ...((state.run.mech as Record<string, object>)[MOULT] ?? {}), trophies: deck.hard } });
   startEncounter({ game, state, log: createLog(false) }, { caseId: id as never, soured: false, street: null });
   const p = PILOTS[who]!();
@@ -46,7 +49,7 @@ function fight(deck: Deck, who: string, id: string, act: number, deal: number): 
     state = went.state;
   }
   const lost = state.screen.screen === "encounter" || (state.screen.screen === "over" && state.screen.result === "lost");
-  return { to: lost ? 0 : state.run.hp, turns, first };
+  return { from, to: lost ? 0 : state.run.hp, turns, first };
 }
 
 if (mode === "play") {
@@ -57,12 +60,16 @@ if (mode === "play") {
   } else {
     dial(game, flag("dial", ""));
     for (const more of flag("deck", "").split(";").filter(Boolean)) { const [name, how] = more.split("=") as [string, string], [cards, relics, hard] = how.split("|") as [string, string, string?]; DECKS[name] = { cards, relics, hard: Number(hard ?? 0) }; }
+    if (flag("runs", "") !== "") {
+      for (const name of Object.keys(DECKS)) delete DECKS[name];
+      for (const e of (JSON.parse(readFileSync(flag("runs", ""), "utf8")) as { readonly runs: readonly { readonly seed: number; readonly act: number; readonly run: GameState["run"] }[] }).runs) { const name = String(e.seed % 100); DECKS[name] = { cards: "", relics: "", hard: 0, runs: { ...DECKS[name]?.runs, [e.act]: e.run } }; }
+    }
     const decks = flag("decks", Object.keys(DECKS).join()).split(","), only = flag("cases", "");
     const cases = (Object.values(game.content.cases) as unknown as { readonly id: string; readonly act: number; readonly tier: string }[]).filter((c) => (only === "" ? c.act >= 2 && flag("tiers", "normal").split(",").includes(c.tier) : only.split(",").includes(c.id)));
     let i = 0;
     for (let deal = 0; deal < Number(flag("deals", "4")); deal++) for (const c of cases) for (const deck of decks) for (const who of flag("who", "knows,first,later").split(",")) {
       if (i++ % of !== part) continue;
-      process.stdout.write(`${JSON.stringify({ deck, who, id: c.id, act: c.act, tier: c.tier, deal, from: FROM, ...fight(DECKS[deck]!, who, c.id, c.act, deal) } satisfies Row)}\n`);
+      process.stdout.write(`${JSON.stringify({ deck, who, id: c.id, act: c.act, tier: c.tier, deal, ...fight(DECKS[deck]!, who, c.id, c.act, deal) } satisfies Row)}\n`);
     }
   }
 } else {

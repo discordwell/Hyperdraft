@@ -23,6 +23,8 @@ ${P} .m-wares { flex: 1; min-height: 0; display: grid; grid-template: repeat(2, 
 .m-ware:active:not(:disabled) { translate: none; box-shadow: none; }
 .m-ware:disabled { opacity: 1; border-color: ${INK.line}; } .m-ware:disabled > :not(.m-price) { visibility: hidden; }
 .m-ware-pic { flex: 1; min-height: 0; align-self: stretch; }
+/* The window is lower than the picture, and her head is at the top of nearly every one. */
+.m-ware-pic > [data-art^="card/"] { object-position: 50% 6%; }
 .m-ware[data-kind] .m-ware-pic { outline: 1.5px solid ${INK.iron}; }
 .m-ware-name { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; font-size: 16px; line-height: 1; }
 .m-ware-name i { flex: none; display: grid; place-items: center; width: 21px; height: 21px; background: var(--kind); color: ${INK.flake}; font-family: var(--font-display); font-style: normal; font-weight: 600; }

@@ -178,8 +178,8 @@ it("in her old shell a hit of his that misses is struck again, once, and the pag
 
 it("a shell of his that breaks is a kill to the card that broke it: it is hers to try on, and what was over goes on to him", () => {
   // Try His On broke the Victualler's shell round him and gave nothing: he was out of it and still there, so nobody had been killed (2026-12-23).
-  const broken = (card: string, shell = "loy_king"): GameState => {
-    const state = facing(1), [foe] = enc(state).enemies;
+  const broken = (card: string, shell = "loy_king", relics: readonly string[] = []): GameState => {
+    const state = facing(1, relics), [foe] = enc(state).enemies;
     if (shell === "loy_cast") Object.assign(foe!, { enemy: shell, intent: { action: "pokes", hesitate: false } });
     for (const { uid } of enc(state).piles.hand) Object.assign(state.run.deck[uid]!, { card });
     return act(state, "play");
@@ -191,6 +191,8 @@ it("a shell of his that breaks is a kill to the card that broke it: it is hers t
   // 16 into a shell with 1 left; the rest of any other blow is lost on him.
   const lost = (x: GameState): number => enc(x).enemies[0]!.maxHp - enc(x).enemies[0]!.hp;
   expect([lost(plain), lost(tried), lost(behind)]).toEqual([0, 0, 15]);
+  // With the Two Collars that goes for every card: a Cut is 9 on him, met alone and Cracked, and of All Four at Once three hits of 1 are left.
+  expect([lost(broken("cut", "loy_king", ["couple"])), lost(broken("four", "loy_king", ["couple"]))]).toEqual([8, 3]);
   // One of her own casts, broken round him, is not hers a second time.
   expect(cast(broken("tryon", "loy_cast"))).toBe(0);
 });

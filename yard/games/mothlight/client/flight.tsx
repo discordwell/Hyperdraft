@@ -8,17 +8,20 @@ import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Block, Cue, Rect } from "../../../packages/shell/src/game.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts";
+import { TAKEN_MS } from "./pace.ts";
 import { Rest, restFace } from "./phone/hand.tsx";
 import type { HandCard } from "./table.tsx";
-import { faceOf } from "./table.tsx";
+import { beakOf } from "./outcome.tsx";
+import { enemyId, faceOf } from "./table.tsx";
 
-export type PlayedCard = { readonly uid: number; readonly to: "discard" | "exhausted" | "habits" | "draw" };
+export type PlayedCard = { readonly uid: number; readonly to: "discard" | "exhausted" | "habits" | "draw" | "taken"; /** The thief that takes it. */ readonly by?: string };
 
 const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x ? x.children.flatMap(flat) : [x]);
 const LIES: Readonly<Record<string, PlayedCard["to"]>> = { exhausted: "exhausted", habits: "habits", unseen: "draw", window: "draw" };
 
-/** The card a play of the step begins with, and where it will lie; `before` for any other cue. */
+/** The card a play of the step begins with, and where it will lie, or the one a thief takes; `before` for any other cue. */
 export function playedBy(cue: Cue<GameEvent>, before: PlayedCard | null): PlayedCard | null {
+  if (cue.t === "event" && cue.event.e === "mech" && cue.event.by === "foes" && cue.event.ev === "steals" && cue.event.about?.card !== undefined && cue.event.about.foe !== undefined) return { uid: cue.event.about.card as number, to: "taken", by: beakOf(enemyId(cue.event.about.foe)) };
   if (cue.t !== "block" || cue.edge !== "start" || cue.block.block !== "play") return before;
   const moved = flat(cue.block).filter((e) => e.e === "cardMoved"), up = moved.find((e) => e.to === "resolving" && e.from === "hand");
   if (up === undefined) return before;
@@ -69,7 +72,7 @@ export function Played(props: { readonly played: PlayedCard | null; readonly sta
       last.current = played;
       const from = played === null ? undefined : stood.current.get(played.uid);
       if (played !== null && from !== undefined && pace > 0) {
-        const drop = dropped(), { held, at } = from;
+        const drop = played.to === "taken" ? null : dropped(), { held, at } = from;
         set((all) => [...all, { n: ++made.current, card: played, held, from: drop === null ? at : { ...at, x: drop.x - at.w / 2, y: drop.y - at.h / 2 } }]);
       }
     }
@@ -83,17 +86,26 @@ function Flying({ card, from, held, lamp, pace, small, onOver }: Flight & { read
   useLayoutEffect(() => {
     const el = box.current;
     if (el === null || typeof el.animate !== "function") return onOver();
-    const burns = card.to === "exhausted", pile = card.to === "habits" ? null : designRect(document.querySelector(`[data-region="fight"] [data-zone="${card.to}"]`));
+    const zone = (name: string) => designRect(document.querySelector(`[data-region="fight"] [data-zone="${name}"]`));
+    const burns = card.to === "exhausted", stolen = card.to === "taken", pile = card.to === "habits" ? null : zone(card.by ?? card.to), lay = stolen ? zone("discard") : null;
+    if (stolen && (pile === null || lay === null)) return onOver();
     const to = pile === null || pile.w === 0 ? lamp : { x: pile.x + pile.w / 2, y: pile.y + pile.h / 2 };
     const x = to.x - from.x - from.w / 2, y = to.y - from.y - from.h / 2, k = Math.min(1, 26 / from.w);
-    const moves: Keyframe[] = burns
+    const out = lay === null ? { x: 0, y: 0 } : { x: lay.x + lay.w / 2 - from.x - from.w / 2, y: lay.y + lay.h / 2 - from.y - from.h / 2 };
+    const moves: Keyframe[] = stolen
+      ? [
+          { translate: `${out.x}px ${out.y}px`, scale: k, opacity: 0.4, easing: "cubic-bezier(0.3, 0.7, 0.5, 1)" },
+          { translate: `${out.x + (x - out.x) * 0.42}px ${out.y + (y - out.y) * 0.8}px`, scale: 0.62, opacity: 1, offset: 0.5, easing: "cubic-bezier(0.5, 0, 0.7, 0.8)" },
+          { translate: `${x}px ${y}px`, scale: pile!.w / from.w, opacity: 1 },
+        ]
+      : burns
       ? [{ scale: 1, filter: "brightness(1)" }, { scale: 1.04, filter: "brightness(1.5) saturate(1.3)", offset: 0.2 }, { scale: 0.98, filter: "brightness(1.1)", offset: 1 }]
       : [
           { translate: "0 0", scale: 1, opacity: 1, filter: "brightness(1)", easing: "cubic-bezier(0.2, 0.9, 0.4, 1)" },
           { translate: `${x * 0.06}px ${y * 0.06 - 22}px`, scale: 0.42, opacity: 1, filter: "brightness(1.15) saturate(1.2)", offset: 0.34, easing: "cubic-bezier(0.55, 0, 0.75, 0.6)" },
           { translate: `${x}px ${y}px`, scale: k, opacity: 0.9, filter: "brightness(1.2) saturate(1.3)" },
         ];
-    const run = el.animate(moves, { duration: (burns ? BURNS_MS : GOES_MS) * pace, fill: "both" });
+    const run = el.animate(moves, { duration: (stolen ? TAKEN_MS : burns ? BURNS_MS : GOES_MS) * pace, fill: "both" });
     let over = false;
     void run.finished.then(() => { if (!over) onOver(); }, () => {});
     return () => { over = true; };
