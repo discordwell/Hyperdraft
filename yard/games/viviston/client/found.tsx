@@ -20,7 +20,7 @@ import { GRAVES, QUIET } from "./words.ts";
 /** She is large here: the page is where she is, and not what stands under her. */
 const large = (box: DesignBox): Stand => { const { w, h } = box.size, phone = isPhone(box); return { x: w * 0.5, y: h * (phone ? 0.31 : 0.325), w: w * (phone ? 0.42 : 0.55), band: [barOf(box), h] }; };
 /** Where the things under her begin, how high each is and how wide its place. */
-const under = (box: DesignBox, n: number) => { const { w, h } = box.size, phone = isPhone(box); return { top: h * (phone ? 0.475 : 0.475), high: h * (phone ? 0.2 : 0.235), wide: Math.min(phone ? 200 : 370, (w - (phone ? 20 : 90)) / n) }; };
+const under = (box: DesignBox, n: number) => { const { w, h } = box.size, phone = isPhone(box); return { top: h * (phone ? 0.475 : 0.457), high: h * (phone ? 0.2 : 0.235), wide: Math.min(phone ? 200 : 370, (w - (phone ? 20 : 90)) / n) }; };
 
 /** Something that lies there, never quite still, and what is said of it under it. */
 function Lies({ id, high, wide, picture, grip, children }: { readonly id: string; readonly high: number; readonly wide: number; readonly picture: ReactNode; readonly grip?: ReactNode; readonly children: ReactNode }) {
