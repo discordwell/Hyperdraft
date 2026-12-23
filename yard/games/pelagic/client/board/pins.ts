@@ -105,11 +105,11 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
   return out;
 }
 
-/** Where the number of a strike stands on its way: at whoever throws it; and as it comes, before the head of it, until it lands and is what it took. */
+/** Where the number of a strike stands on its way: at whoever throws it; and as it comes, before the head of it, until it meets one and is what it took. */
 export function tagOf(b: Pick<Board, "hunter" | "lanes">, m: Measure, w: LaneWay, now: Pick<LaneNow, "came" | "stop" | "done"> | null = null): Pin {
   const base = byHunter(w.lane.ref) ? hunterTag(b, m, w.lane) : 34;
   const at = along(w.way, now === null ? base : Math.max(base, Math.min(now.came + 64, now.stop - 10)));
-  return { x: at.x, y: at.y, fade: now?.done === true ? 0 : 1 };
+  return { x: at.x, y: at.y, fade: now !== null && (now.done || now.came >= now.stop) ? 0 : 1 };
 }
 
 export function livePins(s: Scene): ReadonlyMap<string, Pin> {

@@ -33,6 +33,8 @@ import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
 import { drags } from "./ui/drag.ts";
 import { movesOf, watchHand } from "./ui/hand/moves.ts";
+import { countsOf } from "./ui/count.ts";
+import { watchNumbers } from "./ui/numbers.ts";
 import { focusQuietly } from "./ui/Tip.tsx";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
@@ -177,6 +179,8 @@ if (start !== null) store.openStart(start);
 // Every face loaded before the first layout (FontSet.load): a layout measured on a fallback face moved chips. A test's
 // `ready()` waits for the commit too, so a run it records names it.
 const ready = store.skin.fonts.load(document.fonts);
+// Before the sound, which follows the page as the turn draws it.
+installTurns(store, clock);
 // The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.
 const audio = installAudio(store, browserWorld(), windowPresses, pageShown, pageTouched);
 // What the title is drawn without, nearest first (app/later.ts); the wiki file comes after it, so a click on a thing
@@ -197,7 +201,6 @@ const goneOn = new Promise<void>((on) => {
   look();
 });
 
-installTurns(store, clock);
 if (newest !== null) {
   let at = "";
   const look = () => {
@@ -220,6 +223,9 @@ if (root === null) throw new Error("no #root");
 watchHand(root, {
   moves: () => (clock.frozen() || document.visibilityState === "hidden" ? null : movesOf(game.handMoves, store.getSnapshot().shell.settings)),
   away: (uid) => String(drags.get()?.uid) === uid || store.fx.flying(Number(uid)),
+});
+watchNumbers(root, {
+  counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt })),
 });
 // A run the page before this one left it to begin is this build's, and its record says so.
 const next = () => nextRun(tab, game.ns, Date.now());

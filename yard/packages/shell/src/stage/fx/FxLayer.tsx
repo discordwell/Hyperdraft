@@ -25,11 +25,11 @@ const popNumber = (it: Pop): string => it.n.toLocaleString("en-US");
 export const popText = (it: Pop): string => popSign(it) + popNumber(it);
 
 /**
- * A number's size by the force behind it: a game's sheet may set the least (`--pop-least`) and what the greatest adds
- * (`--pop-more`). One on a figure stays inside the width it is given.
+ * A number's size by the force behind it: a game's sheet may set the least (`--game-pop-least`) and what the greatest adds
+ * (`--game-pop-more`). One on a figure stays inside the width it is given.
  */
 const popSize = (it: Pop): string => {
-  const size = `calc(var(--pop-least, 28px) + ${it.force} * var(--pop-more, 56px))`;
+  const size = `calc(var(--game-pop-least, 28px) + ${it.force} * var(--game-pop-more, 56px))`;
   return it.room === null ? size : `min(${size}, ${Math.round(it.room / (popNumber(it).length * SIGN_EM))}px)`;
 };
 /** A sign of a number at its widest, in em of its size. */

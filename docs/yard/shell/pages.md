@@ -116,6 +116,20 @@ the card, over it, flies with it when an element round both is marked `data-flie
 with `visibility: hidden` on a child of that element (`useFlying`). Cards that leave the hand one close behind another stand as
 they stood till their own time, and a card drawn turns to its place while the row still makes room.
 
+### How a number changes
+
+A whole number marked `data-value-of` counts to what a step made of it: 45 ms for each one it changes by, 300 ms at most, at
+the player's speed (`src/ui/numbers.ts`). Where the page turns meanwhile, the next page's number of the same field counts on
+from the last one. Nothing is asked for.
+
+- It counts only what has happened. A number that says what a held card would do changes at once, and so does every number after
+  an undo, with motion off and at Instant.
+- `data-value-waits` on an element holds the numbers inside it at what they said. Take it off and they count: money that comes in
+  coin by coin starts with the first coin. The page is not idle until it is off.
+- A number your page counts itself is left to it. `GameClient.counts` gives other times, or `false`.
+
+On a plate, what a blow took stands pale on the bar and then runs out, and Block's shield opens its own room beside the health.
+
 ## A thing offered
 
 `<ThingOffer thing actionKey width take />` (`src/ui/Offer.tsx`) draws a trophy to take: its picture, its name and what it does,
