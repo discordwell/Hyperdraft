@@ -12,3 +12,5 @@ As it is on 7dfc2b981a + trunk 4097346390 (filmed 07:15-07:20):
 - the boss comes: client/looms.ts (times, sounds), board/looms.ts (ways in), skin/waters.ts (own waters), live.ts `cued` (begun only by the replay's own beat), stage.tsx says the sounds (touch.ts LOOM).
 - beds: audio/built copied from ~/wt/release (git ignores it). rec.ts + rec-boss.txt on w1, /tmp/rms.py for the loudness.
 - NEXT: play through in real time (mouse 1728x934; touch 844x390), the lesson is new in my stretch (lane lesson); suite on ce6e31b26a: /tmp/opening-suite4.log. Then close camera (cam2.sh opening 1 stop 5522) and server 5521, last message.
+## 10:27 done
+- landed e878e27008 (Glim's plate). Suite on ce6e31b26a 594 of 595 (hatchets, livestops'). Closed: camera 5522, page 5521.

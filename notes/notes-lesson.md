@@ -7,3 +7,4 @@
 - Returning players: old guide's flag counts as having had it.
 - 09:59 UTC landed f8d6d50f88. Works: four waters, tide, trail, first hunt after it, SKIP, motion off, phone by finger. Tests: client/test/lesson.test.tsx. Left: play as a stranger, mend the first thing that stops them; close page 5821 and camera 5822; last message.
 - Helpers: ~/play/lesson/{go,new,camp,at,see}.sh, ph.py (acts by where things are), tx.py (press by words).
+- 10:21 UTC done: landed bd127832d6 after the stranger's round. Page 5821 and camera 5822 closed. Film: ~/play/lesson/whole-0.jpg (whole lesson in the page's time, one wrong move, 37.5 s; taken before the tide's order was mended: r9-2450.jpg shows that part now). Phone: pp.jpg.

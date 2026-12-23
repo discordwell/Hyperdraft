@@ -32,4 +32,9 @@ Lane `blows`, worktree ~/wt/blows, branch pelagic/blows. Camera: ~/play/blows/f.
 - Before the lane (534a3ebdda): 417, 316, 386 ms of script in 19, 18, 22 frames. Now: 411, 345, 397 in 30, 29, 42. Frames over 16 ms: 12, 11, 12 and 11, 10, 12. No idle core was to be had, so 16 ms a frame is NOT shown.
 
 ## Weak
-- The Barracudinas go as a whole school for each strike. Jaws are hardly seen to shut on her. The row of tones was judged by its numbers, nobody heard it.
+- The burst and its number cover the mouth for the 100 ms in which it shuts. The row of tones was judged by its numbers, nobody heard it.
+
+## Last
+- Jaws: open on the way (`strike` 1), shut to `SHUT` at 0.45 of the hold, the mouth kept where it bit (`Fore.shut`, measured on the drawing).
+- Barracudinas: `sends`. One of them is a figure of its own (`sentFigure`), the school is drawn without it (`Motion.away`).
+- A row of a hunter's strikes closes up from its third on (`closing`).

@@ -1,0 +1,102 @@
+35. PAIRS THAT ASK TO BE FOUND. Commit c89e5641b0 (pelagic/value-pairs, local; cut from pelagic/screen 8be399e921). Hard, full health, the searching bot, the same decks and seeds for every way of a table (seeds 71100 to 71711, not tuned on). 'by turn 4': off the hunter by the end of turn 4, mean / most, and the mean as a share of its health.
+The rows were played on the way there: p1a 7e1aba474f (Warm Stone still Vented 1 at a source), p1b alone-2 p4b 2471253b36 (Nine Brains 1 mana, no draw yet), p2c p6b e2ba235595, alone-2c p7b act1b a3p b2p ends e29b1a8e82. But for the two remarks here the pieces of each table read as they do on the commit above.
+
+-- p1b: Act 2 hunts, 4 decks with food in them
+way                                          n  lost  cost  saves  +-   turns  by turn 4 mean/most (share of its health)  best turn  events plays hand  pieces cast by turn 4
+k:kettle&k:warm-stone                        12   0    8.2   45.1  8.0   3.8   53.8 /  72 (89%)    53     39   3   6  
+none                                         12   3   53.3    0.0  0.0   8.6   -2.2 /  21 (-2%)    38     42   4   8  
+k:kettle                                     12   1   42.5   10.8  4.4   7.2   20.7 /  46 (36%)    30     47   3   8  
+k:warm-stone                                 12   4   49.1    4.2  9.3   8.2    1.8 /  58 (4%)    56     45   3   8  
+
+-- p1a: Act 2 hunts, decks as the bot's runs had them (the old Warm Stone)
+way                                          n  lost  cost  saves  +-   turns  by turn 4 mean/most (share of its health)  best turn  events plays hand  pieces cast by turn 4
+k:warm-stone                                 12   0   18.0   -9.6  5.4   6.4    9.1 /  44 (22%)    35     53   4   6  
+none                                         12   0    8.4    0.0  0.0   6.6    5.7 /  39 (13%)    54     49   4   6  
+k:kettle&k:warm-stone                        12   0    2.8    5.6  2.2   4.0   51.3 /  60 (94%)    94     54   3   6  
+k:kettle                                     12   0    7.8    0.6  3.1   5.2   30.3 /  60 (57%)    47     61   4   7  
+
+-- p2c: Act 2 hunts, 4 decks that draw and join
+way                                          n  lost  cost  saves  +-   turns  by turn 4 mean/most (share of its health)  best turn  events plays hand  pieces cast by turn 4
+nine-brains                                  12   2   44.1   11.4  5.2   8.4   -6.8 /  23 (-11%)    51     57   6   7  nine-brains 4/12
+nine-brains&k:ambergris                      12   0    6.3   49.2  4.9   3.8   46.4 /  72 (79%)    65    154   8  20  nine-brains 11/12
+none                                         12   2   55.5    0.0  0.0   9.2  -10.4 /  13 (-16%)    44     54   6   7  
+k:ambergris                                  12   0   28.0   27.5  5.3   7.7   -8.0 /  15 (-12%)    44    117   6  12  
+
+-- p7b: Act 2 hunts, 4 decks of fry
+way                                          n  lost  cost  saves  +-   turns  by turn 4 mean/most (share of its health)  best turn  events plays hand  pieces cast by turn 4
+orange-roughy&k:lantern-shard                12   0   34.2   19.4  8.6   7.4   -0.6 /  27 (0%)    81     49   4   8  orange-roughy 5/12
+orange-roughy                                12   2   47.0    6.6  7.1   8.2   -5.1 /  13 (-7%)    40     49   4   8  orange-roughy 4/12
+k:lantern-shard                              12   2   46.3    7.2  3.3   8.2   -2.9 /  18 (-3%)    45     45   4   7  
+none                                         12   4   53.6    0.0  0.0   9.7   -7.3 /  14 (-11%)    39     44   4   7  
+the-bloom                                    12   2   51.4    2.2  7.3   8.9   -5.2 /  16 (-7%)    44     63   4   8  the-bloom 1/12
+k:message-in-a-bottle                        12   3   53.0    0.6  4.3   8.8    2.6 /  62 (5%)    29     50   4   7  
+the-shoal-turns                              12   3   53.2    0.3  7.2   8.4   -7.2 /  16 (-11%)    64     47   4   8  the-shoal-turns 0/12
+the-bloom&k:message-in-a-bottle              12   0   28.1   25.5  7.4   6.7    8.4 /  44 (17%)    33     63   5   8  the-bloom 5/12
+the-shoal-turns&k:message-in-a-bottle        12   1   42.8   10.8  6.6   8.2    3.3 /  62 (6%)    44     47   4   8  the-shoal-turns 3/12
+hatching&k:message-in-a-bottle               12   3   52.7    0.9  8.7   8.6   -2.0 /  62 (-3%)    35     48   4   8  hatching 1/12
+
+-- alone-2: each half alone, 36 Act 2 hunts, the bot's own decks
+way                                          n  lost  cost  saves  +-   turns  by turn 4 mean/most (share of its health)  best turn  events plays hand  pieces cast by turn 4
+k:kettle                                     36   1   13.1    4.6  2.4   5.0   39.2 /  62 (69%)    73     83   4   8  
+k:warm-stone                                 36   2   14.2    3.4  1.7   6.1   13.5 /  62 (26%)    67     88   4   9  
+none                                         36   2   17.6    0.0  0.0   6.5   11.2 /  62 (22%)    84     82   5   8  
+k:crossed-spines                             36   1   16.9    0.8  1.4   5.7   21.9 /  62 (41%)    75     99   5   9  
+nine-brains                                  36   2   20.9   -3.2  1.6   6.6   12.9 /  62 (25%)    80     99   4   9  nine-brains 4/36
+k:ambergris                                  36   1   11.4    6.2  1.8   6.0   20.0 /  62 (36%)    62    103   4  10  
+pelican-eel                                  36   1   19.2   -1.6  1.9   6.6    9.7 /  62 (19%)    90     88   4   8  pelican-eel 7/36
+
+-- alone-2c: the same, Nine Brains as it is now, beside other uncommons in its place
+way                                          n  lost  cost  saves  +-   turns  by turn 4 mean/most (share of its health)  best turn  events plays hand  pieces cast by turn 4
+k:sunken-log                                 36   2   16.7    0.5  2.6   6.5   15.1 /  62 (28%)    74     99   4   9  
+light-up                                     36   1   19.1   -1.9  2.1   6.6   10.4 /  58 (20%)    59     84   5   8  light-up 10/36
+nine-brains                                  36   1   19.1   -2.0  1.8   6.3   13.1 /  58 (26%)    80    139   5  17  nine-brains 13/36
+none                                         36   2   17.2    0.0  0.0   6.4   12.0 /  62 (23%)    84     99   5   9  
+black-water                                  36   1   20.0   -2.9  2.0   6.4   12.5 /  62 (24%)    55     88   5   8  black-water 5/36
+hot-plume                                    36   0   17.1    0.1  2.3   6.3   11.4 /  62 (22%)    89     82   4  10  hot-plume 1/36
+
+-- act1b: Act 1, the starter and two commons
+way                                          n  lost  cost  saves  +-   turns  by turn 4 mean/most (share of its health)  best turn  events plays hand  pieces cast by turn 4
+k:kettle                                     24   0    4.1    6.8  2.1   5.8   17.2 /  34 (52%)    19     41   4   7  
+k:kettle&k:cracked-jar                       24   0    3.1    7.9  2.3   5.2   22.9 /  34 (69%)    21     43   3   7  
+k:cracked-jar                                24   0    9.1    1.9  2.3   7.7    5.8 /  18 (17%)    30     46   4   7  
+none                                         24   0   11.0    0.0  0.0   7.9    4.9 /  14 (15%)    32     42   3   7  
+nine-brains                                  24   0    8.7    2.2  1.7   7.2    8.5 /  17 (26%)    23     55   4   8  nine-brains 14/24
+k:message-in-a-bottle                        24   0   10.4    0.5  2.8   7.4    8.0 /  25 (24%)    27     48   4  10  
+
+-- a3p: Act 3 hunts, the bot's own decks
+way                                          n  lost  cost  saves  +-   turns  by turn 4 mean/most (share of its health)  best turn  events plays hand  pieces cast by turn 4
+k:kettle&k:warm-stone                        12   0    0.5    0.8  0.6   3.6   76.8 /  88 (96%)    81     59   4   8  
+k:warm-stone                                 12   0    2.7   -1.3  1.3   5.2   46.3 /  86 (59%)    64     66   3   8  
+k:kettle                                     12   0    1.0    0.3  0.8   4.8   61.2 /  88 (76%)    67     80   3   8  
+none                                         12   0    1.3    0.0  0.0   5.8   35.0 /  76 (43%)    67     68   3   8  
+nine-brains                                  12   0    3.4   -2.1  1.8   5.5   38.0 /  70 (49%)    66     82   4   8  nine-brains 4/12
+nine-brains&k:ambergris                      12   0    1.7   -0.3  1.1   4.3   66.3 /  88 (84%)    52    125   6  21  nine-brains 9/12
+k:ambergris                                  12   0    5.5   -4.2  3.3   5.2   39.8 /  88 (50%)    68     83   4  13  
+
+-- b2p: Act 2's bosses, the bot's own decks
+way                                          n  lost  cost  saves  +-   turns  by turn 4 mean/most (share of its health)  best turn  events plays hand  pieces cast by turn 4
+k:kettle                                     10   1   27.5   -6.7  7.5   8.1   42.3 /  67 (29%)    94     63   4   7  
+k:warm-stone                                 10   0   19.3    1.5  4.0   7.8   33.5 /  84 (23%)   135     51   4   7  
+none                                         10   0   20.8    0.0  0.0   8.4   26.6 /  48 (18%)    82     80   4   7  
+k:kettle&k:warm-stone                        10   1   17.6    3.2  7.6   5.8   93.7 / 160 (63%)    86     64   3   7  
+k:ambergris                                  10   0   12.6    8.2  3.6   7.4   33.7 /  71 (23%)    80     59   5  10  
+nine-brains&k:ambergris                      10   0    4.2   16.6  4.7   6.1   57.4 /  93 (39%)   105    110   5  20  nine-brains 7/10
+
+-- tried and no pair: Boxer Crab (Stung 1, then doubled) + Jar of Stings (Sting stays); Pelican Eel + Crossed Spines (the hunter takes all a follower grows); Coffinfish + Rent Book (a strike for each 2 mana left); Sunken Log (one eats the whole fall) + Crossed Spines; Orange Roughy + Lantern Shard as they stand (p7b)
+-- p4b
+way                                          n  lost  cost  saves  +-   turns  by turn 4 mean/most (share of its health)  best turn  events plays hand  pieces cast by turn 4
+pelican-eel&k:crossed-spines                 12   0   35.5   20.0  4.9   8.2    7.8 /  34 (13%)    39     61   4   7  pelican-eel 3/12
+pelican-eel                                  12   1   36.5   19.0  7.3   9.3  -11.2 /  14 (-18%)    58     45   4   7  pelican-eel 3/12
+none                                         12   3   55.5    0.0  0.0  10.9  -10.2 /  18 (-16%)    44     56   5   6  
+k:crossed-spines                             12   2   44.8   10.8  4.3   9.1    1.2 /  36 (2%)    34     71   4   6  
+-- p6b
+way                                          n  lost  cost  saves  +-   turns  by turn 4 mean/most (share of its health)  best turn  events plays hand  pieces cast by turn 4
+k:sunken-log&k:crossed-spines                12   2   46.0    6.5  6.8   9.2    5.8 /  42 (11%)    30     69   3   6  
+k:sunken-log                                 12   6   56.1   -3.6  5.3  10.3   -7.2 /  25 (-11%)    36     51   4   6  
+k:crossed-spines                             12   1   43.2    9.2  5.5   9.1   -4.2 /  35 (-6%)    35     69   3   6  
+pelican-eel&k:sunken-log&k:crossed-spines    12   0   37.3   15.2  5.2   8.0   14.2 /  42 (25%)    33     69   5   6  pelican-eel 2/12
+none                                         12   4   52.5    0.0  0.0  10.3  -12.0 /  22 (-19%)    46     52   4   7  
+ocean-sunfish&k:sunken-log                   12   3   47.8    4.8  9.0  10.3   -6.8 /  25 (-11%)    63     51   4   7  ocean-sunfish 1/12
+
+-- ends: 4 decks of the worst pieces for an endless turn, all the pairs at once, 16 Act 3 hunts
+16 fights, won 16 , turns 1 to 5 , most plays in a turn 11 , most events of one act 144 , most cards held 23

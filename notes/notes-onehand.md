@@ -127,3 +127,10 @@ harness: Hand.tsx:526 the row is as long as its cards, not as its `spots`: an em
 - A card under the pointer rises 8 px (`RISE`, hand.tsx); a card flying home leaves its place faint.
 - harness: Hand.tsx:652 (flight home seen twice), :638 (no rise under the pointer), and at :707 the held card is always a NarrowFace, so its look changes as it lands: wanted, the game's `draw` for it too.
 - Films at the commit: ~/play/onehand/film/{k5-575,t5-550,b5-575,h5-0}.jpg; winning blow w1-550.jpg. Checks on workers: /tmp/ck/r4/w1.log, w2.log, w3.log.
+
+## Point 4 of ADDENDUM-149 (2026-12-23, landed 78e8da5e9c at 10:32)
+- In: LANDS_MS = 300 (beats.tsx; the shell gives a pose 500 and a card flies as long as the pose beside it), WhileHeld gives [data-drag-ghost] a layer of its own (hand.tsx), the 70 px blur of the open water is four strips (EDGE).
+- Painting of one carry (thread time, trace): 61 to 163 ms before, 18 to 22 after. That is all that is measured better.
+- NOT proven: the stall of 184 to 267 ms. Never seen here, on fbd4bc0d8b (filmed), 4712e29ba6 (before) or mine. Stillest stretch at the quietest: lift 55 to 60, let go 65 to 100, before and after alike. Limit: no graphics card here (commit 16 to 24 ms for reading the canvas back, drawing 10 to 15), load 10 to 33.
+- harness: ui/DragLayer.tsx:48 `willChange: "transform"` on the ghost; then our rule in WhileHeld goes.
+- Tools: ~/play/onehand/{stall,glow,warm,prof,gl,shot}.ts, builds in ~/play/onehand/dist/{old,new,p4b} served on 5344 (pid in /tmp/ck/http.pid; stop it at the end), ~/wt/onehand-old (tree of fbd4bc0d8b, mine, can go).

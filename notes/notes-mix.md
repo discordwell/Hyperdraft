@@ -1,0 +1,5 @@
+# mix: all the sounds of Pelagic measured together
+10:18 begun. ~/wt/mix, pelagic/mix from bd127832d6.
+Tools in ~/play/mix/lab: capture.ts (page's own held clock, what it asks its audio for, scenes/*.json; list all.txt), render.ts (every take), meas.py (table), solo.py (LUFS 125 ms alone), mixdown.ts (the page's own chain offline, STEMS=1), place.py (in place), sheet.py (picture). Before: ~/play/mix/before (table before.txt).
+10:33 found, alone (LUFS over 125 ms at the limiter): wind-ups louder than the blows they bring (hunt.comes -11.6 over maren.light -13.6; works.boil -9.8, jet -10 over hit -15); strike.light -16.7 is under a card drawn (-15), lay (-11.5), eat (-8 to -12), join.big (-7); blow's patches begin 20 to 41 ms before their contact, so contact is late; boss's shape going by (-6.6) louder than its coming (-9 to -13); fight.won -7.9 as loud as a heavy blow.
+Plan: targets by class -> levels; contact at 0 ms in every blow; Maren's blow as SoundAsk by n with small changes (blow.ts); ease 2 to 5 kHz rings; longer tails; ringOn; then test of the order.
