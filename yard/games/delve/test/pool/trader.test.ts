@@ -41,14 +41,14 @@ describe("P-trader: Tansy's own cards, as the skeleton decides them", () => {
 
   it("each says at stone what it does, from its data", () => {
     expect(KEYS.map((k) => [k, text(k)])).toEqual([
-      ["throughstone", `Wall ${2 * M()}, +${M()} each time. Cairn.`],
-      ["cairnhammer", `Tool. Hit the front foe for ${M()}, then for ${M()} per Cairn.`],
-      ["claimcairn", "Stays. Cairn. Dig 2 ore from the seam, even with its face covered."],
-      ["walling", `Tool. Hit the front foe for ${M()}. Every wall gains ${M()} health.`],
-      ["shalewall", `Wall ${M() + 2}, +${M()} each time. A foe that hits it gains ${M()} Cracks.`],
-      ["mallet", `Tool. Hit the front foe for ${M()}. Every lit foe gains 1 Blinded.`],
-      ["prospector", "Light. Frees its block. Every card that digs digs 2 more."],
-      ["flaws", `Every foe gains ${M()} Cracks per light.`],
+      ["throughstone", `Wall ${2 * M()}, +${M()} each turn. Also a Cairn.`],
+      ["cairnhammer", `Hit ${M()}, then ${M()} per Cairn.`],
+      ["claimcairn", "Dig 2 each turn, from any block. Also a Cairn."],
+      ["walling", `Hit ${M()}. Every wall gains ${M()} health.`],
+      ["shalewall", `Wall ${M() + 2}, +${M()} each turn. A foe that hits it gains ${M()} Cracks.`],
+      ["mallet", `Hit ${M()}. Give every lit foe 1 Blinded.`],
+      ["prospector", "Every dig finds 2 more. Also a light."],
+      ["flaws", `Give every foe ${M()} Cracks per light.`],
     ]);
   });
 

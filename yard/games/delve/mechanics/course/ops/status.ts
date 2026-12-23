@@ -34,7 +34,6 @@ export const ticksDamage = (w: StatusWord): boolean => statusKit(STATUSES).byId.
 // ---- the words ---------------------------------------------------------------------------------------------------------
 
 /** "twice its", "3 times the foe's": a multiple of a count, as a person says it. */
-const timesIts = (per: number, its: string): string => (per === 1 ? its : per === 2 ? `twice ${its}` : `${per} times ${its}`);
 /** One point of a status, as a card says it after "per": "per Crack", "per Blinded". */
 export const oneOf = (w: StatusWord): string => statusName(w).replace(/s$/, "");
 
@@ -228,7 +227,11 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
         if (x.port.over()) return;
       }
     },
-    words: (op, s) => `${typeof op.per === "object" && "m" in op.per ? hitWords(op.who, `${s.n(op.per)} per ${oneOf(op.status)}`) : `hit${op.who === "front" ? "" : ` ${WHO_WORDS[op.who]}`} for ${timesIts(s.n(op.per), op.who === "front" ? "the foe's" : "its")} ${statusName(op.status)}`}${op.clear ? ". It loses them" : ""}`,
+    words: (op, s) => {
+      const [n, front] = [s.n(op.per), op.who === "front"];
+      const hit = n === 1 ? `hit${front ? "" : ` ${WHO_WORDS[op.who]}`} for ${front ? "the foe's" : "its"} ${statusName(op.status)}` : hitWords(op.who, `${n} per ${oneOf(op.status)}`);
+      return `${hit}${op.clear ? `. ${front ? "The foe" : "It"} loses them` : ""}`;
+    },
     worth: () => 0,
     scales: (op) => cracksScale(op.status),
   },

@@ -6,7 +6,7 @@ import { kindId } from "../mechanics/course/kinds.ts";
 
 export const JUST_THE_ONE: DealFile = {
   name: "Just the One",
-  face: "You can lay only one card a turn. It fires once for each card left in your hand. You draw a new hand only when one card is left.",
+  face: "You can lay only one card a turn. It activates once for each card left in your hand. You draw a new hand only when one card is left.",
   sets: {
     "firstChoice.cards": (["drive", "fold", "lightroom", "temper"] as const).map(kindId),
   },

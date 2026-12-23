@@ -255,7 +255,7 @@ export function PhonePiles(props: { readonly r: Rect; readonly draw: number | nu
   const kind = useInputKind();
   const rows: Listed[] = [
     { glyph: "draw", title: "Draw pile", n: props.draw, line: "Cards still to draw. When it runs out, the discard pile is shuffled in.", ...(props.draw !== null && props.draw > 0 ? { go: { control: CONTROL.draw, label: "See them", run: props.openDraw } } : {}) },
-    { glyph: "discard", title: "Discard pile", n: props.discard, line: "Cards the Work fired, and the rest of the hand at the end of the turn.", ...(props.discard !== null && props.discard > 0 ? { go: { control: CONTROL.discard, label: "See them", run: props.openDiscard } } : {}) },
+    { glyph: "discard", title: "Discard pile", n: props.discard, line: "Cards the Work activated, and the rest of the hand at the end of the turn.", ...(props.discard !== null && props.discard > 0 ? { go: { control: CONTROL.discard, label: "See them", run: props.openDiscard } } : {}) },
     { glyph: "exhausted", title: "Out of the fight", n: props.exhausted, line: "Cards that stand on the course, and cards used up, until the fight ends." },
   ];
   const words: TipWords = { title: "Your piles", line: "", extra: { key: `piles-${props.draw}-${props.discard}-${props.exhausted}`, node: <ListedRows rows={rows} /> } };

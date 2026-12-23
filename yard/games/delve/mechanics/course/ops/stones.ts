@@ -54,7 +54,8 @@ export const STONE_OPS: Family<"cairnfall"> = {
     words: (op, s) => {
       // Every count says it is times, as Drive Home's does (words.ts). Regression (a fresh player, 2026-12-22): "1 hit of 10
       // for one Cairn, 3 for two" read as 3 damage for two.
-      return `throw down your ${FED_WORDS.cairn[1]}: ${hitWords(op.who, s.n(op.size))}, ${timesWord(rise(2))} with two`;
+      // The hit first, as asked (2026-12-23), though the Cairns fall before it lands.
+      return `${hitWords(op.who, s.n(op.size))} with one ${FED_WORDS.cairn[0]}, ${timesWord(rise(2))} with two. The ${FED_WORDS.cairn[1]} fall`;
     },
     // A move never stands, so it yields nothing while standing; the search prices its hits, and the Cairns it throws
     // down, by the state the Work leaves (value.ts prices the Cairns standing).

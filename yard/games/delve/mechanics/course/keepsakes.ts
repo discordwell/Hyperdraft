@@ -666,7 +666,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   tooth: `Gain ${KEEP.tooth.rise} Rise each time a foe falls on your turn.`,
   coin: `Each fight you win pays ${KEEP.coin.gold} gold more.`,
   hobnails: `Draw ${said(KEEP.hobnails.cards)} card more on each fight's first turn.`,
-  colours: `Every foe comes in with ${KEEP.colours.cracks} Cracks. One with both Cracks and Blinded that gains more of either gains ${KEEP.colours.undermined} Undermined.`,
+  colours: `Every foe comes in with ${KEEP.colours.cracks} Cracks. Giving Cracks or Blinded to one with both also gives ${KEEP.colours.undermined} Undermined.`,
   // 2026-12-22: it was the meadow's alone, then every place's but the Old Country's; it works wherever a foe stands in the dark.
   hardhat: `Foes' hits do ${KEEP.hardhat.every} less. From the dark they do ${KEEP.hardhat.less} less, and your Guard stops them.`,
   saltpouch: `Each turn, the first ${KEEP.saltpouch.cards === 1 ? "card left in your hand stays" : `${said(KEEP.saltpouch.cards)} cards left in your hand stay`} there for next turn.`,
@@ -683,12 +683,12 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   crook: "Each fight starts with a Drystone Wall on the first free block.",
   everlit: `Each fight starts with a Lampstone beside the course. It makes ${KEEP.everlit.rings} noise each turn.`,
   splitting: `Every foe comes in with ${KEEP.splitting.cracks} Cracks. Cracks hurt as your turn starts too. Giving Cracks makes ${KEEP.splitting.rings} noise.`,
-  echostone: `All cards gain ${levels(KEEP.echostone.tiers)} each time the dark hears you this fight. Each turn it hears you, one thing more wakes.`,
+  echostone: `All cards gain ${levels(KEEP.echostone.tiers)} each time the dark hears you this fight. Each such turn, one more thing wakes.`,
   stamp: `Your Picks gain ${levels(KEEP.stamp.tiers)} and no longer dig.`,
   // 2026-12-22 (the cards round): it had Set the Foot count as two Cairns.
   dovetail: `Your walls have ${halves(KEEP.dovetail.healthHalves)} the health. Each is also a Cairn.`,
   box: `Every card gains ${levels(KEEP.box.tiers)} for each different status on the front foe.`,
-  masongloves: `Your hits do ${KEEP.masongloves.hits} more, and ${KEEP.masongloves.rise} more again per Cairn.`,
+  masongloves: `Your hits do ${KEEP.masongloves.hits} more. Each Cairn standing adds ${KEEP.masongloves.rise} more.`,
   oldapron: `The forge can raise a card past the metal of the ore you pay, at ${halves(2 * KEEP.oldapron.times)} the price.`,
   heavypack: `Draw ${said(KEEP.heavypack.cards)} cards more each turn. After each fight you win, ${KEEP.heavypack.rubble === 1 ? "a Rubble joins" : `${said(KEEP.heavypack.rubble)} Rubbles join`} your deck.`,
   masonplumb: `Cards beside a wall gain ${levels(KEEP.masonplumb.tiers)}. Raise the Fold grows one wall sooner and makes ${KEEP.masonplumb.rings} noise more.`,
@@ -701,7 +701,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   doublehook: `Block 1 activates ${times(KEEP.doublehook.fires)} more. Each turn makes ${KEEP.doublehook.rings} noise.`,
   // A3 r2 (the true-text K4): "half again" needs its "as high".
   heavyhammer: `Every tool gains ${levels(KEEP.heavyhammer.tiers)}. The forge's prices are ${halves(KEEP.heavyhammer.priceHalves)} as high.`,
-  frostwedge: `Every foe comes in with ${KEEP.frostwedge.cracks} Cracks, and gains ${KEEP.frostwedge.halves === 1 ? "half" : halves(KEEP.frostwedge.halves)} as many again as your turn starts. Each turn makes ${KEEP.frostwedge.rings} noise.`,
+  frostwedge: `Every foe comes in with ${KEEP.frostwedge.cracks} Cracks and gains ${KEEP.frostwedge.halves === 1 ? "half" : halves(KEEP.frostwedge.halves)} its Cracks again each turn. Each turn makes ${KEEP.frostwedge.rings} noise.`,
   stick: `Gain ${said(KEEP.stick.bread)} bread as each act opens.`,
   luckystone: "The first card reward after a hard fight holds a rare.",
   ledger: `${said(KEEP.ledger.free).replace(/^./, (s) => s.toUpperCase())} card removal an act at the trader costs nothing.`,

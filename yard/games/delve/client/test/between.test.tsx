@@ -890,7 +890,7 @@ describe("a keepsake offered", () => {
     for (const r of options) expect(page, r.name).toContain(`data-tip="${html(`Take ${r.name}`)}"`);
     // The face is still open here, and this choice is the last: Skip says that it leaves it (digon.tsx `leavesFace`).
     expect(page).toContain(`data-tip-line="${html(skipWords(obs, options.length).relics.line)}"`);
-    expect(skipWords(obs, options.length).relics.line).toMatch(/^Take none of them\. You leave the face/);
+    expect(skipWords(obs, options.length).relics.line).toMatch(/^Take none of them\. You leave the seam/);
   });
 
   // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, a prize stop whose card was taken for nothing, is an event of the

@@ -50,6 +50,7 @@ export const T = {
   wall: "wall",
   flat: "stands-up-again",
   joins: "hits-with",
+  behindWalls: "behind-your-walls",
   fold: "beside-walls",
   struck: "each-ore-hits",
   kinds: "kinds-of-card",
@@ -65,7 +66,6 @@ export const T = {
   behind: "from-behind",
   snap: "snap",
   shy: "shy",
-  mend: "heal",
   rime: "rime",
   seam: "seam",
   face: "last-block",
@@ -236,7 +236,7 @@ const OP_SAYS: OpSays = {
   thaw: () => ({ reads: [T.rime] }),
   halfGuard: () => ({ reads: [T.guard] }),
   doubleGuard: () => ({ makes: [T.guard], reads: [T.guard] }),
-  reachToWalls: () => ({ reads: [T.reach, T.behind, T.wall, T.guard] }),
+  reachToWalls: () => ({ makes: [T.behindWalls], reads: [T.reach, T.behind, T.wall, T.guard] }),
   oreOnFall: () => ({ makes: [T.ore] }),
   forgeFree: () => ({ reads: [T.forge] }),
   spendOre: (o) => {
@@ -410,7 +410,7 @@ const madeLines = (name: string, id: TermId): string[] => makerLines(name, roles
 
 type Row = Omit<GameTerm, "makes" | "reads">;
 /** The words whose meaning a player has to learn, which a card's face sets bold (as asked, 2026-12-23): "dig", "the next card", "to its right" and "every foe" mean what they say. */
-const LEARNED: ReadonlySet<string> = new Set<TermId>([T.guard, T.wall, T.light, T.tier, T.cairn, T.edge, T.noise, T.rise, T.cracks, T.blinded, T.undermined]);
+const LEARNED: ReadonlySet<string> = new Set<TermId>([T.guard, T.wall, T.light, T.tier, T.cairn, T.edge, T.noise, T.rise, T.cracks, T.blinded, T.undermined, T.ravenous, T.night]);
 const row = (r: Row): GameTerm => ({ ...r, ...(LEARNED.has(r.id) ? { learned: true } : {}), ...of(r.id as TermId) });
 
 /** A list as a person says it: "a, b and c". */
@@ -667,6 +667,7 @@ export const terms: GameTerms = {
         "A battering hit strikes walls twice as hard, and a hit that reaches passes them. To the right of a Gatepost walls take the first as a plain hit and meet the second.",
         "No wall stands behind Wren: what comes from behind her, on Hard, meets her Guard alone.",
         "A wall at no health goes to the discard pile, and its block is free, unless its card says it stands up again. With a Rebuild standing its card comes back to the hand a level higher, and the wall just left of the Rebuild is thrown at the front foe each turn.",
+        "A wall has no most: what gives it health always adds to it.",
         ...namedLine("wall", "a wall"),
       ],
       rules: ["course.guard-first", "course.wall-flat"],
@@ -694,10 +695,23 @@ export const terms: GameTerms = {
       rules: [],
     }),
     row({
+      id: T.behindWalls,
+      name: "Behind your walls",
+      kind: "keyword",
+      forms: ["behind your walls"],
+      short: "Until your next turn your walls take every hit before your Guard does, even a hit that passes walls. Then the Guard you have left hits the front foe.",
+      page: [
+        "After Get Behind the Wall her walls meet every hit first until her next turn, one that reaches past walls and one from behind her too.",
+        "What her walls do not stop meets her Guard, then her.",
+        "As her next turn starts, the Guard she has left hits the front foe.",
+      ],
+      rules: ["course.guard-first"],
+    }),
+    row({
       id: T.fold,
       name: "Cards beside walls",
       kind: "keyword",
-      forms: ["Cards beside walls", "[Cc]ards left of walls"],
+      forms: ["beside walls", "left of a wall"],
       short: "Each turn, a card laid just left of a wall adds health to it, and a card laid just right of one has that wall hit the front foe. Both grow with your other walls.",
       page: [
         "While Raise the Fold stands, each card laid just left of a wall adds to that wall's health as it activates.",
@@ -729,7 +743,7 @@ export const terms: GameTerms = {
       id: T.thrown,
       name: "Throw down",
       kind: "keyword",
-      forms: ["[Tt]hrow down", "[Tt]hrown down", "[Tt]hrow(?= the wall)"],
+      forms: ["[Tt]hrow down", "[Tt]hrown down", "[Tt]hrow(?= the wall)", "(?<=Cairns )fall"],
       short: "A thing thrown down goes to the discard pile, and its block is free. A wall a Rebuild throws hits for its health.",
       page: [
         "A thing thrown down goes to the discard pile, and its block is free.",
@@ -881,15 +895,6 @@ export const terms: GameTerms = {
         "A second light shies nothing.",
       ],
       rules: ["light.fell-shy"],
-    }),
-    row({
-      id: T.mend,
-      name: "heal",
-      kind: "term",
-      forms: ["heals?"],
-      short: "Get that much health back. Wren and the foes never go past their most, and a wall has no most.",
-      page: ["To heal Wren, lay Crust of Bread or carry Bread Crock.", "Some foes heal themselves by their moves.", "Wren and the foes never heal past their most. A wall has no most, so what heals it always adds to it."],
-      rules: [],
     }),
     row({
       id: T.rime,
@@ -1122,7 +1127,7 @@ export const terms: GameTerms = {
       id: T.cracks,
       name: "Cracks",
       kind: "status",
-      forms: ["Cracks"],
+      forms: ["Cracks?"],
       short: "Each turn a foe loses as much health as it has Cracks, all fight. Guard does not stop it.",
       page: [...madeLines("Cracks", T.cracks), ...namedLine("cracks", "Cracks")],
       rules: [],

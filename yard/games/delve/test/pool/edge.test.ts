@@ -85,7 +85,7 @@ describe("Temper lifts least in its first Work and more in every later one (2026
 
   it("its words and its rule say both, the first Work's lift and each later one's", () => {
     const said = courseText(KINDS.temper.course, STONE, { ...COURSE_TUNING, ...shipped });
-    expect(said).toBe(`Stays. Tools to its right gain a level, then ${per} more per tool each Work. Noise 1 laid or lifting.`);
+    expect(said).toBe(`Tools to its right gain a level, then ${per} more per tool each turn. Noise 1 laid or lifting.`);
     expect(said.split(" ").length).toBeLessThanOrEqual(20);
   });
 });
@@ -183,12 +183,12 @@ describe("A4 r2: the smith's words (LN445, LN449, LN450, LN451)", () => {
   const say = (data: Parameters<typeof courseText>[0]) => courseText(data, STONE, SHIPPED);
 
   it("each smith card says what it does to what the row shows", () => {
-    expect(say(KINDS.hone.course)).toBe("The next card gains a level each time, all fight.");
-    expect(say(KINDS.anvil.course)).toBe("Stays. Every tool to its right gains two levels.");
-    expect(say(KINDS.mark.course)).toBe("Frees its block. After a Work with a later tool, tools gain a level all fight. When laid, noise 2.");
-    expect(say(KINDS.drawedge.course)).toBe("The next card is a tool this Work, counts as one more and gains a level.");
-    expect(say(KINDS.edgeonedge.course)).toBe("Tools left in your hand activate too, one per tool in a row to its right.");
-    expect(say(KINDS.heirloom.course)).toMatch(/^Tool\. Hit the front foe for \d+, \+1 level each time\. Returns next turn\. The forge raises it two levels\./);
+    expect(say(KINDS.hone.course)).toBe("The next card gains a level each time it activates, all fight.");
+    expect(say(KINDS.anvil.course)).toBe("Tools to its right gain 2 levels.");
+    expect(say(KINDS.mark.course)).toBe("Each turn you lay a tool, all tools gain a level. Noise 2.");
+    expect(say(KINDS.drawedge.course)).toBe("The next card gains a level and counts as one more tool.");
+    expect(say(KINDS.edgeonedge.course)).toBe("Tools left in hand activate too: one for each tool laid right after it.");
+    expect(say(KINDS.heirloom.course)).toMatch(/^Hit \d+ or dig \d+\. Returns next turn, a level higher\.$/);
   });
 
   it("what Temper counts is said only where it is fewer than every edge, by the metal a card shows", () => {

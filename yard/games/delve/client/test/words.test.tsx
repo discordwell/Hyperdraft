@@ -32,9 +32,9 @@ describe("the glossary", () => {
     expect(Object.keys(words.keywords).filter((k) => !shown.has(k))).toEqual([]);
   });
 
-  it("names the tiers as the module does, low to high", () => {
+  it("names the levels as the module does, low to high", () => {
     // Ask T4-tier-names: the line said the old ladder ("bare, slate, bluesilver, salt-iron and roots-metal").
-    const line = words.keywords["tier"]!;
+    const line = words.keywords["level"]!;
     const at = TIER_NAMES.map((n) => line.indexOf(n));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -105,16 +105,16 @@ describe("the keywords that carry a kind's rule (A3 r1, LN159)", () => {
     expect(words.keywords["seam"]).toContain(`no more than ${COURSE_TUNING.digReach === 1 ? "one metal" : `${COURSE_TUNING.digReach} metals`} softer than the seam`);
   });
 
-  it("Stays, Wall, flat, edge and noise say the rules the faces leave to them", () => {
-    expect(words.keywords["Stays"]).toMatch(/keeps its block for the rest of the fight and activates at every Work/);
-    expect(words.keywords["Wall"]).toMatch(/gains the second each time it activates after that/);
-    expect(words.keywords["flat"]).toMatch(/stands again the next time it activates/);
-    expect(words.keywords["edge"]).toMatch(/Temper lifts tools/);
-    // A4 r2 (2026-12-18; LN449, LN456): which edges Temper counts is the edge keyword's to say, in the game's own sentence,
-    // and only where it counts fewer than every edge.
+  it("each turn, Wall, stands up again, tool and noise say the rules the faces leave to them", () => {
+    expect(words.keywords["each turn"]).toMatch(/stays on its block for the rest of the fight and activates every turn/);
+    expect(words.keywords["Wall"]).toMatch(/gains the second each turn after that/);
+    expect(words.keywords["stands up again"]).toMatch(/stands up again the next time it activates/);
+    expect(words.keywords["tool"]).toMatch(/Temper and Anvil lift tools/);
+    // A4 r2 (2026-12-18; LN449, LN456): which tools Temper counts is the tool keyword's to say, in the game's own sentence,
+    // and only where it counts fewer than every tool.
     const bar = edgeBarWords(COURSE_TUNING, starterTier(game));
-    if (bar === null) expect(words.keywords["edge"]).toBe("A card whose words open with Tool, like a Pick, a Mattock or a Chisel. Not every card that hits is a tool. Temper lifts tools.");
-    else expect(words.keywords["edge"]).toContain(bar);
+    if (bar === null) expect(words.keywords["tool"]).toBe("A card that is a hand tool and hits, like a Pick, a Chisel or a Sledge. Temper and Anvil lift tools.");
+    else expect(words.keywords["tool"]).toContain(bar);
     expect(words.keywords["noise"]).toMatch(/A card marked Noise and a number makes that much each time it activates/);
   });
 });
@@ -133,7 +133,7 @@ describe("A4 r2: 'Work' keeps one meaning on the page (LN449, LN450, LN451)", ()
 });
 
 // A4 r2 integrator (2026-12-19; LN443, LN448, LN376; ask A3-keyword-words): three keyword lines said what the engine does
-// not. "edge" said every card that hits is one; "Cairn" said every Cairn lifts the cards to its right, which Waymark,
+// not. "edge" (now "tool") said every card that hits is one; "Cairn" said every Cairn lifts the cards to its right, which Waymark,
 // Standing Stone, Guide Stone and Heaped Cairn count as and do not; "lit" left out that on the meadow a foe in the dark
 // hits past Guard. Each is read against the pool's own data here.
 describe("A4 r2: the keywords say what the pool's cards do (LN443)", () => {
@@ -143,12 +143,10 @@ describe("A4 r2: the keywords say what the pool's cards do (LN443)", () => {
   });
   const HITS = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "robWalls", "cairnfall"]);
 
-  it("edge: an edge is the card whose words open with Edge, and a card that hits need not be one", () => {
-    expect(cards.filter((x) => x.text.startsWith("Edge.") !== (x.d.kind === "edge")).map((x) => x.name)).toEqual([]);
+  it("tool: a card that hits need not be one, so the line says a hand tool", () => {
     const hitters = cards.filter((x) => x.d.kind !== "edge" && x.d.ops.some((op) => HITS.has(op.op))).map((x) => x.name);
     expect(hitters.length).toBeGreaterThan(0);
-    expect(words.keywords["edge"]).toMatch(/whose words open with Tool/);
-    expect(words.keywords["edge"]).not.toMatch(/^A card that hits/);
+    expect(words.keywords["tool"]).toMatch(/^A card that is a hand tool and hits/);
   });
 
   it("Cairn: a card that counts as a Cairn lifts only as its own words say, so the line promises no lift", () => {

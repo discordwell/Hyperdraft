@@ -87,7 +87,7 @@ function actSays(act: number): readonly Hidden[] {
 // ---- what a page of cards names ----------------------------------------------------------------------------------------
 
 /** What a deck is made of, as a card's words name it: the words a reader finds the cards by on this page. */
-const MADE_OF = { "a wall": /\bwalls?\b/i, "a tool": /\bedges?\b/i, Cracks: /\bCracks\b/, "a light": /\b(?:lights?|lit)\b/, "a Cairn": /\bCairns?\b/, "digging or ore": /\b(?:digs?|ore)\b/ } as const;
+const MADE_OF = { "a wall": /\bwalls?\b/i, "a tool": /\btools?\b/i, Cracks: /\bCracks\b/, "a light": /\b(?:lights?|lit)\b/, "a Cairn": /\bCairns?\b/, "digging or ore": /\b(?:digs?|ore)\b/ } as const;
 export type MadeOf = keyof typeof MADE_OF;
 export const NAMES = Object.keys(MADE_OF) as MadeOf[];
 /** Whether a card's words name it, at stone, as a card is found in Act 1. */

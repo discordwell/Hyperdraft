@@ -315,10 +315,10 @@ describe("Pass It Down", () => {
   const hits = (r: Row, g: Game = dealt) => asShown(laid(r, g)).hits;
 
   it("every card that says one of the two words says the other, and no card else changes a word", () => {
-    expect(says("shim", dealt)).toContain("Every card to the right gains 2 levels.");
+    expect(says("shim", dealt)).toContain("Cards to its right gain 2 levels.");
     expect(says("cairn", dealt)).toContain("The next card gains a level.");
-    expect(says("temper", dealt)).toContain(`If the next card is a tool, it gains a level, then ${COURSE_TUNING.temperPer} more per tool it counts as each Work.`);
-    expect(says("brace", dealt)).toContain("If a card to the right digs, Guard 6 more.");
+    expect(says("temper", dealt)).toContain(`If the next card is a tool, it gains a level, then ${COURSE_TUNING.temperPer} more per tool it counts as each turn.`);
+    expect(says("brace", dealt)).toContain("6 more if a card to its right digs.");
     for (const c of Object.values(dealt.content.cards)) {
       if (dealt.content.notOffered?.includes(c.id) === true) continue;
       const [was, is] = [cardText(game, c, 1), cardText(dealt, c, 1)];
@@ -490,9 +490,9 @@ describe("Stop Hitting Yourself", () => {
   it("no card says a hit, nothing in the row hurts a foe, and a digger still digs", () => {
     for (const c of Object.values(dealt.content.cards)) {
       if (c.type === "junk" || dealt.content.notOffered?.includes(c.id) === true) continue;
-      expect(cardText(dealt, c, 1)!, c.name).not.toMatch(/\bhits? (the|every|it)\b|(?<!tool, )Cracks\b|Blinded/);
+      expect(cardText(dealt, c, 1)!, c.name).not.toMatch(/\bHit\b|\bhits? (\d|the|every|it)\b|(?<!tool, )Cracks\b|Blinded/);
     }
-    expect(cardText(dealt, dealt.content.cards[kindId("pick")]!, 1)).toBe("Tool. Digs 2.");
+    expect(cardText(dealt, dealt.content.cards[kindId("pick")]!, 1)).toBe("Dig 2.");
     const f = foeFight([{ key: "bear", stilled: true, full: 900 }], ["pick", "mattock", "chisel", { stands: "fold" }, wall(10), "brace", null, "pick"], { game: dealt, meadow: true, lit: true });
     const t = asShown(f);
     expect(t.hits).toEqual([]);

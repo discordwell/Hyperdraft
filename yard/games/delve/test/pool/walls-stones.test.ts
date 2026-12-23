@@ -138,30 +138,30 @@ const THREE: Fight = { on: "fx_three" };
 
 describe("the faces at stone", () => {
   it.each([
-    ["foot", "Stays. Cairn. Hit the front foe for 5 per Cairn. When laid: +1 block, +1 card each turn."],
-    ["standing", "Stays. Cairn. Guard 5. Half your Guard lasts to your next turn."],
-    ["counting", "Stays. Cairn. Every fourth card you lay to its right fires twice."],
-    ["throughstone", "Wall 10, +5 each fire. Cairn."],
-    ["claimcairn", "Stays. Cairn. Dig 2 ore from the seam, even with its face covered."],
-    ["turf", "Wall 5, +5 each fire. Lies flat. Joins a hit beside it, losing half."],
-    ["hurdle", "Wall 7, +5 each fire. A foe that hits it gains 1 Blinded. Joins a hit beside it, losing half."],
-    ["staggered", "Each wall after the first gains the health of the one before it, and 5 more."],
-    ["buttress", "Stays. Each hit on a wall to its right hits back for 10."],
-    ["gatepost", "Stays. Walls to its right gain 2 health each Work. No hit batters them or reaches past them."],
-    ["getbehind", "Guard 5. Until your next turn every hit meets your walls first, even one past walls or from behind. The Guard left then hits the front foe."],
-    ["rebuild", "Stays. Throw the wall just left at the front foe. Fallen walls and Cairns return next turn, a tier higher."],
-    ["niche", "Walls beside it hold a light while they stand, and gain 5 health per light."],
-    ["digin", "Guard 2, then your Guard doubles."],
-    ["counterweight", "Guard 5. Hit the front foe for all your Guard, which is spent."],
-    ["door", "Guard 5 per foe. What your noise woke comes in a turn later, once."],
+    ["foot", "Hit 5 per Cairn each turn. +1 block, +1 card a turn. Also a Cairn."],
+    ["standing", "Guard 5 each turn. Keep half your Guard. Also a Cairn."],
+    ["counting", "Every fourth card you lay after it activates twice. Also a Cairn."],
+    ["throughstone", "Wall 10, +5 each turn. Also a Cairn."],
+    ["claimcairn", "Dig 2 each turn, from any block. Also a Cairn."],
+    ["turf", "Wall 5, +5 each turn. Broken, it stands up again. Hits with the card beside it."],
+    ["hurdle", "Wall 7, +5 each turn. Blinds a foe that hits it. Hits with the card beside it."],
+    ["staggered", "Each wall gains the health of the wall before it, and 5 more."],
+    ["buttress", "Each hit on a wall to its right hits back for 10."],
+    ["gatepost", "Walls to its right gain 2 each turn. No hit passes them."],
+    ["getbehind", "Guard 5 behind your walls. Spare Guard hits back."],
+    ["rebuild", "Each turn, throw the wall on its left. What falls returns a level higher."],
+    ["niche", "Walls beside it become lights, and gain 5 health per light."],
+    ["digin", "Guard 2, then double your Guard."],
+    ["counterweight", "Guard 5. Hit for all your Guard, and lose it."],
+    ["door", "Guard 5 per foe. What your noise wakes comes a turn later."],
   ] as const)("%s", (key, face) => {
     expect(words(key)).toBe(face);
     for (const t of TIERS) expect(words(key, t).split(/\s+/).length, `${key} at ${t}`).toBeLessThanOrEqual(40);
   });
 
   it("Dovetail Gauge says a wall is a Cairn on the wall's own face", () => {
-    expect(pack.content.relics[keepsakeId("dovetail") as never]!.says).toBe("Your walls are built with half again the health. Each counts as a Cairn too.");
-    expect(words("wall", 1, ["dovetail"])).toBe("Wall 15, +5 each time. Cairn.");
+    expect(pack.content.relics[keepsakeId("dovetail") as never]!.says).toBe("Your walls have half again the health. Each is also a Cairn.");
+    expect(words("wall", 1, ["dovetail"])).toBe("Wall 15, +5 each turn. Also a Cairn.");
     expect(words("throughstone", 1, ["dovetail"])).toBe(words("throughstone").replace("Wall 10", "Wall 15"));
   });
 });

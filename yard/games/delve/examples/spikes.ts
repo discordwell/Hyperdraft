@@ -44,7 +44,7 @@ const shaken = (label: string): string[] => [`sign:1/${label}`, LIGHT_OUT];
 // course.spike, played twice: Struck Lode adds one to its number each time it fires, and fires with nothing laid.
 const SPIKE_GROWS: ModuleExample = {
   id: "spike-grows",
-  title: "Struck Lode grows each time it fires: it strikes every foe for 3, then for 6 at a Work with nothing laid",
+  title: "Struck Lode grows each time it activates: it strikes every foe for 3, then for 6 at a Work with nothing laid",
   teaches: [],
   setup: {
     ...base,
@@ -81,7 +81,7 @@ const SPIKE_GROWS: ModuleExample = {
 // laid to its right does not yet, and counts at the next Work.
 const DRIVE_HOME: ModuleExample = {
   id: "drive-home",
-  title: "Drive Home hits once, and once more for each step of the Cairns standing as it fires: twice with one, 4 times with two",
+  title: "Drive Home hits once, and once more for each step of the Cairns standing as it activates: twice with one, 4 times with two",
   teaches: [],
   setup: {
     ...STILL,

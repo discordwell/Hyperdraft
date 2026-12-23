@@ -54,7 +54,7 @@ describe("whom a card names has one form of words (course/who.ts)", () => {
 
 // ---- the ops' words, measure and edges (A3 r1, P-noise) ---------------------------------------------------------------
 
-const say = (tier = 1): Say => ({ spike: false, grows: 0, beside: false, edges: "card that hits", starter: 1, tier, own: tier, t: COURSE_TUNING, n: (s) => amountAt(COURSE_TUNING, s, tier, tier) });
+const say = (tier = 1): Say => ({ spike: false, grows: 0, beside: false, each: "", edges: "card that hits", starter: 1, tier, own: tier, t: COURSE_TUNING, n: (s) => amountAt(COURSE_TUNING, s, tier, tier) });
 
 describe("P-noise: the noise's ops at their edges, in words and in the measure", () => {
   it("repeat with no marks fires the next card once, and stacks with a Swing Through's second fire", () => {
@@ -81,7 +81,7 @@ describe("P-noise: the noise's ops at their edges, in words and in the measure",
   it("their words: whole sentences with their numbers, the noise said at the pack's ring", () => {
     expect(poolWords({ op: "repeat", at: "next", count: "marks" }, say())).toBe("the next card activates once more per time the dark has heard you");
     expect(poolWords({ op: "noise", n: 3 }, say())).toBe(`noise ${(3 * NOISE_TUNING.ring) / NOISE_TUNING.unit}`);
-    expect(poolWords({ op: "hush", n: 3 }, say())).toBe("the noise falls by 3, this Work's included");
+    expect(poolWords({ op: "hush", n: 3 }, say())).toBe("3 less noise");
   });
 
   it("the measure: Deep Echo grows with the dark's marks, the ring and the hush with nothing", () => {

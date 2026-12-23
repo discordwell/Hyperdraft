@@ -207,7 +207,7 @@ describe("a count given for each tier (types.ts `Steps`)", () => {
 
   it("a step of 0 says nothing and does nothing, and a step above it says so", () => {
     const data: CourseCardData = { kind: "move", ops: [{ op: "tier", at: "next", n: LIFT }, { op: "guard", size: { m: 1, plus: 0 } }] };
-    expect([1, 2].map((t) => courseText(data, t, COURSE_TUNING))).toEqual(["Guard 5.", "The next card gains a level. Guard 8."]);
+    expect([1, 2].map((t) => courseText(data, t, COURSE_TUNING))).toEqual(["Guard 5.", "Guard 8. The next card gains a level."]);
   });
 });
 

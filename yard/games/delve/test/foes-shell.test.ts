@@ -26,7 +26,7 @@ describe("the Coiled Shell-Beast's shell", () => {
     expect([t.hits, t.stops]).toEqual([[[0, 5]], [[3, 0], [4, 0]]]);
     expect(t.said).toEqual([expect.stringMatching(/stops Chisel\.$/), expect.stringMatching(/stops Hammer\.$/)]);
     expect(turn(["hammer", "pick"]).hits).toEqual([[0, 5], [0, 5]]);
-    expect(turn(["swing", "chisel", "pick"]).hits, "Swing Through's second activate is the same card's").toHaveLength(2);
+    expect(turn(["swing", "chisel", "pick"]).hits, "Swing Through's second time is the same card's").toHaveLength(2);
     expect(turn([{ stands: "cairn" }, { stands: "cairn" }, "drive"]).hits.length, "Drive Home is one card").toBeGreaterThan(1);
   });
 

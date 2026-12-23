@@ -296,7 +296,7 @@ function takeKeepsake(s: S): S | null {
   const loudness = (x: (typeof relics)[number]): number => {
     const a = x.action.t === "inner" ? x.action.action : null;
     const says = (a !== null && a.t === "takeRelic" ? game.content.relics[a.relic as keyof typeof game.content.relics]?.says : undefined) ?? "";
-    return (/every Work|level higher/i.test(says) ? 2 : 0) + (/\bring|noise/i.test(says) ? 1 : 0);
+    return (/noise each turn|each turn makes|sizes? bigger/i.test(says) ? 2 : 0) + (/\bring|noise/i.test(says) ? 1 : 0);
   };
   const relic = relics.reduce<(typeof relics)[number] | undefined>((best, x) => (best === undefined || loudness(x) < loudness(best) ? x : best), undefined);
   return relic === undefined ? null : press(s, relic.key);
