@@ -299,14 +299,17 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
   }
 }
 
+const eats = (traits: EnemyView["traits"]): boolean => (traits ?? []).some((t) => t.id === "busy");
 /**
  * An enemy's intent as chips, each with its own part's words as its tooltip (the X5 check, 2026-12-08: every chip said
  * the whole intent, "HIT / Brace: 3 damage and gains 4 Block" over the Block chip too); the unread stamp when intents
  * are hidden.
  */
-export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, traits: EnemyView["traits"] = []): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
+  // One that was made to stop makes no move, and that too stands over it.
+  if (i.parts.length === 0) return { chips: [{ glyph: eats(traits) ? "busy" : "still", n: null, times: 1, tip: eats(traits) ? "It is eating and makes no move." : "It makes no move." }], unread: false };
   return { chips: i.parts.map((p) => chipOf(p, i)), unread: false };
 }
 
@@ -352,8 +355,8 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
   const hp = p?.hp ?? e.hp;
   // A suit is all Shell: that is its health, and no other number or bar stands beside it.
   const suit = (e.traits ?? []).some((t) => t.id === "suit"), shell = p?.block ?? e.block;
-  const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next: ${e.intent.text}.`;
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", lineHeight: 1 }}><Glyph name="guard" size={24} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...traitChips(e), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc))], intent: landing(intentOf(e.intent, hidden), e, enc), tip: `${suit ? `Shell ${shell}, and no health of its own` : `Health ${hp} of ${e.maxHp}`}.${next}` };
+  const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : e.intent.parts.length === 0 ? " It makes no move." : ` Next: ${e.intent.text}.`;
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", lineHeight: 1 }}><Glyph name="guard" size={24} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...traitChips(e), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc))], intent: landing(intentOf(e.intent, hidden, e.traits), e, enc), tip: `${suit ? `Shell ${shell}, and no health of its own` : `Health ${hp} of ${e.maxHp}`}.${next}` };
 }
 
 /**

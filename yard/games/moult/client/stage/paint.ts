@@ -148,7 +148,7 @@ uniform sampler2D uTex; uniform sampler2D uOrder; uniform bool uOrdered;
 uniform vec4 uDone; uniform float uDrawn; uniform vec3 uFell;
 // Where there is no paint one sees the leaf: its vellum and its ruled lines, where the page has them (uLeaf: the stage's corner in the buffer, the buffer's px for one of the page's, its height; uRule: the first ruled line under the miniature), and on them her drawing.
 uniform sampler2D uVellum; uniform sampler2D uPen; uniform bool uPenned; uniform vec4 uLeaf; uniform vec2 uRule;
-// 1: a drawing and nothing else. 2: one that is not in the book yet, whose drawing is made of its old painting.
+// 1: a drawing and nothing else. 2: one that is not in the book yet, whose drawing is made of its old painting. 3: she, a drawing, beside the shell she was in, painted; uOrder says which is which.
 uniform int uSketch; uniform vec2 uLag; uniform vec4 uTone; uniform vec2 uSize; uniform vec3 uRing;
 // Cracked, numb, leaking.
 uniform vec3 uState;
@@ -236,7 +236,7 @@ void main() {
   float ragged = order.b * 0.25 * (0.42 * (noise(along * vec2(9.0, 46.0)) - 0.5) + 0.2 * (noise(along * vec2(30.0, 150.0)) - 0.5));
   // Scraped off, it leaves its lines in the leaf, faint, for as long as anybody is there to see it.
   float gone = scraped(uDone.y - 1.0), trace = 0.3 * gone;
-  if (uSketch > 0) { float ink = pen(vUv), k = c.a * uTone.z * mix(1.0, ink * trace, gone); o = vec4(mix(mix(leaf(), INK, ink), INK, gone), 1.0) * k; return; }
+  if (uSketch == 3 ? texture(uOrder, vUv).r > 0.5 : uSketch > 0) { float ink = pen(vUv), k = c.a * uTone.z * mix(1.0, ink * trace, gone); o = vec4(mix(mix(leaf(), INK, ink), INK, gone), 1.0) * k; return; }
   float laid = uDone.x >= 0.995 || order.g <= uDone.x + 0.004 ? 1.0 : first >= uDone.x - 0.002 ? 0.0 : smoothstep(-soft, soft, uDone.x - order.r + ragged);
   float drawn = uDrawn >= 0.995 || order.g <= uDrawn + 0.004 ? 1.0 : 0.0;
   if (uFell.y > uFell.x) {
@@ -419,8 +419,9 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
     tex.ready = true;
   }
-  function textured(pic: string): Tex {
-    const had = texes.get(pic);
+  function textured(named: string): Tex {
+    // Without her arm she is painted in the same order, drawn with the same lines, and strikes with the same claw.
+    const pic = named.replace("-short#", "#"), had = texes.get(pic);
     if (had !== undefined) return had;
     const tex: Tex = { t: gl!.createTexture()!, ready: false };
     texes.set(pic, tex);
@@ -509,7 +510,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     g.bindTexture(g.TEXTURE_2D, order?.t ?? null);
     g.uniform1i(p.u("uPen"), 2);
     g.uniform1i(p.u("uPenned"), pen?.ready === true ? 1 : 0);
-    g.uniform1i(p.u("uSketch"), l.pic.startsWith("hero/soft") ? 1 : LEAVES[l.pic] === undefined ? 2 : 0);
+    g.uniform1i(p.u("uSketch"), l.pic.startsWith("hero/soft") ? 1 : l.pic === "hero/out" || l.pic === "hero/free" ? 3 : LEAVES[l.pic] === undefined ? 2 : 0);
     g.activeTexture(g.TEXTURE2);
     g.bindTexture(g.TEXTURE_2D, pen?.t ?? null);
     g.uniform1i(p.u("uVellum"), 3);

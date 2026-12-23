@@ -121,6 +121,14 @@ for (const { name, file } of all) {
   run([file, "-crop", `${w}x${h}+${x}+${y}`, "+repage", "-resize", `${size[0]}x${size[1]}!`, "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", to]);
   Object.assign(k, { w: size[0], h: size[1], sent: k.at });
 }
+/** What the painter left standing where one should see through (`holes`: rings, px of the cut sheet of `wide` across). */
+for (const [name, { holes, wide }] of Object.entries(MEND)) {
+  const k = kept[name], to = join(OUT, `${name}.webp`);
+  if (holes === undefined || k === undefined || !all.some((f) => f.name === name) || (only.length > 0 && !only.includes(name))) continue;
+  const by = k.w / (wide ?? k.w);
+  run([to, "(", "+clone", "-alpha", "extract", "(", "-size", `${k.w}x${k.h}`, "xc:white", "-fill", "black", ...holes.flatMap((ring) => ["-draw", `polygon ${ring.map(([x, y]) => `${(x * by).toFixed(1)},${(y * by).toFixed(1)}`).join(" ")}`]), "-blur", "0x0.7", ")", "-compose", "Multiply", "-composite", ")", "-compose", "CopyOpacity", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", to]);
+  Object.assign(k, { sent: null });
+}
 /**
  * What turns on a pin, cut off its figure (`pins`: by the piece's name its `ring`, its `pin` and its `tip`, px of the cut sheet of `wide`
  * across, laid over the figure in this order). A piece with `off` is taken out of the figure, so many px wider than itself, and `under` laid where it was, inside
@@ -138,6 +146,18 @@ for (const [name, { pins }] of Object.entries(MEND)) {
   const beneath = under === undefined ? [] : ["(", ...blank, "(", ...cut, "-flop", ")", "-geometry", `${Math.round(under.flop * by - k.w) < 0 ? "" : "+"}${Math.round(under.flop * by - k.w)}+0`, "-compose", "Over", "-composite", "-geometry", "+0+0", ...masked(under.ring, false), ")", "-compose", "Over", "-composite"];
   run([...blank, ...beneath, "(", ...cut, ...masked(off.ring, true, off.off), ")", "-compose", "Over", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", whole]);
   Object.assign(k, { sent: null });
+}
+/**
+ * Her without the arm she has lost (`short`: the `ring` it is within, px of the cut sheet of `wide` across, along the edge of the plate over it),
+ * as `<name>-short`. What it lay over is drawn in with `strokes`, one after another: `ink`, and how `wide` its line is, or filled.
+ */
+const without = (name) => `${name}-short`;
+for (const [name, { short, pins, wide }] of Object.entries(MEND)) {
+  const k = kept[name];
+  if (short === undefined || k === undefined || !all.some((f) => f.name === name) || (only.length > 0 && !only.includes(name))) continue;
+  const by = k.w / (pins?.wide ?? wide ?? k.w), line = (points) => points.map(([x, y]) => `${(x * by).toFixed(1)},${(y * by).toFixed(1)}`).join(" ");
+  const strokes = (short.strokes ?? []).flatMap(({ points, ink, wide: w }) => (w === undefined ? ["-fill", ink, "-stroke", "none", "-draw", `polygon ${line(points)}`] : ["-fill", "none", "-stroke", ink, "-strokewidth", String(w * by), "-draw", `stroke-linecap round polyline ${line(points)}`]));
+  run([join(OUT, `${name}.webp`), "(", "+clone", "-alpha", "extract", "(", "-size", `${k.w}x${k.h}`, "xc:white", "-fill", "black", "-draw", `polygon ${line(short.ring)}`, "-blur", "0x0.7", ")", "-compose", "Multiply", "-composite", ")", "-compose", "CopyOpacity", "-composite", ...strokes, "-quality", "86", "-define", "webp:alpha-quality=85", join(OUT, `${without(name)}.webp`)]);
 }
 function inside(ring, a, b) {
   let c = false;
@@ -209,17 +229,22 @@ function ordered(name, k) {
   run(["-size", `${w}x${h}`, "-depth", "8", "rgb:-", "-sample", "50%", "-define", "webp:lossless=true", join(OUT, `${name}.order.webp`)], { input: out });
   console.log(`${name}: ${order.length} pieces, ${when.map((p) => Math.round(p.to * 100)).join(" ")}`);
 }
+/** Where she and the shell she was in are one picture (MEND `she`: the ring that is her): white what is her, a drawing on vellum, black the shell, painted. */
+function parted(name, k) {
+  const { she, wide } = MEND[name], by = k.w / wide;
+  run(["-size", `${k.w}x${k.h}`, "xc:black", "-fill", "white", "-draw", `polygon ${she.map(([x, y]) => `${(x * by).toFixed(1)},${(y * by).toFixed(1)}`).join(" ")}`, "-resize", "50%", "-define", "webp:lossless=true", join(OUT, `${name}.order.webp`)]);
+}
 /**
  * Her drawing: the lines of the picture as a pen draws them, all of one thinness, dark on white. Of a hard pose the middles of
  * its contours; of a bare one, which is a drawing already, its own lines.
  */
 function penned(name, k) {
-  const { file } = all.find((f) => f.name === name), [x, y, w0, h0] = k.cut, [w, h] = [k.w, k.h], n = w * h, bare = name.startsWith("hero/soft");
+  const { file } = all.find((f) => f.name === name), [x, y, w0, h0] = k.cut, [w, h] = [k.w, k.h], n = w * h, { she, wide: across } = MEND[name] ?? {}, bare = name.startsWith("hero/soft") || she !== undefined;
   const px = run([file, "-crop", `${w0}x${h0}+${x}+${y}`, "+repage", "-resize", `${w}x${h}!`, "-alpha", "on", "-depth", "8", "rgba:-"]);
   const lum = new Float32Array(n), a = new Float32Array(n), out = Buffer.alloc(n);
   for (let i = 0; i < n; i++) { a[i] = px[i * 4 + 3] / 255; lum[i] = (0.65 * Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) + 0.35 * (0.3 * px[i * 4] + 0.59 * px[i * 4 + 1] + 0.11 * px[i * 4 + 2])) / 255; }
   if (bare) {
-    const lit = [...lum].filter((_, i) => a[i] > 0.9 && i % 7 === 0).sort((p, q) => p - q), paper = lit[Math.floor(lit.length * 0.75)], dark = lit[Math.floor(lit.length * 0.03)];
+    const hers = she?.map(([p, q]) => [(p * w) / across, (q * w) / across]), lit = [...lum].filter((_, i) => a[i] > 0.9 && i % 7 === 0 && (hers === undefined || inside(hers, i % w, Math.floor(i / w)))).sort((p, q) => p - q), paper = lit[Math.floor(lit.length * 0.75)], dark = lit[Math.floor(lit.length * 0.03)];
     for (let i = 0; i < n; i++) out[i] = Math.round(255 * (1 - a[i] * Math.min(1, Math.max(0, (paper * 0.93 - lum[i]) / Math.max(0.05, paper * 0.93 - dark)))));
   } else {
     // Thinned to one point wide (Zhang and Suen), and drawn again with a nib that gives a little.
@@ -263,7 +288,7 @@ function penned(name, k) {
   }
   run(["-size", `${w}x${h}`, "-depth", "8", "gray:-", "-quality", "82", join(OUT, `${name}.pen.webp`)], { input: out });
 }
-if (BOOK) for (const [name, k] of Object.entries(kept)) if (name.startsWith("hero/") && k.w !== undefined && all.some((f) => f.name === name) && (only.length === 0 || only.includes(name))) { penned(name, k); if (!name.startsWith("hero/soft")) ordered(name, k); }
+if (BOOK) for (const [name, k] of Object.entries(kept)) if (name.startsWith("hero/") && k.w !== undefined && all.some((f) => f.name === name) && (only.length === 0 || only.includes(name))) { penned(name, k); if (MEND[name]?.she !== undefined) parted(name, k); else if (!name.startsWith("hero/soft")) ordered(name, k); }
 writeFileSync(KEPT, `${JSON.stringify(Object.fromEntries(Object.entries(kept).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`);
 
 const rows = Object.entries(kept).sort(([a], [b]) => (a < b ? -1 : 1)).flatMap(([name, k]) => {
@@ -276,7 +301,7 @@ const rows = Object.entries(kept).sort(([a], [b]) => (a < b ? -1 : 1)).flatMap((
   const tall = mend.tall ?? Math.round((k.cut[3] / sheet.cut[3]) * (mend.by ?? 1) * 1000) / 1000;
   const foot = mend.foot ?? k.foot;
   const round = (v) => Math.round(v * 1000) / 1000, pieces = (mend.pins?.pieces ?? []).map((p) => `{ url: ${at(`${name}.${p.name}`)}, pin: [${round(p.pin[0] / mend.pins.wide)}, ${round((p.pin[1] * k.w) / mend.pins.wide / k.h)}]${p.tip === undefined ? "" : `, tip: [${round(p.tip[0] / mend.pins.wide)}, ${round((p.tip[1] * k.w) / mend.pins.wide / k.h)}]`}, share: ${p.share ?? 1} }`);
-  return [`  "${name}": { url: ${url}, w: ${k.w}, h: ${k.h}, foot: [${foot.join(", ")}], tall: ${tall}${existsSync(join(OUT, `${name}.order.webp`)) ? `, order: ${at(`${name}.order`)}` : ""}${existsSync(join(OUT, `${name}.pen.webp`)) ? `, pen: ${at(`${name}.pen`)}` : ""}${pieces.length === 0 ? "" : `, arm: [${pieces.join(", ")}]`} },`];
+  return [[name, url], ...(mend.short === undefined ? [] : [[without(name), at(without(name))]])].map(([name_, url_]) => `  "${name_}": { url: ${url_}, w: ${k.w}, h: ${k.h}, foot: [${foot.join(", ")}], tall: ${tall}${existsSync(join(OUT, `${name}.order.webp`)) ? `, order: ${at(`${name}.order`)}` : ""}${existsSync(join(OUT, `${name}.pen.webp`)) ? `, pen: ${at(`${name}.pen`)}` : ""}${pieces.length === 0 ? "" : `, arm: [${pieces.join(", ")}]`} },`);
 });
 if (BOOK) writeFileSync(TABLE, `// Made by tools/figures.mjs --book from the painter's pictures; mended by hand in tools/mend.json. Do not edit.
 

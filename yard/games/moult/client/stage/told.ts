@@ -46,8 +46,8 @@ export const cardWord = (card: string): string => `blow:${card}`;
 
 /** The moult, ms at normal speed, the first of a fight and every one after it: her figure and its sounds are one timing. */
 export const MOULT = {
-  first: { splits: 380, out: 560, round: 1180, home: 1540, holds: 1240 },
-  again: { splits: 120, out: 170, round: 380, home: 560, holds: 380 },
+  first: { splits: 380, out: 700, round: 1240, home: 1600, holds: 1300 },
+  again: { splits: 120, out: 230, round: 430, home: 610, holds: 430 },
 } as const;
 export type Moulting = (typeof MOULT)["first" | "again"];
 /** How long everything stands still on the blow a boss falls to, or a hard beast, ms at normal speed. */

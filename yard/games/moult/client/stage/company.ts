@@ -189,6 +189,8 @@ const FLAT: Bent = { sx: 0.8, sy: 0.62 };
 /** What she does bare with the crouch for a picture until its own comes. */
 const FLINCHES = new Set(["hurt", "guard", "slip"]);
 
+/** She and the shell she is getting out of, in one picture. */
+const BOTH = new Set(["hero/out", "hero/free"]);
 /** How much of a blow's own bending is left where its pose is painted; and how long of its stay a painted one is held before she goes on up through it. */
 const PAINTED = 0.3, MEETS = 0.4;
 
@@ -214,6 +216,9 @@ export class Company {
   private took = Number.NEGATIVE_INFINITY;
   /** Her own state as the cues tell it: the scene's is the state the step began in while a step plays. */
   private soft = false;
+  /** Since when, and until when, she is without the arm she has lost; and whether she is at the moment that is drawn. */
+  private lost = { from: Number.POSITIVE_INFINITY, to: Number.POSITIVE_INFINITY };
+  private short = false;
   private moults = 0;
   /** Her Shell against what her shell holds. */
   private full = 1;
@@ -364,6 +369,7 @@ export class Company {
       else if (soft && !this.soft) this.wore = moults;
       this.soft = soft;
       this.moults = moults;
+      if ((mood["lost"] ?? 0) > 0 !== (now >= this.lost.from && now < this.lost.to)) this.lost = { from: (mood["lost"] ?? 0) > 0 ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY, to: Number.POSITIVE_INFINITY };
       const stands = (mood["stand"] ?? 0) > 0, lies = (mood["cast"] ?? 0) > 0;
       const c = this.cast;
       const want = stands ? "stands" : lies ? "lies" : "none";
@@ -545,6 +551,7 @@ export class Company {
         a.put = null;
         this.wore = this.moults;
         this.soft = true;
+        this.lost = { ...this.lost, to: t + m.splits };
         const over = t + m.home + LANDS_MS;
         this.cast = { is: "lies", t: t + m.splits, tall: a.tall * grown(this.moults), knocks: [], from: 1, onto: 0, over };
         this.feel(over, 4, 0.01, -1, a.x - a.tall * 0.4, a.y);
@@ -574,6 +581,7 @@ export class Company {
         a.knocks.push({ t, stop: 60, ms: 380, force: 0.6, dir: -1, held: true });
         // The one she throws is the one she has lost.
         if (this.last?.who === a.who && this.last.blow.flies === "limb" && t - this.last.doing.t < 3000) return;
+        if (!(t >= this.lost.from && t < this.lost.to)) this.lost = { from: t, to: Number.POSITIVE_INFINITY };
         return this.burst({ kind: "limb", t, x: a.x + a.tall * 0.12, y: a.y - a.tall * 0.72, dir: -1, force: 0.6, size: a.tall, floor: a.y });
       }
       case "stood": this.cast = { is: "stands", t, tall: this.cast.tall || a.tall * grown(this.moults - 1), knocks: [], from: 0, onto: 0, over: Number.NEGATIVE_INFINITY, beasts: this.card === "drag" && has(DRAGGED) }; return;
@@ -652,7 +660,7 @@ export class Company {
     }
     const quiet = blow.mark === "none";
     // She bends to what is lower than her arm: the blow goes into it and not over its back.
-    const tip = a.kind === "hero" && v !== undefined && blow.step > 0 && blow.leap < 0.2 ? (claw?.up ?? TIPS[this.picture(a, blow.poses[1])]) : undefined;
+    const tip = a.kind === "hero" && v !== undefined && blow.step > 0 && blow.leap < 0.2 ? (claw?.up ?? TIPS[this.picture(a, blow.poses[1]).replace("-short", "")]) : undefined;
     const reach = tip === undefined ? 0 : tip * this.size(a), dip = tip === undefined ? 0 : clamp((reach - v!.tall * (0.72 + (v!.beast?.hangs ?? 0))) / a.tall, 0, 0.4);
     const high = tip === undefined ? 0 : reach * (1 - 0.35 * dip) - 0.62 * a.tall * Math.sin(0.9 * dip);
     const doing: Extract<Doing, { is: "blow" }> = { is: "blow", t, blow, step: { to: far * a.face, stride: quiet || blow.leap > 0.2 ? 0 : clamp((blow.wind + blow.wait - 60) / 260) * STRIDE, up: blow.onto === true && v !== undefined ? v.tall * BACK : 0 }, hits: [], quiet, from, dip, high, at: to, on: null };
@@ -668,6 +676,7 @@ export class Company {
     }
     if (blow.flies !== undefined && v !== undefined) {
       const land = t + lead(blow), goes = land - blow.go;
+      if (blow.flies === "limb" && a.kind === "hero" && !(t >= this.lost.from && t < this.lost.to)) this.lost = { from: goes, to: Number.POSITIVE_INFINITY };
       const from = blow.from ?? [blow.flies === "spray" ? -0.2 : 0.6, 0.62], y0 = a.y - a.tall * from[1], y1 = v.y - v.tall * blow.at;
       const x0 = a.x + a.face * this.front(a, this.picture(a, blow.poses[1])) * from[0];
       if (blow.flies !== "cast") this.burst({ kind: blow.flies, t: goes, x: x0, y: y0, dir: a.face, force: blow.force, size: a.tall, floor: a.y, to: { x: this.target(v, t).x - a.face * this.target(v, t).front * 0.3, y: y1, ms: blow.go } });
@@ -796,13 +805,17 @@ export class Company {
 
   // ---- how it looks -------------------------------------------------------------------------------------------------
 
+  /** A picture of her, without the arm while that is lost. */
+  private armless(pic: string): string { return this.short && has(`${pic}-short`) ? `${pic}-short` : pic; }
   /** The picture of a pose: its own, else the nearest there is, else how it rests. */
   private picture(a: Actor, pose: string): string {
     // Named whole: that one, whatever she stands in.
-    if (pose.startsWith("hero/")) return has(pose) ? pose : this.soft ? "hero/soft" : "hero/idle";
+    if (pose.startsWith("hero/")) return this.armless(has(pose) ? pose : this.soft ? "hero/soft" : "hero/idle");
     if (a.kind === "hero") {
       if (this.soft) return [`hero/soft-${pose}`, ...(FLINCHES.has(pose) ? ["hero/soft-hurt", "hero/soft-slip"] : []), "hero/soft"].find(has) ?? "hero/idle";
-      return has(`hero/${pose}`) ? `hero/${pose}` : "hero/idle";
+      // Without the small claw she strikes with the great one.
+      const by = this.short && pose === "jab" ? (a.doing?.is === "blow" && a.doing.blow.flies !== undefined ? "idle" : "crush") : pose;
+      return this.armless(has(`hero/${by}`) ? `hero/${by}` : "hero/idle");
     }
     if (a.shut && !a.fallen && has("cast/stand")) return "cast/stand";
     if (pose.startsWith("foe/")) return pose;
@@ -1073,11 +1086,6 @@ export class Company {
       const k = u / m.splits, down = ease.both(clamp(k / 0.45));
       return { pose: "hero/idle", s: add(mix(d.from.s, { sy: 0.88, sx: 1.06, lean: 0.1, bend: 0.16 }, down), { shake: k < 0.5 ? 0 : 0.012 }), gx: d.from.gx * (1 - down) + there * down, gy: 0, smear: 0 };
     }
-    if (BOOK && u < m.round) {
-      // One tug, and she is out of the back of it, in line.
-      const k = part(u, m.splits, m.out), on = part(u, m.out, m.round), pull = Math.sin(Math.min(1, k * 1.15) * Math.PI);
-      return { pose: "soft", s: shape({ lean: 0.1 - 0.2 * pull - 0.12 * (1 - on), sy: 0.94 + 0.03 * on, shake: 0.004 + 0.006 * pull }), gx: there + (out - there) * (0.45 * ease.out(k) + 0.55 * ease.both(on)), gy: 0, smear: 0 };
-    }
     if (u < m.out && has("hero/out")) {
       // One great tug, and it lets go of her.
       const k = part(u, m.splits, m.out), pull = Math.sin(Math.min(1, k * 1.15) * Math.PI);
@@ -1106,6 +1114,7 @@ export class Company {
       this.due = this.due.filter((x) => x.t > t);
       for (const x of now) { const a = this.actors.get(x.who); if (a !== undefined && !a.fallen && !a.gone) this.shows(a, x.t); }
     }
+    this.short = t >= this.lost.from && t < this.lost.to;
     const looks: Look[] = [];
     const hero = this.actors.get(HERO);
     const seq = this.order.map((id) => this.actors.get(id)).filter((a): a is Actor => a !== undefined && !a.gone);
@@ -1164,7 +1173,7 @@ export class Company {
       y += off * 0.3;
     }
     // Bare, she is a drawing already, and a picture of her own.
-    const hers = a.kind === "hero" && !pic.startsWith("hero/soft"), sheds = a.doing?.is === "moult" && t < a.doing.t + a.doing.m.splits, has = sheds ? this.kept : this.colour(t);
+    const hers = a.kind === "hero" && !pic.startsWith("hero/soft") && !BOTH.has(pic), sheds = a.doing?.is === "moult" && t < a.doing.t + a.doing.m.splits, has = sheds ? this.kept : this.colour(t);
     const lands = a.fallen && a.doing?.is === "fall" ? a.doing.t + a.beast!.falls.ms * a.beast!.falls.lands + 140 : Number.POSITIVE_INFINITY;
     return { done: hers ? has : 1, drawn: hers ? (sheds ? has : Math.min(has, this.colour(t - LINES_MS))) : 1, scraped: !BOOK ? 0 : part(t, lands, lands + SCRAPES_MS[0]) + part(t, lands + SCRAPES_MS[1], lands + SCRAPES_MS[2]), lag: [x, y], cracked: a.cracked, numb: a.numb, leaking: a.leaking, dice: a.seed % 97 };
   }
@@ -1190,7 +1199,7 @@ export class Company {
     const lag = this.still ? 0 : -0.55 * (this.sway(a, t - 150) - this.sway(a, t - 480)) + 0.006 * Math.sin(t / 700) + (this.soft ? 0.01 * Math.sin(t / 460) : 0);
     const her: Look = { ...one, swing: clamp(lag, -0.14, 0.14), worn: this.soft ? 0 : 1 - clamp(this.full) };
     if (BOOK) {
-      const u = t - this.fell.t, hard = "hero/idle";
+      const u = t - this.fell.t, hard = this.armless("hero/idle");
       if (u < 0 || u >= FALLS_MS || this.still || a.doing?.is === "moult") return [her];
       // The paint that was on her comes down in its pieces, and is dust before it is on the ground.
       const s = { ...her.s, y: her.s.y - 0.00000125 * u * u, x: her.s.x - 0.00012 * u };
@@ -1242,15 +1251,15 @@ export class Company {
     if (c.is === "none" || t < c.t || t >= (c.taken ?? Number.POSITIVE_INFINITY) || !has("cast/stand")) return null;
     const s = shape();
     const m = a.doing?.is === "moult" ? a.doing : null;
-    if (m !== null && t < m.t + m.m.splits) return null;
+    // Till she lets go of it, it and she are one picture.
+    if (m !== null && t < m.t + m.m.round) return null;
     const stands = this.standsAt(a), lies = CAST_AT.lies * a.tall;
     let x = stands, y = 6, smear = 0;
     if (c.is === "lies") {
       // It stays on its feet, finished to the last line: she turns it about and puts it behind her as she steps round it.
       const goes = m === null ? 1 : part(t, m.t + m.m.round, c.over), split = this.splitAt(a);
       add(s, { rot: -0.09, y: 0.03 }, Math.sin(Math.PI * goes));
-      if (m !== null) add(s, { sx: 1.03, sy: 0.98 }, settle(part(t, m.t + m.m.splits, m.t + m.m.out), 2));
-      return { who: CAST, pic: this.turned(s, part(goes, 0.15, 0.6)), x: a.x + split + (lies - split) * ease.both(goes), y: a.y - 8, tall: c.tall, face: 1, s, flash: 0, dark: 0, smear: 0, swing: 0, shade: 1 };
+      return { who: CAST, pic: "cast/stand", x: a.x + split + (lies - split) * ease.both(goes), y: a.y - 8, tall: c.tall, face: 1, s, flash: 0, dark: 0, smear: 0, swing: 0, shade: 1 };
     }
     if (c.is === "stands" && c.from === 0) {
       const k = part(t, c.t, c.t + 300);
