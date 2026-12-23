@@ -56,9 +56,11 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
     // stands beside the energy on the desk (the energy after this card, what carries, the plays) and the window.
     return (
       <div data-region="left-column" style={at(layout.leftColumn, { display: "flex", flexDirection: "column-reverse", alignItems: "stretch", gap: 4, zIndex: 2 })}>
-        <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "relative", flex: "none", width: 56, height: 56, margin: "-4px 0 -4px -2px" }}>
-          <EnergyBurst size={60} value={pv.energy} per={per} store={store} />
-        </span>
+        {enc.playsFree !== true && (
+          <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "relative", flex: "none", width: 56, height: 56, margin: "-4px 0 -4px -2px" }}>
+            <EnergyBurst size={60} value={pv.energy} per={per} store={store} />
+          </span>
+        )}
         <Piles m={props.m} reduced={props.reduced} />
         {next !== null && (
           <Aside tip={{ page: "t:energy", title: `Energy ${next} after this card`, line: "" }} u={u} reduced={props.reduced} dashed attrs={{ "data-preview": "true", "data-energy-after": next }}>
@@ -82,7 +84,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   return (
     <div data-region="left-column" className="enc-panel" style={at(layout.leftColumn, { display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 6 * u })}>
       <div style={{ display: "flex", alignItems: "center", gap: 6 * u, flex: "none" }}>
-        {skin.parts.energy === "burst" ? (
+        {enc.playsFree === true ? null : skin.parts.energy === "burst" ? (
           <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "relative", flex: "none", width: burst + 6, height: burst + 6, margin: "-8px 0 -8px -8px" }}>
             <EnergyBurst size={burst} value={pv.energy} per={per} store={store} />
           </span>

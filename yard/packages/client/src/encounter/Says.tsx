@@ -108,6 +108,21 @@ export function SaysShort(props: { readonly m: EncounterModel; readonly reduced:
   );
 }
 
+/** How many cards are out of the deck for good if the turn ends with this pitch (a deal's own rule). */
+export const goneNow = (m: EncounterModel): number => (m.live ? (m.enc.goneAtEnd ?? []) : []).filter((uid) => m.hand.some((h) => h.uid === uid && !h.staged)).length;
+
+/** That count over END TURN, where the pitch is made up; nothing when nothing would go. */
+export function GoneNow(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
+  const n = goneNow(props.m);
+  const tip = useTip({ page: "t:deals", title: `The hatchet takes ${n}`, line: "Every card you'd throw away as your turn ends is out of your deck for good. Play it, spend it or keep it in your pocket." }, { reduced: props.reduced });
+  if (n === 0) return null;
+  return (
+    <span {...tip} data-region="gone-now" data-gone={n} role="note" className="enc-says-short" style={{ fontSize: Math.max(13, 17 * props.m.layout.u), ...(props.m.layout.phone === true ? { flexBasis: "auto", padding: "3px 8px", background: "var(--panel)" } : {}) }}>
+      The hatchet takes {n}
+    </span>
+  );
+}
+
 /** What one way of ending the case pays, as symbols. */
 function Pay(props: { readonly pay: PayingView; readonly size: number }) {
   const { pay, size } = props;
@@ -117,7 +132,12 @@ function Pay(props: { readonly pay: PayingView; readonly size: number }) {
       {pay.owes !== undefined && <span className="pay-owes">{pay.goldRange === undefined && pay.gold === 0 ? "" : "and "}a favor</span>}
       {pay.relic && <Fact sym="relic" size={size} focusable={false} tip={{ title: "A relic", line: "Yours as the case closes." }} />}
       {pay.card && <Fact sym="gift" size={size} {...(pay.picks === undefined ? {} : { n: pay.picks })} focusable={false} tip={{ title: pay.picks === undefined ? "A card" : `${pay.picks} cards`, line: `Pick ${pay.picks ?? "a card"}${pay.picks === undefined ? " for your deck" : " of the cards offered"} when the case closes.` }} />}
-      {pay.goldRange === undefined && pay.gold === 0 && !pay.card && !pay.relic && pay.owes === undefined && <span className="pay-owes">nothing</span>}
+      {pay.gives?.map((g, i) => (
+        <span key={g} className="pay-owes">
+          {i === 0 && pay.goldRange === undefined && pay.gold === 0 && !pay.card && !pay.relic && pay.owes === undefined ? g : `and ${g}`}
+        </span>
+      ))}
+      {pay.goldRange === undefined && pay.gold === 0 && !pay.card && !pay.relic && pay.owes === undefined && pay.gives === undefined && <span className="pay-owes">nothing</span>}
     </>
   );
 }

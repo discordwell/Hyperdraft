@@ -16,7 +16,7 @@ const SIGNED = stepKey("which_of_us_signed_it");
 const PLAYS = 3;
 const AFTER = 2;
 const THROWN = 8;
-const THROWN_ON_HARD = 13;
+const THROWN_ON_HARD = 18;
 const rule = (thrown: number): CaseRules => ({ says: { line: `He plays your next three cards at you. Hits land on you, Block is his, and anything else he throws: ${thrown}.`, short: `Next three: hits, his Block, or ${thrown}` } });
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
