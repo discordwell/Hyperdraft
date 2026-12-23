@@ -258,8 +258,7 @@ export function placesOf(hall: Hall, board: Clankers, zone: (who: Who) => readon
   fight?.spots.forEach((spot, id) => out.set(id, spot));
   for (const who of ['you', 'foe'] as const) {
     const home = at[who], rest = zone(who).filter((id) => !out.has(id)), fights = fight && rest.length < home.size;
-    const stay = !fights || rest.every((id) => clear(board, id, home.get(id)!, fight.spots));
-    const goes = stay ? home : nearest(rest, ranks(hall, who, rest.length, fight.aside), home);
+    const goes = fights ? (asideOf(hall, board, who, rest, home, fight) ?? nearest(rest, ranks(hall, who, rest.length, fight.aside), home)) : home;
     for (const id of rest) out.set(id, goes.get(id)!);
   }
   return seen(hall, board, out);
@@ -297,6 +296,20 @@ export function homeward(hall: Hall, from: ReadonlyMap<string, Spot>, to: Readon
   const then = apart(struck_.length) * struck_.length;
   stopped.forEach((id, i) => out.set(id, { wait: then + apart(stopped.length) * 0.6 * i, ms: walks(id) }));
   for (const id of to.keys()) if (from.has(id) && !fought.has(id)) out.set(id, { wait: then + 60 * quick, ms: walks(id) });
+  return out;
+}
+
+/** Beside a fight whoever is not in its way stays where he is, and the others go to the nearest place that is free. Null: there is not room enough for that. */
+function asideOf(hall: Hall, board: Clankers, who: Who, rest: readonly string[], home: ReadonlyMap<string, Spot>, fight: Fight): Map<string, Spot> | null {
+  const out = new Map<string, Spot>(rest.filter((id) => clear(board, id, home.get(id)!, fight.spots)).map((id) => [id, home.get(id)!]));
+  if (out.size === rest.length) return out;
+  const free = [0, 1, 2, 3].flatMap((more) => ranks(hall, who, rest.length + more, fight.aside)), goes = rest.filter((id) => !out.has(id));
+  for (const id of goes) {
+    const { x, y } = home.get(id)!, there = free.filter((spot) => clear(board, id, spot, new Map([...fight.spots, ...out]))).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+    if (!there) return null;
+    out.set(id, there);
+  }
+  nearest(goes, goes.map((id) => out.get(id)!), home).forEach((spot, id) => out.set(id, spot)); // nobody goes where another would have been sooner
   return out;
 }
 
@@ -387,9 +400,9 @@ export function meets(hall: Hall, board: Clankers, places: ReadonlyMap<string, S
     const near = x - way * its * more * 0.42, least = grown * more > 1.1 ? near : way > 0 ? Math.max(near, from.x + (hall.phone ? 9 : 26)) : Math.min(near, from.x - (hall.phone ? 9 : 26));
     out.set(source, shoots ? { x: from.x, y: from.y, grown } : { x: least, y: to.y, grown });
   } else if (shoots) {
-    // Out of the crowd it comes forward from its own place, up to the line at the most: two guns one after the other do not stand before each other.
+    // Out of the crowd it comes forward from its own place, up to the line at the most: two guns one after the other do not stand before each other, and nobody runs down the hall to shoot.
     const line = hall.mid - way * (wide / 2 + (hall.phone ? 14 : 50)), ahead = from.x + way * (hall.phone ? 34 : 120), low = hall.bench - (hall.phone ? 24 : 44), x = way > 0 ? Math.max(from.x, Math.min(line, ahead)) : Math.min(from.x, Math.max(line, ahead));
-    out.set(source, grown > 1.12 ? { x: Math.max(wide / 2, Math.min(hall.w - wide / 2, x)), y: from.y + (low - from.y) * 0.8, grown } : { x: from.x, y: from.y, grown });
+    out.set(source, grown > 1.12 ? { x: Math.max(wide / 2, Math.min(hall.w - wide / 2, x)), y: from.y + Math.max(0, Math.min(hall.phone ? 24 : 90, (low - from.y) * 0.8)), grown } : { x: from.x, y: from.y, grown });
   } else {
     const core = cores[target === board.you.core ? 'you' : 'foe'];
     out.set(source, { x: core.x - way * ((hall.phone ? 20 : 46) + wide * 0.32), y: core.y + high * 0.12, grown });

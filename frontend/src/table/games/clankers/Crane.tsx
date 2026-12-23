@@ -369,14 +369,14 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
         </div>
       )}
       {card && sheet && (
-        <div ref={hung_} className="clk-load">
+        <div ref={hung_} className="clk-load" data-theirs={load!.theirs ? '' : undefined}>
           <div className="clk-bill" ref={bill} key={load!.id} data-read={read ? '' : undefined} style={{ width: wide * s, marginLeft: (-wide * s) / 2, marginTop: (-tall * s) / 2, scale: read ? String(DONE) : undefined }}>
             <Cutout card={card} /><Bill card={card} id={load!.id} board={table.coming?.board ?? board} />
           </div>
         </div>
       )}
       {card && !sheet && (
-        <div ref={hung_} className="clk-load" data-over={goal && !load?.runs ? '' : undefined}>
+        <div ref={hung_} className="clk-load" data-theirs={load?.theirs ? '' : undefined} data-over={goal && !load?.runs ? '' : undefined}>
           <div style={{ width: wide * s, height: high * s, marginLeft: (-wide * s) / 2, marginTop: (-high * s) / 2 }}>
             {(isPart(card) || cut) && (
               <svg className="clk-sling" viewBox="-50 0 100 100" preserveAspectRatio="none" style={{ width: wide * 0.6 * s, height: sling * s, bottom: '56%' }}>

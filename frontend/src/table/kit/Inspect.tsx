@@ -8,7 +8,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { usePlay } from '../here';
-import { aboutOf } from '../module';
+import { aboutOf, saysOf } from '../module';
 import { refusalOf, thing } from './acting';
 import { CloseSign } from './icons';
 import { awayBy, still } from './motion';
@@ -22,8 +22,8 @@ const WIDER = 1.3; // so much wider than the card its words may be
 const READABLE = 190; // px: a card with its words printed on it can be read from this width on
 
 const drawn = (at: HTMLElement) => !!at.querySelector('img, canvas, svg');
-/** A place or a sign on the board that has words but no picture of its own (a couch, a score) is a thing on the table, not one of a row. */
-const sign = (at: HTMLElement) => at.dataset.look !== undefined && !!at.closest('.t-board') && !at.closest('.t-choice, .t-sheet') && !drawn(at);
+/** A place on the board (a shadow on the wall), or a sign with words but no picture of its own (a score), is a thing on the table, not one of a row. */
+const sign = (at: HTMLElement) => at.dataset.look !== undefined && !!at.closest('.t-board') && !at.closest('.t-choice, .t-sheet') && (at.matches('.t-place') || !drawn(at));
 export const wayOf = (at: HTMLElement | null | undefined): Way => (at?.matches('.t-hand-card') ? 'hand' : at && !sign(at) && (at.dataset.look !== undefined || at.closest('.t-choice, .t-sheet')) ? 'row' : 'table');
 
 /** What of a card is told in words: whatever its face does not say itself. Nothing at all: null. */
@@ -86,11 +86,6 @@ function fitted(it: HTMLElement, up: boolean, height: number, width: number) {
 }
 
 export function Inspect() {
-  const { game } = usePlay();
-  return game.says ? <Reads /> : <OldSheet />;
-}
-
-function Reads() {
   const { looking, hold, game, board, card: find, look, el, pointer, table, readAt, notes } = usePlay();
   const box = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<string[]>([]);
@@ -103,9 +98,9 @@ function Reads() {
   const up = useMemo(() => {
     const r = at?.getBoundingClientRect();
     if (!at || !r?.width || way === 'hand') return true;
-    if (at.dataset.small === 'no' || sign(at)) return false;
+    if (at.dataset.small === 'no' || (sign(at) && !drawn(at))) return false;
     // One whose words are printed on it would be too small to read at that size: there they are told beside it.
-    return (small(r) && !(way === 'table' && card && game.says!(card, 'hand').includes('text'))) || at.dataset.small !== undefined || (at.dataset.look !== undefined && !drawn(at)) || (way === 'row' && (pinned || (r.width < READABLE && !!card && game.says!(card, 'row').includes('text'))));
+    return (small(r) && !(way === 'table' && card && saysOf(game, card, 'hand').includes('text'))) || at.dataset.small !== undefined || (at.dataset.look !== undefined && !drawn(at)) || (way === 'row' && (pinned || (r.width < READABLE && !!card && saysOf(game, card, 'row').includes('text'))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, way, pinned]);
   useEffect(() => setAsked([]), [id]);
@@ -114,7 +109,7 @@ function Reads() {
   const own = game.terms ?? {}, spoken = game.spoken ?? own; // what the card has, and what its text speaks of
   const told = useMemo((): Told | null => {
     if (!about || !card || id === null) return null;
-    const said = (up ? undefined : at?.dataset.says?.split(' ')) ?? game.says!(card, up ? 'hand' : way), text = [said.includes('text') ? null : about.text, about.now].filter(Boolean).join('\n') || undefined;
+    const said = (up ? undefined : at?.dataset.says?.split(' ')) ?? saysOf(game, card, up ? 'hand' : way), text = [said.includes('text') ? null : about.text, about.now].filter(Boolean).join('\n') || undefined;
     const has = (about.terms ?? []).filter((t) => t in own), used = termsIn([about.text, about.now].join('\n'), spoken);
     const first = [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t))); // one that stands in the text can be touched there
     const say = pinned ? (term: string) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined;
@@ -147,7 +142,7 @@ function Reads() {
       fitted(it, up, room.height, room.width);
       const own = { width: it.offsetWidth, height: it.offsetHeight };
       const to = way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one') ?? [], at), room)
-        : besideOf(was, own, boxes(page?.querySelectorAll('.t-board [data-thing]:not(.t-hand-card)') ?? [], at), room, touch ? pointer.current : undefined);
+        : besideOf(was, own, boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks])') ?? [], at), room, touch ? pointer.current : undefined);
       Object.assign(it.style, { left: `${to.left}px`, top: `${to.top}px` });
       it.dataset.side = to.side;
       return null;
@@ -211,83 +206,6 @@ function Reads() {
           {!hasWords(told) && close}
         </div>
       )}
-    </>
-  );
-}
-
-function OldSheet() {
-  const { looking, hold, game, board, card: find, look, el, pointer, table } = usePlay();
-  const box = useRef<HTMLDivElement>(null);
-  const [asked, setAsked] = useState<string[]>([]);
-  const id = hold ? null : looking?.id ?? null;
-  const pinned = !!looking?.pinned;
-  // One the log names may be gone from the board: as it was last seen.
-  const card = id === null ? undefined : find(id) ?? [...table.steps].reverse().find((s) => id in s.board.cards)?.board.cards[id];
-  const beside = looking?.at;
-  useEffect(() => setAsked([]), [id]);
-
-  // Beside the card, on the side with room, wholly inside the window.
-  useLayoutEffect(() => {
-    const own = box.current;
-    if (!own || id === null) return;
-    const what = beside ?? el(thing(id));
-    const at = what?.getBoundingClientRect();
-    const { offsetWidth: w, offsetHeight: h } = own;
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    if (W < 700 || !at) {
-      own.style.left = `${Math.max(8, (W - w) / 2)}px`;
-      own.style.top = `${Math.max(8, (H - h) / 2)}px`;
-      return;
-    }
-    if (what?.closest('[data-hand], .t-choice')) { // over the hand, not over the cards beside it
-      own.style.left = `${Math.min(Math.max(8, at.left + at.width / 2 - w / 2), W - w - 8)}px`;
-      own.style.top = `${Math.max(48, at.top - h - 12)}px`;
-      return;
-    }
-    const right = at.right + 14 + w <= W - 8;
-    const left = right ? at.right + 14 : Math.max(8, at.left - 14 - w);
-    own.style.left = `${left}px`;
-    own.style.top = `${Math.min(Math.max(48, at.top + at.height / 2 - h / 2), Math.max(8, H - h - 8))}px`;
-  }, [id, pinned, beside, el, card, asked]);
-
-  if (id === null || !card) return null;
-  const about = aboutOf(game, card, id, board);
-  const refused = table.yours && !table.lookingBack ? refusalOf(table.moves, id) : null;
-  const own = game.terms ?? {}; // what the card has
-  const spoken = game.spoken ?? own; // what its text speaks of
-  const has = (about.terms ?? []).filter((t) => t in own);
-  const first = [...new Set([...has, ...termsIn(about.text ?? '', spoken)])];
-  const meaning = (term: string) => (has.includes(term) ? own[term] : spoken[term]);
-  const explained = [...first, ...asked.filter((t) => !first.includes(t))];
-  const say = (term: string) => setAsked((was) => (was.includes(term) ? was : [...was, term]));
-  const wiki = game.wiki ? `/draft/${game.id}/wiki` : null;
-  const { Face } = game;
-  return (
-    <>
-      {pinned && <div className="t-shade t-inspect-shade" onPointerDown={() => look(null)} data-clear={pointer.current.touch ? undefined : ''} />}
-      <div ref={box} className="t-inspect" data-pinned={pinned ? '' : undefined} role={pinned ? 'dialog' : 'tooltip'} aria-label={card.name}>
-        <div className="t-inspect-face"><Face id={id} card={card} size="large" /></div>
-        <div className="t-inspect-words">
-          <strong className="t-inspect-name">{card.name}</strong>
-          {about.line && <span className="t-inspect-line">{about.line}</span>}
-          {refused && <p className="t-inspect-why">{refused}</p>}
-          {about.text && <p><Words text={about.text} terms={spoken} draw={game.signs} onTerm={pinned ? say : undefined} /></p>}
-          {explained.length > 0 && (
-            <dl>
-              {explained.map((t) => (
-                <div key={t}>
-                  <dt>{wiki && pinned ? <Link to={`${wiki}#glossary-${slug(t)}`} target="_blank">{t}</Link> : t}</dt>
-                  <dd><Words text={meaning(t)} terms={without(spoken, t)} draw={game.signs} onTerm={pinned ? say : undefined} /></dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          {about.flavour && <p className="t-inspect-flavour">{about.flavour}</p>}
-          {pinned && wiki && <Link className="t-inspect-wiki" to={about.wiki ? `${wiki}#${about.wiki}` : wiki} target="_blank">Wiki</Link>}
-        </div>
-        {pinned && <button type="button" className="t-icon t-close" aria-label="Close" onClick={() => look(null)}><CloseSign /></button>}
-      </div>
     </>
   );
 }

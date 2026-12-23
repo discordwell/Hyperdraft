@@ -14,6 +14,7 @@ import type { KinBoard } from './types';
 import { modeName } from './Ways';
 import { TERMS, about, tell } from './words';
 import './kindling.css';
+import './read.css';
 import './lesson.css';
 
 export default defineGame<KinBoard>({
@@ -44,6 +45,8 @@ export default defineGame<KinBoard>({
   yourMove: (board) => (board.turn_of !== 'foe' ? 'Your turn' : !board.attack_may_come ? 'Their turn ends' : isNarrow() ? 'Their turn' : 'Their turn. They have not attacked yet'),
   whose: (board) => board.turn_of ?? (board.whose === 'over' ? null : board.whose),
   banner: (board) => (board.turn_of === 'foe' ? null : 'Your turn'),
+  says: (_, where) => (where === 'hand' ? ['name'] : []),
+  plain: ['feed', 'grow'], // what the first page is about
   about,
   beat,
   lands: () => 0, // 'hurt' begins with the contact: what draws back before it is the 'blow' (Fx.tsx)

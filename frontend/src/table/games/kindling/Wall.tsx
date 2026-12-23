@@ -134,7 +134,7 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
     <i ref={own} hidden />
     <Place name={who === 'you' ? `form_${b.form}` : undefined} theirs={who === 'foe' ? `form_${b.form}` : undefined} exact className="kin-form" data-who={who} style={style}
       label={`${b.name}${full ? '' : `, missing ${short.join(' and ')}`}`} data-full={full ? '' : undefined} data-open={open ? '' : undefined} data-grows={grows ? '' : undefined}
-      data-look={b.form} onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint(id)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint(null)}>
+      data-look={b.form} data-small="" onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint(id)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint(null)}>
       {/* As with every creature here, the first click shows what comes of it and the second does it. */}
       {move && !move.why_not ? <MoveButton move={move} twice="card" className="kin-step-in">{inside}</MoveButton> : inside}
     </Place>

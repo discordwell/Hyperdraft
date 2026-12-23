@@ -89,6 +89,24 @@ function asks(board: Clankers, yours: boolean): string | null {
   return null;
 }
 
+/** Ms for which an order stays on the sign once its card has come. */
+const LASTS = 3000;
+/** What they have built or welded stays to be read while the hall goes on, until the sign is wanted for something else (`gives`): reading it costs nobody time. */
+function useLasting<T extends { id: string }>(order: T | null, gives: boolean): T | null {
+  const last = useRef<T | null>(null), [, over] = useState(0), id = order?.id;
+  if (order) last.current = order;
+  else if (gives) last.current = null;
+  useEffect(() => {
+    if (id || !last.current) return;
+    const timer = setTimeout(() => {
+      last.current = null;
+      over((n) => n + 1);
+    }, LASTS);
+    return () => clearTimeout(timer);
+  }, [id]);
+  return last.current;
+}
+
 export function Board({ board: now, table }: BoardProps<Clankers>) {
   const play = usePlay<Clankers>();
   const { board, struck, there } = useStanding(now, table);
@@ -184,7 +202,8 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   // The sign has the face of whose turn it is: glad of a hit on the other's workshop, and not of one on its own.
   const eyes = table.over ? (table.over.won ? '^' : 'x') : there && struck?.beat.through ? (struck.beat.side === board.active ? 'x' : '^') : board.active === 'you' ? 'o' : 'O';
   const words = happening ? null : asks(board, table.yours), load = useLoad(board);
-  const comes_ = load?.theirs && !load.runs && table.shows?.id === load.id ? table.coming?.board ?? board : null, order = comes_ && { id: load!.id, card: comes_.cards[load!.id] ?? board.cards[load!.id], board: comes_ };
+  const comes_ = load?.theirs && !load.runs && table.shows?.id === load.id ? table.coming?.board ?? board : null, card = comes_ && (comes_.cards[load!.id] ?? board.cards[load!.id]);
+  const order = useLasting(comes_ && card ? { id: load!.id, card, board: comes_ } : null, !!words || !!load || !!hold || !!board.attack || !!table.over || table.lookingBack || !!struck?.blow);
   const half = (who: Who) => (
     <>
       <div className="clk-half" data-side={who} data-rests={(table.over && !table.lookingBack ? isDead(table.over, who) : board.phase !== 'mulligan' && board.active !== who) ? '' : undefined}
@@ -213,7 +232,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <TheirStore board={board} hall={hall} />
       <Clock board={board} hall={hall} />
       <Smash board={board} hall={hall} places={places} cores={cores} struck={struck} met={met} />
-      <Plate hall={hall} words={words} eyes={eyes} shop={shops[board.active]} order={order?.card ? order : null} />
+      <Plate hall={hall} words={words} eyes={eyes} shop={shops[order ? 'foe' : board.active]} order={order} />
       <Crane board={board} hall={hall} places={places} homes={homes} aside={!!words || !!order} load={load} />
       <Bench board={board} hall={hall} />
     </div>

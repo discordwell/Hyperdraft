@@ -5,10 +5,12 @@ import { Face } from './Face';
 import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
 import { Story } from './Story';
 import { Curtained } from './Suspects';
-import { TERMS, aboutCard, beat, cause, tell } from './words';
+import { beat, goesOn, lands, leaves } from './sent';
+import { TERMS, aboutCard, cause, tell } from './words';
 import type { Scp } from './types';
 import lesson from './lesson.json';
 import './scp.css';
+import './read.css';
 import './lesson.css';
 
 const Credit = () => (
@@ -36,6 +38,8 @@ export default defineGame<Scp>({
   Picture: DoorPicture,
   DeckFace: DeckPicture,
   terms: TERMS,
+  says: (card, where) => (where === 'hand' ? ['name'] : where === 'table' && card.hidden && card.laid ? ['line', 'text'] : []), // at a desk the curtain itself says what it could be
+  plain: ['heat', 'lie', 'burn', 'burns', 'laid', 'locked up', 'lock it up', 'closed', 'wrecked', 'office'], // what the two pages are about, and what the house shows
   about: aboutCard,
   reminder: 'Heat makes a lie burn more',
   calmDeck: true,
@@ -46,6 +50,9 @@ export default defineGame<Scp>({
   lesson,
   tell,
   beat,
+  lands,
+  goesOn,
+  leaves,
   cause,
   ends: () => 1750, // until the crew is off with the box, or the water has closed over them (`data-won`)
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
