@@ -28,6 +28,11 @@ const hard = {
   pilots: { part: 'deck', name: 'The Pilot Service', about: 'Chasers astern, Torpedo Boats far out. Nobody here comes before your guns by himself.', foes: [[0, 'pilot', -5, 1, 1], [0, 'pilot', -5, -1, 2], [0, 'torpedoer', 0, 6, 1], [1, 'torpedoer', 0, -6, 1], [3, 'gunbarge', 5, 0, 2]] },
   relief: { part: 'magazine', name: 'The Relief Shift', about: 'Somebody new comes at the end of every turn, and is ready to fire.', foes: [[0, 'fireboat', 0, 4, 1], [1, 'toll', 0, -4, 0], [2, 'pilot', -5, 1, 0], [3, 'fireboat', 0, -4, 0], [4, 'fireboat', 1, 4, 0], [5, 'toll', 0, -4, 0]] },
 }
+/** The end of the Harbor. The Harbormaster is right and nobody is wicked: where she lies it is warm, and she is leaving. Whoever breaks the chain is through. */
+const last = {
+  harbor: { name: 'The Harbormaster', about: 'The chain is across the mouth: a side of 10 breaks it, and she is through. Tugs put lines on her, and then the wheel does not answer.', foes: [[0, 'chain', 5, 0, 5], [0, 'tug', 0, -4, 1], [0, 'toll', 1, 4, 1], [1, 'fireboat', 0, 4, 1], [2, 'fireboat', 0, -4, 1], [3, 'tug', 1, 4, 1], [3, 'toll', 0, -4, 0], [5, 'fireboat', 0, 4, 1], [6, 'tug', -1, -4, 1], [7, 'toll', 0, 4, 0], [7, 'pilot', -5, 1, 1]] },
+}
+export const LAST = Object.keys(last).map((id) => `road.last.${id}`)
 export const HARD = Object.entries(hard).map(([id, { part }]) => ({ id: `road.hard.${id}`, part }))
-export const FIGHTS = [...Object.entries(plain), ...Object.entries(hard).map(([id, { part, ...f }]) => [`hard.${id}`, f])].map(([id, f]) => ({ id: `road.${id}`, ...f }))
+export const FIGHTS = [...Object.entries(plain), ...Object.entries(hard).map(([id, { part, ...f }]) => [`hard.${id}`, f]), ...Object.entries(last).map(([id, f]) => [`last.${id}`, f])].map(([id, f]) => ({ id: `road.${id}`, ...f }))
 export const FIRST = ['one', 'few', 'pair'], TRADES = [['row', 'ends', 'laden'], ['night', 'stern', 'round'], ['both', 'tolls', 'pull']]

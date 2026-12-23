@@ -1,7 +1,7 @@
 // Full Side on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md. Squares only.
 import { WORDS } from './words.mjs'
-import { CARDS, FAR, GUNS, NEAR, OUT, ROUND, RULES, SEAT, SIZE, START, base, bodyOf, cell, cellsOf, clone, end, falls, fire, fires, free, gunCell, helmFree, hides, inLane, last, lay, listen, newFight, price, rams, ring, shoots, shots, shuffle, strength, value, wheel, zone } from './core.mjs'
-import { FIGHTS, FIRST, HARD, TRADES } from './road.mjs'
+import { CARDS, FAR, GUNS, NEAR, OUT, ROUND, RULES, SEAT, SIZE, START, base, bodyOf, cell, cellsOf, clone, end, falls, fire, fires, free, gunCell, helmFree, hides, inLane, last, line_, lay, listen, newFight, price, rams, ring, shoots, shots, shuffle, strength, value, wheel, zone } from './core.mjs'
+import { FIGHTS, FIRST, HARD, LAST, TRADES } from './road.mjs'
 
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
 // Counted 2026-12-22 with the design's players, 10 to 12 fights each. The first fight: THREE 12 of 12 in 4 turns with one swing, NEXT 8, and nobody who leaves the wheel alone.
@@ -51,7 +51,7 @@ export const ROAD = {
   lineups: FIGHTS,
   fights: { first: road(FIRST), trades: TRADES.map(road) },
   hard: HARD,
-  last: ['night'],
+  last: LAST,
   next: ['tailed', 'underWay', 'first'],
 }
 /** A harder start: one Chaser more, already astern; the wheel over, for no order; everybody's timer one less. */
@@ -187,23 +187,24 @@ function hitsIn(s, p) {
   return quiet(() => { const t = clone(s); t.hull = 99; for (let k = 0; k < 4 && !t.over; k++) { const q = t.pieces.find((o) => o.id === p.id); if (!q) return null; if (q.hits) return k; end(t) } return null })
 }
 /** At which END a foe strikes, 0 is this one; null while it waits. One that cannot shoot from where it lies goes to its place first: on a corner, where a swing has brought it, or a Chaser that is still beside her. (A player, 2026-12-22: a Fire Boat said "now" on two turns running.) */
-const strikesIn = (s, p) => (rams(p) ? hitsIn(s, p) : hides(s, p) ? null : p.wait === 0 && !shots(s).some((a) => a.p === p) ? 1 : p.wait)
+const strikesIn = (s, p) => (p.kind === 'tug' || (p.kind === 'chain' && zone(p) !== 'front') ? null : rams(p) ? hitsIn(s, p) : hides(s, p) ? null : p.wait === 0 && !shots(s).some((a) => a.p === p) ? 1 : p.wait)
 /** Who stands in a Freighter's way and holds it off, so that it does not hit. */
 const holds = (s, p) => (rams(p) && hitsIn(s, p) === null ? s.pieces.find((q) => q !== p && q.side === 'foe' && q.kind !== 'torpedo' && zone(q) === zone(p) && ring(q) < ring(p) && Math.abs(SIDE[zone(p)] ? q.f : q.l) <= 1) : null)
 /** The side of her it stands beside, if that side has a gun that would fire now and none of those faces it. */
 function bare(s, p) { const S = zone(p); return SIDE[S] && fires(s, S) && !GUNS.some((g) => s.guns[S][g]?.ready && CARDS[s.guns[S][g].card].shoots && inLane(s, S, g).includes(p)) ? SIDE[S] : null }
 export function see(s) {
   const mine = [], theirs = [], small = []
-  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, rams: rams(p), wait: strikesIn(s, p), hides: hides(s, p), quiet: p.quiet, bare: bare(s, p), held: !!holds(s, p), says: holds(s, p) ? WORDS.inWay(WORDS.kinds[holds(s, p).kind].name) : null, adds: rams(p) && zone(p) === 'back' ? WORDS.astern : null, last: last(s) === p ? (zone(p) === 'back' ? 'astern' : 'sinks') : null, get threat() { return threat(s, p) }, carries: ['fighters', 'bombers', 'spotter'].filter((k) => p[k]), due: p.due }); else (p.side === 'mine' ? mine : small).push(p.hits ? { ...b, hits: p.hits } : b) }
+  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, rams: rams(p), wait: strikesIn(s, p), hides: hides(s, p), quiet: p.quiet, bare: bare(s, p), held: !!holds(s, p), line: p.kind === 'tug' ? (line_(p) ? 'now' : 'next') : null, says: holds(s, p) ? WORDS.inWay(WORDS.kinds[holds(s, p).kind].name) : null, adds: rams(p) && zone(p) === 'back' ? WORDS.astern : null, last: last(s) === p ? (zone(p) === 'back' ? 'astern' : 'sinks') : null, get threat() { return threat(s, p) }, carries: ['fighters', 'bombers', 'spotter'].filter((k) => p[k]), due: p.due }); else (p.side === 'mine' ? mine : small).push(p.hits ? { ...b, hits: p.hits } : b) }
   const facing = cell(s, 1, 0).map((v, i) => v - cell(s, 0, 0)[i]), hers = []
   for (let l = -1; l <= 1; l++) for (let f = 3; f >= -3; f--) hers.push(cell(s, f, l))
   const orders = []
   // a card just laid says what it will count when it can fire. (A player, 2026-12-22: Hard Over, laid after a swing, read 4 and next turn 1, "I planned a turn on the 4".)
   const then = guns((S, g) => s.guns[S][g] && !s.guns[S][g].ready).length && quiet(() => end(clone(s))), counts = (S, g) => { const c = s.guns[S][g], d = !c.ready && then.guns[S][g]; return d ? value(then, d) : value(s, c) }
-  const gun = s.turn === 1 && s.pieces.find((p) => p.kind === 'gunbarge')
-  if (s.helm) orders.push({ text: `she swings to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in })
+  const gun = s.turn === 1 && s.pieces.find((p) => p.kind === 'gunbarge' || p.kind === 'chain')
+  if (s.helm && s.pieces.some(line_)) orders.push({ text: WORDS.tied, in: s.helm.in })
+  else if (s.helm) orders.push({ text: `she swings to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in })
   return {
-    ...(gun ? { note: WORDS.through(gun.wait) } : {}), // (The lead, 2026-12-22: what has to be answered two turns early is "said at the start of the fight".)
+    ...(gun ? { note: WORDS[gun.kind === 'chain' ? 'chained' : 'through'](gun.wait) } : {}), // (The lead, 2026-12-22: what has to be answered two turns early is "said at the start of the fight".)
     turn: s.turn, size: [SIZE, SIZE], crew: [s.orders, 3], hand: s.hand.map((c) => (c.free ? { ...c, as: { cost: `×${c.free}`, goes: WORDS.free } } : ['double', 'lamp'].includes(base(c.id)) && free(s, c) ? { ...c, as: { goes: WORDS.freeGun } } : price(s, c) > 1 ? { ...c, as: { cost: '2 orders' } } : c)), piles: { draw: s.deck.length, spent: s.pile.length, out: s.out.length },
     me: {
       id: 'me', kind: 'her', n: 0, at: cell(s, 0, 0), face: s.face, facing, cells: hers, hull: Math.max(0, s.hull), hullMax: s.hullMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },

@@ -154,7 +154,7 @@ test('the Winch can pull either of two foes that could come to the same space', 
 })
 
 test('the road has three fights of each trade and four hard ones, all different, and nobody loses a district in the first turn of one', () => {
-  const all = [...rules.ROAD.fights.trades.flat(), ...rules.ROAD.hard.map((h) => h.id)]; assert.equal(new Set(all).size, 13); assert.ok(rules.ROAD.hard.every((h) => rules.ROAD.parts[h.part]))
+  const all = [...rules.ROAD.fights.trades.flat(), ...rules.ROAD.hard.map((h) => h.id), ...rules.ROAD.last]; assert.equal(new Set(all).size, 14); assert.ok(rules.ROAD.hard.every((h) => rules.ROAD.parts[h.part]))
   for (const id of [...all, ...rules.ROAD.fights.first]) for (let seed = 0; seed < 12; seed++) { const s = rules.start(seed, id, 'hard', { deck: rules.DECKS.first, parts: [], lights: 12, of: 12 }); assert.equal(rules.step(s, 'end').state.hull, 12, `${id} ${seed}`) }
 })
 
@@ -212,7 +212,7 @@ test("each of the road's sixteen more cards does what it says, and the drilled o
   const shot = (f, more) => foe(1, 'toll', f, -4, 1, 0, more)
   assert.deepEqual(both('plate', (id) => { const s = end(board({ port: { 3: gun(id, { holds: 3 }), 4: 'shutter' }, foes: [shot(0), foe(2, 'toll', -1, -4, 1, 0), ...far] })); return [s.guns.L[2].holds, n(s, 3)] }), [[2, 3], [2, 5]])
   const lost = { out: ['shell', 'trap', 'grudge'], fallen: ['trap', 'grudge'] }
-  assert.deepEqual(both('putback', (id) => { const s = play(board({ hand: [id], foes: far, ...lost }), 'card:x0:all'); return [s.orders, s.hand.map((c) => c.id), s.out, play(s, `card:${s.hand[0].uid}:L0`).orders] }), [[2, ['grudge'], ['shell', 'trap'], 2], [2, ['trap', 'grudge'], ['shell'], 2]])
+  assert.deepEqual(both('putback', (id) => { const s = play(board({ hand: [id], foes: far, ...lost }), 'card:x0:all'); return [s.orders, s.hand.map((c) => c.id), s.out, play(s, `card:${s.hand[0].uid}:L0`).orders] }), [[3, ['grudge'], ['shell', 'trap'], 2], [3, ['trap', 'grudge'], ['shell'], 2]])
   assert.ok(!rules.legal(board({ hand: ['putback'], foes: far })).some((k) => k.card)) // none is out
   assert.deepEqual(both('gap', (id) => [1, 2, 3].map((g) => n(board({ port: { [g]: id }, gaps: { L0: 1 } }), g))), [[3, 1, 1], [3, 3, 1]])
   // the Line Boat that knocks it out is wrecked by a shot of 3; with the drilled one the Charges fire too, and the Chaser before gun 1 goes
@@ -237,6 +237,14 @@ test('each part on her deck gives what it says and takes what it says', () => {
   assert.deepEqual([starts(), starts('boatyard'), starts('deck')].map((s) => [s.hand.length, s.hand.filter((c) => c.own).length, end(s).hand.length]), [[5, 0, 5], [4, 0, 4], [5, 1, 5]])
   assert.deepEqual(with_('boatyard', { hand: ['bombers'], foes: far }).map((s) => rules.step(s, 'card:x0:#8').state.orders), [2, 3])
   for (const id of [...Object.keys(rules.ROAD.parts), ...rules.ROAD.ways]) assert.ok(rules.ROAD.seats[id] >= 0 && WORDS.parts[id].text, id)
+})
+test('at the chain a line holds the wheel, coming up against it makes it smaller, and whoever breaks it is through', () => {
+  const chain = (f, l, needs, wait) => foe(1, 'chain', f, l, needs, wait), tug = (wait) => foe(2, 'tug', 0, 4, 2, wait), helm = { by: 1, in: 1 }
+  assert.deepEqual([1, 0].map((wait) => { const s = end(board({ foes: [chain(5, 0, 10, 5), tug(wait)], helm })); return [s.face !== 3, !!s.helm] }), [[true, false], [false, true]])
+  const s = end(board({ foes: [chain(5, 0, 10, 0), tug(1)] })); assert.deepEqual([12 - s.hull, s.pieces[0].needs, s.pieces[0].wait], [3, 8, 2]) // every third turn
+  const side = board({ port: Object.fromEntries([1, 2, 3, 4, 5].map((k) => [k, 'shell'])), foes: [chain(0, -4, 6, 5), tug(0)], late: [{ t: 9, kind: 'toll', f: 0, l: 4, wait: 1 }] })
+  assert.deepEqual([rules.step(side, 'fire:port').state.over, rules.step({ ...side, pieces: [chain(0, -4, 5, 5), tug(0)] }, 'fire:port').state.over], [null, 'won'])
+  assert.equal(end(board({ foes: [chain(5, 0, 10, 5)] })).over, null) // alone, it does not turn away
 })
 test('a deck of every card, plain or drilled, can be played to the end, and every key it offers can be pressed', () => {
   const all = Object.keys(rules.ROAD.drilled)
