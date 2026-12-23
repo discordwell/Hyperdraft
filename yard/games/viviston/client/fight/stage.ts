@@ -455,7 +455,7 @@ export class Stage {
       // Each has the rack it was stacked in as the fight began, also one that is in a hand or gone when the page is opened: it changed its colour (asked for so, 2026-12-23).
       // In open bays they are counted alike: the third container of the fight is the third of hers, in the same cubicle.
       const all = v.cubicles ?? TURNS, begun = hers.map((_, i) => ({ id: `c${i}`, home: bayAt(all[i % all.length]!), i })), inLine = her.stacks === true ? [] : begun.toSorted((a, b) => a.home - b.home || a.i - b.i);
-      for (const { id, i } of begun) { this.berths.set(id, her.stacks === true ? `box:${i}` : hers[inLine.findIndex((q) => q.i === i)]!.id); if (all[i] !== undefined) this.first.set(id, all[i]!); this.paint(id); }
+      for (const { id, i } of begun) { this.berths.set(id, her.stacks === true ? `box:${i}` : hers[inLine.findIndex((q) => q.i === i)]!.id); /* a fight from an older build knows of no cubicles: there each stands where she has it */ if (v.cubicles?.[i] !== undefined) this.first.set(id, v.cubicles[i]!); this.paint(id); }
     }
     for (const q of mine) if (!this.paints.has(q.id)) this.paint(q.id);
     // Asked for now, so that it is here when one is torn.
@@ -2233,7 +2233,9 @@ export class Stage {
       const { key, paint } = this.boxed(q.id), lit = this.onto === q.id || this.quick(v, q.id);
       // One in her hand shines softly round its own edge, and has no frame (asked for so, 2026-12-23).
       if (this.trial && held && !flies) { g.save(); g.shadowColor = lit ? "rgba(255,214,140,1)" : "rgba(255,226,190,.85)"; g.shadowBlur = (lit ? 34 : 24) * z * g.getTransform().a; g.fillStyle = "#1a0f16"; this.bends.edge(g, q.id, 0, 0, this.crate(), this.deep(), this.crushed(q.id) !== null); g.fill(); g.restore(); }
-      this.bends.draw(g, q.id, key, this.crate(), this.deep(), paint, this.now, this.o.calm, this.crushed(q.id)); }
+      // One that the fight stowed in another cubicle is as large there as those that she draws.
+      const there = stowed && where !== null ? this.o.her.place(where) : null;
+      this.bends.draw(g, q.id, key, there?.wide ?? this.crate(), there?.high ?? this.deep(), paint, this.now, this.o.calm, this.crushed(q.id)); }
     else if (q.kind === "shell") { g.rotate(this.points(q) - Math.PI / 2); missile(g, 96 * z, !held, this.o.calm ? 0 : this.now, this.iron()); }
     else if (q.kind === "plate") plate(g, 50 * z);
     else if (this.hulls === null || q.kind !== "wreck") wreck(g, q.of ?? "pike", 54 * z);
