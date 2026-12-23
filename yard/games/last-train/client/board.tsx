@@ -34,8 +34,8 @@ const CSS = `@keyframes lt-flap { from { transform: none } 50% { transform: scal
 @keyframes lt-flap-says { from { opacity: 0 } to { opacity: 1 } }
 @keyframes lt-board-by { from { transform: translateX(var(--from)) } to { transform: translateX(var(--to)) } }
 .lt-flap { position: relative; display: grid; place-items: center; box-sizing: border-box; border: 1.5px solid ${INK.plum}; background: ${INK.plumDeep}; color: ${INK.bone}; font-family: var(--font-display); font-weight: 800; font-style: italic; line-height: 1; overflow: hidden }
-.lt-flap::before { content: ""; position: absolute; inset: 0 0 50%; background: rgba(255, 255, 255, .055) }
-.lt-flap::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: rgba(47, 58, 85, .55) }`;
+.lt-flap::before { content: ""; position: absolute; inset: 0 0 50%; background: color-mix(in srgb, ${INK.white} 5.5%, transparent) }
+.lt-flap::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: color-mix(in srgb, ${INK.slate} 55%, transparent) }`;
 
 /**
  * A row of flaps saying `text`, padded with blank ones to `cells`. `turns`: how long after it is drawn the first of them

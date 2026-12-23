@@ -66,7 +66,7 @@ type Burst = { readonly on: string; readonly at: Place; readonly t: number; read
 type Way = {
   readonly art: string;
   readonly pose: string;
-  /** When everything lies where it will: what is shown with motion off. */
+  /** When it has gone down, and a replay skipped to its end goes on from there; 0 for one who does not stay down. */
   readonly lies: number;
   /** Back to front. */
   readonly parts: readonly Part[];
@@ -434,7 +434,7 @@ export class Falls {
     });
     const thrown = this.under.some((u) => u.way === THROWN);
     for (const u of this.under) {
-      const now = g.moving ? t - u.from : u.way.lies;
+      const now = g.moving ? t - u.from : Number.POSITIVE_INFINITY;
       const unit = this.unit(u);
       const root = [...u.sprites.values()][0]!.parent!;
       const { drops } = u.way;

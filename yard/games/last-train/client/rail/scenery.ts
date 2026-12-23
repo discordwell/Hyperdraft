@@ -325,7 +325,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         thrown.clear();
       }
       if (running.page === "fight") for (const f of s.figures) arts.set(f.id, f.art);
-      // With the motion off he lies on the page she stands at (scene.tsx `fallenOn`), and no longer where he fell.
+      // With the motion off the page she stands at has left his wreck behind as it comes.
       if (running.stands === 1 && !moving) falls.clear();
       falls.place(running.page === "fight" ? s.figures.map((f) => f.art) : []);
       // What was gone on from is what came before the fight: he comes into it all the same.

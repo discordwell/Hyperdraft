@@ -13,7 +13,6 @@
 // is drawn, the Heat.
 
 import type { DesignBox, FigureId, PageKind, StageFigure, StageScene, Weight } from "../../../packages/shell/src/game.ts";
-import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { aspectOf, figureId, hasOwnCar } from "./art.tsx";
 import type { Aspect, FoeSpot, LayoutInput, LtObs, LtView, Model, Spot, TrainLayout } from "./shape.tsx";
 import type { DrawnTrain } from "./road.tsx";
@@ -230,12 +229,12 @@ const LIES_AT = { desk: { of: 934, right: 183, over: 44, wide: 320, tall: 240 },
 
 /**
  * Who fell last, lying beside what the fight paid: its struck painting turned over on the free ground over the lever, no
- * larger than that holds. Those felled before are miles behind her. A boss goes down on the line at full speed and the land
- * takes his wreck (rail/falls.ts), so he lies here only where the motion is off and that was not seen.
+ * larger than that holds. Those felled before are miles behind her, and so is a boss: he goes down on the line at full
+ * speed, and the land takes his wreck (rail/falls.ts).
  */
 function fallenOn(m: Model, box: DesignBox): StageFigure | null {
   const at = m.land?.obs.inner.screen;
-  if (at?.view === "encounter" && BOSSES.has(at.case.id as string) && levelOf(m.shell.settings.motion) !== "off") return null;
+  if (at?.view === "encounter" && BOSSES.has(at.case.id as string)) return null;
   const { foe, hero, kind } = lastFoe(m, box);
   const row = foe === null ? undefined : (LIES as Readonly<Record<string, readonly number[]>>)[figureId(foe.art) ?? ""];
   if (foe === null || row === undefined) return null;
