@@ -928,7 +928,9 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
   if (uid === null) return [];
   const who = thingFigure(uid);
   const evs = flat(act);
-  const hits = evs.filter((e) => e.e === "hit" && e.attack && e.target.unit === "player").length;
+  const blows = evs.filter((e) => e.e === "hit" && e.attack && e.target.unit === "player");
+  // Of several, one that breaks his Block lands twice (`BREAKS`), so the last of them is still the thing's own.
+  const hits = blows.length + (blows.length > 1 ? blows.filter((e) => e.e === "hit" && heldOf(e) > 0).length : 0);
   const turn: Beat = { beat: "turn", who };
   if (hits > 0) {
     // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
@@ -1003,8 +1005,9 @@ const fallsBeats = (cue: EventCue, at: At): readonly Beat[] =>
     ? []
     : [{ beat: "pose", who: HERO, pose: FALLS, as: "defeat", ms: FALLS_MS, after: FALLS_AFTER }, { beat: "sound", sound: "cell.sits", rate: 0.7, gain: 4, after: FLOOR_AFTER, dip: 8 }, hold(FLOOR_AFTER, at)];
 
-/** How long after his Block gives way what came through it lands on him, in ms: as the shell lays the two numbers. */
+/** How long after his Block gives way what came through it lands on him, in ms; and what it held of a blow that broke it. */
 const BREAKS = 120;
+const heldOf = (e: Extract<BeastEvent, { e: "hit" }>): number => ((e.taken ?? 0) > 0 && e.amount - (e.taken ?? 0) - e.absorbed > 0 ? (e.taken ?? 0) : 0);
 
 function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const e = cue.event;
@@ -1017,10 +1020,11 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
       const his = e.target.unit === "player";
       const force = through > 0 && his ? blowForce(through) : 0;
-      // Block that gives way is heard first, and then what came through it.
-      const breaks = force > 0 && (e.taken ?? 0) > 0;
-      const heard: readonly Beat[] = force === 0 ? [] : [...(breaks ? [{ beat: "sound", sound: "block.breaks", instead: true } as const] : []), ...lands("hit.beast", force, true, breaks ? BREAKS : 0)];
-      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(force === 0 ? {} : { force }) }, ...heard, ...(his ? fallsBeats(cue, at) : [])];
+      // Block that gives way is a blow of its own, held and heard first; then what came through it lands (2026-12-23).
+      const held = his && !lastBlow(cue) ? heldOf(e) : 0, after = held > 0 ? BREAKS : 0;
+      const breaks: readonly Beat[] = held > 0 ? [{ beat: "hit", who: HERO, amount: held, blocked: true, by: null }, { beat: "sound", sound: "block.breaks", instead: true }] : [];
+      const heard: readonly Beat[] = force === 0 ? [] : lands("hit.beast", force, true, after);
+      return [...breaks, { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(force === 0 ? {} : { force }), ...(after === 0 ? {} : { after }) }, ...heard, ...(his ? fallsBeats(cue, at) : [])];
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
