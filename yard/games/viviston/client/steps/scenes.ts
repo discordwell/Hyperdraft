@@ -311,7 +311,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     as: { cast: { f: [36, 9], box: 7 }, steps: [
       { says: "Grab it", acts: ["grab:me:box"] },
       { says: "Throw it at once", acts: ["throw:box:f"] },
-      { says: "Twice, as turn ends", acts: ["end"], during: true, arrow: ["box", "f"], hits: ["f"] },
+      { says: "Lands as turn ends", acts: ["end"], during: true, arrow: ["box", "f"], hits: ["f"] },
     ] },
     own: { cast: { f: [36, 9], g: [30, 9], box: 7 }, steps: [
       { says: "Grab it", acts: ["grab:me:box"] },
@@ -421,7 +421,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     { says: "Next turn it strikes", acts: ["end"], arrow: null, now: { me: "gone" } },
   ] } },
   qlunt: { as: { cast: { me: "palm", b: "palm", p: "lunt", f: [40, 14] }, steps: [
-    { says: "First hand: twice", acts: ["grab:me:f"] },
+    { says: "First hand: 2 more", acts: ["grab:me:f"] },
     { says: "The next: as usual", acts: ["grab:b:f"] },
     { says: "Both squeeze", acts: ["end"], during: true, arrow: null, hits: ["f"] },
   ] } },

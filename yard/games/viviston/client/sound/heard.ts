@@ -5,6 +5,7 @@ import type { Beat, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { GROUPS } from "../../content/groups.ts";
 import type { Observation } from "../../rules/observe.ts";
 import type { PageEvent } from "../engine.ts";
+import { lands } from "../move/pace.ts";
 import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
 import type { Sound } from "./index.ts";
@@ -22,9 +23,15 @@ function asks(e: PageEvent, before: Observation | null): readonly Ask[] {
     case "sailed": return [{ sound: "breath" }];
     case "days": return Array.from({ length: Math.min(MOST, e.lights) }, (_, i): Ask => ({ sound: "day", after: i * LIGHT }));
     // What it costs her is told by the days or the choice it was paid for.
-    case "blood": return e.n <= 0 ? [] : at === "wrecks" ? [{ sound: "eat", dip: 4 }] : [{ sound: "seal", dip: 3 }];
-    case "containers": return e.why === "fight" ? [] : [{ sound: e.n < 0 ? "leaves" : "rack", gain: -2 }];
-    case "part": return e.what === "home" ? [{ sound: "home", dip: 6 }] : [{ sound: "grow", dip: 3, after: 180 }];
+    case "blood": return e.n <= 0 ? [] : [at === "wrecks" ? { sound: "eat", dip: 4, after: lands("blood") } : { sound: "seal", dip: 3, after: lands("blood") }];
+    case "containers": {
+      if (e.why === "fight") return [];
+      if (e.n < 0) return [{ sound: "leaves", gain: -2 }];
+      // Each is heard as it is set down (`move/arrive.tsx`), no two quite alike.
+      const n = Math.min(MOST, e.n);
+      return Array.from({ length: n }, (_, i): Ask => ({ sound: "rack", gain: -2 - i, rate: 1 + 0.05 * (i % 3), after: lands("box", i, n) }));
+    }
+    case "part": return e.what === "home" ? [{ sound: "home", dip: 6 }] : [{ sound: "grow", dip: 3, after: lands("part") }];
     case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5 }] : [];
     case "arm": return [{ sound: "grow", dip: 3 }, { sound: "groan", after: 1400 }];
     // A signal is somebody on the radio.

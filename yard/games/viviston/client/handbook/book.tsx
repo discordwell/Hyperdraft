@@ -4,7 +4,8 @@
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Entry, Stop } from "../../wiki/pages.ts";
-import { ACTS, ENTRIES, actsOf, entryAt, holdsBack, lookUp, rankOf } from "../../wiki/pages.ts";
+import { ACTS, ENTRIES, entryAt, holdsBack, lookUp, rankOf } from "../../wiki/pages.ts";
+import { actsOf } from "../../wiki/source.ts";
 import type { Hers } from "../../wiki/hers.ts";
 import type { Shelf } from "../../wiki/words.ts";
 import { BOOK, SHIPS_SAY, TIP_SAY } from "../../wiki/words.ts";

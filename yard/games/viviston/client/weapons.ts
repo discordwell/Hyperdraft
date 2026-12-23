@@ -21,10 +21,12 @@ const STRIKE: Readonly<Record<Weapon, readonly string[]>> = {
 const TAKE: Readonly<Record<Takes, readonly string[]>> = {
   hook: ["bailiff"],
   magnet: ["wrecker"],
-  scoop: ["lighter", "ifEveryoneDidThat"],
+  scoop: ["lighter", "ifEveryoneDidThat", "relief"],
   net: ["bumboat"],
   noose: ["limpet", "pressBoat"],
 };
+/** Those with no hold: what they took stays in the tool, whichever it is. */
+export const NO_HOLD: readonly string[] = ["relief"];
 /** Those that never strike us. */
 export const UNARMED: readonly string[] = ["bumboat", "hospital", "cable", "relief", "blockship"];
 

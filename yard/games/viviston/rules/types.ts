@@ -30,6 +30,8 @@ export type Rules = Record<string, number> & {
   bothWays: number;
   /** What foes' hits do, as a share of Hard's. */
   foeHits: number;
+  /** What foes' hull is multiplied by. */
+  foeHull: number;
 };
 
 // ---------------------------------------------------------------------------

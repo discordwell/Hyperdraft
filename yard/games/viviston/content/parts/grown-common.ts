@@ -23,13 +23,15 @@ const corked = (c: C, rib: number): boolean => c.holders(`w${rib}`).some((a) => 
 // ---------------------------------------------------------------------------
 // The deck she sets out with: Palm x5, Seam x2, Sling x2, Great Arm x1.
 
+const palms = (c: C, a: Hand): number => c.hers().filter((b) => b.card === "palm" && b.id !== a.id).length;
 export const palm = part({
-  id: "palm", name: "Palm", family: "start", rarity: "starter", looks: "arm", grip: 3, places: 1, n: { x: 2, hit: 3 },
+  id: "palm", name: "Palm", family: "start", rarity: "starter", looks: "arm", grip: 3, places: 1, n: { x: 1, hit: 3 },
   text: "",
   job: "the plain hand everything is measured by",
   own: {
-    name: "Paired", text: "{x:times} its grip while another Palm is on what it holds.",
-    on: { power: (c, a, n, g, on) => (on !== null && c.holders(on).some((b) => b.card === "palm" && b.id !== a.id) ? g * n.x : g) },
+    name: "Paired", text: "+{x} grip for each other Palm she has.",
+    now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: n.x * palms(c, a) }) },
+    on: { power: (c, a, n, g) => g + n.x * palms(c, a) },
   },
   metal: {
     name: "Palm Heel", text: "Can hit a ship for {hit:times} its grip instead of holding it.",
@@ -228,10 +230,19 @@ export const goodRiddance = part({
 /** Whether a wound grew by a hit from outside: not by her own hands. */
 const fromOutside = (by: string): boolean => by !== "self" && by[0] !== "a";
 export const cork = part({
-  id: "cork", name: "Clot", family: "grown", rarity: "common", looks: "gland", grip: 2, places: 1, n: { loss: 1 },
-  text: "A wound it holds neither bleeds nor closes. This hand tires only when that rib is struck.",
+  id: "cork", name: "Clot", family: "grown", rarity: "common", looks: "gland", grip: 2, places: 1, n: { loss: 1, wound: 1 },
+  text: "Can grab an unguarded rib: opens a wound of {wound}. A wound it holds neither bleeds nor closes. This hand tires only when that rib is struck.",
   job: "keeps a wound for later",
   on: {
+    // So she can let a blow in on purpose, where it does not bleed.
+    canGrab: (c, _a, _n, id) => (id[0] === "r" && c.front(ribOf(id)) === undefined ? true : undefined),
+    grab: (c, a, n, id) => {
+      if (id[0] !== "r") return;
+      const [rib, w] = [ribOf(id), c.s.wounds[ribOf(id)]];
+      if (w && w.n > 0) return c.give(a, `w${rib}`);
+      c.wound(rib, n.wound, a.id);
+      c.give(a, `w${rib}`);
+    },
     work: (_c, _a, _n, id) => (isWound(id) ? 0 : undefined),
     closes: () => 0,
     bleeds: () => 0,
