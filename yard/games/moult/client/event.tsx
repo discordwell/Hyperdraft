@@ -39,17 +39,19 @@ function saysOf(of: Told): string {
   return of.card !== undefined ? (cardFace(of.card.id)?.text ?? "") : of.text;
 }
 
+/** The width a card in a choice is laid at: narrow, so that its words can be read there. */
+const LAID = 160;
 /** One thing of a trade: a card by its face, a relic or a jar with what it does, anything else by its glyph; and in words. */
 export function Thing(props: { readonly of: Told; readonly scale: number; readonly phone: boolean }): ReactNode {
   const { of, phone } = props;
   if (of.cards !== undefined && of.cards.length > 1 && !phone) {
-    return <span className="m-term" data-of="cards"><span>{of.cards.map((c, i) => { const plain = cardFace(c.id), face = plain === null ? null : (upgradesOf(plain)?.[0] ?? plain); return face !== null && <Face key={i} face={face} scale={props.scale * 0.92} zone="event" />; })}</span><span>{of.text}</span></span>;
+    return <span className="m-term" data-of="cards"><span>{of.cards.map((c, i) => { const plain = cardFace(c.id), face = plain === null ? null : (upgradesOf(plain)?.[0] ?? plain); return face !== null && <Face key={i} face={face} scale={props.scale * 0.88} laid={LAID} zone="event" />; })}</span><span>{of.text}</span></span>;
   }
   // On a phone a card is its name in the words, and its face is what the choice says when it is held.
   if (of.card !== undefined && !phone) {
     const plain = cardFace(of.card.id);
     const face = plain !== null && of.card.tier > 0 ? (upgradesOf(plain)?.[0] ?? plain) : plain;
-    return <span className="m-term" data-of="card">{face !== null && <Face face={face} scale={props.scale} zone="event" />}<span>{of.text}</span></span>;
+    return <span className="m-term" data-of="card">{face !== null && <Face face={face} scale={props.scale} laid={LAID} zone="event" />}<span>{of.text}</span></span>;
   }
   const relic = of.relic === undefined ? undefined : game.content.relics[of.relic];
   const jar = of.jar === undefined ? undefined : game.content.favors?.[favorId(of.jar)];
@@ -93,7 +95,7 @@ export function whoLine(at: Pick<EventAt, "name" | "who">): ReactNode {
 export function Event(props: Props) {
   const at = eventOf(props.model);
   if (at === null) return null;
-  const phone = onPhone(props.box), u = unitOf(props.box), scale = phone ? 0.5 : 0.6 * u;
+  const phone = onPhone(props.box), u = unitOf(props.box), scale = phone ? 0.5 : 0.8 * u;
   return (
     <Page {...props} region="event" className="m-event">
       <Beside box={props.box} act={actNow(props.model)} picture={`event/${at.id}`} figures={figureIn(at)} from={1196} fromPhone={592} under={50} />

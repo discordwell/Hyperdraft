@@ -311,7 +311,7 @@ button.m-choice.m-choice:disabled { opacity: 1; cursor: default; }
 .m-terms[data-side="gets"] { color: ${INK.verdigris}; }
 .m-term { display: grid; grid-template-columns: calc(44 * var(--u)) 1fr; align-items: center; gap: calc(12 * var(--u)); font-family: var(--font-body); font-weight: 700; font-size: max(14px, calc(26 * var(--u))); line-height: 1.18; }
 .m-term > svg { width: calc(38 * var(--u)); height: calc(38 * var(--u)); }
-.m-term[data-of="card"] { grid-template-columns: auto 1fr; gap: calc(22 * var(--u)); }
+.m-term[data-of="card"] { grid-template-columns: auto 1fr; gap: calc(16 * var(--u)); }
 .m-term[data-of="thing"] { grid-template-columns: calc(96 * var(--u)) 1fr; }
 .m-term[data-of="thing"] > :first-child { width: calc(96 * var(--u)) !important; height: calc(96 * var(--u)) !important; }
 .m-term[data-of="thing"] b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 1.12em; }
