@@ -88,18 +88,21 @@ const voices: Record<string, Voice> = {
     lever(s, 0, 210, 0.8);
     tube(s, 0.12, 0.5);
   }), 2),
-  win: v(3000, -2, (s) => s.hall(1.4, 1600, -11, () => { // three bolts, and the light stays on
-    bolt(s, 0, 420, 0.7);
-    bolt(s, 0.24, 380, 0.85);
-    thud(s, 0.56, 84, 0.4);
-    iron(s, 0.56, 196, 1.3);
-    for (const [f, amp] of [[196, 0.5], [294, 0.42], [392, 0.3], [588, 0.14]]) s.chain(s.osc('triangle', f, 0.62, 2.2), s.swell(0.62, 0.5, 0.4, 1.2, 0.3 * amp));
+  // The last page, to its picture: the great curtain opens until 0.5 s, and by 0.8 all of it can be read.
+  win: v(2700, -4.5, (s) => s.hall(1, 1600, -11, () => { // the bolt goes back, the light catches and stays on
+    curtain(s, 0, 0.52, 0.8);
+    bolt(s, 0.5, 420, 0.8);
+    tube(s, 0.64, 0.7);
+    thud(s, 0.84, 88, 0.32, 0.8);
+    iron(s, 0.84, 196, 1.1, 0.9);
+    for (const [f, amp] of [[196, 0.5], [294, 0.42], [392, 0.3], [494, 0.2]]) s.chain(s.osc('triangle', f, 0.78, 1.8), s.swell(0.78, 0.3, 0.4, 1, 0.3 * amp));
   }), 1),
-  loss: v(3000, -3, (s) => s.hall(1.2, 900, -10, () => { // the lights go, one after the other, and the water is left
-    for (const [at, f] of [[0, 300], [0.3, 260], [0.62, 215]]) lever(s, at, f, 0.8);
-    s.chain(s.osc('sawtooth', 120, 0, 1.9, 38), s.filter('lowpass', 1100, 0.8, { to: 150, at: 0, until: 1.9 }), s.env(0, 0.02, 1.9, 0.42));
-    thud(s, 0.94, 78, 0.5, 0.9);
-    for (const [at, f] of [[1.7, 1180], [2.25, 940]]) s.tone({ type: 'sine', freq: f, to: f * 1.5, at, dur: 0.09, attack: 0.003, peak: 0.2 });
+  loss: v(2700, -6, (s) => s.hall(1, 900, -10, () => { // the lamps behind it go out, one after the other, and the water is left
+    curtain(s, 0, 0.52, 0.8);
+    for (const [at, f] of [[0.52, 300], [0.78, 260], [1.04, 215]]) lever(s, at, f, 0.8);
+    s.chain(s.osc('sawtooth', 120, 0.52, 1.2, 38), s.filter('lowpass', 1100, 0.8, { to: 150, at: 0.52, until: 1.7 }), s.env(0.52, 0.02, 1.2, 0.4));
+    thud(s, 1.3, 80, 0.4, 0.8);
+    for (const [at, f] of [[1.75, 1180], [2.12, 940]]) s.tone({ type: 'sine', freq: f, to: f * 1.5, at, dur: 0.09, attack: 0.003, peak: 0.24 });
   }), 1),
 
   // ---- matches and lamps, money, what is laid
@@ -163,6 +166,12 @@ const voices: Record<string, Voice> = {
     for (const at of [0, 0.17, 0.33]) boot(s, at + s.between(0, 0.02), s.between(0.7, 1));
     splash(s, 0.02, 0.2, 1500, 700, 0.3, 1);
   }),
+  rungs: v(420, -13, (s) => { // up an iron ladder
+    for (const [i, at] of [0, 0.1, 0.21].entries()) {
+      struck(s, { at: at + s.between(0, 0.012), f: s.vary(410 + 46 * i, 0.03), ring: 0.09, peak: 0.8 - i * 0.12, modes: MODES.bar, dull: 0.7 });
+      boot(s, at, 0.35);
+    }
+  }, 3),
   away: v(900, -13, (s) => {
     for (let i = 0; i < 4; i++) boot(s, i * 0.19 + s.between(0, 0.02), 0.95 - i * 0.22);
   }, 2),
@@ -270,14 +279,14 @@ const rooms = {
       s.from(-0.35, () => s.air({ type: 'bandpass', freq: 480, q: 1.1, peak: 0.168, sways: { times: 5, by: 0.4, moves: 0.16 } }));
       s.from(0.45, () => s.air({ type: 'bandpass', freq: 1150, q: 1.6, peak: 0.056, sways: { times: 9, by: 0.6, moves: 0.2 } }));
       s.air({ type: 'lowpass', freq: 210, q: 0.5, peak: 0.16, sways: { times: 3, by: 0.4 } });
-      for (const [at, pan] of [[3.4, 0.7], [29, -0.6]] as const) s.from(pan, () => { for (const [late, peak] of [[0, 0.1], [0.21, 0.08], [0.5, 0.15]] as const) tube(s, at + late, peak); });
+      for (const [at, pan] of [[3.4, 0.7], [29, -0.6]] as const) s.from(pan, () => { for (const [late, peak] of [[0, 0.08], [0.21, 0.06], [0.5, 0.11]] as const) tube(s, at + late, peak); });
       s.hall(1.5, 700, -3, () => s.from(0.5, () => { for (let i = 0; i < 5; i++) boot(s, 18 + i * 0.7 + s.between(0, 0.06), 0.13 - 0.02 * i); }));
       s.from(-0.2, () => s.strew(32, (at) => bubble(s, at, s.between(260, 620), s.between(0.02, 0.08))));
       s.hall(1.8, 1500, -4, () => s.strew(16, (at) => {
         const f = s.between(680, 1500);
-        s.from(s.between(-0.8, 0.8), () => s.tone({ type: 'sine', freq: f, to: f * s.between(1.3, 1.7), at, dur: s.between(0.05, 0.1), attack: 0.003, peak: s.between(0.12, 0.38) }));
+        s.from(s.between(-0.8, 0.8), () => s.tone({ type: 'sine', freq: f, to: f * s.between(1.3, 1.7), at, dur: s.between(0.05, 0.1), attack: 0.003, peak: s.between(0.11, 0.27) }));
       }));
-      s.hall(2.4, 500, -2, () => s.strew(2, (at) => s.from(s.between(-0.7, 0.7), () => iron(s, at, s.between(130, 170), 0.8, 0.1)))); // a door, far off
+      s.hall(2.4, 500, -2, () => s.strew(2, (at) => s.from(s.between(-0.7, 0.7), () => iron(s, at, s.between(130, 170), 0.8, 0.065)))); // a door, far off
     },
   },
   /** At the doors, and near the end: what is behind the curtains can be heard. */

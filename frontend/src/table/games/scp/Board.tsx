@@ -1,20 +1,25 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { say } from '../../audio';
 import type { BoardProps } from '../../module';
 import { MoveButton, usePlay } from '../../kit';
 import { usePaintings } from './ahead';
-import { Corridor, HallLight } from './Corridor';
+import { useArrived } from './Climb';
+import { BACK_MS, travel, wayIn } from './camera';
+import { Corridor } from './Corridor';
 import { warmGreat } from './curtain';
 import { Face } from './Face';
+import type { Glow } from './glow';
 import { House, HouseLight, wonBy } from './House';
 import { Filters, Sign } from './marks';
 import { Near } from './Near';
 import { site, type Site } from './plan';
 import { Reveal, Spread, greatPower } from './Reveal';
 import { Says } from './Says';
+import { HallLight } from './Stretch';
 import { known, placeNumber, sideOf, type Run, type Scp, type SideName } from './types';
 import { CURTAIN } from './tempo';
 import { useLeaving } from './useLeaving';
+import { still } from '../../kit/motion';
 import type { Shown } from './words';
 
 function useSite(): [React.RefObject<HTMLDivElement>, Site] {
@@ -81,10 +86,37 @@ function useSettled(): boolean {
   return settled;
 }
 
-/** What comes down on the board is heard for what it is: iron before a cell, cloth drawn over it, somebody in the water. */
-function useLandings(own: RefObject<HTMLElement | null>, board: Scp) {
-  const now = useRef(board);
+/** In at the very shaft they went up, and out of it when they turn back. A break-in that ends with a curtain is left behind it. */
+function useCamera(own: RefObject<HTMLElement | null>, s: Site, run: Run | null, inside: boolean, lookingBack: boolean) {
+  const been = useRef(inside), there = run !== null;
+  useLayoutEffect(() => {
+    if (been.current === inside) return;
+    been.current = inside;
+    if (!run || lookingBack) return;
+    const [house, hall, world] = ['.scp-dive', '.scp-hall', '.scp-world'].map((of) => own.current!.querySelector(of));
+    const moved = travel(wayIn(s, placeNumber(run.place)), s, { left: house, frames: [hall, world], back: !inside });
+    return () => moved.forEach((a) => a.cancel());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inside, there]);
+}
+
+/** What comes down on the board is heard for what it is: iron before a cell, cloth drawn over it, somebody in the water. One who was
+ *  in nobody's hand (The Anomalous Embassy) comes up out of the drain. */
+function useLandings(own: RefObject<HTMLElement | null>, board: Scp, { coming, step, lookingBack }: BoardProps<Scp>['table']) {
+  const now = useRef(board), was = useRef(board);
   now.current = board;
+  useLayoutEffect(() => {
+    const there = was.current.cards, crew = board[sideOf(board, 'thieves')].table, before = was.current[sideOf(board, 'thieves')].table;
+    was.current = board;
+    if (lookingBack || there === board.cards || step?.kind === 'undo') return;
+    for (const id of crew) {
+      const el = own.current?.querySelector<HTMLElement>(`.scp-person[data-thing="${id}"]`);
+      if (!el || before.includes(id) || (coming ?? step)?.source === id) continue;
+      el.dataset.rises = '';
+      say('splash', { after: still() ? 0 : 0.06, gain: -2, pan: -0.4 });
+      setTimeout(() => delete el.dataset.rises, 700);
+    }
+  });
   useEffect(() => {
     const el = own.current;
     const lands = ({ detail: { id, x } }: HTMLElementEventMap['t-lands']) => {
@@ -97,12 +129,16 @@ function useLandings(own: RefObject<HTMLElement | null>, board: Scp) {
   }, [own]);
 }
 
-/** The crew goes under when the guards have won, and is heard to. A match that was over when it was opened has seen it. */
+/** The crew goes under when the guards have won, or is off with the box when it has, and is heard to. A match that was over when it was opened has seen it. */
 function useEnd(won: SideName | null, crew: number) {
   const been = useRef(won !== null);
   useEffect(() => {
     if (won === null || been.current) return;
     been.current = true;
+    if (won === 'thieves') { // the box is shut, and they are off with it
+      say('door-set', { after: 0.53, gain: -5, pan: -0.5 });
+      say('away', { after: 0.78, gain: 4, pan: -0.4 });
+    }
     if (won === 'guards') for (let i = 0; i < Math.min(3, crew); i++) say('splash', { after: 0.75 + i * 0.13, gain: -5 - 2 * i, pan: -0.3 + 0.15 * i });
     // Once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -113,8 +149,9 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const [own, s] = useSite();
   const [flame, setFlame] = useState<{ x: number; y: number } | null>(null);
   const beat = table.beat, reveal = beat?.kind === 'reveal' ? (beat as Shown) : null;
-  const scene = useLeaving<Run>(useOut(reveal !== null, table) ? null : board.run, 320), veil = useLeaving(reveal, 470);
-  const run = scene.shown;
+  const arrived = useArrived(board.run, table);
+  const scene = useLeaving<Run>(useOut(reveal !== null, table) ? null : arrived, BACK_MS), veil = useLeaving(reveal, 470);
+  const run = scene.gone && veil.shown ? null : scene.shown; // left behind the curtain
   usePaintings(table.steps);
   const hangs = run && !run.office ? board.cells[placeNumber(run.place) - 1]?.heat : undefined, at = run ? placeNumber(run.place) + 1 : 0;
   useEffect(() => { // the great curtain is painted while they are still at the doors
@@ -124,30 +161,26 @@ export function Table({ board, table }: BoardProps<Scp>) {
     const top = own.current?.closest<HTMLElement>('.t-table');
     for (const [name, value] of [['--u', `${s.u}px`], ['--t-card-w', `${(s.phone ? 84 : 154) * s.u}px`]]) top?.style.setProperty(name, value);
   }, [own, s]);
-  const dive = useMemo<CSSProperties | undefined>(() => {
-    if (!run) return undefined;
-    const p = placeNumber(run.place), r = s.phone ? s.house.halls[p] : s.house.shafts[p];
-    return { transformOrigin: `${s.x + ((r[0] + r[2]) / 2) * s.u}px ${s.y + ((r[1] + r[3]) / 2) * s.u}px` };
-  }, [run, s]);
   const settled = useSettled();
-  useLandings(own, board);
+  useLandings(own, board, table);
   const won = wonBy(table, board), burning = beat?.kind === 'burn';
   useEnd(won, 1 + board[sideOf(board, 'thieves')].table.filter((id) => board.cards[id]?.kind === 'crew').length);
   const pyre = useMemo(() => (burning ? { x: s.house.size[0] / 2, y: s.house.size[1] / 2 } : null), [burning, s]); // what burns lights the house, and it goes dim round it
   const onFlame = useCallback((at: { x: number; y: number } | null) => setFlame(at), []);
-  const inside = scene.shown !== null && !scene.gone;
+  const inside = scene.shown !== null && !scene.gone, [hall, setHall] = useState<Glow | null>(null);
+  useCamera(own, s, run, inside, table.lookingBack);
   return (
     <div ref={own} className="scp" data-own-light="" data-won={won ?? undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
       <Filters />
-      <div className="scp-dive" style={dive}>
+      <div className="scp-dive">
         <HouseLight s={s} flame={flame ?? pyre} on={!inside} />
         <div className="scp-house" style={{ left: s.x, top: s.y }}>
-          <House s={s} />
+          <House s={s} lit={flame !== null} />
           <Near s={s} onFlame={onFlame} away={inside} />
         </div>
       </div>
-      {(settled || run) && <HallLight run={run} s={s} on={inside} />}
-      {run && <Corridor run={run} s={s} gone={scene.gone} />}
+      {(settled || board.run) && <HallLight run={run} s={s} seen={run !== null} on={inside} glow={hall} ready={setHall} />}
+      {run && <Corridor run={run} s={s} gone={scene.gone} hall={hall} />}
       {(burning || beat?.kind === 'show') && <Spread cards={(beat!.cards as string[]) ?? []} burning={burning} />}
       {veil.shown && <Reveal key={`${veil.shown.shows} ${veil.shown.outcome}`} shown={veil.shown} gone={veil.gone} s={s} inside={board.run !== null} />}
       <Asks />

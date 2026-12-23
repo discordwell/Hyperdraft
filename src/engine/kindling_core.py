@@ -748,6 +748,8 @@ def _leave_hand(side: Side, id: str) -> Card:
 
 def _draw(st: State, side: int, n: int) -> None:
     s = st.sides[side]
+    if any(not x.candles for x in st.sides):  # the match is over: nothing comes between the last candle and the end
+        return
     for _ in range(min(n, len(s.deck))):
         held = s.deck.pop()
         s.hand.append(held)
@@ -856,21 +858,22 @@ def _attack(st: State, who: int, m: Move) -> None:
     else:
         for _ in range(a.times):
             dealt = force(st, who, b, a, on)
-            _hurt(st, 1 - who, on, dealt)
+            _hurt(st, 1 - who, on, dealt, b)
             if dealt and own(st, b, "drink"):
                 _heal(st, b, own(st, b, "drink"))
             sting = own(st, on, "sting")
             if sting:
-                _hurt(st, who, b, sting)
+                _hurt(st, who, b, sting, on)
     run(st, who, b, a.does, m.targets, dealt=dealt if on else 0)
     if on is not None and left(st, on) <= 0:
         _happen(st, who, b, "felled")
 
 
-def _hurt(st: State, side: int, b: Being, n: int) -> None:
+def _hurt(st: State, side: int, b: Being, n: int, by: Optional[Being] = None) -> None:
+    """``by``: the creature it comes from; none for a charm, a place or a fire."""
     if n > 0:
         b.hurt += n
-        st.tell("hurt", id=b.id, n=n)
+        st.tell("hurt", id=b.id, n=n, **({"by": by.id} if by is not None else {}))
 
 
 def _heal(st: State, b: Being, n: int) -> None:
@@ -999,7 +1002,7 @@ def _to_one(st: State, side: int, b: Optional[Being], d: Do, op: str, n: int, x:
     if op == "hurt":
         shield = st.sides[owner].front
         if owner == side or shield is None or shield is x or not own(st, shield, "bench safe"):
-            _hurt(st, owner, x, n)
+            _hurt(st, owner, x, n, b)
     elif op == "heal":
         _heal(st, x, n)
     elif op == "drain":  # heals what the attack took

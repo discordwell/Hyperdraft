@@ -5,7 +5,7 @@ import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { imageOf, picture, sprite } from './art';
 import { fly, spray } from './bits';
-import { blowOf, gives, letGo, path, wayOf, type Way } from './blow';
+import { blowOf, FLIES_MS, gives, landsIn, letGo, path, wayOf, type Way } from './blow';
 import { Slip, Star } from './signs';
 import { POPS, SWELLS, type Stood } from './Sky';
 import { list, type FinanceBoard } from './types';
@@ -40,36 +40,69 @@ export function outOfCard(draw: string, pile?: HTMLElement | null): DOMRect | un
   return was;
 }
 
-/** An order goes to what it is for: the scissors to the string, the gavel down on the table, the phone to every debtor. */
+const THERE = 0.62; // of its flight: what is thrown has got there, and is pressed flat against it
+/** What is painted on an order goes to what it is for: the scissors to the string, the gavel down on the table, the phone to every debtor. It is there after `ms`; where nothing may move it only shows there. */
+function hurl(box: HTMLElement, draw: string, start: DOMRect, painted: boolean, goals: DOMRect[], ms: number) {
+  const base = box.getBoundingClientRect(), s = sprite(draw);
+  goals.forEach((goal, i) => {
+    const it = new Image();
+    it.src = s.src;
+    it.style.aspectRatio = `${s.w} / ${s.h}`;
+    box.append(it);
+    const { offsetWidth: w, offsetHeight: h } = it, as = painted && w && h ? Math.min(start.width / w, start.height / h) : 0.9; // as large as it was painted
+    const from = `${start.left + start.width / 2 - base.left}px ${start.top + start.height / 2 - base.top}px`, to = `${goal.left + goal.width / 2 - base.left}px ${goal.top + Math.min(goal.height * 0.42, 130) - base.top}px`;
+    fly(box, it, still() ? [{ translate: to, opacity: 0 }, { translate: to, opacity: 1, offset: 0.2 }, { translate: to, opacity: 1, offset: 0.75 }, { translate: to, opacity: 0 }] : [
+      { translate: from, scale: String(as), rotate: '0deg', opacity: i ? 0 : 1 }, { translate: from, scale: String(as * 1.14), rotate: '-14deg', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.6,0,.9,.6)' },
+      { translate: to, scale: '1.05', rotate: '10deg', opacity: 1, offset: THERE }, { translate: to, scale: '1.3 .84', rotate: '4deg', opacity: 1, offset: 0.72 }, { translate: to, scale: '1.15', rotate: '0deg', opacity: 0 },
+    ], { duration: ms / THERE, delay: i * 45 });
+  });
+}
+
+/** Orders on their way: one that is played, and one that lay face down, once it has been read. */
 export function Throws() {
-  const { table: { beat, beats, coming }, el } = usePlay<FinanceBoard>();
+  const { table: { beat, beats, beatMs, coming }, board, el } = usePlay<FinanceBoard>();
   const own = useRef<HTMLDivElement>(null);
-  const now = beat?.kind === 'throw' && !still() ? beat : null;
-  const draw = String(now?.thrown ?? ''), at = list(now?.at).slice(0, 8);
   useLayoutEffect(() => {
-    if (!now || typeof document.body.animate !== 'function') return;
-    const by = coming?.by === 'foe' ? 'foe' : 'you', card = outOfCard(draw, el(`zone:${by}.discard`));
-    const start = card ?? el(by === 'foe' ? 'thing:foe' : 'place:home')?.getBoundingClientRect();
-    const base = own.current?.getBoundingClientRect() ?? { left: 0, top: 0 };
-    [...own.current?.children ?? []].forEach((it, i) => {
-      const goal = el(`thing:${at[i]}`)?.getBoundingClientRect(), { offsetWidth: w, offsetHeight: h } = it as HTMLElement;
-      if (!start || !goal) return;
-      const as = card && w && h ? Math.min(card.width / w, card.height / h) : 0.9; // as large as it was painted
-      const from = `${start.left + start.width / 2 - base.left}px ${start.top + start.height / 2 - base.top}px`, to = `${goal.left + goal.width / 2 - base.left}px ${goal.top + Math.min(goal.height * 0.42, 130) - base.top}px`;
-      it.animate([
-        { translate: from, scale: String(as), rotate: '0deg', opacity: i ? 0 : 1 }, { translate: from, scale: String(as * 1.14), rotate: '-14deg', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.6,0,.9,.6)' },
-        { translate: to, scale: '1.05', rotate: '10deg', opacity: 1, offset: 0.62 }, { translate: to, scale: '1.3 .84', rotate: '4deg', opacity: 1, offset: 0.72 }, { translate: to, scale: '1.15', rotate: '0deg', opacity: 0 },
-      ], { duration: 560, delay: i * 45, fill: 'both' });
-    });
+    const sprung = beat?.kind === 'spring', draw = String(beat?.thrown ?? '');
+    if (!draw || typeof document.body.animate !== 'function') return;
+    const by = (sprung ? beat?.by : coming?.by) === 'foe' ? 'foe' : 'you', ms = Math.max(200, Math.min(sprung ? FLIES_MS : 480, beatMs));
+    const lets = () => {
+      const card = still() ? undefined : outOfCard(draw, el(`zone:${by}.discard`)), start = card ?? el(by === 'foe' ? 'thing:foe' : 'place:home')?.getBoundingClientRect();
+      const goals = list(beat?.at).slice(0, 8).flatMap((id) => el(`thing:${id}`)?.getBoundingClientRect() ?? []);
+      if (own.current && start) hurl(own.current, draw, start, !!card, goals, ms);
+    };
+    if (!sprung) return lets();
+    const held = document.querySelector<HTMLElement>('.t-announce-card'), lay = document.querySelector(`.fi-side[data-who=${by}]`)?.getBoundingClientRect(), r = held?.getBoundingClientRect();
+    if (held && r && lay) held.style.setProperty('--out', `translate(${lay.left + lay.width / 2 - r.left - r.width / 2}px, ${lay.top + lay.height / 2 - r.top - r.height / 2}px)`);
+    const timer = setTimeout(lets, Math.max(0, beatMs - ms));
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [now]);
-  const s = sprite(draw);
-  return (
-    <>
-      <div className="fi-papers" aria-hidden />
-      {now && <div ref={own} className="fi-throws" key={`${coming?.n}.${beats.length}`} aria-hidden>{at.map((id) => <img key={id} src={picture(`${draw}.0`)} style={{ aspectRatio: `${s.w} / ${s.h}` }} alt="" />)}</div>}
-    </>
-  );
+  }, [beat && `${coming?.n}.${beats.length}`]);
+  // One that hurts by what is written on it swells and lets fly at them: quills, crumbs, scraps of itself.
+  useLayoutEffect(() => {
+    const lands = beat?.flies === true ? landsIn(beat, beatMs) : null, from = el(`thing:${String(beat?.source)}`), box = own.current;
+    if (lands === null || !from || !box) return;
+    say('swish', { gain: -3 });
+    say('bump', { after: still() ? 0 : lands / 1000 });
+    if (still() || typeof from.animate !== 'function') return;
+    const base = box.getBoundingClientRect(), size = 46 * (box.offsetWidth < 700 ? 0.6 : base.width / 1728), wait = lands * 0.32, a = from.getBoundingClientRect(), of = picture(`${String(board.cards[String(beat!.source)]?.draw)}.0`);
+    const at = (r: DOMRect, k: number, wide: number) => `${r.left + r.width / 2 - base.left + (k - 2.5) * size * wide}px ${r.top + r.height * 0.4 - base.top + ((k * 2) % 5 - 2) * size * 0.4}px`;
+    from.querySelector('.fi-air')?.animate([{ scale: '1' }, { scale: '.9 .94', offset: 0.18, easing: 'ease-in' }, { scale: '1.18 1.14', offset: 0.34, easing: 'ease-out' }, { scale: '.98', offset: 0.7 }, { scale: '1' }], { duration: lands * 1.9 });
+    for (const target of list(beat!.targets)) {
+      const b = el(`thing:${target}`)?.getBoundingClientRect();
+      if (!b?.width) continue;
+      const turn = Math.atan2(b.top + b.height * 0.4 - a.top - a.height * 0.4, b.left + b.width / 2 - a.left - a.width / 2) * 180 / Math.PI;
+      for (let k = 0; k < 6; k++) {
+        const bit = document.createElement('i');
+        bit.className = 'fi-bit';
+        bit.dataset.kind = 'quill';
+        Object.assign(bit.style, { width: `${size}px`, height: `${size * 0.42}px`, rotate: `${turn}deg`, backgroundImage: `url(${of})`, backgroundPosition: `${30 + k * 8}% 40%`, backgroundSize: `${size * 5}px auto` });
+        fly(box, bit, [{ translate: at(a, k, 0.3), scale: '.5' }, { translate: at(b, k, 0.42), scale: '1.1', opacity: 1, offset: 0.7, easing: 'ease-out' }, { translate: at(b, k, 0.5), scale: '.5', opacity: 0 }], { duration: (lands - wait) / 0.7, delay: wait + (k % 3) * 16, easing: 'cubic-bezier(.5,0,.9,.7)' });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat && `${coming?.n}.${beats.length}`]);
+  return <><div className="fi-papers" aria-hidden /><div ref={own} className="fi-throws" aria-hidden /></>;
 }
 
 /** Debt goes home: a red slip for each Capital it costs, from the balloon that owes it to the banner that pays; and the bang of
@@ -126,15 +159,15 @@ export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> })
       waits?.querySelector('.fi-waiting')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.95 }, { opacity: 1 }], { ...when, fill: 'backwards' });
       letsGo(box, from, at.h, u, 60);
     });
-    const goal = el(`thing:${String(beat.to)}`)?.getBoundingClientRect();
-    if (!goal || !paid.length) return;
-    const to = { x: goal.left + goal.width / 2 - base.left, y: goal.top + Math.min(goal.height * 0.5, 120) - base.top };
+    if (!paid.length) return;
     const owes = paid, all = owes.reduce((sum, o) => sum + o.n, 0), most = Math.min(30, all);
     let k = 0;
     for (const { id, n } of owes) {
       const now = el(`thing:${id}`)?.getBoundingClientRect(), was = stood.current.get(id);
       const at = now ? { x: now.left - base.left, y: now.top - base.top, w: now.width, h: now.height } : was;
-      if (!at) continue;
+      const goal = el(`thing:${was?.who ?? String(beat.to)}`)?.getBoundingClientRect(); // two who die of one another owe two banners
+      if (!at || !goal) continue;
+      const to = { x: goal.left + goal.width / 2 - base.left, y: goal.top + Math.min(goal.height * 0.5, 120) - base.top };
       for (let i = 0; i < Math.max(1, Math.round(n * most / all)); i++, k++) {
         const from = { x: at.x + at.w * (0.3 + 0.4 * ((i * 0.38) % 1)), y: at.y + at.h * (now ? 0.92 : 0.5) };
         const over = { x: from.x + (to.x - from.x) * 0.3 + ((k * 37) % 60) - 30, y: Math.min(from.y, to.y + 60) - 50 - (k * 23) % 50 };
@@ -185,7 +218,8 @@ export function Losses() {
     if (!lost || (beat?.kind !== 'bill' && beat?.kind !== 'capital')) return;
     const pan = who === 'you' ? -0.55 : 0.55;
     if (ends) say('slam', { pan });
-    else if (lost >= 4) say('hit', { pan, gain: -4 });
+    else if (beat.kind === 'bill') say('paid', { pan, gain: Math.min(3, lost - 4) }); // one sound for one loss
+    else say(lost >= 4 ? 'hit' : 'graze', { pan, gain: lost >= 4 ? -3 : 0 });
     const banner = el(`thing:${who}`), box = own.current, street = box?.closest<HTMLElement>('.fi');
     if (still() || !banner || !box || !street || typeof banner.animate !== 'function') return;
     const u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1, side = who === 'you' ? 1 : -1, r = banner.getBoundingClientRect(), base = street.getBoundingClientRect();
@@ -228,20 +262,30 @@ export function Blows() {
     by.getAnimations?.().forEach((one) => one.id === 'blow' && one.cancel());
     const a = by.getBoundingClientRect(), b = at.getBoundingClientRect(), base = street.getBoundingClientRect(), off = { x: way.left - a.left, y: way.top - a.top };
     const middle = { x: b.left + b.width / 2, y: b.top + (side ? b.height * 0.62 : Math.min(b.height * 0.45, 140)) };
-    const x = middle.x - a.left - a.width / 2, y = middle.y - a.top - a.height * 0.45;
-    const goes = by.animate(path(drew, x, y, blow).map((f, i) => ({ ...f, zIndex: 40, ...(!i && { translate: `${off.x}px ${off.y}px` }) })), { duration: ms });
+    let x = middle.x - a.left - a.width / 2, y = middle.y - a.top - a.height * 0.45, lean = Math.sign(x || 1);
+    if (!side && street.dataset.phone === undefined) {
+      // Two who fight stand side by side, not one over the other: both and their numbers are seen.
+      const half = [by, at].reduce((sum, it) => sum + (it.querySelector('.fi-drawn') ?? it).getBoundingClientRect().width / 2, 0) * 0.72, reach = x;
+      if (Math.abs(x) < 40) lean = middle.x < base.left + base.width / 2 ? -1 : 1; // straight at it: from the middle of the street
+      const beside = () => (reach - lean * half) / 0.88;
+      const out = a.left + beside() < base.left || a.right + beside() > base.right;
+      if (out) lean = -lean;
+      [x, y] = [beside(), y / 0.88];
+      middle.x -= lean * b.width * 0.24;
+    }
+    const goes = by.animate(path(drew, x, y, blow, lean).map((f, i) => ({ ...f, zIndex: 40, ...(!i && { translate: `${off.x}px ${off.y}px` }) })), { duration: ms });
     goes.id = 'blow';
     by.dataset.ownWay = ''; // the frame would slide it home over its own blow
     goes.onfinish = () => delete by.dataset.ownWay;
     void goes.ready.then(sounds, () => {});
     if (side) swings(at, x, dealt, lands, holds);
     else {
-      const { frames, ms: gone } = gives(x, y, dealt, blow);
+      const { frames, ms: gone } = gives(street.dataset.phone === undefined ? lean * Math.abs(y) * 2 : x, y, dealt, blow);
       at.animate(frames, { duration: gone, delay: lands });
       if (back) by.querySelector('.fi-air')?.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.7)', offset: 0.2 }, { filter: 'brightness(1)' }], { duration: 220, delay: lands });
     }
     at.querySelector(side ? '.fi-cloth' : '.fi-air')?.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9) saturate(.6)', offset: 0.12 }, { filter: 'brightness(1.6) saturate(.7)', offset: 0.4 }, { filter: 'brightness(1)' }], { duration: 190, delay: lands });
-    const spot = { x: middle.x - base.left, y: middle.y - base.top }, far = Math.hypot(x, y) || 1, away = { ...spot, dx: x / far, dy: y / far - 0.7, wait: holds };
+    const spot = { x: middle.x - base.left, y: middle.y - base.top }, far = Math.hypot(x, y) || 1, away = { ...spot, dx: side ? x / far : lean * 0.7, dy: y / far - 0.7, wait: holds };
     const u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1;
     if (side) {
       spray(box, 'coin', { ...away, dx: -x / far, n: Math.min(14, 1 + dealt), size: 21 * u, speed: 430 * u, spread: 1, ms: 900 });

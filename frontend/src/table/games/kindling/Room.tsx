@@ -77,7 +77,7 @@ export function PlaceOnWall({ board }: { board: KinBoard }) {
     <Place name="place" theirs="place" className="kin-frame" label="The place on the wall" data-empty={c ? undefined : ''}
       style={{ ...at(plan, plan.place), width: u(plan.frame * 2), height: u(plan.frame * 2) }}>
       <i className="kin-cord" />
-      {id && c && <Thing id={id} ghost={id !== board.place} className="kin-picture"><Painting art={c.art} width={240} /></Thing>}
+      {id && c && <Thing id={id} ghost={id !== board.place} className="kin-picture" data-own-way=""><Painting art={c.art} width={280} /></Thing>}
     </Place>
   );
 }

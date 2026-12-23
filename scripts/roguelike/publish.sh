@@ -16,6 +16,7 @@
 # Which host and folder: there.sh. Other settings:
 #   PUBLISH_REF    whose pins (default origin/main, fetched first)
 #   PUBLISH_SITE   where to read it back; "none" does not
+#   PUBLISH_PICTURE   "off": no picture is taken for the front page
 #   and build-yard.sh's YARD_MUSIC and YARD_SHELF_CACHE
 #
 # The first game's client reads its pictures from the host's art-runs. When its pin names a folder that is not whole
@@ -52,10 +53,17 @@ art() {
   there sh -s -- "${REMOTE_DIR}" "${folder}" "${files}" < "${HERE}/check-art.sh"
 }
 
+# The front page's picture of $1, taken of the build that goes up, so that it is never older than the game (picture.py).
+# A publish never fails or waits long for it. PUBLISH_PICTURE=off leaves it out.
+picture() {
+  [ "${PUBLISH_PICTURE:-on}" = off ] || python3 "${HERE}/picture.py" "${WORK}/$1/build" "$1" "${SITE}" 2>&1 || echo "   picture: WARNING: none (above)"
+}
+
 publish() {
   local id="$1" began="${SECONDS}" from version folder begun copy base
   from="$(pin "${id}")"
   "${HERE}/build-yard.sh" "${AT}" "${WORK}" "${id}"
+  picture "${id}"
   read -r version folder <<< "$(python3 "${HERE}/published.py" describe "${WORK}/${id}/build" "${WORK}/${id}/pin.json" "${WORK}/${id}")"
   [ -n "${version}" ] || return 1
   if [ -n "${folder}" ] && [ -n "${HOST}" ]; then art "${folder}"; fi

@@ -10,6 +10,7 @@ import TERMS from './terms.json';
 import type { Hearthstone } from './types';
 import lesson from './lesson.json';
 import './hearthstone.css';
+import './read.css';
 import './lesson.css';
 
 function tell(step: Step<Hearthstone>, before: Hearthstone) {
@@ -40,17 +41,19 @@ export default defineGame<Hearthstone>({
   theme: {
     '--t-ground': '#453d3a', '--t-ink': '#f6ecd9', '--t-panel': '#f1e8d6', '--t-panel-ink': '#2b2224', '--t-accent': '#8e1527',
     '--t-accent-ink': '#fff6e2', '--t-turn-foe': '#9cc4ff', '--t-can': '#ffd873', '--t-aim': '#d1142f', '--t-good': '#1d7f4c', '--t-bad': '#b51028', '--t-radius': '7px',
-    '--t-display': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
-    '--t-font': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
+    '--t-display': "'Nine Fires', 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
+    '--t-font': "'Nine Fires Text', 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
   },
   Board: Table,
   Face,
   Picture: DoorWindow,
   DeckFace: DeckWindow,
+  says: () => [],
   terms: TERMS,
   wiki: true,
-  about: (card) => ({
+  about: (card, id, board) => ({
     text: wordsOf(card),
+    announced: board?.foe?.hearth.includes(id) ? card.ember ?? '' : undefined, // what burns is not answered: only what its fire does is told
     line: [card.class, card.tribe || card.kind.charAt(0).toUpperCase() + card.kind.slice(1)].join(' · '),
     terms: card.armor ? ['Armor'] : card.keywords ?? [],
     wiki: card.kind === 'hero' ? `deck-${slug(card.class)}` : `card-src-cards-hearth-${slug(card.class)}-${slug(card.name)}`,
@@ -71,5 +74,5 @@ export default defineGame<Hearthstone>({
   stopWord: (move) => { const none = move.label.split(': ').pop()!; return none[0].toUpperCase() + none.slice(1); },
   cause: (over, _last, _page, whose) => (over.won === null ? over.cause : over.cause.replace(/^the /, `${whose(over.won ? 'foe' : 'you')} `)),
   emptyDeck: 'With no cards left, every draw takes back your oldest stone. Without a stone it hurts your hero: 1, then 2, then 3.',
-  dies: (from, to) => /minions|weapon/.test(from) && (to === null || /graveyard/.test(to)),
+  dies: (from, to) => /minions|weapon/.test(from) && (to === null || /graveyard|hearth/.test(to)), // into a hearth: "When this dies, it becomes a stone"
 });

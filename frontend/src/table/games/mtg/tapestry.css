@@ -1,6 +1,6 @@
 /* Magic on a tapestry. Sizes are in units (`--u`, set on the table by the board). */
 @font-face { font-family: Grenze; src: url(./grenze.woff2) format('woff2'); font-weight: 500 800; font-display: swap; }
-.ty, .t-held { --ink: #21172a; --cream: #f3e8cc; --gold: #dcb25c; --up: #2c6b3f; --down: #b0232f; }
+.ty, .t-table[data-game=mtg] { --ink: #21172a; --cream: #f3e8cc; --gold: #dcb25c; --up: #2c6b3f; --down: #b0232f; }
 .ty { position: relative; width: 100%; height: 100%; overflow: clip; background: #33243d; color: var(--ink); font-family: Grenze, Palatino, serif; font-feature-settings: 'lnum'; }
 .ty > *, .ty-woven > * { position: absolute; }
 .ty-woven { inset: 0; isolation: isolate; }
@@ -8,8 +8,8 @@
 .ty-ground { left: 0; top: 0; width: 100%; height: 100%; }
 .ty-ribs { inset: 0; pointer-events: none; background-size: calc(var(--u) * 96) calc(var(--u) * 96); z-index: 1; }
 /* The half of whoever waits lies in shadow, and a light goes over the cloth when that changes. */
-.ty-shade { inset: 0; z-index: 1; pointer-events: none; opacity: .3; background: linear-gradient(transparent 46%, #120a1a 62%); transition: opacity .6s; }
-.ty-shade[data-of=foe] { opacity: 0; background: linear-gradient(#120a1a 30%, transparent 46%); }
+.ty-shade { inset: 46% 0 0; z-index: 1; pointer-events: none; opacity: .3; background: linear-gradient(transparent, #120a1a 29.6%); transition: opacity .6s; }
+.ty-shade[data-of=foe] { inset: 0 0 54%; opacity: 0; background: linear-gradient(#120a1a 65.2%, transparent); }
 .ty[data-active=you] .ty-shade { opacity: 0; } .ty[data-active=you] .ty-shade[data-of=foe] { opacity: .27; }
 .ty-sweep { left: 0; right: 0; top: 0; height: 60%; z-index: 1; opacity: 0; pointer-events: none; background: linear-gradient(transparent, #ffeec633 38%, #fff3d455 50%, #ffeec633 62%, transparent); }
 .ty-tree { transform-origin: 50% 92%; }
@@ -31,7 +31,8 @@
 .ty .t-thing::after { display: none; }
 .ty-lift, .ty-lift > canvas, .ty-drawn { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* What has just been done is on its way for a moment: what shone and may shine again in a moment does not go out for that. */
-.ty-lift { transform-origin: 50% 100%; transition: transform .35s, filter 0s .22s; } .ty-fig:is([data-can], [data-aimed], [data-struck]) .ty-lift { transition: transform .35s; }
+.ty-lift { transform-origin: 50% 100%; transition: transform .35s; }
+.ty-lights, .ty-lights > * { position: absolute; } .ty-lights > * { visibility: hidden; transition: visibility 0s .22s; }
 .ty-lift > canvas { transition: opacity .35s; }
 .ty-off { opacity: 0; }
 .ty-drawn { overflow: visible; } .ty-round { position: absolute; inset: 0; } .ty-round .t-painting { border-radius: 50%; box-shadow: inset 0 0 0 calc(var(--u) * 5) #8a3a3f; }
@@ -41,13 +42,10 @@
 .ty-fig[data-tapped] .ty-lift { transform: rotate(11deg); }
 .ty-fig[data-tapped][data-air] .ty-lift { transform: translateY(calc(var(--u) * -28)) rotate(11deg); }
 .ty-fig[data-tapped] .ty-lift > canvas { filter: saturate(.5) brightness(.85); }
-.ty-fig[data-doom] .ty-on, .ty-fig[data-gone=dies] .ty-on { opacity: 0; }
-.ty-fig[data-doom] .ty-off, .ty-fig[data-gone=dies] .ty-off { opacity: 1; }
-.ty-fig[data-can=use] .ty-lift { filter: drop-shadow(0 0 calc(var(--u) * 1.5) #ffeeb8) drop-shadow(0 0 calc(var(--u) * 4) #ffdf8daa); }
-.ty-fig[data-can=spot] .ty-lift { filter: drop-shadow(0 0 calc(var(--u) * 1.5) #fff) drop-shadow(0 0 calc(var(--u) * 5) #ff9a7a); }
-.ty-fig[data-aimed] .ty-lift { filter: drop-shadow(0 0 calc(var(--u) * 2) #fff) drop-shadow(0 0 calc(var(--u) * 10) #ffcf6d) drop-shadow(0 0 calc(var(--u) * 3) var(--gold)); }
-.ty-fig[data-struck] .ty-lift { filter: drop-shadow(0 0 calc(var(--u) * 6) #ff8d6d); }
-.ty-fig[data-strikes] { z-index: 900 !important; } .ty-fig[data-strikes] .ty-lift { filter: none !important; }
+.ty-fig[data-doom] .ty-on { opacity: 0; }
+.ty-fig[data-doom] .ty-off { opacity: 1; }
+.ty-fig[data-can=use]:not([data-aimed]) [data-for=use], .ty-fig:is([data-can=spot], [data-struck]):not([data-aimed]) [data-for=spot], .ty-fig[data-aimed] [data-for=aimed] { visibility: visible; transition: none; }
+.ty-fig[data-strikes] { z-index: 900 !important; } .ty-fig[data-strikes] .ty-lights { display: none; }
 .ty-fig[data-ghost] { opacity: .62; }
 .ty-fig[data-held=drag] { opacity: .35; }
 .ty .t-fate { background: none; }
@@ -57,6 +55,16 @@
 
 /* What they play is held up between their flags and whoever stands there, not over a life. */
 @media (min-width: 700px) { .t-table[data-game=mtg] .t-announce-card { left: 13.8vw; } }
+/* What they play is held up as the strip of cloth it is on the table; its words hang under it. */
+.ty-shown { display: none; } .t-announce-card .ty-shown { display: block; } .t-announce-card .ty-shown ~ .mx-face { display: none; }
+.ty-shown .ty-face-in { --rim: #d9a392; box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.2cqw var(--gold, #dcb25c), 0 5cqw 11cqw #0d061366; } .ty-shown .ty-face .mx-cost { left: auto; right: -2cqw; }
+.t-table[data-game=mtg] .t-announce-card:has(.ty-shown) .t-announce-words { margin: 12px -16px 0; padding: 10px 14px 13px; border: 3px solid #21172a; border-radius: 10px; }
+/* On a phone beside it: also while it hangs there and waits for what comes of it (`mx-hangs`, as wide as the cloth alone). */
+@media (max-width: 699px) {
+  .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) { display: flex; align-items: flex-start; width: max-content; }
+  .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) > .t-announce-face { flex: none; width: 118px; }
+  .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) > .t-announce-words { flex: none; box-sizing: border-box; width: 236px; margin: 0; padding: 7px 10px 9px; }
+}
 
 /* ---- numbers and signs, over everything woven */
 .ty-plates { left: 0; top: 0; z-index: 2; width: 0; height: 0; pointer-events: none; }
@@ -165,7 +173,7 @@
 .ty .t-hand-card { pointer-events: auto; aspect-ratio: 160 / 218; border-radius: 9px; }
 .ty .t-hand-card .ty-face { height: 100%; aspect-ratio: auto; }
 .ty .t-hand-card[data-can=use] .ty-face-in { box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.4cqw #ffe9a9, 0 0 9cqw #ffdf8d; }
-.ty .t-hand-card .ty-face-in { transition: filter .14s, box-shadow .14s; } .ty .t-hand-card:not([data-can]) .ty-face-in { transition-delay: .22s; }
+.ty .t-hand-card .ty-face-in { transition: filter 0s, box-shadow .14s; } .ty .t-hand-card:not([data-can]) .ty-face-in { transition-delay: .22s; }
 .ty:not([data-asked=mulligan]) .t-hand-card:not([data-can]) .ty-face-in, .ty .t-hand-card[data-can=no] .ty-face-in { filter: saturate(.72) brightness(.82); }
 /* A card that a move takes out of the hand comes unwoven as well. */
 .ty .t-hand-card:not([data-held]) > .t-fate:is([data-kind=moves], [data-kind=dies]) { border-radius: 9px; font-size: 0; background: repeating-linear-gradient(90deg, #f3e8cc 0 2px, #3a2d40 2px 5px); mask: linear-gradient(transparent 22%, #000 46%); }
@@ -263,9 +271,11 @@
 .ty[data-striking] .ty-lift > canvas { transition-duration: .1s; }
 /* Whoever is gone comes off the cloth thread by thread (Blow.tsx): the frame's own grey end stays away. */
 .t-moving > .ty-fig[data-gone=dies] { filter: none !important; opacity: 1 !important; scale: 1 !important; }
+.t-moving > .ty-item :is(.ty-nth, .ty-bead) { display: none; }
 .t-moving > .ty-fig[data-unravels=on] .ty-on { visibility: hidden; }
-.t-moving > .ty-fig[data-unravels=on] .ty-off { opacity: 0 !important; transition: opacity .34s .12s; }
-.t-moving > .ty-fig[data-gone=dies] :is(.ty-tuft, .ty-cloud, .ty-worn) { opacity: 0; transition: opacity .3s; }
+.t-moving > .ty-fig[data-unravels=on] .ty-off { opacity: 0 !important; transition: opacity .16s; }
+.t-moving .ty-lights { display: none; }
+.t-moving > .ty-fig[data-unravels=on] :is(.ty-tuft, .ty-cloud, .ty-worn) { opacity: 0; transition: opacity .3s; }
 @keyframes ty-in { from { opacity: 0; scale: .4; } }
 
 /* ---- the needle */

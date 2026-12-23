@@ -1,12 +1,14 @@
 /** What each thing that happens inside a move changes on the board there and then. */
-import type { Beat } from '../../types';
+import type { Beat, Step } from '../../types';
+import { usedAsItCame } from './arrive';
 import { still, strikeOf } from './strikes';
 import type { PkBeat, PokemonBoard } from './types';
 
 const HAND: Partial<Record<PkBeat['kind'], 1 | -1>> = { draw: 1, find: 1, recover: 1, prize: 1, discard: -1 };
 
-export function beat(raw: Record<string, unknown>, board: PokemonBoard): Beat {
+export function beat(raw: Record<string, unknown>, board: PokemonBoard, step?: Pick<Step, 'kind' | 'beats'>): Beat | null {
   const b = raw as unknown as PkBeat;
+  if (step && usedAsItCame(step) === (raw as unknown)) return null; // the one that has it is not there yet: `Fx.tsx` shows it when it is
   const set: Record<string, unknown> = {};
   if (b.on && board.cards[b.on]) {
     if (b.left !== undefined) set[`${b.on}.hp_left`] = b.left;

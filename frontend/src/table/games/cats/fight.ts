@@ -1,31 +1,32 @@
 /**
- * How two cats on the sill settle a trick, moment by moment: they walk up to each other into the middle, where they are larger
- * (`come`); the better one crouches and wiggles, goes at the other, and at the
- * contact both stand still for a blink; then the other flies the way it was hit, as far as it was beaten by, and the winner
- * walks back. Each kind of cat has a way of its own. Plain numbers, so that the picture, the bits that fly and the sound
- * all fall on the same moment.
+ * How two cats on the sill settle a trick, moment by moment: whoever is led stalks towards the middle while somebody chooses
+ * who comes to meet it (`stalks`), and as that one comes both are there, larger (`nears`); they glare; the better one crouches
+ * and wiggles, goes at the other, and at the contact both stand still for a blink; then the other flies the way it was hit, as
+ * far as it was beaten by, and the winner walks back. Each kind of cat has a way of its own. Plain numbers, so that the picture,
+ * the bits that fly and the sound all fall on the same moment.
  */
 import type { CatsBoard, Breed, Trick } from './types';
 
 /** All times below are of a fight this long; it is played in the time its beat has. */
 const PLAN = 1365;
-/** Before that they come together. */
-const COME = 250;
-const WHOLE = COME + PLAN;
+/** Before that they glare: hardly at one you know, and longer at one of theirs whose words stand beside it for the first time. */
+export const GLARES = { known: 90, fresh: 400 };
+/** How much of its pace a beat takes for so much of the plan, theirs a little slower: what `lasts` of the fight is (beats.ts). */
+export const lastsOf = (glare: number, theirs: boolean): number => ((glare + PLAN) / 1000) * (theirs ? 2.28 : 1.7);
 /** How long a hit is held. */
 const HOLD = 70;
 
 export interface Bout {
   ms: number;
-  /** When they have come together. */
+  /** When they have glared enough. */
   met: number;
   /** When each hit lands; the last is the one that decides. */
   hits: number[];
   hold: number;
   best: Keyframe[];
   lost: Keyframe[];
-  /** From where they stand to the ring and back, for one who has so far to go to the right; over `best` and `lost`, by properties of their own. */
-  come: (x: number) => Keyframe[];
+  /** In the ring and back to where they sat, for one who has so far to go there, to the right; over `best` and `lost`, by properties of their own. */
+  home: (x: number) => Keyframe[];
 }
 
 const HITS: Record<Breed, number[]> = { sleek: [410], fluffy: [560], scrappy: [370, 520, 690], sneaky: [640] };
@@ -38,9 +39,9 @@ export function hardOf(trick: Trick, board: Pick<CatsBoard, 'turn' | 'rounds'>):
 }
 
 /** `away`: from the winner to the other in the ring, in pixels, to the left below 0. `px`: pixels to one of the desk's drawing. `wide`: how wide a cat is. `grow`: how much larger all this is seen there, so that they jump less high. */
-export function boutOf(breed: Breed, away: number, hard: number, beatMs: number, px: number, wide = 142 * px, grow = 1): Bout {
-  const d = Math.sign(away) || 1, far = (20 + 54 * hard) * px, turn = 8 + 16 * hard;
-  const k = (at: number, transform: string, more: Keyframe = {}): Keyframe => ({ offset: (at + COME) / WHOLE, transform, ...more });
+export function boutOf(breed: Breed, away: number, hard: number, beatMs: number, px: number, wide = 142 * px, grow = 1, glare = GLARES.known): Bout {
+  const WHOLE = glare + PLAN, d = Math.sign(away) || 1, far = (20 + 54 * hard) * px, turn = 8 + 16 * hard;
+  const k = (at: number, transform: string, more: Keyframe = {}): Keyframe => ({ offset: (at + glare) / WHOLE, transform, ...more });
   const high = px / grow ** 1.25;
   /** The winner: so much of the way to the other, so high over the sill. */
   const w = (part: number, up = 0, more = '') => `translate(${(away * part).toFixed(1)}px, ${(-up * high).toFixed(1)}px) ${more}`;
@@ -97,10 +98,34 @@ export function boutOf(breed: Breed, away: number, hard: number, beatMs: number,
       };
     },
   }[breed]();
-  const z = beatMs / WHOLE, steps: Keyframe[] = [{ offset: 0, transform: 'none' }, { offset: 0.3 * COME / WHOLE, transform: `translateY(${-9 * px}px) rotate(${-d * 2}deg)` }, { offset: 0.55 * COME / WHOLE, transform: 'scale(1.03, .96)' }, { offset: 0.8 * COME / WHOLE, transform: `translateY(${-7 * px}px) rotate(${d * 2}deg)` }];
-  const come = (x: number): Keyframe[] => {
-    const there = { translate: `${x.toFixed(1)}px 0`, scale: `${grow}` }, home = { translate: '0 0', scale: '1' };
-    return [{ offset: 0, ...home, easing: 'cubic-bezier(.4,0,.3,1)' }, { offset: COME / WHOLE, ...there }, { offset: (1075 + COME) / WHOLE, ...there, easing: 'cubic-bezier(.4,0,.4,1)' }, { offset: (1290 + COME) / WHOLE, ...home }, { offset: 1, ...home }];
+  /** Down on its paws, then up, as large as it can make itself, and it shivers with it. */
+  const z = beatMs / WHOLE, up = (n: number, turn: number): Keyframe => ({ offset: (n * glare) / WHOLE, transform: `scale(1.04, 1.09) rotate(${(turn * d).toFixed(1)}deg)` });
+  const glares: Keyframe[] = [{ offset: 0, transform: 'scale(1.09, .88)', easing: 'cubic-bezier(.2,.8,.3,1)' }, ...(glare > 200 ? [up(0.3, 0), up(0.42, 1), up(0.54, -1), up(0.66, 1), up(0.78, -1), up(0.88, 0.6)] : [up(0.6, 0)])];
+  const home = (x: number): Keyframe[] => {
+    const there = nearAt(x, grow), sat = nearAt(0, 1);
+    return [{ offset: 0, ...there }, { offset: (1075 + glare) / WHOLE, ...there, easing: 'cubic-bezier(.4,0,.4,1)' }, { offset: (1290 + glare) / WHOLE, ...sat }, { offset: 1, ...sat }];
   };
-  return { ms: beatMs, met: COME * z, hits: HITS[breed].map((at) => (at + COME) * z), hold: HOLD * z, best: [...steps, ...way.best], lost: [...steps, ...way.lost], come };
+  return { ms: beatMs, met: glare * z, hits: HITS[breed].map((at) => (at + glare) * z), hold: HOLD * z, best: [...glares, ...way.best], lost: [...glares, ...way.lost], home };
+}
+
+/** So far from where it sits, and so large there. */
+export const nearAt = (x: number, grow: number) => ({ translate: `${x.toFixed(1)}px 0px`, scale: grow.toFixed(3) });
+
+/** Low over the ground, a paw at a time, each step shorter than the one before it: so far towards the other, and larger the nearer it is. */
+export function stalks(x: number, grow: number): { goes: Keyframe[]; low: Keyframe[] } {
+  const at = [0, 0.34, 0.6, 0.8, 0.93, 1], n = at.length - 1;
+  return {
+    goes: at.map((part, i) => ({ offset: i / n, ...nearAt(x * part, 1 + (grow - 1) * part), easing: 'cubic-bezier(.5,0,.3,1)' })),
+    low: at.flatMap((_, i) => (i < n ? [{ offset: i / n, transform: 'scale(1.03, .95)' }, { offset: (i + 0.45) / n, transform: `scale(1.08, .87) rotate(${i % 2 ? 1.2 : -1.2}deg)` }] : [{ offset: 1, transform: 'none' }])),
+  };
+}
+
+/** The rest of the way as the other one comes, from wherever it is by then; it lands and they are there. `walks`: it sat until now. */
+export function nears(from: { translate: string; scale: string }, x: number, grow: number, walks: boolean, px: number): { goes: Keyframe[]; steps: Keyframe[] } {
+  const hop = (offset: number, turn: number): Keyframe => ({ offset, transform: `translateY(${-9 * px}px) rotate(${turn}deg)` });
+  return {
+    goes: [{ offset: 0, ...from }, { offset: 0.2, ...from, easing: 'cubic-bezier(.4,0,.3,1)' }, { offset: 1, ...nearAt(x, grow) }],
+    steps: walks ? [{ offset: 0, transform: 'none' }, { offset: 0.2, transform: 'scale(1.05, .92)' }, hop(0.4, -2), { offset: 0.6, transform: 'scale(1.03, .96)' }, hop(0.8, 2), { offset: 1, transform: 'scale(1.09, .88)' }]
+      : [{ offset: 0, transform: 'none' }, { offset: 0.25, transform: 'scale(1.1, .82)' }, { offset: 0.7, transform: 'scale(1.1, .82)' }, { offset: 1, transform: 'scale(1.09, .88)' }],
+  };
 }

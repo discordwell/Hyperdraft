@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { BoardProps } from '../../module';
 import { Controls, Pile, Place, Thing, usePlay } from '../../kit';
 import type { Hold } from '../../kit/acting';
+import { ahead } from '../../audio';
 import { still } from '../../kit/motion';
 import { FIRST, LATER, bake, isBaked, type Job } from './bake';
 import { landsMs, whyWon, type CatBeat } from './beats';
@@ -109,22 +110,25 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   }, [nobody]);
   const beat = table.beat as CatBeat | null, { fight, struck } = useFight(at, board, beat?.kind === 'bout' ? beat : null, table.beatMs);
   const dealt = useDeal(table);
+  const trick = useRef(board.trick);
+  trick.current = board.trick ?? trick.current;
+  const late = table.lookingBack || still() ? 0 : landsMs(beat, trick.current, at), better = useBetter(board);
   useTurns(table, board, fx);
   const [awake, wakes] = useState(table.over ? WAVES : 0); // how much of the house that won has woken up at the end
   useScenes(at, board, table, beat, hold ? over : null, fx, wakes);
-  const spots = useSpots(at, over, struck, table.over && !table.lookingBack ? awake : 0), leading = board.phase === 'lead' && hold !== null;
+  const spots = useSpots(at, over, struck, table.over && !table.lookingBack ? awake : 0, better && { by: better, after: late }), leading = board.phase === 'lead' && hold !== null;
   const px = dense();
-  const late = (board.turn - 1) / Math.max(1, board.rounds - 1); // each round the room is a little later
+  const dusk = (board.turn - 1) / Math.max(1, board.rounds - 1); // each round the room is a little later
   useWarm(at, board);
   return (
     <>
       <PlainRoom at={at} />
-      <Painted rank={FIRST} job={{ what: 'room', at, px }} late={late} className="cats-room" style={{ left: 0, top: 0, width: at.W, height: at.H }} />
+      <Painted rank={FIRST} job={{ what: 'room', at, px }} late={dusk} className="cats-room" style={{ left: 0, top: 0, width: at.W, height: at.H }} />
       <Neighbours at={at} board={board} dare={daring(betOf(board, hold, over), hold)} />
       <Painted job={{ what: 'hedge', at, px }} className="cats-hedge" style={{ left: at.win.x, top: at.hedge.y - 34 * at.k * at.s, width: at.win.w, height: at.hedge.h + 34 * at.k * at.s, zIndex: Z.hedge }} />
       <Curtains at={at} px={px} />
       <Butterfly at={at} />
-      {(['foe', 'you'] as const).map((who) => <Places key={who} who={who} at={at} board={board} leading={leading} over={over} beat={beat} />)}
+      {(['foe', 'you'] as const).map((who) => <Places key={who} who={who} at={at} board={board} leading={leading} over={over} beat={beat} late={late} />)}
       <Sill at={at} board={board} over={over} fight={fight} struck={struck} stands={new Set(spots.flatMap((s) => (s.where === 'sill' ? [s.id] : [])))} />
       <Painted rank={FIRST} job={{ what: 'lap', at, px }} className="cats-lap" style={{ left: 0, top: at.lap.y - 60, width: at.W, height: at.H - at.lap.y + 60, zIndex: Z.lap }} />
       <div className="cats-blanket" data-hand="" style={{ left: 0, top: at.lap.y, width: at.W, height: at.H - at.lap.y, zIndex: Z.lap }} />
@@ -179,6 +183,13 @@ function useDeal(table: BoardProps<CatsBoard>['table']): number {
   return out;
 }
 
+/** By how much your couch makes your cats better than when it was last told what they are worth: a cat of a trick comes to the couch in one beat, and the numbers in the hand change after the last. */
+function useBetter({ marks, you: { couch_better: now } }: CatsBoard): number {
+  const worth = useMemo(() => JSON.stringify(marks), [marks]), last = useRef({ worth, now, by: 0 });
+  if (last.current.worth !== worth) last.current = { worth, now, by: now - last.current.now };
+  return last.current.by;
+}
+
 /** When the turn goes from one house to the other, those whose it is stir. */
 function useTurns({ yours, thinking }: BoardProps<CatsBoard>['table'], { phase }: CatsBoard, fx: React.RefObject<HTMLElement>) {
   const was = useRef<'you' | 'foe' | null>(null), now = yours && (phase === 'lead' || phase === 'answer') ? 'you' : thinking ? 'foe' : null;
@@ -212,6 +223,7 @@ function useScenes(at: Layout, board: CatsBoard, table: BoardProps<CatsBoard>['t
     was.current.over = table.over !== null;
     if (!table.over) wakes(0);
     if (!ends) return;
+    ahead('pad'); // whoever wakes up is heard, also by a person who came back for the last trick only
     let callOff = () => {};
     const timer = setTimeout(() => (callOff = endScene(room(), won ? 'you' : 'foe', at, wakes)), 420); // with the frame's fanfare; before it the last cat came down, and everybody took a breath (`beatOf`)
     return () => {
@@ -275,7 +287,7 @@ function Neighbours({ at, board, dare }: { at: Layout; board: CatsBoard; dare: n
       {Array.from({ length: all - known }, (_, i) => {
         const n = known + i, x = at.ears.x + (n - (all - 1) / 2) * gap, w = 58 * at.ears.u * at.s * 1.5;
         return (
-          <svg key={n} className="cats-ears" data-their-hand="" data-may-stir="" data-look="foe_unseen" data-dares={dare === null ? undefined : (i * 3) % (all - known) < dares} viewBox="0 0 60 60" style={{ left: x - w / 2, top: at.ears.y - w * (at.phone ? 1.16 : 0.86), width: w, height: w, zIndex: Z.ears }} aria-hidden>
+          <svg key={n} className="cats-ears" data-their-hand="" data-may-stir="" data-look="foe_unseen" data-small="no" data-dares={dare === null ? undefined : (i * 3) % (all - known) < dares} viewBox="0 0 60 60" style={{ left: x - w / 2, top: at.ears.y - w * (at.phone ? 1.16 : 0.86), width: w, height: w, zIndex: Z.ears }} aria-hidden>
             <path d="M7 60C4 44 5 30 8 5L23 20Q30 18 37 20L52 5C55 30 56 44 53 60Z" />
             <path className="cats-ear-in" d="M12 15 20 23 13 30ZM48 15 40 23 47 30Z" />
             <circle cx="21" cy="37" r="3.6" /><circle cx="39" cy="37" r="3.6" />
@@ -309,10 +321,8 @@ function useLate<T>(now: T, ms: number): T {
   return ms > 0 || due.current > performance.now() ? shown : now;
 }
 
-function Places({ who, at, board, leading, over, beat }: { who: Who; at: Layout; board: CatsBoard; leading: boolean; over: PlaceName | null; beat: CatBeat | null }) {
-  const trick = useRef(board.trick);
-  trick.current = board.trick ?? trick.current;
-  const late = usePlay<CatsBoard>().table.lookingBack || still() ? 0 : landsMs(beat, trick.current, at), side = useLate(board[who], late);
+function Places({ who, at, board, leading, over, beat, late }: { who: Who; at: Layout; board: CatsBoard; leading: boolean; over: PlaceName | null; beat: CatBeat | null; late: number }) {
+  const side = useLate(board[who], late);
   const house: HouseAt = at[who], mine = who === 'you', s = at.s, z = mine ? Z.places : 1;
   const stake = board.trick && board.phase === 'answer' ? board.trick.place : null, bowl = house.bowl.w / 150, fill = side.counts.bowl / Math.max(1, side.holds);
   const scene = beat && (beat.kind === 'sick' || beat.kind === 'well') && beat.side === who ? beat.kind : undefined;
@@ -328,7 +338,7 @@ function Places({ who, at, board, leading, over, beat }: { who: Who; at: Layout;
         <Painted job={{ what: 'bowl', fill: Math.min(1.5, Math.round(fill * 4) / 4), sick: side.sick, px: pxFor(bowl) }} style={{ left: BOWL_BOX[0] * bowl, top: BOWL_BOX[1] * bowl, width: BOWL_BOX[2] * bowl, height: BOWL_BOX[3] * bowl }} />
         {scene === 'sick' && <b className="cats-sick-word">Sick!</b>}
       </span>
-      {PLACES.map((p) => <PlaceSign key={p} who={who} house={side} late={late || undefined} place={p} size={house.sign} over={leading ? over : null} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: mine ? Z.signs : Z.foe + 3 }} />)}
+      {PLACES.map((p) => <PlaceSign key={p} who={who} house={side} late={late || undefined} place={p} size={house.sign} over={leading ? over : null} up={mine && !at.phone ? house.signs[p].y - house.touch[p].y - 14 * s : undefined} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: mine ? Z.signs : Z.foe + 3 }} />)}
       <Head who={who} house={house} score={side} late={late} board={board} s={s} mine={mine} above={mine && at.phone} over={over} />
     </>
   );

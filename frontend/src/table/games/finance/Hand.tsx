@@ -6,14 +6,14 @@ import { Face } from './Face';
 import { Coin, Fitted } from './signs';
 import { drawn, type FinanceBoard } from './types';
 
-function Waiting({ id }: { id: string }) {
+function Waiting({ id, nth }: { id: string; nth: number }) {
   const { card: find, board } = usePlay<FinanceBoard>();
   const card = drawn(find(id));
   if (!card) return null;
   const s = sprite(card.draw);
   const dear = (card.cost ?? 0) > board.you.cash;
   return (
-    <div className="fi-waiting" data-kind={card.kind} data-dear={dear ? '' : undefined} style={{ '--limp': 0.8 + 0.1 * Math.min(7, card.cost ?? 1) } as CSSProperties}>
+    <div className="fi-waiting" data-kind={card.kind} data-dear={dear ? '' : undefined} style={{ '--limp': 0.8 + 0.1 * Math.min(7, card.cost ?? 1), '--nth': nth } as CSSProperties}>
       <i className="fi-string" />
       <span className="fi-waiting-air" style={{ aspectRatio: `${s.w} / ${s.h}` }}><Fitted name={card.draw} /></span>
       {card.kind === 'trader' && (
@@ -25,8 +25,10 @@ function Waiting({ id }: { id: string }) {
   );
 }
 
-export function Hand() {
-  return <Fan className="fi-hand" fan={0}>{(c) => <Waiting id={c.id} />}</Fan>;
+/** `deals`: the match begins with these, and nobody is asked which to keep (a lesson): they are dealt here. */
+export function Hand({ deals = false }: { deals?: boolean }) {
+  const { board: { you } } = usePlay<FinanceBoard>();
+  return <Fan className={deals ? 'fi-hand fi-deals' : 'fi-hand'} fan={0}>{(c) => <Waiting id={c.id} nth={you.hand.indexOf(c.id)} />}</Fan>;
 }
 
 /** The first cards, dealt one after another: touch the ones to swap. Kept, each goes down to the ledge from where it lay. */

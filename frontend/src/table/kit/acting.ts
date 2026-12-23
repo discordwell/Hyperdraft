@@ -127,6 +127,16 @@ export function answer(moves: readonly Move[], hold: Hold, spot: Spot, nowhere =
   return left.length === 1 ? { kind: 'move', move: left[0] } : { kind: 'ways', moves: left };
 }
 
+/** So many are looked at before one of them is pointed at. */
+const FEW = 6;
+/** The moves that the next answer makes, where they are few: each of them may be looked at as soon as the thing is held. */
+export function nearOf(moves: readonly Move[], hold: Hold, asked: Question, nowhere = NONE): Move[] {
+  if (asked.spots.size > FEW + 1) return []; // the open board stands for one of them
+  const made = [...asked.spots.keys()].map((spot) => answer(moves, hold, spot, nowhere)).flatMap((a) => (a?.kind === 'move' ? [a.move] : []));
+  const each = [...new Set(made)];
+  return each.length > FEW ? [] : each;
+}
+
 /**
  * What to ask of one who holds a thing with uses that cannot be aimed. `aimless`: and nothing else is open to it. A card of
  * the hand with one such use goes to the table for it; a thing that lies there already has it listed, even when it is the only one.

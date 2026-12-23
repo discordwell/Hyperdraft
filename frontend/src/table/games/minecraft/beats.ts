@@ -1,7 +1,7 @@
 /** What happened inside a move, as the core logged it (`beats()` on the server), in the frame's terms. */
 import { patched } from '../../kit/compare';
 import type { Beat, Step, Who } from '../../types';
-import { blasts, known, other, type Mats, type McBoard } from './board';
+import { COMING_MS, blasts, comingOf, known, other, type Mats, type McBoard } from './board';
 
 type Log = {
   is: string; id?: string; side?: Who; lane?: number; was?: number; target?: string; n?: number; left?: number; now?: number;
@@ -141,6 +141,11 @@ const FALLS = 1.3;
 
 /** Whoever does something as it comes stands there first, yours too. */
 const COMES = [1.01, 1.35] as const;
+/** The largest take their time: these parts of a beat, of 0.42 or 0.3 of the common pace (`pace.ts`), are `COMING_MS`. Yours have already been in your hand. */
+const giant = (card: unknown, own: boolean) => { const way = comingOf(card); return way && COMING_MS[way] / (1300 * (own ? 0.42 : 0.3)); };
+/** A blow of theirs, by whom it falls on: the frame knows your mobs by their cards, but you only by this word, and gives what
+ * falls on you its time. Without it the last blows of a long turn met you with no wind-up (`pace.ts`). */
+const onYou = (by: Who) => (by === 'foe' ? { on: 'you' } : {});
 /** What needs no telling when it is your own. */
 const QUIET = /^(come|step|torch|gain|wear)$/;
 
@@ -174,14 +179,14 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       const by = board.cards[id]?.side ?? step.by ?? 'you';
       const at = log.target ?? 'base';
       const n = board.lanes.findIndex((l) => l.name === board.cards[id]?.lane);
-      if (at === 'torch') return { kind: 'swing', source: id, lasts: OWN[own ? 0 : 1] };
+      if (at === 'torch') return { kind: 'swing', source: id, lasts: OWN[own ? 0 : 1], ...onYou(by) };
       const met = at === 'you' ? figure(other(by)) : at === 'base' ? meets(board, by, Math.max(0, n)) : at;
-      return { kind: 'strike', source: id, lasts: OWN[own ? 0 : 1], n: log.n, back: also?.n, targets: [met], into: at === 'base' && met === figure(other(by)) ? openBase(board, log, other(by)) : undefined };
+      return { kind: 'strike', source: id, lasts: OWN[own ? 0 : 1], ...onYou(by), n: log.n, back: also?.n, targets: [met], into: at === 'base' && met === figure(other(by)) ? openBase(board, log, other(by)) : undefined };
     }
     case 'hit': {
       const at = log.target ?? 'base';
       const met = at === 'base' ? meets(board, side, lane) : at === 'you' ? figure(other(side)) : at;
-      return { kind: 'strike', source: figure(side), lasts: OWN[own ? 0 : 1], n: log.n, back: also?.n, targets: at === 'torch' ? [] : [met], into: at === 'base' && met === figure(other(side)) ? openBase(board, log, other(side)) : undefined, set: { [`${side}.stands`]: step.board[side].stands } };
+      return { kind: 'strike', source: figure(side), lasts: OWN[own ? 0 : 1], ...onYou(side), n: log.n, back: also?.n, targets: at === 'torch' ? [] : [met], into: at === 'base' && met === figure(other(side)) ? openBase(board, log, other(side)) : undefined, set: { [`${side}.stands`]: step.board[side].stands } };
     }
     case 'hurt': {
       if (!there) return null;
@@ -225,7 +230,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
     const card = step.board.cards[id];
     const does = step.beats.slice(step.beats.indexOf(raw as Beat) + 1).some((then) => !QUIET.test(String((then as Raw).is)));
     if (!card || !log.place || (own && !does)) return null;
-    return { kind: 'come', lasts: does ? COMES[own ? 0 : 1] : undefined, set: { [`cards.${id}`]: card, ...into(board, id, side, log.place), ...(own && { 'you.hand': board.you.hand.filter((one) => one !== id) }) } };
+    return { kind: 'come', lasts: giant(card, own) ?? (does ? COMES[own ? 0 : 1] : undefined), set: { [`cards.${id}`]: card, ...into(board, id, side, log.place), ...(own && { 'you.hand': board.you.hand.filter((one) => one !== id) }) } };
   }
   if (own) return null; // your own building and mining is there at once
   switch (is) {
