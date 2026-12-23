@@ -107,7 +107,8 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const empty = !!page.guest && page.guest.name === null && !over; // the other seat waits for an AI
   const { wait } = table;
   const turned = !useCovered(), covered = empty || panel === 'intro' || !turned; // nothing is told, dealt or heard behind the page before; a game that deals by itself looks for `.t-covered`
-  useLayoutEffect(() => wait(covered), [wait, covered]);
+  const [dealing, setDealing] = useState(false); // the first hand is still leaving the deck: they do not begin before that, and you are not called
+  useLayoutEffect(() => wait(covered || dealing), [wait, covered, dealing]);
   useEffect(() => {
     if (!over) return;
     const timer = setTimeout(() => setEnded((was) => (was === 'no' ? 'told' : was)), endsIn(game, table.steps));
@@ -144,10 +145,10 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
         <>
           {covered && <i className="t-covered" hidden />}
           <Turns />
-          <Motion />
+          <Motion covered={covered} opens={opens} onDeals={setDealing} />
           <Sounds covered={covered} opens={opens} ends={ended !== 'no'} />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
-          <YourTurn table={table} game={game} opens={opens} covered={covered} />
+          <YourTurn table={table} game={game} opens={opens} covered={covered || dealing} />
           <Announce />
           <Held />
           <AskedChoice />

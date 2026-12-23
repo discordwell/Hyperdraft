@@ -134,6 +134,10 @@ const voices: Record<string, Voice> = {
     thud(s, 0, 138, 0.12, 0.6);
     knock(s, 0, 900, 0.6, 0.02);
   }),
+  dealt: v(190, -12, (s) => { // one of the first hand, on the desk under the lamp
+    paper(s, 0, 0.07, 2400, 1000, 0.7);
+    slap(s, 0.05, 165, 0.6);
+  }),
   curtain: v(520, -9, (s) => curtain(s, 0, 0.44)),
   'door-set': v(430, -7, (s) => {
     thud(s, 0, 112, 0.2, 1.2);

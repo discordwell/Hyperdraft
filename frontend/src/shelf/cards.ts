@@ -38,7 +38,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'The strongest monsters crack the court as they land', at: '2026-12-23T17:43:44Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
-    news: { said: 'When a Bed breaks, the whole world stops', at: '2026-12-23T17:42:57Z' } },
+    news: { said: 'Your first cards are dealt from the deck', at: '2026-12-23T19:29:57Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
     news: { said: 'Many points at once are counted cat by cat', at: '2026-12-23T19:10:01Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
@@ -48,7 +48,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'Guards see the thieves look behind their curtains', at: '2026-12-23T19:08:34Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'There is floor between the pairs that fight', at: '2026-12-23T18:15:19Z' } },
+    news: { said: 'Your first parts land one by one', at: '2026-12-23T19:29:57Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
     news: { said: 'After a Merger the first one is bigger', at: '2026-12-23T16:19:12Z' } },
 ];

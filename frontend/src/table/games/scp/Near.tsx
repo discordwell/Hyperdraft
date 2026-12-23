@@ -70,10 +70,10 @@ function Purse({ s }: { s: Site }) {
 }
 
 function Deck({ s }: { s: Site }) {
-  const { board, table } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'draw'), top = board.you.graveyard[board.you.graveyard.length - 1];
+  const { board, table, bind } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'draw'), top = board.you.graveyard[board.you.graveyard.length - 1];
   return (
     <div className="scp-piles" style={s.phone ? box([150, 616, 208, 664]) : box([1424, 796, 1500, 870])}>
-      <span data-move={move?.id} className="scp-deck" data-say={SAYS.deck('Your')}>
+      <span ref={move ? bind('zone:you.library') : undefined /* else the pile is it */} data-move={move?.id} className="scp-deck" data-say={SAYS.deck('Your')}>
         {move ? <MoveButton move={move} twice className="scp-bare"><Sign is="deck" /><Stat of="you.library" floats={false} label="Your deck" /></MoveButton>
           : <Pile of="you.library" label="Your deck"><span className="scp-bare"><Sign is="deck" /><Stat of="you.library" floats={false} /></span></Pile>}
       </span>

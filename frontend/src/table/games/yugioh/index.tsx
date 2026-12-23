@@ -117,6 +117,7 @@ export default defineGame<DuelBoard>({
   },
   drifts: 'heavy', // slabs of stone
   Board: Table,
+  dealsItself: true,
   Face,
   Picture: Court,
   DeckFace: DeckStone,
