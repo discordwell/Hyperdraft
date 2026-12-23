@@ -3,7 +3,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { NOT_YET, usePlay } from '../here';
 import type { Move } from '../types';
 import { endMoveOf, endWordOf, marksOnly, stopOf, thing } from './acting';
-import { UNKNOWN, valueAt, type Value } from './compare';
+import { UNKNOWN, type Value } from './compare';
+import { useSeen, wayOf } from './foreseen';
 import { Skull, Question, Back, Tick } from './icons';
 
 type Html = Omit<HTMLAttributes<HTMLElement>, 'id' | 'children'>;
@@ -140,24 +141,23 @@ export interface StatProps {
   label?: string;
   /** ms until what changes it is seen to get there: the difference floats up then. */
   late?: number;
+  /** The board itself holds the number until then. */
+  held?: boolean;
 }
 
-/** One number of the board. A previewed move shows what it becomes beside it; when it changes, the difference floats up. */
-export function Stat({ of, className = '', style, children, good = 'up', floats = true, quiet, label, late }: StatProps) {
-  const { board, preview, bind } = usePlay();
-  const now = valueAt(board, of);
-  const change = preview?.change(of) ?? null;
+/** One number of the board. What a move will make of it stands over it until that has come; then the number counts to it, and the difference flies off. */
+export function Stat({ of, className = '', style, children, good = 'up', floats = true, quiet, label, late, held }: StatProps) {
+  const { bind } = usePlay(), { now, then, went, came } = useSeen(of, held ? 0 : late), change = then ?? went;
   if (quiet && !now && !change) return null;
-  const way = !change ? undefined : change.unsure || change.by === null ? 'unsure' : (change.by > 0) === (good === 'up') ? 'good' : 'bad';
   return (
     <span
       ref={floats ? bind(`stat:${of}`) : undefined}
-      className={`t-stat ${className}`} style={style} data-change={way} data-good={good} data-late={late}
-      aria-label={label ? `${label} ${shown(now)}${change ? `, would be ${shown(change.to)}` : ''}` : undefined}
+      className={`t-stat ${className}`} style={style} data-change={wayOf(change, good)} data-came={came ? '' : undefined} data-good={good} data-late={late}
+      aria-label={label ? `${label} ${shown(now)}${then ? `, would be ${shown(then.to)}` : ''}` : undefined}
     >
       {children}
       <span className="t-now">{shown(now)}</span>
-      {change && <span className="t-then">{shown(change.to)}</span>}
+      {change && <span className="t-then" data-went={then ? undefined : ''}>{shown(change.to)}</span>}
     </span>
   );
 }
