@@ -275,8 +275,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(6), heavy(10), light(2)]], grows: 2 },
   // One big hit, not many small ones.
   "a3-first-shells": { name: "Giant Isopod", health: 82,
-    turns: [[grow(1)], [heavy(11), light(3)], [light(7), light(3)], [heavy(12), light(3)], [light(6), heavy(7), light(2)]],
-    frenzy: [[light(6), heavy(8), light(2)]], grows: 2 },
+    turns: [[grow(1)], [heavy(11), light(3)], [light(7), light(3)], [heavy(12), light(3)], [light(7), heavy(7), light(2)]],
+    frenzy: [[light(6), heavy(9), light(2)]], grows: 2 },
   // An answer to a pack from the first turn.
   "a3-first-frozen": { name: "Frozen Squid", health: 80, how: "reach",
     turns: [[grow(1)], [light(7), light(2)], [heavy(13), light(3)], [light(7), heavy(8), light(2)], [heavy(13), light(3)]],
@@ -295,7 +295,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // The kin first, and at once, while a small guard can still bite them.
   "a3-wavers": { name: "Hairy Crab", health: 78,
     own: { word: "told", says: "Its Wavers strike every turn, and then grow 1." },
-    turns: [[grow(1)], [light(8)], [heavy(12), light(4)], [light(9), light(3)], [heavy(13), light(4)]],
+    turns: [[grow(1)], [light(9)], [heavy(12), light(5)], [light(9), light(5)], [heavy(13), light(5)]],
     frenzy: [[light(8), heavy(11), light(3)]], grows: 2 },
   // Many of one size, or one that has grown past the sponge.
   "a3-carrier": { name: "Carrier Crab", health: 76,
@@ -311,7 +311,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Many guards, or thick ones.
   "a3-spider": { name: "Long Legs", health: 96, how: "reach",
     own: { word: "watch", says: "An Isopod that strikes cannot block in your next turn." },
-    turns: [[grow(1)], [light(5), light(4), light(2)], [heavy(13), light(3)], [light(6), light(5), light(3)], [heavy(12, "through"), light(4)], [light(6), light(5), light(3)]],
+    turns: [[grow(1)], [light(6), light(4), light(2)], [heavy(13), light(4)], [light(7), light(5), light(3)], [heavy(12, "through"), light(4)], [light(7), light(5), light(3)]],
     frenzy: [[light(6), light(4), heavy(8), light(2)]], grows: 2 },
   // Strike with those worth an arm, and guard with the rest.
   "a3-brisinga": { name: "Brisinga", health: 80, how: "reach",
