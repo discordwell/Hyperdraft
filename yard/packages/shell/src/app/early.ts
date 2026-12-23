@@ -20,6 +20,7 @@ import type { Size } from "../page.ts";
 import { DIFFICULTIES, streakLine } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { firstPast, readLast, readSettings } from "../session/save.ts";
+import { fingerCanTouch } from "../theme/touch.ts";
 import type { PressAt } from "../ui/again.ts";
 import { isAgain } from "../ui/again.ts";
 import { dropNext, nextRun } from "./newest.ts";
@@ -77,6 +78,8 @@ export type EarlyTitles = {
    */
   readonly drawings: readonly string[];
   readonly drawn: Partial<Readonly<Record<Form, readonly (readonly number[])[]>>>;
+  /** The page of a phone held upright, a mark by its place in `drawings` for each; null for a game whose waiting page stands there. */
+  readonly upright: string | null;
   /** The small copies among them, by the address the page has the picture itself at: the script's title stands in them too until it comes. */
   readonly stills: Readonly<Record<string, number>>;
   /** What says the game is on its way, over the title's foot. */
@@ -84,6 +87,8 @@ export type EarlyTitles = {
 };
 
 export const EARLY = "data-early";
+/** On it for one who set the game's motion off: nothing the title itself moves does (node/early.ts `EARLY_CSS`). */
+export const STILL = "data-early-still";
 export const KEPT_PRESS = "data-kept-press";
 /** On a button that answers before the script has come. */
 export const ANSWERS = "data-answers";
@@ -150,6 +155,9 @@ export function earlyMarkup(t: EarlyTitles, of: Kept | Asked, box: DesignBox): s
   const style = `position:absolute;left:${box.offset.x}px;top:${box.offset.y}px;width:${box.size.w}px;height:${box.size.h}px;transform:scale(${box.scale});transform-origin:0 0;overflow:clip`;
   return `<div data-form="${form}"${t.fills ? ' data-fills="true"' : ""} style="${style}">${markupAt(page, t.rows, grid, drawing, box.size)}</div>`;
 }
+
+/** The page of a phone held upright, which fills the window whatever its size, or null where the game's is not drawn early. */
+export const earlyUpright = (t: Pick<EarlyTitles, "upright" | "drawings">): string | null => t.upright?.replace(/\ue001(\d+)\ue002/g, (_, n: string) => addressOf(t.drawings[Number(n)]!)) ?? null;
 
 /** The save as the store opens it (app/store.ts). */
 const slotOf = (t: EarlyTitles, storage: KeyValueStore) =>
@@ -267,6 +275,7 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   // His run is on its way, and the title is no page of it: where the new-run page cannot be drawn, the page waits.
   if (kept === null || (hard !== null && ask === null)) return;
   const known = kept;
+  const still = readSettings(storage, t.ns).motion;
   const loading = root.innerHTML;
   const button = (name: string | null) => (name === null ? null : root.querySelector<HTMLElement>(`[${EARLY}] ${name}`));
   const mark = () => {
@@ -277,10 +286,10 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
     if (!root.hasAttribute(STANDING)) return removeEventListener("resize", draw);
     const { w, h, insets } = readWindow();
     const fit = boxOf({ w, h }, t.forms, insets, t.fills);
-    const page = fit.ok ? earlyMarkup(t, hard === null ? known : ask!(hard), fit.box) : null;
+    const page = fit.ok ? earlyMarkup(t, hard === null ? known : ask!(hard), fit.box) : fit.reason === "turn" && fingerCanTouch() ? earlyUpright(t) : null;
     const on = focused(root);
     const is = hard === null ? "title" : "new-run", again = moved.page === is ? { at: moved.at, moves: moves() } : null;
-    root.innerHTML = page === null ? loading : `<div ${EARLY}="" aria-busy="true">${page}${t.busy}</div>`;
+    root.innerHTML = page === null ? loading : `<div ${EARLY}=""${still === "reduced" ? ` ${STILL}=""` : ""} aria-busy="true">${page}${t.busy}</div>`;
     const turns = !fit.ok || ask === null || pageFor(t, ask(), fit.box.form ?? "desk") === undefined ? [] : [NEW_RUN, BACK, REGULAR, HARD];
     for (const name of turns) button(name)?.setAttribute(ANSWERS, "");
     mark();
