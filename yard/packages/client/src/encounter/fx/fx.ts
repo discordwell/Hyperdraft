@@ -64,6 +64,9 @@ export type Ending = "won" | "lost";
 /** How far a boss's entrance is (encounter/BossComes.tsx). */
 export type BossPhase = "dark" | "steps" | "light" | "name" | "table";
 
+/** What has become of a foe's intent as his side takes its turn: he does it, it is done, and his next one comes. */
+export type Deed = "does" | "done" | "next";
+
 /** What lies on the table comes back over this long as his name goes. */
 const TABLE = 160;
 
@@ -213,6 +216,7 @@ export class EncounterFx {
   private readonly time: StageClock;
   /** A boss on his way in as his fight opens; `t0` is his first step, null while others come before him. */
   private boss: { readonly session: number; readonly uid: number; t0: number | null; lit: boolean } | null = null;
+  private readonly deeds = new Map<number, Deed>();
   /** The fight is ending, and once its case closes: when that began, and the words of its stamp. */
   private ending: { readonly session: number; readonly how: Ending; closes: { readonly t0: number; readonly words: string } | null } | null = null;
   /** Cards in flight from the clip this replay: the hand row leaves them out (staging was cleared at the press). */
@@ -305,6 +309,20 @@ export class EncounterFx {
       if (cue.event.e === "stepFilled" && cue.event.optional) fills = true;
     }
     return { symbols, fills };
+  }
+
+  /** What has become of the intent of foe `uid` in this replay; null while it only stands over him. */
+  deed(uid: number): Deed | null {
+    return this.deeds.get(uid) ?? null;
+  }
+
+  /** His intent is his until his blow lands, or his turn is over where he strikes nobody, and gone until all have struck. */
+  private follow(c: Delivered["cue"]): void {
+    const had = this.deeds.size === 0 ? "" : [...this.deeds].join();
+    if (c.t === "block" && c.block === "enemyAct" && typeof c.actor === "number") this.deeds.set(c.actor, c.edge === "start" ? "does" : "done");
+    else if (c.t === "event" && c.event.e === "hit" && c.within.includes("enemyAct") && typeof c.actor === "number") this.deeds.set(c.actor, "done");
+    else if (c.t === "event" && c.event.e === "intent" && c.event.actor !== null && this.deeds.get(c.event.actor) === "done") this.deeds.set(c.event.actor, "next");
+    if ([...this.deeds].join() !== had) this.bump();
   }
 
   /** Whether nothing moves (motion off). */
@@ -421,6 +439,7 @@ export class EncounterFx {
     this.placing = null;
     this.spending.clear();
     this.resolving.clear();
+    for (const [uid, deed] of this.deeds) if (deed !== "next") this.deeds.delete(uid);
     this.bump();
   }
 
@@ -461,6 +480,7 @@ export class EncounterFx {
     if (d.replay !== this.replay) {
       this.replay = d.replay;
       this.ending = null;
+      this.deeds.clear();
       this.awaitBoss();
       // A replay starts on a block or its first event, before any `held` has folded: the tray as it stood.
       const held = d.view.encounter?.held;
@@ -468,6 +488,7 @@ export class EncounterFx {
       this.letGo();
     }
     const c = d.cue;
+    if (!d.snap) this.follow(c);
     if (c.t !== "event" && c.t !== "mark") return;
     if (c.t === "event") this.remember(c.event);
     if (c.t === "event" && (c.event.e === "stepWorked" || c.event.e === "beatOpened")) this.placing = null;
