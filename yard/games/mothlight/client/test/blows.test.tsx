@@ -10,7 +10,8 @@ import type { Shape } from "../engine.tsx";
 import { say, struckOf } from "../skin/light.ts";
 import type { Box } from "../skin/numbers.ts";
 import { DOWN, STANDS, placeFor, sizeOf } from "../skin/numbers.ts";
-import { HEAVY, HUSHED, HUSH_MS, JOLT_MS, makeQuake } from "../skin/quake.ts";
+import { HEAVY, heftOf } from "../skin/heft.ts";
+import { HUSH_MS, makeQuake } from "../skin/quake.ts";
 
 /** Every beat a step is told in, and when its cue comes and ends. */
 function told(state: GameState, key: string, level: MotionLevel = "light"): readonly { readonly b: Beat; readonly at: number; readonly end: number }[] {
@@ -62,12 +63,21 @@ it("moves the sea from a fifth of all Pip's health, and holds its breath before 
   expect([mid.sounds, heavy.sounds]).toEqual([["hurt.3"], ["hurt.hush", "hurt.4"]]);
   expect(heavy.breath!.b).toMatchObject({ lands: HUSH_MS });
   expect(heavy.breath!.end).toBe(heavy.lands);
-  const jolts = (share: number, onPip = true) => { const q = makeQuake(); q.strikes(0, share, onPip); return Math.max(...[0, 20, 60, 130].map((t) => Math.abs(q.jolt(t)?.x ?? 0))); };
+});
+
+// Marked from film, 2026-12-23: a 4 and a 40 were answered alike. From a heavy blow on the whole picture moves, and only from there.
+it("moves the picture with a heavy blow, further the heavier it is, and with no other", () => {
+  expect([heftOf(4, 87, 87), heftOf(4, 300, 300)].every((h) => h < 0.2)).toBe(true);
+  expect(heftOf(40, 300, 300)).toBeGreaterThan(HEAVY);
+  // A great part of the health left is a heavy one, however small the number beside another's.
+  expect(heftOf(16, 18, 60)).toBeGreaterThan(HEAVY);
+  const jolts = (heft: number, onPip = true) => { const q = makeQuake(); q.strikes(0, heft, 100, onPip); return Math.max(...[0, 20, 60, 130].map((t) => Math.abs(q.jolt(t)?.x ?? 0))); };
   expect(jolts(HEAVY - 0.01)).toBe(0);
-  expect(jolts(HUSHED)).toBeGreaterThan(jolts(HEAVY));
-  // On the desk's stage, 672 px high on the screen it is judged on, that is 14 px.
-  expect(jolts(HEAVY) * 672).toBeCloseTo(14, 0);
+  expect(jolts(1)).toBeGreaterThan(jolts(HEAVY));
+  // On the desk's stage, 672 px high on the screen it is judged on, that is 8 px for the lightest of them.
+  expect(jolts(HEAVY) * 672).toBeCloseTo(8, 0);
   const q = makeQuake();
-  q.strikes(0, HEAVY, true);
-  expect([q.jolt(JOLT_MS), q.swing(900) !== 0, q.moving(JOLT_MS + 50), q.moving(4000)]).toEqual([null, true, true, false]);
+  q.strikes(0, HEAVY, 100, true);
+  q.swings(0, 0.2);
+  expect([q.jolt(400), q.swing(900) !== 0, q.moving(500), q.moving(4000)]).toEqual([null, true, true, false]);
 });

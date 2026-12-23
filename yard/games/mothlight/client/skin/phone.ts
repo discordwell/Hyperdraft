@@ -9,7 +9,7 @@ import { SHEET } from "./pages.ts";
 
 export const scaled = (box: DesignBox): CSSProperties => ({ "--k": 1 / Math.min(1, box.scale) }) as CSSProperties;
 
-const SMALL = "calc(12px * var(--k, 1))", TAP = "calc(44px * var(--k, 1))";
+const SMALL = "calc(12px * var(--k, 1))", WORDS = "calc(13px * var(--k, 1))", TAP = "calc(44px * var(--k, 1))";
 const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
 const MOON = "214, 236, 246";
@@ -55,7 +55,6 @@ const CSS = `
 .ph-chips [data-status="grit"] svg, .ph-chips [data-status="grit"] { color: rgb(${LAMP}); }
 .ph-chips [data-status="bleeding"] svg { color: #ff8a96; }
 .ph-column { touch-action: manipulation; }
-.ph-ringed { border: 2px dashed rgb(${LAMP}) !important; border-radius: 14px; background: rgba(${LAMP}, 0.07) !important; }
 .ph-away { touch-action: manipulation; }
 
 /* The hand */
@@ -75,7 +74,8 @@ const CSS = `
 .ph-marks [data-mark="guard"] svg { color: #2b72a8; }
 .ph-marks [data-mark="grit"] svg { color: #c06a12; }
 .ph-marks [data-mark="bleeding"] svg { color: #b3254a; }
-.ph-name { flex: none; display: block; font-size: ${SMALL}; line-height: 1.08; max-height: 3.3em; text-align: center; transform-origin: 0 0; hyphens: manual; }
+.ph-name { flex: none; display: block; font-size: ${WORDS}; line-height: 1.08; max-height: 3.3em; text-align: center; transform-origin: 0 0; hyphens: manual; }
+.ph-name[data-wide] { font-size: calc(14px * var(--k, 1)); }
 
 /* The card held */
 .ph-held { pointer-events: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.7)); animation: ph-held 110ms ease-out; }
@@ -90,10 +90,10 @@ const CSS = `
 /* Under the left thumb */
 
 /* Under the right thumb */
-.ph [data-control="undo"] { min-width: 0; min-height: 0; background: none; border: none; color: var(--paper); font-size: ${SMALL} !important; }
+.ph [data-control="undo"] { min-width: 0; min-height: 0; background: none; border: none; color: var(--paper); font-size: ${WORDS} !important; }
 .ph [data-control="undo"]:disabled { opacity: 0.45; }
 .ph-stake { display: flex; align-items: center; justify-content: flex-end; }
-.ph-on-one { display: grid; justify-items: end; font: 600 ${SMALL}/1.15 var(--font-body); white-space: nowrap; color: var(--paper); }
+.ph-on-one { display: grid; justify-items: end; font: 600 ${WORDS}/1.15 var(--font-body); white-space: nowrap; color: var(--paper); }
 .ph-on-one b { font-weight: 400; font-size: calc(14px * var(--k, 1)); line-height: 1.1; }
 .ph-on-one > span { display: flex; align-items: center; gap: 2px; }
 .ph-on-one :is(b, [data-now]) { color: rgb(${LAMP}); }
@@ -101,7 +101,7 @@ const CSS = `
 .ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
 .ph-end b { font-weight: 400; font-size: 19px; }
 .ph-end span { font-size: 14px; }
-.ph-end small { font: 500 ${SMALL} var(--font-body); white-space: nowrap; color: var(--line); }
+.ph-end small { font: 500 ${WORDS} var(--font-body); white-space: nowrap; color: var(--line); }
 .ph-end[data-tight] { gap: 0; line-height: 1; }
 .ph-end[data-tight] b { font-size: 16px; }
 .ph-end[data-tight] span { font-size: 13px; }
@@ -114,7 +114,7 @@ const CSS = `
 .ph-sheet { position: absolute; inset: 0; z-index: calc(var(--z-dialog) + 1); display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(${NIGHT}, 0.93); ${OVER(`rgba(${NIGHT}, 0.93)`)} animation: ph-sheet 240ms linear; }
 @keyframes ph-sheet { from { opacity: 0; } to { opacity: 1; } }
 .ph-read { flex: none; }
-[data-form="phone"] .card-kind { font-size: ${SMALL} !important; }
+[data-form="phone"] .card-kind { font-size: ${WORDS} !important; }
 [data-form="phone"] .deck-pile > .count { min-width: 32px; height: 24px; right: -8px; bottom: -10px; font-size: 15px; }
 [data-form="phone"] button.ph-card { display: block; padding: 0; border: none; background: none; min-height: 0; }
 .ph-becomes { flex: none; width: 58px; display: grid; justify-items: center; gap: 4px; color: rgb(${LAMP}); font-size: 13px; }

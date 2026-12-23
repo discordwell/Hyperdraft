@@ -31,6 +31,8 @@ export function playedBy(cue: Cue<GameEvent>, before: PlayedCard | null): Played
 
 /** How long it takes, at the plain speed: over before the next can be played. */
 const GOES_MS = 460, BURNS_MS = 620;
+/** It is gone from where it was let go of before the blow it sends lands there. */
+const AWAY = "cubic-bezier(0.35, 0.2, 0.3, 1)";
 /** How far a press moves before it is a drag, and how long after it is let go a play is that drag's. */
 const DRAGS = 12, JUST = 500;
 
@@ -59,10 +61,15 @@ export type Stand = { readonly held: HandCard; readonly at: Rect };
 export const standsOf = (hand: readonly HandCard[], places: readonly Rect[], { x, y }: { readonly x: number; readonly y: number }): ReadonlyMap<number, Stand> =>
   new Map(hand.map((held, i) => [held.uid, { held, at: { x: x + places[i]!.x, y: y + places[i]!.y, w: places[i]!.w, h: places[i]!.h } }]));
 
-type Flight = { readonly n: number; readonly card: PlayedCard; readonly from: Rect; readonly held: HandCard };
+type At = { readonly x: number; readonly y: number };
+type Flight = { readonly n: number; readonly card: PlayedCard; readonly from: Rect; readonly held: HandCard; /** It was let go of, not sent from the hand. */ readonly drawn: boolean };
 
-/** `stands`: where each card of the hand stands now, and its face there, which it keeps: let go of, "Deal 20 damage." read "Deal 4 damage, 3 more for each energy left." (filmed 2026-12-23). `lamp`: Pip's lantern. `pace`: 0 for no moves (pace.ts). */
-export function Played(props: { readonly played: PlayedCard | null; readonly stands: ReadonlyMap<number, Stand>; readonly lamp: { readonly x: number; readonly y: number }; readonly pace: number; readonly small?: boolean }) {
+type Stood = { readonly feet: At; readonly height: number };
+/** The open sea between Pip and the first of the foes, over Pip's head. */
+export const clearOf = (pip: Stood, foes: readonly Stood[]): At => ({ x: (pip.feet.x + Math.min(...foes.map((f) => f.feet.x), 3 * pip.feet.x)) / 2, y: pip.feet.y - 0.95 * pip.height });
+
+/** `clear`: open sea, where a card let go of over a foe burns: what it does there is not seen through it. `stands`: where each card of the hand stands now, and its face there, which it keeps: let go of, "Deal 20 damage." read "Deal 4 damage, 3 more for each energy left." (filmed 2026-12-23). `lamp`: Pip's lantern. `pace`: 0 for no moves (pace.ts). */
+export function Played(props: { readonly played: PlayedCard | null; readonly stands: ReadonlyMap<number, Stand>; readonly lamp: At; readonly clear: At; readonly pace: number; readonly small?: boolean }) {
   const { played, pace } = props;
   const stood = useRef(new Map<number, Stand>()), last = useRef<PlayedCard | null>(null), made = useRef(0);
   const [flights, set] = useState<readonly Flight[]>([]);
@@ -73,15 +80,15 @@ export function Played(props: { readonly played: PlayedCard | null; readonly sta
       const from = played === null ? undefined : stood.current.get(played.uid);
       if (played !== null && from !== undefined && pace > 0) {
         const drop = played.to === "taken" ? null : dropped(), { held, at } = from;
-        set((all) => [...all, { n: ++made.current, card: played, held, from: drop === null ? at : { ...at, x: drop.x - at.w / 2, y: drop.y - at.h / 2 } }]);
+        set((all) => [...all, { n: ++made.current, card: played, held, drawn: drop !== null, from: drop === null ? at : { ...at, x: drop.x - at.w / 2, y: drop.y - at.h / 2 } }]);
       }
     }
     for (const [uid, r] of props.stands) stood.current.set(uid, r);
   });
-  return flights.map((f) => <Flying key={f.n} {...f} lamp={props.lamp} pace={pace} small={props.small === true} onOver={() => set((all) => all.filter((x) => x.n !== f.n))} />);
+  return flights.map((f) => <Flying key={f.n} {...f} lamp={props.lamp} clear={props.clear} pace={pace} small={props.small === true} onOver={() => set((all) => all.filter((x) => x.n !== f.n))} />);
 }
 
-function Flying({ card, from, held, lamp, pace, small, onOver }: Flight & { readonly lamp: { readonly x: number; readonly y: number }; readonly pace: number; readonly small: boolean; readonly onOver: () => void }) {
+function Flying({ card, from, held, drawn, lamp, clear, pace, small, onOver }: Flight & { readonly lamp: At; readonly clear: At; readonly pace: number; readonly small: boolean; readonly onOver: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = box.current;
@@ -92,6 +99,8 @@ function Flying({ card, from, held, lamp, pace, small, onOver }: Flight & { read
     const to = pile === null || pile.w === 0 ? lamp : { x: pile.x + pile.w / 2, y: pile.y + pile.h / 2 };
     const x = to.x - from.x - from.w / 2, y = to.y - from.y - from.h / 2, k = Math.min(1, 26 / from.w);
     const out = lay === null ? { x: 0, y: 0 } : { x: lay.x + lay.w / 2 - from.x - from.w / 2, y: lay.y + lay.h / 2 - from.y - from.h / 2 };
+    // Past Pip's half of the sea it lies on whom it strikes.
+    const onThem = drawn && from.x + from.w / 2 > clear.x, aside = onThem ? `${clear.x - from.x - from.w / 2}px ${clear.y - from.y - from.h / 2}px` : "0 0";
     const moves: Keyframe[] = stolen
       ? [
           { translate: `${out.x}px ${out.y}px`, scale: k, opacity: 0.4, easing: "cubic-bezier(0.3, 0.7, 0.5, 1)" },
@@ -99,10 +108,10 @@ function Flying({ card, from, held, lamp, pace, small, onOver }: Flight & { read
           { translate: `${x}px ${y}px`, scale: pile!.w / from.w, opacity: 1 },
         ]
       : burns
-      ? [{ scale: 1, filter: "brightness(1)" }, { scale: 1.04, filter: "brightness(1.5) saturate(1.3)", offset: 0.2 }, { scale: 0.98, filter: "brightness(1.1)", offset: 1 }]
+      ? [{ translate: "0 0", scale: 1, filter: "brightness(1)", easing: AWAY }, { translate: aside, scale: onThem ? 0.6 : 1.04, filter: "brightness(1.5) saturate(1.3)", offset: 0.2 }, { translate: aside, scale: onThem ? 0.56 : 0.98, filter: "brightness(1.1)", offset: 1 }]
       : [
-          { translate: "0 0", scale: 1, opacity: 1, filter: "brightness(1)", easing: "cubic-bezier(0.2, 0.9, 0.4, 1)" },
-          { translate: `${x * 0.06}px ${y * 0.06 - 22}px`, scale: 0.42, opacity: 1, filter: "brightness(1.15) saturate(1.2)", offset: 0.34, easing: "cubic-bezier(0.55, 0, 0.75, 0.6)" },
+          { translate: "0 0", scale: 1, opacity: 1, filter: "brightness(1)", easing: AWAY },
+          { translate: `${x * 0.6}px ${y * 0.5 - 30}px`, scale: 0.26, opacity: 1, filter: "brightness(1.25) saturate(1.2)", offset: 0.32, easing: "cubic-bezier(0.3, 0.4, 0.5, 1)" },
           { translate: `${x}px ${y}px`, scale: k, opacity: 0.9, filter: "brightness(1.2) saturate(1.3)" },
         ];
     const run = el.animate(moves, { duration: (stolen ? TAKEN_MS : burns ? BURNS_MS : GOES_MS) * pace, fill: "both" });
