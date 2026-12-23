@@ -124,7 +124,7 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
 }
 
 /** How each place may stand once a choice there is taken, to be painted before it is. */
-const WAYS = { bench: [[0, "well"], [1, "well"]], tinker: [[0, "well"], [1, "well"]], cottage: [[0, "well"], [1, "gone"], [1, "well"], [1, "ill"]], melt: [[0, "well"], [1, "well"]] } as const satisfies Readonly<Record<Stop, readonly (readonly [number, How])[]>>;
+const WAYS = { bench: [[0, "well"], [1, "well"]], tinker: [[0, "well"], [1, "well"]], cottage: [[0, "well"], [1, "gone"], [1, "well"], [1, "ill"]], melt: [[0, "well"], [1, "well"]], camp: [[0, "well"], [0, "ill"], [1, "well"]] } as const satisfies Readonly<Record<Stop, readonly (readonly [number, How])[]>>;
 /** The places where one pays into something that stands there. */
 const PAYS: ReadonlySet<Stop> = new Set<Stop>(["bench", "tinker", "melt"]);
 

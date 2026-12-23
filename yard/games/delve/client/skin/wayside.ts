@@ -11,7 +11,7 @@ import { noise, type Grain, type Lives, type Raster } from "./voxels.ts";
 import { night, yard } from "./world.ts";
 
 /** The events that are painted so, by their ids (content/events.ts). */
-const STOPS = ["bench", "cottage", "tinker", "melt"] as const;
+const STOPS = ["bench", "cottage", "tinker", "melt", "camp"] as const;
 export type Stop = (typeof STOPS)[number];
 export const stopOf = (id: string): Stop | null => STOPS.find((s) => s === id) ?? null;
 
@@ -376,6 +376,71 @@ function melt(puts: readonly [Put, Put], lives: LivesAt, glow: Glows, took: numb
   lives(1,"fire",7,1.5,2,13,5,3);
 }
 
+// ---- the old camp ------------------------------------------------------------------------------------------------------
+
+/** The sheet somebody left up, open to the front, and the bedroll under it. `slept`: she has had it, and `ill`: something came through the sheet for her. */
+function leanTo(put: Put, glow: Glow, slept: boolean, ill: boolean) {
+  const torn = (a: number, c: number): boolean => ill && [8,13,18].some((x) => c < 13 && Math.abs(a+.75-x-(c-6)*.5) < 1.5);
+  for (const a of [0,26]) {
+    put(a,0,1,1.75,27,1.75,I.wood,"grain",a === 0 ? 1 : 0);
+    put(a,0,14,1.5,10,1.5,I.wood,"grain",-3);
+  }
+  for (let c=1;c<15;c++) for (let a=0;a<28;a+=1.5) if (!torn(a,c)) put(a,25-c*1.15,c,1.5,1.5,1.5,I.pack,"weave",(noise(Math.floor(a/6),2)%2)-Math.floor(c/4));
+  // Its hem hangs a little over the bar.
+  put(-1.5,26,.5,31,1.5,1.75,I.oak,"grain",1);
+  for (const [a,h] of [[0,2.5],[5,3.5],[10,2.5],[15,3],[20,4],[24.5,2.5]] as const) put(a,26-h,.25,4.75,h,.5,I.pack,"weave",1);
+  // The bedroll.
+  put(1,0,-6,26,1.5,12,I.pack,"weave",-1);
+  put(1.5,1.5,-5,6,2,10,I.furPale,"hide",1);
+  if (slept) {
+    if (!ill) put(3,3.5,-2.5,3.5,.25,5,I.furPale,"hide",-2);
+    put(ill ? 19 : 17,1.5,ill ? -9 : -6.5,9,3,13,I.scarf,"weave");
+    put(ill ? 20.5 : 18.5,4.5,ill ? -7 : -5,6,1.5,9,I.scarf,"weave",1);
+    if (ill) for (const [a,c] of [[9,-4],[12,-8],[15,-3],[11,1]] as const) put(a,1.5,c,1.75,.5,1.5,I.furPale,"hide",1);
+  } else {
+    put(8,1.5,-6.5,19.5,2.25,13,I.scarf,"weave");
+    put(8,3.75,-6.5,3,.5,13,I.paper,"weave",1);
+    for (const [a,c] of [[14,-3],[19,1.5],[23,-4]] as const) put(a,3.75,c,2.5,.25,2.5,I.gold,"weave");
+  }
+  // Her lamp, on the bar.
+  put(21,23,-1,.75,3.5,.75,I.iron,"steel");
+  put(19.5,22,-2.25,4,1,4,I.brass,"steel");
+  put(20,18,-1.75,3,4,3,glow === "out" ? I.slate : I.lamp,"glass",glow === "up" ? 3 : 0);
+  put(19.5,17,-2.25,4,1,4,I.brass,"steel");
+}
+
+/** The ash of a fire long cold in its ring, the pan hung over it, and the lamp with no light in it. `gone`: she carries the pan. */
+function coldFire(put: Put, gone: boolean) {
+  for (const [a,c] of [[1,-2],[4,-6],[9,-8],[15,-8],[20,-5],[22,-1],[3,3],[9,5],[15,5],[20,3]] as const) stone(put,a,0,c,4.5,2+noise(a,c,5)%3*.5,4,I.stone,-1-a%2);
+  put(5,.25,-4,15,.5,8,I.slate,"rock",-2);
+  put(7,.75,-3,11,.5,5.5,I.slateLight,"rock",-1);
+  for (const [a,c,w] of [[7,-2,8],[11,0,8],[9,2,6]] as const) put(a,1.25,c,w,1.25,1.5,I.coal,"grain",1);
+  // Two forked sticks, and the bar across them.
+  for (const a of [-1,26]) {
+    put(a,0,3,1.75,26,1.75,I.wood,"grain",a < 0 ? 1 : 0);
+    put(a-1.25,24,3,1.25,4,1.75,I.wood,"grain",1);
+    put(a+1.75,24,3,1.25,4,1.75,I.wood,"grain");
+  }
+  put(-3,26,3.25,33,1.5,1.5,I.oak,"grain",1);
+  put(12.5,23,2.5,1,4.5,1,I.iron,"steel",1);
+  put(12.5,22.5,1.5,1,1,1.75,I.iron,"steel",2);
+  if (!gone) {
+    // Its face is to the page: a rim, the bottom it has inside, where the light is on it, and its long handle.
+    const across = (r: number, b: number): number => Math.round(Math.sqrt(Math.max(0,r*r-(b+.5)**2))*2)/2;
+    for (let b=-7;b<7;b++) {
+      const rim = across(7.25,b), floor = across(5.5,b);
+      put(13-rim,10+b,2,2*rim,1,2.5,I.stone,"rock",b > 3 ? 1 : b < -4 ? -3 : -1);
+      if (floor > 0) put(13-floor,10+b,1.75,2*floor,1,.25,I.soot,"rock",b > 1 ? -7 : -5);
+      if (floor > 3 && b > -4 && b < 3) put(13-floor+1,10+b,1.5,1,1,.25,I.stone,"rock",-3);
+    }
+    put(12,17,2.25,2,6,1.25,I.stone,"rock");
+  }
+  put(28,0,-6,5,1.5,5,I.brass,"steel",-1);
+  put(28.5,1.5,-5.5,4,5,4,I.wine,"glass",-3);
+  put(28,6.5,-6,5,1.25,5,I.brass,"steel",-1);
+  put(30,7.75,-4,1,1.5,1,I.brass,"steel");
+}
+
 // ---- the road ------------------------------------------------------------------------------------------------------------
 
 /** The road on: from before the page to the back of the picture, which is `deep` off; a lamp beside it, and a board that points along it. */
@@ -427,6 +492,9 @@ export function wayside(stop: Stop, place: Place, w: number, h: number, rooms: R
     cottage([puts[0],puts[1]],glow,took,how);
   } else if (stop === "tinker") tinker(r,[puts[0],puts[1]],at[1]!,u,glow,took);
   else if (stop === "melt") melt([puts[0],puts[1]],lives,glow,took);
-  else bench([puts[0],puts[1]],glow,took);
+  else if (stop === "camp") {
+    leanTo(puts[0],glow[0],took === 0,how === "ill");
+    coldFire(from(puts[1],-1),took === 1);
+  } else bench([puts[0],puts[1]],glow,took);
   return r.contact();
 }
