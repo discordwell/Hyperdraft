@@ -501,6 +501,12 @@ const windowAcross = (artW: number, h: number, pad: number): number => Math.min(
 export const TALL_STEPS = [0.5, 0.57, 0.64, 0.71, 0.78] as const;
 /** The blank a taller window leaves the words, over and under them together, in px. */
 export const WORDS_AIR = 8;
+/**
+ * How far a face's words stand clear of the foot its game draws under them (`CardSlots.band`), in px. The gap under the
+ * picture gives it: their box moves up and keeps its height, so no face's words are drawn smaller for it. Regression (a
+ * game's players, 2026-12-23): in a hand of ten the dotted line under a keyword of the last line stood on the foot.
+ */
+export const OVER_FOOT = 3;
 
 /** The height of a whole picture window drawn `tall` steps taller (`TALL_STEPS`). */
 export const tallWindow = (artW: number, h: number, pad: number, tall: number): number => Math.round(windowAcross(artW, h, pad) * TALL_STEPS[tall]!);
@@ -911,7 +917,7 @@ export function Card(props: CardProps) {
       ) : (
         <>
           {rarityMark}
-          <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + pad, display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
+          <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band === 0 ? pad : band + pad + OVER_FOOT, display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
             <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: 5, ...(ownRow ? { flexWrap: "wrap", rowGap: 2 } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
               {cost}
               <span className="display" style={{ flex: 1, minWidth: 0, ...(ownRow ? { flexBasis: "100%" } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
@@ -936,7 +942,7 @@ export function Card(props: CardProps) {
             </div>
             {/* The words stand in the middle of their box, as a printed card's do: what a short text leaves free is split
                 above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
-            <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} data-fit-tall={now.tall} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
+            <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} data-fit-tall={now.tall} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
               <div>
                 <RulesText text={f.text} size={textSize} tips={props.tips === true} names={now.names} was={f.was?.text} />
               </div>

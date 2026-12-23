@@ -14,7 +14,7 @@ import { guardCards } from "../content/cards/guard.ts";
 import { tideCards } from "../content/cards/tide.ts";
 import { wingCards } from "../content/cards/wing.ts";
 import type { Answer, Change, Choice, Omen, Plan } from "../content/road.ts";
-import { AMBUSH_FLAME, BED, choices, wreck } from "../content/road.ts";
+import { AMBUSH_FLAME, BED, SALE, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
 import { AMBUSH } from "./kinds.ts";
 import type { Room } from "./foes.ts";
@@ -51,6 +51,13 @@ export const bedOf = ({ gold }: Pick<RunState, "gold">, rest: number): { readonl
   return { hp: heals, gold: heals * BED.each };
 };
 const BEDDED = "bed";
+/** What a shop gives for the light in the lantern now; null for one that is out. */
+export const saleOf = (r: Json | null): { readonly lights: number; readonly gold: number } | null => {
+  const lights = litIn(r);
+  return lights === 0 ? null : { lights, gold: lights * SALE.each };
+};
+/** No answer in the dark water goes by it: the Oil Boat has a "sell" of its own. */
+export const SOLD = "sellLight";
 
 const litIn = (r: Json | null): number => (r as Lantern | null)?.lit ?? 0;
 
@@ -387,6 +394,12 @@ export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
   return offers.sort((a, b) => b.worth - a.worth).map(o => o.offer);
 }
 
+/** At a shop, the light in the lantern for gold. The test players leave it: what a light is worth to a run is not in their sums. */
+function sale(r: Json | null): HubOffer[] {
+  const got = saleOf(r);
+  return got === null ? [] : [{ payload: SOLD, name: "Sell your light", price: "your lantern goes out", gives: `${got.gold} gold, ${SALE.each} for each light`, leave: { worth: 0 } }];
+}
+
 /** The lantern set to a number of fights in a row. */
 const lanternTo = (r: Lantern, lit: number): Lantern => ({ ...r, lit, last: lit > r.lit ? "lit" : "out" });
 
@@ -444,6 +457,13 @@ export function addCard(sim: Sim, card: CardDef["id"], tier: number): void {
 /** Gives one answer the menu listed: what it does, in the order the page says it. */
 export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
   const run = sim.state.run;
+  if (payload === SOLD) {
+    const got = saleOf(r);
+    if (got === null || sim.state.screen.screen !== "fence") throw new Error("no light to sell here");
+    gainGold(sim, got.gold);
+    // Nothing keeps it lit: with the Lamplighter's Fee a shop would buy the same light for ever.
+    return { ...lanternTo(r as Lantern, 0), road: { ...roadIn(r), seen: shown(run, r) } };
+  }
   const here = choiceHere(run, r);
   if (here === null && payload === BEDDED && menu(sim.game, run, r).length > 0) {
     const { gold, hp } = bedOf(run, restHealOf(sim.game, run));
@@ -468,7 +488,7 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
 /** What the lantern has shown by now, kept before its light changes. */
 const shown = (run: RunState, r: Json | null): Road["seen"] => ({ act: run.act, row: lightRow(run, r) });
 
-export const hub: HubActs<Lantern> = { menu: (game, run, r, at) => (at !== undefined && at.screen !== "board" ? [] : menu(game, run, r)), apply, stands };
+export const hub: HubActs<Lantern> = { menu: (game, run, r, at) => (at?.screen === "fence" ? sale(r) : at !== undefined && at.screen !== "board" ? [] : menu(game, run, r)), apply, stands, atFence: true };
 
 // ---- in the fights ahead -----------------------------------------------------------------------------------------
 

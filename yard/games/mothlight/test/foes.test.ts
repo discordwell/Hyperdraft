@@ -484,6 +484,16 @@ describe("what it takes from you", () => {
     expect(hps(end(s))[1]).toBe(60);
   });
 
+  it("the Angler puts a Firefly in your hand each turn, and gains Flame for each one you play", () => {
+    const s = fight("3_lights", ["match", "fold", "fold", "fold", "fold", ...FILL], { hp: 200, lit: 1 }), flies = (state: GameState) => laid.page(state).hand.filter((c) => c.name === "Firefly");
+    expect(flies(s)).toHaveLength(1);
+    const flame = (state: GameState) => foes(state)[0]!.statuses.grit ?? 0, bait = `play:${flies(s)[0]!.uid}`;
+    expect(marks(s)).toEqual({ baits: 4 });
+    expect([flame(play(s, `${bait}:e2`)) - flame(s), flame(play(s, "play:2")) - flame(s)]).toEqual([4, 0]);
+    expect(shown(foes(play(s, `${bait}:e2`))[0]!) - shown(foes(s)[0]!)).toBe(4);
+    expect(flies(end(s))).toHaveLength(1);
+  });
+
   // Three guests of three won on Hard with hands of 300 and more, and the late foes fell before they had moved (2026-12-23).
   describe("the last stand of the Gloam", () => {
     const FLASHES = ["flash", "flash", "fold", "fold", "fold", ...FILL];
@@ -534,6 +544,17 @@ describe("what it takes from you", () => {
     (s.screen as unknown as { enc: { enemies: Stood[] } }).enc.enemies.splice(1);
     const two = (state: GameState) => play(play(state, "endTurn:"), "endTurn:"), blows = [s, two(s), two(two(s))].map((at) => foes(at)[0]!.statuses["grit"] ?? 0);
     expect(blows).toEqual([0, 1, 2]);
+  });
+
+  it("a Chorister sings back half of the hardest hit a card gave it, this turn only", () => {
+    const s = fight("2_pool", ["ember", "flash", "fold", "fold", "fold", ...FILL], { hp: 300, lit: 1 }), light = play(s, "play:2:e1"), hard = play(light, "play:1:e1");
+    const took = (from: GameState, to: GameState) => hps(from)[0]! - hps(to)[0]!, blow = (state: GameState) => shown(foes(state)[0]!);
+    expect(marks(s)).toEqual({ echoes: 0 });
+    expect([blow(light) - blow(s), blow(hard) - blow(s)]).toEqual([Math.floor(took(s, light) / 2), Math.floor(took(light, hard) / 2)]);
+    expect(took(light, hard)).toBeGreaterThan(took(s, light));
+    // The others heard nothing, and a lighter hit after it adds nothing.
+    expect(foes(hard).slice(1).map(shown)).toEqual(foes(s).slice(1).map(shown));
+    expect(marks(end(hard))).toEqual({ echoes: 0 });
   });
 
   it("the Blue Chime rings: every foe gains Flame as your second turn starts, and as each after it does", () => {
