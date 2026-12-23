@@ -600,7 +600,8 @@ function enemyPage(model: Model, e: EnemyFacts): string {
   const own = placed(parts);
   const same = sameOnHard(model.game, d, parts);
   const body = mechFoeBody(model.game, d.id);
-  const { regular, hard, byDay } = foeHealth(model.game, d);
+  const sized = model.own.health?.(d.id, null) ?? null;
+  const { regular, hard, byDay } = sized === null ? foeHealth(model.game, d) : { regular: sized, hard: null, byDay: false };
   const does =
     own.moves.length > 0
       ? `${partsOf(model, from, own.moves)}${sentencesHtml(model, from, besides(model.game, d))}`
@@ -736,7 +737,7 @@ function caseBody(model: Model, from: string, c: CaseFacts): string {
   const starts = c.enemies.length === 0
     ? "nobody"
     : c.enemies.every((e) => e.note === null)
-      ? foesSaid("", foesOf(model.game, d).slice(0, 1), { health: healthSaid(model.game), named: (f) => enemyName(f.page!.slice(2), f.name), say: esc }).slice(0, -1)
+      ? foesSaid("", foesOf(model.game, d, model.own.health).slice(0, 1), { health: healthSaid(model.game), named: (f) => enemyName(f.page!.slice(2), f.name), say: esc }).slice(0, -1)
       : c.enemies.map((e) => `${enemyName(e.enemy, e.name)}${e.note === null ? "" : ` <span class="muted small">(${rich(e.note, ro(model, from))})</span>`}`).join(", ");
   const people = casePeople(model, c);
   const scene = c.scene.behaviour;
@@ -750,7 +751,7 @@ ${c.hint === null ? "" : `<dt>Hint symbol</dt><dd>${symbolChips(model, from, [c.
 </dl>`;
   const waves = c.waves.length === 0 ? "" : `<h2>More come in</h2><ul>${c.waves.map((w) => `<li>${richFlags(model, from, w)}</li>`).join("")}</ul>`;
   return `<div class="hero hero-place"><div class="place">${picture(model.art.place(d.id), d.name, "pic-place")}</div><div class="hero-side">${facts}</div></div>
-${enemies.length === 0 ? "" : `<h2>Enemies</h2><ul class="gallery enemies-grid small-grid">${enemies.map((e) => `<li>${enemyTile(model, from, e)}</li>`).join("")}</ul>`}
+${enemies.length === 0 ? "" : `<h2>Enemies</h2><ul class="gallery enemies-grid small-grid">${enemies.map((e) => `<li>${enemyTile(model, from, e, d.id)}</li>`).join("")}</ul>`}
 ${people.length === 0 ? "" : `<h2>People</h2><ul class="strip people-strip">${people.map((p) => `<li>${personTile(from, p, true)}</li>`).join("")}</ul>`}
 ${hasSteps(model.game) ? `<h2>Steps</h2>
 <ol class="steps">${steps}</ol>${d.goesOn === undefined ? "" : `
@@ -794,7 +795,7 @@ function casePage(model: Model, c: CaseFacts): string {
 
 /** The foes of a fight with their health, on its tile, which leads to its page and so holds no other link; nothing for one with nobody in it. */
 function foesLine(model: Model, c: CaseFacts): string {
-  const foes = foesOf(model.game, c.def);
+  const foes = foesOf(model.game, c.def, model.own.health);
   return foes.length === 0 ? "" : `<span class="tc-foes">${foesSaid(c.def.name, foes, { health: healthSaid(model.game), named: (f) => esc(f.name), say: esc })}</span>`;
 }
 

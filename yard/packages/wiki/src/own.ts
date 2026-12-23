@@ -133,6 +133,12 @@ export type WikiOwn = {
    * strike for 4). Null: one that none of its fights sends has no page. Absent: the kit's, from the foe's role and its moves.
    */
   readonly foe?: (enemyId: string) => OwnFoe | null;
+  /**
+   * A foe's health where the game's own module sets it and its definition does not have it: in one fight, or on its own
+   * page where `caseId` is null. Absent or null: the kit's, from the definition. Regression (2026-12-23, Only Skating): the
+   * page of a fight gave three Bailiffs 20 health each, and they stood there at 160.
+   */
+  readonly health?: (enemyId: string, caseId: string | null) => string | null;
   /** What winning a fight gives, by the case's id, in the game's own words; absent or null, the kit's (cases.ts `paysText`). */
   readonly pays?: (caseId: string) => string | null;
   /**

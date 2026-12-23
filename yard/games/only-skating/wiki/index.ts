@@ -6,13 +6,14 @@
 // - `look`: the game's own colours and letters (./look.ts).
 // - `own.cardType`: what kind of card one is, as its face says it.
 // - `own.caseParts`: what a fight's spot has of its own (mechanics/line/spots.ts), in the words of the board over the stage, and the size of a Bailiff who belongs to its room.
+// - `own.health`, `own.enemyParts`: a Bailiff's size, which the debt sets by the act and a fight's room by itself.
 // - `differ`: the quick start (./start.ts). `own.runParts`: the page of debts, spots and boards (./run.ts).
 // - `own.held`: what gives the end of the game away.
 // - `own.strongDeck`: the deck every fourth fight of the wiki's check of the foes' pages is played with.
 
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
-import type { CardId, CaseId, Game } from "../../../packages/core/src/index.ts";
+import type { CardId, CaseId, EnemyId, Game } from "../../../packages/core/src/index.ts";
 import { card } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { godOf, roomSize } from "../mechanics/debt/bailiff.ts";
@@ -20,7 +21,7 @@ import { cardLineOf, caseLineOf } from "../mechanics/line/data.ts";
 import { spotSays } from "../mechanics/line/spots.ts";
 import { IDS } from "./terms.ts";
 import { LOOK } from "./look.ts";
-import { paysSaid, runParts } from "./run.ts";
+import { bailiffByAct, bailiffHealth, paysSaid, runParts } from "./run.ts";
 import { START } from "./start.ts";
 import { glyphs, hitGlyph, mechChips, partGlyphs } from "./signs.ts";
 
@@ -38,6 +39,18 @@ export function caseParts(caseId: string, game: Game): readonly OwnPart[] {
   const [plain, hard] = key === undefined ? [null, null] : [spotSays(key, false), spotSays(key, true)];
   if (plain === null || hard === null) return itsBailiffs(caseId, game);
   return [...itsBailiffs(caseId, game), { title: "The spot", lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule ? [] : [`On Hard: ${hard.rule}`])] }];
+}
+
+/** The health of a god's Bailiff, which the debt sets (mechanics/debt/bailiff.ts): in a fight that has him in its room, and where he comes for a debt. */
+function health(foe: string, caseId: string | null): string | null {
+  const god = godOf(game.content.enemies[foe as EnemyId]);
+  if (god === null) return null;
+  return caseId === null ? bailiffHealth() : String(roomSize(game, game.content.cases[caseId as CaseId]!.act, god).hp);
+}
+
+function enemyParts(foe: string): readonly OwnPart[] {
+  const god = godOf(game.content.enemies[foe as EnemyId]);
+  return god === null ? [] : [{ title: "When he comes for a debt", lines: bailiffByAct(god) }];
 }
 
 /** The two cards that bring down the first foes of a hard fight or a boss, so that the check meets whoever comes in after them. */
@@ -70,6 +83,8 @@ export const wikiData: PackWikiData = {
   differ: START,
   own: {
     caseParts,
+    health,
+    enemyParts,
     strongDeck,
     cardType,
     runParts,
