@@ -27,7 +27,7 @@ function parseArgs(argv: readonly string[]): { scenes: SceneName[]; out: string 
 }
 
 function dataUrl(file: string): string {
-  const ext = file.endsWith('.woff2') ? 'font/woff2' : 'image/webp';
+  const ext = file.endsWith('.woff2') ? 'font/woff2' : file.endsWith('.png') ? 'image/png' : 'image/webp';
   return `data:${ext};base64,${readFileSync(file).toString('base64')}`;
 }
 
@@ -46,8 +46,9 @@ async function main(): Promise<number> {
   const code = await bundle();
   const assetDir = join(ROOT, 'art-runs/yard-last-train/final/night-line');
   const assets = {
-    daisy: dataUrl(join(assetDir, 'char.player.idle.webp')),
-    devil: dataUrl(join(assetDir, 'char.villain.idle.webp')),
+    daisyAside: dataUrl(join(HERE, 'assets/daisy_aside.png')),
+    daisyLook: dataUrl(join(HERE, 'assets/daisy_look.png')),
+    devilBook: dataUrl(join(HERE, 'assets/devil_book.png')),
   };
   const font = dataUrl(join(YARD, 'games/last-train/client/fonts/archivo-words.woff2'));
   mkdirSync(args.out, { recursive: true });

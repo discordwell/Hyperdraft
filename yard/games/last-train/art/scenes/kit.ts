@@ -1,4 +1,5 @@
-// Small shared paint kit for Last Train's two opening stills.
+// Shared 3D paint kit for the two opening stills.
+// The set is real geometry. Painted figures stay as large cut-out planes.
 export const WIDTH = 1672;
 export const HEIGHT = 941;
 export const SCALE = 2;
@@ -6,265 +7,177 @@ export const SCALE = 2;
 export const ink = '#331d45';
 export const plum = '#241a3f';
 export const raspberry = '#bd3f78';
-export const raspberryDark = '#7c2e61';
 export const lemon = '#f2ec83';
 export const lime = '#c8e967';
 export const bone = '#f5e7cf';
 export const cream = '#fff3d6';
 export const cocoa = '#71413f';
-export const cocoaDeep = '#4d2d3b';
 export const slate = '#4a496f';
 export const slateDeep = '#292849';
 export const steel = '#a7a8c6';
 export const sage = '#778a84';
 export const ground = '#65727b';
-export const pink = '#dc8fa4';
 
 export type AssetMap = Record<string, string>;
-export type SceneContext = { ctx: CanvasRenderingContext2D; assets: Record<string, HTMLImageElement> };
+export type SceneContext = {
+  T: any;
+  scene: any;
+  assets: Record<string, HTMLImageElement>;
+  camera: any;
+};
 
-export function configure(ctx: CanvasRenderingContext2D): void {
+export function material(T: any, colour: string, roughness = 0.82, emissive = '#000000', intensity = 0): any {
+  return new T.MeshStandardMaterial({ color: colour, roughness, metalness: 0.03, emissive, emissiveIntensity: intensity });
+}
+
+export function object(T: any, scene: any, mesh: any, x: number, y: number, z: number, outline = true): any {
+  mesh.position.set(x, y, z);
+  scene.add(mesh);
+  if (outline && mesh.geometry) {
+    const edges = new T.LineSegments(new T.EdgesGeometry(mesh.geometry, 28), new T.LineBasicMaterial({ color: ink, transparent: true, opacity: 0.82 }));
+    edges.position.copy(mesh.position);
+    edges.rotation.copy(mesh.rotation);
+    scene.add(edges);
+  }
+  return mesh;
+}
+
+export function box(T: any, scene: any, x: number, y: number, z: number, w: number, h: number, d: number, colour: string, bevel = 0.08, outline = true): any {
+  const geometry = new T.BoxGeometry(w, h, d);
+  const mesh = object(T, scene, new T.Mesh(geometry, material(T, colour)), x, y, z, outline);
+  if (bevel > 0) {
+    const rim = new T.Mesh(new T.BoxGeometry(w * .96, h * .96, d * .96), new T.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.16 }));
+    rim.position.set(x, y, z + d * .015);
+    scene.add(rim);
+  }
+  return mesh;
+}
+
+export function cylinder(T: any, scene: any, x: number, y: number, z: number, radius: number, height: number, colour: string, rotateX = 0, rotateZ = 0): any {
+  const mesh = new T.Mesh(new T.CylinderGeometry(radius, radius * 1.04, height, 16), material(T, colour));
+  mesh.rotation.x = rotateX;
+  mesh.rotation.z = rotateZ;
+  return object(T, scene, mesh, x, y, z);
+}
+
+export function sphere(T: any, scene: any, x: number, y: number, z: number, radius: number, colour: string, outline = true): any {
+  return object(T, scene, new T.Mesh(new T.SphereGeometry(radius, 20, 12), material(T, colour)), x, y, z, outline);
+}
+
+export function plane(T: any, scene: any, x: number, y: number, z: number, w: number, h: number, texture: any, transparent = false, opacity = 1): any {
+  const mat = new T.MeshBasicMaterial({ map: texture, transparent, opacity, depthWrite: !transparent, side: T.DoubleSide });
+  const mesh = new T.Mesh(new T.PlaneGeometry(w, h), mat);
+  mesh.position.set(x, y, z);
+  scene.add(mesh);
+  return mesh;
+}
+
+export function label(T: any, scene: any, value: string, x: number, y: number, z: number, w: number, h: number, options: { fill?: string; ink?: string; size?: number; lines?: string[]; glow?: string } = {}): any {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1200; canvas.height = 320;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = options.fill ?? bone;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 18;
   ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.textBaseline = 'middle';
-}
-
-export function path(ctx: CanvasRenderingContext2D, d: (p: Path2D) => void, fill: string, stroke = ink, width = 8): void {
-  const p = new Path2D();
-  d(p);
-  ctx.fillStyle = fill;
-  ctx.fill(p);
-  if (stroke && width > 0) {
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = width;
-    ctx.stroke(p);
+  ctx.roundRect(12, 12, canvas.width - 24, canvas.height - 24, 24);
+  ctx.fill(); ctx.stroke();
+  const rows = options.lines ?? [value];
+  const size = options.size ?? (rows.length > 1 ? 76 : 108);
+  ctx.font = `800 ${size}px Archivo, Arial, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = options.ink ?? ink;
+  rows.forEach((row, i) => ctx.fillText(row, canvas.width / 2, canvas.height * ((i + .5) / rows.length)));
+  const texture = new T.CanvasTexture(canvas);
+  texture.colorSpace = T.SRGBColorSpace;
+  if (options.glow) {
+    const glow = new T.PointLight(options.glow, 0.45, 3.5, 2);
+    glow.position.set(x, y, z + .3); scene.add(glow);
   }
+  return plane(T, scene, x, y, z, w, h, texture, true);
 }
 
-export function line(ctx: CanvasRenderingContext2D, points: readonly [number, number][], color = ink, width = 6): void {
-  if (points.length < 2) return;
-  ctx.beginPath();
-  ctx.moveTo(points[0]![0], points[0]![1]);
-  for (const [x, y] of points.slice(1)) ctx.lineTo(x, y);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.stroke();
+export function lamp(T: any, scene: any, x: number, y: number, z: number, scale = 1, colour = lemon): void {
+  const light = new T.PointLight(colour, 2.2 * scale, 5.4 * scale, 2);
+  light.position.set(x, y, z + .35); scene.add(light);
+  const bulb = new T.Mesh(new T.SphereGeometry(.13 * scale, 12, 8), new T.MeshBasicMaterial({ color: '#fffbe0' }));
+  bulb.position.set(x, y, z); scene.add(bulb);
+  cylinder(T, scene, x, y + .31 * scale, z, .18 * scale, .16 * scale, slate, 0, 0);
 }
 
-export function ellipse(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, fill: string, stroke = ink, width = 7): void {
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-  ctx.fillStyle = fill;
-  ctx.fill();
-  if (stroke && width > 0) {
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = width;
-    ctx.stroke();
+export function backdrop(T: any, scene: any, top: string, bottom: string, stars = true): void {
+  const canvas = document.createElement('canvas'); canvas.width = 1400; canvas.height = 900;
+  const ctx = canvas.getContext('2d')!;
+  const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  gradient.addColorStop(0, top); gradient.addColorStop(.62, bottom); gradient.addColorStop(1, '#3c315d');
+  ctx.fillStyle = gradient; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (stars) {
+    ctx.fillStyle = '#d7d7ef';
+    for (let i = 0; i < 85; i += 1) { const x = (i * 197) % 1400; const y = 35 + ((i * 83) % 350); ctx.globalAlpha = .35 + (i % 3) * .18; ctx.beginPath(); ctx.arc(x, y, 1 + i % 3, 0, Math.PI * 2); ctx.fill(); }
   }
+  const texture = new T.CanvasTexture(canvas); texture.colorSpace = T.SRGBColorSpace;
+  plane(T, scene, 0, 5.4, -5.6, 25, 14, texture, false);
 }
 
-export function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string, stroke = ink, width = 8): void {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
-  ctx.fillStyle = fill;
-  ctx.fill();
-  if (stroke && width > 0) {
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = width;
-    ctx.stroke();
+export function addMoon(T: any, scene: any, x: number, y: number, z: number, radius = .55): void {
+  const glow = new T.PointLight(lime, .5, 7, 2); glow.position.set(x, y, z + .4); scene.add(glow);
+  sphere(T, scene, x, y, z, radius, lime, false);
+}
+
+export function addGround(T: any, scene: any, colour = sage): void {
+  const mesh = new T.Mesh(new T.PlaneGeometry(30, 24), material(T, colour));
+  mesh.rotation.x = -Math.PI / 2; mesh.position.set(0, -.08, -1.2); scene.add(mesh);
+  const shadow = new T.Mesh(new T.CircleGeometry(7, 32), new T.MeshBasicMaterial({ color: '#3d3157', transparent: true, opacity: .25 }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, .012, 1); scene.add(shadow);
+}
+
+export async function cutoutTexture(T: any, image: HTMLImageElement): Promise<any> {
+  const canvas = document.createElement('canvas'); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+  const ctx = canvas.getContext('2d')!; ctx.drawImage(image, 0, 0);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const r = pixels.data[i]!, g = pixels.data[i + 1]!, b = pixels.data[i + 2]!;
+    const distance = Math.hypot(r - 155, g - 190, b - 174);
+    if (distance < 46 || (g > r + 18 && g > b + 8 && r > 100 && r < 190)) pixels.data[i + 3] = 0;
   }
-}
-
-export function text(ctx: CanvasRenderingContext2D, value: string, x: number, y: number, size: number, color = ink, align: CanvasTextAlign = 'left', weight = 700, family = 'Archivo, Arial, sans-serif'): void {
-  ctx.font = `${weight} ${size}px ${family}`;
-  ctx.textAlign = align;
-  ctx.fillStyle = color;
-  ctx.fillText(value, x, y);
-}
-
-export function wrapText(ctx: CanvasRenderingContext2D, value: string, x: number, y: number, maxWidth: number, lineHeight: number, size: number, color = ink, weight = 700, align: CanvasTextAlign = 'left'): number {
-  ctx.font = `${weight} ${size}px Archivo, Arial, sans-serif`;
-  ctx.textAlign = align;
-  ctx.fillStyle = color;
-  const words = value.split(/\s+/);
-  let row = '';
-  let rows = 0;
-  for (const word of words) {
-    const next = row ? `${row} ${word}` : word;
-    if (ctx.measureText(next).width > maxWidth && row) {
-      ctx.fillText(row, x, y + rows * lineHeight);
-      rows += 1;
-      row = word;
-    } else row = next;
+  ctx.putImageData(pixels, 0, 0);
+  let left = canvas.width, top = canvas.height, right = 0, bottom = 0;
+  for (let y = 0; y < canvas.height; y += 1) for (let x = 0; x < canvas.width; x += 1) {
+    if (pixels.data[(y * canvas.width + x) * 4 + 3]! > 12) { left = Math.min(left, x); top = Math.min(top, y); right = Math.max(right, x); bottom = Math.max(bottom, y); }
   }
-  if (row) {
-    ctx.fillText(row, x, y + rows * lineHeight);
-    rows += 1;
+  const trimmed = document.createElement('canvas');
+  const pad = 10; trimmed.width = Math.max(1, right - left + 1 + pad * 2); trimmed.height = Math.max(1, bottom - top + 1 + pad * 2);
+  trimmed.getContext('2d')!.drawImage(canvas, left, top, right - left + 1, bottom - top + 1, pad, pad, right - left + 1, bottom - top + 1);
+  const texture = new T.CanvasTexture(trimmed); texture.colorSpace = T.SRGBColorSpace; texture.minFilter = T.LinearFilter; texture.magFilter = T.LinearFilter;
+  return texture;
+}
+
+export function drawPersonFigure(T: any, scene: any, x: number, y: number, z: number, scale: number, coat: string, pose: 'tongs' | 'phone' | 'plate' | 'line' = 'line'): void {
+  const canvas = document.createElement('canvas'); canvas.width = 420; canvas.height = 780;
+  const c = canvas.getContext('2d')!; c.lineJoin = 'round'; c.lineCap = 'round';
+  const P = ink;
+  c.fillStyle = coat; c.strokeStyle = P; c.lineWidth = 18;
+  c.beginPath(); c.moveTo(95, 340); c.bezierCurveTo(62, 412, 74, 516, 56, 600); c.lineTo(364, 600); c.bezierCurveTo(344, 506, 362, 411, 325, 340); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#d8b4a7'; c.beginPath(); c.ellipse(210, 238, 61, 70, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.fillStyle = '#4c3652'; c.beginPath(); c.arc(210, 191, 69, Math.PI, 0); c.lineTo(277, 231); c.lineTo(143, 231); c.closePath(); c.fill(); c.stroke();
+  c.strokeStyle = P; c.lineWidth = 12; c.beginPath(); c.moveTo(181, 241); c.lineTo(194, 238); c.moveTo(229, 238); c.lineTo(243, 241); c.moveTo(187, 278); c.lineTo(237, 278); c.stroke();
+  c.fillStyle = '#f1e0c2'; c.strokeStyle = P; c.lineWidth = 10; c.beginPath(); c.roundRect(174, 357, 70, 30, 6); c.fill(); c.stroke();
+  c.strokeStyle = P; c.lineWidth = 21; c.beginPath(); c.moveTo(136, 384); c.lineTo(78, 508); c.moveTo(284, 384); c.lineTo(343, 508); c.stroke();
+  c.strokeStyle = '#343153'; c.lineWidth = 30; c.beginPath(); c.moveTo(153, 594); c.lineTo(137, 746); c.moveTo(267, 594); c.lineTo(285, 746); c.stroke();
+  c.strokeStyle = P; c.lineWidth = 12; c.beginPath(); c.moveTo(117, 746); c.lineTo(163, 746); c.moveTo(264, 746); c.lineTo(309, 746); c.stroke();
+  c.strokeStyle = '#d8b4a7'; c.lineWidth = 19;
+  if (pose === 'tongs') { c.beginPath(); c.moveTo(286, 394); c.lineTo(376, 332); c.stroke(); c.strokeStyle = steel; c.lineWidth = 8; c.beginPath(); c.moveTo(376, 332); c.lineTo(403, 290); c.moveTo(376, 332); c.lineTo(407, 345); c.stroke(); }
+  else if (pose === 'phone') { c.beginPath(); c.moveTo(284, 388); c.lineTo(354, 288); c.stroke(); c.fillStyle = slateDeep; c.fillRect(342, 244, 35, 60); c.strokeStyle = P; c.lineWidth = 8; c.strokeRect(342, 244, 35, 60); c.beginPath(); c.moveTo(135, 390); c.lineTo(80, 320); c.stroke(); }
+  else if (pose === 'plate') { c.beginPath(); c.moveTo(284, 390); c.lineTo(351, 450); c.stroke(); c.fillStyle = bone; c.beginPath(); c.ellipse(366, 458, 39, 13, 0, 0, Math.PI * 2); c.fill(); c.stroke(); }
+  else { c.beginPath(); c.moveTo(135, 390); c.lineTo(73, 458); c.moveTo(285, 390); c.lineTo(342, 458); c.stroke(); }
+  const texture = new T.CanvasTexture(canvas); texture.colorSpace = T.SRGBColorSpace;
+  plane(T, scene, x, y + 2.2 * scale, z, 1.8 * scale, 3.35 * scale, texture, true);
+}
+
+export function addSmoke(T: any, scene: any, x: number, y: number, z: number, scale = 1): void {
+  for (let i = 0; i < 5; i += 1) {
+    const s = new T.Mesh(new T.SphereGeometry((.26 + i * .08) * scale, 12, 8), new T.MeshStandardMaterial({ color: '#b8a5c6', transparent: true, opacity: .2 }));
+    s.position.set(x + Math.sin(i * 2) * .18 * scale, y + i * .45 * scale, z); scene.add(s);
   }
-  return rows;
-}
-
-export function glow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string, alpha = 0.8): void {
-  const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
-  g.addColorStop(0, `${color}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`);
-  g.addColorStop(0.35, `${color}${Math.round(alpha * 0.36 * 255).toString(16).padStart(2, '0')}`);
-  g.addColorStop(1, `${color}00`);
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-export function image(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number, alpha = 1): void {
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.drawImage(img, x, y, w, h);
-  ctx.restore();
-}
-
-export function imageCrop(ctx: CanvasRenderingContext2D, img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number, x: number, y: number, w: number, h: number, alpha = 1): void {
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-  ctx.restore();
-}
-
-export function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color = '#d4d1ef'): void {
-  ellipse(ctx, x, y, r, r, color, '', 0);
-}
-
-export function drawHaze(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string, alpha = 0.28): void {
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(x, y + h * .55);
-  ctx.bezierCurveTo(x + w * .15, y - h * .15, x + w * .3, y + h * .15, x + w * .46, y + h * .36);
-  ctx.bezierCurveTo(x + w * .62, y + h * .58, x + w * .76, y - h * .1, x + w, y + h * .35);
-  ctx.bezierCurveTo(x + w * .78, y + h, x + w * .28, y + h * .8, x, y + h * .55);
-  ctx.fill();
-  ctx.restore();
-}
-
-export function drawLamp(ctx: CanvasRenderingContext2D, x: number, y: number, scale = 1): void {
-  glow(ctx, x, y, 95 * scale, lemon, .75);
-  rounded(ctx, x - 24 * scale, y - 34 * scale, 48 * scale, 68 * scale, 8 * scale, slate, ink, 7 * scale);
-  rounded(ctx, x - 14 * scale, y - 21 * scale, 28 * scale, 42 * scale, 5 * scale, '#fff9cf', ink, 4 * scale);
-  line(ctx, [[x - 30 * scale, y - 42 * scale], [x + 30 * scale, y - 42 * scale]], ink, 6 * scale);
-}
-
-export function drawBush(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, fill = slateDeep): void {
-  path(ctx, p => {
-    p.moveTo(x, y + h);
-    p.bezierCurveTo(x + w * .05, y + h * .48, x + w * .08, y + h * .2, x + w * .24, y + h * .3);
-    p.bezierCurveTo(x + w * .3, y - h * .05, x + w * .47, y + h * .2, x + w * .55, y + h * .25);
-    p.bezierCurveTo(x + w * .7, y - h * .02, x + w * .83, y + h * .27, x + w, y + h * .12);
-    p.lineTo(x + w, y + h);
-    p.closePath();
-  }, fill, ink, 7);
-}
-
-export function drawFaceCow(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
-  // Front-facing Daisy head. The eyelids and flat mouth carry the joke at a glance.
-  path(ctx, p => {
-    p.moveTo(x - 112 * s, y - 62 * s);
-    p.bezierCurveTo(x - 126 * s, y - 145 * s, x - 52 * s, y - 188 * s, x, y - 184 * s);
-    p.bezierCurveTo(x + 60 * s, y - 188 * s, x + 132 * s, y - 135 * s, x + 112 * s, y - 60 * s);
-    p.bezierCurveTo(x + 102 * s, y + 10 * s, x + 62 * s, y + 52 * s, x, y + 64 * s);
-    p.bezierCurveTo(x - 62 * s, y + 52 * s, x - 102 * s, y + 10 * s, x - 112 * s, y - 62 * s);
-    p.closePath();
-  }, cream, ink, 10 * s);
-  // cocoa patch round the eye
-  path(ctx, p => {
-    p.moveTo(x - 105 * s, y - 104 * s);
-    p.bezierCurveTo(x - 71 * s, y - 164 * s, x - 16 * s, y - 148 * s, x - 13 * s, y - 86 * s);
-    p.bezierCurveTo(x - 12 * s, y - 35 * s, x - 50 * s, y - 17 * s, x - 91 * s, y - 43 * s);
-    p.closePath();
-  }, cocoa, ink, 5 * s);
-  // ears
-  path(ctx, p => { p.moveTo(x - 85 * s, y - 143 * s); p.bezierCurveTo(x - 202 * s, y - 191 * s, x - 218 * s, y - 91 * s, x - 106 * s, y - 92 * s); p.closePath(); }, '#d6a0a6', ink, 9 * s);
-  path(ctx, p => { p.moveTo(x + 85 * s, y - 143 * s); p.bezierCurveTo(x + 202 * s, y - 191 * s, x + 218 * s, y - 91 * s, x + 106 * s, y - 92 * s); p.closePath(); }, '#d6a0a6', ink, 9 * s);
-  // cream blaze
-  path(ctx, p => { p.moveTo(x - 18 * s, y - 177 * s); p.bezierCurveTo(x + 32 * s, y - 145 * s, x + 37 * s, y - 55 * s, x + 10 * s, y + 32 * s); p.bezierCurveTo(x - 5 * s, y + 55 * s, x - 27 * s, y + 42 * s, x - 34 * s, y + 2 * s); p.bezierCurveTo(x - 42 * s, y - 67 * s, x - 43 * s, y - 122 * s, x - 18 * s, y - 177 * s); p.closePath(); }, '#fff7db', '', 0);
-  // half-closed eyes
-  ctx.strokeStyle = ink; ctx.lineWidth = 10 * s;
-  ctx.beginPath(); ctx.moveTo(x - 70 * s, y - 85 * s); ctx.quadraticCurveTo(x - 39 * s, y - 61 * s, x - 12 * s, y - 82 * s); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + 14 * s, y - 82 * s); ctx.quadraticCurveTo(x + 42 * s, y - 61 * s, x + 72 * s, y - 85 * s); ctx.stroke();
-  ellipse(ctx, x - 45 * s, y - 79 * s, 5 * s, 4 * s, '#eadc77', ink, 2 * s);
-  ellipse(ctx, x + 46 * s, y - 79 * s, 5 * s, 4 * s, '#eadc77', ink, 2 * s);
-  // muzzle, nostrils and straight mouth
-  ellipse(ctx, x, y + 5 * s, 71 * s, 44 * s, pink, ink, 8 * s);
-  ellipse(ctx, x - 32 * s, y + 1 * s, 8 * s, 6 * s, cocoaDeep, '', 0);
-  ellipse(ctx, x + 32 * s, y + 1 * s, 8 * s, 6 * s, cocoaDeep, '', 0);
-  line(ctx, [[x - 31 * s, y + 30 * s], [x + 31 * s, y + 30 * s]], ink, 7 * s);
-  // lemon ear tag
-  rounded(ctx, x + 101 * s, y - 109 * s, 31 * s, 43 * s, 5 * s, lemon, ink, 5 * s);
-  line(ctx, [[x + 116 * s, y - 109 * s], [x + 116 * s, y - 126 * s]], ink, 5 * s);
-}
-
-export function drawPerson(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, coat: string, pose: 'tongs' | 'phone' | 'line' = 'line', skin = '#e0b9a6'): void {
-  // Layered silhouettes keep even the background humans drawn, rather than capsule-like.
-  ellipse(ctx, x, y - 142 * s, 27 * s, 31 * s, skin, ink, 6 * s);
-  path(ctx, p => { p.moveTo(x - 45 * s, y - 112 * s); p.bezierCurveTo(x - 77 * s, y - 86 * s, x - 62 * s, y - 26 * s, x - 76 * s, y + 24 * s); p.lineTo(x + 76 * s, y + 24 * s); p.bezierCurveTo(x + 58 * s, y - 25 * s, x + 72 * s, y - 83 * s, x + 42 * s, y - 112 * s); p.closePath(); }, coat, ink, 8 * s);
-  path(ctx, p => { p.moveTo(x - 56 * s, y + 20 * s); p.lineTo(x - 26 * s, y + 20 * s); p.lineTo(x - 33 * s, y + 170 * s); p.lineTo(x - 66 * s, y + 170 * s); p.closePath(); }, slateDeep, ink, 8 * s);
-  path(ctx, p => { p.moveTo(x + 25 * s, y + 20 * s); p.lineTo(x + 57 * s, y + 20 * s); p.lineTo(x + 72 * s, y + 170 * s); p.lineTo(x + 39 * s, y + 170 * s); p.closePath(); }, slateDeep, ink, 8 * s);
-  if (pose === 'tongs') {
-    line(ctx, [[x + 37 * s, y - 72 * s], [x + 110 * s, y - 10 * s], [x + 138 * s, y - 64 * s]], ink, 8 * s);
-    line(ctx, [[x + 138 * s, y - 64 * s], [x + 149 * s, y - 81 * s]], steel, 7 * s);
-    line(ctx, [[x + 138 * s, y - 64 * s], [x + 147 * s, y - 42 * s]], steel, 7 * s);
-  } else if (pose === 'phone') {
-    line(ctx, [[x + 40 * s, y - 78 * s], [x + 91 * s, y - 111 * s]], skin, 14 * s);
-    rounded(ctx, x + 82 * s, y - 150 * s, 32 * s, 54 * s, 5 * s, slateDeep, ink, 5 * s);
-    line(ctx, [[x - 42 * s, y - 77 * s], [x - 109 * s, y - 110 * s]], skin, 14 * s);
-  } else {
-    line(ctx, [[x - 34 * s, y - 72 * s], [x - 84 * s, y - 10 * s]], skin, 14 * s);
-    line(ctx, [[x + 33 * s, y - 72 * s], [x + 75 * s, y - 18 * s]], skin, 14 * s);
-  }
-  // a small sticker and tired eyes make them office people without likeness.
-  rounded(ctx, x - 19 * s, y - 60 * s, 38 * s, 17 * s, 3 * s, bone, ink, 3 * s);
-  line(ctx, [[x - 14 * s, y - 151 * s], [x - 3 * s, y - 148 * s]], ink, 3 * s);
-  line(ctx, [[x + 5 * s, y - 148 * s], [x + 16 * s, y - 151 * s]], ink, 3 * s);
-  line(ctx, [[x - 9 * s, y - 130 * s], [x + 9 * s, y - 130 * s]], ink, 3 * s);
-}
-
-export function drawDoor(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, label: string, peek: 'locker' | 'box' | 'table' | 'desk' | 'chair' | 'bed'): void {
-  rounded(ctx, x, y, w, h, 12, slate, ink, 10);
-  ctx.fillStyle = '#5b5d86'; ctx.fillRect(x + 15, y + 15, w - 30, h - 30);
-  // inner ink frame, hinge, knob and a crack of the room beyond
-  ctx.strokeStyle = '#9b9cc4'; ctx.lineWidth = 5; ctx.strokeRect(x + 25, y + 25, w - 50, h - 50);
-  ellipse(ctx, x + w - 32, y + h * .55, 7, 7, lemon, ink, 3);
-  ctx.save(); ctx.globalAlpha = .9;
-  if (peek === 'locker') {
-    rounded(ctx, x + w * .23, y + h * .34, w * .22, h * .52, 4, '#8991ae', ink, 4);
-    line(ctx, [[x + w * .26, y + h * .47], [x + w * .42, y + h * .47]], ink, 3);
-    line(ctx, [[x + w * .26, y + h * .58], [x + w * .42, y + h * .58]], ink, 3);
-  } else if (peek === 'box') {
-    path(ctx, p => { p.moveTo(x + w * .2, y + h * .78); p.lineTo(x + w * .4, y + h * .5); p.lineTo(x + w * .7, y + h * .62); p.lineTo(x + w * .55, y + h * .85); p.closePath(); }, '#b18d77', ink, 4);
-    line(ctx, [[x + w * .4, y + h * .5], [x + w * .55, y + h * .64]], ink, 3);
-  } else if (peek === 'table') {
-    line(ctx, [[x + w * .2, y + h * .58], [x + w * .72, y + h * .58]], bone, 8);
-    line(ctx, [[x + w * .3, y + h * .58], [x + w * .24, y + h * .84]], bone, 6);
-    line(ctx, [[x + w * .62, y + h * .58], [x + w * .7, y + h * .84]], bone, 6);
-    ellipse(ctx, x + w * .47, y + h * .48, 15, 8, lemon, ink, 3);
-  } else if (peek === 'desk') {
-    rounded(ctx, x + w * .18, y + h * .49, w * .58, h * .13, 5, bone, ink, 4);
-    line(ctx, [[x + w * .24, y + h * .62], [x + w * .21, y + h * .84]], bone, 5);
-    line(ctx, [[x + w * .7, y + h * .62], [x + w * .73, y + h * .84]], bone, 5);
-  } else if (peek === 'chair') {
-    rounded(ctx, x + w * .3, y + h * .48, w * .3, h * .12, 4, raspberry, ink, 4);
-    line(ctx, [[x + w * .35, y + h * .6], [x + w * .31, y + h * .82]], ink, 5);
-    line(ctx, [[x + w * .56, y + h * .6], [x + w * .62, y + h * .82]], ink, 5);
-  } else {
-    rounded(ctx, x + w * .23, y + h * .35, w * .48, h * .45, 8, '#7d7697', ink, 5);
-    ellipse(ctx, x + w * .48, y + h * .43, 25, 25, cream, ink, 4);
-  }
-  ctx.restore();
-  wrapText(ctx, label, x + w / 2, y + h + 29, w - 20, 31, 30, cream, 700, 'center');
-}
-
-export function drawDevilSpeech(ctx: CanvasRenderingContext2D, x: number, y: number, value: string): void {
-  // A quiet paper balloon keeps the line readable without stealing the LOSERTOWN sign.
-  rounded(ctx, x, y, 520, 92, 24, '#f4e6d2', ink, 8);
-  path(ctx, p => { p.moveTo(x + 74, y + 90); p.lineTo(x + 111, y + 130); p.lineTo(x + 142, y + 90); p.closePath(); }, '#f4e6d2', ink, 8);
-  text(ctx, value, x + 260, y + 46, 34, ink, 'center', 700);
 }
