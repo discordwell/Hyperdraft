@@ -141,7 +141,11 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
   const strip = drawnAt(stand), under = stand.seen < stand.place.w;
   const down = useRef(props.onDown);
   down.current = props.onDown;
-  const lifts = props.onDown !== undefined, whole = !covered || raised;
+  const lifts = props.onDown !== undefined;
+  // A face that has come up stays on the page, hidden: taken from under the pointer, it would leave no word that the pointer
+  // is off the card, whose tooltip then opened as the pointer left the hand.
+  const came = useRef(false);
+  came.current ||= covered && raised;
   // The pointer going along the hand draws no face anew but the one that comes up whole.
   const face = useMemo(() => {
     const shared = { face: faced.face, h: full.h, kindWord: false, playable: item.can, selected, onPointerDown: lifts ? (e: PointerEvent<HTMLElement>) => down.current?.(e, uid) : undefined } as const;
@@ -149,25 +153,23 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
     return (
       <Peekable card={item.card} uid={uid} o={props.o} w={full.w} h={full.h} side="above">
         {covered && (
-          <div style={whole ? { visibility: "hidden" } : undefined}>
+          <div style={raised ? { visibility: "hidden" } : undefined}>
             {/* All its words where they stand there whole, else the first thing it does alone, as on a strip with no room for a line of them. */}
             <Card {...shared} face={strip < WORDED ? { ...faced.face, text: "", ...(faced.face.first === undefined ? {} : { first: stacked(faced.face.first) }) } : faced.face} w={strip} zone={ZONE.hand} short="first" textLeast={HAND_WORDS} windowMost={strip < WORDED ? strip : undefined} />
           </div>
         )}
-        {whole &&
-          (covered ? (
-            // On a level of its own, or the row's words would move as it comes up.
-            <div style={{ position: "absolute", inset: 0 }}>
-              <CardsLevel>
-                <Card {...shared} w={full.w} zone="peek" textLeast={words} />
-              </CardsLevel>
-            </div>
-          ) : (
-            <Card key={`${under}`} {...shared} {...(item.ahead === undefined ? {} : { ahead: item.ahead })} w={full.w} zone={ZONE.hand} textLeast={words} />
-          ))}
+        {!covered && <Card key={`${under}`} {...shared} {...(item.ahead === undefined ? {} : { ahead: item.ahead })} w={full.w} zone={ZONE.hand} textLeast={words} />}
+        {/* On a level of its own, or the row's words would move as it comes up. */}
+        {covered && came.current && (
+          <div style={{ position: "absolute", inset: 0, ...(raised ? {} : { visibility: "hidden" }) }}>
+            <CardsLevel>
+              <Card {...shared} w={full.w} zone="peek" textLeast={words} />
+            </CardsLevel>
+          </div>
+        )}
       </Peekable>
     );
-  }, [item, props.o, full.w, full.h, covered, under, whole, strip, selected, lifts]);
+  }, [item, props.o, full.w, full.h, covered, under, raised && covered, strip, selected, lifts]);
   return (
     <div
       {...tip}
