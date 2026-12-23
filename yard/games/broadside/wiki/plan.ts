@@ -13,7 +13,7 @@ import { WORDS } from "../play/grid/shadow/words.mjs";
 import { chart, passes, ways } from "../play/run/chart.mjs";
 import type { Rarity, Run, Stop as Place } from "../play/run/road.mjs";
 import { NEAREST, road } from "../play/run/road.mjs";
-import { ACTS, CAPTAIN, END, FIGHT, HULL, JAM as HOLD, KINDS, LUCK, QUIET, RARE, REFUSED, REGULAR, SIGNALS, START, WRECK, YARD, told } from "../play/run/table.mjs";
+import { ACTS, CAPTAIN, END, FIGHT, HULL, JAM as HOLD, KINDS, LEANS, LUCK, QUIET, RARE, REFUSED, REGULAR, SIGNALS, START, WRECK, YARD, told } from "../play/run/table.mjs";
 
 const { ROAD } = fight;
 const many = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
@@ -241,7 +241,7 @@ export const plan: RunPlan = {
   starts: [`${HULL.regular} hull and ${START.steel} steel.`, `Your deck: ${listed(deck)}.`],
   opens: [{ how: "choose", draws: oneOfEach(START.offer.odds, 0), improved: ACTS.map(() => START.offer.refitted), note: "One of each kind, all refitted, or none." }],
   hard: [`You have ${HULL.hard} hull, not ${HULL.regular}.`, `A won fight mends ${FIGHT.mended} hull, not ${REGULAR.mended}, and a captain's yard crew ${CAPTAIN.crew}, not ${REGULAR.crew}.`],
-  taken: `Nothing is paid for in hull either. A card you left lying stays away for the next ${REFUSED} offers; the chances do not know that, and are a few points low. Of a captain with several parts it is always the first you have not that he leaves; the chances take any of them. What goes with two things you have taken comes a little more often, and the chances do not know that either.`,
+  taken: `Nothing is paid for in hull either. A card you left lying stays away for the next ${REFUSED} offers; the chances do not know that, and are a few points low. Of a captain with several parts it is always the first you have not that he leaves; the chances take any of them. Once you have taken ${LEANS.from} things that go together, every other that goes with them is ${LEANS.times} times as likely to come, and the chances do not count that.`,
 };
 
 // ---- a run dealt by the game -----------------------------------------------------------------------------------------------
