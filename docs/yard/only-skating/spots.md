@@ -699,9 +699,9 @@ in the drain says nothing about them:
   tricks first and two poor ones behind them, and they get the poor ones. A deck of three heavy tricks has nothing poor
   to leave, and lands.
 - **Clears on turn 1:** 422, and the next one comes with his cloth.
-- **Tried:** 3.2 health today, and 3.2 with it.
 - **Changed:** it was "neither of them hits" for any ride at all, so an empty line rode for nothing for ever. A trick is
   what each blow costs now, and the sentence says so.
+- **Rows:** 2 without, 2 with. He rides past them in three fights of twelve.
 
 ### 2. The Play (`a3-first-play`, ramp; an opening fight)
 > **Land only the first three tricks of your last fight again, in order.**
@@ -756,7 +756,7 @@ in the drain says nothing about them:
   it has to be the other. A landing just short of a man is the worst there is here, since what is left of him can't be
   had tomorrow. With one man left, the turn he is roped is the turn to ride.
 - **Clears on turn 1:** 422.
-- **Tried:** 8.9 health today, 6.7 with it, 3.4 turns and 3.9. Roped through two of his moves the fight cost nothing.
+- **Rows:** 4 without, 3 with; 3.2 turns and then 3.8. Somebody is roped off in seven of twelve.
 
 ### 5. The Forewarned (`a3-masks`, floor)
 > **Your third trick each turn scores nothing. Play a fourth: it's doubled.**
@@ -773,6 +773,8 @@ in the drain says nothing about them:
   cost? A deck of heavies has two tricks and three energy, and lets the mask be right.
 - **Clears on turn 1:** 472, with its best card third.
 - **Counted:** four tricks or more in 58 turns of 100.
+- **Rows:** 8 without, 7 with. The third trick counts twice in eleven of twelve. Dearest: 39 of 58 health, where it was
+  43.
 
 ### 6. The Ditch (`a3-ditch`, ramp)
 > **Ride on: the flood hits you for 20 and takes everyone you've landed on.**
@@ -809,7 +811,7 @@ in the drain says nothing about them:
   26 short of the second. Or ride, and it may be a thousand, with him hitting harder for every trick past the sixth.
 - **Clears on turn 1:** 471, and is asked the same as anybody: how good was that? Nowhere else pays for more than
   enough.
-- **Played:** 23 health for holding on, 7 without.
+- **Rows:** 2 without, 3 with. Eleven of twelve get a star, and 32 coin on average; a player who holds on for more pays 6.
 
 ### 8. One for the Wall (`a3-hook`, rail)
 > **Ride on: he frames your best trick. Land on him and it doubles for good.**
@@ -827,6 +829,8 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 484. It has to stand still for a man with a frame, once, for a card worth twice as much.
 - **Changed:** "the card has twice its points for good" would have been a new kind of thing on a card. It is given the
   points it scored in the frame, as the Notched Deck gives them.
+- **Rows:** 4 without, 5 with. Two of twelve have it; three of a player who goes for it whenever he can, for 9 and one of
+  twelve lost.
 
 ### 9. Bad News (`a3-blind`, ledges)
 > **Ride on and lose no health in their turn: the Long Mask gives up.**
@@ -883,6 +887,8 @@ in the drain says nothing about them:
   which fells both, and nobody pays. Leave a rail out and it is 869 on one, and the other goes with his hand in his
   pocket. *A mixed deck* has 225 and has only to choose.
 - **Clears on turn 1:** 546. It is the one offer in the act that a bigger landing loses.
+- **Rows:** 6 without, 3 with; 3.1 turns and then 2.6. Sold in eleven of twelve, on turn 1. Dearest: 16 of 58 health,
+  where it was 44.
 
 ### 12. The Bailiffs (`a3-early`, floor)
 > **Play none of a Bailiff's kind and he can't hit. Fell him so, and he pays.**
@@ -918,6 +924,7 @@ in the drain says nothing about them:
   Grip, and she falls off to applause. *A hands deck* never falls: it has to spend its Grip first, which it never does.
   To fall cheaply is a trick too, since it is Block for all but the last of it.
 - **Clears on turn 1:** 422, and the Critic comes in. Or it rides once, and is bad at Block.
+- **Rows:** 8 without, 7 with. He never falls over for it; a player who will does in two of twelve, for 11.
 
 ### 14. A Long Way for a Bag (`a3-lost`, gap)
 > **Leave one man up and ride on: the fight is over, and nobody else comes.**
@@ -933,7 +940,7 @@ in the drain says nothing about them:
   turn play one card and ride. *A deck that rides* fells one a turn with 140 and something over, and its line is up for
   the last one anyway.
 - **Clears on turn 1:** 483, and then 322 more. Holding back is quicker, and only here.
-- **Played:** 3 health for it, 6 without.
+- **Rows:** 6 without, 6 with; 3.7 turns and then 2.8. The last man is sent home in five of twelve.
 
 ### 15. The Stairs of Old (`a3-famous`, stairs)
 > **Land for more than you ever have at an ordinary fight.**
@@ -951,6 +958,7 @@ in the drain says nothing about them:
 - **Counted:** four hands in ten can on turn 1, one more in ten a turn later.
 - **Changed:** "a card of the offer comes Fixed" is what the Two Bidders pay, one or two fights away. This is about her
   own line, so it pays that.
+- **Rows:** 6 without, 4 with. A new number in six of twelve. Dearest: 20 of 40 health, where it was 34.
 
 ## Side by side
 
@@ -1084,28 +1092,22 @@ Whole runs on Hard, before and after, the same seeds, with rows by spot.
 
 ## Found on the way
 
-**The Bailiffs, an ordinary fight of Act 3, still fells most of the decks that meet it.** Three gods' Bailiffs stand in
-its room. Since f95bc7dfe they have the size of those who come for a debt, 600 health and a first hit of 30, so 90 comes
-on turn 1 and 180 on turn 2. Of nine decks out of whole runs, at 60 health and with no debts, seven fell there, and the
-other two walked out with 1 and 6. A first mend, on its way to the main line (6bdaaed67a), gives a room's Bailiffs a
-size of their own (`room` in `mechanics/debt/tuning.ts`), 360 and 14. That is not enough: of the same nine decks six
-still fall.
-
-What the fight costs of 60 health, on average over the nine, by their health and first hit:
+**The Bailiffs, an ordinary fight of Act 3, felled most of the decks that met it.** Three gods' Bailiffs stand in its
+room, and from f95bc7dfe they had the size of those who come for a debt, 600 health and a first hit of 30: 90 on turn 1
+and 180 on turn 2. Of nine decks out of whole runs, at 60 health and with no debts, seven fell there. What the fight cost
+them on average, by the Bailiffs' health and first hit:
 
 | Health, first hit | Hits from turn 1 | Turn 1 waited out |
 |---|---|---|
-| 600, 30 (today) | 59, seven fall | |
-| 360, 14 (the first mend) | 47, six fall | 29, three fall |
+| 600, 30 | 59, seven fall | |
+| 360, 14 | 47, six fall | 29, three fall |
 | 240, 15 | | 16 |
 | **160, 10** | 19, one falls | **5.4** |
 | 120, 10 | | 0 |
 
-What to do, whether or not anything else here is built: **160 health, a first hit of 10, doubling, and turn 1 waited
-out**, as a debt's own Bailiffs wait it out (`waitsFirst` in `mechanics/debt/bailiff.ts`). That is the owner's rule for
-turn 1 as well. Next in Line has one of the same: 46 today, 23 with the first mend, 4.6 at that size. Every row of Act 3
-played since f95bc7dfe has this in it. The test that came with the mend asks that turn 1 leaves her standing; it should
-ask that no ordinary fight's room hits on turn 1 for more than that act's hard fights do.
+So a room's own Bailiffs have **160 health and a first hit of 10, doubling, and wait turn 1 out**, as a debt's own do
+(`room` in `mechanics/debt/tuning.ts`, `waitsFirst` in `mechanics/debt/bailiff.ts`). The one in Next in Line is the same.
+A first hit of 20 changes nothing for the twelve decks of the rows, which are through on turn 2.
 
 ## What I am least sure of
 

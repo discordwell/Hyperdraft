@@ -188,6 +188,9 @@ describe("Bad News", () => {
     expect(uids(hurt)).toContain(mask);
     expect(uids(endTurn(game, withBlock(hurt, 500), "ride").state), "it is open all fight").not.toContain(mask);
   });
+  it("says on Ride on that he goes, where nothing of theirs gets through", () => {
+    expect([viewOf(withBlock(S, 500)).ride.trick?.says, viewOf(withBlock(S, 5)).ride.trick]).toEqual(["Not a scratch on her: he takes off his mask and goes.", undefined]);
+  });
   it("wins the fight as her turn starts where he is the last of them", () => {
     const alone = edit(game, withBlock(S, 500), (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => (e.uid as number) === mask)));
     expect(endTurn(game, alone, "ride").state.screen.screen).toBe("reward");
