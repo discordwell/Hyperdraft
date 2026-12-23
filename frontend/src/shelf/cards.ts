@@ -43,7 +43,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'A first lesson, and matches end in the garden', at: '2026-12-23T10:48:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'A first lesson, and endings painted on hulls', at: '2026-12-23T11:05:00Z' } },
+    news: { said: 'You watch a Flagship break up from close by', at: '2026-12-23T13:22:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'A first lesson, and endings behind the curtain', at: '2026-12-23T11:12:00Z' } },
