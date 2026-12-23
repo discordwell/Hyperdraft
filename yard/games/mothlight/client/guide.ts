@@ -28,8 +28,8 @@ const when = (s: Seen): boolean => ((e) => e !== null && e.enemies.length > 0 &&
 /** The place of a card in the hand, or of any: at a desk the shared hand's, on a phone this game's own (phone/hand.tsx). */
 const inHand = (uid: string | null): string => (uid === null ? '[data-hand-card], .ph-slot' : `[data-hand-card="${uid}"], .ph-slot:has([data-card-uid="${uid}"])`);
 
-/** What the words never stand on: the plates, and what each foe is about to do. */
-const clear = "[data-plate-of], [data-intent-of]";
+/** What the words never stand on: the plates, what each foe is about to do, and on a phone Pip and the foes themselves. */
+const clear = "[data-plate-of], [data-intent-of], .ph-body";
 
 export const tutorial: readonly TutorialStep<Shape>[] = [
   {
