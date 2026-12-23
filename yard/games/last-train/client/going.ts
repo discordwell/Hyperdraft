@@ -517,7 +517,14 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
     const after = m.before.inner.screen.view === "encounter" ? GOES.after : 0;
     el.querySelectorAll<HTMLElement>("[data-comes]").forEach((x, i) => {
       const along = x.dataset["comes"] === "along";
-      for (const part of drawnOf(x)) part.animate([{ translate: along ? "100vw 0" : "0 42vh", opacity: along ? 1 : 0 }, { opacity: 1, offset: 0.3 }, { translate: "0 0", opacity: 1 }], { duration: (along ? GOES.runs : GOES.rises) * pace, delay: (after + GOES.apart * i) * pace, easing: "cubic-bezier(.16, .84, .3, 1)", fill: "backwards" });
+      for (const part of drawnOf(x)) {
+        const comes = part.animate([{ translate: along ? "100vw 0" : "0 42vh", opacity: along ? 1 : 0 }, { opacity: 1, offset: 0.3 }, { translate: "0 0", opacity: 1 }], { duration: (along ? GOES.runs : GOES.rises) * pace, delay: (after + GOES.apart * i) * pace, easing: "cubic-bezier(.16, .84, .3, 1)", fill: "backwards" });
+        // On its way it lies over what stands lower, SKIP or a card, and takes no press of theirs.
+        if (part instanceof HTMLElement) {
+          part.style.pointerEvents = "none";
+          comes.onfinish = comes.oncancel = () => void (part.style.pointerEvents = "");
+        }
+      }
     });
   }, [key]);
 }
