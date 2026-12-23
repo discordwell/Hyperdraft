@@ -182,7 +182,7 @@ export function YardPage(props: YardPage) {
   const stones = (l: StopLayout, over: number) => {
     const sand = Math.max(0, footTaken(m, box) - (box.size.h - l.body.y - l.body.h));
     const room = { w: l.body.w - 2 * (l.pad + l.side), h: l.body.h - 2 * l.pad - over - sand };
-    return all.length > 0 && <Stones all={all} zone={zone} act={act} room={room} settings={m.shell.settings} phone={box.form === "phone"} />;
+    return all.length > 0 && <Stones all={all} zone={zone} act={act} room={room} sand={sand} settings={m.shell.settings} phone={box.form === "phone"} />;
   };
   if (box.form !== "phone") {
     const l = stopLayout(box, o, foot !== null);
@@ -197,8 +197,8 @@ export function YardPage(props: YardPage) {
   );
 }
 
-function Stones(props: { readonly all: readonly Kind[]; readonly zone: string; readonly act: number; /** The room for them. */ readonly room: Size; readonly settings: Pick<Settings, "motion" | "speed">; readonly phone: boolean }) {
-  const { all, zone, act, room, settings, phone } = props;
+function Stones(props: { readonly all: readonly Kind[]; readonly zone: string; readonly act: number; /** The room for them, and how much of the page under it the sand has. */ readonly room: Size; readonly sand: number; readonly settings: Pick<Settings, "motion" | "speed">; readonly phone: boolean }) {
+  const { all, zone, act, room, sand, settings, phone } = props;
   const [shown, show] = useState<number | null>(null);
   const up = all.find((x) => x.was.uid === shown) ?? all[0]!;
   const lay = yardLay(all.length, room.w, room.h, { phone, cards: up.up === null ? 1 : 2 });
@@ -224,7 +224,7 @@ function Stones(props: { readonly all: readonly Kind[]; readonly zone: string; r
   // A finger's first touch on one shows it, and the next practises it; one that slides the stones along shows none.
   const finger = useRef(false);
   return (
-    <div data-yard={pace === 0 ? "still" : "alive"} className="row" style={{ width: "100%", height: room.h, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", gap: (phone ? PHONE_PAIR : PAIR).beside, ...vars({ "--ms": `${Math.round(COMES * pace)}ms` }) }}>
+    <div data-yard={pace === 0 ? "still" : "alive"} className="row" style={{ width: "100%", height: room.h, marginBottom: sand, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", gap: (phone ? PHONE_PAIR : PAIR).beside, ...vars({ "--ms": `${Math.round(COMES * pace)}ms` }) }}>
       <style>{CSS + SLAB_CSS}</style>
       <div
         key={up.was.uid}

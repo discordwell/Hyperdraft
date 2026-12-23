@@ -42,7 +42,7 @@ export const kindsAsked = (o: PgObs | null): readonly Kind[] =>
 /** At the most from one to the next, how large one is, how large its name and its words are, how wide the question stands, how high the bank is, and how large the card shown over it is. */
 const LAY = {
   desk: { every: 286, one: { w: 80, h: 68 }, name: 18, words: 16, ask: 132, high: 118, card: { w: 224, h: 312 } },
-  phone: { every: 170, one: { w: 40, h: 36 }, name: 15, words: 12, ask: 84, high: 78, card: { w: 132, h: 184 } },
+  phone: { every: 170, one: { w: 40, h: 36 }, name: 15, words: 12, ask: 94, high: 80, card: { w: 132, h: 184 } },
 } as const;
 /** The water between one and its words. */
 const BESIDE = 8;
@@ -62,7 +62,7 @@ const CSS = `
 [data-stays] button:focus-visible [data-moves] { scale: 1.16; }
 [data-stays] button:active [data-moves] { scale: .94; transition-duration: 60ms; }
 [data-stays] .stays-word { font-family: var(--font-display); line-height: 1.1; color: var(--ink); }
-[data-stays] [data-words] { display: block; line-height: 1.15; text-wrap: pretty; }
+[data-stays] [data-words] { display: block; line-height: 1.15; }
 @keyframes stays-rises { from { transform: translateY(110%); } }
 @keyframes stays-sinks { to { transform: translateY(110%); } }
 @keyframes stays-comes { from { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.25); } 30% { opacity: 1; } }
@@ -105,15 +105,15 @@ function One(props: { readonly kind: Kind; readonly i: number; readonly lay: Lay
   const { kind, i, lay, every, phone, points } = props;
   const { card, n } = kind;
   // Where they stand close, the words have the room and not the animal.
-  const w = every < 230 ? Math.min(48, lay.one.w) : lay.one.w;
+  const w = every < 230 ? Math.min(48, lay.one.w) : lay.one.w, h = Math.min(w, lay.one.h);
   const tip = useCardTip(card);
   return (
     <span data-one={card.uid} style={{ left: i * every, width: every, ...props.style }} onPointerEnter={(e) => e.pointerType !== "touch" && points(card)} onPointerLeave={() => points(null)} onFocus={() => points(card)} onBlur={() => points(null)}>
       <ActionButton actionKey={moveKey(card.uid, "home")} tip={tip} label={DECK_WORDS.leave(card.name)} control="stays" style={{ height: rowHigh(lay), touchAction: phone ? "manipulation" : undefined }}>
         <span data-comes="" style={{ display: "grid", gridTemplateColumns: `${w}px minmax(0, 1fr)`, columnGap: BESIDE, alignItems: "center", height: "100%", paddingRight: BESIDE, boxSizing: "border-box", textAlign: "left" }}>
           <span data-moves="">
-            <span data-hangs="" style={{ display: "block", width: w, height: lay.one.h }}>
-              <Figure card={card.card} w={w} h={lay.one.h} />
+            <span data-hangs="" style={{ display: "block", width: w, height: h }}>
+              <Figure card={card.card} w={w} h={h} />
             </span>
           </span>
           <span>

@@ -420,11 +420,11 @@ function OfferedPlace({ c, zone, size }: { readonly c: Offer; readonly zone: str
   );
 }
 
-/** Where a thing bought hung: it is seen there faintly, clearer under the pointer, and a press puts it back (shelf.ts). */
+/** Where a thing bought hung: it is seen there faintly, clearer under the pointer, and a press puts it back (shelf.ts), but not the second of a double click that bought it. */
 export function Hung(props: { readonly id: string; readonly name: string; readonly back: () => void; readonly style?: CSSProperties; readonly inner?: CSSProperties; readonly children: ReactNode }) {
   const says = backSays(props.name);
   return (
-    <UiButton control={`shelf:${props.id}`} label={says} tip={useTip({ title: says, line: "" })} onClick={props.back} attrs={{ "data-hung": "" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", ...props.style }}>
+    <UiButton control={`shelf:${props.id}`} label={says} tip={useTip({ title: says, line: "" })} onClick={(e) => e.detail < 2 && props.back()} attrs={{ "data-hung": "" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", ...props.style }}>
       <span aria-hidden="true" style={{ display: "block", ...props.inner }}>{props.children}</span>
     </UiButton>
   );
