@@ -241,16 +241,16 @@ Lights of 12 that each costs on Hard, with the first deck and two cards of one p
 
 Four, seen on the chart from the first stop, each with the part that stands on its largest ship's deck. Each is the kind of fight that part is for, so whoever has read it can plan a way there. Districts of 12 it costs on Hard, with the first deck and two of each of two cards of one plan (`MORE=2 node fullside/count/road.mjs 16 road.hard.both`, THREE, 48 fights each, about 0.5 off):
 
-| Fight | What it asks | Costs | Great Side, Boats, Give It Back |
-|---|---|---|---|
-| The Salvage Company | a Freighter from each side, one of them held off by a Fire Boat, and a laden one after them | 4.2 | 3.7, 2.3, 6.6 |
-| The Gate Crew | an 8 ahead and an 8 astern: one swing brings both beside her for a turn | 4.3 | 3.9, 1.7, 7.1 |
-| The Pilot Service | two Chasers astern, two Torpedo Boats far out: none comes before a gun by itself | 4.2 | 3.4, 2.9, 6.2 |
-| The Relief Shift | somebody new at the end of every turn, and ready to fire | 3.4 | 4.4, 2.1, 3.6 |
+| Fight | What it asks | On its deck | Costs | Great Side, Boats, Give It Back |
+|---|---|---|---|---|
+| The Salvage Company | a Freighter from each side, one of them held off by a Fire Boat, and a laden one after them | Long Gallery | 4.2 | 3.7, 2.3, 6.6 |
+| The Gate Crew | an 8 ahead and an 8 astern: one swing brings both beside her for a turn | Bellows | @GATE@ |
+| The Pilot Service | two Chasers astern, two Torpedo Boats far out: none comes before a gun by itself | Boat Yard | 4.2 | 3.4, 2.9, 6.2 |
+| The Relief Shift | somebody new at the end of every turn, and ready to fire | Blast Doors | 3.4 | 4.4, 2.1, 3.6 |
 
-- One in sixteen to one in three costs nothing. THREE loses one of eight against the Gate Crew, one of 48 against the Salvage Company, and none of the others.
+- One in sixteen to one in three costs nothing. THREE loses one of 48 against the Salvage Company, and none of the others.
 - The deck of the Boats pays half of what the others do, in all four: the Boom Barge takes two hits for no order. Give It Back pays most in three of the four; its cards had no drilled form in this count.
-- What makes one of them harder is who comes in the first two turns. Six foes that came one a turn, a Gun Barge among them, cost 6.4; with a Line Boat in the place of one Fire Boat and without the Gun Barge, 3.4.
+- What makes one of them harder is who comes in the first two turns. Six foes that came one a turn, a Gun Barge among them, cost 6.4; with a Line Boat in the place of one Fire Boat and without the Gun Barge, 3.4. The Gate Crew had a Line Boat in the first turn as well. With one of each card of a plan and not two, as most roads bring it, that cost 6.0 and ended 17 of 100; without it 4.6 and 6. Both of them a turn later: 5.6. A plain Freighter astern in the place of the laden one: 2.3, and nobody has to choose any more.
 
 ## The drilled cards
 
