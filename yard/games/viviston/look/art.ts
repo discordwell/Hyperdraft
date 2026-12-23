@@ -1,6 +1,8 @@
 // The pictures of the new look, each fetched once.
 const ART = import.meta.glob<string>('./art/*.webp', { query: '?url', import: 'default', eager: true });
 const had = new Map<string, Promise<HTMLImageElement>>();
+/** What there is, by name. */
+export const NAMES: readonly string[] = Object.keys(ART).map((at) => at.slice('./art/'.length, -'.webp'.length));
 export const has = (name: string): boolean => ART[`./art/${name}.webp`] !== undefined;
 export const url = (name: string): string => { const at = ART[`./art/${name}.webp`]; if (at === undefined) throw new Error(`no picture of ${name}`); return at; };
 export function picture(name: string): Promise<HTMLImageElement> {

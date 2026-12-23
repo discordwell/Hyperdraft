@@ -41,4 +41,4 @@ export function update(at: Local, msg: Msg): Local {
   }
 }
 /** Escape lets go of one thing at a time; null when nothing is held. */
-export const letGo = (at: Local): Local | null => (at.meeting ? { ...at, meeting: false } : at.pair !== null ? { ...at, pair: null } : at.look !== null ? { ...at, look: null } : at.sure !== null ? { ...at, sure: null } : null);
+export const letGo = (at: Local): Local | null => (at.meeting ? { ...at, meeting: false } : at.pair !== null ? { ...at, pair: null } : at.look !== null ? { ...at, look: null } : at.sure !== null ? { ...at, sure: null } : at.stop !== null ? { ...at, stop: null } : null);

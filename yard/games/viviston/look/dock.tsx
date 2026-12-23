@@ -2,6 +2,7 @@
 // It is paid with the containers behind her ribs, and her own arms do it. What can be had and what it does is the old page's (`client/dock-page.tsx`), word for word.
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { useTip } from '../../../packages/shell/src/ui/Tip.tsx';
 import type { Observation } from '../rules/observe.ts';
 import { Does, Grip } from '../client/card.tsx';
@@ -17,21 +18,28 @@ import type { Will } from '../client/point.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
 import { Said } from '../client/steps/said.tsx';
 import { PORT, WHY } from '../client/words.ts';
-import { hash, url } from './art.ts';
+import { url } from './art.ts';
+import { along, clear } from './dock-lay.ts';
 import type { Errand } from './errands.ts';
 import { Crew } from './errands.ts';
 import { whale } from './index.ts';
 import type { Skin } from './skins.tsx';
-import { SKINS } from './skins.tsx';
-import { lies } from './stand.ts';
+import { SKINS, firstOf } from './skins.tsx';
+import type { Stand } from '../client/her-layer.tsx';
+import { shotOf } from './people.ts';
+import type { Stands } from './somebody.tsx';
+import { beside, roomFor } from './somebody.tsx';
+import { useDrawn } from './there.ts';
 import { Asks, Collar, Comes, Drop, Grows, Knife, PartHeld, Spine, pictureOf } from './station.tsx';
 
 type Port = PageOf<'port'>;
 type Deal = Port['deals'][number];
+/** The room of one hand along the station; somebody has one of their own (`somebody.tsx`), `x` from its left edge, and what they cost stands where nothing of them has to be seen. */
+type Place = { readonly left: number; readonly wide: number; readonly own: { readonly stands: Stands; readonly x: number; readonly cost: number; readonly wide: number } | null };
 /** One hand of the station: whose it is, what it holds, and what is said of that. */
 type Offer = {
   readonly key: string; readonly control: string; readonly who: string; readonly price: number; readonly can: Deal | Port['home']; readonly done: string;
-  /** Drawn so high, in the hand of somebody. */ readonly thing: (of: { readonly high: number; readonly skin: Skin }) => ReactNode; /** It comes out of no collar: somebody stands there. */ readonly stands?: true; readonly grip?: ReactNode; readonly name: string; readonly way?: string | null;
+  /** Drawn so high, in the hand of somebody. */ readonly thing: (of: { readonly high: number; readonly skin: Skin; readonly place: Place }) => ReactNode; /** Somebody, who has a room of their own. */ readonly person?: string; /** It comes out of no collar: somebody stands there. */ readonly stands?: true; readonly grip?: ReactNode; readonly name: string; readonly way?: string | null;
   /** Its words as they are measured, and as they are written. */ readonly says: readonly string[]; readonly words: ReactNode;
   readonly over: Partial<Parameters<typeof Choice>[0]>;
 };
@@ -45,7 +53,7 @@ function offered(d: Deal, obs: Observation, send: Props['send'], phone: boolean)
     }
     case 'person': {
       const { gives, asks } = linesOf(goods.id);
-      return { ...own, name: nameOf(goods.id), says: asks === null ? [gives] : [gives, asks], words: <><Said text={gives} />{asks !== null && <span className="lk-asks"><Said text={asks} /></span>}</>, stands: true, thing: ({ high }) => <Comes id={goods.id} high={high} />, over: { maybe: { is: 'person', id: goods.id }, will: paid } };
+      return { ...own, name: nameOf(goods.id), says: asks === null ? [gives] : [gives, asks], words: <><Said text={gives} />{asks !== null && <span className="lk-asks"><Said text={asks} /></span>}</>, stands: true, person: goods.id, thing: ({ high, place: { own } }) => own !== null && <Comes id={goods.id} high={high} stands={own.stands} x={own.x - WRIST * own.wide} />, over: { maybe: { is: 'person', id: goods.id }, will: paid } };
     }
     case 'blood': { const says = d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n); return { ...own, name: PORT.blood(d.gets), says: [says], words: says, thing: (of) => <Drop {...of} />, over: { will: { ...paid, blood: obs.blood + d.gets } } }; }
     case 'surgery': return { ...own, name: PORT.surgery, says: [PORT.surgeryIs], words: PORT.surgeryIs, thing: (of) => <Grows {...of} />, over: { will: paid } };
@@ -60,13 +68,13 @@ function home({ home: h }: Port, obs: Observation, tip: ReturnType<typeof useTip
 /** What it costs: the very containers it takes, the last of hers. What she has not got is only an outline. */
 const Price = ({ n, have, racks }: { readonly n: number; readonly have: number; readonly racks: number }) => <>{Array.from({ length: n }, (_, i) => (i < have ? <img key={i} src={url(`box-${paintNumber(boxPaint(have - 1 - i, racks))}`)} alt="" draggable={false} /> : <i key={i} />))}</>;
 
-function Hangs({ o, obs, high, skin }: { readonly o: Offer; readonly obs: Observation; readonly high: number; readonly skin: Skin }) {
-  const gone = !o.can.open && o.can.why === 'done', why = o.can.open || o.can.why === null ? null : o.can.why;
+function Hangs({ o, obs, high, skin, place }: { readonly o: Offer; readonly obs: Observation; readonly high: number; readonly skin: Skin; readonly place: Place }) {
+  const gone = !o.can.open && o.can.why === 'done', why = o.can.open || o.can.why === null ? null : o.can.why, hand = useRef<HTMLSpanElement>(null), up = useDrawn(hand) || gone;
   return (
-    <Choice {...o.over} k={o.key} className="lk-offer" control={o.control} can={o.can} quiet>
+    <Choice {...o.over} k={o.key} className={up ? 'lk-offer' : 'lk-offer lk-yet'} control={o.control} can={o.can} quiet>
       <span className="lk-unseen">{o.who}</span>
-      <span className="lk-hand" data-of={o.key} data-gone={gone}>{o.stands !== true && <Collar front={false} />}{!gone && o.thing({ high, skin })}{o.stands !== true && <Collar front />}{!gone && o.grip}</span>
-      {gone ? <small className="lk-why" data-why="done">{o.done}</small> : <>
+      <span ref={hand} className="lk-hand" data-of={o.key} data-gone={gone} {...(o.stands === true ? { 'data-stands': '' } : {})}>{o.stands !== true && <Collar front={false} />}{!gone && o.thing({ high, skin, place })}{o.stands !== true && <Collar front />}{!gone && up && o.grip}</span>
+      {gone ? <small className="lk-why" data-why="done">{o.done}</small> : up && <>
         <span className="lk-cost" data-n={o.price}>{o.price > 0 ? <Price n={o.price} have={obs.containers} racks={obs.racks.all} /> : <small>{PORT.home.wants(0)}</small>}</span>
         <span className="lk-name"><b>{o.name}</b>{o.way != null && <i>{o.way}</i>}</span>
         {/* That there are too few containers is seen: those she has not got are outlines. */}
@@ -127,7 +135,7 @@ function usePull(crew: RefObject<Crew | null>, obs: Observation | null, page: Po
   return lifted;
 }
 /** Her arms on this page, and the containers that are paid and that no hand has taken yet. */
-function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: ReturnType<typeof lies>) {
+function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand) {
   const host = useRef<HTMLDivElement>(null), crew = useRef<Crew | null>(null), due = useRef<(() => Errand)[]>([]), [owed, setOwed] = useState(0), arms = obs?.arms.length ?? 0;
   useEffect(() => { if (host.current === null) return; const mine = (crew.current = new Crew(host.current, whale.arms, { calm: calm(), pace })); return () => { mine.dispose(); crew.current = null; }; }, []);
   useEffect(() => crew.current?.lies(arms, box, stand), [arms, box, stand.x, stand.y, stand.w]);
@@ -160,38 +168,67 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Retur
 
 /** Where in its room the wrist of a hand is. */
 const WRIST = 0.45;
-/** How high a hand stands with what it holds, at the most and at the least; how far under the bar her arms begin; and the letters. */
-const DESK = { most: 268, least: 188, arms: 402, letters: 17.4, name: 22, gap: 14, side: 16, lower: 42 } as const, PHONE = { high: 90, hand: 64, letters: [11.5, 10.8, 10.2], room: 236, name: 13.5, gap: 10, side: 8 } as const;
-/** All that stands under a hand but its sentence: the station, the name; and the line that says a way. */
-const UNDER = 58, WAY = 19;
-const deep = (o: Offer, w: number, size: number): number => (o.can.why === 'done' ? 0 : (o.way == null ? 0 : WAY) + o.says.reduce((n, p) => n + rowsOf(p, w - 2, size), 0) * size * 1.22);
+/** The letters, and what is free between the hands. How high they stand: `dock-lay.ts`. */
+const DESK = { letters: 17.4, names: [22, 20.6, 19.4, 18.2], gap: 14, side: 16 } as const, PHONE = { high: 90, hand: 64, letters: [11.5, 10.8, 10.2], room: 236, name: 13.5, gap: 10, side: 8 } as const;
+/** How high the line is that says a way. */
+const WAY = 19;
+/** What was bought keeps its room: nothing moves when it goes. */
+const deep = (o: Offer, w: number, size: number, name: number): number => (o.way == null ? 0 : WAY) + (rowsOf(o.name, w, name * NAMED) - 1) * name * 1.1 + o.says.reduce((n, p) => n + rowsOf(p, w - 2, size), 0) * size * 1.22;
+/** How much wider the letters of a name are than those of a sentence. */
+const NAMED = 1.1;
+/** So wide is somebody at the most, and their words at the least; how wide what they cost is. */
+const ROOM = { desk: { most: 0.27, words: 200, box: 62 }, phone: { most: 140, words: 0, box: 0 } } as const;
+/** Whoever comes in over a side of the page stands at that edge of it, and nobody hangs down into the second row of a phone. */
+function inOrder(all: readonly Offer[], across: number): readonly Offer[] {
+  const shot = (o: Offer): string => { const by = o.person === undefined ? null : shotOf(o.person); return by === null || by.over === 'below left right' ? '' : by.over; };
+  const first = all.filter((o) => shot(o).includes('left')), last = all.filter((o) => shot(o).includes('right')), rest = all.filter((o) => !first.includes(o) && !last.includes(o)), low = rest.findIndex((o, i) => shot(o).includes('above') && i + first.length >= across);
+  if (low >= 0) rest.unshift(...rest.splice(low, 1));
+  return [...first, ...rest.slice(0, across - first.length - last.length), ...last, ...rest.slice(across - first.length - last.length)];
+}
+/** The places of a row whose hands are so high. */
+function placed(row: readonly Offer[], high: number, box: DesignBox): readonly Place[] {
+  const phone = isPhone(box), { w } = box.size, { gap, side } = phone ? PHONE : DESK, { most, words, box: bw } = ROOM[phone ? 'phone' : 'desk'], above = barOf(box) + (phone ? 1 : 6);
+  const own = row.map((o): Place['own'] => {
+    if (o.person === undefined) return null; const stands = roomFor(o.person, { high, above, most: phone ? most : most * w });
+    if (phone) return { stands, x: 0, cost: 0, wide: Math.max(PHONE.hand, stands.wide) };
+    const by = beside(stands, bw), wide = Math.max(words, by.wide), at = (wide - by.wide) * (stands.end === 'first' ? 0 : stands.end === 'last' ? 1 : 0.5); return { stands, x: at + by.from, cost: at + by.x, wide };
+  }), wide = Math.min(phone ? 300 : 260, (w - 2 * side - gap * (row.length - 1)) / row.length);
+  return along(own.map((p) => (p === null ? null : phone ? wide + p.wide - PHONE.hand : p.wide)), { first: own[0]?.stands.end === 'first', last: own.at(-1)?.stands.end === 'last' }, { w, gap, side, most: phone ? 300 : 260 }).map((at, i) => ({ ...at, own: own[i]! }));
+}
 /** On a phone the words of each stand beside its hand, and every row is as high as the longest of them: in the largest letters in which both rows have room. */
-function beside(rows: readonly (readonly Offer[])[], wide: number): { readonly letters: number; readonly highs: readonly number[] } {
-  const w = wide - PHONE.hand - 8, at = (letters: number): readonly number[] => rows.map((row) => Math.max(PHONE.high, ...row.map((o) => (o.can.why === 'done' ? 0 : PHONE.name * rowsOf(o.name, w, PHONE.name * 1.08) + (o.way == null ? 0 : 13) + 20 + o.says.reduce((n, p) => n + rowsOf(p, w, letters), 0) * letters * 1.14))));
+function byHand(rows: readonly (readonly Offer[])[], places: readonly (readonly Place[])[]): { readonly letters: number; readonly highs: readonly number[] } {
+  const at = (letters: number): readonly number[] => rows.map((row, r) => Math.max(PHONE.high, ...row.map((o, i) => { const { wide, own } = places[r]![i]!, w = wide - (own?.wide ?? PHONE.hand) - 8; return PHONE.name * rowsOf(o.name, w, PHONE.name * 1.08) + (o.way == null ? 0 : 13) + 20 + o.says.reduce((n, p) => n + rowsOf(p, w, letters), 0) * letters * 1.14; })));
   const letters = PHONE.letters.find((x) => at(x).reduce((a, b) => a + b, 0) <= PHONE.room) ?? PHONE.letters.at(-1)!; return { letters, highs: at(letters) };
+}
+/** The places of a row on a desk, how high its hands are and how large the names: the higher they are the wider is whoever stands there, and the higher are the words of the others. */
+function desk(row: readonly Offer[], box: DesignBox): { readonly places: readonly Place[]; readonly high: number; readonly name: number; readonly stand: Stand } {
+  let high = 268;
+  for (let i = 0; ; i++) {
+    // A name is never wider than its place: all are smaller then, and one that is wider still has two lines.
+    const places = placed(row, high, box), name = DESK.names.find((x) => row.every((o, j) => rowsOf(o.name, places[j]!.wide, x * NAMED) === 1)) ?? DESK.names.at(-1)!, room = clear(box, Math.max(0, ...row.map((o, j) => deep(o, places[j]!.wide, DESK.letters, name))));
+    if (room.high >= high - 2 || i > 3) return { places, high: Math.min(high, room.high), name, stand: room.stand }; high = room.high;
+  }
 }
 export function DockPage(props: Props) {
   const { box, model, send } = props, { obs } = model;
   const page = obs !== null && 'at' in obs.page && obs.page.at === 'port' ? obs.page : null;
-  const phone = isPhone(box), { w, h } = box.size, { name, gap, side } = phone ? PHONE : DESK;
+  const phone = isPhone(box), { w, h } = box.size;
   // She lies a little lower than in a fight, so that the hands of the station have room; on a phone smaller too, between Undo and Undock (asked for so, 2026-12-23).
-  const fights = lies(box), stand = phone ? { x: w * 0.5, y: h * 0.80, w: w * 0.4 } : { ...fights, y: fights.y + DESK.lower }, { layer, owed, lifted } = useCrew(props, page, stand);
-  const tip = useTip({ title: PORT.home.name, line: PORT.home.next(page?.home.next ?? 1) });
+  const tip = useTip({ title: PORT.home.name, line: PORT.home.next(page?.home.next ?? 1) }), some = obs === null || page === null ? [] : [...page.deals.map((d) => offered(d, obs, send, phone)), home(page, obs, tip)];
+  const across = phone && some.length > 4 ? Math.ceil(some.length / 2) : some.length, all = inOrder(some, across), rows = across < all.length ? [all.slice(0, across), all.slice(across)] : [all];
+  const room = phone ? null : desk(all, box), places = room === null ? rows.map((row) => placed(row, PHONE.high, box)) : [room.places];
+  const stand = room?.stand ?? { x: w * 0.5, y: h * 0.80, w: w * 0.4 }, { layer, owed, lifted } = useCrew(props, page, stand);
   if (obs === null || page === null) return null;
-  const all = [...page.deals.map((d) => offered(d, obs, send, phone)), home(page, obs, tip)];
-  // They stand evenly (asked for so, 2026-12-23); on a phone the second row goes on in the places of the first.
-  const across = phone && all.length > 4 ? Math.ceil(all.length / 2) : all.length, rows = across < all.length ? [all.slice(0, across), all.slice(across)] : [all];
-  const wide = Math.min(phone ? 300 : 260, (w - 2 * side - gap * (across - 1)) / across), first = phone ? side : (w - across * wide - (across - 1) * gap) / 2;
-  // At every dock others stand first.
-  const people = Math.floor(hash(`${obs.act}:${obs.chart.at}`) * SKINS.length);
-  const { letters, highs } = phone ? beside(rows, wide) : { letters: DESK.letters, highs: [Math.round(Math.max(DESK.least, Math.min(DESK.most, DESK.arms - UNDER - Math.max(...all.map((o) => deep(o, wide, DESK.letters))))))] };
+  const people = firstOf(obs.act, obs.chart.at), high = room?.high ?? PHONE.high;
+  const { letters, highs } = room === null ? byHand(rows, places) : { letters: DESK.letters, highs: [room.high] };
   return (
-    <Page {...props} at="port" bare rest={barOf(box)} stand={stand} body={{ ...bodyOf(obs), containers: obs.containers + owed }} hidden={lifted === null ? [] : [lifted]} {...(lifted === null ? {} : { without: 'touch' })} foot={<Go k="leave">{PORT.leave}</Go>}>
+    <Page {...props} at="port" made="dock" bare rest={barOf(box)} stand={stand} body={{ ...bodyOf(obs), containers: obs.containers + owed }} hidden={lifted === null ? [] : [lifted]} {...(lifted === null ? {} : { without: 'touch' })} foot={<Go k="leave">{PORT.leave}</Go>}>
       <h1 className="lk-unseen">{PORT.title}</h1>
-      <div className="lk-dock" style={{ '--gap': `${gap}px`, '--first': `${first}px`, '--letters': `${letters}px`, '--name': `${name}px`, '--wrist': `${WRIST * 100}%` } as CSSProperties}>
-        <Knife />{rows.map((row, i) => {
-          const high = phone ? PHONE.high : highs[0]!, end = first + (row.length - 1) * (wide + gap) + (phone ? PHONE.hand : wide * WRIST + 0.2 * high + 72);
-          return <div key={i} className="lk-row" style={{ '--end': `${end}px`, '--high': `${high}px`, '--row': `${highs[i]!}px` } as CSSProperties}><Spine />{row.map((o) => <span key={o.key} className="lk-place" style={{ width: wide }}><Hangs o={o} obs={obs} high={high} skin={SKINS[(people + all.indexOf(o)) % SKINS.length]!} /></span>)}</div>;
+      <div className="lk-dock" style={{ '--letters': `${letters}px`, '--name': `${room?.name ?? PHONE.name}px`, '--wrist': `${WRIST * 100}%` } as CSSProperties}>
+        <Knife />{rows.map((row, r) => {
+          const at = places[r]!, last = at.at(-1), end = last === undefined ? 0 : last.own?.stands.end === 'last' ? w + 20 : last.left + (phone ? (last.own?.wide ?? PHONE.hand) : last.own === null ? last.wide * WRIST + 0.2 * high + 72 : last.wide + 8);
+          return <div key={r} className="lk-row" style={{ '--end': `${end}px`, '--high': `${high}px`, '--row': `${highs[r]!}px` } as CSSProperties}><Spine />{row.map((o, i) => { const place = at[i]!, was = at[i - 1]; return (
+            <span key={o.key} className="lk-place" data-end={place.own?.stands.end ?? undefined} data-behind={o.person !== undefined} style={{ width: place.wide, marginLeft: place.left - (was === undefined ? 0 : was.left + was.wide), ...(place.own === null ? {} : { '--cost': `${place.own.cost}px`, '--hand': `${place.own.wide}px` }) } as CSSProperties}><Hangs o={o} obs={obs} high={high} place={place} skin={SKINS[(people + some.indexOf(o)) % SKINS.length]!} /></span>); })}</div>;
         })}
       </div>
       {layer}

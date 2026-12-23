@@ -3,7 +3,7 @@
 
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { tongue } from "../content/game.ts";
+import { book, tongue } from "../content/game.ts";
 import { PEOPLE } from "../content/people.ts";
 import type { Can, Observation, Room } from "../rules/observe.ts";
 import { SIEGE, harderAt } from "../rules/siege.ts";
@@ -35,7 +35,7 @@ import { leaving } from "./move/leave.ts";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
 import { Collars, Station } from "./station.tsx";
-import { wanted } from "../look/index.ts";
+import { wanted } from "../look/wanted.ts";
 import { Water } from "./water.tsx";
 import { BAR, FURTHER, ROOM, SAID, UNDO, WHY, days } from "./words.ts";
 import { Said } from "./steps/said.tsx";
@@ -66,7 +66,7 @@ export function overhead(box: DesignBox, rest: number, bare: boolean, room: (box
 // The page.
 
 const DOCKED: ReadonlySet<string> = new Set(["port", "room", "further", "home"]);
-export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** She has died. */ readonly dead?: boolean; /** Whose light it lies in, where that is not the page's own. */ readonly place?: string; /** Nothing can be taken back here. */ readonly last?: boolean; /** Where the page's own things begin, under her. */ readonly rest?: number; /** No words stand beside her. */ readonly bare?: boolean; readonly preview?: boolean; /** Parts of her out of sight for now. */ readonly hidden?: readonly string[]; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body; /** What the bar says will change, while nothing is pointed at. */ readonly goes?: Will }) {
+export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** She has died. */ readonly dead?: boolean; /** Whose light it lies in, where that is not the page's own. */ readonly place?: string; /** Nothing can be taken back here. */ readonly last?: boolean; /** Where the page's own things begin, under her. */ readonly rest?: number; /** No words stand beside her. */ readonly bare?: boolean; readonly preview?: boolean; /** Parts of her out of sight for now. */ readonly hidden?: readonly string[]; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body; /** What the bar says will change, while nothing is pointed at. */ readonly goes?: Will; /** The page in the new look that this is, for its rules: a rule of the browser's that asks what a page has in it (`:has`) can be reckoned too late. */ readonly made?: string }) {
   const { box, model, send, at, stand, without, rest = restOf(props.box), bare = false } = props;
   const { obs } = model;
   // What was pointed at on the page before is not on this one.
@@ -77,7 +77,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
   // What is asked at a dock is asked in the dock.
   const docked = DOCKED.has(at) && obs.chart.stops.find((s) => s.id === obs.chart.at)?.kind === "port";
   return (
-    <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
+    <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} data-made={props.made} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
       <Water place={docked ? "port" : (props.place ?? at)} act={obs.act} />
       {docked && !wanted && <><Station box={box} stand={view} /><Collars stand={view} /></>}
       <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} away={without === "her"} {...(props.dead === undefined ? {} : { dead: props.dead })} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
@@ -281,7 +281,7 @@ function Blood({ purse, will }: { readonly purse: Purse; readonly will: Will | n
 
 /** `has`: her containers, those in her hands too, which take no rack. */
 function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; readonly has: number; readonly will: Will | null; readonly small: boolean; readonly wide: number | undefined }) {
-  const tip = useTip(BAR.racks);
+  const tip = useTip(BAR.racks(book.numbers.relights));
   const body = { ...bodyOf(obs), containers: has };
   const racks = racksOf(body);
   const { maybe } = usePoint();

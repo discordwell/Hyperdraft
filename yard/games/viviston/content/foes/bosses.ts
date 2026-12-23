@@ -6,15 +6,17 @@ import { graze, GRAZES } from "./common.ts";
 
 const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.verb === "pass" || d.verb === "throw").length;
 
-/** What do you ask for first, when the first thing comes late? There was always one act that could wait, a hand on the ship itself: it is two of them now, and then three (asked for so by the lead, 2026-12-23). */
+/** What do you ask for first, when the first thing comes late? There was always one act that could wait, a hand on the ship itself: it is two of them now (asked for so by the lead, 2026-12-23). Held, it was a shield and broke without a word, so half gone it tears itself out of our hands, once, and comes down with all it has (a player's report, 2026-12-23). */
 export const usualChannels = foe({
-  act: 1, hull: 50, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "esperanza", calls: "As the turn ends, a Runner comes out.", n: { opens: 3, first: 6, big: 9, small: 2, clerks: 2, late: 2, more: 3, half: 2 },
-  text: "Can't be caught before the {opens:nth} turn. Until it is, our first {late:word} acts a turn happen next turn, unless they're hits; once it's half gone, {more:word}. Caught or not, a Runner comes every second turn, up to {clerks:word}.",
-  plan: (_f, turn, roll, n) => {
+  act: 1, hull: 50, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "esperanza", calls: "As the turn ends, a Runner comes out.", n: { opens: 3, first: 6, big: 9, small: 2, clerks: 2, late: 2, half: 2, ram: 18 },
+  text: "Can't be caught before the {opens:nth} turn. Until it is, our first {late:word} acts a turn happen next turn, unless they're hits. Once it's half gone, it tears loose, and rams us the turn after. Caught or not, a Runner comes every second turn, up to {clerks:word}.",
+  plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn === 1) return [shot(n.first)];
+    const rams = f.memo["torn"] === turn - 1;
     // Somebody comes every second turn, so that it can't all be held still for two together.
-    if (turn % 2 === 0) return [{ t: "call", of: "clerk", most: n.clerks, always: true }, shot(n.small)];
+    if (turn % 2 === 0) return [{ t: "call", of: "clerk", most: n.clerks, always: true }, shot(rams ? n.ram : n.small)];
+    if (rams) return [shot(n.ram)];
     return turn % 4 === 3 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
   },
   on: {
@@ -23,7 +25,12 @@ export const usualChannels = foe({
     caught: (c, _f, n, yes) => yes && c.s.turn >= n.opens,
     // What was put off last turn has been done by now, and is not this turn's.
     turn: (c, f) => c.memo(f, "late", asked(c)),
-    putsOff: (c, f, n) => !c.caught(f) && asked(c) - Number(f.memo["late"] ?? 0) < (f.hull * n.half <= f.max ? n.more : n.late),
+    hurt: (c, f, n) => {
+      if (f.hull <= 0 || f.memo["torn"] !== undefined || f.hull * n.half > f.max) return;
+      c.memo(f, "torn", c.s.turn);
+      c.loose(f);
+    },
+    putsOff: (c, f, n) => !c.caught(f) && asked(c) - Number(f.memo["late"] ?? 0) < n.late,
   },
 });
 

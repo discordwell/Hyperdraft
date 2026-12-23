@@ -32,13 +32,15 @@ export const GOES_OFF = way(0.25, (t) => ({ near: t < 0 ? fall(-0.95, 0, t, 1.7)
 const GREAT = 1.42;
 /** Its blades: all at once out of their slots as it touches, and back in by 0.7. */
 const blades = (t: number): number => up(-0.03, 0.05, t) * (1 - up(WORKS, 0.7, t));
+/** It is off her before the dark has it again: as a black shape it lay hard over her hands. */
+const leaves = (t: number): number => (1 - up(WORKS, 0.92, t)) + 0.02 * Math.sin(t * 46) * Math.exp(-t * 7), gone = (t: number): number => 0.9 * up(0.74, 0.96, t) * (1 - up(1, WORKS + HOME, t));
 /** The Ambush goes back into the dark until nothing is seen of it, and comes out of there: first only its edge, its shape fills on the way, and it is larger than any other ship ever is; without a sound until it touches (asked for so, 2026-12-23). */
 export const LOOMS = way(0.3, (t) => ({
-  near: t < 0 ? -0.42 * up(-1.25, -0.9, t) + 1.42 * fall(-0.9, 0, t, 2.1) : comes(t), large: t < 0 ? 1 + (GREAT - 1) * up(-0.8, -0.05, t) : 1 + (GREAT - 1) * (1 - up(WORKS, WORKS + HOME, t)),
-  dark: t < 0 ? up(-1.25, -0.95, t) * (1 - up(-0.72, -0.1, t)) : 0.9 * up(0.6, 0.9, t) * (1 - up(0.95, WORKS + HOME, t)), open: blades(t),
+  near: t < 0 ? -0.42 * up(-1.25, -0.9, t) + 1.42 * fall(-0.9, 0, t, /* it stays high over her hands until it strikes (asked for so, 2026-12-23) */ 2.9) : leaves(t), large: t < 0 ? 1 + (GREAT - 1) * up(-0.8, -0.05, t) : 1 + (GREAT - 1) * (1 - up(WORKS, 0.9, t)),
+  dark: t < 0 ? up(-1.25, -0.95, t) * (1 - up(-0.72, -0.1, t)) : gone(t), open: blades(t),
 }), {
   sets: 1.25, longer: 0.5,
-  again: way(0.3, (t) => ({ near: comes(t), large: 1 + (GREAT - 1) * (t < 0 ? 1 : 1 - up(WORKS, WORKS + HOME, t)), dark: t < 0 ? 0 : 0.9 * up(0.6, 0.9, t) * (1 - up(0.95, WORKS + HOME, t)), open: blades(t) })),
+  again: way(0.3, (t) => ({ near: t < 0 ? comes(t) : leaves(t), large: 1 + (GREAT - 1) * (t < 0 ? 1 : 1 - up(WORKS, 0.9, t)), dark: t < 0 ? 0 : gone(t), open: blades(t) })),
 });
 /** The Harrow opens its rake along its whole length on the way, comes down with it on all the ribs it reaches, and it shuts there as far as they let it; then it tears free, wide open once more. A second blow of the same turn goes on from the first. */
 const rakes = (from: number) => (t: number): Pose => ({
@@ -46,5 +48,14 @@ const rakes = (from: number) => (t: number): Pose => ({
   open: t < 0 ? (1 - from + from * up(-0.72, -0.24, t)) * (1 - 0.62 * fall(-0.08, 0, t, 1)) : 0.38 - 0.08 * up(0.05, 0.5, t) + 0.6 * up(WORKS, 0.68, t) * (1 - up(0.8, 1.15, t)) - 0.28 * up(0.8, 1.15, t), dark: 0, bite: up(-0.02, 0.03, t) * (1 - up(0.42, WORKS, t)),
 });
 export const RAKES = way(0.3, rakes(1), { slant: 2.6, again: way(0.3, rakes(0.35)) });
+/** A Bitaxi hangs high and still, turns its bow to where it goes, is there in one line, and is gone again before one has looked (asked for so, 2026-12-23). `deep`: how far beyond the touch it goes. */
+const stoops = (t: number, deep: number): Pick<Pose, 'near' | 'leans'> => ({ near: t < 0 ? -0.04 * up(-0.7, -0.35, t) + 1.04 * fall(-0.26, 0, t, 1.7) : 1 + deep * up(0, 0.05, t) - (1 + deep) * up(QUICK, QUICK + AWAY, t), leans: t < 0 ? up(-0.7, -0.3, t) : 1 - up(QUICK + 0.2, QUICK + 0.6, t) });
+const QUICK = 0.12, AWAY = 0.34, SWIFT = { sets: SETS, stays: QUICK, home: 0.62, still: true } as const;
+/** The Peregrine is one lance: it goes into her as deep as its steel is long. */
+export const STOOPS = way(1.5, (t) => ({ ...stoops(t, 0.09), open: up(-0.01, 0.05, t) * (1 - up(QUICK, QUICK + 0.08, t)), bite: up(-0.02, 0.02, t) * (1 - up(0.1, 0.2, t)) }), SWIFT);
+/** The Shrike opens its two blades a little wider on the way, has the wrist between them, and shuts. */
+export const SNIPS = way(1.5, (t) => ({ ...stoops(t, 0), open: t < 0 ? -0.4 * up(-0.5, -0.2, t) * (1 - fall(-0.06, 0, t, 1)) + fall(-0.06, 0, t, 1) : 1 - up(0.3, 0.6, t), bite: up(-0.02, 0.02, t) * (1 - up(0.1, 0.2, t)) }), SWIFT);
+/** The Lyrebird stays far: it folds its fan up over itself, and beats once with all of it, flat on (asked for so, 2026-12-23). `open`: 0 as it hangs there, down to -1 folded, 1 spread and through. */
+export const BEATS = way(0, (t) => ({ near: t < 0 ? -0.05 * up(-0.7, -0.2, t) * (1 - fall(-0.16, 0, t, 1)) : 0.035 * up(0, 0.06, t) * (1 - up(0.2, 0.7, t)), open: t < 0 ? -up(-0.7, -0.24, t) * (1 - fall(-0.17, 0, t, 1.6)) + fall(-0.17, 0, t, 1.6) : 1.12 - 0.12 * up(0, 0.08, t) - up(0.18, 0.62, t) }), { stays: 0.2, home: 0.5, still: true });
 /** It stays where it is: what it does is done by others, or at its own place. */
 export const STAYS = way(0.05, () => ({ near: 0 }));

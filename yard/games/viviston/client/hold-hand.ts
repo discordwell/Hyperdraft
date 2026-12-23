@@ -1,7 +1,7 @@
 // The painted hands that hold what a fight brought (asked for so, 2026-12-23): a hand of a person, seen from its back, that shows a thing between thumb and
 // fingers. Each is two pictures, all of it and all but its thumb: what it holds is drawn between them.
 
-import { wanted } from "../look/index.ts";
+import { wanted } from "../look/wanted.ts";
 import { HOLD, holds } from "../look/holds.ts";
 import { painted } from "./art.ts";
 import type { Spot } from "./fight/arms-types.ts";
@@ -15,7 +15,11 @@ export type Painted = {
   readonly pinch: Spot;
   /** Its arm comes from above. */
   readonly down?: true;
+  /** So high is a picture whose hand is of this size, where this one is higher or lower than that. */
+  readonly like?: number;
 };
+/** How high a picture is by which the size of its hand is reckoned. */
+export const highOf = (hand: Painted): number => hand.like ?? hand.h;
 const OLD = {
   /** Its fingers up. */
   up: { w: 280, h: 389, wrist: { x: 47, y: 374 }, half: 40, pinch: { x: 214, y: 122 } },

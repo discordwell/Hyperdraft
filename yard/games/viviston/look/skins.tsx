@@ -2,7 +2,7 @@
 // They are painted once, in the skin of hers: here the skin in such a picture is given another colour, light for light, and the metal in it stays.
 import type { CSSProperties } from 'react';
 import { useEffect, useState } from 'react';
-import { clamp } from './art.ts';
+import { clamp, hash } from './art.ts';
 
 type Rgb = readonly [number, number, number];
 /** In shadow, between, and in the light. `spots`: how many for each 100 by 100 dots of skin, how large, and how much darker. */
@@ -19,6 +19,8 @@ const TONES = {
 export type Skin = keyof typeof TONES;
 /** As they stand side by side: nobody is like the next. */
 export const SKINS: readonly Skin[] = ['deep', 'freckled', 'brown', 'pale', 'umber', 'old', 'olive'];
+/** Whose hand stands first at this dock: at every one it is somebody else's. */
+export const firstOf = (act: number, at: string): number => Math.floor(hash(`${act}:${at}`) * SKINS.length);
 
 /** How light the painted skin is in shadow, between, and in the light; and from which redness on it is skin: the metal is all below, there is hardly a dot between. */
 const LIGHT = [0.30, 0.62, 0.82] as const, RED = [40, 56] as const;
@@ -46,7 +48,8 @@ function dress(im: HTMLImageElement, tone: Tone): HTMLCanvasElement {
   g.putImageData(all, 0, 0); return c;
 }
 const made = new Map<string, string>(), coming = new Map<string, Promise<string>>();
-function dressed(src: string, skin: Skin): Promise<string> {
+/** This picture in this skin, made once. */
+export function dressed(src: string, skin: Skin): Promise<string> {
   const key = `${skin} ${src}`; let it = coming.get(key);
   if (it === undefined) { const im = new Image(); im.src = src; coming.set(key, (it = im.decode().then(() => new Promise<string>((done) => dress(im, TONES[skin]).toBlob((b) => { const url = b === null ? src : URL.createObjectURL(b); made.set(key, url); done(url); }))))); }
   return it;

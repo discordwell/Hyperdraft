@@ -1,0 +1,47 @@
+// A hand comes up only when its picture is there and can be drawn, and its number and all that is said of it come with it, never before it
+// (asked for so, 2026-12-23: at the first dock of a run two collars stood empty over "4 Overdrive" and "3 Lure Magnet").
+import type { RefObject } from 'react';
+import { useEffect, useState } from 'react';
+import type { InHand } from './hands.tsx';
+import { holds } from './holds.ts';
+
+/** Held, so that the browser does not let go of them. */
+const kept = new Map<string, HTMLImageElement>(), here = new Set<string>(), coming = new Map<string, Promise<void>>();
+/** After so many ms it is asked for again, and after the last nobody waits for it any more. */
+const AGAIN = [700, 2500, 6000] as const;
+async function comes(src: string, low: boolean): Promise<void> {
+  for (const wait of [...AGAIN, null]) {
+    const im = Object.assign(new Image(), { fetchPriority: low ? 'low' : 'auto', src }); kept.set(src, im);
+    if (await im.decode().then(() => true, () => false)) break; if (wait !== null) await new Promise((done) => setTimeout(done, wait));
+  }
+  here.add(src);
+}
+/** Sends for a picture once. `low`: behind all that a page is waiting for. */
+export function sentFor(src: string, low = false): Promise<void> { let it = coming.get(src); if (it === undefined) coming.set(src, (it = comes(src, low))); return it; }
+
+/** The picture itself, once it was sent for. */
+export const imageOf = (src: string): HTMLImageElement | null => (here.has(src) ? (kept.get(src) ?? null) : null);
+
+/** Says of some of these pictures whether all of them are there, and draws the page again when one more is. */
+export function useThere(all: readonly string[]): (some: readonly string[]) => boolean {
+  const [, again] = useState(0), key = all.join('|');
+  useEffect(() => { let on = true; for (const src of new Set(all)) if (!here.has(src)) void sentFor(src).then(() => { if (on) again((n) => n + 1); }); return () => { on = false; }; }, [key]);
+  return (some) => some.every((src) => here.has(src));
+}
+/** The pictures of a hand of hers with what is in it. */
+export const picturesOf = ({ whole, src }: { readonly whole: InHand['whole']; readonly src?: string | null }): readonly string[] => (whole !== null ? [whole.src] : [holds(false), holds(true), ...(src == null ? [] : [src])]);
+
+/** One that has no address yet is still being made (`skins.tsx`); one that did not come at all keeps nobody waiting. */
+const drawn = (im: HTMLImageElement): boolean => im.getAttribute('src') !== null && im.complete;
+/** Whether every picture that is drawn in this element is there: from then on it stays so. */
+export function useDrawn(host: RefObject<HTMLElement | null>): boolean {
+  const [is, set] = useState(false);
+  useEffect(() => {
+    const el = host.current; if (is || el === null) return; let on = true;
+    const all = (): readonly HTMLImageElement[] => [...el.querySelectorAll('img')];
+    const look = (): void => { const ims = all(); if (ims.every(drawn)) void Promise.allSettled(ims.map((im) => im.decode())).then(() => { if (on && all().every(drawn)) set(true); }); };
+    look(); el.addEventListener('load', look, true); el.addEventListener('error', look, true);
+    return () => { on = false; el.removeEventListener('load', look, true); el.removeEventListener('error', look, true); };
+  }, [is, host]);
+  return is;
+}
