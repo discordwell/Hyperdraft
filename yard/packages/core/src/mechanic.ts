@@ -1951,8 +1951,11 @@ export function mechFoeTraitsOver(es: EncSim, foe: EnemyUid): readonly string[] 
   return out;
 }
 
-/** What a foe does after its move (`FoeRules.acted`). */
-export const runFoeActed = (es: EncSim, foe: EnemyUid): void => foeRule(es, "acted", (rule, s) => rule(es, s, foe));
+/** What a foe does after its move (`FoeRules.acted`), for each module in turn as long as it stands and the fight goes on. */
+export const runFoeActed = (es: EncSim, foe: EnemyUid): void =>
+  foeRule(es, "acted", (rule, s) => {
+    if (es.enc.outcome === null && es.enc.enemies.some((e) => e.uid === foe)) rule(es, s, foe);
+  });
 
 /** The module an enemy's `mech` operation names, with its `enemyOp`; throws for one the game lacks (the content check refuses it first). */
 function enemyOpOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly op: NonNullable<Mechanic["enemyOp"]> } {
