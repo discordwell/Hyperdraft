@@ -622,7 +622,7 @@ test("the container a hand is dropped on is the one it takes, wherever in the st
     stage.down({ ...seen.p("a0") }); stage.move({ x: at.x + 60, y: at.y + 200 }); stage.move({ x: at.x + 6, y: at.y - 5 });
     frame?.(400); frame?.(416);
     const rib = seen.outlook?.then.things.find((q) => q.home === null)?.rib;
-    expect(seen.pill, box).toMatch(/^(Holds the container before this rib|Stops \d+( of \d+)?)$/);
+    expect([typeof rib, seen.pill], box).toEqual(["number", null]);
     stage.up({ x: at.x + 6, y: at.y - 5 });
     const id = done[0]?.split(":")[2] ?? "";
     expect([done.length, seen.berths.get(id), seen.paint(id)], box).toEqual([1, box, `paint of ${box}`]);
@@ -1297,7 +1297,7 @@ test("a full hand brought to something else says and shows both halves before it
   const to = { ...seen.p("f2") };
   stage.down({ ...seen.p("a0") }); stage.move({ x: to.x + 80, y: to.y + 300 }); stage.move(to);
   frame?.(400); frame?.(416);
-  expect(seen.pill).toBe("Frees the Raider. Holds: 8 of 9.");
+  expect(seen.pill).toBe("Frees the Raider.");
   // On both rings stands what the grip becomes.
   expect(written.map((x) => x.s).filter((x) => /^\d.* of \d/.test(x)).sort()).toEqual(["3→8 of 9", "5→0 of 4"]);
   // The hand comes alone, and what is tried has the one ship free and the other held by both.
@@ -1381,10 +1381,10 @@ test("a hand that throws what it holds at a ship says, to whoever waits there, w
     stage.dispose();
     return all;
   };
-  expect(await over("a0")).toEqual(["Throw: 30 to 23", "Throw: 30 to 23. To hold this ship, use another hand."]);
+  expect(await over("a0")).toEqual(["Throw", "Throw. To hold this ship, use another hand."]);
   expect(keys(K, s)).toContain("grab:a1:f1");
   // Who pulls the container means to throw it.
-  expect(await over(s.things.find((x) => x.home === null)?.id ?? "")).toEqual(["Throw: 30 to 23"]);
+  expect(await over(s.things.find((x) => x.home === null)?.id ?? "")).toEqual(["Throw"]);
 });
 
 test("a hand with a thing in it takes a container off her back only on the container itself: beside it, it puts the thing before that rib", async () => {
