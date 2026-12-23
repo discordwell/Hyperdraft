@@ -10,7 +10,7 @@ import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { StopHead, mapLayout, type StopWho } from "../../../../packages/shell/src/ui/RunMap.tsx";
+import { StopHead, StopReach, mapLayout, type StopWho } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { AtBoss, AtNext, MapHeads } from "../shape.tsx";
 import { metalInk } from "../bar.tsx";
@@ -18,7 +18,7 @@ import { mapWho } from "../heads.tsx";
 import { WaitMark } from "../waits.tsx";
 import { mapGlyphs, stopPays, wayWords } from "../grid.tsx";
 import type { HillPlaces } from "../hillmap.tsx";
-import { HereSpot, roomStates, signLook } from "../hillmap.tsx";
+import { HereSpot, reachOf, roomStates, signLook } from "../hillmap.tsx";
 import type { RoomState } from "../skin/hillmap.ts";
 import { phoneMapGeometry } from "./pages.tsx";
 
@@ -45,7 +45,7 @@ export function acrossCentres(map: MapFacts, box: Rect): { readonly stop: number
   return { stop: g.stop, under: g.under, at };
 }
 
-function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly word: string; readonly who: StopWho | undefined; readonly k: ActionKey | undefined; readonly c: { readonly x: number; readonly y: number }; readonly size: number; readonly here: boolean }) {
+function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly word: string; readonly who: StopWho | undefined; readonly k: ActionKey | undefined; readonly c: { readonly x: number; readonly y: number }; readonly size: number; readonly here: boolean; readonly reach: Rect | undefined }) {
   const { s } = props;
   // The ore a plain fight ahead pays, in its metal's ink.
   const pay = s.been !== undefined ? undefined : stopPays(s).map((p) => ({ glyph: "ore" as const, ink: p.metal === undefined ? undefined : metalInk(p.metal) }))[0];
@@ -76,17 +76,20 @@ function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly
       <Glyph name={pay.glyph} size={12} />
     </span>
   ) : null;
+  const reach = <StopReach of={props.reach} x={props.c.x - props.size / 2} y={props.c.y - props.size / 2} />;
   if (open)
     return (
       <ActionButton actionKey={props.k!} tip={tip} control={`stop-${s.id}`} attrs={attrs} style={look}>
         {glyph}
         {badge}
+        {reach}
       </ActionButton>
     );
   return (
     <span {...tip} {...attrs} role="img" aria-label={`${words.title}. ${words.line}`} style={look}>
       {glyph}
       {badge}
+      {reach}
     </span>
   );
 }
@@ -97,19 +100,22 @@ function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly
  */
 export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly hero: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined }) {
   const { map, places } = props, { signs, rooms, size, beside } = places;
-  const who = mapWho(props.heads), states = roomStates(map, props.open), here = map.at === null ? undefined : rooms.get(map.at);
+  const who = mapWho(props.heads), states = roomStates(map, props.open), here = map.at === null ? undefined : rooms.get(map.at), reach = reachOf(map, props.open, props.heads, places);
   return (
     <div data-region="act-map" data-map-across="" style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, color: "var(--paper)" }}>
       {map.stops.map((s) => {
         const at = signs.get(s.id);
         if (at === undefined) return null;
-        return <StopMark key={s.id} s={s} state={states.get(s.id)!} word={map.kinds[s.kind] ?? s.kind} who={who[s.id]} k={props.open[s.id]} c={at} size={size} here={map.at === s.id} />;
+        return <StopMark key={s.id} s={s} state={states.get(s.id)!} word={map.kinds[s.kind] ?? s.kind} who={who[s.id]} k={props.open[s.id]} c={at} size={size} here={map.at === s.id} reach={reach(s)} />;
       })}
       {here !== undefined && <HereSpot hero={props.hero} room={here} />}
       {props.atBoss !== undefined && <WaitMark comes at={props.atBoss} h={WAIT_H} beside style={{ position: "absolute", left: beside.x + beside.w / 2, top: beside.y, transform: "translateX(-50%)" }} />}
       {props.atNext?.stops.map((id) => {
         const at = signs.get(id);
-        return at === undefined ? null : <WaitMark comes key={id} at={props.atNext!} h={WAIT_H} beside style={{ position: "absolute", left: at.x, top: at.y - size / 2 - WAIT_H - 2, transform: "translateX(-50%)" }} />;
+        if (at === undefined) return null;
+        // Under the sign, no taller than the rock down to the next one: over the act's first row stands the place's name.
+        const from = at.y + size / 2, to = Math.min(places.foot + 6, ...[...signs.values()].filter((p) => p.x === at.x && p.y > at.y).map((p) => p.y - size / 2));
+        return <WaitMark comes key={id} at={props.atNext!} h={Math.min(WAIT_H, Math.round(to - from))} beside style={{ position: "absolute", left: at.x, top: from, transform: "translateX(-50%)" }} />;
       })}
     </div>
   );

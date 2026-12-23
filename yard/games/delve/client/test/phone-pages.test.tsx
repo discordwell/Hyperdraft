@@ -22,6 +22,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { layerOf } from "../grid.tsx";
 import { kindId } from "../../mechanics/course/kinds.ts";
+import { NOISE } from "../../mechanics/types.ts";
 import { nightsAt, spentCard, spentWords } from "../bunk.tsx";
 import type { NightCard } from "../bunk.tsx";
 import client from "../index.tsx";
@@ -254,6 +255,22 @@ describe("the run's pages on a phone", () => {
       expect(tagsWith(markup, { "data-stop-been": "next" }).every((t) => /data-control="stop-/.test(t))).toBe(true);
       expect(tagsWith(markup, { "data-stop-been": "next" }).length).toBeGreaterThan(0);
       expect(markup).toContain('data-map-across=""');
+    }
+  });
+
+  // Regression (2026-12-23): over the sign, as he stood, he lay on the place's name above the act's first row.
+  it("stands who waits in the next fight under each sign he may be at, clear of the place's name and of the other signs", () => {
+    const run = frame("run"), { mech } = run.inner.run;
+    const woken = { ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...mech, [NOISE]: { act: run.inner.run.act, count: 3, next: { kind: "delve_wolf", level: 1 } } } } } } as DelveState;
+    for (const s of PHONES) {
+      const { markup } = onPhone(woken, s), signs = tagsWith(markup, { "data-stop": null }).map(boxOf), waits = tagsWith(markup, { "data-next-wait": "" });
+      expect(waits.length, at(s)).toBeGreaterThan(0);
+      for (const w of waits) {
+        const left = Number(/left:([\d.]+)px/.exec(w)![1]), top = Number(/top:([\d.]+)px/.exec(w)![1]);
+        const column = signs.filter((b) => Math.abs(b.x + b.w / 2 - left) < 1), over = column.filter((b) => b.y + b.h <= top + 1);
+        expect(over.some((b) => Math.abs(b.y + b.h - top) <= 1), at(s)).toBe(true);
+        expect(column.every((b) => over.includes(b) || b.y >= top + 18), at(s)).toBe(true);
+      }
     }
   });
 

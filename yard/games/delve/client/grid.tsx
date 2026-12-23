@@ -28,7 +28,7 @@ import { metalInk } from "./bar.tsx";
 import type { AtBoss, AtNext, GlyphName, MapHeads, Model, Place, Shape } from "./shape.tsx";
 import { mapWho } from "./heads.tsx";
 import type { HillPlaces } from "./hillmap.tsx";
-import { HereSpot, roomStates, signLook } from "./hillmap.tsx";
+import { HereSpot, reachOf, roomStates, signLook } from "./hillmap.tsx";
 import { WaitMark } from "./waits.tsx";
 
 /** The act's place: the Long Meadow, the King's Stair, the Old Country (content/fights.ts `PLACE_NAMES`). */
@@ -252,6 +252,7 @@ export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<
     at: (id) => signs.get(id) ?? { x: 0, y: 0 },
     size,
     glyph: 0.68,
+    reach: reachOf(map, props.open, props.heads, places),
     look: (s, { planned }) => {
       const state = states.get(s.id)!, room = rooms.get(s.id)!;
       return { ...signLook(state, planned), ...(state === "dug" ? { left: room.x, top: room.y, width: room.w, height: room.h } : {}) };

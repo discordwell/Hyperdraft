@@ -99,7 +99,13 @@ export type MapDrawn = {
   /** The glyph's size, of the sign's. */
   readonly glyph: number;
   readonly look: (stop: MapStopFacts, how: { readonly open: boolean; readonly planned: boolean }) => CSSProperties;
+  /** What else of the picture answers as the stop's sign does, pointed at or pressed: whoever stands beside it. */
+  readonly reach?: (stop: MapStopFacts) => { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | undefined;
 };
+
+/** The rest of a stop on a map a game draws (`MapDrawn.reach`), inside its sign, whose left and top are at `x` and `y`. */
+export const StopReach = (props: { readonly of: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | undefined; readonly x: number; readonly y: number }) =>
+  props.of === undefined ? null : <span aria-hidden="true" data-stop-reach="" style={{ position: "absolute", left: props.of.x - props.x, top: props.of.y - props.y, width: props.of.w, height: props.of.h }} />;
 
 /**
  * Who waits at a stop (2026-12-23, from a first player: "The map shows what each room pays before you go in, but not who is
@@ -491,7 +497,13 @@ function Stop(props: {
   };
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
   // On a map the game draws, who waits stands in his room, not on its sign.
-  const glyph = who === undefined || props.drawn !== undefined ? <Glyph name={props.glyph} size={Math.round(props.size * (props.drawn?.glyph ?? 0.54))} title={label} /> : <StopHead who={who} glyph={props.glyph} label={label} size={size - 2 * (props.here ? 4 : 2)} />;
+  const sign = who === undefined || props.drawn !== undefined ? <Glyph name={props.glyph} size={Math.round(props.size * (props.drawn?.glyph ?? 0.54))} title={label} /> : <StopHead who={who} glyph={props.glyph} label={label} size={size - 2 * (props.here ? 4 : 2)} />;
+  const glyph = (
+    <>
+      {sign}
+      <StopReach of={props.drawn?.reach?.(s)} x={props.x - size / 2} y={props.y - size / 2} />
+    </>
+  );
   // Marked beside the stop, on its left where there is room, so the paths going on from it are not covered.
   const leftOf = props.x - size / 2 - 84 >= 0;
   const marker = !props.here ? null : props.hereOver ? (

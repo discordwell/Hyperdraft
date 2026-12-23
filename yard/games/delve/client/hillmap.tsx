@@ -38,6 +38,8 @@ export type HillPlaces = {
   readonly beside: Rect;
   /** How far down the act's ground starts: the grass, or the ground of the act before. */
   readonly top: number;
+  /** How far down the page the map may go. */
+  readonly foot: number;
   /** From where the sky over it is clear of the page's words, for her house; null where it has no room. */
   readonly clear: number | null;
 };
@@ -69,7 +71,7 @@ export function deskPlaces(map: MapFacts, box: Rect): HillPlaces {
     rooms.set(id, id === last ? at : { x: x - wide / 2, y: y - high / 2, w: wide, h: high });
   }
   return {
-    goes: "down", signs, size, rooms, top: box.y + DESK.over - 14, clear: middle < DESK.house + 8 ? null : middle - DESK.house,
+    goes: "down", signs, size, rooms, top: box.y + DESK.over - 14, foot: box.y + box.h, clear: middle < DESK.house + 8 ? null : middle - DESK.house,
     boss: { x: at.x + hall.w * 0.29, y: at.y + 14, w: hall.w * 0.42, h: hall.h - 18 }, beside: { x: at.x + hall.w * 0.72, y: at.y + hall.h * 0.3, w: hall.w * 0.25, h: hall.h * 0.7 - 10 },
   };
 }
@@ -84,7 +86,7 @@ export function phonePlaces(map: MapFacts, box: Rect, c: { readonly stop: number
   const sign = foot ?? { x: box.x + box.w, y: box.y + box.h / 2 }, hall = pitch * (1 + HALL_MORE) - 6, over = Math.min(sign.y - c.stop / 2 - box.y, hall);
   const at: Rect = { x: sign.x - hall / 2, y: sign.y - c.stop / 2 - over, w: hall, h: over + c.stop + Math.min(44, box.y + box.h - sign.y - c.stop / 2) };
   if (last !== undefined) rooms.set(last, at);
-  return { goes: "across", signs: c.at, size: c.stop, rooms, top: box.y - 10, clear, boss: { x: at.x + 2, y: at.y + 3, w: at.w - 4, h: over }, beside: { x: at.x, y: sign.y + c.stop / 2 + 4, w: at.w, h: 30 } };
+  return { goes: "across", signs: c.at, size: c.stop, rooms, top: box.y - 10, foot: box.y + box.h, clear, boss: { x: at.x + 2, y: at.y + 3, w: at.w - 4, h: over }, beside: { x: at.x, y: sign.y + c.stop / 2 + 4, w: at.w, h: 30 } };
 }
 
 // ---- what the rooms are ----------------------------------------------------------------------------------------------
@@ -106,17 +108,31 @@ export function roomStates(map: MapFacts, open: Open): ReadonlyMap<string, RoomS
   return new Map(map.stops.map((s) => [s.id, s.been === "taken" ? "dug" : open[s.id] !== undefined ? "next" : s.been === undefined && ahead.has(s.id) ? "ahead" : "passed"] as const));
 }
 
+/**
+ * Where whoever waits at a stop stands, where there is as much room as he is wide: the boss in the middle of his hall, and
+ * in a hard room he stands left of its sign.
+ */
+export function standsAt(places: HillPlaces, stop: MapFacts["stops"][number]): Rect | undefined {
+  if (stop.kind === LAST_STOP) return places.boss;
+  const room = places.rooms.get(stop.id)!, w = places.signs.get(stop.id)!.x - places.size * 0.56 - room.x - 5;
+  return stopOf(stop) !== "hard" || w < 30 ? undefined : { x: room.x + 3, y: room.y, w, h: room.h - 3 };
+}
+
+/** The part of the picture that answers as a stop's sign does: who waits there, while he is ahead and drawn. */
+export function reachOf(map: MapFacts, open: Open, heads: MapHeads | undefined, places: HillPlaces): (stop: MapFacts["stops"][number]) => Rect | undefined {
+  const states = roomStates(map, open);
+  return (s) => (heads?.[s.id] === undefined || states.get(s.id) === "dug" || states.get(s.id) === "passed" ? undefined : standsAt(places, s));
+}
+
 /** The map as its picture draws it, in cells of `cell` px. `dug`: the stops she has made in the act; `heads`: who waits at a stop, by its id, where the map tells it. */
 export function hillOf(map: MapFacts, open: Open, act: number, dug: readonly DugStop[], heads: MapHeads, places: HillPlaces, room: Size, cell: number): Hill {
   const w = Math.ceil(room.w / cell), h = Math.ceil(room.h / cell), at = new Map(map.stops.map((s, i) => [s.id, i])), states = roomStates(map, open);
   const about = (r: Rect): About => ({ x: Math.round((r.x + r.w / 2) / cell), y: Math.round((room.h - r.y - r.h / 2) / cell), w: Math.round(r.w / cell), h: Math.round(r.h / cell) });
   const rooms = map.stops.map((s): Room => {
-    const been = s.been === "taken" ? dug.find((x) => x.row === s.row) : undefined, box = places.rooms.get(s.id)!, who = heads[s.id]?.foe;
-    // In a room left of its sign, where there is as much room as he is wide; in the hall where the page has him.
-    const beside = { ...box, x: box.x + 3, w: places.signs.get(s.id)!.x - places.size * 0.56 - box.x - 5, h: box.h - 3 };
+    const been = s.been === "taken" ? dug.find((x) => x.row === s.row) : undefined, box = places.rooms.get(s.id)!, who = heads[s.id]?.foe, stands = standsAt(places, s);
     return {
       ...about(box), stop: stopOf(been ?? s), state: states.get(s.id)!, felled: (been?.felled ?? []).map(artOf), ...(been?.event === undefined ? {} : { event: been.event }),
-      ...(who === undefined || (s.kind !== LAST_STOP && beside.w < 30) ? {} : { waits: { art: artOf(who), box: about(s.kind === LAST_STOP ? places.boss : beside) } }),
+      ...(who === undefined || stands === undefined ? {} : { waits: { art: artOf(who), box: about(stands) } }),
     };
   });
   const ways = map.paths.map(([a, b]) => {

@@ -319,6 +319,8 @@ describe("the run page: the act's map", () => {
         // He stands in his room, in the picture, and no head of his on the sign.
         expect(hill.rooms[i]!.waits?.art, stop.id).toBe(who === null ? undefined : artOf(who.foe));
         expect(mark, stop.id).not.toContain("data-foe-head");
+        // And he answers as his sign does while he stands there.
+        expect(mark.includes("data-stop-reach"), stop.id).toBe(who !== null && ["next", "ahead"].includes(hill.rooms[i]!.state));
         if (who === null) continue;
         const tag = mark.slice(0, mark.indexOf(">"));
         expect(/data-tip="([^"]*)"/.exec(tag)![1], stop.id).toBe(html(who.name));
