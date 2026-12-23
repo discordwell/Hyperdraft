@@ -61,6 +61,8 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   hound: {},
   // Its Break is less for the ore she digs, and never more than its move says.
   maren: {},
+  // His first hit is through her course or, with nothing marked there, over it (`COMES_UP`).
+  stowe: {},
   // The lights in it add to its blow, two at most. Two of them together strike half as hard.
   hungry: { Reach: (n, rise, on) => n + rise + lit(on), Grasp: (n, rise, on) => 2 * (n + rise) + lit(on), Feed: (n, rise, on) => n + rise + lit(on) },
   // Two rings grow on it a turn, six at most, and each adds to its blow where her row broke none.
@@ -71,6 +73,9 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
 const IN_WORK: Readonly<Record<string, { readonly name: string; readonly amount: Num }>> = {
   watch: { name: "The spear in his lamplight", amount: SPEAR },
 };
+
+/** Whose first hit of a move comes up through her course from their second turn on, past her walls and her Guard, unless something stands there (2026-12-23). */
+const COMES_UP: ReadonlySet<string> = new Set(["stowe"]);
 
 type Blow = { readonly name: string; readonly turn: number; readonly past: number; readonly at: number };
 
@@ -84,10 +89,16 @@ function blows(e: EnemyDef, difficulty: Difficulty): Blow[] {
     const { name, effect } = actionDef(e.pattern, id, difficulty);
     const blow = { name, turn, past: 0, at: 0 };
     const counted = FOES[keyOf(e)]?.blow === undefined ? undefined : COUNTED[keyOf(e)]?.[name];
+    let up = turn > 1 && COMES_UP.has(keyOf(e));
     const play = (ops: readonly Op[]): void => {
       for (const op of ops) {
         if (op.op === "if") play(op.else);
         else if (op.op === "applyStatus" && op.status === RISE && op.target.sel === "self") rise += Number(op.stacks);
+        else if (op.op === "attack" && up) {
+          up = false;
+          blow.past += Number(op.amount) + rise;
+          blow[op.flags?.includes("reach") === true ? "past" : "at"] += (Number(op.amount) + rise) * (Number(op.times) - 1);
+        }
         else if (op.op === "attack") blow[op.flags?.includes("reach") === true ? "past" : "at"] += counted === undefined ? (Number(op.amount) + rise) * Number(op.times) : counted(Number(op.amount), rise, difficulty, turn);
       }
     };

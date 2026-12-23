@@ -8,7 +8,7 @@ import { KIND_KEYS, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE, LOUD_BY } from "../mechanics/types.ts";
 
 /** How loud a quiet card is: the number to turn. Too weak, 4. At 2 it is no big noise, and what reads the big noise goes blank. */
-const QUIET_IS = 3;
+export const QUIET_IS = 3;
 
 const TIERS = ["base", "upgraded"] as const;
 

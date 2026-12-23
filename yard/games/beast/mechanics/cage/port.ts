@@ -9,7 +9,7 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { ActionDef, ActionId, CardFace, CardUid, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
@@ -279,6 +279,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     askHand: (_ev, n) => touch(Math.min(n, real.handSize()) > 0),
     showMove: () => touch(true),
     showAgain: () => touch(true),
+    calls: real.calls,
     cardName: real.cardName,
     hand: real.hand,
     take: () => touch(true),
@@ -422,6 +423,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     askHand: (ev, n) => beginModuleChoice(es, { id: CAGE, ev }, n),
     showMove: (uid, name) => void showMove(es, asUid(uid), moveNamed(es, asUid(uid), name)),
+    calls: (round, pool) => rollFrom(es.run, rngKeys.calls(es.enc.key, round), pool, String)!,
     cardName,
     hand: () => es.enc.piles.hand.flatMap((h) => cardInfo(es, h.uid) ?? []),
     take: (uid) => toExhausted(es, uid as CardUid),
