@@ -2,6 +2,7 @@
 // where a small window would make words too small to read. One warm light: `--lamp` marks what is lit and what goes on.
 
 import { fires } from "../skin-sprites.ts";
+import { cornerStyle } from "./harbour.ts";
 
 const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
@@ -97,11 +98,7 @@ ${fireInks}
 .shore button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
 .shore button.quiet:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
 
-/* The shell's way to the rules and the plan, at the corner of a page with no run bar */
-[data-region="page-rules"] button { text-transform: lowercase; font-size: 19px; min-height: 44px; padding: 0 20px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
-[data-region="page-rules"] button::first-letter { text-transform: uppercase; }
-[data-region="page-rules"] button:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
-
+${cornerStyle}
 /* The run bar lies on the coast, not over it. */
 .shore [data-region="run-bar"] { background: linear-gradient(180deg, rgba(${NIGHT}, 0.88), rgba(${NIGHT}, 0.55)); border-bottom: none !important; border-radius: 0; }
 .shore [data-region="run-bar"] button { background: transparent; }
@@ -145,9 +142,9 @@ ${fireInks}
 .thing-words .rule { font-size: ${u(20, 13)}; color: var(--paper); text-wrap: balance; }
 .thing-words .asks { font-size: ${u(19, 12)}; color: color-mix(in srgb, var(--fire) 82%, rgb(${MOON})); }
 @media (hover: hover) {
-  .things:has(.thing:hover) .thing:not(:hover) { filter: brightness(0.62) saturate(0.75); }
-  .thing:hover .thing-picture { transform: translateY(${u(-8)}) scale(1.03); }
-  .thing:hover .thing-picture::after { opacity: 1.6; }
+  .shore:not([data-unmoved]) .things:has(.thing:hover) .thing:not(:hover) { filter: brightness(0.62) saturate(0.75); }
+  .shore:not([data-unmoved]) .thing:hover .thing-picture { transform: translateY(${u(-8)}) scale(1.03); }
+  .shore:not([data-unmoved]) .thing:hover .thing-picture::after { opacity: 1.6; }
 }
 .shore button.thing:focus-visible { outline-offset: ${u(6)}; }
 
@@ -158,9 +155,9 @@ ${fireInks}
 .shore button.deal-card, .deal-card { position: relative; flex: none; padding: 0; border: none; background: none; min-width: 0; min-height: 0; border-radius: ${u(14)}; font-family: var(--font-body); font-weight: 500; filter: drop-shadow(0 ${u(10)} ${u(16)} rgba(${NIGHT}, 0.6)); transition: transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1), filter 180ms; }
 .deal-card > .deal-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .shore button.deal-card:disabled { opacity: 1; }
-.shore button.deal-card:disabled .deal-face { filter: brightness(0.62) saturate(0.7); }
+.shore button.deal-card:disabled:not([data-chosen]) .deal-face { filter: brightness(0.62) saturate(0.7); }
 @media (hover: hover) {
-  .shore button.deal-card:not(:disabled):is(:hover, :has([data-held-card])) { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
+  .shore button.deal-card:not(:disabled):is(.shore:not([data-unmoved]) *:hover, :has([data-held-card])) { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
 }
 
 /* Setting out: Pip on the quay, and how hard */
@@ -275,6 +272,7 @@ body:has(.story) .shore:not([data-leaving]) * { animation: none !important; }
 [data-leaving], [data-leaving] * { animation: none !important; transition: none !important; }
 /* The last foe down, the hand is put away and what the turn was played with goes out: nothing here is to be pressed now. */
 [data-region="fight"] > :is([data-hand], [data-region="band"], [data-shade], [data-region="hand-full"], [data-region="lost-to-dark"]) { transition: translate 420ms cubic-bezier(0.5, 0, 0.8, 0.3), opacity 420ms ease-in; }
+@starting-style { [data-region="lost-to-dark"] { opacity: 0; } }
 [data-region="fight"][data-won] > :is([data-hand], [data-region="band"], [data-region="hand-full"], [data-region="lost-to-dark"]) { translate: 0 260px; opacity: 0; }
 [data-region="fight"][data-won] > [data-shade] { opacity: 0; }
 /* What the end of a turn would do is said once the turn is yours. */

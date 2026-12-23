@@ -132,12 +132,13 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     goes = true;
     store.turning = "goes";
     const go = clock.stand();
-    world!.dress(how);
     const change = () => {
       if (!goes || mine !== turns) return;
       goes = false;
       store.turning = "comes";
       shown = read();
+      // From here on and not before: the sheet moves the page that comes, and would have moved the one that goes out of its picture.
+      world!.dress(how);
       world!.draw(tell);
     };
     const t = world!.begin(change);
