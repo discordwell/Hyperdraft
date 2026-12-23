@@ -5,14 +5,15 @@
 // Round 2's file tested the bail, the heave, the squeeze, the Provost's example and the spot a rope closed; those rules
 // are gone (synthesis 17), and so are their tests. Carried, refit to a line that is never lost: polish on a riding line
 // only, the fee, sand, the whistle, the grab and its fall, the seize and its fall, penance, the load and its place in the
-// act, wages, loot, the Forewarned, the words' clauses, and promise 39's driven states (round 2's promise 22).
+// act, loot, the Forewarned, the words' clauses, and promise 39's driven states (round 2's promise 22).
 
 import { beforeAll, describe, expect, it } from "vitest";
 import type { EncSim, EnemyUid, EventBlock, Game, GameState, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
-import { cardId, changeStacks, cloneState, defOf, intentHidden, legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
+import { cardId, changeStacks, cloneState, defOf, hesitate, intentHidden, legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { line } from "../mechanics/line/index.ts";
-import { FOE_STATUS, FOE_STATUSES, foesBeforeBlock, foesCheck, LANTERN_PER, lineEnemyOp, lineHitWords, OATH_PER, STRONGBOX } from "../mechanics/line/foes.ts";
+import { FOE_STATUS, FOE_STATUSES, foesBeforeBlock, foesCheck, LANTERN_PER, lineEnemyOp, lineHitWords, OATH_PER } from "../mechanics/line/foes.ts";
+import { lineDraw } from "../mechanics/line/cardop.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { Blessing, BlessingId, Debt, DebtRun, LineCard, LineState } from "../mechanics/types.ts";
 import { HIT_FLAGS, LINE, LINE_FOE_EVS, emptyBar } from "../mechanics/types.ts";
@@ -154,7 +155,6 @@ describe("the parties' words to the line", () => {
 
   it("the foes' statuses each change a hit and last until the line takes them off", () => {
     expect(FOE_STATUSES.map((d) => [d.id, d.behaviour, d.ticks])).toEqual([
-      [FOE_STATUS.strongbox, "hitBonus", "never"],
       [FOE_STATUS.lantern, "hitBonus", "never"],
       [FOE_STATUS.oath, "hitBonus", "never"],
       [FOE_STATUS.cue, "hitBonus", "never"],
@@ -320,6 +320,20 @@ describe("each word does what its clause says", () => {
     expect(lineIn(G, endTurn(G, rode, "ride").state).heckled).toBe(false);
   });
 
+  it("a lift: her next hand is a card short by whoever took it, never of its last, and whole again the turn after", () => {
+    const hand = (s: GameState): number => read(G, s).enc.piles.hand.length;
+    const whole = hand(start("dummy"));
+    const s = endTurn(G, start("lift", DECK, { hp: 999 }), "ride").state;
+    expect([hand(s), lineIn(G, s).lifted]).toEqual([whole - 1, foesOn(s)]);
+    // He takes one each turn, so the next is short by one and not by two; and a foe who loses his turn takes none.
+    expect(hand(endTurn(G, s, "ride").state)).toBe(whole - 1);
+    const lost = edit(G, s, (es) => void hesitate(es, es.enc.enemies[0]!.uid));
+    expect([hand(endTurn(G, lost, "ride").state), lineIn(G, endTurn(G, lost, "ride").state).lifted]).toEqual([whole, []]);
+    const greedy = edit(G, s, (es) => lineEnemyOp.apply(es, lineOf(es)!, "lift", 20, es.enc.enemies[0]!.uid));
+    const es = read(G, greedy);
+    expect(lineDraw(es, lineOf(es)!, whole)).toBe(1);
+  });
+
   it("a frame: a riding line's best trick scores only on the foe who has it, or once he is gone", () => {
     const fight = start("frame_pair");
     const [framer, other] = foesOn(fight) as [number, number];
@@ -378,20 +392,6 @@ describe("each word does what its clause says", () => {
     expect(foeHits(r.events)).toEqual([3, 2]);
   });
 
-  it("a load takes up to 10 coin into the strongbox, and its hits grow 1 for each 5", () => {
-    const s = endTurn(G, start("load"), "ride").state;
-    expect([s.run.gold, stacks(s, foesOn(s)[0]!, STRONGBOX)]).toEqual([89, 2]);
-    const poor = endTurn(G, start("load", DECK, { gold: 7 }), "ride").state;
-    expect([poor.run.gold, stacks(poor, foesOn(poor)[0]!, STRONGBOX)]).toEqual([0, 1]);
-  });
-
-  it("wages: the Pay Wagon loses health for each foe its act called in", () => {
-    const s = endTurn(G, start("wages", DECK, { hp: 999 }), "ride").state;
-    const es = read(G, s);
-    expect(es.enc.enemies.map((e) => String(e.enemy))).toEqual([String(testFoe("wages")), String(testFoe("dummy"))]);
-    expect(es.enc.enemies[0]!.hp).toBe(60 - 20);
-  });
-
   it("the cue doubles a hit on a riding line, and only that turn", () => {
     const ride = endTurn(G, plays(start("cue", DECK, { hp: 999 }), ["plain"]), "ride");
     expect(foeHits(ride.events)).toEqual([8]);
@@ -448,7 +448,7 @@ describe("promise 42: nothing is hidden but the Forewarned's intent while her li
   });
 
   it("promise 42: no other test foe's intent is ever hidden, a ride or not", () => {
-    for (const k of ["polish", "rope", "grab", "whistle", "net", "fee", "sand", "eat", "seize", "penance", "mark", "load", "cue", "loot", "lantern", "oath", "bite", "dummy"] as const satisfies readonly TestFoe[]) {
+    for (const k of ["polish", "rope", "grab", "whistle", "net", "fee", "sand", "eat", "seize", "penance", "mark", "cue", "loot", "lantern", "oath", "bite", "dummy"] as const satisfies readonly TestFoe[]) {
       const s = endTurn(G, plays(start(k, DECK, { hp: 999 }), ["plain"]), "ride").state;
       if (s.screen.screen !== "encounter") continue;
       const es = read(G, s);
@@ -678,13 +678,11 @@ describe("the foes' check", () => {
   it("a foe whose words raise a status the game does not state is named", () => {
     const bare = { ...G, statuses: (G.statuses ?? []).filter((d) => !FOE_STATUSES.some((x) => x.id === d.id)) };
     expect(foesCheck(bare).filter((f) => f.code === "line.foe-status").map((f) => f.path).sort()).toEqual(
-      (["load", "lantern", "oath", "cue"] as const).map((k) => `enemies.${testFoe(k)}`).sort(),
+      (["lantern", "oath", "cue"] as const).map((k) => `enemies.${testFoe(k)}`).sort(),
     );
   });
 
-  it("a load said before its act's hit, wages with no call, a word or a hit word of no module, and a word of another party are named", () => {
-    expect(codes(changed(G, "load", (e) => [...e].reverse()))).toContain("line.load-before-hit");
-    expect(codes(changed(G, "wages", (e) => e.filter((o) => (o as { op: string }).op !== "summon")))).toContain("line.wages-no-call");
+  it("a word or a hit word of no module, and a word of another party are named", () => {
     expect(codes(changed(G, "polish", (e) => [...e, { op: "mech", id: LINE, ev: "heave", n: 2 }]))).toContain("line.foe-word");
     expect(codes(changed(G, "cue", () => [{ op: "attack", amount: 4, times: 1, flags: ["example"] }]))).toContain("line.hit-flag");
     expect(codes(changed(G, "dummy", (e) => [...e, { op: "mech", id: LINE, ev: "polish", n: 1 }]))).toContain("line.foe-word-party");

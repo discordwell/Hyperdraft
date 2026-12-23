@@ -686,8 +686,12 @@ export type FallHow = "fall" | "flee" | "down";
 export type Beat =
   /** The light moves to who acts now; null: nobody. */
   | { readonly beat: "turn"; readonly who: FigureId | null }
-  /** A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. `stays`: it never leaves its place, so nothing after its last blow waits for it to be back. */
-  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean }
+  /**
+   * A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. `stays`: it never leaves its place, so nothing after
+   * its last blow waits for it to be back. `past`: its last blow ends the fight, so it does not go home: it goes on past
+   * whom it struck and comes to a stop behind them.
+   */
+  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean }
   /**
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
@@ -1271,6 +1275,11 @@ export type Skin = {
   /** The game's own tokens, installed as `--game-<name>` custom properties. */
   readonly game: Readonly<Record<string, string>>;
   readonly card?: CardSlots;
+  /**
+   * The game's own rules, the last of the skin's stylesheet: how its buttons, its title and its pages' turns look
+   * (app/turn.ts). The title that stands before the script has them too. Colours by `var(--…)` alone.
+   */
+  readonly sheet?: string;
 };
 
 export type SkinSet = {

@@ -1471,8 +1471,8 @@
   "rarity": "rare",
   "family": "hands",
   "cost": 1,
-  "text": "Style. The closing-in hit goes into your line as points, five times over, and not into you.",
-  "upgrade": "Style. The closing-in hit goes into your line as points, five times over, and not into you.",
+  "text": "Style. A closing-in hit smaller than your health goes into your line as points, five times over, not into you.",
+  "upgrade": "Style. A closing-in hit smaller than your health goes into your line as points, five times over, not into you.",
   "upgrade_cost": 0,
   "job": "ride as long as you dare",
   "enables": [

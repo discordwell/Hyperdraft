@@ -275,9 +275,9 @@ describe("After the Bell", () => {
   const S = unhurt(spotFight("a1-curfew"));
   it("nobody finds her in the dark: a ride costs only their closing in, and the first landing lights it up", () => {
     const [a] = uids(S);
-    expect(uids(S).every((uid) => waitsNow(S, uid))).toBe(true);
+    expect(uids(S).some((uid) => waitsNow(S, uid)), "they show what a landing would bring").toBe(false);
     const rode = endTurn(game, S, "ride");
-    expect(uids(rode.state).every((uid) => waitsNow(rode.state, uid))).toBe(true);
+    expect(uids(rode.state).some((uid) => waitsNow(rode.state, uid))).toBe(false);
     const lit = endTurn(game, lineFor(S, 3), `land:${a}`);
     expect(acted(lit.events), "they do what they show at once").toHaveLength(2);
     expect(acted(rode.events)).toEqual([]);

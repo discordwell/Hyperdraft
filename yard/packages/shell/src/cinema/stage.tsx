@@ -83,22 +83,24 @@ export function makeStage(style:Cinema) {
         const act = move && (scene.plays(rig.who,move.name) || !scene.built(rig.who)) ? move : null;
         const lean = act ? 0 : pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0;
         const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + lean);
-        let hit = pose.flash ? 1 : 0, guard = 0, force = 0;
+        // The blow it took last, held on it whole as long as the blow is.
+        const blow = director.bentAt(rig,stamp);
+        const force = blow.light > 0 ? rig.took?.force ?? 0 : 0;
+        // Block that stopped it whole answers with its own ring, and with none of the blow's light.
+        const braced = blow.bend > 0 && blow.light === 0;
+        const hit = Math.max(pose.flash && !braced ? 1 : 0,blow.light);
+        jolt = Math.max(jolt,force * blow.light);
+        let guard = 0;
         for (const effect of director.fx) {
           if (reduced || effect.who !== rig.who || stamp < effect.t0) continue;
           const power = (effect.t1-stamp)/(effect.t1-effect.t0);
-          if (effect.kind === "impact") {
-            hit = Math.max(hit,power);
-            force = Math.max(force,effect.force ?? 0);
-            jolt = Math.max(jolt,(effect.force ?? 0) * power);
-          }
           if (effect.kind === "jolt") jolt = Math.max(jolt,effect.force * power);
           if (effect.kind === "guard") guard = Math.max(guard,power);
         }
         const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
         const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+rise-director.punchDownAt(stamp))*unit;
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? now/1000 : 0,attack,hit,guard,shot === null || shot.who.includes(rig.who) ? pose.alpha : 0,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp));
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? now/1000 : 0,attack,hit,guard,shot === null || shot.who.includes(rig.who) ? pose.alpha : 0,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp),blow.bend);
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
         group.rotation.z = -pose.rotation-pose.skew*.45;

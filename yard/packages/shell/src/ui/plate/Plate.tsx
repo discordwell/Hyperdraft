@@ -17,6 +17,7 @@ import { at } from "../place.ts";
 import { arrivedStyle, useAlong } from "../presence.ts";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
+import { RUN } from "./Fill.tsx";
 import { HpAfter, HpBar, HpNumbers, Shield, StatusRow, usePlateText } from "./PlateParts.tsx";
 
 /** The shield's words where the game gives none (GameWords.block): Block, taken off a hit before health. */
@@ -24,6 +25,8 @@ export const BLOCK_WORDS = { word: "Block", line: "Taken off a hit before health
 
 /** The shield's tooltip: the game's word and its line (ask T7-plate-guard: delve's is Guard on every screen). */
 export const BLOCK_TIP = (n: number, words: { readonly word: string; readonly line: string } = BLOCK_WORDS): TipWords => ({ title: `${words.word} ${n}`, line: words.line });
+
+const OVER: CSSProperties = { opacity: 0, transition: `opacity 120ms linear ${RUN.stands}ms` };
 
 export function Plate(props: {
   readonly plate: PlateModel;
@@ -43,6 +46,8 @@ export function Plate(props: {
    * does. False: the plate is one row high until a status comes, and the row opens under the bar, which stays where it is.
    */
   readonly emptyRow?: boolean | undefined;
+  /** Whose plate it is is down for good: it goes once its bar has run out, so nothing of him stands over his body. */
+  readonly over?: boolean | undefined;
   readonly style?: CSSProperties | undefined;
 }) {
   const p = props.plate;
@@ -68,7 +73,8 @@ export function Plate(props: {
     </>
   );
   const after = p.after === undefined ? null : <HpAfter figure={p.figure} after={p.after} u={u} />;
-  const statuses = !phone && props.emptyRow === false && p.statuses.length === 0 ? null : <StatusRow figure={p.figure} statuses={p.statuses} u={u} />;
+  // On a phone an empty row is none: a narrow plate wrapped it under the health, and stood taller than its neighbours.
+  const statuses = (phone || props.emptyRow === false) && p.statuses.length === 0 ? null : <StatusRow figure={p.figure} statuses={p.statuses} u={u} />;
   // On a phone the box is short: the statuses stand in the health's row, after its bar, so a plate is one row in a
   // tap's height (a tap shows who it is), and wraps to a second only when its statuses leave the bar too short. On a
   // desk, under it.
@@ -93,7 +99,7 @@ export function Plate(props: {
   );
   const place: CSSProperties = props.rect === undefined ? {} : at(props.rect, { height: undefined, minHeight: props.rect.h });
   return (
-    <div {...(props.actionKey == null ? tip : {})} data-plate-of={p.figure} data-plate-owner={p.owner} data-tip-clear={props.clear === true ? "" : undefined} className="plate" role="group" aria-label={`${props.name}, ${p.instead?.said ?? `health ${health}`}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...(phone ? { minHeight: Math.max(PHONE.tap, props.rect?.h ?? 0), alignItems: "center" } : {}), ...props.style, ...arrivedStyle(arrived) }}>
+    <div {...(props.actionKey == null ? tip : {})} data-plate-of={p.figure} data-plate-owner={p.owner} data-tip-clear={props.clear === true ? "" : undefined} className="plate" role="group" aria-label={`${props.name}, ${p.instead?.said ?? `health ${health}`}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...(phone ? { minHeight: Math.max(PHONE.tap, props.rect?.h ?? 0), alignItems: "center" } : {}), ...props.style, ...arrivedStyle(arrived), ...(props.over === true ? OVER : {}) }}>
       {props.actionKey != null ? (
         <ActionButton actionKey={props.actionKey} tip={tip} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: phone ? PHONE.tap : 0 }}>
           {body}

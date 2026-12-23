@@ -305,6 +305,7 @@ export const FOES = {
   shrine_walker: { party: "priests", act: 1, kind: "hard", sim: "cathedral" },
   knight_captain: { party: "knights", act: 1, kind: "hard", sim: "unbending" },
   pay_wagon: { party: "conscripts", act: 1, kind: "boss", sim: "pay_wagon" },
+  unpaid: { party: "conscripts", act: 1, kind: "plain", sim: "none" },
   // The undercity, Act 1's side road. The simulation knew none of them.
   many: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   handful: { party: "undercity", act: 1, kind: "plain", sim: "none" },

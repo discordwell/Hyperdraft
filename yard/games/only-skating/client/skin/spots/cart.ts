@@ -3,6 +3,7 @@
 // two men, and the crank that works it all. `cart-again`: the same boards set up the wrong way round.
 
 import * as T from 'three';
+import { glass, vault } from '../deeps.ts';
 import { box, cord, egg, loft, mesh, plate, rod, type Paint, type Pt, type XY } from '../materials.ts';
 import { across, flat, guest, letters, written } from '../museum.ts';
 import { P } from '../palette.ts';
@@ -37,7 +38,7 @@ const BREAKER: readonly XY[] = [[158, -30], [150, 60], [126, 146], [88, 218], [3
 
 const set: SpotSet = {
   ground: 'street',
-  skyline: { at: [0, 26], without: ['future:plinth-fields'] },
+  skyline: { far: (far, id) => (id === 'cart' ? glass : vault)(far) },
   build(k) {
     const { x, y, deck, hero, floor, r } = k, again = k.id === 'cart-again', top = y(hero.y), walk = y(floor), end = .386, clock = { value: 0 }, street = k.back(0);
     // ---- the pool's floor to the step she sees over, and the front of the cart ----
