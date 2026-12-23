@@ -7,7 +7,7 @@ import { lessons } from './lessons.mjs'
 import * as rules from './rules.mjs'
 import { CAPTAINS } from './captains.mjs'
 import { NOTES, WORDS } from './words.mjs'
-import { plan } from '../board/plan.js'
+import { plan, track } from '../board/plan.js'
 import { EDGE, GOLD, HARM, HERPANE, HERS, HISPANE, PLATE, THEIRS, THEN } from '../board/tones.js'
 import CSS from './page.css?inline'
 
@@ -101,6 +101,7 @@ function marks(t, future) {
   const leaves = (c) => ({ ...c, out: !turn.over && ['torpedo', 'mine', 'out'].includes(c.holds) })
   for (const c of now.me.bays) bay(t, now.me, leaves(c), shot.get(c.bay))
   if (turn.over !== 'lost') soon(t, now.me, future.turns[1])
+  tries(t, now)
   for (const [side, o] of [['port', -1], ['starboard', 1]]) if (now.me.full?.[side]) { for (let k = -3; k <= 3; k++) sc.high.line([sc.flat(from(now.me, k - 0.5, o * 1.52)), sc.flat(from(now.me, k + 0.5, o * 1.52))], now.me.fires ? 10 : 6, GOLD, now.me.fires ? 1 : 0.7, { y: sc.UP + 0.4 }); t.tag(sc.flat(from(now.me, -4.3, o * 1.5)), 0, '×2', 'fullside') }
   if (now.him) { const holds = !!t.held; armor(t, now.him, false, holds); armor(t, now.me, true, false) }
   // whom she comes down on is marked even when she is lost before she goes
@@ -141,6 +142,14 @@ function leads(t, e, b) {
   const q = t.seen.foes.find((f) => f.id === e.dataset.of), i = e.querySelector('s.lead') ?? e.appendChild(Object.assign(document.createElement('s'), { className: 'lead' })); if (!q) return i.remove()
   const [x, y] = t.scene.px(t.scene.flat(q.at), 4), n = e.querySelector('b').getBoundingClientRect(), cx = (n.left + n.right) / 2, cy = (n.top + n.bottom) / 2, d = Math.hypot(x - cx, y - cy), r = n.height / 2; i.hidden = d < r + 26
   i.style.cssText = `left:${(cx - b.left).toFixed(1)}px;top:${(cy - b.top).toFixed(1)}px;width:${Math.max(0, d - 8).toFixed(1)}px;rotate:${Math.atan2(y - cy, x - cx).toFixed(3)}rad`
+}
+/** A card over a bay, before it is laid. A torpedo: its way for three turns, and which of the ways he can take lead him into it. A gun: the spaces it comes to this turn, and fainter next turn. (The lead, 2026-12-23.) */
+function tries(t, now) {
+  const [what, , b] = (t.over ?? '').split(':'), c = what === 'card' ? now.me.bays[b] : null, { flat, low, poly } = t.scene; if (!c) return
+  if (c.run) track(t, { at: c.at, face: (now.me.face + (c.side === 'port' ? 3 : 1)) % 4, mine: true, run: c.run })
+  const there = new Set() // to port and to starboard he comes to lie on the same spaces: said once
+  for (const w of c.windows ?? []) if (w.in && w.by) { const { cells } = now.him.cone.find((q) => q.by === w.by), key = `${cells.map(String).sort()} ${w.n} ${w.in}`; if (there.has(key)) continue; there.add(key); t.outline(low, cells, HERS, 1, { w: 3.4, y: 1.2, wash: 0.14 }); t.tag(flat(cells[Math.floor(cells.length / 2)]), 4, `${w.n}<i>in ${w.in}</i>`, 'runs') }
+  for (const { in: n, cells } of (c.reach ?? []).toReversed()) { for (const q of cells) low.poly(poly(q, 0.94), GOLD, n > 1 ? 0.08 : 0.2, 0.5); t.outline(low, cells, GOLD, n > 1 ? 0.45 : 0.95, { w: n > 1 ? 1.6 : 2.6, dash: n > 1 ? 7 : 0, y: 1.1 }) }
 }
 /** One bay: its outline on her deck, and what lies in it beside her rail. shot: what comes at it this turn. */
 function bay(t, me, c, shot = null, tone = HERS) {

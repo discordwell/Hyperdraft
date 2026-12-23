@@ -8,6 +8,8 @@ import { board } from './lessons.mjs'
 import { CARDS, PARTS } from './cards.mjs'
 import { WORDS } from './words.mjs'
 import { G } from '../players/game.mjs'
+import { acts } from '../board/acts.js'
+import { bodies } from '../board/future.js'
 
 const dice = (seed) => () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff }
 const press = (s, ...keys) => keys.reduce((q, key) => rules.step(q, key).state, s)
@@ -140,6 +142,19 @@ test('what is told of his orders is what he orders, and not what he thought of',
   assert.deepEqual(rules.step(s, 'his').events, rules.step(s, `his:${keys.join(';')}`).events)
 })
 
+test('where a torpedo in a bay is told to meet him is where it meets him, for each way he may have sealed, and when he sails into it as well', () => { // 23 December: one that lay before a bow was told to pass
+  const deck = ['torpedo', 'torpedo', 'torpedo', 'torpedo', 'slow', 'slow', 'slow'], next = (s) => rules.step(s.waits ? press(s, 'his:') : s, 'end'); let met = 0
+  for (const id of ['headlong', 'spearhead', 'closing']) for (const seed of [1, 4]) for (const by of [-1, 1]) for (let s = rules.start(seed, `match.${id}`, 'hard', { deck }), t = 0; t < 9 && !rules.over(s); t++) {
+    let u = press(s, rules.legal(rules.turned(s)).some((k) => k.key === `wheel:${by}`) ? `his:wheel:${by}` : 'his:')
+    for (let n = 0; n < 3; n++) { const keys = rules.legal(u).filter((k) => k.kind === 'card'); if (keys.length) u = press(u, keys[(seed * 3 + t + n) % keys.length].key) }
+    const says = rules.see(u).me.bays.filter((b) => b.windows), way = u.him.helm?.in === 2 ? by : 0, first = rules.step(u, 'end'), hits = new Map(); let q = first
+    for (let i = 1; i <= 3; i++) { for (const e of q.events) if (e.t === 'hit' && e.to === 'him' && !hits.has(e.by)) hits.set(e.by, i); if (rules.over(q.state)) break; if (i < 3) q = next(q.state) }
+    for (const { bay, windows } of says) { const w = windows.find((k) => k.by === way), torp = first.events.find((e) => e.t === 'new' && e.bay === bay)?.piece.id; if (!w) continue; assert.equal(w.in, hits.get(torp) ?? null, `${id} ${seed}, turn ${u.turn}, bay ${bay}, he swings ${way}`); if (w.in) met++ }
+    s = first.state
+  }
+  assert.ok(met > 5, `${met}`)
+})
+
 test('whoever changes chairs takes everything along that is their own', () => {
   const s = { him: {}, foes: [], mates: [], torps: [], chair: 0, over: null }; for (const k of SIDE) { s[k] = `hers ${k}`; s.him[k] = `his ${k}` }
   swap(s); for (const k of SIDE) assert.deepEqual([s[k], s.him[k]], [`his ${k}`, `hers ${k}`], k)
@@ -174,4 +189,12 @@ test('Side Plates, Mine Rack and Deck Guard do what they say', () => {
   let s = has('rack'), laid = 0; for (let i = 1; i <= 6 && !rules.over(s); i++) { const { state, events } = rules.step(s, 'end'), n = events.filter((e) => e.t === 'new' && e.piece.kind === 'mine').length; if (!rules.over(state)) assert.equal(n, i % 3 ? 0 : 1, `turn ${i}`); laid += n; s = state } assert.ok(laid)
   const guard = board([['chaser', 8, 8, 0]]), [f] = guard.foes, cells = rules.see(guard).me.cells, bare = rules.step(guard, 'end').events, beside = rules.see(guard).foes[0].cells.some(([x, y]) => cells.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) === 1)); assert.ok(beside, `${f.kind} lies beside her`)
   assert.equal(rules.step({ ...guard, parts: ['rail'] }, 'end').events.filter((e) => e.t === 'hit' && e.by === 'rail').length, 1); assert.ok(!bare.some((e) => e.by === 'rail'))
+})
+
+test('a great ship that is lost, his or hers, is told as the last thing of the turn and lies there afterwards', () => { // the lead and two players, 2026-12-23: a beaten captain was simply gone, and her own end was not told at all
+  for (const who of ['him', 'me']) {
+    const s = rules.start(3, 'match.headlong'), h = s.him, [a, b] = who === 'him' ? [s, h] : [h, s]; s.helm = null; s.rubble = []; a.face = 0; b.face = 1; b.x = a.x + 6; b.y = a.y; b.lights = 1; b.still = 2 // one bow goes into the other's side
+    const before = press(s, 'his'), { state, events } = rules.step(before, 'end'), told = acts(events, bodies(rules.see(before)))
+    assert.equal(rules.over(state), who === 'him' ? 'won' : 'lost'); assert.deepEqual([told.at(-1).do, told.at(-1).id], ['dies', who]); assert.ok(bodies(rules.see(state)).some((q) => q.id === who && q.hull <= 0))
+  }
 })

@@ -2,7 +2,7 @@
 // Why each thing is there: ../../reasons.md. The numbers are Hard's; `REGULAR` says what is kinder there.
 
 /** Sections of her hull, the same in all three acts. */
-export const HULL = { hard: 12, regular: 16 }
+export const HULL = { hard: 12, regular: 24 }
 export const REGULAR = { mended: 2, crew: 6 }
 
 /** A chart: `abreast` lanes, `rows` stops and then the end. `first` and `last`: what stands in the first and the last row; `holds`: what the rows between hold, in every run the same.

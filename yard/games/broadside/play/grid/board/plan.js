@@ -61,16 +61,18 @@ export function plan(t, f) {
   }
 
   // where each torpedo runs, and where it arrives
-  for (const q of v.small ?? []) if (q.run?.length) {
-    const color = q.mine ? HERS : HARM; let from = q.at, met = null
-    for (const leg of q.run) {
-      const end = leg.cells.at(-1); if (!end) break
-      low.line([at(from), at(end)], leg.in === 1 ? 4 : 2.6, color, 0.95 - 0.2 * (leg.in - 1), { y: 0.9, dash: leg.in === 1 ? 0 : 8 }); from = end
-      if (leg.meets) { met = leg; break }
-      const a = sc.face(q.face), [x, z] = at(end), r = 9; low.line([[x - Math.sin(a) * r, z + Math.cos(a) * r], [x + Math.sin(a) * r, z - Math.cos(a) * r]], 3, color, 0.8, { y: 0.9 }) // as far as it comes in that turn
-    }
-    const last = met ?? q.run.at(-1), n = last.in; low.tip(at(from), sc.face(q.face), 17, color, 1, 1)
-    if (met) t.tag(at(from), met.meets === 'me' ? sc.UP : 4, `${met.meets === 'me' ? '−' : ''}${met.n}${n > 1 ? `<i>in ${n}</i>` : ''}`, `runs${q.mine ? '' : ' theirs'}`)
+  for (const q of v.small ?? []) if (q.run?.length) track(t, q)
+}
+/** One torpedo's way, turn by turn, and whom it meets: { at, face, mine, run }. */
+export function track(t, q) {
+  const sc = t.scene, { low } = sc, at = (c) => sc.flat(c), color = q.mine ? HERS : HARM; let from = q.at, met = null
+  for (const leg of q.run) {
+    const end = leg.cells.at(-1); if (!end) break
+    low.line([at(from), at(end)], leg.in === 1 ? 4 : 2.6, color, 0.95 - 0.2 * (leg.in - 1), { y: 0.9, dash: leg.in === 1 ? 0 : 8 }); from = end
+    if (leg.meets) { met = leg; break }
+    const a = sc.face(q.face), [x, z] = at(end), r = 9; low.line([[x - Math.sin(a) * r, z + Math.cos(a) * r], [x + Math.sin(a) * r, z - Math.cos(a) * r]], 3, color, 0.8, { y: 0.9 }) // as far as it comes in that turn
   }
+  const last = met ?? q.run.at(-1), n = last.in; low.tip(at(from), sc.face(q.face), 17, color, 1, 1)
+  if (met) t.tag(at(from), met.meets === 'me' ? sc.UP : 4, `${met.meets === 'me' ? '−' : ''}${met.n}${n > 1 ? `<i>in ${n}</i>` : ''}`, `runs${q.mine ? '' : ' theirs'}`)
 }
 const taken = new Set()
