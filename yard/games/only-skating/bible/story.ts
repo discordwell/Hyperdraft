@@ -192,7 +192,7 @@ const act1: Scene[] = [
   { key: "a1-first-bell", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Morning Bell", fight: true, meets: meet(["nun", "nun"]) },
   // 6.4: home. The villain is met here on every run, and names the way out by its best-known example before she owes
   // anything (LN523: "like a seven-twenty" is one of a class). The first hint at the turn is in the picture alone.
-  // Nothing said here speaks of the stash: the scene plays before its first offer (content/map.ts `AT_THE_STASH`).
+  // It plays over the gods' first offer, wherever that stands (content/map.ts `AT_THE_OFFER`), so nothing said here names a place.
   {
     key: "a1-home", act: 1, day: 1.5, slot: "office", title: "The Stash", fight: false,
     meets: meet(["villain", "mentor"]), states: ["price.later"],
@@ -554,9 +554,6 @@ export const story: Bible = {
     // LN264 (2026-12-13): the owner's line, built first exactly as given, to the letter and in his lower case. The dark
     // gods say it, at speaking volume, each time a landed feat lets her off a debt. No other screen says it.
     { path: "gods/let-off", text: "yeah, consequences are for other people.", story: true },
-    // LN611: the feat that lets a debt go grows by act, and no line says the rule. When she lands one the act no
-    // longer counts, they say this, if the debt's rules can tell (T3's).
-    { path: "gods/seen", text: "we've seen that.", story: true },
     // The dark gods say nothing as they offer, nor as a gift is taken or left: what it costs is the rule beside it.
     // 8.6: the loss. Act 4's alone has a line, the gods': what they have done to her is what they did to Velvet.
     { path: "loss/act-4", text: "now you'll never fall.", story: true },

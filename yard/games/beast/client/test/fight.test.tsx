@@ -1001,7 +1001,13 @@ describe("the gesture table", () => {
   // card, then presses the take-out control, which carries the key once the card is picked; never one click on a card.
   it("makes a removal through the Shop's offer, the card's pick and the take-out control, never a single click", () => {
     const removal = { key: "removeCard:7" as ActionKey, action: { t: "removeCard", card: 7 } } as unknown as Parameters<typeof gestures>[0];
-    expect(gestures(removal, o)).toEqual({ kind: "click", at: '[data-action-key="removeCard:7"]', via: [`[data-control="${TAKE_OUT.open}"]`, '[data-control="pick-out:7"]'] });
+    const at = (view: string) => ({ screen: { view }, run: { deck: [{ uid: 3, card: "duck", tier: 1 }, { uid: 7, card: "duck", tier: 0 }, { uid: 9, card: "duck", tier: 0 }] } }) as unknown as Parameters<typeof gestures>[1];
+    const out = { kind: "click", at: '[data-action-key="removeCard:7"]', via: [`[data-control="${TAKE_OUT.open}"]`, '[data-control="pick-out:7"]'] };
+    expect(gestures(removal, at("fence"))).toEqual(out);
+    // Equal cards stand there once, and the first of them is taken for any.
+    expect(gestures({ key: "removeCard:9" as ActionKey, action: { t: "removeCard", card: 9 } } as unknown as Parameters<typeof gestures>[0], at("fence"))).toEqual(out);
+    // Regression (2026-12-23): on a page a room paid, a card is taken out of the list there, and the Shop's offer is not on it.
+    expect(gestures(removal, at("study"))).toEqual({ kind: "click", at: '[data-action-key="removeCard:7"]' });
   });
 });
 
@@ -1087,6 +1093,8 @@ describe("the Doorman's moves on his plate", () => {
   // run had walked past was coming in on the next turn.
   it("shows who All Doors Open lets in, first in line, and nobody where no one waits", () => {
     const open = [{ part: "mech", id: "cage", ev: "open", n: 3, text: "" }];
+    const calls = (n: number) => chips([{ part: "call", arrivals: Array.from({ length: n }, () => "beast_moth") }], []).map((c) => [c.glyph, c.n]);
+    expect([calls(1), calls(2)], "one is the sign itself").toEqual([[["call", null]], [["call", 2]]]);
     expect(chips(open, ["SCP-173", "SCP-096"])).toEqual([{ glyph: "call", n: null, times: 1, tip: "All Doors Open: SCP-173 comes in, unless three things are out already." }]);
     expect(chips(open, [])).toEqual([]);
   });

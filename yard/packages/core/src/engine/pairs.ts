@@ -3,9 +3,34 @@
 // EffectCtx.paired as the card left the hand.
 
 import type { CardUid } from "../ids.ts";
+import type { Condition, Count, StaticMod, Trigger } from "../ops.ts";
 import type { CardSymbol } from "../symbols.ts";
 import type { EncSim } from "../rules.ts";
 import { effectiveSymbols, fireHook } from "./triggers.ts";
+
+/** Everything a rule can be written with that asks whether a card is Paired, as it stands in the content's data. */
+const ASKS: readonly string[] = [
+  { cond: "paired" } satisfies Condition,
+  { count: "pairedInHand" } satisfies Count,
+  { on: "cardDrawnPaired" } satisfies Pick<Trigger, "on">,
+  { on: "pairedPlayed" } satisfies Pick<Trigger, "on">,
+  { which: "paired" } satisfies Pick<Extract<StaticMod, { readonly mod: "endOfTurnKeep" }>, "which">,
+].map((x) => JSON.stringify(x).slice(1, -1));
+
+const asked = new WeakMap<object, boolean>();
+
+/**
+ * Whether a card's face or a relic, as the content defines it, does anything by a card's being Paired. One that makes cards
+ * Paired and does nothing by it does not count.
+ */
+export function readsPaired(def: object): boolean {
+  let known = asked.get(def);
+  if (known === undefined) {
+    const data = JSON.stringify(def);
+    asked.set(def, (known = ASKS.some((x) => data.includes(x))));
+  }
+  return known;
+}
 
 /** Rule 92: a wild shares with any card that has a symbol; a card with no symbols shares none. */
 export function sharesSymbol(a: readonly CardSymbol[], b: readonly CardSymbol[]): boolean {

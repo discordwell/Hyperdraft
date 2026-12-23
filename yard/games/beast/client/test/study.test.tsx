@@ -21,11 +21,13 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { engine } from "../engine.tsx";
+import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, Shape } from "../shape.tsx";
 import { READ, readsAt } from "../skin.tsx";
+import { LIST } from "../list.tsx";
 import type { Stack } from "../study.tsx";
-import { LARGE, LISTED, LargeCard, facesOf, nowOf, stacked, studyLay } from "../study.tsx";
+import { LargeCard, facesOf, nowOf, stacked, studyLay } from "../study.tsx";
 import type { BeastFace } from "../table.tsx";
 import type { StudyPlace } from "../views.tsx";
 import { studyPlaces } from "../views.tsx";
@@ -79,11 +81,11 @@ describe("the list on Ruth's page", () => {
       const [few, many] = [5, 25].map((n) => pageOf(studyOf(PLAYERS.slice(0, n)), boxAt(w, h))) as [string, string];
       const [card] = widths(few), scrolls = /data-study-list=""[^>]*overflow-y:auto/;
       expect(new Set([...widths(few), ...widths(many)]), `${w}`).toEqual(new Set([card]));
-      expect(card, `${w}`).toBeGreaterThanOrEqual(LISTED.least);
+      expect(card, `${w}`).toBeGreaterThanOrEqual(LIST.listed.least);
       for (const c of Object.values(game.content.cards)) expect(readsAt({ title: c.name, text: "Words." } as never, card!, Math.round((card! * 17) / 12))?.words).toBe(READ);
       expect([scrolls.test(few), scrolls.test(many)], `${w}`).toEqual([false, true]);
       const [large] = widths(few, "then");
-      expect(large, `${w}`).toBeGreaterThanOrEqual(LARGE.least);
+      expect(large, `${w}`).toBeGreaterThanOrEqual(LIST.large.least);
       expect(large, `${w}`).toBeGreaterThan(card! * 1.1 - 20);
       expect(perRow * card! + 2 * large!, `${w}`).toBeLessThanOrEqual(w);
     }
@@ -105,6 +107,19 @@ describe("the list on Ruth's page", () => {
     expect(marked(row)).toEqual([]);
     expect(marked(large).length).toBeGreaterThan(0);
     expect(large).toContain(`data-card="${nowOf(o, list[0]!.uid)!.title}"`);
+  });
+
+  // Regression (2026-12-23): equal cards stand once, and what is done to any but the first of them had no control on the page.
+  it("has a control for whatever may be done to any card of the deck: the first of its equals stands for it", () => {
+    const state = studyOf(STARTER.map(kindId)), markup = pageOf(state), o = engine.observe(state) as BeastObs;
+    const all = engine.legal(o).filter((l) => l.action.t === "upgrade");
+    expect(all.length).toBeGreaterThan(listOf(state).list.length);
+    for (const l of all) {
+      const key = /data-action-key="([^"]+)"/.exec((gestures(l as never, o) as { at: string }).at)![1]!;
+      expect(markup, l.key as string).toContain(`data-action-key="${key}"`);
+      const [to, of] = [key.split(":")[1], (l.action as { card: number }).card].map((uid) => o.run.deck.find((c) => c.uid === Number(uid))!);
+      expect([to!.card, to!.tier]).toEqual([of!.card, of!.tier]);
+    }
   });
 
   // Regression (a first-time player, 2026-12-22, shots 0143 and 0144): a card made better left the row, those after it slid
@@ -135,7 +150,7 @@ describe("what is new on a card Ruth would make better", () => {
       expect(news.length > 0 || /data-loud="[^"]*"[^>]*data-new=""/.test(is), `${s.card.name} says nothing new`).toBe(true);
       expect(marked(was), s.card.name).toEqual([]);
       // The noise is said by the mark over the picture, once (2026-12-23).
-      const said = (f: BeastFace): string => readsAt(f, LARGE.least, 261)!.text;
+      const said = (f: BeastFace): string => readsAt(f, LIST.large.least, 261)!.text;
       expect(text(was), s.card.name).toContain(said(now!));
       expect(text(is), s.card.name).toContain(said(then));
       if (now!.loud !== null && now!.loud > 0) expect(was, s.card.name).toContain(`data-loud="${now!.loud}"`);

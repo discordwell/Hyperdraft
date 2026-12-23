@@ -9,7 +9,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, Legal, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, Legal, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../pictured.tsx";
@@ -45,23 +45,24 @@ import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { HERO, VALUE, ZONE } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
 import { stopNow, useCardComes, useDeckNow, useMoney, walksTo } from "../stop-moves.ts";
+import { ASPECT } from "../list.tsx";
 import type { Stack } from "../study.tsx";
 import { InHerHands, stacked, studyPlace } from "../study.tsx";
 import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand, raisedNumbers } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Gone, Offered, TakeOutState } from "../views.tsx";
-import { ASPECT, MapButton, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, ThisFight, deckGroups, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, PurseAt, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
+import { MapButton, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, ThisFight, deckGroups, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, PurseAt, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
 import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import { TabMarks } from "./marks.tsx";
 import type { Page as Laid } from "./rect.tsx";
-import { DRAWER_TAB, SAID_TAB, drawerPanel, phonePlanGeometry, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, TRAY } from "./pages.tsx";
+import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, TRAY } from "./pages.tsx";
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
-import { TAP, lineH } from "./rect.tsx";
+import { SAID_TAB, TAP, lineH } from "./rect.tsx";
 import { holdOpens } from "./press.ts";
 import { useSheet } from "./sheet.ts";
 import { heldWords, trophyThing } from "./trophies.tsx";
@@ -782,7 +783,7 @@ export function PhoneStudy(props: Dressed) {
 }
 
 /** A card of a list with its words, inside: its name, how many he holds of it, and what it says, whole (pages.tsx `saidTabs`). */
-function SaidBody(props: { readonly face: ReturnType<typeof faceOf>; readonly n: number }) {
+function SaidBody(props: { readonly face: Pick<CardFace, "title" | "text">; readonly n: number }) {
   return (
     <>
       <span className="display" style={{ display: "flex", justifyContent: "space-between", gap: 6, fontSize: SAID_TAB.name, lineHeight: `${lineH(SAID_TAB.name)}px` }}>
@@ -795,14 +796,24 @@ function SaidBody(props: { readonly face: ReturnType<typeof faceOf>; readonly n:
     </>
   );
 }
-const SAID: CSSProperties = { ...TAB, justifyContent: "flex-start", padding: `4px ${SAID_TAB.side}px` };
+/** Read as it is drawn: the pages and this file read each other, and which is whole first depends on who asks (dress.test.tsx asks the other way round). */
+const said = (): CSSProperties => ({ ...TAB, justifyContent: "flex-start", padding: `4px ${SAID_TAB.side}px` });
+
+/** The same as a list of the shell's draws it, in its column's width. */
+export function SaidTab(props: { readonly face: Pick<CardFace, "title" | "text">; readonly n: number; readonly selected: boolean }) {
+  return (
+    <span style={{ ...SAID, height: "100%", minHeight: TAP, border: "var(--stroke) solid var(--card-frame)", ...(props.selected ? { outline: "var(--stroke) solid var(--focus)", outlineOffset: 0 } : {}) }}>
+      <SaidBody face={props.face} n={props.n} />
+    </span>
+  );
+}
 
 /** Cards she has made better on this visit, in their place (views.tsx `studyPlaces`): as the deck holds them now, marked. */
 function MadeTab(props: { readonly c: Stack; readonly face: ReturnType<typeof faceOf>; readonly r: Rect }) {
   const tip = useSaid(madeTip(props.face));
   return (
     <span {...tip} {...studyPlace(props.c.uid)} role="img" aria-label={madeTip(props.face).title} style={box(props.r)}>
-      <span style={{ ...SAID, width: "100%", height: "100%", opacity: 0.6 }}>
+      <span style={{ ...said(), width: "100%", height: "100%", opacity: 0.6 }}>
         <SaidBody face={props.face} n={props.c.n} />
       </span>
       <MadeMark h={20} style={{ left: "auto", right: 40, top: 2, transform: "none" }} />
@@ -826,7 +837,7 @@ function StudyTab(props: { readonly c: Stack; readonly face: ReturnType<typeof f
   useEffect(() => hold.stop, [hold]);
   return (
     <span onPointerDown={hold.down} style={{ display: "contents" }}>
-      <UiButton control={`study-${face.title}`} label={`Read ${face.title}`} tip={tip} attrs={{ ...studyPlace(c.uid), ...(c.n > 1 ? { "data-study-more": "" } : {}) }} onClick={props.open} style={{ ...box(props.r), ...SAID, ...(props.off ? SHORT : {}) }}>
+      <UiButton control={`study-${face.title}`} label={`Read ${face.title}`} tip={tip} attrs={{ ...studyPlace(c.uid), ...(c.n > 1 ? { "data-study-more": "" } : {}) }} onClick={props.open} style={{ ...box(props.r), ...said(), ...(props.off ? SHORT : {}) }}>
         <SaidBody face={face} n={c.n} />
         {c.done > 0 && <MadeMark h={20} style={{ left: "auto", right: 40, top: 2, transform: "none" }} />}
       </UiButton>

@@ -10,6 +10,9 @@ const u = (n: number, least: number): string => `max(${least}px, calc(${n} * var
 
 /** The shell's box (its lesson/lesson.tsx) with nothing round it: the words, "1 of 3" over them, and Skip in the corner of the page. */
 export const lessonStyle = `
+/* A water asks for one thing. A foe's own mark and, before the last one, the lantern's sign say what it does not ask:
+   two strangers puzzled over them there, and one over "Bleeding" on the second water's jellyfish (2026-12-23). */
+[data-status^="foe-"] { display: none !important; }
 [data-region="lesson"] { left: 0; right: 0; top: 0; width: auto; max-width: none; transform: none; display: grid; justify-items: center; gap: ${u(7, 2)}; padding: ${u(22, 8)} ${u(24, 12)} 0; background: none; border: none; box-shadow: none; color: var(--paper); pointer-events: none; }
 [data-region="lesson"]::before { content: ""; position: absolute; z-index: -1; inset: 0 0 ${u(-70, -30)}; background: linear-gradient(180deg, rgba(${NIGHT}, 0.72), rgba(${NIGHT}, 0.42) 55%, transparent); }
 [data-region="lesson"] > span { display: contents; }

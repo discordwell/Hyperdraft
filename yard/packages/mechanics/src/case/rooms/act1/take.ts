@@ -22,7 +22,7 @@ export const takeRule: RoomRule = {
   id: "the_take",
   counter: (es) => left(es),
   observe: (es) => ({ take: left(es), short: `His take: ${(roomOf(es).rule as unknown as Data).less} less every turn` }),
-  narrate: (now) => [`His take: ${(now as { readonly take: number }).take} gold.`],
+  narrate: (now) => [`His take: $${(now as { readonly take: number }).take}.`],
   carries: true,
   value: (es) => GOLD * left(es),
 };

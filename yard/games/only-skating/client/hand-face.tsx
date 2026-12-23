@@ -8,6 +8,7 @@ import { flushSync } from "react-dom";
 import type { CardProps } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
+import { scuffed } from "./scuffed.tsx";
 import { askew, tallBy } from "./stickers.ts";
 import { HAND_TALLEST, HAND_WORDS, pictureLeast } from "./table.tsx";
 
@@ -23,7 +24,8 @@ export const cardTop = (h: number, cost: CardProps["face"]["cost"]): number => h
 /** Where a stamp on it lies: on the left of its picture, under the cut of its edge, clear of the wheel its cost stands in. */
 export const stampTop = (h: number, cost: CardProps["face"]["cost"]): number => cardTop(h, cost) + Math.round(h * 0.08);
 
-export function HandFace(given: CardProps) {
+/** `counts`: how much of itself it counts for, where that is less than the whole (scuffed.tsx). */
+export function HandFace({ counts, ...given }: CardProps & { readonly counts?: number | undefined }) {
   // The dearer it is the taller, standing on the same line as its neighbours.
   const h = standsAt(given.h, given.face.cost), props = { ...given, h };
   const lies = { top: cardTop(given.h, given.face.cost), "--askew": given.zone === "peek" ? "0deg" : `${askew(given.face.uid)}deg` } as CSSProperties;
@@ -44,9 +46,10 @@ export function HandFace(given: CardProps) {
   }, [id, words, fonts, props.face.text, props.spine]);
   // A title is set tight here, a long single word tighter: a word too wide for its line is broken at a syllable
   // ("HURRI-CANE") and a second line of title is a line off the picture.
+  const scuffs = scuffed(counts, props.face.uid);
   const track = props.face.title.length >= 9 && !props.face.title.includes(" ") ? "-0.04em" : "0em";
   return (
-    <div ref={box} {...(words < FACE_WORDS ? { "data-small-words": "" } : {})} style={{ display: "contents", "--track-display": track, "--words-grow": Math.max(1, words / FACE_WORDS) } as CSSProperties}>
+    <div ref={box} {...(words < FACE_WORDS ? { "data-small-words": "" } : {})} {...scuffs} style={{ display: "contents", ...scuffs.style, "--track-display": track, "--words-grow": Math.max(1, words / FACE_WORDS) } as CSSProperties}>
       <Card {...props} textLeast={words > FACE_WORDS ? FACE_WORDS - words / 100 : words} style={{ ...lies, ...props.style }} />
     </div>
   );

@@ -1,0 +1,56 @@
+// What a ship says when it cannot go where it is dragged. (A stranger, 2026-12-23: dragged to a foe four times, refused four times, and told nothing.) node --test says.test.mjs
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { CARDS } from './cards.mjs'
+import { cell } from './core.mjs'
+import { them } from './duel.mjs'
+import { board } from './lessons.mjs'
+import { shipIn } from './ships.mjs'
+import * as rules from './rules.mjs'
+const { refuses, see, start, step } = rules
+import { WORDS } from './words.mjs'
+
+const says = (s) => { const q = see(s), foe = q.foes[0]; return refuses(s, q.ships[0].id).find((r) => r.to.cell && String(r.to.cell) === String(foe.at))?.why }
+test('out of reach, and how far it goes', () => { assert.equal(says(board([['chaser', 13, 1, 2]], { ships: [['tug', 3, 10]] })), `Out of reach: goes ${CARDS.tug.go}`) }) // the lead's words, 2026-12-23, letter 41
+test('no room beside it', () => { const at = [9, 9], round = [[8, 9], [10, 9], [9, 8], [9, 10]]; assert.equal(says(board([['chaser', ...at, 0], ...round.map(([x, y]) => ['chaser', x, y, 0])], { ships: [['corvette', 7, 9]] })), 'no room') })
+test('one that can go there is refused nowhere near it', () => { assert.equal(says(board([['chaser', 9, 9, 0]], { ships: [['corvette', 7, 9]] })), undefined) })
+
+// "too far" was said where a ship of hers lay on the one space from which it could be done. (A player who won five stops, 2026-12-23.)
+test('the one space beside it is taken by a ship of hers: whose place it is, and not that it is far', () => { for (const [there, why] of [['corvette', 'A Corvette lies there'], ['fighters', 'Fighters lie there']]) assert.equal(says(board([['chaser', 9, 9, 0]], { ships: [['corvette', 5, 9], [there, 8, 9]] })), why) })
+
+// Fighters sent at his Guard Flight said "Takes out the torpedo", and his Corvette "2 to the bow". (A player who won act 1, 2026-12-23.)
+test('what a ship does names whom it does it to, and whose that is', () => {
+  const s = step(start(3, 'match.headlong', 'hard'), 'his:').state; Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], still: 1 }); [s.him.x, s.him.y] = cell(s, 0, 9); Object.assign(s.him, { ships: [], hand: [], still: 1 })
+  shipIn(s, 'fighters', cell(s, 0, 3)); shipIn(s, 'corvette', cell(s, 4, 0)); for (const p of s.ships) p.on = 'here'
+  them(s, () => { shipIn(s, 'guard', cell(s.him, 0, 5)); shipIn(s, 'corvette', cell(s.him, 5, 0)); for (const p of s.ships) p.on = 'here' })
+  const [mine, , his, beside] = see(s).ships, sent = step(s, `send:${mine.id}:${his.id}`).state, does = (id, q = s) => see(q).ships.find((p) => p.id === id).does
+  assert.equal(does(mine.id, sent), 'Takes out his Guard Flight'); assert.equal(does(beside.id), '2 to your Corvette')
+})
+
+// How a match ends was told nowhere on the page. (A player on the phone, 2026-12-23: one captain gave up at 3 of 6, the next fought on at 2 of 6, "so I do not know the giving-up rule at all".)
+const match = (turn, left) => { const s = start(5, 'match.headlong', 'hard'), h = s.him; Object.assign(s, { turn, waits: 0, helm: null, rubble: [], ships: [], hand: [], bays: Array(6).fill(null) }); Object.assign(h, { helm: null, ships: [], hand: [], bays: Array(6).fill(null), lights: left(h.lightsMax) }); return s }
+test('the wall in his hull is the rule: with that much left when he breaks off he is beaten, with one more he gets away', () => {
+  const { half, of, here } = WORDS.lasts(see(match(1, (all) => all))); assert.match(here, new RegExp(`turn ${of} `))
+  for (const [more, ends] of [[0, 'won'], [1, 'away']]) { const s = match(of, () => half + more); assert.equal(see(s).left, 1); assert.equal(step(s, 'end').state.over, ends) }
+  assert.equal(step(match(of - 1, () => half), 'end').state.over, null, 'one turn sooner nobody breaks off')
+})
+test('End turn says in the last turns how he would leave as this one leaves him, and nothing says it before, nor of one who stays; a short fight says its last turn from the first', () => {
+  const { of, half } = WORDS.lasts(see(match(1, (all) => all))), says = (turn, n) => WORDS.lasts(see(match(turn, () => n))).soon(n)
+  assert.equal(says(of - 3, half), null); assert.equal(says(of - 2, half), 'beaten in 3'); assert.equal(says(of - 1, half + 1), 'away in 2'); assert.equal(says(of, half), null, 'on the last turn End turn says it itself')
+  assert.equal(WORDS.lasts(see(start(5, 'match.carrier', 'hard'))), null)
+  let s = start(5, 'road.picket', 'hard'); const { of: last } = WORDS.lasts(see(s)); s.lights = 400; let n = 0; while (!s.over) { s = step(s, 'end').state; n++ } assert.equal(n, last)
+})
+
+test('two orders that go together go in either order, and an order that stands there and cannot be given says why', () => { // (a player on the phone, 2026-12-23: "After Full Burn, Faster is grey, and the other way round it is allowed")
+  for (const burn of ['ahead', 'ahead2']) {
+  const s = step(start(3, 'match.first', 'hard'), 'his').state; Object.assign(s, { parts: ['telegraph', 'bowTugs'], helm: null, hand: [burn, 'over', 'hold', 'seal', 'gun'].map((id, i) => ({ uid: `t${i}`, id })), ships: [], torps: [] }); s.bays[1] = { what: 'gun', card: 'gun' }; s.bays[4] = null
+  const own = (q) => rules.legal(q).filter((k) => /^(wheel|tugs|ring|fire|card)/.test(k.key)).map((k) => k.key), can = (q, k) => own(q).includes(k), all = own(s); assert.ok(all.length > 10)
+  for (const a of all) for (const b of all) if (a !== b && !(a.startsWith('card') && b.startsWith(a.slice(0, 8)))) {
+    const [x, y] = [[a, b], [b, a]].map(([p, q]) => can(rules.step(s, p).state, q)); assert.equal(x, y, `${b} after ${a}: ${x}, ${a} after ${b}: ${y}`)
+    if (!x && !b.startsWith('card')) assert.ok(rules.closed(rules.step(s, a).state, b), `${b} after ${a} says why`)
+  }
+  }
+})
+
+// "On Fire: 3 to the first foe that passes" was read as "is my ship burning?", at both sizes. The lead's words: "When you fire: 3 to the first foe that passes." (2026-12-23, letter 38)
+test('no sentence of a card begins with "On Fire"', () => { const all = Object.values(WORDS.cards).flatMap((c) => [c.text, c.brief, c.drilled, c.drilledBrief]).filter(Boolean); assert.ok(all.includes('When you fire: 3 to the first foe that passes.')); assert.deepEqual(all.filter((l) => /^On Fire/.test(l)), []) })
