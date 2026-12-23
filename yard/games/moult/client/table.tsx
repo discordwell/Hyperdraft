@@ -529,6 +529,8 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
   return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...worstHurt(cutsIn(enc), "her"), ...sewnShut(beastsIn(enc)?.sewn, viewOf(enc)), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc)), ...underLeg(beastsIn(enc)?.under, "her")], intent: null, ...(cost !== null ? { tip: after } : {}), ...(loses > 0 ? { soon: { hp, loses } } : {}) };
 }
 
+/** A foe as the page shows it: while the moult is pointed at (`then`), all of it is as it will be after that, its next turn's blow as well as this one's. */
+export const foeShown = (e: EnemyView, then: EncounterView | null): EnemyView => then?.enemies.find((x) => x.uid === e.uid) ?? e;
 /**
  * A foe's plate: its numbers, and its tooltip's line in the game's words, what it does next. Its health stands at its feet
  * and is not said again (the lead, 2026-12-23).
