@@ -30,6 +30,12 @@ const MOVES: Readonly<Record<Move, { readonly ease: string; readonly old: string
     old: "0%, 100% { opacity: 0; }",
     new: "0%, 22% { opacity: .1; } 24% { opacity: 1; } 40%, 50% { opacity: .45; } 54%, 100% { opacity: 1; }",
   },
+  // The same picture on both: what was over it goes, and what comes over it comes.
+  freezes: {
+    ease: "ease-out",
+    old: "0% { opacity: 1; } 100% { opacity: 0; }",
+    new: "0%, 100% { opacity: 1; }",
+  },
   // The old page goes dark, and the page he comes to is seen through the lens as it opens.
   opens: {
     ease: "linear",

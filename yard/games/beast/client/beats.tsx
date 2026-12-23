@@ -51,14 +51,17 @@ import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, RUNS_OFF, RUNS_OFF_MS, SEAMS, UNLOCKS, foeActOf } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS } from "./room-door.ts";
-import { LAST_DOOR, THUMB_AT, THUMB_MS, lastDoor, slamFor } from "./last-door.ts";
+import { LAST_DOOR, THUMB_AT, THUMB_MS, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
 import { ALL_ALONG, ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
+import { quietOf } from "./quiet.ts";
+import type { Quiet } from "./quiet.ts";
 import { GREY_MAN } from "./all-along.ts";
+import { CLOSES_ON } from "./script-lines.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
-import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_MS, THUMB, actNamed, goesTo, staying } from "./skin/acts.ts";
+import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_MS, WON, actNamed, goesTo, staying } from "./skin/acts.ts";
 import { LANDS } from "./skin/motions.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -67,11 +70,11 @@ type At = Parameters<CueTable<Shape>["beats"]>[1];
 export const PAYS = { till: 260, coins: 520 } as const;
 
 /**
- * How a forfeit gets from the lost dare to him, in ms at Normal: the dare's sign breaks, the loss goes from there to him,
+ * How a forfeit gets from the lost dare to him, in ms at Normal: the dare's sign breaks (its halves part at `snaps`), the loss goes from there to him,
  * lands, and stands on him while his health falls (cage.tsx `ForfeitFlies`). Regression (his last fight, filmed whole,
  * 2026-12-23): it landed as a blow does, with a blow's sound, and looked like one of SCP-3125, which had just been shut in.
  */
-export const FORFEIT = { breaks: 240, flies: 300, lands: 220, stands: 420 } as const;
+export const FORFEIT = { snaps: 216, breaks: 240, flies: 300, lands: 220, stands: 420 } as const;
 
 type EventCue = Extract<Cue<BeastEvent>, { readonly t: "event" }>;
 type Of<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
@@ -106,6 +109,15 @@ const HOLD = {
 function hold(ms: number, at: At, n: number | null = null): Beat {
   return { beat: "hold", ms: at.level === "off" ? (n === null ? 0 : readMs(n)) : ms };
 }
+
+/**
+ * The quiet before a boss (quiet.ts). The tape is laid from its end, so where the replay plays faster it begins part way
+ * in and never runs on over his name. A press is over the quiet at once, and he comes in as ever.
+ */
+const quietBeats = (q: Quiet): readonly Beat[] => [
+  { beat: "sound", sound: q.sound, lands: q.tape + q.still },
+  { beat: "hold", ms: q.tape + q.still, press: "over" },
+];
 
 /**
  * A stamp of the cage's own on a thing (it ran in, it panics, it holds a prize, it was calmed): no count of its own, so
@@ -747,12 +759,12 @@ function noneLater(cue: EventCue, is: (e: BeastEvent) => boolean): boolean {
   const all = cue.within[0] === undefined ? [] : flat(cue.within[0]);
   return !all.slice(all.indexOf(cue.event) + 1).some(is);
 }
-/** The fight is won, and the stillness after its last door over: he turns to his camera, thumb up, and the win is heard with it (last-door.ts). */
+/** The fight is won, and the stillness after its last door over: he turns to the lens and does what the fight gave him to do, and the win is heard with it (last-door.ts `wonAct`). */
 function wonBeats(at: At): readonly Beat[] {
   const last = lastFor(at);
   if (last === null) return [];
   if (at.level === "off") return [{ beat: "sound", sound: "fight.won" }, hold(0, at)];
-  return [{ beat: "pose", who: HERO, pose: THUMB, as: "play", ms: THUMB_MS }, { beat: "sound", sound: "fight.won", after: THUMB_AT }, hold(LAST_DOOR[last].won, at)];
+  return [{ beat: "pose", who: HERO, pose: WON[wonAct(last, at.obs)], as: "play", ms: THUMB_MS }, { beat: "sound", sound: "fight.won", after: THUMB_AT }, hold(LAST_DOOR[last].won, at)];
 }
 
 const healOf = (e: BeastEvent): e is Of<"hp"> & { readonly unit: OnThing } => e.e === "hp" && e.cause === "heal" && e.delta > 0 && e.unit.unit === "enemy";
@@ -764,15 +776,21 @@ const corneredOf = (e: BeastEvent): e is Of<"status"> & { readonly unit: OnThing
  * it is the end of the turn's rule for a thing left loose, not the burst's.
  */
 function burstParts(list: readonly BeastEvent[], burstAt: number): readonly BeastEvent[] {
+  const about = (e: BeastEvent | undefined): number | null => (e !== undefined && isCage(e) && !isCage(e, "burst") ? foeOf(e) : null);
   let j = burstAt;
   while (j > 0) {
-    const e = list[j - 1]!;
-    const prev = list[j - 2];
-    if (healOf(e)) j--;
-    else if (corneredOf(e) && prev !== undefined && healOf(prev) && prev.unit.uid === e.unit.uid) j -= 2;
+    // What else is told of a thing as it is let out comes after its Cornered. Regression (the last fight, filmed whole,
+    // 2026-12-23): Creeped Out, which halves there, ended the look back, so what five got back was told before the cage opened.
+    const uid = about(list[j - 1]);
+    let k = j;
+    while (uid !== null && about(list[k - 1]) === uid) k--;
+    const e = list[k - 1], prev = list[k - 2];
+    if (e === undefined) break;
+    if (uid === null && healOf(e)) j--;
+    else if (corneredOf(e) && (uid === null || e.unit.uid === uid) && prev !== undefined && healOf(prev) && prev.unit.uid === e.unit.uid) j = k - 2;
     else break;
   }
-  return list.slice(j, burstAt);
+  return list.slice(j, burstAt).filter((e) => healOf(e) || corneredOf(e));
 }
 
 /** Whether a cue's event is a burst's own, shown on the burst's cue so the stamp lands as the thing comes out. */
@@ -780,6 +798,17 @@ function partOfBurst(cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
   const burst = list.findIndex((e, k) => k > i && isCage(e, "burst"));
   return burst > i && burstParts(list, burst).includes(cue.event);
+}
+
+/** In place of a sound an event has of its own where nothing of it is seen: as low as the still room of the close (audio.ts `hush`). */
+const UNHEARD: Beat = { beat: "sound", sound: "status.counted", gain: -80, instead: true };
+/**
+ * What only makes a thing hit harder, as the script's last turn opens: nothing in the room hits any more, and the close is next.
+ * Regression (the last fight, filmed whole, 2026-12-23): seven such stamps ran over the spiders between the last blow and the close.
+ */
+function forNothing(e: Of<"status">, cue: EventCue): boolean {
+  const { list, i } = placeOf(cue);
+  return (e.status === COUNTED || e.status === CORNERED) && list.slice(i + 1).some((x) => isCage(x, "script") && x.n === CLOSES_ON);
 }
 
 /**
@@ -839,7 +868,8 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     // One whose Fright rolled off it rolled as it was hit (`frightBeats`).
     if (sign.kind === "rolls" && rolledAsHit(cue, sign.foe)) return [];
     const act = ruleBeats(sign, "cell" in sign.on ? letOut(cue) : "bars" in sign.on ? justIn(cue) : [], at);
-    return [...act, hold(HOLD.foe, at), ...stampOn(thingFigure("thing" in sign.on ? sign.on.thing : sign.foe), SIGN_GLYPH[sign.kind], at)];
+    const heard: readonly Beat[] = sign.kind === "givesBack" && isInWall(sign.foe, at) ? [{ beat: "sound", sound: "rot.gives", instead: true }] : [];
+    return [...act, ...heard, hold(HOLD.foe, at), ...stampOn(thingFigure("thing" in sign.on ? sign.on.thing : sign.foe), SIGN_GLYPH[sign.kind], at)];
   },
   // He leans on the door himself: a hit on him for its price, which Block does not stop (2.6). The door shuts after it.
   held: (e) => (e.n > 0 ? [{ beat: "hit", who: HERO, amount: e.n, blocked: false, by: null, force: blowForce(e.n) }, ...lands("hit.beast", blowForce(e.n), false)] : []),
@@ -986,6 +1016,9 @@ function cageBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
 /** Where the chassis's zones are drawn (`ZONE` in shape.tsx). A card played leaves the hand into `resolving`: `played`. */
 const ZONE_OF: Readonly<Partial<Record<Zone, string>>> = { hand: ZONE.hand, unseen: ZONE.draw, window: ZONE.draw, discard: ZONE.discard, exhausted: ZONE.exhausted, deck: ZONE.deck, resolving: ZONE.played };
 
+/** Whether a thing is SCP-106, whose cards are in the hole in his chest (behind.tsx `Sunk`; 2026-12-23). */
+const isInWall = (uid: number, at: At): boolean => at.before?.turn?.cage.things.find((x) => x.uid === uid)?.foe?.ask === "scp_106";
+
 /** Cardboard Box's cards lie in the chassis's exhausted zone (cage/box.ts): one put there with the box's word after it flies to the box, and only the box gives one back. */
 function boxFlight(e: Of<"cardMoved">, cue: EventCue, at: At): { readonly from: string | undefined; readonly to: string | undefined } {
   const { list, i } = placeOf(cue);
@@ -998,10 +1031,10 @@ function boxFlight(e: Of<"cardMoved">, cue: EventCue, at: At): { readonly from: 
   // What a machine worked on comes out of its booth (signs.tsx `ComesOut`), wherever it goes.
   const by = beside(1);
   if (by !== null && isMade(by.kind)) return { from: undefined, to: undefined };
-  // SCP-106's sinks into the hole in his chest, and comes out of it again (behind.tsx `Sunk`; 2026-12-23).
+  // SCP-106's sinks into the hole in his chest, and comes out of it again.
   if (e.to === "exhausted" && by?.kind === "sinks") return { from: ZONE_OF[e.from], to: ZONE.wall };
   const back = e.from === "exhausted" ? beside(-1) : null;
-  if (back?.kind === "givesBack" && at.before?.turn?.cage.things.find((x) => x.uid === back.foe)?.foe?.ask === "scp_106") return { from: ZONE.wall, to: ZONE_OF[e.to] };
+  if (back?.kind === "givesBack" && isInWall(back.foe, at)) return { from: ZONE.wall, to: ZONE_OF[e.to] };
   if ((e.to === "exhausted" && by?.kind === "takes") || back?.kind === "givesBack") return { from: undefined, to: undefined };
   const next = list[i + 1];
   // One SCP-3125's field takes goes into it (skin/field.tsx); any other thing's field only empties his hand.
@@ -1018,7 +1051,9 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   // is the turn's end's (`turnEndBeats`). One used up flies on from `played` to `exhausted` now.
   if (e.from === "resolving" && e.to === "discard") return [];
   const { from, to } = boxFlight(e, cue, at);
-  return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
+  if (from === undefined || to === undefined || from === to) return [];
+  // One that goes down with SCP-106 is not screwed up: it leaves the hand as any does, and the rot is heard to take it.
+  return [{ beat: "card", uid: e.card, from, to }, ...(to === ZONE.wall ? [{ beat: "sound", sound: "card.discard", instead: true } as const] : [])];
 }
 
 /** As the turn ends, each card played (`CageTurn.played`, the step's first observation) flies from `played` to the discard pile, where it went. */
@@ -1117,6 +1152,16 @@ const fallsBeats = (cue: EventCue, at: At): readonly Beat[] =>
 const BREAKS = 120;
 const heldOf = (e: Extract<BeastEvent, { e: "hit" }>): number => ((e.taken ?? 0) > 0 && e.amount - (e.taken ?? 0) - e.absorbed > 0 ? (e.taken ?? 0) : 0);
 
+/**
+ * A forfeit on its way is heard as what lets go of it, and not as the bonk it lands with (2026-12-23: that was heard twice):
+ * the sign of its dare snapping, or, for one owed from the last fight, which has no sign left, paper slipping off the note.
+ */
+function leavesBeat(at: At): Beat {
+  const dare = at.before?.turn?.dare;
+  const sign = dare !== undefined && dare.open.length + dare.due.length > 0;
+  return { beat: "sound", sound: sign ? "dare.snaps" : "card.discard", ...(sign && at.level !== "off" ? { after: FORFEIT.snaps } : {}), instead: true };
+}
+
 const isForfeit = (e: BeastEvent): boolean => e.e === "mech" && e.by === DARE && e.ev === "forfeit";
 
 function eventBeats(cue: EventCue, at: At): readonly Beat[] {
@@ -1124,7 +1169,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   switch (e.e) {
     case "mech":
       if (e.by === CAGE) return cageBeats(e, cue, at);
-      return e.by === DARE && e.n !== 0 ? [hold(at.level !== "off" && isForfeit(e) && placeOf(cue).list[placeOf(cue).i + 1]?.e === "hit" ? FORFEIT.breaks + FORFEIT.flies : HOLD.dare, at, e.n)] : [];
+      return e.by === DARE && e.n !== 0 ? [...(isForfeit(e) ? [leavesBeat(at)] : []), hold(at.level !== "off" && isForfeit(e) && placeOf(cue).list[placeOf(cue).i + 1]?.e === "hit" ? FORFEIT.breaks + FORFEIT.flies : HOLD.dare, at, e.n)] : [];
     case "hit": {
       // What reached health pops; all of it taken by Block and a module's share is a blocked hit.
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
@@ -1147,6 +1192,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     // A status gained slams its stamp on; one lost leaves the plate with the fold, and holds nothing.
     case "status":
+      if (e.delta > 0 && forNothing(e, cue)) return [UNHEARD];
       return e.delta <= 0 || partOfBurst(cue) ? [] : [{ beat: "status", who: whoOf(e.unit), glyph: glyphOfStatus(e.status), delta: e.delta }];
     case "hp":
       // A thing's Fright lands; his health lost to a held door is the door's hit (`held`); a thing's nerve given back by
@@ -1200,7 +1246,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "encounterEnded":
       // The win is heard as he puts his thumb up (`wonBeats`), or with the page where the fight ends without that.
       return [{ beat: "cut" }, ...(e.result === "victory" && lastFor(at) === null ? [{ beat: "sound", sound: "fight.won" } as const] : [])];
-    case "encounterStarted":
+    case "encounterStarted": {
+      const quiet = at.level === "off" ? null : quietOf(e.case as string);
+      return [{ beat: "cut" }, ...(quiet === null ? [] : quietBeats(quiet))];
+    }
     case "day":
     case "runEnded":
       return [{ beat: "cut" }];

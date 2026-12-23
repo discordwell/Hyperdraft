@@ -22,7 +22,7 @@
 import type { ReactNode } from "react";
 import type { Game, Line, Observation } from "../../../packages/core/src/index.ts";
 import type { Speaker } from "../../../packages/lint/src/story/types.ts";
-import type { BarDress, DesignBox, DressItem, Frame, ProgressLine } from "../../../packages/shell/src/game.ts";
+import type { BarDress, DesignBox, DressItem, Frame, ProgressLine, Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR, CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -35,6 +35,7 @@ import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastObs, GlyphName, Model } from "./shape.tsx";
+import { inQuiet } from "./quiet.ts";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
@@ -105,15 +106,13 @@ export const DRESSED_BAR = BAR_H + PROGRESS_H;
  * The picture's window on the site's paper page: under the dressed bar, with a strip of the page between, and a margin
  * of the page round its other three sides. A window round the picture, never a viewfinder over it (packet, section 2).
  */
-const frame: Frame = {
-  window: (box: DesignBox) => {
-    // A phone has no page round its video: the window is the whole page under the bar (the kit's stage 2, 2026-12-19).
-    if (box.form === "phone") return { x: 0, y: PHONE.bar, w: box.size.w, h: box.size.h - PHONE.bar };
-    const y = DRESSED_BAR + Math.round(INSET * 0.6);
-    return { x: INSET, y, w: box.size.w - 2 * INSET, h: box.size.h - y - INSET };
-  },
-  radius: RADIUS,
+export const windowIn = (box: DesignBox): Rect => {
+  // A phone has no page round its video: the window is the whole page under the bar (the kit's stage 2, 2026-12-19).
+  if (box.form === "phone") return { x: 0, y: PHONE.bar, w: box.size.w, h: box.size.h - PHONE.bar };
+  const y = DRESSED_BAR + Math.round(INSET * 0.6);
+  return { x: INSET, y, w: box.size.w - 2 * INSET, h: box.size.h - y - INSET };
 };
+const frame: Frame = { window: windowIn, radius: RADIUS };
 
 // ---- the bar's dress ----------------------------------------------------------------------------------------------------
 
@@ -360,6 +359,8 @@ function whoSays(l: Line): string {
 export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Partial<Pick<Model, "shell">>): readonly Said[] {
   const o: BeastObs | null = m.shown ?? m.obs;
   if (o === null || o.screen.view !== "encounter") return [];
+  // Nobody has a word in the quiet before a boss, whose name is not up yet (quiet.ts).
+  if (inQuiet(m)) return [];
   // The gate's two great moments are said as they are seen, and not once the step has played to its end.
   // What the Doorman says in his open cell a bubble says there (script-stage.tsx `GateSays`), and a line said is not said
   // twice (asked for so, 2026-12-23): it stands here only where no bubble comes up, with nothing told or nothing moving.

@@ -159,9 +159,17 @@ function useComesDown(under: boolean, h: number, onStands: (() => void) | undefi
 /** The bars he puts up drop in from over the cage, one after another, and come out as they went in, the last first: ms from one to the next, all of them inside `most`; the fall and what it settles in; the way out. */
 const RODS = { every: 40, most: 640, falls: 130, settles: 130, leaves: 150, from: 1.3 };
 
+/** From one of `many` rods to the next, in ms. */
+const rodsEvery = (many: number): number => Math.min(RODS.every, RODS.most / Math.max(1, many));
+/** The step the `k`th of `many` is heard at as it lands, or null for one that is not: where they come closer than `RODS.every`, one is heard in each. */
+export function rodHeard(k: number, many: number): number | null {
+  const step = (i: number): number => Math.floor((i * rodsEvery(many)) / RODS.every);
+  return k === 0 || step(k) > step(k - 1) ? step(k) : null;
+}
+
 /** The rods as they go from `from` to `to`, `ms` in: how many are to be drawn, how far off its place each is, how many are home, and whether it is over. */
 export function rodsAt(from: number, to: number, ms: number): { readonly rods: Rods; readonly home: number; readonly over: boolean } {
-  const many = Math.abs(to - from), every = Math.min(RODS.every, RODS.most / Math.max(1, many));
+  const many = Math.abs(to - from), every = rodsEvery(many);
   if (to >= from) {
     const at = (k: number): number => ms - (k - from) * every;
     const dropped = (k: number): number | null => {
@@ -289,7 +297,10 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
     let down = from;
     return run(store.clock, (ms) => {
       const now = rodsAt(from, up, ms / pace);
-      for (; down < now.home; down++) heard.current(down - from);
+      for (; down < now.home; down++) {
+        const step = rodHeard(down - from, up - from);
+        if (step !== null) heard.current(step);
+      }
       // On a held clock they stand as they end up.
       if (now.over || (ms === 0 && store.clock.frozen())) stand({ up }, up);
       else stand(now.rods, now.home);
