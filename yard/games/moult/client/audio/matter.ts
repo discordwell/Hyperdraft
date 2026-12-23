@@ -5,6 +5,7 @@
 import type { Rng } from "../../../../packages/shell/src/audio/synth.ts";
 import { mulberry32, takeSeed } from "../../../../packages/shell/src/audio/synth.ts";
 import type { AudioSound, SoundBus } from "../../../../packages/shell/src/game.ts";
+import { levelOf } from "./mix.ts";
 
 export const RATE = 48_000;
 const TAU = 2 * Math.PI;
@@ -368,7 +369,7 @@ export const fx = (ms: number, level: number, takes: number, draw: (t: Take) => 
 /** The shell's sounds from ours: each take is seeded by the sound's own name, and its last tenth fades. */
 export function sounds<K extends string>(all: Readonly<Record<K, Made>>): Readonly<Record<K, AudioSound>> {
   const one = (id: string, m: Made): AudioSound => ({
-    bus: m.bus, variants: m.takes, ms: m.ms, level: m.level,
+    bus: m.bus, variants: m.takes, ms: m.ms, level: levelOf(m.level),
     draw(ctx, variant) {
       const take = new Take(m.ms / 1000, takeSeed(`moult/${id}`, variant), ctx.sampleRate);
       m.draw(take);

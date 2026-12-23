@@ -25,6 +25,7 @@ import { CAGE, DARE } from "../mechanics/types.ts";
 import type { ScriptHeard } from "../client/shape.tsx";
 import type { Move } from "../client/turns.ts";
 import type { BedId } from "./beds.ts";
+import { KIND_LANDS } from "./kinds.ts";
 
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
 export const SOUNDS = [
@@ -32,11 +33,15 @@ export const SOUNDS = [
   "card.draw", "card.play", "card.discard", "card.shuffle", "card.spent", "card.lift", "card.over", "card.back",
   // His scare, and what it does to a thing
   "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
+  // It comes for him, by the kind of body it has (`COMES_SOUND`)
+  "comes.wings", "comes.wheels", "comes.paws", "comes.heap", "comes.arms", "comes.rug", "comes.legs", "comes.stone", "comes.person",
+  // Its blow lands on him, by the same (kinds.ts)
+  ...KIND_LANDS,
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
   "cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head",
+  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "lens.lands",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
@@ -48,7 +53,7 @@ export const SOUNDS = [
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
   // What is done at a stop, asked for by its own beats (client/stops.ts)
-  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts",
+  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "plan.walks", "plan.lands",
   // SCP-3125's room: the star, what comes out of it, and what lets go at the end
   "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs",
   // How one page becomes the next
@@ -92,7 +97,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   favor: "silent",
   answered: "silent",
   encounterStarted: ["fight.start"],
-  encounterEnded: "picked",
+  // By its beat (client/beats.tsx `wonBeats`): a lost fight ends the run, and the run's end is heard.
+  encounterEnded: "silent",
   runEnded: "picked",
   gold: "picked",
   // By its beat: heard as it is in the bar.
@@ -240,7 +246,7 @@ export const SCRIPT_SOUND: Readonly<Record<ScriptHeard, BeastSound>> = { opens: 
  */
 export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // On its feet: out of the cage, into it, or in front of another.
-  slips: "thing.runs", stepsOver: "thing.runs", pulled: "thing.runs", stepsOut: "thing.runs", walksOut: "thing.runs",
+  slips: "thing.runs", letOut: "thing.runs", stepsOver: "thing.runs", pulled: "thing.runs", stepsOut: "thing.runs", walksOut: "thing.runs",
   follows: "thing.runs", walksIn: "thing.runs", stepsIn: "thing.runs", shutsDoor: "thing.runs",
   // It gathers itself: for a blow to come, or for good.
   winds: "thing.winds", windsLong: "thing.winds", swells: "thing.winds", harder: "thing.winds", copies: "thing.winds",
@@ -271,7 +277,7 @@ export function slam(force: number): readonly (SoundAsk & { readonly sound: Beas
   return force === 0 ? [door] : [door, { sound: "door.quake", rate: 1.15 - 0.3 * force, gain: 10 * (force - 1) }];
 }
 
-/** The door that wins a boss's fight (client/boss-door.ts; 2026-12-23, as asked): a slam of its own, the lowest in the game, and the music ends with it. */
+/** The door that wins a boss's fight (client/last-door.ts; 2026-12-23, as asked): a slam of its own, the lowest in the game, and the music ends with it. */
 export const BOSS_SLAM: readonly (SoundAsk & { readonly sound: BeastSound })[] = [{ sound: "door.boss", dip: 30 }];
 
 /** From this much of a blow (client/beats.tsx `blowForce`) the room under it is heard too: 9 and more. */
@@ -286,6 +292,15 @@ export function struck(sound: "hit.beast" | "fright.land", force: number): reado
   const own = { sound, rate: 1.15 - 0.35 * force, gain: 4 * (force - 1) } as const;
   return force < RINGS ? [own] : [own, { sound: "blow.deep", rate: 1.2 - 0.35 * force, gain: 12 * (force - 1) }];
 }
+
+/**
+ * What a thing is heard as when it comes for him, by its kind of body (client/skin/foe-bodies.ts): with his eyes shut he
+ * knows who it is (asked for so, 2026-12-23: "wings beat, wheels rattle, claws scratch, soles squeak"). One that only
+ * stands on two feet growls (`thing.lunge`).
+ */
+export const COMES_SOUND: Readonly<Record<string, BeastSound>> = {
+  wings: "comes.wings", wheels: "comes.wheels", paws: "comes.paws", heap: "comes.heap", arms: "comes.arms", rug: "comes.rug", legs: "comes.legs", stone: "comes.stone", person: "comes.person",
+};
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */
 export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
@@ -341,10 +356,10 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
       return e.amount > 0 && through <= 0 ? "hit.blocked" : "hit.beast";
     }
     case "hp":
-      // A thing's Fright is the cage's loss of its nerve (LN36): every one lands as a fright, and nerve it came in without
-      // (mechanics/cage/port.ts `nerveGone`) is none. His own losses are heard
+      // A thing's Fright (LN36) is heard by its beat (client/beats.tsx `frightBeats`), which knows whose blow it is and how
+      // large: once for a scare, not again for the noise after it. His own losses are heard
       // through what took them (a hit, a held door, a forfeit); a thing's nerve given back through the burst or the calm.
-      if (e.unit.unit === "enemy") return e.delta < 0 && e.cause === "bleeding" ? "fright.land" : null;
+      if (e.unit.unit === "enemy") return null;
       return e.cause === "heal" && e.delta > 0 ? "heal" : null;
     case "block":
       return e.unit.unit === "player" && e.delta > 0 ? "block.up" : null;
@@ -362,9 +377,6 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
     case "defeated":
       // A caged thing rings the bell: one more subscribed (style packet 2's bell).
       return e.caged === true ? "cell.head" : null;
-    case "encounterEnded":
-      // A lost fight ends the run, and the run's end is heard.
-      return e.result === "victory" ? "fight.won" : null;
     case "runEnded":
       return e.result === "won" ? "run.won" : "run.lost";
     case "gold":

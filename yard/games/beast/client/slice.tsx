@@ -18,7 +18,7 @@ import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, writeHist
 import { seamAt, seamOf } from "./seam.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { HERO, isMade } from "./shape.tsx";
-import type { BeastEvent, BeastObs, CageTold, Healed, Local, PastVideo, Shape, WasCut, WonRoom } from "./shape.tsx";
+import type { BeastEvent, BeastObs, CageTold, DareTold, Healed, Local, PastVideo, Shape, WasCut, WonRoom } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
 
@@ -39,14 +39,21 @@ const COUNTS_BY: Readonly<Partial<Record<string, readonly ["bars" | "hype", 1 | 
 };
 
 /**
+ * What the dare's words say of a dare judged. One lost as its room clears is told `owed`, and in the run's last fight
+ * `last` (mechanics/dare `settle`). Regression (the coordinator's walk of One to One, 2026-12-23): those two were not
+ * told here, so two lost dares were heard, and their chips stood open until the page was gone.
+ */
+const JUDGED: Readonly<Record<string, DareTold["now"] | undefined>> = { won: "won", lost: "lost", owed: "lost", last: "lost" };
+
+/**
  * Who the cage holds as a replay's cues are delivered (shape.tsx `CageTold`): a thing that runs in is added; a burst
  * lets out everything in the cage; a dare judged is told in order; a thing whose blow lands on him has struck. A door shut is the view's (`cagedOf`), and the newest
  * observation takes over on settle.
  */
 export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue"> & Partial<Pick<Delivered<BeastEvent>, "beats" | "at">>): CageTold | null {
   for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
-  // The replay waits as a fight ends only for a boss's cell to be carried off (beats.tsx `carriedOff`).
-  if (d.cue.t === "block" && d.cue.edge === "start" && d.cue.block.block === "encounterEnd" && d.beats?.some((b) => b.beat === "hold") === true) return { ...(told ?? { ran: [], burst: false }), carried: true };
+  // The replay waits as a fight ends only for how it is won (beats.tsx `wonBeats`).
+  if (d.cue.t === "block" && d.cue.edge === "start" && d.cue.block.block === "encounterEnd" && d.beats?.some((b) => b.beat === "hold") === true) return { ...(told ?? { ran: [], burst: false }), won: true };
   if (d.cue.t !== "event") return told;
   const e = d.cue.event;
   if (e.e === "mech" && e.by === CAGE && e.ev === "script") {
@@ -61,9 +68,10 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     const { strikes, ...was } = told;
     return { ...was, struck: [...(was.struck ?? []), strikes] };
   }
-  if (e.e === "mech" && e.by === DARE && (e.ev === "won" || e.ev === "lost")) {
+  const dare = e.e === "mech" && e.by === DARE ? JUDGED[e.ev] : undefined;
+  if (e.e === "mech" && dare !== undefined) {
     const was = told ?? { ran: [], burst: false };
-    return { ...was, dares: [...(was.dares ?? []), e.ev] };
+    return { ...was, dares: [...(was.dares ?? []), { now: dare, n: e.n }] };
   }
   if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.unlocked) return { ...(told ?? { ran: [], burst: false }), gate: "open" };
   if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.scp3125) return { ...(told ?? { ran: [], burst: false }), gate: "goes" };
