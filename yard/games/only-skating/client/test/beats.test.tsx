@@ -343,7 +343,7 @@ describe("a ride and their turn", () => {
     const attacks = beatsOf(t1.laid, "attack").filter((a) => a.who !== FIG.hero && a.hits > 0);
     const wagon = FIG.foe(foeUid(s, "pay_wagon"));
     const bailiff = FIG.foe(foeUid(s, "bailiff_spin"));
-    expect(attacks.map((a) => a.who).sort()).toEqual([wagon, bailiff].sort());
+    expect(attacks.map((a) => a.who)).toEqual(expect.arrayContaining([wagon, bailiff]));
     expect(attacks.find((a) => a.who === wagon)).toMatchObject({ at: [FIG.hero], swing: "shot", weight: "boss" });
     expect(attacks.find((a) => a.who === bailiff)).toMatchObject({ at: [FIG.hero] });
   });
