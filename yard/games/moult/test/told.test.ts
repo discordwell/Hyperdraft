@@ -30,3 +30,14 @@ it.each(FIGHTS)("%s: what is told comes", (id) => {
     state = went.state;
   }
 });
+
+// Loy in the Victualler said "it eats you for 50" and took 63: a sign that names a blow has its number written beside the move's own (2026-12-23).
+it("whoever cooks her eats her for what its sign says", () => {
+  const cooks = Object.values(game.content.enemies).flatMap((e) => {
+    const rule = (e.mech?.["moult" as never] as unknown as { readonly rules?: readonly { readonly is: string; readonly eats?: number }[] } | undefined)?.rules?.find((r) => r.is === "cooks");
+    const meal = e.pattern.actions.find((m) => (m.id as string) === "eats")?.effect[0];
+    return rule === undefined ? [] : [[e.id as string, rule.eats, meal?.op === "attack" ? meal.amount : null]];
+  });
+  expect(cooks.map(([id]) => id)).toEqual(["victualler", "loy_victualler"]);
+  for (const [, says, takes] of cooks) expect(says).toBe(takes);
+});
