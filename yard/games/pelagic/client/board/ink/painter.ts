@@ -66,6 +66,7 @@ export class InkPainter {
   private noAt = -9;
   private wild = 0;
   private cards: readonly InArm[] = [];
+  private wan = 0;
   private act: Act = "blue";
   private readonly orb: Record<Colour, number> = { glow: 0, drift: 0, heat: 0 };
 
@@ -144,6 +145,8 @@ export class InkPainter {
   under(g: G, s: Scene, act: Act): void {
     this.act = act;
     this.tick(s);
+    // The last of her eight to go (../arms.ts).
+    this.wan = clamp(s.arms.all[7]!.tip);
     const { m, clock } = s;
     const here = this.here(s);
     veil(g, m, 0.12 * this.full);
@@ -152,7 +155,7 @@ export class InkPainter {
     if (here > 0.02) this.arms.forEach((a, i) => {
       const slot = armSlot(n, m, i);
       if (a.pts.length === 0) return;
-      const o = { up: clamp(a.up), clock, side: slot.side, dusk: a.dusk, tint: a.fill > 0.02 ? { cols: a.cols, fill: a.fill } : null, alpha: here };
+      const o = { up: clamp(a.up), clock, side: slot.side, dusk: a.dusk, tint: a.fill > 0.02 ? { cols: a.cols, fill: a.fill } : null, alpha: here, wan: this.wan };
       const inHand = a.full && this.told.arms[i] === undefined;
       limb(g, act, a.pts, a.full && !inHand ? { ...o, to: FRONT + 1 } : o);
       if ((a.full && !inHand) || (this.pour !== null && a.low > 0.5)) return;
@@ -188,7 +191,7 @@ export class InkPainter {
       const a = this.arms[i];
       if (a === undefined || !a.full || a.pts.length === 0) return;
       const slot = armSlot(n, m, i);
-      limb(g, act, a.pts, { up: clamp(a.up), clock: this.clock, side: slot.side, tint: a.fill > 0.02 ? { cols: a.cols, fill: a.fill } : null, from: FRONT });
+      limb(g, act, a.pts, { up: clamp(a.up), clock: this.clock, side: slot.side, tint: a.fill > 0.02 ? { cols: a.cols, fill: a.fill } : null, from: FRONT, wan: this.wan });
       const r = m.phone ? 12 / m.k : 17;
       c.as.forEach((x, j) => choice(g, act, x, { x: slot.x - slot.side * (slot.w * 0.45 - j * r * 1.9), y: slot.y - slot.h * 0.47 }, r, 0.2, 1, a.fill, this.clock));
     });

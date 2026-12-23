@@ -67,9 +67,10 @@ export const womenAtTheGate: Fight = {
   ],
   spot: { district: "cut", spot: [0.61, 0.65] },
   story: {
-    speaker: "bust/mrs_sabo", knows: ["cut"],
+    speaker: "bust/nell", knows: ["cut"],
     picture: { cracked: "close/down_number_nine", when: [{ when: [{ cond: "flag", flag: WALT_HOME, set: true }], then: "close/down_number_nine.walt_home" }] },
-    cracked: [],
+    cracked: ["That's not my Walt."],
+    swap: [{ when: [{ cond: "flag", flag: WALT_HOME, set: true }], then: { cracked: ["He knows me. He asked me what month it is."] } }],
     hands: { by: "bust/nell" },
   },
 };

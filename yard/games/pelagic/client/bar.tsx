@@ -21,6 +21,7 @@ import { WentNote } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import { useHoming } from "./homing.tsx";
+import { lostOf } from "../skin/arms.ts";
 import { Line } from "./line.tsx";
 import { HerPlate, healthSaid } from "./plate.tsx";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
@@ -166,6 +167,11 @@ export function Kit(props: { readonly line: string }) {
 
 /** Maren's health as the page presents it: the folded view's while a step plays, else the observation's. */
 export const healthOf = (m: Pick<Model, "view">, o: Observation): number => m.view?.hp ?? o.run.hp;
+/** How much of her eight arms that leaves without strength, in tenths of one: she is drawn so on every page of a run. */
+export function lostNow(m: Model): number {
+  const o = pageObs(m);
+  return o === null ? 0 : Math.round(10 * lostOf(healthOf(m, o), o.run.maxHp)) / 10;
+}
 
 /** What she holds and her health, as the frame of a page says them. Between two hunts what she holds is there at once, and is seen to get there (homing.tsx); a hunt's own step is told as it goes. */
 export function held({ obs, view }: Pick<Model, "obs" | "view">, o: Observation): { readonly now: Observation; readonly hp: number } {
@@ -174,7 +180,7 @@ export function held({ obs, view }: Pick<Model, "obs" | "view">, o: Observation)
 
 export function Health(props: { readonly hp: number; readonly max: number }) {
   const say = SAY.health(props.hp, props.max);
-  // A life total is the heart and one number (2026-12-21): only a creature is written 2/3. The most is in its words.
+  // A life total is an arm's curl and one number (2026-12-23): only a creature is written 2/3. The most is in its words.
   return <BarItem glyph={MARK.health} n={props.hp} valueOf={VALUE.hp} label={say.label} tip={say.tip} />;
 }
 

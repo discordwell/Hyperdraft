@@ -42,12 +42,12 @@ function gives(el: HTMLDivElement | null, give: Pt): void {
   if (el.style.transform !== says) el.style.transform = says;
 }
 
-/** The dark a boss comes out of, over the place and under all that swims in it: it falls all over, and leaves by the side its light comes from. Only moved and thinned, never drawn again. */
+/** The dark a boss comes out of, over the place and under all that swims in it: it falls from the side the boss comes from, and leaves by the side its light comes from. Only moved and thinned, never drawn again. */
 function darkens(el: HTMLDivElement | null, s: Scene): void {
   if (el === null) return;
   const dark = s.gloom;
-  const [side, back] = s.looms === null ? ["all", false] as const : [s.looms.how.light, s.clock - s.looms.at > s.looms.how.comes] as const;
-  const sweeps = back && side !== "all";
+  const side = s.looms === null ? "all" : s.clock - s.looms.at > s.looms.how.comes ? s.looms.how.light : "right";
+  const sweeps = side !== "all";
   const says = sweeps ? `translateX(${((side === "right" ? -100 : 100) * (1 - dark)).toFixed(2)}%)${side === "right" ? "" : " scaleX(-1)"}` : "";
   if (el.style.transform !== says) el.style.transform = says;
   const seen = dark <= 0 ? "0" : sweeps ? "1" : dark.toFixed(3);

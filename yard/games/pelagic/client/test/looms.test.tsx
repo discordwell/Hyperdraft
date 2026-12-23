@@ -59,16 +59,21 @@ describe("a boss", () => {
     const { s, a, how } = opened(hunt);
     let far = 0;
     let dark = 0;
+    let fell = Number.POSITIVE_INFINITY;
     const heard: [string, number][] = [];
     for (let t = 0; t < 4; t += 0.016) {
       const was = { x: a.x, y: a.y };
       s.step(0.016);
       for (const sound of s.looms === null ? [] : heardNow(s.looms, s.clock)) heard.push([sound, t]);
       dark = Math.max(dark, s.gloom);
+      if (s.gloom > 0.95) fell = Math.min(fell, t);
       if (t > how.comes + 0.9 * how.secs) far = Math.max(far, Math.hypot(a.x - was.x, a.y - was.y));
       if (t < how.comes) expect(a.shape).toBe(1);
     }
     expect(dark).toBe(1);
+    // Its shadow falls at once, and nothing is empty: the water it pushes is heard from the first of it.
+    expect(heard.find(([sound]) => sound === "boss.nears")![1]).toBeLessThan(0.05);
+    expect(fell).toBeLessThan(0.3);
     expect(heard.filter(([sound]) => sound !== "boss.hush" && !sound.endsWith("@ready")).map(([sound]) => sound)).toEqual(["boss.nears", `boss.${how.way}`]);
     expect(Math.abs(heard.at(-1)![1] - how.comes)).toBeLessThan(0.02);
     expect(far).toBeLessThan(12);

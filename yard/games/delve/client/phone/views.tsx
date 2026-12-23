@@ -36,7 +36,8 @@ import { FireOut, LIST_LINE, NIGHT_LINE, NightKept, NightPick, NightsOpen, PaneF
 import type { KeptCard, RaisedCard } from "../bunk.tsx";
 import type { Change } from "../event.ts";
 import { changes } from "../found.tsx";
-import { KIT_RING, RUN, cardFrame } from "../skin.tsx";
+import { KIT_RING, cardFrame } from "../skin.tsx";
+import { BOARD, stoneOn } from "../blocks.ts";
 import type { PackCard, Stall } from "../stall.tsx";
 import { AddsGold, Crusher, DARK, OPEN_REMOVAL, StallTakeOut, TradeWare, lightOf, stallOf, useCame, useLift, useTrading } from "../stall.tsx";
 import { SHAKE_CSS, shake } from "../refused.tsx";
@@ -48,17 +49,19 @@ import { Taken } from "../taken.tsx";
 import { WaitsAhead } from "../waits.tsx";
 import { useWalk } from "../walk.tsx";
 import { dugOre } from "../won.tsx";
-import { choiceLine } from "../views.tsx";
+import { Leftover, choiceLine } from "../views.tsx";
 import { DigPage } from "../dig.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
 import type { EventChoiceView, Gave } from "../event.ts";
 import { Given } from "../gave.tsx";
+import { EventPlace } from "../places.tsx";
+import { stopOf } from "../skin/wayside.ts";
 import { DarkHere, Forge, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, pageLegal, paidWords, PHONE_TILE, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
 import { TAB_GHOST } from "./hand.tsx";
-import { BAR_H, TAP } from "./rect.tsx";
+import { BAR_H, SIDE, TAP } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
 import type { EventNeeds, WareAt } from "./pages.tsx";
 import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneNightRooms, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, COL_W, PACK_TAB_GAP, PACK_TAB_H } from "./pages.tsx";
@@ -70,13 +73,13 @@ type Props = ViewProps<Shape>;
 const rectOf = (l: Laid, name: string): Rect | null => l.parts.find((p) => p.name === name)?.r ?? null;
 
 /** The slab the words and the forge stand on over the rock (views.tsx `ON_SLAB`). */
-const SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 8, boxSizing: "border-box" };
+const SLAB: CSSProperties = { ...BOARD, boxSizing: "border-box" };
 
 /** A page on a phone: the run bar over the page's parts, each drawn at its own rect. */
 function PhonePage(props: Props & { readonly region: string; readonly children: ReactNode }) {
   return (
     <>
-      <div data-region={props.region} data-form-page="phone" style={{ position: "absolute", inset: 0 }}>
+      <div data-region={props.region} {...stoneOn(props.model)} data-form-page="phone" style={{ position: "absolute", inset: 0 }}>
         {props.children}
       </div>
       <TopBar model={props.model} send={props.send} rect={{ x: 0, y: 0, w: props.box.size.w, h: BAR_H }} />
@@ -168,7 +171,7 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
   const backTip = useTip({ title: "Back", line: "The night is still yours to spend." });
   useOpenedByPress();
   return (
-    <div data-region="night-list" style={{ ...at(list), zIndex: 2, background: "var(--paper)", color: "var(--on-paper)" }}>
+    <div data-region="night-list" style={{ ...at(list), zIndex: 2, background: "var(--board)", color: "var(--paper)" }}>
       <h2 className="display" style={{ ...placed("heading"), margin: 0, fontSize: 14, lineHeight: 1.2, display: "flex", alignItems: "center" }}>
         {held === null ? LIST_LINE : pickWords(held).title}
       </h2>
@@ -675,6 +678,23 @@ export function PhoneEvent(props: Props) {
   const rest = leftOver(legal, drawn);
   const text = (ev.chose === null ? ev.opening : ev.said) ?? "";
   const healed = props.model.healed ?? 0;
+  const stop = stopOf(ev.id);
+  if (stop !== null) {
+    const under: Size = { w: props.box.size.w, h: props.box.size.h - BAR_H };
+    return (
+      <PhonePage {...props} region="event">
+        <div style={{ position: "absolute", left: 0, top: BAR_H, width: under.w, height: under.h, overflow: "hidden", isolation: "isolate" }}>
+          <EventPlace stop={stop} ev={ev} o={o} healed={healed} dug={props.model.dug ?? null} paid={props.model.paid ?? null} page={under} form="phone" keyOf={keyOf} on={on}>
+            {rest.length > 0 && (
+              <div style={{ position: "absolute", left: SIDE, top: 6 }}>
+                <Leftover legal={rest} />
+              </div>
+            )}
+          </EventPlace>
+        </div>
+      </PhonePage>
+    );
+  }
   const l = phoneEventLayout(props.box.size, { choices: ev.choices.map((c) => ({ label: c.label, line: phoneChoiceLine(c) })), chose: ev.chose !== null, ...gaveNeeds(ev.gave, healed), text, leftover: rest.length });
   const pic = rectOf(l, "picture")!;
   const room = rectOf(l, "choices");
@@ -685,7 +705,7 @@ export function PhoneEvent(props: Props) {
       <h2 className="display" style={{ ...at(rectOf(l, "heading")!), margin: 0, fontSize: 18, lineHeight: 1.15, display: "flex", alignItems: "center" }}>
         {ev.name}
       </h2>
-      <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ ...at(pic), borderRadius: 6, overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
+      <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ ...at(pic), borderRadius: 6, overflow: "hidden", background: "var(--board)", border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
         <Art artKey={`event/${ev.id}`} w={pic.w} h={pic.h} fit="cover" />
       </span>
       {text !== "" && (

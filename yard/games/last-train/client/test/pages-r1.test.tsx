@@ -99,6 +99,14 @@ describe("the engine shed", () => {
     expect([...new Set(asTheyAre)].sort()).toEqual(better.map((t) => t.replace(/\+$/, "")).sort());
     expect(asTheyAre.length).toBeGreaterThan(better.length);
   });
+  // Regression (a player's three runs, 2026-12-23): nothing said what changes, and he compared two cards word by word each time.
+  it("marks what is new on each card the work makes, and nothing on the ones as they are", () => {
+    const cards = m.split(/(?=<[a-z]+[^>]*data-card=")/).slice(1);
+    const [made, are] = [ZONE.shed, ZONE.shedNow].map((z) => cards.filter((c) => c.slice(0, c.indexOf(">")).includes(`data-card-zone="${z}"`)));
+    expect(made!.length).toBeGreaterThan(0);
+    for (const c of made!) expect(c.includes('class="card-new"') || c.includes('data-new=""'), c.slice(0, 120)).toBe(true);
+    for (const c of are!) expect(c).not.toContain('class="card-new"');
+  });
 });
 
 describe("a lost run's ending", () => {

@@ -1,5 +1,5 @@
 // Her health on her, on every page of a run where she is, as the plate under her in a hunt has it (board/water.tsx `Life`):
-// the heart, the number, and how much of the whole it is. Hearts fly to it and out of it (homing.tsx). On a phone it is in the
+// an arm's curl, the number, and how much of the whole it is. Curls fly to it and out of it (homing.tsx). On a phone it is in the
 // bar. Where a page does not have her in sight it stands by her cards, at the foot of the line.
 
 import type { CSSProperties } from "react";
@@ -30,9 +30,11 @@ export function HerPlate(props: { readonly hp: number; readonly max: number; rea
     <span {...tip} role="img" aria-label={say.label} data-her-plate="" className="display" style={plate}>
       <span aria-hidden="true" style={{ color: "var(--game-hers)", display: "inline-flex", flex: "none" }}><Glyph name="health" size={Math.round(n * 0.84)} /></span>
       <span data-value-of={VALUE.hp} style={{ fontSize: n, fontWeight: 800, fontVariantNumeric: "tabular-nums", flex: "none" }}>{hp}</span>
-      <span aria-hidden="true" style={{ flex: "1 1 0", minWidth: 0, height: Math.round(h * 0.42), borderRadius: 99, overflow: "hidden", background: LIFE_BAR.gone, border: "1.4px solid var(--game-hers)", boxSizing: "border-box" }}>
-        {/* While hearts are on their way it is as full as the number says (homing.tsx `count`). */}
+      <span aria-hidden="true" style={{ flex: "1 1 0", minWidth: 0, position: "relative", height: Math.round(h * 0.42), borderRadius: 99, overflow: "hidden", background: LIFE_BAR.gone, border: "1.4px solid var(--game-hers)", boxSizing: "border-box" }}>
+        {/* While curls are on their way it is as full as the number says (homing.tsx `count`). */}
         <span style={{ display: "block", height: "100%", width: `calc(100% * var(--shown, ${hp}) / ${Math.max(1, max)})`, background: "var(--game-hers)", boxShadow: LIFE_BAR.shine, transition: "width 160ms ease-out" }} />
+        {/* In eight, as her arms are. */}
+        {Array.from({ length: 7 }, (_, i) => <span key={i} style={{ position: "absolute", left: `${((i + 1) * 100) / 8}%`, top: 0, bottom: 0, width: 2, marginLeft: -1, background: "var(--ink)" }} />)}
       </span>
     </span>
   );

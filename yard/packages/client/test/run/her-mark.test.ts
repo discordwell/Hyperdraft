@@ -81,7 +81,8 @@ describe("Her Mark on the client", () => {
     expect(plain(markup)).not.toMatch(/carbon|Bring my Dot home|They say you stood up/);
   });
 
-  // The name holds nothing: the hand is dealt and the fight is live under it, and its moment on the client's clock ends it.
+  // The name holds nothing: the hand is dealt under it in the run's own replay, which a press goes through, and its moment on
+  // the client's clock ends it.
   it("holds no press while the name stands, and takes it off after its moment", () => {
     const { store, clock } = testStore();
     store.setSettings({ speed: "normal" });
@@ -89,9 +90,11 @@ describe("Her Mark on the client", () => {
     store.advancePrologue(true);
     store.advancePrologue(true);
     expect(store.getSnapshot().caseName).not.toBeNull();
-    expect(store.getSnapshot().busy).toBe(false);
+    expect(store.interceptsInput()).toBe(false);
     expect(store.getSnapshot().inert).toBe(false);
     clock.advance(CASE_NAME_MS - 1);
+    expect(store.getSnapshot().busy).toBe(false);
+    expect(store.timeline.lastFoldOk).toBe(true);
     expect(store.getSnapshot().caseName).not.toBeNull();
     clock.advance(1);
     expect(store.getSnapshot().caseName).toBeNull();

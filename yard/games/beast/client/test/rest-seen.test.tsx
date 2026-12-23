@@ -131,6 +131,11 @@ describe("a heal off a fight", () => {
     expect(overOf(model)).toBe("scene");
     expect(overOf({ ...model, scene: 99 })).toBe(route(model).view === "run" ? null : "rested");
     expect(healedWords("acts").said).not.toMatch(/\bRest\b/);
+    // Regression (played, 2026-12-23): the next act's first fight began behind both, heard over the pictures, and everybody
+    // stood there when they were gone. The step plays on to the fight he came to, and waits there until he has gone on.
+    const left = engine.observe(boss.save as BeastState);
+    expect(route(model).view).toBe("fight");
+    for (const m of [model, { ...model, scene: 99 }]) expect([client.views.over(m)?.holds, client.views.over({ ...m, shown: left })?.holds]).toEqual([true, undefined]);
   });
 
   it("names a Rest only for the Rest room's sleep", () => {

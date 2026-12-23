@@ -22,6 +22,7 @@ import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
 import { windMs } from "../blow.ts";
 import { bodyOf, burned, dashes, frontOf, glances, holdOf, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
+import { newArms, stepArms } from "./arms.ts";
 import type { BlowsNow } from "./blows.ts";
 import type { WorksNow } from "./works.ts";
 import { isHeld, newWorks, stepWorks, stings, works } from "./works.ts";
@@ -250,6 +251,8 @@ export class Scene {
   readonly fars = new Map<string, Far>();
   /** How many round holes the small sharks have left in each, for as long as the fight lasts. */
   readonly holes = new Map<FigureId, number>();
+  /** Her health, as her arms have it. */
+  readonly arms = newArms();
   /** How many of those the plan has it swallow the turn that plays has seen go down. */
   gulped = 0;
   muds: Mud[] = [];
@@ -379,6 +382,7 @@ export class Scene {
       this.backs = [];
       this.fars.clear();
       this.holes.clear();
+      stepArms(this.arms, board, false, null);
       this.muds = [];
       this.globs = [];
       this.counted = null;
@@ -652,8 +656,18 @@ export class Scene {
     const slow = this.clock < Math.max(this.boss.hush, this.blows.still) ? dt * 0.05 : dt;
     this.swim(slow);
     this.flow(slow);
+    this.armsGo(stepArms(this.arms, this.board, this.inks(), slow));
     stepBlows(this, dt);
     stepWorks(this);
+  }
+
+  /** Whether one of her arms is up with her ink: from when she is in her place, till she falls. */
+  private readonly inks = (): boolean => this.clock >= this.arrives && !this.past.dead.has(FIG.hero);
+  /** What bubbles out as an arm draws in, and out of one that uncurls. */
+  private armsGo(n: number): void {
+    const M = this.actor(FIG.hero);
+    if (n === 0 || M === undefined || M.gone || this.past.dead.has(M.id)) return;
+    this.fizz(M.x - M.w * 0.05, M.y + M.h * 0.3, 5 + 3 * Math.min(3, Math.abs(n)));
   }
 
   /** Everyone where they belong at once: motion off, a frozen page, a skip. */
@@ -681,6 +695,7 @@ export class Scene {
       this.flow(2);
       this.flow(2);
     }
+    stepArms(this.arms, this.board, this.inks(), null);
     for (const p of this.pearls) p.falls = null;
     this.bits = [];
     this.drops = [];

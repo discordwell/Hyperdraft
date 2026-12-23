@@ -3,11 +3,16 @@
 // has it only when asked.
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import type { PageKind } from "../game.ts";
+import type { GameShape, PageKind } from "../game.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
+import type { Store } from "../app/store.ts";
 import { focusQuietly } from "../ui/Tip.tsx";
+import { readGuide } from "../wiki/Tutorial.tsx";
 import { lessonLeft, playLesson } from "./play.ts";
+
+/** Whether somebody has played here: a run is behind him, or the guide beside a fight was left. The lesson is not laid before him unasked. */
+export const hasPlayed = (store: Store<GameShape>): boolean => store.past.last.length > 0 || readGuide(store.deviceStore(), store.game.ns) === "done";
 
 /** `covered`: the page is covered and inert (the run's introduction, a panel, a drawer, the wiki): the lesson waits. */
 export function LessonLayer(props: { readonly page: PageKind; readonly covered: boolean }) {
@@ -16,7 +21,7 @@ export function LessonLayer(props: { readonly page: PageKind; readonly covered: 
   const phone = useForm() === "phone";
   const on = useRef<HTMLButtonElement>(null);
   const { lesson } = store.game;
-  const due = lesson !== undefined && !props.covered && props.page === "fight" && shell.mode === "run" && !shell.busy && obs !== null && !("__yard" in globalThis) && !lessonLeft(store) && (lesson.at(obs)?.turn ?? 2) <= 1;
+  const due = lesson !== undefined && !props.covered && props.page === "fight" && shell.mode === "run" && !shell.busy && obs !== null && !("__yard" in globalThis) && !lessonLeft(store) && !hasPlayed(store) && (lesson.at(obs)?.turn ?? 2) <= 1;
   // Before the page is painted: the run's own board is not seen under it.
   useLayoutEffect(() => {
     if (due) playLesson(store);
@@ -28,7 +33,7 @@ export function LessonLayer(props: { readonly page: PageKind; readonly covered: 
   }, [said?.good, said?.at, props.covered]);
   if (said === null || props.covered) return null;
   return (
-    <aside data-region="lesson" data-waits={said.waits ?? undefined} data-good={said.good ?? undefined} data-form={phone ? "phone" : "desk"} aria-live="polite">
+    <aside data-region="lesson" data-waits={said.waits ?? undefined} data-good={said.good ?? undefined} data-low={said.low} data-form={phone ? "phone" : "desk"} aria-live="polite">
       <span>
         <small>{`${said.at + 1} of ${said.of}`}</small>
         <b className="display">{said.over}</b>
