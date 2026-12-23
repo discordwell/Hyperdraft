@@ -207,7 +207,7 @@
 
 /* Their card is held up low in the middle, where the fewest boats lie; a shape in the dark has nothing to read. */
 .t-table[data-game=depths] .t-announce-card { left: 50%; top: auto; bottom: 118px; width: 218px; translate: -50% 0; }
-.t-table[data-game=depths] .t-announce-card:has(.dp-face[data-back]) { display: none; }
+.t-table[data-game=depths] .t-announce-card:has(.t-announce-face > .dp-face[data-back]) { display: none; }
 .t-table[data-game=depths] .t-announce-words { margin-top: 0; border-radius: 0 0 3px 3px; }
 
 /* ---- the door */
