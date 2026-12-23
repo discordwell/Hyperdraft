@@ -209,7 +209,7 @@ export function makeRoad(table, toy, words) {
       const off = `<div class="strike off"><h3>Strike one card off ${cost(strike)}</h3>${chips('strike', own(), (id) => s.want.strike === id, howMany)}</div>`
       /** Everything for sale hangs in a frame. What she has bought is aboard, and its place in the frame is empty; a press there hangs it back. (The Mac's list, 2026-12-23, 14: "Foundry parts hang in a frame; bought ones leave gaps.") */
       const gap = (id) => `<div class="card gap"><header>${esc((R.PARTS[id] ? part : card)(id).name)}</header><p>${R.PARTS[id] ? 'On her hull.' : 'In your deck.'}</p><p>Press to hang it back.</p></div>`
-      const sells = (list, shows) => list.map((q) => { const has = buys.includes(q.id); return pick(`buy:${q.id}`, `${has ? gap(q.id) : shows(q.id)}<span class="of">${cost(q.price)}</span>`, has) }).join('')
+      const sells = (list, shows) => list.map((q) => { const has = buys.includes(q.id); const short = has ? 0 : q.price - R.see(s).then.steel; return pick(`buy:${q.id}`, `${has ? gap(q.id) : shows(q.id)}<span class="of"${short > 0 ? ` data-why="${short} steel short"` : ''}>${cost(q.price)}</span>`, has) }).join('')
       return [`<h2>Foundry</h2>${s.hull < s.of ? `<div class="strike plates"><h3>Plates, ${YARD.plates.hull} hull each ${cost(plates)}</h3><div class="chips">${step('less', '\u2212', n)}<b>${n}</b>${step('more', '+', more)}</div></div>` : ''}${lost}${off}`,
         lots([stock.length ? many(stock.length, 'part') : 'Parts', sells(stock, partFace) || none('No parts', 'It has none she could use.'), stock.length && stock.length < YARD.parts ? 'She has the others.' : ''], goods.length && [many(goods.length, 'card'), sells(goods, face), news(goods.map((q) => q.id))])]
     },
@@ -364,8 +364,9 @@ export function makeRoad(table, toy, words) {
   }
   /** The stop that was ordered last, with the pointer still on it: it says nothing more while something on the page waits for an answer. (A fresh player, 2026-12-23: what is told of the captain lay over "Which card?", for which Go waits.) */
   let hush = null
-  /** Go is pressed and something is still to be said: that stirs once. (The lead, 2026-12-23: "let the thing that is asked for stir once when Go is pressed too early".) */
+  /** Go is pressed and something is still to be said: Go is heavy and stops (press.js), and what is asked for lights up once. (The lead, 2026-12-23: "let the thing that is asked for stir once when Go is pressed too early", and "Here nothing shakes".) */
   function early() {
+    if (pressed?.type === 'keydown') table.balks(sheet.querySelector('.sail'))
     const e = sheet.querySelector({ card: '.has .picks', one: '.has .picks', pick: '.answers', refit: '.refits', strike: '.has .chips', keep: '.yes:not(:has(.on))', place: '.berths', course: '.odd' }[R.see(s).asks]); if (!e) return
     e.classList.remove('stirs'); void e.offsetWidth; e.classList.add('stirs')
   }
