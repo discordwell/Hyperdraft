@@ -6,7 +6,7 @@
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/phone-pages.test.tsx
 
 import { gestures } from "../gestures.tsx";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { faceTexts } from "../../art/faces.ts";
 import { inputKind, setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
@@ -17,7 +17,7 @@ import { isPhoneLayout } from "../phone/fight.tsx";
 import { FREE_FLATCAR_LINE } from "../phone/words.tsx";
 import { KINDS } from "../words.tsx";
 import { TAP } from "../phone/rect.tsx";
-import { PHONES, attr, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, scripted, tagValue, tagsWith, workshopWord } from "./page-at.tsx";
+import { PHONES, attr, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, redraw, scripted, tagValue, tagsWith, workshopWord } from "./page-at.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { nightLine } from "../skin.tsx";
 import { PHONE_SIZES, SIDE, TEXT_LEAST } from "../phone/rect.tsx";
@@ -96,6 +96,19 @@ describe("the fight on a phone", () => {
         expect(tagsWith(markup, { "data-peek": null })).toEqual([]);
         expect(tagsWith(markup, { "data-region": "band" }).length).toBe(1);
       }
+  });
+
+  // Regression (filmed, 2026-12-23): a card dealt, or come back with its turn, lay in its place on a phone while its copy was
+  // still on its way there from the pile, and was seen twice.
+  it("keeps a card's place empty until its copy has flown there, on a phone as on a desk", () => {
+    for (const [size, form] of [[PHONES[0]!, "phone"], [{ w: 1728, h: 934 }, "desk"]] as const) {
+      const { store, model } = drawnAt("fight", size, form);
+      const [first, ...rest] = presentedHand(model)!.hand.map((h) => h.uid);
+      vi.spyOn(store.fx, "flying").mockImplementation((uid) => uid === first);
+      const { markup } = redraw(store, size, form);
+      const hides = (uid: number): boolean => attr(tagsWith(markup, { "data-card-uid": String(uid), "data-card-zone": ZONE.hand })[0]!, "style")!.includes("visibility:hidden");
+      expect([hides(first!), rest.some(hides)], form).toEqual([true, false]);
+    }
   });
 
   it("opens a picked card's sheet with its words, and rings each foe it can be played at", () => {

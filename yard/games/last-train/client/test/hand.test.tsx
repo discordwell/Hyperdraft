@@ -159,6 +159,10 @@ describe("the marks on a card too narrow for its words", () => {
     expect(marks("dine_and_dash")).toBe("energy 2, draw 1, … / couple, draw, …");
     expect(marks("calving_season", 1)).toBe("…, cows ×3 / couple, flatcar, …");
     expect(marks("cow_pie")).toBe("hit 3, shaken 1 / couple, guard, …");
+    expect(marks("mad_cow")).toBe("hit 4, … / couple, …, hit 5");
+    expect(marks("return_ticket", 1)).toBe("…, draw 1 / couple, draw, …");
+    expect(marks("till_the_cows_come_home")).toBe("…, highball / couple, highball, …");
+    expect(marks("insurance_job")).toBe("…, energy 2 / couple, …, energy 1");
   });
 
   // Regression (a player's run, 2026-12-23): in a hand of ten Emergency Brake was "14 Block" and no more: no pass next turn,

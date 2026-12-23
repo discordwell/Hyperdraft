@@ -30,7 +30,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Lever as Notch } from "../mechanics/types.ts";
 import type { LastPress } from "./come.ts";
-import { MOVED, comes, strays, usePointerMoves } from "./come.ts";
+import { GONE, MOVED, comes, hurries, strays, usePointerMoves } from "./come.ts";
 import { glyphs } from "./glyphs.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER } from "./layout.tsx";
@@ -507,6 +507,10 @@ export type LeverProps = {
   readonly onRead: (notch: Notch | null) => void;
   /** It shows that a press hurries the turn on (taught.tsx `useHurry`): where the player last pressed, in its first words' place. */
   readonly hurry?: boolean;
+  /** The turn just ended is offered again: a mouse that has stood still since it pulled is hurrying that turn on, and pulls nothing. */
+  readonly offered?: boolean;
+  /** Such a press, lost: the offer answers it (lesson.tsx `knocks`). */
+  readonly onLost?: () => void;
   /** A card of the hand is held: the lever stands over the places marked for it, which reach under its rim. */
   readonly over?: boolean;
   /** The turn is not hers: nothing is asked of the lever, so no notch of it is lit. */
@@ -535,7 +539,22 @@ export function Lever(props: LeverProps) {
     return () => clearTimeout(timer);
   }, [props.rest]);
   const press = useRef<LastPress>({ at: null });
-  usePointerMoves((p) => strays(press.current, p));
+  /** Where the pointer last pressed the lever, until it has gone from there for something else; and whether that press is lost. */
+  const stood = useRef<LastPress & { lost: boolean }>({ at: null, lost: false });
+  usePointerMoves((p) => (strays(press.current, p), strays(stood.current, p, GONE)));
+  /**
+   * Regression (played by mouse, 2026-12-23): clicks on END TURN to hurry the turn on, the mouse still, ran on into the
+   * lesson's offer of that turn, and the next of them ended the turn after it: the offer was gone unread.
+   */
+  const presses = (e: PointerEvent): void => {
+    const lost = props.offered === true && hurries(stood.current, e.pointerType);
+    const at = { x: e.clientX, y: e.clientY };
+    press.current.at = at;
+    stood.current = { at, lost };
+    if (!lost) return;
+    e.stopPropagation();
+    props.onLost?.();
+  };
   /** The hand on the grip: the bearing it took it at, the notch the arm has come to, whether it has lost its hold, and whether the arm lies against the strap. */
   const hand = useRef<{ readonly id: number; readonly from: number; readonly x: number; readonly y: number; notch: Notch | null; lost: boolean; barred: boolean } | null>(null);
   /** Why the arm stops at the strap, said while the hand holds it there and a moment after. */
@@ -657,7 +676,7 @@ export function Lever(props: LeverProps) {
     setHeld(false);
     setStopped((was) => (was === null ? null : { ...was, held: false }));
     // The notch under the hand is not one it has come to rest on.
-    press.current.at = { x: e.clientX, y: e.clientY };
+    press.current.at = stood.current.at = { x: e.clientX, y: e.clientY };
     if (by.notch !== null) props.onRest(by.notch, false);
     const key = pulls && by.notch !== null ? notches[by.notch].key : null;
     if (key !== null) {
@@ -684,7 +703,7 @@ export function Lever(props: LeverProps) {
     </svg>
   );
   return (
-    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} data-rest={rests && props.rest === true ? "" : undefined} role="group" aria-label="The lever" onPointerDownCapture={(e) => void (press.current.at = { x: e.clientX, y: e.clientY })} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
+    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} data-rest={rests && props.rest === true ? "" : undefined} role="group" aria-label="The lever" onPointerDownCapture={presses} onClickCapture={(e) => e.detail !== 0 && stood.current.lost && e.stopPropagation()} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
       <style>{CSS}</style>
       {svg(
         <>

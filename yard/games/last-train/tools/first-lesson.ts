@@ -148,6 +148,9 @@ const turnNow = (): Promise<{ readonly state: string; readonly words: string }> 
 /** The first turn played wrong, and had again. */
 async function wrongThenAgain(): Promise<void> {
   await settled();
+  // The plates come once the train and the foes stand, after the hand and the ticket.
+  await page.waitForSelector(`[data-region="fight"] [data-plate-of]`, { state: "visible", timeout: 60_000 });
+  await rest(800);
   const was = await turnNow();
   await shot("turn-as-it-began");
   for (let s = await seen(); ; s = await settled()) {

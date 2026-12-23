@@ -6,7 +6,7 @@
 // over the same light: the next card goes on.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Point, Rect, Size } from "../../../packages/shell/src/game.ts";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
@@ -139,7 +139,14 @@ const CSS = `
 .lesson-light{position:absolute;pointer-events:none;will-change:opacity;animation:lesson-lit ${BREATH} both,lesson-dawns .3s ease-out backwards}
 @keyframes lesson-lit{from{opacity:.45}to{opacity:1}}
 @keyframes lesson-dawns{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.lesson-light{animation:none}}
+`;
+/** With motion off a ticket stands where it is and only comes and goes, and its light is steady. Regression (filmed, 2026-12-23): by the system's word alone, so the game's own Motion off left the light breathing and the ticket sliding. */
+const STILL = `
+@keyframes lesson-comes{from{opacity:0}}
+@keyframes lesson-punched{46%{opacity:1}to{opacity:0}}
+@keyframes lesson-goes{to{opacity:0}}
+@keyframes lesson-chad{to{opacity:0}}
+@keyframes lesson-lit{from,to{opacity:1}}
 `;
 
 /** The ticket's outline: its corners rounded, a bite out of both edges at the perforation, its corner pointing out, and a hole for each step done. */
@@ -160,10 +167,13 @@ function outline(t: TicketAt, stub: number, holes: readonly Point[], hole: numbe
 /** The lever's words in a line stand in the lever's own letters. */
 const worded = (line: string): ReactNode[] => line.split(/(END TURN|HIGHBALL|WIDE OPEN)/).map((part, i) => (i % 2 === 1 ? <b key={i}>{part}</b> : part));
 
+/** How long the ticket jogs at a press lost to it. */
+const JOG_MS = 200;
+
 /** `missed`: it says what the last turn was ended without, and has AGAIN. */
 type TicketNow = { readonly step: Step; readonly missed: boolean; readonly line: string; readonly done: readonly Step[]; readonly place: TicketAt; readonly phone: boolean };
 
-function LessonTicket(props: TicketNow & { readonly leaves: "punched" | "goes" | null; readonly held: boolean; readonly givesWay: boolean; readonly onSkip: () => void; readonly onAgain: () => void; readonly onGone: () => void }) {
+function LessonTicket(props: TicketNow & { readonly leaves: "punched" | "goes" | null; readonly knocks?: number; readonly still?: boolean; readonly held: boolean; readonly givesWay: boolean; readonly onSkip: () => void; readonly onAgain: () => void; readonly onGone: () => void }) {
   const { place, phone, leaves } = props;
   const d = phone ? DRESS.phone : DRESS.desk;
   const { w, h } = place.rect;
@@ -183,8 +193,15 @@ function LessonTicket(props: TicketNow & { readonly leaves: "punched" | "goes" |
   const style = { ...at(place.rect), ["--fx" as string]: `${fx * far}px`, ["--fy" as string]: `${fy * far}px`, animation: comes } as CSSProperties;
   const again = props.missed ? d.again : null;
   const own = props.done.includes(props.step) ? spot(STEPS.indexOf(props.step)) : undefined;
+  const root = useRef<HTMLDivElement>(null);
+  const heard = useRef(props.knocks);
+  useEffect(() => {
+    if (heard.current === props.knocks) return;
+    heard.current = props.knocks;
+    root.current?.animate(props.still === true ? [{ opacity: 0.5 }, { opacity: 1 }] : [{ translate: "0 0" }, { translate: `0 ${phone ? 4 : 7}px`, offset: 0.3 }, { translate: "0 0" }], { duration: JOG_MS, easing: "ease-out" });
+  }, [props.knocks]);
   return (
-    <div className="lesson" data-lesson={leaves === null ? (props.missed ? "again" : props.step) : undefined} data-tip-clear={leaves === null && !props.givesWay ? "" : undefined} data-held={props.held || leaves !== null ? "" : undefined} data-gives-way={props.givesWay ? "" : undefined} style={style} onAnimationEnd={(e) => leaves !== null && e.target === e.currentTarget && props.onGone()}>
+    <div ref={root} className="lesson" data-lesson={leaves === null ? (props.missed ? "again" : props.step) : undefined} data-tip-clear={leaves === null && !props.givesWay ? "" : undefined} data-held={props.held || leaves !== null ? "" : undefined} data-gives-way={props.givesWay ? "" : undefined} style={style} onAnimationEnd={(e) => leaves !== null && e.target === e.currentTarget && props.onGone()}>
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         <path className="shade" d={path} transform="translate(2.5 4)" />
         <path className="card-stock" d={path} />
@@ -281,11 +298,16 @@ type LessonProps = {
   readonly step: Step | null;
   /** The last turn was ended without that step, and AGAIN brings it back. */
   readonly missed: boolean;
+  /** The steps with a hole punched (lesson.ts `punched`). */
   readonly done: readonly Step[];
   readonly see: LessonSees;
   readonly taken: Taken;
   readonly size: Size;
   readonly phone: boolean;
+  /** Motion is off. */
+  readonly still: boolean;
+  /** How many presses of END TURN were lost to the offer of a turn (lever.tsx `offered`): at each the ticket jogs, so that none goes unanswered. */
+  readonly knocks: number;
   readonly kind: InputKind;
   /** What Highball costs now, and whether the turn's end activates a carriage: what two of the lines say. */
   readonly says: { readonly highball: number; readonly rides: boolean };
@@ -310,7 +332,7 @@ export function LessonOn(props: LessonProps) {
     const stays = kept !== null && kept.rect.x + kept.rect.w <= props.size.w && kept.rect.y + kept.rect.h <= props.size.h && ![...props.taken.never, ...thingsOf(step, see, phone)].some((r) => meets(r, kept.rect));
     return stays ? kept : placeOf(step, missed, line, see, props.taken, props.size, phone);
   }, [step, missed, line, phone, JSON.stringify([props.size, props.taken, step === null ? null : thingsOf(step, see, phone)])]);
-  const now: TicketNow | null = step === null || place === null ? null : { step, missed, line, done: missed ? props.done.filter((s) => s !== step) : props.done, place, phone };
+  const now: TicketNow | null = step === null || place === null ? null : { step, missed, line, done: props.done, place, phone };
   // The one that stood goes as the next comes: kept while it is taken away.
   const [seen, setSeen] = useState<{ readonly ticket: string | null; readonly going: (TicketNow & { readonly how: "punched" | "goes" }) | null }>({ ticket: ticketOf(now), going: null });
   if (seen.ticket !== ticketOf(now)) setSeen({ ticket: ticketOf(now), going: stood === null || ticketOf(stood) === ticketOf(now) ? null : stood.missed || !props.done.includes(stood.step) ? { ...stood, how: "goes" } : { ...stood, done: props.done, how: "punched" } });
@@ -319,14 +341,14 @@ export function LessonOn(props: LessonProps) {
   const notch = step === null ? undefined : NOTCH[step];
   return (
     <>
-      <style>{CSS}</style>
+      <style>{props.still ? CSS + STILL : CSS}</style>
       {(step === "foe" || step === "lay") && see.cards.length > 0 && <style>{ringed(see.cards.map((uid) => `[data-hand-card="${uid}"]`), 0, 8)}</style>}
       {step === "after" && <style>{`${NUMBER}{position:relative}${ringed([NUMBER], 4, 7)}`}</style>}
       {held === null && step === "foe" && see.foes.map((f) => <Pool key={f.uid} rect={f.rect} after={0} />)}
       {held === null && step === "lay" && see.free.map((c, i) => <Deck key={i} rect={c.deck} after={i * 170} />)}
       {notch !== undefined && <NotchLight notch={notch} lever={see.lever} />}
       {seen.going !== null && <LessonTicket key={`${ticketOf(seen.going)} going`} {...seen.going} leaves={seen.going.how} held={false} givesWay={false} onSkip={() => undefined} onAgain={() => undefined} onGone={() => setSeen((s) => ({ ...s, going: null }))} />}
-      {now !== null && <LessonTicket key={ticketOf(now)} {...now} leaves={null} held={held !== null} givesWay={over} onSkip={props.onSkip} onAgain={props.onAgain} onGone={() => undefined} />}
+      {now !== null && <LessonTicket key={ticketOf(now)} {...now} leaves={null} knocks={props.knocks} still={props.still} held={held !== null} givesWay={over} onSkip={props.onSkip} onAgain={props.onAgain} onGone={() => undefined} />}
     </>
   );
 }

@@ -417,7 +417,7 @@ describe("Holy Cow, coupled: when a hit would get past your Block, this carriage
     expect(told(f, edit(met.state, (es) => void (es.enc.player.block = 5), f.game))).toContain("saved");
   });
 
-  it("two of them meet a hit each, and the third lands; upgraded, one meets every hit until your next turn", () => {
+  it("two of them meet a hit each, and the third lands; one that saves for the `rest` of the turn meets every hit until your next turn", () => {
     const f = fight({ foes: [foe([[hit(9, 3)]])], cards: saves(), cars: ["steam_hammer", "steam_hammer"] });
     const s = ends(f).state;
     expect([carsOf(f, s), s.run.hp]).toEqual([{}, f.s.run.hp - 9]);
