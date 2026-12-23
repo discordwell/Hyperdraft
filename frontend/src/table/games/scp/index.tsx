@@ -3,6 +3,7 @@ import { Table } from './Board';
 import { Face } from './Face';
 import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
 import { Story } from './Story';
+import { Curtained } from './Suspects';
 import { TERMS, aboutCard, beat, cause, tell } from './words';
 import type { Scp } from './types';
 import './scp.css';
@@ -26,7 +27,7 @@ export default defineGame<Scp>({
     '--t-display': "'Adventor', 'ITC Avant Garde Gothic', 'Century Gothic', Futura, sans-serif", '--t-font': "'Lato', 'Avenir Next', 'Helvetica Neue', Arial, sans-serif",
   },
   Board: Table,
-  Face,
+  Face: (p) => (p.size === 'large' && p.card?.hidden && p.card.laid ? <Curtained id={p.id} /> : <Face {...p} />),
   Story,
   Picture: DoorPicture,
   DeckFace: DeckPicture,
@@ -50,5 +51,5 @@ export default defineGame<Scp>({
     return id && board.cards[id] ? <span data-look={id}><Face id={id} card={board.cards[id]} size="hand" /></span> : undefined;
   },
   emptyDeck: 'When a deck is empty, its thrown-away cards are shuffled into a new one.',
-  dies: (from, to) => /cells|office|table/.test(from) && (to === null || /graveyard/.test(to)),
+  dies: (from, to, card) => /cells|office|table/.test(from) && (to === null ? !card.hidden : /graveyard/.test(to)), // a hidden one that is nowhere was turned over, or went back to their hand
 });

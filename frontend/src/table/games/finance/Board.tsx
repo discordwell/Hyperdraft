@@ -100,11 +100,11 @@ function Till({ pumping }: { pumping: boolean }) {
   };
   return (
     <div className="fi-till" data-pouring={n ? into : undefined} data-poured={sent && (aim === 'place:pump' || aim === 'place:cash') ? '' : undefined} onClick={ask}>
-      <Place name="cash" exact className="fi-cash" label="Your Cash" title={TERMS.Cash}>
+      <Place name="cash" exact meant className="fi-cash" label="Your Cash" title={TERMS.Cash}>
         <Stat of="you.cash" floats={false} label="Your Cash" />
         <small data-now={pay ? '' : undefined}>{pay ? 'Pay back' : 'Cash'}{into === 'cash' && n > 0 && ` ${n}`}</small>
       </Place>
-      <Place name="pump" exact className="fi-pump" label="Borrow" title={TERMS.Debt} data-pumping={pumping && !n ? '' : undefined}>
+      <Place name="pump" exact meant className="fi-pump" label="Borrow" title={TERMS.Debt} data-pumping={pumping && !n ? '' : undefined}>
         <Fitted key={n} name="handle" className={n ? 'fi-handle fi-stroke' : 'fi-handle'} /><Fitted name="pump" />
         <small data-now={air ? '' : undefined}>Borrow{into === 'pump' && n > 0 && ` ${n}`}</small>
       </Place>
