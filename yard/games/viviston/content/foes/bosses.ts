@@ -64,7 +64,7 @@ export const cable = foe({
   act: 0, hull: 6, pull: 99, wreck: 4, parts: CARRIES.properDistance, n: { haul: 1 }, meek: true, bars: 1,
   text: "Each hand on it hauls in {haul} length a turn.",
   plan: (): readonly Act[] => [{ t: "none" }],
-  // A blow or a throw would do nothing at all, and cost the hand (player five, 2026-12-22): it is not to be had.
+  // A blow or a throw would do nothing at all, and cost the hand (2026-12-22): it is not to be had.
   on: { canHit: (_c, f, _n, g) => (g.id === f.id ? false : undefined), caught: () => false, squeezed: (_c, _f, n) => n.haul, hurts: (_c, _f, _n, x, by) => (by === "hands" ? x : 0) },
 });
 /** Whoever is sent out to keep us off. */
@@ -120,7 +120,7 @@ export const everythingInItsPlace = foe({
 /** One of ninety. */
 export const station = foe({
   act: 0, hull: 28, pull: 12, wreck: 6, parts: [], n: { hit: 13 }, meek: true,
-  // Player seven asked on the last day whether the shutters have to go too (2026-12-22).
+  // A player asked on the last day whether the shutters have to go too (2026-12-22).
   text: "Strikes when it's open. A hand on a shut one holds it shut. We don't have to break it.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });

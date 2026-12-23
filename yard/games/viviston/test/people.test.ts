@@ -59,7 +59,7 @@ describe("what everybody says", () => {
 const paid = (s: State) => { const r = resultOf(K, s); return { containers: r.containers, wrecks: r.wrecks.map((w) => w.foe) }; };
 
 describe("tam", () => {
-  // Player seven, 2026-12-22: the hands beside it let go first, the ship was free by then, and Hold Still kept nothing.
+  // 2026-12-22: the hands beside it let go first, the ship was free by then, and Hold Still kept nothing.
   it("Hold Still keeps what two hands had caught between them, whichever lets go first, as after a ship that tidies up", () => {
     const [f1, tidies] = [{ ...POST, pull: 14 }, { kind: "wipeYourFeet" }];
     for (const hand of [["palm:9", "holdStill:9"], ["holdStill:9", "palm:9"]]) {

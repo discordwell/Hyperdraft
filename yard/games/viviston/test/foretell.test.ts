@@ -115,7 +115,7 @@ test("a caught ship is said to come free next turn if and only if it does, and s
 });
 
 test("the Cable's card says how much of it comes in, and never that it does nothing", () => {
-  // Player five (2026-12-22) read "Does nothing." as the hauling that does nothing.
+  // A player (2026-12-22) read "Does nothing." as the hauling that does nothing.
   const at = (hands: number, hull: number): string => says(board({ hand: ["palm", "palm", "palm"], foes: ["properDistance", { kind: "cable", hull }], turn: 2, on: Object.fromEntries(Array.from({ length: hands }, (_, i) => [`a${i}`, "f2"])) }), "f2");
   expect(at(0, 6)).toBe("");
   expect(at(2, 6)).toBe("2 comes in this turn.");
@@ -123,7 +123,7 @@ test("the Cable's card says how much of it comes in, and never that it does noth
 });
 
 test("under a Reading Lamp a ship's shots are told at the rib they come to, and what is stopped of them once", () => {
-  // Player five (2026-12-22): "Shoots 10, at the second rib. 8 is stopped, 12 gets through."
+  // A player (2026-12-22): "Shoots 10, at the second rib. 8 is stopped, 12 gets through."
   const shot = (rib: number, n: number) => ({ t: "shot", rib, n }) as const;
   const s = board({ hand: ["readingLamp", "palm"], foes: [{ kind: "picket", hull: 90, acts: [shot(0, 10), shot(1, 10), shot(4, 7)] }], wounds: { 3: 9 }, on: { a0: "w3" }, turn: 2, blood: 60 });
   const text = foretell(s as unknown as Fight, "f1", ends(s), { adds: () => [], caught: () => false, goesOn: () => false, act: (_, a) => `[${a.n} at ${a.rib}]`, who: (kind) => kind, grip: () => null });
