@@ -17,6 +17,8 @@ export type Stands = {
   /** What it has of ours: where its middle is, if not where such a thing hangs, how it is turned, and how large it is drawn. */ readonly load?: { readonly at: P | null; readonly turn: number; readonly size: number; draw(g: G): void } | null;
   /** The blades of its comb stand apart: how far the middle of the upper and of the lower half of them is from where it lay, and how far each half is drawn back, in dots. */ readonly forks?: { readonly aside: P; readonly back: P } | null;
   /** Its loop is out on its cable: there its middle is. And whether a hand of hers hangs in it: how plainly that is seen, how large, and how it is turned so that it hangs down. */ readonly noose?: { readonly at: P | null; readonly hand: number; readonly size: number; readonly turn: number } | null;
+  /** A spar of its bow is out: where its point goes, how far on the way it is, how far it points there, which root it has, and how thick it is against how it is painted. */ readonly spear?: { readonly to: P; readonly out: number; readonly aims: number; readonly root: 0 | 1; readonly thick: number } | null;
+  /** Where along it, in dots from its bow, what it rubs is. */ readonly rubs?: number | null;
   /** How many small ships have flown from its perches. */ readonly gone?: number;
   /** It is about to go off: how white it is, 0 to 1. */ readonly white?: number;
   /** How far the dark has it, 0 to 1, from its stern to its bow. */ readonly dark?: number; /** And how much of it lies over all of the hull. */ readonly dusk?: number;
@@ -39,7 +41,13 @@ function blade(g: G, im: HTMLImageElement, { hinge: [x, y], shuts }: Shears, ope
 /** The blade that lies before what the two of them cut. */
 export const paintFront = (g: G, art: Art, made: Shears, open: number): void => { blade(g, art(made.rest), made, open, 1); };
 
-function whole(g: G, art: Art, { made, tanks, mid, hangs }: Ship, { open, runs, out, white = 0, grown, load, gone = 0, forks, noose, late = 0, into = null }: Stands): void {
+/** A spar that is out: stiff, and fast in the hull by its root. It swings down from where it is painted until it points where it goes, and shoots out as far as that is. Its point is never drawn out, only the rest of it. */
+function shoots(g: G, im: HTMLImageElement, high: number, bow: P, [rx, ry]: P, { to: [tx, ty], out, aims, thick }: NonNullable<Stands['spear']>): void {
+  const POINT = 190, rest = Math.atan2(bow[1] - ry, bow[0] - rx), way = rest + (Math.atan2(ty - ry, tx - rx) - rest) * aims, far = Math.hypot(tx - rx, ty - ry), own = im.width, long = own + (far - own) * out, h = im.height * thick;
+  g.save(); g.translate(rx, ry); g.rotate(way - Math.PI); g.drawImage(im, 0, 0, POINT, im.height, -long, -high * thick, POINT + 1, h); g.drawImage(im, POINT, 0, own - POINT, im.height, POINT - long, -high * thick, long - POINT, h); g.restore();
+}
+
+function whole(g: G, art: Art, { made, tanks, mid, bow, hangs }: Ship, { open, runs, out, white = 0, grown, load, gone = 0, forks, noose, late = 0, into = null, spear, rubs = null }: Stands): void {
   const part = (name: string, x = 0, y = 0): void => g.drawImage(art(name), x, y);
   const loaded = ([x, y]: P): void => { if (load == null) return; g.save(); g.translate(x, y); g.rotate(load.turn); g.scale(load.size, load.size); load.draw(g); g.restore(); };
   // A net and a hold have it behind them; a hook goes over it.
@@ -127,6 +135,21 @@ function whole(g: G, art: Art, { made, tanks, mid, hangs }: Ship, { open, runs, 
       });
       return;
     }
+    case 'rasp': {
+      const rest = art(made.rest), up = art(made.strikes), was = g.globalAlpha, WIDE = 20, half = made.wide / 2, from = rubs === null || open < 0.01 ? rest.width : Math.max(0, Math.floor((rubs - half) / WIDE) * WIDE), to = rubs === null ? 0 : Math.min(rest.width, Math.ceil((rubs + half) / WIDE) * WIDE);
+      const piece = (im: HTMLImageElement, x: number, end: number): void => { if (end > x) g.drawImage(im, x, 0, end - x, im.height, x, 0, end - x, im.height); }; if (rubs === null || from >= to) { part(made.rest); return; }
+      piece(rest, 0, from + 0.8); piece(rest, to, rest.width);
+      for (let x = from; x < to; x += WIDE) {
+        const end = Math.min(x + WIDE + 0.8, rest.width), far = clamp(1 - Math.abs(x + WIDE / 2 - rubs) / half), on = clamp(open * far * far * (3 - 2 * far) * 1.5);
+        if (on < 1) piece(rest, x, end); if (on > 0) { g.globalAlpha = was * on; piece(up, x, end); g.globalAlpha = was; }
+      }
+      return;
+    }
+    case 'reel': { part(made.rest); if (open > 0.01) { const was = g.globalAlpha; g.globalAlpha = was * clamp(open); part(made.strikes, ...made.at); g.globalAlpha = was; } return; }
+    case 'spears': {
+      const was = g.globalAlpha, on = clamp(open); if (on < 1) part(made.rest); if (spear != null) shoots(g, art(made.spar), made.high, bow, made.roots[spear.root], spear);
+      if (on > 0) { g.globalAlpha = was * on; part(made.strikes); g.globalAlpha = was; } return;
+    }
     case 'shears': {
       if (Math.abs(open) < 0.01) { part(made.rest); return; } const im = art(made.rest), [x, y] = made.hinge; blade(g, im, made, open, -1); blade(g, im, made, open, 1);
       g.save(); g.beginPath(); g.rect(x, -im.height, 2 * im.width, 3 * im.height); g.moveTo(x + made.round, y); g.arc(x, y, made.round, 0, 7); g.clip(); part(made.rest); g.restore();
@@ -150,11 +173,12 @@ function whole(g: G, art: Art, { made, tanks, mid, hangs }: Ship, { open, runs, 
 let shade: HTMLCanvasElement | null = null, /** What lies on it: one that only hangs there is not laid down again for every picture. */ laid = '';
 /** The dark on a hull: by itself first, so that nothing beside it is darkened too. */
 function darkened(g: G, art: Art, s: Ship, how: Stands, dark: number): void {
-  const w = Math.ceil(s.w * 1.02), h = Math.ceil(s.mid[1] * 2 + 8); shade ??= document.createElement('canvas'); if (shade.width !== w || shade.height !== h) { shade.width = w; shade.height = h; laid = ''; } const o = shade.getContext('2d')!, asks = how.open > 0.01 || how.buckled > 0.01 || how.out != null || how.load != null || (how.runs?.fast ?? 0) > 0.02 || (how.white ?? 0) > 0.01 ? '' : `${s.w} ${dark.toFixed(3)} ${(how.dusk ?? 0).toFixed(3)}`; if (asks !== '' && asks === laid) { g.drawImage(shade, 0, 0); return; } laid = asks;
-  o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, w, h); whole(o, art, s, how); o.globalCompositeOperation = 'source-atop';
+  // What it carries before its bow and beside its hull is darkened with it.
+  const [left, up] = s.great === undefined ? [Math.max(0, Math.ceil(-s.bow[0])) + 40, 160] : [0, 0], w = left + Math.ceil(s.w * 1.02), h = Math.ceil(s.mid[1] * 2 + 8) + 2 * up; shade ??= document.createElement('canvas'); if (shade.width !== w || shade.height !== h) { shade.width = w; shade.height = h; laid = ''; } const o = shade.getContext('2d')!, asks = how.open > 0.01 || how.buckled > 0.01 || how.out != null || how.load != null || (how.runs?.fast ?? 0) > 0.02 || (how.white ?? 0) > 0.01 ? '' : `${s.w} ${s.bow.join()} ${dark.toFixed(3)} ${(how.dusk ?? 0).toFixed(3)}`; if (asks !== '' && asks === laid) { g.drawImage(shade, -left, -up); return; } laid = asks;
+  o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, w, h); o.save(); o.translate(left, up); whole(o, art, s, how); o.restore(); o.globalCompositeOperation = 'source-atop';
   // As much of it as is seen is seen from the bow on; the rest is a black shape with the least of an edge.
   const from = (1 - dark) * 1.55 * w - 0.55 * w, d = o.createLinearGradient(from, 0, from + 0.55 * w, 0.16 * w); d.addColorStop(0, `rgba(6,1,9,${how.dusk ?? 0})`); d.addColorStop(1, 'rgba(6,1,9,.93)'); o.fillStyle = d; o.fillRect(0, 0, w, h);
-  g.drawImage(shade, 0, 0);
+  g.drawImage(shade, -left, -up);
 }
 
 export function paintShip(g: G, art: Art, s: Ship, how: Stands): void {

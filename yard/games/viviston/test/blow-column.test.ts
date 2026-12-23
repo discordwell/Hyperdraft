@@ -1,9 +1,9 @@
-// Two blows on one place stood side by side, and their marks covered those on her hatches (2026-12-23).
+// Two blows on one place stood side by side, and their marks covered those on her bays (2026-12-23).
 import { expect, it } from "vitest";
 import { type Blow, columnsOf, DOWN, EDGE, UP } from "../client/fight/blow-column.ts";
 
 const wide = (text: string): number => 0.56 * text.length, blow = (rib: number, text: string): Blow => ({ rib, text, low: 0 });
-it.each([["1728x934", 0.645, 28.5, 16], ["1280x692", 0.49, 21, 14]] as const)("in a window of %s the numbers that land on one place stand under one another, between two hatches and all of one size", (_, k, most, least) => {
+it.each([["1728x934", 0.645, 28.5, 16], ["1280x692", 0.49, 21, 14]] as const)("in a window of %s the numbers that land on one place stand under one another, between two bays and all of one size", (_, k, most, least) => {
   const free = (rib: number): { x: number; y: number; wide: number; high: number } => ({ x: 300 + 135 * rib, y: 400, wide: 45 * k, high: 92 * k });
   for (const there of [["6"], ["10", "6"], ["12", "10", "21"]]) {
     const all = [...there.map((text) => blow(2, text)), blow(0, "7")], at = columnsOf(all, free, wide, most, least).map((q) => q!), room = free(2);

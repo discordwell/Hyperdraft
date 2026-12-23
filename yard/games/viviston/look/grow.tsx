@@ -98,14 +98,14 @@ export const LETTERS: Readonly<Record<'desk' | 'phone', readonly [least: number,
 export const Asking = ({ title, under, line = false }: { readonly title: string; readonly under?: ReactNode; readonly line?: boolean }) => <header className="lk-asking" {...(line ? { 'data-line': '' } : {})}><h1>{title}</h1>{under !== undefined && under !== '' && <p>{under}</p>}</header>;
 export const ASKS = {
   grow: { title: 'A new hand.', under: 'Take one.' }, take: { title: 'Take one.' }, further: 'One hand grows stronger.', home: 'One of our parts goes home.',
-  room: (name: string | null): { readonly title: string; readonly under: string } => ({ title: name === null ? 'We hold more than she has racks for.' : `No rack is free for ${name}.`, under: 'Cut one of these loose.' }),
+  room: (name: string | null): { readonly title: string; readonly under: string } => ({ title: name === null ? 'We hold more than she has cubicles for.' : `No cubicle is free for ${name}.`, under: 'Cut one of these loose.' }),
 } as const;
 /** How high that line is on a phone. */
 export const LINE = 15;
 /** So much air is between the bar and the longest words. */
 const UNDER_BAR = 24;
 /** What a rack says that will be taken: there alone it stands, and nowhere over the page (asked for so, 2026-12-23). */
-const TAKES = (left: number): string => `This rack, for good. ${left === 1 ? 'One stays' : `${left === 0 ? 'None' : left} ${left === 0 ? 'stays' : 'stay'}`} free.`;
+const TAKES = (left: number): string => `This cubicle, for good. ${left === 1 ? 'One stays' : `${left === 0 ? 'None' : left} ${left === 0 ? 'stays' : 'stay'}`} free.`;
 
 /** True so many ms after `on`. */
 export function useLater(on: boolean, ms: number): boolean {
