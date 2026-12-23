@@ -211,7 +211,7 @@ describe("the terms delve draws", () => {
   // word is a term wherever the card's words stand.
   it("marks each family word a card says, in every card's words and on every page that draws them", () => {
     const FAMILY: readonly (readonly [said: RegExp, term: string])[] = [
-      [/^Edge\./, "edge"], [/\bStays\./, "stays-on-its-block"], [/\bFrees its block\./, "beside-the-course"], [/\bOnce a fight\./, "used-up"], [/\bCairn\./, "cairn"],
+      [/^Tool\./, "edge"], [/\bStays\./, "stays-on-its-block"], [/\bFrees its block\./, "beside-the-course"], [/\bOnce a fight\./, "used-up"], [/\bCairn\./, "cairn"],
       [/\bLight\./, "light"], [/\bLies flat\./, "lies-flat"], [/\bDigs \d+/, "dig"], [/\bNoise \d+/, "noise"], [/\bWidth \d+\.$/, "width"], [/^Wall \d+/, "wall"],
       [/\bShake \d+ ore loose/, "ore-shaken-loose"], [/\bbeyond the seam\b/, "beyond-the-seam"], [/\bJoins a hit\b/, "joins-a-hit"], [/\bThrow down\b/, "thrown-down"],
     ];

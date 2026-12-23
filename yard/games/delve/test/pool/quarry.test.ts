@@ -263,8 +263,8 @@ describe("P-quarry: the quarry cards' words, from their effects (L52)", () => {
   it("each says its numbers at its tier and its one rule, the status by its name in the game's table", () => {
     expect(text("wedge")).toBe(`The front foe gains ${M()} Cracks. Each hit of the next card gives its foe ${M()} more.`);
     expect(text("wedge", BLUESILVER)).toBe(`The front foe gains ${M(BLUESILVER)} Cracks. Each hit of the next card gives its foe ${M(BLUESILVER)} more.`);
-    expect(text("bar")).toBe("Stays. The front foe gains 2 Cracks. Edges to its right hit for +1 per Cracks.");
-    expect(text("bar", BLUESILVER)).toBe("Stays. The front foe gains 3 Cracks. Edges to its right hit for +2 per Cracks. The next card gains a tier.");
+    expect(text("bar")).toBe("Stays. The front foe gains 2 Cracks. Tools to its right hit for +1 per Cracks.");
+    expect(text("bar", BLUESILVER)).toBe("Stays. The front foe gains 3 Cracks. Tools to its right hit for +2 per Cracks. The next card gains a level.");
     expect(text("featherplug")).toBe(`Every foe gains ${M()} Cracks, then its Cracks double. Noise 3.`);
     expect(text("brittle")).toContain(`Each hit by a card to its right gives a foe with Cracks ${2 * M()} more`);
     // A6 r1 (2026-12-21; LN749): the front foe's Cracks first.
@@ -273,11 +273,11 @@ describe("P-quarry: the quarry cards' words, from their effects (L52)", () => {
     expect(text("runcrack")).toBe("The front foe gains 2 Cracks, then every other foe gains as many as it holds.");
     expect(text("faultline")).toContain("A fallen foe's Cracks go to the next front foe.");
     // A4 r2 (LN452): the starters of Cracks.
-    expect(text("scoring")).toBe(`Edge. Hit the front foe for ${M()}. The next card's first hit gives as many Cracks as it deals.`);
-    expect(text("drillline")).toBe("Every foe gains 2 Cracks per edge you lay this Work.");
+    expect(text("scoring")).toBe(`Tool. Hit the front foe for ${M()}. The next card's first hit gives as many Cracks as it deals.`);
+    expect(text("drillline")).toBe("Every foe gains 2 Cracks per tool you lay this Work.");
     expect(text("freezethaw")).toBe(`Stays. Every foe gains ${M()} Cracks.`);
     // A4 r3 (LN465): the common that hits and cracks.
-    expect(text("spalling")).toBe(`Edge. The front foe gains ${M()} Cracks. Hit it for as many as it holds.`);
+    expect(text("spalling")).toBe(`Tool. The front foe gains ${M()} Cracks. Hit it for as many as it holds.`);
   });
 });
 

@@ -63,14 +63,14 @@ describe("F2: a digger with no room before the face is not called too low a tier
     const s0 = fightOf("pack", ["mattock", "wall", ...BRACES]);
     const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "wall")[0]!, 2, { health: 8 }));
     const line = seamLine(s);
-    expect(line).not.toMatch(/high enough tier/);
+    expect(line).not.toMatch(/high enough level/);
     expect(line).toMatch(/Mattock/);
   });
 
   it("F2: a Mattock with no room and a wood Pick too low a tier are each said for what they lack", () => {
     const s0 = fightOf("pack", ["mattock", ["pick", 0], "wall", "brace", "brace", "brace"]);
     const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "wall")[0]!, 2, { health: 8 }));
-    expect(seamLine(s)).toContain("Mattock needs blocks 3 and 4 free to reach the face; no other digging card in your hand is a high enough tier for bluesilver.");
+    expect(seamLine(s)).toContain("Mattock needs blocks 3 and 4 free to reach the face; no other digging card in your hand is a high enough level for bluesilver.");
   });
 });
 
@@ -141,12 +141,12 @@ describe("F5: the tiers line holds for the cards in the hand", () => {
   });
 
   it("F5: with Temper in the hand, the screen does not say that a card's numbers grow with its tier", () => {
-    expect(screen(fightOf("noon", ["temper", ...BRACES]))).not.toMatch(/A card's numbers grow with its tier\./);
+    expect(screen(fightOf("noon", ["temper", ...BRACES]))).not.toMatch(/A card's numbers grow with its level\./);
   });
 
   it("F5: the tiers line names the cards in the hand whose numbers stay the same, and only those", () => {
-    expect(screen(fightOf("noon", ["temper", ...BRACES]))).toContain("A card's numbers grow with its tier, but Temper's do not.");
-    expect(screen(fightOf("noon", ["pick", ...BRACES]))).toContain("A card's numbers grow with its tier.");
+    expect(screen(fightOf("noon", ["temper", ...BRACES]))).toContain("A card's numbers grow with its level, but Temper's do not.");
+    expect(screen(fightOf("noon", ["pick", ...BRACES]))).toContain("A card's numbers grow with its level.");
   });
 });
 

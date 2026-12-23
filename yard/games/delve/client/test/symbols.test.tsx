@@ -134,7 +134,7 @@ describe("a card's symbol is what it does (ADDENDUM 10 item 3)", () => {
   // 2026-12-23, off a film: a card's tier is the notches of its frame, one each, in the tier's own metal.
   it("its frame has a notch for each tier it fires at, none for wood, and a number past five", () => {
     const of = (tier: number): string => renderToStaticMarkup(createElement(Fragment, null, skins.skins[0]!.card!.pinned!(pinnedOf(tier, 150), 157)));
-    for (const tier of [1, 2, 3, 4, 5]) expect([of(tier).split("<path").length - 2, of(tier).includes("<text")], `tier ${tier}`).toEqual([tier, false]);
+    for (const tier of [1, 2, 3, 4, 5]) expect([of(tier).split("<path").length - 2, of(tier).includes("<text")], `level ${tier}`).toEqual([tier, false]);
     expect(of(2)).toContain("var(--game-metal-bluesilver)");
     expect(of(0)).not.toContain("<svg");
     expect(of(7)).toContain(">7</text>");

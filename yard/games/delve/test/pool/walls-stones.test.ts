@@ -161,7 +161,7 @@ describe("the faces at stone", () => {
 
   it("Dovetail Gauge says a wall is a Cairn on the wall's own face", () => {
     expect(pack.content.relics[keepsakeId("dovetail") as never]!.says).toBe("Your walls are built with half again the health. Each counts as a Cairn too.");
-    expect(words("wall", 1, ["dovetail"])).toBe("Wall 15, +5 each fire. Cairn.");
+    expect(words("wall", 1, ["dovetail"])).toBe("Wall 15, +5 each time. Cairn.");
     expect(words("throughstone", 1, ["dovetail"])).toBe(words("throughstone").replace("Wall 10", "Wall 15"));
   });
 });

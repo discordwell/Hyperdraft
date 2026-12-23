@@ -61,7 +61,7 @@ const KIND = `(?:${Object.values(game.content.enemies)
 /** Every foe a line names, less a kind said with "a" (a foe still to come, as the noise tells it). */
 const MENTION = new RegExp(`(?<!\\b(?:[Aa]n?) )\\b${KIND}`, "g");
 /** The lines about a foe that say what comes of a thing of hers: the first name none, the others name it after the thing. */
-const OF_HERS = [/^The stone on .+ breaks\.$/, /^.+ is spent on the stone and does not fire\.$/, /^.+ is yours again, lit\.$/];
+const OF_HERS = [/^The stone on .+ breaks\.$/, /^.+ is spent on the stone and does not activate\.$/, /^.+ is yours again, lit\.$/];
 const HERS_FIRST = [
   new RegExp(`^.+ takes \\d+ from (${KIND}) and no more\\. The coil ends there\\.$`),
   new RegExp(`^.+ sticks in (${KIND})\\.$`),

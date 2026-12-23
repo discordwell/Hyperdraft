@@ -40,7 +40,7 @@ export const hound: Foe = {
   more: [
     "The first to stand has block 3, the next block 4, the next block 5. One the noise brings bites from your next Work, and takes the first block from 2 to 6 that no Hound has.",
     "In the foes' turn it runs one block nearer to you, and from block 1 back to the last. No two are over one block: the second takes the next one nearer. If it loses its move it stays.",
-    "It bites just before that block fires, with a card on it or none. Your Guard so far meets the bite, then the walls standing on its block or left of it.",
+    "It bites just before that block activates, with a card on it or none. Your Guard so far meets the bite, then the walls standing on its block or left of it.",
     `In the Old Country, on the turn a King's Miner digs under a wall of yours, a Hound of the fight's own that stands with him goes in there too. It bites as the Work comes to that block, for ${FROM_UNDER} more, and that wall does not meet the bite. One the noise brings keeps to its own block.`,
     "The bite is its move for the turn. Felled or stilled before the Work comes to its block, it does not bite.",
     `Of two who open a fight together the second opens on ${GROWLS}, and bites from the next turn on.`,

@@ -148,11 +148,11 @@ describe("the damage preview is the fight (LN446, LN457)", () => {
     const cases: { readonly name: string; readonly row: readonly KindKey[]; readonly tier: number; readonly relics: readonly string[] }[] = [];
     for (const tier of [1, 3])
       for (const relics of [[], [keepsakeId("stamp")], [keepsakeId("bellows")], [keepsakeId("stamp"), keepsakeId("bellows")]]) {
-        cases.push({ name: "Draw the Edge, Pick", row: ["drawedge", "pick"], tier, relics });
-        cases.push({ name: "Keld's Mark, Draw the Edge, Pick", row: ["mark", "drawedge", "pick"], tier, relics });
+        cases.push({ name: "Sharpen, Pick", row: ["drawedge", "pick"], tier, relics });
+        cases.push({ name: "Keld's Mark, Sharpen, Pick", row: ["mark", "drawedge", "pick"], tier, relics });
         cases.push({ name: "Keld's Mark, Temper, Pick", row: ["mark", "temper", "pick"], tier, relics });
         cases.push({ name: "Temper, Pick, Pick", row: ["temper", "pick", "pick"], tier, relics });
-        cases.push({ name: "Pick, Edge on Edge, Pick", row: ["pick", "edgeonedge", "pick"], tier, relics });
+        cases.push({ name: "Pick, Tool on Tool, Pick", row: ["pick", "edgeonedge", "pick"], tier, relics });
       }
     const first = Object.values(game.content.cases).find((c) => c.act === 1)!;
     let again = 0;

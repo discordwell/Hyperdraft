@@ -169,7 +169,7 @@ const BURST_ORE: ModuleExample = {
 // other walls standing and 6 times with three, and one laid to the right of a wall has it hit the front foe for as much.
 const FOLD_STRIKE: ModuleExample = {
   id: "fold-strike",
-  title: "Under Raise the Fold a card laid to the left of a wall mends it, one laid to its right has it hit the front foe for as much, and one between two walls does both",
+  title: "Under Raise the Fold a card laid to the left of a wall heals it, one laid to its right has it hit the front foe for as much, and one between two walls does both",
   teaches: [],
   setup: {
     ...STILL,
@@ -234,7 +234,7 @@ const FOLD_TWO: ModuleExample = {
 // marks an edge. 2026-12-23 (`temperGrows`): it lifts each a tier, and 6 for each edge there once more for each Work it has stood.
 const TEMPER_ROW: ModuleExample = {
   id: "temper-row",
-  title: "Temper on its block lifts every edge to its right by the edges there, a stone Pick and one laid on the face to dig among them, and more each Work it stands",
+  title: "Temper on its block lifts every tool to its right by the tools there, a stone Pick and one laid on the last block to dig among them, and more each Work it stands",
   teaches: [],
   setup: {
     ...STILL,
@@ -268,7 +268,7 @@ const TEMPER_ROW: ModuleExample = {
 // laid too. 2026-12-23: a tier each, however many are there. The edge to its left fires at its own tier.
 const TEMPER_SET: ModuleExample = {
   id: "temper-set",
-  title: "In the Work it is laid, Temper lifts each edge to its right a tier, however many are there, and not the one to its left",
+  title: "In the Work it is laid, Temper lifts each tool to its right a level, however many are there, and not the one to its left",
   teaches: [],
   setup: {
     ...STILL,
@@ -297,7 +297,7 @@ const TEMPER_SET: ModuleExample = {
 // added to the right lifts the edge before it. The Work fires them there.
 const TEMPER_FORECAST: ModuleExample = {
   id: "temper-forecast",
-  title: "Before Work, the forecast shows each edge at the tier it will fire, Temper's lift in it",
+  title: "Before Work, the forecast shows each tool at the level it will activate, Temper's lift in it",
   teaches: [],
   setup: {
     ...STILL,

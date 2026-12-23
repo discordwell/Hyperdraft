@@ -34,6 +34,7 @@ import { noiseOre } from "../noise/index.ts";
 import { NOISE_TUNING } from "../noise/tuning.ts";
 import { sizeAt } from "./tiers.ts";
 import { courseTuning } from "./tuning.ts";
+import { levels, sizes } from "./who.ts";
 
 // ---- the numbers ----------------------------------------------------------------------------------------------------
 
@@ -645,8 +646,6 @@ const SMALL = ["no", "one", "two", "three", "four", "five", "six"];
 const said = (n: number): string => SMALL[n] ?? String(n);
 /** "once", "twice" or "3 times". */
 const times = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
-/** "a tier" or "2 tiers". */
-const tiers = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
 /** A fraction of halves or quarters as a person says it: 3 halves is "half again". */
 const halves = (n: number): string => (n === 3 ? "half again" : n === 4 ? "twice" : `${n} halves`);
 
@@ -655,59 +654,59 @@ const halves = (n: number): string => (n === 3 ? "half again" : n === 4 ? "twice
  * gives them as each RelicDef's `says`; test/pool/keepsakes.test.ts plays each and reads them.
  */
 export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
-  crock: `After each fight you win, mend ${KEEP.crock.mend} health.`,
+  crock: `After each fight you win, heal ${KEEP.crock.mend}.`,
   vest: `Start each fight with ${KEEP.vest.guard} Guard.`,
   // 2026-12-19 (LN466, LN476): a foe that comes in after the fight opened gains it too (content/keepsakes/core.ts
   // `everyFoe`), so the words say "as it comes into a fight", the game's words for an arrival.
-  wedgebag: `Every foe gains Cracks ${KEEP.wedgebag.cracks} as it comes into a fight.`,
-  gloves: `Start each fight with Rise ${KEEP.gloves.rise}.`,
-  coldchisel: `Every foe is Undermined ${KEEP.coldchisel.undermined} as it comes into a fight.`,
-  glowglass: `Every foe is Blinded ${KEEP.glowglass.blinded} as it comes into a fight.`,
+  wedgebag: `Every foe comes into a fight with ${KEEP.wedgebag.cracks} Cracks.`,
+  gloves: `Start each fight with ${KEEP.gloves.rise} Rise: your hits do ${KEEP.gloves.rise} more.`,
+  coldchisel: `Every foe comes into a fight with ${KEEP.coldchisel.undermined} Undermined.`,
+  glowglass: `Every foe comes into a fight with ${KEEP.glowglass.blinded} Blinded.`,
   saddle: `Each card reward shows ${said(KEEP.saddle.cards)} card more.`,
-  tooth: `Gain Rise ${KEEP.tooth.rise} each time a foe falls on your turn.`,
+  tooth: `Gain ${KEEP.tooth.rise} Rise each time a foe falls on your turn.`,
   coin: `Each fight you win pays ${KEEP.coin.gold} gold more.`,
   hobnails: `Draw ${said(KEEP.hobnails.cards)} card more on each fight's first turn.`,
-  colours: `Foes come in with ${KEEP.colours.cracks} Cracks. One that gains Cracks or Blinded while holding both gains ${KEEP.colours.undermined} Undermined.`,
+  colours: `Every foe comes in with ${KEEP.colours.cracks} Cracks. One with both Cracks and Blinded that gains more of either gains ${KEEP.colours.undermined} Undermined.`,
   // 2026-12-22: it was the meadow's alone, then every place's but the Old Country's; it works wherever a foe stands in the dark.
-  hardhat: `Foes' hits deal ${KEEP.hardhat.every} less. From the dark they deal ${KEEP.hardhat.less} less and meet your Guard.`,
-  saltpouch: `After each Work, the first ${KEEP.saltpouch.cards === 1 ? "card left in your hand stays" : `${said(KEEP.saltpouch.cards)} cards left in your hand stay`} there for next turn.`,
+  hardhat: `Foes' hits do ${KEEP.hardhat.every} less. From the dark they do ${KEEP.hardhat.less} less, and your Guard stops them.`,
+  saltpouch: `Each turn, the first ${KEEP.saltpouch.cards === 1 ? "card left in your hand stays" : `${said(KEEP.saltpouch.cards)} cards left in your hand stay`} there for next turn.`,
   // A3 r2 (the true-text C5): its loose ore rings as Struck Lode's does.
-  strap: `Each dig on the face also shakes ${KEEP.strap.loose} ore loose, which makes 1 noise.`,
-  oresack: `Each fight you win pays ${KEEP.oresack.ore} ore more, or ${KEEP.oresack.quiet} if nothing arrived.`,
-  file: `Forging an edge costs ${KEEP.file.less} ore less.`,
+  strap: `Each dig on the last block also shakes ${KEEP.strap.loose} ore loose, for 1 noise.`,
+  oresack: `Each fight you win pays ${KEEP.oresack.ore} ore more, or ${KEEP.oresack.quiet} if no foe joined it.`,
+  file: `Raising a tool at the forge costs ${KEEP.file.less} ore less.`,
   // 2026-12-22: only Act 1's foes snap, so it is the hits no wall meets, which every act has.
-  apron: `Snaps and hits that reach past your walls deal ${KEEP.apron.less} less.`,
-  pocketmirror: `On each fight's first turn, foes' hits deal ${KEEP.pocketmirror.less} less and every foe's move shows.`,
-  plumb: `The card on block 1 fires ${tiers(KEEP.plumb.tiers)} higher.`,
-  mossy: "Each fight's first dig is silent. A Cairn on the last block digs the face each Work, as a Pick.",
-  mallet: `Each fight starts with a Cairn on block 1. While it stands, it rings ${times(KEEP.mallet.rings)} at every Work.`,
+  apron: `Snaps and hits that reach past your walls do ${KEEP.apron.less} less.`,
+  pocketmirror: `On each fight's first turn, foes' hits do ${KEEP.pocketmirror.less} less and you see every foe's move.`,
+  plumb: `The card on block 1 gains ${levels(KEEP.plumb.tiers)}.`,
+  mossy: "Each fight's first dig is silent. A Cairn on the last block digs each turn, as a Pick does.",
+  mallet: `Each fight starts with a Cairn on block 1. While it stands, it makes ${KEEP.mallet.rings} noise each turn.`,
   crook: "Each fight starts with a Drystone Wall on the first free block.",
-  everlit: `Each fight starts with a Lampstone beside the course. It rings ${times(KEEP.everlit.rings)} at every Work.`,
-  splitting: `Foes come in with ${KEEP.splitting.cracks} Cracks. As your turn starts, each loses its Cracks in health. Laying Cracks rings ${times(KEEP.splitting.rings)}.`,
-  echostone: `All cards gain ${tiers(KEEP.echostone.tiers)} each time the dark hears you this fight. Each Work heard wakes one thing more.`,
-  stamp: `Your Picks fire ${tiers(KEEP.stamp.tiers)} higher and no longer dig.`,
+  everlit: `Each fight starts with a Lampstone beside the course. It makes ${KEEP.everlit.rings} noise each turn.`,
+  splitting: `Every foe comes in with ${KEEP.splitting.cracks} Cracks. Cracks hurt as your turn starts too. Giving Cracks makes ${KEEP.splitting.rings} noise.`,
+  echostone: `All cards gain ${levels(KEEP.echostone.tiers)} each time the dark hears you this fight. Each turn it hears you, one thing more wakes.`,
+  stamp: `Your Picks gain ${levels(KEEP.stamp.tiers)} and no longer dig.`,
   // 2026-12-22 (the cards round): it had Set the Foot count as two Cairns.
-  dovetail: `Your walls are built with ${halves(KEEP.dovetail.healthHalves)} the health. Each counts as a Cairn too.`,
-  box: `Every card fires ${tiers(KEEP.box.tiers)} higher for each different status on the front foe.`,
-  masongloves: `Your hits deal ${KEEP.masongloves.hits} more. For each Cairn standing, ${KEEP.masongloves.rise} more again.`,
+  dovetail: `Your walls have ${halves(KEEP.dovetail.healthHalves)} the health. Each is also a Cairn.`,
+  box: `Every card gains ${levels(KEEP.box.tiers)} for each different status on the front foe.`,
+  masongloves: `Your hits do ${KEEP.masongloves.hits} more, and ${KEEP.masongloves.rise} more again per Cairn.`,
   oldapron: `The forge can raise a card past the metal of the ore you pay, at ${halves(2 * KEEP.oldapron.times)} the price.`,
   heavypack: `Draw ${said(KEEP.heavypack.cards)} cards more each turn. After each fight you win, ${KEEP.heavypack.rubble === 1 ? "a Rubble joins" : `${said(KEEP.heavypack.rubble)} Rubbles join`} your deck.`,
-  masonplumb: `Cards beside a wall fire ${tiers(KEEP.masonplumb.tiers)} higher. Raise the Fold counts from ${said(KEEP.masonplumb.from)} other wall and rings ${times(KEEP.masonplumb.rings)} more.`,
-  bottomless: `Every seam holds ${halves(2 * KEEP.bottomless.times)} its ore. Every fight opens ${said(NOISE_TUNING.sackLevels)} noise level higher.`,
-  bargain: `Every card fires ${tiers(KEEP.bargain.tiers)} higher. Every arrival comes ${said(NOISE_TUNING.bargainLevels)} levels higher.`,
+  masonplumb: `Cards beside a wall gain ${levels(KEEP.masonplumb.tiers)}. Raise the Fold grows one wall sooner and makes ${KEEP.masonplumb.rings} noise more.`,
+  bottomless: `Every seam holds ${halves(2 * KEEP.bottomless.times)} its ore. What your noise wakes comes ${sizes(NOISE_TUNING.sackLevels)} bigger.`,
+  bargain: `Every card gains ${levels(KEEP.bargain.tiers)}. What your noise wakes comes ${sizes(NOISE_TUNING.bargainLevels)} bigger.`,
   // A4 r2 (2026-12-18, LN444): its light is one of the lights lit (ops/counts.ts `lightsLit`), so its words say so.
-  sunstone: `Each fight starts with a light that stays lit. Every foe gains Rise ${KEEP.sunstone.rise} as it comes in.`,
-  annex: `The course is ${said(KEEP.annex.blocks)} blocks longer in every fight. A Work that builds something new rings ${times(KEEP.annex.rings)}.`,
-  bellows: `The first edge of each Work fires ${times(KEEP.bellows.fires)} more. So does each edge a Temper lifts, and it rings.`,
-  doublehook: `Block 1 fires ${times(KEEP.doublehook.fires)} more. Every Work rings ${times(KEEP.doublehook.rings)}.`,
+  sunstone: `Each fight starts with a light that stays lit. Every foe comes in with ${KEEP.sunstone.rise} Rise.`,
+  annex: `The course is ${said(KEEP.annex.blocks)} blocks longer in every fight. A turn that builds something new makes ${KEEP.annex.rings} noise.`,
+  bellows: `The first tool each turn activates ${times(KEEP.bellows.fires)} more. So does each tool a Temper lifts, for 1 noise.`,
+  doublehook: `Block 1 activates ${times(KEEP.doublehook.fires)} more. Each turn makes ${KEEP.doublehook.rings} noise.`,
   // A3 r2 (the true-text K4): "half again" needs its "as high".
-  heavyhammer: `Every edge fires ${tiers(KEEP.heavyhammer.tiers)} higher. The forge's prices are ${halves(KEEP.heavyhammer.priceHalves)} as high.`,
-  frostwedge: `Foes come in with ${KEEP.frostwedge.cracks} Cracks. As your turn starts, each gains ${KEEP.frostwedge.halves === 1 ? "half" : halves(KEEP.frostwedge.halves)} its Cracks again. Every Work rings ${times(KEEP.frostwedge.rings)}.`,
+  heavyhammer: `Every tool gains ${levels(KEEP.heavyhammer.tiers)}. The forge's prices are ${halves(KEEP.heavyhammer.priceHalves)} as high.`,
+  frostwedge: `Every foe comes in with ${KEEP.frostwedge.cracks} Cracks, and gains ${KEEP.frostwedge.halves === 1 ? "half" : halves(KEEP.frostwedge.halves)} as many again as your turn starts. Each turn makes ${KEEP.frostwedge.rings} noise.`,
   stick: `Gain ${said(KEEP.stick.bread)} bread as each act opens.`,
   luckystone: "The first card reward after a hard fight holds a rare.",
   ledger: `${said(KEEP.ledger.free).replace(/^./, (s) => s.toUpperCase())} card removal an act at the trader costs nothing.`,
-  ration: `A rest mends ${halves(KEEP.ration.halves)} as much.`,
+  ration: `A rest heals ${halves(KEEP.ration.halves)} as much.`,
   scale: `The trader's prices are ${KEEP.scale.quarters === 3 ? "a quarter" : `${4 - KEEP.scale.quarters} quarters`} less.`,
   tongs: `Keld's bench makes ${said(KEEP.tongs.cards)} cards a visit.`,
-  goodstone: `The card Keld's bench makes comes ${tiers(KEEP.goodstone.tiers)} up.`,
+  goodstone: `The card Keld's bench makes comes ${levels(KEEP.goodstone.tiers)} higher.`,
 };

@@ -892,7 +892,7 @@ describe("a row that ends the fight", () => {
     const s = frame("example-2");
     const t = engine.observe(s).turn!;
     expect(t.after.won).toBe(true);
-    expect(t.after.walls.length, "a wall stands and is mended").toBeGreaterThan(0);
+    expect(t.after.walls.length, "a wall stands and is healed").toBeGreaterThan(0);
     const page = render(s);
     expect(page).toContain(html("health."));
     expect(page).not.toContain("The foes act after that");
@@ -920,7 +920,7 @@ describe("a row that wins before its last card", () => {
     const t = engine.observe(r2.state).turn!;
     const late = (last.action as { readonly card: number }).card;
     expect(t.after.won, "the first card wins the fight").toBe(true);
-    expect(t.fires.some((f) => f.uid === late), "the card on the face never fires").toBe(false);
+    expect(t.fires.some((f) => f.uid === late), "the card on the face never activates").toBe(false);
     expect(t.idle).toContainEqual({ at: face, uid: late, why: "unfired" });
     const page = render(r2.state);
     const i = page.indexOf(`data-marks-at="${face}"`);
@@ -948,7 +948,7 @@ describe("a row that wins before its last card", () => {
     const t = engine.observe(r2.state).turn!;
     expect(t.after.hero.snapped, "a wolf snaps back at the first card").toBeGreaterThan(0);
     expect(t.after.won, "the fight is not won").toBe(false);
-    expect(t.fires.some((f) => f.uid === last.lay.card), "the card to its right never fires").toBe(false);
+    expect(t.fires.some((f) => f.uid === last.lay.card), "the card to its right never activates").toBe(false);
     expect(t.idle).toContainEqual({ at: last.lay.at, uid: last.lay.card, why: "unfired" });
   });
 });
@@ -1280,7 +1280,7 @@ describe("a standing wall's mend", () => {
     const now = t.course.blocks[1]!.stands!;
     expect(now.wall).toBe(true);
     const after = t.after.walls.find((x) => x.at === 1)!;
-    expect(after.health, "the Work mends it").toBeGreaterThan(now.health);
+    expect(after.health, "the Work heals it").toBeGreaterThan(now.health);
     expect(render(w.state)).toContain(`data-value-of="${VALUE.wallAfter(1)}">${after.health}<`);
     // A card that raises the wall: laid on block 1's left, the wall fires a tier higher, and its words say so.
     const h2 = engine.observe(w.state).inner.screen;
@@ -1439,13 +1439,13 @@ describe("a digging card laid on a face its tier cannot dig", () => {
     const o0 = engine.observe(s0);
     const face = o0.turn!.course.blocks.findIndex((b) => b.face);
     expect(render(s0)).toContain(html(faceWords(2)));
-    expect(faceWords(2)).toContain("if it fires at bluesilver or higher");
+    expect(faceWords(2)).toContain("if it activates at bluesilver or higher");
     const s = layByName(s0, [["Pick", face]]);
     const t = engine.observe(s).turn!;
-    expect(t.fires.find((f) => f.at === face)?.tier, "the Pick fires at the starter's tier").toBe(1);
+    expect(t.fires.find((f) => f.at === face)?.tier, "the Pick activates at the starter's level").toBe(1);
     const page = render(s);
     const line = softWords({ name: "Pick", tier: 1, metal: t.course.seam.metal });
-    expect(line).toBe(`Pick fires at ${tierName(1)}, too soft to dig ${tierName(t.course.seam.metal)}, so it hits instead.`);
+    expect(line).toBe(`Pick activates at ${tierName(1)}, too soft to dig ${tierName(t.course.seam.metal)}, so it hits instead.`);
     const marks = page.slice(page.indexOf(`data-marks-at="${face}"`), page.indexOf(`data-marks-at="${face}"`) + 3000);
     expect(marks).toContain(html(line));
     expect(marks).not.toContain("digs ore instead of hitting");
@@ -1453,7 +1453,7 @@ describe("a digging card laid on a face its tier cannot dig", () => {
     expect(laidWords(engine.observe(s), pick, { title: "Pick", line: "Laid on the seam's face, it digs 2 ore instead." }).line).toContain(line);
     // On the meadow the starter's tier digs the face, and the face says no tier.
     expect(render(frame("encounter-delve_fight_2"))).toContain(html(`${faceWords(null)}`));
-    expect(faceWords(null)).not.toContain("if it fires");
+    expect(faceWords(null)).not.toContain("if it activates");
   });
 });
 
@@ -1844,13 +1844,13 @@ describe("a digging card fired twice, whose first fire empties the seam", () => 
     ]);
     const o = engine.observe(s);
     const dig = digFires(o)!;
-    expect(dig.took, "the first fire empties the seam").toBe(o.turn!.course.seam.ore);
+    expect(dig.took, "the first time empties the seam").toBe(o.turn!.course.seam.ore);
     expect(dig.hits).toBe(1);
     const face = o.turn!.course.blocks.findIndex((b) => b.face);
     const page = render(s);
     const marks = page.slice(page.indexOf(`data-marks-at="${face}"`), page.indexOf(`data-marks-at="${face}"`) + 3000);
     expect(marks).toContain(html(digWords(o.turn!.course, dig)));
-    expect(marks).toContain("Its other fire hits");
+    expect(marks).toContain("Its other activate hits");
     expect(marks).not.toContain("instead of hitting");
     // Fired once, it digs instead of hitting, and says so.
     const once = engine.observe(layByName(frame("encounter-delve_fight_2"), [["Mattock", 2]]));
@@ -2235,7 +2235,7 @@ describe("the figures' band, on the fight page (looker-screen 1)", () => {
     const t = engine.observe(laid).turn!;
     expect(t.fires.some((f) => f.at === 0)).toBe(true);
     const page = render(laid);
-    expect(tagsWith(page, { "data-fire-mark": "0" }), "the Cairn fires at its own tier, once").toHaveLength(0);
+    expect(tagsWith(page, { "data-fire-mark": "0" }), "the Cairn activates at its own level, once").toHaveLength(0);
     expect(tagsWith(page, { "data-fire-mark": "1" }), "the card the Cairn raises").toHaveLength(1);
   });
 
@@ -2278,7 +2278,7 @@ describe("a foe's words, in sentences (looker-rules 1)", () => {
 describe("a wall that fires twice in the Work it is built (looker-rules 3)", () => {
   it("says it gains health each time it fires after it is built, never once a Work", () => {
     expect(wallLine(null)).not.toMatch(/each Work|each later Work/);
-    expect(wallLine(null)).toMatch(/each time it fires after it is built/i);
+    expect(wallLine(null)).toMatch(/each time it activates after it is built/i);
     const walled = ["fell-row", "fell-woken", "fell-lit", "fell-face-wall"].find((id) => courseOf(engine.observe(frame(id)))?.blocks.some((b) => b.stands?.wall === true && !b.stands.flat) === true)!;
     expect(render(frame(walled))).toContain(html(wallLine(null)));
   });
@@ -2501,7 +2501,7 @@ describe("a fire that changes nothing, with cards to its right (ask T5-alone-lin
     const temper = cardData(game, kindId("temper"));
     const grain = cardData(game, kindId("grain"));
     expect(idleWords({ at: 0, uid: 1, why: "alone", right: 0 }, temper).line).toBe(IDLE_WORDS.alone.line);
-    expect(idleWords({ at: 0, uid: 1, why: "alone", right: 2 }, temper).line).toBe("No edge is to its right for it to raise.");
+    expect(idleWords({ at: 0, uid: 1, why: "alone", right: 2 }, temper).line).toBe("No tool is to its right for it to raise.");
     expect(idleWords({ at: 0, uid: 1, why: "alone", right: 2 }, grain).line).not.toContain("Nothing is to its right");
     expect(idleWords({ at: 0, uid: 1, why: "nothing" }, grain)).toEqual(IDLE_WORDS.nothing);
   });
@@ -2564,7 +2564,7 @@ describe("Struck Lode's ore, in the Work being replayed (ask T5-loosed-beat)", (
       clock.advance(25);
       seen = renderStore(store).includes(html(looseWords(name, 1, blast).line));
     }
-    expect(seen, "the ore shaken loose shows while it fires, and whose it is").toBe(true);
+    expect(seen, "the ore shaken loose shows while it activates, and whose it is").toBe(true);
   });
 });
 

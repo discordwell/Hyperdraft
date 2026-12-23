@@ -111,7 +111,7 @@ const WINDOWS = [...SIZE_GRID, [1728, 934] as const].map(([w, h]) => {
   return { name: `${w} by ${h}`, l: fightLayout(b.box, [1], 0, 4) };
 });
 
-const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }[], size: Size, least: number, step: 3 | 5 = 3): string[] => faces.filter((f) => !(f.k === "bar" && size.w < 136) && wholeAt(f, size, least, step) === null).map((f) => `${f.k} at tier ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
+const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }[], size: Size, least: number, step: 3 | 5 = 3): string[] => faces.filter((f) => !(f.k === "bar" && size.w < 136) && wholeAt(f, size, least, step) === null).map((f) => `${f.k} at level ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
 
 // A card's name and its signs keep the size they are read at, and the picture gives them a little over half its height at
 // most (2026-12-23: letters first). The Quarryman's Bar alone gives its picture up on one block, for its four lines of
@@ -148,7 +148,7 @@ describe("no card gives its picture away to its signs", () => {
     // At the tiers a forge gives them; on one block, the cards one block wide.
     const oneBlock = (k: KindKey) => cardWidth(game.content.cards[kindId(k)]!, cardData(game, kindId(k))!, t) === 1;
     for (const [i, size] of sizes.entries()) {
-      const small = PRINTED.filter((f) => f.tier < 5 && (i !== 3 || oneBlock(f.k))).filter((f) => (wholeAt(f, size, 11, 5) ?? 0) * scale < 16).map((f) => `${f.k} at tier ${f.tier}`);
+      const small = PRINTED.filter((f) => f.tier < 5 && (i !== 3 || oneBlock(f.k))).filter((f) => (wholeAt(f, size, 11, 5) ?? 0) * scale < 16).map((f) => `${f.k} at level ${f.tier}`);
       expect(small, `the signs of a face ${size.w} by ${size.h}`).toEqual([]);
       const narrow = size.w < 136, across = size.w - (narrow ? 14 : 18);
       const names = PRINTED.filter((f) => keptNameSteps(narrow, f.title.includes(" "), READ).find((step) => nameLines(f.title, step, across - rarityCornerRoom(f.rarity, size.w)) !== null)!.px * scale < 16).map((f) => f.title);
@@ -159,7 +159,7 @@ describe("no card gives its picture away to its signs", () => {
   it("breaks a group too wide for a narrow face at its middle, and loses no sign or number of it", () => {
     const signs = (line: string) => line.replaceAll(/[ \u00a0]/g, "");
     for (const f of PRINTED) expect(signs(loosened(f.text, 6)), f.k).toBe(signs(f.text));
-    expect(loosened("→→{glyph:edge}{glyph:hit}+2×{glyph:cracks}", 6)).toBe("→→{glyph:edge} {glyph:hit}+2×{glyph:cracks}");
+    expect(loosened("→→{glyph:edge}{glyph:hit}+2×{glyph:cracks}", 6)).toBe("→→{glyph:tool} {glyph:hit}+2×{glyph:cracks}");
     expect(loosened("{glyph:hit}5\u00a0far", 6)).toBe("{glyph:hit}5\u00a0far");
     expect(loosened("{glyph:wall}15\u00a0+5\u00a0{glyph:wall}{glyph:guard}+", 6)).toBe("{glyph:wall}15\u00a0+5 {glyph:wall}{glyph:guard}+");
   });

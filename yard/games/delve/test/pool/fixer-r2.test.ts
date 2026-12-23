@@ -184,7 +184,7 @@ describe("F8: the keepsakes that change a card change its face, and Mossy Cairn'
   // A4 r2 (2026-12-18; LN449, LN456): no face says "worked"; under Keld's Stamp a Pick says the next tier's hit.
   it("Keld's Stamp: a Pick's face says the hit of the tier it fires at and no longer says it digs", () => {
     expect([face("pick", []).includes("Digs"), face("pick", ["stamp"]).includes("Digs"), face("pick", ["stamp"]).includes("worked")]).toEqual([true, false, false]);
-    expect([face("pick", []).startsWith("Edge. Hit the front foe for 5."), face("pick", ["stamp"]).startsWith("Edge. Hit the front foe for 8.")]).toEqual([true, true]);
+    expect([face("pick", []).startsWith("Tool. Hit the front foe for 5."), face("pick", ["stamp"]).startsWith("Tool. Hit the front foe for 8.")]).toEqual([true, true]);
   });
 
   it("Mason's Plumb: Raise the Fold's face counts from one other wall", () => {

@@ -75,16 +75,12 @@ export const words: GameWords = {
   // The plate's shield is Guard, as every screen of this game says it (T7 r4 fixer, 2026-12-09, LN37 (2)).
   block: { word: "Guard", line: "A hit takes Guard before it takes health." },
   keywords: {
-    // A3 r1 (LN159; the true-text judge's T1): a card that leaves says so in these words, and this is what it means.
-    // 2026-12-23, as asked: "Frees its block", what the player gets from it.
-    // A4 r2 (2026-12-18; LN449): "Work" keeps one meaning, the turn's act, so beside the course a card fires, not "works".
-    "Frees its block": "After the Work it is laid in, it stands beside the course. There it takes up no block, it fires at every Work, and a light stays lit.",
-    "Once a fight": "Once it fires, it is gone for the rest of the fight. It is back in your deck for the next.",
-    "On loan": "Lay it, and it goes back to the King once the fight is won. The card laid after it gains a tier for good, once for each card on loan.",
+    "Once a fight": "Once it activates, it is gone for the rest of the fight. It is back in your deck for the next.",
+    "On loan": "Lay it, and it goes back to the King once the fight is won. The card laid after it gains a level for good, once for each card on loan.",
     Width: "The number of blocks a card needs. A card that says none needs one. There’s no energy cost.",
     Work: "Activate your row from left to right. Then enemies act.",
     Guard: GUARD_LINE,
-    tier: `From low to high, the tiers are ${LADDER}. Most cards' numbers grow with their tier.`,
+    level: `From low to high, the levels are ${LADDER}. Most cards' numbers grow with their level.`,
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (2)): it said every Cairn lifts the cards to its
     // right, and Waymark, Standing Stone, Guide Stone and Heaped Cairn count as a Cairn and lift nothing there. The card
     // named Cairn says its lift on its own face.
@@ -96,10 +92,10 @@ export const words: GameWords = {
     // A4 r2 (LN447, LN458): a fire after the seam is dug out is never lost. It lands on what stands next: the next ore
     // while the seam holds any, and with none left the card does what it does (work.ts `faceOf`: no face on a seam dug
     // out). Said here, the rule every digger follows, since Keld's Heirloom's face has no words to spare.
-    seam: `The vein of ore in the last block of the course. A card that digs, laid there, digs in place of what it does while the seam holds ore, if it is no more than ${numberWord(COURSE_TUNING.digReach)} ${COURSE_TUNING.digReach === 1 ? "metal" : "metals"} softer than the seam. A fire after the seam is dug out does what the card does, so a second fire is never lost. Digging makes noise.`,
+    seam: `The vein of ore in the last block of the course. A card that digs, laid there, digs in place of what it does while the seam holds ore, if it is no more than ${numberWord(COURSE_TUNING.digReach)} ${COURSE_TUNING.digReach === 1 ? "metal" : "metals"} softer than the seam. With the seam dug out it does what its other words say, so a card that activates twice never wastes one. Digging makes noise.`,
     ore: "Spend ore at the forge between fights to upgrade cards.",
     // A3 r1 (LN159): "Noise 1." on a card is this keyword's form (the true-text judge's T1).
-    noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it fires. Each 3 noise stirs what sleeps in the rock by the seam, or wakes it.",
+    noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it activates. Each 3 noise stirs what sleeps in the rock by the seam, or wakes it.",
     // A3 r1 (LN159): the meadow's dark and its shy are said here, where every light's words show "lit", since a light's
     // face says only that it lights (course/words.ts; ask T7-lamp-words's condition kept).
     // A4 r2 integrator (2026-12-19, LN376, LN443; ask A3-keyword-words (4)): what the meadow's dark does to a foe in it
@@ -108,14 +104,14 @@ export const words: GameWords = {
     "night thing": "A nocturnal enemy, such as a wolf or a risen stone. Some cards only affect these enemies.",
     // A3 r1 (2026-12-12; the true-text judge's T1 to T3, LN159): a rule every card of a kind follows is the keyword's,
     // so each face holds its numbers in the words a card holds (`cards.words`).
-    Stays: "It keeps its block for the rest of the fight and fires at every Work.",
-    Wall: "A wall keeps its block and takes the foes' hits after your Guard and before your health. It starts with its first number and gains the second each time it fires after that.",
-    flat: "A wall lying flat at 0 health keeps its block and stands again the next time it fires.",
+    "each turn": "It stays on its block for the rest of the fight and activates every turn.",
+    Wall: "A wall keeps its block and takes the foes' hits after your Guard and before your health. It starts with its first number and gains the second each turn after that.",
+    "stands up again": "Broken, this wall keeps its block and takes no hit. It stands up again the next time it activates.",
     // A4 r2 (2026-12-18; LN449, LN456): what Temper counts is said here, in the game's own sentence (course/ops/edges.ts),
     // only where it counts fewer than every edge.
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (1)): it said "a card that hits", and Drive Home,
-    // Swing and a dozen more hit and are no edge. An edge is the card whose words open with "Edge" (course/words.ts).
-    edge: `A card whose words open with Edge, like a Pick, a Mattock or a Chisel. Not every card that hits is an edge. Temper lifts edges.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
+    // Swing and a dozen more hit and are no tool.
+    tool: `A card that is a hand tool and hits, like a Pick, a Chisel or a Sledge. Temper and Anvil lift tools.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
   },
 };
 

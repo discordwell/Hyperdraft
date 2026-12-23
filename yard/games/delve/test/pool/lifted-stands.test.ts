@@ -69,7 +69,7 @@ describe("a card that stands, lifted a tier: its face says what it does", () => 
       expect(said(cardText(PACK, def, own + 1, [], own))).toBe(said(cardText(plain, plain.content.cards[def.id]!, own + 1)));
       const lifted = play([key, own], PACK, 1, KINDS[key].width);
       const forged = play([key, own + 1], plain, 0, KINDS[key].width);
-      expect(lifted.at.every((t) => t === own + 1), "it fires a tier higher").toBe(true);
+      expect(lifted.at.every((t) => t === own + 1), "it gains a level").toBe(true);
       expect(lifted.told).toEqual(forged.told);
     }
   });

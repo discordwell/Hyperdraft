@@ -227,7 +227,7 @@ describe("a raised card on a phone", () => {
     for (const c of CARDS)
       for (let tier = 0; tier < TIER_NAMES.length; tier++) {
         const t = cardText(played, c, tier);
-        if (t !== null) expect(sheetHolds(sheet.words, c.name, `${t} ${PEEK_LINE}`), `${c.name} at tier ${tier}`).not.toBeNull();
+        if (t !== null) expect(sheetHolds(sheet.words, c.name, `${t} ${PEEK_LINE}`), `${c.name} at level ${tier}`).not.toBeNull();
       }
   });
 });

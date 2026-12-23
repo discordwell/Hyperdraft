@@ -99,7 +99,7 @@ describe("Double or Nothing", () => {
     refused(row(s, ["mattock", 0], ["pick", 2]));
     work(s, row(s, ["pick", 0], ["chisel", 2]), dealt);
     work(s, row(s, ["mattock", 0], ["brace", 2], ["pick", 3]), dealt);
-    expect(courseOf(dealt).endTurn!.problem(read(s, dealt), row(s, ["mattock", 0], ["pick", 2]))).toMatch(/Pick would touch Mattock, and no edge can touch another edge/);
+    expect(courseOf(dealt).endTurn!.problem(read(s, dealt), row(s, ["mattock", 0], ["pick", 2]))).toMatch(/Pick would touch Mattock, and no tool can touch another tool/);
     // A plain run lays them side by side as ever.
     const p = fightIn(game, ["pick", "chisel"]);
     work(p, row(p, ["pick", 0], ["chisel", 1]), game);
@@ -315,9 +315,9 @@ describe("Pass It Down", () => {
   const hits = (r: Row, g: Game = dealt) => asShown(laid(r, g)).hits;
 
   it("every card that says one of the two words says the other, and no card else changes a word", () => {
-    expect(says("shim", dealt)).toContain("Every card to the right gains 2 tiers.");
-    expect(says("cairn", dealt)).toContain("The next card gains a tier.");
-    expect(says("temper", dealt)).toContain(`If the next card is an edge, it gains a tier, then ${COURSE_TUNING.temperPer} more per edge it counts as each Work.`);
+    expect(says("shim", dealt)).toContain("Every card to the right gains 2 levels.");
+    expect(says("cairn", dealt)).toContain("The next card gains a level.");
+    expect(says("temper", dealt)).toContain(`If the next card is a tool, it gains a level, then ${COURSE_TUNING.temperPer} more per tool it counts as each Work.`);
     expect(says("brace", dealt)).toContain("If a card to the right digs, Guard 6 more.");
     for (const c of Object.values(dealt.content.cards)) {
       if (dealt.content.notOffered?.includes(c.id) === true) continue;
@@ -490,9 +490,9 @@ describe("Stop Hitting Yourself", () => {
   it("no card says a hit, nothing in the row hurts a foe, and a digger still digs", () => {
     for (const c of Object.values(dealt.content.cards)) {
       if (c.type === "junk" || dealt.content.notOffered?.includes(c.id) === true) continue;
-      expect(cardText(dealt, c, 1)!, c.name).not.toMatch(/\bhits? (the|every|it)\b|(?<!edge, )Cracks\b|Blinded/);
+      expect(cardText(dealt, c, 1)!, c.name).not.toMatch(/\bhits? (the|every|it)\b|(?<!tool, )Cracks\b|Blinded/);
     }
-    expect(cardText(dealt, dealt.content.cards[kindId("pick")]!, 1)).toBe("Edge. Digs 2.");
+    expect(cardText(dealt, dealt.content.cards[kindId("pick")]!, 1)).toBe("Tool. Digs 2.");
     const f = foeFight([{ key: "bear", stilled: true, full: 900 }], ["pick", "mattock", "chisel", { stands: "fold" }, wall(10), "brace", null, "pick"], { game: dealt, meadow: true, lit: true });
     const t = asShown(f);
     expect(t.hits).toEqual([]);

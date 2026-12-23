@@ -106,16 +106,16 @@ describe("the keywords that carry a kind's rule (A3 r1, LN159)", () => {
   });
 
   it("Stays, Wall, flat, edge and noise say the rules the faces leave to them", () => {
-    expect(words.keywords["Stays"]).toMatch(/keeps its block for the rest of the fight and fires at every Work/);
-    expect(words.keywords["Wall"]).toMatch(/gains the second each time it fires after that/);
-    expect(words.keywords["flat"]).toMatch(/stands again the next time it fires/);
-    expect(words.keywords["edge"]).toMatch(/Temper lifts edges/);
+    expect(words.keywords["Stays"]).toMatch(/keeps its block for the rest of the fight and activates at every Work/);
+    expect(words.keywords["Wall"]).toMatch(/gains the second each time it activates after that/);
+    expect(words.keywords["flat"]).toMatch(/stands again the next time it activates/);
+    expect(words.keywords["edge"]).toMatch(/Temper lifts tools/);
     // A4 r2 (2026-12-18; LN449, LN456): which edges Temper counts is the edge keyword's to say, in the game's own sentence,
     // and only where it counts fewer than every edge.
     const bar = edgeBarWords(COURSE_TUNING, starterTier(game));
-    if (bar === null) expect(words.keywords["edge"]).toBe("A card whose words open with Edge, like a Pick, a Mattock or a Chisel. Not every card that hits is an edge. Temper lifts edges.");
+    if (bar === null) expect(words.keywords["edge"]).toBe("A card whose words open with Tool, like a Pick, a Mattock or a Chisel. Not every card that hits is a tool. Temper lifts tools.");
     else expect(words.keywords["edge"]).toContain(bar);
-    expect(words.keywords["noise"]).toMatch(/A card marked Noise and a number makes that much each time it fires/);
+    expect(words.keywords["noise"]).toMatch(/A card marked Noise and a number makes that much each time it activates/);
   });
 });
 
@@ -147,7 +147,7 @@ describe("A4 r2: the keywords say what the pool's cards do (LN443)", () => {
     expect(cards.filter((x) => x.text.startsWith("Edge.") !== (x.d.kind === "edge")).map((x) => x.name)).toEqual([]);
     const hitters = cards.filter((x) => x.d.kind !== "edge" && x.d.ops.some((op) => HITS.has(op.op))).map((x) => x.name);
     expect(hitters.length).toBeGreaterThan(0);
-    expect(words.keywords["edge"]).toMatch(/whose words open with Edge/);
+    expect(words.keywords["edge"]).toMatch(/whose words open with Tool/);
     expect(words.keywords["edge"]).not.toMatch(/^A card that hits/);
   });
 
@@ -166,14 +166,14 @@ describe("A4 r2: the keywords say what the pool's cards do (LN443)", () => {
 
   it("Raise the Fold's count says the other walls it counts, by number, with none standing too", () => {
     const fold = (count: number, gives: number) => scaleWords("Raise the Fold", { op: "foldMend", count, gives, counts: true }, 5);
-    expect(fold(0, 1)).toEqual({ title: "Raise the Fold: no other walls", line: "No other wall stands: each card you lay just left of a wall mends it 5; just right, that wall hits for 5." });
-    expect(fold(2, 3).line).toBe("2 other walls stand: each card you lay just left of a wall mends it 15; just right, that wall hits for 15.");
+    expect(fold(0, 1)).toEqual({ title: "Raise the Fold: no other walls", line: "No other wall stands: each card you lay just left of a wall heals it 5; just right, that wall hits for 5." });
+    expect(fold(2, 3).line).toBe("2 other walls stand: each card you lay just left of a wall heals it 15; just right, that wall hits for 15.");
   });
 
   it("Raise the Fold's count with a second Fold standing says it counts the walls besides the Folds", () => {
     const fold = (count: number, gives: number, folds: number) => scaleWords("Raise the Fold", { op: "foldMend", count, gives, counts: true, folds }, 8);
-    expect(fold(1, 1, 1)).toEqual({ title: "Raise the Fold: one wall besides the Folds", line: "One wall stands besides the Folds: each card you lay just left of a wall mends it 8; just right, that wall hits for 8. The other Fold gives its own on top." });
-    expect(fold(2, 3, 2).line).toBe("2 walls stand besides the Folds: each card you lay just left of a wall mends it 24; just right, that wall hits for 24. The other Folds give their own on top.");
+    expect(fold(1, 1, 1)).toEqual({ title: "Raise the Fold: one wall besides the Folds", line: "One wall stands besides the Folds: each card you lay just left of a wall heals it 8; just right, that wall hits for 8. The other Fold gives its own on top." });
+    expect(fold(2, 3, 2).line).toBe("2 walls stand besides the Folds: each card you lay just left of a wall heals it 24; just right, that wall hits for 24. The other Folds give their own on top.");
     expect(fold(0, 1, 1).line).toMatch(/^No wall stands besides the Folds:/);
   });
 });

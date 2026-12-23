@@ -264,7 +264,7 @@ describe("P-neutral: the neutral cards", () => {
     const text = (key: keyof typeof NEUTRAL_KINDS) => cardText(game, game.content.cards[kindId(key as KindKey)]!, 1);
     expect([text("longshift"), text("barrow"), text("hail"), text("getbehind"), text("commission")]).toEqual([
       // A3 r2 (bold R11; the true-text C11): Long Shift is not used up and rings twice; what is used up says so first.
-      "After this Work, everything standing fires once more. Noise 2.",
+      "After this Work, everything standing activates once more. Noise 2.",
       // A6 r1 (2026-12-21; LN749): Wheelbarrow also guards for M + 1.
       `The next card returns to your hand next turn. Guard ${M() + 1}.`,
       // A3 r2 (the sameness judge's M3): Hail of Stones hits every foe twice.

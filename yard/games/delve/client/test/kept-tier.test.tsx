@@ -96,7 +96,7 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
   ])("%s: back in the hand, the card shows the tier it keeps, and its words say it keeps it this fight", (_, row, k) => {
     const s = work(fight([...row, ...Array<KindKey>(5 - row.length).fill("brace")]), row);
     const uid = inHand(s, k).uid as number;
-    expect(keptOf(s, uid), "the fight keeps a tier for it").toBe(1);
+    expect(keptOf(s, uid), "the fight keeps a level for it").toBe(1);
     const got = shownAndFired(s, k);
     expect([got.shown, got.fired]).toEqual([2, 2]);
     expect(got.words).toMatch(/for the rest of this fight/);
@@ -119,7 +119,7 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     const inHandNow = faceOf(back, back.uid as number, observe(game, later));
     for (const f of [laid, inHandNow]) {
       expect(f.face.text).toContain(honedLine(1));
-      expect(f.said.line).toContain("it gains a tier each time it fires, for the rest of this fight");
+      expect(f.said.line).toContain("it gains a level each time it activates, for the rest of this fight");
     }
     expect(faceOf(pick, pick.uid as number, observe(game, s)).face.text).not.toContain(honedLine(1));
   });
@@ -142,7 +142,7 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     expect(turnOf(game, s, [mark])!.after.edgesUp).toEqual({});
     const stone = (observe(game, work(s, ["mark", "pick"])).screen as unknown as { readonly mech: Record<string, CourseView> }).mech[COURSE]!.beside[0]!;
     expect(stone).toMatchObject({ uid: mark.uid, edgesUp: 1 });
-    expect(besideWords({ name: stone.name, look: "spike", n: 1, edgesUp: stone.edgesUp! }, null).line).toContain("It has given your edges a tier, kept for the rest of this fight.");
+    expect(besideWords({ name: stone.name, look: "spike", n: 1, edgesUp: stone.edgesUp! }, null).line).toContain("It has given your tools a level, kept for the rest of this fight.");
   });
 
   it("Keld's Stamp: a Pick's face shows the tier it fires at and no dig, as its words say", () => {
@@ -197,7 +197,7 @@ describe("Wren's Rise is on the hits of the cards in the hand", () => {
 // and the count is read at the metal the forge gave the card, so a lift on the row changes the tier it fires at and not
 // that count. What the forge offers, the wiki's row of tiers and a card lifted on the row each say so.
 describe("what a raise gives is shown before it is bought", () => {
-  const LIFTERS = [["cairn", "the next one 1 more", "the next one 2 more"], ["swing", "gains a tier", "gains 2 tiers"]] as const;
+  const LIFTERS = [["cairn", "the next one 1 more", "the next one 2 more"], ["swing", "gains a level", "gains 2 levels"]] as const;
 
   it.each(LIFTERS)("%s: the forge's offer says the lift, and each metal's face on the wiki draws one more", (key, first, second) => {
     const at = (tier: number): string => cardText(game, game.content.cards[kindId(key)]!, tier, [])!;

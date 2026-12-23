@@ -263,10 +263,10 @@ describe("the forecast over each block", () => {
   it("names the tier its number shows, and says when every fire is at it", () => {
     // T7 r3 fixer, 2026-12-09 (looker-first-timer F8): by the number the mark shows, the metal after it, and what a tier
     // does; the metal's name alone came before the game had shown its ladder.
-    const more = " The higher the tier, the bigger its numbers.";
-    expect(fireWords({ tier: 2, times: 1, uid: 1, first: 2 })).toEqual({ title: "Fires at tier 2", line: `This Work fires it once, at tier 2 (bluesilver).${more}` });
-    expect(fireWords({ tier: 2, times: 2, uid: 1, first: 2 }).line).toBe(`This Work fires it 2 times, each at tier 2 (bluesilver).${more}`);
-    expect(fireWords({ tier: 3, times: 2, uid: 1, first: 2 }).line).toBe(`This Work fires it 2 times, the last at tier 3 (lake-iron).${more}`);
+    const more = " The higher the level, the bigger its numbers.";
+    expect(fireWords({ tier: 2, times: 1, uid: 1, first: 2 })).toEqual({ title: "Activates at level 2", line: `This Work activates it once, at level 2 (bluesilver).${more}` });
+    expect(fireWords({ tier: 2, times: 2, uid: 1, first: 2 }).line).toBe(`This Work activates it 2 times, each at level 2 (bluesilver).${more}`);
+    expect(fireWords({ tier: 3, times: 2, uid: 1, first: 2 }).line).toBe(`This Work activates it 2 times, the last at level 3 (lake-iron).${more}`);
   });
 });
 
@@ -438,7 +438,7 @@ describe("a card's face", () => {
       for (const tier of [1, 3]) for (const group of groups(tier).slice(said)) expect(kindsIn(group).size, `${def.name}: ${group}`).toBe(1);
       // G2 (the gate's screen.clipping on names-faces, 2026-12-12): one mark a group, a run of one mark cut too.
       for (const group of groups(1).slice(said)) expect([...group.matchAll(/\{glyph:/g)].length, `${def.name}: ${group}`).toBe(1);
-      expect(groups(1).slice(0, said), def.name).toEqual(["tier\u00a01", ...(width > 1 ? [`Width\u00a0${width}`] : [])]);
+      expect(groups(1).slice(0, said), def.name).toEqual(["level\u00a01", ...(width > 1 ? [`Width\u00a0${width}`] : [])]);
     }
     const named = (n: string) => faceFor(faceOfData(data(n)!, 1, 1), true).text.split(" ");
     expect(named("False Dawn")).toEqual(expect.arrayContaining(["{glyph:stone}", "{glyph:night}"]));
@@ -1047,11 +1047,11 @@ describe("a light laid in the Work being replayed", () => {
     const at = (fired: number) => ({ obs: o, shown: o, view: { ...engine.present(st), fired }, legal: o.legal, aim: null, dug: [], shell: {} }) as unknown as Model;
     const darkIn = (m: Model) => sceneOf(m, boxes[2]!.box)!.figures.filter((x) => x.kind === "fighter" && x.dark).map((x) => x.id);
     expect(lightFired(at(k))).toBe(false);
-    expect(darkIn(at(k)).length, "dark before the lamp fires").toBeGreaterThan(0);
+    expect(darkIn(at(k)).length, "dark before the lamp activates").toBeGreaterThan(0);
     expect(lightFired(at(k + 1))).toBe(true);
-    expect(darkIn(at(k + 1)), "lit once it has fired").toEqual([]);
+    expect(darkIn(at(k + 1)), "lit once it has activated").toEqual([]);
     // Before Work, a dark foe's mark says the light laid lights it.
-    expect(marksOf(dark[0], "fell", { laid: true, lost: false }).find((x) => x.glyph === "dark")!.tip.line).toContain("The light on your course lights it when it fires.");
+    expect(marksOf(dark[0], "fell", { laid: true, lost: false }).find((x) => x.glyph === "dark")!.tip.line).toContain("The light on your course lights it when it activates.");
     expect(marksOf(dark[0], "fell", null).find((x) => x.glyph === "dark")!.tip.line).not.toContain("The light on your course");
   });
 });
@@ -1284,10 +1284,10 @@ describe("a drop and a key", () => {
     const sent: unknown[] = [];
     const key = (k: string, mods: Partial<KeyboardEvent> = {}) => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, ...mods }) as KeyboardEvent;
     // T7 r11 fixer, 2026-12-11 (looker-screen 5): a Work pressed shuts the tooltip open over it, by W as by a press.
-    tips.show(tips.id(), { title: "Work", line: "Everything on the course fires." }, {} as HTMLElement, false);
+    tips.show(tips.id(), { title: "Work", line: "Everything on the course activates." }, {} as HTMLElement, false);
     expect(views.keys!(key("w"), m, (x) => sent.push(x))).toBe(true);
     expect(tips.get()).toBeNull();
-    tips.show(tips.id(), { title: "Work", line: "Everything on the course fires." }, {} as HTMLElement, false);
+    tips.show(tips.id(), { title: "Work", line: "Everything on the course activates." }, {} as HTMLElement, false);
     workPressed();
     expect(tips.get()).toBeNull();
     expect(sent).toEqual([{ kind: "act", key: KEY.work }]);

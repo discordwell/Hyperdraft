@@ -136,7 +136,7 @@ describe("looker-screen S27; looker-first-timer F9 (c): a Work says what does no
     const s = edit(fightOf("wolf", ["drive", "pick", "pick", "pick", "pick", "pick"]), (es) => void (es.enc.enemies[0]!.hp = 3));
     const [a, b] = inHand(s, "pick");
     const { state, events } = work(s, `${a}@0,${b}@1`);
-    expect(narrate(events, observe(fixture, s), observe(fixture, state))).toContain("The fight is over, so the card to the right does not fire.");
+    expect(narrate(events, observe(fixture, s), observe(fixture, state))).toContain("The fight is over, so the card to the right does not activate.");
   });
 });
 
@@ -171,9 +171,9 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
     const s = fightOf("tor", ["cairn", "pick", "brace", "brace", "brace", "brace"]);
     const { state, events } = work(s, `${inHand(s, "cairn")[0]}@0,${inHand(s, "pick")[0]}@1`);
     const lines = narrate(events, observe(fixture, s), observe(fixture, state));
-    expect(lines).toContain("Block 1: Cairn fires.");
-    expect(lines).toContain("Block 2: Pick fires a tier up, at bluesilver.");
-    expect(renderObservation(observe(fixture, s))).toMatch(/Tiers, low to high: wood, stone, bluesilver, lake-iron, roots-metal, then roots-metal \+1 and on\./);
+    expect(lines).toContain("Block 1: Cairn activates.");
+    expect(lines).toContain("Block 2: Pick activates a level up, at bluesilver.");
+    expect(renderObservation(observe(fixture, s))).toMatch(/Levels, low to high: wood, stone, bluesilver, lake-iron, roots-metal, then roots-metal \+1 and on\./);
   });
 
   // Regression (R7, S29, F3): "Noise: o..; the next mark wakes Starving Wolf at noise level 1", "its tell".
@@ -214,7 +214,7 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
     expect(temper).not.toMatch(/Drive Home/);
     // The pool's words (synthesis 11, T1): a wall's kind rule is its keyword, "Wall N, +M each fire", with its sentence in
     // the rules and the keyword's tooltip; its numbers and what it does at 0 health stay on its face.
-    expect(cardText(game, game.content.cards[kindId("wall")]!, 1)).toMatch(/^Wall 10, \+5 each fire\.$/);
+    expect(cardText(game, game.content.cards[kindId("wall")]!, 1)).toMatch(/^Wall 10, \+5 each time\.$/);
   });
 
   // Regression (S32, F8): the snap clause said for each of three wolves; the foes had no numbers; "intents are unread".

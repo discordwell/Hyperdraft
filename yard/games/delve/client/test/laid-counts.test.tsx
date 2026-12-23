@@ -88,7 +88,7 @@ describe("a laid card shows what it counts in the Work as laid", () => {
     const dark = x.o.turn!.course.foes.filter((f) => !f.lit).length;
     expect(dark).toBeGreaterThan(0);
     const gain = 1 + 2 * dark;
-    expect(x.text(0)).toContain(`{glyph:tier}+${gain}`);
+    expect(x.text(0)).toContain(`{glyph:level}+${gain}`);
     expect(x.o.turn!.fires.find((f) => f.uid === x.row[1]!.uid)!.tier).toBe(1 + gain);
   });
   it("Tailings Heap with no ore dug is said to break; with a Pick on the face it is not", () => {
@@ -126,7 +126,7 @@ describe("a card that names a kind of foe says what it would do to those there n
     expect(hand.said.line).toContain("Every foe here now was here from the start.");
     expect(rowFace(none.o, none.row[0]!.uid)!.said.line).toContain("Every foe here now was here from the start.");
     expect(none.o.turn!.idle).toEqual([{ at: 0, uid: none.row[0]!.uid, why: "empty" }]);
-    expect(idleWords(none.o.turn!.idle[0]!, KINDS.ambush.course).line).toBe("Every foe here when it fires was here from the start, so it does nothing.");
+    expect(idleWords(none.o.turn!.idle[0]!, KINDS.ambush.course).line).toBe("Every foe here when it activates was here from the start, so it does nothing.");
     const one = laid([["ambush", 0]], late), held = inHand(one, 0);
     expect([one.text(0), held.face.text].map((t) => t.includes("{glyph:hit}15\u00a0{glyph:arrive}"))).toEqual([true, true]);
     expect(one.o.turn!.idle).toEqual([]);
@@ -135,7 +135,7 @@ describe("a card that names a kind of foe says what it would do to those there n
   it("Dazzle in the caves' dark says 0, and its hit once a light is laid to its left; a light to its right lights nobody for it", () => {
     const dark = laid([["dazzle", 1]], caves);
     expect([dark.text(0).includes(zero("lit")), inHand(dark, 0).face.text.includes(zero("lit"))]).toEqual([true, true]);
-    expect(idleWords(dark.o.turn!.idle[0]!, KINDS.dazzle.course).line).toBe("No foe is lit when it fires, so it does nothing.");
+    expect(idleWords(dark.o.turn!.idle[0]!, KINDS.dazzle.course).line).toBe("No foe is lit when it activates, so it does nothing.");
     const lit = laid([["lamp", 0], ["dazzle", 1]], caves);
     expect([lit.text(1).includes("{glyph:hit}0"), inHand(lit, 1).face.text.includes("{glyph:hit}6")]).toEqual([false, true]);
     expect(lit.o.turn!.idle).toEqual([]);

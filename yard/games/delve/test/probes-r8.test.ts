@@ -47,7 +47,7 @@ describe("F3: the seam line counts a lift the hand can lay to the digger's left"
 
   it("F3: with that hand, the seam line does not say that no digging card in the hand is a high enough tier", () => {
     const line = seamLine(start());
-    expect(line).not.toMatch(/no digging card in your hand is a high enough tier/);
+    expect(line).not.toMatch(/no digging card in your hand is a high enough level/);
     expect(line).toMatch(/Pick/);
   });
 });
@@ -80,11 +80,11 @@ describe("F5: Raise the Fold's words say it lies flat, and the rule and the keyw
   it("F5's guard: the Fold's words say it lies flat, and that a wall hits for the card just right of it", () => {
     const text = cardText(pack, card("fold"), 1) ?? "";
     expect(text).toContain("Lies flat.");
-    expect(text).toContain("left mends, right hits.");
+    expect(text).toContain("left heals, right hits.");
   });
 
   it("F5: rule course.wall-flat says that a flat Fold stands again only when it next fires", () => {
-    expect(pack.rules.mechanics.defining.rules.find((r) => r.id === "course.wall-flat")?.text ?? "").toMatch(/stands again when it next fires/);
+    expect(pack.rules.mechanics.defining.rules.find((r) => r.id === "course.wall-flat")?.text ?? "").toMatch(/stands again when it next activates/);
   });
 });
 
@@ -98,8 +98,8 @@ describe("F6: Temper's words say that an edge laid to dig counts", () => {
     const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "temper")[0]!, 0));
     const row = withPick ? `${inHand(s, "mattock")[0]}@1,${inHand(s, "pick")[0]}@4` : `${inHand(s, "mattock")[0]}@1`;
     // A Work's line says one tier as "a tier" (the A3 r1 fixer's `temperPer` 1 gives one counted edge a single tier).
-    const line = workLines(s, row).find((l) => /Mattock fires (\d+|a) tiers? up/.test(l)) ?? "";
-    const n = /Mattock fires (\d+|a) tiers? up/.exec(line)?.[1];
+    const line = workLines(s, row).find((l) => /Mattock activates (\d+|a) levels? up/.test(l)) ?? "";
+    const n = /Mattock activates (\d+|a) levels? up/.exec(line)?.[1];
     return n === undefined ? -1 : n === "a" ? 1 : Number(n);
   };
 

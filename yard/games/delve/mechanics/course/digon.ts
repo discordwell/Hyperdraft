@@ -89,7 +89,7 @@ export function digOnMenu(game: Game, run: RunState, r: Json | null, at?: HubAt)
 export function digOnApply(sim: Sim, r: Json | null): CourseRun {
   const run = sim.state.run;
   const d = digOnHere(sim.game, run, r, { screen: "reward", opening: false });
-  if (d === null || d.left <= 0) throw new Error("no face stands open to dig on in");
+  if (d === null || d.left <= 0) throw new Error("no seam stands open to dig on in");
   const ore = oreOf(r);
   emitMech(sim, COURSE, "dugOn", d.ore, () => `You dig on for ${digOnOreWords(d)}. ${oneMoreWords(sim.game, run, d.more)}.`);
   sendAhead(run, d.wait, 0);

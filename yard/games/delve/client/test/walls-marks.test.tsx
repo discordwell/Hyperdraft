@@ -116,10 +116,10 @@ describe("the walls' and stones' marks before Work", () => {
     const stone = (engine.observe(s).inner.run.deck.find((c) => c.card === kindId("counting"))!.uid as unknown) as number;
     const at = (x: DelveState) => engine.observe(x).turn!.scales[stone];
     expect(at(s)).toEqual({ op: "countLaid", count: 2, of: 4, times: 2 });
-    expect(render(s)).toContain("Counting Stones: 2 of 4. Of the next 2 cards you lay to its right, the last fires twice.");
+    expect(render(s)).toContain("Counting Stones: 2 of 4. Of the next 2 cards you lay to its right, the last activates twice.");
     const one = act(s, KEY.lay(hand[0]!, 1));
     expect(at(one)).toMatchObject({ count: 3 });
-    expect(render(one)).toContain("The next card you lay to its right fires twice.");
+    expect(render(one)).toContain("The next card you lay to its right activates twice.");
     const two = act(one, KEY.lay(hand[1]!, 2));
     expect(at(two)).toMatchObject({ count: 0 });
     expect(engine.observe(two).turn!.fires.filter((f) => f.uid === hand[1]).map((f) => f.times)).toEqual([1, 2]);
@@ -150,10 +150,10 @@ describe("the walls' and stones' marks before Work", () => {
   it("a wall a Rebuild throws says it comes back, laid now or standing, and no chip gives it a health", () => {
     const { s, hand } = bear(["wall"], [["rebuild", 1]]);
     const laid = render(act(s, KEY.lay(hand[0]!, 0)));
-    expect(laid).toContain("The course throws it: Drystone Wall comes back to your hand next turn, a tier higher.");
+    expect(laid).toContain("The course throws it: Drystone Wall comes back to your hand next turn, a level higher.");
     expect(laid).not.toContain("Drystone Wall has 0 health");
     const stood = render(bear(["brace"], [["wall", 0, 10], ["rebuild", 1]]).s);
-    expect(stood).toContain("The course throws it: Drystone Wall comes back to your hand next turn, a tier higher.");
+    expect(stood).toContain("The course throws it: Drystone Wall comes back to your hand next turn, a level higher.");
     expect(stood).not.toContain("Drystone Wall has 0 health");
   });
 
@@ -206,7 +206,7 @@ describe("the walls' and stones' marks before Work", () => {
     const wall = engine.observe(s).turn!.after.walls[0]!;
     const down = wall.left === 0;
     const page = render(s);
-    expect(page.includes("It comes back to your hand next turn, a tier higher.")).toBe(down);
+    expect(page.includes("It comes back to your hand next turn, a level higher.")).toBe(down);
     expect(down, "the bear's hit is more than the wall holds").toBe(true);
     const alone = bear(["brace"], [["wall", 1, 1]]).s;
     expect(render(alone)).toContain("Then the foes&#x27; hits bring it down.");
@@ -214,7 +214,7 @@ describe("the walls' and stones' marks before Work", () => {
     // A wall laid this turn says it over its card, though it stands with what its face shows; a Turf Wall lies flat and stays.
     const { s: bare, hand } = bear(["throughstone", "turf"], [["rebuild", 0]]);
     const fresh = act(bare, KEY.lay(hand[0]!, 1));
-    expect(render(fresh)).toContain("The foes&#x27; hits break it: Through-Stone comes back to your hand next turn, a tier higher.");
+    expect(render(fresh)).toContain("The foes&#x27; hits break it: Through-Stone comes back to your hand next turn, a level higher.");
     expect(engine.observe(act(fresh, KEY.work)).inner.screen).toMatchObject({ hand: expect.arrayContaining([expect.objectContaining({ uid: hand[0] })]) });
     expect(render(act(bare, KEY.lay(hand[1]!, 1)))).not.toContain("Turf Wall comes back to your hand");
   });
@@ -224,14 +224,14 @@ describe("the walls' and stones' marks before Work", () => {
 // tier, the bigger its numbers", its face stayed at its own metal's count, and the next Work counted by that.
 describe("a card lifted before it stands", () => {
   const TIER = 3;
-  const mark = (tier: number, more: string) => `This Work fires it once, at tier ${tier} (${tier === 3 ? "lake-iron" : "bluesilver"}). ${more}`;
+  const mark = (tier: number, more: string) => `This Work activates it once, at level ${tier} (${tier === 3 ? "lake-iron" : "bluesilver"}). ${more}`;
   it.each([["motherlode", "×2", "×4", "counts 3 more times"], ["cart", "+1", "+3", "puts 3 more"]] as const)("%s shows the count it is lifted to, and stands at it in the Works after", (key, plain, lifted, says) => {
     const { s, hand } = bear(["shim", key, "brace"]);
     const face = (x: DelveState) => rowFace(engine.observe(x), hand[1]!)!.face.text;
     expect(face(act(s, KEY.lay(hand[1]!, 1)))).toContain(plain);
     const laid = act(s, KEY.lay(hand[0]!, 0), KEY.lay(hand[1]!, 1));
     expect(face(laid)).toContain(lifted);
-    expect(render(laid)).toContain(mark(TIER, "The higher the tier, the bigger its numbers."));
+    expect(render(laid)).toContain(mark(TIER, "The higher the level, the bigger its numbers."));
     // The turn after, by its own words, where it stands.
     const o = engine.observe(act(laid, KEY.work));
     const course = (o.inner.screen as EncounterView).mech![COURSE] as CourseView;
@@ -241,8 +241,8 @@ describe("a card lifted before it stands", () => {
 
   it("a card whose numbers go by its own metal says before Work that the tier changes none", () => {
     const { s, hand } = bear(["shim", "cairn", "topple"]);
-    expect(render(act(s, KEY.lay(hand[0]!, 0), KEY.lay(hand[1]!, 1)))).toContain(mark(TIER, "The tier changes none of its numbers."));
-    expect(render(act(s, KEY.lay(hand[0]!, 0), KEY.lay(hand[2]!, 1)))).toContain(mark(TIER, "Some of its numbers grow with the tier, and the rest stay as they are."));
+    expect(render(act(s, KEY.lay(hand[0]!, 0), KEY.lay(hand[1]!, 1)))).toContain(mark(TIER, "The level changes none of its numbers."));
+    expect(render(act(s, KEY.lay(hand[0]!, 0), KEY.lay(hand[2]!, 1)))).toContain(mark(TIER, "Some of its numbers grow with the level, and the rest stay as they are."));
   });
 
   it("what stands lifted says the tier it stands at", () => {
@@ -251,7 +251,7 @@ describe("a card lifted before it stands", () => {
     const card = o.run.deck.find((c) => (c.uid as unknown as number) === hand[1])!;
     const said = (lift: number | undefined, firesAt: number | null) => standsDo(card, { uid: hand[1]!, tier: 1, ...(lift === undefined ? {} : { lift }) }, o, firesAt);
     expect(said(2, null)).toMatch(/^It stands at lake-iron\. .*counts 3 more times/);
-    expect(said(2, 2), "a fire below it changes nothing").toBe(said(2, null));
+    expect(said(2, 2), "a activate below it changes nothing").toBe(said(2, null));
     expect(said(2, 4)).toMatch(/^This Work raises it to roots-metal\. .*counts 4 more times/);
     expect(said(undefined, null)).toBe(card.text);
   });
