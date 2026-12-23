@@ -212,6 +212,9 @@ export type Fallen = { readonly uid: number; readonly up: number | null; readonl
  */
 export type Paid = { readonly pays: readonly SpotPay[]; /** The trick's own count: a new best's number, or for a thing that only moves how much of it there is now. */ readonly n: number; readonly thing: string | null; readonly foe: number | null; readonly to: number | null; readonly replay: number; readonly at: number };
 
+/** A foe drawing back for the blow his sign promises, as it happens (slice.tsx `onCue`; answers.tsx): who, and when, on which replay's clock. */
+export type Draws = { readonly foe: number; readonly replay: number; readonly at: number };
+
 /** A foe taking a card of her next hand, as it happens (slice.tsx `onCue`; lifted.tsx): who, and when, on which replay's clock. */
 export type Lifted = { readonly foe: number; readonly replay: number; readonly at: number };
 
@@ -234,7 +237,7 @@ export type Beaten = { readonly enemy: string; readonly name: string };
  * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
  * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** A boss comes in, in the step replayed: when that began. */ readonly comes?: Pick<Landed, "replay" | "at"> | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: "won" | "lost" | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly lifted?: Lifted | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly beaten?: Beaten | null; /** What the fight's trick pays at a later stop, in words, on each of its reward pages. */ readonly later?: string | null; /** All as the page the last step was taken on said them, until it goes. */ readonly was?: { readonly won: number | null; readonly beaten: Beaten | null; readonly later?: string | null }; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what is true of a run just lost (hindsight.ts). */ readonly road?: Road; readonly hindsight?: string | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** A boss comes in, in the step replayed: when that began. */ readonly comes?: Pick<Landed, "replay" | "at"> | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: "won" | "lost" | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly lifted?: Lifted | null; readonly draws?: Draws | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly beaten?: Beaten | null; /** What the fight's trick pays at a later stop, in words, on each of its reward pages. */ readonly later?: string | null; /** All as the page the last step was taken on said them, until it goes. */ readonly was?: { readonly won: number | null; readonly beaten: Beaten | null; readonly later?: string | null }; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what is true of a run just lost (hindsight.ts). */ readonly road?: Road; readonly hindsight?: string | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -262,6 +265,7 @@ export type Model = {
   readonly fallen?: Fallen | null;
   readonly paid?: Paid | null;
   readonly lifted?: Lifted | null;
+  readonly draws?: Draws | null;
   readonly seam?: readonly SeamPicture[] | null;
   readonly won?: number | null;
   readonly beaten?: Beaten | null;

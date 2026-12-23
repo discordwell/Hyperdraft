@@ -16,8 +16,8 @@ import { INK_EDGE, clamp01, slam, useSince } from "./sum.tsx";
 /** Whether a foe has been paid and is on his way out: what he meant to do is over with it, and his plate goes as he does. */
 export const walksOff = (said: Said | null | undefined, uid: number): boolean => said?.ev === "letGo" && said.foe === uid;
 
-/** His plate is let go of once his back is turned, and is gone before he is. */
-const PLATE_GOES: CSSProperties = { animation: `skate-plate-goes calc(var(--way) * 2.5) linear calc(var(--way) * ${(PAID.after + PAID.ms * 0.16) / 200}) both` };
+/** His plate is let go of under the line, and is gone as he turns his back. */
+const PLATE_GOES: CSSProperties = { animation: `skate-plate-goes var(--way) linear calc(var(--way) * ${(PAID.after - 220) / 200}) both` };
 
 /** A foe's plate; while he gets up its health runs up to what he rises with. `rising`: he has a second part, so an empty bar is not the end of him. `leaves`: he has been paid (`walksOff`). */
 export function FoePlate(props: ComponentProps<typeof Plate> & { readonly fallen: Fallen | null; readonly rising: boolean; readonly leaves: boolean }) {

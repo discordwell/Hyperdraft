@@ -108,21 +108,25 @@ const frame = (id: string): GameState => script().frames.find((f) => f.id === id
 
 describe("a moment of the gods", () => {
   // Rules 1, first-timer 2: a let-off held the replay 1.4 s with the owner's line only in the screen reader's region.
-  it("starts a line said at its cue, which holds until the light moves on or the page cuts", () => {
+  it("starts a line said at its cue, which holds until the light moves on, or she acts, or the page cuts", () => {
     const mech = (ev: string): GameEvent => ({ e: "mech", by: DEBT, ev, n: 1 }) as unknown as GameEvent;
     const at = (e: GameEvent, beats: readonly { readonly beat: string }[] = []) => ({ cue: { t: "event" as const, event: e, within: [] }, beats: beats as never });
     const said = saidAt(at(mech(DEBT_EV.letGo), [{ beat: "hold" }]), null);
     expect(said).toEqual({ ev: "letGo", n: 1 });
     expect(saidAt(at({ e: "defeated" } as unknown as GameEvent, [{ beat: "defeat" }]), said)).toBe(said);
     expect(saidAt(at({ e: "encounterEnded" } as unknown as GameEvent, [{ beat: "cut" }]), said)).toBeNull();
-    expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), said)).toBeNull();
-    expect(saidAt(at(mech(DEBT_EV.seen), [{ beat: "hold" }]), null)).toEqual({ ev: "seen", n: 1 });
+    // The turn goes on under the line of a debt let go, and it is there to be read until she acts.
+    expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), said)).toBe(said);
+    const seen = saidAt(at(mech(DEBT_EV.seen), [{ beat: "hold" }]), null);
+    expect(seen).toEqual({ ev: "seen", n: 1 });
+    expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), seen)).toBeNull();
     expect(saidAt(at(mech(DEBT_EV.bailiff), [{ beat: "hold" }]), null)).toEqual({ ev: "bailiff", n: 1 });
     // A Bailiff come in stays through their turn, to her own.
     const bailiff = { ev: "bailiff" as const, n: 1 };
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn", who: "e2" } as never]), bailiff)).toBe(bailiff);
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn", who: FIG.hero } as never]), bailiff)).toBeNull();
-    expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said }).said).toBeNull();
+    expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said: seen }).said).toBeNull();
+    expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said }).said).toBe(said);
   });
 
   it("is laid on the let-go's own cue in a 720 that ends the fight, and his Bailiff's coming over after it, before the page cuts", () => {
