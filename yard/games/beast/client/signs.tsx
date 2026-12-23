@@ -129,40 +129,54 @@ function tagAt(t: Signed, stage: Rect, u: number): Rect {
 /** What a paper tag over a thing says of when it runs in. */
 const DUE_WORDS = { tomorrow: "NEXT TURN", next: "NEXT CARD" } as const;
 
-/** The way each thing goes that runs in with the card held: his chalk from the top of it to the open cage, over the heads of all that stand between, the further off the higher, so no two cross. */
-function Goes(props: { readonly from: readonly Rect[]; readonly over: readonly Rect[]; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+/** The way they go who run in with the card held: his chalk from the furthest of them over all that stand between to the open cage, and each other's own way up to it. `over`: how high it has to go. */
+function Goes(props: { readonly from: readonly Rect[]; readonly over: number; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { cage, stage, u } = props;
-  const from = [...props.from].sort((a, b) => a.x - b.x);
-  // Their heads stand under each other at the gate, closer the more there are.
-  const apart = Math.min(26 * u, (cage.h * 0.5) / Math.max(1, from.length - 1));
+  const [far, ...rest] = props.from.map((b): Point => ({ x: b.x + b.w * 0.36, y: b.y + b.h * 0.14 })).sort((a, b) => b.x - a.x);
+  if (far === undefined) return null;
+  const end = { x: cage.x + cage.w * 0.82, y: cage.y + cage.h * 0.3 };
+  // Where both the curve's handles lie for its top to be there.
+  const high = (Math.max(stage.y + 40 * u, props.over) - 0.125 * (far.y + end.y)) / 0.75, wide = far.x - end.x;
+  const on = (t: number): Point => {
+    const [a, b, c, d] = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t ** 2 * (1 - t), t ** 3];
+    return { x: a * far.x + b * (far.x - wide * 0.18) + c * (end.x + wide * 0.3) + d * end.x, y: a * far.y + (b + c) * high + d * end.y };
+  };
+  /** The point of it over `x`: it goes to the left all the way. */
+  const over = (x: number): Point => {
+    let [before, after] = [0, 1];
+    for (let i = 0; i < 16; i++) {
+      const mid = (before + after) / 2;
+      if (on(mid).x > x) before = mid;
+      else after = mid;
+    }
+    return on(after);
+  };
+  const joins = rest.map((h) => {
+    const to = over(h.x - 34 * u);
+    return `M${h.x} ${h.y}Q${h.x} ${to.y} ${to.x} ${to.y}`;
+  });
+  const d = `M${far.x} ${far.y}C${far.x - wide * 0.18} ${high} ${end.x + wide * 0.3} ${high} ${end.x} ${end.y}`;
+  const a = Math.atan2(end.y - high, -wide * 0.3);
+  const barb = (t: number): string => `${end.x - 24 * u * Math.cos(a + t)} ${end.y - 24 * u * Math.sin(a + t)}`;
   return (
-    <svg data-goes={String(from.length)} data-preview="" aria-hidden="true" style={place(stage, { pointerEvents: "none", overflow: "visible", zIndex: 2 })} viewBox={`${stage.x} ${stage.y} ${stage.w} ${stage.h}`}>
-      {from.map((b, i) => {
-        const at = { x: b.x + b.w * 0.36, y: b.y + b.h * 0.14 };
-        const end = { x: cage.x + cage.w * 0.82, y: cage.y + cage.h * 0.3 + (from.length - 1 - i) * apart };
-        const top = Math.max(stage.y + 40 * u, Math.min(...props.over.filter((o) => o.x <= b.x).map((o) => o.y)) - 16 * i * u);
-        // Where both the curve's handles lie for its top to be there.
-        const high = (top - 0.125 * (at.y + end.y)) / 0.75, wide = at.x - end.x;
-        const d = `M${at.x} ${at.y}C${at.x - wide * 0.18} ${high} ${end.x + wide * 0.3} ${high} ${end.x} ${end.y}`;
-        const a = Math.atan2(end.y - high, -wide * 0.3);
-        const barb = (t: number): string => `${end.x - 24 * u * Math.cos(a + t)} ${end.y - 24 * u * Math.sin(a + t)}`;
-        return (
-          <g key={i} fill="none" strokeLinecap="round" strokeLinejoin="round">
-            {([[INK, 8], [PALETTE.pink, 5], [PALETTE.chalkLight, 1.4]] as const).map(([ink, w]) => (
-              <g key={ink} stroke={ink} strokeWidth={w * u}>
-                <path d={d} strokeDasharray={`${14 * u} ${11 * u}`} />
-                <path d={`M${barb(0.55)}L${end.x} ${end.y}L${barb(-0.55)}`} />
-              </g>
-            ))}
+    <svg data-goes={String(props.from.length)} data-preview="" aria-hidden="true" style={place(stage, { pointerEvents: "none", overflow: "visible", zIndex: 2 })} viewBox={`${stage.x} ${stage.y} ${stage.w} ${stage.h}`}>
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {([[INK, 8], [PALETTE.pink, 5], [PALETTE.chalkLight, 1.4]] as const).map(([ink, w]) => (
+          <g key={ink} stroke={ink} strokeWidth={w * u}>
+            <path d={[d, ...joins].join("")} strokeDasharray={`${14 * u} ${11 * u}`} />
+            <path d={`M${barb(0.55)}L${end.x} ${end.y}L${barb(-0.55)}`} />
           </g>
-        );
-      })}
+        ))}
+      </g>
     </svg>
   );
 }
 
+/** How high a line over the room has to go to be clear of the heads, and of the next moves over them, of all that stand no further off than `x`. */
+const overHeads = (things: readonly Signed[], x: number, u: number): number => Math.min(...things.filter((t) => t.box.x <= x).map((t) => Math.min(t.box.y, t.head.y - 40 * u)));
+
 /**
- * Everyone who runs in with the card held, each by its own path, so that a moth is seen to fly in behind the thing it is
+ * Everyone who runs in with the card held, each with its own way there, so that a moth is seen to fly in behind the thing it is
  * aimed at before it is played (mechanics/cage/foes/moth.ts); and over one of its kind that stays, asleep or held back,
  * that it does. Only a play aimed for good says so, never the least of several.
  */
@@ -174,7 +188,7 @@ export function WhoGoes(props: { readonly things: readonly Signed[]; readonly pr
   if (goes.length === 0) return null;
   return (
     <>
-      <Goes from={goes.map((t) => t.box)} over={loose.map((t) => t.box)} cage={cage} stage={stage} u={u} />
+      <Goes from={goes.map((t) => t.box)} over={overHeads(loose, Math.max(...goes.map((t) => t.box.x)), u)} cage={cage} stage={stage} u={u} />
       {loose.filter((t) => t.follows === true && !inside.has(t.x.uid)).map((t) => (
         <Said key={t.x.uid} tip={{ title: "It stays out", line: t.x.plain === true ? `In this room ${t.x.name} follows nobody.` : `Something holds ${t.x.name} back.` }} attrs={{ "data-stays": String(t.x.uid), "data-preview": "" }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
           <Tag faint u={u}>STAYS</Tag>
@@ -312,6 +326,65 @@ function StepsOut(props: { readonly who: string; readonly faint: boolean; readon
   );
 }
 
+/**
+ * The other doorway, for as long as only one of the Same Thing is in the cage, or would be with the card held: where the
+ * door would shut, the signs say who steps out of it, and with too few bars it stands there all the same (2026-12-23).
+ */
+export function OtherDoorway(props: { readonly things: readonly Signed[]; /** Who steps out as the turn ends, by uid, and whether only the card held makes it so. */ readonly out: { readonly foe: number; readonly faint: boolean } | null; /** The door at the turn's end, the card held played or not. */ readonly door: DoorForecast | null; readonly held: boolean; readonly cage: Rect; readonly u: number }) {
+  const both = props.things.filter((t) => t.x.foe?.ask === "twin" && t.x.worn !== true);
+  const alone = (then: boolean): Signed | null => {
+    const inside = (t: Signed): boolean => (then ? t.after?.inCage : undefined) ?? t.x.inCage;
+    return both.some((t) => !inside(t)) ? (both.find(inside) ?? null) : null;
+  };
+  const one = props.out === null ? (props.door?.press === "burst" ? alone(props.held) : null) : (both.find((t) => t.x.uid === props.out!.foe) ?? null);
+  return one === null ? null : <StepsOut who={one.x.name} faint={props.out?.faint ?? alone(false) === null} cage={props.cage} u={props.u} />;
+}
+
+/** The Storm Drain Arm's skin and its palm (skin/act3.ts `stormArmColor`). */
+const DRAIN = { arm: "#4C3D6D", light: "#7C6AA3", palm: "#C7B9D2" } as const;
+
+/**
+ * Each loose Storm Drain Arm has hold of whoever it takes back out as the turn ends (mechanics/cage/foes/storm_arm.ts;
+ * 2026-12-23): its arm over the room into the cage, and its hand on that one; at the gate, where that one only runs in
+ * with the card held.
+ */
+export function Pulls(props: { readonly things: readonly Signed[]; readonly ends: readonly { readonly s: FoeSign; readonly faint: boolean }[]; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+  const { things, cage, stage, u } = props;
+  return props.ends.map(({ s, faint }) => {
+    const [by, on] = [things.find((t) => t.x.uid === s.foe), things.find((t) => "thing" in s.on && t.x.uid === s.on.thing)];
+    if (by === undefined || on === undefined) return null;
+    // Out of its drain, beside its other arms.
+    const from = { x: by.box.x + by.box.w * 0.42, y: by.box.y + by.box.h * 0.86 };
+    const to = on.x.inCage ? { x: on.box.x + on.box.w * 0.62, y: on.box.y + on.box.h * 0.24 } : { x: cage.x + cage.w * 0.8, y: cage.y + cage.h * 0.34 };
+    const top = Math.max(stage.y + 46 * u, overHeads(things.filter((t) => !t.x.inCage), by.box.x, u));
+    const high = (top - 0.125 * (from.y + to.y)) / 0.75, over = to.x + (from.x - to.x) * 0.2;
+    const arm = `M${from.x} ${from.y}C${from.x} ${high} ${over} ${high} ${to.x} ${to.y}`;
+    const turn = (Math.atan2(to.y - high, to.x - over) * 180) / Math.PI;
+    const fingers = "M2 -11Q18 -17 29 -9M4 -4Q22 -7 33 -1M4 4Q21 5 31 8M1 11Q14 15 24 16M-3 -12Q2 -24 12 -25";
+    const tip = { title: `${by.x.name} has hold of it`, line: `As your turn ends it takes ${on.x.name} back out: the last one in.` };
+    const edge = faint ? { stroke: PALETTE.pink, strokeDasharray: `${9 * u} ${6 * u}` } : { stroke: INK };
+    return (
+      <span key={`pulls-${s.foe}`}>
+        <svg data-arm-over="" {...(faint ? { "data-preview": "" } : {})} aria-hidden="true" style={place(stage, { pointerEvents: "none", overflow: "visible", zIndex: 2, opacity: faint ? 0.72 : 1 })} viewBox={`${stage.x} ${stage.y} ${stage.w} ${stage.h}`}>
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d={arm} {...edge} strokeWidth={27 * u} />
+            <path d={arm} stroke={DRAIN.arm} strokeWidth={21 * u} />
+            <path d={arm} stroke={DRAIN.light} strokeWidth={5 * u} transform={`translate(${-3 * u} ${-4 * u})`} />
+            <g transform={`translate(${to.x} ${to.y}) rotate(${turn}) scale(${u})`}>
+              <path d={fingers} stroke={INK} strokeWidth="11" />
+              <ellipse rx="13" ry="15" fill={DRAIN.palm} stroke={INK} strokeWidth="3" />
+              <path d={fingers} stroke={DRAIN.palm} strokeWidth="6.5" />
+            </g>
+          </g>
+        </svg>
+        <Said tip={tip} attrs={{ "data-pulls": String(on.x.uid), "data-pulls-by": String(by.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={{ x: to.x - 26 * u, y: to.y - 26 * u, w: 52 * u, h: 52 * u }}>
+          {null}
+        </Said>
+      </span>
+    );
+  });
+}
+
 /** What the Night Guard does with the cage's door once the card held is done, of the signs of its play: shuts it, or shuts it so many bars short; null where he leaves it be. */
 export const doorHeOf = (does: readonly FoeSign[]): { readonly short: number } | null => {
   const s = does.find((x) => x.kind === "shutsDoor" || x.kind === "walksOut");
@@ -329,7 +402,7 @@ function HisDoor(props: { readonly t: Signed; readonly does: ReturnType<typeof d
   const gate = { x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 };
   const post = cage.x + cage.w * 0.79;
   // With his net back for a blow (skin/foe-acts.ts `cocks`), his hands are a head further off.
-  const fist = t.strikes === true ? { x: t.box.x + t.box.w * 0.7, y: t.box.y + t.box.h * 0.55 } : { x: t.box.x + t.box.w * 0.44, y: t.box.y + t.box.h * 0.42 };
+  const fist = t.strikes === true ? { x: t.box.x + t.box.w * 0.51, y: t.box.y + t.box.h * 0.55 } : { x: t.box.x + t.box.w * 0.25, y: t.box.y + t.box.h * 0.42 };
   const pole = `M${fist.x + 16 * u} ${fist.y + 3 * u}L${gate.x + 13 * u} ${gate.y - 9 * u}`;
   const hook = `C${gate.x + 4 * u} ${gate.y - 26 * u} ${gate.x - 17 * u} ${gate.y - 16 * u} ${gate.x - 13 * u} ${gate.y + 5 * u}`;
   const foot = cage.y + cage.h - 10 * u;
@@ -379,8 +452,8 @@ const shortAt = (gate: Point, cage: Rect, u: number): Rect => ({ x: gate.x - 92 
  * many bars short, of those that count, and over the Thing that it gets out. No bar that goes up after it mends that, so
  * it is said before the card is played.
  */
-export function GetsOut(props: { readonly things: readonly Signed[]; readonly preview: PlayPreview | null; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
-  const { preview: pv, cage, stage, u } = props;
+export function GetsOut(props: { readonly things: readonly Signed[]; readonly preview: PlayPreview | null; readonly cage: Rect; readonly stage: Rect; readonly u: number; /** Half the width of the card a phone holds over the thing it is aimed at: the tag stands beside it. */ readonly card?: number }) {
+  const { preview: pv, cage, stage, u, card } = props;
   const it = props.things.find((t) => t.x.foe?.ask === "old_wing" && !t.x.inCage && t.after?.inCage === true);
   if (pv === null || it === undefined || pv.door.press !== "burst") return null;
   const { short, hold } = pv.door, count = pv.counted?.bars ?? pv.bars;
@@ -390,7 +463,7 @@ export function GetsOut(props: { readonly things: readonly Signed[]; readonly pr
       <Said tip={tip} attrs={{ "data-short-then": String(short), "data-preview": "" }} at={shortAt({ x: cage.x + cage.w - 3 * u, y: cage.y }, cage, u)} style={{ display: "flex", justifyContent: "center" }}>
         <Tag faint u={u}><Glyph name="short" size={19 * u} />{short} SHORT</Tag>
       </Said>
-      <Said tip={tip} attrs={{ "data-gets-out": String(it.x.uid), "data-preview": "" }} at={tagAt(it, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
+      <Said tip={tip} attrs={{ "data-gets-out": String(it.x.uid), "data-preview": "" }} at={card === undefined ? tagAt(it, stage, u) : { ...tagAt(it, stage, u), x: it.box.x + it.box.w / 2 + card }} style={{ display: "flex", justifyContent: card === undefined ? "center" : "flex-start" }}>
         <Tag faint u={u}>GETS OUT</Tag>
       </Said>
     </>
@@ -432,7 +505,7 @@ export function OutAtTheGate(props: { readonly things: readonly Signed[]; readon
   const faint = out !== who(door);
   const { tag, title, line } = OUT_AT_THE_GATE[out.x.foe!.ask]!;
   return (
-    <Said tip={{ title: title(out.x.name), line }} attrs={{ "data-out-at-gate": String(out.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={{ x: cage.x + cage.w - 92 * u, y: cage.y + cage.h - 42 * u, w: 148 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
+    <Said tip={{ title: title(out.x.name), line }} attrs={{ "data-out-at-gate": String(out.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={{ x: cage.x + cage.w - (faint ? 122 : 92) * u, y: cage.y + cage.h - 42 * u, w: 148 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
       <Tag faint={faint} u={u}>{tag}</Tag>
     </Said>
   );
@@ -441,10 +514,10 @@ export function OutAtTheGate(props: { readonly things: readonly Signed[]; readon
 /** The thread on its needle (skin/elites1.ts `raspberry`). */
 const THREAD = "#E63353";
 
-/** SCP-1048 in the cage is sewn to each of its loose bears (mechanics/cage/foes/scp_1048.ts): the thread each lets it out by. */
+/** SCP-1048 is sewn to each of its loose bears (mechanics/cage/foes/scp_1048.ts), in the cage or out of it (2026-12-23): the thread each lets it out by. */
 export function Threads(props: { readonly things: readonly Signed[]; readonly stage: Rect; readonly u: number }) {
   const { things, stage, u } = props;
-  const it = things.find((t) => t.x.inCage && t.x.worn !== true && t.x.foe?.ask === "scp_1048");
+  const it = things.find((t) => t.x.worn !== true && t.x.foe?.ask === "scp_1048");
   const bears = things.filter((t) => !t.x.inCage && t.x.foe?.ask === "bear");
   if (it === undefined || bears.length === 0) return null;
   const from = { x: it.box.x + it.box.w * 0.6, y: it.box.y + it.box.h * 0.5 };
@@ -740,8 +813,15 @@ export function ComesBack(props: { readonly cards: readonly number[]; readonly f
 /** The things the card held misses whole, of the signs of its play. */
 export const missedBy = (does: readonly FoeSign[]): readonly number[] => does.flatMap((s) => (s.kind === "misses" && "thing" in s.on ? [s.on.thing] : []));
 
-/** The signs said over a loose thing on a desk, so that its plate says none of them again. A phone's line has them alone. */
-export const OVER_IT: readonly FoeSign["kind"][] = ["forgets", "caps", "misses", "rolls", "harder", "overflows", "caught"];
+/** The signs drawn in the room on a phone too, so that no thing's line says one of them again. */
+export const IN_THE_ROOM: readonly FoeSign["kind"][] = ["pulled", "stepsOut"];
+/** The signs said over a thing on a desk, so that its plate says none of them again. A phone's line has the rest alone. */
+export const OVER_IT: readonly FoeSign["kind"][] = ["forgets", "caps", "misses", "rolls", "harder", "overflows", "caught", ...IN_THE_ROOM];
+
+/** The signs of a kind as the turn ends, `faint` where only the card held would bring them. */
+export const endingOf = (kind: FoeSign["kind"], ends: readonly FoeSign[], now: readonly FoeSign[]): readonly { readonly s: FoeSign; readonly faint: boolean }[] => ends.filter((s) => s.kind === kind).map((s) => ({ s, faint: !now.some((x) => x.kind === kind && x.foe === s.foe && x.n === s.n && JSON.stringify(x.on) === JSON.stringify(s.on)) }));
+/** Who steps out of the other doorway, for `OtherDoorway`, of the signs that say so. */
+export const doorwayOf = (out: ReturnType<typeof endingOf>): { readonly foe: number; readonly faint: boolean } | null => (out[0] === undefined ? null : { foe: out[0].s.foe, faint: out[0].faint });
 
 /** Every sign of the things' own rules that stands in the room. */
 export function Signs(props: SignsProps) {
@@ -760,8 +840,7 @@ export function Signs(props: SignsProps) {
   const hushes = [true, false].flatMap((inside) => quiet.filter((x) => x.inCage === inside).slice(0, 1));
   const does = props.preview?.does ?? props.sure;
   const ate = (uid: number): number | null => does.find((s) => s.foe === uid && (s.kind === "eatsInside" || s.kind === "eatsOutside"))?.n ?? null;
-  // The signs of a kind as the turn ends, pale where only the card held would bring them.
-  const ending = (kind: FoeSign["kind"]) => props.ends.filter((s) => s.kind === kind).map((s) => ({ s, faint: !props.endsNow.some((x) => x.kind === kind && x.foe === s.foe && x.n === s.n) }));
+  const ending = (kind: FoeSign["kind"]) => endingOf(kind, props.ends, props.endsNow);
   // A ram of the card held itself, one that shuts a door in the middle of the turn, else the turn's end's.
   const midRams = does.filter((s) => s.kind === "rams").map((s) => ({ s, faint: true }));
   const rams = midRams.length > 0 ? midRams : ending("rams");
@@ -793,7 +872,8 @@ export function Signs(props: SignsProps) {
       })}
       {props.things.filter((t) => missedBy(does).includes(t.x.uid)).map((t) => <Misses key={`misses-${t.x.uid}`} who={t.x.name} uid={t.x.uid} at={tagAt(t, props.stage, u)} u={u} />)}
       {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
-      {ending("stepsOut").slice(0, 1).map(({ s, faint }) => <StepsOut key="steps-out" who={nameOf(s.foe)} faint={faint} cage={props.cage} u={u} />)}
+      <OtherDoorway things={props.things} out={doorwayOf(ending("stepsOut"))} door={props.preview?.door ?? props.door} held={props.preview !== null} cage={props.cage} u={u} />
+      <Pulls things={props.things} ends={ending("pulled")} cage={props.cage} stage={props.stage} u={u} />
       <AtTheDoor things={props.things} him={props.atDoor} does={does} cage={props.cage} stage={props.stage} u={u} />
       <Threads things={props.things} stage={props.stage} u={u} />
       {props.door !== null && <OutAtTheGate things={props.things} door={props.door} then={props.preview?.door ?? null} cage={props.cage} u={u} />}
@@ -887,8 +967,6 @@ export function clerksIn(cage: CageTurn["cage"] | null, plays: readonly (PlayPre
   const inside = (x: (typeof clerks)[number], p: PlayPreview | null): boolean => (p ?? cage)?.door.then?.inside.includes(x.uid) ?? p?.things[String(x.uid)]?.inCage ?? x.inCage;
   return clerks.length > 0 && (plays.length === 0 ? [null] : plays).every((p) => clerks.every((x) => inside(x, p)));
 }
-/** What a pale slip says on its card. */
-export const CLERKS_IN = "The Clerk is in the cage, so it costs you nothing to keep this.";
 /** The red of a slip that costs him something, and of a pale one. */
 export const slipRed = (n: number): string => (n > 0 ? PALETTE.greaseRed : `color-mix(in srgb, ${PALETTE.greaseRed} 38%, var(--chip))`);
 
@@ -898,7 +976,7 @@ const COMES_DOWN = { ms: 130, after: FOE_LEAD - 100 } as const;
 
 /**
  * What the Clerk cuts him for a card if it is left in his hand: a red slip under the card's foot, clear of its words, and
- * a card played takes its slip along; at 0 it is pale (`clerksIn`). The card's own hover says it in words. `was`: he cuts him for it now, and his stamp
+ * a card played takes its slip along; at 0 it is pale (`clerksIn`). `was`: he cuts him for it now, and his stamp
  * `comes` down on the middle of the card, or `lies` there with motion off.
  */
 export function CutStamp(props: { readonly n: number; readonly w: number; readonly h: number; readonly spine: boolean; readonly was?: "comes" | "lies" }) {

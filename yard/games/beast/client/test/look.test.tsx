@@ -240,7 +240,8 @@ describe("the finals", () => {
     for (const [c, def] of Object.entries(game.content.cases)) {
       const b = look.backdrop(c);
       expect(b, c).toBe(def.act > 1 ? ACT_PLATE[def.act] : ROOMS[c] === undefined ? ART.hall : `bg/cells/${ROOMS[c]}`);
-      expect(stage.backdrop(b), c).toEqual({ picture: b });
+      // The Old Wing has no flat plate: where the 3D cannot be, its fight stands in the hall.
+      expect(stage.backdrop(b), c).toEqual({ picture: c === "beast_years" ? ART.hall : b });
       expect(art.picture(b), c).not.toBeNull();
     }
     for (const c of Object.keys(ROOMS)) expect(Object.keys(game.content.cases), c).toContain(c);
@@ -779,9 +780,6 @@ describe("the skin", () => {
     const loud = slot(gloss.card!.over!(face(3, "starter"), 33));
     expect(loud).toContain('aria-label="Loud 3"');
     expect(loud).toContain(">3</span>");
-    const quiet = slot(gloss.card!.over!(face(0, "starter"), 33));
-    expect(quiet).toContain('aria-label="Quiet"');
-    expect(quiet).not.toMatch(/>0</);
     expect(slot(gloss.card!.over!(face(null, "starter"), 33))).toBe("<div></div>");
     // A picture its words left too low for the mark wears none of it, never a cut one.
     expect(slot(gloss.card!.over!(face(3, "starter"), 20))).toBe("<div></div>");

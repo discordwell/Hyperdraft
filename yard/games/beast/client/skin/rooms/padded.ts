@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Pen } from "../brush.ts";
-import { FLOOR, type Room } from "../room.ts";
+import type { Room } from "../room.ts";
+import { TAU, dusk } from "./strokes.ts";
 
 // The padded cell (2026-12-23): cream felt in buttoned pads from wall to wall, and a large hand that presses out of it from
 // behind. It taps, very softly: it wants to know if the cell's taken.
 
 const { deep, steel, light } = ROOM_INKS.padded;
-const TAU = Math.PI * 2;
 
 /** A pad is a lozenge so wide and so high; a button holds it at each corner. */
 const PAD = { w: 212, h: 188 } as const;
@@ -75,23 +75,6 @@ function pressed(pen: Pen, deep: number): void {
   }
 }
 
-/**
- * The dark the figures stand before (asked for, 2026-12-23): a pale thing, a plate and his words stand out here as they do in
- * the hall, so the one lamp is left to the hand and the wall falls away from it, most of all where heads and plates are.
- */
-function dusk(pen: Pen): void {
-  const step = 6, wide = 48;
-  for (let y = 0; y < FLOOR + step; y += step) {
-    const strip = pen.createLinearGradient(-1920, 0, 1920, 0), down = Math.min(1, Math.max(0, (y - 60) / 370)), low = down * down * (3 - 2 * down);
-    for (let x = -1920; x <= 1920; x += wide) {
-      const lamp = Math.exp(-((((x - HAND.x) / 450) ** 2 + ((y - 230) / 330) ** 2) ** 1.4)), side = Math.min(1, Math.max(0, (Math.abs(x) - 900) / 900));
-      strip.addColorStop((x + 1920) / 3840, `rgb(26 14 7 / ${((1 - lamp) * Math.min(0.82, 0.14 + 0.6 * low + 0.3 * side)).toFixed(3)})`);
-    }
-    pen.fillStyle = strip;
-    pen.fillRect(-1920, y, 3840, step);
-  }
-}
-
 function wall(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.padded), random = randomSource(9), { w, h } = PAD;
   b.rect(-1920, 0, 3840, 1080, "#8a6940");
@@ -117,7 +100,7 @@ function wall(pen: Pen): void {
   // One lamp, let into the ceiling, over all of it; the foot of the wall and its corners stand in shade.
   b.glow(-150, -80, 1650, 470, `${light}38`);
   pressed(pen, 0.95);
-  dusk(pen);
+  dusk(pen, "26 14 7", { x: HAND.x, y: 230, w: 450, h: 330 }, { top: 0.14, low: 0.6, side: 0.3, most: 0.82 });
   b.rect(-1920, 676, 3840, 40, b.shade(676, 716, `${steel}00`, "#3d2816a0"));
 }
 
