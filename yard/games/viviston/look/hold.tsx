@@ -25,7 +25,6 @@ import { point } from "../client/point.ts";
 import type { Mark as Place } from "../client/ship.ts";
 import { sound } from "../client/sound/mouth.ts";
 import { useCarry } from "./carry.tsx";
-import { FLANK } from "./flank.ts";
 import type { InHand } from "./hands.tsx";
 import { Hands } from "./hands.tsx";
 import type { HandSpot } from "./hold-lay.ts";
@@ -52,7 +51,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   const laid = layOf(box, page.wrecks, shown, open.filter((i) => i !== shown), obs.arms.length), { waiting } = laid;
   // What is painted in her hand is tall and narrow, and its grip stands beside it.
   const up = laid.up.map((t) => (wholeOf(t) === null ? t : { ...t, thing: { ...t.thing, w: Math.min(t.thing.w, t.thing.h * 0.8) } }));
-  const can = (goal: Goal, t: HandSpot): boolean => (goal === "ribs" ? t.card !== null && page.graft.open : /* on her open bays a part goes into any of them, and only the wreck itself goes in by the hatch or to her racks (asked for so, 2026-12-23) */ FLANK.bays !== undefined && t.card !== null ? false : goal === "racks" ? page.strip.open && !page.feasts : true);
+  const can = (goal: Goal, t: HandSpot): boolean => (goal === "ribs" ? t.card !== null && page.graft.open : /* a part joins her, and only the wreck itself goes in by the hatch or to her racks (asked for so, 2026-12-23) */ t.card !== null ? false : goal === "racks" ? page.strip.open && !page.feasts : true);
   const buttonOf = (t: HandSpot, goal: Goal): HTMLButtonElement | null => root.current?.querySelector<HTMLButtonElement>(`.hf-put[data-action-key="${keyOf(t, goal)}"]`) ?? null;
   const { carried, at, root, thing, place, page: pressed, back } = useCarry<Goal>({
     busy: model.shell.busy,
@@ -93,7 +92,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   const seen = (t: HandSpot): object => ({ onPointerEnter: (e: Pointed) => { if (e.pointerType !== "touch") nears(t.id); }, onPointerLeave: () => nears(null), onFocus: (e: FocusEvent) => { if (e.target.matches(":focus-visible")) nears(t.id); }, onBlur: () => nears(null) });
   return (
     <Page {...props} at="wrecks" stand={standsOf(box)} rest={box.size.h * 0.42} without="touch">
-      <Hands things={[...up, ...waiting].map(inHand)} arms={obs.arms.length} box={box} root={root} near={/* what is dealt with is pointed at no more */ looked?.id ?? null} lifted={now?.id ?? null} at={at} leaves={leaves} />
+      <Hands things={[...up, ...waiting].map(inHand)} arms={obs.arms.length} box={box} root={root} near={/* what is dealt with is pointed at no more */ looked?.id ?? null} lifted={now?.id ?? null} before={carried?.by === "pull" || carried?.by === "mouse" || goal !== null} at={at} leaves={leaves} />
       <div ref={root} className="hf-hold" {...(now === null ? {} : { "data-lifted": "" })} {...(now !== null && carried?.by === "pull" ? { "data-pulled": "" } : {})} {...pressed} onClickCapture={(e) => { pressed.onClickCapture(e); const key = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-action-key]")?.dataset["actionKey"] : undefined; if (key !== undefined) took.current = { key, at: performance.now() }; }}>
         <section className="hf-wreck">
           {up.map((t) => (
@@ -101,7 +100,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
               {/* A press on it takes nothing: it is up then, and she shows where it can go (asked for so, 2026-12-23). */}
               <button type="button" className="hf-part" data-control={`lift-${t.id.replace(":", "-")}`} {...thing(t.id)} onContextMenu={(e) => { if (t.card !== null) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: t.card } }); } }}>
                 {t.card !== null
-                  ? <><Told card={t.card} t={t} phone={phone} /><span className="hf-hold-grip" style={{ left: t.all.w / 2 - t.thing.w * 0.5, top: t.all.h - t.thing.h * 0.98 }}><Grip face={faceOf(t.card)} size={phone ? 24 : 44} /></span></>
+                  ? <><Told card={t.card} t={t} phone={phone} /><span className="hf-hold-grip" style={{ left: t.all.w / 2 - t.thing.w * 0.5, top: t.all.h - t.thing.h * 0.98 + (phone ? /* clear of the words over it */ 8 : 0) }}><Grip face={faceOf(t.card)} size={phone ? 24 : 44} /></span></>
                   : <span className="hf-hold-told" style={{ fontSize: phone ? 12 : 18 }}><b>{nameOf(t.foe)}</b>{worth}</span>}
                 <Find t={t} held={t.card === null && (now === null || now.id === t.id) || now?.id === t.id} />
               </button>
@@ -184,5 +183,5 @@ function Goals({ looked, lifted, goal, can, box, obs, says, full, eats, children
     void ship.tell({ ...(mouth === 0 && eats() ? {} : { gapes: mouth }), lamps: [{ x: goals.ribs.x, on: ribs }, { x: Math.max(goals.racks.x - far, Math.min(goals.racks.x + far, next)), on: racks }] });
   }, [ribs, mouth, racks]);
   useEffect(() => () => { clearTimeout(shuts.current); void her()?.tell({ lamps: [] }); setTimeout(() => { void her()?.tell({ gapes: 0 }); }, eats() ? SHUTS * pace() : 0); }, []);
-  return <Places all={GOALS} where={onHer} box={box} lifted={lifted} goal={goal} shows={(g) => on(g) > 0} none={(g) => g === "racks" && full && looked !== null} says={says}>{children}</Places>;
+  return <Places all={GOALS} where={onHer} box={box} lifted={lifted} goal={goal} shows={(g) => on(g) > 0} none={(g) => g === "racks" && full && looked !== null && looked.card === null} says={says}>{children}</Places>;
 }

@@ -104,7 +104,7 @@ type Stood = { /** What it held, and whether that was seen from its other side: 
  * Her hands and what is in them: sixty times a second, and none of it through the page. The hands are painted ones, laid behind and before the thing, and the arms go over into them (`cuff.ts`).
  * They come up behind her, so that her ribs, her racks and her mouth stay free; of the one that is pulled the forearm, the hand and the thing are before her (asked for so, 2026-12-23).
  */
-export function Hands({ things, arms, box, root, near = null, lifted = null, at, leaves, also, dims = 1 }: {
+export function Hands({ things, arms, box, root, near = null, lifted = null, before: goes = true, at, leaves, also, dims = 1 }: {
   readonly things: readonly InHand[];
   /** How many arms of hers there are for them, along her back. */
   readonly arms: number;
@@ -118,6 +118,8 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
   /** The one that is pulled, and where it is then, on the screen. */
   readonly lifted?: string | null;
   readonly at?: { readonly current: Spot };
+  /** It is on its way over her, and so before her. One that was only pressed is still held up behind her: before her the end of its forearm would be seen (asked for so, 2026-12-23). */
+  readonly before?: boolean;
   /** What becomes of one that is not there any more, asked as it goes: null: nothing here; `to`: it flies there, or, with null, away over her back. A hand that is one picture with it goes down behind her. */
   readonly leaves?: (id: string) => { readonly to: Spot | null } | null;
   /** Other arms of hers beside these, `t` in seconds. One whose hand lies on her (`on.is` "wound") is before her, the others behind her. */
@@ -126,7 +128,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
   const [hosts, put] = useState<readonly [HTMLElement, HTMLElement] | null>(null);
   // What was let go stays before her until it is back.
   const [out, bring] = useState<string | null>(null);
-  if (lifted !== null && out !== lifted) bring(lifted);
+  if (lifted !== null && goes && out !== lifted) bring(lifted);
   const holds = holdsOf(things, arms), told = useRef({ holds, box, lifted, near, out, leaves, also, quiets: dims });
   told.current = { holds, box, lifted, near, out, leaves, also, quiets: dims };
   useEffect(() => {
