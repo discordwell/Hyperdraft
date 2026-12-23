@@ -17,5 +17,5 @@ export const DULL = {
   /** Every ship stays round her, in the way of what comes, and she waits. */
   turtle: (G, s) => turn(G, s, { far: 1, ways: [''], sends: (l) => l.filter((q) => ROUND.includes(q.why)) }),
   /** Never launches anything: guns, the wheel, and orders. */
-  guns: (G, s) => turn(G, s, { far: 2, hand: only((id) => G.gunOf(id) || G.CARDS[id].now), sends: stay }),
+  guns: (G, s) => turn(G, s, { far: 2, hand: only((id) => G.gunOf(id) || G.isOrder(id)), sends: stay }),
 }

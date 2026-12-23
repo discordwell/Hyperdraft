@@ -20,10 +20,10 @@ import { census } from '../players/pairs.mjs'
 const LONG = 25 // turns after which a fight has stalled
 const { CARDS, FOES } = G, base = (id) => CARDS[id]?.of ?? id
 /** Which of the ways to win a hit was: by its card or by what flew. */
-const WAY = (by, ships) => (ships.has(by) ? 'ships' : by === 'torpedo' || by === 'mine' || /^s\d/.test(by) ? 'torpedoes' : CARDS[by]?.count || CARDS[by]?.gun ? 'guns' : 'other')
+const WAY = (by, ships) => (ships.has(by) ? 'ships' : by === 'torpedo' || by === 'mine' ? 'torpedoes' : CARDS[by]?.gun ? 'guns' : by === 'ram' ? 'crushed' : 'theirs')
 /** A turn in words: which cards, on which side or at what, where each kind of ship was sent, the wheel, fire. Two turns with the same words did the same thing. */
 function doing(s, keys) {
-  const ship = new Map((s.ships ?? []).map((p) => [`s${p.id}`, p.kind])), what = (id) => (id[0] === 'f' ? s.foes.find((f) => G.fid(f) === id)?.kind : id[0] === 'c' ? 'place' : id[0] === 'b' ? 'home' : 'torpedo') ?? id
+  const ship = new Map((s.ships ?? []).map((p) => [`s${p.id}`, p.card])), what = (id) => (id[0] === 'f' ? s.foes.find((f) => G.fid(f) === id)?.kind : id[0] === 'c' ? 'place' : id[0] === 'b' ? 'home' : 'torpedo') ?? id
   return keys.filter((k) => k !== 'end').map((k) => { const [w, a, b] = k.split(':'); return w === 'card' ? `${s.hand.find((c) => c.uid === a)?.id}${/^\d$/.test(b) ? '' : `>${what(b)}`}` : w === 'send' ? `${ship.get(a) ?? 'new'}>${what(b)}` : k }).sort().join(' ')
 }
 /** The share of turns that did what the turn before did, and did something. */
