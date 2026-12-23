@@ -88,6 +88,8 @@ export class Scene {
   box(ink: string, at: V3, size: V3, grain: Grain = "rock", light = 0, up: V3 = [0,1,0], front: V3 = [-1,0,0]): this {
     return this.lay({ middle: at, axes: facing(up, front), half: [size[0]/2, size[1]/2, size[2]/2], ink, grain, light, seed: this.blocks.length });
   }
+  /** A block of the ground where it is cut open: as `box`, and no part of what the picture is about. */
+  earth(ink: string, at: V3, size: V3, grain: Grain = "rock", light = 0): this { return this.box(ink, at, size, grain, light); }
   built(build: (m: Model) => void, at: V3, up: V3 = [0,1,0], front: V3 = [-1,0,0], size = 1): this {
     const m = new Model();
     build(m);
@@ -281,7 +283,7 @@ export function* seen(scene: Scene, eye: Eye, { w, h, tall, under }: Window, [sk
     if (colors === undefined) continue;
     let step = level[at]!;
     // Only what is of lit glass is as bright as ever there.
-    if (behind) { if (step < 8) step = j > 0 && inks[at-w] === undefined || i > 0 && inks[at-1] === undefined ? 7 : Math.max(0, Math.min(1, step-3)); }
+    if (behind) { if (step < 8) step = j > 0 && inks[at-w] === undefined || i > 0 && inks[at-1] === undefined ? 7 : Math.max(0, Math.min(scene.lamps.length > 0 ? 7 : 1, step-3)); }
     else {
       const t = depth[at]!, n = faces[face[at]!]!, sx = i+.5-midX, sy = midY-j-.5;
       // How fast a ray leaves the face's plane, by its place in the picture, and where this one meets it.
