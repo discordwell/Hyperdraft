@@ -29,7 +29,7 @@ export const PEOPLE = {
   ulla: {
     name: "Ulla Brandt", was: "moored ships with her own arms", from: "hard",
     look: "A terrato, a rigger: long, lean, all reach, and ships were tied up to her.",
-    pic: "Ulla Brandt, who moored ships with her own arms for eleven years, at cards after the shift with three friends, and winning: a terrato, a rigger, long and lean, all reach, without a face, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; ivory and slate. She holds one hand of cards, spread, with one eye on it and the others on everybody else, and a thin tentacle with an eye at its tip looks round the lamp. Cards and cans drift. The others, one of them with six arms round a short trunk and no legs, one with a plain machine arm, are quite used to her and look at their own cards.",
+    pic: "Ulla Brandt, who moored ships with her own arms for eleven years, at cards after the shift with three friends, and winning: a terrato, a rigger, long and lean, all reach, three narrow eyes and a wide grin under a green card player's visor, heavy grey curls, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; mauve. She holds one hand of cards, spread, in the curl of one tentacle and drinks from a can through a straw. Cards, crisps and cans drift. Across from her a terrato with a red beard and a checked shirt throws his head back and laughs, a thin tentacle with an eye at its tip on its way round the lamp to her cards. The other two, one with six arms round a short trunk and no legs, one with a plain machine arm, look at their own.",
   },
   keepDry: {
     name: "Keep Dry", was: "carried containers, two at a time", from: "hard",
@@ -174,7 +174,7 @@ export const PEOPLE = {
   norm: {
     name: "Little Norm", was: "shoved ships about in dry dock", from: "anywhere",
     look: "A terrato, and the largest there is.",
-    pic: "Little Norm, who shoves ships about in dry dock, in the shower after his shift: a terrato, a pusher, short, square, all shoulder, a dark, bearded human face set deep between them, eyes shut, singing, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; olive black. Water hangs about him in beads and rags, as it does without a down. With the tip of one immense tentacle he holds, very carefully, a dainty pink bottle of hair care with a flower on it, and has a small white crown of foam.",
+    pic: "Little Norm, who shoves ships about in dry dock, in the shower after his shift: a terrato, a pusher, short, square, all shoulder, a dark, bearded human face set deep between them, eyes shut, smiling, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; red brown. Foam and beads of water hang about him, as they do without a down. With the tip of one immense tentacle he holds, very carefully, a dainty pink bottle of hair care with a flower on it, and has a small white crown of foam.",
   },
 } as const satisfies Record<string, Person>
 

@@ -72,11 +72,12 @@ with feathers, the guy in a suit with wolf fur instead of hair, flexible feet. T
   "They should look horrifying, but the problem with horror is that it's done primarily to be scary." "They don't need more than one mouth!" "You need to very carefully design the terrato forms. Do a bunch of
   bioengineering then hide all of that work." "More female terratos."
   - **The body is thought out first, and nobody explains it.** Why this limb, why this hide, where the heat goes, what holds on while another part works: whoever designs one can answer it, and the picture only shows somebody at cards.
-  - **The build is the work.** Little Norm is a pusher: short, square, all shoulder, a human face set deep between them. Ulla is a rigger: long, lean, all reach. Fourth Gate was a gatekeeper: broad and flat as a round door, ridged
+  - **The build is the work.** Little Norm is a pusher: short, square, all shoulder, a human face set deep between them. Ulla is a rigger: long, lean, all reach, a narrow face with three eyes and a wide grin. Fourth Gate was a gatekeeper: broad and flat as a round door, ridged
     like a bulkhead. Bernadette is a lifter: a barrel, two tentacles far thicker than the others, a human face.
   - **Tough and efficient, nothing for show.** ONE mouth. Hide like a tyre, with tread where it grips; eyes where a load can come from, under lids that shut airtight, one of them at the tip of a thin tentacle to look round
     corners with; fins that give off heat. Always at home in weightlessness: braced, reaching, holding on to one thing and handling another.
   - **What they do is what everybody does,** with one true small detail: cards after the shift, a shower with a dainty pink bottle, a bedtime story, lunch with the crew. One hand of cards each, one lunch each.
+  - **The measure** is two pictures the owner has chosen (2026-12-23): Little Norm in the shower, and card night with Ulla winning.
   - **Nobody in the game ever finds one of them strange,** and no sentence of ours does: no joke about monsters, none about machines.
 - **Nobody aboard is quite an ordinary human** (the owner, 2026-12-23: "maybe they're not completely normal, maybe one guy has like six radial arms (instead of feet, basically the whole space monkey thing) and the most
   clearly human one is wearing some cybernetics"). That goes for whoever stands or sits at the edge of a picture as well: one has six arms round a short trunk and no legs, one a machine arm.
