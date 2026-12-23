@@ -16,6 +16,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { Gives, LandingItem, TimesPart } from "../mechanics/types.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { look } from "./art.tsx";
 import { type Playback, type PlayedStep, landingOn, playbackOf, stepAt } from "./playback.ts";
 import { wouldCome } from "./num.tsx";
@@ -101,8 +102,8 @@ function givenBy(parts: readonly TimesPart[]): readonly Gives[] {
 }
 /** The picture of a card that gives, as small as a sign. */
 function Giver(props: { readonly by: Gives; readonly size: number }) {
-  const art = props.by.key === "" ? null : look.cardArt(props.by.key);
-  return art === null ? <Glyph name="deck" size={props.size} /> : <img src={art} alt="" data-gives={props.by.key} draggable={false} style={{ width: props.size * 1.5, height: props.size * 1.15, objectFit: "cover", objectPosition: "50% 40%", borderRadius: 3, flex: "none" }} />;
+  const art = props.by.key === "" ? null : look.cardArt(props.by.key), w = props.size * 1.6, h = props.size * 1.2;
+  return art === null ? <Glyph name="deck" size={props.size} /> : <span data-gives={props.by.key} style={{ position: "relative", width: w, height: h, borderRadius: 3, overflow: "hidden", flex: "none" }}><Art artKey={art} w={w} h={h} fit="cover" /></span>;
 }
 
 /** Four of a kind are an Ultimate, and as many signs are drawn; past that a sign and how many. */

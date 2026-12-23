@@ -10,7 +10,13 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { TimesPart } from "../../mechanics/types.ts";
+import client from "../index.tsx";
+import type { Shape } from "../shape.tsx";
 import { SumParts, partsSaid } from "../sum.tsx";
 
 const PARTS: readonly TimesPart[] = [
@@ -19,7 +25,8 @@ const PARTS: readonly TimesPart[] = [
   { what: "styles", n: 7, adds: 14, from: [{ key: "steeze", name: "Steeze", adds: 14 }] },
   { what: "cards", n: 4, adds: 4, from: [{ key: "let_it_ride", name: "Let It Ride", adds: 3 }] },
 ];
-const page = (was?: readonly TimesPart[]): string => renderToStaticMarkup(createElement(SumParts, { parts: PARTS, was }));
+const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+const page = (): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(SumParts, { parts: PARTS })));
 
 describe("what the multiplier is made of", () => {
   it("is said with the name of each card that gives some of it", () => {

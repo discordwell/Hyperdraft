@@ -109,7 +109,7 @@ function page(state: GameState, size: readonly [number, number] = [1024, 768], t
   store.loadFixture(state as Shape["state"]);
   store.settleNow();
   then?.(store);
-  const b = boxFor({ w: size[0], h: size[1] });
+  const b = boxFor({ w: size[0], h: size[1] }, size[1] < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }
