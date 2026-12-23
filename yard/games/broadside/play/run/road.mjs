@@ -4,7 +4,6 @@
 // Two kinds of fight: a short one against small foes, and a match against a captain (../../duel.md), who is known by name, ship and deck before he is chosen. While she fights, the keys are the toy's own. Every number stands in table.mjs.
 import { chart as deal, on, ways } from './chart.mjs'
 import { dice } from './dice.mjs'
-import { STAND } from './stand.mjs'
 import { ACTS, CAPTAIN, END, FIGHT, HULL, JAM, KINDS, LUCK, QUIET, REFUSED, REGULAR, SIGNALS, START, TURNED, WRECK, YARD } from './table.mjs'
 
 /** A saved run is opened again only by rules that write the same kind of state. */
@@ -17,10 +16,10 @@ const count = (list, one) => list.filter((q) => q === one).length
 export function road(toy) {
   const T = toy.ROAD, from = (id) => T.from?.[id] ?? 1 /* the act it can first be met in */, REFITTED = T.refitted ?? T.drilled, isCard = (id) => !!toy.NAMES[id] && !T.parts[id], refitted = (id) => REFITTED[id] ?? id, plain = (id) => Object.keys(REFITTED).find((q) => REFITTED[q] === id) ?? id
   const PARTS = { ...Object.fromEntries((T.ways ?? []).filter((id) => !isCard(id)).map((id) => [id, 'small'])), ...T.parts }, lineup = (id) => [...toy.LINEUPS, ...T.lineups].find((l) => l.id === id)
-  /** The fights of an act: { first: [id], kinds: [[id], [id], [id]], captains: [id], end: [id] }. An act the toy has not yet is fought with the last one it has. */
-  const act = (n) => { const a = T.acts[Math.min(n, T.acts.length - 1)]; return a.captains ? a : { ...a, captains: a.hard.map((h) => h.id) /* until the captains are there */ } }
-  /** Who waits in a fight: { name, hull, deck, parts, about }. */
-  const captain = (id) => { const l = lineup(id), all = [...act(0).captains, ...act(0).end]; return { name: l.name, about: l.about ?? '', ...(l.captain ?? STAND[Math.max(0, all.indexOf(id)) % STAND.length]) } }
+  /** The fights of an act: { first: [id], kinds: [[id], [id], [id]], captains: [id], end: [id] }. */
+  const act = (n) => T.acts[Math.min(n, T.acts.length - 1)]
+  /** Who waits in a match: { name, about, hull, deck, parts, temper, ... }. */
+  const captain = (id) => { const { name, about = '', captain } = lineup(id); return { ...captain, name, about } }
 
   // ------------------------------------------------ what is dealt
   /** One card of these kinds, by these odds. `luck`: an old one comes likelier with each that was not. What was left lying lately comes only where there is nothing else, and another rarity than the odds name only where there is none of those at all. */

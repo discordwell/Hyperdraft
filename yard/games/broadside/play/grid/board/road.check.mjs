@@ -12,9 +12,11 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { road } from '../../run/road.mjs'
 import { ways } from '../../run/chart.mjs'
+import { answer } from '../players/captain.mjs'
+import { REGULAR } from '../players/match.mjs'
 import { player } from '../players/who.mjs'
 
-const here = dirname(fileURLToPath(import.meta.url)), cache = join(homedir(), '.cache/ms-playwright'), KINDS = ['fight', 'hard', 'signal', 'yard', 'wreck', 'quiet'], DESK = { width: 1728, height: 934 }, PHONE = { width: 844, height: 390 }
+const here = dirname(fileURLToPath(import.meta.url)), cache = join(homedir(), '.cache/ms-playwright'), KINDS = ['fight', 'captain', 'signal', 'yard', 'wreck', 'quiet'], DESK = { width: 1728, height: 934 }, PHONE = { width: 844, height: 390 }
 const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
 const shell = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium-/.test(d)).sort().reverse().flatMap((d) => readdirSync(join(cache, d)).map((e) => join(cache, d, e, 'chrome'))).find(existsSync) : undefined
 const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
@@ -80,7 +82,7 @@ async function goes(size, touch, fought) {
       while ((await state()).place === 'fight') {
         await page.waitForFunction(() => window.table.road.state.place !== 'fight' || !window.table.busy, null, { timeout: 60000, polling: 50 }); const f = await page.evaluate(() => { const { place, fight } = window.table.road.state; return place === 'fight' ? fight : null }); if (!f) break
         if (rules.over(f)) { await tap(size.width / 2, size.height / 2); await page.waitForTimeout(300); continue }
-        for (const key of [...looks(f), 'end']) { if (await page.evaluate((key) => window.table.state.over || !window.table.keys().includes(key), key)) break; await page.evaluate((key) => window.table.press(key), key); if (key !== 'end') await page.waitForFunction(() => !window.table.busy, null, { timeout: 60000, polling: 20 }) }
+        for (const key of [...(f.captain ? answer(rules.veiled(f), undefined, REGULAR) : looks(f)), 'end']) { if (await page.evaluate((key) => window.table.state.over || !window.table.keys().includes(key), key)) break; await page.evaluate((key) => window.table.press(key), key); if (key !== 'end') await page.waitForFunction(() => !window.table.busy, null, { timeout: 60000, polling: 20 }) }
         await page.waitForTimeout(100); await page.evaluate(() => window.table.skip()); fine(`the fight at stop ${s.at}, turn ${f.turn}`)
       }
       const q = await state(); console.log(`${name}: stop ${s.at}, ${s.fighting}: ${q.end === 'lost' ? 'lost' : `${q.log.at(-1).left} of ${q.of} hull left`}`); if (q.end) { assert.equal(await page.evaluate(() => window.odd('.tb-panel')), null); console.log(`${name}: the test player lost the run at stop ${s.at}, and the last page stands`); break }
