@@ -28,7 +28,7 @@ const ALL = [...ROOMS, ...ORDINARY];
 const MIDDLE_ROOMS: readonly (readonly [string, readonly string[]])[] = [
   ["A Lamp on the Stair", ["Ravine Climber"]],
   ["The Flooded Stair", ["Crawler"]],
-  ["Shell and Climber", ["Ravine Climber", "Hod-carrier"]],
+  ["Shell and Climber", ["Hod-carrier"]],
 ];
 
 const caseOf = (name: string) => Object.values(game.content.cases).find((c) => c.name === name)!;
