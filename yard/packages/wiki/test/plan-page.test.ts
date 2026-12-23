@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import type { Manifest } from "@yard/core";
+import { chances } from "../src/plan/chance.ts";
 import { changed } from "../src/plan/changed.ts";
 import { writePlanPage } from "../src/plan/load.ts";
 import type { PlanLook } from "../src/plan/look.ts";
@@ -76,6 +77,28 @@ describe("the page a run is planned from", () => {
     expect(stop("Fight")).toContain("You choose 1 of 2 cards");
     expect(stop("Fight")).toContain("Common 75%");
     expect(stop("Hard fight")).toContain("At random 1 charm");
+  });
+
+  it("says of a stop that is another of a kind only what it gives beside that one, and all of it where it lacks a thing of that one's", () => {
+    const [fight, hard] = plan.stops as [Stop, Stop];
+    const gift = { how: "given" as const, draws: [{ pool: "charms" }], acts: [1] };
+    const withFirst = (first: Partial<Stop>, ways = plan.acts[0]!.ways): RunPlan => ({
+      ...plan,
+      stops: [{ ...fight, id: "first", name: "First fight", like: "fight", ...first }, ...plan.stops],
+      acts: plan.acts.map((a) => ({ ...a, rows: [{ first: 1 }, ...a.rows!.slice(1)], holds: { ...a.holds, first: count(1) }, ways: ways.map((w) => ({ ...w, stops: ["first", ...w.stops.slice(1)] })) })),
+    });
+    const stop = (p: RunPlan, name: string): string => words(new RegExp(`<article class="pl-stop"[^>]*><h2>(?:(?!</h2>).)*>${name}</h2>[\\s\\S]*?</article>`).exec(planPage(p))![0]);
+    const more = withFirst({ offers: [...fight.offers!, gift] });
+    expect(planFaults(more)).toEqual([]);
+    expect(stop(more, "First fight").trim()).toBe(`First fight What any fight gives, and this: ${stop(plan, "Hard fight").replace(/^\s*Hard fight/, "").replace("1 charm", "1 charm in Act 1 only").trim()}`);
+    expect(stop(more, "Fight")).toBe(stop(plan, "Fight"));
+    expect(stop(withFirst({}), "First fight").trim()).toBe("First fight What any fight gives.");
+    for (const less of [{ offers: [gift] }, { gives: ["Pays 12 gold."] }, { gives: [] }]) expect(stop(withFirst(less), "First fight"), JSON.stringify(less)).not.toContain("any fight");
+    // Of two that bring a card alike one line says it, and each gift its own.
+    const from = (p: RunPlan, id: string): readonly string[] => chances(p).get(id)!.from.map((x) => x.name);
+    expect([from(more, "c:push"), from(more, "r:bell")]).toEqual([["Fight"], ["First fight", "Hard fight"]]);
+    expect(from({ ...more, stops: more.stops.map((s) => ({ ...s, offers: s.id === "first" ? [gift] : s.offers! })) }, "r:bell")).toEqual(["First fight", hard.name]);
+    expect(planFaults(withFirst({ like: "duel" }))).toEqual(["First fight is like a duel, which is no other stop of the plan"]);
   });
 
   it("says what does not come again, and in a shop nothing of what he left", () => {

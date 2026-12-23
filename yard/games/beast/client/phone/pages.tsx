@@ -15,6 +15,9 @@ import type { CardSheet, PhoneFightLayout, ReadBand } from "./fight.tsx";
 import { GAP, READ_FACE_LEAST, READ_FACE_MOST, phoneCardSheet, phoneHandSlots, phoneReadBand } from "./fight.tsx";
 import type { Page, Part } from "./rect.tsx";
 import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
+import { takeInLocker } from "../in-locker.ts";
+import { lockersInside } from "../low-security.tsx";
+import { machineInside } from "../machine.tsx";
 
 // ---- a popout ------------------------------------------------------------------------------------------------------
 
@@ -267,8 +270,8 @@ export type RewardNeeds = {
   readonly trophies: readonly string[];
   /** What the fight's cells paid (`CellsPaid`): a row of its chips. */
   readonly paid: boolean;
-  /** The run's opening reward: Nan's picture over her three things. */
-  readonly opening: boolean;
+  /** The run's opening reward: what stands in each of the open lockers (storeroom.tsx), in place of a heading and of rows. */
+  readonly lockers?: readonly { readonly name: string; readonly text: string }[];
   readonly ways: number;
   /** The fight's cells over the cards they gave (offer.tsx `CardsCell`). */
   readonly cell?: boolean;
@@ -296,7 +299,7 @@ export const TAKE_W = 72;
  * The reward: the heading over the cards offered (each a face of at least 136, or narrower so that four or five all stand
  * in sight, a tap raising its whole face and TAKE), the fight's cells between them where those gave them,
  * or the trophies a row each (its picture, its name and words at 12 px, TAKE); in the column, what the cells paid,
- * Nan's picture on the opening reward, and the way on (SKIP, LEAVE IT) at its foot.
+ * and the way on (SKIP, LEAVE IT) at its foot. The opening's three stand in their lockers.
  */
 export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bonus?: number }): Page & { readonly face: { readonly w: number; readonly h: number }; readonly cardsScroll: boolean; readonly trophiesScroll: boolean } {
   const col = column(size);
@@ -308,11 +311,18 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
     parts.push(part("paid", "explain", { x: col.x, y, w: col.w, h: TAP }, { px: 13 }));
     y += TAP + GAP;
   }
-  if (need.opening) {
-    const h = Math.min(160, ways.top - GAP - y);
-    if (h >= TAP) parts.push(part("nan", "explain", { x: col.x, y, w: col.w, h }));
-  }
   const c = content(size, true);
+  if (need.lockers !== undefined) {
+    parts.push(part("offer", "area", c));
+    const inside = lockersInside(c.w, c.h, need.lockers.length);
+    for (const [k, t] of need.lockers.entries()) {
+      const r = inside[k]!;
+      const take = takeInLocker(t, r);
+      parts.push(part(`locker ${k + 1}`, "area", { ...r, x: c.x + r.x, y: c.y + r.y }, { in: "offer" }));
+      parts.push(part(`take ${k + 1}`, "control", { ...take, x: c.x + r.x + take.x, y: c.y + r.y + take.y }, { in: `locker ${k + 1}`, px: 15 }));
+    }
+    return { size, parts, face: { w: 0, h: 0 }, cardsScroll: false, trophiesScroll: false };
+  }
   const bag = need.bag ?? null;
   const headW = need.more === true ? HEADING_MORE_W : HEADING_W;
   const beside = bagBeside(c, headW);
@@ -364,43 +374,31 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
 
 // ---- the shop ---------------------------------------------------------------------------------------------------------
 
-/** The take-out's row in the column. */
-export const TAKE_OUT_H = 56;
-/** A tray on a phone: its steel round its two things, the gap between them, and its rim, where the tag stands. */
-export const TRAY = { pad: 4, gap: 3, rim: lineH(12) + 9, row: 3 } as const;
+/** A tray on a phone in its hatch: the room round its two things, the gap between them, and the row its tag stands in. */
+export const TRAY = { pad: 4, gap: 3, tag: lineH(12) + 6 } as const;
+const HEADING_SHOP_W = 130;
 
-export type ShopNeeds = { readonly bar: BarNeeds; readonly trays: number; readonly removal: boolean; readonly story: string | null };
+export type ShopNeeds = { readonly bar: BarNeeds; readonly trays: number };
 
 /**
- * Nan's hatch: her face, "The Shop" and her line over the trays of her lift (each a tap raising its two things whole and
- * BUY), three to a deck; in the column TAKE A CARD OUT (which opens the deck to pick from, the shell's `TakeOut`) and LEAVE.
+ * The Shop: the machine across the page (machine.tsx), a tray in each of its hatches (a tap raises its two things whole,
+ * with BUY) and TAKE A CARD OUT in its chute (which opens the deck to pick from, the shell's `TakeOut`); under it the
+ * page's name, what the bag holds, and LEAVE.
  */
 export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly thing: { readonly w: number; readonly h: number } } {
   const col = column(size);
   const ways = wayParts(col, ["leave"]);
-  const parts: Part[] = [...phoneBar(size, need.bar).parts, ...ways.parts];
-  if (need.removal) parts.push(part("take out", "control", { x: col.x, y: col.y, w: col.w, h: Math.max(TAP, Math.min(TAKE_OUT_H, ways.top - GAP - col.y)) }, { px: 13 }));
   const c = content(size, true);
-  parts.push(part("nan", "explain", { x: c.x, y: c.y, w: TAP, h: TAP }));
-  // Her line stands beside her face, in the heading's place: the trays keep their height for their names.
-  const said = { x: c.x + TAP + 8, y: c.y, w: need.story === null ? 160 : Math.floor((c.w - TAP - 8) * 0.55), h: TAP };
-  parts.push(need.story === null ? part("heading", "words", said, { px: 18 }) : part("story", "words", said, { px: 13 }));
-  parts.push(part("bag", "words", { x: said.x + said.w + GAP, y: c.y, w: c.x + c.w - said.x - said.w - GAP, h: TAP }, { px: 12 }));
-  const top = c.y + TAP + GAP;
-  const room: Rect = { x: c.x, y: top, w: c.w, h: c.y + c.h - top };
-  const decks = Math.max(1, Math.ceil(need.trays / TRAY.row));
-  const w = Math.floor((room.w - (TRAY.row - 1) * GAP) / TRAY.row);
-  const h = Math.floor((room.h - (decks - 1) * GAP) / decks);
-  const thing = { w: Math.floor((w - 2 * TRAY.pad - TRAY.gap) / 2), h: h - TRAY.pad - TRAY.rim };
-  parts.push(part("lift", "area", room));
-  for (let k = 0; k < need.trays; k++) {
-    const d = Math.floor(k / TRAY.row);
-    const on = Math.min(TRAY.row, need.trays - d * TRAY.row);
-    const x0 = Math.round(room.x + (room.w - on * w - (on - 1) * GAP) / 2);
-    const r = { x: x0 + (k % TRAY.row) * (w + GAP), y: room.y + d * (h + GAP), w, h };
-    parts.push(part(`tray ${k + 1}`, "control", r, { in: "lift", px: 12 }));
-  }
-  return { size, parts, thing };
+  const m: Rect = { x: c.x, y: c.y, w: col.x + col.w - c.x, h: ways.top - GAP - c.y };
+  const at = machineInside(m.w, m.h, need.trays);
+  const on = (r: Rect): Rect => ({ ...r, x: m.x + r.x, y: m.y + r.y });
+  const hatch = at.hatches[0] ?? { x: 0, y: 0, w: 0, h: 0 };
+  const parts: Part[] = [...phoneBar(size, need.bar).parts, ...ways.parts, part("machine", "area", m)];
+  for (const [k, r] of at.hatches.entries()) parts.push(part(`tray ${k + 1}`, "control", on(r), { in: "machine", px: 12 }));
+  parts.push(part("take out", "control", on(at.chute), { in: "machine", px: 12 }));
+  parts.push(part("heading", "words", { x: c.x, y: ways.top, w: HEADING_SHOP_W, h: TAP }, { px: 18 }));
+  parts.push(part("bag", "words", { x: c.x + HEADING_SHOP_W + GAP, y: ways.top, w: c.w - HEADING_SHOP_W - GAP, h: TAP }, { px: 12 }));
+  return { size, parts, thing: { w: Math.floor((hatch.w - 2 * TRAY.pad - TRAY.gap) / 2), h: hatch.h - 2 * TRAY.pad - TRAY.tag } };
 }
 
 /**

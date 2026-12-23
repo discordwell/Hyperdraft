@@ -26,8 +26,8 @@
 // Rooms. Act 3 holds four to six things a room (synthesis 12.5) with three on the board at once (ask G2-gate-row), the
 // rest coming in order; a cold open and an Unknown room hold fewer, as Act 1's do. Every number is a draft's; A6 tunes.
 //
-// Words. A fight says nothing (content/said.ts). The middle room and the last guard post are come to by a row's scene,
-// which says their way in, and the gate's page (the act's turn, 7.5) is read on the Rest row's scene, before One at a Time.
+// Words. A fight says nothing (content/said.ts). One scene stands before the first row (`a3-home`); what the book's page
+// says of the room by the gatehouse is a reason in the bible, and nobody reads it out.
 
 import type { ActDef, CaseDef, CaseId, CaseTier, Condition, EndingSays, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
 import { HERO, caseId, caseSlots, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
@@ -231,9 +231,6 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_gate", scene: "a3-boss", kind: "boss", things: ["gate_one"], says: "After you.", calls: ["gate_guard", "fence_walker"], people: [RUTH_BEHIND] },
 ];
 
-/** The kinds whose pieces the run comes to by a row's scene: its way in is said there, not in the room. */
-export const SAID_BY_ROW: readonly PieceKind[] = ["middle", "post"];
-
 const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss" };
 
 /** The bible's Act 3 scene of a key; a key the bible lacks fails as the pack loads. */
@@ -407,37 +404,9 @@ const panelsOf = (key: string, lines: readonly StoryLine[]): EndingSlot[] => pic
 /** The row a scene plays on, counted as the core counts: the bible's row it comes before, less one. */
 const rowOf = (s: Pick<Scene, "day">): number => Math.ceil(s.day) - 1;
 
-/** A room's scene's lines before its fight: its way in, then its lines up to the first after the fight. */
-function beforeTheFight(s: Scene): StoryLine[] {
-  const lines = s.lines ?? [];
-  const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
-  return [...(s.opening === undefined ? [] : [s.opening]), ...(after < 0 ? lines : lines.slice(0, after))];
-}
-
-/** A room's scene's lines after its fight that are not all his. */
-function afterTheFight(s: Scene): StoryLine[] {
-  const lines = s.lines ?? [];
-  const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
-  const said = after < 0 ? [] : lines.slice(after);
-  return said.every((l) => l.by === "player") ? [] : said;
-}
-
-/**
- * The scenes played as he comes to a row, whatever room he takes there: the Block, Full at the first row; the middle
- * room's and the last guard post's ways in on their rows; the gate's page, read after the queue's fight, on the Rest row
- * that comes next (the act's turn, story 7.5: `a3-late`'s lines after its fight); One at a Time as he leaves the Rest
- * row for the gate (the bible's day 11.5, the row of the boss's stop).
- */
-const SCENE_SOURCES: readonly (readonly [string, Scene, readonly StoryLine[], number])[] = [
-  ...story.scenes.filter((s) => s.act === 3 && s.slot === "office").map((s) => [s.key, s, s.lines ?? [], rowOf(s)] as const),
-  ...ACT_THREE_PIECES.filter((p) => SAID_BY_ROW.includes(p.kind)).map((p) => sceneOf(p.scene)).map((s) => [s.key, s, beforeTheFight(s), rowOf(s)] as const),
-  ...ACT_THREE_PIECES.filter((p) => SAID_BY_ROW.includes(p.kind))
-    .map((p) => sceneOf(p.scene))
-    .filter((s) => afterTheFight(s).length > 0)
-    .map((s) => [`${s.key}.after`, s, afterTheFight(s), rowOf(s) + 1] as const),
-];
-
-const SCENES: readonly RowScene[] = SCENE_SOURCES.map(([id, s, lines, row]): RowScene => ({ id, act: 3, row, panels: panelsOf(id, lines) })).sort((a, b) => a.row - b.row);
+/** The scene before the first row, his block with every door shut (`a3-home`): the one a run comes to by its row. */
+const HOME = sceneOf("a3-home");
+const SCENES: readonly RowScene[] = [{ id: HOME.key, act: 3, row: rowOf(HOME), panels: panelsOf(HOME.key, HOME.lines ?? []) }];
 
 /** The act's opening cutscene (story 8, `a3-open`): the yard at night, the gate held open; after the act's card. */
 const OPENING_LINES: readonly StoryLine[] = sceneOf("a3-open").lines ?? [];
@@ -448,7 +417,7 @@ const OPENING: readonly EndingSlot[] = panelsOf("a3-open", OPENING_LINES);
  * LN697: walking away from SCP-3125's room is a whole ending). After the script (`WON`): LN197's camera on the cage, then
  * "Stop looking at me." and "You're famous" together, and the room by the gatehouse. Walked away: his line at the room's
  * open door in their place. Where a spider entity is in a cell (`KEPT`, LN715), his line at its door. Then every run's:
- * the shut gate; at his own cell door, "After you." and his whisper; the Doorman's "After you." and "I'm not going
+ * the shut gate; at his own cell door, "After you."; the Doorman's "After you." and "I'm not going
  * anywhere."; "He's still waiting."; Ruth writing on his page; her rules in the morning; and "Day one." up at the camera.
  *
  * Each moment has a picture of its own (client/skin/day_one.ts), named by what it shows (the coordinator, 2026-12-23):
@@ -465,12 +434,12 @@ const ENDING_CHOICES: readonly (readonly { readonly shows: string; readonly line
   [{ shows: "scene/a3-end-room-shut", lines: [3], when: [WON_SET] }],
   [{ shows: "scene/a3-end-kept", lines: [5], when: [KEPT_SET] }],
   [{ shows: "scene/a3-end-gate", lines: [6], when: [] }],
-  [{ shows: "scene/a3-end-after-you", lines: [7, 8], when: [] }],
-  [{ shows: "scene/a3-end-inside", lines: [9, 10], when: [] }],
-  [{ shows: "scene/a3-end-waiting", lines: [11], when: [] }],
-  [{ shows: "scene/a3-end-page", lines: [12], when: [] }],
-  [{ shows: "scene/a3-end-morning", lines: [13], when: [] }],
-  [{ shows: "panel/end_card", lines: [14], when: [] }],
+  [{ shows: "scene/a3-end-after-you", lines: [7], when: [] }],
+  [{ shows: "scene/a3-end-inside", lines: [8, 9], when: [] }],
+  [{ shows: "scene/a3-end-waiting", lines: [10], when: [] }],
+  [{ shows: "scene/a3-end-page", lines: [11], when: [] }],
+  [{ shows: "scene/a3-end-morning", lines: [12], when: [] }],
+  [{ shows: "panel/end_card", lines: [13], when: [] }],
 ];
 const ENDING: readonly EndingSlot[] = ENDING_CHOICES.map((choices) => {
   const [first, ...rest] = choices.map((c) => ({ when: c.when, panel: c.shows, says: picturesOf("a3-end", [c.lines.map((i) => ENDING_LINES[i]!)])[0]![0].says }));
@@ -481,10 +450,10 @@ if (endingUsed.size !== ENDING_LINES.length || ENDING_LINES.some((_, i) => !endi
 
 // ---- who the act shows ----------------------------------------------------------------------------------------------
 
-/** The people the act's rooms and scenes show or give a line, by the bible's role: Ruth, the Doorman, Nan and Gus. */
+/** The people the act's rooms and scenes show or give a line, by the bible's role: Ruth, the Doorman and Gus. */
 const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper", "villain"]);
-  for (const l of [...SCENE_SOURCES.flatMap(([, , lines]) => lines), ...OPENING_LINES, ...ENDING_LINES]) roles.add(l.by);
+  for (const l of [...(HOME.lines ?? []), ...OPENING_LINES, ...ENDING_LINES]) roles.add(l.by);
   return [...roles]
     .filter((r) => r !== "player" && r !== "narrator" && SPEAKING_THINGS[r] === undefined)
     .map((role) => {

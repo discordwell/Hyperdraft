@@ -95,8 +95,8 @@ describe.each(["regular", "hard"] as const)("Through the Walls on %s", (difficul
       turns.push(signs(s)[0]!);
       s = endTurn(s);
     }
-    const blows = turns.flatMap((x, i) => (x.hits > 12 ? [[turns[i - 1]?.hits, turns[i - 1]?.winds, x.hits]] : []));
-    expect(blows).toEqual([[0, 16, 16]]);
+    const blows = turns.flatMap((x, i) => (x.hits > 16 ? [[turns[i - 1]?.hits, turns[i - 1]?.winds, x.hits]] : []));
+    expect(blows).toEqual([[0, 21, 21]]);
   });
 });
 

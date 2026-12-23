@@ -349,7 +349,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "get-trophies",
       q: "How do I get trophies?",
-      a: `You get trophies from Nan after your first fight, from Hard fights, from Stores on the map, from the Shop, and from the boss of the first ${bossesBefore} acts.`,
+      a: `You get trophies from the open lockers after your first fight, from Hard fights, from Stores on the map, from the Shop, and from the boss of the first ${bossesBefore} acts.`,
       also: ["Where do trophies come from?", "How do I get more trophies?"],
     },
   ],

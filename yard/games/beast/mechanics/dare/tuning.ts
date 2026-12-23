@@ -21,7 +21,7 @@ export type DareNumbers = DareTuning & {
 export const DARE_TUNING: DareNumbers = {
   forfeit: 7,
   step: 3,
-  // "Won: prize money by the bet's size" (6): 5 a head, round 1's number; A6 prices it against Nan's stock.
+  // "Won: prize money by the bet's size" (6): 5 a head, round 1's number; A6 prices it against the Shop's stock.
   paysPerHead: 5,
   budgetPrice: 2,
   tightPays: 15,

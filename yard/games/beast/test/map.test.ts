@@ -362,18 +362,11 @@ describe("the acts' cases", () => {
   });
 });
 
-describe("the scenes by row (story 7.1)", () => {
-  // A4 r1 (ask T5-gus-early): Gus is met in a scene of his own on the row after the middle room, and the Counting Man's
-  // "Ninety." is said on the Rest row, where it had been Cell Nine's close, a line no screen plays.
-  it("stand Cell One after the first fight, Shut Out to the bible's row 3, the middle room's and the guard post's to their rows, the end locker after the middle room and Ninety on the Rest row", () => {
-    expect(SCENES.filter((s) => s.act === 1).map((s) => [s.id, s.row])).toEqual([
-      ["a1-home", 1],
-      ["a1-shut-out", 2],
-      ["a1-mid", 5],
-      ["a1-locker", 6],
-      ["a1-late", 9],
-      ["a1-ninety", 10],
-    ]);
+describe("the scenes by row", () => {
+  // 2026-12-23, the coordinator, on the owner's inquiry into the story: "a scene is painted whole and clear with the words
+  // covered, or there is none". One is: his block, every door shut, before Act 3's first row.
+  it("are one, and no room has a line before its fight or after it", () => {
+    expect(SCENES.map((s) => [s.act, s.id, s.row])).toEqual([[3, "a3-home", 0]]);
     expect(PLAN.scenes).toBe(SCENES);
   });
 
@@ -388,27 +381,25 @@ describe("the scenes by row (story 7.1)", () => {
     for (const l of call.lines!) expect(said, l.text).not.toContain(l.text);
   });
 
-  it("say the bible's lines in order, two to a picture, each by its speaker; the middle room's stop before the fight", () => {
-    const said = (id: string) => SCENES.find((s) => s.id === id)!.panels.flatMap((slot) => {
-      const says = slot[0].says;
-      return says === null ? [] : "who" in says ? [says] : [...says];
-    });
-    const home = story.scenes.find((s) => s.key === "a1-home")!;
-    expect(said("a1-home").map((l) => l.says)).toEqual(home.lines!.map((l) => l.text));
-    expect(said("a1-home").map((l) => l.who)).toEqual(home.lines!.map((l) => (l.by === "player" ? HOST : { by: "person", person: `beast_${l.by}` })));
-    const mid = story.scenes.find((s) => s.key === "a1-mid")!;
-    expect(said("a1-mid").map((l) => l.says)).toEqual([mid.opening!.text]);
-    for (const s of SCENES.filter((x) => x.act === 1)) for (const slot of s.panels) expect(slot[0].panel).toBe(`scene/${s.id}`);
+  it("say the bible's lines in order, two to a picture, each by its speaker", () => {
+    for (const s of SCENES) {
+      const said = s.panels.flatMap((slot) => {
+        const says = slot[0].says;
+        return says === null ? [] : "who" in says ? [says] : [...says];
+      });
+      const bible = story.scenes.find((x) => x.key === s.id)!.lines!;
+      expect(said.map((l) => l.says)).toEqual(bible.map((l) => l.text));
+      expect(said.map((l) => l.who === HOST)).toEqual(bible.map((l) => l.by === "player"));
+      for (const slot of s.panels) expect(slot[0].panel).toBe(`scene/${s.id}`);
+    }
   });
 
   it("name every person the acts show, once each", () => {
     expect(PEOPLE.map((p) => [p.id, p.name])).toEqual([
       ["beast_keeper", "Ruth"],
-      ["beast_trader", "Nan"],
-      ["beast_boss_2", "O-5"],
-      ["beast_guard", "Gus"],
       ["beast_runner", "the Thing from the Bottom"],
       ["beast_tenant", "the tenant"],
+      ["beast_boss_2", "O-5"],
       ["beast_villain", "the Doorman"],
     ]);
   });

@@ -89,11 +89,15 @@ export const KINDS: Readonly<Record<"open" | "odd" | "hard" | "middle" | "post",
 /** The rooms one hand long, each its case in every act (content/one-hand.ts; map.ts `PLAN.some`). */
 export const ONE_HAND: readonly (readonly CaseId[])[] = roomsOf(ACTS.flatMap((a) => a.pieces.map((p) => ({ id: pieceCaseId(p), ...(p.oneHand === undefined ? {} : { oneHand: p.oneHand }) }))));
 
-/** The scenes played as he comes to a row, every act's, by act and then by row (map.ts `PLAN.scenes`). */
-export const SCENES: readonly RowScene[] = ACTS.flatMap((a) => a.scenes);
+/**
+ * The scenes played as he comes to a row (map.ts `PLAN.scenes`): one, before Act 3's first. 2026-12-23, the coordinator, on
+ * the owner's inquiry into the story: "a scene is painted whole and clear with the words covered, or there is none". The
+ * others briefed him or were a line before a fight; what they told is the bible's reasons, which nobody says.
+ */
+export const SCENES: readonly RowScene[] = ACT_THREE.scenes;
 
 /**
- * Those the acts show or give a line who are never in a fight, one of each: Ruth, Nan, Gus and the Director walk through
+ * Those the acts show or give a line who are never in a fight, one of each: Ruth, Gus and the Director walk through
  * more than one act, each under one id and one name (a person two acts name apart fails as the pack loads).
  */
 export const PEOPLE: readonly PersonDef[] = (() => {

@@ -250,7 +250,7 @@ describe("P-giveaway in a fixture fight", () => {
     expect([blockOf(0, []), blockOf(1, []), blockOf(0, ["clearance"]), blockOf(1, ["clearance"])]).toEqual([6, 6 + 2 * 3, 6, 6 + 2 * 3 * GIVEAWAY_TROPHIES.clearance.times]);
   });
 
-  it("Jumble Sale: he gives none, some or all of his hand, draws as many (one more on its better face), and it is as loud as he gave", () => {
+  it("Down the Chute: he gives none, some or all of his hand, draws as many (one more on its better face), and it is as loud as he gave", () => {
     const sale = (tier: 0 | 1, give: number): readonly number[] => {
       const s0 = dealt("eyes_alone", [["jumble_sale", tier], ...surprises(14)], ["jumble_sale", "surprise", "surprise", "surprise", "surprise"]);
       const eyes = thingAt(s0, 0);

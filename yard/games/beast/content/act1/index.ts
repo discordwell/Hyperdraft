@@ -29,8 +29,7 @@
 // back on (story 7.1: "Ruth walks with him from here on, and she is in the shot"), the tenant at the back of his cell.
 // Each picture is the case's own plate (`bg/case/<id>`), a room of the Deep Cells.
 //
-// Words. A fight says nothing (content/said.ts). The middle room and the last guard post are come to by a row's scene,
-// which says their way in, read here from the bible.
+// Words. A fight says nothing (content/said.ts), and no scene stands between rooms (content/fights.ts `SCENES`).
 // A Hard room's stop on the plan names what is in it (`marks`), so the flag set when it is walked past names a thing the
 // player saw (ask T5-walked-hard).
 //
@@ -221,9 +220,6 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "boss", scene: "a1-boss", kind: "boss", things: ["grey"], says: "Don't mind me.", people: [RUTH_BEHIND] },
 ];
 
-/** The kinds whose pieces the run comes to by a row's scene: its way in is said there, not in the room. */
-export const SAID_BY_ROW: readonly PieceKind[] = ["middle", "post"];
-
 const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss", probe: "elite" };
 
 /** The bible's Act 1 scene of a key; a key the bible lacks fails as the pack loads. */
@@ -367,44 +363,6 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
   }),
 );
 
-// ---- the scenes by row ----------------------------------------------------------------------------------------------
-
-/** A scene's lines as its pictures: one picture, its lines two at a time (`EndingSays` holds at most two). */
-function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
-  const out: EndingSlot[] = [];
-  for (let i = 0; i < lines.length; i += 2) {
-    const two = lines.slice(i, i + 2).map(lineOf);
-    const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
-    out.push([{ when: [], panel: `scene/${key}`, says }]);
-  }
-  return out;
-}
-
-/** The row a scene plays on, counted as the core counts: the bible's row it comes before, less one. */
-const rowOf = (s: Pick<Scene, "day">): number => Math.ceil(s.day) - 1;
-
-/** The lines a room's scene says before its fight: its way in, then its lines up to the first after the fight. */
-function beforeTheFight(s: Scene): StoryLine[] {
-  const lines = s.lines ?? [];
-  const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
-  return [...(s.opening === undefined ? [] : [s.opening]), ...(after < 0 ? lines : lines.slice(0, after))];
-}
-
-/**
- * The scenes played as he comes to a row, whatever room he takes there: the bible's Act 1 scenes between rooms (Cell
- * One, which plays with Nan's three trophies after the first fight, `firstChoice` in content/index.ts; Shut Out at row 2, the End Locker at row 6, right after the middle room every path runs through, and
- * Ninety at the Rest row under the stair), and the middle room's and the last guard post's ways in. The call is not
- * among them: the bible tells it once, as the intro's third picture.
- * 2026-12-11, beast LN119, the maintainer: "The call is told once, as the intro's third picture, where the bible puts it;
- * the first row's scene does not say it again."
- */
-const SCENE_SOURCES: readonly (readonly [Scene, readonly StoryLine[]])[] = [
-  ...story.scenes.filter((s) => s.act === 1 && s.slot === "office").map((s) => [s, s.lines ?? []] as const),
-  ...ACT_ONE_PIECES.filter((p) => SAID_BY_ROW.includes(p.kind)).map((p) => sceneOf(p.scene)).map((s) => [s, beforeTheFight(s)] as const),
-];
-
-const SCENES: readonly RowScene[] = SCENE_SOURCES.map(([s, lines]): RowScene => ({ id: s.key, act: 1, row: rowOf(s), panels: panelsOf(s.key, lines) })).sort((a, b) => a.row - b.row);
-
 // ---- the act's closing ------------------------------------------------------------------------------------------------
 
 /**
@@ -414,19 +372,27 @@ const SCENES: readonly RowScene[] = SCENE_SOURCES.map(([s, lines]): RowScene => 
  * own scene (`a2-open`, act two's), so the seam closes one act and sets up the next (B5.14-seams).
  */
 const CLOSING_LINES: readonly StoryLine[] = sceneOf("a1-close").lines ?? [];
-/** Its pictures as the client's fixture tells them (client/fixtures.ts `cutscene`): `scene/a1-close`, the style's act-one close. */
-const CLOSING: readonly EndingSlot[] = panelsOf("a1-close", CLOSING_LINES);
+/** Its lines two to a picture (`EndingSays` holds at most two). Its pictures as the client's fixture tells them (client/fixtures.ts `cutscene`): `scene/a1-close`, the style's act-one close. */
+const CLOSING: readonly EndingSlot[] = (() => {
+  const out: EndingSlot[] = [];
+  for (let i = 0; i < CLOSING_LINES.length; i += 2) {
+    const two = CLOSING_LINES.slice(i, i + 2).map(lineOf);
+    const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
+    out.push([{ when: [], panel: "scene/a1-close", says }]);
+  }
+  return out;
+})();
 
 // ---- who the act shows ----------------------------------------------------------------------------------------------
 
 /**
  * The people the act's rooms and scenes show or give a line, by the bible's role, named as the cast names them (as
- * content/map.ts named them): Nan, the Director, Ruth, Gus and the Thing from the Bottom, and the tenant, who stands in
+ * content/map.ts named them): the Director, Ruth, Gus and the Thing from the Bottom, and the tenant, who stands in
  * his cell and says nothing.
  */
 const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper"]);
-  for (const l of [...SCENE_SOURCES.flatMap(([, lines]) => lines), ...CLOSING_LINES]) roles.add(l.by);
+  for (const l of CLOSING_LINES) roles.add(l.by);
   const cast = [...roles]
     .filter((r) => r !== "player" && r !== "narrator" && SPEAKING_THINGS[r] === undefined)
     .map((role) => {
@@ -489,7 +455,6 @@ export const ACT_ONE: {
   readonly people: readonly PersonDef[];
   readonly flags: readonly FlagDef[];
   readonly passed: Readonly<Record<CaseId, FlagId>>;
-  readonly scenes: readonly RowScene[];
   readonly caseRows: Readonly<Record<CaseId, number>>;
   readonly follows: Readonly<Record<CaseId, CaseId>>;
   readonly kinds: typeof KINDS;
@@ -502,7 +467,6 @@ export const ACT_ONE: {
   people: PEOPLE,
   flags: FLAGS,
   passed: LOOSE,
-  scenes: SCENES,
   caseRows: CASE_ROWS,
   follows: FOLLOWS,
   kinds: KINDS,
