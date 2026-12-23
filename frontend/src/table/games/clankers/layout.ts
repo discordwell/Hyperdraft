@@ -370,8 +370,8 @@ function asideOf(hall: Hall, cards: Clankers['cards'], who: Who, rest: readonly 
   const grid = (attacks ? fight.aside.slice(0, 1) : fight.aside).flatMap((floor) => [0, 1, 2, 3].flatMap((more) => ranks(hall, who, rest.length + more, floor)));
   // On a phone that is at the edge, and there anywhere between the rows of those who fight.
   const edge = phone ? Array.from({ length: Math.floor((hall.bench - hall.wall - 112) / 8) }, (_, i) => stand(hall, across(hall, who, 146), hall.bench - 16 - 8 * i, Math.min(96, fight.tall), 84, 96)) : [];
-  const steps = (at: Spot): Spot[] => phone ? edge : Array.from({ length: 24 }, (_, i) => ({ ...at, h: Math.min(at.h, fight.tall), x: at.x + (who === 'you' ? 1 : -1) * (i + 1) * 22 }))
-    .filter((spot) => Math.abs(spot.x - hall.mid) <= (at.y < 486 ? 560 : 780) * k);
+  const steps = (id: string, at: Spot): Spot[] => phone ? edge : Array.from({ length: 24 }, (_, i) => ({ ...at, h: Math.min(at.h, fight.tall), x: at.x + (who === 'you' ? 1 : -1) * (i + 1) * 22 }))
+    .filter((spot) => Math.abs(spot.x - hall.mid) <= Math.min((at.y < 486 ? 560 : 780) * k, hall.mid - sizeOf(cards[id], spot).w / 2 - 6));
   const high = Math.min(...ranks(hall, who, rest.length, fight.aside[0]).map((spot) => spot.h));
   /** None of its numbers lies under the ring that says what one of those will have left. */
   const read = (spot: Spot) => [...fight.spots.values()].every((at) => [-1, 1].every((d) => Math.hypot(spot.x + d * spot.spread * spot.r - at.x - (at.spread + 1.8) * at.r, spot.y - at.y + 1.4 * at.r) > spot.r + 1.35 * at.r));
@@ -381,7 +381,7 @@ function asideOf(hall: Hall, cards: Clankers['cards'], who: Who, rest: readonly 
     const stay = rest.filter((id) => free(id, home.get(id)!, new Map())), goes = rest.filter((id) => !stay.includes(id)), out = new Map(stay.map((id) => [id, home.get(id)!]));
     for (const id of goes) {
       const at = home.get(id)!, far = (spot: Spot) => Math.hypot(spot.x - at.x, spot.y - at.y);
-      const [there] = [...steps(at), ...grid.filter((spot) => spot.h >= high * least)].filter((spot) => free(id, spot, out)).sort((a, b) => far(a) - far(b));
+      const [there] = [...steps(id, at), ...grid.filter((spot) => spot.h >= high * least)].filter((spot) => free(id, spot, out)).sort((a, b) => far(a) - far(b));
       if (there) out.set(id, there);
     }
     if (out.size < rest.length) continue;
