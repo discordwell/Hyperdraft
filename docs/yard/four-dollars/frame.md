@@ -177,6 +177,19 @@ paper tabs with what he keeps beside them in place of the bar. Where the real pa
   would take a third of the picture's height. His health hangs under the file.
 - A press on a card is that card's or nobody's, however the hand moves before it is let go; one still sliding takes none.
 
+**The leaf, the block and the tabs are on every other page** (2026-12-23, `built-leaf.jpg` and, at home, `built-leaf-home.jpg`): the bar is gone. A page's own things
+start right of the column they stand in (`--his-column`) and under the tabs (`--his-head`), both from
+`client/src/shared/layout/his.ts`; the pictures run under them to the screen's edges. Where the real page asked for something else:
+
+- At home nothing hangs in the corner: the wall's calendar is the leaf, what he keeps stands on the window's sill, and the count
+  lies on the desk's own block. The casebook's tab stays away there, since the notebook lies on the desk. His health is found on
+  the wall at a glance at 1728; if the owner finds it small, the leaf goes in the corner there too.
+- A favour's card hangs under the leaf, and the witness's photograph is clipped to it.
+- On a phone what he keeps is the first of it and a count, as before.
+- The Narrows' name on the map stands above the block, which lies on that corner of the city.
+
+**The reward is not begun**: section 4 and `reward.png` as drawn. The page is today's, with the leaf, the block and the tabs on it.
+
 ## Where it stands: settings, after a loss, money
 
 2026-12-23.

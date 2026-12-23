@@ -126,7 +126,7 @@ export function WonOnHard(props: { readonly run: RunView }) {
   );
   if (phone && sheet)
     return (
-      <RunScreen region="over">
+      <RunScreen region="over" over>
         <div className="won-sheet">
           <StatementDays run={run} journal={journal} won />
           <StatementDeck run={run} />
@@ -138,7 +138,7 @@ export function WonOnHard(props: { readonly run: RunView }) {
       </RunScreen>
     );
   return (
-    <RunScreen region="over">
+    <RunScreen region="over" over>
       <div className="won">
         <div className="won-head">
           {!phone && endingArt && (

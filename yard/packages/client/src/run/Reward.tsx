@@ -40,6 +40,7 @@ import { skin } from "../shared/theme/skin.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
 import type { Frame, Size } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
+import { hisPlaces } from "../shared/layout/his.ts";
 import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
 import { Draft } from "./Draft.tsx";
@@ -248,7 +249,7 @@ export const OFFER_WARE = 16;
 export function rewardFaceScale(boxWidth: number, n: number): number {
   const k = faceScaleAt(boxWidth, OFFER_K.narrow, OFFER_K.wide) * Math.max(1, boxWidth / WIDE.w);
   if (n <= 0) return k;
-  const room = boxWidth >= 1280 ? boxWidth - 2 * 16 - 2 * 24 - 190 : boxWidth - 2 * 12;
+  const room = boxWidth - hisPlaces({ w: boxWidth, h: 900 }).column - (boxWidth >= 1280 ? 2 * 16 + 2 * 24 + 190 : 2 * 12);
   return Math.min(k, Math.floor(((room - (n - 1) * OFFER_GAP - n * OFFER_WARE) / (n * skin.card.wide.w)) * 1000) / 1000);
 }
 

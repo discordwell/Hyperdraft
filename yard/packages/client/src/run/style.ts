@@ -5,7 +5,7 @@
 
 import { TEACH_CSS } from "./teach/style.ts";
 import { HUB_CSS } from "./hub/style.ts";
-import { HIS_CSS } from "../shared/ui/His.tsx";
+import { HIS_CSS } from "../shared/ui/his/style.ts";
 import { FIRST, frontCss } from "./front.ts";
 import { PAD_CSS } from "./pocket/style.ts";
 import { LOSS_CSS } from "./loss/style.ts";
@@ -21,9 +21,10 @@ export const RUN_CSS = `
 .run-screen, .close-slip { --torn-edge: ${zigzag(28, "9px")}; --receipt-edge: ${zigzag(36, "7px")}; }
 /* The run screens stand on the slate, their boxes in the charcoal (screen R4: on charcoal they measured 32 to 88% near-black,
    "all of your designs are primarily orange/black", the owner, 2026-12-03). */
-.run-screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ink); color: var(--paper); }
-.run-screen > [data-region="run-bar"] { flex: none; position: relative; }
-.run-body { position: relative; flex: 1; min-height: 0; }
+.run-screen { position: absolute; inset: 0; background: var(--ink); color: var(--paper); }
+/* A page lies right of his leaf and his block, under the tabs. */
+.run-body { position: absolute; left: var(--his-column); right: 0; top: var(--his-head); bottom: 0; }
+.run-body[data-whole="true"] { left: 0; }
 /* The place the fight was in, its lights down, darkest at the foot where the deck's counts and SKIP stand. */
 .run-room { position: absolute; inset: 0; overflow: hidden; }
 .run-room > img { display: block; width: 100%; height: 100%; }
