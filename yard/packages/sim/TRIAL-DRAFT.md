@@ -54,9 +54,11 @@ In the test, seed by seed, 48 were won only by trials and 15 only by the own cho
 The same command with `--draft deck` lays `src/deck-trials.ts` on the player. It is for a game that keeps some of the cards a run owns out of its fights, and plays an ordinary deck too. What it does beyond the trials above:
 
 - A pass is worth what it pays, in health and money, and a card is taken only where its deck beats the passed one twice, the second time on fresh rolls.
-- A new card is tried in for the card the game puts out by itself, and in for the ones the trials like least. Where no card is plainly worth its place, each is tried beside each card at home as well, for two that only work together.
+- A new card is tried two ways: in for the card the game puts out by itself, and in for the one the trials like least. The trials fight with three copies of it, so three cards are out in them; in the run itself it is one for one. The second and third worst are not tried one by one.
+- Where no card is plainly worth its place, each is tried beside each card at home as well, for two that only work together.
 - Between fights the deck is changed by one swap at a time.
 - The best of many pairs or swaps is mostly luck, so one of these has to be plainly ahead, and then win again.
+- At the reward of an act's boss the trials are with the next acts' foes: that boss does not come again. (Until 2026-12-23 it did, in every such reward on Delve! that was looked at. `--draft trials` still does it.)
 
 Hard, the same player, seeds that no setting was chosen on (confirm 400 on):
 
@@ -70,6 +72,6 @@ Hard, the same player, seeds that no setting was chosen on (confirm 400 on):
 
 - **An ordinary deck: as good as trials and no better, so trials stay.** Together 71 of 120 against 68 (20 seeds only by deck, 17 only by trials). With the look one turn on, on Delve! d2778e9ff, trials won 45 of 60 and deck 39 (only trials 10, only deck 4, p 0.18). It takes half as many cards as trials do.
 - **A deck from a collection: it leans to a gain that sixty seeds do not prove.** On Pelagic 18 seeds were won only by it and 9 only by the own choice: 15 points of a hundred more, 95% interval -2 to 32, p 0.12. So no player takes it up by itself.
-- **With the look one turn on it shows no gain there, and costs three times as much.** On Pelagic 97090fa6a (confirm 0 to 29) the look alone won 24 of 29, and 18 of the same without it (8 only with the look, 2 only without, p 0.11). The look with this draft had played 17 when this was written and won 12. Of the 16 seeds both had played it won 11 and the look alone 13.
+- **With the look one turn on it shows no gain there, and costs three times as much.** On Pelagic 97090fa6a (confirm 0 to 29) the look alone won 25 of 30, and 19 of the same without it (8 only with the look, 2 only without, p 0.11). The look with this draft won 13 of 18 and the look alone 15 of the same (1 only with the draft, 3 only without, p 0.63). That pair was stopped at 18 of 30 because the machines were needed.
 - **What it costs**, in processor seconds a run: 41 on Delve!, 412 on Last Train, 586 on Pelagic, where the own choice took 204. With the look 154 on Delve! and 2,800 on Pelagic, where the look alone took 1,000: the trials may take a share of the run's own work, and the look is most of that. A card reward takes about 3 on Delve!, 9 to 14 on Last Train and 15 on Pelagic, its stops between fights among them.
 - **Swaps between fights win next to nothing there.** On seven stops of Acts 2 and 3 a deck chosen by 192 trial fights was worth as much as the one the game leaves by its own rule, that the card cast least goes home (0.00 of a health bar a hard fight, 95% interval -0.05 to 0.05).
