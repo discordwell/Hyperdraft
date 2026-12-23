@@ -197,13 +197,13 @@ function given(s, by) {
   if (!swings.has(s)) swings.set(s, new Map()); const m = swings.get(s)
   if (!m.has(by)) m.set(by, by ? { ...s, him: { ...s.him, helm: { by, in: 2 } } } : unsealed(s)); return m.get(by)
 }
-/** Where a torpedo goes in the next turns, as things stand: [{ in, cells, meets, n, breaks }]. breaks: whom it breaks on the way and runs on over. by: the swing he is taken to have sealed. */
+/** Where a torpedo goes in the next turns, as things stand: [{ in, cells, meets, n, breaks, broken }]. breaks: whom it breaks on the way and runs on over; broken: [{ at, n }], where that is and with how much, for each who has hull. by: the swing he is taken to have sealed. */
 function runOf(s, id, far = 3, by = 0) {
   const out = []; let q = given(s, by), dx = 0, dy = 0
   for (let i = 1; i <= far && !q.over; i++) {
-    const a = ahead(q), cells = [], breaks = [], put = ([x, y]) => [x + dx, y + dy]; let meets = null, n = 0
-    for (const e of a.events) { if (e.t === 'new' && e.piece.id === id) cells.push(put(e.piece.at)); if (e.t === 'go' && e.id === id) { if (meets) { breaks.push(meets); cells.pop(); meets = null; n = 0 } cells.push(put(e.at)) } if (e.t === 'held' && e.id === id) meets = e.by; if (meets && !n && e.t === 'hit' && e.to === meets) { n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } if (!meets && e.t === 'hit' && e.by === id) { meets = e.to; n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } /* it lay there, and a bow went into it */ }
-    out.push({ in: i, cells, meets, n, ...(breaks.length && { breaks }) }); dx += a.dx; dy += a.dy; q = a.after; if (!q.torps.some((p) => sid(p) === id)) break
+    const a = ahead(q), cells = [], breaks = [], broken = [], put = ([x, y]) => [x + dx, y + dy]; let meets = null, n = 0
+    for (const e of a.events) { if (e.t === 'new' && e.piece.id === id) cells.push(put(e.piece.at)); if (e.t === 'go' && e.id === id) { if (meets) { breaks.push(meets); if (n) broken.push({ at: cells.pop(), n }); meets = null; n = 0 } cells.push(put(e.at)) } if (e.t === 'held' && e.id === id) meets = e.by; if (meets && !n && e.t === 'hit' && e.to === meets) { n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } if (!meets && e.t === 'hit' && e.by === id) { meets = e.to; n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } /* it lay there, and a bow went into it */ }
+    out.push({ in: i, cells, meets, n, ...(breaks.length && { breaks, broken }) }); dx += a.dx; dy += a.dy; q = a.after; if (!q.torps.some((p) => sid(p) === id)) break
   }
   return out
 }
@@ -235,7 +235,7 @@ function shipsOf(s, a, g, hers = true) {
   return all.map((p) => {
     const id = sid(p), K = CARDS[p.card], q = (hers ? a.after : a.after.him).ships.find((r) => r.id === p.id), mine = a.events.filter((e) => e.t === 'work' && e.id === id).map((e) => (e.how === 'shove' ? { ...e, n: a.events.filter((o) => o.t === 'shove' && o.id === e.to && o.by === id).length } : e)) /* as far as it goes, and not as far as it could: with no room behind it, nothing moves (a player, 2026-12-23) */, end = a.events.find((e) => e.t === 'gone' && e.id === id), to = !hers || p.sent ? new Map() : ways(s, p, g), idle = !hers || p.sent, cells = [...to.keys()].map((c) => [c % W, Math.floor(c / W)])
     const once = mine.reduce((l, e) => { const was = l.find((o) => o.how === e.how && o.to === e.to); if (!was) l.push({ ...e }); else was.n = e.how === 'hit' ? was.n + e.n : e.n; return l }, []) // told to work twice, it is said once
-    const does = once.length ? once.map((e) => DOES[e.how](e, e.to && (e.to === 'me' || e.to === 'him' ? sideName(s, a, e) : nameOf(s, e.to)), e.n >= (K.boards ?? 0))).join('. ') : p.rests ? 'Rests this turn' : K.loads && !p.load ? 'Empty: it loads aboard' : ''
+    const does = once.length ? once.map((e) => DOES[e.how](e, e.to && (e.to === 'me' || e.to === 'him' ? sideName(s, a, e) : nameOf(s, e.to)), e.n >= (K.boards ?? 0))).join('. ') : p.rests ? 'Rests this turn' : K.loads && !p.load ? (K.beside ? (q?.load ? 'Loads beside her' : 'Empty: it loads aboard or beside her') : 'Empty: it loads aboard') : ''
     return {
       ...shipOf(p), mine: hers, id, kind: p.kind, card: p.card, name: NAMES[p.card], cell: [p.x, p.y], of: p.of, fuel: p.fuel, move: p.go, load: K.loads ? p.load : null, sent: !!p.sent, twice: !!p.twice, canTwice: hers && canTwice(s, p) && again(s, id, a) /* the key is `twice:<id>` */, rests: !!p.rests && !(hers ? s : s.him).again, on: onOf(s, p, hers), ...(p.on === 'him' && { with: p.at }), held: p.held ?? 0, cover: inRubble(s, p.x, p.y), stays: p.on === 'here',
       next: q ? [q.x + a.dx, q.y + a.dy] : null, does, work: mine.map(({ to, n, how }) => ({ to, n, how, ...(how === 'board' && { of: K.boards }) })), hit: a.events.reduce((m, e) => m + (e.t === 'hit' && e.to === id ? e.dmg : 0), 0), ends: !end ? null : end.why === 'destroyed' ? 'lost' : end.why,
