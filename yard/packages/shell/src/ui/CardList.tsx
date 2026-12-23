@@ -18,6 +18,8 @@ export type ListSizes = {
   readonly tall: number;
   /** Between two cards of a row, and over each row: what hangs over a card's top stands there. */
   readonly apart: { readonly x: number; readonly y: number };
+  /** At the list's two sides and its foot, where more than a card's ring stands over its edge; `ENDS` where it is not given. */
+  readonly ends?: number;
   /** Between two large cards, where the page shows two. */
   readonly between: number;
   /** Between the list and the large ones. */
@@ -32,7 +34,7 @@ const ENDS = 6;
 export function listLay(room: Size, z: ListSizes, beside: 1 | 2): ListLay {
   const between = beside === 2 ? z.between : 0;
   const w = Math.max(z.large.least, Math.min(z.large.most, Math.floor((room.h - z.apart.y) / z.tall), Math.floor((room.w * 0.4 - between) / 2)));
-  const side = beside * w + between, across = room.w - side - z.aside - 2 * ENDS + z.apart.x;
+  const side = beside * w + between, across = room.w - side - z.aside - 2 * (z.ends ?? ENDS) + z.apart.x;
   const perRow = Math.max(1, Math.floor(across / (z.listed.least + z.apart.x)));
   const listed = Math.min(z.listed.most, Math.floor(across / perRow) - z.apart.x);
   return { card: { w: listed, h: Math.round(listed * z.tall) }, perRow, large: { w, h: Math.round(w * z.tall) }, side };
@@ -59,13 +61,13 @@ export function CardList<T>(props: {
   readonly rows?: Attrs;
   readonly place?: (t: T) => Attrs;
 }) {
-  const { items, lay, sizes: z } = props;
+  const { items, lay, sizes: z } = props, { ends = ENDS } = z;
   const list = useRef<HTMLDivElement | null>(null), held = useRef(false);
   const perRow = Math.max(1, Math.min(lay.perRow, items.length));
-  const scrolls = Math.ceil(items.length / perRow) * (lay.card.h + z.apart.y) + ENDS > props.tall;
+  const scrolls = Math.ceil(items.length / perRow) * (lay.card.h + z.apart.y) + ends > props.tall;
   return (
     <div className="col" style={{ alignItems: "center", minHeight: 0, maxHeight: props.tall, flex: "none" }}>
-      <div ref={list} {...props.attrs} {...(props.rests === true ? { onPointerLeave: () => props.point(null) } : {})} {...(props.holds === true ? { onPointerEnter: () => void (held.current = false) } : {})} style={{ padding: `0 ${ENDS}px ${ENDS}px`, boxSizing: "border-box", ...(scrolls ? { flex: "0 1 auto", minHeight: 0, overflowY: "auto" } : { flex: "none" }) }}>
+      <div ref={list} {...props.attrs} {...(props.rests === true ? { onPointerLeave: () => props.point(null) } : {})} {...(props.holds === true ? { onPointerEnter: () => void (held.current = false) } : {})} style={{ padding: `0 ${ends}px ${ends}px`, boxSizing: "border-box", ...(scrolls ? { flex: "0 1 auto", minHeight: 0, overflowY: "auto" } : { flex: "none" }) }}>
         <div className="row" {...props.rows} style={{ justifyContent: "flex-start", flexWrap: "wrap", gap: `${z.apart.y}px ${z.apart.x}px`, width: perRow * (lay.card.w + z.apart.x) - z.apart.x, paddingTop: z.apart.y }}>
           {items.map((t) => (
             <span key={props.keyOf(t)} data-list-card="" {...props.place?.(t)} onPointerEnter={() => held.current || props.point(t)} onFocus={() => props.point(t)} {...(props.holds === true ? { onClick: () => (held.current = true, props.point(t)) } : {})} style={PLACE}>

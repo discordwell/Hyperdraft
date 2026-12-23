@@ -14,21 +14,22 @@
 // phone/views.tsx `PhoneRest`, drawn from the same parts.
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { CardView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK, saysAttrs } from "../../../packages/shell/src/page.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "./card.tsx";
 import { swallowAgain, useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { NIGHT_ACT, burnsWith } from "../mechanics/course/bunk.ts";
 import { metalName } from "./bar.tsx";
 import { WaysOn, placeOfAct } from "./grid.tsx";
+import { LISTED, LISTS, Strip, markedNew } from "./listed.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
 import type { DelveObs, Model, Msg, Night, NightWork, Shape, Spent } from "./shape.tsx";
 import { CONTROL, HERO, VALUE } from "./shape.tsx";
@@ -37,15 +38,17 @@ import type { NightRooms } from "./phone/pages.tsx";
 import { cardFrame } from "./skin.tsx";
 import { EAVES, roofsAt } from "./skin/bunkhouse.ts";
 import type { Rooms } from "./skin/bunkhouse.ts";
+import { hammer } from "./skin/cards.ts";
 import { Bunkhouse, useNightAhead } from "./skin/theatre.tsx";
 import { GOES, Morning, NightPasses, mended, raisedIn, rises } from "./nightfall.tsx";
 import { useReplayed } from "./replayed.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { NEVER_RAISED, neverRaised, numberWord } from "../mechanics/course/words.ts";
-import { faceFor, faceOf, playedGame, raisedTier } from "./table.tsx";
+import { faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, TAKE_OUT_WORDS, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
-import { BAR, CARD, CARD_BUTTON, Forge, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SMALL, SmallCard, forgeGrid, forgeShort, forgeTop, pageObs, runForge, runParts, SMALL_LAYOUT } from "./views.tsx";
+import { FORGE_W, Forge } from "./forge.tsx";
+import { BAR, CARD, CARD_BUTTON, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, forgeShort, forgeTop, pageObs, runForge, runParts } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -127,12 +130,12 @@ export const sleepLine = (heals: number): string => (heals > 0 ? `You get back $
 
 /** What a night on a card does and costs, as its choice's tooltip says it; why it cannot be spent so, where no card can take it. */
 export function workLine(work: NightWork, o: DelveObs, cards: number): string {
-  if (work === "burn") return cards > 0 ? "Pick a card. Every copy of it at its tier burns. You get no sleep." : "No card in your deck can burn.";
+  if (work === "burn") return cards > 0 ? "Pick a card. Every copy of it at its level burns. You get no sleep." : "No card in your deck can burn.";
   const top = forgeTop(o.inner);
   const g = playedGame(o.inner);
   const never = [...new Set(o.inner.run.deck.filter((c) => neverRaised(g, c.card)).map((c) => c.name))];
   const not = never.length === 0 ? "" : ` The forge can't raise ${never.join(" or ")}.`;
-  return cards > 0 ? `Pick a card below ${metalName(top)}. It goes up a tier, for no ore. You get no sleep.${not}` : `No card in your deck can go higher here.${not}`;
+  return cards > 0 ? `Pick a card below ${metalName(top)}. It goes up a level, for no ore. You get no sleep.${not}` : `No card in your deck can go higher here.${not}`;
 }
 
 /** The heading over the list of cards to raise. */
@@ -184,7 +187,7 @@ export function HealthAfter(props: { readonly hp: number; readonly max: number; 
             </span>
           </>
         )}
-        <span data-value-of={valueField.maxHp(HERO)} style={{ fontSize: "0.62em" }}>
+        <span data-value-of={valueField.maxHp(HERO)} style={{ fontSize: "max(11.5px, 0.62em)" }}>
           /{props.max}
         </span>
       </span>
@@ -274,28 +277,25 @@ const once = (e: MouseEvent<HTMLElement>): void => {
   if (e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp });
 };
 
-/**
- * A card that can be raised, as it is now: a press picks it, as one picks a card for the fire, and spends nothing. `tipBy`:
- * what its tooltip stands by in place of the card, so it covers no other card of the list.
- */
-export function NightPick(props: { readonly pick: RaisedCard; readonly picked: boolean; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"]; readonly tipBy?: () => HTMLElement | null }) {
-  const { pick, size } = props;
+/** How a card of a night's list is drawn: whole on a desk (`LISTED`), and on a phone a strip so wide and at least so tall. */
+export type AsListed = { readonly strip?: Size };
+/** A listed card's place: a face's is its own size, a strip's as tall as its row. */
+const LISTED_IN: CSSProperties = { position: "relative", display: "block", height: "100%" };
+
+/** A card that can be raised, as it is now: a press picks it, as one picks a card for the fire, and spends nothing. It says all it does itself, so it has no tooltip that would lie over the rest of the list. */
+export function NightPick(props: AsListed & { readonly pick: RaisedCard; readonly picked: boolean; readonly o: DelveObs; readonly send: Props["send"] }) {
+  const { pick, strip } = props;
   const c = pick.card;
   const uid = c.uid as unknown as number;
-  const names = useSnap().shell.settings.labels;
   const words = pickWords(pick);
-  const tip = useTip(words, props.tipBy === undefined ? {} : { anchor: props.tipBy });
-  const layout = size.w === SMALL.w ? SMALL_LAYOUT : size;
   return (
-    <span data-night-card={String(uid)} onClickCapture={once} style={{ position: "relative", display: "block", flex: "none", ...cardFrame(c.tier) }}>
-      <Peekable card={c} uid={uid} o={props.o.inner} w={size.w} h={size.h} face={CARD} frame={false} note={{ title: words.title, line: `${words.line} It will read: ${pick.to.text}` }}>
-        <UiButton control={TAKE_OUT.pick(uid)} tip={tip} label={`Pick ${c.name}`} selected={props.picked} onClick={() => props.send({ kind: "local", msg: pickNight(uid) })} attrs={{ [TAP_WHOLE]: "" }} style={CARD_BUTTON}>
-          <SmallCard layout={layout} size={size}>
-            <Card face={faceFor(faceOf(c, uid, props.o.inner).face, names)} w={layout.w} h={layout.h} zone="sit" tips kindWord={false} />
-          </SmallCard>
+    <span data-night-card={String(uid)} onClickCapture={once} style={{ ...LISTED_IN, ...cardFrame(c.tier) }}>
+      <Peekable card={c} uid={uid} o={props.o.inner} {...(strip ?? LISTED)} grows={strip !== undefined} face={CARD} frame={false} note={{ title: words.title, line: `${words.line} It will read: ${pick.to.text}` }}>
+        <UiButton control={TAKE_OUT.pick(uid)} label={`Pick ${c.name}`} selected={props.picked} onClick={() => props.send({ kind: "local", msg: pickNight(uid) })} attrs={{ [TAP_WHOLE]: "", ...LISTS }} style={strip === undefined ? CARD_BUTTON : { ...CARD_BUTTON, display: "block", width: "100%", height: "100%" }}>
+          {strip === undefined ? <Card face={faceOf(c, uid, props.o.inner).face} {...LISTED} zone="sit" tips kindWord={false} /> : <Strip card={c} o={props.o.inner} alike={pick.alike} />}
         </UiButton>
       </Peekable>
-      <Alike n={pick.alike} hangs />
+      {strip === undefined && <Alike n={pick.alike} hangs="under" />}
     </span>
   );
 }
@@ -305,28 +305,31 @@ export function NightPick(props: { readonly pick: RaisedCard; readonly picked: b
  * 2026-12-23, from a first-time player's words: "cards that are already raised are not on it, and nothing says why or
  * whether they can go higher. Show them, greyed, with the reason on them".
  */
-export function NightKept(props: { readonly kept: KeptCard; readonly o: DelveObs; readonly size: Size }) {
-  const { size } = props;
+export function NightKept(props: AsListed & { readonly kept: KeptCard; readonly o: DelveObs }) {
+  const { strip } = props;
   const { card: c, alike, why, line } = props.kept;
   const uid = c.uid as unknown as number;
-  const names = useSnap().shell.settings.labels;
-  const tip = useTip({ title: c.name, line }, { acts: false });
-  const layout = size.w === SMALL.w ? SMALL_LAYOUT : size;
   return (
-    <span data-night-kept={String(uid)} style={{ position: "relative", display: "block", flex: "none", ...cardFrame(c.tier) }}>
-      <Peekable card={c} uid={uid} o={props.o.inner} w={size.w} h={size.h} face={CARD} frame={false} note={{ title: c.name, line }}>
-        <span {...tip} role="img" aria-label={`${c.name}. ${line}`} style={{ position: "relative", display: "block" }}>
-          <span style={{ display: "block", opacity: 0.4 }}>
-            <SmallCard layout={layout} size={size}>
-              <Card face={faceFor(faceOf(c, uid, props.o.inner).face, names)} w={layout.w} h={layout.h} zone="kept" tips={false} kindWord={false} />
-            </SmallCard>
-          </span>
-          <span data-words="rules" style={{ position: "absolute", left: 5, right: 5, top: "36%", transform: "translateY(-50%)", padding: "3px 2px", background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)", borderRadius: 6, fontSize: 13, lineHeight: 1.2, textAlign: "center", textWrap: "balance", pointerEvents: "none" }}>
-            {why}
-          </span>
+    <span data-night-kept={String(uid)} style={{ ...LISTED_IN, ...cardFrame(c.tier) }}>
+      <Peekable card={c} uid={uid} o={props.o.inner} {...(strip ?? LISTED)} grows={strip !== undefined} face={CARD} frame={false} note={{ title: c.name, line }}>
+        <span role="img" aria-label={`${c.name}. ${line}`} style={LISTED_IN}>
+          {strip !== undefined ? (
+            <Strip card={c} o={props.o.inner} alike={alike} dim>
+              <span data-words="rules" style={{ fontSize: 15, lineHeight: 1.2 }}>{why}</span>
+            </Strip>
+          ) : (
+            <>
+              <span style={{ display: "block", opacity: 0.6 }}>
+                <Card face={faceOf(c, uid, props.o.inner).face} {...LISTED} zone="kept" tips={false} kindWord={false} />
+              </span>
+              <span data-words="rules" style={{ position: "absolute", left: 6, right: 6, top: "36%", transform: "translateY(-50%)", padding: "3px 2px", background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)", borderRadius: 6, fontSize: 15, lineHeight: 1.2, textAlign: "center", textWrap: "balance", pointerEvents: "none" }}>
+                {why}
+              </span>
+            </>
+          )}
         </span>
       </Peekable>
-      <Alike n={alike} hangs />
+      {strip === undefined && <Alike n={alike} hangs="under" />}
     </span>
   );
 }
@@ -343,9 +346,9 @@ export function RaiseIt(props: { readonly pick: RaisedCard; readonly live: boole
   const { pick, o, size } = props;
   const uid = pick.card.uid as unknown as number;
   const tip = useTip(pickWords(pick));
-  const next = nextFace(pick.card, uid, o.inner, pick.to) ?? faceOf(pick.card, uid, o.inner);
+  const is = faceOf(pick.card, uid, o.inner), next = nextFace(pick.card, uid, o.inner, pick.to) ?? is;
   const box: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", padding: RAISE.pad, boxSizing: "border-box", width: size.w + 2 * RAISE.pad, height: size.h + 2 * RAISE.pad + RAISE.label, minHeight: 0, flex: "none" };
-  const face = <PaneFace faced={next} tier={pick.to.tier} size={size} />;
+  const face = <PaneFace faced={markedNew(next, is)} tier={pick.to.tier} size={size} />;
   if (!props.live) return <span style={box}>{face}</span>;
   return (
     <span onClickCapture={once} style={{ display: "block", flex: "none" }}>
@@ -382,7 +385,6 @@ export function Rest(props: Props) {
   const { w, h } = props.box.size;
   const room = { w, h: h - BAR };
   const f = runForge(room);
-  const grid = forgeGrid(o, tiles, m.raised, f.cols, f.maxH, m.spent?.tiles);
   const mid = (room.w - f.clear) / 2;
   const at = choicesAt(room, f.clear);
   const open = nights === null ? null : (m.night ?? null);
@@ -415,10 +417,8 @@ export function Rest(props: Props) {
             )}
           </div>
         )}
-        <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
-          <div style={{ ...ON_SLAB, ...comes(1) }}>
-            <Forge grid={grid} o={o} short={forgeShort(o)} />
-          </div>
+        <div style={{ position: "absolute", right: PAD, top: PAD, ...ON_SLAB, ...comes(1) }}>
+          <Forge tiles={tiles} raised={m.raised} o={o} lay={{ cols: 1, w: FORGE_W, maxH: f.maxH }} pane="left" short={forgeShort(o)} />
         </div>
         {rest.length > 0 && (
           <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD, ...comes(1) }}>
@@ -450,7 +450,6 @@ export function spentCard(m: Model, o: DelveObs): SpentNight | null {
 /** The card a night was spent on, drawn: as the forge made it, or crossed out for the fire. The desk's page and the phone's both draw it. */
 export function SpentFace(props: { readonly spent: SpentNight; readonly o: DelveObs; readonly size: Size }) {
   const { spent, o, size } = props;
-  const names = useSnap().shell.settings.labels;
   const uid = spent.card.uid as unknown as number;
   const n = spent.n ?? 1;
   if (spent.on === "burn")
@@ -462,7 +461,7 @@ export function SpentFace(props: { readonly spent: SpentNight; readonly o: Delve
     );
   return (
     <Peekable card={spent.card} uid={uid} o={o.inner} w={size.w} h={size.h}>
-      <Card face={faceFor(faceOf(spent.card, uid, o.inner).face, names)} w={size.w} h={size.h} zone="sit" tips kindWord={false} />
+      <Card face={faceOf(spent.card, uid, o.inner).face} w={size.w} h={size.h} zone="sit" tips kindWord={false} />
     </Peekable>
   );
 }
@@ -492,22 +491,40 @@ function NightDone(props: { readonly model: Model; readonly o: DelveObs }) {
 }
 
 /** The gap between an open list's cards, its most cards a line, and the sheet's own room round them, in px. */
-const LIST = { gap: 10, most: 7, pad: 24, between: 28 } as const;
-/** The room beside the list for the card under the pointer: it and its raised face side by side. Read as it is drawn: this file and views.tsx import each other. */
-const paneWidth = (): number => 2 * CARD.w + 2 * RAISE.pad + 44;
+const LIST = { gap: 10, most: 8, pad: 18, between: 28 } as const;
+/** The place between a card as it is and as it would be: the hammer that makes the one of the other. */
+export const FORGED_W = 52;
+/** The two faces beside a list: as large as two of them stand in a third of the page, and no smaller than a card. Read as it is drawn: this file and views.tsx import each other. */
+export function paneFace(room: Size): Size {
+  const w = Math.round(Math.max(CARD.w, Math.min(232, (room.w / 3 - FORGED_W - 2 * RAISE.pad) / 2)));
+  return { w, h: Math.round((w * LISTED.h) / LISTED.w) };
+}
 
 /** A list's columns for `n` cards in a room `w` wide beside its pane: its lines as even as they go. */
 export function listCols(n: number, w: number, pane: number): number {
-  const fit = Math.max(1, Math.min(LIST.most, Math.floor((w - 2 * PAD - 2 * LIST.pad - pane - LIST.between + LIST.gap) / (SMALL.w + LIST.gap))));
+  const fit = Math.max(1, Math.min(LIST.most, Math.floor((w - 2 * PAD - 2 * LIST.pad - pane - LIST.between + LIST.gap) / (LISTED.w + LIST.gap))));
   return Math.max(1, Math.ceil(n / Math.ceil(n / fit)));
 }
 
-/** One of the pane's faces, in the frame of its metal, as the forge's peek draws a raised card. */
+/** One of the pane's faces, in the frame of its metal, as the forge's peek draws a raised card: the listed one grown, words and all, where there is room for it so large. */
 export function PaneFace(props: { readonly faced: Faced; readonly tier: number; readonly size: Size }) {
-  const names = useSnap().shell.settings.labels;
+  const { size } = props, layout = size.h > LISTED.h ? LISTED : size;
   return (
     <span data-pane-tier={String(props.tier)} style={{ display: "block", ...cardFrame(props.tier) }}>
-      <Card face={faceFor(props.faced.face, names)} w={props.size.w} h={props.size.h} zone="peek" tips kindWord={false} />
+      <SmallCard layout={layout} size={size}>
+        <Card face={props.faced.face} w={layout.w} h={layout.h} zone="peek" tips kindWord={false} />
+      </SmallCard>
+    </span>
+  );
+}
+
+/** What stands between a card as it is and as the forge would make it: the hammer over the way from the one to the other. */
+export function Forged(props: { readonly style: CSSProperties }) {
+  const h = useMemo(hammer, []);
+  return (
+    <span aria-hidden="true" className="display" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, fontSize: "var(--fs-xl)", lineHeight: 1, ...props.style }}>
+      <svg width={Math.round((44 * h.w) / h.h)} height={44} viewBox={`0 0 ${h.w} ${h.h}`} shapeRendering="crispEdges" dangerouslySetInnerHTML={{ __html: h.paths() }} />
+      →
     </span>
   );
 }
@@ -518,59 +535,58 @@ export function FireOut(props: { readonly picks: readonly NightCard[]; readonly 
 }
 
 /**
- * The cards to raise on a sheet over the page: each small, and beside them the one under the pointer (the first
- * until one is) at a card's size, as it is and raised, with the words it will read. A press on a small card
- * picks it, which holds it there, and a press on its raise spends the night (`RaiseIt`); Back and Escape shut the sheet
- * with the night unspent. The cards the forge can't raise stand after them, each with why. The page under it is inert.
+ * The cards to raise on a sheet over the page, each drawn whole, so all are read at once; and beside them, in a place that
+ * never moves, the one under the pointer (the first until one is) large, as it is and as the forge would make it, with what
+ * is new on it marked. A press on a listed card picks it, which holds it there, and a press on its raise spends the night
+ * (`RaiseIt`); Back and Escape shut the sheet with the night unspent. The cards the forge can't raise stand after them, each
+ * with why. The page under it is inert.
  */
 function NightList(props: { readonly picks: readonly RaisedCard[]; readonly kept: readonly KeptCard[]; readonly picked: number | null; readonly o: DelveObs; readonly room: Size; readonly send: Props["send"] }) {
   const { picks, kept, o, room } = props;
-  const [over, setOver] = useState<ActionKey | null>(null);
-  const faces = useRef<HTMLDivElement | null>(null);
+  const [over, setOver] = useState<CardView["uid"] | null>(null);
+  const list = useRef<HTMLDivElement>(null);
   const backTip = useTip({ title: "Back", line: "The night is still yours to spend." });
   useOpenedByPress();
-  const held = pickedOf(picks, props.picked);
-  const at = held ?? picks.find((p) => p.key === over) ?? picks[0]!;
-  const uid = at.card.uid as unknown as number;
-  const now = faceOf(at.card, uid, o.inner);
-  const pane = paneWidth();
-  const cols = listCols(picks.length + kept.length, room.w, pane);
+  const held = pickedOf(picks, props.picked), all: readonly (RaisedCard | KeptCard)[] = [...picks, ...kept];
+  const at = held ?? all.find((p) => p.card.uid === over) ?? picks[0]!;
+  const face = paneFace(room), pane = 2 * (face.w + RAISE.pad) + FORGED_W;
+  const cols = listCols(all.length, room.w, pane);
+  const listed = (c: CardView, card: ReactNode): ReactNode => (
+    <span key={c.uid} onPointerEnter={() => setOver(c.uid)} onFocus={() => setOver(c.uid)} style={{ display: "block", borderRadius: "var(--radius-card)", outline: c === at.card ? "4px solid var(--game-ink-lamp)" : undefined, outlineOffset: 1 }}>
+      {card}
+    </span>
+  );
   return (
     <div data-region="night-list" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", padding: PAD, boxSizing: "border-box", background: "color-mix(in srgb, var(--ground) 60%, transparent)" }}>
-      <div className="col" style={{ alignItems: "center", gap: 18, ...ON_SLAB, padding: `18px ${LIST.pad}px` }}>
-        <h2 className="display" style={{ margin: "0 8px", alignSelf: "flex-start", fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
-          {LIST_LINE}
-        </h2>
-        <div className="row" style={{ gap: LIST.between, flexWrap: "nowrap", alignItems: "center" }}>
-          <div data-zone="sit" style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${SMALL.w}px)`, columnGap: LIST.gap, rowGap: [...picks, ...kept].some((p) => p.alike > 1) ? ALIKE_H + 6 : LIST.gap, padding: `8px 8px ${ALIKE_H + 4}px`, maxHeight: Math.max(SMALL.h + ALIKE_H + 12, room.h - 200), overflowY: "auto", overflowX: "hidden" }}>
-            {picks.map((p) => (
-              <span key={p.key} onPointerEnter={() => setOver(p.key)} onFocus={() => setOver(p.key)} style={{ display: "block", borderRadius: "var(--radius-card)", outline: p === at ? "3px solid var(--game-ink-lamp)" : undefined, outlineOffset: 2 }}>
-                {/* The pane's faces are the picked card's once one is picked: another's words stand by itself. */}
-                <NightPick pick={p} picked={p === held} o={o} size={SMALL} send={props.send} {...(held === null || p === held ? { tipBy: () => faces.current } : {})} />
-              </span>
-            ))}
-            {kept.map((k) => (
-              <NightKept key={`kept-${k.card.uid}`} kept={k} o={o} size={SMALL} />
-            ))}
+      <div className="row" style={{ gap: LIST.between, flexWrap: "nowrap", alignItems: "stretch", ...ON_SLAB, padding: LIST.pad, maxHeight: "100%", boxSizing: "border-box" }}>
+        <div className="col" style={{ minHeight: 0, flex: "none", justifyContent: "center" }}>
+          <div ref={list} data-zone="sit" style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${LISTED.w}px)`, columnGap: LIST.gap, rowGap: all.some((p) => p.alike > 1) ? ALIKE_H + 4 : LIST.gap, padding: `6px 8px ${ALIKE_H + 2}px 14px`, minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
+            {picks.map((p) => listed(p.card, <NightPick pick={p} picked={p === held} o={o} send={props.send} />))}
+            {kept.map((k) => listed(k.card, <NightKept kept={k} o={o} />))}
           </div>
-          <div data-night-pane={String(uid)} className="col" style={{ width: pane, flex: "none", alignItems: "center", gap: 12 }}>
-            <div ref={faces} className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}>
-              <span style={{ display: "block", paddingTop: RAISE.pad }}>
-                <PaneFace faced={now} tier={at.card.tier} size={CARD} />
-              </span>
-              <span aria-hidden="true" className="display" style={{ width: 20, marginTop: RAISE.pad, height: CARD.h, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-xl)" }}>
-                →
-              </span>
-              <RaiseIt pick={at} live={held !== null} o={o} size={CARD} />
-            </div>
-            <p data-words="rules" style={{ margin: 0, minHeight: "6.6em", fontSize: "var(--fs-md)", lineHeight: 1.32, textAlign: "center" }}>
-              <Words text={`It will read: ${at.to.text}`} />
-            </p>
-          </div>
+          <ScrollMore list={list} name="night-list" bare />
         </div>
-        <UiButton control={WAY_BACK} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_NIGHT })}>
-          Back
-        </UiButton>
+        <div data-night-pane={String(at.card.uid)} className="col" style={{ width: pane, flex: "none", alignItems: "center", gap: 14, paddingTop: 6 }}>
+          <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2, textAlign: "center" }}>
+            {LIST_LINE}
+          </h2>
+          <div className="row" style={{ flexWrap: "nowrap", alignItems: "flex-start" }}>
+            <span style={{ display: "block", paddingTop: RAISE.pad }}>
+              <PaneFace faced={faceOf(at.card, at.card.uid as unknown as number, o.inner)} tier={at.card.tier} size={face} />
+            </span>
+            <Forged style={{ width: FORGED_W, marginTop: RAISE.pad, height: face.h, ...("to" in at ? {} : { visibility: "hidden" }) }} />
+            {"to" in at ? (
+              <RaiseIt pick={at} live={held !== null} o={o} size={face} />
+            ) : (
+              <p data-words="rules" style={{ boxSizing: "border-box", width: face.w + RAISE.pad, height: face.h + 2 * RAISE.pad + RAISE.label, margin: 0, display: "grid", placeItems: "center", fontSize: "var(--fs-lg)", lineHeight: 1.3, textAlign: "center", textWrap: "balance" }}>
+                {at.line}
+              </p>
+            )}
+          </div>
+          <UiButton control={WAY_BACK} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_NIGHT })}>
+            Back
+          </UiButton>
+        </div>
       </div>
     </div>
   );
