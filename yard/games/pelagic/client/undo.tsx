@@ -61,7 +61,7 @@ export function undoFace(key: string, name: string): { readonly who: string; rea
   if (/^mech:fall:stones:/.test(key)) return { who: "Stones", did: null };
   if (/^mech:fall:act:/.test(key)) return { who: said.split(" acts")[0]!, did: "act" };
   if (/^mech:fall:rise:/.test(key)) return { who: said.split(" rises")[0]!, did: "rise" };
-  return { who: said.replace(/^Play /, "").replace(/ (?:young|aboard|on|with)\b.*$/, ""), did: null };
+  return { who: said.replace(/^Play /, "").replace(/ (?:young|aboard|in the place|on|with)\b.*$/, ""), did: null };
 }
 
 /** The arrow of UNDO's mark: back and round. */

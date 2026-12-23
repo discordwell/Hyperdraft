@@ -277,7 +277,7 @@ function playSaid(o: Observation, key: string): string | null {
     const how = parseHow(p[3] ?? "");
     if (isRefused(how)) return null;
     const { way } = how;
-    return `Play ${cardName(o, Number(p[1]))}${way.way === "young" ? " young" : way.way === "guest" ? ` aboard ${followerName(o, way.host)}` : ""}${thingsSaid(o, p[2] === undefined ? null : Number(p[2]), how.things)}`;
+    return `Play ${cardName(o, Number(p[1]))}${way.way === "young" ? " young" : way.way === "guest" ? ` aboard ${followerName(o, way.host)}` : ""}${how.place === undefined ? "" : ` in the place of ${followerName(o, how.place)}`}${thingsSaid(o, p[2] === undefined ? null : Number(p[2]), how.things)}`;
   }
   if (!key.startsWith(MECH)) return null;
   const a = parseAct(key.slice(MECH.length));

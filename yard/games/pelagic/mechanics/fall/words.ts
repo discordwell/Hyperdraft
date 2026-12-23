@@ -212,7 +212,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("turn-end", "When you end your turn, eaters eat, strikers strike in the order they joined, and what says as your turn ends happens."),
     rule("mana-gone", "Mana you did not spend is gone as your turn ends."),
     rule("hand-limit", `You keep ${cards(t.hand.limit)} from one turn to the next, ${numberWord(t.hand.late)} from Act ${t.hand.lateAct}.`),
-    rule("full-floor", "A follower can join a full floor. It does what it does as it joins, and then your smallest sinks to make room, even if it has just joined. Of two as small, a fry goes first."),
+    rule("full-floor", "A follower can join a full floor. It does what it does as it joins, and then your smallest sinks to make room, even if it has just joined. Of two as small, a fry goes first. A card let go on one of yours takes that one's place."),
     // Mana.
     rule("source", "You lay one source a turn. It gives one mana of its colour at once, unless its card says otherwise, and one as each later turn starts."),
     rule("cost", "Only mana of a colour pays that colour's part of a cost, and any mana pays the rest: first of the colour your other cards ask for least. What makes a card cheaper takes the part any mana pays off first. When a cost of two colours loses one of them, any mana pays the rest."),

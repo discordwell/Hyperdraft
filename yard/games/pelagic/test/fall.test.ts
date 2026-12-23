@@ -16,6 +16,7 @@ const pack = packWith(
   {
     wee: { body: [1, 1], cost: { generic: 1, pips: {} } },
     big: { body: [5, 5], cost: { generic: 5, pips: {} } },
+    shoaler: { body: [4, 4], rule: ["joins: fry(2)"] },
     drown: { rule: ["cast: sink(aim)"], ask: mine },
     pull: { rule: ["cast: lift(aim)"], ask: mine },
     spill: { rule: ["cast: drop(2)"] },
@@ -117,6 +118,20 @@ describe("the floor", () => {
     expect([w.floor.length, w.spent]).toEqual([6, ["krill"]]);
     // A fry that has grown is no longer the first to go.
     expect(at({ floor: ["fry^3", ...FULL.slice(1)], hand: ["krill"] }).cast("krill").floor).toContain("fry 4/4");
+  });
+  it("a card let go on one of hers takes that one's place on a full floor, small as it is, and nobody else goes for it", () => {
+    // Regression (a stranger's whole run, 2026-12-23): "a newcomer pushes one out, and the game chooses WHICH: my Wreckfish that would become a 6/6 this turn."
+    const full = { floor: ["big^2", ...FULL.slice(1)], hand: ["krill"] };
+    const w = at(full).cast("krill", { on: "big" });
+    expect([w.floor.filter((f) => f.startsWith("big")).length, w.floor.at(-1), w.spent]).toEqual([5, "krill 1/1", ["big"]]);
+    expect(w.floor).not.toContain("big 7/7");
+    // What it brings finds room by the old rule: the smallest goes, a fry first.
+    const more = at({ floor: ["big^2", ...FULL.slice(1)], hand: ["shoaler"] }).cast("shoaler", { on: "big" });
+    expect([more.floor.length, more.floor.includes("big 7/7"), more.floor.at(-1)]).toEqual([6, false, "shoaler 4/4"]);
+    // With a place free there is nobody to take it from, a trick takes none, and nothing of this is on the menu.
+    expect(() => at({ floor: ["big"], hand: ["krill"] }).cast("krill", { on: "big" })).toThrow(/room for it/);
+    expect(() => at({ floor: FULL, hand: ["pull"] }).cast("pull", { on: "big", name: ["big"] })).toThrow(/takes no place/);
+    expect(legalActions(at(full).game, at(full).state).some((l) => l.action.t === "play" && (l.action.how ?? "").includes("in="))).toBe(false);
   });
   it("a card that leaves or sinks as it joins lies where it went, once", () => {
     const up = at({ hand: ["bouncer"] }).cast("bouncer");
