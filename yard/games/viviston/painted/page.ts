@@ -19,5 +19,3 @@ export function layer(name: string): readonly [HTMLCanvasElement, CanvasRenderin
   const c = document.createElement('canvas'); c.className = name; c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; return [c, c.getContext('2d')!];
 }
 
-/** Her skin at a place of the page, for what grows out of her. The body says it, and whoever draws an arm asks. */
-export const skin: { at(x: number, y: number): readonly [number, number, number] } = { at: () => [0.83, 0.64, 0.58] };

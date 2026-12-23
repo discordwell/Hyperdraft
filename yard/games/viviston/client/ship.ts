@@ -10,7 +10,6 @@ import type { Observation } from "../rules/observe.ts";
 import type { Arms, Spot } from "./fight/arms-types.ts";
 
 export type { Origin, Part } from "../ship/part.ts";
-export { KINDS } from "../ship/index.ts";
 
 /** A place in the window, in its own pixels, and half as wide as what is there. */
 export type Mark = Spot & { readonly r: number };
@@ -69,7 +68,7 @@ export type Told = {
 export type Answers = {
   /** She is still being made, and is not seen. */
   coming(): boolean;
-  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` where a blow ends there that nothing stops, and `bleeds:0` where the number of its wound stands; `blows:0` the free hide over it, for the numbers of what lands there; `front:0` where that hangs which is held before it; `belly:0` her belly under it; `seat:3` where the piece of the fourth part that joins her stands on her strip; `cubicle:7` where a container stands that is in the cubicle with this number; `arm:2/5` where the third of five arms leaves her over her back, and `under:2/5` under her. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. `wide` and `high`: of a container, of a piece on her strip and of a seat there, how large it stands there; of `bleeds:0`, the room that is free for it. */
+  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` where a blow ends there that nothing stops, and `bleeds:0` where the number of its wound stands; `eye` her great one; `blows:0` the free hide over it, for the numbers of what lands there; `front:0` where that hangs which is held before it; `belly:0` her belly under it; `seat:3` where the piece of the fourth part that joins her stands on her strip; `cubicle:7` where a container stands that is in the cubicle with this number; `arm:2/5` where the third of five arms leaves her over her back, and `under:2/5` under her. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. `wide` and `high`: of a container, of a piece on her strip and of a seat there, how large it stands there; of `bleeds:0`, the room that is free for it. */
   place(id: string, level?: boolean): (Mark & { readonly wide?: number; readonly high?: number }) | null;
   /** Where an arm that hangs at this x grows out of her: the way out of her there, one long, and how dark her skin has become, 0 to 1. null: she has no body there.
    *  The x that comes back may be another one than was asked for, for a body whose arms stand in certain places only: whoever asks takes the one that comes back. */

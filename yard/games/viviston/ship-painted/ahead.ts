@@ -3,12 +3,16 @@
 import type { Arms } from "../client/fight/arms-types.ts";
 import { forge } from "../client/fight/forge.ts";
 import type { Hulls } from "../client/fight/hulls-types.ts";
+import { isPainted } from "../look/ships.ts";
+import { wanted } from "../look/wanted.ts";
 import { cardFree } from "../ship/card.ts";
 import { inSlices } from "../ship/slices.ts";
 import { CONTEXT, WORDS, createArms } from "./arms.ts";
 import { begin } from "./gl.ts";
+import { type Covers, createCovers } from "./covers.ts";
 import { gritting } from "./grit.ts";
 import { createHulls } from "./hulls.ts";
+import { SHIELD_WORDS } from "./shield.ts";
 
 /** Who will be seen: what her hands are (as `Reach.looks`), and the ships (as `Hull.kind`). */
 export type Cast = { readonly hands: readonly string[]; readonly foes: readonly string[] };
@@ -23,13 +27,13 @@ export type Kept = {
 };
 type Place<T> = { readonly canvas: HTMLCanvasElement; readonly it: T; out: boolean };
 
-const keeper = <T extends Kept & { dispose(): void }>(make: (canvas: HTMLCanvasElement) => T): { open(): void; have(): Place<T>; take(host: HTMLElement, name: string): T } => {
+const keeper = <T extends Kept & { dispose(): void }>(make: (canvas: HTMLCanvasElement) => T, words: Parameters<typeof begin>[1]): { open(): void; have(): Place<T>; take(host: HTMLElement, name: string): T } => {
   let kept: Place<T> | null = null, spare: HTMLCanvasElement | null = null;
   const fresh = (): Place<T> => { const canvas = spare ?? document.createElement("canvas"); spare = null; return { canvas, it: make(canvas), out: false }; };
   const have = (): Place<T> => (kept === null || kept.it.lost() ? (kept = fresh()) : kept);
   return {
-    /** Has the graphics card take hold of a canvas for her arms and begin what they are drawn with, and no more: that by itself takes long. */
-    open() { if (kept !== null || spare !== null) return; const canvas = document.createElement("canvas"), gl = canvas.getContext("webgl2", CONTEXT); if (gl !== null) { begin(gl, WORDS); spare = canvas; } },
+    /** Has the graphics card take hold of a canvas for it and begin what it is drawn with, and no more: that by itself takes long. */
+    open() { if (kept !== null || spare !== null) return; const canvas = document.createElement("canvas"), gl = canvas.getContext("webgl2", CONTEXT); if (gl !== null) { begin(gl, words); spare = canvas; } },
     have,
     take(host, name) {
       const spare = have().out, mine = spare ? fresh() : have(); mine.out = true; mine.canvas.className = name; host.append(mine.canvas);
@@ -37,23 +41,31 @@ const keeper = <T extends Kept & { dispose(): void }>(make: (canvas: HTMLCanvasE
     },
   };
 };
-const arms = keeper(createArms), hulls = keeper(createHulls);
+const arms = keeper(createArms, WORDS), covers = keeper(createCovers, SHIELD_WORDS), hulls = keeper(createHulls, []);
 /** The one drawing of her arms, on its canvas at the end of `host`, over what `her` is drawn on: they take their first colour from her. Its `dispose` gives it back. Throws where there is no WebGL 2. */
 export const takeArms = (host: HTMLElement, name: string, her: () => HTMLCanvasElement | null): Arms => { const it = arms.take(host, name); it.over(her); return it; };
+/** The one drawing of the shields alone. Throws where there is no WebGL 2. */
+export const takeCovers = (host: HTMLElement, name: string): Covers => covers.take(host, name);
 export const takeHulls = (host: HTMLElement, name: string): Hulls => hulls.take(host, name);
 
+/** Whoever is drawn here: the new look brings its own arms, and the ships it has painted. */
+const here = ({ hands, foes }: Cast): Cast => (wanted ? { hands: [], foes: foes.filter((f) => !isPainted(f)) } : { hands, foes });
 /** Without WebGL 2 there is nothing to wait for: the page draws its plain ones. */
-const bring = async (what: { have(): Place<Kept> }, names: readonly string[]): Promise<void> => { try { await what.have().it.ready(names); } catch (e) { console.warn("nothing painted can be brought", e); } };
+const bring = async (what: { have(): Place<Kept> }, names: readonly string[]): Promise<void> => { if (names.length === 0) return; try { await what.have().it.ready(names); } catch (e) { console.warn("nothing painted can be brought", e); } };
 /** And what the ships strike and take with. */
 const arm = async (foes: readonly string[], until?: number): Promise<void> => { try { await forge(foes, until); } catch (e) { console.warn("no weapon can be made ahead", e); } };
 /** Makes the drawing of her arms, without a picture of them yet, in pieces between which a press is heard. */
 export const armsOpen = async (): Promise<void> => {
   try { await inSlices(gritting()); await cardFree(); arms.open(); await cardFree(); arms.have(); } catch (e) { console.warn("nothing painted can be brought", e); }
 };
+/** And that of the shields alone. The two things they are drawn with are begun and given a moment: a worker that asks whether the card is free takes it longer than they do. */
+export const coversOpen = async (): Promise<void> => {
+  try { await inSlices(gritting()); covers.open(); await new Promise((done) => setTimeout(done, 400)); covers.have(); } catch (e) { console.warn("nothing painted can be brought", e); }
+};
 /** Brings them in good time: her own hands first, then the ships in the order given. */
 export const ahead = async (cast: Cast): Promise<void> => {
-  await armsOpen(); await bring(arms, cast.hands);
-  for (const f of new Set(cast.foes)) { await bring(hulls, [f]); await arm([f]); }
+  const { hands, foes } = here(cast); if (hands.length > 0) { await armsOpen(); await bring(arms, hands); }
+  for (const f of new Set(foes)) { await bring(hulls, [f]); await arm([f]); }
 };
 /** Settles when all of them can be drawn, or after `most` milliseconds. The fight opens then. */
-export const ready = async (cast: Cast, most = 1500): Promise<void> => { await Promise.race([Promise.all([bring(arms, cast.hands), bring(hulls, cast.foes), arm(cast.foes, performance.now() + most)]), new Promise((r) => setTimeout(r, most))]); };
+export const ready = async (cast: Cast, most = 1500): Promise<void> => { const { hands, foes } = here(cast); await Promise.race([Promise.all([bring(arms, hands), bring(hulls, foes), arm(foes, performance.now() + most)]), new Promise((r) => setTimeout(r, most))]); };

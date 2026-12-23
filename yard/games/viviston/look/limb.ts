@@ -60,8 +60,12 @@ void main() {
   o = vec4(lit(mix(c, skin * a.a, hers), hers), a.a) * seen;
 }`;
 
-/** `ends`: the middle and half of the painted arm where the hand begins, in dots. */
-export function limbsOn(arm: HTMLImageElement, ends: { readonly mid: number; readonly half: number }): Limbs {
+/** One for each painted arm, for as long as the game is open: a page that made its own waited for the graphics card each time, and a browser lets go of the first when there are sixteen (asked for so, 2026-12-23). */
+const all = new WeakMap<HTMLImageElement, Limbs>();
+export function limbsOn(arm: HTMLImageElement, ends: Ends): Limbs { let it = all.get(arm); if (it === undefined) all.set(arm, (it = made(arm, ends))); return it; }
+/** The middle and half of the painted arm where the hand begins, in dots. */
+type Ends = { readonly mid: number; readonly half: number };
+function made(arm: HTMLImageElement, ends: Ends): Limbs {
   const c = document.createElement('canvas'), found = c.getContext('webgl2', { premultipliedAlpha: true, antialias: false }); if (found === null) throw new Error('No arm can be drawn here: this browser has no WebGL 2.'); const gl = found;
   // How broad the painted arm is, column by column: what fills the hollow at her back goes on in its outline.
   const read = document.createElement('canvas'), pen = read.getContext('2d', { willReadFrequently: true })!; read.width = arm.width; read.height = arm.height; pen.drawImage(arm, 0, 0); const dots = pen.getImageData(0, 0, arm.width, arm.height).data;

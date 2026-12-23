@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import { can, cubiclesIn, keys, lay, racksIn, step } from "../fight/engine.ts";
 import { K, board } from "./board.ts";
 import { BAYS, bayAt, cargoIn, cradlesOf, cubiclesOf, isMachine } from "../rules/cubicles.ts";
+import { FLANK } from "../look/flank.ts";
 
 const count = (racks: number, parts: number, is: string): number => cubiclesOf(racks, parts).filter((c) => c.is === is).length;
 const machines = (racks: number, parts: number): readonly string[] => Array.from({ length: BAYS }, (_, i) => BAYS - 1 - i).map((bay) => [false, true].map((low) => (isMachine(cubiclesOf(racks, parts), bay, low) ? (low ? "low" : "high") : "")).join(""));

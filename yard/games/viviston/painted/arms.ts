@@ -2,7 +2,8 @@
 import type { Arms, Reach } from '../client/fight/arms-types.ts';
 import { limb } from './limbs.js';
 import type { Hand, Limb } from './limbs.js';
-import { dots, draw, skin, thePage } from './page.ts';
+import { dots, draw, thePage } from './page.ts';
+import { skin } from './skin.ts';
 
 /** What is read off each painted hand: how far the middle of the palm is from the wrist and which way it lies from the line of the forearm, which way the fingers go from that line, and half the wrist, in dots of the picture. */
 const HANDS: Readonly<Record<Hand, { readonly to: number; readonly palm: number; readonly fingers: number; readonly wrist: number }>> = { 'hand-open': { to: 98, palm: 0.35, fingers: 0.33, wrist: 45 }, 'hand-claw': { to: 92, palm: -0.40, fingers: 0.05, wrist: 40 }, 'hand-flat': { to: 88, palm: -0.80, fingers: -0.33, wrist: 56 }, 'hand-hang': { to: 130, palm: -0.63, fingers: -1.05, wrist: 46 } };

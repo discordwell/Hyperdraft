@@ -18,7 +18,6 @@ import { useCost, useReckoning } from "./cost.ts";
 import { Craft } from "./craft.tsx";
 import { CITY, Quarters } from "./city.tsx";
 import { groupName, nameOf } from "./engine.ts";
-import { painting } from "./fight.tsx";
 import { faceOf, linesOf } from "./face.ts";
 import { calm, under } from "./her-layer.tsx";
 import { useLights } from "./move/arrive.tsx";
@@ -179,8 +178,8 @@ export function ChartPage(props: Props) {
   const feed = obs !== null && "at" in obs.page && obs.page.at === "chart" ? obs.page.feed : null;
   const ahead = new Set(stops.filter((s) => s.open).flatMap((s) => pairs(s.way)));
   const berthAt = (id: string): At => berth(spot(id), solidsOf(id, stops, { spots, moored }, l.phone), ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), w, groundOf(box.size, l, feed !== null, local.behind > 0));
-  // What the painted fight is made of comes while the chart is read, or the press leads into an empty page for a moment (2026-12-23).
-  useEffect(() => { const wait = setTimeout(() => { void painting(); void import("../look/corvettes.ts"); void import("../look/arms.ts"); }, 400); return () => clearTimeout(wait); }, []);
+  // What draws the painted fight comes while the chart is read; its pictures as soon as it is known which fight that is (`look/needs.ts`).
+  useEffect(() => { const wait = setTimeout(() => { void import("../look/corvettes.ts"); }, 400); return () => clearTimeout(wait); }, []);
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
   useEffect(() => {
     if (sails === null) return;
