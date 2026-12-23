@@ -116,11 +116,13 @@ export function paintShip(g: G, art: Art, s: Ship, how: Stands): void {
   const [x, y] = s.mid, under = y + 0.55 * s.thick, was = g.globalAlpha, { buckled, burst } = how;
   // It breaks its back: bow and stern hang down on both sides of the hand.
   if ((how.dark ?? 0) > 0.01) darkened(g, art, s, how, how.dark!); else if (buckled < 0.01) whole(g, art, s, how); else for (const side of [-1, 1]) { g.save(); g.translate(x, under); g.rotate(side * buckled); g.translate(-x, -under); g.beginPath(); g.rect(side < 0 ? -s.w : x - 1, -s.w, side < 0 ? s.w + x + 2 : 2 * s.w, 3 * s.w); g.clip(); whole(g, art, s, how); g.restore(); }
-  // What is built of spars has no plates that burst: it splinters.
-  if (burst > 0.02 && s.glass !== undefined) { g.save(); g.globalAlpha = was * Math.min(1, burst); for (let i = 0; i < 7; i++) { const turn = (i % 2 === 0 ? -1 : 1) * (0.75 + 0.28 * ((i * 5) % 4)), out = (0.12 + 0.10 * ((i * 3) % 3)) * s.thick; g.save(); g.translate(x + (i - 3) * 19 + (i % 2) * 7, y + Math.sin(turn) * out); g.rotate(turn); splinter(g, art('peregrine'), i, 58 + 13 * ((i * 7) % 5)); g.restore(); } g.restore(); }
+  // What is built of spars has no plates that burst: it splinters along its length, three long ones and the rest short, and no star stands in its middle (asked for so, 2026-12-23).
+  if (burst > 0.02 && s.glass !== undefined) { g.save(); g.globalAlpha = was * Math.min(1, burst); for (const [i, [along, aside, turn, long]] of SPLIT.entries()) { g.save(); g.translate(x + along, y + aside * s.thick); g.rotate(turn); splinter(g, art('peregrine'), i, long); g.restore(); } g.restore(); }
   else if (burst > 0.02) { const k = s.great === undefined ? s.thick / TORN.thick : 1.1; g.save(); g.globalAlpha = was * Math.min(1, burst); g.translate(x, y); g.scale(TORN.wide * Math.min(1.2, k), TORN.high * k); g.drawImage(art('burst'), -TORN.x, -TORN.y); g.restore(); }
 }
 
+/** Where the splinters of a spar stand out of it: how far along it from the hand, and aside by parts of how thick it is; how they are turned, and how long they are. */
+const SPLIT = [[-96, -0.10, 0.13, 168], [64, 0.12, 0.10, 150], [-14, 0.03, -0.17, 186], [-52, 0.20, 0.34, 62], [112, -0.14, -0.30, 70], [22, -0.22, 0.42, 52], [-128, 0.10, -0.26, 58], [84, 0.24, -0.38, 46]] as const;
 /** The sheet of what a hull tears into (torn.webp): the open end of a piece that points to the bow and of one that points to the stern, frames and all, each with the place where it goes on as a hull and how thick it is there; and three plates. */
 const ENDS = { bow: { box: [0, 0, 169, 172], at: [46, 87], thick: 150 }, stern: { box: [173, 0, 167, 164], at: [128, 82], thick: 150 } } as const;
 const PLATES = [[0, 176, 277, 128], [281, 176, 294, 125], [0, 308, 285, 130]] as const;

@@ -47,7 +47,7 @@ test("every box and every part has a room of its own between the uprights, clear
       for (const b of all.slice(i + 1)) expect(Math.max(...apart(a, b)), `${n} and ${parts}: ${i}`).toBeGreaterThan(-0.01);
       for (const [x, y] of FLANK.lanes) expect(Math.max(Math.abs(a.x - x) - a.wide / 2, Math.abs(a.y - y) - a.high / 2)).toBeGreaterThanOrEqual(NUMBER);
       // An arm grows out of an upright, and no box stands before its root.
-      for (const { x } of bays.uprights) expect(Math.abs(a.x - x)).toBeGreaterThan(a.wide / 2);
+      for (const { x } of bays.roots.above) expect(Math.abs(a.x - x)).toBeGreaterThan(a.wide / 2);
     });
   }
 });
@@ -75,7 +75,7 @@ test("whatever stands in her is lifted out at the top", () => {
 });
 
 test("every arm stands on an upright and never over an open bay; up to six have one each, and one more hand moves none of the others", () => {
-  const { uprights } = bays, tops = uprights.map((u) => u.x);
+  const { above } = bays.roots, tops = above.map((u) => u.x);
   for (let many = 1; many <= 12; many++) {
     const at = Array.from({ length: many }, (_, i) => rootOf(bays, i, many)!), whose = at.map((p) => uprightAt(bays, p.x).x);
     for (const p of at) expect(Math.min(...tops.map((x) => Math.abs(x - p.x)))).toBeLessThan(23);

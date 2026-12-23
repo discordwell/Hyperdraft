@@ -21,6 +21,12 @@ export type Hull = {
   readonly lean: number;
   /** A boss on its way in: how far it still is from its place, 1 out of the picture to 0. */
   readonly far?: number;
+  /** It is a great one held before a rib: its middle is over this x of the page, wherever that rib is, and it lies level across her. */
+  readonly spans?: number;
+  /** It has torn itself loose and stands open over her until it strikes, 0 or 1. */
+  readonly gapes?: number;
+  /** As it comes: how far it leans over her, 0 to 1, and how wide it stands open. */
+  readonly rears?: { readonly near: number; readonly open: number } | null;
   /** Its number stands here, about 0.7 of `r` wide: keep it quiet behind that. */
   readonly number: Spot;
   /** So far right of its middle its fires may be seen: there the numbers of the next one begin. Infinity: nothing is there. */
@@ -90,6 +96,10 @@ export type Hulls = {
   way?(kind: string): Way | null;
   /** A ship that strikes lies over that place in the last picture, or one is out beside which nothing is read; `but`: whoever has its hand on that one, it stays. */
   hides?(at: Spot, but: string | null): boolean;
+  /** The lower edge, from left to right, of what is left of a great one that comes down on her as it ends: there her hands push it off her. */
+  shoves?(): readonly Spot[];
+  /** Takes away from this canvas all that lies where a great one is that has come down over her. */
+  covers?(c: CanvasRenderingContext2D): number;
   /** Whether the picture of this kind is there, so that a ship of it is seen. Without this, it is taken to be. */
   there?(kind: string): boolean;
   /** Where on its plates hands of hers can push against it, while it has her under it; empty: it has not. */
