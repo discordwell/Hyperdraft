@@ -173,7 +173,12 @@ What the table says:
 
 Bald Grip Tape with Foresight, the pair the first Stash once gave whole, is not in the table, because it is a pair for someone who rides. Ridden on every turn it is worth 21, against 11 and 6 alone.
 
-`packages/sim`'s census of every two of 168 cards and 57 parts (25,368 pairs) says the same of the game as a whole: no pair plays itself. Its strongest is two cards, **Showboat with Juggling Act**: won by turn 2 in 17 of 36 fights with both in the first hand, where the better one alone won 9. It stays as it is. Juggling Act is a rare card, three in a hundred of those an ordinary fight of Act 1 shows.
+`packages/sim`'s census plays every two of 168 cards and 57 parts from the starting deck (25,368 pairs), and looks for a fight won at once. It found twelve pairs that do it and none that plays itself. The strongest are cards, both in the first hand:
+
+- **Primo with Seeing Stars** and **Take the Hit with Primo**: won by turn 2 in 18 of 36 fights, 6 with the better one alone.
+- **Showboat with Juggling Act**: won by turn 2 in 17 of 36 fights, 9 with the better one alone.
+
+They keep their strength. Seeing Stars and Juggling Act are rare cards already: three in a hundred of those an ordinary fight of Act 1 shows are rare, ten in a hundred after a hard one. Take the Hit is common and Primo was uncommon, so both could be had in the first fights. Primo is rare now.
 
 ## What was moved
 
@@ -183,11 +188,12 @@ Bald Grip Tape with Foresight, the pair the first Stash once gave whole, is not 
 | **Sawdust** | any shop or hard fight | from Act 2 on | Powerslide, Push, Bank It |
 | **Pro Model** | any shop or hard fight | from Act 2 on | Too Easy, Red Mist, Kinetic |
 | **Patchwork Deck** | any shop or hard fight | from Act 2 on | Kitchen Sink |
+| **Primo** | an uncommon card | a rare card | Take the Hit |
 | **Marble Bearings** | any shop or hard fight | from Act 2 on | nothing: Act 1 has no use for it |
 
 The act a part or a gift is first found in is one number in its row: `since` in `content/parts.ts`, `from` in `mechanics/debt/blessings.ts`.
 
-So Act 1 gives the first half of several, each with a second half to hope for: Bald Grip Tape for Foresight, Powerslide or Bank It for Sawdust, Kitchen Sink for the Patchwork Deck, the Wood Chipper for a 900, a Long Rail or a Double Flip for the Flat Bar.
+So Act 1 gives the first half of several, each with a second half to hope for: Bald Grip Tape for Foresight, Powerslide or Bank It for Sawdust, Kitchen Sink for the Patchwork Deck, Take the Hit for Primo, the Wood Chipper for a 900, a Long Rail or a Double Flip for the Flat Bar.
 
 Whole runs, the careful player and the one with a strong person's habits, on the same seeds. The share that held both halves of any of the pairs in `test/pairs.test.ts`:
 

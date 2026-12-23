@@ -806,6 +806,8 @@ export type LineView = {
   readonly nextSwing: number;
   /** What the place has them do as they come, in its own words; null where it leaves them to themselves. */
   readonly nextSays: string | null;
+  /** That is health lost, and Block does not stop it. */
+  readonly nextNoHit: boolean;
   readonly tricksThisTurn: number;
   /** The Last Park's crowd; null in any other fight. */
   readonly crowd: CrowdView | null;

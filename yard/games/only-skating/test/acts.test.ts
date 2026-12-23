@@ -442,7 +442,7 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     const cue = (opsOf(game.content.enemies[foe("mummer")]!).find(flagged("cue")) as { readonly amount: number }).amount;
     const landed = endTurn(game, tricks(s, 1), `land:${mummer}`).state;
     const rode = endTurn(game, tricks(s, 1), "ride").state;
-    expect(hpLost(s, landed)).toBe(cue);
+    expect(hpLost(s, landed), "and 4 health on Regular for landing with Grip left (line/spots3.ts)").toBe(cue + 4);
     expect(hpLost(s, rode)).toBe(2 * cue + LINE_TUNING.closing.first);
   });
 
