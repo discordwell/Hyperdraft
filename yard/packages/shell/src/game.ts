@@ -19,6 +19,7 @@ import type { Later } from "./app/later.ts";
 import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
+import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
@@ -1698,6 +1699,12 @@ export type GameClient<G extends GameShape> = {
    * the page puts it at once, and a card played flies only by a `card` beat of the game's.
    */
   readonly handMoves?: false | Partial<HandMoves>;
+  /**
+   * How long a number that a step changes takes to count to what it is (ui/numbers.ts; `COUNTS`): `each` ms for every one,
+   * `most` in all, at Normal. It is every whole number marked `data-value-of`. Absent: the shell's. `false`: each stands
+   * as it is at once.
+   */
+  readonly counts?: false | Partial<Counts>;
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended
