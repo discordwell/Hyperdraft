@@ -31,7 +31,7 @@ function to(R, kind, seed0 = 1, act = 0) {
 }
 
 for (const { id, rules, words } of toys) {
-  const T = rules.ROAD, all = road(rules), acts = T.acts ?? [{ first: T.fights.first, kinds: T.fights.trades, captains: T.hard.map((h) => h.id), end: T.last }], fights = [...new Set(acts.flatMap((a) => [...(a.first ?? []), ...a.kinds.flat(), ...a.captains, ...a.end]))]
+  const T = rules.ROAD, all = road(rules), acts = T.acts.map((_, i) => all.act(i)), fights = [...new Set(acts.flatMap((a) => [...(a.first ?? []), ...a.kinds.flat(), ...a.captains, ...a.end]))]
   test(`${id}: every id its ROAD names is there, and has its words`, () => {
     const cards = [...Object.keys(T.cards), ...Object.entries(all.REFITTED).flat(), 'jammed'], parts = Object.keys(all.PARTS); assert.equal(T.trades.length, 3)
     for (const c of cards) { assert.ok(rules.NAMES[c], `NAMES has no ${c}`); assert.ok(words.cards[c]?.text, `WORDS.cards has no text for ${c}`) }
@@ -55,7 +55,7 @@ for (const { id, rules, words } of toys) {
       const die = dice(seed, 'hand'); let s = R.start(seed, seed % 2 ? 'hard' : 'regular'), n = 0
       while (!R.over(s)) {
         assert.ok(n++ < MOST, `${seed}: it never comes to an end`); seen.add(`${s.act} ${R.see(s).stop.kind}`)
-        if (s.place === 'fight' && die() < 0.3) { const ship = s.deck[Math.floor(die() * s.deck.length)]; s = ends(R, s, die() < 0.01 ? 0 : 1 + Math.floor(die() * s.hull), die() < 0.1 ? [ship] : [], die() < 0.1 && s.at <= R.see(s).rows); continue }
+        if (s.place === 'fight' && die() < 0.3) { const ship = s.deck[Math.floor(die() * s.deck.length)]; const left = die() < 0.01 ? 0 : 1 + Math.floor(die() * s.hull); s = ends(R, s, left, die() < 0.1 ? [ship] : [], left > 0 && die() < 0.1 && s.at <= R.see(s).rows); continue }
         const keys = R.legal(s); assert.ok(keys.length, `${seed}: nothing can be done at stop ${s.at}, ${s.place}, ${R.see(s).stop.kind}, asked for ${R.see(s).asks}`)
         const go = keys.find((k) => k.kind === 'go'), was = s; s = R.step(s, go && die() < 0.3 ? go.key : die.of(keys).key).state
         if (n % 40 === 0) { const back = JSON.parse(JSON.stringify(s)); assert.equal(R.migrate(back), back); assert.deepEqual(R.legal(back), R.legal(s)) }

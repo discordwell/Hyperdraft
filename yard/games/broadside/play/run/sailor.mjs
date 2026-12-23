@@ -1,5 +1,6 @@
 // Who sails a run when runs are counted: it chooses at the stops, and whoever counts plays the fights between them. Any toy with ROAD can use it (../grid/shadow/count.mjs, `sail`).
 //   const sails = sailor(R, toy, 1); s = sails(s)     from a stop to the next one or into a fight, with one of the three kinds of card, 0 to 2, or one of the plans of ../grid/players/plans.mjs by its name;
+//   sails.keys(s): the same as the keys that do it
 //   'knows' the plan its deck is furthest on the way to, 'any' whatever lies there, 'none' no card at all
 // It is a sensible player and no perfect one. It takes cards of its kind, mends when she is hurt, buys a part when it can, and picks its way by what is left of her. It never looks further into a wreck and never turns her off a way.
 import { ways } from './chart.mjs'
@@ -31,14 +32,15 @@ export function sailor(R, toy, plan) {
     return best
   }
   /** At a stop: whatever he can point at there is tried, a few things together, and the best of it is kept. */
-  return (s) => {
-    let front = [s], best = null, high = -Infinity; const seen = new Set()
+  const keys = (s) => {
+    let front = [s], best = null, high = -Infinity; const seen = new Set(), by = new Map([[s, []]]), on = (q, key) => { const to = R.step(q, key).state; by.set(to, [...by.get(q), key]); return to } // by: the keys that lead there
     for (let deep = 0; deep < 5 && front.length; deep++) {
       const ranked = front.map((q) => { const v = R.see(q); return { q, v: worth(v.then), asks: v.asks } }); for (const { q, v, asks } of ranked) if ((!asks || asks === 'course') && v > high) { high = v; best = q }
-      front = ranked.sort((a, b) => b.v - a.v).slice(0, 8).flatMap(({ q }) => R.legal(q).filter((k) => k.kind === 'want' && !/^(next|after|further)/.test(k.key)).map((k) => R.step(q, k.key).state)).filter((q) => { const k = JSON.stringify(q.want); return !seen.has(k) && seen.add(k) })
+      front = ranked.sort((a, b) => b.v - a.v).slice(0, 8).flatMap(({ q }) => R.legal(q).filter((k) => k.kind === 'want' && !/^(next|after|further)/.test(k.key)).map((k) => on(q, k.key))).filter((q) => { const k = JSON.stringify(q.want); return !seen.has(k) && seen.add(k) })
     }
     let q = best; const w = s.at < ACTS[s.act].rows ? way(s, R.see(q).then) : [] // behind the last row only the end is ahead
-    for (const key of [s.ordered === null ? `next:${w[s.at]}` : null, `after:${w[s.at + 1]}`]) if (key && R.legal(q).some((k) => k.key === key)) q = R.step(q, key).state
-    return R.step(q, 'sail').state
+    for (const key of [s.ordered === null ? `next:${w[s.at]}` : null, `after:${w[s.at + 1]}`]) if (key && R.legal(q).some((k) => k.key === key)) q = on(q, key)
+    return [...by.get(q), 'sail']
   }
+  return Object.assign((s) => keys(s).reduce((q, key) => R.step(q, key).state, s), { keys })
 }

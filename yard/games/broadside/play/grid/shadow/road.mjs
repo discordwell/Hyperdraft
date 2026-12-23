@@ -1,216 +1,46 @@
-// What the road she sails takes from this toy: ../../run/README.md. Its fights stand here and not in LINEUPS, which are the menu's.
-// Each is a place first. It is drawn as it lies before her on turn one, one sign for a space: she lies at @ and goes to the right, port is up.
-//   # a ridge: ice pressed up. No foe crosses it and no shot goes through it. She breaks it, and a full side does
-//   ~ water that lies open already, like her wake: whoever fires from there hits past any card
-//   a letter, with ! when it is frozen in and never moves: the fore port corner of a foe that is there from the start. c Chaser, t Line Boat, f Freighter, w Laden Freighter, y Chain Ferry that runs along her way, Y across it, i Icebreaker, d Depot Ship
-// comes: [the turn at whose end it comes, kind, ahead of her, to her starboard, face against hers], told from where she lies by then.
-// The seed turns port and starboard about and moves the whole by a space. What each costs: README.md, "The road"; count it with `node shadow/count.mjs road`.
-const KINDS = { c: ['chaser', 0], t: ['toll', 2], f: ['freighter', 2], w: ['laden', 2], y: ['ferry', 2], Y: ['ferry', 3], i: ['icebreaker', 2], d: ['depot', 2] }
-function read(map) {
-  const rows = map.split('\n').map((l) => l.trim().split(/\s+/)).filter((l) => l[0]), oo = rows.findIndex((l) => l.includes('@')), tt = rows[oo].indexOf('@'), out = { foes: [], place: { ridge: [], open: [] } }
-  rows.forEach((l, i) => l.forEach((q, k) => { const at = [k - tt, i - oo]; if (q === '#') out.place.ridge.push(at); else if (q === '~') out.place.open.push(at); else if (KINDS[q[0]]) { out.foes.push([0, KINDS[q[0]][0], ...at, KINDS[q[0]][1], q[1] ? 1 : 0]); if (l[k + 1] === '~') out.place.open.push(at) } }))
-  return out
-}
-// falls: { on, by, every }: loose ice that is told on turn one and comes down two turns on, what it costs her if she goes straight on and what if she swings, and after how many turns the next is told. No card stops it. `on` is the smaller number where the place wants her to swing, so that its answer costs something.
-const at = (name, about, map, comes = [], falls) => { const { foes, place } = read(map); return { name, about, foes: [...foes, ...comes], place: { ...place, falls } } }
+// The short fights between the matches, act by act: ../../../foes.md. What a run takes from here: ../../run/README.md.
+// foes: [the turn at whose end it comes, 0 for there from the start; kind; ahead of her; to her starboard; face against hers: 2 toward her bow and the usual, 0 her way]. She lies from -3 to 3 along her way and from -1 to 1 across it, and a large one stands on two spaces each way from the place that is told.
+// ridge: the places no foe crosses. The seed turns port and starboard about. Who comes is told two turns before, and nobody fires on turn one.
+// Each lasts about five turns. What they cost: `node grid/shadow/count.mjs fights`, and README.md.
+const row = (o, from, to) => Array.from({ length: to - from + 1 }, (_, i) => [from + i, o])
+const F = 'flight', L = 'torpedoBoat', G = 'gunboat', C = 'chaser', R = 'monitor', M = 'minelayer', S = 'screen'
 
-// 23 December: a fresh player won the road on Hard for 4 districts and was "hardly ever afraid". The forecast stays exact, so what frightens has to be that she cannot do everything and knows it two turns before. So most places have loose ice now, and Open Water and Five Line Boats a foe that fires out of open water. The measure is how often some order costs nothing at all: FREE=1 in front of `count.mjs road` or `sail`.
-const plain = {
-  // ------------------------------------------------ the first stop
-  channel: at('Between Two Ridges', 'Whoever comes beside her here has no room to step aside. When do you swing?', `
-    . # # # # # # # # # # # # # # # # # # # # # #
-    . . . . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . f . . . . . . .
-    . . . . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . @ . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . t . . . f . . . . .
-    . . . . . . . . . . . . . . . . . . . . . . .
-    . # # # # # # # # # # # # # # # # # # # # # #`, [[1, 'chaser', -7, 2, 0], [2, 'freighter', 9, -3, 2], [3, 'freighter', 9, 2, 2]]),
-  old: at('An Old Lane', 'The water on one side lies open, and shots from there pass any card. Which side do you load?', `
-    . . . . . . . . . . . . . . f . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . @ . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
-    ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
-    ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
-    . . . . . . . . . . . t . . . . . .`, [[2, 'freighter', 9, 4, 2], [2, 'toll', 6, -4, 2], [3, 'freighter', 8, -4, 2]]),
-  tail: at('A Chaser', 'It lies astern, where no card takes a hit. A swing leaves it at her side. When?', `
-    c . . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . @ . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . . t .
-    . . . . . . . . . . . . . . . . . . . . . .`, [[1, 'freighter', 9, -4, 2], [3, 'freighter', 8, 4, 2]]),
-  // ------------------------------------------------ a full side
-  row: at('One Behind the Other', 'Two Freighters in a crack one ship wide. A full side goes through both, and she passes it once.', `
-    . . . . . . . . # f . # . . . . . .
-    . . . . . . . . # . . # . . . . . .
-    . . . . . . . . # f . # . . . . . .
-    . . . . . . . . # . . # . . . . . .
-    # # # # # # # # # . . # # # # # # #
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . @ . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . t . . . . . . .`, [[1, 'freighter', 9, 4, 2], [1, 'toll', 6, 4, 2], [2, 'chaser', -7, 3, 0], [3, 'freighter', 8, 4, 2]], { on: 2, by: 1, every: 4 }),
-  behind: at('Behind a Ridge', 'They lie behind a ridge, and only a full side goes through it. Fire, or let them come?', `
-    . . . . . . . . f . . . f . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . # # # # # # # # # # # # . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . @ . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . t . . . . . . .`, [[0, 'freighter', 9, 3, 2], [1, 'chaser', -7, 3, 0], [2, 'toll', 6, -4, 2], [3, 'freighter', 9, 4, 2]], { on: 2, by: 1, every: 4 }),
-  breaker: at('An Icebreaker', 'She cannot crush it, and it is size 6. Which side is full when it comes?', `
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . i . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . @ . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . t . . . . . . .`, [[2, 'toll', 6, -4, 2], [2, 'freighter', 8, 4, 2], [4, 'freighter', 8, -4, 2]], { on: 2, by: 1, every: 4 }),
-  // ------------------------------------------------ small ships
-  open: at('Open Water', 'Open water on both sides: no card holds here, only a Tug. In steam any card can be one.', `
-    ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
-    ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ f ~ ~ ~ ~ ~ ~
-    ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
-    . . . . . . . . . . . . . . . . . . . .
-    . . . @ . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . .
-    ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
-    ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ t ~ ~ ~ ~ ~ ~ ~ ~ ~
-    ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~`, [[0, 'chaser', -7, 2, 0], [2, 'freighter', 8, 4, 2], [3, 'toll', 6, -4, 2]]),
-  boats: at('Five Line Boats', 'They go for a small ship before they go for her. What do you send, and which way?', `
-    ~ ~ ~ ~ ~ ~ ~ ~ ~ t ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
-    ~ ~ ~ ~ ~ t ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
-    . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . .
-    . . . @ . . . . . . . . . . . f . . . .
-    . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . .
-    ~ ~ ~ ~ ~ ~ ~ t ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
-    ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ t ~ ~ ~ ~ ~ ~ ~ ~`, [[1, 'toll', 6, -3, 2], [2, 'chaser', -7, -2, 0]]),
-  reach: at('Out of Reach', 'A Freighter is frozen in, and lies out of reach of her guns. The Line Boats stay as long as it does. What gets there?', `
-    . . . . . . . . . . . f! . . . .
-    . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . t . . . .
-    . . . . . . . . . . . . . . . .
-    . . . . . . t . . . . . . . . .
-    . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . .
-    . . . @ . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . .
-    . . . . . . . t . . . . . . . .
-    . . . . . . . . . . t . . . . .
-    . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . .`, [[2, 'chaser', -7, 2, 0]], { on: 1, by: 2, every: 3 }),
-  // ------------------------------------------------ under her
-  pocket: at('A Dead End', 'Ridges on three sides. Whoever is in there when she comes cannot leave. Do you follow them in?', `
-    . . . . . . . # # # # # # # # # . . .
-    . . . . . . . . . . . . . . . # . . .
-    . . . . . . . . . . . . f . . # . . .
-    . . . . . . . . . . . . . . . # . . .
-    . . . @ . . . . . . . . . . . # . . .
-    . . . . . . . . . . . . f . . # . . .
-    . . . . . . . . . . . . . . . # . . .
-    . . . . . . . . . . . . . . . # . . .
-    . . . . . . . # # # # # # # # # . . .`, [[1, 'chaser', -7, 2, 0], [2, 'freighter', -7, -4, 0]], { on: 2, by: 1, every: 4 }),
-  ferry: at('A Ferry Line', 'It runs on its line, and the line ends at two ridges. She lies across it soon. Which way does she swing then?', `
-    . . . . . . . . . # # . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . @ . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . Y . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . # # . . . . . . .`, [[1, 'freighter', 8, 4, 2], [3, 'freighter', 8, -4, 2]], { on: 1, by: 2, every: 4 }),
-  frozen: at('Frozen In', 'A Laden Freighter is frozen in, and never moves. She need only come down on it. When do you put the wheel over?', `
-    . . . . . . . . . . . . . . . . . . . .
-    . . . @ . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . # # # . . . . . .
-    . . . . . . . . . . . w! . # . . . . . .
-    . . . . . . . . . . . . . # . . . . . .`, [[1, 'chaser', -7, -2, 0], [1, 'freighter', 8, -4, 2], [2, 'freighter', 8, 4, 2], [2, 'toll', 6, -4, 2]], { on: 1, by: 2, every: 4 }),
-  // ------------------------------------------------ the hard ones, each with a part on its deck
-  laden: at('Two Laden Freighters', 'Their ice passes every card, and each shot leaves them 2 less. A full side of 10 now, or a smaller one later?', `
-    . . . . . . . . # w . # . . . . . .
-    . . . . . . . . # . . # . . . . . .
-    . . . . . . . . # w . # . . . . . .
-    . . . . . . . . # . . # . . . . . .
-    # # # # # # # # # . . # # # # # # #
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . @ . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .`, [[1, 'freighter', 9, 4, 2], [2, 'toll', 6, 4, 2], [3, 'freighter', 8, 3, 2]], { on: 2, by: 1, every: 3 }),
-  berth: at('A Depot in Its Berth', 'It throws its ice to where she will be, over the ridge around it. One side is open. Who goes in there?', `
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . # # # # # . . . .
-    . . . . . . . . . # . . . # . . . .
-    . . . . . . . . . # d . . # . . . .
-    . . . . . . . . . # . . . # . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . @ . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . t . . . . . .`, [[2, 'laden', 8, 4, 2]], { on: 2, by: 1, every: 4 }),
-  lines: at('Two Ferry Lines', 'Two Chain Ferries cross her way, one line behind the other. A swing along a line crushes whoever runs on it. Which one first?', `
-    . . . . . . . . # # . . . . . . . . . .
-    . . . . . . . . . . . . . # # . . . . .
-    . . . . . . . . . . . . . Y . . . . . .
-    . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . .
-    . . . @ . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . Y . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . # # . . . # # . . . . .`, [[1, 'chaser', -7, -2, 0], [3, 'freighter', 8, 4, 2]], { on: 1, by: 2, every: 4 }),
-  // ------------------------------------------------ before the wall, where the road ends: ice that has come down from it lies about in ridges
-  // A Chaser and a small ship come to each: Fighters, drilled, take out a Chaser, and there was none here, so the last offer before the wall could be of no use in it (a fresh player of another toy, 2026-12-23)
-  wall: at('Before the Wall', 'Ice has come down from the wall and lies in ridges. She cannot crush the Icebreaker. Whom can she pin?', `
-    . . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . # # # . . . . . # # . . . .
-    . . . . . . . . . . . . . . . . # # . . .
-    . . . . . . . . . . . i . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . . .
-    . . . @ . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . f . . . . . . . . .
-    . . . . . . . . . . . . . . . . # . . . .
-    . . . . . # # . . . # # # # # # # . . . .
-    . . . . . . # . . . . . . . . . . . . . .`, [[2, 'toll', 7, 3, 2], [3, 'laden', 9, -4, 2], [5, 'chaser', -7, 3, 0]], { on: 2, by: 1, every: 2 }),
-  works: at('The Depot Before the Wall', 'A Depot Ship lies moored in the ice that has come down from the wall. Reach it, or let it empty itself?', `
-    . . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . # # # # # # . . . . .
-    . . . . . . . . . . . . d . # . . . . . .
-    . . . . . . . . . . . . . . # . . . . . .
-    . . . . . . . . . . . . . . . . . . . . .
-    . . . @ . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . f . . . . . . . . . .
-    . . . . . # # # . . . . . . # # # . . . .`, [[2, 'freighter', 8, 4, 2], [3, 'chaser', -7, 3, 0], [4, 'toll', 6, 4, 2]], { on: 2, by: 1, every: 2 }),
+const act1 = {
+  // ------------------------------------------------ the first stop, one of each kind
+  first: {
+    picket: { name: 'Picket', foes: [[0, F, 9, -6], [0, G, 9, 4], [1, F, 9, -6], [2, G, 9, -5]] },
+    vanguard: { name: 'Vanguard', foes: [[0, G, 10, 3], [1, C, -8, -3, 0], [2, G, 9, -5]] },
+    launchers: { name: 'Launchers', foes: [[0, L, 5, -7], [0, G, 10, 4], [2, L, 5, 7], [3, G, 9, -5]] },
+  },
+  kinds: [{ // small craft
+    swarm: { name: 'Swarm', foes: [[0, F, 9, -6], [0, F, 9, 6], [0, G, 9, 3], [2, F, 9, -6], [2, F, 9, 6], [3, G, 9, -5]] },
+    cover: { name: 'Fighter Cover', foes: [[0, F, 9, 5], [0, F, -9, 5], [0, R, 9, -8], [2, G, 9, 4], [3, F, 9, -5]] },
+    gap: { name: 'The Gap', foes: [[0, F, 6, -8], [0, F, 6, 8], [0, G, 12, 0], [2, F, 8, -8], [2, G, 9, 0]], ridge: [...row(-6, 0, 20), ...row(6, 0, 20)] }, // the large ones have to come through it, the Flights do not
+  }, { // escorts
+    pursuit: { name: 'Pursuit', foes: [[0, C, -8, -3, 0], [0, G, 9, 4], [1, C, -8, 3, 0], [3, G, 9, -5]] },
+    flanks: { name: 'Both Flanks', foes: [[0, G, 8, -6], [0, G, 8, 5], [2, C, -8, 3, 0], [3, G, 9, -5]] },
+    escort: { name: 'Escort', foes: [[0, S, 9, -5], [0, R, 11, -8], [0, G, 9, 4], [2, C, -8, 3, 0]] },
+  }, { // ordnance
+    minefield: { name: 'Minefield', foes: [[0, M, 9, 0], [0, G, 10, 3], [1, C, -8, 2, 0], [2, L, 8, -4]], ridge: [...row(-7, 2, 22), ...row(7, 2, 22)] },
+    battery: { name: 'Battery', foes: [[0, R, 9, -8], [0, L, 6, 7], [2, G, 9, 4], [3, L, 6, -7]] },
+    crossfire: { name: 'Crossfire', foes: [[0, R, 9, -8], [1, R, 9, 7], [2, M, 10, 0]] },
+  }],
+  hard: {
+    squadron: { name: 'Squadron', part: 'ram', foes: [[0, G, 9, -5], [0, G, 9, 4], [0, F, -9, 4], [1, C, -8, -3, 0], [2, G, 10, 0], [3, G, 9, 4]] },
+    gunline: { name: 'Gun Line', part: 'bunkers', foes: [[0, R, 9, -8], [0, S, 9, -5], [0, R, 11, 7], [2, L, 8, 7], [3, G, 9, -5]] },
+    blockade: { name: 'Blockade', part: 'catapult', foes: [[0, L, 6, -7], [0, L, 6, 7], [0, M, 9, 0], [1, R, 10, 8], [3, G, 9, -5]], ridge: [...row(-10, 2, 24), ...row(10, 2, 24)] },
+  },
+  end: {
+    carrier: { name: 'The Carrier', foes: [[0, 'carrier', 12, -7], [0, S, 10, -5], [0, F, 8, -4], [2, R, 10, 7], [5, R, 9, -8]] },
+  },
 }
-export const FIGHTS = Object.entries(plain).map(([id, f]) => ({ id: `road.${id}`, ...f }))
-export const FIRST = ['channel', 'old', 'tail'], TRADES = [['row', 'behind', 'breaker'], ['open', 'boats', 'reach'], ['pocket', 'ferry', 'frozen']]
-export const HARD = ['laden', 'berth', 'lines']
-export const LAST = ['wall', 'works']
+const list = (o) => Object.entries(o).map(([id, f]) => ({ id: `road.${id}`, ridge: [], ...f }))
+export const ACTS = [act1].map((a) => ({ first: list(a.first), kinds: a.kinds.map(list), hard: list(a.hard), end: list(a.end) }))
+export const FIGHTS = ACTS.flatMap((a) => Object.values(a).flat(9))
+
+/** The matches: a captain in the other chair, by the same rules (../../../duel.md). Names, decks and tempers are the foes' hand's; this first one is here so that a match can be played. at: ahead of her, to her starboard, face against hers. */
+const d = (o) => Object.entries(o).flatMap(([id, n]) => Array(n).fill(id))
+export const MATCHES = [
+  { id: 'match.first', name: 'The First Match', about: 'A captain with the same ship and the same cards.', captain: { name: '', hull: 12, deck: d({ fighters: 2, corvette: 3, bombers: 1, torpedo: 3, gun: 3 }), parts: [], temper: 'plain', at: [17, 5, 2] }, foes: [] },
+  { id: 'match.crossing', name: 'Across the Bow', about: 'A captain crosses her way, and a Chaser is behind her.', captain: { name: '', hull: 12, deck: d({ fighters: 2, corvette: 2, frigate: 1, bombers: 2, boat: 1, tug: 1, torpedo: 2, gun: 2 }), parts: ['magazine'], temper: 'plain', at: [15, -8, 1] }, foes: [[2, 'chaser', -7, 4, 0]] },
+]
