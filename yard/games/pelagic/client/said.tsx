@@ -43,7 +43,7 @@ export function SaidLine(props: { readonly o: PgObs; readonly box: DesignBox; re
   const phone = props.box.form === "phone";
   const pic = phone ? { w: 52, h: PHONE.tap } : wide ? { w: 116, h: 80 } : { w: 72, h: 60 };
   const edge = phone ? PHONE.edge : 24;
-  const lies: CSSProperties = !phone ? { left: LINE_W + edge, top: 18, maxWidth: foot.w * 0.6 } : { left: edge, bottom: props.box.size.h - foot.y - foot.h + PHONE.gap, width: !props.alone ? foot.w / 2 - edge - PASS_HALF : foot.w * 0.6 };
+  const lies: CSSProperties = !phone ? { left: LINE_W + edge, top: 18, maxWidth: foot.w * 0.6 } : { left: edge, bottom: props.box.size.h - foot.y - foot.h + 2, width: !props.alone ? foot.w / 2 - edge - PASS_HALF : foot.w * 0.6 };
   return (
     <div
       data-region="said"
