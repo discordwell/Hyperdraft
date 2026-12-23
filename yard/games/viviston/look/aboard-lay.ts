@@ -23,15 +23,15 @@ const COLUMN = { desk: 350, phone: 300 } as const, BESIDE = { desk: 455, phone: 
 export const layOf = (box: DesignBox, all: readonly One[], bar: number, refuse: boolean): Asks => (all.length === 1 ? alone(all[0]!, box, bar) : together(all, box, bar, refuse));
 
 function alone({ shot, aspect }: One, { size: { w, h }, form }: DesignBox, bar: number): Asks {
-  const phone = form === 'phone', at = phone ? 'phone' : 'desk', place = shot?.is === 'place' ? shot : null, round = place?.whole === true ? ROUND[at] : 0, column = COLUMN[at] + 2 * round;
-  // Where the page is too narrow for all of it something is cut at its sides, but nothing that has to be seen.
-  const [from, , must] = place === null || round > 0 ? [0, 0, 1] : (place.body ?? place.clear), k = Math.min((h - bar - 2 * round) * aspect, (w - column) / must), /* two thirds of the page at the most, or all that has to be seen */ wide = Math.min(k, Math.max((2 / 3) * w, must * k)), high = k / aspect, out = k - wide, middle = out < 1 ? 0.5 : Math.max(0, Math.min(1, ((from + must / 2) * k - wide / 2) / out));
-  const left = shot !== null && over(shot, 'left') && !over(shot, 'right'), thing: Sized = { x: left ? round + wide / 2 : w - round - wide / 2, y: round > 0 ? (bar + h) / 2 : bar + high / 2, w: wide, h: high };
-  const free = w - wide - 2 * round, begins = left ? w - free : 0, narrow = free < (phone ? 400 : 620);
+  const phone = form === 'phone', at = phone ? 'phone' : 'desk', place = shot?.is === 'place' ? shot : null, round = place?.whole === true ? ROUND[at] : 0, most = Math.min(w - COLUMN[at], (2 / 3) * w) - 2 * round;
+  // At the most two thirds of the page: what is broader is cut at its sides, and where all of it has to be seen it is less high (asked for so, 2026-12-23).
+  const [from, , must] = place === null || round > 0 ? [0, 0, 1] : (place.body ?? place.clear), full = (h - bar - 2 * round) * aspect, /* but not for a strip of black */ k = most / must > 0.92 * full && round === 0 ? full : Math.min(full, most / must), wide = Math.min(k, Math.max(most, must * k)), high = k / aspect, out = k - wide, middle = out < 1 ? 0.5 : Math.max(0, Math.min(1, ((from + must / 2) * k - wide / 2) / out));
+  const left = shot !== null && over(shot, 'left') && !over(shot, 'right'), thing: Sized = { x: left ? round + wide / 2 : w - round - wide / 2, y: (bar + h) / 2, w: wide, h: high };
+  const free = w - wide - 2 * round, begins = left ? w - free : 0, narrow = free < (phone ? 400 : 620), /* beside one another they would lie on the picture */ stacks = free < (phone ? 510 : 840);
   const [near, far] = phone ? [20, 12] : narrow ? [58, 26] : [90, 40], pad = left ? { before: phone ? 16 : 40, after: near } : { before: near, after: far }, words: CSSProperties = { left: begins + pad.before, top: phone ? 46 : h * 0.14, width: Math.min(phone ? 360 : 640, free - pad.before - pad.after) };
-  // In a narrow column one answer stands over the other, on a desk over Undo too.
-  const mid = begins + free / 2, aside = narrow ? (phone ? 197 : 0) : BESIDE[at], x = left ? Math.min(mid, w - aside) : Math.max(mid, aside), below = phone ? (narrow ? 107 : 62) : narrow ? 238 : 104, long = Math.min((phone ? 0.42 : 0.46) * w, 0.86 * free);
-  return { laid: [{ thing, middle, words }], stand: { x: mid, y: Math.min(h * 0.7, h - below - UNDER_HER * long), w: long }, foot: { x, up: narrow && !phone ? 84 : 0, stacks: narrow }, edge: left ? 'left' : 'right', narrow, back: null };
+  // One answer over the other stands over Undo too on a desk.
+  const mid = begins + free / 2, aside = stacks ? (phone ? 197 : 0) : BESIDE[at], x = left ? Math.min(mid, w - aside) : Math.max(mid, aside), below = phone ? (stacks ? 107 : 62) : stacks ? 238 : 104, long = Math.min((phone ? 0.42 : 0.46) * w, 0.86 * free);
+  return { laid: [{ thing, middle, words }], stand: { x: mid, y: Math.min(h * 0.7, h - below - UNDER_HER * long), w: long }, foot: { x, up: stacks && !phone ? 84 : 0, stacks }, edge: left ? 'left' : 'right', narrow, back: null };
 }
 
 function together(all: readonly One[], { size: { w, h }, form }: DesignBox, bar: number, refuse: boolean): Asks {
