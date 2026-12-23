@@ -462,8 +462,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const beasts = (enc.mech?.["moult"] as { readonly beasts?: BeastsView } | undefined)?.beasts;
   const isGlued = (uid: number): boolean => beasts?.glued.some((u) => (u as unknown as number) === uid) === true;
   const jarCards = rack.map((r) => jarCard(r, choice === null ? waysOf(m.legal, r.card.uid as unknown as number) : [])).map(again);
+  const inReach = [...cards.map(again), ...jarCards], picked = inReach.find((c) => c.uid === m.aim);
   /** Nothing is left that she could do but end her turn. */
-  const spent = choice === null && ![...cards, ...jarCards].some((c) => c.why === undefined && c.ways.length > 0) && !m.legal.some((l) => l.key === MOULT_KEY);
+  const spent = choice === null && !inReach.some((c) => c.why === undefined && c.ways.length > 0) && !m.legal.some((l) => l.key === MOULT_KEY);
   /** The way on is the leaf's own corner; on a phone it is a button, under the thumb and clear of Undo. */
   const turns = !phone && choice === null && dress === null, theirs = o !== m.obs && (encounterOf(m.obs)?.turn ?? enc.turn) !== enc.turn;
   /** The marked cards as they stand in the row, to be drawn on their way out of it. */
@@ -608,7 +609,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* Every card is told to the hand as a narrow one, so that pointing at it brings it up whole and large (`look`). */}
       <EmptyPlaces rack={l.rack} places={jars} full={rack.length} />
       <Hand
-        cards={[...cards.map(again), ...jarCards]}
+        cards={inReach}
         ring={painted || heldWays.some((w) => w.at === TABLE) ? noRing : FOE_RING}
         up={m.aim}
         onUp={(card) => choice !== null ? card !== null && picks.press(card) : send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
@@ -619,8 +620,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         spots={[...spots, ...filled.map((place) => spotIn(place, l.hand))]}
         draw={(card, spot, state) => jarred.has(card.uid) ? <JarFace card={card} id={jarred.get(card.uid)!} spot={spot} up={state.up} can={state.playable} /> : <InHand card={card} spot={spot as EntrySpot} state={state} glued={isGlued(card.uid)} peek={grown.get(card.uid)?.is ?? null} measure={letters} bare={card.uid === dragged} goes={choice !== null && marked.includes(card.uid) ? goes(choice) : null} />}
         look={large}
-        table={{ rect: l.ground, says: "the table" }}
-        places={choice !== null ? [{ name: GIVEN, says: "the table", rect: l.ground }] : enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) }))}
+        // The page is a book: it has no table for a slip to name (a stranger, 2026-12-23).
+        table={{ rect: l.ground, says: "the field", ...(picked === undefined ? {} : { line: `Press to play ${picked.face.title}.` }) }}
+        places={choice !== null ? [{ name: GIVEN, says: "the field", rect: l.ground }] : enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) }))}
         heldOver={(place) => (/^e\d+$/.test(place) ? OVER_A_FOE : null)}
       />
       {/* The question stands over the button that answers it, clear of every plate. */}
