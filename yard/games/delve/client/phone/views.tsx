@@ -65,6 +65,8 @@ import type { Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
 import { TAB_GHOST } from "./hand.tsx";
+import { BELT, FRAMED, insideFrame, wholeOf } from "../frame/asked.ts";
+import { Herself, NARROW, hersIn, narrowIn } from "../frame/herself.tsx";
 import { BAR_H, SIDE, TAP } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
 import type { EventNeeds, WareAt } from "./pages.tsx";
@@ -81,6 +83,17 @@ const SLAB: CSSProperties = { ...BOARD, boxSizing: "border-box" };
 
 /** A page on a phone: the run bar over the page's parts, each drawn at its own rect. */
 function PhonePage(props: Props & { readonly region: string; readonly children: ReactNode }) {
+  if (FRAMED) {
+    const whole = wholeOf(props.box.size, BAR_H);
+    return (
+      <>
+        <div data-region={props.region} {...stoneOn(props.model)} data-form-page="phone" style={{ position: "absolute", left: 0, top: -BAR_H, width: whole.w, height: props.box.size.h }}>
+          {props.children}
+        </div>
+        <TopBar model={props.model} send={props.send} rect={{ x: 0, y: whole.h - BELT.phone, w: whole.w, h: BELT.phone }} />
+      </>
+    );
+  }
   return (
     <>
       <div data-region={props.region} {...stoneOn(props.model)} data-form-page="phone" style={{ position: "absolute", inset: 0 }}>
@@ -89,6 +102,13 @@ function PhonePage(props: Props & { readonly region: string; readonly children: 
       <TopBar model={props.model} send={props.send} rect={{ x: 0, y: 0, w: props.box.size.w, h: BAR_H }} />
     </>
   );
+}
+
+/** The box a phone's page lays itself out in: inside her frame (frame/asked.ts), or the whole of its own. */
+export const pageBox = (size: Size): Size => (FRAMED ? insideFrame(size, BAR_H) : size);
+/** A page as it stands inside her frame, or as it is. */
+export function inFrame(View: (props: Props) => ReactNode): (props: Props) => ReactNode {
+  return FRAMED ? (props) => <View {...props} box={{ ...props.box, size: pageBox(props.box.size) }} /> : View;
 }
 
 /** Each leftover action at its rect, named as the engine names it. */
@@ -141,6 +161,15 @@ function PlaceHead(props: { readonly o: DelveObs; readonly r: Rect }) {
   );
 }
 
+/** A laid-out page `dx` further right. */
+const movedBy = <L extends Laid & { readonly map?: Rect }>(l: L, dx: number): L => (dx === 0 ? l : { ...l, ...(l.map === undefined ? {} : { map: { ...l.map, x: l.map.x + dx } }), parts: l.parts.map((p) => ({ ...p, r: { ...p.r, x: p.r.x + dx } })) });
+
+/** She at a phone page's left where she stands in a fight, on a rock of the act's, over a page laid out under the strip's height. */
+function HereToo(props: { readonly model: Model; readonly o: DelveObs; readonly size: Size; readonly deep?: number }) {
+  const h = narrowIn({ size: wholeOf(props.size, BAR_H) }), feet = h.feet.y + BAR_H;
+  return <Herself model={props.model} feet={{ x: h.feet.x, y: feet }} plate={{ ...h.plate, y: h.plate.y + BAR_H }} h={h.height} place={{ act: props.o.inner.run.act, deep: props.deep ?? props.size.h - feet + 6 }} phone />;
+}
+
 /** The run page's layout on a phone, `m`'s map across it, its rooms where the page has them under `top` of it; null without a map. */
 function runLaid(m: Model, size: Size) {
   const { layer: { map }, stops, tiles, rest } = runParts(m);
@@ -148,19 +177,21 @@ function runLaid(m: Model, size: Size) {
   const shape = acrossCentres(map, { x: 0, y: 0, w: 100, h: 100 });
   const rows = new Set([...shape.at.values()].map((p) => p.x)).size;
   const widest = Math.max(1, ...[...new Set([...shape.at.values()].map((p) => p.x))].map((x) => [...shape.at.values()].filter((p) => p.x === x).length));
-  const l = phoneRunLayout(size, { tiles: tiles.length, leftover: rest.length, rows, widest });
+  // With her frame she stands at the left where she stands in a fight, and the map past her plate.
+  const whole = FRAMED ? wholeOf(size, BAR_H) : size, hers = FRAMED ? hersIn({ size: whole, form: "phone" }) : null, past = hers === null ? 0 : hers.plate.x + hers.plate.w - 4;
+  const l = movedBy(phoneRunLayout({ ...size, w: size.w - past }, { tiles: tiles.length, leftover: rest.length, rows, widest }), past);
   const head = rectOf(l, "place")!, clear = head.x + head.w + 16;
   const placesFrom = (top: number) => {
     const box = { ...l.map, y: l.map.y - top };
     return phonePlaces(map, box, acrossCentres(map, box), clear + HOUSE_W > box.x + box.w ? null : clear);
   };
-  return { map, stops, tiles, rest, l, head, placesFrom };
+  return { map, stops, tiles, rest, l, head, hers, w: whole.w, placesFrom };
 }
 
-/** What the run page's rock is drawn from on a phone (hillmap.tsx), its box `size`: the rooms under the bar. */
+/** What the run page's rock is drawn from on a phone (hillmap.tsx), the page's box (`pageBox`) `size`: the rooms under the bar. */
 export function phoneRock(m: Model, size: Size): Rock | null {
   const o = pageObs(m), laid = runLaid(m, size);
-  return o === null || laid === null ? null : { map: laid.map, open: laid.stops, act: o.inner.run.act, dug: o.dug ?? [], heads: o.heads, places: laid.placesFrom(BAR_H), room: { w: size.w, h: size.h - BAR_H }, form: "phone" };
+  return o === null || laid === null ? null : { map: laid.map, open: laid.stops, act: o.inner.run.act, dug: o.dug ?? [], heads: o.heads, places: laid.placesFrom(BAR_H), room: { w: laid.w, h: size.h - BAR_H }, form: "phone" };
 }
 
 /** The run page on a phone: the act's rock cut open under it all (hillmap.tsx), the place's name, the act's map across, the forge in the column. */
@@ -169,12 +200,13 @@ export function PhoneRun(props: Props) {
   const o = pageObs(m), size = props.box.size;
   const laid = runLaid(m, size), rock = phoneRock(m, size), walk = useWalk(m.walk);
   if (o === null || laid === null || rock === null) return <PhonePage {...props} region="run">{null}</PhonePage>;
-  const { map, stops, tiles, rest, l, head, placesFrom } = laid;
+  const { map, stops, tiles, rest, l, head, hers, placesFrom } = laid;
   return (
     <PhonePage {...props} region="run">
-      <div style={{ position: "absolute", left: 0, top: BAR_H, width: size.w, height: size.h - BAR_H }}>
+      <div style={{ position: "absolute", left: 0, top: BAR_H, width: rock.room.w, height: rock.room.h }}>
         <HillPicture {...rock} walk={walk} />
       </div>
+      {hers !== null && <Herself model={m} feet={{ ...hers.feet, y: hers.feet.y + BAR_H }} plate={{ ...hers.plate, y: hers.plate.y + BAR_H }} h={hers.height} place={{ act: o.inner.run.act, top: 50 + BAR_H }} phone />}
       <PlaceHead o={o} r={head} />
       <PhoneMap map={map} open={stops} places={placesFrom(0)} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} />
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
@@ -401,7 +433,9 @@ export function PhoneReward(props: Props) {
   const pairs = cards.some((c) => c.partner !== null);
   // The first morning's pairs take the forge's room while no raise is open to her, as the desk's opening does.
   const forged = kind === "fight" ? forge.length > 0 || m.raised !== null : pairs ? forge.length > 0 : kind !== "opening" || tiles.length > 0;
-  const l = phoneRewardLayout(size, { kind, cards: cards.length, relics: relics.length, gains: gains.length, waits: waits !== undefined, digOn: o.face !== undefined, next: next !== null, skip: ways !== null, tiles: forged ? tiles.length : 0, leftover: rest.length, relicChars: relicText, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length, pairs });
+  // With her frame she stands at the left, and the page past her plate; a row of four has no room for her there.
+  const beside = FRAMED && cards.length < 4 && !pairs, past = beside ? NARROW + 12 : 0;
+  const l = movedBy(phoneRewardLayout({ ...size, w: size.w - past }, { kind, cards: cards.length, relics: relics.length, gains: gains.length, waits: waits !== undefined, digOn: o.face !== undefined, next: next !== null, skip: ways !== null, tiles: forged ? tiles.length : 0, leftover: rest.length, relicChars: relicText, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length, pairs }), past);
   // The first morning's row (pages.tsx `morningLayout`): the heading, the next fight and the two lines share its height.
   const morning = pairs && rectOf(l, "skip")?.y === rectOf(l, "heading")?.y;
   const heading = kind === "opening" ? rewardHeading(o.inner) : null;
@@ -421,6 +455,7 @@ export function PhoneReward(props: Props) {
       )}
       {won && <RoomOpens stays />}
       <Taken model={props.model} />
+      {beside && <HereToo model={m} o={o} size={size} />}
       {heading !== null && (
         <h2 data-reward-of="opening" className="display" style={{ ...at(rectOf(l, "heading")!), margin: 0, fontSize: pairs || next !== null ? 15 : 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
           {heading}
@@ -608,11 +643,12 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   return (
     <PhonePage {...props} region="fence">
       <WaresComeUp />
-      <div style={{ position: "absolute", left: 0, top: BAR_H, width: props.box.size.w, height: props.box.size.h - BAR_H, overflow: "hidden", isolation: "isolate" }}>
+      <div style={{ position: "absolute", left: 0, top: BAR_H, width: FRAMED ? wholeOf(props.box.size, BAR_H).w : props.box.size.w, height: props.box.size.h - BAR_H, overflow: "hidden", isolation: "isolate" }}>
         <RoadsideStall place={placeOfAct(o.inner.run.act)} cart={l.cart} />
         <Slot cart={l.cart} h={props.box.size.h - BAR_H} />
       </div>
       <HandedOver paid={props.model.paid ?? null} o={o} />
+      {FRAMED && <HereToo model={props.model} o={o} size={props.box.size} />}
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
         <UnderCart cart={l.cart} h={props.box.size.h - BAR_H} />
         <div data-shelves="" {...OFFERS} style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>

@@ -14,7 +14,7 @@ import { BORDER } from "../book/sheet.ts";
 import { GROUNDS } from "../book/pictures.ts";
 import { ahead, stays } from "./ahead.ts";
 import { imageOf } from "./fetched.ts";
-import "./bestiary.ts";
+import { JARS } from "./bestiary.ts";
 import { ALL, aimed, alone, castNow, climbs, did, dry, laid, lying, meant, named, spoken, would } from "./castnow.ts";
 import { STAND, meantAfter } from "./meant.ts";
 import { CAST, Company, dirOf, emptyOf } from "./company.ts";
@@ -192,6 +192,7 @@ function Stage(props: StageProps) {
       paint.want("cast/stand");
       paint.want("cast/front");
       paint.want("cast/fallen");
+      for (const jar of JARS) paint.want(jar);
       safely();
     };
     update.current();

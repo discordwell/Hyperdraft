@@ -18,6 +18,12 @@ const HINGE: Readonly<Record<NonNullable<ThingView["door"]>, string>> = {
   used: "It has held once. It will not hold again in this fight.",
 };
 
+/** On whom the King's Leg comes down as the fight stands: each blow of the turn may move it, so its sign lies with whoever that is. */
+export function underLeg(under: number | string | null | undefined, who: "her" | number): StatusChip[] {
+  const on = who === "her" ? (under === "her" ? "you" : under === "cast" ? "your cast" : null) : under === who ? "it" : null;
+  return on === null ? [] : [chip("scratches", 1, "Under the leg", `As it stands, the King's leg comes down on ${on}.`, true)];
+}
+
 export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<EncounterView, "nextTurn">): StatusChip[] {
   const out: StatusChip[] = [];
   if (v.due > 0) out.push(chip("wDue", v.due, "Waited long enough", `${v.due} damage lands as this turn ends, unless you moult.`));

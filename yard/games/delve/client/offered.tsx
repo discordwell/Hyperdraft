@@ -15,7 +15,7 @@ import type { Rock } from "./hillmap.tsx";
 import { paintRockAhead } from "./hillmap.tsx";
 import { deskPair } from "./pair.tsx";
 import { phoneRewardLayout, phoneTraderLayout } from "./phone/pages.tsx";
-import { phoneRock } from "./phone/views.tsx";
+import { pageBox, phoneRock } from "./phone/views.tsx";
 import type { DelveObs, Model } from "./shape.tsx";
 import { askStill, stillKey, stillSize } from "./skin/stills.ts";
 import { stallOf } from "./stall.tsx";
@@ -68,7 +68,7 @@ export function* aheadOf(m: Model, box: Box): Generator<Ahead | null, void> {
   const { obs, shown } = m;
   if (obs === null) return;
   const rockOf = (o: DelveObs): Ahead | null => {
-    const rock = (box.form === "phone" ? phoneRock : deskRock)({ ...m, obs: o, shown: o }, box.size);
+    const at = { ...m, obs: o, shown: o }, rock = box.form === "phone" ? phoneRock(at, pageBox(box.size)) : deskRock(at, box.size);
     return rock && { rock };
   };
   yield { cards: wantedOn(obs, box) };

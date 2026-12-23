@@ -18,7 +18,7 @@ export const CARD_CSS = `
 .card-window { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; background: var(--ground); color: var(--paper); border: var(--stroke-hair) solid var(--card-frame); }
 .card-kind {
   position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); white-space: nowrap;
-  font-size: var(--fs-2xs); line-height: 13px; height: 13px; padding: 0 6px; background: var(--card); color: var(--on-card);
+  font-size: var(--fs-2xs); line-height: 1.2; padding: 0 6px; background: var(--card); color: var(--on-card);
   border-radius: 3px 3px 0 0;
 }
 .card-kind[data-at="left"] { left: 0; transform: none; border-radius: 0 3px 0 0; }
@@ -30,7 +30,8 @@ export const CARD_CSS = `
 }
 .card-new { background: color-mix(in srgb, var(--focus) 55%, transparent); color: inherit; border-radius: 3px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 55%, transparent); }
 .card-cost[data-new] { box-shadow: 0 0 0 3px var(--focus); }
-.kw { font-variant-caps: all-small-caps; letter-spacing: 0.03em; border-bottom: 1px dotted currentColor; cursor: help; }
+/* A rule's word stands as large as the sentence it is in, and bold (asked off the films, 2026-12-23: in small capitals the words that matter were the smallest on a card). A game's own mark for one stands over this. */
+.kw { font-weight: 700; border-bottom: 1px dotted color-mix(in srgb, currentColor 60%, transparent); cursor: help; }
 `;
 
 let installed = false;
