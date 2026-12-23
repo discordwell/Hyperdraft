@@ -4,7 +4,7 @@
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Coming, Way } from "../looms.ts";
-import { NAMED, SHOWS, SINKS, loomsHeard } from "../looms.ts";
+import { SHOWS, SINKS, loomsHeard } from "../looms.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Pt } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
@@ -77,8 +77,8 @@ export const gloomAt = ({ at, how }: Looms, clock: number): number => {
 };
 /** Whether it has come in: from then on what is written of it may be read. */
 export const isIn = ({ at, how }: Looms, clock: number): boolean => clock - at >= how.comes + how.named * how.secs;
-/** Whether all of it is over: it is there, and its name has stood long enough. */
-export const isOver = ({ at, how }: Looms, clock: number): boolean => clock - at >= how.comes + Math.max(how.secs, how.named * how.secs + NAMED.secs);
+/** Whether all of it is over: it is there. */
+export const isOver = ({ at, how }: Looms, clock: number): boolean => clock - at >= how.comes + how.secs;
 
 /** It sets out as the page opens. */
 export function looms(s: Scene, how: Coming): void {

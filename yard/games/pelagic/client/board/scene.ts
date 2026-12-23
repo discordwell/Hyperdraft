@@ -8,13 +8,14 @@
 
 import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
 import { figureOf } from "../../skin/roster.ts";
-import { readComes, refOf } from "../beats.tsx";
+import { OUT_OF, readComes, refOf } from "../beats.tsx";
 import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import { FIGHTS } from "../../content/keys.ts";
 import type { Goes } from "../../skin/goes.ts";
 import { beatenAt } from "../beaten-at.ts";
-import { HERS, HOLDS, LANDS, OWN_END, goesOf, huntOf } from "../ends.ts";
+import { HERS, OWN_END, TOUCHES, goesOf, hard, huntOf, partsOf } from "../ends.ts";
+import { weightOf } from "../foes.ts";
 import { comingOf } from "../looms.ts";
 import { goesDown } from "../turns-won.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
@@ -24,14 +25,14 @@ import { bodyOf, burned, dashes, frontOf, glances, holdOf, lands, newBlows, rush
 import { newArms, stepArms } from "./arms.ts";
 import type { BlowsNow } from "./blows.ts";
 import type { WorksNow } from "./works.ts";
-import { isHeld, newWorks, stepWorks, works } from "./works.ts";
+import { isHeld, newWorks, stepWorks, stings, works } from "./works.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
 import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, slipAt } from "./holdfast.ts";
 import { INSIDE, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Cast, Tip } from "./cast.ts";
 import type { End } from "./end.ts";
-import { LIES, laidAt } from "./end.ts";
+import { LIES, laidAt, lampOf } from "./end.ts";
 import { biteAt, bloodOf, feeds, goesFor, noseOf } from "./gloves.ts";
 import type { Does, Refusal } from "./hold.ts";
 import type { Looms } from "./looms.ts";
@@ -43,10 +44,12 @@ import type { Score } from "./rehearse.ts";
 import { GORE } from "./skin-gloves.ts";
 import { edgeOf } from "./skin-pale.ts";
 import type { SparksNow } from "./sparks.ts";
+import { eats, falling, growsUp, pours, rising } from "./feeds.ts";
 import { behindLights, farOff, glareAt, jets, jetted, lampAt, newSparks, rests, stepSparks } from "./sparks.ts";
 import { RUN, homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
+import { lainOn } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
 import { MAREN, atItsSide, atTheTop, attackers, atTable, beside, bites, buried, byHunter, carried, landsAt, crowded, den, dives, falls, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
 
@@ -106,6 +109,8 @@ export class Actor implements Moving {
   doze = 0;
   roll = 0;
   fresh = 0;
+  /** It has joined and swims home, behind Maren where she is in its way. */
+  away = false;
   fade = 1;
   up = 0;
   swell = 0;
@@ -174,7 +179,7 @@ export type RunNow = Moving & {
 };
 export type Place = Moving & { key: string; order: OrderChoice["kind"] | "rise"; cx: number; cy: number; rx: number; ry: number; square: number; ok: boolean; over: boolean; lit: number; on: number };
 /** Food. `of`: whose mouth it is meant for; `hop`: when it sets out for it; `by`: who has it now and swallows it. */
-export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null };
+export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null; /** On its way down to the heap, or up from there to whoever gulps it: from where and since when. */ falls: (Pt & { readonly at: number; readonly secs: number }) | null; /** Her Kettle burns it as her turn ends: it simmers, `heat` of the way. */ hot: boolean; heat: number };
 /** Her current as it breaks on the kin that holds the fish that throws it, and the still water behind that kin. */
 export type StopNow = Moving & { open: number; fish: number; way: Way | null; rest: Way | null };
 /** A mote of what happens. */
@@ -272,6 +277,7 @@ export class Scene {
   spot: Cast["spot"] = () => null;
   /** What of a body the water shows (cast.ts `slice`). */
   slice: Cast["slice"] = () => null;
+  box: Cast["box"] = () => null;
   /** What moves of the rules of the Bottom's hunts (bottom.ts). */
   readonly bottom: BottomNow = newBottom();
   /** What the replay has told so far of what the hunter's rule counts and of her places; between replays the board's own. */
@@ -287,6 +293,8 @@ export class Scene {
   arrived = 0;
   /** Food of the bodies that still sink. */
   private owed = 0;
+  /** Food that has set out for the heap and is not told yet to be there. */
+  private flown = 0;
   /** The rehearsal of the plan (rehearse.ts): its score, the plan it is of, and when it began. */
   private score: Score = { runs: [], strikes: [], total: 1 };
   private planned = "";
@@ -316,7 +324,9 @@ export class Scene {
   private seeds = 0;
   private key = "";
   /** Where a card was let go, so the fish it brings swims from there. */
-  enterFrom: Pt | null = null;
+  /** Where a keepsake hangs on the page, in the water's units, null where none is seen; `does`: it does something, and is seen to (live.ts). */
+  keptAt: (key: string, does?: boolean) => Pt | null = () => null;
+  enterFrom: (Pt & { readonly uid?: number }) | null = null;
   /** A source sets out for its place over the cup, which is the page's to show (live.ts `lays`). */
   lays: (to: string, secs: number) => void = () => {};
   /** The cards in her arms go into her ink (`uid:colours`, by +), which is the page's to show too (live.ts `wrings`). */
@@ -345,6 +355,12 @@ export class Scene {
     const f = ofFish(id);
     const fish = f === null ? undefined : this.fish(f);
     return fish !== undefined && fish.fresh && (this.hand?.id === fish.id || fish.order.kind !== "g");
+  }
+
+  /** Where the card of a newcomer was let go: one that comes back out of a pile was not in her hand. */
+  private letGo(card: number | null): Pt | null {
+    const from = this.enterFrom;
+    return card === null || from === null || (from.uid !== undefined && from.uid !== card) ? null : from;
   }
 
   /** Takes a new board: who has come swims in, who has gone is let go of; a new turn is a clean one. `first`: a fresh stage. */
@@ -383,6 +399,7 @@ export class Scene {
     }
     if (turned) {
       this.owed = 0;
+      this.flown = 0;
       this.arrived = 0;
       this.gulped = 0;
       this.past.attack = false;
@@ -523,7 +540,7 @@ export class Scene {
     for (const f of b.fish) for (const g of f.riders) {
       if (g.pale || this.actors.has(g.fig)) continue;
       const host = this.actors.get(f.fig) ?? berth(six.get(f.id), m);
-      const from = g.view.card === null ? null : this.enterFrom;
+      const from = this.letGo(g.view.card);
       const a = add(g.fig, g.art, "hers", fishSize(g), host, from ?? { x: 120, y: m.H + 90 });
       if (fresh) a.grip = 1;
       if (from === null) wait(a);
@@ -532,13 +549,14 @@ export class Scene {
     b.fish.forEach((f) => {
       const spot = berth(six.get(f.id), m);
       const isNew = !this.actors.has(f.fig);
-      const from = f.view.card === null ? null : this.enterFrom;
+      const from = this.letGo(f.view.card);
       const a = add(f.fig, f.art, "hers", fishSize(f), spot, from ?? { x: 120, y: m.H + 90 });
       if (isNew) {
-        a.fresh = f.fresh ? 1 : 0;
         // The card's own fish swims from where it was let go; whoever comes of it waits till it is told.
         if (from === null) wait(a);
         else this.enterFrom = null;
+        a.away = !fresh;
+        a.fresh = fresh && f.fresh ? 1 : 0;
       }
     });
     b.kin.forEach((k) => {
@@ -564,9 +582,10 @@ export class Scene {
     if (!b.playing && !telling) {
       for (let i = live.length + this.owed; i < n; i++) {
         const p = heapAt(i, n, 11);
-        this.pearls.push({ v: {}, x: m.food.x + p.x, y: m.food.y + p.y - (fresh ? 0 : 60), r: fresh ? 11 : 1, i: this.made++, alpha: 1, w: 7, gone: false, of: null, hop: 0, by: null });
+        this.pearls.push({ v: {}, x: m.food.x + p.x, y: m.food.y + p.y - (fresh ? 0 : 60), r: fresh ? 11 : 1, i: this.made++, alpha: 1, w: 7, gone: false, of: null, hop: 0, by: null, falls: null, hot: false, heat: 0 });
       }
       for (const p of live.slice(Math.max(0, n - this.owed))) p.gone = true;
+      this.simmer();
     }
   }
 
@@ -585,6 +604,14 @@ export class Scene {
     const n = Math.max(0, b.food.now - this.owed);
     this.shed(this.m.food.x, this.m.food.y - 60, Math.max(0, n - this.loose().length));
     for (const p of this.loose().slice(n)) p.gone = true;
+    this.simmer();
+  }
+
+  /** Her Kettle burns the food that fell this turn, and it is seen which that is: the newest, where it was not seen to fall. */
+  private simmer(): void {
+    const loose = this.loose();
+    const more = this.board.food.simmers - loose.filter((p) => p.hot).length;
+    for (const p of more < 0 ? loose.filter((q) => q.hot).slice(0, -more) : more > 0 ? loose.filter((q) => !q.hot).slice(-more) : []) p.hot = more > 0;
   }
 
   measure(m: Measure): void {
@@ -662,12 +689,14 @@ export class Scene {
         a.v = {};
         Object.assign(a, { x: g.x, y: g.y, rot: g.rot, s: g.s, f: g.f, up: g.up, coil: g.coil, strike: g.strike, hit: g.hit, leave: g.leave, tense: g.tense, reach: g.reach, dead: g.dead, wan: this.fear(a), sleep: g.sleep, lie: g.lie, doze: g.doze, roll: g.dead > 0 && a.side === "hers" && a.id !== FIG.hero ? 1 : 0, fade: a.gone || a.out ? 0 : g.fade, swell: 0, shake: 0, beside: g.beside ? 1 : 0, glass: this.clear(a), haunt: a.skin ? 1 : 0, far: 0, shape: 0 });
         if (a.count !== null) a.count = { v: {}, ...(a.id === this.board.hunter?.fig ? this.counts() : this.waved(a.id)) };
+        a.away = false;
         a.fresh = this.bubbled(a.id) && !a.gone ? 1 : 0;
       }
       this.flow(2);
       this.flow(2);
     }
     stepArms(this.arms, this.board, this.inks(), null);
+    for (const p of this.pearls) p.falls = null;
     this.bits = [];
     this.drops = [];
     if (this.calm) this.works.all.length = 0;
@@ -855,14 +884,11 @@ export class Scene {
     switch (b.move) {
       case "eat": {
         if (!this.past.fed.has(b.who)) {
-          const mine = this.claimed(b.who);
+          const has = this.claimed(b.who);
+          // What it gulps where it is comes up to it out of the heap.
+          const mine = [...has, ...this.loose().filter((p) => !has.includes(p) && p.of === null).reverse().slice(0, Math.max(0, n - has.length))];
           for (const p of mine) p.by = b.who;
-          mine.forEach((p, i) => this.after(this.calm ? 0 : i * 0.09, () => {
-            p.gone = true;
-            p.alpha = 0.9;
-            a.swell = 0.17;
-            this.fizz(p.x, p.y, 2);
-          }));
+          eats(this, a, mine, Number(b.to ?? 0), secs);
         } else for (const p of this.loose().slice(0, n)) p.gone = true;
         // Its belly is that much fuller, where that is what its hunt counts.
         if (b.who === this.board.hunter?.fig && this.board.hunter.own?.count?.what === "food") this.counted = (this.counted ?? this.board.hunter.own.wears) + n;
@@ -872,9 +898,9 @@ export class Scene {
           this.bottom.told.set(ofFish(b.who)!, false);
           this.after(this.calm ? 0 : 0.12, () => this.fizz(a.x, a.y + a.h * 0.3, 7));
         }
-        a.play = { strike: b.who === this.board.hunter?.fig ? 1 : 0.7 };
+        const bites = (a.play = { strike: b.who === this.board.hunter?.fig ? 1 : 0.7 });
         this.after(Math.min(0.2, secs), () => {
-          a.play = null;
+          if (a.play === bites) a.play = null;
           // Its jaws shut on it, and it goes down.
           if (this.calm || b.who !== this.board.hunter?.fig) return;
           Object.assign(a, { strike: 0, swell: 0.12 });
@@ -882,6 +908,8 @@ export class Scene {
         });
         return;
       }
+      case "grown":
+        return growsUp(this, a, secs);
       case "lunge": {
         const id = ofFish(b.who);
         if (at === undefined || id === null) return;
@@ -967,10 +995,19 @@ export class Scene {
           this.shed(a.x, Math.min(a.y, m.food.y - 34), n);
         });
         return;
+      case "falls": {
+        // Food a creature puts in comes out of it, a card's out of the card let go; what else is Maren's falls from over the heap.
+        const from = b.to === "card" && this.enterFrom !== null ? this.enterFrom : (b.to?.startsWith("<") === true ? this.keptAt(b.to.slice(1)) : null) ?? (a.id === FIG.hero ? { x: m.food.x, y: m.food.y - 260 } : a);
+        this.flown += n;
+        if (this.calm) return void this.shed(m.food.x, m.food.y - 60, n);
+        a.swell = a.id === FIG.hero ? a.swell : -0.12;
+        return pours(this, from, n, secs);
+      }
       case "drop": {
-        // Food a creature puts in comes out of it; Maren's falls on the heap from above.
-        const from = a.id === FIG.hero ? { x: m.food.x, y: m.food.y - 170 } : a;
-        this.shed(from.x, from.y, n);
+        // It has fallen by now, all that is not told in a hurry.
+        const come = Math.min(n, this.flown);
+        this.flown -= come;
+        if (come < n) this.shed(m.food.x, m.food.y - 60, n - come);
         this.tally("food", { x: m.food.x, y: m.food.y - 74 }, "food", n, "silent");
         return;
       }
@@ -1000,15 +1037,27 @@ export class Scene {
         this.after(this.calm ? 0 : Math.max(0.12, secs), gone);
         return;
       }
+      case "kept": {
+        const p = this.calm ? null : this.keptAt(b.to!, true);
+        if (p !== null) this.ring(p.x, p.y, 46);
+        return;
+      }
       case "stir":
         a.swell = 0.12;
-        this.ring(a.x, a.y, a.w * 0.4);
+        if (!a.away) this.ring(a.x, a.y, a.w * 0.4);
         return;
       case "swell":
         a.swell = 0.26;
-        this.ring(a.x, a.y, a.w * 0.44);
+        if (!a.away) this.ring(a.x, a.y, a.w * 0.44);
         // While the turn plays its plate already says what it comes to.
         if (n > 0) this.tally(a.id, { x: a.x + 20, y: a.y - a.h * 0.5 - 14 }, "grow", n, this.board.playing ? "silent" : "counts");
+        return;
+      case "swells":
+        for (const q of this.actors.values()) if (q.side === "hers" && q.id !== FIG.hero && !q.gone && !q.out && q.fade > 0.3) {
+          q.swell = 0.24;
+          if (!q.away) this.ring(q.x, q.y, q.w * 0.44);
+          if (n > 0) this.tally(q.id, { x: q.x + 20, y: q.y - q.h * 0.5 - 14 }, "grow", n, this.board.playing ? "silent" : "counts");
+        }
         return;
       case "bolt": {
         if (at === undefined) return;
@@ -1037,8 +1086,8 @@ export class Scene {
         return;
       }
       case "sting": {
-        const go = at === undefined || at === a || this.calm ? 0 : Math.min(0.14, secs * 0.6);
-        if (at !== undefined && at !== a) this.shoot(at, a, go, 9);
+        const go = at === undefined || at === a || this.calm ? 0 : Math.min(0.16, secs * 0.8);
+        if (at !== undefined && go > 0) stings(this, at, a, go);
         this.after(go, () => {
           a.shake = this.calm ? 0 : 0.7;
           a.swell = -0.1;
@@ -2012,10 +2061,22 @@ export class Scene {
         this.fizz(a.x, a.y, 16);
         return;
       }
-      const p = kin ? (seen ? (this.fars.get(`${next.turn}/${next.i}`) ?? next) : { x: m.W + 150, y: a.goal.y - 20 }) : from === undefined || from.id === FIG.hero ? { x: m.maren.x + 90, y: m.maren.y + 40 } : from;
+      const p = kin ? (seen ? (this.fars.get(`${next.turn}/${next.i}`) ?? next) : { x: m.W + 150, y: a.goal.y - 20 }) : by.from === OUT_OF.bed ? { x: a.goal.x, y: m.food.y } : by.from === OUT_OF.card && this.enterFrom !== null ? this.enterFrom : from === undefined || from.id === FIG.hero ? { x: m.maren.x + 90, y: m.maren.y + 40 } : from;
       if (kin && bites(a)) a.far = 1;
-      Object.assign(a, { x: p.x, y: p.y, s: kin ? 1 : 0.4, fade: kin ? 1 : 0.2, tween: null });
+      Object.assign(a, { x: p.x, y: p.y, s: kin ? 1 : 0.4, fade: kin ? 1 : 0.2, tween: null, away: !kin });
       a.v = kin ? {} : { x: 260, y: -300 };
+      // Up from the bed, where it lay.
+      if (by.from === OUT_OF.bed) {
+        Object.assign(a, { s: 0.7, v: { x: 0, y: -700 } });
+        this.ring(p.x, p.y, 70);
+        this.fizz(p.x, p.y, 22);
+      }
+      // Several out of one card burst out of it to all sides.
+      if (by.from === OUT_OF.card && this.enterFrom !== null) {
+        if (secs < 0.2) this.ring(p.x, p.y, 62);
+        const n = [...this.actors.values()].filter((q) => q.id !== a!.id && q.side === "hers" && !q.gone && Math.hypot(q.x - p.x, q.y - p.y) < 160).length;
+        a.v = { x: (n % 2 === 0 ? -1 : 1) * (320 + 90 * n), y: -420 + 130 * (n % 3) };
+      }
       // A ghost is what the ink has drawn together into, where that is.
       if (this.clouds.some((c) => c.into?.who === id)) Object.assign(a, { x: a.goal.x, y: a.goal.y, s: 0.5, fade: 0.4, v: {} });
       if (from !== undefined && from.id !== FIG.hero) from.swell = -0.12;
@@ -2023,6 +2084,12 @@ export class Scene {
     if (kin && !this.calm) this.glide(a, { x: a.goal.x, y: a.goal.y }, Math.max(0.3, secs * 1.6), (t) => 1 - (1 - t) ** 2);
     else a.swell = 0.2;
     this.fizz(a.x, a.y, kin ? 4 : 9);
+  }
+
+  /** How far one that swims home is out of sight behind her: what is written and drawn over all is not seen of it there. */
+  behind(a: Actor): number {
+    const her = a.away ? this.actor(FIG.hero) : undefined;
+    return her === undefined ? 0 : clamp((her.w * 0.5 - Math.abs(a.x - her.x)) / (her.w * 0.14));
   }
 
   /** A guest whose host is gone swims on: it throws itself up out of the way, and goes to a place of its own, or to another's back. */
@@ -2086,6 +2153,12 @@ export class Scene {
     else Object.assign(live, { s: says(sum), age: Math.min(live.age, 0.14) });
   }
 
+  /** What one has grown by comes up off its back. */
+  gains(a: Actor, n: number): void {
+    a.swell = 0.24;
+    this.tally(a.id, { x: a.x + 12, y: a.y - a.h * 0.5 - 10 }, "grow", n, "counts");
+  }
+
   /** A blow on a life: the number flies, the body is thrown, the water shakes. */
   private wound(a: Actor, x: number, y: number, n: number, hers: boolean): void {
     if (n > 0) this.bleeds(a);
@@ -2109,7 +2182,7 @@ export class Scene {
     this.after(0.17, () => (a.play = a.gone ? a.play : null));
   }
 
-  private ring(x: number, y: number, r: number): void {
+  ring(x: number, y: number, r: number): void {
     if (!this.calm) this.bits.push({ kind: "ring", x, y, vx: 0, vy: 0, r, life: 0.5, age: 0 });
   }
 
@@ -2131,9 +2204,11 @@ export class Scene {
     a.tween = null;
     const lies = LIES[goes];
     const its = OWN_END[this.board.hunter?.foe.enemy as string];
-    const to = { x: a.x + lies.on, y: goes === "up" ? 26 : this.m.food.y - a.h * (its?.each === undefined ? lies.high : 0.1), rot: lies.rot + (its?.lean ?? 0) };
-    const [hold, lands] = this.calm ? [0, 0] : [secs * HOLDS, secs * LANDS];
-    a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }) };
+    // One felled close to her stays where it is: it does not plough on into her.
+    const to = { x: Math.max(a.x + lies.on, Math.min(a.x - 40, 0.64 * this.m.W)), y: goes === "up" ? 26 : this.m.food.y - a.h * (its?.each === undefined ? lies.high : 0.1), rot: lies.rot + (its?.lean ?? 0) };
+    const part = partsOf(weightOf(this.board.hunter?.foe.enemy as string));
+    const [hold, lands] = this.calm ? [0, 0] : [secs * part.holds, secs * part.lands];
+    a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, nose: a.w * (this.board.hunter?.fate?.word === "sword" && turnedBy(this, a) > 0.5 ? 0.2 : 0.46), seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }), ...(this.board.hunter?.fate?.word === "mouth" ? { dark: this.boss.dark } : {}) };
     // The number of the blow is the one there is to read: what came before it here makes way.
     const last = this.drops.findLast((d) => d.good && d.age < 0.3);
     if (last !== undefined) {
@@ -2143,7 +2218,14 @@ export class Scene {
       this.drops = this.drops.filter((d) => d === last || !d.good || Math.hypot(d.x - last.x, d.y - last.y) > 260);
     }
     const { m } = this, hunt = huntOf(this.board.hunter!.foe.enemy as string), one = FIGHTS.find((f) => f.key === hunt)?.tier === "normal";
-    goesDown({ now: () => ({ x: a.x / m.W, y: a.y / m.H, long: a.w / m.W }), then: (w, h) => beatenAt(hunt, { w, h }, m.phone, m.phone && one) });
+    const lain = lainOn(a.art, hunt);
+    goesDown({
+      now: () => {
+        const q = lain === null ? null : this.box(a.id);
+        return q === null ? { x: a.x / m.W, y: a.y / m.H, long: a.w / m.W } : { x: (q.l + q.r) / 2 / m.W, y: (q.t + q.b) / 2 / m.H, long: (q.r - q.l) / m.W };
+      },
+      then: (w, h) => beatenAt(hunt, { w, h }, m.phone, m.phone && one, lain),
+    });
     if (this.board.hunter?.fate?.word === "clasp") {
       letGo(this, a);
       this.parts();
@@ -2167,18 +2249,20 @@ export class Scene {
       if (!own) for (const k of this.board.kin) if (!this.past.dead.has(k.fig)) this.after(secs * (0.16 + 0.1 * this.rand()), () => this.die(k.fig, true));
     });
     for (let i = 1; i < 9; i++) this.after(hold + (lands - hold) * (i / 9), () => this.fizz(a.x, a.y - a.h * 0.1, goes === "sleeps" ? 9 : 5));
-    this.after(lands, () => this.lies(a, goes));
+    this.after(goes === "ploughs" ? hold + (lands - hold) * TOUCHES : lands, () => this.lies(a, goes));
   }
 
   /** It is on the bed, with what it weighs. */
   private lies(a: Actor, goes: Goes): void {
     if (this.calm) return;
+    const q = this.box(a.id);
+    if (q !== null && a.end !== null) a.end.middle = (q.l + q.r) / 2 - a.x;
     const y = this.m.food.y + 6;
-    const hard = goes === "over" || goes === "folds";
-    if (hard) this.mood.quake = Math.max(this.mood.quake, 0.7);
+    const heavy = hard(goes);
+    if (heavy) this.mood.quake = Math.max(this.mood.quake, 0.7);
     // What lies on the bed jumps with it.
-    if (hard) for (const p of this.pearls) if (!p.gone && p.by === null) p.v["y"] = -160 - 160 * this.rand();
-    this.fizz(a.x, y - 20, hard ? 16 : 8);
+    if (heavy) for (const p of this.pearls) if (!p.gone && p.by === null) p.v["y"] = -160 - 160 * this.rand();
+    this.fizz(a.x, y - 20, heavy ? 16 : 8);
     // Her own are glad of it.
     for (const f of this.board.fish) {
       const c = this.actor(f.fig);
@@ -2234,7 +2318,7 @@ export class Scene {
     a.tween = null;
     const [hold, lands] = this.calm ? [0, 0] : [secs * HERS.holds, secs * HERS.lands];
     const to = { x: a.x + 34, y: this.m.food.y - a.h * 0.6, rot: -0.5 };
-    a.end = { goes: "slack", at: this.clock, hold, secs: lands, rest: Math.min(0.4, secs - lands), from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, seed: a.seed, hers: true };
+    a.end = { goes: "slack", at: this.clock, hold, secs: lands, rest: Math.min(0.4, secs - lands), from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, nose: a.w * 0.5, seed: a.seed, hers: true };
     if (this.calm) return;
     this.boss.hush = this.clock + hold;
     const down = lands - hold;
@@ -2292,8 +2376,12 @@ export class Scene {
   }
 
   /** `n` food into the water at a place, to fall on the heap. */
-  shed(x: number, y: number, n: number): void {
-    for (let j = 0; j < n; j++) this.pearls.push({ v: {}, x: x + (j - (n - 1) / 2) * 20, y: y + 8, r: 2, i: this.made++, alpha: 1, w: 6, gone: false, of: null, hop: 0, by: null });
+  shed(x: number, y: number, n: number): readonly Pearl[] {
+    // Under what is spoken for: what one has at its mouth stays there (2026-12-23: it left for the next one's as more fell).
+    const first = this.pearls.findIndex((p) => !p.gone && p.by === null && p.of !== null);
+    const all = Array.from({ length: n }, (_, j): Pearl => ({ v: {}, x: x + (j - (n - 1) / 2) * 20, y: y + 8, r: 2, i: this.made++, alpha: 1, w: 6, gone: false, of: null, hop: 0, by: null, falls: null, hot: this.board.food.simmers > 0, heat: 0 }));
+    this.pearls.splice(first < 0 ? this.pearls.length : first, 0, ...all);
+    return all;
   }
 
   /**
@@ -2722,6 +2810,12 @@ export class Scene {
     follow(a, "s", 1, 13, dt, 0.7);
     if (a.count !== null) {
       const n = OWN_END[this.board.hunter?.foe.enemy as string]?.n;
+      if (end.dark !== undefined) {
+        // Her lamp is as bright as what is left of it.
+        a.count.n = a.count.then = this.calm ? 0 : Math.max(Math.min(this.counts().n, 5 * (1 - smooth(0, end.hold, this.clock - end.at))), 5 * Math.min(1, lampOf(end, this.clock).lamp));
+        a.beat += dt * l.beat;
+        return;
+      }
       // What it wore of its rule goes from it on the way down.
       const [to, w] = n !== undefined && this.clock > end.at + end.hold ? [n, 4 / Math.max(0.1, end.secs)] : [this.counts().n, 4.5];
       follow(a.count, "n", to, w, dt);
@@ -2794,7 +2888,17 @@ export class Scene {
       follow(a, "glass", this.clear(a), 7, dt);
       follow(a, "haunt", a.skin && a.tween === null ? 1 : 0, 6, dt);
       follow(a, "far", 0, 5, dt);
-      const fresh = this.bubbled(a.id) && !a.gone;
+      // Home, its bubble closes round it.
+      const met = !a.gone && a.tween === null && a.on === null && this.hand?.id !== ofFish(a.id);
+      if (a.away && !a.out && (!met || Math.hypot(a.x - a.goal.x, a.y - a.goal.y) < 70)) {
+        a.away = false;
+        if (met) {
+          a.swell = 0.16;
+          this.ring(a.x, a.y, a.w * 0.5);
+          this.fizz(a.x, a.y, 7);
+        }
+      }
+      const fresh = this.bubbled(a.id) && !a.gone && !a.away;
       if (!fresh && a.fresh > 0.9) this.fizz(a.x, a.y, 14);
       follow(a, "fresh", fresh ? 1 : 0, 14, dt);
       if (a.count !== null) {
@@ -2813,6 +2917,13 @@ export class Scene {
   }
 
   // ---- lines, lanes, food: what moves besides the animals ---------------------------------------------------------------------------
+
+  /** Where one has its food. A squid holds it in its arms, out before its eyes: two pearls on the head of one that hung there were its eyes (2026-12-23). */
+  jaws(e: Actor): Pt {
+    const hunter = e.id === this.board.hunter?.fig;
+    if (e.side !== "hers" && (hunter || !/squid/.test(e.art))) return hunter ? { x: e.x + e.f * e.w * 0.45, y: e.y + e.h * 0.2 } : this.mouth(e);
+    return { x: e.x + e.f * e.w * 0.4 * Math.cos(e.rot), y: e.y + e.f * e.w * 0.4 * Math.sin(e.rot) };
+  }
 
   /** Where a kin's line leaves it. */
   mouth(a: Actor): Pt {
@@ -2837,7 +2948,9 @@ export class Scene {
 
   /** `n` food is burned, that which lies deepest first: where each lay. Of what is still on its way down with a body, where it would lie. */
   burns(n: number): readonly Pt[] {
-    const all = this.loose().sort((a, z) => z.y - a.y).slice(0, n);
+    // Her cards burn what lay there before what fell this turn; as her turn ends her Kettle burns just that.
+    const last = this.board.food.simmers === 0 ? -1 : 1;
+    const all = this.loose().sort((a, z) => last * (Number(a.hot) - Number(z.hot)) || z.y - a.y).slice(0, n);
     for (const p of all) p.gone = true;
     const short = Math.min(n, 3) - all.length;
     return [...all.map(({ x, y }) => ({ x, y })), ...Array.from({ length: Math.max(0, short) }, (_, i) => ({ x: this.m.food.x + 24 * (i - (short - 1) / 2), y: this.m.food.y }))];
@@ -2845,7 +2958,9 @@ export class Scene {
 
   /** The food nobody has in its mouth. */
   private loose(): Pearl[] {
-    return this.pearls.filter((p) => !p.gone && p.by === null);
+    // What is eaten is taken from the end: first what lay there before what fell this turn, where that is to be burnt.
+    const all = this.pearls.filter((p) => !p.gone && p.by === null);
+    return all.some((p) => p.hot) ? [...all.filter((p) => p.hot), ...all.filter((p) => !p.hot)] : all;
   }
 
   private claimed(id: FigureId): Pearl[] {
@@ -3095,13 +3210,15 @@ export class Scene {
     const stay = Math.max(0, loose.length - claims.length);
     const pull = hand !== null && this.may(hand.id, { kind: "e" }) ? hand : null;
     this.mood.heap = stay;
-    // A squid holds its food in its arms, out before its eyes: two pearls on the head of one that hung there were its eyes (2026-12-23).
-    const armed = (e: Actor): boolean => e.id !== b.hunter?.fig && /squid/.test(e.art);
-    const atMouth = (e: Actor): Pt => e.side === "hers" || armed(e) ? { x: e.x + e.f * e.w * 0.4 * Math.cos(e.rot), y: e.y + e.f * e.w * 0.4 * Math.sin(e.rot) } : e.id === b.hunter?.fig ? { x: e.x + e.f * e.w * 0.45, y: e.y + e.h * 0.2 } : this.mouth(e);
-    for (const p of this.pearls) if (p.by !== null && !p.gone) {
+    const hot = Math.min(stay, loose.filter((p) => p.hot).length);
+    for (const p of this.pearls) if (p.by !== null) {
       const e = this.actor(p.by);
       if (e === undefined) continue;
-      const q = atMouth(e);
+      const q = this.jaws(e);
+      if (p.falls !== null && dt < 1) {
+        rising(this, p, q);
+        continue;
+      }
       follow(p, "x", q.x, 26, dt);
       follow(p, "y", q.y, 26, dt);
     }
@@ -3116,7 +3233,8 @@ export class Scene {
       }
       if (this.clock < p.hop && !this.calm && dt < 1) return;
       if (i < stay) {
-        const q = heapAt(i, stay, 11);
+        // What simmers lies on top.
+        const q = heapAt(hot === 0 ? i : i < hot ? stay - hot + i : i - hot, stay, 11);
         let x = m.food.x + q.x;
         let y = m.food.y + q.y;
         if (pull !== null) {
@@ -3129,13 +3247,17 @@ export class Scene {
       } else {
         const c = claims[loose.length - 1 - i]!;
         const e = this.actor(c.id);
-        const q = e === undefined ? m.food : atMouth(e);
+        const q = e === undefined ? m.food : this.jaws(e);
         const t = this.calm ? 0 : this.clock;
         to = { x: q.x + (c.i % 2 === 1 ? 13 : -7) + 9 * Math.floor(c.i / 2) + 3 * Math.sin(t * 5 + i), y: q.y + (c.i % 2 === 1 ? 9 : 13) + 3 * Math.cos(t * 4 + i) };
       }
-      follow(p, "x", to.x, p.w, dt, 0.8);
-      follow(p, "y", to.y, p.w, dt, 0.8);
+      if (p.falls !== null && dt < 1) falling(this, p, to);
+      else {
+        follow(p, "x", to.x, p.w, dt, 0.8);
+        follow(p, "y", to.y, p.w, dt, 0.8);
+      }
       follow(p, "r", 11, 10, dt, 0.6);
+      follow(p, "heat", p.hot ? 1 : 0, 6, dt);
     });
     for (const p of this.pearls) if (p.gone) {
       p.alpha -= dt * 7;

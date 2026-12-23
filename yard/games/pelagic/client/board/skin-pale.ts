@@ -7,7 +7,7 @@ import { p as C } from "../../skin/palette.ts";
 import type { Board, Coming, Ghost } from "./board.ts";
 import { drawFlat } from "./cast.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { TAU, letter } from "./measure.ts";
+import { TAU, letter, smooth } from "./measure.ts";
 import type { Far, Scene } from "./scene.ts";
 import { placeOn, small } from "./saddle.ts";
 import { eyeAt, sizeOf } from "./size.ts";
@@ -200,7 +200,7 @@ function paintOne(g: G, s: Scene, act: Act, w: Pale, k: number): void {
   pale(g, { art: x.art, at: { x: p.x, y: p.y + bob }, h: size.h * 0.92, f: from !== undefined && t < 0.9 && from.x > w.p.x + 40 ? -1 : 1, rot: x.goes ? 0.3 : 0 }, act, x.goes ? 0.42 : x.late ? 0.5 : from !== undefined ? 0.8 : 0.66);
   if (sleeps) {
     // Regression (the lead, 2026-12-22): it hung there with an open eye, was let go in front of a strike, slept, and the strike came through.
-    bubble(g, p.x, p.y + bob, Math.min(Math.max(size.w, size.h) * 0.52, Math.max(m.col * 0.5, p.x - m.col)), clock, 1);
+    bubble(g, p.x, p.y + bob, Math.min(Math.max(size.w, size.h) * 0.52, Math.max(m.col * 0.5, p.x - m.left - m.col)), clock, 1);
     const e = eyeAt(x.art);
     if (e !== null) shut(g, p.x + e.x * size.w * 0.92, p.y + bob + e.y * size.h * 0.92, Math.max(e.r * size.h * 0.92, 4), 0, 1);
   }
@@ -231,7 +231,10 @@ export function paintPale(g: G, s: Scene, act: Act): void {
     else paintOne(g, s, act, w, s.calm ? 1 : Math.min(1, (clock - w.since) / SEEN) * (1 - gone));
   }
   lights(g, s);
-  for (const k of edgeOf(b, m).kin.slice(s.arrived)) if (!bites(k)) pale(g, { art: k.art, at: { x: k.x, y: k.y + (s.calm ? 0 : 1.6 * Math.sin(clock * 1.1 + k.y)) }, h: k.h, f: -1 }, act, 0.55);
+  // Nobody comes any more once their hunter is beaten.
+  const end = b.hunter === null ? null : (s.actor(b.hunter.fig)?.end ?? null);
+  const come = end === null ? 1 : 1 - smooth(end.hold, end.hold + 0.4, clock - end.at);
+  if (come > 0.02) for (const k of edgeOf(b, m).kin.slice(s.arrived)) if (!bites(k)) pale(g, { art: k.art, at: { x: k.x, y: k.y + (s.calm ? 0 : 1.6 * Math.sin(clock * 1.1 + k.y)) }, h: k.h, f: -1 }, act, 0.55 * come);
 }
 
 /** A guest in the hand on the back it would ride: over the one that carries it, which is in the water already. */

@@ -174,7 +174,7 @@ export function placesOfSix(spots: Spots, fish: readonly Pick<Fish, "id">[]): Re
   return take(whose, fish.map((f) => f.id), shut);
 }
 
-/** How far the columns are pushed in, so that the longest body of the first is off the window's edge. */
+/** How far the columns are pushed in, so that the longest body of the first is off the window's edge, and off the line. */
 const IN = 8;
 /** Where a place is. A seventh, which has none, is at the middle of them. The middle row's sign and the numbers under each have their room. */
 export function berth(i: number | undefined, m: Measure): Pt {
@@ -183,7 +183,7 @@ export function berth(i: number | undefined, m: Measure): Pt {
   const [col, row] = at;
   const { top, high } = rowsOf(m);
   // A body and the numbers under it, in the middle of its share of the column.
-  return { x: IN + m.col * (col + 0.5), y: top + row * high + (high - 118) / 2 + 46 };
+  return { x: IN + m.left + m.col * (col + 0.5), y: top + row * high + (high - 118) / 2 + 46 };
 }
 /** Where the three rows of places begin, and how high each is: with the head of a guest under the water's top; under the MATH button on a desk. */
 function rowsOf(m: Measure): { readonly top: number; readonly high: number } {
@@ -194,7 +194,7 @@ function rowsOf(m: Measure): { readonly top: number; readonly high: number } {
 export function cellOf(i: number, m: Measure): Pt & { readonly rx: number; readonly ry: number } {
   const [col, row] = SIX[i]!;
   const { top, high } = rowsOf(m);
-  return { x: IN + m.col * (col + 0.5), y: top + (row + 0.5) * high, rx: m.col / 2, ry: high / 2 };
+  return { x: IN + m.left + m.col * (col + 0.5), y: top + (row + 0.5) * high, rx: m.col / 2, ry: high / 2 };
 }
 
 /** Where one that makes room for a seventh goes down: beside the heap. */
@@ -240,7 +240,9 @@ export const buttonAt = (m: Measure, which: "eat" | "act"): Pt & { readonly r: n
 export const grown = (n: number): number => 1 + 0.04 * Math.min(6, n);
 /** Each round hole a Cookiecutter leaves takes some of its body for good, as it takes 1 power and 1 toughness. */
 const worn = (holes: number): number => 1 - 0.07 * Math.min(5, holes);
-export const fishScale = (f: Pick<Fish, "view" | "ate">): number => grown(f.view.growth) * worn(f.view.holes) * (f.ate > 0 ? 1 + 0.05 * Math.min(4, f.ate) : 1);
+/** One that came young is small until it is grown (the film of 2026-12-23: a young Wreckfish was as large as a grown one, and nothing was seen of its growing up). */
+export const YOUNG = 0.64;
+export const fishScale = (f: Pick<Fish, "view" | "ate">): number => (f.view.young === null ? 1 : YOUNG) * grown(f.view.growth) * worn(f.view.holes) * (f.ate > 0 ? 1 + 0.05 * Math.min(4, f.ate) : 1);
 /** On a phone, whose numbers are written as large as ever, one that waits behind Maren fills its place, so it is more than its numbers. */
 export const roomy = (f: Pick<Fish, "art" | "order" | "pulled">, m: Measure): number => (m.phone && f.order.kind === "w" && f.pulled === null ? Math.min(1.38, (m.col - 8) / fishSize(f).w) : 1);
 

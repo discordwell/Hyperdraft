@@ -63,7 +63,7 @@ export function Asked(props: { readonly card: CardHeld | null; readonly board: B
 
   // It joins from where it waits, whoever is pressed.
   useLayoutEffect(() => {
-    if (uid !== null && at !== undefined && live.scene !== null) live.scene.enterFrom = at;
+    if (uid !== null && at !== undefined && live.scene !== null) live.scene.enterFrom = { ...at, uid };
   });
   useEffect(() => {
     if (uid === null) return;

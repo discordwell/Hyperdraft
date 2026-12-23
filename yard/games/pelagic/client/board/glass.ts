@@ -15,6 +15,11 @@ export function glass(how: Pick<T.WebGLRendererParameters, "alpha" | "powerPrefe
   return { canvas, renderer };
 }
 
+/** Has the chip say what each program takes, which the page waits for: here, and not in the frame that first draws a thing by it (the first mark of a blow). */
+export function learn(g: Glass): void {
+  for (const p of g.renderer.info.programs ?? []) p.getUniforms();
+}
+
 export const isWhole = (g: Glass): boolean => !g.renderer.getContext().isContextLost();
 
 export function discard(g: Glass): void {

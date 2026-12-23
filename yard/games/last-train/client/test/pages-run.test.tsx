@@ -46,11 +46,13 @@ const GLYPH_SET: GlyphSet = glyphs;
 
 function storeFor(m: Model): Store<GameShape> {
   const real = new Store({ randomSeed: () => 1, strict: true, game: tiny, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  const snap = { ...real.getSnapshot(), legal: m.legal, model: m };
+  const snap = { ...real.getSnapshot(), legal: m.legal, offered: m.legal, model: m };
   const client = { ...tiny, words: { ...tiny.words, keywords: {}, terms, kinds: KINDS, block: BLOCK_WORDS }, glyphs: GLYPH_SET, art: { picture: () => null, figure: () => null, standIn: () => () => '<svg xmlns="http://www.w3.org/2000/svg"/>' } };
   return new Proxy(real as unknown as Store<GameShape>, {
     get(t, p) {
       if (p === "game") return client;
+      // It is of one page, with none that gives way to the next (packages/shell/src/app/context.tsx).
+      if (p === "page") return undefined;
       if (p === "getSnapshot") return () => snap;
       // The engine's own name for each action, as the client's engine gives it (protocol spokenName).
       if (p === "nameOf") return (k: string) => (m.obs === null ? k : spokenName(m.obs.inner, k));

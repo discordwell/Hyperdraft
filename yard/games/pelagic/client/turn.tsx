@@ -99,27 +99,29 @@ export const problemIn = (es: EncSim, d: FallPayload): string | null => payloads
 /** Her hand's cards by their numbers, the oldest first. */
 export const handUids = (es: EncSim): number[] => es.enc.piles.hand.map((h) => h.uid as number);
 
-/** The spend step of the turn with this draft, or null where nothing goes: read off the turn played out, so the cards it draws count. */
-export function spendOf(es: EncSim, d: FallPayload, open: boolean): TurnView["spend"] {
+/** The cards of her hand that go as the turn with this draft ends, in the engine's order, null for one nobody has seen: read off the turn played out, so the cards it draws count. */
+function goesOf(es: EncSim, d: FallPayload): { readonly goes: readonly (number | null)[]; readonly comes: readonly (number | null)[] } {
   const s = fallOf(es);
-  if (s === null) return null;
+  if (s === null) return { goes: [], comes: [] };
   const { extra, comes } = handThen(es, s, d.orders);
-  if (extra === 0) return null;
-  const goes = goingFirst<number | null>([...handUids(es), ...comes], d.spend).slice(0, extra);
-  return { open, extra, marked: open ? goes.filter((c) => c !== null) : [], comes };
+  return { goes: goingFirst<number | null>([...handUids(es), ...comes], d.spend).slice(0, extra), comes };
 }
+/** Those of them the page can name. */
+export const goesByName = (es: EncSim, d: FallPayload): readonly number[] => goesOf(es, d).goes.filter((c) => c !== null);
 
 /**
- * The cards named once one is pressed in the spend step: one that stays is to go, and the first marked stays in its place;
- * one that goes is to stay, and a card nobody has seen goes in its place, or the newest that would have stayed.
+ * The spend step of the turn with this draft, or null where nothing goes. The owner, 2026-12-23: "It's like the game is
+ * choosing for me instead of doing things to me." So no card is marked but those she named, and what the engine would
+ * take of her cards by itself is only counted: she has to name that many more.
  */
-export function pressed(es: EncSim, now: NonNullable<TurnView["spend"]>, card: number): number[] {
-  if (!now.marked.includes(card)) return [...now.marked, card].slice(-now.extra);
-  const rest = now.marked.filter((c) => c !== card);
-  if (now.extra - rest.length <= now.comes.filter((c) => c === null).length) return rest;
-  const instead = [...handUids(es), ...now.comes].reverse().find((c) => c !== null && c !== card && !rest.includes(c));
-  return instead == null ? rest : [instead, ...rest];
+export function spendOf(es: EncSim, d: FallPayload, open: boolean): TurnView["spend"] {
+  const { goes, comes } = goesOf(es, d);
+  if (goes.length === 0) return null;
+  return { open, extra: goes.length, marked: open ? d.spend : [], short: goes.filter((c) => c !== null && !d.spend.includes(c)).length, comes };
 }
+
+/** The cards named once one is pressed in the spend step: one named is let back, any other is named, and past as many as must go it takes the place of the first. */
+export const pressed = (now: NonNullable<TurnView["spend"]>, card: number): number[] => (now.marked.includes(card) ? now.marked.filter((c) => c !== card) : [...now.marked, card].slice(-now.extra));
 
 /**
  * What a follower may be ordered: strike, eat, guard each shown strike, wait; and beside a strike or
@@ -138,12 +140,13 @@ const END_WORDS = { end: "End turn", done: "Done" } as const;
 
 /**
  * END TURN's key and name: the spend step's door while the hand is over its limit and the step is shut, else the pack's
- * end of the draft. On a turn that wins (`won`) no card is asked for: the fight is over before one is missed (Pelagic's
+ * end of the draft, which the step takes once she has named as many as must go. On a turn that wins (`won`) no card is asked for: the fight is over before one is missed (Pelagic's
  * screen, 2026-12-22: with YOU WIN on the page, END TURN answered SPEND 2 CARDS).
  */
 export function endOf(spend: TurnView["spend"], s: Pick<PgState, "spending">, d: FallPayload, why: string | null, won = false): TurnView["end"] {
   if (spend !== null && !s.spending && !won) return { key: KEY.spendOpen, name: END_WORDS.end, why };
-  return { key: KEY.endTurn(d), name: s.spending ? END_WORDS.done : END_WORDS.end, why };
+  const asks = s.spending && spend !== null && spend.short > 0 ? `Pick ${spend.short} ${spend.marked.length > 0 ? "more " : ""}${spend.short === 1 ? "card" : "cards"} to spend.` : null;
+  return { key: KEY.endTurn(d), name: s.spending ? END_WORDS.done : END_WORDS.end, why: why ?? asks };
 }
 
 /** Whether a turn is won for certain: the hunter dies as it ends, or in the hunt's turn with nothing dark to change it. */

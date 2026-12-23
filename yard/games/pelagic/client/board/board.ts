@@ -143,7 +143,8 @@ export type Board = {
   readonly kin: readonly Kin[];
   readonly hunter: Hunter | null;
   readonly lanes: readonly Lane[];
-  readonly food: { readonly now: number; readonly after: number; readonly eaten: number };
+  /** `simmers`: of the food there now, what her Kettle burns as her turn ends. */
+  readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number };
   /** Her places: how many are hers now, of how many, and how many as her next turn starts. */
   readonly floor: { readonly now: number; readonly all: number; readonly next: number };
   readonly maren: { readonly hp: number; readonly max: number; readonly after: number };
@@ -392,7 +393,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     kin,
     hunter,
     lanes,
-    food: { now: fall.fall, after: after?.fall ?? key?.fall.fall ?? fall.fall, eaten: out?.huntEats ?? 0 },
+    food: { now: fall.fall, after: after?.fall ?? key?.fall.fall ?? fall.fall, eaten: out?.huntEats ?? 0, simmers: fall.simmers },
     floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor },
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp },
     doubt: (after?.hidden === true && !over) || lifted?.doubt === true,

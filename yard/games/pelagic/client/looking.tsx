@@ -18,7 +18,7 @@ import { focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Board } from "./board/board.ts";
 import type { Measure } from "./board/measure.ts";
 import { faceOf } from "./cards.tsx";
-import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, paceOf, saidRoom, setAway, swim } from "./offered.tsx";
+import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, paceOf, saidEnd, saidRoom, setAway, swim } from "./offered.tsx";
 import type { Model } from "./shape.tsx";
 import { ZONE, mechOf } from "./shape.tsx";
 import { HAND_WORDS, encounterOf } from "./table.tsx";
@@ -108,7 +108,7 @@ export function Looking(props: { readonly m: Model; readonly stage: Rect; readon
     <div ref={root} data-region="look" style={{ display: "contents" }}>
       <style>{`${CSS}${going.filter((g) => g.to === "hand").map((g) => `${inHand(g.card.uid as number)}{opacity:0}`).join("")}`}</style>
       {look?.asks === true && words !== null && (
-        <Said key={look.id} x={(places[0]!.x + places.at(-1)!.x + places.at(-1)!.w) / 2} y={places[0]!.y - saidRoom(phone)} phone={phone} pace={pace}>
+        <Said key={look.id} x={(places[0]!.x + places.at(-1)!.x + places.at(-1)!.w) / 2} y={places[0]!.y - saidRoom(phone)} end={saidEnd(stage, board, u, places[0]!.y - saidRoom(phone))} phone={phone} pace={pace}>
           {words.take(look.cards.length)}
         </Said>
       )}

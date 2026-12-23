@@ -41,7 +41,6 @@ import type { EatView, HunterView, PlateNumbers } from "../../mechanics/fall/obs
 import { BLOCK_WHY, TURNS_AS, eatSaid } from "../../mechanics/fall/observe.ts";
 import { ahead, orderOf, putAt, sameOrder } from "../turn.tsx";
 import { countWhat } from "../../mechanics/fall/own.ts";
-import { NAMED as LARGE } from "../looms.ts";
 import { STAGE_WORD } from "../../mechanics/fall/say.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { fallRules } from "../../mechanics/fall/words.ts";
@@ -631,7 +630,7 @@ export function Water(props: Props) {
       })}
 
       {/* The kin still to come, each turn's under its number. */}
-      {edge.turns.map((q) => <Comes key={q.turn} at={q} now={q.turn === b.turn} till={b.hunter?.own?.later == null ? undefined : TURNS_AS[b.hunter.own.word]} k={k} size={small} />)}
+      {!fallen(b) && edge.turns.map((q) => <Comes key={q.turn} at={q} now={q.turn === b.turn} till={b.hunter?.own?.later == null ? undefined : TURNS_AS[b.hunter.own.word]} k={k} size={small} />)}
 
       {/* What the second green button does, while the fish is by it: its picture is one for every Act. */}
       {(acting ?? (overAct ? heldFish : undefined))?.act?.does != null && (
@@ -1114,24 +1113,13 @@ const LAMP = 117;
 const LOOMS = [
   '[data-region="water"][data-looms]>*{transition:opacity .35s ease-out!important}',
   `[data-region="water"][data-looms="dark"]>:not([data-plate-of="${FIG.hero}"]){opacity:0!important}`,
-  "@keyframes pelagic-named{from{opacity:0;transform:scale(1.14)}}",
 ].join("");
 
-/** A boss's name: as it comes in it stands large in the water, and then small over its life for as long as the hunt lasts. A phone has no room for that. `at`: where its life's upper left corner is. */
-function Named(props: { readonly name: string; readonly u: Measure; readonly at: Pt }) {
-  const { u, at } = props;
-  const looming = useLooming();
-  if (looming === "dark") return null;
-  const large = looming === "in";
-  // Large, it has the open water between the two of them, and is no wider than that.
-  const [from, till] = [u.maren.x + 165, u.hunterBar.x - 210];
-  const [small, big] = [letter(u, 17, 11), Math.min(letter(u, 118, 46), ((till - from) * u.k) / (0.82 * props.name.length))];
-  const to = { x: ((from + till) / 2) * u.k - at.x, y: u.H * u.k * 0.62 - at.y };
-  return (
-    <span data-named={large ? "large" : "small"} aria-hidden="true" className="display" style={{ position: "absolute", left: 10, bottom: "100%", fontSize: small, fontWeight: 800, lineHeight: 1.25, letterSpacing: ".04em", whiteSpace: "nowrap", color: "var(--paper)", pointerEvents: "none", transformOrigin: "50% 100%", transform: large || u.phone ? `translate(${to.x.toFixed(0)}px, ${to.y.toFixed(0)}px) translate(-50%, 0) scale(${(big / small).toFixed(3)})` : "translate(0px, 0px) translate(0%, 0) scale(1)", opacity: u.phone && !large ? 0 : 1, transition: `transform ${LARGE.shrinks}s cubic-bezier(.5, 0, .2, 1), opacity .2s` }}>
-      <span style={{ display: "inline-block", textShadow: PLATE.name, ...(large ? { animation: "pelagic-named .3s cubic-bezier(.2, .8, .3, 1) both" } : {}) }}>{props.name}</span>
-    </span>
-  );
+/** A boss's name, small over its life for as long as the hunt lasts. A phone has no room for that. */
+function Named(props: { readonly name: string; readonly u: Measure }) {
+  const { u } = props;
+  if (useLooming() === "dark" || u.phone) return null;
+  return <span data-named aria-hidden="true" className="display" style={{ position: "absolute", left: 10, bottom: "100%", fontSize: letter(u, 17, 11), fontWeight: 800, lineHeight: 1.25, letterSpacing: ".04em", whiteSpace: "nowrap", color: "var(--paper)", pointerEvents: "none", textShadow: PLATE.name }}>{props.name}</span>;
 }
 
 function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
@@ -1170,7 +1158,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   return (
     <div data-beaten={beaten ? "" : undefined} style={{ opacity: beaten ? 0 : 1, transition: beaten ? "opacity .18s ease-in .12s" : undefined }}>
       {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: 3, borderWidth: "1.6px", borderRadius: 99, width: SECOND_W * word } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
-      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} mark={h.own?.word !== "blood" || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing }} tip={tip as unknown as Record<string, unknown>}>{h.boss && <Named name={h.name} u={u} at={{ x: barLeft, y: u.hunterBar.y * u.k - life.h / 2 }} />}<Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
+      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} mark={h.own?.word !== "blood" || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing }} tip={tip as unknown as Record<string, unknown>}>{h.boss && <Named name={h.name} u={u} />}<Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         <span style={{ display: "inline-flex", gap: 6 }}>
           {v !== null && !over && <Stages v={v} wakes={h.own?.until ?? null} size={letter(u, 16, 11.5)} />}

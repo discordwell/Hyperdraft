@@ -104,6 +104,20 @@ describe("a number", () => {
   });
 
   // Regression (the film of 2026-12-23): a Wreckfish that ate its last food at the turn's start said 1/1 for five seconds.
+  // Regression (the film of 2026-12-23): it stood at its full 2/2 again while it sank.
+  it("of a guard that sinks is what it died with for as long as it is seen", () => {
+    const water = new Water({ hunt: "a1-first-stragglers", floor: ["rockfish"] });
+    let before: PgState = { inner: water.state, draft: NO_DRAFT, spending: false };
+    const pick = (start: string, has = ""): ActionKey => engine.legal(engine.observe(before)).find((l) => (l.key as string).startsWith(start) && (l.key as string).includes(has))!.key as ActionKey;
+    const guards = engine.step(before, pick("order:", ":g>"));
+    if (!guards.ok) throw new Error(guards.reason);
+    before = guards.state;
+    const plates = stood(playedOn(before, pick("endTurn"), null)).flatMap((x) => x.board.fish.map((f) => f.plate.toughness));
+    const died = plates.indexOf(0);
+    expect(died).toBeGreaterThan(0);
+    expect(new Set(plates.slice(died))).toEqual(new Set([0]));
+  });
+
   it("of a follower that eats as the turn ends is its new one while the hunt still strikes", () => {
     const water = new Water({ hunt: "a1-first-stragglers", kin: ["kin-squid-1"], floor: ["grouper"], food: 6 });
     const id = water.s.followers[0]!.id;
@@ -288,6 +302,128 @@ describe("what is Vented", () => {
       for (let i = 0; i < 160; i++) s.step(0.016);
       expect(s.works.all, `${card} at ${speed}`).toEqual([]);
       expect(s.pearls.filter((p) => !p.gone).length, `${card} at ${speed}`).toBe(s.board.food.now);
+    }
+  });
+});
+
+describe("food", () => {
+  const beats = (t: Told): readonly (readonly [string, number])[] => laidOf(t).laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" ? [[b.move, c.at] as const] : [])));
+  /** Two young ones at the fall, one of which has enough with what it eats now, and her turn ended. */
+  const fed = (): Told => {
+    const water = new Water({ hunt: "a1-first-stragglers", floor: ["wreckfish", "wreckfish", "krill"], food: 3 });
+    const [a, b, c] = water.s.followers;
+    Object.assign(a!, { young: 1, power: 1, toughness: 1 });
+    Object.assign(b!, { young: 3, power: 1, toughness: 1 });
+    const before: PgState = { inner: water.state, draft: { orders: [a!, b!, c!].map((f) => ({ follower: f.id, kind: "e" as const })), spend: [] }, spending: false };
+    const key = engine.legal(engine.observe(before)).find((l) => (l.key as string).startsWith("endTurn"))!.key as ActionKey;
+    const r = engine.step(before, key);
+    if (!r.ok) throw new Error(r.reason);
+    return { key, before, after: r.state };
+  };
+
+  // Regression (the film of 2026-12-23): a young Wreckfish was as large as a grown one, and its growing up was not told at all.
+  it("makes a young one grow up once it has eaten, and it is small until then", () => {
+    const t = fed();
+    const at = (move: string): number => beats(t).find(([m]) => m === move)![1];
+    expect(at("grown")).toBeGreaterThan(at("eat"));
+    const id = FIG.follower(mechOf(engine.observe(t.before))!.fall.followers[0]!.id);
+    const sizes: number[] = [];
+    const { s } = tell(t, 1, (x) => sizes.push(x.actor(id)?.s ?? 0))!;
+    for (let i = 0; i < 200; i++) s.step(0.016);
+    expect(sizes[0]! / s.actor(id)!.s).toBeLessThan(0.8);
+    expect(s.actor(id)!.play).toBeNull();
+  });
+
+  it("is on the heap as its number is told, however fast that goes, and what gulps it takes it from there", () => {
+    for (const card of ["settle", "stir-the-silt", "gobble"]) for (const speed of [1, 4]) {
+      const before = played({ hand: ["settle", "stir-the-silt", "gobble"], floor: ["grouper"], food: 5 }, 1).before;
+      const uid = ["settle", "stir-the-silt", "gobble"].indexOf(card) + 1;
+      const { fall } = mechOf(engine.observe(before))!;
+      const t = playedOn(before, `play:${uid}${card === "gobble" ? `>f${fall.followers[0]!.id}` : ""}` as ActionKey, null);
+      const { s } = tell(t, speed)!;
+      for (let i = 0; i < 160; i++) s.step(0.016);
+      const left = s.pearls.filter((p) => !p.gone);
+      expect(left.length, `${card} at ${speed}`).toBe(mechOf(engine.observe(t.after))!.fall.fall);
+      for (const p of left) expect([p.falls, Math.abs(p.y - s.m.food.y) < 80], `${card} at ${speed}`).toEqual([null, true]);
+    }
+  });
+});
+
+describe("who joins", () => {
+  const letGo = { x: 900, y: 300, uid: 1 };
+  const seen = (t: Told, id: number) => {
+    const at: { readonly x: number; readonly y: number }[] = [];
+    const flies: string[] = [];
+    const { s } = tell(t, 1, (x) => { const a = x.actor(FIG.follower(id)); if (a !== undefined && !a.out) at.push({ x: a.x, y: a.y }); }, (b) => { if (b.beat === "card") flies.push(`${b.uid}>${b.to}`); }, letGo)!;
+    for (let i = 0; i < 200; i++) s.step(0.016);
+    return { s, at, flies };
+  };
+  const newest = (t: Told) => mechOf(engine.observe(t.after))!.fall.followers.filter((f) => !mechOf(engine.observe(t.before))!.fall.followers.some((x) => x.id === f.id));
+
+  // Regression (the film of 2026-12-23): the card flew on to Maren and the spent pile, and the fry came one by one from beside her.
+  it("by a card comes out of it where it was let go, and the card goes nowhere more", () => {
+    for (const card of ["spawning-run", "grouper"]) {
+      const t = played({ hand: [card] });
+      const joined = newest(t);
+      expect(joined.length, card).toBeGreaterThan(0);
+      for (const f of joined) {
+        const { s, at, flies } = seen(t, f.id);
+        expect(Math.hypot(at[0]!.x - letGo.x, at[0]!.y - letGo.y), card).toBeLessThan(90);
+        expect(flies, card).toEqual(["1>floor"]);
+        expect([s.actor(FIG.follower(f.id))!.away, s.behind(s.actor(FIG.follower(f.id))!)], card).toEqual([false, 0]);
+      }
+    }
+  });
+
+  it("again out of the spent pile rises from the bed, once it is told", () => {
+    const water = new Water({ hunt: "a1-first-stragglers", hand: ["the-bones-rise"], spent: ["grouper"] });
+    Object.assign(water.s.mana, MANA);
+    const before: PgState = { inner: water.state, draft: NO_DRAFT, spending: false };
+    const key = engine.legal(engine.observe(before)).find((l) => (l.key as string).startsWith("play:1>"))!.key as ActionKey;
+    const t = playedOn(before, key, null);
+    const { s, at } = seen(t, newest(t)[0]!.id);
+    expect(at[0]!.y).toBeGreaterThan(s.m.food.y - 60);
+  });
+});
+
+describe("the food her Kettle will burn", () => {
+  // The lead, 2026-12-23: nothing on the page said which food that was.
+  it("is what fell this turn, simmers from then on, and is what goes up as the turn ends; what lay there stays cold", () => {
+    const t = played({ hand: ["settle", "boil-up"], food: 4, keepsakes: ["kettle"] });
+    const fell = mechOf(engine.observe(t.after))!.fall.simmers;
+    expect(fell).toBeGreaterThan(0);
+    const hot = (s: Scene): number => s.pearls.filter((p) => p.hot && !p.gone).length;
+    const { s } = tell(t, 1)!;
+    expect([hot(s), s.pearls.filter((p) => !p.gone).length]).toEqual([fell, 4 + fell]);
+    // A card of hers burns what lay there first.
+    const next = playedOn(t.after, 2, null);
+    expect(hot(tell(next, 1)!.s)).toBe(mechOf(engine.observe(next.after))!.fall.simmers);
+    const ends = playedOn(t.after, engine.legal(engine.observe(t.after)).find((l) => (l.key as string).startsWith("endTurn"))!.key as ActionKey, null);
+    expect(hot(tell(ends, 1)!.s)).toBe(0);
+  });
+});
+
+describe("what a keepsake does", () => {
+  const laid = () => played({ hand: ["source-glow"], keepsakes: ["cracked-stone"] });
+
+  // Regression (the film of 2026-12-23): it threw at one foe after another, out of Maren, for a second in all.
+  it("to each foe is there on all of them at once, out of where it hangs, soon after what set it off", () => {
+    const t = laid();
+    const beats = laidOf(t).laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" ? [{ at: c.at, b }] : [])));
+    const lands = beats.filter((x) => x.b.move === "meets");
+    expect(lands.length).toBe(1 + mechOf(engine.observe(t.before))!.fall.kin.length);
+    expect(new Set(lands.map((x) => x.at)).size).toBe(1);
+    expect(lands[0]!.at - beats.find((x) => x.b.move === "laid")!.at).toBeLessThanOrEqual(COMES.sends);
+    expect(beats.filter((x) => x.b.move === "kept").map((x) => x.b.to)).toEqual(["cracked_stone"]);
+  });
+
+  it("leaves nothing in the water, at its own pace and hurried, whether the page shows it or not", () => {
+    for (const t of [laid(), played({ hand: ["numb"] }, 1, "hunter"), played({ hand: ["jelly-bloom"], floor: ["krill", "grouper"] })]) for (const speed of [1, 4]) {
+      let most = 0;
+      const { s } = tell(t, speed, (x) => (most = Math.max(most, x.works.all.length)))!;
+      expect(most, `${t.key} at ${speed}`).toBeGreaterThan(0);
+      for (let i = 0; i < 160; i++) s.step(0.016);
+      expect(s.works.all, `${t.key} at ${speed}`).toEqual([]);
     }
   });
 });

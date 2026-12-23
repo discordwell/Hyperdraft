@@ -217,11 +217,9 @@ describe("the keepsakes held", () => {
     const drawer = drawn(small, createElement(views.drawers[KEEPSAKE_DRAWER]!, { model: m, box: small, send }));
     expect([...drawer.matchAll(/data-held="([^"]+)"/g)].map((x) => x[1])).toEqual(all.map(ART.relic));
     const desk = drawn(DESK, createElement(RunBar, { m, box: DESK, send }));
-    // The desk's bar has room for more than a run ever finds; past that they are in the drawer too.
-    const wide = keepsakesFit(DESK, m.obs);
-    expect(wide).toBeGreaterThanOrEqual(25);
-    expect(held(desk)).toEqual(all.slice(0, all.length > wide ? wide - 1 : all.length).map(ART.relic));
-    expect(tagsWith(desk, { "data-control": "keepsakes" })).toHaveLength(all.length > wide ? 1 : 0);
+    // On a desk's line every one hangs, however many.
+    expect(held(desk)).toEqual(all.map(ART.relic));
+    expect(tagsWith(desk, { "data-control": "keepsakes" })).toHaveLength(0);
   });
 });
 

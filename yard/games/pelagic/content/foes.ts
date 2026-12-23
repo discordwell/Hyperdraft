@@ -243,10 +243,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(5), light(4)], [heavy(10, "gape"), light(4)], [light(6), light(4), light(2)], [heavy(10, "gape"), light(5), light(2)]],
     frenzy: [[light(7), light(3), heavy(10, "gape")]] },
   // Whom to let live: a living one strikes for 2 now and then and any light stops it, and a dead one is a strike of the hunter's every turn, for good.
-  "a2-first-cold": { name: "Cold Squid", health: 55, how: "reach",
+  "a2-first-cold": { name: "Cold Squid", health: 49, how: "reach",
     own: { word: "cannibal", each: 2, most: 8, says: "It eats its own dead, and strikes once more for each." },
-    turns: [[grow(1)], [light(5), light(3)], [heavy(7), light(3)], [light(5), light(4)], [heavy(8), light(4)]],
-    frenzy: [[light(5), light(3), heavy(7)]] },
+    turns: [[grow(1)], [light(4), light(3)], [heavy(6), light(3)], [light(4), light(4)], [heavy(7), light(4)]],
+    frenzy: [[light(4), light(3), heavy(6)]] },
   // When to wake it: her floor grows while it sleeps, and so does the seal. (Its strikes grow not at all on turn 1.)
   "a2-seal": { name: "Hooded Seal", health: 54,
     own: { word: "sleeps", from: 3, until: 5, turns: 4, fat: 15, says: "Asleep, it puts on 15 health a turn until something wakes it." },
@@ -338,8 +338,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // The kin first, by guards that bite, tricks and ink: with three of them there a small striker does nothing at all.
   "a3-wavers": { name: "Hairy Crab", health: 86,
     own: { word: "wards", each: 2, kin: kinKey("kin-waver", 3), says: "Each Waver that stands takes 2 off every hit on it." },
-    turns: [[grow(1)], [light(9), light(3)], [heavy(12), light(5)], [light(9), light(5)], [heavy(13), light(6)]],
-    frenzy: [[light(9), heavy(11), light(3)]], grows: 2 },
+    turns: [[grow(1)], [light(8), light(3)], [heavy(10), light(4)], [light(8), light(4)], [heavy(11), light(5)]],
+    frenzy: [[light(8), heavy(10), light(3)]], grows: 2 },
   // Two turns at a time: one to be rid of the sponge, whoever is sent at it, and the next for all she has.
   "a3-carrier": { name: "Carrier Crab", health: 86,
     own: { word: "carries", kin: kinKey("kin-sponge", 3), says: "It holds its Sponge out before your biggest striker, whoever that is." },
