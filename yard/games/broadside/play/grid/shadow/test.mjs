@@ -341,6 +341,17 @@ test('what a part has ready when a fight begins is there, for him as for her, an
   const p = has(['patrol']), c = has(['escort']); assert.deepEqual(p.ships.map((q) => [q.kind, q.fuel]), [['fighters', CARDS.fighters.fuel + 1]]); assert.deepEqual(c.ships.map((q) => q.kind), ['corvette']); assert.deepEqual(all(p), all(bare))
   const his = Object.keys(rules.CAPTAIN_OF).find((id) => rules.CAPTAIN_OF[id].parts.includes('patrol')); assert.deepEqual(has([], his).him.ships.map((q) => q.kind), ['fighters'])
 })
+test('Bulkheads: no turn takes more than 5 hull, by whatever comes in it, his as hers, and the page says so', () => {
+  const most = PARTS.bulkheads.most, end = (parts, his, bow = false) => {
+    const s = rules.now(rules.start(1, 'match.fullside', 'hard', { deck: ['gun'], parts })); Object.assign(s, { waits: 0, hand: [], rubble: [], ships: [], bays: Array(6).fill(null) }); Object.assign(s.him, { hand: [], ships: [], parts: his, lights: 16, lightsMax: 16, fire: 0, bays: Array(6).fill(null) }); [s.him.x, s.him.y] = cell(s, bow ? 0 : 1, 9); s.him.face = s.face
+    const torp = (o, n, mine) => { const [x, y] = cell(s, 0, o); return { id: s.next++, kind: 'torpedo', x, y, face: (s.face + (mine ? 1 : 3)) % 4, run: 3, n, mine } }
+    s.torps = bow ? [torp(3, 9, false)] : [torp(5, 9, true), torp(4, 9, true)]; const v = rules.see(s), t = rules.step(s, 'end').state; return { v, t }
+  }
+  const with5 = end([], ['bulkheads']), without = end([], []); assert.equal(16 - with5.t.him.lights, most); assert.ok(16 - without.t.him.lights > most, `without: ${16 - without.t.him.lights}`)
+  assert.equal(with5.v.him.armor.port.hull + with5.v.him.armor.starboard.hull, most); assert.equal(with5.v.him.most, most); assert.equal(without.v.him.most, undefined)
+  const hers = end(['bulkheads'], [], true), bare = end([], [], true), had = hers.v.me.hull; assert.equal(had - hers.t.lights, most); assert.ok(had - bare.t.lights > most); assert.equal(hers.v.me.most, most)
+})
+
 test('Side Plates, Mine Rack and Deck Guard do what they say', () => {
   const has = (part) => rules.start(3, rules.LINEUPS[0].id, 'regular', { deck: [], parts: [part] }); assert.deepEqual(['port', 'starboard', 'bow', 'stern'].map((q) => rules.see(has('plates')).me.armor[q].armor), [1, 1, 0, 0])
   let s = has('rack'), laid = 0; for (let i = 1; i <= 6 && !rules.over(s); i++) { const { state, events } = rules.step(s, 'end'), n = events.filter((e) => e.t === 'new' && e.piece.kind === 'mine').length; if (!rules.over(state)) assert.equal(n, i % 3 ? 0 : 1, `turn ${i}`); laid += n; s = state } assert.ok(laid)

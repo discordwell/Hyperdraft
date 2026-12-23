@@ -1,7 +1,7 @@
 // The match: a second great ship and whoever commands it, by the same rules (../../../duel.md). The state holds her side as it always did and his in `him`.
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
-import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, cell, chants, clone, course, deal, draw, drawn, follow, gunsOf, her, inMass, lying, moved, pace, quick, reloads, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
+import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, cell, chants, clone, course, deal, draw, drawn, follow, gunsOf, her, inMass, loses, lying, moved, pace, quick, reloads, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
 import { along, bays, budge, fights, hurt, mayOut, mines, out, rails, rel, rounds, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 
@@ -118,7 +118,7 @@ function go(s) {
     })
     chairs((_, i) => { if (by[i] && !k) s.helm = null; if (was[i]) w[i].by ? settled(s) : along(s, !!was[1 - i]) })
     chairs((_, i) => { if (was[i]) { under(s, w[i].by ? w[i].over : B.nums(her(s)), dark[i]); if (w[i].by) scrapes(s, w[i].over, w[i].by); wake(s, was[i]) } })
-    if (ram === 'both') { s.still = s.him.still = 2; const [mine, other] = chairs(() => costs(s)); s.lights -= mine; s.him.lights -= other; say({ t: 'ram', by: 'both', to: 'both', side: 'bow', dmg: mine, cost: other, swings: w.map((q) => q.by || 0) }) }
+    if (ram === 'both') { s.still = s.him.still = 2; const [mine, other] = chairs(() => loses(s, costs(s))); say({ t: 'ram', by: 'both', to: 'both', side: 'bow', dmg: mine, cost: other, swings: w.map((q) => q.by || 0) }) }
     else if (ram !== null) hit(1 - ram, () => rammed(s, w[ram].way, w[ram].by || 0))
     if (captainOf(s).lights <= 0) return
     fire()
@@ -128,8 +128,8 @@ function go(s) {
 const costs = (h) => (h.parts.includes('ram') ? 0 : RULES.ramCost)
 /** The other one's bow has gone into the ship in this chair, along `way`: past any armor, and it is pushed a space. */
 function rammed(s, way, by) {
-  const n = s.him.parts.includes('ram') ? PARTS.ram.hits : RULES.ram, cost = costs(s.him)
-  say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [by] }); s.lights -= n; s.him.lights -= cost; s.him.still = 2
+  const n = loses(s, s.him.parts.includes('ram') ? PARTS.ram.hits : RULES.ram), cost = them(s, () => loses(s, costs(s)))
+  say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [by] }); s.him.still = 2
   budge(s, D[way], 'him')
 }
 
