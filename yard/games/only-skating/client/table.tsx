@@ -68,7 +68,7 @@ export const SLOT = { w: 120, h: 170, gap: 10 } as const;
  */
 export const SLOT_MOST = { w: 172, h: 204 } as const;
 /** The dearest reaches up to the line and not under it. */
-export const HAND_TALLEST = 226;
+export const HAND_TALLEST = 222;
 /** The sizes the words of a hand card are drawn at, the largest that leaves it its picture first (hand-face.tsx): a hand is read without being pointed at. */
 export const HAND_WORDS = [20, 18, 16, 15, 14] as const;
 /** The least a hand card's picture is tall, in design px, beside words of a size on a card `h` high: large words take no more than half the card, the others all but a strip. */
