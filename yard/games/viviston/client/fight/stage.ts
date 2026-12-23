@@ -284,7 +284,7 @@ export class Stage {
       const q = { x: p.x + (long ? 0 : 0.42 * far * off), y: p.y - far * off }; at.set(f.id, q); this.pos.set(f.id, { ...q, vx: 0, vy: 0, shake: 0, seen: this.now });
     }
     v.arms.filter((a) => a.on === null && !this.drags(a.id)).map((a) => ({ id: a.id, p: at.get(a.id) as Spot })).sort((a, b) => Math.abs(a.p.x - great.x) - Math.abs(b.p.x - great.x)).forEach(({ id, p }, i) => { at.set(id, { x: p.x, y: p.y - 78 * this.k * entry.draws(i, this.now) }); });
-    entry.looks(this.w, this.h, this.now, () => [this.o.her.canvas(), this.host.querySelector<HTMLCanvasElement>(".hff-arms")]);
+    entry.looks(this.w, this.h, this.now, () => [this.o.her.canvas(), ...this.painted()]);
     if (entry.over(this.now)) this.entry = null;
   }
   private outside(id: string, p: Spot): Spot { return id[0] === "a" ? (this.trial ? /* on trial her hands lie on her back, and there they come and go */ { x: p.x - 34 * this.k, y: p.y + 16 * this.k } : { x: p.x, y: this.rib(2).y + 80 * this.k }) : foeOf(this.view as Fight, id) === undefined ? p : { x: p.x, y: -200 * this.z }; }
@@ -1834,7 +1834,9 @@ export class Stage {
   hush(): void { this.hushed = true; if (this.o.calm) this.legible = 0; this.host.dataset["over"] = "lost"; }
   private hushed = false;
   /** She dies: her hands let go one after another, and what is seen of her drifts off and loses its light. */
-  dies(): void { this.stop = { left: 0, owes: 0 }; this.dying = this.now; this.o.her.tell({ dead: "goes" }); const arms = this.host.querySelector<HTMLElement>(".hff-arms"); if (arms === null) return; dims(arms, "goes", this.o.calm); if (!this.o.calm) { arms.style.transition += `, opacity ${DARK.takes}s ease-in ${DARK.from}s`; arms.style.opacity = "0"; } }
+  dies(): void { this.stop = { left: 0, owes: 0 }; this.dying = this.now; this.o.her.tell({ dead: "goes" }); for (const arms of this.painted()) { dims(arms, "goes", this.o.calm); if (!this.o.calm) { arms.style.transition += `, opacity ${DARK.takes}s ease-in ${DARK.from}s`; arms.style.opacity = "0"; } } }
+  /** All that her hands are drawn on: in the new look there are two, for some lie behind what is held. */
+  private painted(): readonly HTMLCanvasElement[] { return [...this.host.querySelectorAll<HTMLCanvasElement>(".hff-arms, .hff-look")]; }
   private hangs = false; private dying: number | null = null; /** How far her hands have come after her, and where to. */ private trailed = { how: 0, to: { x: 0, y: 0 } };
   private lets(v: Fight): void {
     if (this.dying === null) return;
@@ -2211,7 +2213,7 @@ export class Stage {
       for (const [n, by, word] of lines) if (by !== 0) { write(t, `${by < 0 ? "−" : "+"}${Math.abs(by)} ${word}`, left, row(n), small, by < 0 ? OURS : C.good, "left"); keep(row(n), small); }
     }
     if (more > 0 || high > 0) {
-      const grave = 2 * more >= after, px = grave && !this.phone ? small * GRAVE : small, at = row(burn + 2), word = `${more > 0 ? "−" : ""}${least < more ? `${least} to ${more}` : more} next turn`;
+      const grave = 2 * more >= after, px = grave && !this.phone && !this.trial ? small * GRAVE : small, at = row(burn + 2), word = `${more > 0 ? "−" : ""}${least < more ? `${least} to ${more}` : more} next turn`;
       drop(t, left - 0.75 * px, at, 0.34 * px); this.then(t, word, (low + high) / 2, (least + more) / 2, false, left, at, px, grave ? C.hurt : C.bone, "left"); keep(at, px);
     }
   }
