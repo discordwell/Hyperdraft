@@ -11,7 +11,7 @@ import { dims, drifts } from '../ship/dead.ts';
 import { clamp, has, hash, herBack, layer, picture, url } from './art.ts';
 import { type Bays, cradleAt, frontOf, type Place as Stands, postOf, type Room, seatAt, standsAt } from './bays.ts';
 import { broken, cradle, frame, grown, type Make } from './cubicle.ts';
-import { AFTER, doors, lasts, type Now, nowAt, settles, shades } from './doors.ts';
+import { AFTER, doors, grownAt, lasts, type Now, nowAt, settles, shades } from './doors.ts';
 import { footAt, palmOf, restOf } from './stand.ts';
 import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
@@ -313,6 +313,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     haul: async (what) => (F.bays === undefined || still ? null : (await hauls(F.bays)).haul(what)),
     place, coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
     under(x) { if (!seen()) return null; const o = shift(), t = clamp((x - o.x - ox) / (F.w * k), 0.12, 0.80), [X, over] = back(t), Y = line(Math.round(X)) ?? over; return { ...moved(ox + X * k, oy + (Y + 6) * k, o), nx: 0, ny: -1, tone: 0 }; },
+    falls: () => (open ? 0 : moves === null ? Infinity : performance.now() / 1000 - moves),
+    grown: (x) => (!open || moves === null || F.doors === undefined ? 1 : grownAt(performance.now() / 1000 - moves, (x - ox) / k, F.doors)),
     pick(x, y) { if (!seen()) return null; let best: string | null = null, near = 1; for (const id of places.keys()) { if (id.startsWith('rib:')) continue; const c = place(id)!, half = places.get(id)!.half, far = half !== undefined ? Math.max(Math.abs(c.x - x) / k / half[0], Math.abs(c.y - y) / k / half[1]) : Math.hypot(c.x - x, c.y - y) / Math.max(12, c.r * 1.1); if (far < near) { near = far; best = id; } } return best; },
     paint: (box) => (box.startsWith('box:') ? boxPaint(Number(box.slice(4)), racks) : null),
     async tell(what: Told) {

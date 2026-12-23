@@ -75,6 +75,10 @@ export type Answers = {
   /** Where an arm that hangs at this x grows out of her: the way out of her there, one long, and how dark her skin has become, 0 to 1. null: she has no body there.
    *  The x that comes back may be another one than was asked for, for a body whose arms stand in certain places only: whoever asks takes the one that comes back. */
   under(x: number): (Spot & { readonly nx: number; readonly ny: number; readonly tone: number }) | null;
+  /** So many seconds ago the doors over her back began to fall: 0 while they stand open, and no end where they are shut without having moved. */
+  falls?(): number;
+  /** How far an arm that stands on her back there may have come up, 0 to 1: none does before the doors beside it stand. */
+  grown?(x: number): number;
   /** The part of her at this place in the window. */
   pick(x: number, y: number): string | null;
   /** The colour a container on her is painted. */
