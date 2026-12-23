@@ -66,19 +66,19 @@ function call(ctx: TrainCtx, { n, by }: Said): void {
 }
 
 export const WRECK_WORDS: Readonly<Record<Extract<FoeWord, "tip" | "cut" | "kick" | "call">, FoeWordRow>> = {
-  tip: { does: tip, says: () => "tips the carriage it stands on off the rails, destroyed", names: (ctx, { by }) => foesCar(ctx, "mine", by) },
+  tip: { does: tip, says: () => "destroys the carriage it stands on", names: (ctx, { by }) => foesCar(ctx, "mine", by) },
   cut: {
     does: (ctx) => {
       const flatcar = overTheCut(ctx);
       if (flatcar !== null) leave(ctx, flatcar, "discard", undefined, "cut");
     },
-    says: () => "drops your back carriage into the canyon, destroyed, unless you Highball this turn",
+    says: () => "destroys your back carriage, unless you Highball this turn",
     names: overTheCut,
   },
   kick: {
     does: kick,
     hit: (ctx, { n, by }) => ({ n, now: by !== null && throwsTheBrake(ctx, foesCar(ctx, "mine", by)) }),
-    says: (n, _car, lands = n) => `kicks the carriage it stands on off your train and steps onto the one ahead; from your front carriage it throws the brake for ${lands} damage, and standing on none it climbs onto your back one`,
+    says: (n, _car, lands = n) => `destroys the carriage it stands on and climbs aboard the one ahead; on your front carriage it hits you for ${lands} instead; on none, it climbs aboard your back carriage`,
     // The one it kicks off, or climbs onto; the front one is not kicked off.
     names: (ctx, { by }) => {
       const on = foesCar(ctx, "mine", by);
@@ -100,6 +100,7 @@ export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "c
       `Don't hurt them: if the herd falls it stampedes, and you lose ${herd!.stampede} health. You win once every other foe has fallen, and then ${herd!.spared === 1 ? "1 cow rides" : `${herd!.spared} cows ride`} with you for the rest of the run. Your carriages leave it alone while another foe stands, unless you set your sight on it.`,
   },
   calls: { says: ({ calls }, nameOf) => `It can call in ${nameOf(calls!.foe)} with ${calls!.hp} health, one at a time.` },
-  then: { says: ({ then }, nameOf) => `When it falls the fight goes on: ${nameOf(then!.foe)} comes in its place with ${then!.hp} health${then!.strength === undefined ? "" : ` and ${then!.strength} Strength`}.` },
+  // What comes is met, not told: the page of what comes says it, once it has stood before the player.
+  then: { says: () => "When it falls, the fight isn't over." },
   keeps: { says: ({ keeps }, nameOf) => `It holds each carriage it takes until it falls, and ${nameOf(keeps!)} has ${TRAIN_TUNING.hangmanStep} more Strength for each one held.` },
 };

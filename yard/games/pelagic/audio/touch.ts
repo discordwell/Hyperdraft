@@ -86,6 +86,10 @@ const FISH = { rate: 0.86 } as const;
 const sizeOf = (on: Touched): number => (on.kind === "card" ? 0.88 : /^(endTurn:|start$)/.test(on.id) ? 0.82 : on.id.startsWith("follower:") ? 0.94 : 1.04);
 /** Beside the sound's three takes, so that no two in a row are the same and the row of them comes round only after fifteen. */
 const WANDER = [1, 1.05, 0.98, 1.08, 1.02] as const;
+/** What the great fish has for sale: he says No himself. A keepsake's button there is named after it. */
+const sells = (on: Touched): boolean => on.zone === "shop" || on.id === "removal" || on.id.startsWith("keepsake:");
+/** His teeth meet 100 ms after the press (client/shop.tsx `NO`), and a sound begins 25 ms after it is asked for. */
+const MEETS = 80;
 /** Milliseconds: the pointer goes over a row of things in a sweep and is heard over some; and what her hand has just done is left alone. */
 const SWEEP = 70;
 const AFTER_ONE = 160;
@@ -139,6 +143,8 @@ export function hand(now: () => number): { readonly touch: (what: Touch, on: Tou
     switch (what) {
       case "over":
         return carried || now() < quietUntil ? null : ask("ui.over", { rate: sizeOf(on) * WANDER[overs++ % WANDER.length]! });
+      case "down":
+        return null;
       case "press":
         carried = false;
         if (on.kind === "card") return GOES.has(on.zone) ? null : ask("ui.lift");
@@ -154,7 +160,7 @@ export function hand(now: () => number): { readonly touch: (what: Touch, on: Tou
         return ask("ui.back", heldRate(on));
       case "refused":
         carried = false;
-        return ask("ui.refused");
+        return sells(on) ? ask("ui.teeth", { after: MEETS }) : ask("ui.refused");
     }
   };
   return {

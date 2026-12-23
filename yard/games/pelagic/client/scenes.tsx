@@ -70,11 +70,11 @@ const Picture = memo(function Picture(props: { readonly picture: string; readonl
   return <div data-art={picture} data-art-status="drawn" aria-hidden="true" style={place} dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
-/** The strip across a page's foot: its words, and at its ends `left` and `right`, their feet on one line. With no words, `right` alone in the corner. `whole`: as wide as the window lets it. */
-export function Strip(props: { readonly box: DesignBox; readonly whole?: boolean; readonly left?: ReactNode; readonly right: ReactNode; readonly children?: ReactNode }) {
+/** The strip across a page's foot: its words, and at its ends `left` and `right`, their feet on one line. With no words, `right` alone in the corner. */
+function Strip(props: { readonly box: DesignBox; readonly left?: ReactNode; readonly right: ReactNode; readonly children?: ReactNode }) {
   const phone = props.box.form === "phone";
   const { w } = props.box.size;
-  const wide = Math.min(props.whole === true ? w : STRIP_W, w - 2 * STRIP_EDGE);
+  const wide = Math.min(STRIP_W, w - 2 * STRIP_EDGE);
   const bare = props.children === undefined;
   const strip = bare
     ? { right: phone ? PHONE.edge : STRIP_EDGE, bottom: phone ? PHONE.gap : STRIP_EDGE }
@@ -101,10 +101,10 @@ export function Strip(props: { readonly box: DesignBox; readonly whole?: boolean
 
 /**
  * The page: `picture` by its art key (and the `next`, held ready behind it), named `region` for what reads it; `left` and `right`, what stands at the strip's
- * ends, their feet on one line from page to page whatever is said between them. A strip with the Rules control on it has
+ * ends, their feet on one line from page to page whatever is said between them; no strip with nothing on its right. A strip with the Rules control on it has
  * it in place of the page's own (packages/shell/src/ui/RunBar.tsx `PageRules`), which would stand on the picture.
  */
-export function ScenePage(props: { readonly picture: string; readonly next?: string | undefined; readonly region: string; readonly box: DesignBox; readonly level: MotionLevel; readonly whole?: boolean; readonly left?: ReactNode; readonly right: ReactNode; readonly children?: ReactNode }) {
+export function ScenePage(props: { readonly picture: string; readonly next?: string | undefined; readonly region: string; readonly box: DesignBox; readonly level: MotionLevel; readonly left?: ReactNode; readonly right?: ReactNode; readonly children?: ReactNode }) {
   const phone = props.box.form === "phone";
   const { w, h } = props.box.size;
   const ms = SINK_MS[props.level];
@@ -129,9 +129,11 @@ export function ScenePage(props: { readonly picture: string; readonly next?: str
           ),
         )}
       </div>
-      <Strip box={props.box} whole={props.whole === true} left={props.left} right={props.right}>
-        {props.children}
-      </Strip>
+      {props.right !== undefined && (
+        <Strip box={props.box} left={props.left} right={props.right}>
+          {props.children}
+        </Strip>
+      )}
     </>
   );
 }

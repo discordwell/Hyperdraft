@@ -30,8 +30,8 @@ function kin(ctx: TrainCtx, by: number): number {
 
 export const TOLL_WORDS: Readonly<Record<Extract<FoeWord, "bill" | "pack" | "rob" | "halve">, FoeWordRow>> = {
   // The carriages there will be when the bill comes: those laid this turn, and none that burns up as it ends.
-  bill: hitsForEach((ctx) => Object.keys(metCars(ctx)).length, (n) => `deals ${n} damage for each carriage you have loaded`),
-  pack: hitsForEach(kin, (n) => `deals ${n} damage for each of its kind still standing, itself among them`),
+  bill: hitsForEach((ctx) => Object.keys(metCars(ctx)).length, (n) => `deals ${n} damage for each loaded carriage`),
+  pack: hitsForEach(kin, (n) => `deals ${n} damage for each of its kind here, itself among them`),
   // It follows the foe's hits in its move: Block that held all of them holds the money too.
   rob: {
     does: (ctx, { n, by }) => {

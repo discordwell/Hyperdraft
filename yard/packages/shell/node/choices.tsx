@@ -29,6 +29,7 @@ import { renderObservation } from "../../protocol/src/text.ts";
 import type { GameClient, GameShape, StateOf } from "../src/game.ts";
 import type { Gesture } from "../src/page.ts";
 import { gestureFor } from "../src/app/gesture.ts";
+import { chassisOf } from "../src/ui/sort.ts";
 import { placesOf, renderState } from "./sweep.tsx";
 import type { Answered, ChoiceFinding, ChoiceKind, ChoicesOut, Raisers } from "./choices-types.ts";
 
@@ -185,7 +186,7 @@ function pileReads<G extends GameShape>(client: GameClient<G>, state: StateOf<G>
   const r = engine.step(state, first.key);
   if (!r.ok) return { ok: "no", why: `the client's engine refused the answer it lists first, ${first.key as string}` };
   const after = engine.observe(r.state);
-  const chassis = (client.sort?.observation?.(after) ?? after) as { readonly screen?: { readonly view?: unknown; readonly window?: unknown; readonly unseenCount?: unknown } } | null;
+  const chassis = (chassisOf(client, after) ?? after) as { readonly screen?: { readonly view?: unknown; readonly window?: unknown; readonly unseenCount?: unknown } } | null;
   const sc = chassis?.screen;
   if (sc?.view !== "encounter" || !Array.isArray(sc.window) || typeof sc.unseenCount !== "number") return null;
   const holds = sc.window.length + sc.unseenCount;

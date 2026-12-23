@@ -1,6 +1,6 @@
 # Harrow, 1931: the cards
 
-212 cards. 59 of them have a new job here, so that each card does something no other card does and three cards on a page are three different thoughts. No name, painting, symbol at the foot or rarity changed. Every card's job in a few words is in [`cards-jobs.txt`](cards-jobs.txt); `yard/tools/pool/harrow_pool.ts` turns the pool into the list that `yard/tools/pool/check_pool.py` reads.
+212 cards. 59 of them have a new job here, so that each card does something no other card does and three cards on a page are three different thoughts. No name, painting, symbol at the foot or rarity changed. Every card's job in a few words is in [`cards-jobs.txt`](cards-jobs.txt); `yard/tools/pool/harrow_pool.ts` turns the pool into the list that `yard/tools/pool/check_pool.py` reads. What each does with a turn, and what it pays, is in [`acts.md`](acts.md).
 
 ## What was flat
 

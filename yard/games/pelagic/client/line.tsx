@@ -1,0 +1,246 @@
+// The sounding line: what stands round every page of a run on a desk (the lead's frame, 2026-12-23, in place of the strip on
+// top that five other games have too). A line hangs into the water down the page's left side. On it, from its top: the snail
+// and the seahorse that open the settings and the rules, the net with her catch, her keepsakes in the order she found them,
+// each on a knot of its own, and at its end a lead that hangs as deep as she is, the metres under it; pressed, it opens the
+// map. At its foot stand her cards, but in a hunt, where her piles are (fight.tsx). A phone has the shell's strip (bar.tsx).
+//
+// Everything that was pressed or read on the strip is here under the same labels and marks. What moves is each picture
+// inside its place, by the compositor alone, and never the place: it is pressed where it stands.
+
+import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
+import type { Observation } from "../../../packages/core/src/index.ts";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
+import type { DesignBox, Send } from "../../../packages/shell/src/game.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { DealInBar } from "../../../packages/shell/src/ui/Deals.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { RULES_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { game } from "../content/index.ts";
+import { cardsArt, knotArt, leadArt, lineArt, netArt, seahorseArt, snailArt } from "../skin/line.ts";
+import { Deeds, KIT_MARK, Kit, MAP_DRAWER, SAY, depthName, kitLine, spentOf } from "./bar.tsx";
+import { LINE_W } from "./frame.ts";
+import { GANG_DRAWER } from "./gang.tsx";
+import type { Shape } from "./shape.tsx";
+import { ART, THING, VALUE, mechOf } from "./shape.tsx";
+
+// ---- how deep she is --------------------------------------------------------------------------------------------------------
+
+/** The metres each act goes down, from its first stop's water to its boss's: the light ends at 200, the last of the slope at 4000. */
+const METRES: Readonly<Record<number, readonly [from: number, to: number]>> = { 1: [0, 200], 2: [200, 1000], 3: [1000, 4000] };
+
+/** How deep she is: in metres, and as a share of the whole way down, an equal part of it for each act. */
+export function depthNow(run: Pick<Observation["run"], "act" | "map">): { readonly metres: number; readonly share: number } {
+  const { act, map } = run;
+  const row = map?.stops.find((s) => s.id === map.at)?.row;
+  const rows = Math.max(1, ...(map?.stops ?? []).map((s) => s.row + 1));
+  const down = row === undefined ? 0 : (row + 1) / rows;
+  const [from, to] = METRES[act] ?? METRES[3]!;
+  return { metres: Math.round((from + (to - from) * down) / 5) * 5, share: Math.min(1, (act - 1 + down) / game.content.acts.length) };
+}
+
+// ---- where each thing hangs --------------------------------------------------------------------------------------------------
+
+/** From the top: the snail, the seahorse, the net, and under it the first keepsake; what the lead takes with its metres; a keepsake's picture. */
+const AT = { snail: 6, horse: 48, net: 96, first: 172, deeds: 20, lead: 62, foot: 10, picture: 36 } as const;
+/** From one keepsake to the next: as they hang with room, and as close as they come before the lead is held down by them. */
+const EVERY = { most: 50, least: 27 } as const;
+
+/** Where `n` things and the lead hang on a line in water `foot` high: the lead by how deep she is, but always under them all. */
+export function hung(n: number, foot: number, share: number, deeds: boolean): { readonly first: number; readonly every: number; readonly lead: number } {
+  const first = AT.first + (deeds ? AT.deeds : 0);
+  const deepest = foot - AT.lead - AT.foot;
+  const lead = Math.max(first + 14 + (deepest - first - 14) * share, Math.min(deepest, first + n * EVERY.least + 14));
+  return { first, every: n === 0 ? 0 : Math.min(EVERY.most, (lead - first - 6) / n), lead: Math.round(lead) };
+}
+
+const CSS = `
+[data-line] button { min-height: 0; min-width: 0; padding: 0; border: none; background: none; color: var(--paper); display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; }
+[data-line] [data-hangs] { transition: scale 150ms cubic-bezier(.3,1.5,.5,1); transform-origin: 50% 0; }
+[data-line] :is(button, [data-tied]):is(:hover, :focus-visible) [data-hangs] { scale: 1.16; }
+[data-line] [data-tied]:is(:hover, :focus-within) { z-index: 3; }
+[data-line] button:active [data-hangs] { scale: .94; transition-duration: 60ms; }
+[data-line="alive"] [data-sways] { animation: line-sways 3900ms calc(var(--from, 0ms) - var(--since, 0ms)) ease-in-out infinite alternate; transform-origin: 50% 0; }
+[data-line="alive"] [data-spent] [data-sways] { animation: none; }
+@keyframes line-sways { from { transform: rotate(calc(-1 * var(--far, 4deg))); } to { transform: rotate(var(--far, 4deg)); } }
+[data-net] { transform-origin: 50% 0; }
+[data-net][data-lands] { animation: line-net 620ms ease-out; }
+[data-net][data-pays] { animation: line-net 200ms ease-out 2; }
+@keyframes line-net { 20% { transform: scale(1.14, 1.2) rotate(5deg); } 45% { transform: scale(.98, 1.04) rotate(-6deg); } 70% { transform: rotate(3deg); } }
+.line-number { font-family: var(--font-display); line-height: 1; white-space: nowrap; color: var(--paper); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+`;
+
+const picture = (html: string) => ({ __html: html });
+/** A picture that sways a little about its top; `i` puts it out of step with the others, `far` in degrees. */
+function Sways(props: { readonly html?: string; readonly i: number; readonly far?: number; readonly style?: CSSProperties; readonly children?: ReactNode }) {
+  const style: CSSProperties = { display: "block", ["--from" as string]: `${-1130 * props.i}ms`, ["--far" as string]: `${props.far ?? 4}deg`, ...props.style };
+  return (
+    <span data-hangs="" aria-hidden={props.html === undefined ? undefined : true} style={{ display: "block" }}>
+      {props.html === undefined ? <span data-sways="" style={style}>{props.children}</span> : <span data-sways="" style={style} dangerouslySetInnerHTML={picture(props.html)} />}
+    </span>
+  );
+}
+
+/** Something on the line that is pressed: its picture, and the label and mark it had on the strip. */
+function Pressed(props: { readonly control: string; readonly label: string; readonly tip: TipWords; readonly at: CSSProperties; readonly onClick: () => void; readonly children: ReactNode }) {
+  const tip = useTip(props.tip);
+  return (
+    <button type="button" {...tip} data-control={props.control} aria-label={props.label} onClick={props.onClick} style={{ position: "absolute", pointerEvents: "auto", ...props.at }}>
+      {props.children}
+    </button>
+  );
+}
+
+/** Her catch, in its net: what is in it is a fish for so much, and the number stands before it on every page. */
+function Net(props: { readonly n: number }) {
+  const say = SAY.catch(props.n);
+  const tip = useTip(say.tip);
+  const long = props.n > 999;
+  return (
+    <span {...tip} role="img" aria-label={say.label} data-tied="" style={{ position: "absolute", left: 0, top: AT.net, width: LINE_W, height: 70, pointerEvents: "auto" }}>
+      <span data-net="" style={{ display: "block" }}><Sways html={netArt(props.n)} i={1} far={3} /></span>
+      {/* The fish that stands by every price. What swims to the net and out of it is a copy of it (homing.tsx). */}
+      <span style={{ position: "absolute", left: 0, width: LINE_W, top: 47, display: "flex", gap: 2, alignItems: "center", justifyContent: "center" }}>
+        <span aria-hidden="true" style={{ flex: "none", lineHeight: 0, filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1.5px var(--ink))" }}><Glyph name="catch" size={long ? 13 : 16} /></span>
+        <span className="line-number" data-value-of={VALUE.gold} style={{ display: "inline-block", fontSize: long ? 16 : 19 }}>{props.n}</span>
+      </span>
+    </span>
+  );
+}
+
+/** A keepsake on its knot, saying its name and what it does. */
+function Keepsake(props: { readonly held: Observation["run"]["relics"][number]; readonly i: number; readonly spent: boolean }) {
+  const { held, i, spent } = props;
+  const tip = useTip({ title: held.name, line: held.text }, { page: THING.relic(held.relic) });
+  const art = ART.relic(held.relic);
+  return (
+    // What it does in a hunt comes out of here, and it jumps (board/live.ts).
+    <span data-kept={held.relic} {...(spent ? { "data-spent": "" } : {})} style={{ display: "block", ...(spent ? { opacity: 0.4, filter: "grayscale(1)" } : {}) }}>
+      <Sways i={i + 2} far={5}>
+        <span {...tip} role="img" aria-label={held.name} data-held={art} style={{ display: "block", width: AT.picture, height: AT.picture, borderRadius: "50%" }}>
+          <Art artKey={art} w={AT.picture} h={AT.picture} fit="contain" />
+        </span>
+      </Sways>
+    </span>
+  );
+}
+
+/** The mark of a run that plays no usual tuning of the game, or a deal. */
+function Variant(props: { readonly name: string | null }) {
+  const store = useStore();
+  const deal = store.deal();
+  const v = props.name === null ? undefined : store.game.engine.variants.find((x) => x.name === props.name);
+  const tip = useTip({ title: v?.title ?? "", line: `A tuning of the game.${store.commit === null ? "" : ` Build ${store.commit}.`}` });
+  if (deal !== null) return <DealInBar deal={deal} named={false} />;
+  if (v === undefined || v.isDefault) return null;
+  return <span {...tip} data-variant={v.name} role="img" aria-label={v.title} className="line-number" style={{ fontSize: 16 }}>{v.title.toUpperCase()}</span>;
+}
+
+/** Where the lead hung last, so that on the next page it goes from there to where it hangs now. */
+let hangs: { readonly share: number; readonly lead: number } | null = null;
+
+/** Lets the lead down from where it hung to `lead`, and the line with it, by the compositor alone. */
+function useLetDown(lead: number, share: number, still: boolean) {
+  const [end, line] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
+  useLayoutEffect(() => {
+    const was = hangs;
+    hangs = { share, lead };
+    // A run that begins again, or a step taken back, has it there at once.
+    if (still || was === null || was.lead === lead || share < was.share) return;
+    // While the page turns it is seen where it was (turns.ts), and goes from there.
+    const root = document.documentElement;
+    const turns = root.dataset["turnFrom"] === undefined ? 0 : Number.parseFloat(root.style.getPropertyValue("--turn-ms")) || 0;
+    const timing: KeyframeAnimationOptions = { delay: turns, duration: 900, easing: "cubic-bezier(.3,.1,.2,1)", fill: "backwards" };
+    const by = (px: number): Keyframe[] => [{ transform: `translateY(${px}px)` }, { transform: "none" }];
+    const all = [end.current?.animate?.(by(was.lead - lead), timing), line.current?.animate?.(by(was.lead - lead), timing), line.current?.firstElementChild?.animate?.(by(lead - was.lead), timing)];
+    return () => all.forEach((a) => a?.cancel());
+  }, [lead, share, still]);
+  return { end, line };
+}
+
+/** `o`: the page's observation; `now`: what she holds, which may be a step ahead of it; `foot`: where the water ends. */
+export function Line(props: { readonly o: Observation; readonly now: Observation; readonly box: DesignBox; readonly send: Send<Shape>; readonly foot: number | undefined }) {
+  const { o, now, box, send } = props;
+  const store = useStore();
+  const { shell } = useSnap();
+  const level = levelOf(shell.settings.motion);
+  const frozen = typeof document !== "undefined" && document.documentElement.dataset["frozen"] !== undefined;
+  const hunt = o.screen.view === "encounter";
+  const deeds = hunt ? (mechOf(o)?.fall.deeds ?? []) : [];
+  const kit = kitLine(o);
+  const spent = spentOf(now);
+  const tuned = store.deal() !== null || store.game.engine.variants.some((v) => v.name === o.run.tuning?.name && !v.isDefault);
+  const things: readonly { readonly key: string; readonly it: ReactNode }[] = [
+    ...(kit === null ? [] : [{ key: KIT_MARK, it: <Kit line={kit} /> }]),
+    ...(tuned ? [{ key: "variant", it: <Variant name={o.run.tuning?.name ?? null} /> }] : []),
+  ];
+  const { relics } = now.run;
+  const { metres, share } = depthNow(o.run);
+  // Her cards stand under the lead at its deepest.
+  const at = hung(relics.length + things.length, props.foot ?? box.size.h - 62, share, deeds.length > 0);
+  const { end, line } = useLetDown(at.lead, share, level === "off" || frozen);
+  // Each page has a line of its own, and it sways on from where the last one was.
+  const whole = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => whole.current?.style.setProperty("--since", `${Math.round(performance.now()) % 7800}ms`), []);
+  /** The `i`th on the line: beside each other, one to each side, where they hang close. */
+  const aside = (i: number): number => (at.every < 42 ? 9 : 2) * (i % 2 ? 1 : -1);
+  const tied = (i: number): CSSProperties => ({ position: "absolute", left: LINE_W / 2 + aside(i) - AT.picture / 2, top: at.first + i * at.every, width: AT.picture, pointerEvents: "auto" });
+  const knot = (y: number): ReactNode => <span aria-hidden="true" style={{ position: "absolute", left: LINE_W / 2 - 7, top: y - 6 }} dangerouslySetInnerHTML={picture(knotArt)} />;
+  const name = depthName(o.run.act);
+  const lead = <Sways html={leadArt} i={0} far={2} style={{ width: 34, marginInline: "auto" }} />;
+  return (
+    <div ref={whole} data-region="run-bar" data-line={level === "off" || frozen ? "" : "alive"} className="display" style={{ position: "absolute", left: 0, top: 0, width: LINE_W, height: box.size.h, zIndex: 5, pointerEvents: "none", textTransform: "none", color: "var(--paper)" }}>
+      <style>{CSS}</style>
+      {/* The water is darker where it hangs, so that it reads before anything a page has there. */}
+      <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: 96, height: props.foot ?? "100%", background: "linear-gradient(to right, color-mix(in srgb, var(--ink) 58%, transparent), color-mix(in srgb, var(--ink) 40%, transparent) 45%, transparent)" }} />
+      <div ref={line} aria-hidden="true" style={{ position: "absolute", left: LINE_W / 2 - 6, top: 0, width: 12, height: at.lead + 3, overflow: "hidden" }}>
+        <div dangerouslySetInnerHTML={picture(lineArt(box.size.h))} />
+      </div>
+      <Pressed control="settings" label="Settings" tip={SETTINGS_TIP} at={{ left: 0, top: AT.snail, width: LINE_W, height: 41 }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
+        <Sways html={snailArt} i={3} far={0} style={{ marginLeft: LINE_W / 2 - 22, width: 34 }} />
+      </Pressed>
+      {store.game.words.terms !== undefined && (
+        <Pressed control="rules" label="Rules" tip={RULES_TIP} at={{ left: 0, top: AT.horse, width: LINE_W, height: 47 }} onClick={() => openWiki()}>
+          <Sways html={seahorseArt} i={4} far={3} style={{ marginLeft: LINE_W / 2 - 4, width: 28 }} />
+        </Pressed>
+      )}
+      <Net n={now.run.gold} />
+      {deeds.length > 0 && <span style={{ position: "absolute", left: 0, right: 0, top: AT.net + 71, display: "flex", justifyContent: "center", pointerEvents: "auto", fontSize: 16 }} className="line-number"><Deeds deeds={deeds} /></span>}
+      {relics.length > 0 && (
+        <span data-region="relics">
+          {relics.map((r, i) => (
+            <span key={r.relic} data-tied="" style={tied(i)}>
+              <span aria-hidden="true" style={{ position: "absolute", left: AT.picture / 2 - aside(i) - 7, top: -7 }} dangerouslySetInnerHTML={picture(knotArt)} />
+              <Keepsake held={r} i={i} spent={spent.has(r.relic)} />
+            </span>
+          ))}
+        </span>
+      )}
+      {things.map((t, i) => <span key={t.key} data-tied="" style={{ ...tied(relics.length + i), left: 0, width: LINE_W, display: "flex", justifyContent: "center" }}>{t.it}</span>)}
+      {knot(AT.net + 2)}
+      <div ref={end} style={{ position: "absolute", left: 0, top: at.lead, width: LINE_W, height: AT.lead }}>
+        {o.run.map === undefined ? <Depth name={name}>{lead}</Depth> : <Pressed control="map" label={SAY.map.label} tip={{ title: name, line: SAY.map.tip.line }} at={{ left: 0, top: 0, width: LINE_W, height: AT.lead }} onClick={() => send({ kind: "drawer", open: MAP_DRAWER })}>{lead}</Pressed>}
+        <span role="img" aria-label={`${name}, ${metres} metres`} style={{ position: "absolute", left: 0, right: 0, top: 44, textAlign: "center" }}><span className="line-number" style={{ fontSize: 16 }}>{metres} m</span></span>
+      </div>
+      {!hunt && (
+        <span data-zone="deck" style={{ position: "absolute", left: 0, bottom: 4, width: LINE_W, height: 56 }}>
+          <Pressed control="gang" label={SAY.gang.label} tip={SAY.gang.tip} at={{ left: 0, top: 0, width: LINE_W, height: 56 }} onClick={() => send({ kind: "drawer", open: GANG_DRAWER })}>
+            <span data-hangs="" aria-hidden="true" style={{ display: "block", width: 48, margin: "2px auto 0", transformOrigin: "50% 100%" }} dangerouslySetInnerHTML={picture(cardsArt)} />
+          </Pressed>
+        </span>
+      )}
+      {shell.saveError !== null && <span className="ink small" style={{ position: "absolute", left: LINE_W + 8, bottom: 8, padding: "4px 10px", whiteSpace: "nowrap" }}>Not saving: this browser blocked storage.</span>}
+    </div>
+  );
+}
+
+/** How deep she is, on a run with no map to open. */
+function Depth(props: { readonly name: string; readonly children: ReactNode }) {
+  const tip = useTip({ title: props.name, line: "" });
+  return <span {...tip} role="img" aria-label={props.name} style={{ position: "absolute", inset: 0, pointerEvents: "auto" }}>{props.children}</span>;
+}

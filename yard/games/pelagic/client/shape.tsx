@@ -335,6 +335,8 @@ export type PgObs = Observation & {
   readonly foot: string;
   /** Who a lost run was lost to, by its id in the content; null while it goes on, for one won, and where no hunt ended it. */
   readonly beatBy: string | null;
+  /** How many hunts of this run she has won. */
+  readonly hunts: number;
 };
 
 /** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts); and the cards a look nobody was asked about has turned up (turned.ts). */
@@ -510,6 +512,8 @@ export const ART = {
   intro: (n: number) => `panel/intro_${n}`,
   /** The picture an act begins on: `panel/act_2`, `panel/act_3`, and by the boss just won where it was the act's other one: `panel/act_2_boss-1b`. */
   act: (n: ActBegun, won: string | null) => `panel/act_${n}${won !== null && SECOND_BOSSES.includes(won) ? `_${won}` : ""}`,
+  /** Maren where a lost run of that act ended: `her/fell_2`. */
+  fell: (act: number) => `her/fell_${act}`,
   /** The picture a won run ends on. */
   won: "panel/won",
   /** The picture an Unknown opens on, by its piece in the story: `met/a1-net`. */
@@ -597,6 +601,7 @@ export const CONTROL = {
   spendBack: "spend-back",
   setting: (key: string) => `setting:${key}`,
   removal: "removal",
+  keepsake: (relic: string) => `keepsake:${relic}`,
   back: "back",
 } as const;
 

@@ -63,7 +63,7 @@ export type Gather = (typeof GATHERS)[number];
 /** Her own hand on the page (touch.ts says which is heard when): what it does to a thing, and the water a page moves as it turns. In the order a run asks for them, which is the order they are drawn in. */
 export const HANDS = [
   "ui.over", "ui.press", "ui.go", "ui.turn", "ui.open", "ui.close", "ui.start", "ui.whale", "ui.hollis", "ui.pack", "ui.slope", "ui.down", "ui.picture", "ui.lift", "ui.back",
-  "ui.refused", "ui.undo", "ui.end", "ui.up", "ui.put",
+  "ui.refused", "ui.undo", "ui.end", "ui.up", "ui.put", "ui.teeth",
 ] as const;
 export type Hand = (typeof HANDS)[number];
 

@@ -5,12 +5,14 @@ import { homeOf } from "../skin/figures.ts";
 import { portrait, profile } from "../skin/profile.ts";
 import { figureOf } from "../skin/roster.ts";
 import { coast, floor, sea, svg } from "../skin/sea.ts";
+import { LIES, herLies } from "../skin/her-lies.ts";
 import { HIGH, slope, wideFor } from "../skin/slope.ts";
 import { frame as scene } from "../skin/story/frame.ts";
 import { stopArt } from "../skin/stops/index.ts";
 import { storyArt } from "../skin/story/index.ts";
 import { treasure } from "../skin/treasures.ts";
 import { frame } from "../skin/unknowns/frame.ts";
+import { asSheIs } from "../skin/unknowns/kit.ts";
 import { unknownArt } from "../skin/unknowns/index.ts";
 import { windowArt } from "../skin/windows.ts";
 import { coloursOf } from "./cards.tsx";
@@ -27,7 +29,13 @@ function cardWindow(id: string): string {
 /** The pictures of these cards that are not made yet, each to be made. */
 export const cardWindowsLeft = (ids: readonly string[] = Object.keys(game.content.cards)): readonly (() => void)[] => ids.filter((id) => !cardWindows.has(id)).map((id) => () => void cardWindow(id));
 
-export function drawing(key: string): Drawn {
+/** `~` and a number after a place's key: how much of her arms is without strength there (skin/arms.ts `lostOf`). */
+export function drawing(whole: string): Drawn {
+  const [key = whole, lost] = whole.split("~");
+  if (lost !== undefined) {
+    const of = asSheIs(Number(lost), () => drawing(key));
+    return size => asSheIs(Number(lost), () => of(size));
+  }
   if (/^bg[./]/.test(key)) return size => svg(size, 1600, 800, coast(key));
   const id = key.slice(key.indexOf("/") + 1);
   if (key.startsWith("card/") && Object.hasOwn(game.content.cards, id)) {
@@ -55,6 +63,8 @@ export function drawing(key: string): Drawn {
       return svg(size, wide, HIGH, slope(n, DEPTH_OF_ACT[n]!, map[2], wide));
     };
   }
+  const fell = /^her\/fell_([123])$/.exec(key);
+  if (fell) return size => svg(size, LIES.w, LIES.h, herLies(DEPTH_OF_ACT[Number(fell[1])]!), "xMidYMid meet");
   // A foe by its id and one of hers by its card, for who knows no figure's name (the wiki's pages; a lost run's, ended.tsx).
   const figure = key.startsWith("enemy/") ? subjectOf(figureOf("foe", id)) : key.startsWith("crew/") ? subjectOf(figureOf("follower", id)) : key.includes("/") ? null : subjectOf(key);
   if (figure) {

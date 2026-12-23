@@ -10,6 +10,7 @@ import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Alive, dims, mote, type Patch } from "./alive.tsx";
 import { useMoves } from "./door.tsx";
 import { sign, worn } from "./low-security.tsx";
 import { TAP, lineH, wrap } from "./phone/rect.tsx";
@@ -58,6 +59,30 @@ const THINGS: Readonly<Record<Offer["what"], { readonly thing: keyof typeof ROOM
   study: { thing: "room/table", lamp: "#ffd890" },
   fence: { thing: null, lamp: "#ffd890" },
 };
+/** Where the mug stands on the table (skin/trophies.ts `room/table`), in shares of its picture's side. */
+const MUG = { x: 0.13, up: 0.52 } as const;
+
+/** What lives in a bay `w` by `h`, over its thing, whose picture's side is `side`: its lamp, each in its own time, the dust under it, and what he drinks still hot. */
+function aliveIn(of: Offer["what"], w: number, h: number, side: number): readonly Patch[] {
+  const seed = of === "rest" ? 41 : 58, { lamp } = THINGS[of], u = w / 640;
+  const patches: Patch[] = [
+    dims("room", { inset: 0, background: "radial-gradient(75% 80% at 50% 12%, #02060cb0, #02060c70)" }, seed, of === "rest", 0.6),
+    dims("lamp", { left: w * 0.24, top: 0, width: w * 0.52, height: h * 0.36, background: "radial-gradient(closest-side at 50% 30%, #0b1c29f0, #0b1c2900)" }, seed, of === "rest", 0.8),
+  ];
+  for (let i = 0; i < 6; i++) patches.push(mote(`mote ${i}`, seed + i, w * (0.3 + 0.07 * i), h * (0.3 + 0.12 * (i % 3)), h * 0.18, Math.max(2, 5 * u), `${lamp}b0`));
+  if (of !== "study") return patches;
+  const mug = { x: (w - side) / 2 + side * MUG.x, y: h * (1 - STANDS) - side * MUG.up };
+  for (let i = 0; i < 3; i++) {
+    const wide = side * 0.05;
+    patches.push({
+      key: `steam ${i}`,
+      style: { left: mug.x - wide / 2, top: mug.y - wide, width: wide, height: wide * 1.5, background: "radial-gradient(closest-side, #e8f6ff90, #e8f6ff00)" },
+      at: (t) => { const at = (t / 3.6 + i / 3) % 1; return { seen: Math.sin(Math.PI * at) * 0.6, x: side * 0.014 * Math.sin(at * 6 + i * 2 + t * 0.4), y: -side * 0.13 * at }; },
+    });
+  }
+  return patches;
+}
+
 /** How much of a bay's width its thing takes, and how far over the tag it stands. */
 const WIDE = 0.86, STANDS = 0.07;
 
@@ -77,11 +102,12 @@ function Bay(props: { readonly offer: Offer; readonly at: Rect; readonly heal: n
   const tip = useTip(w.tip);
   const tag = TAG[form];
   const px = barPx(w.n === null ? w.label : `${w.label} +${w.n}`, at.w, form);
-  const over = at.h - tagH(form);
+  const over = at.h - tagH(form), side = Math.floor(Math.min(at.w * WIDE, over * (1 - 2 * STANDS)));
   return (
     <ActionButton actionKey={offer.k} tip={tip} control={`choose-${offer.what}`} style={{ ...BARE, position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h }}>
-      <span aria-hidden="true" style={{ height: over, flex: "none", boxSizing: "border-box", paddingBottom: over * STANDS, display: "flex", alignItems: "flex-end", justifyContent: "center", overflow: "hidden" }}>
-        <Thing of={offer.what} side={Math.floor(Math.min(at.w * WIDE, over * (1 - 2 * STANDS)))} />
+      <span aria-hidden="true" style={{ height: over, flex: "none", boxSizing: "border-box", paddingBottom: over * STANDS, display: "flex", alignItems: "flex-end", justifyContent: "center", overflow: "hidden", position: "relative" }}>
+        <Thing of={offer.what} side={side} />
+        <Alive patches={aliveIn(offer.what, at.w, over, side)} />
       </span>
       <span style={{ flex: "none", height: tagH(form), boxSizing: "border-box", padding: tag.pad, display: "flex", flexDirection: "column", gap: tag.pad, background: PALETTE.paper, color: PALETTE.ink }}>
         <span style={{ height: lineH(tag.line), display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: tag.line, lineHeight: `${lineH(tag.line)}px`, whiteSpace: "nowrap" }}>{props.line}</span>

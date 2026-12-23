@@ -2,6 +2,7 @@
 // lord's dome beneath one lamp. Nobody thought to ask where its water was. She rides the lip.
 
 import * as T from 'three';
+import { hall } from '../deeps.ts';
 import { box, cord, egg, loft, mesh, plate, rod, type Pt, type XY } from '../materials.ts';
 import { CONE, across, card, flat, footAt, hanger, plain, ropes, round, shine, written } from '../museum.ts';
 import { P } from '../palette.ts';
@@ -12,7 +13,7 @@ const BROWN = 0x7a5c3c, FOAM = 0xd2c6aa;
 
 const set: SpotSet = {
   ground: 'none',
-  skyline: { at: [20, 34], without: ['future:plinth-fields'] },
+  skyline: { far: hall },
   build(k) {
     const { x, y, deck, hero, floor, r } = k, top = y(hero.y), walk = y(floor), clock = { value: 0 }, street = k.back(0);
 

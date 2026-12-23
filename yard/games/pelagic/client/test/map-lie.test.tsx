@@ -1,0 +1,37 @@
+// How the map of an act lies on its slope (map-lie.ts): every run's in its own way, and what a player reads off it holds
+// for all of them.
+
+import { describe, expect, it } from "vitest";
+import { initialRun, makeMap, mapView, seed } from "../../../../packages/core/src/index.ts";
+import type { MapFacts } from "../../../../packages/shell/src/page.ts";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { game } from "../../content/index.ts";
+import { along, chartOf } from "../map-lie.ts";
+
+const mapOf = (n: number, act: 1 | 2 | 3): MapFacts => {
+  const run = { ...initialRun(game, { seed: seed(n), difficulty: "regular" }), act };
+  return mapView(game, { ...run, map: makeMap(game, run, act) }) as MapFacts;
+};
+const maps = [1, 2, 3, 4, 5, 6].flatMap((n) => ([1, 2, 3] as const).map((act) => ({ act, map: mapOf(n, act) })));
+const DESK = { w: 1728, h: 890 };
+
+describe("the map on its slope", () => {
+  it.each([["desk", DESK], ["phone", { w: 828, h: 900 }]] as const)("on a %s: no two stops under one finger, and every current runs down", (laid, box) => {
+    for (const { act, map } of maps) {
+      const c = chartOf(map, act, box, laid), at = map.stops.map((s) => c.at(s.id));
+      for (const [i, p] of at.entries()) for (const q of at.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThanOrEqual(PHONE.tap);
+      for (const [a, b] of map.paths) {
+        const way = c.way(a, b), ys = Array.from({ length: 21 }, (_, i) => along(way, i / 20).y);
+        for (let i = 1; i < ys.length; i++) expect(ys[i]!).toBeGreaterThanOrEqual(ys[i - 1]! - 0.01);
+      }
+    }
+  });
+
+  it("lies the same all through a run, whatever its stops have become, and unlike another run's", () => {
+    const [{ act, map }, other] = [maps[0]!, maps[3]!];
+    const later: MapFacts = { ...map, at: map.stops[0]!.id, stops: map.stops.map((s, i) => (i === 0 ? { ...s, been: "taken" } : i === 1 ? { ...s, been: "passed" } : s)) };
+    const places = (m: MapFacts) => m.stops.map((s) => chartOf(m, act, DESK, "desk").at(s.id));
+    expect(places(later)).toEqual(places(map));
+    expect(places(other.map)).not.toEqual(places(map));
+  });
+});

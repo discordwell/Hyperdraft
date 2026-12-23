@@ -284,7 +284,12 @@ const deckMark = (g: Going) => (): Element | null => g.app.querySelector('[data-
 // ---- what is paid ----------------------------------------------------------------------------------------------------------
 
 /** The bar's number for a value, and the mark beside it. */
-const valueOf = (app: HTMLElement, value: string): HTMLElement | null => app.querySelector(`[data-region="run-bar"] [data-value-of="${value}"]`);
+const valueOf = (app: HTMLElement, value: string): HTMLElement | null => app.querySelector(`:is([data-region="run-bar"],[data-her-plate]) [data-value-of="${value}"]`);
+
+/** The mark of a value: what goes to it and comes from it is a copy of this. The catch's is in the net on the line (line.tsx), an arm's curl on her plate (plate.tsx), and on a phone both are in the bar. */
+const markOf = (app: HTMLElement, value: string): Element | null => app.querySelector(value === VALUE.gold ? '[data-tied] [data-glyph="catch"]' : '[data-her-plate] [data-glyph="health"]') ?? valueOf(app, value)?.previousElementSibling ?? null;
+/** What gives as something comes to a mark, or leaves it: the net it is in, or the mark itself. */
+const touched = (mark: Element): Element => mark.closest("[data-tied]")?.querySelector("[data-net]") ?? mark;
 
 /** What the bar's numbers are now, by the value's name. Never read off the page: the shell counts its text to them (ui/numbers.ts), and may be on its way. */
 let stands: { readonly [value: string]: number } = {};
@@ -302,6 +307,10 @@ function count(): void {
     // What is home stays home, whatever the shell's own count under it says yet (`uncounted`).
     if (Math.round(left) !== 0 || (el.hasAttribute("data-counts") && el.textContent !== now)) el.setAttribute("data-counts", now);
     else el.removeAttribute("data-counts");
+    // Her plate is as full as its number says.
+    const plate = el.closest<HTMLElement>("[data-her-plate]");
+    if (el.hasAttribute("data-counts")) plate?.style.setProperty("--shown", now);
+    else plate?.style.removeProperty("--shown");
   }
 }
 /** The longest the shell takes to count a number, at the slowest speed, in ms. */
@@ -309,7 +318,7 @@ const COUNTED = 700;
 const uncounted = (app: HTMLElement): void => {
   const ours = app.querySelectorAll<HTMLElement>("[data-counts]");
   ours.forEach((el) => el.setAttribute("data-counts", String(stands[el.dataset["valueOf"]!] ?? el.textContent)));
-  if (ours.length > 0) setTimeout(() => under.size === 0 && app.querySelectorAll("[data-counts]").forEach((el) => el.removeAttribute("data-counts")), COUNTED);
+  if (ours.length > 0) setTimeout(() => under.size === 0 && app.querySelectorAll("[data-counts]").forEach((el) => (el.removeAttribute("data-counts"), el.closest<HTMLElement>("[data-her-plate]")?.style.removeProperty("--shown"))), COUNTED);
 };
 
 /** A thing of the shop's picture that a page may take out of it (skin/alive.ts `Own`): where it is, and how large the page draws it. */
@@ -334,7 +343,7 @@ const turned = (a: number, b: number, k: number): number => a + ((((b - a) % 360
  */
 function paid(g: Going, n: number, thing: Box): { readonly at: number; readonly push: Point } {
   const number = valueOf(g.app, VALUE.gold);
-  const glyph = number?.previousElementSibling ?? null;
+  const glyph = markOf(g.app, VALUE.gold);
   const purse = glyph === null ? null : boxOf(g.app, glyph);
   if (number === null || glyph === null || purse === null) return { at: 60, push: { x: 0, y: -8 } };
   const who = cleanerNear(g, thing);
@@ -351,7 +360,7 @@ function paid(g: Going, n: number, thing: Box): { readonly at: number; readonly 
   for (let i = 0; i < fish; i++) {
     let f: Carried | null = null;
     const side = (i % 2 ? 1 : -1) * (18 + 9 * (i % 3));
-    g.parts.push({ at: i * every, ms: 0, end: () => { g.owed[VALUE.gold] = n - Math.round((n * (i + 1)) / fish); if (i === 0) lands(g, glyph, "data-pays"); } });
+    g.parts.push({ at: i * every, ms: 0, end: () => { g.owed[VALUE.gold] = n - Math.round((n * (i + 1)) / fish); if (i === 0) lands(g, touched(glyph), "data-pays"); } });
     g.parts.push({
       at: i * every,
       ms: comes + 35,
@@ -400,11 +409,22 @@ function paid(g: Going, n: number, thing: Box): { readonly at: number; readonly 
 
 // ---- what she gets and what she loses ---------------------------------------------------------------------------------------
 
-/** The health she gets back comes out of her where she lies, as the bar's own hearts, one behind another, and goes into the bar's, which has so much more of it with each. */
+/** The health she gets back comes out of her where she lies, as arms' curls like the one beside her number, one behind another, and goes into that, which has so much more of it with each. */
 function healed(g: Going, at: number, n: number, her: Box): void {
-  const glyph = valueOf(g.app, VALUE.hp)?.previousElementSibling ?? null;
-  const heart = glyph === null ? null : boxOf(g.app, glyph);
+  const glyph = markOf(g.app, VALUE.hp);
+  let heart = glyph === null ? null : boxOf(g.app, glyph);
   if (glyph === null || heart === null) return;
+  // Her plate goes with her to the next page while they are on their way, and they turn after it there.
+  let last = 0;
+  const follow = (): Box => {
+    if (g.t !== last) {
+      const mark = markOf(g.app, VALUE.hp), to = mark === null ? null : boxOf(g.app, mark);
+      const near = 1 - 0.9 ** Math.min(6, Math.max(1, (g.t - last) / 16));
+      if (to !== null) heart = { ...heart!, x: lerp(heart!.x, to.x, near), y: lerp(heart!.y, to.y, near) };
+      last = g.t;
+    }
+    return heart!;
+  };
   const hearts = Math.max(3, Math.min(6, Math.round(n / 5)));
   const [every, rises] = [85, 640];
   const large = Math.min(3.4, (0.07 * g.app.offsetHeight) / heart.h);
@@ -412,7 +432,9 @@ function healed(g: Going, at: number, n: number, her: Box): void {
     let h: Carried | null = null;
     const side = i % 2 ? 1 : -1;
     const from = { x: her.x + side * her.w * (0.1 + 0.09 * i), y: her.y - her.h * 0.1 * (i % 3) };
-    const over = { x: from.x + side * 0.1 * her.w, y: Math.max(heart.y + 0.12 * g.app.offsetHeight, from.y - 0.75 * her.h) };
+    // Up out of her, and no higher than under a bar at the top (a phone's).
+    const up = from.y - 0.75 * her.h;
+    const over = { x: from.x + side * 0.1 * her.w, y: heart.y > from.y ? up : Math.max(heart.y + 0.12 * g.app.offsetHeight, up) };
     const share = Math.round((n * (i + 1)) / hearts) - Math.round((n * i) / hearts);
     g.parts.push({
       at: at + i * every,
@@ -421,19 +443,20 @@ function healed(g: Going, at: number, n: number, her: Box): void {
         if (h === null) {
           const c = glyph.cloneNode(true) as HTMLElement;
           Object.assign(c.style, { width: "100%", height: "100%" });
-          h = hung(g, c, heart, large);
+          h = hung(g, c, heart!, large);
           Object.assign(h.el.style, { color: "var(--game-lit)", filter: "drop-shadow(0 0 5px var(--game-glow))" });
         }
         // It swells out of her and hangs, and is drawn away to the bar.
-        const p = bend(from, over, heart, both(k));
+        const p = bend(from, over, follow(), both(k));
         h.to(p.x + 7 * Math.sin(k * 9 + i) * (1 - k), p.y, k < 0.35 ? lerp(0.3, large, slowed(k / 0.35)) : lerp(large, 1, (k - 0.35) / 0.65), 8 * Math.sin(k * 8 + i) * (1 - k), Math.min(1, k * 6));
       },
       end: () => {
         h?.el.remove();
         g.owed[VALUE.hp] = (g.owed[VALUE.hp] ?? 0) + share;
         if (i === 0) say("heal");
-        lands(g, glyph);
-        rings(g, g.t, heart, 22);
+        const mark = markOf(g.app, VALUE.hp), on = mark === null ? null : boxOf(g.app, mark);
+        if (mark !== null) lands(g, touched(mark));
+        rings(g, g.t, on ?? heart!, 22);
       },
     });
   }
@@ -441,9 +464,9 @@ function healed(g: Going, at: number, n: number, her: Box): void {
 
 /** When what a choice costs her in health is felt. */
 const FELT = 130;
-/** It hurts: the picture gives, she is lit red where she is, what it took stands over her a moment, and the bar's heart has it less. Returns when it is over. */
+/** It hurts: the picture gives, she is lit red where she is, what it took stands over her a moment, and her number has it less. Returns when it is over. */
 function hurt(g: Going, n: number, her: Box): number {
-  const glyph = valueOf(g.app, VALUE.hp)?.previousElementSibling ?? null;
+  const glyph = markOf(g.app, VALUE.hp);
   const hard = Math.min(1, 0.5 + n / 16);
   const size = 1.5 * Math.max(her.w, her.h);
   let red: Carried | null = null;
@@ -452,7 +475,7 @@ function hurt(g: Going, n: number, her: Box): number {
     { at: FELT, ms: 0, end: () => {
       say(n >= 8 ? "maren.heavy" : "maren.light");
       g.owed[VALUE.hp] = (g.owed[VALUE.hp] ?? 0) - n;
-      if (glyph !== null) lands(g, glyph, "data-pays");
+      if (glyph !== null) lands(g, touched(glyph), "data-pays");
       const met = g.app.querySelector('[data-region="met"]');
       if (met !== null) lands(g, met, "data-gives");
       bubbles(g, g.t, { x: her.x, y: her.y }, 9, her.w * 0.4, n);
@@ -698,7 +721,7 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
  */
 function caught(g: Going, n: number, from: Point, at: number): void {
   const number = valueOf(g.app, VALUE.gold);
-  const glyph = number?.previousElementSibling ?? null;
+  const glyph = markOf(g.app, VALUE.gold);
   const purse = glyph === null ? null : boxOf(g.app, glyph);
   if (number === null || glyph === null || purse === null) return;
   const fish = Math.max(3, Math.min(11, Math.round(n / 4)));
@@ -739,7 +762,7 @@ function caught(g: Going, n: number, from: Point, at: number): void {
         f?.el.remove();
         g.owed[VALUE.gold] = Math.round((n * (i + 1)) / fish) - n;
         if (i === 0) say("catch.in");
-        lands(g, glyph, i === fish - 1 ? "data-lands" : "data-pays");
+        lands(g, touched(glyph), i === fish - 1 ? "data-lands" : "data-pays");
       },
     });
   }

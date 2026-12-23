@@ -155,14 +155,10 @@ describe("the Boss", () => {
 
 // LN304, LN308, LN310, LN313: CowTrain is the railway and CowTrans the authority over the roads and rails, named in play
 // and not only on the title. Regression (T7 r1 verifier finding 2): no line of the bible named either, so a run showed
-// them only as two small marks on the title.
+// them only as two small marks on the title. CowTrans is the first fight's word, and CowTrain the Tally Office's.
 describe("CowTrain and CowTrans", () => {
-  /** What a run of Act 1 is told: each dealt fight's opening line, and the shop's line. */
-  const act1 = [
-    ...Object.values(FIGHTS).filter((f) => f.act === 1).map((f) => story.scenes.find((s) => s.key === f.scene)?.opening?.text ?? ""),
-    story.strings?.find((s) => s.path === "shop/act-1")?.text ?? "",
-  ];
-  it("are each said in Act 1, in a fight's opening line or at the shop", () => {
+  const act1 = story.scenes.filter((s) => s.act === 1).flatMap((s) => linesOf(s).map((l) => l.text));
+  it("are each said in Act 1", () => {
     expect(act1.some((t) => /\bCowTrain\b/.test(t))).toBe(true);
     expect(act1.some((t) => /\bCowTrans\b/.test(t))).toBe(true);
   });

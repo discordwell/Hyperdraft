@@ -27,7 +27,9 @@ import { at as placed } from "../../../../packages/shell/src/ui/place.ts";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_SPARE, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { Trouble } from "../../mechanics/types.ts";
+import { ART } from "../shape.tsx";
 import { INK } from "../skin.tsx";
+import { Filled, aspectDrawn } from "../staged.tsx";
 import { useTaught } from "../taught.tsx";
 import { Line, Pencil, Ring, Track, mix, n1 } from "./draw.tsx";
 import { landInks } from "./skin.ts";
@@ -50,8 +52,8 @@ export type SheetProps = {
   readonly w: number;
   readonly h: number;
   readonly phone: boolean;
-  /** Who waits at the end of the line: the picture's key and the name. */
-  readonly boss: { readonly art: string; readonly name: string };
+  /** Who waits at the end of the line: the picture's key and the name. `hauls`: her back carriage is behind his engine, and Buck in it. */
+  readonly boss: { readonly art: string; readonly name: string; readonly hauls: boolean };
   readonly foesOf: (id: string) => Trouble | null;
   /** `marked`: it is on the way she plans. `leaves`: how many stops of that way going there would close. `taught`: she has marked a stop before. */
   readonly said: (id: string, state: StopState, plan: { readonly marked: boolean; readonly leaves: number; readonly taught: boolean }) => StopSaid;
@@ -65,6 +67,9 @@ export type SheetProps = {
 
 /** How wide whoever waits is drawn in his room, and how tall for his width, by act: each is painted to his own measure. */
 const FIT: Readonly<Record<number, { readonly wide: number; readonly tall: number }>> = { 1: { wide: 1, tall: 0.585 }, 2: { wide: 0.94, tall: 0.77 }, 3: { wide: 1.02, tall: 0.576 } };
+
+/** What the Hangman hauls off, of his own train's width: how long her carriage is, how tall Buck stands on it, and how high its wheels are over his picture's foot. */
+const HAUL = { car: 0.27, ox: 0.17, up: 0.042 } as const;
 
 const CSS = `
 .lt-lamp { animation: lt-lamp 1.8s ease-in-out infinite; }
@@ -302,6 +307,9 @@ const Waiting = memo(function Waiting(props: { readonly laid: Laid; readonly act
   const fit = FIT[props.act] ?? FIT[1]!;
   const w = laid.bossW * fit.wide * (0.82 + 0.18 * Math.min(1, props.taken / 10));
   const h = w * fit.tall;
+  // With her carriage behind him the two of them stand in his room.
+  const own = props.boss.hauls ? w / (1 + HAUL.car) : w;
+  const foot = p.y + 6 * u;
   const plate = plateOf(laid, props.boss.name);
   const title = titleOf(laid);
   const edge = laid.rim + 4;
@@ -317,9 +325,10 @@ const Waiting = memo(function Waiting(props: { readonly laid: Laid; readonly act
         <ellipse cx={n1(p.x)} cy={n1(p.y + 4 * u)} rx={n1(w * 0.52)} ry={n1(12 * u)} fill={props.mark} opacity={0.6} />
       </svg>
       {/* Every foe is painted looking left, the way her train runs; here he looks back along the line at her. */}
-      <span style={{ position: "absolute", left: p.x - w / 2, top: p.y + 6 * u - w * 0.85, width: w, height: w * 0.85, transform: "scaleX(-1)" }}>
-        <Art artKey={props.boss.art} w={w} h={w * 0.85} fit="contain" alt="" style={{ objectPosition: "50% 100%" }} />
+      <span style={{ position: "absolute", left: p.x + w / 2 - own, top: foot - own * 0.85, width: own, height: own * 0.85, transform: "scaleX(-1)" }}>
+        <Art artKey={props.boss.art} w={own} h={own * 0.85} fit="contain" alt="" style={{ objectPosition: "50% 100%" }} />
       </span>
+      {props.boss.hauls && <Hauled left={p.x - w / 2} foot={foot - HAUL.up * own} own={own} />}
       {props.marked && (
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={LAYER}>
           <g transform={`translate(${n1(p.x)} ${n1(p.y - h * 0.44 + 29 * u)})`}>
@@ -337,6 +346,29 @@ const Waiting = memo(function Waiting(props: { readonly laid: Laid; readonly act
     </div>
   );
 });
+
+/**
+ * Her back carriage behind the Hangman's engine with Buck in it, on the chart from the scene that takes it until he is
+ * beaten. Regression (a player's look, 2026-12-23): he lifted it off her train in one picture, and no page after it
+ * showed that it was gone, or that he had it.
+ */
+function Hauled(props: { readonly left: number; readonly foot: number; readonly own: number }) {
+  const { left, foot, own } = props;
+  const long = HAUL.car * own;
+  const tall = long / aspectDrawn(ART.empty);
+  const ox = HAUL.ox * own;
+  const wide = ox * aspectDrawn("ox");
+  return (
+    <span data-hauled="">
+      <span data-stood="ox" style={{ position: "absolute", left: left + (long - wide) / 2, top: foot - tall * 0.9 - ox, width: wide, height: ox, transform: "scaleX(-1)" }}>
+        <Filled art="ox" />
+      </span>
+      <span data-stood={ART.empty} style={{ position: "absolute", left, top: foot - tall, width: long, height: tall }}>
+        <Filled art={ART.empty} />
+      </span>
+    </span>
+  );
+}
 
 // ---- a stop's press ----------------------------------------------------------------------------------------------
 

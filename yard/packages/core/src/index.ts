@@ -61,7 +61,7 @@ export * from "./engine/energy.ts";
 export * from "./engine/later.ts";
 export * from "./engine/public-sample.ts";
 export * from "./engine/staging.ts";
-export { callWave, toldWave, waveSlots } from "./engine/waves.ts";
+export { callWave, onInAt, toldWave, waveSlots } from "./engine/waves.ts";
 export { forecastTurn, payloadForecast } from "./engine/forecast.ts";
 export type { FoeThen, ForecastOpts, PlanUnknown, TurnForecast } from "./engine/forecast.ts";
 export { UNHURT, realHp } from "./engine/unhurt.ts";

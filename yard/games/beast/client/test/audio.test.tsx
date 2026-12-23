@@ -37,11 +37,13 @@ describe("the client's sound", () => {
   });
 
   it("hears the later acts' bosses come in as bosses", () => {
-    for (const def of [BOSSES_LATER.enemies.director, BOSSES_LATER.enemies.scp3125]) expect(audio.event!(arrived(def)), def).toBe("thing.arrive.boss");
+    expect(audio.event!(arrived(BOSSES_LATER.enemies.director))).toBe("thing.arrive.boss");
+    // It does not come in: he goes into its room, which is what its arrival is heard as, and a boss's sound is on the beat it unfolds on (beats.tsx; beats.test.tsx).
+    expect(audio.event!(arrived(BOSSES_LATER.enemies.scp3125))).toBe("room.takes");
   });
 
   it("lays the bosses' bed under Act 1's and Act 2's boss fights and the gate's under the last, read off the client's own frames", () => {
-    const at = (caseId: string) => fightsOf(caseId).map((o) => ({ ...bedAt(o), bed: bedFor("fight", bedAt(o)) }));
+    const at = (caseId: string) => fightsOf(caseId).map((o) => { const { act, boss } = bedAt(o); return { act, boss, bed: bedFor("fight", bedAt(o)) }; });
     const counting = at(game.content.acts[0].boss.fallback);
     const director = at(BOSSES_LATER.cases.director);
     const gate = at(BOSSES_LATER.cases.gate);
@@ -59,6 +61,13 @@ describe("the client's sound", () => {
 describe("the beds the Beast asks the browser for", () => {
   const BUILT = Object.fromEntries(BEDS.flatMap((b) => [`../audio/built/${b.file}.webm`, `../audio/built/${b.file}.m4a`].map((p) => [p, `/assets/${p.slice(p.lastIndexOf("/") + 1)}`])));
   const heard = { ...client, audio: audioOf(bedsOf(BUILT)) };
+  const DEEP = BEDS.find((b) => b.id === "deep-cells")!.file;
+
+  // A machine that built a bed before its recipe changed has the old file still: it plays the new one or none.
+  it("are those built as they are made now, and never an older build's file", () => {
+    expect(bedsOf({ "../audio/built/deep-cells.webm": "/assets/old.webm" })).toEqual({});
+    expect(Object.keys(bedsOf(BUILT)).sort()).toEqual(BEDS.map((b) => b.id).sort());
+  });
 
   const flush = async () => {
     for (let i = 0; i < 20; i++) await Promise.resolve();
@@ -78,7 +87,7 @@ describe("the beds the Beast asks the browser for", () => {
   function intoRun(p: ReturnType<typeof title>) {
     p.store.newRun("regular", { seed: 1 });
     p.store.settleNow();
-    for (let i = 0; i < 12 && !p.asked().includes("deep-cells"); i++) {
+    for (let i = 0; i < 12 && !p.asked().includes(DEEP); i++) {
       p.store.send({ kind: "continue" });
       p.store.settleNow();
     }
@@ -94,8 +103,8 @@ describe("the beds the Beast asks the browser for", () => {
     expect(p.world.bedsHeard()).toEqual(["/assets/cell.webm"]);
     intoRun(p);
     await flush();
-    expect(p.asked()).toEqual(["cell", "deep-cells"]);
-    expect(p.world.bedsHeard()).toEqual(["/assets/deep-cells.webm"]);
+    expect(p.asked()).toEqual(["cell", DEEP]);
+    expect(p.world.bedsHeard()).toEqual([`/assets/${DEEP}.webm`]);
   });
 
   it("plays the same element again when a bed comes back, and asks for no file twice", async () => {
@@ -105,7 +114,7 @@ describe("the beds the Beast asks the browser for", () => {
     p.store.toTitle();
     p.store.settleNow();
     await flush();
-    expect(p.asked()).toEqual(["cell", "deep-cells"]);
+    expect(p.asked()).toEqual(["cell", DEEP]);
     expect(p.world.bedsHeard()).toEqual(["/assets/cell.webm"]);
   });
 });

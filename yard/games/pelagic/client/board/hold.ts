@@ -64,7 +64,7 @@ const onAct = (s: Scene, p: Pt, f: Fish): boolean => f.act !== null && p.y > s.m
 /** Why a fish may not be put where it is held: it joined this turn, it is gone before the strike it would guard, there is nothing left to eat, or its Act or its Rise cannot be done (each says why itself). A dark strike may be guarded like any other. */
 export type Refusal = "new" | "last" | "empty" | Does;
 
-/** Whether `p` is over a place the fish may not go, and why: it shakes its head there, and let go there it is told (live.ts). */
+/** Whether `p` is over a place the fish may not go, and why: the current carries it back there, and let go there it is told (live.ts). */
 export function refusedAt(s: Scene, p: Pt, f: Fish, finger: Pt = p): Refusal | null {
   const { m } = s;
   if (onHand(s, finger, f)) return f.rise!.can ? null : "rise";

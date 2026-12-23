@@ -20,7 +20,7 @@
 // (title.tsx `PLACE_PX`), so the rect is as tall as puts that row on the layout's rail; the app clips what falls under
 // the box. Pure: no React, no DOM.
 
-import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
+import type { CardMark, DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import type { LeverPlace } from "../layout.tsx";
 import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, LEVER, NEAR, RIDER, crateRect, isRider, leverPress, leverRows, spread, withComing } from "../layout.tsx";
@@ -645,6 +645,22 @@ export function nameNeed(name: string, lines: number, px = TAB_NAME_PX): number 
   let per = longest;
   while (wrap(name, px, textW(per, px, "caps") + 0.01, "caps").lines > lines) per++;
   return Math.ceil(textW(per, px, "caps") + 2 * TAB_BORDER + 2 * TAB_PAD + TAB_COST + TAB_GAP);
+}
+
+/** What a card gives, on its tab under its name: the marks' size, and the gap between two. */
+export const TAB_MARK = { px: 12, icon: 12, gap: 5, h: 15 } as const;
+const markW = (row: readonly CardMark[]): number => row.reduce((w, m) => w + (m.glyph === undefined ? 0 : TAB_MARK.icon) + (m.text === undefined || m.text === "" ? 0 : 2 + textW(m.text.length, TAB_MARK.px, "caps")), (row.length - 1) * TAB_MARK.gap);
+
+/**
+ * The marks of what a card gives (`CardFace.marks`) that stand whole on its tab under its name: played and coupled, else
+ * played alone, else none. Regression (a player's run on a phone, 2026-12-23): the hand was names and costs, and what a
+ * card did took a press on each.
+ */
+export function tabMarks(marks: readonly (readonly CardMark[])[], name: string, slot: Pick<Rect, "w" | "h">, px: number): readonly CardMark[] {
+  const w = slot.w - 2 * TAB_BORDER - 2 * TAB_PAD - TAB_COST - TAB_GAP;
+  if (slot.h - 2 * TAB_BORDER - wrap(name, px, w, "caps").lines * lineH(px) < TAB_MARK.h) return [];
+  const [first = []] = marks;
+  return [marks.flat(), first].find((row) => markW(row) <= w) ?? [];
 }
 
 /** The hand's tabs: where each card's tab stands in the tabs' row (relative to it), and how they were fitted. */
