@@ -432,6 +432,10 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     steel(s, 0, s.vary(520, 0.05), 0.32);
     thump(s, 0, 120, 0.06, 0.4);
   }),
+  // One rod of them home in its place: a short clink, heard a tone higher for each (client/door.tsx `CageBars`).
+  "bars.rod": fx(150, -11, (s) => {
+    steel(s, 0, s.vary(460, 0.02), 0.09);
+  }),
   // A bar down: drawn up out of its slot, metal on metal, and set aside.
   "bars.down": fx(360, -6, (s) => {
     scrape(s, 0, 0.2, 900, 2400, 0.7);

@@ -5,6 +5,7 @@ import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
 import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
 import { figureOf, makeCast, makeFallen } from "./cast.ts";
+import { frontNow } from "./front.ts";
 import { PORTER, ROOM_DOOR_ART, SIDE_DOOR } from "./names.ts";
 import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
 import { ROOM, type Body, type Room } from "./places.ts";
@@ -76,7 +77,7 @@ export function inFight(key: string) {
 }
 
 export const Broadcast = makeTitle(show);
-const Stage = makeStage({ ...show, makeCast: inFight });
+const Stage = makeStage({ ...show, makeCast: inFight, front: { on: frontNow, not: "hero" } });
 
 /** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights down while the door that wins the fight has just slammed, further down on a boss (../last-door.ts). */
 export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low" };

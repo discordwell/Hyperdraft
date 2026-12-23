@@ -1750,7 +1750,7 @@ export const look: Look = {
     const plate = ACT_PLATE[act];
     return plate === undefined || FINALS[plate.replaceAll("/", ".")] === undefined ? ART.hall : plate;
   },
-  cage: (size, bent = { bow: 0, gate: 1 }) => steel.openCage(size, bent, CAGE_BODY),
+  cage: (size, bent = { bow: 0, gate: 1 }, bars) => steel.openCage(size, bent, CAGE_BODY, bars),
   hisKey,
   ownCell,
   gate: steel.gate,

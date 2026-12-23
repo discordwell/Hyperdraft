@@ -187,6 +187,12 @@ describe("beast's cue table on the cage", () => {
     expect(all(laid, "card").map((x) => [x.b.from, x.b.to])).toEqual([[ZONE.hand, ZONE.played]]);
   });
 
+  it("tells the bars of a card that puts them up as his gate comes down, not after it has gone (a real Put Up Bars)", () => {
+    const { laid } = coldOpen().act("Put Up Bars");
+    const [act] = all(laid, "pose");
+    expect(cageCue(laid, "barsUp").at - act!.c.at).toBe(ACT_LEAD);
+  });
+
   it("pops the Loud number's Fright on every thing in one cue, after the scare's blow, the near ones first (a real Surprise!)", () => {
     const f = coldOpen();
     const target = f.weakest;
