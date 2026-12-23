@@ -8,7 +8,7 @@
 
 import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
 import { figureOf } from "../../skin/roster.ts";
-import { readComes, refOf } from "../beats.tsx";
+import { OUT_OF, readComes, refOf } from "../beats.tsx";
 import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import { FIGHTS } from "../../content/keys.ts";
@@ -106,6 +106,8 @@ export class Actor implements Moving {
   doze = 0;
   roll = 0;
   fresh = 0;
+  /** It has joined and swims home, behind Maren where she is in its way. */
+  away = false;
   fade = 1;
   up = 0;
   swell = 0;
@@ -316,7 +318,7 @@ export class Scene {
   private seeds = 0;
   private key = "";
   /** Where a card was let go, so the fish it brings swims from there. */
-  enterFrom: Pt | null = null;
+  enterFrom: (Pt & { readonly uid?: number }) | null = null;
   /** A source sets out for its place over the cup, which is the page's to show (live.ts `lays`). */
   lays: (to: string, secs: number) => void = () => {};
   /** The cards in her arms go into her ink (`uid:colours`, by +), which is the page's to show too (live.ts `wrings`). */
@@ -345,6 +347,12 @@ export class Scene {
     const f = ofFish(id);
     const fish = f === null ? undefined : this.fish(f);
     return fish !== undefined && fish.fresh && (this.hand?.id === fish.id || fish.order.kind !== "g");
+  }
+
+  /** Where the card of a newcomer was let go: one that comes back out of a pile was not in her hand. */
+  private letGo(card: number | null): Pt | null {
+    const from = this.enterFrom;
+    return card === null || from === null || (from.uid !== undefined && from.uid !== card) ? null : from;
   }
 
   /** Takes a new board: who has come swims in, who has gone is let go of; a new turn is a clean one. `first`: a fresh stage. */
@@ -523,7 +531,7 @@ export class Scene {
     for (const f of b.fish) for (const g of f.riders) {
       if (g.pale || this.actors.has(g.fig)) continue;
       const host = this.actors.get(f.fig) ?? berth(six.get(f.id), m);
-      const from = g.view.card === null ? null : this.enterFrom;
+      const from = this.letGo(g.view.card);
       const a = add(g.fig, g.art, "hers", fishSize(g), host, from ?? { x: 120, y: m.H + 90 });
       if (fresh) a.grip = 1;
       if (from === null) wait(a);
@@ -532,13 +540,14 @@ export class Scene {
     b.fish.forEach((f) => {
       const spot = berth(six.get(f.id), m);
       const isNew = !this.actors.has(f.fig);
-      const from = f.view.card === null ? null : this.enterFrom;
+      const from = this.letGo(f.view.card);
       const a = add(f.fig, f.art, "hers", fishSize(f), spot, from ?? { x: 120, y: m.H + 90 });
       if (isNew) {
-        a.fresh = f.fresh ? 1 : 0;
         // The card's own fish swims from where it was let go; whoever comes of it waits till it is told.
         if (from === null) wait(a);
         else this.enterFrom = null;
+        a.away = !fresh;
+        a.fresh = fresh && f.fresh ? 1 : 0;
       }
     });
     b.kin.forEach((k) => {
@@ -652,6 +661,7 @@ export class Scene {
         a.v = {};
         Object.assign(a, { x: g.x, y: g.y, rot: g.rot, s: g.s, f: g.f, up: g.up, coil: g.coil, strike: g.strike, hit: g.hit, leave: g.leave, tense: g.tense, reach: g.reach, dead: g.dead, wan: this.fear(a), sleep: g.sleep, lie: g.lie, doze: g.doze, roll: g.dead > 0 && a.side === "hers" && a.id !== FIG.hero ? 1 : 0, fade: a.gone || a.out ? 0 : g.fade, swell: 0, shake: 0, beside: g.beside ? 1 : 0, glass: this.clear(a), haunt: a.skin ? 1 : 0, far: 0, shape: 0 });
         if (a.count !== null) a.count = { v: {}, ...(a.id === this.board.hunter?.fig ? this.counts() : this.waved(a.id)) };
+        a.away = false;
         a.fresh = this.bubbled(a.id) && !a.gone ? 1 : 0;
       }
       this.flow(2);
@@ -1000,11 +1010,11 @@ export class Scene {
       }
       case "stir":
         a.swell = 0.12;
-        this.ring(a.x, a.y, a.w * 0.4);
+        if (!a.away) this.ring(a.x, a.y, a.w * 0.4);
         return;
       case "swell":
         a.swell = 0.26;
-        this.ring(a.x, a.y, a.w * 0.44);
+        if (!a.away) this.ring(a.x, a.y, a.w * 0.44);
         // While the turn plays its plate already says what it comes to.
         if (n > 0) this.tally(a.id, { x: a.x + 20, y: a.y - a.h * 0.5 - 14 }, "grow", n, this.board.playing ? "silent" : "counts");
         return;
@@ -2010,10 +2020,22 @@ export class Scene {
         this.fizz(a.x, a.y, 16);
         return;
       }
-      const p = kin ? (seen ? (this.fars.get(`${next.turn}/${next.i}`) ?? next) : { x: m.W + 150, y: a.goal.y - 20 }) : from === undefined || from.id === FIG.hero ? { x: m.maren.x + 90, y: m.maren.y + 40 } : from;
+      const p = kin ? (seen ? (this.fars.get(`${next.turn}/${next.i}`) ?? next) : { x: m.W + 150, y: a.goal.y - 20 }) : by.from === OUT_OF.bed ? { x: a.goal.x, y: m.food.y } : by.from === OUT_OF.card && this.enterFrom !== null ? this.enterFrom : from === undefined || from.id === FIG.hero ? { x: m.maren.x + 90, y: m.maren.y + 40 } : from;
       if (kin && bites(a)) a.far = 1;
-      Object.assign(a, { x: p.x, y: p.y, s: kin ? 1 : 0.4, fade: kin ? 1 : 0.2, tween: null });
+      Object.assign(a, { x: p.x, y: p.y, s: kin ? 1 : 0.4, fade: kin ? 1 : 0.2, tween: null, away: !kin });
       a.v = kin ? {} : { x: 260, y: -300 };
+      // Up from the bed, where it lay.
+      if (by.from === OUT_OF.bed) {
+        Object.assign(a, { s: 0.7, v: { x: 0, y: -700 } });
+        this.ring(p.x, p.y, 70);
+        this.fizz(p.x, p.y, 22);
+      }
+      // Several out of one card burst out of it to all sides.
+      if (by.from === OUT_OF.card && this.enterFrom !== null) {
+        if (secs < 0.2) this.ring(p.x, p.y, 62);
+        const n = [...this.actors.values()].filter((q) => q.id !== a!.id && q.side === "hers" && !q.gone && Math.hypot(q.x - p.x, q.y - p.y) < 160).length;
+        a.v = { x: (n % 2 === 0 ? -1 : 1) * (320 + 90 * n), y: -420 + 130 * (n % 3) };
+      }
       // A ghost is what the ink has drawn together into, where that is.
       if (this.clouds.some((c) => c.into?.who === id)) Object.assign(a, { x: a.goal.x, y: a.goal.y, s: 0.5, fade: 0.4, v: {} });
       if (from !== undefined && from.id !== FIG.hero) from.swell = -0.12;
@@ -2021,6 +2043,12 @@ export class Scene {
     if (kin && !this.calm) this.glide(a, { x: a.goal.x, y: a.goal.y }, Math.max(0.3, secs * 1.6), (t) => 1 - (1 - t) ** 2);
     else a.swell = 0.2;
     this.fizz(a.x, a.y, kin ? 4 : 9);
+  }
+
+  /** How far one that swims home is out of sight behind her: what is written and drawn over all is not seen of it there. */
+  behind(a: Actor): number {
+    const her = a.away ? this.actor(FIG.hero) : undefined;
+    return her === undefined ? 0 : clamp((her.w * 0.5 - Math.abs(a.x - her.x)) / (her.w * 0.14));
   }
 
   /** A guest whose host is gone swims on: it throws itself up out of the way, and goes to a place of its own, or to another's back. */
@@ -2802,7 +2830,17 @@ export class Scene {
       follow(a, "glass", this.clear(a), 7, dt);
       follow(a, "haunt", a.skin && a.tween === null ? 1 : 0, 6, dt);
       follow(a, "far", 0, 5, dt);
-      const fresh = this.bubbled(a.id) && !a.gone;
+      // Home, its bubble closes round it.
+      const met = !a.gone && a.tween === null && a.on === null && this.hand?.id !== ofFish(a.id);
+      if (a.away && !a.out && (!met || Math.hypot(a.x - a.goal.x, a.y - a.goal.y) < 70)) {
+        a.away = false;
+        if (met) {
+          a.swell = 0.16;
+          this.ring(a.x, a.y, a.w * 0.5);
+          this.fizz(a.x, a.y, 7);
+        }
+      }
+      const fresh = this.bubbled(a.id) && !a.gone && !a.away;
       if (!fresh && a.fresh > 0.9) this.fizz(a.x, a.y, 14);
       follow(a, "fresh", fresh ? 1 : 0, 14, dt);
       if (a.count !== null) {

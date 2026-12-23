@@ -176,6 +176,12 @@ const sounding = (level: MotionLevel | undefined, how: Works, n: number, lands: 
   const sound = level === "off" && !lands ? null : heardOf(how, n, lands);
   return sound === null ? [] : [{ beat: "sound", ...sound }];
 };
+/**
+ * A card that is seen where it goes as something else, a follower in the water or a token on its way to her sources: it goes
+ * to a place the page has not, so nothing is drawn. Regression (the film of 2026-12-23): the shell flew a card of it to the
+ * spent pile besides.
+ */
+const stays = (uid: number): Beat => ({ beat: "card", uid, from: ZONE.hand, to: ZONE.floor });
 /** What a card of hers did is there, and takes `n` of `who`. */
 const meets = (level: MotionLevel | undefined, who: FigureId, how: Works, n: number): Beat => own(level, "meets", who, { to: doing(how, []), n }, level === "off" ? 1 : feltMs(n));
 /** One of hers draws back and sets out. */
@@ -184,6 +190,8 @@ const own = (level: MotionLevel | undefined, move: Move, who: FigureId, more: { 
 
 const whoOf = (u: UnitRef): FigureId => (u.unit === "player" ? FIG.hero : FIG.foe(u.uid as number));
 
+/** Where a newcomer comes from that no figure brings: out of the card let go, or up from the bed where it lay (`back`). */
+export const OUT_OF = { card: "card", bed: "bed" } as const;
 /**
  * What a beat says beside whom it is about: a newcomer's kind (a follower's card or a foe's id; the scene finds its
  * figure, for the figures come behind the title and this file does not) and who brought it.
@@ -630,9 +638,10 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         const a = to === null ? null : zoneOf(e.from, e.card, at);
         const z = to === null ? null : zoneOf(to, e.card, at);
         // A source goes to its place as the token it will be (pool.tsx), and is laid as it is there: a card would lie over the cup it fills.
-        if (a !== null && z === ZONE.sources) return lv === "off" ? [] : [own(lv, "lays", FIG.hero, { to: `${e.card as number}|${a}|${cardOf(game, cardIdOf(e.card, at) as never)!.colours.join()}` })];
+        if (a !== null && z === ZONE.sources) return lv === "off" ? [stays(e.card as number)] : [stays(e.card as number), own(lv, "lays", FIG.hero, { to: `${e.card as number}|${a}|${cardOf(game, cardIdOf(e.card, at) as never)!.colours.join()}` })];
         // A follower stands in the water from where its card was let go (hand.tsx `useEnterFrom`): no card goes there beside it.
-        return a === null || z === null || a === z || (a === ZONE.hand && z === ZONE.floor) ? [] : [{ beat: "card", uid: e.card as number, from: a, to: z }];
+        if (a === ZONE.hand && z === ZONE.floor) return [stays(e.card as number)];
+        return a === null || z === null || a === z ? [] : [{ beat: "card", uid: e.card as number, from: a, to: z }];
       }
       case "mech":
         return e.by === FALL ? fallBeats(e, i, by) : [];
@@ -646,6 +655,13 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     const uid = (kids[i] as Extract<GameEvent, { readonly e: "cardMoved" }>).card as number;
     return `${uid}:${kids.flatMap((x, j) => (isEv(x, FALL_EV.cloud) && chain[j]!.cause?.id === uid ? [ownOf(mechOf(x)!).colour ?? ""] : [])).join()}`;
   };
+
+  /** One that joins again: it sank just now, or its card has come out of a pile. */
+  const back = (i: number, key: string | undefined): boolean => kids.slice(0, i).some((x) => {
+    if (isBlock(x)) return false;
+    if (isEv(x, FALL_EV.sink)) return key !== undefined && ownOf(mechOf(x)!).was?.key === key;
+    return x.e === "cardMoved" && (x.from === "discard" || x.from === "exhausted") && x.to !== "hand" && key !== undefined && cardIdOf(x.card, at) === key;
+  });
 
   const fallBeats = (e: Mech, i: number, by: FigureId): readonly Beat[] => {
     const id = e.about?.block;
@@ -675,7 +691,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         if (fish !== null && kids.slice(0, i).some((x) => isEv(x, FALL_EV.grown) && mechOf(x)!.about?.block === id)) return [];
         // Those her light lets go come out of her mouth, close on one another.
         if (fish !== null && kids.slice(0, i).some((x) => isEv(x, FALL_EV.lightOut))) return [own(lv, "join", fish, { to: comes(was === undefined ? "" : was.key, FIG.foe(hunterOf(at) ?? 0)) }, 0.6)];
-        return fish === null ? [] : [own(lv, "join", fish, { to: comes(was === undefined ? "" : was.key, isEv(kids[i - 1], FALL_EV.frees) || isEv(kids[i - 1], FALL_EV.letsGo) ? FIG.foe(hunterOf(at) ?? 0) : by) })];
+        return fish === null ? [] : [own(lv, "join", fish, { to: comes(was === undefined ? "" : was.key, isEv(kids[i - 1], FALL_EV.frees) || isEv(kids[i - 1], FALL_EV.letsGo) ? FIG.foe(hunterOf(at) ?? 0) : back(i, was?.key) ? OUT_OF.bed : play && by === FIG.hero && chain[i]!.cause?.by === "card" ? OUT_OF.card : by) }, isEv(kids[i + 1], FALL_EV.join) ? 0.4 : 1)];
       case FALL_EV.room:
         return fish === null ? [] : [own(lv, "room", fish)];
       // What dies sinks, and is food: its body first where nothing else says it died.
@@ -878,6 +894,12 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
   // What others make of a card goes on beside what the card itself does.
   const does = left < 0 || throws.length > 0 || atHand ? -1 : kids.findIndex((_, i) => i > left && !isMove(i) && chain[i]!.cause?.by === "card" && beatsAt(i).length > 0);
   if (does > 0 && from(left + 1, does).every(light)) for (const j of from(left + 1, does)) beside.add(j);
+  // Followers a trick brings burst out of it as it is let go, as one's own card is the follower: no card flies on beside them.
+  if (does > 0 && isEv(kids[does], FALL_EV.join) && beatsAt(does).some((x) => x.beat === "own" && readComes(x.to).from === OUT_OF.card) && beatsAt(left).some((x) => x.beat === "card" && x.to !== ZONE.floor)) {
+    put(left, stays((kids[left] as Extract<GameEvent, { readonly e: "cardMoved" }>).card as number), ...beatsAt(does));
+    told.add(left);
+    told.add(does);
+  }
   for (const i of dropped) if (!beside.has(i)) dropsIn(i, MS.falls.on);
 
   // The rest, each where it was told; past the first links of a chain, only counted, a moment for each.

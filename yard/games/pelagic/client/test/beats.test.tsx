@@ -220,7 +220,8 @@ describe("a turn's end", () => {
     }
     for (const st of walks) {
       const joins = eventsOf(st).flatMap((e) => (e.e === "mech" && e.ev === "join" ? [FIG.follower(e.about!.block!)] : []));
-      expect(own(st).filter((x) => x.b.move === "join").map((x) => x.b.who), st.key).toEqual(joins);
+      // One that has grown up is there already, and is seen to grow.
+      expect(own(st).filter((x) => x.b.move === "join" || x.b.move === "grown").map((x) => x.b.who), st.key).toEqual(joins);
     }
     expect(gone).toBeGreaterThan(5);
     expect(eaten).toBeGreaterThan(5);
@@ -240,7 +241,7 @@ describe("a card played", () => {
       expect(moves[0], `${st.key} leaves the hand`).toMatchObject({ at: st.laid[0]!.at, from: "hand" });
       // A follower whose card is spent (a young one) stands there and its card flies; a trick that wins the fight goes nowhere more.
       const to = moves.at(-1)!.to;
-      const flights = beats(st.laid).flatMap(({ i, b }) => (b.beat === "card" && b.uid === uid ? [{ at: st.laid[i]!.at, from: b.from }] : b.beat === "own" && b.move === "lays" && b.to?.startsWith(`${uid}|`) === true ? [{ at: st.laid[i]!.at, from: b.to.split("|")[1] }] : []));
+      const flights = beats(st.laid).flatMap(({ i, b }) => (b.beat === "card" && b.uid === uid && b.to !== ZONE.floor ? [{ at: st.laid[i]!.at, from: b.from }] : b.beat === "own" && b.move === "lays" && b.to?.startsWith(`${uid}|`) === true ? [{ at: st.laid[i]!.at, from: b.to.split("|")[1] }] : []));
       expect(flights, `${st.key}, a ${kind}`).toEqual(to === "resolving" || (kind === "follower" && to === "exhausted") ? [] : [{ at: st.laid[0]!.at, from: ZONE.hand }]);
       // It is there soon (ADDENDUM 149, point 4): a card flies as long as Maren's pose beside it, and that was 0.5 s.
       for (const c of st.laid) if (c.beats.some((b) => b.beat === "pose")) expect(c.dur, st.key).toBe(LANDS_MS);
