@@ -552,8 +552,9 @@ function copier(kit: Kit) {
   });
 }
 
-// Wrong Copy — a lopsided toner-grey mop, mismatched eyes, an upside-down toothy grin and two same-sided hands.
-// Lists out of time, waves the low hand clumsily left, folds and flattens down into its shoes.
+// Wrong Copy — him in toner grey, his mop and his build and his hand held out as he holds it, with two hands of the same side.
+// His face did not come out (2026-12-22, the coordinator: "A THING is never the joke"): it is a blank with his eyes dragged
+// across it and his grin printed twice, one half slipped. It stands as he stands and does not move but to breathe.
 function wrongCopy(kit: Kit) {
   const { body, joint, move } = kit;
   kit.turn(.3);
@@ -583,17 +584,26 @@ function wrongCopy(kit: Kit) {
   for (let i = -3; i <= 3; i++) {
     head.tuft(i % 2 ? shadow : toner, i * 6.5, 16 - i ** 2 * .58, 15 - i ** 2 * .59, 6.3, 13, PI - .56);
   }
-  for (let i = 0; i < 3; i++) head.ball(i === 1 ? light : shadow, 19 + i * 2, 10, 13 - i, 2.3, 12 - 2 * i, 3.6, -.49);
-  const skew = joint(head, 0, 7, 21);
-  skew.rotation.z = .29;
-  kit.eyes(skew, 0, 0, 8, 4.35);
-  head.cord(dark, 6.25, [-17, -13, 15], [-10, -8, 18], [0, -5.7, 19], [10, -8, 18], [17, -13, 15]);
-  for (const side of sides) head.ball(dark, side * 17, -13, 15, 6.25);
-  for (let i = -3; i <= 3; i++) {
-    const drop = .8 * i ** 2, depth = 25.5 - .38 * i ** 2;
-    head.box(paper, i * 5.4, -3.45 - drop, depth, 5.15, 4.65, 3, -.24 * i);
-    head.box(light, i * 4.57, -8.25 - drop, depth - .55, 4.28, 3.5, 3, -.24 * i);
+  const face = joint(head, 0, -2, 7);
+  face.ball(light, 0, 0, 0, 23, 17.5, 17.5);
+  // A line of toner lying on the face, thin as print.
+  const printed = (color: number, x: number, y: number, wide: number, tall: number, over = .3) => {
+    const line = new THREE.PlaneGeometry(wide, tall, 10, 2), at = line.getAttribute('position');
+    for (let i = 0; i < at.count; i++) at.setZ(i, 17.5 * Math.sqrt(Math.max(.03, 1 - ((x + at.getX(i)) / 23) ** 2 - ((y + at.getY(i)) / 17.5) ** 2)) + over);
+    line.computeVertexNormals();
+    face.shape(color, line, x, y, 0);
+  };
+  // Each eye is a disc drawn out to the right in rows, some further than others.
+  for (const side of sides) [3, 7.5, 5, 9, 4.2, 6.6].forEach((drawn, j) => {
+    const round = 7.4 * Math.sqrt(1 - ((j - 2.5) / 3.4) ** 2), wide = round + drawn;
+    printed(j % 2 ? shadow : dark, side * 8 - 2 + drawn / 2, 8.4 - j * 1.45, wide, 1.05);
+  });
+  for (const [half, slip] of [[0, -1], [1, 6]] as const) {
+    printed(shadow, slip, -5.6 - half * 4.3, 28 - half * 3, 3.9);
+    for (let i = -3; i <= 3; i++) printed(light, slip + i * (3.8 - half * .4), -5.6 - half * 4.3, 3.3, 3.1, .55);
   }
+  printed(toner, 0, .2, 40, .5);
+  printed(toner, 2, -14, 24, .6);
 
   for (const side of sides) {
     const low = side < 0;
@@ -607,19 +617,19 @@ function wrongCopy(kit: Kit) {
     const palm = kit.hand(elbow, [0, 22, 2], 1.04, toner, -1);
     palm.ball(light, 0, 1, 4, 6, 6.5, 2);
     move((time, attack, hit) => {
-      const wobble = sin(time * (low ? 2.9 : 1.8) + side);
+      const wobble = .14 * sin(time * 1.1);
       // Before a blow both its arms are straight up.
       const up = kit.stands('cocks', time);
       arm.rotation.z = .1 * wobble * (1 - up) - side * .32 * hit + (low ? -.12 : -.2) * attack + side * .95 * up;
-      elbow.rotation.z = (low ? 1.92 + .14 * wobble - 1.1 * attack : -.45 + .24 * wobble - .95 * attack) * (1 - up) - side * .75 * up;
-      palm.rotation.z = (low ? .49 + .17 * wobble - 1.44 * attack : .79 + .2 * wobble) * (1 - up);
+      elbow.rotation.z = (low ? 1.92 + .14 * wobble - 1.1 * attack : -2.62 + .1 * wobble + 1.3 * attack) * (1 - up) - side * .75 * up;
+      palm.rotation.z = (low ? .49 + .17 * wobble - 1.44 * attack : .2) * (1 - up);
       palm.rotation.x = low ? .43 * attack : .3;
     });
   }
-  // The house eyes and nails carry their own inks. Convert those swatches once after the kit merges the pieces.
-  let printed = false;
+  // The kit's nails carry their own inks. Convert those swatches once after the kit merges the pieces.
+  let grey = false;
   move((time, attack, hit) => {
-    if (!printed) {
+    if (!grey) {
       print.traverse(part => {
         if (!(part instanceof THREE.Mesh)) return;
         const colors = part.geometry.getAttribute('color'), surface = part.geometry.getAttribute('coat');
@@ -633,13 +643,14 @@ function wrongCopy(kit: Kit) {
           surface.setXY(i, 0, .07);
         }
       });
-      printed = true;
+      grey = true;
     }
     print.scale.set(1 + .065 * hit, 1 - .26 * hit, 1 - .37 * hit);
-    suit.rotation.z = .04 + .085 * sin(time * 2.1) + .22 * attack - .17 * hit;
-    suit.position.x = 2.4 * cos(time * 1.53) - 5 * attack + 4 * hit;
-    head.rotation.set(.05 * cos(time * 3) + .34 * hit, -.1, .16 + .08 * cos(time * 1.4) - .21 * attack - .35 * hit);
-    head.position.y = 30 + 1.3 * sin(time * 2.83) - 6 * hit;
+    suit.scale.y = 1 + .012 * sin(time * 1.1);
+    suit.rotation.z = .22 * attack - .17 * hit;
+    suit.position.x = -5 * attack + 4 * hit;
+    head.rotation.set(.34 * hit, -.12, .03 - .16 * attack - .35 * hit);
+    head.position.y = 30 - 6 * hit;
   });
 }
 

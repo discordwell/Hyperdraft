@@ -11,8 +11,8 @@ export const CAST_AIR: Readonly<Record<string, number>> = { "enemy/beast_shoes":
 
 export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a2_clerk": 0.319,
-  "enemy/beast_a2_copy": 0.657,
-  "enemy/beast_a2_head": 0.66,
+  "enemy/beast_a2_copy": 0.702,
+  "enemy/beast_a2_head": 0.643,
   "enemy/beast_a2_lab_rat": 0.988,
   "enemy/beast_a2_masked": 0.457,
   "enemy/beast_a2_patient": 0.373,

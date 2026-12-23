@@ -379,9 +379,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   }),
   beast_a2_copy: actThing({
     name: "Wrong Copy", act: 2, height: 0.95, noun: "copy",
-    kind: "a wrong copy of the Beast, put out by SCP-914 on 1:1, which gets everything about him a little wrong",
-    look: "A copy of a huge shaggy round-shouldered monster in a boilersuit far too small for it, printed in flat grey photocopier toner, a little smudged and a little crooked: its grin is on upside down, its boilersuit is buttoned up on the wrong side, and one of its small round eyes is higher than the other. It is plainly a bad photocopy and not the real one. It is read by its silhouette: a big shaggy monster shape, flat grey and a little crooked",
-    caged: "sitting in the cage with its arms folded and its upside-down grin turned down at the corners, sulking",
+    kind: "a wrong copy of the Beast, put out by SCP-914 on 1:1, which has everything about him but his face",
+    look: "A copy of a huge shaggy round-shouldered monster in a boilersuit far too small for it, printed in flat grey photocopier toner, a little smudged: its boilersuit is buttoned up on the wrong side, both its hands are of the same side, and its face did not come out. Where his eyes and his grin would be there is a blank with rows of toner dragged across it. It is read by its silhouette: a big shaggy monster shape, flat grey and a little crooked",
+    caged: "standing quite still close behind the bars with its hand held out, its blank face turned to whoever looks",
   }),
   beast_a2_scp_049: actThing({
     name: "SCP-049", act: 2, height: 0.94, noun: "doctor",
