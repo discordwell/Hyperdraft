@@ -65,7 +65,8 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'a
   beat: blowOf,
   lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),
   // Who has been read goes to its place, or goes off, at once; and so does what it does as it comes.
-  goesOn: (step, last) => (step.source !== null && step.source === last.source && /^(resolve|trigger)$/.test(step.kind)) || undefined,
+  // What was read, and whom it has just been aimed at: that happens now.
+  goesOn: (step, last) => (/^(resolve|trigger)$/.test(step.kind) && ((step.source !== null && step.source === last.source) || (last.kind === 'choose' && last.by === step.by && last.targets.some((t) => step.targets.includes(t))))) || undefined,
   heavy: (card, id, board) => (board.stack.some((i) => i.id === id) ? 0.1 : heavyOf(card)), // a spell is put down lightly, a creature when it stands
   ends: () => (still() ? 1300 : 2300), // what the loser had falls first
   tell,
