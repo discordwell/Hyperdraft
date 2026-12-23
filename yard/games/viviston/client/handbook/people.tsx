@@ -3,7 +3,8 @@
 import { useContext, useState } from "react";
 import { EXACT_ARMS, EXACT_PEOPLE } from "../../wiki/exact.ts";
 import { actsOf, cellOf, entryAt, rankOf, signalsWith } from "../../wiki/pages.ts";
-import { peopleOf } from "../../wiki/odds.ts";
+import { costless } from "../../rules/stock.ts";
+import { type Made, peopleOf, strangersOn } from "../../wiki/odds.ts";
 import { ACT_NAMES, book, nameOf, habitsOf, tongue, wasOf } from "../../wiki/source.ts";
 import { ARMS_SHOWN, HERS_SAY, PEOPLE_SAY, STOPS_SAY, TIP_SAY, WHICH_HAND, oneIn } from "../../wiki/words.ts";
 import { Craft } from "../craft.tsx";
@@ -57,13 +58,15 @@ export function PeopleShelf() {
 }
 
 export function PersonPage({ id }: { readonly id: string }) {
-  const n = peopleOf(book).length, plain = people[id]?.tier === "plain", was = wasOf(id);
+  const n = peopleOf(book).length, plain = people[id]?.tier === "plain", free = costless(book, id), was = wasOf(id);
+  /** The chance to meet this one at the first such stop. */
+  const at = (kind: Made): number => strangersOn(book, [{ act: 1, kind, group: null, grow: 0 }], { held: 1, containers: 0 }, () => 1)[free ? "costless" : "dear"].seen[0] ?? 0;
   const cell = cellOf(id);
   const [from, after] = [false, true].map((later) => signalsWith(id).filter((s) => (book.signals[s]?.after !== undefined) === later)) as [string[], string[]];
   const signalRows = (of: readonly string[]) => <ul>{of.map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get(`u:${s}`)?.title}</b></To><i /><span>{STOPS_SAY.acts((book.signals[s]?.acts ?? [1, 2, 3]).map((a) => ACT_NAMES[a - 1] ?? ""))}</span></li>)}</ul>;
   const rows = [
-    { to: "t:lifeboat", p: Math.min(1, numbers.lifeboat / n), line: PEOPLE_SAY.at.lifeboat(numbers.lifeboat) },
-    { to: "t:port", p: Math.min(1, numbers.port.deals.person / n), line: PEOPLE_SAY.at.port(...numbers.port.person) },
+    { to: "t:lifeboat", p: at("lifeboat"), line: PEOPLE_SAY.at.lifeboat(numbers.lifeboat) },
+    { to: "t:port", p: at("port"), line: PEOPLE_SAY.at.port(...numbers.port.person) },
   ];
   return (
     <article className="hb-page" data-kind="person">
@@ -71,7 +74,7 @@ export function PersonPage({ id }: { readonly id: string }) {
       <div className="hb-two"><section className="hb-sources">
         <h2>{PEOPLE_SAY.meet}</h2>
         {plain ? <>
-          <p>{PEOPLE_SAY.plain(n)} {PEOPLE_SAY.chances}</p>
+          <p>{PEOPLE_SAY.plain(n, free)} {PEOPLE_SAY.chances}</p>
           <ul>{rows.map((r) => <li key={r.to}><To to={r.to} className="hb-from-stop"><Mark name={stopMark(r.to.slice(2))} size={30} /><b>{entryAt.get(r.to)?.title}</b></To><b className="hb-odd">{oneIn(r.p)}</b><span>{r.line}</span></li>)}</ul>
         </> : cell !== undefined ? <>
           <p><Say text={rankOf(cell) === "boss" ? PEOPLE_SAY.lockedBoss(ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "") : PEOPLE_SAY.locked(hardIn(actsOf(cell)[0] ?? 1), ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "")} /></p>

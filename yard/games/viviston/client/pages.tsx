@@ -117,11 +117,11 @@ function Asker({ id }: { readonly id: string }) {
 export function AboardPage(props: Props) {
   const page = askOf(props, "aboard");
   if (page === null) return null;
-  const { who, from } = page;
+  const { who, from } = page, refuse = props.model.legal.has("nobody");
   return (
-    <Page {...props} at="aboard" place={from === "lifeboat" ? "lifeboat" : "aboard"} without="her" bare foot={props.model.legal.has("nobody") ? <Choice k="nobody" control="nobody">{ABOARD.nobody.name}</Choice> : undefined}>
+    <Page {...props} at="aboard" place={from === "lifeboat" ? "lifeboat" : "aboard"} without="her" bare foot={refuse ? <Choice k="nobody" control="nobody">{ABOARD.nobody.name}</Choice> : undefined}>
       <article className="hf-asked hf-paper" data-solid="">
-        <header><h1>{ABOARD.title[from]}</h1><p>{ABOARD.under(from, who.length)}</p></header>
+        <header><h1>{ABOARD.title[from]}</h1><p>{ABOARD.under(from, who.length, refuse)}</p></header>
         <div className="hf-askers" style={{ "--n": who.length } as CSSProperties}>{who.map((id) => <Asker key={id} id={id} />)}</div>
       </article>
     </Page>
