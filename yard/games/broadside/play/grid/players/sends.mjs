@@ -16,7 +16,7 @@ export function look(G, s) {
 export function bayOf(G, s, x, y, way) { const [dx, dy] = G.B.dirs[s.face], t = (x - s.x) * dx + (y - s.y) * dy, rel = (way - s.face + 4) % 4; return rel % 2 ? (rel === 1 ? 0 : 3) + G.bayAt(t) : -1 }
 
 /** [{ key, why }] for ship p. see: what look() gave for this state. '' stays: as it is, where it is. */
-export function sendings(G, s, p, see) {
+export function sendings(G, s, p, see, T = {}) {
   if (p.sent || p.bay !== null) return [{ key: '', why: 'stays' }]
   const K = G.shipOf(p.card), id = `send:s${p.id}`, out = [{ key: '', why: 'stays' }], had = new Set(), { g, black, then } = see, to = G.ways(s, p, g), { W, H } = G
   const add = (key, why) => { if (!had.has(key)) { had.add(key); out.push({ key: `${id}:${key}`, why }) } }
@@ -36,6 +36,7 @@ export function sendings(G, s, p, see) {
     if (K.lures) by(f.x, f.y, 'before it', 9)
   }
   if (s.him) { // a match (chairs.mjs): beside each bay of his, before and behind him, and at his ships
+    if (K.lures && T.lure) { const h = G.next(s.him, s.mass), q = G.next(s, s.mass); by(...G.cell(h, 0, G.rel(h, q.x, q.y)[1] < 0 ? -3 : 3), 'before his guns', 99); by(...G.cell(q, 0, G.rel(q, h.x, h.y)[1] < 0 ? -3 : 3), 'between them', 99) } // his guns go off at it while it lies on the side they fire to, no farther from him than she does: it has to come along, every turn
     if (K.lays) { const h = G.next(s.him, s.mass); for (const [t, o] of [[5, 0], [5, -2], [5, 2]]) by(...G.cell(h, t, o), 'before his bow', 99) } // there it lies in his way, and what it leaves behind when it is sent on lies there too
     if (K.works || K.takes || K.shoves || (K.once && !empty)) {
       let any = false; for (const where of G.WHERE) { const at = G.besideHim(s, where, to, p); if (at) any = true; if (at && !at.there) add(`him:${where}`, 'beside him') }
@@ -45,7 +46,7 @@ export function sendings(G, s, p, see) {
   }
   for (const { cells } of see.lines) { let best = null, far = 99; for (const [x, y] of cells) { const d = near(x, y, p.x, p.y); if (d < far && to.has(y * W + x)) { far = d; best = [x, y] } } if (best) place(...best, 'in the line') }
   for (const t of see.torps) if (K.clears) { if (near(t.x, t.y, p.x, p.y) <= K.go + 1) add(`s${t.id}`, 'takes it out') } else { const [dx, dy] = G.B.dirs[t.face]; for (const i of [1, 2]) if (place(t.x + dx * i, t.y + dy * i, 'in its way')) break }
-  if (!K.stays && (empty || (p.fuel !== null && p.fuel <= 2) || p.hull < K.hull)) for (const b of [0, 1, 2, 3, 4, 5]) if (!s.bays[b]) add(`b${b}`, 'home')
+  if (!K.stays && (empty || (p.fuel !== null && p.fuel <= 2) || p.hull < K.hull || (T.home && s.him))) for (const b of [0, 1, 2, 3, 4, 5]) if (!s.bays[b]) add(`b${b}`, 'home')
   if (K.mends) for (const q of s.ships) if (q !== p) by(q.x, q.y, 'beside them')
   if (!K.works || empty || p.hull < K.hull || K.lays) for (const o of [-3, 3]) for (const t of K.guards || K.lays ? [3, -2] : [-1]) by(...G.cell(s, t, o), 'beside her', 1)
   return out

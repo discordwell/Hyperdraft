@@ -18,8 +18,6 @@ const shipWorth = (M, id) => SHIP[M.plain(id)] ?? 0
 const outWorth = (M, l) => { let v = 0; for (const p of l) { const K = M.shipOf(p.card); v += shipWorth(M, p.card) * (K.once && !p.load ? 0.5 : 1) * (0.5 + (0.5 * p.hull) / K.hull) * (p.fuel === null || p.fuel > 1 ? 1 : 0.5) } return v }
 /** The armor that a shot flying along `way` meets on great ship b. */
 const faced = (M, b, way) => M.armor(b, (way - b.face + 4) % 4)
-/** A plate gone from a bow, in hulls: whatever comes there on any later turn brings one more. */
-const PLATE = 0.4
 /** What the guns of a side bring to where the other lies: { n: past the armor, k: loaded, armor }, or null when the other is not before that side. */
 function bears(M, a, b) {
   const [t, o] = M.rel(a, b.x, b.y), q = o < 0 ? 0 : 3; if (Math.abs(o) < 2 || Math.abs(o) > 8 || Math.abs(t) > 5) return null
@@ -43,15 +41,16 @@ const pressing = (M, l, b) => { let n = 0; for (const p of l) { const K = M.ship
 const apart = (M, l, b) => { let n = 0; for (const p of l) { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0) || K.takes; if (k) n += Math.min(3, k) * Math.max(0, Math.abs(p.x - b.x) + Math.abs(p.y - b.y) - K.go - 3) } return n * 0.1 }
 function posture(M, a, b, T) {
   const g = bears(M, a, b), e = bears(M, b, a); let v = rams(M, a, b) * T.ram - rams(M, b, a) * T.care * 0.6
-  if (g) v += (g.n * 1.5 + g.k * 0.4) * T.guns + (g.armor ? 0 : T.stern); if (e) v -= (e.n * 1.5 + e.k * 0.4) * T.care * 0.1 + (e.armor ? 0 : T.stern) - (e.armor > 2 ? T.bow : 0)
+  if (g) v += (g.n * 1.5 + g.k * 0.4) * T.guns + (T.fine ? T.stern * Math.max(0, 1 - g.armor / 2) : g.armor ? 0 : T.stern); if (e) v -= (e.n * 1.5 + e.k * 0.4) * T.care * 0.1 + (T.fine ? T.stern * Math.max(0, 1 - e.armor / 2) - T.bow * Math.max(0, e.armor / 2 - 1) : (e.armor ? 0 : T.stern) - (e.armor > 2 ? T.bow : 0))
   return v - Math.abs(Math.abs(b.x - a.x) + Math.abs(b.y - a.y) - T.near) * T.pull
 }
 /** From the chair: what s is worth to somebody of this temper. */
 export function worth(M, s, T) {
   if (s.over) return s.over === 'won' ? LOST + s.lights * T.care - s.turn : s.over === 'lost' ? -LOST + s.turn : (s.lights * T.care - M.him(s).lights * T.bite) / 2
-  const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0); let v = (s.lights - (s.worn ?? 0) * PLATE) * T.care - (h.lights - (h.worn ?? 0) * PLATE) * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
+  const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0); let v = (s.lights - (s.worn ?? 0) * T.plate) * T.care - (h.lights - (h.worn ?? 0) * T.plate) * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
   for (const f of s.foes) v -= (M.FOES[f.kind].worth ?? 5) * 1.5
   const a = arriving(M, s, M.torps(s, 1), h), b = arriving(M, s, M.torps(s, 0), s); v += a.past * T.bite * 0.45 + a.together * T.salvo + a.alone * T.alone - b.past * T.care * 0.45 - b.together
+  if (T.home) for (const c of s.hand) if (/\.h\d/.test(c.uid)) v += shipWorth(M, c.id) * T.ships * T.home // who came home lies in the hand, whole and with fuel
   for (let b = 0; b < 6; b++) { v += M.brings(s, b) * T.guns * 0.35; v -= M.brings(h, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies
   v -= T.reach * apart(M, mine, h); v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
   // How they lie to each other now, after the turn that is certain, and after one more straight on: a ship this heavy is judged by where she is going.
@@ -100,7 +99,7 @@ export function* thinking(M, s, T, how = HARD, first = true) {
   all.push(weigh(start)); const engines = M.helms(root).filter((k) => /^(ring|tugs)/.test(k)) // the two parts that move the whole ship: one more order beside the wheel
   let front = [start, ...engines.map((k) => add(start, [k])), ...strikes(M, root).map((q) => q.keys.length && add(start, q.keys))].filter(Boolean)
   for (const p of M.ships(root, 1)) {
-    const next = front.slice(); for (const q of front) if (!q.keys.some((k) => k.startsWith(`send:s${p.id}:`))) for (const { key } of sendings(M, root, p, see)) if (key) { const r = add(q, [key]); if (r) next.push(r); if (beat()) yield }
+    const next = front.slice(); for (const q of front) if (!q.keys.some((k) => k.startsWith(`send:s${p.id}:`))) for (const { key } of sendings(M, root, p, see, T)) if (key) { const r = add(q, [key]); if (r) next.push(r); if (beat()) yield }
     front = next.sort((a, b) => b.b - a.b).slice(0, how.ships)
   }
   for (const set of new Set([...front.slice(0, how.sets), start])) {
