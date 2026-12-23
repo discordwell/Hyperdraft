@@ -35,7 +35,7 @@ import { chapterAct } from "../seam.ts";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL, HERO, VALUE, ZONE } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
-import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand } from "../table.tsx";
+import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand, raisedNumbers } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, Offered, TakeOutState, TrophyOffered } from "../views.tsx";
@@ -714,13 +714,14 @@ function TakeOutOpen(props: { readonly r: Rect; readonly n: number; readonly off
 const TAB: CSSProperties = { boxSizing: "border-box", padding: "4px 6px", minHeight: 0, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "stretch", textAlign: "left", textTransform: "none", background: "var(--card, var(--paper))", color: "var(--on-card, var(--ink))", borderRadius: 6 };
 
 /** A card's tab inside, `w` px wide with its sides: its name, then its marks. */
-function TabBody(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation | null; readonly w: number }) {
+/** `better`: the card is drawn as it would be made better, so its numbers say what is new. */
+function TabBody(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation | null; readonly w: number; readonly better?: boolean }) {
   return (
     <>
       <span className="display" style={{ fontSize: 12, lineHeight: `${lineH(12)}px`, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
         {props.face.title}
       </span>
-      <TabMarks numbers={cardNumbers(props.o, props.card)} w={props.w - 2 * (6 + 1)} most={3} />
+      <TabMarks numbers={(props.better === true ? raisedNumbers : cardNumbers)(props.o, props.card)} w={props.w - 2 * (6 + 1)} most={3} />
     </>
   );
 }
@@ -847,7 +848,7 @@ function DrawerTab(props: { readonly card: CardFaceView & { readonly uid: number
   const tip = useSaid({ title: face.title, line: `${face.text}${fight === null ? "" : ` ${fight.line}`}${better}` }, { acts: false });
   return (
     <span {...tip} role="img" aria-label={face.title} data-card-uid={props.card.uid} data-copies={props.n} style={{ ...box(props.r), ...TAB, display: "flex" }}>
-      <TabBody face={face} card={props.shown && raised !== null ? { ...props.card, tier: props.card.tier + 1 } : props.card} o={props.o} w={props.r.w - (props.n > 1 ? 18 : 0)} />
+      <TabBody face={face} card={props.shown && raised !== null ? { ...props.card, tier: props.card.tier + 1 } : props.card} o={props.o} w={props.r.w - (props.n > 1 ? 18 : 0)} better={props.shown && raised !== null} />
       {fight !== null && <ThisFight tag={fight.tag} style={{ position: "absolute", right: 3, top: -8 }} />}
       {props.n > 1 && (
         <span className="display" style={{ position: "absolute", right: 6, bottom: 4, fontSize: 12 }}>

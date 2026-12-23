@@ -84,7 +84,8 @@ import { chapterAct, seamPictures } from "./seam.ts";
 import { StudyCard, studyFit, studyRows } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
-import { cardNumbers, faceOf, forThisFight, loudFace, pileCards } from "./table.tsx";
+import type { CardNumber } from "./table.tsx";
+import { cardNumbers, faceOf, forThisFight, loudFace, pileCards, raisedNumbers } from "./table.tsx";
 import { keepWords, thingAttr, trophyPage } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { TAP } from "./phone/rect.tsx";
@@ -362,7 +363,7 @@ function SmallFace(props: { readonly card: CardFaceView; readonly uid: number; r
   const fight = forThisFight(props.o, props.uid);
   const tip = useSaid({ title: face.title, line: [face.text, fight?.line, props.does].filter((x) => x !== undefined).join(" ") }, { focusable: false });
   const drawn = (
-    <Bare face={face} card={{ card: props.card.card, tier: props.card.tier + (raised === null ? 0 : 1), uid: props.uid }} o={props.o} w={props.w} h={props.h} copies={props.copies}>
+    <Bare face={face} numbers={raised === null ? cardNumbers(props.o, { ...props.card, uid: props.uid }) : raisedNumbers(props.o, { ...props.card, uid: props.uid, tier: props.card.tier + 1 })} w={props.w} h={props.h} copies={props.copies}>
       {(most) => <Card face={{ ...small(face, props.w), text: "" }} w={props.w} h={props.h} zone={props.zone} kindWord={false} windowMost={most} selected={props.selected === true} />}
     </Bare>
   );
@@ -391,7 +392,7 @@ export function ThisFight(props: { readonly tag: string; readonly style?: CSSPro
  * card shows them, never an empty words box. Where the name's box and the picture end is read off the face as the shell's card fits it
  * (its steps down to three lines), and again whenever it changes.
  */
-function Bare(props: { readonly face: CardFace; readonly card: Pick<CardFaceView, "card" | "tier"> & { readonly uid?: number }; readonly o: Observation | null; readonly w: number; readonly h: number; readonly copies?: number | undefined; readonly children: (windowMost: number | undefined) => ReactNode }) {
+function Bare(props: { readonly face: CardFace; readonly numbers: readonly CardNumber[]; readonly w: number; readonly h: number; readonly copies?: number | undefined; readonly children: (windowMost: number | undefined) => ReactNode }) {
   const box = useRef<HTMLSpanElement | null>(null);
   const labels = useSnap().shell.settings.labels;
   const [at, setAt] = useState<{ readonly name: number; readonly pic: PictureAt | null }>({ name: 0, pic: null });
@@ -416,7 +417,7 @@ function Bare(props: { readonly face: CardFace; readonly card: Pick<CardFaceView
   }, [props.h, props.w, props.face.title]);
   const lf = loudFace(props.face);
   const loud = small(props.face, props.w).cost === null && lf.cost !== null ? lf : null;
-  const all: FaceMark[] = [...cardNumbers(props.o, props.card), ...(loud === null ? [] : [{ loud: loud.cost! }]), ...(props.copies === undefined || props.copies < 2 ? [] : [{ copies: props.copies }])];
+  const all: FaceMark[] = [...props.numbers, ...(loud === null ? [] : [{ loud: loud.cost! }]), ...(props.copies === undefined || props.copies < 2 ? [] : [{ copies: props.copies }])];
   // With NAMES on, the Loud chip's name stands under it: its row stands that much taller.
   const marks = bareMarks(all, props.w, props.h - (labels && loud !== null ? 12 : 0), at.name, at.pic);
   return (
@@ -504,14 +505,14 @@ function CardRows(props: { readonly cards: readonly Offered[]; readonly o: Obser
 // ---- the run on the plan ------------------------------------------------------------------------------------------------
 
 /** The plan of the floor (grid.tsx `SitePlan`) at the size it is given; `open`, its rooms open now are the page's controls. */
-function Plan(props: { readonly model: Model; readonly w: number; readonly h: number; readonly open: boolean; readonly legend?: boolean }) {
+function Plan(props: { readonly model: Model; readonly w: number; readonly h: number; readonly open: boolean; readonly legend?: boolean; readonly over?: ReactNode }) {
   const layer = layerOf(props.model);
   if (layer.map === undefined) return null;
   const o = pageObs(props.model);
   const act = o?.run.act ?? 1;
   const open = props.open ? Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const)) : {};
   // His block stands beside the plan on the run page, where the plan's rooms are the page's controls.
-  return <SitePlan note={planNote(o, Object.keys(open))} map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} {...(props.legend === undefined ? {} : { legend: props.legend })} {...(props.open ? { block: o?.block ?? [] } : {})} />;
+  return <SitePlan over={props.over} note={planNote(o, Object.keys(open))} map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} {...(props.legend === undefined ? {} : { legend: props.legend })} {...(props.open ? { block: o?.block ?? [] } : {})} />;
 }
 
 // ---- a stop of one thing or another -------------------------------------------------------------------------------------
@@ -562,10 +563,10 @@ export const heldTip = (n: number): { readonly title: string; readonly line: str
 /** The field a Rest's heal is drawn under, as the client template's run layer and the facts name it. */
 export const REST_HEAL = "rest-heal";
 
-/** The height of the row of a stop's choices over the plan. */
+/** The height of a stop's choices on the plan. */
 const CHOICE_H = 52;
 
-/** The things a Rest room offers, one or the other, each its control, over the plan (LN126: no way on until one is taken). */
+/** The things a Rest room offers, one or the other, each its control, on the plan (LN126: no way on until one is taken). */
 function Choice(props: { readonly things: readonly Offer[]; readonly heal: number; readonly held: boolean; readonly study: number }) {
   return (
     <div data-region="choice" className="row" style={{ height: CHOICE_H, gap: 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
@@ -620,33 +621,35 @@ export function Wall(props: { readonly w: number; readonly h: number; readonly r
 }
 
 /**
- * The run between fights: the plan pinned on the Site's wall, each room he can go to next its control; after a Rest,
- * what it healed over it. A Rest is the run page and not a page of its own: the shell declares the plan's map on the run
+ * The run between fights: the plan pinned on the Site's wall, each room he can go to next its control; what a Rest room
+ * offers, and after it what it healed, on the plan (grid.tsx `OverPlan`), which never moves for them. A Rest is the run page and not a page of its own: the shell declares the plan's map on the run
  * page alone (hooks.ts `facts`), and a page that draws the plan's rooms without it fails `screen.map-undeclared`.
  */
 function Run(props: Dressed) {
   const rest = props.model.rest;
   const heal = rest?.heal ?? null;
   const words = healedWords(rest?.by ?? "other");
-  const line = 48;
   const choice = choiceParts(props.model);
   return (
     <Page {...props} region={rest?.by === "rest" ? "rest" : "run"} style={{ isolation: "isolate" }}>
       {(room, o) => {
-        const over = (heal === null ? 0 : line + GAP) + (choice.things.length === 0 ? 0 : CHOICE_H + GAP) + (choice.plain.length === 0 ? 0 : 44 + GAP);
-        return (
+        const over = (heal !== null || choice.things.length > 0 || choice.plain.length > 0) && (
           <>
-            <Wall w={room.w + 2 * PAD} h={room.h + 2 * PAD} radius={props.dress?.frame.radius ?? 0} />
             {heal !== null && (
-              <span role="img" aria-label={words.chip(heal)} className="display" style={{ ...RESTED_CHIP, gap: 12, height: line, padding: "0 18px", fontSize: "var(--fs-title)" }}>
-                <Glyph name={words.glyph} size={44} />
+              <span role="img" aria-label={words.chip(heal)} className="display" style={{ ...RESTED_CHIP, gap: 10, height: 48, padding: "0 16px", fontSize: 36, lineHeight: 1, pointerEvents: "none" }}>
+                <Glyph name={words.glyph} size={34} />
                 <span>+{heal}</span>
               </span>
             )}
             {choice.things.length > 0 && <Choice things={choice.things} heal={o.screen.view === "board" ? o.screen.restHeals : 0} held={ruthHeld(o)} study={studyCount(o)} />}
             <Plain legal={choice.plain} />
+          </>
+        );
+        return (
+          <>
+            <Wall w={room.w + 2 * PAD} h={room.h + 2 * PAD} radius={props.dress?.frame.radius ?? 0} />
             {/* While a scene plays over the page the plan's key goes: the scene's lines are what is read then. */}
-            <Plan model={props.model} w={room.w} h={room.h - over} open legend={props.model.scene >= scenesNow(props.model).length} />
+            <Plan model={props.model} w={room.w} h={room.h} open legend={props.model.scene >= scenesNow(props.model).length} over={over || null} />
           </>
         );
       }}
