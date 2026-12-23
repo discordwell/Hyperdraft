@@ -11,7 +11,7 @@ const LESSON = [
 ]
 function lessonState() {
   const s = start({ seed: 1, fight: 'first', deck: 'plain' })
-  s.len = 12; s.pos = 3; s.arms = { ida: 5, bo: 7 }; s.people = [{ ...s.people[0], x: 9 }]
+  s.len = 11; s.pos = 3; s.arms = { ida: 5, bo: 7 }; s.people = [{ ...s.people[0], x: 9 }]
   s.hand = [{ id: 'a', card: 'stride' }, { id: 'b', card: 'no' }]; s.draw = [{ id: 'c', card: 'stride' }, { id: 'd', card: 'heave' }]; s.discard = []
   return s
 }

@@ -81,7 +81,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const fight of fights) for (const deck of decks) {
     const row = []
     const run = (name, who, ahead, k) => { let won = 0, turns = 0, nerve = 0, stair = 0; for (let i = 1; i <= k; i++) { const s = game(who, { seed: i, fight, deck }, ahead); if (s.over === 'won') { won++; turns += s.turn; nerve += s.nerve; stair += s.pos >= s.len } } row.push(`${name} ${Math.round(100 * won / k)}%${won ? ` (${(turns / won).toFixed(1)}t ${Math.round(nerve / won)}n ${Math.round(100 * stair / won)}s)` : ''}`) }
-    for (const w of Object.keys(lazy)) run(w, w, 0, n)
+    for (const w of Object.keys(lazy)) run(w, w, 0, n * 2)
     for (const a of looks) run('look' + a, 'looker', a, a > 1 ? Math.min(n, 24) : n)
     console.log(fight.padEnd(6), deck.padEnd(8), row.join(' | '))
   }

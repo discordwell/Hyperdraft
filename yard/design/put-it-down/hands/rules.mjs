@@ -6,29 +6,30 @@ export const HOLD = { ida: 2, bo: 3 }
 export const LET_GO = 2         // arms, for one hand off the piano while it is up
 export const DROP = 8           // nerve, when an arm gives out
 export const SEAL = 4           // nerve, for each seal torn by lifting
-export const REST = 3           // arms back at the end of a turn standing; one more for each hand that did nothing
-export const STAND = 2          // nerve, for every turn in a row it stands after the first: 2, 4, 6
+export const REST = 3           // arms back at the end of a turn standing, for each hand that did nothing
+export const STAND = 4          // nerve, for every turn in a row it stands after the first: 4, 8, 12
+export const WALK = 2           // arms of each, for one step without a card
 export const HANDSIZE = 5
 export const MOVERS = ['ida', 'bo']
 
 // cost: hands of each. A card with `arms` instead is a carrying card: only in the air. `on`: who it is aimed at.
 export const CARDS = {
-  stride: { name: 'Stride', arms: { ida: 1, bo: 1 }, steps: 3, text: 'Walk 3.' },
-  heave: { name: 'Heave', arms: { ida: 0, bo: 4 }, steps: 5, text: 'Walk 5. Bo bears it alone.' },
+  stride: { name: 'Stride', arms: { ida: 2, bo: 2 }, steps: 3, text: 'Walk 3.' },
+  heave: { name: 'Heave', arms: { ida: 0, bo: 5 }, steps: 4, text: 'Walk 4. Bo bears it alone.' },
   no: { name: 'Say no', hands: { ida: 1 }, on: 'any', want: 4, text: 'Want -4, however far off.' },
-  shoulder: { name: 'Shoulder', hands: { bo: 1 }, on: 'beside', want: 3, push: 4, text: 'One beside: want -3, pushed back 4.' },
+  shoulder: { name: 'Shoulder', hands: { bo: 1 }, on: 'beside', want: 3, push: 4, text: 'One beside: want -3, and back 4.' },
   hum: { name: 'Hum', hands: { ida: 1 }, calm: 6, text: 'Calm 6.' },
-  spit: { name: 'Spit in hands', hands: { bo: 1 }, floor: true, rest: { ida: 2, bo: 4 }, text: 'Standing only. Arms: Bo +4, Ida +2.' },
+  spit: { name: 'Breather', hands: { bo: 1 }, floor: true, rest: { ida: 2, bo: 4 }, text: 'Standing only. Arms: Bo +4, Ida +2.' },
   // keep it up
   instep: { name: 'In step', arms: { ida: 1, bo: 1 }, stay: 'instep', text: 'Until it is set down, every walking card goes 2 further.' },
   wind: { name: 'Second wind', arms: { ida: 0, bo: 0 }, steps: 1, wind: 3, text: 'Walk 1. If you walked 5 this turn: arms +3 each.' },
   straps: { name: 'Straps', hands: { ida: 1, bo: 1 }, stay: 'straps', text: 'Stays. Holding costs each 1 arm less.' },
   // leave it standing
   tea: { name: 'Tea', hands: { ida: 1 }, floor: true, stay: 'tea', text: 'Stays. Every turn that ends standing: all beside, want -3.' },
-  ask: { name: 'Ask for help', hands: { ida: 1 }, on: 'beside', want: 3, help: true, text: 'One beside: want -3. If that was the last of it, he helps: Ida has one hand more.' },
-  round: { name: 'Talk it over', hands: { ida: 2 }, floor: true, all: 4, text: 'Standing only. All beside: want -4.' },
+  ask: { name: 'Ask help', hands: { ida: 1 }, on: 'beside', want: 3, help: true, text: 'One beside: want -3. If that ends it, he helps: Ida has a hand more.' },
+  round: { name: 'Talk round', hands: { ida: 2 }, floor: true, all: 4, text: 'Standing only. All beside: want -4.' },
   // up and down
-  letgo: { name: 'Let go', arms: { ida: 0, bo: 0 }, slam: 4, text: 'Set it down hard: all beside, want -4, pushed back 2.' },
+  letgo: { name: 'Let go', arms: { ida: 0, bo: 0 }, slam: 4, text: 'Set it down hard: all beside want -4, back 2.' },
   andup: { name: 'And up', hands: {}, floor: true, lift: true, draw: 1, text: 'Lift it, no hands needed. Draw 1.' },
   louder: { name: 'Louder', hands: { bo: 1 }, stay: 'louder', text: 'Stays. Each time it goes up or down: all beside, want -2.' },
   // between two
@@ -37,15 +38,18 @@ export const CARDS = {
 }
 
 export const KINDS = {
-  aunt: { name: 'Aunt', why: 'wants a sideboard', want: 10, pace: 2 },
-  pupil: { name: 'Pupil', why: 'wants to play it', want: 8, pace: 4 },
-  bailiff: { name: 'Bailiff', why: 'wants to keep it', want: 14, pace: 2 },
-  sleeper: { name: 'Sleeper', why: 'wants quiet', want: 11, pace: 1 },
-  sitter: { name: 'Sitter', why: 'wants a seat', want: 9, pace: 3 },
-  porter: { name: 'Porter', why: 'wants to be obeyed', want: 26, pace: 0 },
+  aunt: { name: 'Aunt', why: 'wants a sideboard', want: 18, pace: 4 },
+  pupil: { name: 'Pupil', why: 'wants to play it', want: 12, pace: 6 },
+  bailiff: { name: 'Bailiff', why: 'wants to keep it', want: 15, pace: 4 },
+  sleeper: { name: 'Sleeper', why: 'wants quiet', want: 12, pace: 0 },
+  sitter: { name: 'Sitter', why: 'wants a seat', want: 10, pace: 5 },
+  porter: { name: 'Porter', why: 'wants to be obeyed', want: 22, pace: 0 },
 }
-export const VERSES = 2
-const ORDERS = ['down', 'up', 'up', 'down', 'up', 'down', 'down']
+export const GETS = 3           // want, for each time he gets what he wants (only the pupil is content in the end)
+export const VERSES = 3
+export const SOFT = 3, LOUD = 2                // the sleeper hears each step after the third in one turn: 2 nerve
+const ORDERS = ['up', 'down', 'down', 'up', 'down', 'up', 'up']
+export const DISOBEY = 6
 
 export const DECKS = {
   plain: ['stride', 'stride', 'stride', 'heave', 'no', 'no', 'shoulder', 'shoulder', 'hum', 'spit'],
@@ -56,9 +60,9 @@ export const DECKS = {
 export const DECKNAMES = { plain: 'Plain', keepup: 'Keep it up', leaveit: 'Leave it standing', updown: 'Up and down' }
 
 export const FIGHTS = {
-  first: { len: 16, people: [['aunt', 6], ['pupil', 10]] },
-  hard: { len: 22, people: [['sleeper', 5], ['bailiff', 11], ['sitter', 16]] },
-  boss: { len: 16, people: [['aunt', 6], ['porter', 18]] },
+  first: { len: 18, people: [['aunt', 6], ['pupil', 10]] },
+  hard: { len: 19, people: [['sleeper', 5], ['bailiff', 9], ['sitter', 14]] },
+  boss: { len: 14, people: [['aunt', 6], ['porter', 15]] },
 }
 export const FIGHTNAMES = { first: 'First', hard: 'Hard', boss: 'Boss' }
 
@@ -101,15 +105,17 @@ export const porterHere = (s) => s.people.some((p) => p.kind === 'porter')
 export const orderOf = (p, k = 0) => ORDERS[(p.n + k) % ORDERS.length]
 export const wouldStand = (s) => STAND * s.stood
 
-// What one of them does next, for either state. n: how much.
-export function plan(s, p) {
+// What one of them does next, for either state; k turns further on, as far as it is known. n: how much.
+const AUNT = [1, 5, 3], PUPIL = [1, 5], BAILIFF = [2, 7, 4], LAYS = [1, 2]
+export function plan(s, p, k = 0) {
+  const n = p.n + k, order = orderOf(p, k), obey = (w) => order === w ? { do: 'pleased', n: GETS } : { do: 'shout', n: DISOBEY }
   switch (p.kind) {
-    case 'aunt': return { up: { do: 'shout', n: 2 + p.n % 2 * 2 }, down: { do: 'thing', n: 1 + Math.min(1, p.did) } }
-    case 'pupil': return { up: { do: 'shout', n: 3 }, down: { do: 'play', n: p.did + 1 } }
-    case 'bailiff': return { up: { do: 'shout', n: [3, 1, 5][p.n % 3] }, down: { do: 'seal', n: 1 } }
-    case 'sleeper': return { up: { do: 'stamp', n: s.steps }, down: { do: 'sleep', n: 0 } }
+    case 'aunt': return { up: { do: 'shout', n: AUNT[n % 3] }, down: { do: 'thing', n: LAYS[n % 2] } }
+    case 'pupil': return { up: { do: 'shout', n: PUPIL[n % 2] }, down: { do: 'play', n: p.did + 1 + k } }
+    case 'bailiff': return { up: { do: 'shout', n: BAILIFF[n % 3] }, down: { do: 'seal', n: 1 } }
+    case 'sleeper': { const d = k ? 0 : LOUD * Math.max(0, s.steps - SOFT); return { up: { do: 'stamp', n: d }, down: d ? { do: 'stamp', n: d } : { do: 'sleep', n: GETS } } }
     case 'sitter': return { up: { do: 'hang', n: 2 }, down: { do: 'sit', n: 0 } }
-    case 'porter': return { up: { do: orderOf(p) === 'up' ? 'pleased' : 'shout', n: orderOf(p) === 'up' ? 3 : 8 }, down: { do: orderOf(p) === 'down' ? 'pleased' : 'shout', n: orderOf(p) === 'down' ? 3 : 8 } }
+    case 'porter': return { up: obey('up'), down: obey('down') }
   }
 }
 
@@ -135,7 +141,7 @@ export function legal(s) {
   const out = []
   if (s.up) {
     out.push({ key: 'down', kind: 'state', text: 'Set it down' })
-    if (s.arms.ida >= 1 && s.arms.bo >= 1) out.push({ key: 'walk', kind: 'walk', text: 'Walk 1' })
+    if (s.arms.ida >= WALK && s.arms.bo >= WALK) out.push({ key: 'walk', kind: 'walk', text: 'Walk 1' })
   } else if (canLift(s) && can(s, both(1))) out.push({ key: 'lift', kind: 'state', text: 'Lift it' })
   if (can(s, { ida: 1 })) {
     if (s.things) out.push({ key: 'clear:thing', kind: 'hand', text: 'Ida takes a thing off' })
@@ -171,6 +177,8 @@ function want(s, ev, p, n, help) {
     if (!s.people.length) { s.over = 'won'; note(s, ev, { t: 'won', by: 'nobody' }) }
   }
 }
+// Who gets what he wants, wants it more.
+function gets(s, ev, p) { const n = Math.min(GETS, p.wantMax - p.want); if (n > 0) { p.want += n; note(s, ev, { t: 'pleased', who: p.id, n }) } }
 const near = (s) => s.people.filter((p) => beside(s, p))
 const noise = (s, ev) => { if (s.stays.louder) for (const p of near(s)) want(s, ev, p, 2 * s.stays.louder) }
 function pushBack(s, ev, p, n) {
@@ -209,7 +217,7 @@ export function step(state, key, watch = false) {
     if (verb === 'end') endTurn(s, ev)
     else if (verb === 'down') setDown(s, ev)
     else if (verb === 'lift') { pay(s, both(1)); lift(s, ev) }
-    else if (verb === 'walk') { s.arms.ida--; s.arms.bo--; walk(s, ev, 1) }
+    else if (verb === 'walk') { s.arms.ida -= WALK; s.arms.bo -= WALK; walk(s, ev, 1) }
     else if (verb === 'clear') { pay(s, { ida: 1 }); if (a === 'thing') s.things--; else s.seals--; note(s, ev, { t: 'clear', what: a }) }
     else if (verb === 'push') { pay(s, { bo: 1 }); pushBack(s, ev, s.people.find((p) => p.id === a), 3) }
     else if (verb === 'play') playCard(s, ev, a, b)
@@ -253,18 +261,18 @@ function endTurn(s, ev) {
     if (s.over) break
     if (!s.people.includes(p)) continue
     const k = KINDS[p.kind], what = plan(s, p)[s.up ? 'up' : 'down'], from = p.x
-    if (p.kind !== 'porter') {
-      const d = p.x - s.pos, pace = k.pace + (s.up ? 0 : music)
+    if (k.pace && !s.up) {                 // in the air they shout from where they are; on the floor they come
+      const d = p.x - s.pos, pace = k.pace + music
       if (Math.abs(d) > REACH) { p.x -= Math.sign(d) * Math.min(pace, Math.abs(d) - REACH); note(s, ev, { t: 'comes', who: p.id, from, to: p.x }) }
     }
     if (what.do === 'shout') { note(s, ev, { t: 'shout', who: p.id, n: what.n }); hurt(s, ev, what.n, p.id) }
     else if (what.do === 'stamp') { if (what.n) { note(s, ev, { t: 'shout', who: p.id, n: what.n }); hurt(s, ev, what.n, p.id) } }
-    else if (what.do === 'pleased') { p.want = Math.min(p.wantMax, p.want + what.n); note(s, ev, { t: 'pleased', who: p.id, n: what.n }) }
+    else if (what.do === 'pleased' || what.do === 'sleep') gets(s, ev, p)
     else if (beside(s, p)) {
       if (what.do === 'hang') { s.arms.bo = Math.max(0, s.arms.bo - what.n); note(s, ev, { t: 'hang', who: p.id, n: what.n }) }
-      if (what.do === 'thing') { s.things += what.n; p.did++; note(s, ev, { t: 'thing', who: p.id, n: what.n }) }
-      if (what.do === 'seal') { s.seals++; p.did++; note(s, ev, { t: 'seal', who: p.id }) }
-      if (what.do === 'sit' && !s.sitting) { s.sitting = p.id; note(s, ev, { t: 'sit', who: p.id }) }
+      if (what.do === 'thing') { s.things += what.n; p.did++; note(s, ev, { t: 'thing', who: p.id, n: what.n }); gets(s, ev, p) }
+      if (what.do === 'seal') { s.seals++; p.did++; note(s, ev, { t: 'seal', who: p.id }); gets(s, ev, p) }
+      if (what.do === 'sit') { if (!s.sitting) { s.sitting = p.id; note(s, ev, { t: 'sit', who: p.id }) } if (s.sitting === p.id) gets(s, ev, p) }
       if (what.do === 'play') {
         p.did++; music = 2; note(s, ev, { t: 'play', who: p.id, n: p.did })
         if (p.did >= VERSES) {
@@ -281,7 +289,7 @@ function endTurn(s, ev) {
     if (s.over) return
     hurt(s, ev, wouldStand(s), 'stand'); s.stood++
     if (s.over) return
-    for (const m of MOVERS) rest(s, m, chose ? REST + s.hands[m] : 0)
+    for (const m of MOVERS) rest(s, m, chose ? REST * s.hands[m] : 0)
     note(s, ev, { t: 'rest' })
   } else s.stood = 0
   s.turn++; s.calm = 0; s.steps = 0; s.hands = { ...s.handsMax }; s.off = both(0)
