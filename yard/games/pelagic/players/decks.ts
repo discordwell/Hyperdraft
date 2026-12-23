@@ -65,6 +65,8 @@ const OF_RUNS: Readonly<Record<string, Deck>> = Object.fromEntries(
 
 export const DECKS: Readonly<Record<string, Deck>> = {
   starter: starterWith([]),
+  ink: { cards: words("grouper+ goatfish rockfish rockfish wreckfish nip nip scraps light-up+ flashlight-fish+ snapping-shrimp snapping-shrimp hatchetfish black-water trailing-threads little-fry turncoat-octopus bomber-worm"), keepsakes: words("squirt squid_pen message_in_a_bottle bill_chip cuttlebone"), act: 2 },
+  sting: { cards: words("goatfish rockfish+ rockfish+ rockfish wreckfish nip mauve-stinger+ mauve-stinger fire-urchin trailing-threads trailing-threads+ jelly-bloom sea-nettle numb boxer-crab leatherback little-fry krill"), keepsakes: words("loose_spine spiny_shell iron_filings bill_chip"), act: 2 },
   ...OF_RUNS,
   ...Object.fromEntries(Object.entries(COMMONS).flatMap(([build, six]) => [3, 6].map((n) => [`${build}-${n}`, starterWith(words(six).slice(0, n))]))),
   ...Object.fromEntries(Object.entries(DRAFTED).flatMap(([build, d]) => [
