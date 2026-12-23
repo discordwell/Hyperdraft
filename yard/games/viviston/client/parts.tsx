@@ -347,9 +347,9 @@ const PersonMark = ({ held, size, step }: { readonly held: Held; readonly size: 
   return <span className="hf-aboard" {...tip} style={{ marginLeft: step - size }} onPointerEnter={(e) => { point.at({ lit: personPart(held.id) }); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { point.leave(); tip.onPointerLeave?.(e); }}><Face id={held.id} size={size} />{count !== undefined && count > 0 && <b>{count}</b>}</span>;
 };
 
-export function Opener(props: { readonly words: { readonly title: string; readonly line: string }; readonly mark: MarkName; readonly control: string; readonly onClick: () => void; readonly hint?: string; readonly label?: string; readonly on?: boolean }) {
+export function Opener(props: { readonly words: { readonly title: string; readonly line: string }; readonly mark: MarkName; readonly control: string; readonly onClick: () => void; readonly hint?: string; readonly on?: boolean }) {
   const tip = useTip({ ...props.words, key: props.hint });
-  return <UiButton tip={tip} label={props.words.title} control={props.control} selected={props.on === true} attrs={{ className: "hf-open" }} onClick={props.onClick}><Mark name={props.mark} size={20} />{props.label !== undefined && <b>{props.label}</b>}</UiButton>;
+  return <UiButton tip={tip} label={props.words.title} control={props.control} selected={props.on === true} attrs={{ className: "hf-open" }} onClick={props.onClick}><Mark name={props.mark} size={20} /></UiButton>;
 }
 
 export function SoundSwitch({ model, send }: Pick<Props, "model" | "send">) {
@@ -398,7 +398,7 @@ function Bar({ box, model, send, obs, goes, last = false }: Props & { readonly o
       <Day now={purse.day} then={will?.day} costs={purse.lights > 0 ? null : obs.dark} small={phone} />
       <Lights purse={purse} max={obs.lightsMax} dark={obs.dark} will={will} small={phone} />
       <Crew people={obs.people} phone={phone} spare={(tight ? 96 : 50) + (harderAt(purse.lights) > 0 ? 0 : 74)} steady={will === null || Object.keys(will).length === 0} /></>}
-      <Opener words={BAR.her} mark="her" control="her" hint="H" {...(phone ? {} : { label: BAR.her.title })} on={model.local.look === "her"} onClick={() => send({ kind: "local", msg: { m: "look", look: model.local.look === "her" ? null : "her" } })} />
+      <Opener words={BAR.her} mark="her" control="her" hint="H" on={model.local.look === "her"} onClick={() => send({ kind: "local", msg: { m: "look", look: model.local.look === "her" ? null : "her" } })} />
       <UiButton label={BAR.wiki.title} tip={useTip(BAR.wiki)} control="wiki" attrs={{ className: "hf-open" }} onClick={() => openWiki()}><b>?</b></UiButton>
       {!phone && <SoundSwitch model={model} send={send} />}
       <Opener words={BAR.settings} mark="settings" control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })} />
