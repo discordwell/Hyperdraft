@@ -26,7 +26,8 @@ import { placeAt, refusedAt } from "../board/hold.ts";
 import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
 import { along, letter, lifeBox, lifeLeft, measureOf, stagesAt } from "../board/measure.ts";
-import { plateH, restPins } from "../board/pins.ts";
+import { plateH, plateWide, restPins } from "../board/pins.ts";
+import { slotsBox } from "../board/ink/skin-arms.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
 import { atTheTop, attackers, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, hunterTag, kinSize, lies, restOf } from "../board/stand.ts";
@@ -246,7 +247,7 @@ describe("a fish let go", () => {
 });
 
 describe("a fish held where it may not act", () => {
-  it("is told why: it is new, or there is nothing to eat; and never where it may act", () => {
+  it("is told why: it is new, eats nothing, or there is nothing to eat; and never where it may act", () => {
     // Regression (Pelagic's screen, 2026-12-22): a fish let go where it may not act swam home without a word.
     const met = new Map<string, number>();
     for (const s of turns.filter((_, i) => i % 5 === 0)) {
@@ -263,7 +264,7 @@ describe("a fish held where it may not act", () => {
         };
         no(say({ x: u.zone.cx, y: u.zone.cy }), f.fresh ? "new" : null, "over the attack");
         const feeds = f.order.kind === "e" || scene.may(f.id, { kind: "e" });
-        no(say({ x: u.food.x - 80, y: u.food.y }), f.fresh ? "new" : feeds ? null : "empty", "over the seabed");
+        no(say({ x: u.food.x - 80, y: u.food.y }), !f.view.eats ? "never" : f.fresh ? "new" : feeds ? null : "empty", "over the seabed");
         no(say(u.wait), null, "behind Maren");
         for (const l of scene.lanes.values()) {
           const p = along(l.way.way, l.way.way.len * 0.6);
@@ -271,7 +272,7 @@ describe("a fish held where it may not act", () => {
         }
       }
     }
-    for (const why of ["new", "empty"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
+    for (const why of ["never", "new", "empty"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
   });
 
   it("says it on the page as it is let go, and takes no other order on its way there", () => {
@@ -409,6 +410,41 @@ describe("where everyone stands", () => {
       }
     }
     expect(pairs).toBeGreaterThan(4);
+  });
+
+  // Regression (a stranger's play, 2026-12-23): "the ball's number plate lies over Maren's face", and one let go over her lay
+  // on the places her ink's cards go to, or its numbers did.
+  it("leaves the ink's places free of up to three that strike, and Maren's face of every guard's numbers", () => {
+    let [struck, guarded] = [0, 0];
+    for (const s of crowds) {
+      const { b, u } = at(modelOf(s));
+      const ink = slotsBox(3, u);
+      const lies = (q: { readonly l: number; readonly t: number; readonly r: number; readonly b: number }, x: number, y: number, w: number, h: number): boolean => x + w / 2 > q.l + 1 && x - w / 2 < q.r - 1 && y + h / 2 > q.t + 1 && y - h / 2 < q.b - 1;
+      for (let n = 1; n <= Math.min(3, b.fish.length); n++) {
+        const some = b.fish.slice(0, n);
+        const put = attackers(some, new Map(some.map((f, i) => [f.id, { x: 0.12, y: 0.6, side: 1 as const, at: i + 1 }])), u, null, new Map(), 3);
+        // Two abreast is what there is room for beside them; a third is only kept off as far as the others let it.
+        for (const f of some.slice(-2)) {
+          const c = put.get(f.id)!;
+          expect(lies(ink, c.x, c.y, fishSize(f).w * fishScale(f), fishSize(f).h * fishScale(f)), `${f.name}, ${n} striking`).toBe(false);
+          struck++;
+        }
+      }
+      const ref = b.lanes.find((l) => l.comes)?.ref;
+      if (ref === undefined || b.lanes.length < 2) continue;
+      const face = { l: u.maren.x, t: u.maren.y - 82, r: u.maren.x + 78, b: u.maren.y - 34 };
+      for (let n = 1; n <= b.fish.length; n++) {
+        const some = { ...b, fish: b.fish.slice(0, n).map((f) => ({ ...f, order: { kind: "g" as const, guards: ref }, pulled: null })) };
+        const plates = restPins(some, u, restOf(some, u, new Map()));
+        for (const f of some.fish) {
+          const q = plates.get(`plate:${f.fig}`)!;
+          expect(lies(face, q.x, q.y, plateWide(letter(u, 20, 13), f.plate, f.then) / u.k, plateH(u)), `${f.name}, one of ${n} that guard`).toBe(false);
+          guarded++;
+        }
+      }
+    }
+    expect(struck).toBeGreaterThan(10);
+    expect(guarded).toBeGreaterThan(20);
   });
 
   it("keeps who waits out from under Maren, however many wait", () => {

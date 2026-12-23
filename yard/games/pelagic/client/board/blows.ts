@@ -21,7 +21,7 @@ import { animal } from "./stand.ts";
 /** A place, and which way is on from there. */
 type Heading = Pt & Pick<Step, "dx" | "dy">;
 /** A blow where it has landed: which way it went, how hard, and how long the water stood still for it. */
-export type Contact = Pt & { readonly who: FigureId; readonly at: number; readonly dx: number; readonly dy: number; readonly k: number; readonly hold: number; readonly hers: boolean; readonly seed: number };
+export type Contact = Pt & { readonly who: FigureId; readonly at: number; readonly dx: number; readonly dy: number; readonly k: number; readonly hold: number; readonly hers: boolean; readonly seed: number; /** It went no further: whoever it met stands. */ readonly held?: true };
 /** What it leaves on a body for a while: where, what it looks like, and for how long. */
 export type Mark = { readonly on: Spot; readonly at: number; readonly secs: number; readonly look: readonly Dot[] };
 /** How a body strikes: it goes down its way itself, mouth first; it throws an arm or a thread down it; it goes down it and brings its tail over; one of a school goes, and the rest stay; or it has a way of its own, drawn elsewhere (a flock's bird, Holdfast's arms). */
@@ -261,7 +261,10 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   const q: Heading = where !== undefined && !("way" in where) ? where : reached === null ? { x: a.x + a.w * 0.4, y: a.y, dx: hers ? -1 : 1, dy: 0 } : { ...along(l!.way.way, reached), ...off };
   const p = { x: q.x + q.dx * 12, y: q.y + q.dy * 12 };
   const does = by === undefined ? teeth : strikesOf(by.art);
-  if (n > 0) {
+  // Of a guard that lives through it, it is told what it stopped; what it lost is on its plate as this is told.
+  const held = blow.held !== undefined && next === undefined;
+  if (held) s.tells({ s: String(blow.held), held: true, hard: 0.4 * k, x: p.x + 14, y: p.y - 22, good: true, age: 0 });
+  else if (n > 0) {
     const says = { s: `−${n}`, hard: seen(blow.w) };
     // She comes back to where she was, and is not under it then.
     s.tells({ ...says, x: Math.max(p.x + 10, her ? a.goal.x + a.w * 0.36 + wideOf(says, s.over().px) / 2 : 0), y: p.y - 22, good: !hers, age: 0 });
@@ -282,13 +285,14 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   const hold = (pace * holdMs(blow.felt)) / 1000;
   now.still = s.clock + hold;
   // One struck again and again is not lit up whole each time.
-  a.flash = her ? 1 : (0.45 + 0.55 * k) * (now.contacts.some((c) => c.who === a.id && s.clock - c.at < 0.4) ? 0.5 : 1);
-  now.contacts.push({ ...p, who: a.id, dx: q.dx, dy: q.dy, at: s.clock, k, hold, hers, seed: s.dice() });
-  a.hit = Math.max(a.hit, 0.5);
+  a.flash = held ? 0 : her ? 1 : (0.45 + 0.55 * k) * (now.contacts.some((c) => c.who === a.id && s.clock - c.at < 0.4) ? 0.5 : 1);
+  now.contacts.push({ ...p, who: a.id, dx: q.dx, dy: q.dy, at: s.clock, k, hold, hers, seed: s.dice(), ...(held ? { held } : {}) });
+  a.hit = held ? a.hit : Math.max(a.hit, 0.5);
   // One that is on its way to somebody goes on, whatever a guard it met throws after it.
   const bound = a.tween?.by !== undefined || now.past === a.id;
-  if (!bound) Object.assign(a, { play: { ...a.play, hit: 1 }, tween: null });
-  if (n > 0 && does !== null) marked(s, a, q, k, by, does);
+  // One that holds leans into it, and is no more than moved.
+  if (!bound) Object.assign(a, { play: { ...a.play, ...(held ? { coil: 0.7, x: a.x - q.dx * 12, y: a.y - q.dy * 12 } : { hit: 1 }) }, tween: null });
+  if (n > 0 && !held && does !== null) marked(s, a, q, k, by, does);
   // Its jaws shut on whoever it bites, while the water holds.
   if (by?.side === "hunt" && does === "darts" && next === undefined && !by.gone) s.after(hold * 0.45, () => {
     if (!on()) return;
@@ -296,18 +300,26 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
     by.play = { ...by.play, ...at, strike: SHUT };
     Object.assign(by, at, { strike: SHUT });
   });
-  const shove = (120 + 420 * k) * (her ? 1 : 0.6);
+  const shove = (120 + 420 * k) * (her ? 1 : held ? 0.3 : 0.6);
   Object.assign(now.give.v, { x: q.dx * shove, y: q.dy * shove + 60 * k });
   s.after(hold, () => {
     if (blow.felt >= PUSHES) pushes(s, q, blow.felt, by === undefined ? [a.id] : [a.id, by.id]);
-    a.shake = 0.5 + 0.6 * k;
-    if (!bound) {
+    a.shake = held ? 0.2 : 0.5 + 0.6 * k;
+    if (held) {
+      if (!bound) {
+        a.play = a.gone ? a.play : null;
+        a.v["x"] = q.dx * (120 + 260 * k);
+        a.v["y"] = q.dy * (120 + 260 * k);
+      }
+    } else if (!bound) {
       a.play = { ...(a.gone ? a.play : null), hit: 1, rot: a.goal.rot + Math.sign(q.dx) * (0.05 + 0.2 * k) };
       a.v["x"] = q.dx * (240 + 1080 * k);
       a.v["y"] = q.dy * (240 + 700 * k);
       s.after(0.1 + 0.14 * k, () => (a.play = a.gone ? a.play : null));
     }
-    s.spray(p, q, k, hers);
+    // What it brought with it goes back the way it came.
+    if (held) s.spray(p, { dx: -q.dx, dy: -q.dy }, 0.6 * k, false);
+    else s.spray(p, q, k, hers);
     if (by === undefined || by.gone || !on()) return;
     if (then !== undefined) return then(secs - hold);
     if (next !== undefined) {
@@ -327,7 +339,7 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
       by.play = { strike: does === "sends" ? 0 : SHUT, coil: 0 };
       return;
     }
-    leaves(s, by, q, k, secs - hold, on);
+    leaves(s, by, q, held ? k + 0.8 : k, secs - hold, on);
   });
 }
 

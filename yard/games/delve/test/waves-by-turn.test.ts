@@ -9,6 +9,7 @@ import { encounterState, makeBot, parseFlags, publicModel } from "../../../packa
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
+import { alone } from "./helpers/alone.ts";
 import { bareTurn, opening } from "./helpers/first-turn.ts";
 
 const ROOMS = [
@@ -25,7 +26,7 @@ const fightOf = (s: GameState) => {
 
 describe("a second wave that comes by a set turn", () => {
   it.each(ROOMS)("%i, %s: is named from turn one, told the turn before %i, and stands that whole turn with its move in sight", (n, _name, by, comes) => {
-    let s = opening(fightId(n), { deck: [], relics: [], flags: [] }, 1);
+    let s = alone(opening(fightId(n), { deck: [], relics: [], flags: [] }, 1));
     const first = fightOf(s).enemies.length;
     for (let turn = 1; turn < by; turn++) {
       const o = fightOf(s);

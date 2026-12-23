@@ -1,15 +1,15 @@
 // Whether any card's words touch the mark at its foot: every card, plain and upgraded, at every size the game lays one at
-// (client/pages/face.tsx, client/table.tsx `HAND_LAY`, the upgrade beside a card), read off a page of a running dev server.
+// (client/table.tsx `HAND_LAY`, the upgrade beside a card), read off a page of a running dev server.
 //
 //   node games/moult/tools/feet.mjs http://127.0.0.1:5391     exits 1 where one touches, and names it
 import { fileURLToPath } from "node:url";
 import { launch } from "../../../packages/client/gfx/browser.ts";
 
 const server = process.argv[2] ?? "http://127.0.0.1:5391", page = fileURLToPath(new URL("./feet.page.tsx", import.meta.url));
-const tall = (w) => ({ w, h: w * 1.4 }), hand = (w) => ({ w, h: 232, hand: true });
+const hand = (w) => ({ w, h: 232 }), beside = { w: 168, h: 235 };
 const FORMS = [
-  ["desk", { width: 1728, height: 934 }, [...[160, 172, 176, 200].map(tall), { w: 168, h: 235 }, ...[117, 130, 144, 152, 160, 168, 176, 183, 190].map(hand)]],
-  ["phone", { width: 844, height: 390 }, [...[160, 164, 172, 200].map(tall), { w: 168, h: 235 }]],
+  ["desk", { width: 1728, height: 934 }, [beside, ...[117, 130, 144, 152, 160, 168, 176, 183, 190].map(hand)]],
+  ["phone", { width: 844, height: 390 }, [beside]],
 ];
 const browser = await launch();
 /** The least air between a card's name and its right edge, px. */
