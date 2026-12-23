@@ -35,12 +35,12 @@ function layOf({ size: { w, h }, form }: Pick<Props["box"], "size" | "form">, as
     const high = h * 0.42, wide = Math.min(w * 0.33, high * (aspects[0] as number)), left = w * (phone ? 0.53 : 0.6);
     return [{ thing: { x: w * 0.375, y: h * 0.505 - wide / (aspects[0] as number) / 2, w: wide, h: wide / (aspects[0] as number) }, words: { left, top: h * 0.14, width: w - left - (phone ? 24 : 90) } }];
   }
-  // On a phone there is no room over them: the words stand beside each.
+  // On a phone there is no room over them: the words stand beside each, clear of the hand, which is 1.2 times as broad as they are high and reaches further to the side its arm comes from.
   if (phone) {
-    const gap = 10, col = Math.min(330, (w - 20 - gap * (n - 1)) / n), left = (w - col * n - gap * (n - 1)) / 2;
+    const gap = 10, col = Math.min(330, (w - 20 - gap * (n - 1)) / n), left = (w - col * n - gap * (n - 1)) / 2, high = Math.min(h * 0.33, col * 0.345), hand = high * 1.26;
     return aspects.map((aspect, i) => {
-      const from = left + i * (col + gap), wide = Math.min(col * 0.34, h * 0.33 * aspect), high = wide / aspect;
-      return { thing: { x: from + col * 0.18, y: h * 0.52 - high / 2, w: wide, h: high }, words: { left: from + col * 0.37, top: 46, width: col * 0.63 } };
+      const from = left + i * (col + gap), wide = high * Math.min(1, aspect), x = from + high * (from + hand / 2 > w * 0.55 ? 0.5 : 0.72);
+      return { thing: { x, y: h * 0.52 - wide / aspect / 2, w: wide, h: wide / aspect }, words: { left: from + hand, top: 46, width: col - hand } };
     });
   }
   const gap = 36, col = Math.min(520, (w - 120 - gap * (n - 1)) / n), left = (w - col * n - gap * (n - 1)) / 2;
