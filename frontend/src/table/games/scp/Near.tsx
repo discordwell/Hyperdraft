@@ -81,7 +81,7 @@ function Deck({ at }: { at: Rect }) {
 
 function Gone({ at }: { at: Rect }) {
   const { board } = usePlay<Scp>(), n = board.you.graveyard.length;
-  return <div className="scp-own-pile" style={box(at)} data-say={SAYS.gone('Your', n)}><Pile of="you.graveyard" label="Your discard pile"><span className="scp-bare" data-own-touch="" data-say={SAYS.gone('Your', n)}><Sign is="gone" />{n}{n > 0 && <Painting className="scp-none" art={null} width={10} />}</span></Pile></div>;
+  return <div className="scp-own-pile" style={box(at)} data-say={SAYS.gone('Your', n)}><Pile of="you.graveyard" label="Your thrown-away cards"><span className="scp-bare" data-own-touch="" data-say={SAYS.gone('Your', n)}><Sign is="gone" />{n}{n > 0 && <Painting className="scp-none" art={null} width={10} />}</span></Pile></div>;
 }
 
 /** On a card a finger has lifted, when it needs no target: only the cells are lit, and there it would be laid as a lie. */

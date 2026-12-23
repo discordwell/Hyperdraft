@@ -1,6 +1,6 @@
 /** A Pokémon in play: its card, standing up, with what is on it as it is now. The Active's attacks are pressed, or pulled at the other side, on the card itself. */
 import { createPortal } from 'react-dom';
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
 import { Arrow, Painting, Thing, useArrival, usePlay } from '../../kit';
 import type { Play } from '../../here';
 import type { Move, Who } from '../../types';
@@ -8,8 +8,8 @@ import { Evolving, useEvolves } from './Evolve';
 import { Ground } from './Ground';
 import { LaidOn, useLaid } from './lay';
 import { ahead, hasCome, layers, painted } from './pictures';
-import { abilitySays, strikeSays } from './plates';
-import { Bead, COLOURS, CONDITIONS, ConditionSign, Counters, EyeSign, FlagSign, Glyph, PersonSign, WeakSign } from './signs';
+import { MARKS, abilitySays, conditionSays, markSays, strikeSays, worthSays } from './says';
+import { Bead, COLOURS, CONDITIONS, ConditionSign, Counters, FlagSign, Glyph, MarkSign, PersonSign, WeakSign } from './signs';
 import type { Card, PokemonBoard, Strike } from './types';
 
 /** How wide the Active is drawn. */
@@ -27,7 +27,7 @@ export function Scan({ card, width, className = '' }: { card: Card; width: numbe
   };
   return (
     <div className={`pk-scan ${className}`} style={{ '--kind': colour, backgroundImage: layers(here) } as CSSProperties} onLoadCapture={keep}>
-      {!here.length && <span className="pk-scan-plain"><b>{card.name}</b><i>{card.type ? <Glyph type={card.type} /> : card.kind === 'Supporter' ? <PersonSign /> : card.kind === 'Stadium' ? <FlagSign /> : <EyeSign />}</i><small>{card.stage ?? card.kind}</small></span>}
+      {!here.length && <span className="pk-scan-plain"><b>{card.name}</b><i>{card.type ? <Glyph type={card.type} /> : card.kind === 'Supporter' ? <PersonSign /> : card.kind === 'Stadium' && <FlagSign />}</i><small>{card.stage ?? card.kind}</small></span>}
       <Painting art={card.art} width={width} alt="" />
     </div>
   );
@@ -61,7 +61,7 @@ function useLeft(id: string, left: number): { sure: number; least: number | null
 
 /** Hit Points as a bar and a number. What a move will leave stands beside the number, and the bar shows what goes, until the blow. */
 function Hp({ id, card, left }: { id: string; card: Card; left: number }) {
-  const { bind, lands } = usePlay<PokemonBoard>();
+  const { bind, lands } = usePlay<PokemonBoard>(), told = useTold(id);
   const { sure, least } = useLeft(id, left), hp = card.hp ?? left;
   const { now, then, went, came } = useArrival(left, sure === left && least === sure ? null : { sure, least }, lands), will = then ?? went, open = least !== sure;
   const says = will && (will.least === null ? '?' : will.least === will.sure ? `${will.sure}` : will.sure === now ? `${will.least}?` : `${will.sure}–${will.least}?`);
@@ -75,7 +75,7 @@ function Hp({ id, card, left }: { id: string; card: Card; left: number }) {
         <i style={{ width: `${share(Math.min(left, sure, least ?? sure), hp)}%` }} />
         {sure > left && <i data-more="" style={{ left: `${share(left, hp)}%`, width: `${share(sure - left, hp)}%` }} />}
       </span>
-      {(card.prizes ?? 1) > 1 && <span className="pk-worth" title={`Worth ${card.prizes} Prize cards`}>{Array.from({ length: card.prizes! }, (_, i) => <i key={i} />)}</span>}
+      {(card.prizes ?? 1) > 1 && <span className="pk-worth" {...(card.place === 'active' ? told(`Worth ${card.prizes} Prize cards`, worthSays(card.prizes!)) : undefined)}>{Array.from({ length: card.prizes! }, (_, i) => <i key={i} />)}</span>}
     </div>
   );
 }
@@ -132,6 +132,7 @@ export const ready = (a: Strike | undefined): boolean => !!a?.paid && !a.cannot;
 interface Press { x: number; y: number; touch: boolean }
 const PULLED = 8; // px a finger or mouse may wander in a press
 const AGAIN_MS = 350; // a double click is one press
+const SHORT_MS = 400; // held longer, it is read
 const far = (f: Press, e: { clientX: number; clientY: number }) => Math.hypot(e.clientX - f.x, e.clientY - f.y) >= PULLED;
 /** The frame goes on with a press as if it had begun on the Pokémon `mon` itself: these are what it then hears. */
 function onPokemon(mon: HTMLElement | null, f: Press, e: { pointerId: number; pointerType: string; clientX: number; clientY: number }, how: 'pull' | 'tap') {
@@ -140,6 +141,32 @@ function onPokemon(mon: HTMLElement | null, f: Press, e: { pointerId: number; po
   say('pointerdown', f.x, f.y);
   if (how === 'pull') say('pointermove', e.clientX, e.clientY);
   else say('pointerup', f.x, f.y);
+}
+
+/**
+ * A sign on a Pokémon that is told by itself, and not with the rest of the card. It has the touch only to be read: a pull and a short press there mean
+ * its Pokémon, and so does everything while something is taken up or that Pokémon is asked for.
+ */
+function useTold(id: string): (name: string, says: string) => HTMLAttributes<HTMLElement> | undefined {
+  const { hold, aimed, asked, el } = usePlay<PokemonBoard>(), free = !hold && !aimed && !asked.spots.has(`thing:${id}`);
+  const from = useRef<(Press & { at: number }) | null>(null);
+  const over = (e: ReactPointerEvent<HTMLElement>) => {
+    const f = from.current;
+    from.current = null;
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+    return f;
+  };
+  return (name, says) => (!free || !says ? undefined : {
+    'data-own-touch': '', 'data-say': says, 'aria-label': name,
+    onPointerDown: (e) => {
+      if (e.button !== 0) return;
+      from.current = { x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', at: performance.now() };
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    },
+    onPointerMove: (e) => { if (from.current && far(from.current, e)) onPokemon(el(`thing:${id}`), over(e)!, e, 'pull'); },
+    onPointerUp: (e) => { const f = over(e); if (f && performance.now() - f.at < SHORT_MS) onPokemon(el(`thing:${id}`), f, e, 'tap'); },
+    onPointerCancel: () => { from.current = null; },
+  } as HTMLAttributes<HTMLElement>);
 }
 
 function StrikeFace({ a, was }: { a: Strike; was?: Strike }) {
@@ -249,12 +276,6 @@ function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike
       {set > 0 && aimed === move && target && createPortal(<Arrow from={by} to={target} />, own.current!.closest('.pk')!)}
     </div>
   );
-}
-
-/** A plate that nobody can press is told by itself all the same, but for when its Pokémon is what a touch there means: something is taken up, or one is asked for. */
-function useTold(id: string): (name: string, says: string) => Record<string, string> | undefined {
-  const { hold, aimed, asked } = usePlay<PokemonBoard>(), free = !hold && !aimed && !asked.spots.has(`thing:${id}`);
-  return (name, says) => (free && says ? { 'data-own-touch': '', 'data-say': says, 'aria-label': name } : undefined);
 }
 
 function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
@@ -414,7 +435,7 @@ function AbilityTag({ id, card, active }: { id: string; card: Card; active: bool
 
 /** `comes` is who would stand here instead after the previewed move. */
 export function Mon({ id, ghost = false, active = false, comes }: { id: string; ghost?: boolean; active?: boolean; comes?: string }) {
-  const { card: find, preview, board, hold, aimed, make } = usePlay<PokemonBoard>();
+  const { card: find, preview, board, hold, aimed, make } = usePlay<PokemonBoard>(), told = useTold(id);
   const evolves = useEvolves(id, active), now = find(id), card = evolves && !evolves.open ? evolves.was : now;
   const falls = useLaid(id).left === 0 && !ghost;
   const waits = active || ghost ? null : card?.art;
@@ -432,14 +453,14 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
   const tool = card.tool ?? (then && typeof then.tool?.name === 'string' ? then.tool : null);
   const notes = card.notes ?? [], worn = evolves?.was ?? card; // its Hit Points climb when it is back in its place
   return (
-    <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-small={active ? undefined : ''} data-fallen={card.fallen ? '' : undefined}
+    <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-small={active ? undefined : board.ask?.where === 'play' ? 'no' : '' /* while one of them is to be chosen it is told in words: the large card lay over the others */} data-fallen={card.fallen ? '' : undefined}
       data-evolves={evolves ? (evolves.open ? 'open' : 'glows') : undefined} data-great={evolves?.is.stage === 'Stage 2' ? '' : undefined} data-leaves={comes ? '' : undefined} data-new={!board.cards[id] ? '' : undefined}
       style={{ '--type': COLOURS[card.type ?? 'Colorless'] } as CSSProperties}>
       <div className="pk-stand">
         {(card.under ?? []).map((_, i) => <span key={i} className="pk-under" style={{ '--under': (card.under?.length ?? 0) - i } as CSSProperties} />)}
         <Scan card={card} width={active ? FRONT : 150} />
         {instead && <Scan card={instead} width={active ? FRONT : 150} className="pk-becomes" />}
-        {tool && <span className="pk-tool" data-ghost={card.tool ? undefined : ''} title={tool.name}><Painting art={tool.art} width={150} /></span>}
+        {tool && <span className="pk-tool" data-ghost={card.tool ? undefined : ''} {...(active && card.tool ? told(tool.name, tool.text) : undefined)}><Painting art={tool.art} width={150} /></span>}
         {active ? <Strikes id={id} card={card} whose={evolves && !evolves.open ? 'foe' : whose} /> : <AbilityTag id={id} card={card} active={false} />}
         {active && evolves && !evolves.open && <div hidden><Strikes id={id} card={evolves.is} whose={whose} /></div>} {/* what it can do from now on has its place already: the frame asks for what lies nowhere */}
         <Beads id={id} card={card} />
@@ -451,8 +472,8 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
       <Hp id={id} card={becomes ? { ...worn, hp: becomes.hp } : worn} left={worn.hp_left ?? worn.hp ?? 0} />
       {(card.conditions?.length || notes.length) ? (
         <span className="pk-conditions">
-          {(card.conditions ?? []).map((c) => <i key={c} style={{ '--c': CONDITIONS[c]?.colour } as CSSProperties} title={c}><ConditionSign name={c} /></i>)}
-          {notes.map((n) => <em key={n}>{n}</em>)}
+          {(card.conditions ?? []).map((c) => <i key={c} style={{ '--c': CONDITIONS[c]?.colour } as CSSProperties} {...(active ? told(c, conditionSays(c)) : undefined)}><ConditionSign name={c} /></i>)}
+          {notes.map((n) => <i key={n} data-mark="" {...(active ? told(MARKS[n]?.name ?? n, markSays(n, card, board)) : undefined)}><MarkSign note={n} /></i>)}
         </span>
       ) : null}
     </Thing>

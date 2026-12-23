@@ -1,6 +1,7 @@
 /** The bold thing of this game: the kiln that takes a card, and the row of stones the cards become. */
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Place, Thing, usePlay } from '../../kit';
+import { toReader } from '../../kit/sides';
 import { useBaked } from './bake';
 import { Now } from './doing';
 import { useFlicker } from './flicker';
@@ -20,6 +21,9 @@ export function shining(side: Side, now: boolean): number {
   return Math.max(0, Math.min(side.stones - side.dim_now, side.mana - 1));
 }
 
+/** What a stone of theirs that lies face down may be, and what each would do to you. */
+export const maybe = (side: Side): string => ['It may be:', ...side.traps_unseen.map((t) => `${t.name}${t.left > 1 ? ` (${t.left} left)` : ''}: ${toReader(t)}`)].join('\n');
+
 export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; layout: Layout }) {
   const trough = layout.trough[who];
   const { zone, card: find, preview, board, table: { coming } } = usePlay<Hearthstone>();
@@ -38,7 +42,6 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
   const open = who === 'you' && now && board.phase === 'main' && side.burns_left > 0;
   // One card a turn goes in or out: after it, or with it held, no stone has a price.
   const shut = who === 'you' && now && board.ask?.into !== 'hand' && (side.tended || then?.tended === true);
-  const maybe = ['It may be:', ...side.traps_unseen.map((t) => `${t.name}${t.left > 1 ? ` (${t.left} left)` : ''}: ${t.text}`)].join('\n');
   const inside = (
     <>
       <Lit className="hs-trough-glass" job={troughJob(layout, who, k, side.stones_max)} />
@@ -50,7 +53,7 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
             key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" data-own={s.id} style={{ ...at({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }), '--waits': `${waits(i)}ms` } as CSSProperties}
             data-own-way={born === s.id ? '' : undefined} data-lit={i < lit && i < stays || s.ghost ? '' : undefined} data-spends={i < lit && i >= stays ? '' : undefined} data-pays={i < lit && i >= pays ? '' : undefined}
             data-dim={dark && i >= side.stones - dark ? '' : undefined} data-falls={!now || !falls ? undefined : i >= stones.length - falls ? '' : undefined}
-            data-down={down.has(s.id) ? '' : undefined} label={card?.name ?? 'A trap, face down'} data-say={card ? undefined : maybe}
+            data-down={down.has(s.id) ? '' : undefined} label={card?.name ?? 'A trap, face down'} data-say={card ? undefined : maybe(side)}
           >
             {card ? <Pane art={card.art} shape="stone" edge={who === 'you' ? 'warm' : 'cool'} size={trough.bed} />
               : <Lit job={{ what: 'blind', shape: 'stone', edge: 'cool', w: Math.round(bw * k), h: Math.round(bh * k) }} />}

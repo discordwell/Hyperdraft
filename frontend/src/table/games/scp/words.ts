@@ -51,7 +51,7 @@ export const SAYS = {
   noNight: 'It must stay here for a night before you can lock it up.',
   lockedUp: (n: number, all: number) => `Locked up: ${n} of ${all} points. With ${all} the guards win.`,
   stolen: (n: number, all: number) => `Stolen: ${n} of ${all} points. With ${all} the thieves win.`,
-  deck: (whose: string, n: number) => `${whose} deck: ${some(n, 'card')}.${whose === 'Your' ? ' One action draws one.' : ''}`,
+  deck: (whose: string, n: number) => `${whose} deck: ${n}.${whose === 'Your' ? ' One action draws a card.' : ''}`,
   gone: (whose: string, n: number) => `${whose} thrown-away cards: ${n}. When the deck is empty, they are shuffled into a new one.`,
   drop: (keeps: number, over: number) => `You may keep ${keeps} cards. Carry ${over} out of your hand to throw ${over === 1 ? 'it' : 'them'} away.`,
   strength: (n: number) => `Strength ${n}. Power breaks it, and every money paid adds 1 to the power.`,
@@ -91,8 +91,10 @@ const unknown = (card: Card, { lies, lie_burns, lies_by }: Partial<Cell> = {}): 
 const closing = ({ cost, printed = cost, cost_by = [] }: Card): string => (cost === printed || !cost_by.length ? `Closing it costs ${cost}.` : `Closing it costs ${cost} instead of ${printed}, because of ${cost_by.join(' and ')}.`);
 
 export function aboutCard(card: Card, id?: string, board?: Scp): About {
-  if (!known(card)) return unknown(card, board && placesOf(board).find((c) => c.card === id));
+  const cell = board && placesOf(board).find((c) => c.card === id), wiki = `card-src-cards-scp-${card.side}-${slug(card.name ?? '')}`;
+  if (!known(card)) return unknown(card, cell);
   const what = card.door ? `${KIND_WORD[card.kind]} · ${DOOR_WORD[card.door]}` : card.kind === 'crew' ? `Crew · breaks ${(card.breaks ?? []).map((b) => `${DOOR_WORD[b].toLowerCase()}s`).join(', ')}` : KIND_WORD[card.kind];
+  if (cell && card.kind !== 'monster') return { text: [SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1], cell.lies_by), card.kind === 'trap' && card.text.replace(/^A lie\. /, '')].filter(Boolean).join(' '), line: what, wiki }; // nothing else it can do counts there
   const lines: string[] = [];
   if (card.kind === 'monster') lines.push(`Worth ${card.worth}. Locked up at ${card.need} heat, after a night in its cell.`);
   if (card.door) {
@@ -101,7 +103,7 @@ export function aboutCard(card: Card, id?: string, board?: Scp): About {
   }
   if (card.kind === 'crew') lines.push(`Power ${card.power}: every money paid adds 1.`);
   if (card.text) lines.push(card.text);
-  return { text: lines.join(' '), line: what, wiki: `card-src-cards-scp-${card.side}-${slug(card.name)}` };
+  return { text: lines.join(' '), line: what, wiki };
 }
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
