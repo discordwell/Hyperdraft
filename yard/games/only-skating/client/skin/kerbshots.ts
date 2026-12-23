@@ -70,8 +70,8 @@ const nuts: PartShot = { from: [-16, 14], build(k) {
 
 /** The army's own small set, in worn olive: a speaker, a dial, three keys, a handle and an aerial that has been sat on. */
 const radio: PartShot = { from: [-14, 10], edge: COLD, build(k) {
-  const green = 0x5a6b4a;
-  k.box(green, 3, 1.72, .8); k.box(0x47553b, 3.04, .2, .84, { at: [0, -.78, 0] });
+  const green = 0x9fb283;
+  k.box(green, 3, 1.72, .8); k.box(0x7f9166, 3.04, .2, .84, { at: [0, -.78, 0] });
   k.rod(C.black, [-.72, .02, .38], [-.72, .02, .46], .62, .62, 48); k.ring(C.bright, .62, .055, { at: [-.72, .02, .46] }); for (const r of [.2, .36, .5]) k.ring(C.dark, r, .025, { at: [-.72, .02, .47] }); k.ball(C.steel, .15, { at: [-.72, .02, .44] });
   k.box(C.cream, 1.24, .46, .08, { at: [.72, .42, .42] }); k.box(C.black, 1.34, .56, .06, { at: [.72, .42, .4] }); k.box(C.red, .07, .5, .06, { at: [.98, .42, .48] }); for (const x of [.24, .44, .64, .84, 1.18]) k.box(C.dark, .025, .16, .04, { at: [x, .52, .455] });
   for (const x of [.32, .72, 1.12]) k.box(C.cream, .3, .42, .22, { at: [x, -.3, .44] });

@@ -202,6 +202,20 @@ points of this game, which took 15 to 30 minutes each on full machines, looking 
 
 Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A second could take 3 and 4 beside step 2; then it is done in about 3 h.
 
+### Where it stands
+
+- **Step 1 is built** (2026-12-23): the kerb on every page but the fight, desk and phone, with the tail as the way on. `client/kerb.tsx`
+  (stone, tail, plasters, signs), `client/kerb-bar.tsx` (what lies on it), `client/skin/kerbshots.ts` (its models), `kerb` in `client/sheet.ts`.
+- **Otherwise than drawn,** each because the page asked for it: Back of a closer look is the tail too and lies over the page's own way on. On a
+  reward with the gods' offer under it, the offer's Walk on stays in its band, since Skip is the tail. Debts crack the deck's board and
+  keep their count in violet beside it: the cracks alone do not say how many. On a phone the act is left out; the map says it.
+- **Gone round:** the shell draws the settings' and the rules' buttons itself. The sheet lays the radio's picture over the one and puts both in their
+  place. When yardkit's SettingsButton and RulesButton take a drawing, those lines of `sheet.ts` go. "Nuts" stands in the kerb's own words
+  only; everywhere else it is still coin (step 7).
+- **Next is step 2.** The fight still has its strip, plates and line (`table.tsx` `rooms`, `layoutOf`; `phone/table.ts` `laidOut`). The stage goes to the top
+  (`BAR_H` 0) and keeps its height; line on the iron, `Hers` with Block and her marks in its `under`, each foe's plate on the stone. Then `RunBar`,
+  `PhoneBar` and `BAR_H` go.
+
 ## What else was thought of
 
 1. **A skateboard as the bar on top**, its buttons grip tape. The first that came. It is everybody's strip, painted.
