@@ -22,7 +22,7 @@ export type Told = { readonly title: string; readonly words: string; /** A foe: 
 /** `hands`: how many new ones come at least and at most: one that takes two places leaves room for fewer. `full`: every hand that is there then holds something. `free`: the ships that are caught now and are not then, with what still holds them. `grips`: what each hand that goes on holding has then. */
 export type Next = { readonly hands: readonly [number, number]; readonly full: boolean; readonly free: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null }>; readonly grips: ReadonlyMap<string, number>; /** What her wounds take when the turn after this one ends, if no hand is put on them before: at least and at most, for nobody may know where a shot comes. */ readonly bleeds: readonly [number, number] };
 
-/** A hand that can do nothing now, and looks it: one that was cut lay there as bright as the others and would not be taken up (player nine, 2026-12-22). */
+/** A hand that can do nothing now, and looks it: one that was cut lay there as bright as the others and would not be taken up (2026-12-22). */
 export const benched = (a: Hand): boolean => a.limp || (a.out ?? 0) > 0;
 /** For how long a hand is no use. */
 export const outFor = (a: Hand): string => ((a.out ?? 0) > 1 ? `no use for ${a.out} turns` : "no use this turn");

@@ -113,8 +113,8 @@ export type Foe = {
   /** Who is locked up in it. A hard ship that names nobody frees a stranger. */
   readonly frees?: string;
 };
-/** Who is locked up in the ships of a stop. `id` null: a stranger, and who it is, nobody knows yet. */
-export type Prisoner = { readonly id: string | null };
+/** Who is locked up in the ships of a stop. A stranger: who it is, nobody knows yet. `containers`: what lies there instead when nobody is left to meet. */
+export type Prisoner = { readonly is: "person"; readonly id: string } | { readonly is: "stranger" } | { readonly is: "containers"; readonly n: number };
 
 export type Rank = "fight" | "hard" | "boss";
 

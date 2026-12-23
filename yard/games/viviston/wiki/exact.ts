@@ -102,7 +102,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Once for each blow, before it lands. A ship that breaks by it does not strike that blow.",
   },
   dogLead: {
-    as: "You choose the rib, as with a caught ship. If it is not caught, it still does what it showed. Its own blow at that rib goes past it, whole, and reaches her. The blows of the others land on it.",
+    as: "You choose the rib, as with a caught ship. If it is not caught, it still does what it showed. Its own blow at that rib goes past it, whole, and reaches her. The blows of the others land on it. The last ship loses to its own shutters what they strike for, not twice that.",
     own: "If something else stands at one of those ribs, that is struck.",
     metal: "Blows, throws and missiles, not squeezes. For as long as this hand holds it.",
   },
@@ -194,7 +194,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   tinOpener: {
     as: "Once, when it takes hold. The piece is a wreck of that ship, with its own number, and pays like any wreck. If it breaks the ship, the ship's real wreck is in this hand and there is no second one. On anything else it is a plain hand.",
-    own: "What the ship loses and what the piece weighs, both.",
+    own: "What the ship loses and what the piece weighs, both. A ship that cannot be caught has no pull: it loses no more than without this.",
     metal: "One throw, by any hand, at any time in this fight. The ship is hurt twice as much. What is thrown loses no more than it would. Taken hold of again, the ship has a hole again.",
   },
   teaUrn: {
@@ -208,7 +208,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Once, on the turn it took hold.",
   },
   dinnerGong: {
-    as: "Any blow or missile of a ship, each by itself, before the next one comes. What a hand holds may be anything: a ship, a wound, a container. None of them lets go or squeezes for it. A blow at a wound it holds does not set it off, nor does a blow of the ship it holds.",
+    as: "Any blow or missile, whoever it came from, not a throw. One squeeze for each blow. Hands on containers, wrecks, missiles and wounds do nothing. A blow at a wound it holds does not set it off.",
     own: "The wound that this very blow made can be closed by it.",
     metal: "What else it wanted to do this turn does not happen.",
   },
@@ -391,9 +391,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
 
 export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   tam: "Once in each fight. The ships are hurt before anything bleeds. The hands on them let go only after the ships have acted, so a ship that was caught does nothing on that turn. A hand on a ship Tam cannot hurt keeps it. A ship that breaks by it leaves its wreck in the hand that held it. An Iron Jaw does not let go.",
-  pim: "Not ships. What has been held for two ends of turns is let go of when hands tire. Wrecks too.",
+  pim: "Not ships.",
   ulla: "The line holds and squeezes as a hand does, needs no place, and never tires. Lines on one ship add up. Alone they can catch it, but it takes a hand to throw it. Only a slip leaves one, not a hand opened by you or by a ship.",
-  keepDry: "The top one and the next in that stack. If there is none, the top one of the nearest stack. Both are paid when the fight ends. If only one is left, the hand takes one.",
+  keepDry: "The top one and the next in that stack. If there is none, the top one of the nearest stack. Both are paid when the fight ends. If only one is left, the hand takes one. Thrown, it breaks, too: one of them is on our back again, on the lowest stack.",
   sixtieth: "Once for each ship in a fight. A hand that goes over to something else has let go, too. A throw or a slip is no letting go. Other hands can stay on that ship. It does nothing at all that turn: it does not burn us either.",
   lunt: "The first hand that grabs it, for squeezing and for catching, for as long as it holds. No other hand gets this once it has let go. If the same hand comes back to that ship, it has it again.",
   bashir: "Rounded down, by the lights there are when the fight begins.",
@@ -404,7 +404,7 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   luis: "Again each time it slips. The hand stays in its place, rested, and one fewer is drawn. A Hauling Hook stays in its place too, and is no use for a turn.",
   agnieszka: "Any hand, however small its grip. It is asked after the squeeze, as the wounds bleed. A hand that slips does so later, so the wound does not bleed that turn.",
   abernathys: "As the turn ends, before what has drifted long enough goes. It comes back as a whole container, whatever number it had.",
-  ngaire: "It is the hand's act of a later turn. Two containers are still paid as two. Two wrecks pay as the larger one.",
+  ngaire: "Before the ships strike. It grows once, however many hands are on it, and only for this fight: a larger container pays no more, and a larger wreck feeds and strips no more.",
   lucian: "Every blow of a ship that turn goes to it, wherever it was aimed, whatever becomes of the hand; missiles that come down that turn, too. A ship that is caught strikes nobody, not itself either. What burns us still reaches us. Once it is broken, the others strike you again.",
   fatoumata: "A missile or a plate is not asked. If a container and a wreck are equally small, she takes the wreck.",
   warden: "Missiles too. The page does not let you put anything in front of that rib.",

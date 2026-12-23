@@ -25,24 +25,28 @@ describe.each(stops)("$group, act $act, $rank", ({ group, act, rank }) => {
 
   test("the card shows whoever then asks to come aboard, and has their face and what they do", () => {
     expect(who).toBeDefined();
-    expect(shown(s, id)).toEqual({ id: who });
+    expect(shown(s, id)).toEqual({ is: "person", id: who });
     expect(HEADS[who as string]).toBeDefined();
     expect(linesOf(who as string).gives).not.toBe("");
   });
 
   test("nobody is shown by name who is aboard already or was left behind", () => {
     const met = { ...s, shown: { ...s.shown, people: [...new Set([...s.shown.people, who as string])] } };
-    expect(shown(met, id)).toEqual(rank === "hard" ? { id: null } : null);
+    expect(shown(met, id)).toEqual(rank === "hard" ? { is: "stranger" } : null);
     expect(asks(beaten(met, id))).toHaveLength(rank === "hard" ? 1 : 0);
-    // Nobody is left to meet at all.
+  });
+
+  test("with nobody left to meet, the card shows the containers that a prison ship then gives", () => {
     const all = { ...s, shown: { ...s.shown, people: Object.keys(book.people) } };
-    expect(shown(all, id)).toBeNull();
-    expect(asks(beaten(all, id))).toEqual([]);
+    const held = shown(all, id), after = beaten({ ...all, containers: 0, racks: 40 }, id);
+    expect(held).toEqual(rank === "hard" ? { is: "containers", n: book.numbers.noPerson } : null);
+    expect(asks(after)).toEqual([]);
+    expect(after.containers).toBe(held?.is === "containers" ? held.n : 0);
   });
 });
 
 test("in whole runs, too, whatever has been met on the way", () => {
-  const seen = { named: 0, stranger: 0 };
+  let named = 0;
   for (let seed = 1; seed <= 30; seed++) {
     let told: ReadonlyMap<string, Prisoner | null> = new Map(), fights = false;
     wander(seed, (s) => {
@@ -52,10 +56,11 @@ test("in whole runs, too, whatever has been met on the way", () => {
       const says = told.get(s.at);
       if (!over || says === undefined) return;
       const who = s.asks.flatMap((a) => (a.ask === "aboard" ? a.who : []));
-      expect(who).toHaveLength(says === null ? 0 : 1);
-      if (says?.id != null) expect(who).toEqual([says.id]);
-      if (says !== null) seen[says.id === null ? "stranger" : "named"]++;
+      expect(who).toHaveLength(says?.is === "person" || says?.is === "stranger" ? 1 : 0);
+      if (says?.is !== "person") return;
+      expect(who).toEqual([says.id]);
+      named++;
     });
   }
-  expect(seen.named).toBeGreaterThan(30);
+  expect(named).toBeGreaterThan(30);
 });
