@@ -1,7 +1,7 @@
 // What a thing given to a fight was worth (src/given-read.ts), from made-up rows; and which fights of a run are taken.
 
 import { expect, it } from "vitest";
-import { askedOf, fightsFor } from "../src/given.ts";
+import { askedOf, fightsFor, thingsOf } from "../src/given.ts";
 import { givenTable, worthOf } from "../src/given-read.ts";
 import type { KitRow } from "../src/kit-row.ts";
 
@@ -36,4 +36,10 @@ it("takes every act's and kind's first fight before any second, and a second of 
 
 it("gives a thing only in the acts it can be had in", () => {
   expect(askedOf("one", 0, 1, [{ id: "late", acts: [2, 3] }, { id: "any" }]).map((a) => a.id)).toEqual(["one", "one | any"]);
+});
+
+it("refuses a thing that would give nothing", () => {
+  expect(thingsOf(`[{ "id": "a bell", "relics": ["bell"], "acts": [2] }]`)).toHaveLength(1);
+  expect(() => thingsOf(`[{ "id": "a hook", "card": ["hook"] }]`)).toThrow("a hook: nothing is given by card");
+  expect(() => thingsOf(`[{ "id": "air", "relics": [] }]`)).toThrow("air: nothing is given");
 });

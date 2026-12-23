@@ -18,6 +18,19 @@ export type Given = {
   readonly acts?: readonly number[];
 };
 
+const FIELDS: readonly string[] = ["id", "relics", "cards", "run", "acts"] satisfies (keyof Given)[];
+
+/** The things of a file's text. One that gives nothing, or by a word nobody reads, is refused: its fights would come out as they were. */
+export function thingsOf(text: string): Given[] {
+  const things = JSON.parse(text) as Given[];
+  for (const g of things) {
+    const strange = Object.keys(g).filter((k) => !FIELDS.includes(k));
+    if (strange.length > 0) throw new Error(`${g.id}: nothing is given by ${strange.join(", ")} (${FIELDS.join(", ")})`);
+    if (!g.relics?.length && !g.cards?.length && lists(g).length === 0) throw new Error(`${g.id}: nothing is given`);
+  }
+  return things;
+}
+
 /** The run's fight of this number, from 0, as it came to it, or with `given`. */
 export type AtFight = { readonly id: string; readonly fight: number; readonly given?: Given };
 

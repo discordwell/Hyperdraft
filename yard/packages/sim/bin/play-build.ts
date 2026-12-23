@@ -70,8 +70,7 @@ import { HELD, holdFile } from "../src/hold-file.ts";
 import type { Ask, Laid, Start } from "../src/kit-play.ts";
 import type { Position } from "../src/position.ts";
 import { asked } from "../src/position.ts";
-import type { Given } from "../src/given.ts";
-import { askedOf, fightsFor } from "../src/given.ts";
+import { askedOf, fightsFor, thingsOf } from "../src/given.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows, runKey } from "../src/kit-row.ts";
 import { CannotPlay, WorkersDied, nameOf, playAll } from "../src/kit-runner.ts";
@@ -206,7 +205,7 @@ async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]):
     if (again.length < rows.length) console.error(`${rows.length - again.length} rows of ${rows.length} have no actions and are left out`);
     const given = text(a, "given");
     if (given === undefined) return again;
-    const things = JSON.parse(readFileSync(given, "utf8")) as Given[];
+    const things = thingsOf(readFileSync(given, "utf8"));
     const its = new Map(again.map((s) => [`${s.seed} ${s.salt}`, s]));
     const played = rows.filter((r) => its.has(`${r.seed} ${r.salt}`));
     return fightsFor(played, (text(a, "tiers") ?? "elite,boss").split(","), count(a, "each", 8)).flatMap((f) => askedOf(f.id, f.fight, f.act, things).map((at) => ({ ...its.get(`${f.row.seed} ${f.row.salt}`)!, at })));
