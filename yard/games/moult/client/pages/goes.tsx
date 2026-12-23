@@ -10,7 +10,7 @@ import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import type { Model } from "../engine.tsx";
-import { COUNTS, JAR, PEARL, TAKES_MS, pearlsSeen } from "./times.ts";
+import { JAR, PEARL, TAKES_MS, pearlsSeen } from "./times.ts";
 
 /** What a duration is multiplied by: 1 at normal speed, less at Fast, 0 where nothing moves. */
 export function usePace(): number {
@@ -93,48 +93,6 @@ export function useCounted(n: number, first = n, wait = 0, then = 0, ms: number 
     return () => cancelAnimationFrame(at);
   }, [n, pace]);
   return now;
-}
-
-/** Once, as `on` comes true, the numbers in `row` (each a `b`) are written one after another, each counted up to; the last of them lands. A press or a key, and they all stand there; it does what else it does. */
-export function useCounts(row: RefObject<HTMLElement | null>, on: boolean): void {
-  const pace = usePace(), done = useRef(false);
-  useLayoutEffect(() => {
-    if (!on || done.current) return;
-    const cells = pace === 0 ? [] : [...row.current!.querySelectorAll<HTMLElement>("b")];
-    if (cells.length === 0) return void (done.current = true);
-    const ends = cells.map((b) => Number(b.textContent)), wide = cells.map((b) => b.offsetWidth), t0 = performance.now() + COUNTS.after * pace, last = cells.length - 1;
-    let k = -1, shows = 0, at = 0;
-    const waits = (i: number, yes: boolean): void => void cells[i]!.parentElement!.toggleAttribute("data-waits", yes);
-    const write = (i: number, n: number): void => { if (n !== shows) cells[i]!.textContent = String((shows = n)); };
-    // What is not counted yet keeps its room, so that nothing beside it moves.
-    cells.forEach((b, i) => { b.style.minWidth = `${wide[i]}px`; waits(i, true); });
-    const stop = new AbortController(), end = (): void => {
-      if (done.current) return;
-      done.current = true;
-      stop.abort();
-      cancelAnimationFrame(at);
-      cells.forEach((b, i) => { b.textContent = String(ends[i]); b.style.minWidth = ""; waits(i, false); });
-    };
-    at = requestAnimationFrame(function go(t) {
-      const step = (t - t0) / (COUNTS.each * pace);
-      while (k < Math.min(last, Math.floor(step))) {
-        if (k >= 0) write(k, ends[k]!);
-        k++;
-        shows = -1;
-        waits(k, false);
-        sayTouch("back", { kind: "control", id: k === last ? "counts-last" : "counts" });
-      }
-      if (k >= 0) write(k, Math.round(ends[k]! * Math.min(1, step - k)));
-      if (step < last + 1) at = requestAnimationFrame(go);
-      else {
-        end();
-        lands(cells[last]!, COUNTS.lands * pace, 1.14);
-      }
-    });
-    window.addEventListener("pointerdown", end, { capture: true, signal: stop.signal });
-    window.addEventListener("keydown", (e) => { if (!e.repeat) end(); }, { capture: true, signal: stop.signal });
-    return end;
-  }, [on, pace]);
 }
 
 /** The pearls a won fight paid rise from what lies there, or where nothing does from their number, and go to the purse one by one. */
