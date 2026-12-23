@@ -16,7 +16,7 @@ import { wouldHit } from "./grows.ts";
 import { carryOrder, landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { acts, bad, callOff, goes, heHitsHer, isHard, justIn, kindOf, leftUp, moved, paysDebts, placeCostsHer, placeHitsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { OVER, SPARES, acts, bad, callOff, costs, figure, goes, heHitsHer, isHard, justIn, kindOf, leftUp, moved, paysDebts, placeCostsHer, placeHitsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** Who of them would do something at the end of this turn. */
 const active = ({ es }: SpotAt): number[] => theirs(es).filter((uid) => acts(es, uid));
@@ -124,6 +124,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `The place does this by itself, all fight. When you ride on, each of them who was about to do something takes the last trick off your line instead, and nobody closes in. One who finds no trick left does what he shows. The one who steps in sweeps up what you left: ${swept(h)} health for each card still in your hand.`,
     name: "On show",
     thing: "case",
+    sign: (_, at) => figure(at === null ? 2 : tricksOf(at.s).length === 0 ? active(at).length : Math.min(tricksOf(at.s).length, active(at).length), [{ does: "takes" }, SPARES]),
     pays: [],
     place: true,
     does: (at, end) => {
@@ -153,6 +154,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: `Once, while both of them stand: land a line of tricks of the kinds of the first three you landed in your last fight, in the same order, and no other trick with them. Plain cards don't count. The one you didn't land on goes. If both of them fall to it, nobody else comes. Else whoever steps in does your landing over again: you lose 1 health for every ${numberWord(AGAIN)} tricks on it.`,
     name: "Same again",
     thing: "sea",
+    sign: (_, at) => figure(`${at === null ? 0 : begun(at.s, asked(at.s))}/${at === null ? PLAYED.length : asked(at.s).length}`, [{ does: "out", n: "1" }]),
     pays: [{ pays: "here", says: "one foe fewer" }, { pays: "coin", n: 20 }],
     does: ({ es, s }, end) => {
       const kinds = asked(s);
@@ -180,6 +182,11 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `Land a line with six tricks on it, no fewer and no more, whichever turns you played them in, once in the fight. Until you have, each trick over six or short of it on a line you land costs you ${ledge(h)} health, unless it wins the fight. What an Attendant has taken off doesn't count, and nor do plain cards. Each Attendant who steps in ropes off the kind you landed most of, for your next turn: with two kinds level, nothing.`,
     name: "Six ledges",
     thing: "ledges",
+    sign: (h, at) => {
+      const n = at === null ? 0 : tricksOf(at.s).length;
+      const off = n === 0 ? 1 : Math.abs(n - LEDGES);
+      return figure(`${n}/${LEDGES}`, off === 0 ? [] : [costs(off * ledge(h))], { bad: n > LEDGES });
+    },
     pays: [{ pays: "rare" }],
     allFight: true,
     arrives: ({ s }) => ropesOff(s),
@@ -200,6 +207,10 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: `The place does this by itself, all fight. Whoever a landing reaches and leaves standing is roped off. He does nothing this turn, and in your next one no landing reaches him. Then the rope comes down, and he does what he shows. Whoever steps in comes in behind the rope: no landing reaches him in your next turn. Nothing here is to be touched: each hand trick on a line you land costs you ${TOUCH} health, unless it wins the fight.`,
     name: "Roped off",
     thing: "rope",
+    sign: (_, at) => {
+      const n = at === null ? 0 : touched(at.s);
+      return figure(null, [costs(Math.max(1, n) * TOUCH)], { kind: "hands", bad: n > 0 });
+    },
     pays: [],
     place: true,
     does: ({ es, s }, end) => {
@@ -237,6 +248,10 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `The place does this by itself, all fight. The third trick you play in a turn costs you ${third(h)} health and scores no points, though its symbols count. Play a fourth trick in the same turn, and the third's points count twice. Plain cards don't count. A Mask who steps in has seen your next trick: the first of your next turn scores nothing.`,
     name: "Past the third",
     thing: "shadow",
+    sign: (h, at) => {
+      const n = at?.now.n ?? 0;
+      return n > THIRD ? figure("\u00d72", [], { awake: true }) : figure(`${n}/${THIRD}`, [{ does: "forbids", n: "0" }, costs(third(h))], { bad: n === THIRD - 1 });
+    },
     pays: [],
     place: true,
     counts: ({ s }, _, card) => (card.nth !== THIRD ? 1 : tricksOf(s)[tricksOf(s).indexOf(card) + 1]?.nth === THIRD + 1 ? 2 : 0),
@@ -256,6 +271,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `The place does this by itself, all fight. With the ditch between them a landing goes no further than the one you land on. Ride on with a line up, and everyone you have landed on in this fight and left standing is out of it, before they act. The water hits you for ${flood(h)}, which Block stops. With nobody wet, it doesn't come.`,
     name: "In comes the water",
     thing: "water",
+    sign: (h, at) => figure(at === null ? 0 : wet(at).length, [{ does: "out" }, costs(flood(h))]),
     pays: [],
     place: true,
     does: (at, end) => {
@@ -277,6 +293,10 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `Your first landing of the fight and no other: a star if it is for ${star(h)} or more, two for ${star(h) * 2}, three for ${number(star(h) * 4)}, and so on, with no last one. Each is ${STAR.coin} coin, and the next Critic to step in has read of it: he cuts a card out of your next hand for each star, and leaves you one.`,
     name: "A good review",
     thing: "stars",
+    sign: (h, at) => {
+      const n = at === null ? 0 : stars(h, landsFor(at));
+      return figure(n === 0 ? `\u2265${star(h)}` : n);
+    },
     pays: [{ pays: "coin", n: STAR.coin, each: "a star" }],
     allFight: true,
     does: ({ es, s }, end) => {
@@ -301,6 +321,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: "Whoever steps in hangs the best trick you landed with on the wall, and you have it back when he falls. Once, while the first two stand: ride on as the Picture Framer is about to frame, and your best trick goes in his frame, where it scores only in a landing on him. That landing counts its points twice, and the card has as many points more for the rest of the run.",
     name: "Through the frame",
     thing: "frame",
+    sign: (_, at) => (at !== null && kindOf(at.es, "framer").some((uid) => framedBy(at.s, uid) !== undefined) ? figure("\u00d72") : figure("\u00d72", [{ does: "takes" }])),
     pays: [],
     arrives: ({ es, s }) => hangsBest(es, s),
     still: ({ es }) => toCome(es, "Whoever steps in hangs your landing's best trick until he falls."),
@@ -323,6 +344,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `He says you'll get hurt, and while he stands each landing costs you ${foretold(h)} health, unless it wins the fight. Prove him wrong: end your turn on a ride, and if none of their hits takes your health, he is out of the fight as your next turn begins. He reads at the back: no landing reaches him while a Footsore Trooper stands, nor runs on to him from one.`,
     name: "He gives up",
     thing: "letter",
+    sign: (h) => figure(null, [{ does: "out", n: "1" }, costs(foretold(h))]),
     pays: [],
     allFight: true,
     turnStarts: ({ es, s }) => {
@@ -343,6 +365,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `The place does this by itself, all fight. Only the one at the front does anything, and he hits once for each of them, the next one in too. When he falls, the next is at the front at once. Land on the one behind and leave him up, and he is at the front instead. One at a time: a landing that fells more than one of them costs you ${pushing(h)} health, unless it wins the fight.`,
     name: "He's next",
     thing: "number",
+    sign: (h, at) => figure(at === null ? 3 : queue(at.es), [{ does: "harder" }, costs(pushing(h))]),
     pays: [],
     place: true,
     turnStarts: (at) => toFront(at, front(at) !== null && theirs(at.es).includes(front(at)!) ? front(at) : (theirs(at.es)[0] ?? null)),
@@ -367,6 +390,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: "Your first landing of the fight. If the one you didn't land on still stands after it, he pays what he is holding up, and goes: one of them 35 coin, the other a card of your reward already Fixed. Whoever steps in after them takes the Block you have left, and wears it.",
     name: "Sold",
     thing: "paddle",
+    sign: () => figure(null, [{ does: "out", n: "1" }]),
     pays: BIDS,
     either: true,
     arrives: ({ es }) => takesBlock(es.enc.player.block),
@@ -393,6 +417,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `All fight. One has come about grinds, one about hand tricks, one about flips, and one to come about spins: he takes ${dues(h)} health for each spin on the line that let him in. The first trick of his kind you play in a turn costs you ${dues(h)} health there and then. In a turn in which you play none, a Bailiff does nothing. In one in which you do, felling him is no help: his hook lands as he goes. If a landing fells him in such a turn your oldest debt goes with him, or he leaves ${NOTHING_FOR_HIM} coin if you owe nothing.`,
     name: "Nothing for him",
     thing: "shapes",
+    sign: (h) => figure(null, [costs(dues(h))]),
     pays: [{ pays: "here", says: `your oldest debt let go, or ${NOTHING_FOR_HIM} coin` }],
     paysNow: ({ es }) => paysDebts(es, 1, NOTHING_FOR_HIM).pays,
     allFight: true,
@@ -451,6 +476,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `Once, while both of them stand: wipe out, by riding on into a hit you can't cover with Grip or any other way, and the fight is over there and then. They have come to see you fall: a landing with any Grip left costs you ${heldOn(h)} health, unless it wins the fight. Each Critic who steps in cuts a card out of your next hand for every trick you landed that was of the same kind as the one before it.`,
     name: "The new ending",
     thing: "curtain",
+    sign: (h, at) => figure(at?.s.grip ?? null, [OVER, ...(at?.s.grip === 0 ? [] : [costs(heldOn(h))])]),
     alone: true,
     pays: [{ pays: "coin", n: 30 }],
     arrives: ({ s }) => cuts(alikes(s), "A Critic cuts a card out of your next hand for every trick you land that is of the same kind as the one before it."),
@@ -463,6 +489,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `While the first three are here: end your turn on a ride with exactly one of them left standing. He goes home, and those still to come go with him. With nobody to turn them round they have come all this way, and each of them takes ${longWay(h)} coin as he steps in.`,
     name: "He goes home",
     thing: "bag",
+    sign: (_, at) => figure(at === null ? 2 : Math.max(0, theirs(at.es).length - 1), [OVER]),
     alone: true,
     pays: [{ pays: "coin", n: 30 }],
     allFight: true,
@@ -481,6 +508,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `Once in the fight, land for more than your biggest landing at any ordinary fight of this run. It pays a Fix, for one of the cards you did it with. It is twelve steps down: until you have, each landing costs you ${steps(h)} health, unless it wins the fight. Whoever steps in has seen it all before: in your next turn a trick of the same kind as the one before it scores nothing.`,
     name: "A new number",
     thing: "wall",
+    sign: (h, at) => figure(at === null || at.now.n === 0 ? null : `>${number(at.now.n)}`, [costs(steps(h))]),
     pays: [{ pays: "fix" }],
     allFight: true,
     arrives: seenBefore,

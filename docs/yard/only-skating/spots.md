@@ -52,28 +52,28 @@ The word in code type is that moving thing's name, for the set to play.
 
 ## On the page
 
-**The sentence** hangs over the middle of the stage, in the same place in every fight, from before the first card until
-the trick is done or can't be done any more. It is a board on two short chains under the run bar: the place's name
-small, how far the thing is where it takes more than one go ("two left"), what it pays in a picture and a word or two,
-and under them the sentence. Where each kind has a pay of its own, the pays stand as marks behind their kinds' signs,
-and one that has been had is dim.
+**The sign** lies in the page's top left corner, in the same place in every fight: the thing the place has with the number
+that counts, what the rule does as one to three marks with a number each, and what it pays, on paper. Where the place favours
+kinds, those follow with what each gives. How the signs were made, and every one of them, is in [signs.md](signs.md); each
+row of `mechanics/line/spots*.ts` has its own under `sign`, `client/spot-sign.tsx` draws it, and `client/place-marks.ts` has
+each picture's words.
 
-- *Desk, 1728 by 934:* from x 665, up to 756 wide, y 50 to 104: one line for the place and the pay, and one for the
-  sentence at 20 px. The foes' intents begin at y 118, and Next in at x 1420. On a page too narrow for that it takes
-  two lines, and hangs left of whoever's intent would be under them.
+**The sentence** stands over the sign, large, as the fight opens, and folds into it at the first press. The press is heard
+and not caught, and no clock takes the sentence away (the owner, 23 December 2026, ADDENDUM-281). The pointer on the sign,
+or a finger held on it, brings it back with the exact rule under it and each picture's meaning.
+
+- *Desk, 1728 by 934:* two lines at 32 px, from the page's margin; on the narrowest page 26 px, and three lines in the Last
+  Park. It is clear of her head and of every foe's badge.
 - *Next in,* at the page's right edge, has who steps in once the room is cleared with what he does to her as he comes, his
   hit and the sign of anything else; under it, smaller, whoever comes after those, or how many lots where there are more.
   On a phone it is how many, "4+2".
-- *Phone, 844 by 390:* the middle of the top row, x 334 to 622, y 0 to 46: the sentence at 13 px on two lines, and the
-  count and the pays' marks after its last word. The place's name is left out.
-- So **no sentence is longer than 75 characters**. Both were drawn over pictures of real fights, with the longest
-  sentence.
-- Pointed at, or tapped, it shows the exact rule and what it pays, in the words the map and the wiki use.
+- *Phone, 844 by 390:* two lines at 15 px over a sign 32 high; the finger's place reaches past it to the page's edge.
+- So **no sentence is longer than 75 characters**.
 
 **The mark** is a ring chalked on the thing itself, as a skater who was here before would have left it: on the bell, on the
 engine's door, in ink round the price on her poster. The stage lays it on whatever stands at the spot's `sign` (`near` on a
 phone), in the thing's own perspective and light, and it goes with the thing when that moves (`client/skin/chalk.ts`).
-It wakes, gone over again in the page's bright colour, when what is on the line would do the trick, and the board's edge
+It wakes, gone over again in the page's bright colour, when what is on the line would do the trick, and the sign's edge
 lights with it; it is struck through as the trick is done, and rubbed out once it can't be. A ring in the air round
 nothing says nothing: `render/spots.ts --where` says how much of one lies on something.
 
@@ -81,16 +81,17 @@ nothing says nothing: `render/spots.ts --where` says how much of one lies on som
 wears an Ultimate's, and so does Ride. The preview says the outcome in the same breath as the damage: "Fells the
 Sergeant. Two go home."
 
-**Done:** the thing on the stage moves, and the pay flies off the board to where it goes: the purse, the deck, the parts,
+**Done:** the thing on the stage moves, and the pay flies off the sign to where it goes: the purse, the deck, the parts,
 the sign that says who is next in, the map. A card or work on a card is chosen after the fight, and is seen to be won
-now. Then the board is taken up on its chains. **Not done:** the light goes out of the board, and that is all.
+now. Then the sign is gone, but for what of the place still counts. **Not done:** the light goes out of the sign, and that
+is all.
 
-**The map.** A stop's words are the fight, who is there, and the board's own sentence with what it pays after it, which
-takes the place of "The spot helps ... tricks". There is no second wording for the map. The tag on the stop's rim, where
-the kinds' signs are today, shows the pay's picture and number. A follow-up shows its own as soon as it is dealt.
+**The map.** A stop's words are the fight, who is there, the sentence, and the place's sign with each picture's meaning.
+There is no second wording for the map. The tag on the stop's rim shows the place's thing and what it pays. A follow-up
+shows its own as soon as it is dealt.
 
 **The spot's bonus by kind** goes from ordinary fights, and stays at hard fights, bosses and the Last Park. The kinds
-stay in the data, because When in Rome, Locals Only and Old No read them; the board and the stop show them while she has
+stay in the data, because When in Rome, Locals Only and Old No read them; the sign and the stop show them while she has
 something that does. This touches the owner's words of 2026-12-20 ("Skate areas give bonuses by kind", LN616), so it is
 his to overrule: the bonus could stand beside the trick with no change to anything below but one more thing to read.
 What it costs: a grind deck loses 3 Block a grind at 21 of the 47 fights, and a spin deck its better curve at 18.

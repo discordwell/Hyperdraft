@@ -73,9 +73,6 @@ export function shopOf(m: Model): ShopRead | null {
   };
 }
 
-/** The words over the shelf's two parts no fight offers. */
-export const SHELF_WORDS = { fixed: "Fixed already", only: "Only sold here" } as const;
-
 /** The names the shelf's things are looked at by: the key of the act that buys each, whether her coin reaches it or not. */
 export const shelfName = { card: (c: CardFaceView): string => `buyCard:${c.card}`, part: (relic: string): string => `buyRelic:${relic}` } as const;
 
@@ -185,8 +182,8 @@ export function TakeOutTile(props: { readonly takeOut: ShopRead["takeOut"]; read
   return (
     <UiButton control={TAKE_OUT.open} tip={tip} disabled={!can} attrs={whyNot(can ? null : t.short)} onClick={props.onOpen} style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: props.size.w < 100 ? 3 : 8, padding: 6, textTransform: "none", whiteSpace: "normal", textAlign: "center" }}>
       <ThingPicture art="thing/hide_remove" px={Math.round(Math.min(props.size.w - 14, props.size.h * 0.56))} />
-      <span className="display" style={{ fontSize: props.size.w < 100 ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.15 }}>
-        Take a card out
+      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: props.size.w < 100 ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1 }}>
+        <Glyph name="deck" size={props.size.w < 100 ? 18 : 24} /> −1
       </span>{" "}
       <span {...claim} role="img" aria-label={`${t.price} coin`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
         <Coin n={t.price} />
