@@ -213,7 +213,7 @@ export class ActsRecord {
     } else if (action.t === "mech") {
       row.own = (row.own ?? 0) + 1;
       this.pressed.add(buttonKey(action));
-      did({ key: buttonKey(action), uid: null }, buttonKey(action).slice(4));
+      did({ key: buttonKey(action), uid: null }, buttonKey(action));
     } else if (action.t === "endTurn") {
       const payloads = (core as { readonly payloadsOf?: typeof core.payloadsOf }).payloadsOf?.(this.game);
       const laid = payloads?.cards(action.payload) ?? [];
