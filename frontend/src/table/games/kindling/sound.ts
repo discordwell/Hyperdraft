@@ -412,7 +412,7 @@ export default {
     /** Over it when somebody has two candles left. */
     tight: { seconds: 43, level: -22, draw: (s) => {
       s.air({ type: 'bandpass', freq: 520, q: 1.6, peak: 0.05, sways: { times: 9, by: 0.7, moves: 0.4 } }); // the wind gets in
-      s.strew(4, (at, i) => drone(s, at, note((['A3', 'Bb3', 'D3', 'E3'] as const)[i]), 6, 0.05));
+      s.strew(3, (at, i) => drone(s, at, note((['A3', 'Bb3', 'D3'] as const)[i]), 5, 0.04));
       s.strew(3, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => flame(s, at, 0.9, 120, 0.12))); // a flame lies down in it
     } },
     door: { seconds: 41, level: -16, draw: (s) => {

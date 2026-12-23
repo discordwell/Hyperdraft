@@ -244,9 +244,9 @@ export default {
   rooms: {
     /** Wind over grass, a few small birds far off, each a turn of two or three notes that never comes the same. */
     meadow: { seconds: 37, level: -18, draw(s) {
-      s.from(-0.5, () => s.air({ type: 'bandpass', freq: 420, q: 0.5, peak: 0.7, sways: { times: 3, by: 0.45, moves: 0.3 } }));
-      s.from(0.5, () => s.air({ type: 'bandpass', freq: 760, q: 0.6, peak: 0.45, sways: { times: 4, by: 0.5, moves: 0.35 } }));
-      s.air({ type: 'highpass', freq: 3600, peak: 0.05, sways: { times: 5, by: 0.6 } });
+      s.from(-0.5, () => s.air({ type: 'bandpass', freq: 420, q: 0.5, peak: 0.28, sways: { times: 3, by: 0.45, moves: 0.3 } }));
+      s.from(0.5, () => s.air({ type: 'bandpass', freq: 760, q: 0.6, peak: 0.18, sways: { times: 4, by: 0.5, moves: 0.35 } }));
+      s.air({ type: 'highpass', freq: 3600, peak: 0.02, sways: { times: 5, by: 0.6 } });
       s.strew(9, (at) => s.from(s.between(-0.9, 0.9), () => {
         const f = s.between(2300, 3900), n = 2 + Math.floor(s.rng() * 3);
         for (let i = 0; i < n; i++) s.tone({ type: 'sine', freq: f * s.between(0.9, 1.15), to: f * s.between(0.85, 1.2), at: at + i * s.between(0.09, 0.17), dur: 0.09, attack: 0.02, peak: s.between(0.03, 0.08) });
@@ -256,7 +256,7 @@ export default {
       s.strew(3, (at) => s.from(s.between(-0.8, 0.8), () => s.grains({ at, span: 1.6, count: 40, dur: [0.01, 0.04], freq: [2200, 5200], q: 0.8, db: [-38, -27] }))); // leaves
     } },
     shore: { seconds: 41, tail: 5, level: -17, draw(s) {
-      s.air({ type: 'lowpass', freq: 640, peak: 0.8, sways: { times: 4, by: 0.25 } });
+      s.air({ type: 'lowpass', freq: 640, peak: 0.48, sways: { times: 4, by: 0.25 } });
       s.strew(6, (at, i) => s.from(i % 2 ? 0.4 : -0.4, () => { // a wave comes in and runs out
         s.chain(s.noise(at, 5), s.filter('bandpass', 500, 0.5, { to: 1300, at, until: at + 2 }), s.swell(at, 1.9, 0.2, 2.6, 0.42));
       }));
@@ -264,8 +264,8 @@ export default {
       s.from(-0.7, () => { for (const at of [27, 29.3]) creak(s, at, 0.7, 62, 0.35); }); // a boat on its rope
     } },
     evening: { seconds: 38, level: -18, draw(s) {
-      s.air({ type: 'bandpass', freq: 360, q: 0.5, peak: 0.5, sways: { times: 3, by: 0.4 } });
-      s.air({ type: 'bandpass', freq: 600, q: 1.3, peak: 0.35, sways: { times: 6, by: 0.35 } }); // many people, far off
+      s.air({ type: 'bandpass', freq: 360, q: 0.5, peak: 0.2, sways: { times: 3, by: 0.4 } });
+      s.air({ type: 'bandpass', freq: 600, q: 1.3, peak: 0.14, sways: { times: 6, by: 0.35 } }); // many people, far off
       s.strew(14, (at) => s.from(s.between(-0.9, 0.9), () => { for (let i = 0; i < 4; i++) s.tone({ type: 'sine', freq: s.vary(4100, 0.02), at: at + i * 0.055, dur: 0.035, attack: 0.008, peak: 0.022 }); }));
       s.strew(3, (at, i) => crowd(s, at, 0.5, 0.2, 1.1, [620, 700, 540][i], 0.3)); // they laugh about something
       s.from(-0.6, () => { for (const at of [11, 11.5, 11.75, 12.25]) s.tone({ type: 'sine', freq: 118, to: 82, at, dur: 0.24, peak: 0.24 }); }); // a drum at the end of the street
@@ -273,8 +273,8 @@ export default {
     } },
     /** A cage of steel under a roof, people behind it. */
     hall: { seconds: 39, level: -18, draw(s) {
-      s.air({ type: 'bandpass', freq: 300, q: 0.6, peak: 0.6, sways: { times: 2, by: 0.3 } });
-      s.air({ type: 'bandpass', freq: 640, q: 1.4, peak: 0.35, sways: { times: 5, by: 0.4 } });
+      s.air({ type: 'bandpass', freq: 300, q: 0.6, peak: 0.27, sways: { times: 2, by: 0.3 } });
+      s.air({ type: 'bandpass', freq: 640, q: 1.4, peak: 0.158, sways: { times: 5, by: 0.4 } });
       s.strew(4, (at) => s.from(s.between(-0.7, 0.7), () => crowd(s, at, 0.8, 0.3, 1.6, s.between(480, 640), 0.35)));
       s.hall(1.6, 1200, -6, () => {
         s.from(0.8, () => s.modal(7, [{ f: 176, decay: 1.4, amp: 0.2 }, { f: 412, decay: 0.8, amp: 0.1 }, { f: 933, decay: 0.4, amp: 0.05 }])); // somebody leans on the bars
@@ -283,7 +283,7 @@ export default {
     } },
     /** One of the two has a Prize card or two left: the people hold their breath, and a low note comes and goes. */
     close: { seconds: 43, level: -22, draw(s) {
-      s.strew(4, (at, i) => drone(s, at, [147, 131, 165, 110][i], 6.5, 0.3));
+      s.strew(3, (at, i) => drone(s, at, [147, 131, 110][i], 5, 0.26));
       s.strew(5, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => crowd(s, at, 1.6, 0.4, 1.8, s.between(420, 620), 0.4)));
       s.strew(4, (at) => { for (const [late, peak] of [[0, 0.5], [0.24, 0.32]]) s.tone({ type: 'sine', freq: 74, to: 52, at: at + late, dur: 0.26, attack: 0.012, peak }); }); // a heart, not all the time
     } },

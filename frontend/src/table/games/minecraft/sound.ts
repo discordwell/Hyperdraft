@@ -167,8 +167,8 @@ export default {
     day: {
       seconds: 37, tail: 3, level: -18,
       draw(s) {
-        s.air({ type: 'lowpass', freq: 480, peak: 0.55, sways: { times: 3, by: 0.35, moves: 0.3 } });
-        s.from(0.1, () => water(s, 0.16));
+        s.air({ type: 'lowpass', freq: 480, peak: 0.193, sways: { times: 3, by: 0.35, moves: 0.3 } });
+        s.from(0.1, () => water(s, 0.056));
         s.strew(7, (at) => s.from(s.between(-0.8, 0.8), () => bird(s, at)));
         s.through([s.filter('lowpass', 1100)], () => s.from(-0.75, () => { for (const at of [12.2, 13.1, 14.05]) wood(s, at, 215, 0.22); }));
         s.from(0.8, () => { for (let i = 0, at = 27; i < 5; i++, at += 0.34 - i * 0.05) stone(s, at, 0.14 - i * 0.02, 0); });
@@ -178,8 +178,8 @@ export default {
     night: {
       seconds: 39, tail: 3, level: -20,
       draw(s) {
-        s.air({ type: 'lowpass', freq: 300, peak: 0.6, sways: { times: 2, by: 0.35, moves: 0.25 } });
-        s.from(0.1, () => water(s, 0.1));
+        s.air({ type: 'lowpass', freq: 300, peak: 0.24, sways: { times: 2, by: 0.35, moves: 0.25 } });
+        s.from(0.1, () => water(s, 0.04));
         for (const [pan, f] of [[-0.7, 3900], [0.75, 4300]] as const) s.from(pan, () => s.strew(15, (at) => { for (let i = 0; i < 4; i++) s.tone({ type: 'sine', freq: f, at: at + i * 0.055, dur: 0.035, attack: 0.008, peak: 0.028 }); }));
         s.strew(2, (at) => s.from(s.between(-0.6, 0.6), () => { s.tone({ type: 'sine', freq: 392, to: 370, at, dur: 0.5, attack: 0.08, peak: 0.07 }); s.tone({ type: 'sine', freq: 330, to: 311, at: at + 0.6, dur: 0.8, attack: 0.1, peak: 0.06 }); }));
       },
@@ -188,7 +188,7 @@ export default {
     fire: {
       seconds: 34, tail: 2, level: -23,
       draw(s) {
-        s.air({ type: 'bandpass', freq: 380, q: 0.6, peak: 0.4, sways: { times: 11, by: 0.35 } });
+        s.air({ type: 'bandpass', freq: 380, q: 0.6, peak: 0.14, sways: { times: 11, by: 0.35 } });
         s.strew(3, (at) => s.from(s.between(-0.5, 0.5), () => flame(s, at, 0.5, 0.25))); // a draught
         s.strew(44, (at) => s.from(s.between(-0.5, 0.5), () => s.grains({ at, span: 0.03, count: 2, dur: [0.003, 0.01], freq: [1600, 4200], q: 1.8, db: [-18, -4] })));
       },
@@ -198,7 +198,7 @@ export default {
       seconds: 41, tail: 3, level: -24,
       draw(s) {
         s.air({ type: 'bandpass', freq: 210, q: 1.2, peak: 0.5, sways: { times: 5, by: 0.6, moves: 0.3 } });
-        s.strew(4, (at, i) => drone(s, at, [110, 98, 123.5, 82.4][i], 6, 0.4));
+        s.strew(3, (at, i) => drone(s, at, [110, 98, 82.4][i], 5, 0.32));
         s.strew(3, (at) => s.from(s.between(-0.6, 0.6), () => { s.burst({ at, dur: 1.5, type: 'lowpass', freq: 190, to: 80, attack: 0.25, peak: 1.2 }); s.grains({ at: at + 0.3, span: 0.8, count: 9, dur: [0.01, 0.03], freq: [500, 1700], q: 1.2, db: [-32, -22] }); }));
       },
     },

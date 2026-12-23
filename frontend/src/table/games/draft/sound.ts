@@ -265,8 +265,8 @@ export default {
     // The car runs, hardly heard: now it goes over a few joints, then it glides again. The glasses touch, a door in the next car, a
     // crossing that comes and goes by, a spoon in a cup.
     rails: { seconds: 41, tail: 4, level: -18, draw(s) {
-      s.air({ type: 'lowpass', freq: 330, peak: 0.6, sways: { times: 4, by: 0.3, moves: 0.2 } });
-      s.from(-0.5, () => s.air({ type: 'bandpass', freq: 900, q: 0.5, peak: 0.1, sways: { times: 7, by: 0.5 } }));
+      s.air({ type: 'lowpass', freq: 330, peak: 0.27, sways: { times: 4, by: 0.3, moves: 0.2 } });
+      s.from(-0.5, () => s.air({ type: 'bandpass', freq: 900, q: 0.5, peak: 0.045, sways: { times: 7, by: 0.5 } }));
       const joints = [1.4, 2.9, 4.6, 6.1, 13.2, 14.5, 16.1, 17.4, 18.9, 27.6, 29.3, 30.7, 36.9, 38.2];
       for (const [i, joint] of joints.entries()) {
         s.from(-0.35 + 0.7 * (i % 2), () => {
@@ -287,7 +287,7 @@ export default {
     tunnel: { seconds: 43, tail: 4, level: -21, draw(s) {
       s.air({ type: 'bandpass', freq: 190, q: 0.8, peak: 1, sways: { times: 5, by: 0.4, moves: 0.2 } });
       s.air({ type: 'bandpass', freq: 520, q: 1.6, peak: 0.4, sways: { times: 9, by: 0.5, moves: 0.25 } });
-      s.strew(4, (at, i) => drone(s, at, note((['D3', 'C3', 'Eb3', 'A2'] as const)[i]), 6, 0.3, 420));
+      s.strew(3, (at, i) => drone(s, at, note((['D3', 'C3', 'A2'] as const)[i]), 5, 0.3, 420));
       s.strew(4, (at, i) => s.from(i % 2 ? 0.7 : -0.7, () => s.burst({ at, dur: 0.7, type: 'bandpass', freq: 900, to: 420, q: 0.8, attack: 0.2, peak: 0.5 }))); // a niche goes by
     } },
   },

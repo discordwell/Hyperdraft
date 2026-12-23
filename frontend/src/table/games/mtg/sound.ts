@@ -230,10 +230,10 @@ export default {
   rooms: {
     // A hall of stone with a fire on one side; the wind goes over the chimney. A log settles, a door shuts far off, somebody crosses the stones.
     hall: { seconds: 38, tail: 4, level: -18, draw(s) {
-      s.air({ type: 'lowpass', freq: 420, peak: 0.5, sways: { times: 3, by: 0.4, moves: 0.3 } });
-      s.from(-0.45, () => s.air({ type: 'bandpass', freq: 640, q: 2.4, peak: 0.22, sways: { times: 4, by: 0.7, moves: 0.35 } }));
+      s.air({ type: 'lowpass', freq: 420, peak: 0.2, sways: { times: 3, by: 0.4, moves: 0.3 } });
+      s.from(-0.45, () => s.air({ type: 'bandpass', freq: 640, q: 2.4, peak: 0.088, sways: { times: 4, by: 0.7, moves: 0.35 } }));
       s.from(0.55, () => {
-        s.air({ type: 'bandpass', freq: 520, q: 0.6, peak: 0.2, sways: { times: 9, by: 0.5 } });
+        s.air({ type: 'bandpass', freq: 520, q: 0.6, peak: 0.08, sways: { times: 9, by: 0.5 } });
         s.strew(84, (at) => embers(s, at, s.between(0.03, 0.2), 1 + Math.floor(s.between(0, 4)), s.between(0.12, 0.5)));
         s.strew(3, (at) => knock(s, at, 700, 0.6, 0.02));
         thud(s, 16, 120, 0.2, 0.32); // the log
@@ -248,7 +248,7 @@ export default {
     } },
     // Little life left: the warp is drawn tight; it sounds of itself, creaks, and is still again.
     warp: { seconds: 43, tail: 4, level: -23, draw(s) {
-      s.strew(4, (at, i) => drone(s, at, note((['D3', 'Bb2', 'A2', 'F3'] as const)[i]), 6, 0.35, 520));
+      s.strew(3, (at, i) => drone(s, at, note((['D3', 'Bb2', 'A2'] as const)[i]), 5, 0.28, 520));
       s.strew(5, (at, i) => s.from(i % 2 ? 0.5 : -0.5, () => creak(s, at, s.between(0.5, 0.9), s.between(80, 110), 0.3)));
       s.air({ type: 'bandpass', freq: 300, q: 1.2, peak: 0.4, sways: { times: 6, by: 0.6, moves: 0.2 } });
     } },

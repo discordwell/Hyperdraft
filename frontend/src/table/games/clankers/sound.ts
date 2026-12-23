@@ -257,8 +257,8 @@ export default {
     /** Daylight in a machine hall: air in the roof, and far off somebody who works; a crane sets off, steam is let go. */
     hall: {
       seconds: 38, level: -18, draw(s) {
-        s.air({ type: 'lowpass', freq: 420, q: 0.5, peak: 0.5, sways: { times: 3, by: 0.25 } });
-        s.air({ type: 'bandpass', freq: 640, q: 1.1, peak: 0.16, sways: { times: 7, by: 0.5, moves: 0.15 } });
+        s.air({ type: 'lowpass', freq: 420, q: 0.5, peak: 0.2, sways: { times: 3, by: 0.25 } });
+        s.air({ type: 'bandpass', freq: 640, q: 1.1, peak: 0.064, sways: { times: 7, by: 0.5, moves: 0.15 } });
         s.through([s.filter('lowpass', 900)], () => { for (const [at, dur, pan] of [[6.5, 2.6, 0.7], [23, 3.4, -0.6]] as const) s.from(pan, () => motor(s, at, dur, 58, 74, 0.13, 0.5)); });
         s.strew(5, (at, i) => s.from(i % 2 ? 0.6 : -0.7, () => { // a far hammer: two strokes, or three
           const f = s.between(620, 900);
@@ -285,7 +285,7 @@ export default {
     /** The hall after the shift. */
     after: {
       seconds: 36, level: -19, draw(s) {
-        s.air({ type: 'lowpass', freq: 330, q: 0.5, peak: 0.5, sways: { times: 2, by: 0.3 } });
+        s.air({ type: 'lowpass', freq: 330, q: 0.5, peak: 0.25, sways: { times: 2, by: 0.3 } });
         s.strew(4, (at) => s.from(s.between(-0.7, 0.7), () => steel(s, at, s.between(900, 1500), 0.35, 0.05))); // iron that cools
         s.strew(2, (at) => s.from(s.between(-0.5, 0.5), () => chain(s, at, 1, 5, 0.05)));
       },
