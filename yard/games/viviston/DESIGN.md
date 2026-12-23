@@ -6,16 +6,9 @@ The one page everybody builds from. The lead changes it; everybody else asks. Th
 
 **The tension, in one sentence: you only have so many hands, and everything worth having has to be held.**
 
-## Who and where
+She has containers for Viviston and means to deliver them. On the way she throws a good many of them at people. The last page says how many arrived.
 
-- **She** is the *Good Company*, a merchant ship: four hundred and some people who gave up their edges to run a ship together. She says *we*. Everybody in her was human once and could be again;
-  now and then somebody asks to go home. Short, dry, human, sometimes funny, never cute.
-- **Freeport Viviston** is the great human colony. Anybody of any species can come there and be made into something else, and their young do come. That is what the siege is about.
-- **The Orders** are everybody else: old species, each with its station from birth. They do not hate her. They are frightened of a people whose edges come off. Their ships are black, hard, exact and well kept, and are
-  named for good manners: *Know Your Station*, *Proper Distance*, *The Usual Channels*, *Seen and Not Heard*. Their flagship is the dreadnought *Everything in Its Place*, under the Provost.
-- She has containers for Viviston. They were due before the war. She means to deliver them. On the way she throws a good many of them at people. The last page says how many arrived.
-
-Three acts: **the Lanes** (home water, pickets and privateers), **the Ring** (the blockade), **the Roads** (the anchorage over the city, and the dreadnought).
+Three acts: **the Approach** (the Melk), **the Cordon** (the Bitaxi), **the Shadow** (the Lishanist Court, and its ship *Absolute* at the end). Who they are and how she is built: `WORLD.md`.
 
 ## The three things she has
 

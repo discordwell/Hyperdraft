@@ -8,7 +8,8 @@ import type { Arm } from "../rules/types.ts";
 export const ARMS = {
   plain: { looks: "arm" },
   davit: {
-    boss: 1, looks: "hook",
+    // After the second boss: with a Hauling Hook in it one ship is caught for a whole fight, and the Hook may come in the first act (2026-12-23).
+    boss: 2, looks: "hook",
     fight: rule({
       n: {}, text: "The hand in it never tires, and lets go only by throwing or when what it holds is gone.",
       on: { tire: (_c, _a, _n, t) => Math.min(0, t), slip: () => true, canDrop: () => false },
@@ -45,7 +46,7 @@ export const ARMS = {
     }),
   },
   crane: {
-    boss: 2, looks: "mast",
+    boss: 1, looks: "mast",
     fight: rule({
       n: { places: 2, itself: 1, others: 0 }, text: "A hand that takes {places:word} places takes only this one. No other hand fits.",
       // It is no place for the draw to fill: a great hand that comes along goes there, and takes none of the others.
