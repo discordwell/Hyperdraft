@@ -184,8 +184,7 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
  * for a debt left unpaid; and the last fight's two turns, Velvet held up at 1 and the Receiver come out of her, which
  * stand until her next action (slice.tsx `onSettle`). `n` is the event's own (a debt's id, or the health cut).
  */
-/** `n`: the debt's id, or for a Bailiff come over to her his god's place in `KINDS`. */
-export type Said = { readonly ev: "letGo" | "seen" | "away" | "bailiff" | "turned" | "hangs" | "receiver" | "enough"; readonly n: number };
+export type Said = { readonly ev: "letGo" | "seen" | "away" | "bailiff" | "hangs" | "receiver" | "enough"; readonly n: number };
 
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
 export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
@@ -216,14 +215,13 @@ export type Beaten = { readonly enemy: string; readonly name: string };
  * on or the page cuts. `seam`:
  * the pictures of the seam between two acts the step just played (slice.tsx `seamOf`), until the player has gone on
  * from the last: core keeps a seam in the step's log alone. `won`: the coin the fight the step won paid, said on its
- * reward pages (a hard fight's part and then its card) until a step leaves them. `turned`: the Bailiffs who have come
- * over to her in the step replayed, on the stage before the page knows it. `fired`: the card that did
+ * reward pages (a hard fight's part and then its card) until a step leaves them. `fired`: the card that did
  * something last in the step replayed (the line's `fired`), for its plaque or its chip to light; `pops`: the parts of hers
  * that did, the last few; `fallen`: the foe that is getting back up, or was kept down. `greeted`: the golden
  * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
  * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly lifted?: Lifted | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly turned?: readonly Turned[]; readonly beaten?: Beaten | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what is true of a run just lost (hindsight.ts). */ readonly road?: Road; readonly hindsight?: string | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly lifted?: Lifted | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly beaten?: Beaten | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what is true of a run just lost (hindsight.ts). */ readonly road?: Road; readonly hindsight?: string | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -232,8 +230,6 @@ export type Local = { readonly aim: number | null; readonly rest: { readonly hea
  * (views.tsx `overPictures`).
  */
 export type EndingKey = "a4-free" | "a4-down";
-/** A Bailiff come over to her: his debt and his god. */
-export type Turned = Pick<DebtView["yours"][number], "id" | "god">;
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" } | { readonly t: "seamOf"; readonly act: number } | { readonly t: "ending"; readonly key: EndingKey };
 
 export type Model = {
@@ -253,8 +249,6 @@ export type Model = {
   readonly lifted?: Lifted | null;
   readonly seam?: readonly SeamPicture[] | null;
   readonly won?: number | null;
-  /** The Bailiffs who have come over to her in the step replayed (`Local.turned`). */
-  readonly turned?: readonly Turned[];
   readonly beaten?: Beaten | null;
   readonly ending?: EndingKey | null;
   readonly greeted?: boolean;
@@ -310,8 +304,6 @@ export const ultimatesOn = (bar: BarRead, at = 4): Kind[] => KINDS.filter((k) =>
 export const FIG = {
   hero: "hero" as FigureId,
   foe: (uid: number): FigureId => `e${uid}`,
-  /** A Bailiff on her side, by the debt he came for. */
-  yours: (debt: number): FigureId => `y${debt}`,
 } as const;
 
 /** The foe a figure id names, or null. */
@@ -735,7 +727,9 @@ export type FightLayout = {
  * `place`: the set the fight stands in (`placeOfFight`), whose levels (`SET`) stand Scuff and the foes; absent, Act 1's
  * (T7 r5: every caller passes it). On a phone box `sceneOf` and the phone's fight read `phoneLayoutOf`, of this type.
  */
-export type LayoutOf = (box: DesignBox, foes: readonly { readonly uid: number; readonly enemy: string }[], place?: FightPlace) => FightLayout;
+export type LayoutOf = (box: DesignBox, foes: readonly LaidFoe[], place?: FightPlace) => FightLayout;
+/** A foe as a layout stands it; `chips`: how many stand on its plate, which a phone's is made wide enough for. */
+export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number };
 
 /** The run bar's place on a page (bar.tsx). */
 export type RunBarProps = { readonly model: Model; readonly send: Send<Shape>; readonly rect: Rect };

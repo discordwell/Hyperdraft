@@ -103,12 +103,3 @@ export function flat(entries: readonly LogEntry[]): GameEvent[] {
 export function mechEvents(events: readonly EventBlock[]): { readonly by: string; readonly ev: string; readonly n: number }[] {
   return flat(events as unknown as LogEntry[]).flatMap((e) => (e.e === "mech" ? [{ by: e.by, ev: e.ev, n: e.n }] : []));
 }
-
-/** What each hit of the Bailiffs on her side was for, in order: a hit follows its Bailiff's `helps`. */
-export function yoursDealt(events: readonly GameEvent[]): number[] {
-  return events.flatMap((e, i) => {
-    if (e.e !== "mech" || e.by !== DEBT || e.ev !== DEBT_EV.helps) return [];
-    const hit = events.slice(i + 1).find((x) => x.e === "hit");
-    return hit?.e === "hit" ? [hit.amount] : [];
-  });
-}

@@ -17,11 +17,10 @@ import { SCREEN_SEED, actionDef, andList, capitalize, cardLabel, cloneState, def
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
-import { bailiffsStanding, bailiffsYours, featsInput, lineOf } from "../state.ts";
+import { featsInput, lineOf } from "../state.ts";
 import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, ThingPrice } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { away, awayWords } from "../debt/away.ts";
-import { yoursHits } from "../debt/bailiff.ts";
 import { barLanded, holds, withFirst } from "./bar.ts";
 import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
 import { holdsFor, stampOf, stampsFor, takesNow } from "./company.ts";
@@ -37,7 +36,7 @@ import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
 import { hatCoin, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
 import { fallsFor, landCosts, payWords, readsKinds, rowOf, spotHears, spotView, swingsHere, would } from "./spots.ts";
-import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, ledgerSends, lendHealth, whistles } from "./ride.ts";
+import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, lendHealth, whistles } from "./ride.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
 
@@ -91,20 +90,14 @@ export function counterOf(es: EncSim, s: LineState): { readonly words: string | 
 // ---- the Land button (2.3, promise 3) -------------------------------------------------------------------------------------
 
 /**
- * What a landing's settlement says of the debts: "The Kick lets one go. His Bailiff is yours.", "The Kick and the Carver each
- * let one go. Their Bailiffs are yours."; "" for none. It is said that he comes over because the same landing may fell him:
- * a fresh player read "The Carver's Bailiff takes 180 and falls" beside it and took him for lost (2026-12-23).
+ * What a landing's settlement says of the debts: "The Kick lets one go.", "The Kick and the Carver each let one go."; "" for none.
  */
 function letGoWords(es: EncSim, settled: Settlement, owedBy: (id: number) => Kind | null): string {
   const godsOf = settled.letGo.map((x) => owedBy(x.debt)).filter((k): k is Kind => k !== null);
   if (godsOf.length === 0) return settled.refused.length > 0 ? "The gods have seen that one." : "";
   const names = [...new Set(godsOf)].map(godName);
-  const paying = settled.letGo.map((x) => x.debt);
-  // A debt with no gift of hers behind it (a card's, a foe's) brings nobody over.
-  const over = bailiffsYours(es, paying).filter((b) => paying.includes(b.debt)).length;
-  const yours = over < godsOf.length ? "" : over === 1 ? " His Bailiff is yours." : " Their Bailiffs are yours.";
-  if (names.length === 1) return `${capitalize(names[0]!)} lets ${numberWord(godsOf.length)} go.${yours}`;
-  return `${godsOf.length === names.length ? `${capitalize(andList(names))} each let one go.` : `${capitalize(numberWord(godsOf.length))} debts go: ${andList(names)}.`}${yours}`;
+  if (names.length === 1) return `${capitalize(names[0]!)} lets ${numberWord(godsOf.length)} go.`;
+  return `${godsOf.length === names.length ? `${capitalize(andList(names))} each let one go.` : `${capitalize(numberWord(godsOf.length))} debts go: ${andList(names)}.`}`;
 }
 
 /** A running sum as the button shows it: rounded down once, as the landing rounds (`landing.ts`). */
@@ -172,7 +165,6 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   if (gone !== "") words.push(gone);
   const unpaid = away(es, barLanded(es, s.bar))[0];
   if (unpaid !== undefined) words.push(awayWords(unpaid.god));
-  words.push(...yoursWords(es, s, foe, landing, settled));
   const thrown = hatCoin(es, landing);
   if (thrown > 0) words.push(`${thrown} coin in the hat.`);
   const again = stampsFor(es, s, landing.deals);
@@ -211,16 +203,6 @@ export function thingPrice(es: EncSim, s: LineState): ThingPrice | null {
   const goesOn = landsFree(es, s);
   if (goesOn) words.push("Your turn goes on.");
   return { payload: payloadText({ t: "thing" }), name: on.name, words: words.join(" "), landing, each: landing.deals, letsGo: settled.letGo.length, goesOn };
-}
-
-/** What the Bailiffs on her side add once a landing on this foe has settled, while one is left for them to hit (debt/fight.ts `yoursHit`). */
-function yoursWords(es: EncSim, s: LineState, foe: number, landing: Landing, settled: Settlement): string[] {
-  const paying = settled.letGo.map((d) => d.debt);
-  const stands = (e: EnemyState): boolean => e.hp > 0 && (!landing.fells.includes(e.uid) || landing.up.includes(e.uid)) && !bailiffsStanding(es).some((b) => paying.includes(b.debt) && b.uid === e.uid);
-  const left = es.enc.enemies.some((e) => stands(e) && (e.uid === foe || !e.justIn));
-  const mine = left ? yoursHits(es, barLanded(es, s.bar), paying).filter((b) => b.hits > 0) : [];
-  const n = mine.reduce((a, b) => a + b.hits, 0);
-  return mine.length === 0 ? [] : [mine.length === 1 ? `${capitalize(godName(mine[0]!.god))}'s Bailiff hits for ${n} more.` : `Your ${mine.length} Bailiffs hit for ${n} more.`];
 }
 
 /** Of the foes a landing fells, those with a second part: who gets back up, and what comes back at her; or that he is kept down. */
@@ -458,10 +440,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     company: { eaten: s.company.eaten, feeds: (s.plays ?? 0) === 0 && holds(es, "can_of_worms"), before: s.company.before, stamped: s.company.stamped, fresh: s.company.fresh ?? [], waits: waits === null ? null : { ...waits, name: cardName(es, waits.uid) }, takes: takesNow(es, s) },
     grows: growing(es, s),
     beats: beats === null ? null : { last: cardName(es, beats.last), first: { uid: beats.first as number, name: cardName(es, beats.first) } },
-    sent: es.enc.enemies.flatMap((e) => {
-      const to = e.hp > 0 ? ledgerSends(es, e.uid) : null;
-      return to === null ? [] : [{ from: e.uid as number, to: to as number }];
-    }),
+    owes: holds(es, "crossed_ledger") ? (s.owes ?? []) : [],
     once: onceOff(es, s),
   };
   return view as unknown as Json;

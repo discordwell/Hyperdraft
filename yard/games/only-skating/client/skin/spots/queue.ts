@@ -58,7 +58,7 @@ const set: SpotSet = {
     paper.slice(1).forEach((b, i) => { const a = paper[i]!, dx = b[0]-a[0], dy = b[1]-a[1]; const s = box(box1, i%2 ? P.vellum : P.linen, (a[0]+b[0])/2, (a[1]+b[1])/2, (a[2]+b[2])/2, i>3 ? Math.hypot(dx, dy)+4 : 42, i>3 ? 3 : Math.abs(dy)+3, i>3 ? 30 : 2, 0, i>3 ? Math.atan2(dy, dx) : -dx/Math.max(20, Math.abs(dy))*.6); s.name = ''; });
 
     // ---- the number they are at ----
-    const board = k.pin(.402, .125, 2.0);
+    const board = k.pin(.33, .125, 2.0);
     box(board, P.iron, 0, 0, -12, 430, 116, 30); box(board, P.shadow, 0, 0, 2, 412, 98, 8); for (const s of [-1, 1]) rod(board, P.iron, [s*150, 56, -10], [s*150, 240, -10], 4);
     for (let i = 0; i<7; i++) box(board, P.deep, -174+i*58, 0, 7, 51, 82, 5);
     const digits = (n: string) => (c: CanvasRenderingContext2D) => { for (let i = 0; i<7; i++) letters(c, n[i]!, 29+i*58, 46, 88, 46, '#dfe6d2'); };
@@ -78,7 +78,7 @@ const set: SpotSet = {
     });
 
     // ---- strip lights, one of them going ----
-    const ceiling = k.back(1.2); [.13, .402, .69, .93].forEach((u, i) => { const g = new T.Group(); ceiling.add(g); g.position.set(across(u), 452, 0); box(g, P.iron, 0, 12, 0, 330, 14, 40); box(g, plain(i === 2 ? 0x7f9a8c : 0xd6f0dc), 0, 1, 4, 310, 8, 18); for (const s of [-1, 1]) rod(g, P.deep, [s*120, 18, 0], [s*120, 120, 0], 2); });
+    const ceiling = k.back(1.2); [.05, .33, .69, .93].forEach((u, i) => { const g = new T.Group(); ceiling.add(g); g.position.set(across(u), 452, 0); box(g, P.iron, 0, 12, 0, 330, 14, 40); box(g, plain(i === 2 ? 0x7f9a8c : 0xd6f0dc), 0, 1, 4, 310, 8, 18); for (const s of [-1, 1]) rod(g, P.deep, [s*120, 18, 0], [s*120, 120, 0], 2); });
     const hum = shine(k.back(1), 2500, 560, [0, 250, 0], [.62, .86, .68], 's=.17*st.y*(.7+.6*smoothstep(.36,0.,abs(st.x-.402)));', clock);
     // The window where one is served, its blind down.
     const booth = k.pin(.982, floor, 2.3); box(booth, GREEN, -10, 330, 0, 190, 700, 60); box(booth, P.bark, -14, 250, 34, 160, 190, 12); for (let i = 0; i<9; i++) box(booth, P.scrap, -14, 178+i*18, 42, 138, 15, 4); box(booth, P.bark, -20, 146, 60, 190, 14, 70);

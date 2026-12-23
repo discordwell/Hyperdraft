@@ -497,7 +497,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Debt",
       kind: "term",
       forms: ["debt", "debts"],
-      short: "What a blessing costs: a crack in your board, and its god's Bailiff after you in every fight until you land the feat the gods ask while he stands. Then he fights for you.",
+      short: "What a blessing costs: a crack in your board, and its god's Bailiff after you in every fight until you land the feat the gods ask while he stands. Then he's gone, and the blessing is still yours.",
       rules: only("debt.debt", "debt.bailiff", "debt.pay", "debt.feat"),
       glyph: "debt",
     },
@@ -506,7 +506,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Bailiff",
       kind: "term",
       forms: ["Bailiff", "Bailiffs"],
-      short: "He comes for a debt in every fight until it is paid, his hit doubles each turn he stands, and several take turns. Land the feat the gods ask while he stands and he fights for you: every time you land, he hits too.",
+      short: "He comes for a debt in every fight until it is paid, his hit doubles each turn he stands, and several take turns. Land the feat the gods ask while he stands and he's gone for good.",
       rules: only("debt.bailiff", "debt.pay", "debt.manners"),
     },
     {

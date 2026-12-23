@@ -16,7 +16,6 @@
 // An intent is a glyph by the party's want or its act and a number; a status a chip under its owner; sentences sit
 // behind a hover (L74). Every chip's words are its own part's.
 
-import { yoursFigures } from "./yours.tsx";
 import type { CardFaceView, EncounterView, EnemyView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { andList, cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, CardMark, DesignBox, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
@@ -37,7 +36,7 @@ import { lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { DEBT_MEANS, godName, owedWords } from "./offer.tsx";
 import { phoneLayoutOf } from "./phone/table.ts";
-import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LayoutOf, Model, PartyId, SceneOf, Seized, SetLevels, Share, Turned } from "./shape.tsx";
+import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, Model, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
 import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
@@ -529,6 +528,13 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
   return come.length === 0 ? page : { ...page, enemies: [...page.enemies, ...come] };
 }
 
+/** The foes of a page as a layout stands them, each with how many chips its plate starts from: its statuses, and what a boss's own rule puts there. */
+export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
+  const rules = (enc as { readonly mech?: { readonly line?: LineView } }).mech?.line?.management;
+  const ruled = (uid: number): number => (rules === undefined ? 0 : [rules.seen, rules.fat, rules.getsUp].filter((of) => of.some((x) => x.uid === uid)).length);
+  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number) }));
+}
+
 /**
  * The fight's layout with a place for every foe of the page's observation, standing yet or not: a foe keeps its place
  * while the next walks in. Laid out over the presented foes alone, the first foe of a fight stood where one foe stands
@@ -538,10 +544,10 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
 export function layoutFor(box: DesignBox, enc: EncounterView): FightLayout {
   const of = box.form === "phone" ? phoneLayoutOf : layoutOf;
   const place = placeIn(enc);
-  const here = enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string }));
+  const here = foesLaid(enc);
   if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return of(box, here, place);
   // Where each man keeps his place, the room is laid out as it stood when they came in, and the ones who are gone leave a gap.
-  const came = game.content.cases[enc.case.id]!.enemies.map((e, i) => ({ uid: i + 1, enemy: e.enemy as string }));
+  const came = game.content.cases[enc.case.id]!.enemies.map((e, i) => here.find((h) => h.uid === i + 1) ?? { uid: i + 1, enemy: e.enemy as string });
   const l = of(box, [...came, ...here.filter((e) => e.uid > came.length)], place);
   return { ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) };
 }
@@ -566,12 +572,6 @@ export const godsHeld = (gods: Pick<Gods, "places">): Kind[] => KINDS.filter((k)
  * What the stage stands now (shape.tsx `SceneOf`): Scuff and each foe the presented view still shows, where the layout
  * puts them, on the place's plate; Scuff drawn with the changes of the gods whose blessings she holds (`heroArt`).
  */
-/** The Bailiffs on her side as the page stands: those the page knows, then those come over in the step being replayed. */
-const yoursNow = (m: Model): readonly Turned[] => {
-  const known = mechOf(pageObs(m))?.debt.yours ?? [];
-  return [...known, ...(m.turned ?? []).filter((t) => !known.some((k) => k.id === t.id))];
-};
-
 export const sceneOf: SceneOf = (m, box) => {
   const o = pageObs(m);
   const enc = laidFoes(m);
@@ -592,7 +592,6 @@ export const sceneOf: SceneOf = (m, box) => {
         const art = look.figureArt(e.enemy as string);
         return { id: FIG.foe(f.uid), art, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...lifts(art) };
       }),
-      ...yoursFigures(yoursNow(m), l, look.figureArt),
     ],
     acting: null,
     bandTop: l.bandTop,
