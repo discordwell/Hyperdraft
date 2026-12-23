@@ -1,9 +1,10 @@
 // The wiki's pictures where a game draws them in code (src/pictures.ts `drawnSvg`, `fillPictures` with a drawing): a
 // key no final fills takes the game's drawing as an SVG file of its own, at its own shape or a place's.
 
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { keptBy } from "../bin/kept.ts";
 import { drawOf, smallOf } from "../bin/which-game.ts";
 import { checkLinks } from "../src/checks.ts";
 import type { Draw } from "../src/pictures.ts";
@@ -129,5 +130,24 @@ describe("pictures a game draws in code", () => {
     // A list shows the small ones: the page a run is planned from has every card on it.
     expect([...files.get("plan.html")!.matchAll(/src="([^"]*)"/g)].map((m) => m[1])).toEqual(["art/card.drawn.small.svg", "art/card.new.svg"]);
     expect(files.get("art/card.drawn.small.svg")).toContain('viewBox="0 0 64 48"');
+  });
+});
+
+describe("pictures kept from one build to the next", () => {
+  // 2026-12-23: the Beast's 127 took a minute of every build, though nothing about them had changed.
+  it("are made once, and again when a file they are made from has changed", () => {
+    const dir = testDir("yard-kept-");
+    try {
+      const [a, b, kept] = [join(dir, "a.ts"), join(dir, "b.ts"), join(dir, "kept")];
+      for (const f of [a, b]) writeFileSync(f, "1");
+      let made = 0;
+      const build = (files: readonly string[]): readonly (number | null)[] => ((keep) => ["card.x", "card.y", "card.none"].map((name) => keep(name, () => (name === "card.none" ? null : ++made))))(keptBy<number>(files, kept));
+      expect([build([a, b]), build([b, a])]).toEqual([[1, 2, null], [1, 2, null]]);
+      writeFileSync(b, "2");
+      expect([build([a, b]), build([a, b])]).toEqual([[3, 4, null], [3, 4, null]]);
+      expect(readdirSync(kept).sort()).toEqual(["card.x.json", "card.y.json"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

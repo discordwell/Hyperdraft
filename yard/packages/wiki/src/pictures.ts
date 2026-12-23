@@ -129,9 +129,12 @@ export type Cells = { readonly w: number; readonly h: number; readonly pixels: r
 export const CARD_CELLS = { face: { w: 105, h: 63 }, small: { w: 64, h: 48 } } as const;
 
 /** A picture in cells as an SVG document, its cells with sharp edges at any size, or `smooth`. */
-export const cellsPicture = (cells: Cells, size: { readonly w: number; readonly h: number }): string =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}" viewBox="0 0 ${cells.w} ${cells.h}">${cellsImage(cells)}</svg>`;
-const cellsImage = ({ w, h, pixels, smooth }: Cells): string =>
+export const cellsPicture = (cells: Cells, size: { readonly w: number; readonly h: number }): string => framed({ w: cells.w, h: cells.h, image: cellsImage(cells) }, size);
+/** The cells of a picture as the SVG image that shows them (`cellsImage`). */
+export type Imaged = { readonly w: number; readonly h: number; readonly image: string };
+export const framed = ({ w, h, image }: Imaged, size: { readonly w: number; readonly h: number }): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}" viewBox="0 0 ${w} ${h}">${image}</svg>`;
+export const cellsImage = ({ w, h, pixels, smooth }: Cells): string =>
   `<image width="${w}" height="${h}"${smooth === true ? "" : ' style="image-rendering:pixelated"'} href="data:image/png;base64,${Buffer.from(encodeCells(w, h, pixels)).toString("base64")}"/>`;
 
 /**
