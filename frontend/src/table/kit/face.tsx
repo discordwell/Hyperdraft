@@ -28,15 +28,25 @@ export interface PaintingProps {
 
 /** What has been seen once is there with the next frame: an element made anew for it (a card lifted, one that comes to the table) is no blank sheet. */
 const seen = new Set<string>();
+/** What was unpacked and is not shown yet. The browser lets go of a picture nobody holds, and fetches it anew from its cache on disk: a blank sheet for 50 to 85 ms. */
+const held = new Map<string, HTMLImageElement>();
+const HELD = 120;
 
 /** Fetches and unpacks a painting as `Painting` will ask for it at this width: from then on it is there with its first frame. */
 export function unpack(art: string, width: number): Promise<void> {
   if (typeof Image === 'undefined' || !Image.prototype.decode) return Promise.resolve();
-  const own = pic(art, width), one = new Image();
-  if (own.startsWith('/api/pic/')) one.srcset = `${own} 1x, ${pic(art, width * 2)} 2x`;
-  one.src = own;
-  return one.decode().then(() => void seen.add(own), () => undefined);
+  const own = pic(art, width), one = held.get(own) ?? new Image();
+  held.delete(own);
+  held.set(own, one);
+  if (held.size > HELD) held.delete(held.keys().next().value!);
+  if (!one.src) {
+    if (own.startsWith('/api/pic/')) one.srcset = `${own} 1x, ${pic(art, width * 2)} 2x`;
+    one.src = own;
+  }
+  return one.decode().then(() => void seen.add(own), () => void held.delete(own));
 }
+/** Whether that has happened. */
+export const unpacked = (art: string, width: number): boolean => seen.has(pic(art, width));
 
 /** The width to ask for: the next larger one where that is what has been seen. A card that goes from being read to the table is the same picture, and no blank sheet while a smaller one is fetched. */
 function at(art: string, width: number): number {
