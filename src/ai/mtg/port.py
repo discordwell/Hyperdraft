@@ -1271,7 +1271,11 @@ _LOOKS = "You may look at the top card of your library any time."
 
 
 def _note_seen(game: Any, choice: Any) -> None:
-    """Record the cards a choice shows its chooser from a library or another player's hand."""
+    """Record the cards a choice shows its chooser from a library or another player's hand, and to both what an explore
+    revealed, whose choice names the card in words only."""
+    if choice.choice_type == "explore":
+        for seat in game.state.players:
+            _note(game, seat, game.state.zones[f"library_{choice.player}"].objects[:1])
     _note(game, choice.player, [i for option in choice.options or [] if isinstance(i := option_id(option), str) and i in game.state.objects])
 
 
