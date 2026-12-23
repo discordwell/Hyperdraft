@@ -419,8 +419,14 @@ function steppedFor(play: Block<BeastEvent> | null, uid: number): number | null 
 /** How a volley comes to a thing: how long after the cue, and which way it throws it. */
 type Heard = { readonly after: number; readonly toward: 1 | -1 };
 
+/**
+ * How far past a plain mark a blow lands, his or theirs (game.ts Beat "hit" `force`: its hold at the contact, its number,
+ * how far the room goes with it), by what it takes. What a card or a rule sets off beside it stays plain (2026-12-23).
+ */
+export const blowForce = (n: number): number => Math.min(1, 0.2 + Math.max(0, n - 5) / 20);
+
 /** A landing's pop, and its `panic` stamp where it ran past the nerve. `over`: whom the blow was aimed at, where this one stepped in front. */
-const popOf = (l: Landing, at: At, over: number | null = null, heard: Heard | null = null): readonly Beat[] => [{ beat: "hit", who: thingFigure(l.uid), amount: l.amount, blocked: false, by: null, ...(over === null ? {} : { over: thingFigure(over) }), ...heard }, ...(l.panic > 0 ? stampOn(thingFigure(l.uid), "panic", at) : [])];
+const popOf = (l: Landing, at: At, over: number | null = null, heard: Heard | null = null, force = 0): readonly Beat[] => [{ beat: "hit", who: thingFigure(l.uid), amount: l.amount, blocked: false, by: null, ...(force === 0 ? {} : { force }), ...(over === null ? {} : { over: thingFigure(over) }), ...heard }, ...(l.panic > 0 ? stampOn(thingFigure(l.uid), "panic", at) : [])];
 
 /**
  * His attack for a play's own blows, set on the play's start so he winds up before the first lands: a sweep from where
@@ -483,8 +489,10 @@ function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   const first = (uid: number): boolean => groups.find((x) => x.landings.some((l) => l.uid === uid)) === g;
   const rolls = rollsIn(cue).filter((s) => g.landings.some((l) => l.uid === s.foe) && first(s.foe)).flatMap((s) => ruleBeats(s, [], at));
   const heard = g.kind === "blow" || at.level === "off" ? [] : carries(g.landings.map((l) => l.uid), criesAt(block, groups, at));
-  const pops = [...g.landings.flatMap((l, i) => popOf(l, at, g.kind === "blow" ? steppedFor(block, l.uid) : null, heard[i])), ...rolls];
-  return g.kind === "blow" ? pops : [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...pops];
+  const pops = [...g.landings.flatMap((l, i) => (g.kind === "blow" ? popOf(l, at, steppedFor(block, l.uid), null, blowForce(l.amount)) : popOf(l, at, null, heard[i]))), ...rolls];
+  // He sounds his horn in its face, not as he sets out for it (2026-12-23).
+  const honks: readonly Beat[] = block?.block === "play" && g === groups.find((x) => x.kind === "blow") ? [{ beat: "sound", sound: "beast.honk" }] : [];
+  return g.kind === "blow" ? [...pops, ...honks] : [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...pops];
 }
 
 // ---- doors and bursts (2.5, 2.6) -----------------------------------------------------------------------------------
@@ -772,7 +780,7 @@ function cageBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
 const ZONE_OF: Readonly<Partial<Record<Zone, string>>> = { hand: ZONE.hand, unseen: ZONE.draw, window: ZONE.draw, discard: ZONE.discard, exhausted: ZONE.exhausted, deck: ZONE.deck, resolving: ZONE.played };
 
 /** Cardboard Box's cards lie in the chassis's exhausted zone (cage/box.ts): one put there with the box's word after it flies to the box, and only the box gives one back. */
-function boxFlight(e: Of<"cardMoved">, cue: EventCue): { readonly from: string | undefined; readonly to: string | undefined } {
+function boxFlight(e: Of<"cardMoved">, cue: EventCue, at: At): { readonly from: string | undefined; readonly to: string | undefined } {
   const { list, i } = placeOf(cue);
   // One a thing takes or gives back is on that thing's line, whose number changes: it flies to no pile (2026-12-22).
   const beside = (step: 1 | -1): FoeSign | null => {
@@ -783,19 +791,23 @@ function boxFlight(e: Of<"cardMoved">, cue: EventCue): { readonly from: string |
   // What a machine worked on comes out of its booth (signs.tsx `ComesOut`), wherever it goes.
   const by = beside(1);
   if (by !== null && isMade(by.kind)) return { from: undefined, to: undefined };
-  if ((e.to === "exhausted" && by?.kind === "takes") || (e.from === "exhausted" && beside(-1)?.kind === "givesBack")) return { from: undefined, to: undefined };
+  // SCP-106's sinks into the hole in his chest, and comes out of it again (behind.tsx `Sunk`; 2026-12-23).
+  if (e.to === "exhausted" && by?.kind === "sinks") return { from: ZONE_OF[e.from], to: ZONE.wall };
+  const back = e.from === "exhausted" ? beside(-1) : null;
+  if (back?.kind === "givesBack" && at.before?.turn?.cage.things.find((x) => x.uid === back.foe)?.foe?.ask === "scp_106") return { from: ZONE.wall, to: ZONE_OF[e.to] };
+  if ((e.to === "exhausted" && by?.kind === "takes") || back?.kind === "givesBack") return { from: undefined, to: undefined };
   const next = list[i + 1];
   const boxed = e.to === "exhausted" && next !== undefined && next.e === "mech" && next.by === CAGE && next.ev === "turn:boxed";
   return { from: e.from === "exhausted" ? ZONE.box : ZONE_OF[e.from], to: boxed ? ZONE.box : ZONE_OF[e.to] };
 }
 
-function cardBeats(e: Of<"cardMoved">, cue: EventCue): readonly Beat[] {
+function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   // A card leaves the hand as he sets out (`playBeats`).
   if (e.from === "hand" && e.to === "resolving") return [];
   // A card played stays out face up until the turn ends (2.2; core `playedStaysOut`): its move on into the discard pile
   // is the turn's end's (`turnEndBeats`). One used up flies on from `played` to `exhausted` now.
   if (e.from === "resolving" && e.to === "discard") return [];
-  const { from, to } = boxFlight(e, cue);
+  const { from, to } = boxFlight(e, cue, at);
   return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
 }
 
@@ -872,7 +884,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "hit": {
       // What reached health pops; all of it taken by Block and a module's share is a blocked hit.
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
-      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null }];
+      const force = through > 0 && e.target.unit === "player" ? blowForce(through) : 0;
+      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(force === 0 ? {} : { force }) }];
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
@@ -892,7 +905,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }
     case "cardMoved":
-      return cardBeats(e, cue);
+      return cardBeats(e, cue, at);
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
     case "encounterStarted":
