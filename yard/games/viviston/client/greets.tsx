@@ -104,10 +104,10 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
     };
     /** What was drawn last, as a picture that goes with the page's words, and with her: she shrinks onto the chart, and at their old size they hung loose over it (2026-12-23). The arms themselves are wanted at once by whoever comes next, and that may be a fight. */
     const fades = (): void => {
-      const from = host.querySelector("canvas"), last = document.createElement("canvas"), k = calm ? 0 : turning();
-      if (from === null || arms === null || drawn.length === 0 || k === 0 || document.hidden) return;
+      const all = [...host.querySelectorAll("canvas")], from = all[0], last = document.createElement("canvas"), k = calm ? 0 : turning();
+      if (from === undefined || arms === null || drawn.length === 0 || k === 0 || document.hidden) return;
       arms.draw(drawn, performance.now() / 1000, calm);
-      last.width = from.width; last.height = from.height; last.className = "hff-arms"; last.getContext("2d")?.drawImage(from, 0, 0);
+      last.width = from.width; last.height = from.height; last.className = "hff-arms"; for (const c of all) last.getContext("2d")?.drawImage(c, 0, 0);
       host.append(last);
       // Two places on her say how large she is now and where, against what she was in this picture.
       const ends = (): readonly [Spot, Spot] | null => { const a = placeOf("rib:0"), b = placeOf("rib:4"); return a === null || b === null ? null : [a, b]; }, was = ends();

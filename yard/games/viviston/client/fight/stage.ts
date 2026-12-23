@@ -293,7 +293,7 @@ export class Stage {
       const q = { x: p.x + (long ? 0 : 0.42 * far * off), y: p.y - far * off }; at.set(f.id, q); this.pos.set(f.id, { ...q, vx: 0, vy: 0, shake: 0, seen: this.now });
     }
     v.arms.filter((a) => a.on === null && !this.drags(a.id)).map((a) => ({ id: a.id, p: at.get(a.id) as Spot })).sort((a, b) => Math.abs(a.p.x - great.x) - Math.abs(b.p.x - great.x)).forEach(({ id, p }, i) => { at.set(id, { x: p.x, y: p.y - 78 * this.k * entry.draws(i, this.now) }); });
-    entry.looks(this.w, this.h, this.now, () => [this.o.her.canvas(), this.host.querySelector<HTMLCanvasElement>(".hff-arms")]);
+    entry.looks(this.w, this.h, this.now, () => [this.o.her.canvas(), ...this.sheets()]);
     if (entry.over(this.now)) this.entry = null;
   }
   private outside(id: string, p: Spot): Spot { return id[0] === "a" ? (this.trial ? /* on trial her hands lie on her back, and there they come and go */ { x: p.x - 34 * this.k, y: p.y + 16 * this.k } : { x: p.x, y: this.rib(2).y + 80 * this.k }) : foeOf(this.view as Fight, id) === undefined ? p : { x: p.x, y: -200 * this.z }; }
@@ -620,7 +620,7 @@ export class Stage {
       const lies = this.trial ? this.o.her.under(slot.x) : null;
       if (a.on === null && lies !== null) return void at.set(a.id, { x: slot.x, y: lies.y - 0.1 * this.palm(a.id) + (this.o.calm ? 0 : 1.5 * this.k * Math.sin((this.now - this.lag) * 1.1 + slot.x)) });
       if (a.on === null) return void at.set(a.id, { x: slot.x, y: hangs + (this.o.calm ? 0 : 4 * this.k * Math.sin((this.now - this.lag) * 1.5 + slot.x)) + (benched(a) ? 16 * this.k : 0) });
-      /* on a hull each has the place it took, and its number goes with it: reckoned from left to right two of them changed places for ever (2026-12-23) */ const all = this.grasped(a.on) === undefined ? this.abreast(v, a.on) : handsOn(v, a.on), i = all.indexOf(a), other = handOf(v, a.on);
+      const all = this.abreast(v, a.on), i = all.indexOf(a), other = handOf(v, a.on);
       if (other !== undefined) { tip(other, deep + 1); const p = at.get(other.id) as Spot; const open = v.wounds.flatMap((w, rib) => (w.n > 0 ? [this.rib(rib)] : [])); return void at.set(a.id, clearest([[58, 44], [-58, 44], [76, 6], [-76, 6]].map(([x = 0, y = 0]) => ({ x: p.x + x * this.z, y: p.y + (y + 40 * i) * this.z })), open, 46 * this.z)); }
       const p = at.get(a.on);
       if (p === undefined) return void at.set(a.id, slot);
@@ -1882,7 +1882,9 @@ export class Stage {
   hush(): void { this.hushed = true; if (this.o.calm) this.legible = 0; this.host.dataset["over"] = "lost"; }
   private hushed = false;
   /** She dies: her hands let go one after another, and what is seen of her drifts off and loses its light. */
-  dies(): void { this.stop = { left: 0, owes: 0 }; this.dying = this.now; this.o.her.tell({ dead: "goes" }); const arms = this.host.querySelector<HTMLElement>(".hff-arms"); if (arms === null) return; dims(arms, "goes", this.o.calm); if (!this.o.calm) { arms.style.transition += `, opacity ${DARK.takes}s ease-in ${DARK.from}s`; arms.style.opacity = "0"; } }
+  dies(): void { this.stop = { left: 0, owes: 0 }; this.dying = this.now; this.o.her.tell({ dead: "goes" }); for (const arms of this.sheets()) { dims(arms, "goes", this.o.calm); if (!this.o.calm) { arms.style.transition += `, opacity ${DARK.takes}s ease-in ${DARK.from}s`; arms.style.opacity = "0"; } } }
+  /** All that her hands are drawn on: in the new look there are two, for some lie behind what is held. */
+  private sheets(): readonly HTMLCanvasElement[] { return [...this.host.querySelectorAll<HTMLCanvasElement>(".hff-arms, .hff-look")]; }
   private hangs = false; private dying: number | null = null; /** How far her hands have come after her, and where to. */ private trailed = { how: 0, to: { x: 0, y: 0 } };
   private lets(v: Fight): void {
     if (this.dying === null) return;

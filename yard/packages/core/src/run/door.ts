@@ -18,6 +18,7 @@ import { removable, removalPrice } from "./fence.ts";
 import { lastOpenDay } from "./leads.ts";
 import { upgradable } from "./off-duty.ts";
 import { gainGold, nearestRarity, openGifts, relicPool, rewardCards, rollRarity } from "./rewards.ts";
+import { sumSaid, wordsOf } from "../text/words.ts";
 
 /** About what a relic does for a run, beside a common card's 48 (run/callers.ts giftWorth): a test player's reckoning. */
 const RELIC = { common: 100, uncommon: 140, rare: 170 } as const;
@@ -114,7 +115,7 @@ export const officeHub: HubActs = {
     const called = callersHub.menu(game, run, r, at);
     const o = called.length > 0 || (at !== undefined && at.screen !== "board") ? null : atDoor(game, run);
     if (o === null || run.gold < o.price) return called;
-    return [{ payload: doorAct(o.who), name: `Buy from ${o.who.name}`, price: `${o.price} gold`, gives: giftWords(game, run, o.gift), leave: { worth: worthBuying(game, run, o.gift) } }];
+    return [{ payload: doorAct(o.who), name: `Buy from ${o.who.name}`, price: sumSaid(wordsOf(game), o.price), gives: giftWords(game, run, o.gift), leave: { worth: worthBuying(game, run, o.gift) } }];
   },
   apply: (sim, r, payload) => {
     const run = sim.state.run;

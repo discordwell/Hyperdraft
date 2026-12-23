@@ -53,16 +53,16 @@ function play(n: number, stop: (o: DelveObs) => boolean): GameState | null {
 }
 
 /** The first run's first reward that offers the forge, and the run page after it (the card left, so the ore is kept). */
-function pages(): { readonly reward: DelveObs; readonly board: GameState } {
+function pages(): { readonly reward: DelveObs; readonly won: GameState; readonly board: GameState } {
   for (let n = 1; n <= 12; n++) {
     const r = play(n, (o) => o.inner.screen.view === "reward" && o.inner.screen.opening !== true && forgeOffers(o, o.legal).length > 0);
     const b = play(n, (o) => o.inner.screen.view === "board" && (o.inner.screen.hub?.length ?? 0) > 0);
-    if (r !== null && b !== null) return { reward: obsOf(r), board: b };
+    if (r !== null && b !== null) return { reward: obsOf(r), won: r, board: b };
   }
   throw new Error("no seed of 1 to 12 reached a reward with the forge and a run page");
 }
 
-const { reward, board } = pages();
+const { reward, won, board } = pages();
 
 /** Whether a run page offers a travel to a harder stop now. */
 const harderOpen = (o: DelveObs): boolean => o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "travel" && isHarder(o.inner.run.map?.stops.find((x) => x.id === (l.action as { readonly action: { readonly stop: string } }).action.stop)?.kind ?? ""));
@@ -87,7 +87,7 @@ const keysOf = (legal: readonly Legal<Shape>[]) => legal.map((l) => l.key as str
 
 /** A page as the shell renders it over delve's client, at a window size. */
 function render(s: GameState, w = 1440, h = 900, labels = false): string {
-  const b = boxFor({ w, h });
+  const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant", labels });
@@ -472,6 +472,16 @@ describe("the reward", () => {
     expect(skip).toBeNull();
     expect(rest).toEqual([]);
     expect(relics.map((r) => [r.relic, r.key])).toEqual(options.map((r) => [r.relic, `takeRelic:${r.relic}`]));
+  });
+
+  // Regression (2026-12-23): a tile's look named its ground as nothing, which took the button's own away, and each stood on the map as a yellow block with its name on it in pale ink.
+  it("draws every forge offer on a ground its name is read on, on the map and in the won fight's room", () => {
+    for (const s of [board, won])
+      for (const [w, h] of [[1728, 934], [844, 390]] as const) {
+        const tiles = [...render(s, w, h).matchAll(/<button[^>]*data-action-key="mech:course:raise:\d+"[^>]*>/g)].map((t) => t[0]);
+        expect(tiles.length, `${w} by ${h}`).toBeGreaterThan(0);
+        for (const t of tiles) expect(/style="([^"]*)"/.exec(t)?.[1], `${w} by ${h}`).toMatch(/background:(transparent|var\(--plate\))/);
+      }
   });
 
   it("reads every forge offer as a card of the deck with a price in ore", () => {

@@ -722,6 +722,9 @@ describe("SCP-3125's room", () => {
       s = r.state;
       // Each turn's lines are told as it begins, T5's scene once he has come through T5 (2026-12-23).
       expect(said(r.events).filter((x) => x.ev === "script").map((x) => x.told), `T${t}`).toEqual(SCRIPT[t]!.map((l) => expect.stringContaining(l.text)));
+      // The machine's own is told before its spider comes in (2026-12-23, as asked).
+      const told = r.events.findLastIndex((e) => e.e === "mech" && e.ev === "script"), comes = r.events.findIndex((e) => e.e === "arrived");
+      expect(comes, `T${t}`).toBeGreaterThan(told);
       expect(count(s, CHAIN.spider), `T${t}`).toBe(t - 2);
       expect(count(s, CHAIN.portal), `T${t}`).toBe(t === 7 ? 0 : 1);
     }
