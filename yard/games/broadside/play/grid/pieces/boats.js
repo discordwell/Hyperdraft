@@ -11,10 +11,12 @@ import * as boom from './boom.js'
 import * as plates from './plates.js'
 import * as ridges from './ridges.js'
 import * as hurt from './hurt.js'
+import { hullOf, NAMES } from './models.js'
 
 /** what the rules of the toys call them -> which ship that is */
 export const OF = { toll: 'toll', tollBoat: 'toll', pilot: 'chaser', chaser: 'chaser', breaker: 'freighter', freighter: 'freighter', laden: 'freighter', icebreaker: 'icebreaker', fireboat: 'fireboat', torpedoer: 'torpedoboat', torpedoBoat: 'torpedoboat', minelayer: 'minelayer', powder: 'powderboat', inspect: 'inspector', water: 'waterboat', mine: 'mine', torpedo: 'torpedo', barge: 'tug', tug: 'tug', tugs: 'tug', ferry: 'ferry', depot: 'depot', bombers: 'bombers', hulk: 'hulk' }
-export const has = (kind) => kind in BOATS
+for (const k of [...Object.keys(NAMES.you), ...Object.keys(NAMES.them)]) OF[k] = k // whoever has a name of its own is called by it: models.js
+export const has = (kind) => kind in BOATS || !!hullOf(kind)
 /** the seconds a shot is on its way to her, and how long the next one waits when another shoots after it */
 export const FLY = 0.55, NEXT = 0.34
 
@@ -24,13 +26,16 @@ let all = new Set(); let light, sea, bits, plumes, space, size = 1, shine = 1, c
 /** On a phone a cell is less than half as wide, so there they are drawn larger than they are, and in more light */
 export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.4 : 1); shine = phone ? 1.6 : 1; light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); sea = ice(); bits = chips(400); plumes = new Plumes({ steps: phone ? 10 : 22 }); space.scene.add(sea, bits, light, plumes); blows.begin(space, { phone, calm }); boom.begin(space, { phone, calm }); ridges.begin(space, { calm }); hurt.begin(space, { phone, calm }) }
 export function make(kind, { side = 'them', square = S, seed = all.size } = {}) {
-  const p = new T.Group(), own = kind === 'mine' && side === 'you' ? 'mineOurs' : kind, it = BOATS[own]; p.sway = new T.Group(); p.add(p.sway); p.hull = body(own); p.sway.add(p.hull)
+  const p = new T.Group(), own = hullOf(kind, side) ?? kind, it = BOATS[own]; p.sway = new T.Group(); p.add(p.sway); p.hull = body(own); p.sway.add(p.hull)
   if (kind === 'torpedoboat') { p.slug = body('slug'); p.slug.position.y = 0.7; p.sway.add(p.slug) }
   if (kind === 'powderboat') { p.slug = p.mortar = body('thrower'); p.slug.position.set(2.6, 1.6, 0); p.sway.add(p.slug) }
-  Object.assign(p, { kind, it, side, boat: true, square, k: size * (square > S * 2 ? 1.2 : 1) /* what fills four cells is a little larger */, seed: rnd(seed + 1, kind.length) * 50, queue: Promise.resolve(), run: 0, going: 0, warm: 0, dark: it.dead ? 1 : 0, bare: true }); p.rotation.order = 'YXZ'; p.sway.rotation.order = 'YXZ'; p.scale.setScalar(p.k)
+  if (it.turns) { p.slug = p.turret = body(it.turns.of); p.slug.position.set(...it.turns.at); p.sway.add(p.slug) }
+  Object.assign(p, { kind, own, it, side, load: 1, boat: true, square, k: it.big ? 1 : Math.min(size * (square > S * 2 ? 1.2 : 1) /* what fills four cells is a little larger */, 50 / it.long) /* and nobody is longer than a cell */, seed: rnd(seed + 1, kind.length) * 50, queue: Promise.resolve(), run: 0, going: 0, warm: 0, dark: it.dead ? 1 : 0, bare: true }); p.rotation.order = 'YXZ'; p.sway.rotation.order = 'YXZ'; p.scale.setScalar(p.k)
   p.at0 = { x: 0, y: 0, z: 0, turn: 0, hurt: 0, lean: 0, sunk: false }; all.add(p); if (it.dead) p.hull.dress({ uSnow: 1, uDark: 1 }); return put(p)
 }
 export function pose(p, o = {}) { if (o.sunk === false) p.over = p.burst = p.under = p.force = false; Object.assign(p.at0, o); return put(p) }
+/** What is to be seen of it besides its place: { load: 0 when it carries nothing } */
+export const mood = (p, o) => Object.assign(p, o)
 export function drop(p) { all.delete(p); p.act = null; p.removeFromParent(); p.traverse((m) => m.isMesh && m.material.dispose()) }
 function put(p, o = {}) {
   const a = p.at0, t = clock + p.seed, free = p.it.still ? 0 : 1; p.position.set(o.x ?? a.x, (a.y ?? 0) + (o.y ?? 0), o.z ?? a.z); p.rotation.y = -(o.turn ?? a.turn); p.visible = !a.sunk && !o.hide
@@ -63,7 +68,7 @@ const DO = {
   /** her shot fell on it and was too small */
   hit(p, { from = [p.at0.x + S, p.at0.z] } = {}) { const a = p.at0, d = Math.atan2(a.z - from[1], a.x - from[0]); sound('crack', p); return { len: 0.9, end: {}, f: (t) => { const k = Math.exp(-t * 5); put(p, { x: a.x + Math.cos(d) * 6 * k * smooth(0, 0.05, t), z: a.z + Math.sin(d) * 6 * k * smooth(0, 0.05, t), roll: 0.5 * k * Math.sin(t * 16), warm: 1.2 * Math.exp(-t * 7), dark: t < 0.4 && Math.sin(t * 55) > 0 ? 1 : 0 }) } } },
   /** in and under way: a newcomer, or a torpedo out of its boat */
-  launch(p, { from, to } = {}) { if (p.it.still) return { len: 0.4, end: {}, f: (t) => put(p, { grow: Math.min(1, 0.2 + 2.6 * t) }) }; const T1 = 0.6, h = Math.atan2(to[1] - from[1], to[0] - from[0]); sound(p.kind === 'torpedo' ? 'torpedo' : 'dart', p); return { len: T1, end: { x: to[0], z: to[1] }, f: (t) => { const e = quick(t / T1); put(p, { x: lerp(from[0], to[0], e), z: lerp(from[1], to[1], e), turn: lerp(h, h + wrap(p.at0.turn - h), smooth(0.3, 1, e)), run: 1 - e }) } } },
+  launch(p, { from, to } = {}) { if (p.it.still) return { len: 0.4, end: {}, f: (t) => put(p, { grow: Math.min(1, 0.2 + 2.6 * t) }) }; const T1 = 0.6, h = Math.atan2(to[1] - from[1], to[0] - from[0]); sound(TORPEDO.test(p.own) ? 'torpedo' : 'dart', p); return { len: T1, end: { x: to[0], z: to[1] }, f: (t) => { const e = quick(t / T1); put(p, { x: lerp(from[0], to[0], e), z: lerp(from[1], to[1], e), turn: lerp(h, h + wrap(p.at0.turn - h), smooth(0.3, 1, e)), run: 1 - e }) } } },
   /** Her side takes it: it is there, then her light is on it, then it is not there. from: where the light comes from; warm: it is hers; much: 0 one gun of hers, 1 a whole side */
   taken(p, { from = [p.at0.x, p.at0.z + S], warm = true, much = 0 } = {}) {
     const a = { ...p.at0 }, dx = a.x - from[0], dz = a.z - from[1], d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, c = Math.cos(a.turn), n = Math.sin(a.turn), tone = warm ? [1.0, 0.70, 0.34] : [0.55, 0.80, 1.0]; sound('break', p, 0.25)
@@ -77,7 +82,7 @@ const DO = {
       const [, w] = her ? local(her, a.x, a.z) : [0, 1], s = Math.sign(w) || (p.seed > 25 ? 1 : -1); h ??= her ? clamp(wrap(-her.rotation.y + s * Math.PI / 2 - a.turn), -1.1, 1.1) : 0
       const e = still ? 0 : smooth(0, 1.1, t), turn = a.turn + h * e, o = { x: a.x + Math.cos(turn) * 8 * e * e, z: a.z + Math.sin(turn) * 8 * e * e, turn, run: still ? 0 : 1, roll: -h * 0.35 * bump(t / 0.8) }; put(p, o); if (!her) return
       const [u, v] = local(her, o.x, o.z), lies = turn + her.rotation.y, c = Math.abs(Math.cos(lies)), n = Math.abs(Math.sin(lies)), b = flank(u - (p.it.long * c + p.it.wide * n) * p.k * 0.4), r = (p.it.long * n + p.it.wide * c) * p.k * 0.42, near = b >= 0 && Math.abs(v) < b + r; if (!near && !p.force) return
-      p.act.over = true; if (p.kind === 'mine' || p.kind === 'torpedo') return prick(at(p, 0, 4, 0), p.it.light, 1.3); sound('tap', p)
+      p.act.over = true; if (p.it.still || p.it.swarm || TORPEDO.test(p.own)) return prick(at(p, 0, 4, 0), p.it.light, 1.3); sound('tap', p)
       const two = u > 60 && Math.abs(v) < 40 // her stem cuts it, and a piece goes down each side of her; her flank only rolls it over
       broken.push({ x: o.x, z: o.z, t0: clock, size: ((p.it.dead ? 90 : 125) + p.it.long * p.k * 1.6) * (shine > 1 ? 0.5 : 1), seed: p.seed, boats: p.it.dead ? [] : (two ? [1, -1] : [Math.sign(v) || 1]).flatMap((q) => [0, 1].map((i) => ({ s: q, u: u - 14 - 22 * i, out: 26 + 9 * rnd(i, p.seed), late: 0.5 + 0.35 * i }))) })
       for (const q of two ? [1, -1] : [Math.sign(v) || 1]) halve(p, o, q, two)
@@ -86,15 +91,18 @@ const DO = {
   /** it has met what it was sent to, on the way */
   spent(p) { return { len: 0.05, end: { sunk: true }, f: () => { if (p.burst) return; p.burst = true; prick(at(p, 2, 14, 0), p.it.light, 1.4) } } },
 }
+const TORPEDO = /torpedo(Ours)?$/i // what runs and is spent
 /** how each of them shoots: how many, from where, how high it goes, how thick, `water` for a jet */
-const GUN = { toll: { n: 1, from: [7, 3], high: 14, w: 2.2 }, chaser: { n: 2, from: [6, 1.8, 0.7], high: 4, w: 1.4 }, freighter: { n: 3, from: [2, 8, 3], high: 34, w: 1.9 }, icebreaker: { n: 3, from: [10, 5, 3], high: 8, w: 1.7 }, fireboat: { n: 2, from: [1.2, 1.8, 1.1], high: 26, w: 2.4, water: true }, torpedoboat: { n: 1, from: [8, 2], high: 0, w: 2 }, waterboat: { n: 6, from: [13.6, 4.2, 0], high: 40, w: 3.2, water: true, soft: 0.42 }, ferry: { n: 4, from: [14, 4, 5], high: 22, w: 2 } }
+const GUN = { toll: { n: 1, from: [7, 3], high: 14, w: 2.2 }, chaser: { n: 2, from: [6, 1.8, 0.7], high: 4, w: 1.4 }, freighter: { n: 3, from: [2, 8, 3], high: 34, w: 1.9 }, icebreaker: { n: 3, from: [10, 5, 3], high: 8, w: 1.7 }, fireboat: { n: 2, from: [1.2, 1.8, 1.1], high: 26, w: 2.4, water: true }, torpedoboat: { n: 1, from: [8, 2], high: 0, w: 2 }, waterboat: { n: 6, from: [13.6, 4.2, 0], high: 40, w: 3.2, water: true, soft: 0.42 }, ferry: { n: 4, from: [14, 4, 5], high: 22, w: 2 },
+  gunboat: { n: 2, from: [1.6, 2.4, 0.7], high: 10, w: 2.4 }, monitor: { n: 1, from: [14.6, 2.7, 0], high: 26, w: 4.4 }, breaker: { n: 2, from: [14, 3, 2], high: 4, w: 2.4 }, flight: { n: 5, from: [3, 4, 4], high: 0, w: 1.1 }, carrier: { n: 2, from: [0, 4, 3], high: 10, w: 1.6 },
+  fighters: { n: 5, from: [4, 5, 5], high: 0, w: 1.1 }, leadFlight: { n: 5, from: [4, 5, 5], high: 0, w: 1.3 }, guardFlight: { n: 6, from: [0, 5, 8], high: 0, w: 1.1 }, drones: { n: 4, from: [6, 4, 3], high: 0, w: 1 }, bombers: { n: 3, from: [4, 4, 6], high: 8, w: 3.4 }, corvette: { n: 2, from: [4, 2.8, 2.2], high: 5, w: 1.8 }, frigate: { n: 4, from: [13, 3.5, 0.95], high: 9, w: 2.4 }, destroyer: { n: 2, from: [6, 3, 1.3], high: 5, w: 1.8 } }
 export function play(p, motion, o = {}) { if (!DO[motion]) return Promise.resolve(); return p.queue = p.queue.then(() => new Promise((done) => { p.act = { ...DO[motion](p, o), t0: null, done } })) }
 function step(p) { const a = p.act; if (!a) return put(p); a.t0 ??= clock; const t = clock - a.t0; if (t < a.len && !a.over) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 
 // ---------------------------------------------------------------- what is left
 /** plates that drift off from her, and the lamps of two lifeboats: they are picked up when it is over */
 function remain(p, x, z, ux, uz, warm, much = 0) {
-  const big = p.it.long, n = Math.round(4 + big / 2.4), people = !p.it.still && p.kind !== 'torpedo'
+  const big = p.it.long, n = Math.round(4 + big / 2.4), people = !p.it.still && !p.it.swarm && !TORPEDO.test(p.own)
   left.push({ x, z, t0: clock, warm, much, high: people && !calm ? (34 + big * 1.35) * p.k * (0.55 + 0.75 * much) * (shine > 1 ? 0.7 : 1) : 0, floe: big * 0.62 * p.k, seed: p.seed, plates: Array.from({ length: n }, (_, i) => { const a = Math.atan2(uz, ux) + (rnd(i, p.seed) - 0.5) * 3.4, v = 8 + 26 * rnd(i, p.seed + 3) ** 1.6; return { x: (rnd(i, 1) - 0.5) * big * 0.5, z: (rnd(i, 2) - 0.5) * big * 0.5, vx: Math.cos(a) * v, vz: Math.sin(a) * v, s: (2 + 3.2 * rnd(i, 5) ** 2) * p.k, r: rnd(i, 6) * 6 } }), boats: people ? [0, 1].map((i) => ({ vx: ux * (12 + 7 * i) - uz * (i ? 9 : -9), vz: uz * (12 + 7 * i) + ux * (i ? 9 : -9) })) : [] })
 }
 const KEEP = 11, chip = new T.Object3D(), ink = new T.Color(), plate = (x, y, z, r, s, tilt, c) => { if (bits.count >= 400) return; chip.position.set(x, y, z); chip.rotation.set(tilt, r, tilt * 0.7); chip.scale.setScalar(s); chip.updateMatrix(); bits.setMatrixAt(bits.count, chip.matrix); bits.setColorAt(bits.count++, c) }
@@ -109,7 +117,7 @@ function drift(e) {
 }
 /** One part of a ship under her bow: it lies outside her skin wherever she is by now, rolls over and is under the ice. s: which side of her; cut: it is a half */
 function halve(p, o, s, cut) {
-  const g = body(p.kind); g.dress({ uCut: cut ? s : 0, uDark: p.it.dead ? 1 : 0, uSnow: p.it.dead ? 1 : 0 }); g.rotation.order = 'YXZ'; g.scale.setScalar(p.k); space.scene.add(g); const c = Math.cos(o.turn), n = Math.sin(o.turn), m = cut ? s * p.it.long * p.k * 0.2 : 0
+  const g = body(p.own); g.dress({ uCut: cut ? s : 0, uDark: p.it.dead ? 1 : 0, uSnow: p.it.dead ? 1 : 0 }); g.rotation.order = 'YXZ'; g.scale.setScalar(p.k); space.scene.add(g); const c = Math.cos(o.turn), n = Math.sin(o.turn), m = cut ? s * p.it.long * p.k * 0.2 : 0
   const lamp = (p.it.lamps.find(([x]) => !cut || Math.sign(x) === s) ?? p.it.lamps[0])
   halves.push({ g, s, cut, k: p.k, it: p.it, seed: p.seed + s, x: o.x, z: o.z, turn: o.turn, mid: [c * m, n * m], t0: clock, lamp, chips: Array.from({ length: shine > 1 ? 5 : 16 }, (_, i) => ({ u: (rnd(i, s) - 0.5) * (22 + i * 3), v: rnd(i, s + 2) * (9 + i), s: 1.4 + 2 * rnd(i, 4) * (i < 5 ? 1 : 0.7), r: rnd(i, 7) * 6 })) })
 }
@@ -147,10 +155,12 @@ const hidden = ({ x, z }) => { const [u, v] = local(her, x, z), far = Math.sign(
 function rock(p, q) { p.glare = q?.lit ?? 0; if (!q) return; const c = Math.cos(p.rotation.y), n = Math.sin(p.rotation.y), along = q.dx * c - q.dz * n, over = q.dx * n + q.dz * c, k = p.it.dead ? 0.5 : p.it.still ? 1.5 : 1; p.sway.rotation.x += over * k; p.sway.rotation.z -= along * 0.45 * k; p.position.y += 5 * k * Math.hypot(q.dx, q.dz) }
 /** its lamps and its drives, and what it does to the ice */
 function lie(p, dt) {
-  const { it } = p, l = it.light; p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); const L0 = p.act ? p.lit : null, warm = L0 ? L0.tone.map((q) => q * L0.k * 2.4) : p.warm || p.glare ? [1, 0.7, 0.34].map((q) => q * (p.warm + 1.5 * p.glare)) : [0, 0, 0]; for (const g of p.slug ? [p.hull, p.slug] : [p.hull]) g.dress({ uDark: p.dark, uGone: p.gone, uWarm: warm }); if (!p.visible) return
+  const { it } = p, l = it.light; p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); if (p.hull.fly) p.hull.fly(clock + p.seed, p.run, p.load); const L0 = p.act ? p.lit : null, warm = L0 ? L0.tone.map((q) => q * L0.k * 2.4) : p.warm || p.glare ? [1, 0.7, 0.34].map((q) => q * (p.warm + 1.5 * p.glare)) : [0, 0, 0]; for (const g of p.slug ? [p.hull, p.slug] : [p.hull]) g.dress({ uDark: p.dark, uGone: p.gone, uWarm: warm }); if (!p.visible) return
   if (p.hull.through) p.hull.through.visible = !!her && !p.under && hidden(p.position)
   const a = -p.rotation.y, c = Math.cos(a), n = Math.sin(a), { x, z } = p.position, on = 1 - p.dark, { k } = p, back = (d) => [x + c * d * k, z + n * d * k]
   if (L0) { mark(x, z, 46 * k, 36 * k, L0.a, POOL, 0, 0, L0.tone[0] > 0.9 ? WARM.ice : COLD.ice, 1.3 * L0.k); const r = 40 * k; mark(x + Math.cos(L0.a) * r, z + Math.sin(L0.a) * r, r, it.wide * 0.42 * k, L0.a + Math.PI, SHADE, 0, 0, l.ice, 0.9 * L0.k * (1 - p.gone)) }
+  if (it.swarm) { for (const [X, Y, Z, h] of p.hull.where) { const w = at(p, X, Y, Z), g = w.y * 0.9; mark(w.x - g * 0.5, w.z + g * 0.35, 3.6 * k, 2.6 * k, a + h, BLOT, 0, 0, '#000000', 0.6 * (1 - p.gone)); light.glow(at(p, X - 2.6 * Math.cos(h), Y, Z - 2.6 * Math.sin(h)), (1.6 + 1.4 * p.run) * k, l.drive, (0.35 + 0.5 * p.run) * on * (1 - p.gone), { core: 0.3 }) } return } // they fly: a small shadow under each, a small flame behind it
+  if (p.turret) { const to = her && !p.dark ? Math.atan2(her.position.z - z, her.position.x - x) : a + Math.PI / 2; p.aim ??= to; if (!p.act) p.aim += wrap(to - p.aim) * (1 - Math.exp(-dt * 1.6)); p.turret.rotation.y = a - p.aim }
   if (it.dead) return mark(x, z, it.long * 0.80 * k, it.wide * 1.7 * k, a, FLOE, 0, p.seed, '#8fa9cc', 0.62)
   if (l === WARM) mark(x, z, (it.long * 0.60 + 7 * shine) * k, (it.wide * 0.5 + 8.5 * shine) * k, a, POOL, 0, 0, l.ice, 0.55 * shine * on)
   if (p.mortar) { const to = her && !p.dark ? Math.atan2(her.position.z - z, her.position.x - x) : a; p.aim ??= to; if (!p.act) p.aim += wrap(to - p.aim) * (1 - Math.exp(-dt * 1.6)); p.mortar.rotation.y = a - p.aim } // it looks at her for as long as it is there
