@@ -7,6 +7,7 @@ import { standing } from '../../Log';
 import { isUnsure, type Move } from '../../types';
 import { sprite } from './art';
 import { spray } from './bits';
+import { comesMs, fillsMs } from './blow';
 import { cheer, outOfCard, shakes } from './Blows';
 import type { Layout, Spot } from './layout';
 import { slipWidth } from './layout';
@@ -57,14 +58,15 @@ export function Credit({ id, card, debt, lay, room }: { id: string; card: Card; 
 
 const LANDS = 300, COMES = 140; // ms: it stands on its weight by then, one laid down by a hand and one that nobody carries
 /** One that comes: limp and small until its weight stands on the street (the frame says when, `t-lands`), and then the air goes in until
- *  the rope is taut. A dear one is larger, takes longer and shakes the street. `stood`: who was there before. */
+ *  the rope is taut. A dear one is larger, takes longer and shakes the street. `stood`: who was there before; one that burst
+ *  and starts over comes like any other. */
 function useComing(id: string, ghost: boolean, cost: number, u: number, stood: MutableRefObject<Map<string, Stood>>) {
   const own = useRef<HTMLElement | null>(null);
   const { table, landed } = usePlay<FinanceBoard>();
   useLayoutEffect(() => {
     const it = own.current?.closest<HTMLElement>('.fi-trader'), street = it?.closest<HTMLElement>('.fi');
-    if (ghost || !it || !street || stood.current.has(id) || street.dataset.open === undefined || table.lookingBack) return;
-    const heavy = cost >= 5 ? 2 : cost >= 3 ? 1 : 0, ms = 430 + 60 * Math.min(7, cost), pan = it.offsetLeft / (street.offsetWidth || 1) - 0.4, theirs = it.dataset.who === 'foe';
+    if (ghost || !it || !street || (stood.current.has(id) && !stood.current.get(id)!.gone) || street.dataset.open === undefined || table.lookingBack) return;
+    const heavy = cost >= 5 ? 2 : cost >= 3 ? 1 : 0, come = table.beat?.kind === 'come' ? table.beatMs : Infinity, ms = fillsMs(cost) * Math.max(0.5, Math.min(1, come / comesMs(cost) + 0.12)), pan = it.offsetLeft / (street.offsetWidth || 1) - 0.4, theirs = it.dataset.who === 'foe';
     const first = table.beat?.kind === 'come' && table.coming?.source !== id ? COMES : LANDS, low = Math.min(26 * u, it.offsetHeight * 0.13); // a small one would sink behind its numbers
     const air = it.querySelector<HTMLElement>('.fi-air'), body = it.querySelector<HTMLElement>('.fi-body'), shade = own.current!, moves = !still() && typeof it.animate === 'function';
     // It goes on from the balloon the pointer carried, as large as that was: `.62` of it, over its foot.
@@ -137,7 +139,7 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
   const rest = !lined && !table.over && (card.spent || (card.just_came && active && !card.can_attack)) && !ghost;
   const doomed = !!attack?.as_it_stands && list(attack.as_it_stands.die).includes(id);
   const s = sprite(card.draw, debt), empty = sprite(card.draw);     // it swells about its own middle
-  const scale = Math.min(spot.scale * (1 + 0.035 * Math.min(8, debt)), spot.most / s.h);
+  const scale = Math.min(spot.scale * (1 + 0.035 * Math.min(8, debt)), spot.most / s.h, phone ? 2 * (Math.min(spot.x, lay.W - spot.x) - 3 * u) / s.w : Infinity); // on a phone it never swells past the edge
   const w = s.w * scale, h = s.h * scale;
   const foot = (phone ? 14 : 26) * u;
   const step = !lined ? 0 : (who === 'you' ? -1 : 1) * (phone ? 16 : 24) * u;

@@ -1,6 +1,7 @@
 /** What a match of Magic lets be heard beside what its board says itself as it draws it (a blow at its contact, a creature put down, one torn): the same for both tables. */
 import type { Cue, Moment } from '../audio';
 import type { Card, MagicBoard, Side } from './shape';
+import { doesOf } from './strikes';
 
 const ids = (side: Side): string[] => [...side.creatures, ...side.lands, ...side.others];
 /** How many of these are turned in one and not in the other. */
@@ -29,8 +30,9 @@ export function hears(m: Moment<MagicBoard>): Cue[] | null {
     if (step.kind === 'attack' && after.combat) heard.push({ voice: 'unfurl', gain: Math.min(3, after.combat.lanes.length - 2) });
     return heard;
   }
-  const fell = step.beats.some((b) => b.kind === 'blow');
-  const bled = !fell && after.foe.life < before.foe.life; // no blow shows it: they pay, or a trigger takes it
+  const fell = step.beats.some((b) => b.kind === 'blow'), top = step.kind === 'resolve' ? before.stack[0] : undefined;
+  const burnt = !!top?.targets.includes(before.foe.id) && doesOf(top, before.cards[top.card ?? '']) === 'burn'; // the board says it as it gets there
+  const bled = !fell && !burnt && after.foe.life < before.foe.life; // no blow shows it: they pay, or a trigger takes it
   const heard = m.usual.filter((cue) => (!DRAWN.has(cue.voice) || (bled && LOST.has(cue.voice))) && !(fell && cue.voice === 'hurt'));
   if (grew(m)) heard.push({ voice: 'grow', gain: -2 });
   for (const who of ['you', 'foe'] as const) {

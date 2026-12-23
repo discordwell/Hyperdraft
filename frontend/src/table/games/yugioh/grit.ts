@@ -81,6 +81,21 @@ export function whirl(at: { x: number; y: number }, wide: number, high: number, 
   }
 }
 
+/** What a mirror throws back: splinters of light from the water over one half of the court, fanned out from its middle. `way`: up the page is -1. */
+export function glare(at: { x: number; y: number }, wide: number, far: number, way: -1 | 1, ms: number) {
+  const into = layer('chips');
+  if (!into) return;
+  const n = 46, u = into.clientWidth < 700 ? 0.6 : 1;
+  for (let i = 0; i < n; i++) {
+    const off = ((i + Math.random()) / n) * 2 - 1, long = (70 + Math.random() * 130) * u, thick = (4 + Math.random() * 7) * u, bit = put(into, 'yg-splinter', at.x + off * wide * 0.5, at.y, long);
+    const a = Math.atan2(way, off * 0.75), goes = far * (0.55 + Math.random() * 0.6), to = (t: number) => `translate(${(Math.cos(a) * goes * t).toFixed(1)}px, ${(Math.sin(a) * goes * t).toFixed(1)}px) rotate(${a.toFixed(3)}rad)`;
+    Object.assign(bit.style, { top: `${at.y - thick / 2}px`, height: `${thick}px`, borderRadius: '50%', background: `linear-gradient(90deg, transparent, ${i % 4 ? '#ffd45a' : '#8fd8ff'} 55%, #fffdf2)` });
+    run(bit, [
+      { transform: `${to(0)} scaleX(.15)`, opacity: 0 }, { transform: `${to(0.12)} scaleX(.8)`, opacity: 1, offset: 0.14, easing: 'cubic-bezier(.2, .5, .5, 1)' }, { transform: `${to(0.8)} scaleX(1)`, opacity: 0.95, offset: 0.7 }, { transform: `${to(1)} scaleX(.5)`, opacity: 0 },
+    ], { duration: ms * (0.7 + Math.random() * 0.3), delay: Math.random() * ms * 0.2 });
+  }
+}
+
 /** Light that goes up from where a stone stood. */
 export function rays(at: { x: number; y: number; w: number; h: number } | null) {
   const into = layer('chips');

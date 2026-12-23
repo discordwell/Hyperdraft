@@ -23,7 +23,7 @@ export function shake(from: Element | null, weight: number, after = 0): void {
   if (!weight || still()) return;
   const board = from?.closest('.scp');
   const d = 9 * weight;
-  for (const el of board?.querySelectorAll<HTMLElement>('.scp-hall, .scp-stage') ?? []) {
+  for (const el of board?.querySelectorAll<HTMLElement>('.scp-hall, .scp-world, .scp-scene > .scp-stage') ?? []) {
     el.animate?.([ // a hair larger, so that no edge shows
       { transform: 'none' }, { transform: `translate(${d * 0.35}px, ${d}px) scale(1.014)`, offset: 0.12 }, { transform: `translate(${-d * 0.4}px, ${-d * 0.5}px) scale(1.014)`, offset: 0.36 },
       { transform: `translate(${d * 0.15}px, ${d * 0.25}px) scale(1.007)`, offset: 0.62 }, { transform: 'none' },

@@ -6,7 +6,7 @@
 @font-face { font-family: 'Nine Fires'; src: url(./numerals.woff2) format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+2B, U+2D, U+30-39, U+3F, U+2212; }
 /* What a card does, and all else that is read: Alegreya by Juan Pablo del Peral, Huerta Tipografica (Copyright 2011 The Alegreya Project Authors),
    SIL Open Font License 1.1 (scripts.sil.org/OFL; both are named in the file too). Only the letters our words need; its figures stand on the line. */
-@font-face { font-family: 'Nine Fires Text'; src: url(./alegreya.woff2) format('woff2'); font-weight: 500 700; font-display: swap; size-adjust: 106%; }
+@font-face { font-family: 'Nine Fires Text'; src: url(./alegreya.woff2) format('woff2'); font-weight: 500 700; font-display: swap; size-adjust: 103%; }
 .t-table[data-game=hearthstone] {
   --u: 1px; --warm: #ffe3a1; --cool: #bfe0ff; --came: #2b2630;
   /* A block of the wall, hewn, and letters cut into it. */
@@ -113,20 +113,10 @@
 
 .hs-back { display: block; position: relative; width: 100%; aspect-ratio: 44 / 58; --day: .8; }
 
-/* ---- the painting itself, whole */
-.hs-large { position: relative; display: block; container-type: inline-size; }
-.hs-canvas { position: relative; display: block; aspect-ratio: 5 / 6.2; overflow: hidden; border-radius: 3cqw; box-shadow: 0 0 0 1.6cqw var(--came), 0 0 0 2.4cqw #9d8a63; margin: 2.4cqw; }
-.hs-large .hs-gem { --g: 24cqw; }
-.hs-large .hs-cost { left: -2cqw; top: -2cqw; }
-.hs-large .hs-attack { left: -1cqw; top: calc(116cqw - 15cqw); }
-.hs-large .hs-health { right: -1cqw; top: calc(116cqw - 15cqw); }
-.hs-large .hs-armor { right: 22cqw; top: calc(116cqw - 14cqw); }
 /* A card's words: a strip of lead that hangs under its glass. */
 .hs-scroll, .hs-up-words { position: relative; display: block; box-sizing: border-box; padding: 7px 12px 10px; background: #2b2630; color: #f3ead6; font: 400 15px / 1.3 var(--t-font); text-align: center; text-wrap: balance; border-radius: 3px; box-shadow: inset 0 0 0 1px #5d5866, inset 0 1px 0 1px #8b8695, 0 0 0 2px #17141a, 0 6px 16px rgb(0 0 0 / .4); }
 :is(.hs-scroll, .hs-up-words) b { display: block; font: 700 1.36em / 1.05 var(--t-display); color: #ffe6ae; }
 :is(.hs-scroll, .hs-up-words) b:not(:last-child) { margin-bottom: 3px; }
-.t-inspect .hs-scroll { display: none; }
-.t-announce-card .hs-scroll { margin: 10cqw 2.4cqw 0; }
 .t-table[data-game=hearthstone] .t-announce-words { display: none; } /* the frame's; here they hang under the pane */
 
 /* ---- a card of theirs, held up against the light of their window to be read. It is the pane itself: from here it goes to its place. */
@@ -193,6 +183,8 @@
 .hs-minion { flex: 0 1 calc(var(--pane-w) * var(--u)); min-width: 0; aspect-ratio: 160 / 208; container-type: inline-size; border-radius: 0; background: none; }
 /* Its shadow, and a lit stone's glow further down, are blurred shapes under the glass: as a filter on the glass, which is two canvases, each costs a render pass in every picture. */
 .hs-minion > .hs-glass::before { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 208' preserveAspectRatio='none'%3E%3Cpath d='M0 17.6A190.6 190.6 0 0 1 160 17.6V208H0Z' fill='%231e1218' fill-opacity='.5'/%3E%3C/svg%3E") 0 0 / 100% 100%; transform: translateY(calc(3 * var(--u))); filter: blur(calc(4 * var(--u))); }
+.t-float[data-on=pane] { font-size: calc(58 * var(--pane-w) / 160 * var(--u)); -webkit-text-stroke-width: .2em; } /* over the breast of the one it befell, large: on a phone the panes are half as wide */
+.t-float[data-gains] { font-size: max(20px, calc(32 * var(--u))); }
 .hs-minion { --day: .2; }
 .hs-minion[data-lit] { --day: 1; }
 .hs-minion[data-who=foe] { --day: .74; }
@@ -418,7 +410,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs[data-phone] .hs-opening:not(:has(> :nth-child(5))) { width: calc(260 * var(--u)); }
 .hs[data-phone] .hs-dealt { width: calc(119 * var(--u)); }
 .hs[data-phone] .hs-dealt[data-back] { transform: scale(.94) rotate(-3deg); }
-.hs[data-phone] .hs-dealt .hs-scroll { font-size: 11.5px; padding: 6px 5px; line-height: 1.2; }
+.hs[data-phone] .hs-dealt .hs-scroll { font-size: 11.2px; padding: 5px 4px 6px; line-height: 1.13; }
 
 /* ---- the introduction, the door */
 .hs-screen { position: relative; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(#a39687 0 70%, #6c5b4b 70% 72%, #a08a70 72%); --u: 1px; }

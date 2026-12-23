@@ -6,13 +6,15 @@ import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
 import type { Move, Step, Who } from '../../types';
 import { Asked, lone, modeName, pickWord } from './Asked';
 import { beat } from './beat';
-import { ENDS_MS } from './arrive';
+import { COMMON_MS, ENDS_MS, growsFor } from './arrive';
 import { Ending } from './Ending';
+import { HeldUp } from './Evolve';
 import { Cheer, Fx } from './Fx';
 import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
 import { Mon, Scan, abilityAimed, ready } from './Mon';
+import { lateOf, Stir } from './Meadow';
 import { decksAhead } from './pictures';
 import { still } from './strikes';
 import { Place as Court, Scenery, isDark } from './scenes';
@@ -21,6 +23,7 @@ import { Toss, useToss } from './Toss';
 import type { Card, PkBeat, PokemonBoard, Side, Type } from './types';
 import { TERMS } from './terms';
 import './pokemon.css';
+import './meadow.css';
 
 const PRIZES = 6;
 const BENCH = 5;
@@ -159,8 +162,10 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
   const place = typeof then === 'string' && then !== board.stadium ? then : board.stadium;
   const name = place ? ((preview?.board as PokemonBoard | undefined)?.cards[place] ?? board.cards[place])?.name ?? null : null;
   return (
-    <div className="pk" data-own-light="" data-own-blow="" data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined} data-under={preview && !aimed ? '' : undefined} data-toss={toss ? '' : undefined} data-won={won === null ? undefined : String(won)}>
-      <Court stadium={name} glad={!!won && !still()} />
+    <div className="pk" data-own-light="" data-own-blow="" data-own-spent={table.step?.kind === 'evolve' ? '' : undefined /* the card goes into the Pokémon: Evolve.tsx */} data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined} data-under={preview && !aimed ? '' : undefined} data-toss={toss ? '' : undefined} data-won={won === null ? undefined : String(won)}>
+      <HeldUp board={board} source={table.step?.source ?? null} />
+      <Court stadium={name} glad={!!won && !still()} late={lateOf(board)} />
+      <Stir />
       <i className="pk-light" data-who="you" aria-hidden /><i className="pk-light" data-who="foe" aria-hidden />
       <div className="pk-field">
         <Prizes who="you" side={board.you} />
@@ -177,6 +182,7 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
       <PokemonHand />
       <div className="pk-end"><Once side={board.you} /><Buttons /></div>
       <Asked board={board} />
+      <i className="pk-dim" aria-hidden />
       <Lands />
       <Fx />
       {toss?.up && <Toss who={toss.who} />}
@@ -294,6 +300,7 @@ export default defineGame<PokemonBoard>({
   ],
   tell,
   beat,
+  leaves: (step, before) => growsFor(before, step.board, step) / COMMON_MS,
   turnName: (board) => (board.turn ? `Turn ${board.turn}` : 'Setting up'),
   whose: (board) => (board.turn ? board.whose_turn : null),
   banner: (board) => (board.turn ? 'Your turn' : null),
@@ -306,6 +313,7 @@ export default defineGame<PokemonBoard>({
   cause: (over) => {
     if (over.cause === 'prizes') return over.won ? 'You took your last Prize card' : 'They took their last Prize card';
     if (over.cause === 'no_pokemon') return over.won ? 'They have no Pokémon left' : 'You have no Pokémon left';
+    if (over.won === null) return 'It was over for both at once';
     if (over.cause === 'deck_out') return over.won ? 'They had no card left to draw' : 'You had no card left to draw';
     return over.cause;
   },
