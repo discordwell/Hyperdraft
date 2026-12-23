@@ -109,6 +109,8 @@ ${CARDS}:is(:has(button:focus-visible), [data-up]) { --near: 1; z-index: 40 !imp
 ${GOES_DARK} { --card: #1a304c; --on-card: #d9e8f0; --card-frame: #46688a; --rarity-rare: #86713f; --rarity-uncommon: #31688f; }
 ${LOOKS_DARK} { --card: #26446a; }
 ${GOES_DARK} .ph-art { position: relative; }
+${GOES_DARK} .card-kind { z-index: 1; color: var(--paper); }
+${GOES_DARK} .ph-marks svg { color: #8fb2c8; }
 ${GOES_DARK} :is(.card-window, .ph-art)::after { content: ""; position: absolute; inset: 0; background: rgb(8, 20, 44); opacity: 0.34; }
 :root[data-input="keys"]:has([data-region="fight"] [data-peek]) [data-region="refused"] { margin-top: -72px; }
 
@@ -163,9 +165,9 @@ ${SLOTS} .ph-art { position: relative; }
 ${SLOTS}[data-cant] .ph-marks svg { color: #8fb2c8; }
 ${SLOTS} :is(.ph-marks, .ph-name) { translate: 0 calc(var(--dark) * (1 - var(--near)) * var(--low) * -0.7); }
 ${SLOTS}::after { z-index: 2; left: -7px; right: -7px; bottom: -35px; height: 38px; background: ${water("#ffe2a6", "#0b1c36")} center / 100% 100% no-repeat; opacity: calc(var(--here) * (1 - var(--near))); }
-.ph .ph-cost { position: absolute; z-index: 1; left: 0; top: -2px; width: 27px; height: 35px; box-sizing: border-box; padding: 9px 0 0; display: grid; place-items: center; font-size: 18px; line-height: 1; background: ${burning} center / 100% 100% no-repeat; color: #33200a; }
-.ph .ph-cost:not([data-live]) { background: ${unlit} center / 100% 100% no-repeat; color: #dcebf4; }
-.ph .ph-slot .card-cost { visibility: hidden; }
+.ph-cost { position: absolute; z-index: 1; left: 0; top: -2px; width: 27px; height: 35px; box-sizing: border-box; padding: 9px 0 0; display: grid; place-items: center; font-size: 18px; line-height: 1; background: ${burning} center / 100% 100% no-repeat; color: #33200a; }
+.ph-cost:not([data-live]) { background: ${unlit} center / 100% 100% no-repeat; color: #dcebf4; }
+.ph-slot .card-cost { visibility: hidden; }
 .ph .lights { --n-size: 36px; --n-top: 0px; }
 .ph .ph-end { isolation: isolate; border: none; background: none; color: #fff6e2; text-shadow: 0 1px 2px rgba(${NIGHT}, 0.8); }
 .ph .ph-end::before { content: ""; position: absolute; z-index: -1; inset: -5px -4px -4px; background: var(--board) center / 100% 100% no-repeat; }
