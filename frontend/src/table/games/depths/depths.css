@@ -69,6 +69,7 @@
 .dp-boat[data-side=you] .dp-tags { left: 54%; }
 .dp-boat[data-side=foe] .dp-tags { left: 46%; flex-direction: row-reverse; }
 .dp-boat[data-side=foe] .dp-hull { flex-direction: row; }
+.dp-sea + .dp-sea:not([data-afloat]) ~ * .dp-tags { opacity: 0; } /* no numbers before there are boats */
 .dp-boat:not([data-seen=hull]) .dp-tags { bottom: 50%; translate: -50% 50%; }
 .dp-boat[data-quiet] .dp-tags { opacity: .3; }
 .dp-boat[data-lensed] .dp-tags { opacity: 0; }
@@ -243,6 +244,8 @@
 
 /* ---- the phone */
 @media (max-width: 699px) {
+  .dp-door .dp-pic-hull:not([data-dark]) { left: 25% !important; top: 77% !important; width: 40% !important; } /* above the bar */
+  .dp-door .dp-pic-hull[data-dark] { left: 78% !important; top: 74.5% !important; }
   .dp-tags { gap: 3px; }
   .dp-foe { --s: 23px; right: 10px; top: 45px; gap: 11px; }
   .dp-count .t-stat { font-size: 20px; margin-left: 4px; }

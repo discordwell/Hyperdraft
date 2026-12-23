@@ -69,3 +69,12 @@ export function doorway({ hall }: Pick<Site, 'hall'>): Rect {
 export const unit = (n: number): string => `calc(${Math.round(n * 100) / 100} * var(--u))`;
 export const box = ([x0, y0, x1, y1]: Rect, more?: CSSProperties): CSSProperties => ({ position: 'absolute', left: unit(x0), top: unit(y0), width: unit(x1 - x0), height: unit(y1 - y0), ...more });
 export const spot = (x: number, y: number, more?: CSSProperties): CSSProperties => ({ position: 'absolute', left: unit(x), top: unit(y), ...more });
+
+/** Where the thieves' boxes stand, and the `i`th of them. */
+export const lootOf = (s: Pick<Site, 'phone'>): [x: number, y: number, box: number, gap: number] => (s.phone ? [298, 484, 26, 3] : [30, 638, 36, 5]);
+export function lootAt(s: Site, i: number): Rect {
+  const [x, y, b, gap] = lootOf(s), left = x + (i % 3) * (b + gap), top = y + Math.floor(i / 3) * (b + gap);
+  return [left, top, left + b, top + b];
+}
+/** A place of the plan in pixels of the board. */
+export const onBoard = (s: Site, [x0, y0, x1, y1]: Rect) => ({ x: s.x + x0 * s.u, y: s.y + y0 * s.u, w: (x1 - x0) * s.u, h: (y1 - y0) * s.u });
