@@ -436,3 +436,19 @@ describe("A boss's fall", () => {
     expect(stage.leaving().size + stage.shaken().size).toBe(0);
   });
 });
+
+// 2026-12-23, as asked of a lost run: "Let the music go down with the blow and nothing sound until the page."
+describe("The blow that takes her last health", () => {
+  it("ends the music as it lands, and one she lives through does not", () => {
+    const f = lay(foeFight([{ key: "wolf" }], ["brace"], { lit: true })), at = (hp: number): DelveState => ({ ...f, inner: { ...f.inner, run: { ...f.inner.run, hp } } });
+    let now = 0;
+    const ends: number[] = [];
+    takeBeds({ sink: () => {}, end: () => void ends.push(now), again: () => {} });
+    const works = (s: DelveState) => played(s, (_, t) => void (now = t)).seen;
+    works(at(70));
+    expect(ends).toEqual([]);
+    const lost = works(at(1)), blow = hits(lost, (who) => who.startsWith(HERO));
+    expect(ends).toHaveLength(1);
+    expect(Math.abs(ends[0]! - blow.at(-1)!)).toBeLessThanOrEqual(2 * STEP);
+  });
+});

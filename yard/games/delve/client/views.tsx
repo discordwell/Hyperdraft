@@ -93,6 +93,12 @@ export const CARD = { w: 152, h: 212 } as const;
 
 /** The page's observation: the one presented (a step's first, until a cut). */
 export const pageObs = (m: Model): DelveObs | null => m.shown ?? m.obs;
+/**
+ * What may be done on the page as it is drawn. Regression (a walk through Act 1, 2026-12-23): the stall and an event read the
+ * run's own (`Model.legal`), the next page's already while theirs still faded, so "Lay Pick on block 1" and eleven more stood
+ * on the stall as she left it for a fight.
+ */
+export const pageLegal = (m: Model): readonly Legal<Shape>[] => pageObs(m)?.legal ?? [];
 
 /**
  * A button that is a card: no frame of its own, and its words set as a card sets them anywhere else, a two-line title
@@ -774,7 +780,7 @@ export function leftOver(legal: readonly Legal<Shape>[], drawn: readonly (Action
  */
 export function runParts(m: Model) {
   const o = pageObs(m);
-  const legal = o?.legal ?? [];
+  const legal = pageLegal(m);
   const layer = layerOf(m);
   const stops = stopsOpen(legal);
   const forge = forgeOffers(o, legal);
@@ -789,7 +795,7 @@ export function runParts(m: Model) {
  */
 export function rewardParts(m: Model) {
   const o = pageObs(m);
-  const legal = o?.legal ?? [];
+  const legal = pageLegal(m);
   const s = o?.inner.screen;
   const choice = s?.view === "reward" ? s.choice : null;
   const inner = legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, a: l.action.action }] : []));
@@ -1585,7 +1591,7 @@ const EVENT_ART = { w: 312, h: 156 } as const;
  */
 function EventPage(props: Props) {
   const o = pageObs(props.model);
-  const legal = props.model.legal;
+  const legal = pageLegal(props.model);
   const goTip = useTip({ title: "Go on", line: "Back to the map." });
   const ev = o?.event;
   if (o === null || ev === undefined) return <Page {...props} region="event">{null}</Page>;
