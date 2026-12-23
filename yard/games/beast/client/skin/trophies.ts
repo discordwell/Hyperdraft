@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { light } from "../../../../packages/shell/src/cinema/scene.tsx";
+import type { Still } from "../../../../packages/shell/src/cinema/use-still.ts";
 import { composed } from "./compose-away.ts";
 import { Piece, blue, chalk, coat, cream, emerald, gloss, grape, ink, lilac, navy, pool, sides, slate, steel, teal, white } from "./kit.ts";
 import { buildProp, type PropName } from "./props.ts";
@@ -362,7 +363,7 @@ const nameOf = (relic: string): string => relic.replace(/^beast_/, "");
 const SIDE = 512, BAY_SIDE = 1024;
 
 /** `plate`: where a thing is drawn, read back without a wait, one for each side. */
-type Studio = { readonly renderer: THREE.WebGLRenderer; readonly plate: (side: number) => THREE.WebGLRenderTarget; readonly scene: THREE.Scene; readonly camera: THREE.OrthographicCamera; readonly material: THREE.Material };
+type Studio = { readonly renderer: THREE.WebGLRenderer; readonly plate: (side: number) => THREE.WebGLRenderTarget; readonly scene: THREE.Scene; readonly camera: THREE.OrthographicCamera; readonly material: THREE.Material; readonly close: () => void };
 
 function open(): Studio {
   const renderer = new THREE.WebGLRenderer({ alpha: true }), plates = new Map<number, THREE.WebGLRenderTarget>();
@@ -376,7 +377,12 @@ function open(): Studio {
   };
   const scene = new THREE.Scene();
   light(scene, { rim: 0x84ffff, key: 0xffdcc8 });
-  return { renderer, plate, scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 1000), material: gloss().material };
+  const close = (): void => {
+    for (const made of plates.values()) made.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+  };
+  return { renderer, plate, scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 1000), material: gloss().material, close };
 }
 
 /** A trophy by its id, or a thing of the Rest room by its name, turned as its picture shows it; null for one with no build here. */
@@ -418,10 +424,27 @@ function shoot({ renderer, plate, scene, camera }: Studio, root: THREE.Group, st
   return coming as Promise<Uint8Array<ArrayBuffer>>;
 }
 
+/** How long after the last picture the studio is closed, in ms. */
+const CLOSES = 2000;
+
 /** Each trophy's picture by its id, and each thing's of the Rest room by its name, drawn once for the page's life; `none` for one with no build here. */
 function makeTrophies(): Omit<Pictures, "soon"> & { /** Has every one drawn in the page's idle moments, so no locker, tray or bay stands empty as its page opens. */ readonly soon: () => void } {
-  let studio: Studio | null = null;
-  const queue = pictureQueue(async (relic, pause) => {
+  let studio: Studio | null = null, inHand = 0, closes: ReturnType<typeof setTimeout> | undefined;
+  // Each picture is made once, and what they are made on is some 40 MB of graphics memory (measured 2026-12-23): it goes with the last of them.
+  const inStudio = async (work: () => Promise<Still>): Promise<Still> => {
+    clearTimeout(closes);
+    inHand++;
+    try {
+      return await work();
+    } finally {
+      if (--inHand === 0)
+        closes = setTimeout(() => {
+          studio?.close();
+          studio = null;
+        }, CLOSES);
+    }
+  };
+  const queue = pictureQueue((relic, pause) => inStudio(async () => {
     await pause();
     if (studio?.renderer.getContext().isContextLost()) studio = null;
     studio ??= open();
@@ -432,7 +455,7 @@ function makeTrophies(): Omit<Pictures, "soon"> & { /** Has every one drawn in t
     image.src = url;
     await image.decode();
     return { url };
-  });
+  }));
   const none = (relic: string): boolean => unavailable() || rowOf(relic) === undefined;
   return {
     of: (relic) => (none(relic) ? "none" : queue.of(nameOf(relic))),
