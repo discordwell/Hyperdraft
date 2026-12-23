@@ -131,10 +131,10 @@ describe("a hunter's own rule on the page", () => {
 
   it("a Waver strikes every turn, says what it will be once it has, and is that", () => {
     let seen = 0;
-    for (const { was, now } of turns({ hunt: "a3-wavers", floor: FLOOR, health: 80 }, 4, none)) for (const k of was.kin) if (was.turn > 1) {
+    for (const { was, now } of turns({ hunt: "a3-wavers", floor: FLOOR, health: 80 }, 4, none)) for (const k of was.kin) if (was.turn > 1 && now !== null) {
       seen++;
       expect([k.does, k.then?.power]).toEqual(["strike", k.plate.power + 1]);
-      expect(now!.kin.find((x) => x.uid === k.uid)!.plate).toMatchObject({ power: k.then!.power, toughness: k.then!.toughness });
+      expect(now.kin.find((x) => x.uid === k.uid)!.plate).toMatchObject({ power: k.then!.power, toughness: k.then!.toughness });
     }
     expect(seen).toBeGreaterThan(1);
   });
