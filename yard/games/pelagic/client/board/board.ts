@@ -257,8 +257,12 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     const throws = out?.strikers[f.id]?.parts.reduce((n, x) => n + x.n, 0) ?? 0;
     const crossed = out?.crosses.find((x) => x.follower === f.id);
     const cut = a?.strike?.at === "h" && throws > most;
-    // One that strikes is as it strikes; another, as her turn ends.
-    const bodyIn = (x: Outcome | null) => x?.strikers[f.id] ?? x?.after.followers[f.id]?.body ?? null;
+    // One that strikes is as it strikes; another, as her turn ends. What is bitten out of either is gone from what it says.
+    const bodyIn = (x: Outcome | null) => {
+      const ends = x?.after.followers[f.id]?.body ?? null;
+      const struck = x?.strikers[f.id];
+      return struck === undefined ? ends : ends !== null && x!.strikes.some((l) => l.bites === f.id) ? { power: struck.power, toughness: ends.toughness } : struck;
+    };
     const mine = key?.hers[f.id];
     const body = bodyIn(out);
     // Regression (the lead, 2026-12-22): a young Wreckfish that would eat its last food said 5/5 all the turn, was read as grown, and struck for 1.
@@ -339,7 +343,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const hunter: Hunter | null = h === undefined ? null : { uid: h.uid as number, fig: FIG.foe(h.uid as number), name: h.name, art: figureOf("foe", h.enemy as string), boss: isBoss(h), foe: h, hp: leaves && playing && v !== null && !v.enemies.some((x) => x.uid === h.uid) ? (ha?.hp ?? h.hp) : hpNow(h), max: h.maxHp, after: key?.won === true ? 0 : (ha?.hp ?? key?.foes[h.uid as number]?.hp ?? h.hp), dies: key?.won === true || (ha !== undefined && ha.dies !== null && !leaves), leaves, does: strikes && doesOf(h, false) === "wait" ? "strike" : doesOf(h, false), rests: rests(h), tail: tailOf(h, out), own: ownOf(fall.hunter, h, key, out), ate: ha?.eats ?? 0, eats: out?.eats.find((x) => x.foe === (h.uid as number)) ?? null, stings: stingOf(h.uid as number, fall.hunter?.stung ?? 0, ha?.dies === "hunt" && !leaves), view: fall.hunter, fate };
 
   // Before the engine has an answer to the plan (her stones wait for their colours), the strikes as the fall shows them.
-  const shown = out?.strikes ?? fall.strikes.map((x): StrikeAhead => ({ ref: x.ref, foe: x.foe, amount: x.n ?? 0, flags: x.flags, comes: key?.won !== true, lands: x.n ?? 0, reaches: 0, guards: [] }));
+  const shown = out?.strikes ?? fall.strikes.map((x): StrikeAhead => ({ ref: x.ref, foe: x.foe, amount: x.n ?? 0, flags: x.flags, comes: key?.won !== true, lands: x.n ?? 0, reaches: 0, bites: null, guards: [] }));
   // Of a dark strike the outcome says nothing, not even that it comes: it does, unless the fight is won or its foe gone by then.
   const dark = (foe: number): boolean => foes.some((e) => (e.uid as number) === foe && e.intentHidden === true);
   const lanes = shown.map((x): Lane => ({ ...x, comes: dark(x.foe) ? key?.won !== true && after?.foes[x.foe]?.dies !== "end" : x.comes, fig: FIG.foe(x.foe), hidden: dark(x.foe), tapped: kin.some((k) => k.uid === x.foe && k.tapped) }));

@@ -312,7 +312,7 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   crook: { makes: [T.wall] },
   everlit: { makes: [T.light, T.noise] },
   splitting: { makes: [T.noise], reads: [T.cracks] },
-  echostone: { reads: [T.mark, T.tier] },
+  echostone: { makes: [T.arrival], reads: [T.mark, T.tier] },
   stamp: { reads: [T.dig, T.tier] },
   dovetail: { makes: [T.cairn], reads: [T.wall] },
   box: { reads: [T.rise, T.cracks, T.undermined, T.blinded] },

@@ -273,7 +273,7 @@ describe("a draft's order", () => {
 
   // A guard would else stand before a strike nobody makes, once the one whose blow wakes the Seal is called back.
   it("takes the guard back with the strike it stood before, where the hunter's strikes hang on her orders", () => {
-    const w = new Water({ hunt: "a2-seal", floor: ["grouper", "rockfish"] });
+    const w = new Water({ hunt: "a2-seal", floor: ["grouper^1", "rockfish"] });
     (w.es.enc as { enemies: unknown[] }).enemies = w.es.enc.enemies.filter((e) => e.enemy.startsWith("hunter"));
     const [a, b] = w.s.followers.map((f) => f.id) as [number, number];
     const lanes = (d: FallPayload) => outcomeOf(w.state, d)!.strikes.map((x) => x.ref);
