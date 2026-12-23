@@ -3,12 +3,18 @@ import { Painting } from '../../kit';
 import { slug } from '../../kit/Inspect';
 import { Board } from './Board';
 import { beat, tell } from './beats';
-import { DEPTH_NAMES, isBoat, sideOf, type Card, type DepthsBoard } from './board';
+import { DEPTH_NAMES, canFire, isBoat, sideOf, type Card, type DepthsBoard } from './board';
 import { Face } from './Face';
 import { DoorSea, Hidden, Path } from './Screens';
 import { Eye, Plate, Price } from './signs';
 import TERMS from './terms.json';
 import './depths.css';
+
+/** What stands by the button that ends the turn: how many boats could still fire. */
+function reminder({ you, cards }: DepthsBoard): string | null {
+  const n = you.boats.filter((id) => canFire(cards[id])).length;
+  return n ? `${n} ${n === 1 ? 'boat' : 'boats'} can still fire` : null;
+}
 
 const reaches = (c: Card) => (c.top === undefined || c.floor === undefined ? '' : c.top === c.floor ? `${DEPTH_NAMES[c.top]} only` : `${DEPTH_NAMES[c.top]} to ${DEPTH_NAMES[c.floor]}`);
 const paid = ([t, s]: readonly [number, number]) => [t && `${t} ${t === 1 ? 'Torpedo' : 'Torpedoes'}`, s && `${s} Sonar`].filter(Boolean).join(' and ') || 'nothing';
@@ -67,4 +73,6 @@ export default defineGame<DepthsBoard>({
   endWord: (move) => (move.kind === 'let' ? 'Brace' : 'End turn'),
   pickWord: (move) => (move.kind === 'guard' ? 'Guard' : move.label),
   banner: (board) => (board.shot ? null : 'Your turn'),
+  yourMove: (board) => (board.active === 'you' ? 'Your turn' : 'They fire'),
+  reminder,
 });
