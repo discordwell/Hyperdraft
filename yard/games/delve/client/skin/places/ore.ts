@@ -1,4 +1,4 @@
-// Lake-iron: the cut follows the ore, and the ore lies aslant. What is iron in the houses goes back to it: hinges, nails, a stove's door.
+// Lake-iron: the cut follows the ore, and the ore lies aslant. What is iron in the houses goes back to it: hinges and nails.
 
 import { INK as I, tone } from "../../skin.tsx";
 import { groundAt } from "../land.ts";

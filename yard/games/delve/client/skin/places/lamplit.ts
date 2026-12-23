@@ -27,8 +27,8 @@ function behind(r: Raster) {
 
 /** A tin lamp with a hood, one side open: not the brass ones that stand on the floor. Its light ends on its step. */
 function lamp(r: Raster, x: number, y: number, z: number) {
-  const u = Math.round(r.w/2+x+z*5/8)+3, up = Math.round(y-x/4+z/2);
-  shine(r, I.gold, (a, b) => .75*glow([u, up+3], 17, 1.3)(a, b));
+  const lit = glow([Math.round(r.w/2+x+z*5/8)+3, Math.round(y-x/4+z/2)+3], 17, 1.3);
+  shine(r, I.gold, (a, up) => .75*lit(a, up));
   r.box(x, y, z, 6, 1, 5, I.iron, "steel", -2);
   r.box(x+1, y+1, z+1, 4, 5, 3, I.flame, "bed", 2);
   r.box(x, y+6, z, 6, 2, 5, I.iron, "steel", -3);

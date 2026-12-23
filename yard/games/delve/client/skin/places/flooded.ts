@@ -14,7 +14,8 @@ const AT = .335, SEA = 46;
 function behind(r: Raster) {
   level(r, SEA, r.h, GROUND.salt.skyLow, (x, up) => 1-8*up-5*ease(x, .5, .66), 24, 5);
   level(r, 0, SEA, I.azure, (x, up) => -4+3*up-3*ease(x, .5, .66), 16, 6);
-  shine(r, I.ice, (x, up) => .7*glow([r.w*.45, SEA], r.w*.22, 5)(x, up));
+  const lit = glow([r.w*.45, SEA], r.w*.22, 5);
+  shine(r, I.ice, (x, up) => .7*lit(x, up));
   r.layer();
   const high = (r.h-SEA)/5.2, wide = Math.round(r.w*.047);
   for (const side of [-1, 1]) for (let n = 1; n < 14; n++) {

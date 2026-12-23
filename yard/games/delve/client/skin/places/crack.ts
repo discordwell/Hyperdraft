@@ -24,9 +24,9 @@ function behind(r: Raster) {
   for (let y = 0; y < r.h+8; y += 8) for (const side of [-1, 1]) {
     const lip = Math.round(middle(r, y+4)+side*half(r, y+4, side));
     // The lip is broken, the wall behind it is not.
-    for (let u = side < 0 ? lip : lip, n = 0; side < 0 ? u > 0 : u < r.w; n++) {
+    for (let u = lip, n = 0; side < 0 ? u > 0 : u < r.w; n++) {
       const next = side < 0 ? Math.floor((u-1)/30)*30 : Math.ceil((u+1)/30)*30, left = Math.min(u, next), base = Math.floor(left/30)*30, { x, z } = groundAt(r, base, 0, 1), near = n < 2;
-      r.box(x+left-base, y, z, Math.abs(next-u)+3, 8, 14, near ? I.tile : tone(I.tile, -3), "rock", (near ? -3 : -5)-noise(left/30>>0, y>>4, 83)%2-Math.round(3*ease(left/r.w, .42, .55)), noise(n, y, 82+side));
+      r.box(x+left-base, y, z, Math.abs(next-u)+3, 8, 14, near ? I.tile : tone(I.tile, -3), "rock", (near ? -3 : -5)-noise(base/30, y>>4, 83)%2-Math.round(3*ease(left/r.w, .42, .55)), noise(n, y, 82+side));
       u = next;
     }
   }
@@ -36,7 +36,7 @@ function behind(r: Raster) {
 
 function stands(r: Raster) {
   const a = groundAt(r, r.w*(AT-.135), 41, 1), b = groundAt(r, r.w*(AT+.135), 41, 1), n = 13, to = (t: number, y: number, back: number) => [a.x+(b.x-a.x)*t, y, a.z+(b.z-a.z)*t+back] as const;
-  // Its two sides, the treads on edge between them, and the banister along the far side.
+  // Its two sides, the treads on edge between them, and along the far side the banister, which has lost one of its bars.
   timber(r, to(0, 5, 11), to(1, 5, 11), 4, ROSE.frame, -4);
   for (let i = 0; i < n; i++) { const [x, , z] = to((i+.5)/n, 0, 0); r.box(x-3, 2, z, 6, 2, 11, I.wood, "grain", -1, i); r.box(x-3, 4, z, 1, 4, 11, I.wood, "grain", 1, i+1); }
   timber(r, to(0, 4, 0), to(1, 4, 0), 4, ROSE.frame, -1);
