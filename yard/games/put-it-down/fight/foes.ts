@@ -32,19 +32,24 @@ export const KINDS: Readonly<Record<string, Kind>> = {
 };
 
 /**
- * Where somebody stands when a fight begins: one at her end, the next at his, and so on. Behind some: of how many in 100 the player wins who only
- * ever drops the end opposite first (`recipe` in ../players/fights.ts), and the one who thinks a turn through. At least half of what an act can
- * draw must tell the two apart; or every floor is the first again.
+ * Where somebody stands when a fight begins: one at her end, the next at his, and so on. Behind them: of how many in 100 the player wins who only
+ * ever drops the end opposite first (`recipe` in ../players/fights.ts), and the one who thinks a turn through, with the first ten keys. Where the
+ * first wins more than about 75, a floor asks nothing that the one before it has not asked: only the first stop of an act may (`soft`, and
+ * ../content/index.ts keeps those off every later one). The girl who plays one song and holds down keys of the hand is left out: to let an end
+ * down costs nothing and takes no key, so with her fingers and without them every floor went alike.
  */
 export const GROUPS: Readonly<Record<string, Group>> = {
   lunch: { act: 1, rank: "fight", soft: true, foes: ["sitter", "aunt"] },
-  recital: { act: 1, rank: "fight", foes: ["widow", "boy"] },
-  rules: { act: 1, rank: "fight", foes: ["keeper", "sitter"] }, // 31, 100
-  hours: { act: 1, rank: "fight", foes: ["keeper", "widow"] }, // 58, 100
-  noon: { act: 1, rank: "fight", foes: ["night", "boy"] }, // 67, 100
   moving: { act: 1, rank: "fight", soft: true, foes: ["aunt", "boy"] },
-  // Never the sailor with the caretaker: both stay on the floor, and nobody is there to be thrown.
-  shore: { act: 1, rank: "fight", foes: ["sailor", "boy"] },
+  rules: { act: 1, rank: "fight", foes: ["keeper", "sitter"] },
+  hours: { act: 1, rank: "fight", foes: ["keeper", "widow"] },
+  running: { act: 1, rank: "fight", foes: ["keeper", "boy"] },
+  noon: { act: 1, rank: "fight", foes: ["night", "boy"] },
+  double: { act: 1, rank: "fight", foes: ["night", "night"] },
+  recital: { act: 1, rank: "fight", foes: ["sitter", "widow"] },
+  // Never the sailor with the caretaker: both stay on the floor, and nobody is there to be thrown. With one other alone he gives in to the
+  // opening whoever it is (80 to 98).
+  shore: { act: 1, rank: "fight", foes: ["sailor", "aunt", "sitter"] },
   // The man who sleeps needs somebody who pulls: with the boy alone he is a rest (3 turns, 0.3 rungs).
   night: { act: 1, rank: "hard", foes: ["night", "boy", "keeper"] },
   party: { act: 1, rank: "hard", foes: ["sitter", "widow", "aunt"] },

@@ -126,8 +126,9 @@ describe("level and full", () => {
   });
   test("Play Something counts the rungs above it, broken ones too, and only level", () => {
     expect(wants(act(landing([5, 5], [["sitter", 4, 30]], ["play"], [5, 8]), "play:c1"))).toEqual({ sitter: 12 });
-    // Whoever stands beside it hears it as well.
-    expect(wants(act(landing([5, 5], [["sitter", 4, 30], ["aunt", -1, 30]], ["play"]), "play:c1"))).toEqual({ sitter: 12, aunt: 12 });
+    // Whoever stands beside it hears nothing. While they did, two of these keys and the ends won half the fights that the ends alone never won.
+    expect(wants(act(landing([5, 5], [["sitter", 4, 30], ["aunt", -1, 30]], ["play"]), "play:c1"))).toEqual({ sitter: 12, aunt: 30 });
+    expect(whyNot(landing([5, 5], [["aunt", -1, 30]], ["play"]), "c1")).toBe("Nobody is on it.");
     expect(whyNot(landing([5, 4], [["sitter", 4, 30]], ["play"]), "c1")).toBe("It is not level.");
   });
   test("Quiet Now: nobody does anything if it ends level", () => {

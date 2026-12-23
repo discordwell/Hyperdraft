@@ -44,7 +44,7 @@ export type Piano = {
   mount(draw: number): void;
   middle(plays: number): void;
   still(walk: boolean): void;
-  /** Everybody hears it, whoever stands on the floor too, for each rung above it, where it is level. */
+  /** Everybody on it hears it, for each rung above it, where it is level. */
   play(n: number): void;
   stay(what: Stay, n: number): void;
   just(what: Just, n: number): void;
@@ -88,7 +88,7 @@ export const FIGHT_VERBS = {
   mount: verb<{ readonly draw?: number }, Piano>({ run: (c, p) => c.mount(p.draw ?? 0), words: (p) => `Everybody on the floor gets on now, at the end where he stands${p.draw === undefined ? "" : `. Draw ${p.draw} for each who does`}`, worth: (p) => 8 + 4 * (p.draw ?? 0) }),
   middle: verb<{ readonly plays?: number }, Piano>({ aims: "foe", run: (c, p) => c.middle(p.plays ?? 0), words: (p) => `One of them goes to the middle of the lid${p.plays === undefined ? "" : `. If the turn ends level with him there, he plays: everybody else on it wants it ${p.plays} less`}`, worth: (p) => 7 + (p.plays ?? 0) / 3, reads: ["level"] }),
   still: verb<{ readonly walk?: true }, Piano>({ run: (c, p) => c.still(p.walk === true), words: (p) => `Whoever is on the floor now does nothing this turn${p.walk === true ? ", and goes to the lower end" : ""}`, worth: (p) => (p.walk === true ? 9 : 7) }),
-  play: verb<N, Piano>({ run: (c, p) => c.play(p.n), words: (p) => `If it is level, everybody, on it or not, wants it ${p.n} less for each rung above it`, worth: (p) => p.n * 2, reads: ["level", "broken"] }),
+  play: verb<N, Piano>({ run: (c, p) => c.play(p.n), words: (p) => `If it is level, everybody on it wants it ${p.n} less for each rung above it`, worth: (p) => p.n * 2, reads: ["level", "broken"] }),
   quiet: verb<{ readonly all?: true }, Piano>({ run: (c, p) => c.just("quiet", p.all === true ? 2 : 1), words: (p) => `If the turn ends level, nobody ${p.all === true ? "" : "on it "}does anything`, worth: (p) => (p.all === true ? 10 : 7), reads: ["level"] }),
   soft: verb<object, Piano>({ run: (c) => c.just("soft", 1), words: () => "What nobody holds this turn sinks its end, but breaks no rung", worth: () => 8 }),
   one: verb<object, Piano>({ run: (c) => c.just("one", 1), words: () => "All that holds his end this turn holds hers too", worth: () => 8 }),

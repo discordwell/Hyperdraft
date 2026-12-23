@@ -9,6 +9,8 @@ export type Means = { readonly glyph: string; readonly back: boolean; readonly w
 
 /** By how it hangs now, he can't get on when the turn ends: he hangs from it. */
 const steep = (f: Fight, w: Body): boolean => w.place < 0 && w.plan?.do === "on" && hangs(f, w, w.plan.end);
+/** He means to go to the middle, and somebody who sleeps there has it. */
+const waits = (f: Fight, w: Body): boolean => w.plan?.do === "walk" && kindOf(w).way === "sleep" && f.who.some((x) => sleeps(x) && Math.abs(x.place - w.place) === 1);
 /** He has finished his lunch and is as heavy as he gets. */
 const settled = (w: Body): boolean => w.plan?.do === "settle" && w.weight >= kindOf(w).weight + 2;
 
@@ -24,7 +26,7 @@ export function meansOf(f: Fight, uid: string): Means | null {
     case "put": return sign("crate", KINDS["crate"]!.weight);
     case "tug": return sign("tugs", w.weight);
     case "tie": return sign("ties");
-    case "walk": return sign("walks", 0, w.plan.end === 0);
+    case "walk": return waits(f, w) ? sign("still") : sign("walks", 0, w.plan.end === 0);
     case "run": return sign("runs", 0, w.plan.end === 0);
     case "settle": return sign("settles", 1);
     case "jump": return sign("jumps", 2);
@@ -40,6 +42,7 @@ export function willOf(f: Fight, uid: string): string {
   const w = f.who.find((x) => x.uid === uid);
   if (w !== undefined && sleeps(w)) return "Sleeps, across the middle of the lid. Whoever runs into him stops there, and takes as much off him as off himself.";
   if (w === undefined || w.plan === null) return "Does nothing this turn.";
+  if (waits(f, w)) return "Waits for the middle: somebody sleeps there.";
   if (kindOf(w).way === "sleep" && w.plan.do === "walk") return "Goes three places towards the middle, and lies down there.";
   return settled(w) ? "Sits, and is as heavy as he gets." : steep(f, w) ? "Too steep to get on: when the turn ends he hangs from this end, with all his weight." : WILL[w.plan.do];
 }

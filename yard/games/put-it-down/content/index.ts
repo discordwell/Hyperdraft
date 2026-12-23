@@ -19,6 +19,8 @@ export const MORNING = 300;
 export const TURN_MINUTES = 5;
 /** The last floor on which the wedding comes down the stairs, and the one on which its cake is handed in. */
 const WEDDING = 7, TABLE = 12;
+/** Who gives in to the first thing one tries: an act's first stop, and never a later one. */
+const SOFT = Object.keys(GROUPS).filter((id) => GROUPS[id]!.soft);
 /** What can be done where nobody is home: the cake is handed in on one floor alone, by whoever still has it. */
 const offeredAt = (book: Book<Mine>, s: RunState<Mine>) => restsOf(book, s).filter((r) => r.id !== "cake" || (s.path.length === TABLE && s.artifacts.some((a) => a.id === "cake")));
 
@@ -46,8 +48,10 @@ export const book: Book<Mine> = {
     // The cake slid off.
     if (!(result.own as { readonly lid: readonly string[] }).lid.includes("cake")) w.s.artifacts = w.s.artifacts.filter((a) => a.id !== "cake");
   },
-  // Nobody gets married above the seventh floor: from there on the wedding counts as met.
+  // Nobody gets married above the seventh floor: from there on the wedding counts as met. And so do the first floor's people from the second on.
   hands(w) {
+    const { groups } = w.s.shown;
+    if (w.s.path.length > 0) groups.unshift(...SOFT.filter((id) => !groups.includes(id)));
     if (w.s.path.length >= WEDDING && !w.s.shown.events.includes("wedding")) w.s.shown.events.push("wedding");
     return {};
   },

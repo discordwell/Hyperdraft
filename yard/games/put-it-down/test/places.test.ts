@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import { type RunState, rulesOf } from "../../../packages/run/src/index.ts";
 import { type Mine, book, game } from "../content/index.ts";
 import { door } from "../fight/door.ts";
+import { GROUPS } from "../fight/foes.ts";
 
 const { rules } = game;
 /** A floor where nobody is home, come to with so much of the morning and of the health left. */
@@ -66,4 +67,18 @@ test("a cake that slid off in a fight is gone from the run", () => {
   };
   expect(fight(["cake", "oil"]).artifacts.map((a) => a.id)).toEqual(["cake", "oil"]);
   expect(fight(["oil"]).artifacts.map((a) => a.id)).toEqual(["oil"]);
+});
+
+test("whoever gives in to the first thing one tries is met on the first floor and on none after it", () => {
+  for (let seed = 1; seed < 40; seed++) {
+    let s = rules.newRun({ seed, difficulty: "regular" });
+    const met: boolean[] = [];
+    // Up the house by whichever way comes first, every fight counted as won.
+    for (let n = 0; n < 12; n++) {
+      s = { ...s, place: { at: "chart" }, asks: [] };
+      s = after(s, keys(s)[0]!);
+      if (s.place.at === "fight" && s.place.rank === "fight") met.push(GROUPS[s.place.group]!.soft === true);
+    }
+    expect(met).toEqual(met.map((_, i) => i === 0));
+  }
 });

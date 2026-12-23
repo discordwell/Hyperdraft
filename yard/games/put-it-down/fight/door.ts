@@ -80,7 +80,7 @@ export function idle(f: Fight, uid: string, chosen: End | null = null): string |
         return w === undefined ? "Nobody is on it." : next === undefined ? null : `The ${isThing(next) ? "crate" : "next one"} right against ${isThing(w) ? "it" : "him"} holds ${isThing(w) ? "it" : "him"}.`;
       },
       shake: () => (slope(f) === 0 ? "It is level: nobody slides." : onIt(f).length === 0 ? "Nobody is on it." : null),
-      play: () => (isLevel(f) ? null : "It is not level."),
+      play: () => (!isLevel(f) ? "It is not level." : onIt(f).every(isThing) ? "Nobody is on it." : null),
       middle: () => (f.who.some((w) => w.place === MID) ? "The middle is taken." : null),
       mount: () => (people(f).some((w) => w.place < 0) ? null : "Nobody stands on the floor."),
       still: () => (people(f).some((w) => w.place < 0) ? null : "Nobody stands on the floor."),
@@ -193,7 +193,7 @@ function play(f: Fight, uid: string, aim: string | null, log: Log): void {
     mount: (n) => ((who) => drawCards(f, n * who))(mount(f, log)),
     middle: (plays) => void (one !== undefined && middle(f, one, plays, log)),
     still: (walk) => still(f, walk, log),
-    play: (n) => tell(f, f.who, n * (TOP - Math.max(...f.h)), log, true),
+    play: (n) => tell(f, onIt(f), n * (TOP - Math.max(...f.h)), log, true),
     stay: (what, n) => void (f.stay[what] = what === "near" ? Math.max(f.stay.near, n) : f.stay[what] + n),
     just: (what, n) => void (f.just[what] = what === "again" ? f.just.again + n : Math.max(f.just[what], n)),
     draw: (n) => drawCards(f, n),

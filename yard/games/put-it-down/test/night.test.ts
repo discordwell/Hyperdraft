@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "vitest";
 import { sleeps } from "../fight/beam.ts";
-import { meansOf } from "../fight/means.ts";
+import { meansOf, willOf } from "../fight/means.ts";
 import { act, landing, wants } from "./landing.ts";
 
 describe("the man off the night shift", () => {
@@ -25,5 +25,14 @@ describe("the man off the night shift", () => {
     const f = act(landing([5, 6], [["night", 4]], []), "lift:0=2");
     expect(f.who[0]!.place).toBe(-1);
     expect(f.who[0]!.plan).toMatchObject({ do: "on", end: 0 });
+  });
+  test("a second one waits beside him, says so, and lies down when the middle is free", () => {
+    const f = landing([5, 5], [["night", 4], ["night", 5]], ["brace"]), second = f.who[1]!.uid;
+    expect([meansOf(f, second)?.glyph, willOf(f, second)]).toEqual(["still", "Waits for the middle: somebody sleeps there."]);
+    const then = act(f, "end");
+    expect(then.who.map((w) => w.place)).toEqual([4, 5]);
+    const free = landing([5, 5], [["night", 5]], ["brace"]);
+    expect(meansOf(free, free.who[0]!.uid)?.glyph).toBe("walks");
+    expect(sleeps(act(free, "end").who[0]!)).toBe(true);
   });
 });
