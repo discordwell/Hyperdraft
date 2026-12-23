@@ -2,7 +2,7 @@
 // pays, what a room pays more for, what Ruth's page does to a card, and what waits at the front gate. The words and the
 // numbers are the cage's own (mechanics/cage), the acts' (content) and the maps' as the game lays them.
 
-import type { ActNo, CaseDef, Game, RunState } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseDef, Game } from "../../../packages/core/src/index.ts";
 import { caseAt, dealOnEntry, makeMap, mulBps, nextStops } from "../../../packages/core/src/index.ts";
 import { layActs, layings } from "../../../packages/wiki/src/plan/core-acts.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
@@ -11,12 +11,13 @@ import { rolls } from "../../../packages/wiki/src/plan/held.ts";
 import type { Count, Hidden } from "../../../packages/wiki/src/plan/plan.ts";
 import { game } from "../content/index.ts";
 import { foeId } from "../content/act3/index.ts";
-import { caseDataOf } from "../mechanics/cage/data.ts";
+import { caseDataOf, keyStepIn } from "../mechanics/cage/data.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
-import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
+import { ringSays } from "../mechanics/cage/ring.ts";
+import { stepOf } from "../mechanics/cage/steps.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { cellOf, listedAnd, numberWord, waiting } from "./pack.ts";
-import { letIn, ONE_HAND_ROOMS, oneHandPays } from "./parts.ts";
+import { bagFree, cellOf, hardCard, listedAnd, numberWord, waiting } from "./pack.ts";
+import { letIn, ONE_HAND_ROOMS, oneHandPays, stepPays } from "./parts.ts";
 
 const { cases, economy, map, enemies } = game.content;
 const ACTS = game.content.acts.map((a) => a.act);
@@ -27,7 +28,7 @@ const between = ({ least, most }: Pick<Count, "least" | "most">): string => (lea
 /** The kinds of stop the map shows as Unknown. */
 const UNKNOWN_KINDS = new Set(Object.entries(map!.kinds).flatMap(([kind, k]) => (k.hidden === true ? [kind] : [])));
 
-const CELLS = `Each cell you shut pays prize money by how many are in it: ${[1, 2, 3, 4].map((n) => `${cellOf(n)} for ${numberWord(n)}`).join(", ")}.`;
+const CELLS = `Each cell you shut pays prize money by the heads in it: ${[1, 2, 3, 4, 5].map((n) => `${cellOf(n)} for ${numberWord(n)}`).join(", ")}. A Special Guest counts as more than one.`;
 
 /**
  * How many Hard fights stand in a run, and how many of them one way passes. They are counted on the maps the plan's own
@@ -52,6 +53,11 @@ const PAST: readonly string[] = [
 
 /** The same at the last boss, where a reader looked for it (2026-12-22): how many stand before him, and how many of them come in there. */
 const BEFORE_LAST = `${HARD_STAND} before the last boss. The ones you went past, ${between({ least: HARD.stand.least - HARD.way.most, most: HARD.stand.most - HARD.way.least })} of them, wait at the front gate and join his fight.`;
+
+/** His look into the bag, which the page left out: a run planned from it brought 30 cards to a boss that lets in 25 free (2026-12-23). */
+const BAG = `The last boss counts your deck, ${hardCard} too on Hard: for each card over ${bagFree}, each of its hits lands 1 harder.`;
+/** A card at work, which only his own page says and nowhere what it is (2026-12-23). */
+const KEYS = `${ringSays(keyStepIn(game, Object.values(cases).find((c) => c.act === LAST && c.tier === "boss")!.id))} A card at work is one you played that says "This fight".`;
 
 /**
  * How often an Unknown is a fight, by act, out of 1: a room one hand long shows no cards (mechanics/cage/pays.ts
@@ -93,7 +99,7 @@ function more(c: CaseDef): string[] {
   if (hand !== null) return [`${c.name}: one hand long. ${hand}`];
   const step = stepOf(game, c.id);
   if (step === null) return [];
-  const pays = step.pays === "tip" ? "the name of a Fight ahead, or a second card from the same choice" : paysWords(game, { maxHp: economy.maxHp } as RunState, step.pays);
+  const pays = stepPays(game, step.pays);
   return [step.judge.judge === "or-prize" ? `${c.name}: give up its prize money for ${pays}.` : `${c.name}: ${lower(bare(step.does))}, for ${pays}.`];
 }
 const UNKNOWN = new Set<string>(Object.values(map!.kinds).flatMap(({ hidden, does }) => (hidden === true && does.does === "fight" ? (does.cases ?? []) : [])));
@@ -134,12 +140,12 @@ export const own: OwnPlan = {
     fight: { mayPay: true, gives: [CELLS, "Some rooms pay a little more for one thing done there."], hidden: drawers(false) },
     hard: { mayPay: true, gives: [CELLS, ...PAST] },
     odd: { gives: [ONE_HAND_ROOMS, "You see which it is when you reach it.", CELLS.replace(/^Each/, "In a fight, each")], hidden: drawers(true) },
-    rest: { instead: true, gives: [`Sleep, and heal ${shareWords(economy.restHeal)} of your full health (${mulBps(economy.maxHp, economy.restHeal)} as you start), or Ruth makes ${numberWord(economy.studyUpgrades)} of your cards better.`] },
+    rest: { instead: true, gives: [`Sleep, and heal ${shareWords(economy.restHeal)} of your full health (${mulBps(economy.maxHp, economy.restHeal)} as you start), or make ${numberWord(economy.studyUpgrades)} of your cards better.`] },
     stores: { gives: ["No fight. You may leave both."] },
-    boss: { mayPay: true, gives: [CELLS, BEFORE_LAST] },
+    boss: { mayPay: true, gives: [CELLS, BEFORE_LAST, BAG] },
   },
   hidden: {
-    [LAST]: [{ title: "What the last boss does", lines: [`${first!.name} has ${first!.hp} nerve. Shut him in, and the turn after he unlocks his own cell and comes back with ${second!.hp}.`] }],
+    [LAST]: [{ title: "What the last boss does", lines: [`${first!.name} has ${first!.hp} nerve. Shut him in, and the turn after he unlocks his own cell and comes back with ${second!.hp}.`, KEYS] }],
   },
   page: (_draws, _tier, act, stop) => (UNKNOWN_KINDS.has(stop) ? { chance: fightsAtUnknown(act) } : {}),
   taken: `What a room pays more for is not counted. A room one hand long shows no cards, and the trophies it puts up are not counted. ${listedAnd(waiting.map((w) => w.name))} are counted as if you already had what each waits for.`,

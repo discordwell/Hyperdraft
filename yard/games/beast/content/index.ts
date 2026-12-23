@@ -245,8 +245,6 @@ const words: Partial<Words> = {
   foeRecovers: "gets back",
   // Promise 14 (T5 r5, LN255): the shop keeps the last of each kept card, and her page says why.
   keptWhy: "Nan keeps one of each in every deck, because every cage needs bars, a calm and a noise",
-  // LN229 (ask T5-close-speaker): a room's closing line is the Beast's, named as his way-in line is.
-  toldBy: "hero",
   // LN229 (ask T7-unknown-ahead): an Unknown room is one hand long or a fight (content/map.ts `PLAN.some`).
   unknownHolds: "one hand to win something with, or a fight",
   // LN125: the line over Nan's three things, the run's first choice (`firstChoice`).

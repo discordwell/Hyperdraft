@@ -21,7 +21,6 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { bagWords } from "../bag.tsx";
-import { closing } from "../dress.tsx";
 import { script } from "../facts.tsx";
 import { PILE_OPENS } from "../fight.tsx";
 import { layerOf } from "../grid.tsx";
@@ -204,10 +203,6 @@ describe("the run's pages on a phone", () => {
         cards: parts.cards.length,
         trophies: parts.trophies.map((t) => `${t.name} ${t.text}`),
         paid: o.paid !== undefined,
-        story: (() => {
-          const close = o.screen.view === "reward" && o.screen.choice.choice === "bossRelic" ? null : closing(o);
-          return close === null ? null : `${close.by} ${close.text}`;
-        })(),
         opening: o.screen.view === "reward" && o.screen.opening === true,
         ways: parts.plain.length,
         bag: bagWords(o, 1, true),
