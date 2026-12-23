@@ -37,7 +37,7 @@ export type Fate =
       readonly will: Bled;
       /** Whom each of his pack goes for by the plan, by its uid. */
       readonly pack: ReadonlyMap<number, Goes>;
-      /** The health at which they go mad; null once he has come to it. */
+      /** The health at which he cannot stop bleeding; null once he has come to it. */
       readonly at: number | null;
     };
 export type Bled = { readonly her: number; readonly him: number };

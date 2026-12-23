@@ -130,6 +130,8 @@ export type End = {
   readonly wins: boolean;
   /** What each foe it reaches is down by the step's end (a mend in their turn counted). Empty for a ride with no foe hit. */
   readonly took: readonly Took[];
+  /** Those who lose their turn by it, by uid; absent where nobody does. */
+  readonly stops?: readonly number[];
   /**
    * Their turn after this end, as the step went: the health she is down (their hits, the closing-in hit, a wipe-out), what
    * her Block took (`blocked`), the
@@ -731,7 +733,9 @@ export type FightLayout = {
  * `place`: the set the fight stands in (`placeOfFight`), whose levels (`SET`) stand Scuff and the foes; absent, Act 1's
  * (T7 r5: every caller passes it). On a phone box `sceneOf` and the phone's fight read `phoneLayoutOf`, of this type.
  */
-export type LayoutOf = (box: DesignBox, foes: readonly { readonly uid: number; readonly enemy: string }[], place?: FightPlace) => FightLayout;
+export type LayoutOf = (box: DesignBox, foes: readonly LaidFoe[], place?: FightPlace) => FightLayout;
+/** A foe as a layout stands it; `chips`: how many stand on its plate, which a phone's is made wide enough for. */
+export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number };
 
 /** The run bar's place on a page (bar.tsx). */
 export type RunBarProps = { readonly model: Model; readonly send: Send<Shape>; readonly rect: Rect };

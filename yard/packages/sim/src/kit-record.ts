@@ -121,7 +121,7 @@ export class RunRecord {
     if (this.fighting && last !== undefined) last.hpOut = run.hp;
     const result = screen.screen === "over" ? screen.result : "capped";
     const died = result === "lost" && last !== undefined && !last.won && last.hpOut === 0 ? last : null;
-    const named = (c: Owned): string => this.named(c);
+    const named = (c: Owned): string => cardName(this.game, c);
     // Cards a module keeps out of every fight are owned and not played: a build from before has no such thing.
     const out = (core as { readonly mechSitsOut?: typeof core.mechSitsOut }).mechSitsOut?.(this.game, run) ?? new Set();
     const owned = ownedOf(run);
@@ -157,14 +157,9 @@ export class RunRecord {
   private open(id: string, hp: number, at: GameState): void {
     const def = this.game.content.cases[id as keyof Game["content"]["cases"]];
     this.fighting = true;
-    const held = { gold: at.run.gold, relics: [...at.run.relics], deck: ownedOf(at.run).map((c) => this.named(c)) };
+    const held = { gold: at.run.gold, relics: [...at.run.relics], deck: ownedOf(at.run).map((c) => cardName(this.game, c)) };
     const health = { hits: 0, pastBlock: 0, healed: 0 };
     this.fights.push({ act: at.run.act, day: at.run.day, case: id, name: def?.name ?? id, tier: def?.tier ?? "normal", hpIn: hp, hpOut: hp, maxHp: at.run.maxHp, turns: 1, won: false, held, health });
-  }
-
-  /** A card as a row names it: its id, and a "+" after it for each tier it was raised above the one a run starts its cards at. */
-  private named(c: Owned): string {
-    return `${c.card}${"+".repeat(Math.max(0, tierOf(c) - (this.game.content.tuning.starterTier ?? 0)))}`;
   }
 
   private close(won: boolean, hp: number): void {
@@ -304,4 +299,7 @@ function wayKind(game: Game, obs: Observation, { action }: LegalAction): string 
 }
 
 /** A card's tier; a build from before cards had tiers says only whether it is upgraded. */
+/** A card as a row names it: its id, and a "+" after it for each tier it was raised above the one a run starts its cards at. */
+export const cardName = (game: Game, c: { readonly card: string; readonly tier?: number; readonly upgraded?: boolean }): string => `${c.card}${"+".repeat(Math.max(0, tierOf(c) - (game.content.tuning.starterTier ?? 0)))}`;
+
 const tierOf = (c: { readonly tier?: number; readonly upgraded?: boolean }): number => c.tier ?? (c.upgraded === true ? 1 : 0);

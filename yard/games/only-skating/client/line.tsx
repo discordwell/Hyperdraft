@@ -1027,6 +1027,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** What the ri
       {priced !== null && (
         <span className="display" data-ride-takes={takes ?? "unknown"} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", lineHeight: 1, ...moves }}>
           <Harm after={priced.after} hp={hp} glyph={15} {...(lit ? { ink: ON_LIT } : {})} then={then == null ? undefined : sureAfter(then.after)} />
+          {priced.stops !== undefined && <Glyph name="waits" size={17} />}
           {KEPT_BADGES.filter((g) => badges.includes(g) || thenBadges.includes(g)).map((g) => (
             <Glyph key={g} name={g} size={17} style={badges.includes(g) ? (thenBadges.includes(g) ? {} : { opacity: 0.35 }) : wouldCome()} />
           ))}

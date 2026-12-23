@@ -23,4 +23,25 @@ export function run(name: string, seconds: number, where?: Share): void {
 export const asked: ReadonlyMap<string, Played> = now;
 
 /** Every thing at rest: a fight begins. */
-export const rest = (): void => now.clear();
+export function rest(): void {
+  now.clear();
+  chalked.struck = null;
+}
+
+/**
+ * How the chalk on the thing the trick is done to stands (skin/chalk.ts): not there; as it was left; awake, while the line
+ * in her hand would do the trick; rubbed out, once it can't be done any more; done.
+ */
+export type Chalk = "off" | "plain" | "lit" | "gone" | "done";
+
+/** The same for the stage: `struck` is new each time the trick is done. */
+export const chalked: { state: Chalk; struck: object | null } = { state: "off", struck: null };
+
+export function chalk(state: Chalk): void {
+  chalked.state = state;
+}
+
+/** The trick is done: the chalk is struck through. */
+export function strike(): void {
+  chalked.struck = {};
+}
