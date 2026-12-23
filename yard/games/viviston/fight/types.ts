@@ -203,6 +203,8 @@ export type State = {
   letBy: readonly string[];
   /** Hands to go among the spent as the turn ends. */
   later: readonly Card[];
+  /** Ships of this fight that are still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it. Left out: a fight from a build where all were there at once. */
+  comes?: readonly { readonly kind: string; readonly in: number; readonly slot: number }[];
   /** The rib every shot comes to, whatever it was aimed at, while no hand says otherwise. */
   lure: number | null;
   /** Her blood as the fight began. */
