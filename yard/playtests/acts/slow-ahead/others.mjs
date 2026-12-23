@@ -1,6 +1,6 @@
 // The other answer: one choice of the strongest player turned round, everything else left as it is. By name, for the jobs.
 //   between fights   stop(B)(W, s, keys, sails) -> other keys for this stop, or nothing
-//   in a fight       she(B, base)(s) -> other keys for this turn
+//   in a fight       TURNS, for her chair or for his: turn(B, 'she:nofire')
 /** The keys of this stop with some of them put in before she sails, as far as the run allows them. */
 const put = (W, s, keys, more) => { const out = []; let q = s; const last = keys.findIndex((k) => /^(next|after|sail)/.test(k)), at = last < 0 ? keys.length : last; for (const k of [...keys.slice(0, at), ...more, ...keys.slice(at)]) { if (!W.legal(q).some((l) => l.key === k)) { if (more.includes(k)) continue; return null } out.push(k); q = W.step(q, k).state } return out }
 const kind = (W, s) => W.stopAt(s).kind
@@ -15,10 +15,29 @@ export const STOPS = {
   nocard: () => (W, s, keys) => s.here?.offer?.length && keys.map((k) => (/^card:\d$/.test(k) ? 'card:none' : k)),
   /** Always the part of a captain where he leaves one. */
   part: () => (W, s, keys) => s.here?.one?.part && keys.map((k) => (/^(card:\d|none|crew)$/.test(k) ? 'part' : k)),
+  /** Sails round every wreck where another way lies open. */
+  nowreck: () => (W, s, keys) => { let q = s, turned = false; const out = []; for (const k of keys) { const [w, lane] = k.split(':'), row = w === 'next' ? s.at : w === 'after' ? s.at + 1 : -1; let to = k; if (s.chart.rows[row]?.[+lane]?.kind === 'wreck') { const o = W.legal(q).map((l) => l.key).find((l) => l.startsWith(`${w}:`) && s.chart.rows[row][+l.split(':')[1]].kind !== 'wreck'); if (o) { to = o; turned = true } } if (to === k && w === 'after' && !W.legal(q).some((l) => l.key === k)) to = W.legal(q).map((l) => l.key).find((l) => l.startsWith('after:')); if (!to) continue; out.push(to); if (to !== 'sail') q = W.step(q, to).state } return turned && out },
 }
-const hide = (ids) => (B, base) => (s) => base({ ...s, hand: s.hand.filter((c) => !ids(c.id, s)) })
+/** In a fight, for either chair: `she:<name>` or `he:<name>`. Each is given the mind it changes (own state -> keys), and the build with that rule of the players lifted where it needs it. */
+const lay = (R, own, id) => { const c = own.hand.find((q) => q.id === id); return c && R.legal(own).map((k) => k.key).find((k) => k.startsWith(`card:${c.uid}:`)) }
+/** That key first, and then whatever the mind makes of the rest of the turn. */
+const first = (R, own, key, base) => (key ? [key, ...base(R.step(own, key).state)] : base(own))
 export const TURNS = {
   /** Never gives Fire. */
-  nofire: () => (B, base) => (s) => base(s).filter((k) => k !== 'fire'),
+  nofire: () => ({ base }) => (own) => base(own).filter((k) => k !== 'fire'),
+  /** Gives Fire every time it can be given. */
+  fire: () => ({ R, base }) => (own) => first(R, own, R.legal(own).some((k) => k.key === 'fire') && 'fire', base),
+  /** May send any ship home, and weighs it. */
+  home: () => ({ lifted }) => lifted,
+  /** Never sends a ship home. */
+  nohome: () => ({ base }) => (own) => base(own).filter((k) => !/^send:s\d+:b\d/.test(k)),
+  /** Plays that card every time it can be played. */
+  lay: (id) => ({ R, base }) => (own) => first(R, own, lay(R, own, id), base),
+  /** Never plays it. */
+  hide: (id) => ({ base }) => (own) => base({ ...own, hand: own.hand.filter((c) => c.id !== id) }),
 }
-export { hide }
+/** name: `she:home`, `he:lay:hold`. Gives { she } or { he } for fight(). lifted: the build with the rule lifted, for `home`. */
+export function turn(B, name, who, minds, lifted) {
+  const [chair, what, id] = name.split(':'), { R } = B, him = (X) => (own) => X.R.minds.captain(X.R.veiled(own), own.captain.temper), pick = (X) => (chair === 'he' ? him(X) : minds(X, who)), to = TURNS[what](id)({ R, base: pick(B), lifted: lifted && pick(lifted) })
+  return chair === 'he' ? { he: (s) => to(R.turned(s)) } : { she: to }
+}

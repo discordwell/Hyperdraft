@@ -1,11 +1,14 @@
 // The same fight once more, with one thing changed: a thing taken away, or one choice turned round.
+import { open } from './build.mjs'
+import { turn } from './others.mjs'
 import { begin, fight, mind } from './play.mjs'
 
-/** What of a fight is compared. */
-const short = ({ how, turns, before, left, his, rows }) => {
-  const add = (f) => rows.reduce((n, r) => n + f(r), 0), foes = add((r) => r.foes.did)
-  return { how, turns, cost: before - left, ...(his && { took: his[0] - his[1] }), acts: add((r) => r.done + r.self), orders: add((r) => r.orders), foes, hisOrders: add((r) => r.him?.orders ?? 0) }
+const sum = (l, f) => l.reduce((n, x) => n + f(x), 0), denied = (r) => r.foes.denied.dead + r.foes.denied.held + r.foes.denied.other
+/** What of a fight is compared: a fight as fight() gives it, or as it stands in a run. */
+export const short = ({ how, turns, before, left, his, rows }) => ({ how, turns, cost: before - left, ...(his && { took: his[0] - his[1] }), acts: sum(rows, (r) => r.done + r.self), orders: sum(rows, (r) => r.orders), foes: sum(rows, (r) => r.foes.did), denied: sum(rows, denied) })
+const beside = new Map(), lifted = async (B, name) => { const k = `${B.folder} ${name}`; if (!beside.has(k)) beside.set(k, await open(B.folder, name)); return beside.get(k) }
+/** { match, who, without: a card or part of hers that is blank, his: the same of his, turn: a name for others.mjs }. told: the book itself as well. */
+export async function again(B, { match, without, his, who = 'strongest', turn: name, told = false }) {
+  const other = name ? turn(B, name, who, mind, /:home$/.test(name) ? await lifted(B, 'home') : null) : {}, f = fight(B, begin(B, match, { without, his }), other.she ?? mind(B, who), other.he)
+  return { ...short(f), ...(told && { rows: f.rows, told: f.told }) }
 }
-/** { match, without, his, who }: the fight with that thing blank. */
-export function again(B, { match, without, his, who = 'strongest' }) { return short(fight(B, begin(B, match, { without, his }), mind(B, who))) }
-export function played() { throw new Error('not written yet') }

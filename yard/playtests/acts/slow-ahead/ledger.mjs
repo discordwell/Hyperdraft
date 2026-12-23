@@ -93,7 +93,7 @@ export function ledger(B, s0, where = {}) {
         } else if (e.t === 'held') {
           const r = reg.get(e.id); if (r?.what === 'torp') { lastTorp = r; const own = e.by === (r.chair ? 'him' : 'me') || reg.get(e.by)?.chair === r.chair; if ((steps.get(e.id) ?? 0) >= r.run && laidBy[r.chair].rerun && r.twice !== turn.n) thing(r.chair, laidBy[r.chair].rerun).gives++; if (!own) deed(r.chair, r, t(r.chair)) }
         } else if (e.t === 'gun') {
-          const c = e.id === 'him' ? 1 : 0; if (guns[c].has(e.bay)) continue; guns[c].add(e.bay); const load = bays[c][e.bay] ?? { by: e.card, credit: 1 }; lastGun[c] = load; deed(c, Object.assign(load, { what: 'gun' }), t(c), { sent: !CARDS[e.card].itself, self: !!CARDS[e.card].itself }); fired.push({ c, bay: e.bay, load, card: e.card }); bays[c][e.bay] = null; if (e.card) wentAny = true
+          const c = e.id === 'him' ? 1 : 0; if (guns[c].has(e.bay)) continue; guns[c].add(e.bay); const load = bays[c][e.bay] ?? { by: e.card, credit: 1 }; lastGun[c] = load; deed(c, Object.assign(load, { what: 'gun' }), t(c), { sent: !CARDS[e.card].itself, self: !!CARDS[e.card].itself }); fired.push({ c, bay: e.bay, load, card: e.card }); t(c).guns = (t(c).guns ?? 0) + 1; if (e.full) t(c).full = 1; bays[c][e.bay] = null; if (e.card) wentAny = true
         } else if (e.t === 'shot') { shot.add(e.id); stirred.add(e.id) }
         else if (e.t === 'state' && e.is === 'held') held.set(e.id, worker && !wentAny ? worker.by : lastGun.find(Boolean)?.by ?? lastMine?.by ?? 'held')
         else if (e.t === 'hit') {

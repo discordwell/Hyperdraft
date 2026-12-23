@@ -39,10 +39,10 @@ const base = (id) => id.replace(/2$/, '')
 /** What was open at the start of a turn and what was done, kind by kind, for one chair. */
 export function opened(runs, player, chair) {
   const m = new Map(), see = (k, took) => { const q = m.get(k) ?? { n: 0, k: 0 }; q.n++; q.k += took; m.set(k, q) }
-  for (const r of runs) if (r.player === player) for (const s of r.stops) for (const row of s.rows) { const o = chair ? row.him : row; if (!o?.open) continue; const did = new Set(o.acts.flatMap((a) => { const [w, id, to] = a.split(':'); return w === 'card' || w === 'send' ? [`${w}:${id}`, ...(to === 'home' ? [`home:${id}`] : [])] : [w] })); for (const k of o.open) see(k, did.has(k) ? 1 : 0) }
+  for (const r of runs) if (r.player === player) for (const s of r.stops) for (const row of s.rows) { const o = chair ? row.him : row; if (!o?.open) continue; const did = new Set(o.acts.flatMap((a) => { const [w, id, to] = a.split(':'); return w === 'card' || w === 'send' ? [`${w}:${id}`, ...(to === 'home' ? [`home:${id}`] : [])] : [w] })); if (did.has('fire')) did.add('fire!'); if (o.full) did.add('full!'); if (o.acts.some((a) => /^card:again/.test(a))) did.add('again!'); for (const p of o.open) if (/^(last|empty):/.test(p) && did.has(`home:${p.split(':')[1]}`)) did.add(p); for (const k of o.open) see(k, did.has(k) ? 1 : 0) }
   return m
 }
-export const always = (m, least = 30) => [...m].filter(([, q]) => q.n >= least && (q.k / q.n > 0.95 || q.k / q.n < 0.05)).map(([k, q]) => ({ k, ...q, taken: q.k / q.n > 0.5 }))
+export const always = (m, least = 30) => [...m].filter(([, q]) => q.n >= least && (q.k / q.n > 0.95 || q.k / q.n < 0.05)).map(([key, q]) => ({ key, ...q, taken: q.k / q.n > 0.5 }))
 /** The choices between fights: how often each answer was open and how often it was given. */
 export function stops(runs, player) {
   const m = new Map(), see = (k, took) => { const q = m.get(k) ?? { n: 0, k: 0 }; q.n++; q.k += took ? 1 : 0; m.set(k, q) }
@@ -76,3 +76,27 @@ export function things(runs, player, chair, captainOf, least = 8) {
   return rows.sort((a, b) => b.four.m / b.copies - a.four.m / a.copies)
 }
 export const thingLines = (rows) => [`${'thing'.padEnd(16)} fights copies  laid orders  sent   did | gives saves returns denies | all four, a copy | won of 100`, ...rows.map((r) => `${r.thing.padEnd(16)} ${String(r.n).padStart(5)} ${f1(r.copies).padStart(5)} ${f1(r.laid).padStart(6)} ${f1(r.orders).padStart(5)} ${f1(r.sent).padStart(6)} ${f1(r.did).padStart(5)} | ${f1(r.gives).padStart(5)} ${f1(r.saves).padStart(5)} ${f1(r.returns).padStart(6)} ${f1(r.denies).padStart(6)} | ${`${f1(r.four.m / r.copies)} ±${f1(r.four.e / r.copies)}`.padStart(12)}     | ${Math.round(r.won.p)}`)]
+
+// ---- the same fight or the same run once more
+const diff = (l, f) => ci(l.map(({ was, now }) => f(now) - f(was)).filter(Number.isFinite)), sign = ({ m, e }, d = 1) => (Number.isFinite(m) ? `${m > 0 ? '+' : ''}${m.toFixed(d)} ±${Number.isFinite(e) ? e.toFixed(d) : '?'}` : '-')
+const lead = (q) => (q.acts - q.foes) / q.turns
+/** Pairs of a fight as it was and as it went with one thing changed: [{ was, now, told }] in figures: now less was. lead: acts of lead a turn (ours less theirs) that are gone without it, over as many turns as the fight had: the same measure as what the events tell. */
+export const pairs = (l) => ({ n: l.length, changed: l.filter(({ was, now }) => was.turns !== now.turns || was.cost !== now.cost || was.acts !== now.acts || was.how !== now.how).length, turns: diff(l, (q) => q.turns), foes: diff(l, (q) => q.foes), cost: diff(l, (q) => q.cost), took: diff(l, (q) => q.took ?? NaN), won: diff(l, (q) => (q.how === 'won' ? 100 : 0)), lead: ci(l.map(({ was, now }) => was.turns * (lead(was) - lead(now)))), told: ci(l.map((q) => q.told).filter((x) => x !== undefined)) })
+/** Runs with one choice turned round beside the same runs as they were. */
+export const forks = (l) => { const beaten = (r) => r.stops.filter((s) => s.tier !== 'fight' && s.how === 'won').length, far = (r) => (r.end === 'won' ? 3 : r.act - 1) * 100 + (r.end === 'won' ? 0 : r.day ?? 0); return { n: l.length, turned: l.filter(({ now }) => now.turnedAt !== null).length, was: l.filter((q) => q.was.end === 'won').length, now: l.filter((q) => q.now.end === 'won').length, beaten: diff(l, beaten), better: l.filter((q) => far(q.now) > far(q.was)).length, worse: l.filter((q) => far(q.now) < far(q.was)).length } }
+export { sign }
+
+/** Orders left with something to spend them on: share of turns, and how many a turn. */
+export const unspent = (runs, player, chair) => { const l = runs.filter((r) => r.player === player).flatMap((r) => r.stops).filter((s) => s.his).flatMap((s) => s.rows).map((q) => (chair ? q.him : q)).filter((q) => q && q.unspent !== undefined); return `in ${pc(l.filter((q) => q.unspent > 0).length, l.length)} of 100 turns, ${f1(mean(l.map((q) => q.unspent)))} a turn` }
+/** Part 3: for each thing how often it was taken where a run showed it, and once it was held in how many of the turns it was open in it was played. */
+export function shown(runs, player) {
+  const seen = new Map(), at = (id) => { if (!seen.has(id)) seen.set(id, { shown: 0, took: 0 }); return seen.get(id) }
+  for (const r of runs) if (r.player === player) for (const c of r.choices) {
+    if (c.offer) c.offer.forEach((id, i) => { const q = at(id); q.shown++; if (c.did.includes(`card:${i}`)) q.took++ })
+    if (c.one) { c.one.cards.forEach((id, i) => { const q = at(id); q.shown++; if (c.did.includes(`card:${i}`)) q.took++ }); if (c.one.part) { const q = at(`part:${c.one.part}`); q.shown++; if (c.did.includes('part')) q.took++ } }
+    if (c.finds) c.finds.forEach((f, i) => { const id = f.part ? `part:${f.part}` : f.card; if (!id) return; const q = at(id); q.shown++; if (c.did.includes(`keep:${i}`)) q.took++ })
+    if (c.stock) for (const p of c.stock) { const q = at(`part:${p.id}`); if (p.price <= c.steel) { q.shown++; if (c.did.includes(`buy:${p.id}`)) q.took++ } }
+  }
+  const open = opened(runs, player, 0); for (const [k] of open) if (k.startsWith('card:')) at(k.slice(5))
+  return [...seen].sort((a, b) => a[0].localeCompare(b[0])).map(([id, q]) => { const o = open.get(`card:${id}`), s = open.get(`send:${id}`); return `  ${id.padEnd(16)} shown ${String(q.shown).padStart(4)}, taken ${pc(q.took, q.shown).padEnd(15)}${o ? ` in the hand and open ${String(o.n).padStart(5)} turns, laid in ${pc(o.k, o.n).padEnd(14)}` : ''}${s ? ` out and free ${String(s.n).padStart(5)}, sent in ${pc(s.k, s.n)}` : ''}` })
+}

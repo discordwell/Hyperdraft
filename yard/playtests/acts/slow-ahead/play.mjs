@@ -10,12 +10,21 @@ export function mind(B, who) { const { how, match } = PLAYERS[who], looks = B.pl
 /** The captain's: his keys, in his own chair. */
 export const his = (B) => (s) => B.R.minds.captain(B.R.veiled(B.R.turned(s)), s.captain.temper)
 
-/** What a chair could do as its turn begins, in kinds: `card:<id>`, `fire`, `wheel`, `tugs`, `ring`, `send:<id>`, `home:<id>`; and with a reason to it: `fire!` (as she lies, a gun of hers would hurt somebody this turn), `last:<id>` (it has fuel for this turn only and can come home), `empty:<id>` (nothing left to drop, and it can come home).
+/** What a chair could do as its turn begins, in kinds: `card:<id>`, `fire`, `wheel`, `tugs`, `ring`, `send:<id>`, `home:<id>`; and with a reason to it: `fire!` (as she lies, a gun of hers would hurt somebody this turn), `full!` (three guns of one side, some of them still in the hand, can be fired this turn and hurt him), `again!` (Again lies in the hand and two ships or more are at his side), `last:<id>` (it has fuel for this turn only and can come home), `empty:<id>` (nothing left to drop, and it can come home).
  *  own: the state from that chair. whole: the state as it is, and c the chair, for what a Fire would do. */
 function could(B, own, whole, c) {
   const kinds = new Set(), cards = new Map(own.hand.map((q) => [q.uid, q.id])), ships = new Map(own.ships.map((p) => [`s${p.id}`, p]))
   for (const { key } of B.R.legal(own)) { const [w, a, b] = key.split(':'); if (w === 'card') kinds.add(`card:${cards.get(a)}`); else if (w === 'send') { const p = ships.get(a); kinds.add(`send:${p.card}`); if (b[0] === 'b') { kinds.add(`home:${p.card}`); if (p.fuel !== null && p.fuel <= 1) kinds.add(`last:${p.card}`); if (B.CARDS[p.card].loads && !p.load) kinds.add(`empty:${p.card}`) } } else if (w !== 'end') kinds.add(w) }
-  if (kinds.has('fire')) try { const { events } = B.R.step(B.R.step(whole, c ? 'his:fire' : 'fire').state, 'end'), me = c ? 'him' : 'me'; let gun = false; for (const e of events) { if (e.t === 'gun') gun = e.id === me; if (gun && e.t === 'hit' && B.CARDS[e.by]?.gun && e.to !== me && (e.dmg || e.n || 0) > 0) { kinds.add('fire!'); break } } } catch { /* not to be told */ }
+  /** Does a gun of this chair hurt somebody (him: the great ship) when these keys are given and nothing else? */
+  const hurts = (keys, him, full) => { try { let q = whole; if (c) q = B.R.step(q, `his:${keys.join(';')}`).state; else for (const k of keys) q = B.R.step(q, k).state; const { events } = B.R.step(q, 'end'), me = c ? 'him' : 'me'; let gun = null; for (const e of events) { if (e.t === 'gun') gun = e.id === me ? e : null; if (gun && e.t === 'hit' && B.CARDS[e.by]?.gun && e.to !== me && (e.dmg || e.n || 0) > 0 && (!him || e.to === (c ? 'me' : 'him')) && (!full || gun.full)) return true } } catch { /* not to be told */ } return false }
+  if (kinds.has('fire') && hurts(['fire'])) kinds.add('fire!')
+  // A full side: three guns of one side, those that lie there and those in the hand, all fired in this turn.
+  const gun = (id) => B.CARDS[id]?.gun && !B.CARDS[id].itself, guns = own.hand.filter((q) => gun(q.id)).sort((a, b) => B.CARDS[a.id].cost - B.CARDS[b.id].cost)
+  if (own.him && !own.aim) for (const q of [0, 3]) {
+    const free = [0, 1, 2].map((i) => q + i).filter((b) => !(own.bays[b] && gun(own.bays[b].card))); if (free.length > guns.length || free.some((b) => own.bays[b] || own.shut[b]) || guns.slice(0, free.length).reduce((n, g) => n + B.CARDS[g.id].cost, 1) > own.orders) continue
+    if (hurts([...free.map((b, i) => `card:${guns[i].uid}:${b}`), 'fire'], true, true)) kinds.add('full!')
+  }
+  if (own.him && own.ships.filter((p) => p.bay === null && p.on === 'him' && (B.CARDS[p.card].hits || 0) > 0).length >= 2) for (const id of ['again', 'again2']) if (kinds.has(`card:${id}`)) kinds.add('again!')
   return [...kinds]
 }
 /** Orders left at the end with a card or Fire to spend them on: a swing for its own sake is not counted as something missed. */
@@ -36,7 +45,7 @@ export function fight(B, s, she, he = his(B), { book = true, where = {}, choices
     if (L && choices) L.could(0, could(B, s, s, 0))
     const at = L && s.him ? [lie(s), lie(R.turned(s))] : null
     for (const key of [...she(s), 'end']) {
-      if (key === 'end') { const open = L ? [unspent(B, s), s.him ? unspent(B, { ...R.turned(s), waits: 0 }) : 0] : null, { state, events } = R.step(s, 'end'); if (L) { const row = L.end(s, state, events, open); if (at) { row.lie = at[0]; row.him.lie = at[1] } tell?.(s, state, events, row) } s = state }
+      if (key === 'end') { const open = L ? [unspent(B, s), s.him ? unspent(B, { ...R.turned(s), waits: 0 }) : 0] : null, { state, events } = R.step(s, 'end'); if (L) { const row = L.end(s, state, events, open); if (at) { row.lie = at[0]; row.him.lie = at[1] } tell?.(s, state, events, row, L) } s = state }
       else { const n = R.step(s, key).state; L?.key(0, s, key, n); s = n }
       keys.push(key); if (s.over) break
     }
@@ -52,17 +61,29 @@ function choice(W, s, keys) {
   const next = did.find((k) => k.startsWith('next:')), lanes = v.course.nexts; if (lanes.length > 1 && s.at < s.chart.rows.length) q.way = { open: lanes.map((l) => s.chart.rows[s.at][l].kind), took: s.chart.rows[s.at][next ? +next.slice(5) : s.ordered]?.kind }
   return q
 }
-/** A whole run. turned: { stop(W, s, keys) } may give other keys at a stop, { she } another mind in the fights. */
-export function run(B, who, seed, { on = 'hard', acts = 3, book = true, turned = {} } = {}) {
-  const { R } = B, W = B.road(R), sails = B.sailor(W, R, PLAYERS[who].plan), she = turned.she ?? mind(B, who), stops = [], choices = []; let s = W.start(seed, on)
+/** A whole run. turned: { stop(W, s, keys) } may give other keys at a stop, { she, he } another mind in the fights. was: the same run as it was played and told by run(); until something is turned round it is gone through by its keys and not thought over again. */
+export function run(B, who, seed, { on = 'hard', acts = 3, book = true, turned = {}, was = null } = {}) {
+  const { R } = B, W = B.road(R), sails = B.sailor(W, R, PLAYERS[who].plan), she = turned.she ?? mind(B, who), stops = [], choices = []; let s = W.start(seed, on), turnedAt = null, known = was && !turned.she && !turned.he
+  const told = (more) => ({ player: who, seed, ...more, stops, choices, ...(turned.stop && { turnedAt }) })
   while (!s.end && s.act < acts) {
-    if (s.place !== 'fight') { let keys = sails.keys(s); if (turned.stop) keys = turned.stop(W, s, keys, sails) || keys; choices.push(choice(W, s, keys)); for (const key of keys) s = W.step(s, key).state; continue }
-    const { kind } = W.stopAt(s), where = { act: s.act + 1, day: s.at, case: s.fighting, tier: kind }, match = { seed: s.match.seed, id: s.match.id, has: s.match.has }, { state, keys, ...f } = fight(B, s.fight, she, undefined, { book, where, choices: book })
-    stops.push({ ...where, match, ...f, keys }); if (!state.over) return { player: who, seed, end: 'stalled', act: s.act + 1, stops, choices }
+    if (s.place !== 'fight') {
+      let keys = known ? [...was.choices[choices.length].did, 'sail'] : sails.keys(s); const other = turned.stop?.(W, s, keys, sails); if (other && other.join() !== keys.join()) { keys = other; known = false; turnedAt ??= choices.length }
+      choices.push(choice(W, s, keys)); for (const key of keys) s = W.step(s, key).state; continue
+    }
+    const { kind } = W.stopAt(s), where = { act: s.act + 1, day: s.at, case: s.fighting, tier: kind }, match = { seed: s.match.seed, id: s.match.id, has: s.match.has }
+    const { state, keys, ...f } = known ? replay(B, s.fight, was.stops[stops.length].keys) : fight(B, s.fight, she, turned.he, { book, where, choices: book })
+    stops.push({ ...where, match, ...f, keys }); if (!state.over) return told({ end: 'stalled', act: s.act + 1, day: s.at })
     s = W.stands(s, state, true)
   }
-  return { player: who, seed, end: s.end ?? 'won', act: s.act + 1, day: s.at, left: s.hull, deck: s.deck, parts: s.parts, stops, choices }
+  return told({ end: s.end ?? 'won', act: s.act + 1, day: s.at, left: s.hull, deck: s.deck, parts: s.parts, steel: s.steel })
 }
+/** A fight of a run booked once more out of its keys: whatever the book has learned since is in it, and nobody has to think again. */
+export function rebook(B, stop, { tell = null, choices = true } = {}) {
+  const l = stop.keys.slice(), she = () => { const out = []; while (l.length) { const k = l.shift(); if (k === 'end') break; out.push(k) } return out }, he = () => l.shift().slice(4).split(';').filter(Boolean), { act, day, case: id, tier } = stop, f = fight(B, begin(B, stop.match), she, he, { where: { act, day, case: id, tier }, choices, tell })
+  if (f.left !== stop.left || f.turns !== stop.turns) throw new Error(`${id} went another way than it was told: ${f.turns} turns and ${f.left}, not ${stop.turns} and ${stop.left}`); return { ...stop, rows: f.rows, told: f.told }
+}
+/** A fight gone through by its keys. */
+function replay({ R }, s, keys) { const before = s.lights, hers0 = s.him?.lights; let turns = 0; for (const key of keys) { s = R.step(s, key).state; if (key === 'end') turns++ } return { state: s, turns, before, left: s.over === 'lost' ? 0 : Math.max(0, s.lights), how: s.over ?? 'stalled', ...(s.him && { his: [hers0, Math.max(0, s.him.lights)] }), keys } }
 
 /** The fight of `match` once more. without: { card or part of hers: blank it }, his: the same of his. */
 export function begin(B, { seed, id, has }, { without = null, his: theirs = null, on = 'hard' } = {}) {
