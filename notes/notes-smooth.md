@@ -44,3 +44,6 @@ Tool: ~/play/smooth/cost.ts (a copy of the pages' scenes in it). Page: see below
 1. A boss's shadow in the dark: its first half second is only three pictures, in both takes (link 40 filmed on a real machine). Find what the page does then (his figure drawn large the first time, the water's colours, shaders) and do it ahead, while the map rests on the stop before him, or in the dark itself.
 Then the list is through: say so on the board.
 START so far: branch pelagic/smooth, parts PAGES, STORY, DRAWINGS, DEEP in client/later.tsx; first script 601 -> 540 KB; measured by ~/play/smooth/first.ts (g0 before, g4 now).
+
+## 14:50
+- LANDED shell-made (*.made.ts + guard). ITEM 1 (boss): written in ~/wt/smooth, not committed: board/cast.ts early figures (readyOne draws Maren and the boss once at rest), sea drawn once, glass widened before a boss, ready.ts Thing may give false = not yet. Test in looms.test.tsx. To measure: build g8, boss.ts / bossgl.ts g7-names against g8-names on w2.

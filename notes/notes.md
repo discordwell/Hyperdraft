@@ -309,3 +309,5 @@
 - 14:21 Link 43 up: 5e1f7eb8e6: Maren's rim, phone hand clear, UNDO, the mana row (mended by me). Lane onehand is done: two hunts by finger filmed (critic's point 5).
 - 14:34 Link 44 up: e015c85c95. The fifth piece of the frame is in (lane ends, bd814a593d): all five pieces are up. With it keepsakes that reach what they change (works; held ten minutes for a wrong number at Herring Ball, "-8/0", mended 7689610b45 with a test), START sooner on a slow line (smooth), PASS says +15 catch (mine).
 - 14:35 A stranger plays link 44 from start to end by mouse (own copy of the build on 5333, notes ~/play/stranger/notes.md).
+- 14:44 Whole suites of link 44: client 680/0, rules 1731/0.
+- 14:57 UTC, link 45 = 2ae970b397: tips clear of strikes and lives, numbers clear of each other, food counted with each pearl, *.made.ts (story's first picture 8.1 s from 12.1 on a slow line). Walk 0 faults, played by mouse on sB. Suites started.
