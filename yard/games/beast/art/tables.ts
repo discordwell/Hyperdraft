@@ -395,10 +395,10 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a2_patient: actThing({
     name: "Cured Patient", act: 2, height: 0.72, noun: "man",
     kind: "one of the office staff SCP-049 says he has cured, up and walking about",
-    look: "A grey-faced office worker with thick black stitches across his forehead, cheek and forearm. Drooping eyelids, a single tooth, a white shirt with rolled sleeves, a loose red tie and a pass on a green lanyard. One wrist has a hospital band. One foot has a black shoe and the other just a sock with a red toe",
-    idle: `shambling forward head askew, wrists limp and the foot in the sock dragging behind, ${LEFT}`,
-    contact: `pitching forward after both outstretched hands, his pass swinging out and his sock kicking up behind him, ${LEFT}`,
-    caged: "lying very still on the cage's floor with his arms folded on his chest, eyes shut, sulking",
+    look: "An office worker gone grey, standing straighter than anybody stands. Both his eyes are shut and sewn to his cheeks in thick black stitches, and his mouth is one shut line. A white shirt with rolled sleeves, a red tie, a pass on a green lanyard, black shoes. One forearm is stitched all the way round and the other wrist has a hospital band",
+    idle: `standing quite still and straight with his arms at his sides, ${LEFT}`,
+    contact: `both arms straight out level in front of him, his head up and his face as still as before, ${LEFT}`,
+    caged: "lying flat and straight on the cage's floor, quite still, his sewn eyes turned to whoever looks",
   }),
   beast_a2_scp_106: actThing({
     name: "SCP-106", act: 2, height: 0.76, noun: "old man",
