@@ -703,6 +703,8 @@ export class Director {
   private readonly walking = new Map<FigureId, { readonly x: number; readonly y: number; readonly grow: number }>();
   /** Those who ride and are placed at another size, each with how much larger they are drawn than they are to be (`place`). */
   private readonly resized = new Map<Rig, number>();
+  /** Those the game's own drawing brings to their places (`brought`), for as long as the scene says it does, each with when it is there. */
+  private readonly coming = new Map<FigureId, number>();
   /** Light unless the player chose lively; off is `reduced`. */
   level: "light" | "lively" = "light";
   /** The stage punches under way: the picture shakes `dx` px toward a blow and `dy` down, and settles. */
@@ -739,6 +741,7 @@ export class Director {
     this.rigs.clear();
     this.standing.clear();
     this.arrivals.clear();
+    this.coming.clear();
     this.fx = [];
     this.placedOnce = false;
   }
@@ -886,7 +889,10 @@ export class Director {
       r.value.place(r.bright);
       this.turnTo(r, f.turned === true, t, true);
       const arrival = this.arrivals.get(f.id);
-      if (arrival !== undefined) {
+      if (f.comes !== undefined && arrival?.from !== "floor") {
+        this.arrivals.delete(f.id);
+        this.brought(r, x, t, f.comes);
+      } else if (arrival !== undefined) {
         this.arrivals.delete(f.id);
         if (arrival.from === "floor") {
           // Its going was over before it got up: it is drawn again as it lay.
@@ -907,6 +913,10 @@ export class Director {
       }
       return;
     }
+    if (f.comes === undefined && this.coming.delete(f.id)) r.slot.place(r.slot.final());
+    // Its place may change while it is brought there: the row makes room for the next that comes.
+    const due = this.coming.get(f.id);
+    if (due !== undefined && t < due && r.slot.final() !== x) this.brought(r, x, t, due - t);
     const was = r.art, fought = r.kind === "fighter";
     this.name(r, f);
     if (r.kind !== "fighter") {
@@ -1320,6 +1330,20 @@ export class Director {
     // Out of the dark and into the light.
     r.value.set(t, VALUE.waiting).to(t, beat.brighten, 1, ease.inOut);
     r.pool.set(t, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
+  }
+
+  /**
+   * The game's own drawing brings it to its place (`StageFigure.comes`): it stands there once that is over, and moves
+   * nothing itself. One that comes to the scene after others on their way comes with them.
+   */
+  private brought(r: Rig, x: number, t: number, ms: number): void {
+    r.slot.place(x);
+    if (this.reduced) return;
+    const others = [...this.coming.values()].filter((at) => at > t);
+    const due = others.length > 0 ? Math.max(...others) : t + ms;
+    this.coming.set(r.who, due);
+    r.slot.to(t, due - t, x, ease.linear);
+    r.pool.set(t, 0).to(due - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
   }
 
   /** It comes in by a move of its own (`OwnMove`) from its place, and stands there once that is over, as one that walked in. */
@@ -3073,8 +3097,11 @@ export class Director {
    * A snap (a skip to the end, or Instant): the end state with no motion. Every figure stands in its place in its rest
    * pose, a leaving one is gone, no cut, mark, punch or pause is under way, and the light is where the scene says.
    * `skips`: within a replay, where one whose pose `stays` keeps it.
+   * `shown`: the stage is shown again at this time, so whoever comes into its first scene is on the way all the same
+   * (`StageFigure.comes`). Regression (filmed on a phone, 2026-12-23): its chart hides the stage, and behind it a boss was
+   * told as standing there, so his plates and the hand were on the page three seconds before he was.
    */
-  snap(skips = false): void {
+  snap(skips = false, shown: number | null = null): void {
     this.snapped = true;
     this.arrivals.clear();
     this.early.clear();
@@ -3125,5 +3152,11 @@ export class Director {
     }
     this.light = this.acting;
     for (const r of this.rigs.values()) r.pool.place(r.who === this.light ? 1 : r.kind === "fighter" ? POOL_REST : 0);
+    const coming = shown === null ? [] : [...this.coming].filter(([, due]) => due > shown);
+    this.coming.clear();
+    for (const [who, due] of coming) {
+      const r = this.rigs.get(who);
+      if (r !== undefined) this.brought(r, r.slot.final(), shown!, due - shown!);
+    }
   }
 }

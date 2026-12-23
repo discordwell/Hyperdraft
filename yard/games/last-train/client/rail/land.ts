@@ -1,5 +1,5 @@
 // The land going by. All distances are measured back from the train's way.
-import { Container, GlProgram, ImageSource, Mesh, MeshGeometry, Rectangle, Shader, Sprite, Texture } from "pixi.js";
+import { Color, Container, GlProgram, ImageSource, Mesh, MeshGeometry, Rectangle, Shader, Sprite, Texture } from "pixi.js";
 import { again } from "../../../../packages/shell/src/art/again.ts";
 import type { ArtTable } from "../../../../packages/shell/src/game.ts";
 import type { Going, Land } from "./parts.ts";
@@ -37,6 +37,9 @@ export function landFiles(act: Act, from: Readonly<Record<string, string>> = url
   }
   return out;
 }
+
+/** What the land is seen through once the dark is all there: plum, and little of the green. */
+const DUSK = [0.5, 0.42, 0.66] as const;
 
 const vertex = `
   attribute vec2 aPosition;
@@ -535,7 +538,7 @@ function sideTrack(track: ReturnType<typeof strip>) {
     }
     const rolls = Number.isFinite(under);
     empty = rolls ? 0 : empty + g.dt;
-    const wanted = rolls || (g.moving && g.page === "fight" && empty < TROLLEY_GOES);
+    const wanted = rolls || (g.moving && g.page === "fight" && (empty < TROLLEY_GOES || g.falls));
     // It lies still under wheels that dip at its joints, there as long as the last one's empty trolley, and goes on by as
     // it fades after that.
     if (rolls && (alpha < .02 || Math.abs(under - y) > 5)) y = under;
@@ -576,10 +579,16 @@ function country(act: Act, images: Images, program: GlProgram, aloft: Container)
   back.addChild(side.mesh);
   const beside = sideTrack(side);
   const rim = act === 3 ? add("rim") : null;
+  let dark = 0;
   return {
     act, back, front,
     draw(g: Going) {
       const { scale, rail, view, way, rush } = g;
+      if (g.dark !== dark) {
+        dark = g.dark;
+        const seen = new Color(DUSK.map((c) => 1 - (1 - c) * dark)).toNumber();
+        for (const c of [...back.children, ...front.children]) if (c !== aloft) c.tint = seen;
+      }
       landscape(g);
       passing(g);
       floor.draw(g, rail, view.height - rail, scale, FROM - way, rush, DEPTH, true);
@@ -593,6 +602,8 @@ function country(act: Act, images: Images, program: GlProgram, aloft: Container)
     },
     destroy() {
       for (const l of layers) l.destroy();
+      // The next country has taken it, or its owner destroys it.
+      if (aloft.parent === back) back.removeChild(aloft);
       back.destroy({ children: true });
       front.destroy({ children: true });
       for (const t of Object.values(art)) t.destroy();

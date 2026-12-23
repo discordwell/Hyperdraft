@@ -26,12 +26,12 @@ import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
 import type { HandCard } from "../../../packages/shell/src/ui/hand/plays.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { PresenceContext } from "../../../packages/shell/src/ui/presence.ts";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
-import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_SPARE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -44,7 +44,6 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { EnemyView, IntentView, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { ashTuning, cindersThrown } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
@@ -77,14 +76,16 @@ import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDetails, Phone
 import { BAR_PARTS, INTENT as PHONE_INTENT, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, PLATE_ROW, phoneHandTabs, wordsBy } from "./phone/fight.tsx";
 import { CHOOSE_LINE, TAKE_BACK, freeFlatcarLine, heldTabLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
-import { openingOf } from "./said.ts";
+import { NameBoard } from "./board.tsx";
+import { BOSSES, openingOf } from "./said.ts";
+import { SaidOver, useOpeningOver } from "./said-over.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { FightObs, FoePlace, FoeSpot, Lever as Notch, Lost, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
 import type { Points } from "./taught.tsx";
 import { Ticket, useHurry, useTaught } from "./taught.tsx";
 import { pullsByKey } from "./touch.ts";
 import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, IDLE_LINE, LEVER_REMINDER, SIGHT_LESSON, burnsLine, highballLine, throwsLine, wideLine } from "./words.tsx";
-import { CONTROL, FIG, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
+import { CONTROL, FIG, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken, troubleOf } from "./shape.tsx";
 import type { FlatcarCards, HandCard as HeldCard, Holds, TrainCard } from "./table.tsx";
 import type { PhoneTrainLayout } from "./phone/fight.tsx";
 import { aimsOf, badgeOf, becomes, carsNumbered, deadCar, encounterOf, endsOf, enemyPlate, flatcarCards, foesOf, heroPlate, holdsFor, hookedBy, hookedLine, intentOf, laysOf, layoutOfModel, placesOf, playsOf, presentedHand, stageAim, stageDrop, waysOf } from "./table.tsx";
@@ -722,6 +723,8 @@ export function Fight(props: Props) {
   const sayingAt = useRef<{ readonly text: string; readonly at: Rect & { readonly px?: number; readonly lines?: readonly Said[] } } | null>(null);
   const present = useContext(PresenceContext);
   const taught = useTaught();
+  /** The fight whose name board has gone by (board.tsx), by its day. */
+  const [named, setNamed] = useState<number | null>(null);
   const hurry = useHurry(taught, m.shell.busy);
   const [knocks, setKnocks] = useState(0);
   /** The turns the sight's line has stood in. */
@@ -877,7 +880,8 @@ export function Fight(props: Props) {
   const handTo = row.x + Math.max(0, ...spots.map((s) => s.x + s.w));
   // The fight's opening line, said over the open ground through its first turn (said.ts; T7 r1 verifier finding 1).
   // Nobody speaks over an empty line: it waits for the first foe to stand there, drawn, as the fight does.
-  // A boss says his line as he comes alongside, before the train runs (views.tsx `waits`). A foe that falls with something
+  // A boss says his line as he stands beside her, the board with his name gone by, before the train runs (views.tsx `waits`);
+  // with the motion off he stands there under his board, and says it once that is gone. A foe that falls with something
   // to say says it over everything else.
   const caseId = enc.case.id as string;
   // The foe the sight stands on: where the player set it, else the weakest the train can reach.
@@ -885,8 +889,11 @@ export function Fight(props: Props) {
   const sighted = sightOn(fight?.aim ?? null, shownFoes);
   /** There is more than one to hit. */
   const several = (shownFoes?.filter((f) => f.hp > 0) ?? enc.enemies).length > 1;
+  /** She is lost: whoever beat her goes on without her, and his plates with him. */
+  const lost = m.land !== undefined && m.land.fell === null;
   const stands = (uid: number): boolean => present === null || present.has(FIG.foe(uid));
-  const opening = m.saying !== undefined ? [m.saying] : v === null || sceneOver(m) !== null || v.turn > 1 || !v.enemies.some((e) => stands(e.uid as number)) ? [] : openingOf(caseId);
+  const openingOver = useOpeningOver(caseId, run.day, v, (uid) => foes.get(uid)?.name ?? "");
+  const opening = m.saying !== undefined ? [m.saying] : v === null || openingOver || sceneOver(m) !== null || v.turn > 1 || (BOSSES.has(caseId) && named !== run.day && levelOf(m.shell.settings.motion) === "off") || !v.enemies.some((e) => stands(e.uid as number)) ? [] : openingOf(caseId);
   const working = phone === null ? comesPlace(l, comes) : null;
   const room: (Rect & { readonly px?: number; readonly lines?: readonly Said[] }) | null = opening.length === 0 ? null : phone !== null ? phoneCaptionRoom(phone, opening, o.inner.run.relics.length) : captionRoom(l, working === null ? [] : [working.rect]);
   // What a foe says as it falls stays where it began to be said. Regression (a player's run, 2026-12-22): the Devil's last
@@ -956,6 +963,7 @@ export function Fight(props: Props) {
         }
         variant={run.tuning?.name ?? null}
       />
+      {v !== null && <NameBoard key={run.day} m={m} enc={enc} day={run.day} opens={v.turn === 0} at={{ left: -(box.bleed?.left ?? 0), right: box.size.w + (box.bleed?.right ?? 0), top: l.rail, foot: l.bandTop }} phone={phone !== null} onGone={() => setNamed(run.day)} />}
       <div data-aim="stage" aria-hidden="true" style={{ ...at(stageAim(l)), pointerEvents: "none" }} />
       {aim === null && choice === null && <StageWords l={l} foe={(uid) => foes.get(uid)} plateOf={plateOf} aimed={phone === null && aims.size > 0 ? sighted : null} short={o.road?.train.hauled === true} />}
       {aim === null && choice === null && cars.map((f) => (f.coupled === null || f.marked !== null ? null : <CarriageSaid key={f.flatcar} flatcar={f.flatcar} rect={l.cars[f.flatcar - 1]!.box} words={coupled.get(f.flatcar)!} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />))}
@@ -967,13 +975,11 @@ export function Fight(props: Props) {
       {[l.hero.plate, ...l.foes.map((f) => f.plate)].map((r, i) => <span key={i} data-tip-clear="" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />)}
       {besideLever.map((r, i) => <span key={i} data-tip-clear="others" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />)}
       <Plate plate={heroPlate(o.inner, enc, v, hp, turn)} name="Daisy" rect={rowOf(l.hero.plate)} hung style={{ ...PLATE_LAYER, ...trainIn }} {...(phone === null ? {} : { u: PHONE.u })} />
-      {captionAt !== null && (
-        <Captions
-          lines={captionAt.lines ?? opening}
-          words="line"
-          style={{ position: "absolute", left: captionAt.x, top: captionAt.y, width: captionAt.w, alignItems: "flex-start", ...(captionAt.y < l.bar.h ? { minHeight: captionAt.h, justifyContent: "center", textWrap: "balance" } : {}), zIndex: captionAt.y >= l.bar.h ? OVER_RINGS : `calc(${BAR_LAYER} + 1)`, ...(phone === null ? { ["--fs-lg" as string]: m.saying !== undefined && !alone ? "var(--fs-xl)" : "var(--fs-md)" } : { ["--fs-lg" as string]: `${captionAt.px ?? PHONE_CAPTION.px}px`, ["--fs-sm" as string]: `${captionNamePx(captionAt.px ?? PHONE_CAPTION.px)}px` }) } as CSSProperties}
-        />
-      )}
+      <SaidOver
+        lines={captionAt === null ? [] : (captionAt.lines ?? opening)}
+        still={levelOf(m.shell.settings.motion) === "off"}
+        style={captionAt === null ? null : { position: "absolute", left: captionAt.x, top: captionAt.y, width: captionAt.w, alignItems: "flex-start", ...(captionAt.y < l.bar.h ? { minHeight: captionAt.h, justifyContent: "center", textWrap: "balance" } : {}), zIndex: captionAt.y >= l.bar.h ? OVER_RINGS : `calc(${BAR_LAYER} + 1)`, ...(phone === null ? { ["--fs-lg" as string]: m.saying !== undefined && !alone ? "var(--fs-xl)" : "var(--fs-md)" } : { ["--fs-lg" as string]: `${captionAt.px ?? PHONE_CAPTION.px}px`, ["--fs-sm" as string]: `${captionNamePx(captionAt.px ?? PHONE_CAPTION.px)}px` }) } as CSSProperties}
+      />
       <Bodies l={l} />
       <style>{PLATE_FALLS}</style>
       {l.foes.map((f) => {
@@ -996,11 +1002,13 @@ export function Fight(props: Props) {
         const struckNow = now?.foes[String(f.uid)];
         const hooked = fight === null || holdsFor(String(e.enemy)) === null ? [] : hookedBy(fight.train, f.uid, String(e.enemy));
         const plateAt = rowOf(f.plate);
+        // The Devil gets up beside her train and climbs onto it: his plates wait for him there.
+        const climbs = BOSSES.has(caseId) && m.shell.busy && f.place.at !== "aboard" && troubleOf(String(e.enemy)) === "aboard";
         // Beaten, he means nothing any more: what he meant to do goes as the blow lands, and his plate alone stays to be read.
         const beaten = plate.hp <= 0;
         const layer = phone !== null && key !== null ? PLATE_HELD_AT : PLATE_LAYER;
         return (
-          <div key={f.uid} data-aimed={over === f.uid ? "" : undefined} {...(phone !== null && key !== null ? { [HELD_AT]: "" } : {})} onPointerEnter={() => resting({ on: "foe", uid: f.uid })(true)} onPointerLeave={() => resting({ on: "foe", uid: f.uid })(false)}>
+          <div key={f.uid} data-aimed={over === f.uid ? "" : undefined} {...(phone !== null && key !== null ? { [HELD_AT]: "" } : {})} {...(climbs ? { style: { opacity: 0 } } : lost ? { style: { opacity: 0, transition: "opacity 160ms ease-in" } } : {})} onPointerEnter={() => resting({ on: "foe", uid: f.uid })(true)} onPointerLeave={() => resting({ on: "foe", uid: f.uid })(false)}>
             {/* What it takes and gains is shown on its body, where the blow lands: over its plate it hid the health it is about. */}
             <span {...{ [NUMBERS_OF]: plate.figure }} aria-hidden="true" style={{ ...at(numbersOn(f.box)), pointerEvents: "none" }} />
             {never && !m.shell.busy && stands(f.uid) && struckNow === undefined && <FallsMark uid={f.uid} rect={f.box} />}

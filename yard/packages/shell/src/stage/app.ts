@@ -246,7 +246,7 @@ export class StageApp {
     // A frozen page shows every placement at its end, unless a step is held at its moment of action; so does a stage
     // shown again, whose figures nobody saw move, and one that begins quiet behind a page.
     if (wasHidden || (first && scene.quiet !== undefined) || (this.deps.frozen && !(this.deps.holding?.() ?? false))) {
-      this.driver.director.snap();
+      this.driver.director.snap(false, wasHidden && !this.deps.frozen ? this.driver.time.now() : null);
       this.scenery?.snap();
     }
     this.fitBackdrop();
@@ -534,7 +534,8 @@ export class StageApp {
       v.draw(r, s, this.fills, this.deps.table.pool);
       if (this.scenery !== null) {
         const on = v.dress();
-        if (on !== null && this.scenery.dress(r.who, { art: r.art, pose: s.pose, w: on.pose.width, h: on.pose.height }, on.layer)) v.bare();
+        const whole = on !== null && this.scenery.dress(r.who, { art: r.art, pose: s.pose, w: on.pose.width, h: on.pose.height }, on.layer);
+        if (whole !== false) v.bare(whole === "away");
       }
       v.root.zIndex = depthOf(s.ground, r.who === lit, t < r.homing);
       spots.set(r.who, v.spot(s, r));
