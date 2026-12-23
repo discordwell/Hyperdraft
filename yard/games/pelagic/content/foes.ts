@@ -149,7 +149,7 @@ type HunterSpec = {
 };
 
 /** The Phantom Jelly's four arms, in the order they come down. */
-const RIBBONS: Turn = [light(9), light(8, "beckon"), heavy(7), heavy(8, "gape")];
+const RIBBONS: Turn = [light(10), light(9, "beckon"), heavy(8), heavy(9, "gape")];
 /** Squeezes with all her arms: no guard stops it. */
 const squeeze = (n: number): Strike => ({ does: "strike", n, flags: ["heavy", "through", "squeeze"] });
 
@@ -235,64 +235,64 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // What to ink with, and when: each cloud is a strike in the turn after, so the last ink before the end is free and every other one is owed.
   "a2-first-lamp": { name: "Dragonfish", health: 58,
     own: { word: "lamps", each: 3, most: 8, says: "Each cloud you ink lights a lamp that strikes you next turn." },
-    turns: [[grow(1)], [heavy(9, "beckon"), light(5)], [light(6), heavy(5)], [heavy(10), light(4)], [light(7), light(4)]],
-    frenzy: [[light(6), light(3), heavy(9, "beckon")]] },
+    turns: [[grow(1)], [heavy(9, "beckon"), light(6)], [light(7), heavy(6), light(3)], [heavy(11), light(5), light(3)], [light(8), light(5), light(4)]],
+    frenzy: [[light(7), light(4), heavy(10, "beckon")]] },
   // How many to send: two are cut by 2 and six by 6, and what lives through it is told before END TURN.
   "a2-first-teeth": { name: "Daggertooth", health: 58,
     own: { word: "cuts", says: "However many strike it, each takes that much damage." },
-    turns: [[grow(1)], [light(5), light(4)], [heavy(10, "gape"), light(4)], [light(6), light(4), light(2)], [heavy(10, "gape"), light(5), light(2)]],
-    frenzy: [[light(7), light(3), heavy(10, "gape")]] },
+    turns: [[grow(1)], [light(6), light(4)], [heavy(11, "gape"), light(5), light(3)], [light(7), light(5), light(4)], [heavy(12, "gape"), light(6), light(4)]],
+    frenzy: [[light(8), light(4), heavy(11, "gape")]] },
   // Whom to let live: a living one strikes for 2 now and then and any light stops it, and a dead one is a strike of the hunter's every turn, for good.
   "a2-first-cold": { name: "Cold Squid", health: 49, how: "reach",
     own: { word: "cannibal", each: 2, most: 8, says: "It eats its own dead, and strikes once more for each." },
-    turns: [[grow(1)], [light(4), light(3)], [heavy(6), light(3)], [light(4), light(4)], [heavy(7), light(4)]],
-    frenzy: [[light(4), light(3), heavy(6)]] },
+    turns: [[grow(1)], [light(5), light(3)], [heavy(8), light(4), light(3)], [light(6), light(5), light(3)], [heavy(9), light(5), light(4)]],
+    frenzy: [[light(6), light(4), heavy(8)]] },
   // When to wake it: her floor grows while it sleeps, and so does the seal. (Its strikes grow not at all on turn 1.)
   "a2-seal": { name: "Hooded Seal", health: 54,
     own: { word: "sleeps", from: 3, until: 5, turns: 4, fat: 15, says: "Asleep, it puts on 15 health a turn until something wakes it." },
     turns: [rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep")],
-    awake: [[heavy(13), light(7), light(4)], [light(8), light(6), light(5)], [heavy(14), light(8), light(4)], [light(9), light(7), light(5)]],
-    frenzy: [[light(9), heavy(12), light(5)]] },
+    awake: [[heavy(15), light(8), light(5)], [light(10), light(7), light(6)], [heavy(16), light(9), light(6)], [light(11), light(8), light(7)]],
+    frenzy: [[light(11), heavy(14), light(6)]] },
   // Many hits, of any size: eleven of 4 end it.
   "a2-oarfish": { name: "Oarfish", health: 44,
     own: { word: "cap", most: 4, says: "Each hit on it takes 4 health at most." },
-    turns: [[grow(1)], [light(7), light(4)], [heavy(11), light(6)], [light(8), light(6)], [heavy(12), light(6)], [light(8), light(7)]],
-    frenzy: [[light(8), heavy(11)]] },
+    turns: [[grow(1)], [light(8), light(5)], [heavy(12), light(6), light(3)], [light(9), light(7), light(4)], [heavy(13), light(7), light(4)], [light(10), light(8), light(5)]],
+    frenzy: [[light(9), heavy(12), light(4)]] },
   // Whom to stand in front of: they leave her alone and go for the best thing she has, every turn, until something small is in their way.
   "a2-cookies": { name: "Cookiecutters", several: true, health: 52,
     own: { word: "bites", says: "The small ones bite your biggest, and the holes never close." },
-    turns: [[grow(1)], [light(5), light(3)], [heavy(8), light(3)], [light(6), light(4)], [heavy(9), light(4)]],
-    frenzy: [[light(7), heavy(8)]] },
+    turns: [[grow(1)], [light(6), light(4)], [heavy(9), light(5), light(3)], [light(7), light(5), light(4)], [heavy(10), light(5), light(4)]],
+    frenzy: [[light(8), heavy(9), light(3)]] },
   // Whether to pay now or later: it strikes hardest first, and again on turn 5, so the turns between are hers to strike in. (Nothing grows on turn 1.)
   "a2-blackfish": { name: "Blackfish", health: 62,
     own: { word: "tires", says: "Each turn it tires. On turn 5 it runs again." },
-    turns: [[rest("Circle")], [light(13), light(6)], [light(10), light(5)], [light(5), light(3)], [light(15), light(8)], [light(12), light(6)], [light(6), light(4)]],
-    frenzy: [[light(15), light(8)]] },
+    turns: [[rest("Circle")], [light(14), light(7)], [light(11), light(6), light(3)], [light(6), light(4)], [light(17), light(9), light(4)], [light(13), light(7), light(3)], [light(7), light(5)]],
+    frenzy: [[light(17), light(9), light(4)]] },
   // How many she can afford to have there: each body more makes every one of its strikes stronger, on whoever guards and on her.
   "a2-fangtooth": { name: "Fangtooth", health: 72,
     own: { word: "crowds", says: "Its strikes are 1 stronger for each of your followers." },
-    turns: [[grow(1)], [light(4), light(3)], [heavy(7), light(2)], [light(4), light(3)], [heavy(8), light(3)], [light(5), light(4)]],
-    frenzy: [[light(5), heavy(7)]] },
+    turns: [[grow(1)], [light(5), light(4)], [heavy(8), light(3), light(2)], [light(5), light(4), light(2)], [heavy(9), light(4), light(2)], [light(6), light(5), light(3)]],
+    frenzy: [[light(6), heavy(8), light(2)]] },
   // Its lights first: while two of them shine nobody finds it, so somebody who bites has to stand before them every turn.
   "a2-red": { name: "Stoplight Loosejaw", health: 75,
     own: { word: "lights", from: 2, says: "While two Lightfish shine, nothing you do can find it." },
-    turns: [[grow(1)], [light(7), light(5), light(2)], [light(8), light(5), light(2)], [heavy(12), light(5), light(3)], [light(8), light(6), light(3)], [heavy(12), light(6), light(3)]],
-    frenzy: [[light(8), heavy(11), light(3)]] },
+    turns: [[grow(1)], [light(8), light(6), light(3)], [light(10), light(6), light(4)], [heavy(14), light(7), light(4)], [light(10), light(8), light(4)], [heavy(14), light(8), light(5)]],
+    frenzy: [[light(10), heavy(13), light(4)]] },
   // Just enough of a strike and no more: who is over guards its many arms.
   "a2-giant": { name: "The Long Arms", several: true, health: 70, how: "reach",
     own: { word: "jets", most: 20, says: "It takes 20 damage a turn at most, then jets away." },
-    turns: [[grow(1)], [light(5), light(4), light(2)], [heavy(10), light(4), light(2)], [light(5), light(5), light(3)], [heavy(11), light(5), light(3)], [light(6), light(5), light(4), light(2)]],
-    frenzy: [[heavy(9), light(5), light(4), light(3)]] },
+    turns: [[grow(1)], [light(6), light(5), light(3)], [heavy(12), light(5), light(4)], [light(7), light(6), light(4), light(2)], [heavy(13), light(6), light(5), light(2)], [light(8), light(6), light(5), light(3)]],
+    frenzy: [[heavy(11), light(6), light(5), light(4)]] },
   // Who is to be the biggest when it comes: it takes one and guards with it are gone, and three big ones send it away.
   "a2-swallower": { name: "Swallower", health: 76,
     own: { word: "holds", at: 15, says: "It swallows your biggest. Once it holds 15 toughness, you win." },
-    turns: [[grow(1)], [light(6), light(4), light(2)], [swallow, heavy(11), light(4)], [light(7), light(5), light(2)], [swallow, heavy(11), light(5)], [light(8), heavy(9)]],
-    frenzy: [[swallow, light(8), heavy(9)]] },
+    turns: [[grow(1)], [light(7), light(5), light(3)], [swallow, heavy(13), light(6)], [light(8), light(7), light(4)], [swallow, heavy(13), light(7)], [light(10), heavy(11), light(3)]],
+    frenzy: [[swallow, light(10), heavy(11), light(3)]] },
   // Who is her smallest as the turn ends: whoever that is stands opposite, and a third comes only when one of two is gone.
   "a2-phronima": { name: "Pram Bug", health: 74,
     own: { word: "barrels", kin: kinKey("kin-barrel", 2), most: 2, says: "Each turn it makes your smallest its Pram, until it has two." },
-    turns: [[grow(1)], [light(5), light(4)], [light(8), light(4)], [light(6), light(5), light(2)], [light(9), light(5)], [light(7), light(6), light(2)]],
-    frenzy: [[light(8), heavy(8)]] },
+    turns: [[grow(1)], [light(6), light(5), light(2)], [light(10), light(5), light(3)], [light(8), light(6), light(4)], [light(11), light(6), light(4)], [light(9), light(7), light(4)]],
+    frenzy: [[light(10), heavy(10), light(3)]] },
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is
   // out. Then she is at her worst, and all of them are back. Most of her health lies behind her light: with half of it there,
   // her second half was over in a turn.
@@ -311,62 +311,62 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // ---- Act 3, the Bottom
   // Who strikes and who eats, turn about: what struck it last turn is worth half of what a fresh one is until it has eaten.
   "a3-first-slime": { name: "Hagfish Knot", health: 88,
-    own: { word: "slimes", says: "Whoever strikes it comes back slimed: half power until they eat." },
-    turns: [[grow(1)], [light(8), light(3)], [eat(2), heavy(13), light(5)], [light(8), light(5), light(4)], [heavy(13, "through"), light(5)]],
-    frenzy: [[light(7), heavy(12), light(3)]], grows: 2 },
+    own: { word: "slimes", says: "Your strikers and guards come back slimed: half power until they eat." },
+    turns: [[grow(1)], [light(8), light(4)], [eat(2), heavy(13), light(6)], [light(9), light(6), light(4)], [heavy(14, "through"), light(6)]],
+    frenzy: [[light(8), heavy(12), light(4)]], grows: 2 },
   // No small strikes: all of them in one turn, and the next one all on guard or at the food. Vents and tricks go on.
   "a3-first-shells": { name: "Giant Isopod", health: 74,
     own: { word: "curls", says: "Strike it, and nothing hurts it in your next turn." },
-    turns: [[grow(1)], [heavy(8), light(5)], [heavy(11), light(6), light(3)], [heavy(9), light(6), light(3)], [heavy(12), light(7), light(3)]],
-    frenzy: [[heavy(12), light(7), light(3)]], grows: 2 },
+    turns: [[grow(1)], [heavy(9), light(6)], [heavy(12), light(7), light(4)], [heavy(10), light(7), light(4)], [heavy(13), light(8), light(4)]],
+    frenzy: [[heavy(13), light(8), light(4)]], grows: 2 },
   // Guards you can do without next turn: a thin one that sinks, where a thick one is what any other hunt wants there.
   "a3-first-frozen": { name: "Frozen Squid", health: 84, how: "reach",
     own: { word: "hooks", says: "Whoever guards against it stays tapped in your next turn." },
-    turns: [[grow(1)], [heavy(9), light(3)], [heavy(12), light(5)], [light(7), heavy(9), light(3)], [heavy(13), light(6)]],
-    frenzy: [[light(8), heavy(12), light(3)]], grows: 2 },
+    turns: [[grow(1)], [heavy(10), light(4)], [heavy(13), light(6), light(4)], [light(8), heavy(10), light(5)], [heavy(14), light(7), light(5)]],
+    frenzy: [[light(9), heavy(13), light(5)]], grows: 2 },
   // Eat, to guard yourself: a heap of food is a danger for once.
   "a3-rattails": { name: "Rattails", several: true, health: 115,
     own: { word: "smells", says: "Their strikes are 1 stronger for each food in the fall." },
-    turns: [[grow(1)], [light(6), light(3), stir(2)], [heavy(9), light(4), stir(2)], [light(7), light(4), stir(2)], [heavy(10), light(4), stir(2)]],
+    turns: [[grow(1)], [light(6), light(4), stir(3)], [heavy(10), light(5), stir(2)], [light(8), light(5), stir(2)], [heavy(11), light(5), stir(2)]],
     // Two strikes and not three: each food is on every one of them.
-    frenzy: [[light(7), heavy(10), stir(2)]], grows: 2 },
+    frenzy: [[light(8), heavy(11), stir(2)]], grows: 2 },
   // Guards that bite, each for what it is worth: your strikers stir up mud. Tricks, Vent and Sting find it.
   "a3-lizardfish": { name: "Deep-Sea Lizardfish", health: 70,
     own: { word: "buried", says: "Your strikers cannot find it, but your guards hit it back." },
-    turns: [[grow(1)], [light(9), light(4)], [heavy(14), light(7)], [light(10), light(7), light(5)], [heavy(15), light(9)]],
-    frenzy: [[light(10), light(8), heavy(13)]], grows: 2 },
+    turns: [[grow(1)], [light(11), light(6)], [heavy(16), light(8), light(4)], [light(12), light(8), light(6)], [heavy(17), light(10), light(5)]],
+    frenzy: [[light(12), light(9), heavy(15)]], grows: 2 },
   // The kin first, by guards that bite, tricks and ink: with three of them there a small striker does nothing at all.
   "a3-wavers": { name: "Hairy Crab", health: 86,
     own: { word: "wards", each: 2, kin: kinKey("kin-waver", 3), says: "Each Waver that stands takes 2 off every hit on it." },
-    turns: [[grow(1)], [light(8), light(3)], [heavy(10), light(4)], [light(6), light(3)], [heavy(9), light(4)]],
-    frenzy: [[light(6), heavy(8), light(2)]], grows: 2 },
+    turns: [[grow(1)], [light(9), light(4)], [heavy(11), light(5)], [light(7), light(5)], [heavy(10), light(5), light(3)]],
+    frenzy: [[light(7), heavy(9), light(3)]], grows: 2 },
   // Two turns at a time: one to be rid of the sponge, whoever is sent at it, and the next for all she has.
   "a3-carrier": { name: "Carrier Crab", health: 86,
     own: { word: "carries", kin: kinKey("kin-sponge", 3), says: "It holds its Sponge out before your biggest striker, whoever that is." },
-    turns: [[grow(1)], [heavy(10), light(5)], [light(8), light(6), light(3)], [heavy(13), light(6), light(3)], [light(8), heavy(10), light(4)]],
-    frenzy: [[light(8), heavy(11), light(4)]], grows: 2 },
+    turns: [[grow(1)], [heavy(11), light(7)], [light(10), light(7), light(4)], [heavy(14), light(8), light(4)], [light(10), heavy(11), light(6)]],
+    frenzy: [[light(10), heavy(12), light(6)]], grows: 2 },
   // Let nobody sink: guards thick enough to live, or none, where a thin one is what any other hunt wants there.
   "a3-unfed": { name: "The One That Hasn't Eaten", health: 100,
     own: { word: "feeds", each: 8, says: "Each of yours it sinks gives it 8 health." },
-    turns: [[grow(1)], [heavy(8, "gape"), light(6), light(4)], [heavy(11, "gape"), light(7), light(5)], [heavy(9, "gape"), heavy(8, "gape"), light(6)], [heavy(12, "gape"), light(8), light(5)], [heavy(10, "gape"), heavy(9, "gape"), light(6)]],
-    frenzy: [[heavy(13, "gape"), light(7), light(5)]], grows: 2 },
+    turns: [[grow(1)], [heavy(9, "gape"), light(7), light(5)], [heavy(12, "gape"), light(8), light(6)], [heavy(10, "gape"), heavy(9, "gape"), light(7)], [heavy(13, "gape"), light(9), light(6)], [heavy(11, "gape"), heavy(10, "gape"), light(7)]],
+    frenzy: [[heavy(14, "gape"), light(8), light(6)]], grows: 2 },
   // A race: who grows as fast as it does, and who goes with whom, since a crowd with Shoal reaches as high as one great one.
   "a3-spider": { name: "Long Legs", health: 104, how: "reach",
     own: { word: "tall", at: 3, each: 1, says: "It stands taller each turn, and only strong strikes reach it." },
-    turns: [[grow(1)], [light(7), light(5), light(3)], [heavy(12), light(6), light(4)], [light(8), light(7), light(5), light(3)], [heavy(13), light(8), light(6)], [light(9), light(8), light(6), light(4)]],
-    frenzy: [[heavy(12), light(8), light(6), light(4)]], grows: 2 },
+    turns: [[grow(1)], [light(8), light(6), light(4)], [heavy(13), light(7), light(5)], [light(9), light(8), light(6), light(4)], [heavy(14), light(9), light(7)], [light(10), light(9), light(7), light(5)]],
+    frenzy: [[heavy(13), light(9), light(7), light(5)]], grows: 2 },
   // Strike with those worth an arm, and guard with the rest.
   "a3-brisinga": { name: "Brisinga", health: 116, how: "reach",
     own: { word: "arms", each: 5, most: 9, says: "It strikes once more for each of yours that strikes." },
-    turns: [[grow(1)], [light(10), light(7)], [heavy(16), light(8)], [light(12), light(10)], [heavy(17), light(10)], [light(14), light(11)]],
-    frenzy: [[light(14), light(11)], [heavy(17), light(10)]], grows: 2 },
+    turns: [[grow(1)], [light(11), light(8)], [heavy(17), light(9)], [light(13), light(11)], [heavy(18), light(11)], [light(15), light(12)]],
+    frenzy: [[light(15), light(12)], [heavy(18), light(11)]], grows: 2 },
   // How to stand seven turns, not how to win: few decks can take so much health off it in the time. It frenzies on its last
   // two, short of breath.
   "a3-goosebeak": { name: "Goosebeak", health: 240,
     own: { word: "breath", at: 7, says: "A guard that lives through its first strike costs it a breath." },
-    turns: [[grow(1)], [light(12), light(11)], [heavy(17), light(13)], [light(12), light(11), light(9)], [heavy(18), light(12), light(10)]],
+    turns: [[grow(1)], [light(13), light(12)], [heavy(18), light(14)], [light(13), light(12), light(10)], [heavy(19), light(13), light(11)]],
     // Out of breath it strikes with all it has: a strike more on each, and the last turn is the worst there is.
-    frenzy: [[heavy(15), light(10), light(9), light(7)], [heavy(18), light(11), light(10), light(8)]] },
+    frenzy: [[heavy(16), light(11), light(10), light(8)], [heavy(19), light(12), light(11), light(9)]] },
   // Which body for which arm: the first goes on past a thin one, the second takes her smallest by itself, any will do for
   // the third, and the last eats what it sinks. The two that ink cannot keep up are the two that go Through.
   "a3-phantom": { name: "Phantom Jelly", health: 136, how: "reach",

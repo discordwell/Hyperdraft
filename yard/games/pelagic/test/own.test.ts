@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { enemyId, observe } from "../../../packages/core/src/index.ts";
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
+import type { Turn } from "../content/foes.ts";
+import { EASIER, HUNTER_SPECS } from "../content/foes.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { foeMark, powerOf } from "../mechanics/fall/floor.ts";
 import { ahead } from "../mechanics/fall/ahead.ts";
@@ -17,6 +19,9 @@ import { Water, saidAs } from "./helpers/water.ts";
 const own = (w: Water) => fallView(w.es, w.s).hunter!.own!;
 /** What the hunter's strikes come to with her orders standing so. */
 const comes = (w: Water, orders: readonly Order[] = []): readonly number[] => strikesOn(w.es, w.s, orders).flatMap((x) => (typeof x.ref === "string" ? [x.amount] : []));
+
+/** What a turn of a hunter's strikes for on Regular, before it has grown. */
+const written = (turn: Turn): readonly number[] => turn.flatMap((m) => (m.does === "strike" ? [m.n - EASIER.strike] : []));
 
 const parsed = (text: string): readonly Order[] => ((p) => ("refused" in p ? [] : p.orders))(parsePayload(text));
 
@@ -143,6 +148,7 @@ describe("the Thresher", () => {
 });
 
 describe("the Hooded Seal", () => {
+  const [waking, after] = HUNTER_SPECS["a2-seal"].awake!.map(written) as [readonly number[], readonly number[]];
   // With no kin beside it, so that nothing blocks a strike at it and all that lands is its own.
   const asleep = (): Water => alone(new Water({ hunt: "a2-seal", floor: ["grouper^1", "rockfish"] }));
 
@@ -150,11 +156,11 @@ describe("the Hooded Seal", () => {
     const w = asleep();
     const [striker, guard] = w.s.followers.map((f) => f.id) as [number, number];
     expect([own(w).now, comes(w)]).toEqual(["It is asleep. A hit of 3 or more wakes it, or turn 5.", []]);
-    expect(comes(w, [{ follower: striker, kind: "s" }])).toEqual([12, 6, 3]);
+    expect(comes(w, [{ follower: striker, kind: "s" }])).toEqual(waking);
     // One may be set before a strike that only the other's order brings, whichever is said first, and it stands there.
     expect(fallEndTurn.problem(w.es, `${guard}:g>h`)).toBeNull();
     const heard = saidAs(w, () => w.end([["grouper", "s"], ["rockfish", "g>h"]]));
-    expect([heard.includes("The hunter wakes."), w.hurt, own(w).now, comes(w)]).toEqual([true, 9, "It is awake.", [7, 5, 4]]);
+    expect([heard.includes("The hunter wakes."), w.hurt, own(w).now, comes(w)]).toEqual([true, waking[1]! + waking[2]!, "It is awake.", after]);
   });
 
   // Regression (three players by hand, 2026-12-23): the first list the game offers struck, so it told 32 damage of a hunter that slept.
@@ -175,10 +181,10 @@ describe("the Hooded Seal", () => {
   it("wakes by itself on turn 5, and never strikes on turn 1", () => {
     const w = asleep();
     while (w.es.enc.turn < 5) alone(w.end());
-    expect([w.es.enc.turn, w.hurt, own(w).now, comes(w)]).toEqual([5, 0, "It is awake.", [12, 6, 3]]);
+    expect([w.es.enc.turn, w.hurt, own(w).now, comes(w)]).toEqual([5, 0, "It is awake.", waking]);
     const first = alone(new Water({ hunt: "a2-seal", first: "set", floor: ["grouper^1"] }));
     first.end([["grouper", "s"]]);
-    expect([first.hurt, first.dealt > 0, comes(first)]).toEqual([0, true, [12, 6, 3]]);
+    expect([first.hurt, first.dealt > 0, comes(first)]).toEqual([0, true, waking]);
   });
 
   // Regression (a blind player, 2026-12-22): the Cracked Stone's 1 for each source laid woke it on turn 1, and its plate
@@ -200,7 +206,7 @@ describe("the Oarfish", () => {
     const w = alone(new Water({ hunt: "a2-oarfish", floor: ["sperm-whale", "krill"], stung: 7 }));
     const said = comes(w);
     w.end([["sperm-whale", "s"], ["krill", "s"]]);
-    expect([said, w.dealt]).toEqual([[7, 4], 4 + 2 + 4]);
+    expect([said, w.dealt]).toEqual([written(HUNTER_SPECS["a2-oarfish"].turns[1]!).map((n) => n + 1), 4 + 2 + 4]);
   });
 });
 
@@ -282,17 +288,17 @@ describe("the Cold Squid", () => {
     const each = comes(w).at(-1)!;
     expect([w.kin.length, w.food, own(w).count, comes(w)]).toEqual([all - 1, 3, { n: 1, of: null, what: "eaten" }, [...before, each]]);
     expect(own(w).now).toBe(`Each of those is a light strike of ${each}.`);
+    const next = written(HUNTER_SPECS["a2-first-cold"].turns[2]!).length;
     w.end();
-    expect(comes(w).length).toBe(3);
+    expect(comes(w).length).toBe(next + 1);
   });
   it("one that a guard sinks in the hunt's own turn strikes from the next, and the plan says so", () => {
     const w = new Water({ hunt: "a2-first-cold", floor: ["wreckfish"] });
     const plan = [["wreckfish", "g>kin-squid-2"]] as const;
     const kin = w.foe("kin-squid-2");
     expect(endAhead(w.es, `${w.follower("wreckfish").id}:g>${kin}`)!.own!.count!.n).toBe(1);
-    const n = comes(w).length;
     w.end(plan);
-    expect([own(w).count!.n, comes(w).length]).toEqual([1, n + 1]);
+    expect([own(w).count!.n, comes(w).length]).toEqual([1, written(HUNTER_SPECS["a2-first-cold"].turns[2]!).length + 1]);
   });
 });
 
@@ -671,6 +677,12 @@ describe("the Hagfish Knot", () => {
     expect([w.dealt, view().slimed, view().now.power]).toEqual([power, true, Math.ceil(power / 2)]);
     alone(w).end([["sperm-whale", "e"]]);
     expect([view().slimed, view().now.power > power]).toEqual([false, true]);
+  });
+
+  it("slimes whoever guards against it and lives, and nobody who only waits", () => {
+    const w = alone(new Water({ hunt: "a3-first-slime", floor: ["sperm-whale", "rockfish"] }));
+    w.end([["sperm-whale", "g>h"]]);
+    expect(fallView(w.es, w.s).followers.map((f) => f.slimed)).toEqual([true, false]);
   });
 });
 
