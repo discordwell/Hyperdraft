@@ -28,14 +28,15 @@ import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 
 /**
- * What hangs between two cards says under the pointer what it is, and takes no press: that is the card's it hangs over.
+ * What hangs between two cards says under the pointer what it is, and takes no press: that is the card's it hangs over,
+ * and lifts it. It never clips it, though the card's symbols lie there too: nobody who presses a chain means that.
  * Regression (played, 2026-12-23): a press on the left edge of a card's foot was the chain's, and the card stayed down.
  */
 function under(e: ReactMouseEvent<HTMLElement>): void {
   e.stopPropagation();
   const link = e.currentTarget;
   const card = document.elementsFromPoint(e.clientX, e.clientY).find((el) => !link.contains(el));
-  card?.dispatchEvent(e.type === "click" ? new MouseEvent("click", e.nativeEvent) : new PointerEvent(e.type, e.nativeEvent));
+  (card?.closest("[data-select]") ?? card)?.dispatchEvent(e.type === "click" ? new MouseEvent("click", e.nativeEvent) : new PointerEvent(e.type, e.nativeEvent));
 }
 
 /** A cuff's side, over the gap between two cards. */
