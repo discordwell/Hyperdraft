@@ -500,7 +500,7 @@ export function Crossing(props: StageProps) {
         marks(b, t);
         const aims = b.beat === "own" ? aimsOf(b.move) : null;
         if (b.beat === "own" && aims !== null) goes(b.who, aims, cue, t, dur);
-        const struck = b.beat === "own" ? struckOf(b.move) : null, bled = b.beat === "own" ? /^bleeds:(\d+)$/.exec(b.move) : null;
+        const struck = b.beat === "own" ? struckOf(b.move) : null, bled = b.beat === "own" ? /^(bleeds|burns):(\d+)$/.exec(b.move) : null;
         if (b.beat === "own" && struck !== null) {
           says("held", b.who, struck.held);
           // What gets through a shield is seen after what the shield took.
@@ -513,7 +513,7 @@ export function Crossing(props: StageProps) {
           const weight = director.rigs.get(b.who)?.weight ?? "medium", falls = cue.beats.some((x) => x.beat === "own" && x.who === b.who && x.move === say.fells);
           if (struck.through > 0) sway.goes(b.who, t + after, weight === "boss" ? pressed(struck.heft, hold) : thrown(struck.heft, hold, weight, falls), false);
         }
-        if (b.beat === "own" && bled !== null) says("bleeds", b.who, Number(bled[1]));
+        if (b.beat === "own" && bled !== null) says(bled[1] as "bleeds" | "burns", b.who, Number(bled[2]));
         if (b.beat === "own" && b.move === say.hush) quake.hush(t + dur - HUSH_MS, t + dur);
         if (b.beat === "own" && b.move === say.awaits) rises.awaits(t);
         if (b.beat === "heal" || b.beat === "guard") says(b.beat, b.who, b.amount);

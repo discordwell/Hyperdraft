@@ -35,6 +35,8 @@ export function actorOf(block: Block<GameEvent>, within: readonly Block<GameEven
 }
 
 const whoOf = (u: UnitRef): FigureId => (u.unit === "player" ? HERO : enemyId(u.uid));
+/** Health a foe takes from itself: one that burns down. */
+export const burnsDown = (e: Event<"hp">): boolean => e.unit.unit === "enemy" && e.by?.src === "enemy" && e.by.enemy === e.unit.uid;
 
 function weightAt(who: FigureId, at: At) {
   if (who === HERO) return "medium" as const;
@@ -274,7 +276,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       }
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
-      if (e.cause === "bleeding" && e.delta < 0) return [{ beat: "own", move: say.bleeds(-e.delta), who: whoOf(e.unit), ms: at.level === "off" ? 0 : TOLL_MS }];
+      if (e.cause === "bleeding" && e.delta < 0) return [{ beat: "own", move: burnsDown(e) ? say.burns(-e.delta) : say.bleeds(-e.delta), who: whoOf(e.unit), ms: at.level === "off" ? 0 : TOLL_MS }];
       // The next coast's light heals: that is told on its chart (slice.tsx `gotBy`), and the card just taken goes at the press (filmed 2026-12-23: it stood for 400 ms).
       if ((at.obs?.run.act ?? 0) > (at.before?.run.act ?? Infinity)) return [];
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];

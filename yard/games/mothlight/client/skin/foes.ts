@@ -9,6 +9,7 @@ import { greatBell } from "./foes/bell.ts";
 import { bellows } from "./foes/bellows.ts";
 import { blackPearl } from "./foes/blackpearl.ts";
 import { bollard } from "./foes/bollard.ts";
+import { candle } from "./foes/candle.ts";
 import { catfish } from "./foes/catfish.ts";
 import { choirGull } from "./foes/choirgull.ts";
 import { chorister } from "./foes/chorister.ts";
@@ -62,6 +63,7 @@ const BODIES: Readonly<Record<string, Made>> = {
   cantor: { build: precentor, inside: true }, verger: { build: verger, inside: true }, bell: { build: greatBell, inside: true },
   organ, pipe: { build: pipeEel, inside: true }, organist: { build: organist, inside: true },
   ebb: { build: ebb, inside: true }, flow: { build: flow, inside: true }, abbot: { build: abbot, inside: true },
+  candle: { build: candle, inside: true },
   drop: droplet, angler: { build: angler, inside: true }, gloam: { build: gloam, ragged: true }, urchin,
   weight: { build: deadweight, inside: true }, lamprey: { build: lamprey, inside: true }, dial: { build: dial, inside: true }, mourner: { build: mourner, inside: true }, nautilus: { build: nautilus, inside: true },
   ring: diamondRing, total: totality, last: { build: lastDark, ragged: true },

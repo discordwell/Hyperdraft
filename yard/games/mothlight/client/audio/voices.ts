@@ -356,6 +356,35 @@ export const VOICES = {
       for (const at of [0.58, 0.79]) d.tone({ type: "sine", freq: d.vary(900, 0.1), to: 420, at, dur: 0.06, attack: 0.003, peak: 0.25 });
     }),
   ),
+  // The Great Candle: a flame draws breath, and an old man's low note goes soft under it. What drips from him hisses in the sea.
+  "voice.candle": fx("effects", 1350, -8, 2, (s) =>
+    room(s, 0.9, 1300, -10, (d) => {
+      flame(d, 0, 0.95, 88, 0.75);
+      d.burst({ at: 0, dur: 0.42, type: "bandpass", freq: 420, to: 1250, q: 1, attack: 0.26, peak: 0.5 });
+      sung(d, 0.16, hz("D3"), 0.85, 340, 1, 0.86);
+      sung(d, 0.18, hz("A2"), 0.8, 300, 0.7, 0.84);
+      for (const at of [0.62, 0.8, 1.02]) {
+        d.tone({ type: "sine", freq: d.vary(560, 0.12), to: 250, at, dur: 0.07, attack: 0.003, peak: 0.3 });
+        d.burst({ at: at + 0.05, dur: 0.12, type: "bandpass", freq: 2600, to: 1500, q: 0.9, attack: 0.004, peak: 0.16 });
+      }
+    }),
+  ),
+  // All the fire it has, in one breath out.
+  "fire.flung": fx("effects", 820, -5, 2, (s) => {
+    s.burst({ at: 0, dur: 0.6, type: "bandpass", freq: 260, to: 1500, q: 0.7, attack: 0.26, peak: 1.5 });
+    flame(s, 0.05, 0.7, 104, 1);
+    s.tone({ type: "sine", freq: 74, to: 128, at: 0, dur: 0.5, attack: 0.2, peak: 0.5 });
+    s.grains({ at: 0.2, span: 0.4, count: 18, dur: [0.003, 0.009], freq: [900, 2600], q: 1.6, db: [-16, -6], accel: 1.2 });
+  }),
+  // An hour of it gone: the wax gives way, a pin drops into the dish, and the flame stands up on what is left.
+  "wax.sinks": fx("effects", 900, -7, 3, (s) =>
+    room(s, 0.7, 1500, -13, (d) => {
+      d.tone({ type: "sine", freq: d.vary(170, 0.04), to: 62, at: 0, dur: 0.34, attack: 0.02, peak: 0.9 });
+      d.burst({ at: 0, dur: 0.3, type: "lowpass", freq: 700, to: 220, q: 0.7, attack: 0.03, peak: 0.8 });
+      for (const [k, peak] of [[1, 0.34], [2.76, 0.16], [5.4, 0.07]] as const) d.tone({ type: "sine", freq: 1510 * k, at: 0.26, dur: 0.5 / k, attack: 0.002, peak });
+      flame(d, 0.3, 0.5, 120, 0.7);
+    }),
+  ),
   // The Beadle's staff on the flags, and the beads on it.
   "voice.staff": fx("effects", 720, -6, 2, (s) =>
     room(s, 0.8, 1200, -11, (d) => {
@@ -671,6 +700,7 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_2_ebb: as("voice.brother"),
   moth_2_flow: as("voice.brother", FIFTH),
   moth_2_abbot: as("voice.abbot"),
+  moth_2_candle: as("voice.candle"),
 
   moth_3_drop: as("voice.jelly", 1.7),
   moth_3_crab: as("voice.shell", 0.75),
@@ -698,7 +728,7 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
 };
 
 /** The few moves that have a sound of their own, laid under the voice. */
-export const MOVES: Readonly<Record<string, keyof typeof VOICES>> = { moth_1_wright_2: "slip", moth_1_wright_3: "tacks", moth_2_flow_0: "sung.run", moth_2_abbot_1: "beads" };
+export const MOVES: Readonly<Record<string, keyof typeof VOICES>> = { moth_1_wright_2: "slip", moth_1_wright_3: "tacks", moth_2_flow_0: "sung.run", moth_2_abbot_1: "beads", moth_2_candle_2: "fire.flung" };
 /** The clam's bite: its own voice, and the clap of it is the blow. */
 export const BITE = "moth_1_clam_0";
 /** Whose Block is planks: heard going on, and coming off. */

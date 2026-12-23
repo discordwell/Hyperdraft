@@ -324,6 +324,8 @@ export class Part extends THREE.Group {
 type Said =
   | "guard" | "crust" | "hide" | "shut" | "swells" | "echoes" | "spines" | "heavy" | "flinches" | "counts" | "drinks" | "fears" | "dims" | "twin" | "rights" | "arms" | "splits" | "shoal" | "joins" | "learns" | "locks" | "calls" | "hushed" | "withdraws" | "drawn" | "swallows" | "belly" | "caged"
   | "asleep" | "thief" | "mourns" | "leads" | "new" | "rising" | "down"
+  /** What it burns of itself each move; how many cards it has buried; it draws the tide. */
+  | "burns" | "buries" | "pulls"
   /** The Block it stands behind. */
   | "block"
   /** Energy you hold now; its health and its Flame; how many others stand with it, and how many of its kind stand before it. */

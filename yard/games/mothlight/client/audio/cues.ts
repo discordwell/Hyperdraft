@@ -12,7 +12,7 @@ import { tideCards } from "../../content/cards/tide.ts";
 import { wingCards } from "../../content/cards/wing.ts";
 import { wickOf } from "../../mechanics/wick.ts";
 import type { MothObs, Shape } from "../engine.tsx";
-import { actorOf, rowOf } from "../beats.tsx";
+import { actorOf, burnsDown, rowOf } from "../beats.tsx";
 import { FELT_MS, comersWith, fallBy, felledByBlow } from "../fell.ts";
 import { deedOf } from "../road/deed.ts";
 import { HEAVY, holdOf } from "../skin/heft.ts";
@@ -262,7 +262,7 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
     }
     case "hp":
       if (e.cause === "heal") return e.delta > 0 ? [{ sound: "heal" }] : [];
-      return [...(e.cause === "bleeding" ? [{ sound: "bleed.toll" } as const] : []), ...low(e, at)];
+      return [...(e.cause === "bleeding" ? [{ sound: burnsDown(e) ? "wax.sinks" : "bleed.toll" } as const] : []), ...low(e, at)];
     case "block":
       if (e.delta <= 0) return [];
       if (e.unit.unit === "enemy" && foeOf(e.unit.uid, at) === PLANKED) return [{ sound: "planks.on", rate: semitones(3 - Math.min(8, e.after / 6)) }];

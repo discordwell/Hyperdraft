@@ -96,7 +96,7 @@ const homeward: Gift = (c, ms) => {
   shine(c, [x, y], 2.4 * s, 0.9 * burns, C.warm);
 };
 /** Where a blow leaves the ones who are too wide for it to come from their middle, in heights of theirs from there: a mouth, a lamp. */
-const FROM: Readonly<Record<string, readonly [x: number, y: number]>> = { "enemy/moth_3_whale": [-0.86, 0.12], "enemy/moth_3_heart": [-0.42, 0.06], "enemy/moth_2_gull": [-0.32, 0.28] };
+const FROM: Readonly<Record<string, readonly [x: number, y: number]>> = { "enemy/moth_3_whale": [-0.86, 0.12], "enemy/moth_3_heart": [-0.42, 0.06], "enemy/moth_2_gull": [-0.32, 0.28], "enemy/moth_2_candle": [-0.3, 0.14] };
 /** `n` cards go down a throat, from the water at Pip's feet. */
 const swallowed = (n: number): Gift => (c, ms) => {
   for (let i = 0; i < Math.min(8, n); i++) {
@@ -108,8 +108,17 @@ const swallowed = (n: number): Gift => (c, ms) => {
     if (u > 0.05) for (let k = 0; k < 4; k++) { const [tx, ty] = over(a, b, Math.max(0, v - 0.05 * (k + 1)), 0.75 + 0.12 * i); c.pen.put("star", tx, ty, 0.13, 0.13, k, C.gold, 0.7 * (1 - k / 4), 1, 0, 2.4); }
   }
 };
+/** The Great Candle's last smoke goes up from the wick, long and straight, and leans off as it thins. */
+const SMOKES_MS = 2600, THREAD = tint("#8e93b8");
+const smokes: Gift = (c, ms) => {
+  closes(c, ms);
+  const { x, size } = c.to, y = c.spots.ground + 0.2 * size, u = clamp(ms / 900), thin = clamp((ms - 700) / (SMOKES_MS - 700)), high = 1.5 * size * soft(u) + 0.5 * thin;
+  for (const side of [-1, 1]) c.pen.band(Array.from({ length: 22 }, (_, i) => { const q = i / 21; return [x + side * 0.05 * q + (0.05 + 0.32 * q * q) * Math.sin(q * 6 + side - ms / 320) * (0.4 + thin) + 0.5 * q * q * thin, y + high * Math.max(0.35 * thin, q)] as const; }), (q) => (0.03 + 0.13 * q) * (1 + 1.6 * thin), THREAD, (q) => 0.7 * (1 - thin) * Math.min(1, q * 9) * (1 - 0.75 * q), "smoke", 0, 2.6);
+  scatter(c, "ember", [x, y], ms, { n: 16, far: 0.5 * size, size: 0.06, tint: C.ember, up: 1.2, fall: 0.3, life: 900 });
+  shine(c, [x, y], 1.6, 0.7 * fade(ms / 700), C.ember);
+};
 /** The ones who leave more behind them than their own light, and for how long it is seen. */
-const LEFT: Readonly<Record<string, readonly [Gift, number]>> = { "enemy/moth_1_master": [givenBack, LAMPS_MS], "enemy/moth_1_catfish": [lifts, LIFTS_MS], "enemy/moth_3_heart": [homeward, LAMP_MS] };
+const LEFT: Readonly<Record<string, readonly [Gift, number]>> = { "enemy/moth_1_master": [givenBack, LAMPS_MS], "enemy/moth_1_catfish": [lifts, LIFTS_MS], "enemy/moth_3_heart": [homeward, LAMP_MS], "enemy/moth_2_candle": [smokes, SMOKES_MS] };
 /** The one whose Block is planks. */
 const PLANKED = "enemy/moth_1_wright";
 const arrive: Gift = (c, ms) => splash(c, c.to.x, ms, 0.8 * c.to.size, C.sea);

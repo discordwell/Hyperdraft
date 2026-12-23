@@ -1330,8 +1330,83 @@ export const foeLooks: Readonly<Record<FoeBlow["move"], Look>> = {
     },
     lasts: 900,
   },
+  // Hot wax off its lip: a long string of it, that parts, and a drop on the end.
+  drips: {
+    come(c, u) {
+      const a: P = c.from, m = mark(c), v = into(u) * 0.55 + u * 0.45, lift = 0.75 - 0.3 * (c.k % 2), at = (q: number) => over(a, m, q, lift), tail = max(0, v - mix(0.5, 0.16, u)), p = at(v), turn = heading(at(max(0, v - 0.03)), at(v + 0.01));
+      c.pen.band(trail(14, (q) => at(mix(tail, v, q))), (q) => 0.025 + 0.085 * q ** 3 * Math.sqrt(1 - q ** 8), WAX, (q) => 0.4 + 0.6 * q, "solid", 0.15);
+      c.pen.band(trail(14, (q) => at(mix(tail, v, q))), (q) => 0.02 + 0.05 * q ** 3 * Math.sqrt(1 - q ** 8), C.warm, (q) => 0.7 * q, "light", 0.8);
+      c.pen.put("orb", p[0], p[1], 0.62, 0.42, turn, WAX, 1, 0.25);
+      c.pen.put("dot", p[0], p[1], 0.9, 0.7, turn, C.warm, 0.6);
+      for (let i = 1; i < 5; i++) { const q = at(max(0, v - 0.07 * i - 0.04 * rnd(i, c.k))); c.pen.put("orb", q[0] + 0.12 * (rnd(i, 3) - 0.5), q[1] - 0.1 * rnd(i, 4) - 0.3 * u * rnd(i, 5), 0.13, 0.15, 0, WAX, 0.9, 0.3); }
+      shine(c, p, 1.4, 0.6, C.warm);
+    },
+    land(c, ms) {
+      const m = mark(c), p = ms / 640, set = part(p, 0.15, 0.6);
+      // It spatters, runs a little way down, and is hard.
+      for (let i = 0; i < 7 && p < 1; i++) {
+        const a = -0.4 + rnd(i, 3 + c.k) * TAU, far = (0.12 + 0.42 * rnd(i, 4)) * out(p * 3), x = m[0] + cos(a) * far, y = m[1] + sin(a) * far * 0.8, run = 0.34 * rnd(i, 6) * soft(p * 1.6), t: Tint = [mix(C.warm[0], WAX[0], set), mix(C.warm[1], WAX[1], set), mix(C.warm[2], WAX[2], set)];
+        c.pen.band([[x, y], [x, y - run * 0.5], [x, y - run]], (q) => 0.03 + 0.03 * q, t, () => 1 - into(p), "solid", 0.2);
+        c.pen.put("orb", x, y - run, 0.2 + 0.12 * rnd(i, 7), 0.2 + 0.12 * rnd(i, 7), 0, t, 1 - into(p), 0.25);
+      }
+      scatter(c, "drop", m, ms, { n: 14, far: 0.95, size: 0.1, tint: C.warm, up: 1.8, fall: 5, life: 560, add: 0.4 });
+      struck(c, ms, 0.7 + 0.4 * c.power, C.warm);
+    },
+  },
+  // The flame goes down to nothing, and what comes off the wick finds the lantern.
+  gutter: {
+    come(c, u) {
+      const lamp: P = [c.spots.lamp.x, c.spots.lamp.y], v = into(u) * 0.35 + u * 0.65;
+      c.sky.dark = max(c.sky.dark, 0.5 * soft(u * 1.5));
+      for (const side of [-1, 1]) {
+        const line = trail(18, (q): P => { const p = over(c.from, lamp, v * q, 0.5); return [p[0], p[1] + side * (0.05 + 0.24 * sin(q * Math.PI)) * sin(q * 8 - u * 9 + side)]; });
+        c.pen.band(line, (q) => 0.07 + 0.24 * sin(min(1, q * 1.1) * Math.PI), SOOT, (q) => min(1, q * 5), "smoke", 0);
+      }
+      for (let i = 0; i < 8; i++) { const q = v - i * 0.09; if (q > 0) { const p = over(c.from, lamp, q, 0.5); smoke(c, p[0], p[1] + 0.12 * sin(i * 2 + u * 6), 0.7 + 0.8 * q, 0.95 * (1 - i / 11), i, i % 3 ? SOOT : C.smoke); } }
+      const tip = over(c.from, lamp, v, 0.5);
+      c.pen.put("star", tip[0], tip[1], 0.34, 0.34, u * 5, C.ember, 0.95);
+    },
+    land(c, ms) {
+      const p = ms / 780, lamp: P = [c.spots.lamp.x, c.spots.lamp.y], m = at(c.to);
+      c.sky.dark = max(c.sky.dark, 0.5 * (1 - soft(p)));
+      // Round it once, and up.
+      for (let i = 0; i < 9 && p < 1; i++) { const a = i * 0.7 + p * 5, r = (0.3 + 0.55 * (i % 3) / 2) * (0.7 + 0.5 * p); smoke(c, mix(lamp[0], m[0], (i % 3) / 2) + cos(a) * r, mix(lamp[1], m[1], (i % 3) / 2) + sin(a) * r * 0.7 + 0.5 * p * p, 0.9 + 0.7 * p, (1 - p) ** 0.7, i, i % 3 ? SOOT : C.smoke); }
+      for (let i = 0; i < 2; i++) c.pen.put("slash", m[0], m[1], 1.5 + 0.4 * p, 1.1, 0.5 + i * 2.7 + p * 2, SOOT, 0.9 * fade(p), 0.3, 0.3 + 0.7 * out(p * 2));
+      scatter(c, "ember", lamp, ms, { n: 12, far: 0.7, size: 0.055, tint: C.ember, up: 0.9, fall: 0.8, life: 700 });
+      struck(c, ms, 0.8 + 0.4 * c.power, C.ember);
+    },
+    lasts: 820,
+  },
+  // All it has, over the water in one tongue.
+  flare: {
+    come(c, u) {
+      const a = c.from, m = mark(c), v = into(part(u, 0.18, 1)), at = (q: number): P => { const p = over(a, m, q, 0.55); return [p[0], p[1] + 0.07 * sin(q * 15 - c.spots.time * 26) * q]; };
+      gather(c, a, part(u, 0, 0.45), 18, 1.5, C.warm);
+      c.pen.put("burst", a[0], a[1], 2 * sin(clamp(u * 1.6) * Math.PI), 2 * sin(clamp(u * 1.6) * Math.PI), u * 2, C.warm, 0.7);
+      if (v > 0.02) {
+        const line = trail(20, (q) => at(q * v)), wide = (0.24 + 0.3 * c.power);
+        c.pen.band(line, (q) => wide * 1.7 * (0.3 + q) * (1 - 0.5 * q ** 6), C.ember, (q) => 0.6 * min(1, q * 4), "light", 1);
+        c.pen.band(line, (q) => wide * (0.35 + 0.75 * q) * (1 - 0.7 * q ** 6), C.fire, (q) => 0.95 * min(1, q * 5), "light", 0.8);
+        c.pen.band(line, (q) => wide * 0.36 * (0.3 + q), C.white, (q) => q, "light", 1);
+        for (let i = 0; i < 7; i++) { const q = v * (0.25 + 0.75 * (i / 6)), p = at(q); c.pen.put("flame", p[0], p[1] + 0.16 + 0.2 * rnd(i, 3), 0.42 * (0.5 + q), 0.7 * (0.5 + q), 0.7 + 0.5 * (rnd(i, 4) - 0.5), i % 2 ? C.fire : C.ember, 0.9, 0.4, c.spots.time * 2 + i); }
+        shine(c, at(v), 2.6, 1.2, C.fire);
+        ripple(c, at(v)[0], 240, 0.7);
+      }
+    },
+    land(c, ms) {
+      const p = ms / 760, m = mark(c), { x, size } = c.to, k = 1 - soft(p);
+      if (p < 1) { flames(c, x, c.spots.ground - 0.05, size * (0.62 + 0.3 * out(p)), size * (0.75 + 0.5 * c.power) * k ** 0.7, k, 3); flames(c, x - 0.3 * size, c.spots.ground - 0.05, size * 0.3, size * 0.5 * k, 0.8 * k, 8); }
+      burst(c, m, ms, 1.4 + 0.8 * c.power, C.fire);
+      scatter(c, "ember", m, ms, { n: 30, far: 1.6, size: 0.07, tint: C.fire, up: 1.8, fall: 0.9, life: 880 });
+      for (let i = 0; i < 4; i++) smoke(c, x + (i - 1.5) * 0.3, c.to.y + 0.4 * size + 0.9 * p, 0.6 + 0.9 * p, 0.45 * sin(clamp(p) * Math.PI), i);
+      shine(c, m, 3.4, 1.7 * fade(ms / 520), C.fire);
+      struck(c, ms, 0.9 + 0.5 * c.power, C.warm);
+      ripple(c, x, ms, 1);
+    },
+    lasts: 900,
+  },
 };
-const SWELL = tint("#24598c"), SILT = tint("#1f3f4b"), SILT_LIT = tint("#7fa9b4"), BONE = tint("#efe6d2"), HAIR = tint("#dcebf2");
+const SWELL = tint("#24598c"), SILT = tint("#1f3f4b"), SILT_LIT = tint("#7fa9b4"), BONE = tint("#efe6d2"), HAIR = tint("#dcebf2"), WAX = tint("#f3d9a0"), SOOT = tint("#77739a");
 /** A place on Grey Whiskers, out from its middle by so much of its size. */
 const upon = (c: Cut, dx: number, dy: number): P => { const size = c.spots.list.find((s) => s.foe && s.x === c.from[0])?.size ?? 2.1; return [c.from[0] + dx * size, c.from[1] + dy * size]; };
 /** Grey Whiskers' long whisker, `v` of the way to Pip, from over and from under by turns; its end curls till it is there. */

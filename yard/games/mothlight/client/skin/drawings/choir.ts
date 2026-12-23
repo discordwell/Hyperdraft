@@ -177,6 +177,23 @@ const abbot: Drawing = (strike, hurt) => {
     + repeat(8, i => oval(82 + i * 6, 188 + 14 * Math.sin((i / 7) * Math.PI), 4, i === 4 ? gold : "#eef2ff", 4, 2)) + star(105, 216, 10, gold) + limb(strike ? "M96 176Q58 180 30 160" : "M96 176Q58 182 16 158", skin, 13);
 };
 
+/** A pillar of wax with an old man's face in it, its hours marked with pins; bowed over its flame to strike. */
+const candle: Drawing = (strike, hurt) => {
+  const wax = "#f0d59a", worn = "#c9a66f", low = "#8f86a6", cord = "#a8324a";
+  const drop = (x: number, y: number, long: number, wide = 8) => path(`M${x - wide * 0.7} ${y}C${x - wide * 0.3} ${y + long * 0.4} ${x - wide * 0.8} ${y + long * 0.8} ${x - wide * 0.7} ${y + long}a${wide * 0.7} ${wide * 0.8} 0 0 0 ${wide * 1.4} 0C${x + wide * 0.8} ${y + long * 0.8} ${x + wide * 0.3} ${y + long * 0.4} ${x + wide * 0.7} ${y}`, wax, 2.6);
+  const burning = strike ? path("M126 34Q104 34 84 20Q58 6 22 10Q46 20 58 34Q42 30 30 34Q62 58 98 52Q118 48 126 34Z", "#ff9a3c", 3) + path("M120 36Q92 38 64 24Q78 42 100 44Q114 44 120 36Z", "#fff0bd", 0)
+    : hurt ? path("M130 36Q150 34 164 16Q168 34 152 44Q138 50 130 36Z", "#ff9a3c", 3) : path("M128 40Q106 32 116 12Q124 2 122 -10Q146 8 144 26Q142 38 128 40Z", "#ff9a3c", 3) + path("M128 38Q116 32 124 18Q136 24 134 34Z", "#fff0bd", 0);
+  const top = path("M84 54Q86 42 128 42Q170 42 172 54L176 106Q174 128 128 130Q82 128 80 106Z", wax, 4) + oval(128, 53, 40, "#ffe9ae", 9, 3) + line("M128 52L132 40", ink, 5) + burning
+    + drop(86, 58, 62, 8) + drop(95, 60, 26, 6) + drop(170, 60, 44, 8) + drop(158, 60, 74, 6) + line("M96 70Q104 62 116 70M134 70Q146 62 154 70", worn, 5)
+    + eyes(122, 82, 19, 11, "#ffd98a", hurt, strike ? 24 : -10) + (strike || hurt ? "" : path("M88 76Q104 66 118 76L118 82Q104 74 88 82ZM126 76Q142 66 156 76L156 82Q142 74 126 82Z", wax, 2.4)) + path("M118 82Q114 98 112 102Q122 108 130 100Q126 94 126 82Z", worn, 2)
+    + (strike ? path("M100 112Q120 102 142 112Q140 134 121 134Q104 134 100 112Z", ink, 3) + path("M106 116Q122 110 136 116Q132 130 121 130Q110 130 106 116Z", "#ff8436", 0) + line("M112 110V132M121 108V134M130 110V132", wax, 4) : hurt ? line("M106 120Q121 110 138 120", ink, 6) : line("M106 116Q121 121 138 115", ink, 5))
+    + path("M121 104Q98 104 90 128Q104 118 121 114Q138 118 152 128Q146 104 121 104Z", wax, 3) + repeat(5, i => path(`M${98 + i * 10} ${124 + (i % 2) * 3}Q${102 + i * 10} ${150 + [6, 18, 26, 12, 4][i]!} ${103 + i * 10} ${152 + [6, 20, 30, 14, 4][i]!}Q${108 + i * 10} ${146 + (i % 2) * 6} ${108 + i * 10} ${126 - (i % 2) * 2}Z`, i % 2 ? worn : wax, 2.6));
+  return path("M92 246Q128 254 166 246L156 234H100Z", brass, 4) + path("M88 112L90 226H168L170 112Z", low, 4) + path("M92 112L94 222H138L140 112Z", worn, 0) + repeat(4, i => line(`M90 ${148 + i * 20}Q128 ${157 + i * 20} 168 ${148 + i * 20}`, cord, 5))
+    + repeat(4, i => line(`M88 ${148 + i * 20}H${i % 2 ? 72 : 64}`, gold, 4) + oval(i % 2 ? 72 : 63, 148 + i * 20, i % 2 ? 5 : 7, gold, i % 2 ? 5 : 7, 2.4)) + pair(path("M148 184q10 -14 16 -4q2 10 -14 12ZM150 194q12 0 9 9q-7 5 -11 -7Z", "#cfd8f3", 2), 148) + line("M148 182v20", ink, 3)
+    + path("M52 218Q84 206 128 208Q178 206 206 218Q196 240 128 242Q62 240 52 218Z", brass, 4) + path("M66 214Q90 200 128 204Q172 200 192 214L190 228Q184 238 178 224Q164 218 158 232Q150 244 144 226Q126 218 112 230Q104 242 98 226Q84 220 80 232Q72 238 68 224Z", wax, 3)
+    + turned(strike ? -16 : hurt ? 9 : 0, 128, 170, top);
+};
+
 export const choir: Readonly<Record<string, Drawing>> = {
-  "2_gull": choirGull, wax: acolyte, leech, beadle, stone: gargoyle, effigy, chorister, window, pane, cantor: precentor, bell: greatBell, organ, pipe: pipeEel, organist, verger, ebb, flow, abbot,
+  "2_gull": choirGull, wax: acolyte, leech, beadle, stone: gargoyle, effigy, chorister, window, pane, cantor: precentor, bell: greatBell, organ, pipe: pipeEel, organist, verger, ebb, flow, abbot, candle,
 };
