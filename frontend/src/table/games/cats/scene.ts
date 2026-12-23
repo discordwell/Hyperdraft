@@ -99,6 +99,12 @@ export function downScene(thing: HTMLElement, { x, y, who, where, place, card }:
   }
 }
 
+/** The blanket is off, and there it sits. */
+export function unveilScene(act: Element | null, { x, who, card }: { x: number; who: Who; card: CatCard | undefined }, at: Layout): void {
+  say('whisk', { pan: panOf(x, at), theirs: who === 'foe' });
+  lands(act, heavyOf(card) * 0.6);
+}
+
 const APART = 95; // ms from one cat out of the basket to the next
 let free = 0; // when the next may come
 /** Out of the basket, in a bow, onto the blanket; one after another. */

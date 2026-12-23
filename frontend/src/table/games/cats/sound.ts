@@ -192,6 +192,11 @@ export default {
       for (let i = 0, at = 0; i < 9; i++, at += s.between(0.05, 0.075)) paw(s, at, 1 - i * 0.09, 0.9);
       fur(s, 0.42, 0.26, 900, 2400, 0.5);
     }, 2),
+    whisk: voice(300, -11, (s) => {
+      fur(s, 0, 0.21, 420, 2300);
+      fur(s, 0.1, 0.12, 1900, 800, 0.4);
+      chirrup(s, 0.12, 0.13, 390, 560, 0.3);
+    }, 2),
     // a fight on the sill
     crouch: voice(330, -16, (s) => {
       chirrup(s, 0, 0.26, 180, 235, 0.9);
@@ -230,10 +235,10 @@ export default {
     }, 2),
     theirpoints: voice(300, -16, (s) => bell(s, 0, note('B6'), 0.8, 0.26), 2),
     lost: voice(340, -14, (s) => notes(s, [['E4', 0], ['C4', 0.1]], 0.2), 1),
-    sick: voice(820, -6, (s) => {
+    sick: voice(820, -9, (s) => {
       for (const [at, dur, f] of [[0, 0.17, 210], [0.25, 0.18, 225], [0.5, 0.24, 260]] as const) meow(s, at, dur, [[0, f], [0.5, f * 1.25], [1, f * 0.9]], { open: 0.55, rough: 1 });
     }, 2),
-    splat: voice(240, -8, (s) => {
+    splat: voice(240, -10, (s) => {
       splash(s, 0, 0.2, 1300, 420, 1, 5);
       s.tone({ type: 'triangle', freq: 240, to: 120, at: 0, dur: 0.12, attack: 0.002, peak: 0.6 });
       struck(s, { at: 0.02, f: 830, ring: 0.18, peak: 0.16, dull: 1.3 });

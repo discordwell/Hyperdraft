@@ -13,8 +13,8 @@ export const pxFor = (size: number) => STEPS.find((p) => p >= size * dense() * 0
 
 type Picture = CanvasImageSource & { width: number; height: number };
 
-/** A picture takes no touch: what it lies on does. `stirs`: it may move when its turn comes (idle.ts). `late`: how far the afternoon has gone, from 0 to 1. Its light is painted onto the picture: laid over the page it would be mixed anew with every move of a tail. */
-export function Sheet({ of, late, stirs, className, style }: { of: Picture | undefined; late?: number; stirs?: boolean; className?: string; style?: CSSProperties }) {
+/** A picture takes no touch: what it lies on does. `stirs`: it may move when its turn comes (idle.ts). `late`: how far the afternoon has gone, from 0 to 1. `awaited`: the page is not turned to it before it is painted (the frame reads `data-arriving`). The light is painted onto the picture: laid over the page it would be mixed anew with every move of a tail. */
+export function Sheet({ of, late, stirs, awaited, className, style }: { of: Picture | undefined; late?: number; stirs?: boolean; awaited?: boolean; className?: string; style?: CSSProperties }) {
   const own = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const c = own.current;
@@ -32,7 +32,7 @@ export function Sheet({ of, late, stirs, className, style }: { of: Picture | und
     g.fillStyle = light;
     g.fillRect(0, 0, c.width, c.height);
   }, [of, late]);
-  return <canvas ref={own} className={className} data-may-stir={stirs && of ? '' : undefined} style={{ pointerEvents: 'none', ...style }} aria-hidden />;
+  return <canvas ref={own} className={className} data-may-stir={stirs && of ? '' : undefined} data-arriving={awaited && !of ? '' : undefined} style={{ pointerEvents: 'none', ...style }} aria-hidden />;
 }
 
 /** The painter was not ready when it was first wanted: then it comes in, and does not jump there. */
@@ -51,7 +51,7 @@ export function Drawing({ name, u, n, className = '', style }: { name: Sign; u: 
 
 export function Painted({ job, rank, late, stirs, className = '', style }: { job: Job; rank?: number; late?: number; stirs?: boolean; className?: string; style?: CSSProperties }) {
   const of = useBaked(job, rank)?.out.body, came = useCame(!!of);
-  return <Sheet of={of} late={late} stirs={stirs} className={came ? `${className} cats-came` : className} style={style} />;
+  return <Sheet of={of} late={late} stirs={stirs} awaited={rank === FIRST} className={came ? `${className} cats-came` : className} style={style} />;
 }
 
 export interface CatProps {
@@ -82,7 +82,7 @@ export const Cat = memo(function Cat({ k, pose, mood = 'up', u, flip = false, li
   const body = <Sheet key="body" of={baked?.body} className="cats-body" style={{ ...at(f.box, z), transformOrigin: `${-x * z}px ${-y * z}px` }} />;
   return (
     <span
-      className={`cats-at cats-cat ${className}`} data-may-stir={live && baked ? '' : undefined} data-still={f.tail.still ? '' : undefined} data-flip={flip ? '' : undefined}
+      className={`cats-at cats-cat ${className}`} data-may-stir={live && baked ? '' : undefined} data-still={f.tail.still ? '' : undefined} data-flip={flip ? '' : undefined} data-arriving={first && !baked ? '' : undefined}
       style={style}
     >
       {!baked && <PlainCat k={k} f={f} z={z} />}

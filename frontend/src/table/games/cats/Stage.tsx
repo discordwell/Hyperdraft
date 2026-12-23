@@ -9,7 +9,7 @@ import type { Shown } from '../../kit/compare';
 import { still } from '../../kit/motion';
 import { moves } from './act';
 import type { Bout } from './fight';
-import { downScene, outOfBasket } from './scene';
+import { downScene, outOfBasket, unveilScene } from './scene';
 import { Cat, Drawing, bodyOf, tagAt } from './Drawn';
 import { edgeAt, seats, type Layout, type Seat } from './layout';
 import type { Mood } from './paint/cat';
@@ -186,8 +186,8 @@ function useLeap(spot: Spot, at: Layout, waits: boolean, stands: boolean): { air
   return { air, leaps: !waits && was.current?.home !== home, ownWay };
 }
 
-/** `waits`: at the deal it is still in the basket. `stands`: the room stood before this cat came. `struck`: the fight is decided. */
-export function Stander({ spot, at, bout, struck, order, waits, stands }: { spot: Spot; at: Layout; bout: Bout | null; struck: boolean; order: number; waits: boolean; stands: boolean }) {
+/** `waits`: at the deal it is still in the basket. `stands`: the room stood before this cat came. `struck`: the fight is decided. `veiled`: it is the one that lay under the blanket, and nobody knew who it was. */
+export function Stander({ spot, at, bout, struck, order, waits, stands, veiled }: { spot: Spot; at: Layout; bout: Bout | null; struck: boolean; order: number; waits: boolean; stands: boolean; veiled: boolean }) {
   const { card, box, where, id, ghost } = spot, { air, leaps, ownWay } = useLeap(spot, at, waits, stands), s = at.s, key = card?.key;
   const play = usePlay<CatsBoard>(), held = play.hold?.source === id && !ghost, up = where === 'hand' && !ghost && (held || (play.raised === id && !play.hold));
   const [px, py] = [spot.x - box.x, spot.y - box.y], u = spot.u * s;
@@ -199,6 +199,15 @@ export function Stander({ spot, at, bout, struck, order, waits, stands }: { spot
     return () => run?.cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bout, fights]);
+  const [whisked, whisk] = useState(false), under = useRef(!!spot.covered || veiled);
+  useLayoutEffect(() => { // who it was is seen now: the blanket is pulled off
+    const was = under.current;
+    under.current = !!spot.covered;
+    if (!was || spot.covered || where !== 'sill' || play.table.lookingBack) return;
+    unveilScene(act.current, spot, at);
+    whisk(!still());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spot.covered]);
   const [tx, ty] = key ? tagAt(key, spot.pose, u) : [0, 0], r = at.tag * (where === 'sill' ? 1.12 : 1);
   return (
     <Thing
@@ -213,6 +222,7 @@ export function Stander({ spot, at, bout, struck, order, waits, stands }: { spot
             : <Cat k={key} pose={spot.pose} mood={spot.mood} u={u} flip={spot.flip} live={!ghost} first={first} />)}
         {spot.covered && spot.who === 'you' && !air && <Drawing name="drape" u={u} />}
         {!key && <span className="cats-nobody">?</span>}
+        {whisked && <span className="cats-whisk" data-who={spot.who} onAnimationEnd={() => whisk(false)}><Drawing name={spot.who === 'you' ? 'drape' : 'blanket'} u={u} /></span>}
         {!air && spot.tag != null && <Tag r={r} won={spot.won} style={{ left: tx, top: ty }}>{spot.tag}</Tag>}
         {!air && card?.breed && where !== 'hand' && <Patch of={card.breed} size={where === 'sill' ? r * 1.5 : Math.max(13, 23 * u)} idle={spot.idle} plain={where === 'house' || where === 'gone'} style={{ position: 'absolute', left: tx, top: ty, translate: where === 'sill' ? '35% 20%' : '-50% -50%' }} />}
         {where === 'sill' && !air && spot.won && bout && struck && <Margin side={away > 0 ? 'right' : 'left'} />}
