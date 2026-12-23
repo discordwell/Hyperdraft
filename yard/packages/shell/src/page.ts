@@ -110,7 +110,7 @@ export const ATTR = {
    * What the page says an action will do (`Says`), on the element that shows it: a cost mark, a forecast's words, a
    * tooltip's claim of what stays or leaves. `ATTR.says` is the verb (`SAYS`), `ATTR.saysOf` what it is said of,
    * `ATTR.saysN` its number and `ATTR.saysOn` the action keys it is said of (`saysOnValue`). The generated sweep
-   * (harness/checks/page/sweep.tsx) takes each of those actions with the engine's own step and holds the claim to what it did.
+   * (node/sweep.tsx) takes each of those actions with the engine's own step and holds the claim to what it did.
    */
   says: "data-says",
   saysOf: "data-says-of",
@@ -242,7 +242,7 @@ export const encounterTag = (id: string): string => `case:${id}`;
 
 /**
  * The tag of a frame of the run's introduction (game.ts `Intro`): the shell draws the introduction over the page, as a
- * new run opens it. The intro question (harness/readers/intro.ts) is asked of these frames.
+ * new run opens it.
  */
 export const INTRO_TAG = "intro";
 
@@ -500,7 +500,7 @@ export type SoundOutcome =
 /** A sound a cue asked for: by the table's id, which rule named it, its bus, and what became of it. */
 export type SoundLog = {
   readonly sound: string;
-  readonly from: "event" | "beat" | "page";
+  readonly from: "event" | "beat" | "page" | "touch";
   readonly outcome: SoundOutcome;
   readonly bus: "effects" | "ui" | null;
   readonly replay: number;

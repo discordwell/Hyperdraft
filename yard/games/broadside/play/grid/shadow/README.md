@@ -32,6 +32,7 @@
 
 - `ships`: `[{ id, kind, card, name, cell, face, hull, of, fuel, move, sent, on, bay, next, does, work, hit, ends, cells, foes, bays }]`
   - `card` the id of its card, `kind` the same without the upgrade; `hull` of `of`; `fuel` the turns it has left (`null`: it needs none; at 1 it must come aboard this turn).
+  - `canTwice`: one order, `twice:<id>`, and it works twice this turn, and that does something as things stand. `twice`: it has that order; `work` then holds both blows, `does` their sum. `rests`: it worked twice the turn before and does nothing now.
   - `sent`: it has been sent this turn and cannot be sent again. `on`: the foe it stays with, or null. `bay`: the bay it lies in, coming aboard, or null.
   - `next`: where it lies after End turn. `does`: what it will do, in a few words with its number, or `''`. `work`: the same as `{ to, n }`.
   - `hit`: what will be shot at it this turn. `ends`: how it is gone after End turn, or null: `lost`, `fuel`, `home`, `spent`.

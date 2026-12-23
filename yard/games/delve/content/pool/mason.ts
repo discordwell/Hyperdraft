@@ -14,9 +14,9 @@ const s = (m: number, plus = 0) => ({ m, plus });
 const d = (n: number) => ({ m: 0, plus: 0, d: n });
 
 export const MASON_KINDS = {
-  // The mason's road's scaler: it counts the other walls standing, from the second, and grows by nothing. 2026-12-22: the
-  // hand lifts the walls, a card laid next to one at a time, so a course of walls with nothing laid hits for nothing and
-  // the price of the walls' blows is the blocks kept free between them.
+  // The mason's road's scaler: it counts the other walls standing, from the second, and grows by nothing. 2026-12-22: a
+  // course of walls with nothing laid hits for nothing, and the price of the walls' blows is the blocks kept free between
+  // them. 2026-12-23: a card mends the wall to its right or has the one to its left hit, and only between two walls both.
   fold: {
     name: "Raise the Fold", width: 1, type: "skill", rarity: "rare",
     course: { kind: "spike", arch: "mason", ops: [{ op: "foldMend", who: "front", count: "wall", from: 2 }], wall: { health: s(2), mend: s(1) }, spike: { grows: 0, ring: "ring" } },
@@ -39,7 +39,7 @@ export const MASON_KINDS = {
     name: "Gate Hurdle", width: 1, type: "skill", rarity: "uncommon",
     course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } },
   },
-  // The big wall: Wren gains Guard equal to each health it gains, so under the Fold it hits and guards for what a card gives it
+  // The big wall: Wren gains Guard equal to each health it gains, so a card laid to its left under the Fold guards as it mends
   // (S16 `guards`; LN141 asks it measured as carefully as a scaler).
   rampart: {
     name: "Rampart", width: 1, type: "skill", rarity: "rare",
@@ -64,7 +64,7 @@ export const MASON_KINDS = {
   // and a Raise a Course or Staggered Stones before it, and it climbs.
   behindwall: { name: "Rob the Walls", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "robWalls", who: "front", size: s(1) }] } },
   // Each wall after the first gains the health of the one before it, left to right (2026-12-22; it fired the walls to its
-  // right again): the order the walls stand in is the sum, and Raise the Fold hits for all of it.
+  // right again): the order the walls stand in is the sum.
   staggered: { name: "Staggered Stones", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "stagger", size: s(1) }] } },
   // Blinded 1 on every foe for each wall standing (S2, family `status`).
   penin: { name: "Pen Them In", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "statusPer", who: "every", status: "blinded", count: "wall", per: s(0, 1) }, { op: "status", who: "every", status: "blinded", stacks: [0, 0, 1, 2, 3] }] } },

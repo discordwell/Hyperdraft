@@ -38,7 +38,7 @@ import { keepsakeId } from "../mechanics/course/keepsakes.ts";
 import type { Heavier } from "../mechanics/noise/index.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import { FROM_HAND } from "../mechanics/types.ts";
-import { cutFace, cutFaceBlock, figureAspect, look } from "./art.tsx";
+import { cutFace, cutFaceBlock, figureAspect, holeAt, look } from "./art.tsx";
 import { INK } from "./skin.tsx";
 import { TopBar } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
@@ -48,12 +48,13 @@ import type { LeftChip } from "./left.tsx";
 import { LIT_RISE, LeftChips, LitRing, handChips, leftShown, litDelay, orderIn, saidLeft, signChips } from "./left.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
 import { wholeSentence } from "./turn.tsx";
-import { ShakesBack } from "./refused.tsx";
+import { MORE_COMES, MORE_CSS } from "./found.tsx";
+import { ShakesBack, useMoves } from "./refused.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
-import { aheadWords, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
+import { aheadWords, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, bothSides, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -587,6 +588,17 @@ function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonl
 }
 
 /**
+ * The hole behind Wren (2026-12-23, as asked: "pointing at it says in one line what will come, when and how much"), at the
+ * left of the stage from a fight's first turn, up to where she stands. On a phone it is tapped, over her column's own words.
+ */
+function HoleTip(props: { readonly stage: Rect; readonly hero: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }; readonly says: string }) {
+  const { stage, hero, says } = props, hole = holeAt(stage, { x: hero.feet.x - stage.x, y: hero.feet.y - stage.y, height: hero.height });
+  const x = stage.x + Math.max(0, hole.x), y = stage.y + hole.y, w = figureBox(hero, figureAspect("hero")).x - x, h = Math.min(hole.h, stage.h - hole.y);
+  const tip = useTip({ title: "The hole behind you", line: says }, { focusable: false });
+  return <span {...tip} data-hole="" role="img" aria-label={`The hole behind you. ${says}`} style={{ ...at({ x, y, w, h }), zIndex: 1 }} />;
+}
+
+/**
  * A foe's figure's hover: who it is, its health, what it will do, the move named once (table.tsx `intentLine`), and its
  * moves in order where the game shows them, the next one named while it can be read (`movesLine`; ask T3-moves-order).
  * Its plate says the same (table.tsx `foeSaid`, the plate's `tip`; LN158).
@@ -958,9 +970,10 @@ export function costSays(o: DelveObs, uid: number): Says | null {
  * A hand card, drawn with its peek (peek.tsx `Peekable`; G2): a right-click or a long press shows it raised, above it,
  * clear of the hand's other cards; the card stays the control it was, and nothing on the course moves (L143).
  */
-function HandCard(props: { readonly faced: Faced; readonly ahead?: string | undefined; readonly chips: readonly LeftChip[]; /** Its place among the cards the row as laid fires from the hand, from 0; null for one that stays. */ readonly order: number | null; readonly firing: boolean; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly full: { readonly w: number; readonly h: number }; readonly z: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly onDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined; readonly onPick: () => void }) {
+function HandCard(props: { /** Whether it is a card more than the last fight dealt, just come. */ readonly more: boolean; readonly faced: Faced; readonly ahead?: string | undefined; readonly chips: readonly LeftChip[]; /** Its place among the cards the row as laid fires from the hand, from 0; null for one that stays. */ readonly order: number | null; readonly firing: boolean; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly full: { readonly w: number; readonly h: number }; readonly z: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly onDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined; readonly onPick: () => void }) {
   const tip = useSaid(props.faced.said);
   const [over, setOver] = useState(false);
+  const moves = useMoves();
   return (
     <div
       {...tip}
@@ -987,7 +1000,8 @@ function HandCard(props: { readonly faced: Faced; readonly ahead?: string | unde
       }}
       data-hand-fires={props.firing ? "" : undefined}
       data-tip-clear=""
-      style={handCardBox(props.r, props.z, props.aimed || props.firing, over, props.full, props.order)}
+      {...(props.more ? { "data-hand-more": "" } : {})}
+      style={{ ...handCardBox(props.r, props.z, props.aimed || props.firing, over, props.full, props.order), ...(props.more && moves ? { animation: MORE_COMES } : {}) }}
     >
       {props.order !== null && <LitRing order={props.order} radius={9} />}
       {props.chips.length > 0 && (
@@ -1334,10 +1348,10 @@ export function Fight(props: Props) {
     const foe = course?.foes.find((x) => x.uid === uid);
     return `${foe?.says ?? ""} ${foe?.has ?? ""}`.trim();
   };
-  /** A foe with its move as the row makes it, where it counts the row (2026-12-22, `Outcome.foes` counted). */
+  /** A foe with its move as the row makes it, where it counts the row (2026-12-22, `Outcome.foes` counted), and what of its blow comes from behind her. */
   const readNow = (e: (typeof foes)[number]): (typeof foes)[number] => {
     const counted = o.turn?.after.foes.find((x) => x.uid === (e.uid as unknown as number))?.counted;
-    return counted === undefined ? e : { ...e, intent: counted, ...(e.moves === undefined ? {} : { moves: movesWith(e.moves, counted.name) }) };
+    return { ...e, intent: bothSides(counted ?? e.intent, course), ...(counted === undefined || e.moves === undefined ? {} : { moves: movesWith(e.moves, counted.name) }) };
   };
   /** A foe's plate as the page shows it now, and its Guard. */
   const plateNow = (e: (typeof foes)[number]) => {
@@ -1349,7 +1363,7 @@ export function Fight(props: Props) {
     const seen = lamp ? (o.turn?.after.foes.find((x) => x.uid === uid)?.seen ?? null) : null;
     const shown = foePlate(readNow(e), now, e.enemy === VILLAIN, guard, asksOf(uid));
     // Turned to stone by a card the Work has fired: its move is lost from then on (looker-first-timer F2).
-    return { guard, plate: stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(seen, false, e.justIn) } };
+    return { guard, plate: stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(bothSides(seen, course), false, e.justIn) } };
   };
   const plates = foes.map(plateNow);
   // How each foe's marks stand over its head, so none lies over its neighbour's nor over the rim's.
@@ -1375,6 +1389,7 @@ export function Fight(props: Props) {
       ) : (
         <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={heroSaid(hp, o.inner.run.maxHp)} />
       )}
+      {course?.behind !== undefined && <HoleTip stage={l.stage} hero={hero} says={course.behind.says} />}
       {/* Wren's plate, her Guard, and her health as her next turn starts with the row as laid (ADDENDUM-13 item 1). */}
       {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
       <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null)} name="Wren" rect={hero.plate} clear style={PLATE_INKS} {...(phone !== null ? { u: PHONE.u } : {})} />
@@ -1438,10 +1453,11 @@ export function Fight(props: Props) {
           the figures' band at 1280 and 1920 (T7 r7 fixer, 2026-12-10, looker-screen 1). It is the place's last stratum,
           flat, the ink under the hand (packet section 4; T7 r9 integrator, 2026-12-11). */}
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: `var(--game-${place}-under)` }} />
+      {(m.more?.length ?? 0) > 0 && <style>{MORE_CSS}</style>}
       {phone !== null ? (
         <>
           <PhonePiles r={phone.phone.piles} draw={dealt ? v.unseen.length : null} discard={dealt ? v.discard.length : null} exhausted={dealt ? v.exhausted.length : null} openDraw={() => send({ kind: "drawer", open: "draw" })} openDiscard={() => send({ kind: "drawer", open: "discard" })} />
-          <PhoneHand l={phone} hand={hand.map((h) => ({ uid: h.uid, tier: h.card.tier, width: widths[h.uid] ?? 1, faced: h.faced, chips: h.chips, order: orderIn(left, h.uid), firing: throwing === h.uid }))} aim={m.aim} can={(uid) => laysAnywhere(turn, uid)} says={(uid) => costSays(o, uid)} onDown={turn !== null ? (uid) => (e, ghost) => lifted(uid, ZONE.hand, e, ghost) : undefined} onPick={(uid) => {
+          <PhoneHand l={phone} hand={hand.map((h) => ({ uid: h.uid, tier: h.card.tier, width: widths[h.uid] ?? 1, faced: h.faced, chips: h.chips, order: orderIn(left, h.uid), firing: throwing === h.uid, more: m.more?.includes(h.uid) === true }))} aim={m.aim} can={(uid) => laysAnywhere(turn, uid)} says={(uid) => costSays(o, uid)} onDown={turn !== null ? (uid) => (e, ghost) => lifted(uid, ZONE.hand, e, ghost) : undefined} onPick={(uid) => {
               // A card no block takes now (or no turn to lay it in) is read in its sheet all the same: a phone has no hover.
               const p = turn === null ? null : pressCard(turn, m.aim, uid);
               if (p !== null && "msg" in p) send({ kind: "local", msg: p.msg });
@@ -1461,7 +1477,7 @@ export function Fight(props: Props) {
         <Pile glyph="exhausted" n={dealt ? v.exhausted.length : null} title="Out of the fight" line="Cards that stand on the course, and cards used up, until the fight ends." zone={ZONE.exhausted} r={l.piles.exhausted} />
         <div data-zone={ZONE.hand} style={{ ...at(l.hand) }}>
           {hand.map((h, i) => (
-            <HandCard key={h.uid} faced={h.faced} ahead={i === 0 ? inDeck : undefined} chips={h.chips} order={orderIn(left, h.uid)} firing={throwing === h.uid} card={h.card} o={o.inner} r={slots[i]!} full={handFull(l, slots[i]!, names)} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
+            <HandCard key={h.uid} more={m.more?.includes(h.uid) === true} faced={h.faced} ahead={i === 0 ? inDeck : undefined} chips={h.chips} order={orderIn(left, h.uid)} firing={throwing === h.uid} card={h.card} o={o.inner} r={slots[i]!} full={handFull(l, slots[i]!, names)} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
           ))}
         </div>
         </>

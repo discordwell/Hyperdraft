@@ -1,6 +1,7 @@
 // The sight: where the train's hits land. The foe the player set it on (`s.aim`) while that foe stands, else the weakest
 // (least health, then board order), among the foes the train can reach: while any foe stands in the way (`inWay`), only
-// those. A card from the hand lands on its own target and a hit on every foe on them all; this is for a car's single hits.
+// those. Left to itself it never goes to a herd while another foe stands: nobody needs that felled, and it costs health. A
+// card from the hand lands on its own target and a hit on every foe on them all; this is for a car's single hits.
 //
 // The player moves the sight with the act `aim:<foe uid>`, free, at any time in the turn. The menu names the other foes
 // only until it has moved once this turn, so a player that takes whatever is listed does not move it for ever; the act
@@ -18,7 +19,8 @@ function reached(foes: readonly FoeView[]): readonly FoeView[] {
 export function aimOf(ctx: TrainCtx, past: readonly number[] = []): number | null {
   const foes = reached(ctx.port.foes().filter((f) => !past.includes(f.uid)));
   if (foes.some((f) => f.uid === ctx.s.aim)) return ctx.s.aim;
-  return foes.reduce<FoeView | null>((best, f) => (best === null || f.hp < best.hp ? f : best), null)?.uid ?? null;
+  const wanted = foes.filter((f) => f.role !== "herd");
+  return (wanted.length > 0 ? wanted : foes).reduce<FoeView | null>((best, f) => (best === null || f.hp < best.hp ? f : best), null)?.uid ?? null;
 }
 
 export const aimPayload = (foe: number): string => `aim:${foe}`;

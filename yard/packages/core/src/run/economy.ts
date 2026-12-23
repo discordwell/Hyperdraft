@@ -6,11 +6,12 @@
 // the check of the economy's ranges and the shop's own cards.
 
 import type { EconomyField, StaticMod } from "../ops.ts";
-import type { CaseTier, Content, Gold, GoldRange, Grudges, PayWay } from "../content.ts";
+import type { ActNo, CaseTier, Content, Economy, Gold, GoldRange, Grudges, PayWay } from "../content.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { relicDef } from "../engine/lookup.ts";
 import { idiv, timesWhole } from "../math.ts";
+import { mechEconomy } from "../mechanic.ts";
 
 type EconomyMod = Extract<StaticMod, { readonly mod: "economy" }>;
 
@@ -23,9 +24,9 @@ export function economyMods(game: Game, run: RunState, field: EconomyField): Eco
   return out;
 }
 
-/** A number with the owned relics' changes: deltas added, the last `set` replacing the result, never below 0. */
+/** A number with the owned relics' changes and the defining module's (`Mechanic.economy`): deltas added, the last `set` replacing the result, never below 0. */
 export function adjusted(game: Game, run: RunState, field: EconomyField, base: number): number {
-  let value = base;
+  let value = base + mechEconomy(game, run, field);
   let set: number | null = null;
   for (const m of economyMods(game, run, field)) {
     value += m.delta ?? 0;
@@ -33,6 +34,10 @@ export function adjusted(game: Game, run: RunState, field: EconomyField, base: n
   }
   return Math.max(0, set ?? value);
 }
+
+/** What a won fight of an act heals before the relics' changes, on each setting: the act's own number, else the economy's. */
+export const fightHeal = (content: Pick<Content, "acts" | "economy">, act: ActNo): Economy["healAfterCase"] =>
+  content.acts.find((a) => a.act === act)?.healAfterCase ?? content.economy.healAfterCase;
 
 /**
  * The run number a field names: card reward size (every card reward, the
@@ -50,16 +55,19 @@ export function economyValue(game: Game, run: RunState, field: Exclude<EconomyFi
     case "offDutyPerAct":
       return adjusted(game, run, field, eco.offDutyPerAct);
     case "healAfterCase":
-      return adjusted(game, run, field, eco.healAfterCase[run.difficulty]);
+      return adjusted(game, run, field, fightHeal(game.content, run.act)[run.difficulty]);
     // Rules only a relic makes, above 0 while it is held: a card reward is taken whole; a card made better takes every
     // copy of it along; a card passed takes one out of the deck; a Rest cannot be slept through; a fight pays no gold; the
-    // map's next row is open whole.
+    // map's next row is open whole; more on the Fence's shelf, and so much off its prices; a Rest goes on to the Study.
     case "wholeOffer":
     case "fixCopies":
     case "passRemoves":
     case "noRest":
     case "noFightGold":
     case "anyStop":
+    case "fenceRelics":
+    case "fenceLess":
+    case "restAndStudy":
       return adjusted(game, run, field, 0);
     // So many times what a fight pays in money.
     case "goldTimes":
@@ -182,6 +190,8 @@ export function economyFaults(content: Content): readonly string[] {
     fenceOnly.add(def.id);
     if (def.rarity !== "common" && def.rarity !== "uncommon" && def.rarity !== "rare") out.push(`card ${def.id} is sold only at the shop and is ${def.rarity}: such a card is common, uncommon or rare`);
   }
+  const spent = new Set(Object.values(content.cards).flatMap((def) => (def.type === "junk" ? [] : (def.spends ?? []))));
+  for (const def of Object.values(content.cards)) if (def.type !== "junk" && def.onlyMakes !== undefined && !spent.has(def.onlyMakes)) out.push(`card ${def.id} only makes ${def.onlyMakes}, which no card spends`);
   const offered = (at: string, list: readonly string[] | undefined) => {
     for (const c of list ?? []) if (fenceOnly.has(c)) out.push(`${at} offers ${c}, which only the shop sells`);
   };

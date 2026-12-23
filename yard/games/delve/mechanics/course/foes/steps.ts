@@ -20,6 +20,12 @@ export function stepsTo(c: CourseState): number | null {
 /** Whether one of them stands on any of `width` blocks from `at`: nothing there does anything, a dig neither. */
 export const trodden = (c: CourseState, at: number, width = 1): boolean => at >= 0 && men(c).some((me) => at <= me.at! && me.at! < at + width);
 
+/** The block nearest to `at` with none of them on it, of two as near the one further left; `at` itself with one on every block. */
+export function clearOf(c: CourseState, at: number): number {
+  const free = Array.from({ length: c.len }, (_, b) => b).filter((b) => !trodden(c, b));
+  return free.reduce((best, b) => (best === null || Math.abs(b - at) < Math.abs(best - at) ? b : best), null as number | null) ?? at;
+}
+
 /** The course has closed up over the block `gone`: a man right of it goes with his block, and one who stood on it steps onto another. */
 export function stepAside(c: CourseState, gone: number): void {
   const off = men(c).filter((me) => me.at === gone);

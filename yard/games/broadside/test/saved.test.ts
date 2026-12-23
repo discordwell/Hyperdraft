@@ -136,14 +136,14 @@ describe("a match against a captain", () => {
     const r = engine.step(began, his(began) as ActionKey);
     expect(r.ok && engine.undoable(r.action, r.log)).toBe(false);
   });
-  it("is recorded as neither won nor lost when he gets away", () => {
+  it("is recorded as away, neither won nor lost, when he gets away", () => {
     let s: Run = { ...began, hull: began.of, fight: { ...began.fight, turn: 40, lights: began.of } as Run["fight"] };
     for (const key of [his(s), "end"]) {
       const r = engine.step(s, key as ActionKey);
       if (!r.ok) throw new Error(r.reason);
       if (r.state.log.length > s.log.length) {
         expect(r.state.log.at(-1)!.away).toBe(1);
-        expect(engine.marks!(r.log, s, r.state)).toEqual([]);
+        expect(engine.marks!(r.log, s, r.state)).toMatchObject([{ t: "fought", result: "away" }]);
         return;
       }
       s = r.state;
@@ -173,9 +173,12 @@ describe("a run an earlier build saved", () => {
     const bows = (s: Run) => { const v = fight.see(s.fight!) as unknown as Bow; return [v.me.armor.bow.armor, v.him.armor.bow.armor]; };
     const before = (s: Run): Run => { const { worn: _, him, ...f } = copy(s.fight) as unknown as Record<string, unknown>; const { worn: __, ...h } = him as Record<string, unknown>; return { ...copy(s), fight: { ...f, him: h } as unknown as Run["fight"] }; };
     let fewest = 9;
-    for (let seed = 1; seed < 40 && fewest > 2; seed++) {
+    for (let seed = 1; seed < 40 && fewest > 3; seed++) {
       let is = played((s) => s.end !== null || (s.place === "fight" && (s.fight as Partial<Match>).captain !== undefined), seed).state;
       if (is.end !== null) continue;
+      // A torpedo of hers lies right before his bow, so that a plate goes in the first turn whatever else the rules of today let happen.
+      const at = is.fight as unknown as { him: { x: number; y: number; face: number }; torps: unknown[] }, [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][at.him.face] as [number, number];
+      is = { ...is, fight: { ...copy(is.fight), torps: [...copy(at.torps), { id: 9999, kind: "torpedo", x: at.him.x + dx * 5, y: at.him.y + dy * 5, face: (at.him.face + 2) % 4, mine: 1, card: "torpedo", n: 4, run: 3, turns: 0, hull: 1 }] } as unknown as Run["fight"] };
       const o = openEnvelope<Shape>(left(before(is)), now);
       expect(o.kind).toBe("ok");
       if (o.kind !== "ok") return;

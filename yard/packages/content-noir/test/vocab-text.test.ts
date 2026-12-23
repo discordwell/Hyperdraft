@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { Amount, CardDef, CardFace, Condition, Count, Effect, Game, HabitCardDef, Op, Passives, RelicDef, StaticMod, Trigger } from "@yard/core";
 import { cardId, cardText, observe, relicId, relicText, upgradeText } from "@yard/core";
 import * as contentNoir from "../src/index.ts";
-import { literals, sourceStrings } from "../../../harness/checks/story/scan.ts";
+import { literals, sourceStrings } from "../../lint/src/source-strings.ts";
 import { caseOf, gameWith, play, POST, start, sym } from "./verify/helpers.ts";
 
 const { noir } = contentNoir;
@@ -288,7 +288,7 @@ describe("text in combat (rule 47)", () => {
 
 // Regression (the owner, BRIEF 5.14 and 5.17, 2026-12-08: the old hook "just doesn't fit", and it was "baked into
 // everything"): no string a player reads names it, in any case or spelling. The strings are found as the story checks
-// find them (harness/checks/story): every string in the content package's exports, and the literals and JSX text of the
+// find them (packages/lint/src/story): every string in the content package's exports, and the literals and JSX text of the
 // client's, the wiki's and the text game's sources, tests left out.
 describe("the old hook, in no string a player reads", () => {
   const OLD_HOOK = /four[\s_.-]*dollars?|\b4\s*dollars?|four[\s_.-]*bills?|\$\s*4\b|another[\s_.-]*dollars?/i;

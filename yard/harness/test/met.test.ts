@@ -86,7 +86,7 @@ it("tells a line nobody asks for from one no run met, one it cannot judge, one m
   const w = await writtenIn(m);
   // A scene that is looked for by its key alone is nobody's once no code has that key.
   expect(w.unused.map((l) => l.text)).toEqual(["Nobody asks for this one.", "Mind the step as you go in.", "The ferry has gone without us."]);
-  expect(adviceOf(m.id, w)).toBe(`3 of ${w.lines.length} written lines are used by no code: pnpm yard met --game made`);
+  expect(adviceOf(m.id, w)).toBe(`3 of ${w.lines.length} written lines are used by no code. Nobody missed them: delete them (pnpm yard met --game made)`);
   // However many there are, each is named.
   expect(unusedSaid(m.title, w).join("\n")).toMatch(/SAID\.never[^]*SAID\.copy/);
 

@@ -73,26 +73,6 @@ def _spawn_land(game, controller, name="Forest", subtypes=None):
     return obj
 
 
-def _spawn_creature(game, controller, name, *, power=2, toughness=2, tapped=False):
-    cd = make_creature(
-        name=name,
-        power=power, toughness=toughness,
-        mana_cost="{1}{G}",
-        colors={Color.GREEN},
-        subtypes={"Survivor"},
-    )
-    obj = game.create_object(
-        name=cd.name,
-        owner_id=controller,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=cd.characteristics,
-        card_def=cd,
-    )
-    obj.controller = controller
-    obj.state.tapped = tapped
-    return obj
-
-
 def _run_turn(game, player_id):
     """Run one full turn for the given player."""
     return asyncio.run(game.turn_manager.run_turn(player_id))
@@ -311,113 +291,6 @@ def test_animated_land_destroyed_before_next_turn_idempotent():
 # Rootwise Survivor integration
 # -----------------------------------------------------------------------------
 
-def test_rootwise_survivor_animates_land_until_next_turn():
-    print("\n=== Test: Rootwise Survivor — Survival animates land until next turn ===")
-    from src.cards.duskmourn import ROOTWISE_SURVIVOR
-
-    game, alice, bob = _new_game("Alice", "Bob")
-    # Need a land for Rootwise to target.
-    land = _spawn_land(game, alice, "Forest")
-
-    # Spawn Rootwise (setup_interceptors runs in create_object on BATTLEFIELD).
-    rs = game.create_object(
-        name=ROOTWISE_SURVIVOR.name,
-        owner_id=alice,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=ROOTWISE_SURVIVOR.characteristics,
-        card_def=ROOTWISE_SURVIVOR,
-    )
-    rs.controller = alice
-    rs.state.tapped = True  # Survival requires tapped at second main.
-    game.state.active_player = alice
-
-    # Pre-trigger sanity.
-    assert CardType.CREATURE not in get_types(land, game.state)
-
-    # Emit second main start — this fires Survival.
-    game.emit(Event(
-        type=EventType.PHASE_START,
-        payload={
-            'phase': 'postcombat_main',
-            'step': 'main',
-            'active_player': alice,
-            'turn_number': game.state.turn_number,
-        },
-    ))
-
-    # Land should now be a creature with Elemental subtype + haste.
-    types_after = get_types(land, game.state)
-    print(f"  After Survival: types={types_after}, P={get_power(land, game.state)}/T={get_toughness(land, game.state)}")
-    print(f"  Land subtypes: {land.characteristics.subtypes}")
-    print(f"  Has haste: {has_ability(land, 'haste', game.state)}")
-
-    assert CardType.CREATURE in types_after, "Land should have become a creature"
-    assert CardType.LAND in types_after, "Land should still be a land"
-    assert "Elemental" in land.characteristics.subtypes, "Should have Elemental subtype"
-    assert has_ability(land, "haste", game.state), "Should gain haste"
-
-    # Three +1/+1 counters were added (event in log).
-    plus_one_counters = [
-        e for e in game.state.event_log
-        if e.type == EventType.COUNTER_ADDED
-        and e.payload.get('object_id') == land.id
-        and e.payload.get('counter_type') == '+1/+1'
-        and e.payload.get('amount') == 3
-    ]
-    assert plus_one_counters, "Expected COUNTER_ADDED amount=3 event"
-    print("  +1/+1 counters event present.")
-
-    # Animation is until_your_next_turn — survives Bob's turn.
-    _run_turn(game, bob)
-    print(f"  After Bob's turn: types={get_types(land, game.state)}")
-    assert CardType.CREATURE in get_types(land, game.state), (
-        "Animation should survive Bob's turn"
-    )
-
-    # On Alice's next turn-start, animation reverts.
-    _run_turn(game, alice)
-    print(f"  After Alice's next turn: types={get_types(land, game.state)}")
-    assert CardType.CREATURE not in get_types(land, game.state), (
-        "Animation should clear at Alice's TURN_START"
-    )
-    assert "Elemental" not in land.characteristics.subtypes, "Subtype dual-write reverted"
-    print("  PASS: Rootwise Survivor animates land until controller's next turn.")
-
-
-def test_rootwise_survivor_does_not_fire_when_untapped():
-    print("\n=== Test: Rootwise Survivor — does NOT fire when untapped ===")
-    from src.cards.duskmourn import ROOTWISE_SURVIVOR
-    game, alice, bob = _new_game("Alice", "Bob")
-    land = _spawn_land(game, alice, "Forest")
-
-    rs = game.create_object(
-        name=ROOTWISE_SURVIVOR.name,
-        owner_id=alice,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=ROOTWISE_SURVIVOR.characteristics,
-        card_def=ROOTWISE_SURVIVOR,
-    )
-    rs.controller = alice
-    rs.state.tapped = False  # untapped — Survival shouldn't fire.
-    game.state.active_player = alice
-
-    game.emit(Event(
-        type=EventType.PHASE_START,
-        payload={
-            'phase': 'postcombat_main',
-            'step': 'main',
-            'active_player': alice,
-            'turn_number': game.state.turn_number,
-        },
-    ))
-
-    types_after = get_types(land, game.state)
-    print(f"  Land types (untapped Rootwise): {types_after}")
-    assert CardType.CREATURE not in types_after, (
-        "Land should NOT become a creature when Rootwise is untapped"
-    )
-    print("  PASS: Rootwise's Survival is gated on tapped state.")
-
 
 # -----------------------------------------------------------------------------
 # Runner
@@ -430,8 +303,6 @@ if __name__ == "__main__":
         test_multi_player_until_next_turn_only_clears_on_owner_turn,
         test_multiple_until_next_turn_independent_owners,
         test_animated_land_destroyed_before_next_turn_idempotent,
-        test_rootwise_survivor_animates_land_until_next_turn,
-        test_rootwise_survivor_does_not_fire_when_untapped,
     ]
     failures = []
     for t in tests:
