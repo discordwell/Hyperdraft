@@ -1216,6 +1216,11 @@ export type PlateModel = {
    */
   readonly after?: { readonly hp: number | null; readonly glyph?: string; readonly mark?: string };
   /**
+   * Block as something the player looks at would make it (Only Skating's card under the pointer), as the game draws it in
+   * the shield, the Block there is on it as `VALUE`'s own number. Absent: the Block there is, and no shield for none.
+   */
+  readonly blockThen?: ReactNode;
+  /**
    * Health it will lose by itself before it next moves (delve's Cracks), out of the `hp` it will have then: the health bar
    * draws that part striped. Absent: none.
    */

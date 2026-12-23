@@ -404,7 +404,7 @@ function PhoneRest(props: Props) {
   const side = offerStands(o) ? offerW(props) : 0;
   return (
     <>
-      <RestPlace things={things} pump={false} room={props.box.size} top={PHONE.bar} column={{ x: 0, w: w - side }}>
+      <RestPlace things={things} pump={false} room={props.box.size} top={PHONE.bar} health={{ hp: o.run.hp, max: o.run.maxHp }} column={{ x: 0, w: w - side }}>
         <TurnedUp o={o} w={w} h={h - PHONE.bar} side="left" foot={0} />
         <div style={{ position: "absolute", left: PHONE.edge, top: 4 }}>{note}</div>
       </RestPlace>
@@ -453,7 +453,7 @@ function PhoneReward(props: Props) {
     );
   return (
     <Page {...props} region="reward" {...(footed ? { foot: ways } : {})} behind={<PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
-      {won && <FightWon coin={m.won!} boss={m.beaten ?? null} phone />}
+      {won && <FightWon coin={m.won!} boss={m.beaten ?? null} later={m.later ?? null} phone />}
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} phone />}
       {choice?.choice === "card" && <Offered zone={ZONE.reward} size={fewCards({ w: r.w, h: r.h - top }, choice.options.length)} take={choice.own === true ? "Tap to keep it. The others go." : "Tap to take it into your deck."} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
       {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.round(r.h * 0.34)} phone />}
@@ -547,10 +547,12 @@ function PhoneEnding(props: Props) {
   const playing = props.model.scene < overPictures(props.model).length;
   return (
     <div data-region="ending" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: PHONE.gap * 2, padding: PHONE.edge }}>
-      <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-        <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} w={w} h={h} fit="cover" />
-        <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
-      </div>
+      {won && (
+        <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+          <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} w={w} h={h} fit="cover" />
+          <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
+        </div>
+      )}
       {!playing && <EndingPage model={props.model} send={props.send} box={props.box} said={said} named={named} where={won ? null : lossWhere(o)} plate={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} />}
     </div>
   );
