@@ -658,6 +658,10 @@ class CombatManager:
         if blocker.zone != ZoneType.BATTLEFIELD or not is_creature(blocker, self.state):
             return f"{blocker.name} is not a creature on the battlefield"
 
+        # A creature that left the battlefield is out of combat (CR 506.4).
+        if attacker.zone != ZoneType.BATTLEFIELD:
+            return f"{attacker.name} is not attacking any more"
+
         if blocker.controller != defender_id:
             return f"{blocker.name} is not yours"
 

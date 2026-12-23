@@ -18,6 +18,7 @@ import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { FIELD_NAME } from "../mechanics/cage/field-words.ts";
+import { keptNames } from "../mechanics/cage/ops/giveaway.ts";
 import { statusNames } from "../mechanics/cage/rules.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
 import { acts, actsNamed, bagFree, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardNerve, hardPays, listedAnd, makersOf, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
@@ -185,8 +186,8 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   loudAsTop: NONE,
   creep: CREEP,
   creepLoose: CREEP,
-  creepOthers: CREEP,
   doubleCreep: { makes: [T.creeped], reads: [T.creeped] },
+  doubleCreepLoose: { makes: [T.creeped], reads: [T.creeped] },
   haunt: { later: [T.creeped] },
   hauntTwo: { later: [T.creeped] },
   // The stack lands as Fright now, and then the thing has none.
@@ -751,7 +752,7 @@ export const terms: GameTerms = {
       name: "calm",
       kind: "term",
       forms: ["calm", "calms", "calmed", "calming"],
-      short: "Calming takes panic off what is in the cage. Duck takes half, and any other calm takes it all.",
+      short: "Calming takes panic off what is in the cage. Duck leaves half of it, rounded down, and any other calm leaves none.",
       page: [
         "Calming the cage takes panic off everything in it. There, There calms one thing: the one that pushes hardest.",
         "Duck leaves each thing half its panic, rounded down.",
@@ -924,8 +925,9 @@ export const terms: GameTerms = {
       name: "Used up",
       kind: "keyword",
       forms: ["used up", "use up"],
-      short: "Once played, it is out until the fight ends.",
-      page: ["A card that is used up is out for the rest of the fight.", "A dare card is used up when played."],
+      // 2026-12-23: what stays of a hand used up left Empty the Warehouse's face for this tip.
+      short: `Once played, it is out until the fight ends. Using up your hand leaves ${keptNames()} in it.`,
+      page: ["A card that is used up is out for the rest of the fight.", "A dare card is used up when played.", `A card that uses up your hand leaves ${keptNames()} in it.`],
       rules: ["dare.bet"],
     }),
     row({
@@ -934,7 +936,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["dares?"],
       // W1 r1, looker-rules F16: the door that clears the room moves a lost dare's forfeit to the next fight (rule dare.cleared).
-      short: `A bet on your next door. Won, it pays ${dare.paysPerHead} prize money for each thing it bets on, or ${dare.tightPays} for a bet on bars to spare. Lost, its forfeit of health lands at the start of the next turn, or of your next fight when the door that lost it cleared the room.`,
+      short: `A bet on your next door, and its card is used up. Won, it pays ${dare.paysPerHead} prize money for each thing it bets on, or ${dare.tightPays} for a bet on bars to spare. Lost, its forfeit of health lands at the start of the next turn, or of your next fight when the door that lost it cleared the room.`,
       page: [
         "A dare card bets on the next door you shut: that it holds a number of things or more, or that the bars hold it with only a few to spare.",
         "The next door that shuts after you take it judges it, held or not.",

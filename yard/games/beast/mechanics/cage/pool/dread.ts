@@ -10,11 +10,13 @@ import type { Kind } from "../kind.ts";
 import { block, c, face } from "../kind.ts";
 
 export const DREAD_KINDS = {
-  // Makers: once on one thing, spread on the room, and the rest of the room behind an aimed scare.
+  // Makers: once on one thing, and spread on the room.
   under_bed: { name: "Under the Bed", group: "dread", route: "dread", role: "maker", aimed: true, rarity: "common", base: face(0, c("creep", 4), c("scare", 2)), upgraded: face(0, c("creep", 4), c("scareByCreep", 100)) },
   // 2026-12-22 (the cards round, 2a): a quiet turn pays.
   cold_spot: { name: "Cold Spot", group: "dread", route: "dread", role: "maker", aimed: false, rarity: "common", base: face(0, c("creepByQuiet", 2)), upgraded: face(0, c("creepByQuiet", 1)) },
-  look_behind: { name: "Look Behind You", group: "dread", route: "dread", role: "maker", aimed: true, rarity: "common", base: face(1, c("scare", 7), c("creepOthers", 2)), upgraded: face(1, c("scare", 7), c("creepOthers", 4)) },
+  // The room's multiplier, behind a small scare. 2026-12-23: it frightened 7 and gave the others Creeped Out 2 [4]; it doubles, so
+  // that a Creeped Out deck of ordinary luck stands at the Gate as the other kinds do.
+  look_behind: { name: "Look Behind You", group: "dread", route: "dread", role: "multiplier", aimed: true, rarity: "common", base: face(1, c("scare", 5), c("doubleCreepLoose")), upgraded: face(1, c("scare", 9), c("doubleCreepLoose")) },
   // A maker every turn: each landing first adds its number on every loose thing.
   overnight: { name: "Overnight Challenge", group: "dread", route: "dread", role: "maker", aimed: false, usedUp: true, power: true, rarity: "uncommon", base: face(2, c("haunt", 1)), upgraded: face(2, c("hauntTwo", 1)) },
   // The multiplier on one thing: its stack doubles.

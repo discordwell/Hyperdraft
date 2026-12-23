@@ -4,16 +4,18 @@
 // Every pose comes through the game's art table: its picture in that pose (`ArtTable.figure`), else its stand-in, the
 // drawing made in code that stands in for it (`ArtTable.standIn`), the same for every pose, leaning as the pose would
 // (rig.ts). A drawing has its alpha measured once at load: the feet go on the middle of the bottom rows, and one scale
-// per figure, from its idle, makes it the height the scene gives it. Nothing is mirrored.
+// per figure, from its idle, makes it the height the scene gives it. A picture is drawn as it is, or left for right
+// where the scene has the figure face the other way than its picture does (`ArtTable.drawnFacing`).
 
 import type { Texture } from "pixi.js";
 import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite, Texture as PixiTexture } from "pixi.js";
+import { again } from "../art/again.ts";
 import { hasCome, quiet } from "../art/coming.ts";
-import type { ArtTable, StageTable } from "../game.ts";
+import type { ArtTable, StageFigure, StageTable } from "../game.ts";
 import type { Rig } from "./director.ts";
 import { POOL_REST } from "./director.ts";
 import type { Measured } from "./drawing.ts";
-import { STAND_IN_BOX, measure, raster, svgUrl } from "./drawing.ts";
+import { STAND_IN_BOX, measure, raster, svgUrl, turnsAbout } from "./drawing.ts";
 import type { Fills, Spot } from "./effects.ts";
 import { pixiColor, towardMatrix } from "./effects.ts";
 import type { StageTokens } from "./light.ts";
@@ -30,9 +32,9 @@ export type PoseArt = Measured & {
 
 const caches = new WeakMap<ArtTable, Map<string, Promise<PoseArt | null>>>();
 
-/** A pose's drawing for a figure, through the art table: its picture, else its stand-in. Loaded once a table. */
-export function loadPose(art: ArtTable, key: string, pose: string): Promise<PoseArt | null> {
-  return loadDrawing(art, key, pose, art.figure(key, pose));
+/** A pose's drawing for a figure, through the art table: its picture, else its stand-in. Loaded once a table; null where it did not come, and then loaded anew by the next to ask. */
+export function loadPose(art: ArtTable, key: string, pose: string, faces?: StageFigure["faces"]): Promise<PoseArt | null> {
+  return loadDrawing(art, key, pose, art.figure(key, pose), faces);
 }
 
 /** A figure's stand-in, which is drawn until its picture is here. */
@@ -40,27 +42,31 @@ export function loadStandIn(art: ArtTable, key: string): Promise<PoseArt | null>
   return loadDrawing(art, key, "", null);
 }
 
-function loadDrawing(art: ArtTable, key: string, pose: string, url: string | null): Promise<PoseArt | null> {
+function loadDrawing(art: ArtTable, key: string, pose: string, url: string | null, faces?: StageFigure["faces"]): Promise<PoseArt | null> {
   let cache = caches.get(art);
   if (cache === undefined) {
     cache = new Map();
     caches.set(art, cache);
   }
-  const id = url === null ? `${key}|stand-in` : `${key}|${pose}`;
+  const mirrored = url !== null && turnsAbout(art, key, faces);
+  const id = url === null ? `${key}|stand-in` : `${key}|${pose}${mirrored ? "|mirrored" : ""}`;
   let p = cache.get(id);
   if (p === undefined) {
     const src = url ?? svgUrl(art.standIn(key)(STAND_IN_BOX));
-    p = raster(src)
+    p = raster(src, undefined, mirrored)
       .then((c): PoseArt => ({ ...measure(c), texture: PixiTexture.from(c), status: url === null ? "standin" : "picture" }))
-      .catch(() => null);
+      .catch(() => {
+        caches.get(art)?.delete(id);
+        return null;
+      });
     cache.set(id, p);
   }
   return p;
 }
 
-/** Loads every pose of the figures named, through the same table the stage draws from (`ShellParts.load`). */
+/** Loads every pose of the figures named, through the same table the stage draws from (`ShellParts.load`); one that may stand facing either way, both ways. */
 export function loadFigures(game: { readonly art: ArtTable; readonly stage: Pick<StageTable, "poses"> }, figures: readonly string[]): void {
-  for (const key of figures) for (const pose of game.stage.poses(key)) void loadPose(game.art, key, pose);
+  for (const key of figures) for (const pose of game.stage.poses(key)) for (const faces of game.art.drawnFacing?.(key) == null ? (["left"] as const) : (["left", "right"] as const)) void loadPose(game.art, key, pose, faces);
 }
 
 /** The outline's width round a figure, in the stage's pixels: thin. */
@@ -154,6 +160,8 @@ export class ActorView {
   /** The size the rings were last drawn at. */
   private ringsAt = "";
   private loading = "";
+  /** The pictures of it that did not come and are asked for again, each with the way to give it up. */
+  private readonly asks: (() => void)[] = [];
   /** Whether every picture of the figure being loaded has landed or failed. */
   private landed = false;
   /** Whether a frame was laid out before its picture was here: it walks in once it is (app.ts). */
@@ -171,49 +179,61 @@ export class ActorView {
   }
 
   /**
-   * Loads every pose of the figure once, so a swap mid-move never waits. Returns the loads it starts (none when the
-   * figure is already loading), so the stage draws again as each lands. Its idle first: until that is here its stand-in
-   * stands in the figure's place, as tall. Its other poses are asked for once the page waits for no picture, so on a
-   * slow line no blow's drawing holds back a figure, a card or the place itself.
+   * Loads every pose of the figure once, so a swap mid-move never waits, and hands each load it starts to `track`, so the
+   * stage draws again as it lands. Its idle first: until that is here its stand-in stands in the figure's place, as tall.
+   * Its other poses are asked for once the page waits for no picture, so on a slow line no blow's drawing holds back a
+   * figure, a card or the place itself. One that does not come is asked for again (art/again.ts), and the figure is drawn
+   * without it until it has.
    */
-  load(art: ArtTable, key: string, poses: readonly string[]): readonly Promise<void>[] {
-    if (this.loading === key) return [];
-    this.loading = key;
+  load(art: ArtTable, key: string, poses: readonly string[], faces: StageFigure["faces"], track: (load: Promise<void>) => void): void {
+    const id = turnsAbout(art, key, faces) ? `${key}|mirrored` : key;
+    if (this.loading === id) return;
+    this.askNoMore();
+    this.loading = id;
     this.arts.clear();
     this.idle = null;
     this.landed = false;
-    const mine = () => !this.destroyed && this.loading === key;
+    const mine = () => !this.destroyed && this.loading === id;
     const here = (pose: string) => {
       const url = art.figure(key, pose);
       return url === null || hasCome(url);
     };
     const idle = poses[0] ?? "idle";
-    const first = loadPose(art, key, idle).then((a) => {
-      if (a === null || !mine()) return;
-      this.arts.set(idle, a);
-      this.idle = a;
-    });
-    const until = here(idle)
-      ? []
-      : [
-          loadStandIn(art, key).then((a) => {
-            if (a !== null && mine() && !this.arts.has(idle)) this.idle = a;
-          }),
-        ];
+    const standIn = async (): Promise<void> => {
+      const a = await loadStandIn(art, key);
+      if (a !== null && mine() && !this.arts.has(idle)) this.idle = a;
+    };
+    const get = async (pose: string): Promise<void> => {
+      const a = await loadPose(art, key, pose, faces);
+      if (!mine()) return;
+      if (a !== null) {
+        this.arts.set(pose, a);
+        if (pose === idle) this.idle = a;
+        return;
+      }
+      const url = art.figure(key, pose);
+      if (url !== null) this.asks.push(again(url, () => track(get(pose))));
+      if (pose === idle) await standIn();
+    };
+    const first = get(idle);
+    const until = here(idle) ? [] : [standIn()];
     const others = poses.slice(1).map(async (pose) => {
       if (!here(pose)) {
         await first;
         await quiet();
       }
-      if (!mine()) return;
-      const a = await loadPose(art, key, pose);
-      if (a !== null && mine()) this.arts.set(pose, a);
+      if (mine()) await get(pose);
     });
     // Neither its picture nor its stand-in will come once both have been asked for and neither is here.
     void Promise.all([...until, first]).then(() => {
       if (mine()) this.landed = true;
     });
-    return [...until, first, ...others];
+    for (const p of [...until, first, ...others]) track(p);
+  }
+
+  /** Gives up asking again for the pictures that did not come. */
+  private askNoMore(): void {
+    for (const stop of this.asks.splice(0)) stop();
   }
 
   /** Whether the figure is drawn where it stands: its idle's picture is here, or none of its pictures will come. */
@@ -570,7 +590,7 @@ export class ActorView {
     const front = s.x + r.side * w * 0.5;
     const art = this.arts.get(s.pose) ?? idle;
     const edge = art === null || k === 0 ? front : s.x + ((r.side === 1 ? art.right : art.left) - art.feetX) * k * s.sx;
-    return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front, skin: (front - edge) * r.side > 0 ? edge + (s.x - edge) * IN_SKIN : front, width: w, height: h, side: r.side, tip: this.tip(s, r) };
+    return { x: s.x, feetY: r.looks.leaps === "swerves" ? s.ground : r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front, skin: (front - edge) * r.side > 0 ? edge + (s.x - edge) * IN_SKIN : front, width: w, height: h, side: r.side, tip: this.tip(s, r) };
   }
 
   /**
@@ -612,8 +632,14 @@ export class ActorView {
     return { x: s.x + (art.left - art.feetX) * k * s.sx, y: s.y + (art.top - art.bottom) * k * s.sy - up, w: (art.right - art.left) * k * s.sx, h: h + up };
   }
 
-  destroy(): void {
+  /** Its stage goes, or the figure alone (`destroy`): nothing more is loaded for it. */
+  leave(): void {
     this.destroyed = true;
+    this.askNoMore();
+  }
+
+  destroy(): void {
+    this.leave();
     this.floor.destroy({ children: true });
     this.root.destroy({ children: true });
   }

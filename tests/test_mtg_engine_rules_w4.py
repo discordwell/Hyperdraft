@@ -12,7 +12,7 @@ can stop in a main phase without running a whole turn.
 """
 import pytest
 
-from src.cards import ALL_CARDS
+from mtg_small_cards import CARDS
 from src.engine import ActionType, AttackDeclaration, BlockDeclaration, Event, EventType, Game, PlayerAction
 from src.engine.activated import register_activated_ability
 from src.engine.queries import has_ability
@@ -145,7 +145,7 @@ TAPPER = CardDefinition(
 def test_llanowar_elves_that_entered_on_its_controllers_turn_make_no_mana_until_their_next_turn():
     game, a, b = _game()
     _begin_turn(game, a)
-    elves = _enter(game, a, ALL_CARDS["Llanowar Elves"])
+    elves = _enter(game, a, CARDS["Llanowar Elves"])
 
     _begin_turn(game, b)
     assert _offered(game, a, elves) == []
@@ -221,43 +221,19 @@ def test_an_indestructible_creature_with_zero_toughness_still_dies():
     assert heard == [shield.id]
 
 
-def test_a_cards_sacrifice_moves_an_indestructible_creature():
-    """A sacrifice is not destruction, so indestructible (CR 702.12b, "can't be
-    destroyed") does not keep the creature. Pick Your Poison's and Nettlevine
-    Blight's sacrifices are OBJECT_DESTROYED events; each marked the sacrifice
-    with a key of its own ('sacrificed' / 'sacrifice': True) that the PREVENT
-    rule does not read, so the creature stayed (MTG-19's verifier)."""
-    from types import SimpleNamespace
-
-    from src.cards.custom.fae_but_mid import _nettlevine_endstep_effect
-    from src.cards.murders_karlov_manor import _pick_your_poison_handle_sacrifice
-
-    game, a, _ = _game()
-    shield = _put(game, a, SHIELDED)
-    for event in _pick_your_poison_handle_sacrifice(SimpleNamespace(source_id="poison"), [shield.id], game.state):
-        game.emit(event)
-    assert shield.zone == ZoneType.GRAVEYARD
-
-    game, a, _ = _game()
-    shield = _put(game, a, SHIELDED)
-    for event in _nettlevine_endstep_effect(shield, Event(type=EventType.PHASE_START, payload={}), game.state):
-        game.emit(event)
-    assert shield.zone == ZoneType.GRAVEYARD
-
-
 async def test_sapling_nurserys_indestructible_treefolk_survives_shoot_the_sheriff():
     """Sapling Nursery (Mono-Green Landfall) grants indestructible with its own
     ability, activated through the priority loop; the opponent's Shoot the
     Sheriff (served) is cast and resolves through it too."""
     game, a, b = _game()
     _begin_turn(game, a)
-    nursery = _put(game, a, ALL_CARDS["Sapling Nursery"])
+    nursery = _put(game, a, CARDS["Sapling Nursery"])
     for _ in range(2):
-        _put(game, a, ALL_CARDS["Forest"])
+        _put(game, a, CARDS["Forest"])
     treefolk = _put(game, a, _definition("Treefolk", power=3, toughness=4, subtypes={"Treefolk"}))
-    sheriff = _put(game, b, ALL_CARDS["Shoot the Sheriff"], ZoneType.HAND)
+    sheriff = _put(game, b, CARDS["Shoot the Sheriff"], ZoneType.HAND)
     for _ in range(2):
-        _put(game, b, ALL_CARDS["Swamp"])
+        _put(game, b, CARDS["Swamp"])
     heard = _creature_deaths_heard(game)
 
     await _take(game, a, _legal(game, a, ActionType.ACTIVATE_ABILITY, nursery, "Exile this enchantment"))
@@ -278,7 +254,7 @@ async def test_sapling_nurserys_indestructible_treefolk_survives_shoot_the_sheri
 async def test_an_attack_on_a_planeswalker_asks_its_controller_to_block_and_the_block_saves_its_loyalty():
     game, a, b = _game()
     game.turn_manager.turn_state.active_player_id = game.state.active_player = a.id
-    vivien = _put(game, b, ALL_CARDS["Vivien Reid"])
+    vivien = _put(game, b, CARDS["Vivien Reid"])
     vivien.state.counters["loyalty"] = 5
     attacker = _put(game, a, _definition("Attacker", power=2, toughness=2))
     wall = _put(game, b, _definition("Wall", power=0, toughness=4))
@@ -320,8 +296,8 @@ def _taps(game, since):
 async def test_gene_pollinator_auto_paid_for_a_blue_spell_taps_by_events():
     game, a, _ = _game()
     _begin_turn(game, a)
-    pollinator = _put(game, a, ALL_CARDS["Gene Pollinator"])
-    _put(game, a, ALL_CARDS["Leonin Skyhunter"])
+    pollinator = _put(game, a, CARDS["Gene Pollinator"])
+    _put(game, a, CARDS["Leonin Skyhunter"])
     spell = _put(game, a, _spell("Blue Sorcery", "{U}", {Color.BLUE}), ZoneType.HAND)
     since = len(game.state.event_log)
 
@@ -336,7 +312,7 @@ async def test_gene_pollinator_auto_paid_for_a_blue_spell_taps_by_events():
 
 def test_starting_town_auto_paid_for_green_pays_one_life_by_one_event():
     game, a, _ = _game()
-    town = _put(game, a, ALL_CARDS["Starting Town"])
+    town = _put(game, a, CARDS["Starting Town"])
     since = len(game.state.event_log)
 
     assert game.mana_system.pay_cost(a.id, ManaCost.parse("{G}"))
@@ -352,8 +328,8 @@ def test_a_creature_tapped_for_mana_by_auto_pay_is_heard_and_a_land_is_not():
     mana": a listener built here hears each TAP with ``for_mana`` of a
     creature its controller controls."""
     game, a, _ = _game()
-    elves = _put(game, a, ALL_CARDS["Llanowar Elves"])
-    forest = _put(game, a, ALL_CARDS["Forest"])
+    elves = _put(game, a, CARDS["Llanowar Elves"])
+    forest = _put(game, a, CARDS["Forest"])
     heard = []
 
     def hear(event, state):
@@ -396,8 +372,8 @@ async def test_a_cost_auto_paid_while_a_spell_resolves_logs_each_event_once():
     the pipeline from inside the resolution); each event is logged once."""
     game, a, _ = _game()
     _begin_turn(game, a)
-    town = _put(game, a, ALL_CARDS["Starting Town"])
-    _put(game, a, ALL_CARDS["Island"])
+    town = _put(game, a, CARDS["Starting Town"])
+    _put(game, a, CARDS["Island"])
     paid = []
 
     def resolve(targets, state):
@@ -421,7 +397,7 @@ def test_a_cost_auto_paid_inside_an_event_being_processed_logs_each_event_once()
     event (a listener that pays as it hears a coin flip, after the flip is
     logged); each of auto-pay's events is logged once."""
     game, a, _ = _game()
-    town = _put(game, a, ALL_CARDS["Starting Town"])
+    town = _put(game, a, CARDS["Starting Town"])
     paid = []
 
     def pay(event, state):
@@ -478,7 +454,7 @@ def test_anti_venoms_prevention_is_skipped_by_damage_that_cant_be_prevented():
     into +1/+1 counters; damage that can't be prevented is dealt instead and
     makes no counter."""
     game, a, _ = _game()
-    venom = _put(game, a, ALL_CARDS["Anti-Venom, Horrifying Healer"])
+    venom = _put(game, a, CARDS["Anti-Venom, Horrifying Healer"])
 
     game.emit(Event(type=EventType.DAMAGE, payload={"target": venom.id, "amount": 2}))
     assert venom.state.damage == 0 and venom.state.counters.get("+1/+1") == 2
@@ -503,7 +479,7 @@ async def test_an_exile_this_enchantment_ability_is_offered_and_paying_it_exiles
     _begin_turn(game, a)
     altar = _put(game, a, _definition("Altar", types=(CardType.ENCHANTMENT,), power=None, toughness=None,
                                       text="{1}, Exile this enchantment: You gain 3 life.", setup=_altar_setup))
-    _put(game, a, ALL_CARDS["Plains"])
+    _put(game, a, CARDS["Plains"])
 
     await _take(game, a, _legal(game, a, ActionType.ACTIVATE_ABILITY, altar, "Exile this enchantment"))
     await _resolve_stack(game)

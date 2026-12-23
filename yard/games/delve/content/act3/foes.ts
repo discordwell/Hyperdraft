@@ -103,8 +103,12 @@ export const KING = {
   // 1005. A little over a fifth more since, so that he lasts: on 105 decks of the test players on Hard he ends 34 in 100
   // of them where he ended 29, and 48 in 100 of the wins over him cost nothing where 56 did.
   hp: [980, 1230],
-  /** The parts his health bar is cut in: at each notch between two a Hall Miner steps in front of him (as asked, 2026-12-22). */
-  parts: 4,
+  /**
+   * The parts his health bar is cut in: at each notch between two a Hall Miner steps in front of him (as asked, 2026-12-22).
+   * Two notches where he had three (as asked, 2026-12-23): with a man on her course at each he ended 53 of the 103 who
+   * came to him, 21 of the 32 who came with walls.
+   */
+  parts: 3,
   /** The Guard his men give him at each notch, until his turn. */
   closes: [120, 300],
   /** One Hall Miner comes when none has empty arms, while fewer than this many stand, unless the kit holds the horn (story 7.4). */
@@ -118,6 +122,8 @@ export const KING = {
 } as const;
 
 const CALL_THE_ROWS = "Call the Rows";
+/** His one move of two unlike hits: the first of them reaches past her walls. */
+export const GREAT_BLOW = "The Great Blow";
 const STANDS_IN_THE_DARK = move("Stand in the Dark", "reach", unless("warmth", reach([10, 14])), guard(30));
 
 /** The Lamp-thief's sack: the lights in it as he comes in, what his Snatch strikes for each, how many blows at most, what one card must take from him to shake one loose, and what each light shaken loose adds to that. */
@@ -204,7 +210,7 @@ const FOES = {
     opener: [move(CALL_THE_ROWS, null), STANDS_IN_THE_DARK],
     moves: [
       move("Blow", "fist", batter([13, 19], 2)),
-      move("The Great Blow", "reach", reach([19, 20]), hit([19, 28])),
+      move(GREAT_BLOW, "reach", reach([19, 20]), hit([19, 28])),
       move(CALL_THE_ROWS, "fist", hit([12, 17], 2), rise(KING.rises)),
     ],
     // In his order until 2026-12-22: a fight saved then may be on it.

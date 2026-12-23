@@ -7,7 +7,9 @@ publish.sh stops on its exit status, so a folder the seed never wrote, or wrote
 halfway, leaves the version before it live.
 """
 
+import os
 import subprocess
+import time
 from pathlib import Path
 
 from roguelike_shelf import put
@@ -172,3 +174,22 @@ def test_a_daemon_that_stops_answering_after_the_build_is_said_so(tmp_path):
     assert r.returncode == 1
     assert "the image build did not finish in 2 s and was stopped. Nothing was replaced." in r.stdout
     assert "docker did not answer in 2 s, so which site container runs is not known." in r.stdout
+
+
+def test_stages_a_crash_left_behind_go_and_the_search_never_stops_a_deploy(tmp_path):
+    """Two deploys stopped here: the search had met another program's folder that was gone by then (2026-12-22)."""
+    for name, hours in (("tmp.crashed", 5), ("tmp.running", 0)):
+        stamp = tmp_path / name / "DEPLOYED_SHA"
+        stamp.parent.mkdir()
+        stamp.write_text("0" * 40)
+        os.utime(stamp, (time.time() - hours * 3600,) * 2)
+    shut = tmp_path / "somebody-elses"
+    shut.mkdir()
+    shut.chmod(0)   # a folder the search cannot look into ends it with an error, as one that vanished does
+    try:
+        step = f'bash "{ROOT}/scripts/deploy/clear-old-stages.sh" "{tmp_path}"; echo went on'
+        r = subprocess.run(["bash", "-euo", "pipefail", "-c", step], capture_output=True, text=True, timeout=30)
+        assert (r.returncode, r.stdout) == (0, "went on\n")
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["somebody-elses", "tmp.running"]
+    finally:
+        shut.chmod(0o700)

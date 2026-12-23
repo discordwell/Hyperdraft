@@ -105,6 +105,9 @@ function stakeOf(t: DareNumbers, ev: DareCardEv, n: number): Pick<OpenDare, "bet
 const betsOn = (d: Pick<OpenDare, "bet" | "tight" | "clean">, door: string, catches: string, heads: (n: number) => string = headWord): string =>
   d.clean !== undefined ? `${door} ${SHUTS_CLEAN}` : d.tight === true ? `${door}'s bars hold with ${d.bet} or fewer to spare` : `${door} ${catches} ${heads(d.bet)} or more`;
 
+/** The same on a card's face, where "dare" is underlined and its tip says the next door judges it and the card is used up (2026-12-23, fewer words on a face). */
+const betShort = (d: Pick<OpenDare, "bet" | "tight" | "clean">): string => (d.clean !== undefined ? "shut without panic" : d.tight === true ? `${d.bet} or fewer bars spare` : `catch ${d.bet} or more`);
+
 /** A dare's forfeit as it is taken in this fight (`forfeitAt`). The dare keeps it, so what the screen shows is what lands. */
 export function forfeitFor(es: EncSim, open: number): number {
   return forfeitAt(dareTuning(es.game), open, es.run.relics);
@@ -510,10 +513,11 @@ export function betText(ev: string, n: Amount, said: (noun: (n: number) => strin
   const t = at === undefined ? DARE_TUNING : dareTuning(at.game);
   const relics = at?.held ?? [];
   const lost = `dare ${forfeitAt(t, 0, relics)} health for`;
-  if (typeof n !== "number") return `${lost} ${t.paysPerHead} ${MONEY} a head: next door catches ${said((k) => (k === 1 ? "thing" : "things"))} or more`;
+  if (typeof n !== "number") return `${lost} ${t.paysPerHead} ${MONEY} a head: catch ${said((k) => (k === 1 ? "thing" : "things"))} or more`;
   const x = stakeOf(t, ev, n);
-  const ahead = x.ahead === undefined ? "" : `, and ${x.ahead} bars next fight`;
-  return `${lost} ${cleanPaySaid(x.pays, x.clean?.perHead ?? 0, MONEY)}${ahead}: ${betsOn(x, "next door", "catches", String)}`;
+  const ahead = x.ahead === undefined ? "" : `, +${x.ahead} bars next fight`;
+  const more = x.clean === undefined || x.clean.perHead === 0 ? "" : `, +${x.clean.perHead} a head past the first`;
+  return `${lost} ${x.pays} ${MONEY}${more}${ahead}: ${betShort(x)}`;
 }
 
 /** The Stunt Mat's words, from the rule it reads (TT-0.3); Prize Budget's are its cage half's (cage-side.ts). */

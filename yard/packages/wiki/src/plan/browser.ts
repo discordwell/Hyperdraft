@@ -116,9 +116,9 @@ function start(root: HTMLElement): void {
             const now = p[at + i]!;
             const was = p[at + i - 1]!;
             const li = document.createElement("li");
-            const mark = stops.get(standsAt(s).kind)?.as ?? "other";
+            const { kind } = standsAt(s);
             li.tabIndex = 0;
-            li.dataset["as"] = mark;
+            li.dataset["as"] = stops.get(kind)?.as ?? "other";
             const says = [`${plan.acts[act]!.name}, stop ${i + 1}: ${stopName(s)}`, `${said(now.free)} yours to take by now${now.free - was.free > 0.0005 ? `, ${said(now.free - was.free)} of it here` : ""}`, ...(now.seen - now.free > 0.0005 ? [`${said(now.seen)} seen, shops counted`] : [])];
             li.setAttribute("aria-label", says.join(". "));
             const col = document.createElement("span");
@@ -131,7 +131,7 @@ function start(root: HTMLElement): void {
             const m = document.createElementNS("http://www.w3.org/2000/svg", "svg");
             m.setAttribute("viewBox", "0 0 16 16");
             const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-            use.setAttribute("href", `#pl-m-${mark}`);
+            use.setAttribute("href", `#pl-m-${kind}`);
             m.append(use);
             li.append(col, m);
             const show = (): void => {

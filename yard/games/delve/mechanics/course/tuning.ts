@@ -29,6 +29,11 @@ export const COURSE_TUNING: CourseTuning = {
   // T5 r1 closed fork walls on its arm guard-first: Guard takes a hit before the walls do.
   wallsFirst: false,
   batter: 2,
+  // 2026-12-23, as asked: "make the share A NUMBER PER ACT, from the fight's third turn, Hard only. Build Act 3 at a half
+  // and Act 2 at a half." A third in Act 2 added 1.5 health a fight there, too little to be felt; from the fourth turn is
+  // too late, for most fights are over by then.
+  behindFrom: [0, 3, 3],
+  behindPart: [0, 1 / 2, 1 / 2],
   spikeWidth: 1,
   seamMetal: [2, 3, 4],
   seamOre: [4, 6, 8],
@@ -61,6 +66,8 @@ export const COURSE_TUNING: CourseTuning = {
   // 240, and half their runs with 600. In Act 2 half the decks fell the Mason before he who waits strikes, whatever he has, and the
   // others lose far more; in Act 3 nothing under about 300 was felt. Health alone, and no harder hits: those grew unseen, and cost
   // next to nothing until they cost the run.
+  // 2026-12-23, later: played three ways by the player free to choose its cards, on the same starts: never digging on won 20 of 42 runs,
+  // digging by its own reckoning 26 of 44, always digging 1 of the first 7. So it is a choice at this price.
   digOnHealth: [2, 5, 8],
   dead: [],
   wallOffers: 2,

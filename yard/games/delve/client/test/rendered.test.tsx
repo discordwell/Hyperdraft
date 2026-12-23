@@ -19,6 +19,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import { plainPay } from "../../mechanics/course/forge.ts";
 import { PLACE_NAMES } from "../../content/fights.ts";
 import { tierName } from "../../mechanics/course/words.ts";
 import { cardData } from "../../mechanics/course/data.ts";
@@ -1198,6 +1199,29 @@ describe("Names", () => {
 });
 
 describe("a standing wall's mend", () => {
+  // Regression (2026-12-23): the shade over a block that takes no card lay over the wall's chips, so what a card held next
+  // to a wall under Raise the Fold gives it could not be read before the card was let go.
+  it("is read over the shade its block wears while a card is held", () => {
+    const s = firstFight();
+    const wall = engine.observe(s).legal.find((l) => l.action.t === "lay" && l.key.endsWith("@1") && cardData(game, s.inner.run.deck[(l.action as { readonly card: number }).card as never]!.card)?.wall !== undefined)!;
+    const laid = engine.step(s, wall.key);
+    if (!laid.ok) throw new Error(laid.reason);
+    const w = engine.step(laid.state, KEY.work);
+    if (!w.ok) throw new Error(w.reason);
+    const chips = (aim: number | null): string => {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant" });
+      store.loadFixture(w.state);
+      if (aim !== null) store.send({ kind: "local", msg: { t: "aim", card: aim } });
+      const page = renderStore(store);
+      return tagsWith(page.slice(0, page.indexOf(`data-value-of="${VALUE.wall(1)}"`)), {}).filter((t) => t.includes('class="row"')).at(-1)!;
+    };
+    const held = (engine.observe(w.state).legal.find((l) => l.action.t === "lay")!.action as { readonly card: number }).card;
+    expect(chips(null)).not.toMatch(/z-index|pointer-events/);
+    // Over the shade, which keeps the press that says why.
+    expect(chips(held)).toMatch(/pointer-events:none;z-index:1/);
+  });
+
   // T7 r2 fixer, 2026-12-09 (looker-rules 5): a wall standing behind a Cairn read its own tier's mend ("gains 8") where
   // the Work mended it 12 at salt-iron, and nothing before Work showed the health it would have.
   it("is forecast on its block, and its hover reads at the tier the row raises it to", () => {
@@ -1917,6 +1941,23 @@ describe("a wall standing in the first fight", () => {
 });
 
 describe("the reward after a fight that healed Wren", () => {
+  // 2026-12-23: on Hard a won fight gives back less in each act (content/index.ts `HARD_HEALS`).
+  it.each([["hard", 1, 12], ["hard", 2, 8], ["hard", 3, 6], ["regular", 1, 18], ["regular", 3, 18]] as const)("a fight won on %s in act %i gives back %i, and the reward says so", (difficulty, act, n) => {
+    const s = frame("encounter-delve_fight_4");
+    if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+    const enc = s.inner.screen.enc;
+    const hurt: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, difficulty, act, hp: 30, day: 1 }, screen: { ...s.inner.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp: 1 })) } } } };
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(hurt);
+    for (const key of [store.obs()!.legal.find((l) => l.action.t === "lay" && (l.action as { readonly at: number }).at === 0)!.key, KEY.work]) {
+      expect(store.press(key)).toBeNull();
+      store.settleNow();
+    }
+    expect(store.obs()!.inner.run.hp).toBe(30 + n);
+    expect(renderStore(store)).toContain(`Each fight you win${difficulty === "hard" ? " in this act" : ""} gives back ${n} health, up to your full 70.`);
+  });
+
   // Looker-first-timer F10: the heal after each fight was said only in the screen reader's line; the reward said "You
   // won the fight.", and the top bar's health changed with no word.
   it("says the health she got back, and says nothing of it once the page moves on", () => {
@@ -1940,10 +1981,10 @@ describe("the reward after a fight that healed Wren", () => {
     // 2026-12-11, looker-screen 3).
     expect(tagsWith(page, { "data-healed": String(got) })).toHaveLength(1);
     // The rule with its number, not the sum over again (2026-12-22, a first player: +4, +12, +5, and nothing said why).
-    const heals = healAfterCase(game, s.inner.run);
-    expect(page).toContain(`aria-label="${html(healedWords(got, heals, o.inner.run.maxHp))}"`);
-    expect(healedWords(4, 12, 70)).toBe("Each fight you win gives back 12 health, up to your full 70.");
-    expect(healedWords(16, 12, 70)).toBe("Each fight you win gives back 12 health, up to your full 70. Your cards and keepsakes gave 4 more.");
+    const heals = { n: healAfterCase(game, s.inner.run), byAct: s.inner.run.difficulty === "hard" };
+    expect(page).toContain(`aria-label="${html(healedWords(got, o.inner.run.maxHp, heals))}"`);
+    expect(healedWords(4, 70, { n: 12, byAct: false })).toBe("Each fight you win gives back 12 health, up to your full 70.");
+    expect(healedWords(16, 70, { n: 12, byAct: false })).toBe("Each fight you win gives back 12 health, up to your full 70. Your cards and keepsakes gave 4 more.");
     // Taking the card leaves the reward: the run page says nothing of it.
     expect(store.press(o.legal.find((l) => l.key.startsWith("takeCard"))!.key)).toBeNull();
     store.settleNow();
@@ -2487,7 +2528,8 @@ describe("the ore a Work wins, in the Work being replayed", () => {
     expect(landed, "the ore shows on the run bar in the Work").toBe(true);
     store.settleNow();
     expect(store.obs()!.inner.screen.view).toBe("reward");
-    expect(oreItems(store.obs()!).reduce((n, x) => n + x.n + x.dug, 0)).toBe(before + 1);
+    // Won, this Fight pays its own ore on top (course/forge.ts `plainPay`).
+    expect(oreItems(store.obs()!).reduce((n, x) => n + x.n + x.dug, 0)).toBe(before + 1 + plainPay(game, last.caseId)!.n);
   });
 });
 
