@@ -125,6 +125,8 @@ const SPARKS: Partial<Record<Type, Voice>> = {
 const PLACE: Record<string, string> = { 'Beach Court': 'shore', 'Festival Grounds': 'evening', 'Battle Cage': 'hall' };
 
 const DEEP = 170, LIGHT = 50; // a blow of so much is a great one; of so little, a graze
+/** What only they have to do with is heard from beside the court. */
+const BESIDE = -5;
 const side = (id: string | undefined, b: PokemonBoard): number => (!id ? 0 : id === b.you.active || b.you.bench.includes(id) ? -0.35 : 0.35);
 
 const shines = (used: 'Item' | 'Supporter'): Cue => ({ voice: used === 'Item' ? 'item' : 'supporter', after: USED_MS / 1000 });
@@ -133,26 +135,26 @@ const draws = (n: number, later = 0): Cue[] => Array.from({ length: Math.min(n, 
 
 /** One thing that happens inside a move. */
 function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
-  const pan = side(b.on, m.before);
-  switch (b.kind) {
-    case 'strike': return [{ voice: `cast${b.type ?? 'Colorless'}`, pan: side(b.by, m.before) }];
+  const pan = side(b.on, m.before), gain = b.aside ? BESIDE : 0;
+  switch (b.struck_by ? 'damage' : b.kind) {
+    case 'strike': return [{ voice: `cast${b.type ?? 'Colorless'}`, pan: side(b.by, m.before), gain }];
     case 'damage': {
       const n = b.n ?? 0;
       if (!n) return [{ voice: 'blocked', pan }];
       const yours = !!b.on && pan < 0;
-      const blow: Cue = { voice: n >= DEEP ? 'slam' : n <= LIGHT ? 'graze' : 'hit', pan, gain: n >= DEEP ? Math.min(2, (n - DEEP) / 60) : (n - 110) / 40 };
-      return [blow, ...(b.type && SPARKS[b.type] ? [{ voice: `spark${b.type}`, pan, gain: n <= LIGHT ? -4 : 0 }] : []), ...(yours && n > LIGHT ? [{ voice: 'hurt', after: 0.05 }] : [])];
+      const blow: Cue = { voice: n >= DEEP ? 'slam' : n <= LIGHT && !yours ? 'graze' : 'hit', pan, gain: n >= DEEP ? Math.min(2, (n - DEEP) / 60) : (n - 110) / 40 }; // the least that falls on you is a hit
+      return [blow, ...(b.type && SPARKS[b.type] ? [{ voice: `spark${b.type}`, pan, gain: n <= LIGHT ? -4 : 0 }] : []), ...(yours ? [{ voice: 'hurt', after: 0.05, gain: n > LIGHT ? 0 : -4 }] : [])];
     }
-    case 'counters': case 'poison': case 'burn': case 'recoil': return [{ voice: 'counter', pan }];
-    case 'heal': return [{ voice: 'heal', pan }];
+    case 'counters': case 'poison': case 'burn': case 'recoil': return [{ voice: 'counter', pan, gain }];
+    case 'heal': return [{ voice: 'heal', pan, gain }];
     case 'status': return [{ voice: 'status', pan }];
     case 'shrug': case 'well': return [{ voice: 'heal', pan, gain: -4 }];
     case 'ko': return [{ voice: 'fall', pan }];
     case 'prize': return [...(b.last && b.seat === 'you' ? [{ voice: 'last', after: still() ? 0.05 : TURNED_MS / 1000 }] : []), { voice: 'prize', after: 0.05 }, ...((b.n ?? 1) > 1 ? [{ voice: 'prize', after: 0.17, gain: 1 }] : [])];
     case 'flip': return [{ voice: 'coin' }, { voice: b.heads ? 'heads' : 'tails', after: 0.56 }];
     case 'draw': return draws(b.n ?? 1);
-    case 'find': case 'recover': case 'look': case 'mulligan': return [{ voice: 'spread' }];
-    case 'discard': return [{ voice: 'spread', gain: -3 }];
+    case 'find': case 'recover': case 'look': case 'mulligan': return [{ voice: 'spread', gain }];
+    case 'discard': return Array.from({ length: Math.min(b.n ?? 1, 4) }, (_, i) => ({ voice: 'draw', after: i * 0.12, gain: BESIDE + 2 - i }));
     case 'nothing': return [{ voice: 'refuse' }];
     default: return [];
   }
@@ -346,7 +348,7 @@ export default {
     switch (m.step.kind) {
       case 'energy': return [{ voice: 'draw' }];
       case 'bench': case 'evolve': return [{ voice: 'play' }];
-      case 'stadium': case 'ability': return [{ voice: 'ability' }];
+      case 'stadium': case 'ability': return [{ voice: 'ability', gain: m.theirs ? BESIDE : 0 }];
       case 'retreat': case 'promote': return [{ voice: 'retreat' }];
       case 'attack': return [];
       default: {

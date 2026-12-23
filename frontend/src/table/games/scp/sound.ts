@@ -371,7 +371,7 @@ function ofMove({ step, before, after, usual, theirs }: Moment<Scp>): Cue[] {
 
 /** Somebody has looked behind a curtain, or had it drawn aside for good: what hangs there is known, and was not. */
 const bared = (before: Scp, after: Scp): Cue[] => {
-  const seen = ({ cards }: Scp, id: string | null) => id !== null && known(cards[id]);
+  const seen = ({ cards }: Scp, id: string | null) => id !== null && known(cards[id]) && (after.you.side === 'thieves' || !!cards[id].known); // the guards know it, and hear that the thieves do now
   return after.cells.some(({ card }, i) => card !== null && before.cells[i]?.card === card && seen(after, card) && !seen(before, card)) ? [{ voice: 'curtain' }] : [];
 };
 

@@ -2,7 +2,7 @@
  *  and the thieves' up out of the water. Which way it goes and when it is there hang on what both sides know: a hidden card goes as any other does. */
 import { played } from '../../beats';
 import type { Beat, Step } from '../../types';
-import { known, placesOf, type Scp } from './types';
+import { known, placeNumber, placesOf, type Scp } from './types';
 import { beat as told } from './words';
 
 export type Sent = { what: 'card' | 'heat'; place: number } | { what: 'door'; place: number; i: number } | { what: 'draw' | 'coin'; n: number };
@@ -17,13 +17,25 @@ export const outOf = ({ by, kind, board }: Pick<Step<Scp>, 'by' | 'kind' | 'boar
 
 /** How long it is on its way, in what a step or a beat has: the same for all of it. */
 export const wayMs = (has: number): number => Math.min(380, has * 0.72);
-export const lands = (of: Beat | Step<Scp>, has: number): number | null => (('board' in of ? outOf(of as Step<Scp>) : of.sent) ? wayMs(has) : null);
+export const lands = (of: Beat | Step<Scp>, has: number): number | null => ('board' in of ? (outOf(of as Step<Scp>) ? wayMs(has) : null) : of.sent ? wayMs(has) : null);
 
-/** What a card of theirs brings them goes the same way: such a beat is marked. The thieves bring some of it out of a cell, once they are back in the house. */
+/** So much longer lasts the beat of a great curtain with something after it: it has gone before that is seen. */
+const GOES = 0.8;
+const BRINGS = /^(heat|money|draw)$/;
+/** The cells once a curtain was opened: what hung there and is gone, is gone with it. */
+export const emptied = (place: string, was: Scp, is: Scp): Scp['cells'] => {
+  const own = placeNumber(place) - 1;
+  return was.cells.map((cell, i) => (i === own && cell.card !== is.cells[i].card ? is.cells[i] : cell));
+};
+/** What a card of theirs brings them goes the same way: such a beat is marked. Once a curtain has been opened the break-in is over: whoever it was
+ *  comes down again, and what either side has from it is seen in the house. */
 export const beat = (raw: Record<string, unknown>, board: Scp, step: Step<Scp>): Beat | null => {
-  const own = told(raw, board, step), from = step.by === 'foe' && board.run === null && homeOf(board) === 'water' ? 'water' : outOf(step);
-  const sent = own && (own.kind === 'heat' ? from === 'office' : from !== null && own.by === 'foe' && (own.kind === 'draw' || (own.kind === 'money' && Number(raw.n) > 0)));
-  return own && sent ? { ...own, sent } : own;
+  const own = told(raw, board, step), all = step.beats as unknown as { what: string; place?: string }[], at = all.indexOf(raw as never);
+  if (own?.kind === 'reveal' && step.board.run === null && all.slice(at + 1).some((b) => BRINGS.test(b.what))) return { ...own, lasts: own.lasts! + GOES, holds: own.lasts! / (own.lasts! + GOES) };
+  if (!own || !BRINGS.test(own.kind)) return own;
+  const open = step.board.run === null ? all.slice(0, at).filter((b) => b.what === 'open').pop() : undefined, home = open !== undefined, from = step.by === 'foe' && homeOf(board) === 'water' && (home || board.run === null) ? 'water' : outOf(step);
+  const sent = own.kind === 'heat' ? from === 'office' : from !== null && own.by === 'foe' && (own.kind === 'draw' || Number(raw.n) > 0);
+  return { ...own, ...(home && { set: { cells: emptied(String(open.place), board, step.board), ...own.set, run: null } }), ...(sent && { sent }) };
 };
 
 const FREE = /^(lay|door|heat|gain|draw)$/;

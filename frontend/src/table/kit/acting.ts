@@ -205,13 +205,13 @@ export function endMoveOf(moves: readonly Move[]): Move | undefined {
 export const endWordOf = (move: Move): string => (/^end/.test(move.kind) ? 'End turn' : move.label);
 
 /** The moves that nothing on the board leads to, given what stands on it: the frame offers them itself. (One whose source
- * stands and whose place does not is offered as a way to use the source.) */
+ * stands and whose place does not is offered as a way to use the source; one whose first answer stands is asked for the next in a row of cards.) */
 export function outOfReach(moves: readonly Move[], stands: (key: string) => boolean): Move[] {
   return moves.filter((m) => {
     if (!can(m) || stands(`move:${m.id}`)) return false;
     if (m.source !== null && !stands(thing(m.source))) return true;
     const spots = spotsOf(m);
     if (m.source === null) return !spots.length || !spots.every(stands);
-    return !m.targets.map(thing).every(stands);
+    return !m.targets.map(thing).every(stands) && !(spots.length > 1 && stands(spots[0]));
   });
 }

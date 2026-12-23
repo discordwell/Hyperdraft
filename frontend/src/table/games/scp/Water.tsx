@@ -23,15 +23,17 @@ const several = (n: number) => Math.min(3, n);
 const RING: Keyframe[] = [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 0.95, transform: 'scale(.7)', offset: 0.16 }, { opacity: 0, transform: 'scale(1.7, 1.9)' }];
 
 export function surfacing({ sent, ms }: Flight): void {
+  const at = (part: number) => (ms * part) / 1000;
   for (const one of sent) {
-    if (one.what === 'coin') say('coin', { after: (ms / 1000) * 0.8, pan: -0.6, gain: Math.min(4, one.n - 2) });
-    if (one.what === 'draw') say('draw', { after: (ms / 1000) * 0.25, pan: -0.5 });
+    if (one.what === 'coin') say('coin', { after: at(0.8), pan: -0.6, gain: Math.min(4, one.n - 2) });
+    if (one.what === 'draw') say('draw', { after: at(0.25), pan: -0.5 });
   }
-  say('wades', { pan: -0.5, gain: 8 });
+  say('wades', { after: at(0), pan: -0.5, gain: 8 });
 }
 
 /** Coins or cards on their way up. The cards are all alike: nobody but the thieves knows what they are. */
-export function Surfaces({ s, sent, ms }: { s: Site; sent: Sent; ms: number }) {
+export function Surfaces({ s, sent, flight }: { s: Site; sent: Sent; flight: Flight }) {
+  const { ms } = flight;
   const own = useRef<HTMLDivElement>(null), of = s.phone ? 'phone' : 'desk', y = surface(s), n = 'n' in sent ? several(sent.n) : 0, coin = sent.what === 'coin';
   const from = (i: number) => (s.phone ? (coin ? 208 : 176) + i * 15 : (coin ? 236 : 330) + i * 46);
   useLayoutEffect(() => {

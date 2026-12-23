@@ -10,13 +10,14 @@ import { warmGreat } from './curtain';
 import { Face } from './Face';
 import { DARK_MS, Fallen, Robbed, robbedOf } from './Fallen';
 import type { Glow } from './glow';
-import { House, HouseLight, wonBy } from './House';
+import { House, HouseLight, useLooked, wonBy } from './House';
 import { Filters, Sign } from './marks';
 import { Near } from './Near';
 import { site, type Site } from './plan';
 import { Reveal, Spread, greatPower } from './Reveal';
 import { Says } from './Says';
 import { Sends, useSent } from './Sent';
+import { emptied } from './sent';
 import { HallLight } from './Stretch';
 import { known, placeNumber, placesOf, sideOf, type Run, type Scp, type SideName } from './types';
 import { CURTAIN } from './tempo';
@@ -46,7 +47,7 @@ function Asks() {
   if (q?.who === 'you' && table.yours) {
     const card = board.cards[q.card], answers = q.kind === 'press' ? table.moves : []; // both stand here, side by side; the cell shows too
     return (
-      <div className="scp-asks">
+      <div className="scp-asks t-stuff">
         <span data-look={q.card}><Face id={q.card} card={card} size="tiny" /></span>
         <div>
           <p><b>{card?.name}</b>{answers.length ? 'What do they get?' : card?.text}</p>
@@ -55,7 +56,7 @@ function Asks() {
       </div>
     );
   }
-  if (table.moves.some((m) => m.kind === 'drop')) return <div className="scp-asks"><p><b>You may keep {board.you.hand_limit} cards</b>Carry {board.you.hand_size - board.you.hand_limit === 1 ? 'one' : board.you.hand_size - board.you.hand_limit} out of your hand to throw away.</p></div>;
+  if (table.moves.some((m) => m.kind === 'drop')) return <div className="scp-asks t-stuff"><p><b>You may keep {board.you.hand_limit} cards</b>Carry {board.you.hand_size - board.you.hand_limit === 1 ? 'one' : board.you.hand_size - board.you.hand_limit} out of your hand to throw away.</p></div>;
   return null;
 }
 
@@ -68,6 +69,17 @@ function useOut(covered: boolean, { coming, step }: BoardProps<Scp>['table']): b
     return () => clearTimeout(timer);
   }, [covered, ends]);
   return ends !== null && out === ends;
+}
+
+/** The great curtain while it hangs. What comes of it is seen in the house, and it goes before that (`holds`). */
+function useCurtain({ beat, beatMs }: BoardProps<Scp>['table']): { reveal: Shown | null; gone: Shown | null } {
+  const shown = beat?.kind === 'reveal' ? (beat as Shown) : null, [over, setOver] = useState<Shown | null>(null);
+  useEffect(() => {
+    if (!shown?.holds) return;
+    const timer = setTimeout(() => setOver(shown), beatMs * shown.holds);
+    return () => clearTimeout(timer);
+  }, [shown, beatMs]);
+  return shown === over ? { reveal: null, gone: shown } : { reveal: shown, gone: null };
 }
 
 /** Once the house stands and has nothing to do: the corridor is made ready only then, or the first page would wait for it too. */
@@ -141,8 +153,9 @@ function useEnd(won: SideName | null, crew: number, guards: boolean) {
 export function Table({ board, table }: BoardProps<Scp>) {
   const [own, s] = useSite();
   const [flame, setFlame] = useState<{ x: number; y: number } | null>(null);
-  const beat = table.beat, reveal = beat?.kind === 'reveal' ? (beat as Shown) : null;
-  const { seen, flight } = useSent(board);
+  const beat = table.beat, { reveal, gone } = useCurtain(table);
+  const sent = useSent(board), { flight } = sent, looked = useLooked(board), after = (table.coming ?? table.step)?.board;
+  const seen = useMemo(() => (gone && after ? { ...sent.seen, cells: emptied(gone.place, sent.seen, after) } : sent.seen), [sent.seen, gone, after]);
   const arrived = useArrived(board.run, table);
   const scene = useLeaving<Run>(useOut(reveal !== null, table) ? null : arrived, BACK_MS), veil = useLeaving(reveal, 470);
   const run = scene.gone && veil.shown ? null : scene.shown; // left behind the curtain
@@ -168,9 +181,9 @@ export function Table({ board, table }: BoardProps<Scp>) {
     <div ref={own} className="scp" data-own-light="" data-won={won ?? undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
       <Filters />
       <div className="scp-dive">
-        <HouseLight s={s} seen={seen} flame={flame ?? pyre} on={!inside} />
+        <HouseLight s={s} seen={seen} flame={flame ?? pyre} on={!inside} looked={looked} />
         <div className="scp-house" style={{ left: s.x, top: s.y }}>
-          <House s={s} seen={seen} flight={flight} lit={flame !== null} />
+          <House s={s} seen={seen} flight={flight} lit={flame !== null} looked={looked} />
           <Near s={s} onFlame={onFlame} away={inside} />
           <Sends s={s} flight={flight} />
           {won === 'guards' && <Fallen s={s} kept={guards ? placesOf(board).map(({ card }) => card !== null && board.cards[card]?.kind === 'monster') : null} />}

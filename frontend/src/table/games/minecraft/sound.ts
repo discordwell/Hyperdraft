@@ -7,7 +7,7 @@ import type { Cue, Palette, Voice } from '../../audio';
 import { drone, thud as weight } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import type { Beat, Step } from '../../types';
-import { COMING_MS, MOBS, blasts, comingOf, known, type Coming, type McBoard, type McCard } from './board';
+import { COMING_MS, MOBS, TOSS_MS, blasts, comingOf, known, type Coming, type McBoard, type McCard } from './board';
 import { OPENS, ROARS, STANDS } from './scene/giants';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -115,11 +115,11 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
     }
     case 'die': {
       const gone = Object.keys(before.cards).filter((k) => beat.set && standsIn(before, k) && !standsIn(after, k)).map((k) => before.cards[k])[0];
-      if (gone?.keywords?.includes('Bed')) return [{ voice: 'splinter' }, { voice: 'slam', gain: -3 }]; // nobody wakes in it any more
+      if (gone?.keywords?.includes('Bed')) return [{ voice: 'splinter', gain: 3 }, { voice: 'slam', gain: 1 }]; // nobody wakes in it any more; what comes then the board says itself (`toll`, `rend`)
       return [...blast, { voice: isStone(gone) ? 'crumble' : isBuilt(gone) ? 'splinter' : 'fall', pan: gone?.side === 'you' ? -0.35 : 0.35 }];
     }
     case 'dark': return blast.length ? blast : [{ voice: 'snuff' }];
-    case 'light': return [{ voice: 'kindle' }];
+    case 'light': return [{ voice: 'kindle', after: TOSS_MS / 1000 }]; // where it was thrown
     case 'burn': return [{ voice: 'burn', pan }];
     case 'frozen': return [{ voice: 'frost', pan }];
     case 'oil': return [{ voice: 'drip', pan }, ...(beat.last ? [{ voice: 'last' }] : [])];
@@ -143,7 +143,7 @@ function arrives(before: McBoard, after: McBoard): Cue[] {
   const pan = card.side === 'you' ? -0.35 : 0.35;
   const when = { pan, touch: id, after: 0.21 }, way = comingOf(card);
   if (way) return giantHeard(card, id!, way, pan);
-  if (card.name === 'Torch') return [{ voice: 'kindle', ...when }];
+  if (card.name === 'Torch') return [{ voice: 'kindle', ...when, after: 0.5 }]; // it is thrown there
   if (isStone(card)) return [{ voice: 'set', ...when }];
   if (isBuilt(card)) return [{ voice: 'build', ...when }];
   return [{ voice: card.kind === 'monster' ? 'rise' : 'land', gain: Math.min(4, ((card.attack ?? 0) + (card.health ?? 0) - 6) / 2), ...when }];
@@ -186,6 +186,16 @@ export default {
     // what goes
     fall: voice(520, -5, (s) => { s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: 900, to: 300, q: 0.8, attack: 0.05, peak: 0.5 }); thud(s, 0.17, 0.5); }),
     splinter: voice(340, -5, (s) => { wood(s, 0, 300, 1); weight(s, 0, 128, 0.14, 0.7); s.grains({ at: 0.005, span: 0.2, count: 14, dur: [0.004, 0.014], freq: [900, 3400], q: 2.2, db: [-14, -3], accel: 1.4 }); wood(s, 0.09, 210, 0.6); }, 2),
+    /** The heart of whoever has no Bed any more: one dry crack in the stillness. */
+    rend: voice(420, -6, (s) => { stone(s, 0, 1, 0); s.burst({ at: 0, dur: 0.05, type: 'highpass', freq: 2100, q: 0.7, attack: 0.0006, peak: 0.8 }); s.modal(0, [{ f: 640, decay: 0.09, amp: 0.7 }, { f: 1510, decay: 0.05, amp: 0.4 }]); s.grains({ at: 0.03, span: 0.12, count: 9, dur: [0.003, 0.01], freq: [1500, 4600], q: 2.2, db: [-12, -3], accel: 0.8 }); weight(s, 0.1, 118, 0.2, 0.5); }, 1),
+    /** A Bed is broken: it goes over the whole land, as from very far and very large. */
+    toll: voice(3000, -4, (s) => s.hall(1.9, 900, -9, () => {
+      s.through([s.filter('lowpass', 1300, 0.8, { to: 380, at: 0, until: 1.5 })], () => {
+        for (const [f, at, dur, peak] of [[73.4, 0, 2.1, 0.9], [110, 0.02, 1.9, 0.75], [174.6, 0.05, 1.6, 0.6], [146.8, 0.42, 2, 0.8], [220, 0.46, 1.5, 0.34]] as const) for (const off of [1, 1.006]) s.chain(s.osc('sawtooth', f * off * 1.03, at, dur, f * off), s.swell(at, 0.07, 0.25, dur - 0.34, peak * 0.42));
+      });
+      weight(s, 0, 88, 0.5, 0.9);
+      s.burst({ at: 0, dur: 1.1, type: 'lowpass', freq: 480, to: 120, attack: 0.03, peak: 0.6 });
+    }), 1),
     last: voice(1500, -3, (s) => { s.tone({ type: 'sine', freq: 98, to: 41, at: 0, dur: 1.1, attack: 0.004 }); s.tone({ type: 'triangle', freq: 240, to: 110, at: 0, dur: 0.6, attack: 0.004, peak: 0.5 }); s.burst({ at: 0.55, dur: 0.3, type: 'lowpass', freq: 700, q: 0.7, attack: 0.002, peak: 0.8 }); s.grains({ at: 0.58, span: 0.5, count: 16, dur: [0.01, 0.03], freq: [400, 1800], q: 1.2, db: [-22, -10] }); }, 1),
     // what comes
     steps: voice(420, -14, (s) => { for (const [i, at] of [0, 0.13, 0.27].entries()) { s.burst({ at, dur: 0.04, type: 'lowpass', freq: s.vary(1100, 0.15), q: 0.8, attack: 0.002, peak: 0.8 - i * 0.12 }); s.grains({ at, span: 0.05, count: 3, dur: [0.005, 0.012], freq: [1500, 3200], q: 1.4, db: [-22, -12] }); } }),

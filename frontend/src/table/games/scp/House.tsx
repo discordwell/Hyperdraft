@@ -44,14 +44,32 @@ export function Light({ make, lit, s, on, awaited, ready }: { make: (canvas: HTM
 export const wonBy = ({ over, lookingBack }: Pick<BoardProps<Scp>['table'], 'over' | 'lookingBack'>, board: Scp): SideName | null => (over && over.won !== null && !lookingBack ? board[over.won ? 'you' : 'foe'].side : null);
 
 /** `seen`: the house without what is still on its way to it (`useSent`). */
-export function HouseLight({ s, seen, flame, on }: { s: Site; seen: Scp; flame: { x: number; y: number } | null; on: boolean }) {
+export function HouseLight({ s, seen, flame, on, looked }: { s: Site; seen: Scp; flame: { x: number; y: number } | null; on: boolean; looked: number | null }) {
   const { board, preview, table } = usePlay<Scp>(), won = wonBy(table, board);
   const heat = (p: number) => {
     const to = p > 0 ? preview?.change(`cells.${p - 1}.heat`)?.to : undefined;
     return typeof to === 'number' ? to : null;
   };
-  const dark = useDark(won === 'guards'), robbed = won === 'thieves' && board.you.side === 'guards' ? robbedOf(table.steps) : null, lit = houseLights(seen, { heat, flame, won, dark, robbed }); // `Glow` draws only what has changed
+  const dark = useDark(won === 'guards'), robbed = won === 'thieves' && board.you.side === 'guards' ? robbedOf(table.steps) : null, lit = houseLights(seen, { heat, flame, won, dark, robbed, aside: looked }); // `Glow` draws only what has changed
   return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={lit} s={s} on={on} awaited />;
+}
+
+/** The cell the thieves have just looked into, as the guards see it. A card laid where they saw one is another. */
+const LOOKS_MS = 1000;
+export function useLooked(board: Scp): number | null {
+  const has = placesOf(board).map(({ card }) => `${card}${card !== null && board.cards[card]?.known ? ' known' : ''}`), was = useRef(has);
+  const [at, setAt] = useState<number | null>(null), place = board.you.side === 'guards' ? has.findIndex((now, p) => p > 0 && now === `${was.current[p]} known`) : -1;
+  useEffect(() => {
+    was.current = has;
+    if (place > 0) setAt(place);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [has.join()]);
+  useEffect(() => {
+    if (at === null) return;
+    const timer = setTimeout(() => setAt(null), LOOKS_MS);
+    return () => clearTimeout(timer);
+  }, [at]);
+  return at;
 }
 
 const refusedAt = (moves: readonly Move[], kind: string, placement: string) => moves.find((m) => m.kind === kind && m.placement === placement && m.why_not !== null)?.why_not;
@@ -98,7 +116,7 @@ function useRose(n: number): number {
   return rose.on ? rose.times : 0;
 }
 
-function Room({ cell, place, s, seen, flight }: { cell: Cell; place: number; s: Site; seen: Scp; flight: Flight | null }) {
+function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: number; s: Site; seen: Scp; flight: Flight | null; looked: boolean }) {
   const play = usePlay<Scp>(), { board, table, aim, aimed, hold } = play;
   const guards = board.you.side === 'guards', id = cell.card, card = id === null ? undefined : board.cards[id], sees = known(card);
   const r = s.house.places[place], c = corridorOf(s, place), who = sideOf(board, 'guards'), office = place === 0;
@@ -123,7 +141,7 @@ function Room({ cell, place, s, seen, flight }: { cell: Cell; place: number; s: 
           <Thing id={id} className="scp-laid" data-small={!sees && s.phone ? '' : undefined} label={sees ? card.name : `What lies in cell ${place}`} data-monster={monster ? '' : undefined}>
             {sees && <Painting art={card.art} width={laidWidth()} focus={focusOf(card)} />}
             {sees && <span className="scp-laid-name">{card.name}</span>}
-            {guards && card?.known && <span className="scp-laid-known" data-say="The thieves have seen it."><Sign is="eye" /></span>}
+            {guards && card?.known && <span className="scp-laid-known" data-now={looked ? '' : undefined} data-say="The thieves have seen it."><Sign is="eye" /></span>}
           </Thing>
         )}
         {hotter > 0 && <i key={hotter} className="scp-heats" aria-hidden />}
@@ -281,12 +299,12 @@ function Theirs({ s, flight }: { s: Site; flight: Flight | null }) {
 }
 
 /** `lit`: a match is in the hand. */
-export function House({ s, seen, flight, lit }: { s: Site; seen: Scp; flight: Flight | null; lit: boolean }) {
+export function House({ s, seen, flight, lit, looked }: { s: Site; seen: Scp; flight: Flight | null; lit: boolean; looked: number | null }) {
   const { board, table } = usePlay<Scp>();
   return (
     <>
       <Upstairs s={s} />
-      {placesOf(seen).map((cell, p) => <Room key={p} cell={cell} place={p} s={s} seen={seen} flight={flight} />)}
+      {placesOf(seen).map((cell, p) => <Room key={p} cell={cell} place={p} s={s} seen={seen} flight={flight} looked={looked === p} />)}
       <div className="scp-water" style={{ top: unit(s.house.water) }} />
       <Drain s={s} lit={lit} />
       <Theirs s={s} flight={flight} />

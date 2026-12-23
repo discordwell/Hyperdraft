@@ -39,7 +39,8 @@ export function useOpens(own: RefObject<HTMLElement>, from: () => Element | null
         shell.classList.add('t-goes');
         it.removeAttribute('role');
         home.append(shell);
-        const goes = it.animate([{ transform: 'none', opacity: 1 }, { opacity: 0.9, offset: 0.5 }, to?.width ? { transform: small(stood, to), opacity: 0 } : { transform: 'translateY(10px)', opacity: 0 }], { duration: GOES_MS, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' });
+        const dense = it.querySelector('[data-taken]') ? 0.35 : 0.9; // what was taken out of it is on its way behind it
+        const goes = it.animate([{ transform: 'none', opacity: 1 }, { opacity: dense, offset: 0.5 }, to?.width ? { transform: small(stood, to), opacity: 0 } : { transform: 'translateY(10px)', opacity: 0 }], { duration: GOES_MS, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' });
         goes.onfinish = goes.oncancel = () => shell.remove();
       });
     };

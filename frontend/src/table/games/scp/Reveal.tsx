@@ -48,7 +48,7 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
   const find = (id: string) => after.cards[id] ?? board.cards[id];
   const place = placeNumber(shown.place), thieves = sideOf(board, 'thieves');
   const card = find(shown.shows!), heat = useRef(board.cells[place - 1]?.heat ?? board.run?.heat ?? 1).current;
-  const k = useRef(part(table.beatMs, 'reveal')).current;
+  const k = useRef(part(table.beatMs * (shown.holds ?? 1), 'reveal')).current;
   const from = useRef(onBoard(s, inside ? doorway(s) : s.house.places[place])).current;
   const before = useRef(board[shown.outcome === 'stolen' ? thieves : sideOf(board, 'guards')].score).current;
   const head = HEAD[shown.outcome], points = shown.outcome === 'stolen' || shown.outcome === 'locked', burns = shown.burned.length > 0;

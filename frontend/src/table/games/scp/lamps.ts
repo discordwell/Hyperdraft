@@ -36,7 +36,7 @@ const hot = (p: number): Colour => [6.6 * p * p, 0.72 * p * p * p, 1.6 * p * p];
 export interface Mood {
   /** Heat a previewed move would leave, by place. */
   heat?: (place: number) => number | null;
-  /** Curtains drawn aside or shut for the moment, by place. */
+  /** The curtain that is drawn aside for a moment: they look behind it. */
   aside?: number | null;
   flame?: { x: number; y: number } | null;
   /** Who has won, once it is over: the house goes dark behind the thieves, and over them. */
@@ -61,8 +61,8 @@ export function houseLights(board: Scp, mood: Mood = {}): Lit {
       curtains.push([0, power, p, 0.06]);
       spill.push(0);
     } else {
-      const seen = mood.aside === p ? 0.12 : 1, shown = locks && sees && card.kind === 'monster';
-      const cover = !sees ? seen : shown ? 0 : thieves ? 0.16 : 0.36;
+      const shown = locks && sees && card.kind === 'monster';
+      const cover = !sees ? 1 : shown ? 0 : mood.aside === p ? 0.04 : thieves ? 0.16 : 0.36;
       const h = hot(power), white: Colour = [2.0, 2.1, 2.0], much = sees ? 0.35 : 1;
       lamps.push([white[0] * (sees ? 1 : 0) + h[0] * much, white[1] * (sees ? 1 : 0) + h[1] * much, white[2] * (sees ? 1 : 0) + h[2] * much]);
       curtains.push([cover, Math.max(0.05, power), p, heat ? 0.07 : 0.24]);
