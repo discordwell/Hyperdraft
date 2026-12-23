@@ -200,23 +200,29 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const seedOf = (k: number): number => 1000 * (s.salt + 1) + k;
   const healthIn = (act: number): number => s.health[act] ?? 0.8;
 
-  // How the starting deck fares alone: the two boards every pair is tried on are those it slowly dies on.
+  // Two of the usual decks of an act, others with other shuffles.
+  const usualAt = (act: number): number[] => {
+    const all = s.usual.flatMap((u, i) => (u.act === act ? [i] : []));
+    const from = all.length === 0 ? 0 : (s.salt * 7) % all.length;
+    return [...all.slice(from), ...all.slice(0, from)].filter((_, i) => i % Math.max(1, Math.floor(all.length / 2)) === 0).slice(0, 2);
+  };
+  // The two boards every pair is tried on: one where the starting deck slowly dies, early, and one where a usual deck does.
   const first = fights.filter((c) => c.act <= 2);
-  const base = first.map((c): Board => ({ case: c.id, act: c.act, base: "start", seed: 0, health: 1, long: LONG, turns: 8 }));
-  const bare = await play("bare", base.map((b): Unit => ({ pair: [], jobs: [0, 1, 2, 3].map((k) => ({ things: [], board: { ...b, seed: seedOf(k) }, who: "quick" })) })));
-  const worth = base.map((board, i) => {
-    const fs = bare[i]!;
-    const long = mean(fs.map((f) => f.turns)) / board.turns;
-    return { board, rate: mean(fs.map((f) => lossRate(f))), long, acted: mean(fs.map((f) => (f.foeTurns === 0 ? 0 : f.acted / f.foeTurns))) };
+  const base = first.flatMap((c): Board[] => {
+    const at = { case: c.id, act: c.act, seed: 0, health: 1, long: LONG, turns: 8 };
+    return [{ ...at, base: "start" }, ...usualAt(c.act).map((u): Board => ({ ...at, base: u }))];
   });
+  const bare = await play("bare", base.map((b): Unit => ({ pair: [], jobs: [0, 1, 2, 3].map((k) => ({ things: [], board: { ...b, seed: seedOf(k) }, who: "quick" })) })));
+  const worth = base.map((board, i) => ({ board, rate: mean(bare[i]!.map((f) => lossRate(f))), long: mean(bare[i]!.map((f) => f.turns)) / board.turns }));
   const good = (w: (typeof worth)[number]): number => w.rate * Math.min(1, w.long / 0.7) ** 2;
-  const byGood = [...worth].sort((a, b) => good(b) - good(a));
-  // One of the first act where it has one that bites, so a pair is seen as early as it can be had.
-  const early1 = byGood.find((w) => w.board.act === 1 && w.rate > 0.03);
-  const screens = distinctBy([...(early1 === undefined ? [] : [early1]), ...byGood], (w) => w.board.case).slice(0, 2);
-  if (screens.length === 0) throw new Error("the game has no fight with one foe and no boss in its first two acts");
-  if (screens.length === 1) screens.push(screens[0]!);
-  say(`tried in ${screens.map((x) => `${x.board.case} (the starting deck loses ${Math.round(100 * x.rate)}% of its health a turn there)`).join(" and ")}`);
+  const bySlow = [...worth].sort((x, y) => good(y) - good(x));
+  const most = Math.max(...first.map((c) => c.act));
+  const screens = [
+    bySlow.find((w) => w.board.base === "start" && w.board.act === 1) ?? bySlow.find((w) => w.board.base === "start"),
+    bySlow.find((w) => w.board.base !== "start" && w.board.act === most) ?? bySlow.find((w) => w.board.base === "start" && w.board.act === most),
+  ].filter((w) => w !== undefined);
+  if (screens.length < 2) throw new Error("the game has no fight with one foe and no boss in its first two acts");
+  say(`tried in ${screens.map((x) => `${x.board.case} (${x.board.base === "start" ? "the starting deck" : "a usual deck"} loses ${Math.round(100 * x.rate)}% of its health a turn there)`).join(" and ")}`);
 
   // How dear the first round would be, by what a turn cost just now: past an hour of one processor it is searched thinner.
   const pairs = pairsOf(s.things);
@@ -261,9 +267,8 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const second = distinct([...top((x) => x.lock, 0.4), ...top((x) => x.lock0, 0.12), ...top((x) => x.lock1, 0.12), ...top((x) => x.burst, 0.2), ...top((x) => x.late, 0.16), ...top((x) => x.plays, 0.05)]);
 
   // Those that stood out: on the two boards and a third, by two players.
-  const third = worth.filter((w) => !screens.some((x) => x.board.case === w.board.case)).sort((x, y) => y.rate - x.rate)[0]?.board;
-  const near = [...new Set(screens.map((x) => x.board))];
-  const at2 = [...near.flatMap((b) => [0, 1].map((k): Board => ({ ...b, seed: seedOf(20 + k) }))), ...(third === undefined ? [] : [{ ...third, seed: seedOf(20) }])].map((b): Board => ({ ...b, turns: 12, dealt: true }));
+  const third = bySlow.find((w) => !screens.some((x) => x.board.case === w.board.case))?.board;
+  const at2 = [...screens.map((x) => x.board).flatMap((b) => [0, 1].map((k): Board => ({ ...b, seed: seedOf(20 + k) }))), ...(third === undefined ? [] : [{ ...third, seed: seedOf(20) }])].map((b): Board => ({ ...b, turns: 12, dealt: true }));
   const real2 = at2.map((b): Board => ({ ...b, ...real }));
   const unitOf = (pair: readonly string[]): Unit => ({ pair, jobs: [...longJobs(pair, at2, QUICKER), ...longJobs(pair, real2, QUICKER)] });
   const read = (fs: readonly Fight[]): Read => {
@@ -293,11 +298,6 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   say(`${last.length} pairs are played everywhere, and ${strong.length} things that may do it alone`);
 
   // Every boss and hard fight, in the starting deck and in usual ones; the first turns of the ordinary fights as well.
-  const usualAt = (act: number): number[] => {
-    const all = s.usual.flatMap((u, i) => (u.act === act ? [i] : []));
-    const from = all.length === 0 ? 0 : (s.salt * 7) % all.length;
-    return [...all.slice(from), ...all.slice(0, from)].filter((_, i) => i % Math.max(1, Math.floor(all.length / 2)) === 0).slice(0, 2);
-  };
   const boardsIn = (cs: readonly CaseSeen[]): Board[] =>
     cs.flatMap((c): Board[] => {
       const at = { case: c.id, act: c.act, health: healthIn(c.act), long: LONG, turns: 14, dealt: true } as const;
@@ -368,8 +368,8 @@ const shareOf = (hits: readonly number[], boards: readonly Board[], start: boole
   return { did: of.filter((n) => hits.includes(n)).length, of: of.length };
 };
 
-/** Fights on long boards are left once a quarter of the health is gone since the pair stood. */
-const longJobs = (things: readonly string[], boards: readonly Board[], whos: readonly Who[]): FightJob[] => boards.flatMap((board) => whos.map((who): FightJob => ({ things, board, who, ...(board.long > 1 ? { let: 0.25 } : {}) })));
+/** Fights on long boards are left once a quarter of the health is gone since the pair stood. One of the players searches wider. */
+const longJobs = (things: readonly string[], boards: readonly Board[], whos: readonly Who[]): FightJob[] => boards.flatMap((board) => whos.map((who): FightJob => ({ things, board, who, ...(who === "quick" ? {} : { fast: true }), ...(board.long > 1 ? { let: 0.25 } : {}) })));
 
 const total = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0);
 const strength = (x: { readonly shown: number; readonly once: number }): number => x.shown + x.once;
@@ -389,12 +389,6 @@ export const sure = (f: Found): number => low({ did: f.start.did + f.usual.did, 
 function distinct(pairs: readonly (readonly string[])[]): string[][] {
   const out = new Map<string, string[]>();
   for (const p of pairs) if (!out.has(keyOf(p))) out.set(keyOf(p), [...p]);
-  return [...out.values()];
-}
-
-function distinctBy<T>(xs: readonly T[], key: (x: T) => string): T[] {
-  const out = new Map<string, T>();
-  for (const x of xs) if (!out.has(key(x))) out.set(key(x), x);
   return [...out.values()];
 }
 
