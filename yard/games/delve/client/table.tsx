@@ -2036,7 +2036,8 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const more = !strikes ? 0 : keeps && o.screen.view === "encounter" ? ((o.screen.mech?.[COURSE] as CourseView | undefined)?.hitsMore ?? 0) : hitsMore(held);
   const text = def === undefined || (tier === c.tier + always && back === 0) ? null : cardText(played, def, tier - always, held, own);
   const higher = (n: number): string => `${levels(n)} higher for the rest of this fight.`;
-  const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${levelName(tier)}.` : [...(back > 0 ? [`It came back ${higher(back)}`] : []), ...(kept > 0 ? [`It is ${higher(kept)}`] : []), ...(lift > 0 ? [liftWords(lift)] : [])].join(" ");
+  const raised = firesAt !== undefined && firesAt > base + kept;
+  const why = raised ? `This Work raises it to ${levelName(tier)}.` : [...(back > 0 ? [`It came back ${higher(back)}`] : []), ...(kept > 0 ? [`It is ${higher(kept)}`] : []), ...(lift > 0 ? [liftWords(lift)] : [])].join(" ");
   const says = [...(why === "" ? [] : [why]), text ?? c.text].join(" ");
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : scale?.op === "edgeTier" ? { ...counted, lifts: scale.counts ? scale.tiers : 0 } : counted;
@@ -2047,7 +2048,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and its frame says it by its notches.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
     face: { uid, id: c.card, tier: c.tier, title: c.name, ...(words === null ? { first: "", text: says } : { first: words.first, text: words.rest.join("\n") }), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(tier) }) },
-    said: { title: c.name, line: `${says}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${more > 0 ? ` Your keepsakes add ${more} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}${data === null ? "" : ` ${tierSaid(tier)}`}` },
+    said: { title: c.name, line: `${says}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${more > 0 ? ` Your keepsakes add ${more} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}${data === null || raised ? "" : ` ${tierSaid(tier)}`}` },
   };
 }
 

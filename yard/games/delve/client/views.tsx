@@ -93,6 +93,7 @@ import { oreWon } from "./won.tsx";
 import { Stats } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
+import { raiseName } from "../mechanics/course/words.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView } from "./event.ts";
 import { dearAttrs } from "./no.ts";
@@ -219,7 +220,7 @@ export function offerWords(offer: RaiseWords): { readonly title: string; readonl
   const top = c !== null && offer.to === TOP_TIER ? ` Level ${TOP_TIER} is as high as a card goes.` : "";
   const more = `${offer.fires > offer.to ? ` ${liftWords(offer.fires - offer.to)}` : ""}${top}`;
   return {
-    title: c === null ? offer.hub.name : `Raise ${c.name} to level ${offer.to}`,
+    title: c === null ? offer.hub.name : raiseName(c.name, offer.to),
     line: `${offer.hub.gives === undefined ? cost : `${cost} Then it will read: ${offer.hub.gives}`}${more}`,
     costs: `${cost}${more}`,
   };

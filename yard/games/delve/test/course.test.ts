@@ -1320,7 +1320,7 @@ describe("the course's words: a card's text from its course data, and the course
     const text = (id: string) => other.rules.find((r) => r.id === id)!.text;
     expect(text("course.draw")).toBe("Each turn Wren draws three more cards than there are blocks.");
     expect(text("course.guard-first")).toContain("Batter strikes walls 3 times as hard");
-    expect(text("course.face")).toContain("no more than two below the seam's metal");
+    expect(text("course.face")).toContain("bluesilver ore takes level 0, lake-iron level 1 and roots-metal level 2");
   });
 
   it("the narration's words for the course's events, and none for another module's", () => {
@@ -1444,7 +1444,7 @@ describe("A1: a card's words say what the slice's players found missing (asks T7
   it("ask T7-dig-words: a digger's words say what it digs on the face, and the rule says when, in its own reach, and the face agrees", () => {
     // A3 r1 (LN159): when a card can dig is the keyword seam's tooltip and rule course.face's, read off `digReach`.
     expect(words("pick")).toContain("or dig 2.");
-    expect(course.rules.find((r) => r.id === "course.face")?.text).toContain(`no more than ${["none", "one", "two"][COURSE_TUNING.digReach]} below the seam's metal`);
+    expect(course.rules.find((r) => r.id === "course.face")?.text).toContain("bluesilver ore takes level 1, lake-iron level 2 and roots-metal level 3");
     // The caves' seam is lake-iron: a bluesilver Pick on the face is one metal softer and digs; a stone one hits instead.
     const dug = (tier: number): boolean => {
       const s = fightOf("salt", [["pick", tier], ...BRACES]);

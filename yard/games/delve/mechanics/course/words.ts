@@ -29,6 +29,9 @@ import { WHO_WORDS, giveWords, hitWords, levels } from "./who.ts";
  */
 export const levelName = (tier: number): string => `level ${tier}`;
 
+/** What a raise is called: "Raise Pick to level 2". A card whose name begins with the verb says it once: "Raise the Fold to level 2". */
+export const raiseName = (name: string, to: number): string => `${/^Raise\b/.test(name) ? "" : "Raise "}${name} to ${levelName(to)}`;
+
 const ofEachOre = (t: Pick<CourseTuning, "seamMetal">, first: string, level: (metal: number) => number): string => {
   const said = t.seamMetal.map((m, i) => `${tierName(m)}${i === 0 ? first : ""} level ${level(m)}`);
   return `${said.slice(0, -1).join(", ")} and ${said.at(-1)}`;

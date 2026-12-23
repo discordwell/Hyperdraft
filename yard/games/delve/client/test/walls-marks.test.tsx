@@ -27,7 +27,6 @@ import { HERO, KEY } from "../shape.tsx";
 import { laidWords, rowFace } from "../course.tsx";
 import { standsDo } from "../table.tsx";
 import type { CourseView } from "../../mechanics/course/words.ts";
-import { tierName } from "../../mechanics/course/words.ts";
 
 function render(state: DelveState): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -225,7 +224,7 @@ describe("the walls' and stones' marks before Work", () => {
 // tier, the bigger its numbers", its face stayed at its own metal's count, and the next Work counted by that.
 describe("a card lifted before it stands", () => {
   const TIER = 3;
-  const raised = `This Work raises it to ${tierName(TIER)}.`;
+  const raised = `This Work raises it to level ${TIER}.`;
   /** What a laid card's own words say of the lift. */
   const words = (x: DelveState, uid: number): string => ((o) => laidWords(o, uid, rowFace(o, uid)!.said).line)(engine.observe(x));
   it.each([["motherlode", "count each ore you dig twice", "count each ore you dig 4 times", "count each ore you dig 4 times"], ["cart", "brings one more", "brings 3 more", "brings 3 more"]] as const)("%s shows the count it is lifted to, and stands at it in the Works after", (key, plain, lifted, says) => {
@@ -255,9 +254,9 @@ describe("a card lifted before it stands", () => {
     const o = engine.observe(act(s, KEY.lay(hand[0]!, 0), KEY.lay(hand[1]!, 1), KEY.work)).inner;
     const card = o.run.deck.find((c) => (c.uid as unknown as number) === hand[1])!;
     const said = (lift: number | undefined, firesAt: number | null) => standsDo(card, { uid: hand[1]!, tier: 1, ...(lift === undefined ? {} : { lift }) }, o, firesAt);
-    expect(said(2, null)).toMatch(/^It stands at lake-iron\. .*count each ore you dig 4 times/);
+    expect(said(2, null)).toMatch(/^It stands at level 3\. .*count each ore you dig 4 times/);
     expect(said(2, 2), "a time below it changes nothing").toBe(said(2, null));
-    expect(said(2, 4)).toMatch(/^This Work raises it to roots-metal\. .*count each ore you dig 5 times/);
+    expect(said(2, 4)).toMatch(/^This Work raises it to level 4\. .*count each ore you dig 5 times/);
     expect(said(undefined, null)).toBe(card.text);
   });
 });

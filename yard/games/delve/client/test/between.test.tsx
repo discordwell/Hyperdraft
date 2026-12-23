@@ -473,7 +473,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     expect(top, "the forge raises the Pick to roots-metal").toBeDefined();
     const page = pageOf(storeOf(s));
     expect(page).toContain("data-top-tier");
-    expect(page).toContain(html("Roots-metal is the top of the ladder."));
+    expect(page).toContain(html("Level 4 is as high as a card goes."));
   });
 });
 

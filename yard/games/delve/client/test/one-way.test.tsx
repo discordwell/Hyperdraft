@@ -27,7 +27,7 @@ import { HARDER } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { atBunk } from "../bunk.tsx";
-import { openingOf, wentStraightOn } from "../slice.tsx";
+import { openingOf } from "../slice.tsx";
 import { nextTip, nextWords, oreWonWords } from "../views.tsx";
 import { oreWon } from "../won.tsx";
 

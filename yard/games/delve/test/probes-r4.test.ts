@@ -167,13 +167,13 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
   });
 
   // Regression (R6, F2): "fires at bluesilver" for a card whose tier changes nothing, and no line said what a tier was.
-  it("R6: the screen names the ladder; a fire names a tier only where the card's numbers have one, and how many it gained", () => {
+  it("R6: the screen says what a level is; a fire names a tier only where the card's numbers have one, and how many it gained", () => {
     const s = fightOf("tor", ["cairn", "pick", "brace", "brace", "brace", "brace"]);
     const { state, events } = work(s, `${inHand(s, "cairn")[0]}@0,${inHand(s, "pick")[0]}@1`);
     const lines = narrate(events, observe(fixture, s), observe(fixture, state));
     expect(lines).toContain("Block 1: Cairn activates.");
     expect(lines).toContain("Block 2: Pick activates, a level higher, at level 2.");
-    expect(renderObservation(observe(fixture, s))).toMatch(/Levels, low to high: wood, stone, bluesilver, lake-iron, roots-metal, then roots-metal \+1 and on\./);
+    expect(renderObservation(observe(fixture, s))).toContain("A card's numbers grow with its level.");
   });
 
   // Regression (R7, S29, F3): "Noise: o..; the next mark wakes Starving Wolf at noise level 1", "its tell".

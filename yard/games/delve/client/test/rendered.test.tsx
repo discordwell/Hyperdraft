@@ -1083,7 +1083,7 @@ describe("the forge", () => {
   // T7 r4 fixer, 2026-12-09 (looker-first-timer F8): once Drive Home was raised to bluesilver it was offered no more,
   // and nothing said that is as high as the Fell's forge goes.
   it("says how high it raises a card here", () => {
-    expect(forgeWords(engine.observe(frame("reward")).inner)).toContain("Here the forge raises a card as high as bluesilver.");
+    expect(forgeWords(engine.observe(frame("reward")).inner)).toContain("Here the forge raises a card as high as level 2.");
     expect(render(frame("reward"))).toContain('data-region="forge"');
   });
 });
@@ -1440,7 +1440,7 @@ describe("a digging card laid on a face its tier cannot dig", () => {
     expect(t.fires.find((f) => f.at === face)?.tier, "the Pick activates at the starter's level").toBe(1);
     const page = render(s);
     const line = softWords({ name: "Pick", tier: 1, metal: t.course.seam.metal });
-    expect(line).toBe(`Pick activates at ${tierName(1)}, too soft to dig ${tierName(t.course.seam.metal)}, so it hits instead.`);
+    expect(line).toBe(`Pick activates at level 1, too low to dig ${tierName(t.course.seam.metal)} ore, so it hits instead.`);
     const marks = page.slice(page.indexOf(`data-marks-at="${face}"`), page.indexOf(`data-marks-at="${face}"`) + 3000);
     expect(marks).toContain(html(line));
     expect(marks).not.toContain("digs ore instead of hitting");

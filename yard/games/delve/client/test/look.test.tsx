@@ -122,11 +122,11 @@ describe("the glyphs", () => {
     expect(Object.values(glyphs).map((g) => g.title)).not.toContain("Block");
   });
 
-  // Packet section 8: a falling pick-head for a hit, three stones for Guard, a horn for the call, a shut eye for an
+  // Packet section 8: a falling pick-head for a hit, the plate's shield for Guard, a horn for the call, a shut eye for an
   // intent the dark hides.
   it("draws the intents as the packet gives them, each in an ink of its own", () => {
     expect(coloursIn(glyphs.hit.svg)).toContain(INK.hit);
-    expect(glyphs.guard.svg.split(`fill="${INK.guard}"`).length - 1).toBe(3);
+    expect(coloursIn(glyphs.guard.svg)).toContain(INK.guard);
     expect(coloursIn(glyphs.arrive.svg)).toContain(INK.gold);
     expect(coloursIn(glyphs.unread.svg)).toContain(INK.unread);
     expect(glyphs.unread.svg).not.toMatch(/\?|<text/);
@@ -458,7 +458,7 @@ describe("the skin", () => {
 
   // As asked, 2026-12-23: Guard has one sign. Three cubes stood over the foe who would gain it, and a shield on his plate once he had it.
   it("draws Guard over a head as the shield a plate holds it in", () => {
-    const shield = /<path d="(M[^"]+Z)"/.exec(readFileSync(new URL("../../../../packages/shell/src/ui/plate/PlateParts.tsx", import.meta.url), "utf8"))![1]!;
+    const shield = /<path d="(M[^"]+Z)" style={{ fill: "currentColor"/.exec(readFileSync(new URL("../../../../packages/shell/src/ui/plate/PlateParts.tsx", import.meta.url), "utf8"))![1]!;
     expect(glyphs.guard.svg).toContain(shield);
   });
 
