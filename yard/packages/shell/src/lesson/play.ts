@@ -1,0 +1,83 @@
+// Plays a game's first lesson over its run (game.ts `GameClient.lesson`): each step's position is laid on the page
+// (store.ts `lay`) with only the step's orders open, and the run waits under it as it stands.
+
+import type { Store } from "../app/store.ts";
+import type { ActionKey, GameShape, Namespace, ObsOf, StateOf } from "../game.ts";
+import { storageKey } from "../game.ts";
+import { readGuide } from "../wiki/Tutorial.tsx";
+import type { Step, Table, Turns } from "./lead.ts";
+import { lead } from "./lead.ts";
+
+/**
+ * A game's first lesson: its steps, and how a position of its fight is read from the run and put into one. The end of the
+ * turn is closed until the step's order is given, so a page asks whether anything is legal to know whether the player can
+ * act, never whether that key is.
+ */
+export type Lesson<G extends GameShape = GameShape, S extends Turns = any> = {
+  /** Made as the lesson begins. Each is short, and shows one thing the fight turns on, on a board with nothing else on it. */
+  steps(): readonly Step<S>[];
+  /** A run that stands in this position. */
+  run(at: S): StateOf<G>;
+  /** The position the run's page shows; null where that is no fight. */
+  at(obs: ObsOf<G>): S | null;
+  /** The fight's order in an action's key, the end of a turn as `END` (lead.ts); null for an action that is none of the fight's. */
+  order(key: ActionKey): string | null;
+};
+
+/** What the lesson is asked for by, on the title and in Settings. */
+export const LESSON_LABEL = "PLAY THE LESSON";
+export const LESSON_TIP = { title: "Play the lesson", line: "A few steps on boards of their own. Your run waits." } as const;
+
+/** The lesson's mark on this device: how it was left. Absent until then. */
+export const lessonKey = (ns: Namespace): string => storageKey(ns, "lesson");
+/** The pages it was left on, for a device that keeps nothing. */
+const left = new WeakSet<object>();
+
+/** Whether this device has finished or skipped it, or belongs to somebody who has played: a run is behind him, or the guide beside a fight was. */
+export function lessonLeft(store: Store<GameShape>): boolean {
+  if (store.past.last.length > 0 || readGuide(store.deviceStore(), store.game.ns) === "done") return true;
+  try {
+    return left.has(store) || (store.deviceStore()?.getItem(lessonKey(store.game.ns)) ?? null) !== null;
+  } catch {
+    return left.has(store);
+  }
+}
+
+/** Plays the lesson over whatever the page shows, and gives that back when it is over or skipped. */
+export function playLesson(store: Store<GameShape>): void {
+  const { lesson } = store.game;
+  if (lesson === undefined) return;
+  let off = (): void => {};
+  const table: Table<Turns> = {
+    begin(state, opens, changed) {
+      off();
+      store.lay(lesson.run(state), (obs, key) => {
+        const [now, order] = [lesson.at(obs), lesson.order(key as ActionKey)];
+        return now !== null && order !== null && opens(now, order);
+      });
+      let last = store.obs();
+      let waits: (() => void)[] = [];
+      off = store.subscribe(() => {
+        // Left for the title or a new run in the middle of it.
+        if (store.lesson() === null) return off();
+        const obs = store.obs();
+        const now = obs === null || obs === last ? null : lesson.at(obs);
+        last = obs;
+        if (now !== null) changed(now, new Promise((done) => waits.push(done)));
+        if (store.getSnapshot().shell.busy) return;
+        for (const done of waits) done();
+        waits = [];
+      });
+    },
+  };
+  lead(table, lesson.steps(), (said) => store.say(said), (how) => {
+    off();
+    left.add(store);
+    try {
+      store.deviceStore()?.setItem(lessonKey(store.game.ns), how);
+    } catch {
+      // A store that refuses: it is not played again on this page.
+    }
+    store.lift();
+  });
+}

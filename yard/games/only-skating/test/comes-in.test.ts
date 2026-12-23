@@ -6,7 +6,7 @@ import { fightOf } from "./helpers/fight.ts";
 import { blockIs, foes, hitsOn, hp, lands, lined, viewOf } from "./helpers/proof.ts";
 
 it.each([["hard", 12], ["regular", 7]] as const)("on %s, two troopers who step into the room she cleared hit the Block she lands with for %i each, and the sign and the landing's words say so before", (difficulty, swing) => {
-  const s = blockIs(lined(fightOf(game, fight("a3-lost"), Array.from({ length: 20 }, () => "ollie"), { act: 3, difficulty }), 9000), 10);
+  const s = blockIs(lined(fightOf(game, fight("a3-ditch"), Array.from({ length: 20 }, () => "ollie"), { act: 3, difficulty }), 9000), 10);
   expect(viewOf(s).nextSwing).toBe(2 * swing);
   expect(viewOf(s).lands[0]!.words).toContain(`Who steps in hits you for ${2 * swing}.`);
   expect(hitsOn(s, `land:${foes(s)[0]}`)).toEqual([2 * swing]);

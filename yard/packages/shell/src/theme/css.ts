@@ -198,6 +198,23 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .col { display: flex; flex-direction: column; gap: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* The card of the hand under the mouse stands a little out of its row, and the strip it leaves under it still takes the pointer. A game's own rule stands over this one (\`:where\`). */
+@media (hover: hover) {
+  :where([data-hand-card]) > button { transition: translate 120ms ease-out; }
+  :where([data-hand]:not([data-dragged]) [data-hand-card]:not([data-up]):hover) > button { translate: 0 -8px; }
+  [data-hand-card]:hover > button::after { content: ""; position: absolute; inset: 100% 0 -8px; }
+}
+/* The first lesson's box (lesson/lesson.tsx) stands where the run's bar does, and what it waits for is marked. A game's own rule stands over these. */
+:where([data-region="lesson"]) { position: absolute; z-index: calc(var(--z-flight) + 5); top: 0; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); display: flex; align-items: center; gap: 0 20px; padding: 2px 4px 2px 16px; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-hard); font-size: var(--fs-lg); line-height: 1.25; text-transform: none; user-select: none; }
+:where([data-region="lesson"]) > :where(p) { margin: 0; text-wrap: balance; }
+:where([data-region="lesson"]) > :where(span) { flex: none; display: flex; align-items: baseline; gap: 8px; }
+:where([data-region="lesson"] small) { font-size: var(--fs-sm); }
+:where([data-region="lesson"]) button { min-height: 40px; padding: 0 14px; }
+:where([data-region="lesson"]) button[data-is="on"] { background: var(--focus); color: var(--ink); }
+:where([data-region="lesson"][data-form="phone"]) { gap: 0 12px; padding: 2px 4px 2px 10px; font-size: var(--fs-md); }
+:where([data-region="lesson"][data-form="phone"][data-low][data-waits]) { top: auto; bottom: 48px; left: calc(50% - 32px); }
+body:has([data-region="lesson"]) :where([data-region="run-bar"]) { visibility: hidden; }
+body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-turn"]:not(:disabled)) { outline: 3px solid var(--focus); outline-offset: 5px; }
 /* A key hint is a keycap, drawn only while the keyboard was the last input (app/input.ts). */
 .keycap {
   display: inline-flex; align-items: center; justify-content: center; height: 16px; min-width: 16px; padding: 0 3px;

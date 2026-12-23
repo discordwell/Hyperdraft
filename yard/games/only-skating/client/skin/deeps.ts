@@ -96,10 +96,10 @@ export function vault(far: T.Group): void {
     under(box(g, P.slate, 0, TOP+110, z, 120000, 420, 560), -.4, .5, .6);
     const n = i<2 ? 4 : i<4 ? 6 : 9;
     for (let j = -n; j <= n; j++) {
-      const x = (j*2+(i%2 ? 0 : 1))*X, w = 400; if (i === 0 && (j === 0 || j === -1)) continue;
-      loft(g, j%3 ? P.dome : P.stone, [[FLOOR-60, w*1.7, w*1.7, x, z], [FLOOR+170, w*1.7, w*1.7, x, z], [FLOOR+200, w, w, x, z], [TOP-1250, w*.92, w*.92, x, z], [TOP-520, w*1.35, w*1.35, x, z], [TOP-60, w*2.9, w*2.9, x, z]], 1, 0, 0, 10);
+      const x = (j*2+(i%2 ? 0 : 1))*X, w = 400, round = i<3 ? 10 : 8; if (i === 0 && (j === 0 || j === -1)) continue;
+      loft(g, j%3 ? P.dome : P.stone, [[FLOOR-60, w*1.7, w*1.7, x, z], [FLOOR+170, w*1.7, w*1.7, x, z], [FLOOR+200, w, w, x, z], [TOP-1250, w*.92, w*.92, x, z], [TOP-520, w*1.35, w*1.35, x, z], [TOP-60, w*2.9, w*2.9, x, z]], 1, 0, 0, round);
       // A tide mark, from the winter it leaked.
-      loft(g, P.tomb, [[FLOOR+200, w*1.03, w*1.03, x, z], [FLOOR+640+(j%2)*60, w*1.02, w*1.02, x, z]], 1, 0, 0, 10);
+      loft(g, P.tomb, [[FLOOR+200, w*1.03, w*1.03, x, z], [FLOOR+640+(j%2)*60, w*1.02, w*1.02, x, z]], 1, 0, 0, round);
     }
   }
   // The pool, let down through it: tiles, the drain, and the wheel that shuts it.

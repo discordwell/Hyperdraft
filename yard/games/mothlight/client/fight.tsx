@@ -33,7 +33,7 @@ import { Burnt } from "./burnt.tsx";
 import { HandFull, LanternItem, LanternStake, LostCard, lostToDark, numbers } from "./lantern.tsx";
 import { Lock, lockOn } from "./locks.tsx";
 import { paceOf } from "./pace.ts";
-import { Played } from "./flight.tsx";
+import { Played, standsOf } from "./flight.tsx";
 import { whyNot } from "./wiki.tsx";
 import type { Outcome } from "./outcome.tsx";
 import { Loss, Mouth, outcomeOf, wonBy } from "./outcome.tsx";
@@ -128,13 +128,11 @@ function EndTurn({ o, enc, action, dress }: { readonly o: Shape["obs"]; readonly
   const wick = wickSaid(wickOf(enc), enc);
   const tip = useTip({ title: "End turn", line: `${cost.line} ${wick.line}` });
   return (
-    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
-      <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
-        {dress?.endTurn}
-        <span>END TURN</span>
-        <small data-region="turn-cost" style={{ fontSize: 17 }}>{cost.short}</small>
-        {dress?.endTurn === undefined && <small data-region="turn-wick" style={{ fontSize: 15, color: wick.lit ? "var(--focus)" : wick.out ? "var(--danger)" : undefined }}>{wick.short}</small>}
-      </span>
+    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="turn-ends" attrs={wick.lit && action !== null ? { "data-lit": "" } : undefined}>
+      {dress?.endTurn}
+      <b>End turn</b>
+      <small data-region="turn-cost">{cost.short}</small>
+      {dress?.endTurn === undefined && <small data-region="turn-wick" data-lit={wick.lit ? "" : undefined} data-out={wick.out ? "" : undefined}>{wick.short}</small>}
     </ActionButton>
   );
 }
@@ -256,15 +254,15 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {choice === null && <LanternStake lantern={o.lantern} wick={wickOf(enc)} would={wonBy(enemies.map((e) => onFoe(e.uid)))} />}
           </div>
           {done !== null ? (
-            <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minHeight: 64, fontSize: "var(--fs-xl)" }}>
-              DONE
+            <ActionButton actionKey={done} moveOn="done" control="done-choosing" className="turn-ends">
+              <b>Done</b>
             </ActionButton>
           ) : choice !== null ? null : <EndTurn o={o} enc={enc} action={end} dress={dress} />}
         </div>
       </div>
       {lost && <LostCard rect={{ ...spots.at(-1)!, x: l.hand.x + spots.at(-1)!.x, y: l.hand.y + spots.at(-1)!.y }} />}
       <Burnt uids={m.burnt} o={o} x={24} y={l.stage.y + l.stage.h - 6} />
-      <Played played={m.played} o={o} stands={new Map(cards.map((c, i) => [c.uid, { x: l.hand.x + spots[i]!.x, y: l.hand.y + spots[i]!.y, w: spots[i]!.w, h: spots[i]!.h }]))} lamp={{ x: hero.feet.x + hero.height * 0.42, y: hero.feet.y - hero.height * 0.36 }} pace={paceOf(m)} />
+      <Played played={m.played} stands={standsOf(held.hand, spots, l.hand)} lamp={{ x: hero.feet.x + hero.height * 0.42, y: hero.feet.y - hero.height * 0.36 }} pace={paceOf(m)} />
       <HandFull hand={cards.length} x={l.hand.x + l.hand.w / 2} y={l.hand.y - 8} />
       <Hand
         cards={cards}

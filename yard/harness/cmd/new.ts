@@ -64,7 +64,7 @@ const GROUND: Starter = {
     ["content/index.ts", '"The rats have the cellar, and the inn opens at dusk."', JSON.stringify(spoken(g.sentence))],
   ],
   first: (id) => [
-    `games/${id}/fight/: the fight. The starter's is squares, holes and a broom, and it goes whole: write the ground this game wants behind the same door (fight/door.ts), and in fight/board.tsx draw it and name the places a card can go. Then what is said of it outside the folder, without which the game does not load: its verbs and its kinds of card in content/words.ts, its foes in wiki/pages.ts and its rules in wiki/terms.ts`,
+    `games/${id}/fight/: the fight. The starter's is squares, holes and a broom, and it goes whole: write the ground this game wants behind the same door (fight/door.ts), and in fight/board.tsx draw it and name the places a card can go. Then what is said of it outside the folder, without which the game does not load: its verbs and its kinds of card in content/words.ts, its foes in wiki/pages.ts and its rules in wiki/terms.ts, and its first lesson in client/lesson.ts`,
     `games/${id}/content/index.ts: the opening's words, the deck it starts with, the map, what a fight pays and a shop asks; then events.ts and artifacts.ts, and words.ts: every name, and what the pages say of this world, the last one too. \`node packages/run/bin/runs.ts --game ${id}\` plays it sixty times and says how many are won`,
   ],
 };

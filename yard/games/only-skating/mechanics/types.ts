@@ -311,8 +311,8 @@ export type SpotTrickView = {
   readonly note: string | null;
   readonly says: string;
   readonly rule: string;
-  /** The rule's numbers that stand chalked on the place. */
-  readonly chalked: readonly number[];
+  /** The rule's numbers that stand chalked on the place, null for one that is off it. */
+  readonly chalked: readonly (number | null)[];
   /** The kinds of trick it asks for, in order, and whether the line has each. */
   readonly asks: readonly { readonly kind: Kind; readonly has: boolean }[];
   /** The foe the thing on the stage is at now, by uid. */
@@ -806,6 +806,8 @@ export type LineView = {
   readonly nextSwing: number;
   /** What the place has them do as they come, in its own words; null where it leaves them to themselves. */
   readonly nextSays: string | null;
+  /** That is health lost, and Block does not stop it. */
+  readonly nextNoHit: boolean;
   readonly tricksThisTurn: number;
   /** The Last Park's crowd; null in any other fight. */
   readonly crowd: CrowdView | null;
