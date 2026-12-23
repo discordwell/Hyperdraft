@@ -342,7 +342,8 @@ describe("the run page: the act's map", () => {
         expect(mark, stop.id).not.toContain("data-foe-head");
         // And he answers as his sign does while he stands there.
         expect(mark.includes("data-stop-reach"), stop.id).toBe(who !== null && ["next", "ahead"].includes(hill.rooms[i]!.state));
-        if (who === null) continue;
+        // A room behind says its fight's own name (hard-rooms.ts `standsAt`).
+        if (who === null || stop.been !== undefined) continue;
         const tag = mark.slice(0, mark.indexOf(">"));
         expect(/data-tip="([^"]*)"/.exec(tag)![1], stop.id).toBe(html(map.kinds[stop.kind]!));
         expect(/data-tip-line="([^"]*)"/.exec(tag)![1]!.startsWith(html([`${who.name}.`, stop.says === "" ? "" : `${stop.says[0]!.toUpperCase()}${stop.says.slice(1)}`].join(" ").trim())), stop.id).toBe(true);
