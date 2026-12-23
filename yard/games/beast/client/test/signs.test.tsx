@@ -629,7 +629,8 @@ describe("END TURN, the slips and the turn's end say one number for a Clerk", ()
         for (const n of new Set([0, Math.min(1, uids.length), uids.length])) {
           for (const bars of n === 0 ? [0] : [0, 60]) {
             const f = asFight(edit(s, (es, c) => {
-              es.run.hp = 70;
+              // More than any of these turns takes: on Hard one takes 80, and what he loses ends with his last (2026-12-23).
+              es.run.hp = es.run.maxHp = 200;
               c.bars = bars;
               for (const uid of uids.slice(0, n)) putIn(es, c, uid);
             }, pack));
