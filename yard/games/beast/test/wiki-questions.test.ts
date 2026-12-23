@@ -418,8 +418,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "next-move": {
     says: "fact",
-    shows: "What each thing's sign says is what it then does: they wind up and hit nobody, the 18 and the 15 they said take 33, and then the Third Chair's 4×2 and the Night Guard's 6 take 14. The example's own move is one of the first boss's, 4 twice. How the sign draws it is the client's test.",
-    plays: [{ setup: fight(room("third_chair"), { Chair: 1, G: 2 }, some(10, "Bars", "put_up_bars")), script: [now(intent("Chair", "Stand Quite Still: winds up, and hits for 18 next turn")), end(), now(hp(70), intent("Chair", "Come Straight at You 18"), intent("G", "Baton and Net 15")), end(), now(hp(37), intent("Chair", "Wheel Round 4x2"), intent("G", "Baton 6")), end(), now(hp(37 - 4 * 2 - 6), intent("G", "Throw the Net 9"))] }],
+    shows: "What each thing's sign says is what it then does: the Office Chair hits for its 5 while the Third Chair winds up, then the 18 and the 5 they said take 23, and then the Night Guard's 15, the Third Chair's 4×2 and the Office Chair's 5 take 28. The example's own move is one of the first boss's, 4 twice. How the sign draws it is the client's test.",
+    plays: [{ setup: fight(room("third_chair"), { Chair: 1, Office: 2, G: 3 }, some(10, "Bars", "put_up_bars")), script: [now(intent("Chair", "Stand Quite Still: winds up, and hits for 18 next turn"), intent("Office", "Roll Into 5"), intent("G", "Roll Up His Sleeves: winds up, and hits for 15 the turn after next")), end(), now(hp(65), intent("Chair", "Come Straight at You 18"), intent("Office", "Swivel 5")), end(), now(hp(42), intent("Chair", "Wheel Round 4x2"), intent("Office", "Roll Into 5"), intent("G", "Baton and Net 15")), end(), now(hp(42 - 4 * 2 - 5 - 15), intent("G", "Baton 6"))] }],
     holds: () => {
       expect(answer("next-move")).toContain("2×4 is two hits of 4");
       expect(THINGS.find((e) => e.id === "beast_grey")!.pattern.actions.flatMap((a) => a.effect)).toContainEqual({ op: "attack", amount: 4, times: 2 });
@@ -683,36 +683,30 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "hard-differs": {
     says: "fact",
-    shows: "On Hard each boss and each Hard fight's big thing has a tenth more nerve, rounded up, and every other thing the same. The deck opens with one card more, Buffering, which no turn can play. The boss's heal is played above.",
+    shows: "On Hard each boss and each Hard fight's big thing has a tenth more nerve, rounded up, over what its own data gives it there (content/hard.ts), and every other thing what its data does. The deck opens with one card more, Buffering, which no turn can play. The boss's heal is played above.",
     plays: [{ setup: TENANT([{ label: "Stuck", card: game.content.hardJunk, upgraded: false }, ...some(4, "Duck", "duck")]), script: [now({ check: "can", do: { do: "play", card: "Stuck", target: null }, is: false }, { check: "can", do: { do: "play", card: "Duck1", target: null }, is: true })] }],
     holds: () => {
       const run = (difficulty: Difficulty) => newRun(game, { seed: seed(7), difficulty }).run;
-      for (const e of THINGS) expect(enemyMaxHp(game, run("hard"), e), e.name).toBe(e.role === "elite" || e.role === "boss" ? Math.ceil((e.hp * 11) / 10) : e.hp);
+      for (const e of THINGS) expect(enemyMaxHp(game, run("hard"), e), e.name).toBe(e.role === "elite" || e.role === "boss" ? Math.ceil(((e.hardBaseHp ?? e.hp) * 11) / 10) : (e.hardBaseHp ?? e.hp));
       const cards = (difficulty: Difficulty) => Object.values(run(difficulty).deck).map((c) => DECK[c.card]!.name);
       expect([cards("hard").length - cards("regular").length, cards("hard").filter((n) => n === "Buffering").length, cards("regular").includes("Buffering")]).toEqual([1, 1, false]);
       expect(answer("hard-differs")).toContain("Buffering");
     },
   },
-  // Each of these comes once the run holds any one of what its answer names (test/trophy-offers.test.ts), and here none before.
+  // Each of these is met in some acts alone (content/relics.ts): its answer says from where, and the offers of each act keep to it.
   ...Object.fromEntries(
-    (
-      [
-        ["velvet_rope", "Plus One, Knitted for You or Name Tags, "],
-        ["collector_shelf", "Plus One, Knitted for You or Name Tags, "],
-        ["seekers_lamp", "Peekaboo or Musical Chairs, "],
-        ["night_vision", "a card or a trophy that makes things Creeped Out, "],
-        ["gaffer", "a card that is used up or uses up others, "],
-        ["foam_finger", "a card or a trophy that uses Hype, "],
-      ] as const
-    ).map(([key, makers]): [string, Proof] => [
-      comesId(key),
+    Object.values(game.content.relics).flatMap((r) => (r.acts === undefined ? [] : [{ id: r.id, at: r.acts }])).map(({ id, at }): [string, Proof] => [
+      comesId(id.replace(/^beast_/, "")),
       {
         says: "fact",
-        shows: "The starting deck is never offered it, on either difficulty, and the answer names what brings it.",
+        shows: "The offers of each act hold it in the acts its answer names, on either difficulty, and in no other.",
         plays: [],
         holds: () => {
-          for (const difficulty of ["regular", "hard"] as const) expect(relicPool(game, newRun(game, { seed: seed(7), difficulty }).run, ["common", "uncommon", "rare", "boss"])).not.toContain(trophyId(key));
-          expect(answer(comesId(key))).toContain(`once you have ${makers}`);
+          for (const difficulty of ["regular", "hard"] as const) {
+            const { run } = newRun(game, { seed: seed(7), difficulty });
+            expect(ACTS.map((a) => a.act).filter((act) => relicPool(game, { ...run, act }, ["common", "uncommon", "rare", "boss"]).includes(id))).toEqual(at);
+          }
+          expect(answer(comesId(id.replace(/^beast_/, "")))).toMatch(at.length === 1 ? /only in the last act\.$/ : new RegExp(`from Act ${at[0]} on\\.$`));
         },
       },
     ]),

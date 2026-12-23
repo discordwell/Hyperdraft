@@ -27,7 +27,7 @@ import { ActorView, LOW, depthOf, inRow, paintingFile, poseShape } from "./actor
 import { repaintedFrom, type DirectorEnv, type Rig, type Who } from "./director.ts";
 import { StageDriver } from "./driver.ts";
 import type { Spot } from "./effects.ts";
-import { FxLayer, inkFill, paperFlash } from "./effects.ts";
+import { FxLayer, litAt, inkFill, paperFlash } from "./effects.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
 import type { Form } from "../shared/layout/screens.ts";
 import { ON_THE_FLOOR } from "../shared/layout/figures.ts";
@@ -191,6 +191,8 @@ export class StageApp {
   private readonly occluderMask = new Graphics();
   private occluderKey = "";
   private readonly fx = new FxLayer();
+  /** How much a shot lights the picture as last drawn. */
+  private lit = 0;
   private readonly look: LookLayer;
   private readonly views = new Map<Who, ActorView>();
   private readonly flash = paperFlash();
@@ -709,6 +711,10 @@ export class StageApp {
     const floorTop = scene.augie.feet.y - scene.unit * 0.03;
     this.rain.draw(this.raining, now, scene.reducedMotion || !idles, { w: scene.width, h: Math.min(scene.height, p.y + p.h) }, { x0: scene.width * 0.04, x1: scene.width * 0.96, y0: floorTop, y1: Math.min(scene.bandTop, p.y + p.h) - scene.unit * 0.02 }, scene.width / 1440);
     this.fx.draw(t, d.fx, spots, scene, scene.reducedMotion);
+    // By brightness, so what is dark stays dark: paper laid over the picture made a fog of it.
+    const lit = litAt(t, d.fx);
+    if (lit !== this.lit) this.app.canvas.style.filter = lit > 0 ? `brightness(${1 + lit})` : "";
+    this.lit = lit;
     if (city) {
       city.draw(seconds);
       this.castFrom(this.deps.street!, scene);

@@ -16,7 +16,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { Cover } from "../cover.tsx";
 import type { History } from "../shape.tsx";
 import type { Shape } from "../shape.tsx";
-import { CONTROL } from "../shape.tsx";
+import { ART, CONTROL } from "../shape.tsx";
 
 // The title's canvas says whether it was told to stand still; the rest of what the page reads of the 3D is the real one.
 vi.mock("../skin/site.tsx", async (real) => ({
@@ -52,6 +52,11 @@ describe("the cover's 3D title", () => {
   it("stands still on a held clock, whatever the motion setting", async () => {
     expect(await stillOn(new ManualClock(), "full")).toBe("true");
   });
+  // Regression (2026-12-23): three pictures of him stood there one after another on a slow line, each in a hall of its own.
+  it("lies on one picture, its own, and no painting of him or of another hall", async () => {
+    const html = await coverOn(new RunningClock(), "full");
+    expect([...html.matchAll(/data-art="([^"]+)"/g)].map((m) => m[1]).filter((k) => /^(bg|char)\//.test(k!))).toEqual([ART.title]);
+  });
   it("moves on a running clock, and stands still at reduced motion", async () => {
     expect(await stillOn(new RunningClock(), "full")).toBe("false");
     expect(await stillOn(new RunningClock(), "reduced")).toBe("true");
@@ -59,13 +64,11 @@ describe("the cover's 3D title", () => {
 });
 
 describe("the cover's picture before it comes", () => {
-  it("is his own drawing, never the box of a picture that is missing", async () => {
+  it("is a hall drawn in code, never the box of a picture that is missing", async () => {
     const { art } = await import("../art.tsx");
     const size = { w: 420, h: 400 };
-    const keys = [...(await coverOn(new ManualClock(), "full")).matchAll(/data-art="(char\/[^"]+)"/g)].map((m) => m[1]!);
-    expect(keys).toHaveLength(1);
-    expect(art.picture(keys[0]!)).not.toBeNull();
-    expect(art.standIn(keys[0]!)(size)).toBe(art.standIn("hero")(size));
+    expect(art.picture(ART.title)).not.toBeNull();
+    expect(art.standIn(ART.title)(size)).not.toBe(art.standIn("nothing/known")(size));
   });
 });
 

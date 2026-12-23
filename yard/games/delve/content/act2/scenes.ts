@@ -6,8 +6,9 @@
 // stage, so it is twelve words or fewer (core content.ts `Line`, lint 20).
 //
 // Block world plays no story pages (LN306, LN370): the act's opening, its call, its home, its late scene and its closing
-// are kept as the bible holds them, for the story checks and the record, and no page is put back to pass a check. What a
-// player meets of this act in play is each fight's name, its line, its foes and its close in the log.
+// are kept as the bible holds them, for the story checks and the record, and no page is put back to pass a check. Since
+// 2026-12-23 no fight says its line or its close either (content/told.ts): what a player meets of this act in play is each
+// fight's name, its foes and its place, and one line of the Mason's.
 
 import type { Line, Scene, Speaker } from "../../../../packages/lint/src/story/types.ts";
 
@@ -22,6 +23,13 @@ const elite = (key: string, day: number, title: string, opening: Line, close: Li
 });
 const find = (key: string, day: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
   key, act: 2, day, title, slot: "pool", opening, close, fight: false, ...more,
+});
+
+/** Act 2's middle, where the Mason has taken Marl: what she finds of his, and where he chalked it. */
+const tookMarl = (key: string, title: string, opening: string, where: string): Scene => ({
+  key, act: 2, day: 6, slot: "midpoint", group: "a2.middle", title, fight: true, names: { people: ["surveyor", "boss-2"] }, states: ["boss-2.harm"],
+  opening: n(opening),
+  close: n(`Marl has chalked ${where}, "The Mason's got me. Gone down."`),
 });
 
 /** The house is the hook's object: every scene whose words say "house" carries it (bible/story.ts `HOUSE`). */
@@ -64,18 +72,17 @@ export const ACT_TWO_SCENES: Scene[] = [
       say("smith", "There's room for one more thing on the house. What'll it be?"),
     ],
   },
-  {
-    key: "a2.mid", act: 2, day: 6, slot: "midpoint", title: "Marl's Lamp", fight: true, names: { people: ["surveyor", "boss-2"] }, states: ["boss-2.harm"],
-    opening: n("Marl's lamp sits on the stair, still lit, and Marl is gone."),
-    close: n("Marl has chalked on a step, \"The Mason's got me. Gone down.\""),
-  },
+  // The middle: a run sees one (2026-12-23). In each she finds a thing of Marl's and then what he chalked: the Mason has him.
+  tookMarl("a2.mid", "A Lamp on the Stair", "Marl's lamp sits on the stair, still lit, and Marl is gone.", "on a step"),
+  tookMarl("a2.mid.pack", "The Flooded Stair", "The stair is flooded, and a hod-carrier is wearing Marl's pack.", "on his pack"),
+  tookMarl("a2.mid.rope", "Shell and Climber", "Marl's rope hangs down the ravine, and something is climbing it.", "by his rope"),
   {
     key: "a2.late", act: 2, day: 10, slot: "late", title: "The Foot of the Stair", fight: true,
     opening: n("The stair ends at a door set flat in the floor."),
     close: n("Under the door, something knocks, slow and patient."),
   },
-  // As the bible has it: his line is the cast list's voice for him (story.cast-wants plays it). His fight opens on the
-  // line the join kept (content/told.ts `bossOpening`, LN306: "One more step and I’m in your cellar."), as before A4.
+  // As the bible has it: his line is the cast list's voice for him (story.cast-wants plays it), and his fight opens on its
+  // first sentence (content/told.ts `BOSS_SAYS`).
   {
     key: "a2.boss", act: 2, day: 12, slot: "boss", title: "The Mason", fight: true, names: { people: ["surveyor"], ...HOUSE },
     opening: n("The Mason stands on the door among his cut stone, and Marl is tied up on the stair behind him."),
@@ -110,7 +117,7 @@ export const ACT_TWO_SCENES: Scene[] = [
   // The story's follow-up to the Scaffold, built as the act's second harder fight (story 12: the second elites are A4's
   // to build): its way in reads alone, since a run may meet him with no scaffold felled.
   elite("a2.foreman", 6, "The Foreman", n("The foreman swings a hammer as big as you are."), n("He drops the hammer and runs for the stair.")),
-  find("a2.chalk", 5, "Marl's Chalk", n("Marl has chalked an arrow on the wall pointing down, and under it, \"Older than anything up top.\""), n("The stone under the chalk is as cold as ice."),
+  find("a2.chalk", 5, "A Chalk Arrow", n("Marl has chalked an arrow on the wall pointing down, and under it, \"Older than anything up top.\""), n("The stone under the chalk is as cold as ice."),
     { names: { people: ["surveyor"] }, optional: { name: "Read the rest of his marks", pays: [{ kind: "tip" }] } }),
   fight("a2.shell", 5, "Shell and Eel", n("An eel waits beside a shell as big as a cart."), n("The shell is empty now."),
     { optional: { name: "Take its pearl", pays: [{ kind: "gold", amount: 30 }] } }),

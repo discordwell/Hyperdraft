@@ -23,6 +23,11 @@ function frame(lines: readonly (readonly [colour: string, px: number])[], out = 
   return `${url(`<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="0 0 ${side} ${side}">${rects}</svg>`)} ${cut} / ${cut}px / ${out}px stretch`;
 }
 
+/** Gold with the light on it. */
+const LIT = "#ffeeb8";
+/** The flowers of the blue diaper and of the dark one, alone and lit, where both sheets have them. */
+const FLOWERS = `${url(`<svg xmlns="http://www.w3.org/2000/svg" width="42" height="42"><path fill="${LIT}" d="${[[21, 0], [21, 42], [0, 21], [42, 21]].flatMap(([x, y]) => [[0, -2.5], [2.5, 0], [0, 2.5], [-2.5, 0]].map(([a, b]) => `M${x! + a! - 1.8} ${y! + b!}a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0`)).join("")}"/></svg>`)} 0 0 / 42px`;
+
 export function bookCss(b: Book): string {
   const { lit, gold, low } = b.fillet, ink = INK.iron;
   const line = frame([[ink, 1.6]]), leaf = frame([[ink, 2]]);
@@ -63,8 +68,22 @@ ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; 
 .b-gleam > div { position: absolute; left: -2400px; top: -1200px; width: 5200px; height: 3000px; background: url("${b.gleam.url}") 2400px 1200px / ${b.gleam.px}px; will-change: transform; transition: transform 1.1s cubic-bezier(.2, .55, .3, 1); }
 .b-gleam[data-lit="pointer"] { opacity: .8; }
 .b-gleam[data-lit="blow"], .b-gleam[data-lit="blow"] > div { transition-duration: .16s; } .b-gleam[data-lit="blow"] { opacity: 1; }
+/* The light that goes by itself (light.ts): its window leans, and what is lit in it stands still. It is there all the time, unseen: whatever lies over it would be drawn anew as it came, and would stir. */
+.b-field > .b-light, .b-miniature > .b-light { position: absolute; inset: 0 auto 0 0; width: 100%; overflow: hidden; opacity: 0; will-change: transform, opacity; pointer-events: none; mask-image: linear-gradient(100deg, transparent calc(50% - var(--half)), #000 calc(50% - .2 * var(--half)), #000 calc(50% + .1 * var(--half)), transparent calc(50% + var(--half))); }
+.b-light.b-light[data-goes] { opacity: 1; }
+.b-light > div { height: 100%; will-change: transform; }
+[data-field="gold"] > .b-light > div { background: url("${b.gleam.url}") 0 0 / ${b.gleam.px}px, linear-gradient(rgb(255 238 178 / .5) 0 0); }
+:is([data-field="blue"], [data-field="dark"]) > .b-light > div { background: ${FLOWERS}; }
+.b-falls { overflow: hidden; pointer-events: none; } .b-falls > span { position: absolute; left: 0; top: 0; width: 0; height: 0; } .b-falls svg { position: absolute; translate: -50% -50%; overflow: visible; }
+.b-light[data-on="border"] svg { display: block; width: 100%; height: 100%; } .b-light[data-on="border"] rect { fill: none; stroke: ${LIT}; stroke-width: 3; }
+/* What is worn off the field lies over it and its light, and under whatever is painted on it. */
+.b-wear > canvas { display: block; width: 100%; height: 100%; }
 ${FLOOR_CSS}
 .b-ground { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 50% 100%; }
+.b-along { display: flex; justify-content: center; align-items: flex-end; overflow: hidden; }
+/* Where they meet a hair of each is cut off: some are painted no further than that. */
+.b-along > img { flex: none; width: 46%; clip-path: inset(0 .5%); margin: 0 calc(-.23% - .5px); }
+.b-along > img:nth-child(odd) { transform: scaleX(-1); }
 .b-miniature > .b-border { inset: 0; width: 100%; height: 100%; overflow: visible; }
 .b-miniature > .b-chips { width: 100%; height: 100%; overflow: visible; fill: #8a4a32; stroke: ${low}; stroke-width: 1.4; }
 
@@ -81,6 +100,10 @@ button[data-control="end-turn"]::first-letter, button[data-control="undo"] > spa
 button[data-control="undo"] > span { display: block; }
 button[data-control="moult"]:disabled { background: none; color: ${ink}; border-image: ${line}; opacity: 1; }
 button[data-control="moult"] { text-transform: none; }
+/* Her own control has the outline of a plate with two corners struck off, and End turn, when nothing is left to play, a gold edge: neither is taken for the other in passing. */
+button[data-control="moult"]:not(:disabled) { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); background: linear-gradient(135deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, linear-gradient(315deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, ${b.initial.skill}; }
+button[data-control="moult"]:focus-visible { outline-offset: -6px; }
+button[data-control="end-turn"][data-spent]:not(:disabled) { border-image: ${frame([[ink, 1.8], [lit, 5], [ink, 1.4]])}; }
 
 .tip { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink} !important; border: none !important; border-radius: 0; box-shadow: none !important; border-image: ${line} !important; }
 /* A gloss begins with the rubricator's mark. */

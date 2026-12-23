@@ -26,7 +26,7 @@ import { DEBT_FOE_EVS, LINE, LINE_EV, LINE_FOE_EVS } from "../../mechanics/types
 import { fightOf } from "../../test/helpers/fight.ts";
 import { terms } from "../../wiki/terms.ts";
 import { ENDING_TAG } from "../facts.tsx";
-import { Fight, figureRect, playsOf, stageDropLook } from "../fight.tsx";
+import { Fight, figureRect, playsOf } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import { LandMark, chipsIn, moreChipW } from "../line.tsx";
@@ -36,7 +36,7 @@ import type { Shape } from "../shape.tsx";
 import { TERM, ZONE, mechOf, pageObs, stopTerm } from "../shape.tsx";
 import { bibleScene, endingOf, wonOf } from "../slice.tsx";
 import { CARD_W_LEAST, MECH_GLYPH, MECH_NUMBERED, foePlate, heroPlate, intentOf, layoutFor, nameInSight as deskNameInSight, slotsOf } from "../table.tsx";
-import { fixWords, overPictures, storyEnding, views } from "../views.tsx";
+import { fixWords, overPictures, storyEnding, toldAs, views } from "../views.tsx";
 import { MapKey, keyFaces, layerOf } from "../grid.tsx";
 import { handUid, lay, plantHand } from "./pack.tsx";
 
@@ -178,15 +178,16 @@ describe("a thing anchoring its term on the line (looker-screen 5)", () => {
 
 describe("a card held that takes no foe (LN503, LN508)", () => {
   afterEach(() => drags.set(null));
-  it("lights the stage while it is dragged, and more while it is over it", () => {
-    expect(stageDropLook(false, false)).toEqual({});
-    expect(stageDropLook(true, false).outline).toBeDefined();
-    expect(String(stageDropLook(true, true).background)).not.toBe(String(stageDropLook(true, false).background));
+  it("lights her and opens its place on the line while it is dragged", () => {
     const s = lay(fightOf(game, fightKey("a1-first-boots"), STARTER), ["ollie", "ollie", "brace", "brace", "boneless"], []);
     const uid = handUid(s, "ollie");
     expect(playsOf(client.engine.legal(client.engine.observe(s)), uid)[0]!.target).toBeNull();
     expect(fightOn(s, desk())).not.toContain("data-drop-lit");
+    expect(fightOn(s, desk())).toContain('data-her-light="false"');
+    expect(fightOn(s, desk())).not.toContain("data-place=");
     drags.set({ uid, from: ZONE.hand, x: 400, y: 300, grab: { x: 10, y: 10 }, w: 120, h: 170, over: null });
+    expect(fightOn(s, desk())).toContain('data-her-light="true"');
+    expect(tagsWith(fightOn(s, desk()), "data-place")).toHaveLength(1);
     const lit = tagsWith(fightOn(s, desk()), "data-drop");
     expect(lit.find((t) => t.includes('data-drop="stage"'))).toContain('data-drop-lit="true"');
   });
@@ -230,6 +231,19 @@ describe("the story's ending a Last Park win plays (LN613, LN622)", () => {
       expect(under, box.form).not.toContain('data-control="to-title"');
       expect(under, box.form).not.toContain('data-ending="a4-free"');
     }
+  });
+
+  it("is told once in a browser on the road, and every time a run is won", () => {
+    const at = (id: string, told: ReadonlySet<string>) => {
+      const f = frameOf(id), m = storeOf(f.save as GameState, f.tags).getSnapshot().model;
+      return overPictures({ ...m, shell: { told } });
+    };
+    const none = new Set<string>();
+    const road = at("scene-a1-home", none), won = at("ending-secret", none);
+    expect([road.length > 0, won.length > 0]).toEqual([true, true]);
+    const told = new Set([...road, ...won].map(toldAs));
+    expect(at("scene-a1-home", told)).toEqual([]);
+    expect(at("ending-secret", told)).toEqual(won);
   });
 });
 
@@ -351,13 +365,12 @@ describe("a card bought at the Shop (first-timer 5)", () => {
 
 // ---- first-timer 9: Leave and Walk on on one page said nothing of each other --------------------------------------------
 
-describe("the ways on beside the gods' offer (first-timer 9)", () => {
-  it("say that the offer stays open until she moves on", () => {
+describe("the way on beside the gods' offer (first-timer 9)", () => {
+  it("is one, past the parts and the gifts alike", () => {
     const f = scripted.find((x) => x.id === "stash")!;
     const html = pageOf(f.save as GameState, desk());
-    const leave = tagsWith(html, "data-action-key").find((t) => /data-tip="Leave"/.test(t));
-    expect(leave, "the stash's Leave").toBeDefined();
-    expect(leave).toContain("offer stays open until you move on");
+    expect(tagsWith(html, "data-move-on").filter((t) => /data-move-on="(leave|walk)"/.test(t))).toHaveLength(1);
+    expect(tagsWith(html, "data-control").filter((t) => t.includes('data-control="walk-on"'))).toHaveLength(1);
   });
 });
 

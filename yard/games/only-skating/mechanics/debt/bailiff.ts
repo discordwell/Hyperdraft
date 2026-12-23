@@ -4,16 +4,17 @@
 //
 // A Bailiff is any foe whose definition carries `mech.debt.god` (the four gods' collectors, content/gods.ts) or whose
 // `mech.line.role` is "rails" (the Last Park's). The debt sizes each one's hit as the Dues he wears past his face's hit,
-// from the first turn he hits: his first hit, doubled for each turn since (`sizeHits`). That is worked out again at every
+// from the first turn he hits: his first hit, doubled for each turn since up to the act's most (`sizeHits`). That is worked out again at every
 // turn's start from what he is and when he came, and is never kept as a count, so a save, a forecast's copy and a replay
-// all read the same hit. The Carver's manner is in his first hit; the Scab's is the debt's `beforeBlock`; the Kick's and
+// all read the same hit. Those who come for her debts take turns (`lineUp`): one of them hits a turn, whoever has not had
+// his the longest, and the others wait and show what theirs will be. The Carver's manner is in his first hit; the Scab's is the debt's `beforeBlock`; the Kick's and
 // the Catch's are flags on his attack that the line reads (types.ts `HitFlag`, L62).
 
 import type { EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, Game, RunState, StatusDef } from "../../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, changeStacks, defeatEnemies, emitMech, opsIn } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { caseLineOf, foeLineOf } from "../line/data.ts";
-import { bailiffsYours, blessingWorks, debtOf, debtRunOf, landedNow } from "../state.ts";
+import { blessingWorks, debtOf, debtRunOf } from "../state.ts";
 import type { BailiffOn, BarRead, Debt, DebtState, FoeDebt, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS } from "../types.ts";
 import { part } from "../../content/keys.ts";
@@ -62,33 +63,26 @@ function heldWhenTaken(run: RunState, debt: Debt): number {
   return (debtRunOf(run)?.blessings ?? []).filter((b) => b.debt < debt.id).length;
 }
 
-/** A first hit at an act: the act's hit, `perBlessing` more for each blessing held, and the Carver's half again. */
+/** A first hit at an act: the act's hit, `perBlessing` more for each blessing held, never past the act's most, and the Carver's half again. */
 function firstHit(game: Game, act: number, held: number, god: Kind): number {
   const t = debtTuning(game).bailiff;
-  return hitFrom(game, t.hit[actAt(act)]! * (1 + t.perBlessing * held), god);
+  return hitFrom(game, Math.min(t.most[actAt(act)]!, t.hit[actAt(act)]! * (1 + t.perBlessing * held)), god);
 }
 
-/** A first hit in his god's manner: the Carver's half again. */
-const hitFrom = (game: Game, hit: number, god: Kind): number => Math.max(0, Math.round(hit * (god === "spin" ? debtTuning(game).manners.cut : 1)));
+/** The most a Bailiff of this god ever hits for in an act (the rails' Bailiffs are no god's): where his doubling stops. */
+export const mostHit = (game: Game, act: number, god: Kind | null): number => hitFrom(game, debtTuning(game).bailiff.most[actAt(act)]!, god);
 
-/** His health and first hit for a debt: by act, `perBlessing` harder for each blessing she held when she took it, the Carver's half again. */
-export function bailiffSize(game: Game, run: RunState, debt: Debt): { readonly hp: number; readonly hit: number } {
+/** A first hit in his god's manner: the Carver's half again. */
+const hitFrom = (game: Game, hit: number, god: Kind | null): number => Math.max(0, Math.round(hit * (god === "spin" ? debtTuning(game).manners.cut : 1)));
+
+/** His health, his first hit and the most he comes to for a debt: by act, `perBlessing` harder for each blessing she held when she took it, the Carver's half again. */
+export function bailiffSize(game: Game, run: RunState, debt: Debt): ReturnType<typeof bailiffFor> {
   return bailiffFor(game, debt.god, run.act, heldWhenTaken(run, debt));
 }
 
 /** The Bailiff a debt to this god would send in an act, taken with `held` blessings held: his health and his first hit (the offer's price). */
-export function bailiffFor(game: Game, god: Kind, act: number, held: number): { readonly hp: number; readonly hit: number } {
-  return { hp: debtTuning(game).bailiff.hp[actAt(act)]!, hit: firstHit(game, act, held, god) };
-}
-
-/** What a Bailiff on her side hits for in an act, for each trick of his god's kind she has landed this fight. */
-export const perTrick = (game: Game, act: number): number => debtTuning(game).yours.per[actAt(act)]!;
-
-/** What each Bailiff on her side hits for as this bar lands, harder under the Crossed Ledger, counting those of the debts it pays (`paying`). */
-export function yoursHits(es: EncSim, bar: BarRead, paying: readonly number[] = []): readonly { readonly debt: number; readonly god: Kind; readonly per: number; readonly hits: number }[] {
-  const per = perTrick(es.game, es.run.act) * (es.run.relics.includes(part("crossed_ledger")) ? lineTuning(es.game).parts.ledgerTimes : 1);
-  const landed = landedNow(es);
-  return bailiffsYours(es, paying).map((b) => ({ ...b, per, hits: per * (landed[b.god] + bar[b.god]) }));
+export function bailiffFor(game: Game, god: Kind, act: number, held: number): { readonly hp: number; readonly hit: number; readonly most: number } {
+  return { hp: debtTuning(game).bailiff.hp[actAt(act)]!, hit: firstHit(game, act, held, god), most: mostHit(game, act, god) };
 }
 
 /** The god whose Bailiff Sign Here calls in: the Catch, who deals. */
@@ -146,10 +140,64 @@ export function sizePlaced(es: EncSim): void {
 /** How many of the Bailiffs she owes for stand there as a fight of this act opens: the act's number, so a debt left unpaid weighs more in each act. */
 export const atTheDoor = (game: Game, act: number): number => debtTuning(game).bailiff.door[actAt(act)]!;
 
-/** What a Bailiff who is still standing hits for the turn after the hit he shows; null for any other foe. */
-export function hitAfter(es: EncSim, e: EnemyState): number | null {
+/** What a Bailiff who is still standing hits for the time after the hit he shows, and whether that is the very next turn; null for any other foe. */
+export function hitAfter(es: EncSim, e: EnemyState): { readonly hit: number; readonly every: boolean } | null {
   const s = debtOf(es);
-  return s === null ? null : hitOn(es, s, e, Math.max(1, es.enc.turn) + 1);
+  if (s === null) return null;
+  const then = turnAfter(es, s, e);
+  const hit = hitOn(es, s, e, then);
+  return hit === null ? null : { hit, every: then === turnOf(es, s, e) + 1 };
+}
+
+/** A debt's Bailiff in the line of those who take turns, or undefined for any other foe. */
+const inLine = (s: DebtState, uid: number): BailiffOn | undefined => s.standing.find((b) => b.uid === uid);
+
+/** The back of the line: the turn after the last that one of these has, and no sooner than `from`. */
+const backOf = (line: readonly { readonly turn: number }[], from: number): number => Math.max(from, ...line.map((b) => b.turn + 1));
+
+/** The turn a foe the debt sizes hits on next: his own in the line, or for one who came for no debt this turn, once he hits at all. */
+const turnOf = (es: EncSim, s: DebtState, e: EnemyState): number => inLine(s, e.uid as number)?.turn ?? Math.max(1, es.enc.turn, hitsFrom(es, s, e));
+
+/** The turn he hits on after that one, with everybody who stands there now standing. */
+function turnAfter(es: EncSim, s: DebtState, e: EnemyState): number {
+  const line = s.standing.map((b) => ({ uid: b.uid, turn: b.turn }));
+  const his = line.find((b) => b.uid === (e.uid as number));
+  if (his === undefined) return turnOf(es, s, e) + 1;
+  for (;;) {
+    const first = line.reduce((a, b) => (b.turn < a.turn ? b : a));
+    const next = backOf(line.filter((b) => b !== first), first.turn + 1);
+    if (first === his) return next;
+    first.turn = next;
+  }
+}
+
+/**
+ * The debts' Bailiffs take turns: whoever has had his goes to the back of the line, so one of them hits a turn. The turn
+ * a Bailiff shows is never brought forward: one knocked out or paid leaves his turn empty.
+ * The owner: "Taking unavoidable T1 damage feels bad." (2026-12-21) Two at the door hit for 40 to 120 on one turn between them.
+ */
+export function lineUp(es: EncSim, s: DebtState): void {
+  for (const b of [...s.standing].sort((x, y) => x.turn - y.turn)) if (b.turn < es.enc.turn) b.turn = backOf(s.standing.filter((x) => x !== b), es.enc.turn);
+}
+
+/** The line as a fight opens: of those at the door whoever hits hardest has the first turn, since every hit doubles while its man waits; the older debt's first where two hit alike. */
+export function lineAtDoor(es: EncSim, s: DebtState): void {
+  const turns = s.standing.map((b) => b.turn).sort((a, b) => a - b);
+  const first = (b: BailiffOn): number => bailiffSize(es.game, es.run, s.owed.find((d) => d.id === b.debt)!).hit;
+  [...s.standing].sort((a, b) => first(b) - first(a) || a.debt - b.debt).forEach((b, i) => (b.turn = turns[i]!));
+  sizeHits(es, s);
+}
+
+/** How many of their turns a foe still waits before the one he hits on: 0 for one who hits this turn, and for any foe the debt does not size. */
+export function waitsFor(es: EncSim, e: EnemyState): number {
+  const s = debtOf(es);
+  return s === null || firstHitOf(es, s, e) === null ? 0 : Math.max(0, turnOf(es, s, e) - Math.max(1, es.enc.turn));
+}
+
+/** A Bailiff who stands by while another has his turn: he could hit by now, and has not just come in. */
+export function standsBy(es: EncSim, e: EnemyState): boolean {
+  const s = debtOf(es);
+  return s !== null && inLine(s, e.uid as number) !== undefined && es.enc.turn >= hitsFrom(es, s, e) && waitsFor(es, e) > 0;
 }
 
 /** A god's Bailiff who stands there as a fight opens: he came for a debt, or the room has him. */
@@ -158,30 +206,32 @@ const opens = (es: EncSim, s: DebtState, e: EnemyState): boolean =>
 
 /**
  * A Bailiff who stands as a fight opens (`opens`) is just in, as anyone new is (core rule 54): turn 1 shows his hit and
- * waits, and he hits from turn 2; under Loophole each of them waits longer (`hitsFrom`). The owner: "Taking unavoidable T1 damage feels bad." (2026-12-21) New foes "should not attack right
+ * waits, and he hits from turn 2; under Loophole each of them waits longer (`hitsFrom`), and one of several waits for his
+ * turn (`lineUp`). The owner: "Taking unavoidable T1 damage feels bad." (2026-12-21) New foes "should not attack right
  * away". (2026-12-06)
  */
 export function waitsFirst(es: EncSim, s: DebtState): void {
-  for (const e of es.enc.enemies) if (firstHitOf(es, s, e) !== null && es.enc.turn < hitsFrom(es, s, e)) e.justIn = true;
+  for (const e of es.enc.enemies) if (firstHitOf(es, s, e) !== null && es.enc.turn < turnOf(es, s, e)) e.justIn = true;
 }
 
-/** The first turn a foe hits: the one after he came in, and for a god's Bailiff never a fight's first (`waitsFirst`), and later still under Loophole. */
+/** The first turn a foe could hit: the one after he came in, and for a god's Bailiff never a fight's first (`waitsFirst`), and later still under Loophole. */
 const hitsFrom = (es: EncSim, s: DebtState, e: EnemyState): number => Math.max(cameIn(e) + 1, opens(es, s, e) ? 2 : 1) + (blessingWorks(es, "loophole") ? (debtTuning(es.game).blessings.loophole?.["bailiffs"] ?? 0) : 0);
 
-/** What a Bailiff's hit is on a turn: his first hit until the turn he first hits (`hitsFrom`), and doubled each turn after it; null for a foe the debt does not size. */
+/** What a Bailiff's hit is on a turn: his first hit on the first he could hit on (`hitsFrom`), and doubled each turn he stands after it, his or not, up to the act's most (`mostHit`); null for a foe the debt does not size. */
 function hitOn(es: EncSim, s: DebtState, e: EnemyState, turn: number): number | null {
   const first = firstHitOf(es, s, e);
-  return first === null ? null : Math.round(first * debtTuning(es.game).bailiff.times ** Math.max(0, turn - hitsFrom(es, s, e)));
+  if (first === null) return null;
+  return Math.min(mostHit(es.game, es.run.act, godOf(es.game.content.enemies[e.enemy])), Math.round(first * debtTuning(es.game).bailiff.times ** Math.max(0, turn - hitsFrom(es, s, e))));
 }
 
 /**
- * Sets every Bailiff's hit for this turn (promise 45, `hitOn`). A foe that came in during a turn sits that turn out
+ * Sets every Bailiff's hit to what it is on the turn he hits next (promise 45, `hitOn`, `turnOf`), so the hit he shows while he waits is the one that comes. A foe that came in during a turn sits that turn out
  * (core rule 54) and first hits in the next. Idempotent: it sets the Dues the turn asks, whatever they were.
  */
 export function sizeHits(es: EncSim, s: DebtState): void {
   for (const e of es.enc.enemies) {
     if (e.hp <= 0) continue;
-    const want = hitOn(es, s, e, Math.max(1, es.enc.turn));
+    const want = hitOn(es, s, e, turnOf(es, s, e));
     if (want === null) continue;
     const dues = Math.max(0, want - faceHit(es.game, e.enemy));
     const has = (e.statuses as Readonly<Record<string, number>>)[DUES] ?? 0;
@@ -189,14 +239,16 @@ export function sizeHits(es: EncSim, s: DebtState): void {
   }
 }
 
-/** Brings a debt's Bailiff in (core `addEnemy`) at his size, his hit set; the debt says he came. */
+/** Brings a debt's Bailiff in (core `addEnemy`) at his size, at the back of the line, his hit set; the debt says he came. */
 export function bringBailiff(es: EncSim, s: DebtState, debt: Debt): BailiffOn {
   const id = bailiffOf(es.game, debt.god);
   if (id === null) throw new Error(`debt: the content has no Bailiff of ${gods[debt.god].name}, a foe whose mech.debt.god is "${debt.god}" (debt.check)`);
   const size = bailiffSize(es.game, es.run, debt);
   const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp: size.hp });
-  const on: BailiffOn = { uid: uid as number, debt: debt.id, god: debt.god };
+  const back = backOf(s.standing, 1);
+  const on: BailiffOn = { uid: uid as number, debt: debt.id, god: debt.god, turn: back };
   s.standing.push(on);
+  on.turn = Math.max(back, hitsFrom(es, s, es.enc.enemies.find((e) => e.uid === uid)!));
   sizeHits(es, s);
   emitMech(es, DEBT, DEBT_EV.bailiff, debt.id, () => `${capital(bailiffName(debt.god))} comes for what you owe.`, { foe: uid });
   return on;

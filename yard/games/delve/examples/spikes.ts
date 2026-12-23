@@ -230,11 +230,11 @@ const FOLD_TWO: ModuleExample = {
 
 // course.temper-row, promise 29. A3 r1 (B1, LN167 R1, 2026-12-12): Temper stands on its block for the fight and reads
 // the row to its right at every Work; one laid on the seam's face to dig counts. A4 r2 (2026-12-18; LN449, LN456): it
-// counts every edge there, whatever its metal, and lifts each 2 tiers for each (`temperShape` "flat"): the stone Pick
-// counts and is lifted as the bluesilver ones are. No card marks an edge.
+// counts every edge there, whatever its metal: the stone Pick counts and is lifted as the bluesilver ones are. No card
+// marks an edge. 2026-12-23 (`temperGrows`): it lifts each a tier, and 6 for each edge there once more for each Work it has stood.
 const TEMPER_ROW: ModuleExample = {
   id: "temper-row",
-  title: "Temper on its block lifts every edge to its right 2 tiers for each edge there, a stone Pick and one laid on the face to dig among them",
+  title: "Temper on its block lifts every edge to its right by the edges there, a stone Pick and one laid on the face to dig among them, and more each Work it stands",
   teaches: [],
   setup: {
     ...STILL,
@@ -248,28 +248,27 @@ const TEMPER_ROW: ModuleExample = {
   script: [
     { act: { do: "endTurn", payload: "{Temper}@0" } },
     { expect: [{ check: "observed", id: "course", at: "blocks.0.stands.name", is: "Temper" }, { check: "observed", id: "course", at: "blocks.0.free", is: false }] },
-    // Two edges to its right, one of them stone: 4 tiers up each. The bluesilver Pick fires at tier 6, the stone one at 5.
-    // Each does 30 or more, and only the first shakes a light loose. He takes it back after his move, here and below.
-    { act: { do: "endTurn", payload: "{PickW}@1,{PickS}@2" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickW", ...shaken("PickW"), "fired:5@2/PickS", LIGHT_OUT] }, { check: "enemyHp", enemy: "M", is: 486 }] },
-    // Two edges, one of them on the face: 4 tiers up. One hits; the other digs the seam's 8 ore.
+    // Its second Work, one edge to its right, a stone Pick: 7 tiers up. It does 30 or more, so it shakes a light loose. He takes it
+    // back after his move, here and below.
+    { act: { do: "endTurn", payload: "{PickS}@2" } },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:8@2/PickS", ...shaken("PickS"), LIGHT_OUT] }, { check: "enemyHp", enemy: "M", is: 498 }] },
+    // Its third, two edges, one of them on the face: 25 tiers up. One hits; the other digs the seam's 8 ore.
     { act: { do: "endTurn", payload: "{PickX}@1,{PickY}@5" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickX", ...shaken("PickX"), "fired:6@5/PickY", "dug:8@5/PickY", LIGHT_OUT] },
-        { check: "enemyHp", enemy: "M", is: 438 },
+        { check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:27@1/PickX", ...shaken("PickX"), "fired:27@5/PickY", "dug:8@5/PickY", LIGHT_OUT] },
+        { check: "enemyHp", enemy: "M", is: 198 },
         { check: "observed", id: "course", at: "dug", is: 8 },
       ],
     },
   ],
 };
 
-// course.temper-row. A3 r1 (cap 3, LN167 R1's "no wait", 2026-12-12): in the Work it is laid Temper lifts the edges to its
-// right as much as in any later Work. A4 r2 (LN456): 4 tiers for two edges, 6 for three. The edge to its left fires at
-// its own tier.
+// course.temper-row. A3 r1 (cap 3, LN167 R1's "no wait", 2026-12-12): Temper lifts the edges to its right in the Work it is
+// laid too. 2026-12-23: a tier each, however many are there. The edge to its left fires at its own tier.
 const TEMPER_SET: ModuleExample = {
   id: "temper-set",
-  title: "In the Work it is laid, Temper lifts the edges to its right at once, 4 tiers for two and 6 for three, and not the one to its left",
+  title: "In the Work it is laid, Temper lifts each edge to its right a tier, however many are there, and not the one to its left",
   teaches: [],
   setup: {
     ...STILL,
@@ -279,17 +278,16 @@ const TEMPER_SET: ModuleExample = {
   script: [
     {
       expect: [
-        { check: "forecast", payload: "{PickW}@0,{Temper}@1,{PickX}@2,{PickY}@3", fires: ["PickW@0:2", "Temper@1:1", "PickX@2:6", "PickY@3:6"] },
-        { check: "forecast", payload: "{Temper}@0,{PickW}@1,{PickX}@2,{PickY}@3", fires: ["Temper@0:1", "PickW@1:8", "PickX@2:8", "PickY@3:8"] },
+        { check: "forecast", payload: "{PickW}@0,{Temper}@1,{PickX}@2,{PickY}@3", fires: ["PickW@0:2", "Temper@1:1", "PickX@2:3", "PickY@3:3"] },
+        { check: "forecast", payload: "{Temper}@0,{PickW}@1,{PickX}@2,{PickY}@3", fires: ["Temper@0:1", "PickW@1:3", "PickX@2:3", "PickY@3:3"] },
       ],
     },
-    // The Pick on its left at its own tier, the two on its right 4 tiers up. Temper stays on its block. The first of
-    // the two shakes a light loose, and he takes it back after his move.
+    // The Pick on its left at its own tier, the two on its right a tier up. Temper stays on its block.
     { act: { do: "endTurn", payload: "{PickW}@0,{Temper}@1,{PickX}@2,{PickY}@3" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:2@0/PickW", "fired:1@1/Temper", "built:1@1/Temper", "rang:1@1/Temper", "fired:6@2/PickX", ...shaken("PickX"), "fired:6@3/PickY", LIGHT_OUT] },
-        { check: "enemyHp", enemy: "M", is: 466 },
+        { check: "events", id: "course", are: ["fired:2@0/PickW", "fired:1@1/Temper", "built:1@1/Temper", "rang:1@1/Temper", "fired:3@2/PickX", "fired:3@3/PickY"] },
+        { check: "enemyHp", enemy: "M", is: 538 },
       ],
     },
   ],
@@ -311,12 +309,12 @@ const TEMPER_FORECAST: ModuleExample = {
     // A3 r1 (B1): Temper stands on block 1 for the fight, and the forecast shows it fire there, before the edges it lifts.
     {
       expect: [
-        { check: "forecast", payload: "{PickW}@1", fires: ["Temper@0:1", "PickW@1:4"] },
-        { check: "forecast", payload: "{PickW}@1,{PickX}@2", fires: ["Temper@0:1", "PickW@1:6", "PickX@2:6"] },
+        { check: "forecast", payload: "{PickW}@1", fires: ["Temper@0:1", "PickW@1:9"] },
+        { check: "forecast", payload: "{PickW}@1,{PickX}@2", fires: ["Temper@0:1", "PickW@1:15", "PickX@2:15"] },
       ],
     },
     { act: { do: "endTurn", payload: "{PickW}@1,{PickX}@2" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickW", ...shaken("PickW"), "fired:6@2/PickX", LIGHT_OUT] }, { check: "enemyHp", enemy: "M", is: 474 }] },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:15@1/PickW", ...shaken("PickW"), "fired:15@2/PickX", LIGHT_OUT] }, { check: "enemyHp", enemy: "M", is: 258 }] },
   ],
 };
 
@@ -340,7 +338,7 @@ const LIGHT_ROOM: ModuleExample = {
   script: [
     { expect: [{ check: "intent", actor: "D2", is: "none" }, { check: "observed", id: "course", at: "foes.1.lit", is: false }] },
     // The Pick to its right fires at its own tier: Light the Room is the one light lit, and it lifts from the third.
-    { act: { do: "endTurn", payload: "{Light}@0,{PickA}@1" } },
+    { act: { do: "endTurn", payload: "{Light}@0,{PickA}@2" } },
     {
       // A4 r2 (2026-12-18, LN442, LN444): it is a light, so the foe behind the front one is lit and its move shows, and
       // the lights lit are one.

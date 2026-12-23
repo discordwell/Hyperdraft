@@ -16,7 +16,7 @@ import { plantHand } from "./helpers/fixture.ts";
 import { marked, viewOf } from "./helpers/proof.ts";
 
 /** Every foe whose hit is harder the next time by itself. */
-const GROW = ["bailiff_flip", "bailiff_grind", "bailiff_hands", "bailiff_spin", "cook", "huntsman", "knight_captain", "lord", "marshal", "oathless", "old_no", "pay_wagon", "rails_bailiff", "shrine_walker", "swarm_mother", "velvet"];
+const GROW = ["bailiff_flip", "bailiff_grind", "bailiff_hands", "bailiff_spin", "cook", "huntsman", "knight_captain", "marshal", "old_no", "pay_wagon", "rails_bailiff", "shrine_walker", "swarm_mother", "velvet"];
 
 type Shown = { readonly uid: number; readonly enemy: string; readonly intent: { readonly parts: readonly { readonly part: string; readonly perHit?: number }[] } | null };
 const foesSeen = (s: GameState): readonly Shown[] => (observe(game, s).screen as unknown as { enemies: readonly Shown[] }).enemies;
@@ -35,13 +35,21 @@ const rested = (s: GameState): GameState =>
     for (const e of es.enc.enemies) if (e.enemy === foe("velvet")) e.hp = 1;
   });
 
-/** A fight with each of its rooms standing, first to last: a landing of three kinds and more points than anybody has clears the one before. */
+/** A fight with each of its rooms standing, first to last: landings of three kinds and more points than anybody has clear the one before. */
 function roomsOf(k: string, difficulty: "regular" | "hard"): GameState[] {
   const out = [rested(fightOf(game, fight(k), Array.from({ length: 10 }, () => "ollie"), { act: FIGHTS[k]!.act, difficulty }))];
-  while (read(game, out.at(-1)!).enc.waves.some((w) => w.came === 0)) {
-    const on = plantHand(game, out.at(-1)!, ["ollie"]);
-    const s = marked(play(game, on, inHand(game, on, "ollie")[0]!).state, { bar: { spin: 1, grind: 1, hands: 1, flip: 0 }, trickPoints: 1e6, sand: 0, grabbedBy: null });
-    out.push(rested(endTurn(game, s, `land:${read(game, s).enc.enemies[0]!.uid as number}`).state));
+  const toCome = (s: GameState): number => read(game, s).enc.waves.filter((w) => w.came === 0).length;
+  while (toCome(out.at(-1)!) > 0) {
+    let s = out.at(-1)!;
+    // Some places keep a foe out of reach until those before him are down, or the row's thing is over.
+    while (toCome(s) === toCome(out.at(-1)!)) {
+      const on = plantHand(game, s, ["ollie"]);
+      s = marked(play(game, on, inHand(game, on, "ollie")[0]!).state, { bar: { spin: 1, grind: 1, hands: 1, flip: 0 }, trickPoints: 1e6, sand: 0, grabbedBy: null });
+      const { lands, thing } = viewOf(s);
+      const first = read(game, s).enc.enemies[0]!.uid as number;
+      s = rested(endTurn(game, s, thing !== null && !lands.some((l) => l.foe === first) ? "thing" : `land:${(lands.find((l) => l.foe === first) ?? lands[0]!).foe}`).state);
+    }
+    out.push(s);
   }
   return out;
 }
@@ -78,7 +86,7 @@ describe("a hit that grows by itself", () => {
     }
     expect(wrong).toEqual([]);
     expect([...told].sort()).toEqual(GROW);
-    expect([...untold].sort()).toEqual(["bedtime", "pay_wagon", "trooper"]);
+    expect([...untold].sort()).toEqual(["bedtime", "cook", "trooper"]);
   }, 240_000);
 });
 

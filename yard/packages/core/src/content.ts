@@ -664,6 +664,8 @@ export type WaveDef = {
    * number alone." Its tell and the cleared room's preview say it.
    */
   readonly onIn?: Effect;
+  /** On Hard, that in place of `onIn` (as an action's `hardEffect`). */
+  readonly hardOnIn?: Effect;
   /**
    * Rule 180, for a room cleared inside the defining module's turn end (delve's Work, 2026-12-22, as asked: "what comes in
    * must not be struck by the rest of the row that felled the first"): it comes in once that turn end is done, before the
@@ -854,6 +856,11 @@ export type ActDef = {
   readonly name: string;
   /** Rules 107, 150: the profile picks one; a seeded replay names it. */
   readonly coldOpens: NonEmpty<CaseId>;
+  /**
+   * The cold opens a run on Hard may start on, some of `coldOpens`: one that is a fair first fight on Regular may cost a new
+   * run on Hard near half its health. Absent, all of them. The first act's only.
+   */
+  readonly coldOpensHard?: NonEmpty<CaseId>;
   /**
    * The cold open of a player's very first run, in place of the others: a softer fight a newcomer learns in. It stands in
    * no pool and is dealt to no later run. The first act's only.

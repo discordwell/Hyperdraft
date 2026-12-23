@@ -5,7 +5,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -17,7 +17,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import type { CourseRun } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { clearOf, digFrame, digRoom, dugOf, hollowWords } from "../lastdig.tsx";
+import { clearOf, digFrame, digRoom, dugOf, hollowWords, paintDigAhead } from "../lastdig.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { CONTROL, FRAME, VALUE } from "../shape.tsx";
 import { INK } from "../skin.tsx";
@@ -160,6 +160,26 @@ describe("the page of a run's dig", () => {
           expect(tag[0]).not.toContain("disabled");
         }
       }
+  });
+
+  // Regression (a film of a lost run and of a won one, 2026-12-23): the page stood about a second as four flat bands of
+  // colour before its picture came. The fight's last turn paints it (views.tsx `EndingAhead`).
+  it("stands whole from the first frame where the last turn had time to paint it", () => {
+    const work: (() => void)[] = [];
+    vi.stubGlobal("requestIdleCallback", (w: () => void) => work.push(w));
+    vi.stubGlobal("cancelIdleCallback", (id: number) => (work[id - 1] = () => {}));
+    try {
+      for (const s of [won, lost]) {
+        const o = engine.observe(s), dug = dugOf(o)!, reached = dug.won ? ACTS - 1 : dug.hollows.at(-1)!.act, b = BOXES[0]!;
+        const room = digRoom({ w: b.size.w, h: b.size.h - 36 }, "desk", reached, false)!;
+        expect(pageOf(s, b)).not.toContain("data-drawn");
+        paintDigAhead(digFrame(room, "desk", b.scale, reached), dug);
+        for (let i = 0; i < work.length; i++) work[i]!();
+        expect(pageOf(s, b)).toContain('data-region="last-dig" data-drawn=""');
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

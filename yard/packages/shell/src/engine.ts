@@ -71,8 +71,10 @@ export type DealMark = { readonly deal: Deal; readonly won: number; readonly tri
 /** The game's deals over a player's profile (core deals.ts `dealTable` is one). */
 export type DealTable<G extends GameShape> = {
   readonly list: readonly Deal[];
-  /** The deals laid out for a run on Hard now; none before the player has won on Hard. */
+  /** The deals laid out for a run on Hard now; none before the player has won on Hard, or lost there as far in as the game asks. */
   offered(profile: ProfileOf<G>): readonly Deal[];
+  /** The one of them that the run just lost laid out, for its ending to lay beside the ways on; null for none, and absent for a game whose losses lay none. */
+  fresh?(profile: ProfileOf<G>): Deal | null;
   /** Every deal of the game, in its own order. */
   wall(profile: ProfileOf<G>): readonly DealMark[];
   /** The profile of a player the page knows to have won on Hard before profiles kept it: the offer stands at once. */
@@ -102,6 +104,12 @@ export type Engine<G extends GameShape> = {
   /** The game's deals; absent for a game with none, whose pages say nothing of them. */
   readonly deals?: DealTable<G> | undefined;
   newRun(setup: RunSetup, profile: ProfileOf<G>): StateOf<G>;
+  /**
+   * For a game whose run begins in a fight: how it comes to that, from the same setup and profile: its state before, and the
+   * log of all that opens. The page plays it where the run waited under the first lesson (app/store.ts `endCoached`), so its
+   * foes and cards come in as in any later fight. Absent: they stand there.
+   */
+  begins?(setup: RunSetup, profile: ProfileOf<G>): { readonly before: StateOf<G>; readonly log: Log<EventOf<G>> };
   /**
    * What the game opens by itself, by name (the page's address, `?start=<name>`, or a control the game's title draws):
    * each its whole state for a seed. It is no run of the player's: nothing of it is saved, counted or recorded, and the

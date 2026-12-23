@@ -8,8 +8,10 @@
 // The map is "Map", never the zine (VOICE.md: the zine is the story's word).
 
 import type { CSSProperties, MouseEvent } from "react";
+import { useLayoutEffect } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { ATTR } from "../../../packages/shell/src/page.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar as ShellRunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -22,9 +24,11 @@ import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { BlessingId } from "../mechanics/types.ts";
+import { usePaceVars } from "./pace.ts";
 import { debtBoard } from "./skin/flat.ts";
 import { BehindItem } from "./grid.tsx";
 import { PartHeld } from "./pops.tsx";
+import { Takings } from "./takings.tsx";
 import { GODS_SAY_INK, DEBT_MEANS, godName, owedWords } from "./offer.tsx";
 import type { Gods as GodsView, Kind, RunBarProps } from "./shape.tsx";
 import { CONTROL, FIG, KINDS, TERM, VALUE, godGlyph, isUnder, kindGlyph, mechOf, pageObs } from "./shape.tsx";
@@ -76,14 +80,14 @@ export function spotNow(o: Observation): { readonly name: string; readonly kinds
   return (spot.trick !== null || spot.bare) && !spot.counts ? null : { name: o.screen.case.name, kinds: spot.kinds };
 }
 
-/** The act and its place, at the bar's left: "ACT 1 Holy Ground"; on a phone the act alone, its place in its words. */
-function ActPlace(props: { readonly act: number; readonly place: string | null }) {
+/** The act and its place: "ACT 1 Holy Ground" on the strip, one over the other on the kerb (`style`); on a phone the act alone, its place in its words. */
+export function ActPlace(props: { readonly act: number; readonly place: string | null; readonly style?: CSSProperties }) {
   const place = props.place;
   const phone = useForm() === "phone";
   // The act's term, its page on a click (LN496; looker-rules 1: the act on the bar opened nothing).
   const tip = useTermTip(TERM.act, { title: `Act ${props.act}${place === null ? "" : `: ${place}`}`, line: "Each act ends on its boss." });
   return (
-    <span {...tip} data-region="act" role="img" aria-label={`Act ${props.act}${place === null ? "" : `, ${place}`}`} className="row" style={{ gap: 6, alignItems: "baseline", flexWrap: "nowrap", whiteSpace: "nowrap" }}>
+    <span {...tip} data-region="act" role="img" aria-label={`Act ${props.act}${place === null ? "" : `, ${place}`}`} className="row" style={{ gap: 6, alignItems: "baseline", flexWrap: "nowrap", whiteSpace: "nowrap", ...(props.style === undefined ? {} : { gap: 0, flexDirection: "column", alignItems: "flex-start", flex: "none", fontSize: 18, lineHeight: 1.16, letterSpacing: "0.04em", textShadow: "0 1px 2px var(--game-night)", ...props.style }) }}>
       <span className="display" style={{ color: "var(--game-brass, var(--hot))" }}>
         ACT {props.act}
       </span>
@@ -115,12 +119,25 @@ export const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0
 
 // ---- the bar ----------------------------------------------------------------------------------------------------------------
 
+/** What of the window the strip or the kerb takes, for the page that turns beside it while it stands still (turns.ts); and the times at the player's speed. */
+export function useBarStands(): void {
+  usePaceVars();
+  useLayoutEffect(() => {
+    const kerb = document.querySelector('[data-region="kerb"]')?.getBoundingClientRect(), strip = document.querySelector('[data-region="run-bar"]')?.getBoundingClientRect();
+    if (strip === undefined || strip.bottom <= 0) return;
+    const root = document.documentElement.style;
+    root.setProperty("--bar-foot", kerb === undefined ? `${strip.bottom}px` : "0px");
+    root.setProperty("--kerb-h", kerb === undefined ? "0px" : `${innerHeight - kerb.top}px`);
+  });
+}
+
 /**
  * The run bar at `rect`: the act, the spot, health, coin and parts at its left; the gods, the deck and the map at its
  * right; a rest just taken, what it healed, in its middle until the next step. `map` false leaves the map's button off
  * (the run page, which is the map).
  */
 export function RunBar(props: RunBarProps & { readonly map?: boolean }) {
+  useBarStands();
   const m = props.model;
   const o = pageObs(m);
   // On a phone the parts are one count, their words in its tooltip: a finger's room for each would not fit the bar.
@@ -144,7 +161,7 @@ export function RunBar(props: RunBarProps & { readonly map?: boolean }) {
           {/* Each titled by its term's name and its count, so a click opens the term's page (the shell's tip reads the
               term a title names, its count left off: LN496; T7 r5 p1, looker-rules 1: health and coin opened nothing). */}
           <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp}`, line: `${hp} of ${o.run.maxHp}. At 0 the run is over.` }} />
-          <BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `Coin ${gold}`, line: "Fights pay it. A shop takes it." }} />
+          <Takings model={m} purse={(waits) => <span style={{ display: "contents" }} {...(waits ? { [ATTR.valueWaits]: "" } : {})}><BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `Coin ${gold}`, line: "Fights pay it. A shop takes it." }} /></span>} />
           {o.run.relics.length > 0 && phone && <BarItem glyph="relic" n={o.run.relics.length} valueOf={undefined} label={`Parts ${o.run.relics.length}`} tip={{ title: `${o.run.relics.length} board ${o.run.relics.length === 1 ? "part" : "parts"}`, line: o.run.relics.map((p) => `${p.name}: ${p.text}`).join(" ") }} />}
           {o.run.relics.length > 0 && !phone && (
             <span data-region="parts" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
@@ -182,7 +199,7 @@ function Rested(props: { readonly heal: number }) {
 
 /** What a blessing does, in its words (debt/blessings.ts), and how its debt stands. */
 export function blessingState(g: Pick<GodsView, "owed">, id: BlessingId): string {
-  return `${blessingDef(id, debtTuning(game)).says} ${g.owed.some((d) => d.blessing === id) ? "You owe a debt for it, and his Bailiff is after you." : "Its debt is paid, and his Bailiff is on your side."}`;
+  return `${blessingDef(id, debtTuning(game)).says} ${g.owed.some((d) => d.blessing === id) ? "You owe a debt for it, and his Bailiff is after you." : "Its debt is paid."}`;
 }
 
 // ---- her board, cracked by what she owes ------------------------------------------------------------------------------------
@@ -240,14 +257,41 @@ export function Gods(props: { readonly gods: GodsView }) {
   );
 }
 
+/** How many debts she owes, beside the board they have cracked (kerb-bar.tsx); nothing with none. */
+export function DebtCount(props: { readonly gods: GodsView; readonly px: number }) {
+  const n = props.gods.owed.length;
+  const tip = useTermTip(TERM.debt, { title: `You owe ${n} ${n === 1 ? "debt" : "debts"}`, line: `${owedWords(props.gods)} ${DEBT_MEANS}` });
+  if (n === 0) return null;
+  return (
+    <span {...tip} data-region="debts" role="img" aria-label={`Debts ${n}`} style={{ display: "inline-flex", alignItems: "center", gap: 3, flex: "none", cursor: "help", color: GODS_SAY_INK, fontSize: props.px }}>
+      <Glyph name="debt" size={Math.round(props.px)} />
+      <span data-value-of={VALUE.debts}>{n}</span>
+    </span>
+  );
+}
+
+/** Her blessings, one mark a god; nothing with none. */
+export function Blessings(props: { readonly gods: GodsView; readonly size: number }) {
+  const g = props.gods, by = blessingsByGod(g);
+  const room = g.places.filter((p) => p.blessing === null && !p.dark).length;
+  if (by.length === 0) return null;
+  return (
+    <span data-region="blessings" data-n={by.reduce((n, x) => n + x.held.length, 0)} data-room={room} className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap", flex: "none" }}>
+      {by.map((x) => (
+        <GodMark key={x.god} god={x.god} held={x.held} gods={g} room={room} size={props.size} />
+      ))}
+    </span>
+  );
+}
+
 /** One god's mark on the bar, with how many of its blessings she holds when more than one; each named in its tooltip. */
-function GodMark(props: { readonly god: Kind; readonly held: readonly Held[]; readonly gods: GodsView; readonly room: number }) {
+function GodMark(props: { readonly god: Kind; readonly held: readonly Held[]; readonly gods: GodsView; readonly room: number; readonly size?: number }) {
   const held = props.held;
   const each = held.map((b) => `${b.name}: ${blessingState(props.gods, b.id)}`);
   const tip = useTermTip(TERM.god[props.god], { title: `${held.length === 1 ? "A blessing" : `${held.length} blessings`} of ${godName(props.god)}`, line: `${each.join(" ")}${props.room === 0 ? "" : ` You can take ${props.room} more.`}` });
   return (
     <span {...tip} role="img" aria-label={`${godName(props.god)}: ${held.length}`} data-god={props.god} data-held={held.length} style={{ display: "inline-flex", alignItems: "center", gap: 1, cursor: "help" }}>
-      <Glyph name={godGlyph(props.god)} size={20} />
+      <Glyph name={godGlyph(props.god)} size={props.size ?? 20} />
       {held.length > 1 && (
         <span data-value-of={VALUE.blessingsOf(props.god)} style={{ color: GODS_SAY_INK, fontSize: "var(--fs-sm)" }}>
           {held.length}
