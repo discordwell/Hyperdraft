@@ -183,9 +183,6 @@ export type Glow = { readonly who: FigureId; readonly kind: "scald" | "blind" | 
 
 type Timer = { readonly at: number; readonly run: () => void };
 
-/** Where one stands whose sword, or whose nose, `w` wide as he is, has come to a place: behind it, along the way it points. */
-const behind = (p: Pt, rot: number, w: number): Pt & { readonly rot: number } => ({ x: p.x + w * 0.49 * Math.cos(rot), y: p.y + w * 0.49 * Math.sin(rot), rot });
-
 /** Everyone of hers on the board, those that ride among them. */
 const hersOn = (b: Board): readonly FigureId[] => b.fish.flatMap((f) => [f.fig, ...f.riders.filter((g) => !g.pale).map((g) => g.fig)]);
 const ofFish = (id: FigureId): number | null => (id.startsWith("f") ? Number(id.slice(1)) : null);
