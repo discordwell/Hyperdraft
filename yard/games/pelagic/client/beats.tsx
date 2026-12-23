@@ -60,6 +60,8 @@ const MS = {
   hurt: { on: 170, off: 160 },
   drop: { on: 90, off: 0 },
   sting: { on: 200, off: 120 },
+  // The threads on a foe draw tight, and with the next event they burn.
+  cramps: { on: 110, off: 0 },
   stung: { on: 260, off: 240 },
   dazzle: { on: 240, off: 160 },
   act: { on: 260, off: 0 },
@@ -408,11 +410,19 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     return act && x !== undefined && !isBlock(x) && isFoeHit(x) && kids.slice(i + 1, i + 3).some((y) => isEv(y, FALL_EV.blow));
   };
 
+  /** Whether a foe's life falls with the event after the hit on it at `i`, and it is told in full: then what comes before a blow has a beat of its own. */
+  const falls = (i: number): boolean => {
+    const [x, y] = [kids[i], kids[i + 1]];
+    return x !== undefined && y !== undefined && !isBlock(x) && !isBlock(y) && isFoeHit(x) && y.e === "hp" && y.unit.unit === "enemy" && x.target.unit === "enemy" && y.unit.uid === x.target.uid && chain[i]!.link <= FULL_LINKS;
+  };
+  /** Whether the hit at `i` is what a foe's Sting takes of it. */
+  const burns = (i: number): boolean => {
+    const x = kids[i];
+    return x !== undefined && !isBlock(x) && isFoeHit(x) && kids.slice(i + 1, i + 4).some((z) => isEv(z, FALL_EV.stung));
+  };
   /** Whether the hit at `i` is thrown at a foe whose life falls with the event after it: it is on its way first, then it lands. One that is only counted is told at once. */
   const thrown = (i: number): boolean => {
-    const [x, y] = [kids[i], kids[i + 1]];
-    if (x === undefined || y === undefined || isBlock(x) || isBlock(y) || !isFoeHit(x) || y.e !== "hp" || y.unit.unit !== "enemy" || x.target.unit !== "enemy" || y.unit.uid !== x.target.uid) return false;
-    return chain[i]!.link <= FULL_LINKS && !hers(i) && !hot(i) && !inked(i) && !bitesBack(i) && !kids.slice(i + 1, i + 4).some((z) => isEv(z, FALL_EV.stung) || isEv(z, FALL_EV.blood));
+    return falls(i) && !hers(i) && !hot(i) && !inked(i) && !bitesBack(i) && !burns(i) && !kids.slice(i + 1, i + 4).some((z) => isEv(z, FALL_EV.blood));
   };
 
   /** A card's own blows, those that land together as one: each foe once, with nothing else told between two but what they take. */
@@ -442,7 +452,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
           const x = kids[j] as Hit;
           return { beat: "hit", who: whoOf(x.target), amount: through(x) > 0 ? through(x) : x.amount, blocked: through(x) <= 0 && x.amount > 0, by: null };
         });
-        if (kids.slice(i + 1, i + 4).some((x) => isEv(x, FALL_EV.stung))) return [own(lv, "stung", whoOf(e.target), { n })];
+        if (burns(i)) return falls(i) ? [own(lv, "cramps", whoOf(e.target))] : [own(lv, "stung", whoOf(e.target), { n })];
         if (thrown(i)) return lv === "off" ? [] : [own(lv, "bolt", by, { to: whoOf(e.target) }, 0.62)];
         if (!inked(i)) return [own(lv, "bolt", by, { to: whoOf(e.target), n })];
         const all = alike(i, isFoeHit);
@@ -451,6 +461,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case "hp":
         // She falls: her going holds the page till she is down (stage.tsx `setGoing`).
         if (e.unit.unit === "player" && e.after <= 0 && e.cause !== "heal") return [{ beat: "defeat", who: FIG.hero, how: "fall", weight: "heavy" }];
+        if (burns(i - 1) && falls(i - 1)) return [own(lv, "stung", whoOf(e.unit), { n: through(kids[i - 1] as Hit) })];
         if (thrown(i - 1)) return [own(lv, "bolted", by, { to: whoOf(e.unit), n: through(kids[i - 1] as Hit) })];
         if (bitesBack(i - 1)) return [own(lv, "back", by, { to: whoOf(e.unit), n: through(kids[i - 1] as Hit) })];
         // What it eats does it good as it goes down, and its health rises then.

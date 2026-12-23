@@ -256,6 +256,26 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   });
 }
 
+/** `n` of its Sting burns `a`: from within, at each of the threads that hang on it, one after another, and all of it draws up. */
+export function burned(s: Scene, a: Actor, n: number, secs: number): void {
+  const k = force(n);
+  const hers = a.side === "hers";
+  if (n > 0) s.drops.push({ x: a.x + 14, y: a.y - Math.min(70, a.h * 0.36), s: `−${n}`, good: !hers, age: 0, hard: k });
+  if (s.calm || secs <= 0) return;
+  a.play = { ...(a.gone ? a.play : null), hit: 1, coil: 0.6 };
+  a.shake = 1;
+  a.swell = -0.16;
+  a.flash = 0.4 + 0.4 * k;
+  const [c, i] = [Math.cos(a.rot), Math.sin(a.rot)];
+  for (const [j, [u, v]] of ([[-0.26, 0.16], [0.02, -0.1], [0.28, 0.14]] as const).entries()) s.after(secs * 0.14 * j, () => {
+    const [x, y] = [u * a.w, v * a.h];
+    const p = { x: a.x + x * c - y * i, y: a.y + x * i + y * c };
+    s.blows.contacts.push({ ...p, who: a.id, dx: u < 0 ? -0.5 : 0.5, dy: 0.86, at: s.clock, k: 0.08 + 0.26 * k, hold: secs * 0.1, hers, seed: s.dice() });
+    a.swell = -0.12;
+  });
+  s.after(secs * 0.8, () => (a.play = a.gone ? a.play : null));
+}
+
 /** The strike of one of hers comes to nothing at `p`: a small knock, and it is thrown back off it. */
 export function glances(s: Scene, a: Actor, p: Heading, secs: number): void {
   const on = begins(s, a.id);

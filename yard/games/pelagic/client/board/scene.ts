@@ -13,7 +13,7 @@ import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
-import { dashes, frontOf, glances, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
+import { burned, dashes, frontOf, glances, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
 import type { BlowsNow } from "./blows.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
@@ -963,10 +963,11 @@ export class Scene {
         return;
       }
       case "stung":
-        a.shake = this.calm ? 0 : 1;
-        a.swell = -0.12;
-        this.burst(a.x, a.y, WATER.hers, 12, 240);
-        if (n > 0) this.tally(a.id, { x: a.x + 20, y: a.y - a.h * 0.5 - 14 }, a.side === "hers" ? "hurt" : "hit", n, "flies");
+        burned(this, a, n, secs);
+        return;
+      case "cramps":
+        a.play = { ...a.play, coil: 0.9 };
+        a.swell = -0.1;
         return;
       case "dazzle": {
         // What the ink's own flash blinds needs no other light thrown at it.
