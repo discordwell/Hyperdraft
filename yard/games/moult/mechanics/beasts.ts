@@ -68,9 +68,9 @@ const about = (es: EncSim, s: S, e: EnemyState, mine: Own, cracked = es.enc.play
   anew: (now) => about(es, s, now, (s.beasts.foes[now.uid] = fresh(es, now))),
   hits: (move) => hitsOf(es, s, e, move, cracked),
   hitsNext: () => hitsOf(es, s, { ...e, statuses: byNextTurn(es, e) }, ordered(enemyDef(es.game.content, e.enemy), e, 1), crackedNext(es)),
-  opens: (id, move) => {
+  opens: (id, move, kept) => {
     const def = enemyDef(es.game.content, id as EnemyId), first = move ?? ordered(def, { ...e, cursor: { ...e.cursor, taken: 1 } }, 0);
-    const { n, times } = hitsOf(es, s, { ...e, enemy: def.id, statuses: byNextTurn(es, e) }, first, crackedNext(es));
+    const { n, times } = hitsOf(es, s, { ...e, enemy: def.id, statuses: byNextTurn(es, e) }, first, crackedNext(es), kept);
     return { name: def.pattern.actions.find((x) => (x.id as string) === first)!.name, n, times };
   },
   after: (id) => comingAfter(es, s, { ...e, enemy: id as EnemyId }),
@@ -148,9 +148,10 @@ function byNextTurn(es: EncSim, e: EnemyState): EnemyState["statuses"] {
   return { ...e.statuses, shaken: Math.max(0, e.statuses.shaken - 1), grit: e.statuses.grit + (es.enc.turn + 1 >= from && !young(es, e) ? n : 0) };
 }
 /** The hits of a move as they would land now, statuses and all: the first and how many of it, and all of them together; 0 for a move that does not strike. */
-function hitsOf(es: EncSim, s: S, e: EnemyState, move: string, cracked = es.enc.player.statuses.exposed): { readonly n: number; readonly times: number; readonly all: number } {
-  const ops = enemyDef(es.game.content, e.enemy).pattern.actions.filter((x) => (x.id as string) === move).flatMap((x) => opsIn(x.effect)).flatMap((o) => (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? [{ amount: o.amount, times: again(seen(es, s, e), move, o.times), flags: o.flags ?? [] }] : []));
-  const land = (o: FoeAttack): number => computeHit(sized(seen(es, s, e, cracked), move, o.amount, o), e.statuses, { ...es.enc.player.statuses, exposed: cracked }, true, undefined, es.game.statuses);
+function hitsOf(es: EncSim, s: S, e: EnemyState, move: string, cracked = es.enc.player.statuses.exposed, kept?: Partial<Own>): { readonly n: number; readonly times: number; readonly all: number } {
+  const a = seen(es, s, e, cracked), by = kept === undefined ? a : about(es, s, e, { ...a.mine, ...kept }, cracked);
+  const ops = enemyDef(es.game.content, e.enemy).pattern.actions.filter((x) => (x.id as string) === move).flatMap((x) => opsIn(x.effect)).flatMap((o) => (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? [{ amount: o.amount, times: again(by, move, o.times), flags: o.flags ?? [] }] : []));
+  const land = (o: FoeAttack): number => computeHit(sized(by, move, o.amount, o), e.statuses, { ...es.enc.player.statuses, exposed: cracked }, true, undefined, es.game.statuses);
   const [first] = ops;
   // The rest is worked out only when asked for: what follows a first hit may hang on it.
   return { n: first === undefined ? 0 : land(first), times: first?.times ?? 0, get all() { return ops.reduce((sum, o) => sum + land(o) * o.times, 0); } };

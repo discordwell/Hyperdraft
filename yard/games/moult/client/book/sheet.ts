@@ -45,9 +45,9 @@ export function bookCss(b: Book): string {
   ]).join("\n");
 
   const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-out, .m-large, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"]';
-  const SLIP = ".m-tile, .m-tile:hover, .m-choice, .m-choice:hover, .m-done, button.m-tile.m-tile:disabled";
+  const SLIP = ".m-tile, .m-tile:hover, button.m-tile.m-tile:disabled";
   /** The one way on of a page. */
-  const MAIN = ".m-way.m-main, .m-told nav > button:last-child, .m-spread > .m-more, .m-take.m-take:not(:disabled)";
+  const MAIN = ".m-way.m-main, .m-spread > .m-more, .m-take.m-take:not(:disabled)";
   return `
 ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; }
 .b-leaf { position: absolute; background: ${at(b.vellum)}; overflow: hidden; }
@@ -148,6 +148,9 @@ ${kinds}
 [data-status] > .display { background: none !important; border-color: transparent !important; padding-left: 0 !important; }
 /* As large as on a phone, and so read as soon as the bar over them (a stranger, 2026-12-23). */
 [data-form="desk"] [data-status] > .display { font-size: 21px !important; min-height: 26px !important; border-width: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; } [data-form="desk"] [data-status] > .display svg[data-glyph] { width: 26px; height: 26px; }
+[data-form="desk"] [data-status-row] { gap: 0 var(--signs-apart, 4px) !important; }
+/* A second row of them stands close under the first, and the hand under it (plates.ts). */
+[data-form="desk"] [data-sign-rows]:not([data-sign-rows="1"]) [data-status-row] { margin-top: -4px; }
 
 /* She would not live through it: the label itself is red. */
 [data-deadly] [data-intent-of] [data-chip-glyph="hit"] > .display { background: ${b.initial.attack} !important; color: ${INK.flake} !important; border-image: ${frame([[ink, 1.8], ["none", 1.6], [INK.flake, 1.4]])} !important; }

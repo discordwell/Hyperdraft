@@ -8,7 +8,7 @@ import { game } from "../../content/index.ts";
 import type { Does } from "./blows.ts";
 import { blowOf } from "./blows.ts";
 import type { Blow } from "./blows.ts";
-import { moveOf } from "./beasts.ts";
+import { beastOf, moveOf } from "./beasts.ts";
 
 /** What a card's words do, once for each. */
 const known = new Map<string, Blow>();
@@ -77,7 +77,9 @@ const HIT_MS = 296;
 export const CATCH_MS = 24;
 export const early = (weight: string | undefined): number => Math.max(0, HIT_MS - CATCH_MS - (weight === "boss" ? LAST.boss : LAST.else));
 /** How long she stands there after the last of them is down, before the page goes on: by who it was. A press goes on at once. */
-export const QUIET: Readonly<Record<string, number>> = { boss: 1200, heavy: 600, medium: 320 };
+const QUIET: Readonly<Record<string, number>> = { boss: 1200, heavy: 1000, medium: 800 };
+/** From the beat of the last one's death on: its fall, and then so long. */
+export const liesFor = (foe: string, weight: string): number => Math.max(0, beastOf(foe).falls.ms - early(weight)) + (QUIET[weight] ?? 800);
 /** How much bigger than her first shell she is after so many moults: an eighth at the first, a little more with each. */
 export const grown = (moults: number): number => (moults <= 0 ? 1 : Math.min(1.27, 1.16 + 0.028 * (moults - 1)));
 
@@ -89,6 +91,8 @@ export function numbered(word: string): number {
 }
 export const wordAt = (n: number | undefined): string => words[n ?? 0] ?? "";
 
+/** Her shell on a nail until her turn ends: how long it goes up, swings there and comes down on her, ms; shares of her height: how far behind her, how far under the picture's top its nail is, how large it hangs there. */
+export const HANGS = { up: 320, swings: 1100, down: 240, back: 0.74, under: 0.07, large: 0.58 } as const;
 /**
  * Her casts, from her own place, shares of her height. Shed, it stays on its feet and she puts it behind her (`lies`), a
  * step before her place herself (`ahead`). Stood up by a card it is before her (`stands`), and she a step back (`back`).

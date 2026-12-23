@@ -64,7 +64,7 @@ function SceneOver(props: Props) {
   const pictures = scenePictures(pageObs(props.model));
   const at = Math.min(props.model.scene, pictures.length - 1);
   const past = (n: number): void => { for (let k = 0; k < n; k++) props.send({ kind: "local", msg: { t: "scene" } }); };
-  return pictures.length === 0 ? null : <Scene box={props.box} pictures={pictures} at={at} onGo={() => past(1)} onSkip={() => past(pictures.length - at)} />;
+  return pictures.length === 0 ? null : <Scene box={props.box} bound={route(props.model).view === "run"} pictures={pictures} at={at} onGo={() => past(1)} onSkip={() => past(pictures.length - at)} />;
 }
 
 function overOf(m: Model): { readonly name: string; readonly view: (props: Props) => ReactNode } | null {

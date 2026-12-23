@@ -14,7 +14,7 @@ import { atOyster } from "./audio/cues.ts";
 import type { Shape, Tried } from "./engine.tsx";
 import type { Blow } from "./stage/blows.ts";
 import { lead } from "./stage/blows.ts";
-import { HARDENS, HERS, LAST, MOULT, cardBlow, cardWord, comingOf, moveBlow, moveWord } from "./stage/told.ts";
+import { HANGS, HARDENS, HERS, LAST, MOULT, cardBlow, cardWord, comingOf, liesFor, moveBlow, moveWord } from "./stage/told.ts";
 import type { Move } from "./stage/told.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
@@ -125,6 +125,8 @@ function moveIn(block: Block<GameEvent>, within: Within, at: At): { readonly uid
   return { uid, move: { foe: e.enemy as string, move: (e.intent?.action as string | undefined) ?? "", hits: hits.length, most: hits.reduce((n, h) => Math.max(n, h.amount), 0), through: hits.some((h) => reached(h) > 0) } };
 }
 
+/** What she has hung up until her turn ends, a share of what her shell holds. */
+const hungOf = (o: At["obs"] | undefined): number => { const v = viewOf(fightOf(o) ?? {}); return v === null ? 0 : (v.hung ?? 0) / Math.max(1, v.holds); };
 const own = (move: string, who: FigureId, ms = 0, more: { readonly to?: FigureId; readonly n?: number } = {}): Beat => ({ beat: "own", move, who, ms, ...more });
 
 /** What it gets up as, where one that goes down in this step gets up as another: the shell he is in breaks, and he is out of it. */
@@ -273,6 +275,9 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
       return [hit, own(up ? "last" : "ends", enemyId(e.target.uid), held, { n: held })];
     }
     case "block":
+      // Taken off, and put on again as her turn ends: nothing of it is broken.
+      if (e.unit.unit === "player" && e.delta < 0 && e.after === 0 && hungOf(at.obs) > hungOf(at.before)) return [own("hangs", HERO, 0, { n: hungOf(at.obs) })];
+      if (e.unit.unit === "player" && e.delta > 0 && at.level !== "off" && within[0]?.block === "endTurn" && hungOf(at.before) > 0) return [own("unhangs", HERO, HANGS.down), { beat: "guard", who: HERO, amount: e.delta }];
       if (e.delta > 0) return [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }, ...(e.unit.unit === "enemy" ? [...turns(e.unit.uid as unknown as number, at, 0), ...resumes(e, within, at, 0)] : []), ...(e.unit.unit === "player" && fightOf(at.before) === null && at.level !== "off" ? [{ beat: "hold", ms: 180 + CLIMBS_MS } as const] : [])];
       // The last of it knocked off: she is bare from here, or its own is broken.
       // What she climbs out of goes with the moult, which has a picture of its own.
@@ -298,7 +303,10 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
       // Out of one shell and into another in the same step: he is on the floor between them.
       if (up !== null) return [own(`becomes:${putsOn(e.enemy, e, within) ? "loy_open" : up}`, enemyId(e.enemy), at.level === "off" ? 0 : 900)];
       if (e.how !== "fled" && goesOn(e, within)) return [own("falls", enemyId(e.enemy), at.level === "off" ? 0 : 90)];
-      return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" && foeAt(e.enemy, at)?.enemy !== SUIT ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at) }];
+      const weight = weightAt(enemyId(e.enemy), at), falls: Beat = { beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" && foeAt(e.enemy, at)?.enemy !== SUIT ? "flee" : "fall", weight };
+      // The last of them is left lying there before the page turns, as long as the stage has it (company.ts `going`); a press turns it at once.
+      if (e.how === "fled" || at.level === "off" || fightOf(at.obs) !== null || flat(within[0]!).findLast((x) => x.e === "defeated") !== e) return [falls];
+      return [falls, { beat: "hold", ms: liesFor(foeAt(e.enemy, at)?.enemy ?? "", weight), press: "over" }];
     }
     case "cardMoved": {
       const from = ZONE[e.from];
