@@ -224,6 +224,9 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   if (own.word === "feeds") return [`It gets back no more than it has lost. What sinks by your own doing gives it nothing.`];
   if (own.word === "wards") return ["Every hit is smaller: a strike, a guard's bite, a Vent, a trick. A hit of no more than they take off does nothing."];
   if (own.word === "curls") return ["Only a strike that costs it health curls it up. A Vent, a trick or Sting does not, but while it is curled up they do nothing to it either."];
+  if (own.word === "tall") return [`It is its power as it strikes that counts, with all it has grown. One with less than ${own.at} can guard, eat and strike its kin as ever. A Vent, a trick and Sting reach it.`];
+  if (own.word === "hooks") return ["One that sinks on guard is not held, and neither is one that guards against its kin."];
+  if (own.word === "slimes") return ["The strike itself is made with all its power. It eats by your order or with Gulp, and one bite is enough."];
   if (own.word === "carries") return ["If it loses its Sponge it picks up another. You have one whole turn with nothing in the way, and the new one is there as the turn after that starts."];
   if (own.word === "arms") return [`Each of those is a light strike for ${onRegular(own.each) + start}, or for ${own.each + start} on Hard, and grows with its others. One that strikes more than once still counts as one.`];
   if (tails) return ["One that its tail stuns stays tapped through your next turn: it strikes, eats and guards nothing then. The tail is no strike, so no guard stops it and Dazzling the hunter does not dim it."];
@@ -295,6 +298,7 @@ function kinParts(kin: Kin, act: 1 | 2 | 3): OwnPart[] {
   const does = [
     ...(k.threads === undefined ? [] : [`What it hits, or what hits it, is Stung ${k.threads}.`]),
     ...(k.shell === undefined ? [] : [`It has a shell, so each hit on it is ${k.shell} smaller.`]),
+    ...(k.blind === true ? ["It has no eyes, so it cannot be Dazzled."] : []),
   ];
   return [
     { title: "Turn by turn", place: "moves", lines: [...roundLines(kin, act), ...does] },

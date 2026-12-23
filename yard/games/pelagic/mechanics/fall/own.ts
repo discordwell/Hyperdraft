@@ -11,7 +11,7 @@ import type { FallState, Follower, OwnRule, OwnWord } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { foeOf, idOf } from "./data.ts";
 import { strikePower, struck } from "./block.ts";
-import { foeMark, foeRead, isKin, lastOf, leftOf, smallest, stands, theHunter, topOf } from "./floor.ts";
+import { foeMark, foeRead, isKin, lastOf, leftOf, powerOf, smallest, stands, theHunter, topOf } from "./floor.ts";
 import { HUNTS, TURNED, blotted, foeCause, foeGrows, growsNow, huntLeaves, joinsHunt, keptAway, kinFeed, onHealth, rakes, ruleCause, showMarks, shownAction, turnsHunt, writtenFor } from "./foes.ts";
 import { makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
@@ -87,8 +87,8 @@ type Word<R> = {
   readonly away?: (n: number) => string;
   /** How much of a blow of `n` lands on the hunter. */
   readonly takes?: (at: At<R>, n: number) => number;
-  /** No strike of hers finds it now. */
-  readonly hides?: (at: At<R>) => boolean;
+  /** No strike of this one finds it now, or reaches it. */
+  readonly hides?: (at: At<R>, f: Follower) => boolean;
   /** Whom of these a careful player strikes with, the biggest of them first: what the game proposes is to be no trap. */
   readonly sends?: (at: At<R>, all: readonly Follower[]) => readonly Follower[];
   /** A guard hits it back, as it would a kin. */
@@ -194,7 +194,8 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   buried: { hides: () => true, bitten: true },
-  ribbons: { count: ({ es, e, own }) => ({ n: (shownAction(es, e)?.effect ?? []).filter((op) => op.op === "attack").length, of: own.of, what: "arms" }) },
+  // One is down from the start, and does nothing yet.
+  ribbons: { count: ({ es, e, own }) => ({ n: Math.max(1, (shownAction(es, e)?.effect ?? []).filter((op) => op.op === "attack").length), of: own.of, what: "arms" }) },
   breath: { count: ({ es, own }) => ({ n: Math.max(0, own.at - es.enc.turn + 1), of: own.at, what: "breaths" }) },
   feeds: {
     count: ({ s }) => ({ n: s.flags[FED] ?? 0, of: null, what: "health back" }),
@@ -234,11 +235,25 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       if (bare === undefined || keptAway(es, s) || !joinsHunt(es, s, own.kin)) s.flags[BARE] = es.enc.turn;
     },
   },
-  watch: {
-    now: ({ es, s }) => {
-      const kin = es.enc.enemies.filter((k) => isKin(es, k) && k.hp > 0);
-      const free = kin.filter((k) => !foeRead(s, k.uid).tapped).length;
-      return kin.length === 0 || free === kin.length ? null : free === 0 ? `${kin.length === 1 ? "It is" : "They are"} tapped, and cannot block this turn.` : `${numberWord(free).replace(/^./, (x) => x.toUpperCase())} can block this turn.`;
+  tall: {
+    now: ({ es, s, own }) => {
+      const n = s.followers.filter((f) => f.young === null && powerOf(es, s, f) >= own.at).length;
+      return n === 0 ? "Nobody of yours reaches it now." : n === 1 ? "One of yours reaches it now." : `${numberWord(n).replace(/^./, (x) => x.toUpperCase())} of yours reach it now.`;
+    },
+    hides: ({ es, s, own }, f) => powerOf(es, s, f) < own.at,
+  },
+  hooks: {
+    met: ({ es, s, e }, g) => {
+      if (!stands(s, g)) return;
+      g.stunned = true;
+      tell(es, s, FALL_EV.stuns, 0, { who: { f: g.id }, foe: { e: e.uid }, cause: ruleCause("own") });
+    },
+  },
+  slimes: {
+    struck: ({ es, s }, f, lost) => {
+      if (lost <= 0 || f.slimed === true || !stands(s, f)) return;
+      f.slimed = true;
+      tell(es, s, FALL_EV.slimes, powerOf(es, s, f), { who: { f: f.id }, cause: ruleCause("own") });
     },
   },
   keeps: {
@@ -516,10 +531,10 @@ export function ownBack(es: EncSim, s: FallState): { readonly turn: number; read
   const own = ownNow(es, s)?.at.own;
   return own?.word !== "carries" || holdsOne(es, own.kin) ? null : { turn: (s.flags[BARE] ?? es.enc.turn + 1) + 1, kin: own.kin };
 }
-/** Whether no strike of hers finds the hunter now. */
-export function ownHides(es: EncSim, s: FallState): boolean {
+/** Whether no strike of this one finds the hunter now, or reaches it. */
+export function ownHides(es: EncSim, s: FallState, f: Follower): boolean {
   const r = ownNow(es, s);
-  return r?.word.hides?.(r.at) ?? false;
+  return r?.word.hides?.(r.at, f) ?? false;
 }
 /** Whom of these a careful player strikes it with. */
 export function ownSends(es: EncSim, s: FallState, all: readonly Follower[]): readonly Follower[] {

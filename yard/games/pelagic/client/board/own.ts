@@ -33,8 +33,8 @@ export type Own = {
   readonly turned: boolean;
   readonly turns: boolean;
 };
-/** Whom of hers its tail will stun by the plan: each that struck this turn, though nobody can guard it. */
-export type Tail = { readonly on: readonly number[] };
+/** Whom of hers will stay tapped by the plan: each that struck, under a tail nobody can guard; or each that guards and lives, on its hooks. */
+export type Tail = { readonly by: "tail" | "hooks"; readonly on: readonly number[] };
 
 const partOf = (i: IntentView | null, ev: string): number | null => {
   const p = i?.parts.find((x) => x.part === "mech" && x.ev === ev);
@@ -83,11 +83,12 @@ function toldAs(ev: "smells" | "crowds", foe: EnemyView, out: Outcome | null): n
   return out.told.find((t) => t.ev === FALL_EV[ev])?.n ?? 0;
 }
 
-/** The tail of a hunter that shows it, and whom it will stun. */
-export function tailOf(foe: EnemyView, out: Outcome | null): Tail | null {
-  if (partOf(foe.intent, "tail") === null) return null;
+/** The tail of a hunter that shows it, or its hooks, and whom they will hold. */
+export function tailOf(view: HunterView | null, foe: EnemyView, out: Outcome | null): Tail | null {
+  const by = view?.own?.word === "hooks" ? "hooks" : partOf(foe.intent, "tail") !== null ? "tail" : null;
+  if (by === null) return null;
   const on = (out?.told ?? []).flatMap((t) => (t.ev === FALL_EV.stuns && t.who !== undefined && "f" in t.who ? [t.who.f] : []));
-  return { on: [...new Set(on)] };
+  return { by, on: [...new Set(on)] };
 }
 
 /** Whether the plan ends with it gone alive, and the hunt won. */

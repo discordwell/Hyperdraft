@@ -82,8 +82,10 @@ type Body = {
   fresh: boolean;
   /** This round: it guards, or eats. */
   busy: boolean;
-  /** The hunter's tail got it: it does nothing in the next round. */
+  /** The hunter's tail got it, or its hooks: it does nothing in the next round. */
   stunned?: boolean;
+  /** The power that slime keeps from it until it eats. */
+  slime?: number;
   /** What it costs to cast again after its next rise; null for one with no Rise. */
   up: number | null;
   /** The toughness its card joins with; null for one with no card. */
@@ -137,8 +139,9 @@ type Ahead = {
 
 function bodyOf(es: EncSim, s: FallState, f: Follower, kin: With): Body {
   const whole = f.young === null ? null : (faceAt(cardOf(es.game, f.key)!, f.tier).body ?? null);
+  const power = Math.max(0, powerOf(es, s, f) - f.pump.power - s.floorPump.power);
   return {
-    power: Math.max(0, powerOf(es, s, f) - f.pump.power - s.floorPump.power), toughness: Math.max(1, toughnessOf(es, s, f) - f.pump.toughness - s.floorPump.toughness),
+    power, ...(f.slimed === true ? { slime: power } : {}), toughness: Math.max(1, toughnessOf(es, s, f) - f.pump.toughness - s.floorPump.toughness),
     young: f.young ?? 0, whole, printed: f.power, deeds: deedsOf(es.game, f.key, f.tier, kin), stung: f.stung, fresh: false, busy: false, stunned: f.stunned === true,
     up: f.card !== null && f.young === null && has(es, s, f, "rise") ? Math.max(0, wholeCost(costNow(es, s, f.card)) - eachRise(es, s)) : null,
     card: f.card === null ? null : f.toughness,
@@ -328,6 +331,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   const most = own?.word === "jets" ? own.most : Infinity;
   /** So many of its kin hide it from her strikes. */
   const lit = own?.word === "lights" ? own.from : Infinity;
+  const reach = own?.word === "tall" ? own.at : 0;
+  const hooks = own?.word === "hooks";
   const barrel = own?.word === "barrels" ? enemyDef(es.game.content, enemyId(idOf(own.kin))) : null;
   let food = a.food;
   let mana = a.mana;
@@ -581,7 +586,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
         sum += strikeOf(b);
       }
     }
-    const pays = (b: Body): number => ((h.tails && rounds > 1) || (most < Infinity && !needed.has(b)) ? 0 : strikeOf(b) * price);
+    const pays = (b: Body): number => ((h.tails && rounds > 1) || (most < Infinity && !needed.has(b)) || b.power < reach ? 0 : strikeOf(b) * price);
 
     // The young eat, and so does one for whom growing pays better than its strike.
     for (const b of mine) {
@@ -592,11 +597,12 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
         b.young -= took;
         b.busy = true;
         if (b.young <= 0 && b.whole !== null) [b.power, b.toughness] = [b.whole.power, b.whole.toughness];
-      } else if (food >= 2 && !b.fresh && (b.power < PATIENCE * (rounds - 1.5) || pays(b) === 0 || (smells && strikeOf(b) * price < 2 * strikes.length * dear))) {
+      } else if (food >= 2 && !b.fresh && (b.power < PATIENCE * (rounds - 1.5) || pays(b) === 0 || (b.slime ?? 0) >= 2 || (smells && strikeOf(b) * price < 2 * strikes.length * dear))) {
         // What is eaten is not smelt.
         if (smells) for (const x of strikes) x.n = Math.max(0, x.n - 2);
         food -= 2;
-        b.power += 2;
+        b.power += 2 + (b.slime ?? 0);
+        b.slime = 0;
         b.toughness += 2;
         b.busy = true;
       }
@@ -608,16 +614,16 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     let reached = false;
     for (const x of strikes) {
       let best: Body | null = null;
-      let least = x.bites === null ? x.n * dear : x.n * BITTEN * Math.min(3, rounds);
+      let low = x.bites === null ? x.n * dear : x.n * BITTEN * Math.min(3, rounds);
       let past = 0;
       for (const b of mine) {
         if (b.busy || b === prey || meals.includes(b)) continue;
         const dies = x.n >= b.toughness;
         const goes = x.through ? Math.max(0, x.n - b.toughness - 1) : 0;
         // One it cannot find strikes for nothing, and bites on guard.
-        const cost = (buried ? -b.power * price : b.fresh ? 0 : pays(b)) + (dies ? b.power * price * rounds * 0.8 + 0.5 * b.toughness - 0.3 * Math.min(3, b.toughness) + roundWorth(b.deeds) * rounds * 0.4 : 0) + goes * dear;
-        if (cost < least) {
-          least = cost;
+        const cost = (buried ? -b.power * price : b.fresh ? 0 : pays(b)) + (dies ? b.power * price * rounds * 0.8 + 0.5 * b.toughness - 0.3 * Math.min(3, b.toughness) + roundWorth(b.deeds) * rounds * 0.4 : 0) + goes * dear + (hooks && !dies ? pays(b) : 0);
+        if (cost < low) {
+          low = cost;
           best = b;
           past = goes;
         }
@@ -639,6 +645,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       through += past;
       gives(best.deeds.guards, 1, best);
       if (x.n >= best.toughness) fallen.push(best);
+      else if (hooks && x.bites === null) best.stunned = true;
       else if (x.sword && turned === null) {
         turned = turn + 1;
         best.power += x.n;
@@ -650,7 +657,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
 
     // The strikes, and the kin that block them.
     const out: Body[] = [];
-    if (!spared) for (const b of mine) if (!b.busy && !b.fresh && b.young <= 0 && b.power > 0) out.push(b);
+    if (!spared) for (const b of mine) if (!b.busy && !b.fresh && b.young <= 0 && b.power >= Math.max(1, reach)) out.push(b);
     out.sort((x, y) => y.power - x.power);
     if (own?.word === "arms") {
       // Each that strikes brings a strike back: those stay home who are not worth it, and stand before those that come.
@@ -689,6 +696,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       const more = b === first ? lead : 0;
       if (!buried && !hidden) hits += cap === Infinity ? Math.max(0, strikeOf(b) + more - off()) : Math.min(cap, b.power + more) * Math.max(1, Math.round(strikeOf(b) / Math.max(1, b.power)));
       gives(b.deeds.strikes, 1, b);
+      if (own?.word === "slimes" && (b.slime ?? 0) === 0) b.power -= b.slime = Math.floor(b.power / 2);
       if (own?.word !== "mouth" || turned !== null) continue;
       mine.splice(mine.indexOf(b), 1);
       mouth.push(b);
