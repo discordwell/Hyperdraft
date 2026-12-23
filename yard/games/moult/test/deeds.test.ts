@@ -1,5 +1,6 @@
 // What beasts of the later rooms do that is no blow in its turn, each set off by what a strong hand does on turns 1 and 2: the
-// Barber-Surgeon sews up whoever ends a turn in Shell, the Master Gunner fires as it falls. Of each: the rule, its sign, and that what the page says it costs is what it costs.
+// Barber-Surgeon sews up whoever ends a turn in Shell, the Master Gunner fires as it falls, the Thumb-splitter's arm comes down at her
+// first card. Of each: the rule, its sign, and that what the page says it costs is what it costs.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -113,6 +114,57 @@ describe("Master Gunner", () => {
     for (const [state, lost] of [[loads, 0], [shed, n]] as const) {
       const dead = step(game, state, legalActions(game, state).find(({ action }) => card(state, "cut", gunner(state))(action))!.action);
       expect(dead.ok && state.run.hp - dead.state.run.hp).toBe(lost);
+    }
+  });
+});
+
+describe("Thumb-splitter", () => {
+  /** Its arm is back, and she has so much Shell on. */
+  const back = (shell: number, cards: readonly string[] = ["cut", "plate", "plate"]): GameState => {
+    const state = ended(facing("a2_thumb", cards, 0));
+    Object.assign(enc(state).player, { energy: 9, block: shell });
+    Object.assign(state.run, { hp: 200 });
+    return state;
+  };
+  const thumb = (state: GameState): number => foe(state, "thumb_splitter").uid;
+
+  it("says on turn 1 that the first card of the next brings the arm down", () => {
+    const first = facing("a2_thumb", ["cut", "plate"]);
+    expect([shows(first, "thumb"), signs(first, "thumb").includes("atFirst")]).toEqual(["folds", true]);
+    // Then nothing she does sets it off.
+    const played = play(first, "cut", thumb(first));
+    expect([shows(played, "thumb"), first.run.hp - played.run.hp]).toEqual(["folds", 0]);
+    expect([shows(back(60), "thumb"), signs(back(60), "thumb").includes("atFirst")]).toEqual(["blow", true]);
+  });
+
+  it("brings it down at the first card, when that is done, and not again as the turn ends", () => {
+    // Fist 26, bang 26: the Shell of the card itself is on before the fist lands (30, all she holds), and 4 are left for the bang.
+    const state = back(25), hit = play(state, "plate");
+    expect([enc(hit).player.block, hit.run.hp, signs(hit, "thumb").includes("atFirst")]).toEqual([0, 178, false]);
+    expect([play(hit, "plate").run.hp, ended(hit).run.hp]).toEqual([178, 178]);
+  });
+
+  it("waits for a card: a moult brings nothing down, and the first card after it does, on the Soft body it leaves", () => {
+    const state = back(25), shed = moult(state);
+    expect([state.run.hp - shed.run.hp, shows(shed, "thumb"), signs(shed, "thumb").includes("atFirst")]).toEqual([0, "blow", true]);
+    expect(shed.run.hp - play(shed, "cut", thumb(shed)).run.hp).toBe(52);
+  });
+
+  it("does nothing sooner to one who does nothing, and is dead before it falls if her first card kills it", () => {
+    const state = back(200);
+    expect(ended(state).run.hp).toBe(200);
+    const weak = back(0);
+    foe(weak, "thumb_splitter").hp = 1;
+    const done = step(game, weak, legalActions(game, weak).find(({ action }) => card(weak, "cut", thumb(weak))(action))!.action);
+    expect(done.ok && done.state.run.hp).toBe(200);
+  });
+
+  it("is counted, before she lets go of the card, in what the card costs her", () => {
+    for (const shell of [0, 10, 25]) for (const which of [(s: GameState) => card(s, "plate"), (s: GameState) => card(s, "cut", thumb(s)), () => MOULTS]) {
+      const state = back(shell);
+      if (which(state) === MOULTS && shell === 0) continue;
+      const { said, is } = cost(state, which(state));
+      expect(said).toBe(is);
     }
   });
 });

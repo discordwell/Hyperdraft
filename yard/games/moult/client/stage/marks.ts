@@ -88,6 +88,9 @@ const RULES: GlyphSet = {
   // The copper, and the fire under it.
   cooks: { svg: cut("M1.8 4H22.2V6.8H1.8ZM3.8 8.2H20.2V11.4C20.2 14.4 17 15.6 12 15.6S3.8 14.4 3.8 11.4ZM6.4 17C8.8 18.4 9.4 21 8 23H5.2C4 21 6.6 19.6 6.4 17ZM11.8 17C14.2 18.4 14.8 21 13.4 23H10.6C9.4 21 12 19.6 11.8 17ZM17.2 17C19.6 18.4 20.2 21 18.8 23H16C14.8 21 17.4 19.6 17.2 17Z"), title: "Cooks you" },
 
+  // An arm drawn back, and the card that hangs on it by a thread.
+  hair: { svg: cut("M8.6 1.6H15.4V9.6H13.4V22.4H1.6V18.6H9.6V9.6H8.6ZM17.6 13.6H23V22.4H17.6Z") + line("M15.4 5L20.4 13.6", 1.5), title: "Hair trigger" },
+
   // The King. What eats a plate.
   sours: { svg: cut("M7.6 1.8C9.6 4.8 10.6 6.2 10.6 7.9A3 3 0 0 1 4.6 7.9C4.6 6.2 5.6 4.8 7.6 1.8ZM16.4 1.8C18.4 4.8 19.4 6.2 19.4 7.9A3 3 0 0 1 13.4 7.9C13.4 6.2 14.4 4.8 16.4 1.8ZM1.8 13.4H4.6A3 3 0 0 0 10.6 13.4H13.4A3 3 0 0 0 19.4 13.4H22.2V21.8H1.8Z"), title: "Sours your shell" },
   squirts: { svg: cut("M7.6 1.8C9.6 4.8 10.6 6.2 10.6 7.9A3 3 0 0 1 4.6 7.9C4.6 6.2 5.6 4.8 7.6 1.8ZM16.4 1.8C18.4 4.8 19.4 6.2 19.4 7.9A3 3 0 0 1 13.4 7.9C13.4 6.2 14.4 4.8 16.4 1.8ZM1.8 13.4H4.6A3 3 0 0 0 10.6 13.4H13.4A3 3 0 0 0 19.4 13.4H22.2V21.8H1.8Z"), title: "Sprays when hit" },
@@ -215,7 +218,7 @@ const WAITS: GlyphSet = {
 
 /** The same thing done or standing, by another name: the state is its rule's own number. */
 const SAME: Readonly<Record<string, string>> = {
-  bodiesLeft: "bodies", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst", primed: "lit",
+  bodiesLeft: "bodies", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst", primed: "lit", atFirst: "hair",
 };
 const ALL: GlyphSet = { ...RULES, ...STATES, ...WAITS };
 /** Each mark there is, once (tools/outlines.mjs --marks). */

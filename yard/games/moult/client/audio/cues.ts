@@ -218,6 +218,7 @@ function own(e: Event<"mech">, within: Within, at: At): Ask[] {
     // The jaws go off in the middle of her turn, and are shut when they are on her.
     case "springs": return [{ sound: "jaw.shut", rate: foe?.size ?? 1, after: at.level === "off" ? 0 : lead(moveBlow({ foe: "trapjaw", move: "jaws", hits: 1, most: e.n, through: false })) }];
     case "disobeys": return [{ sound: "guards" }, ...(e.n === 0 ? [] : [{ sound: "guards.strike" as const, after: at.level === "off" ? 0 : lead(moveBlow({ foe: "kings_tongue", move: "guards", hits: 1, most: e.n, through: false })) }])];
+    case "hair": return [{ sound: "splitter.fist", rate: foe?.size ?? 1, after: at.level === "off" ? 0 : lead(moveBlow({ foe: "thumb_splitter", move: "blow", hits: 1, most: e.n, through: false })) }];
     case "goesOff": return [{ sound: "gun.fires", rate: foe?.size ?? 1, after: at.level === "off" ? 0 : lead(moveBlow({ foe: "master_gunner", move: "fires", hits: 1, most: e.n, through: false })) }];
     case "undone": return [{ sound: "loy.undoes", dip: 6 }, { sound: "loy.sits", after: 1300, real: true }];
     default: {

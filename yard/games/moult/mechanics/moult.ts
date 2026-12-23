@@ -463,6 +463,17 @@ const aimOf = (es: EncSim, ctx: EffectCtx): EnemyUid | null => {
 const blow = (es: EncSim, ctx: EffectCtx, foe: EnemyUid, n: number): void => void dealHit(es, ctx.source, PLAYER, foeUnit(foe), n, true);
 const cardOf = (ctx: EffectCtx): CardUid | null => (ctx.source.src === "card" ? ctx.source.card : null);
 
+/** A foe makes the move it shows in the middle of her turn, and none as that turn ends. */
+export function movesNow(es: EncSim, uid: EnemyUid): void {
+  const e = enemyByUid(es, uid);
+  if (es.enc.outcome !== null || e === null || e.justIn || e.intent === null || e.intent.hesitate) return;
+  const { effect } = actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty);
+  if (!runFoeActs(es, uid)) runEffect(es, effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
+  if (es.enc.outcome !== null || enemyByUid(es, uid) === null) return;
+  runFoeActed(es, uid);
+  hesitate(es, uid);
+}
+
 const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fight, n: number, ctx: EffectCtx) => void } = {
   moult: (es, s) => void (whyStuck(es, s) === null && moult(es, s)),
   moultAt: (es, s, n) => void (whyStuck(es, s) === null && moult(es, s, n)),
@@ -626,16 +637,7 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   tomorrow: (_es, s, n, ctx) => void Object.assign(s, { waiting: Math.max(s.waiting, n), putOff: cardOf(ctx) }),
   slab(es, s, n) { s.slab = { cards: [...(s.slab?.cards ?? []), ...es.enc.piles.hand.map((h) => h.uid)], times: Math.max(n, s.slab?.times ?? 1) }; },
   over(es) {
-    for (const uid of everyFoe(es)) {
-      const e = enemyByUid(es, uid);
-      if (es.enc.outcome !== null) return;
-      if (e === null || e.justIn || e.intent === null || e.intent.hesitate) continue;
-      const { effect } = actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty);
-      if (!runFoeActs(es, uid)) runEffect(es, effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
-      if (es.enc.outcome !== null || enemyByUid(es, uid) === null) continue;
-      runFoeActed(es, uid);
-      hesitate(es, uid);
-    }
+    for (const uid of everyFoe(es)) movesNow(es, uid);
   },
   endTurn: (_es, s) => { s.ending = true; s.staying = true; },
   fallOnAll: (es, _s, n) => foes(es).forEach((uid) => dealHit(es, SELF.source, PLAYER, foeUnit(uid), n, false)),

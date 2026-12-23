@@ -113,3 +113,24 @@ it("each card that would kill the Master Gunner says what it fires as it falls, 
   start.run.hp = 5;
   expect(told(start).filter((x) => x.at === 40 && x.reaches === 5 && x.lost === 5)).toHaveLength(4);
 });
+
+// The Thumb-splitter's arm comes down at the first card, once that is done (2026-12-23).
+it("a card held under the Thumb-splitter's arm says what of the blow gets through after the card's own work", () => {
+  const start = newRun(game, { seed: seed(4), difficulty: "hard", relics: [], deck: ["cut", "plate", "plate", "plate"].map((card) => ({ card, upgraded: false })) } as never);
+  startEncounter({ game, state: start, log: createLog(false) }, { caseId: "a2_thumb" as CaseId, soured: false, street: null });
+  const turn = engine.step(start, engine.legal(engine.observe(start)).find((l) => l.action.t === "endTurn")!.key);
+  if (!turn.ok || turn.state.screen.screen !== "encounter") throw new Error("no second turn");
+  const { state } = turn, { enc } = turn.state.screen, arm = enc.enemies[0]!.uid;
+  Object.assign(enc.player, { energy: 9, block: 22 });
+  const told = (): Record<string, unknown> => {
+    const o = engine.observe(state) as Tried;
+    return Object.fromEntries(engine.legal(o).filter((l) => l.key.startsWith("play:")).map(({ key, action }) => {
+      const r = engine.step(state, key);
+      if (!r.ok || action.t !== "play") throw new Error("not played");
+      expect(o.hers![key]!.health).toBe(state.run.hp - r.state.run.hp);
+      return [state.run.deck[action.card]!.card as string, [o.answers![key]![arm], o.hers![key]!.health]];
+    }));
+  };
+  // With 22 on, the fist takes the last of it and the bang does double; a Plate first, and 3 are left of 29.
+  expect(told()).toEqual({ cut: [78, 56], plate: [52, 23] });
+});

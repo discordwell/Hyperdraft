@@ -333,7 +333,7 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
 const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", line: "heads", sewn: "sews" };
 
 /** When a blow comes that does not wait for the turn's end: said in words in the sign over its head (overhead.ts `SAYS`). */
-const COMES: ReadonlySet<string> = new Set(["primed"]);
+const COMES: ReadonlySet<string> = new Set(["atFirst", "primed"]);
 
 /** A foe's own rules as marks under it: each with its number now, where it keeps one, and its words. */
 export function traitChips(e: EnemyView): StatusChip[] {

@@ -7,7 +7,7 @@ import type { Intent, IntentChip, Rect } from "../../../packages/shell/src/game.
 
 /** What a sign says in words, before its number or alone, in place of a picture; and a blow that will find nobody, in place of its number (fight.tsx `NEXT_CSS`). */
 export const MISSES = "misses";
-export const SAYS: Readonly<Record<string, string>> = { winds: "later", looks: "later", behind: "later", ropes: "later", feelers: "later", lies: "on its back", busy: "eating", still: "no move", goes: "leaves", past: "past Shell", over: "past the cast", primed: "alive or dead" };
+export const SAYS: Readonly<Record<string, string>> = { winds: "later", looks: "later", behind: "later", ropes: "later", feelers: "later", lies: "on its back", busy: "eating", still: "no move", goes: "leaves", past: "past Shell", over: "past the cast", atFirst: "at your first card", primed: "alive or dead" };
 
 type Form = "desk" | "phone";
 /** A foe's sign on the page, px, a hair more than measured there: its edges, a picture, what is between a picture and its number, each figure of it, the 2× before it, and what is between two things in it. */
