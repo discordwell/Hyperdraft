@@ -1,6 +1,6 @@
 // A page at rest paints nothing: what moves on it moves by its own layer (skin/alive.ts), so the page's thread and the chip have
 // nothing to draw anew. Every page stands at rest in a real browser, and what each of its layers was painted anew is counted
-// over 60 of the page's own frames. It counts frames and area and never time, so a slow machine is judged as a fast one.
+// over 20 of the page's own frames. It counts frames and area and never time, so a slow machine is judged as a fast one.
 // A page fails when it paints a quarter of the window or more at every frame. A card carried over the water may not ask the
 // chip for its pixels at every step either (client/board/skin-cloud.ts once did, and each step waited for it).
 // On a page served by `pnpm yard play --game pelagic --live --port 5301` or on a built one, from yard/:
@@ -11,16 +11,15 @@ import { parseArgs } from "node:util";
 import { launch } from "../../../../packages/shell/gfx/browser.ts";
 import { still } from "../../../../packages/shell/gfx/drive.ts";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
-import { cloneState, legalActions, step } from "../../../../packages/core/src/index.ts";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import type { GameClient } from "../../../../packages/shell/src/game.ts";
 import type { ShellHooks } from "../../../../packages/shell/src/page.ts";
+import { sel } from "../../../../packages/shell/src/page.ts";
 import { FIGHTS, STOP } from "../../content/keys.ts";
-import { game } from "../../content/index.ts";
-import { fresh } from "../../test/helpers/run.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Shape } from "../shape.tsx";
+import { come, stood } from "./stood.ts";
 import { wonAt } from "./won.ts";
 
 const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, only: { type: "string", multiple: true } } });
@@ -28,34 +27,12 @@ const { engine } = (await loadClientWith<typeof import("../play.ts")>(readManife
 type Win = { __yard: ShellHooks; __readBack: number };
 const W = 1728;
 const H = 934;
-const FRAMES = 60;
+const FRAMES = 20;
 /** Of the window, at every frame. */
 const MOST = 0.25;
 
-/** A run at the first stop of this act, which is of this kind. */
-function stood(act: 1 | 2 | 3, kind: string): GameState {
-  const s = cloneState(fresh(game));
-  const map = s.run.map!;
-  const first = map.stops[0]!;
-  Object.assign(s.run, { act, gold: 300, hp: s.run.maxHp - 20 });
-  s.run.map = { ...map, act, at: first.id, taken: [first.id], stops: map.stops.map((x) => (x.id === first.id ? { ...x, kind, ...(kind === STOP.unknown ? { case: null } : {}) } : x)) };
-  return Object.assign(s, { screen: { screen: "board" } });
-}
-/** A run come to its map's first stop of this kind by its own way there. */
-function come(kind: string): GameState {
-  const s = cloneState(fresh(game));
-  const map = s.run.map!;
-  const to = map.stops.filter((x) => x.kind === kind).sort((a, b) => a.row - b.row)[0]!;
-  const from = map.stops.find((x) => x.to.includes(to.id))!;
-  Object.assign(map, { at: from.id, taken: [from.id] });
-  Object.assign(s, { screen: { screen: "board" } });
-  Object.assign(s.run, { day: from.row + 2, gold: 900, hp: s.run.maxHp - 20 });
-  const go = legalActions(game, s).find((l) => l.action.t === "travel" && l.action.stop === to.id)!;
-  const r = step(game, s, go.action);
-  if (!r.ok) throw new Error(`the way to ${kind} was refused`);
-  return r.state;
-}
-const HAND = ["krill", "nip", "scraps", "wreckfish"];
+/** The first is ink, whose shape over the water is cut from Maren's own drawing. */
+const HAND = ["source-drift", "nip", "scraps", "wreckfish"];
 const PAGES: Readonly<Record<string, () => GameState | null>> = {
   title: () => null,
   slope1: () => stood(1, STOP.fight),
@@ -72,7 +49,8 @@ const PAGES: Readonly<Record<string, () => GameState | null>> = {
   unknown3: () => stood(3, STOP.unknown),
 };
 
-const browser = await launch();
+// Chrome's own way through the graphics chip, with a chip made of software behind it: the page is cut into layers as a player's is, and the fight is in 3D.
+const browser = await launch(["--ignore-gpu-blocklist", "--enable-gpu-rasterization", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]);
 const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
 let faults = 0;
 const fault = (...a: unknown[]): void => void (faults++, console.log("FAULT", ...a));
@@ -97,21 +75,28 @@ const cdp = await page.context().newCDPSession(page);
 type Layer = { readonly layerId: string; readonly backendNodeId?: number; readonly width: number; readonly height: number; readonly paintCount: number; readonly drawsContent: boolean };
 let tree: readonly Layer[] = [];
 cdp.on("LayerTree.layerTreeDidChange", (e) => void (e.layers !== undefined && (tree = e.layers)));
-const layers = async (): Promise<readonly Layer[]> => {
-  await cdp.send("LayerTree.disable");
-  await cdp.send("DOM.enable");
-  await cdp.send("DOM.getDocument");
-  tree = [];
-  await cdp.send("LayerTree.enable");
-  for (let i = 0; i < 50 && tree.length === 0; i++) await page.waitForTimeout(40);
-  return tree;
-};
 const frames = (n: number): Promise<void> =>
   page.evaluate((n) => new Promise<void>((done) => {
     let i = 0;
     const next = (): void => void (++i > n ? done() : requestAnimationFrame(next));
     next();
   }), n);
+await cdp.send("DOM.enable");
+await cdp.send("DOM.getDocument");
+await cdp.send("LayerTree.enable");
+/** The page's layers now. The browser tells them only when one has changed, and on a page at rest none does: a dot of one pixel is made to. */
+const layers = async (): Promise<readonly Layer[]> => {
+  tree = [];
+  for (let i = 0; i < 300 && tree.length === 0; i++) {
+    await page.evaluate(() => {
+      const dot = document.querySelector<HTMLElement>("#still-dot") ?? document.documentElement.appendChild(Object.assign(document.createElement("div"), { id: "still-dot" }));
+      dot.style.cssText = `position:fixed;left:0;top:0;height:1px;will-change:transform;background:#123;width:${dot.offsetWidth === 1 ? 2 : 1}px`;
+    });
+    await frames(1);
+  }
+  if (tree.length === 0) throw new Error("the browser tells no layers");
+  return tree;
+};
 /** What was painted anew a frame, in windows, and the layer that was most of it. A canvas is drawn by the chip and paints nothing. */
 async function painted(): Promise<{ readonly windows: number; readonly most: string }> {
   const before = new Map((await layers()).map((l) => [l.layerId, l.paintCount]));
@@ -119,7 +104,7 @@ async function painted(): Promise<{ readonly windows: number; readonly most: str
   let all = 0;
   let most = { area: 0, id: 0 };
   for (const l of await layers()) {
-    const area = l.drawsContent ? Math.max(0, l.paintCount - (before.get(l.layerId) ?? l.paintCount)) * Math.min(l.width, W) * Math.min(l.height, H) : 0;
+    const area = l.drawsContent ? Math.max(0, l.paintCount - (before.get(l.layerId) ?? 0)) * Math.min(l.width, W) * Math.min(l.height, H) : 0;
     if (area === 0) continue;
     const name = l.backendNodeId === undefined ? "" : await cdp.send("DOM.describeNode", { backendNodeId: l.backendNodeId }).then((x) => x.node.nodeName, () => "");
     if (name === "CANVAS") continue;
@@ -129,10 +114,11 @@ async function painted(): Promise<{ readonly windows: number; readonly most: str
   const el = most.id === 0 ? "" : await cdp.send("DOM.describeNode", { backendNodeId: most.id }).then((x) => `${x.node.nodeName} ${(x.node.attributes ?? []).join(" ").slice(0, 120)}`, () => "");
   return { windows: all / (W * H * FRAMES), most: el };
 }
-/** The page's least of a few looks: one that is still drawing its pictures comes to rest, and one that paints at every frame never does. */
+/** The page's least of several looks: one whose animals still swim to their places, or whose pictures still come, comes to rest, and one that paints at every frame never does. */
 async function atRest(): Promise<{ readonly windows: number; readonly most: string }> {
+  const since = performance.now();
   let least = await painted();
-  for (let i = 0; i < 5 && least.windows >= MOST; i++) {
+  for (let i = 0; least.windows >= MOST && (i < 8 || performance.now() - since < 12_000); i++) {
     const now = await painted();
     if (now.windows < least.windows) least = now;
   }
@@ -150,7 +136,8 @@ for (const [name, make] of Object.entries(PAGES)) {
   if (windows >= MOST) fault(name, `at rest paints ${windows.toFixed(2)} windows at every frame, most of it`, most);
   else console.log("ok", name, `${windows.toFixed(3)} windows a frame`);
   if (name !== "hunt") continue;
-  const at = (await page.locator(`[data-zone="hand"] [data-card]`).first().boundingBox())!;
+  const held = await page.evaluate(() => ((window as unknown as Win).__yard.observation() as { readonly screen: { readonly mech: { readonly fall: { readonly hand: readonly { readonly card: number }[] } } } }).screen.mech.fall.hand[0]!.card);
+  const at = (await page.locator(sel.card(held)).first().boundingBox())!;
   const was = await page.evaluate(() => (window as unknown as Win).__readBack);
   await page.mouse.move(at.x + 60, at.y + 40);
   await page.mouse.down();

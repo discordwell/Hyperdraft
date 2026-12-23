@@ -11,8 +11,10 @@ import { useLater } from "../../../packages/shell/src/app/later.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import type { MapDrawn } from "../../../packages/shell/src/ui/RunMap.tsx";
-import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
-import type { Look } from "../skin/map/stops.ts";
+import { RunMap, useKindTerm } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { termPage } from "../../../packages/shell/src/wiki/terms.ts";
+import type { Layers, Look } from "../skin/map/stops.ts";
 import { mapGlyphs } from "./grid.tsx";
 import { DEEP } from "./later.tsx";
 import type { Chart, Point, Way } from "./map-lie.ts";
@@ -44,19 +46,20 @@ function body(w: Way, wide: number): string {
   }
   return `M${left.join("L")}L${right.join("L")}Z`;
 }
-const WATER = { taken: ["var(--paper)", 0.26, 0.9], open: ["var(--hot)", 0.4, 1], ahead: ["var(--paper)", 0.17, 0.78], shut: ["var(--paper)", 0.03, 0.13] } as const;
+const COOL = "color-mix(in srgb, var(--paper) 45%, #45cfd0)";
+const WATER = { taken: [COOL, 0.42, 1], open: ["var(--hot)", 0.46, 1], ahead: [COOL, 0.3, 0.9], shut: [COOL, 0.03, 0.13] } as const;
 type Runs = keyof typeof WATER;
-/** One current, still: its body, a brighter one within it, and four threads of it, each with its own gaps. */
+/** One current, still: the dark it cuts into the water, so that where two meet each keeps its edges; its body, a brighter one within it, and three threads of it, each with its own gaps. */
 function Current(props: { readonly w: Way; readonly runs: Runs; readonly i: number; readonly k: number }) {
   const [ink, wide, thin] = WATER[props.runs], { w, k, i } = props;
   return (
-    <g stroke={ink} fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d={body(w, 34 * k)} fill={ink} stroke="none" opacity={wide} />
-      <path d={body(w, 17 * k)} fill={ink} stroke="none" opacity={wide} />
+    <g stroke={props.runs === "open" ? ink : "var(--paper)"} fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {props.runs !== "shut" && <path d={body(w, 33 * k)} fill="var(--ink)" stroke="none" opacity={0.28} />}
+      <path d={body(w, 25 * k)} fill={ink} stroke="none" opacity={wide} />
+      <path d={body(w, 12 * k)} fill={ink} stroke="none" opacity={wide} />
       <path d={thread(w, 0, 3.2 * k, i)} strokeWidth={2.2 * k} opacity={thin} strokeDasharray={`${64 + (i % 5) * 9} 22 ${30 + (i % 3) * 8} 34`} strokeDashoffset={i * 23} />
-      {props.runs !== "shut" && <path d={thread(w, 8 * k, 2.4 * k, i + 2)} strokeWidth={1.6 * k} opacity={thin * 0.75} strokeDasharray={`${40 + (i % 4) * 9} 46 18 30`} strokeDashoffset={i * 17} />}
-      {props.runs !== "shut" && <path d={thread(w, -8 * k, 2.4 * k, i + 4)} strokeWidth={1.6 * k} opacity={thin * 0.75} strokeDasharray={`${52 - (i % 4) * 7} 38 24 52`} strokeDashoffset={i * 31} />}
-      {props.runs !== "shut" && <path d={thread(w, 15 * k, 2 * k, i + 5)} strokeWidth={1.2 * k} opacity={thin * 0.5} strokeDasharray="22 70 34 60" strokeDashoffset={i * 13} />}
+      {props.runs !== "shut" && <path d={thread(w, 6.5 * k, 2 * k, i + 2)} strokeWidth={1.6 * k} opacity={thin * 0.75} strokeDasharray={`${40 + (i % 4) * 9} 46 18 30`} strokeDashoffset={i * 17} />}
+      {props.runs !== "shut" && <path d={thread(w, -6.5 * k, 2 * k, i + 4)} strokeWidth={1.6 * k} opacity={thin * 0.75} strokeDasharray={`${52 - (i % 4) * 7} 38 24 52`} strokeDashoffset={i * 31} />}
     </g>
   );
 }
@@ -92,17 +95,18 @@ const Drift = memo(function Drift(props: { readonly ways: readonly (readonly [st
 
 // ---- who lives there ----------------------------------------------------------------------------------------------------
 
-const LOOKS: ReadonlySet<string> = new Set<Look>(["fight", "hard", "shop", "rest", "treasure", "unknown"]);
+const LOOKS = ["fight", "hard", "shop", "rest", "treasure", "unknown"] as const satisfies readonly Look[];
+const isLook = (kind: string): kind is Look => (LOOKS as readonly string[]).includes(kind);
 const seedOf = (id: string): number => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 /** One stop's own picture, `w` across. */
 const Lives = memo(function Lives(props: { readonly stop: MapStopFacts; readonly act: number; readonly how: "next" | "ahead" | "taken" | "passed"; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly pointed: boolean; readonly pressed: boolean }) {
   const { stop, how, x, y, w, h } = props, { it } = useLater(DEEP);
-  if (it === null || !LOOKS.has(stop.kind)) return null;
-  const seed = seedOf(stop.id), all = it.stopPictures(stop.kind as Look, DEPTH_OF_ACT[props.act]!, seed), here = how === "next" || how === "ahead";
+  if (it === null || !isLook(stop.kind)) return null;
+  const seed = seedOf(stop.id), all = it.stopPictures(stop.kind, DEPTH_OF_ACT[props.act]!, seed), here = how === "next" || how === "ahead";
   const layer = (src: string | undefined, more: Record<string, unknown> = {}) => src === undefined ? null : <img alt="" draggable={false} src={src} {...more} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", maxWidth: "none", ...(more["style"] as CSSProperties | undefined) }} />;
   return (
-    <div data-lives={stop.id} data-lives-how={how} {...(props.pointed ? { "data-pointed": "" } : {})} {...(props.pressed ? { "data-pressed": "" } : {})} aria-hidden="true" style={{ position: "absolute", left: x - w / 2, top: y - h / 2, width: w, height: h }}>
+    <div data-lives={stop.id} data-lives-kind={stop.kind} data-lives-how={how} {...(props.pointed ? { "data-pointed": "" } : {})} {...(props.pressed ? { "data-pressed": "" } : {})} aria-hidden="true" style={{ position: "absolute", left: x - w / 2, top: y - h / 2, width: w, height: h }}>
       {how === "next" && <i data-calls="" />}
       {layer(here ? all.back : (all.gone ?? all.back))}
       {here && layer(all.pupils, { "data-pupils": `${f(x)} ${f(y)}` })}
@@ -119,6 +123,7 @@ const DRESS = `
 [data-lives-how="passed"] { opacity: .3; }
 [data-lives][data-pointed] { scale: 1.2; z-index: 2; }
 [data-lives-how="next"][data-pointed] { scale: 1.34; }
+${LOOKS.map((k) => `:has(> [data-sea-key] [data-kind="${k}"]:hover) [data-lives-kind="${k}"]:not([data-lives-how="passed"], [data-lives-how="taken"])`).join(", ")} { scale: 1.3; z-index: 2; }
 [data-lives][data-pressed] { scale: 1.46; transition-duration: 60ms; }
 [data-calls] { position: absolute; inset: -34%; border-radius: 50%; background: radial-gradient(closest-side, var(--hot) 42%, color-mix(in srgb, var(--hot) 42%, transparent) 66%, transparent); }
 [data-calls="boss"] { background: radial-gradient(closest-side, transparent 62%, color-mix(in srgb, var(--hot) 46%, transparent) 78%, transparent); pointer-events: none; }
@@ -216,5 +221,27 @@ export function SeaMap(props: { readonly map: MapFacts; readonly act: number; re
       {map.stops.map((s) => { const p = chart.at(s.id); return <Lives key={s.id} stop={s} act={act} how={s.been ?? (s.id === map.at ? "taken" : next.split(" ").includes(s.id) ? "next" : "ahead")} x={p.x} y={p.y} w={picture.w} h={picture.h} pointed={pointed === s.id} pressed={pressed === s.id} />; })}
       <RunMap map={map} open={open} w={chart.w} h={chart.h} glyphs={mapGlyphs()} direction="down" legend={false} inks={UNSEEN} drawn={drawn} {...(it !== null || dark ? { here: "" } : {})} />
     </div>
+  );
+}
+
+/** What each picture is, small, for one who is new here: pointed at, it says what such a place holds, and all of its kind on the map lean out. */
+export function SeaKey(props: { readonly map: MapFacts; readonly act: number; readonly across: number; readonly style: CSSProperties }) {
+  const { it } = useLater(DEEP), { map } = props;
+  if (it === null) return null;
+  return (
+    <div data-sea-key="" data-region="map-key" style={{ position: "absolute", display: "grid", gridTemplateColumns: `repeat(${props.across}, max-content)`, gap: "2px 16px", alignItems: "center", ...props.style }}>
+      {LOOKS.filter((k) => map.stops.some((s) => s.kind === k)).map((k) => <Kind key={k} kind={k} word={map.kinds[k] ?? k} {...it.stopPictures(k, DEPTH_OF_ACT[props.act]!, 0)} />)}
+    </div>
+  );
+}
+function Kind(props: Layers & { readonly kind: string; readonly word: string }) {
+  const term = useKindTerm(props.word), tip = useTip({ title: props.word, line: term?.short ?? "" }, { page: term === null ? null : termPage(term.id), focusable: false });
+  return (
+    <span {...(term === null ? {} : tip)} data-kind={props.kind} style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: "var(--fs-md)", textShadow: "0 0 5px var(--ink), 0 0 5px var(--ink)" }}>
+      <span aria-hidden="true" style={{ position: "relative", width: 52, height: 39 }}>
+        {[props.back, props.pupils, props.front].map((src, i) => src !== undefined && <img key={i} alt="" draggable={false} src={src} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />)}
+      </span>
+      {props.word}
+    </span>
   );
 }

@@ -10,6 +10,7 @@ import { FALL, FALL_EV } from "../types.ts";
 import { followDeck } from "./button.ts";
 import { caseOf, idOf } from "./data.ts";
 import { firstRows, placed, tellHome } from "./home.ts";
+import { noteHalves } from "./pairs.ts";
 import { tell } from "./queue.ts";
 import { wonGrowth } from "./state.ts";
 import { fallTuning } from "./tuning.ts";
@@ -76,7 +77,8 @@ export function fallRunClose(es: EncSim, s: FallState | null, before: FallRun): 
 
 /** Between fights, as her deck changes or a day starts: a card just taken is placed, and her plain sources follow. */
 export function fallSettle(sim: Sim, r: FallRun, after: RunStep): FallRun {
-  const next = placed(sim.game, sim.state.run, after === "pass" ? { ...r, passed: r.passed + 1 } : r);
+  const seen = after === "day" ? noteHalves(sim.game, sim.state.run, r) : r;
+  const next = placed(sim.game, sim.state.run, after === "pass" ? { ...seen, passed: seen.passed + 1 } : seen);
   tellHome(sim, r, next);
   followDeck(sim, next.home);
   return next;

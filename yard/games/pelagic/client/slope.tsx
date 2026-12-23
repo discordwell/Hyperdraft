@@ -14,7 +14,7 @@ import { DARK_WATER } from "./ends.ts";
 import { mapRows } from "./grid.tsx";
 import { type Beater, Fell, type Own } from "./hers.tsx";
 import { DEEP } from "./later.tsx";
-import { SeaMap, thread } from "./map.tsx";
+import { SeaKey, SeaMap, thread } from "./map.tsx";
 import { type Point, along, bent, chartOf, highOf } from "./map-lie.ts";
 import { usePlacesReady } from "./place.tsx";
 import { HIGH, WHALE_LIES } from "../skin/foot-at.ts";
@@ -38,6 +38,8 @@ const PLACES: readonly string[] = ["shop", "rest", "treasure"];
 /** Where a run ended there: when the way she took begins to light, after the hunt has faded, and how long it takes to where she fell. */
 const ROAD_AT = 620;
 const ROAD_MS = 900;
+/** The room of the key under a phone's map. */
+const KEY_H = 56;
 /** How far round her the dark is thinner there. */
 const SEEN = { desk: 600, phone: 320 } as const;
 /** How wide Maren is on the slope. */
@@ -50,7 +52,8 @@ const DRESS = `
 [data-her-turns] { transition: transform 240ms cubic-bezier(.3,1.3,.5,1); }
 [data-part="waits"] { transition: scale 600ms cubic-bezier(.2,.8,.3,1), translate 600ms cubic-bezier(.2,.8,.3,1); }
 [data-slope-wakes] [data-part="waits"] { scale: 1.1; translate: -46px -10px; }
-[data-part="whale"] { translate: 0 var(--whale-at); rotate: var(--whale-turn); animation: slope-sinks 5200ms 300ms cubic-bezier(.2,.5,.3,1) backwards; }
+[data-part="whale"] { translate: 0 var(--whale-at); rotate: var(--whale-turn); }
+[data-slope="alive"]:not([data-ended]) [data-part="whale"] { animation: slope-sinks 5200ms 300ms cubic-bezier(.2,.5,.3,1) backwards; }
 @keyframes slope-sinks { from { translate: 0 var(--whale-was); } }
 [data-comes="whole"] [data-wipe] { overflow: hidden; animation: slope-down ${DOWN_MS}ms linear both; }
 [data-comes="whole"] [data-wipe] > div { animation: slope-down-in ${DOWN_MS}ms linear both; }
@@ -143,8 +146,8 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   // Over all of the page.
   const w = scrolls ? rect.w - SCROLL_BAR : rect.w;
   const h = scrolls ? highOf(laid) : 2 * (inside.y - rect.y) + inside.h;
-  // Where she fell at the foot of it there is room under her for those who come.
-  const high = Math.max(h, rect.h) + (scrolls && ended !== undefined ? 0.36 * rect.h : 0);
+  // Under a phone's stands the key; under where she fell at the foot of it there is room for those who come.
+  const high = Math.max(h, rect.h) + (!scrolls ? 0 : ended === undefined ? KEY_H : 0.36 * rect.h);
   const chart = useMemo(() => chartOf(map, act, { w, h }, laid), [map, act, w, h, laid]);
   // What is open is shut again as soon as one is pressed, while this page is still seen; where she may go from is the map's to say.
   const next = map.at === null ? map.stops.filter((s) => (s.row ?? 0) === 0).map((s) => s.id) : Object.keys(open);
@@ -172,6 +175,8 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   // Before the act's first stop she hangs between the first two open to her, or beside the only one.
   const [a, b] = next.map(chart.at).sort((p, q) => p.x - q.x);
   const her = map.at !== null ? chart.at(map.at) : a === undefined ? null : { x: b === undefined ? a.x - 1.4 * hers : (a.x + b.x) / 2, y: Math.max(hers * 0.45, a.y - 6) };
+  // Her health hangs under her, but over her where a stop open to her lies close beneath: it hid that one and its way.
+  const closeUnder = her !== null && her.y > 90 && next.some((id) => { const p = chart.at(id); return Math.abs(p.x - her.x) < 95 && p.y > her.y && p.y - her.y < 96; });
   const to = pointed === null ? null : chart.at(pointed);
   const lean = her === null || to === null ? 0 : Math.max(-14, Math.min(24, (Math.atan2(to.y - her.y, Math.abs(to.x - her.x) + 60) * 180) / Math.PI / 2.4)) * face;
   const ways = pointed === null ? [] : waysTo(map, map.at !== null ? [map.at] : next, pointed);
@@ -226,6 +231,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
             <SeaMap map={map} act={act} chart={chart} open={open} next={next} alive={alive} her={her} pointed={pointed} pressed={pressed} lit={lit} dark={ended !== undefined} />
           </div>
         </div>
+        {ended === undefined && <SeaKey map={map} act={act} across={scrolls ? 6 : 2} style={scrolls ? { left: 0, right: 0, top: h, height: KEY_H - 8, justifyContent: "center" } : { right: 24, top: 16 }} />}
         {ended !== undefined && her !== null && (
           <Fell {...ended} road={road.map(chart.at)} winds={road.slice(1).flatMap((id, i) => [0, 0.33, 0.66].map((t) => along(chart.way(road[i]!, id), t))).concat([her])} act={act} view={{ x: 0, y: scrolls ? Math.max(0, Math.min(high - rect.h, her.y - rect.h / 2)) : 0, w: rect.w, h: rect.h }} form={scrolls ? "phone" : "desk"} from={ROAD_AT} lights={ROAD_MS} still={!alive} />
         )}
@@ -235,7 +241,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
               <div data-her-turns="" aria-hidden="true" style={{ position: "absolute", inset: 0, transform: `rotate(${lean}deg) scaleX(${face})` }}>
                 <Maren act={act} w={hers} lost={props.lost ?? 0} />
               </div>
-              {props.plate?.({ x: hers / 2, y: (hers * it.HER.h) / it.HER.w / 2 })}
+              {props.plate?.({ x: hers / 2, y: (hers * it.HER.h) / it.HER.w / 2 - (closeUnder ? 88 : 0) })}
             </div>
           </>
         )}

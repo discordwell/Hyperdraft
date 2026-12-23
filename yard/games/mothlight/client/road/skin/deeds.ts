@@ -1,4 +1,4 @@
-// The small things an answer sends on their way over a painting of the road: a heart, coins, a flame, and what the water
+// The small things an answer sends on their way over a painting of the road: a heart, buttons, a flame, and what the water
 // and the fire do as they take one. Flat shapes in the painting's own warm light. deeds.tsx moves them.
 
 import { CHART } from "./chart.ts";
@@ -17,7 +17,7 @@ export const DEED = {
   heart: svg("0 0 40 38", heart("#cf4a54", "#ffc4b4")),
   /** What heals is warm all through. */
   warmth: svg("0 0 40 38", heart(FLAME.edge, FLAME.heart)),
-  coin: svg("0 0 30 30", `<ellipse cx="15" cy="16" rx="13" ry="13" fill="#a8622a" stroke="${INK}" stroke-width="1.600"/><ellipse cx="15" cy="14.200" rx="12.400" ry="12" fill="${FLAME.glow}"/><ellipse cx="15" cy="14.200" rx="8.400" ry="8" fill="none" stroke="${FLAME.edge}" stroke-width="2"/><path d="M7 9.500Q10 4.500 16 4" stroke="${FLAME.heart}" stroke-width="2.200" fill="none" stroke-linecap="round"/>`),
+  button: svg("0 0 30 30", `<circle cx="15" cy="16" r="13" fill="#6b4654" stroke="${INK}" stroke-width="1.600"/><circle cx="15" cy="14.600" r="12.200" fill="#efc3ae"/><path d="M4.500 11Q8 3.500 16 3.300" stroke="#fff0dd" stroke-width="2.400" fill="none" stroke-linecap="round"/><circle cx="15" cy="14.600" r="8.400" fill="none" stroke="#a06a80" stroke-width="1.600"/>${[[12, 11.600], [18, 11.600], [12, 17.600], [18, 17.600]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.900" fill="${INK}"/>`).join("")}`),
   flame: svg("-6 -11 12 12", [[1, FLAME.edge], [0.74, FLAME.glow], [0.44, FLAME.heart]].map(([k, color]) => `<path transform="scale(${k})" d="M0 0C-3.400 0-4.600-2.600-3.600-5C-3-6.500-1.200-7.200-.8-10C1.400-8.400 4.300-5.600 4-2.700C3.800-.9 2.200 0 0 0Z" fill="${color}"/>`).join("")),
 } as const;
 export type DeedPicture = keyof typeof DEED;

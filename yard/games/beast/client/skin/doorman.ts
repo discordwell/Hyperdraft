@@ -255,6 +255,7 @@ const doorman: Build = kit => {
   const suit = joint(body, 0, 67);
   uniform(kit, suit);
   const head = joint(suit, 0, 55, 2);
+  kit.face(head);
   face(kit, head);
 
   const back = joint(suit, 16, 32);
@@ -546,6 +547,7 @@ const unlocked: Build = kit => {
     [30, 66], [28, 79], [13, 96], [0, 103]], 30).scale(1, 1, .78));
   haloOfKeys(kit, mass);
   const head = joint(mass, 0, 103, 6);
+  kit.face(head);
   head.scale.setScalar(.95);
   face(kit, head);
   for (const side of sides) {

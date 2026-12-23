@@ -26,6 +26,7 @@ import { lostOf } from "../skin/arms.ts";
 import { Line } from "./line.tsx";
 import { HerPlate, healthSaid } from "./plate.tsx";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
+import { Stays } from "./stays.tsx";
 import { ART, THING, VALUE, mechOf, pageObs } from "./shape.tsx";
 
 /** The map's drawer, by name (views.tsx `drawers`); the Gang page's is gang.tsx's `GANG_DRAWER`. */
@@ -259,6 +260,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
     return (
       <>
         <WentNote m={props.m} box={props.box} />
+        <Stays m={props.m} box={props.box} />
         <Line o={o} now={now} box={props.box} send={props.send} foot={props.foot} />
         {o.screen.view !== "encounter" && props.her !== null && <HerPlate hp={hp} max={now.run.maxHp} at={props.her ?? props.box} />}
       </>
@@ -271,6 +273,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
   return (
     <>
     <WentNote m={props.m} box={props.box} />
+    <Stays m={props.m} box={props.box} />
     <ShellBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: h }}
       {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
