@@ -37,7 +37,7 @@ export function nearest(at: readonly number[], arms: number): readonly (number |
 }
 
 /** One wreck at a time is in her upper hands, with each thing that can be had of it. The others wait below in what hands are left (asked for so, 2026-12-23). */
-export function layOf(box: Pick<DesignBox, "size" | "form">, wrecks: readonly Held[], shown: number, waits: readonly number[], arms: number, lie = false): Laid {
+export function layOf(box: Pick<DesignBox, "size" | "form">, wrecks: readonly Held[], shown: number, waits: readonly number[], arms: number): Laid {
   const phone = box.form === "phone", { w, h } = box.size, now = wrecks[shown], roots = ROOTS[phone ? "phone" : "desktop"];
   if (now === undefined) return { up: [], waiting: [] };
   const cards: readonly (CardOffer | null)[] = [...now.parts, null], n = cards.length;
@@ -56,7 +56,5 @@ export function layOf(box: Pick<DesignBox, "size" | "form">, wrecks: readonly He
     const at: Sized = { x: root(arm ?? 0) + (among - (mates - 1) / 2) * wide * 1.06, y: below, w: wide, h: tall };
     return { id: `${wreck}:wreck`, wreck, foe: wrecks[wreck]?.foe ?? "", card: null, words: 0, arm, waits: true, thing: at, all: { ...at, h: tall + (phone ? 16 : 26), y: at.y + (phone ? 8 : 13) } };
   });
-  // Where her arms all grow out of her back, what waits lies on it: the first over her brow, the next by her stern, each in the free hand that is nearest (asked for so, 2026-12-23).
-  if (lie) return { up, waiting: waiting.map((t, j): HandSpot => { const bow = j % 2 === 0, far = Math.floor(j / 2), at = { x: w * (bow ? 0.862 : 0.196) + (bow ? 1 : -1) * far * wide * 0.7, y: h * (bow ? 0.565 : 0.572) - far * tall * 0.6 }; return { ...t, arm: far > 0 ? null : (bow ? free.at(-1) : free.length > 1 ? free[0] : null) ?? null, thing: { ...t.thing, ...at }, /* its name stands over it, for under it is her skin */ all: { ...t.all, x: at.x, y: at.y - t.all.y + t.thing.y } }; }) };
   return { up, waiting };
 }

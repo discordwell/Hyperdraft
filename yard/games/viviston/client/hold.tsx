@@ -5,8 +5,6 @@
 import type { CSSProperties, PointerEvent as Pointed, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { ActionKey } from "../../../packages/shell/src/game.ts";
-import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CardOffer } from "../rules/types.ts";
 import { painted, partPicture } from "./art.ts";
 import { Does, Grip } from "./card.tsx";
@@ -16,7 +14,7 @@ import { Wreck } from "./fight/wreck.tsx";
 import { known, learnt } from "./fight/teach.ts";
 import { lettersIn } from "./fit.ts";
 import type { HandOf, Pose } from "./hold-hand.ts";
-import { HANDS, handPicture, laidOn, takenBy, otherHand, turned, wristOf } from "./hold-hand.ts";
+import { HANDS, laidOn, takenBy, otherHand, turned, wristOf } from "./hold-hand.ts";
 import type { HandSpot, Sized } from "./hold-lay.ts";
 import { layOf, rootAt } from "./hold-lay.ts";
 import type { Mark as Place } from "./ship.ts";
@@ -30,10 +28,7 @@ import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
 import { body } from "./ship.ts";
 import type { Reach, Spot } from "./fight/arms-types.ts";
-import { shut } from "./steps/open.ts";
 import { WRECKS } from "./words.ts";
-import { wanted } from "../look/index.ts";
-import { partIn } from "../look/parts.ts";
 
 /** Where a thing can be pulled to, and what comes of it there. */
 type Goal = "ribs" | "mouth" | "racks";
@@ -61,9 +56,7 @@ export function HandsPage(props: Props) {
   if (page === null || obs === null) return null;
   const phone = isPhone(box), { h } = box.size;
   const open = page.wrecks.flatMap((w, i) => (w.fate === null ? [i] : [])), shown = chosen !== null && open.includes(chosen) ? chosen : (open[0] ?? -1);
-  const laid = layOf(box, page.wrecks, shown, open.filter((i) => i !== shown), obs.arms.length, wanted), { waiting } = laid;
-  // What is painted in her hand is tall and narrow, and its grip stands beside it.
-  const up = laid.up.map((t) => (wholeOf(t) === null ? t : { ...t, thing: { ...t.thing, w: Math.min(t.thing.w, t.thing.h * 0.8) } }));
+  const { up, waiting } = layOf(box, page.wrecks, shown, open.filter((i) => i !== shown), obs.arms.length);
   const wills: Readonly<Record<Goal, Will>> = {
     ribs: page.graft.overboard ? {} : { rack: "take" },
     mouth: { blood: obs.blood + page.eat, ...(page.feasts ? { containers: obs.containers + page.strip.n } : {}) },
@@ -72,13 +65,13 @@ export function HandsPage(props: Props) {
   const can = (goal: Goal, t: HandSpot): boolean => (goal === "ribs" ? t.card !== null && page.graft.open : goal === "racks" ? page.strip.open && !page.feasts : true);
   const now = up.find((t) => t.id === lifted?.id) ?? null;
 
-  const buttonOf = (t: HandSpot, goal: Goal): HTMLButtonElement | null => root.current?.querySelector<HTMLButtonElement>(`[data-control="${DOES[goal]}-${t.wreck}"]${goal === "ribs" ? `[data-action-key="graft:${t.wreck}:${t.card?.id}"]` : ""}`) ?? null;
-  /** What its button does, done. It is not clicked: the click after a finger that lay still before it pulled is swallowed (Tip.tsx `released`). */
-  const drop = (t: HandSpot, goal: Goal): void => {
-    const key = buttonOf(t, goal)?.dataset["actionKey"];
-    if (key === undefined) return;
-    took.current = { key };
-    send({ kind: "act", key: key as ActionKey });
+  /** The button that does it is pressed: what is pulled and what is pressed go one way. */
+  const press = (t: HandSpot, goal: Goal): void => {
+    const button = root.current?.querySelector<HTMLButtonElement>(`[data-control="${DOES[goal]}-${t.wreck}"]${goal === "ribs" ? `[data-action-key="graft:${t.wreck}:${t.card?.id}"]` : ""}`);
+    if (button === undefined || button === null) return;
+    // A finger takes with its second tap; one that has pulled a thing here has said enough.
+    point.at({ ...point.get(), el: button.closest<HTMLElement>(".hf-choice") });
+    button.click();
   };
   const over = (t: HandSpot, p: Spot): Goal | null => {
     const ship = her(), bow = ship?.place("rib:0"), stern = ship?.place("rib:4");
@@ -96,8 +89,7 @@ export function HandsPage(props: Props) {
       if (!up && Math.hypot(m.clientX - from.x, m.clientY - from.y) < 9) return;
       const next = over(t, at.current);
       if (up && next === goal) return;
-      // What a finger that lay still has opened closes, and nothing opens over what is pulled.
-      if (!up) { el.setPointerCapture(id); tips.lifted(id); shut(); }
+      if (!up) el.setPointerCapture(id);
       up = true; goal = next;
       lift({ id: t.id, goal });
       point.at({ ...(t.card !== null && goal !== "mouth" && goal !== "racks" ? { maybe: { is: "card", card: t.card } } : {}), will: goal === null ? null : wills[goal] });
@@ -109,7 +101,7 @@ export function HandsPage(props: Props) {
       // The press that ends a pull is none of its own.
       addEventListener("click", stop, { capture: true, once: true });
       setTimeout(() => removeEventListener("click", stop, true));
-      if (goal !== null && m.type === "pointerup") drop(t, goal);
+      if (goal !== null && m.type === "pointerup") { removeEventListener("click", stop, true); press(t, goal); }
       point.leave();
       lift(null);
     };
@@ -127,7 +119,7 @@ export function HandsPage(props: Props) {
               {t.card !== null
                 ? <Choice k={`graft:${t.wreck}:${t.card.id}`} className="hf-part" control={`graft-${t.wreck}`} can={page.graft} quiet maybe={{ is: "card", card: t.card }} will={wills.ribs} card={t.card} send={send} style={{ height: "100%" }}><Told card={t.card} t={t} phone={phone} /><span className="hf-hold-grip" style={{ left: t.all.w / 2 - t.thing.w * 0.5, top: t.all.h - t.thing.h * 0.98 }}><Grip face={faceOf(t.card)} size={phone ? 24 : 44} /></span><Find t={t} held={now?.id === t.id} /></Choice>
                 : <>
-                  <span onClick={() => buttonOf(t, "mouth")?.click()}><Find t={t} held={now === null || now.id === t.id} /></span>
+                  <span onClick={() => press(t, "mouth")}><Find t={t} held={now === null || now.id === t.id} /></span>
                   <span className="hf-hold-told" style={{ fontSize: phone ? 12 : 18 }}><b>{nameOf(t.foe)}</b>
                     <span className="hf-ends">
                       <Choice k={`eat:${t.wreck}`} className="hf-plain" control={`eat-${t.wreck}`} will={wills.mouth}><b>{WRECKS.eat}</b><span className="hf-good">{WRECKS.gives.eat(page.eat)}{page.feasts && page.strip.n > 0 ? `, ${WRECKS.gives.strip(page.strip.n)}` : ""}</span></Choice>
@@ -153,7 +145,6 @@ export function HandsPage(props: Props) {
 /** Where she fought, a little lower: there her hands have room over her. */
 function standsOf(box: Props["box"]): Stand {
   const at = fighting(box), { w, h } = box.size;
-  if (wanted) return { ...at, y: h * 0.605, w: w * (isPhone(box) ? 0.7 : 0.74) };
   return isPhone(box) ? { ...at, y: h * 0.72, w: w * 0.74 } : { ...at, y: h * 0.605 };
 }
 /** Whether this is one of the first two times that the page is there. */
@@ -191,35 +182,36 @@ function rackAt(n: number, all: number): Place | null {
  * something is pulled all of them do; while it is only pointed at, the one a press would send it to.
  */
 function Goals({ now, goal, can, box, obs, says }: { readonly now: HandSpot | null; readonly goal: Goal | null; readonly can: (g: Goal, t: HandSpot) => boolean; readonly box: Props["box"]; readonly obs: { readonly containers: number; readonly racks: { readonly all: number } }; readonly says: Readonly<Record<Goal, ReactNode>> }) {
-  const els = useRef<Partial<Record<Goal, HTMLElement | null>>>({});
+  // A part and a container want the same free rack: where the one was seen on her, the other opens it.
+  const els = useRef<Partial<Record<Goal, HTMLElement | null>>>({}), bay = useRef<Place | null>(null);
   const { will, maybe } = usePoint();
   const hint: Goal | null = now !== null ? null : maybe?.is === "card" ? "ribs" : will?.blood !== undefined ? "mouth" : will?.containers !== undefined ? "racks" : null;
-  // All three alike, and the one that it is over more than the others.
-  const on = (g: Goal): number => ((now !== null && can(g, now)) || hint === g ? (goal === g ? 1 : 0.55) : 0), [ribs, mouth, racks] = [on("ribs"), on("mouth"), on("racks")];
-  useEffect(() => {
-    const ship = her(), bow = ship?.place("rib:0"), stern = ship?.place("rib:4");
-    if (ship == null || bow == null || stern == null) return;
-    const goals = goalsOf(bow, stern), next = rackAt(obs.containers, obs.racks.all)?.x ?? goals.racks.x, far = goals.racks.w * 0.42;
-    // Each lamp is in the bay where what it is for is let go.
-    void ship.tell({ gapes: mouth, lamps: [{ x: goals.ribs.x, on: ribs }, { x: Math.max(goals.racks.x - far, Math.min(goals.racks.x + far, next)), on: racks }] });
-  }, [ribs, mouth, racks]);
-  useEffect(() => () => { void her()?.tell({ gapes: 0, lamps: [] }); }, []);
+  const shows = (g: Goal): boolean => (now !== null && can(g, now)) || hint === g, mouth = shows("mouth") ? (goal === "mouth" ? 1 : 0.62) : 0;
+  useEffect(() => { void her()?.tell({ gapes: mouth }); }, [mouth]);
+  useEffect(() => () => { void her()?.tell({ gapes: 0 }); }, []);
   useEffect(() => {
     let frame = 0;
     const draw = (): void => {
       frame = requestAnimationFrame(draw);
       const bow = her()?.place("rib:0"), stern = her()?.place("rib:4");
       if (bow == null || stern == null) return;
-      const goals = goalsOf(bow, stern), k = box.scale;
+      const goals = goalsOf(bow, stern), part = placeOf("maybe"), here = part !== null && part.r > 0 ? part : null;
+      if (here !== null) bay.current = { x: here.x - stern.x, y: here.y - stern.y, r: here.r };
+      const free = bay.current, rack = rackAt(obs.containers, obs.racks.all) ?? (free === null ? null : { x: free.x + stern.x, y: free.y + stern.y, r: free.r });
+      // Each light lies where what it is for is let go.
       for (const g of ["ribs", "mouth", "racks"] as const) {
-        const el = els.current[g], { x, y, h } = goals[g];
-        if (el != null) el.style.transform = `translate(${((x - box.offset.x) / k).toFixed(1)}px, ${((y + h * 0.62 - box.offset.y) / k).toFixed(1)}px)`;
+        const el = els.current[g], { x, y, w, h } = goals[g], on: Place = g === "racks" && rack !== null ? { ...rack, x: Math.max(x - w * 0.42, Math.min(x + w * 0.42, rack.x)) } : { x, y, r: h * 0.3 };
+        if (el == null) continue;
+        const k = box.scale, r = (g === "mouth" ? h * 0.5 : Math.max(on.r * 1.5, h * 0.24)) / k;
+        el.style.transform = `translate(${((on.x - box.offset.x) / k).toFixed(1)}px, ${((on.y - box.offset.y) / k).toFixed(1)}px)`;
+        el.style.setProperty("--r", `${r.toFixed(1)}px`);
+        el.style.setProperty("--x", `${((x - on.x) / k).toFixed(1)}px`); el.style.setProperty("--y", `${((y + h * 0.62 - on.y) / k).toFixed(1)}px`); el.style.setProperty("--w", `${(w / k).toFixed(1)}px`);
       }
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [box]);
-  return <>{(["ribs", "mouth", "racks"] as const).map((g) => <div key={g} ref={(el) => { els.current[g] = el; }} className="hf-goes" data-of={g} aria-hidden="true" {...(on(g) > 0 ? { "data-shows": "" } : {})} {...(goal === g ? { "data-hot": "" } : {})}><b>{WRECKS[DOES[g]]}<span>{says[g]}</span></b></div>)}</>;
+  }, [box, obs.containers, obs.racks.all]);
+  return <>{(["ribs", "mouth", "racks"] as const).map((g) => <div key={g} ref={(el) => { els.current[g] = el; }} className="hf-goes" data-of={g} aria-hidden="true" {...(shows(g) ? { "data-shows": "" } : {})} {...(goal === g ? { "data-hot": "" } : {})}>{g !== "mouth" && <i />}<b>{WRECKS[DOES[g]]}<span>{says[g]}</span></b></div>)}</>;
 }
 
 /** What leaves her hands goes on by itself: to her mouth, or away over her back. */
@@ -233,21 +225,11 @@ function goesOff(el: HTMLElement, at: Seat, to: Spot | null, w: number, h: numbe
 }
 /** Where a thing is, and how large beside its size on the page. */
 type Seat = Spot & { readonly s: number };
-/** The picture of her hand with this very thing in it, where there is one. */
-const wholeOf = (t: HandSpot | undefined): ReturnType<typeof partIn> => (wanted && t !== undefined && t.card !== null ? partIn(t.card.id) : null);
-/** A hand that keeps what it has goes down behind her with it. */
-function sinks(el: HTMLElement, by: number): void {
-  const k = pace(), at = el.style.transform;
-  if (k === 0 || document.hidden) return;
-  under().hold.append(el);
-  el.style.cssText += ";position:absolute;left:0;top:0;transform-origin:0 0;max-width:none";
-  el.animate([{ transform: at, opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: `translate(0, ${by}px) ${at}`, opacity: 0 }], { duration: 520 * k, easing: "ease-in", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
-}
 /** What one of her arms has now; an arm of -1 is one she has not. */
 type Hold = { readonly arm: number; readonly of: HandOf; readonly has: readonly HandSpot[] };
 const holdsOf = (things: readonly HandSpot[], arms: number): readonly Hold[] => [
   // A hand with nothing in it stays out of sight here (asked for so, 2026-12-23).
-  ...Array.from({ length: arms }, (_, arm): Hold => { const has = things.filter((t) => t.arm === arm); return { arm, has, of: has[0]?.waits === true && !wanted ? "down" : "up" }; }).filter((x) => x.has.length > 0),
+  ...Array.from({ length: arms }, (_, arm): Hold => { const has = things.filter((t) => t.arm === arm); return { arm, has, of: has[0]?.waits === true ? "down" : "up" }; }).filter((x) => x.has.length > 0),
   ...things.filter((t) => t.arm === null).map((t): Hold => ({ arm: -1, of: "up", has: [t] })),
 ];
 
@@ -279,7 +261,6 @@ function Hands({ things, arms: kinds, box, root, lifted, at, took }: { readonly 
         pictures.delete(id); seats.delete(id); sizes.delete(id);
         if (spot === undefined || seat === undefined || !mine || (verb === "graft" && spot.card?.id === card)) continue;
         const bow = her()?.place("rib:0"), stern = her()?.place("rib:4"), k = told.current.box.scale;
-        if (wholeOf(spot) !== null) { sinks(img, spot.thing.h * 1.6 * k); continue; }
         goesOff(img, seat, verb === "eat" && bow != null && stern != null ? goalsOf(bow, stern).mouth : null, spot.thing.w * k, spot.thing.h * k, nth++);
       }
     };
@@ -294,49 +275,39 @@ function Hands({ things, arms: kinds, box, root, lifted, at, took }: { readonly 
       const share = (quick: number): number => (still ? 1 : 1 - Math.exp(-dt * quick));
       lets(new Set(holds.flatMap((x) => x.has.map((q) => q.id))));
       const drawn = holds.flatMap(({ arm, of, has }, i): (Reach & { readonly before: boolean })[] => {
-        const mine = has[0], whole = wholeOf(mine), hand = whole?.hand ?? HANDS[of], up = mine !== undefined && mine.id === lifted, fronted = mine !== undefined && mine.id === near, host = fronted ? beforeHer : behindHer, other = whole === null && mine !== undefined && otherHand(mine.card?.id ?? null, mine.thing.x < box.size.w * 0.545);
-        const x = stern.x + (bow.x - stern.x) * rootAt(Math.max(0, arm), kinds.length), axis = stern.y + ((bow.y - stern.y) * (x - stern.x)) / (bow.x - stern.x || 1), side = ship.under(x), spine = wanted && side !== null ? { x: side.x, y: side.y } : { x, y: axis - 0.24 * long }, belly = side ?? { x, y: axis + 0.1 * long };
-        const big = whole !== null && mine !== undefined ? ((mine.thing.h * 1.5) / hand.h) * k : mine === undefined ? 0.36 * k * (box.form === "phone" ? 0.45 : 1) : (mine.waits ? mine.thing.h * 0.0034 : mine.thing.h * 0.00256) * k * (wanted ? 0.74 : 1), was = turns.get(arm), sway = still ? 0 : 0.045 * Math.sin(t / 1900 + i * 2.1);
+        const mine = has[0], up = mine !== undefined && mine.id === lifted, fronted = mine !== undefined && mine.id === near, host = fronted ? beforeHer : behindHer, other = mine !== undefined && otherHand(mine.card?.id ?? null, mine.thing.x < box.size.w * 0.545);
+        const x = stern.x + (bow.x - stern.x) * rootAt(Math.max(0, arm), kinds.length), axis = stern.y + ((bow.y - stern.y) * (x - stern.x)) / (bow.x - stern.x || 1), spine = { x, y: axis - 0.24 * long }, side = ship.under(x), belly = side ?? { x, y: axis + 0.1 * long };
+        const big = mine === undefined ? 0.36 * k * (box.form === "phone" ? 0.45 : 1) : (mine.waits ? mine.thing.h * 0.0034 : mine.thing.h * 0.00256) * k, was = turns.get(arm), sway = still ? 0 : 0.045 * Math.sin(t / 1900 + i * 2.1);
         let at_: Spot | null = null, turn = mine === undefined ? Math.PI + (other ? -0.2 : 0.2) + sway : sway;
         has.forEach((q, j) => {
           const home = { x: q.thing.x * k + box.offset.x, y: q.thing.y * k + box.offset.y + (still ? 0 : Math.sin(t / 1150 + i * 1.7) * 3.2 * k) }, had = seats.get(q.id);
           // It comes up from behind her, or down from under her, in the hand that has it.
-          const from: Seat = still ? { ...home, s: 1 } : had ?? { x: home.x, y: home.y + (q.waits && !wanted ? -120 : 190) * k, s: 0.8 }, to = up ? at.current : home, a = share(up ? 26 : 9);
+          const from: Seat = still ? { ...home, s: 1 } : had ?? { x: home.x, y: home.y + (q.waits ? -120 : 190) * k, s: 0.8 }, to = up ? at.current : home, a = share(up ? 26 : 9);
           const p: Seat = { x: from.x + (to.x - from.x) * a, y: from.y + (to.y - from.y) * a, s: from.s + (1 - from.s) * share(9) };
           seats.set(q.id, p); sizes.set(q.id, q);
           if (fronted && !up && Math.hypot(p.x - home.x, p.y - home.y) < 24 * k) bring(null);
           const img = host.querySelector<HTMLElement>(`[data-find="${q.id}"]`), own = root.current?.querySelector<HTMLElement>(`[data-find="${q.id}"]`), pic = img?.querySelector("img") ?? null;
-          const taken = whole !== null ? [0.5, 0.4] as const : q.waits ? (wanted ? [other ? 0.84 : 0.16, 0.56] as const : [0.5, 0.3] as const) : takenBy(q.card?.id ?? null, pic, other), [bw, bh] = [q.thing.w * k, q.thing.h * k], fit = pic === null || pic.naturalWidth === 0 ? { w: bw, h: bh } : ((): { w: number; h: number } => { const f = Math.min(bw / pic.naturalWidth, bh / pic.naturalHeight); return { w: pic.naturalWidth * f, h: pic.naturalHeight * f }; })(), more = q.card === null ? 1.24 : 1;
+          const taken = q.waits ? [0.5, 0.3] as const : takenBy(q.card?.id ?? null, other), [bw, bh] = [q.thing.w * k, q.thing.h * k], fit = pic === null || pic.naturalWidth === 0 ? { w: bw, h: bh } : ((): { w: number; h: number } => { const f = Math.min(bw / pic.naturalWidth, bh / pic.naturalHeight); return { w: pic.naturalWidth * f, h: pic.naturalHeight * f }; })(), more = q.card === null ? 1.24 : 1;
           const lean = (still ? 0 : Math.sin(t / 1700 + i * 2.3) * 0.028) + (was === undefined || !fronted ? 0 : 0.22 * Math.atan2(Math.sin(was), Math.cos(was))), [c, s] = [Math.cos(lean), Math.sin(lean)], [ox, oy] = [(taken[0] - 0.5) * fit.w * more * p.s, (taken[1] - 0.5) * fit.h * more * p.s];
-          if (whole !== null) { const one = host.querySelector<HTMLElement>(`[data-hand="${arm}"] > img`); if (one !== null) pictures.set(q.id, one); }
-          else if (img != null) { pictures.set(q.id, img); img.style.transform = `translate(${(p.x - bw / 2).toFixed(1)}px, ${(p.y - bh / 2).toFixed(1)}px) scale(${p.s.toFixed(3)}) rotate(${lean.toFixed(4)}rad)`; }
+          if (img != null) { pictures.set(q.id, img); img.style.transform = `translate(${(p.x - bw / 2).toFixed(1)}px, ${(p.y - bh / 2).toFixed(1)}px) scale(${p.s.toFixed(3)}) rotate(${lean.toFixed(4)}rad)`; }
           if (own != null) own.style.transform = `translate(${((p.x - q.thing.x * k - box.offset.x) / k).toFixed(1)}px, ${((p.y - q.thing.y * k - box.offset.y) / k).toFixed(1)}px)`;
           if (j === 0) at_ = { x: p.x + ox * c - oy * s, y: p.y + ox * s + oy * c };
         });
         if (arm < 0) return [];
-        // One that waits lies along her back, and its hand with it.
-        if (wanted && mine?.waits === true) turn += (other ? -1 : 1) * 1.36;
         // The one that is pulled points from her back to where it goes.
         const g = at_ as Spot | null;
-        if (fronted && g !== null) {
-          const [dx, dy] = [g.x - spine.x, g.y - spine.y], way = Math.sign(dx) || 1;
-          // Where her arm goes over her in a bow, the hand goes on as its forearm comes: from the elbow, that is as far along and as high as `look/arms.ts` bends it.
-          const from = wanted ? { x: 0.7 * dx + 0.35 * way * dy, y: 0.7 * dy - 0.35 * way * dx } : { x: 0, y: 0 };
-          turn = Math.hypot(dx, dy) < 60 * k ? (was ?? 0) : Math.atan2(dx - from.x, from.y - dy);
-        }
+        if (fronted && g !== null) { const [dx, dy] = [g.x - spine.x, g.y - spine.y]; turn = Math.hypot(dx, dy) < 60 * k ? (was ?? 0) : Math.atan2(dx, -dy); }
         // One that is held up leans the way its arm comes.
         else if (g !== null && mine?.waits === false) turn += 0.6 * Math.max(-0.9, Math.min(0.9, Math.atan2(g.x - x, 1.5 * Math.max(1, axis - g.y))));
         turn = was === undefined || still ? turn : turned(was, turn, share(fronted ? 13 : 7));
         turns.set(arm, turn);
-        const pose0: Pose = { hand, at: { x: 0, y: 0 }, turn, size: big, other }, ends = wristOf(pose0), hang = { x: belly.x + (other ? -10 : 10) * k, y: belly.y + 30 * k };
+        const pose0: Pose = { of, at: { x: 0, y: 0 }, turn, size: big, other }, ends = wristOf(pose0), hang = { x: belly.x + (other ? -10 : 10) * k, y: belly.y + 30 * k };
         const pose: Pose = { ...pose0, at: g ?? { x: hang.x - ends.x, y: hang.y - ends.y } }, wrist = wristOf(pose);
         for (const el of host.querySelectorAll<HTMLElement>(`[data-hand="${arm}"] > img`)) el.style.transform = laidOn(pose);
-        const root_ = fronted ? spine : { x: belly.x, y: mine === undefined || mine.waits ? belly.y + (wanted ? 16 : -24) * k : axis - 0.02 * long };
-        return [{ id: `h${arm}`, looks: "plain", metal: false, ...(kinds[arm] === "plain" ? {} : { arm: kinds[arm] as string }), root: root_, ...(side === null ? {} : { ...(fronted ? { out: { x: 0, y: -1 } } : {}), tone: side.tone }), palm: { x: wrist.x, y: wrist.y }, wrist: wrist.way, on: null, size: hand.half * big * 1.7, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, before: fronted }];
+        const root_ = fronted ? spine : { x: belly.x, y: mine === undefined || mine.waits ? belly.y - 24 * k : axis - 0.02 * long };
+        return [{ id: `h${arm}`, looks: "plain", metal: false, ...(kinds[arm] === "plain" ? {} : { arm: kinds[arm] as string }), root: root_, ...(side === null ? {} : { ...(fronted ? { out: { x: 0, y: -1 } } : {}), tone: side.tone }), palm: { x: wrist.x, y: wrist.y }, wrist: wrist.way, on: null, size: HANDS[of].half * big * 1.7, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, before: fronted }];
       });
       behind.draw(drawn.filter((a) => !a.before), t / 1000, still);
-      // While one is pulled all behind her are dim, their arms like their hands.
-      back.toggleAttribute("data-off", lifted !== null);
       const over = drawn.filter((a) => a.before);
       if (over.length > 0 || !empty) before.draw(over, t / 1000, still);
       empty = over.length === 0;
@@ -347,10 +318,10 @@ function Hands({ things, arms: kinds, box, root, lifted, at, took }: { readonly 
   if (hosts === null) return null;
   const isNear = ({ has }: Hold): boolean => has.some((t) => t.id === near);
   return hosts.map((host, i) => createPortal(holds.filter((x) => isNear(x) === (i === 1)).map(({ arm, of, has }) => (
-    <span key={arm < 0 ? has[0]?.id : arm} data-hand={arm} className="hf-hold-hand" {...(wholeOf(has[0]) === null ? {} : { "data-whole": "" })} {...(has.some((t) => t.id === lifted) ? { "data-lit": "" } : {})} {...(lifted !== null && !has.some((t) => t.id === lifted) ? { "data-off": "" } : {})}>
-      {arm >= 0 && <img src={wholeOf(has[0])?.src ?? handPicture(of, false)} alt="" decoding="sync" />}
-      {has.map((t) => <span key={t.id} data-find={t.id} className="hf-hold-seen" {...(lifted === t.id ? { "data-lit": "" } : {})} style={{ width: t.thing.w * box.scale, height: t.thing.h * box.scale }}>{wholeOf(t) === null && <Picture t={t} />}</span>)}
-      {arm >= 0 && has.length > 0 && wholeOf(has[0]) === null && <img src={handPicture(of, true)} alt="" decoding="sync" />}
+    <span key={arm < 0 ? has[0]?.id : arm} data-hand={arm} className="hf-hold-hand" {...(lifted !== null && !has.some((t) => t.id === lifted) ? { "data-off": "" } : {})}>
+      {arm >= 0 && <img src={painted(`hand/${of}`) ?? ""} alt="" decoding="sync" />}
+      {has.map((t) => <span key={t.id} data-find={t.id} className="hf-hold-seen" {...(lifted === t.id ? { "data-lit": "" } : {})} style={{ width: t.thing.w * box.scale, height: t.thing.h * box.scale }}><Picture t={t} /></span>)}
+      {arm >= 0 && has.length > 0 && <img src={painted(`hand/${of}-front`) ?? ""} alt="" decoding="sync" />}
     </span>
   )), host, String(i)));
 }
