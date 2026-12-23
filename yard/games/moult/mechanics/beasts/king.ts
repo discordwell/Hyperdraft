@@ -49,8 +49,10 @@ export type KingRule =
   | { readonly is: "suit"; readonly shell: number }
   | { readonly is: "levers"; readonly n: number; readonly grows: Readonly<Record<string, number>>; /** Its lever draws a blow back. */ readonly draws?: true };
 
-/** A Courser that looks and sees her with too little on, or did. */
-const seesYou = (a: At, r: { readonly on: string; readonly under: number }): boolean => a.mine.in || (shows(a.e) === r.on && !a.mine.flat && a.es.enc.player.block < r.under);
+/** A Courser that looks and sees her with too little on, as her turn stands now. */
+const sees = (a: At, r: { readonly on: string; readonly under: number }): boolean => shows(a.e) === r.on && !a.mine.flat && a.es.enc.player.block < r.under;
+/** It did, or will if she ends the turn now. What the foes' own blows take off her afterwards it does not see: the second of two said 54 for a run of 27. */
+const seesYou = (a: At, r: { readonly on: string; readonly under: number }): boolean => a.mine.in || (yourTurn(a.es) && sees(a, r));
 const others = (a: At, of: string): EnemyState[] => a.es.enc.enemies.filter((e) => e.uid !== a.e.uid && (e.enemy as string) === of);
 
 /** She breaks one, and it tears the other in two: once the turn is over it holds two whole ones again. */
@@ -185,7 +187,7 @@ export const KING: Table<KingRule> = {
     },
     size: (a, r, move, n) => (move !== r.on && seesYou(a, r) ? 2 * n : n),
     dusk(a, r) {
-      if (shows(a.e) !== r.on || !seesYou(a, r)) return;
+      if (!sees(a, r)) return;
       a.mine.in = true;
       say(a, "seen", 1, "Has seen you.");
     },
