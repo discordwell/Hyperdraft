@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState, IntentView } from "@yard/core";
-import { actionId, cardId, endTurnPlan, enemyId, observe, parseSpendPayload } from "@yard/core";
+import { actionId, cardId, endTurnPlan, enemyId, observe, parseSpendPayload, progressSteps, step } from "@yard/core";
 import { noir, wiki } from "@yard/content-noir";
 
 const glossaryShaken = wiki.terms.find((t) => t.id === "shaken")!.short;
@@ -316,6 +316,31 @@ describe("a man who goes for the case", () => {
   it("draws the symbols the step will take where he turns it round, and no number", async () => {
     const { n, takes, tile } = await goes("the_funhouse", "turns_the_glass_round");
     expect({ n, takes: [...takes!].sort(), tile }).toEqual({ n: null, takes: ["book", "boot", "lips"], tile: [[null, false, "lens"]] });
+  });
+
+  // Played, 2026-12-23: with the pitch that fills the Other Mr. Sloane's signature his move is at the drawer instead, and the
+  // tab there asked for the key that stops it on another turn, while he took a book.
+  it("asks on the step for what he takes this turn, though the pitch makes another move of his", async () => {
+    await assets();
+    const { firstTurnState } = await import("../../src/shared/hooks/fixtures.ts");
+    const opening = firstTurnState(noir, "the_other_mr_sloane");
+    const next = step(noir, opening, { t: "endTurn", payload: "" as never });
+    if (!next.ok || next.state.screen.screen !== "encounter") throw new Error("no second turn");
+    const state = structuredClone(next.state) as GameState;
+    if (state.screen.screen !== "encounter") throw new Error("no fight");
+    const { enc } = state.screen;
+    const signature = progressSteps(enc.progress).find((x) => x.key === "which_of_us_signed_it") as { placed: number };
+    signature.placed = 4;
+    // A card of his that shows a book, the last the signature wants.
+    const { uid } = enc.piles.hand[0]!;
+    state.run.deck[uid] = { ...state.run.deck[uid]!, card: cardId("case_file") };
+    const { store } = testStore();
+    store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    store.timeline.finish();
+    store.setStaging([uid], false);
+    const markup = render(store);
+    const tab = /data-rewrite-coming="[^"]*"[^>]*/.exec(markup.slice(markup.indexOf('data-step-key="the_open_drawer"')))?.[0];
+    expect(tab).toContain('data-stop="book"');
   });
 });
 
