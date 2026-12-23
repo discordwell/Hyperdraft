@@ -9,7 +9,7 @@ export type Reach = {
   readonly looks: string;
   /** Hers, or taken off a ship: skin, or black metal with flesh climbing over it. */
   readonly metal: boolean;
-  /** The special arm it sits in, a kind of `content/arms.ts` as "davit" or "shyOne"; without it, a plain one. */
+  /** The special arm it sits in, a kind of `content/arms.ts` as "davit" or "shyOne"; "sleeve": not hers, but of somebody aboard; without it, a plain one. */
   readonly arm?: string;
   /** Where it leaves her, and the middle of its palm. A number is written on the palm, about 0.9 of `size` wide. */
   readonly root: Spot;

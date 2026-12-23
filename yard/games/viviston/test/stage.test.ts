@@ -10,6 +10,8 @@ import { counts, type Speak } from "../client/fight/talk.ts";
 import type { Goes, Living, Shown, Stage } from "../client/fight/stage.ts";
 import { KINDS } from "../content/foes.ts";
 import { does } from "../client/fight/foretell.ts";
+import { Givers } from "../client/fight/given.ts";
+import { lasts } from "../client/fight/play.ts";
 import { door as makeDoor } from "../fight/door.ts";
 import { keys, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
@@ -1381,4 +1383,51 @@ test("a hand told to take what is gone by now says so, and points nowhere", asyn
     expect(orders()).toEqual([]);
     stage.dispose();
   }
+});
+
+test("what somebody aboard puts into a hand has their name beside it for a moment and says that it can be thrown, and nobody waits for that", async () => {
+  const see = (q: State): Fight => q as unknown as Fight, words = (): string[] => written.map((q) => q.s.replaceAll("\u00a0", " ")).filter((q) => q === "Jun-ho Baek" || q === "ready to throw");
+  for (const [w, h, phone] of [[1728, 934, false], [1280, 720, false], [844, 390, true]] as const) for (const more of [[], ["picket"]]) {
+    const stage = up(w, h, phone), s = board({ hand: ["palm", "sling", "palm", "palm", "palm"], foes: [{ kind: "greaser", hull: 6 }, ...more, { kind: "cutter", hull: 24 }], crates: 3, on: { a0: "c0" }, turn: 2, people: ["junho"] }), r = step(K, s, "throw:c0:f1");
+    const played = { n: 1, key: "throw:c0:f1", events: r.events as readonly Ev[] }, still = (q: State, more: object = {}): Shown => ({ see: see(q), next: see(q), played, clock: () => null, legal: new Set(keys(K, q)), ...more });
+    stage.show(still(s, { played: null })); await opens(stage); frame?.(16);
+    let t = 0;
+    stage.show(still(s, { next: see(r.state), clock: () => t, legal: new Set() }));
+    for (; t <= lasts(played.events); t += 40) frame?.(16 + t);
+    // The turn is over when it always was: the hand can throw now, whatever is still to be seen.
+    stage.show(still(r.state)); frame?.(16 + t);
+    expect(stage.busy).toBe(false);
+    expect(words().sort(), `${w}`).toEqual(["Jun-ho Baek", "ready to throw"]);
+    expect(clashes(), `${w}`).toEqual([]);
+    for (let i = 1; i <= 6; i++) frame?.(16 + t + 400 * i);
+    expect(words(), `${w}`).toEqual(["ready to throw"]);
+    // The next turn it is one held wreck among others; and what a hand takes by itself is not somebody's gift.
+    const n = step(K, r.state, "end").state;
+    stage.show(still(n, { played: { n: 2, key: "end", events: [] } })); frame?.(20000 + t);
+    expect(words(), `${w}`).toEqual([]);
+    stage.dispose();
+  }
+});
+
+test("one arm gives several one after the other, each within half a second, and lets go of what is taken out of it", () => {
+  const g = new Givers(), to = { k1: { x: 200, y: 300 }, k2: { x: 260, y: 300 } }, home = { x: 400, y: 400 };
+  g.add("junho", "Jun-ho Baek", "k1", { x: 300, y: 100 }, 0, false); g.add("junho", "Jun-ho Baek", "k2", { x: 500, y: 120 }, 0, false);
+  const there: Record<string, number> = {}; let reached = 0, last: Spot | null = null;
+  for (let t = 0; t < 1.2; t += 0.01) {
+    for (const id of ["k1", "k2"] as const) if (g.carried(id, to[id], t) === null) there[id] ??= t;
+    const arms = g.arms(t, () => home, 30, 40);
+    expect(arms.length).toBeLessThanOrEqual(1);
+    const palm = arms[0]?.palm ?? null;
+    // It does not jump from one to the next.
+    if (last !== null && palm !== null) expect(Math.hypot(palm.x - last.x, palm.y - last.y)).toBeLessThan(75);
+    if (arms[0]?.on != null) reached++;
+    last = palm;
+  }
+  expect(reached).toBeGreaterThan(20);
+  expect(there["k1"]).toBeLessThan(0.5); expect((there["k2"] as number) - (there["k1"] as number)).toBeLessThan(0.5);
+  expect(g.arms(1.2, () => home, 30, 40)).toEqual([]);
+  g.add("junho", "Jun-ho Baek", "k3", { x: 300, y: 100 }, 5, false);
+  expect(g.carried("k3", to.k1, 5.1)).not.toBeNull();
+  g.lets("k3", 5.1);
+  expect(g.carried("k3", to.k1, 5.11)).toBeNull();
 });
