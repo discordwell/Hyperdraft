@@ -115,10 +115,15 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "crossed-spines": [[{ floor: ["rockfish", "goatfish"], food: 4 }, (w) => w.end([["rockfish", "e"], ["goatfish", "e"]]), { dealt: 2 }]],
 
   // ---- fire
-  // As your turn ends, Vent 1.
+  // As your turn ends, Vent the food that fell this turn. (Those told to eat have eaten by then; a squid sunk by Nip leaves 3.)
   kettle: [
-    [{ food: 2 }, (w) => w.end(), { dealt: 3, food: 1 }],
-    [{}, (w) => w.end(), { dealt: 0 }],
+    [{ hand: ["scraps"], food: 4 }, (w) => w.cast("scraps").end(), { dealt: 2 * 3, food: 4 }],
+    [{ hand: ["nip"], kin: ["kin-squid-1"] }, (w) => w.cast("nip", { at: "kin-squid-1" }).end(), { dealt: 3 * 3, food: 0 }],
+    [{ hand: ["scraps"], floor: ["rockfish"], food: 1 }, (w) => w.cast("scraps").end([["rockfish", "e"]]), { dealt: 3, food: 0, floor: ["rockfish 4/4"] }],
+    // What falls in the hunter's turn lies there for her next.
+    [{ floor: ["goatfish"] }, (w) => w.end([["goatfish", "g>h"]]).end(), { dealt: 0, food: 2 }],
+    // Regression (the searching bot at Carmine, 2026-12-23): it burned the 20 food his fight begins with, he rose on turn 2 and she had no floor.
+    [{ hunt: "boss-3", first: "dealt" }, (w) => w.end(), { also: (w) => expect(w.es.enc.enemies.map((e) => e.maxHp - e.hp).concat(w.food)).toEqual([0, 0, 0, 20]) }],
   ],
   // As your turn ends, drop 1 food for each mana you leave unspent.
   "cracked-jar": [[{ hand: ["scraps"] }, (w) => w.cast("scraps").end(), { food: 2 + 19 }]],
@@ -132,10 +137,12 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{}, (w) => w.end().end(), { food: 2 }],
     [{ food: 1 }, (w) => w.end(), { food: 1 }],
   ],
-  // When you lay a source, Vent 1. Vent deals 1 more for each food.
+  // When you lay a source, drop 2 food. Each food you Vent deals 1 more for each food you Vented before it this turn. (Boil Up drops 1 and Vents 1, twice.)
   "warm-stone": [
-    [{ hand: ["source-glow"], food: 2 }, (w) => w.cast("source-glow"), { dealt: 4, food: 1 }],
-    [{ hand: ["boil-up"] }, (w) => w.cast("boil-up"), { dealt: 4 + 4 }],
+    [{ hand: ["source-glow"] }, (w) => w.cast("source-glow"), { food: 2 }],
+    [{ hand: ["hot-plume"], food: 5 }, (w) => w.cast("hot-plume"), { dealt: 3 + 4 + 5 + 6 + 7, food: 0 }],
+    [{ hand: ["boil-up", "black-smoker"] }, (w) => w.cast("boil-up"), { dealt: 3 + 4 }],
+    [{ hand: ["boil-up", "black-smoker"] }, (w) => w.cast("black-smoker").cast("boil-up"), { dealt: 3 + 5 }],
   ],
 
   // ---- the dead
@@ -207,8 +214,11 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ],
 
   // ---- ink and tricks
-  // The first trick you play each fight costs nothing.
-  "message-in-a-bottle": [[{ hand: ["nip", "nip"] }, (w) => w.cast("nip", { at: "hunter" }).cast("nip", { at: "hunter" }), { paid: 1, dealt: 4 }]],
+  // The first trick you play each fight costs nothing and happens twice. (The second six of The Bloom find a full floor, and each fry that sinks is 1.)
+  "message-in-a-bottle": [
+    [{ hand: ["nip", "nip"] }, (w) => w.cast("nip", { at: "hunter" }).cast("nip", { at: "hunter" }), { paid: 1, dealt: 2 + 2 + 2 }],
+    [{ hand: ["the-bloom"] }, (w) => w.cast("the-bloom"), { paid: 0, floor: Array(6).fill("fry 1/1") as string[], dealt: 6, food: 6 }],
+  ],
   // When you ink, the dearest follower in your hand that costs 2 or less joins, free.
   "squid-pen": [[{ hand: ["scraps", "rockfish", "wreckfish"] }, (w) => w.ink("scraps:g"), { floor: ["rockfish 2/2"], hand: ["wreckfish"], paid: 0 }]],
   // When you ink, each foe takes 1 for each ink this fight.
@@ -250,8 +260,11 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   cairn: [[{ hand: ["source-glow", "source-drift"] }, (w) => w.cast("source-glow").cast("source-drift"), { sources: 2 }]],
   // Your Young need 2 less food to grow up.
   "leather-trunk": [[{ hand: ["wreckfish"], food: 1 }, (w) => w.cast("wreckfish", { young: true }).end().end([["wreckfish", "e"]]), { floor: ["wreckfish 4/4"], food: 2 }]],
-  // The first time each turn a follower hits the hunter for 6 or more, draw two cards.
-  ambergris: [[{ floor: ["wreckfish^2", "wreckfish^2"] }, (w) => w.end([["wreckfish", "s"], ["wreckfish", "s"]]), { also: (w) => expect(w.hand).toHaveLength(2 + 2) }], [{ floor: ["wreckfish^1"] }, (w) => w.end([["wreckfish", "s"]]), { also: (w) => expect(w.hand).toHaveLength(2) }]],
+  // When the hunter takes exactly 1, draw a card. (With Nine Brains each card drawn is 1 more: the whole deck comes, and there it ends.)
+  ambergris: [
+    [{ floor: ["fry", "fry", "rockfish"] }, (w) => w.end([["fry", "s"], ["fry", "s"], ["rockfish", "s"]]), { dealt: 1 + 1 + 2, also: (w) => expect(w.hand).toHaveLength(2 + 2) }],
+    [{ hand: ["nine-brains", "little-fry"], deck: Array(9).fill("nip") as string[] }, (w) => w.cast("nine-brains").cast("little-fry"), { dealt: 9, hand: Array(9).fill("nip") as string[] }],
+  ],
   // The first follower you cast each fight that costs 4 or more joins with a twin. Its printed cost counts, also when you cast it young.
   "twin-pearl": [[{ hand: ["rockfish", "wreckfish", "wreckfish"] }, (w) => w.cast("rockfish").cast("wreckfish").cast("wreckfish"), { floor: ["rockfish 2/2", "wreckfish 4/4", "wreckfish 4/4", "wreckfish 4/4"], paid: 2 + 4 + 4 }]],
 
@@ -365,10 +378,10 @@ describe("each keepsake is of use before she has found a card for it", () => {
 
 // The owner's rule, 2026-12-23: a pair that breaks the game keeps its strength, and its halves are met far apart. The other half
 // of each is a card of Act 1's first pages: Vampire Squid for the Inkwell, a swarm for the Hollow Stone, Orange Roughy for the
-// Lantern Shard.
+// Lantern Shard, the Kettle for the Warm Stone, Nine Brains for the Ambergris.
 it("the second half of a pair that breaks the game is in no offer before Act 2", () => {
   const run = initialRun(game, { deck: [], seed: seed(1), difficulty: "regular", forced: {}, hp: 80, gold: 0, relics: [], flags: [] });
   const offered = (act: 1 | 2 | 3): readonly string[] => relicPool(game, Object.assign(run, { act }), ["common", "uncommon", "rare"]);
-  const late = ["hollow_stone", "inkwell", "lantern_shard"];
+  const late = ["ambergris", "hollow_stone", "inkwell", "lantern_shard", "warm_stone"];
   expect([1, 2, 3].map((act) => late.filter((k) => offered(act as 1 | 2 | 3).includes(k)))).toEqual([[], late, late]);
 });

@@ -59,10 +59,10 @@ function leg(kit: Kit, parent: Part, x: number, y: number, side: number, reach: 
 
 /** The three colours take it in turn to brighten. */
 function glows(kit: Kit) {
-  kit.moves(({ time, wind, strike, hit, tell }) => {
+  kit.moves(({ time, wind, strike, flares, hit, tell }) => {
     const alive = (1 - 0.85 * tell("fallen")) * (1 - 0.5 * hit);
-    [BLUE, GOLD, RED].forEach((lamp, i) => { kit.lamps[lamp] = (0.72 + 0.34 * max(0, sin(time * 0.9 + (i * TAU) / 3)) + 1.3 * strike + 0.5 * wind) * alive; });
-    kit.lamps[BREAK] = (0.7 + 0.3 * sin(time * 5)) * alive + strike;
+    [BLUE, GOLD, RED].forEach((lamp, i) => { kit.lamps[lamp] = (0.72 + 0.34 * max(0, sin(time * 0.9 + (i * TAU) / 3)) + 1.3 * flares + 0.5 * wind) * alive; });
+    kit.lamps[BREAK] = (0.7 + 0.3 * sin(time * 5)) * alive + flares;
   });
 }
 

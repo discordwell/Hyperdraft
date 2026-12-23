@@ -15,6 +15,7 @@ import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { makeCalm } from "../phone/calm.ts";
 import { placeOf } from "./foes.ts";
 import type { Tell, Tells } from "./foes/kit.ts";
+import { flareAt } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
 import { comingAfter } from "./heirs.ts";
 import { drewSea } from "../drawn.ts";
@@ -26,9 +27,10 @@ import type { Kind } from "./numbers.ts";
 import { makeNumbers } from "./numbers.ts";
 import type { Place } from "./places.ts";
 import { PASSAGE, wayAt } from "./places.ts";
-import { HUSH_MS, makeQuake } from "./quake.ts";
+import { HUSH_MS, TORN_MS, makeQuake } from "./quake.ts";
 import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
+import { frays, makeSilk } from "./silk.ts";
 
 /** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
 const UNIT = 0.92, MIDDLE = 0.53;
@@ -163,7 +165,7 @@ function makeTold() {
       if (!still && (next.health ?? 0) > (f.numbers.get("health")?.to ?? 1)) f.fedAt = t;
       if (!still && (next.block ?? 0) > (f.numbers.get("block")?.to ?? 0)) f.bracedAt = t;
       for (const k of Object.keys(next) as Tell[]) if (!f.numbers.has(k)) f.numbers.set(k, new Drift(0));
-      for (const [k, n] of f.numbers) if (k !== "fresh") n.send(t, next[k] ?? 0, still ? 0 : k === "health" ? 220 : 380);
+      for (const [k, n] of f.numbers) if (k !== "fresh") n.send(t, next[k] ?? 0, still ? 0 : k === "health" ? 220 : k === "worn" ? 640 : 380);
     },
     /** Its mouth opens at `t`: `n` more go down it, or all it holds come up. */
     gapes(t: number, id: string, n: number | "up") {
@@ -262,7 +264,7 @@ export function Crossing(props: StageProps) {
     };
     let driver = castOff(), director = driver.director;
     let weather = makeWeather(moodNow()), home = makeHome(), passage = makePassage();
-    const fray = makeFray(), told = makeTold(), quake = makeQuake(), numbers = makeNumbers(host, () => clock.now());
+    const fray = makeFray(), told = makeTold(), quake = makeQuake(), silk = makeSilk(), numbers = makeNumbers(host, () => clock.now());
     let shaken = false;
     let show: ReturnType<typeof makeShow>;
     const gaveUp = () => { fail(true); stageGaveUp(); };
@@ -319,7 +321,7 @@ export function Crossing(props: StageProps) {
         const fell = felled.get(rig.who), sunk = fell === undefined || pose.alpha === 0 ? 0 : Math.min(1, Math.max(0, (stamp - fell[0]) / (fell[1] - fell[0])));
         const size = tall * UNIT, down = rig.kind === "down";
         const stand: Stand = {
-          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, act, away: director.awayAt(rig, stamp), tells: told.at(stamp, rig.who, fell?.[2]), swing: own && !reduced ? quake.swing(stamp) : 0,
+          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, act, away: director.awayAt(rig, stamp), tells: { ...told.at(stamp, rig.who, fell?.[2]), flares: own || reduced ? 0 : Math.max(0, ...rig.acts.flatMap((a) => a.blows.map((b) => flareAt(stamp - b.t)))) }, swing: own && !reduced ? quake.swing(stamp) : 0,
           x: (pose.x - w / 2 + director.punchAt(stamp)) * unit,
           y: (h / 2 - pose.y + tall * MIDDLE + rise - director.punchDownAt(stamp)) * unit - (down ? size * unit * 0.24 : 0),
           ...(fell === undefined || stamp < fell[0] ? { sx: pose.sx * (own ? at.face : 1), sy: pose.sy * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45 } : { sx: 1, sy: 1, turn: 0 }),
@@ -327,11 +329,15 @@ export function Crossing(props: StageProps) {
         return { rig, pose, rise, size, act, stand };
       });
       const ground = (h / 2 - feet) * unit - 0.09;
-      const lights = weather.lights(stamp, time), jolt = reduced ? null : quake.jolt(stamp);
+      const lights = weather.lights(stamp, time), jolt = reduced ? null : quake.jolt(stamp), held = silk.at(stamp);
       // The whole picture at once: the sky, the tower and the water are one glass.
       if (jolt !== null || shaken) surface!.style.transform = jolt === null ? "" : `translate(${jolt.x * h}px, ${jolt.y * h}px) scale(${1 + 2 * jolt.grown})`;
       shaken = jolt !== null;
-      show.draw(cast.map((c) => c.stand), ground, { ...lights, dark: Math.max(lights.dark, reduced ? 0 : QUIET * quake.quiet(stamp)), within: passage.at(stamp) }, (pen, spots, sky) => fray.draw(stamp, pen, spots, sky));
+      show.draw(cast.map((c) => c.stand), ground, { ...lights, dark: Math.max(lights.dark, reduced ? 0 : QUIET * quake.quiet(stamp)), within: passage.at(stamp), silk: held }, (pen, spots, sky) => {
+        fray.draw(stamp, pen, spots, sky);
+        const pip = spots.list.find((s) => !s.foe);
+        if (held !== null && pip !== undefined) frays(held, pip, spots.ground, pen, sky);
+      });
       const figures = cast.map(({ rig, pose, rise, size, act }) => {
         const [across, up] = show.stands(rig.who), x = pose.x + across * size, y = pose.y - up * size;
         return {
@@ -339,9 +345,10 @@ export function Crossing(props: StageProps) {
           box: { x: x - size * 0.5, y: y - size, w: size, h: size }, ...(act === null ? {} : { act: { name: act.name, at: act.at } }),
         };
       });
-      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp), renders: ++renders };
+      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp) || silk.moving(stamp), renders: ++renders };
       const ids = director.present(stamp);
       if (presented !== ids.join("|")) { presented = ids.join("|"); now.onPresent(ids); }
+      now.onAway?.(director.away(stamp));
     }
 
     update.current = () => {
@@ -370,6 +377,7 @@ export function Crossing(props: StageProps) {
       // With nothing under way the fight stands as its numbers say, whatever end was told before it (a play undone).
       if (!playing) { weather.stand(driver.time.now(), mood); felled.clear(); }
       const hero = now.scene.figures.find((f) => f.id === HERO);
+      silk.set(driver.time.now(), page === PAGE.fight ? hero?.mood?.["block"] ?? 0 : 0, still || held || !opened);
       if (hero !== undefined) home.set(driver.time.now(), hero, page === PAGE.open && before !== PAGE.covered && !still && !held);
       weather.set(driver.time.now(), mood, still || held);
       for (const f of now.scene.figures) if (f.mood !== undefined) told.set(driver.time.now(), f.id, f.mood, still || held, opened);
@@ -409,8 +417,10 @@ export function Crossing(props: StageProps) {
         if (b.beat === "own" && struck !== null) {
           says("held", b.who, struck.held);
           // What gets through a shield is seen after what the shield took.
-          says("hit", b.who, struck.through, struck.held > 0 ? 120 : 0);
-          if (b.who === HERO || struck.through >= 20) quake.strikes(t, struck.share, b.who === HERO);
+          says("hit", b.who, struck.through, struck.held > 0 ? TORN_MS : 0);
+          const after = b.who === HERO && struck.held > 0 ? TORN_MS : 0;
+          if (b.who === HERO) silk.struck(t, struck.held, struck.through);
+          if (b.who === HERO || struck.through >= 20) quake.strikes(t + after, struck.share, b.who === HERO);
         }
         if (b.beat === "own" && bled !== null) says("bleeds", b.who, Number(bled[1]));
         if (b.beat === "own" && b.move === say.hush) quake.hush(t + dur - HUSH_MS, t + dur);
@@ -458,7 +468,7 @@ export function Crossing(props: StageProps) {
         if (now - coveredAt > COVERS_MS + 400) dress(moodNow());
         return active;
       }
-      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp);
+      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp) || silk.moving(stamp);
       calm.at(stamp, moving);
       if (moving || (!calm.rests() && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32 && !(pace.unsure() && after))) {
         end.ask();

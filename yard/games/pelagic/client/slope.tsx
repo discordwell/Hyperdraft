@@ -17,6 +17,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { DARK_WATER } from "./ends.ts";
 import { mapGlyphs, mapRows } from "./grid.tsx";
 import { DEEP } from "./later.tsx";
+import { usePlacesReady } from "./place.tsx";
 import { ART, DEPTH_OF_ACT, THING } from "./shape.tsx";
 import { comes, fixOn } from "./turns.ts";
 
@@ -36,6 +37,8 @@ const DOWN_MS = 820;
 const STOP_MS = 340;
 /** How much of the map is lit as the page opens, so the stops open first are there from the first frame. */
 const LIT = 0.12;
+/** The stops that are places of their own act (skin/stops/), told by the map before she is there. */
+const PLACES: readonly string[] = ["shop", "rest", "treasure"];
 /** Where a run ended there: when the way she took begins to light, after the hunt has faded, and how long it takes to where she fell. */
 const ROAD_AT = 620;
 const ROAD_MS = 900;
@@ -162,6 +165,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   // What is open is shut again as soon as one is pressed, while this page is still seen; where she may go from is the map's to say.
   const next = map.at === null ? map.stops.filter((s) => (s.row ?? 0) === 0).map((s) => s.id) : Object.keys(open);
   const [pressed, setPressed] = useState<string | null>(null);
+  usePlacesReady(map.stops.filter((s) => next.includes(s.id) && PLACES.includes(s.kind)).map((s) => ART.stop(`${s.kind}-${act}`)), rect.w, rect.h, props.level);
   const focus = next.join(" ") || (map.at ?? "");
   useLayoutEffect(() => {
     const el = box.current;

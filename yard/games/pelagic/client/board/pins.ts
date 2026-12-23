@@ -14,7 +14,7 @@ import type { RingAt } from "./holdfast.ts";
 import { MIDDLE, ringAt } from "./holdfast.ts";
 import { bellyOf, tipOf } from "./skin-own.ts";
 import type { LaneWay } from "./stand.ts";
-import { atItsSide, byHunter, crowded, fishSize, hunterSize, hunterTag, kinSize, lies, roomy, struckAt } from "./stand.ts";
+import { atItsSide, byHunter, crowded, fishSize, hunterSize, hunterTag, isUnder, kinSize, lies, roomy, seenOf, struckAt } from "./stand.ts";
 import type { LaneNow, Scene } from "./scene.ts";
 
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
@@ -205,6 +205,12 @@ export function boxesOf(b: Board, m: Measure, rest: Rest): ReadonlyMap<FigureId,
   };
   const tap = (px: number) => ({ w: px, h: px });
   if (b.hunter !== null) put(b.hunter.fig, { w: hunterSize(b).w * 0.9, h: hunterSize(b).h * 0.9 }, tap(0));
+  // Of one that has dived what is still seen. Regression (the lead's film, 2026-12-23): a card held over the water lit the empty place 110 px over its back.
+  if (b.hunter !== null && isUnder(b.hunter)) {
+    const { x, y, w, h } = seenOf(b, m);
+    const high = Math.max(h * m.k, m.phone ? PHONE.tap : 0);
+    out.set(b.hunter.fig, { x: (x - w / 2) * m.k, y: (y + h / 2) * m.k - high, w: w * m.k, h: high });
+  }
   // One that lies turned is as wide as it was high: what lights it round a held card, and takes the press, stands as it
   // does (Pelagic's screen, 2026-12-22: the rings lay flat across upright squid, over one another).
   for (const x of b.kin) put(x.fig, lies(x) ? { w: kinSize(x).h, h: kinSize(x).w } : kinSize(x), tap(m.phone ? PHONE.tap : 34));

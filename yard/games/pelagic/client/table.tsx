@@ -20,7 +20,7 @@ import { boardOf } from "./board/board.ts";
 import { measureOf } from "./board/measure.ts";
 import { restOf } from "./board/stand.ts";
 import { isBoss, isHunter, statusLine, termShort, weightOf } from "./foes.ts";
-import type { FightLayout, Model } from "./shape.tsx";
+import type { FightLayout, Model, PgObs } from "./shape.tsx";
 import { ART, depthOf, mechOf, pageObs, placeOf } from "./shape.tsx";
 
 export { TERM, isBoss, isHunter, statusLine, termShort, weightOf };
@@ -33,7 +33,7 @@ const SIZES = {
   phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 56 }, widest: 104, gap: 4, least: 3, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 0, h: 0 } },
 } as const;
 
-/** The least size a card's words are drawn at on a desk while its picture has height to give them, in design px. */
+/** The least size a card's words are drawn at on a desk, whatever it costs its picture, in design px. */
 export const HAND_WORDS = 14;
 
 /** The form a box is laid out for. */
@@ -262,6 +262,9 @@ export function backdropOf(o: Observation, foes: readonly EnemyView[]): string {
   const hunter = foes.find(isHunter) ?? null;
   return hunter !== null && isBoss(hunter) ? ART.backdrop(depthOf(o), figureOf("foe", hunter.enemy as string)) : placeOf(o);
 }
+
+/** The next hunt's water, as far as the slope says: the boss's own where the way to the one at its foot is open. */
+export const nextWater = (o: PgObs, toFoot: boolean): string => (toFoot ? ART.backdrop(depthOf(o), figureOf("foe", `hunter_${o.foot.replace("-", "_")}`)) : placeOf(o));
 
 /**
  * What the stage stands on a fight page (Views.stage): the water and its place; and everyone at their place at rest, by

@@ -41,10 +41,10 @@ export const HERS = { holds: 0.07, lands: 0.6, still: 0.68 } as const;
 export const DARK_WATER = "rgb(14 48 46)";
 /** Whether she falls in the first lesson, where the water is drawn back at once (lesson/look.tsx): it takes half the time there. */
 export const lesson = { on: false };
-/** What is heard of it: the blow, and one long fall. The music stands back for all of it. */
+/** What is heard of it: the blow, and one long fall. The music ends with the blow (audio/play.ts `MUSIC_ENDS`). */
 export const heardOfHers = (ms: number): readonly (SoundAsk & { readonly sound: EndSound })[] => [
   { sound: "end.blow", rate: 0.84, gain: 2, dip: 30 },
-  { sound: "end.hers", after: ms * HERS.holds, dip: 30 },
+  { sound: "end.hers", after: ms * HERS.holds },
   { sound: "end.settles", rate: 0.8, after: ms * HERS.lands },
 ];
 

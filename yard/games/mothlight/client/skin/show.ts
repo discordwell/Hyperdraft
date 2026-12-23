@@ -15,6 +15,8 @@ import type { Pen } from "./pen.ts";
 import { makePen, tint } from "./pen.ts";
 import { makePip } from "./pip.ts";
 import type { Place } from "./places.ts";
+import type { Silk } from "./silk.ts";
+import { makeShell } from "./silk.ts";
 import { makeFoe, placeOf } from "./foes.ts";
 import type { Tells } from "./foes/kit.ts";
 import { join } from "./foes/kit.ts";
@@ -57,6 +59,8 @@ export type Lights = {
   readonly beacon: Frame["beacon"];
   /** 1: every light but the foes' eyes is out. */
   readonly dark: number;
+  /** The silk round Pip, or none. */
+  readonly silk?: Silk | null;
   /** Another place the fight goes on in, and how far on the way there it is: 0 not yet, 1 all dark, 2 there (places.ts). */
   readonly within?: { readonly place: Place; readonly way: number } | null;
 };
@@ -133,8 +137,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   const heavens = new THREE.HemisphereLight(new THREE.Color("#9fc4ff"), new THREE.Color("#1c2a4c"), 1);
   const lantern = new THREE.PointLight(WARMTH.clone(), 0, 8, 0.5), blow = new THREE.PointLight("#ffffff", 0, 7, 1);
   stage.add(moon, moon.target, heavens, lantern, blow);
-  const air: Pen = makePen(), float: Pen = makePen(320, 60);
-  stage.add(air.root);
+  const air: Pen = makePen(), float: Pen = makePen(320, 60), shell = makeShell();
+  stage.add(air.root, shell.root);
   const afloat = new THREE.Scene();
   afloat.add(float.root);
   const cast = new Map<string, ReturnType<typeof actor>>();
@@ -212,6 +216,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     }
     if (!inked) {
       send(air.root);
+      send(shell.root);
       inked = true;
       return true;
     }
@@ -301,6 +306,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       group.rotation.z = s.turn - 0.35 * s.sunk;
       a.pip?.light(burn);
       a.pip?.swing(s.swing ?? 0);
+      a.pip?.worn(s.tells?.worn ?? 0, s.tells?.fed ?? 0);
       if (a.pip === null) a.told.now = s.tells ?? {};
       // Its light, its shadow and what strikes it go with it where a move of its own takes it.
       const [across, up] = (a.stands = a.moves.animate(time, s.attack, s.hit, s.act, s.away));
@@ -314,7 +320,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
         lamp = { x: at.x, y: at.y };
       } else if (group.visible) {
         foes.push({ x, wide: s.size * 0.62 * shown });
-        const awake = s.alpha * Math.max(0, 1 - 1.6 * s.sunk);
+        const awake = s.alpha * Math.max(0, 1 - 1.6 * s.sunk), flares = s.tells?.flares ?? 0;
         if (awake > 0) for (const { part, eye, lamp } of a.eyes) {
           const burns = Math.min(1.4, a.lamps[lamp] ?? 1);
           if (burns < 0.05) continue;
@@ -322,8 +328,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
           part.localToWorld(at);
           const wide = eye.size * part.getWorldScale(new THREE.Vector3()).x * shown;
           const c: readonly [number, number, number] = [0.4 + 0.6 * eye.color.r, 0.4 + 0.6 * eye.color.g, 0.4 + 0.6 * eye.color.b];
-          air.put("dot", at.x, at.y, wide * 3.4, wide * 3.4, 0, c, (0.3 + 0.25 * l.cover + 0.35 * s.attack) * awake * burns, 1, 0, 2.2);
-          if (eyes.length < 4) eyes.push({ x: at.x, y: at.y, z: 0.6, reach: 0.9 + wide, power: (0.34 + 0.5 * s.attack) * awake * burns, color: eye.color });
+          air.put("dot", at.x, at.y, wide * 3.4, wide * 3.4, 0, c, (0.3 + 0.25 * l.cover + 0.35 * flares) * awake * burns, 1, 0, 2.2);
+          if (eyes.length < 4) eyes.push({ x: at.x, y: at.y, z: 0.6, reach: 0.9 + wide, power: (0.34 + 0.5 * flares) * awake * burns, color: eye.color });
         }
       }
       air.put("dot", x, ground + 0.02, s.size * 1.25, s.size * 0.16, 0, INK, (0.5 * s.alpha * (1 - s.sunk)) / (1 + Math.max(0, up)), 0, 0, -2.5);
@@ -392,6 +398,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       air.put("star", wx, wy, 0.5 * beat, 0.5 * beat, 0, PALE, 0.9, 1, 0, -2.6);
       air.put("dot", wx, wy, 0.5, 0.5, 0, tint("#a9d4ff"), 0.4 * beat, 1, 0, -2.7);
     }
+    const pip = spots.find((s) => !s.foe);
+    if (pip !== undefined) shell.draw(l.silk ?? null, pip, lamp ?? pip, burn, time);
     // The last beacon lit is the end of the night.
     const within = l.within ?? null, inside = within !== null && within.way >= 1;
     const sky: Weather = { calm: 0, blood: 0, dawn: act === 3 && !inside ? 0.6 * l.beacon.beam : 0, dark: l.dark, glows: [], rings: [], knock: 0 };
@@ -436,8 +444,10 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       stage.position.y = ground * 2;
       for (const { line, sinks } of cast.values()) if (sinks) line?.set(-1, ground);
       air.mirror(true);
+      shell.mirror(true);
       renderer.render(scene, camera);
       air.mirror(false);
+      shell.mirror(false);
       stage.scale.y = 1;
       stage.position.y = 0;
       for (const { line, sinks } of cast.values()) if (sinks) line?.set(1, -ground);

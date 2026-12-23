@@ -12,17 +12,18 @@ import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { LOOM } from "../../audio/touch.ts";
+import type { Act } from "../../skin/palette.ts";
 import { depthOf } from "../../skin/places.ts";
 import { coast, svg } from "../../skin/sea.ts";
 import { makesWebgl2 } from "../../skin/theatre.ts";
 import type { Cast } from "./cast.ts";
-import { cast3d, castFlat, onSheet } from "./cast.ts";
+import { cast3d, castFlat, onSheet, readyCast } from "./cast.ts";
 import { figuresNow, order, paintOver, paintUnder } from "./draw.ts";
 import { live } from "./live.ts";
 import { heardNow } from "./looms.ts";
 import type { Scene } from "./scene.ts";
 import type { Sea } from "./sea.ts";
-import { sea3d } from "./sea.ts";
+import { readySea, sea3d } from "./sea.ts";
 import type { Pt } from "./measure.ts";
 import { GLOOM } from "./skin-paint.ts";
 
@@ -53,13 +54,42 @@ function darkens(el: HTMLDivElement | null, s: Scene): void {
   if (el.style.opacity !== seen) el.style.opacity = seen;
 }
 
+/** What a hunt is drawn with: its animals on their canvas, and the place they are in. */
+type Drawn = { readonly animals: Cast; readonly place: Sea | null; readonly canvas: HTMLCanvasElement };
+
+/** The 3D of it, its two canvases laid where the page has room for them: they were there before this hunt and stay after it (glass.ts). */
+function solidOn(at: HTMLElement, seaAt: HTMLElement, backdrop: string, act: Act): Drawn {
+  const lay = (canvas: HTMLCanvasElement, on: HTMLElement): void => {
+    Object.assign(canvas.style, { position: "absolute", inset: "0", width: "100%", height: "100%", display: "block" });
+    on.append(canvas);
+  };
+  const animals = cast3d(act, backdrop.includes("broadbill"));
+  try {
+    const place = sea3d(backdrop);
+    Object.assign(place.canvas.dataset, { cinema: "fight", coast: backdrop });
+    lay(place.canvas, seaAt);
+    lay(animals.canvas, at);
+    return { animals, place, canvas: animals.canvas };
+  } catch (error) {
+    animals.destroy();
+    throw error;
+  }
+}
+
+/** What the next hunt's 3D is drawn on and with, and the place it is in, each to be made while no hunt is on. */
+export const huntReady = (backdrop: string): readonly (() => void)[] => [() => readyCast(depthOf(backdrop)), () => readySea(backdrop)].map((make) => () => {
+  if (makesWebgl2()) make();
+});
+
 export function WaterStage(props: StageProps) {
   const latest = useRef(props);
   latest.current = props;
   const { rect, backdrop } = props.scene;
-  const sea = useRef<HTMLCanvasElement>(null);
+  /** Where the sea's canvas and the animals' are laid. */
+  const sea = useRef<HTMLDivElement>(null);
+  const solidAt = useRef<HTMLDivElement>(null);
   const under = useRef<HTMLCanvasElement>(null);
-  const cast = useRef<HTMLCanvasElement>(null);
+  const flat = useRef<HTMLCanvasElement>(null);
   const over = useRef<HTMLCanvasElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const dark = useRef<HTMLDivElement>(null);
@@ -68,20 +98,19 @@ export function WaterStage(props: StageProps) {
   const act = depthOf(backdrop);
 
   useLayoutEffect(() => {
-    const [c1, c2, c3, c4] = [sea.current, under.current, cast.current, over.current];
+    const [c2, c4] = [under.current, over.current];
     const g = c2?.getContext("2d") ?? null;
     const o = c4?.getContext("2d") ?? null;
-    if (c2 === null || c3 === null || c4 === null || g === null || o === null) return;
-    let place: Sea | null = null;
-    let animals: Cast;
+    if (c2 === null || c4 === null || g === null || o === null) return;
+    let drawn: Drawn;
     try {
-      animals = solid ? cast3d(c3, act, backdrop.includes("broadbill")) : castFlat(c3, act);
-      place = solid && c1 !== null ? sea3d(c1, backdrop) : null;
+      drawn = solid ? solidOn(solidAt.current!, sea.current!, backdrop, act) : { animals: castFlat(flat.current!, act), place: null, canvas: flat.current! };
     } catch (error) {
       console.warn("The fight's 3D did not start; drawing it flat", error);
       setSolid(false);
       return;
     }
+    const { animals, place, canvas: c3 } = drawn;
     const { clock, replay } = latest.current;
     const time = new StageClock(clock, replay);
     let on = true;
@@ -233,11 +262,11 @@ export function WaterStage(props: StageProps) {
   return (
     <div data-region="stage" data-flat={solid ? undefined : ""} aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
       <div ref={frame} style={fill}>
-      {solid ? <canvas key="sea" ref={sea} data-cinema="fight" data-coast={backdrop} style={fill} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: svg({ w: rect.w, h: rect.h }, 1600, 800, coast(backdrop)) }} />}
+      {solid ? <div key="sea" ref={sea} style={fill} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: svg({ w: rect.w, h: rect.h }, 1600, 800, coast(backdrop)) }} />}
       {/* Wider than the water by the edge it leaves with. */}
       <div ref={dark} style={{ ...fill, left: "-60%", width: "220%", opacity: 0, background: GLOOM }} />
       <canvas ref={under} style={fill} />
-      <canvas key={solid ? "solid" : "flat"} ref={cast} style={fill} />
+      {solid ? <div key="solid" ref={solidAt} style={fill} /> : <canvas key="flat" ref={flat} style={fill} />}
       <canvas ref={over} style={fill} />
       </div>
     </div>

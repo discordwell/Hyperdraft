@@ -11,8 +11,10 @@ import type { Motion } from "../../skin/poses.ts";
 import { eyeOf, portrait, profile } from "../../skin/profile.ts";
 import { svg } from "../../skin/sea.ts";
 import { partAt } from "./end.ts";
+import type { Glass } from "./glass.ts";
+import { discard, glass, isWhole, putBy } from "./glass.ts";
 import type { Fore, Measure, Pt, Step } from "./measure.ts";
-import { FORE, lerp } from "./measure.ts";
+import { FORE, SHUT, lerp } from "./measure.ts";
 import { WATER } from "./skin-paint.ts";
 
 /** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `roll` how far over it has rolled on its own length (1: belly up), `light` 0 to 1, `pale` 0 to 1; `glass` how clear it has gone, 0 to 1, and `dark` how dark it is inside that; `shape` how much of it is only its shape against the water, 0 to 1. */
@@ -46,8 +48,8 @@ export type Cast = {
   tip(): Tip | null;
   /** Where the end of each of its long arms was drawn last (`arm0`, `arm1`, ...), and the middle of its mouth (`maw`). */
   marks(): ReadonlyMap<string, Pt>;
-  /** What an animal strikes with, measured on its drawing. */
-  fore(art: string): Fore;
+  /** What an animal strikes with, measured on its drawing; of a school, with so many `of` it drawn. */
+  fore(art: string, of?: number): Fore;
   /** Where a blow at `p` that goes the way (`dx`, `dy`) is on an animal's body, as it was drawn last: the nearest of it there is room on for a mark so large, and clear of those it has. Null where there is no body to find. */
   spot(id: string, p: Pt & Pick<Step, "dx" | "dy">, r: number, taken: readonly Pt[]): Spot | null;
   /** The middle and the foot of what the water shows of an animal, as it was drawn last, a share `u` of that behind its front. Null where there is no body to find. */
@@ -86,36 +88,44 @@ function eyeIn(art: string, model: ReturnType<typeof makeCast>): T.Object3D | nu
 }
 
 const fores = new Map<string, Fore>();
-/** Measured once: the middle of what lies in the first few parts of its length as it strikes, and in the last few. */
-function foremost(art: string): Fore {
-  const had = fores.get(art);
+/** Measured once: the middle of what lies in the first few parts of its length as it strikes, and in the last few; and in the first as its jaws have shut. */
+function measured(art: string, of: number | undefined, { root, hold }: ReturnType<typeof makeCast>): Fore {
+  const id = `${art} ${of ?? ""}`;
+  const had = fores.get(id);
   if (had !== undefined) return had;
-  const { root, hold } = makeCast(art);
-  hold({ t: 1, breath: 0, strike: 1, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0 }, 1, 0);
-  root.updateMatrixWorld(true);
   const way = subjectOf(art)?.flip === false ? -1 : 1;
   const at = new T.Vector3();
-  const all: Pt[] = [];
-  root.traverseVisible((node) => {
-    if (!(node instanceof T.Mesh)) return;
-    const pts = node.geometry.getAttribute("position");
-    for (let i = 0; i < pts.count; i += 3) {
-      at.fromBufferAttribute(pts, i).applyMatrix4(node.matrixWorld);
-      all.push({ x: at.x * way, y: -at.y });
-    }
-  });
-  const [from, to] = all.reduce(([a, b], q) => [Math.min(a, q.x), Math.max(b, q.x)], [Infinity, -Infinity]);
-  const end = (x: number): Pt => {
-    const near = all.filter((q) => Math.abs(q.x - x) < (to - from) * 0.05);
-    return { x, y: near.reduce((y, q) => y + q.y, 0) / Math.max(1, near.length) };
+  const ends = (strike: number): readonly [Pt, Pt] => {
+    hold({ t: 1, breath: 0, strike, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0, ...(of === undefined ? {} : { n: of }) }, 1, 0);
+    root.updateMatrixWorld(true);
+    const all: Pt[] = [];
+    root.traverseVisible((node) => {
+      if (!(node instanceof T.Mesh)) return;
+      const pts = node.geometry.getAttribute("position");
+      for (let i = 0; i < pts.count; i += 3) {
+        at.fromBufferAttribute(pts, i).applyMatrix4(node.matrixWorld);
+        all.push({ x: at.x * way, y: -at.y });
+      }
+    });
+    const [from, to] = all.reduce(([a, b], q) => [Math.min(a, q.x), Math.max(b, q.x)], [Infinity, -Infinity]);
+    const end = (x: number): Pt => {
+      const near = all.filter((q) => Math.abs(q.x - x) < (to - from) * 0.05);
+      return { x, y: near.reduce((y, q) => y + q.y, 0) / Math.max(1, near.length) };
+    };
+    return [end(from), end(to)];
   };
-  const fore = { at: end(from), tail: end(to) };
-  fores.set(art, fore);
-  root.traverse((node) => {
-    if (!(node instanceof T.Mesh)) return;
-    node.geometry.dispose();
-    for (const material of [node.material].flat()) material.dispose();
-  });
+  const [front, tail] = ends(1);
+  const fore = { at: front, tail, shut: ends(SHUT)[0] };
+  fores.set(id, fore);
+  return fore;
+}
+/** Known of every animal the fight has drawn, since it was made (`draw`); of any other, one is made to be measured. */
+function foremost(art: string, of?: number): Fore {
+  const had = fores.get(`${art} ${of ?? ""}`);
+  if (had !== undefined) return had;
+  const model = makeCast(art);
+  const fore = measured(art, of, model);
+  release(model.root);
   return fore;
 }
 
@@ -150,10 +160,32 @@ function soreOf(look: readonly Dot[]): T.Mesh {
 
 const NAMED: readonly string[] = ["lap", ...Array.from({ length: 8 }, (_, i) => [`elbow${i}`, `wrist${i}`, `root${i}`]).flat()];
 
-export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast {
-  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
-  renderer.autoClear = false;
-  renderer.setClearColor(0x000000, 0);
+/** The last hunt's glass, for the next. */
+let left: Glass | null = null;
+/** Every animal has the skin and the ink round it that Maren has, so one of her keeps the glass's programs, and a sore the sores'. */
+function castGlass(act: Act): Glass {
+  const had = left;
+  left = null;
+  if (had !== null && isWhole(had)) return had;
+  const on = glass({ alpha: true, powerPreference: "high-performance" });
+  on.renderer.autoClear = false;
+  on.renderer.setClearColor(0x000000, 0);
+  const { root } = makeCast("maren", act);
+  root.add(soreOf([]));
+  on.renderer.compile(root, new T.OrthographicCamera());
+  return on;
+}
+function leave(on: Glass): void {
+  if (left !== null || !isWhole(on)) return discard(on);
+  putBy(on);
+  left = on;
+}
+/** Makes, before the first hunt, what its animals are drawn on and with. */
+export const readyCast = (act: Act): void => leave(castGlass(act));
+
+export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLCanvasElement } {
+  const on = castGlass(act);
+  const { canvas, renderer } = on;
   const camera = new T.OrthographicCamera(-1, 1, HIGH / 2, -HIGH / 2, 0.01, 50);
   camera.position.z = 10;
   type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly eye: T.Object3D | null; readonly arms: readonly T.Object3D[]; /** What else of it the page asks the place of: Maren's wrists, the jelly in Mother Holdfast's lap, where her arms leave her. */ readonly named: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[]; /** Those of them that are not the ink round it. */ readonly skin: readonly T.Mesh[] };
@@ -178,6 +210,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
     return undefined;
   };
   return {
+    canvas,
     tip: () => tip,
     marks: () => marks,
     fore: foremost,
@@ -290,6 +323,8 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         }
         if (a === undefined) {
           const model = makeCast(x.art, act, torn);
+          // While it stands by itself, and not as it winds up for its first strike, where the frame has no time for it.
+          for (const n of [undefined, 1]) measured(x.art, n, model);
           const parts: (readonly [T.Mesh, string | null])[] = [];
           model.root.traverse((node) => node instanceof T.Mesh && parts.push([node, partOf(node)]));
           const group = new T.Group();
@@ -375,11 +410,10 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
       }
     },
     destroy() {
+      leave(on);
       for (const x of made.values()) release(x.group);
       for (const x of sores.values()) release(x);
       made.clear();
-      renderer.dispose();
-      renderer.forceContextLoss();
     },
   };
 }
@@ -414,6 +448,9 @@ function sheet(art: string, act: Act, ink: string | undefined): Sheet | null {
   }
   return s.ready ? s : null;
 }
+
+/** Whether an animal's flat drawing, or its shape in one ink, has come; asked for the first time, it sets out. */
+export const flatIsHere = (art: string, act: Act, ink?: string): boolean => sheet(art, act, ink) !== null;
 
 /** An animal's flat drawing at a place, in the pen's own units. */
 export function drawFlat(g: CanvasRenderingContext2D, x: Pick<Figure, "art" | "x" | "y" | "h" | "rot" | "f" | "roll">, act: Act, alpha: number, ink?: string): void {
