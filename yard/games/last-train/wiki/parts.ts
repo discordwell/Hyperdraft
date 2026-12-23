@@ -38,7 +38,7 @@ const MAP: MapRules = CHART;
 
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
-/** What a rest at Water heals, as a share of full health: "a third", as the Water term says it. */
+/** What a rest at a station heals, as a share of full health: "a third", as the Station term says it. */
 const REST = Math.round(10000 / eco.restHeal) === 3 ? "a third" : `${Math.round(eco.restHeal / 100)}%`;
 const pct = (bps: number): string => `${Math.round(bps / 100)}%`;
 /** A foe's name inside a sentence, where its article is no capital: "the Company Town". */
@@ -184,7 +184,7 @@ export function runParts(): OwnPart[] {
       lines: [
         `Each act is a map of ${rows} rows of stops, a row for each day, and its boss stands past the last. You take one stop a day, and the lines from it show which stops you can take next.`,
         "You see what each stop is before you choose, but not an Unknown. A fight also shows where its foes will be: ahead, alongside or aboard.",
-        `The first day is always a fight. The last before the boss is always Water.`,
+        `The first day is always a fight. The last before the boss is always a station.`,
         `Each act has ${counted("pickup")} Pick-ups. ${HARD_ACTS.length === 3 ? "Every act has" : `Acts ${and(HARD_ACTS.map(String))} have`} ${counted("hard")} hard fights${HARD_ACTS.length === 3 ? "" : " each"}.`,
         `On day ${rowOf("a1-switch")} of Act 1, before your first fight, Buck climbs aboard with a carriage of his own. He brings three cards, and you may keep one. You start that fight with it in your hand.`,
         `On day ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage. Your train is one carriage short until you beat it.`,
@@ -222,14 +222,14 @@ export function runParts(): OwnPart[] {
     {
       title: "What a stop can be",
       lines: [
-        `The map sets the first day, the last Water, the Pick-ups and the hard fights. Every other stop is drawn: ${and(DRAWN.map(([id, k]) => `${drawnAt(id)} ${k.word}`))}.`,
-        `No hard fight stands before day ${dayFrom("hard")}, and no Water before day ${dayFrom("water")}.`,
+        `The map sets the first day, the last station, the Pick-ups and the hard fights. Every other stop is drawn: ${and(DRAWN.map(([id, k]) => `${drawnAt(id)} ${k.word}`))}.`,
+        `No hard fight stands before day ${dayFrom("hard")}, and no station before day ${dayFrom("water")}.`,
         "But for a fight, the same kind never comes twice running, and two stops you can choose between differ where they can. So the rarer kinds come up a little more often than that.",
       ],
     },
     {
-      title: "Water",
-      lines: [`Water gives you one of two things. Take on water, and you heal ${REST} of your full health. Or have the engine shed upgrade ${eco.studyUpgrades === 1 ? "a card" : `${numberWord(eco.studyUpgrades)} cards`}, for the rest of the run.`],
+      title: "Station",
+      lines: [`A station gives you one of two things. Take on water, and you heal ${REST} of your full health. Or have the engine shed upgrade ${eco.studyUpgrades === 1 ? "a card" : `${numberWord(eco.studyUpgrades)} cards`}, for the rest of the run.`],
     },
     {
       title: "The shop",

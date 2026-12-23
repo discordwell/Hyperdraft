@@ -30,13 +30,14 @@ import { useTip } from "./Tip.tsx";
  * engine's field the number shows (page.ts `data-value-of`), so the screen checks hold it to the engine's. `here`: what
  * it opens is the page already on the screen, so it stands pressed and a press does nothing. Regression (the Beast's
  * player of whole runs, 2026-12-22): the map's button on the map laid a second, smaller map beside it.
+ * `sign`: the game's own drawing in the glyph's place.
  */
-export function BarItem(props: { readonly glyph: string; readonly n?: number | string | undefined; readonly tip: TipWords; readonly label: string; readonly onClick?: (() => void) | undefined; readonly valueOf?: string | undefined; readonly control?: string | undefined; readonly here?: boolean }) {
+export function BarItem(props: { readonly glyph: string; readonly sign?: ReactNode; readonly n?: number | string | undefined; readonly tip: TipWords; readonly label: string; readonly onClick?: (() => void) | undefined; readonly valueOf?: string | undefined; readonly control?: string | undefined; readonly here?: boolean }) {
   const tip = useTip(props.tip);
   const phone = useForm() === "phone";
   const body = (
     <>
-      <Glyph name={props.glyph} size={18} />
+      {props.sign ?? <Glyph name={props.glyph} size={18} />}
       {props.n !== undefined && <span data-value-of={props.valueOf}>{props.n}</span>}
     </>
   );

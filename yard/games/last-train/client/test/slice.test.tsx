@@ -1,6 +1,6 @@
 // Last Train's slice (slice.tsx; the early slice's contract.md section 3, "The slice"; shape.tsx `Local`): a card
 // picked up waits for its foe or its flatcar and goes on a drop, a step, Escape, or once it has left the hand; a drink
-// at Water opens its page with what it healed; a Pick-up stop entered says what it picked up; the pictures a step plays
+// at a station opens its page with what it healed; a Pick-up stop entered says what it picked up; the pictures a step plays
 // are gone through one by one, and every step starts the next from its first. The steps are a real run's, played by the
 // sim's player through the engine's bridge.
 
@@ -80,7 +80,7 @@ describe("the pick", () => {
 });
 
 describe("the stops", () => {
-  it("opens a drink at Water on its page with what it healed, until the next step", () => {
+  it("opens a drink at a station on its page with what it healed, until the next step", () => {
     const run = playUntil(restOffered);
     let local = slice.init();
     for (const step of run.steps) local = slice.onStep!(step, local);

@@ -2,7 +2,7 @@
 // Daisy stands up again, once. No card says one. Where each is read:
 //
 // - `runNumber`: the run's own numbers core asks a module for (core `Mechanic.economy`): the cards of a reward, whether
-//   Water still lets her rest, and whether a rest goes on to a card.
+//   a station still lets her rest, and whether a rest goes on to a card.
 // - `restedOn`: the cards made better as she rests. `standsUp`: her health when it would reach 0, once a run.
 // - `knowsUnknown` is the module's `sees` (index.ts).
 
@@ -23,9 +23,9 @@ export const ROAD: Family<never, never, never, "lastStand" | "noRest" | "restAnd
   holds: {
     // Its health is had once in the twenty fights a run is.
     lastStand: { stack: "most", says: (a) => alone(`Once a run, when your health would reach 0, it becomes ${a.n} instead`), worth: (a) => (3 * a.n * 1.5) / (20 * TURNS) },
-    noRest: { stack: "any", says: () => alone("you can't heal at Water"), worth: () => -12 / TURNS },
-    restAndWork: { stack: "any", says: () => alone("at Water you may heal and upgrade a card, both"), worth: () => 4 / TURNS },
-    restUpgrades: { stack: "add", says: (a) => alone(`when you heal at Water, ${a.n === 1 ? "a random card is upgraded" : `${numberWord(a.n)} random cards are upgraded`}`), worth: (a) => (a.n * 3) / TURNS },
+    noRest: { stack: "any", says: () => alone("you can't heal at a station"), worth: () => -12 / TURNS },
+    restAndWork: { stack: "any", says: () => alone("at a station you may heal and upgrade a card, both"), worth: () => 4 / TURNS },
+    restUpgrades: { stack: "add", says: (a) => alone(`when you heal at a station, ${a.n === 1 ? "a random card is upgraded" : `${numberWord(a.n)} random cards are upgraded`}`), worth: (a) => (a.n * 3) / TURNS },
     pickMore: { stack: "add", says: (a) => alone(`choose from ${a.n === 1 ? "1 more card" : `${a.n} more cards`} after a fight`), worth: (a) => (a.n * 3) / TURNS },
     knowsUnknown: { stack: "any", says: () => alone("every Unknown stop shows what it is"), worth: () => 1 / TURNS },
   },

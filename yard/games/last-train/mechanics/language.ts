@@ -238,7 +238,7 @@ export type Which = {
  * What you see: `seeTwo`: each foe's next two moves [any]. `noSmoke`: no smoke hides a foe [any].
  *
  * The run (a fitting's or a rider's; the road reads them): `lastStand`: once, when your health would reach 0 it becomes n.
- * `noRest`, `restAndWork`, `restUpgrades`: at Water you can't rest; you may rest and work on a card; n random cards are
+ * `noRest`, `restAndWork`, `restUpgrades`: at a station you can't rest; you may rest and work on a card; n random cards are
  * upgraded as you rest. `pickMore`: n more cards to choose from after a fight [add]. `knowsUnknown`: every Unknown stop
  * shows what it is.
  */

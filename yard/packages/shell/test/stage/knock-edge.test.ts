@@ -64,6 +64,22 @@ describe("a hit figure near the stage's edge", () => {
           for (const side of ["left", "right"] as const) expect(worstOut(width, motion, strikes, side), `${strikes.name}, standing at the ${side} edge`).toBeLessThanOrEqual(0);
       });
 
+  // Regression (2026-12-23): on a window wider than the scene, one that stood in what is drawn past its side was stepped in
+  // by all of that at every blow, though it stood whole on the page.
+  it("has what is drawn past the scene's sides for room too", () => {
+    const m = mount([{ id: "e1", art: "duelist", weight: "heavy", x: 900, faces: "left" }], { motion: "full", env: { back: (_who, pose) => backOf(pose) * H }, hero: { id: "hero", art: "duelist", weight: "medium", x: 40, faces: "right" } });
+    m.driver.director.bleed = { left: 200, right: 200 };
+    m.play(act("e1", "hero", { amount: 12 }));
+    let [most, least] = [0, 0];
+    for (let i = 0; i < 200 && m.replayer.busy(); i++) {
+      m.run(16);
+      const at = m.driver.director.rigs.get("hero")!.knock.at(m.now());
+      [most, least] = [Math.max(most, at), Math.min(least, at)];
+    }
+    expect(most).toBeGreaterThan(15);
+    expect(least).toBe(0);
+  });
+
   it("still gives ground where it has room", () => {
     // Stood mid-stage, a blow knocks it back as before.
     const m = mount([{ id: "e1", art: "duelist", weight: "heavy", x: 900, faces: "left" }], { motion: "full" });

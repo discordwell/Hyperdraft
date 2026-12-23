@@ -5,14 +5,21 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
+import type { Beat } from "../../../../packages/shell/src/game.ts";
+import type { PoseArt } from "../../../../packages/shell/src/stage/actors.ts";
+import { ActorView } from "../../../../packages/shell/src/stage/actors.ts";
+import { Director } from "../../../../packages/shell/src/stage/director.ts";
 import { turnsAbout } from "../../../../packages/shell/src/stage/drawing.ts";
+import type { StageTokens } from "../../../../packages/shell/src/stage/light.ts";
+import type { Sample } from "../../../../packages/shell/src/stage/rig.ts";
 import { game } from "../../content/index.ts";
 import { drawnAs } from "../../content/keys.ts";
 import type { FoeData } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
-import { art, aspectOf } from "../art.tsx";
+import { art, aspectOf, stage } from "../art.tsx";
 import { trainLayout } from "../layout.tsx";
 import { phoneTrainLayout } from "../phone/fight.tsx";
+import { Bearing } from "../rail/bearing.ts";
 import { Handcars } from "../rail/handcar.ts";
 import type { Going } from "../rail/parts.ts";
 import { Ride } from "../rail/ride.ts";
@@ -20,8 +27,9 @@ import { Travel } from "../rail/travel.ts";
 import { figuresOf } from "../scene.tsx";
 import type { FoePlace } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
+import { nightLine } from "../skin.tsx";
 
-const STANDS = JSON.parse(readFileSync(join(import.meta.dirname, "../rail/stands.json"), "utf8")) as { readonly feet: Readonly<Record<string, Readonly<Record<string, number>>>> };
+const STANDS = JSON.parse(readFileSync(join(import.meta.dirname, "../rail/stands.json"), "utf8")) as { readonly loads: Readonly<Record<string, number>>; readonly feet: Readonly<Record<string, Readonly<Record<string, number>>>>; readonly wheels: Readonly<Record<string, Readonly<Record<string, readonly (readonly number[])[]>>>> };
 
 const placeOf = (kind: string): string | undefined => ((game.content.enemies as Readonly<Record<string, { readonly mech?: Readonly<Record<string, unknown>> }>>)[kind]!.mech?.[TRAIN] as FoeData | undefined)?.at;
 const AHEAD = [...new Set(Object.keys(game.content.enemies).filter((k) => placeOf(k) === "ahead"))];
@@ -172,6 +180,41 @@ describe("a carriage a foe comes aboard", () => {
   });
 });
 
+// Regression (a player's look, 2026-12-23): the Rustler stood with 15 px of sky under his boots every turn on a carriage whose
+// highest point is a lever or a horn, and had come there over the train with no foot on it.
+describe("a foe who comes aboard", () => {
+  // The bare flatcar's own picture is another one (art.tsx `paintedId`).
+  const LOADS = Object.entries(STANDS.loads).filter(([car]) => car !== "car_empty");
+  const BOARDERS = ["rustler", "brand_hand", "tuba", "coyote"];
+
+  it("has his boots on the load, wherever his head clears the run bar", () => {
+    for (const [w, h] of SIZES_SEEN)
+      for (const kind of BOARDERS)
+        for (const [car, under] of LOADS) {
+          const foes = [{ uid: 1, kind, place: { at: "aboard", flatcar: 2 } as FoePlace }];
+          const l = trainLayout({ size: { w, h } } as Parameters<typeof trainLayout>[0], { flatcars: 3, cars: { "2": car }, foes }, aspectOf);
+          const [foe, on] = [l.foes[0]!, l.cars[1]!];
+          const sky = on.box.y + under * on.box.h - foe.feet.y;
+          expect(sky, `${kind} on ${car} at ${w}x${h}`).toBeLessThan(1);
+          if (foe.feet.y - foe.height > l.bar.h + 5) expect(sky, `${kind} on ${car} at ${w}x${h}`).toBeGreaterThan(-1);
+        }
+  });
+
+  it("goes back from the engine along the train, two steps on it, in order and under the run bar", () => {
+    for (const [w, h] of SIZES_SEEN)
+      for (const n of [1, 2, 3, 4]) {
+        const foes = [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar: n } as FoePlace }];
+        const l = trainLayout({ size: { w, h } } as Parameters<typeof trainLayout>[0], { flatcars: 4, cars: { "1": "car_brace", "2": "car_brace" }, foes }, aspectOf);
+        const him = figuresOf(l, foes).find((f) => f.id === "e1")!;
+        const way = [...him.climbs!.over, him.feet];
+        expect(way.length).toBe(3);
+        expect(way.map((p) => p.x)).toEqual(way.map((p) => p.x).sort((a, b) => a - b));
+        expect(way[0]!.x, "the tender, behind the cab").toBeGreaterThan(l.engine.box.x + 0.75 * l.engine.box.w);
+        for (const p of way) expect(p.y - him.height).toBeGreaterThanOrEqual(l.bar.h);
+      }
+  });
+});
+
 /** Each kind's feet and its picture's two sides at rest, in the picture's own px, as measured on the pictures. */
 const drawnFrom = (kind: string, x: number, height: number, flipped: boolean): readonly [number, number] => {
   const id = drawnAs(kind);
@@ -205,6 +248,185 @@ describe("the first foe on the line ahead", () => {
       const under = l.engine.box.x + l.engine.box.w - l.hero.plate.w;
       expect(l.hero.plate.x, kind).toBeGreaterThanOrEqual(Math.min(under, box.x + box.w) - 1);
       expect(l.hero.plate.x, kind).toBeLessThanOrEqual(l.engine.box.x + l.engine.box.w);
+    }
+  });
+});
+
+/** A kind's picture in a pose as the stage has it, turned to face `faces`: its painted part, its feet and its head, which is taken for the middle third of its top. */
+function pictureOf(key: string, pose: string, faces: "left" | "right"): PoseArt {
+  const id = key.replace("enemy/", "");
+  const { w, h, box } = SIZES[`char.${id}.${pose}`]!;
+  const share = art.footAt?.(key, pose) ?? null;
+  const feet = share !== null ? share * w : STANDS.feet[id]![pose]!;
+  const turned = turnsAbout(art, key, pose, faces);
+  const [left, right] = turned ? [w - box[2], w - box[0]] : [box[0], box[2]];
+  const third = (right - left) / 3;
+  const middle = (box[1] + box[3]) / 2;
+  return { texture: Texture.WHITE, status: "picture", width: w, height: h, top: box[1], bottom: box[3], left, right, feetX: turned ? w - feet : feet, headLeft: left + third, headRight: right - third, ends: { left: middle, right: middle } };
+}
+
+type Seen = { readonly t: number; readonly pose: string; /** Its painted part's left end and its right, its feet, and how it is turned and leaned. */ readonly from: number; readonly to: number; readonly feet: number; readonly sample: Sample };
+
+/** The first foe on the line as the stage draws it, frame by frame, while `beats` land: each at its time, for so long. */
+function filmed(kind: string, size: readonly [number, number], beats: readonly { readonly beat: Beat; readonly t: number; readonly ms: number }[], ms: number): readonly Seen[] {
+  const { figures } = line([kind, kind], size);
+  const f = figures.find((x) => x.id === "e1")!;
+  const view = new ActorView({ ...nightLine.tokens.stage, keyline: null } as StageTokens);
+  const inner = view as unknown as { arts: Map<string, PoseArt>; idle: PoseArt };
+  for (const pose of stage.poses(f.art)) inner.arts.set(pose, pictureOf(f.art, pose, f.faces as "left" | "right"));
+  inner.idle = inner.arts.get("idle")!;
+  const own = <T,>(who: string, read: () => T): T | null => (who === "e1" ? read() : null);
+  const rig = () => d.rigs.get("e1")!;
+  const travel = new Travel();
+  const ride = new Ride(travel);
+  const bearing = new Bearing();
+  let now = 0;
+  const d = new Director({
+    poses: stage.poses,
+    looks: stage.looks,
+    pictured: () => true,
+    front: (who, pose) => own(who, () => view.front(rig(), pose)),
+    back: (who, pose) => own(who, () => view.back(rig(), pose)),
+    head: (who, pose) => own(who, () => view.headIn(rig(), pose)),
+    sway: (who) => own(who, () => bearing.carry(f, ride.foe("e1", f.art, f.height, 0)!, now, [f])),
+  });
+  d.place({ rect: { x: 0, y: 0, w: size[0], h: size[1] }, backdrop: "", figures, acting: null } as unknown as Parameters<typeof d.place>[0], 0);
+  const seen: Seen[] = [];
+  const due = [...beats];
+  for (now = 0; now < ms; now += 8) {
+    travel.step(8);
+    while (due.length > 0 && due[0]!.t <= now) {
+      const { beat, t, ms: lasts } = due.shift()!;
+      d.beat(beat, t, lasts);
+      if (beat.beat === "hit" && beat.who === "e1") bearing.struck(beat, f, t);
+    }
+    const at = d.sampleOf(rig(), now, { now, reduced: false, level: "light" });
+    const s = view.inside(rig(), at, d.edgeBehind(rig(), now, at.pose));
+    const a = inner.arts.get(s.pose)!;
+    view.draw(rig(), s, { flash: null, ink: null, stone: null, dark: null, splitA: null, splitB: null } as never, null);
+    view.root.updateLocalTransform();
+    const x = (px: number, py: number) => view.root.localTransform.apply({ x: (px - a.feetX) * view.body.scale.x, y: (py - a.bottom) * view.body.scale.y }).x;
+    const ends = [x(a.left, a.ends.left), x(a.headLeft, a.top), x(a.headRight, a.top), x(a.right, a.ends.right)];
+    seen.push({ t: now, pose: s.pose, from: Math.min(...ends), to: Math.max(...ends), feet: s.x, sample: s });
+    bearing.saw("e1", s.x, s.y);
+  }
+  return seen;
+}
+const struck = (amount: number, t = 200) => ({ beat: { beat: "hit", who: "e1", amount, blocked: false, by: null } as Beat, t, ms: 300 });
+
+// Regression (a player's look, 2026-12-23): struck 24 px from the page's edge, the Milk Train stood half out of the page for
+// 170 ms and the Gandy Dancer lost a boot, and the Yard Bull his arm as he came home from his blow. The step in that a
+// struck drawing needs ran out while it was still drawn; the rest drawing then came in from where the struck one had its
+// head; a man's spring threw his head back out; and a machine's foot was taken for whatever of it reached the rail.
+describe("the first foe on the line, struck", () => {
+  it("stays whole inside the page, every kind, however hard the blow", () => {
+    for (const size of SIZES_SEEN)
+      for (const kind of AHEAD)
+        for (const amount of [2, 8, 25, 60])
+          for (const s of filmed(kind, size, [struck(amount)], 1200)) expect(s.from, `${kind} struck for ${amount} at ${size.join("x")}, ${s.pose} at ${s.t} ms`).toBeGreaterThanOrEqual(0);
+  });
+
+  it("stays so as he strikes and comes home", () => {
+    const attack: Beat = { beat: "attack", who: "e1", at: ["hero"], hits: 1, swing: "blow", weight: "heavy" };
+    const lands: Beat = { beat: "hit", who: "hero", amount: 9, blocked: false, by: null };
+    for (const size of SIZES_SEEN)
+      for (const kind of AHEAD) for (const s of filmed(kind, size, [{ beat: attack, t: 200, ms: 700 }, { beat: lands, t: 900, ms: 300 }], 2600)) expect(s.from, `${kind} at ${size.join("x")}, ${s.pose} at ${s.t} ms`).toBeGreaterThanOrEqual(0);
+  });
+
+  it("gives ground no further than that, and not the way the blow came from but as far as his struck picture needs", () => {
+    for (const kind of AHEAD) {
+      const seen = filmed(kind, SIZES_SEEN[0], [struck(8)], 1200);
+      const rest = seen[0]!.feet;
+      expect(Math.max(...seen.map((s) => Math.abs(s.feet - rest))), kind).toBeLessThan(75);
+    }
+  });
+});
+
+// Regression (a player's look, 2026-12-23): the Yard Bull slid 60 px along beside his handcar before he rose at the engine,
+// came down 45 px past its end and glided back onto it: his way there and back was laid as steps, and his leap within it.
+describe("a man on a handcar, striking", () => {
+  const MEN = AHEAD.filter((k) => stage.looks(`enemy/${drawnAs(k)}`).leaps === "springs");
+  const swing = (hits: number): Beat => ({ beat: "attack", who: "e1", at: ["hero"], hits, swing: "blow", weight: "heavy" });
+  const lands: Beat = { beat: "hit", who: "hero", amount: 9, blocked: false, by: null };
+  const LANDS_AT = 900;
+  const film = (kind: string, size: readonly [number, number]) => filmed(kind, size, [{ beat: swing(1), t: 400, ms: LANDS_AT - 400 }, { beat: lands, t: LANDS_AT, ms: 300 }], 2200);
+
+  it("is every one the game stands on a handcar", () => {
+    expect(MEN.length).toBeGreaterThan(5);
+  });
+
+  it("is over his handcar's deck whenever his feet are down, and is at the engine as his blow lands", () => {
+    for (const size of [...SIZES_SEEN, [844, 640]] as const)
+      for (const kind of MEN) {
+        const seen = film(kind, size);
+        const { figures } = line([kind, kind], size);
+        const [him, hero] = ["e1", "hero"].map((id) => figures.find((f) => f.id === id)!) as [(typeof figures)[number], (typeof figures)[number]];
+        const name = `${kind} at ${size.join("x")}`;
+        const rest = seen[0]!.sample;
+        for (const s of seen) if (rest.y - s.sample.y < 0.02 * him.height) expect(Math.abs(s.feet - rest.x), `${name}, ${s.t} ms`).toBeLessThan(0.12 * him.height);
+        const at = seen.find((s) => s.t >= LANDS_AT)!;
+        expect(rest.y - at.sample.y, `${name}: up at her`).toBeGreaterThan(0.2 * him.height);
+        expect(at.sample.x - rest.x, `${name}: out to her`).toBeGreaterThan(0.5 * (hero.feet.x - him.feet.x) - 0.6 * him.height);
+      }
+  });
+
+  it("comes down on it once, at rest again within 700 ms of his blow, and the deck goes down under him then", () => {
+    for (const kind of MEN) {
+      const seen = film(kind, SIZES_SEEN[0]);
+      const { figures } = line([kind, kind]);
+      const f = figures.find((x) => x.id === "e1")!;
+      const rest = seen[0]!.sample;
+      const cars = new Handcars({ plank: Texture.WHITE, lamp: Texture.WHITE, flange: Texture.WHITE, silver: Texture.WHITE });
+      const place = { id: "e1", art: f.art, x: f.feet.x, y: f.feet.y, w: 110, h: f.height, turn: 0 };
+      const landed: number[] = [];
+      let up = false;
+      for (const [i, s] of seen.entries()) {
+        const g = { moving: true, dt: 8, clock: s.t, way: 0.4 * s.t, speed: 0.4, pace: 1, scale: 1, rail: 330, page: "fight", view: { left: 0, right: 1728, height: 934 }, standing: [place] } as unknown as Going;
+        cars.draw(g);
+        cars.under(g, place, { x: s.sample.x, y: s.sample.y + f.feet.y - rest.y, boots: 0, span: 40 });
+        const down = rest.y - s.sample.y < 0.04 * f.height;
+        if (down && up) {
+          landed.push(s.t);
+          expect(cars.root.children[0]!.children[0]!.y, `${kind}: the deck as he lands, frame ${i}`).toBeGreaterThan(4);
+        }
+        up = !down;
+      }
+      expect(landed.length, kind).toBe(1);
+      expect(landed[0]! - LANDS_AT, kind).toBeLessThan(560);
+      const still = seen.findLast((s) => Math.abs(s.feet - rest.x) > 6)!;
+      expect(still.t - LANDS_AT, kind).toBeLessThan(700);
+    }
+  });
+});
+
+describe("a machine on its rail", () => {
+  const MACHINES = AHEAD.filter((k) => stage.looks(`enemy/${drawnAs(k)}`).rigid === true);
+
+  it("is a Milk Train, a Slag Ladle, a Turntable or a Town's model", () => {
+    expect(MACHINES.map(drawnAs).sort()).toEqual(["milk_train", "slag_ladle", "town_model", "turntable"]);
+  });
+
+  it("rocks on its hind wheels as it is struck, no more than 5 degrees and never nose down, and stands again in half a second", () => {
+    for (const kind of MACHINES) {
+      const seen = filmed(kind, SIZES_SEEN[0], [struck(8)], 1200);
+      const tipped = seen.map((s) => -s.sample.rotation * (180 / Math.PI));
+      expect(Math.max(...tipped), kind).toBeGreaterThan(3);
+      expect(Math.max(...tipped), kind).toBeLessThan(5);
+      expect(Math.min(...tipped), kind).toBeGreaterThan(-0.6);
+      const last = seen.findLast((_, i) => tipped[i]! > 0.6)!;
+      expect(last.t - 200, kind).toBeLessThan(600);
+    }
+  });
+
+  it("keeps its hind wheels where they stood from its rest picture into the one it is struck in", () => {
+    for (const kind of MACHINES) {
+      const id = drawnAs(kind);
+      const hind = (pose: string): number => {
+        const p = pictureOf(`enemy/${id}`, pose, "right");
+        const { box } = SIZES[`char.${id}.${pose}`]!;
+        return (Math.min(...STANDS.wheels[id]![pose]!.filter((w) => w[2]! < 0.22 * (box[3] - box[1])).map((w) => w[0]!)) - p.feetX);
+      };
+      expect(hind("hit"), kind).toBeCloseTo(hind("idle"), 0);
     }
   });
 });

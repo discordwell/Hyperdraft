@@ -121,7 +121,7 @@ describe("a row's stops", () => {
 });
 
 describe("what is written on the chart", () => {
-  // Regression (a player's look, 2026-12-23): the name slips of two Unknowns lay on the Water stops under them.
+  // Regression (a player's look, 2026-12-23): the name slips of two Unknowns lay on the stations under them.
   it("a name of a stop's own hides little of any other's picture, and is left out only on a small sheet with no room for it", () => {
     const wrong: string[] = [];
     const said: Record<string, number> = {};
@@ -199,7 +199,7 @@ describe("the board beside her", () => {
           const onChart = map.stops.filter((q) => q.kind !== LAST_STOP).map((q) => q.id);
           for (const x of map.stops.filter((q) => q.kind === "water" || q.kind === "pickup")) {
             const next = map.paths.filter(([a]) => a === x.id).map(([, b]) => b);
-            // What was picked up is a line; the drink's words and Water's two choices are higher.
+            // What was picked up is a line; the drink's words are higher.
             for (const h of x.kind === "pickup" ? [s.phone ? 60 : 74] : s.phone ? [108, 134] : [130, 170]) {
               const b = boardBox(laid, laid.at[x.id]!, { w: s.phone ? 200 : 284, h }, next, onChart.filter((id) => id !== x.id && !next.includes(id)));
               const at = `${s.name}, act ${act}, seed ${n}, ${x.id}, ${h} high, ${b.side}`;

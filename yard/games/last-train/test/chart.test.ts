@@ -64,7 +64,7 @@ describe("the chart of the line", () => {
     expect(v.examined).toBe(1500);
   });
 
-  it("holds the story's shape on every sheet: eleven rows, the cold open first, one Water every line runs through before the boss", () => {
+  it("holds the story's shape on every sheet: eleven rows, the cold open first, one station every line runs through before the boss", () => {
     expect([CHART.rows, CHART.width]).toEqual([11, [2, 4]]);
     for (const runSeed of SEEDS)
       for (const act of [1, 2, 3] as const) {
@@ -74,7 +74,7 @@ describe("the chart of the line", () => {
         expect(row(0).map((s) => [s.kind, game.content.acts[act - 1]!.coldOpens.includes(s.case!)])).toEqual([["open", true]]);
         expect(row(10).map((s) => s.kind)).toEqual(["water"]);
         expect(row(11).map((s) => s.kind)).toEqual([LAST_STOP]);
-        // No Hard fight before the story's row 5, no Water before its row 3.
+        // No Hard fight before the story's row 5, no station before its row 3.
         expect(m.stops.filter((s) => (s.kind === "hard" && s.row < 4) || (s.kind === "water" && s.row < 2)).map((s) => s.id)).toEqual([]);
       }
   });
