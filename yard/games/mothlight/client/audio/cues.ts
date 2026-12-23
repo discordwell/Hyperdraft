@@ -15,6 +15,7 @@ import type { MothObs, Shape } from "../engine.tsx";
 import { FELT_MS, comersWith, fallBy, felledByBlow } from "../fell.ts";
 import { BEACON, say } from "../skin/light.ts";
 import { HEAVY, HUSHED, HUSH_MS } from "../skin/quake.ts";
+import { COMES, risesIn } from "../skin/rise.ts";
 import { enemyId, marksOf, weightOf } from "../table.tsx";
 import { climb, struck } from "./light.ts";
 import { hz } from "./kit.ts";
@@ -205,6 +206,8 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "cardMoved":
       return moved(e, within);
     case "shuffled":
+      // The deck a keeper's fight begins with is laid out before it is seen.
+      if (blockOf(within, "encounterStart") !== null && isBoss(fightOf(at.obs)?.enemies[0]?.enemy ?? null)) return [];
       return [{ sound: "card.shuffle", gain: e.from === "deck" ? -6 : 0 }];
     case "cardGained":
       return [{ sound: JUNK.has(e.def) ? "card.shadow" : "card.gain" }];
@@ -263,6 +266,10 @@ function speaks(uid: number, at: At): boolean {
 
 /** The sounds of one cue; `seen` is what the stage shows for it. */
 export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): readonly Ask[] {
+  const comes = seen.filter((b) => b.beat === "own" && (b.move === say.awaits || b.move === say.rises)), rises = comes.some((b) => b.beat === "own" && b.move === say.rises);
+  // One bell in the quiet, let ring to its end before the music comes with the cards. Whoever comes up is heard over the water.
+  if (comes.length > 0 && !rises) return [{ sound: "keeper.bell", after: 160, alone: COMES.dark + COMES.all - 160 }];
+  if (rises && at.level !== "off" && cue.t === "event") return [...(risesIn(cue.event.e === "arrived" ? cue.event.def : "") ? [{ sound: "keeper.rises", dip: 6 } as const] : []), ...ofEvent(cue.event, cue.within, at).map((a) => ({ ...a, after: (a.after ?? 0) + 420 }))];
   if (cue.t === "event") return ofEvent(cue.event, cue.within, at);
   if (cue.t !== "block" || cue.edge !== "start") return [];
   if (cue.block.block === "play") {

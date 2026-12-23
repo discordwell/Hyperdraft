@@ -1,0 +1,144 @@
+// How an act's keeper comes: over dark water with its name, before a card is dealt, and at once where the player will
+// not wait; and what the stage has ready before a fight, which no page may tell.
+
+import { describe, expect, it } from "vitest";
+import type { ActNo, GameState } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, caseAt, makeMap, newRun, openStops, seed } from "../../../../packages/core/src/index.ts";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
+import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { game } from "../../content/index.ts";
+import { foesAhead } from "../ahead.ts";
+import type { Shape } from "../engine.tsx";
+import client from "../index.tsx";
+import { namesOf } from "../keeper.tsx";
+import { COMES, risen, risesIn } from "../skin/rise.ts";
+import { encounterOf } from "../table.tsx";
+
+const keepers = Object.values(game.content.cases).filter((c) => c.tier === "boss");
+const foesIn = (id: string) => game.content.cases[id as keyof typeof game.content.cases]!.enemies.map((x) => x.enemy as string);
+
+/** A run on the chart, one stop before the beacon where `boss` waits; or, with none, before its first fight. */
+function chart(boss: string | null, n = 5): GameState {
+  const begun = client.engine.step(newRun(game, { seed: seed(n), difficulty: "regular" }), "leaveRelic" as ActionKey);
+  if (!begun.ok) throw new Error(begun.reason);
+  const state = begun.state, act = (boss === null ? 1 : game.content.cases[boss as keyof typeof game.content.cases]!.act) as ActNo;
+  state.run.act = act;
+  if (boss !== null) Object.assign((state.run as unknown as { deal: { places: Record<string, object> } }).deal.places[act]!, { boss });
+  const map = makeMap(game, state.run, act), last = map.stops.find((s) => s.kind === LAST_STOP)!;
+  const at = map.stops.find((s) => s.to.includes(last.id) && s.kind !== "dark")!.id;
+  state.run.map = { ...map, ...(boss === null ? {} : { at, taken: [at] }) };
+  return state;
+}
+
+function table(state: GameState, settings: { readonly speed?: "normal" | "fast" | "instant"; readonly motion?: "reduced" | "full" } = {}) {
+  const clock = new ManualClock(), store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
+  store.setSettings({ motion: "full", ...settings });
+  store.loadFixture(state);
+  store.settleNow();
+  const model = () => store.getSnapshot().model;
+  const page = () => ({ hides: model().comes?.hides ?? false, up: model().comes?.who.length ?? 0, cards: model().view?.encounter?.hand.length ?? 0 });
+  return {
+    store, model, page,
+    go() { expect(store.press(client.engine.legal(client.engine.observe(state)).find((l) => l.action.t === "travel")!.key)).toBeNull(); },
+    /** How the page stands every 20 ms from here on, each once, until the replay is over. */
+    seen() { const all = [page()]; for (let t = 0; t < 20_000 && store.getSnapshot().shell.busy; t += 20) { clock.advance(20); if (JSON.stringify(page()) !== JSON.stringify(all.at(-1))) all.push(page()); } return all; },
+    advance: (ms: number) => { for (let t = 0; t < ms; t += 20) clock.advance(20); },
+    since: () => clock.now(),
+  };
+}
+
+describe("an act's keeper comes", () => {
+  it.each(keepers.map((c) => c.id as string))("over dark water, then with its name, and only then the cards (%s)", (boss) => {
+    const t = table(chart(boss));
+    t.go();
+    const seen = t.seen(), dealt = seen.findIndex((x) => x.cards > 0);
+    expect(seen.slice(0, 2)).toEqual([{ hides: true, up: 0, cards: 0 }, { hides: true, up: foesIn(boss).length, cards: 0 }]);
+    expect(seen.slice(dealt).every((x) => !x.hides && x.up === 0)).toBe(true);
+    expect(seen.slice(0, dealt).every((x) => x.hides || x.up === 0)).toBe(true);
+    expect(encounterOf(t.model().obs)!.case.id).toBe(boss);
+  });
+
+  it("no other fight waits for anybody", () => {
+    const t = table(chart(null));
+    t.go();
+    expect(t.seen().some((x) => x.hides || x.up > 0)).toBe(false);
+  });
+
+  it.each([100, 700, 1100, 1900])("one press %i ms in ends it: the fight stands there, and the cards are dealt", (ms) => {
+    const t = table(chart("moth_1_fog"));
+    t.go();
+    t.advance(ms);
+    expect(t.page().hides).toBe(true);
+    t.store.skip();
+    t.advance(20);
+    expect(t.page()).toMatchObject({ hides: false, up: 0 });
+    expect(t.model().view!.encounter!.enemies).toHaveLength(1);
+    expect(t.store.getSnapshot().shell.busy).toBe(true);
+    expect(t.seen().at(-1)!.cards).toBeGreaterThan(4);
+  });
+
+  it("is over sooner at Fast, only named with motion off, and there at once at Instant", () => {
+    const took = (settings: Parameters<typeof table>[1]) => { const t = table(chart("moth_1_fog"), settings), from = t.since(); t.go(); const hidden = t.page().hides; for (let ms = 0; ms < 9000 && t.page().cards === 0; ms += 20) t.advance(20); return { hidden, ms: t.since() - from }; };
+    const plain = took({}), fast = took({ speed: "fast" }), off = took({ motion: "reduced" }), instant = took({ speed: "instant" });
+    expect(plain.hidden && fast.hidden).toBe(true);
+    expect(plain.ms).toBeGreaterThanOrEqual(COMES.dark + COMES.all);
+    expect(fast.ms).toBeLessThan(0.6 * plain.ms);
+    expect(off.hidden || instant.hidden).toBe(false);
+    expect(off.ms).toBeLessThan(plain.ms);
+    expect(instant.ms).toBe(0);
+  });
+});
+
+describe("a keeper's name", () => {
+  const foes = (...ids: string[]) => ids.map((enemy, uid) => ({ uid, enemy, name: game.content.enemies[enemy as keyof typeof game.content.enemies]!.name }) as unknown as Parameters<typeof namesOf>[0][number]);
+  it("stands over the one who bears it alone: the Heart and not its Ribs, each of two brothers, no foe of the road", () => {
+    const named = (...ids: string[]) => namesOf(foes(...ids)).map((e) => e.name);
+    expect(named("moth_3_rib", "moth_3_rib", "moth_3_heart")).toEqual(["The Heart"]);
+    expect(named(...foesIn("moth_2_choirs"))).toEqual(["Brother Ebb", "Brother Flow"]);
+    expect(named(...foesIn("moth_1_shore"))).toEqual([]);
+  });
+
+  it("is on the page of its fight, small", () => {
+    const save = client.frames.scripted().find((f) => { const s = f.save as GameState | null; return s?.screen.screen === "encounter" && game.content.cases[s.screen.enc.caseId]!.tier === "boss"; });
+    if (save === undefined) throw new Error("no page of a keeper's fight");
+    expect(renderState(client, save.save as GameState, [1440, 900])).toMatch(/data-keeper-name="[^"]+" data-size="small"/);
+  });
+});
+
+describe("the way up", () => {
+  it("begins under the water and ends where each stands, for every keeper that comes out of it", () => {
+    const arts = keepers.flatMap((c) => foesIn(c.id)).map((id) => `enemy/${id}`);
+    expect(arts.filter((art) => !risesIn(art))).toEqual([]);
+    for (const art of arts) {
+      expect([art, risen(art, 0)!.under]).toEqual([art, 1]);
+      const last = risen(art, 2 * COMES.up)!;
+      expect([art, Math.abs(last.under) + Math.abs(last.aside) + Math.abs(last.turn) < 0.06]).toEqual([art, true]);
+      expect(risen(art, 3 * COMES.up)).toBeNull();
+    }
+  });
+});
+
+describe("whom the stage has ready before a fight", () => {
+  it("is everyone the next stops hold, and the keeper at the beacon's foot", () => {
+    expect(foesAhead(client.engine.observe(chart("moth_1_quay")))).toEqual(foesIn("moth_1_quay"));
+    const state = chart(null), next = openStops(game, state.run).flatMap((s) => { const id = caseAt(state.run.map!, s); return id === null ? [] : foesIn(id); });
+    expect(next.length).toBeGreaterThan(0);
+    expect(foesAhead(client.engine.observe(state))).toEqual(expect.arrayContaining(next));
+  });
+
+  it("is told to the stage alone: nothing a page reads or shows names who waits at a stop the lantern has not shown", () => {
+    let found = 0;
+    for (let n = 1; n < 12; n++) {
+      const state = chart(null, n), obs = client.engine.observe(state), told = Object.values(obs.road.foes).join();
+      const nameOf = (id: string) => game.content.enemies[id as keyof typeof game.content.enemies]!.name, unseen = foesAhead(obs).filter((id) => !told.includes(nameOf(id)));
+      if (unseen.length === 0) continue;
+      found++;
+      const reads = JSON.stringify(obs) + JSON.stringify(client.facts.truth(obs)) + renderState(client, state, [1440, 900]);
+      for (const id of unseen) expect([id, reads.includes(id), reads.includes(nameOf(id))]).toEqual([id, false, false]);
+    }
+    expect(found).toBeGreaterThan(0);
+  });
+});

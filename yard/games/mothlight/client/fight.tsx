@@ -30,6 +30,7 @@ import { BehindItem } from "./grid.tsx";
 import type { WickView } from "../mechanics/wick.ts";
 import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
 import { Burnt } from "./burnt.tsx";
+import { KeeperNames } from "./keeper.tsx";
 import { HandFull, LanternItem, LanternStake, LostCard, lostToDark, numbers } from "./lantern.tsx";
 import { Lock, lockOn } from "./locks.tsx";
 import { paceOf } from "./pace.ts";
@@ -210,10 +211,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     return { name: enemyId(e.uid), says: e.name, rect: { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y } };
   });
   return (
-    <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
+    <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
       <RunBar
         style={{ ...at(l.bar), background: "linear-gradient(to bottom, #040b1af2, #040b1acc)", borderColor: "#7fc4cc3d" }}
-        middle={<span>{enc.case.name}</span>}
+        middle={<span data-fight-name="">{enc.case.name}</span>}
         left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />}
         right={
           <>
@@ -239,13 +240,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden, plate.page);
         const turns = JSON.stringify(then) !== JSON.stringify(plate.intent);
         return (
-          <div key={e.uid}>
+          <div key={e.uid} data-foe="">
             <IntentRow figure={plate.figure} intent={then} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
             {taken !== undefined && <Loss at={f} {...taken} />}
           </div>
         );
       })}
+      <KeeperNames m={m} enc={enc} foes={enemies} plates={(id) => placed(id).plate} />
       <Mouths foes={enemies.map((e) => ({ id: enemyId(e.uid), at: placed(enemyId(e.uid)), marks: enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid)).statuses }))} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       {/* The hand lies over the sea on a shade of its own, dark enough under every word that no light beneath reaches it. */}

@@ -4,6 +4,7 @@
 import { fires } from "../skin-sprites.ts";
 import { cornerStyle } from "./harbour.ts";
 import { PANEL_CSS } from "./panels.ts";
+import { COMES } from "./rise.ts";
 
 const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
@@ -287,6 +288,20 @@ ${PANEL_CSS}
 @starting-style { [data-region="lost-to-dark"] { opacity: 0; } }
 [data-region="fight"][data-won] > :is([data-hand], [data-region="band"], [data-region="hand-full"], [data-region="lost-to-dark"]) { translate: 0 260px; opacity: 0; }
 [data-region="fight"][data-won] > [data-shade] { opacity: 0; }
+/* A keeper comes over dark water: the hand, the plates and all that is not the sea wait until it stands there. */
+[data-region="fight"][data-comes] > :not([data-region="run-bar"], [data-region="keeper-names"]) { opacity: 0 !important; }
+[data-region="fight"][data-comes] > :not([data-region="run-bar"], [data-region="keeper-names"]), [data-region="fight"][data-comes] > :not([data-region="run-bar"], [data-region="keeper-names"]) * { visibility: hidden !important; }
+/* They come once the name has gone small over them. */
+[data-region="fight"] > :is([data-foe], [data-column]) { transition: opacity 240ms ease-out 160ms; }
+[data-fight-name] { transition: opacity 300ms ease-out; }
+[data-comes] [data-fight-name] { opacity: 0; transition: none; }
+/* Its name: large on the water where the plates will be, and then small over its own. */
+[data-keeper-name] { position: absolute; white-space: nowrap; font-size: 21px; line-height: 1; color: #fff6dc; -webkit-text-stroke: 4px rgb(${NIGHT}); paint-order: stroke fill; pointer-events: none; z-index: var(--z-live); translate: -50% -100%; transform-origin: 50% 100%; transition: scale calc(360ms * var(--pace, 1)) cubic-bezier(0.5, 0, 0.2, 1), translate calc(360ms * var(--pace, 1)) cubic-bezier(0.5, 0, 0.2, 1), opacity calc(260ms * var(--pace, 1)) ease-out; }
+[data-keeper-name][data-size="large"] { scale: 3.1; translate: -50% 48px; -webkit-text-stroke-width: 2.4px; animation: keeper-name calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.8, 0.3, 1) calc(${COMES.named}ms * var(--pace, 1)) both; }
+[data-form="phone"] [data-keeper-name] { font-size: 14px; -webkit-text-stroke-width: 3px; }
+[data-form="phone"] [data-keeper-name][data-size="large"] { scale: 2.6; translate: -50% 26px; -webkit-text-stroke-width: 2px; }
+[data-keeper-name][data-unseen] { opacity: 0; animation: none; }
+@keyframes keeper-name { from { opacity: 0; letter-spacing: 0.22em; } }
 /* The way a turn ends: it has light in it while ending now would light the wick. */
 .turn-ends { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 7px 14px 9px; border-radius: 16px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
 .turn-ends b { font-weight: 400; font-size: var(--fs-xl); }

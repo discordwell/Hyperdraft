@@ -7,11 +7,12 @@ import type { PageKind } from "../../../packages/shell/src/page.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { moodBehind, moodOf } from "./skin/light.ts";
+import { AHEAD, moodBehind, moodOf } from "./skin/light.ts";
 import { tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { foesAhead } from "./ahead.ts";
 import { BETWEEN } from "./art.tsx";
 import type { Model, Shape } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
@@ -164,6 +165,7 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
     rect: sea,
     mood: moodBehind(o, !OPEN.has(page) && !study, beaconLit(o)),
     backdrop: BETWEEN,
+    scenery: { [AHEAD]: foesAhead(o).join(" ") },
     figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false }],
     acting: null,
     bandTop: sea.h,

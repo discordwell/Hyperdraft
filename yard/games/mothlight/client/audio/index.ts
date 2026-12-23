@@ -46,6 +46,8 @@ export const audio: GameAudio<Shape> = {
   soon: (_, at) => (at.act === null ? [] : [seaOf(at.act), ...(at.act === 2 ? ["hymn"] : []), "cove", `keeper.${actOf(at.act)}`, `keeper.${actOf(at.act)}.late`]),
   // A fight begun and a fight ended have their own.
   page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
+  // The music sinks as Pip comes to the beacon, and the sea is back as its keeper is up.
+  hush: (_page, _obs, model) => (model?.comes?.hides === true && model.comes.who.length === 0 ? 22 : 0),
   // What the mouse goes over is only just heard; a press, a card taken up and a thing that does not give are felt.
   touch: (what, on) => {
     switch (what) {
