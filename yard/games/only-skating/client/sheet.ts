@@ -2,6 +2,7 @@
 // title and the new-run page round her sprayed name, and how one page gives way to the next (turns.ts). It is part of the
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
+import { RULE } from "./skin/inks.ts";
 import { TURNS } from "./turns.ts";
 
 /** League Gothic is drawn a quarter larger than a size says (skin.tsx): the size that comes out `px` high. */
@@ -50,7 +51,7 @@ ${NEW_RUN} [role="radio"] { ${BARE}; position: relative; height: 56px; font-size
 ${NEW_RUN} [role="radio"][data-selected="true"] { outline: none; opacity: 1; color: var(--game-bone); }
 ${NEW_RUN} [role="radio"][data-selected="true"]::after { content: ""; position: absolute; inset: auto -8px -5px; height: 14px; background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull var(--short) var(--ride-ease) both; }
 @keyframes skate-pull { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4px 0 0); } }
-${NEW_RUN} p { max-width: 560px !important; text-align: left !important; font: 400 18px/24px var(--font-body) !important; }
+${NEW_RUN} :is(p, .small) { max-width: 560px !important; text-align: left !important; font: 400 18px/24px var(--font-body) !important; }
 ${NEW_RUN} [data-region="deals"] { justify-content: flex-start !important; }
 ${NEW_RUN} [data-region="deal-wall"] { background: none !important; padding: 0 !important; }
 ${NEW_RUN} > .row:last-child { flex-direction: row-reverse; align-items: center; gap: 34px !important; margin-top: auto; }
@@ -59,9 +60,15 @@ ${NEW_RUN} button[data-control="start"]:not([data-deal]) { ${PLATE}; width: 340p
 [data-form="phone"] ${NEW_RUN} { inset: var(--under-name) auto 12px 24px !important; width: auto; gap: 4px !important; }
 [data-form="phone"] ${NEW_RUN} [role="radiogroup"] { gap: 28px !important; }
 [data-form="phone"] ${NEW_RUN} [role="radio"] { height: 44px; font-size: ${gothic(28)}; }
-[data-form="phone"] ${NEW_RUN} p { font: 400 15px/19px var(--font-body) !important; max-width: 460px !important; }
+[data-form="phone"] ${NEW_RUN} :is(p, .small) { font: 400 15px/19px var(--font-body) !important; max-width: 460px !important; }
 [data-form="phone"] ${NEW_RUN} [data-control="back"] { font-size: ${gothic(20)}; }
 [data-form="phone"] ${NEW_RUN} button[data-control="start"]:not([data-deal]) { width: 210px; height: 46px; font-size: ${gothic(32)}; }
+`;
+
+/** A part's rule and a gift's read in the letters of a card's rule, and the smallest line of a page on a desk is 15 px high. */
+const letters = `
+[data-words="rules"] { font-family: ${RULE}; letter-spacing: normal; }
+[data-form="desk"] .small { font-size: 14.5px; }
 `;
 
 /** The live picture comes up over the still of her in one short fade, and no second one of the shell's. */
@@ -79,4 +86,4 @@ ${PLAIN}:active { translate: 0 2px; filter: brightness(0.8); transition-duration
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 `;
 
-export const SHEET = [buttons, title, newRun, picture, TURNS].join("\n");
+export const SHEET = [letters, buttons, title, newRun, picture, TURNS].join("\n");

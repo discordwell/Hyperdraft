@@ -15,7 +15,7 @@ import { goesAt, rodeThere } from "./heard.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { isUnder } from "./shape.tsx";
 import { OWN_SOUNDS, droppedSound, offeredSound } from "./sounds.ts";
-import { askedOf } from "./touches.ts";
+import { askedOf, pressAnswered } from "./touches.ts";
 
 const shared: GameAudio<Shape> = sharedAudio(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
@@ -64,6 +64,7 @@ function handled(what: Touch, on: Touched): SoundAsk | null {
       return { sound: "card.over", ...(on.kind === "card" ? {} : { rate: 0.8, gain: -6 }) };
     }
     case "press":
+      if (pressAnswered()) return null;
       // One pressed that is not in her hand is picked up to be looked at, or taken.
       return { sound: on.kind === "card" ? "card.lift" : "ui.press" };
     case "lift":

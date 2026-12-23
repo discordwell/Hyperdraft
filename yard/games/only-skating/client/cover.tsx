@@ -46,8 +46,8 @@ function wordsOn(form: "desk" | "phone", w: number, h: number, newRun: boolean) 
 /** Her still as the live picture has her in its first frame: so many times her height there, its middle and its foot beside hers (both of that height). */
 const STILL = { size: 2.07, across: -0.037, under: 0.14 } as const;
 
-/** How long she takes to ride out of the picture when a run starts, in ms at Normal (skin/cover.tsx `LEAVES`). */
-const LEAVES_MS = 540;
+/** On her way out of the picture (skin/cover.tsx `LEAVES`) this long, in ms at Normal, she is past its edge, and what comes next comes from behind her. */
+const LEAVES_MS = 420;
 /** What starts a run on the new-run page: START, and a deal laid out in its place. */
 const STARTS = '[data-control="start"], [data-deal]';
 
