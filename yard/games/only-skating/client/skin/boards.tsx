@@ -5,8 +5,8 @@
 
 import type { ComponentProps, ReactNode } from "react";
 import { createContext, useContext, useId } from "react";
-import type { DealDress, DealMark } from "../../../packages/shell/src/game.ts";
-import { keptNow, wonWords } from "./wheels.ts";
+import type { DealDress, DealMark } from "../../../../packages/shell/src/game.ts";
+import { keptNow, wonWords } from "../wheels.ts";
 
 const INK = "#14181f";
 const CREAM = "#efe6cf";
