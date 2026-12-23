@@ -24,10 +24,10 @@ export function Glyph({ type }: { type: Type }) {
   return <svg viewBox="0 0 24 24" aria-hidden className="pk-glyph">{SHAPES[type]}</svg>;
 }
 
-/** An Energy as a bead. `empty`: a place in a cost that nothing fills yet. */
+/** An Energy as a bead. `empty`: a place in a cost that nothing fills yet. What stands around it says what it is there for. */
 export function Bead({ type, empty, className = '', style }: { type: Type; empty?: boolean; className?: string; style?: CSSProperties }) {
   return (
-    <i className={`pk-bead ${className}`} data-type={type} data-empty={empty ? '' : undefined} title={type}
+    <i className={`pk-bead ${className}`} data-type={type} data-empty={empty ? '' : undefined}
       style={{ '--bead': COLOURS[type], ...style } as CSSProperties}>
       <Glyph type={type} />
     </i>
@@ -68,6 +68,11 @@ export function Coin({ heads }: { heads: boolean }) {
   );
   return <span className="pk-coin" data-heads={heads ? '' : undefined}>{side(true)}{side(false)}</span>;
 }
+
+/** Damage counters, as the number they take: an orange disc, as they are laid down. */
+export const Counters = ({ n }: { n: number }) => <span className="pk-counter">{n}</span>;
+/** Beside a number: Weakness has doubled it. */
+export const WeakSign = () => <svg viewBox="0 0 24 24" aria-hidden className="pk-weak"><path d="M12.0 0.4L14.2 5.3L18.8 2.6L17.7 7.9L23.0 8.4L19.0 12.0L23.0 15.6L17.7 16.1L18.8 21.4L14.2 18.7L12.0 23.6L9.8 18.7L5.2 21.4L6.3 16.1L1.0 15.6L5.0 12.0L1.0 8.4L6.3 7.9L5.2 2.6L9.8 5.3Z" /></svg>;
 
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 export const PersonSign = () => <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="7.5" r="4.2" fill="currentColor" /><path d="M4 21c0-5 3.5-7.6 8-7.6s8 2.6 8 7.6Z" fill="currentColor" /></svg>;

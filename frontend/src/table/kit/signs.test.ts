@@ -9,18 +9,36 @@ afterEach(() => { document.body.innerHTML = ''; });
 
 describe('what is told of a sign', () => {
   it.each([
-    ['a number with what its plate says of it', '<span data-say="It pays for cards."><b id="on" aria-label="Your money 3">3</b></span>', { name: 'Your money 3', text: 'It pays for cards.' }],
-    ['its name and what it means', '<span id="on" title="Last one out loses." aria-label="Candles: 2">2</span>', { name: 'Candles: 2', text: 'Last one out loses.' }],
-    ['nothing twice', '<span id="on" title="Flying: only what flies can block it." aria-label="Flying">f</span>', { name: '', text: 'Flying: only what flies can block it.' }],
-    ['its name, where that is not how the words begin', '<span id="on" title="Borrowed on somebody: 1 more." aria-label="Borrow"></span>', { name: 'Borrow', text: 'Borrowed on somebody: 1 more.' }],
-    ['nothing of what stands beside it in the same box', '<span title="4 cards in their hand"><b id="on" aria-label="Their money 5"></b><i aria-label="Their deck: 9"></i></span>', { name: 'Their money 5', text: '' }],
-    ['a name alone', '<span id="on" aria-label="Their side"></span>', { name: 'Their side', text: '' }],
+    ['of a number what its plate says, the number first', '<span data-say="Their money. It pays for cards."><b id="on" aria-label="Their money 1">1</b></span>', '1 money. It pays for cards.'],
+    ['a number in the middle of its name', '<span id="on" data-say="Red light. A monster needs it." aria-label="Heat in cell 2 4">4</span>', '4 heat in cell 2. Red light. A monster needs it.'],
+    ['a pile as it is called', '<span id="on" title="Whoever draws from an empty one loses." aria-label="Their library: 50">50</span>', 'Their library: 50. Whoever draws from an empty one loses.'],
+    ['what it would be too', '<span id="on" title="It pays for cards." aria-label="Your money 0, would be 2">0 2</span>', '0 money, would be 2. It pays for cards.'],
+    ['a plate with the one number on it', '<span id="on" data-say="Whoever gets in sees one."><i></i><b aria-label="Cards in the office 1">1</b></span>', '1 card in the office. Whoever gets in sees one.'],
+    ['no number that is not drawn on it', '<span id="on" data-say="The first of three matches." aria-label="Match 1"><svg></svg></span>', 'The first of three matches.'],
+    ['a number that its sentence has only there', '<span id="on" title="1 compute left. Next turn: 4" aria-label="1 compute left, 4 next turn">1</span>', '1 compute left. Next turn: 4'],
+    ['the same number once, however it is put', '<span title="3 cards in their hand, 23 in their deck"><b id="on" aria-label="Cards in their hand 3">3</b></span>', '3 cards in their hand, 23 in their deck'],
+    ['no name before its sentence', '<span id="on" title="Borrowed on somebody: 1 more." aria-label="Borrow"></span>', 'Borrowed on somebody: 1 more.'],
+    ['its number, where what is said of it has none', '<span title="wood"><b id="on" aria-label="wood 3">3</b></span>', 'wood 3'],
+    ['nothing of what stands beside it in the same box', '<span title="4 cards in their hand"><b id="on" aria-label="Their money 5">5</b><i aria-label="Their deck: 9"></i></span>', 'Their money 5'],
+    ['one card as one', '<span id="on" title="1 cards in their hand"></span>', '1 card in their hand'],
+    ['a name alone', '<span id="on" aria-label="Their side"></span>', 'Their side'],
   ])('%s', (_, html, told) => {
-    expect(tellOf(draw(html)('#on'))).toEqual(told);
+    expect(tellOf(draw(html)('#on'))).toEqual({ name: '', text: told });
   });
 
-  it('a card says of the signs it wears what its words do not say yet, names in one line', () => {
-    const card = draw('<div id="card" data-thing="a"><i title="Asleep: it does nothing."></i><i title="Fire"></i><i title="Fire"></i><i title="Charm"></i><i title="Flying"></i><button data-own-touch title="Press me now please"></button></div>')('#card');
-    expect(wornBy(card, ['Dragon', 'Flying. Breathes.'])).toEqual(['Asleep: it does nothing.', 'Fire, Charm']);
+  it('a card says of the signs it wears what its words do not say yet: a sentence each, short ones in one line, and the words that the game explains', () => {
+    const signs = ['Tired: it does nothing.', 'Asleep', 'Fire', 'Worth 2', 'Worth 2', 'Bravery Charm', 'Flying'].map((t) => `<i title="${t}"></i>`).join('');
+    const card = draw(`<div id="card" data-thing="a">${signs}<button data-own-touch title="Press me now please"></button></div>`)('#card');
+    expect(wornBy(card, ['Dragon', 'Flying. Breathes.'], { Asleep: 'It wakes when it is struck.', Flying: 'Over the wall.' })).toEqual({ lines: ['Tired: it does nothing.', 'Worth 2, Bravery Charm'], terms: ['Asleep'] });
+  });
+
+  // "It costs 2 stone / stone", "It let this pass. It does not answer this." (critics, 2026-12-23)
+  it.each([
+    ['the name of a picture in its price', 'It costs 2 stone', ['stone', 'stone']],
+    ['a word its explanation does not have', 'It costs 2 stone', ['wood']],
+    ['the same in other words of the same sentence', 'It let pass: a summon of 2400. It does not answer a summon.', ['It let this pass', 'It does not answer this']],
+  ])('and never %s', (_, told, titles) => {
+    const card = draw(`<div id="card">${titles.map((t) => `<i title="${t}"></i>`).join('')}</div>`)('#card');
+    expect(wornBy(card, [told], {})).toEqual({ lines: [], terms: [] });
   });
 });

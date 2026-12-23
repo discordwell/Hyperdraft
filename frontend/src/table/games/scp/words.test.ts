@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { played } from '../../beats';
 import type { Beat, Move, Step } from '../../types';
-import { beat, isThrough, sayWay, span, spanOf, type Shown } from './words';
-import { breaksIn, type Lie, type Scp } from './types';
+import { SAYS, aboutCard, beat, isThrough, sayWay, span, spanOf, type Shown } from './words';
+import { breaksIn, type Card, type Lie, type Scp } from './types';
 
 const side = (side: string, hand: string[]) => ({ side, hand, hand_size: hand.length, library: 20, money: 5 });
 const board = (hand: string[]) => ({ cards: { k1: { name: 'A lie' } }, you: side('thieves', hand), foe: side('guards', []), cells: [{ heat: 2 }], office: {}, run: null }) as unknown as Scp;
@@ -63,4 +63,26 @@ it.each([
   ['close', 'Close The Night Desk: 0', null, 'It stays closed from now on. You pay nothing.'],
 ])('says what %s means: %s', (kind, label, why_not, said) => {
   expect(sayWay({ kind, label, why_not } as Move, false)).toBe(said);
+});
+
+it('says of a shot that it is the end when it burns more than the hand has', () => {
+  const walk = { kind: 'take', label: 'Walk on: 2 of your cards burn', why_not: null } as Move;
+  expect(sayWay(walk, false, 1)).toBe('Walk on: 2 of your cards burn. You have 1, so you lose the match.');
+  expect(sayWay(walk, false, 2)).toBe('Walk on: 2 of your cards burn. The door stays closed behind you.');
+});
+
+// Heat said the same three sentences on every cell, of a lie too that it might be locked up (2026-12-23).
+it('says of heat what it does to the very card it is on', () => {
+  const monster = { name: 'The Concrete Saint', kind: 'monster', need: 3 } as Card, lie = { name: 'The Answer Box', kind: 'trap' } as Card, hidden = { hidden: true, laid: true } as unknown as Card;
+  expect(SAYS.heat(1, monster)).toBe('1 of the 3 heat this monster needs to be locked up.');
+  expect(SAYS.heat(3, monster)).toBe('3 heat: enough to lock this monster up.');
+  expect(SAYS.heat(1, lie)).toBe('1 heat: this lie burns 1 card more.');
+  expect(SAYS.heat(2, hidden)).toBe('2 heat: a lie burns 2 cards more, and a monster that needs 2 or less can be locked up.');
+});
+
+// A door in the hand had its price in the corner like a card that is paid for when it is played, and not what the leader takes off (2026-12-23).
+it('says what closing a door takes, and who has made it less', () => {
+  const door = { name: 'The Black Vault', kind: 'door', door: 'wall', strength: 8, cost: 2, text: '' } as Card;
+  expect(aboutCard(door).text).toBe('Strength 8. Closing it costs 2.');
+  expect(aboutCard({ ...door, cost: 0, printed: 2, cost_by: ['Warden Vela Cross'] }).text).toBe('Strength 8. Closing it costs 0 instead of 2, because of Warden Vela Cross.');
 });
