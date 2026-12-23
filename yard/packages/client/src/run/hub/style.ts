@@ -48,6 +48,20 @@ export const HUB_CSS = `
 [data-form="phone"] [data-region="calendar-big"] .cal-thumb { height: 44px; min-width: 44px; }
 [data-form="phone"] [data-region="calendar-big"] .cal-day > .cal-thumb { min-height: 44px; }
 .office-night { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 80% at 22% 62%, color-mix(in srgb, var(--ink) 0%, transparent) 0%, color-mix(in srgb, var(--ink) 18%, transparent) 55%, color-mix(in srgb, var(--ink) 52%, transparent) 100%); }
+/* A night ends (Dawn.tsx): the lamp goes out, grey comes up at the window, and the light over the room after it. */
+.dawn, .dawn > span { position: absolute; inset: 0; pointer-events: none; }
+.dawn > span { animation: calc(var(--dawn) * var(--pace)) linear both; }
+.dawn > .dawn-room, .dawn > .dawn-pool, .dawn > .dawn-glass { background: var(--night); mix-blend-mode: multiply; }
+.dawn > .dawn-room { mask-image: radial-gradient(ellipse 36% 46% at 20% 70%, transparent 0%, transparent 25%, black 100%); animation-name: dawn-room; }
+.dawn > .dawn-pool { mask-image: radial-gradient(ellipse 36% 46% at 20% 70%, black 0%, black 25%, transparent 100%); animation-name: dawn-pool; }
+.dawn > .dawn-lamp { background: radial-gradient(ellipse 34% 40% at 20% 68%, var(--lamplight) 0%, color-mix(in srgb, var(--lamplight) 45%, transparent) 45%, transparent 100%); mix-blend-mode: soft-light; animation-name: dawn-lamp; }
+.dawn > .dawn-glass { inset: auto; animation-name: dawn-glass; }
+.dawn > .dawn-grey { inset: auto; background: var(--first-light); animation-name: dawn-grey; }
+@keyframes dawn-room { 0%, 36% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes dawn-pool { 0%, 24% { opacity: 0; } 34% { opacity: 0.9; } 40% { opacity: 0.9; } 100% { opacity: 0; } }
+@keyframes dawn-lamp { 0%, 24% { opacity: 1; } 34%, 100% { opacity: 0; } }
+@keyframes dawn-glass { 0%, 26% { opacity: 1; } 62%, 100% { opacity: 0; } }
+@keyframes dawn-grey { 0%, 26% { opacity: 0; } 55% { opacity: 0.6; } 100% { opacity: 0; } }
 .mini-pin { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--mark); border: 2px solid var(--paper); transform: translate(-50%, -50%); pointer-events: none; }
 .mini-pin[data-elite="true"] { box-shadow: 0 0 0 2px var(--mark); }
 /* A lead that came today: its pin falls onto the wall map from the hand that pins it, one after another, and rings once. */
@@ -188,6 +202,8 @@ export const HUB_CSS = `
 /* One page laid over another (Laid.tsx). */
 .laid { position: absolute; inset: 0; overflow: hidden; z-index: var(--z-flight); }
 .laid[data-laid="comes"] { animation: sheet-comes calc(240ms * var(--pace)) var(--ease-out) backwards; }
+.laid[data-laid="fades"] { pointer-events: none; animation: sheet-fades calc(200ms * var(--pace)) linear forwards; }
+@keyframes sheet-fades { to { opacity: 0; } }
 .laid[data-laid="leaves"] { pointer-events: none; animation: sheet-leaves calc(160ms * var(--pace)) var(--ease-in) forwards; }
 @keyframes sheet-leaves { to { translate: 100% 0; } }
 .dayoff-look { position: absolute; inset: 0; background: var(--ink); }
@@ -296,7 +312,9 @@ export const HUB_CSS = `
 /* Each page slides over the one before it as the opening's do, and its painting comes a little closer for as long as it stands. */
 .cutscene[data-over] { pointer-events: none; }
 .cutscene .act-card { animation: none; }
-.cutscene .act-word { animation-delay: calc(200ms * var(--pace)); }
+/* The next act is a larger thing than the next page: it is seen to come, and its number after it. */
+.cutscene[data-region="act-beat"] .laid[data-laid="comes"] { animation-duration: calc(480ms * var(--pace)); animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1); }
+.cutscene .act-word { animation-delay: calc(420ms * var(--pace)); }
 .closer { position: absolute; inset: 0; animation: closer calc(6s * min(1, var(--pace) * 9)) linear forwards; }
 @keyframes closer { to { scale: 1.02; } }
 .cutscene .heal-over { position: absolute; left: 0; right: 0; bottom: 8%; display: flex; justify-content: center; }
@@ -412,11 +430,9 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 @keyframes to-the-cot { from { transform: none; filter: none; } }
 .falls-dark { position: absolute; inset: 0; animation: falls-dark calc(var(--falls) * var(--pace)) linear; }
 @keyframes falls-dark { from { opacity: 0; } }
-/* A day off's night, and its light turning to morning. */
-.night { animation: night calc(var(--turns) * var(--pace)) ease-in-out calc(var(--comes) * var(--pace)) both; }
-.night::after { content: ""; position: absolute; inset: 0; mix-blend-mode: soft-light; background: linear-gradient(200deg, var(--spot), color-mix(in srgb, var(--spot) 35%, transparent)); animation: morning calc(var(--turns) * var(--pace)) ease-in calc(var(--comes) * var(--pace)) both; }
-@keyframes night { from { filter: brightness(0.62) saturate(0.8); } to { filter: brightness(1.12); } }
-@keyframes morning { from { opacity: 0; } to { opacity: 0.8; } }
+/* A day off's night: its light sinks at its end, and the office comes out of that dark (Dawn.tsx). */
+.night { animation: night calc(var(--turns) * var(--pace)) ease-in calc(var(--comes) * var(--pace)) both; }
+@keyframes night { from, 55% { filter: none; } to { filter: brightness(0.6) saturate(0.85); } }
 .night-heal { position: absolute; left: 0; right: 0; bottom: 6%; display: flex; justify-content: center; }
 .heal-large { flex: 0 1 640px !important; padding: 12px 22px; background: var(--ink); color: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow-hard); font-size: 34px; }
 .rest-scene .line { position: absolute; left: 50%; bottom: 10%; transform: translateX(-50%); background: var(--paper); color: var(--on-paper); font-family: var(--font-body); font-style: italic; font-size: var(--fs-lg); padding: 10px 18px; border: var(--stroke) solid var(--ink); max-width: 70%; display: flex; gap: 18px; align-items: center; }
