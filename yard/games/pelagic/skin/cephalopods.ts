@@ -83,7 +83,7 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
     const ball = brow.joint(0, 0, R * .5)
     // The gold lies in the ball as deep as the amber round it, so that one ends where the other begins.
     const on = (x: number, y = 0) => j.flat ? R * .5 : R * (.3 + .6 * Math.sqrt(Math.max(0, 1 - (x * x + y * y) / .66)))
-    ball.oval(p.pupil, 0, 0, -.1 * R, R * 1.05, R * 1.03, R * .78)
+    ball.oval(p.pupil, 0, 0, 0, R * 1.1, R * 1.08, R * .5)
     ball.oval(hers.amber, 0, 0, 0, R * .96, R * .94, R * .84, 0, 1)
     ball.oval(hers.gold, 0, -.03 * R, R * .3, R * .81, R * .79, R * .6, 0, 1)
     // A bar with round ends, that stays level however she turns.
@@ -98,8 +98,9 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
       const blink = t > 6.4 && t % 7.1 > 6.86 ? Math.sin((t % 7.1 - 6.86) / .24 * Math.PI) : 0
       const down = Math.min(1, Math.max(shut, blink, h, .4 * c * (1 - a)))
       ball.visible = down < .95
-      lid.visible = !j.flat || !ball.visible
-      lid.rotation.x = -1.6 * (1 - down) - .12 * a
+      // Up, it lies in her brow with its lash: a dark line over an open eye is a frown.
+      lid.visible = j.flat ? !ball.visible : down > .02
+      lid.rotation.x = -2.5 * (1 - down) ** 1.9
       ball.rotation.set(-.3 * look[1], .3 * look[0] + .1 * a - (near ? 0 : .34), .7 * (.19 * a - .28 * c - .49 * h + .95 * s) - .04 * b)
       lid.rotation.z = (near ? -.3 : .3) * h
     })
