@@ -472,7 +472,7 @@ export class AudioEngine {
    * already run past the cue when the frame delivered it; `factor` its speed; the drunk level is read from the presented
    * View. `ahead`: what the cue lets be heard before the cues to come, a blow's swing (swings.ts).
    */
-  onCue(d: Delivered, c: Omit<SoundCtx, "nth" | "within" | "actor">, lateMs: number, factor: number, swings: readonly Ask[] = []): void {
+  onCue(d: Delivered, c: Omit<SoundCtx, "nth" | "within" | "actor" | "blow">, lateMs: number, factor: number, swings: readonly Ask[] = []): void {
     if (d.view.encounter !== null) this.setDrunk(d.view.encounter.drunk);
     if (d.snap && d.replay !== this.lastSnapReplay) {
       this.lastSnapReplay = d.replay;
@@ -488,11 +488,11 @@ export class AudioEngine {
       return;
     }
     if (d.cue.t !== "event") return;
-    const { event, within, actor } = d.cue;
+    const { event, within, actor, blow } = d.cue;
     if (d.at !== this.moment.at) this.moment = { at: d.at, seen: new Map() };
     const kind = event.e === "cardMoved" ? `${event.from}>${event.to}` : event.e, nth = this.moment.seen.get(kind) ?? 0;
     this.moment.seen.set(kind, nth + 1);
-    told(event.e, soundsFor(event, { ...c, within, actor, nth }).map(({ delay, ...a }) => ({ ...a, inMs: (delay ?? 0) * factor })));
+    told(event.e, soundsFor(event, { ...c, within, actor, nth, ...(blow === undefined ? {} : { blow }) }).map(({ delay, ...a }) => ({ ...a, inMs: (delay ?? 0) * factor })));
   }
 
   /** A sound of the page or of a picture, not of an event: `what` names it in the log. */
