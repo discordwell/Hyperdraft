@@ -89,7 +89,7 @@ const told = new WeakSet<Brought>();
 /** A press while a thing is on its way has it there so much sooner. */
 const HURRY = 3.2;
 /** The most the page's clock moves in one go here, so that a page slow to draw does not swallow the start. */
-const STEP = 50;
+const STEP = 100;
 
 const SHEET = `
 [data-homing] { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: calc(var(--z-flight) + 1); }

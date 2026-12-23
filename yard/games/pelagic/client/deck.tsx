@@ -546,7 +546,7 @@ const ON_ITS_WAY = 820;
 
 /**
  * The word under the bar, at `top`. On a desk's stops it hangs from the bar in one line, by the deck's mark, and leaves the
- * place under it in sight; on the slope it stands at the page's right, over the map's key; on a phone at its foot, at the right.
+ * place under it in sight; on the slope it stands at the page's right, over the map's key; on a phone at its foot, at the right, and at a stop over LEAVE.
  */
 export function WentNote(props: { readonly m: Model; readonly box: DesignBox; readonly top: number }) {
   const went = props.m.local.went;
@@ -558,7 +558,7 @@ export function WentNote(props: { readonly m: Model; readonly box: DesignBox; re
   const [out, back, grew] = [mine(went.out), mine(went.back), mine(went.grew)];
   if (out.length + back.length + grew.length === 0) return null;
   const hangs = !phone && o.screen.view !== "board";
-  const place: CSSProperties = phone ? { right: PHONE.edge, bottom: PHONE.gap } : hangs ? { right: props.box.size.w < 1400 ? NOTE.edge : NOTE.mark, top: props.top - 1, transformOrigin: "100% 0" } : { right: NOTE.edge, top: props.top + NOTE.edge, width: NOTE.w };
+  const place: CSSProperties = phone ? { right: PHONE.edge, bottom: o.screen.view === "board" ? PHONE.gap : 2 * PHONE.gap + PHONE.tap } : hangs ? { right: props.box.size.w < 1400 ? NOTE.edge : NOTE.mark, top: props.top - 1, transformOrigin: "100% 0" } : { right: NOTE.edge, top: props.top + NOTE.edge, width: NOTE.w };
   const { speed, motion } = props.m.shell.settings;
   const after = (props.m.local.brought?.cards.length ?? 0) > 0 && levelOf(motion) !== "off" ? ON_ITS_WAY * speedFactor[speed] : 250;
   const row = phone || hangs;
