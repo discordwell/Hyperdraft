@@ -1,0 +1,62 @@
+[
+ {
+  "out": "../book/foe/wallfish/dead.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/wallfish/rest.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The contour is firm: about one part in 132 of the figure's height. What it is: The reference picture is this same animal: the same species, colours, markings, hair and proportions, drawn by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. Dead: the great banded shell has rolled over on its side and lies on the ground with its open mouth turned up and to the left; out of the mouth the long grey foot hangs slack over the lip and lies stretched along the ground to the left, its pale sole half turned up, the neck flat, both long horns limp on the ground in front of it. The picture is much wider than it is high: nothing of it stands up. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/stag/dead.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/stag.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The contour is firm: about one part in 132 of the figure's height. What it is: The reference picture is this same animal: the same species, colours, markings, hair and proportions, drawn by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. Dead: the front has sunk until the tips of the great jaws rest on the ground and hold him up there; the legs have slid out sideways, the feelers hang, the hind part has come down. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/hornet/dead.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/hornet/rest.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The contour is firm: about one part in 132 of the figure's height. What it is: The reference picture is this same animal: the same species, colours, markings, hair and proportions, drawn by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. Down on the ground on its side, dying, body curled, one wing crumpled under it and the others still spread, legs drawn in. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/robber/dead.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/robber.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The contour is firm: about one part in 132 of the figure's height. What it is: The reference picture is this same animal, a great coconut crab: the same species, colours, markings and proportions, drawn by the same hand at the same scale. Only the pose is new. The whole of it is in the picture. Dead: it lies on its back on the ground, the pale jointed belly up, its thick walking legs folded in over the belly as a dead crab's are, two of them stiff in the air, the great claw fallen open on the ground to the left, the small claw to the right, the long feelers lying along the ground. Wide and low. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/number-nine/dead.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/number-nine.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One group alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, nothing that is not named here. The contour is firm: about one part in 132 of the figure's height. What it is: The reference picture is this same animal in this same doorway: the same species, colours, hair and proportions, the same door, frame and curtain, drawn by the same hand at the same scale. Only what has happened is new. The whole of it is in the picture. Dead: the doorway stands as it did, the black of the room in it; the door with its iron 9 has come off its upper hinge and hangs aslant from the lower one; the great dark spider lies out over the sill on the ground to the left, on its back, all its legs drawn in and curled over it as a dead spider's are, its two pale fangs upward. The torn white curtain lies half under it. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/victualler/dead.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/victualler.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One group alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, nothing that is not named here. The contour is firm: about one part in 132 of the figure's height. What it is: The reference picture is this same man with this same pot: keep the face, age, moustache, hair, clothes, build and colours exactly, drawn by the same hand at the same scale. Only what has happened is new. Facing LEFT, the whole of him and of the pot in the picture. Beaten: the great copper pot has tipped over and lies on its side on the ground, its mouth to the left, one of its three feet broken off, the lid lying flat before it; he sits on the ground in front of the pot's mouth in his apron and plates of horn, legs out before him, wet to the chest, his tall white cap gone and his grey hair on end, the long fork lying across his knees, looking at nothing, very tired. His plates have cracked. No steam. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ }
+]

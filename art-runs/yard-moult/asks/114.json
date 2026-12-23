@@ -5,7 +5,7 @@
   "transparent": true,
   "refs": [
    "../book/manner-bestiary.png",
-   "../in/person/pask.png",
+   "../book/person/pask.png",
    "../book/foe/stag.png",
    "../book/hero/idle.png"
   ],
@@ -17,7 +17,7 @@
   "transparent": true,
   "refs": [
    "../book/manner-bestiary.png",
-   "../in/person/pask.png",
+   "../book/person/pask.png",
    "../book/foe/wallfish/rest.png",
    "../book/hero/idle.png"
   ],
@@ -29,7 +29,7 @@
   "transparent": true,
   "refs": [
    "../book/manner-bestiary.png",
-   "../in/person/pask.png",
+   "../book/person/pask.png",
    "../book/foe/hornet/rest.png",
    "../book/hero/idle.png"
   ],
@@ -77,7 +77,7 @@
   "transparent": true,
   "refs": [
    "../book/manner-bestiary.png",
-   "../in/person/cheale.png",
+   "../book/person/cheale.png",
    "../book/hero/idle.png"
   ],
   "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a story picture of a game, alone on the page in a frame 1624 px wide and 590 high, with one line of words under it or none; cut out, on full transparency; gold, deep blue or near black is laid behind it. A very wide strip, 3 to 1, composed for that width from the start: a story told in one look from left to right, as on a painted chest. Everything stands on one narrow level strip of floor and is seen straight from the side. Every person, beast and thing is WHOLE, from the top of the head to the feet, about three quarters as high as the picture, with bare space between one and the next; no head is cut off, nobody stands half behind somebody else, nothing that matters lies in the outer sixteenth on any side. A house or a room is shown cut open like a box: a thin floor, a thin roof, a thin wall, nothing in perspective. As few things as the story needs and no others. What it shows: The town of Hasp: a row of five narrow stone houses side by side, each as high as the picture, each with one heavy door, and on every door three locks, a bar and a small shut hatch. No windows are open and nobody is in the street but two people at the right of the houses: Mrs Cheale of the SECOND reference picture, a spare neat grey-haired woman in a starched apron over a thin pale banded shell, a great ring of keys at her belt, who holds out one key on her flat hand; and facing her Dame Gunnora Tull, a big heavy woman of forty-three with a broken nose, bags under her eyes and short rough brown hair with grey in it, her face as on the picture of her standing in her shell, in the shell she has grown, in the forms of fluted plate armour, ultramarine with ochre edges, one huge blunt-toothed crusher claw for a right arm and one small slender claw for a left, a travelling bag at her feet, her hands at her sides. She does not take the key. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
