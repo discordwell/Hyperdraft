@@ -7,7 +7,7 @@ import type { Cue, Palette, Voice } from '../../audio';
 import { drone, thud as weight } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import type { Beat, Step } from '../../types';
-import { COMING_MS, MOBS, blasts, comingOf, known, type Coming, type McBoard, type McCard } from './board';
+import { COMING_MS, MOBS, TOSS_MS, blasts, comingOf, known, type Coming, type McBoard, type McCard } from './board';
 import { OPENS, ROARS, STANDS } from './scene/giants';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -119,7 +119,7 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
       return [...blast, { voice: isStone(gone) ? 'crumble' : isBuilt(gone) ? 'splinter' : 'fall', pan: gone?.side === 'you' ? -0.35 : 0.35 }];
     }
     case 'dark': return blast.length ? blast : [{ voice: 'snuff' }];
-    case 'light': return [{ voice: 'kindle' }];
+    case 'light': return [{ voice: 'kindle', after: TOSS_MS / 1000 }]; // where it was thrown
     case 'burn': return [{ voice: 'burn', pan }];
     case 'frozen': return [{ voice: 'frost', pan }];
     case 'oil': return [{ voice: 'drip', pan }, ...(beat.last ? [{ voice: 'last' }] : [])];
@@ -143,7 +143,7 @@ function arrives(before: McBoard, after: McBoard): Cue[] {
   const pan = card.side === 'you' ? -0.35 : 0.35;
   const when = { pan, touch: id, after: 0.21 }, way = comingOf(card);
   if (way) return giantHeard(card, id!, way, pan);
-  if (card.name === 'Torch') return [{ voice: 'kindle', ...when }];
+  if (card.name === 'Torch') return [{ voice: 'kindle', ...when, after: 0.5 }]; // it is thrown there
   if (isStone(card)) return [{ voice: 'set', ...when }];
   if (isBuilt(card)) return [{ voice: 'build', ...when }];
   return [{ voice: card.kind === 'monster' ? 'rise' : 'land', gain: Math.min(4, ((card.attack ?? 0) + (card.health ?? 0) - 6) / 2), ...when }];
