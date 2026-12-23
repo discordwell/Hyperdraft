@@ -504,7 +504,7 @@ describe("the line's sum on the page", () => {
   it.each([[1728, 934], [1024, 768], [844, 390]] as const)("stands there only while something lies on the line, at %i by %i", (w, h) => {
     const sum = (s: GameState): string => tagsWith(page(s, [w, h]), "data-value-of").find((x) => x.value === VALUE.line)!.tag;
     expect(sum(troopers())).toContain("visibility:hidden");
-    expect(sum(troopersWithALine())).not.toContain("visibility:hidden");
+    expect(sum(troopersFourSpins())).not.toContain("visibility:hidden");
   });
 
   // Seen 2026-12-22: "14 ×1.58" stood over landings of 16, since the multiplier raises the tricks' points alone.

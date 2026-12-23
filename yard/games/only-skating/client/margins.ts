@@ -9,6 +9,9 @@ const MARGIN = { desk: 26, narrow: 16, phone: PHONE.edge } as const;
 export const NARROW = 1300;
 export const marginOf = (wide: number, phone: boolean): number => (phone ? MARGIN.phone : wide < NARROW ? MARGIN.narrow : MARGIN.desk);
 
+/** The same on a desk for the sheet, where a page's width is known to the browser alone: `100%` is the page. */
+export const DESK_EDGE = `clamp(${MARGIN.narrow}px, calc((100% - ${NARROW}px) * 99 + ${MARGIN.desk}px), ${MARGIN.desk}px)`;
+
 /** What hangs from a desk's top begins here. */
 export const TOP_LINE = 10;
 
