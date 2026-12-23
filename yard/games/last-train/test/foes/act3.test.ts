@@ -223,7 +223,7 @@ describe("what each fight of Act 3 asks", () => {
   // A train burnt early is missed later.
   it("the Devil is not beaten by burning the train at the start: Wide open on each of turns 3 to 5 costs more than it brings", () => {
     const even = pulls((t) => t % 2 === 0);
-    const wide: Line = { ...WHOLE, lever: (t, n) => (t >= 3 && t <= 5 ? "wide" : even(t, n)) };
+    const wide: Line = { ...WHOLE, lever: (t) => (t >= 3 && t <= 5 ? "wide" : even(t)) };
     expect(costs("a3_devil", GUNS, { ...WHOLE, lever: even }, 1)).toBeLessThan(costs("a3_devil", GUNS, wide, 1));
   });
 });
