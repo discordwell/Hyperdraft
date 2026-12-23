@@ -89,3 +89,24 @@ it("only the blow that broke a shell is lost on Loy, not the next card's", () =>
   expect(enc(out).enemies[0]!.enemy).toBe("loy_open");
   expect(enc(act(out, "play")).enemies[0]!.hp).toBeLessThan(hp);
 });
+
+it("between the shells one turn is free, and she meets every one of them", () => {
+  // He struck on one turn in three, and a good deck ran him past all but the King's (2026-12-23).
+  let state = facing(1);
+  Object.assign(state.run, { hp: 900, maxHp: 900 });
+  const met: string[] = [], free: string[] = [];
+  for (let turn = 0; turn < 12 && state.screen.screen === "encounter" && enc(state).enemies[0]!.enemy !== "loy"; turn++) {
+    const [foe] = enc(state).enemies;
+    // All she could want to do to him, in his shell and out of it.
+    if (foe!.enemy !== "loy_open") { met.push(foe!.enemy); foe!.hp = 1; foe!.block = 0; }
+    enc(state).player.statuses.grit = 200;
+    enc(state).player.energy = 9;
+    while (enc(state).enemies[0]!.enemy !== "loy" && legalActions(game, state).some(({ action }) => action.t === "play")) state = act(state, "play");
+    const { screen } = observe(game, state);
+    if (screen.view === "encounter" && screen.enemies[0]!.enemy === "loy_open" && !screen.enemies[0]!.intent!.parts.some((p) => p.part === "hit")) free.push(met.at(-1)!);
+    if (enc(state).enemies[0]!.enemy !== "loy") state = act(state, "endTurn");
+  }
+  expect(met).toHaveLength(4);
+  expect([met[0], met[3]]).toEqual(["loy_king", "loy_her"]);
+  expect(free).toEqual(["loy_king"]);
+});

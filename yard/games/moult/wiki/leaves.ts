@@ -264,7 +264,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   // ---- the last fight ----
   loy_king: [
     "The hermit crab grows no plate behind, and lives in the shells of others. Perkin Loy was born with none anywhere and does the same. This one was the King’s. He works it with ropes, from a slit in the breast.",
-    "It takes him a day to lift the arm, and once it is up it will come down. Have everything on when it does. Break the shell and he falls out of it, and runs for the next.",
+    "It takes him a day to lift the arm, and once it is up it will come down. Have everything on when it does. When you break the shell he falls out of it and it comes down on you, so keep some plate on for that, and the day after he runs for the next.",
   ],
   loy_number_nine: [
     "A trapdoor spider’s shell, with the door still on it. Loy sits behind that as she did. Nothing reaches him there, and he comes out the harder for all you have done in the meantime.",
@@ -299,8 +299,8 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "Now he has to be broken out of that as well, and the one he was running for is still waiting for him. Put an old shell to some use, or do not moult where he can reach it.",
   ],
   loy_open: [
-    "A hermit crab between two shells is never out for longer than it can help. Loy has nothing on. He will not strike, and he does not care who moults.",
-    "Whatever you do to him here is done already to the shell he is running for, and with enough of it he has to run past that one. Hit him as hard as you can. Leave no shell of your own lying, because he takes that first.",
+    "A hermit crab between two shells is never out for longer than it can help. Loy has nothing on. The shell he fell out of comes down on you that day, but he does not strike, and he does not care who moults.",
+    "Whatever you do to him here is done already to the shell he is running for, down to a quarter of it. Hit him as hard as you can. Leave no shell of your own lying, because he takes that first and has the boathook out the same day.",
   ],
   loy: [
     "A small man of forty-odd in a shirt, with a gauntlet on his left hand. He was born without plate, as some people are, and carried a knight’s armour for a living until he put it on.",

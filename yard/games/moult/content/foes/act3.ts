@@ -160,9 +160,9 @@ export const beasts3: EnemyDef[] = [
   // ---- Perkin Loy: the King's shell, whatever she broke before, her own, and the man (mechanics/beasts/loy.ts) ----
   beast("loy_king", "Loy in the King's shell", {
     acts, hp: 230, role: "boss",
-    moves: [move("drags", "Drags a leg", "club", strikes(15, 2)), move("lifts", "Lifts the arm", null, winds()), move("arm", "The arm", "club", strikes(62))],
+    moves: [move("drags", "Drags a leg", "club", strikes(15, 2)), move("lifts", "Lifts the arm", "fist", winds(), aside(9)), move("arm", "The arm", "club", strikes(62))],
     lunge: move("lunge", "Swings a leg", "club", strikes(13, 3)),
-    rules: [{ is: "wears" }], grows: { drags: 4, arm: 8 },
+    rules: [{ is: "wears", far: true }], grows: { drags: 4, arm: 8 },
   }),
   beast("loy_number_nine", "Loy in Number Nine", {
     acts, hp: 217, role: "boss",
@@ -185,19 +185,19 @@ export const beasts3: EnemyDef[] = [
   }),
   beast("loy_stag", "Loy in the Stag", {
     acts, hp: 172, role: "boss",
-    moves: [move("under", "Gets its horns under you", null, winds()), move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(28, 2))],
+    moves: [move("under", "Gets its horns under you", "hook", winds(), aside(7)), move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(28, 2))],
     lunge: move("lunge", "Hooks at you", "hook", strikes(14, 3)),
     rules: [{ is: "wears" }, { is: "throws" }], grows: { lands: 6 },
   }),
   beast("loy_wallfish", "Loy in the Wallfish", {
     acts, hp: 172, role: "boss",
-    moves: [move("rasps", "Rasps", "bite", strikes(16, 2)), move("draws", "Draws back the dart", null, winds()), move("dart", "Dart", "knife", strikes(58))],
+    moves: [move("rasps", "Rasps", "bite", strikes(16, 2)), move("draws", "Draws back the dart", "bite", winds(), aside(7)), move("dart", "Dart", "knife", strikes(58))],
     lunge: move("lunge", "Rears and drops", "club", strikes(14, 3)),
     rules: [{ is: "wears" }, { is: "rasps", on: "rasps" }], grows: { rasps: 4, dart: 8 },
   }),
   beast("loy_hornet", "Loy in the Hornet", {
     acts, hp: 172, role: "boss",
-    moves: [move("bites", "Bites", "bite", strikes(11, 4)), move("circles", "Circles", null, winds()), move("sting", "Sting", "knife", strikes(48))],
+    moves: [move("bites", "Bites", "bite", strikes(11, 4)), move("circles", "Circles", "bite", winds(), aside(7)), move("sting", "Sting", "knife", strikes(48))],
     put: [move("carries", "Carries you off", "reach", strikes(20), past(26))],
     lunge: move("lunge", "Darts in", "bite", strikes(14, 3)),
     rules: [{ is: "wears" }, { is: "limbs", drop: 26 }], grows: { bites: 1, sting: 8 },
@@ -210,8 +210,17 @@ export const beasts3: EnemyDef[] = [
     ],
     rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }],
   }),
-  beast("loy_cast", "Loy in your cast", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears" }], grows: { pokes: 4 } }),
-  beast("loy_open", "Perkin Loy", { acts, hp: 215, role: "boss", moves: [move("runs", "Runs", null, does("runs"))], put: [move("tumbles", "Falls out of it", null, does("tumbles")), move("takes_cast", "Boathook", "reach", strikes(26), does("takes_cast"))], rules: [{ is: "runs" }, ...thing()] }),
+  beast("loy_cast", "Loy in your cast", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears", light: true }], grows: { pokes: 4 } }),
+  // `tumbles`: the shell he fell out of comes down on her; he does not strike.
+  beast("loy_open", "Perkin Loy", {
+    acts, hp: 215, role: "boss",
+    moves: [move("runs", "Runs", null, does("runs"))],
+    put: [
+      move("tumbles_king", "The King's shell comes down", "earth", strikes(15, 3)), move("tumbles", "The shell comes down", "earth", strikes(19, 2)),
+      move("takes_cast", "Boathook", "reach", strikes(26), does("takes_cast")),
+    ],
+    rules: [{ is: "runs" }, ...thing()],
+  }),
   beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
 ];
 
