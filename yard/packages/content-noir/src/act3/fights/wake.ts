@@ -1,5 +1,5 @@
 // The Wake for Augie Sloane (docs/yard/four-dollars/fights.md, 50), one of the act's openings: five hired mourners hold
-// your five best cards, and you choose whom to ask first.
+// your five best cards. A word gets one back; a beating hands it along the row.
 
 import type { ActionDef, EnemyDef } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
@@ -34,7 +34,7 @@ const people: readonly EnemyDef[] = [
 export const wake: Fight = {
   kase: {
     id: CASE, name: "The Wake for Augie Sloane", act: 3, tier: "normal", street: false,
-    mech: says("Give a mourner his symbol or beat him, and your card comes back, free. Every turn the next one stands up.", "The next one stands up every turn", { rule: { id: "wake", who: MOURNER, weeps: weeps.map((w) => w.id), stands: stands.id } }),
+    mech: says("Give a mourner his symbol, and your card comes back, free. Beat him, and the next one takes it.", "The next one stands up every turn", { rule: { id: "wake", who: MOURNER, weeps: weeps.map((w) => w.id), stands: stands.id } }),
     place: { plate: "bg/case/the_wake_for_augie_sloane", mirror: false, ways: [] },
     opening: { who: { by: "person", person: ASHWORTH_PERSON }, says: "He asked questions. We shall all miss him." },
     people: [{ who: ASHWORTH_PERSON, at: { x: 0.075, lift: 0.06 }, figure: "person.ashworth_lectern" }],

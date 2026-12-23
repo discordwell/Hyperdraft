@@ -160,23 +160,25 @@ const hunchAndFloor: Example = {
     deck: [card("CrossRef", CROSS_REFERENCE), card("SweetTalk", SWEET_TALK), card("Snoop", SNOOP), card("CaseFile", CASE_FILE), card("Jab", JAB)],
     shuffles: [
       ["CrossRef", "SweetTalk", "Snoop", "CaseFile", "Jab"],
-      ["Snoop", "CaseFile", "Jab", "CrossRef", "SweetTalk"],
+      ["Snoop", "CaseFile", "CrossRef", "SweetTalk"],
       ["Jab", "Snoop", "CaseFile", "CrossRef", "SweetTalk"],
     ],
     picks: [],
     enemies: {},
   },
   script: [
-    { expect: [{ check: "intent", actor: "scene", is: "Smoke: 6 damage to you" }, { check: "incoming", is: 6 }] },
-    // Lens, key, book and lips: a Hunch's wild. Lens and lips find her; the key and the wild go on the door; the book is lost.
+    // The smoke has a card off the first draw: the Jab stays on the deck.
+    { expect: [{ check: "hand", is: ["CrossRef", "SweetTalk", "Snoop", "CaseFile"] }, { check: "intent", actor: "scene", is: "Smoke: 4 damage to you" }, { check: "incoming", is: 4 }] },
+    // Lens, key, book and lips: a Hunch's wild. Lens and lips find her; the key and the wild open the door, and the fire
+    // through it burns 8 at once; the book is lost.
     endTurn("CrossRef", "SweetTalk"),
-    { afterEnemyTurn: [{ check: "case", steps: ["done", [2, 3], [0, 3]] }, { check: "hp", is: 64 }] },
-    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Snoop", "CaseFile", "Jab", "CrossRef", "SweetTalk"] }, { check: "intent", actor: "scene", is: "Smoke: 6 damage to you" }] },
-    // Lens, lens and book fit no open step: the Floor's wild opens the door, and the fire through it burns 8 at once.
+    { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [0, 3]] }, { check: "hp", is: 62 }] },
+    // With the door open the smoke is out of it, and the draw is five again.
+    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Jab", "Snoop", "CaseFile", "CrossRef", "SweetTalk"] }, { check: "intent", actor: "scene", is: "Flames: 8 damage to you" }, { check: "incoming", is: 8 }] },
+    // Lens, lens and book fit no open step: the Floor's wild is the window's first.
     endTurn("Snoop", "CaseFile"),
-    { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [0, 3]] }, { check: "hp", is: 54 }] },
-    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "Flames: 10 damage to you" }, { check: "incoming", is: 10 }] },
-    // Boot, lens, key and book: another Hunch, and its wild is the window's third (tune-attrition, 2026-12-05: it asks 3).
+    { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [1, 3]] }, { check: "hp", is: 54 }] },
+    // Boot, lens, key and book: another Hunch, and the boot, the key and its wild are more than the window still asks.
     endTurn("Jab", "CrossRef"),
     { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 3 }, { check: "hp", is: 59 }, { check: "gold", is: 116 }] },
   ],

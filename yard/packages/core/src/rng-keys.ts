@@ -85,6 +85,8 @@ export const rngKeys = {
   road: (act: ActNo, from: number) => key(`road/a${act}/${from}`),
   /** A prize stop's relics and card (run/map.ts), by the act and the stop. */
   prize: (act: ActNo, stop: string, what: "relics" | "card" | "cards" | "thing") => key(`prize/a${act}/${stop}/${what}`),
+  /** What the run's deal gives before the first morning (content `DealRules`): the relics drawn, and each page of a draft. */
+  dealGives: (what: string, page: number) => key(`dealGives/${what}/${page}`),
   /** The order an act's map deals the cases of a kind of stop (run/map.ts). */
   mapCases: (act: ActNo, kind: string) => key(`mapCases/a${act}/${kind}`),
   /** Rule 111: the street case walked on a day with nothing else to do. */

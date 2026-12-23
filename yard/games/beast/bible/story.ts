@@ -143,7 +143,7 @@ const act1: Scene[] = [
     lines: [
       host("Hi, everybody! I'm the Beast, and this is day ninety-nine in a cell with no lock. I've never once wanted to leave it.", { when: "up at the camera in the corner of his cell" }),
       say("keeper", "Morning. Same rules as always. No boxes, no locks, and no counting."),
-      host("Every door in the Site just opened at once, and there's a little old man holding mine.", { when: "that night, whispering" }),
+      host("Every door in the Site just opened at once, and there's a hotel doorman holding mine.", { when: "that night, whispering" }),
       say("villain", "After you."),
     ],
   },
@@ -494,7 +494,8 @@ const act2: Scene[] = [
   // `strings`, each with what it is known for as its rule in the fight (content/act2/things.ts): SCP-914's dial, SCP-049's
   // cure, SCP-106's rot. They replace The Copier, Every Warning and The Burn Team (A4 r1). SCP-914 stands before the
   // middle room and the other two after it: LN730, "maybe like 1-2 steps before", so its own row is the bible's 4, which
-  // lets its stop stand one or two rows before the middle room's 6. The copies keep LN17's like joke.
+  // lets its stop stand one or two rows before the middle room's 6. The copy only says his words back to
+  // him (2026-12-22, the coordinator: "the jokes are the people's and never the monsters'"); LN17's like joke is his alone.
   // A4 r3 (the integrator, 2026-12-21): the room titles "The Clockworks" and "The Old Man" were the two entries' own wiki
   // titles, which the research's titles list keeps out of the game's names (research/titles/scp-entries.json); the
   // credits below still quote them.
@@ -502,7 +503,7 @@ const act2: Scene[] = [
     host("Somebody's left SCP-914 running. It's a machine the size of a room, with a dial that goes from Rough to Very Fine, and wrong copies of me are walking out of it."),
     host("It's stuck on Rough, in a cage. The last wrong me is in a cell, sulking."),
     { meets: meet(["double", "player"]),
-      lines: [say("double", "Subscribe and like!"), host("That's not how it goes."), say("double", "Oh no. It's the real one.")] }),
+      lines: [say("double", "Everybody back in. Right."), host("That's not how it goes."), say("double", "That's not how it goes.")] }),
   elite("a2-surgery", 2, 7, "The Plague Doctor",
     host("SCP-049's set up in the infirmary. He says the office staff had the Pestilence, and the ones he's cured are up and walking about."),
     host("He's in a cell, washing his hands. His patients are in the one next door, lying very still."),
@@ -660,7 +661,7 @@ const act3: Scene[] = [
   // A4 r3, the act-three author (2026-12-21, LN703, LN716, LN738): Act 3's Hard rooms are famous SCPs, each with its
   // known trait as its rule: one before the middle (LN729, LN730) and two after it, on day 7 as Acts 1 and 2 have theirs
   // (a plan's two rooms after the middle may share a row), SCP-682 last in the bible's order.
-  elite("a3-machine-room", 3, 4, "The Machine Room", host("There's a computer in the machine room older than the gatehouse, and every lock in the yard answers to it."), host("It's put a big X on its screen and won't talk to me. That means it's in the cage.")),
+  elite("a3-machine-room", 3, 4, "The Machine Room", host("There's a computer in the machine room older than the gatehouse, and it can only remember three things."), host("It's put a big X on its screen and won't talk to me. That means it's in the cage.")),
   // A4, the act-three author (2026-12-19; ask G2-act3-unknown): the radio comes on as the yard's noise starts, on row 2,
   // so the plan's Unknown rooms, which stand from row 2, have a room of Act 3 from there (was row 5).
   find("a3-radio", 3, 2, "The Radio Room", host("The gatehouse radio's on, and somebody in the town keeps asking what all the noise is."), host("I've switched the radio off."),

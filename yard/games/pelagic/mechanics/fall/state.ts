@@ -13,7 +13,7 @@ import { caseOf, idOf, keepsakeWords, wordsOf } from "./data.ts";
 import { allMine, wordsNow } from "./floor.ts";
 import { newLedger } from "./ledger.ts";
 import { Ctx } from "./lines.ts";
-import { floorNow } from "./own.ts";
+import { floorNow, ownHears } from "./own.ts";
 import { oneThing } from "./queue.ts";
 import { stonesIn } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -53,6 +53,7 @@ export function opens(es: EncSim, s: FallState): void {
   if (caseOf(es.game, es.enc.caseId).kit === true) for (const piece of fallRunOf(es.run).kit) for (let i = 0; i < (KIT_BODIES[piece as KitPiece] ?? 1); i++) s.kitWaiting.push(idOf(piece));
   oneThing(es, s, () => {
     while (comeIn(es, s));
+    ownHears(es, s, "opens");
     for (const w of keepsakeWords(es.game, es.run)) for (const line of w.on.fight ?? []) line.run!(new Ctx(es, s, { by: "keepsake", key: w.key }));
   });
   for (const f of allMine(s)) f.isNew = false;

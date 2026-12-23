@@ -284,6 +284,8 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
         else liftDown(enc, ev.enemy);
       }
       return;
+    case "keptOut":
+      return;
     case "stoodUp":
       if (enc !== null) {
         liftDown(enc, ev.enemy);

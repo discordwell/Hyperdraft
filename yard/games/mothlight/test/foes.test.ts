@@ -59,6 +59,7 @@ function page(state: GameState) {
   return s;
 }
 type Stood = { hp: number; statuses: { bleeding: number } };
+const legalOf = (state: GameState): string[] => observe(game, state).legal.map((l) => l.key);
 const foesOf = (state: GameState): Stood[] => (state.screen as unknown as { enc: { enemies: Stood[] } }).enc.enemies;
 const foes = (state: GameState): readonly EnemyView[] => page(state).enemies;
 const hps = (state: GameState): number[] => foes(state).map((e) => e.hp);
@@ -537,7 +538,9 @@ describe("a second wave", () => {
   // Three first players of three felled the foes that stood alone before those had moved (2026-12-22).
   it("comes once the first has fallen, as its plate said; in an ordinary fight your next card strikes it behind its Block, and it makes no move that turn", () => {
     const s = down(fight("2_shore", Array.from({ length: 10 }, () => "flash")));
-    expect(plateOf(s)["next"]).toMatch(/^When it falls, the Wax Acolyte \(\d+ health and \d+ Block\) comes, and makes no move that turn\.$/);
+    expect(plateOf(s)["next"]).toMatch(/^When it falls, the Wax Acolyte \(\d+ health and \d+ Block\) comes, and makes no move that turn\. Wax Acolyte: Hits half as hard if you end your turn with energy left\.$/);
+    // Regression (a test player, 2026-12-22): Fireflies thrown at an Urchin just in were paid for one by one, its rule untold.
+    expect(plateOf(fight("3_shoal", ["flash"]))["next"]).toMatch(/Black Urchin: Each hit from a card you play pricks you for \d+\.$/);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Wax Acolyte"]);
     expect(plateOf(s)["next"]).toContain(`(${foes(after)[0]!.maxHp} health and ${foes(after)[0]!.block} Block)`);
@@ -568,7 +571,7 @@ describe("a second wave", () => {
 
   // Two guests met such a blow unwarned: 42 at the Drowned Organ, and 55 at 19 health from the light come on (2026-12-22).
   it("says before it what each that strikes at once will strike with, and strikes with that", () => {
-    for (const room of ["2_deep", "2_stalls", "2_beacon", "2_organ", "3_compass", "3_beacon", "3_light"]) for (const lit of [0, 2]) {
+    for (const room of ["2_deep", "2_stalls", "2_beacon", "2_organ", "3_beacon", "3_light"]) for (const lit of [0, 2]) {
       const s = down(fight(room, ["flash", "flash", "flash", "flash", "flash", ...FILL], { lit }));
       const told = plateOf(s)["next"] ?? plateOf(s)["returns"]!;
       const after = play(s, "play:1:e1");
@@ -579,15 +582,16 @@ describe("a second wave", () => {
 
   // Rest was told of the Organist, and a guest's Sea Wall felled the one before him as the turn ended: he came with Bass, for 37 (2026-12-22).
   it("says of one that turns with each card what it comes with on the next, and what if your turn's end brings it", () => {
-    const s = down(fight("3_compass", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
-    const [, next, late] = plateOf(s)["next"]!.match(/If your next card brings it, the Star Dial opens with (.+)\. If your turn's end does: (.+)\.$/)!;
+    const eels = down(play(down(fight("2_organ", Array.from({ length: 20 }, () => "flash"), { hp: 500 })), "play:1:e1", "endTurn:"));
+    const s = [1, 2].reduce((at) => play(at, legalOf(at).find((k) => k.startsWith("play:"))!), eels);
+    const [, next, late] = plateOf(s)["next"]!.match(/If your next card fells this, the Organist opens with (.+?)\. If you play no more cards: (.+?)\./)!;
     expect(next).not.toBe(late);
-    expect(page(play(s, "play:1:e1")).enemies[0]!.intent!.text).toBe(next);
+    expect(page(play(s, legalOf(s).find((k) => k.startsWith("play:"))!)).enemies[0]!.intent!.text).toBe(next);
   });
 
   it("strikes at once in a hard fight, and says so before", () => {
     const s = down(fight("2_deep", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
-    expect(plateOf(s)["next"]).toMatch(/^When it falls, the Choir Gull \(\d+ health\) comes, and strikes at once if this is your turn\./);
+    expect(plateOf(s)["next"]).toMatch(/^When it falls, the Choir Gull \(\d+ health\) comes, and strikes at once if this falls on your turn, not if it bleeds out on its own\./);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Choir Gull"]);
     expect(end(after).run.hp).toBeLessThan(after.run.hp);
@@ -604,7 +608,7 @@ describe("a second wave", () => {
 
   it("comes though those before it left with the one who led them", () => {
     const s = down(fight("2_stalls", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
-    expect(plateOf(s)["next"]).toMatch(/^When the Precentor falls, the others leave and 3 more Choristers \(\d+ health each\) come, and strike at once if this is your turn\./);
+    expect(plateOf(s)["next"]).toMatch(/^When the Precentor falls, the others leave and 3 more Choristers \(\d+ health each\) come, and strike at once if this falls on your turn, not if it bleeds out on its own\./);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Chorister", "Chorister", "Chorister"]);
     expect(plateOf(after)["rising"]).toContain("Nothing hurts it");

@@ -12,7 +12,7 @@ import { fallComing, fallEnemyOp, fallFellToWin, fallFoeBody, fallHitWords, fall
 import { fallHub, fallSettings } from "./gang.ts";
 import { fallDraw, wholeHand } from "./hand.ts";
 import { leanWeight } from "./lean.ts";
-import { FALL_CAUSE, fallNarrate, fallObserve, fallTell } from "./observe.ts";
+import { FALL_CAUSE, fallIntentText, fallNarrate, fallObserve, fallTell } from "./observe.ts";
 import { fallEndTurn } from "./payload.ts";
 import { fallActs, fallCanPlay, fallCardOp, fallPlayedTo, fallPlays } from "./play.ts";
 import { fallTurnEnd } from "./round.ts";
@@ -64,6 +64,7 @@ export const fall: Mechanic<FallState, FallRun> = {
   draw: fallDraw,
   keepsHand: wholeHand,
   intentHidden: fallIntentHidden,
+  intentText: fallIntentText,
   coming: fallComing,
   fellToWin: fallFellToWin,
   standing: fallStanding,

@@ -2,7 +2,8 @@
 // of its scene (bible/story.ts) and marked on the map with its family's mark.
 //
 // - `kin`: who comes as that turn of hers starts, while fewer than six stand. Turn 1's stand there before her first card.
-// - `food`: what the fall opens on: the whale's in Carmine's fight, a few pieces for the Tiger Shark, nothing in any other.
+// - `every`: one more of these as each turn of hers starts, from turn 2 on.
+// - `food`: what the fall opens on: the whale's in Carmine's fight, a heap for the Rattails, a few pieces for the Tiger Shark, nothing in any other.
 // - `kit`: Carmine's alone, where who comes to the whale stands on Maren's side (content/kit.ts).
 // - `deeds`: Bring everyone through and Don't get touched where nothing is said. Win in a crowd is the Blue Shark's, where
 //   the story places it. Glim's reads Don't get touched alone, since Whisk is gone there. Carmine's reads none: a deed pays
@@ -38,6 +39,8 @@ const PLACE = { 1: "The Blue", 2: "The Sparks", 3: "The Bottom" } as const;
 type FightSpec = {
   readonly name: string;
   readonly kin: Readonly<Record<number, Kin | readonly Kin[]>>;
+  /** One that comes as each turn starts, from turn 2 on. */
+  readonly every?: Kin;
   readonly deeds?: readonly FightDeed[];
   readonly food?: number;
   readonly kit?: true;
@@ -51,7 +54,7 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a1-first-fangs": { name: "A Mouthful of Fangs", kin: {} },
   "a1-barracudinas": { name: "I Counted Six", kin: {} },
   "a1-tiger": { name: "It Eats Anything", kin: {}, food: 3 },
-  "a1-gannets": { name: "From Above", kin: { 2: "kin-gannet", 3: "kin-gannet", 4: "kin-gannet", 5: "kin-gannet" } },
+  "a1-gannets": { name: "From Above", kin: {}, every: "kin-gannet" },
   "a1-mackerel": { name: "From Underneath", kin: {} },
   "a1-long": { name: "The Long One", kin: { 1: "kin-thread", 3: "kin-thread", 5: "kin-thread" } },
   "a1-shark": { name: "Blue Shark", kin: {}, deeds: [...EVERY, "crowd"] },
@@ -63,17 +66,30 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a2-first-lamp": { name: "A Little Lamp", kin: { 1: "kin-light", 3: "kin-light" } },
   "a2-first-teeth": { name: "Teeth That Don't Fit", kin: {} },
   "a2-first-cold": { name: "Cold Squid", kin: { 1: "kin-squid", 2: "kin-squid", 4: "kin-squid" } },
+  "a2-seal": { name: "Don't Wake It", kin: { 1: "kin-light", 2: "kin-light", 3: "kin-light" } },
+  "a2-oarfish": { name: "A Sea Serpent", kin: {} },
+  "a2-cookies": { name: "Round Holes", kin: { 3: ["kin-cookie", "kin-cookie", "kin-cookie"], 5: ["kin-cookie", "kin-cookie", "kin-cookie"] } },
+  "a2-blackfish": { name: "One Long Run", kin: {} },
   "a2-fangtooth": { name: "Fangtooth", kin: {} },
   "a2-red": { name: "A Red Light", kin: { 1: "kin-light", 3: "kin-light", 5: "kin-light" } },
   "a2-giant": { name: "The Long Arms", kin: {} },
-  "boss-2": { name: "Auntie Glim", kin: { 1: "kin-drawn", 2: "kin-drawn", 4: "kin-drawn", 6: "kin-drawn", 8: "kin-drawn" }, deeds: ["untouched"] },
+  "a2-swallower": { name: "How Much Bigger?", kin: {} },
+  "a2-phronima": { name: "Somebody's Inside", kin: {} },
+  "boss-2": { name: "Auntie Glim", kin: { 1: "kin-drawn", 2: "kin-drawn", 3: "kin-drawn", 4: "kin-drawn", 5: "kin-drawn", 6: "kin-drawn" }, deeds: ["untouched"] },
   // ---- Act 3, the Bottom
   "a3-first-slime": { name: "Hagfish", kin: { 1: "kin-hagfish", 2: "kin-hagfish" } },
   "a3-first-shells": { name: "Shell and Legs", kin: { 1: "kin-isopod", 3: "kin-isopod" } },
   "a3-first-frozen": { name: "Frozen Squid", kin: { 1: "kin-squid", 2: "kin-squid", 3: "kin-squid" } },
+  "a3-rattails": { name: "They Can Smell It", kin: {}, food: 8 },
+  "a3-lizardfish": { name: "Something in the Mud", kin: {} },
+  "a3-wavers": { name: "They're Not Waving", kin: { 1: ["kin-waver", "kin-waver"], 3: ["kin-waver", "kin-waver"] } },
+  "a3-carrier": { name: "It's Carrying Something", kin: { 1: "kin-sponge" } },
   "a3-unfed": { name: "The One That Hasn't Eaten", kin: {} },
   "a3-spider": { name: "Long Legs", kin: { 1: "kin-isopod", 4: "kin-isopod" } },
-  "boss-3": { name: "Carmine", kin: { 1: "kin-squid", 2: "kin-squid", 3: "kin-squid", 5: "kin-squid", 7: "kin-squid" }, deeds: [], food: WHALE, kit: true },
+  "a3-brisinga": { name: "Eleven Arms", kin: {} },
+  "a3-goosebeak": { name: "One Breath", kin: {} },
+  "a3-phantom": { name: "Four Ribbons", kin: {} },
+  "boss-3": { name: "Carmine", kin: { 1: ["kin-pack", "kin-pack"], 5: ["kin-pack", "kin-pack"], 9: ["kin-pack", "kin-pack"] }, deeds: [], food: WHALE, kit: true },
 };
 
 /** A fight's id in the content tables: its key as a content id. */
@@ -87,6 +103,7 @@ function fightDef(f: (typeof FIGHTS)[number]): CaseDef {
     deeds: spec.deeds ?? EVERY,
     ...(spec.food === undefined ? {} : { fall: spec.food }),
     ...(spec.kit === undefined ? {} : { kit: spec.kit }),
+    ...(spec.every === undefined ? {} : { every: { from: 2, kin: kinKey(spec.every, f.act) } }),
     ...(arrivals.length === 0 ? {} : { arrivals: Object.fromEntries(arrivals) }),
   };
   return {

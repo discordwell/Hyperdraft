@@ -152,6 +152,8 @@ function nothingLine(i: IntentView): string {
   }
 }
 
+const junkGoes = (p: Extract<PartView, { part: "junk" }>): string => (p.to === "discard" ? "into your discard pile" : "on top of your draw pile");
+
 /** One intent's chips, in the order its action does them (rule 68). */
 export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
   if (i.hesitate) return [{ family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: words("hesitate"), hit: null }];
@@ -233,7 +235,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push(plain("board", p.who === "self" || p.count <= 1 ? null : String(p.count), { title: `${i.name} · Leaves`, line: p.who === "self" ? "Walks out of the fight." : `${p.count} walk out of the fight.` }));
         break;
       case "junk":
-        out.push(plain("harm", "1", { title: `${i.name} · ${p.name}`, line: words("junk", { card: p.name, pile: p.to === "discard" ? "discard pile" : "draw pile, on top" }).line }));
+        out.push(plain("harm", "1", { title: `${i.name} · ${p.name}`, line: p.through === true ? `If the blow gets through your Block, a ${p.name} goes ${junkGoes(p)}. It can't be played or spent.` : words("junk", { card: p.name, pile: p.to === "discard" ? "discard pile" : "draw pile, on top" }).line }));
         break;
       case "card":
         out.push(plain("board", "1", { title: `${i.name} · ${p.name}`, line: words("gift", { card: p.name }).line }));
@@ -293,6 +295,11 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push(plain("case", `+${p.amount}`, { title: `${i.name} · Heal ${p.amount}`, line: `Heals ${p.amount}.` }));
         break;
     }
+  }
+  // What the blow brings with it if it gets through, and will not while your Block is enough: struck out beside it.
+  for (const p of i.stopped ?? []) {
+    if (p.part !== "junk") continue;
+    out.push({ family: "none", sym: partSymbol(p), times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: `${i.name} · No ${p.name}`, line: `Your Block stops the blow, so no ${p.name} goes ${junkGoes(p)}.`, page: `c:${p.card}` }, hit: null });
   }
   // Nothing lands this turn: a coming action by its clock, or one that does nothing now struck out (rule 155).
   if (out.length === 0) out.push(i.nothing === null ? comingChip(i) : { family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: i.name, line: nothingLine(i), page: "t:intent" }, hit: null });

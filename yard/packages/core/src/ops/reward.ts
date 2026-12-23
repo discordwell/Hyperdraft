@@ -5,6 +5,7 @@
 import type { OpModule } from "../rules.ts";
 import type { Content } from "../content.ts";
 import type { RewardGrant } from "../ops.ts";
+import { inPurse } from "../engine/energy.ts";
 import { orList, voiceOf } from "../text/grammar.ts";
 import { thingSaid } from "../text/things.ts";
 
@@ -19,6 +20,7 @@ export const reward: OpModule<"reward"> = {
     }
     es.run.gold += grant.amount;
     es.log.emit({ e: "gold", delta: grant.amount, after: es.run.gold });
+    inPurse(es);
   },
   text(op, tc) {
     // About a step, as an optional step's printed reward: "gives 10 gold and sets *cufflink*" (2026-12-06, BRIEF 5.14).

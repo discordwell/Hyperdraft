@@ -798,15 +798,12 @@ describe("section 6.4: seven enemies", () => {
     expect(hp).toEqual({ sewer_rat: 5, mugger: 32, pickpocket: 18, goon: 18, big_sal: 72, butler: 18, chorister: 48 });
   });
 
-  // Encounter v2 batch B2 (2026-12-04): the lights going out were the room's act on turn 2; the Butler turns the lamps down himself.
-  it("rule 60: the Butler Feed the Fire (Advance 1), Turn Down the Lamps (Advance 1 and Rewrite Search the study to 4 of lens), then Feed the Fire every turn, and never attacks", () => {
-    expect(sequence("butler", 5)).toEqual(["Feed the Fire", "Turn Down the Lamps", "Feed the Fire", "Feed the Fire", "Feed the Fire"]);
-    const [feeds, lamps] = enemyOf("butler").pattern.actions;
+  it("rule 60: the Butler reaches for the bell and feeds the fire by turns, so the study's meter of 2 fills on enemy turn 4, and he never attacks", () => {
+    expect(sequence("butler", 4)).toEqual(["Reach for the Bell", "Feed the Fire", "Reach for the Bell", "Feed the Fire"]);
+    const [bell, feeds] = enemyOf("butler").pattern.actions;
+    expect(bell!.effect).toEqual([{ op: "summon", enemy: "goon", count: 1, upTo: 2 }]);
     expect(feeds!.effect).toEqual([{ op: "advance", n: 1 }]);
-    expect(lamps!.effect[0]).toEqual({ op: "advance", n: 1 });
-    const rw = lamps!.effect[1]!;
-    expect(rw.op === "rewriteStep" && rw.step).toEqual({ step: "key", key: "search_the_study" });
-    expect(rw.op === "rewriteStep" && "goals" in rw.to && goalsText(rw.to.goals)).toBe("4 of lens");
+    expect(caseOf("ashworth_study").rival).toMatchObject({ meter: 2, advancedBy: ["butler"] });
   });
 
   it("rule 48: the Chorister opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (14) and Hold the Note", () => {
@@ -851,21 +848,19 @@ describe("section 6.5: four encounters", () => {
     expect(caseSteps(c)[0]!.onFill).toEqual([{ op: "call" }]);
   });
 
-  it("the Ashworth Study: the Butler's meter of 4, a Goon, the cufflink, two steps; no opening line (the words table, 2026-12-09)", () => {
+  it("the Ashworth Study: the Butler, a Goon, the cufflink, two steps; no opening line (the words table, 2026-12-09)", () => {
     const c = caseOf("ashworth_study");
     expect([c.tier, c.enemies.filter((s) => s.ifFlag === undefined).map((s) => s.enemy)]).toEqual(["normal", ["butler", "goon"]]);
-    expect(steps(c.id)).toEqual(["Search the study: 4 of lens or key", "The locked cabinet: 2 of key"]);
+    expect(steps(c.id)).toEqual(["Search the study: 5 of lens or key", "The locked cabinet: 3 of key"]);
     expect(c.opening).toBeNull();
     expect(c.optional).toEqual({ key: "pocket_the_cufflink", name: "Pocket the cufflink", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }, { op: "setFlag", flag: "cufflink" }] });
   });
 
-  it("rule 61: the Ashworth Study's rival result Rewrites step 2 to 3 of book and sets letter_burned", () => {
+  it("rule 61: the Ashworth Study's rival result Rewrites step 2 to 4 of book and sets letter_burned", () => {
     const rival = caseOf("ashworth_study").rival;
-    expect(rival?.meter).toBe(4);
-    expect(rival?.advancedBy).toEqual(["butler"]);
     const [rw, flag] = rival?.result ?? [];
     expect(rw?.op === "rewriteStep" && rw.step).toEqual({ step: "key", key: "the_locked_cabinet" });
-    expect(rw?.op === "rewriteStep" && "goals" in rw.to && goalsText(rw.to.goals)).toBe("3 of book");
+    expect(rw?.op === "rewriteStep" && "goals" in rw.to && goalsText(rw.to.goals)).toBe("4 of book");
     expect(flag).toEqual({ op: "setFlag", flag: "letter_burned" });
   });
 
@@ -875,16 +870,9 @@ describe("section 6.5: four encounters", () => {
     ]);
   });
 
-  it("rule 48: the Ashworth Study's Scene does nothing; the lights go out as the Butler's second action", () => {
+  it("rule 48: the Ashworth Study's Scene does nothing", () => {
     expect(caseOf("ashworth_study").scene.pattern).toBe(null);
   });
-
-  it("rule 60: the Butler's meter fills on enemy turn 4, his lamps feeding it too, so a 3-turn case wins the race", () => {
-    const run = firstTurns(caseOf("ashworth_study"), 4, { "2/1": "punch", "2/2": "grab", "2/3": "punch", "2/4": "punch", "wave/1": "later" });
-    expect(run.meter).toEqual([1, 2, 3, 4]);
-    expect(run.meter.findIndex((m) => m >= 4) + 1).toBe(4);
-  });
-
 });
 
 describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () => {

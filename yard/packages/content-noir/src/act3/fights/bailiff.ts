@@ -17,7 +17,7 @@ const TAGS = 5;
 /** What he hits for, and what each tag adds. */
 const HITS = 18;
 const A_TAG = 4;
-const ON_HARD = { base: 24, per: 6 };
+const ON_HARD = { base: 28, per: 8 };
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const tagsAndHits = (base: number, per: number) => [{ op: "tag" as const, of: TAGS }, attack({ base, per, of: { count: "tagged" } })];

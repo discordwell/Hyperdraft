@@ -145,10 +145,10 @@ describe("the close (BUILD-WORDS W6)", () => {
     const close = tell(story, { kind: "case", case: SOMEBODYS_BEEN_IN_HER_ROOM, way: "cracked" }, [drawn(A1_8)], [], 1, DAY).scene!;
     expect(close.lines).toEqual(["Ragman's men, the both of them. Cousins! Well. She paid her rent on time. Mostly."]);
     expect(close.handed).toEqual({ lead: A1_8, by: "bust/landlady", says: "Here's one for nothing." });
-    // The study's close has no words: its found thing says it, and Bridget's face is on the lead it hands on.
     const study = tell(story, { kind: "case", case: ASHWORTH_STUDY, way: "cracked" }, [], [], 1, DAY).scene!;
-    expect(study.lines).toEqual([]);
     expect(study.picture).toBe("close/study");
+    expect(study.lines).toHaveLength(1);
+    expect(study.handed).toBeUndefined();
   });
 
 });

@@ -35,6 +35,11 @@ export const NOISE_TUNING: NoiseTuningAll = {
   ore: 10,
   ring: 10,
   mark: 3,
+  // 2026-12-22 (the coordinator: "what sleeps in the rock must be a choice"): the first mark woke him in every act, and
+  // the later metals dig two and three times as much, so on Hard the first ordinary Work woke him in 36 of 52 rooms of Act 2.
+  // Act 2 was tried at 2: a bluesilver Mattock digs that seam out in one Work, two marks, so 41 first Works
+  // in 100 left him asleep there; at 3 it is 94, and Act 3 at 3 is 78 (17 and 9 rooms on Hard).
+  wakesAt: [1, 3, 3],
   actStep: 12,
   hpPerLevel: 3000,
   hitPerLevel: 2,

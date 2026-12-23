@@ -71,13 +71,13 @@ describe.each(ROOMS)("%s: room for one more", (id) => {
   it("says before he lets a card go what the next one in there would win him and what its door would cost", () => {
     for (const n of [0, 1]) {
       const s = oneMore(id, n);
-      for (const { uid, wins, costs } of cageOf(s).oneHand!.more) {
+      for (const { uid, wins, doors } of cageOf(s).oneHand!.more) {
         const then = cloneState(s);
         stateOf(then).inCage.push(uid);
         const { door, oneHand } = cageOf(then);
         expect(oneHand!.rungs.flatMap((r, i) => (r.now === "held" ? [i] : []))).toEqual([...Array(n).keys(), ...wins]);
         expect(wins).toEqual([n]);
-        expect([door.press, door.hold]).toEqual(["burst", costs]);
+        expect([door.press, door.hold]).toEqual(["burst", doors[0]!.costs]);
       }
     }
   });

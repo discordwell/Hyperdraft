@@ -663,7 +663,7 @@ function Fix(props: Props) {
 }
 
 /** What this page does to a card: fixes it, takes it out or makes another of it. */
-export const workOf = (s: StudyView): DeckWork => (s.does === undefined || s.does === "letGo" ? "upgrade" : s.does);
+export const workOf = (s: StudyView): DeckWork => (s.does === undefined || s.does === "letGo" || s.does === "leavePiece" ? "upgrade" : s.does);
 export const isWork = (l: Legal<Shape>): boolean => l.action.t === "upgrade" || l.action.t === "removeCard" || l.action.t === "copyCard";
 
 /** What a Stash, a boss or a part of hers asks of her deck, over it: the glyph and how many are left to do. A Rest's fix asks nothing: she chose it there. */

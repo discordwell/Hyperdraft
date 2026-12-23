@@ -14,10 +14,11 @@ import { initRunMech } from "../mechanic.ts";
 import { startDay } from "./days.ts";
 import type { MetCases } from "./deal.ts";
 import { dealFor, metIn } from "./deal.ts";
-import { cardsToCarve, foundTier, openFirstChoice } from "./rewards.ts";
+import { cardsToCarve, drawStartRelics, foundTier, openDraft, openFirstChoice } from "./rewards.ts";
 import { economyFaults } from "./economy.ts";
 import type { DealBook } from "../deals.ts";
 import { NO_DEALS, bookAfterRun, dealsOf } from "../deals.ts";
+import { dealRule } from "../content.ts";
 import type { TuningName } from "../tunings.ts";
 import { runTuning, withNamedTuning } from "../tunings.ts";
 
@@ -124,8 +125,10 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
   if (faults.length > 0) throw new Error(`the content's economy cannot run: ${faults.join("; ")}`);
   const coldOpen = coldOpenFor(game, setup);
   if (!act1.coldOpens.includes(coldOpen) && coldOpen !== act1.firstRun) throw new Error(`${coldOpen} is not one of act ${act1.act}'s cold opens`);
+  // A deal may start the run in a later act, with its own gold and the deck still to be drafted (content `DealRules` opens).
+  const opens = dealRule(game, "opens");
   const deck = setup.deck ?? [
-    ...(content.carves === undefined ? content.starterDeck : cardsToCarve(game, setup.seed)).map((card) => ({ card, upgraded: false, tier: content.tuning.starterTier ?? 0 })),
+    ...(opens !== undefined ? [] : content.carves === undefined ? content.starterDeck : cardsToCarve(game, setup.seed)).map((card) => ({ card, upgraded: false, tier: content.tuning.starterTier ?? 0 })),
     // Rule 135.
     ...(setup.difficulty === "hard" ? [{ card: content.hardJunk, upgraded: false }] : []),
   ];
@@ -137,11 +140,11 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
     ...runTuning(game),
     coldOpen,
     ...(deal === undefined ? {} : { deal }),
-    act: act1.act,
+    act: opens?.act ?? act1.act,
     day: 1,
     hp: setup.hp ?? eco.maxHp,
     maxHp: eco.maxHp,
-    gold: setup.gold ?? eco.startGold,
+    gold: setup.gold ?? opens?.gold ?? eco.startGold,
     deck: {},
     nextCardUid: 1,
     relics: [...(setup.relics ?? [])],
@@ -180,8 +183,10 @@ export function newRun(base: Game, setup: RunSetup): GameState {
   const game = setup.tuning === undefined ? base : withNamedTuning(base, setup.tuning);
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run: initialRun(game, setup), screen: { screen: "board" } };
   const sim: Sim = { game, state, log: createLog(false) };
+  drawStartRelics(sim);
   // A game whose run opens on its own choice (content `FirstChoice` at "start") starts day 1 once it is made.
-  if (game.content.firstChoice?.at === "start") openFirstChoice(sim);
+  if (dealRule(game, "opens") !== undefined) openDraft(sim);
+  else if (game.content.firstChoice?.at === "start") openFirstChoice(sim);
   else startDay(sim);
   return state;
 }

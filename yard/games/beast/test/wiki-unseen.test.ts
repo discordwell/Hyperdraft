@@ -241,6 +241,14 @@ const PLAYS: Readonly<Record<string, Play>> = {
     });
     return readOf(play(s, "surprise", thingsOf(s)[2]!));
   }),
+  // Night-Vision Camera: a Duck's landing runs in a thing Creeped Out 3 that was 3 short of its nerve.
+  "trophy:night_vision": trophy("night_vision", (tr) => {
+    const s = at(fight(["duck", "surprise"], tr), (es, _c, [, , t], n) => {
+      setFright(es, t!, n - 3);
+      setCount(es, "cage.creeped", t!, 3);
+    });
+    return readOf(play(s, "duck"));
+  }),
   // Blackout: the next turn's first card lands Creeped Out 3 twice on a Spooked thing, so it runs in.
   "trophy:blackout": trophy("blackout", (tr) => {
     const s = at(fight(["duck", "surprise"], tr), (es, c, [, , t], n) => {
@@ -275,11 +283,25 @@ const PLAYS: Readonly<Record<string, Play>> = {
   }),
   "trophy:poker_chip": trophy("poker_chip", (tr) => readOf(play(fight(["double_dare", "duck"], tr), "double_dare"))),
   "trophy:pleaser": trophy("pleaser", (tr) => readOf(play(fight(["last_to_leave", "duck"], tr), "last_to_leave"))),
+  "trophy:double": trophy("double", (tr) => {
+    const s = at(fight(["turn_it_up", "duck"], tr), (_es, c) => {
+      c.hype = 12;
+    });
+    return readOf(play(s, "turn_it_up"));
+  }),
   "trophy:whistle": trophy("whistle", (tr) => {
     const s = fight(["house", "duck"], tr);
     return readOf(play(s, "house", thingsOf(s)[2]!));
   }),
+  "trophy:padded": trophy("padded", (tr) => {
+    const s = fight(["house", "duck"], tr);
+    return readOf(play(s, "house", thingsOf(s)[2]!));
+  }),
   "trophy:gift_bag": trophy("gift_bag", (tr) => {
+    const s = fight(["prize", "duck"], tr);
+    return readOf(play(s, "prize", thingsOf(s)[2]!));
+  }),
+  "trophy:gaffer": trophy("gaffer", (tr) => {
     const s = fight(["prize", "duck"], tr);
     return readOf(play(s, "prize", thingsOf(s)[2]!));
   }),
