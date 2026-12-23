@@ -28,6 +28,7 @@ import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/
 import { parties, story } from "../bible/story.ts";
 import type { CaseLine, DebtFoeEv, FoeDebt, FoeHabit, FoeParts, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
+import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { backPay } from "../mechanics/line/spots-bosses.ts";
@@ -428,7 +429,7 @@ export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<Ca
   const s = sceneOf(key);
   const id = fight(key);
   const opening = s.opening === undefined || s.opening.text === "" ? null : lineOf(s.opening, room);
-  const slot = (k: FoeKey, i: number): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null, ...(typeof orders[i] === "object" && orders[i].length > 0 ? { opensWith: orders[i] as NonEmpty<ActionId> } : {}), ...(f.newcomer === true || orders[i] === "late" ? { late: true as const } : {}) });
+  const slot = (k: FoeKey, i: number): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null, ...(FOES[k]?.kind === "bailiff" ? { hp: DEBT_TUNING.bailiff.room.hp[f.act - 1]! } : {}), ...(typeof orders[i] === "object" && orders[i].length > 0 ? { opensWith: orders[i] as NonEmpty<ActionId> } : {}), ...(f.newcomer === true || orders[i] === "late" ? { late: true as const } : {}) });
   return {
     id,
     name: s.title,

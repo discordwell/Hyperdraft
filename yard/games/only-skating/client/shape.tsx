@@ -206,7 +206,7 @@ export type Fallen = { readonly uid: number; readonly up: number | null; readonl
  * the foe it was done to or who went by it, and when, on which replay's clock. `thing`: what moves whole, by its name on
  * the stage (spots.ts `moves`). `to`: the row's own thing has only moved, so far along, and nothing is paid yet.
  */
-export type Paid = { readonly pays: readonly SpotPay[]; /** The trick's own count (a new best's number); 0 for a thing that only moves. */ readonly n: number; readonly thing: string | null; readonly foe: number | null; readonly to: number | null; /** The fight ends on it: what isn't in her purse yet is seen paid on the page after. */ readonly over?: true; readonly replay: number; readonly at: number };
+export type Paid = { readonly pays: readonly SpotPay[]; /** The trick's own count (a new best's number); 0 for a thing that only moves. */ readonly n: number; readonly thing: string | null; readonly foe: number | null; readonly to: number | null; /** Where the trick leaves its thing, 0 to 1. */ readonly rests?: number; /** The fight ends on it: what isn't in her purse yet is seen paid on the page after. */ readonly over?: true; readonly replay: number; readonly at: number };
 
 /**
  * What a fight's place has paid her for its trick: the place by its name, each thing it paid, all the coin in one, and

@@ -129,6 +129,8 @@ export type SpotRow = {
   /** How far along the thing on the stage is as the page rests, 0 to 1, and each other thing of the place that moves with it, by its name; what stands now in a few words; and how much of its pay the turns so far are worth (0 to 1, the test player's). */
   readonly at?: (at: SpotAt) => number;
   readonly things?: (at: SpotAt) => Readonly<Record<string, number>>;
+  /** Where the thing is left once the trick is done, 0 to 1; all the way, where the row doesn't say. */
+  readonly rests?: (at: SpotAt) => number;
   readonly note?: (at: SpotAt) => string | null;
   /** The rule's own numbers that stand chalked on the place, left to right (client/spot-board.tsx has where), null for one that is off it. */
   readonly chalked?: (at: SpotAt) => readonly (number | null)[];

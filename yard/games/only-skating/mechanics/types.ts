@@ -337,7 +337,7 @@ export type SpotSign = { readonly foe: number; readonly does: "plate"; readonly 
 export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame" | "fee" | "hush" | "heckle" | "grab"; readonly n: number; readonly kind?: Kind; readonly card?: number; readonly asks: string; readonly says: string };
 
 /** What the line's `spotDone` carries: what the trick pays, and what moves on the stage as it is done. */
-export type SpotDone = { readonly pays: readonly SpotPay[]; readonly thing: string };
+export type SpotDone = { readonly pays: readonly SpotPay[]; readonly thing: string; /** Where the thing is left, 0 to 1. */ readonly rests: number };
 /** What its `spotMoved` carries: how far along the row's own thing is now, or the `thing` that moves whole. */
 export type SpotMoved = { readonly at: number; readonly thing?: string };
 

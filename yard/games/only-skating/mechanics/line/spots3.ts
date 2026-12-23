@@ -283,6 +283,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
     arrives: (at, landing) => cuts(at.s.landings === 0 && at.now.n === 0 ? stars(isHard(at.es), landing?.deals ?? landsFor(at)) : at.now.n, "A Critic cuts a card out of your next hand for each star your first landing was given."),
     at: (at) => Math.min(1, stars(isHard(at.es), landsFor(at)) / STAR.shown),
+    rests: ({ now }) => Math.min(1, now.n / STAR.shown),
     note: (at) => {
       const n = stars(isHard(at.es), landsFor(at));
       return n === 0 ? null : n === 1 ? "one star now" : `${numberWord(n)} stars now`;

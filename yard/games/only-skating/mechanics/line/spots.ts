@@ -173,6 +173,9 @@ export function beforeBlow(es: EncSim, s: LineState, l: Landing): void {
 /** The landing under way at each spot, from before its blow until it is over: what it said it does there is all it does, whoever it fells. */
 const underWay = new WeakMap<SpotNow, Landing>();
 
+/** Where the trick's thing is left once it is done: what the log says and the page keeps. */
+const restsAt = (row: SpotRow, at: SpotAt): number => row.rests?.(at) ?? 1;
+
 /** The trick is done: the row does what it does, and each thing it pays is given. A step only brings it on. */
 function finish(at: SpotAt & { readonly row: SpotRow }, end: SpotEnd | SpotMoment, did: SpotDid): void {
   const { es, s, now, row } = at;
@@ -185,7 +188,7 @@ function finish(at: SpotAt & { readonly row: SpotRow }, end: SpotEnd | SpotMomen
   }
   if (row.again !== true) now.state = "done";
   const pays = did.pays ?? row.pays;
-  emitMech(es, LINE, LINE_EV.spotDone, did.n, () => did.says, { own: { pays, thing: did.thing ?? row.thing } satisfies SpotDone as unknown as Json, ...(did.foe === undefined ? {} : { foe: did.foe as EnemyUid }) });
+  emitMech(es, LINE, LINE_EV.spotDone, did.n, () => did.says, { own: { pays, thing: did.thing ?? row.thing, rests: restsAt(row, at) } satisfies SpotDone as unknown as Json, ...(did.foe === undefined ? {} : { foe: did.foe as EnemyUid }) });
   row.did?.(at, end, did);
   for (const p of pays) {
     const paid = payOf(p);
@@ -417,7 +420,7 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     state: now.state,
     n: now.n,
     on: [...now.on],
-    things: { [row.thing]: now.state === "done" ? 1 : (row.at?.(at) ?? 0), ...row.things?.(at) },
+    things: { [row.thing]: now.state === "done" ? restsAt(row, at) : (row.at?.(at) ?? 0), ...row.things?.(at) },
     note: open ? (row.note?.(at) ?? null) : null,
     says: own?.says ?? said(row.says, isHard(es)),
     rule: own?.rule ?? said(row.rule, isHard(es)),

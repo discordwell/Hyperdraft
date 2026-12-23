@@ -253,6 +253,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       return him === null || s.ridden === 0 ? null : { ...as, amount: as.amount - Math.round((comesTo(es, him, as.amount) * Math.min(LINKS, s.ridden)) / LINKS) };
     },
     at: ({ s }) => Math.min(1, s.ridden / LINKS),
+    rests: () => 0,
     note: ({ s }) => (s.ridden === 0 ? null : `${numberWord(s.ridden)} up`),
     worth: ({ s }) => (s.ridden === 0 ? 0 : s.ridden === 1 ? 0.2 : 0.8),
   },
