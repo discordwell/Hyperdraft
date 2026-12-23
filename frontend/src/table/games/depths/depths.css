@@ -159,7 +159,8 @@
 .dp-hand .t-hand-card { aspect-ratio: 1; bottom: auto; top: 0; transform-origin: 50% 80%; border-radius: 2px; }
 .dp-hand .t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { transform: translate(var(--up-x), -38px) scale(1.16); }
 .dp .dp-hand .t-hand-card::after { display: none; }
-.dp-hand .t-hand-card[data-can=no] .dp-face > :is(.t-painting, .dp-face-boat, .dp-face-name) { filter: brightness(.5) saturate(.6); }
+.dp-hand .t-hand-card[data-can=no] .dp-face > :is(.t-painting, .dp-face-name) { filter: brightness(.5) saturate(.6); }
+.dp-hand .t-hand-card[data-can=no] .dp-face-boat { filter: brightness(.68) saturate(.5); } /* still known by its shape */
 .dp-hand .t-hand-card:not([data-can=use]) .dp-face-worth, .dp-hand .t-hand-card[data-can=no] .dp-face-price { opacity: .78; }
 .t-play:not([data-holding]):not([data-watching]) .dp-hand .t-hand-card[data-can=use] .dp-face { box-shadow: 0 0 0 2px #f6dd95, 0 0 18px rgb(255 220 140 / .5), 0 10px 22px rgb(1 5 9 / .7); }
 .t-play[data-watching] .dp-hand { transform: translateY(64px); }
