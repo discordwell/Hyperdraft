@@ -747,9 +747,10 @@ export function Lever(props: LeverProps) {
         </>,
       )}
       <span aria-hidden="true" data-tip-clear="" style={{ position: "absolute", pointerEvents: "none", left: hub.x - LEVER.left * k, top: hub.y - LEVER.top * k, width: (LEVER.left + LEVER.right) * k, height: (LEVER.top + LEVER.foot) * k }} />
-      {/* The casting takes a press that no notch takes: while the turn plays it hurries the turn, and pulls nothing. Its own
-          outline, no box round it: UNDO stands in the corner over its shoulder. */}
-      <span aria-hidden="true" data-lever-takes="" style={over(HIT.casting, place)} />
+      {/* The casting takes a press that no notch takes. While the turn plays it goes by the key the lever was pulled with, so
+          the shell knows a tap for the same step pressed again (App.tsx `replayTap`): it ends the turn, and pulls nothing. Its
+          own outline, no box round it: UNDO stands in the corner over its shoulder. */}
+      <span aria-hidden="true" data-lever-takes="" data-action-key={pulled === null ? undefined : store.lastStep()?.key} style={over(HIT.casting, place)} />
       <span aria-hidden="true" data-lever-takes="" data-lever-grip="" {...(phone || held || one ? {} : tip)} onPointerDown={(e) => (phone || one ? undefined : tip.onPointerDown(e), take(e))} onPointerMove={drag} onPointerUp={(e) => letGo(e, true)} onPointerCancel={(e) => letGo(e, false)} onLostPointerCapture={(e) => letGo(e, false)} onClick={GRIPS} style={{ ...over(HIT.arm, place), touchAction: "none", cursor: held ? "grabbing" : live ? "grab" : undefined, pointerEvents: live ? "auto" : "none" }} />
       {stops.map((n) => (
         <NotchButton key={n} notch={n} way={way} hurry={props.hurry === true} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={moved} onRest={props.onRest} onRead={props.onRead} onKnock={() => play(knock(angle.current, strapAt(strapped ?? "wide") - 9), null)} onLift={() => play(LIFTS, null)} onPulled={goesOver} />

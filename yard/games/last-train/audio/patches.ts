@@ -440,16 +440,6 @@ export const PATCHES = {
     struck(s, { at: falls, f: 1480, peak: 0.42, ring: 0.05, modes: BAR, dull: 1 });
     struck(s, { at: falls, f: 470, peak: 0.3, ring: 0.04, modes: BAR });
   }),
-  // Health given back: a warm breath of steam from under her, and a soft note in it a third under the till's. Nothing is
-  // struck, so it is never taken for a wound.
-  "train.breath": fx(520, -8, (s) => {
-    const warm = s.ctx.createGain();
-    along(warm.gain, [[0, 0], [0.11, 1], [0.24, 0.6], [0.46, 0]]);
-    s.chain(warm);
-    s.noise(0, 0.48).connect(s.filter("bandpass", s.vary(620, 0.05), 0.8, { to: 1050, at: 0, until: 0.4 })).connect(wavering(s, 0, 0.48, 1, 18, 0.4)).connect(warm);
-    s.tone({ type: "sine", freq: s.vary(373, 0.01), to: 376, at: 0.03, dur: 0.4, peak: 0.55, attack: 0.09 });
-    s.tone({ type: "sine", freq: s.vary(559, 0.01), to: 564, at: 0.09, dur: 0.34, peak: 0.34, attack: 0.09 });
-  }),
   // She comes in to a stop: the shoes bite and sing on the wheels, lower as they slow, and what steam is left is let go.
   "train.brake": fx(700, -9, (s) => {
     const long = 0.4;

@@ -154,8 +154,8 @@ export function countAt(c: Count, t: number): number {
   return t <= c.at ? c.from : Math.round(c.from + ((c.to - c.from) * (t - c.at)) / c.ms);
 }
 
-/** Whether a step on the chart is a drink at the Water she stands at. */
-const drinks = (was: Observation, now: Observation): boolean => was.screen.view === "board" && now.screen.view === "board" && now.run.day === was.run.day && now.run.hp > was.run.hp;
+/** Whether a step on the chart is a drink at the Water she stands at: a stop's work done there ends the day, as a way taken does. */
+export const drinks = (was: Observation, now: Observation): boolean => was.screen.view === "board" && now.screen.view === "board" && was.legal.some((l) => l.action.t === "offDuty") && now.run.hp > was.run.hp;
 
 /** What a step leads to, where it plays on the chart it was taken on and what it gives is there from the press on: Buck's card, taken as she rolls to her first fight, and a drink. */
 function rollsWith(m: Model): LtObs | null {
@@ -808,20 +808,21 @@ export function useUnfolds(board: RefObject<HTMLElement | null>, from: Spot, key
 /** The drink that was poured last: seen on the page before it and on the one after, it is poured once. */
 let drunk: LtObs | null = null;
 
-/** A drink at the Water she stands at: it runs into her tender, and her health goes from there to the bar. */
+/** A drink at the Water she stands at: it runs into her engine, and her health goes from Daisy in its cab to the bar. */
 function drinksUp(to: LtObs, app: HTMLElement, pace: number): void {
   if (drunk === to) return;
   drunk = to;
   comes(valueField.hp(FIG.hero), app, pours(app, pace), pace, GOES.behind * pace);
 }
 
-/** Water falls from the tower's spout into the tender of her engine on the chart; returns where. */
+/** Water falls from the tower's spout into her engine on the chart; returns where Daisy is, over the roof of its cab. */
 function pours(app: HTMLElement, pace: number): Spot {
   const engine = document.querySelector("[data-engine]");
   if (engine === null) return sheAt(app);
   const her = standsAt(engine, app);
-  // The tender is the back of her, at the right.
-  const [x, y, u] = [her.x + her.w * 0.3, her.y - her.h * 0.1, her.w / 90];
+  // Its filler is the dome in the middle of its back, between the stack and the cab. Regression (a film, 2026-12-23): it
+  // fell through the roof of the cab onto Daisy's face, behind the heart.
+  const [x, y, u] = [her.x, her.y - her.h * 0.22, her.w / 90];
   const drop = (w: number, h: number, at: Spot): HTMLElement => {
     const el = document.createElement("div");
     el.setAttribute("aria-hidden", "true");
@@ -839,7 +840,7 @@ function pours(app: HTMLElement, pace: number): Spot {
     const far = side * (7 + 5 * (i % 4)) * u;
     gone(d, d.animate([{ translate: "0 0", opacity: 1, easing: "ease-out" }, { translate: `${far * 0.6}px ${-(9 + 3 * (i % 3)) * u}px`, opacity: 1, offset: 0.45, easing: "ease-in" }, { translate: `${far}px ${8 * u}px`, opacity: 0 }], { duration: 260 * pace, delay: (70 + 30 * i) * pace, fill: "both" }));
   }
-  return { x, y: y - high / 2 };
+  return { x: her.x + her.w * 0.3, y: her.y - her.h * 0.6 };
 }
 
 // ---- what comes -------------------------------------------------------------------------------------------------------
