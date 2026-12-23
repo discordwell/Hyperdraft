@@ -276,13 +276,37 @@ export class Heap {
     const m = new THREE.Mesh(g, material);
     m.castShadow = casts;
     m.receiveShadow = true;
-    m.frustumCulled = false;
+    if (casts && this.index.length > 900) {
+      // Its shadow is thrown by a coarser shape of the same points: nobody sees more in it.
+      const fine = this.index.length, shade = coarser(this.at, this.index, 0.08);
+      g.setIndex([...this.index, ...shade]);
+      g.setDrawRange(0, fine);
+      m.onBeforeShadow = () => g.setDrawRange(fine, shade.length);
+      m.onAfterShadow = () => g.setDrawRange(0, fine);
+    }
     return m;
   }
 }
 
+/** The triangles that are left where all points of a cell are one point. */
+function coarser(at: readonly number[], index: readonly number[], cell: number): number[] {
+  const known = new Map<number, number>(), of = new Int32Array(at.length / 3), out: number[] = [], had = new Set<number>(), step = (x: number) => Math.round(x / cell) + 512;
+  times(of.length, (i) => {
+    const key = (step(at[i * 3]!) * 1024 + step(at[i * 3 + 1]!)) * 1024 + step(at[i * 3 + 2]!), first = known.get(key);
+    if (first === undefined) known.set(key, i);
+    of[i] = first ?? i;
+  });
+  for (let k = 0; k < index.length; k += 3) {
+    const a = of[index[k]!]!, b = of[index[k + 1]!]!, c = of[index[k + 2]!]!, one = min(a, b, c), last = max(a, b, c), key = (one * 65536 + (a + b + c - one - last)) * 65536 + last;
+    if (a === b || b === c || a === c || had.has(key)) continue;
+    had.add(key);
+    out.push(a, b, c);
+  }
+  return out;
+}
+
 /** The same shape with its shared corners one corner, so that it is lit as one smooth skin. */
-export function weld(g: THREE.BufferGeometry): THREE.BufferGeometry {
+function weld(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const p = g.getAttribute("position"), known = new Map<string, number>(), at: number[] = [], index: number[] = [];
   times(g.index?.count ?? p.count, (k) => {
     const i = g.index?.getX(k) ?? k, key = `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`;

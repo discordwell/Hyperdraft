@@ -164,7 +164,7 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
   const map = o?.run.map, stop = map?.stops.find((s) => s.id === map.at)?.kind, pip = pipOn(page === "run" && (stop === "cove" || stop === "shop") ? "service" : page, box);
   const study = page === "service" && o?.screen.view === "study";
   // A cove is a place on the sea's own stage, once that has it ready: till then it is a picture over the sea. The chart lies over the sleeper.
-  const does: Does | null = o === null || stop !== "cove" ? null : page === "rest" ? (m.rest === null ? "sits" : "sleeps") : study ? "works" : null, bed = o?.road.given;
+  const does: Does | null = o === null || stop !== "cove" ? null : page === "rest" ? (m.legal.some((l) => l.action.t === "offDuty") ? "sits" : "sleeps") : study ? "works" : null, bed = o?.road.given;
   return {
     rect: sea,
     mood: moodBehind(o, !OPEN.has(page) && !study, beaconLit(o)),
