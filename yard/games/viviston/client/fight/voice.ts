@@ -106,6 +106,7 @@ export function voice(): Voice {
       // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;
       case "enter": return sound.comes(whose(id));
+      case "undone": return sound.again();
       // Her heart stands still.
       case "lost": sound.blood(null); sound.open(0); return sound.groan({ after: 160, rate: 0.92 });
       // She lets her breath go; not into the chord.
