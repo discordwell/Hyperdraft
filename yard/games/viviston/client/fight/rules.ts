@@ -8,7 +8,7 @@ import { book, tongue } from "../../content/game.ts";
 import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door } from "../../fight/door.ts";
-import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, step } from "../../fight/engine.ts";
+import { Fight as Engine, RULES, STACKING, can, copy, forecast, guess, keys as legal, step } from "../../fight/engine.ts";
 import { type Arm, type Did, NEVER, type State } from "../../fight/types.ts";
 import { fill } from "../../rules/fill.ts";
 import { does, foretell } from "./foretell.ts";
@@ -321,7 +321,7 @@ export const rules: Rules = {
     }
     return says;
   },
-  dark: RULES.dark,
+  dark: RULES.dark, crates: { n: RULES.crate, stacks: STACKING },
   dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
   over(f) {
     const end = f.over === null ? rules.ends(f).state.over : null;

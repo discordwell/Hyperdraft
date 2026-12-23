@@ -27,7 +27,9 @@ export function wristIn(im: HTMLImageElement): Wrist | null {
     for (let x = 0; x <= w; x++) if (x === w || alpha(x, y) <= most / 2) { if (x - from > best[1] - best[0]) best = [from, x]; from = x + 1; }
     return { x: (best[0] + best[1]) / 2, y: y + h - n, half: (best[1] - best[0]) / 2, most };
   };
-  const rows = Array.from({ length: n }, (_, y) => row(y)), whole = rows.findLast((r) => r.most > 244) ?? (rows[0] as Row), begins = rows.findLast((r) => r.most > 14) ?? whole;
+  const rows = Array.from({ length: n }, (_, y) => row(y)), first = rows.findLastIndex((r) => r.most > 244), begins = rows.findLast((r) => r.most > 14) ?? (rows[0] as Row);
+  // The arm ends square to its own line and not level: it goes on under the hand for a bit, or the dark shows through at one side.
+  const whole = rows[Math.max(0, first - Math.ceil(0.16 * begins.half))] as Row;
   const strip = canvas(STRIP, w), s = strip.getContext("2d") as CanvasRenderingContext2D;
   s.setTransform(0, 1, -1, 0, STRIP / 2 + whole.y, 0);
   s.drawImage(im, 0, 0);

@@ -10,4 +10,6 @@ export function layer(host: HTMLElement, first = false): readonly [HTMLCanvasEle
   const c = document.createElement('canvas'); c.className = 'hff-look'; c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; if (first) host.prepend(c); else host.append(c); return [c, c.getContext('2d')!];
 }
 export const hash = (s: string): number => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
+/** The line of her back on the page: how far down it is at this `x`, or null where she is not. She says so herself (her.ts). */
+export const herBack: { at(x: number): number | null } = { at: () => null };
 export const clamp = (v: number, a = 0, b = 1): number => Math.min(b, Math.max(a, v));
