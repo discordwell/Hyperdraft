@@ -2,7 +2,6 @@
 // held, with the light of it, the water it shoves, the ink a squid lets go of, and the sand that goes up where it lies.
 // In the hand of everything here: flat colour with the animals' ink round it.
 
-import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
 import { FIG } from "../shape.tsx";
 import type { End } from "./end.ts";
@@ -13,9 +12,6 @@ import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
 import type { G } from "./skin-paint.ts";
 import { WATER, inkCloud, late } from "./skin-paint.ts";
-
-/** The sand of each act's bed, and what is in its shade. */
-const SAND: Readonly<Record<Act, readonly [light: string, shade: string]>> = { blue: ["#dfe0a4", "#a9b277"], sparks: ["#b3a2d6", "#7c6aa6"], bottom: ["#e2d8e4", "#a79db2"] };
 
 /** A number from 0 to 1 that is always the same for the same `i`. */
 const dice = (i: number, k: number): number => {
@@ -165,7 +161,7 @@ export const groundAt = (m: Measure): number => m.food.y + 24;
 const settles = (e: End): number => Math.min(1.5 * e.rest, Math.max(0.6, 0.8 * e.rest));
 
 /** Under the animals: the water dark about the blow, the ink it lets go of, its shadow on the bed and the sand behind it. */
-export function paintEndUnder(g: G, s: Scene, act: Act): void {
+export function paintEndUnder(g: G, s: Scene): void {
   const q = ended(s);
   if (q === null) return;
   const { a, e, t } = q;
@@ -221,13 +217,13 @@ export function paintEndUnder(g: G, s: Scene, act: Act): void {
   }
   const ploughs = ploughed(a, e, t);
   if (ploughs !== null) {
-    ridge(g, ploughs.from + 0.4 * e.nose, ploughs.to + 26, y - 16, 46, [SAND[act][1], SAND[act][1]], a.seed);
-    sand(g, ploughs.from, y - 8, e.nose * 0.7, 80, ploughs.on / 0.9, a.seed, [SAND[act][1], SAND[act][1]], 7);
-  } else if (e.goes !== "ploughs") sand(g, a.x + (e.middle ?? 0), y - 8, e.long * 0.6, hard(e.goes) ? 104 : 62, (t - e.secs) / settles(e), a.seed, [SAND[act][1], SAND[act][1]], 8);
+    ridge(g, ploughs.from + 0.4 * e.nose, ploughs.to + 26, y - 16, 46, [s.bed.heap, s.bed.heap], a.seed);
+    sand(g, ploughs.from, y - 8, e.nose * 0.7, 80, ploughs.on / 0.9, a.seed, [s.bed.heap, s.bed.heap], 7);
+  } else if (e.goes !== "ploughs") sand(g, a.x + (e.middle ?? 0), y - 8, e.long * 0.6, hard(e.goes) ? 104 : 62, (t - e.secs) / settles(e), a.seed, [s.bed.heap, s.bed.heap], 8);
 }
 
 /** Over the animals: the light of the blow, the wave that goes out from it through all of the water, and the sand before the body. */
-export function paintEndOver(g: G, s: Scene, act: Act): void {
+export function paintEndOver(g: G, s: Scene): void {
   const q = ended(s);
   if (q === null) return;
   const { a, e, t } = q;
@@ -278,8 +274,8 @@ export function paintEndOver(g: G, s: Scene, act: Act): void {
   else if (e.goes === "ploughs") {
     const ploughs = ploughed(a, e, t);
     if (ploughs === null) return;
-    ridge(g, ploughs.from + 0.2 * e.nose, ploughs.to - 12, groundAt(m) + 8, 34, SAND[act], a.seed + 7);
+    ridge(g, ploughs.from + 0.2 * e.nose, ploughs.to - 12, groundAt(m) + 8, 34, [s.bed.lit, s.bed.heap], a.seed + 7);
     // It is thrown up before its head for as long as that goes on.
-    sand(g, ploughs.to - 16, groundAt(m) + 6, 0.4 * e.nose + 40, 58, ploughs.on / (0.7 + (e.secs - e.hold) * (1 - TOUCHES)), a.seed + 7, SAND[act], 6);
-  } else sand(g, a.x + (e.middle ?? 0) - 10, groundAt(m) + 10, e.long * 0.54, hard(e.goes) ? 62 : 38, (t - e.secs - 0.02) / settles(e), a.seed + 7, SAND[act]);
+    sand(g, ploughs.to - 16, groundAt(m) + 6, 0.4 * e.nose + 40, 58, ploughs.on / (0.7 + (e.secs - e.hold) * (1 - TOUCHES)), a.seed + 7, [s.bed.lit, s.bed.heap], 6);
+  } else sand(g, a.x + (e.middle ?? 0) - 10, groundAt(m) + 10, e.long * 0.54, hard(e.goes) ? 62 : 38, (t - e.secs - 0.02) / settles(e), a.seed + 7, [s.bed.lit, s.bed.heap]);
 }

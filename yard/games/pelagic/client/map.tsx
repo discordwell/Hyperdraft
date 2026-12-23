@@ -46,13 +46,15 @@ function body(w: Way, wide: number): string {
   }
   return `M${left.join("L")}L${right.join("L")}Z`;
 }
-const WATER = { taken: ["var(--paper)", 0.26, 0.9], open: ["var(--hot)", 0.4, 1], ahead: ["var(--paper)", 0.17, 0.78], shut: ["var(--paper)", 0.03, 0.13] } as const;
+const COOL = "color-mix(in srgb, var(--paper) 45%, #45cfd0)";
+const WATER = { taken: [COOL, 0.42, 1], open: ["var(--hot)", 0.46, 1], ahead: [COOL, 0.3, 0.9], shut: [COOL, 0.03, 0.13] } as const;
 type Runs = keyof typeof WATER;
-/** One current, still: its body, a brighter one within it, and three threads of it, each with its own gaps. */
+/** One current, still: the dark it cuts into the water, so that where two meet each keeps its edges; its body, a brighter one within it, and three threads of it, each with its own gaps. */
 function Current(props: { readonly w: Way; readonly runs: Runs; readonly i: number; readonly k: number }) {
   const [ink, wide, thin] = WATER[props.runs], { w, k, i } = props;
   return (
-    <g stroke={ink} fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <g stroke={props.runs === "open" ? ink : "var(--paper)"} fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {props.runs !== "shut" && <path d={body(w, 33 * k)} fill="var(--ink)" stroke="none" opacity={0.28} />}
       <path d={body(w, 25 * k)} fill={ink} stroke="none" opacity={wide} />
       <path d={body(w, 12 * k)} fill={ink} stroke="none" opacity={wide} />
       <path d={thread(w, 0, 3.2 * k, i)} strokeWidth={2.2 * k} opacity={thin} strokeDasharray={`${64 + (i % 5) * 9} 22 ${30 + (i % 3) * 8} 34`} strokeDashoffset={i * 23} />

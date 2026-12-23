@@ -40,11 +40,13 @@ function saysOf(of: Told): string {
 
 /** The width a card in a choice is laid at: narrow, so that its words can be read there. */
 const LAID = 160;
+/** How much smaller two stand side by side; their words stay as large. */
+const PAIR = 0.88;
 /** One thing of a trade: a card by its face, a relic or a jar with what it does, anything else by its glyph; and in words. */
 export function Thing(props: { readonly of: Told; readonly scale: number; readonly phone: boolean }): ReactNode {
   const { of, phone } = props;
   if (of.cards !== undefined && of.cards.length > 1 && !phone) {
-    return <span className="m-term" data-of="cards"><span>{of.cards.map((c, i) => { const plain = cardFace(c.id), face = plain === null ? null : (upgradesOf(plain)?.[0] ?? plain); return face !== null && <Face key={i} face={face} scale={props.scale * 0.88} laid={LAID} zone="event" />; })}</span><span>{of.text}</span></span>;
+    return <span className="m-term" data-of="cards"><span>{of.cards.map((c, i) => { const plain = cardFace(c.id), face = plain === null ? null : (upgradesOf(plain)?.[0] ?? plain); return face !== null && <Face key={i} face={face} scale={props.scale * PAIR} laid={LAID * PAIR} zone="event" />; })}</span><span>{of.text}</span></span>;
   }
   // On a phone a card is its name in the words, and its face is what the choice says when it is held.
   if (of.card !== undefined && !phone) {

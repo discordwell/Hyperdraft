@@ -20,20 +20,20 @@ const caseRows: Readonly<Record<CaseId, number>> = Object.fromEntries(([1, 2, 3]
 }));
 
 /**
- * What a warm bed asks for each health it heals. It heals as a rest does and leaves the cove's own choice open: sold in
- * its place, at 70 gold to full it left rest and wings no choice, and at 2 gold a health five nights of six it healed what
- * the free rest beside it did; and runs end with 90 to 300 gold and nothing to buy (first players, 2026-12-22). At 3 three players took the bed and
- * the training at every cove (2026-12-22): at 4 a night from half health costs what a relic does.
+ * What a warm bed asks: so many buttons `for` so much health. It heals as a rest does and leaves the cove's own choice open: sold in
+ * its place, at 7 buttons to full it left rest and wings no choice, and at one for 5 health five nights of six it healed what
+ * the free rest beside it did; and runs end with 9 to 30 of them and nothing to buy (first players, 2026-12-22). At 3 for 10 three players took the bed and
+ * the training at every cove (2026-12-22): at 2 for 5 a night from half health costs what a relic does.
  */
-export const BED = { each: 4 };
+export const BED = { asks: 2, for: 5 };
 
 /**
  * What a shop pays for one light out of the lantern. Less than the Oil Boat, which has to be found and takes them all. A
  * long streak paid only the player who was winning already, a relic cost more than most purses held, and a last shop met
- * with 14 gold had one button (three guests, 2026-12-23): here light held back buys what gold cannot. It bought the whole
- * lantern or nothing, for 15 a light, and nobody sold it, 0 of 33 (readings, the same day).
+ * with 14 gold, 1 button now, sold nothing (three guests, 2026-12-23): here light held back buys what money cannot. It bought
+ * the whole lantern or nothing, for half of this a light, and nobody sold it, 0 of 33 (readings, the same day).
  */
-export const SALE = { each: 30 };
+export const SALE = { each: 3 };
 
 /** What each foe of an ambush starts with, by act: it pays better than the fight beside it, and hits harder. */
 export const AMBUSH_FLAME: Readonly<Record<ActNo, number>> = { 1: 2, 2: 3, 3: 4, 4: 4 };
@@ -44,9 +44,9 @@ export const road: MapRules = {
     hard: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 5 },
     cove: { does: { does: "either", of: ["rest", "study"] }, word: "Cove", weight: 3 },
     shop: { does: { does: "fence" }, word: "Shop", weight: 3 },
-    wreck: { does: { does: "event", says: "a relic or gold" }, word: "Wreck", weight: 1 },
+    wreck: { does: { does: "event", says: "a relic or buttons" }, word: "Wreck", weight: 1 },
     dark: { does: { does: "event", says: "a choice" }, word: "Dark water", weight: 7, hidden: true },
-    ambush: { does: { does: "fight", tier: "normal", pays: { gold: { min: 28, max: 40 }, card: "elite" } }, word: "Ambush", weight: 3, hidden: true },
+    ambush: { does: { does: "fight", tier: "normal", pays: { gold: { min: 3, max: 4 }, card: "elite" } }, word: "Ambush", weight: 3, hidden: true },
   },
   last: { word: "Beacon" },
   unknown: "Dark water",
@@ -123,13 +123,13 @@ export const choices: readonly Choice[] = [
   // Glass Harbour
   { id: "falselight", act: 1, name: "The False Light", line: "A fire on the rocks, lit to wreck ships. Nobody is guarding it.", answers: [
     answer("take", "Take its flame", lose(5), brighter(2)),
-    answer("rob", "Rob the camp", soot(1), gold(50)),
+    answer("rob", "Rob the camp", soot(1), gold(5)),
     answer("dry", "Dry your wings", heal(14)),
   ] },
   { id: "window", act: 1, name: "A Lit Window", line: "An empty house, a candle still lit, and a bed.", answers: [
     answer("sleep", "Sleep in the dark", out, heal(26)),
     answer("read", "Read until dawn", lose(8), better(2)),
-    answer("candle", "Pay for the candle", gold(-30), brighter(2)),
+    answer("candle", "Pay for the candle", gold(-3), brighter(2)),
   ] },
   { id: "gap", act: 1, name: "The Gap in the Wall", line: "The harbour wall is broken, and the sea comes through.", answers: [
     answer("stand", "Stand in the gap", most(-12), { do: "everyBetter", card: "fold" }),
@@ -143,11 +143,11 @@ export const choices: readonly Choice[] = [
   ] },
   { id: "cat", act: 1, name: "The Harbour Cat", line: "She has a feather in her mouth.", answers: [
     answer("back", "Take the feather", lose(8), { do: "card", plan: "wing", rarity: "uncommon", better: true }),
-    answer("follow", "Follow her home", omen(1, { foes: { flame: 3 } }), gold(45)),
+    answer("follow", "Follow her home", omen(1, { foes: { flame: 3 } }), gold(5)),
     answer("play", "Play with her", outAfter(2), better(2)),
   ] },
   { id: "net", act: 1, name: "The Stinging Net", line: "A net of live jellyfish, and something bright under them.", answers: [
-    answer("reach", "Reach in", lose(9), gold(60)),
+    answer("reach", "Reach in", lose(9), gold(6)),
     answer("drag", "Drag it behind you", omen(2, { foes: { bleeding: 5 }, you: { draw: -1 } })),
     answer("cut", "Cut one loose", soot(1), uncommon("brine")),
   ] },
@@ -158,8 +158,8 @@ export const choices: readonly Choice[] = [
     answer("listen", "Listen to the end", out, heal(28)),
   ] },
   { id: "oil", act: 2, name: "The Oil Boat", line: "A boat of lamp oil, adrift. The prices are chalked on the side.", answers: [
-    answer("buy", "Buy oil", gold(-40), brighter(3)),
-    answer("sell", "Sell your flame", { do: "lanternOut", goldEach: 40 }),
+    answer("buy", "Buy oil", gold(-4), brighter(3)),
+    answer("sell", "Sell your flame", { do: "lanternOut", goldEach: 4 }),
     answer("oars", "Take the oars", lose(4), sail),
   ] },
   { id: "hermit", act: 2, name: "The Hermit", line: "A crab living in a church bell. It has a spare.", answers: [
@@ -170,7 +170,7 @@ export const choices: readonly Choice[] = [
   { id: "burnt", act: 2, name: "The Burnt Boat", line: "The strongbox did not burn.", answers: [
     answer("dig", "Dig it out", soot(2), relic),
     answer("light", "Light it again", lose(10), burn, rare("ash")),
-    answer("sift", "Sift the ash", gold(40)),
+    answer("sift", "Sift the ash", gold(4)),
   ] },
   { id: "moths", act: 2, name: "The Little Ones", line: "A hundred small moths, all going to your lantern.", answers: [
     answer("give", "Give them your light", outAfter(2), rare("wing")),
@@ -180,7 +180,7 @@ export const choices: readonly Choice[] = [
   { id: "rope", act: 2, name: "The Bell Rope", line: "It goes down into the water. Something below pulls on it.", answers: [
     answer("pull", "Pull back", omen(1, { foes: { flame: 3 } }), better(2)),
     answer("down", "Climb down", lose(11), rare("glow")),
-    answer("tie", "Tie your lantern to it", outAfter(2), gold(80)),
+    answer("tie", "Tie your lantern to it", outAfter(2), gold(8)),
   ] },
   // Midnight Sound
   { id: "shark", act: 3, name: "The Old Shark", line: "It has followed your blood for three days.", answers: [
@@ -207,11 +207,11 @@ export const choices: readonly Choice[] = [
   { id: "wake", act: 3, name: "The Ferry's Wake", line: "The ferry passed here an hour ago.", answers: [
     answer("after", "Go after her", lose(6), better(1), sail),
     answer("light", "Light the way", lose(7), brighter(3)),
-    answer("search", "Search the wake", omen(2, { you: { draw: -1 } }), gold(50)),
+    answer("search", "Search the wake", omen(2, { you: { draw: -1 } }), gold(5)),
   ] },
   { id: "names", act: 3, name: "The Names on the Wall", line: "Every keeper left a name here, and one thing.", answers: [
     answer("card", "Leave a good card", lose(8), { do: "burn", good: true }, relic),
-    answer("gold", "Leave your gold", { do: "allGold", least: 60 }, better(3)),
+    answer("gold", "Leave your buttons", { do: "allGold", least: 6 }, better(3)),
     answer("name", "Leave only your name", heal(14)),
   ] },
 ];
@@ -220,5 +220,5 @@ export const choices: readonly Choice[] = [
 export const wreck: Omit<Choice, "act"> = { id: "wreck", name: "A Wreck", line: "You can carry one thing.", answers: [
   answer("first", "Take it", { do: "relic", pick: 0 }),
   answer("second", "Take it", { do: "relic", pick: 1 }),
-  answer("gold", "Take the gold", gold(90)),
+  answer("gold", "Take the buttons", gold(9)),
 ] };

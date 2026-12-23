@@ -261,7 +261,7 @@ const portal: Build = ({ body, joint, move, turn }) => {
 
 // “a spider entity appearing at the beginning of each turn” (2026-12-21). Five legs on a small humped body.
 // It drums one foot, then jumps with the front pair raised.
-const spider: Build = ({ body, joint, move, turn, wears, mood }) => {
+const spider: Build = ({ body, joint, face, move, turn, wears, mood }) => {
   turn(.13);
   const gone = { value: 0 }, beat = { value: 0 };
   const skin = porcelain(gone, beat);
@@ -274,6 +274,7 @@ const spider: Build = ({ body, joint, move, turn, wears, mood }) => {
     abdomen.ball(violet, 11.4 * sin(a), 12.3 * cos(a), 7, 1.8, 2.6, 2.3, -a);
   }
   const head = joint(thorax, -2, -1, 7);
+  face(head);
   head.ball(bone, 0, 0, 0, 14, 11, 11);
   head.finish(skin);
   const mask = joint(head, 0, 0, 10.8);
@@ -476,7 +477,7 @@ function turned(p: Piece, color: number, profile: [number, number][], x = 0, y =
 }
 
 // Ruth at the terminal. She types, pauses to tuck her hair away, then bends closer and types faster.
-const terminal: Build = ({ body, joint, move, turn, wears, mood }) => {
+const terminal: Build = ({ body, joint, face, move, turn, wears, mood }) => {
   turn(0);
   const warm = coat(0xff996d, .16, .61), enamel = coat(0xff7755, .15, .34);
   body.box(navy, 0, -2, 0, 86, 7, 45);
@@ -593,6 +594,7 @@ const terminal: Build = ({ body, joint, move, turn, wears, mood }) => {
   pass.box(cream,0,0,.5,5.5,7.3,.7,.15);
   pass.box(steel,-.59,3.56,1,2,1.5,.6,.15);
   const head = joint(back, 0, 44, 0);
+  face(head, 1.2);
   head.ball(skin,-1,-1,0,15,16,15);
   // Only the screen-facing cheek catches the changes in the warm light on the keys.
   const wash = new THREE.SphereGeometry(1,24,13);

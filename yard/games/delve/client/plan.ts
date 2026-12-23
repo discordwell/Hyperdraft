@@ -56,10 +56,18 @@ export const IN_HOLE: FigureId = "hole";
  * house lies farther off. The Thaw stands among ice. Behind the Tor the sky turns red"). `gone`: from 0 at the first stop to 1
  * at the Tor's. Her house is never out of sight and never harmed: behind him it is a small light on the ridge.
  */
-export type Hour = { readonly gone: number; readonly round: "meadow" | "ice" | "tor" | "tunnel" | "ring" };
+export type Hour = { readonly gone: number; readonly round: "meadow" | "ice" | "tor" | "tunnel" | "ring"; readonly deep?: undefined } | Cave;
+/**
+ * A fight at a stop of the map under the grass (2026-12-23, as asked: "It must get fights that stand in a cave"): only the
+ * first stands on the meadow. `deep`: how many stops under that one; the cave's mouth is smaller and higher at each
+ * (skin/under.ts `mouthOf`), and its floor goes from grass to earth to rock.
+ */
+export type Cave = { readonly gone: number; readonly round: "cave"; readonly deep: number };
 /** The ground a fight stands on: its place's, but in the Thaw's cave, where it is ice, and in the rooms under the meadow (skin/under.ts), where it is bare rock. */
-export type Ground = Place | "ice" | "rock";
-export const groundOf = (place: Place, hour: Hour): Ground => (hour.round === "ice" ? "ice" : hour.round === "tunnel" || hour.round === "ring" ? "rock" : place);
+export type Ground = Place | "ice" | "rock" | "earth";
+/** So many stops down the floor of a cave is earth yet, and rock from there on. */
+const EARTH = 2;
+export const groundOf = (place: Place, hour: Hour): Ground => (hour.round === "ice" ? "ice" : hour.round === "cave" ? (hour.deep <= EARTH ? "earth" : "rock") : hour.round === "tunnel" || hour.round === "ring" ? "rock" : place);
 /** The rock a ground lies on: ice in the caves' blue, any other its own. */
 export const bedrockOf = (ground: Ground): Exclude<Ground, "ice"> => (ground === "ice" ? "salt" : ground);
 export const DUSK: Hour = { gone: 0, round: "meadow" };

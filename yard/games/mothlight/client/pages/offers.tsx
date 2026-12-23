@@ -11,6 +11,7 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { buttons } from "../../content/economy.ts";
 import type { Model, Shape } from "../engine.tsx";
 import { ASKS, LanternStand } from "../lantern.tsx";
 import { lanternFire } from "../relic-art/lanterns.ts";
@@ -216,7 +217,7 @@ function Paid({ model }: { readonly model: Model }) {
   return (
     <div ref={ref} className="stand" data-region="paid">
       <div className="paid">
-        {paid.gold > 0 && <PaidRow art="found/coins" n={paid.gold} says={`${paid.gold} gold`} to="gold" />}
+        {paid.gold > 0 && <PaidRow art="found/button" n={paid.gold} says={buttons(paid.gold)} to="gold" counted />}
         {paid.health > 0 && <PaidRow art="found/heart" n={paid.health} says={`${paid.health} health back`} to="health" at={1} />}
       </div>
       <div className="stand-words" />
@@ -224,12 +225,12 @@ function Paid({ model }: { readonly model: Model }) {
   );
 }
 
-function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string; /** Its sum on the run bar. */ readonly to: Sum; readonly at?: number }) {
+function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string; /** Its sum on the run bar. */ readonly to: Sum; readonly at?: number; /** Few enough to lie there one by one. */ readonly counted?: boolean }) {
   const tip = useTip({ title: `+${props.says}`, line: "For winning the fight." });
   return (
     <span className="paid-row" {...tip} role="img" aria-label={props.says} style={{ "--n": props.at ?? 0 } as CSSProperties}>
-      <i data-pours={props.to}>
-        <Art artKey={props.art} w={72} h={72} fit="contain" />
+      <i data-pours={props.to} data-counted={props.counted === true ? "" : undefined}>
+        {props.counted !== true ? <Art artKey={props.art} w={72} h={72} fit="contain" /> : Array.from({ length: props.n }, (_, i) => <b key={i} data-one=""><Art artKey={props.art} w={72} h={72} fit="contain" /></b>)}
       </i>
       <span>+{props.n}</span>
     </span>

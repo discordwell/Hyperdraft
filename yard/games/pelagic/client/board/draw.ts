@@ -156,7 +156,7 @@ function paintWater(g: G, s: Scene, act: Act): void {
     g.restore();
   }
   paintBossWater(g, s, act);
-  paintEndUnder(g, s, act);
+  paintEndUnder(g, s);
 }
 
 /** The places in it, and what goes on in each: a lane's current is one hit wide, or a stream for each of its hits. */
@@ -416,7 +416,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
   paintSparksOver(g, s);
   ghosts(g, s, act, true);
   paintBoarding(g, s, act);
-  paintEndOver(g, s, act);
+  paintEndOver(g, s);
   paintBlows(g, s);
 
   for (const a of s.actors.values()) {
