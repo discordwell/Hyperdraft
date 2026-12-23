@@ -135,6 +135,7 @@ export function Game(props: ViewProps<Shape>) {
   useEffect(() => {
     const heard = (e: MouseEvent): void => {
       if ((e.target as Element).closest?.("button, a, input")) pageNow()?.pressed();
+      else pageNow()?.wakes();
     };
     let last: Element | null = null;
     const pointed = (e: PointerEvent): void => {

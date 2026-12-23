@@ -286,8 +286,8 @@ function idles(t, v) {
   }
   return new Map(all.map((q) => [q.id, lay.all.get(q.id)]))
 }
-/** Which ship of hers that can still be sent is taken up or pointed at. */
-const asked = (t) => { const id = t.held ?? t.near ?? t.focus, q = id && t.seen.ships?.find((p) => p.id === id); return q && q.mine !== false && !q.sent && (q.foes.length + q.him.length > 0 || saves(t, q)) ? q : null }
+/** Which ship of hers is taken up or pointed at. */
+const asked = (t) => { const id = t.held ?? t.near ?? t.focus, q = id && t.seen.ships?.find((p) => p.id === id); return q && q.mine !== false && (q.foes.length + q.him.length > 0 || saves(t, q)) ? q : null }
 /** What it would do to each of his that it can get to, all at once: the number there, or in a word what it does, and "stops it" where that is what comes of it. */
 let ables = null; const HOWS = { hit: (w) => w.n, board: (w) => `boards ${w.n} of ${w.of}`, shove: (w) => (w.n ? `pushes ${w.n}` : 'no room to push'), pull: (w) => `pulls ${w.n}` }
 function could(t) {
