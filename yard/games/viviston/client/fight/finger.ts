@@ -1,12 +1,13 @@
 // What a phone asks of the board, and a finger: letters that are read at arm's length, what is said of a ship on that ship, and nothing to read under the finger.
 
 import type { Spot } from "./arms-types.ts";
-import { C, SMALL, font, grounded } from "./ink.ts";
+import { C, DESK, SMALL, font, grounded } from "./ink.ts";
 import type { Mark } from "./marks.ts";
 
 /** The smallest writing on the board, in pixels of the window: on a phone, whose window is a third as high as a desk's, no smaller than this (asked for so, 2026-12-23). */
 export const HAND = 12;
-export const fine = (phone: boolean, z: number): number => (phone ? HAND : SMALL * z);
+/** So large are words that would be `px` in a window 934 high: they shrink with the window, but on a desk never under `DESK`, nor under 16 at that height (asked for so, 2026-12-23). */
+export const fine = (phone: boolean, z: number, px = SMALL): number => (phone ? HAND : Math.max(DESK, Math.max(16, px) * z));
 
 /** Where on a phone stands what a ship burns, and what it will fire: at its lower right, inside its ring, for its bow points down to the left and its number is over that. Between two ships they were read as the neighbour's (2026-12-23). `r`: how large it is. */
 export const inRing = (p: Spot, r: number): { readonly burns: Spot; readonly loads: Spot } => ({ burns: { x: p.x + 0.62 * r, y: p.y + 0.4 * r }, loads: { x: p.x - 0.5 * r, y: p.y + 0.4 * r + 1.42 * HAND } });
