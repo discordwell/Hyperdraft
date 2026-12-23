@@ -157,6 +157,8 @@ export class Store<G extends GameShape> {
   private status: string | null = null;
   private announce: readonly string[] = [];
   private inertUntil = 0;
+  /** When a step of the game, or its replay as it ended, last changed what the page shows (the page's clock). */
+  changedAt = -Infinity;
   private lastKind: "own" | "other" = "other";
   private inertTimer: ReturnType<typeof setTimeout> | null = null;
   private settings: Settings;
@@ -605,6 +607,7 @@ export class Store<G extends GameShape> {
   private afterCommit(r: Accepted<G>): void {
     const c = r.committed;
     this.lastCommitted = c;
+    this.changedAt = this.deps.clock.now();
     // A step that leaves nothing to undo, and the page it was taken on (read before this step's snapshot is built).
     const depth = this.session?.undoDepth() ?? 0;
     if (depth === 0) this.keptOn = this.pageNow();
@@ -642,6 +645,7 @@ export class Store<G extends GameShape> {
     if (session === null) return;
     // The player can act again: the record times the next action from here (ux look, 2026-12-06, defect 6).
     session.ready();
+    this.changedAt = this.deps.clock.now();
     this.shownObs = session.obs();
     this.local = this.game.slice.onSettle?.(session.obs(), this.local) ?? this.local;
     if (!s.foldOk) this.errors.push(s.mismatch ?? "a replay did not end on the expected view");
