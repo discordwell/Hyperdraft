@@ -12,6 +12,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import client from "../index.tsx";
+import { covers } from "../covers.ts";
 import { INTRO } from "../intro.ts";
 import { PAGES, Standing, plateAt } from "../opening.tsx";
 import { PHONE_GRID } from "../phone/rect.tsx";
@@ -80,5 +81,18 @@ describe("the run's opening", () => {
             // Its corner is on it.
             expect(p.mouth >= 0 && p.mouth <= (s.side === "left" || s.side === "right" ? h : p.w), where).toBe(true);
           }
+  });
+
+  // Regression (looked at on a desk, 2026-12-23): his words lay over the brim of his hat and his shoulder.
+  it("stands the Devil's words clear of his hat as he rides alongside, at every size", () => {
+    // Where the brim ends at his right, as a share of the painting's width.
+    const brim = 0.8294;
+    const past = { left: 0, right: 0 };
+    for (const [form, sizes] of SIZES)
+      for (const size of sizes) {
+        const page = PAGES[2]![form];
+        const on = covers(size, page.keeps, past);
+        expect(plateAt(size, form, page, page.said[0]!, past).x, `${form} ${size.w}x${size.h}`).toBeGreaterThan(on.x + brim * on.w);
+      }
   });
 });
