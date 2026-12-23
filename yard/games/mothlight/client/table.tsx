@@ -181,7 +181,14 @@ export const marksOf = (o: Observation | null, uid: number): readonly Mark[] => 
   const enc = encounterOf(o);
   return (enc?.mech?.["foes"] as unknown as FoesView | undefined)?.foes[uid] ?? [];
 };
-const markChips = (marks: readonly Mark[], page: string): StatusChip[] => marks.map((m) => ({ glyph: `foe-${m.id}`, n: m.n ?? 0, tip: m.says, title: m.title, page, ...(m.n === null ? { shown: "none" as const } : {}) }));
+/** Signs on which a 0 says nothing: nothing has come of the rule yet. */
+const QUIET = new Set(["echoes", "learns", "shoal", "dims", "drinks", "tolls"]);
+/**
+ * The signs of a foe's own rules as its plate has them. The arms a foe has up are how often its blow lands, and stand over it as that alone: "'8×5' over
+ * him, 8 arms up ... I never made these agree" (a stranger, 2026-12-23).
+ */
+export const signsOf = (marks: readonly Mark[], i: IntentView | null): readonly Mark[] => marks.filter((m) => m.id !== "arms" || i === null || i.hesitate).map((m) => (m.adds !== undefined ? { ...m, n: m.adds } : m.n === 0 && QUIET.has(m.id) ? { ...m, n: null } : m));
+const markChips = (marks: readonly Mark[], page: string): StatusChip[] => marks.map((m) => ({ glyph: `foe-${m.id}`, n: m.n ?? 0, tip: m.says, title: m.title, page, ...(m.n === null ? { shown: "none" as const } : m.adds !== undefined ? { shown: "adds" as const } : {}) }));
 
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
@@ -222,11 +229,12 @@ function chipOf(p: PartView, i: IntentView, page: string | undefined): IntentChi
   }
 }
 
-export function intentOf(i: IntentView | null, hidden: boolean, page?: string): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, page?: string, marks: readonly Mark[] = []): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
   if (i.hesitate) return { chips: [{ glyph: "hesitate", n: null, times: 1, tip: statusHelp.Hesitate }], unread: false };
-  return { chips: i.parts.map((p) => chipOf(p, i, page)), unread: false };
+  const arms = marks.find((m) => m.id === "arms");
+  return { chips: i.parts.map((p) => chipOf(p, i, page)).map((c) => (arms !== undefined && c.glyph === "hit" ? { ...c, tip: `${c.tip} ${arms.says}` } : c)), unread: false };
 }
 
 type Presented = NonNullable<View["encounter"]>;
@@ -239,7 +247,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, m
   const p = v?.enemies.find((x) => x.uid === e.uid);
   // Its own rules are said on its page of the wiki, with its moves.
   const page = `e:${e.enemy}`;
-  return { page, figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(marks, page), ...statusChips(p?.statuses ?? e.statuses)], intent: intentOf(e.intent, hidden, page), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
+  return { page, figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(signsOf(marks, hidden ? null : e.intent), page), ...statusChips(p?.statuses ?? e.statuses)], intent: intentOf(e.intent, hidden, page, marks), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
 }
 
 /** Faces drawn with their upgrade beside them, or a press away: an explanation says nothing of it again (phone/face.tsx). */

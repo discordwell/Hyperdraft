@@ -17,11 +17,13 @@ const LOOKS: Readonly<Record<Kind, { readonly ink: string; readonly glyph: strin
 };
 /** The ink round a number, and round one that is Pip's own loss. */
 const EDGE = "#04101e", WOUND = "#a11428";
-/** How far down a figure its numbers stand: on a foe's body, under what it means to do, and what Bleeding takes at its feet, by its plate, for it leaves its place to strike right after; over Pip's head, for whoever strikes stands before the rest. */
-export const DOWN = { foe: 0.4, bleeds: 0.84, pip: 0.02 } as const;
+/** How far down a figure its numbers stand: on a foe's body, under what it means to do; over Pip's head, for whoever strikes stands before the rest. */
+export const DOWN = { foe: 0.4, pip: 0.02 } as const;
 
 /** How long it slams in, stands and goes, in ms. */
 export const STANDS = { in: 100, all: 1100, goes: 180 } as const;
+/** After this long it is read, and goes as another comes down by it, in ms. */
+const READ_MS = 700;
 
 /** How large a number is drawn on a screen of the desk's size: 36 px for a 5, 90 for a 36. */
 export const sizeOf = (n: number): number => Math.min(104, Math.max(30, 36 + ((n - 5) * (90 - 36)) / (36 - 5)));
@@ -44,16 +46,18 @@ export type Numbers = ReturnType<typeof makeNumbers>;
 
 /** Draws them into `host`, a box over the stage. `now`: the page's clock. */
 export function makeNumbers(host: HTMLElement, now: () => number) {
-  let live: { readonly box: Box; readonly until: number; readonly el: HTMLElement }[] = [];
+  let live: { readonly box: Box; readonly lands: number; until: number; readonly el: HTMLElement; readonly leave: () => void }[] = [];
   return {
-    /** `k`: the screen beside the desk's; `pace`: the speed asked for; `after`: how much later it lands. */
-    say(kind: Kind, n: number, own: boolean, over: Box, stage: { readonly w: number; readonly h: number }, k: number, pace: number, after = 0) {
+    /** `on`: the end of its health on its plate. What Bleeding takes stands there: the foe leaves its place to strike right after. `k`: the screen beside the desk's; `pace`: the speed asked for; `after`: how much later it lands. */
+    say(kind: Kind, n: number, own: boolean, over: Box, on: Box | null, stage: { readonly w: number; readonly h: number }, k: number, pace: number, after = 0) {
       if (n <= 0) return;
       const look = LOOKS[kind], size = sizeOf(n) * look.size * k, says = `${look.sign}${n}`, drop = look.glyph === null ? 0 : size * 0.86;
       const t = now();
       live = live.filter((x) => x.until > t);
-      const box = placeFor(over, own ? DOWN.pip : kind === "bleeds" ? DOWN.bleeds : DOWN.foe, size * 0.6 * says.length + drop, size, live.map((x) => x.box), stage);
+      const box = placeFor(kind === "bleeds" && on !== null ? { ...on, y: on.y - size * 0.42, h: 0 } : over, own ? DOWN.pip : DOWN.foe, size * 0.6 * says.length + drop, size, live.map((x) => x.box), stage);
       // At a faster speed it stands less long, and still long enough to be read.
+      const large = { x: box.x - box.w / 2, y: box.y - box.h / 2, w: 2 * box.w, h: 2 * box.h };
+      for (const x of live) if (t - x.lands > READ_MS * pace && x.until - t > STANDS.goes && meet(large, x.box)) x.leave();
       const all = STANDS.all * Math.max(0.6, pace), el = document.createElement("div");
       el.dataset["says"] = kind;
       Object.assign(el.style, {
@@ -64,8 +68,6 @@ export function makeNumbers(host: HTMLElement, now: () => number) {
       if (look.glyph !== null) el.innerHTML = `<svg viewBox="0 0 24 24" width="${drop}" height="${drop}" style="overflow:visible;stroke:${EDGE};stroke-width:3.4;paint-order:stroke;flex:none">${glyphs[look.glyph]!.svg}</svg>`;
       el.append(says);
       host.append(el);
-      const it = { box, until: t + after + all, el };
-      live.push(it);
       const slam = STANDS.in / all;
       const going = el.animate([
         { transform: "scale(1.9)", opacity: 0.3, easing: "cubic-bezier(.5,0,.9,.4)" },
@@ -75,6 +77,8 @@ export function makeNumbers(host: HTMLElement, now: () => number) {
         { transform: "scale(1)", opacity: 1, offset: 1 - STANDS.goes / all, easing: "ease-in" },
         { transform: `translateY(${-size * 0.35}px)`, opacity: 0 },
       ], { duration: all, delay: after, fill: "both" });
+      const it = { box, lands: t + after, until: t + after + all, el, leave() { going.currentTime = after + all - STANDS.goes; it.until = now() + STANDS.goes; } };
+      live.push(it);
       const done = () => { el.remove(); live = live.filter((x) => x !== it); };
       going.onfinish = done;
       going.oncancel = done;
