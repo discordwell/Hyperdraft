@@ -31,7 +31,7 @@ describe("Act 3's foes", () => {
     tie_burner: { at: "ahead", hard: ["236", "light:front, drag 1, hit 13, +3", "hit 20, +3", "light:front, hit 15, +3"], regular: ["201", "light:front, drag 1, hit 11, +3", "hit 17, +3", "light:front, hit 13, +3"] },
     coyote: { at: "aboard", hard: ["118", "board:rear, +1", "again", "car:mine 11, +2", "board:hardest, hit 11, +2"], regular: ["100", "board:rear, +1", "again", "car:mine 9, +2", "board:hardest, hit 9, +2"] },
     hound: { at: "alongside", hard: ["78", "pack 3, +2", "pack 2", "hit 12, +3"], regular: ["66", "pack 3, +2", "pack 2", "hit 10, +3"] },
-    night_rider: { at: "ahead", hard: ["105", "hit 13, +3", "hit 17, +3"], regular: ["89", "hit 11, +3", "hit 14, +3"] },
+    night_rider: { at: "ahead", hard: ["105", "hit 13, +3", "hit 17, +3", "block 8"], regular: ["89", "hit 11, +3", "hit 14, +3", "block 8"] },
     night_herd: { at: "ahead", hard: ["46", "drag 1", "block 6", "block 3"], regular: ["39", "drag 1", "block 6", "block 3"] },
     vulture: { at: "alongside", hard: ["86", "hit 6, +2", "hit 5x2", "hit 9, +3"], regular: ["73", "hit 5, +2", "hit 4x2", "hit 8, +3"] },
     mail_engine: { at: "alongside", hard: ["112", "hit 13, +1", "hit 15, +1"], regular: ["95", "hit 11, +1", "hit 13, +1"] },
