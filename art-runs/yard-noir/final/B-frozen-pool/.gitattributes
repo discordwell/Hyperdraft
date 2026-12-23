@@ -262,6 +262,7 @@ card.sealed_letter.webp -filter -diff -merge
 card.sign_it.webp -filter -diff -merge
 card.signed_statement.webp -filter -diff -merge
 card.snoop.webp -filter -diff -merge
+card.stare_down.webp -filter -diff -merge
 card.stiff_arm.webp -filter -diff -merge
 card.sweet_talk.webp -filter -diff -merge
 card.talk_him_down.webp -filter -diff -merge
