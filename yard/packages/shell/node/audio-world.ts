@@ -10,8 +10,11 @@ import type { AudioWorld, DrawnBed } from "../src/audio/player.ts";
 /** What a take or a loop was drawn from: the table's own object, by identity. */
 export type Drawn = { readonly sound: AudioSound; readonly variant: number } | { readonly bed: DrawnBed };
 
-/** A source the page started: what it plays, when, from how far in, how fast, and whether its path to the output is heard. */
-export type Started = { readonly drawn: Drawn | null; readonly at: number; readonly from: number; readonly rate: number; readonly heard: boolean; readonly loop: boolean };
+/**
+ * A source the page started: what it plays, when, from how far in, how fast, how loud at the output, and whether its path
+ * there is heard. `cut`: when it began to die away and when it stopped, or null while it plays on.
+ */
+export type Started = { readonly drawn: Drawn | null; readonly at: number; readonly from: number; readonly rate: number; readonly level: number; readonly heard: boolean; readonly loop: boolean; cut: { readonly from: number; readonly at: number } | null };
 
 class Param {
   value: number;
@@ -26,8 +29,11 @@ class Param {
     this.value = v;
     return this;
   }
-  setTargetAtTime(v: number): this {
+  /** When it was last sent to nothing. */
+  silencedAt: number | null = null;
+  setTargetAtTime(v: number, at = 0): this {
     this.value = v;
+    if (v === 0) this.silencedAt = at;
     return this;
   }
   cancelScheduledValues(): this {
@@ -128,8 +134,10 @@ export class RecordingWorld implements AudioWorld {
       },
       createGain: () => new Gain("gain"),
       createDynamicsCompressor: () => Object.assign(new Node("limiter"), { threshold: new Param(0), knee: new Param(0), ratio: new Param(1), attack: new Param(0), release: new Param(0) }),
+      createWaveShaper: () => Object.assign(new Node("ceiling"), { curve: null as Float32Array | null }),
       createBuffer: (ch: number, len: number, rate: number) => new Buffer(ch, len, rate, null),
       createBufferSource: () => {
+        let mine: Started | null = null;
         const src = Object.assign(new Node("source"), {
           buffer: null as Buffer | null,
           loop: false,
@@ -137,10 +145,12 @@ export class RecordingWorld implements AudioWorld {
           onended: null as (() => void) | null,
           start(at = world.now, from = 0) {
             const drawn = src.buffer?.drawn ?? null;
-            world.started.push({ drawn, at, from, rate: src.playbackRate.value, heard: heardFrom(src, destination), loop: src.loop });
+            mine = { drawn, at, from, rate: src.playbackRate.value, level: levelTo(src, destination), heard: heardFrom(src, destination), loop: src.loop, cut: null };
+            world.started.push(mine);
             if (drawn !== null && "bed" in drawn) world.bedNodes.push({ what: drawn.bed, node: src, stopped: false });
           },
-          stop() {
+          stop(at = world.now) {
+            if (mine !== null) mine.cut = { from: src.outs[0]?.gain?.silencedAt ?? at, at };
             const b = world.bedNodes.find((x) => x.node === src);
             if (b !== undefined) b.stopped = true;
           },
