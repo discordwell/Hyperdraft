@@ -4,6 +4,8 @@
 // stop is seen through it. Every page that gives way to the chart goes in pieces of its own (going.ts), so there is no
 // picture of it: the shell cuts there.
 
+import { FIG } from "./shape.tsx";
+
 /** How long each takes, in ms at Normal. */
 export const TURNS = { won: 420, opens: 420 } as const;
 
@@ -63,6 +65,7 @@ export const TURNS_CSS = `
 @keyframes lt-ground { 60%, to { translate: 0 105% } }
 @keyframes lt-hand { 50%, to { translate: 0 110% } }
 @keyframes lt-lever { 65%, to { translate: 10% 60% } }
+@keyframes lt-late { from, 70% { opacity: 0 } }
 @keyframes lt-hole { from { --hole: 0px } to { --hole: 130vmax } }
 ${Object.entries(PIECES).map(([name, on]) => `${over(` ${on}`, "goes")} { view-transition-name: lt-${name} }`).join("\n")}
 /* The lever hangs from a point: a picture is taken of what has a size, so it is the whole page's while one is. */
@@ -74,6 +77,8 @@ html[data-goes-from] [data-took] { view-transition-name: lt-took }
 ::view-transition-old(lt-took) { animation: lt-gone var(--turn-ms) both }
 ${chart(STOPS, "::view-transition-old(root)")} ${opensAt("var(--she-x, 50%)", "var(--she-y, 50%)")}
 ${chart(FIGHT, ' [data-part="chart"]', "goes")} { view-transition-name: lt-chart }
+/* Her plate comes once her train, which grows from the strip, is over it. */
+${chart(FIGHT, ` [data-plate-of="${FIG.hero}"]`)} { animation: lt-late var(--turn-ms) ease-out both }
 ${chart(FIGHT, "::view-transition-old(root)")} { animation: lt-gone var(--turn-ms) both }
 ${chart(FIGHT, "::view-transition-old(lt-chart)")} ${opensAt("var(--she-in-x, 50%)", "var(--she-in-y, 50%)")}
 `;
