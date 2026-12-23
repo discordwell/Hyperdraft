@@ -198,6 +198,12 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .col { display: flex; flex-direction: column; gap: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* The card of the hand under the mouse stands a little out of its row, and the strip it leaves under it still takes the pointer. A game's own rule stands over this one (\`:where\`). */
+@media (hover: hover) {
+  :where([data-hand-card]) > button { transition: translate 120ms ease-out; }
+  :where([data-hand]:not([data-dragged]) [data-hand-card]:not([data-up]):hover) > button { translate: 0 -8px; }
+  [data-hand-card]:hover > button::after { content: ""; position: absolute; inset: 100% 0 -8px; }
+}
 /* A key hint is a keycap, drawn only while the keyboard was the last input (app/input.ts). */
 .keycap {
   display: inline-flex; align-items: center; justify-content: center; height: 16px; min-width: 16px; padding: 0 3px;

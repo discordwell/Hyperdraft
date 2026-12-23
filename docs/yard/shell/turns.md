@@ -45,3 +45,5 @@ html[data-turn-from="run"][data-turn-to="fight"] [data-region="app"] { animation
   One name stands on one element at a time, or the browser drops the whole turn. The piece takes no press on its way.
 - A page's sound (`GameAudio.page`, `over`) is asked for as the page that comes is drawn, so it falls with the first frame
   of the turn.
+- A test that stands in for the store and answers `getSnapshot` itself also answers `undefined` for `page`. The page is
+  drawn from `store.page`, which holds still while a turn runs, so it would draw the real store's page.
