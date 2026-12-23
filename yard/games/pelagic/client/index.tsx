@@ -87,6 +87,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   goesOn,
   wiki: { cardFace: (card) => printedFaceOf(card, 0) },
   upgradesOf,
+  // The cards beside the raised one stand aside in the page's own layout (raised.tsx).
+  handMoves: { way: 0 },
   // A look at her deck is drawn in the water by the game's own page (looking.tsx).
   sort: "own",
 };

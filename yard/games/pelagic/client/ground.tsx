@@ -27,7 +27,7 @@ export function Ground(props: { readonly backdrop: string; readonly top: number;
 }
 
 /** The bed's colours in a hunt's water. */
-const bedOf = (backdrop: string): ReturnType<typeof bedIn> => bedIn(depthOf(backdrop), waterOf(backdrop));
+export const bedOf = (backdrop: string): ReturnType<typeof bedIn> => bedIn(depthOf(backdrop), waterOf(backdrop));
 
 /** Numbers of a card's own that never change, 0 to 1: `nth` apart from one another. */
 const own = (uid: number, nth: number): number => {
@@ -44,13 +44,21 @@ export const leanOf = (uid: number): number => (own(uid, 0) < 0.5 ? -1 : 1) * (2
 const RISES = 5;
 export const riseOf = (uid: number, phone: boolean): number => (phone ? 0 : Math.round((own(uid, 2) * 2 - 1) * RISES));
 
+/** The grains of sand that run off a card's foot as it comes up: from where along it, how large, which way and how long; the most at its two corners. */
+export const grainsOf = (uid: number): readonly { readonly x: number; readonly r: number; readonly dx: number; readonly dy: number; readonly ms: number; readonly late: number; readonly lit: boolean }[] =>
+  Array.from({ length: 14 }, (_, i) => {
+    const [a, b, c] = [own(uid, 20 + 3 * i), own(uid, 21 + 3 * i), own(uid, 22 + 3 * i)];
+    const x = i % 3 === 2 ? 0.2 + 0.6 * a : i % 3 === 0 ? 0.14 * a : 1 - 0.14 * a;
+    return { x, r: 2.5 + 3 * b, dx: Math.round((x - 0.5) * 26 * c), dy: Math.round(12 + 16 * b), ms: Math.round(240 + 180 * c), late: Math.round(70 * a), lit: i % 4 === 1 };
+  });
+
 /** Whether the row's cards stand askew: not where it is so full that it scrolls. */
 export const stands = (spots: readonly HandSpot[], row: Rect): boolean => (spots.at(-1)?.x ?? 0) + (spots.at(-1)?.w ?? 0) <= row.w + 1;
 
 /** A card pointed at, taken up or reached by the keys: straight, and whole over those beside it. */
 const STRAIGHT = ":is([data-hand-card]:hover, [data-hand-card][data-up], [data-hand-card]:has(:focus-visible))";
 /** The lean goes and comes in this long, in ms. */
-const LEAN_MS = 140;
+export const LEAN_MS = 140;
 /**
  * The cards' lean. One pointed at, taken up or reached by the keys stands straight, and so does one in the air: it is
  * measured there, and leans once it is down. On the card inside, for the yard's hand has no word for it yet.
@@ -63,9 +71,9 @@ export function Askew(props: { readonly uids: readonly number[] }) {
   const each = down === "" ? "" : down.split(",").map((uid) => `[data-hand-card='${uid}'] { --lean: ${leanOf(Number(uid)).toFixed(2)}deg; }`).join("\n");
   return (
     <style>{`${each}
-[data-hand-card] > button { rotate: var(--lean, 0deg); transition: translate 120ms ease-out, rotate ${LEAN_MS}ms ease-out; }
-${STRAIGHT} { z-index: 60 !important; }
-${STRAIGHT} > button { rotate: 0deg; }`}</style>
+[data-hand-card] { --leans: var(--lean, 0deg); }
+[data-hand-card] > button { rotate: var(--leans); transition: translate 120ms ease-out, rotate ${LEAN_MS}ms ease-out; }
+${STRAIGHT} { z-index: 60 !important; --leans: 0deg; }`}</style>
   );
 }
 
@@ -83,7 +91,7 @@ export function Hollows(props: { readonly backdrop: string; readonly cards: read
   return (
     <>
       {props.cards.map(({ uid, rect: r }) => (
-        <div key={uid} aria-hidden="true" style={goes(r, props.pace)}>
+        <div key={uid} data-hollow aria-hidden="true" style={goes(r, props.pace)}>
           <svg width={r.w + 24} height={r.h + 20} viewBox={`-10 -6 ${r.w + 24} ${r.h + 20}`} style={{ position: "absolute", left: -10, top: -6 }}>
             <rect x={-1} y={3} width={r.w + 6} height={r.h + 3} rx={12} transform={`rotate(${leanOf(uid).toFixed(2)} ${r.w / 2} ${r.h / 2})`} fill={hollow} opacity={0.5} />
           </svg>
