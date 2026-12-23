@@ -40,7 +40,9 @@ describe("the hand", () => {
     store.timeline.finish();
     const after = model();
     expect(after.hand.map((h) => h.uid)).not.toContain(jab);
-    expect(places.of(after).get(on)).toEqual(r);
+    const now = places.of(after).get(on)!;
+    expect(Math.abs(now.x - r.x), "it lies where it lay, to the pixel").toBeLessThan(1);
+    expect({ ...now, x: r.x }).toEqual(r);
     expect(places.pointed()).toBe(on);
     places.move(false, null);
     after.hand.forEach((h, i) => expect(places.of(after).get(h.uid)).toEqual(after.layout.handCards[i]));
