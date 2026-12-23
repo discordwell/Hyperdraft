@@ -39,6 +39,7 @@ export default defineGame<Scp>({
     '--t-accent': '#2f6d63', '--t-accent-ink': '#f6f2e6', '--t-can': '#f0d64a', '--t-aim': '#f0d64a', '--t-good': '#2f6d63', '--t-bad': '#c2183a', '--t-radius': '5px',
     '--t-display': "'Adventor', 'ITC Avant Garde Gothic', 'Century Gothic', Futura, sans-serif", '--t-font': "'Lato', 'Avenir Next', 'Helvetica Neue', Arial, sans-serif",
   },
+  drifts: 'floats', // it has come up out of the water
   Board: Table,
   Face: (p) => (p.size === 'large' && p.card?.hidden && p.card.laid ? <Curtained id={p.id} /> : p.card ? <Face {...p} /> : <Turned size={p.size} />),
   Story,
