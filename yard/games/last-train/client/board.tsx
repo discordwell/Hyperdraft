@@ -42,7 +42,7 @@ const CSS = `@keyframes lt-flap { from { transform: none } 50% { transform: scal
 @keyframes lt-flap-says { from { opacity: 0 } to { opacity: 1 } }
 @keyframes lt-flap-said { from { opacity: 1 } to { opacity: 0 } }
 @keyframes lt-board-by { from { transform: translateX(var(--from)) } to { transform: translateX(var(--to)) } }
-.lt-flaps { display: flex; gap: calc(var(--u) * ${FLAP.gap}); contain-intrinsic-size: calc(var(--u) * (var(--n) * ${1 + FLAP.gap} - ${FLAP.gap})) calc(var(--u) * ${FLAP.h}) }
+.lt-flaps { display: flex; gap: calc(var(--u) * ${FLAP.gap}) }
 .lt-flap { position: relative; display: grid; place-items: center; flex: none; box-sizing: border-box; width: var(--u); height: calc(var(--u) * ${FLAP.h}); border: 1.5px solid ${INK.plum}; border-radius: calc(var(--u) * ${FLAP.round}); background: ${SEAM}, linear-gradient(color-mix(in srgb, ${INK.white} 5.5%, ${INK.plumDeep}) 50%, ${INK.plumDeep} 50%); color: ${INK.bone}; font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: calc(var(--u) * ${FLAP.font}); line-height: 1; overflow: hidden }
 .lt-flap:not([data-c], :has(*)) { opacity: .55 }
 .lt-flap > i { grid-area: 1 / 1; font-style: inherit }
@@ -76,7 +76,7 @@ export function Flaps(props: { readonly text: string; readonly u?: number; reado
   const letters = [...text.padEnd(props.cells ?? 0)];
   const step = runs / Math.max(1, letters.length - 1);
   return (
-    <span aria-hidden="true" className="lt-flaps" style={{ ["--n" as string]: letters.length, ...(props.u === undefined ? {} : { ["--u" as string]: `${props.u}px` }) }}>
+    <span aria-hidden="true" className="lt-flaps" style={props.u === undefined ? undefined : { ["--u" as string]: `${props.u}px` }}>
       {letters.map((c, i) => {
         const was = said.was[i] ?? " ";
         if (turns !== null && was !== c) return <Turning key={`${i}${was}>${c}`} was={was} says={c} at={((said.later ? 0 : turns) + i * step) * rate} ms={TURN_MS * rate} />;

@@ -127,8 +127,6 @@ ${PLAIN} { padding: 0 var(--pad) !important; min-height: var(--press) !important
 .lt-lettered { display: flex; flex-wrap: wrap; gap: 3px calc(var(--u) * .62); vertical-align: top; --u: 20px; }
 .lt-lettered[data-at="page"] { --u: 27px; }
 .lt-lettered[data-at="row"] { --u: 16.4px; }
-/* Seventy names on some five hundred flaps: those out of sight keep their room and are drawn as they come to be seen. */
-.lt-lettered[data-at="row"] > .lt-flaps { content-visibility: auto; }
 [data-form="phone"] .lt-lettered { --u: 12px; }
 [data-form="phone"] .lt-lettered[data-at="page"] { --u: 15px; }
 [data-form="phone"] .lt-lettered[data-at="row"] { --u: 10.4px; }
