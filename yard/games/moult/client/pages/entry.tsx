@@ -43,6 +43,21 @@ const EDGE = [[0.4, 1.4], [23, 0.3], [51, 1.1], [78, 0.2], [99.7, 1], [99.4, 34]
 const edge = `M${EDGE.map(([x, y]) => `${x} ${y}`).join("L")}Z`;
 export const Slip = (): ReactNode => <svg className="m-slip" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d={edge} vectorEffect="non-scaling-stroke" /></svg>;
 
+/** A thing not painted yet: its place in the field is bare skin, and on that is its contour in ink. */
+export const Bare = (): ReactNode => (
+  <svg aria-hidden="true" width={0} height={0} style={{ position: "absolute" }}>
+    <filter id="m-bare" x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB">
+      <feFlood floodColor={INK.flake} /><feComposite in2="SourceAlpha" operator="in" result="skin" />
+      <feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .2 .3 .5 0 0" result="light" />
+      <feGaussianBlur in="light" stdDeviation="1.6" /><feComposite in2="light" operator="arithmetic" k2={1} k3={-1} />
+      <feColorMatrix values={`${IRON} 0 0 0 12 -.42`} /><feComposite in2="SourceAlpha" operator="in" result="line" />
+      <feColorMatrix in="light" values={`${IRON} 0 0 0 -3 .8`} /><feComposite in2="SourceAlpha" operator="in" result="wash" />
+      <feMerge><feMergeNode in="skin" /><feMergeNode in="wash" /><feMergeNode in="line" /></feMerge>
+    </filter>
+  </svg>
+);
+const IRON = "0 0 0 0 .165  0 0 0 0 .11  0 0 0 0 .075 ";
+
 /** The painted initial: what the card costs, in the colour of its kind, in a frame of gold where it is rare, a hair of gold where it is not common; a card with no cost has its colour alone. */
 export const Initial = (props: { readonly cost: number | null }): ReactNode => <i className="m-initial">{props.cost ?? ""}</i>;
 

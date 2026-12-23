@@ -17,7 +17,7 @@ import { MANNER } from "../book/manner.ts";
 import { HAND_CSS, Inked, Letter, Mini, useCard } from "../hand/Entry.tsx";
 import { INK } from "../inks.ts";
 import { withArt } from "../pack.tsx";
-import { Penwork, Slip, nameOf } from "./entry.tsx";
+import { Bare, Penwork, Slip, nameOf } from "./entry.tsx";
 import { upgradeHint } from "./face.tsx";
 import { usePace } from "./goes.tsx";
 import { useTipOn } from "./meaning.tsx";
@@ -149,17 +149,3 @@ export const Halved = (): ReactNode => (
   </svg>
 );
 
-/** A thing not painted yet: its place in the field is bare skin, and on that is its contour in ink. */
-const Bare = (): ReactNode => (
-  <svg aria-hidden="true" width={0} height={0} style={{ position: "absolute" }}>
-    <filter id="m-bare" x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB">
-      <feFlood floodColor={INK.flake} /><feComposite in2="SourceAlpha" operator="in" result="skin" />
-      <feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .2 .3 .5 0 0" result="light" />
-      <feGaussianBlur in="light" stdDeviation="1.6" /><feComposite in2="light" operator="arithmetic" k2={1} k3={-1} />
-      <feColorMatrix values={`${IRON} 0 0 0 12 -.42`} /><feComposite in2="SourceAlpha" operator="in" result="line" />
-      <feColorMatrix in="light" values={`${IRON} 0 0 0 -3 .8`} /><feComposite in2="SourceAlpha" operator="in" result="wash" />
-      <feMerge><feMergeNode in="skin" /><feMergeNode in="wash" /><feMergeNode in="line" /></feMerge>
-    </filter>
-  </svg>
-);
-const IRON = "0 0 0 0 .165  0 0 0 0 .11  0 0 0 0 .075 ";
