@@ -148,7 +148,7 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Mirror Force
         1 Ring of Destruction
         1 Torrential Tribute
-        1 Raigeki Break
+        1 Just Desserts
         1 Waboku
     """)),
     DuelDeck("dragon", "Dragons", "The biggest attackers there are, and a graveyard they come back from.",
