@@ -462,7 +462,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         const c = carried(r);
         const cord = run === undefined ? 0 : (c.trophies ?? 0) * held(game, run, "trophy");
         const cover = run !== undefined && fight === undefined && held(game, run, "cover") > 0 && (c.wore ?? 0) > 0;
-        return [inner.run?.carried?.(game, r, fight, run) ?? "", cord > 0 ? `${cord} more Might from the first moult of a fight, if Shell still on from last turn is in it` : "", cover ? `walks in wearing ${TUNING.wears - held(game, run, "lighter") + (c.wore ?? 0)}` : ""].filter((x) => x !== "").join("; ") || null;
+        return [inner.run?.carried?.(game, r, fight, run) ?? "", cord > 0 ? `${cord} more Might from the first moult of a fight; it needs Shell from last turn in it` : "", cover ? `walks in wearing ${TUNING.wears - held(game, run, "lighter") + (c.wore ?? 0)}` : ""].filter((x) => x !== "").join("; ") || null;
       },
     },
     hub: shop,

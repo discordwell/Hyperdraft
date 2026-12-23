@@ -103,6 +103,17 @@ export function beaconAt(t: number): { readonly lamp: number; readonly beam: num
   };
 }
 
+/** How fast what a card did to the sky goes once nothing keeps it there, in ms. */
+const LINGERS_MS = 130;
+/**
+ * What the sky shows `ms` after it showed `was`, where the cards now ask for `now`: cut short by the next card, a red moon
+ * was white again in one frame (filmed 2026-12-23).
+ */
+export function lingers(was: number, now: number, ms: number): number {
+  const left = was * Math.exp(-Math.max(0, ms) / LINGERS_MS);
+  return left > now && left > 0.01 ? left : now;
+}
+
 /** 0 to 1: how far light `i` of `lights` is on its way to a beacon that takes them, `t` ms after its keeper fell. The lamp takes as the last comes in. */
 export const givenAt = (t: number, i: number, lights: number): number => ramp(t, (i / Math.max(1, lights)) * 260, BEACON.beam - 260);
 

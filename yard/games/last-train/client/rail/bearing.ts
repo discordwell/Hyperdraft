@@ -59,6 +59,11 @@ export class Bearing {
     });
   }
 
+  /** Where he is drawn this frame, the middle of his foot, wherever he has run. */
+  at(who: FigureId): { readonly x: number; readonly y: number } | null {
+    return this.drawn.get(who) ?? null;
+  }
+
   /** Whether the foe is away from his place, `by` of his height or more. */
   private away(f: StageFigure, by: number): boolean {
     const at = this.drawn.get(f.id);
@@ -79,8 +84,8 @@ export class Bearing {
     this.reached.clear();
   }
 
-  /** `base` with what the foe `f` does itself at `t`, among `foes`, all of them that stand. */
-  carry(f: StageFigure, base: Carry, t: number, foes: readonly StageFigure[]): Carry {
+  /** `base` with what the foe `f` does itself at `t`, among `foes`, all of them that stand; `railed`: it is on its rail, and goes round nobody. */
+  carry(f: StageFigure, base: Carry, t: number, foes: readonly StageFigure[], railed = false): Carry {
     let { dy, turn } = base;
     const back = f.faces === "left" ? 1 : -1;
     const up = this.ups.get(f.id);
@@ -105,7 +110,7 @@ export class Bearing {
       turn += back * (REARS.turn * high - 0.02 * rings);
       if (u > REARS.up + REARS.down + REARS.rings) this.rears.delete(f.id);
     }
-    const goes = this.goesRound(f, foes);
+    const goes = railed ? 0 : this.goesRound(f, foes);
     this.round.set(f.id, goes);
     dy += goes;
     return { ...base, dy, turn };

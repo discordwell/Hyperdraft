@@ -8,7 +8,8 @@
 // nothing before he sees it: his page holds only what they saw rightly.
 //
 // All of it stands in art-runs/yard-<id>/world/: a page and a list of orders for each of the three. A picture's file is named
-// for its order as well as its number, so other words paint beside the older pictures and never over them.
+// for its order as well as its number, so other words paint beside the older pictures and never over them. Every set after
+// that (the people, the cards) is a table, and is judged on one sheet (run/picture-set.ts).
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -19,9 +20,10 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { isGameId } from "../../packages/core/src/manifest.ts";
 import { withWorld, worldOf } from "../run/own.ts";
-import { paste, sizeOf, writeKey, writeSheet } from "../run/world-page.ts";
+import { NOTHING_WRITTEN, Refused, oneLine, refuse, samey, setJobs, tableOf, textOf } from "../run/picture-set.ts";
+import { paste, sizeOf, writeKey, writeSet, writeSheet } from "../run/world-page.ts";
 
-export const about = "--game <id> --scene <file> | --take <number> | --right|--wrong \"<number>: <what they saw>\" | --place <picture> --at x,y,w,h: one scene in six manners, then the thing the game is about in six designs, then four pictures in that hand, each seen by somebody told nothing before he sees it (`pnpm yard picture` says the rest)";
+export const about = "--game <id> --scene <file> | --take <number> | --right|--wrong \"<number>: <what they saw>\" | --set <table> | --place <picture> --at x,y,w,h: one scene in six manners, then the thing the game is about in six designs, then four pictures in that hand, each seen by somebody told nothing before he sees it (`pnpm yard picture` says the rest)";
 
 /** The most words of a paragraph, of a thing's line, and of his sentences beside them: a painter keeps no more. */
 const MOST = { scene: 150, thing: 45, his: 60 };
@@ -40,6 +42,15 @@ const USAGE = `usage: pnpm yard picture --game <id>, and one of
   --wrong "<number>: <words>"     and whether that is the thing. As often as there are pictures. When all are answered, his
                                   page is written, with those that were seen rightly. Mend the words for the others and
                                   make the same call again: only they are painted again
+  --set <table>                   every set after that, the people, the cards, the foes: a table with a row for each picture,
+                                    | name | is | does | eye | distance | moment | light | format | brush |
+                                  "is" tells a body by what it is for ("changed for work in free fall, four enormous arms,
+                                  always bracing or moving, never in a heap"), not by what it is made of ("a living knot of
+                                  tentacles" came back as a heap of roots). "does" is what it does in the game: whoever sees
+                                  the picture half guesses the rule. A format that begins with "cut out" has no ground. A
+                                  column that says one thing more than four times (what stands before a cell's first comma)
+                                  is not ordered; where that is meant, a line under the table: same <column>: <why>. The
+                                  pictures come back on one sheet, first in black, then in colour, to be judged as a set
   --place <picture> --at x,y,w,h  a finished picture in the key picture at its place, in the key picture's pixels
 
 with --scene:
@@ -94,7 +105,7 @@ const SIGHTS: readonly string[] = [
   "The fight as the game's screen shows it, from far enough off that everyone and everything on both sides is in it whole, and easy to tell apart when small. One wide picture, 16 by 9, painted to its edges, its bottom quarter quiet. The fight: {scene}",
   "The map of the whole way: where it begins, where it ends, a dozen or so places to stop at between them, and the ways that part and meet again, made as a thing that would exist in this world. One wide picture, 16 by 9, painted to its edges.",
   "One card of the game, upright, 5 by 7, seen straight on and whole: the frame that all its cards will have, and in it one blow of a fight, close, and nothing else of that fight. The places for its name and its words are there, and empty. The fight: {scene}",
-  "Four or five who live in this world, people or whatever else lives there, side by side and whole from head to foot, no two alike in shape, face or bearing, on one plain ground. One wide picture, 16 by 9.",
+  "Four or five who live in this world, people or whatever else lives there, each whole and busy with what they do there all day, no two alike in shape, face or bearing, none of them looking at us. One wide picture, 16 by 9.",
 ];
 
 /**
@@ -103,8 +114,6 @@ const SIGHTS: readonly string[] = [
  */
 const PICTURED = /\b(?:(?:war|battle|space|star|air|gun)?ships?|destroyers?|cruisers?|frigates?|carriers?|vessels?|(?:gun)?boats?|submarines?|fleets?|decks?|bridges?|masts?|sterns?|bows?|turrets?|cannons?|stations?|fighters?|bombers?|jets?|(?:air)?planes?|rockets?|shuttles?|tanks?|trains?|castles?|fortress(?:es)?|towers?|cathedrals?|armou?rs?|knights?|robots?|mechs?)\b/gi;
 const UNLIKE = /\b(?:no|not|nor|never|neither|nothing|without)\b/i;
-
-const NOTHING_WRITTEN = "nothing in the picture is written or an interface: no words, letters or numbers, no buttons, bars or panels.";
 
 /** One picture of a batch (tools/art/codex_image.py), its files by their paths from the list. */
 type Job = { readonly prompt: string; readonly out: string; readonly key: false; readonly refs?: readonly string[] };
@@ -131,18 +140,7 @@ type Round = { readonly order: Order; readonly jobs: readonly Job[]; readonly sa
 /** world/page.json; `key` is what key.png was made of. */
 type Kept = { readonly [R in RoundName]?: Round } & { readonly key?: string };
 
-class Refused extends Error {}
-const refuse = (why: string): never => {
-  throw new Refused(why);
-};
-
 const count = (s: string): number => s.split(/\s+/).filter(Boolean).length;
-const oneLine = (s: string): string => s.trim().replace(/\s+/g, " ");
-
-function textOf(file: string): string {
-  if (!existsSync(file)) return refuse(`there is no file ${file}`);
-  return readFileSync(file, "utf8").trim() || refuse(`${file} is empty`);
-}
 
 function linesOf(file: string): readonly string[] {
   const lines = textOf(file).split("\n").map(oneLine).filter(Boolean);
@@ -259,13 +257,19 @@ const TITLES: { readonly [R in RoundName]: string } = { six: "one scene, painted
 
 const listed = (ns: readonly number[]): string => (ns.length < 2 ? ns.join("") : `${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}`);
 
+/** Paints what is missing of a list of orders, and says itself what went wrong. */
+function paint(yard: string, list: string): void {
+  const ran = spawnSync("python3", [join(yard, "tools/art/codex_image.py"), "batch", list], { stdio: "inherit" });
+  if (ran.error !== undefined) throw ran.error;
+}
+
 export async function picture(yard: string, argv: readonly string[]): Promise<number> {
   const one = { type: "string" } as const;
   const more = { type: "string", multiple: true } as const;
   const yes = { type: "boolean" } as const;
   const { values: o } = parseArgs({
     args: [...argv],
-    options: { game: one, scene: one, message: one, his: more, manners: one, designs: one, once: yes, usual: more, take: one, sights: one, right: more, wrong: more, ask: more, place: one, at: one, orders: yes, help: yes },
+    options: { game: one, scene: one, message: one, his: more, manners: one, designs: one, once: yes, usual: more, take: one, sights: one, right: more, wrong: more, ask: more, set: one, place: one, at: one, orders: yes, help: yes },
   });
   if (o.help === true || argv.length === 0) {
     console.log(USAGE);
@@ -289,6 +293,35 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
     mkdirSync(dirname(to), { recursive: true });
     if (!(await paste(key, o.place, { x, y, w, h }, to))) return refuse(`${o.place} is not a picture that a browser can show`);
     console.log(`In its place: ${to}`);
+    return 0;
+  }
+
+  if (o.set !== undefined) {
+    if (!existsSync(key)) return refuse(`${id} has no key picture yet, and every set is painted in its hand: \`--take <7 to 12>\` makes it`);
+    const table = tableOf(o.set);
+    const often = samey(table);
+    if (often.length > 0) return refuse(`${o.set} would come back as one picture painted ${table.rows.length} times:\n${often.map((l) => `  ${l}`).join("\n")}\nGive them other places, moments, lights. Where it is meant (they stand in a row in the fight), a line under the table: same <column>: <why>`);
+    const name = basename(o.set, extname(o.set));
+    const sets = join(world, "sets");
+    const jobs = setJobs(table, name, readFileSync(key));
+    const list = join(sets, `${name}.json`);
+    mkdirSync(sets, { recursive: true });
+    writeFileSync(list, `${JSON.stringify(jobs, null, 1)}\n`);
+    const missing = (): readonly string[] => jobs.filter((j) => !existsSync(join(sets, j.out))).map((j) => j.row);
+    if (missing().length > 0) {
+      if (o.orders === true) {
+        console.log(`Orders for ${missing().length} pictures: ${list}. Each comes back at the path its order names, from that folder`);
+        return 0;
+      }
+      paint(yard, list);
+    }
+    if (missing().length > 0) {
+      console.error(`yard picture: not painted: ${missing().join(", ")}; the lines above say why. The same call paints what is missing. The orders are in ${list}`);
+      return 1;
+    }
+    const sheet = join(sets, `${name}.jpg`);
+    await writeSet(sheet, jobs.map((j) => ({ file: join(sets, j.out), cut: j.transparent === true })));
+    console.log(`The set on one sheet, first in black, then in colour, numbered as in the table: ${sheet}\nShow it to somebody who has seen none of them: which neighbours could swap heads and nobody would notice? Change the row of one of the two, and the same call paints that one again`);
     return 0;
   }
 
@@ -397,8 +430,7 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
       console.log(`Orders for ${numbers((s) => !painted(s.job)).length} pictures: ${list}. Each comes back at the path its order names, from that folder`);
       return 0;
     }
-    const ran = spawnSync("python3", [join(yard, "tools/art/codex_image.py"), "batch", list], { stdio: "inherit" });
-    if (ran.error !== undefined) throw ran.error;
+    paint(yard, list);
   }
   const lost = numbers((s) => !painted(s.job));
   if (lost.length > 0) console.error(`yard picture: ${lost.length === 1 ? "picture" : "pictures"} ${listed(lost)} ${lost.length === 1 ? "is" : "are"} not painted; the lines above say why. The same call paints what is missing. The orders are in ${list}: painted elsewhere, each goes to its \`out\` beside that list, and the same call goes on from there`);

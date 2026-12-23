@@ -19,7 +19,9 @@ so a batch stopped half way is run again whole. The game's key picture
 sentence that says to paint in its hand (`with_key`): the game is --game's, or
 the one whose folder (games/<id>, art-runs/yard-<id>) the JSON file stands in.
 A job with "key": false is painted without it: the key pictures themselves are.
-After --stop-after jobs in a row
+Five orders or more
+that no table made (a job of `yard picture --set` has a "row") get a line of
+advice, and are painted. After --stop-after jobs in a row
 fail (default 3: a usage limit, or a session with no image tool), the rest are
 not started and the batch exits 1 saying why, rather than spending every job.
 
@@ -417,6 +419,9 @@ def cmd_batch(a):
         print(f"codex_image: yard/games/{a.game}/key.png is not there; settle the game's key picture first (docs/yard/HOW.md, 4)", file=sys.stderr)
         return 2
     print(f"codex_image: {'no key picture: each job is painted as it says' if key is None or all(j.get('key') is False for j in jobs) else 'every job in the hand of ' + shown(key)}", file=sys.stderr)
+    loose = sum("row" not in j and j.get("key") is not False for j in jobs)
+    if loose > 4:
+        print(f"codex_image: {loose} orders and no table. The same words with another thing in them come back as one picture {loose} times: `pnpm yard picture --set` (docs/yard/HOW.md, 4)", file=sys.stderr)
     lock = image_lock(not a.no_wait)
     if lock is None:
         print("codex_image: another run holds the image tool (--no-wait)", file=sys.stderr)

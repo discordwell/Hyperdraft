@@ -580,6 +580,34 @@ export function captionNeed(lines: readonly Said[], w: number, px: number = PHON
   }, 0);
 }
 
+/** What stands between a foe's intent and the words by it ("Next turn", the move after it), and the furthest they stand past its end. */
+const WORDS_GAP = 2;
+const WORDS_OFF = 12;
+/**
+ * Where the words by a foe's intent stand on a phone, `w` by `h` px, their top left; `chips` is how wide the intent is
+ * drawn. Over it, else under it, else at its side, else over or under it as near its middle as is clear: of every plate, of
+ * what the other foes mean to do, and of all else a finger presses. Regression (looked at, 2026-12-23): for a foe ahead,
+ * whose intent stands right under Daisy's plate, they lay on what hangs under her health, and in some fights on her health.
+ */
+export function wordsBy(l: PhoneTrainLayout, uid: number, chips: number, w: number, h: number): Point {
+  const f = l.foes.find((x) => x.uid === uid)!;
+  const drawn = (at: FoeSpot["intent"], wide: number): Rect => ({ x: at.x - wide / 2, y: at.y - INTENT.h, w: wide, h: INTENT.h });
+  const own = drawn(f.intent, f.intent.w ?? chips);
+  const taken: readonly Rect[] = [l.bar, l.hero.plate, l.heat, l.drag, l.phone.gauge, ...l.phone.piles, ...leverRows(l.phone.lever), ...l.cars.map((c) => c.chip), ...l.foes.flatMap((x) => [x.plate, ...(x === f ? [] : [drawn(x.intent, x.intent.w ?? INTENT.w)])])];
+  const [left, right] = [SIDE / 2, l.stage.w - SIDE / 2 - w];
+  const mid = f.intent.x - w / 2;
+  const off = (x: number): number => Math.abs(x - mid);
+  const rows = [own.y - WORDS_GAP - h, own.y + own.h + WORDS_GAP];
+  const beside = own.y + (own.h - h) / 2;
+  // In its rows: at an edge of what is in the way, on either side, the nearest first.
+  const slid = [left, right, ...taken.flatMap((t) => [t.x - w, t.x + t.w])].filter((x) => off(x) <= (own.w + w) / 2 + WORDS_OFF).sort((a, b) => off(a) - off(b));
+  const places: readonly Point[] = [...rows.map((y) => ({ x: mid, y })), { x: own.x + own.w + 2 * WORDS_GAP, y: beside }, { x: own.x - 2 * WORDS_GAP - w, y: beside }, ...slid.flatMap((x) => rows.map((y) => ({ x, y })))];
+  // The first that hides nothing; where every one hides something (three foes ahead of nine carriages on the narrowest phone), the one that hides least.
+  const over = (a: number, aw: number, b: number, bw: number): number => Math.max(0, Math.min(a + aw, b + bw) - Math.max(a, b));
+  const hides = (p: Point): number => taken.reduce((sum, t) => sum + over(t.x, t.w, p.x, w) * over(t.y, t.h, p.y, h), 0);
+  return places.filter((p) => p.x >= left && p.x <= right).reduce((a, p) => (hides(p) < hides(a) ? p : a), { x: Math.max(left, Math.min(right, mid)), y: rows[0]! });
+}
+
 /**
  * Where the line said as a fight opens stands on a phone: in the open ground under the row of plates, in the leftmost
  * stretch clear of every figure, plate, intent and count reaching into it; first down to the band (beside the piles),
