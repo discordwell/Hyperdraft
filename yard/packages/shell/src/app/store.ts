@@ -1067,15 +1067,30 @@ export class Store<G extends GameShape> {
     if (this.game.slice.kept !== undefined) this.session?.save();
   }
 
-  /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on. */
+  /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on; null with none asked for. */
   private takeBack: (() => void) | null = null;
 
   /** Begins the run he asked for, on the newest build (StoreDeps.newest). */
   private beginRun(run: NextRun): void {
-    const here = () => this.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
+    let begun = false;
+    const here = () => {
+      begun = true;
+      this.takeBack = null;
+      this.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
+    };
     this.takeBack?.();
-    if (this.deps.newest === undefined) here();
-    else this.takeBack = this.deps.newest(run, here);
+    if (this.deps.newest === undefined) return here();
+    const stop = this.deps.newest(run, here);
+    if (!begun)
+      this.takeBack = () => {
+        this.takeBack = null;
+        stop();
+      };
+  }
+
+  /** Whether a press is still at its work: the run it asked for is on its way, or the page it was made on is on its way out. Until then its control stays down (ui/pressed.ts). */
+  atWork(): boolean {
+    return this.takeBack !== null || this.leftWith !== null || this.turning === "goes";
   }
 
   /**
