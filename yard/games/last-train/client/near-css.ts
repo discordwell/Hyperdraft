@@ -26,6 +26,7 @@ export const NEAR_CSS = `
 [data-corners] { transition: opacity 100ms ease-out; }
 [data-ware=""]:is(:focus-visible) [data-corners], [data-dropped] [data-corners] { opacity: 0; }
 @media (hover: hover) { [data-ware=""]:hover:not(:disabled) [data-corners] { opacity: 0; } }
+[data-forward]:has([data-took]) [data-corners] { opacity: 0; transition: none; }
 [data-brought] { transition: translate 160ms ease-out, filter 160ms ease-out; }
 [data-brought][data-dropped] { translate: var(--back) 0; filter: brightness(.55) saturate(.75); }
 `;

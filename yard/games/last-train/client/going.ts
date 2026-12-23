@@ -740,9 +740,10 @@ function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLEle
   const rolls = { duration: ms, delay: stays, easing: "cubic-bezier(.6, 0, .8, .5)", fill: "both" } as const;
   const goes = [...copy.querySelectorAll<HTMLElement>("[data-rolls], [data-lies]")].filter((x) => x.parentElement?.closest("[data-rolls]") === null).map((x) => x.animate([{ translate: "0 0" }, { translate: "-108vw 0" }], rolls));
   for (const x of copy.querySelectorAll<HTMLElement>("[data-head]")) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * pace, fill: "both" });
-  // The lever that was pulled goes over with the page it was pulled on.
+  // The lever that was pulled goes over with the page it was pulled on, from where the hand let go of it.
   for (const x of pulled ? copy.querySelectorAll<SVGElement>("[data-arm]") : []) {
-    x.animate(ARM_GOES.map(([offset, by]) => ({ offset, transform: `rotate(${by}deg)` })), { duration: GOES.pulls * pace, easing: "ease-out", fill: "both" });
+    const from = Number(/rotate\(([\d.]+)/.exec(x.getAttribute("transform") ?? "")?.[1] ?? 0);
+    x.animate(ARM_GOES.map(([offset, by]) => ({ offset, transform: `rotate(${offset < ARM_LANDS ? Math.max(from, by) : by}deg)` })), { duration: GOES.pulls * pace, easing: "ease-out", fill: "both" });
     x.animate([], GOES.pulls * ARM_LANDS * pace).onfinish = () => sayTouch("back", { kind: "control", id: PULLED_HEARD });
   }
   const stands = copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms, delay: stays });
