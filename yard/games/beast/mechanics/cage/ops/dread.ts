@@ -1,3 +1,5 @@
+// Creeped Out is Chills to a player since 2026-12-23 (as asked: one short word for it); the ids and the notes keep the old name.
+//
 // The Dread family (synthesis 5.6, 7, 9.1, 9.10; L122; A3 r1, 2026-12-17; the run's results/A3/r1/p1/author-6-p-dread.md):
 // Creeped Out whole, the pool's `dread` words (types.ts `POOL_WORDS.dread`) with their acts, words, worth and what each
 // grows with, the count on a fight's screen, its worth at a search's leaf, and the six trophies that act on it.
@@ -471,55 +473,56 @@ function shareWord(n: number): string {
   }
 }
 
-/** What a stack does as it grows by `n` percent a copy, `n` added up over the copies down: "doubles", "doubles twice". */
-const grown = (n: number): string => (n === 100 ? "doubles" : n % 100 === 0 ? `doubles ${n === 200 ? "twice" : `${n / 100} times`}` : `grows by ${shareWord(n)}`);
+/** What Chills do as they grow by `n` percent a copy, `n` added up over the copies down: "double", "double twice". */
+const grown = (n: number): string => (n === 100 ? "double" : n % 100 === 0 ? `double ${n === 200 ? "twice" : `${n / 100} times`}` : `grow by ${shareWord(n)}`);
 
-/** What a cash-in turns Creeped Out into: "Fright ×3" (as asked, 2026-12-23: a picture needs the room "quadruple" took). */
-const asFright = (k: number): string => (k === 100 ? "Fright" : k % 100 === 0 ? `Fright ×${k / 100}` : `${k}% as much Fright`);
+const chillsNoun = (n: number): string => (n === 1 ? "Chill" : "Chills");
+/** Chills on a thing, as a line says them: "1 Chill", "4 Chills". */
+export const chillsSaid = (n: number): string => `${n} ${chillsNoun(n)}`;
 
 /** A word's clause on a card, lower case; an aimed word said of `who`. */
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
-  const num = q(() => "");
+  const chills = q(chillsNoun);
   const a = who === "a thing";
   switch (ev) {
     case "creep":
-      return `give ${who} Creeped Out ${num}`;
+      return `give ${who} ${chills}`;
     case "creepLoose":
-      return `give every loose thing Creeped Out ${num}`;
+      return `give every loose thing ${chills}`;
     case "doubleCreep":
-      return a ? "double a thing's Creeped Out" : "double its Creeped Out";
+      return a ? "double a thing's Chills" : "double its Chills";
     case "doubleCreepLoose":
       // The coordinator's words, 2026-12-23.
-      return "all Creeped Out doubles";
+      return "all Chills double";
     case "haunt":
-      return `this fight, each turn's first card gives every loose thing Creeped Out ${num} before it lands`;
+      return `this fight, each turn's first card gives every loose thing ${chills}`;
     case "hauntTwo":
-      return `this fight, your first 2 cards each turn both give every loose thing Creeped Out ${num}`;
+      return `this fight, your first 2 cards each turn both give every loose thing ${chills}`;
     case "tickNow":
-      return `all Creeped Out becomes ${asFright(k)}`;
+      return k % 100 === 0 ? `each Chill becomes ${k / 100} Fright` : `all Chills become ${k}% as much Fright`;
     case "scareByCreep":
-      return k === 100 ? `frighten ${who} by its Creeped Out` : `frighten ${who} by ${shareWord(k)} its Creeped Out`;
+      return k === 100 ? `frighten ${who} by its Chills` : `frighten ${who} by ${shareWord(k)} its Chills`;
     case "creepByFright":
-      return `every loose thing gains Creeped Out equal to ${shareWord(k)} its Fright`;
+      return `give every loose thing Chills for ${shareWord(k)} its Fright`;
     case "blockByCreep":
-      return `gain ${said.block} equal to ${shareWord(k)} the loose Creeped Out`;
+      return `gain ${said.block} for ${shareWord(k)} the Chills on loose things`;
     case "copyCreep":
-      return `copy ${shareWord(k)} ${a ? "a thing's" : "its"} Creeped Out onto the rest`;
+      return `copy ${shareWord(k)} ${a ? "a thing's" : "its"} Chills onto the rest`;
     case "contagion":
-      return `this fight, what runs in copies ${k === 100 ? "" : `${shareWord(k)} `}its Creeped Out onto the rest`;
+      return `this fight, what runs in copies ${k === 100 ? "" : `${shareWord(k)} `}its Chills onto the rest`;
     case "creepGrows":
-      return `this fight, Creeped Out ${grown(k)} as it lands`;
+      return `this fight, Chills ${grown(k)} after they frighten`;
     case "creepGrowsNow":
-      return `Creeped Out ${grown(k)} now and, this fight, as it lands`;
+      return `Chills ${grown(k)} now and, this fight, after they frighten`;
     case "creepLeft":
-      return `this fight, each door passes ${k === 100 ? "" : `${shareWord(k)} `}its Creeped Out on to what is loose`;
+      return `this fight, each door passes ${k === 100 ? "" : `${shareWord(k)} `}its Chills on`;
     case "doubleTick":
-      return "this fight, Creeped Out lands once more each turn";
+      return "this fight, Chills frighten once more each turn";
     case "creepLooseByNoise":
-      return `every loose thing gains Creeped Out equal to ${shareWord(k)} the big noise`;
+      return `give every loose thing Chills for ${shareWord(k)} the big noise`;
     case "barsOnOwnRun":
       // This card's own run-ins alone: "what runs in puts up its push in bars" read as the whole turn's (a first-time player, 2026-12-22).
-      return `put up bars for ${k === 100 ? "" : `${shareWord(k)} `}the push it drives in`;
+      return `put up ${k === 100 ? "as many bars as" : `bars for ${shareWord(k)}`} what runs in pushes`;
     default:
       return ev;
   }
@@ -531,21 +534,21 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   const thing = it ?? "A thing";
   switch (ev) {
     case "dread:creeped":
-      return `${thing} is Creeped Out ${n}.`;
+      return `${thing} has ${chillsSaid(n)}.`;
     case "dread:bedtime":
-      return `Incident Report: ${it ?? "a thing"} is Creeped Out ${n}.`;
+      return `Incident Report: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
     case "dread:doll":
-      return `Creepy Doll: ${it ?? "a thing"} is Creeped Out ${n}.`;
+      return `Creepy Doll: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
     case "dread:glow":
-      return `Glow Stick: ${it ?? "a thing"} is Creeped Out ${n}.`;
+      return `Glow Stick: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
     case "dread:ticked":
-      return `Creeped Out lands on ${it ?? "a thing"}: ${n} Fright.`;
+      return `Chills frighten ${it ?? "a thing"}: ${n} Fright.`;
     case "dread:blackout":
-      return `Blackout Curtains: Creeped Out frightens ${it ?? "a thing"} one more time for each Spooked: ${n} Fright.`;
+      return `Blackout Curtains: Chills frighten ${it ?? "a thing"} one more time for each Spooked: ${n} Fright.`;
     case "dread:cashed":
-      return `${thing} takes ${n} Fright, and its Creeped Out is gone.`;
+      return `${thing} takes ${n} Fright, and its Chills are gone.`;
     case "dread:halved":
-      return `${it === null ? "Its" : `${it}'s`} Creeped Out halves to ${n}.`;
+      return `${it === null ? "Its" : `${it}'s`} Chills halve to ${n}.`;
     case "dread:footage":
       return `Found Footage: ${it ?? "a thing"} takes ${n} Fright that another thing had no need of.`;
     case "dread:nightLight":
@@ -553,7 +556,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "dread:held":
       return `${thing} runs in, and puts up ${n} ${n === 1 ? "bar" : "bars"}.`;
     case "dread:none":
-      return it === null ? "Nothing loose is Creeped Out: there is none to read." : `${it} is not Creeped Out: there is none to read.`;
+      return it === null ? "Nothing loose has any Chills." : `${it} has no Chills.`;
     case "dread:quiet":
       return "There is no big noise this turn to read.";
     default:
@@ -564,16 +567,16 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
 // ---- what each word grows with (scales.ts; plan.scalesSaid words each) --------------------------------------------------
 
 const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
-  doubleCreep: "its Creeped Out",
-  scareByCreep: "its Creeped Out",
-  copyCreep: "its Creeped Out",
-  contagion: "its Creeped Out",
-  tickNow: "Creeped Out on what is loose",
-  doubleCreepLoose: "Creeped Out on what is loose",
-  blockByCreep: "Creeped Out on what is loose",
-  doubleTick: "Creeped Out on what is loose",
-  creepGrows: "Creeped Out on what is loose",
-  creepGrowsNow: "Creeped Out on what is loose",
+  doubleCreep: "its Chills",
+  scareByCreep: "its Chills",
+  copyCreep: "its Chills",
+  contagion: "its Chills",
+  tickNow: "Chills on what is loose",
+  doubleCreepLoose: "Chills on what is loose",
+  blockByCreep: "Chills on what is loose",
+  doubleTick: "Chills on what is loose",
+  creepGrows: "Chills on what is loose",
+  creepGrowsNow: "Chills on what is loose",
   creepByFright: "Fright on what is loose",
   creepLooseByNoise: "the big noise this turn",
   barsOnOwnRun: "the push of each runner",
@@ -713,27 +716,27 @@ function landingOn(s: CageState, r: RuleCtx["r"], uid: number): number {
  */
 export function creepedNow(s: CageState, r: RuleCtx["r"], uid: number, first: boolean): { readonly tip: string; readonly lands: number } {
   if (s.inCage.includes(uid)) {
-    const push = r.found_footage ? ` It pushes ${DREAD_TROPHY.footagePush} more for it.` : "";
-    return { tip: `It takes none in the cage.${push} If the cage bursts, it keeps half.`, lands: 0 };
+    const push = r.found_footage ? ` It pushes ${DREAD_TROPHY.footagePush} more for them.` : "";
+    return { tip: `They frighten it only while it is loose.${push} If the cage bursts, it keeps half.`, lands: 0 };
   }
   const n = landingOn(s, r, uid);
   const grows = (peek(s)?.grows ?? []).reduce((a, x) => a + x.n, 0);
-  if (grows > 0) return { tip: `Your ${first ? "next card" : "first card next turn"} also gives it ${n} Fright, and then its Creeped Out ${grown(grows)}. So on every turn, until it is shut in.`, lands: first ? n : 0 };
-  if (first) return { tip: `Your next card also gives it ${n} Fright. So does your first card every turn, until it is shut in.`, lands: n };
-  return { tip: `Your first card next turn also gives it ${n} Fright, and so on every turn, until it is shut in.`, lands: 0 };
+  if (grows > 0) return { tip: `Your ${first ? "next card" : "first card next turn"} also gives it ${n} Fright, and then its Chills ${grown(grows)}. So on every turn, until a door shuts on it.`, lands: first ? n : 0 };
+  if (first) return { tip: `Your next card also gives it ${n} Fright. So does your first card every turn, until a door shuts on it.`, lands: n };
+  return { tip: `Your first card next turn also gives it ${n} Fright, and so on every turn, until a door shuts on it.`, lands: 0 };
 }
 
 /**
- * Creeped Out in a sentence, for a card's or a page's word: from the rule as it stands, what lands, when, what ends it
- * and what halves it. A thing's own chip says what it does to that thing now (`creepedNow`).
+ * Chills, for a card's or a page's word, in one go (2026-12-23): what they do and what ends them. That a burst halves them
+ * is their page's (wiki/terms.ts). A thing's own chip says what they do to that thing now (`creepedNow`).
  */
-export const CREEPED_TIP = "Creeped Out: with your first card each turn it takes this much Fright. It stays until it is shut in or a card cashes it in, and a burst halves it.";
+export const CHILLS_TIP = "Your first card each turn frightens a thing 1 for each Chill on it. They stay until a door shuts on it.";
 
 function counts(): readonly CountDef[] {
   return [
     {
       id: "creeped",
-      name: "Creeped Out",
+      name: "Chills",
       on: "foe",
       read: (es, s) => {
         const c = s as unknown as CageState;
@@ -750,7 +753,7 @@ function counts(): readonly CountDef[] {
           else delete peek(c)?.creep[key(e.uid)];
         }
       },
-      says: "My creepy cards put it on, and it stays until the thing is shut in or a card cashes it in. With my first card each turn it frightens the thing that much again. A burst halves it.",
+      says: "My creepy cards put them on, and they stay until a door shuts on the thing or a card cashes them in. With my first card each turn they frighten the thing again. A burst halves them.",
       // Raised by a card, and by the turn where a burst gives it (Glow Stick); lowered by a card
       // (Lights Flicker spends it) and by the turn (a burst halves it). Taken away, the first card of the turn frightens
       // nothing more. A3 r1 fixer: the claims name the card alone, as Hype's do, for the counts reading's deck holds no
@@ -768,31 +771,30 @@ const T = DREAD_TROPHY;
 /** The six trophies that act on Creeped Out (content/pool/skeleton.ts builder P-dread): their words from the numbers above, and their worth a fight. */
 const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
   creepy_doll: {
-    text: () => `Each fight starts with every thing Creeped Out ${T.doll}.`,
+    text: () => `Each fight starts with ${chillsSaid(T.doll)} on every thing.`,
     worth: () => FOE_HP * T.doll * FIGHT.turns * FIGHT.loose,
   },
   bedtime: {
-    text: () => `The thing hardest to break starts each fight Creeped Out ${PLAIN.bedtime.creep + T.bedtime}. Creeped Out you give is ${T.bedtime} more.`,
+    text: () => `The thing hardest to break starts each fight with ${chillsSaid(PLAIN.bedtime.creep + T.bedtime)}. Chills you give are ${T.bedtime} more.`,
     worth: () => FOE_HP * T.bedtime * FIGHT.ticks * FIGHT.gives * FIGHT.loose * FIGHT.makers,
   },
   glow_stick: {
-    text: () => `The first thing you aim at each fight gains Creeped Out ${PLAIN.glow_stick.creep}, and so does each a burst lets out.`,
+    text: () => `The first thing you aim at each fight gets ${chillsSaid(PLAIN.glow_stick.creep)}, and so does each a burst lets out.`,
     worth: () => FOE_HP * T.glow * FIGHT.ticks * FIGHT.bursts * FIGHT.loose,
   },
   // The panic a landing past a nerve puts on a thing, each point of which pushes the bars once it is in.
   night_light: {
-    text: () => `${plainSaid("night_light")} Creeped Out brings no extra push.`,
+    text: () => `${plainSaid("night_light")} Nor do Chills.`,
     worth: () => BAR * FIGHT.stack * FIGHT.turns * FIGHT.past * FIGHT.makers,
   },
-  // 2026-12-22: a first-time player could not read "Creeped Out lands once more on a Spooked thing for each Spooked on it."
   blackout: {
-    text: () => `${plainSaid("blackout")} Creeped Out lands once more each turn for each Spooked on the thing.`,
+    text: () => `${plainSaid("blackout")} Chills frighten a thing once more each turn for each Spooked on it.`,
     worth: () => FOE_HP * FIGHT.stack * FIGHT.turns * FIGHT.makers * FIGHT.makers,
   },
   // What goes past a nerve lands on another thing in place of panic (a point of Fright and a bar's push each), less the
   // price: a Creeped Out thing in the cage half the turns pushes more.
   found_footage: {
-    text: () => `${plainSaid("found_footage")} Creeped Out a thing has no need of lands on the loose thing nearest breaking. Price: Creeped Out things push ${T.footagePush} more.`,
+    text: () => `${plainSaid("found_footage")} Chills left over go to the loose thing nearest breaking. Price: things with Chills push ${T.footagePush} more.`,
     worth: () => (FOE_HP + BAR) * FIGHT.stack * FIGHT.late * FIGHT.turns * FIGHT.past * FIGHT.loose * FIGHT.makers - BAR * T.footagePush * FIGHT.turns * 0.5 * FIGHT.makers,
   },
 };
@@ -807,19 +809,29 @@ export const dread: Family = {
   worth,
   now,
   grows: GROWS,
-  // Contagious's Creeped Out now, said of the loose things its rule has just named.
-  // Double Feature gives its Creeped Out first, and then says what "it" does (as asked, 2026-12-23).
-  // Nightmare Fuel's door is said in the sentence of its growth, which has just named the Creeped Out.
-  joins: (ev, k, q, last, said) =>
-    ev === "creepLeft" && k === 100 && (last.ev === "creepGrows" || last.ev === "creepGrowsNow")
-      ? `${last.text}. Each door passes it on`
-      : ev === "doubleTick" && last.ev === "creepLoose"
-        ? `${last.text}. This fight, it lands once more each turn`
-      : ev === "creepLoose" && last.ev === "contagion"
-        ? `${last.text}, +${q(() => "")} now`
-        : (ev === "creepByFright" || ev === "creepLooseByNoise") && last.ev === "creepLoose"
-          ? `${last.text}, plus ${ev === "creepByFright" ? `${shareWord(k)} its Fright` : `${shareWord(k)} the big noise`}`
-          : null,
+  joins: (ev, k, q, last) => {
+    switch (`${last.ev} ${ev}`) {
+      // Nightmare Fuel: its door in the fight its growth has just named.
+      case "creepGrows creepLeft":
+      case "creepGrowsNow creepLeft":
+        return k === 100 ? `${last.text}. Each door passes its Chills on` : null;
+      // Contagious: said of the loose things its rule has just named.
+      case "contagion creepLoose":
+        return `${last.text}. Give all ${q(() => "")} now`;
+      case "creepLoose creepByFright":
+        return `${last.text}, plus ${shareWord(k)} its Fright`;
+      case "creepLoose creepLooseByNoise":
+        return `${last.text}, plus ${shareWord(k)} the big noise`;
+      case "spookLoose creepLoose":
+        return `${last.text} and give it ${q(chillsNoun)}`;
+      case "scare scareByCreep":
+        return k % 100 === 0 ? `${last.text}, +${k / 100} for each Chill on it` : null;
+      case "block blockByCreep":
+        return `${last.text}, plus ${shareWord(k)} the Chills on loose things`;
+      default:
+        return null;
+    }
+  },
   line,
   counts,
   value,
@@ -833,5 +845,5 @@ export const dread: Family = {
     return { fight: down.flatMap(([ev, ps]) => (ps.length > 0 ? [say(ev, ev === "doubleTick" ? ps.length : sum(ps))] : [])), turn: [] };
   },
   // Creeped Out, for Never Seen This Before's and Prop Box's list (TT-0.4).
-  marks: { names: ["Creeped Out"], on: (s, th) => (creepOf(s, th.uid) > 0 ? ["Creeped Out"] : []) },
+  marks: { names: ["Chills"], on: (s, th) => (creepOf(s, th.uid) > 0 ? ["Chills"] : []) },
 };

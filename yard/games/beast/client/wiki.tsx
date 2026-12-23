@@ -7,6 +7,7 @@ import { cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.
 import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
+import { CORNERED, COUNTED } from "../content/keys.ts";
 import { T, terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { DRESS_TIPS } from "./dress.tsx";
@@ -73,8 +74,12 @@ export function why(m: Model): WhyState | null {
 /** The guide's words by the input in use: a finger taps, a mouse clicks, the keys pick. */
 export const by = (s: TutorialSeen<Shape>, words: { readonly touch: string; readonly mouse: string; readonly keys: string }): string => words[s.input];
 
-/** Every thing and every number of the fight, the cage, and his hand on its rail: what the guide's words speak about, and never stand on. */
-const FIGHT = '[data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of], [data-intent-of], [data-region="cage"], [data-pile-count], [data-rail], [data-zone="hand"], [data-peg]';
+/**
+ * Every thing and every number of the fight, the cage, his hand on its rail, and on a phone the card picked up: what the
+ * guide's words speak about, and never stand on. Regression (played by finger, 2026-12-23): they lay over the words of the
+ * card picked up.
+ */
+const FIGHT = '[data-card-read], [data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of], [data-intent-of], [data-region="cage"], [data-pile-count], [data-rail], [data-zone="hand"], [data-peg]';
 export const CAGE = "[data-open-cage]";
 
 /**
@@ -205,6 +210,10 @@ export function thingPage(title: string): string | null {
   const hit = findTerms(COMPILED, title)[0];
   return hit === undefined ? null : `t:${hit.term.id}`;
 }
+
+/** The terms of the signs on a thing whose titles say what they do and not their page's name (2026-12-23); any other's page is its title's (`thingPage`). */
+const SIGN_TERMS: Readonly<Record<string, string>> = { jittery: T.jittery, guest: T.guest, [CORNERED]: T.cornered, [COUNTED]: T.counted };
+export const signThing = (id: string): Readonly<Record<string, string>> => (SIGN_TERMS[id] === undefined ? {} : { "data-thing": `t:${SIGN_TERMS[id]}` });
 
 /**
  * What pointing at a trophy offered says. Where its words name the big noise, a number no page before the fight shows,

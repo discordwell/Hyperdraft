@@ -20,7 +20,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { bagWords } from "../bag.tsx";
+import { bagMatters, bagWords } from "../bag.tsx";
 import { PILE_OPENS } from "../fight.tsx";
 import { layerOf } from "../grid.tsx";
 import { Book, bookPageWords } from "../history.tsx";
@@ -36,7 +36,6 @@ import { phoneHandSlots } from "../phone/fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { shutInOf } from "../offer.tsx";
 import { phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneTitleLayout } from "../phone/pages.tsx";
-import { AIM_WHY } from "../phone/play.tsx";
 import { BAR_H, FOOT, PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import { barNeedsOf } from "../phone/views.tsx";
 import { RAISE_LINE_TOUCH, TOUCH_SAYS, sayFor } from "../phone/words.tsx";
@@ -200,7 +199,7 @@ describe("the run's pages on a phone", () => {
         cards: parts.cards.length,
         paid: o.paid !== undefined,
         ways: parts.plain.length,
-        bag: bagWords(o, 1, true),
+        bag: bagMatters(o) ? bagWords(o, 1) : null,
       });
       for (const t of faces) {
         expect(boxOf(t).w, at(s)).toBe(l.face.w);
@@ -346,10 +345,9 @@ describe("the words for the hand that plays", () => {
     expect(sayFor("mouse", RAISE_LINE)).toBe(RAISE_LINE);
     expect(sayFor("keys", PILE_OPENS)).toBe(PILE_OPENS);
     expect(sayFor("touch", PILE_OPENS)).toBe("Tap it to see its cards.");
-    expect(sayFor("touch", AIM_WHY)).toBe("Tap a loose thing to play it on. One in the cage can't be picked.");
     for (const [, touch] of TOUCH_SAYS) expect(touch).not.toMatch(MOUSE_WORDS);
     // No false hits: the Clicker trophy keeps its name, and no card's or trophy's words change, at any tier.
-    expect(sayFor("touch", "Clicker: Cards that count heads in the cage count 2 more.")).toBe("Clicker: Cards that count heads in the cage count 2 more.");
+    expect(sayFor("touch", "Clicker: Cards that count things in the cage count 2 more.")).toBe("Clicker: Cards that count things in the cage count 2 more.");
     const ctx = { game, combat: null };
     for (const c of Object.values(game.content.cards)) for (let tier = 0; tier <= topTier(game); tier++) expect(sayFor("touch", cardTextAt(ctx, c, tier))).toBe(cardTextAt(ctx, c, tier));
     for (const r of Object.values(game.content.relics)) {

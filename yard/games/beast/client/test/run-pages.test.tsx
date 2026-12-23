@@ -27,7 +27,7 @@ import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
-import { CLIMBS, WALK_PAST, behindCount, behindOf, behindTip, doorsNote, leavingKinds, moreAhead, walksPast, walksPastLine } from "../behind.ts";
+import { CLIMBS, WALK_PAST, behindCount, behindHisDoors, behindOf, behindTip, leavingKinds, moreAhead, walksPast, walksPastLine } from "../behind.ts";
 import { RUTH_HELD, atAct, packRun, gameOf } from "../acts.ts";
 import { DRESS } from "../dress.tsx";
 import { firstLike, gestures } from "../gestures.tsx";
@@ -346,12 +346,11 @@ describe("the run on the Site's plan", () => {
     // Every stop of the plan is on the layer's map, and the stops he stood on are the layer's passed, by row.
     expect(layer.map?.stops.map((x) => x.id)).toEqual(m.obs!.run.map!.stops.map((x) => x.id));
     expect(layer.passed.map((x) => x.id)).toEqual(m.obs!.run.map!.stops.filter((x) => x.been === "taken").map((x) => x.id));
-    // Regression (the looker-screen, T7 r6, 2026-12-12): an open room's tooltip said what it pays and not that a click
-    // goes there.
+    // What it gives and what it costs, two sentences at the most: no "Click to go there." (2026-12-23).
     const markup = renderPage(PAGES.get("board")!);
     const open = [...markup.matchAll(/<button[^>]*data-stop-been="next"[^>]*>/g)].map((x) => x[0]);
     expect(open.length).toBe(travels.length);
-    for (const b of open) expect(html2text(/data-tip-line="([^"]*)"/.exec(b)?.[1] ?? "")).toMatch(/Click to go there\.$/);
+    for (const b of open) expect(html2text(/data-tip-line="([^"]*)"/.exec(b)?.[1] ?? "")).not.toContain("Click to");
   });
 
   it("draws every kind of stop by a glyph of the client's own", () => {
@@ -371,7 +370,7 @@ describe("the run on the Site's plan", () => {
     const plan = planOf(o)!;
     for (const s of walked) {
       const drawn = plan.stops.find((x) => x.id === s.id)!;
-      expect(drawn.left?.says, s.id).toBe("Walked past. It waits at the Front Gate.");
+      expect(drawn.left?.says, s.id).toBe(`Walked past, so it ${CLIMBS}.`);
     }
     // Only the walked-past rooms whose flag the run holds; a room he stood in is never marked.
     for (const s of plan.stops.filter((x) => x.left !== undefined)) expect(s.been).toBe("passed");
@@ -772,21 +771,16 @@ describe("a way on that walks past a Hard room", () => {
     expect(tipOf("b")).not.toContain("walks past");
   });
 
-  // The Hard tuning (2026-12-22): only hovers said what walking past a Hard room does, and no page before the last fight
-  // named what a run had walked past.
-  it("says it at the Hard room's own door, and beside the plan with who is behind the Doorman's doors already", () => {
+  // Until 2026-12-23 a sentence stood beside the plan for it (the owner: "an icon with numbers is all you need").
+  it("says it at the Hard room's own door and at the count in the bar, with who is behind the Doorman's doors already, and in no sentence on the page", () => {
     const o = page("board");
     const stop = (id: string, kind: string, row: number, col: number) => ({ id, kind, row, col });
     const map = { ...o.run.map!, at: "a", stops: [stop("a", "fight", 0, 1), stop("b", "fight", 1, 0), stop("h", "hard", 1, 2), stop("d", "fight", 2, 1)], paths: [["a", "b"], ["a", "h"], ["b", "d"], ["h", "d"]] } as unknown as MapFacts;
-    const at = (flags: readonly string[]): BeastObs => ({ ...o, run: { ...o.run, map, flags } }) as never;
     const flags = Object.values(game.content.map!.passed!).slice(0, 2) as string[];
-    const hard = `Walk past the Hard fight, and it ${CLIMBS}.`;
-    expect(doorsNote(game, at([]), ["b"])).toBeNull();
-    expect(doorsNote(game, at([]), ["b", "h"])).toBe(hard);
-    expect(doorsNote(game, at(flags), ["d"])).toBe("Behind the Doorman's doors, mostly frightened already: SCP-096 and SCP-173.");
-    expect(doorsNote(game, at(flags), ["b", "h"])).toBe(`${hard} Behind his doors, mostly frightened already: SCP-096 and SCP-173.`);
-    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(PAGES.get("board")!) as unknown as Store<GameShape> }, createElement(SitePlan, { note: hard, map, open: { b: "travel:b" as ActionKey, h: "travel:h" as ActionKey }, w: 1200, h: 800, act: 1, game })));
-    expect(html2text(markup)).toContain(hard);
+    const names = behindHisDoors(game, { ...o, run: { ...o.run, map, flags } } as never);
+    expect(behindTip(2, true, names).line).toBe("What was in them got out, and waits for you with the Doorman, mostly frightened already: SCP-096 and SCP-173.");
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(PAGES.get("board")!) as unknown as Store<GameShape> }, createElement(SitePlan, { map, open: { b: "travel:b" as ActionKey, h: "travel:h" as ActionKey }, w: 1200, h: 800, act: 1, game })));
+    expect(html2text(markup.replace(/<[^>]*>/g, " "))).not.toContain(CLIMBS);
     expect(html2text(/data-tip-line="([^"]*)"/.exec(/<button[^>]*data-stop="h"[^>]*>/.exec(markup)![0])![1]!)).toContain(WALK_PAST);
   });
 });
@@ -961,6 +955,10 @@ describe("Ruth's page, which makes more than one card better", () => {
     const choice = PAGES.get("choice")!;
     const b = /<button[^>]*data-control="choose-study"[^>]*>[\s\S]*?<\/button>/.exec(renderPage(choice))?.[0] ?? "";
     expect(html2text(b)).toContain(`>${studyLabel(all)}<`);
+    // As asked, 2026-12-23: a mark and its number stand on the page, and the sentence is behind the pointer.
+    expect(b).toContain(`data-betters="${all}"`);
+    expect(b.replace(/<[^>]*>/g, " ")).not.toContain(w.tip.line);
+    expect(b).toContain(w.tip.line);
 
     const state = PAGES.get("study")!;
     const first = renderPage(state);
@@ -1402,7 +1400,6 @@ describe("the pages between fights", () => {
     expect(grey.length).toBe(kept.length);
     // Pointed at, it stands large with why under it (packages/shell/test/take-out.test.tsx); its button says both to a reader.
     for (const r of kept) expect(html2text(markup), r.card.name).toContain(`Read ${faceOf(r.card, r.uid, o).title}. ${faceOf(r.card, r.uid, o).text} ${keptWhy(r.card, r.k, anyOut)}`);
-    expect(markup).toContain(`>${html(TAKE_OUT_WORDS.stays)}<`);
   });
 
   it("gives every legal action of Ruth's page a control", () => {

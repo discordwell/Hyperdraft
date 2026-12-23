@@ -17,10 +17,10 @@ export function easel(canvas: HTMLCanvasElement, style: Pick<Cinema, "over" | "f
 /**
  * One easel for every fight of a page, whose shaders stay linked. Regression (measured 2026-12-23): each fight had a new
  * one, and the page stood still while it was made and all its shaders were linked again. Between two fights it stands on no
- * page and is a pixel wide, so it holds no more than its shaders. One whose graphics the browser has taken meanwhile is
- * left for a new one.
+ * page and holds its shaders and one empty picture, on a phone (`small`) none: a picture made larger waits for all the
+ * graphics card has to do. One whose graphics the browser has taken meanwhile is left for a new one.
  */
-export function keptEasel(style: Pick<Cinema, "over" | "front">): { take(): Easel; back(one: Easel): void } {
+export function keptEasel(style: Pick<Cinema, "over" | "front">): { take(): Easel; back(one: Easel, small: boolean): void } {
   let kept: Easel | null = null, lent = false;
   const fresh = (): Easel => {
     const canvas = document.createElement("canvas");
@@ -39,10 +39,10 @@ export function keptEasel(style: Pick<Cinema, "over" | "front">): { take(): Ease
       lent = true;
       return kept;
     },
-    back(one) {
+    back(one, small) {
       one.canvas.remove();
       if (one !== kept) return one.renderer.dispose();
-      one.renderer.setSize(1, 1, false);
+      if (small) one.renderer.setSize(1, 1, false);
       lent = false;
     },
   };

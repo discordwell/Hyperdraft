@@ -58,6 +58,7 @@ export function makeStage(style:Cinema) {
     const director = driver.director;
     director.enters = true;
     director.there = alive.current;
+    driver.stands = latest.current.stands?.() === true;
     let scene:ReturnType<typeof world>, on:Easel;
     try {
       on = easels.take();
@@ -189,9 +190,9 @@ export function makeStage(style:Cinema) {
     update.current = () => {
       const current = latest.current;
       director.travels = current.scene.travels ?? null;
+      // Nobody comes into a scene it begins on quiet, or in a fight long under way; one that falls quiet later plays out what was under way.
       driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under,current.clears);
-      // A quiet scene the stage begins on has nobody coming in; one it falls quiet in plays out what was under way.
-      if ((current.scene.quiet !== undefined && renders === 0) || (current.frozen && !current.holding?.())) director.snap();
+      if (current.frozen && !current.holding?.()) director.snap();
       draw();
     };
     // Outside React's own calls a throw reaches no boundary: the painted stage takes this one's place from here.
@@ -213,7 +214,7 @@ export function makeStage(style:Cinema) {
     });
     const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); end.ask(); });
     update.current();
-    latest.current.onApi({ready:async () => {},probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled});
+    latest.current.onApi({ready:async () => {},probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,drawnAt:(who)=>facts.figures.find((f)=>f.id===who) ?? null});
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
@@ -237,7 +238,7 @@ export function makeStage(style:Cinema) {
       told.carry(new Map(),latest.current.onAway);
       update.current = () => {};
       scene.destroy();
-      easels.back(on);
+      easels.back(on,latest.current.form === "phone");
     };
   },[failed,backdrop]);
   useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form,props.under,props.clears]);

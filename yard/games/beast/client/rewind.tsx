@@ -19,6 +19,7 @@ import type { DesignBox, GameShape, Rect, Send, StageScene } from "../../../pack
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { notBegun, seenFirst } from "../../../packages/shell/src/ui/seen-first.ts";
 import { sparing } from "../../../packages/shell/src/ui/spare.ts";
 import { game } from "../content/index.ts";
 import { look } from "./art.tsx";
@@ -262,6 +263,9 @@ function LockedUp(props: { readonly place: string; readonly x: number; readonly 
 const FALLS_IN = "260ms cubic-bezier(.5, 0, .9, .5)";
 const STYLES = `@keyframes beast-cell-falls { from { transform: translateY(-110%); } to { transform: none; } } @keyframes beast-pinned-falls { from { transform: translateY(calc(-100% - 130px)); } } [data-tape-over] :is([data-region="ending-run"], [data-region="ending-block"]) { animation: beast-pinned-falls ${FALLS_IN}; } [data-tape-hall] > div { animation: none !important; }`;
 
+/** What the tape moves is a layer of its own from the start, painted under the copy of the blow while the picture stands, and not as it begins to run. */
+const TO_MOVE = `[data-region="stage"] { will-change: transform; }`;
+
 /** The shell's own stage on the page: what of it there is to move with the tape. */
 const stageOn = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-region="stage"]');
 
@@ -359,9 +363,8 @@ export function useTape(m: Model, box: DesignBox, w: number, send: Send<Shape>):
       const frames: KeyframeAnimationOptions = { duration: t.runs, fill: "both" };
       for (const [el, from] of [[mover.current, 0], [stageOn(), -far]] as const) if (el !== null) moves.push(el.animate(tapeFrames(from, far), frames));
       if (shade.current !== null) moves.push(shade.current.animate(shadeFrames(), frames));
-      for (const a of moves) a.startTime = document.timeline.currentTime;
     }
-    const stop = run(store.clock, (ms) => {
+    const goes = (): (() => void) => run(store.clock, (ms) => {
       if (at === "back") {
         if (ms >= t.runs) setAt("halted");
         else if (ms >= next) {
@@ -376,10 +379,12 @@ export function useTape(m: Model, box: DesignBox, w: number, send: Send<Shape>):
       }
       // Drawn, and a frame more for it to be on the glass.
       there = set && store.stagePresent()?.has(HERO) === true ? there + 1 : 0;
-      const goes = mayRun(ms, t.still, there > 1);
-      if (goes) setAt("back");
-      return !goes;
+      const may = mayRun(ms, t.still, there > 1);
+      if (may) setAt("back");
+      return !may;
     });
+    // It runs, and is heard, from when its first frame is on the glass (seen-first.ts), and the line at the picture's foot with it.
+    let stop = at === "back" ? seenFirst(notBegun(), () => (stop = goes())) : goes();
     // A press anywhere ends it, and does what it does besides: the buttons stand there from the first moment. One on SHOOT
     // IT AGAIN goes dark at once, and the next run's picture is the first seen after it. Regression (filmed on a Mac,
     // 2026-12-23): the hall the tape would halt in flashed up for 100 ms before the new run's, which was another.
@@ -450,7 +455,7 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
   );
   return (
     <div data-region="scene" data-tape={tape.at} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, borderRadius: props.radius, overflow: "hidden", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", boxSizing: "border-box" }}>
-      <style>{tape.at === "back" && speed !== null ? STYLES + lineCss(tape, tapeTimes(strip.at.length, speed).runs) : halted ? STYLES + LINE_STANDS : STYLES}</style>
+      <style>{tape.at === "back" && speed !== null ? STYLES + TO_MOVE + lineCss(tape, tapeTimes(strip.at.length, speed).runs) : halted ? STYLES + LINE_STANDS : STYLES + TO_MOVE}</style>
       {/* The room's floor goes on under the words to the window's foot, as it does under the hand in a fight. */}
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: top + h - MELTS, bottom: 0, zIndex: 1, background: `linear-gradient(transparent, ${floor.near} ${MELTS}px, ${floor.far})` }} />
       <div data-region="scene-picture" style={{ position: "absolute", left: 0, right: 0, top: 0, height: props.h, overflow: "hidden" }}>
@@ -475,7 +480,7 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
             )}
           </div>
           {halted && hero !== null && <LockedUp place={scene.backdrop} x={hero.feet.x - at.x} y={hero.feet.y - at.y} tall={hero.height} most={l!.cage.x - at.x} floor={props.h} />}
-          {!halted && <div ref={tape.shade} style={{ position: "absolute", left: 0, right: 0, top: 0, height: top + h, zIndex: 2, background: `linear-gradient(#000 ${top + h - MELTS}px, transparent)`, opacity: 0 }} />}
+          {!halted && <div ref={tape.shade} style={{ position: "absolute", left: 0, right: 0, top: 0, height: top + h, zIndex: 2, background: `linear-gradient(#000 ${top + h - MELTS}px, transparent)`, opacity: 0, willChange: "opacity" }} />}
           {!halted && (box.form === "phone" || tape.at === "back") && <Sign on={tape.at} at={box.form === "phone" ? { left: 14, top: 14 } : { left: 24, top: HEAD }} />}
           {!halted && parts !== undefined && <PhoneLine parts={parts} />}
         </div>

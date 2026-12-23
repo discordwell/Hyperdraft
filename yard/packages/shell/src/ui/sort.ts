@@ -69,6 +69,9 @@ export function sortLine<G extends GameShape>(game: Pick<GameClient<G>, "sort">,
   return choice.takes ? words.take(choice.cards.length) : words.line(choice.cards.length);
 }
 
+/** What the line says under the pointer, where the game's own keeps its sentence there (`SortParts.lineTip`); null for none. */
+export const sortLineTip = <G extends GameShape>(game: Pick<GameClient<G>, "sort">, choice: SortChoice, obs: ObsOf<G> | null): string | null => partsOf(game)?.lineTip?.(choice, obs) ?? null;
+
 /** A card of the look as the game draws it, or as the shell does (`plainFace`). */
 export const lookFace = <G extends GameShape>(game: Pick<GameClient<G>, "sort">, card: SortCardView, obs: ObsOf<G> | null): CardFace => partsOf(game)?.face?.(card, obs) ?? plainFace(card);
 

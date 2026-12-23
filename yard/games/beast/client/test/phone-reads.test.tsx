@@ -90,27 +90,21 @@ const between = (markup: string, from: string, to: string): string => {
 const keywords = (markup: string): { readonly name: string | null; readonly words: string | null }[] => tagsWith(markup, { class: "kw" }).map((t) => ({ name: attr(t, "data-keyword"), words: attr(t, "data-tip-line") }));
 
 describe("a keyword's meaning under a finger", () => {
-  // Fault 1 (the beast-phone verifier, r1): the card's sheet and the band over the hand drew their words plain and the
-  // sheet's face drew its keywords without their words, so no keyword's meaning (Frighten, Loud, bar, door...) could be
-  // read anywhere on a phone.
-  it("marks every keyword in the band over the hand and on the card's sheet, each with its meaning", () => {
+  // Fault 1 (the beast-phone verifier, r1): the card's sheet drew its keywords without their words, so no keyword's meaning
+  // (Frighten, Loud, bar, door...) could be read anywhere on a phone.
+  it("marks every keyword on the sheet a hold on the card picked opens, each with its meaning", () => {
     const store = framed("fight");
     const o = engine.observe(record("fight").save as never) as BeastObs;
     const hand = encounterOf(o)?.hand as unknown as readonly (CardFaceView & { readonly uid: number })[] | undefined;
     expect(hand?.length ?? 0).toBeGreaterThan(0);
     let read = 0;
     for (const card of hand ?? []) {
-      store.send({ kind: "local", msg: { t: "aim", card: card.uid } });
-      const band = between(drawn(store, PHONE), "data-band-line", 'data-control="band-close"');
-      expect(band, `the band over ${card.name}`).not.toBe("");
       const sheet = drawn(store, PHONE, () => createElement(PhoneSheet, { room: { x: 0, y: 0, ...PHONE }, card, uid: card.uid, o, close: () => {} }));
       const face = between(sheet, "data-sheet-face", 'data-control="sheet-close"');
-      for (const [where, part] of [["band", band], ["sheet", face]] as const) {
-        for (const k of keywords(part)) expect(k.words, `${card.name}: ${k.name} in its ${where}`).toBeTruthy();
-      }
-      if (keywords(band).length > 0 && keywords(face).length > 0) read++;
+      for (const k of keywords(face)) expect(k.words, `${card.name}: ${k.name}`).toBeTruthy();
+      if (keywords(face).length > 0) read++;
     }
-    expect(read, "a hand card with a keyword in its band and on its sheet").toBeGreaterThan(0);
+    expect(read, "a hand card with a keyword on its sheet").toBeGreaterThan(0);
   });
 });
 
