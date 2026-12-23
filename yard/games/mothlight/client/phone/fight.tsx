@@ -244,9 +244,9 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
               />
             );
           })}
-          {lost && <LostCard rect={slots.at(-1)!} small />}
+          {lost && <LostCard rect={slots.at(-1)!} over={slots.length} small />}
         </div>
-        <HandFull hand={hand.hand.length} x={l.energy.x + l.energy.w / 2} y={l.piles.y + 8} small />
+        <HandFull hand={hand.hand.length} x={l.energy.x + l.energy.w / 2} y={l.piles.y + 5} small />
         <UndoButton style={at(l.undo)} />
         {choice === null ? (
           <>
