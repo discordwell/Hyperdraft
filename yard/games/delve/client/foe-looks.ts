@@ -178,3 +178,6 @@ export const TOPPLES = "topples";
 export const SPILLS = "spills";
 /** The Cracks of one that fell run on along the ground to another (Fault Line): the beat's `who` is the fallen one, its `n` the uid of the one that has them now. */
 export const CRACKS_ON = "cracks-on";
+/** A foe's Cracks open as its turn starts, and take `n` (2026-12-23, as asked: "the cracks on his body run on and gape, the number comes out of them with its own sound, then his health falls"). They gape so long (ms) after they start to run, the more they take the longer. */
+export const CRACKS_OPEN = "cracks-open";
+export const gapesAfter = (n: number): number => Math.round(150+110*Math.min(1, n/40));

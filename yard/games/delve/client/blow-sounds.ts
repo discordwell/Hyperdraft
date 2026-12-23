@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS } from "./foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, CRACKS_ON, CRACKS_OPEN, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -76,6 +76,8 @@ export type Heard = {
   readonly foe: (who: FigureId) => string | undefined;
   /** What the blow the cue lands is struck with, where it is hers. */
   readonly lands: Lands;
+  /** What lands is no blow: it is what a foe's Cracks take. */
+  readonly cracks?: boolean;
   /** How long the work of the cue before runs, for an event that takes no time of its own. */
   readonly after: number;
   /** The wall's part of a blow was heard as the blow landed. */
@@ -91,6 +93,8 @@ function contact(b: Extract<Beat, { readonly beat: "hit" }>, h: Heard): readonly
   const wall = h.event?.e === "hit" && (h.event.taken ?? 0) > 0 ? [ask("course.walled", { gain: loud(h.event.taken ?? 0) })] : [];
   if (b.blocked || b.amount <= 0) return [...(wall.length > 0 ? wall : [ask("hit.guarded", { gain: Math.min(0, gain + 2) })]), ...deep];
   const made = hero ? null : madeOf(h.foe(b.who));
+  // Nobody struck it: the stone in it gives, low, and as loud as what it takes.
+  if (h.cracks === true) return [ask("course.broke", { gain, rate: 0.7 * rate }), ...(made === null ? [] : [ask(`body.${made}`, { gain: gain - 3, rate })]), ...deep];
   return [ask(hero ? "hit.wren" : CONTACT[h.lands], { gain, rate }), ...(made === null ? [] : [ask(`body.${made}`, { gain, rate })]), ...wall, ...deep];
 }
 
@@ -127,6 +131,8 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [TOPPLES]: (ms) => begun(ms, "wind.stone", 0.8),
   [STONE_FROM]: () => [ask("swing.throw", { rate: 1.25, gain: -5 })],
   [CRACKS_ON]: (ms) => [ask("body.stone", { after: Math.max(0, ms - 40), rate: 0.85 })],
+  // They run on; what gives as they gape is heard with the number (`contact`).
+  [CRACKS_OPEN]: () => [ask("body.stone", { gain: -9, rate: 1.5 })],
   [MASON_HAULS]: () => [ask("move.drag")],
   [MASON_RINGS]: () => [ask("course.rang", { rate: 0.7, gain: -3 })],
   // He calls, and nobody is struck: his staff on the slab, and what stirs in the rows.
@@ -171,7 +177,7 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   const out: Ask[] = [];
   const own = beats.find((b): b is Extract<Beat, { readonly beat: "own" }> => b.beat === "own");
   for (const b of beats) {
-    if (b.beat === "hit") out.push(...contact(b, h));
+    if (b.beat === "hit") out.push(...contact(b, h).map((a) => (b.after === undefined ? a : { ...a, after: (a.after ?? 0) + b.after })));
     if (b.beat === "defeat" || (b.beat === "own" && b.move === FELLED)) out.push(...fallsAs(b, h, own?.move === BOSS_FALLS));
     if (h.off) continue;
     const plan = planOf(b);
