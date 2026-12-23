@@ -25,7 +25,8 @@ Colour says whose: pink = Maren's side, teal = the hunt's. A lit cell (filled) =
 - tail: its tail comes down. air (up to the surface, bubbles): goes up for air. dive (tail over a wave): goes under. gape: its jaws open. beckon: Auntie Glim calls one over.
 - circles / hunts (one fin, going round / straight): the stages of a hunt. frenzies (angry face): from here on it is stronger every turn.
 - dazzled (rays): Dazzled. stung (hook with a drop): Stung, with what it takes.
-- hidden (question mark): not known yet.
+- hidden (question mark): not known. dark (a light struck out): Dark, its numbers show only while the floor glows (no hunter is dark today).
 - crowd (three fish): your followers, all. biggest / smallest (the one meant is solid, the other pale). away (fish from behind, its wake): it swims off and the hunt is over. ring (ring of bubbles): the hunter's net of bubbles, how many places it leaves you.
 - sword, lamp, clasp: the three bosses' own things.
 - stop-fight, stop-hard, stop-unknown, stop-shop, stop-rest, stop-treasure, stop-last: the stops of the map. rarity (star): a card's rarity.
+- 23:15 landed part 2 on pelagic/screen fac9668bb7: ways of an unknown stop as signs (stops.tsx WaySign, gang.ts waysHere), least of an act >=n, Practise one / Give one up / Take one, settings notes under the pointer, NEW RUN, TITLE. Font has >= and half. Dark has its own mark. List tool: letters.browser.ts --said [--shots DIR].

@@ -45,3 +45,8 @@ Lists: PRACTISE shows figures with names, no words (M7 fails); pair on top (M8 h
 - Hand sizes with three cards a turn: Act 1 mean 4.5, most 7; Act 2 mean 4.5, most 10; Act 3 mean 6.6, nine or more in 14% of turns, one deck 19 to 25.
 - A run saved in the shop and reopened by CONTINUE: both purchases can still be put back.
 - Left: faces.browser (1 to 12, 16, 18, 25) and explains.browser --phone --n 8 run last, see the end of this file.
+
+## 23:13, landings 3653f9724f and 24c1af2650
+- faces.browser found the new plus of a price on the numbers. Desk: `FOOT` = 100 (from 12 cards the numbers stand over the name), `CORNERS` gone. Phone: TWO_COLOURS 66, TWO_SMALL 58, LONG_NAMES 53.
+- faces.browser desk 1 to 12, 16, 18, 25: 0; phone 1 to 12: 0. explains.browser --phone --n 8: 168 cards on none.
+- Servers 5358 and 5359 stopped, ~/wt/hands-film removed.
