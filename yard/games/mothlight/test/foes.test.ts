@@ -489,7 +489,7 @@ describe("what it takes from you", () => {
       const s = fight("3_shoal", FLASHES, { hp: 200, foes: [5], lit: 1 });
       expect(plateOf(s)["last"]).toMatch(/^If a hit fells it/);
       expect([names(down()), hps(down()), shown(foes(down())[0]!)]).toEqual([["Gloam"], [1], shown(foes(s)[0]!)]);
-      expect(plateOf(down())["last"]).toMatch(/^It is down/);
+      expect(plateOf(down())["down"]).toMatch(/^It is down/);
       expect(hps(play(down(), "play:2:e1"))).toEqual([1]);
     });
 

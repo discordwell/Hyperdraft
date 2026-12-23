@@ -488,7 +488,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
       case "cornered": case "leads": case "nails":
         return mark(t, null);
       case "last":
-        return mark(t, null, mine.n === 0 ? says(t) : downWords);
+        return mine.n === 0 ? mark(t, null) : [{ id: "down", title: "Down", n: null, says: downWords }];
       case "answers": {
         const base = chosen(pattern, e.cursor.taken - 1);
         return mark(t, null, `If your last card is an attack: ${move(t.attack[base] ?? base)}. If not: ${move(base)}.`);
