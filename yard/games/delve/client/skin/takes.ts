@@ -1198,4 +1198,140 @@ export const TAKES: Readonly<Record<string, Take>> = {
       s.figure("enemy/delve_wolf", "attack", [16,4,0], [-1,0,.35], 1.15);
     },
   },
+  // The kit unrolled: a stone, an edge, a wedge, a lamp and a trowel of wall, each in its place.
+  delve_kit: {
+    eye: { at: [-10,54,-34], to: [1,2,0], high: 46 },
+    scene: s => {
+      s.box(I.mantle, [0,1,0], [78,2,34], "weave", 0); s.box(I.oak, [-42,4,0], [8,8,34], "weave", 0); s.box(I.scarf, [0,2.4,10], [76,1,4], "weave", 1);
+      s.box(I.stone, [-29,6,-2], [11,8,12], "rock", 1); s.box(I.slateLight, [-29,12,-2], [7,5,8], "rock", 1);
+      s.thing({ kind: "hatchet", size: 1.1 }, [-13,4,-12], [0,0,1], [1,0,0]);
+      s.box(I.azure, [2,5,-1], [7,5,22], "steel", 1); s.box(I.gold, [2,6,-13], [10,6,4], "steel", 1);
+      s.thing({ kind: "lamp", size: 1.2 }, [16,3,-4], [0,1,0], [0,0,-1]);
+      s.box(I.slate, [31,5,2], [11,6,9], "rock", 0); s.box(I.slateLight, [31,5,-8], [11,6,9], "rock", 0);
+    },
+  },
+  // Every Cairn on the hill has gone over, and the hill comes down on them.
+  delve_landslide: {
+    eye: { at: [-8,12,-80], to: [6,27,0], high: 66 },
+    scene: s => {
+      for (let i = 0; i < 9; i++) s.earth(i%2 ? I.slate : I.granite, [-62+i*9,30-i*5.2,10], [12,62-i*9,40], "rock", -(i%3));
+      for (const [x, y, z, w, n] of [[-34,59,-8,15,0],[-18,54,-4,12,1],[-8,42,-10,17,2],[8,48,-2,11,3],[13,33,-8,15,4],[25,38,-6,10,5],[27,22,-12,13,6],[1,29,-12,9,7],[38,29,-4,9,8],[-20,41,-12,9,9]] as const) s.box(n%3 === 0 ? I.slateLight : I.stone, [x,y,z], [w,w*.8,w*.9], "rock", n%2, [(noise(n, 5)%7-3)*.16,1,(n%3-1)*.2]);
+      s.figure("enemy/delve_wolf", "hit", [48,0,-4], [-1,0,-.1], .95);
+    },
+  },
+  // She has struck it: the whole wall stands open from top to bottom, and she is small before the light in it.
+  delve_lode: {
+    eye: { at: [-58,12,-20], to: [14,29,0], high: 64 },
+    light: { dark: 6 },
+    scene: s => {
+      s.rock(30);
+      for (let j = 0; j < 12; j++) { const n = noise(j, 14), z = Math.sin(j*1.1)*7+(j-6)*1.8, w = 9+n%8+(j > 3 && j < 9 ? 5 : 0); s.box(j%3 === 1 ? I.ice : I.bluesilver, [27,3+j*5.6,z], [8,5.8,w], "steel", 1); s.box(I.rime, [22.6,3+j*5.6,z+(n%3-1)*2], [1.4,3.4,w*.4], "glass", 1); }
+      s.her({ yaw: 90, look: 110, lean: -4, nod: -10, fx: 5, bx: -5, hx: 4, hy: 8, gx: -4, gy: 8 }, { lead: { kind: "pick", size: 1 } }, { at: [-4,0,2] });
+      s.lamp([12,34,0], 60, 10);
+    },
+  },
+  // The punch over the steel, and in the steel the mark it leaves.
+  delve_mark: {
+    eye: { at: [-22,44,-36], to: [2,12,0], high: 40 },
+    scene: s => {
+      s.box(I.slate, [2,6,0], [74,6,30], "steel", 0); s.box(I.rime, [2,7,-17], [74,3,6], "steel", 1);
+      s.box(I.flame, [-15,9.4,0], [3.4,1,20], "glass", 1);
+      for (const d of [-1,1]) for (let i = 0; i < 4; i++) s.box(I.flame, [-11.4+i*2.8,9.4,d*(1.2+i*2.7)], [3.4,1,3.4], "glass", 1);
+      s.box(I.iron, [20,21,0], [7,20,7], "steel", 1); s.box(I.gold, [20,32,0], [10,3,10], "steel", 1); s.box(I.slateDeep, [20,10.6,0], [5,3,5], "steel", 0);
+      s.glove([20,21,-1], [56,38,-26]);
+      s.chips([I.lamp,I.flame], [18,11,-4], 9, 12, 1.4, [-.3,.8,-.3], 6);
+    },
+  },
+  // The hollow in the hill, and the whole of it one piece of ore; she stands at its foot.
+  delve_motherlode: {
+    eye: { at: [-24,7,-88], to: [4,37,0], high: 86 },
+    light: { dark: 5 },
+    scene: s => {
+      for (const [x, y, z, w, h, r, q] of [[14,34,6,24,80,.04,.05],[-6,24,2,19,56,-.3,.1],[34,24,0,19,58,.32,-.1],[6,17,-12,17,40,-.12,-.3],[28,15,-14,16,35,.26,-.34],[48,14,8,17,38,.55,.1],[-20,13,8,16,32,-.6,.15]] as const) {
+        s.box(I.bluesilver, [x,y,z], [w,h,w], "steel", 0, [r,1,q], [-1,0,.4]); s.box(I.ice, [x+r*h*.56,y+h*.55,z+q*h*.56], [w*.66,h*.14,w*.66], "steel", 1, [r,1,q], [-1,0,.4]);
+      }
+      s.her({ yaw: 60, look: 80, nod: -16, fx: 5, bx: -5, hx: 7, hy: 24, gx: -6, gy: 9 }, {}, { at: [-40,0,0] });
+      s.lamp([-10,30,-40], 90, 9);
+    },
+  },
+  // Two pieces of ore in the palms of her hands.
+  delve_paydirt: {
+    eye: { at: [-10,46,-34], to: [0,18,0], high: 38 },
+    scene: s => {
+      for (const d of [-1,1]) {
+        s.box(I.furDeep, [d*9,14,0], [15,4,18], "hide", 0, [d*-.22,1,0]); s.box(I.furDeep, [d*18,17,-1], [4,7,10], "hide", 1, [d*-.3,1,0]);
+        for (let i = 0; i < 4; i++) s.box(I.furDeep, [d*(4+i*3.8),16,11], [3.4,5,6], "hide", i%2, [0,1,-.4]);
+        s.box(I.ash, [d*10,11,-13], [15,8,5], "steel", 0, [0,1,.3]); s.box(I.coat, [d*12,6,-26], [13,10,24], "weave", 0, [0,1,.3]);
+      }
+      s.box(I.bluesilver, [-8,22,1], [12,11,11], "steel", 1, [.2,1,.1]); s.box(I.ice, [7,21,2], [10,9,10], "steel", 1, [-.25,1,.1]);
+      s.box(I.rime, [-10,27,-4], [4,3,2], "glass", 1); s.box(I.rime, [6,25,-3], [3,3,2], "glass", 1);
+      for (let i = 0; i < 12; i++) { const n = noise(i, 17); s.box(n%2 ? I.bark : I.peat, [(n%17-8)*2,16.6+(n%3)*.6,(n%5-2)*3], [3,2,3], "rock", n%2); }
+    },
+  },
+  // From over the walls: they come together, and in the corner he has nowhere to go.
+  delve_penin: {
+    eye: { at: [-34,56,-34], to: [8,4,0], high: 54 },
+    scene: s => {
+      wall(s, [-26,24], [38,4], 4); wall(s, [-20,-26], [38,-4], 4);
+      s.box(I.oak, [38,13,0], [7,28,9], "grain", 0); s.box(I.iron, [38,20,0], [8,3,10], "steel", 1);
+      s.figure("enemy/delve_wolf", "hit", [8,0,2], [-1,0,.6], .95);
+    },
+  },
+  // Two posts and a beam, and on them the whole of the hill.
+  delve_prop: {
+    eye: { at: [-8,9,-74], to: [0,28,0], high: 62 },
+    bare: false,
+    scene: s => {
+      for (let j = 0; j < 3; j++) for (let i = -9; i <= 9; i++) s.earth(noise(i, j)%3 ? I.slate : I.granite, [i*13+(j%2)*6,56+j*11,4], [13,11,34], "rock", -(noise(i, j)%3));
+      for (const x of [-25,25]) { s.box(I.wood, [x,23,0], [8,46,8], "grain", x < 0 ? 0 : 1); s.box(I.stone, [x,2,0], [14,5,14], "rock", 0); }
+      s.box(I.oak, [0,48,0], [70,7,10], "grain", 1);
+      for (const d of [-1,1]) s.box(I.wood, [d*17,38,-1], [4,20,5], "grain", 0, [d*-.8,1,0]);
+      s.glove([13,14,-6], [-24,-10,-40], { kind: "maul", size: 1.2 }, [.5,.9,0], [.9,-.5,0]);
+    },
+  },
+  // Out from the foot of it: the wall goes up into the sky, with teeth, and she looks down between two of them.
+  delve_rampart: {
+    eye: { at: [-22,3,-58], to: [4,36,0], high: 72 },
+    scene: s => {
+      for (let j = 0; j < 9; j++) for (let i = -5; i <= 5; i++) { const n = noise(i, j, 3); s.box(n%3 === 0 ? I.slateLight : I.stone, [i*11+(j%2)*5,3+j*5.8,2+j*.35], [10.6,5.5,14], "rock", n%4-2); }
+      for (let i = -3; i <= 3; i++) s.box(I.slateLight, [i*17+4,58,5], [9.6,12,12], "rock", i%2 ? 0 : 1);
+      s.her({ yaw: 10, look: 10, lean: 14, nod: 22, hx: 8, hy: 18, gx: -8, gy: 18 }, {}, { at: [-4.5,46,6] });
+    },
+  },
+  // Stone after stone comes up out of the grass and back to where it stood.
+  delve_rebuild: {
+    eye: { at: [-14,12,-68], to: [2,23,0], high: 52 },
+    scene: s => {
+      wall(s, [-60,0], [-14,0], 6); wall(s, [22,0], [70,0], 6); wall(s, [-14,0], [22,0], 2);
+      for (const [x, y, w, r, n] of [[-8,15,10,.1,0],[4,17,11,-.15,1],[15,15,9,.12,2],[-3,26,10,-.3,3],[10,29,11,.35,4],[3,40,10,.6,5],[-9,38,8,-.6,6],[17,41,8,.9,7]] as const) s.box(n%3 ? I.stone : I.slateLight, [x,y,-n*.6], [w,5.4,8], "rock", 1, [r,1,(n%3-1)*r*.5]);
+      for (const [x, y] of [[-6,7],[3,8],[12,7],[4,33],[-5,31],[12,35]] as const) s.box(I.rime, [x,y,-7], [1.2,6,1.2], "glass", 1);
+    },
+  },
+  // From the air: out of the one crack four, and at the end of each a wolf.
+  delve_runcrack: {
+    eye: { at: [-34,74,-36], to: [6,0,2], high: 76 },
+    scene: s => {
+      const run = (x0: number, z0: number, x1: number, z1: number, w: number) => {
+        const n = Math.ceil(Math.hypot(x1-x0, z1-z0)/6);
+        for (let i = 0; i <= n; i++) { const a = i/n, j = (i%2 ? 1 : -1)*1.8; s.box(I.lamp, [x0+(x1-x0)*a+j,.4,z0+(z1-z0)*a+j], [8,.8,w*(1-a*.4)+2.4], "glass", 0, [0,1,0], [-(x1-x0),0,-(z1-z0)-j*4]); s.box(I.coal, [x0+(x1-x0)*a+j,.9,z0+(z1-z0)*a+j], [8.6,.8,w*(1-a*.4)], "rock", -4, [0,1,0], [-(x1-x0),0,-(z1-z0)-j*4]); }
+      };
+      run(-44,-6, -8,0, 6); run(-8,0, 26,-26, 4); run(-8,0, 40,0, 4); run(-8,0, 28,28, 4); run(-8,0, -8,34, 4);
+      s.figure("enemy/delve_wolf", "hit", [32,0,-30], [-1,0,.7], .85); s.figure("enemy/delve_wolf", "idle", [50,0,0], [-1,0,.7], .85); s.figure("enemy/delve_wolf", "hit", [34,0,34], [-1,0,.7], .85); s.figure("enemy/delve_wolf", "idle", [-10,0,42], [-1,0,.7], .85);
+    },
+  },
+  // He stands on the grass and sees nothing; she is under his feet with the pick.
+  delve_sap: {
+    eye: { at: [-2,-2,-80], to: [8,-6,0], high: 52 },
+    bare: true,
+    scene: s => {
+      for (let j = 0; j < 5; j++) for (let i = -14; i <= 14; i++) {
+        const n = noise(i, j, 9), x = i*9+(j%2)*4, hole = j > 0 && j < 4 && x > -76 && x < 32;
+        s.earth(j === 0 ? I.turf : hole ? I.peat : n%5 === 0 ? I.slateDeep : I.bark, [x,-4.5-j*9,hole ? 18 : 4], [9,9,hole ? 6 : 24], j === 0 ? "leaf" : "rock", hole ? -4 : -(n%3));
+      }
+      s.earth(I.turf, [0,-2,70], [300,4,110], "leaf", -1); s.ridge(I.folkDeep, 105, 14);
+      s.figure("enemy/delve_wolf", "idle", [24,0,-3], [-1,0,0], .95);
+      s.her({ yaw: 70, look: 40, lean: 10, nod: -14, y: -6, fx: 6, bx: -7, hx: 10, hy: 22, hz: -4, ta: 40, haft: 1 }, { lead: { kind: "pick", size: 1.1 } }, { at: [-8,-36,0] });
+      s.chips([I.bark,I.peat], [18,-14,-4], 10, 10, 2, [-.3,-.9,-.3], 5);
+    },
+  },
 };
