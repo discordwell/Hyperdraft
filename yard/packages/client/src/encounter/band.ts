@@ -58,6 +58,8 @@ export type Tile = {
   readonly startedBy: readonly string[];
   /** What the step told him, once it is filled (story/found.ts); null before, and for one that asks nothing. */
   readonly found: string | null;
+  /** It would tell him something, and has not yet. */
+  readonly asks: boolean;
   readonly tip: TipWords;
   /** The engine's sentence for a screen reader: its name, its text, its state and its on-fill line. */
   readonly label: string;
@@ -257,6 +259,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         piece: s.piece === undefined ? null : { kind: s.piece.kind, name: s.piece.name, picture: s.piece.picture },
         startedBy: s.startedBy ?? [],
         found,
+        asks: !filled && foundIn(enc.case.id, s.key) !== null,
         tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found),
         label: tileLabel(s, state, placed, inp.meanings, found),
       };
@@ -290,6 +293,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             piece: null,
             startedBy: [],
             found,
+            // Nobody is told of an optional step left alone (session/found.ts).
+            asks: false,
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
             // R7 (story v3 10.3, 2026-12-09): an optional step pays, so its words no longer say the case never needs it.
             tip: { page: "t:optional-step", title: `${o.name} · optional`, line: found !== null ? `${found} ${reward}` : o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },

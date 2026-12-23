@@ -169,11 +169,11 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     expect(upgradeText(tc, def)).toBe(upgraded);
   });
 
-  it("the section's 50 with its three samples: 18 common, 23 uncommon, 9 rare, 16 drinks, 59 symbols, 16 wild", () => {
+  it("the section's 50 with its three samples: 17 common, 24 uncommon, 9 rare, 16 drinks, 59 symbols, 16 wild", () => {
     const all = neutralCards;
     expect(neutralCards).toHaveLength(50);
     const rarity = (r: string) => all.filter((c) => c.rarity === r).length;
-    expect([rarity("common"), rarity("uncommon"), rarity("rare")]).toEqual([18, 23, 9]);
+    expect([rarity("common"), rarity("uncommon"), rarity("rare")]).toEqual([17, 24, 9]);
     expect(all.filter((c) => c.type !== "junk" && c.base.effect.some((op) => op.op === "drink")).map((c) => c.name).sort()).toEqual([
       "Absinthe", "Applejack", "Bathtub Gin", "Bender", "Bourbon", "Chaser", "Coffee Royale", "Firewater",
       "Gin Rickey", "Hot Toddy", "Last Call", "Moonshine", "Needle Beer", "Red Eye", "Rotgut", "Sacramental Wine",

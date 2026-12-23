@@ -158,6 +158,8 @@ const TITLED: Readonly<Record<string, string>> = {
   "Your carriages hit this one first": "t:aim",
   Acts: "t:intent",
   "Left behind": "t:intent",
+  "This turn too": "t:intent",
+  "After that": "t:intent",
   Junk: "t:intent",
   ...signPages(),
 };

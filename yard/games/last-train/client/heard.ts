@@ -235,10 +235,6 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
       how = { ...(b.rate === undefined ? {} : { rate: b.rate }), ...(b.gain === undefined ? {} : { gain: b.gain }) };
       continue;
     }
-    if (b.beat === "sound" && b.sound === "status.bleed") {
-      out.push({ ...b, sound: "mark.heals" satisfies Sound });
-      continue;
-    }
     if (b.beat === "sound" && b.sound === "whistle.short" && spent) {
       out.push({ ...b, sound: "whistle.spent" satisfies Sound });
       continue;

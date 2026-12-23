@@ -107,11 +107,11 @@ describe("the layout", () => {
   it("gives a card and a status the time the game gives them, where it does", () => {
     const at = (level: "off" | "light", ...b: Parameters<typeof cueTiming>[0]) => cueTiming(b, { level, reach: () => 0 });
     const card = { beat: "card", uid: 1, from: "draw", to: "hand" } as const, status = { beat: "status", who: "e1", glyph: "x", delta: 1 } as const;
-    expect(at("light", { ...card, own: { ms: 120, gap: 30 } })).toEqual({ dur: 120, gap: 30 });
+    expect(at("light", { ...card, ms: 120, gap: 30 })).toEqual({ dur: 120, gap: 30 });
     expect(at("light", { ...status, ms: 210 })).toEqual({ dur: 210, gap: 210 });
     // With the motion off a number stands as long as it takes to read, whatever the game says.
     expect(at("off", { ...status, ms: 210 })).toEqual(at("off", status));
-    expect(at("off", { ...card, own: { ms: 120, gap: 30 } }).dur).toBe(0);
+    expect(at("off", { ...card, ms: 120, gap: 30 }).dur).toBe(0);
   });
 
   it("holds a turn for a status's stamp, and not for one that goes down", () => {

@@ -268,10 +268,12 @@ describe("what the page promises, played", () => {
   // Regression (a player's run, 2026-12-23): the Town's move said "a model with 11 health", what the next pass would leave of the 35 it came with.
   it("a Model the Town builds: the health it comes with, and what the next pass leaves of it", () => {
     const s = fightStart(game, { caseId: fight("a2_town"), deck: Array(8).fill({ card: card("headbutt"), tier: 0 }), hp: 80, maxHp: 80, flatcars: 3, seed: 5 });
-    const butt = handOf(s)[0]!;
-    const [model] = turnAhead(game, s, `${butt}@1:hb`)!.arrives;
-    const after = uids(takes(s, `endTurn:${butt}@1:hb`));
-    const came = (takes(s, `endTurn:${butt}@1:hb`).screen as { enc: { enemies: readonly { uid: number; hp: number; maxHp: number }[] } }).enc.enemies.find((e) => e.uid === model!.foe)!;
+    // The one behind is the Town's to hit.
+    const [butt, behind] = handOf(s) as [number, number];
+    const end = `${butt}@1,${behind}@2:hb`;
+    const [model] = turnAhead(game, s, end)!.arrives;
+    const after = uids(takes(s, `endTurn:${end}`));
+    const came = (takes(s, `endTurn:${end}`).screen as { enc: { enemies: readonly { uid: number; hp: number; maxHp: number }[] } }).enc.enemies.find((e) => e.uid === model!.foe)!;
     expect(after).toContain(model!.foe);
     expect([came.maxHp, came.hp]).toEqual([model!.came, model!.hp]);
     expect(model!.hp).toBeLessThan(model!.came);
@@ -283,17 +285,18 @@ describe("what the page promises, played", () => {
     for (let n = 0; n < 4 && uids(s).length < 2; n++) s = keeps(game, turnAhead(game, s, "")!, s, "");
     const model = uids(s).find((u) => u !== town)!;
     const butt = handOf(s).find((u) => keyOf(s, u) === "headbutt")!;
-    const said = turnAhead(game, s, `${butt}@1:hb`)!;
-    expect(said.cars.length).toBeGreaterThanOrEqual(3);
+    const brace = handOf(s).find((u) => keyOf(s, u) === "brace")!;
+    const said = turnAhead(game, s, `${butt}@1,${brace}@2:hb`)!;
+    expect(said.cars.filter((w) => w.deals.length > 0).length).toBeGreaterThanOrEqual(3);
     expect(said.cars.flatMap((w) => w.deals.map((d) => d.foe)).includes(town)).toBe(false);
-    // The Town pays for the model it builds as the turn ends, and its plate says what that leaves it.
+    // The Town pays for the model it builds as the turn ends, and to mend the one that was hit, and its plate says what that leaves it.
     expect(said.arrives).toHaveLength(1);
-    expect(said.foes[String(town)]!.n).toBe(healthOf(s, town) - said.arrives[0]!.hp);
+    expect(said.foes[String(town)]!.n).toBeLessThan(healthOf(s, town) - said.arrives[0]!.hp);
     expect(said.foes[String(model)]!.n).toBeLessThan(healthOf(s, model));
     expect(aimAhead(game, s, town, "")).toBeNull();
     const held = playAhead(game, s, `play:${butt}:e${town}`, "")!;
     expect(held.now.foes[String(town)]!.n).toBe(healthOf(s, town) - held.now.foes[String(town)]!.took);
-    keeps(game, said, s, `${butt}@1:hb`);
+    keeps(game, said, s, `${butt}@1,${brace}@2:hb`);
     const played = takes(s, `play:${butt}:e${town}`);
     expect(healthOf(played, town)).toBe(held.now.foes[String(town)]!.n);
     expect(healthOf(played, model)).toBe(healthOf(s, model));

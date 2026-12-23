@@ -32,7 +32,7 @@ function fight(caseId) {
   startEncounter({ game, state, log: createLog(false) }, { caseId, soured: false, street: null });
   for (let t = 0; t < Number(v.turns); t++) {
     state = step(game, state, legalActions(game, state).find((w) => w.key.startsWith("endTurn")).action).state;
-    state.run.hp = 70;
+    state.run.hp = state.run.maxHp;
   }
   const { hand, unseen, discard } = state.screen.enc.piles;
   while (hand.length < Number(v.hand) && unseen.length + discard.length > 0) hand.push({ uid: (unseen.length > 0 ? unseen : discard).pop(), paired: false });

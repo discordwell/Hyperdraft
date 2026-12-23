@@ -284,7 +284,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "model-reach", q: `How do I hit ${theFoe("company_town")} past its models?`, a: "Play cards at it. A card reaches past the models, and so does a hit on every foe. Your carriages' other hits land on a model while one stands.", also: ["my train keeps hitting the models", "why won't my carriages hit the Town", "how do I beat the Company Town", "how do I beat the Town"] },
   ],
   "e:company_town": [
-    { id: "town-crane", q: `What does the crane on ${theFoe("company_town")} mean?`, a: `The crane means ${theFoe("company_town")} builds a model this turn, and its number is the health the model gets, taken out of the Town's own. With ${numberWord(t.townModels)} standing, or too little health left for the next, it hits you and your back carriage for ${TOWN.shell} each instead.`, also: ["what does the Town do with the crane", "what is the crane over the Town"] },
+    { id: "town-crane", q: `What does the crane on ${theFoe("company_town")} mean?`, a: `The crane means ${theFoe("company_town")} builds a model this turn, and its number is the health the model gets, taken out of the Town's own. It builds none while ${numberWord(t.townModels)} stand, or with too little health left for the next.`, also: ["what does the Town do with the crane", "what is the crane over the Town"] },
   ],
   "t:smoke": [{ id: "smoke-see", q: "How do I see what a foe in the smoke will do?", a: `Hit it with anything this turn.`, also: ["how do I see a hidden move", "why can't I see what it will do"] }],
   // ---- counts on cards ------------------------------------------------------------------------------------------------

@@ -398,15 +398,14 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: 
 }
 
 /**
- * What the Company Town's one word comes to this turn: the health of the model it builds, or its shells. Null for another
- * foe, or where the turn does not say. Regression (a player's run, 2026-12-23): it said a model with 11 health, what the
+ * What the Company Town's one word comes to this turn beside its two shells: the health of the model it builds, or null
+ * where it builds none. Undefined for another foe, or where the turn does not say. Regression (a player's run, 2026-12-23): it said a model with 11 health, what the
  * next pass would leave of one that came with 35.
  */
-export function townWork(turn: TurnAhead | null, uid: number): { readonly builds: number } | { readonly shells: true } | null {
+export function townWork(turn: TurnAhead | null, uid: number): number | null | undefined {
   const w = turn?.acts.find((x) => x.foe === uid);
-  if (w === undefined) return null;
-  const model = w.builds ? turn!.arrives.find((x) => foeRole(x.key) === "model") : undefined;
-  return model !== undefined ? { builds: model.came } : w.builds ? null : { shells: true };
+  if (w === undefined || !w.builds) return w === undefined ? undefined : null;
+  return turn!.arrives.find((x) => foeRole(x.key) === "model")?.came;
 }
 
 /**
@@ -421,13 +420,12 @@ function beatenLine(turn: TurnAhead | null, uid: number): string {
 }
 
 /**
- * The Town's word as its chips: the crane with the health its model costs it, or the two shells as the hits they are.
- * Regression (played, 2026-12-22): the crane showed the shells' 8 on the turns it built and hit nobody.
+ * The Town's word as its chips: the crane with the health its model costs it, where it builds one, and the two shells as
+ * the hits they are. Regression (played, 2026-12-22): the crane showed the shells' number.
  */
-function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, work: NonNullable<ReturnType<typeof townWork>>): readonly IntentChip[] {
-  if ("builds" in work) return [{ glyph: "build", n: work.builds, times: 1, tip: `${i.name}: builds a model with ${work.builds} health, taken out of its own.` }];
+function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, model: number | null): readonly IntentChip[] {
   const hit = { part: "hit", how: "club", hits: 1, perHit: p.n, byThen: [] } as unknown as Extract<PartView, { part: "hit" }>;
-  return [chipOf(hit, i), chipOf({ ...hit, flags: ["car:rear"] }, i)];
+  return [...(model === null ? [] : [{ glyph: "build", n: model, times: 1, tip: `${i.name}: builds a model with ${model} health, taken out of its own.` }]), chipOf(hit, i), chipOf({ ...hit, flags: ["car:rear"] }, i)];
 }
 
 /**
@@ -435,10 +433,10 @@ function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, work: 
  * foe that falls before it acts does none of it, and the core gives its parts as 0: its chips show what the move was
  * and no number. Regression (a player's look, 2026-12-22): the struck-out move read "0" and "0".
  */
-export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, holds: Holds | null = HANGMANS, town: ReturnType<typeof townWork> = null, beaten = ""): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, holds: Holds | null = HANGMANS, town?: number | null, beaten = ""): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  const chips = i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== null ? townChips(p, i, town) : [chipOf(p, i, drags, holds, beaten)]));
+  const chips = i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town) : [chipOf(p, i, drags, holds, beaten)]));
   return { chips: i.nothing === "falls" ? chips.map((c) => ({ ...c, n: null, times: 1, tip: `${i.text}. It falls before it can act.` })) : chips, unread: false };
 }
 

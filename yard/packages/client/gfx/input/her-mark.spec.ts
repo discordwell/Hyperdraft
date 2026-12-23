@@ -134,7 +134,7 @@ test("the run's first fight opens with its name over it, and no card, no call an
   expect(errors).toEqual([]);
 });
 
-test("a loss in Act 2 plays Where It Says Witness, then the summary offers AGAIN, FROM THE TOP", async ({ page }) => {
+test("a loss in Act 2 lays the statement and the pen on the table, and AGAIN, FROM THE TOP begins the next", async ({ page }) => {
   const errors = await open(page);
   await hooks(page, (y) => y.setSpeed("instant"));
   // An Act 2 fight on Hard, played on as a run the player continues, so its loss reaches the profile.
@@ -147,18 +147,13 @@ test("a loss in Act 2 plays Where It Says Witness, then the summary offers AGAIN
   const over = await hooks(page, (y) => y.observation());
   test.skip(over.screen.view !== "over" || over.screen.result !== "lost" || over.run.act !== 2, "the simple policy did not lose this run in Act 2");
   await expect(page.locator("body")).toHaveAttribute("data-screen", "room9");
-  // The words build (BUILD-WORDS W10): no heading; the statement and the pen on the table, Strand's face beside his line.
+  // The words build (BUILD-WORDS W10): no heading; the statement and the pen on the table.
   await expect(page.locator("[data-region=room9] h2")).toHaveCount(0);
-  await expect(page.locator('[data-room9-line="strands-pen"]')).toContainText("Sign it where it says witness.");
+  await expect(page.locator('[data-region=room9] [data-asset="panel/room9.statement"]')).toBeVisible();
   await shot(page, "her-mark-room9-witness");
-  await page.locator("[data-control=room9-next]").click();
-  await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
   await expect(page.locator("[data-control=again]")).toHaveText("AGAIN, FROM THE TOP");
-  await shot(page, "her-mark-over-lost");
-  // Story v3 7.5: the next run opens on the new-run screen (Her Mark stage 1's look, finding 11: AGAIN went to the freeze).
   await page.locator("[data-control=again]").click();
-  await expect(page.locator("body")).toHaveAttribute("data-screen", "newRun");
-  await expect(page.locator("[data-control=regular]")).toBeVisible();
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "encounter");
   expect(errors).toEqual([]);
 });
 

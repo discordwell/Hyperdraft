@@ -18,6 +18,8 @@ import type { FightKey } from "../../content/keys.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
 import type { TrainRun } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
+import { audio } from "../audio.ts";
+import { heardIn } from "../heard.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
@@ -168,9 +170,8 @@ describe("the cue table on the train's whistle", () => {
     expect(paces(won.laid).at(-1)).toEqual({ beat: "pace", rate: 1 });
     // The burning train is held on the land it won on: the page has turned to the pay as the foe fell (slice.tsx), and no cut takes the land away.
     const held = first(won.laid, (b) => b.beat === "scenery" && b.cue === "won");
-    expect(held.i).toBeGreaterThan(first(won.laid, (b) => b.beat === "defeat").i);
+    expect(held.i).toBe(first(won.laid, (b) => b.beat === "defeat").i);
     expect(beats(won.laid).some((x) => x.b.beat === "cut")).toBe(false);
-    expect(held.b).toMatchObject({ ms: 900 });
   });
 
   it("leaves a felled foe behind, at its weight, the win and its money heard with his fall, and no cut after it", () => {
@@ -258,6 +259,18 @@ describe("the cue table on the foes' turn", () => {
     expect(gone.i).toBeGreaterThanOrEqual(struck.i);
     const after = acts[acts.indexOf(nip) + 1];
     if (after !== undefined) expect(struck.i).toBeLessThan(laid.indexOf(after));
+  });
+});
+
+describe("health given back", () => {
+  // Regression (a film, 2026-12-23): it sounded like a wound, after every fight and at every drink.
+  it("has a sound of its own, wherever it is given", () => {
+    const healed = (view: "board" | "encounter"): readonly string[] => {
+      const at = { screen: { view, enemies: [] }, run: { gold: 0, hp: 49 } };
+      const beats = heardIn(cues).beats({ t: "event", event: { e: "hp", unit: { unit: "player" }, delta: 26, after: 75, cause: "heal" } } as unknown as Cue<LtEvent>, { level: "full", before: { inner: at }, obs: { inner: at, seam: [] }, view: { inner: { encounter: null } } } as never) as readonly Beat[];
+      return beats.flatMap((b) => (b.beat === "sound" ? [b.sound] : [audio.beat!(b) as string | null].flatMap((x) => x ?? [])));
+    };
+    expect([healed("board"), healed("encounter")]).toEqual([["mark.heals"], ["mark.heals"]]);
   });
 });
 

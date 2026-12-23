@@ -40,13 +40,14 @@ export function useTrade(page: RefObject<HTMLElement | null>, m: Model): boolean
       const term = on.querySelectorAll(`[data-picked] [data-side="${side}"] > .m-term`)[i], end = on.querySelector(KEPT[x.glyph] ?? BAR.strip), way = wayOf(x, side === "pays");
       const time = { duration: (side === "pays" ? TRADES.pays : TRADES.gets) * pace, delay: (side === "pays" ? 0 : given(trade)) * pace, fill: "both" } as const;
       if (term?.firstElementChild == null || end === null) return;
-      const card = isCut(x, side === "pays") ? term.querySelector<HTMLElement>(".m-face") : null;
+      const card = isCut(x, side === "pays") ? term.querySelector<HTMLElement>(".m-entered") : null;
       if (card !== null) {
         const cuts = setTimeout(() => undo.push(cutsOut(on, card, pace, "nothing")), time.delay), landed = setTimeout(() => lands(end, TRADES.lands * pace), time.delay + sideMs(trade, side) * pace);
         undo.push(() => { clearTimeout(cuts); clearTimeout(landed); });
         return;
       }
-      for (const pic of x.cards !== undefined && term.getAttribute("data-of") === "cards" ? term.firstElementChild.children : [term.firstElementChild]) {
+      const cards = term.querySelectorAll(".m-entered");
+      for (const pic of cards.length > 0 ? cards : [term.firstElementChild]) {
         const { copy, by: [bx, by], small } = lift(on, pic, end), far = `translate(${bx}px, ${by}px) scale(${small})`;
         const moves = way === "falls" ? copy.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(46px) rotate(7deg)", opacity: 0 }], { ...time, easing: "cubic-bezier(.5, 0, .9, .6)" })
           : way === "out" ? copy.animate([{ transform: far, easing: FLIES }, { transform: "none" }], time)

@@ -17,7 +17,7 @@
 
 import type { Beat, CardPlayed, Clock, Delivered, FigureId, GameEvent, GameShape, MotionLevel, Point, Rect, Replayer, Size } from "../../game.ts";
 import { ATTR, attrIs } from "../../page.ts";
-import { HOME_MS } from "../timing.ts";
+import { CROSSES, HOME_MS } from "../timing.ts";
 import type { NumberLook, NumberOf, NumberSaid, StampLook } from "./numbers.ts";
 
 /** A pose of a flying card at one moment of the replay. */
@@ -29,9 +29,9 @@ export type Item =
    * null while where it lands is not drawn yet (`wait`: a card drawn from a pile lands in a hand drawn after its cue).
    * `goes`: when it sets out; till then it stands. `lands`: the card's own place it flies to, which moves as the page lays
    * out more beside it. `played`: it is flown for its play, with no beat of its own. `fades`: it goes out from then on, where
-   * no pile takes it. `free`: its replay was cut short by the next one, and its times are the page's clock's.
+   * no pile takes it. `turns`: it sets out face down and is turned up on its way. `free`: its replay was cut short by the next one, and its times are the page's clock's.
    */
-  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly free?: true }
+  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly turns?: true; readonly free?: true }
   /**
    * A number over a plate: it rises and fades, or at motion off (`still`) stands where it is until it goes.
    * `blocked`: what Block took of a blow it stopped, n spent. `force` (a hit's, 0 to 1, less over a phone's small
@@ -41,8 +41,10 @@ export type Item =
    * the page is still `page`.
    */
   | { readonly kind: "pop"; readonly id: string; readonly of: NumberOf; readonly who: FigureId; readonly n: number; readonly at: Point; readonly room: number | null; readonly from: number; readonly until: number; readonly still: boolean; readonly force: number; readonly own?: { readonly r: Rect; readonly pace: number; readonly page: string | null }; readonly free?: true }
-  /** A status gained: the shell's stamp at `at`, or, where a game draws its own (numbers.ts `StampLook`), `own`, `pace` ms of the clock to one at Normal. */
-  | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly from: number; readonly until: number; readonly own?: { readonly who: FigureId; readonly delta: number; readonly pace: number } };
+  /** A status's mark. `comes`: where it crosses over from, there `lands` after `from`. `own`: a game draws it (numbers.ts `StampLook`), `pace` ms of the clock to one at Normal. */
+  | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly comes: Point | null; readonly lands: number; readonly from: number; readonly until: number; readonly own?: { readonly who: FigureId; readonly delta: number; readonly pace: number } }
+  /** One piece of what crosses over from one figure to another, and is gone there. */
+  | { readonly kind: "piece"; readonly id: string; readonly glyph: string; readonly at: Point; readonly to: Point; readonly from: number; readonly until: number };
 
 type CardBeat = Extract<Beat, { readonly beat: "card" }>;
 
@@ -150,12 +152,32 @@ const TURNS_MS = 90;
 /** How large a played card is where it acts, beside its size in the hand, and the least it is wide there. */
 const ACTS_AT = { scale: 0.4, least: 40 } as const;
 
-/** Where a card stands on whom it acts: under the middle of them, where a blow is seen past it. */
-function actsAt(card: Rect, on: readonly Rect[]): Rect {
+/** A card's size there. */
+function slip(card: Rect): Size {
   const k = Math.min(1, Math.max(ACTS_AT.scale, ACTS_AT.least / Math.max(1, card.w)));
+  return { w: card.w * k, h: card.h * k };
+}
+
+/** Where a card stands on whom it acts: under the middle of them. */
+function actsAt(card: Rect, on: readonly Rect[]): Rect {
+  const { w, h } = slip(card);
   const mean = (of: (r: Rect) => number): number => on.reduce((sum, r) => sum + of(r), 0) / on.length;
-  const [w, h] = [card.w * k, card.h * k];
   return { x: mean((r) => r.x + r.w / 2) - w / 2, y: mean((r) => r.y + r.h * 0.6) - h / 2, w, h };
+}
+
+/** Where a card strikes the one it is aimed at, as shares of his width in from the side the blow comes from and of his height; and, before that, how far back and up it is held, in its own sizes, and how much larger. */
+const STRIKES = { in: 0.18, down: 0.44, back: 0.9, up: 0.35, larger: 1.2 } as const;
+/** How long it takes from there to him, ms at Normal. */
+const STRIKES_MS = 70;
+
+/** A card aimed at one figure strikes with the blow it is: held before him while whoever plays it winds up, and on him as the blow lands. */
+function strikesAt(card: Rect, him: Rect, from: Rect | null): { readonly held: Rect; readonly on: Rect } {
+  const { w, h } = slip(card);
+  const side = from === null || from.x + from.w / 2 <= him.x + him.w / 2 ? 1 : -1;
+  const at = { x: him.x + him.w / 2 - side * him.w * (0.5 - STRIKES.in), y: him.y + him.h * STRIKES.down };
+  const back = { x: at.x - side * w * STRIKES.back, y: at.y - h * STRIKES.up };
+  const put = (c: Point, k: number): Rect => ({ x: c.x - (w * k) / 2, y: c.y - (h * k) / 2, w: w * k, h: h * k });
+  return { held: put(back, STRIKES.larger), on: put(at, 1) };
 }
 
 /** Where a card lands in a zone: its centre, scaled down to fit the zone if the zone is smaller. */
@@ -268,7 +290,7 @@ export class Effects {
 
   /** The time an item's own times are told by, now; null once its replay is over. */
   timeOf(it: Item): number | null {
-    return it.kind !== "stamp" && it.free === true ? this.clock.now() : this.now();
+    return "free" in it && it.free === true ? this.clock.now() : this.now();
   }
 
   /** Whether the card is in flight now: the page hides the card itself, and its copy is drawn flying. */
@@ -323,7 +345,7 @@ export class Effects {
 
   /** Those of the items no replay's end takes away. */
   private freed(): Item[] {
-    return this.items.filter((it) => it.kind !== "stamp" && it.free === true);
+    return this.items.filter((it) => "free" in it && it.free === true);
   }
 
   /**
@@ -423,18 +445,23 @@ export class Effects {
     const k = held === null ? 1 : Math.abs((held.w * size.h) / (held.h * size.w) - 1) < 0.1 ? held.w / size.w : 1;
     const from = held === null ? size : { x: held.x + (held.w - size.w * k) / 2, y: held.y + (held.h - size.h * k) / 2, w: size.w * k, h: size.h * k };
     const on = p.on.map((who) => this.stands(who)).filter((r) => r !== null);
-    const by = on.length > 0 || p.by === null ? null : this.stands(p.by);
-    const there = on.length > 0 || by !== null ? actsAt(place, by === null ? on : [by]) : null;
+    const by = p.by === null ? null : this.stands(p.by);
+    // Whoever strikes and is not told of stands toward the middle of the page.
+    const strikes = p.acts?.blow === true && on.length === 1 ? strikesAt(place, on[0]!, by ?? this.locate(attrIs(ATTR.region, "app"))) : null;
+    const there = strikes?.on ?? (on.length > 0 ? actsAt(place, on) : by !== null ? actsAt(place, [by]) : null);
     const back = p.to === "hand";
     if (back && there === null) return;
     const pile = p.to === null || back ? null : this.locate(zoneOf(p.to));
-    const homes = HOME_MS * (this.replay.progress()?.factor ?? 1);
+    const factor = this.replay.progress()?.factor ?? 1;
+    const homes = HOME_MS * factor;
     const goes = there === null ? t0 : t0 + p.leaves;
     const at = there ?? from;
     const until = goes + homes;
     // With no pile to lie in it goes into whom it acts on. The hand has it back where it draws it by then (`resolve`).
     const last = back ? place : pile === null ? { x: at.x + at.w / 4, y: at.y + at.h / 4, w: at.w / 2, h: at.h / 2 } : landIn(at, pile);
-    const keys = [{ t: t0, r: from }, ...(there === null ? [] : [{ t: t0 + p.there, r: there }, { t: goes, r: there }]), { t: until, r: last }];
+    // With time for it, it is held before him until the blow comes.
+    const blow = p.acts?.at ?? 0, darts = strikes !== null && blow - p.there >= 2 * STRIKES_MS * factor ? [{ t: t0 + p.there, r: strikes.held }, { t: t0 + blow - STRIKES_MS * factor, r: strikes.held }, { t: t0 + blow, r: strikes.on }] : null;
+    const keys = [{ t: t0, r: from }, ...(there === null ? [] : [...(darts ?? [{ t: t0 + p.there, r: there }]), { t: goes, r: there }]), { t: until, r: last }];
     this.items.push({ kind: "card", id: this.id("card"), uid: p.uid, keys, clone: this.capture(shown === null ? here : large), size, goes: t0, lands: back ? here : null, wait: null, until, played: true, ...(pile === null && !back ? { fades: goes } : {}) });
   }
 
@@ -454,10 +481,13 @@ export class Effects {
     const place = cardIn(b.uid, b.to);
     const own = this.locate(place);
     const zone = this.locate(zoneOf(b.to));
-    const to = own ?? (zone === null ? null : landIn(from, zone));
+    // A place of another shape (a line's chip) takes it in; one of its own has it whole.
+    const alike = own !== null && Math.abs((own.w * drawn.h) / Math.max(1, own.h * drawn.w) - 1) < 0.1;
+    const into = own ?? zone;
+    const to = alike ? own : into === null ? null : landIn(from, into);
     if (to === null) return true;
     const stands = at > t0 ? [{ t: t0, r: from }] : [];
-    this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: [...stands, { t: at, r: from }, { t: at + dur, r: to }], clone: this.capture(here), size: drawn, goes: at, lands: own === null ? null : place, wait: null, until: at + dur });
+    this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: [...stands, { t: at, r: from }, { t: at + dur, r: to }], clone: this.capture(here), size: drawn, goes: at, lands: alike ? place : null, wait: null, until: at + dur });
     return true;
   }
 
@@ -482,6 +512,12 @@ export class Effects {
     this.items.push({ kind: "pop", id: this.id("pop"), of: said.of, who: said.who, n: said.n, at: said.at, room: null, from, until: from + Math.max(dur, look.stands * pace), still, force: 0, own: { r, pace, page: this.page() } });
   }
 
+  /** The middle of a figure, where a blow's number stands on it, else its plate's top; null for one not on the page. */
+  private bodyOf(who: FigureId): Point | null {
+    const r = this.locate(attrIs(ATTR.blowsOn, who)) ?? this.locate(attrIs(ATTR.numbersOf, who)) ?? this.locate(attrIs(ATTR.plateOf, who));
+    return r === null ? null : { x: r.x + r.w / 2, y: r.y };
+  }
+
   private lay(b: Beat, t0: number, dur: number): void {
     switch (b.beat) {
       case "card": {
@@ -494,7 +530,7 @@ export class Effects {
         // Drawn nowhere where it starts (a card drawn from a pile): from the pile's zone to its place, once that is drawn.
         const pile = this.locate(zoneOf(b.from));
         if (pile === null) return;
-        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: null, clone: null, size: pile, goes: t0, lands: null, wait: { at: cardIn(b.uid, b.to), from: pile, t0, dur }, until: t0 + dur });
+        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: null, clone: null, size: pile, goes: t0, lands: null, wait: { at: cardIn(b.uid, b.to), from: pile, t0, dur }, until: t0 + dur, ...(b.turns === true ? { turns: true } : {}) });
         return;
       }
       case "hit":
@@ -534,7 +570,7 @@ export class Effects {
         if (b.delta <= 0 || this.level() === "off") return;
         if (this.stamps !== undefined) {
           const pace = this.factor();
-          this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: { x: 0, y: 0, w: 0, h: 0 }, from: t0, until: t0 + this.stamps.stands * pace, own: { who: b.who, delta: b.delta, pace } });
+          this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: { x: 0, y: 0, w: 0, h: 0 }, comes: null, lands: 0, from: t0, until: t0 + this.stamps.stands * pace, own: { who: b.who, delta: b.delta, pace } });
           return;
         }
         // Over the figure where its numbers are: one that has just run off left its plate where it was. A mark a game puts
@@ -542,7 +578,18 @@ export class Effects {
         const born = this.locate(attrIs(ATTR.numbersOf, b.who));
         const plate = born !== null && born.x + born.w > 0 ? born : this.locate(attrIs(ATTR.plateOf, b.who));
         if (plate === null) return;
-        this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, from: t0, until: t0 + Math.max(dur, STAMP_MS) });
+        const factor = this.factor(), by = b.by === undefined ? null : this.bodyOf(b.by);
+        if (b.pieces !== undefined) {
+          const to = this.bodyOf(b.who);
+          if (by === null || to === null) return;
+          for (let i = 0; i < b.pieces; i++) {
+            const from = t0 + CROSSES.apart * i * factor;
+            this.items.push({ kind: "piece", id: this.id("piece"), glyph: b.glyph, at: by, to, from, until: from + CROSSES.piece * factor });
+          }
+          return;
+        }
+        const lands = by === null ? 0 : CROSSES.stamp * factor;
+        this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, comes: by, lands, from: t0, until: t0 + lands + (by === null ? Math.max(dur, STAMP_MS) : STAMP_MS * factor) });
         return;
       }
       default:
