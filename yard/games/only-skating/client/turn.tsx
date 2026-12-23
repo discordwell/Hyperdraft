@@ -29,7 +29,7 @@ import { faceOf, viewOfFace } from "./table.tsx";
 /** What one end's step did. */
 type Read = {
   /** By foe, in the order the step first touched its health: what it is down, whether it fell, and the health it got back up with. */
-  readonly foes: Map<number, { down: number; falls: boolean; healed: number; up: number; twice: boolean }>;
+  readonly foes: Map<number, { down: number; falls: boolean; goes: boolean; healed: number; up: number; twice: boolean }>;
   /** Her health and coin, as the step moved them (negative: taken). */
   hers: number;
   coin: number;
@@ -57,7 +57,7 @@ type Read = {
 };
 
 const foeAt = (r: Read, uid: number) => {
-  const at = r.foes.get(uid) ?? { down: 0, falls: false, healed: 0, up: 0, twice: false };
+  const at = r.foes.get(uid) ?? { down: 0, falls: false, goes: false, healed: 0, up: 0, twice: false };
   r.foes.set(uid, at);
   return at;
 };
@@ -89,7 +89,7 @@ function readEvent(r: Read, e: GameEvent): void {
         // One that got back up and is down again.
         f.twice = f.up > 0;
         f.falls = true;
-      }
+      } else if (!r.theirs) foeAt(r, e.enemy).goes = true;
       return;
     case "hit":
       if (e.target.unit === "player") r.blocked += e.absorbed;
@@ -156,7 +156,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const done = step(g, state, l.action);
   if (!done.ok) throw new Error(`turn.tsx: the engine refused ${l.key}, which it lists as legal`);
   const r = readStep(done.events);
-  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(f.healed > 0 ? { healed: f.healed } : {}), ...(f.up > 0 ? { up: f.up } : {}), ...(f.twice ? { twice: true as const } : {}) }] : []));
+  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(f.goes && !f.falls ? { goes: true as const } : {}), ...(f.healed > 0 ? { healed: f.healed } : {}), ...(f.up > 0 ? { up: f.up } : {}), ...(f.twice ? { twice: true as const } : {}) }] : []));
   const known = { takes: Math.max(0, -r.hers), blocked: r.blocked, coin: Math.max(0, -r.coin), grip: r.grip, wipeOut: r.wipeOut, held: r.held, ...(r.wipe > 0 ? { wipe: r.wipe } : {}), ...(r.closes > 0 && r.blocked === 0 ? { closes: r.closes } : {}), ...(r.bail > 0 ? { bail: r.bail } : {}) };
   const line = mech?.line ?? null;
   const land = end.t === "land" ? (line?.lands.find((x) => x.foe === end.foe) ?? null) : null;
