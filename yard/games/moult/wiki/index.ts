@@ -26,7 +26,7 @@ const differ: PackWikiData["differ"] = {
   standard: [
     `Each turn you have ${eco.energy} energy and draw ${tuning.draw} cards. When you end your turn, your hand goes to your discard pile.`,
     "Foes show what they will do before they act.",
-    "A won fight pays gold and a card. A hard fight pays a relic as well.",
+    "A won fight pays pearls and a card. A hard fight pays a relic as well.",
     "Each act has a boss at its end. If you lose all your health the run is over.",
   ],
   different: [
