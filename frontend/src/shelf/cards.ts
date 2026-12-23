@@ -45,7 +45,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'What you point at reads on a brass plate', at: '2026-12-23T15:03:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'You walk through each door to what lies behind', at: '2026-12-23T13:40:00Z' } },
+    news: { said: 'What a card does stands on an enamel sign', at: '2026-12-23T15:29:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Their sign says in large letters what they build', at: '2026-12-23T14:47:02Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
