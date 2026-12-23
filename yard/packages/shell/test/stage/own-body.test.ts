@@ -89,6 +89,17 @@ describe("a body that goes and falls by itself", () => {
     expect(Math.max(...seen.map((x) => x.ms))).toBeLessThanOrEqual(580 + 250);
   });
 
+  it("is told how far its blow has carried it for as long as the blow is on it, on a page that forgets what is over", () => {
+    // Home from a kick a Bailiff's hoof stood out behind him at his hip: of a way that was forgotten he was told that he was still going forward, by all of it.
+    const [kept, forgets] = [false, true].map((prune) => {
+      const m = mount(CAST, { env: { ...BODY, strikes: () => true }, prune });
+      m.play(act("foe", "hero", { amount: 5 }));
+      return toldEach(m, 2400).map((t) => [t?.swing?.went ?? null, t?.swing?.gone ?? null].map((n) => n === null ? null : Math.round(n * 1000) / 1000));
+    });
+    expect(kept!.some(([, gone]) => gone! < -0.05)).toBe(true);
+    expect(forgets).toEqual(kept);
+  });
+
   it("lies at once with motion off, and takes no strides", () => {
     const m = mount(CAST, { env: BODY, motion: "reduced" });
     m.play([...act("foe", "hero", { amount: 5 }), { block: "act", label: "hero", children: [KILL] }]);

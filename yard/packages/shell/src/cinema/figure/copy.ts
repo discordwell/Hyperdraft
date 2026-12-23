@@ -7,6 +7,14 @@ import { join } from "../shared.ts";
 import type { Figure } from "./read.ts";
 import { meshesOf } from "./read.ts";
 
+/** How much of the light behind him one of a kind takes, 0 to 1: it edges whoever stands, and on one who lies it would fall on all of his back and in under him, since the lamps behind throw no shadows. */
+export type Behind = { value: number };
+const LIT = "getDirectionalLightInfo( directionalLight, directLight );";
+function litFromBehind(shader: { fragmentShader: string; uniforms: Record<string, { value: unknown }> }, behind: Behind): void {
+  shader.uniforms["litBehind"] = behind;
+  shader.fragmentShader = `uniform float litBehind;\n${shader.fragmentShader.replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin.replace(LIT, `${LIT}\n\t\tif (directLight.direction.z < 0.) directLight.color *= litBehind;`))}`;
+}
+
 /**
  * What is seen faces whoever sees it. Where a file's normals say of such a face that it looks away (the inside of a coat, a
  * fold filled in as the figure was cut out), it is lit as it is seen: else the lamps behind him light it through his body.
@@ -40,16 +48,20 @@ function clothOf(mesh: THREE.Mesh): boolean {
   return true;
 }
 /** Dyes the cloth of a mesh that has skin on it too (`clothOf`), and lays dust on it. */
-const dyed = (coat: number | undefined, dust: Dust | undefined) => (shader: { vertexShader: string; fragmentShader: string; uniforms: Record<string, { value: unknown }> }): void => {
+const dyed = (coat: number | undefined, dust: Dust | undefined, behind: Behind) => (shader: { vertexShader: string; fragmentShader: string; uniforms: Record<string, { value: unknown }> }): void => {
   shader.uniforms["coatDye"] = { value: new THREE.Color(coat ?? 0xffffff) };
   shader.uniforms["coatDust"] = { value: new THREE.Vector4(...new THREE.Color(dust?.color ?? 0).toArray(), dust?.much ?? 0) };
   shader.vertexShader = `attribute float cloth; varying float vCloth;\n${shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n\tvCloth = cloth;")}`;
   shader.fragmentShader = `uniform vec3 coatDye; uniform vec4 coatDust; varying float vCloth;\n${shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n\tdiffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * coatDye, coatDust.rgb, coatDust.a), vCloth);")}`;
   facesTheEye(shader);
+  litFromBehind(shader, behind);
 };
 
-/** `tint`: what its colours are multiplied by, and `coat`: what those of its clothes are in place of that; `dust`: what lies on them; `without`: the meshes left out of it. */
-export function copyOf(figure: Figure, { tint, coat, dust, without = [] }: { readonly tint?: number | undefined; readonly coat?: number | undefined; readonly dust?: Dust | undefined; readonly without?: readonly string[] | undefined } = {}): THREE.Group {
+/** How much of the light behind him is left on one who lies. */
+export const LYING_LIT = 0.1;
+
+/** `tint`: what its colours are multiplied by, and `coat`: what those of its clothes are in place of that; `dust`: what lies on them; `without`: the meshes left out of it; `behind`: how much of the light behind him he takes, for whoever has a hold on that. */
+export function copyOf(figure: Figure, { tint, coat, dust, without = [] }: { readonly tint?: number | undefined; readonly coat?: number | undefined; readonly dust?: Dust | undefined; readonly without?: readonly string[] | undefined } = {}, behind: Behind = { value: 1 }): THREE.Group {
   const model = clone(figure.scene) as THREE.Group, own = new Map<string, THREE.Material>();
   for (const mesh of meshesOf(model)) if (without.includes(mesh.name)) mesh.removeFromParent();
   const mine = (m: THREE.Material, by: number | undefined, cloth: boolean): THREE.Material => {
@@ -57,7 +69,10 @@ export function copyOf(figure: Figure, { tint, coat, dust, without = [] }: { rea
     if (known !== undefined) return known;
     const it = m.clone();
     if (by !== undefined && "color" in it && it.color instanceof THREE.Color) it.color.multiply(new THREE.Color(by));
-    it.onBeforeCompile = cloth ? dyed(coat, dust) : facesTheEye;
+    it.onBeforeCompile = cloth ? dyed(coat, dust, behind) : (shader) => {
+      facesTheEye(shader);
+      litFromBehind(shader, behind);
+    };
     if (cloth) it.customProgramCacheKey = () => "dyed cloth";
     own.set(which, it);
     return it;

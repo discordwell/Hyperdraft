@@ -12,8 +12,8 @@ import type { Cast } from "../scene.tsx";
 import { join } from "../shared.ts";
 import type { Blow, BlowBy } from "./blows.ts";
 import { BLOWS } from "./blows.ts";
-import type { Dust } from "./copy.ts";
-import { copyOf } from "./copy.ts";
+import type { Behind, Dust } from "./copy.ts";
+import { copyOf, LYING_LIT } from "./copy.ts";
 import { crawler } from "./crawl.ts";
 import type { Fall, Fallen, Falls } from "./falls.ts";
 import { FALLS } from "./falls.ts";
@@ -67,6 +67,8 @@ export type Stands = {
   readonly without?: readonly string[] | undefined;
   /** How far out the rear rings of one on many feet stand, as a share of what its file has (crawl.ts): it has eaten. */
   readonly swells?: number | undefined;
+  /** What hangs on it made larger than its file has it, by its joint's name: a small thing that has to be told from the far side of the stage. */
+  readonly grown?: Readonly<Record<string, number>> | undefined;
 };
 
 /** How a body strikes, by a word of its game's or by the stage's (`Swing`). */
@@ -242,7 +244,8 @@ export function stand(figure: Figure, as: Stands): Cast {
   const n = kind.stood++, own = (0.13 + n * 0.618) % 1, differs = (by: number, salt: number): number => by * 2 * ((0.5 + n * [0.618, 0.755, 0.57, 0.43, 0.29][salt]!) % 1 - 0.5);
   const size = (as.height / figure.tall) * (1 + differs(DIFFER.size, 0)), front = as.turn + differs(DIFFER.turn, 1), faces = as.turn <= 0 ? -1 : 1;
   if (figure.crawl !== null) return crawler(figure, as, { n, own, size, front: as.turn + ASIDE[n % ASIDE.length]! });
-  const model = copyOf(figure, as);
+  const behind: Behind = { value: 1 }, model = copyOf(figure, as, behind);
+  for (const [joint, by] of Object.entries(as.grown ?? {})) model.getObjectByName(joint)?.scale.multiplyScalar(by);
   // From the outside in: over in the picture's plane from its soles; round its upright; and the file, its soles at 0.
   const root = new THREE.Group(), over = new THREE.Group(), round = new THREE.Group();
   root.add(over);
@@ -533,6 +536,7 @@ export function stand(figure: Figure, as: Stands): Cast {
         body.sinks(falls.ends, { legs: sits * k, trunk: bent * k, head: head * k, hands: hands * k }, far);
       } else if (body && far > 0) body.takes(far);
       if (felled) fall(fallen!, left, rise && { props: THREE.MathUtils.lerp(rise.from.props, rise.to.props, rise.by), feet: soft(clamp(felled.up! * 4)), lays: THREE.MathUtils.lerp(rise.from.lays, rise.to.lays, rise.by) });
+      behind.value = THREE.MathUtils.lerp(1, LYING_LIT, clamp(Math.abs(lies)));
       const lands = falls.knocks.at(-1)!.at;
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);
       hangs?.(time, root.localToWorld(under.set(0, as.ground, 0)).y, felled ? (fallen!.spreads ?? 0) * left : 0, felled ? (fallen!.shuts ?? 0) * left : 0);

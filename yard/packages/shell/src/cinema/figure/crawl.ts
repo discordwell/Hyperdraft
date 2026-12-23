@@ -10,7 +10,7 @@ import * as THREE from "three";
 import type { Told } from "../../stage/director.ts";
 import type { Cast } from "../scene.tsx";
 import type { Stands } from "./cast.ts";
-import { copyOf } from "./copy.ts";
+import { LYING_LIT, copyOf } from "./copy.ts";
 import { FALLS } from "./falls.ts";
 import { hanging } from "./hangs.ts";
 import type { Figure } from "./read.ts";
@@ -70,7 +70,7 @@ const LIES_MS = 1e4;
 /** `n`: the how-manieth of its kind it is; `own`: its own number, 0 to 1; `size`: a length of its file on the stage; `front`: how it is turned there, degrees. */
 export function crawler(figure: Figure, as: Stands, { n, own, size: built, front }: { readonly n: number; readonly own: number; readonly size: number; readonly front: number }): Cast {
   let size = built;
-  const toward = as.turn <= 0 ? -1 : 1, model = copyOf(figure, as), root = new THREE.Group(), round = new THREE.Group();
+  const toward = as.turn <= 0 ? -1 : 1, behind = { value: 1 }, model = copyOf(figure, as, behind), root = new THREE.Group(), round = new THREE.Group();
   root.add(round);
   round.add(model);
   round.scale.setScalar(size);
@@ -341,6 +341,7 @@ export function crawler(figure: Figure, as: Stands, { n, own, size: built, front
         does = { ...does, way: way ?? runs, throws, rears: Math.max(rears, 0.62 * climbs), calls, gapes: gapes + GAPES.call * calls + 24 * climbs, worries, rises: (swing?.rises ?? 0) / (tall * size), hurt: swing || steps ? 0 : smooth(clamp(hit)) * mix(0.55, 1.35, (told?.struck?.big ?? 0.5) ** 1.2) };
       }
       pose(does);
+      behind.value = mix(1, LYING_LIT, clamp(does.rolls));
       lies = felled ? smooth(does.rolls * 1.4) * -toward * 0.45 : 0;
       draw(!does.down || does.rolls < 0.04 ? null : does.rolls < 0.6 ? points : plates);
       hangs?.(time, root.localToWorld(under.set(0, as.ground, 0)).y);
