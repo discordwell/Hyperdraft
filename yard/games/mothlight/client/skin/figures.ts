@@ -65,9 +65,8 @@ export type Sprite = {
   readonly lit: number;
 };
 
-/** How finely it is drawn: file px for one of the picture's; one that stands large in its painting less so, as large as the paint itself is on a desk. */
+/** How finely it is drawn: file px for one of the picture's. One seen by an eye of its own stands large in its painting, and is drawn less finely. */
 const FINE = 1.65;
-const fineOf = (h: number): number => Math.min(FINE, Math.max(0.86, 300 / h));
 /** A foe longer than this many times its height is measured by its length. */
 const LONG = 1.2;
 /** Pip's own height, from his soles to his feelers, as he is built. */
@@ -237,7 +236,7 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
     camera.projectionMatrix.makePerspective((feet.x + l * unit) * k, (feet.x + r * unit) * k, (feet.y + t * unit) * k, (feet.y + b * unit) * k, close, far + 20 * unit);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
-  const fine = near === undefined ? fineOf(f.h) : 0.78, w = Math.round((r - l) * f.h * fine), h = Math.round((t - b) * f.h * fine), SS = 3;
+  const fine = f.eye === undefined ? FINE : near === undefined ? Math.min(FINE, 300 / f.h) : 0.78, w = Math.round((r - l) * f.h * fine), h = Math.round((t - b) * f.h * fine), SS = 3;
   renderer.setSize(w * SS, h * SS, false);
   const share = (p: THREE.Vector3): readonly [number, number] => { const [x, y] = seen(p); return [+((x - l) / (r - l)).toFixed(3), +((t - y) / (t - b)).toFixed(3)]; };
 
@@ -386,5 +385,5 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
     flame: j === undefined ? still : share(pip!.lamp.getWorldPosition(new THREE.Vector3())), lit: lit ? 1 : 0,
   };
   scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
-  return { url: sheet.toDataURL("image/webp", near === undefined ? 0.8 : 0.7), sprite };
+  return { url: sheet.toDataURL("image/webp", f.eye === undefined ? 0.8 : 0.7), sprite };
 }

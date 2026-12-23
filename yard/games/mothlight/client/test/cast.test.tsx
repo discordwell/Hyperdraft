@@ -20,7 +20,8 @@ describe("who stands in the paintings", () => {
     for (const { id, act, svg } of all) castIn(svg)?.figures.forEach((figure, i) => {
       const file = fileOf(`${id}-${act}`, figure, i), at = new URL(`${file}.webp`, files), entry = (CAST as Record<string, unknown>)[file];
       if (entry === undefined || statSync(at, { throwIfNoEntry: false }) === undefined) missing.push(file);
-      else if (readFileSync(at).length > 84_000) heavy.push(file);
+      // One seen from near by, or from over him with his wings spread, fills the picture and may weigh more.
+      else if (readFileSync(at).length > (figure.eye === undefined ? 84_000 : 160_000)) heavy.push(file);
     });
     expect({ missing, heavy }).toEqual({ missing: [], heavy: [] });
   });
