@@ -277,7 +277,8 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       for (const t of tracks)
         claim.actions.forEach((a, i) => {
           const got = t.actions.get(i);
-          if (got === undefined || setByFight.includes(got)) return;
+          // One the game's own rule put there says nothing of the opening (2026-12-23, Only Skating: in one fight no Wright starts with his Seize).
+          if (got === undefined || setByFight.includes(got) || t.ruled?.has(i) === true) return;
           seen++;
           if (!is(got, a)) bad++;
         });

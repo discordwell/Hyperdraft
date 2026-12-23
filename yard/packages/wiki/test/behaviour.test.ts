@@ -237,6 +237,7 @@ describe("claims against simulated tracks", () => {
     expect(checkClaim(cycle!, [{ ...track(a, b, b, b), ruled: new Set([2]) }]).ok).toBe(true);
     expect(checkClaim(cycle!, [{ ...track(a, b, b, b), ruled: new Set([1]) }]).ok).toBe(false);
     expect(checkClaim(opens!, [track(b, b)]).ok).toBe(false);
+    expect(checkClaim(opens!, [track(a, b), { ...track(b, b), ruled: new Set([0]) }]).ok).toBe(true);
   });
 
   it("a claim that was never seen does not pass", () => {
