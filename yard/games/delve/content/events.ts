@@ -155,7 +155,7 @@ export const EVENTS: readonly EventDef[] = [
   },
   {
     // As many cups, here and in its picture (client/skin/cards.ts), as its odds say: 1 in 2 (2026-12-23, a fresh player: "three cups and one stone").
-    id: "cups", name: "The Tinker's Cups", acts: [2, 3], opening: "Two cups and one stone.",
+    id: "cups", name: "The Tinker's Cups", acts: [2], opening: "Two cups and one stone.",
     choices: [
       {
         label: "Bet 30 gold", pays: [pay(30)], gets: { bet: [
