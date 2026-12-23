@@ -7,20 +7,20 @@ export type Root = Spot & { readonly nx: number; readonly ny: number; readonly t
 /** A place on the page that belongs to the player's eye or finger. */
 export type Clear = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
 /** The window: how large she is in it, 1 as on a desk 1728 wide, and what no hand may lie over: what is written above her, and what can be pressed below her. */
-export type Room = { readonly k: number; readonly above: readonly Clear[]; readonly below: readonly Clear[] };
+export type Room = { readonly k: number; /** Half a palm as it comes to us. */ readonly large: number; readonly above: readonly Clear[]; readonly below: readonly Clear[] };
 /** What the player does. `at` is null while there is nothing she could go after: the pointer is on a button, or gone. */
 export type Sees = { readonly at: Spot | null; readonly down: boolean; /** Seconds since the pointer moved or pressed. */ readonly quiet: number };
 
-/** Half a palm, at rest and as it comes to us; how far it hangs; how far it can go. For `k` 1. */
-const SMALL = 15.5, LARGE = 31, HANGS = 88, REACHES = 540;
+/** Half a palm at rest; how far it hangs; how far it can go. For `k` 1. */
+const SMALL = 15.5, HANGS = 88, REACHES = 540;
 /** A palm stays so many of its own sizes short of the pointer, open, and shut. Its fingers reach 3.6 beyond its middle. */
 const SHORT = 3, HAS = 0.75, FINGERS = 3.6;
 /** Another hand must be so much nearer before it takes over. */
 const KEEPS = 70;
 /** After so long without a movement she is curious, and after so long she has had enough. */
 const CURIOUS = 1.3, ENOUGH = 5.5;
-/** A closing lasts at least so long, however short the click. */
-const SHUTS = 0.28;
+/** A closing lasts at least so long, however short the click; and a hand that has to come first closes after so long at the latest. */
+const SHUTS = 0.28, COMES = 0.3;
 /** Hand on a container: it goes there, has it, gives it a push, and has it again. */
 const TAKES = 0.62, PUSHES = 0.95, CATCHES = 2.05, DONE = 2.5;
 
@@ -75,7 +75,7 @@ export class Hands {
   readonly all: Hand[];
   /** The one that goes after the pointer. */
   private after: Hand | null = null;
-  private pressed = -9; private held = false; private went = false;
+  private pressed = -9; private closed = -9; private held = false; private went = false; private spot: Spot = { x: 0, y: 0 };
   /** What she does by herself: when, and what. */
   private next: number; private act: { readonly is: "turn"; readonly hand: Hand; readonly it: Handled; readonly from: number; said: boolean } | null = null;
   private last = ""; private born = -1; private told = -9;
@@ -92,7 +92,9 @@ export class Hands {
   step(now: number, dt: number, roots: readonly (Root | null)[], room: Room, sees: Sees, boxes: () => readonly { readonly id: string; readonly at: Spot }[]): void {
     const { k } = room;
     if (this.born < 0) { this.born = now; this.wait(now + 1); }
-    const wants = sees.at !== null && (sees.down || sees.quiet < ENOUGH) ? sees.at : null;
+    // A finger that is gone again still gets its whole answer.
+    const wants = sees.at !== null && (sees.down || sees.quiet < ENOUGH) ? sees.at : this.after !== null && this.shut(now) ? this.spot : null;
+    if (wants !== null) this.spot = wants;
     this.choose(now, roots, wants, k);
     this.press(now, sees);
     if (wants !== null || sees.quiet < 0.2) { this.wait(now); this.drop(); }
@@ -121,7 +123,7 @@ export class Hands {
     this.after = best; best.since = now; best.tx = best.x; best.ty = best.y;
     if (now - this.told > 2.5) { this.told = now; this.says("reach"); }
   }
-  private shut(now: number): boolean { return this.held || now - this.pressed < SHUTS; }
+  private shut(now: number): boolean { return this.held || now - this.closed < SHUTS || (this.closed < this.pressed && now - this.pressed < COMES + 0.05); }
   private press(now: number, sees: Sees): void {
     const h = this.after, down = sees.down && h !== null;
     if (down && !this.held) { this.pressed = now; this.went = false; }
@@ -150,13 +152,13 @@ export class Hands {
     h.out = clamp((now - this.born - 0.09 * h.i) / 0.75);
     const homeX = root.x + (12 * side + 5 * Math.sin(now * 0.45 + h.i * 2.1)) * k, homeY = root.y + HANGS * (0.94 + 0.12 * ((h.i * 0.618) % 1)) * k + 4 * Math.sin(now * 0.6 + h.i * 1.3) * k;
     let toX = homeX, toY = homeY, stiff = 46, how = 0.95, near = 0, shut = 0.1, on = false, strain = 0;
-    const size = (SMALL + (LARGE - SMALL) * h.near) * k;
+    const size = this.size(h, room);
     if (goes) {
       const shuts = this.shut(now), rests = sees.quiet - CURIOUS, most = REACHES * k;
       // It comes a little after the pointer, and at first it draws back: it has to swing itself out.
       const lag = 1 - Math.exp(-dt / (shuts ? 0.02 : 0.095)); h.tx += (wants.x - h.tx) * lag; h.ty += (wants.y - h.ty) * lag;
       const set = now - h.since;
-      near = 1; stiff = shuts ? 620 : 190; how = shuts ? 0.8 : 0.74; shut = shuts ? 1 : 0.02; on = true;
+      near = 1; stiff = shuts ? 620 : 190; how = shuts ? 0.8 : 0.74; shut = 0.02; on = true;
       let x = h.tx, y = h.ty;
       if (!shuts && rests > 0) { // it feels for what is there
         const a = ease(rests / 0.6); x += 9 * k * a * Math.sin(rests * 2.3); y += 7 * k * a * Math.sin(rests * 3.1 + 1); shut = 0.46 * a * (0.5 - 0.5 * Math.cos(rests * 3.4)) ** 2;
@@ -164,7 +166,9 @@ export class Hands {
       const p = short(root, { x, y }, size, shuts ? HAS : SHORT, most, side), over = Math.hypot(x - root.x, y - root.y) - most - 3.4 * size;
       strain = clamp(over / (120 * k)) * (shuts ? 0.3 : 1);
       toX = p.x; toY = p.y; h.onX = x; h.onY = y;
-      if (set < 0.13 && h.near < 0.4) { const l = Math.hypot(x - h.x, y - h.y) || 1; toX = h.x - ((x - h.x) / l) * 26 * k; toY = h.y - ((y - h.y) / l) * 26 * k; shut = 0.35; on = false; near = 0.1; }
+      // It closes round what it has come to, not on the way.
+      if (shuts) { if (this.closed < this.pressed && (Math.hypot(toX - h.x, toY - h.y) < 2.4 * size || now - this.pressed > COMES)) this.closed = now; if (this.closed >= this.pressed) shut = 1; }
+      if (!shuts && set < 0.13 && h.near < 0.4) { const l = Math.hypot(x - h.x, y - h.y) || 1; toX = h.x - ((x - h.x) / l) * 26 * k; toY = h.y - ((y - h.y) / l) * 26 * k; shut = 0.35; on = false; near = 0.1; }
     } else if (act !== null) {
       const t = now - act.from, at = boxes().find((b) => b.id === act.it.box)?.at;
       if (at !== undefined) {
@@ -198,5 +202,5 @@ export class Hands {
     const high = roof(room, h.x, 10 * k) + size * 1.4; if (h.y < high) { h.y = high; h.vy = Math.max(0, h.vy); }
   }
   /** Half its palm. */
-  size(h: Hand, k: number): number { return (SMALL + (LARGE - SMALL) * h.near) * k * (0.3 + 0.7 * ease(h.out * 1.4)); }
+  size(h: Hand, { k, large }: Room): number { return (SMALL * k + (large - SMALL * k) * h.near) * (0.3 + 0.7 * ease(h.out * 1.4)); }
 }

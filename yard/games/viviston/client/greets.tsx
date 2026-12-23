@@ -31,15 +31,17 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
   useEffect(() => {
     const host = under().front, arms = body.arms(host), calm = still(), k = long / 1624;
     const hands = new Hands(kinds.length, Math.random, (what) => heard[what]());
-    let room: Room = { k, above: [], below: [] }, size = "", frame = 0, last = 0, moved = -1e6, here = false, folded = false;
+    // Beside a finger a hand has to be large enough to be seen.
+    const large = Math.max(31 * k, 17);
+    let room: Room = { k, large, above: [], below: [] }, pressable: readonly Clear[] = [], size = "", frame = 0, last = 0, moved = -1e6, here = false, folded = false;
     let at: { x: number; y: number } | null = null, down = false, theirs = false;
 
     /** Where the page's words and buttons are: read when they may have changed, never while something moves. */
     const read = (): void => {
       const of = (css: string): Clear[] => [...document.querySelectorAll<HTMLElement>(css)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map(({ left, right, top, bottom }) => ({ left, right, top, bottom }));
-      room = { k, above: of(".hf-name, .hf-hook, .hf-corner"), below: of(".hf-ways") };
+      room = { k, large, above: of(".hf-name, .hf-hook, .hf-corner"), below: of(".hf-ways") }; pressable = of(".hf-ways, .hf-corner");
     };
-    const beside = (x: number, y: number): boolean => room.below.some((c) => x > c.left - APART && x < c.right + APART && y > c.top - APART && y < c.bottom + APART);
+    const beside = (x: number, y: number): boolean => pressable.some((c) => x > c.left - APART && x < c.right + APART && y > c.top - APART && y < c.bottom + APART);
     const move = (e: PointerEvent): void => {
       if (e.pointerType !== "mouse" && !down) return;
       theirs = e.target instanceof Element && e.target.closest(THEIRS) !== null;
@@ -79,7 +81,7 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
       const list: Reach[] = [];
       for (const q of hands.all) {
         const r = roots[q.i]; if (r == null || q.out <= 0) continue;
-        const kind = kinds[q.i]!, px = hands.size(q, k);
+        const kind = kinds[q.i]!, px = hands.size(q, room);
         list.push({ id: `greet${q.i}`, looks: "plain", metal: false, ...(kind === "plain" ? {} : { arm: kind }), root: r, out: { x: r.nx, y: r.ny }, tone: r.tone, palm: { x: q.x, y: q.y }, on: q.on ? { x: q.onX, y: q.onY, r: px } : null, size: px, shut: q.shut, tremble: 0.3 * q.strain, tired: 0, limp: 0, lit: 0 });
       }
       // Whoever is nearest to us is drawn last.

@@ -184,6 +184,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-note { display: flex; flex-direction: column; gap: 6px; width: 230px; padding: 14px 16px 16px; box-sizing: border-box; border-radius: 22px 18px 24px 16px; } .hf-note b { font-family: var(--font-display); font-size: 19px; }
 
 /* Before a run. */
+.hf[data-page="title"] { touch-action: none; }
 .hf-title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; }
 .hf .hf-name { display: flex; gap: .55em; margin-top: 34px; font-size: 128px; color: var(--game-bone); text-shadow: 0 0 1.5px var(--game-bone), 0 6px 30px var(--game-abyss); } .hf-name > span { display: flex; gap: .16em; } .hf-name i { font-style: normal; display: block; }
 .hf-hook { margin-top: 8px !important; text-align: center; font-family: var(--font-display); font-size: 24px; line-height: 1.3; text-shadow: 0 2px 16px var(--game-abyss); }
