@@ -20,7 +20,7 @@ import { BOX, box, picture, plate, ship, wreck } from "./foes.ts";
 import { type Metal, metalOf } from "./metal.ts";
 import type { Hull, Hulls } from "./hulls-types.ts";
 import { makeHulls, piece } from "./hulls.ts";
-import { C, type Face, MORE, NAMES, NAMES_PHONE, drop, fold, font, named, pitch, plated, quote, speech, spread, under, whole, write } from "./ink.ts";
+import { C, type Face, NAMES, NAMES_PHONE, UNDER, drop, first, fold, font, named, pitch, plated, quote, speech, spread, under, write } from "./ink.ts";
 import { city, ray } from "./city.ts";
 import { Clasps } from "./clasps.ts";
 import { Flights, type Hit } from "./flights.ts";
@@ -1803,8 +1803,8 @@ export class Stage {
   private fits(text: string, px: number, room: number): number { const { t } = this; t.save(); t.font = font(px, "sans"); const wide = t.measureText(text).width; t.restore(); return Math.max(0.68 * px, Math.min(px, (px * room) / Math.max(1, wide))); }
   /** The words under an empty hand, and the middle they stand round. What has no room at its own place may use that of a neighbour who has none (the lead, 2026-12-23). */
   private worded(v: Fight, a: Hand, slot: Spot) {
-    const { t, z } = this, { rules } = this.o, text = rules.words(v, a), { room, y } = this.label(a, slot), sizes = under((this.h - 3 * z - y) / z, z), [from, to] = [180 * z, this.ends() - 8 * z];
-    const at = (wide: number) => whole(text, sizes, (q, px) => fold(t, q, wide, px * z)), own = Math.min(room.words, 2 * (to - slot.x)), it = at(own);
+    const { t, z } = this, { rules } = this.o, text = rules.words(v, a), { room, y } = this.label(a, slot), px = under(z), [from, to] = [180 * z, this.ends() - 8 * z];
+    const at = (wide: number) => ({ ...first(text, UNDER, (q) => fold(t, q, wide, px * z)), px }), own = Math.min(room.words, 2 * (to - slot.x)), it = at(own);
     if (!it.more) return { ...it, x: slot.x };
     // How far the name of a neighbour without words reaches into its place.
     const beside = (side: 1 | -1): number | null => {
@@ -1873,7 +1873,6 @@ export class Stage {
         const { name, more, y, sits: where } = this.label(a, slot), words = this.phone || this.seats.among >= CROWD ? null : this.worded(v, a, slot);
         if (where !== null) write(t, where.name, slot.x, where.y, where.px, C.lagoon, "center", "sans");
         name.lines.forEach((q, n) => write(t, q, slot.x, y - more + n * name.px, name.px, rules.grown(a) === null ? C.chalk : C.lamp));
-        if (words?.more === true && words.lines.length === 0) { t.font = font(name.px); write(t, MORE, slot.x + t.measureText(name.lines.at(-1) ?? "").width / 2 + 3 * z, y, 14 * z, C.bone, "left", "sans"); }
         words?.lines.forEach((line, n) => write(t, line, words.x, y + (6.5 + words.px * (0.93 + 1.1 * n)) * z, words.px * z, C.bone, "center", "sans", 400));
         // The picture of its card, round the wrist: the eye goes from the card to the hand.
         const im = picture(rules.slot(a)), r = (this.phone ? 24 : 27) * z;

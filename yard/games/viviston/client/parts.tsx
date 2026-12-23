@@ -353,8 +353,9 @@ function Crew({ people, phone, spare, steady }: { readonly people: readonly Held
     return () => eye.disconnect();
   }, [phone, spare, people.length]);
   const { shown, size, step, more } = crewRow(people.length, room, phone ? 26 : 36);
-  const rest = people.slice(shown);
-  const tip = useTip({ title: BAR.more(more), line: `${rest.map((p) => nameOf(p.id)).join(", ")}.` });
+  // What a few of them do has room under their names; of many, the names have.
+  const rest = people.slice(shown), few = rest.length <= (phone ? 2 : 4);
+  const tip = useTip({ title: BAR.more(more), line: "", extra: { key: rest.map((p) => p.id).join(" "), node: <span className="hf-rest" data-few={few}>{rest.map((p) => <span key={p.id}><Face id={p.id} size={34} /><b>{nameOf(p.id)}</b>{few && <i>{lineOf(p.id)}</i>}</span>)}</span>, wide: 460 } });
   return (
     <span ref={at} className="hf-crew">
       {people.slice(0, shown).map((p, i) => <PersonMark key={p.id} held={p} size={size} step={i === 0 ? size : step} />)}

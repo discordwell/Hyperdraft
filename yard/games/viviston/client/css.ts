@@ -87,6 +87,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-windows i[data-goes="true"] { background: var(--game-hurt); animation: hf-breathe .5s infinite alternate; }
 .hf-day { font-family: var(--font-display); font-size: 16px; }
 .hf-bar > * { flex: none; } .hf-bar > .hf-crew { flex: 1 1 0; min-width: 0; justify-content: flex-end; gap: 0 !important; }
+.hf-rest { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; } .hf-rest > span { display: grid; grid-template-columns: 34px 1fr; column-gap: 8px; align-items: center; align-content: start; } .hf-rest[data-few="true"] > span > :first-child { grid-row: span 2; align-self: start; } .hf-rest b { line-height: 1.15; } .hf-rest i { font-style: normal; font-size: 13px; line-height: 1.25; }
 .hf-aboard { position: relative; flex: none; } .hf-aboard > .hf-photo { box-shadow: 0 0 0 1.5px var(--game-abyss); } .hf-aboard:is(:hover, :focus-visible) { z-index: 1; } .hf-aboard:hover > .hf-photo { box-shadow: 0 0 0 2px var(--game-lamp); } .hf-more { display: grid; place-items: center; border-radius: 50%; font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--game-ink); background: var(--game-bone); box-shadow: 0 0 0 1.5px var(--game-chalk), 0 2px 6px rgb(0 0 0 / .4); }
 .hf-aboard > b { position: absolute; right: -2px; bottom: -4px; font-size: 13px; padding: 0 4px; border-radius: 8px; background: var(--game-bone); color: var(--game-ink); }
 .hf-open { display: inline-flex !important; align-items: center; gap: 7px; height: 38px; min-width: 38px !important; justify-content: center; opacity: .86; }
@@ -107,6 +108,9 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf .hf-go, .hf .hf-plain, .hf .hf-undo { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 4px 24px 6px; font-size: 20px; border-radius: 26px 22px 28px 20px / 24px 28px 20px 26px; }
 .hf .hf-go { color: var(--game-chalk); background: radial-gradient(120% 160% at 30% 0%, #a5405f, var(--game-wine) 46%, var(--game-plum)); box-shadow: inset 0 1.5px 0 ${T("flesh", 55)}, inset 0 -6px 12px ${T("plum", 80)}, 0 5px 16px ${T("abyss", 55)}; }
 .hf .hf-go:hover { background: radial-gradient(120% 160% at 30% 0%, #c25a77, #842649 46%, #551a37); }
+/* The end of a turn with nothing left to do before it: it warms through, once, and stays warm. */
+.hf .hf-go[data-control="end-turn"] { position: relative; isolation: isolate; } .hf-go[data-control="end-turn"]::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; transition: opacity .25s; background: radial-gradient(120% 170% at 30% 0%, #d9704f, #b5343e 42%, #821c37); box-shadow: inset 0 1.5px 0 ${T("lamp", 70)}, inset 0 -6px 12px ${T("wine", 70)}, 0 0 0 1.5px ${T("lamp", 45)}, 0 0 28px 3px rgb(232 118 70 / .42); }
+.hf-go.hf-next:not(:disabled)::before { opacity: 1; transition: opacity .9s .15s; } .hf-go.hf-next:not(:disabled) { animation: hf-warms .9s .15s ease-in-out; } .hf-go.hf-next:hover:not(:disabled)::before { filter: brightness(1.1); } @keyframes hf-warms { 45% { transform: scale(1.045); } }
 .hf .hf-plain, .hf .hf-undo { color: var(--game-ink); background: linear-gradient(174deg, var(--game-chalk), var(--game-linen)); box-shadow: inset 0 1px 0 var(--game-white), 0 4px 12px ${T("abyss", 42)}; }
 .hf .hf-plain:hover:not(:disabled), .hf .hf-undo:hover:not(:disabled) { background: linear-gradient(174deg, var(--game-white), #e6ddd0); }
 .hf .hf-hurts { color: var(--game-hurt); }
@@ -216,7 +220,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-asked:has(.hf-askers > :only-child) { width: min(760px, 93%); }
 .hf-askers:has(> :only-child) { grid-template-columns: minmax(0, 340px); }
 .hf-askers > .hf-choice, .hf .hf-asker { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; min-width: 0; } .hf .hf-asker { width: 100%; text-align: left; font: 400 17px/1.34 var(--font-body); }
-.hf-whole { position: relative; min-height: 0; margin-bottom: 10px; transition: transform .25s; transform-origin: 50% 100%; } .hf-whole > * { position: absolute; inset: 0; } .hf-asker:is(:hover, :focus-visible) .hf-whole { transform: scale(1.03); }
+.hf-whole { position: relative; min-height: 0; margin-bottom: 10px; transition: transform .25s; transform-origin: 50% 100%; } .hf-whole > * { position: absolute; inset: auto 0 0; } .hf-asker:is(:hover, :focus-visible) .hf-whole { transform: scale(1.03); }
 .hf-figure { display: block; object-fit: contain; object-position: 50% 100%; }
 .hf .hf-asker > b { font: 700 27px/1.1 var(--font-display); transition: color .15s; } .hf .hf-asker:is(:hover, :focus-visible) > b { color: var(--game-wine); } .hf .hf-asker > small { font-size: 17px; color: var(--game-faded); margin-top: 2px; } .hf-asker > small::first-letter { text-transform: uppercase; }
 .hf-does, .hf-costs { display: grid; grid-template-columns: 56px 1fr; align-content: start; text-wrap: pretty; } .hf-does { margin-top: 12px; } .hf-costs { margin-top: 6px; } :is(.hf-does, .hf-costs) > i { font-style: normal; font-weight: 700; } .hf-does > i { color: var(--game-teal); } .hf-costs > i { color: var(--game-hurt); }

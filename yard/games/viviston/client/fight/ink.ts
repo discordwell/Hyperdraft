@@ -64,27 +64,27 @@ export function drop(g: CanvasRenderingContext2D, x: number, y: number, r: numbe
   g.fill();
 }
 
-/**
- * A text for a small place, never cut inside a sentence: in the first of these sizes in which it has room, else only its first whole
- * sentences and a mark that there is more. No lines: not one sentence has room, and the mark belongs beside the name. `most`: so many
- * lines there may be at a size.
- */
-export function whole(text: string, sizes: readonly { readonly px: number; readonly most: number }[], lines: (text: string, px: number) => readonly string[]): { readonly lines: readonly string[]; readonly px: number; /** Something of it is not said. */ readonly more: boolean } {
-  for (const { px, most } of sizes) { const all = lines(text, px); if (all.length <= most) return { lines: all, px, more: false }; }
-  const { px, most } = sizes.at(-1) as { px: number; most: number }, sentences = text.split(/(?<=[.!?])\s+/);
-  for (let n = sentences.length - 1; n > 0; n--) { const some = lines(`${sentences.slice(0, n).join(" ")} ${MORE}`, px); if (some.length <= most) return { lines: some, px, more: true }; }
-  return { lines: [], px, more: true };
+/** Words that nobody stops at. */
+const JOINS = /[\s,;:]+(?:a|an|the|it|its|that|this|each|every|in|on|at|of|to|by|as|or|and|with|for|from|is|are|when|while)$|[\s,;:.]+$/i;
+/** A text for a small place: whole where it has room in so many lines, else its first words, up to one that means something, and a mark that there is more. */
+export function first(text: string, most: number, lines: (text: string) => readonly string[]): { readonly lines: readonly string[]; /** Something of it is not said. */ readonly more: boolean } {
+  const all = lines(text);
+  if (all.length <= most) return { lines: all, more: false };
+  const words = all.slice(0, most).join(" ").split(" ");
+  for (let n = words.length; n > 1; n--) {
+    let some = words.slice(0, n).join(" ");
+    while (JOINS.test(some)) some = some.replace(JOINS, "");
+    const cut = lines(`${some}${MORE}`);
+    if (cut.length <= most) return { lines: cut, more: true };
+  }
+  return { lines: lines(`${words[0]}${MORE}`).slice(0, most), more: true };
 }
 /** There is more, and it is on the card. */
 export const MORE = "\u2026";
 /** No words under a hand are set smaller than this, in pixels of whatever window (asked for by the lead, 2026-12-23). */
 export const LEAST = 11.5;
-/**
- * The words under a hand, in sizes for a window 934 high, `z` being how large this one is beside that: as large as they fit whole
- * between the middle of the name and the foot of the window, `room` below it. In the smallest size what does not fit is left to the
- * hand's card (`whole`): it is not shrunk until nobody can read it.
- */
-export const under = (room: number, z: number): readonly { readonly px: number; readonly most: number }[] => [...[14.5, 13, 12].filter((px) => px * z > LEAST), LEAST / z].map((px) => ({ px, most: Math.max(1, Math.floor((room - 6.5 - 1.43 * px) / (1.1 * px)) + 1) }));
+/** The words under a hand, for a window 934 high, `z` being how large this one is beside that: two lines that are read in passing. The whole rule is on the hand's card, which opens by pointing (asked for so by the lead, 2026-12-23). */
+export const UNDER = 2, under = (z: number): number => Math.max(16, LEAST / z);
 
 /**
  * How far the words under a hand may go where its own place, `wide` round `x`, is too narrow for them: over the half of the place beside
