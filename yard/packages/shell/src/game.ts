@@ -1151,7 +1151,7 @@ export type CardFace = {
   /**
    * The first thing it does, in words with its number ("Hit 5"), for a game whose cards say what they do and use no signs: it
    * is drawn the largest under the picture, its number larger still, and `text` after it, a sentence to a line ("\n"); one that begins small goes on from it ("every foe.").
-   * "" for a card with nothing to say so large. Absent, as in every other game: `text` alone, drawn as it always was.
+   * A "\n" in it sets its number on a line of its own, for a narrow face. "" for a card with nothing to say so large. Absent, as in every other game: `text` alone, drawn as it always was.
    */
   readonly first?: string;
   /** What `first` says comes to nothing now (a foe keeps the hit): its number stands where it was, struck through. */
