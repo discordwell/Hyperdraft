@@ -33,7 +33,7 @@ import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV, oathsNow } from "./foes.ts";
 import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitsBack } from "./habits.ts";
 import { timesOf } from "./bar.ts";
-import { counted, landingOf, standsAt, timesNow } from "./landing.ts";
+import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
 import { hatCoin, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
 import { fallsFor, payWords, readsKinds, rowOf, spotView, would } from "./spots.ts";
@@ -235,7 +235,7 @@ function stillStands(es: EncSim, s: LineState, foe: EnemyState, deals: number): 
   if (shrugsOff(es, foe.uid, deals)) return [`${name} is not impressed.`];
   const left = standsAt(es, s, foe.uid, deals);
   const back = spitsBack(es, foe.uid, foe.hp - left);
-  return [...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), `${name} stands at ${left}.`, ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
+  return [...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), isVelvet(es, foe.uid) && left <= lineTuning(es.game).velvetFloor ? `${name} stops at ${left}, and nothing carries on past her.` : `${name} stands at ${left}.`, ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
 }
 
 /** The wave a cleared room brings, each kind of foe once with its count, or nobody; and what they hit for first, all told. */

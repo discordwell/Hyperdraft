@@ -263,17 +263,22 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
       {props.named !== null && ending !== null && <EndingTitle title={props.named} ending={ending} size={phone ? "var(--fs-md)" : "var(--fs-xl)"} />}
     </>
   );
+  const wall = <DealWall met={says.meant} />;
   const wheels = (
-    <div className="row" data-region="wheels" style={{ gap: phone ? 12 : 24, alignItems: "center", flex: "none", height: tall }}>
+    <div className="row" data-region="wheels" style={{ gap: phone ? 12 : 24, flexWrap: "nowrap", alignItems: "center", flex: "none", height: tall }}>
       {/* She and her cart fill the lower two thirds of their picture. */}
       <div className="wheels-cart" style={{ position: "relative", flex: "none", height: tall, width: Math.round(tall * 1.28) }}>
         <span style={{ position: "absolute", left: 0, bottom: Math.round(tall * -0.05) }}>
           <Art artKey="char/mentor/idle" w={Math.round(tall * 1.28)} h={Math.round(tall * 1.57)} fit="contain" />
         </span>
       </div>
-      <div className="col" style={{ gap: phone ? 4 : 0, alignItems: "flex-start" }}>
+      <div className="col" style={{ gap: phone ? 4 : 0, alignItems: "flex-start", flex: "1 1 0", minWidth: 0 }}>
         {phone && <RunDid o={o} best={best} phone />}
-        <p data-region="wheels-says" style={{ ...P, fontStyle: "italic", fontSize: phone ? 18 : 30 }}>{`\u201c${says.line}\u201d`}</p>
+        {/* On a phone the ways on take their whole row, so her wall hangs here. */}
+        <div style={{ display: "flex", alignItems: "center", gap: 12, alignSelf: "stretch" }}>
+          <p data-region="wheels-says" style={{ ...P, flex: "1 1 0", minWidth: 0, fontStyle: "italic", fontSize: phone ? 18 : 30, lineHeight: phone ? 1.1 : undefined }}>{`\u201c${says.line}\u201d`}</p>
+          {phone && <span style={{ flex: "none" }}>{wall}</span>}
+        </div>
       </div>
     </div>
   );
@@ -282,9 +287,7 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
       <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={send} noDeal style={QUIET} />
       <ChooseButton send={send} deals={false} />
       <TitleButton send={send} />
-      <span style={{ marginLeft: "auto" }}>
-        <DealWall met={says.meant} />
-      </span>
+      {!phone && <span style={{ marginLeft: "auto" }}>{wall}</span>}
     </div>
   );
   return (

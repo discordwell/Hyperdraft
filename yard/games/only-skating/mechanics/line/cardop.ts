@@ -78,8 +78,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, now = true): vo
   const nose = trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose") ? t.parts.shrineNose * (faceOf(es.game, es.run, uid)?.cost ?? 0) : 0;
   const cracked = trick && holds(es, "cracked_deck") ? t.parts.crackedDeck * blessingsCounted(es) : 0;
   const heavy = trick && holds(es, "heavy_wheels") ? heavyPoints(t, d.key, tier) : 0;
-  // What the Notched Deck has cut into it is its own by now.
-  points += nose + cracked + heavy + (trick ? (s.notches[uid] ?? 0) : 0);
+  // What the Notched Deck has cut into it, or The Same Ten put on it, is its own by now.
+  points += nose + cracked + heavy + (s.notches[uid] ?? 0);
   let read = 0;
   if (d.reader !== undefined) {
     const pays = readerPays(es, s, uid, d.reader, tier);
@@ -105,10 +105,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, now = true): vo
   costHeard(es, s, uid);
   if (firstGrind(es, s, d, tier) && (faceOf(es.game, es.run, uid)?.cost ?? 0) > 0) stood(es, s, "freeGrind");
   putOnBar(es, s, add);
-  if (isTrick) {
-    trickDone(s, kind);
-    gotBetter(es, s, uid);
-  }
+  if (isTrick) trickDone(s, kind);
+  gotBetter(es, s, uid);
   emitMech(es, LINE, LINE_EV.trick, points + read, undefined, { card: uid });
   if (ofTheCall(s, s.cards.at(-1)!)) emitMech(es, LINE, LINE_EV.cheered, crowdCount(s));
   if (trick) trickAgainstSign(es, s, kind);
