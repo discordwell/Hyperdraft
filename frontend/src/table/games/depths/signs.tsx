@@ -83,10 +83,10 @@ export interface PlateProps {
   /** Full, for a hull. */
   max?: number;
   tube?: Tube;
-  /** What it would become: shown larger, in red. */
-  then?: boolean;
-  /** What it was, before what it would become. */
-  was?: boolean;
+  /** What it would become, in red beside what it is: larger when nothing would be left. */
+  then?: 'less' | 'none';
+  /** That has come this moment: it goes into the number. */
+  went?: boolean;
   /** What it may become, if somebody steps in. */
   maybe?: boolean;
   className?: string;
@@ -94,14 +94,14 @@ export interface PlateProps {
   title?: string;
 }
 
-export function Plate({ is, children, foe = false, max, tube, then, was, maybe, className = '', style, title }: PlateProps) {
+export function Plate({ is, children, foe = false, max, tube, then, went, maybe, className = '', style, title }: PlateProps) {
   const n = typeof children === 'number' ? children : null;
   const seed = (n ?? 5) % 7;
   const { w, h } = FORMS[is];
   return (
     <i
       className={`dp-plate ${className}`} data-is={is} data-foe={foe ? '' : undefined} data-tube={tube}
-      data-then={then ? '' : undefined} data-was={was ? '' : undefined} data-maybe={maybe ? '' : undefined} title={title}
+      data-then={then} data-went={went ? '' : undefined} data-maybe={maybe ? '' : undefined} title={title}
       style={{ ...style, aspectRatio: `${w} / ${h}`, backgroundImage: plate(is, seed, foe && is === 'power', max && n !== null ? 1 - n / max : 0, maybe ? 'spent' : tube) }}
     >
       <b>{children}</b>

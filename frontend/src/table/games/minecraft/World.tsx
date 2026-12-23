@@ -508,16 +508,17 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
       return q === undefined ? null : { at: places.square(who!, q) };
     };
     const cast = coming?.kind === 'play' && coming.source ? (board?.cards[coming.source] ?? coming.board.cards[coming.source])?.name : undefined;
+    if (typeof beat.tnt === 'string') stage.blast(beat.tnt);
+    for (const [id, much] of Object.entries((beat.beside ?? {}) as Record<string, number>)) stage.took(id, much);
     if (beat.kind === 'strike' && beat.source) stage.strike(beat.source, beat.targets ?? [], n, by(beat.source), beatMs, typeof beat.back === 'number' ? beat.back : 0, typeof beat.into === 'number' ? places.square(beat.targets![0] === board?.you.id ? 'you' : 'foe', beat.into) : undefined);
     else if (beat.kind === 'swing' && beat.source) stage.strike(beat.source, [], 1, by(beat.source), beatMs);
-    else if (cast === 'TNT Blast' && at) stage.blast(at);
     else if (beat.kind === 'hurt' && at) {
       stage.took(at, n);
       if (typeof beat.back === 'number') stage.took(beat.targets![1], beat.back);
       if (beat.falls) stage.drop(at);
       if (cast && SPELLS[cast]) stage.rise(at, SPELLS[cast]);
     }
-    else if (beat.kind === 'burn' && at) stage.rise(at, [0xff9a30, 0xffd868, 0xff5a2a]);
+    else if (beat.kind === 'burn') for (const id of beat.targets ?? []) stage.rise(id, [0xff9a30, 0xffd868, 0xff5a2a]);
     else if (beat.kind === 'frozen' && at) stage.rise(at, [0xc9f4ff, 0x8fdcf7, 0xffffff]);
     else if (beat.kind === 'wake' && at) stage.wakes(at, bedOf(beat)?.at);
     else if (beat.kind === 'die') { const bed = bedOf(beat); if (bed) stage.breaks(bed.at); }
@@ -569,9 +570,21 @@ function useNumbers(stage: Stage | null, view: View, places: Places) {
   const { el, table } = usePlay<McBoard>();
   const stood = useRef<{ places: Places; at: Map<string, { x: number; y: number }> } | null>(null);
   const { beat } = table;
+  const id = table.shows?.id;
+  /** Where the card they play is held up: its figure comes down out of it. */
+  const card = useRef<{ id: string; x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    const stands = setTimeout(() => {
+      const face = document.querySelector(`.t-announce-card[data-card="${CSS.escape(id)}"] .t-announce-face`)?.getBoundingClientRect();
+      const home = document.querySelector('.mc')?.getBoundingClientRect();
+      card.current = face?.width && home ? { id, x: face.left + face.width / 2 - home.left, y: face.top + face.height / 2 - home.top } : null;
+    }, 200);
+    return () => clearTimeout(stands);
+  }, [id]);
   useLayoutEffect(() => {
     if (beat?.kind === 'home') stage?.leaves(beat.targets![0], 'up');
-    const goes = stage?.show(view);
+    const goes = stage?.show(view, card.current);
     const was = stood.current?.places === places ? stood.current.at : null;
     const at = new Map<string, { x: number; y: number }>();
     stood.current = { places, at };

@@ -197,7 +197,7 @@ function Ash({ of, at, form, mirror, burns, lies }: { of: HTMLElement; at: Point
 
 function show(beat: Beat, s: Stage) {
   if (still()) return;
-  const b = beat as Beat & { id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[] };
+  const b = beat as Beat & { sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[] };
   const { board, unit, quick } = s;
   const cardOf = (id?: string): Card | undefined => (id ? board.cards[id] : undefined);
   const sideOf = (id?: string): Who => (id && (board.you.front === id || board.you.bench.includes(id)) ? 'you' : 'foe');
@@ -221,6 +221,12 @@ function show(beat: Beat, s: Stage) {
     }
   };
 
+  const spits = b.sends && (s.thing(b.sends.from) ?? s.was(b.sends.from)), at = b.sends && s.thing(b.sends.to);
+  if (b.sends && spits && at) {
+    const ms = between(150, s.ms * 0.55, 260);
+    s.add(<Comet from={spits} to={at} size={46 * unit} colour={COLOURS[cardOf(b.sends.from)?.gives?.[0] ?? 'sun']} ms={ms} delay={s.ms - ms} />, s.ms + 80);
+  }
+
   switch (b.kind) {
     case 'lay':
     case 'front': {
@@ -231,7 +237,7 @@ function show(beat: Beat, s: Stage) {
       const floor = at.y + at.h / 2;
       const w = Math.min(at.w * 0.7, 120 * unit);
       const down = 170 * quick;
-      s.add(<span className="kin-lands" style={{ left: px(at.x), top: px(floor), '--w': px(w), '--dx': px(from.x - at.x), '--dy': px(from.y - floor), '--k': Math.min(2.2, Math.max(0.5, from.w / w || 1)).toFixed(2), animationDuration: `${(down / 0.4).toFixed(0)}ms` } as CSSProperties}><Slip id={b.id} card={cardOf(b.id)} size="hand" /></span>, down / 0.4);
+      s.add(<span className="kin-lands" style={{ left: px(at.x), top: px(floor), '--w': px(w), '--dx': px(from.x - at.x), '--dy': px(from.y - floor), '--k': Math.min(who === 'you' ? 2.2 : 5, Math.max(0.5, from.w / w || 1)).toFixed(2), animationDuration: `${(down / 0.4).toFixed(0)}ms` } as CSSProperties}><Slip id={b.id} card={cardOf(b.id)} size="hand" /></span>, down / 0.4);
       s.add(<Dust x={at.x} y={floor} w={Math.max(at.w, 90 * unit)} delay={down} />, down + 620);
       run(bodyOf(el), STANDS_UP, { duration: 400 * quick, delay: down + 20, fill: 'backwards' });
       numbersCome(el, down + 230 * quick);
