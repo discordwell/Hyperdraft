@@ -3,7 +3,7 @@
 // the board every lead, and the fight behind each.
 
 import type { ActNo, CaseDef, CaseId, Content, EncounterView, Game, Seed } from "@yard/core";
-import { newRun, observe } from "@yard/core";
+import { bossesOf, casesOfBoss, newRun, observe } from "@yard/core";
 import { CAST_AS, WAITING_FIGURES } from "../../assets/cast.ts";
 import { LESSON_CASE, leadBringers, leadCorners, leadPictures, lessonsOf, noirCity, noirStory } from "@yard/content-noir";
 import type { ClientProfile } from "../session/profile.ts";
@@ -113,6 +113,14 @@ function leadKeys(content: Content, id: string): { readonly card: readonly strin
   return { card: [leadPictures[def.id], leadCorners[def.id], by !== undefined && by.startsWith("bust/") ? by : undefined, ...cases.map((c) => content.cases[c as CaseId]?.place.plate)].filter((k) => k !== undefined), cases };
 }
 
+/** The pictures an act ends on, and the next begins with, while its last case is fought; none in any other case. */
+function actEnd(content: Content, act: ActNo, caseId: string): string[] {
+  const at = content.acts.findIndex((a) => a.act === act);
+  const here = content.acts[at];
+  if (here === undefined || !bossesOf(here).flatMap(casesOfBoss).some((id) => id === caseId)) return [];
+  return [here.closing, here.ending, content.acts[at + 1]?.opening].flatMap((slots) => (slots ?? []).flatMap((slot) => slot.map((p) => p.panel.replace(".", "/"))));
+}
+
 /** The panels of a run's opening, with whoever speaks on them. */
 const opening = (): string[] => noirStory.intro.flatMap((p) => [p.panel, ...[p.by, p.then?.by].filter((b) => b?.startsWith("bust/") === true)]) as string[];
 
@@ -163,7 +171,7 @@ export function nextFrom(game: Game, here: Here): Next {
       const then = first.view === "encounter" ? [placeOf(first), ...whoStands(first).who] : [];
       return { now: who, near: [...inHand(here.deck), ...light], soon: [], far: [...scene.later, ...then, ...opening()] };
     }
-    return { now: who, near: [...inHand(here.deck), ...light], soon: [], far: [...intro, ...scene.later, ...home(here.act), ...cards(here.deck)] };
+    return { now: who, near: [...inHand(here.deck), ...light], soon: [], far: [...intro, ...scene.later, ...actEnd(content, here.act, here.encounter.case.id), ...home(here.act), ...cards(here.deck)] };
   }
   const leads = here.leads.map((l) => ({ id: l, ...leadKeys(content, l) }));
   // Each lead's fight, the one he is reading about first: its place and whoever stands in it are here before he goes.

@@ -10,7 +10,7 @@
 // the sentence cannot say two things.
 
 import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, StepView, TellView } from "@yard/core";
-import { STATUSES, SYMBOLS, orList } from "@yard/core";
+import { EVERYTHING, STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
@@ -88,6 +88,12 @@ export function rewriteLine(p: Extract<PartView, { readonly part: "rewrite" }>, 
   const asks = p.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${orList(SYMBOLS.filter((s) => g.accepts.includes(s)))}` : g.goal === "deed" ? g.says : `defeat ${who(g.enemy, g.cast)}`)).join(", or ");
   return words("rewrite", { change: now === p.name ? `"${now}" now asks ${asks}.` : `"${now}" turns into "${p.name}" (${asks}).` }).line;
 }
+
+/** Whether the step takes other symbols by it than it did. */
+const turned = (p: Extract<PartView, { readonly part: "rewrite" }>, step: StepView | undefined): boolean => {
+  const takes = (gs: readonly { readonly goal: string; readonly accepts?: readonly string[] }[] | undefined): string => JSON.stringify(gs?.flatMap((g) => g.accepts ?? []));
+  return step !== undefined && takes(p.goals) !== takes(step.goals);
+};
 
 /** A signed count: "+1", "−2". */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : `−${-n}`);
@@ -270,7 +276,11 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         const said = rewriteLine(p, step?.name ?? p.name, (_e, cast) => cast ?? "this one");
         // Two who each make it longer by 1 say 1 each; the step's own tile has the sum.
         const own = p.grows ?? d;
-        out.push(plain("case", own === null ? null : signed(own), { title: `${i.name} · Rewrite`, line: said + counts }));
+        // Symbols taken off it, and the step as it was; or the step turned round, which its own symbols say.
+        const on = `"${step?.name ?? p.name}"`;
+        const off = p.upTo === undefined ? null : p.upTo >= EVERYTHING ? `Everything on ${on} comes off.` : `${p.upTo} ${p.upTo === 1 ? "comes" : "come"} off ${on}.`;
+        const line = [...(off === null ? [] : [off]), ...(off !== null && own === 0 && !turned(p, step) ? [] : [said + counts])].join(" ");
+        out.push(plain("case", p.upTo !== undefined ? (p.upTo < EVERYTHING ? signed(-p.upTo) : p.back! > 0 ? signed(-p.back!) : "all") : own === null || own === 0 ? null : signed(own), { title: `${i.name} · Rewrite`, line }));
         break;
       }
       case "swap":

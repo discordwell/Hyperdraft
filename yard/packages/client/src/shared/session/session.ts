@@ -424,12 +424,14 @@ export class Session {
     this.save();
   }
 
-  /** These witnesses have been called: their names are not hidden any more, whoever's turn it was. */
-  markCalled(ids: readonly DealId[]): void {
+  /** These witnesses have been called, `first` with a word from Strand: their names are not hidden any more, whoever's turn it was. */
+  markCalled(ids: readonly DealId[], first: DealId | null): void {
     const book = this.profile.deals ?? NO_DEALS;
     const fresh = ids.filter((id) => !book.seen.includes(id));
-    if (book.open && fresh.length === 0) return;
-    this.profile = { ...this.profile, deals: { ...book, open: true, seen: [...book.seen, ...fresh] } };
+    const lately = this.profile.lately;
+    const said = first !== null && lately !== undefined && lately.called !== first;
+    if (book.open && fresh.length === 0 && !said) return;
+    this.profile = { ...this.profile, deals: { ...book, open: true, seen: [...book.seen, ...fresh] }, ...(said ? { lately: { ...lately, called: first } } : {}) };
     this.save();
   }
 

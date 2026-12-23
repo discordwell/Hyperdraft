@@ -9,7 +9,7 @@ import { encounterOf, noir, screen, starter } from "./helpers.ts";
 describe("on-fill effects on the case track (rule 138)", () => {
   it.each([
     // A Scene's swap names what its intent shows, not action names no screen prints (tier 2 pilot 1, missing information 2).
-    ["smoke_over_tar_street", "The jammed door", "When it fills, the Scene does “Flames: 8 damage to you” instead of “Smoke: 4 damage to you”."],
+    ["smoke_over_tar_street", "The jammed door", "When it fills, the Fire does “Flames: 8 damage to you” instead of “Smoke: 4 damage to you”."],
     // Encounter v2 6.6 (batch B2, 2026-12-04): the Buzzard and the road kid both back off.
     ["the_jungle_under_the_viaduct", "Not a bull", "When it fills, every Jungle Buzzard flees and every Pickpocket flees."],
     // Encounter v2 6.6 (batch B4, 2026-12-04): only the one shown as the shell man runs (rule 146).
@@ -27,6 +27,12 @@ describe("on-fill effects on the case track (rule 138)", () => {
     expect(step?.onFill).toBe(sentence);
     expect(renderObservation(observe(noir, s))).toContain(`${stepName}: `);
     expect(renderObservation(observe(noir, s)).split("\n").find((l) => l.includes(`${stepName}: `))).toContain(sentence);
+  });
+
+  // Regression (a player's report, 2026-12-23): on Hard it said what the roof does on Regular.
+  it("says it as hard as the run is", () => {
+    const s = encounterOf(noir, { ...starter(noir, caseId("section_four")), difficulty: "hard" }, 5);
+    expect(screen(noir, s).beats[0]!.steps[0]!.onFill).toBe("When it fills, the Roof does “Loose Stones: 7 damage to you” instead of “Rockfall: 12 damage to you”.");
   });
 
   // Regression (tune-midcheck T1, 2026-12-06): the Roofs is met only warned (rule 107), and the warned Ragman swings

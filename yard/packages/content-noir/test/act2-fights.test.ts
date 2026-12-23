@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { cardUid, caseId, effectiveCase, endTurnPlan, foldEvents, observe, projectView, spendPayload, step } from "@yard/core";
+import { actionId, cardUid, caseId, effectiveCase, endTurnPlan, foldEvents, observe, projectView, spendPayload, step } from "@yard/core";
 import { accepted, act, caseShape, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
 
 const byEndTurn = (s: GameState): string => (view(s).mech!["case"] as { says: { short: string } }).says.short;
@@ -216,7 +216,9 @@ describe("The Wire Chief", () => {
   const shown = (x: GameState) => view(x).hand.filter((h) => h.card === "snoop").map((h) => ({ counts: h.symbols, dead: h.struck ?? [] }));
 
   it("counts nothing for a symbol you pitched last turn, shows it struck on the card, and counts it again after", () => {
-    const one = pitch(s, "snoop");
+    // He rings on every turn here, and leaves the line alone.
+    const ringing = (x: GameState): GameState => edit(x, (y) => { enc(y).enemies.find((e) => e.enemy === "cyril_voss")!.intent!.action = actionId("rings_somebody"); });
+    const one = ringing(pitch(s, "snoop"));
     expect(caseShape(one)[0]).toBe(`1/${caseShape(s)[0]!.split("/")[1]}`);
     expect(shown(one).every((h) => h.counts.length === 0 && h.dead.join() === "lens")).toBe(true);
     const two = pitch(one, "snoop");

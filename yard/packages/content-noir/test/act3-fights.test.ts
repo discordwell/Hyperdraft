@@ -138,7 +138,8 @@ describe("Strand at My Door", () => {
 describe("the Undertaker", () => {
   it("hits on Hard for what his line says on Hard", () => {
     const hits = (["regular", "hard"] as const).map((difficulty) => {
-      const v = seen(start("the_undertaker", PUNCH, [], 900, [], difficulty));
+      // He is nailing the box as you walk in, and hits from the second turn on.
+      const v = seen(act(start("the_undertaker", PUNCH, [], 900, [], difficulty), "endTurn:"));
       const said = Number(/He hits for (\d+),/.exec((v.mech!["case"] as { says: { line: string } }).says.line)![1]);
       expect(v.enemies.find((e) => e.name === "Amos Crale")!.intent!.parts[0]).toMatchObject({ part: "hit", perHit: said });
       return said;
@@ -148,7 +149,7 @@ describe("the Undertaker", () => {
 
   it("hits harder for every man beaten in the room", () => {
     const crale = (s: GameState) => seen(s).enemies.find((e) => e.name === "Amos Crale")!.intent!.parts[0];
-    let s = start("the_undertaker", PUNCH);
+    let s = act(start("the_undertaker", PUNCH), "endTurn:");
     expect(crale(s)).toMatchObject({ part: "hit", perHit: 10 });
     s = punch(s, 2);
     expect(crale(s)).toMatchObject({ perHit: 16 });
@@ -420,16 +421,17 @@ describe("Act 3's rooms", () => {
 
   it("Lindauer's: a lens holds the nearest where she stands, and one left alone comes to arm's length and swings", () => {
     let s = start("after_hours_at_lindauers", LENS);
-    const offs = (x: GameState) => seen(x).enemies.slice(0, 3).map((e) => e.traits!.find((t) => t.id === "steps_off")!.n);
-    expect(offs(s)).toEqual([2, 2, 2]);
+    const offs = (x: GameState) => seen(x).enemies.slice(0, 2).map((e) => e.traits!.find((t) => t.id === "steps_off")!.n);
+    expect(offs(s)).toEqual([2, 2]);
     s = pitch(s, 1);
-    expect(offs(s)).toEqual([2, 1, 1]);
+    expect(offs(s)).toEqual([2, 1]);
     s = act(s, "endTurn:");
-    expect(offs(s)).toEqual([1, 0, 0]);
-    const hp = s.run.hp;
-    s = pitch(s, 2);
-    expect(s.run.hp).toBe(hp);
-    expect(offs(s)).toEqual([0, 0, 0]);
+    expect(offs(s)).toEqual([1, 0]);
+    // The one in the doorway swings on the turns he is not in it: his swing is this turn's one blow.
+    const hp = s.run.hp, his = seen(s).incoming.total;
+    s = pitch(s, 1);
+    expect(hp - s.run.hp).toBeLessThan(his);
+    expect(offs(s)).toEqual([0, 0]);
     expect(intentOf(s)).toBe("Has You by the Lapels");
   });
 

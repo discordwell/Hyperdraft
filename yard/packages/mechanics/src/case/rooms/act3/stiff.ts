@@ -3,7 +3,7 @@
 // unwatched is his swing.
 
 import type { ActionId, EncSim, EnemyUid } from "@yard/core";
-import { effectiveSymbols, parseSpendPayload, showMove } from "@yard/core";
+import { effectiveSymbols, enemyDef, parseSpendPayload, showMove } from "@yard/core";
 import { keep, roomOf, ruledFoes } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
@@ -19,6 +19,8 @@ const off = (es: EncSim, s: unknown, foe: EnemyUid): number => Math.max(0, numbe
 /** The dummies in the room: anybody else who came along walks and swings as he always does. */
 const dummies = ruledFoes;
 const isDummy = (es: EncSim, foe: EnemyUid): boolean => dummies(es).some((e) => e.uid === foe);
+/** One who can stand stiff and does not walk: he stands where he is (the one in the door). */
+const standing = (es: EncSim) => es.enc.enemies.filter((e) => { const p = enemyDef(es.game.content, e.enemy).pattern; return p !== null && p.ruled !== true && p.actions.some((a) => a.id === numbers(es).stiff); });
 
 const OFF = ["At arm's length", "One step off", "Two steps off", "Three steps off"] as const;
 
@@ -30,9 +32,10 @@ export const stiffRule: RoomRule = {
       const spent = parseSpendPayload(end.payload)?.spend ?? [];
       const lenses = spent.flatMap((uid) => effectiveSymbols(es, uid)).filter((x) => x === "lens" || x === "wild").length;
       const nearest = dummies(es).sort((a, b) => off(es, s, a.uid) - off(es, s, b.uid));
-      const held = es.enc.scried > floor(s).scried ? nearest : nearest.slice(0, lenses);
+      const scry = es.enc.scried > floor(s).scried;
+      const held = scry ? nearest : nearest.slice(0, lenses);
       // One who is just in has no move yet to take from him.
-      for (const e of held) if (!e.justIn) showMove(es, e.uid, numbers(es).stiff);
+      for (const e of scry ? [...held, ...standing(es)] : held) if (!e.justIn) showMove(es, e.uid, numbers(es).stiff);
       // One lying on the floor does not walk. One who is just in walks too: it is a step, not a swing.
       const come = Object.fromEntries(dummies(es).filter((e) => !held.includes(e)).map((e) => [e.uid, (floor(s).come[e.uid] ?? 0) + 1]));
       keep(es, { ...floor(s), come: { ...floor(s).come, ...come } });
