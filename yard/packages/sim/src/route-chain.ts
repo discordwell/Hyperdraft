@@ -11,7 +11,7 @@
 
 import type { CaseId, CaseTier, Economy, EconomyField, EitherDoes, Game, LeadId, LeadPay, MapStopView, Observation, RelicId, StopDoes, StopKind } from "@yard/core";
 import * as core from "@yard/core";
-import { LAST_STOP, UNKNOWN_STOP, actionKey, caseDef, kindPools, leadDef, mulBps } from "@yard/core";
+import { LAST_STOP, UNKNOWN_STOP, actionKey, caseDef, fightHeal, kindPools, leadDef, mulBps } from "@yard/core";
 
 // ---------------------------------------------------------------------------
 // What a fight costs
@@ -219,7 +219,7 @@ export function routeChain(inputs: ChainInputs): RouteChain {
 export function chainEconomy(game: Game, obs: Observation): Pick<ChainInputs, "maxHp" | "restHeal" | "healAfterFight"> {
   const eco = game.content.economy;
   const relics = obs.run.relics.map((r) => r.relic);
-  return { maxHp: obs.run.maxHp, restHeal: mulBps(obs.run.maxHp, eco.restHeal), healAfterFight: withRelics(game, relics, "healAfterCase", eco.healAfterCase[obs.run.difficulty]) };
+  return { maxHp: obs.run.maxHp, restHeal: mulBps(obs.run.maxHp, eco.restHeal), healAfterFight: withRelics(game, relics, "healAfterCase", fightHeal(game.content, obs.run.act)[obs.run.difficulty]) };
 }
 
 /** An economy number with the owned relics' changes, as core's `adjusted` reads them off the run state the observation does not carry. */
