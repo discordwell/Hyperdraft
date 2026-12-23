@@ -44,6 +44,7 @@ export const ICONS = {
   jammed: { name: 'Jammed', word: /\bJammed\b/, says: 'A card that does nothing and lies in her hand. An hour at Cover clears it.' },
   tailed: { name: 'Followed', says: 'The next fight begins with one more of them, already behind her.' },
   unseen: { name: 'Not seen yet', says: 'What it is one sees when one is there.' },
+  left: { name: 'Stays there', says: 'It is not taken, and she goes on without it.' },
   nothing: { name: 'Nothing', says: 'Costs nothing and brings nothing.' },
   swap: { name: 'One comes off', says: 'All six bays are full: one part of hers comes off for it and stays behind.' },
   craft: { name: 'Small Craft', says: 'Flights: they go over everything and come home for fuel.' },

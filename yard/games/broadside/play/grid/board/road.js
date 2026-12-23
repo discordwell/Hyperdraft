@@ -219,8 +219,8 @@ export function makeRoad(table, toy, words) {
     if (t.hull < s.hull) does_('hull', minus(s.hull - t.hull), '', { harm: true })
     if (t.hull > s.hull) does_('mend', plus(t.hull - s.hull))
     if (jams) does_('jammed', jams > 0 ? plus(jams) : minus(-jams), jams < 0 && 'Out of her deck', { harm: jams > 0 })
-    if (delves() && waiting().length) does_('unseen', waiting().length, `Neither taken nor left: ${waiting().map((f) => (f.card ? card(f.card) : part(f.part)).name).join(', ')}`, { name: 'Stays there' })
-    if (v.watches?.left) does_('hour', v.watches.left, 'Not spent, and gone when she goes', { harm: true })
+    if (delves() && waiting().length) does_('left', waiting().length, `She has not taken it, and it stays in the wreck: ${waiting().map((f) => (f.card ? card(f.card) : part(f.part)).name).join(', ')}`, { name: 'Stays there' })
+    if (v.watches?.left) does_('hour', v.watches.left, 'So many are not spent yet, and are lost when she goes', { harm: true })
     return { key: 'sail', big: 'Go', small: `${does.length ? `<span class="signs">${does.join('')}</span>` : ''}<i>${s.at >= rows() ? esc(endName(s)) : after ? `${after.kind === 'captain' ? esc(who(after.id).name) : STOPS[after.kind]}${after.kind === 'fight' ? G.family(after.trade) : ''}` : ''}</i>` } // first what she takes, then where she goes (the lead, 2026-12-23, after a fresh player on a phone: "to the fight, Escorts takes Slow Torpedo")
   }
 
@@ -268,7 +268,7 @@ export function makeRoad(table, toy, words) {
   const bought = (key) => { const [what, id] = key.split(':'), { buys = [], builds = [], strike } = s.want; return what === 'buy' ? buys.includes(id) : what === 'build' ? builds.includes(+id) : what === 'strike' && strike === id }
   /** What hangs there of a wreck and is neither taken nor left. */
   const waiting = () => s.here.finds.slice(0, s.here.shown).filter((f, i) => !f.steel && s.want.keep?.[i] === undefined)
-  const stays = () => icon('unseen', waiting().length, { name: 'Stays there', says: `Neither taken nor left: ${waiting().map((f) => (f.card ? card(f.card) : part(f.part)).name).join(', ')}.` })
+  const stays = () => icon('left', waiting().length, { says: `She has not taken it, and it stays in the wreck: ${waiting().map((f) => (f.card ? card(f.card) : part(f.part)).name).join(', ')}.` })
   const beaten = () => s.log.findLast((q) => q.id), small = () => beaten().kind === 'fight', lies = () => (hides() ? 'Cover' : delves() ? 'The wreck' : forge() ? 'The foundry' : calls() ? 'The signal' : berthed() ? 'The berth' : small() ? 'The wrecks' : 'His wreck')
   let lot = 0 /* which of the two one sees on a phone, where the beam is shorter than what hangs on it */, again = false /* and there he looks once more at what hangs, before he has said what comes off her for his part */, swings = false /* something is on its way aboard, or back */, dips = false /* and on a phone the eye goes down to her with a part, so one sees where it is set down */
   /** Where a card belongs on her: a ship to an open bay, what flies by itself to her tubes, an order to her bridge. */

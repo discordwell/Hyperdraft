@@ -7,6 +7,7 @@ export const DRAWN = {
   steel: p('a', 'M8 7H19V30H8Z') + p('b', 'M8 7L13 2H24L19 7ZM19 7L24 2V25L19 30Z'),
   hour: p('a', 'M6 2H26V6L18 16H14L6 6Z') + p('b', 'M14 16H18L26 26V30H6V26Z'),
   turn: p('a', 'M14 3H24L18 29H8Z'),
+  left: p('b', 'M2 15H15V29H2Z') + p('a', 'M12 7H22V1.500L31 11L22 20.500V15H12Z'), // a thing, and she goes on past it
   won: p('b', 'M3 5H7.500V27H3ZM10 5H14.500V27H10ZM17 5H21.500V27H17ZM24 5H28.500V27H24Z') + p('a', 'M0 21L30 6L32 10L2 25Z'), // a tally
   order: p('a', 'M16 4A12 12 0 1 1 15.99 4Z'),
   out: p('b', 'M2 3H9V9H7V23H9V29H2Z') + at(12, 16, DART('a')),
