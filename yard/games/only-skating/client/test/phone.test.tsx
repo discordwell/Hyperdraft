@@ -129,6 +129,17 @@ describe("the fight's layout on a phone", () => {
       }
     });
 
+  // Regression (2026-12-23): two of the Pay Wagon's men stood behind it on a phone, and she lands only on those before it.
+  it("stands whoever is before the lead in the row before him on the stage: the Pay Wagon's men, at every size", () => {
+    for (const [w, h] of SIZES)
+      for (const men of [2, 3, 4, 5])
+        for (const owed of [[], ["bailiff_grind"]]) {
+          const foes = [...Array.from({ length: men }, () => "unpaid"), "pay_wagon", ...owed].map((enemy, i) => ({ uid: i + 1, enemy }));
+          const xs = phoneLayoutOf(phoneBox(w, h), foes, "gate").foes.map((f) => [f.uid, f.feet.x] as const).sort((a, b) => a[1] - b[1]);
+          expect(xs.map(([uid]) => uid), `${men} men, ${owed.length} owed, ${w}x${h}`).toEqual(foes.map((f) => f.uid));
+        }
+  });
+
   for (const [w, h] of SIZES)
     it(`stands every figure over the line's iron at ${w}x${h}, its head and its intent on the page`, () => {
       const box = phoneBox(w, h);
