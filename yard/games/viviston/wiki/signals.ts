@@ -12,7 +12,7 @@ const LAST = ACT_NAMES[numbers.acts - 1] ?? "";
 
 /** `ifFirst`: only if nobody has gone home before in this run. */
 export type Follow = { readonly signal: string; readonly ifFirst: boolean };
-export type Outcome = { readonly id: string; readonly label: string; readonly price: string; readonly gain: string; /** What the words of the price leave out. */ readonly dear: readonly string[]; /** What those of the gain leave out. */ readonly more: readonly string[]; /** What the game says after the press. */ readonly said: string | null; readonly follows: readonly Follow[] };
+export type Outcome = { readonly id: string; readonly label: string; readonly price: string; readonly gain: string; /** What the words of the price leave out. */ readonly dear: readonly string[]; /** What those of the gain leave out. */ readonly more: readonly string[]; readonly follows: readonly Follow[] };
 
 const has = (uses: readonly Use[], v: string): boolean => uses.some((u) => u.v === v);
 /** Whether it can stand before her in the last act, where nothing can follow any more. */
@@ -39,7 +39,7 @@ export function outcomesOf(id: string): readonly Outcome[] {
     const follows = [...promised.map((signal) => ({ signal, ifFirst: false })), ...homeward.map((signal) => ({ signal, ifFirst: true }))];
     const without = tale.without[c.id];
     return {
-      id: c.id, label: tale.choices[c.id] ?? c.id, price: tongue.words(c.price), gain: tongue.words(c.gain.filter((u) => u.v !== "promise")), said: tale.later[c.id] ?? null, follows,
+      id: c.id, label: tale.choices[c.id] ?? c.id, price: tongue.words(c.price), gain: tongue.words(c.gain.filter((u) => u.v !== "promise")), follows,
       dear: c.price.flatMap(moreOf),
       more: [
         ...c.gain.flatMap(moreOf), ...(without === undefined ? [] : [SAY.without(without)]),
@@ -59,14 +59,14 @@ export function toldAt(id: string): string {
   const tale = taleOf(id), from = fromOf(id);
   return [
     tale.says, ...(from === null ? [] : [SAY.from(signalName(from.signal), from.orHome)]),
-    ...outcomesOf(id).flatMap((o) => [o.label, o.price, ...o.dear, o.gain, ...o.more, o.said ?? "", ...o.follows.flatMap((f) => [SAY.when(f.ifFirst), signalName(f.signal), toldAt(f.signal)])]),
+    ...outcomesOf(id).flatMap((o) => [o.label, o.price, ...o.dear, o.gain, ...o.more, ...o.follows.flatMap((f) => [SAY.when(f.ifFirst), signalName(f.signal), toldAt(f.signal)])]),
   ].filter((x) => x !== "").join(" ");
 }
 
 /** The words of its story, and the names and stories of what follows: what somebody who has read it may look for. */
 const storyOf = (id: string): string => {
-  const { picture, says, choices, without, later } = taleOf(id);
-  return [picture, says, ...Object.values(choices), ...Object.values(without), ...Object.values(later), ...Object.keys(signals).filter((s) => signals[s]?.after === id).flatMap((s) => [signalName(s), storyOf(s)])].join(" ");
+  const { says, choices, without } = taleOf(id);
+  return [says, ...Object.values(choices), ...Object.values(without), ...Object.keys(signals).filter((s) => signals[s]?.after === id).flatMap((s) => [signalName(s), storyOf(s)])].join(" ");
 };
 export const STORIES: ReadonlyMap<string, string> = new Map(Object.keys(signals).filter((id) => rootOf(id) === id).map((id) => [id, storyOf(id)]));
 export const signalWhere = (id: string): string => { const acts = signals[id]?.acts; return fromOf(id) !== null ? STOPS_SAY.afterwards : acts === undefined ? STOPS_SAY.anywhere : STOPS_SAY.acts(acts.map((a) => ACT_NAMES[a - 1] ?? "")); };

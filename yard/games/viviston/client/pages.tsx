@@ -19,9 +19,9 @@ import { Box, Figure, Hand, Hands, Mark } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
 import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, restOf } from "./parts.tsx";
 import { boxPart, racksOf } from "./her.ts";
-import { personSays, seamOf, signalWords } from "./say.ts";
+import { signalWords, wasOf, wayOf } from "./say.ts";
 import type { Will } from "./point.ts";
-import { ABOARD, ARM, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SEAM, SIGNAL, WHY, WRECKS, boxes, days } from "./words.ts";
+import { ABOARD, ARM, CHART, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SEAM, SIGNAL, WHY, WRECKS, boxes, days } from "./words.ts";
 import { Said } from "./steps/said.tsx";
 
 const placeOf = <K extends string>(p: Props, at: K): PageOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "at" in page && page.at === at ? (page as PageOf<K>) : null; };
@@ -103,7 +103,7 @@ function Asker({ id }: { readonly id: string }) {
     <Choice k={`yes:${id}`} className="hf-asker" control="yes">
       <span className="hf-whole"><Figure id={id} w="100%" h="100%" /></span>
       <b>{nameOf(id)}</b>
-      <small>{personSays(id)?.was}</small>
+      <small>{wasOf(id)}</small>
       <span className="hf-does"><i>{ABOARD.does}</i><span><Said text={gives} /></span></span>
       <span className="hf-costs"><i>{ABOARD.costs}</i><span><Said text={asks ?? ABOARD.nothing} /></span></span>
     </Choice>
@@ -300,7 +300,7 @@ function Deed({ id, picture, name, w, h, says, slim = false, children }: { reado
     <span className="hf-card hf-wide" data-family="grown" data-slim={slim} style={{ width: w, height: h, fontSize: Math.max(slim ? 8.5 : 9.5, Math.min(slim ? 11 : h * 0.1, slim ? 11 : w * 0.056, px || 9)) }}>
       <Hide family="grown" id={id} w={w} h={h} />
       <span className="hf-deed-pic">{picture}</span>
-      <span className="hf-words"><b>{name}</b>{all || !slim ? <span>{children}</span> : <span className="hf-lines"><Said text={says?.[0] ?? ""} /></span>}</span>
+      <span className="hf-words"><b>{name}</b>{all || !slim ? <span>{children}</span> : <span><Said text={says?.[0] ?? ""} /></span>}</span>
     </span>
   );
 }
@@ -450,12 +450,10 @@ export function SeamPage(props: Props) {
   const page = placeOf(props, "seam");
   const { obs } = props.model;
   if (page === null || obs === null) return null;
-  const told = seamOf(obs);
   // She is painted there with her racks full.
   return (
-    <StoryPage {...props} at="seam" slot={obs.containers === 0 ? null : told.slot} picture={told.picture} foot={<Go k="on" will={{ blood: obs.blood + page.mends }}>{SEAM.on}</Go>}>
-      <h1>{SEAM.after[obs.act] ?? ""}</h1>
-      {told.says.map((line) => <p key={line}>{line}</p>)}
+    <StoryPage {...props} at="seam" slot={obs.containers === 0 ? null : wayOf(obs)} foot={<Go k="on" will={{ blood: obs.blood + page.mends }}>{SEAM.on}</Go>}>
+      <h1>{CHART.act[obs.act]}</h1>
       {page.mends > 0 && <b className="hf-good hf-mends">{SEAM.mends(page.mends)}</b>}
     </StoryPage>
   );

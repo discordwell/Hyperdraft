@@ -105,7 +105,7 @@ All of them want feedstock. The question is only why they have what they sell.
 | An Honest Smuggler | A part. | **Name**: A Smuggler. |
 | A Relief Rigger | A part. | **Name**: A Rigger out of Work. It is his own spare arm. |
 | A Man with a Key | A part. | **Name**: A Customs Guard. He has the key to what was seized. |
-| The Late Shift | A part. | **Name**: A Shipyard's Night Shift. Nobody counts at night. |
+| The Late Shift | A part. | **Name**: A Yard's Night Shift. Nobody counts at night. |
 | An Old Salvager | A part: out of forty years of wrecks. | |
 | Unclaimed Cargo | A part: whoever ordered it is behind the siege. | |
 | A Crew Paid Off | A part: they were paid in ship's gear. | |
@@ -152,7 +152,7 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | Signal | The reason it gets | Open |
 |---|---|---|
 | sister | Maud hires out arms; one of us came aboard in one of hers and never gave it back, so her fitter has come for it. | **Open**: an old lady wanted her arm from a brother nobody could find. |
-| usher | At the Court everybody has the same body heat by law; Low Fever runs one degree too warm, and his ship put him off in a boat. | **Open**: it was there, but as a riddle, and nobody could tell that he comes back. |
+| usher | At the Court everybody has the same body heat by law; Low Fever runs one degree too warm, and his ship put him off. | **Open**: it was there, but as a riddle, and nobody could tell that he comes back. |
 | knocking | A stowaway lives in one of our containers on what is in it. | **Open**: nothing said why opening it costs a container. |
 | asleep | A Melk sentry at his lance, whom nobody has relieved for sixteen watches, because his gang has run. | **Open**: the picture shows a slate with sixteen marks, the text said nine days. |
 | rentedArm | A dock's crane is broken, and we have the only arms that size. | **Open**: nobody could tell what the man wanted it for. |
@@ -166,7 +166,7 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | school | A school ship of the Court with a dead engine; the children have never seen a body that was chosen. | **Open**: why waving made us stronger. |
 | pilot | A pilot of Viviston's who has never been near anything with arms that size. | **Open**: a joke about left and right cost nine blood. |
 | wages | The pay for the crew of the last ship, in feedstock, which nobody has fetched because nobody is left there. | **Open**: the picture is pay packets, the text was meals. |
-| eastSide | Viviston has a captured weapon for us, but its lock needs the power of five quarters. | **Open**: which light goes out, and for what. |
+| eastSide | Viviston has a captured weapon for us, and to haul it out it needs the crews of five mirrors, which then close. | **Open**: which light goes out, and for what. |
 | maudBack | Maud, whose arm we paid for, has seen our idle arms and wants to put them to work. | **Open**: it did not say who she was or what we had done. |
 | wilfWrites | The first of ours to go home has a body to himself again, and is lonely in it; his blood is still ours. | **Open**: a card with a hill, and no Wilf anybody had met. |
 | wilfBack | The same man has come after us in a pod, for his old place. | **Open**: who he is and why he costs a rack. |

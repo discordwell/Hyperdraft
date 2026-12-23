@@ -17,8 +17,6 @@ export type Round = { readonly if: string | null; readonly moves: readonly Move[
 
 /** A kind of foe as a sheet: what the fight knows of it. */
 export type Sheet = {
-  /** One line: how to tell it from every other. Null until somebody has written it. */
-  readonly looks: string | null;
   readonly hull: number;
   /** The grip that catches it. */
   readonly pull: number;
@@ -39,14 +37,10 @@ export type Sheet = {
 
 /** A signal in words. */
 export type Tale = {
-  /** What is seen, in words. */
-  readonly picture: string;
   readonly says: string;
   readonly choices: Readonly<Record<string, string>>;
   /** What a choice is called once somebody has gone home, where that is something else. */
   readonly without: Readonly<Record<string, string>>;
-  /** What the game says after a choice. */
-  readonly later: Readonly<Record<string, string>>;
 };
 
 /** A word of the game that a sentence can lead to. */

@@ -6,7 +6,7 @@ import type { CardOffer } from "../rules/types.ts";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { PartCard, PartFits, PartTile } from "./card.tsx";
-import { nameOf } from "./engine.ts";
+import { groupName, nameOf } from "./engine.ts";
 import { faceOf, lineOf, piles, waysOf } from "./face.ts";
 import { below, fit, laid, lettersAt } from "./fit.ts";
 import { armPart, cardPart, personPart } from "./her.ts";
@@ -17,10 +17,9 @@ import { Water } from "./water.tsx";
 import { OnHer, Peeked, barOf, bodyOf, isPhone } from "./parts.tsx";
 import { point } from "./point.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import type { SceneId } from "./say.ts";
-import { sceneOf } from "./say.ts";
 import { StoryPage } from "./story.tsx";
-import { HER, PAIR, SEAM } from "./words.ts";
+import { CITY } from "../wiki/words.ts";
+import { BERTH, HER, PAIR, SEAM } from "./words.ts";
 
 /** A mark over her lights its part of her. No tendon goes there: it would lie across all of her. */
 const lights = (part: string) => ({ onPointerEnter: () => point.at({ lit: part }), onPointerLeave: () => point.leave() });
@@ -104,15 +103,15 @@ export function Pair({ box, card, send }: { readonly box: Props["box"]; readonly
   );
 }
 
-/** What is told round the last fight, before the page it falls on. */
-function ScenePage(props: Props & { readonly id: SceneId }) {
-  const { id, model: { obs }, send } = props;
+/** The last ship, before its fight: its painting, and how the lights that still burn strike it (asked for so, 2026-12-23). */
+function LastMeeting(props: Props) {
+  const { model: { obs }, send } = props;
   if (obs === null) return null;
-  const told = sceneOf(id, obs);
+  const ship = obs.chart.stops.find((s) => s.kind === "boss")?.group ?? null;
   return (
-    <StoryPage {...props} at="seam" slot={told.slot} picture={told.picture} last foot={<button type="button" className="hf-go" data-control="go-on" data-move-on="on" onClick={() => send({ kind: "local", msg: { m: "told" } })}>{SEAM.on}<Mark name="go" size={18} /></button>}>
-      <h1>{SEAM[id]}</h1>
-      {told.says.map((line) => <p key={line}>{line}</p>)}
+    <StoryPage {...props} at="seam" slot="log/lastMeeting" last foot={<button type="button" className="hf-go" data-control="go-on" data-move-on="on" onClick={() => send({ kind: "local", msg: { m: "met" } })}>{SEAM.on}<Mark name="go" size={18} /></button>}>
+      <h1>{ship === null ? BERTH : groupName(ship)}</h1>
+      <p>{obs.lights > 0 ? CITY.fires : SEAM.dark}</p>
     </StoryPage>
   );
 }
@@ -120,7 +119,7 @@ function ScenePage(props: Props & { readonly id: SceneId }) {
 /** Whatever is open over the page. */
 export function Over(props: Props) {
   const { local } = props.model;
-  if (local.scene !== null) return <ScenePage {...props} id={local.scene} />;
+  if (local.meeting) return <LastMeeting {...props} />;
   if (local.look === "her") return <HerPage {...props} />;
   return local.pair === null ? null : <div className="hf" data-form={props.box.form ?? "desk"} data-page="pair" style={{ width: props.box.size.w, height: props.box.size.h }}><Pair box={props.box} card={local.pair} send={props.send} /></div>;
 }
