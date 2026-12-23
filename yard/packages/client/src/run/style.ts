@@ -161,8 +161,8 @@ export const RUN_CSS = `
 .day-pips[data-many="true"] { gap: 2px; }
 .day-pips[data-many="true"] .day-pip { width: 7px; height: 7px; }
 .day-pips[data-last="true"] .day-pip { background: var(--mark); }
-.by-day { font-family: var(--font-display); font-size: 15px; line-height: 1; letter-spacing: 0.04em; white-space: nowrap; }
-.by-day[data-last="true"] { color: var(--mark); }
+.by-day { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.6em; padding: 0.1em 0.3em; border: 2.5px solid var(--mark); border-radius: 0.65em; font-family: var(--font-display); font-size: 15px; line-height: 1; white-space: nowrap; }
+.by-day[data-last="true"] { background: var(--spot); color: var(--on-spot); }
 .lead-shut { font-family: var(--font-body); font-size: 15px; line-height: 1.25; }
 .day-pips:focus-visible { outline: 2px solid var(--on-paper); outline-offset: 2px; }
 .lead-foot { flex: none; display: flex; align-items: center; gap: 8px; }
@@ -653,7 +653,7 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .lead-when .hint-disc { flex: 1 0 100%; justify-content: center; }
 [data-form="phone"] .lead-when .hint-disc .fact { width: 28px; height: 28px; }
 [data-form="phone"] .lead-when .lead-fate { gap: 3px; margin-left: 0; }
-[data-form="phone"] .lead-when .by-day { font-size: 12px; white-space: normal; text-align: center; }
+[data-form="phone"] .lead-when .by-day { font-size: 13px; }
 
 /* The title at a desk (TitlePage.tsx): its words on the picture itself, in the dark at its left. \`--k\`: how large they are
    on this page against 1728 by 934. Every row's letters begin under the name's, the yellow bar's a little inside it. */

@@ -104,7 +104,7 @@ const SIGN = { pic: 26, wide: 120, least: 20 } as const;
 /**
  * What hangs from the case's file. The odd rule, in large letters on a yellow slip that slides out from under the file as he
  * is dealt his first hand (the owner's list from a player's film, 2026-12-23: across the picture's foot it lay on feet, rats
- * and numbers), and once it is back there, its sign, out at the file's end, or under its end where that is close to the
+ * and numbers), and once it is back there, its sign, out at the file's end, or under it where its end is close to the
  * run's own bar; and under it what the case pays. The slip takes no press.
  */
 export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs hang from the steps. */ readonly tabs: boolean; /** How much smaller than the page the file is drawn. */ readonly fit: number; readonly reduced: boolean }) {
@@ -134,6 +134,9 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   // At the file's end where the strip has the room for it, else under the end.
   const wide = drawn === null || drawn.sign === 0 ? SIGN.wide * u : drawn.sign;
   const under = band.x + (drawn?.w ?? band.w) + wide > runBar.x - 8;
+  // On a phone the figures' signs stand close under the file's end (a crowd in a mine, 2026-12-23): there it is a tag of its own beside his health.
+  const health = m.layout.health;
+  const apart = under && health !== undefined ? { left: (health.x + health.w + 8 - band.x) / fit, top: ((drawn?.h ?? band.h) + 6) / fit } : null;
   return (
     <>
       {slip !== null && at !== null && (
@@ -144,7 +147,7 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
         </div>
       )}
       {words !== null && (
-        <div ref={tab} data-region="rule-sign" className="enc-sign" data-under={under ? "true" : undefined} style={{ ...(fit < 1 ? { transform: `scale(${1 / fit})` } : {}) }}>
+        <div ref={tab} data-region="rule-sign" className="enc-sign" data-under={under && apart === null ? "true" : undefined} data-apart={apart === null ? undefined : "true"} style={{ ...apart, ...(fit < 1 ? { transform: `scale(${1 / fit})` } : {}) }}>
           <RuleSign m={m} words={words} size={pic} reduced={props.reduced} />
         </div>
       )}

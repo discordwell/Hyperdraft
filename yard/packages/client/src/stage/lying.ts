@@ -65,6 +65,59 @@ function comesTo0(f: (x: number) => number, a: number, b: number): number {
   return (a + b) / 2;
 }
 
+const steps = (most: number, n: number): number[] => Array.from({ length: 2 * n + 1 }, (_, i) => ((i - n) / n) * most);
+/** The ways an arm is tried in: at the shoulder, the elbow and the wrist. */
+const REACHES: readonly (readonly number[])[] = steps(MOST.up, 7).flatMap((up) => steps(MOST.lo, 5).flatMap((lo) => steps(MOST.hand, 1).map((hand) => [up, lo, hand])));
+
+/**
+ * How what hangs loose `on` something goes down by its weight: of some hundred `ways` to turn its joints `by`, the one that
+ * brings their `edges` lowest for the least turning, and not through the `floor`. Null where nothing hangs there.
+ */
+function byWeight(on: Move, by: readonly P[], edges: readonly (readonly P[])[], ways: readonly (readonly number[])[], floor: number, tall: number): readonly number[] | null {
+  const many = edges.reduce((n, e) => n + e.length, 0);
+  if (many === 0) return null;
+  let least = Infinity;
+  let took = ways[0]!;
+  for (const zs of ways) {
+    let m = on;
+    let [sum, low, turned] = [0, 0, 0];
+    for (const [i, z] of zs.entries()) {
+      const [x, y] = by[i]!;
+      const [c, s] = [Math.cos(z), Math.sin(z)];
+      const [tx, ty] = put(m, [x - c * x + s * y, y - s * x - c * y]);
+      m = { c: m.c * c - m.s * s, s: m.s * c + m.c * s, x: tx, y: ty };
+      turned += z * z;
+      for (const q of edges[i]!) {
+        const up = m.s * q[0] + m.c * q[1] + m.y - floor;
+        sum += up;
+        if (up < low) low = up;
+      }
+    }
+    const cost = (sum / many + 8 * Math.max(0, -NEARER.limb * tall - low)) / tall + STIFF * turned;
+    if (cost < least) [least, took] = [cost, zs];
+  }
+  return took;
+}
+
+/** How far he bows his back and his head who gives up, radians. */
+const BOWS = { chest: 0.08, head: 0.2 } as const;
+
+/** How he stands who faces `dir` and gives up: his head goes down, and his arms sink as far as their weight takes them. `arms`: which of them are free, "" where both hold one thing. */
+export function yielding(body: Lies, dir: 1 | -1, arms: string): Pose {
+  const flip = -dir;
+  const heaps = JOINTS.map((): P[] => []);
+  const [p, bone] = (["position", "bone"] as const).map((n) => body.geometry.getAttribute(n)) as [ReturnType<Lies["geometry"]["getAttribute"]>, ReturnType<Lies["geometry"]["getAttribute"]>];
+  for (let i = 0; i < p.count; i++) heaps[bone.getX(i)]!.push([flip * p.getX(i), p.getY(i)]);
+  const out: Partial<Record<Joint, Turn>> = { chest: { z: flip * BOWS.chest }, head: { z: flip * BOWS.head } };
+  for (const s of ["A", "B"] as const) {
+    if (!arms.includes(s)) continue;
+    const js = ([`up${s}`, `lo${s}`, `hand${s}`] as const).map((j) => JOINTS.indexOf(j));
+    const took = byWeight(STILL, js.map((j): P => [flip * body.joints[j]!.x, body.joints[j]!.y]), js.map((j) => hull(heaps[j]!)), REACHES, 0, body.tall);
+    if (took !== null) for (const [i, j] of js.entries()) out[JOINTS[j]!] = { z: flip * took[i]! };
+  }
+  return out;
+}
+
 /** How he lies who faces `dir` (-1 left) and goes over backward. */
 export function lying(body: Lies, dir: 1 | -1): Lying {
   // One who faces right is the same man in a mirror.
@@ -146,40 +199,14 @@ export function lying(body: Lies, dir: 1 | -1): Lying {
     sinks(shin, foot, -bent, 2.1 - bent);
   }
 
-  // What hangs loose goes down by its weight: of a few hundred ways to lie, the one that brings it lowest for the least turning.
   const chest = moves().chest;
   const loose = (js: readonly [Joint, ...Joint[]], ways: readonly (readonly number[])[]): void => {
-    const edge = js.map((j) => hull(heaps[JOINTS.indexOf(j)]!));
-    const many = edge.reduce((n, e) => n + e.length, 0);
-    if (many === 0) return;
-    const by = js.map((j) => joint(j));
-    let least = Infinity;
-    let took = ways[0]!;
-    for (const zs of ways) {
-      let m = chest;
-      let [sum, low, turned] = [0, 0, 0];
-      for (const [i, z] of zs.entries()) {
-        const [x, y] = by[i]!;
-        const [c, s] = [Math.cos(z), Math.sin(z)];
-        const [tx, ty] = put(m, [x - c * x + s * y, y - s * x - c * y]);
-        m = { c: m.c * c - m.s * s, s: m.s * c + m.c * s, x: tx, y: ty };
-        turned += z * z;
-        for (const q of edge[i]!) {
-          const up = m.s * q[0] + m.c * q[1] + m.y - floor;
-          sum += up;
-          if (up < low) low = up;
-        }
-      }
-      const cost = (sum / many + 8 * Math.max(0, -NEARER.limb * tall - low)) / tall + STIFF * turned;
-      if (cost < least) [least, took] = [cost, zs];
-    }
-    for (const [i, j] of js.entries()) turns[j] = { z: took[i]! };
+    const took = byWeight(chest, js.map(joint), js.map((j) => hull(heaps[JOINTS.indexOf(j)]!)), ways, floor, tall);
+    if (took !== null) for (const [i, j] of js.entries()) turns[j] = { z: took[i]! };
   };
-  const steps = (most: number, n: number): number[] => Array.from({ length: 2 * n + 1 }, (_, i) => ((i - n) / n) * most);
-  const reaches = steps(MOST.up, 7).flatMap((up) => steps(MOST.lo, 5).flatMap((lo) => steps(MOST.hand, 1).map((hand) => [up, lo, hand])));
   for (const s of ["A", "B"] as const) {
     loose([`coat${s}`], steps(MOST.coat, 5).map((z) => [z]));
-    loose([`up${s}`, `lo${s}`, `hand${s}`], reaches);
+    loose([`up${s}`, `lo${s}`, `hand${s}`], REACHES);
   }
 
   // His hips come to lie a little behind where he stood.

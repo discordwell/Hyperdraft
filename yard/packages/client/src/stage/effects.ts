@@ -335,19 +335,21 @@ export class FxLayer {
           break;
         }
         case "answer": {
-          // Short strokes off it, as off a door that is knocked on; from a hand, chips of it too.
+          // Short strokes off it, as off a door that is knocked on: from under his hand, or from where it lies.
           if (reduced) break;
+          const at = this.struck.get(f) ?? (f.hand ? sp.tip : null) ?? f.at;
+          this.struck.set(f, at);
           const u = Math.min(1, (t - f.t0) / (f.t1 - f.t0));
           const r0 = (16 + 30 * f.size * ease.out(u)) * k;
           const len = 20 * f.size * k * (1 - u);
           for (let i = 0; i < 7; i++) {
             const a = (i * Math.PI * 2) / 7 + f.size;
-            L.moveTo(f.at.x + Math.cos(a) * r0, f.at.y + Math.sin(a) * r0).lineTo(f.at.x + Math.cos(a) * (r0 + len), f.at.y + Math.sin(a) * (r0 + len));
+            L.moveTo(at.x + Math.cos(a) * r0, at.y + Math.sin(a) * r0).lineTo(at.x + Math.cos(a) * (r0 + len), at.y + Math.sin(a) * (r0 + len));
           }
           L.stroke({ color: INK, width: Math.max(5, 7 * k), cap: "round" });
           for (let i = 0; i < 7; i++) {
             const a = (i * Math.PI * 2) / 7 + f.size;
-            L.moveTo(f.at.x + Math.cos(a) * r0, f.at.y + Math.sin(a) * r0).lineTo(f.at.x + Math.cos(a) * (r0 + len), f.at.y + Math.sin(a) * (r0 + len));
+            L.moveTo(at.x + Math.cos(a) * r0, at.y + Math.sin(a) * r0).lineTo(at.x + Math.cos(a) * (r0 + len), at.y + Math.sin(a) * (r0 + len));
           }
           L.stroke({ color: PAPER, width: Math.max(2.5, 3.5 * k), cap: "round" });
           break;
