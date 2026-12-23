@@ -6,7 +6,7 @@ import { type Body, ENDS, type End, type Fight, type Shown, TOP, isThing } from 
 import { BACK, boardAt, standing } from "../fight/lid.tsx";
 import { BODY, CABIN, type Lay, type Pose, THICK, type Two, goesHome, movesOf, tilt, yOf } from "../fight/moves.ts";
 import { PRESS, falls, passes, when } from "../fight/times.ts";
-import { type Painted, painted, shapeOf } from "./art.tsx";
+import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
 import { INK } from "./skin.tsx";
 
 /** The classes of what moves by itself, while the board says it may (`on`). */
@@ -158,7 +158,8 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, glides }: P
     const p = moves.body(b, Math.max(shown.ms, when(ev).ms));
     const size = Math.min(66, 36 + n), sum = ev.t === "slide" && ev.each > 1 && n === ev.counts * ev.each;
     const says = root.querySelector<HTMLElement>(`[data-chip="${uid}"] > [data-tip-clear]`);
-    const foot = p.y - p.up - BODY - 26 + (says === null ? 4 : says.offsetTop + says.offsetHeight);
+    // As high as he is when it is over: whoever slid stands up again.
+    const foot = p.y - p.up - (figureOf(b.id, b.place >= 0 ? "sits" : "stands", "stands")?.h ?? BODY) - 6;
     const high = size + (sum ? 26 : 0);
     // What fell off him just before goes up, clear of this one.
     for (const older of air.querySelectorAll<HTMLElement>(`[data-fell="${uid}"]`)) older.style.marginTop = `${Number.parseFloat(older.style.marginTop || "0") - high - 8}px`;
