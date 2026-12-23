@@ -2,7 +2,7 @@
 // it. What is paid for is hers, and its craft goes (asked for so, 2026-12-23).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Can } from "../rules/observe.ts";
 import type { CardOffer } from "../rules/types.ts";
 import { painted } from "./art.ts";
@@ -15,10 +15,11 @@ import type { Written } from "./fit.ts";
 import { SLIM, letters } from "./fit.ts";
 import { reaching } from "./her-layer.tsx";
 import { Box, Figure } from "./marks.tsx";
+import { pace } from "./move/pace.ts";
 import type { Props } from "./parts.tsx";
 import { Choice, Go, Lines, Page, isPhone, overhead } from "./parts.tsx";
 import type { Will } from "./point.ts";
-import { Collars, Station } from "./station.tsx";
+import { sound } from "./sound/mouth.ts";
 import { PORT, WHY } from "./words.ts";
 
 /** What it costs, on the plate with the seller's name: the very containers it takes, which are the last in her racks. */
@@ -38,10 +39,17 @@ function Deed({ id, picture, figure, name, w, h, says, slim = false, children }:
   );
 }
 
+/** When the craft that was paid stops backing out of its port and goes (`hf-undocks` in dock-css.ts), in ms. */
+const goes = (): number => 520 * pace();
+
+/** Whose craft still lay at which dock when it was last on the page: whoever was paid while something else was asked is seen to go when the dock is back. */
+let seen: { readonly dock: string; readonly crafts: ReadonlySet<string> } = { dock: "", crafts: new Set() };
+
 /** A port and the craft in it. What was done here before the page came has left only the open port. */
-function Slip({ k, craft, slim, can, done, name, wants, price, lies, children, ...over }: { readonly k: string; readonly craft: Craft; readonly slim: boolean; readonly can: Can; /** What stands in the open port. */ readonly done: string; readonly name: string; readonly wants: string; readonly price: ReactNode; /** Where in the row: it goes out to its own side. */ readonly lies: number; readonly children: ReactNode } & Partial<Parameters<typeof Choice>[0]>) {
+function Slip({ k, lay, craft, slim, can, done, name, wants, price, lies, children, ...over }: { readonly k: string; /** Its craft was still here when the dock was last seen. */ readonly lay: boolean; readonly craft: Craft; readonly slim: boolean; readonly can: Can; /** What stands in the open port. */ readonly done: string; readonly name: string; readonly wants: string; readonly price: ReactNode; /** Where in the row: it goes out to its own side. */ readonly lies: number; readonly children: ReactNode } & Partial<Parameters<typeof Choice>[0]>) {
   const gone = !can.open && can.why === "done";
-  const [before] = useState(gone);
+  const [before] = useState(gone && !lay);
+  useEffect(() => { if (gone && !before) sound.undocks(goes()); }, [gone, before]);
   const why = can.open || can.why === null || gone ? null : can.why;
   return (
     <Choice {...over} k={k} className="hf-slip" control={k} can={can} quiet>
@@ -61,8 +69,10 @@ function Slip({ k, craft, slim, can, done, name, wants, price, lies, children, .
 export function PortPage(props: Props) {
   const { box, model, send } = props;
   const { obs } = model;
-  if (obs === null || !("at" in obs.page) || obs.page.at !== "port") return null;
-  const { page } = obs;
+  const page = obs !== null && "at" in obs.page && obs.page.at === "port" ? obs.page : null, dock = obs === null ? "" : `${obs.act}:${obs.chart.at}`;
+  const [had] = useState(() => (seen.dock === dock ? seen.crafts : new Set<string>()));
+  useEffect(() => { if (page !== null) seen = { dock, crafts: new Set([...page.deals.filter((d) => !d.done).map((d) => d.key), ...(page.home.why === "done" ? [] : ["home"])]) }; });
+  if (obs === null || page === null) return null;
   const { phone, gap, rest, w, h, head, bay, cardW, cardH } = slipsOf(box.size.w, box.size.h, isPhone(box));
   const stand = overhead(box, rest, true, (b, top, bottom) => reaching(b, top, bottom, 0.31));
   // On a phone there is no room for a long one: it is small then, and a tap shows the whole of it.
@@ -74,8 +84,6 @@ export function PortPage(props: Props) {
   const side = (i: number): number => { const row = Math.floor(i / 4), n = Math.min(4, all - row * 4); return (i % 4) - (n - 1) / 2; };
   return (
     <Page {...props} at="port" bare rest={rest} stand={stand} foot={<Go k="leave">{PORT.leave}</Go>}>
-      <Station box={box} stand={stand} deck={rest - (phone ? 6 : 22)} phone={phone} />
-      <Collars stand={stand} />
       <h1 className="hf-corner-head">{PORT.title}</h1>
       <div className="hf-port" style={{ "--slip-w": `${w}px`, "--slip-h": `${h}px`, "--head": `${head}px`, "--bay": `${bay}px`, columnGap: gap[0], rowGap: gap[1] } as CSSProperties}>
         {page.deals.map((d, i) => {
@@ -84,7 +92,7 @@ export function PortPage(props: Props) {
           const over = goods.kind === "part" ? { maybe: { is: "card" as const, card: goods.card }, will: obs.racks.free + d.price <= 0 ? paid : { ...paid, rack: "take" as const }, card: goods.card, send, peek: size(goods.card) === 0 }
             : goods.kind === "person" ? { maybe: { is: "person" as const, id: goods.id }, will: paid, ...(phone ? { who: goods.id } : {}) } : goods.kind === "blood" ? { will: { ...paid, blood: obs.blood + d.gets } } : { will: paid };
           return (
-            <Slip key={d.key} k={d.key} craft={craftFor(d.who, goods.kind)} slim={phone} can={d.done ? { open: false, why: "done" } : d} done={PORT.done} name={nameOf(d.who)} wants={PORT.wants(d.price, goods.kind)} price={price(d.price)} lies={side(i)} {...over}>
+            <Slip key={d.key} k={d.key} lay={had.has(d.key)} craft={craftFor(d.who, goods.kind)} slim={phone} can={d.done ? { open: false, why: "done" } : d} done={PORT.done} name={nameOf(d.who)} wants={PORT.wants(d.price, goods.kind)} price={price(d.price)} lies={side(i)} {...over}>
               {goods.kind === "part" ? (size(goods.card) === 0 ? <PartTile card={goods.card} w={cardH / 1.02} /> : <PartFits card={goods.card} w={cardW} h={cardH} size={size(goods.card)} />)
                 : goods.kind === "person" ? <Deed id={goods.id} name={nameOf(goods.id)} w={cardW} h={cardH} slim={phone} says={Object.values(linesOf(goods.id)).filter((x) => x !== null)} figure={<Figure id={goods.id} w={cardW * (phone ? SLIM.figure : 0.35)} h={cardH * 0.92} />}><Lines id={goods.id} /></Deed>
                 : goods.kind === "blood" ? <Deed id={d.key} name={PORT.blood(d.gets)} w={cardW} h={cardH} picture={painted("deed/blood")}>{d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n)}</Deed>
@@ -92,7 +100,7 @@ export function PortPage(props: Props) {
             </Slip>
           );
         })}
-        <Slip k="home" craft="needle" slim={phone} can={page.home} done={PORT.home.done} name={PORT.home.title} wants={PORT.home.wants(leaves)} price={price(leaves)} lies={side(all - 1)} {...(leaves > 0 ? { will: { containers: obs.containers - leaves } } : {})}>
+        <Slip k="home" lay={had.has("home")} craft="needle" slim={phone} can={page.home} done={PORT.home.done} name={PORT.home.title} wants={PORT.home.wants(leaves)} price={price(leaves)} lies={side(all - 1)} {...(leaves > 0 ? { will: { containers: obs.containers - leaves } } : {})}>
           <Deed id="home" name={PORT.home.name} w={cardW} h={cardH} picture={painted("deed/home")}>{PORT.home.line(page.home.next)}</Deed>
         </Slip>
       </div>
