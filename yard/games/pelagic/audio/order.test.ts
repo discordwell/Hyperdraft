@@ -106,7 +106,8 @@ describe("the order of what is heard", () => {
 });
 
 describe("a blow", () => {
-  const CONTACTS = [...BLOWS.filter((id) => !["hunt.winds", "hunt.comes", "strike.goes"].includes(id)), "hit.0", "hit.heavy", "stung", "works.snap", "works.slap", "works.hiss", "end.blow"] as const satisfies readonly PelagicSound[];
+  // What moves in the water under a blow has none of its own.
+  const CONTACTS = [...BLOWS.filter((id) => !["hunt.winds", "hunt.comes", "strike.goes", "blow.deep"].includes(id)), "hit.0", "hit.heavy", "stung", "works.snap", "works.slap", "works.hiss", "end.blow"] as const satisfies readonly PelagicSound[];
 
   // The shell starts a sound 25 ms after its cue at the latest, and the picture's contact is held for longer than that.
   test("begins with its contact", async () => {
