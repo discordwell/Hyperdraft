@@ -1,8 +1,8 @@
 // The rules on the shared table: core.mjs, ships.mjs and foes.mjs in the words of the door (README.md).
 import { DRILLED, FIGHTS, NOTES, WORDS } from './words.mjs'
 import { FIGHTS as ROADS, FIRST, HARD, LAST, TRADES } from './road.mjs'
-import { B, CARDS, FOES, ROWS, RULES, W, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, end, fid, fire, fullSide, grid, inWake, lay, lineOf, listen, marksOf, newFight, plain, pull, ring, shuffle, smallOf, wheel } from './core.mjs'
-import { besideFoe, fits, homes, mayOut, out, send, shipOf, shutBy, sid, stopper, target, ways } from './ships.mjs'
+import { B, CARDS, FOES, PARTS, ROWS, RULES, W, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, end, fid, fire, fullSide, grid, inWake, lay, lineOf, listen, marksOf, newFight, plain, pull, ring, shuffle, smallOf, wheel } from './core.mjs'
+import { besideFoe, fits, homes, hullOf, mayOut, out, send, shipOf, shutBy, sid, stopper, target, ways } from './ships.mjs'
 
 export const GRID = 'square'
 const n = (k, card) => Array(k).fill(card)
@@ -27,11 +27,12 @@ export const ROAD = {
   },
   drilled: DRILLED,
   ships: { tug: 'tug', fighters: 'fighters', third: 'bombers' },
-  parts: { bunkers: 'small', catapult: 'small', magazine: 'small', crew: 'small', deck2: 'great', ram: 'great' },
+  parts: { catapult: 'small', crew: 'small', bunkers: 'small', magazine: 'great', ram: 'great', deck2: 'great' },
   ways: ['bowTugs', 'telegraph'],
   lineups: ROADS.map(({ id, name, about }) => ({ id, name, about })),
   fights: { first: FIRST.map((id) => `road.${id}`), trades: TRADES.map((l) => l.map((id) => `road.${id}`)) },
-  hard: ['deck2', 'ram', 'magazine'].map((part, i) => ({ id: `road.${HARD[i]}`, part })),
+  from: Object.fromEntries([...Object.entries(CARDS), ...Object.entries(PARTS)].map(([id, K]) => [id, K.from ?? 1])), // the act a thing can first be met in
+  hard: ['ram', 'magazine', 'bunkers'].map((part, i) => ({ id: `road.${HARD[i]}`, part })),
   last: LAST.map((id) => `road.${id}`),
   next: ['tailed'],
 }
@@ -68,8 +69,8 @@ const full = (s, b) => { const c = s.bays[b]; return !c ? null : c.what === 'hom
 export function refuses(s, id) {
   const list = [], p = s.ships.find((q) => sid(q) === id), c = s.hand.find((q) => q.uid === id), no = (b, why, wide) => { if (why) for (const at of [...outer(s, b), ...(wide ? beside(s, b) : [])]) list.push({ to: { own: at }, why }) }
   if (p && p.bay === null) {
-    const to = ways(s, p), K = CARDS[p.card], home = homes(s, p, to); for (let b = 0; b < 6; b++) if (!home.includes(b)) no(b, p.sent ? 'Sent already this turn' : K.stays ? 'Drones never come back aboard' : full(s, b) ?? SHUT[shutBy(s, b)] ?? `Too far: goes ${K.go}`)
-    for (const f of s.foes) if (p.sent || !besideFoe(p, f, to)) for (const at of cellsOf(f)) list.push({ to: { cell: at }, why: p.sent ? 'Sent already this turn' : `Too far: goes ${K.go}` })
+    const to = ways(s, p), K = CARDS[p.card], home = homes(s, p, to); for (let b = 0; b < 6; b++) if (!home.includes(b)) no(b, p.sent ? 'Sent already this turn' : K.stays ? 'Drones never come back aboard' : full(s, b) ?? SHUT[shutBy(s, b)] ?? `Too far: goes ${p.go}`)
+    for (const f of s.foes) if (p.sent || !besideFoe(p, f, to)) for (const at of cellsOf(f)) list.push({ to: { cell: at }, why: p.sent ? 'Sent already this turn' : `Too far: goes ${p.go}` })
   } else if (c) {
     const K = CARDS[c.id], poor = s.orders < costs(s, c) ? (s.orders ? `Costs ${costs(s, c)}, and ${s.orders} is left` : 'No orders left') : null
     if (!K.order) for (let b = 0; b < 6; b++) no(b, poor ?? full(s, b) ?? SHUT[shutBy(s, b)] ?? (fits(s, c.id, b) ? null : K.ship ? `${out(s)} ships are out, ${mayOut(s)} may be` : 'No gun lies on the Catapult'), !K.gun)
@@ -141,7 +142,7 @@ function shipsOf(s, a, g) {
     const once = mine.reduce((l, e) => { const was = l.find((o) => o.how === e.how && o.to === e.to); if (!was) l.push({ ...e }); else was.n = e.how === 'hit' ? was.n + e.n : e.n; return l }, []) // told to work twice, it is said once
     const does = p.bay !== null ? 'Comes aboard' : once.length ? once.map((e) => DOES[e.how](e, e.to && nameOf(s, e.to), e.n >= (K.boards ?? 0))).join('. ') : K.loads && !p.load ? 'Empty: it loads aboard' : ''
     return {
-      ...shipOf(p), id, kind: p.kind, card: p.card, name: NAMES[p.card], cell: [p.x, p.y], of: K.hull, fuel: p.fuel, move: K.go, load: K.loads ? p.load : null, sent: !!p.sent, on: p.on === null ? null : `f${p.on}`, bay: p.bay,
+      ...shipOf(p), id, kind: p.kind, card: p.card, name: NAMES[p.card], cell: [p.x, p.y], of: p.of, fuel: p.fuel, move: p.go, load: K.loads ? p.load : null, sent: !!p.sent, on: p.on === null ? null : `f${p.on}`, bay: p.bay,
       next: q ? [q.x + a.dx, q.y + a.dy] : null, does, work: mine.map(({ to, n, how }) => ({ to, n, how })), hit: a.events.reduce((m, e) => m + (e.t === 'hit' && e.to === id ? e.dmg : 0), 0), ends: !end ? null : end.why === 'destroyed' ? 'lost' : end.why,
       cells, foes: p.sent || p.bay !== null ? [] : s.foes.filter((f) => besideFoe(p, f, to)).map(fid), bays: p.sent || p.bay !== null ? [] : homes(s, p, to),
     }
@@ -160,7 +161,7 @@ const noteOf = (s) => (s.leave ? NOTES[s.alone > RULES.alone ? (s.big > 1 ? 'lea
   : s.steam ? NOTES.steam : s.ships.some((p) => p.fuel === 1 && p.bay === null) ? NOTES.fuel : s.turn === 1 && loose(s) ? NOTES.ice : s.turn === (loose(s) ? 2 : 1) && s.ridge.length ? NOTES.ridge : undefined)
 const holds = (s, a, c, b) => {
   const at = c && a.events.find((e) => e.t === 'new' && e.bay === b)?.piece
-  return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? CARDS[c.card].hull ?? 1 : 0, shut: shutBy(s, b), ship: c?.ship ? `s${c.ship}` : null, ...(at && { next: at.at }), ...(at && c.what === 'torpedo' && { run: runOf(s, at.id).map((r) => ({ ...r })) }) }
+  return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(s, c.card) : 0, shut: shutBy(s, b), ship: c?.ship ? `s${c.ship}` : null, ...(at && { next: at.at }), ...(at && c.what === 'torpedo' && { run: runOf(s, at.id).map((r) => ({ ...r })) }) }
 }
 export function see(s) {
   const me = { shape: 'her', at: [s.x, s.y], face: s.face }, orders = [], g = grid(s), go = course(s), a = over(s) ? { after: s, events: [], dx: 0, dy: 0 } : ahead(s)
