@@ -1052,7 +1052,7 @@ export class Scene {
         return;
       case "wind": {
         // What it does first is told with it, and it draws back as that is done (beats.tsx `winds`).
-        const waits = this.calm ? 0 : secs * Math.max(0, 1 - windMs(n, this.blows.row === a.id ? 1 : 0) / Math.max(1, b.ms));
+        const waits = this.calm ? 0 : secs * Math.max(0, 1 - windMs(n, this.blows.row === a.id ? "next" : "first") / Math.max(1, b.ms));
         if (waits > 0.05) return this.after(waits, () => this.play({ ...b, ms: 0 }, secs - waits));
         // It goes home first if it has been away defending, draws back, then the blow runs down its lane.
         const uid = ofFoe(b.who)!;

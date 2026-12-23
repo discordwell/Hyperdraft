@@ -11,8 +11,10 @@ export const HEAVY = 7;
 /** How hard, 0 to 1: a nip of 1 is a sixth of it, 3 a third, 8 two thirds, 14 and more all of it. */
 export const force = (n: number): number => Math.min(1, Math.max(0, n) / 14) ** 0.7;
 
-/** What a strike of the hunt's takes to draw back and get there, in ms at Normal: `nth` of the same one's in a row, which follow close on one another. */
-export const windMs = (n: number, nth: number): number => (nth === 0 ? 440 : 290) + 110 * force(n);
+/** Whether a strike of the hunt's is the first of a turn, comes after another of them has struck, or is the next of the same one, which follow closest on one another. */
+export type Turn = "first" | "after" | "next";
+/** What it takes to draw back and get there, in ms at Normal. */
+export const windMs = (n: number, nth: Turn): number => ({ first: 440, after: 350, next: 290 })[nth] + 110 * force(n);
 /** The part of that in which it is on its way. */
 export const GOES = { first: 0.38, next: 0.46 } as const;
 /** What a blow of theirs holds where it lands, and is felt. */
@@ -57,7 +59,7 @@ export function heardLanding(ns: readonly number[]): readonly SoundAsk[] {
   });
 }
 /** What is heard of a strike of `n` of theirs that lands in `ms`: the harder, the louder, and over as it lands. */
-export function heardComing(n: number, nth: number, ms: number): SoundAsk {
-  const q = nth === 0 ? COMES.first : COMES.next;
+export function heardComing(n: number, nth: Turn, ms: number): SoundAsk {
+  const q = nth === "next" ? COMES.next : COMES.first;
   return { sound: q.sound, rate: Math.round((q.ms / ms) * 100) / 100, gain: Math.round((force(n) * 8 - 5) * 10) / 10 };
 }
