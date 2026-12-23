@@ -70,8 +70,8 @@ import { Peekable, inDrawer } from "./peek.tsx";
 import { EventPlace } from "./places.tsx";
 import { KingPage } from "./king-page.tsx";
 import { kingAsked, kingStartOf, leaveKing } from "./king.ts";
-import { Climbs, LitHouse, paintClimbAhead, useClimb, useLights } from "./climb.tsx";
-import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, paintDigAhead, useDigFrame } from "./lastdig.tsx";
+import { Climbs, LitHouse, isClimbWhole, useClimb, useEndingAhead, useLights } from "./climb.tsx";
+import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
 import { BOARD, BOARD_ROUND, stoneOn } from "./blocks.ts";
 import { ACTS } from "./skin/lastdig.ts";
@@ -1271,11 +1271,7 @@ function useLastDig(o: DelveObs | null, box: Props["box"]) {
 /** The last page's picture, painted under the last turn of the run's last fight. */
 const EndingAhead = memo(function EndingAhead(props: { readonly obs: DelveObs; readonly box: Props["box"] }) {
   const { dug, measure } = useLastDig(props.obs, props.box);
-  useEffect(() => {
-    if (dug === null || measure === null) return;
-    paintDigAhead(measure, dug);
-    paintClimbAhead(measure, dug, props.box.form ?? "desk");
-  });
+  useEndingAhead(measure, dug, props.box.form ?? "desk");
   return null;
 });
 function FightPage(props: Props) {
@@ -1306,7 +1302,8 @@ function Ending(props: Props) {
   const creditsTip = useTip({ title: "Credits", line: "Who made the game." });
   const { won, setOut, offer, fresh, laid, dug, room, measure } = useLastDig(o, props.box);
   const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone", bar = phone ? PHONE.bar : BAR;
-  const climb = useClimb(dug, measure, props.box, { w: size.w, h: size.h - bar, top: bar });
+  // Where the page's body stands: under the strip, or over the belt where her frame is asked for (frame/asked.ts).
+  const climb = useClimb(dug, measure, props.box, { w: size.w, h: size.h - (FRAMED ? BELT.desk : bar), top: FRAMED ? 0 : bar });
   const { lit, send } = useLights(props.send);
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
   // Closed rock under each of the quieter ways, so its words stand clear of the picture.
@@ -1869,8 +1866,8 @@ export const views: Views<Shape> = {
   route,
   over: () => null,
   whole: (m, box) => {
-    const rock = route(m).view === "run" ? rockOf(m, box) : null;
-    return rock === null || isRockWhole(rock, pixelsOf(box));
+    const { view } = route(m), rock = view === "run" ? rockOf(m, box) : null;
+    return view === "ending" ? isClimbWhole() : rock === null || isRockWhole(rock, pixelsOf(box));
   },
   stage: sceneOf,
   keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),

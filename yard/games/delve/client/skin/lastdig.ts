@@ -11,7 +11,7 @@ import { GROUND, INK as I, RUN } from "../skin.tsx";
 import { onGrid } from "./cast.ts";
 import type { Seat, Stop } from "./cut.ts";
 import { B, DEEP, PLACE, bedsOf, cellsOf, foes, furnish, grid, hollowed, mid, seat, stamp, thinRock, within } from "./cut.ts";
-import { implement } from "./equipment.ts";
+import { fallenLamp } from "./equipment.ts";
 import { keepsake } from "./keepsakes.ts";
 import { fir, house, lampPost } from "./land.ts";
 import { Raster, noise } from "./voxels.ts";
@@ -197,11 +197,11 @@ export function* lastDig(f: Frame, dug: Dug): Generator<void, Raster> {
     if (i % 3 === 2) yield;
   }
   yield;
-  // The last hollow of a lost run is the brightest.
-  seats.forEach((s, i) => r.lamp(mid(s), s.y + s.h * 0.6, DEEP - 3, Math.max(s.w, s.h) * (!dug.won && i === final ? 0.95 : s.w > s.h * 2 ? 0.62 : 0.72)));
+  // No lamp hangs in the last hollow of a lost run: what light there is comes from the way in.
+  seats.forEach((s, i) => r.lamp(mid(s), s.y + s.h * 0.6, DEEP - 3, Math.max(s.w, s.h) * (!dug.won && i === final ? 0.5 : s.w > s.h * 2 ? 0.62 : 0.72)));
   for (let j = 0; j < rows; j++) {
     const y = j * B, back = GROUND[bedAt(f, y).place].course;
-    for (let x = 0; x < w; x += B) if (isOpen(x, y)) r.box(x, y, DEEP, B, B, 2, back, "rock", !dug.won && within(seats[final]!, x, y) ? -5 : -8, noise(x, y, 7));
+    for (let x = 0; x < w; x += B) if (isOpen(x, y)) r.box(x, y, DEEP, B, B, 2, back, "rock", -8, noise(x, y, 7));
     if (j % 4 === 3) yield;
   }
   const mouth = shafts[0]?.way;
@@ -235,8 +235,8 @@ export function* lastDig(f: Frame, dug: Dug): Generator<void, Raster> {
   for (const [i, s] of seats.entries()) {
     const o = dug.hollows[i]!;
     foes(r, s, o, kings(o));
-    // Her lamp lies where she fell.
-    if (!dug.won && i === final) stamp(r, implement("lamp"), s.x + 3, s.y + 1);
+    // Her lamp lies where she fell, and has gone out (climb.ts has it lit till the page has left it).
+    if (!dug.won && i === final) stamp(r, fallenLamp(false), s.x + 3, s.y + 1);
     // What she took from it hangs at its top corner.
     let hung = s.x + s.w - B;
     for (const id of o.got.slice(0, 2)) {

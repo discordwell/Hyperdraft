@@ -2,47 +2,68 @@
 // this run, to her house with dark windows, DEFEND THE HOUSE AGAIN lights them"). The fight she fell in draws back until
 // it is the lowest room of her shaft (skin/climb.ts), the page goes up past every room of the run, and comes to rest as the
 // last page: its sky with the words, her house in the dark, and under the grass the run's dig, which opens from the top
-// down as the shaft goes. The page is whole from the first frame, over the way there: a press anywhere ends the climb and
-// does what it does, the buttons stand at the foot meanwhile, and a page that comes from anywhere but the fight is at rest.
+// down as the shaft goes. The page is whole from the first frame, over the way there, and a page that comes from anywhere but
+// the fight is at rest.
+//
+// 2026-12-23, as asked: "A press on one of the three buttons during the climb does what the button says, at once; a press
+// anywhere else ends the climb at the top. No second press for anybody." The buttons stand still at the foot (views.tsx
+// `Ending`), outside what climbs, and the press that ends it goes on to what it was made on. "The climb is heard: her steps
+// on the ladders in the time of the page, softer than a blow, with the wind of the meadow coming as the grass comes. Nothing
+// sad on top": the run's own knell is not heard over it, and the page's music waits until she is up (skin/quiet.ts).
 
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox, Send, Speed } from "../../../packages/shell/src/game.ts";
 import type { Size } from "../../../packages/shell/src/layout/screens.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import type { DigMeasure } from "./lastdig.tsx";
+import { pictured } from "./lastdig.tsx";
 import { useLively } from "./lively.ts";
 import type { Picture } from "./painted.tsx";
-import { Cells, Painted, isPainted, paintAhead } from "./painted.tsx";
+import { Cells, Painted, isPainted, isWhole, paintAhead } from "./painted.tsx";
 import type { Shape } from "./shape.tsx";
 import type { Shaft } from "./skin/climb.ts";
 import { climbUp, shaftOf } from "./skin/climb.ts";
 import { B } from "./skin/cut.ts";
 import type { Dug, Frame } from "./skin/lastdig.ts";
 import { grassAt, litHouse } from "./skin/lastdig.ts";
+import { climbs, stirs } from "./skin/quiet.ts";
 
-/** How long the climb takes at Normal, in ms: what every one does, so much more for each room, and the most (2026-12-23, as asked: "Three seconds at the most at Normal for a whole run, shorter for a short one"). In it the fight draws back, and at its end the dig opens. */
-export const CLIMB = { least: 1100, room: 110, most: 3000, back: 520, opens: 380 } as const;
-/** As asked: "a third of that at Fast, at Instant only the last picture". */
+/**
+ * How long the climb takes at Normal, in ms: what every one does, so much more for each room, and the most (2026-12-23, as
+ * asked: "A run of one place: the climb is short, 0.6 s at least. A run of thirty: never over 3 s at Normal, a third of it at
+ * Fast, none at Instant and under reduced motion"). In it the fight draws back, and at its end the dig opens.
+ */
+export const CLIMB = { least: 620, room: 130, most: 3000, back: 520, opens: 380 } as const;
 const PACE: { readonly [S in Speed]: number } = { normal: 1, fast: 1 / 3, instant: 0 };
+/** How long a run's climb takes, in ms; 0 where the page is at the top at once. */
+export const climbMs = (rooms: number, speed: Speed): number => Math.round(Math.min(CLIMB.most, CLIMB.least + CLIMB.room * rooms) * PACE[speed]);
+/** From one of her steps to the next, in ms, at any speed: over a longer way, or a slower page, she takes more of them. And how long before the grass is there its wind comes. */
+const STEP = 190, WIND = 220;
 
 /** How high a room of the shaft is, of the page. */
 const HIGH = { desk: 0.19, phone: 0.27 } as const;
 const highOf = (f: Frame, form: "desk" | "phone"): number => Math.round((f.h * HIGH[form]) / B) * B;
 
 const shaftPicture = (f: Frame, dug: Dug, high: number): Picture => ({ region: "climb", of: JSON.stringify([f, dug, high]), parts: () => climbUp(f, dug, high) });
-/** Paints the shaft while the last turn is still played, after the page it leads to. */
-export function paintClimbAhead({ frame }: DigMeasure, dug: Dug, form: "desk" | "phone"): void {
-  if (dug.won || dug.hollows.length === 0) return;
-  const picture = shaftPicture(frame, dug, highOf(frame, form));
-  fresh.add(picture.of);
-  paintAhead(picture);
+/** The pictures a climb goes by, asked for under the fight it begins in; none where the page will be at the top at once. */
+let ahead: readonly Picture[] = [];
+/** Paints the run's last page while the last turn of its last fight is still played: its dig, and the shaft a lost run's page climbs. */
+export function useEndingAhead(measure: DigMeasure | null, dug: Dug | null, form: "desk" | "phone"): void {
+  const lively = useLively(), { speed } = useSnap().shell.settings;
+  useEffect(() => {
+    if (measure === null || dug === null) return;
+    const dig = pictured(measure.frame, dug);
+    ahead = lively && PACE[speed] > 0 && !dug.won && dug.hollows.length > 0 ? [dig, shaftPicture(measure.frame, dug, highOf(measure.frame, form))] : [];
+    for (const p of [dig, ...ahead.slice(1)]) paintAhead(p);
+  });
 }
-/** The shafts painted under a fight whose page has not come yet. */
-const fresh = new Set<string>();
+/** Whether the page has all it climbs by, to begin in the fight's last picture and not in bare ground (views.tsx `whole`); each is drawn from the first ask on. */
+export const isClimbWhole = (): boolean => ahead.map(isWhole).every(Boolean);
 
-type Way = { readonly ms: number; readonly css: string; readonly shaft: Shaft; readonly picture: Picture; readonly grass: number };
+/** `heard`: her steps and the wind, each `at` so many ms of the climb. */
+type Way = { readonly ms: number; readonly css: string; readonly shaft: Shaft; readonly picture: Picture; readonly grass: number; readonly heard: readonly { readonly at: number; readonly ask: Parameters<typeof stirs>[0] }[] };
 
 const smooth = (u: number) => u * u * (3 - 2 * u);
 /** How far a thing is that sets out at rest, goes on at one pace and comes to rest: `on` and `off`, the shares of its time it takes to get there. */
@@ -51,40 +72,50 @@ function glide(u: number, on: number, off: number): number {
   return u <= 0 ? 0 : u >= 1 ? 1 : u < on ? (v * u * u) / (2 * on) : u > 1 - off ? 1 - (v * (1 - u) ** 2) / (2 * off) : v * (u - on / 2);
 }
 
-/** The page's way from her last room up to the grass: how it lies at each moment, and the fight's picture as it draws back into the room, written out for the page's sheet. */
-function wayUp(f: Frame, cell: number, dug: Dug, form: "desk" | "phone", box: DesignBox, body: Size & { readonly top: number }, pace: number): Way {
+/**
+ * The page's way from her last room up to the grass: how it lies at each moment, the fight's picture as it draws back into
+ * the room, written out for the page's sheet, and what is heard on it.
+ */
+export function wayUp(f: Frame, cell: number, dug: Dug, form: "desk" | "phone", box: DesignBox, body: Size & { readonly top: number }, speed: Speed): Way {
   const high = highOf(f, form), shaft = shaftOf(f, dug, high), low = shaft.rooms.at(-1)!, grass = grassAt(f, 0), { w, h } = body;
-  const ms = Math.min(CLIMB.most, CLIMB.least + CLIMB.room * dug.hollows.length), back = Math.min(CLIMB.back, ms * 0.4);
+  const ms = climbMs(dug.hollows.length, speed), back = Math.min(CLIMB.back * PACE[speed], ms * 0.4), opens = Math.round(Math.min(CLIMB.opens * PACE[speed], ms * 0.35));
   // The middle of her last room on the page at rest, from its left and top.
   const x = (low.x + low.w / 2) * cell, y = h - (grass - shaft.h + low.y + low.h / 2) * cell, near = Math.max(w / (low.w * cell), h / (low.h * cell));
-  const STEPS = 40, page: string[] = [], fight: string[] = [];
-  for (let i = 0; i <= STEPS; i++) {
-    const t = (ms * i) / STEPS, s = near ** (1 - smooth(Math.min(1, t / back)));
-    const cx = w / 2 + (x - w / 2) * (near === 1 ? 0 : (1 - 1 / s) / (1 - 1 / near)), cy = y + (h / 2 - y) * glide((t - back * 0.5) / (ms - back * 0.5), 0.16, 0.3);
-    const [left, top] = [w / 2 - s * cx, h / 2 - s * cy], at = ((100 * i) / STEPS).toFixed(1);
+  const climbed = (t: number) => glide((t - back * 0.5) / (ms - back * 0.5), 0.16, 0.3);
+  const PARTS = 40, page: string[] = [], fight: string[] = [];
+  for (let i = 0; i <= PARTS; i++) {
+    const t = (ms * i) / PARTS, s = near ** (1 - smooth(Math.min(1, t / back)));
+    const cx = w / 2 + (x - w / 2) * (near === 1 ? 0 : (1 - 1 / s) / (1 - 1 / near)), cy = y + (h / 2 - y) * climbed(t);
+    const [left, top] = [w / 2 - s * cx, h / 2 - s * cy], at = ((100 * i) / PARTS).toFixed(1);
     page.push(`${at}% { transform: translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) scale(${s.toFixed(4)}); }`);
     // Where the room is in the window, and the fight's page about it, as large against the window as the room is against the page.
-    const k = s / near, X = (box.offset.x ?? 0) + (left + s * x - (k * w) / 2) * box.scale, Y = (box.offset.y ?? 0) + (body.top + top + s * y - k * (h / 2 + body.top)) * box.scale;
+    const k = s / near, X = (1 - k) * box.offset.x + (left + s * x - (k * w) / 2) * box.scale, Y = (1 - k) * box.offset.y + (body.top + top + s * y - k * (h / 2 + body.top)) * box.scale;
     fight.push(`${at}% { transform: translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px) scale(${k.toFixed(4)}); opacity: ${Math.max(0, Math.min(1, (0.85 - t / back) / 0.4)).toFixed(2)}; }`);
   }
-  const long = Math.round(ms * pace), opens = Math.round(CLIMB.opens * pace);
+  // A step each time she has climbed as far again; and the grass is there once its edge has come down to the window's top.
+  const steps = Math.max(2, Math.round((ms - back * 0.5) / STEP)), far = y - h / 2, there = far <= 0 ? 0 : (far - (h - grass * cell)) / far;
+  const when = (part: number) => { let t = 0; while (t < ms && climbed(t) < part) t += 4; return Math.round(t); };
+  const heard: Way["heard"][number][] = Array.from({ length: steps }, (_, i) => ({ at: when((i + 0.6) / steps), ask: { sound: "walk.step", gain: i % 2 ? -6.5 : -5, ...(i % 2 ? { rate: 0.92 } : {}) } }));
+  heard.push({ at: Math.max(0, when(there) - WIND), ask: { sound: "climb.wind" } });
   const css = `@keyframes delve-climb { ${page.join(" ")} }
 @keyframes delve-climb-back { ${fight.join(" ")} }
 @keyframes delve-climb-opens { to { clip-path: inset(${(grass * cell).toFixed(1)}px 0 0 0); } }
-[data-climbs] { transform-origin: 0 0; animation: delve-climb ${long}ms linear both; will-change: transform; }
-[data-climbs] [data-shaft] { animation: delve-climb-opens ${opens}ms steps(${Math.ceil(grass / B)}) ${long - opens}ms both; }
-html[data-turn-from="fight"][data-turn-to="ending"]::view-transition-old(root) { transform-origin: 0 0; animation: delve-climb-back ${long}ms linear both; mix-blend-mode: normal; }`;
-  return { ms: long, css, shaft, picture: shaftPicture(f, dug, high), grass };
+[data-climbs] { transform-origin: 0 0; animation: delve-climb ${ms}ms linear both; will-change: transform; }
+[data-climbs] [data-shaft] { animation: delve-climb-opens ${opens}ms steps(${Math.ceil(grass / B)}) ${ms - opens}ms both; }
+html[data-turn-from="fight"][data-turn-to="ending"]::view-transition-old(root) { transform-origin: 0 0; animation: delve-climb-back ${ms}ms linear both; mix-blend-mode: normal; }`;
+  return { ms, css, shaft, picture: shaftPicture(f, dug, high), grass, heard: heard.sort((a, b) => a.at - b.at) };
 }
 
 /** The climb of the page now drawn, or null where it is at rest: a won run's, one with motion off or at Instant, one that comes from anywhere but its fight, and once it has got there or a press has ended it. */
 export function useClimb(dug: Dug | null, measure: DigMeasure | null, box: DesignBox, body: Size & { readonly top: number }): { readonly way: Way; readonly over: boolean } | null {
-  const lively = useLively(), pace = PACE[useSnap().shell.settings.speed], form = box.form ?? "desk";
+  const { speed } = useSnap().shell.settings, form = box.form ?? "desk";
   const [way] = useState(() => {
-    if (dug === null || measure === null || dug.won || dug.hollows.length === 0 || !lively || pace === 0) return null;
-    // Painted under its fight's last turn: a page come back to finds it gone.
+    // Asked for under its fight's last turn: a page come back to finds it gone.
+    const asked = ahead.at(-1);
+    ahead = [];
+    if (asked === undefined || dug === null || measure === null) return null;
     const { of } = shaftPicture(measure.frame, dug, highOf(measure.frame, form));
-    return isPainted({ region: "climb", of }) && fresh.delete(of) ? wayUp(measure.frame, measure.cell, dug, form, box, body, pace) : null;
+    return asked.of === of && isPainted(asked) ? wayUp(measure.frame, measure.cell, dug, form, box, body, speed) : null;
   });
   const [over, ends] = useState(false);
   useEffect(() => {
@@ -100,16 +131,33 @@ export function useClimb(dug: Dug | null, measure: DigMeasure | null, box: Desig
       window.removeEventListener("animationend", arrived);
     };
   }, [way, over]);
+  useLayoutEffect(() => {
+    if (way !== null) climbs(over ? "up" : "under");
+  }, [way, over]);
+  useLayoutEffect(() => () => climbs(null), []);
   return way === null ? null : { way, over };
 }
 
 /** What moves as the page climbs: the last page's picture with its words, `children`, and under its grass the shaft. */
 export function Climbs(props: { readonly climb: ReturnType<typeof useClimb>; readonly measure: DigMeasure; readonly children: ReactNode }) {
-  const { climb, measure: { frame, cell } } = props;
+  const { climb, measure: { cell } } = props, page = useRef<HTMLDivElement>(null);
+  // Her steps by the picture's own time, so that they are where it is; the first press that ends it ends them.
+  const heard = climb === null || climb.over ? null : climb.way.heard;
+  useEffect(() => {
+    if (heard === null) return;
+    let next = 0, frame = 0;
+    const on = () => {
+      const at = Number(page.current?.getAnimations?.()[0]?.currentTime ?? 0);
+      for (; next < heard.length && heard[next]!.at <= at; next++) stirs(heard[next]!.ask);
+      frame = requestAnimationFrame(on);
+    };
+    on();
+    return () => cancelAnimationFrame(frame);
+  }, [heard]);
   if (climb === null) return props.children;
   const { way, over } = climb, { shaft, picture } = way;
   return (
-    <div {...(over ? {} : { "data-climbs": "" })} style={{ position: "absolute", inset: 0 }}>
+    <div ref={page} {...(over ? {} : { "data-climbs": "" })} style={{ position: "absolute", inset: 0 }}>
       <style>{over ? `html[data-turn-from="fight"][data-turn-to="ending"]::view-transition-old(root) { animation: none; opacity: 0; }` : way.css}</style>
       {props.children}
       {!over && (

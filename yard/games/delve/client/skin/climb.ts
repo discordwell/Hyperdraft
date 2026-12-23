@@ -8,7 +8,7 @@
 import { GROUND, INK as I } from "../skin.tsx";
 import type { Seat } from "./cut.ts";
 import { B, DEEP, PLACE, bedsOf, foes, furnish, grid, hollowed, mid, stamp, within } from "./cut.ts";
-import { implement } from "./equipment.ts";
+import { fallenLamp } from "./equipment.ts";
 import type { Dug, Frame } from "./lastdig.ts";
 import { grassAt, mouthOf } from "./lastdig.ts";
 import { Raster, noise } from "./voxels.ts";
@@ -83,7 +83,7 @@ export function* climbUp(f: Frame, dug: Dug, high: number): Generator<void, Rast
     r.box(o.x, o.y - 2, -1, o.w, 3, DEEP + 1, GROUND[PLACE[stop.act]!].course, "rock", 0, i);
     if (stop.felled.length + stop.stood.length === 0) furnish(r, o, stop.stop, stop.event);
     foes(r, o, stop, false);
-    if (i === last) stamp(r, implement("lamp"), o.x + 3, o.y + 1);
+    if (i === last) stamp(r, fallenLamp(true), o.x + 3, o.y + 1);
     yield;
   }
   // Over the grass there is the last page's own picture.

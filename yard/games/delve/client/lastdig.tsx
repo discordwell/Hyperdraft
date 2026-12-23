@@ -14,7 +14,7 @@ import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { EVENT_BY_ID } from "../content/events.ts";
 import type { DugStop } from "../mechanics/types.ts";
 import { usePixels } from "./card.tsx";
-import { Painted, cellOf, paintAhead } from "./painted.tsx";
+import { Painted, cellOf } from "./painted.tsx";
 import type { DelveObs } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { GROUND, RUN } from "./skin.tsx";
@@ -123,9 +123,8 @@ export const oneLine = (words: string, room: number): number => Math.floor(room 
 // ---- the picture -----------------------------------------------------------------------------------------------------
 
 export type DigMeasure = { readonly frame: Frame; readonly cell: number };
-const pictured = (frame: Frame, dug: Dug) => ({ region: "last-dig", of: JSON.stringify([frame, dug]), parts: () => lastDig(frame, dug) }) as const;
-/** Paints the run's dig while the last turn is still played on the stage, so that the page turns to it whole. */
-export const paintDigAhead = ({ frame }: DigMeasure, dug: Dug): void => paintAhead(pictured(frame, dug));
+/** The run's dig as a picture to be painted before its page (climb.tsx). */
+export const pictured = (frame: Frame, dug: Dug) => ({ region: "last-dig", of: JSON.stringify([frame, dug]), parts: () => lastDig(frame, dug) }) as const;
 
 /** The run's dig over the whole page. */
 export function DigPicture(props: DigMeasure & { readonly dug: Dug }) {
