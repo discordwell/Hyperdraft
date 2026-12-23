@@ -8,7 +8,9 @@ import type { Model, Shape } from "./engine.tsx";
 import { Event, eventOf } from "./event.tsx";
 import { Fight, endTurnKey } from "./fight.tsx";
 import { layerOf, stopsOpen } from "./grid.tsx";
+import { After, cameOf } from "./pages/after.tsx";
 import { Cards, Deck } from "./pages/deck.tsx";
+import { Keeps } from "./pages/kept.tsx";
 import { Ending, panelsOf } from "./pages/ending.tsx";
 import { MapSheet, RunMapPage } from "./pages/map.tsx";
 import { Reward } from "./pages/offers.tsx";
@@ -87,9 +89,10 @@ export const views: Views<Shape> = {
   rest: Rest,
   services: { fence: Shop, study: Study, event: Event },
   ending: Ending,
-  drawers: { deck: Deck, map: MapSheet, draw: (p) => <Pile {...p} of="draw" />, discard: (p) => <Pile {...p} of="discard" /> },
+  drawers: { deck: Deck, map: MapSheet, relics: Keeps, draw: (p) => <Pile {...p} of="draw" />, discard: (p) => <Pile {...p} of="discard" /> },
   route,
-  over: (m) => (m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: SceneOver } : null),
+  // What a choice at an event did is seen before anything the road comes to next.
+  over: (m) => (cameOf(m) !== null ? { name: "came", view: After } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: SceneOver } : null),
   stage: (m, box) => (pageObs(m) === null ? null : sceneOf(m, box, null)),
   // E ends the turn with nothing spent.
   keys: (e, m, send) => {

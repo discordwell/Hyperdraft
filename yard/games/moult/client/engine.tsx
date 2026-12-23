@@ -42,8 +42,9 @@ export type Dug = { readonly col: number; readonly what: CellKind };
  * run plays now the player has gone on from (views.tsx `sceneOver`), none again after each step; and the card in play
  * that did something last in the step replayed, for its plaque to light.
  */
-export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly fired: Fired | null };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" };
+export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly fired: Fired | null; /** What a choice at an event just did to her numbers, until its page is closed (pages/after.tsx). */ readonly came: { readonly was: Purse; readonly is: Purse } | null };
+export type Purse = Pick<Observation["run"], "hp" | "maxHp" | "gold">;
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" } | { readonly t: "walkedOn" };
 
 /** What the views draw from (Slice.model). */
 export type Model = {
@@ -60,6 +61,7 @@ export type Model = {
   readonly scene: number;
   /** The card in play that did something last in the step replayed. */
   readonly fired: Fired | null;
+  readonly came: Local["came"];
   readonly shell: ShellState;
 };
 

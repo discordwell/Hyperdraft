@@ -50,7 +50,7 @@ const client: GameClient<Shape> = {
     intro: INTRO,
     title: env["VITE_YARD_TITLE"] ?? "Scaffold",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    drawers: { deck: "Deck", map: "Map", draw: "Draw pile", discard: "Discard pile" },
+    drawers: { deck: "Deck", map: "Map", relics: "Relics", draw: "Draw pile", discard: "Discard pile" },
     keywords: {},
     block: { word: "Shell", line: "Stops damage. What is left stays on from turn to turn." },
     terms,

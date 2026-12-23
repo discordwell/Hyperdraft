@@ -12,8 +12,11 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Shape, Tried } from "../engine.tsx";
 import { BAR_H, HERO } from "../table.tsx";
+import { grownOf } from "./kept.tsx";
 import { useTipOn } from "./meaning.tsx";
-import { Waiting } from "./waiting.tsx";
+import { moreOf } from "./more.ts";
+import { onPhone } from "./page.tsx";
+import { Waiting, marksOf } from "./waiting.tsx";
 
 /** How many jars she has places for. */
 const PLACES = 3;
@@ -24,6 +27,8 @@ export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { 
   if (o === null) return null;
   const hp = props.model.view?.hp ?? o.run.hp;
   const { run } = o;
+  // A phone's bar has room for some seven pictures a finger can tell apart: with more, one press opens them all.
+  const gathers = onPhone(props.box) && run.relics.length + 2 * marksOf(moreOf(o).owed).length > 7;
   return (
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H }}
@@ -32,7 +37,7 @@ export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { 
           <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over. It does not come back between fights." }} />
           <BarItem glyph="gold" n={run.gold} valueOf="gold" label={`Gold ${run.gold}`} tip={{ title: `${run.gold} gold`, line: "Spent at a shop." }} />
           <Strip>
-            <Kept run={run} />
+            {gathers ? <Opens glyph="relic" word="Relics" n={run.relics.length} control="relics" onClick={() => props.send({ kind: "drawer", open: "relics" })} tip={{ title: `Your relics, ${run.relics.length}`, line: "What each of them does." }} /> : <Kept run={run} />}
             <Waiting of={o} />
           </Strip>
         </>
@@ -41,7 +46,7 @@ export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { 
         <>
           {props.jars !== false && <Jars jars={run.favors ?? []} />}
           <Opens glyph="deck" word="Deck" n={run.deck.length} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "Every card you own." }} />
-          {run.map !== undefined && <Opens glyph="map" word="Map" control="map" here={o.screen.view === "board" && ((o as Tried).event ?? null) === null} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the ways between them." }} />}
+          {run.map !== undefined && <Opens glyph="map" word="Map" control="map" here={o.screen.view === "board" && ((o as Tried).event ?? null) === null && props.model.came === null} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the ways between them." }} />}
         </>
       }
       variant={run.tuning?.name ?? null}
@@ -61,20 +66,17 @@ export function Opens(props: { readonly glyph: string; readonly word: string; re
   );
 }
 
-/** What she keeps and what waits for her: as long as it likes, turned with the wheel or a finger once the bar is full. */
+/** What she keeps and what waits for her. The relics draw together, one over the edge of the next, until all are in sight; past that it turns with the wheel or a finger. */
 function Strip(props: { readonly children: ReactNode }) {
   return <span className="m-strip" onWheel={(e) => { e.currentTarget.scrollLeft += e.deltaY; }}>{props.children}</span>;
 }
-
-/** What a relic has grown to from fight to fight, by its id, as the engine tells it in a line of its own. */
-const GROWN: Readonly<Record<string, RegExp>> = { cord: /(\d+) more Might/, cover: /walks in wearing (\d+)(?=;|$)/ };
 
 function Kept(props: { readonly run: Observation["run"] }) {
   if (props.run.relics.length === 0) return null;
   return (
     <span data-region="relics" className="m-kept">
       {props.run.relics.map((r) => (
-        <Thing key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} page={`r:${r.relic}`} n={GROWN[r.relic]?.exec((props.run.carried ?? []).join("; "))?.[1]} />
+        <Thing key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} page={`r:${r.relic}`} n={grownOf(props.run, r.relic)} />
       ))}
     </span>
   );

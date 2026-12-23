@@ -8,6 +8,13 @@ const P = '[data-form="phone"]';
 export const PHONE_CSS = `
 ${P} .m-ground[data-of="page/rest-1"] { object-position: 50% 31%; }
 ${P} .m-head h1 { font-size: 24px; }
+${P} .m-strip { gap: 8px; }
+${P} .m-waits { gap: 4px; }
+${P} .m-owed { gap: 3px; padding: 0 5px 5px; }
+${P} .m-owed svg { width: 16px; height: 16px; }
+${P} .m-owed b { font-size: 16px; }
+${P} .m-owed i { left: 5px; right: 5px; gap: 2px; }
+${P} .m-owed s { width: 5px; }
 
 ${P} .m-shop { display: flex; flex-direction: column; }
 ${P} .m-shop > .m-head { display: none; }
@@ -50,8 +57,8 @@ ${P} [data-as="rows"] .m-tile [data-words] { font-size: 16px; }
 ${P} .m-event { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; justify-items: start; align-content: start; padding: 10px 16px 12px; gap: 10px 14px; }
 ${P} .m-event .m-head { grid-column: 1 / 3; width: 560px; padding: 8px 16px 11px; gap: 3px; }
 ${P} .m-event .m-head h1 { font-size: 22px; }
-${P} .m-event [data-region="choices"] { gap: 10px; }
-${P} .m-choice, ${P} .m-choice:hover { width: 178px; min-height: 0; padding: 9px 12px 11px; gap: 8px; }
+${P} .m-event [data-region="choices"] { gap: 10px; width: 560px; }
+${P} .m-choice, ${P} .m-choice:hover { max-width: 275px; min-height: 0; padding: 9px 12px 11px; gap: 8px; }
 ${P} .m-terms { gap: 6px; padding-top: 7px; }
 ${P} .m-term { grid-template-columns: 22px 1fr; gap: 7px; }
 ${P} .m-term > svg { width: 20px; height: 20px; }
@@ -60,6 +67,18 @@ ${P} .m-term[data-of="thing"] > :first-child { width: 34px !important; height: 3
 ${P} .m-event > .m-foot { align-self: end; }
 ${P} .m-event .m-foot .m-way { min-height: 44px; }
 ${P} .m-event .m-standing { right: 0; bottom: 4px; }
+${P} .m-done { grid-column: 1 / 3; width: 560px; padding: 8px 16px 12px; gap: 9px 14px; }
+${P} .m-done > b { font-size: 18px; padding-bottom: 6px; }
+${P} .m-did { gap: 4px; font-size: 15px; }
+${P} .m-did > b { font-size: 34px; gap: 8px; }
+${P} .m-did[data-of="waits"] { max-width: 160px; gap: 8px; }
+${P} .m-did:is([data-of="cards"], [data-of="card"]) { flex-direction: row; align-items: center; gap: 14px; }
+${P} .m-did:is([data-of="cards"], [data-of="card"]) .m-did-says { max-width: 96px; }
+${P} .m-came > .m-foot { position: fixed; right: 14px; bottom: 12px; z-index: 3; }
+${P} .m-did[data-of="waits"] svg { width: 26px; height: 26px; }
+${P} .m-did[data-of="thing"] { max-width: 300px; }
+${P} .m-did-faces { gap: 8px 16px; }
+${P} .m-did-better { gap: 7px; }
 
 ${P} .m-end-how { left: 14px; top: 10px; max-width: 400px; padding: 6px 14px 9px; }
 ${P} .m-end-how h1 { font-size: 30px; }

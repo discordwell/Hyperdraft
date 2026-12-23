@@ -21,7 +21,7 @@ function markOf(what: Owed["what"], n: number, lasts: Lasts): Omit<Mark, "key" |
     case "limb": return { glyph: "limb", foes: false, n: signed(-n), title: n === 1 ? "A limb short" : `${n} limbs short`, line: `You walk into ${at} ${n === 1 ? "a limb" : `${n} limbs`} short. A moult grows ${n === 1 ? "it" : "them"} back for that fight.` };
     case "holds": return { glyph: "holds", foes: false, n: signed(n), title: `Your shell holds ${more(n)}`, line: `In ${at} your shell holds ${more(n)}.` };
     case "might": return { glyph: "grit", foes: false, n: signed(n), title: `${n} Might`, line: `You walk into ${at} with ${n} Might.` };
-    case "cast": return { glyph: "cast", foes: false, n: String(n), title: `A cast with ${n} Shell in it`, line: `It lies there as ${at} ${typeof lasts === "number" && lasts > 1 ? "begin" : "begins"}.` };
+    case "stands": return { glyph: "cast", foes: false, n: String(n), title: `A cast with ${n} Shell in it`, line: `It stands in front of you as ${at} ${typeof lasts === "number" && lasts > 1 ? "begin" : "begins"}.` };
     case "foesWear": return { glyph: "guard", foes: true, n: signed(n), title: `Foes wear ${n} Shell`, line: `Every foe wears ${n} Shell at the start of ${at}.` };
     case "foesMight": return { glyph: "grit", foes: true, n: signed(n), title: `Foes have ${n} Might`, line: `Every foe starts ${at} with ${n} Might.` };
     case "foesCracked": return { glyph: "exposed", foes: true, n: String(n), title: `Foes start Cracked ${n}`, line: `Every foe starts ${at} Cracked ${n}.` };
@@ -30,7 +30,7 @@ function markOf(what: Owed["what"], n: number, lasts: Lasts): Omit<Mark, "key" |
 }
 
 /** Everything owed, what is alike and lasts alike added up; what lasts for good first, then the longest. */
-function marksOf(owed: readonly Owed[]): readonly Mark[] {
+export function marksOf(owed: readonly Owed[]): readonly Mark[] {
   const all = new Map<string, Owed>();
   for (const o of owed) {
     if (typeof o.lasts === "number" && o.lasts <= 0) continue;

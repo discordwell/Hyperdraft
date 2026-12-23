@@ -26,7 +26,7 @@ import { Heading, Page, Way, onPhone, unitOf } from "./pages/page.tsx";
 export const eventOf = (m: Pick<Model, "obs" | "shown">): EventAt | null => ((m.shown ?? m.obs) as Tried | null)?.event ?? null;
 
 /** The glyph a thing of a trade goes by: its own word's where the game draws one. */
-const GLYPH: Readonly<Record<Told["glyph"], string>> = {
+export const GLYPH: Readonly<Record<Told["glyph"], string>> = {
   health: "health", most: "health", gold: "gold", shell: "guard", holds: "guard", limb: "limb", might: "grit", cast: "cast",
   cracked: "exposed", leaking: "bleeding", upgrade: "upgrade", remove: "goes", card: "deck", relic: "relic", jar: "relic",
 };
@@ -40,8 +40,11 @@ function saysOf(of: Told): string {
 }
 
 /** One thing of a trade: a card by its face, a relic or a jar with what it does, anything else by its glyph; and in words. */
-function Thing(props: { readonly of: Told; readonly scale: number; readonly phone: boolean }): ReactNode {
+export function Thing(props: { readonly of: Told; readonly scale: number; readonly phone: boolean }): ReactNode {
   const { of, phone } = props;
+  if (of.cards !== undefined && of.cards.length > 1 && !phone) {
+    return <span className="m-term" data-of="cards"><span>{of.cards.map((c, i) => { const plain = cardFace(c.id), face = plain === null ? null : (upgradesOf(plain)?.[0] ?? plain); return face !== null && <Face key={i} face={face} scale={props.scale * 0.92} zone="event" />; })}</span><span>{of.text}</span></span>;
+  }
   // On a phone a card is its name in the words, and its face is what the choice says when it is held.
   if (of.card !== undefined && !phone) {
     const plain = cardFace(of.card.id);
@@ -78,20 +81,23 @@ function Choice(props: { readonly choice: ChoiceAt; readonly scale: number; read
   );
 }
 
-/** Who stands there: whoever she meets, and herself where that is nobody. Loy speaks from the steps in what he took. */
-const figureIn = (at: EventAt): readonly Stands[] => [...(at.id === "steps" ? person("loy-as-her") : []), ...(at.who === null ? [] : person(at.who)), ...painted("her", "hero/idle")].slice(0, 1);
+/** Who stands there: whoever she meets, and herself where that is nobody. Loy speaks from the steps in what he took. Nobody where the painter put them in the picture of the place. */
+export const figureIn = (at: Pick<EventAt, "id" | "who">): readonly Stands[] => PLATES[`event/${at.id}`] !== undefined ? [] : [...(at.id === "steps" ? person("loy-as-her") : []), ...(at.who === null ? [] : person(at.who)), ...painted("her", "hero/idle")].slice(0, 1);
+
+/** Whoever she meets, by name and trade, the trade left out where the event is called by it. */
+export function whoLine(at: Pick<EventAt, "name" | "who">): ReactNode {
+  const who = at.who === null ? null : PEOPLE[at.who];
+  return who === null ? null : <b>{who.name}.{at.name.toLowerCase() === who.trade.toLowerCase() ? "" : ` ${who.trade}.`}</b>;
+}
 
 export function Event(props: Props) {
   const at = eventOf(props.model);
   if (at === null) return null;
-  const who = at.who === null ? null : PEOPLE[at.who];
-  // The painter puts what the place is about in its picture; where there is only a person, they stand there.
-  const there = PLATES[`event/${at.id}`] !== undefined ? [] : figureIn(at);
   const phone = onPhone(props.box), u = unitOf(props.box), scale = phone ? 0.5 : 0.6 * u;
   return (
     <Page {...props} region="event" picture={`event/${at.id}`} className="m-event">
-      <Figures of={there} room={phone ? { w: 190, h: 310 } : { w: 540 * u, h: 850 * u }} />
-      <Heading line={<>{who !== null && <b>{who.name}.{at.name.toLowerCase() === who.trade.toLowerCase() ? "" : ` ${who.trade}.`}</b>}<span data-words="story">{at.says}</span></>}>{at.name}</Heading>
+      <Figures of={figureIn(at)} room={phone ? { w: 190, h: 310 } : { w: 540 * u, h: 850 * u }} />
+      <Heading line={<>{whoLine(at)}<span data-words="story">{at.says}</span></>}>{at.name}</Heading>
       <div data-region="choices">
         {at.choices.map((c) => <Choice key={c.label} choice={c} scale={scale} phone={phone} />)}
       </div>
