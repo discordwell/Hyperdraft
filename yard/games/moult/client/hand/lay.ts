@@ -7,7 +7,7 @@
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
 
 /** One line of the ruled page, px, and how many of them the hand stands on: every part of an entry begins on one. */
-export const LINE = 22, LINES = 10;
+export const LINE = 22, LINES = 11;
 /** How many of them a hand so high has, with a little left under them. */
 export const linesIn = (h: number): number => Math.floor((h - 12) / LINE);
 /** The words' sizes, the largest first. The least is 16 px as it is seen in a window 1728 px wide. */
@@ -95,7 +95,7 @@ export function entrySpots(form: Written["form"], n: number, room: number, h: nu
 }
 
 /** A slip pointed at is large enough to read from a chair; one held hides less of the page. Its width, its words, and the highest it stands, px. */
-export const SLIP = { read: { w: 258, px: [20, 18.5, 17], most: 316, out: null }, held: { w: 226, px: [16.6], most: 258, out: 26 }, phone: { w: 186, px: [14.5], most: 200 } } as const;
+export const SLIP = { read: { w: 258, px: [20, 18.5, 17], most: 316, out: null }, held: { w: 226, px: [16.6], most: 285, out: 26 }, phone: { w: 186, px: [14.5], most: 200 } } as const;
 
 /** How a slip is written: as wide as it is told, and as long as its words. */
 export type SlipLaid = { readonly w: number; readonly h: number; readonly px: number; readonly name: number; readonly line: number; readonly initial: number; readonly head: number; readonly mini: number; readonly words: number; readonly foot: number };
@@ -121,9 +121,11 @@ type Over = { readonly x: number; readonly y: number; readonly w: number; readon
 export function slipLies(face: { readonly title: string; readonly text: string }, w: number, as: { readonly px: readonly number[]; readonly most: number; /** How far one taken up stands out of its row at the least; null: it lies in it. */ readonly out: number | null }, foot: string | undefined, on: { readonly hand: Over; /** The middle of its card. */ readonly mid: number; /** The page, from and to. */ readonly page: readonly [number, number]; readonly plates: readonly Over[] }, measure: Measure): { readonly laid: SlipLaid; readonly rect: Over } {
   const end = on.hand.y + on.hand.h + 5, [from, to] = on.page;
   const lie = (laid: SlipLaid, out: number | null) => ({ laid, rect: { x: Math.max(from + 4, Math.min(to - laid.w - 4, on.mid - laid.w / 2)), y: Math.min(end - laid.h, out === null ? end : on.hand.y - out), w: laid.w, h: laid.h } });
-  const high = lie(slipAs(face, w, as, foot, measure), as.out), { rect: r } = high;
-  if (r.y >= on.hand.y || !on.plates.some((p) => p.x < r.x + r.w && p.x + p.w > r.x)) return high;
-  const low = [0, 44, 88, 132, 176].map((more) => lie(slipAs(face, w + more, { ...as, most: end - on.hand.y }, foot, measure), as.out === null ? null : 0)), fit = low.filter((l) => l.rect.y >= on.hand.y);
+  /** How far down what is written at the feet of those it would stand over goes. */
+  const under = (r: Over): number => Math.max(0, ...on.plates.filter((p) => p.x < r.x + r.w && p.x + p.w > r.x).map((p) => p.y + p.h));
+  const high = lie(slipAs(face, w, as, foot, measure), as.out);
+  if (high.rect.y >= under(high.rect)) return high;
+  const low = [0, 44, 88, 132, 176].map((more) => lie(slipAs(face, w + more, { ...as, most: end - under(high.rect) }, foot, measure), as.out)), fit = low.filter((l) => l.rect.y >= under(l.rect));
   return fit.find((l) => l.laid.mini > 0) ?? fit[0] ?? low.at(-1)!;
 }
 /** The size of what is written at its foot. */

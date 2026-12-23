@@ -51,7 +51,7 @@ export const STEPS: readonly Step[] = [
     name: "Plate",
     begins: () => about(fight("a1_watchman", ["plate"], 12), "lunge"),
     now: (s) =>
-      s.turn > 1 ? (s.hurt ? through(s) : { ends: "right", says: "What is left of it stays on you." })
+      s.turn > 1 ? (s.hurt ? through(s) : { ends: "right", says: "The rest of your Shell stays on." })
       : s.has("plate") ? { says: "Put on the Plate.", does: ["plate"], open: ["end", "moult"] }
       : s.moulted ? END
       : { says: "Shell takes the blow. Press End turn.", does: ["end"], open: ["moult"] },
@@ -80,14 +80,14 @@ export const STEPS: readonly Step[] = [
     begins: () => climbedOut(onItsBack(fight("a1_watchman", ["topple"], 20))),
     now: (s) =>
       s.turn > 1 ? { ends: "wrong", says: "It did nothing by itself." }
-      : s.has("topple") ? { says: "What you climbed out of stays behind you and does nothing by itself. Use it.", does: ["topple"], open: ["end"] }
+      : s.has("topple") ? { says: "The empty shell stays behind you and does nothing by itself. Use it.", does: ["topple"], open: ["end"] }
       : { ends: "right", says: "It hit for the 20 Shell in it, and 4 more for your Might." },
   },
   {
     name: "The nose",
     begins: () => fight("a1_watchman", ["cut"], 20),
     now: (s) =>
-      s.turn > 1 ? (s.looked ? { ends: "right", says: "The page always shows what comes before you press." } : { ends: "wrong", says: "It smelled that. Read Moult before you press it." })
+      s.turn > 1 ? (s.looked ? { ends: "right", says: "Before you press, the page shows what comes." } : { ends: "wrong", says: "It smelled that. Read Moult before you press it." })
       : s.soft ? { ...END, open: ["cut"] }
       : s.looked ? (s.has("cut") ? { says: "Moult and take it, or play the Cut.", does: ["moult", "cut"] } : { ...END, open: ["moult"] })
       : { says: "This one smells a moult. Point at Moult and read what it does then.", held: "This one smells a moult. Hold Moult and read what it does then.", does: ["look"], open: ["moult", "cut"] },
@@ -98,7 +98,7 @@ export const STEPS: readonly Step[] = [
     begins: () => about(stands(fight("a1_watchman", ["plate", "plate"], 12), (enc, kept) => void (kept.beasts.foes[enc.enemies[0]!.uid as number]!.made = { charge: 2 })), "charge"),
     now: (s) =>
       s.turn > 1 ? (s.hurt ? through(s) : { ends: "right", says: "It lies on its back, and loses a turn." })
-      : s.has("plate") ? { says: "Nothing makes you moult. Stop the whole charge.", does: ["plate"], open: ["end", "moult"] }
+      : s.has("plate") ? { says: "You need not moult. Stop the whole charge.", does: ["plate"], open: ["end", "moult"] }
       : s.moulted ? END
       : { ...END, open: ["moult"] },
   },

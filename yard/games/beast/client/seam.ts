@@ -9,11 +9,16 @@
 // narration carries its speaker's name too, with a capital, so his own lines are his.
 //
 // The unit run, 2026-12-17.
+//
+// A scene between acts plays by itself the first time this browser comes to it, and from then on the act's end goes
+// straight on; THE STORY on the new-run page holds those seen, in the story's order (as asked, 2026-12-23). Seen is gone
+// through: one the page was closed on comes again. The run's ending is no part of it, nor what is said in a room.
 
-import type { EndingPanel, EndingSlot, RunState } from "../../../packages/core/src/index.ts";
+import type { EndingPanel, EndingSlot, Game, RunState } from "../../../packages/core/src/index.ts";
 import { panelsOf } from "../../../packages/core/src/index.ts";
-import type { Block, Log } from "../../../packages/shell/src/game.ts";
+import type { Block, IntroScreen, Log } from "../../../packages/shell/src/game.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
+import { game } from "../content/index.ts";
 import { gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, Seam } from "./shape.tsx";
 
@@ -91,3 +96,44 @@ export function chapterAct(m: { readonly seam?: Seam | null; readonly scene: num
 export function seamPictures(seam: Seam | null | undefined): readonly ScenePicture[] {
   return seam?.pictures ?? [];
 }
+
+/** An act's opening and closing by id, as the bible names them. */
+const opens = (act: number): string => `a${act}-open`;
+const closes = (act: number): string => `a${act}-close`;
+
+/** The scenes of the seam's pictures, by id. */
+const seamScenes = (seam: Seam | null): readonly string[] =>
+  seam === null ? [] : [...(seam.closing > 0 ? [closes(seam.ended)] : []), ...(seam.pictures.length > seam.closing ? [opens(seam.began)] : [])];
+
+/** A seam without the scenes `seen` holds, or null where none is left. */
+export function unseen(seam: Seam | null, seen: readonly string[] = []): Seam | null {
+  if (seam === null || !seamScenes(seam).some((id) => seen.includes(id))) return seam;
+  const closing = seen.includes(closes(seam.ended)) ? [] : seam.pictures.slice(0, seam.closing);
+  const opening = seen.includes(opens(seam.began)) ? [] : seam.pictures.slice(seam.closing);
+  return closing.length + opening.length === 0 ? null : { ...seam, closing: closing.length, pictures: [...closing, ...opening] };
+}
+
+/** The scenes of the row the run has come to (core `MapView.scenes`), but those `seen` holds. */
+export const rowScenes = (o: Pick<BeastObs, "run"> | null, seen: readonly string[] = []) => (o?.run.map?.scenes ?? []).filter((x) => !seen.includes(x.id));
+
+/** What plays between acts now, `seam` first: how many pictures, and the scenes they are of. */
+export function playing(seam: Seam | null, o: BeastObs | null, seen: readonly string[] = []): { readonly pictures: number; readonly ids: readonly string[] } {
+  const rows = rowScenes(o, seen);
+  return { pictures: seamPictures(seam).length + rows.reduce((n, x) => n + x.panels.length, 0), ids: [...seamScenes(seam), ...rows.map((x) => x.id)] };
+}
+
+/** Every scene between acts in the story's order, as a run with none of its flags set is told it: an act's opening, its rows', its closing. */
+export function between(g: Game): readonly { readonly id: string; readonly pictures: readonly ScenePicture[] }[] {
+  const run = { flags: [], kit: [] } as unknown as RunState;
+  const scene = (id: string, slots: readonly EndingSlot[] | undefined) => ({ id, pictures: panelsOf(g, run, slots ?? []).map(pictureOf) });
+  const rows = g.content.map?.scenes ?? [];
+  return g.content.acts
+    .flatMap((a) => [scene(opens(a.act), a.opening), ...rows.filter((r) => r.act === a.act).map((r) => scene(r.id, r.panels)), scene(closes(a.act), a.closing)])
+    .filter((x) => x.pictures.length > 0);
+}
+
+/** The scenes between acts seen on this device, as THE STORY's screens after the introduction's (the shell's `GameClient.storySince`). */
+export const storySince = (seen: readonly string[] = [], g: Game = game): readonly IntroScreen[] =>
+  between(g)
+    .filter((x) => seen.includes(x.id))
+    .flatMap((x) => x.pictures.flatMap((p) => (p.picture === null ? [] : [{ picture: p.picture, lines: p.lines.map((l) => (l.by === null ? l.text : { by: l.by, text: l.text })) }])));

@@ -4,6 +4,7 @@
 import { LINE } from "../hand/lay.ts";
 import { INK } from "../inks.ts";
 import type { Book, Laid } from "./manner.ts";
+import { BORDER } from "./on.ts";
 import { FLOOR_CSS } from "./places.tsx";
 
 type Kind = keyof Book["initial"];
@@ -11,9 +12,6 @@ type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
 
 const url = (svg: string): string => `url("data:image/svg+xml,${svg.replace(/"/g, "'").replace(/[%#<>{}]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`)}")`;
 const at = (l: Laid): string => `url("${l.url}") 0 0 / ${l.px}px`;
-
-/** How wide the painted border of a miniature is, px. */
-export const BORDER = 26;
 
 /** A frame of lines one inside the other, from the outside in, as a border-image: it takes no room, and its lines are as thick on every size. */
 function frame(lines: readonly (readonly [colour: string, px: number])[], out = 0): string {
@@ -78,13 +76,15 @@ ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; 
 /* What is worn off the field lies over it and its light, and under whatever is painted on it. */
 .b-wear > canvas { display: block; width: 100%; height: 100%; }
 ${FLOOR_CSS}
-.b-ground { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 50% 100%; }
+/* A fight has a plain ground under its painting. */
+.b-miniature > :is(.b-falls, .b-floor) { bottom: calc(var(--in) + var(--foot, 0px)); }
+.b-miniature > .b-feet { top: auto; border-top: 1.6px solid ${ink}; box-sizing: border-box; }
+.b-ground { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in) - var(--foot, 0px)); object-fit: cover; object-position: 50% 100%; }
 .b-along { display: flex; justify-content: center; align-items: flex-end; overflow: hidden; }
 /* Where they meet a hair of each is cut off: some are painted no further than that. */
 .b-along > img { flex: none; width: 46%; clip-path: inset(0 .5%); margin: 0 calc(-.23% - .5px); }
 .b-along > img:nth-child(odd) { transform: scaleX(-1); }
 .b-miniature > .b-border { inset: 0; width: 100%; height: 100%; overflow: visible; }
-.b-miniature > .b-chips { width: 100%; height: 100%; overflow: visible; fill: #8a4a32; stroke: ${low}; stroke-width: 1.4; }
 
 button { border-radius: 0 !important; box-shadow: none !important; }
 button[data-control="end-turn"], button[data-control="moult"], button[data-control="undo"], button[data-control="give"] { background: ${b.initial.skill}; color: ${INK.flake}; border: none; border-image: ${panel}; text-transform: lowercase; }
@@ -131,23 +131,7 @@ button[data-control="end-turn"][data-spent]:not(:disabled) { border-image: ${fra
 .card.card .card-text { font-weight: 500; margin-bottom: 2px; }
 ${kinds}
 
-/* Captions: a figure's numbers are written under its miniature, on the vellum. */
-[data-form="phone"] [data-region="fight"] [data-plate-of] { translate: 0 5px; }
 .plate { background: none; border: none; border-radius: 0; }
-[data-plate-of] .display { background: none !important; }
-[data-plate-of] .display span { opacity: 1 !important; }
-[data-hp-bar] { border: 1.6px solid ${ink} !important; border-radius: 0 !important; background: ${INK.hollow} !important; }
-/* Health is green on everybody, and blue is Shell (the lead, 2026-12-23). */
-[data-hp-bar="hero"] { --hp-hero: ${INK.chafer}; }
-[data-hp-bar="hero"] > span:first-child, [data-hp-bar="enemy"] > span:first-child { background: ${INK.chafer} !important; }
-[data-hp-bar="boss"] > span:first-child { background: ${b.initial.junk} !important; }
-[data-hp-soon] { background: repeating-linear-gradient(135deg, ${b.initial.attack} 0 3px, ${INK.hollow} 3px 6px) !important; }
-[data-status] > .display { background: none !important; border-color: transparent !important; padding-left: 0 !important; }
-/* As large as on a phone, and so read as soon as the bar over them (a stranger, 2026-12-23). */
-[data-form="desk"] [data-status] > .display { font-size: 21px !important; min-height: 26px !important; border-width: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; } [data-form="desk"] [data-status] > .display svg[data-glyph] { width: 26px; height: 26px; }
-[data-form="desk"] [data-status-row] { gap: 0 var(--signs-apart, 4px) !important; }
-/* A second row of them stands close under the first, and the hand under it (plates.ts). */
-[data-form="desk"] [data-sign-rows]:not([data-sign-rows="1"]) [data-status-row] { margin-top: -4px; }
 
 /* She would not live through it: the label itself is red. */
 [data-deadly] [data-intent-of] [data-chip-glyph="hit"] > .display { background: ${b.initial.attack} !important; color: ${INK.flake} !important; border-image: ${frame([[ink, 1.8], ["none", 1.6], [INK.flake, 1.4]])} !important; }

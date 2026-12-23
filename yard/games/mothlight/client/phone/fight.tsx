@@ -15,7 +15,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
 import type { Ending } from "../fight.tsx";
-import { costSays, endTurnKey, endingOf, wickSaid } from "../fight.tsx";
+import { Ends, costSays, endTurnKey, wickSaid } from "../fight.tsx";
 import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
 import { Lights, SINKS, Swell } from "../afloat.tsx";
 import { Burnt } from "../burnt.tsx";
@@ -238,7 +238,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         {choice === null ? (
           <>
             <Stake o={o} enc={enc} l={l} would={wonBy(tried !== null ? [tried] : enemies.map((e) => outcomeOf(m.obs, takesOf(e.uid))))} />
-            <EndTurn says={endingOf(m, enc, would)} enc={enc} action={endTurnKey(m.legal)} l={l} />
+            <Ends m={m} enc={enc} goes={would} drop={() => { setRead(null); send({ kind: "local", msg: { t: "drop" } }); }}>{(says) => <EndTurn says={says} enc={enc} action={endTurnKey(m.legal)} l={l} />}</Ends>
           </>
         ) : (
           <Choosing left={choice.remaining} top={choice.choice === "topdeck"} upTo={choice.own?.ev === "burnUpTo"} choose={held === null ? null : chosen(held.uid)} done={m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null} l={l} />

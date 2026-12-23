@@ -156,6 +156,9 @@ const STROKES: Readonly<Record<string, readonly Stroke[]>> = {
 const PRESSED: readonly Stroke[] = [[-0.6, -0.34, -0.2, 0.02, 0.06, 0.8], [0, -0.56, 0, -0.06, 0, 1], [0.6, -0.34, 0.2, 0.02, -0.06, 0.8]];
 Object.assign(STROKES, { shove: STROKES["butt"], press: PRESSED });
 
+/** How fast a flake of gold comes down, shares of her height each ms: thin, and yet it is on the ground in a second. */
+const FLAKE_SINKS = 0.0011;
+
 /** Lays a burst at the moment `t`; false once there is nothing left of it. */
 export function lay(b: Burst, t: number, out: Sink): boolean {
   const u = t - b.t;
@@ -203,17 +206,18 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       return true;
     }
     case "flakes": {
-      // Leaf gold off the ground of the page: thin, so it hardly falls; it turns over, and its back is the red earth it was laid on.
-      if (u > 1300) return false;
+      // Leaf gold off the ground of the page: it is thrown up, turns over as it comes down, its back the red earth it was laid on, and is gone where it meets the floor.
       const n = b.n ?? 14 + Math.round(22 * b.force);
+      let left = false;
       for (let i = 0; i < n; i++) {
         const way = (rnd() - 0.5) * 2.4 + d * 0.5, up = 0.25 + 0.7 * rnd(), slow = 1 - Math.exp(-u / 190), size = b.size * (0.014 + 0.034 * rnd() * rnd()), turn = rnd() * 6 + u * 0.006 * (rnd() - 0.5), over = Math.cos(u * (0.006 + 0.008 * rnd()) + rnd() * 6);
-        const x = b.x + b.size * (0.42 * way * slow * (0.4 + b.force) + 0.02 * Math.sin(u * 0.008 + i)), y = b.y - b.size * 0.4 * up * slow * (0.4 + b.force) + b.size * 0.00042 * u * (0.5 + rnd() * 0.6);
-        const p: number[] = [], sides = 4 + Math.floor(rnd() * 2), gone = 1 - part(u, 900 + 300 * rnd(), 1300);
+        const x = b.x + b.size * (0.42 * way * slow * (0.4 + b.force) + 0.02 * Math.sin(u * 0.008 + i)), y = b.y - b.size * 0.4 * up * slow * (0.4 + b.force) + b.size * FLAKE_SINKS * (0.75 + 0.5 * rnd()) * (u - 190 * slow);
+        const p: number[] = [], sides = 4 + Math.floor(rnd() * 2), gone = clamp((floor - y) / (b.size * 0.09));
+        if (gone > 0) left = true;
         for (let j = 0; j < sides; j++) { const a = (j / sides) * Math.PI * 2, r = size * (0.7 + 0.6 * rnd()); const cx = Math.cos(a) * r, cy = Math.sin(a) * r * over; p.push(x + cx * Math.cos(turn) - cy * Math.sin(turn), y + cx * Math.sin(turn) + cy * Math.cos(turn)); }
         out.poly(p, thin(over > 0 ? (rnd() < 0.4 ? [1, 0.93, 0.68, 1] : [0.72, 0.5, 0.14, 1]) : [0.5, 0.2, 0.13, 1], gone));
       }
-      return true;
+      return left;
     }
     case "limb": case "claw": {
       const src = LIMB[b.kind], pic = LEAVES[src.of.split("#")[0]!];

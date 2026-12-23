@@ -31,7 +31,7 @@ const PAGE = `
 .m-page h1, .m-page h2 { font-family: var(--font-display); font-weight: 600; margin: 0; line-height: 1; }
 .m-page p { margin: 0; }
 .m-beside { position: absolute; }
-.m-beside > .m-picture { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 100% 60%; user-select: none; }
+.m-beside > .m-picture { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 100% 60%; }
 /* A painted one stands on the lower edge, with as much cut at either side. */
 .m-beside:not([data-drawn]) > .m-picture { object-position: 50% 100%; }
 .m-beside > .m-picture[data-of="page/lost"] { object-fit: contain; }
@@ -81,7 +81,7 @@ const PAGE = `
 const FRONT = `
 .m-standing { position: absolute; z-index: 1; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
 .m-figure { position: relative; flex: none; }
-.m-figure img { position: relative; height: 100%; width: auto; display: block; user-select: none; }
+.m-figure img { position: relative; height: 100%; width: auto; display: block; }
 .m-figure[data-of="foe"] { margin-left: -4%; }
 .m-figure[data-of="her"] { z-index: 1; }
 .m-figure[data-of="cast"] { margin-right: -6%; }
@@ -181,7 +181,7 @@ const MAP = `
 .m-walker { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 1; }
 .m-walker > span { position: absolute; left: 0; bottom: 0; translate: -50% 0; transform-origin: 50% 100%; }
 /* Cut out of vellum, so she stands clear of whatever she walks over. */
-.m-walker img { width: 100%; height: 100%; user-select: none; filter: ${[[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0 ${INK.flake})`).join(" ")}; }
+.m-walker img { width: 100%; height: 100%; filter: ${[[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0 ${INK.flake})`).join(" ")}; }
 
 .m-stop, .m-stop:hover, .m-stop:active:not(:disabled) { position: absolute; translate: -50% -50%; width: max(40px, calc(50 * var(--u))); height: max(40px, calc(50 * var(--u))); padding: 0; min-width: 0; min-height: 0; background: none; border: none; border-image: none; box-shadow: none; display: grid; place-items: center; border-radius: 50%; }
 .m-map i { --ink: ${INK.iron}; --on: ${INK.flake}; }
@@ -209,7 +209,7 @@ const MAP = `
 .m-boss { z-index: 1; }
 .m-boss, .m-boss:hover, .m-boss:active:not(:disabled) { position: absolute; translate: -50% -100%; background: none; border: none; border-image: none; box-shadow: none; padding: 0; min-width: 0; min-height: 0; color: ${INK.iron}; width: calc(310 * var(--u)); height: calc(164 * var(--u)); }
 .m-crown { position: absolute; inset: 0; } .m-crown.m-crown { --in: 14px; }
-.m-boss img { position: absolute; left: 50%; translate: -50% 0; bottom: calc(15 * var(--u)); height: 82%; width: auto; user-select: none; }
+.m-boss img { position: absolute; left: 50%; translate: -50% 0; bottom: calc(15 * var(--u)); height: 82%; width: auto; }
 .m-shape { position: absolute; left: 6%; right: 6%; bottom: calc(15 * var(--u)); height: 82%; background: ${INK.umber}; mask-size: contain; mask-repeat: no-repeat; mask-position: 50% 100%; }
 .m-shape[data-on="deep"] { background: ${INK.flake}; }
 .m-boss > svg { position: absolute; left: 50%; translate: -50% 0; bottom: 12%; height: 70%; width: auto; }
@@ -355,7 +355,7 @@ const DECK = `
 .m-run-in { position: relative; display: flex; align-items: flex-end; height: var(--row); }
 .m-run-ground { position: absolute; left: 0; bottom: -1px; }
 .m-run-fight { position: relative; flex: none; height: 100%; pointer-events: auto; outline-offset: 2px; }
-.m-run-fight > img { position: absolute; max-width: none; user-select: none; }
+.m-run-fight > img { position: absolute; max-width: none; }
 .m-run-fight > b { position: absolute; left: 50%; translate: -50% 0; font-family: var(--font-display); font-weight: 700; font-size: max(19px, calc(.4 * var(--row))); line-height: 1; color: ${INK.hornDark}; -webkit-text-stroke: 5px ${INK.flake}; paint-order: stroke fill; }
 .m-run-in > i { position: relative; flex: none; align-self: stretch; margin-bottom: calc(-1 * var(--under)); padding: calc(var(--row) + 1px) 0 0 7px; box-sizing: border-box; font-family: var(--font-display); font-style: normal; font-size: max(14px, calc(20 * var(--u))); line-height: 1.1; white-space: nowrap; color: ${INK.umber}; }
 .m-run-in > i::before { content: ""; position: absolute; left: 0; top: calc(.08 * var(--row)); bottom: 2px; width: 2px; background: ${INK.horn}; box-shadow: 1px 0 0 ${INK.iron}; }
