@@ -1,0 +1,239 @@
+{
+ "how": "Thirteen cards painted again under their own keys, the most often seen first: the first four are in the first deck. Too many of the old ones show one man, chest up, from one side. So here the picture is carried by where the eye is, and that is the first sentence of every `what`: how the picture is built comes from there and from nowhere else. `hand` is the picture to send first, for the way it is painted and for nothing else in it; `same_person_as`, where there is one, is sent second and says who somebody is, never how he stands. `where` says where it stands on the screen and what of it is always seen, in shares of the width from the left and of the height from the top. Send with none of these: sheet.augie, bust.augie, char.augie.*, or the card's own painting of today. They all show the old lean, and the lean comes back with them. Nor the sentence of the older lists 'One subject, seen close, against a flat painted ground, with no props, scenery or other figures': it is what brought everybody near and flat. Of the detective only what the row names is seen from there; the front of his coat is left out on purpose. He is known by three things: the tan trench coat, the brown fedora with its cream band, the white tape round the knuckles of his LEFT hand. The right one is bare. Every picture goes to all four edges, with no border. One clear flat ground colour, the one named. One light, the one named, warm white to cream and never orange. No text, letters or numbers, no blood, no weapon but the broken bottle that is there today.",
+ "cut_out_says": "None of these is cut out: each picture fills its whole frame.",
+ "subjects": [
+  {
+   "key": "card.jab",
+   "what": "Seen from just behind the detective's left ear, over his left shoulder, so near that the frame cuts him off, at the instant his fist lands. Nearest and largest: his left arm in a tan coat sleeve. It starts wide at the lower left corner and runs straight away from us into the picture, smaller and smaller. At its far end his fist, white tape round the knuckles, square on the chin of a big railroad bull. The bull faces us: his head knocked back, his mouth open in a shout, his blue peaked cap jumping off, his wide shoulders in a shiny black oilskin. Across the upper right corner, dark and plain, the edge of a brown felt hat brim. One light from the upper left, on the fist and on the bull's face. The ground is a clear signal red, flat, nothing on it. Of the detective there is only the brim and the arm. It is spoiled if his face is seen, or if the arm goes across the picture instead of into it.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. It is 174 by 86 pixels in a hand of five on the desk, 121 by 71 in a hand of eight, 136 by 67 on a card raised on a phone, and it is filled from the middle: the middle 88% of the height is seen in all three. The fist and the chin are the story: 50% across, 50% down. The bull's eyes and his open mouth lie above the fist, between 20% and 42% down, so they are never cut off. His cap may touch the upper edge.",
+   "cut_out": false,
+   "hand": "card.walk_it_off",
+   "same_person_as": "bust.yard_bull",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Jab. The first deck, two copies. Today he stands chest up at the left and his arm goes straight across to a chin at the right.",
+   "note": "Walk It Off has his hat, his coat and his tape from behind. bust.yard_bull is the bull: he comes without his lantern and without a badge. card.over_the_side may be sent third: it shows two of these sleeves running away from us."
+  },
+  {
+   "key": "card.duck",
+   "what": "Seen straight down from the ceiling, at the instant a thrown bottle passes over a man who has ducked. Nearest and largest: a green glass bottle in the air, turning, lying slantwise across the picture, longer than the hat is wide, with a cream highlight along it. Under it, smaller: the round top of a brown fedora with a crushed crown and a cream band, seen from above as an oval; a hand with white tape round the knuckles pressed flat on it to hold it on; and on both sides of it two shoulders of a tan coat, folding down and away from us. The bottle covers a part of the brim and never the whole hat. One light from the upper left; the bottle's narrow shadow lies across the hat, so one sees that it is above him. The ground is a bright peacock blue: the floor, flat and plain, no boards. It is spoiled if any of his face is seen, or if we look at him from beside.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. It is 174 by 86 pixels in a hand of five on the desk, 121 by 71 in a hand of eight, 136 by 67 on a card raised on a phone, and it is filled from the middle: the middle 88% of the height is seen in all three. The bottle lies from 20% to 75% of the width, its middle at 40% down; the hat's middle at 55% across, 60% down. Both are whole between 15% and 85% of the height.",
+   "cut_out": false,
+   "hand": "card.walk_it_off",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Duck. The first deck, two copies. Today it is his head and shoulders from the side with a bottle over the hat."
+  },
+  {
+   "key": "card.snoop",
+   "what": "Seen from the bottom of an open desk drawer, looking straight up, at the instant a man bends over it to look in. The four sides of the drawer frame the picture all round, plain red-brown wood, thin. Nearest, at the lower edge: the corners of three plain cream envelopes, sticking up beside us. In the opening, filling it: the detective's face from the front, bent down over us, a crooked broken nose, grey stubble, his eyes going over the envelopes, and round his head like a dark ring the brim of his brown fedora. At the left his hand, white tape round the knuckles, holds a small nickel flashlight over the drawer's edge. That is the one light: a clean cream white, falling on his face from below, so that the brim and the room stay dark. The room behind him is a strong bottle green, plain, nothing in it. It is spoiled if he is seen from the side, or if we see the desk from outside.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. It is 174 by 86 pixels in a hand of five on the desk, 121 by 71 in a hand of eight, 136 by 67 on a card raised on a phone, and it is filled from the middle: the middle 88% of the height is seen in all three. His eyes are at 50% across, 45% down; the flashlight at 22% across, 55% down. The wooden frame is no wider than 10% of the picture, and never thinner than 7%, or the window cuts it off.",
+   "cut_out": false,
+   "hand": "card.inside_man",
+   "same_person_as": "card.eyes_open",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Snoop. The first deck: look at the top three cards, take one. Today it is the same lean from the same side, with a brick corner at the right.",
+   "note": "Inside Man is the wood round a man seen from the front; its box is not wanted. Eyes Open is his face from the front."
+  },
+  {
+   "key": "card.sweet_talk",
+   "what": "Seen through the eyes of the woman he is talking to, from her chair: he has leaned in so near that his face, straight from the front, fills the middle of the picture from the hat to the chin. The instant after he has said it: he waits for his answer. His brown fedora is pushed far back, the brim stands round his head, the forehead is bare; the eyebrows are up, the broken nose is crooked, there is grey stubble, and the smile is a bad one: only one corner of the mouth goes up, and the eyes watch her. Under the chin only a little of a tan collar. Along the lower edge, nearest to us and cut off by it, the long silver-grey fur of the stole she wears. At the right edge her hand, red nails, a red sleeve, a cigarette held high; its smoke goes up as one thin white thread between her and him. One light from the upper left. The ground is a clear, strong rose pink, as on card.the_dirt_on_him, cooler and lighter than her red sleeve. It is spoiled if her face is seen, or if he is turned to the side.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. It is 174 by 86 pixels in a hand of five on the desk, 121 by 71 in a hand of eight, 136 by 67 on a card raised on a phone, and it is filled from the middle: the middle 88% of the height is seen in all three. His eyes are at 47% across, 38% down, the smile at 62% down. The cigarette's tip at 80% across, 35% down. The fur takes only the lowest fifth.",
+   "cut_out": false,
+   "hand": "card.inside_man",
+   "same_person_as": "card.eyes_open",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Sweet Talk. The first deck: the man strikes softer. Today the two are side by side, chest up, he in the same turn as on Jab.",
+   "note": "Her fur, sleeve and nails are as on today's card. Do not send bust.nightbird: it brings her face back in."
+  },
+  {
+   "key": "card.haymaker",
+   "what": "Seen through the eyes of the man who is about to be hit, from low down, at the last instant before it lands. Nearest and largest: the detective's bare right fist, knuckles first, coming straight at us, as large as his whole chest, a little left of the middle. Behind it the tan sleeve, so shortened that it is hardly more than a ring of cloth round the wrist, swinging in from the left. Behind that and much smaller, right of the middle, his face straight from the front and a little from below: teeth set, eyes on us, the brown fedora low on his forehead. His shoulders lean in over us against the ground. One light from the upper left, hard and cream on the knuckles. The ground is a strong Prussian blue, flat. The man he hits is not in the picture: we are him. It is spoiled if the blow is seen from the side, or if a second head is in it.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. It is 174 by 64 pixels in a hand of five on the desk, 121 by 44 in a hand of eight, 136 by 67 on a card raised on a phone, and it is filled from the middle: the middle 65% of the height is seen in all three. The fist's middle is at 40% across, 55% down and it is about half as wide as the picture is high. His eyes are at 66% across, 36% down. Its words take a part of the picture, so fist and eyes both lie between 20% and 80% of the height.",
+   "cut_out": false,
+   "hand": "card.inside_man",
+   "same_person_as": "card.eyes_open",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Haymaker. Common, Bruiser: the big hit. Today it is almost Jab again. It was asked for from a low angle and came back level, and in black the two are one picture.",
+   "note": "card.sign_it may be sent third: a thing held straight out at us, large, with the face small behind it. The man and the yellow are not wanted."
+  },
+  {
+   "key": "card.stare_down",
+   "what": "Seen from behind a shorter man's back, looking up over his cap, one step away. Nothing moves: it is the second that will not end. The detective stands over us, straight from the front, large, his shoulders in the tan coat going out of the picture on both sides, his head bent down toward us. The brim of the brown fedora throws one dark shadow over his whole face, down to the mouth, a deep red-brown; in that shadow only the two eyes catch the light, small and clear, and they look down at the man before us. At the lower edge, nearest, cut off by it and quite plain: the back of the hoodlum's grey flat cap and a little of his brown jacket. One light, high at the upper left, on the hat's crown and on the shoulders. The ground is a strong deep teal. It is spoiled if the hoodlum's face is seen, or if the two stand nose to nose from the side.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. It is 174 by 86 pixels in a hand of five on the desk, 121 by 71 in a hand of eight, 136 by 67 on a card raised on a phone, and it is filled from the middle: the middle 88% of the height is seen in all three. The two eyes are at 50% across, 42% down, wide apart enough to be two at 136 px. The cap takes the lowest quarter, left of the middle, and may lose half of itself to the edge.",
+   "cut_out": false,
+   "hand": "card.eyes_open",
+   "same_person_as": "card.inside_man",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Stare Down. Common, Bruiser: your Grit frightens him. Today it is two men from the side, nose to nose, he in the same coat and lean.",
+   "note": "Eyes Open has a bar of light across the eyes; here it is the other way round, all in shadow and two small lights."
+  },
+  {
+   "key": "card.stiff_arm",
+   "what": "Seen from the ground behind a charging thug, with the eye at his heels, looking up, at the instant he has run into the hand and his boots go out from under him. Nearest and largest, at the lower edge: the soles of his two boots, sliding toward us. Above them, from behind and falling back at us: purple trousers, a purple vest, white shirtsleeves, and both his fists flung out to the left and the right, hitting nothing. Beyond him, smaller, upright and quite still, seen from the front: a big man in a long bottle-green overcoat and a pale grey fedora with a navy band, one arm straight out toward us. His flat hand is on the thug's face, so all we see of it is the finger ends over the thug's dark hair. His face is calm. One light from the upper left. The ground is a strong cobalt blue, and the floor is the same blue. It is spoiled if the thug's face is seen, or if the two stand left and right as seen from the side. The big man is not the detective: no tan coat, no brown hat.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. It is 174 by 86 pixels in a hand of five on the desk, 121 by 71 in a hand of eight, 136 by 67 on a card raised on a phone, and it is filled from the middle: the middle 88% of the height is seen in all three. The finger ends over the hair are at 50% across, 42% down, the big man's face just above them at 30% down. The two fists are at 22% and 78% across, 45% down. The boots may lose a part of themselves to the lower edge.",
+   "cut_out": false,
+   "hand": "card.plant_a_tail",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Stiff-Arm. Common, Bruiser: your Block is the blow. Today it is a man at the left with his arm straight across to a face at the right.",
+   "note": "Plant a Tail is the eye on the ground with shoes near and far. card.the_big_picture may be sent third for the coat and the hat."
+  },
+  {
+   "key": "card.by_the_book",
+   "what": "Seen straight down from above a desk, a moment after the book has come down. Nothing moves any more. In the middle and largest: a thick rule book bound in plain black cloth, closed, lying flat on the side of a man's head, as on a table. Under it his cheek is flat on the desk; his face, turned to the lower edge, looks out from under the book, squeezed, one eye shut, the mouth pushed open, dark hair sticking out all round. On the book, coming in from the upper left corner, a hand in a starched white cuff rests with its fingers spread, quite calm. At the right, upside down on the desk, his checked flat cap. One light from the upper left; the book throws a short shadow. The desk's top is plain Prussian blue leather: it is the ground and goes to every edge. It is spoiled if we see him from the side, or if the book is still swinging. Nothing is written on the book.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. It is 174 by 86 pixels in a hand of five on the desk, 121 by 71 in a hand of eight, 136 by 67 on a card raised on a phone, and it is filled from the middle: the middle 88% of the height is seen in all three. The book's middle is at 47% across, 42% down, his eye and mouth at 45% across, 66% down. The cap at 80% across may lose its edge.",
+   "cut_out": false,
+   "hand": "card.a_little_pressure",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "By the Book. Common, Scholar. Today a book comes in from the left against a jaw, the same idea as Throw the Book in the same deck.",
+   "note": "A Little Pressure is the same place of the eye: a table's top seen from above, and hands. It must not turn into Twist the Knife, where a man's cheek is on a table and we stand before him."
+  },
+  {
+   "key": "card.bluff",
+   "what": "Seen from the empty place right behind the detective, a hand's breadth from his shoulder, at the instant the other man looks where he points. Nearest and largest, in the middle: his left fist, held up beside his ear, white tape round the knuckles, with the thumb stuck out straight at us, very near. At the right edge, cut off by it: the back of his brown fedora with its cream band and one tan shoulder. Past the thumb, left of the middle, smaller and straight from the front: a big slab-faced man with dark hair combed back, in a teal suit and a green tie. His eyes are wide and look past the thumb straight at us, and there is nothing here; his mouth has come open. One light from the upper left. The ground is a pale cream, flat and empty. It is spoiled if the detective's face is seen, or if the two stand left and right as seen from the side.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. It is 174 by 86 pixels in a hand of five on the desk, 121 by 71 in a hand of eight, 136 by 67 on a card raised on a phone, and it is filled from the middle: the middle 88% of the height is seen in all three. The thumb's tip is at 55% across, 52% down. The heavy's two eyes are at 32% across, 40% down, clear of the thumb. The hat takes the right fifth.",
+   "cut_out": false,
+   "hand": "card.walk_it_off",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Bluff. Common, Grifter: he hesitates for a turn. Today the two are left and right, both from the side.",
+   "note": "Today he points with his bare hand. Here it is the taped one: it is what he is known by from behind."
+  },
+  {
+   "key": "card.talk_him_down",
+   "what": "Seen from the floor, with the eye on the boards, a moment after he has let go. Nearest and largest: the broken neck of a green glass bottle, lying on its side, still rocking, its torn edge catching the light. Just above it, coming down from the upper right, a man's hand and a rolled-up white shirtsleeve: the fingers are open, they have only now let go. Behind the bottle, small, in the space between bottle and hand, straight from the front: the detective squatting on his heels, brown fedora, the tan coat lying on the floor round him, both hands open and low with the palms to us, white tape on one. He looks up at the man and not at the bottle. One light from the upper left. The ground is a bright peacock blue, and the floor is the same blue, one shade deeper. It is spoiled if the other man's face is seen, if the bottle is still in his hand, or if the two stand left and right as seen from the side.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. It is 174 by 64 pixels in a hand of five on the desk, 121 by 29 in a hand of eight, 136 by 50 on a card raised on a phone, and it is filled from the middle: the middle 43% of the height is seen in all three. This card has the most words, and its picture gives way to them. So everything that counts lies between 29% and 71% of the height: the bottle at 32% across, 60% down, the open fingers at 68% across, 40% down, the detective's hat at 50% across, 36% down.",
+   "cut_out": false,
+   "hand": "card.plant_a_tail",
+   "same_person_as": "card.inside_man",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Talk Him Down. Common, Grifter: frightened enough, he puts the bottle down and goes. Today the two are left and right from the side, their hands meeting in the middle.",
+   "note": "Plant a Tail is the eye on the floor, one thing near and one far. Inside Man has him folded up, from the front."
+  },
+  {
+   "key": "card.lean_on_him",
+   "what": "Seen from across an alley at night, twelve steps away, at the instant the shadow reaches him. A high brick wall fills the picture. One street lamp, outside the picture at the left and behind us, throws one wide patch of cream light on the red bricks; round it everything is night, a strong Prussian blue. In the light, small and whole from his hair to his shoes: a slight man with sandy hair in a teal suit and a yellow tie, his back and both his palms flat against the bricks, his face turned up. Largest, on the wall beside him and over him: the shadow of a broad man in a hat, three times as tall as he is, one flat shape in the same Prussian blue, its head and hat clear against the lit bricks, and its arm lies across the small man's shoulders. The man who throws it is not in the picture. It is spoiled if the big man is seen, or if we come near enough to make portraits of them.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. It is 174 by 64 pixels in a hand of five on the desk, 121 by 59 in a hand of eight, 136 by 67 on a card raised on a phone, and it is filled from the middle: the middle 65% of the height is seen in all three. The small man stands at 66% across, from 30% to 82% of the height, his face at 34%. The shadow's hat is at 36% across, 25% down, its arm at 45% down. In the wiki only the middle 43% of the height is left, and his face and the arm across him are still in it.",
+   "cut_out": false,
+   "hand": "card.the_big_picture",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Put the Screws On. Uncommon, Grifter. Today it is two men chest up, heads close, from the side. Its key is older than its name: on the screen it is Put the Screws On.",
+   "note": "The Big Picture is the night, the distance and that hat and coat, whose shadow this is."
+  },
+  {
+   "key": "card.buy_him_a_drink",
+   "what": "Seen along the top of a bar, with the eye at the height of the wood, while the glass is still sliding. Nearest and largest: a full glass of beer, coming at us, leaning a little, the foam slopping over its rim, a wet streak on the wood behind it. The polished red-brown bar runs away from us under it and grows narrow toward the right. At its far end, small, straight from the front: a man in a navy suit and a pale grey fedora with a navy band, leaning on one elbow, the other hand still flat out on the wood where he let go. He smiles at us. One light from the upper left, through the beer. The ground is a bright peacock blue, flat. The man it is meant for is not in the picture: we sit in his place. It is spoiled if there are two men, or if they sit side by side.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. It is 174 by 86 pixels in a hand of five on the desk, 121 by 71 in a hand of eight, 136 by 67 on a card raised on a phone, and it is filled from the middle: the middle 88% of the height is seen in all three. The glass's middle is at 38% across, 52% down, and it is whole between 18% and 85% of the height. The man's face is at 74% across, 36% down.",
+   "cut_out": false,
+   "hand": "card.shot_of_rye",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Buy Him a Drink. Uncommon, Grifter. Today it is two men chest up side by side behind a bar. The glass carries the picture and the man is only its sender.",
+   "note": "Shot of Rye is a glass on that wood with the eye at its height. Its cream ground is not wanted."
+  },
+  {
+   "key": "card.the_long_con",
+   "what": "Seen from a hand's breadth before a fat man's waistcoat, so near that there are no faces, at the instant two fingers have closed on his chain. Largest: the waistcoat, bottle green, stretched tight, with its buttons, from edge to edge. Across the middle of it, in one long curve, a heavy gold watch chain, bright on the green. Two fingers of a hand with a white cuff and a navy sleeve, coming in from the left, already have it between them and lift it a finger's breadth off the cloth, very gently. Above it, right of the middle, coming in over the upper edge: a small gold lighter, its flame steady and tall, and the end of a cigar in it; that is where everybody is looking. One light from the upper left. At the left edge, beside the sleeve, a strip of the ground, a bright peacock blue. It is spoiled if any part of a face is seen.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. It is 174 by 64 pixels in a hand of five on the desk, 121 by 71 in a hand of eight, 136 by 67 on a card raised on a phone, and it is filled from the middle: the middle 65% of the height is seen in all three. The two fingers on the chain are at 46% across, 52% down. The flame is at 66% across, its foot at 30% down, so that most of it is always there.",
+   "cut_out": false,
+   "hand": "card.index_cards",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "The Long Con. Uncommon, Grifter, a Habit: they bleed every turn. Today it is two men chest up, heads close, a lighter between them. Only things and a hand: nobody is needed to tell it.",
+   "note": "Index Cards is a chest and a hand, cut off over the mouth; here nothing is seen over the collar."
+  }
+ ]
+}
