@@ -258,7 +258,9 @@ export type Ahead = { readonly turns: number; readonly loss: number };
 export function lookAhead(es: EncSim): Ahead {
   const s = es.enc.mech![MOULT] as unknown as Kept;
   const p = es.enc.player;
-  const st = p.statuses as unknown as { grit: number; exposed: number; shaken: number; bleeding: number };
+  const st = { ...(p.statuses as unknown as { grit: number; exposed: number; shaken: number; bleeding: number }) };
+  // What Blister Powder lent her goes as her turn ends.
+  st.grit -= (s as unknown as { things?: { lent?: number } }).things?.lent ?? 0;
   const r = { ...deckRates(es) };
   for (const uid of es.enc.piles.habits) {
     const c = es.run.deck[uid]!;
