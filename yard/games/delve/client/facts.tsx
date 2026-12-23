@@ -422,8 +422,8 @@ function enter(c: CaseDef, setup: Setup): S {
 }
 
 /** A run on Hard lost in Act 3: its first fight there, worked with nothing laid until Wren falls. */
-export function lostInAct3(): S {
-  let s = enter(Object.values(game.content.cases).find((c) => c.act === 3)!, { variant: null, difficulty: "hard" });
+export function lostInAct3(variant: string | null = null): S {
+  let s = enter(Object.values(game.content.cases).find((c) => c.act === 3)!, { variant, difficulty: "hard" });
   for (let i = 0; i < 30 && inFight(s); i++) s = press(s, KEY.work);
   if (s.inner.screen.screen !== "over") throw new Missed("Wren never fell in Act 3");
   return s;
@@ -1058,7 +1058,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       push("fight-deal-felled", lay(felled, "Topple", (courseOf(felled)?.blocks.findIndex((b) => b.stands !== null) ?? 0) + 1));
       push("fight-deal-felled-deck", felled, ["drawer:deck"]);
     }
-    push("ending-lost-wager", lostInAct3(), [FRESH_DEAL_TAG]);
+    push("ending-lost-wager", lostInAct3(variant), [FRESH_DEAL_TAG]);
     // The deal with the longest name, which the lost page's one button says.
     const longest = dealsOf(game).reduce((a, b) => (b.name.length > a.name.length ? b : a));
     for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", longest, []], [FRAME.summary, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {

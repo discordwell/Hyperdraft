@@ -159,7 +159,7 @@ describe("the cue table", () => {
     }
   });
 
-  test("every patch is played by some event or beat, a page that turns, her walk or a press: none is left over", () => {
+  test("every patch is played by some event or beat, a page that turns, her walk, a press or a hand at the stall: none is left over", () => {
     const played = new Set<DelveSound>();
     for (const e of EVENTS) {
       const s = soundOf(e);
@@ -172,7 +172,12 @@ describe("the cue table", () => {
     for (const a of PAGE_KINDS) for (const b of PAGE_KINDS) if (a !== b) played.add(pageSound(a, b) ?? "ui.full");
     // Asked for by the client's own beats: her steps over the map (client/walk.tsx), what is taken at a reward (client/taken.tsx) and what the dark hears (client/heard.ts).
     for (const s of ["walk.step", "card.take", "card.pass", "noise.heard", "noise.mark"] as const) played.add(s);
+    // Asked for by the client's own beats, as what is paid at a stall gets where it goes (client/stall-times.ts).
+    for (const s of ["stall.slot", "stall.coin", "stall.mill"] as const) played.add(s);
     for (const what of ["over", "press", "lift", "back", "refused"] as const) for (const kind of ["card", "control"] as const) played.add(touchSound(what, { kind, id: "settings" }) ?? "ui.full");
+    // What comes in on the page after a fight won (client/won.tsx).
+    for (const s of ["gold.lands", "ore.lands", "card.laid"] as const) played.add(s);
+    played.add(touchSound("over", { kind: "card", id: "3001", zone: "shop" }) ?? "ui.full");
     // A blow's own, asked for by the client's beats (client/blow-sounds.ts).
     expect(SOUNDS.filter((s) => !played.has(s) && !/^(swing|wind|body|move|king)\.|^hit\.(light|flung)$|^blow\.deep$/.test(s))).toEqual([]);
   });
@@ -212,6 +217,8 @@ describe("the mechanic's own sounds", () => {
     "the hand": ["row.lay", "row.lift", "card.draw"],
     "a Work": ["fire.wood", "fire.stone", "fire.metal", "course.dug", "course.quiet", "course.rang", "course.loosed", "course.walled", "course.built", "course.nothing", "course.beside", "course.shied", "course.stoned", "course.flat", "course.broke", "hit.foe", "hit.guarded"],
     "between fights": ["forge.raise", "card.gain", "keepsake.take", "kit.take", "ore.pay"],
+    "a fight won": ["gold.lands", "ore.lands", "card.laid"],
+    "the stall": ["stall.lift", "stall.slot", "stall.coin", "stall.mill", "card.gain", "keepsake.take"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))
     test(`each sound of ${group} differs from its neighbours by ear`, async () => {

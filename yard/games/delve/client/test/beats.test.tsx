@@ -120,7 +120,7 @@ describe("delve's cue table", () => {
     const lay: RowEvent = { e: "row", row: [{ uid: 7, at: 2 }], card: 7, from: ZONE.hand, to: ZONE.block(2) };
     const lift: RowEvent = { e: "row", row: [], card: 7, from: ZONE.block(2), to: ZONE.hand };
     const view: DelveView = { inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [], fired: 0 };
-    expect(beatsAt([rowBlock(lay)], lay, view, null)).toEqual([{ beat: "card", uid: 7, from: "hand", to: "block:2" }, { beat: "sound", sound: "row.lay", after: expect.any(Number) }]);
+    expect(beatsAt([rowBlock(lay)], lay, view, null)).toEqual([{ beat: "card", uid: 7, from: "hand", to: "block:2" }]);
     expect(beatsAt([rowBlock(lift)], lift, view, null)).toEqual([{ beat: "card", uid: 7, from: "block:2", to: "hand" }]);
   });
 
@@ -224,7 +224,9 @@ describe("delve's cue table", () => {
     const hit = laid.find((c) => beatsOf(c, "hit").some((b) => b.who === HERO))!;
     expect(beatsOf(hit, "hit")).toMatchObject([{ who: HERO, blocked: true }]);
     const gives = laid.find((c) => (eventOf(c) as { ev?: string } | null)?.ev === "walled")!;
-    expect([rolls.at + rolls.dur <= hit.at, hit.at <= gives.at, laid.indexOf(hit) < laid.indexOf(gives)]).toEqual([true, true, true]);
+    expect([rolls.at + rolls.dur <= hit.at, laid.indexOf(hit) < laid.indexOf(gives)]).toEqual([true, true]);
+    // Seen in the strips of a Work, 2026-12-23: it cracked 314 ms after the blow it was cracked by.
+    expect(gives.at).toBe(hit.at);
   });
 
   // The template's `blocked` (amount 0 and Guard absorbing some) could never hold, so a hit the walls or Guard took whole
@@ -474,6 +476,17 @@ describe("what a fight's beats are heard as", () => {
 
   it("knows what every foe of the pack is made of", () => {
     expect(Object.keys(game.content.enemies).filter((id) => bodyOf(id) === null)).toEqual([]);
+  });
+
+  it("hears a laid card as it lands on its block, not as it leaves the hand", () => {
+    const lay: RowEvent = { e: "row", row: [{ uid: 7, at: 2 }], card: 7, from: ZONE.hand, to: ZONE.block(2) };
+    const cue = layOut({ inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [], fired: 0 }, [rowBlock(lay)], FIGHTS[0]!.after).find((c) => eventOf(c) === lay)!;
+    const [flight] = cue.beats, heard = sounds(cue).filter((s) => s.sound === "row.lay").map((s) => s.at - cue.at);
+    expect(flight).toMatchObject({ beat: "card", uid: 7 });
+    expect(heard).toHaveLength(1);
+    // The shell flies a card 200 ms (stage/timing.ts), and a sound within 80 ms of its contact is heard with it.
+    expect(heard[0]).toBeGreaterThanOrEqual(120);
+    expect(heard[0]).toBeLessThanOrEqual(200);
   });
 
   it("winds nobody up with motion off", () => {
