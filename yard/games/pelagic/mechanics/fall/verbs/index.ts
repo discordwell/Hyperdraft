@@ -71,14 +71,14 @@ const dearestSpent = (c: Ctx): CardRef | null => {
 
 const count = (get: Fn): Name => ({ get, count: true });
 const now = (get: Fn): Name => ({ get });
-const turn = (k: keyof FallState["ledger"]["turn"]): Name => count((c) => c.s.ledger.turn[k]);
+const turn = (k: keyof FallState["ledger"]["turn"]): Name => count((c) => c.s.ledger.turn[k] ?? 0);
 const fight = (k: keyof FallState["ledger"]["fight"]): Name => count((c) => c.s.ledger.fight[k]);
 const word = (w: string): Name => now(() => w);
 
 export const NAMES: Readonly<Record<string, Name>> = {
   // Of this turn.
   joined: turn("joined"), sunk: turn("sunk"), sunkany: turn("sunkany"), lifted: turn("lifted"), tricks: turn("tricks"), cards: turn("cards"), drawn: turn("drawn"), laid: turn("laid"),
-  vented: turn("vented"), burned: turn("burned"), eaten: turn("eaten"), dropcount: turn("dropcount"), mydropped: turn("mydropped"), struckcount: turn("struckcount"), inkedturn: turn("inked"), hunterbled: turn("hunterbled"),
+  vented: turn("vented"), burned: turn("burned"), eaten: turn("eaten"), dropcount: turn("dropcount"), fell: turn("fell"), mydropped: turn("mydropped"), struckcount: turn("struckcount"), inkedturn: turn("inked"), hunterbled: turn("hunterbled"),
   inkedsources: count((c) => Object.keys(c.s.flags).filter((k) => k.startsWith(INKED) && kindOf(c.es, Number(k.slice(INKED.length))) === "source").length),
   // Of the last turn, and of the fight.
   lastjoined: count((c) => c.s.ledger.last.joined),
