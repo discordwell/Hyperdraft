@@ -17,9 +17,9 @@ const OVER: Readonly<Record<number, readonly Slot[]>> = {
 const TRAIL: readonly Slot[] = [slot(0.1, -0.06, 0.24, -2.35, true), slot(0.33, 0.14, 0.23, -2.2)];
 /** Who has arrived holds all of them up. */
 const RAISED: Readonly<Record<number, readonly Slot[]>> = {
-  5: [slot(-0.02, -0.04, -0.285, -0.16), slot(0.12, 0.17, -0.24, 0.3, true), slot(-0.14, -0.235, -0.235, -0.42), slot(0.24, 0.37, -0.255, 0.62, true), slot(-0.24, -0.42, -0.24, -0.8)],
-  6: [slot(0.04, 0.05, -0.28, 0.08), slot(-0.05, -0.11, -0.235, -0.16), slot(0.14, 0.215, -0.235, 0.36, true), slot(-0.15, -0.27, -0.27, -0.46), slot(0.25, 0.385, -0.25, 0.7, true), slot(-0.25, -0.44, -0.2, -0.9)],
-  7: [slot(-0.01, -0.02, -0.285, -0.06), slot(0.08, 0.115, -0.235, 0.16, true), slot(-0.09, -0.16, -0.235, -0.24), slot(0.17, 0.255, -0.275, 0.44, true), slot(-0.17, -0.305, -0.265, -0.52), slot(0.26, 0.4, -0.215, 0.8, true), slot(-0.26, -0.455, -0.19, -0.95)],
+  5: [slot(0.0, -0.02, -0.285, -0.08), slot(0.13, 0.19, -0.24, 0.36, true), slot(-0.13, -0.22, -0.235, -0.42), slot(0.25, 0.4, -0.25, 0.72, true), slot(-0.24, -0.43, -0.235, -0.85)],
+  6: [slot(0.04, 0.05, -0.285, 0.08), slot(-0.06, -0.13, -0.235, -0.2), slot(0.15, 0.225, -0.235, 0.38, true), slot(-0.16, -0.305, -0.275, -0.5), slot(0.26, 0.41, -0.25, 0.76, true), slot(-0.25, -0.485, -0.205, -0.95)],
+  7: [slot(-0.01, -0.02, -0.285, -0.04), slot(0.09, 0.13, -0.235, 0.2, true), slot(-0.1, -0.175, -0.235, -0.26), slot(0.18, 0.285, -0.275, 0.5, true), slot(-0.18, -0.335, -0.27, -0.56), slot(0.27, 0.445, -0.215, 0.88, true), slot(-0.26, -0.505, -0.195, -1.0)],
 };
 /** What she has grown and taken on the way, the last of it first: neither what she set out with, nor what no hand is painted with yet. */
 const grown = (obs: Observation): readonly Pile[] => {

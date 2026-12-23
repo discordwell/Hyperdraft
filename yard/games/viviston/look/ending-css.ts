@@ -2,6 +2,8 @@
 const phone = '.hf[data-form="phone"]', DARK = '0 0 3px #0d0310, 0 0 9px #0d0310';
 export const LOOK_ENDING_CSS = `
 .lk-adrift { position: absolute; inset: 0; } .lk-limbs { position: absolute; inset: 0; filter: brightness(.66) saturate(.8); opacity: 0; transition: opacity calc(1.6s * var(--pace, 1)) ease-out; } .lk-limbs[data-stands] { opacity: 1; }
+/* The light of the city comes on her with its lights. */
+.lk-shine { position: absolute; left: 0; top: 0; transform-origin: 0 0; opacity: 0; transition: opacity calc(1.5s * var(--pace, 1)) calc(.6s * var(--pace, 1)) ease-out; } .lk-shine[data-stands] { opacity: 1; }
 /* Where she has arrived nothing goes dark, and they are seen as soon as they are there. */
 .lk-limbs[data-won][data-ends] { transition: opacity calc(.14s * var(--pace, 1)) ease-out !important; }
 /* As she dies they lose their light with her (dims in ship/dead.ts), and are seen by the time those of the fight are not. */
@@ -17,11 +19,11 @@ export const LOOK_ENDING_CSS = `
 .lk-passed { position: absolute; animation: lk-seen calc(.3s * var(--pace, 1)) calc((.35s + 1.05s * var(--wait)) * var(--pace, 1)) ease-out backwards; } @keyframes lk-seen { from { opacity: 0; } } .lk-passed > svg { overflow: visible; display: block; } .lk-passed { --disc: #2a1328; --rim: #cdb3b4; --red: #f2907f; --redShade: #c25a52; --slate: #dfd3dd; --slateShade: #a497ad; }
 .lk-road { filter: brightness(.86) saturate(.85); } .lk-road > p { position: absolute; font-size: 17px; } .lk-road > p > b { font-size: 25px; } .hf:has(.lk-end) .hf-bar { background: none; }
 .lk-loose { position: absolute; } .lk-loose > .hf-tile-at, .lk-loose i { position: absolute; inset: 0; } .lk-loose > b { position: absolute; translate: -50% -100%; font-family: var(--font-body); font-weight: 400; font-size: 17px; line-height: 1.1; white-space: nowrap; color: #f0ddd4; animation: lk-seen calc(.9s * var(--pace, 1)) calc(3s * var(--pace, 1)) ease-out backwards; }
-.lk-guests { display: grid; justify-content: start; gap: 8px 16px; margin-top: 16px; } .lk-guest { display: grid; justify-items: center; gap: 4px; } .lk-guest > .hf-photo { border-radius: 50%; background: #1c0d20; box-shadow: 0 0 0 2px #6d5560, 0 0 0 5px #1c1220; filter: brightness(.62) saturate(.75); } .lk-guest > b { font-family: var(--font-body); font-weight: 400; font-size: 16.5px; line-height: 1.1; white-space: nowrap; color: #f0ddd4; }
+.lk-guests { display: grid; justify-content: start; gap: 10px 8px; margin-top: 16px; } .lk-guest { display: grid; justify-items: center; align-content: start; gap: 6px; } .lk-guest > .hf-photo { border-radius: 50%; background: #1c0d20; box-shadow: 0 0 0 2px #6d5560, 0 0 0 5px #1c1220; filter: brightness(.62) saturate(.75); } .lk-guest > b { font-family: var(--font-body); font-weight: 400; font-size: 16.5px; line-height: 1.12; text-align: center; text-wrap: balance; color: #f0ddd4; }
 /* Won, they have arrived: their windows are lit (asked for so, 2026-12-23). */
 .lk-end[data-won="true"] .lk-guest > .hf-photo { filter: none; background: #6b3f33; box-shadow: 0 0 0 2px #f0cfa0, 0 0 0 5px #2a1620; } .lk-end[data-won="true"] .lk-road { filter: none; } .lk-end[data-won="true"] > .lk-cargo { translate: -100% 0; }
 .hf .lk-quiet { background: rgba(20, 6, 22, .62); color: #fbefe3; border: 1.5px solid #8d7480; box-shadow: none; } .hf .lk-quiet:is(:hover, :focus-visible) { border-color: #fbefe3; }
 ${phone} .lk-words { left: 14px; top: 8px; } ${phone} .lk-words > h1 { font-size: 25px; } ${phone} .lk-words small { font-size: 12.5px; } ${phone} .lk-words small:first-of-type { margin-top: 3px; } ${phone} .lk-end p { font-size: 12.5px; } ${phone} .lk-end p > b { font-size: 18px; }
-${phone} .lk-road .case { stroke-width: 5; } ${phone} .lk-road .body { stroke-width: 3.6; } ${phone} .lk-road .light { stroke-width: 1; } ${phone} :is(.lk-loose, .lk-guest) > b { font-size: 12.2px; } ${phone} .lk-guests { gap: 4px 10px; margin-top: 7px; } ${phone} .lk-guest { gap: 2px; }
-@media (prefers-reduced-motion: reduce) { .lk-end *, .lk-city *, .lk-limbs { animation: none !important; transition: none !important; } }
+${phone} .lk-road .case { stroke-width: 5; } ${phone} .lk-road .body { stroke-width: 3.6; } ${phone} .lk-road .light { stroke-width: 1; } ${phone} :is(.lk-loose, .lk-guest) > b { font-size: 12.2px; } ${phone} .lk-guests { gap: 4px 5px; margin-top: 7px; } ${phone} .lk-guest { gap: 2px; }
+@media (prefers-reduced-motion: reduce) { .lk-end *, .lk-city *, .lk-limbs, .lk-shine { animation: none !important; transition: none !important; } }
 `;

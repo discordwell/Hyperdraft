@@ -24,7 +24,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const rims = edges(whale);
   let gape = 0, gapes = 0, lamps: readonly { readonly x: number; readonly on: number }[] = [], glows: { x: number; on: number }[] = [], eases = 0;
   let aboard: readonly Aboard[] = [];
-  let view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
+  let empties = true, view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
   let golden: Readonly<Record<string, number>> = {}, blow = { t: -9, harm: 0 }, /* since when she drifts off, and where she was seen last, and when, before the page after it: from there she goes on, slower and slower, to where she lies (asked for so, 2026-12-23) */ died = -99, left: (Spot & { readonly long: number; readonly t: number }) | null = null; const wounds = [0, 0, 0, 0, 0], places = new Map<string, Place>();
   F.lanes.forEach(([x, y], i) => places.set(`rib:${i}`, { x, y, r: 30 }));
   const ribs = F.lanes.map(([x]) => lights(bright, x));
@@ -68,7 +68,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     // Deep in her it is dark. An empty rack is empty, with a hair of an edge: dim containers stood there, and were taken for hers (asked for so, 2026-12-23).
     g.save(); g.beginPath(); g.rect(x - 20, floor - up * H - 2, across * W + 40, up * H + 20); g.clip();
     g.fillStyle = '#10050d'; g.fillRect(x - 60, floor - up * H - 30, across * W + 120, up * H + 60);
-    g.strokeStyle = 'rgba(214,160,176,.10)'; g.lineWidth = 1.2; g.beginPath(); for (let r = 0; r <= up; r++) { g.moveTo(x - 20, floor - r * H); g.lineTo(x + across * W + 20, floor - r * H); } for (let c = 0; c <= across; c++) { g.moveTo(x + c * W, floor - up * H); g.lineTo(x + c * W, floor); } g.stroke();
+    if (empties) { g.strokeStyle = 'rgba(214,160,176,.10)'; g.lineWidth = 1.2; g.beginPath(); for (let r = 0; r <= up; r++) { g.moveTo(x - 20, floor - r * H); g.lineTo(x + across * W + 20, floor - r * H); } for (let c = 0; c <= across; c++) { g.moveTo(x + c * W, floor - up * H); g.lineTo(x + c * W, floor); } g.stroke(); }
     const mine = parts.filter((q) => q.kind === 'container' && (q.hurt ?? 0) < HIDDEN && q.id.startsWith('box:'));
     for (const q of mine) { const p = places.get(q.id)!, im = boxes[paintNumber(boxPaint(Number(q.id.slice(4)), racks))] ?? boxes[0]!; g.drawImage(im, p.x - W / 2 + 1, p.y - H / 2 + 1, W - 2, H - 2); if (q.lit) { g.fillStyle = `rgba(255,236,190,${0.25 * q.lit})`; g.fillRect(p.x - W / 2, p.y - H / 2, W, H); } }
     leans();
@@ -141,7 +141,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     async tell(what: Told) {
       if (what.lights !== undefined) { want = what.lights; if (still) kindle(1); if (Object.keys(what).length === 1) return; }
       if (what.view !== undefined) { if (dead === 'goes' && view !== null) { const o = shift(), [mx, my] = middle(); left = { x: mx + o.x, y: my + o.y, long: F.w * k * o.s, t: performance.now() / 1000 }; } view = what.view; }
-      if (what.parts !== undefined) parts = what.parts; if (what.golden !== undefined) golden = what.golden; if (what.aboard !== undefined) aboard = what.aboard;
+      if (what.parts !== undefined) parts = what.parts; if (what.golden !== undefined) golden = what.golden; if (what.aboard !== undefined) aboard = what.aboard; if (what.racks !== undefined) empties = what.racks;
       for (const [rib, open] of Object.entries(what.wounds ?? {})) wounds[Number(rib)] = open;
       if (what.gapes !== undefined || what.lamps !== undefined) { gapes = what.gapes ?? gapes; lamps = what.lamps ?? lamps; if (view !== null && eases === 0) eases = requestAnimationFrame(ease); if (Object.keys(what).every((q) => q === 'gapes' || q === 'lamps')) return; }
       if (what.dead !== undefined && what.dead !== dead) { const t = performance.now() / 1000; if (what.dead === 'goes') { died = t; left = null; } else if (dead !== 'goes') { died = -99; left = null; } dead = what.dead; dims(canvas, dead, still); }

@@ -54,7 +54,8 @@ const glows = soft("255,214,150", [[0, 0.9], [0.12, 0.42], [0.36, 0.11], [1, 0]]
 /** Flesh round every light: together they are the body of the city. */
 const body = (c: CanvasRenderingContext2D, some: readonly Light[], of: HTMLCanvasElement, k: number): void => { for (const one of some) { const r = k * (13 + 1.2 * Math.sqrt(one.bears) + 9 * one.bright); c.drawImage(of, one.x - r, one.y - r * 0.86, r * 2, r * 1.72); } };
 
-const GLOWS = 44;
+/** How far the light of a quarter goes over its lamps, near by: less, and it ended at a straight edge (2026-12-23). */
+const GLOWS = 78;
 type Spot = { readonly x: number; readonly y: number };
 let hung: readonly Spot[] | null = null;
 /** Where the one light of each quarter hangs, seen from far off: on the brightest of its lights near its middle, and none so near to another that the two would be one. */

@@ -13,7 +13,7 @@ import { type Pile, faceOf, lineOf } from '../client/face.ts';
 import { TILT } from '../ship/dead.ts';
 import { boxPart } from '../client/her.ts';
 import type { Stand } from '../client/her-layer.tsx';
-import { calm, under } from '../client/her-layer.tsx';
+import { bear, calm, under } from '../client/her-layer.tsx';
 import { onPage } from '../client/hold-hand.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { keepLook } from '../client/last.ts';
@@ -36,6 +36,7 @@ import { SITS } from './flank.ts';
 import { floating } from './floats.ts';
 import { whale } from './index.ts';
 import { type Float, HAND, type Limbs, keptBy, limbsNow } from './limbs.ts';
+import { shine } from './shine.ts';
 import { imageOf, useThere } from './there.ts';
 
 type At = readonly [x: number, y: number];
@@ -47,8 +48,8 @@ const LOST: Readonly<Record<'desk' | 'phone', Drifts>> = {
   desk: { her: { x: 0.545, y: 0.30, w: 0.60 }, trail: [[0.43, 0.60], [0.28, 0.66], [0.13, 0.56], [0.085, 0.33]], wide: 0.05, long: 96, low: 0.685, cargo: [0.034, 0.725], road: [[0.034, 0.862], [0.85, 0.815]], bow: 0.03, stop: 31, city: { x: 0.905, y: 0.725, w: 0.135 }, lights: [0.905, 0.80] },
   phone: { her: { x: 0.56, y: 0.285, w: 0.56 }, trail: [[0.42, 0.58], [0.3, 0.62], [0.2, 0.55], [0.17, 0.42]], wide: 0.05, long: 44, low: 0.64, cargo: [0.03, 0.665], road: [[0.03, 0.82], [0.83, 0.79]], bow: 0.02, stop: 17, city: { x: 0.91, y: 0.70, w: 0.12 }, lights: [0.91, 0.785] },
 }, WON: Readonly<Record<'desk' | 'phone', Stands>> = {
-  desk: { her: { x: 0.545, y: 0.33, w: 0.60 }, pile: [0.355, 0.728], long: 78, across: 6, cargo: [0.325, 0.70], road: [[0.034, 0.862], [0.85, 0.815]], bow: 0.03, stop: 31, city: { x: 0.60, y: 0.49, w: 0.80 }, lights: [0.94, 0.62] },
-  phone: { her: { x: 0.56, y: 0.30, w: 0.56 }, pile: [0.355, 0.675], long: 36, across: 6, cargo: [0.325, 0.645], road: [[0.03, 0.82], [0.85, 0.79]], bow: 0.02, stop: 17, city: { x: 0.60, y: 0.48, w: 0.78 }, lights: [0.935, 0.60] },
+  desk: { her: { x: 0.285, y: 0.515, w: 0.45 }, pile: [0.53, 0.782], long: 76, across: 6, cargo: [0.495, 0.755], road: [[0.034, 0.885], [0.85, 0.855]], bow: 0.014, stop: 29, city: { x: 0.59, y: 0.425, w: 0.82 }, lights: [0.925, 0.755] },
+  phone: { her: { x: 0.30, y: 0.485, w: 0.42 }, pile: [0.53, 0.735], long: 34, across: 6, cargo: [0.495, 0.705], road: [[0.03, 0.835], [0.85, 0.805]], bow: 0.012, stop: 15, city: { x: 0.60, y: 0.40, w: 0.76 }, lights: [0.925, 0.70] },
 };
 const layOf = (box: DesignBox, won: boolean): Lay => (won ? WON : LOST)[isPhone(box) ? 'phone' : 'desk'];
 const along = ([a, b, c, d]: readonly [At, At, At, At], t: number): At => { const u = 1 - t, of = (i: 0 | 1): number => u * u * u * a[i] + 3 * u * u * t * b[i] + 3 * u * t * t * c[i] + t * t * t * d[i]; return [of(0), of(1)]; };
@@ -89,16 +90,26 @@ function Road({ obs, box, won }: { readonly obs: Observation; readonly box: Desi
   );
 }
 
-/** The name of what a hand has, always over it and by its middle (asked for so, 2026-12-23); and there what it does. */
-function Held({ float, pile, stand, lies, props, now }: { readonly float: Float; readonly pile: Pile; readonly stand: Stand; /** How much of her tilt she has. */ readonly lies: 0 | 1; readonly props: Props; /** Where the thing is now. */ readonly now: () => Spot | null }) {
-  const el = useRef<HTMLSpanElement>(null), was = useRef<Spot>({ x: 0, y: 0 }), { scale, offset } = props.box;
-  useEffect(() => { let frame = 0; const draw = (): void => { frame = requestAnimationFrame(draw); const at = now(); if (at !== null && el.current !== null) el.current.style.transform = `translate(${((at.x - offset.x) / scale - was.current.x).toFixed(1)}px, ${((at.y - offset.y) / scale - was.current.y).toFixed(1)}px)`; }; draw(); return () => cancelAnimationFrame(frame); }, [now, scale, offset]);
-  const { card, n } = pile, { at, hand, src, other } = float, tilt = lies * (TILT * Math.PI) / 180, [c, z] = [Math.cos(tilt), Math.sin(tilt)], im = imageOf(src); if (im === null) return null;
-  const pose = { hand, at: { x: stand.x + (SITS.x + at.x * c - at.y * z) * stand.w, y: stand.y + (SITS.y + at.x * z + at.y * c) * stand.w }, turn: tilt + float.way, size: (HAND * stand.w) / 620, other };
-  was.current = pose.at; const seen = edgeOf(im, hand.pinch.y + 95).map((dot) => onPage(pose, dot)), [xs, ys] = [seen.map((q) => q.x), seen.map((q) => q.y)], left = Math.min(...xs), top = Math.min(...ys), name = `${faceOf(card).name}${n > 1 ? ` ×${n}` : ''}`;
+/** Where a hand and its thing are seen on the page, and where the name of that stands: always over it and by its middle (asked for so, 2026-12-23). */
+type Seat = { readonly at: Spot; readonly left: number; readonly top: number; readonly wide: number; readonly high: number; readonly name: string; readonly mid: number; readonly half: number; over: number };
+function seatOf({ at, hand, src, other, way }: Float, { card, n }: Pile, stand: Stand, tilt: number, phone: boolean): Seat | null {
+  const [c, z] = [Math.cos(tilt), Math.sin(tilt)], im = imageOf(src); if (im === null) return null;
+  const pose = { hand, at: { x: stand.x + (SITS.x + at.x * c - at.y * z) * stand.w, y: stand.y + (SITS.y + at.x * z + at.y * c) * stand.w }, turn: tilt + way, size: (HAND * stand.w) / 620, other };
+  const seen = edgeOf(im, hand.pinch.y + 95).map((dot) => onPage(pose, dot)), [xs, ys] = [seen.map((q) => q.x), seen.map((q) => q.y)], left = Math.min(...xs), top = Math.min(...ys), name = `${faceOf(card).name}${n > 1 ? ` ×${n}` : ''}`;
   // It stands close over what is under it, and not over the tip of a blade beside it.
-  const phone = isPhone(props.box), mid = xs.reduce((a, b) => a + b, 0) / xs.length, half = name.length * (phone ? 3.2 : 4.5) + 4, over = Math.min(...seen.filter((q) => Math.abs(q.x - mid) < half).map((q) => q.y));
-  return <span ref={el} className="lk-loose" style={{ left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }}><Tile card={card} send={props.send}><i /></Tile><b style={{ left: mid - left, top: over - top - (phone ? 2 : 5) }}>{name}</b></span>;
+  const mid = xs.reduce((a, b) => a + b, 0) / xs.length, half = name.length * (phone ? 3.2 : 4.5) + 4;
+  return { at: pose.at, left, top, wide: Math.max(...xs) - left, high: Math.max(...ys) - top, name, mid, half, over: Math.min(...seen.filter((q) => Math.abs(q.x - mid) < half).map((q) => q.y)) - (phone ? 2 : 5) };
+}
+/** Two names that would run into one another stand one over the other. */
+function apart(seats: readonly (Seat | null)[], line: number): readonly (Seat | null)[] {
+  const from = seats.flatMap((q) => (q === null ? [] : [q])).sort((a, b) => b.over - a.over);
+  from.forEach((q, i) => { for (const p of from.slice(0, i).sort((a, b) => b.over - a.over)) if (Math.abs(p.mid - q.mid) < p.half + q.half && Math.abs(p.over - q.over) < line) q.over = p.over - line; }); return seats;
+}
+/** What a hand has: its name, and there what it does. */
+function Held({ seat, pile, props, now }: { readonly seat: Seat; readonly pile: Pile; readonly props: Props; /** Where the thing is now. */ readonly now: () => Spot | null }) {
+  const el = useRef<HTMLSpanElement>(null), { box: { scale, offset }, send } = props, { at: was, left, top, wide, high, name, mid, over } = seat;
+  useEffect(() => { let frame = 0; const draw = (): void => { frame = requestAnimationFrame(draw); const at = now(); if (at !== null && el.current !== null) el.current.style.transform = `translate(${((at.x - offset.x) / scale - was.x).toFixed(1)}px, ${((at.y - offset.y) / scale - was.y).toFixed(1)}px)`; }; draw(); return () => cancelAnimationFrame(frame); }, [now, scale, offset, was.x, was.y]);
+  return <span ref={el} className="lk-loose" style={{ left, top, width: wide, height: high }}><Tile card={pile.card} send={send}><i /></Tile><b style={{ left: mid - left, top: over - top }}>{name}</b></span>;
 }
 /** The outline of the hand and its thing, down to this row of the picture. */
 const edges = new Map<string, readonly { readonly x: number; readonly y: number }[]>();
@@ -111,21 +122,20 @@ function edgeOf(im: HTMLImageElement, foot: number): readonly { readonly x: numb
   for (let x = 0; x < w; x += 8) for (const y of line(h, (i) => is(x, i))) all.push({ x, y });
   edges.set(im.src, all); return all;
 }
-/** What somebody is called in a row of many: "Lucian", but "Miss Lunt". */
-const called = (id: string): string => { const name = nameOf(id), [first = name] = name.split(' '); return /^(The|Miss|Little|Doctor|Old)$/.test(first) ? name : first; };
-/** One who was aboard, at a round window of their own: they are guests of hers and no part of her (asked for so, 2026-12-23). */
+/** One who was aboard, at a round window of their own: they are guests of hers and no part of her (asked for so, 2026-12-23). Their name is whole, always (asked for so, 2026-12-23). */
 function Guest({ id, size, named }: { readonly id: string; readonly size: number; readonly named: boolean }) {
-  return <span {...useTip({ title: nameOf(id), line: lineOf(id) })} className="lk-guest"><Face id={id} size={size} />{named && <b>{called(id)}</b>}</span>;
+  return <span {...useTip({ title: nameOf(id), line: lineOf(id) })} className="lk-guest"><Face id={id} size={size} />{named && <b>{nameOf(id)}</b>}</span>;
 }
-/** A short row of them, or two; so many that their names have no room say them when they are pointed at. */
-function Guests({ people, phone }: { readonly people: Observation['people']; readonly phone: boolean }) {
-  const n = people.length, size = (n < 5 ? 64 : 48) * (phone ? 0.56 : 1); return n === 0 ? null : <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${n < 5 ? n : n < 7 ? 3 : n < 9 ? 4 : 6}, auto)` }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={n < 9} />)}</div>;
+/** An even row of them, `most` beside one another; so many that their names have no room say them when they are pointed at. */
+function Guests({ people, phone, most }: { readonly people: Observation['people']; readonly phone: boolean; readonly most: number }) {
+  const n = people.length, named = n <= 2 * most, k = phone ? 0.56 : 1, size = (n <= most ? 64 : 48) * k, wide = (named ? 104 : 64) * k; if (n === 0) return null;
+  return <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${Math.min(n, named ? most : 6)}, ${wide}px)`, marginLeft: (size - wide) / 2 }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={named} />)}</div>;
 }
 
 /** The city she has come to, behind her and her arms: its quarters come on from the heart out. */
 function Arrived({ obs, box, at: { x, y, w } }: { readonly obs: Observation; readonly box: DesignBox; readonly at: Stand }) {
   const [host] = useState(() => Object.assign(document.createElement('div'), { className: 'lk-city' })), s = (w * box.size.w * box.scale) / 1000;
-  useEffect(() => { under().hold.prepend(host); return () => host.remove(); }, [host]);
+  useEffect(() => { under().hold.prepend(host); const on = shine(under().front); return () => { host.remove(); on.dispose(); }; }, [host]);
   return createPortal(<Quarters s={s} far={false} of={obs.lightsMax} quarter={(q) => ({ 'data-lit': q < obs.lights, style: { '--nth': q } as CSSProperties })} style={{ left: x * box.size.w * box.scale + box.offset.x - s * 500, top: y * box.size.h * box.scale + box.offset.y - s * 500 * CITY }} />, host);
 }
 
@@ -137,6 +147,7 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
   const { box, model, send, obs, won, many } = props, { w, h } = box.size, phone = isPhone(box), lay = layOf(box, won);
   const stand = useMemo((): Stand => ({ x: lay.her.x * w, y: lay.her.y * h, w: lay.her.w * w }), [lay, w, h]), [keeps] = useState(keptBy), arms = useMemo(() => floating(obs, phone, won, keeps), [obs, phone, won, keeps]), things = useMemo(() => arms.map((_, i) => () => limbs.current?.thing(i) ?? null), [arms]), [out, setOut] = useState(0), told = useRef<ReturnType<typeof adrift> | null>(null), limbs = useRef<Limbs | null>(null), go = useRef<HTMLButtonElement>(null);
   useEffect(() => keepLook(box, stand), [box, stand]);
+  useEffect(() => { bear({ racks: false }); return () => bear({ racks: true }); }, []);
   const there = useThere(arms.map((a) => a.float.src));
   useEffect(() => {
     const host = Object.assign(document.createElement('div'), { className: 'lk-adrift' }); under().front.append(host);
@@ -149,16 +160,17 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
   useEffect(() => limbs.current?.tell(arms.map((a) => a.float)), [arms]);
   const hidden = useMemo(() => inTurn(many).slice(0, out).map(boxPart), [many, out]);
   const how = (won ? [] : [obs.tally.lostTo === null ? '' : END.lostLine(groupSaid(obs.tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== ''), { city, lights, cargo } = lay, wide = city.w * w, hard = obs.difficulty === 'hard';
+  const tilt = won || calm() ? 0 : (TILT * Math.PI) / 180, seats = apart(arms.map(({ float, pile }) => (pile !== null && there([float.src]) ? seatOf(float, pile, stand, tilt, phone) : null)), phone ? 13 : 19);
   return (
     <Page {...props} at="end" dead={!won} place="end" last stand={stand} preview={false} hidden={hidden} foot={<><button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button ref={go} type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{won ? END.again(hard) : END.fresh(hard)}<Mark name="go" size={18} /></button></>}>
       {won && <Arrived obs={obs} box={box} at={city} />}
       <div className="lk-end" data-won={won}>
-        <div className="lk-words"><h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1><Guests people={obs.people} phone={phone} /></div>
+        <div className="lk-words"><h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1><Guests people={obs.people} phone={phone} most={won ? 6 : 4} /></div>
         {!won && <span className="lk-far" style={{ left: city.x * w - wide / 2, top: city.y * h - (wide * CITY) / 2, width: wide, height: wide * CITY }}><Quarters s={wide / 1000} shown={box.scale} far of={obs.lightsMax} quarter={(q) => ({ 'data-lit': q < obs.lights })} /></span>}
         <p className="lk-lights" style={{ left: lights[0] * w, top: lights[1] * h }}><b>{obs.lights}</b> {END.lights(obs.lights).replace(/^\d+ /, '')}</p>
         {many > 0 && <p className="lk-cargo" style={{ left: cargo[0] * w, top: cargo[1] * h }}><b>{many}</b> {(won ? END.arrived : END.carried)(many).replace(/^\d+ /, '')}</p>}
         <Road obs={obs} box={box} won={won} />
-        {arms.map(({ float, pile }, i) => pile !== null && there([float.src]) && <Held key={i} float={float} pile={pile} stand={stand} lies={won || calm() ? 0 : 1} props={props} now={things[i]!} />)}
+        {arms.map(({ pile }, i) => pile !== null && seats[i] != null && <Held key={i} seat={seats[i]} pile={pile} props={props} now={things[i]!} />)}
       </div>
     </Page>
   );

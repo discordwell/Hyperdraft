@@ -1,10 +1,10 @@
-// What stays true of her until somebody says otherwise: her open wounds, whether she lies dead, whether her own arms hang. A page may say it before she is
+// What stays true of her until somebody says otherwise: her open wounds, whether she lies dead, whether her own arms hang, whether her empty racks are seen. A page may say it before she is
 // made, and must not make her for it: she is told when she is. Regression (2026-12-23): said to nobody it was lost, and one page made her to say it, which held up the
 // first page's first picture for two seconds.
 
 import type { Her, Told } from "./ship.ts";
 
-export type Borne = Pick<Told, "wounds" | "dead" | "hang">;
+export type Borne = Pick<Told, "wounds" | "dead" | "hang" | "racks">;
 export class Bears {
   private what: Borne = {};
   private her: Pick<Her, "tell"> | null = null;

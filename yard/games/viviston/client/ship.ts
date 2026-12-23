@@ -32,6 +32,8 @@ export type Told = {
   readonly lights?: Readonly<Record<string, number>>;
   /** Her own arms hang under her. False: they are at work, and are drawn as `Arms`. */
   readonly hang?: boolean;
+  /** The edges of her empty racks are seen, for there is room in them. False: the run is over, and nothing will be put there. */
+  readonly racks?: boolean;
   readonly view?: View;
   /** She is dead, and how far it has come with her; null: she lives. */
   readonly dead?: Dead | null;
