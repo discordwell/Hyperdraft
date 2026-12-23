@@ -92,6 +92,8 @@ type Knock = {
   /** How far it is driven back over the ground before it steps home again, a share of its height, and how long that takes. */
   readonly drive?: number; readonly driven?: number;
 };
+  /** How far it is rocked back on its feet, and home at once, a share of its height. */
+  readonly rock?: number;
 const knockEnds = (k: Knock): number => k.t + k.stop + Math.max(k.ms, k.driven ?? 0);
 type Swell = { readonly t: number; readonly ms: number; readonly to: Bent };
 /** How far to it, px; how much of that she has come by the top of the wind-up; how high over the ground she ends, px. */
@@ -765,7 +767,7 @@ export class Company {
     const tip = a.kind === "hero" && v !== undefined && blow.step > 0 && blow.leap < 0.2 ? (claw?.up ?? TIPS[this.picture(a, blow.poses[1]).replace("-short", "")]) : undefined;
     const reach = tip === undefined ? 0 : tip * this.size(a), dip = tip === undefined ? 0 : clamp((reach - v!.tall * (0.72 + (v!.beast?.hangs ?? 0))) / a.tall, 0, 0.4);
     const high = tip === undefined ? 0 : reach * (1 - 0.35 * dip) - 0.62 * a.tall * Math.sin(0.9 * dip);
-    const doing: Extract<Doing, { is: "blow" }> = { is: "blow", t, blow, step: { to: far * a.face, stride: quiet || blow.leap > 0.2 ? 0 : clamp((blow.wind + blow.wait - 60) / 260) * STRIDE, up: blow.onto === true && v !== undefined ? v.tall * BACK : 0 }, hits: [], quiet, from, dip, high, at: to, on: null };
+    const doing: Extract<Doing, { is: "blow" }> = { is: "blow", t, blow, step: { to: far * a.face, stride: quiet || blow.leap > 0.2 ? 0 : clamp((blow.wind + blow.wait - 140) / 180) * STRIDE, up: blow.onto === true && v !== undefined ? v.tall * BACK : 0 }, hits: [], quiet, from, dip, high, at: to, on: null };
     a.doing = doing;
     a.put = null;
     this.last = { who: a.who, blow, doing };
@@ -817,12 +819,14 @@ export class Company {
       this.numbered(CAST, "hit", b.amount, x + dir * 20, y);
       this.burst({ kind: "chips", t, x, y, dir: -dir as 1 | -1, force: 0.4 + 0.4 * force, size: v.tall, of: "cast/stand", floor: v.y, n: 3 + Math.round(4 * force) });
       if (force >= 0.45) this.kicks(t, x, v.y, dir, force * 0.6, v.tall);
-      return this.struckBy(t, force, b.amount, dir, x, y);
+      return this.struckBy(t, force, b.amount, dir, x, y, weighs(b.amount, force));
     }
     const heavy = v.beast?.heavy ?? 0.9, drive = b.blocked || (v.beast?.hangs ?? 0) > 0 ? 0 : (Math.max(0, force - 0.42) * 0.5) / (0.5 + 0.5 * heavy);
-    const suit = this.suit(v), body = suit ?? v;
+    const suit = this.suit(v), body = suit ?? v, weight = weighs(b.amount, b.blocked ? 0 : (by?.blow.force ?? 0));
+    // Rooted, or a house on legs, it gives less; what is driven back over the ground does not rock on it.
+    const rocks = by === null || drive > 0.05 ? 0 : ((ROCKS[weight] / 325) * (this.actors.get(HERO)?.tall ?? v.tall) * (b.blocked ? 0.5 : 1) * clamp(0.45 + 0.7 * heavy)) / body.tall;
     body.knocks = body.knocks.filter((k) => t - k.t < 1400);
-    body.knocks.push({ t, stop, ms: 300 + 360 * force, force, dir, held: b.blocked, drive, driven: 420 + 460 * force });
+    body.knocks.push({ t, stop, ms: 300 + 360 * force, force, dir, held: b.blocked, drive, driven: 420 + 460 * force, ...(rocks > 0 ? { rock: rocks } : {}) });
     if (drive > 0.05) for (const lag of [40, 150]) this.kicks(t + stop + lag, v.x + dir * v.tall * (0.2 + drive * (lag / 150)), v.y + 4, dir, 0.2 + force * 0.3, v.tall);
     // Through the first and into the next: she goes on to it.
     if (by !== null && striker !== null && by.blow.through === true && by.doing.at !== b.who) {
@@ -837,13 +841,20 @@ export class Company {
     // What flies is of whoever is hit: bits of its own shell, or the wet of what has none; and what lay on the ground.
     const soft = v.kind === "hero" ? !b.blocked && this.soft : v.beast?.sheds === "wet";
     if (soft) this.burst({ kind: "drops", t, x, y, dir, force: 0.25 + 0.55 * force, size: v.tall, floor: v.y });
-    else if (force >= 0.15) this.burst({ kind: "chips", t, x, y, dir, force: 0.35 + 0.5 * force, size: v.tall, of: this.picture(v, v.pose), floor: v.y, n: 1 + Math.round(7 * force * force) });
+    else if (force >= 0.1) this.burst({ kind: "chips", t, x, y, dir, force: 0.35 + 0.5 * force, size: v.tall, of: this.picture(body, body.pose), floor: v.y, n: Math.max(b.blocked ? 2 : CHIPS[weight], Math.round(8 * force * force)) });
+    if (by !== null && by.blow.mark !== "none" && by.blow.mark !== "splash") this.burst({ kind: "stroke", t, x: this.met(striker, by.blow, t) ?? x, y, dir, force, size: this.actors.get(HERO)?.tall ?? v.tall, mark: by.blow.mark, weight });
     if (force >= 0.45) this.kicks(t, v.x - dir * v.tall * 0.1, v.y, dir, force * 0.8, v.tall);
     this.numbered(b.who, b.blocked ? "held" : "hit", b.amount, x + dir * v.tall * 0.26, y);
-    this.struckBy(t, force, b.amount, dir, x, y);
+    this.struckBy(t, force, b.amount, dir, x, y, weight);
   }
 
   private guard(who: FigureId, amount: number, t: number): void {
+  /** Where what strikes meets it: the tip of a claw, the front of whoever goes there itself; null where a thing flew. */
+  private met(a: Actor | null, blow: Blow, t: number): number | null {
+    if (a === null || blow.step === 0 || blow.flies !== undefined || blow.husk === true || this.still) return null;
+    const claw = this.tipOf(a, blow), far = claw === null ? this.front(a, this.picture(a, blow.poses[1])) : claw.far * this.size(a);
+    return this.stood(a, t) + this.sample(a, t).gx + a.face * far * 0.97;
+  }
     const a = this.actors.get(who);
     if (a === undefined) return;
     this.numbered(who, "guard", amount);
@@ -878,13 +889,15 @@ export class Company {
     this.burst({ kind: "litter", t, x, y, dir, force, size, ground: this.ground, floor: y });
   }
   /** The page takes a blow: a heavy one, or one that does much; a light one it does not. */
-  private struckBy(t: number, force: number, n: number, dir: number, x: number, y: number): void {
-    if (BOOK && this.gilt && force >= 0.6) {
+  private struckBy(t: number, force: number, n: number, dir: number, x: number, y: number, weight: 0 | 1 | 2): void {
+    if (this.gilt && weight === 1 && force < 0.6) this.burst({ kind: "flakes", t, x: x + dir * 24, y: y - 16, dir, force: 0.3, size: this.actors.get(HERO)?.tall ?? 400, n: 4 });
+    if (BOOK && this.gilt && (force >= 0.6 || weight === 2)) {
       this.burst({ kind: "flakes", t, x: x + dir * 30, y: y - 20, dir, force, size: this.actors.get(HERO)?.tall ?? 400 });
       // Beside whoever was struck, where it can be seen.
       chip(x + dir * 20, Math.max(60, y - 0.5 * (this.actors.get(HERO)?.tall ?? 400)), force * 0.8);
     }
-    if (force >= 0.6 || n >= 12) this.feel(t, clamp(2.5 + n * 0.22, 3, 13), force >= 0.6 ? 0.022 * force : 0, dir, x, y);
+    // The frame itself knocks, once, and only for what weighs.
+    if (weight === 2) this.feel(t, clamp(3.4 + (n - 18) * 0.08, 3.4, 7), 0.014 * force, dir, x, y);
   }
   private feel(t: number, px: number, near: number, dir: number, x: number, y: number): void {
     if (!this.still && px > 0) this.table.push({ t, px, near, dir, x, y });
@@ -1022,7 +1035,7 @@ export class Company {
     const [drawn, meets, through] = turns, back = 1 - ease.both(part(u, end, end + b.back * 0.8)), over = ease.out(part(u, on, on + 85)) * back;
     if (u < top) return { arm: { turn: drawn * ease.over(part(u, 0, b.wind)), large: 1 + 0.06 * part(u, 0, b.wind) }, over: 0 };
     if (u < met) { const k = ease.hurl((u - top) / b.go); return { arm: { turn: drawn + (meets - drawn) * k, large: 1.06 + 0.2 * k }, over: 0 }; }
-    if (painted && u < on) return null;
+    if ((painted && u < on) || through === meets) return null;
     return { arm: { turn: meets * back + (through - meets) * over, large: 1 + 0.26 * back + 0.14 * over }, over, ...(painted ? { pose: "idle" } : {}) };
   }
   /** How far before her feet her claw's tip is as it meets, and how high, shares of her height; null where it is not on a pin. */
@@ -1047,6 +1060,11 @@ export class Company {
     }
     if (k.drive !== undefined && k.drive > 0) {
       // Driven back over the ground, its feet going, and a step at a time home.
+    if (k.rock !== undefined) {
+      const r = part(fresh, k.stop, k.stop + ROCKS_MS), out = r < 0.22 ? ease.out(r / 0.22) : 1 - ease.both((r - 0.22) / 0.78);
+      s.x -= k.rock * out;
+      s.rot -= 0.45 * k.rock * out;
+    }
       const d = part(t, k.t + k.stop, k.t + k.stop + k.driven!);
       s.x -= k.drive * (d < 0.2 ? ease.out(d / 0.2) : 1 - ease.both((d - 0.2) / 0.8));
       if (d > 0.3 && d < 1) s.y += 0.018 * Math.abs(Math.sin((d - 0.3) * 9));

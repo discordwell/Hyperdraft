@@ -132,7 +132,7 @@ for (const [name, { holes, wide }] of Object.entries(MEND)) {
 /**
  * What turns on a pin, cut off its figure (`pins`: by the piece's name its `ring`, its `pin` and its `tip`, px of the cut sheet of `wide`
  * across, laid over the figure in this order). A piece with `off` is taken out of the figure, so many px wider than itself, and `under` laid where it was, inside
- * its ring: the other side of her, turned over about half of `flop`. A piece without `off` stays on the figure too: it covers a joint.
+ * its ring: the other side of her, turned over about half of `flop`; `fills` are rings of one `ink` there. A piece without `off` stays on the figure too: it covers a joint.
  */
 for (const [name, { pins }] of Object.entries(MEND)) {
   const k = kept[name];
@@ -141,10 +141,11 @@ for (const [name, { pins }] of Object.entries(MEND)) {
   const { file } = all.find((f) => f.name === name), [x, y, w, h] = k.cut, cut = [file, "-crop", `${w}x${h}+${x}+${y}`, "+repage", "-resize", `${k.w}x${k.h}!`];
   const ring = (points, out, wider = 0) => ["(", "-size", `${k.w}x${k.h}`, "xc:black", "-fill", "white", "-draw", `polygon ${line(points)}`, ...(wider === 0 ? [] : ["-morphology", "Dilate", `Disk:${(wider * by).toFixed(1)}`]), ...(out ? ["-negate"] : []), "-blur", "0x0.7", ")"];
   for (const piece of pins.pieces) run([...cut, "(", "+clone", "-alpha", "extract", ...ring(piece.ring, false), "-compose", "Multiply", "-composite", ")", "-compose", "CopyOpacity", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", join(OUT, `${name}.${piece.name}.webp`)]);
-  const off = pins.pieces.find((p) => p.off !== undefined), under = pins.under;
+  const offs = pins.pieces.filter((p) => p.off !== undefined), under = pins.under;
   const blank = ["-size", `${k.w}x${k.h}`, "xc:none"], masked = (points, out, wider) => ["(", "+clone", "-alpha", "extract", ...ring(points, out, wider), "-compose", "Multiply", "-composite", ")", "-compose", "CopyOpacity", "-composite"];
   const beneath = under === undefined ? [] : ["(", ...blank, "(", ...cut, "-flop", ")", "-geometry", `${Math.round(under.flop * by - k.w) < 0 ? "" : "+"}${Math.round(under.flop * by - k.w)}+0`, "-compose", "Over", "-composite", "-geometry", "+0+0", ...masked(under.ring, false), ")", "-compose", "Over", "-composite"];
-  run([...blank, ...beneath, "(", ...cut, ...masked(off.ring, true, off.off), ")", "-compose", "Over", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", whole]);
+  const fills = (pins.fills ?? []).flatMap(({ ring, ink }) => ["-fill", ink, "-stroke", "none", "-draw", `polygon ${line(ring)}`]);
+  run([...blank, ...beneath, ...fills, "(", ...cut, ...offs.flatMap((p) => masked(p.ring, true, p.off)), ")", "-compose", "Over", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", whole]);
   Object.assign(k, { sent: null });
 }
 /**
@@ -362,3 +363,4 @@ ${rows.join("\n")}
 export const TALL: Readonly<Record<string, number>> = ${JSON.stringify(TALL)};
 `);
 console.log(`${rows.length} pictures in ${relative(process.cwd(), TABLE)}`);
+if (BOOK) await import("./solid.mjs");

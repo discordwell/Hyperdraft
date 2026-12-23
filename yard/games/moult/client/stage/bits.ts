@@ -4,10 +4,11 @@
 // the ground until the fight is over.
 
 import { LEAVES } from "./leaves.ts";
+import { SOLID } from "./solid.ts";
 import { clamp, dice, ease, part } from "./shape.ts";
 
 export type Burst = {
-  readonly kind: "chips" | "drops" | "dust" | "litter" | "limb" | "claw" | "sand" | "spray" | "dart" | "jar" | "crack" | "gauntlet" | "flakes";
+  readonly kind: "chips" | "drops" | "dust" | "litter" | "limb" | "claw" | "sand" | "spray" | "dart" | "jar" | "crack" | "gauntlet" | "flakes" | "stroke";
   readonly t: number; readonly x: number; readonly y: number;
   readonly dir: number; readonly force: number; readonly size: number; readonly seed: number;
   /** The ground it is thrown up off (`LITTER`). */
@@ -17,6 +18,8 @@ export type Burst = {
   /** The ground they fall on. */
   readonly floor?: number;
   readonly to?: { readonly x: number; readonly y: number; readonly ms: number };
+  /** What it was struck with (blows.ts `Mark`), and how it weighs, for a stroke of the pen where it met. */
+  readonly mark?: string; readonly weight?: 0 | 1 | 2;
   /** It stays where it fell. */
   readonly lies?: boolean;
 };
@@ -30,6 +33,8 @@ export type Sink = {
   piece(pic: string, points: readonly number[], uvs: readonly number[], shade: number): void;
 };
 
+/** The book's contour. */
+const INK: Ink = [0.16, 0.11, 0.1, 1];
 const DARK: Ink = [0.075, 0.095, 0.11, 1];
 const PALE: Ink = [0.985, 0.97, 0.92, 1];
 const BONE: Ink = [0.9, 0.85, 0.72, 1];
@@ -105,6 +110,24 @@ const LIMB: Readonly<Record<"limb" | "claw", { readonly of: string; readonly edg
   claw: { of: "hero/idle#0", down: true, far: 660, edge: [[45, 448], [48, 440], [52, 424], [61, 404], [72, 394], [86, 388], [95, 383.6], [108, 386], [118, 392], [132, 386], [146, 385.6], [162, 390.4], [178, 400], [196, 403.6], [212, 406.4], [228, 415.6], [237, 420], [244, 428], [250, 435], [258, 428], [392, 428]] },
 };
 
+/** How long a stroke stands where a blow met, ms. */
+const STROKES_MS = 330;
+type Stroke = readonly [ax: number, ay: number, bx: number, by: number, bow: number, thick: number];
+/** A blow's strokes by what struck, the way it went to the right, 1 as long as the longest: the first three whatever it weighs, and one more for each weight. */
+const STROKES: Readonly<Record<string, readonly Stroke[]>> = {
+  // Two edges that close on it.
+  snip: [[-0.62, -0.5, 0.5, 0.02, -0.12, 1], [-0.62, 0.46, 0.5, 0.06, 0.12, 0.85], [0.1, -0.34, 0.56, -0.2, 0, 0.5], [0.12, 0.38, 0.56, 0.24, 0, 0.5], [-0.3, -0.02, 0.2, 0.03, 0, 0.4]],
+  crush: [[-0.7, -0.66, 0.6, -0.04, -0.2, 1.2], [-0.7, 0.6, 0.6, 0.1, 0.2, 1.05], [0.16, -0.52, 0.8, -0.34, 0, 0.6], [0.16, 0.56, 0.78, 0.42, 0, 0.6], [-0.24, 0, 0.46, 0.03, 0, 0.5]],
+  stab: [[-0.8, 0.04, 0.6, -0.03, 0, 0.9], [-0.02, -0.3, 0.34, -0.1, 0, 0.5], [-0.02, 0.3, 0.34, 0.08, 0, 0.5]],
+  // The one row of teeth, and the other.
+  bite: [[-0.42, -0.6, -0.26, -0.08, 0.05, 0.9], [-0.36, 0.56, -0.22, 0.1, -0.05, 0.9], [-0.04, -0.66, 0.02, -0.1, 0, 1], [0, 0.6, 0.04, 0.12, 0, 1], [0.34, -0.54, 0.28, -0.08, -0.05, 0.8]],
+  rake: [[-0.6, -0.5, 0.5, -0.22, -0.08, 0.7], [-0.66, -0.22, 0.56, 0.04, -0.08, 0.8], [-0.62, 0.08, 0.54, 0.3, -0.08, 0.7], [-0.5, 0.36, 0.42, 0.54, -0.08, 0.6]],
+  // The breadth of what it was, one line behind another.
+  butt: [[-0.02, -0.5, -0.02, 0.5, 0.18, 1], [0.24, -0.36, 0.24, 0.36, 0.14, 0.7], [0.44, -0.22, 0.44, 0.22, 0.1, 0.5]],
+};
+const PRESSED: readonly Stroke[] = [[-0.6, -0.34, -0.2, 0.02, 0.06, 0.8], [0, -0.56, 0, -0.06, 0, 1], [0.6, -0.34, 0.2, 0.02, -0.06, 0.8]];
+Object.assign(STROKES, { shove: STROKES["butt"], press: PRESSED });
+
 /** Lays a burst at the moment `t`; false once there is nothing left of it. */
 export function lay(b: Burst, t: number, out: Sink): boolean {
   const u = t - b.t;
@@ -112,25 +135,44 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
   const rnd = dice(b.seed * 7919 + 13), floor = b.floor ?? b.y, d = b.dir;
   switch (b.kind) {
     case "chips": {
-      const n = b.n ?? 6;
+      const n = b.n ?? 6, of = b.of ?? "hero/idle", spots = SOLID[of], pic = LEAVES[of];
+      if (spots === undefined || pic === undefined) return true;
       for (let i = 0; i < n; i++) {
         const size = b.size * (b.big === true ? 0.07 + 0.05 * rnd() : 0.028 + 0.05 * rnd() * rnd() + 0.022 * b.force), way = d === 0 || rnd() < 0.34 ? (rnd() < 0.5 ? -1 : 1) : d;
         const at = thrown(b.x + (rnd() - 0.5) * b.size * 0.16, b.y + (rnd() - 0.5) * b.size * 0.3, way * (0.08 + 0.55 * rnd()) * (0.5 + b.force), (0.25 + 0.75 * rnd()) * (0.5 + b.force * 0.7), floor - 12 + 34 * rnd(), (rnd() - 0.5) * 0.03, u);
-        const cu = 0.36 + 0.28 * rnd(), cv = 0.26 + 0.36 * rnd(), sides = 4 + Math.floor(rnd() * 2), narrow = 0.34 + 0.6 * rnd(), flat = at.down ? 0.42 : 0.55 + 0.45 * Math.abs(Math.cos(at.turn * 1.7)), p: number[] = [], q: number[] = [];
+        const [cu, cv, whole] = spots[Math.floor(rnd() * spots.length)]!, sides = 4 + Math.floor(rnd() * 2), narrow = 0.34 + 0.6 * rnd(), flat = at.down ? 0.42 : 0.55 + 0.45 * Math.abs(Math.cos(at.turn * 1.7)), p: number[] = [], q: number[] = [];
         for (let j = 0; j < sides; j++) {
           const a = (j / sides) * Math.PI * 2, r = 0.6 + 0.62 * rnd(), cx = Math.cos(a) * r * 1.15, cy = Math.sin(a) * r * narrow;
           const X = cx * Math.cos(at.turn) - cy * Math.sin(at.turn), Y = cx * Math.sin(at.turn) + cy * Math.cos(at.turn);
           p.push(at.x + X * size, at.y + Y * size * flat);
-          q.push(cu + cx * 0.05, cv + cy * 0.05);
+          q.push(cu + (cx / 1.4) * whole, cv + (((cy / 1.4) * whole) * pic.w) / pic.h);
         }
-        cut(out, b.of ?? "hero/idle", p, q, at.down ? 0.86 : 1.06);
+        // Its own contour goes round it, as round all there is in the book: a chip of brown before a brown beast is seen.
+        out.poly(p.map((v, j) => { const m = j % 2 === 0 ? at.x : at.y, far = v - m; return m + far + Math.sign(far) * Math.min(1.7, size * 0.16); }), INK);
+        cut(out, of, p, q, at.down ? 0.92 : 1.12);
+      }
+      return true;
+    }
+    case "stroke": {
+      // Where it met: drawn as a pen draws, in ink with the bare leaf in it, and thin again to nothing.
+      if (u > STROKES_MS) return false;
+      const w = b.weight ?? 0, long = b.size * [0.19, 0.26, 0.35][w]!, wide = b.size * [0.021, 0.028, 0.036][w]!, tilt = (rnd() - 0.5) * 0.3;
+      const c = Math.cos(tilt), n = Math.sin(tilt), thinner = 1 - ease.both(part(u, 130 + 40 * w, STROKES_MS));
+      for (const [i, [ax, ay, bx, by, bow, thick]] of (STROKES[b.mark ?? ""] ?? STROKES["snip"]!).entries()) {
+        if (i > 2 + w) break;
+        const k = ease.out(part(u, i * 9, i * 9 + 46));
+        if (k <= 0) continue;
+        const at = (px: number, py: number): readonly [number, number] => { const X = px * d * long, Y = py * long; return [b.x + X * c - Y * n, b.y + X * n + Y * c]; };
+        const [x0, y0] = at(ax, ay), [x1, y1] = at(ax + (bx - ax) * k, ay + (by - ay) * k), q = wide * thick * thinner;
+        blade(out, INK, x0, y0, x1, y1, q + 3.6 * Math.min(1, thinner * 2), 0.6, bow * d * long * k);
+        if (q > 1.4) blade(out, PALE, x0 + (x1 - x0) * 0.05, y0 + (y1 - y0) * 0.05, x1 - (x1 - x0) * 0.05, y1 - (y1 - y0) * 0.05, q, 0.6, bow * d * long * k);
       }
       return true;
     }
     case "flakes": {
       // Leaf gold off the ground of the page: thin, so it hardly falls; it turns over, and its back is the red earth it was laid on.
       if (u > 1300) return false;
-      const n = 14 + Math.round(22 * b.force);
+      const n = b.n ?? 14 + Math.round(22 * b.force);
       for (let i = 0; i < n; i++) {
         const way = (rnd() - 0.5) * 2.4 + d * 0.5, up = 0.25 + 0.7 * rnd(), slow = 1 - Math.exp(-u / 190), size = b.size * (0.014 + 0.034 * rnd() * rnd()), turn = rnd() * 6 + u * 0.006 * (rnd() - 0.5), over = Math.cos(u * (0.006 + 0.008 * rnd()) + rnd() * 6);
         const x = b.x + b.size * (0.42 * way * slow * (0.4 + b.force) + 0.02 * Math.sin(u * 0.008 + i)), y = b.y - b.size * 0.4 * up * slow * (0.4 + b.force) + b.size * 0.00042 * u * (0.5 + rnd() * 0.6);

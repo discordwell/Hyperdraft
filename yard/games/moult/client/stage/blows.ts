@@ -25,6 +25,8 @@ export type Blow = {
   readonly poses: readonly [draw: string, hit: string];
   /** In the bestiary, where her great claw is on a pin (pictures.ts `arm`): how far it is turned, up and forward, drawn back, as it meets, and gone through. */
   readonly arm?: readonly [drawn: number, meets: number, through: number];
+  /** A foe's parts on pins (limbs.ts), by their order: how far each is turned, up and forward, drawn back, as it meets, and gone through. */
+  readonly limbs?: readonly (readonly [drawn: number, meets: number, through: number])[];
   readonly mark: Mark;
   /** How high on the victim it lands, a share of the victim's height. */
   readonly at: number;
@@ -47,6 +49,13 @@ export type Blow = {
 
 const make = (b: Blow) => (more: Partial<Blow> = {}): Blow => ({ ...b, ...more });
 
+/** How much a hit does, for what is seen of it: 0 lightly, 1 with weight, 2 so that the page feels it. */
+export const weighs = (n: number, force: number): 0 | 1 | 2 => (n >= 18 || force >= 0.8 ? 2 : n >= 9 ? 1 : 0);
+/** By that weight: how far who is hit is rocked back, px beside her 325, and how many chips of it fly. It is home again after `ROCKS_MS`. */
+export const ROCKS = [11, 20, 28] as const, CHIPS = [4, 7, 11] as const, ROCKS_MS = 200;
+/** The least a blow of hers takes, however small: drawn back so that it is seen, on its way, held where it met. */
+const LEAST = { wind: 100, go: 65, stop: 60, back: 180 } as const;
+
 // ---- the parts of her -----------------------------------------------------------------------------------------------
 
 /** The great claw: slow, a real wait at the top, and then all at once. In the bestiary it goes on up through what it meets, and out over the border. */
@@ -55,12 +64,16 @@ export const claw = make({
   draw: { x: -0.1, lean: -0.24, bend: -0.12, sy: 0.95, sx: 1.04, rear: 0.08 }, hit: { lean: 0.3, reach: 0.1, sy: 0.95, sx: 1.06, rear: -0.04 },
   poses: ["windup", "crush"], mark: "crush", at: 0.5, force: 0.85,
 });
-/** The small claw: out and back before it is seen. */
-export const nip = make({
-  wind: 50, wait: 0, go: 45, stop: 45, stay: 20, back: 150, step: 1, leap: 0,
-  draw: { x: -0.03, lean: -0.05, sy: 0.99 }, hit: { lean: 0.12, reach: 0.12 },
+const nipped = make({
+  wind: 100, wait: 0, go: 65, stop: 60, stay: 20, back: 180, step: 1, leap: 0, arm: [-0.55, 0, 0],
+  draw: { x: -0.07, lean: -0.2, bend: -0.06, sy: 0.95, sx: 1.03 }, hit: { lean: 0.12, reach: 0.12 },
   poses: ["idle", "jab"], mark: "snip", at: 0.62, force: 0.22,
 });
+/** The small claw: her weight on the back foot, and out and home again. */
+export const nip = (more: Partial<Blow> = {}): Blow => {
+  const b = nipped(more);
+  return { ...b, wind: Math.max(LEAST.wind, b.wind), go: Math.max(LEAST.go, b.go), stop: Math.max(LEAST.stop, b.stop), back: Math.max(LEAST.back, b.back) };
+};
 /** All of her, shoulder first. */
 export const body = make({
   wind: 170, wait: 60, go: 150, stop: 110, stay: 110, back: 360, step: 1.12, leap: 0.03,
@@ -85,7 +98,7 @@ export const deed = make({
 export const CARDS: Readonly<Record<string, Blow>> = {
   // the starters
   crusher: claw(),
-  cut: nip({ wind: 45, go: 40, stop: 40, stay: 10, back: 140, draw: { x: 0.02, lean: -0.02, reach: -0.06 }, hit: { lean: 0.04, reach: 0.2 }, force: 0.2 }),
+  cut: nip({ stay: 10, hit: { lean: 0.04, reach: 0.2 }, force: 0.2 }),
   plate: deed({ poses: ["guard", "guard"], draw: { sy: 0.93, sx: 1.05, lean: -0.03 }, hit: { sy: 0.95, sx: 1.04 } }),
   eyes: deed({ wind: 160, draw: { bend: 0.16, lean: 0.05, sy: 0.97 }, hit: { bend: 0.12, lean: 0.04, sy: 0.98 } }),
   // attacks
