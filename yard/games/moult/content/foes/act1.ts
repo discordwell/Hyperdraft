@@ -2,7 +2,7 @@
 // notes. Numbers are Hard's.
 
 import type { CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { beast, cracks, does, fall, fight, grows, move, past, plates, strikes, winds } from "./kit.ts";
+import { beast, cracks, does, fall, fight, grows, move, or, past, plates, strikes, winds } from "./kit.ts";
 
 export const beasts1: EnemyDef[] = [
   // ---- ordinary ----
@@ -122,19 +122,20 @@ export const beasts1: EnemyDef[] = [
   }),
 ];
 
+/** The Watchman and the Trap-jaw are the first two stops of every run and teach, so they open one way; so do the Pismires, who make one move. */
 export const fights1: CaseDef[] = [
   fight(1, "a1_watchman", "Lousy Watchman", "normal", "watchman"),
   fight(1, "a1_trapjaw", "Trap-jaw", "normal", "trapjaw"),
-  fight(1, "a1_heap", "Bombardier and Corpse-carrier", "normal", "bombardier@refills", "corpse_carrier"),
-  fight(1, "a1_sextons", "The Sextons", "normal", "sexton", "sexton_hen@digs"),
+  or(fight(1, "a1_heap", "Bombardier and Corpse-carrier", "normal", "bombardier@refills", "corpse_carrier"), "bombardier", "corpse_carrier@sticks"),
+  or(fight(1, "a1_sextons", "The Sextons", "normal", "sexton", "sexton_hen@digs"), "sexton", "sexton_hen"),
   fight(1, "a1_pismires", "Four Pismires", "normal", "pismire", "pismire", "pismire", "pismire"),
-  fight(1, "a1_keds", "Squire and three Keds", "normal", "ked", "ked", "ked", "squire@watches"),
-  fight(1, "a1_longface", "Snail-hunter and Trap-jaw", "normal", "snail_hunter", "trapjaw@stings"),
-  fight(1, "a1_flies", "Snail-hunter and Keds", "normal", "snail_hunter@squeaks", "ked", "ked"),
-  fight(1, "a1_waiting", "Watchman and Squire", "normal", "watchman", "squire@watches"),
-  fight(1, "a1_tempers", "Trap-jaw and Bombardier", "normal", "trapjaw", "bombardier@refills"),
-  fight(1, "a1_widow", "Sexton and Corpse-carrier", "normal", "sexton", "corpse_carrier@sticks"),
-  fight(1, "a1_nest", "Pismires and Bombardier", "normal", "pismire", "pismire", "pismire", "bombardier@refills"),
+  or(fight(1, "a1_keds", "Squire and three Keds", "normal", "ked", "ked", "ked", "squire@watches"), "ked", "ked", "ked", "squire"),
+  or(fight(1, "a1_longface", "Snail-hunter and Trap-jaw", "normal", "snail_hunter", "trapjaw@stings"), "snail_hunter@squeaks", "trapjaw"),
+  or(fight(1, "a1_flies", "Snail-hunter and Keds", "normal", "snail_hunter@squeaks", "ked", "ked"), "snail_hunter", "ked", "ked"),
+  or(fight(1, "a1_waiting", "Watchman and Squire", "normal", "watchman", "squire@watches"), "watchman@shove", "squire"),
+  or(fight(1, "a1_tempers", "Trap-jaw and Bombardier", "normal", "trapjaw", "bombardier@refills"), "trapjaw@stings", "bombardier"),
+  or(fight(1, "a1_widow", "Sexton and Corpse-carrier", "normal", "sexton", "corpse_carrier@sticks"), "sexton", "corpse_carrier"),
+  or(fight(1, "a1_nest", "Pismires and Bombardier", "normal", "pismire", "pismire", "pismire", "bombardier@refills"), "pismire", "pismire", "pismire", "bombardier"),
   fight(1, "a1_antlion", "The Ant-lion", "elite", "antlion"),
   fight(1, "a1_slater", "The Slater", "elite", "slater"),
   fight(1, "a1_annis", "Annis Thrupp", "elite", "annis"),

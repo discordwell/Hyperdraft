@@ -211,7 +211,7 @@ export const WOOD: Table<WoodRule> = {
   },
   // in: it is behind its lid; done: it has had it.
   lid: {
-    words: { name: "Shuts its door", says: (r) => `At half its health it goes in, once, behind a lid of ${r.shell} Shell. The hit that sends it in takes it no lower than half. In there it heals ${r.heals} a turn and cannot smell you.` },
+    words: { name: "Shuts its door", says: (r) => `At half its health it goes in, once, behind a lid of ${r.shell} Shell. The hit that sends it in takes it no lower than half. In there it heals ${r.heals} a turn and cannot smell you. Break the lid and it comes out to strike next turn.` },
     put: (a) => (a.mine.in ? "shut" : null),
     // The blow that would have carried it past half meets the door.
     takes: ({ e, mine }, _r, n) => (mine.done ? n : Math.min(n, e.block + Math.max(0, e.hp - Math.floor(e.maxHp / 2)))),
