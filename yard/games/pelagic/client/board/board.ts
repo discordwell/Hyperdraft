@@ -14,7 +14,7 @@ import type { BlockWhy, Told } from "../../mechanics/types.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
 import { figureOf } from "../../skin/roster.ts";
 import type { FollowerView, Held, KinView, Model, OrderChoice, Outcome, PgObs, StrikeAhead, StrikePart, StrikeRef, TurnView } from "../shape.tsx";
-import { FIG, mechOf, stingTaken } from "../shape.tsx";
+import { FIG, endedHere, mechOf, stingTaken } from "../shape.tsx";
 import { foesInOrder, isBoss, isHunter } from "../table.tsx";
 import { ahead, orderOf } from "../turn.tsx";
 import type { Fate } from "./fate.ts";
@@ -162,7 +162,7 @@ export function playingOf(m: Pick<Model, "obs" | "shown" | "shell">): boolean {
   const was = m.shown;
   if (m.shell.replayKind === null || was === null || was.plan === null || was.screen.view !== "encounter") return false;
   const now = m.obs;
-  return now === null || now.screen.view !== "encounter" || now.screen.turn !== was.screen.turn;
+  return now === null || now.screen.view !== "encounter" || now.screen.turn !== was.screen.turn || endedHere(now);
 }
 
 /** The observation the water is drawn from: the turn being played out, else the newest. */

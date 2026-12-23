@@ -524,8 +524,8 @@ export function Water(props: Props) {
       }}
       style={{ ...at(stage), overflow: "hidden", pointerEvents: "none", touchAction: "none" }}
     >
-      {/* Where a held fish may be let go, each as its own box: read by a drag's test, and by a screen reader through its button. */}
-      {b.fish.length > 0 && placesOf(b, u, ways, rest).map((q) => <div key={q.drop} data-drop={q.drop} aria-hidden="true" style={{ ...at(scaled({ ...(q.order.kind === "g" ? besideFish(q.rect) : q.rect), y: goesTo(q.rect) }, k)), pointerEvents: "none" }} />)}
+      {/* Where a held fish may be let go, each as its own box, and how far `below` the place itself: read by a drag's test, and by a screen reader through its button. */}
+      {b.fish.length > 0 && placesOf(b, u, ways, rest).map((q) => <div key={q.drop} data-drop={q.drop} data-below={(goesTo(q.rect) - q.rect.y) * k} aria-hidden="true" style={{ ...at(scaled({ ...(q.order.kind === "g" ? besideFish(q.rect) : q.rect), y: goesTo(q.rect) }, k)), pointerEvents: "none" }} />)}
       {b.fish.some((f) => f.act !== null) && <div data-drop={DROP.act} aria-hidden="true" style={{ ...at(scaled({ ...onButton, y: goesTo(onButton) }, k)), pointerEvents: "none" }} />}
 
       {/* No card of words stands over Maren, or over what is about to land on her (Tip.tsx `placeTip`). */}
@@ -632,9 +632,6 @@ export function Water(props: Props) {
           <Tag size={small} tone="plain"><Glyph name="act" size={Math.round(small * 1.1)} /><span>{(acting ?? heldFish)!.act!.does}</span></Tag>
         </span>
       )}
-
-      {/* The way her strikes take, which the stage paints: what keeps clear of it reads it here (guide.tsx). */}
-      {b.fish.some((f) => f.strike !== null) && <div data-strikes-way="" aria-hidden="true" style={{ ...at(scaled({ x: u.zone.r, y: u.zone.t + 60, w: u.hunter.x - u.zone.r, h: u.zone.b - u.zone.t - 80 }, k)), pointerEvents: "none" }} />}
 
       {/* The working: MATH on, or the one fish in the hand. */}
       {!b.playing && b.fish.map((f) => (math || heldId === f.id || f.cut !== null) && <FishMath key={f.id} f={f} nth={math && ordered.length > 1 ? ordered.indexOf(f.id) + 1 : 0} at={pin} k={k} size={small} />)}

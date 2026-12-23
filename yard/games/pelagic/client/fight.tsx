@@ -14,6 +14,7 @@ import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { deckSaid } from "../mechanics/fall/words.ts";
 import type { ActionKey, Legal, Rect, Send, Views, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -44,6 +45,7 @@ import { Backs, PhoneLook, PressThrough, cardsOf, heldOver, isSmall, layerOf, pl
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { LessonLook } from "./lesson/look.tsx";
+import { hadItsTurn } from "./lesson/waters.ts";
 import { Looking } from "./looking.tsx";
 import { useAway } from "./offered.tsx";
 import { colourAt, giveInk, inkKey, waysOf } from "./play.ts";
@@ -372,7 +374,21 @@ function Said(props: { readonly l: FightLayout; readonly k: number; readonly pho
   );
 }
 
+/** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. */
 export function Fight(props: Props) {
+  const said = useStore().lesson();
+  const page = <Hunt {...props} />;
+  const kept = useRef(page);
+  if (said === null || !hadItsTurn(props.model)) kept.current = page;
+  return (
+    <>
+      {kept.current}
+      {said !== null && <LessonLook m={props.model} box={props.box} said={said} />}
+    </>
+  );
+}
+
+function Hunt(props: Props) {
   const { model: m, send, box } = props;
   const card = useCardHeld(m);
   const held = useHeld();
@@ -525,7 +541,6 @@ export function Fight(props: Props) {
       {/* ---- the piles, the limit and the hand */}
       {!phone && piles}
       {card !== null && <PressThrough card={card} />}
-      <LessonLook free={held === null && card === null && !board.playing} />
       <Hand
         cards={cards}
         up={m.local.hand}

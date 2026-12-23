@@ -38,6 +38,7 @@ import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { INTRO } from "./intro.ts";
+import { hadTheGuide } from "./lesson/had.ts";
 import { lesson } from "./lesson/waters.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
@@ -97,5 +98,7 @@ export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
   views: viewsOf(dress),
   ...(dress === null ? {} : { frame: dress.frame }),
 });
+
+hadTheGuide(client.ns, () => globalThis.localStorage);
 
 export default defineGame<Shape>(clientWith(DRESS));

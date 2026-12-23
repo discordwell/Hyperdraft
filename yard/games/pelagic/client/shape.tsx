@@ -421,6 +421,9 @@ export type Shape = {
 /** The observation a page draws: the one presented now, else the newest. Every view reads this, never `obs` alone. */
 export const pageObs = (m: Pick<Model, "obs" | "shown">): PgObs | null => m.shown ?? m.obs;
 
+/** Whether a fight that still stands on the page is won or lost: only the lesson's does (`PgState.stands`). */
+export const endedHere = (o: PgObs): boolean => o.screen.view === "encounter" && (o.run.hp <= 0 || o.screen.enemies.length === 0);
+
 /** The fight's own view on a fight page, or null off one. */
 export function mechOf(o: Observation | null): { readonly fall: FallView } | null {
   if (o === null || o.screen.view !== "encounter") return null;

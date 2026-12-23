@@ -166,7 +166,7 @@ class Live {
       s = this.scene = new Scene(board, m, this.spots);
       s.settle();
       if (!atOnce && diving()) s.dive();
-      else if (!atOnce && this.was !== null) s.ebb(this.was);
+      if (!atOnce && this.was !== null) s.ebb(this.was);
       this.was = null;
     } else {
       if (s.m.W !== m.W || s.m.H !== m.H || s.m.k !== m.k) s.measure(m);

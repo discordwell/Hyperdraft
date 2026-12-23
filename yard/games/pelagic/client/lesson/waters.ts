@@ -14,8 +14,8 @@ import { game } from "../../content/index.ts";
 import type { FallState } from "../../mechanics/types.ts";
 import { FALL } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
-import type { FallView, PgObs, PgState, Shape } from "../shape.tsx";
-import { mechOf } from "../shape.tsx";
+import type { FallView, Model, PgObs, PgState, Shape } from "../shape.tsx";
+import { endedHere, mechOf } from "../shape.tsx";
 
 /** A water as the page shows it, and, where a step begins, the state it is laid from. */
 export type Water = { readonly turn: number; readonly obs: PgObs; readonly from?: PgState };
@@ -87,6 +87,10 @@ const lives = (w: Water): boolean => w.obs.run.hp > 0;
 /** For the hand that drags; with the keys nothing is dragged. */
 const by = (says: string) => (): string => (inputKind() === "keys" ? says.replace("Drag", "Put") : says);
 const ENDS = "End your turn.";
+/** The water she has just tried and lost: why is said with what it asks again, not before. */
+let missed: string | null = null;
+export const misses = (over: string | null): void => void (missed = over);
+const first = (over: string, says: string, again: string) => (): string => by(missed === over ? again : says)();
 
 /** Laid when the lesson begins, and not before. */
 export const waters = (): readonly Step<Water>[] => [
@@ -107,11 +111,10 @@ export const waters = (): readonly Step<Water>[] => [
     moves: /^order:/,
     also: /^order:/,
     given: (w) => sent(w, "sg"),
-    asks: by("Drag your fish in front of the strike, or it kills Maren."),
+    asks: first("Guard", "Drag your fish in front of the strike, or it kills Maren.", "Nobody stopped it. Drag your fish in front of the strike."),
     then: [ENDS],
     good: lives,
     answer: "",
-    wrong: "Nobody stood in front of Maren.",
   },
   {
     over: "Cards",
@@ -128,11 +131,10 @@ export const waters = (): readonly Step<Water>[] => [
     state: lay({ maren: 4, does: "grows", squids: true, hand: ["source_glow"], inks: true }),
     moves: /^(play|mech:fall:ink):/,
     given: (w) => fallOf(w).hand.length === 0,
-    asks: by("Drag the card to Maren as ink: its light stops both squids."),
+    asks: first("Ink", "Drag the card to Maren as ink: its light stops both squids.", "Nothing stopped them. Drag the card to Maren as ink."),
     then: [ENDS],
     good: lives,
     answer: "",
-    wrong: "Nothing stopped the squids.",
   },
 ];
 
@@ -140,6 +142,9 @@ export const lesson: Lesson<Shape, Water> = {
   steps: waters,
   run: (w) => w.from!,
   // One that is won or lost has had the end of its turn too.
-  at: (obs) => (obs.screen.view === "encounter" ? { turn: obs.screen.turn + (obs.run.hp <= 0 || obs.screen.enemies.length === 0 ? 1 : 0), obs } : null),
+  at: (obs) => (obs.screen.view === "encounter" ? { turn: obs.screen.turn + (endedHere(obs) ? 1 : 0), obs } : null),
   order: (key) => (key.startsWith("endTurn:") ? END : key),
 };
+
+/** Whether the water on the page has had its turn, and nothing of it plays any more. */
+export const hadItsTurn = (m: Pick<Model, "obs" | "shell">): boolean => m.obs !== null && !m.shell.busy && (lesson.at(m.obs)?.turn ?? TURN) > TURN;

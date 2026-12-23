@@ -647,11 +647,13 @@ export class Scene {
     }
   }
 
-  /** The tide draws back: everyone in their places again, each from where the turn that went wrong left it. */
+  /** The tide draws back: everyone in their places again, each from where the water before left it; who swims in anew (`dive`) does so. */
   ebb(was: Scene): void {
+    this.mood.dusk = was.mood.dusk;
+    if (this.calm) return;
     for (const a of this.actors.values()) {
       const then = was.actor(a.id);
-      if (then === undefined) continue;
+      if (then === undefined || a.tween !== null) continue;
       const { x, y, rot } = a;
       Object.assign(a, { x: then.x, y: then.y, rot: then.rot, dead: then.dead, fade: then.gone ? 0 : then.fade });
       this.glide(a, { x, y, rot }, EBB, (t) => 1 - (1 - t) ** 3);
@@ -666,9 +668,9 @@ export class Scene {
     return false;
   }
 
-  /** Whether each figure of the board stands near its place. */
+  /** Whether each figure of the board stands near its place; a hunter that is beaten lies in its own. */
   placed(): boolean {
-    for (const a of this.actors.values()) if (!a.gone && !a.out && Math.hypot(a.x - a.goal.x, a.y - a.goal.y) > 26) return false;
+    for (const a of this.actors.values()) if (!a.gone && !a.out && a.end === null && Math.hypot(a.x - a.goal.x, a.y - a.goal.y) > 26) return false;
     return true;
   }
 
