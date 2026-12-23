@@ -1,9 +1,9 @@
-// The page a census of pairs (pairs.ts) hands a game's builders: what does it alone, then two lists of at most ten lines,
+// The page a census of pairs (pairs-census.ts) hands a game's builders: what does it alone, then two lists of at most ten lines,
 // the surest first, in the game's own words. Its first line says what the lists are for: a strong pair is no fault.
 
 import type { CaseSeen, Thing } from "./pairs-play.ts";
-import type { CensusResult, Found, Share } from "./pairs.ts";
-import { AT_ONCE, high, low, sure } from "./pairs.ts";
+import type { CensusResult, Found, Share } from "./pairs-census.ts";
+import { AT_ONCE, high, low, sure } from "./pairs-census.ts";
 
 export type PageOf = {
   readonly title: string;

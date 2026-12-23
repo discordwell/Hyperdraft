@@ -1,4 +1,4 @@
-// A made-up game for the census of pairs (src/pairs.ts), on the probe's chassis and foes: plain things, and three pairs
+// A made-up game for the census of pairs (bin/pairs-census.ts), on the probe's chassis and foes: plain things, and three pairs
 // planted among them, each of whose halves is harmless alone.
 //   lock      Dust rattles a foe; the Lamp makes a rattled foe hesitate
 //   once      Oil burns a foe; Spark does a great deal to a foe that burns

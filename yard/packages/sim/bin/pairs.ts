@@ -1,5 +1,5 @@
 // A census of pairs on a hosted build, on any commit, or on this tree: every two things a run can own together, tried in
-// fights with one foe and at the bosses, for the pairs that do together what neither does alone (src/pairs.ts says what
+// fights with one foe and at the bosses, for the pairs that do together what neither does alone (pairs-census.ts says what
 // is looked for and how). Two lists come out: the pairs that play themselves, and those that are absurd and fun.
 //
 //   node packages/sim/bin/pairs.ts --game ID [--commit SHA | --tree] --out FILE.jsonl [--page FILE.md]
@@ -31,12 +31,12 @@ import { capacity } from "../../lock/src/index.ts";
 import { HELD, holdFile } from "../src/hold-file.ts";
 import { mendBuild } from "../src/kit-mend.ts";
 import { readRows } from "../src/kit-row.ts";
-import { page } from "../src/pairs-page.ts";
-import type { Fight, FightJob, Who } from "../src/pairs-play.ts";
-import { CannotPlay, Pool, layPairs, pairsHash } from "../src/pairs-pool.ts";
-import type { Unit } from "../src/pairs-worker.ts";
-import type { CensusResult, Play } from "../src/pairs.ts";
-import { census } from "../src/pairs.ts";
+import { page } from "./pairs-page.ts";
+import type { Fight, FightJob, Who } from "./pairs-play.ts";
+import { CannotPlay, Pool, layPairs, pairsHash } from "./pairs-pool.ts";
+import type { Unit } from "./pairs-worker.ts";
+import type { CensusResult, Play } from "./pairs-census.ts";
+import { census } from "./pairs-census.ts";
 import { seedsOf } from "../src/seeds.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
@@ -73,7 +73,7 @@ type Build = { readonly commit: string; readonly yard: string; readonly dir: str
 
 function buildOf(a: Args, game: string): Build {
   if (a["tree"] !== undefined && a["commit"] !== undefined) throw new Say("--commit and --tree name two builds: give one");
-  if (a["tree"] !== undefined) return { commit: treeBuild(REPO), yard: YARD, dir: join(YARD, "packages/sim/src") };
+  if (a["tree"] !== undefined) return { commit: treeBuild(REPO), yard: YARD, dir: import.meta.dirname };
   const hosted = gitTry(REPO, ["show", `${HOSTED}:yard/games/${game}/release.json`]);
   if (a["commit"] === undefined && hosted.code !== 0) throw new Say(`${HOSTED} hosts no game '${game}'; name a build with --commit or --tree`);
   const kept = keptBuild({ repo: REPO, commit: a["commit"] ?? (JSON.parse(hosted.out) as { commit: string }).commit, yard: YARD });

@@ -1,12 +1,12 @@
-// What a census of pairs (src/pairs.ts) is made of: what it tries, what it calls a lock, a win at once and a fight that
+// What a census of pairs (bin/pairs-census.ts) is made of: what it tries, what it calls a lock, a win at once and a fight that
 // cannot be lost, and its page. The whole census is pairs.soak.test.ts.
 
 import { describe, expect, it } from "vitest";
-import type { Board, Fight } from "../src/pairs-play.ts";
-import { casesOf, playFight, thingsOf } from "../src/pairs-play.ts";
-import { linesOf, page } from "../src/pairs-page.ts";
-import type { CensusResult, Found } from "../src/pairs.ts";
-import { kindShown, pairsOf } from "../src/pairs.ts";
+import type { Board, Fight } from "../bin/pairs-play.ts";
+import { casesOf, playFight, thingsOf } from "../bin/pairs-play.ts";
+import { linesOf, page } from "../bin/pairs-page.ts";
+import type { CensusResult, Found } from "../bin/pairs-census.ts";
+import { kindShown, pairsOf } from "../bin/pairs-census.ts";
 import { PLANTED, pairsGame } from "./pairs-game.ts";
 
 describe("a census of pairs", () => {

@@ -1,13 +1,13 @@
-// The census of pairs (src/pairs.ts) on a made-up game with three pairs planted among plain things: it finds the three,
+// The census of pairs (bin/pairs-census.ts) on a made-up game with three pairs planted among plain things: it finds the three,
 // says what each is, and names nothing else; with the pairs' rules taken out it names nothing.
 
 import { describe, expect, it } from "vitest";
 import type { Game } from "@yard/core";
 import { parseFlags } from "../src/cli.ts";
-import type { Usual } from "../src/pairs-play.ts";
-import { casesOf, playFight, thingsOf, usualRuns } from "../src/pairs-play.ts";
-import type { CensusResult, Play } from "../src/pairs.ts";
-import { census } from "../src/pairs.ts";
+import type { Usual } from "../bin/pairs-play.ts";
+import { casesOf, playFight, thingsOf, usualRuns } from "../bin/pairs-play.ts";
+import type { CensusResult, Play } from "../bin/pairs-census.ts";
+import { census } from "../bin/pairs-census.ts";
 import { makeBot } from "../src/task.ts";
 import { PLANTED, pairsGame } from "./pairs-game.ts";
 
