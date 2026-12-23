@@ -738,17 +738,17 @@ describe("landing 4: the long ride, the grinds and the hands", () => {
     expect(inHand(game, back, "kick_out").length).toBe(1);
   });
   it("Kick Out fells a foe by its own hit: the rest of that foe's move is not done, and the fight goes on", () => {
-    // Regression, 2026-12-22 (an earlier build's saves played on): the wagon that takes coin fell to the landing that
-    // answered its hit, and loading the fallen wagon stopped the game.
-    const s = edit(game, played(["kickflip", "kick_out"], "load"), (es) => {
-      const wagon = es.enc.enemies[0]!;
-      es.enc.enemies.push({ ...structuredClone(wagon), uid: 77 as typeof wagon.uid });
-      wagon.hp = 1;
+    // Regression, 2026-12-22 (an earlier build's saves played on): a foe fell to the landing that answered its
+    // hit, and what was left of its move stopped the game.
+    const s = edit(game, played(["kickflip", "kick_out"], "sand"), (es) => {
+      const one = es.enc.enemies[0]!;
+      es.enc.enemies.push({ ...structuredClone(one), uid: 77 as typeof one.uid });
+      one.hp = 1;
     });
     const after = ride(s);
     expect(foes(after)).toEqual([77]);
     // The second one's move is whole: its hit found no line to answer it.
-    expect(read(game, s).run.gold - read(game, after).run.gold).toBe(10);
+    expect(line(after).sand).toBe(6);
   });
   it("Chicken: 2 Grip as she rides, and no foe makes its move; fixed, 1; with less they come on as ever", () => {
     const lostTo = (n: number, fixed: readonly CardKey[] = []): readonly number[] => { const s = grip(played(["chicken"], "bite", fixed), n), after = ride(s); return [hp(s) - hp(after), line(after).grip]; };

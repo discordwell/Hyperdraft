@@ -18,7 +18,7 @@ import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
 import { bailiffsStanding, bailiffsYours, featsInput, lineOf } from "../state.ts";
-import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, ThingPrice } from "../types.ts";
+import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, SpotMoved, ThingPrice } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { away, awayWords } from "../debt/away.ts";
 import { yoursHits } from "../debt/bailiff.ts";
@@ -36,7 +36,8 @@ import { timesOf } from "./bar.ts";
 import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
 import { hatCoin, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
-import { fallsFor, landCosts, payWords, readsKinds, rowOf, spotHears, spotView, swingsHere, would } from "./spots.ts";
+import { fallsFor, landCosts, payWords, readsKinds, rowOf, spotHears, spotSigns, spotView, swingsHere, would } from "./spots.ts";
+import type { SpotHeard } from "./spot-verbs.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, ledgerSends, lendHealth } from "./ride.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
@@ -181,7 +182,9 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
     words.push(`Beats the one before: ${from === to ? `${to} is free from now on` : `${from} turns into a free ${to}`}.`);
   }
   const goesOn = landsFree(es, s);
-  const cleared = landing.up.length === 0 && landing.fells.length === es.enc.enemies.length;
+  const all = landing.up.length === 0 && landing.fells.length === es.enc.enemies.length;
+  const cleared = all || landing.endsFight;
+  if (landing.endsFight && !all) words.push("Whoever is left goes home.");
   const anyway = goesOn || cleared ? 0 : closesAnyway(es, s);
   const costs = landCosts(es, s, landing);
   if (costs !== null) words.push(costs.says);
@@ -284,9 +287,6 @@ function named(es: EncSim, uid: number): string {
 /** What the copy has over her own health: enough that no hit in it fells her, so every hit counts (core `forecastTurn`'s). */
 const LENT = 1_000_000_000;
 
-/** A line's event on the copy, with where in the turn it came: the turn's end, their turn, or her next turn's start. */
-type Heard = { readonly ev: string; readonly n: number; readonly told: string; readonly at: "end" | "foes" | "start" };
-
 /** What the copy of a ride did: the line after their turn and after her next turn's start, her health at each, her energy, and the line's events. */
 type RideCopy = {
   readonly mid: LineState | null;
@@ -294,16 +294,18 @@ type RideCopy = {
   readonly hpMid: number;
   readonly hpAfter: number;
   readonly energy: number | null;
-  readonly heard: readonly Heard[];
+  readonly heard: readonly SpotHeard[];
 };
 
 /** A log that hears the line's events on the copy, and where in the turn each came; it keeps nothing else. */
-function listening(heard: Heard[]): EventLog {
-  let at: Heard["at"] = "end";
+function listening(heard: SpotHeard[]): EventLog {
+  let at: SpotHeard["at"] = "end";
   return {
     enabled: true,
     emit(e: GameEvent) {
-      if (e.e === "mech" && e.by === LINE) heard.push({ ev: e.ev, n: e.n, told: e.told ?? "", at });
+      if (e.e !== "mech" || e.by !== LINE) return;
+      const thing = e.ev === LINE_EV.spotMoved ? (e.about?.own as SpotMoved | undefined)?.thing : undefined;
+      heard.push({ ev: e.ev, n: e.n, told: e.told ?? "", at, ...(e.about?.foe === undefined ? {} : { foe: e.about.foe as number }), ...(thing === undefined ? {} : { thing }) });
     },
     open(block) {
       if (block === "enemyTurn") at = "foes";
@@ -320,7 +322,7 @@ const copyOf = (s: LineState | null): LineState | null => (s === null ? null : (
 function rideCopy(es: EncSim, payload: string): RideCopy {
   const state = cloneState(es.state);
   redrawPiles(state, SCREEN_SEED);
-  const heard: Heard[] = [];
+  const heard: SpotHeard[] = [];
   const copy = encSim({ game: es.game, state, log: listening(heard) });
   lendHealth(copy, LENT);
   copy.enc.pending = null;
@@ -409,9 +411,10 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const trick = godTrickWords(mid.riding, Math.max(0, held - s.held), held);
   if (trick !== "") words.push(trick);
   if (landed > 0) words.push(`The ${landed} hanging lands on you.`);
+  const signs = spotSigns(es, s, c.heard);
   const off = barWords(decay);
   if (off !== "") words.push(`Decay takes ${off}.`);
-  return { payload, words: words.join(" "), takes, grip: taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, collected, ...(did === null ? {} : { trick: did }) };
+  return { payload, words: words.join(" "), takes, grip: taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, collected, ...(did === null ? {} : { trick: did }), ...(signs.length === 0 ? {} : { signs }) };
 }
 
 // ---- the view -------------------------------------------------------------------------------------------------------------

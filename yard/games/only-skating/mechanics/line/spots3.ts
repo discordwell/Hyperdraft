@@ -285,7 +285,10 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       const kind = KINDS.find((k) => hung.put[k] > 0);
       return { n: hung.points, says: "Through the frame: twice its points, now and for good.", pays: [{ pays: "better", n: hung.points, of: hung.uid, ...(kind === undefined ? {} : { kind }) }] };
     },
-    hears: (_, ev, told) => (ev === FOE_EV.framed ? { n: 1, step: true, later: true, name: "Into the frame", says: told } : null),
+    hears: (_, heard) => {
+      const framed = heard.find((h) => h.ev === FOE_EV.framed);
+      return framed === undefined ? null : { n: 1, step: true, later: true, name: "Into the frame", says: framed.told };
+    },
     note: ({ es, s }) => (kindOf(es, "framer").some((uid) => framedBy(s, uid) !== undefined) ? "he has one up" : null),
     worth: ({ es, s }) => (kindOf(es, "framer").some((uid) => framedBy(s, uid) !== undefined) ? 0.5 : 0),
   },

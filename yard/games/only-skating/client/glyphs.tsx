@@ -120,7 +120,6 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   "god-hands": { svg: god("hands"), title: godTitle("hands") },
   "god-flip": { svg: god("flip"), title: godTitle("flip") },
   // ---- statuses on a foe, and her marks ----
-  strongbox: { svg: pen("M3.5 9h17v11h-17zM5 9V6.5a1.5 1.5 0 0 1 1.5-1.5h11A1.5 1.5 0 0 1 19 6.5V9") + fill("M10 12h4v4h-4z"), title: "Taken Coin" },
   dues: { svg: dues, title: "Dues" },
   grows: { svg: pen("M4 19.5L19 4.5M8.500 4.500H19.500V15.500", 3.200), title: "Next time" },
   grabbed: { svg: pen("M4 20V11a2 2 0 0 1 4 0M8 11V6.5a2 2 0 0 1 4 0V11M12 10V5a2 2 0 0 1 4 0v6M16 10a2 2 0 0 1 4 0v3c0 4-3 7-7 7H8", 2), title: "Grabbed" },
@@ -174,7 +173,6 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   letter: { svg: pen("M3 5.5h18v13H3Z") + pen("M3.5 6.5l8.5 7 8.5-7", 2), title: "Bad news" },
   // The Pay Wagon pays its own health for each Trooper it calls (T7 r2, looker-rules 3: the call drew a question mark):
   // a minus before a cracked heart, so it never reads as a heal (T7 r6, first-timer 8: a plain heart and 13 read as one).
-  wages: { svg: pen("M1.5 12h5", 3) + pen("M15 20C10.2 16 8 13.2 8 10.6A3.6 3.6 0 0 1 15 9.4a3.6 3.6 0 0 1 7 1.2c0 2.6-2.2 5.4-7 9.4Z", 2) + pen("M15.5 9.8l-1.6 3.2 2.2 1.4-1.4 3", 1.4), title: "Pays its own health" },
   // Scout the Spot: a look at the draw pile (T7 r2, looker-rules 6: it wore the Block shield).
   scout: { svg: pen("M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12Z") + ring(12, 12, 3.2, 2) + dot(12, 12, 1.3), title: "Look" },
   // ---- a hit by the party's want: the Levy's blade, and as the broom and the bell are drawn, each titled "Hit" (T7 r1 p1 fixer) ----

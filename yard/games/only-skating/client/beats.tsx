@@ -665,7 +665,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       const { list, i } = placeOf(cue), last = list[i - 1];
       if (last !== undefined && !isBlock(last) && isMech(last, LINE, LINE_EV.hand)) return handPays(e.delta, at);
       // Coin a foe's act takes is stamped on the foe who took it: a loot's on the blow that takes it (`lootOf`), any
-      // other (a fee, the strongbox) where it is taken.
+      // other (a fee) where it is taken.
       if (e.delta >= 0 || hitAfter(cue)) return [];
       const by = actorAt(cue, at);
       return by === null ? [] : [stamp(FIG.foe(by), "gold", -e.delta)];
