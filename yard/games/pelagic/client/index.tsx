@@ -44,6 +44,7 @@ import type { Shape } from "./shape.tsx";
 import { mechOf } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
+import { turn } from "./turns.ts";
 import { viewsOf } from "./views.tsx";
 import { GAME_WORDS } from "./words.ts";
 import { terms } from "../wiki/terms.ts";
@@ -81,6 +82,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   tutorial,
   forms: ["desk", "phone"],
   fillsWindow: true,
+  turn,
   wiki: { cardFace: (card) => printedFaceOf(card, 0) },
   upgradesOf,
   // A look at her deck is the shell's shared panel in the game's faces (the owner, 2026-12-21: "we should have common code
