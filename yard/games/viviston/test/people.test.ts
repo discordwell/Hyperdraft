@@ -48,7 +48,7 @@ describe("what everybody says", () => {
       const asks = tongue.personAsks(id);
       if (asks !== null) expect(asks, id).toMatch(/^[A-Z][^{}|]+\.$/);
     }
-    expect(tongue.personGives("tam")).toBe("When the third turn of a fight ends, every ship is hurt by 9.");
+    expect(tongue.personGives("tam")).toBe("Once a fight, as the third turn ends, every ship of theirs is hurt by 9.");
     expect(tongue.personAsks("tam")).toBe("Then hands on ships let go.");
     expect(tongue.personAsks("wilf")).toBeNull();
   });
@@ -170,7 +170,7 @@ describe("sixtieth", () => {
   it("lets no foe act on the first turn, for one hand", () => {
     const s = begin({ people: ["sixtieth"], acts: [shot(2, 9)] });
     expect([s.arms.length, wounds(night(s))[2]]).toEqual([4, 0]);
-    expect(tongue.personAsks("sixtieth")).toBe("On that turn she has one hand fewer.");
+    expect(tongue.personAsks("sixtieth")).toBe("On that turn there is one hand fewer.");
     const next = end(s);
     expect(next.arms.length).toBe(5);
     (next.foes[0] as Foe).acts = [shot(2, 9)];

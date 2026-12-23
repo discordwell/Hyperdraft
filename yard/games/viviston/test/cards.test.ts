@@ -7,6 +7,7 @@ import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
 import { book, tongue } from "../content/index.ts";
 import { textOf } from "../fight/words.ts";
+import { QUESTIONS } from "../wiki/words.ts";
 import { ENTRIES, FIGHT_RULES, PART_IDS } from "../wiki/pages.ts";
 import { sheetOf } from "../wiki/source.ts";
 import * as WORDS from "../client/words.ts";
@@ -19,12 +20,18 @@ import { SIGNALS } from "../story/signals.ts";
 
 /** Words no card may use, with what to say in their place. */
 const VAGUE: readonly (readonly [RegExp, string])[] = [
-  [/\b(every)?things?\b/i, "which: ship, wound, container, wreck, slug or hand"],
+  [/\b(every)?things?\b/i, "which: ship, wound, container, wreck, missile or hand"],
   [/\bcount(s|ed|ing)?\b/i, "what is added, as a number, or twice what"],
   [/\b(foe|enem(y|ies))s?\b/i, "ship"],
   [/\bdouble(s|d)? the\b/i, "twice what"],
+  // Ten people who had never seen the game read these three in two ways each (asked for so by the lead, 2026-12-23).
+  [/\bweakest\b/i, "with the least hull"],
+  [/\bbare\b/i, "unguarded"],
+  [/\bnext ship\b(?! (to the right|it (takes|grabs)|is caught))/i, "the next ship to the right"],
 ];
-const vague = (where: string, text: string): string[] => VAGUE.flatMap(([word, say]) => { const hit = word.exec(text); return hit === null ? [] : [`${where}: "${hit[0]}" in "${text}". Say ${say}.`]; });
+/** And these, which are right in the wiki, on no card. */
+const NOT_ON_CARDS: typeof VAGUE = [[/\bparts?\b/i, "hand"], [/\bracks?\b/i, "the room of a container"]];
+const vague = (where: string, text: string, more: typeof VAGUE = []): string[] => [...VAGUE, ...more].flatMap(([word, say]) => { const hit = word.exec(text); return hit === null ? [] : [`${where}: "${hit[0]}" in "${text}". Say ${say}.`]; });
 
 test("no part, person, arm or ship says thing, counts or foe", () => {
   const said: [string, string][] = [
@@ -33,7 +40,10 @@ test("no part, person, arm or ship says thing, counts or foe", () => {
     ...Object.keys(KINDS).flatMap((id): [string, string][] => { const s = sheetOf(id); return [s.rule, ...s.always, ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))].map((line) => [id, line]); }),
   ];
   expect(said.length).toBeGreaterThan(400);
-  expect(said.flatMap(([where, text]) => vague(where, text))).toEqual([]);
+  expect(said.flatMap(([where, text]) => vague(where, text, NOT_ON_CARDS))).toEqual([]);
+});
+test("nobody aboard is taken for the ship: no card of a person says she or her", () => {
+  expect(Object.keys(book.people).filter((id) => /\b(she|hers?)\b/i.test(tongue.personWords(id)))).toEqual([]);
 });
 test("nor does the wiki, on the page of any of them or of a word of the fight", () => {
   const own = new Set(FIGHT_RULES.map((r) => `t:${r.id}`)), pages = ENTRIES.filter((e) => /^[crae]:/.test(e.id) || own.has(e.id));
@@ -41,16 +51,32 @@ test("nor does the wiki, on the page of any of them or of a word of the fight", 
   expect(pages.flatMap((e) => vague(e.id, `${e.title}. ${e.text}`))).toEqual([]);
 });
 test("each other hand on what the Shared Tendon holds is worth three, and each hand elsewhere one", () => {
-  expect(textOf(PARTS["everybodyPull"]!, "own")).toBe("+3 grip for each other hand on what this one holds, +1 for each hand on anything else.");
+  expect(textOf(PARTS["everybodyPull"]!, "own")).toBe("+3 grip for each other hand on what this one holds, +1 for each hand on anything else. It still slips when its own grip runs out.");
   expect(textOf(PARTS["tinOpener"]!, "metal")).toContain("The next throw at that ship hurts it twice as much.");
 });
 
 /** Every sentence somewhere in this, whatever it hangs on. */
 const sentences = (x: unknown): string[] => (typeof x === "string" ? [x] : typeof x === "object" && x !== null ? Object.values(x).flatMap(sentences) : []);
+const SEARCHED = Object.values(QUESTIONS).flat().flatMap((q) => q.also);
+/** All of it that a player reads: ids are left out, and so is `pic`, which is for whoever paints. */
+const said = [
+  WORDS, NAMES, SIGNAL_NAMES, Object.values(PEOPLE).map(({ pic, ...p }) => p), SAID, SEAMS, SHIPS, HARD, BOSSES, SIGNALS,
+  Object.values(PARTS).map((p) => [p.name, "own" in p ? [p.own?.name, p.metal?.name] : [], ([null, "own", "metal"] as const).filter((way) => way === null || "own" in p).map((way) => textOf(p, way))]),
+  // What somebody may type into the search stands in a page's text too and is never shown: the old words find it there.
+  ENTRIES.map((e) => [e.title, SEARCHED.reduce((text, words) => text.replace(words, ""), e.text)]),
+].flatMap(sentences).filter((x) => /^[^a-z]| /.test(x));
 test("whoever holds the siege is one of three peoples, and nobody a player reads of is of the four before them", () => {
   // The ships of the four were taken out, and every name and word of theirs with them (asked for so by the lead, 2026-12-22).
-  const said = [WORDS, NAMES, SIGNAL_NAMES, PEOPLE, SAID, SEAMS, SHIPS, HARD, BOSSES, SIGNALS, Object.values(PARTS).map((p) => [p.name, textOf(p, null)]), ENTRIES.map((e) => [e.title, e.text])].flatMap(sentences);
   expect(said.length).toBeGreaterThan(1000);
   expect(said.filter((x) => /[a-z,] (Drawn|Poured|Still|Hollow)\b|\bOrders\b|Holtzmann/.test(x))).toEqual([]);
   for (const people of ["Melk", "Bitaxi", "Court"]) expect(said.some((x) => new RegExp(`\\b${people}\\b`).test(x)), people).toBe(true);
+});
+test("nobody shoots, nothing of an enemy grabs like a hand, and the Court has no staves", () => {
+  // Shields stop whatever is fast, so ships strike at arm's length and let slow missiles go. Hands are ours (asked for so by the lead, 2026-12-23).
+  const old = /\b(shots?|shoot(s|ing)?|fires?|fired|firing|slugs?|guns?|cannons?|lobs?|staves?|talons?|claws?|pincers?|grapnels?)\b/i;
+  // Szabo takes his pan out of a fire, and it is one.
+  expect(said.filter((x) => old.test(x) && !x.includes("out of the fire"))).toEqual([]);
+  // A hit is what a hand of ours does; what a ship does is a blow.
+  const ships = Object.keys(KINDS).flatMap((id) => { const s = sheetOf(id); return [...s.always, ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))]; });
+  expect(ships.filter((x) => /\bhits?\b/i.test(x))).toEqual([]);
 });

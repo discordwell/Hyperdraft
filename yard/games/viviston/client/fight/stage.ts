@@ -1236,7 +1236,7 @@ export class Stage {
       // Where it comes down, and when.
       const f = this.below(v, q), wait = q.air ?? 0;
       if (f !== undefined) { const to = this.p(f.id), r = this.radius(f.id) * 0.55, far = Math.hypot(to.x - p.x, to.y - p.y) || 1, x = to.x + ((p.x - to.x) / far) * r, y = to.y + ((p.y - to.y) / far) * r; t.save(); t.strokeStyle = C.good; t.lineWidth = 2.6 * z; t.lineCap = "round"; t.setLineDash([2 * z, 9 * z]); t.beginPath(); t.moveTo(p.x, p.y + 34 * z); t.quadraticCurveTo(p.x, y, x, y); t.stroke(); t.restore(); }
-      write(t, wait <= 0 ? "comes down this turn" : wait === 1 ? "comes down next turn" : `comes down in ${wait} turns`, p.x, p.y + 46 * z, this.phone ? 10 : 15 * z, C.bone, "center", "sans");
+      write(t, wait <= 0 ? "lands this turn" : wait === 1 ? "lands next turn" : `lands in ${wait} turns`, p.x, p.y + 46 * z, this.phone ? 10 : 15 * z, C.bone, "center", "sans");
     }
     // Under what is dragged over it, the word at the pointer speaks instead.
     if (drifts && (this.grab === null || Math.hypot(this.mouse.x - p.x, this.mouse.y - p.y - 60 * z) > 96 * z)) {

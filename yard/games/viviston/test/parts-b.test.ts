@@ -20,11 +20,11 @@ const since = (s: State, was: Partial<State["foes"][number]>): State => ({ ...s,
 
 it("every text has its numbers", () => {
   for (const p of Object.values(GROWN)) for (const way of [null, "own", "metal", "both"] as const) expect(textOf(p, way)).not.toMatch(/[{}]/);
-  expect(textOf(GROWN.nip, null)).toBe("Can grab a bare rib: opens a wound of 5, bleeding at once. Three new hands come and can act.");
+  expect(textOf(GROWN.nip, null)).toBe("Can grab an unguarded rib: opens a wound of 5, bleeding at once. Three new hands come and can act.");
   expect(textOf(GROWN.boa, "metal")).toBe("Each turn it holds the same ship, its grip there doubles, up to four times as much. It squeezes only when it lets go: twice the sum of all those turns.");
   expect(textOf(GROWN.boa, null)).toBe("Each turn on the same ship, its grip there squeezes and catches twice as hard, up to four times. It still tires.");
   expect(textOf(GROWN.lastGasp, "metal")).toBe("While its grip is down to 1, it holds and squeezes with 7. Comes with a grip of 1.");
-  expect(textOf(GROWN.fatLip, "metal")).toBe("Shots make a ship, container, wreck or slug it holds larger, not smaller. Each shot costs this hand 2 grip. The ship that fired loses as much.");
+  expect(textOf(GROWN.fatLip, "metal")).toBe("Blows make a ship, container, wreck or missile it holds larger, not smaller. Each costs this hand 2 grip. The ship that struck loses as much.");
   expect(textOf(GROWN.hush, "own")).toBe("A ship that has stayed caught three turns is out of the fight.");
   expect(textOf(GROWN.hush, "metal")).toBe("While it holds: when every ship has stayed caught two turns running, she has won. One turn is enough if no ship was hurt that turn.");
 });

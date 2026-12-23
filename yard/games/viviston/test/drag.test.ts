@@ -157,10 +157,10 @@ test("a ship brought before the rib it fires at itself says so when its own shot
   // The Dog Lead puts a ship before a rib that is not caught: that one goes on firing.
   const on = (hand: string, foe: object): State => board({ hand: [hand], foes: [{ kind: "picket", acts: [{ t: "shot", n: 6, rib: 2 }], ...foe }], on: { a0: "f1" }, turn: 3 });
   const led = on("dogLead", {}), key = keys(K, led).find((k) => k.startsWith("put:f1:2")) as string;
-  expect(does(led, key)).toBe("Stands here. Its own shot passes it.");
+  expect(does(led, key)).toBe("Stands here. Its own blow passes it.");
   const to = step(K, led, key).state;
   expect(rules.ends(to as unknown as Fight).events.some((e) => e.t === "wound" && e.by === "f1" && e.rib === 2)).toBe(true);
-  expect(rules.tell(to as unknown as Fight, "f1")?.now).toContain("Its own shot passes it.");
+  expect(rules.tell(to as unknown as Fight, "f1")?.now).toContain("Its own blow passes it.");
   // Before another rib, or caught and silent, there is nothing to say.
   expect(does(led, key.replace(":2", ":3"))).toBe("Stands here");
   expect(does(on("palm:9", { caught: true }), "put:f1:2")).toBe("Stands here");
@@ -231,7 +231,7 @@ test("what a shield does is said before anything else on the first turn of the f
 test("where a shot comes to an open rib, a container is said to stop it: until one has, again when she has lost blood", () => {
   for (const what of ["shield", "fling", "full", "half", "slips", "caught", "wound"]) learnt(what);
   const at = (blood: number, n = 9, more: object = {}): Fight => board({ hand: ["palm", "palm"], crates: 3, foes: [{ kind: "picket", acts: [{ t: "shot", n, rib: 1 }] }], blood, turn: 1, ...more }) as unknown as Fight;
-  const said = { what: "cover", at: "w1", text: "This rib is hit for 9. A container held in front of it takes 7 of it." };
+  const said = { what: "cover", at: "w1", text: "This rib is struck for 9. A container held in front of it takes 7 of it." };
   expect(line(at(70), rules, null)).toEqual(said);
   expect(line(at(70, 5), rules, null)?.text).toContain("takes all of it.");
   // Not with no hand for it, no container, or something there already.
@@ -353,9 +353,9 @@ test("what a hand takes hold of is named before it is let go: a hand, a ship, a 
 test("a hand on a ship whose shots grow with every hand says how large it makes them, before it is let go of", () => {
   const s = (hands: number): State => board({ hand: ["palm", "palm", "palm", "palm:9", "palm:9"], foes: ["seenAndNotHeard", "picket"], on: Object.fromEntries(Array.from({ length: hands }, (_, i) => [`a${i}`, "f1"])), turn: 1 });
   const most = (at: State): number => Math.max(...at.foes[0]!.acts.map((a) => (a.t === "shot" ? (a.n ?? 0) : 0)));
-  for (const [hands, words] of [[1, "Holds: "], [3, "Catches it. "]] as const) { const at = s(hands), by = `a${hands}`, said = does(at, `grab:${by}:f1`); expect(said).toContain(words); expect(said).toContain(`. Its shots grow to ${most(step(K, at, `grab:${by}:f1`).state)}.`); }
+  for (const [hands, words] of [[1, "Holds: "], [3, "Catches it. "]] as const) { const at = s(hands), by = `a${hands}`, said = does(at, `grab:${by}:f1`); expect(said).toContain(words); expect(said).toContain(`. Its blows grow to ${most(step(K, at, `grab:${by}:f1`).state)}.`); }
   // Of any other ship nothing is said.
-  expect(does(s(1), "grab:a1:f2")).not.toContain("shots");
+  expect(does(s(1), "grab:a1:f2")).not.toContain("blows grow");
 });
 
 test("what is hers is counted as it is paid: a wreck in The Shy One twice", () => {

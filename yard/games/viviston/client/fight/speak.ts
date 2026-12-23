@@ -98,7 +98,7 @@ function heard(m: Moment, act: number): readonly May[] {
   // Weighty.
   const caught = end ? undefined : after.foes.find((f) => { const was = foeOf(before, f.id); return was !== undefined && rules.caught(after, f) && !rules.caught(before, was); });
   if (caught !== undefined) either(
-    () => add("her", all, 0.55, hers(m, act, "foeCaught").filter((x) => !(UNARMED.has(caught.kind) && x.includes("guns")))),
+    () => add("her", all, 0.55, hers(m, act, "foeCaught").filter((x) => !(UNARMED.has(caught.kind) && x.includes("Put that down")))),
     () => them(caught, all, 0.4, "caught"),
   );
   const broke = events.findIndex((e) => e.t === "break"), gone = foeOf(before, events[broke]?.id);

@@ -159,6 +159,10 @@ Each keeps the question it asks, and its form shows it. Names and peoples stand.
 | scrapes us | burns us (the shields rub) |
 | a shell, a slug | a missile, slow and heavy |
 | shoots, fires, a shot | strikes, a blow |
+| a slug in the air, comes down | a missile on its way, lands |
+| loads | gets ready |
+| the city fires | the city's light burns the last ship |
+| hit, of anybody | only what a hand of ours does. A ship strikes, and what it does is a blow |
 | a window, lit | a shutter, open |
 | overboard | cut loose |
 | cast off, sail | undock, go |

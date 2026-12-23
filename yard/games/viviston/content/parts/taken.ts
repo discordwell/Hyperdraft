@@ -44,8 +44,8 @@ const lightOf = (c: C, a: Hand): number | null => {
   return first?.id === a.id ? standsAt(c, a.on) : null;
 };
 export const readingLamp = part({
-  id: "readingLamp", name: "Lure Light", family: "taken", rarity: "common", looks: "lamp", grip: 3, places: 1, n: { glare: 5 },
-  text: "Every shot goes to one rib: the one where the ship, wound, container, wreck or slug it holds is.",
+  id: "readingLamp", name: "Lure Magnet", family: "taken", rarity: "common", looks: "lamp", grip: 3, places: 1, n: { glare: 5 },
+  text: "Every blow goes to the rib of what it holds: a ship, wound, container, wreck or missile.",
   job: "chooses where all of them aim",
   on: {
     grab: (c, a) => {
@@ -55,7 +55,7 @@ export const readingLamp = part({
     aimed: (c, a, _n, rib) => lightOf(c, a) ?? rib,
   },
   own: {
-    name: "Afterglow", grip: 5, text: "When it lets go, shots still go to that rib.",
+    name: "Lasting Pull", grip: 5, text: "When it lets go, blows still go to that rib.",
     on: {
       letGo: (c, a, _n, l) => {
         const rib = l.rib ?? standsAt(c, l.id);
@@ -64,7 +64,7 @@ export const readingLamp = part({
     },
   },
   metal: {
-    name: "Backscatter", grip: 4, text: "A ship that shoots there is hurt by {glare}.",
+    name: "Dragged In", grip: 4, text: "A ship that strikes there is hurt by {glare}.",
     on: { foeFires: (c, a, n, f, act) => { const rib = lightOf(c, a); if (rib !== null && act.rib === rib) c.hurt(f, n.glare, a); } },
   },
 });
@@ -73,7 +73,7 @@ export const readingLamp = part({
 const passes = (h: Readonly<Hit>): boolean => h.by === h.id;
 export const dogLead = part({
   id: "dogLead", name: "Keel Line", family: "taken", rarity: "common", looks: "cable", grip: 3, places: 1, n: { more: 2 },
-  text: "You can put the ship it holds in front of a rib, caught or not. Its own shots pass it.",
+  text: "Any ship it holds, caught or not, can stand in front of a rib like a container. Its own blows still reach her.",
   job: "a shield that is still alive",
   on: {
     stands: (c, _a, _n, id) => c.foe(id) !== undefined,
@@ -85,15 +85,15 @@ export const dogLead = part({
     on: { covers: (c, _a, _n, id, rib) => { const at = c.foe(id)?.rib ?? null; return at !== null && Math.abs(at - rib) === 1; } },
   },
   metal: {
-    name: "Tightening Line", text: "+{more} grip each time that ship is hit. A squeeze is no hit.",
+    name: "Tightening Line", text: "+{more} grip each time that ship is hurt, but not by a squeeze.",
     // What the hands on it squeeze out of it is not a hit.
     on: { hurtHeld: (c, a, n, f, _x, by) => { if (by !== "hands" && !c.holders(f.id).some((b) => b.id === by)) c.grip(a, n.more); } },
   },
 });
 
 export const coatHooks = part({
-  id: "coatHooks", name: "Grapnel", family: "taken", rarity: "common", looks: "hook", grip: 1, places: 1, n: { bleed: 5 },
-  text: "A ship it holds is caught, whatever its pull. This hand slips every turn.",
+  id: "coatHooks", name: "Hauling Hook", family: "taken", rarity: "common", looks: "hook", grip: 1, places: 1, n: { bleed: 5 },
+  text: "A ship it holds is caught, whatever its pull, and does not strike. This hand slips as each turn ends.",
   job: "one sure catch for one turn",
   on: {
     catches: () => true,
@@ -102,7 +102,7 @@ export const coatHooks = part({
     night: (c, a) => { if (a.on !== null && a.memo["hung"] !== c.s.turn) c.grip(a, -a.grip); },
   },
   own: {
-    name: "Second Cast", grip: 2, text: "When it slips off a ship, it grabs the next ship, if there is another.",
+    name: "Second Cast", grip: 2, text: "When it slips off a ship, it grabs the next ship to the right.",
     on: {
       letGo: (c, a, _n, l) => {
         // Alone, a foe would be caught for good (the lead, 2026-12-22).
@@ -122,7 +122,7 @@ export const coatHooks = part({
 
 export const doorstop = part({
   id: "doorstop", name: "Station Keeper", family: "taken", rarity: "common", looks: "plate", grip: 3, places: 1, n: { props: 0, dry: 0 },
-  text: "A container, wreck or slug it lets go of stays standing at its rib, with no hand on it.",
+  text: "A container, wreck or missile it lets go of stays in front of the same rib, with no hand on it.",
   job: "armour that needs no hand",
   on: {
     letGo: (c, _a, n, l) => {
@@ -135,14 +135,14 @@ export const doorstop = part({
       if (n.dry > 0) c.memo(x, "dry", n.dry);
     },
   },
-  own: { name: "Recovered", grip: 4, n: { props: 1 }, text: "If it still stands there when the fight ends, it pays." },
+  own: { name: "Recovered", grip: 4, n: { props: 1 }, text: "If it still stands there when the fight ends, it pays as if a hand held it." },
   metal: { name: "Sealed Off", grip: 5, n: { dry: 1 }, text: "A wound behind it does not bleed." },
 });
 
 export const frontDoor = part({
   id: "frontDoor", name: "Ram Plate", family: "taken", rarity: "common", looks: "plate", grip: 3, places: 1, n: { cost: 1 },
-  text: "A hit on a ship, container, wreck or slug it holds takes {cost} grip from this hand, and does no other harm.",
-  job: "counts hits, not how hard they are",
+  text: "A blow on a ship, container, wreck or missile it holds costs this hand {cost} grip, and harms nothing else.",
+  job: "counts blows, not how hard they are",
   on: {
     stop: (c, a, n, h) => {
       // Of two Doors on one thing, the first pays.
@@ -152,7 +152,7 @@ export const frontDoor = part({
     },
   },
   own: {
-    name: "Thicker Plate", grip: 4, text: "A hit smaller than its grip takes no grip.",
+    name: "Thicker Plate", grip: 4, text: "A blow smaller than its grip takes no grip.",
     on: {
       stop: (c, a, n, h) => {
         if (passes(h) || (h.loss === 0 && h.through === 0)) return;
@@ -188,7 +188,7 @@ export const bootScraper = part({
     on: { anyBroke: (c, a, _n, what) => { if (what.by === a.id && what.wreck !== null && a.on === null) takes(c, a, what.wreck); } },
   },
   metal: {
-    name: "Carries Through", grip: 11, text: "If that ship breaks, the rest of the blow hits the next ship.",
+    name: "Carries Through", grip: 11, text: "If that ship breaks, the rest of the hit goes to the next ship to the right.",
     on: {
       strike: (c, a, n, id) => {
         const done: string[] = [];
@@ -219,8 +219,8 @@ const posted = (c: C, a: Hand): SeenFoe | undefined => {
 };
 export const letterbox = part({
   id: "letterbox", name: "Shutter Trap", family: "taken", rarity: "common", looks: "jaw", grip: 2, places: 1, n: {},
-  text: "Once a fight, it can grab a shot before it is fired, and holds it as a slug.",
-  job: "turns their shot into her stone",
+  text: "Once a fight, in your turn, it can grab a blow before it lands, and holds it as a missile.",
+  job: "turns their blow into her stone",
   // Once: 2026-12-22, measured. Every turn, one of them stopped more than any other common part, and whoever chose by worth took it.
   on: {
     canGrab: (c, a, _n, id) => { const f = shooter(c, id); return f && !c.caught(f) && a.ever["posted"] !== 1 ? true : undefined; },
@@ -228,7 +228,7 @@ export const letterbox = part({
   },
   now: { text: "Not again in this fight.", n: (_c, a) => (a.ever["posted"] === 1 ? {} : null) },
   own: {
-    name: "All Shutters", grip: 4, text: "It grabs all the shots of that ship, as one slug.",
+    name: "All Shutters", grip: 4, text: "It grabs all the blows of that ship, as one missile.",
     on: {
       grab: (c, a, _n, id) => {
         const f = posted(c, a);
@@ -241,7 +241,7 @@ export const letterbox = part({
     },
   },
   metal: {
-    name: "Straight Back", grip: 4, text: "Can throw that slug in the turn it grabs it.",
+    name: "Straight Back", grip: 4, text: "Can throw that missile in the turn it grabs it.",
     on: { again: (c, _a, _n, id) => c.thing(id)?.kind === "shell" },
   },
 });
@@ -249,12 +249,12 @@ export const letterbox = part({
 /** How many times this Gun has shot this turn. */
 const shotsNow = (c: C, a: Hand): number => (a.memo["on"] === c.s.turn ? Number(a.memo["shots"] ?? 0) : 0);
 export const sorryGun = part({
-  id: "sorryGun", name: "Trip Gun", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { x: 3 },
-  text: "While it holds, each other hand that lets go, throws or slips shoots the weakest ship for {x}.",
-  job: "a small gun with her clumsiness for a trigger",
+  id: "sorryGun", name: "Trip Hammer", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { x: 3 },
+  text: "While it holds, each other hand that lets go, throws or slips strikes the ship with the least hull for {x}.",
+  job: "a small hammer with her clumsiness for a trigger",
   on: { otherLetGo: (c, a, n) => { const f = c.weakest(); if (a.on !== null && f) c.hurt(f, n.x, a); } },
   own: {
-    name: "Running Hot", grip: 3, text: "Each further shot in the same turn is {x} larger.",
+    name: "Running Hot", grip: 3, text: "Each further time in the same turn, it strikes {x} harder.",
     now: { text: "The next is {next}.", n: (c, a, n) => ({ next: n.x * (shotsNow(c, a) + 1) }) },
     on: {
       otherLetGo: (c, a, n) => {
@@ -281,11 +281,11 @@ const joins = (c: C, a: Hand, to: string): void => {
 };
 export const looseOne = part({
   id: "looseOne", name: "Second Lance", family: "taken", rarity: "common", looks: "gun", grip: 3, places: 1, n: { half: 2 },
-  text: "When another hand throws at a ship, this one throws what it holds, too, even if it grabbed it this turn.",
+  text: "When another hand throws at a ship, this one throws what it holds at that ship too, even if just grabbed.",
   job: "a throw that costs no act",
   on: { otherThrew: (c, a, _n, t) => { if (t.act && !isWound(t.to)) joins(c, a, t.to); } },
   own: {
-    name: "Half Release", grip: 4, text: "Instead: each time another hand throws at a ship, this one throws half of the container, wreck or slug it holds at it.",
+    name: "Half Release", grip: 4, text: "Instead: each time another hand throws at a ship, this one throws half of the container, wreck or missile it holds at it.",
     on: {
       otherThrew: (c, a, n, t) => {
         if (!t.act || isWound(t.to)) return;
@@ -301,7 +301,7 @@ export const looseOne = part({
     },
   },
   metal: {
-    name: "Answers Fire", grip: 4, text: "It throws so when a ship fires, too: at that ship, once a turn.",
+    name: "Answers Blows", grip: 4, text: "It throws so when a ship strikes, too: at that ship, once a turn.",
     on: {
       foeFires: (c, a, _n, f) => {
         if (a.memo["swung"] === c.s.turn) return;
@@ -319,12 +319,12 @@ const biggest = (f: SeenFoe): Act | undefined =>
 const lidded = (c: C, a: Hand, f: SeenFoe): boolean => c.held(a).some((id) => id === f.id || (c.foe(id)?.kind === f.kind && has(a, "kettleLid", "own")));
 export const kettleLid = part({
   id: "kettleLid", name: "Interdict", family: "taken", rarity: "common", looks: "furnace", grip: 2, places: 1, n: {},
-  text: "Caught or not, the ship it holds does not fire its largest shot. With only one, it does not fire at all.",
+  text: "Caught or not, the ship it holds does not strike its largest blow. With only one, it does not strike at all.",
   job: "half a hold, and still worth it",
   on: { foeActs: (c, a, _n, act, f) => !lidded(c, a, f) || act !== biggest(f) },
   own: { name: "Whole Class", grip: 4, text: "So it is with every other ship of that name." },
   metal: {
-    name: "Backfire", text: "When it lets go, that ship is hurt by all the shots it stopped.",
+    name: "Backfire", text: "When it lets go, that ship is hurt by all the blows it stopped.",
     now: { text: "{sum} so far.", n: (_c, a) => ({ sum: Number(a.memo["steam"] ?? 0) }) },
     on: {
       grab: (c, a) => c.memo(a, "steam", 0),
@@ -349,12 +349,12 @@ const COLD = 4;
 const noted = (c: C, a: Hand, id: string): void => { const f = c.foe(id); c.memo(a, "slot", f ? f.slot : -1); };
 export const coldHands = part({
   id: "coldHands", name: "Iron Jaw", family: "taken", rarity: "common", looks: "clamp", grip: COLD, places: 1, n: {},
-  text: "Never tires. Can't throw. Never lets go of anything before that is gone.",
+  text: "Never tires. Can't throw. Never lets go, not even of a ship's wreck.",
   job: "a promise; the place is gone until the thing is",
   on: { tire: () => 0, slip: () => true, canDrop: () => false, throws: () => false },
   own: { name: "Takes the Load", grip: 4, text: "No other hand on what it holds tires.", on: { tireOther: (c, a, _n, t, b) => (c.held(a).some((id) => c.held(b).includes(id)) ? 0 : t) } },
   metal: {
-    name: "Bites Again", grip: 5, text: "When that is gone, this hand grabs the next ship.",
+    name: "Bites Again", grip: 5, text: "When what it holds breaks or is gone, it grabs the next ship to the right. A wreck it drops.",
     on: {
       grab: (c, a, _n, id) => noted(c, a, id),
       // The foe broke in this hand and its wreck is here: the wreck drifts, the hand is on the next.
@@ -380,7 +380,7 @@ export const coldHands = part({
 const intoWound = (c: C): boolean => { const did = c.s.did.at(-1); return did?.verb === "throw" && isWound(did.at); };
 export const wrongWayUp = part({
   id: "wrongWayUp", name: "Scar Riveter", family: "taken", rarity: "common", looks: "gun", grip: 3, places: 1, n: {},
-  text: "Can throw a container, wreck or slug into a wound. Both lose the smaller of their numbers.",
+  text: "Can close a wound of hers with a thrown container, wreck or missile: both lose the smaller of their numbers.",
   job: "cargo as a bandage",
   on: {
     aims: (c, _a, _n, id) => c.thing(id) !== undefined,
@@ -394,8 +394,8 @@ export const wrongWayUp = part({
 });
 
 export const jackInTheBox = part({
-  id: "jackInTheBox", name: "Boarding Arm", family: "taken", rarity: "common", looks: "container", grip: 4, places: 1, n: {},
-  text: "When a container breaks, by a shot or a throw, this hand comes out of it at once, from the deck or the spent.",
+  id: "jackInTheBox", name: "Boarding Drill", family: "taken", rarity: "common", looks: "container", grip: 4, places: 1, n: {},
+  text: "When a container breaks, by a blow or a throw, this hand comes out of it at once, from the deck or the spent.",
   job: "the hand that comes when cargo is lost",
   on: { lying: (c, card, _n, m) => m.t === "broke" && m.what.kind === "crate" && c.fetch(card) !== undefined },
   own: {
@@ -413,7 +413,7 @@ export const jackInTheBox = part({
 
 export const bigLoudOne = part({
   id: "bigLoudOne", name: "Stoop", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: { x: 2, later: 1 },
-  text: "Throws a container, wreck or slug high: it comes down when the next turn ends, {x:times} as large.",
+  text: "Throws a container, wreck or missile slowly: it lands when the next turn ends, {x:times} as large.",
   job: "a throw that can be taken back, and grows for waiting",
   on: {
     hurls: (c, a, n, id, to) => {
@@ -426,7 +426,7 @@ export const bigLoudOne = part({
     aloft: (c, x, n) => c.grow(x, x.n * (n.x - 1)),
   },
   own: {
-    name: "Breaks Up", grip: 4, text: "It comes down on every ship.",
+    name: "Breaks Up", grip: 4, text: "It lands on every ship.",
     on: { lands: (c, x) => { for (const f of c.s.foes.slice()) c.hurt(f, x.n, x.id); return true; } },
   },
   metal: {
@@ -437,7 +437,7 @@ export const bigLoudOne = part({
 
 export const longNose = part({
   id: "longNose", name: "Long Lance", family: "taken", rarity: "uncommon", looks: "horn", grip: 6, places: 2, n: {},
-  text: "If its throw breaks a ship, the rest of the throw flies on into the next ship.",
+  text: "If its throw breaks a ship, the rest flies on into the next ship to the right.",
   job: "too big is just right",
   on: {
     fliesOn: (c, _a, _n, id, done) => following(c, c.foe(done.at(-1) ?? null)?.slot ?? -1, [...done, id])?.id ?? null,
@@ -451,8 +451,8 @@ export const longNose = part({
 const shoots = (c: C, a: Hand, x: number): void => { const f = c.weakest(); if (f) c.hurt(f, x, a); };
 export const niceGun = part({
   id: "niceGun", name: "Wreck Lance", family: "taken", rarity: "uncommon", looks: "gun", grip: 4, places: 1, n: { less: 3 },
-  text: "Each turn, a wreck it holds shoots the weakest ship for its number, and loses nothing by it.",
-  job: "a wreck is a gun until it is pay",
+  text: "Instead of a squeeze, a wreck it holds strikes the ship with the least hull for its number each turn, and loses nothing by it.",
+  job: "a wreck is a weapon until it is pay",
   on: { work: (c, a, _n, id) => { const x = c.thing(id); if (x?.kind !== "wreck") return; shoots(c, a, x.n); return 0; } },
   own: {
     name: "Linked Lances", grip: 5, text: "So does a wreck in any other hand.",
@@ -466,7 +466,7 @@ export const niceGun = part({
     },
   },
   metal: {
-    name: "Open Feed", grip: 5, text: "So does a container or slug it holds, and gets {less} smaller each time.",
+    name: "Open Feed", grip: 5, text: "So does a container or missile it holds, and gets {less} smaller each time.",
     on: {
       work: (c, a, n, id) => {
         const x = c.thing(id);
@@ -553,7 +553,7 @@ export const goodBoots = part({
 
 export const bagOfBolts = part({
   id: "bagOfBolts", name: "Wire Net", family: "taken", rarity: "uncommon", looks: "net", grip: 3, places: 1, n: { each: 0, spread: 0 },
-  text: "Grabs all containers, wrecks and slugs adrift as one, numbers added. With a wreck in it, it pays as one wreck.",
+  text: "Grabs all containers, wrecks and missiles adrift as one, numbers added. With a wreck in it, only the largest wreck pays.",
   job: "picks up the whole floor",
   on: {
     grab: (c, a, n, id, _stack, was) => {
@@ -564,9 +564,9 @@ export const bagOfBolts = part({
       if (n.spread > 0) c.words(y, a);
     },
   },
-  own: { name: "Sorted", grip: 4, n: { each: 1 }, text: "Every other wreck in it pays, too." },
+  own: { name: "Sorted", grip: 4, n: { each: 1 }, text: "The other wrecks in it pay, too." },
   metal: {
-    name: "Scatter", grip: 4, n: { spread: 1 }, text: "Thrown, it hits every ship with its whole number.",
+    name: "Scatter", grip: 4, n: { spread: 1 }, text: "Thrown, it hurts every ship by its whole number.",
     on: { flung: (c, x) => { for (const f of c.s.foes.slice()) c.hurt(f, x.n, x.id); return true; } },
   },
 });
@@ -583,8 +583,8 @@ const tears = (c: C, a: Hand, id: string, x: number): void => {
   else if (wreck !== "" && a.on !== wreck) takes(c, a, wreck);
 };
 export const tinOpener = part({
-  id: "tinOpener", name: "Talon", family: "taken", rarity: "uncommon", looks: "claw", grip: 4, places: 1, n: { x: 8, thrown: 2 },
-  text: "When it grabs a ship, it tears {x} off its hull, and holds that as a wreck, which pays like any other.",
+  id: "tinOpener", name: "Shears", family: "taken", rarity: "uncommon", looks: "claw", grip: 4, places: 1, n: { x: 8, thrown: 2 },
+  text: "When it grabs a ship, it tears {x} off its hull and holds only that piece: a wreck, which pays like any other.",
   job: "a wreck out of something still alive",
   on: {
     grab: (c, a, n, id) => tears(c, a, id, n.x),
@@ -615,7 +615,7 @@ export const teaUrn = part({
   text: "When it squeezes a container, no hand tires that turn, and her worst wound closes by what it squeezes off.",
   job: "buys time with cargo",
   on: { work: (c, a, _n, id, g) => (c.thing(id)?.kind === "crate" ? boils(c, a, id, g) : undefined) },
-  own: { name: "Takes Anything", grip: 4, text: "It does so with a wreck or a slug, too.", on: { work: (c, a, _n, id, g) => boils(c, a, id, g) } },
+  own: { name: "Takes Anything", grip: 4, text: "It does so with a wreck or a missile, too.", on: { work: (c, a, _n, id, g) => boils(c, a, id, g) } },
   metal: {
     name: "Pressed Dry", grip: 4, text: "When it has squeezed one empty, no ship acts that turn.",
     on: { broke: (c, a, _n, what) => { if (what.by === a.id) for (const f of c.s.foes) c.still(f, 1); } },
@@ -653,7 +653,7 @@ const shotAt = (c: C, by: string): boolean => {
 };
 export const dinnerGong = part({
   id: "dinnerGong", name: "Reprisal", family: "taken", rarity: "uncommon", looks: "bell", grip: 3, places: 1, n: {},
-  text: "When a shot hits a ship, container, wreck or slug it holds, every other hand on a ship squeezes.",
+  text: "When a blow lands on a ship, container, wreck or missile it holds, every other hand on a ship squeezes.",
   job: "gives her a turn inside theirs",
   on: {
     // A shot at a rib tells both what it hit and what it hurt: it is one shot.
@@ -679,7 +679,7 @@ export const dinnerGong = part({
     },
   },
   metal: {
-    name: "Silenced", text: "The ship that fired does nothing more this turn.",
+    name: "Silenced", text: "The ship that struck does nothing more this turn.",
     on: {
       stop: (c, a, _n, h) => {
         c.memo(a, "struck", 1);

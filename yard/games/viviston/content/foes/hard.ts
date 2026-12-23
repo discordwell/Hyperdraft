@@ -9,7 +9,7 @@ import { dropsWhenCaught, graze, GRAZES } from "./common.ts";
 /** What is it worth to know? One hand that takes hold tells her where, for that turn; every hand on it makes it worse, and catching it is no help. */
 export const seenAndNotHeard = foe({
   act: 1, hull: 46, pull: 12, wreck: 12, parts: CARRIES.seenAndNotHeard, frees: "tam", n: { first: 6, big: 7, small: 5, more: 2, graze: 2 },
-  text: "We can't tell where it will fire until a hand takes hold of it that turn. Every hand on it makes its shots {more} larger. Even caught, it fires, and burns us for {graze}.",
+  text: "We can't tell where it will strike until a hand takes hold of it that turn. Every hand on it makes its blows {more} larger. Even caught, it strikes, and burns us for {graze}.",
   plan: (_f, turn, _roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: null, n: x, always: true });
     return [...(turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)]), graze(n.graze)];
@@ -94,7 +94,7 @@ export const handsToYourself = foe({
 
 /** A turret of the row: nothing hurts it while a smaller one stands. Can you do small things first? */
 const ROW = ["turretA", "turretB", "turretC", "turretD", "knowYourStation"];
-const turret = (act: 0 | 2, hull: number, pull: number, wreck: number, hit: number, frees?: string, text = "Can't be hurt while a smaller one stands. Each time one of them breaks, it fires harder.", scrapes = 0) => foe({
+const turret = (act: 0 | 2, hull: number, pull: number, wreck: number, hit: number, frees?: string, text = "Can't be hurt while a smaller one stands. Each time one of them breaks, it strikes harder.", scrapes = 0) => foe({
   act, hull, pull, wreck, parts: CARRIES.knowYourStation, ...(frees ? { frees } : {}), n: { hit, more: 1, graze: scrapes },
   text: scrapes > 0 ? `${text} Burns us for {graze} a turn, even caught.` : text,
   plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit + n.more * Number(f.memo["broke"] ?? 0) }, ...(scrapes > 0 ? [graze(n.graze)] : [])],
@@ -114,9 +114,9 @@ const freeOn = (turn: number, n: { readonly free: number; readonly every: number
 /** What gets worse if you hurry? And if you don't, there are more behind you. */
 export const thankYouForWaiting = foe({
   act: 2, hull: 92, pull: 17, wreck: 14, parts: CARRIES.thankYouForWaiting, frees: "sixtieth", n: { hit: 13, free: 2, every: 2, graze: 3 },
-  text: "Fires once, and once more for each act of ours in a turn after the first {free:word}. Every {every:word} turns that's one fewer. Burns us for {graze} a turn, even caught.",
+  text: "Strikes once, and once more for each act of ours in a turn after the first {free:word}. Every {every:word} turns that's one fewer. Burns us for {graze} a turn, even caught.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, { t: "queue", n: freeOn(turn, n) }, graze(n.graze)],
-  does: { ...GRAZES, queue: { text: "One more shot for each act of ours after the first {n:word}. Letting go is free.", run: () => {} } },
+  does: { ...GRAZES, queue: { text: "One more blow for each act of ours after the first {n:word}. Letting go is free.", run: () => {} } },
   on: {
     // Where the others would go is settled as the turn begins, so that nothing is thrown while she acts.
     turn: (c, f) => { let ribs = ""; for (let i = 0; i < 12; i++) ribs += c.roll(5); c.memo(f, "ribs", ribs); },
@@ -133,7 +133,7 @@ const thickOn = (turn: number, n: { readonly most: number; readonly least: numbe
 /** What have you got that's small? And the longer it takes, the smaller it has to be. */
 export const leastSaid = foe({
   act: 2, hull: 80, pull: 17, wreck: 14, parts: CARRIES.leastSaid, frees: "lunt", n: { most: 6, least: 3, big: 17, small: 10, graze: 2 },
-  text: "Caught or not, it burns us for {graze} a turn, and nothing hurts it by more than {most}: no throw, no blow, no hand's grip. Every turn that's one less, down to {least}.",
+  text: "Caught or not, it burns us for {graze} a turn, and nothing hurts it by more than {most}: no throw, no hit, no hand's grip. Every turn that's one less, down to {least}.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn % 2 === 1 ? n.small : n.big }, { t: "shrug", n: thickOn(turn, n), always: true }, graze(n.graze)],
   does: { ...GRAZES, shrug: { text: "Nothing hurts it by more than {n} this turn.", run: () => {} } },
   on: {
@@ -165,7 +165,7 @@ export const lightsOutAtNine = foe({
 /** What can you finish in two turns? */
 export const wipeYourFeet = foe({
   act: 3, hull: 154, pull: 26, wreck: 14, parts: CARRIES.wipeYourFeet, frees: "colin", n: { first: 13, big: 19, small: 11, more: 4, graze: 3 },
-  text: "Caught or not, it burns us for {graze} a turn, and every second turn passes over us: every hand lets go, and our containers go back. Each hand that did makes its next shot {more:hits} larger.",
+  text: "Caught or not, it burns us for {graze} a turn, and every second turn passes over us: every hand lets go, and our containers go back. Each hand that did makes its next blow {more:hits} larger.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn % 2 === 0) return [shot(n.small), { t: "tidy", always: true }, graze(n.graze)];
