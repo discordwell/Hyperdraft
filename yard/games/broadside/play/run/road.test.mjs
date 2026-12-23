@@ -57,7 +57,8 @@ for (const { id, rules, words } of toys) {
         assert.ok(n++ < MOST, `${seed}: it never comes to an end`); seen.add(`${s.act} ${R.see(s).stop.kind}`)
         if (s.place === 'fight' && die() < 0.3) { const ship = s.deck[Math.floor(die() * s.deck.length)]; const left = die() < 0.01 ? 0 : 1 + Math.floor(die() * s.hull); s = ends(R, s, left, die() < 0.1 ? [ship] : [], left > 0 && die() < 0.1 && s.at <= R.see(s).rows); continue }
         const keys = R.legal(s); assert.ok(keys.length, `${seed}: nothing can be done at stop ${s.at}, ${s.place}, ${R.see(s).stop.kind}, asked for ${R.see(s).asks}`)
-        const go = keys.find((k) => k.kind === 'go'), was = s; s = R.step(s, go && die() < 0.3 ? go.key : die.of(keys).key).state
+        if (s.fight?.captain) s.fight.captain.far = 1 // this asks for dead ends and not for good play: he looks one turn ahead, and at two turns of three he gives no orders at all
+        const go = keys.find((k) => k.kind === 'go'), was = s; const { key } = go && die() < 0.3 ? go : die.of(keys); s = R.step(s, key === 'his' && n % 3 ? 'his:' : key).state
         if (n % 40 === 0) { const back = JSON.parse(JSON.stringify(s)); assert.equal(R.migrate(back), back); assert.deepEqual(R.legal(back), R.legal(s)) }
         if (was.place === 'stop') { assert.ok(s.hull > 0 || s.end, 'a stop never ends her'); assert.ok(s.steel >= 0) }
       }
