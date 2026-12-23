@@ -17,7 +17,7 @@ export type Mine = { readonly gold: true };
 
 export const book: Book<Mine> = {
   tongue: words, cards: CARDS, groups: GROUPS, door,
-  starter: ["broom", "broom", "broom", "broom", "feet", "feet", "feet", "pot", "pot", "pot"],
+  starter: ["broom", "broom", "broom", "feet", "feet", "feet", "feet", "pot", "pot", "pot"],
   // The way down: a fight first, a shop on every way, a rest before the last.
   map: rows({
     rows: 7, ends: [2, 3], wide: [2, 3], ways: { apart: 2, fork: 2, join: 1 }, whole: { 0: "fight", 6: "rest" }, across: [{ kind: "shop", from: 2, to: 4 }],
@@ -28,7 +28,7 @@ export const book: Book<Mine> = {
     acts: 1, health: 40,
     // `offer` is the run's. The rest is the fight's own (fight/door.ts), and an artifact may bend any of them.
     rules: { offer: 3, energy: 3, cards: 5, stride: 0, strike: 0 },
-    foeHits: { regular: 1, hard: 1.4 },
+    foeHits: { regular: 1, hard: 2 },
   },
   gold: { start: 40, won: { fight: [14, 20], hard: [26, 34], boss: [0, 0] } },
   offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 2, hard: 8 }, upgraded: [0.1] },

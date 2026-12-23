@@ -15,8 +15,9 @@
 // only UNDO, which takes the play back. That exits 1. Every other line is advice, worst first, and exits 0. Each line has
 // the command that shows it.
 //
-// A game with rules of its own cannot be given a card: it is played to its first fight (own-player.ts), and what is on
-// offer there is used. What it did not reach it says nothing of.
+// A game with rules of its own cannot be given a card: it is played to the first turn of a fight in which something can be
+// played (own-player.ts), and what is on offer there is used. Where its hand is the shell's (ui/hand), each card of it
+// is used every way a player would, as above. What it did not reach it says nothing of.
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -30,7 +31,7 @@ import { type CardRead, FAULTS, Toucher } from "../packages/shell/gfx/touch.ts";
 import type { TouchPage } from "../packages/shell/gfx/touch-page.ts";
 import { graphicsOf } from "./client.ts";
 import { nowBuilt } from "./now-built.ts";
-import { anyPick, fightOf, type S } from "./own-player.ts";
+import { anyPick, endOf, fightOf, legalOf, type E, type S } from "./own-player.ts";
 import { ownGame } from "./own-walk.ts";
 import { MACHINE_EXIT, needClient } from "./steps.ts";
 import { type Met, type Touched, holds, linesOf, say } from "./touch-lines.ts";
@@ -222,22 +223,26 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
 
 /** How far it plays a game of its own rules to come to a fight. */
 const TO_FIGHT = 200;
+/** Whether a state is a fight in which more is on offer than the turn's end: a hand may come up with nothing in it to play. */
+const plays = (e: E, s: S): boolean => fightOf(s) !== null && legalOf(e, s).some((k) => k !== endOf(e, s));
 
-/** A game with rules of its own: played to its first fight by the rules alone, that state opened, and what is drawn there used. */
+/** A game with rules of its own: played to a fight by the rules alone, that state opened, and what is drawn there used. */
 async function touchOwn(browser: Browser, o: Opts): Promise<Touched> {
   const t0 = performance.now();
   const { e } = await ownGame(o.m);
-  let found: { readonly state: S; readonly seed: number } | null = null;
-  for (let seed = 1; seed <= 10 && found === null; seed++) {
+  // Of the first few runs, the fight that offers the most things by name: one hand may have a single card that can be played.
+  let found: { readonly state: S; readonly seed: number; readonly offers: number } | null = null;
+  for (let seed = 1; seed <= 10; seed++) {
     const pick = anyPick(e, seed);
     let s: S = e.newRun({ seed, difficulty: "regular", variant: null }, e.profiles.fresh);
-    for (let n = 0; n < TO_FIGHT && fightOf(s) === null; n++) {
+    for (let n = 0; n < TO_FIGHT && !plays(e, s); n++) {
       const key = pick(s)[0];
       const r = key === undefined ? null : e.step(s, key);
       if (r === null || !r.ok || e.ended(r.log) !== null) break;
       s = r.state;
     }
-    if (fightOf(s) !== null) found = { state: s, seed };
+    const offers = plays(e, s) ? new Set(legalOf(e, s).map((k) => e.name(e.observe(s), k))).size : 0;
+    if (offers > (found?.offers ?? 0)) found = { state: s, seed, offers };
   }
   const own = "its rules are its own, so no card can be given to it";
   if (found === null) return { game: o.m.id, said: `${own}, and no fight was come to: nothing used`, lines: [], seconds: Math.round((performance.now() - t0) / 1000), laps: {} };
@@ -262,15 +267,28 @@ async function touchOwn(browser: Browser, o: Opts): Promise<Touched> {
   const got = await t.controls((c) => c.on);
   met.push(...got.faults.map((x) => ({ ...x, on: x.control, card: false, state })));
   await t.load();
-  const hand = (await page.evaluate(() => (window as unknown as { __touch: TouchPage }).__touch.controls())).filter((c) => c.card);
+  const { hand, uids } = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('[data-card-uid][data-card-zone="hand"]')].map((el) => ({ uid: Number(el.getAttribute("data-card-uid")), name: el.getAttribute("data-card") ?? "" }));
+    return { uids: cards, hand: (window as unknown as { __touch: TouchPage }).__touch.controls().filter((c) => c.card) };
+  });
   let played = 0;
-  for (const c of hand) {
+  // Like cards are used alike: one of each name.
+  const kindsOf = uids.filter((c, i) => uids.findIndex((x) => x.name === c.name) === i);
+  const legal: string[] = [];
+  for (const c of kindsOf) {
+    const r = await t.card(c.uid, c.name);
+    if (!r.legal) continue;
+    legal.push(c.name);
+    if (r.played.length > 0) played++;
+    met.push(...r.faults.map((x) => ({ ...x, on: c.name, card: false, state })));
+  }
+  for (const c of uids.length > 0 ? [] : hand) {
     const r = await t.picked(c);
     if (r.plays) played++;
     else if (r.brought > 0) met.push({ kind: "pick-dead", gesture: "a press on it and one on what that brought up", what: FAULTS["pick-dead"], orders: [`press ${Math.round(c.at.x)},${Math.round(c.at.y)}`], on: c.name, card: false, state });
   }
   await page.context().close();
-  const said = `${own}: only its first fight was seen (seed ${found.seed}), ${got.pressed.length} controls pressed there; ${played} of the ${hand.length} cards in hand played by a press and one on what it brought up; ${named.size} of ${kinds.size} kinds of action on offer have a control that names them, and of the others it says nothing`;
+  const said = `${own}: only a turn of a fight was seen (seed ${found.seed}), ${got.pressed.length} controls pressed there; ${uids.length > 0 ? `${played} of the ${legal.length} kinds of card in hand that could be played were, every way a hand is used` : `${played} of the ${hand.length} cards in hand played by a press and one on what it brought up`}; ${named.size} of ${kinds.size} kinds of action on offer have a control that names them, and of the others it says nothing`;
   return { game: o.m.id, said, lines: linesOf(met, o.look), seconds: Math.round((performance.now() - t0) / 1000), laps: {} };
 }
 
