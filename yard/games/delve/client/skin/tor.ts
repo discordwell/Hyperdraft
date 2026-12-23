@@ -5,7 +5,7 @@
 // cracks down the middle and comes apart into blocks, with a hole left where it stood. All of it is drawn from the stage's
 // own clock, and nothing here holds the replay.
 
-import { TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS } from "../foe-looks.ts";
+import { HEAVES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS } from "../foe-looks.ts";
 import type { BossSeen } from "../plan.ts";
 import { INK as I } from "../skin.tsx";
 import { Boss, both, burst, clamp, corner, fall, flights, out, part, put, sprite, turned, type Body, type Doing, type Stands, type Thrown } from "./boss.ts";
@@ -100,8 +100,11 @@ export class Tor extends Boss {
   private rams: { readonly t0: number; readonly t1: number; readonly from: number; readonly to: number } | null = null;
   private snaps: { readonly t0: number; readonly x: number } | null = null;
   private gathers = -Infinity;
-  /** How far (px) it is from its place now. */
+  /** It comes up out of the ground from here, for so long (ms). */
+  private rose: { readonly t0: number; readonly ms: number } | null = null;
+  /** How far (px) it is from its place now, and how far it shakes as it comes up. */
   private gone = 0;
+  private shakes = 0;
   protected override readonly falls = FALL.all;
 
   protected override clear() {
@@ -110,9 +113,23 @@ export class Tor extends Boss {
     this.shocks = [];
     this.showers = [];
     this.gone = 0;
-    this.rams = this.snaps = null;
+    this.rams = this.snaps = this.rose = null;
     this.gathers = -Infinity;
   }
+  /** Out of the meadow in three heaves, the ground jumping at each: the grass on its head, down to its eyes, and all of it. */
+  override heaves(t: number, ms: number, x: number) {
+    this.rose = { t0: t, ms };
+    for (const [at, hard] of [[HEAVES.first, .4], [HEAVES.second, .6], [HEAVES.third, .7], [HEAVES.stands, 1]] as const) this.shocks.push({ t0: t+at*ms, x, hard });
+  }
+  override rises(now: number): boolean { return this.rose !== null && now < this.rose.t0+HEAVES.stands*this.rose.ms; }
+  /** How much of it is in the ground still. */
+  private buried(now: number): number {
+    if (this.rose === null) return 0;
+    const u = (now-this.rose.t0)/this.rose.ms, { first, second, third, stands } = HEAVES;
+    return 1-.17*out(part(u, first, first+.16))-.33*out(part(u, second, second+.16))-.5*both(part(u, third, stands));
+  }
+  /** It shakes loose of the ground as it comes. */
+  override off(now: number): number { return super.off(now)+(this.rises(now) ? Math.sin(now/17)*this.shakes*(this.buried(now) > 0 ? 1 : 0) : 0); }
   protected override shows(k: BossSeen, now: number, _playing: boolean, fresh: boolean) {
     const count = (was: Count, to: number): Count => fresh ? { from: to, to, t0: -Infinity } : to === was.to ? was : { from: was.to, to, t0: now };
     this.boulders = count(this.boulders, bouldersAt(k.rise));
@@ -133,7 +150,7 @@ export class Tor extends Boss {
 
   override moving(now: number): boolean {
     return super.moving(now) || now < this.boulders.t0+ROLLS+4*NEXT+BREAKS || now < this.plates.t0+BREAKS+3*NEXT || this.shocks.some(s => now < s.t0+2*SHOCK) || this.showers.some(s => now < s.t1+2*TOSSED)
-      || (this.rams !== null && now < this.rams.t1+FURROW) || (this.snaps !== null && now < this.snaps.t0+SHOCK) || now < this.gathers+700;
+      || (this.rams !== null && now < this.rams.t1+FURROW) || (this.snaps !== null && now < this.snaps.t0+SHOCK) || now < this.gathers+700 || (this.rose !== null && now < this.rose.t0+this.rose.ms);
   }
 
   /** How many of `c` are there by now, each `ms` after it set out. */
@@ -141,9 +158,10 @@ export class Tor extends Boss {
     return to <= from ? to : from+Math.max(0, Math.min(to-from, Math.floor((now-t0-ms)/NEXT)+1));
   }
   override art(art: string, now: number): string { return `${plain(art)}+r${this.there(this.boulders, now, ROLLS)}p${this.there(this.plates, now, COMES)}`; }
-  override stands(height: number, gone: number) {
+  override stands(height: number, gone: number, unit: number, now: number) {
     this.gone = gone;
-    return { height, down: 0 };
+    this.shakes = unit;
+    return { height, down: 0, under: this.buried(now) };
   }
   private cell(height: number, unit: number) { return Math.max(1, Math.round(height/unit))/tallOf("enemy/delve_tor"); }
 

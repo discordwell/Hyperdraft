@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS } from "./foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HEAVES, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS, TOR_RISES } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -66,7 +66,7 @@ export function landsWith(card: string | null): Lands {
 const CONTACT: Readonly<Record<Lands, DelveSound>> = { edge: "hit.foe", light: "hit.light", flung: "hit.flung" };
 
 /** Whether the cue table places an event's sound, where every other event's is the sound table's (audio.ts `eventSound`). */
-export const placed = (e: DelveEvent): boolean => e.e === "hit" || e.e === "defeated" || e.e === "status" || (e.e === "mech" && e.by === COURSE);
+export const placed = (e: DelveEvent): boolean => e.e === "hit" || e.e === "defeated" || e.e === "arrived" || e.e === "status" || (e.e === "mech" && e.by === COURSE);
 
 /** What the sounds of a cue are read from, beside its beats. */
 export type Heard = {
@@ -133,6 +133,11 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [KING_CALLS]: () => [ask("king.staff", { after: 60, rate: 1.1, gain: -3 })],
   [KING_DARKENS]: () => [ask("wind.breath", { rate: 0.7, gain: -2 })],
   [TOR_GATHERS]: () => [ask("wind.stone", { rate: 0.55 }), ask("course.stood", { after: 260, rate: 0.7 })],
+  // Up in three heaves, each heavier; its own sound comes with the last, whose knock is its weight on its feet (audio/patches.ts, 600 ms in).
+  [TOR_RISES]: (ms) => [
+    ask("move.dig", { rate: 0.6 }), ask("course.stood", { after: ms * HEAVES.second, rate: 0.6 }),
+    ask("foe.arrive.boss", { after: Math.max(0, ms * HEAVES.stands - 600) }), ask("blow.deep", { after: ms * HEAVES.stands, rate: 0.85 }),
+  ],
   [KING_SETS]: () => [ask("king.staff", { after: STAFF.sets * STAFF.down })],
   [KING_HEAVES]: (ms) => [ask("king.under", { after: Math.max(0, ms * STAFF.up - 400) })],
   [KING_HELD]: (ms) => [ask("king.under", { after: Math.max(0, ms * STAFF.up - 400), gain: -3 })],
