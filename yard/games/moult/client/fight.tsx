@@ -59,6 +59,8 @@ import { SUIT } from "./stage/suit.ts";
 import { Tags, tagsTo } from "./tags.tsx";
 import { LOY } from "../content/story.ts";
 import type { BeastsView } from "../mechanics/beasts.ts";
+import { givesFood } from "../mechanics/moult.ts";
+import { game } from "../content/index.ts";
 import type { Going, Question } from "./stage/Give.tsx";
 import { GIVE_CSS, GIVEN, GiveButton, Given, askOf, goes, useMarked } from "./stage/Give.tsx";
 import type { Climb } from "./stage/Moult.tsx";
@@ -466,6 +468,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const mine: PlateModel = { ...heroPlate(o, then ?? enc, then === null ? v : null, hp, ends), ...(shell === null ? {} : { block: 0 }) };
   /** What is coming would kill her: every hit's label says so. */
   const deadly = ends?.dies === "yes";
+  const feeding = ((h) => h !== undefined && givesFood(game.content.cards[h.card]))(held.hand.find((h) => h.uid === heldUid));
   const tries = asked.tries, strikes = held.hand.find((h) => h.uid === heldUid)?.type === "attack";
   // What comes down on her is the same wherever she aims it, or it is not told until she does.
   const comes = (aimed === undefined ? heldWays : [aimed]).map((w) => asked.hers?.[w.key as string]), hers = comes.every((c) => c?.health === comes[0]?.health && c?.shell === comes[0]?.shell) ? comes[0] : undefined;
@@ -566,6 +569,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           const instead = asked.breaks?.[w.key as string]?.includes(e.uid) === true ? "This shell breaks" : after !== was.hp || !strikes ? undefined : shellLeft < was.block ? <Lost from={was.block} to={shellLeft} /> : asked.instead?.[e.uid];
           return after === undefined || (after === was.hp && instead === undefined) || (aimed !== undefined ? w !== aimed : w.at !== TABLE && w.at !== enemyId(e.uid)) ? [] : [<PlaySays key={w.key as string} answer={asked.answers?.[w.key as string]?.[e.uid]} heeds={((x) => (x?.foe === e.uid ? x.says : undefined))(asked.heeds?.[w.key as string])} room={l.window.x + l.window.w - f.feet.x - 8} instead={instead} least={beasts?.floors[e.uid] === after} hp={plate.hp} after={after} blows={asked.blows?.[w.key as string]?.[e.uid]} x={f.feet.x} y={f.plate.y - 44} />];
         });
+        // One that ate last turn takes nothing of what this card gives: its sign says so before the card is let go (2026-12-23).
+        if (feeding && (e.traits ?? []).some((t) => t.id === "sated")) plays.push(<PlaySays key="sated" answer={undefined} heeds={undefined} room={0} instead={<Glyph name="sated" size={phone ? 24 : 30} />} least={false} hp={plate.hp} after={plate.hp} blows={undefined} x={f.feet.x} y={f.plate.y - 44} />);
         // Of a card that does nothing to it, or of the moult.
         const atOnce = about === undefined ? undefined : asked.answers?.[about]?.[e.uid];
         return (
