@@ -246,6 +246,17 @@ export function makeRoad(table, toy, words) {
     const opens = comes && s.at === 0 && !s.want.next && draws, news = place !== stood; stood = place; if (calm) return; if (news && !opens) rises(last); if (!comes) return
     if (opens) { draws = false; if (!table.scene.flying) table.scene.voice.sails(OPENS, 'first') /* else the one way of the eye that led here has been heard */; W.draws(0, null, OPENS, last?.near ?? { x: innerWidth * 0.4, y: innerHeight * 0.4, far: 1300 }); goes(OPENS, 'coming', {}, () => { W.now(); if (phone) { enter(); rises() } }) } else if (last) { W.draws(s.at, laneOf(s.at), OUT, last.near, () => sheet.classList.remove('backs')); sheet.classList.add('backs') }
   }
+  /** What was cut out of the wrecks goes to her steel from where they lie, a splinter for each step of the number, and it runs up as they land. A press, and all of it is there. (The Mac's list, 2026-12-23: "20 runs to 30, clanking".) */
+  function gathers(lie, n) {
+    const coin = sheet.querySelector('.rd-top .coin'), num = coin?.querySelector('b')?.firstChild, mark = coin?.querySelector('u'); if (!num || !lie.length || sheet.hidden) return
+    const to = mark.getBoundingClientRect(), o = sheet.getBoundingClientRect(), k = sheet.currentCSSZoom ?? 1, many = Math.min(n, 10), r = (i, j) => (Math.sin(i * 127.1 + j * 311.7) * 43758.5453 % 1 + 1) % 1, all = []; let came = 0, is = (q) => { num.data = String(s.steel - n + Math.round(n * q / many)) }; is(0)
+    for (let i = 0; i < many; i++) {
+      const [x, y] = lie[i % lie.length], a = [x + (r(i, 1) - 0.5) * 70, y + (r(i, 2) - 0.5) * 50], b = [to.left + to.width / 2, to.top + to.height / 2], e = document.createElement('i'), turn = r(i, 3) * 360, at = (q, up) => `translate(${((a[0] + (b[0] - a[0]) * q - o.left) + up * (r(i, 4) - 0.5) * 160) / k}px,${((a[1] + (b[1] - a[1]) * q - o.top) - up * 50) / k}px) rotate(${turn + 300 * q * (r(i, 5) - 0.5)}deg)`; e.className = 'cut'; e.style.setProperty('--n', i % 3); sheet.append(e)
+      const f = e.animate([{ transform: `${at(0, 0)} scale(.6)`, opacity: 0 }, { transform: `${at(0.03, 0.1)} scale(1.5)`, opacity: 1, backgroundColor: 'var(--foe)', offset: 0.14, easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: `${at(0.45, 1)} scale(1.15)`, backgroundColor: 'var(--foe-mark)', offset: 0.62, easing: 'linear' }, { transform: `${at(1, 0)} scale(.55)`, opacity: 1, backgroundColor: 'var(--her-edge)' }], { duration: 560 + 90 * r(i, 6), delay: 60 + 62 * i, fill: 'both' }); all.push(f)
+      f.finished.then(() => { e.remove(); is(++came); if (came === many || came % 2) table.scene.sound('clank', null, 0, came / many); mark.animate([{ scale: '1.55', filter: 'brightness(1.8)' }, { scale: '1', filter: 'none' }], { duration: 180, easing: 'ease-out' }) }, () => {})
+    }
+    addEventListener('pointerdown', () => { for (const f of all) f.finish() }, { once: true, capture: true })
+  }
   /** What is at a new stop comes up. On a phone it lies over the whole map: out of a fight it waits there until one has seen her go. */
   function rises(waits = false) { sheet.querySelector('section.here').animate(phone ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, translate: '0 28px' }, { opacity: 1, translate: '0 0' }], { duration: 380, delay: phone && waits ? 600 : 0, fill: 'backwards', easing: 'cubic-bezier(.2,.7,.3,1)' }) }
   let stood = null // the stop the page showed last
@@ -399,7 +410,7 @@ export function makeRoad(table, toy, words) {
     ended: () => on && !!(host ? host.run() : s.place === 'fight' ? R.stands(s, table.state, true) : s).end,
     /** The end of a fight has been seen. */
     landed: () => { if (!on) return false; if (s.place !== 'fight') { if (s.end) ends(); return true } // the menu was closed at a stop, or after the last page
-      s = host ? host.run() : R.stands(s, table.state, true); meets(); draws = s.at === 0; fought = !calm && !s.end; keep(); enter(); return true },
+      const lie = calm ? [] : table.scene.wrecks(); s = host ? host.run() : R.stands(s, table.state, true); meets(); draws = s.at === 0; fought = !calm && !s.end; keep(); enter(); if (!s.end && s.here.won?.steel) gathers(lie, s.here.won.steel); return true },
     /** Where he left off, when the page is opened again. */
     open: () => { if (on) enter() },
     get state() { return s }, set state(q) { s = q; on = true; keep(); enter() }, get on() { return on }, act, rules: R,
