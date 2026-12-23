@@ -124,16 +124,20 @@ export const left2: CardDef[] = [
   { type: "junk", id: cardId(GRUB), name: "Grub", rarity: "special", leaves: "encounter", says: `When you draw it, it bites for ${GRUB_BITES}, past Shell. Moult with it in your hand and it goes out with the old shell.` },
 ];
 
+/**
+ * Beetles, Drill, Panels and Door open on a blow, and what they do quietly comes later: nearly every room was quiet on turn 1 and struck on
+ * turn 2, so that to wait with the moult was a rule and no question (2026-12-23). Cellar, Corners and Tank opened so too kill a slow deck.
+ */
 export const fights2: CaseDef[] = [
   fight(2, "a2_men", "The Victualler's Men", "normal", "victuallers_man", "victuallers_man", "victuallers_man"),
-  fight(2, "a2_beetles", "Two Blackbeetles", "normal", "blackbeetle@feelers", "blackbeetle@feelers"),
+  fight(2, "a2_beetles", "Two Blackbeetles", "normal", "blackbeetle@bites", "blackbeetle@bites"),
   fight(2, "a2_cellar", "Spitter and Long-legs", "normal", "spitter", "long_legs@line"),
   fight(2, "a2_tank", "Spitter and the Men", "normal", "spitter", "victuallers_man", "victuallers_man"),
-  fight(2, "a2_drill", "Dubber and Sabre Wasp", "normal", "dubber@picks", "sabre_wasp"),
+  fight(2, "a2_drill", "Dubber and Sabre Wasp", "normal", "dubber@picks", "sabre_wasp@drill"),
   fight(2, "a2_chinches", "Two Chinches", "normal", "chinch", "chinch"),
-  fight(2, "a2_panels", "Chinch and Sabre Wasp", "normal", "chinch", "sabre_wasp"),
+  fight(2, "a2_panels", "Chinch and Sabre Wasp", "normal", "chinch", "sabre_wasp@drill"),
   fight(2, "a2_corners", "Long-legs and Blackbeetle", "normal", "long_legs@line", "blackbeetle@feelers"),
-  fight(2, "a2_door", "Two Chuckers-out", "normal", "chucker_out", "chucker_out"),
+  fight(2, "a2_door", "Two Chuckers-out", "normal", "chucker_out@boots", "chucker_out@boots"),
   fight(2, "a2_clutch", "Earwig and Chinch", "normal", "earwig", "chinch"),
   fight(2, "a2_locks", "Dubber and Chucker-out", "normal", "dubber", "chucker_out"),
   fight(2, "a2_cavity", "Earwig and Blackbeetle", "normal", "earwig", "blackbeetle"),

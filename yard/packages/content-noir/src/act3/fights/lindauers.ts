@@ -5,7 +5,7 @@ import type { EnemyDef } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
 import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, also, asksMore, atIt, attack, cycle, inOrder, onTheCase, says, step, symbols, wave } from "../../dsl.ts";
+import { action, also, asksMore, attack, cycle, inOrder, onTheCase, says, step, symbols, wave } from "../../dsl.ts";
 import { GETS_UP } from "../enemies.ts";
 
 const CASE = caseId("after_hours_at_lindauers");
@@ -25,17 +25,17 @@ const people: readonly EnemyDef[] = [
   },
 ];
 
-/** The one who does not come for you. */
+/** The one who does not come for you: he is in your way, and has an arm out. What he hits for comes to what the others' one long reach does, a turn at a time. */
 const IN_THE_DOOR = enemyId("dummy_in_the_door");
 const inTheWay: EnemyDef = {
   id: IN_THE_DOOR, name: "The One in the Doorway", named: true, acts: [3], role: "hitter", hp: 80, getsUp: GETS_UP, triggers: [],
-  pattern: atIt(also(cycle([], [onTheCase("lens", action("stands_in_the_doorway", "Stands in the Doorway", [asksMore(2)])), swing]), stiff)),
+  pattern: also(cycle([], [onTheCase("lens", action("stands_in_the_doorway", "Stands in the Doorway", [attack(12), asksMore(2)], "reach")), action("puts_an_arm_out", "Puts an Arm Out", [attack(5)], "reach")]), stiff),
 };
 
 export const lindauers: Fight = {
   kase: {
     id: CASE, name: "After Hours at Lindauer's", act: 3, tier: "normal", street: false,
-    mech: says("They come a step nearer every turn. Each lens you spend holds one of them still, and a scry holds them all.", "A lens holds one, a scry all", { rule: { id: "stiff", steps: STEPS, nearer: nearer.id, swing: swing.id, stiff: stiff.id } }),
+    mech: says("They come a step nearer every turn. Each lens you spend holds one of them still, and a scry holds them all, the one in the doorway too.", "A lens holds one, a scry all", { rule: { id: "stiff", steps: STEPS, nearer: nearer.id, swing: swing.id, stiff: stiff.id } }),
     place: { plate: "bg/case/after_hours_at_lindauers", mirror: true, ways: [] },
     opening: null,
     people: [],

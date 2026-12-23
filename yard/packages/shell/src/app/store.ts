@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { ActionKey, BoardsNow, Clock, Coached, CoachedAt, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
+import type { ActionKey, BoardsNow, Clock, Coached, CoachedAt, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Intro, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, lessonOf, storageKey } from "../game.ts";
 import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
@@ -180,8 +180,8 @@ export class Store<G extends GameShape> {
   private leftWith: readonly Legal<G>[] | null = null;
   private local: LocalOf<G>;
   private drawer: string | null = null;
-  /** The run's introduction drawn over the page (ShellState.intro), and the screen of it drawn (ShellState.introAt). */
-  private introOpen = false;
+  /** The introduction drawn over the page (ShellState.intro; null for none), and the screen of it drawn (ShellState.introAt). */
+  intro: Intro | null = null;
   private introAt = 0;
   /** The lesson on the page (GameClient.boards), what its last try came to, and whether it goes back to a run; or null. */
   private board: OnBoards | null = null;
@@ -554,8 +554,8 @@ export class Store<G extends GameShape> {
       mode: s?.mode ?? null,
       revision: s?.revision ?? 0,
       session: this.sessions,
-      intro: this.introOpen,
-      introAt: this.introOpen ? this.introAt : 0,
+      intro: this.intro !== null,
+      introAt: this.intro === null ? 0 : this.introAt,
       boards: this.board?.now ?? null,
       coached: this.coached === null ? null : { at: this.coached.at, wrong: this.coached.wrong },
       told: s?.mode === "run" ? this.pictures : NOTHING_TOLD,
@@ -700,7 +700,7 @@ export class Store<G extends GameShape> {
     }
     if (this.isInert()) return "inert";
     // No action is taken behind the run's introduction: the player acts on the page once they can see it.
-    if (this.introOpen) return INTRO_OPEN;
+    if (this.intro !== null) return INTRO_OPEN;
     if (this.coachedOver()) return COACHED_OVER;
     // A press on what the page that is going had: a second one on the same thing is that step's, and one on anything else
     // hurries the page on, but for what the next page has too, which is taken now (another card of the shop).
@@ -869,7 +869,7 @@ export class Store<G extends GameShape> {
   /** Esc: close a drawer first, then let go of what a view holds, then end a replay. Never skips a choice. */
   cancel(): void {
     // Escape over the run's introduction skips the rest of it, as SKIP does.
-    if (this.introOpen) return this.closeIntro();
+    if (this.intro !== null) return this.closeIntro();
     if (this.coachedOver()) return this.endCoached();
     const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
     if (this.drawer !== null) this.drawer = null;
@@ -903,7 +903,7 @@ export class Store<G extends GameShape> {
 
   undo(): boolean {
     // Nothing is taken back behind the run's introduction: the player has not seen the page (ask T7-intro-keys).
-    if (this.introOpen || this.coachedOver()) return false;
+    if (this.intro !== null || this.coachedOver()) return false;
     const held = this.game.slice.undo?.(this.local) ?? null;
     if (held !== null) {
       this.local = held;
@@ -1193,21 +1193,23 @@ export class Store<G extends GameShape> {
 
   /**
    * Draws the run's introduction over the page (a new run, a press on the new-run page, or a frame tagged `intro`), at its
-   * screen `at` (from 0, held to the screens it has); nothing for a game with none.
+   * screen `at` (from 0, held to the screens it has); nothing for a game with none. Read on the new-run page, what the
+   * story has shown since follows it (GameClient.storySince).
    */
   openIntro(at = 0): void {
-    const intro = this.game.words.intro;
-    if (intro === undefined || this.screen === "title") return;
-    this.introOpen = true;
+    const first = this.game.words.intro;
+    if (first === undefined || this.screen === "title") return;
+    const since = this.screen === "newRun" ? (this.game.storySince?.(this.modelNow()) ?? []) : [];
+    const intro: Intro = first.screens === undefined || since.length === 0 ? first : { ...first, screens: [...first.screens, ...since] };
+    this.intro = intro;
     this.introAt = Math.max(0, Math.min(introScreens(intro).length - 1, Math.floor(at)));
     this.emit();
   }
 
   /** The press that goes on: the next screen of the introduction, or past its last into the run. */
   introOn(): void {
-    const intro = this.game.words.intro;
-    if (!this.introOpen || intro === undefined) return;
-    if (this.introAt < introScreens(intro).length - 1) {
+    if (this.intro === null) return;
+    if (this.introAt < introScreens(this.intro).length - 1) {
       this.introAt++;
       this.emit();
     } else this.closeIntro();
@@ -1215,8 +1217,8 @@ export class Store<G extends GameShape> {
 
   /** Closes the run's introduction, whatever screen is drawn: the press that skips the rest, and Escape. */
   closeIntro(): void {
-    if (!this.introOpen) return;
-    this.introOpen = false;
+    if (this.intro === null) return;
+    this.intro = null;
     this.introAt = 0;
     // Read on the new-run page, it leads back there.
     if (this.screen !== "game") return this.emit();
@@ -1508,7 +1510,7 @@ export class Store<G extends GameShape> {
   private clearUi(): void {
     this.boardsNext = false;
     this.drawer = null;
-    this.introOpen = false;
+    this.intro = null;
     this.introAt = 0;
     this.status = null;
     this.announce = [];

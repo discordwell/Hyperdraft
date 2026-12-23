@@ -7,7 +7,7 @@
 // Every accepted step and every undo writes the save synchronously (§3.5),
 // except in a lesson and fixtures, which never touch the slot.
 
-import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, StepKey, TuningName, View } from "@yard/core";
+import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, SentTo, StepKey, TuningName, View } from "@yard/core";
 
 import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, wastedSpend, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState } from "@yard/protocol";
@@ -610,9 +610,9 @@ export class Session {
     return this.cached(`play|${key}`, () => previewAction(this.game, this.state, legal.action));
   }
 
-  /** The legal end of turn that spends exactly `spend`, or null. */
-  endTurnKey(spend: readonly CardUid[], optionalFirst: boolean): ActionKey | null {
-    const key = actionKey(spendAction(spend, optionalFirst));
+  /** The legal end of turn that spends exactly `spend`, the cards of `sent` on the steps they were put on, or null. */
+  endTurnKey(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}): ActionKey | null {
+    const key = actionKey(spendAction(spend, optionalFirst, sent));
     return this.isLegal(key) ? key : null;
   }
 
@@ -622,14 +622,14 @@ export class Session {
    * the hatch, the ghost pips and END TURN all read this one call. Null when a spend's end of turn is not legal; with no
    * spend it is the observation's own plan, there with a choice pending too.
    */
-  plan(spend: readonly CardUid[], optionalFirst: boolean): EndTurnPlan | null {
-    const payload = spendPayload(spend, optionalFirst);
+  plan(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}): EndTurnPlan | null {
+    const payload = spendPayload(spend, optionalFirst, sent);
     return this.cached(`plan|endTurn:${payload}`, () => endTurnPlan(this.game, this.state, payload));
   }
 
   /** The cards of this spend that come to nothing (core's wastedSpend, run on the same public sample as `plan`). */
-  wasted(spend: readonly CardUid[], optionalFirst: boolean): readonly CardUid[] {
-    return this.cached(`wasted|${spendPayload(spend, optionalFirst)}`, () => wastedSpend(this.game, this.state, spend, optionalFirst));
+  wasted(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}): readonly CardUid[] {
+    return this.cached(`wasted|${spendPayload(spend, optionalFirst, sent)}`, () => wastedSpend(this.game, this.state, spend, optionalFirst, sent));
   }
 
   /**

@@ -187,7 +187,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     const slot = def.enemies[i]!;
     if (!slotComes(run, slot)) return;
     // Rule 129: a case's enemy is named by its slot, which a slot its flag leaves empty does not renumber.
-    newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null, ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }), ...(slot.skip === undefined ? {} : { skip: slot.skip }), ...(slot.opensWith === undefined ? {} : { opensWith: slot.opensWith }) });
+    newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null, ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }), ...(slot.skip === undefined ? {} : { skip: slot.skip }), ...(run.difficulty === "hard" && slot.hardAtIt !== undefined ? { opensWith: [slot.hardAtIt] } : slot.opensWith === undefined ? {} : { opensWith: slot.opensWith }) });
   });
   const joins = game.content.acts.find((a) => a.act === run.act)?.joins;
   if (def.tier === "normal" && def.enemies.length > 0 && joins !== undefined && run.flags.includes(joins.flag)) newEnemy(es, joins.enemy, { origin: "joined" as EnemyOrigin, cast: null, ownStep: null, from: null });
@@ -205,7 +205,8 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   settle(es);
   // A foe that comes late (content `EnemySlot.late`) is just in: it shows the move it makes a turn later.
   const late = new Set(def.enemies.flatMap((slot, i) => (slot.late === true ? [`s${i}`] : [])));
-  if (enc.outcome === null) showIntents(es, 1);
+  const atIt = new Set(def.enemies.flatMap((slot, i) => (run.difficulty === "hard" && slot.hardAtIt !== undefined ? [`s${i}`] : [])));
+  if (enc.outcome === null) showIntents(es, 1, atIt);
   for (const e of enc.enemies) if (late.has(e.origin)) e.justIn = true;
   log.close();
 

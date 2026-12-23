@@ -18,7 +18,6 @@ export const CSS = `
 .bs small { font-size: 0.72em; font-weight: 600; }
 .bs button { text-transform: none; letter-spacing: 0; font-family: var(--font-display); font-weight: 700; }
 .bs button:disabled:not(:has([data-card])) { opacity: 1; }
-.kw { font-variant-caps: normal !important; letter-spacing: 0 !important; }
 .bs .kw { border-bottom: 1px dotted currentColor; }
 .bs [data-tip] { cursor: default; }
 .bs button:not(:disabled) { cursor: pointer; }

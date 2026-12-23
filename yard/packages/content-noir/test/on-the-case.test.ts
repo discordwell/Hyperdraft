@@ -17,7 +17,7 @@ type Row = { case: string; who: string; move: string; answer: string; step: stri
 const rows: readonly Row[] = [
   { case: "crates_off_the_molly_b", who: "dock_boss", move: "stacks_them_on_top", answer: "boot", step: "the_loading_door", placed: 2, more: 2 },
   { case: "the_raid_wagon_act2", who: "raid_sergeant", move: "strikes_it_out", answer: "lips", step: "rosas_story", left: 1 },
-  { case: "glass_plates", who: "man_at_the_switch", move: "puts_the_light_on", answer: "boot", step: "develop_the_plate", left: 0 },
+  { case: "glass_plates", who: "man_at_the_switch", move: "puts_the_light_on", answer: "boot", step: "develop_the_plate", placed: 2, left: 0 },
   { case: "the_wire_chief", who: "cyril_voss", move: "pulls_your_plug", answer: "key", step: "your_own_line", left: 0 },
   { case: "the_mayors_special", who: "", move: "strikes_it_from_the_record", answer: "book", step: "into_his_own_microphone", placed: 2, left: 0 },
   { case: "the_mayors_special", who: "", move: "waves_him_on", answer: "key", step: "stop_the_train", left: 0, last: true },
@@ -26,6 +26,7 @@ const rows: readonly Row[] = [
   { case: "the_funhouse", who: "", move: "turns_the_glass_round", answer: "lens", step: "which_one_is_the_door", turned: ["book", "boot", "lips"] },
   { case: "the_undertaker", who: "", move: "nails_it_shut", answer: "key", step: "the_one_thats_nailed_shut", more: 2 },
   { case: "the_other_mr_sloane", who: "", move: "signs_your_name", answer: "book", step: "which_of_us_signed_it", left: 0 },
+  { case: "the_other_mr_sloane", who: "", move: "shuts_the_drawer", answer: "key", step: "the_open_drawer", left: 0, last: true },
   { case: "the_ashworth_house_bell_candle", who: "", move: "shuts_a_window", answer: "lips", step: "open_the_windows", left: 0, last: true },
 ];
 
@@ -121,14 +122,15 @@ it("nobody who is at it as you walk in begins with a blow", () => {
 
 describe("Benny's envelope", () => {
   const r: Row = { case: "bennys_envelope", who: "benny_lusk", move: "pays_you_to_go_slow", answer: "lips", step: "" };
-  it("puts money in your pocket and takes an energy and a pitch of your next turn, unless you talk him out of it", () => {
+  it("puts money in your pocket and takes an energy and all but one pitch of your next turn, unless you talk him out of it", () => {
     const { s, who } = about(r);
     const paid = end(game, s), refused = end(game, act(game, s, { t: "answer", enemy: him(s, who).uid, card: enc(s).piles.hand[0]!.uid }).state);
     expect(paid.run.gold - s.run.gold).toBe(20);
     expect(refused.run.gold).toBe(s.run.gold);
     expect(enc(refused).player.energy - enc(paid).player.energy).toBe(1);
+    expect([board(paid).spendLimit, board(refused).spendLimit]).toEqual([1, board(s).spendLimit]);
     // One turn and no more.
     const later = end(game, paid);
-    expect(enc(later).player.energy).toBe(enc(refused).player.energy);
+    expect([enc(later).player.energy, board(later).spendLimit]).toEqual([enc(refused).player.energy, board(refused).spendLimit]);
   });
 });

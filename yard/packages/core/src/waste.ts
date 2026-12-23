@@ -9,6 +9,7 @@ import type { EventLog, Game } from "./rules.ts";
 import type { GameState } from "./state.ts";
 import { encSim } from "./engine/lookup.ts";
 import { forecastTurn } from "./engine/forecast.ts";
+import type { SentTo } from "./engine/turn.ts";
 import { spendPayload } from "./engine/turn.ts";
 import { legalAction } from "./engine/step.ts";
 
@@ -19,8 +20,8 @@ const TALLY: ReadonlySet<GameEvent["e"]> = new Set(["spent", "hunch", "floor", "
 /** All that happens from the end of this turn to the next one, as far as you can see; null where the turn cannot end so. */
 type Ending = { readonly said: string; /** Where each card went, by card. */ readonly went: ReadonlyMap<CardUid, string> };
 
-function ending(game: Game, state: GameState, spend: readonly CardUid[], optionalFirst: boolean): Ending | null {
-  const payload = spendPayload(spend, optionalFirst);
+function ending(game: Game, state: GameState, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo): Ending | null {
+  const payload = spendPayload(spend, optionalFirst, sent);
   if (spend.length > 0 && legalAction(game, state, `endTurn:${payload}`) === null) return null;
   const said: unknown[] = [];
   const went = new Map<CardUid, string>();
@@ -40,14 +41,14 @@ function ending(game: Game, state: GameState, spend: readonly CardUid[], optiona
  * The cards of this spend that come to nothing: without them all the rest happens just the same. Of two that do the
  * same thing once, the one staged last is the waste.
  */
-export function wastedSpend(game: Game, state: GameState, spend: readonly CardUid[], optionalFirst: boolean): readonly CardUid[] {
+export function wastedSpend(game: Game, state: GameState, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo): readonly CardUid[] {
   const wasted: CardUid[] = [];
   let kept = spend;
-  let now = spend.length === 0 ? null : ending(game, state, spend, optionalFirst);
+  let now = spend.length === 0 ? null : ending(game, state, spend, optionalFirst, sent);
   for (const card of [...spend].reverse()) {
     if (now === null) return [];
     const rest = kept.filter((uid) => uid !== card);
-    const without = ending(game, state, rest, optionalFirst);
+    const without = ending(game, state, rest, optionalFirst, sent);
     if (without === null || !same(now, without, card)) continue;
     wasted.push(card);
     kept = rest;

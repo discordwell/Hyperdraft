@@ -41,6 +41,10 @@ function caseParts(id: string, game: Game): readonly OwnPart[] {
   ];
 }
 
+/** A move a foe is at as you walk in, on Hard (core `EnemySlot.hardAtIt`). */
+const atItOnHard = (id: string, move: string): string | undefined =>
+  Object.values(content.cases).some((c) => c.enemies.some((s) => s.enemy === id && s.hardAtIt === move)) ? "On Hard, on turn 1: " : undefined;
+
 type Bids = { readonly id: string; readonly bid: ActionId; readonly bids: number; readonly instead: Readonly<Record<string, ActionId>> };
 
 /** What somebody who bids against you does once the bids are made (mechanics `case/rooms/act3/lot.ts`): the order on the page is the one before. */
@@ -69,6 +73,7 @@ export const noirOwn: WikiOwn = {
     caseFold: (act) => `Reveal Act ${act} leads, enemies, steps and rewards.`,
     people: "Find who appears in each case. You can only target people who fight.",
     examples: "Follow a fight, plan a day or compare rewards move by move.",
+    called: atItOnHard,
   },
   deckNames: { starter: "Starter", bruiser: "Bruiser (boot)", legwork: "Legwork (lens)", grifter: "Grifter (lips)", fixer: "Fixer (key)", scholar: "Scholar (book)", bridge: "Bridges", drink: "Drinks", neutral: "Neutral", junk: "Junk" },
   symbols: ["boot", "lens", "lips", "key", "book"],

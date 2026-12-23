@@ -16,7 +16,7 @@
 
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CardSymbol, CardUid, EndTurnPlan, Sym as SymId, SymbolPool } from "@yard/core";
+import type { CardFaceView, CardSymbol, CardUid, EndTurnPlan, Sym as SymId, SymbolPool } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { spendSlotRects } from "../shared/layout/encounter.ts";
@@ -201,6 +201,13 @@ function PoolSyms(props: { readonly pool: SymbolPool; readonly size: number; rea
   );
 }
 
+/** What a card in a slot gives as the turn ends. One whose symbols a room's rule has struck gives nothing for them, not even a wild. */
+function givesWords(face: CardFaceView): string {
+  const struck = face.struck ?? [];
+  const spent = `Spent for ${face.symbols.length > 0 ? face.symbols.join(", ") : struck.length > 0 ? "nothing" : "1 wild"} when you end your turn`;
+  return struck.length === 0 ? `${spent}.` : `${spent}: its ${struck.join(" and ")} ${struck.length === 1 && struck[0] !== "lips" ? "is" : "are"} dead this turn.`;
+}
+
 /**
  * A staged card in its slot: its picture over its symbols, the lost ones struck; its name and what pressing does in its
  * tooltip. `waste`: it comes to nothing, and why.
@@ -215,7 +222,9 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
     drag.clipped.set(uid, r);
     slideIn(el.current, drag.letGoAt(uid, store.clock.now()) ?? domLocate(`[data-ghost-uid="${uid}"]`), r);
   }, [uid]);
-  const tip = useTip({ ...cardWords(face), line: `${props.waste ?? `Spent for ${face.symbols.length === 0 ? "1 wild" : face.symbols.join(", ")} when you end your turn.`} Press to return it to your hand.` }, { reduced: props.reduced });
+  // Why a dead symbol gives nothing is the room's rule, not the case's steps.
+  const why = props.waste !== null && (face.struck ?? []).length === 0 ? props.waste : givesWords(face);
+  const tip = useTip({ ...cardWords(face), line: `${why} Press to return it to your hand.` }, { reduced: props.reduced });
   return (
     <button
       type="button"
@@ -226,7 +235,7 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
       data-staged="true"
       data-slot={props.i}
       data-waste={props.waste === null ? undefined : "true"}
-      aria-label={`${face.name} is in a spend slot (${face.symbols.join(" ")}). ${props.waste === null ? "" : `${props.waste} `}Press to take it back.`}
+      aria-label={`${face.name} is in a spend slot (${face.symbols.join(" ")}). ${props.waste === null ? "" : `${why} `}Press to take it back.`}
       onClick={() => {
         if (drag.swallowClick) return;
         store.unstage(uid);
@@ -237,7 +246,7 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
       }}
       style={at(r, { zIndex: 3, padding: 0, visibility: props.hidden ? "hidden" : "visible", touchAction: "none", ...({ "--cut": "var(--band)" } as object) })}
     >
-      <ClipFace face={face} symbols={face.symbols} struck={props.struck} act={m.act} w={r.w} h={r.h} />
+      <ClipFace face={face} symbols={face.symbols} struck={props.struck} dead={face.struck} act={m.act} w={r.w} h={r.h} />
     </button>
   );
 }
@@ -337,7 +346,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   // turns hold now as presented, so a replay fills and empties the tray as its `held` events land (the symbols fly in
   // and out of it, fx.ts); what the staged spend loses. Nothing is said about spends until a card is staged.
   const held: SymbolPool = s !== null && spending ? s.held : m.pv.held;
-  const wasted = s !== null && staged.length > 0 ? (store.currentSession()?.wasted(staged, snap.staging.optionalFirst) ?? []) : [];
+  const wasted = s !== null && staged.length > 0 ? (store.currentSession()?.wasted(staged, snap.staging.optionalFirst, snap.staging.sent) ?? []) : [];
   const struck = struckOn(s !== null && spending ? s.lost : { symbols: [], wilds: 0 }, [...enc.bothSpends, ...staged.map((uid) => ({ uid, symbols: m.faceOf(uid)?.symbols ?? [] }))], wasted);
   // Lost, and on no card: a wild the rules gave that no step takes.
   const lost: SymbolPool | null = struck.rest.symbols.length + struck.rest.wilds > 0 ? struck.rest : null;

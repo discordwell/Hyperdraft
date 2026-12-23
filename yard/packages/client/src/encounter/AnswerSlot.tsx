@@ -37,7 +37,7 @@ const box = (u: number): CSSProperties => ({
 export function StopLater(props: { readonly stop: StopView; readonly uid: number | null; readonly u: number; readonly reduced: boolean }) {
   const { stop, u } = props;
   const what = answerThing(stop, {});
-  const tip = useTip({ page: "t:stop-move", title: `Next turn · ${stop.symbol !== null && stop.does !== undefined ? `${stop.does.name}: ${what}` : `${what} ${stop.symbol === "lips" ? "stop" : "stops"} this`}`, line: stop.symbol === null ? "He takes it next turn, not now." : "Keep one: you spend it on him next turn." }, { reduced: props.reduced, holderClicks: true });
+  const tip = useTip({ page: "t:stop-move", title: `Next turn · ${stop.symbol !== null && stop.does !== undefined ? `${stop.does.name}: ${what}` : `${what} ${stop.symbol === "lips" ? "stop" : "stops"} this`}`, line: stop.symbol === null ? "He takes it next turn, not now." : "Keep one for next turn." }, { reduced: props.reduced, holderClicks: true });
   return (
     <span {...tip} data-answer-of={props.uid ?? undefined} data-answer-later="true" data-stop={stop.symbol ?? "gold"} role="img" style={{ ...chipColours("board"), ...({ "--cut": "var(--panel)" } as object), ...box(u), background: "var(--panel)", color: "var(--paper)", border: "var(--stroke) dashed var(--paper)", filter: "grayscale(0.9)" }}>
       <Sym name={stop.symbol ?? "coin"} size={26 * u} />

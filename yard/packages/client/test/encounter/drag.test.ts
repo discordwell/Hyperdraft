@@ -49,6 +49,32 @@ describe("dragging a card", () => {
     expect(enc(store).block).toBe(5);
   });
 
+  // Regression (a player, 2026-12-23): with two steps side by side a wild went to the one the Man at the Switch was about
+  // to wipe, wherever it was let go, and a pitched card dragged out of its slot sprang back into it.
+  it("puts a card on the step it is let go on, and takes it out of its slot when it is dragged off", () => {
+    const { store } = testStore();
+    store.load(firstTurnSession(noir, "glass_plates" as never, { cards: Array<string>(12).fill("weed_out") }));
+    const m = () => encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
+    const uid = enc(store).hand.find((h) => h.symbols.includes("wild"))!.uid as CardUid;
+    const goes = () => {
+      const { spend, optionalFirst, sent } = store.getSnapshot().staging;
+      return store.currentSession()!.plan(spend, optionalFirst, sent)!.landing.steps.filter((x) => x.adds > 0).map((x) => x.step);
+    };
+    const held = { uid, x: 0, y: 0, grab: { x: 0, y: 0 }, k: 1 };
+    const over = (stepKey: string) => ({ ...held, ...placeTakes(m(), uid, { stepKey }) });
+    expect(drop(store, m(), { ...held, from: "hand", zone: "spend", target: null })).toBe("staged");
+    expect(goes()).toEqual(["develop_the_plate"]);
+    expect(drop(store, m(), { ...over("keep_them_off_the_line"), from: "clip" })).toBe("staged");
+    expect(goes()).toEqual(["keep_them_off_the_line"]);
+    expect(drop(store, m(), { ...held, from: "clip", zone: null, target: null })).toBe("returned");
+    expect(store.getSnapshot().staging).toEqual({ spend: [], optionalFirst: false, sent: {} });
+    expect(drop(store, m(), { ...over("keep_them_off_the_line"), from: "hand" })).toBe("staged");
+    expect(goes()).toEqual(["keep_them_off_the_line"]);
+    expect(store.press(store.endTurnKey()!)).toBeNull();
+    store.timeline.finish();
+    expect(enc(store).beats[0]!.steps.map((x) => x.placed)).toEqual([0, 1]);
+  });
+
   it("says why a card was refused until the next one is taken up", () => {
     const { store } = s1();
     const [duck, jab] = [uidOf(store, "Duck"), uidOf(store, "Jab")];
@@ -70,12 +96,13 @@ describe("dragging a card", () => {
     const home = { zone: null, target: null };
     const asks = enc(store).enemies.map((e) => ({ uid: e.uid, symbol: e.answer!.symbol! }));
     expect(asks.map((a) => a.symbol)).toEqual(["lips", "lens", "book", "boot", "key"]);
+    const open = enc(store).beats[0]!.steps[0]!.key;
     const steps = { sign_your_own_book: ["lens", "book"], serve_the_papers: ["boot", "lips"] };
     for (const card of enc(store).hand) {
       const fits = (...asked: readonly string[]) => card.symbols.some((x) => asked.includes(x));
       const at = (place: Parameters<typeof placeTakes>[2]) => placeTakes(m, card.uid as CardUid, place);
       for (const { uid, symbol } of asks) expect(at({ answerOf: String(uid) }), `${card.name} where ${symbol} is asked`).toEqual(fits(symbol) ? { zone: "answer", target: uid } : home);
-      for (const [stepKey, asked] of Object.entries(steps)) expect(at({ stepKey }), `${card.name} on ${stepKey}`).toEqual(fits(...asked) ? { zone: "spend", target: null } : home);
+      for (const [stepKey, asked] of Object.entries(steps)) expect(at({ stepKey }), `${card.name} on ${stepKey}`).toEqual(fits(...asked) ? { zone: "spend", target: null, ...(stepKey === open ? { step: stepKey } : {}) } : home);
     }
   });
 
