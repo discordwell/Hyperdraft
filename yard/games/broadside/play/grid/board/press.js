@@ -10,6 +10,12 @@ export function presses(root, sc) {
   function balks(b) { sc.sound('dead'); if (!b) return; for (const q of root.querySelectorAll('.asked')) q.classList.remove('asked'); b.animate(SHAKE, { duration: 220 }); b.classList.add('asked'); b.animate(null, 1800).onfinish = () => b.classList.remove('asked') }
   addEventListener('click', (e) => { const b = e.target.closest?.('button, [data-do], [data-stop]'); if (b) { sc.voice.pressed(e.timeStamp); gives(b) } })
   addEventListener('pointerdown', (e) => { const b = e.target.closest?.('button:disabled'); if (b) balks(b) }, true)
+  // Pointed at: within 80 ms its edge catches light, and a soft tick. (The list of 2026-12-23, 8.) A card answers by standing up large, and ticks too
+  let lit = null; const LIGHT = { boxShadow: '0 0 0 1.5px #ffffff, 0 0 16px #a9c8ff80' }, alike = (a, b) => a === b || !!a && !!b && same(a) === b /* written anew under the pointer */
+  root.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'touch') return; const b = e.target.closest?.('button:enabled, .card[data-uid]') ?? null, was = lit; if (was?.b === b) return; lit = b && { b, a: null }; if (b?.matches('button')) lit.a = b.animate([{}, LIGHT], { duration: 70, easing: 'ease-out', fill: 'forwards' })
+    if (was?.a) { was.a.cancel(); if (was.b.isConnected) was.b.animate([LIGHT, {}], { duration: 160, easing: 'ease-out' }) } if (b && !alike(was?.b, b) && !e.buttons) sc.voice?.tick?.()
+  }); root.addEventListener('pointerleave', () => { lit?.a?.cancel(); lit = null })
   // A button that is written anew between the press and the letting go gets no click from the browser: whatever stands in its place then has it. (23 December: Menu, while she broke up.) A press that only showed the end of a turn (table.js, skip) gives nothing
   let down = null, given = null; root.addEventListener('pointerdown', (e) => { down = e; given = null }, true)
   root.addEventListener('pointerup', (e) => { const was = down && !down.defaultPrevented && down.target.closest('button:enabled'); down = null; if (!was || was.isConnected) return; const now = same(was); if (now?.contains(document.elementFromPoint(e.clientX, e.clientY))) { now.click(); given = now } }, true)
@@ -19,6 +25,6 @@ export function presses(root, sc) {
     /** The dots of the orders, written anew: the one that was spent goes out, and those that are back stand full from the first moment and stir once, all together. (A fresh player, 2026-12-23: they filled one by one, and it looked like one order left.) */
     pips(turn, n) { const was = had; had = { turn, n }; if (!was || was.n === n || n == null) return; const all = root.querySelectorAll('.pips i'), out = n < was.n; for (let i = Math.min(n, was.n), k = 0; i < Math.max(n, was.n); i++, k++) all[i]?.animate(out ? [{ backgroundColor: '#fff', scale: 1.9 }, { backgroundColor: '#fff0', scale: 1 }] : [{ backgroundColor: '#fff', scale: 1.6 }, {}], { duration: 340, delay: out ? k * 80 : 0, fill: 'backwards', easing: 'ease-out' }) },
     /** A card that was let go where it cannot lie, or over nothing, goes back to its place: from the hand of whoever held it, `from`, as it was. */
-    back(card, from) { const to = card.getBoundingClientRect(); if (!to.width || !from.width) return; card.animate([{ transform: `translate(${from.x - to.x}px,${from.y - to.y}px)`, zIndex: 6 }, { transform: 'none', zIndex: 6 }], { duration: 230, easing: 'cubic-bezier(.3,.1,.2,1)' }) },
+    back(card, from) { const to = card.getBoundingClientRect(); if (!to.width || !from.width) return; card.animate([{ transform: `translate(${from.x - to.x}px,${from.y - to.y}px)`, zIndex: 6 }, { transform: 'none', zIndex: 6 }], { duration: 230, easing: 'cubic-bezier(.3,.1,.2,1)' }).finished.then(() => { card.style.pointerEvents = '' }, () => {}); card.style.pointerEvents = 'none' /* on its way it is not pointed at */ },
   }
 }
