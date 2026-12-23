@@ -7,6 +7,7 @@
 import { Container } from "pixi.js";
 import type { Beat, FigureId, StageFigure, StageScene } from "../../../../packages/shell/src/game.ts";
 import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
+import { turnsAbout } from "../../../../packages/shell/src/stage/drawing.ts";
 import { aspectOf, sentShare } from "../art.tsx";
 import type { Running } from "../scene.tsx";
 import { FIG, flatcarOfFigure } from "../shape.tsx";
@@ -83,7 +84,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const front = new Container();
   const under = new Under();
   const pass = new Pass();
-  back.addChild(land.back, light.root, under.root, smoke.back, wide.back, fires.back, cows.back, pass.back);
+  back.addChild(land.back, light.root, under.root, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back);
   front.addChild(pass.front, fires.front, cows.front, wide.front, land.front, smoke.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the flames on it, who rides it. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly flames: Container; readonly herd: Container }>();
@@ -224,6 +225,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         // As a highball lets go, the cars run up on each other, front to back.
         if (hard && !travel.hard) ride.jolt(7);
         ride.step();
+        ride.boards(scene.figures);
         heat += (running.heat - heat) * (1 - Math.exp(-f.dt / 260));
       } else heat = running.heat;
       camera = null;
@@ -256,6 +258,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       };
       land.draw(going);
       under.draw(going, (id) => place(id) !== null);
+      gear.draw(going);
       pass.draw(going);
       night = Math.max(fires.draw(going, light), wide.draw(going, light));
       cows.draw(going, (card) => fires.hotOf(card));
@@ -274,10 +277,14 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         layers.set(layer, on);
       }
       inPainting(at, on.gear);
-      // One who has come aboard has left his trolley on the line.
-      const aboard = scene?.figures.find((x) => x.id === who)?.rides !== undefined;
+      // One who has come aboard has left his handcar on the line.
+      const figure = scene?.figures.find((x) => x.id === who);
+      const aboard = figure?.rides !== undefined;
       if (aboard) on.gear.visible = false;
-      const whole = !aboard && gear.dress(who, at, on.gear, going);
+      const root = layer.parent?.parent;
+      const man = root ? { x: root.x, y: root.y, feet: layer.pivot.x } : undefined;
+      if (figure !== undefined && man !== undefined) ride.aboard(figure, man);
+      const whole = !aboard && gear.dress(who, at, on.gear, going, turnsAbout(art, at.art, at.pose, figure?.faces), man);
       fires.dress(who, at.art, at.pose, on.burned, on.flames, layer.pivot);
       wide.dress(who, FIG.engine, at.art, on.burned, layer.pivot);
       cows.dress(who, on.herd, layer.pivot);

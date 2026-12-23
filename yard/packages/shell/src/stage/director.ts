@@ -136,6 +136,13 @@ const SLACK = 1.25;
  */
 export const STRIDE = { ms: 150, bob: { small: 5, medium: 9, heavy: 8, boss: 7 } as Readonly<Record<Weight, number>>, squash: 0.025 } as const;
 
+/**
+ * One that climbs onto a carrier from less than `up` of its height below its place there is up already: it runs over to it
+ * in `steps` strides, `run` of its time, `under` its place by that share of its height; then it jumps onto it. Its head is
+ * never over where it will be: a carrier stands high on the page, and there may be no more room than that.
+ */
+const CLIMBS = { up: 0.6, steps: 2, run: 0.7, under: 0.07 } as const;
+
 /** A slot's target moving less than this (px at 1440 wide) is a re-layout's hair, not a new place to slide to. */
 const HAIR_PX = 3;
 /** A raise pose shows at most this long before its blow. */
@@ -919,7 +926,7 @@ export class Director {
   /**
    * A figure that rides on another (StageFigure.rides): it stands where the scene puts it on its carrier, at once, and
    * every move of the carrier carries it (`sampleOf`), so it never walks in or across on its own. One that stood on the
-   * ground climbs on: it goes to its place there with a spring.
+   * ground climbs on: it goes to its place there with a spring, or, up there already from its blow, runs over to it.
    */
   private ride(f: StageFigure, t: number, playing: boolean): void {
     let r = this.rigs.get(f.id);
@@ -943,11 +950,26 @@ export class Director {
     if (!fresh && !playing) this.turnTo(r, f.turned === true, t);
     if (climbs) {
       const ms = Math.max(beat.slide, walkMs(Math.hypot(r.slot.final() - f.feet.x, r.feetY - f.feet.y), this.width));
-      r.slot.to(t, ms, f.feet.x, ease.inOut);
-      r.dy.set(t, r.feetY + r.dy.at(t) - f.feet.y).to(t, ms, 0, ease.inOut);
-      r.lift.to(t, ms / 2, -0.12 * f.height, ease.out).to(t + ms / 2, ms / 2, 0, ease.in);
+      // It sets out from where its blow has it: what is left of its lunge and its leap is part of the way.
+      const low = r.feetY + r.dy.at(t) + r.lift.at(t) + r.leap.at(t) - f.feet.y;
+      r.slot.set(t, r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)));
+      r.dy.set(t, low);
+      for (const c of [r.lunge, r.knock, r.lift, r.leap]) c.set(t, 0);
+      r.walk = null;
+      r.homing = Number.NEGATIVE_INFINITY;
+      if (low < CLIMBS.up * f.height) {
+        const run = ms * CLIMBS.run;
+        r.slot.to(t, ms, f.feet.x, strides(CLIMBS.steps + 1));
+        r.dy.to(t, run / 2, CLIMBS.under * f.height, ease.inOut).to(t + run, ms - run, 0, ease.out);
+        this.stride(r, t, run, CLIMBS.steps);
+      } else {
+        r.slot.to(t, ms, f.feet.x, ease.inOut);
+        r.dy.to(t, ms, 0, ease.inOut);
+        r.lift.to(t, ms * 0.35, -0.12 * f.height, ease.out).to(t + ms * 0.35, ms * 0.35, 0, ease.inOut);
+      }
       r.squash.set(t + ms, 0.05).to(t + ms, 220, 0, ease.out);
-    } else r.slot.place(f.feet.x);
+    } else if (moves && !r.slot.still(t)) r.slot.retarget(f.feet.x);
+    else r.slot.place(f.feet.x);
     r.height = f.height;
     r.feetY = f.feet.y;
   }
