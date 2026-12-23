@@ -825,7 +825,9 @@ function PictureCard(props: { readonly face: CardFace; readonly w: number; reado
  */
 export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { readonly never: boolean; readonly line: string } {
   if (h.type === "junk" && holdsOne(g)) return { never: true, line: "It came up, so you can play no more cards this turn." };
-  if (h.type === "junk") return { never: true, line: "This card can't be played. It does nothing in your hand." };
+  // Its own words say the rest. Regression (a first fight by finger, 2026-12-23): Buffering picked on a phone read "Does
+  // nothing but take a place in your hand. This card can't be played. It does nothing in your hand."
+  if (h.type === "junk") return { never: true, line: "This card can't be played." };
   const why = h.why ?? "";
   const own = [REFUSED.lockEmpty(), REFUSED.runNone(), NOT_TWICE].find((x) => why.includes(x));
   if (own !== undefined) return { never: false, line: own };

@@ -576,7 +576,7 @@ describe("the first fight's guide", () => {
 
 describe("a refused play's Why", () => {
   // Regression (beast-wiki verify r1, 2026-12-20): Creeped Out's Why read "WHY NOT? nothing plays it", the pack's
-  // fragment, where its card said "This card can't be played. It does nothing in your hand."
+  // fragment, where its card said "This card can't be played."
   it("opens on a never-played card's whole line, and on any other refusal's engine reason unchanged", () => {
     expect(whyReason({ type: "junk", why: game.words?.junkRefused ?? "nothing plays it" })).toBe(deadLine({ type: "junk", why: null }).line);
     expect(whyReason({ type: "attack", why: "it needs a target, and none can be aimed at now" })).toBe("it needs a target, and none can be aimed at now");
