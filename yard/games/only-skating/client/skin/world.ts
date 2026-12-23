@@ -1,3 +1,5 @@
+import { smallAt } from '../life.ts';
+import { cityLives, type Where } from './living.ts';
 import { park, pump } from './collection.ts';
 import { batches } from './batches.ts';
 import { fightTerraces, levels, terraces } from './terraces.ts';
@@ -829,6 +831,14 @@ function ebbing(light:T.IUniform<number>|undefined) {
 
 // Stub planes on a low, blunt landing hull. Far enough off that the
 // cabin ports are pinpricks even against a flare.
+/** What goes on far off behind the skyline now and then (life.ts); with nothing moving on the page, nothing. */
+function farOff(root:T.Group, where:Where) {
+  const lives=cityLives(where);
+  // Before the sky, behind the furthest roofs.
+  layer(root,-70).add(lives.root);
+  return (time:number) => { const small=time===0 ? null : smallAt(); lives.draw(small?.what==='light' ? small : null,time); };
+}
+
 function dropShips(root:T.Group,intro:boolean,playing=false) {
   const ships=group(layer(root,-32));
   ships.name='future:drop-ship';
@@ -986,7 +996,8 @@ function buildWorld(backdrop: string, title: boolean, step: Step, aspect:number)
     // Its model spans two view heights, so only the aspect ratio remains.
     if(apron) apron.scale.x=apron.scale.y*a/2;
   });
-  return { root:scene, animate(time: number, mood?: Readonly<Record<string,number>>) { clock.value = time; ebb(time,mood); } };
+  const lives=playing ? farOff(root,front ? 'front' : inside ? 'dome' : 'street') : undefined;
+  return { root:scene, animate(time: number, mood?: Readonly<Record<string,number>>) { clock.value = time; ebb(time,mood); lives?.(time); } };
 }
 
 /** A skyline nobody looks into part by part, as one piece in one draw: a spot's own things take the rest of what the stage can carry. */
@@ -1024,13 +1035,14 @@ function spotWorld(spot:SpotId, set:SpotSet, backdrop:string, step:Step) {
   finish(scene,1,step,inside||front,{light:hour.far});
   onePiece(far);
   batches(scene,[root,far]);
+  const lives=farOff(root,front ? 'front' : inside ? 'dome' : 'street');
   const stands=standSet(scene,set,spot,stand,hour,step,inside||front);
   fitView(scene,a=>{
     root.scale.x=Math.max(1,a/2.18);
     if(ships) ships.position.x=a>2.8 ? 58*a : -500;
     stands.fit(a);
   });
-  return {root:scene,animate(time:number,mood?:Readonly<Record<string,number>>){clock.value=time;ebb(time,mood);stands.animate(time);}};
+  return {root:scene,animate(time:number,mood?:Readonly<Record<string,number>>){clock.value=time;ebb(time,mood);lives(time);stands.animate(time);}};
 }
 
 export function patina(root: T.Group, strength = 1) {

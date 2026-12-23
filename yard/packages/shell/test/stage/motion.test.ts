@@ -336,7 +336,7 @@ describe("an attack", () => {
   it("shoots what is seen on its way: it leaves as long before the blow as it flies, and lands on it", () => {
     const d = stage([{ id: "e1", height: 340 }]);
     const lead = ACT_LEAD.medium + 150;
-    d.beat({ ...attack("e1", ["hero"], { swing: "shot" }), flies: 150 }, 0, lead);
+    d.beat({ ...(attack("e1", ["hero"], { swing: "shot" }) as Extract<Beat, { beat: "attack" }>), flies: 150 }, 0, lead);
     const kick = () => look(d, "e1", ACT_LEAD.medium).x - rig(d, "e1").slot.final();
     expect(d.fx.filter((f) => f.kind === "shot")).toMatchObject([{ who: "e1", to: "hero", t0: ACT_LEAD.medium, lands: lead }]);
     expect(kick(), "the gun kicks as it goes off").toBeCloseTo(16, 0);
@@ -347,13 +347,13 @@ describe("an attack", () => {
 
   it("jolts the whole picture by the px a blow asks for, dying away, and moves no figure beside it", () => {
     const d = stage([{ id: "e1", height: 340 }]);
-    d.beat({ ...hit("hero", 14, { by: "medium" }), jolt: 8 }, 0, 400);
+    d.beat({ ...(hit("hero", 14, { by: "medium" }) as Extract<Beat, { beat: "hit" }>), jolt: 8 }, 0, 400);
     expect(Math.abs(d.quakeAt(0)[0])).toBeCloseTo(8, 0);
     expect(d.punchAt(0)).toBe(0);
     expect(d.quakeAt(1000)).toEqual([0, 0]);
     const off = stage([{ id: "e1", height: 340 }]);
-    off.level = "off";
-    off.beat({ ...hit("hero", 14, { by: "medium" }), jolt: 8 }, 0, 400);
+    off.reduced = true;
+    off.beat({ ...(hit("hero", 14, { by: "medium" }) as Extract<Beat, { beat: "hit" }>), jolt: 8 }, 0, 400);
     expect(off.quakeAt(0).map(Math.abs)).toEqual([0, 0]);
   });
 

@@ -590,3 +590,23 @@ describe("a tune heard from where she is", () => {
     expect(p.world.bedBand(BEDS.music)).toEqual({ from: 0, to: Infinity });
   });
 });
+
+describe("something of the place heard by itself (GameAudio.byItself)", () => {
+  it("plays what the game asks when it asks, and knows the page that is up; nothing before the first press nor while hidden", async () => {
+    let play: ((a: { readonly sound: string }) => void) | null = null, now: (() => { readonly page: string; readonly busy: boolean }) | null = null;
+    const p = page(table({ byItself: (does, is) => void ([play, now] = [does, is]) }));
+    play!({ sound: "page" });
+    expect(takes(p.world, SOUNDS.page)).toHaveLength(0);
+    p.press();
+    await flush();
+    play!({ sound: "page" });
+    await flush();
+    expect(takes(p.world, SOUNDS.page)).toHaveLength(1);
+    expect(now!()).toEqual({ page: "title", busy: false });
+    p.world.now = 5;
+    p.player.shown(false);
+    play!({ sound: "page" });
+    await flush();
+    expect(takes(p.world, SOUNDS.page)).toHaveLength(1);
+  });
+});

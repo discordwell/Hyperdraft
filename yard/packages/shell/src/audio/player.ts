@@ -636,6 +636,11 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     for (const a of givingWay(asked, d.beats, this.mix, (sound) => (this.audio.sounds[sound] as AudioSound | undefined)?.bus === "effects")) this.ask(a, d, lateMs, pace, lasts);
   }
 
+  /** Something of the place, heard by itself (game.ts `GameAudio.byItself`). */
+  onItself(a: SoundAsk): void {
+    if (!this.hidden) this.ask({ ...a, from: "page" }, { snap: false, replay: -1, seq: -1 }, 0, 1, 0);
+  }
+
   /** The player's own hand on the page: the sound its table gives the touch (game.ts `GameAudio.touch`). */
   onTouch(a: SoundAsk): void {
     this.ask({ ...a, from: "touch" }, { snap: false, replay: -1, seq: -1 }, LEAD * 1000, 1, 0);

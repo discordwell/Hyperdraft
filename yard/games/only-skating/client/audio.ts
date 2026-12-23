@@ -13,6 +13,8 @@ import type { SkateSound } from "../audio/patches.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { goesAt, rodeThere } from "./heard.ts";
+import { onSmall, thingAt } from "./life.ts";
+import type { Seen, SmallThing } from "./life.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { isUnder, mechOf } from "./shape.tsx";
 import { OWN_SOUNDS, droppedSound, offeredSound } from "./sounds.ts";
@@ -85,6 +87,11 @@ const HAND = ["ui.press", "ui.no", "page.turn", "card.over", "card.lift", "card.
 const UNDER = 16;
 const sounds = { ...drawn, ...Object.fromEntries(HAND.map((id): [string, AudioSound] => [id, { ...drawn[id], bus: "ui", level: drawn[id].level + UNDER }])), ...OWN_SOUNDS };
 
+/** Each small thing of the city as it is heard (life.ts). */
+const SMALL: Readonly<Record<SmallThing, SoundAsk>> = { light: { sound: "city.light" }, window: { sound: "city.shutter" }, tail: { sound: "board.down", gain: -13, rate: 1.12 }, lamp: { sound: "city.lamp" } };
+/** The pages it goes on over. */
+const SEEN: Readonly<Partial<Record<PageKind, Seen>>> = { fight: "fight", run: "map", rest: "rest", reward: "reward" };
+
 /** Out on the road, at a Shop, a Stash or a Rest the song comes out of a small radio somebody has standing there. */
 const RADIO: HeardAs = { from: 300, to: 2500, gain: -6 };
 /** The pages that hear it as it is: hers, and before and after a run. */
@@ -93,7 +100,7 @@ const OPEN: readonly PageKind[] = ["title", "newRun", "fight", "ending"];
 /** She is at a boss's gate: no other way leads on from where she stands, or he is riding in and nothing is dealt yet. */
 function atGate(o: SkateObs): boolean {
   const v = o.screen;
-  if (v.view === "encounter") return FIGHTS[v.case.id.replace(/_/g, "-")]?.tier === "boss" && v.turn <= 1 && v.hand.length === 0 && v.discard.length === 0 && (mechOf(o).line?.cards.length ?? 0) === 0;
+  if (v.view === "encounter") return FIGHTS[v.case.id.replace(/_/g, "-")]?.tier === "boss" && v.turn <= 1 && v.hand.length === 0 && v.discard.length === 0 && (mechOf(o)?.line.cards.length ?? 0) === 0;
   const map = o.run.map;
   return map !== undefined && map.next.length > 0 && map.next.every((id) => map.stops.find((s) => s.id === id)?.kind === LAST_STOP);
 }
@@ -108,6 +115,10 @@ export const audio: GameAudio<Shape> = {
   soon: () => ["drum.gate"],
   heard: (page, at) => (at.boss || OPEN.includes(page) ? null : RADIO),
   mix: MIX,
+  byItself: (play, now) => void onSmall((n) => {
+    const { page, busy } = now(), seen = SEEN[page];
+    if (!busy && seen !== undefined) play(SMALL[thingAt(n, seen)]);
+  }),
   page: turned,
   over: overTurned,
   model: changed,

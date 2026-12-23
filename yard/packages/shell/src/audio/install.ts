@@ -75,6 +75,10 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
   let under: string | null = null;
   let shows: ModelOf<G> | null = null;
   const { views } = store.game;
+  audio.byItself?.((a) => player.onItself(a), () => {
+    const s = store.page.getSnapshot();
+    return { page: pageOf(views, s), busy: s.shell.busy };
+  });
   // The page as it is drawn, not the store as it stands: a turn is heard with its first frame (app/turn.ts).
   const follow = () => {
     const s = store.page.getSnapshot();

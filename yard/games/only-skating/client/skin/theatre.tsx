@@ -9,10 +9,12 @@ import { withMachine } from './machine.ts';
 import { marksOf } from './marks.ts';
 import { FIVE_OVER, plays, trickFor } from './plays.ts';
 import { mix } from './poses.ts';
+import { smallAt } from '../life.ts';
 import { ROLL, TALL, betweenStances, isFive, stanceOf, type Five, type Stance } from './tricks.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 import { makeShots } from './shots.ts';
+import { makeShots as makeShotsB } from './shots-b.ts';
 
 export { step, type Step };
 
@@ -45,6 +47,11 @@ function fightCast(key: string, mode: Step, rank: number) {
   return { ...rig, root, plays, ...skating(rig, scale, front) };
 }
 
+/** She waits, and taps her tail down: how far the board and she lean back, and how far behind her middle its back truck is, in her units. */
+const TAP = { tilt: .13, back: 30 };
+/** The lean of it over its time: slowly back, a moment there, and down on all four at once. */
+const tapped = (at: number) => at < .45 ? Math.sin(at/.45*Math.PI/2) : at < .62 ? 1 : Math.max(0, 1-((at-.62)/.2)**2);
+
 /** How much of a trick goes by, and how long she takes after one cut short, before nothing is left of the pose she was in. */
 const INTO = .11, INTO_NEXT = .3, CUT_SHORT = .22;
 
@@ -75,7 +82,11 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
       if (!act) met = null;
       golden(met?.five ?? null, met?.at ?? 0, time);
       rig.pose('roll', time, attack, hit, stance);
-      if (!stance) { marks.clear(); return; }
+      const tap = !stance && !act && attack === 0 && hit === 0 && time > 0 ? smallAt() : null;
+      const tilt = tap?.what === 'tail' ? TAP.tilt*tapped(tap.at) : 0;
+      // Over her back truck: the nose comes up as far as the tail goes down.
+      rig.root.rotation.z = tilt;
+      if (!stance) { marks.clear(); return tilt === 0 ? undefined : [-TAP.back*size*(1-Math.cos(tilt)), TAP.back*size*Math.sin(tilt)]; }
       // Sparks fly by the trick's own clock where the page's stands still.
       marks.draw(stance, time || (act?.at ?? 0));
       return [stance.at[0]*size, stance.at[1]*size];
@@ -102,7 +113,7 @@ function cinema(mode: Step): Cinema & { step: Step } {
     // The shell also adds the lamp colour to every mote. Keep that rose
     // down in the ash, leaving the brighter edge to the rim alone.
     rim: P.vigil, key: P.fill, accent: 0x261e21,
-    makeShots, clears: true,
+    makeShots: location.search.includes('shots=b') ? makeShotsB : makeShots, clears: true,
     float: 0, turn: -.23, titleX: .42, titleHeight: 2.59, titleY: -.21
   };
 }
