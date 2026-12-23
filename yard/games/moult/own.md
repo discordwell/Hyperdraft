@@ -29,8 +29,8 @@ their own say it.
 
 | | Here, and why in this world |
 |---|---|
-| What a won fight gives | gold and one card of three, or none. The dealers pay for the plate, so a hard beast pays about twice |
-| What you spend, and where it comes from | gold, from fights |
+| What a won fight gives | pearls and one card of three, or none. They are what the beast had eaten, and a hard one has eaten about twice as much |
+| What you spend, and where it comes from | pearls, out of beasts that have eaten oysters. No page of the game explains it |
 | What is for sale, and how much of it | five cards, one at half price, three relics, side by side on one page |
 | How you get rid of a card | paid for at the shop, dearer each time |
 | How a relic comes | a hard fight gives one and she does not choose it: it is what the beast had on it. An oyster is where she picks: three relics in it, and it shuts on her hand with the first |

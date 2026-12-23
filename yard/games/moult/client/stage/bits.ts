@@ -8,7 +8,7 @@ import { SOLID } from "./solid.ts";
 import { clamp, dice, ease, part } from "./shape.ts";
 
 export type Burst = {
-  readonly kind: "chips" | "drops" | "dust" | "litter" | "limb" | "claw" | "sand" | "spray" | "vinegar" | "dart" | "jar" | "crack" | "gauntlet" | "flakes" | "stroke";
+  readonly kind: "chips" | "drops" | "litter" | "limb" | "claw" | "sand" | "spray" | "vinegar" | "dart" | "jar" | "crack" | "gauntlet" | "flakes" | "stroke" | "nail";
   readonly t: number; readonly x: number; readonly y: number;
   readonly dir: number; readonly force: number; readonly size: number; readonly seed: number;
   /** The ground it is thrown up off (`LITTER`). */
@@ -47,6 +47,7 @@ export type Sink = {
 
 /** The book's contour. */
 const INK: Ink = [0.16, 0.11, 0.1, 1];
+const IRON: Ink = [0.5, 0.5, 0.52, 1];
 const DARK: Ink = [0.075, 0.095, 0.11, 1];
 const PALE: Ink = [0.985, 0.97, 0.92, 1];
 const BONE: Ink = [0.9, 0.85, 0.72, 1];
@@ -55,18 +56,18 @@ const SAND: Ink = [0.8, 0.7, 0.5, 1];
 const STEAM: Ink = [0.93, 0.9, 0.78, 0.85];
 const VINEGAR: Ink = [0.66, 0.74, 0.42, 0.95];
 /** What lies about on each ground, to be thrown up off it. */
-type Litter = { readonly leaf: boolean; readonly bits: readonly Ink[]; readonly dust: Ink };
-const WOOD: Litter = { leaf: true, bits: [[0.55, 0.36, 0.18, 1], [0.44, 0.28, 0.15, 1], [0.64, 0.45, 0.25, 1], [0.36, 0.25, 0.16, 1], [0.7, 0.55, 0.35, 1]], dust: [0.72, 0.65, 0.54, 1] };
-const STONE: Litter = { leaf: false, bits: [[0.74, 0.7, 0.62, 1], [0.6, 0.56, 0.49, 1], [0.86, 0.82, 0.74, 1]], dust: [0.88, 0.85, 0.79, 1] };
+type Litter = { readonly leaf: boolean; readonly bits: readonly Ink[] };
+const WOOD: Litter = { leaf: true, bits: [[0.55, 0.36, 0.18, 1], [0.44, 0.28, 0.15, 1], [0.64, 0.45, 0.25, 1], [0.36, 0.25, 0.16, 1], [0.7, 0.55, 0.35, 1]]};
+const STONE: Litter = { leaf: false, bits: [[0.74, 0.7, 0.62, 1], [0.6, 0.56, 0.49, 1], [0.86, 0.82, 0.74, 1]]};
 export const LITTER: Readonly<Record<string, Litter>> = {
   "ground/hanger-wood": WOOD, "ground/hollow-beech": WOOD,
-  "ground/fallen-oak": { leaf: false, bits: [[0.45, 0.4, 0.34, 1], [0.33, 0.28, 0.23, 1], [0.6, 0.55, 0.47, 1]], dust: [0.74, 0.7, 0.62, 1] },
-  "ground/sand-pit": { leaf: false, bits: [[0.82, 0.71, 0.5, 1], [0.7, 0.58, 0.38, 1], [0.88, 0.79, 0.6, 1]], dust: [0.86, 0.77, 0.58, 1] },
-  "ground/chalk-hole": { leaf: false, bits: [[0.9, 0.89, 0.85, 1], [0.76, 0.75, 0.71, 1], [0.6, 0.58, 0.53, 1]], dust: [0.9, 0.89, 0.86, 1] },
+  "ground/fallen-oak": { leaf: false, bits: [[0.45, 0.4, 0.34, 1], [0.33, 0.28, 0.23, 1], [0.6, 0.55, 0.47, 1]]},
+  "ground/sand-pit": { leaf: false, bits: [[0.82, 0.71, 0.5, 1], [0.7, 0.58, 0.38, 1], [0.88, 0.79, 0.6, 1]]},
+  "ground/chalk-hole": { leaf: false, bits: [[0.9, 0.89, 0.85, 1], [0.76, 0.75, 0.71, 1], [0.6, 0.58, 0.53, 1]]},
   // A town: chips of its pale stone; splinters and dust off boards; and on wet flags drops, and hardly any dust.
   "ground/hasp-street": STONE, "ground/hasp-front": STONE,
-  "ground/hasp-stair": { leaf: false, bits: [[0.6, 0.53, 0.44, 1], [0.46, 0.4, 0.33, 1], [0.72, 0.66, 0.57, 1]], dust: [0.82, 0.79, 0.73, 1] },
-  "ground/hasp-kitchen": { leaf: false, bits: [[0.8, 0.87, 0.9, 0.85], [0.66, 0.75, 0.79, 0.8], [0.52, 0.56, 0.58, 1]], dust: [0.84, 0.88, 0.9, 0.55] },
+  "ground/hasp-stair": { leaf: false, bits: [[0.6, 0.53, 0.44, 1], [0.46, 0.4, 0.33, 1], [0.72, 0.66, 0.57, 1]]},
+  "ground/hasp-kitchen": { leaf: false, bits: [[0.8, 0.87, 0.9, 0.85], [0.66, 0.75, 0.79, 0.8], [0.52, 0.56, 0.58, 1]]},
 };
 /** How long a burst can go on, ms. */
 export const lasts = (b: Burst): number => (b.kind === "litter" ? 3600 : 1400);
@@ -291,16 +292,6 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       cut(out, "foe/loy/gauntlet", [-w, -h, w, -h, w, h, -w, h].map((v, i) => (i % 2 === 0 ? b.x + d * v * 0.5 : b.y + v * 0.5)), [0, 0, 1, 0, 1, 1, 0, 1], 1);
       return true;
     }
-    case "dust": {
-      // Soft, and thin at its edges: many small breaths of it, one through another.
-      const ms = 520 + 520 * b.force, n = Math.round(16 + 26 * b.force), k = u / ms, ink = (LITTER[b.ground ?? ""] ?? WOOD).dust;
-      if (k >= 1) return false;
-      for (let i = 0; i < n; i++) {
-        const side = d === 0 ? (i % 2 === 0 ? 1 : -1) : rnd() < 0.8 ? d : -d, far = b.size * (0.06 + 0.5 * rnd()) * (0.4 + b.force) * ease.out(k), up = b.size * 0.16 * rnd() * rnd() * ease.out(k), r = b.size * (0.014 + 0.04 * rnd()) * (0.6 + 0.9 * ease.out(k));
-        blob(out, thin(ink, 0.25 * (1 - k)), b.x + side * (b.size * 0.12 * rnd() + far), b.y - r * 0.5 - up + 10 * (rnd() - 0.4), r * 1.5, r, rnd() * 3, 8);
-      }
-      return true;
-    }
     case "litter": {
       // Off the ground where the blow is felt, and down again: a leaf turns over as it comes, a crumb drops.
       const g = LITTER[b.ground ?? ""] ?? WOOD, n = Math.round(4 + 20 * b.force), small = b.room === undefined ? 1 : clamp(b.room.deep / 26, 0.45, 1);
@@ -361,6 +352,13 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
         } else if (v < 900) blob(out, thin(ink, 1 - clamp((v - 500) / 400)), x, Math.min(floor - r, y + v * (0.05 + 0.13 * runs) * s), r * 0.85, r * (1.2 + v * 0.0024), 0, 6);
       }
       return u < go.ms * 1.8 + 1100;
+    }
+    case "nail": {
+      const s = b.size, hx = b.x + 0.022 * s, hy = b.y - 0.016 * s;
+      blade(out, INK, b.x - 0.03 * s, b.y + 0.016 * s, hx, hy, 0.024 * s, 0.6);
+      blob(out, INK, hx, hy, 0.015 * s, 0.021 * s, 0);
+      blob(out, IRON, hx + 0.001 * s, hy - 0.001 * s, 0.01 * s, 0.015 * s, 0);
+      return true;
     }
     case "dart": {
       const go = b.to ?? { x: b.x + d * 400, y: b.y, ms: 40 };
