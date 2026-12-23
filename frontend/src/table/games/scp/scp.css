@@ -9,7 +9,7 @@
 .t-table:has(.scp-scene:not([data-gone])) .t-strip { color: #ece6d4; }
 .t-table:has(.scp-scene:not([data-gone])) :is(.t-strip-turn, .t-strip-decks) { color: #b9b3a2; }
 .t-choice-one .scp-card { width: calc(var(--t-card-w) * 1.12); }
-.t-inspect-face .scp-card, .t-announce-face .scp-card { width: 100%; }
+.t-inspect-face .scp-card, .t-announce-face .scp-card, .t-goes-on .scp-card { width: 100%; }
 .scp i { font-style: normal; }
 .scp-light { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .scp-house { transition: opacity .35s .06s; } /* the numbers come with the light, or without it after a second and a half */
