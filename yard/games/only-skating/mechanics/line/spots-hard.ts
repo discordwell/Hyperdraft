@@ -18,7 +18,7 @@ import { PLACE, isHard, moved, placeHitsHer } from "./spot-verbs.ts";
 /** The stone hand has five fingers. */
 const FINGERS = 5;
 /** What each fist hits her for as it comes down. Block meets it. */
-export const FIST = { hard: 6, regular: 4 } as const;
+export const FIST = { hard: 4, regular: 3 } as const;
 const fist = (hard: boolean): number => (hard ? FIST.hard : FIST.regular);
 /** How many fists so many tricks make. */
 const fists = (tricks: number): number => Math.floor(tricks / FINGERS);
@@ -28,9 +28,9 @@ const shuts = ({ s, now }: SpotAt): void => void (now.n = barSize(s.bar));
 const COMES_DOWN = "fist";
 
 /** Each so much on the line's multiplier the mirror throws back. */
-const EACH = 5;
+export const EACH = 10;
 /** The health a landing costs her for each of them. No Block stops it. */
-export const STARES = { hard: 3, regular: 2 } as const;
+export const STARES = { hard: 5, regular: 3 } as const;
 const stares = (hard: boolean): number => (hard ? STARES.hard : STARES.regular);
 /** How often the mirror has the line in it. */
 const over = (times: number): number => Math.floor(times / EACH);
@@ -100,7 +100,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
   },
   // What the guests were asked to see: a looking-glass, so that they could look at themselves. Bare, it has her line in it.
   "a3-private": {
-    says: (h) => `The mirror throws it back: each ×${EACH} on a line you land costs ${stares(h)} health.`,
+    says: (h) => `The mirror throws back each ×${EACH} you land: you lose ${stares(h)} health.`,
     rule: (h) => `The place does this by itself, all fight. When you land, you lose ${stares(h)} health for each whole ×${EACH} your line is multiplied by, and Block doesn't stop it. Under ×${EACH} the cloth stays on the mirror and a landing costs nothing. Nor does the one that wins the fight.`,
     name: "The mirror",
     thing: "cloth",

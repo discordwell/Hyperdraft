@@ -7,7 +7,7 @@ import { forecastTurn } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
-import { FIST, NOISE, STARES } from "../mechanics/line/spots-hard.ts";
+import { EACH, FIST, NOISE, STARES } from "../mechanics/line/spots-hard.ts";
 import { edit, endTurn, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { lineFor, spotFight, unhurt, viewOf } from "./helpers/spots.ts";
@@ -106,14 +106,14 @@ describe("Private View: the mirror under the cloth", () => {
   const S = quiet("a3-private");
   const him = (s: GameState): number => read(game, s).enc.enemies[0]!.uid as number;
   const times = (s: GameState): number => landingOf(read(game, s), lineIn(game, s), him(s)).times;
-  /** Lines from the smallest up to one far past three times ×5. */
-  const lines = [0, 1, 3, 6, 9].map((n) => bare(trick(edit(game, S, (es) => void (lineIn(game, es.state).bar = { spin: n, grind: n, hands: n, flip: n })))));
+  /** Lines from the smallest up to one past twice ×10. */
+  const lines = [0, 1, 4, 8, 14].map((n) => bare(trick(edit(game, S, (es) => void (lineIn(game, es.state).bar = { spin: n, grind: n, hands: n, flip: n })))));
 
-  it("throws a landing back at her for each whole ×5 its line has, whatever her Block, and says so on the button", () => {
-    expect(times(lines[0]!)).toBeLessThan(5);
-    expect(times(lines.at(-1)!)).toBeGreaterThan(15);
+  it("throws a landing back at her for each whole ×10 its line has, whatever her Block, and says so on the button", () => {
+    expect(times(lines[0]!)).toBeLessThan(EACH);
+    expect(times(lines.at(-1)!)).toBeGreaterThan(2 * EACH);
     for (const s of lines) {
-      const back = Math.floor(times(s) / 5) * STARES.hard;
+      const back = Math.floor(times(s) / EACH) * STARES.hard;
       const held = edit(game, s, (es) => void (es.enc.player.block = 500));
       expect([times(s), lost(held, endTurn(game, held, `land:${him(held)}`).state)]).toEqual([times(s), back]);
       expect([times(s), board(s).chalked]).toEqual([times(s), [back || null]]);
@@ -133,7 +133,7 @@ describe("Private View: the mirror under the cloth", () => {
     expect([won.screen.screen, lost(last, won)]).toEqual(["reward", 0]);
   });
 
-  it("has its cloth off from ×5 on", () => {
+  it("has its cloth off from the first of them on", () => {
     const off = (s: GameState): number => board(s).things["cloth"]!;
     expect(off(lines[0]!)).toBeLessThan(1);
     expect(off(lines.at(-1)!)).toBe(1);
