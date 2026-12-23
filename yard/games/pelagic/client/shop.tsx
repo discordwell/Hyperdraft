@@ -18,11 +18,12 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
+import { REFUSES, shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { PHONE_STRIP } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
+import { answers } from "./carried.ts";
 import { Practise, PractiseButton, practices } from "./practise.tsx";
 import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
@@ -134,15 +135,18 @@ function saysNo(): void {
 /** Pressed, the great fish says why it stays: his mouth is shut on it (`NO`). Its price and her catch, which it is more than, light up red and stay where they are. */
 function useShort(still: boolean): void {
   useEffect(() => {
-    const press = (e: PointerEvent): void => {
-      const thing = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-short]") ?? null;
+    const refuses = (e: Event): void => {
+      const thing = e.target instanceof Element ? e.target.closest("[data-short]") : null;
       if (thing === null) return;
       const catches = document.querySelector('[data-region="run-bar"] [data-value-of="gold"]')?.parentElement;
       for (const el of [thing.querySelector("[data-price]"), catches]) el?.animate?.({ color: ["var(--game-hurt)", "var(--game-hurt)", getComputedStyle(el).color] }, { duration: 240, easing: "ease-out" });
-      if (!still) saysNo();
+      if (still) return;
+      answers(e);
+      saysNo();
     };
-    window.addEventListener("pointerdown", press, { capture: true, passive: true });
-    return () => window.removeEventListener("pointerdown", press, { capture: true });
+    // Before the page's own answer (carried.ts), which leaves alone what has one.
+    document.addEventListener(REFUSES, refuses, { capture: true });
+    return () => document.removeEventListener(REFUSES, refuses, { capture: true });
   }, [still]);
 }
 
@@ -248,8 +252,9 @@ const TILE = { desk: 280, phone: 232, wide: 380 } as const;
  */
 function KeepsakeForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean; readonly k: ActionKey | null; /** What she lacks for it. */ readonly short: string | null; readonly box: DesignBox }) {
   // Its page on the button that carries its words (LN2094): on the tile round it no explanation found it (T7 r2's lookers).
-  const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, props.text), { page: THING.relic(props.relic) });
   const phone = props.box.form === "phone";
+  // On a desk all of it stands on the tile, and only its marked words say more.
+  const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, props.text), { page: THING.relic(props.relic), hovers: phone });
   const wide = isWide(props.box);
   const pic = phone ? 40 : wide ? 72 : 48;
   return (
