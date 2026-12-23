@@ -23,7 +23,7 @@ export const sails = (days: number): number => Math.min(DAY * days, WAY);
 export const ARRIVED = 260;
 
 /** How long each thing is on its way, and how long after it the next of its kind leaves, ms as drawn. However many come, the last leaves within `most`. */
-export const FLIGHT = { part: { ms: 560, apart: 60, most: 240 }, blood: { ms: 460, apart: 34, most: 300 }, box: { ms: 440, apart: 105, most: 520 } } as const;
+export const FLIGHT = { part: { ms: 560, apart: 60, most: 240 }, person: { ms: 1500, apart: 0, most: 0 }, blood: { ms: 460, apart: 34, most: 300 }, box: { ms: 440, apart: 105, most: 520 } } as const;
 export type Flying = keyof typeof FLIGHT;
 /** How long after the first the `i`th of `n` leaves. */
 export const leaves = (what: Flying, i: number, n: number): number => Math.min(FLIGHT[what].apart, FLIGHT[what].most / Math.max(1, n - 1)) * i * pace();

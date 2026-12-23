@@ -23,7 +23,9 @@ import { ARRIVED, sails, turns } from "./move/pace.ts";
 import { DOCK_CSS } from "./dock-css.ts";
 import { ENDING_CSS } from "./ending-css.ts";
 import { PortPage } from "./dock-page.tsx";
-import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, PartsPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
+import { FOUND_CSS } from "./found-css.ts";
+import { GraveyardPage, QuietPage } from "./found.tsx";
+import { AboardPage, ArmPage, FurtherPage, HomePage, PartsPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
 import { SOUND, begin } from "./sound/index.ts";
@@ -51,7 +53,7 @@ function spare(work: Iterator<unknown>): void {
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + MOVE_CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS }));
   listen();
   softly();
   answers(sound);

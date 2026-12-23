@@ -7,6 +7,7 @@ export const MOVE_CSS = `
 @property --hole { syntax: "<length>"; inherits: false; initial-value: 700px; }
 #hf-moves [data-round] { --hole: var(--round); mask-image: radial-gradient(circle var(--hole) at var(--middle), #000 72%, transparent); animation: hf-hole var(--torn) ease-out; } @keyframes hf-hole { from { --hole: 460px; } }
 #hf-moves .hf-took { width: 100px; height: 100px; border-radius: 50%; background: radial-gradient(circle, rgb(255 236 214 / .95), rgb(255 186 170 / .55) 34%, transparent 70%); mix-blend-mode: screen; }
+#hf-moves .hf-comer { filter: drop-shadow(0 0 26px rgb(4 8 11 / .8)); }
 #hf-leaving { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; } #hf-leaving > * { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; } #hf-leaving > * * { animation: none !important; transition: none !important; }
 /* A page comes as the last one goes, and can be pressed from the first moment on. */
 .hf-main, .hf-foot { animation: hf-comes calc(.28s * var(--pace, 1)) cubic-bezier(.2, .7, .3, 1) backwards; } @keyframes hf-comes { from { opacity: 0; transform: translateY(9px); } }

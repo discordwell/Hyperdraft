@@ -28,7 +28,7 @@ const CSS = `
 .hf-lesson[data-waits="end"] .hf-go:not(:disabled) { outline: 3px solid var(--game-lamp); outline-offset: 5px; }
 .hf-ask { position: fixed; z-index: 8; user-select: none; -webkit-user-select: none; box-sizing: border-box; left: 50%; top: 14px; transform: translateX(-50%); width: max-content; max-width: min(920px, calc(100vw - 32px)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 20px; padding: 10px 14px 12px 20px; background: var(--game-lamp); color: #1c1710; border-radius: 14px 4px 15px 5px; box-shadow: 0 5px 18px rgba(8,16,16,.5); font: 700 19px/1.25 "Averia Serif", serif; }
 .hf-ask[data-out] { opacity: 0; transition: opacity .3s; pointer-events: none; }
-.hf-ask small { display: block; font: 400 14px/1.2 "Averia Sans", sans-serif; white-space: nowrap; } .hf-ask h2 { margin: 0; font: 700 24px/1.15 "Averia Serif", serif; white-space: nowrap; } .hf-ask p { margin: 0; text-wrap: balance; }
+.hf-ask small { display: block; font: 400 max(var(--least), 14px)/1.2 "Averia Sans", sans-serif; white-space: nowrap; } .hf-ask h2 { margin: 0; font: 700 24px/1.15 "Averia Serif", serif; white-space: nowrap; } .hf-ask p { margin: 0; text-wrap: balance; }
 .hf-ask > div { display: flex; gap: 8px; align-items: center; }
 .hf-ask button { border: 0; cursor: pointer; min-height: 40px; padding: 4px 18px 6px; border-radius: 22px 18px 24px 17px; font: 700 18px/1 "Averia Serif", serif; color: #1c1710; background: rgba(28,23,16,.14); text-transform: none; letter-spacing: 0; }
 .hf-ask button[data-is="on"] { background: var(--game-wine); color: var(--game-chalk); } .hf-ask button[data-is="skip"] { background: none; font-weight: 400; padding-inline: 10px; }

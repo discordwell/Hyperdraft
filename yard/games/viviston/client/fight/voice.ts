@@ -73,7 +73,8 @@ export function voice(): Voice {
       // It was let go over nothing, or over somebody who does not take it, and goes home (asked for so, 2026-12-23).
       case "homes": return sound.skin({ after: HOMES });
       case "grab": case "pass": return holds(id);
-      case "squeeze": return sound.squeeze(n, whose(id));
+      // Each hand by itself; where there are several each is a step higher than the one before.
+      case "grips": return n > 0 ? sound.squeeze(n, { ...whose(id), ...(e.at === undefined ? {} : { step: e.at }) }) : undefined;
       case "caught": return sound.caught(whose(id));
       case "strike": return sound.arm({ gain: 3 });
       case "slip": return sound.letGo();
