@@ -7,7 +7,7 @@ import { imageOf, picture, sprite } from './art';
 import { fly, spray } from './bits';
 import { blowOf, gives, path, wayOf, type Way } from './blow';
 import { Slip, Star } from './signs';
-import { SWELLS, type Stood } from './Sky';
+import { POPS, SWELLS, type Stood } from './Sky';
 import { list, type FinanceBoard } from './types';
 
 const MARKS: Record<Way, JSX.Element> = {
@@ -57,7 +57,7 @@ export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> })
     const side = beat.to === 'you' ? -0.55 : 0.55, flight = Math.max(170, Math.min(470, beatMs * 0.8)), apart = Math.min(240, beatMs * 0.35); // the first is there before the Capital goes, at any pace
     list(beat.burst).forEach((id, i) => { // the more it owed, the louder
       const owed = stood.current.get(id)?.debt ?? 0;
-      say('fall', { after: (still() ? 0 : SWELLS / 1000) + i * 0.07, gain: Math.min(4, owed) - 3, pan: side / 2 });
+      say('fall', { after: ((still() ? 0 : SWELLS) + i * POPS) / 1000, gain: Math.min(4, owed) - 3, pan: side / 2 });
       if (!i) say('gasp', { after: 0.2, gain: Math.min(4, owed) - 4 });
     });
     for (let i = 0; i < due; i++) say('slip', { after: ((still() ? 0 : flight - 25) + i * Math.min(45, apart / due)) / 1000, gain: -i, pan: side });
@@ -72,7 +72,7 @@ export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> })
     list(beat.burst).forEach((id, i) => {
       const at = stood.current.get(id);
       if (!at || !street) return;
-      const spot = { x: at.x + at.w / 2, y: at.y + at.h / 2 }, middle = `${spot.x}px ${spot.y}px`, size = Math.min(2.8, at.w / 130 * (1 + at.debt * 0.09)), wait = SWELLS + i * 30;
+      const spot = { x: at.x + at.w / 2, y: at.y + at.h / 2 }, middle = `${spot.x}px ${spot.y}px`, size = Math.min(2.8, at.w / 130 * (1 + at.debt * 0.09)), wait = SWELLS + i * POPS;
       send(star, [{ translate: middle, scale: size * 0.35, opacity: 0 }, { translate: middle, scale: size * 0.5, opacity: 1, offset: 0.04 }, { translate: middle, scale: size * 1.05, opacity: 1, offset: 0.22, easing: 'ease-out' }, { translate: middle, scale: size * 1.35, rotate: '12deg', opacity: 0 }], { duration: 330, delay: wait });
       spray(box, 'paper', { ...spot, n: 7 + Math.min(8, at.debt * 2), size: 12 * u, speed: 560 * u, gravity: 800, wait, ms: 950 });
       letsGo(box, spot, at.h, u, wait);
@@ -81,20 +81,22 @@ export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> })
         cheer(street, wait + 40, at.debt >= 3 ? 2 : 1);
       }
     });
-    // One of theirs that goes back to their hand has its air let out, and shoots there. (Yours is moved to your ledge by the frame.)
-    const bunch = beat.kind === 'home' && beat.to === 'foe' ? street?.querySelector('.fi-bunch')?.getBoundingClientRect() : undefined;
+    // One that goes back to a hand has its air let out, and shoots there. Yours is not on the ledge before it has got there.
+    const bunch = beat.kind !== 'home' ? undefined : street?.querySelector('.fi-bunch')?.getBoundingClientRect(), mine = beat.to === 'you';
     list(bunch && beat.targets).forEach((id, i) => {
-      const at = stood.current.get(id);
-      if (!at || !bunch) return;
-      const from = { x: at.x + at.w / 2, y: at.y + at.h * 0.42 }, to = { x: bunch.left + bunch.width / 2 - base.left, y: bunch.top + bunch.height * 0.4 - base.top }, side = from.x > to.x ? -1 : 1;
-      const s = sprite(at.draw, at.debt), one = imageOf(at.draw, at.debt).cloneNode() as HTMLImageElement, tall = at.h * 0.8;
+      const at = stood.current.get(id), waits = mine ? el(`thing:${id}`) : null, goal = mine ? waits?.getBoundingClientRect() : bunch;
+      if (!at || !goal) return;
+      const from = { x: at.x + at.w / 2, y: at.y + at.h * 0.42 }, to = { x: goal.left + goal.width / 2 - base.left, y: goal.top + goal.height * (mine ? 0.3 : 0.4) - base.top }, side = from.x > to.x ? -1 : 1;
+      const s = sprite(at.draw, at.debt), one = imageOf(at.draw, at.debt).cloneNode() as HTMLImageElement, tall = at.h * 0.8, left = mine ? Math.min(0.7, goal.height * 0.55 / tall) : 0.16;
       Object.assign(one.style, { width: `${tall * s.w / s.h}px`, height: `${tall}px`, margin: `${-tall / 2}px 0 0 ${-tall * s.w / s.h / 2}px` });
-      const put = (k: number, dx: number, dy: number) => `${from.x + (to.x - from.x) * k + dx * u}px ${from.y + (to.y - from.y) * k + dy * u}px`;
+      const put = (k: number, dx: number, dy: number) => `${from.x + (to.x - from.x) * k + dx * u}px ${from.y + (to.y - from.y) * k + dy * u}px`, way = mine ? -1 : 1;
+      const when = { duration: Math.max(330, Math.min(560, beatMs)), delay: i * 50 };
       fly(box, one, [
-        { translate: put(0, 0, 0), scale: '1', rotate: '0deg' }, { translate: put(0, 0, 10), scale: '1.12 .9', rotate: `${-8 * side}deg`, offset: 0.16, easing: 'cubic-bezier(.5,0,.8,.5)' },
-        { translate: put(0.3, 0, -70), scale: '.8', rotate: `${70 * side}deg`, offset: 0.42 }, { translate: put(0.6, 0, 46), scale: '.55', rotate: `${200 * side}deg`, offset: 0.68 },
-        { translate: put(1, 0, 0), scale: '.16', rotate: `${380 * side}deg`, opacity: 1, offset: 0.97 }, { translate: put(1, 0, 0), scale: '.1', rotate: `${380 * side}deg`, opacity: 0 },
-      ], { duration: Math.max(330, Math.min(560, beatMs)), delay: i * 50, easing: 'linear' });
+        { translate: put(0, 0, 0), scale: '1', rotate: '0deg' }, { translate: put(0, 0, 10 * way), scale: '1.12 .9', rotate: `${-8 * side}deg`, offset: 0.16, easing: 'cubic-bezier(.5,0,.8,.5)' },
+        { translate: put(0.3, 0, -70), scale: '.8', rotate: `${(mine ? -110 : 70) * side}deg`, offset: 0.42 }, { translate: put(0.6, mine ? 60 * side : 0, mine ? -40 : 46), scale: '.55', rotate: `${(mine ? -240 : 200) * side}deg`, offset: 0.68 },
+        { translate: put(1, 0, 0), scale: String(left), rotate: `${(mine ? -360 : 380) * side}deg`, opacity: 1, offset: 0.97 }, { translate: put(1, 0, 0), scale: String(left * 0.7), rotate: `${(mine ? -360 : 380) * side}deg`, opacity: 0 },
+      ], { ...when, easing: 'linear' });
+      waits?.querySelector('.fi-waiting')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.95 }, { opacity: 1 }], { ...when, fill: 'backwards' });
       letsGo(box, from, at.h, u, 60);
     });
     const goal = el(`thing:${String(beat.to)}`)?.getBoundingClientRect();
@@ -195,10 +197,16 @@ export function Blows() {
     };
     const box = own.current, street = box?.closest<HTMLElement>('.fi');
     if (still() || !by || !at || !box || !street || typeof by.animate !== 'function') return sounds();
-    const a = by.getBoundingClientRect(), b = at.getBoundingClientRect(), base = street.getBoundingClientRect();
+    const way = by.getBoundingClientRect(); // on its way home yet from the last one
+    by.getAnimations?.().forEach((one) => one.id === 'blow' && one.cancel());
+    const a = by.getBoundingClientRect(), b = at.getBoundingClientRect(), base = street.getBoundingClientRect(), off = { x: way.left - a.left, y: way.top - a.top };
     const middle = { x: b.left + b.width / 2, y: b.top + (side ? b.height * 0.62 : Math.min(b.height * 0.45, 140)) };
     const x = middle.x - a.left - a.width / 2, y = middle.y - a.top - a.height * 0.45;
-    void by.animate(path(drew, x, y, blow).map((f) => ({ ...f, zIndex: 40 })), { duration: ms }).ready.then(sounds, () => {});
+    const goes = by.animate(path(drew, x, y, blow).map((f, i) => ({ ...f, zIndex: 40, ...(!i && { translate: `${off.x}px ${off.y}px` }) })), { duration: ms });
+    goes.id = 'blow';
+    by.dataset.ownWay = ''; // the frame would slide it home over its own blow
+    goes.onfinish = () => delete by.dataset.ownWay;
+    void goes.ready.then(sounds, () => {});
     if (side) swings(at, x, dealt, lands, holds);
     else {
       const { frames, ms: gone } = gives(x, y, dealt, blow);

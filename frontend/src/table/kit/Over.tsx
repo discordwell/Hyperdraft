@@ -9,6 +9,7 @@ import { clearOf } from './clear';
 import { follow, lean, type Carried } from './carry';
 import { awayBy, copyOf, still, within } from './motion';
 import { CardBack } from './face';
+import { comesFrom, comesUp } from './shown';
 import { Words } from './Words';
 
 /** The middle of the side of a box that faces a point: a line that ends there leaves what is inside to be read. */
@@ -39,7 +40,7 @@ interface Hung {
 /** The held card on its way with the pointer, or a line from it when what it asks for is a target. */
 export function Held() {
   const play = usePlay();
-  const { hold, by, aim, sent, el, pointer, ways, carried, points, notes, table: { step } } = play;
+  const { hold, by, aim, sent, el, pointer, ways, carried, points, notes, table: { step, coming } } = play;
   const box = useRef<HTMLDivElement>(null);
   const hung = useRef<Hung | null>(null);
   const told = useRef(notes);
@@ -55,7 +56,7 @@ export function Held() {
       hung.current = null;
       own.replaceChildren();
       // Not played: it goes home by itself. After a new board everything has gone where it stands (motion.tsx).
-      const home = was && was.n === step?.n ? el(thing(was.id)) : null, to = home?.getBoundingClientRect();
+      const home = was && was.n === step?.n && coming?.source !== was.id ? el(thing(was.id)) : null, to = home?.getBoundingClientRect();
       if (!was || !home || !to?.width || still() || typeof home.animate !== 'function' || home.dataset.ownWay !== undefined) return;
       const grown = (was.w * was.drawn * was.at.grown) / to.width, scale = String(grown);
       const { x, y } = awayBy(home, was.at.x - to.left - to.width / 2, was.at.y - to.top - to.height / 2, grown);
@@ -203,11 +204,12 @@ export function Arrow({ from, to, good }: { from: string; to: string; good?: boo
 }
 
 /** Moves what is held up off the things it is about, if it lies over them where the board's own style puts it. */
-function standClear(box: HTMLElement, about: DOMRect[]) {
+export function standClear(box: HTMLElement, about: DOMRect[]) {
   const comes = (box.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime })); // measured as it will stand, not on its way there
   for (const { a } of comes) a.currentTime = 1e5;
   Object.assign(box.style, { left: '', top: '', right: '', bottom: '', translate: '' });
-  const own = box.getBoundingClientRect(), parts = [...box.children].map((e) => e.getBoundingClientRect()); // its words may be wider than it is, or hang out of its face
+  const own = box.getBoundingClientRect(), parts = [...box.children].map((e) => e.getBoundingClientRect()).filter((r) => r.width); // its words may be wider than it is, or hang out of its face, or a game hides them
+  if (!parts.length) parts.push(own);
   const left = Math.min(...parts.map((r) => r.left)), top = Math.min(...parts.map((r) => r.top));
   const home = { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top };
   const strip = box.closest('.t-table')?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0;
@@ -216,11 +218,13 @@ function standClear(box: HTMLElement, about: DOMRect[]) {
   for (const { a, at } of comes) a.currentTime = at;
 }
 
+const WAY_MS = 360; // a card out of their hand to where it is read, at the most
+
 /** The opponent's move over the board as it still stands: the card held up large, and a line to each thing it is aimed at. */
 export function Announce() {
-  const { table, board, game, el } = usePlay();
+  const play = usePlay(), { table, board, game, el } = play;
   const { coming, beats, beat, shows } = table;
-  const card = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), back = useRef<HTMLDivElement>(null);
   // What it is aimed at, now and in all that comes of it, is seen beside the card and not under it.
   useLayoutEffect(() => {
     const held = box.current;
@@ -233,6 +237,12 @@ export function Announce() {
     const watch = new ResizeObserver(stand); // it grows once its picture is there
     watch.observe(held);
     return () => watch.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coming, shows?.id]);
+  useLayoutEffect(() => {
+    if (!coming || !shows || !box.current || !card.current || el('zone:board')?.querySelector('[data-own-shown]')) return;
+    const from = comesFrom(play, shows.id, coming.by === 'you' ? 'you' : 'foe', card.current.offsetWidth);
+    return comesUp({ box: box.current, face: card.current, back: back.current }, from, Math.min(WAY_MS, table.pace * (shows.fresh ? 0.28 : 0.18)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coming, shows?.id]);
   if (!coming) return null;
@@ -253,7 +263,10 @@ export function Announce() {
     <>
       {held && (
         <div ref={box} className="t-announce-card" key={`${coming.n} ${held.id}`} data-card={held.id}>
-          <div ref={card} className="t-announce-face">{face ? <Face id={held.id} card={face} size="large" /> : <CardBack />}</div>
+          <div ref={card} className="t-announce-face">
+            {face ? <Face id={held.id} card={face} size="large" /> : <CardBack />}
+            {face && <div ref={back} className="t-announce-back" hidden aria-hidden><Face id={held.id} card={undefined} size="large" /></div>}
+          </div>
           {text && <p className="t-announce-words"><Words text={text} terms={game.spoken ?? game.terms ?? {}} draw={game.signs} /></p>}
         </div>
       )}

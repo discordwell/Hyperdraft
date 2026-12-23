@@ -24,11 +24,14 @@ function without(lights: Light[], lost: Light[]): Light[] {
 /** Seen on the table where it happens, by whoever does it: no card is held up for it first, unless its words are new. (What a charm does is seen after the charm.) */
 const ACTS = new Set(['lay', 'front', 'feed', 'eat', 'grow', 'shrink', 'blow', 'swallow']);
 /** How long each stays, against a blow. A turn has about ten of these, and most are over at a glance. */
-const LASTS: Record<string, number> = { blow: 0.8, fall: 1.35, draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 0.8, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
+const LASTS: Record<string, number> = { blow: 0.8, fall: 1.35, draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 1.2, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
+/** What has grown stands there with the light on it before it does anything: it is what everybody was waiting for. */
+const GROWS = { vast: 1.7, other: 1.3 };
 
 export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
   const b = changed(raw, board, step);
-  return b && { ...b, lasts: LASTS[b.kind] ?? 1, ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
+  const lasts = b?.kind === 'grow' ? GROWS[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : LASTS[b?.kind ?? ''] ?? 1;
+  return b && { ...b, lasts, ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
 }
 
 function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
@@ -59,6 +62,11 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
     if (id && board[hand].hand?.includes(id)) set[`${hand}.hand`] = board[hand].hand!.filter((h) => h !== id);
     set[`${hand}.hand_size`] = Math.max(0, board[hand].hand_size - 1);
   };
+  /** Whom a charm or a power is for: its light goes to them, and is there when the first of it is told. */
+  const reaches = () => {
+    const those = all.slice(at + 1).filter((x) => !/^(draw|take|regain|candles|relight|place|turn|attack)$/.test(x.kind)).map((x) => x.to ?? x.id);
+    return [...new Set(those)].filter((x) => x !== id && sideOf(board, x)).slice(0, 5);
+  };
   switch (b.kind) {
     case 'draw':
     case 'take':
@@ -75,6 +83,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
         for (const d of ids) if (step.board.cards[d]) set[`cards.${d}`] = step.board.cards[d];
         set['you.hand'] = [...(me.hand ?? []), ...ids.filter((d) => step.board.cards[d] || board.cards[d])];
         if (b.kind === 'regain') set['you.used'] = me.used.filter((d) => !ids.includes(d));
+        if (step.kind === 'take') set.deciding = step.board.deciding; // what was asked is answered
       }
       return { ...raw, kind: b.kind, set };
     }
@@ -135,7 +144,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
     case 'attack': {
       const until = all.findIndex((x, i) => i > at && (x.kind === 'attack' || x.kind === 'turn'));
       const force = all.slice(at + 1, until < 0 ? undefined : until).reduce((n, x) => n + (x.kind === 'hurt' && x.id === b.on ? x.n ?? 0 : 0), 0);
-      return { ...raw, kind: 'blow', name: c?.attacks?.[b.n ?? 0]?.name, form: c?.form, source: id, force: weight(force, step), set };
+      return { ...raw, kind: 'blow', name: c?.attacks?.[b.n ?? 0]?.name, form: c?.form, source: id, force: weight(force, step), ...(!b.on && { falls: who === 'you' ? 'foe' : 'you' }), set }; // nobody in the way: it falls on whose candle it puts out, and has the time of a blow that does
     }
     case 'hurt': {
       if (c?.health !== undefined) set[`${id}.health`] = Math.max(0, c.health - (b.n ?? 0));
@@ -149,12 +158,9 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
     case 'relight':
       set[`${who}.candles`] = b.left;
       return { ...raw, kind: b.kind, set };
-    case 'charm': {
+    case 'charm':
       drop(who);
-      // Whom it is for: its light goes to them, and is there when the first of it is told.
-      const those = all.slice(at + 1).filter((x) => !/^(draw|take|regain|candles|relight|place|turn|attack)$/.test(x.kind)).map((x) => x.to ?? x.id);
-      return { ...raw, kind: 'charm', reaches: [...new Set(those)].filter((x) => sideOf(board, x)).slice(0, 5), set };
-    }
+      return { ...raw, kind: 'charm', reaches: reaches(), set };
     case 'place':
       drop(who);
       if (id && known('place')) {
@@ -208,7 +214,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       set[`${id}.damage_up`] = (c?.damage_up ?? 0) + (b.n ?? 0);
       return { ...raw, kind: 'rage', good: true, set };
     case 'power':
-      return { ...raw, kind: 'power', source: id, set };
+      return { ...raw, kind: 'power', source: id, reaches: reaches(), set };
     default:
       return null;
   }

@@ -60,24 +60,31 @@ const LANDS = 300, COMES = 140; // ms: it stands on its weight by then, one laid
  *  the rope is taut. A dear one is larger, takes longer and shakes the street. `stood`: who was there before. */
 function useComing(id: string, ghost: boolean, cost: number, u: number, stood: MutableRefObject<Map<string, Stood>>) {
   const own = useRef<HTMLElement | null>(null);
-  const { table } = usePlay<FinanceBoard>();
+  const { table, landed } = usePlay<FinanceBoard>();
   useLayoutEffect(() => {
     const it = own.current?.closest<HTMLElement>('.fi-trader'), street = it?.closest<HTMLElement>('.fi');
     if (ghost || !it || !street || stood.current.has(id) || street.dataset.open === undefined || table.lookingBack) return;
     const heavy = cost >= 5 ? 2 : cost >= 3 ? 1 : 0, ms = 430 + 60 * Math.min(7, cost), pan = it.offsetLeft / (street.offsetWidth || 1) - 0.4, theirs = it.dataset.who === 'foe';
-    const first = table.beat?.kind === 'come' ? COMES : LANDS, low = Math.min(26 * u, it.offsetHeight * 0.13); // a small one would sink behind its numbers
+    const first = table.beat?.kind === 'come' && table.coming?.source !== id ? COMES : LANDS, low = Math.min(26 * u, it.offsetHeight * 0.13); // a small one would sink behind its numbers
     const air = it.querySelector<HTMLElement>('.fi-air'), body = it.querySelector<HTMLElement>('.fi-body'), shade = own.current!, moves = !still() && typeof it.animate === 'function';
+    // It goes on from the balloon the pointer carried, as large as that was: `.62` of it, over its foot.
+    const carried = landed.current?.id === id ? document.querySelector('.t-held .fi-waiting-air')?.getBoundingClientRect() : undefined, to = it.getBoundingClientRect();
+    if (carried?.width) landed.current = { id, rect: new DOMRect(carried.left + (carried.width - to.width) / 2, carried.top + carried.height / 2 - to.height * 0.69, to.width, to.height) };
     const waits = moves ? [
-      air?.animate([{ scale: '.62 .5', rotate: '-7deg' }, { scale: '.66 .46', rotate: '6deg' }], { duration: first, fill: 'forwards' }),
-      body?.animate([{ translate: `0 ${low * 0.75}px` }, { translate: `0 ${low}px` }], { duration: first, fill: 'forwards' }),
+      air?.animate([{ scale: '.62', rotate: '-7deg' }, { scale: '.62 .56', rotate: '0deg', offset: 0.6 }, { scale: '.66 .46', rotate: '6deg' }], { duration: first, fill: 'forwards' }), // as large as it was in the hand
+      body?.animate([{ translate: '0 0' }, { translate: `0 ${low * 0.3}px`, offset: 0.6 }, { translate: `0 ${low}px` }], { duration: first, fill: 'forwards' }),
+      it.querySelector('.fi-row')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], { duration: first, fill: 'forwards' }),
       shade.animate([{ scale: '.3', opacity: 0 }, { scale: '.5', opacity: 0.6 }], { duration: first, fill: 'forwards' }),
     ] : [];
+    if (moves) it.dataset.fresh = ''; // in its full colours until it is up
     const lands = () => {
       it.removeEventListener('t-lands', lands);
       clearTimeout(timer);
+      say('down', { gain: heavy * 3 - 3, pan, theirs });
       say((['airs', 'airm', 'airl'] as const)[heavy], { after: 0.03, pan, theirs });
       for (const wait of waits) wait?.cancel();
       if (!moves) return;
+      setTimeout(() => delete it.dataset.fresh, ms);
       air?.animate([
         { scale: '.68 .42', rotate: '5deg', easing: 'cubic-bezier(.3,.2,.4,1)' }, { scale: '1.12 1.02', rotate: '-2deg', offset: 0.62, easing: 'ease-in-out' },
         { scale: '.965 1.04', rotate: '1deg', offset: 0.82, easing: 'ease-in-out' }, { scale: '1', rotate: '0deg' },
@@ -90,10 +97,7 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
       shakes(street, 0, 1, 5 * u, 0);
       cheer(street, ms * 0.45, 1);
     };
-    const timer = setTimeout(() => {
-      say('down', { gain: heavy * 3 - 3, pan, theirs });
-      lands();
-    }, moves ? first : 0);
+    const timer = setTimeout(lands, moves ? first : 0);
     it.addEventListener('t-lands', lands);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, ghost]);
@@ -133,17 +137,17 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
   const rest = !lined && !table.over && (card.spent || (card.just_came && active && !card.can_attack)) && !ghost;
   const doomed = !!attack?.as_it_stands && list(attack.as_it_stands.die).includes(id);
   const s = sprite(card.draw, debt), empty = sprite(card.draw);     // it swells about its own middle
-  const scale = spot.scale * (1 + 0.035 * Math.min(8, debt));
+  const scale = Math.min(spot.scale * (1 + 0.035 * Math.min(8, debt)), spot.most / s.h);
   const w = s.w * scale, h = s.h * scale;
   const foot = (phone ? 14 : 26) * u;
-  const step = !lined ? 0 : (who === 'you' ? -1 : 1) * (phone ? 16 : 30) * u;
+  const step = !lined ? 0 : (who === 'you' ? -1 : 1) * (phone ? 16 : 24) * u;
   const go = table.yours ? table.moves.find((m) => (m.kind === 'send' || m.kind === 'back') && m.source === id && m.why_not === null) : undefined;
   const wide = Math.max(w * 0.86, Math.min(spot.room * 0.92, (phone ? 70 : 150) * u));
   const pin = <><Fitted name="pin" /><Stat of={`${id}.attack`} label="Attack" /></>;
   const signs = [...(card.keywords ?? []), ...(card.cannot_block_this_turn ? ['no_block'] : []), ...(card.dies_at_end_of_turn ? ['one_day'] : [])];
   return (
     <Thing
-      id={id} ghost={ghost} className="fi-trader" data-who={who} data-lined={lined ? '' : undefined} data-rest={rest ? '' : undefined}
+      id={id} ghost={ghost} className="fi-trader" data-who={who} data-lined={lined ? '' : undefined} data-rest={!rest ? undefined : card.just_came && !card.spent ? 'new' : ''}
       data-leap={table.beat?.taken === id ? Math.round(170 * u) : undefined}
       label={`${card.called ?? card.name}, ${card.attack} Attack, ${card.health} Health, ${debt} Debt`}
       style={{ left: spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}

@@ -7,8 +7,8 @@ export interface Voice {
   /** How long is drawn, its ring included. */
   ms: number;
   /** How far under the loudest blow, by measured loudness and not by what `draw` happens to give: 0 the loudest, -3 a common
-   * blow, -8 a card laid down, -20 what the pointer does. Draw at any loudness; a sharp first moment is rounded off, so that it
-   * does not hold the rest down. One step is 1.4 dB (`player.ts`, which has the one number for all of it). */
+   * blow, -9 a card laid down, -20 what the pointer does. Draw at any loudness; a sharp first moment is rounded off, so that it
+   * does not hold the rest down. One step is 1.25 dB (`player.ts`, which has the one number for all of it). */
   level: number;
   /** Takes, each with its own seed, so that what is heard often is never twice the same. */
   variants?: 1 | 2 | 3;
@@ -22,29 +22,35 @@ export interface Room {
   seconds: number;
   /** Drawn this much longer; what rings past the end is laid over the beginning. `air` and `hum` cross over in it. Default 3. */
   tail?: number;
-  /** A room stands at -14 (one hears where one is; 20 dB under a common blow) to -20 (hardly there, 3 dB less). */
+  /** A room stands at -18 (one hears where one is; more than 20 dB under a common blow) to -24 (hardly there, 3 dB less). */
   level: number;
   /** In two channels: `s.from(pan, …)` puts things to the left and right. */
   draw(s: Synth): void;
 }
 
-/** `after`: seconds from now; `gain`: dB more or less than its level asks (a big blow, a small one); `pan`: -1 left, 1 right. */
+/** `after`: seconds from now; `gain`: dB more or less than its level asks (a big blow, a small one); `pan`: -1 left, 1 right.
+ * `touch`: the id of a thing that comes to lie on the table. It is heard as that one touches it (the frame's
+ * `t-lands`), in place of `down`; of one that only slides there, `after` seconds from now (0.3 if you do not say). */
 export interface Cue {
   voice: string;
   after?: number;
   gain?: number;
   pan?: number;
+  /** Semitones higher or lower: blow after blow of one row climbs. */
+  pitch?: number;
+  touch?: string;
 }
 
 /**
  * The sounds the frame makes by itself. A game's voice of the same name takes that sound's place everywhere; every one may be
  * missing. `graze`, `hit` and `slam` are one blow in three weights and `hurt` is what falls on the person: a game that has
  * only `hit` is heard with it in all four, softer and louder. `down` is the frame's own only where `play` is: a game with a `play`
- * of its own says what touching the table sounds like, or it is not heard.
+ * of its own says what touching the table sounds like, or it is not heard; and what a game lets be heard itself in that moment
+ * takes the place of it.
  */
 export const FRAME = [
   'press', 'over', 'lift', 'aim', 'drop', 'back', 'refuse', // the hand: a button; the pointer comes onto a card; it is taken up; held over a place that takes it; let go there; it goes home unplayed; it may not
-  'play', 'down', 'draw', 'hit', 'graze', 'slam', 'hurt', 'blocked', 'block', 'heal', 'fall', // the table: a card is played, it touches the table (the frame's `t-lands`, louder for a heavy one), one is drawn, blows, a blow stopped, a guard put up, life given back, something dies
+  'play', 'down', 'draw', 'hit', 'graze', 'slam', 'hurt', 'blocked', 'block', 'heal', 'fall', // the table: a card is played, it touches the table (`t-lands`, louder for a heavy one), one is drawn, blows, a blow stopped, a guard put up, life given back, something dies
   'end', 'turn', 'theirs', 'deal', 'begin', 'win', 'loss', // the match: you end your turn, yours begins, theirs begins, the opening hand, the start, the end
 ] as const;
 export type FrameVoice = (typeof FRAME)[number];

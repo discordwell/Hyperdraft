@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Step } from '../../types';
-import { beat } from './beat';
+import { beat, volleyOf } from './beat';
 import type { Clankers } from './types';
 
 const board = { cards: {}, you: { core: 'a', robots: [], workshop: 9 }, foe: { core: 'b', robots: [], workshop: 9 }, yard: [] } as unknown as Clankers;
@@ -32,4 +32,39 @@ it('a part that is unbolted and goes to another robot is no blow', () => { // it
   const event = { what: 'off', robot: 'r', part: 'p', off: ['p'] };
   expect(beat(event, was, { board: then } as Step<Clankers>)).toBeNull();
   expect(beat(event, was, { board: { ...then, yard: ['p'] } } as Step<Clankers>)?.kind).toBe('off');
+});
+
+it('a hit that takes a part off is one moment, thrown by the AI whose program it is', () => {
+  const gun = { name: 'Gun', power: 3, body: 1 }, mortar = { name: 'Riot Mortar', power: 3, body: 4 }, walker = { name: 'Walker', power: 5, body: 9, parts: ['p'] };
+  const was = { cards: { p: gun, m: mortar, r: walker, q: { ...walker, parts: ['m'] } }, you: { core: 'a', robots: ['q'], workshop: 9 }, foe: { core: 'b', robots: ['r'], workshop: 9 }, yard: [] } as unknown as Clankers;
+  const then = { ...was, cards: { ...was.cards, r: { ...walker, parts: [], power: 2, body: 4 } }, yard: ['p'] } as unknown as Clankers;
+  const beats = [{ what: 'off', robot: 'r', part: 'p', off: ['p'] }, { what: 'hit', robot: 'r', amount: 5 }], step = { board: then, beats, source: 'program', by: 'you' } as unknown as Step<Clankers>;
+  expect(beat(beats[0], was, step)).toBeNull();
+  expect(beat(beats[1], was, step)).toMatchObject({ hit: 5, off: ['p'], thrown: 'a', set: { yard: ['p'], r: { parts: [], body: 4 } } });
+  expect(beat({ what: 'workshop', side: 'foe', amount: 2, cause: 'Riot Mortar' }, was, step)).toMatchObject({ thrown: 'q', through: 2 });
+  expect(beat({ what: 'workshop', side: 'foe', amount: 2, cause: 'overtime' }, was, step)!.thrown).toBeUndefined();
+});
+
+it('what hits those who set out comes from the sprinkler of who is attacked', () => {
+  const was = { cards: { r: { name: 'Walker', power: 5, body: 9, parts: [] }, w: { name: 'Workshop Sprinkler', art: 'card/workshop_sprinkler.png' } }, you: { core: 'a', robots: ['r'], machines: [], workshop: 9 }, foe: { core: 'b', robots: [], machines: ['w'], workshop: 9 }, yard: [] } as unknown as Clankers;
+  const beats = [{ what: 'attack', robots: ['r'] }, { what: 'hit', robot: 'r', amount: 1 }], step = { board: was, beats, source: null, by: 'you' } as unknown as Step<Clankers>;
+  expect(beat(beats[1], was, step)).toMatchObject({ hit: 1, thrown: 'w' });
+});
+
+// Ten that got through struck ten times alike, half a second apart, and went on when the workshop was down (the critic, 2026-12-23).
+it('blow after blow of a crowd comes faster, the one that brings the workshop down is held, and nobody strikes after it', () => {
+  const ids = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'], cards = Object.fromEntries(ids.map((id) => [id, { name: id, power: 2, body: 1, parts: [] }]));
+  const was = { cards, you: { core: 'a', robots: ids, workshop: 9 }, foe: { core: 'b', robots: [], workshop: 9 }, yard: [] } as unknown as Clankers;
+  const beats = ids.map((by) => ({ what: 'workshop', side: 'foe', amount: 2, by, cause: by })), step = { board: was, beats, source: null, by: 'you' } as unknown as Step<Clankers>;
+  let now = was;
+  const told = beats.map((raw) => {
+    const b = beat(raw, now, step);
+    if (b) now = { ...now, foe: { ...now.foe, workshop: b.set!['foe.workshop'] as number } };
+    return b;
+  });
+  expect(told.map((b) => b?.volley)).toEqual([0, 1, 2, 3, 4].map((nth) => ({ nth, of: 5 })).concat(undefined as never));
+  const takes = told.slice(0, 5).map((b, i) => b!.lasts! * Math.max(0.5, 0.82 ** i));
+  expect(takes[3]).toBeLessThan(takes[0] * 0.6);
+  expect(takes[4]).toBeGreaterThan(takes[0] * 1.4);
+  expect(volleyOf(0, 9)).toBeGreaterThan(volleyOf(5, 9));
 });

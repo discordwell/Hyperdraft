@@ -163,13 +163,13 @@ function useTurned(own: RefObject<HTMLElement>, card: Card | undefined, ghost: b
 /** Yours hangs over its hollow while it is held there and falls when you let it go; any other is brought down by the frame, which
  *  says when it is there. Gives whether it goes its own way: one that you hold does, there and back (`useCarry`). */
 function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefined, ghost: boolean): boolean {
-  const court = useCourt(), { s } = court, { sent, table, pointer, hold } = usePlay<DuelBoard>(), held = !ghost && hold?.source === id, hangs = useRef<Animation[]>([]), gave = useRef(false), [mine, setMine] = useState(() => !ghost && wasHung(id));
+  const court = useCourt(), { s } = court, { sent, table, pointer, hold } = usePlay<DuelBoard>(), held = !ghost && hold?.source === id, hangs = useRef<Animation[]>([]), gave = useRef(false), plays = !!card?.up, [mine, setMine] = useState(() => !ghost && !plays && wasHung(id)); // a spell you play is held up first, and comes down out of that
   const awaited = useAwaited(), over = ghost && (!sent || !!awaited), falls = ghost && !!sent, beat = table.beat as { what?: string; card?: string } | null, comes = !ghost && (beat?.what === 'land' || beat?.what === 'lay') && beat.card === id;
   const lands = (after = 0, theirs = false) => {
     const weight = heavy(card), foot = footOf(own.current?.parentElement);
     say(weight > 0.75 ? 'settles' : weight > 0.2 ? 'land' : 'lay', { after: after / 1000, gain: weight > 0.75 ? (weight - 1) * 8 : weight > 0.2 ? (weight - 0.6) * 9 : 0, pan: foot ? panOf(court, foot.x) : 0, theirs });
     if (!still()) setTimeout(() => {
-      dust(footOf(own.current?.parentElement), weight);
+      dust(foot, weight);
       if (weight > 0.42) jolt([0, 1], (weight - 0.3) * 8);
     }, after);
   };
@@ -178,12 +178,12 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
   useLayoutEffect(() => {
     const body = own.current, block = body?.parentElement;
     if (!body || !block) return;
-    if (over || held) setMine(true);
+    if ((over && !plays) || held) setMine(true);
     if (over) Object.assign(hung, { id, fell: false });
-    const drops = !over && (hangs.current.length > 0 || (!ghost && !hung.fell && wasHung(id)));
+    const drops = !over && !plays && (hangs.current.length > 0 || (!ghost && !hung.fell && wasHung(id)));
     if (awaited) gave.current = true;
     if (still() || typeof body.animate !== 'function') {
-      if (falls ? !awaited : gave.current) {
+      if (!plays && (falls ? !awaited : gave.current)) {
         gave.current = false;
         now.current();
       }

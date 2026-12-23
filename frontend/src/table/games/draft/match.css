@@ -39,7 +39,8 @@
 /* what can be meant: a ring of two colours, seen on every frame; while a question stands, the rest steps back */
 .t-table[data-game=draft] :is(.mx-unit, .mx-other, .mx-land)[data-can=spot]::after { box-shadow: 0 0 0 3px #fffaf0, 0 0 0 6px var(--t-aim); opacity: 1; } .t-table[data-game=draft] .mx-land[data-can=spot]::after { border-radius: 16px 16px 9px 9px; }
 .t-table[data-game=draft] :is(.mx-unit, .mx-other, .mx-land)[data-can=spot]:is([data-aimed], [data-chosen])::after { box-shadow: 0 0 0 3px #fffaf0, 0 0 0 9px var(--t-aim), 0 0 26px 8px var(--t-aim); }
-[data-dress=car]:is([data-asked=target], [data-asked=choice], [data-asked=divide]):has([data-can=spot]) :is(.mx-unit, .mx-other, .mx-land):not([data-can=spot], [data-chosen]) { opacity: .62; }
+[data-dress=car]:is([data-asked=target], [data-asked=choice], [data-asked=divide]) :is(.mx-unit, .mx-other, .mx-land) { transition: opacity 0s .22s; } /* and stay so while an answer is on its way */
+[data-dress=car]:is([data-asked=target], [data-asked=choice], [data-asked=divide]):has([data-can=spot]) :is(.mx-unit, .mx-other, .mx-land):not([data-can=spot], [data-chosen]) { opacity: .62; transition: opacity 0s; }
 
 /* the piles and the hand across the table */
 [data-dress=car] .t-face.mx-back .t-face-in { border: 0; background: radial-gradient(circle at 50% 50%, #f6dcb4 0 13%, transparent 14%), repeating-radial-gradient(circle at 50% 50%, transparent 0 9%, rgb(241 201 160 / .55) 9.5% 11%, transparent 11.5% 19%), #8f1d38; box-shadow: inset 0 0 0 3cqw #8f1d38, inset 0 0 0 4.5cqw rgb(241 201 160 / .6); }
@@ -91,6 +92,8 @@
 [data-dress=car][data-lost=foe] .mx-horizon[data-who=foe] .dr-shutter, [data-dress=car][data-lost=you] .mx-horizon[data-who=you] .dr-shutter { transform: none; transition: transform .16s calc(.5s + var(--at, 0) * 70ms) cubic-bezier(.5, 0, 1, 1); }
 .mx-horizon > :nth-child(2) { --at: 1; } .mx-horizon > :nth-child(3) { --at: 2; } .mx-horizon > :nth-child(4) { --at: 3; } .mx-horizon > :nth-child(5) { --at: 4; } .mx-horizon > :nth-child(6) { --at: 5; } .mx-horizon > :nth-child(n+7) { --at: 6; }
 [data-dress=car][data-lost=foe] .mx-player[data-who=foe] .dr-die, [data-dress=car][data-lost=you] .mx-player[data-who=you] .dr-die { animation: dr-tips .7s .12s cubic-bezier(.3, 0, .4, 1) both; }
+/* What they play is held up over the cloth, clear of both lives. */
+@media (min-width: 700px) { .t-table[data-game=draft] .t-announce-card { left: 11vw; top: 50%; translate: 0 -50%; } }
 @keyframes dr-tips { 30% { transform: translateY(-20px) rotate(-24deg); } 62% { transform: translateY(5px) rotate(64deg); } 80% { transform: translateY(0) rotate(52deg); } 100% { transform: translateY(3px) rotate(58deg); } }
 [data-dress=car][data-lost] .dr-lamp .on, [data-dress=car][data-lost] .dr-lamp::before { opacity: 0; transition-delay: .5s; }
 @media (prefers-reduced-motion: reduce) { [data-dress=car][data-lost] .dr-die { animation: none !important; } }

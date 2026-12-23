@@ -6,8 +6,9 @@ import { Sounds } from './Sounds';
 import type { Board, Step } from './types';
 
 const said: string[] = [];
-const own: { voices?: object; hears?: (m: { usual: { voice: string }[] }) => unknown } = {};
-vi.mock('./audio', () => ({ listen() {}, enter() {}, leave() {}, say: (voice: string) => void said.push(voice), soundsOf: () => own }));
+const after: Record<string, number | undefined> = {};
+const own: { voices?: object; hears?: (m: { is: string; usual: { voice: string }[] }) => unknown } = {};
+vi.mock('./audio', () => ({ listen() {}, enter() {}, leave() {}, say: (voice: string, cue?: { after?: number }) => void (said.push(voice), after[voice] = cue?.after), saidSoFar: () => said.length, touched: (id: string) => id === 'was early' || (id === 'waits' && said.push('splash') > 0), soundsOf: () => own }));
 
 const board = (more: object = {}): Board => ({ turn: 1, active: 'you', you: { hand: ['a'], life: 20 }, foe: { life: 20 }, cards: { a: { name: 'A' } }, ...more });
 const step = (n: number, more: Partial<Step> = {}): Step => ({ n, by: 'you', kind: 'play', label: '', source: null, targets: [], placement: null, board: board(), beats: [], undoes: null, ...more });
@@ -62,6 +63,11 @@ it('a match begins when nothing lies over it any more, and one gone on with does
   expect(said).toEqual([]);
 });
 
+it('a lesson whose first move was made for the person begins as a match does', () => {
+  render(<Here.Provider value={page()}><Sounds opens /></Here.Provider>);
+  expect(said).toEqual(['begin', 'deal']);
+});
+
 it('a game says what a move sounds like: something else, more, or nothing', () => {
   const after = page({ board: board({ foe: { life: 17 } }) }, { step: step(2) });
   expect(shown(page())(after)).toEqual(['hit']);
@@ -71,6 +77,15 @@ it('a game says what a move sounds like: something else, more, or nothing', () =
   expect(shown(page())(after)).toEqual([]);
   own.hears = () => { throw new Error('a board it did not expect'); };
   expect(shown(page())(after)).toEqual(['hit']);
+});
+
+it('the end is heard as its page comes, after what falls with the last blow', () => {
+  const over = { won: true, reason: '' };
+  expect(shown(page())(page({}, { over }))).toEqual(['win']);
+  expect(after.win).toBe(1.3);
+  const falls = { game: { id: 'x', ends: () => 2700 } } as unknown as Partial<Play>;
+  expect(shown(page(falls))(page(falls, { over: { ...over, won: false } }))).toEqual(['loss']);
+  expect(after.loss).toBe(2.7);
 });
 
 it('what touches the table is heard, but not as paper on wood in a game that has a sound of its own for a card', () => {
@@ -84,4 +99,18 @@ it('what touches the table is heard, but not as paper on wood in a game that has
   own.voices = { play: {}, down: {} };
   lands();
   expect(said).toEqual(['down', 'down']);
+});
+
+it('what a game lets be heard itself as a thing touches the table takes the place of what the frame has for it', () => {
+  shown(page());
+  const its = () => void said.push('weld'), lands = () => document.body.firstElementChild!.dispatchEvent(new CustomEvent('t-lands', { bubbles: true, detail: { id: 'a', heavy: 0.5, x: 10, y: 10 } }));
+  document.body.firstElementChild!.addEventListener('t-lands', its, { once: true });
+  lands();
+  expect(said).toEqual(['weld']);
+  lands();
+  expect(said).toEqual(['weld', 'down']);
+  document.body.dispatchEvent(new CustomEvent('t-lands', { detail: { id: 'waits', heavy: 0.5, x: 10, y: 10 } })); // said before, for the moment it touches
+  expect(said).toEqual(['weld', 'down', 'splash']);
+  document.body.dispatchEvent(new CustomEvent('t-lands', { detail: { id: 'was early', heavy: 0.5, x: 10, y: 10 } })); // a slow page: it could not wait for it any longer
+  expect(said).toEqual(['weld', 'down', 'splash']);
 });
