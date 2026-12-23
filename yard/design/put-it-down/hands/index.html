@@ -72,7 +72,7 @@ const CARDS = {
   // keep it up
   instep: { name: 'In step', arms: { ida: 1, bo: 1 }, stay: 'instep', big: '▶ +2', text: 'Until it is set down, every walking card goes 2 further.' },
   wind: { name: 'Second wind', arms: { ida: 0, bo: 0 }, steps: 1, wind: 3, text: 'Walk 1. If you walked 5 this turn: arms +3 each.' },
-  straps: { name: 'Straps', hands: { ida: 1, bo: 1 }, stay: 'straps', big: 'hold −1', text: 'Stays. Holding costs each 1 arm less.' },
+  straps: { name: 'Straps', hands: { ida: 1, bo: 1 }, stay: 'straps', big: '−1 arm', text: 'Stays. Holding costs each 1 arm less.' },
   // leave it standing
   tea: { name: 'Tea', hands: { ida: 1 }, floor: true, stay: 'tea', big: '−3 all', text: 'Stays. Each turn it ends standing.' },
   ask: { name: 'Ask help', hands: { ida: 1 }, on: 'beside', want: 3, help: true, text: 'One beside: want -3. If that ends it, he helps: Ida has a hand more.' },
@@ -426,7 +426,7 @@ const ABOUT = {
 
 // where they are drawn: at their own step, but never on top of each other
 function spots(s) {
-  const w = 176 * K, a = s.people.filter((p) => s.sitting !== p.id).sort((p, q) => p.x - q.x || p.id.localeCompare(q.id)).map((p) => ({ id: p.id, x: Math.max(90, Math.min(1510, X(p.x) + (p.x < s.pos ? -36 : 36))) }))
+  const w = 176 * K, where = (p) => s.sitting === p.id ? s.pos : p.x, a = s.people.slice().sort((p, q) => where(p) - where(q) || p.id.localeCompare(q.id)).map((p) => ({ id: p.id, x: Math.max(90, Math.min(1510, X(where(p)) + (s.sitting === p.id ? 0 : p.x < s.pos ? -36 : 36))) }))
   for (let k = 0; k < 30; k++) for (let i = 1; i < a.length; i++) { const over = w - (a[i].x - a[i - 1].x); if (over > 0) { a[i - 1].x -= over / 2; a[i].x += over / 2 } if (a[0].x < 88 * K) a[0].x = 88 * K; if (a.at(-1).x > 1600 - 88 * K) a.at(-1).x = 1600 - 88 * K }
   return Object.fromEntries(a.map((q) => [q.id, q.x]))
 }
@@ -454,7 +454,7 @@ function draw(s = S, playing = false) {
   for (const [pi, p] of s.people.entries()) {
     seen.add(p.id); let g = G.people[p.id]
     if (!g) { g = G.people[p.id] = el('g', { class: 'walk hot', 'data-person': p.id }); g.append(el('g'), el('g')); g.children[0].innerHTML = person(p.kind); g.children[1].setAttribute('transform', `scale(${K})`); G.folk.append(g); g.addEventListener('pointerenter', () => { hover = p.id; tell(ABOUT[p.kind]) }); g.addEventListener('pointerleave', () => { hover = null; tell('') }) }
-    const sits = s.sitting === p.id, x = sits ? X(s.pos) : at[p.id]
+    const sits = s.sitting === p.id, x = at[p.id]
     g.style.transform = `translate(${x}px,${LANE}px)`; g.children[0].style.opacity = sits ? 0 : 1
     g.children[1].innerHTML = plate(s, p, f)
     if (!sits && !playing) {

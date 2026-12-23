@@ -24,7 +24,7 @@ export const CARDS = {
   // keep it up
   instep: { name: 'In step', arms: { ida: 1, bo: 1 }, stay: 'instep', big: '▶ +2', text: 'Until it is set down, every walking card goes 2 further.' },
   wind: { name: 'Second wind', arms: { ida: 0, bo: 0 }, steps: 1, wind: 3, text: 'Walk 1. If you walked 5 this turn: arms +3 each.' },
-  straps: { name: 'Straps', hands: { ida: 1, bo: 1 }, stay: 'straps', big: 'hold −1', text: 'Stays. Holding costs each 1 arm less.' },
+  straps: { name: 'Straps', hands: { ida: 1, bo: 1 }, stay: 'straps', big: '−1 arm', text: 'Stays. Holding costs each 1 arm less.' },
   // leave it standing
   tea: { name: 'Tea', hands: { ida: 1 }, floor: true, stay: 'tea', big: '−3 all', text: 'Stays. Each turn it ends standing.' },
   ask: { name: 'Ask help', hands: { ida: 1 }, on: 'beside', want: 3, help: true, text: 'One beside: want -3. If that ends it, he helps: Ida has a hand more.' },
