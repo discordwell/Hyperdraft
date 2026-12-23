@@ -21,7 +21,7 @@ describe("the places of the fights", () => {
   });
 
   it("are there for every fight of the Old Country", () => {
-    expect(Object.keys(game.content.cases).filter((fight) => game.content.cases[fight]!.act === 3 && !(fight in PLACES))).toEqual([]);
+    expect(Object.values(game.content.cases).filter((c) => c.act === 3 && !(c.id in PLACES)).map((c) => c.id)).toEqual([]);
   });
 
   it.each(Object.keys(PLACES))("%s leaves no cell of a stage empty and looks like no other", (fight) => {
