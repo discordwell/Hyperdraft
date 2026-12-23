@@ -407,7 +407,8 @@
 /* A phone on its side: the hall of the desk, a third as large. What a finger presses and what one reads keep a size of their own. */
 @media (max-height: 500px) {
   .clk-bench .clk-hand { right: 336px; }
-  .clk-gauge { right: 284px; top: 5px; } .clk-gauge small { font-size: 11px; top: 100%; }
+  .clk-bench .t-hand-card { bottom: 8px; }
+  .clk-gauge { right: 284px; top: 3px; } .clk-gauge small { font-size: 11px; top: calc(100% - 1px); }
   .clk-left { right: 244px; bottom: 12px; }
   .clk-bench .clk-box-of-buttons { top: 4px; right: 6px; width: 230px; height: calc(100% - 12px); max-height: 62px; padding: 7px; display: flex; flex-direction: row; gap: 6px; border-radius: 12px; }
   .clk-box-of-buttons .t-button, .clk-box-of-buttons:has(.clk-all) .t-button:not(.clk-all) { height: 100%; padding: 0 6px; border-radius: 8px; }

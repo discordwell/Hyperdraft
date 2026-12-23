@@ -48,6 +48,8 @@ export interface Spot {
   spread: number;
   /** Another stands before it: what its parts are worth is told when one points at it. */
   behind?: boolean;
+  /** So far down from its top the numbers of one that stands behind it reach. */
+  under?: number;
 }
 
 /** One place: a robot `h` tall in `cell` of the floor's width, its two numbers as large and as far apart as fit in there. */
@@ -402,7 +404,7 @@ function clear(cards: Clankers['cards'], id: string, spot: Spot, others: Readonl
   });
 }
 
-/** Every figure and every number stands inside the hall; and who has another right before it is marked. */
+/** Every figure and every number stands inside the hall; and who has another right before it, or another's numbers over its head, is marked. */
 function seen(hall: Hall, board: Clankers, places: Map<string, Spot>): Map<string, Spot> {
   const all = [...places].flatMap(([id, spot]) => {
     const card = board.cards[id];
@@ -417,7 +419,8 @@ function seen(hall: Hall, board: Clankers, places: Map<string, Spot>): Map<strin
       const wide = Math.min(spot.x + w * 0.4, s2.x + w2 * 0.4) - Math.max(spot.x - w * 0.4, s2.x - w2 * 0.4), high = spot.y - (s2.y - h2);
       return Math.max(0, wide / (w * 0.8)) * Math.max(0, Math.min(1, high / h));
     };
-    return [id, { ...spot, behind: all.some((o) => covers(o) > 0.3) }];
+    const hangs = ({ id: other_, spot: s2 }: (typeof all)[number]) => (other_ === id || s2.y >= spot.y || Math.abs(s2.x - spot.x) > w * 0.4 + (s2.spread + 1.1) * s2.r ? 0 : s2.y + 1.1 * s2.r - (hall.phone ? 3 : 6) - (spot.y - h));
+    return [id, { ...spot, behind: all.some((o) => covers(o) > 0.3), under: Math.max(0, ...all.map(hangs)) }];
   }));
 }
 
