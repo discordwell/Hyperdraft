@@ -212,7 +212,7 @@ function underHer(piece: string, { w, h }: Rect): Point | undefined {
 }
 
 /** On a phone what says that more is below lies across the whole page, the line's room too, and has no edge. */
-const MORE_ACROSS = `[data-scroll-more] { margin-left: -${PHONE_LINE_W}px; padding-left: ${PHONE_LINE_W}px; border: none !important; background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 80%, transparent) 40%) !important; }`;
+const MORE_ACROSS = `[data-scroll-more] { margin-left: -${PHONE_LINE_W}px; padding-left: ${PHONE_LINE_W}px; border: none !important; background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 80%, transparent) 40% 60%, transparent) !important; mask-image: linear-gradient(to right, transparent 90px, #000 160px); }`;
 /** On a phone the arrow to what lies below stands left of the sand and not under it. */
 const MORE_BY_SAND = `[data-scroll-more] { justify-content: flex-start !important; padding-left: ${PHONE_LINE_W + 22}px; }`;
 
