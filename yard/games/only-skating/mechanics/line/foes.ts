@@ -35,6 +35,7 @@ import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
 import { ofTheCall } from "./crowd.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { collect } from "./park.ts";
+import { holdsMark } from "./spot-verbs.ts";
 
 // ---- the foes' statuses ------------------------------------------------------------------------------------------------
 
@@ -192,7 +193,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         net(es, s, k, by);
         return;
       case "fee":
-        if (riding(s)) takeCoin(es, k, (took) => `${foeName(es, by)} charges ${took} coin for the ride.`);
+        if (riding(s) && holdsMark(s, "licence") === 0) takeCoin(es, k, (took) => `${foeName(es, by)} charges ${took} coin for the ride.`);
         return;
       case "sand":
         if (k === 0) return;

@@ -43,12 +43,18 @@ export type BossKey = "tor" | "maren" | "stowe";
 /** The boss as the page has him now: how much of the height it keeps for him is his own (foe-looks.ts `KING_STANDS`), his Rise, his Guard, and whether he is felled. */
 export type BossSeen = { readonly who: FigureId; readonly is: BossKey; readonly body: number; readonly rise: number; readonly guard: number; readonly felled: boolean };
 
+/** The hole behind Wren that blows come out of (2026-12-23, mechanics/course/behind.ts): how many of the two boards over it are still up. */
+export type HoleSeen = { readonly boards: number };
+/** What strikes out of it, as a beat names who strikes. It is no figure of the scene: the stage draws its arm (skin/hole.ts). */
+export const IN_HOLE: FigureId = "hole";
+
 /** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */
-export type CourseScene = StageScene & { readonly spots: readonly number[]; readonly row: number; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; readonly boss: BossSeen | null; /** See `belowOf`. */ readonly below: readonly FigureId[] };
+export type CourseScene = StageScene & { readonly spots: readonly number[]; readonly row: number; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; readonly boss: BossSeen | null; readonly hole: HoleSeen | null; /** See `belowOf`. */ readonly below: readonly FigureId[] };
 /** Who has climbed down from the stage's floor onto her course: the page has his feet lower by `BELOW` of his height. */
 export const belowOf = (s: StageScene): readonly FigureId[] => (s as Partial<CourseScene>).below ?? [];
 export const BELOW = .4;
 export const spotsOf = (s: StageScene): readonly number[] => (s as Partial<CourseScene>).spots ?? [];
 export const yardOf = (s: StageScene): boolean => (s as Partial<CourseScene>).yard === true;
 export const bossOf = (s: StageScene): BossSeen | null => (s as Partial<CourseScene>).boss ?? null;
+export const holeOf = (s: StageScene): HoleSeen | null => (s as Partial<CourseScene>).hole ?? null;
 export const rowOf = (s: StageScene): number => (s as Partial<CourseScene>).row ?? s.rect.h;

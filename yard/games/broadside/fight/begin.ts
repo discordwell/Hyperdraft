@@ -5,7 +5,7 @@ import { course, newDrive, norm, r3, RAD } from "./geo.ts";
 import { K } from "./numbers.ts";
 import { answers, PARTS, tow } from "./plot.ts";
 import type { Due, Fight, Foe, Kind } from "./state.ts";
-import type { Begin } from "../rules/types.ts";
+import type { Begin } from "../content/types.ts";
 
 /** What the fight's rules lend to it. */
 export type Beginner = {

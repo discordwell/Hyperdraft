@@ -909,9 +909,12 @@ def build(name, spec, cutter, readings, out):
     print(name, len(P), "corners", len(F), "triangles", *size, "KB", flush=True)
 
 
+MOVES = ("strike", "acts", "clasp", "rest", "stirs", "runs")
+
+
 def moves(spec):
     """What the cast's file says of how he moves, which the stage reads as it stands there."""
-    return {"holds": spec.get("holds", ""), **{k: spec[k] for k in ("strike", "acts", "clasp") if k in spec}}
+    return {"holds": spec.get("holds", ""), **{k: spec[k] for k in MOVES if k in spec}}
 
 
 def write(path, head, raw):
@@ -927,7 +930,7 @@ def move(name, spec, out):
     with open(path, "rb") as f:
         b = f.read()
     size = struct.unpack("<I", b[:4])[0]
-    head = {k: v for k, v in json.loads(b[4 : 4 + size]).items() if k not in ("strike", "acts", "clasp")}
+    head = {k: v for k, v in json.loads(b[4 : 4 + size]).items() if k not in MOVES}
     write(path, {**head, **moves(spec)}, b[4 + size :])
 
 

@@ -39,6 +39,7 @@ class Batch(unittest.TestCase):
         self.dir = Path(tempfile.mkdtemp(prefix="yard-codex-test-"))
         os.environ["YARD_IMAGE_LOCK"] = str(self.dir / "image.lock")
         self.calls = []
+        self.refs = []
         self.real = codex_image.generate
 
     def tearDown(self):
@@ -60,12 +61,33 @@ class Batch(unittest.TestCase):
     def fake(self, fail_from=None):
         def generate(prompt, out, refs=(), transparent=False, timeout=900):
             self.calls.append(prompt)
+            self.refs.append([Path(r).name for r in refs])
             if fail_from is not None and len(self.calls) > fail_from:
                 raise codex_image.GenError(2, "no image made; the usage limit is reached")
             Path(out).parent.mkdir(parents=True, exist_ok=True)
             Path(out).write_bytes(b"png")
             return {"mode": "RGB", "wall_seconds": 1.0, "tool_seconds": 1.0}
         codex_image.generate = generate
+
+    def test_the_game_s_key_picture_leads_every_job_but_the_ones_that_make_it(self):
+        self.fake()
+        yard = self.dir / "yard"
+        for d in ("tools/art", "games/kiln", "games/lamp"):
+            (yard / d).mkdir(parents=True)
+        (yard / "games/kiln/key.png").write_bytes(b"key")
+        lists = self.dir / "art-runs/yard-kiln"
+        lists.mkdir(parents=True)
+        f = lists / "jobs.json"
+        f.write_text(json.dumps([{"prompt": "a tongs", "out": "a.png", "refs": ["old.png"]}, {"prompt": "the kiln", "out": "b.png", "key": False}]))
+        with mock.patch.object(codex_image, "__file__", str(yard / "tools/art/codex_image.py")):
+            self.assertEqual(self.run_batch(f)[0], 0)
+            self.assertEqual(self.refs, [["key.png", "old.png"], []])
+            self.assertEqual(self.calls, [f"{codex_image.HAND}\n\na tongs", "the kiln"])
+            # Another game's list has none, and is painted as it says; asked for by name, the lack of one is said.
+            code, _, err = self.run_batch(self.jobs(1))
+            self.assertEqual((code, self.calls[-1]), (0, "picture 0"))
+            self.assertIn("no key picture", err)
+            self.assertEqual(self.run_batch(self.jobs(1), "--game", "lamp")[0], 2)
 
     def test_a_batch_run_again_makes_only_what_is_missing(self):
         f = self.jobs(300)

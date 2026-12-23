@@ -65,6 +65,6 @@ describe("the new-run page", () => {
   it("says what each contract gives and what it takes, in signs and one short line each", () => {
     expect(Object.keys(TERMS)).toEqual(Object.keys(DEALS));
     for (const [id, terms] of Object.entries(TERMS)) for (const { signs, line } of [terms.gives, terms.takes]) expect([signs.length > 1, line.length <= 32], `${id}: ${line}`).toEqual([true, true]);
-    for (const box of [DESK, PHONE]) for (const side of ["gives", "takes"]) expect(page("hard", box, true).split(`data-term="${side}"`)).toHaveLength(DEALS_OFFERED + 1);
+    for (const box of [DESK, PHONE]) for (const side of ["gives", "takes"]) expect(page("hard", box, true).split(`data-side="${side}"`)).toHaveLength(DEALS_OFFERED + 1);
   });
 });

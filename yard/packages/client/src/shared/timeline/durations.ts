@@ -97,6 +97,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   hunch: () => fixed(400),
   floor: () => fixed(350),
   placed: (e) => fixed(120 + 60 * Math.max(0, e.n - 1)),
+  unplaced: () => fixed(0),
   symbolsLost: () => fixed(300),
   held: () => fixed(300),
   stepFilled: () => fixed(500),

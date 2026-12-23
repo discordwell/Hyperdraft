@@ -42,7 +42,7 @@ export const quietHouse: Fight = {
     id: CASE, name: "The Quiet House", act: 3, tier: "elite", street: false,
     mech: says(`${QUIET === 3 ? "Three" : QUIET} cards a turn are quiet. Each one after that wakes a sleeper, and so does hitting one.`, "Quiet cards left", { rule: { id: "sleepers", quiet: QUIET, who: SLEEPER, move: walks.id } }),
     place: { plate: "bg/case/the_quiet_house", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: PRUCE }, says: "Shh. They've only just gone off." },
+    opening: null,
     people: [],
     enemies: [slot(PRUCE), ...Array.from({ length: BEDS }, () => slot(SLEEPER))],
     waves: [],
@@ -60,7 +60,7 @@ export const quietHouse: Fight = {
   leads: [
     {
       def: { id: leadId("a3_56_the_quiet_house"), act: 3, kind: "elite", title: "The Quiet House", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "My sister went to the League's rest home for a week. That was March. They say she's sleeping nicely.",
+      says: "My sister went to the League's rest home for a week. That was March.",
       by: "bust/landlady",
       pin: "bust/landlady",
       story: { channel: "door" },

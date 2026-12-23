@@ -30,7 +30,7 @@
 // says of the room by the gatehouse is a reason in the bible, and nobody reads it out.
 
 import type { ActDef, CaseDef, CaseId, CaseTier, Condition, EndingSays, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
-import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
+import { HERO, caseId, caseSlots, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
 import type { CaseData } from "../../mechanics/types.ts";
@@ -43,6 +43,7 @@ import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
 import { windUpIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
+import { atTheDoor, hardWaveOf } from "../hard.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
 import { saidIn } from "../said.ts";
@@ -55,7 +56,8 @@ import { saidIn } from "../said.ts";
  */
 export type Foe = ActThreeThingKey | "security" | "old_wing";
 export const foeId = (k: Foe): EnemyId => (k === "security" ? actTwoThingId(k) : k === "old_wing" ? actOneThingId(k) : actThreeThingId(k));
-export const foeName = (k: Foe): string => (k === "security" ? ACT_TWO_THINGS[k] : k === "old_wing" ? ACT_ONE_THINGS[k] : ACT_THREE_THINGS[k]).name;
+const thingOf = (k: Foe): { readonly name: string; readonly nerve: number } => (k === "security" ? ACT_TWO_THINGS[k] : k === "old_wing" ? ACT_ONE_THINGS[k] : ACT_THREE_THINGS[k]);
+export const foeName = (k: Foe): string => thingOf(k).name;
 
 /** A person of the bible's cast as the content names them: `beast_<role>` (content/map.ts's keys, kept). */
 const personOf = (role: string): PersonId => personId(`${PREFIX}${role.replace(/-/g, "_")}`);
@@ -122,6 +124,8 @@ export type Piece = {
   readonly then?: readonly { readonly things: NonEmpty<Foe>; readonly via: Way; readonly hitFirst?: 1 }[];
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly Foe[];
+  /** On Hard one more stands at its door from turn one, and comes in on turn two (content/hard.ts). */
+  readonly hardDoor?: true;
   /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
   /** The boss's one line as he comes in (2026-12-23, the coordinator: "and only his own"); content/said.ts. */
@@ -156,16 +160,16 @@ const QUEUE: Way = { id: wayId("queue"), at: 0.95 };
 export const ACT_THREE_PIECES: readonly Piece[] = [
   // The cold opens, one a run: the yard at night, the first fight. Together.
   // "Three of the Site's dogs are loose in the yard."
-  { key: "a3_dogs", scene: "a3-first-dogs", kind: "open", things: ["kennel_dog", "kennel_dog", "kennel_dog"], hitFirst: 1, people: [RUTH_BEHIND] },
+  { key: "a3_dogs", scene: "a3-first-dogs", kind: "open", things: ["kennel_dog", "kennel_dog", "kennel_dog"], hardDoor: true, hitFirst: 1, people: [RUTH_BEHIND] },
   // "Things are coming up under the loading dock's shutters."
-  { key: "a3_dock", scene: "a3-first-dock", kind: "open", things: ["crawler", "crawler", "crawler"], hitFirst: 1, people: [RUTH_BEHIND] },
+  { key: "a3_dock", scene: "a3-first-dock", kind: "open", things: ["crawler", "crawler", "crawler"], hardDoor: true, hitFirst: 1, people: [RUTH_BEHIND] },
 
   // Row 2. Two walkers on the wire. 2026-12-22 (`LIGHTER`): no crawler under it and no third walker after them. Both in the
   // cage push 20, past the lowest wall that holds one, so the wall is asked of a walker shut in alone.
   // 2026-12-22, later: the second waited on turn one, and they hit for 9, 9 and 14, one at a time. That cost the
   // strongest test player 4 health, too little for this act. Now the second opens with a leg up while the first steps over twice:
   // 9, then 23, the 14 of it seen from turn one, then 9, then 14.
-  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], twoOnTwo: true, people: [RUTH_BEHIND] },
+  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], hardDoor: true, twoOnTwo: true, people: [RUTH_BEHIND] },
   // Row 2: the Radio Room (an Unknown room): a guard at the set, and something in the static, hiding.
   { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["gate_guard", "crawler"], hides: ["crawler"], people: [RUTH_BEHIND] },
   // Row 2, one hand long (content/one-hand.ts): four asleep by the kennels' bowls.
@@ -196,7 +200,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
 
   // Row 5. The extra dog, after the kennels: one dog sits with it (`LIGHTER`: two before), and no more come, for it gets up
   // when it is alone.
-  { key: "a3_extra_dog", scene: "a3-extra-dog", kind: "fight", things: ["extra_dog", "kennel_dog"], people: [RUTH_BEHIND] },
+  { key: "a3_extra_dog", scene: "a3-extra-dog", kind: "fight", things: ["extra_dog", "kennel_dog"], hardDoor: true, people: [RUTH_BEHIND] },
   // The Old Watchtower (an Unknown room): the Thing in the Old Wing up its stairs, and a crawler under its door. Only bars
   // that stood before this turn hold the one, and with more than 1 to spare the other slips out, so turn one asks how tall
   // a wall to leave standing for tomorrow. 2026-12-22: it was a moth and a walker, 15 in hits on turn one and nothing to
@@ -206,7 +210,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
 
   // Row 6: the middle room, on the road outside the gate: the big one with a moth. 2026-12-22 (`LIGHTER`): no second moth
   // after them; its rule is met in the first turns.
-  { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "big_moth"], people: [RUTH_BEHIND] },
+  { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "big_moth"], hardDoor: true, people: [RUTH_BEHIND] },
   // The flagpole: the thing at the top and a moth round the lights. 2026-12-22 (`LIGHTER`): no second moth off the pole.
   { key: "a3_pole", scene: "a3-pole", kind: "fight", things: ["pole", "big_moth"], people: [RUTH_BEHIND] },
 
@@ -308,6 +312,8 @@ function caseOf(p: Piece): CaseDef {
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);
+  const door = atTheDoor<Foe>(p, "gate_guard", (k) => thingOf(k).nerve);
+  const hard = hardWaveOf(door === null ? null : foeId(door));
   const waves = (p.then ?? []).map((w) => ({ enemies: nonEmpty(w.things.map((k, i) => ({ ...slot(k), ...waits(k, behind(w.hitFirst, i)) })), `${p.key}'s wave`), turn: null, via: w.via.id }));
   return {
     id,
@@ -316,11 +322,12 @@ function caseOf(p: Piece): CaseDef {
     act: 3,
     tier: TIER[p.kind],
     street: false,
-    place: { plate: `bg/case/${id}`, mirror: false, ways: [...new Map((p.then ?? []).map((w) => [w.via.id, w.via])).values()] },
+    place: { plate: `bg/case/${id}`, mirror: false, ways: [...new Map((p.then ?? []).map((w) => [w.via.id, w.via])).values(), ...hard.ways] },
     opening: saidIn(p, foeId(p.things[0])),
     people: p.people ?? [],
     enemies: p.things.map((k, i): EnemySlot => ({ ...slot(k), ...opens(k, i) })),
     waves,
+    ...hard.waves,
     scene: { name: s.title, pattern: null },
     beats: [],
     optional: null,
@@ -542,7 +549,7 @@ export const ACT_THREE_CAST: readonly { readonly id: string; readonly name: stri
     name: e.name,
     kind: "thing" as const,
     // A thing a room's boss or elite calls in, or the gate's chain brings, is in that room too.
-    rooms: ACT_THREE_CASES.filter((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].some((s) => s.enemy === e.id) || roomCalls(c).includes(e.id)).map((c) => c.name),
+    rooms: ACT_THREE_CASES.filter((c) => caseSlots(c).some((s) => s.enemy === e.id) || roomCalls(c).includes(e.id)).map((c) => c.name),
   })),
   ...PEOPLE.map((p) => ({ id: p.id as string, name: p.name, kind: "person" as const, rooms: ACT_THREE_CASES.filter((c) => c.people.some((x) => x.who === p.id)).map((c) => c.name) })),
 ];

@@ -122,7 +122,7 @@ function TermRow(props: { readonly term: Term; readonly side: "gives" | "takes";
   const sign = (s: Term["signs"][number], i: number): ReactNode =>
     typeof s === "string" ? <Glyph key={i} name={s} size={size} /> : "say" in s ? <span key={i}>{s.say}</span> : <CardSign key={i} kind={s.cards} size={size} />;
   return (
-    <span data-term={side} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: phone ? 2 : 5 }}>
+    <span data-side={side} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: phone ? 2 : 5 }}>
       <span aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6, height: size + (phone ? 4 : 10), boxSizing: "border-box", padding: phone ? "0 7px" : "0 12px", borderRadius: size, border: `${phone ? 1.5 : 2}px solid ${PALETTE.ink}`, background: side === "takes" ? PALETTE.lemon : PALETTE.paper, fontSize: phone ? 14 : 22, lineHeight: 1, whiteSpace: "nowrap" }}>
         <span style={{ marginRight: phone ? 1 : 3 }}>{side === "gives" ? "+" : "−"}</span>
         {term.signs.map(sign)}
@@ -181,15 +181,14 @@ function Contract({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>)
 
 /** The way on with no sponsor: the bare table where a contract would lie. */
 function NoContract(props: { readonly held: boolean; readonly phone: boolean }) {
-  const { title, line } = DEALS_DRESS.words.none;
+  const { title } = DEALS_DRESS.words.none;
   return (
     <span style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 8, height: "100%", boxSizing: "border-box", padding: props.phone ? 8 : 14, border: `var(--stroke) ${props.held ? "solid" : "dashed"} ${props.held ? "var(--focus)" : PALETTE.sage}`, color: PALETTE.paper }}>
       <span className="display" style={{ fontSize: props.phone ? 14 : "var(--fs-lg)" }}>
         {title}
       </span>
-      <span style={{ fontSize: props.phone ? 12.5 : "var(--fs-md)", lineHeight: 1.3 }}>{line}</span>
     </span>
   );
 }
 
-export const DEALS_DRESS: DealDress = { Card: Contract, Mark: Sticker, rule: (deal) => deal.face, words: { wall: "Sponsors", none: { title: "No deal", line: "Film it with no sponsor." } } };
+export const DEALS_DRESS: DealDress = { Card: Contract, Mark: Sticker, rule: (deal) => deal.face, words: { wall: "Sponsors", none: { title: "No deal", line: "" } } };

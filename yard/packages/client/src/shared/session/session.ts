@@ -195,7 +195,7 @@ export class Session {
    */
   closeSays(): boolean {
     const scene = this.told()?.scene ?? null;
-    return scene !== null && (scene.lines.length > 0 || scene.answer !== undefined || scene.picture !== undefined || scene.leads.length > 0 || toldAtOnce(this.journal));
+    return scene !== null && (scene.lines.length > 0 || scene.picture !== undefined || scene.leads.length > 0 || toldAtOnce(this.journal));
   }
 
   /**

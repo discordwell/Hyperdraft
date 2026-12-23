@@ -4,13 +4,11 @@
 // it, and must still be there; then the ways that must still play it, a drag to its place and a pick and its place
 // pressed, are tried, each card's name and kind of place once a way (packages/shell/gfx/hand-walk.ts). Two ways: a mouse
 // in Chromium at 1440 by 900, and a finger in WebKit at 750 by 340, Safari's own viewport on a phone (a game drawn in the
-// desk form alone: at 1024 by 768 on a touch screen). It writes loops/.cache/<id>/facts/hand.json, which
-// `screen.a-click-keeps-the-card` reads. That check is advice, and so is this: it always ends well unless it could not
-// walk at all, and what it found is printed.
+// desk form alone: at 1024 by 768 on a touch screen). What it found is printed and kept in
+// loops/.cache/<id>/facts/hand.json. It is advice: it always ends well unless it could not walk at all.
 //
-// It is a step of its own beside the frame facts, not a part of them: the facts' stamp is a hash of the code that makes
-// them (made.ts), and a hand's walk changes nothing they hold. The build is the one `pnpm gfx` or `pnpm client:build`
-// left; the walk is kept by the build, this pass and the walker, and `--force` walks again.
+// The build is the one `pnpm gfx` or `pnpm client:build` left; the walk is kept by the build, this pass and the walker,
+// and `--force` walks again.
 //
 //   node loops/hand-facts.ts [--game ID] [--dist DIR] [--out FILE] [--id FRAME]... [--workers 2] [--force]
 //

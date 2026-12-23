@@ -1,7 +1,7 @@
 // The strongest player measured for each game, on Hard: players/strongest.json, and what "strongest" takes up from it.
 //
 // A thing is taken up only where it was measured against the player without it on the same seeds and won more, with the
-// 95% interval of the difference above 0 and the sign test under 0.05. Three kinds of thing:
+// 95% interval of the difference above 0 and the sign test under 0.05. Four kinds of thing:
 //
 // - Flags of the sim, such as a deeper search in a boss's fight. The ladder's measuring player (harness/jobs/ladder.ts)
 //   and "strongest" of bin/play-build.ts take them up on every build of the game whose sim knows them.
@@ -12,6 +12,8 @@
 //   one game it won 32 of 40 where the player's own way won 22, and on another build of that game, whose fights cost far
 //   more than its numbers say, it took a hurt player into a hard fight. So bin/play-build.ts lays it only on the player
 //   and the build of a trial it won, and the ladder, which measures a build nobody has tried yet, never does.
+// - The bold road over a map (road.ts). It has no numbers of a build, so like the draft it is laid on just that player, on
+//   every build of the game.
 //
 // What was tried and not taken up is kept too, so nobody plays it again unknowing. A route's numbers are the player's own
 // (bin/route-numbers.ts), in players/route/. To measure a game again: play both arms with bin/play-build.ts, then write
@@ -19,7 +21,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { RouteName } from "./route-price.ts";
+import { boldOf } from "./road.ts";
 import { isRoute } from "./route-price.ts";
 
 /** Runs won of runs played. */
@@ -76,11 +78,14 @@ export function draftTakenUp(yard: string, game: string, player: string): string
   return last !== undefined && wonMore(last) ? last.laid.replace(/^--draft /, "") : null;
 }
 
-/** The route a player goes by on a build, on Hard, and the file of its numbers: where a trial of just that was won. Null: its own way. */
-export function routeTakenUp(yard: string, game: string, at: { readonly player: string; readonly build: string }): { readonly name: RouteName; readonly numbers: string } | null {
-  for (const t of strongestOf(yard, game)?.tried ?? []) {
-    const name = t.laid.replace(/^--route /, "");
-    if (isRoute(name) && t.numbers !== undefined && t.on === at.player && t.build === at.build && wonMore(t)) return { name, numbers: join(yard, PLAYERS, t.numbers) };
-  }
-  return null;
+/**
+ * The way a player goes over the map, on Hard. A route priced on this very build, with the file of its numbers, where a
+ * trial of just that was won; else the bold road, where its last trial of just that player was won, on any build of the
+ * game. Null: its own way.
+ */
+export function routeTakenUp(yard: string, game: string, at: { readonly player: string; readonly build: string }): { readonly name: string; readonly numbers?: string } | null {
+  const its = (strongestOf(yard, game)?.tried ?? []).filter((t) => t.on === at.player).map((t) => ({ ...t, name: t.laid.replace(/^--route /, "") }));
+  for (const t of its) if (isRoute(t.name) && t.numbers !== undefined && t.build === at.build && wonMore(t)) return { name: t.name, numbers: join(yard, PLAYERS, t.numbers) };
+  const bold = its.filter((t) => boldOf(t.name) !== null).at(-1);
+  return bold !== undefined && wonMore(bold) ? { name: bold.name } : null;
 }

@@ -12,7 +12,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { ActionKey } from "../../../../packages/shell/src/engine.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
-import { heldTo, saysIn } from "../../../../harness/checks/page/sweep.tsx";
+import { heldTo, saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { EnemyView, EventBlock, GameEvent } from "../../../../packages/core/src/index.ts";
 import { foldEvents, observe, playerEvents, playerView, statusTableOf } from "../../../../packages/core/src/index.ts";

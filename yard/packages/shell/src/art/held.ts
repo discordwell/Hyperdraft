@@ -6,6 +6,7 @@
 // titles could show, on a line that brings 60 to 90 KB a second (2026-12-22).
 
 import { useEffect, useState } from "react";
+import { again } from "./again.ts";
 import { askFor } from "./coming.ts";
 
 /** An image of a drawing that names a file rather than holding it. */
@@ -14,8 +15,9 @@ const NAMED = /(<image\b[^>]*?\shref=")(?!data:)([^"]+)("[^>]*>)/g;
 /** The files a drawing names, in its order. */
 export const namedIn = (svg: string): readonly string[] => [...svg.matchAll(NAMED)].map((m) => m[2]!);
 
-/** The files read so far, each as an address that holds it whole; empty for one that would not come. */
+/** The files read so far, each as an address that holds it whole. */
 const read = new Map<string, string>();
+/** Those on their way. */
 const reading = new Map<string, Promise<void>>();
 
 /** The drawing with each file it names held in it, the ones not read yet left out, and which those are. */
@@ -24,7 +26,7 @@ export function holding(svg: string): { readonly svg: string; readonly waits: re
   const whole = svg.replace(NAMED, (_all, open: string, url: string, close: string) => {
     const held = read.get(url);
     if (held === undefined) waits.push(url);
-    return held === undefined || held === "" ? "" : `${open}${held}${close}`;
+    return held === undefined ? "" : `${open}${held}${close}`;
   });
   return { svg: whole, waits };
 }
@@ -41,19 +43,23 @@ async function wholeOf(url: string): Promise<string> {
   });
 }
 
-/** Reads each file once, as a picture the page waits for; one that does not come is left out of its drawing for good. */
+/** Reads each file once, as a picture the page waits for; one that does not come is left out of its drawing, and read anew by the next to ask. */
 export function readFiles(urls: readonly string[]): Promise<void> {
   return Promise.all(
     urls.map((url) => {
+      if (read.has(url)) return undefined;
       let p = reading.get(url);
       if (p === undefined) {
         const over = askFor(url);
         p = wholeOf(url)
           .then(
             (whole) => void read.set(url, whole),
-            () => void read.set(url, ""),
+            () => {},
           )
-          .finally(over);
+          .finally(() => {
+            over();
+            reading.delete(url);
+          });
         reading.set(url, p);
       }
       return p;
@@ -61,18 +67,24 @@ export function readFiles(urls: readonly string[]): Promise<void> {
   ).then(() => undefined);
 }
 
-/** Reads the files a drawing on the page still waits for, and draws the page again once they are here. */
+/** Reads the files a drawing on the page still waits for, and draws the page again once they are here; one that does not come is asked for again (again.ts). */
 export function useHeld(waits: readonly string[]): void {
   const [, draw] = useState(0);
   const files = waits.join(" ");
   useEffect(() => {
     if (files === "") return;
+    const asks: (() => void)[] = [];
     let shown = true;
-    void readFiles(files.split(" ")).then(() => {
-      if (shown) draw((n) => n + 1);
-    });
+    const get = (urls: readonly string[]): void =>
+      void readFiles(urls).then(() => {
+        if (!shown) return;
+        for (const url of urls) if (!read.has(url)) asks.push(again(url, () => get([url])));
+        draw((n) => n + 1);
+      });
+    get(files.split(" "));
     return () => {
       shown = false;
+      for (const stop of asks) stop();
     };
   }, [files]);
 }

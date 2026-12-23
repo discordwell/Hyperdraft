@@ -1,5 +1,5 @@
 // The story as data: who is in it, what every run must see, each act's scenes, what is said in them, and an Unknown's
-// ways. The story checks (packages/lint/src/story, harness/checks/story/) read it; docs/yard/pelagic/story/synthesis.md
+// ways. The story checks (packages/lint/src/story) read it; docs/yard/pelagic/story/synthesis.md
 // says why.
 //
 // Every key names a role, never the title, the hook or a person's name, so a name changes in one place: people are roles

@@ -107,7 +107,7 @@ function canPay(game: Game, run: RunState, p: CallerPrice): boolean {
 /** The piece somebody gives: the first of his the kit has none like, or his first where there is nothing to look in. */
 const pieceFor = (run: RunState | null, of: NonEmpty<FindDef>): FindDef => of.find((f) => !kitHolds(run?.kit, f.kind)) ?? of[0];
 const found = (find: FindDef) => ({ id: "caller", tier: "normal", find }) as const;
-/** What a piece pays instead where the kit has no room for it, or null where it goes in. */
+/** What a piece pays instead where the kit holds one of its kind, or null where it can go in. */
 const noRoom = (run: RunState | null, of: NonEmpty<FindDef>): number | null => {
   const deal = dealFind(run?.kit ?? [], found(pieceFor(run, of)));
   return deal !== null && "refused" in deal ? deal.gold : null;
@@ -227,7 +227,7 @@ export function giftWords(game: Game, run: RunState | null, g: CallerGift): stri
   if ("sends" in g) return `${a(game.content.enemies[g.sends]?.name ?? g.sends)} in this act's boss fight`;
   if ("relic" in g) return inside(relicText({ game, combat: null }, relicDef(game.content, g.relic)));
   // Said before he pays for it: with a full kit he gets gold and not the piece.
-  if ("piece" in g && noRoom(run, g.piece) !== null) return `${noRoom(run, g.piece)} gold, for your kit is full`;
+  if ("piece" in g && noRoom(run, g.piece) !== null) return `${noRoom(run, g.piece)} gold, for you have one in your kit`;
   if ("piece" in g) return `${inside(pieceFor(run, g.piece).name)}, a head start at the last ${encounterWord(wordsOf(game))}`;
   if ("leftBehind" in g) return g.leftBehind === "cards" ? "1 of the best cards you ever left behind, upgraded" : "1 of the relics you left behind";
   if ("tonight" in g) return `${game.content.cases[g.tonight]?.name ?? g.tonight}, now, and the day is still yours`;

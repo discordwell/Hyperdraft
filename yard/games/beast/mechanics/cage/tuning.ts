@@ -15,6 +15,7 @@ export const CAGE_TUNING: CageTuning = {
   cellBars: "every",
   hypeRule: "none",
   pushBps: 10000,
+  hardPush: [0, 0, 0],
   left: "none",
   // sim.py `BITE`: round 4's bite, fork left's third arm.
   bite: { safe: 1, euclid: 1, keter: 2 },

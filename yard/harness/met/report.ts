@@ -225,7 +225,7 @@ export const adviceOf = (id: string, w: Pick<Written, "lines" | "unused" | "pict
   const pictures = w.pictures.unused.length;
   if (w.unused.length === 0 && pictures === 0) return null;
   const lines = `${w.unused.length} of ${w.lines.length} written lines`;
-  return `${w.unused.length === 0 ? count(pictures, "picture") : pictures === 0 ? lines : `${lines} and ${count(pictures, "picture")}`} ${w.unused.length + pictures === 1 ? "is" : "are"} used by no code: pnpm yard met --game ${id}`;
+  return `${w.unused.length === 0 ? count(pictures, "picture") : pictures === 0 ? lines : `${lines} and ${count(pictures, "picture")}`} ${w.unused.length + pictures === 1 ? "is" : "are"} used by no code. Nobody missed ${w.unused.length + pictures === 1 ? "it: delete it" : "them: delete them"} (pnpm yard met --game ${id})`;
 };
 
 /** Lines by the folder at the top of their files, the most first. */

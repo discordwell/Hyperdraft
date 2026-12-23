@@ -67,12 +67,12 @@ function playOut(g: Game, s0: GameState, pick: Pick): string {
 /** Whether a move holds a word to the line, or a mend. */
 const says = (ev: LineFoeEv | "mend") => (op: Op): boolean => (ev === "mend" ? op.op === "mend" : op.op === "mech" && op.id === LINE && op.ev === ev);
 
-/** The pack with a foe's move that holds `ev` made every turn: that move alone, its whole pattern. */
+/** The pack with a foe's move that holds `ev` made every turn: each of its moves is that one, by its own name, since a fight may name the one it opens on. */
 function everyTurn(g: Game, key: FoeKey, ev: LineFoeEv | "mend"): Game {
   const def = g.content.enemies[foe(key)]!;
   const m = def.pattern.actions.find((a) => a.effect.some(says(ev)));
   if (m === undefined) throw new Error(`${key} has no move that says ${ev}`);
-  const only: EnemyDef = { ...def, pattern: { ...def.pattern, opener: [], then: { kind: "cycle", order: [m.id] }, swaps: [] } };
+  const only: EnemyDef = { ...def, pattern: { ...def.pattern, actions: def.pattern.actions.map((a) => ({ ...m, id: a.id })) as unknown as typeof def.pattern.actions } };
   return { ...g, content: { ...g.content, enemies: { ...g.content.enemies, [only.id]: only } } };
 }
 

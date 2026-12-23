@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterAll, describe, expect, it } from "vitest";
 import { bench, memoryLine, memoryShort, parseSwap, readMemory, scaleFrom } from "../../run/bench.ts";
-import { loadSplit } from "../../run/reap.ts";
+import { loadSplit } from "../../run/load.ts";
 import { LIMITS } from "../../targets.ts";
 import { scratch } from "./scratch.ts";
 

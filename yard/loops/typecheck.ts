@@ -29,6 +29,7 @@ const NAMED = [
   "harness",
   "packages/lock",
   "packages/tmp",
+  "packages/run",
   "packages/lint",
   "tools/audio",
   "packages/shell",

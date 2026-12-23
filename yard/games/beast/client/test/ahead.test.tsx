@@ -22,7 +22,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Still } from "../../../../packages/shell/src/cinema/use-still.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { aheadOf } from "../../../../harness/checks/screen/map-shows-ahead.check.ts";
+import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { behindCount } from "../behind.ts";

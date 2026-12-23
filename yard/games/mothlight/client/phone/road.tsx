@@ -20,13 +20,14 @@ import type { Dealt, PageProps } from "../pages/offers.tsx";
 import { Deal, OnButton, Thing, fitCards, keyOf, roomOf } from "../pages/offers.tsx";
 import { Deck, pilesOf } from "../pages/deck.tsx";
 import type { Bed } from "../road/cove.tsx";
-import { bedShown } from "../road/cove.tsx";
+import { bedShown, restSaid } from "../road/cove.tsx";
 import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
 import { burnedWords, endedWords } from "../road/ending.tsx";
 import { moves, obsOf } from "../road/index.tsx";
 import type { Picture } from "../road/place.tsx";
 import { Mark, Painted, RelicPicture, pictureOf, upgradeWord } from "../road/place.tsx";
+import { SELL, lightSale } from "../road/sale.ts";
 import { ROAD, night, roadStyle, warm } from "../road/skin/look.ts";
 import { MARKS, markOf } from "../road/skin/marks.ts";
 import type { AnswerView, ChoiceView, WayView } from "../road/view.ts";
@@ -87,14 +88,16 @@ function BurnPage(props: PageProps & { readonly region: string; readonly ground:
 
 export function PhoneShop(props: Props) {
   const o = obsOf(props);
-  return o?.screen.view === "fence" ? <Market {...props} act={o.run.act} stock={o.screen} gold={o.run.gold} deck={o.run.deck} /> : null;
+  return o?.screen.view === "fence" ? <Market {...props} act={o.run.act} stock={o.screen} gold={o.run.gold} deck={o.run.deck} lights={o.lantern.lit} /> : null;
 }
 
-function Market(props: PageProps & { readonly act: number; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[] }) {
+function Market(props: PageProps & { readonly act: number; readonly lights: number; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[] }) {
   const { box, model, bar, stock, gold } = props;
   const { legal } = model;
   const [picked, setPicked] = useState<string | null>(null);
   const [burning, setBurning] = useState(false);
+  const [selling, setSelling] = useState(false);
+  const light = lightSale(legal, props.lights);
   const shelves = useBelow(40);
   const ground = <Ground box={box} of={pictureOf("shop", props.act)} />;
   const burnKey = (uid: number) => keyOf(legal, (a) => a.t === "removeCard" && a.card === uid);
@@ -125,8 +128,10 @@ function Market(props: PageProps & { readonly act: number; readonly stock: Fence
             </button>
           )}
           {!stock.removalUsed && (
-            <button type="button" className="quiet" data-control="burn" onClick={() => setBurning(!burning)}>Remove a card</button>
+            <button type="button" className="quiet" data-control="burn" onClick={() => { setSelling(false); setBurning(!burning); }}>Remove a card</button>
           )}
+          {light !== null && !selling && <button type="button" className="quiet" data-control="sell" onClick={() => { setBurning(false); setSelling(true); }}>{SELL.name}</button>}
+          {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{SELL.sure} <Glyph name="gold" size={18} />+{light.gold}</span></ActionButton>}
           {burning && !stock.removalUsed ? <span className="ph-dear">It costs {stock.removalPrice} gold. You have {gold}.</span> : buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go" attrs={{ "data-at-once": "" }}><span className="ph-deed">Buy it <Gold n={buying.price} /></span></ActionButton>}
           {leave !== null && <OnButton k={leave} moveOn="leave">Sail on</OnButton>}
         </>
@@ -140,7 +145,7 @@ function Market(props: PageProps & { readonly act: number; readonly stock: Fence
         />
         <div className="things" data-of="relic">
           {finds.map((r) => (
-            <Thing key={r.relic} relic={r} k={relic(r.relic)} picked={picked === r.relic} pick={() => { setBurning(false); setPicked(picked === r.relic ? null : r.relic); }} under={price(r.price)} />
+            <Thing key={r.relic} relic={r} k={relic(r.relic)} picked={picked === r.relic} pick={() => { setBurning(false); setSelling(false); setPicked(picked === r.relic ? null : r.relic); }} under={price(r.price)} />
           ))}
         </div>
       </div>
@@ -165,10 +170,10 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
       foot={
         <div className="ph-three">
           {stay("bed", props.bed.key, "A warm bed", props.bed.does, "Sleep here")}
-          {stay("rest", props.rest, "Rest", props.heals > 0 ? `Heal ${props.heals}, to ${props.hp + props.heals} of ${props.most}` : "You are not hurt", "Rest here")}
+          {stay("rest", props.rest, "Rest", restSaid(props), "Rest here")}
           <div>
             <ActionButton actionKey={props.study} control="study" moveOn="study" className="ph-answer">
-              <b className="display">Mend your wings</b>
+              <b className="display">Practise</b>
               <span>{upgradeWord(props.upgrades, "Upgrade")}</span>
             </ActionButton>
           </div>
@@ -204,7 +209,7 @@ function PhoneDark(props: PageProps & { readonly act: number; readonly choice: C
         </div>
         <Scrolls className="ph-dark-asks" region="answers">
           <h2>{choice.name}</h2>
-          <p>{choice.lines.map((l) => <span key={l}>{l}</span>)}</p>
+          <p>{choice.line}</p>
           {choice.answers.map((a) => <AnswerRow key={a.id} answer={a} picked={a.id === picked} pick={() => setPicked(a.id === picked ? null : a.id)} />)}
         </Scrolls>
       </div>

@@ -106,7 +106,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
         <HpBar hp={hp} max={max} loss={loss} height={12 * u} label={`HP ${hp} of ${max}${loss > 0 ? `; ending the turn now leaves ${Math.max(0, hp - loss)}` : ""}`} />
         {heart !== null && <Tag heart={heart} u={u} reduced={props.reduced} />}
       </span>
-      <StatusRow statuses={pv.statuses} u={u} reduced={props.reduced} extra={extra} />
+      <StatusRow statuses={pv.statuses} u={u} room={Math.max(layout.playerPlate.w, (layout.enemyPlates[0]?.x ?? layout.backdrop.w) - 10 * u - layout.playerPlate.x)} reduced={props.reduced} extra={extra} extras={`${pv.drunk}|${drinking.next?.drunk ?? ""}|${drink?.drunk ?? ""}|${d.chances?.miss ?? 0},${d.chances?.dead ?? 0}|${enc.nextTurn.length}`} />
     </div>
   );
 }

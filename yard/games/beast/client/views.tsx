@@ -282,8 +282,8 @@ export function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly
   );
 }
 
-/** What leaving a trophy offer says behind its hover: what it does, in the game's words (G2: a boss's trophies). */
-export const leaveTip = (many: boolean): { readonly title: string; readonly line: string } => ({ title: many ? "Leave them" : "Leave it", line: "Take no trophy, and go on." });
+/** What leaving a trophy offer says behind its hover (G2: a boss's trophies). */
+export const leaveTip = (many: boolean): { readonly title: string; readonly line: string } => ({ title: many ? "Leave them" : "Leave it", line: "" });
 
 export function PlainButton(props: { readonly l: Legal<Shape>; readonly back: boolean; readonly many: boolean; readonly finish: ReturnType<typeof finishWords> }) {
   const l = props.l;
@@ -1334,7 +1334,7 @@ export const studyHeading = (left: number, all: number, work: DeckWork = "upgrad
  */
 export function finishWords(left: number, all: number, work: DeckWork = "upgrade"): { readonly label: string; readonly tip: { readonly title: string; readonly line: string } } | null {
   if (work === "copy") return { label: "ONE IS ENOUGH", tip: { title: "One is enough", line: "Go on with your deck as it is." } };
-  if (work === "remove") return { label: "KEEP THEM ALL", tip: { title: "Keep them all", line: "Go on with your deck as it is." } };
+  if (work === "remove") return { label: "KEEP THEM ALL", tip: { title: "Keep them all", line: "" } };
   if (left >= all) return null;
   return { label: "SKIP THE REST", tip: { title: "Skip the rest", line: `Go on without making the last ${left === 1 ? "one" : numberWord(left)} better.` } };
 }
@@ -1368,8 +1368,8 @@ export const WON_WORDS = "You won the run!";
  * 2026-12-12): its CONTINUE and TITLE SCREEN anchored none.
  */
 export const ENDING_TIPS = {
-  next: { title: "Continue", line: "See the next part of the ending." },
-  title: { title: "Title screen", line: "Back to the cover." },
+  next: { title: "Continue", line: "" },
+  title: { title: "Title screen", line: "" },
 } as const;
 
 /** The ending's one press to the next run, by how this one ended (ui/Again.tsx says the difficulty after it). */

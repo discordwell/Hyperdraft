@@ -1,9 +1,9 @@
-# Moult: the build of 02:40 on 23 December 2026 (da0d318bc), read by 03:30
+# Moult: the build of 23 December 2026, 05:22 (9a26d19d6), read by 05:46
 
-- **As it stands a strong human should win about one run in ten on Hard.** Our strongest test player, which chooses its cards by trial fights, won 3 of 30 runs, so 3 to 26 in 100. The player with a person's habits won 2 of 30, so 2 to 21 in 100.
-- **Act 1 is where a run is lost, for everybody.** 20 of the strongest player's 27 lost runs end there, and 25 of the other's 28.
-- **Its hard fights end most of them.** Annis Thrupp ended 9 of the 20 fights with it and The Ant-lion 9 of 22; they take 26 and 18 of 70 health.
-- **Fights with two foes cost far more than fights with one.** Trap-jaw and Bombardier takes 24 health, Snail-hunter and Trap-jaw 16, Squire and three Keds 15; Trap-jaw alone takes 5 and the Lousy Watchman 4.
-- **Act 3 is nearly free for whoever gets there:** an ordinary fight takes 7 health of the strongest player and none of the other, and nobody who reached its boss Perkin Loy lost to it (five times).
-- **What to change first:** the pairs of Act 1 down by a quarter to a third and The Ant-lion later, then Act 3 up. Act 2 needs about half of that rise. The game's lead is doing this now.
-- How: 60 runs on Hard, the same 30 starts for two test players that see only what a player sees. The kinds of deck were not played on this build; the next build changes these numbers and is read again.
+- **A strong human should win about half to two thirds of the runs on Hard, and taking the hard fights is what decides it.** The game's own test player, which knows how a moult pays, won 20 of 30 when it took five hard fights a run, and 13 of the same 30 when it took one. The game's lead counts 42 in 100 for the same player on other starts.
+- **The hard fights are too kind.** They cost that player 5 of 70 health each and ended 2 of 155, and a run that takes them ends with 12 relics where the other has 7. Only The King at Nineteen bites: 20 health, and 2 of 6 ended.
+- **Perkin Loy asks something now:** 8 to 12 health in nine or ten turns where he took nothing. He ended 2 of 35.
+- **The bosses of Act 2 are softer than on the build before:** 6 to 12 health where they took 18, and they ended 1 of 47 where they ended 5 of 28.
+- **No ordinary room of Act 3 stands out any more.** Taster and Headsman takes 9 where it took 27.
+- **A player with a person's habits still loses nearly every run** (2 of 30), now mostly in Act 2, whose ordinary rooms ended 14 of 62. Two Chuckers-out ended 4 of the 5 that met it.
+- **What to change first:** the hard fights up, Act 1's most of all; Act 2's ordinary rooms not. (How: 90 runs on Hard from the same 30 starts, by the game's own player on two roads and by one with a person's habits; they see only what a player sees. The kinds of deck were not played.)

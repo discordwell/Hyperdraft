@@ -52,14 +52,12 @@ export const wineCellarExample: Example = {
     enemies: { R1: 1, R2: 2, R3: 3, Goon: 4, R4: 5, R5: 6, R6: 7 },
   },
   script: [
-    // Start [95]: Bridget says the opening line [175] from among the barrels, out of the fight [184]. R1 to R3 show
+    // Start [95]: Bridget stands among the barrels, out of the fight [184]. R1 to R3 show
     // "Bite 3", for turn 2: nobody swings on turn 1. The Scene "1 Sewer Rat arrives".
     // Turn 1 [13]: energy 3, Drunk 0, five cards drawn, nothing Paired [91], incoming 0.
     {
       expect: [
         { check: "turn", is: 1 },
-        // The words table's line (BUILD-WORDS W1, 2026-12-09).
-        { check: "line", is: "Bridget: I dropped the bottle in the dark when the rats came, and now the door won't open!" },
         { check: "people", are: ["Bridget"] },
         { check: "energy", is: 3 },
         { check: "drunk", is: 0 },

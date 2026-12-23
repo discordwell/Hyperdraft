@@ -49,7 +49,7 @@ import { DEFAULT_GAME } from "../../packages/core/src/manifest.ts";
 import { gameIds, pathIn, readManifest } from "../../packages/core/node/manifest.ts";
 import { shellGameIds } from "../../packages/shell/node/load.ts";
 import { readShellRuns, shellRunsText, splitRuns } from "../../packages/shell/node/runs.ts";
-import { loadGame } from "./check.ts";
+import { loadGame } from "../run/load-game.ts";
 import { type OnBuild, commitOf, readOnBuild } from "../run/on-build.ts";
 import { topOf } from "../run/lanes.ts";
 

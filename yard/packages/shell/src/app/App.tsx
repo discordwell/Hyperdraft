@@ -44,7 +44,7 @@ import { SETTINGS_DRAWER, sendOf } from "./store.ts";
 import { BoxContext } from "./box.ts";
 import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
-import { routeKey } from "./keys.ts";
+import { routeKey, spendsOnSpace } from "./keys.ts";
 import { Ending } from "./Ending.tsx";
 import { NewRun } from "./NewRun.tsx";
 import { Title } from "./Title.tsx";
@@ -442,8 +442,14 @@ export function App() {
       // Nor while the game's wiki is open over the page: its keys are its own (wiki/Layer.tsx).
       if (!asking.current && !waiting.current && !wiki.isOpen()) void routeKey(store, e);
     };
+    // A browser may press a button as Space is let go, whatever became of its going down.
+    const onKeyUp = (e: KeyboardEvent) => void (spendsOnSpace(e) && e.preventDefault());
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+    };
   }, [store]);
 
   // A first load held upright, or too small, has no box yet: the ask alone.

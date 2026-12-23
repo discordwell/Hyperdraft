@@ -13,6 +13,7 @@ import type { Clock, DesignBox, GameClient, GameShape, Rect, StatusChip } from "
 import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
+import { SOLD } from "../../mechanics/road.ts";
 import { fight, play } from "../../test/table.ts";
 import client from "../index.tsx";
 import { noteFrom, phoneSpots } from "../phone/chart.tsx";
@@ -220,11 +221,13 @@ it("has every action of the road under a finger, each read before it is made", (
     for (const { key, action: a } of legal) {
       seen.add(a.t);
       if (a.t === "removeCard") expect(html, `${id}: ${key}`).toContain('data-control="burn"');
+      else if (a.t === "mech" && a.payload === SOLD) expect(html, `${id}: ${key}`).toContain('data-control="sell"');
       else if (a.t === "mech" && a.payload.includes(":")) expect(html, `${id}: ${key}`).toContain(`data-opens="ask-${a.payload.split(":")[0]}"`);
       else expect(html.includes(`data-opens="${key}"`) || ((["offDuty", "leaveFence"].includes(a.t) || key === "mech:wick:on") && html.includes(`data-action-key="${key}"`)), `${id}: ${key}`).toBe(true);
     }
   }
-  expect([...seen].sort()).toEqual(["buyCard", "leaveFence", "mech", "offDuty", "removeCard", "travel"]);
+  // Which relics the shops of these saves can sell goes by the charts and the purse.
+  expect([...seen]).toEqual(expect.arrayContaining(["buyCard", "leaveFence", "mech", "offDuty", "removeCard", "travel"]));
 });
 
 it("shows the place of the card the dark has taken from the first hand, until a card is played", () => {

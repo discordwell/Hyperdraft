@@ -3,18 +3,22 @@
 // it, and the rest struck it: in delve a strong row felled both waves in one Work.
 
 import { expect, it } from "vitest";
-import type { EnemyId, Game, GameState, Mechanic } from "../../src/index.ts";
-import { buildExampleState, caseId, dealHit, enemyId, step } from "../../src/index.ts";
+import type { EnemyId, Game, GameState, Mechanic, RelicDef } from "../../src/index.ts";
+import { buildExampleState, caseId, dealHit, enemyId, relicId, step } from "../../src/index.ts";
 import { noir } from "../../../content-noir/src/index.ts";
 
 const CASE = caseId("test_two_rooms");
 const some = Object.values(noir.content.cases).find((c) => c.tier === "normal" && c.enemies.length > 0)!;
 const foe: EnemyId = some.enemies[0]!.enemy;
 
+/** "At the end of your turn, deal 999 damage to everyone." */
+const FELLS: RelicDef = { id: relicId("test_fells_all"), name: "Fells", rarity: "common", passives: { triggers: [{ on: "turnEnd", when: null, effect: [{ op: "damage", amount: 999, times: 1, target: { sel: "allEnemies" } }] }], statics: [] } };
+
 /** A game whose turn end strikes everybody standing twice, for more than any foe has, and a case of one foe and then two. */
 function twoRooms(after: boolean): Game {
+  const { firesTurnEnd: _, ...plain } = noir.rules.mechanics.defining;
   const strikes: Mechanic = {
-    ...noir.rules.mechanics.defining,
+    ...plain,
     hooks: { turnEnd: (es) => void [1, 2].forEach(() => { for (const e of [...es.enc.enemies]) dealHit(es, { src: "case" }, null, { unit: "enemy", uid: e.uid }, 999, false); }) },
   };
   const slot = { enemy: enemyId(foe), cast: null, ownStep: null };
@@ -22,13 +26,13 @@ function twoRooms(after: boolean): Game {
   return {
     ...noir,
     rules: { ...noir.rules, mechanics: { ...noir.rules.mechanics, defining: strikes } },
-    content: { ...noir.content, cases: { ...noir.content.cases, [CASE]: { ...some, id: CASE, enemies: [slot], waves: [wave] } } },
+    content: { ...noir.content, relics: { ...noir.content.relics, [FELLS.id]: FELLS }, cases: { ...noir.content.cases, [CASE]: { ...some, id: CASE, enemies: [slot], waves: [wave] } } },
   };
 }
 
-function ended(after: boolean): GameState {
+function ended(after: boolean, relics: RelicDef["id"][] = []): GameState {
   const game = twoRooms(after);
-  const s = buildExampleState(game, { case: CASE, difficulty: "regular", hp: 70, gold: 0, deck: [], relics: [], flags: [], shuffles: [], picks: [], enemies: {} });
+  const s = buildExampleState(game, { case: CASE, difficulty: "regular", hp: 70, gold: 0, deck: [], relics, flags: [], shuffles: [], picks: [], enemies: {} });
   const r = step(game, s, { t: "endTurn", payload: "" });
   if (!r.ok) throw new Error(r.rejected.reason);
   return r.state;
@@ -39,6 +43,12 @@ it("a wave that waits for the turn end is struck by none of it, and sits the ene
   if (s.screen.screen !== "encounter") throw new Error("the fight is over");
   expect(s.screen.enc.enemies.map((e) => [e.enemy, e.hp === e.maxHp])).toEqual([[foe, true], [foe, true]]);
   expect([s.screen.enc.turn, s.run.hp]).toEqual([2, 70]);
+});
+
+it("a wave that waits for the turn end waits past the relic that clears the room before it", () => {
+  const s = ended(true, [FELLS.id]);
+  if (s.screen.screen !== "encounter") throw new Error("the fight is over");
+  expect(s.screen.enc.enemies.map((e) => [e.enemy, e.hp === e.maxHp])).toEqual([[foe, true], [foe, true]]);
 });
 
 it("a wave without the field comes in between two blows, and the second fells it", () => {
