@@ -121,9 +121,16 @@ export function withTrick(es: EncSim, s: LineState, foe: number | null, l: Landi
 }
 
 /** The thing in the row she can land on now, or null: not while one of them has her, who is all she can land on. */
-export function targetNow(es: EncSim, s: LineState): NonNullable<SpotRow["target"]> | null {
-  return openAt(es, s)?.row.target ?? null;
+export function targetNow(es: EncSim, s: LineState): ThingNow | null {
+  const at = openAt(es, s);
+  const target = at?.row.target;
+  if (at === null || target === undefined) return null;
+  if (target.all === undefined) return target;
+  const all = target.all(at);
+  return all > 0 ? { name: target.name, ...(target.held === true ? { held: true } : {}), all } : null;
 }
+/** The thing in the row as it is now: each of them gets a share of the landing, or `all`, what it holds, from a landing that comes to that much. */
+export type ThingNow = { readonly name: string; readonly held?: true; readonly share?: number; readonly all?: number };
 
 // ---- done ------------------------------------------------------------------------------------------------------------------
 

@@ -118,7 +118,7 @@ export function Standers(props: { readonly m: EncounterModel; readonly reduced: 
   return (
     <>
       {extras.map((e, i) => (
-        <Stander key={e.key} m={props.m} e={e} box={inView(e.box, l.phone === true ? [l.runBar, l.leftColumn, ...l.enemyPlates, l.playerPlate, ...extras.slice(i + 1).map((x) => x.box)] : [l.runBar])} reduced={props.reduced} />
+        <Stander key={e.key} m={props.m} e={e} box={inView(e.box, l.phone === true ? [l.runBar, l.leftColumn, ...l.enemyPlates, l.playerPlate, ...extras.slice(i + 1).map((x) => x.box)] : [{ x: 0, y: -l.backdrop.h, w: l.backdrop.w, h: l.backdrop.h }, l.runBar])} reduced={props.reduced} />
       ))}
     </>
   );

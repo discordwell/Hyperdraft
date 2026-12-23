@@ -23,7 +23,6 @@ export function inManner(glyphs: GlyphSet): GlyphSet {
 /** The painted one alone, for a picture made of it. */
 export const paintOf = (id: string): string => ALSO.get(id) ?? SIGNS[id] ?? SIGNS["act"]!;
 
-const BAR = [["settings", "key"], ["rules", "unknown"]] as const;
 const at = (sizes: readonly number[], tail = ""): string => sizes.map((n) => `svg[data-glyph][width="${n}"]${tail}`).join(", ");
 const upto = (from: number, to: number): readonly number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 const url = (id: string): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${SIGNS[id]}</svg>`)}") 50% / contain no-repeat`;
@@ -34,11 +33,9 @@ ${at(upto(8, 17), ' [data-sign="ink"]')} { display: inline; }
 ${at(upto(28, 39))} { --e: 7; }
 ${at(upto(40, 59))} { --e: 6; }
 ${at(upto(60, 96))} { --e: 4.5; }
-/* What the shell draws by itself: a foe's Shell (ui/plate/PlateParts.tsx), the way back, the two buttons at the end of the bar. */
+/* What the shell draws by itself: a foe's Shell (ui/plate/PlateParts.tsx) and the way back. */
 svg:has(> path[d^="M12 1L22 5V12"]) { background: ${url("worn")}; }
 span:has(> svg > path[d^="M12 1L22 5V12"]) { --on-chip: ${PAINTS.bone}; }
 [data-control="undo"] svg { background: ${url("undo")}; width: 24px; height: 20px; }
 svg > path[d^="M12 1L22 5V12"], [data-control="undo"] svg > path { display: none; }
-${BAR.map(([control]) => `[data-region="run-bar"] [data-control="${control}"]`).join(", ")} { font-size: 0 !important; }
-${BAR.map(([control, id]) => `[data-region="run-bar"] [data-control="${control}"]::before { content: ""; display: inline-block; vertical-align: middle; width: 24px; height: 24px; background: ${url(id)}; }`).join("\n")}
 `;

@@ -12,7 +12,7 @@ import type { CaseId } from "@yard/core";
 type Found = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
 const act1: Found = {
-  somebodys_been_in_her_room: { who_sent_you: "The Ragman sent them for his book.", the_loose_floorboard: "Dot's train timetable, one line ticked." },
+  somebodys_been_in_her_room: { who_sent_you: "The Ragman sent them for his book.", the_loose_floorboard: "Dot's timetable. The midnight train is ticked." },
   night_court: { junes_story: "A man in gray gloves frightened Dot." },
   fulton_street_at_dawn: { what_dot_took: "Dot took the Ragman's book of debts." },
   the_jungle_under_the_viaduct: { dots_bedroll: "Dot's lockpicks, and a clipping about you." },
@@ -39,14 +39,14 @@ const act1: Found = {
   two_undertakers: { who_he_was: "Emil Benes, docker. He owed the Ragman." },
   three_minutes_with_victor: { under_his_straw: "Dot's blanket. Nobody looks behind a bear." },
   the_ice_house: { which_block_hes_in: "A man in ice, chalked. No boots." },
-  cuffed_to_the_witness: { where_he_threw_the_key: "The key was in the bailiff's shoe." },
+  cuffed_to_the_witness: { down_the_back_stairs: "Sid will swear the Hill buys debtors.", where_he_threw_the_key: "Sid says Dot read her own page." },
   nobody_touches_him: { his_coat_pocket: "A gray Packard's number. City plates." },
   ma_mulcahys_table: { the_girl_upstairs: "Dot slipped out back, shoes in hand." },
   fingers_farrow: { which_car: "Farrow sleeps in car nine, behind curtains.", his_pockets: "Thirty watches. One of them is yours." },
   visiting_hours: { what_frankie_saw: "The man went in alive, palms chalked." },
   day_twenty: { the_man_holding_the_bet: "Big Sal bet. A saw was cheaper." },
   mrs_abernathy_goes_in: { the_ledger_behind_the_bar: "Half of Tar Street owes the Ragman.", the_count_room: "Friday's money, boxed for Crown Hill." },
-  five_on_the_stairs: { over_the_tracks: "In the locker: Dot's suitcase, two tickets." },
+  five_on_the_stairs: { over_the_tracks: "Dot's suitcase. Two tickets, the midnight train." },
   four_pieces_of_a_letter: { put_it_together: "\"Ma, don't let the gray gloves in.\"" },
   mrs_toths_furniture: { read_him_his_own_order: "The Ragman evicted her, not the landlord." },
   captain_royce: { the_captains_drawer: "Envelopes from Crown Hill, every Friday." },
