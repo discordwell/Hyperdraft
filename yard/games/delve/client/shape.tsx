@@ -23,7 +23,7 @@
 
 import type { CaseId, EnemyId, Action, CardView, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
-import type { Counted, Fire, Struck } from "../mechanics/course/forecast.ts";
+import type { Counted, Fire, Lift, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeName } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { DigOn } from "../mechanics/course/digon.ts";
@@ -390,6 +390,8 @@ export type CourseTurn = {
   readonly dealt: Readonly<Record<number, readonly Struck[]>>;
   /** Each hit of the Work as laid that a foe lets do nothing, by its card's uid, for what it would have dealt (turn.tsx `dealtOf`). */
   readonly stopped: Readonly<Record<number, readonly Struck[]>>;
+  /** The tiers each card or thing on the course gives another in the Work as laid (course/forecast.ts `Preview.lifts`). */
+  readonly lifts: readonly Lift[];
   /** The Guard each fire of a card gives in the Work as laid, by its uid (turn.tsx `guardsOf`). A card absent gives none. */
   readonly guards: Readonly<Record<number, readonly number[]>>;
   /**

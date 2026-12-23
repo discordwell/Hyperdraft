@@ -1,0 +1,68 @@
+// What lifts in the Work as laid is seen lifting before the press (2026-12-23, as asked of a stranger's "A Pick says 8 in
+// my hand and 156 on the block. I never understood why 156": "the thing that lifts stands on its block and says itself
+// what it gives now, and what it lifts on the row is seen raised by it, in the same colour, with the number it comes to.
+// No signs in a row to add up, no box, no sentence"). The colour is `INK.moss`, hers wherever a sign is to her gain: the
+// lifter wears its "+2" where the ledge begins, what it lifts stands up on that ledge, and the number a raised card comes
+// to is on the same colour on its face (`CardFace.was`), or, on a phone, whose blocks hold no words, over its block.
+
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { at as place } from "../../../packages/shell/src/ui/place.ts";
+import type { CourseTurn, GlyphName } from "./shape.tsx";
+import type { Bearer } from "./signs.tsx";
+import { INK } from "./skin.tsx";
+import type { CourseBox } from "./table.tsx";
+import { READ, cellAt } from "./table.tsx";
+
+/** What lifts in the Work as laid, by uid, with the most tiers it gives one card; and what is lifted. */
+export type Lifting = { readonly by: ReadonlyMap<number, number>; readonly to: ReadonlySet<number> };
+export function liftingOf(turn: Pick<CourseTurn, "lifts"> | null): Lifting {
+  const by = new Map<number, number>();
+  for (const l of turn?.lifts ?? []) by.set(l.by, Math.max(by.get(l.by) ?? 0, l.n));
+  return { by, to: new Set((turn?.lifts ?? []).map((l) => l.to)) };
+}
+
+/** How far a laid card that is lifted stands up. */
+export const RAISED = { desk: 7, phone: 3 } as const;
+
+const EDGE = `1.5px solid ${INK.key}`;
+
+/** The tiers a lifter gives now. */
+export const GivesTag = (props: { readonly uid: number; readonly n: number; readonly phone: boolean }) => (
+  <span data-gives={props.uid} aria-hidden="true" className="display" style={{ display: "inline-grid", placeItems: "center", height: props.phone ? 16 : 25, padding: props.phone ? "0 3px" : "0 6px", borderRadius: props.phone ? 4 : 6, border: EDGE, background: INK.moss, color: INK.key, fontSize: props.phone ? 13 : READ + 4, lineHeight: 1, whiteSpace: "nowrap" }}>
+    {`+${props.n}`}
+  </span>
+);
+
+/** A raised card's number as it comes to, over its block on a phone: the first of its face that is not what it was. */
+export function RaisedNumber(props: { readonly said: string }) {
+  const [, glyph, n] = /^(?:\{glyph:([\w-]+)\})?(.*)$/.exec(props.said)!;
+  return (
+    <span data-raised-to="" style={{ display: "inline-flex", alignItems: "center", gap: 2, height: 20, padding: "0 3px", borderRadius: 4, border: EDGE, background: INK.moss, color: INK.key }}>
+      {glyph !== undefined && <Glyph name={glyph as GlyphName} size={16} />}
+      {n}
+    </span>
+  );
+}
+
+/** The ledges what is lifted stands on, each reaching back over the gap to what lies before it, and each lifter's own number where its ledge begins. */
+export function Ledges(props: { readonly lifting: Lifting; readonly bearers: readonly Bearer[]; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
+  const { course, phone } = props;
+  const up = RAISED[phone ? "phone" : "desk"];
+  const on = (b: Bearer) => cellAt(course, b.at, b.width);
+  return (
+    <>
+      {props.bearers.filter((b) => props.lifting.to.has(b.uid)).map((b) => {
+        const r = on(b);
+        return <span key={`ledge-${b.uid}`} data-lifted={b.uid} aria-hidden="true" style={{ ...place({ x: r.x - course.gap, y: r.y + r.h - up, w: r.w + course.gap, h: up + (phone ? 1 : 3) }), boxSizing: "border-box", background: INK.moss, borderBottom: EDGE, zIndex: 2, pointerEvents: "none", transition: "left var(--t-fast)" }} />;
+      })}
+      {props.bearers.flatMap((b) => {
+        const n = props.lifting.by.get(b.uid), r = on(b);
+        return n === undefined ? [] : [
+          <span key={`gives-${b.uid}`} style={{ ...place({ x: r.x + r.w + course.gap / 2, y: r.y + r.h - up / 2, w: 0, h: 0 }), display: "grid", placeItems: "center", overflow: "visible", zIndex: 4, pointerEvents: "none" }}>
+            <GivesTag uid={b.uid} n={n} phone={phone} />
+          </span>,
+        ];
+      })}
+    </>
+  );
+}

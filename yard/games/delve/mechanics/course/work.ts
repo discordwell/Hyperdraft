@@ -384,10 +384,11 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
    * to its left, added under `temperCopies` "add" (A3 r1 cap 4, as decided), the largest alone under "largest". A
    * Temper's `n` is its lift this Work, set as it fires.
    */
+  const tempers = (s: Built, b: number): boolean => isTemper(r.data(s.card)) && works(s) && !(s.at >= 0 && s.at + s.width - 1 >= b) && !(temperAt(r.data(s.card)) === "next" && Math.max(0, s.at + s.width) !== b);
   const edgeTiers = (b: number): number => {
     let n = 0;
     for (const s of c.built) {
-      if (!isTemper(r.data(s.card)) || !works(s) || (s.at >= 0 && s.at + s.width - 1 >= b) || (temperAt(r.data(s.card)) === "next" && Math.max(0, s.at + s.width) !== b)) continue;
+      if (!tempers(s, b)) continue;
       if (t.temperCopies === "add") n += s.n;
       else n = Math.max(n, s.n);
     }
@@ -728,6 +729,19 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     if (left > 0) port.emit("unfired", left);
   };
 
+  /** A fire, and to a port that shows it what it lifts: read off `gain`, so no op has to say it. */
+  const fireTold = (s: Slot, b: number, tier: Tier, times: number): void => {
+    const was = port.lifts === undefined ? null : [...gain];
+    fire(s, b, tier, times);
+    if (was !== null) slots.forEach((to, i) => to !== null && to !== slots[i - 1] && gain[i]! > was[i]! && port.lifts!(s.uid, to.uid, gain[i]! - was[i]!));
+  };
+  /** The Tempers that lift the edge in block `b`, told the same way: their lift is no part of `gain`. */
+  const temperTold = (to: number, b: number, lift: number): void => {
+    if (port.lifts === undefined || lift === 0) return;
+    const on = c.built.filter((s) => s.n > 0 && tempers(s, b));
+    for (const s of t.temperCopies === "add" ? on : on.filter((s) => s.n === lift).slice(0, 1)) port.lifts(s.uid, to, s.n);
+  };
+
   port.foesAsk?.starts(row);
   // Things beside the course fire first, in the order they were set (T4 round 4): a Temper reads the row, Light the
   // Room grows and strikes, a Lampstone's fire does nothing. The next card of one there is the card on block 1.
@@ -736,7 +750,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     const s: Slot = { uid: thing.uid, card: thing.card, tier: thing.tier, width: 0, data: r.data(thing.card), laid: false, built: thing };
     const tier = thing.tier + up + keptTiers(x, s, -1) + startTiers(x, s, -1);
     port.fired(-1, thing.uid, tier, 1);
-    fire(s, -1, tier, 1);
+    fireTold(s, -1, tier, 1);
     honeAfter(x, s, -1);
   }
 
@@ -774,7 +788,8 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     let firings = 0;
     for (let k = 1; k <= firesAt(b, s); k++) {
       if (port.over()) return unfired(k === 1 ? b : b + 1);
-      const tier = s.tier + gain[b]! + (x.edges[b]! > 0 ? edgeTiers(b) : 0) + keptTiers(x, s, b);
+      const tempered = x.edges[b]! > 0 ? edgeTiers(b) : 0;
+      const tier = s.tier + gain[b]! + tempered + keptTiers(x, s, b);
       if (s.under === true && (trodden(c, b, s.width) || !digsAt(s, b, tier))) {
         const by = shieldOver(c, b, s.width);
         if (k === 1 && by !== null) port.foesAsk?.stilled(by, s.uid);
@@ -783,7 +798,8 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
       firings++;
       port.fired(b, s.uid, tier, k);
       w.firedAt[b] = tier;
-      fire(s, b, tier, k);
+      if (k === 1) temperTold(s.uid, b, tempered);
+      fireTold(s, b, tier, k);
       honeAfter(x, s, b);
       if (s.laid) liftWalls(b, b + s.width - 1);
       if (s.laid && struck.has(s.uid)) strikesOff({ ...x, foes: (who, by) => x.foes(spreadAt(b, who), by) }, b, b + s.width - 1);

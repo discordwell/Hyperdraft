@@ -28,7 +28,7 @@ import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
-import { HAND_LAID, HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords, withoutWidth } from "../table.tsx";
+import { HAND_LAID, HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, laysNowhere, marksOf, statusWords, withoutWidth } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
@@ -296,10 +296,10 @@ describe("the course's marks before Work", () => {
     const page = render(laid, 1024, 768);
     const row = tagsWith(page, { "data-marks-at": String(face) })[0]!;
     expect(row).toContain("flex-wrap:nowrap");
-    // The fire mark keeps its block, its tier and its ×N on one line too (a mark of its own may not wrap inside the row).
+    // A fire mark keeps its ×N on one line too (a mark of its own may not wrap inside the row); a raised card's tier is no mark (lifts.tsx).
     for (const m of tagsWith(page, {}).filter((t) => t.includes("data-fire-mark="))) expect(m).toContain("flex-wrap:nowrap");
     const scale = Number(/data-marks-scale="([\d.]+)"/.exec(row)![1]);
-    const width = rowMarksWidth(marksByBlock(fireMarks(t.fires)).get(face), t.idle.some((x) => x.at === face) ? "" : null, { dig: digForecast(engine.observe(laid)), ore: t.course.seam.ore });
+    const width = rowMarksWidth(undefined, t.idle.some((x) => x.at === face) ? "" : null, { dig: digForecast(engine.observe(laid)), ore: t.course.seam.ore });
     const b = boxFor({ w: 1024, h: 768 });
     if (!b.ok) throw new Error("no box");
     const c = fightLayout(b.box, [], 0, t.course.len).course;
@@ -2221,7 +2221,7 @@ describe("the figures' band, on the fight page (looker-screen 1)", () => {
     expect(band).not.toContain("border-top");
   });
 
-  it("draws a fire mark only where the row changes a card: past its own tier, or more than once", () => {
+  it("draws no tier over a card the row raises: the Cairn says what it gives, and the card stands up with its number marked", () => {
     // A first hand with a Cairn and another card one block wide (the starter holds no Cairn: a hand card is made one).
     const found = Array.from({ length: 60 }, (_, k) => withNamed(startFight(k + 1, "regular"), ["Cairn"])).flatMap((s) => {
       const o = engine.observe(s);
@@ -2236,7 +2236,8 @@ describe("the figures' band, on the fight page (looker-screen 1)", () => {
     expect(t.fires.some((f) => f.at === 0)).toBe(true);
     const page = render(laid);
     expect(tagsWith(page, { "data-fire-mark": "0" }), "the Cairn fires at its own tier, once").toHaveLength(0);
-    expect(tagsWith(page, { "data-fire-mark": "1" }), "the card the Cairn raises").toHaveLength(1);
+    expect(tagsWith(page, { "data-fire-mark": "1" }), "the card the Cairn raises").toHaveLength(0);
+    expect([tagsWith(page, { "data-gives": String(laid.row[0]!.uid) }).length, tagsWith(page, { "data-lifted": String(laid.row[1]!.uid) }).length]).toEqual([1, 1]);
   });
 
   it("draws everything on a plate in the plate's ink: its statuses and its after tag take no white chip", () => {

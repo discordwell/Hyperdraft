@@ -41,6 +41,7 @@ import { Den } from "./den.tsx";
 import { OVER_ROW } from "./plan.ts";
 import { unitOf } from "./skin/rooms.ts";
 import { emptyChips, sandWords } from "./left.tsx";
+import { GivesTag, Ledges, RAISED, RaisedNumber, liftingOf } from "./lifts.tsx";
 import { CREEPS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, holesIn, doneTo, goesBy, headsOver, movedBy, overStanding, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
 import { INK, SIGNS, pinnedOf, tierPinned } from "./skin.tsx";
@@ -549,7 +550,17 @@ export function rowFace(o: DelveObs, uid: number): Faced | null {
   // Its blocks say its width, so its face does not: the room is its picture's and its figures' (2026-12-22).
   // Its signs stand a step under the hand's largest: at 1024 a card of two blocks has one line for them (2026-12-23).
   const text = withoutWidth(faced.face.text), { pinned } = faced.face;
-  return { ...faced, face: { ...faced.face, text, ...(pinned === undefined ? {} : { pinned: pinnedOf(tierPinned(pinned), Math.min(SIGNS[1], signSize(text))) }) } };
+  // What another card or thing lifts in this Work is marked against what it does alone (lifts.tsx).
+  const alone = o.turn?.lifts.some((x) => x.to === uid) === true ? withoutWidth(faceOf(c, uid, o.inner, o.turn.widths[uid], undefined, o.turn.counted[uid], o.turn.scales[uid] ?? null, undefined, true, o.turn.after.honed?.[uid]).face.text) : text;
+  return { ...faced, face: { ...faced.face, text, ...(alone === text ? {} : { was: { text: alone, cost: null } }), ...(pinned === undefined ? {} : { pinned: pinnedOf(tierPinned(pinned), Math.min(SIGNS[1], signSize(text))) }) } };
+}
+
+/** The first number of a laid card's face that the row raises, as that face writes it ("{glyph:hit}5×2"); null for a card none is raised of. */
+export function raisedTo(o: DelveObs, uid: number): string | null {
+  const face = rowFace(o, uid)?.face;
+  if (face?.was === undefined) return null;
+  const was = new Set(face.was.text.split(" "));
+  return face.text.split(" ").find((x) => /\d/.test(x) && !was.has(x))?.split("\u00a0")[0] ?? null;
 }
 
 /** How a laid card stands while a hand holds a card: held itself (its place, faint under the hand), or one that makes room. */
@@ -566,14 +577,14 @@ const HANDLED: Readonly<Record<"held" | "away" | "still", CSSProperties>> = {
  * A card laid on its blocks: one press lifts it back to the hand. It keeps the picture it had there. Regression (a fresh
  * player, 2026-12-22): a card laid swapped its picture for a sign, and looked like another card.
  */
-function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in the Work being replayed. */ readonly goes: CSSProperties | null; readonly o: DelveObs; readonly turn: CourseTurn | null; readonly l: FightLayout; readonly listed: readonly Listed[]; readonly handled: Handled; readonly onDown: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
+function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in the Work being replayed. */ readonly goes: CSSProperties | null; readonly o: DelveObs; readonly turn: CourseTurn | null; readonly l: FightLayout; readonly listed: readonly Listed[]; /** How far up it stands (lifts.tsx `RAISED`). */ readonly up: number; readonly handled: Handled; readonly onDown: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
   const { laid, o } = props;
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === laid.uid);
   const width = props.turn?.widths[laid.uid] ?? o.turn?.widths[laid.uid];
   const whole = rowFace(o, laid.uid);
   const names = useSnap().shell.settings.labels;
   const faced = whole === null ? null : { ...whole, face: faceFor(whole.face, names) };
-  const r = cellAt(props.l.course, laid.at, width ?? 1);
+  const cell = cellAt(props.l.course, laid.at, width ?? 1), r = { ...cell, y: cell.y - props.up };
   // Under its words, what the foes will do to it and to its blocks; on a phone the list of the blocks it covers too
   // (Course `coveredListed`).
   const said = useSaid(listedWords(laidWords(o, laid.uid, faced?.said ?? null), props.listed));
@@ -583,7 +594,7 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
   const onDown = props.onDown;
   const tip = onDown === undefined ? said : { ...said, onPointerDown: (e: PointerEvent<HTMLElement>) => (said.onPointerDown(e), onDown(e)) };
   // Where a phone's course scrolls, a finger that starts along it slides it, and one that starts up or down lifts the card.
-  const step: CSSProperties = { touchAction: onDown === undefined ? undefined : isPhone(props.l) && props.l.phone.scrolls ? "pan-x" : "none", transition: "left var(--t-fast)", ...(props.handled === null ? {} : HANDLED[props.handled]), ...props.goes };
+  const step: CSSProperties = { touchAction: onDown === undefined ? undefined : isPhone(props.l) && props.l.phone.scrolls ? "pan-x" : "none", transition: "left var(--t-fast), top var(--t-fast)", ...(props.handled === null ? {} : HANDLED[props.handled]), ...props.goes };
   const stopped = stoppedOn(o, laid.uid) ?? undefined;
   if (isPhone(props.l)) return <PhoneLaid r={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} stopped={stopped} style={step} />;
   const box = laidBox(r);
@@ -612,22 +623,29 @@ function BuiltNow(props: { readonly laid: Laid; readonly done: DoneTo; readonly 
   );
 }
 
+/** Whether a mark says how often its card fires: not where the number beside it does ("5×2"). */
+const showsTimes = (m: FireMark): boolean => m.times > 1 && m.as?.includes("×") !== true;
+
 /**
  * The forecast over a block: the tier its last fire is at, as the metal's block and a number, and ×N past one fire. On a
  * phone the ×N stands with no glyph before it: a block there is a finger wide. Regression (2026-12-22): in the last
  * fight at 750 by 340 the mark of a card that fires twice ran on under the next block's.
  */
-function FireMarkView(props: { readonly phone: boolean; readonly at: number; readonly mark: { readonly tier: number; readonly times: number; readonly first?: number }; readonly grows: Grows; readonly pl: Place }) {
+function FireMarkView(props: { readonly phone: boolean; readonly at: number; readonly mark: FireMark; readonly grows: Grows; readonly pl: Place }) {
   const m = props.mark;
   const words = fireWords({ ...m, uid: 0 }, props.grows);
   const tip = useTip(words);
   return (
     <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`} data-fire-mark={props.at} className="row display" style={{ alignItems: "center", gap: 4, fontSize: "var(--fs-lg)", lineHeight: 1, flexWrap: "nowrap", flexShrink: 0 }}>
-      <span style={{ position: "relative", width: 18, height: 18, display: "inline-block" }}>
-        <Drawing drawn={look.block({ place: props.pl, face: tierMaterial(m.tier), frozen: false })} r={{ x: 0, y: 0, w: 18, h: 18 }} />
-      </span>
-      <span data-value-of={VALUE.fireTier(props.at)}>{m.tier}</span>
-      {m.times > 1 && (
+      {m.as === undefined ? (
+        <>
+          <span style={{ position: "relative", width: 18, height: 18, display: "inline-block" }}>
+            <Drawing drawn={look.block({ place: props.pl, face: tierMaterial(m.tier), frozen: false })} r={{ x: 0, y: 0, w: 18, h: 18 }} />
+          </span>
+          <span data-value-of={VALUE.fireTier(props.at)}>{m.tier}</span>
+        </>
+      ) : m.as !== "" && <RaisedNumber said={m.as} />}
+      {showsTimes(m) && (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
           {!props.phone && <Glyph name="twice" size={18} />}
           <span data-value-of={VALUE.fireTimes(props.at)}>{`×${m.times}`}</span>
@@ -753,6 +771,8 @@ export function digWords(course: Pick<CourseView, "seam">, dig: FaceDig): string
   return `${digs}. ${dig.hits === 1 ? "Its other fire hits" : `Its other ${dig.hits} fires hit`}, as its words say.${up}`;
 }
 
+const NO_MARKS: ReadonlyMap<number, FireMark> = new Map(), NO_SCALES: ReadonlyMap<number, { readonly uid: number; readonly scale: Scale; readonly tier: number | undefined }> = new Map();
+
 /** The gap between the marks of a row over a block. */
 const MARKS_GAP = 4;
 
@@ -784,7 +804,11 @@ const IDLE_SAID_PX = 13;
 export function rowMarksWidth(mark: FireMark | undefined, idle: string | null, face: { readonly dig: number | null; readonly ore: number; readonly taken?: number } | null, wall: Pick<WallAfter, "health" | "back"> | null = null, scale: Scale | null = null, notes: readonly MarkNote[] = NO_NOTES, chips: readonly { readonly mark: string }[] = [], phone = false): number {
   const least = phone ? 0 : READ;
   const items: number[] = notes.map((x) => chipWidth(0.7, (x.lead === undefined ? 0 : 1) + String(x.n ?? "").length, least));
-  if (mark !== undefined) items.push(18 + 4 + String(mark.tier).length * digit(20) + (mark.times > 1 ? 4 + (phone ? 0 : 18 + 1) + (1 + String(mark.times).length) * digit(20) : 0));
+  if (mark !== undefined) {
+    const tier = mark.as === undefined ? 18 + 4 + String(mark.tier).length * digit(20) : mark.as === "" ? 0 : 27 + mark.as.replace(/^\{.*\}/, "").length * digit(20);
+    const times = showsTimes(mark) ? (phone ? 0 : 18 + 1) + (1 + String(mark.times).length) * digit(20) : 0;
+    items.push(tier + times + (tier > 0 && times > 0 ? 4 : 0));
+  }
   if (idle !== null) items.push(chipWidth(0.7, 0, least) + (idle === "" ? 0 : nameWidth(idle, phone ? IDLE_SAID_PX : READ)));
   // A road's count: its glyph and its number, and a Fold or Temper that does not count wears the idle mark too.
   if (scale !== null) items.push(chipWidth(0.7, String(scale.count).length, least) + ("counts" in scale && !scale.counts ? 14 + 2 * 0.7 : 0));
@@ -917,7 +941,7 @@ function Badge(props: { readonly glyph: GlyphName | null; readonly n: number; re
 }
 
 /** One thing beside the course, in its slot: its drawing, its number where it grows, its count where it reads one. */
-function BesideItem(props: { readonly goes: CSSProperties | null; readonly b: BesideShown; readonly r: Rect; readonly pl: Place; readonly lit: boolean; readonly words: TipWords; readonly quiet: boolean; readonly sign: Sign | null; readonly signs: readonly Listed[] }) {
+function BesideItem(props: { readonly goes: CSSProperties | null; readonly b: BesideShown; readonly r: Rect; readonly pl: Place; readonly lit: boolean; readonly words: TipWords; readonly quiet: boolean; readonly sign: Sign | null; readonly signs: readonly Listed[]; /** The tiers it lifts others by now (lifts.tsx). */ readonly gives: number | undefined }) {
   const { b, r } = props;
   // Its card's page in the wiki.
   const tip = useTip(listedWords(props.words, props.signs), { focusable: false, page: b.card === null ? null : cardPage(b.card) });
@@ -925,7 +949,12 @@ function BesideItem(props: { readonly goes: CSSProperties | null; readonly b: Be
     <div {...tip} data-beside={b.uid} data-lit={props.lit ? "true" : undefined} role="img" aria-label={`${props.words.title}. ${props.words.line}`} aria-hidden={props.quiet || undefined} style={{ ...place(r), pointerEvents: props.quiet ? "none" : "auto", outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2, ...props.goes }}>
       <Drawing drawn={look.built(b.look, props.pl)} r={{ x: 0, y: 0, w: r.w, h: r.h }} />
       {b.n !== null && <Badge glyph={null} n={b.n} field={VALUE.besideN(b.uid)} />}
-      {b.n === null && b.scale !== null && <Badge glyph={SCALE_GLYPH[b.scale.op]} n={b.scale.count} field={VALUE.scale(b.uid)} />}
+      {props.gives !== undefined && (
+        <span style={{ position: "absolute", right: -4, bottom: -4, pointerEvents: "none" }}>
+          <GivesTag uid={b.uid} n={props.gives} phone={props.quiet} />
+        </span>
+      )}
+      {b.n === null && b.scale !== null && (b.scale.op !== "edgeTier" || props.gives === undefined) && <Badge glyph={SCALE_GLYPH[b.scale.op]} n={b.scale.count} field={VALUE.scale(b.uid)} />}
       {/* The hand that will take it, closing on it from above: the light and its number stay in sight. */}
       {props.sign !== null && (
         <span style={{ position: "absolute", left: "50%", bottom: "62%", transform: "translateX(-50%)", pointerEvents: "none" }}>
@@ -945,7 +974,7 @@ function BesideItem(props: { readonly goes: CSSProperties | null; readonly b: Be
 function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: FightLayout; readonly pl: Place; readonly firing: number | null }) {
   const items = besideOf(props.m);
   const slots = besideSlots(props.l, items.length);
-  const col = props.l.beside;
+  const col = props.l.beside, lifting = liftingOf(props.o.turn);
   const said = items.map((b) => besideWords(b, b.scale === null ? null : scaleSaid(props.o, b.uid, b.scale)));
   // On a phone the column is one tap that lists each thing in it: a thing is drawn under a finger's size (verify-r1).
   const phone = isPhone(props.l);
@@ -956,7 +985,7 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
     <div data-zone={ZONE.beside} data-region="beside" style={{ ...place(col), pointerEvents: "none" }}>
       {rows.length > 0 && <BesideReach r={{ x: 0, y: 0, w: col.w, h: col.h }} rows={rows} />}
       {items.map((b, k) => (
-        <BesideItem key={b.uid} goes={goesBy(done, b.uid, 0)} b={b} r={rel(slots[k]!, col)} pl={props.pl} lit={props.firing === b.uid} words={said[k]!} quiet={phone} sign={tagOf(signs.get(b.uid))} signs={told[k]!} />
+        <BesideItem key={b.uid} goes={goesBy(done, b.uid, 0)} b={b} r={rel(slots[k]!, col)} pl={props.pl} lit={props.firing === b.uid} words={said[k]!} quiet={phone} sign={tagOf(signs.get(b.uid))} signs={told[k]!} gives={lifting.by.get(b.uid)} />
       ))}
     </div>
   );
@@ -1104,7 +1133,13 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   cards.sort((a, b) => (order.get(a.laid.uid) ?? cards.length) - (order.get(b.laid.uid) ?? cards.length));
   const own = (uid: number): number | undefined => o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.tier;
   // Each thing's fires are its own mark, keyed by its uid; over a block, the mark of what fires there (ask T5-beside-marks).
-  const marks: ReadonlyMap<number, FireMark> = shownTurn === null ? new Map() : marksByBlock(marksShown(fireMarks(shownTurn.fires), own));
+  // A laid card says no tier beside it: its own face has the number it comes to, and on a phone that number stands here (lifts.tsx).
+  const lifting = liftingOf(shownTurn), laidNow = new Set(row.laid.map((x) => x.uid));
+  const marks: ReadonlyMap<number, FireMark> = new Map([...(shownTurn === null ? NO_MARKS : marksByBlock(marksShown(fireMarks(shownTurn.fires), own)))].flatMap(([at, x]) => {
+    if (!laidNow.has(x.uid)) return [[at, x] as const];
+    const as = isPhone(l) ? (raisedTo(o, x.uid) ?? "") : "";
+    return as === "" && x.times === 1 ? [] : [[at, { ...x, as }] as const];
+  }));
   const noise = noiseOf(o);
   const dig = fired === 0 ? digFires(o) : null;
   const idle = fired === 0 ? (shownTurn?.idle ?? []) : [];
@@ -1121,7 +1156,8 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const soft = fired === 0 ? faceSoft(o) : null;
   // What each road on a block reads in the Work as laid, at rest: a laid one's on its first block, a standing one's on
   // its block (asks T4-road-ops, T5-fold-chip).
-  const scaled = fired === 0 && shownTurn !== null ? scalesOnBlocks(course, o.row, shownTurn, under) : new Map<number, { readonly uid: number; readonly scale: Scale; readonly tier: number | undefined }>();
+  // What a Temper gives it says itself, and counts nothing beside it (lifts.tsx).
+  const scaled = new Map([...(fired === 0 && shownTurn !== null ? scalesOnBlocks(course, o.row, shownTurn, under) : NO_SCALES)].filter(([, x]) => x.scale.op !== "edgeTier" || !lifting.by.has(x.uid)));
   const notes = fired === 0 && shownTurn !== null ? notesOf(course, o, shownTurn, namesOn(m)) : new Map<number, readonly MarkNote[]>();
   // The thing beside the course firing now, as the Work starts.
   const now = fired > 0 ? shownTurn?.fires[fired - 1] : undefined;
@@ -1301,8 +1337,9 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
         <BuiltNow key={`built-${x.uid}`} laid={x} done={done} o={o} l={l} pl={course.place} />
       ))}
       {cards.map(({ laid: x, handled }) => (
-        <LaidCard key={`laid-${x.uid}`} laid={x} goes={goesBy(done, x.uid, l.course.block + l.course.gap)} o={o} turn={turn} l={l} listed={[...blockSigns(x.at, x.uid, widthOf(x.uid)), ...coveredListed(x)]} handled={handled} onDown={fired === 0 && turn !== null ? props.hands.onDown?.(x.uid, x.at) : undefined} />
+        <LaidCard key={`laid-${x.uid}`} laid={x} goes={goesBy(done, x.uid, l.course.block + l.course.gap)} o={o} turn={turn} l={l} listed={[...blockSigns(x.at, x.uid, widthOf(x.uid)), ...coveredListed(x)]} up={lifting.to.has(x.uid) ? RAISED[phone ? "phone" : "desk"] : 0} handled={handled} onDown={fired === 0 && turn !== null ? props.hands.onDown?.(x.uid, x.at) : undefined} />
       ))}
+      <Ledges lifting={lifting} bearers={bearers.filter((b) => b.uid !== dragged)} course={l.course} phone={phone} />
       <SignMarks on={signs} course={l.course} bearers={bearers} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} holes={holes} picked={held === null ? null : turn?.holders[held] === undefined ? "other" : { left: turn.holders[held] }} slides={isPhone(l) && l.phone.scrolls} />
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the
           card picked in that place and lifts nothing (T7 r3 fixer, 2026-12-09, looker-first-timer F7: a click on a full

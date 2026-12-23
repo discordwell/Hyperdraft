@@ -2039,8 +2039,8 @@ const HIT_PART = /^(\{glyph:hit\}\d+)( [a-z{}:]+)?$/;
 export function faceFor(face: CardFace, names: boolean): CardFace {
   if (!names) return face;
   const tier = face.pinned === undefined ? null : tierPinned(face.pinned);
-  const line = [...(tier === null ? [] : [`tier ${tier}`]), ...face.text.split(" ").filter((x) => x !== "")];
-  return { ...face, ...(tier === null ? {} : { pinned: pinnedOf(tier, 100) }), text: line.map(namedMark).flatMap((g) => byMark(g.replaceAll(NBSP, " "))).map(held).join(" ") };
+  const named = (text: string): string => [...(tier === null ? [] : [`tier ${tier}`]), ...text.split(" ").filter((x) => x !== "")].map(namedMark).flatMap((g) => byMark(g.replaceAll(NBSP, " "))).map(held).join(" ");
+  return { ...face, ...(tier === null ? {} : { pinned: pinnedOf(tier, 100) }), ...(face.was === undefined ? {} : { was: { ...face.was, text: named(face.was.text) } }), text: named(face.text) };
 }
 
 /** The room the signs of the smallest card in a hand have under a whole picture, in px, and the least size the shell fits words at with it. */
@@ -2318,7 +2318,7 @@ const honedWords = (n: number): string => `Honed: it gains ${n === 1 ? "a tier" 
  * The forecast's mark for one thing that fires: the block it fires in (a laid card's first block, a built thing's
  * block; -1 beside the course), the tier its last fire is at, and how many times it fires.
  */
-export type FireMark = { readonly tier: number; readonly times: number; readonly uid: number; readonly first?: number; readonly at?: number };
+export type FireMark = { readonly tier: number; readonly times: number; readonly uid: number; readonly first?: number; readonly at?: number; /** A laid card's, whose tier is not said: the number of its face the row raises, "" for none. */ readonly as?: string };
 
 /**
  * Each thing's fires in the Work as laid, by its uid, so two things that fire in one place are two marks: three things

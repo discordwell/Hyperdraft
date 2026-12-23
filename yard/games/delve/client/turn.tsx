@@ -606,6 +606,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     counted: { ...said?.counts, ...wouldFind(game, inner, row, hand.filter((uid) => !laid.has(uid)), course.len) },
     dealt: dealtOf(said),
     stopped: dealtOf(said, "stopped"),
+    lifts: said?.lifts ?? [],
     guards: guardsOf(said),
     dug: dugOf(said),
     lit: said?.lit ?? [],
