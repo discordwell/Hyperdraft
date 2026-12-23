@@ -6,7 +6,7 @@ import { Component, createRef, useEffect, useLayoutEffect, useMemo, useRef, useS
 import { say } from '../../audio';
 import { Controls, Hand, Painting, Pile, Place, Skull, Stat, Thing, useArrival, usePlay, type Play } from '../../kit';
 import { TABLE } from '../../kit/acting';
-import { copyOf, still } from '../../kit/motion';
+import { copyOf, fromNow, still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
 import { PRESS_MS } from '../../reading';
 import type { DepthsBeat } from './beats';
@@ -258,7 +258,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       else if (beat.kind === 'strike') s.strike(beat.how!, beat.sources!, beat.hits!, beat.whose!, table.beatMs, blow);
       else if (beat.kind === 'mend') s.mend(beat.to!, beat.n ?? 1);
       else if (beat.kind === 'hurt') s.hit(beat.to!, beat.n ?? 1);
-      else if (beat.kind === 'mine') s.hit(beat.to!, blow(beat.to!).n);
+      else if (beat.kind === 'mine') s.tears(beat.from!, beat.to!);
       else if (beat.kind === 'sunk') s.sink(beat.to!);
       else if (beat.kind === 'found') s.ping(flag(sideOf(board, beat.to!) === 'you' ? 'foe' : 'you'), beat.to!);
       if (beat.answer) s.answer(beat.answer.by, beat.answer.at, table.beatMs, beat.answer.blow);
@@ -468,6 +468,10 @@ function Boat({ b, m, stage, lie, then, may, quiet, saved, guards, finds, lensed
     return () => s.follow(id, null);
   });
   const dark = !mine && !card.seen;
+  useLayoutEffect(() => { // theirs: what is left to be known of it comes with the dark
+    const tags = dark ? el(`thing:${id}`)?.querySelector('.dp-tags') : null, late = (stage.current?.darkIn(id) ?? 0) * 1000;
+    if (tags && late && typeof tags.animate === 'function') fromNow(tags.animate([{ opacity: 0 }, { opacity: 0, offset: late / (late + 160) }, { opacity: 1 }], { duration: late + 160 }));
+  }, [dark]);
   const spot = !!hold && open(`thing:${id}`);
   const numbers = b.seen !== 'dark' && typeof card.left === 'number';
   const { now, then: will, went, came } = useArrival(card.left, then === undefined || then === card.left ? null : then, lands), changes = will !== null, comes = will ?? went;
@@ -589,7 +593,7 @@ class Goes extends Component<Going> {
         const at = place();
         if (!at || still() || typeof at.animate !== 'function') return;
         if (into === 'orders') at.style.visibility = 'visible';
-        at.animate([{ scale: '1' }, { scale: into === 'sun' ? '1.35' : '1.1', offset: 0.3, easing: 'ease-out' }, { scale: '1' }], { duration: 260 });
+        fromNow(at.animate([{ scale: '1' }, { scale: into === 'sun' ? '1.35' : '1.1', offset: 0.3, easing: 'ease-out' }, { scale: '1' }], { duration: 260 }));
       },
     });
   }

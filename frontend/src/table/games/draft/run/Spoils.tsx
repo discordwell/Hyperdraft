@@ -6,9 +6,16 @@ import { draft, type Settled } from './api';
 import { Cloth, Disc, PeopleDefs, Person } from '../car';
 import { Slices } from './piles';
 import type { PartProps } from './RunPage';
+import { goesTo } from './feel';
 import { Theirs } from './Theirs';
-import { Cards, fit, useCarried, useGlide, usePhone, useRoom } from './touch';
+import { Cards, fit, takeAlong, useCarried, useGlide, usePhone, useRoom } from './touch';
 import { Window, countOf } from './Window';
+
+const BACK_MS = 420; // so long what is not taken is on its way home; the next page is drawn while the heap goes the last of it
+const DRAWN_MS = 90;
+
+/** Where the beaten one sits; on a phone they are not to be seen, but that is the corner they are in. */
+const seatOf = (root: HTMLElement | null): DOMRect => root?.querySelector('.dr-window .dr-bust')?.getBoundingClientRect() ?? new DOMRect(innerWidth - 60, 30, 44, 62);
 
 export function Spoils({ run, does, show }: PartProps<Settled>) {
   const { name, cards } = run.spoils!;
@@ -20,14 +27,21 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
   const room = useRoom(own);
   const phone = usePhone();
   const size = phone ? { width: (room.w - 32) / 3, across: 3 } : fit(cards.length, room.w, room.h, 10, 240);
-  useGlide(root, held ?? '', () => ({ how: 'down' }), run.cards);
+  useGlide(root, held ?? '', () => ({ how: 'over', at: seatOf(root.current), opens: true }), run.cards);
   useEffect(() => { if (held) say('ready', { after: 0.35 }); }, [held]);
+  // What is left of their deck goes back to them, and the card that was taken goes on with you.
   const take = async (card: string | null) => {
     setBusy(true);
-    if (card) say('gather');
+    const lies = [...own.current?.querySelectorAll<HTMLElement>('.dr-pack-card') ?? []], began = performance.now();
+    const go = goesTo(lies, own.current!.getBoundingClientRect(), seatOf(root.current), BACK_MS, root.current?.querySelector('.dr-window .dr-person'));
     const next = await does(draft.take(run.id, card));
-    if (next) show(next);
-    else setBusy(false);
+    if (!next) {
+      go.forEach((a) => a.cancel());
+      return setBusy(false);
+    }
+    await new Promise((r) => { setTimeout(r, go.length ? Math.max(0, BACK_MS - DRAWN_MS - (performance.now() - began)) : 0); });
+    if (card) takeAlong(card);
+    show(next);
   };
   return (
     <Cards className="dr-spoils" cards={run.cards}

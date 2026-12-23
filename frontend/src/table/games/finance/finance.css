@@ -199,6 +199,10 @@ button.fi-pin { cursor: pointer; }
 .fi-sign svg { width: 72%; fill: none; stroke: var(--ink-dark); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .fi-name { position: absolute; left: 50%; top: calc(100% + 2px); z-index: 5; padding: 2px 9px 3px; border-radius: 6px; background: var(--ink-dark); color: var(--cream); font: 700 calc(15 * var(--u)) / 1.15 var(--t-display); white-space: nowrap; opacity: 0; transform: translateX(-50%); pointer-events: none; transition: opacity .1s; }
 :is(.fi-trader, .fi-kept):is(:hover, [data-aimed], [data-held], [data-acting], :focus-visible) > .fi-name { opacity: 1; }
+/* What has struck it was too much: it bursts in a moment, and its numbers go before it does. */
+.fi-trader[data-goes] :is(.fi-row, .fi-signs, .fi-doomed) { opacity: 0; transition: opacity .1s .13s; }
+.fi-trader[data-goes] .fi-air { animation: fi-goes .09s linear infinite alternate; }
+@keyframes fi-goes { from { rotate: -1.6deg; translate: -2px 0; } to { rotate: 1.6deg; translate: 2px 0; scale: 1.02; } }
 .fi-doomed { z-index: 14; left: 50%; top: 32%; margin-left: calc(-32 * var(--u)); }
 .fi .t-fate { z-index: 15; background: none; }
 .fi .t-fate[data-kind=dies] { color: #fff; filter: drop-shadow(0 0 3px #7a0c12) drop-shadow(0 0 8px #d42a2f); }
@@ -394,6 +398,7 @@ button.fi-pin { cursor: pointer; }
 /* ---- the breath before the blow (`Breath.tsx`): it gets quiet and dim round the two whom it is about */
 .fi-hush { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .16s ease-out; background: radial-gradient(56% 62% at 50% 62%, transparent 34%, rgb(22 14 52 / .5)); }
 .fi-hush[data-on] { opacity: 1; transition: opacity .9s cubic-bezier(.2, .6, .3, 1); }
+.fi-crash { background: rgb(16 8 44 / .56); transition: opacity .5s ease-out; } .fi-crash[data-on] { transition: opacity .12s; } /* a whole string goes off: the street is dark for as long as that takes, and every bang lights it */
 
 /* ---- a blow lands, an order flies */
 .fi-throws { position: absolute; inset: 0; z-index: 49; pointer-events: none; }
@@ -410,6 +415,7 @@ button.fi-pin { cursor: pointer; }
 .fi-dues > span:not([hidden]) { position: absolute; left: 0; top: 0; width: 0; height: 0; display: grid; place-content: center; }
 .fi-dues > img { position: absolute; left: 0; top: 0; max-width: none; }
 .fi-dues .fi-star { position: static; flex: none; width: calc(170 * var(--u)); height: calc(170 * var(--u)); }
+.fi-blaze { position: absolute; left: calc(-160 * var(--u)); top: calc(-160 * var(--u)); width: calc(320 * var(--u)); height: calc(320 * var(--u)); border-radius: 50%; background: radial-gradient(50% 50% at 50% 50%, rgb(255 246 214 / .95), rgb(255 206 92 / .5) 38%, rgb(255 140 40 / .16) 66%, transparent); }
 .fi-flag[data-due] .fi-flag-cloth { animation: fi-due .5s ease-out; }
 
 /* ---- on a phone */
@@ -504,5 +510,5 @@ button.fi-pin { cursor: pointer; }
 @keyframes fi-land-coin { 40% { scale: 1.07; } }
 @keyframes fi-pump { from { transform: translateY(0); } to { transform: translateY(26%); } }
 @keyframes fi-struck { 0%, 100% { transform: none; } 30% { transform: translate(calc(-7 * var(--u)), 0) rotate(-2deg); } 65% { transform: translate(calc(6 * var(--u)), 0) rotate(1.5deg); } }
-@media (prefers-reduced-motion: reduce) { :is(.fi-rain, .fi-paper) { display: none; } :is(.fi-body, .fi-card-sky .fi-fitted, .fi-crowd, .fi-dealt, .fi-waiting, .fi-door img, .fi-bell, .fi-pump > .fi-handle) { animation: none !important; } .fi-deck img { transition: none; } .fi-bell { display: none; } .fi-light, .fi-dusk { transition: none; } }
+@media (prefers-reduced-motion: reduce) { :is(.fi-rain, .fi-paper) { display: none; } :is(.fi-body, .fi-trader[data-goes] .fi-air, .fi-card-sky .fi-fitted, .fi-crowd, .fi-dealt, .fi-waiting, .fi-door img, .fi-bell, .fi-pump > .fi-handle) { animation: none !important; } .fi-deck img { transition: none; } .fi-bell { display: none; } .fi-light, .fi-dusk { transition: none; } }
 @media (max-width: 700px) { .fi .t-reminder { display: none; } } /* no room there, and the day's Rate stands large at the top */

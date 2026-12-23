@@ -140,12 +140,10 @@ const voices: Record<string, Voice> = {
     paper(s, 0, 0.11, 2700, 900);
     knock(s, 0, 2500, 0.35, 0.006);
   }),
-  deal: v(720, -10, (s) => {
-    for (let i = 0; i < 7; i++) {
-      paper(s, i * 0.085, 0.06, 2600, 1100, 0.6);
-      laid(s, i * 0.085 + 0.045, 0.55);
-    }
-  }, 1),
+  dealt: v(190, -12, (s) => { // one of the first hand, on the linen
+    paper(s, 0, 0.07, 2600, 1100, 0.6);
+    laid(s, 0.05, 0.7);
+  }),
   open: v(260, -17, (s) => { // all the blinds run up again
     slats(s, 0, 0.15, 8, 0.7);
     wood(s, 0.16, 310, 0.5, 0.05);
