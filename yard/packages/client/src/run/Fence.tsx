@@ -17,7 +17,6 @@ import { useState } from "react";
 import type { ActNo, CardFaceView, CardView, FlagId, LogEntry, Observation, RelicId } from "@yard/core";
 import { noirStory } from "@yard/content-noir";
 import { sound } from "../audio/door.ts";
-import { useAir } from "../shared/app/air.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { usePace } from "../shared/app/pace.ts";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
@@ -29,6 +28,7 @@ import { cardLine, cardWords } from "../shared/ui/card/words.ts";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
+import { hisPlaces } from "../shared/layout/his.ts";
 import { phoneFenceShelf, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -68,7 +68,8 @@ function hostLine(act: ActNo, flags: readonly FlagId[]): string {
  */
 export function fenceFaceScale(boxWidth: number): number {
   const wide = boxWidth >= 1280;
-  const room = wide ? boxWidth - 2 * 16 - 220 - 24 - 5 * 16 : boxWidth - 2 * 12 - 5 * 8;
+  const beside = hisPlaces({ w: boxWidth, h: 900 }).column;
+  const room = boxWidth - beside - (wide ? 2 * 16 + 220 + 24 + 5 * 16 : 2 * 12 + 5 * 8);
   return Math.min(wide ? 1.15 + Math.max(0, boxWidth - WIDE.w) / 600 : 1, room / (6 * skin.card.wide.w));
 }
 
@@ -172,10 +173,9 @@ const SOLD_LANDS = 110;
 /** The cards and relics that an event, or the events in a block, made his. */
 const boughtIn = (x: LogEntry): readonly string[] => ("block" in x ? x.children.flatMap(boughtIn) : x.e === "cardGained" ? [x.def] : x.e === "relic" ? [x.relic] : []);
 
-/** The host behind the counter: their picture (their name its tooltip), their line, your gold and LEAVE (BACK in a look). */
-function Rosa(props: { readonly act: number; readonly gold: number; readonly leave: string | null; readonly line: string; readonly look: boolean }) {
+/** The host behind the counter: their picture (their name its tooltip), their line and LEAVE (BACK in a look). */
+function Rosa(props: { readonly act: number; readonly leave: string | null; readonly line: string; readonly look: boolean }) {
   const host = hostOf(props.act);
-  const paying = useAir("purse");
   const bust = useTip({ title: host.name, line: "", page: "t:fence" });
   const leave = useTip({ page: "t:fence", title: "Leave", line: "This ends the day." });
   return (
@@ -191,9 +191,7 @@ function Rosa(props: { readonly act: number; readonly gold: number; readonly lea
         </p>
       )}
       <DayMark off="fence" taken={!props.look} />
-      <div className="rosa-gold" data-gold={props.gold} style={{ marginTop: "auto" }}>
-        <Fact sym="coin" n={props.gold - paying} tone="spot" size={34} tip={{ page: "t:gold", title: `${props.gold} gold`, line: "" }} />
-      </div>
+      <span style={{ marginTop: "auto" }} />
       {props.look ? (
         <LookBack />
       ) : (
@@ -246,12 +244,16 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
     </>
   );
   return (
-    <RunScreen region="fence">
-      <div className="room-pic" data-room={hostOf(act).room}>
-        <Art assetKey={hostOf(act).room} act={act} fit="cover" />
-      </div>
+    <RunScreen
+      region="fence"
+      behind={
+        <div className="room-pic" data-room={hostOf(act).room}>
+          <Art assetKey={hostOf(act).room} act={act} fit="cover" />
+        </div>
+      }
+    >
       <div className="fence-grid">
-        <Rosa act={act} gold={(props.look === undefined ? snap.view?.gold : undefined) ?? gold} leave={keyOf(obs, "leaveFence")} line={hostLine(act as ActNo, obs.run.flags)} look={props.look !== undefined} />
+        <Rosa act={act} leave={keyOf(obs, "leaveFence")} line={hostLine(act as ActNo, obs.run.flags)} look={props.look !== undefined} />
         <section className="col fence-shelves" style={{ minWidth: 0 }}>
           <div data-region="fence-cards" className="fence-cards" style={{ gridTemplateColumns: `repeat(${shelf.cols}, ${skin.card.wide.w * k}px)`, ["--face-k" as string]: k }}>
             {f.cards.map((c, i) => {

@@ -20,7 +20,8 @@ import { useAnim } from "../parts.tsx";
 import { usePace } from "../../shared/app/pace.ts";
 import { sound } from "../../audio/door.ts";
 import { LampUp } from "../../shared/ui/LampUp.tsx";
-import { HealBar, RunBar } from "../../shared/ui/RunBar.tsx";
+import { HealBar } from "../../shared/ui/RunBar.tsx";
+import { HisThings, useHis } from "../../shared/ui/His.tsx";
 import { healOf } from "../account.ts";
 import { CaseCrop, MapGround, mapRect } from "./CityMap.tsx";
 import { Fact } from "../parts.tsx";
@@ -130,16 +131,13 @@ const FOUND_ASPECT = 1672 / 941;
 /** The gaps round the found thing and the card under it, in px. */
 const GAP = 16;
 
-/** The run bar's height over every hub screen. */
-const RUN_BAR_H = 36;
-
 /**
  * Where the found thing stands and the card goes under it: the picture as large as the frame holds above the card's
  * measured height, contained, never cropped (each blank a word is set over stays on screen at every size; at 1024 wide a
- * cover cropped 209 to 300 px off each side, yard/notes/words-art-check-2.md), the two centred together under the bar.
+ * cover cropped 209 to 300 px off each side, yard/notes/words-art-check-2.md), the two centred together.
  */
-export function foundBox(W: number, H: number, cardH: number): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly cardY: number } {
-  const top = RUN_BAR_H + GAP;
+export function foundBox(W: number, H: number, cardH: number, head = 0): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly cardY: number } {
+  const top = head + GAP;
   const below = cardH > 0 ? cardH + GAP : 0;
   const h = Math.max(0, Math.min(H - top - below - GAP, (W - 2 * GAP) / FOUND_ASPECT));
   const w = h * FOUND_ASPECT;
@@ -182,6 +180,7 @@ const FOUND_MS = 2600;
 export function Close(props: { readonly frame: Frame }) {
   const store = useStore();
   const snap = useSnap();
+  const his = useHis();
   const scene = snap.told?.scene ?? null;
   const reduced = !useAnim() || store.clock.frozen();
   const dayOff = toldDayOff(snap.journal);
@@ -226,7 +225,7 @@ export function Close(props: { readonly frame: Frame }) {
   const phone = props.frame.form === "phone";
   // The receipt stands in a column at the left, and the found thing and the words have the rest.
   const slipW = slip === null ? 0 : phone ? RUN_PHONE.receipt : 288;
-  const left = slip === null ? 0 : slipW + (phone ? GAP : 2 * GAP);
+  const left = his.column + (slip === null ? 0 : slipW + (phone ? GAP : 2 * GAP));
   const W = props.frame.size.w - left;
   // The leads the close told, its follow-ups and the one it hands on, each as its map pin and its name (W6).
   const leadsOn = scene.leads.flatMap((lead) => {
@@ -238,7 +237,7 @@ export function Close(props: { readonly frame: Frame }) {
   });
   const place = snap.toldPlace ?? `bg/act/${act}`;
   const words = how.length > 0;
-  const box = found === null ? null : foundBox(W, H, words || leadsOn.length > 0 ? cardH : 0);
+  const box = found === null ? null : foundBox(W, H, words || leadsOn.length > 0 ? cardH : 0, his.head);
   // A close with no words and nothing found in front (a day off's picture) is shown whole over its own colours: under
   // cover the cot's sleeper and the desk's clock stood past a 1024-wide screen's edges (W4). The closes' pictures are
   // painted 1672 by 941.
@@ -247,7 +246,7 @@ export function Close(props: { readonly frame: Frame }) {
   const short = total < 140;
   // The receipt stands beside the words, level with them; alone at the middle; and beside a found thing at the page's edge.
   const slipAt =
-    box !== null || phone ? { left: phone ? 8 : 2 * GAP, width: slipW }
+    box !== null || phone ? { left: his.column + (phone ? 0 : GAP), width: slipW }
     : words || leadsOn.length > 0 ? { left: left + (W - cardW) / 2 - slipW - GAP, width: slipW, top: Math.max(70, H * 0.26), bottom: "auto" }
     : { left: (props.frame.size.w - slipW) / 2, width: slipW };
   const handOn =
@@ -296,7 +295,7 @@ export function Close(props: { readonly frame: Frame }) {
         </div>
       )}
       {written && total === 0 && <GoOn />}
-      <RunBar style={{ height: RUN_BAR_H }} {...(before === null ? {} : { obs: before })} />
+      <HisThings {...(before === null ? {} : { obs: before })} />
       {slip !== null && (
         <div className="close-slip" data-region="close-slip" style={slipAt}>
           <Receipt r={slip} act={act} relics={obs.run.relics} />
@@ -388,7 +387,7 @@ export function Walk(props: { readonly frame: Frame; readonly left?: boolean }) 
           <Fact sym="boot" tone="paper" size={18} focusable={false} tip={{ page: null, title: "The office", line: "" }} />
         </span>
       </div>
-      <RunBar style={{ height: 36 }} />
+      <HisThings />
     </div>
   );
 }

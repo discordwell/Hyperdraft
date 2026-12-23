@@ -1,7 +1,7 @@
 // What goes with him from page to page, each always in its place: today's leaf of the wall calendar (the day, his heart,
 // his money) with what he keeps under it, the block of cards with the rubber band (his deck), and the paper tabs. At home
 // none of it is laid over the picture: the leaf hangs on the wall and the block lies on the desk (run/hub/Office.tsx), and
-// two tabs are left. In a fight the bar has them (RunBar.tsx). Numbers that move come from the presented View.
+// two tabs are left. In a fight the case's file has the corner and only the tabs and what he keeps are left (`HisInFight`). Numbers that move come from the presented View.
 
 import type { CSSProperties, ReactNode } from "react";
 import type { FavorView, Observation, RunView } from "@yard/core";
@@ -73,6 +73,7 @@ function Purse(props: { readonly gold: number; readonly coming: number }) {
   const swell = useSwell("purse");
   return (
     <span {...tip} {...swell} className="leaf-purse" data-gold={props.gold} role="img" aria-label={`Gold ${props.gold}`}>
+      <Sym name="coin" size={34} />
       {props.gold - props.coming}
     </span>
   );
@@ -225,7 +226,7 @@ export function HisThings(props: { readonly home?: boolean; readonly obs?: Obser
             <Owed run={run} />
             <Kept run={run} size={phone ? 44 : Math.round(Math.min(64, run.relics.length > 9 ? 44 : 64) * h.k)} first={phone} />
             {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? 24 : Math.round(44 * h.k)} />}
-            <VariantMark fight={false} />
+            <VariantMark />
           </div>
           <div className="his-leaf" style={{ ...at(h.leaf), backgroundImage: `url(${LEAF})` }}>
             <LeafSays obs={props.obs} />
@@ -260,7 +261,6 @@ export function HisInFight(props: { readonly purse: boolean; readonly u: number;
     <div data-region="run-bar" className="his" style={{ zIndex: "var(--z-live)", ...props.style }}>
       <div className="fight-kept">
         <span className="fight-purse" data-out={props.purse ? "true" : undefined}>
-          <Sym name="coin" size={phone ? 18 : 28} />
           <Purse gold={t.gold} coming={t.coming} />
         </span>
         {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? 24 : Math.round(30 * u)} />}
@@ -301,7 +301,8 @@ export const HIS_CSS = `
 .leaf-hp[data-wide] { gap: 5em; }
 .leaf-hp[data-wide] svg { width: 38em; height: 38em; }
 .leaf-hp[data-wide] b { font-size: 70em; }
-.leaf-purse { width: max-content; font-size: 46em; line-height: 0.96; color: #1d1a19; font-variant-numeric: tabular-nums; }
+.leaf-purse svg { width: 0.72em; height: 0.72em; }
+.leaf-purse { display: inline-flex; align-items: center; gap: 0.14em; --cut: #f3ecda; width: max-content; font-size: 46em; line-height: 0.96; color: #1d1a19; font-variant-numeric: tabular-nums; }
 .his-leaf > .leaf-photo { position: absolute; display: block; right: 10em; bottom: 10em; width: 58em; height: 58em; rotate: 4deg; box-sizing: border-box; padding: 3em; background: #f3ecda; box-shadow: 3em 4em 0 rgb(20 14 12 / 0.45); }
 .leaf-photo > span { display: block; width: 100%; height: 100%; overflow: hidden; background: var(--ink); }
 .paper-clip { position: absolute; width: 18em; left: 32em; top: -18em; fill: none; stroke-linecap: round; overflow: visible; }
