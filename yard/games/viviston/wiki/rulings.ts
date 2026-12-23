@@ -11,7 +11,7 @@ export const RULED_ALL: readonly string[] = [
 ];
 
 export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
-  palm: { own: ["Two Palms that have both grown this way each have twice their grip."] },
+  palm: { own: ["Two Palms that have both grown this way each add to the other."] },
   seam: { metal: ["Two such hands on one wound each hurt the ship by all they could close, up to what the wound had."] },
   sling: { metal: ["It may be caught by other hands, as long as this one is on it too."] },
   greatArm: { metal: ["A ship that breaks in the first squeeze leaves its wreck in the hand at once."] },

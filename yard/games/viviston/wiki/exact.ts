@@ -7,7 +7,7 @@ export type Exact = { /** As it comes, and grown further too. */ readonly as?: s
 export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   // What she sets out with.
   palm: {
-    own: "On a ship, a wound, a container, a wreck or a missile. The other Palm need not have grown further, and keeps its own grip. A third Palm does not double it again.",
+    own: "All she has in this fight, wherever they lie. A Palm that has grown further is still a Palm. One that is gone for the fight adds nothing.",
     metal: "By the grip it has at that moment, all in one hit. It has then let go.",
   },
   seam: {

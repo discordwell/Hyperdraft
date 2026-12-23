@@ -10,7 +10,9 @@ import { type Shape, engine } from "../client/engine.ts";
 import { profiles } from "../client/streak.ts";
 import { book, run } from "../content/index.ts";
 import { RESTS } from "../content/parts/found.ts";
+import type { State } from "../fight/types.ts";
 import type { RunState } from "../rules/types.ts";
+import { ask } from "./board.ts";
 
 const game = { id: "viviston", ns: namespaceOf("viviston"), engine };
 const old = JSON.parse(readFileSync(new URL("./fixtures/saves-493ad4aca.json", import.meta.url), "utf8")) as { readonly hash: string; readonly saves: Readonly<Record<string, RunState>> };
@@ -198,5 +200,22 @@ test("parts that rest now stay where an older build had laid them, and in the de
       const bought = goes({ ...s, containers: 9 }, deal!.key);
       expect(bought.tally.paid).toBeGreaterThan(s.tally.paid);
     } else goes(s, run.observe(s).legal[0]!.key);
+  }
+});
+
+// 2026-12-23: a Paired Palm got another rule.
+test("a run saved in the middle of a fight with Paired Palms in it goes on, by the new rule", () => {
+  const saved = structuredClone(old.saves["3 fight boss late"]) as any, { fight } = saved.place, all = [...fight.arms, ...fight.deck, ...fight.gone];
+  for (const c of all) Object.assign(c, { card: "palm", way: "own", learned: [], memo: {} });
+  const slot = opened(saved);
+  if (slot.kind !== "ok") throw new Error(slot.kind);
+  let s: RunState = slot.envelope.state;
+  if (s.place.at !== "fight") throw new Error(s.place.at);
+  const f = ask(s.place.fight as State), a = f.s.arms[0]!;
+  expect(f.power(a) - a.grip).toBeGreaterThanOrEqual(all.length - 1);
+  for (let i = 0; i < 40 && run.ended(s) === null; i++) {
+    const { legal } = run.observe(s), r = run.step(s, (i % 4 === 3 ? legal.find((k) => k.key === "f:end") : undefined)?.key ?? legal[(i * 7) % legal.length]!.key);
+    if (!r.ok) throw new Error(r.why);
+    s = r.state;
   }
 });
