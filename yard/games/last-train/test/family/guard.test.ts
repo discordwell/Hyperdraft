@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../../packages/core/src/index.ts";
-import { legalAction } from "../../../../packages/core/src/index.ts";
+import { legalAction, observe } from "../../../../packages/core/src/index.ts";
 import type { CardKey, FittingKey } from "../../content/keys.ts";
 import type { Does, FoeRow, Move } from "../../content/foes/rows.ts";
 import { drag, hit, move, onCar, word } from "../../content/foes/rows.ts";
@@ -12,6 +12,7 @@ import { foeTraitsSay } from "../../mechanics/train/foe-words/table.ts";
 import { layPayload } from "../../mechanics/train/lays.ts";
 import { actsWorth } from "../../mechanics/train/worth.ts";
 import type { Act, FoeData, Rule } from "../../mechanics/types.ts";
+import { movesAfter } from "../../mechanics/train/forecast.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { endsAsSaid, playsAsSaid } from "../helpers/ahead.ts";
 import type { Sides, Stood } from "../helpers/own-cards.ts";
@@ -525,6 +526,14 @@ describe("The Lookout: you see each foe's next two moves", () => {
   it("the page shows two of them", () => {
     const f = fight({ foes: [foe([[hit(5)], [hit(7)]])], rules: [{ do: "while", what: "seeTwo" }] });
     expect((seen(f.game, f.s).mech?.[TRAIN] as unknown as { readonly seesTwo: boolean }).seesTwo).toBe(true);
+  });
+
+  // Regression (found as the page was joined, 2026-12-22): the train said two were seen and no page showed the second.
+  it("the second is the move it makes once the turn is ended", () => {
+    const f = fight({ foes: [foe([[hit(5)], [hit(7)]])], rules: [{ do: "while", what: "seeTwo" }] });
+    expect(movesAfter(f.game, f.s)[String(uidOf(f, 0))]?.parts).toMatchObject([{ part: "hit", perHit: 7 }]);
+    const next = observe(f.game, ends(f, f.s).state).screen;
+    expect(next.view === "encounter" ? next.enemies[0]!.intent!.parts : null).toMatchObject([{ part: "hit", perHit: 7 }]);
   });
 });
 

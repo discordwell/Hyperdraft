@@ -20,6 +20,7 @@ import {
   SCHEMA,
   cardLabel,
   contentHash,
+  continueRetired,
   createLog,
   encSim,
   foldEvents,
@@ -44,14 +45,16 @@ import { fight } from "../content/keys.ts";
 import { RIDERS, isRider } from "../content/riders.ts";
 import type { StartId } from "../content/starts.ts";
 import { STARTS, openFight, startRun } from "../content/starts.ts";
+import { asKeptNow, laidAgain } from "./carried.ts";
 import { standing } from "../mechanics/road/riders.ts";
 import { roadOf, trainRunOf } from "../mechanics/road/state.ts";
 import { stopNow } from "../mechanics/road/stops.ts";
 import { carriedWords } from "../mechanics/road/terms.ts";
 import { standsOnTrain } from "../mechanics/road/train.ts";
 import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
+import { decoyAt } from "../mechanics/train/foe-words/cars.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
-import { aimAhead, layAhead, liftAhead, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
+import { aimAhead, layAhead, liftAhead, playAhead, movesAfter, turnAhead } from "../mechanics/train/forecast.ts";
 import { holding } from "../mechanics/train/holds.ts";
 import { layPayload, layProblem, liftPayload, liftProblem } from "../mechanics/train/lays.ts";
 import { leverCost, parsePayload, payloadOf, whistleEnds, whistlePrice } from "../mechanics/train/payload.ts";
@@ -65,7 +68,7 @@ import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
-import type { AshView, FightObs, Lay, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RoadDid, RoadObs, RunTrain, Shape, Started, TrainView } from "./shape.tsx";
+import type { AshView, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RoadDid, RoadObs, RunTrain, Shape, Started, TrainView } from "./shape.tsx";
 import { ACT_CARD, BLOCK, layKey, liftKey, openKey, readKey } from "./shape.tsx";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
@@ -186,6 +189,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   const ts = trainIn(es);
   if (train === undefined || ts === null) return null;
   const ctx = ctxOf(es, ts);
+  const decoy = decoyAt(ctx);
   const ahead = (lever: Lever) => (legal.some((l) => l.key === endKey(lever)) ? turnAhead(g, s.inner, payloadOf({ lays: [], lever })) : null);
   const fight: FightObs = {
     train,
@@ -200,6 +204,8 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
     aimed: carsAimed(es, ts),
+    ...(decoy === null ? {} : { decoy }),
+    ...(train.seesTwo ? { after: movesAfter(g, s.inner) } : {}),
   };
   // Any other end of the turn (a card held over a carriage, a foe or the ground) is read when the page asks for it, from
   // this state.
@@ -404,6 +410,12 @@ function withLastWords(entries: readonly LogEntry[], before: Observation): LogEn
   return walked(entries);
 }
 
+/** Her leaving for the stop of the chart this step takes her to (shape.tsx `LeavesEvent`); none where it takes her nowhere on this act's chart. */
+function leaves(before: Observation, after: Observation): readonly LeavesEvent[] {
+  const to = after.run.map?.at ?? null;
+  return to === null || before.run.act !== after.run.act || before.run.map === undefined || before.run.map.at === to ? [] : [{ e: "leaves", to }];
+}
+
 /** A step's log with the lines of the scenes it plays left out. */
 const sceneless = (blocks: readonly EventBlock[]): EventBlock[] => blocks.map((b) => ({ ...b, children: b.children.map((x) => ("block" in x ? sceneless([x])[0]! : x.e === "actEnded" || x.e === "actStarted" ? { ...x, panels: [] } : x)) }));
 
@@ -562,12 +574,32 @@ function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly o
 /** Each start as it waits at its fight. */
 const starts = Object.fromEntries((Object.keys(STARTS) as StartId[]).map((id) => [id, (n: number): LtState => ({ inner: startRun(game, id, n), seam: [], start: { id, opened: false } })]));
 
+/**
+ * A run another build saved, as this one goes on with it: written as this build keeps one (carried.ts), the pack's state
+ * moved onto the content as it is (core `continueRetired`), or null where that content, or this page, can't show it. The game changes several times a day while
+ * its player is in the middle of a run (2026-12-22: every new build refused the run of the last).
+ */
+function goesOn(saved: LtState): LtState | null {
+  try {
+    const { state, lays } = asKeptNow(saved);
+    const inner = continueRetired(game, state.inner);
+    if (inner === null) return null;
+    const s: LtState = { ...state, inner: laidAgain(inner, lays) };
+    engine.observe(s);
+    engine.present(s);
+    return s;
+  } catch {
+    return null;
+  }
+}
+
 export const engine: Engine<Shape> = {
   // The bench's is SCHEMA * 100 + 1: a save of the chassis's own state, or of the bench's, is not this game's.
   // The train's turn keeps which carriages have activated and which were swapped in (2026-12-21): a fight saved before
-  // that is not this one's. Nor is one saved before it kept its fires, its cows and what waits for the next turn, or before
-  // the fight held the cards laid (2026-12-22).
-  schema: SCHEMA * 100 + 5,
+  // that is not this one's (2026-12-22). A run any build has saved since goes on in this one (`goesOn`): this number stays,
+  // for the shell refuses a save under another before it asks the game.
+  schema: SCHEMA * 100 + 4,
+  migrateSave: (state) => goesOn(state as LtState),
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   variants: VARIANTS,
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), seam: [] }),
@@ -596,7 +628,7 @@ export const engine: Engine<Shape> = {
   },
   present: (s) => ({ inner: playerView(s.inner), ...trainOn(s.inner) }),
   fold: (v, e) => {
-    if (e.e === "words" || e.e === "soak" || e.e === "through") return v;
+    if (e.e === "words" || e.e === "soak" || e.e === "through" || e.e === "leaves") return v;
     const g = e as GameEvent;
     return { inner: foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), ...foldTrain(v, g), riding: foldRiding(v, g) };
   },
@@ -605,7 +637,7 @@ export const engine: Engine<Shape> = {
     for (const k of ["cars", "boarders", "lays", "riding"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
-  shown: (log, before, after) => withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner) as unknown as Log<LtEvent>,
+  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner)] as unknown as Log<LtEvent>,
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   // A scene between acts is said by its own pages as they come (pages.tsx `over`), not all at once with the step.

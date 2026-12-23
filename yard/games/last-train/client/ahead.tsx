@@ -8,14 +8,17 @@
 // exactly will happen... in addition to the summary." So the summary is always drawn and small, and the working is one
 // control away. Every number here is the engine's own end of the turn played on a copy; the page adds none.
 
-import type { CSSProperties } from "react";
+import { Fragment } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { ActionKey, PlateModel, Point, Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
 import type { Lever } from "../mechanics/types.ts";
-import type { FightObs, Lay, Model, TurnAhead } from "./shape.tsx";
+import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
+import type { FightObs, Lay, Model, TrainLayout, TurnAhead } from "./shape.tsx";
+import type { Badge } from "./table.tsx";
 import { pageObs } from "./shape.tsx";
 
 // ---- which turn is read ----------------------------------------------------------------------------------------------
@@ -223,8 +226,10 @@ export function WorkLines(props: { readonly lines: readonly { readonly from: Poi
 
 // ---- what comes at her ------------------------------------------------------------------------------------------------
 
+/** What one carriage takes of a hit. */
+type Taken = { readonly flatcar: number; readonly n: number };
 /** One row of the working of what comes at Daisy: a hit as it lands, what the boiler or the Cinders burn, or what her own cards cost her. */
-export type ComesRow = { readonly from: string; readonly glyph: string; readonly amount: number; readonly blocked: number; readonly cars: FoeHit["cars"]; readonly reached: number };
+export type ComesRow = { readonly from: string; readonly glyph: string; readonly amount: number; readonly blocked: number; readonly cars: readonly Taken[]; readonly reached: number };
 
 /** Every loss the turn brings, in the order it comes. */
 export function comesOf(a: TurnAhead, foe: (uid: number) => string): readonly ComesRow[] {
@@ -240,27 +245,107 @@ export function comesOf(a: TurnAhead, foe: (uid: number) => string): readonly Co
 /** The working's table: the most it is wide (the longest name whole: "The Hangman Express"), its row's height, and its height for `n` rows. */
 export const COMES = { w: 400, row: 24, pad: 8 } as const;
 /** About how wide it stands for these rows: its longest name, and its four columns. */
-export const comesWidth = (rows: readonly ComesRow[]): number => Math.min(COMES.w, Math.max(90, ...rows.map((r) => r.from.length * 8.4)) + 34 * 3 + 64 + 4 * 6 + 22);
-export const comesHeight = (rows: number): number => (rows === 0 ? 0 : COMES.row * (rows + 1) + 2 * COMES.pad);
+const comesWidth = (rows: readonly ComesRow[]): number => Math.min(COMES.w, Math.max(90, ...rows.map((r) => r.from.length * 8.4)) + 34 * 3 + Math.max(64, ...rows.map((r) => 42 * r.cars.length)) + 4 * 6 + 22);
+const comesHeight = (rows: number): number => (rows === 0 ? 0 : COMES.row * (rows + 1) + 2 * COMES.pad);
 
 /** What the carriages took of a hit between them. */
 const tookOf = (r: ComesRow): number => r.cars.reduce((n, c) => n + c.n, 0);
 
+/** What each carriage takes in all, of hits that share some. */
+const together = (cars: readonly Taken[]): Taken[] => [...new Set(cars.map((c) => c.flatcar))].map((flatcar) => ({ flatcar, n: cars.reduce((n, c) => n + (c.flatcar === flatcar ? c.n : 0), 0) }));
+
 /** The most rows drawn; the rest are summed in a last one. */
 export const COMES_MOST = 6;
-export const comesFit = (rows: readonly ComesRow[]): readonly ComesRow[] =>
-  rows.length <= COMES_MOST ? rows : [...rows.slice(0, COMES_MOST - 1), rows.slice(COMES_MOST - 1).reduce((s, r) => ({ from: "The rest", glyph: "hit", amount: s.amount + r.amount, blocked: s.blocked + r.blocked, cars: [...s.cars, ...r.cars], reached: s.reached + r.reached }))];
+export const comesFit = (rows: readonly ComesRow[], most = COMES_MOST): readonly ComesRow[] =>
+  rows.length <= most ? rows : [...rows.slice(0, most - 1), rows.slice(most - 1).reduce((s, r) => ({ from: "The rest", glyph: "hit", amount: s.amount + r.amount, blocked: s.blocked + r.blocked, cars: together([...s.cars, ...r.cars]), reached: s.reached + r.reached }))];
+
+/** A row on one line, for the sky: its parts that are nothing are left out. `px` its type; `gap` between two parts, `apart` between two rows, `line` its height. */
+export const STRIP = { px: 14, gap: 8, apart: 22, line: 21, pad: 2 } as const;
+/** About how wide a row stands so: its name, its hit, and what Block, each carriage and she take. */
+const stripWidth = (r: ComesRow): number => {
+  const n = (x: number): number => STRIP.gap + 18 + String(x).length * 8.2;
+  return r.from.length * 7.4 + n(r.amount) + (r.blocked > 0 ? n(r.blocked) : 0) + r.cars.reduce((w, c) => w + STRIP.gap + 22 + String(c.n).length * 8.2, 0) + n(r.reached);
+};
+/** The rows on lines no wider than `w`. */
+function stripLines(rows: readonly ComesRow[], w: number): readonly (readonly ComesRow[])[] {
+  const lines: ComesRow[][] = [[]];
+  let x = 0;
+  for (const r of rows) {
+    const rw = stripWidth(r);
+    if (x > 0 && x + STRIP.apart + rw > w) {
+      lines.push([]);
+      x = 0;
+    }
+    lines.at(-1)!.push(r);
+    x += (x > 0 ? STRIP.apart : 0) + rw;
+  }
+  return lines;
+}
+
+/** Where the working stands, and how: its table's rows, or its rows on lines (`strip`). */
+export type ComesPlace = { readonly rect: Rect; readonly rows: readonly ComesRow[]; readonly strip: readonly (readonly ComesRow[])[] | null };
+
+/**
+ * Where what comes at Daisy stands on a desk: its table in the clear ground or sky nearest her plate's foot; where none
+ * holds it, its rows on a line or two in the sky, which three foes on the ground leave open. Regression (played,
+ * 2026-12-22): with the Company Town and its two models on the ground, the table lay over the middle one.
+ */
+export function comesPlace(l: TrainLayout, of: readonly ComesRow[]): ComesPlace | null {
+  const rows = comesFit(of);
+  if (rows.length === 0) return null;
+  const taken = groundTaken(l);
+  const near = { x: l.hero.plate.x, y: l.hero.plate.y + l.hero.plate.h + 8 };
+  const table = clearPlace(l, taken, { w: comesWidth(rows), h: comesHeight(rows.length) }, near, 8);
+  if (table !== null) return { rect: table, rows, strip: null };
+  const wide = l.stage.w - 2 * EDGE - 20;
+  let first: ComesPlace | null = null;
+  // Fewer rows, the rest summed, where the sky is too low for all.
+  for (let most = COMES_MOST; most > 2; most--)
+    for (const share of [1, 0.75, 0.5]) {
+      const kept = comesFit(of, most);
+      const strip = stripLines(kept, wide * share);
+      const size = { w: 20 + Math.max(...strip.map((line) => line.reduce((x, r, i) => x + (i > 0 ? STRIP.apart : 0) + stripWidth(r), 0))), h: strip.length * STRIP.line + 2 * STRIP.pad };
+      const rect = clearPlace(l, taken, size, { x: near.x, y: 0 }, 2);
+      first ??= { rect: { x: EDGE, y: l.bar.y + l.bar.h + 2, ...size }, rows: kept, strip };
+      if (rect !== null) return { rect, rows: kept, strip };
+    }
+  return first;
+}
 
 /**
  * What comes at Daisy, hit by hit: the hit, what her Block takes of it first, what each carriage it reaches takes, and what
  * is left for her.
  */
-export function Comes(props: { readonly rows: readonly ComesRow[]; readonly rect: { readonly x: number; readonly y: number; readonly w: number } }) {
-  const rows = comesFit(props.rows);
-  if (rows.length === 0) return null;
+export function Comes(props: { readonly place: ComesPlace }) {
+  const { rect, rows, strip } = props.place;
+  const box: CSSProperties = { position: "absolute", left: rect.x, top: rect.y, width: "max-content", boxSizing: "border-box", borderRadius: 6, zIndex: "var(--z-live)" };
+  if (strip === null)
+    return (
+      <div data-region="comes" className="plate" style={{ ...box, maxWidth: COMES.w, padding: `${COMES.pad}px 10px` }}>
+        <ComesTable rows={rows} least={90} row={COMES.row} px={16} />
+      </div>
+    );
+  const part = (glyph: string, title: string, n: number, bold = false): ReactNode => (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 3, ...(bold ? { fontWeight: 700 } : {}) }}>
+      <Glyph name={glyph} size={STRIP.px} title={title} />
+      {n}
+    </span>
+  );
   return (
-    <div data-region="comes" className="plate" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: "max-content", maxWidth: COMES.w, padding: `${COMES.pad}px 10px`, boxSizing: "border-box", borderRadius: 6, zIndex: "var(--z-live)" }}>
-      <ComesTable rows={rows} least={90} row={COMES.row} px={16} />
+    <div data-region="comes" className="plate" role="table" aria-label="What comes at Daisy this turn" style={{ ...box, padding: `${STRIP.pad}px 10px`, fontSize: STRIP.px, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+      {strip.map((line, i) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: STRIP.apart, height: STRIP.line }}>
+          {line.map((r, k) => (
+            <span key={k} role="row" style={{ display: "inline-flex", alignItems: "center", gap: STRIP.gap }}>
+              <span>{r.from}</span>
+              {part("hit", "The hit", r.amount)}
+              {r.blocked > 0 && part("guard", "Block takes", r.blocked)}
+              {r.cars.map((c) => <span key={c.flatcar} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><CarNumber n={c.flatcar} px={STRIP.px} />{c.n}</span>)}
+              {part("health", "Daisy takes", r.reached, true)}
+            </span>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
@@ -293,7 +378,7 @@ export function ComesTable(props: { readonly rows: readonly ComesRow[]; readonly
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.from}</span>
           <span style={cell}>{r.amount}</span>
           <span style={{ ...cell, ...dim(r.blocked) }}>{r.blocked}</span>
-          <span style={{ ...cell, ...dim(tookOf(r)) }}>{r.cars.length === 0 ? "0" : <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>{r.cars.map((c) => <CarNumber key={c.flatcar} n={c.flatcar} px={px} />)}{tookOf(r)}</span>}</span>
+          <span style={{ ...cell, ...dim(tookOf(r)) }}>{r.cars.length === 0 ? "0" : <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>{r.cars.map((c) => <Fragment key={c.flatcar}><CarNumber n={c.flatcar} px={px} />{c.n}</Fragment>)}</span>}</span>
           <span style={{ ...cell, fontWeight: 700, ...dim(r.reached) }}>{r.reached}</span>
         </span>
       ))}
@@ -463,13 +548,37 @@ const onEdge = (plate: Rect, x: number, press: number): CSSProperties => ({
   placeItems: "center",
 });
 
-/** On a foe that stands in the way of the others: its rule behind a hover. */
-export function InTheWay(props: { readonly plate: Rect; readonly line: string; readonly press: number }) {
-  const tip = useTip({ title: "In the way", line: props.line }, { focusable: false });
+/** How far over the foot of a phone's intent chips the foot of a badge stands: clear of them. */
+const OVER_INTENT = 31;
+/** How much higher it stands for a word over those chips: that its move is for next turn, or the move after it. */
+const OVER_WORD = 14;
+/** What each sign after the first adds to a badge's width. */
+const NEXT_SIGN = 21;
+/** How wide the badge of a foe with `n` things of its own is; 0 for one with none, which has no badge. */
+export const badgeWide = (n: number): number => (n === 0 ? 0 : SIGHT + NEXT_SIGN * (n - 1));
+/** What the sight may stand on of a badge, on each side: its frame. */
+const FRAME = 2;
+/** The badge of `n` signs on its plate's edge on a desk, within its frame; null for none. */
+export const badgeRect = (plate: Rect, n: number): Rect | null => (n === 0 ? null : { x: plate.x + EDGE_IN - SIGHT / 2 + FRAME, y: plate.y - EDGE_UP - SIGHT / 2 + FRAME, w: badgeWide(n) - 2 * FRAME, h: SIGHT - 2 * FRAME });
+/**
+ * What a foe has of its own (it stands in the way, it pricks): their signs, their rules behind a hover. On the left end of
+ * its plate's edge; on a phone (`over`: the point its intent stands over), where that edge has room for its intent and the
+ * sight and no more, over its intent at its tail's end (`tail`): at the other it lay over the head of a foe that runs with
+ * the train, and over Daisy's plate for one ahead, who faces it. `worded`: a word stands over that intent, and the
+ * badge of one that runs with the train stands clear over its end too.
+ */
+export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; readonly press: number; readonly page: string | null; readonly over?: Point; readonly tail?: "left" | "right"; readonly worded?: boolean }) {
+  const { signs, rules } = props.badge;
+  const { plate, press, over } = props;
+  const said = signs.map((s) => s.title).join(", ");
+  const tip = useTip({ title: said, line: rules.join(" ") }, { focusable: false, ...(props.page === null ? {} : { page: props.page }) });
+  const w = badgeWide(signs.length);
+  const room = Math.max(press, w);
+  const left = over === undefined || props.tail === "left" ? plate.x + EDGE_IN - (SIGHT + room - w) / 2 : plate.x + plate.w - EDGE_IN + (SIGHT - room - w) / 2;
   return (
-    <span {...tip} data-in-the-way="" role="img" aria-label="In the way" style={onEdge(props.plate, props.plate.x + EDGE_IN, props.press)}>
-      <span style={{ width: SIGHT, height: SIGHT, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--on-plate)" }}>
-        <Glyph name="in-the-way" size={18} />
+    <span {...tip} data-foe-badge={signs.map((s) => s.glyph).join(" ")} role="img" aria-label={said} style={{ ...(over === undefined ? onEdge(plate, 0, press) : { ...onEdge(plate, 0, press), top: over.y - OVER_INTENT - (props.worded === true && props.tail !== "left" ? OVER_WORD : 0) - press, placeItems: "end center" }), left, width: room }}>
+      <span style={{ width: w, height: SIGHT, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "space-evenly", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--on-plate)" }}>
+        {signs.map((s) => <Glyph key={s.glyph} name={s.glyph} size={18} />)}
       </span>
     </span>
   );
@@ -488,18 +597,18 @@ export const chipsAt = (at: { readonly x: number; readonly y: number }, n: numbe
 };
 
 /**
- * Where on its plate's top edge the sight stands, clear of what every foe means to do (`intents`, as they are drawn; on a
- * phone one stands by its neighbour's plate): at its right end, else its left (which the badge of a foe `inWay` has), else
+ * Where on its plate's top edge the sight stands, clear of what every foe means to do and of the other foes' badges
+ * (`marks`, as they are drawn; on a phone one stands by its neighbour's plate): at its right end, else its left (unless the foe's badge stands there, `badge` px wide), else
  * over a corner, else on the edge beside what is in the way, and last just past its right, where it may stand by a
  * neighbour's plate.
  */
-export function sightX(plate: Rect, intents: readonly Rect[], inWay: boolean): number {
+export function sightX(plate: Rect, marks: readonly Rect[], badge: number): number {
   const right = plate.x + plate.w;
   const y = plate.y - EDGE_UP;
-  const clear = (x: number): boolean => x >= SIGHT / 2 && intents.every((i) => x + SIGHT / 2 <= i.x || x - SIGHT / 2 >= i.x + i.w || y - SIGHT / 2 >= i.y + i.h || y + SIGHT / 2 <= i.y);
-  const [half, own] = [SIGHT / 2, !inWay];
-  const along = intents.map((i) => i.x - half).filter((x) => x > plate.x + EDGE_IN + SIGHT && x < right - half);
-  return [right - EDGE_IN, ...(own ? [plate.x + EDGE_IN] : []), right - half, ...(own ? [plate.x + half, plate.x] : []), ...along, right + half, right + half + 4].find(clear) ?? right - EDGE_IN;
+  const clear = (x: number): boolean => x >= SIGHT / 2 && marks.every((i) => x + SIGHT / 2 <= i.x || x - SIGHT / 2 >= i.x + i.w || y - SIGHT / 2 >= i.y + i.h || y + SIGHT / 2 <= i.y);
+  const [half, own] = [SIGHT / 2, badge === 0];
+  const along = marks.map((i) => i.x - half).filter((x) => x > plate.x + EDGE_IN + Math.max(SIGHT, badge) - FRAME && x < right - half);
+  return [right - EDGE_IN, ...(own ? [plate.x + EDGE_IN] : []), right - half, ...(own ? [plate.x + half, plate.x] : []), ...along, ...marks.map((i) => i.x + i.w + half).filter((x) => x > right - half && x <= right + half), right + half, right + half + 4].find(clear) ?? right - EDGE_IN;
 }
 /** `ghost`: the foe rested on, where a press would set it (`to`), or the one it would leave (`from`). */
 export function Sight(props: { readonly plate: Rect; readonly x: number; readonly line: string; readonly press: number; readonly ghost: "to" | "from" | null }) {

@@ -154,8 +154,11 @@ export const roomAhead = (run: RunState): boolean => run.map !== undefined && fi
 /** She is late: the plain fights the train comes to next are hard ones, until one has been fought. */
 export function turnHard(run: RunState, r: TrainRun): TrainRun {
   const map = run.map;
-  const hard = FIGHT_KEYS.filter((k) => FIGHTS[k].kind === "hard" && FIGHTS[k].act === run.act);
-  if (map === undefined || hard.length === 0) return r;
+  const all = FIGHT_KEYS.filter((k) => FIGHTS[k].kind === "hard" && FIGHTS[k].act === run.act);
+  if (map === undefined || all.length === 0) return r;
+  // One that stands nowhere on the chart, else one she has not fought, so she meets none twice in an act.
+  const on = new Map(map.stops.flatMap((s) => (s.case === null ? [] : [[s.case, map.taken.includes(s.id)] as const])));
+  const hard = [all.filter((k) => !on.has(fight(k))), all.filter((k) => on.get(fight(k)) !== true)].find((x) => x.length > 0) ?? all;
   const here = stopAt(map);
   const next = map.stops.filter((s) => s.kind === "fight" && (here === null ? s.row === 0 : here.to.includes(s.id)));
   return lay(run, r, next.map((s) => s.id), "hard", fight(hard[rollBelow(run.seed, rngKeys.event(run.act, `day-${run.day}`, "late"), 0, hard.length)]!), "late");

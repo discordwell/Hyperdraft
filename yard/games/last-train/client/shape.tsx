@@ -18,7 +18,7 @@
 // stage moves by beats alone (LN328, LN330): the train's figures are `engine`, `car:<n>` (one id
 // per flatcar, its art `car_<card>` or `car_empty`), `caboose`, Daisy is `hero` (art `player`), each foe `e<uid>`.
 
-import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
@@ -98,7 +98,9 @@ export type WordsEvent = { readonly e: "words"; readonly enemy: number; readonly
 export type SoakEvent = { readonly e: "soak"; readonly flatcar: number; readonly n: number };
 /** What is left of that hit for Daisy, told last. */
 export type ThroughEvent = { readonly e: "through"; readonly n: number };
-export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent;
+/** She leaves for a stop of the chart, told before all else of the step that takes her there: the page shows her run to it (sheet/Sheet.tsx). */
+export type LeavesEvent = { readonly e: "leaves"; readonly to: string };
+export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent;
 
 /**
  * The block the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events
@@ -146,6 +148,10 @@ export type FightObs = {
    * marks move to the carriage a card is laid on the moment it is laid.
    */
   readonly aimed: readonly number[];
+  /** The carriage every foe goes for in place of the one its move names (foe-words/cars.ts `decoyAt`); absent where none is a decoy. */
+  readonly decoy?: number;
+  /** Each foe's move after the one it shows (forecast.ts `movesAfter`), while something lets the player see two; absent otherwise. */
+  readonly after?: Readonly<Record<string, IntentView>>;
 };
 
 export type LtObs = {
@@ -452,6 +458,9 @@ export const GLYPHS = [
   "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
+  "freeze", "turn", "rob", "halve", "tip", "cut", "kick",
+  // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
+  "air", "pricks", "clings", "mad", "then",
   // the turn as it is laid out (ahead.tsx)
   "falls", "aim", "light", "in-the-way",
   // Rattled, on a foe's plate by the status's id
@@ -601,6 +610,8 @@ export type LayoutInput = {
   readonly laden?: readonly number[];
   /** The bare flatcars that keep a loaded one's place: a carriage burned up on each in the step still playing. */
   readonly held?: readonly number[];
+  /** How high the riders on the caboose stand over its roof, in engine heights: the Drag's count stands over their heads. */
+  readonly roof?: number;
 };
 
 /** A figure's idle picture's width over its height (art.tsx `aspectOf`), the stand-in's where it has none. */

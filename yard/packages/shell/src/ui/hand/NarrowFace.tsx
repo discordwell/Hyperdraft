@@ -121,6 +121,7 @@ export function NarrowFace(props: {
       </div>
       <span {...says} style={{ position: "absolute", left: PAD, top: PAD }}>{cost}</span>
       {f.also !== undefined && <CardAlso mark={f.also} left={PAD} top={PAD + DISC + 4} />}
+      {f.pinned !== undefined && <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: room + 2 * PAD, pointerEvents: "none" }}>{slots?.pinned?.(f.pinned, h)}</div>}
     </div>
   );
 }

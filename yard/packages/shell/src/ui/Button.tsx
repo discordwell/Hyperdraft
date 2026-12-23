@@ -29,6 +29,8 @@ export function ActionButton(props: {
   readonly tip?: TipProps | null | undefined;
   /** A control that moves the game on (END TURN, SKIP, LEAVE ...): the screen checks hold it whole on screen. */
   readonly moveOn?: string | undefined;
+  /** What a screen reader calls it, where the game says it better than the engine's name for the action; absent, that name. */
+  readonly label?: string | undefined;
   /** The control's name for a gesture or a test (page.ts `data-control`). */
   readonly control?: string | undefined;
   /** Further attributes of the page contract the control carries (page.ts ATTR: a map's stop and its kind). */
@@ -63,7 +65,7 @@ export function ActionButton(props: {
       data-control={props.control}
       data-danger={props.danger === true ? "true" : undefined}
       data-move-on={props.moveOn}
-      aria-label={name}
+      aria-label={props.label ?? name}
       disabled={!legal}
       title={!legal ? props.reason : undefined}
       onClick={(event) => {

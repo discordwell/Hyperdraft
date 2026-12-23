@@ -45,7 +45,7 @@ describe("the carriages the foes will go for", () => {
     const none = modelOf(laidOn([]));
     expect(none.obs!.fight!.aimed).toEqual([]);
     expect(stageScene(none, box)?.marked).toBeUndefined();
-    // Both Committee Men go for the front carriage: the one laid nearest the engine, the moment it is laid.
+    // The Committee Man goes for the front carriage: the one laid nearest the engine, the moment it is laid.
     const one = modelOf(laidOn([3]));
     expect(one.obs!.fight!.aimed).toEqual([3]);
     expect(stageScene(one, box)?.marked).toEqual([FIG.car(3)]);

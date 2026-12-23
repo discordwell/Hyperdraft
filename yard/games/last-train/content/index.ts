@@ -139,5 +139,9 @@ const held = (m: unknown): Mechanic => m as Mechanic;
 /** The train, and how this pack's offers lean (lean.ts). */
 const defining = held({ ...train, offerWeight });
 
-/** The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the train and the ash, and its variants (variants/: as decided, and each fork T5 kept open). */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining, risk: held(ash) } }, tunings: trainTunings(content), statuses: STATUSES, words, deckKinds: DECK_KINDS };
+/**
+ * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the train and the ash,
+ * and its variants (variants/: as decided, and each fork T5 kept open). `anyBuild`: a run an earlier build saved goes on in
+ * this one (client/engine.tsx `goesOn`).
+ */
+export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining, risk: held(ash) } }, tunings: trainTunings(content), statuses: STATUSES, words, deckKinds: DECK_KINDS };

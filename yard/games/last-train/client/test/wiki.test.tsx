@@ -4,20 +4,16 @@
 // shows and no more. Read on the frames of the game's facts, on a desk's box and a phone's.
 // From yard/: node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/wiki.test.tsx
 
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LAST_STOP, cardTextAt, relicText, topTier } from "../../../../packages/core/src/index.ts";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import type { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
 import { playerSaid } from "../../../../packages/wiki/src/said.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
 import { game } from "../../content/index.ts";
+import { badgeOf } from "../table.tsx";
 import { terms } from "../../wiki/terms.ts";
-import { bossName, underOf } from "../chart.tsx";
+import { bossName, stopSaid } from "../chart.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
 import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
@@ -127,7 +123,8 @@ describe("a thing's wiki page", () => {
   const NO_PAGE = /^(Back|Go back|That's everything|Keep rolling|No\.|Choose how hard|Close|Continue|Credits|Done|Leave|Leave it|Leave it by the switch, for free|New run|Pick another card|Regular|Take it again|Rules|Settings|Skip|Start|The Slag Run|Title|Undo|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|\d+ more|(?:Show|Hide) the details)$/;
 
   it("stands behind every tooltip on every page the game draws, but a control's that only moves the page on", () => {
-    const hidden = Object.entries(game.content.enemies).flatMap(([id, d]) => (foePage(id) === null ? [d.name] : []));
+    // The last act's foes, and the badges of what they have of their own.
+    const hidden = Object.entries(game.content.enemies).flatMap(([id, d]) => (foePage(id) === null ? [d.name, badgeOf(id)?.signs.map((x) => x.title).join(", ") ?? d.name] : []));
     const lost = new Set<string>();
     for (const p of PAGES)
       for (const t of tipsOf(p.drawn.markup)) {
@@ -139,14 +136,15 @@ describe("a thing's wiki page", () => {
   });
 
   it("is reached from the boss drawn at the end of the map, but for the last act's, whom the wiki names nowhere", () => {
-    const { store } = drawnAt("run-ways", { w: 1440, h: 900 }, "desk");
     const waits = (act: number) => {
-      const under = underOf({ stops: [{ id: "end", kind: LAST_STOP }] } as unknown as MapFacts, act)["end"];
-      return tipsOf(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, under))).map((t) => [t.title, t.page]);
+      const said = stopSaid({ kinds: {}, paths: [], stops: [{ id: "end", kind: LAST_STOP }] } as unknown as MapFacts, act, "end", "ahead", false);
+      return [said.tip.title, said.page];
     };
-    expect(waits(1)).toEqual([["The Hangman Express", "e:hangman"]]);
-    expect(waits(2)).toEqual([["The Company Town", "e:company_town"]]);
-    expect(waits(3)).toEqual([[bossName(3), null]]);
+    expect(waits(1)).toEqual(["The Hangman Express", "e:hangman"]);
+    expect(waits(2)).toEqual(["The Company Town", "e:company_town"]);
+    expect(waits(3)).toEqual([bossName(3), null]);
+    const { markup } = drawnAt("run-ways", { w: 1440, h: 900 }, "desk");
+    expect(tipsOf(markup).filter((t) => t.title.startsWith("The Hangman Express")).map((t) => t.page)).toEqual(["e:hangman"]);
     expect(thingPage(`${bossName(3)}: pays 0`)).toBeNull();
   });
 

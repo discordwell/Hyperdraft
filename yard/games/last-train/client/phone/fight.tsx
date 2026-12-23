@@ -50,6 +50,12 @@ export const PLATE_FULL_H = 55;
 export const plateOver = (plate: Rect, band: Rect, h: number): Rect => (plate.y + h > band.y ? { ...plate, y: plate.y + plate.h - h } : plate);
 export const HERO_PLATE = { most: 176, least: 120 } as const;
 export const FOE_PLATE = { most: 176, least: 96 } as const;
+/**
+ * The least plate of a foe ahead on the rail, by how many stand there: its marks (a tap wide each) side by side under
+ * its health, and for one alone the forecast beside them. Regression (Burning Ties at 750 by 340, 2026-12-22): at 96 px
+ * Strength and Exposed stood one over the other, and the lower lay under the gauge.
+ */
+export const AHEAD_PLATE = [140, 104] as const;
 /** Between two plates of one row, and between a plate and the feet or rail over it. */
 export const PLATE_GAP = 6;
 export const PLATE_UNDER = 4;
@@ -320,7 +326,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
         const p = f.place;
         if (p.at === "aboard") return { centre: carCentre(p.flatcar) + (chipW + PLATE_GAP) / 2, w: boarderW };
         const i = past.indexOf(f);
-        return plateWish(aheadLeft[i]! + aheadW[i]! / 2, aheadW[i]!, FOE_PLATE);
+        return plateWish(aheadLeft[i]! + aheadW[i]! / 2, aheadW[i]!, { ...FOE_PLATE, least: AHEAD_PLATE[past.length - 1] ?? FOE_PLATE.least });
       }),
       ...boardedCars.map((n) => ({ centre: carCentre(n) - (boarderW + PLATE_GAP) / 2, w: chipW })),
     ],
@@ -384,7 +390,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const heat: Rect = { x: Math.max(SIDE, x0 + 0.3 * El - COUNT.w / 2), y: Math.min(rail - COUNT.h, rail - 0.55 * Eh - COUNT.h / 2), w: COUNT.w, h: COUNT.h };
   const lastChip = cars.length === 0 ? null : cars[cars.length - 1]!.chip;
   const dragX = Math.max(lastChip === null || lastChip.y > rail ? 0 : lastChip.x + lastChip.w + 2, caboose.feet.x - COUNT.w / 2);
-  const dragY = Math.max(BAR_H, caboose.box.y - CHIP.gap - COUNT.h);
+  const dragY = Math.max(BAR_H, caboose.box.y - (input.roof ?? 0) * engine.box.h - CHIP.gap - COUNT.h);
   const dragCount: Rect = { x: Math.min(W - SIDE - COUNT.w, dragX), y: dragY, w: COUNT.w, h: COUNT.h };
 
   // ---- every foe's spot and plate, then its intent's point (the bottom middle of its drawn chips)
@@ -713,6 +719,8 @@ export type CardSheet = {
   readonly close: Rect;
   /** The way to the card's wiki page, beside the close mark: the sheet is too low for it to stand under. */
   readonly page: Rect;
+  /** UNDO, which the sheet covers in the bar: beside the page's mark. */
+  readonly undo: Rect;
 };
 
 /**
@@ -725,9 +733,10 @@ export function phoneCardSheet(room: Rect): CardSheet {
   const face: Rect = { x: room.x + SIDE, y: room.y + SHEET_PAD, w: Math.floor(faceH / FACE_RATIO), h: faceH };
   const close: Rect = { x: room.x + room.w - SIDE - TAP, y: room.y + SHEET_PAD, w: TAP, h: TAP };
   const page: Rect = { ...close, x: close.x - GAP - TAP };
+  const undo: Rect = { ...close, x: page.x - GAP - TAP };
   const wx = face.x + face.w + 2 * GAP;
-  const words: Rect = { x: wx, y: room.y + SHEET_PAD, w: page.x - GAP - wx, h: faceH };
-  return { box: room, face, words, close, page };
+  const words: Rect = { x: wx, y: room.y + SHEET_PAD, w: undo.x - GAP - wx, h: faceH };
+  return { box: room, face, words, close, page, undo };
 }
 
 /**

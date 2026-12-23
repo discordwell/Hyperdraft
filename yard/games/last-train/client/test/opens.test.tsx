@@ -29,6 +29,7 @@ import { seamPictures } from "../pages.tsx";
 import { lastWordsOf, lineHold } from "../said.ts";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
 import { FIG, layKey } from "../shape.tsx";
+import { RUN } from "../sheet/layout.ts";
 
 /** A page's clock that a test moves, not a held one: the page waits for its figures on it as in the browser. */
 class RunningClock extends ManualClock {
@@ -165,7 +166,7 @@ describe("a fight opens once it can be seen", () => {
     const { state, key } = beforeBoss();
     const { store, run } = opened(state);
     store.press(key);
-    await run(1000);
+    await run(RUN.all + 1000);
     expect(foesShown(store)).toHaveLength(2);
     store.setPresent([FIG.hero, ...foesShown(store)]);
     const enc = store.getSnapshot().model.shown?.inner.screen ?? store.getSnapshot().model.obs!.inner.screen;
@@ -195,7 +196,7 @@ describe("a foe the opening pass fells", () => {
       expect(store.press(l.key as string)).toBeNull();
       if (store.getSnapshot().model.obs!.inner.screen.view !== "encounter") continue;
       for (let i = 0; i < 9 && client.views.over(store.getSnapshot().model) !== null; i++) store.send({ kind: "local", msg: { t: "seam" } });
-      await run(1000);
+      await run(RUN.all + 1000);
       const after = new Set((store.getSnapshot().model.obs!.inner.screen as { enemies: readonly { uid: unknown }[] }).enemies.map((e) => FIG.foe(e.uid as number) as string));
       const felled = foesShown(store).filter((id) => !after.has(id));
       if (felled.length === 0) continue;

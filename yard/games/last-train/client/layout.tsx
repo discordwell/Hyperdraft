@@ -81,8 +81,8 @@ export const HERO_HOLD = 24;
  * are ahead of it. `gap`: between two of them; `step`: the least between two middles, however crowded the ground.
  */
 export const NEAR = { tall: [1.25, 1.18, 1.11, 1.05, 1], sky: 0.05, sunk: 20, lead: 0.05, gap: 20, step: 40 } as const;
-/** The most flatcars a train runs (Long Siding, LN290). */
-export const FLATCARS_MOST = 10;
+/** The most carriages a train runs: eight bought, the Old Flatcar's one and Long Siding+'s two. */
+export const FLATCARS_MOST = 11;
 
 /** Daisy on the engine's open footplate (style/night-line/compose/train.json, read off the engine's final): the deck's left and right and the row of its floor, as shares of the engine's box; her height as a share of the engine's. */
 const DECK = { left: 0.51, right: 0.745, floor: 0.6 } as const;
@@ -545,7 +545,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const heatAt: Point = { x: x0 + 0.3 * El, y: rail - 0.55 * Eh };
   // The Drag over the caboose's roof, as a car's chip stands over its car. Regression (T7 r1 p1, looker-screen 5): on
   // its side, at ten flatcars, the count covered most of the caboose.
-  const dragAt: Point = { x: caboose.feet.x, y: Math.max(bar.h + 2 + COUNT.h / 2, caboose.box.y - CHIP.gap - COUNT.h / 2) };
+  const dragAt: Point = { x: caboose.feet.x, y: Math.max(bar.h + 2 + COUNT.h / 2, caboose.box.y - (input.roof ?? 0) * Eh - CHIP.gap - COUNT.h / 2) };
   // A foe felled this fight keeps its place, and nothing of it is drawn (shape.tsx `Fallen`).
   const gone = new Set(foes.flatMap((f) => (f.gone === true ? [f.uid] : [])));
   return {
@@ -572,16 +572,9 @@ export const CAPTION = { least: 300, most: 560, high: 64, gap: 12 } as const;
 /** How far past its box a foe ahead holds what it swings at the train (a torch, a hammer), of its width: a figure stands by its feet, and its arms are all on one side of them. */
 const HOLDS = 0.13;
 
-/**
- * Where the line said as a fight opens stands (said.ts): in the open ground under the row of plates and over the hand's
- * band, or where that has no room, in the sky between the run bar and the train; in the leftmost stretch clear of every
- * plate, intent, car's chip, count and figure that reaches into it, no wider than CAPTION.most. None where neither has
- * a stretch CAPTION.least wide. The line stands clear of what the fight shows (screen.dress, L61-dress: a caption that
- * covers an intent, a status, a plate, a card or a control fails the gate).
- */
-export function captionRoom(l: TrainLayout, more: readonly Rect[] = []): Rect | null {
-  const taken: Rect[] = [
-    ...more,
+/** Everything a fight stands on its ground and in its sky, each with the room it takes: what a thing laid over them keeps clear of. */
+export function groundTaken(l: TrainLayout): readonly Rect[] {
+  return [
     l.hero.plate,
     l.hero.box,
     l.heat,
@@ -592,6 +585,28 @@ export function captionRoom(l: TrainLayout, more: readonly Rect[] = []): Rect | 
     ...l.foes.flatMap((f) => [f.plate, f.place.at === "ahead" ? { ...f.box, w: f.box.w * (1 + HOLDS) } : f.box, intentRect(f.intent)]),
     ...l.cars.flatMap((c) => [chipBox(c.chip), c.box]),
   ];
+}
+
+/** Where a thing of this size stands clear of all of `taken` by `gap`, between the run bar and the hand's band: the place nearest `near` (its top left), or none. */
+export function clearPlace(l: TrainLayout, taken: readonly Rect[], size: { readonly w: number; readonly h: number }, near: Point, gap: number): Rect | null {
+  const { w, h } = size;
+  const top = l.bar.y + l.bar.h + 2;
+  const xs = [near.x, EDGE, l.stage.w - EDGE - w, ...taken.flatMap((t) => [t.x - gap - w, rightOf(t) + gap])].filter((x) => x >= EDGE && x + w <= l.stage.w - EDGE);
+  const ys = [near.y, top, l.bandTop - gap - h, ...taken.flatMap((t) => [t.y - gap - h, bottomOf(t) + gap])].filter((y) => y >= top && y + h <= l.bandTop - gap);
+  const far = (r: Rect): number => Math.abs(r.x - near.x) + Math.abs(r.y - near.y);
+  const all = xs.flatMap((x) => ys.map((y): Rect => ({ x, y, w, h }))).sort((a, b) => far(a) - far(b));
+  return all.find((r) => !taken.some((t) => t.x < r.x + w + gap && r.x < rightOf(t) + gap && t.y < r.y + h + gap && r.y < bottomOf(t) + gap)) ?? null;
+}
+
+/**
+ * Where the line said as a fight opens stands (said.ts): in the open ground under the row of plates and over the hand's
+ * band, or where that has no room, in the sky between the run bar and the train; in the leftmost stretch clear of every
+ * plate, intent, car's chip, count and figure that reaches into it, no wider than CAPTION.most. None where neither has
+ * a stretch CAPTION.least wide. The line stands clear of what the fight shows (screen.dress, L61-dress: a caption that
+ * covers an intent, a status, a plate, a card or a control fails the gate).
+ */
+export function captionRoom(l: TrainLayout, more: readonly Rect[] = []): Rect | null {
+  const taken = [...more, ...groundTaken(l)];
   const ground = Math.max(l.rail + PLATE.gap + PLATE.h, ...l.foes.filter((f) => f.place.at === "aboard").map((f) => bottomOf(f.plate))) + CAPTION.gap;
   const sky = l.bar.y + l.bar.h + CAPTION.gap;
   const skyEnd = Math.min(l.engine.box.y, l.caboose.box.y, ...l.cars.map((c) => Math.min(c.box.y, c.chip.y))) - CAPTION.gap;

@@ -26,11 +26,11 @@ import type { TakeOutAt, TakeOutCard } from "../../../packages/shell/src/ui/Take
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
 import { STRIP } from "./strip.tsx";
+import type { Drink } from "./chart.tsx";
 import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, berthLay, bible } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
@@ -109,10 +109,19 @@ export function Price(props: { readonly n: number; readonly on: readonly string[
 const NOT_YET: CSSProperties = { filter: "saturate(0.3)", opacity: 0.78 };
 
 /** A card offered: the whole card the control that takes it, or drawn dim with no control when it can't be taken. */
-export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly tip?: TipWords; readonly why?: TipWords; readonly kindWord?: boolean }) {
+export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly tip?: TipWords; readonly why?: TipWords; readonly kindWord?: boolean; readonly grown?: number }) {
   const tip = useTip(props.tip ?? { title: props.face.name, line: "" });
   const why = useTip(props.why ?? { title: props.face.name, line: "" });
-  const card = <Card face={faceOf(props.face, props.uid)} w={props.w} h={props.h} zone={props.zone} tips kindWord={props.kindWord} />;
+  const grown = props.grown ?? 1;
+  const face = <Card face={faceOf(props.face, props.uid)} w={props.w} h={props.h} zone={props.zone} tips kindWord={props.kindWord} />;
+  const card =
+    grown === 1 ? (
+      face
+    ) : (
+      <span style={{ display: "block", width: props.w * grown, height: props.h * grown }}>
+        <span style={{ display: "block", width: props.w, height: props.h, transformOrigin: "0 0", transform: `scale(${grown})` }}>{face}</span>
+      </span>
+    );
   if (props.actionKey === null)
     return (
       <span {...why} role="img" aria-label={props.why?.title ?? props.face.name} style={{ display: "block", ...NOT_YET }}>
@@ -279,6 +288,8 @@ export function breaths(by: string, text: string): Said[] {
 /** An offered card: large enough that its name and words read whole. */
 export const REWARD_CARD = { w: 188, h: 262 } as const;
 const CARD = REWARD_CARD;
+/** And the face a tall page holds, drawn larger still, words and all, as far as `most`: a choice of three is the whole page. */
+const REWARD_LARGE = { w: 226, h: 315, most: 1.39 } as const;
 
 /** The Berth's offers on a page, from the legal actions (the train's hub acts). */
 export function berthOf(m: Model): BerthItem[] {
@@ -289,14 +300,21 @@ export function berthOf(m: Model): BerthItem[] {
   });
 }
 
+/** An offered card on the reward's page: the face it is fitted at, and how many times as large it is drawn. */
+export type RewardFace = { readonly w: number; readonly h: number; readonly grown: number };
+
 /**
- * The reward's offered card: the largest face of the three the client draws whole (the reward's, the crate's, the
- * hand's; test/faces.test.tsx) that the page's height holds over the Berth's row. Regression (early slice, verifier r3,
- * its blocker): the Berth's row kept its cards at 72 by 100 to leave the reward its room.
+ * The reward's offered card: the largest face the client draws whole (the large one, the reward's, the crate's, the
+ * hand's; test/faces.test.tsx) that the page's height holds between the strip and the Berth's row, `below` both of
+ * them. Regression (2026-12-22, a whole run photographed at 1728 by 934): three cards of 188 px stood on an otherwise
+ * empty page. Regression (early slice, verifier r3, its blocker): the Berth's row kept its cards at 72 by 100 to leave
+ * the reward its room.
  */
-export function rewardCard(box: DesignBox, below: number): { readonly w: number; readonly h: number } {
+export function rewardCard(box: DesignBox, below: number): RewardFace {
   const room = box.size.h - BAR_H - below - REWARD_AROUND;
-  return [CARD, SHOP_CARD, SLOT].find((c) => c.h <= room) ?? SLOT;
+  const { w, h, most } = REWARD_LARGE;
+  if (h <= room) return { w, h, grown: Math.min(most, room / h) };
+  return { ...([CARD, SHOP_CARD, SLOT].find((c) => c.h <= room) ?? SLOT), grown: 1 };
 }
 
 // ---- the reward --------------------------------------------------------------------------------------------------------
@@ -421,9 +439,9 @@ export function Reward(props: Props) {
   const berth = berthOf(m);
   const lay = berthLay(berth, props.box.size);
   const room = berth.length > 0 ? lay.h : m.berthed !== undefined ? BERTH_SET_H : 0;
-  const card = rewardCard(props.box, room);
   const won = m.won ?? null;
   const strip = props.box.form === "phone" ? 0 : rewardStrip(m);
+  const card = rewardCard(props.box, room + strip);
   const berths = berth.length > 0 ? <BerthRow berth={berth} o={o} lay={lay} /> : m.berthed !== undefined && <BerthDone set={m.berthed} o={o} />;
   const found = fittingsOf(m);
   if (found !== null)
@@ -452,7 +470,7 @@ export function Reward(props: Props) {
       {won !== null && <Haul won={won} o={o} />}
       <div className="row" data-zone={ZONE.reward} style={{ justifyContent: "center", gap: 18, flexWrap: "nowrap" }}>
         {choice.options.map((f, i) => (
-          <OfferedCard key={`${f.card}-${i}`} face={f} uid={1000 + i} actionKey={keyOf(f.card)} zone={ZONE.reward} w={card.w} h={card.h} tip={{ title: `Take ${f.name}`, line: "It goes into your deck." }} />
+          <OfferedCard key={`${f.card}-${i}`} face={f} uid={1000 + i} actionKey={keyOf(f.card)} zone={ZONE.reward} w={card.w} h={card.h} grown={card.grown} tip={{ title: `Take ${f.name}`, line: "It goes into your deck." }} />
         ))}
       </div>
       <div className="row" style={{ justifyContent: "center", gap: 10 }}>
@@ -470,37 +488,18 @@ export function Reward(props: Props) {
 
 // ---- the water tower ---------------------------------------------------------------------------------------------------
 
-/** The rest's note over the chart: what the water tower healed, and Clinker's line. */
-const NOTE_H = 84;
-
-/** A drink just taken at Water: what it healed and Clinker's line, over the chart, whose ways go on from it. */
+/** A drink just taken at Water, on the chart whose ways go on from it: what it healed and Clinker's line stand on the board beside her. */
 export function Rest(props: Props) {
-  const heal = props.model.rest?.heal ?? 0;
-  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
   return (
     <div data-region="rest" style={{ position: "absolute", inset: 0 }}>
-      <RunBody model={props.model} box={props.box} top={BAR_H + NOTE_H} />
-      <div style={{ position: "absolute", left: 16, right: 16, top: BAR_H + 6, height: NOTE_H - 6, display: "flex", alignItems: "center", justifyContent: "center", gap: 18 }}>
-        <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" }}>
-          {/* The water tower's own sign and what it poured, in the brimstone blue of the chart's creek. */}
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--game-chart-creek, currentColor)" }}>
-            <Glyph name="water" size={40} />
-            <span>+{heal}</span>
-          </span>
-        </span>
-        {/* Clinker, who swings the spout across, beside his line (the kept style's home: the stoker in the cab). */}
-        <span data-region="rest-stoker" style={{ display: "block", width: STOKER.w, height: STOKER.h, flex: "none" }}>
-          <Art artKey="char/stoker/idle" w={STOKER.w} h={STOKER.h} fit="contain" alt="" />
-        </span>
-        <Lines lines={breaths(castName("stoker"), bible("water/line"))} />
-      </div>
+      <RunBody model={props.model} box={props.box} drink={drinkOf(props.model)} />
       <TrainBar model={props.model} send={props.send} />
     </div>
   );
 }
 
-/** Clinker's picture beside his line over the water tower's chart: as tall as the note lets him stand. */
-export const STOKER = { w: 56, h: NOTE_H - 12 } as const;
+/** The drink the last step took, as the board says it. */
+export const drinkOf = (m: Model): Drink => ({ heal: m.rest?.heal ?? 0, says: breaths(castName("stoker"), bible("water/line")) });
 
 // ---- the Cash Cow's shop -----------------------------------------------------------------------------------------------
 
@@ -880,10 +879,19 @@ export function ShedPair(props: { readonly copies: readonly { readonly up: CardF
   );
 }
 
+/** Whether a stop on the line gave the work on her cards (core `StudyView.does`), which is then not done in the engine shed. */
+const givenWork = (o: Observation): number | null => (o.screen.view === "study" && o.screen.does === "upgrade" ? o.screen.left : null);
+/** The heading over the cards to work on: the engine shed's, or what a stop gave. */
+export function shedHead(o: Observation): string {
+  const n = givenWork(o);
+  return n === null ? W.dayOffName.study : n > 1 ? `Pick up to ${n} cards to upgrade` : "Pick a card to upgrade";
+}
+
 /** Whether the shed's way out goes back to Water's choice (core `StudyView.back`: nothing made better yet), and the words on it. */
 export function shedOut(o: Observation): { readonly word: string; readonly tip: TipWords; readonly back: boolean } {
   const back = o.screen.view === "study" && o.screen.back === true;
-  return back ? { word: "BACK", back, tip: { title: "Back", line: "Back to the water, with nothing made better." } } : { word: "DONE", back, tip: { title: "Done", line: `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` } };
+  if (back) return { word: "BACK", back, tip: { title: "Back", line: "Back to the water, with nothing made better." } };
+  return { word: "DONE", back, tip: { title: "Done", line: givenWork(o) === null ? `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` : "Keep the rest as they are, and roll on." } };
 }
 
 /**
@@ -911,7 +919,7 @@ export function Shed(props: Props) {
   return (
     <Page {...props} region="shed">
       <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)", flex: "none" }}>
-        {W.dayOffName.study}
+        {shedHead(o)}
       </h2>
       <PileRows zone={ZONE.shed} laid={laid} gap={SHED_GAP} rowGap={SHED_ROW_GAP}>
         {(i) => {

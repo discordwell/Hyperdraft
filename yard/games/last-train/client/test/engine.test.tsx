@@ -300,8 +300,10 @@ describe("the pack's bridge", () => {
     expect(engine.observe(entered).legal.map((l) => l.key)).toEqual(engine.observe(s).legal.map((l) => l.key));
   });
 
-  it("names a save of its own shape: core's schema, past the bench's", () => {
-    expect(engine.schema).toBe(SCHEMA * 100 + 5);
+  // The shell refuses a save of another number before the game may mend it, so a new number here ends every run a player
+  // is in the middle of. What an older save lacks is filled in as it is opened (client/carried.ts, saved.test.tsx).
+  it("names a save by the number the runs under way were kept by, which must not move", () => {
+    expect(engine.schema).toBe(SCHEMA * 100 + 4);
   });
 });
 

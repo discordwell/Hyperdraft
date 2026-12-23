@@ -107,8 +107,8 @@ export function whoStands(stop: StopNow, act: number): { readonly art: string; r
   const figure = by === undefined ? undefined : LOOKS[by];
   return figure === undefined ? null : { art: figure, tall: TALL[figure] ?? 0.8 };
 }
-/** How tall those who speak stand, of the ground they have: an imp is no taller than his counter's shelf, Death as tall as there is room for. */
-const TALL: Readonly<Record<string, number>> = { stoker: 0.72, clerk: 0.8, barman: 0.92, ox: 0.86, bright: 0.86, steer: 0.9, death: 1.1, villain: 1.12, parson: 1.02, trader: 0.8, rail_gang: 0.95 };
+/** How tall those who speak stand, of the ground they have: an imp is no taller than his counter's shelf, Bright as big as Buck with his horns higher, Death as tall as there is room for. */
+const TALL: Readonly<Record<string, number>> = { stoker: 0.72, clerk: 0.8, barman: 0.92, ox: 0.86, bright: 0.9, steer: 0.9, death: 1.1, villain: 1.12, parson: 1.02, trader: 0.8, rail_gang: 0.95 };
 
 // ---- the place ---------------------------------------------------------------------------------------------------------
 
@@ -137,15 +137,26 @@ export function shownOf(box: Size, low: number): { readonly from: number; readon
 /** Where a stop's page cuts its place: the sky goes first, and the ground keeps room for who stands on it. */
 export const STOP_LOW = { desk: 0.42, phone: 0.62 } as const;
 
+/** Where a painted scene is cut when whoever speaks in it stands near its top or its foot, so that he is seen, head and all: 0 keeps its top, 1 its foot. */
+const PAINTED_LOW: Readonly<Record<string, number>> = {
+  "panel/a1_deal": 0,
+  "panel/a2_deal": 0,
+  "panel/a1_points": 0,
+  "panel/a1_desk": 1,
+  "panel/a2_union": 0.3,
+  "panel/a3_auction": 0,
+};
+
 /**
  * The stop's place in `box`: the run's own train on the line, every carriage of it in the window, and what lies beside it. A painted
  * scene stands alone. `rail`: the rail's row, in px from the box's top.
  */
-export function stopStaging(o: LtObs, stop: Pick<StopNow, "kind" | "key">, box: Size, low: number): { readonly staging: Staging; readonly rail: number } {
+export function stopStaging(o: LtObs, stop: Pick<StopNow, "kind" | "key">, box: Size, usual: number): { readonly staging: Staging; readonly rail: number } {
   const { act } = o.inner.run;
+  const picture = paintedStop(act, stop.key);
+  const low = (picture === null ? undefined : PAINTED_LOW[picture]) ?? usual;
   const s = shownOf(box, low);
   const rail = ((ON_RAIL - s.top) / s.h) * box.h;
-  const picture = paintedStop(act, stop.key);
   if (picture !== null) return { staging: { picture, low, stood: [] }, rail };
   const train = trainWith(trainNow(o), { x: s.from + 0.02 * s.w, w: 0.96 * s.w, feet: ON_RAIL, h: Math.min(0.17, (ON_RAIL - s.top) * 0.8) });
   return { staging: { picture: backdropOf(act), low, focus: 0.5, stood: [...lyingBy(stop, s), ...train.map((f): Stood => ({ ...f, goes: "in" }))] }, rail };
@@ -162,7 +173,7 @@ export function answerStaging(o: LtObs, id: string): Staging | null {
   if (id.startsWith("ride/")) return ridingOn(o);
   const [key = ""] = id.split("/");
   const picture = paintedStop(act, key);
-  if (picture !== null) return { picture, low: 0.5, stood: [] };
+  if (picture !== null) return { picture, low: PAINTED_LOW[picture] ?? 0.5, stood: [] };
   const by = linesAt(id)[0]?.by;
   const figure = by === undefined ? undefined : LOOKS[by];
   const stood: readonly Stood[] = figure === undefined ? [] : [{ art: figure, x: 0.3, feet: 0.86, h: 0.36 * (TALL[figure] ?? 0.8) }];
@@ -176,7 +187,7 @@ export function ridingOn(o: LtObs): Staging {
   return { picture: backdropOf(o.inner.run.act), low: 0.3, focus: 0, stood: [...trainWith(trainNow(o), { x: 0.03, w: 0.94, feet: ON_RAIL, h: 0.22 }), ...passed] };
 }
 
-/** The Devil takes what is his (Act 3's opening): the carriages with his bills on let go by themselves and roll away behind the train, and he rides beside it. */
+/** The Devil takes what is his (Act 3's opening): the carriages with his bills on let go by themselves and roll away behind the train, and he rides past, far off and dark against the sky: he wears his long black coat from here on, and no figure of him on his horse has it on. */
 export function collecting(o: LtObs): Staging | null {
   const was = o.road?.collected;
   if (was === undefined) return null;
@@ -193,9 +204,9 @@ export function collecting(o: LtObs): Staging | null {
   return {
     picture: backdropOf(3), low: 0.2, focus: 0.5,
     stood: [
+      { art: "enemy/devil_rider", x: 0.66, feet: 0.33, h: 0.08, dusk: 0.85 },
       ...train.map((f) => ({ ...f, x: f.x + back })),
       ...loose.map((f, i): Stood => ({ ...f, x: 0.72 + (f.x - from) * 1.2, tilt: (f.tilt ?? 0) + (i % 2 === 0 ? 2 : -2), goes: "loose" })),
-      { art: "enemy/devil_rider", x: 0.4, feet: 0.8, h: 0.4 },
     ],
   };
 }
@@ -345,11 +356,14 @@ const LIT = `
 
 // ---- his bill on a card -----------------------------------------------------------------------------------------------------
 
+/** What his bill of sale on a card says. */
+export const BILL_WORDS = { title: "The Devil's bill of sale", line: "He takes this card and a carriage as Act 3 starts." } as const;
+export const BILL_IS_ON = `${BILL_WORDS.title} is on this card`;
 /** One of his bills of sale nailed on a card, over the corner of its picture, clear of its words. `h`: the card's height. */
 export function BillOn(props: { readonly h: number; readonly tips?: false }) {
-  const tip = useTip({ title: "The Devil's bill of sale", line: "He takes this card and a carriage as Act 3 starts." });
+  const tip = useTip(BILL_WORDS);
   return (
-    <span {...(props.tips === false ? {} : tip)} data-bill="" role="img" aria-label="The Devil's bill of sale is on this card" style={{ position: "absolute", right: "5%", top: "24%", display: "block", transform: "rotate(7deg)", zIndex: 1 }}>
+    <span {...(props.tips === false ? {} : tip)} data-bill="" role="img" aria-label={BILL_IS_ON} style={{ position: "absolute", right: "5%", top: "24%", display: "block", transform: "rotate(7deg)", zIndex: 1 }}>
       <Standing art={BILL} h={Math.round(props.h * 0.29)} />
     </span>
   );
@@ -457,7 +471,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
   );
 }
 
-/** Who stands by the line with what is said: the words beside his head, or `over` it where there is no room beside him. His height is his share of the ground there is, and no more than his own on a tall page. */
+/** Who stands by the line with what is said: the words beside his head, or `over` it where there is no room beside him; at the foot, clear of the faces, where he is in the page's picture (no `art`). His height is his share of the ground there is, and no more than his own on a tall page. */
 function Speaking(props: { readonly art: string | null; readonly tall: number; readonly lines: readonly Said[]; readonly over: boolean; readonly phone: boolean; readonly style?: CSSProperties; readonly children?: ReactNode }) {
   const { art, tall, over, phone } = props;
   const most = Math.round(LAY[phone ? "phone" : "desk"].tall * tall);
@@ -468,7 +482,7 @@ function Speaking(props: { readonly art: string | null; readonly tall: number; r
           <Standing art={art} h={`min(${over ? 100 : Math.round(100 * Math.min(1, tall))}%, ${most}px)`} />
         </span>
       )}
-      <span style={{ flex: over ? "none" : "0 1 auto", alignSelf: over ? "flex-start" : "center", display: "flex", flexDirection: "column", gap: phone ? 4 : 12, minWidth: 0, maxWidth: 620 }}>
+      <span style={{ flex: over ? "none" : "0 1 auto", alignSelf: over ? "flex-start" : art === null ? "flex-end" : "center", display: "flex", flexDirection: "column", gap: phone ? 4 : 12, minWidth: 0, maxWidth: 620 }}>
         <Captions lines={props.lines} words="story" by={{ words: "screen" }} style={{ alignItems: "flex-start" }} />
         {props.children}
       </span>
