@@ -18,6 +18,10 @@ const PAGE: readonly Step[] = [...[24, 22, 21, 20, 19, 18, 17, 16].map((size) =>
 const HAND: readonly Step[] = [...PAGE, ...[15, 14, 13, 12].map((size) => ({ size, back: 0.3 }))];
 /** Narrower than this a key has a larger picture and marks for its numbers, and says its words where it is picked. */
 const NARROW = 140;
+/** The least a name is written in. A long word that is wider even then is parted where it is made of two, or between two syllables. */
+const NAME_LEAST = 16;
+const PARTED: Readonly<Record<string, string>> = { Counterweight: "Counter\u00adweight", Something: "Some\u00adthing", Scratched: "Scratch\u00aded", Shoulder: "Shoul\u00adder", Toolbox: "Tool\u00adbox", Upstairs: "Up\u00adstairs" };
+const parted = (title: string): string => title.split(" ").map((word) => PARTED[word] ?? word).join(" ");
 /** The front of a key, seen while it is up. */
 const LIP = 12;
 /** The black keys end here, whatever the picture gives way. */
@@ -35,9 +39,20 @@ export type KeyProps = {
 export function Key({ face, w, h, zone, playable = true, selected = false, tips = false, front, style }: KeyProps) {
   const flying = useFlying(face.uid);
   const text = useRef<HTMLDivElement>(null);
+  const called = useRef<HTMLSpanElement>(null);
   const [step, setStep] = useState(0);
   const steps = zone === "hand" ? HAND : PAGE;
   const said = `${face.text}|${face.title}|${w}|${h}`;
+  const name = Math.min(28, Math.max(NAME_LEAST, Math.round(w / 9.5)));
+  // The name first, since what it takes the words have not: smaller until its longest word stands whole, and only then parted.
+  useLayoutEffect(() => {
+    const it = called.current;
+    if (it === null) return;
+    const wide = (): boolean => it.scrollWidth > it.clientWidth;
+    it.style.hyphens = "none";
+    for (let size = name; (it.style.fontSize = `${size}px`), wide() && size > NAME_LEAST; size--);
+    if (wide()) it.style.hyphens = "manual";
+  }, [said]);
   const fitted = useRef("");
   useLayoutEffect(() => {
     const box = text.current;
@@ -48,14 +63,13 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
     }
     if ((box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && step < steps.length - 1) setStep(step + 1);
   });
-  const title = face.title.replace(/\++$/, ""), last = title.lastIndexOf(" ") + 1;
-  const narrow = w < NARROW;
-  const { size, back: share } = narrow ? { size: 16, back: 0.58 } : steps[step]!;
+  const title = parted(face.title.replace(/\++$/, "")), last = title.lastIndexOf(" ") + 1;
+  const narrow = w < NARROW, forked = face.upgraded && !narrow;
+  const { size, back: share } = narrow ? { size: 16, back: 0.5 } : steps[step]!;
   const lip = front?.h ?? (playable ? LIP : 3);
   const sunk = front === undefined && !playable;
   const back = Math.round((h - (front?.h ?? 0)) * share);
   const black = { w: Math.max(18, Math.round(w * 0.16)), h: Math.round((h - (front?.h ?? 0)) * BLACK) };
-  const name = Math.min(28, Math.max(16, Math.round(w / 9.5)));
   return (
     <div
       className="card" data-card={face.title} data-card-uid={face.uid} data-card-zone={zone} data-card-kind={face.kind} data-rarity={face.rarity}
@@ -78,13 +92,15 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
           </span>
         );
       })}
-      <div style={{ position: "absolute", left: 10, right: 10, top: back + 9, bottom: lip + 6, display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
-        <span className="display" data-card-name="true" style={{ fontSize: name, lineHeight: 1.05, flex: "none" }}>
+      {/* A narrow key has no room for the fork beside its name: it stands on the picture's corner. */}
+      {face.upgraded && narrow && <span style={{ position: "absolute", right: 0, top: back - 26, height: 26, padding: "3px 6px 0 2px", boxSizing: "border-box", borderRadius: "6px 0 0 0", background: INK.ivory, fontSize: 18, lineHeight: 1 }}><Fork /></span>}
+      <div style={{ position: "absolute", left: narrow ? 3 : 10, right: narrow ? 3 : 10, top: back + 9, bottom: lip + (narrow ? 2 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
+        <span ref={called} className="display" data-card-name="true" style={{ lineHeight: 1.05, flex: "none" }}>
           {/* The fork stays by the last word. */}
-          {face.upgraded ? <>{title.slice(0, last)}<span style={{ whiteSpace: "nowrap" }}>{title.slice(last)}<Fork size={name} /></span></> : title}
+          {forked ? <>{title.slice(0, last)}<span style={{ whiteSpace: "nowrap" }}>{title.slice(last)}<Fork /></span></> : title}
         </span>
         {narrow ? (
-          <span aria-label={face.text} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "2px 10px" }}>{(face.marks ?? []).flat().map((m, i) => <span key={i} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 19, lineHeight: 1 }}>{m.glyph !== undefined && <Glyph name={m.glyph} size={20} />}{m.text}</span>)}</span>
+          <span aria-label={face.text} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "2px 8px" }}>{(face.marks ?? []).flat().map((m, i) => <span key={i} className="display" style={{ maxWidth: "100%", fontSize: 16, lineHeight: 1.15 }}>{m.glyph !== undefined && <Glyph name={m.glyph} size={20} style={{ verticalAlign: "-4px", marginRight: 3 }} />}{m.text}</span>)}</span>
         ) : (
           <div ref={text} className="card-text" data-words="rules" style={{ flex: 1, minHeight: 0, fontSize: size, lineHeight: 1.2, overflow: "hidden" }}><RulesText text={face.text} size={size} tips={tips} was={face.was?.text} /></div>
         )}
@@ -98,7 +114,7 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
 /** What says how rare a key is: the felt behind it. */
 const RARE: Readonly<Record<string, string>> = { common: INK.bone, starter: INK.bone, uncommon: INK.tile, rare: INK.rust, special: INK.plum };
 
-/** A key that has been tuned: the tuner's fork beside its name. */
-const Fork = ({ size }: { readonly size: number }) => (
-  <svg role="img" aria-label="tuned" data-plus="true" width={size * 0.6} height={size} viewBox="0 0 12 20" style={{ marginLeft: 6, verticalAlign: "-2px" }}><path d="M2 1v8q0 3 4 3t4-3V1M6 12v7" fill="none" stroke={INK.rust} strokeWidth="2.4" strokeLinecap="round" /></svg>
+/** A key that has been tuned: the tuner's fork. */
+const Fork = () => (
+  <svg role="img" aria-label="tuned" data-plus="true" viewBox="0 0 12 20" style={{ width: "0.6em", height: "1em", marginLeft: "0.25em", verticalAlign: "-2px" }}><path d="M2 1v8q0 3 4 3t4-3V1M6 12v7" fill="none" stroke={INK.rust} strokeWidth="2.4" strokeLinecap="round" /></svg>
 );

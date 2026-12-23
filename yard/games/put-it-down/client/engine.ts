@@ -62,11 +62,11 @@ const CONTENT = printOf(book, run, KINDS);
 /** Whether the turn, ended as it stands, puts an end on the floor and loses the run. Never in the lesson, which has one press it to see that once. */
 export const losesRun = (f: Fight): boolean => !f.lesson && door.over(f) === null && door.forecast(f).down !== null;
 /**
- * A press on END TURN, by the button or by its key: whether it ends the turn, or is asked once more because it loses the run. `asked`: the
- * fight that was asked of already, as the page held it then. A step and an UNDO both hand the page a new one, and the question with it is gone.
+ * A press on END TURN, by the button or by its key: whether it ends the turn, or is asked once more because it loses the run. `asked` and `now`:
+ * how often the run had moved (the session's `revision`) when that was last asked, and has now: a step and an UNDO both take the question back.
  * Regression (12-23): on the first floor one end let down for nothing and one press lost the whole run.
  */
-export const endsAt = (asked: Fight | null, f: Fight): boolean => asked === f || !losesRun(f);
+export const endsAt = (asked: number | null, now: number, f: Fight): boolean => asked === now || !losesRun(f);
 
 function present(s: RunState<Mine>): View {
   const moment = s.place.at === "fight" && s.asks.length === 0 ? { fight: door.see(s.place.fight as Fight) as Fight, ev: null, ms: 0 } : null;

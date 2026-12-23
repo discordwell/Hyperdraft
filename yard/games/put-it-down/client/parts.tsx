@@ -4,7 +4,6 @@ import type { ComponentProps, ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, CardFace, ObsOf, ViewProps } from "../../../packages/shell/src/game.ts";
-import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -17,7 +16,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { MORNING, TURN_MINUTES } from "../content/index.ts";
 import { LIP, floorOf, leftOn } from "../content/says.ts";
-import { WAY, rungs, words } from "../content/words.ts";
+import { MARKS, WAY, rungs, words } from "../content/words.ts";
 import { GROUPS, KINDS } from "../fight/foes.ts";
 import { Grand } from "./building.tsx";
 import type { Shape } from "./engine.ts";
@@ -33,11 +32,6 @@ export const key = (k: string): ActionKey => k as ActionKey;
 /** The shell's parts tell cards apart by a number; the run's are "c12". */
 export const uidOf = (uid: string): number => Number(uid.slice(1));
 
-/** What a card gives, for a face too narrow for its words. */
-const MARKS: readonly MarkRule[] = [
-  { find: /end up (\d+)/, glyph: "up" }, { find: /holds (\d+)/, glyph: "hold" }, { find: /goes (\d+) places/, glyph: "push" }, { find: /gets (\d+) strength/, glyph: "arms" },
-  { find: /it (\d+) less/, glyph: "word" }, { find: /Draw (\d+)/, glyph: "draw" },
-];
 
 export function faceOf(id: string, level: number, uid = 0): CardFace {
   const c = words.card(id, level);

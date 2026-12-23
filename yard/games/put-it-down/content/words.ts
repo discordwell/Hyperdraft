@@ -5,6 +5,7 @@ import type { Artifact, Hands } from "../../../packages/run/src/index.ts";
 import { runVerbs, tongue, verb } from "../../../packages/run/src/index.ts";
 import type { Piano } from "../fight/cards.ts";
 import { CARDS, FIGHT_VERBS } from "../fight/cards.ts";
+import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { ARTIFACTS } from "./artifacts.ts";
 
 // One word for each thing, here and wherever a player reads: a card is a key, to upgrade is to tune, health is the rungs of the two ladders,
@@ -74,3 +75,18 @@ export const words = tongue<Hands & Piano>({
   phrases: { when: { fightWon: () => "After each fight" }, rest: (says) => `Where nobody is home you can also: ${says}`, unplayable: "It can't be played." },
   weigh: { often: { fightWon: 6 }, energy: 3, dead: 6, fit: 0.7, partners: 4, rest: 0.25 },
 });
+
+const says = (find: RegExp, glyph: string, text = "#"): MarkRule => ({ find, glyph, text: (m) => text.replace("#", m[1] ?? "1") });
+/** What a key does, for a face too narrow for its words: a sign and the number, or two or three words where no number says it. `#` is the number found,
+ * and the sign one of ../client/glyphs.tsx. */
+export const MARKS: readonly MarkRule[] = [
+  says(/end up (\d+)/, "up"), says(/Both ends up (\d+)/, "bothUp"), says(/(?:goes|end) down (\d+)/, "trade"), says(/change heights/, "swap", "swap"), says(/go back to where/, "back", "as before"),
+  says(/drops to (\d+)/, "drop", "to #"), says(/end on the floor\./, "lay", "down"), says(/up by all that weighs/, "counter", "by weight"),
+  says(/He holds (\d+)/, "hold"), says(/She holds (\d+)/, "hold"), says(/It holds (\d+) there/, "prop"), says(/both hold (\d+) more/, "straps", "+# hold"), says(/holds hers too/, "one", "for both"), says(/breaks no rung/, "soft", "no break"), says(/Break (?:his|her) top/, "crack", "a rung"),
+  says(/gets? (\d+) strength(?! for)/, "arms"), says(/have (\d+) less/, "arms", "then -#"), says(/[Aa]ll the strength/, "lend", "all"),
+  says(/goes (\d+) places/, "push"), says(/until something stops/, "push", "far"), says(/One lets go/, "startle", "one slides"), says(/Everybody on it lets go/, "shake", "all slide"), says(/Nothing falls off (?:his|her)/, "shut", "no fall"),
+  says(/Put (?:a|(\d+)) crates? on/, "crate"), says(/floor gets on/, "mount", "all get on"), says(/does nothing this turn/, "still", "they wait"), says(/nobody (?:on it )?does anything/, "quiet", "if level"), says(/to the middle/, "middle", "one goes"),
+  says(/it (\d+) less for each rung/, "note", "# a rung"), says(/it (\d+) less, and/, "notes", "# and up"), says(/it (\d+) less for each weight/, "hitBy", "# a weight"), says(/it (\d+) less\.$/, "note"),
+  says(/slide counts (\d+) places? more(?! for)/, "far", "+#"), says(/slide counts (\d+) place more for every/, "worn", "+# a slide"), says(/counts (\d+) places more, a third/, "again", "+#"), says(/fall takes (\d+) more/, "high", "+# a rung"),
+  says(/gets on again/, "round", "crates"), says(/slope of (\d+) or less/, "near", "# is level"), says(/can't be played/, "still", "no use"), says(/[Dd]raw (\d+)/, "draw"),
+];

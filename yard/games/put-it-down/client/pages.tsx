@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import { useRef } from "react";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { sendOf } from "../../../packages/shell/src/app/store.ts";
 import type { MapFacts, Size } from "../../../packages/shell/src/game.ts";
@@ -85,7 +86,12 @@ export function MapPage(props: Props) {
   );
 }
 
-export const MapDrawer = (props: Props) => ((map) => map === undefined || props.model.obs === null ? null : <House map={map} act={props.model.obs.act} open={{}} w={620} h={Math.max(480, props.box.size.h - 140)} spent={spentOf(props.model)} />)(mapOf(props.model));
+/** As wide as the drawer is within its edges (the shell's `drawerWidth`). At 620 it lost its right half, and the lift with it (12-23). */
+export const MapDrawer = (props: Props) => {
+  const map = mapOf(props.model), { w, h } = props.box.size;
+  const wide = useForm() === "phone" ? Math.max(360, w * 0.64) : Math.min(384, w * 0.34);
+  return map === undefined || props.model.obs === null ? null : <House map={map} act={props.model.obs.act} open={{}} w={Math.floor(wide) - 28} h={Math.max(480, h - 140)} spent={spentOf(props.model)} />;
+};
 
 // ---------------------------------------------------------------------------
 // What a fight or a find leaves.

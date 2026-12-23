@@ -13,6 +13,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Board, endsOf, placesOf, playOf, tried } from "../fight/board.tsx";
+import type { Observation } from "../../../packages/run/src/index.ts";
+import type { Mine } from "../content/index.ts";
 import { over, people } from "../fight/beam.ts";
 import type { Fight } from "../fight/door.ts";
 import { cardOf, costNow, whyNot } from "../fight/door.ts";
@@ -30,8 +32,12 @@ import { BAR_H, Bar, Behind, faceOf, key, uidOf } from "./parts.tsx";
 /** His keys lie to the left and hers to the right, as the low and the high ones do. */
 const pitch = (id: string): number => ({ his: 0, both: 1, hers: 2 })[CARDS[id]!.by];
 const HAND = { h: 250, w: 186, whole: 140, gap: 3 } as const;
-/** The room at each end of the hand's row: the piles, and UNDO with END TURN. */
-const SIDE = 260;
+/** The room at the ends of the hand's row: the piles at its left, UNDO with END TURN at its right. A full hand comes out of the middle and up to the piles. */
+const PILES = 120, SIDE = 276;
+const rowAt = (n: number, w: number): { readonly x: number; readonly w: number } => {
+  const x = Math.max(PILES, Math.min(SIDE, w - SIDE - n * (HAND.w + HAND.gap)));
+  return { x, w: w - SIDE - x };
+};
 /** END TURN is as wide as the longest it says, so that it stands still under the hand. */
 const END_W = 176;
 
@@ -66,17 +72,19 @@ ${it.pull === undefined ? "" : `@keyframes pid-pull { from { transform: translat
  * The one press that loses the run is asked once more, on END TURN itself (engine.ts `endsAt`). `asks` is whether the question stands; `first`
  * takes a press and says whether it was the asking one, which ends nothing. `other`: the player is about something else, a key of his hand or an end.
  */
-function useLastPress(f: Fight | null, now: boolean, other: boolean): { readonly asks: boolean; readonly first: () => boolean } {
+function useLastPress(...other: readonly (string | number | null)[]): { readonly asks: boolean; readonly first: () => boolean } {
   const store = useStore();
-  const [asked, setAsked] = useState<Fight | null>(null);
+  const [asked, setAsked] = useState<number | null>(null);
   const first = (): boolean => {
-    if (!now || f === null || endsAt(asked, f)) return false;
-    setAsked(f);
+    // Read from the run itself: a press may come while the page still plays the act before it. One that only skips what others do is no answer.
+    const run = store.currentSession();
+    const page = (run?.obs() as Observation<Mine> | undefined)?.page;
+    if (run === null || page === undefined || !("at" in page) || page.at !== "fight" || store.interceptsInput() || store.isInert()) return false;
+    if (endsAt(asked, run.revision, page.fight as Fight)) return false;
+    setAsked(run.revision);
     return true;
   };
-  useEffect(() => {
-    if (other) setAsked(null);
-  }, [other]);
+  useEffect(() => setAsked(null), other);
   // The key that ends a turn is index.tsx's and sends it at once: the press that only asks is taken here, before the page's own keys hear it.
   useEffect(() => {
     const press = (e: KeyboardEvent): void => {
@@ -86,7 +94,7 @@ function useLastPress(f: Fight | null, now: boolean, other: boolean): { readonly
     window.addEventListener("keydown", press, { capture: true });
     return () => window.removeEventListener("keydown", press, { capture: true });
   });
-  return { asks: now && !other && asked !== null && asked === f, first };
+  return { asks: asked !== null && asked === store.currentSession()?.revision, first };
 }
 
 export function FightPage(props: Props) {
@@ -99,7 +107,7 @@ export function FightPage(props: Props) {
   last.current = shown;
   // While a step plays, the floor shows its moments; once the player can act, the turn as it would end now.
   const now = !m.shell.busy && m.legal.size > 0;
-  const { asks, first } = useLastPress(shown?.fight ?? null, now, held !== null || look !== null);
+  const { asks, first } = useLastPress(held, look, m.local.up);
   if (shown === null) return null;
   const f = shown.fight;
   const then = now && over(f) === null ? tried(f, (held ?? look)?.slice(FIGHT.length) ?? null) : null;
@@ -114,6 +122,7 @@ export function FightPage(props: Props) {
     const ways = plays.filter((x) => x.uid === uid);
     return { uid: face.uid, face, ways, waits: !now, why: ways.length > 0 || !now ? undefined : (whyNot(f, uid) ?? "It can't be played.") };
   });
+  const row = rowAt(cards.length, w);
   const lost = f.down !== null || (then !== null && then.end.down !== null);
   const has = f.reach[0] + f.reach[1];
   const left = then === null || lost ? has : then.end.reach[0] + then.end.reach[1];
@@ -142,8 +151,8 @@ export function FightPage(props: Props) {
         cards={cards}
         up={m.local.up}
         onUp={(up) => send({ kind: "local", msg: { up } })}
-        row={{ x: SIDE, y: top + 18, w: w - 2 * SIDE, h: HAND.h }}
-        spots={layHand(cards.length, w - 2 * SIDE, HAND)}
+        row={{ ...row, y: top + 18, h: HAND.h }}
+        spots={layHand(cards.length, row.w, HAND)}
         table={{ rect: board, says: "the piano" }}
         places={[...placesOf(f, board), ...(plays.some((x) => x.at.startsWith("end-")) ? endsOf(f, board) : [])]}
         draw={({ face }, at, how) => <Key face={face} w={at.w} h={at.h} zone="hand" playable={how.playable} selected={how.up || how.picked} tips />}
