@@ -79,7 +79,8 @@ export const COURSE_TUNING: CourseTuning = {
   // 2026-12-23, as asked: Temper's size grows with its own metal, "at stone small, at roots-metal as high as today", and its number climbs "in
   // steps one can see coming, never from 8 to 156". One step in the Work it is laid and once more in each after, however many edges are
   // there: a stone Pick beside a stone Temper hits for 8, 12, 24, 36. Before, a tier and then 6 for each edge a Work: 8, 156, 324.
-  // NUMBERS
+  // Act 1 on Hard, the quick player, 36 runs a form: an ordinary fight cost 3.3 health in 2.3 turns before and costs 8.0 in 2.6 so, where the
+  // other five pairs pay 4.0 to 11.0 in 2.9 to 4.1. With 2 at stone it cost 3.1.
   temperPer: [1, 1, 2, 4, 8],
   temperShape: "same",
   temperGrows: true,
