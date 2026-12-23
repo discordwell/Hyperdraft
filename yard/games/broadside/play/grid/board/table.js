@@ -129,7 +129,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     standing.sort((a, b) => ORDER.indexOf(keyOf(a)) - ORDER.indexOf(keyOf(b)))
     sc.parts?.(V.me.parts ?? [])
     if (!busy) { hull = V.me.hull; if (wide) frame(V, F, 0.6) }
-    road?.keep(S, since); since = null
+    road?.keep(S, since, guide ? null : tape.slice(1).map((q) => q.key)); since = null
     if (!busy || !rules.over(S)) dress() // how a fight ends is not told before it is seen
   }
   let ahead = null // what a toy says of the fight as a whole, on its first turn
@@ -374,8 +374,10 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const arrows = new Map() // where the wheel's places are on the glass: they stay under the pointer while the picture moves to the future it points at
   /** Where on a great ship a space lies, counted from its middle: so many ahead, so many to starboard. */
   const along = (q, [x, y]) => { const [a, b] = q.facing, dx = x - q.at[0], dy = y - q.at[1]; return [dx * a + dy * b, dy * a - dx * b] }
-  /** The point of a great ship that one sees there: of its hull as it is drawn, and beside it at the height of its deck. */
-  const seen = (id, x, y, drawn) => (drawn?.id === id ? drawn.cell : sc.cellUnder(x, y, sc.UP))
+  /** Whether a lit bay or end of a great ship is drawn there, at the height of its frame. */
+  const framed = (x, y, id) => { const at = sc.cellUnder(x, y, sc.UP); return spots().some((t) => ((id !== 'him' && t.own) || (id !== 'me' && t.him != null)) && t.cells?.some((c) => [0, 1].every((i) => Math.abs(c[i] - at[i]) <= 0.5))) }
+  /** The point of a great ship that one sees there: in a lit frame the point of the frame, else of its hull as it is drawn, and beside it at the height of its deck. (The floor of a bay lies lower than its frame: the upper third of a lit bay went to the next one, or was "way blocked". The net of points of held.check, 23 December.) */
+  const seen = (id, x, y, drawn) => (drawn?.id === id && !framed(x, y, id) ? drawn.cell : sc.cellUnder(x, y, sc.UP))
   /** Which part of him is meant, as he is seen: his first third is his bow, his last one with the engines his stern, and between them it is the side that lies nearer. Where that end cannot be reached, its outer rows are the bay that lies there; whatever cannot be reached says why.
    *  (The lead, 2026-12-23, letter 41: Bombers let go on his engines went to his starboard side, 2 hull for 4.) */
   function onHim(x, y, no, drawn) {
@@ -406,7 +408,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** A ship of hers let go ON a small thing does its work to that thing, at whatever point of its picture or of its space that was; if there is no space from which it could, it says why. Where nothing of the kind lies: undefined.
    *  (A stranger, 2026-12-23: Fighters dropped right on a torpedo, one label said "stops it" and another "no room", and a finger's breadth lower it worked. The lead's letter 42: "whatever I let go on is what I mean".) */
   function onThing(out, x, y, no, all, drawn, flat) {
-    const small = bodies(V).filter((b) => b.id !== 'me' && b.id !== 'him' && b.id !== out.id), at = sc.cellUnder(x, y), b = small.find((b) => b.id === drawn) ?? (drawn ? null : small.find((b) => sc.outside(b.id, x, y) <= 0) ?? small.find((b) => b.cells.some((c) => [0, 1].every((i) => Math.abs(c[i] - at[i]) <= 0.5)))); if (!b) return undefined
+    const small = bodies(V).filter((b) => b.id !== 'me' && b.id !== 'him' && b.id !== out.id), at = sc.cellUnder(x, y), b = small.find((b) => b.id === drawn) ?? (drawn ? null : small.find((b) => sc.outside(b.id, x, y) <= 0) ?? (framed(x, y) ? null : small.find((b) => b.cells.some((c) => [0, 1].every((i) => Math.abs(c[i] - at[i]) <= 0.5)))) /* its space, but not where a lit bay stands over that */); if (!b) return undefined
     const key = options.meets?.(api, out.id, b.id), t = (key && all.find((t) => t.key === key)) ?? all.find((t) => t.who?.id === b.id); if (t) return { ...t, on: b.id }
     if (b.mine && flat) return flat /* there is nothing it could do to one of hers, and the space beside that one is lit */; const r = no.find((r) => r.to.cell && b.cells.some((c) => same(c, r.to.cell))), [u, v] = sc.px(sc.flat(b.at)); return { why: r?.why ?? (shutTo(out, u, v) || 'no room'), at: b.at, cell: r?.cell ?? b.at }
   }

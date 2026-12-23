@@ -619,6 +619,11 @@ test('who comes later to a captain comes on the turn it is due, and is told for 
   let s = rules.start(2, 'match.crossing'); const seen = []; while (s.turn < 4) { seen.push([s.foes.length, rules.see(s).comes[0]?.in ?? 0]); s = rules.step(press(s, 'his:'), 'end').state }
   assert.deepEqual(seen, [[0, 2], [0, 1], [1, 0]])
 })
+test('what a captain has from a later turn on is told from the first turn, at his ship two turns before, and is his from that turn on and not before, also when she left it lying', () => { // The Other One, letter 36 of the lead, 2026-12-23: "what grows, grows from turn five on", "one thing one can see coming"
+  const { later: { from, parts: [part] } } = rules.CAPTAIN_OF['match.other'], seen = []; let s = rules.start(4, 'match.other', 'hard', { deck: ['gun'], parts: [], left: [part, 'rack', 'catapult', 'telegraph'] }); assert.ok(s.him.parts.length > 6 && !s.him.parts.includes(part))
+  while (s.turn <= from) { const { him } = rules.see(s); seen.push([him.later?.in ?? 0, !!him.later?.told, him.parts.some((p) => p.id === part)]); assert.deepEqual(him.parts.map((p) => p.id), s.him.parts); const { state, events } = rules.step(press(s, 'his:'), 'end'); assert.equal(events.some((e) => e.what === 'part' && e.id === part && e.his), s.turn === from - 1); s = state }
+  assert.deepEqual(seen, Array.from({ length: from }, (_, i) => [from - 1 - i, i >= from - 3 && i < from - 1, i === from - 1]))
+})
 test('what a side hits is told when the guns of that bay have fired, one bay after the other', () => { // 2026-12-23: how strong a shot was stood in the place of when it lands, and three bays of his were hit in one moment
   const s = rules.start(5, 'match.headlong'), h = s.him, gun = { card: 'gun', what: 'gun', hull: 1 }; Object.assign(s, { helm: null, rubble: [], face: 0, bays: [null, null, null, { ...gun }, { ...gun }, { ...gun }] }); Object.assign(h, { helm: null, face: 2, x: s.x, y: s.y + 5, bays: [null, null, null, { card: 'torpedo', what: 'torpedo', hull: 1 }, { card: 'corvette', what: 'out', hull: 2 }, { ...gun }], hand: [], deck: [], dash: 0 })
   const before = press(press(s, 'his'), 'fire'), side = acts(rules.step(before, 'end').events, bodies(rules.see(before))).find((a) => a.do === 'side' && a.id === 'me'), hits = side.does.filter((d) => d.t === 'hit')
