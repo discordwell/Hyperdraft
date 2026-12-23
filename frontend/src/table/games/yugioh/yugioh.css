@@ -109,7 +109,6 @@
 .yg-court[data-deals] :is(.t-hand-card, .yg-theirs-card) { opacity: 0; }
 .yg-water { position: absolute; left: 0; right: 0; z-index: -4; pointer-events: none; }
 .yg-water i { position: absolute; top: calc(-3 * var(--s)); width: calc(120 * var(--s)); height: calc(6 * var(--s)); border-radius: 50%; background: radial-gradient(closest-side, #fff 10%, rgb(190 244 255 / .8) 40%, transparent); opacity: 0; animation: yg-glints 6.4s ease-in-out infinite; }
-.yg-cloud { position: absolute; left: 0; top: -12%; z-index: -3; width: 760px; height: 112%; opacity: .16; background: radial-gradient(48% 34% at 40% 34%, #23305a, transparent), radial-gradient(40% 28% at 66% 52%, #23305a, transparent), radial-gradient(44% 26% at 38% 72%, #23305a, transparent); animation: yg-drifts 90s steps(180) -14s infinite; pointer-events: none; } /* it moves twice a second: all that lies over it is painted again each time */
 .yg-sweep { position: absolute; left: 0; right: 0; top: var(--water); z-index: 5; height: 56%; opacity: 0; will-change: transform, opacity; background: linear-gradient(transparent, rgb(255 226 140 / .3) 34%, rgb(255 240 190 / .42) 56%, rgb(255 253 238 / .9) 64%, transparent 69%); pointer-events: none; }
 .yg-sweep[data-side=foe] { top: auto; bottom: calc(100% - var(--water)); background: linear-gradient(transparent 28%, rgb(44 22 84 / .82) 36%, rgb(74 44 120 / .56) 46%, rgb(74 44 120 / .34) 66%, transparent); }
 .t-table:has(.yg) .t-banner { place-items: start center; padding-top: var(--yg-water); animation: yg-called .95s both; }
@@ -367,7 +366,12 @@
 .yg-guess small { font-size: 12.5px; opacity: .75; }
 .t-choice:has(.yg-guess:not(.yg-turns-up) small)::before { content: 'What does it answer?'; font: 700 18px var(--t-display); }
 .t-choice:has(.yg-guess:not(.yg-turns-up) small)::after { content: var(--yg-guess); font-size: 14px; }
-.yg-guessed { position: absolute; z-index: 16; display: flex; gap: .2em; padding: .16em .24em; transform: translate(-50%, -50%); background: #a81f33; color: #fff3df; font-size: calc(76 * var(--s)); box-shadow: 0 .1em 0 #641020, 0 .3em .4em rgb(20 20 50 / .5); animation: yg-stamp .36s cubic-bezier(.3, 0, .2, 1.6); pointer-events: none; }
+.yg-verdict { position: absolute; z-index: 16; width: 0; height: 0; pointer-events: none; }
+.yg-shown { position: absolute; left: calc(var(--shown) / -2); top: calc(var(--shown) * -.66); width: var(--shown); height: calc(var(--shown) * 1.32); --shown: calc(230 * var(--s)); filter: drop-shadow(0 calc(14 * var(--s)) calc(18 * var(--s)) rgb(20 16 40 / .5)); }
+.yg-shown > .yg-face { position: absolute; inset: 0; width: 100%; height: 100%; }
+.yg-shown-back { display: grid; place-items: center; background: linear-gradient(135deg, var(--edge), var(--top) 30%, var(--front)); color: var(--cut); opacity: 0; }
+.yg-verdict[data-shown] .yg-guessed { top: calc(20 * var(--s)); } /* its name is read under the stamp */
+.yg-guessed { position: absolute; display: flex; gap: .2em; padding: .16em .24em; transform: translate(-50%, -50%); background: #a81f33; color: #fff3df; font-size: calc(76 * var(--s)); box-shadow: 0 .1em 0 #641020, 0 .3em .4em rgb(20 20 50 / .5); }
 .yg-guessed[data-right] { background: #1c7a5e; box-shadow: 0 .1em 0 #0f4d3b, 0 .3em .4em rgb(20 20 50 / .5); }
 
 /* ---- cards held out to be picked from */
@@ -420,7 +424,6 @@
 .t-table .t-announce-card .t-announce-words { margin-top: 14px; border-radius: 3px; }
 .t-held-card .yg-face { box-shadow: inset 0 0 0 1px var(--edge), 0 8px 0 var(--front); }
 
-@keyframes yg-drifts { from { transform: translateX(-800px); } to { transform: translateX(max(100vw, 1000px)); } }
 @keyframes yg-glints { 0%, 18%, 60%, 100% { opacity: 0; transform: translateX(-30%) scaleX(.3); } 32% { opacity: .95; transform: scaleX(1); } 46% { opacity: .5; transform: translateX(30%) scaleX(.7); } }
 @keyframes yg-called { 0% { opacity: 0; transform: translateY(calc(34 * var(--s))) scale(.94); } 15% { opacity: 1; transform: translateY(calc(-9 * var(--s))); } 25%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(calc(16 * var(--s))); } }
 @keyframes yg-in { from { opacity: 0; } }
@@ -432,12 +435,14 @@
 @keyframes yg-from-above { from { transform: translateY(calc(-120 * var(--s))); opacity: 0; } }
 @keyframes yg-from-below { from { transform: translateY(calc(120 * var(--s))); opacity: 0; } }
 @keyframes yg-turn { from { transform: perspective(900px) rotateY(180deg) scale(.6); } }
-@keyframes yg-stamp { from { transform: translate(-50%, -50%) scale(2.6); opacity: 0; } }
 @keyframes yg-beckon { 50% { transform: translateY(-3px); } }
-@media (prefers-reduced-motion: reduce) { .yg-dusk, .yg-shade path { transition: none; } .yg-water, .yg-cloud { display: none; } .t-table:has(.yg) .t-banner { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .yg-dusk, .yg-shade path { transition: none; } .yg-water { display: none; } .t-table:has(.yg) .t-banner { animation: none; } }
 
 /* ---- a phone */
 .yg[data-phone] .yg-question { inset: auto 0 24px; justify-items: center; padding: 0 8px; }
+.yg[data-phone] .yg-shown { --shown: 128px; }
+.yg[data-phone] .yg-guessed { font-size: 34px; }
+.yg[data-phone] .yg-verdict[data-shown] .yg-guessed { top: 12px; }
 .yg[data-phone] .yg-stops { font-size: 13px; }
 .yg[data-phone] .yg-question .yg-says { max-width: 100%; text-align: center; }
 .yg[data-phone] .yg-answers { gap: 12px; max-width: 100%; }
@@ -469,6 +474,8 @@
 .yg[data-phone] .yg-question[data-many] .yg-answers { flex-wrap: wrap; row-gap: 8px; }
 .yg[data-phone] .yg-held .yg-face-numbers .yg-chip[data-tone=attack] { font-size: 20cqw; padding: .16em .24em .08em; }
 .yg[data-phone] .yg-held .yg-chip[data-tone=attack] .yg-sign { display: none; }
+/* while its weather goes over a phone, the card in the middle steps aside: it would lie over all it is about */
+@media (max-width: 700px) { .t-table:has(.yg) .t-announce-card { transition: transform .24s cubic-bezier(.3, 0, .3, 1); } .t-table:has(.yg-weather) .t-announce-card:not([style*="translate: none"]) { transform: translate(35vw, 74px) scale(.62); } }
 @media (max-width: 700px) { .t-table:has(.yg-court:not([data-turned])) .t-announce-card { left: 50%; top: 32%; } .t-choice:has(.yg-guess) .t-choice-row { flex-wrap: nowrap; gap: 6px; } .t-choice:has(.yg-guess) .t-choice-one { flex: 1; padding: 8px 6px; } }
 .yg[data-phone] .yg-big { font-size: 38px; }
 /* What is played lies at the side, over one monster at most, and is gone while you choose: its name and words stand below. */

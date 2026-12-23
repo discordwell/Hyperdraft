@@ -131,7 +131,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     const throws = foot ? { x: foot.x, y: foot.y - (hall.phone ? 40 : 120) } : point(b.thrown, 0.62);
     if (throws && at && !striker) {
       later(0, salvo(throws, at, s(clock.hits), (0.75 + 0.3 * hardness(b.hit ?? b.through ?? 0)) * u, seed, !!foot));
-      hear('wind', 0, throws.x);
+      hear(foot ? 'spray' : 'scrap', 0, throws.x);
     }
     const force = Math.max(b.hit ?? 0, b.back ?? 0);
     if (b.kind === 'clash' && from && at) {
@@ -240,13 +240,14 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
       for (const one of [...board.you.robots, ...board.foe.robots]) {
         const now = board.cards[one] as Robot, old = was.cards[one] as Robot | undefined, at = places.get(one);
         if (!at || !old || old.kind !== now.kind || sideOf(was, one) === null) continue;
-        const got = now.parts.find((p) => !old.parts.includes(p)), stronger = now.power > old.power, sleeps = (old.ready && !now.ready) || (!!now.stays_exhausted_next_turn && !old.stays_exhausted_next_turn);
+        const outer = now.parts[now.parts.length - 1], moved = now.parts.length === old.parts.length && outer !== old.parts[old.parts.length - 1]; // welded on anew, farther out
+        const got = now.parts.find((p) => !old.parts.includes(p)) ?? (moved ? outer : undefined), stronger = now.power > old.power, sleeps = (old.ready && !now.ready) || (!!now.stays_exhausted_next_turn && !old.stays_exhausted_next_turn);
         if (!got && !stronger && !sleeps && !(now.ready && !old.ready)) continue;
-        const wait = (got && freed ? 0.24 : 0.09) + 0.08 * nth++, { w, h } = sizeOf(now, at), mount = got ? bolted(now, partsOf(board, now), w, h, sideOf(board, one) === 'you' ? -1 : 1).find((p) => p.id === got) : undefined;
-        const middle = mount ? { x: at.x - w / 2 + mount.x, y: at.y - h + mount.y } : { x: at.x, y: at.y - at.h / 2 };
+        const wait = (got ? (freed ? 0.24 : moved ? 0.13 : 0.2) : 0.09) + 0.08 * nth++, { w, h } = sizeOf(now, at), middle = { x: at.x, y: at.y - at.h / 2 };
+        const hammered = got ?? step.targets.find((t) => now.parts.includes(t)), mount = hammered && bolted(now, partsOf(board, now), w, h, sideOf(board, one) === 'you' ? -1 : 1).find((p) => p.id === hammered);
         if (!sleeps && !got) begin(after(wait, glow(middle, at.h * 0.7)));
         if (stronger || got) {
-          begin(after(wait, weld(middle, hall.phone ? 40 : 84, at.y)));
+          begin(after(wait, weld(mount ? { x: at.x - w / 2 + mount.x, y: at.y - h + mount.y } : middle, hall.phone ? 40 : 84, at.y)));
           if (nth < 4) say('weld', { after: wait, gain: -5, pan: pan(at.x), theirs });
         }
         if (got || stronger || sleeps) feels(one, sleeps ? 1 : 0.5, wait, false);

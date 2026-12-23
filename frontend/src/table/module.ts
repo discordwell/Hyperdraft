@@ -185,6 +185,9 @@ export const aboutOf = (game: Pick<GameModule, 'about'>, card: Board['cards'][st
   game.about?.(card, id, board) ?? { text: typeof card.text === 'string' ? card.text : undefined };
 
 /** Keeps the board's type inside the module and forgets it outside, where every game is the same. */
+/** How long the last blow is seen before the end is told, ms: then the last page comes, and with it what the end sounds like. */
+export const endsIn = (game: Pick<GameModule, 'ends'>, steps: Table['steps']): number => game.ends?.(steps) ?? 1300;
+
 export function defineGame<B extends Board>(game: GameModule<B>): GameModule {
   return game as unknown as GameModule;
 }

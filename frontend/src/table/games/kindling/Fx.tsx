@@ -72,6 +72,10 @@ export function Fx() {
         const at = id && stands(el(`thing:${id}`), base);
         if (at) stood.current.set(id, at);
       }
+      for (const id of board[w].hand ?? []) {
+        const at = place(el(`thing:${id}`), base);
+        if (at) stood.current.set(id, at);
+      }
       for (const id of [board[w].front, ...board[w].bench]) {
         for (const { form } of (id && board.cards[id]?.can_become) || []) {
           const wall = place(el(`${w === 'you' ? 'place' : 'theirs'}:form_${form}`), base);
@@ -436,8 +440,10 @@ function show(beat: Beat, s: Stage) {
     }
     case 'charm': {
       const card = cardOf(b.id);
-      const at: { x: number; y: number } = s.landed && s.landed.id === b.id ? s.landed : { x: 864 * unit, y: 380 * unit };
-      if (card && b.who === 'you') s.add(<><span className="kin-charm" style={{ left: px(at.x), top: px(at.y), '--w': px(150 * unit) } as CSSProperties}><Slip id={b.id ?? ''} card={card} size="hand" /><i /></span>
+      const table = s.room && s.seen(s.room), dropped = s.landed?.id === b.id ? s.landed : null;
+      const at = dropped ?? (table ? { x: table.x, y: table.h * 0.44 } : { x: 0, y: 0 });
+      const from = dropped ?? s.was(b.id) ?? at; // aimed from the hand, it comes out over the table first
+      if (card && b.who === 'you') s.add(<><span className="kin-charm" style={{ left: px(at.x), top: px(at.y), '--w': px(150 * unit), '--dx': px(from.x - at.x), '--dy': px(from.y - at.y) } as CSSProperties}><Slip id={b.id ?? ''} card={card} size="hand" /><i /></span>
         <Sparks x={at.x} y={at.y} w={150 * unit} h={170 * unit} n={12} size={12 * unit} colours={['#fff3b0', COLOURS[card.gives?.[0] ?? 'sun']]} delay={200} /></>, 1100);
       goesTo(b.who === 'you' ? at : s.shown() ?? s.rect('kin:hand:foe') ?? at, card);
       return;
