@@ -194,6 +194,13 @@ def test_light_as_the_wiki_tells_it():
     C.apply(w, ("strike", mine.id, "torch"))
     assert not w.torch[FOREST]
 
+    w = world("Lost Soul", "Ratman")
+    w.torch[HILLS] = w.torch[CAVE] = True
+    stand(w, FOE, "Zombie", "lane2")
+    assert not comes_to(w, "h1") and comes_to(w, "h0") == {"lane0", "lane1", "lane2"}
+    C.apply(w, ("play", "h0", "lane2"))
+    assert w.torch == [False, True, False] and comes_to(w, "h1") == {"lane2"}
+
 
 def test_the_base_as_the_wiki_tells_it():
     w = world("Creeper")
