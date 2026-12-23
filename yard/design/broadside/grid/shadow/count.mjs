@@ -26,6 +26,8 @@ export function go(s, p) {
   C.end(c); c.dealt = afloat(s) - afloat(c); c.taken = (s.lights - c.lights) * 2; return c
 }
 const afloat = (s) => [...s.foes, ...s.late].reduce((a, f) => a + FOES[f.kind].worth, 0), won = (c) => (c.over === 'won' ? 1 : c.over ? -1 : 0)
+/** What a card is worth where it stands, when it does its work without firing. */
+const STANDS = { deep: 8, bridge: 10, boats: 6 }
 /** What a position is worth to the players that look for a win. */
 function value(s) {
   if (won(s) > 0) return 1000 + s.lights * 10 - s.turn * 3
@@ -33,7 +35,7 @@ function value(s) {
   let v = s.lights * 6 + (s.steam ? -6 : 0) + (s.boats.length + s.tugs.filter(Boolean).length) * 4
   for (const f of [...s.foes, ...s.late]) v -= FOES[f.kind].worth * 1.6 + 8 + FOES[f.kind].hits * 2
   for (const q of [0, 3]) { let k = 0; for (let b = q; b < q + 3; b++) if (s.bays[b]) { v += 3; if (CARDS[s.bays[b].card].count) k++ } v += k * k * 2 + (C.fullSide(s, q) ? 12 : 0) }
-  if (s.bays.some((c) => c && C.plain(c.card) === 'deep')) v += 8
+  for (const c of s.bays) if (c) v += STANDS[C.plain(c.card)] ?? 0
   for (const f of s.foes) v -= 0.25 * Math.max(0, Math.abs(f.x - s.x) + Math.abs(f.y - s.y) - 6)
   for (const p of s.torps) v += p.mine ? 2 : -4
   return v
@@ -47,10 +49,10 @@ function places(s, id) {
 function plans(s, score, width, keep, ways = helms(s)) {
   const out = []
   for (const w of ways) for (const h of [0, 1]) {
-    const left = s.orders - (Math.abs(w) === 5 ? 2 : w ? 1 : 0) - h; if (left < 0) continue
+    const left = s.orders - (Math.abs(w) === 5 ? 2 : Math.abs(w) === 1 ? C.helmCosts(s) : w ? 1 : 0) - h; if (left < 0) continue
     const run = (cards) => { const p = { cards, w, h }, c = go(s, p); return c && { ...p, s: c, v: score(c) } }
     let front = [run([])]; if (front[0]) out.push(front[0]); else front = [{ cards: [], w, h, v: -1e9 }]
-    for (let k = 0; k < left + s.hand.filter((c) => !C.costs(C.asNow(s, c.id), c.id)).length; k++) {
+    for (let k = 0; k < left + s.hand.filter((c) => !C.costs(s, c.id)).length; k++) {
       const next = [], seen = new Set()
       for (const p of front) {
         const used = new Set(p.cards.map((c) => c[0])), kinds = new Set()
@@ -69,7 +71,7 @@ function plans(s, score, width, keep, ways = helms(s)) {
   return out.sort((a, b) => b.v - a.v)
 }
 /** The turns after this one, played quickly: the hand laid in this order wherever there is room. */
-const RANK = ['breath', 'roll', 'hands', 'double', 'bombers', 'charge', 'escort', 'gust', 'hook', 'echo', 'torpedo', 'fighters', 'deep', 'tug', 'shutter', 'anchor', 'winch']
+const RANK = ['bridge', 'boats', 'breath', 'roll', 'match', 'hands', 'double', 'bombers', 'powder', 'mine', 'swing', 'water', 'charge', 'cold', 'escort', 'gust', 'hook', 'echo', 'torpedo', 'fighters', 'deep', 'tug', 'shutter', 'anchor', 'winch']
 function ahead(s, k) {
   if (s.over || !k) return value(s)
   const hand = s.hand.slice().sort((a, b) => RANK.indexOf(C.plain(a.id)) - RANK.indexOf(C.plain(b.id))); let best = -1e9
@@ -78,9 +80,9 @@ function ahead(s, k) {
     for (const h of [0, 1]) for (const order of [[0, 1, 2], [3, 4, 5], [1, 4, 0, 3]]) {
       const c = clone(s); steer(c, w); let left = c.orders - h
       for (const q of hand) {
-        const as = C.asNow(c, q.id), now = C.plain(as), costs = C.costs(as, q.id); if (left < costs) continue; const i = c.hand.findIndex((r) => r.uid === q.uid)
+        const as = C.asNow(c, q.id), now = C.plain(as), costs = C.costs(c, q.id); if (left < costs) continue; const i = c.hand.findIndex((r) => r.uid === q.uid)
         if (now === 'fighters') { const p = places(c, q.id)[0]; if (p && C.lay(c, i, ...p)) left--; continue }
-        for (const b of order) if (!(now === 'tug' && c.bays[b]) && C.canLay(c, q.id, b) && C.lay(c, i, b)) { left -= costs; break }
+        for (const b of order) if (!((now === 'tug' || now === 'powder') && c.bays[b]) && C.canLay(c, q.id, b) && C.lay(c, i, b)) { left -= costs; break }
       }
       if (h && !C.fire(c)) continue
       C.end(c, k === 1); const v = value(c); if (v > high) { high = v; top = c }
@@ -231,8 +233,8 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const all = (o.cards ?? Object.keys(R.ROAD.drilled).join()).split(','), ids = o.lineup === 'convoy,last' ? ['ferries', 'depot', 'road.behind'] : ups, first = R.DECKS.first, swap = (d, id) => { const l = d.slice(); l[l.indexOf(id)] = R.ROAD.drilled[id]; return l }
     const decks = { '': first }; for (const id of all) { if (!first.includes(id)) decks[id] = [...first, id]; decks[`${id}2`] = swap(decks[id] ?? first, id) }
     const jobs = Object.entries(decks).flatMap(([d, deck]) => ids.map((lineup) => ({ road: 1, who: o.who, lineup, deck, d, seeds }))), out = await count(jobs, cores, set), of = (d) => { const l = out.filter((_, i) => jobs[i].d === d), sum = (k) => l.reduce((a, t) => a + t[k], 0); return { cost: sum('cost') / sum('n'), lost: pc(sum('lost'), sum('n')), news: sum('news') / sum('n'), quiet: pc(sum('quiet'), sum('n')), n: sum('n') } }
-    console.log(`The first deck pays ${of('').cost.toFixed(1)} of 12 and loses ${of('').lost} of 100, ${of('').n} fights each: ${ids.join(', ')}\ncard       plain: pays, loses     drilled: pays, loses     it did the new thing so often a fight, and never in so many of 100`)
-    for (const id of all) { const a = of(decks[id] ? id : ''), b = of(`${id}2`); console.log(`${id.padEnd(10)} ${a.cost.toFixed(1).padStart(5)} ${String(a.lost).padStart(5)}      ${b.cost.toFixed(1).padStart(8)} ${String(b.lost).padStart(5)}      ${b.news.toFixed(1).padStart(12)} ${String(b.quiet).padStart(8)}`) }
+    console.log(`The first deck pays ${of('').cost.toFixed(1)} of 12 and loses ${of('').lost} of 100, ${of('').n} fights each: ${ids.join(', ')}\ncard       plain: pays, loses, does its own thing so often a fight     drilled: pays, loses, does the new thing so often, and never in so many of 100`)
+    for (const id of all) { const a = of(decks[id] ? id : ''), b = of(`${id}2`); console.log(`${id.padEnd(10)} ${a.cost.toFixed(1).padStart(5)} ${String(a.lost).padStart(5)} ${a.news.toFixed(1).padStart(5)}      ${b.cost.toFixed(1).padStart(8)} ${String(b.lost).padStart(5)}      ${b.news.toFixed(1).padStart(12)} ${String(b.quiet).padStart(8)}`) }
   } else if (what === 'cards') {
     const copies = o.copies ?? R.VOYAGE.copies ?? 1, pool = R.VOYAGE.cards.flat(), plan = o.plan.split(','), had = (p) => Array(+copies).fill(PLANS[p].own[0] ?? []).flat(), jobs = plan.flatMap((p) => [null, ...pool].flatMap((c) => ups.map((lineup) => ({ who: o.who, lineup, deck: [...R.DECKS.first, ...had(p), ...(c ? Array(+copies).fill(c) : [])], taken: c ? Array(+copies).fill(c) : [], left: +o.left, seeds, p, c })))), out = await count(jobs, cores, set)
     // The bare deck and every card on the same fights. The bare deck once had four times as many: then the luck of the few fights the cards shared moved all of them together (22 December).
