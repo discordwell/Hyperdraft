@@ -10,6 +10,7 @@ import type { Mark } from "../audio/marks.ts";
 import type { Fall, Voice } from "../audio/voices.ts";
 import { SPEAKS_MS } from "../audio/voices.ts";
 import { STRENGTH } from "../content/foes.ts";
+import type { FoeKey } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { TRAIN, flatActs } from "../mechanics/types.ts";
@@ -110,13 +111,14 @@ export const FOES: Readonly<Record<string, Foe>> = {
  * How an act's boss goes, part by part (rail/falls.ts), each so many ms of the stage from his fall on; and what is heard
  * where the page stands still and he only lies there. The music stops with the Devil's horse, and comes back with his hat.
  */
-const GOES_BY: Readonly<Record<string, { readonly lies: Sound; readonly parts: readonly (readonly [sound: Sound, after: number, how?: Omit<SoundAsk, "sound" | "after">])[] }>> = {
+type GoesBy = { readonly lies: Sound; readonly parts: readonly (readonly [sound: Sound, after: number, how?: Omit<SoundAsk, "sound" | "after">])[] };
+const GOES_BY: Readonly<Record<string, GoesBy>> = {
   hangman: { lies: "goes.bursts", parts: [["goes.bell", 0, { dip: 14 }], ["goes.screams", 200], ["goes.ploughs", 467, { dip: 10 }], ["goes.bursts", 890, { dip: 18 }]] },
   hook_car: { lies: "falls.machine", parts: [["train.couple", 180, { rate: 0.8 }], ["falls.machine", 270], ["goes.ploughs", 650, { gain: -6, rate: 1.2 }]] },
   company_town: { lies: "goes.bursts", parts: [["goes.screams", 200, { dip: 14, rate: 0.86, gain: -3 }], ["goes.house", 540, { dip: 8 }], ["goes.house", 800, { rate: 0.92, dip: 8 }], ["goes.ploughs", 1030, { gain: -2 }], ["goes.bursts", 1240, { rate: 0.94, dip: 18 }]] },
-  devil_rider: { lies: "goes.horse", parts: [["goes.horse", 0, { alone: UP_AGAIN_MS + 250 }], ["goes.thrown", 480], ["goes.hat", UP_AGAIN_MS]] },
+  devil: { lies: "goes.horse", parts: [["goes.horse", 0, { alone: UP_AGAIN_MS + 250 }], ["goes.thrown", 480], ["goes.hat", UP_AGAIN_MS]] },
   devil_aboard: { lies: "goes.devil", parts: [["falls.devil", 0, { dip: 14 }], ["goes.devil", 700, { dip: 18 }], ["whistle.long", 1050, { gain: -5 }]] },
-};
+} satisfies Partial<Record<FoeKey, GoesBy>>;
 
 /** How a foe's hits are done (content `how`), heard. */
 const BY_HOW: Readonly<Record<string, Strike>> = { club: "by.club", fist: "by.club", bite: "by.jaws", flame: "by.fire", gun: "by.gun", hook: "by.hook", knife: "by.whip", reach: "by.whip", water: "by.steam" };
