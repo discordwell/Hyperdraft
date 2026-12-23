@@ -5,11 +5,12 @@ import type { ReactNode } from "react";
 import { useLayoutEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { painted } from "./art.ts";
+import { Craft } from "./craft.tsx";
 import { under } from "./her-layer.tsx";
 import { dealt } from "./shapes.ts";
 
 /** The kinds that drift broken where there was a fight. */
-const DEAD = ["greaser", "wrecker", "bumboat", "tagalong", "limpet", "bailiff", "fireship"] as const;
+const DEAD = ["greaser", "duellist", "loft", "wrecker", "cutter", "monitor", "bailiff"] as const;
 
 /** The places that have a sky of their own; any other is the open sky of the act. */
 const PLACES = ["title", "her", "wrecks", "port", "quiet", "graveyard", "signal", "lifeboat", "aboard", "seam", "end", "arrived", "dark"] as const;
@@ -28,8 +29,7 @@ function Far({ place, act }: { readonly place: Place; readonly act: number }): R
         const near = i / dead;
         const w = 90 + near ** 2 * 420 + r() * 80;
         const [x, y] = [((i * 0.618 + 0.1) % 1) * 1700 - 50 - w / 2, 60 + r() * 620 - w * 0.1];
-        const url = painted(`foe/${DEAD[(i * 5 + act) % DEAD.length] as string}`);
-        return url === null ? null : <image key={i} href={url} width={100} height={84} transform={`translate(${x} ${y}) rotate(${(r() - 0.5) * 300} ${w / 2} ${w * 0.4}) scale(${w / 100})`} className="hulk" style={{ opacity: 0.35 + near * 0.4 }} />;
+        return <g key={i} transform={`translate(${x} ${y}) rotate(${(r() - 0.5) * 300} ${w / 2} ${w * 0.4})`} className="hulk" style={{ opacity: 0.35 + near * 0.4 }}><Craft id={DEAD[(i * 5 + act) % DEAD.length] as string} w={w} dead /></g>;
       });
     }
     if (place === "signal") return <g><defs><radialGradient id="hf-halo"><stop offset="0" stopColor="var(--game-chalk)" stopOpacity=".55" /><stop offset=".2" stopColor="var(--game-cold)" stopOpacity=".16" /><stop offset="1" stopColor="var(--game-cold)" stopOpacity="0" /></radialGradient></defs><circle cx="1290" cy="168" r="46" className="halo call" /><circle cx="1290" cy="168" r="1.9" className="call" /></g>;

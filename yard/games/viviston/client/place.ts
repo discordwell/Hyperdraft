@@ -2,6 +2,7 @@
 // the light comes from.
 
 import type { At, View } from "./orbit.ts";
+import { toPage } from "./orbit.ts";
 
 /** One act's piece of the sky, in the page's own pixels. */
 export type Place = {
@@ -31,11 +32,11 @@ export function placeOf(act: number, { x, y, w, h }: Field): Place {
   const wide = (share: number): number => w * share;
   const flat = { depth: 0 };
   if (act === 1) return {
-    view: { ...flat, focus: { x: x + wide(1.073), y: y + h * 0.165 }, tilt: 0.36, roll: -0.2 }, globe: h * 0.158, sun: [-1, -0.35, 0.25], ring: [1.35, 2.35, 0.46], light: 1.05,
+    view: { ...flat, focus: { x: x + wide(1.073), y: y + h * 0.165 }, tilt: 0.36, roll: -0.2 }, globe: h * 0.158, sun: [-1, -0.35, 0.25], ring: [1.35, 2.35, 0.5], light: 1.05,
     orbits: [0.25, 0.395, 0.577, 0.79, 1.03, 1.305].map(wide), moons: [{ orbit: wide(0.395), at: 2.5, r: h * 0.015 }, { orbit: wide(0.577), at: 3.5, r: h * 0.024 }, { orbit: wide(0.79), at: 1.9, r: h * 0.033 }, { orbit: wide(1.03), at: 3.55, r: h * 0.014 }], cone: null,
   };
   if (act === 2) return {
-    view: { ...flat, focus: { x: x + wide(1.105), y: y + h * 0.19 }, tilt: 0.34, roll: -0.16 }, globe: h * 0.63, sun: [-1, -0.3, -0.35], ring: [1.3, 4.7, 0.27], light: 0.8,
+    view: { ...flat, focus: { x: x + wide(1.105), y: y + h * 0.19 }, tilt: 0.34, roll: -0.16 }, globe: h * 0.63, sun: [-1, -0.3, -0.35], ring: [1.3, 4.7, 0.34], light: 0.9,
     orbits: [wide(1.26)], moons: [{ orbit: wide(1.26), at: 2.75, r: h * 0.018 }], cone: null,
   };
   return {
@@ -46,4 +47,12 @@ export function placeOf(act: number, { x, y, w, h }: Field): Place {
 /** The same place drawn larger, and moved: from the page's pixels to the window's. */
 export const grown = (p: Place, k: number, by: At): Place => ({
   ...p, view: { ...p.view, focus: { x: p.view.focus.x * k + by.x, y: p.view.focus.y * k + by.y } }, globe: p.globe * k, orbits: p.orbits.map((r) => r * k), moons: p.moons.map((m) => ({ ...m, orbit: m.orbit * k, r: m.r * k })), cone: p.cone === null ? null : p.cone * k,
+});
+/** The same place with each of its moons moved along its orbit until it is `room` away from everything drawn on the chart. */
+export const kept = (p: Place, drawn: readonly At[], room: number): Place => ({
+  ...p, moons: p.moons.map((m) => {
+    const free = (at: number): boolean => { const c = toPage(p.view, { x: Math.cos(at) * m.orbit, y: Math.sin(at) * m.orbit }); return drawn.every((q) => Math.hypot(q.x - c.x, q.y - c.y) > m.r + room); };
+    for (let i = 0; i < 90; i++) { const at = m.at + (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) * 0.03; if (free(at)) return { ...m, at }; }
+    return m;
+  }),
 });

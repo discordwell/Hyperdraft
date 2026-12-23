@@ -6,9 +6,10 @@ import { actsOf, cellOf, entryAt, rankOf, signalsWith } from "../../wiki/pages.t
 import { peopleOf } from "../../wiki/odds.ts";
 import { ACT_NAMES, book, nameOf, habitsOf, tongue, wasOf } from "../../wiki/source.ts";
 import { ARMS_SHOWN, HERS_SAY, PEOPLE_SAY, STOPS_SAY, TIP_SAY, WHICH_HAND, oneIn } from "../../wiki/words.ts";
+import { Craft } from "../craft.tsx";
 import { Mark } from "../marks.tsx";
 import { RULED_ARMS, RULED_PEOPLE } from "../../wiki/rulings.ts";
-import { AboardNow, Answers, ArmPic, Chance, FoeArt, HersNow, OnHer, PersonArt, Say, To, stopMark } from "./bits.tsx";
+import { AboardNow, Answers, ArmPic, Chance, HersNow, OnHer, PersonArt, Say, To, stopMark } from "./bits.tsx";
 import { OnlyHers } from "./parts.tsx";
 import { Shut } from "./stops.tsx";
 
@@ -74,7 +75,7 @@ export function PersonPage({ id }: { readonly id: string }) {
           <ul>{rows.map((r) => <li key={r.to}><To to={r.to} className="hb-from-stop"><Mark name={stopMark(r.to.slice(2))} size={30} /><b>{entryAt.get(r.to)?.title}</b></To><b className="hb-odd">{oneIn(r.p)}</b><span>{r.line}</span></li>)}</ul>
         </> : cell !== undefined ? <>
           <p><Say text={rankOf(cell) === "boss" ? PEOPLE_SAY.lockedBoss(ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "") : PEOPLE_SAY.locked(hardIn(actsOf(cell)[0] ?? 1), ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "")} /></p>
-          <Shut what={PEOPLE_SAY.which}><To to={`e:${cell}`} className="hb-from-foe"><FoeArt id={cell} w={150} /><b>{nameOf(cell)}</b></To></Shut>
+          <Shut what={PEOPLE_SAY.which}><To to={`e:${cell}`} className="hb-from-foe"><Craft id={cell} w={150} /><b>{nameOf(cell)}</b></To></Shut>
         </> : <>
           <p>{PEOPLE_SAY.signal}</p>
           {signalRows(from)}

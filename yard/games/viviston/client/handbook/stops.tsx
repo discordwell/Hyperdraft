@@ -12,8 +12,9 @@ import { fromOf, outcomesOf, rootOf, signalWhere } from "../../wiki/signals.ts";
 import { STOP_NAMES, besideLast, book, endOf, nameOf, signalName, taleOf, tongue } from "../../wiki/source.ts";
 import { type Water, beside, sample, standing } from "../../wiki/waters.ts";
 import { FOLLOWS_SAY, PARTS_SAY, PRESS, SHIPS_SAY, STOPS_SAY, oneIn, percents } from "../../wiki/words.ts";
+import { Craft } from "../craft.tsx";
 import { Grain } from "../card.tsx";
-import { FoeShape, Mark } from "../marks.tsx";
+import { Mark } from "../marks.tsx";
 import { CHARTS, Chance, Crew, Far, Picture, Say, To, stopMark, useWaters } from "./bits.tsx";
 
 const { numbers, signals, groups } = book;
@@ -42,7 +43,7 @@ function ChartOf({ chart }: { readonly chart: Chart }) {
         const place = { left: `${(100 * x) / W}%`, top: `${(100 * y) / H}%` };
         if (s.kind === "gate") return <span key={s.id} className="hb-at" style={place}>{drawn(s.kind, null, 26)}</span>;
         const foe = groups[s.group ?? ""]?.foes[0], secret = foe !== undefined && holdsBack(foe) === "all";
-        return <To key={s.id} to={foe !== undefined && s.kind !== "fight" ? `e:${foe}` : `t:${s.kind}`} className="hb-at" style={place}>{foe === undefined ? drawn(s.kind, null, 26) : secret ? <Mark name="gate" size={40} /> : <span data-kind={s.kind}>{(groups[s.group ?? ""]?.foes ?? []).filter((f) => !besideLast(f)).map((f, i) => <FoeShape key={i} id={f} w={s.kind === "boss" ? 74 : s.kind === "hard" ? 58 : 34} />)}</span>}</To>;
+        return <To key={s.id} to={foe !== undefined && s.kind !== "fight" ? `e:${foe}` : `t:${s.kind}`} className="hb-at" style={place}>{foe === undefined ? drawn(s.kind, null, 26) : secret ? <Mark name="gate" size={40} /> : <span data-kind={s.kind}>{(groups[s.group ?? ""]?.foes ?? []).filter((f) => !besideLast(f)).map((f, i) => <Craft key={i} id={f} w={s.kind === "boss" ? 74 : s.kind === "hard" ? 58 : 34} />)}</span>}</To>;
       })}
     </div>
   );
