@@ -1,15 +1,16 @@
 import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
-import { termsIn } from '../../kit/Words';
-import { TERMS, magic, type Card, type MagicBoard } from '../../magic';
+import { magic, type Card, type MagicBoard } from '../../magic';
+import { PACE_MS } from '../../pace';
 import type { Move } from '../../types';
 import { Table } from './Board';
 import { Ending, sewAhead } from './Ending';
 import { Face } from './Face';
-import { SPELL } from './flights';
+import { PULL, SPELL } from './flights';
 import { Door, FightScene, LandScene } from './Scenes';
 import './cord.css';
 import './tapestry.css';
+import './read.css';
 
 /** One of several ways to cast a card: what it costs that way, and what else that means. */
 function wayOf(move: Move, card: Card | undefined): string | undefined {
@@ -36,21 +37,14 @@ export default defineGame<MagicBoard>({
   },
   // The attackers stand on their banners: the button need not count them.
   endWord: (move, board) => (move.kind === 'attack' && move.attackers.length ? 'Attack' : magic.endWord!(move, board)),
-  // The card beside it is the printed one: at a desk, where it can be read, only what does not stand on it is said again.
-  about: (card, id, board) => {
-    const about = magic.about!(card, id, board), read = !card.token && window.innerWidth >= 700;
-    return {
-      ...about, wiki: card.token ? undefined : `card-src-cards-${slug(card.room ?? card.name)}`, announced: about.announced === null ? null : about.text,
-      ...(read && { text: card.warped ? `Cast for its warp cost ${card.warped}: it leaves at end of turn.` : undefined, terms: [...new Set([...about.terms!, ...termsIn(about.text!, TERMS)])] }),
-    };
-  },
+  about: (card, id, board) => ({ ...magic.about!(card, id, board), wiki: card.token ? undefined : `card-src-cards-${slug(card.room ?? card.name)}` }),
   modeName: (move, board) => wayOf(move, board.cards[move.source ?? '']) ?? magic.modeName!(move, board),
   // What a spell takes is seen and heard as its card gets there (`Blow.tsx`).
   lands: (of, has) => (of.kind === 'resolve' ? SPELL.lands : magic.lands!(of, has)),
   // A creature is woven, a land opens, and who is struck down comes undone, before your turn is called. Their own next deed waits for none of it but the fall,
-  // except what the creature itself does as it comes: it is whole when it does it; and a life that an ability took is seen to fall.
+  // except what the creature itself does as it comes: it is whole when it does it; and what an ability takes, a life or a card out of your hand, is seen to go.
   leaves: ({ kind, source, board }, before, next) => {
-    if (next?.by === 'foe') return next.kind === 'trigger' && next.source === source && board.foe.creatures.includes(source ?? '') ? 0.38 : kind === 'resolve' && (['you', 'foe'] as const).some((who) => board[who].life < before[who].life) ? 0.3 : 0;
+    if (next?.by === 'foe') return next.kind === 'trigger' && next.source === source && board.foe.creatures.includes(source ?? '') ? 0.38 : before.you.hand.some((id) => board.you.exile.includes(id)) ? PULL.over / PACE_MS : kind === 'resolve' && (['you', 'foe'] as const).some((who) => board[who].life < before[who].life) ? 0.3 : 0;
     const stand = (b: MagicBoard) => [...b.you.creatures, ...b.foe.creatures], now = stand(board);
     return kind === 'land' ? 0.3 : kind !== 'resolve' ? 0 : stand(before).some((id) => !now.includes(id)) ? 0.62 : 0.38;
   },

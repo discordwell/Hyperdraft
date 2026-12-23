@@ -101,6 +101,26 @@ export function flings(rest: HTMLElement, to: { x: number; y: number }, pile: DO
   ], { duration: all, delay: -late, fill: 'forwards' }).onfinish = () => rest.remove();
 }
 
+/** When a card that is pulled out of your hand is with the one who takes it, and until when it is held there to be known, ms. */
+export const PULL = { lifts: 150, there: 400, held: 880, over: 1080 };
+/** It is pulled up out of the hand to whoever takes it, is seen there, and is gone into them. */
+export function pulls(rest: HTMLElement, to: DOMRect): void {
+  for (const a of rest.getAnimations()) {
+    a.onfinish = a.oncancel = null;
+    a.cancel();
+  }
+  const r = rest.getBoundingClientRect(), { lifts, there, held, over } = PULL, by = to.left + to.width / 2 < window.innerWidth / 2 ? 1 : -1; // beside its taker, on the side with room
+  const dx = to.left + to.width / 2 + by * (to.width + r.width) * 0.42 - r.left - r.width / 2, dy = Math.max(r.height * 0.56 + 40, to.top + to.height * 0.62) - r.top - r.height / 2;
+  const pose = (ms: number, transform: string, more: Keyframe = {}): Keyframe => ({ offset: ms / over, transform, opacity: 1, ...more });
+  rest.dataset.flung = '';
+  rest.style.zIndex = '45';
+  rest.animate([
+    pose(0, 'none', { easing: 'cubic-bezier(.2,.7,.3,1)' }), pose(lifts, `translate(${dx * 0.03}px, ${-r.height * 0.3}px) rotate(${by * 3}deg) scale(1.04)`, { easing: 'cubic-bezier(.6,0,.2,1)' }),
+    pose(there, `translate(${dx}px, ${dy}px) rotate(${by * -4}deg)`, { easing: 'linear' }), pose(held, `translate(${dx}px, ${dy - 5}px) rotate(${by * -3}deg)`, { easing: 'cubic-bezier(.6,0,1,.6)' }),
+    pose(over, `translate(${to.left + to.width / 2 - r.left - r.width / 2}px, ${to.top + to.height / 2 - r.top - r.height / 2}px) scale(.12)`, { opacity: 0.4 }),
+  ], { duration: over, fill: 'forwards' }).onfinish = () => rest.remove();
+}
+
 /** What a spell counters is cut in two where it lies, and its halves fall apart. */
 export function cuts(rest: HTMLElement, after: number): void {
   for (const a of rest.getAnimations()) {
