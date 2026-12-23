@@ -70,7 +70,7 @@ export const STEPS: readonly Step[] = [
     begins: () => about(fight("a1_trapjaw", ["plate", "cut"], 20), "spent"),
     now: (s) =>
       s.turn === 1 ? (s.soft ? { ends: "wrong", says: `${s.might} Might. Next turn the same Shell makes ${Math.floor((2 * s.cast) / TUNING.per)}.` } : { says: "Nothing hits you this turn. Keep your Shell on and press End turn.", does: ["end"], open: ["moult", "plate", "cut"] })
-      : s.turn > 2 ? (!s.moulted ? { ends: "wrong", says: "You left the Might in your shell." } : s.hurt ? { ends: "wrong", says: "You stood there Soft, with no Plate on." } : { ends: "right", says: "What stands through their turn is worth double." })
+      : s.turn > 2 ? (!s.moulted ? { ends: "wrong", says: "You left the Might in your shell." } : s.hurt ? { ends: "wrong", says: "You stood there Soft, with no Plate on." } : { ends: "right", says: `${s.might} Might. A turn ago the same Shell gave ${Math.floor(s.cast / TUNING.per)}.` })
       : !s.soft && !s.moulted ? { says: "Shell still on from last turn counts double. Moult now.", does: ["moult"], open: ["end", "plate", "cut"] }
       : s.has("plate") ? { says: "Put the Plate on before it strikes.", does: ["plate"], open: ["end", "cut"] }
       : { ...END, open: ["cut"] },
