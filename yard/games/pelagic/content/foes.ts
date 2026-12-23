@@ -272,7 +272,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "mouth", at: 46, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
     turns: [[grow(1)], [light(5), light(3)], [heavy(11, "gape"), light(3)], [light(6), heavy(8, "beckon")], [heavy(12, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(13, "gape"), light(4)]],
     frenzy: [[light(7), heavy(11, "gape"), light(3)]],
-    turned: { turns: [[light(7), heavy(9), light(3)], [heavy(12), light(5), light(3)], [light(7), heavy(11), light(4)]], frenzy: true } },
+    turned: { turns: [[light(8), heavy(10), light(4)], [heavy(13), light(6), light(4)], [light(8), heavy(12), light(5)]], frenzy: true } },
   // ---- Act 3, the Bottom
   // Use your food at once: it is soon gone.
   "a3-first-slime": { name: "Hagfish Knot", health: 78,
@@ -300,7 +300,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // The kin first, and at once, while a small guard can still bite them.
   "a3-wavers": { name: "Hairy Crab", health: 78,
     own: { word: "told", says: "Its Wavers strike every turn, and then grow 1." },
-    turns: [[grow(1)], [light(9)], [heavy(12, "through"), light(5)], [light(9), light(5)], [heavy(13), light(5)]],
+    turns: [[grow(1)], [light(9)], [heavy(12), light(5)], [light(9), light(5)], [heavy(13), light(5)]],
     frenzy: [[light(8), heavy(11), light(3)]], grows: 2 },
   // Many of one size, or one that has grown past the sponge.
   "a3-carrier": { name: "Carrier Crab", health: 76,

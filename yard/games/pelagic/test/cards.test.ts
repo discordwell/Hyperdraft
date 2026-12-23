@@ -1533,6 +1533,8 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["wreckfish^2", "beaked-whale+"] }, (w) => w.end([["beaked-whale", "s"]]), { food: 2, dealt: 5 }],
       // Those that were told to strike beside it still do, once, whichever joined first; and a guard still guards.
       [{ floor: ["beaked-whale+", "wreckfish"] }, (w) => w.end([["beaked-whale", "s"], ["wreckfish", "s"]]), { food: 2, dealt: 5 + 4 }],
+      // Regression (a run by hand, 2026-12-23): the Whale grew up on its meal, all the others joined again, and the one told to eat after it lost its meal without a word.
+      [{ hand: ["beaked-whale", "rockfish"], food: 8 }, (w) => w.cast("beaked-whale", { young: true }).cast("rockfish").end().end([["beaked-whale", "e"]]).end([["beaked-whale", "e"], ["rockfish", "e"]]), { food: 2, also: (w) => expect(w.floor).toContain("rockfish 4/4") }],
       [{ floor: ["rockfish", "fry", "beaked-whale+", "krill"], kin: ["kin-isopod-1"] }, (w) => {
         const orders = [["rockfish", "s"], ["fry", "g>h"], ["beaked-whale", "s"], ["krill", "s"]] as const;
         const id = Object.fromEntries(w.s.followers.map((f) => [f.key, f.id]));

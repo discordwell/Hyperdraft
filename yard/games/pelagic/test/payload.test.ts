@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Game, GameState, Json } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
+import { fallOf } from "../mechanics/state.ts";
 import { edit, endTurn, fallIn, inHand, read } from "./helpers/fight.ts";
 import type { Stage, TestCard, TestHunt } from "./helpers/hunt.ts";
 import { foeAt, stage, strike, wait, withCards, withHunt } from "./helpers/hunt.ts";
@@ -23,6 +24,17 @@ describe("the orders", () => {
     const [g, s] = at(h, { fall: 5, floor: [body(1, 1, { isNew: true }), body(1, 1, { isNew: true, key: "quick" }), body(1, 1, { tapped: true })] }, { quick });
     expect(["1:g>h", "2:s", "2:e", "1:w", "3:w"].map((x) => refused(g, s, x))).toEqual([null, null, null, null, null]);
     expect(["1:s", "1:e", "3:s", "3:g>h", "4:s"].map((x) => refused(g, s, x) !== null)).toEqual([true, true, true, true, true]);
+  });
+
+  it("one that leaves as this turn ends guards nothing, and no plan has it guard: it is gone before the hunt strikes", () => {
+    // Regression (a run by hand, 2026-12-23): a copy of Shape in the Ink on its last turn took the order, and the strike reached her.
+    const [g, was] = at(h, { floor: [body(3, 3), body(2, 2)] });
+    const s = edit(g, was, (es) => void (fallOf(es)!.followers[0]!.until = es.enc.turn));
+    expect(refused(g, s, "1:g>h")).toMatch(/leaves as this turn ends/);
+    expect([refused(g, s, "1:s"), refused(g, s, "2:g>h")]).toEqual([null, null]);
+    expect([...fallEndTurn.menu(read(g, s)), ...fallEndTurn.search!.seeds(read(g, s), false)].filter((p) => /1:[sge]*>/.test(p))).toEqual([]);
+    const next = edit(g, was, (es) => void (fallOf(es)!.followers[0]!.until = es.enc.turn + 1));
+    expect(refused(g, next, "1:g>h")).toBeNull();
   });
 
   it("a ghost of the ink eats nothing: no order to eat, and none proposed", () => {
