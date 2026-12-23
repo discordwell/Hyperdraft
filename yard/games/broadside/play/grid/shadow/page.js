@@ -99,7 +99,7 @@ function pane(t, g, edge, fill, k) {
 function marks(t, future) {
   const sc = t.scene, v = t.seen
   if (v.turn === 1 && v.waits) { was = null; sc.mass(v.mass?.at ?? null); return sc.heaps(v.rubble, v.rubble, v.drift, v.wrecks) } // a new fight, and he thinks: its own ground is there at once, and nothing of the last one
-  if (!future?.turns.length) { if (was && t.busy) { ice(t, was.rubble, was.me); for (const c of was.falls) band(t, c, 1); for (const c of was.bays) bay(t, was.me, c) } return }
+  if (!future?.turns.length) { if (was && t.busy) { ice(t, was.rubble, was.me); for (const c of was.falls) band(t, c, 1); for (const c of was.bays) bay(t, was.me, c) } if (t.begins) fires(t, v) /* its button is as high as it will be from the first */; return }
   if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.size ?? q.hull }]))
   const now = future.seen, turn = future.turns[0]
   if (now.him) captain(t, now.him, turn)
@@ -133,39 +133,42 @@ function apart(t) {
   // what is written at a small ship or a torpedo stands outward of the bays, and nothing of it over anything else
   for (const e of [...t.root.querySelectorAll('.tag:is(.runs,.own,.work)')]) { e.style.marginTop = ''; if (e.classList.contains('own')) { e.classList.remove('up'); e.classList.toggle('up', up(box(e))) } const b = box(e), out = up(b); let by = 0; for (let k = 0; k < 6; k++) { const q = still.find((c) => over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, c) > 6); if (!q) break; by = out ? q.top - b.bottom - 1 : q.bottom - b.top + 1 } if (by) e.style.marginTop = `${by.toFixed(0)}px`; still.push(box(e)) }
   const rims = []; for (const e of t.root.querySelectorAll('.tag.needs[data-rim]')) { e.classList.remove(...SIDES, 'tight', 'low'); e.style.marginTop = e.style.marginLeft = ''; const aside = innerWidth - 6 - box(e).right; if (aside < 0) e.style.marginLeft = `${aside.toFixed(0)}px`; const b = box(e), way = b.top < innerHeight / 2 ? 1 : -1; let by = 0; for (let k = 0; k < 6; k++) { const q = rims.find((c) => over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, c)); if (!q) break; by = way > 0 ? q.bottom - b.top + 2 : q.top - b.bottom - 2 } if (by) e.style.marginTop = `${by.toFixed(0)}px`; rims.push(box(e)) } // who lies outside the picture: one name under the other
-  const all = [...t.root.querySelectorAll('.tag.needs:not([data-rim])')], taken = [...t.root.querySelectorAll('.tag:is(.hit,.ns,.soon,.chip,.runs,.own,.work,.armor,.when,.fullside,.needs[data-rim]), .tb-first:not(:empty)')].map(box), bar = [...t.root.querySelectorAll('.tb-top > *, .tb-left > *, .tb-right > *, .tb-hand .card, .tb-info:not([hidden])')].map(box)
+  const all = [...t.root.querySelectorAll('.tag.needs:not([data-rim])')], taken = [...t.root.querySelectorAll('.tag:is(.hit,.ns,.soon,.chip,.line,.runs,.own,.work,.armor,.when,.fullside,.needs[data-rim]), .tb-first:not(:empty)')].map(box), bar = [...t.root.querySelectorAll('.tb-top > *, .tb-left > *, .tb-right > *, .tb-hand .card, .tb-hand .card .thing, .tb-info:not([hidden])')].map(box)
   const ships = t.seen.foes.map((q) => { const [x, y] = t.scene.px(t.scene.flat(q.at), 4), r = q.cells.length > 1 ? 20 : 12; return { left: x - r, right: x + r, top: y - r, bottom: y + r } })
   for (const e of all.sort((a, b) => !!b.querySelector('.now') - !!a.querySelector('.now'))) {
     const was = SIDES.find((c) => e.classList.contains(c)), at = was ? [was, ...SIDES.filter((c) => c !== was)] : [null, 'down', 'east', 'west'], h = e.offsetHeight + 3; let best = null
     const put = ([side, by, aside]) => { e.classList.remove(...SIDES, 'tight', 'low'); if (side) e.classList.add(side); e.style.marginTop = by ? `${by}px` : ''; e.style.marginLeft = aside ? `${aside}px` : '' }
     for (const spot of [...at.map((c) => [c, 0]), ...at.flatMap((c) => (c === 'down' ? [[c, h]] : c === 'east' || c === 'west' ? [[c, -h], [c, h]] : [[c, -h], [c, -h, 36], [c, -h, -36], [c, -2 * h]]))]) {
-      put(spot); const b = box(e), bad = [...taken, ...ships].reduce((n, q) => n + over(b, q), 0) + bar.reduce((n, q) => n + over(b, q) * 5, 0) + (b.left < 4 || b.right > innerWidth - 4 || b.top < 4 ? 5000 : 0)
+      put(spot); const b = box(e), bad = [...taken, ...ships].reduce((n, q) => n + over(b, q), 0) + bar.reduce((n, q) => n + over(b, q) * 5, 0) + (b.left < 4 || b.right > innerWidth - 4 || b.top < 4 ? 5000 : 0) + 5 * (Math.abs(spot[1]) + Math.abs(spot[2] ?? 0)) // a name that touches a ship's corner is better than one far off
       if (!best || bad < best.bad - 20) best = { spot, bad, b }; if (bad < 20) break
     }
     put(best.spot); taken.push(best.b)
   }
-  clear(t); for (const e of all) leads(t, e, box(e))
+  clear(t); const { px, flat, UP } = t.scene, him = t.seen.him
+  for (const e of all) { const q = t.seen.foes.find((f) => f.id === e.dataset.of); leads(e, box(e), q && px(flat(q.at), 4)) }
+  if (him) for (const e of t.root.querySelectorAll('.tag.line')) { const c = e.dataset.of === 'bow' ? him.tube : him.bays[e.dataset.of]; leads(e, box(e), c && px(flat(c.at), UP), 0) }
 }
 /** Last of all: no words lie on other words, under a panel or outside the picture. Who comes later in this order gives way, by as little as it takes. (Letters 8 and 14, 2026-12-23: "labels of two things must not lie on each other"; "Chaser" stood half beyond the left edge.) */
-const FIRST = ['chip', 'hit', 'idles', 'able', 'when', 'needs', 'work', 'runs', 'own', 'soon', 'ns', 'armor', 'fullside'], rank = (e) => { const i = FIRST.findIndex((c) => e.classList.contains(c)); return i < 0 ? 99 : i }
+const FIRST = ['chip', 'hit', 'idles', 'able', 'when', 'needs', 'work', 'runs', 'own', 'line', 'soon', 'ns', 'armor', 'fullside'], rank = (e) => { const i = FIRST.findIndex((c) => e.classList.contains(c)); return i < 0 ? 99 : i }
 function clear(t) {
   const phone = t.root.classList.contains('phone'), room = { left: 4, top: 4, right: innerWidth - 4, bottom: innerHeight - 4 }, plain = (b) => ({ left: b.left, right: b.right, top: b.top, bottom: b.bottom })
   const whole = (e) => [e, ...e.querySelectorAll('b,i,em,span,u')].map((q) => q.getBoundingClientRect()).filter((b) => b.width > 1 && b.height > 1).map(plain).reduce((a, b) => ({ left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) }), { left: 1e9, right: -1e9, top: 1e9, bottom: -1e9 })
-  const stand = [...t.root.querySelectorAll('.tb-top > *, .half.first q, .tb-left > section > *, .tb-right > *, .tb-hand .card, .tb-hand .piles, .tb-info:not([hidden]), .tb-first:not(:empty), .tb-guide')].map((e) => plain(e.getBoundingClientRect())).filter((b) => b.right > b.left)
+  const stand = [...t.root.querySelectorAll('.tb-top > *, .half.first q, .tb-left > section > *, .tb-right > *, .tb-hand .card, .tb-hand .card .thing /* what stands on a lift stands higher than the lift */, .tb-hand .piles, .tb-info:not([hidden]), .tb-first:not(:empty), .tb-guide')].map((e) => plain(e.getBoundingClientRect())).filter((b) => b.right > b.left)
+  const { px, poly, UP } = t.scene, hulls = [t.seen.me, t.seen.him].filter(Boolean).map((g) => { const pts = g.cells.flatMap((c) => poly(c).flatMap((q) => [px(q, 0), px(q, UP)])), [u, v] = [0, 1].map((i) => pts.map((p) => p[i])); return { left: Math.min(...u), right: Math.max(...u), top: Math.min(...v), bottom: Math.max(...v) } }) // what he does stands on neither of them
   const all = [...t.root.querySelectorAll('.tag:not(.fly,.armorword)')].filter((e) => e.style.visibility !== 'hidden' && e.textContent.trim()).sort((a, b) => rank(a) - rank(b)), boxes = all.map(whole), moves = []
   /** The nearest free place for this box, not farther off than `far`: { x, y, bad: how much of it still lies on something }. */
-  const seek = (r, far) => {
+  const seek = (r, far, more = []) => { const there = more.length ? [...stand, ...more] : stand
     const wide = r.right - r.left, high = r.bottom - r.top, rail = 3, inside = ([x, y]) => [Math.max(room.left - r.left, Math.min(room.right - r.right, x)), Math.max(room.top - r.top, Math.min(room.bottom - r.bottom, y))]
     let [x, y] = inside([0, 0]), open = [], best = null; const been = new Set()
     for (let n = 0; n < 60; n++) {
-      const on = stand.filter((q) => Math.min(q.right, r.right + x) - Math.max(q.left, r.left + x) > rail && Math.min(q.bottom, r.bottom + y) - Math.max(q.top, r.top + y) > rail), bad = on.reduce((k, q) => k + (Math.min(q.right, r.right + x) - Math.max(q.left, r.left + x)) * (Math.min(q.bottom, r.bottom + y) - Math.max(q.top, r.top + y)), 0) / (wide * high)
+      const on = there.filter((q) => Math.min(q.right, r.right + x) - Math.max(q.left, r.left + x) > rail && Math.min(q.bottom, r.bottom + y) - Math.max(q.top, r.top + y) > rail), bad = on.reduce((k, q) => k + (Math.min(q.right, r.right + x) - Math.max(q.left, r.left + x)) * (Math.min(q.bottom, r.bottom + y) - Math.max(q.top, r.top + y)), 0) / (wide * high)
       if (!best || bad < best.bad - 0.05) best = { bad, x, y }; if (!on.length) break; const q = on[0]
       for (const to of [[x, q.top - r.bottom - 1], [x, q.bottom - r.top + 1], [q.left - r.right - 1, y], [q.right - r.left + 1, y]].map(inside)) { const k = to.map(Math.round).join(); if (!been.has(k) && Math.hypot(...to) < far) { been.add(k); open.push(to) } }
       if (!open.length) break; open.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); [x, y] = open.shift()
     } return best
   }
   boxes.forEach((r, i) => {
-    if (r.right < r.left) return; const late = all[i].classList.contains('soon'); let best = seek(r, late ? 40 : phone ? 110 : 170)
+    if (r.right < r.left) return; const late = all[i].classList.contains('soon'); let best = seek(r, late ? 40 : phone ? 110 : 170, all[i].classList.contains('line') ? hulls : [])
     // what comes next turn stays at its bay: first without the name, which a tap and the rows still give, and then the dashes alone
     if (late && best.bad > 0.1) { all[i].classList.add('bare'); r = whole(all[i]); best = seek(r, 40); if (best.bad > 0.1) { all[i].style.visibility = 'hidden'; return } }
     if (all[i].matches('.when ~ .when') && Math.hypot(best.x, best.y) > 14) { all[i].style.visibility = 'hidden'; return } // off its arrow it says nothing
@@ -184,11 +187,11 @@ function alone(t, e, stand) {
   if (!at) { e.remove(); said.delete('armor'); return }
   lone = { state: t.state, size: innerWidth, at }; e.style.margin = `${(at[1] - cy).toFixed(0)}px 0 0 ${(at[0] - cx).toFixed(0)}px`; e.style.visibility = had && hits(at, stand) ? 'hidden' : ''
 }
-/** A label that had to stand off from its foe is tied to it by a thin line. */
-function leads(t, e, b) {
-  const q = t.seen.foes.find((f) => f.id === e.dataset.of), i = e.querySelector('s.lead') ?? e.appendChild(Object.assign(document.createElement('s'), { className: 'lead' })), n = [...e.querySelectorAll('b,span')].map((c) => c.getBoundingClientRect()).find((c) => c.width) /* who is crushed shows no number, and its line ran to the corner of the page (a fresh player, 2026-12-23) */; if (!q || !n) return i.remove()
-  const [x, y] = t.scene.px(t.scene.flat(q.at), 4), cx = (n.left + n.right) / 2, cy = (n.top + n.bottom) / 2, d = Math.hypot(x - cx, y - cy), r = n.height / 2; i.hidden = d < r + 26
-  i.style.cssText = `left:${(cx - b.left).toFixed(1)}px;top:${(cy - b.top).toFixed(1)}px;width:${Math.max(0, d - 8).toFixed(1)}px;rotate:${Math.atan2(y - cy, x - cx).toFixed(3)}rad`
+/** A label that stands off from what it is told of, at `to` on the glass, is tied to it by a thin line. */
+function leads(e, b, to, far = 26) {
+  const i = e.querySelector('s.lead') ?? e.appendChild(Object.assign(document.createElement('s'), { className: 'lead' })), plate = e.classList.contains('line'), n = plate ? b : [...e.querySelectorAll('b,span')].map((c) => c.getBoundingClientRect()).find((c) => c.width) /* who is crushed shows no number, and its line ran to the corner of the page (a fresh player, 2026-12-23) */; if (!to || !n) return i.remove()
+  const [x, y] = to, cx = (n.left + n.right) / 2, cy = (n.top + n.bottom) / 2, d = Math.hypot(x - cx, y - cy), r = n.height / 2, out = plate ? Math.min(b.width / 2 / Math.abs(x - cx || 1), b.height / 2 / Math.abs(y - cy || 1)) : 0 /* from the edge of a plate, and not over its words */; i.hidden = d * (1 - out) < 8 || d < r + far
+  i.style.cssText = `left:${(cx + (x - cx) * out - b.left).toFixed(1)}px;top:${(cy + (y - cy) * out - b.top).toFixed(1)}px;width:${Math.max(0, d * (1 - out) - (plate ? 0 : 8)).toFixed(1)}px;rotate:${Math.atan2(y - cy, x - cx).toFixed(3)}rad`
 }
 /** The way of what lies in a bay or in the tube at a bow. A Spread leaves as three, side by side: three lines, and one number where the first of them meets somebody. */
 function courses(t, g, c, mine) {
@@ -221,20 +224,26 @@ function bars(t, now) {
     if (!told.has(id)) { told.add(id); t.tag([u, w], 6, inWay([q]), `inway${t.scene.px([u, w], 6)[1] < t.scene.px([x, z], UP)[1] ? ' above' : ''}`) } // beyond the ship, so that the line is seen
   }
 }
-/** One bay: its outline on her deck, and what lies in it beside her rail. shot: what comes at it this turn. */
+const BESIDE = [1.35, 2.1] // spaces from his bay to its line: past his rail, and past whoever lies along it
+/** What one has to act on stands on the board; what is only good to know shows when one points at the thing. (The lead, 2026-12-23, letter 36.) So what lies in her bays is seen there and has its name when she or the bay is pointed at, and what cannot leave has a bar before it.
+ *  What he does this turn stands beside him and never on him, one line for each: a gun that is loaded, whatever comes out. (The lead, 2026-12-23, letter 35: "who does what, next to him and not on him, one line each".) shot: what comes at the bay this turn. */
 function bay(t, me, c, shot = null, tone = HERS, first = null) {
   const sc = t.scene, o = c.side === 'port' ? -1 : 1, id = c.card ?? c.id, holds = c.holds ?? (c.id ? 'gun' : null)
-  t.outline(sc.high, c.cells, shot ? HARM : '#ffffff', shot ? 1 : c.shut ? 0.12 : holds ? 0.75 : 0.32, { w: shot ? 3.4 : 1.4, y: sc.UP + 0.3 })
+  const his = tone === THEIRS, asked = t.focus === (his ? 'him' : 'me') || !his && t.focus === `bay:${c.bay}`
+  if (shot || asked && !his) t.outline(sc.high, c.cells, shot ? HARM : '#ffffff', shot ? 1 : 0.75, { w: shot ? 3.4 : 1.4, y: sc.UP + 0.3 })
+  const aside = () => { const at = (k) => [c.at[0] - o * me.facing[1] * k, c.at[1] + o * me.facing[0] * k], lane = c.cells.map(([x, y]) => String([x - o * me.facing[1], y + o * me.facing[0]])); return sc.flat(c.side === 'bow' ? c.at.map((n, i) => n + me.facing[i] * 2.2) : at(BESIDE[+bodies(t.seen).some((q) => q.id !== 'him' && q.cells.some((p) => lane.includes(String(p))))])) }
   if (c.shut) for (const q of c.cells) sc.high.hatch(sc.poly(q, 0.92), '#0a0f18', 0.7, sc.UP + 0.2, { every: 11, w: 1.5 }) // its doors are shut: thin bars, and what is under them stays readable
-  const lies = tone === HERS && t.seen.me.bays[c.bay]; if (c.empty || lies?.load && holds === 'gun') { // a gun that has fired. While the button is pointed at, the turn is shown as it goes with the gun loaded, and the button stays where it is
-    const gun = c.empty ?? id, tag = t.tag(sc.flat(c.at), sc.UP + 6, lies?.load ? `<button data-key="load:${c.bay}">Load<small>${short(gun)}</small></button>` : `<i>${short(gun)}<em>empty</em></i>`, `chip empty${tone === THEIRS ? ' his' : ''}${lies?.load ? ' loads' : ''}`); tag.style.setProperty('--tone', cards[gun]?.tone ?? '#3f6fa8'); return
+  const lies = tone === HERS && t.seen.me.bays[c.bay]; if (c.empty || lies?.load && holds === 'gun') { if (!lies?.load && !asked) return // a gun that has fired. While the button is pointed at, the turn is shown as it goes with the gun loaded, and the button stays where it is
+    const gun = c.empty ?? id, tag = t.tag(...his ? [aside(), 0] : [sc.flat(c.at), sc.UP + 6], lies?.load ? `<button data-key="load:${c.bay}">Load<small>${short(gun)}</small></button>` : `<i>${short(gun)}<em>empty</em></i>`, `${his ? 'line' : 'chip'} empty${lies?.load ? ' loads' : ''}`); tag.style.setProperty('--tone', cards[gun]?.tone ?? '#3f6fa8'); if (his) tag.dataset.of = c.bay; return
   }
   if (!id) return
   const waits = c.waits && !c.next && c.holds === 'out' /* as many are out as may be: it lies in its bay until there is room, and goes by itself then (the lead, 2026-12-23: 'waits') */, stuck = c.out && !c.next && c.shut !== 'boarded', early = first?.has(c.bay) // it would leave, and somebody is in the way; early: it is shot out of its bay before its turn to fire comes
   const at = sc.flat(c.at), to = sc.flat(c.side === 'bow' ? c.at.map((n, i) => n + me.facing[i] * 0.75) : [c.at[0] - o * me.facing[1] * 0.75, c.at[1] + o * me.facing[0] * 0.75]), dir = [at, to]
+  if (stuck && !waits) { const [[x, z], [u, w]] = dir, d = Math.atan2(w - z, u - x), r = sc.S * 0.34; sc.high.line(dir, 3, PALE, 0.9, { y: sc.UP + 0.4 }); sc.high.line([-1, 1].map((k) => [u - Math.sin(d) * r * k, w + Math.cos(d) * r * k]), 6, PALE, 1, { y: sc.UP + 0.5 }) }
   if (holds !== 'gun' && !stuck) { sc.high.line(dir, 3, tone, 0.9, { y: sc.UP + 0.4 }); sc.high.tip(dir[1], Math.atan2(dir[1][1] - dir[0][1], dir[1][0] - dir[0][0]), 17, tone, 1, sc.UP + 0.5) }
   if (tone === HERS && !stuck && !early && t.over?.startsWith('card:') && t.over.split(':')[2] === String(c.bay)) return // the card beside it has the name; when it is let go the thing goes in, and then its name
-  const tag = t.tag(at, sc.UP + 6, `<i>${short(id)}${waits ? '<em class="stays">waits</em>' : stuck ? '<em>way blocked</em>' : early ? '<em>lost before it fires</em>' : c.shut === 'boarded' ? '<em>held shut</em>' : ''}</i>${holds === 'gun' && c.n ? `<b>${c.n}</b>` : ''}`, `chip ${holds}${shot ? ' struck' : ''}${shot?.lost ? ' gone' : ''}${tone === THEIRS ? ' his' : ''}`), late = sc.until(tone === THEIRS ? 'him' : 'me', c.bay); tag.style.setProperty('--tone', cards[id]?.tone ?? '#3f6fa8')
+  if (!asked && (!his || stuck || waits || c.shut)) return
+  const tag = t.tag(...his ? [aside(), 0] : [at, sc.UP + 6], `<i>${short(id)}${waits ? '<em class="stays">waits</em>' : stuck ? '<em>way blocked</em>' : early ? '<em>lost before it fires</em>' : c.shut === 'boarded' ? '<em>held shut</em>' : ''}</i>${holds === 'gun' && c.n ? `<b>${c.n}</b>` : ''}`, `${his ? 'line' : 'chip'} ${holds}${shot ? ' struck' : ''}${shot?.lost ? ' gone' : ''}`), late = sc.until(tone === THEIRS ? 'him' : 'me', c.bay); tag.style.setProperty('--tone', cards[id]?.tone ?? '#3f6fa8'); if (his) tag.dataset.of = c.bay
   if (late) tag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: late * 1000, fill: 'backwards' }) // the thing itself is seen going in, and then its name
 }
 /** Which of her bays is hit in the turn after this one, as things stand: the rows at the left say the side and no more (a stranger, 2026-12-23). Dashed and pale beside what is hit now. */
@@ -242,10 +251,11 @@ function soon(t, me, turn) {
   const sc = t.scene, hits = new Map(), ends = new Map(), body = new Map(turn ? bodies(turn.before).map((q) => [q.id, q]) : []), named = (h) => { const q = body.get(h.by); return h.by === 'him' ? 'gun' : q ? cards[q.card]?.name ?? kinds[q.kind]?.name ?? q.kind : cards[h.by]?.name ?? kinds[h.by]?.name ?? h.by }, by = (l) => ` <i>${[...new Set(l)].join(', ')}</i>`
   for (const h of (turn?.shots ?? []).flatMap((s) => s.hits).concat(turn?.bumps ?? [])) if (h.to === 'me' && h.bay >= 0) { const q = hits.get(h.bay) ?? [0, 0, []]; hits.set(h.bay, [q[0] + (h.dmg || 0), q[1] + (h.stopped || 0), [...q[2], named(h)]]) } else if (h.to === 'me' && h.dmg && h.cell && turn.before.me) { const m = turn.before.me, side = (h.cell[0] - m.at[0]) * m.facing[0] + (h.cell[1] - m.at[1]) * m.facing[1] > 0 ? 'bow' : 'stern', q = ends.get(side) ?? [0, []]; ends.set(side, [q[0] + h.dmg, [...q[1], named(h)]]) }
   for (const e of turn?.events ?? []) if (e.t === 'ram') { const n = e.by === 'both' || e.to === 'me' ? e.dmg : e.cost, side = e.by === 'both' || e.to === 'him' ? 'bow' : e.side, q = ends.get(side) ?? [0, []]; if (n) ends.set(side, [q[0] + n, [...q[1], 'ram']]) }
+  const all = (turn?.shots ?? []).flatMap((s) => s.hits).concat(turn?.bumps ?? []), cls = `soon${t.focus && (/^(me$|him$|bay:)/.test(t.focus) || all.some((h) => h.to === 'me' && h.by === t.focus)) ? '' : ' bare'}` // the number stands on her; whose it is stands in the rows at the left, and there when one points at her or at who brings it (letter 36)
   // her ends, and a side that is rammed: the whole of that edge, dashed (a stranger on a phone, 2026-12-23: "next turn -7" said how much and not from where)
   const EDGE4 = { bow: [[3.6, -1.4], [3.6, 1.4]], stern: [[-3.6, -1.4], [-3.6, 1.4]], port: [[-3.4, -1.6], [3.4, -1.6]], starboard: [[-3.4, 1.6], [3.4, 1.6]] }, mid = { bow: [2.8, 0], stern: [-2.8, 0], port: [0.9, -0.5], starboard: [0.9, 0.5] }
-  for (const [side, [n, who]] of ends) { sc.high.line(EDGE4[side].map(([a, o]) => sc.flat(from(me, a, o))), 4, HARM, 0.9, { dash: 9, y: sc.UP + 0.45 }); t.tag(sc.flat(from(me, ...mid[side])), sc.UP + 6, `next <b>−${n}</b>${by(who)}`, 'soon') }
-  for (const [b, [dmg, held, who]] of hits) { const n = dmg || held; const c = me.bays[b], o = c.side === 'port' ? 1 : -1; if (!n) continue; t.outline(sc.high, c.cells, HARM, 0.75, { w: 2, dash: 7, y: sc.UP + 0.35 }); const k = c.id || c.card ? 0.8 : 0; t.tag(sc.flat([c.at[0] - o * me.facing[1] * k, c.at[1] + o * me.facing[0] * k]), sc.UP + 6, `next <b>−${n}</b>${by(who)}`, 'soon') }
+  for (const [side, [n, who]] of ends) { sc.high.line(EDGE4[side].map(([a, o]) => sc.flat(from(me, a, o))), 4, HARM, 0.9, { dash: 9, y: sc.UP + 0.45 }); t.tag(sc.flat(from(me, ...mid[side])), sc.UP + 6, `next <b>−${n}</b>${by(who)}`, cls) }
+  for (const [b, [dmg, held, who]] of hits) { const n = dmg || held; const c = me.bays[b], o = c.side === 'port' ? 1 : -1; if (!n) continue; t.outline(sc.high, c.cells, HARM, 0.75, { w: 2, dash: 7, y: sc.UP + 0.35 }); const k = c.id || c.card ? 0.8 : 0; t.tag(sc.flat([c.at[0] - o * me.facing[1] * k, c.at[1] + o * me.facing[0] * k]), sc.UP + 6, `next <b>−${n}</b>${by(who)}`, cls) }
 }
 /** On a phone the rows at the left have no room: a tap on a number of the next turn shows them, large. */
 const taps = (t, x, y) => ([...t.root.querySelectorAll('.tag.soon')].some((e) => { const b = e.getBoundingClientRect(); return x > b.left - 12 && x < b.right + 12 && y > b.top - 12 && y < b.bottom + 12 }) ? 'soon' : null)

@@ -30,7 +30,7 @@ export const STOP_NAMES: Readonly<Record<StopId, string>> = { fight: "Short figh
 const JAMMED = "jammed";
 const face = (id: string) => ({ text: WORDS.cards[id]!.text, figures: { Orders: String(WORDS.cards[id]!.cost), Kind: ROAD.trades[ROAD.cards[run.plain(id)]?.[0] ?? -1] ?? "None" } });
 const CARDS: readonly Thing[] = Object.entries(ROAD.cards).map(([id, [, how]]) => ({ id: cardId(id), kind: "card", name: WORDS.cards[id]!.name, rarity: RARE[how], forms: [id, ...(run.REFITTED[id] === undefined ? [] : [run.REFITTED[id]!])].map(face) }));
-const JAM: Thing = { id: cardId(JAMMED), kind: "card", name: WORDS.cards[JAMMED]!.name, forms: [face(JAMMED)], from: `The fight that brings you down to ${HULL.regular * HOLD.at} hull or less puts ${many(HOLD.brings, "one", "of them")} in your deck. So do ${Object.values(SIGNALS).filter((s) => Object.values(s.choices).some(([, costs]) => costs.jammed !== undefined)).length} of the signals.` };
+const JAM: Thing = { id: cardId(JAMMED), kind: "card", name: WORDS.cards[JAMMED]!.name, forms: [face(JAMMED)], from: `The fight that brings you down to ${HULL.regular * HOLD.at} hull or less puts ${HOLD.brings === 1 ? "one" : `${HOLD.brings} of them`} in your deck. So do ${Object.values(SIGNALS).filter((s) => Object.values(s.choices).some(([, costs]) => costs.jammed !== undefined)).length} of the signals.` };
 const PARTS: readonly Thing[] = Object.entries(run.PARTS).map(([id, size]) => ({ id: partId(id), kind: "part", name: WORDS.parts[id]!.name, rarity: size, forms: [{ text: WORDS.parts[id]!.text }] }));
 
 const kindPool = (kind: number): string => `cards-${kind}`;

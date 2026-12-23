@@ -288,7 +288,11 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** a great ship goes: whoever is held would go with it, and pulls (../pieces/claw.js) */
   const goes1 = (a) => ['move', 'turn'].includes(a.do) && ship.has(on.get(a.id)?.kind)
   /** Plays the acts. say(kind, data) is called as things land: 'hit', 'gone', 'order'. Ends early when `live()` turns false. won: with the last who falls in them the match is won. */
-  async function run(list, say, live, won = false, end = false) {
+  async function run(list, say, live, won = false, end = false, own = false) {
+    if (own) { // what he orders between two turns: each of his goes its own way, and nobody waits for the one before (the lead, 2026-12-23: "The turn is no longer than it was")
+      const ways = new Map(); for (const a of list) { const id = a.piece?.id ?? a.id ?? ''; ways.set(id, [...(ways.get(id) ?? []), a]) }
+      return void await Promise.all([...ways.values()].map((way, n) => wait(n * 0.1).then(() => live() && run(way, say, live))))
+    }
     if (end && !list.some((a) => goes1(a))) boats.strains()
     const last = won && list.flatMap((a) => a.does ?? []).filter((d) => d.t === 'gone' && !d.mine && d.why !== 'left' && on.get(d.id)?.side === 'them').at(-1)
     if (B.open) list = volley(list)
