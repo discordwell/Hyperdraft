@@ -127,7 +127,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
   };
   es.enc.enemies.splice(arrival.at ?? es.enc.enemies.length, 0, state);
   if (arrival.was !== undefined) es.enc.defeated = es.enc.defeated.filter((d) => d.caged !== arrival.was);
-  es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp: left, cast: arrival.cast, from: arrival.from, ...(arrival.at === undefined ? {} : { at: arrival.at }), ...(arrival.was === undefined ? {} : { was: arrival.was }) });
+  es.log.emit({ e: "arrived", enemy: uid, def: enemy, name: def.name, hp: left, cast: arrival.cast, from: arrival.from, ...(arrival.at === undefined ? {} : { at: arrival.at }), ...(arrival.was === undefined ? {} : { was: arrival.was }) });
   return state;
 }
 
@@ -281,6 +281,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const favor = isFavor(es.run, uid);
   if (!favor && enc.turnState.played >= limit) return `you have played ${limit} cards this turn${cite(160)}`;
   if (favorOf(es, uid) === null && !enc.piles.hand.some((h) => h.uid === uid)) return "it is not in your hand";
+  if (!favor && dealRule(es.game, "playsFree") === true && enc.turnState.out?.includes(uid) === true) return "it has been played this turn";
   const face = faceNow(es, uid);
   if (face === null) return wordsOf(es.game).junkRefused ?? `Junk cannot be played${cite(9)}`;
   // Rule 167 with Iron Liver's price (V34d): an Attack card marked to miss costs more, and then hits.
@@ -467,7 +468,8 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   // Ask T3-played-out: under it, a shuffle this turn leaves the card in the discard pile (zones.ts shuffleDiscardIntoDraw).
   // One the module sent back to the hand or the draw pile is not out: it can be played again (beast, 2026-12-22).
   const back = piles.hand.some((h) => h.uid === uid) || piles.window.includes(uid);
-  if (es.game.content.tuning.playedStaysOut === true && !back) (es.enc.turnState.out ??= []).push(uid);
+  // Where every card is free (content `DealRules` playsFree) one that came back is out too, or it would be played without end.
+  if ((es.game.content.tuning.playedStaysOut === true && !back) || dealRule(es.game, "playsFree") === true) (es.enc.turnState.out ??= []).push(uid);
   const drink = face !== null && hasOp(face.effect, "drink");
   if (drink) {
     es.enc.turnState.drinksPlayed += 1;
@@ -580,7 +582,7 @@ export function raiseFallen(es: EncSim, fallen: FallenFoe, how: { readonly hp?: 
   const at = place === -1 ? es.enc.enemies.length : place;
   const up: EnemyState = { ...was, hp: how.hp ?? was.maxHp, block: 0, statuses: noStatuses(statusTableOf(es.game)), cursor: { ...was.cursor }, intent: how.acts === true ? was.intent : null, justIn: false, exposedFresh: false };
   es.enc.enemies.splice(at, 0, up);
-  es.log.emit({ e: "arrived", enemy: up.uid, def: up.enemy, hp: up.hp, cast: up.cast, from: null, at });
+  es.log.emit({ e: "arrived", enemy: up.uid, def: up.enemy, name: enemyDef(es.game.content, up.enemy).name, hp: up.hp, cast: up.cast, from: null, at });
   if (up.intent !== null) es.log.emit({ e: "intent", actor: up.uid, action: up.intent.action, hesitate: up.intent.hesitate });
   runPushed(es, () => fireHook(es, { on: "enemyArrived", enemy: up.uid }));
   if (enemyByUid(es, up.uid) !== null) runFoeCame(es, up.uid);

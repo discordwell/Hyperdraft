@@ -59,7 +59,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "play":
       return `${screen.view === "encounter" && screen.rack?.some((f) => f.card.uid === a.card) === true ? "ask" : "play"} ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}${wayOf(obs, legal)}`;
     case "answer": {
-      const gold = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === a.enemy)?.intent?.answer?.gold : undefined;
+      const gold = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === a.enemy)?.answer?.gold : undefined;
       return a.card === null ? `pay ${look.enemy(a.enemy)} ${gold ?? ""} ${w.money ?? "gold"}`.replace(/ +/g, " ") : `answer ${look.enemy(a.enemy)} with ${look.card(a.card)}`;
     }
     case "endTurn":
@@ -187,6 +187,17 @@ function settingsOf(obs: Observation): readonly SettingView[] | undefined {
   return v.view === "board" || v.view === "reward" || v.view === "fence" ? v.settings : undefined;
 }
 
+/** A setting as the screen lists it: its name, and what it stands at. */
+export const settingLine = (x: SettingView): string => `${x.name}${x.now === undefined ? "" : ` (${x.now})`}`;
+
+/** What is answered to a setting that was taken, since no event tells it: "Done: Add a Scaffold Basic (1 held)." None for any other action. */
+export function settingDone(action: Action, before: Observation, after: Observation): readonly string[] {
+  if (action.t !== "setting") return [];
+  const at = (obs: Observation) => settingsOf(obs)?.find((x) => x.key === actionKey(action));
+  const [was, now] = [at(before), at(after)];
+  return was === undefined ? [] : [`Done: ${now === undefined ? was.name : settingLine(now)}.`];
+}
+
 /**
  * A module's setting typed as the screen lists it, or by its key (core mechanic.ts Settings; ask T3-settings): never a
  * numbered action, so it is read here, and `step` checks it. Case and spacing are loose. Null where the command names
@@ -194,7 +205,7 @@ function settingsOf(obs: Observation): readonly SettingView[] | undefined {
  */
 function settingTyped(s: string, obs: Observation): ParseResult | null {
   const plain = (x: string) => x.toLowerCase().replace(/\s+/g, " ").trim();
-  const hit = settingsOf(obs)?.find((x) => x.key === s || plain(x.name) === plain(s));
+  const hit = settingsOf(obs)?.find((x) => x.key === s || [x.name, settingLine(x)].some((line) => plain(line) === plain(s)));
   if (hit === undefined) return null;
   const payload = hit.key.slice(`setting:${hit.by}:`.length);
   const action: Action = { t: "setting", id: hit.by, payload };

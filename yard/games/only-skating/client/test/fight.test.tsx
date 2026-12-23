@@ -37,7 +37,7 @@ import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { FightPlace } from "../shape.tsx";
-import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, heroArt, VALUE } from "../shape.tsx";
+import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, VALUE } from "../shape.tsx";
 import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE, featTerm } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
@@ -205,7 +205,8 @@ describe("the fight's layout", () => {
 // T7 r5 (shape.tsx `SET`, packet-vigil.md section 4): a fight is staged on levels, at the shares the Theatre builds its set
 // at, so every figure stands on something; the plates stay on one row under the stage.
 describe("the fight's set", () => {
-  const PLACES = Object.keys(SET) as FightPlace[];
+  /** One place of each set of levels: places that share theirs lay out alike. */
+  const PLACES = [...new Map((Object.keys(SET) as FightPlace[]).reverse().map((p) => [JSON.stringify([SET[p].hero, SET[p].floor, SET[p].perches]), p])).values()].reverse();
   /** Where a figure's wheels or soles touch the set: its feet passed less `FEET_DROP` of its drawn height. */
   const contact = (f: { readonly feet: { readonly y: number }; readonly height: number }): number => f.feet.y - FEET_DROP * f.height * DRAWN_SHARE;
   const fights: readonly (readonly string[])[] = [["trooper", "trooper", "trooper"], ["trooper", "trooper", "sergeant", "trooper"], ["pay_wagon", String(foe("bailiff_spin"))], ["knight"], ["brute", String(foe("bailiff_spin"))], ["lord"], ["velvet", String(foe("rails_bailiff")), String(foe("rails_bailiff"))], ["receiver"], ["swarm_mother", "crawler", "crawler", "crawler"]];
@@ -319,7 +320,7 @@ describe("the fight's set", () => {
     for (const [key, act, place] of acts) {
       const s = engine.observe(fightOf(game, fight(key), STARTER, { act })).screen;
       if (s.view !== "encounter") throw new Error("not a fight");
-      expect(placeIn(s), key).toBe(place);
+      expect(countryOf(placeIn(s)), key).toBe(place);
     }
   });
 

@@ -282,6 +282,8 @@ export type EnemyDef = {
   readonly name: string;
   /** The name is his own ("Mr. Osgood"), so he is never one of a kind of thing: no "each", no "the". An elite and a boss always read so. */
   readonly named?: true;
+  /** The name is of several ("Rattails"): the text says that they hit, and are hit. */
+  readonly several?: true;
   readonly acts: readonly ActNo[];
   readonly role: string;
   readonly hp: number;
@@ -1399,6 +1401,12 @@ export type MapRules = {
   readonly width: readonly [number, number];
   readonly spacing?: Partial<MapSpacing>;
   /**
+   * The forks are shared out: a stop with one way on is given a second before its neighbour is, and seldom a third
+   * (Mothlight, 2026-12-23: 55 stops in 100 had one way on, three of them in a row on most maps; now 36, and two in a
+   * row on half of the maps at most). Absent: as they fall.
+   */
+  readonly shared?: true;
+  /**
    * A flag set when a stop holding the case is walked past (its row left behind with another of its stops taken), so
    * a later fight can read it (rule 105): what was behind a door passed by is out in the halls.
    */
@@ -1680,7 +1688,7 @@ export type DealRules = {
   readonly thrownIsGone?: true;
   /** So many cards as a case starts and so many at each later turn, before what anything you hold adds. */
   readonly draws?: { readonly first: number; readonly later: number };
-  /** Every card costs nothing to play. */
+  /** Every card costs nothing to play, and none is played twice in a turn: one that comes back can be spent, and is played again next turn. */
   readonly playsFree?: true;
   /** Your Drunk is never less than this in a case, however it is brought down. */
   readonly drunkAtLeast?: number;

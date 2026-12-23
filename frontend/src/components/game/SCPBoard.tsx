@@ -8,7 +8,7 @@
  * no controls. Hands stay hidden; fog-of-war identities arrive pre-redacted from the server.
  */
 import type { GameState } from '../../types';
-import { projectSCPState } from '../../hooks/useSCPGame';
+import { projectSCPState } from './SCPState';
 import { Inspector, useInspector } from '../draft';
 import { SCPSeatArea, SCPTracks, seatsOf } from './SCPParts';
 import { causeOf } from './SCPTerms';

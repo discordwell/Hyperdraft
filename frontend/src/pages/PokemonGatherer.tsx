@@ -266,9 +266,6 @@ export function PokemonGatherer() {
           }}
         >
           <span>uvicorn src.server.main:socket_app · port 8030</span>
-          <button type="button" onClick={() => navigate('/gatherer')} style={footerLinkStyle}>
-            MTG Gatherer →
-          </button>
           <button type="button" onClick={() => navigate(DRAFT)} style={footerLinkStyle}>
             ← Lab
           </button>
