@@ -41,7 +41,7 @@ export const ONES = [
   // One that has had enough for this turn: off in its own ink
   "hunt.jets",
   // The run
-  "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.through", "card.better", "card.home", "card.gone", "catch.in", "catch.out", "keepsake", "day", "act.down",
+  "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.through", "card.better", "card.home", "card.gone", "catch.in", "catch.out", "won.out", "keepsake", "day", "act.down",
   "ui.full",
 ] as const;
 export type One = (typeof ONES)[number];
@@ -222,7 +222,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   encounterStarted: ["fight.start"],
   encounterEnded: "picked",
   runEnded: "picked",
-  gold: "picked",
+  gold: "silent",
   relic: "silent",
   turnStarted: ["turn.start"],
   day: ["day"],
@@ -299,8 +299,6 @@ export function cueOf(e: GameEvent): Cue | null {
       return e.result === "victory" ? "fight.won" : null;
     case "runEnded":
       return e.result === "won" ? "run.won" : "run.lost";
-    case "gold":
-      return e.delta > 0 ? "catch.in" : null;
     default:
       return null;
   }

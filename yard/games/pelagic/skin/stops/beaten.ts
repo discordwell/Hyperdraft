@@ -29,13 +29,16 @@ export type Beaten = {
   readonly arm?: true
 }
 
+/** What has blanched: all its colours gone, the ink of its outline left. */
+const blanched = ['#39463f','#f4f5e6'] as const
+
 /**
  * How one lies by the way it went (goes.ts), as it fell in the hunt: with its head to the left, where Maren was and is.
  * What is turned half round lies on its back with its head there.
  */
 export const lain: Readonly<Record<Goes,Body>> = {
   over: { angle: 174, deep: .28 },
-  slack: { flip: true, angle: -7, deep: .26, held: { sink: .7 } },
+  slack: { flip: true, angle: -7, deep: .26, held: { sink: .7 }, out: blanched },
   apart: { flip: true, angle: -6, deep: .3, held: { sink: 1 } },
   folds: { angle: 176, deep: .12, held: { recoil: 1, leave: .8 } },
   sleeps: { flip: true, angle: -2, deep: .36, held: { sink: .4 } },
@@ -64,7 +67,7 @@ export const beaten: Readonly<Record<string,Beaten>> = {
   // On its back: a shark turned over lies still.
   'a1-shark': { maren: -470, who: [{ w: 660, x: 60, angle: 172, deep: .3 }] },
   // The pack that came with it lies round it.
-  'a1-biggest': { who: [{ w: 560, x: 40, angle: -5, flip: true, deep: .26 }, { id: 'pack_squid', w: 210, x: 450, angle: 16, flip: true }, { id: 'pack_squid', w: 180, x: 620, angle: -12, flip: true }, { id: 'pack_squid', w: 190, x: -340, angle: -14, flip: true }], maren: -560, ground: 2 },
+  'a1-biggest': { who: [{ w: 560, x: 40, angle: -5, flip: true, deep: .26, out: blanched }, { id: 'pack_squid', w: 210, x: 450, angle: 16, flip: true }, { id: 'pack_squid', w: 180, x: 620, angle: -12, flip: true }, { id: 'pack_squid', w: 190, x: -340, angle: -14, flip: true }], maren: -560, ground: 2 },
   // Its tail has come down.
   'a1-thresher': { who: [{ w: 800, x: 90, angle: 176, deep: .3, held: { sink: 1 } }], maren: -520 },
   // Only sleeping.
@@ -74,7 +77,7 @@ export const beaten: Readonly<Record<string,Beaten>> = {
   // The red light under its eye is out, and its jaw has fallen open on the sand.
   'a2-red': { maren: -500, who: [{ w: 720, x: 60, angle: -2, flip: true, deep: .3, held: { strike: .9 }, out: { '#cd283c': '#5c2a3c', '#ff9d8c': '#7c4c5c', '#d2f878': '#5d6a56' } }] },
   // All its long arms gone slack.
-  'a2-giant': { who: [{ w: 680, x: 130, angle: -3, flip: true, deep: .42, held: { sink: 1 } }], maren: -400 },
+  'a2-giant': { who: [{ w: 680, x: 130, angle: -3, flip: true, deep: .42, held: { sink: 1 }, out: blanched }], maren: -400 },
   // Its belly is empty, and who was in it is out.
   'a2-swallower': { maren: -440, who: [{ w: 580, x: 60, angle: -6, flip: true, deep: .2, held: { n: -4, sink: 1 } }, { id: 'lanternfish', w: 90, x: -290, y: 240, angle: 24, flip: true, lid: 'open' }, { id: 'krill', w: 70, x: -400, y: 300, angle: 18, flip: true, lid: 'open' }] },
   // The barrel it lived in lies by it, and somebody is asleep in there.
@@ -88,15 +91,15 @@ export const beaten: Readonly<Record<string,Beaten>> = {
   // Out of breath, and asleep.
   'a3-goosebeak': { maren: -500, who: [{ w: 720, x: 80, angle: -5, flip: true, deep: .3, held: { n: 0 } }], breath: [-170,250] },
   // Its hat is down, and its four ribbons lie where they fell.
-  'a3-phantom': { who: [{ w: 420, x: 60, angle: 0, flip: true, deep: .62, held: { sink: 1 } }] },
+  'a3-phantom': { who: [{ w: 420, x: 60, angle: 0, flip: true, deep: .62, held: { sink: 1 }, out: ['#4a1f2b','#efbfb0'] }] },
 
   // What stood head up or head down in the water lies along the ground.
   'a1-barracudinas': { who: [{ w: 300, x: 60, angle: 82, deep: .2 }, { w: 200, x: 330, angle: 100, deep: .2 }] },
   'a1-mackerel': { who: [{ flip: true, angle: -6, deep: .2, held: { sink: 1 } }] },
-  'a2-first-cold': { who: [{ flip: true, angle: -8, deep: .26 }] },
+  'a2-first-cold': { who: [{ flip: true, angle: -8, deep: .26, out: blanched }] },
   'a2-seal': { who: [{ w: 420, flip: true, angle: 62, y: 60 }] },
   'a2-cookies': { who: [{ angle: 192, deep: .2 }] },
   'a3-first-slime': { who: [{ flip: true, angle: 70, deep: .2 }] },
-  'a3-first-shells': { who: [{ w: 380, angle: 238, deep: .2, held: { leave: .8 } }] },
-  'a3-first-frozen': { who: [{ w: 460, flip: true, angle: 46, y: 60 }] },
+  'a3-first-shells': { who: [{ w: 380, angle: 238, y: 66, held: { leave: .8 } }] },
+  'a3-first-frozen': { who: [{ w: 460, flip: true, angle: 46, y: 60, out: blanched }] },
 }

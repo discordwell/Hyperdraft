@@ -11,6 +11,7 @@ import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { crest, nearer } from "../skin/stops/frame.ts";
 import { RunBar } from "./bar.tsx";
+import type { Out } from "./reward.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, THING, pageObs } from "./shape.tsx";
 import type { KeepsakeOffer } from "./stops.tsx";
@@ -35,7 +36,7 @@ export function lying(box: DesignBox, window: { readonly w: number; readonly h: 
 }
 
 /** A place's page, with what lies in it: `art`, the place by its art key; `bank`, whether who was beaten lies on a bank behind them, over which a phone has no room for the title in the middle; `leave`, the key that takes none; `others`, the keys that have no place here. */
-export function Lying(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly art: string; readonly bank?: boolean; readonly title: ReactNode; readonly offers: readonly KeepsakeOffer[]; readonly leave: ActionKey | null; readonly others: readonly ActionKey[]; readonly children?: ReactNode }) {
+export function Lying(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly art: string; readonly bank?: boolean; readonly title: ReactNode; readonly offers: readonly KeepsakeOffer[]; readonly leave: ActionKey | null; readonly others: readonly ActionKey[]; /** How each comes out of the one that was beaten, where it does not only lie there (reward.tsx). */ readonly out?: Out; readonly children?: ReactNode }) {
   const { box, offers } = props;
   const l = stopLayout(box, pageObs(props.m), true);
   const window = { w: l.body.w, h: box.size.h - l.body.y };
@@ -46,15 +47,15 @@ export function Lying(props: { readonly m: Model; readonly box: DesignBox; reado
     <>
       <style>{DRESS}</style>
       <div data-region={props.region} style={{ position: "absolute", left: l.body.x, top: l.body.y, width: window.w, height: window.h, overflow: "hidden" }}>
-        <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
+        <div aria-hidden="true" data-region="lain" style={{ position: "absolute", inset: 0 }}>
           <Art artKey={props.art} w={window.w} h={window.h} />
         </div>
         <div className="col" style={{ position: "absolute", left: 0, right: 0, top: phone ? 4 : 14, alignItems: phone && bank ? "flex-start" : "center", padding: `0 ${PHONE.edge}px`, pointerEvents: "none" }}>
           <span className="plate" style={{ pointerEvents: "auto", padding: phone ? "0 14px" : "4px 22px" }}>{props.title}</span>
         </div>
         <div data-region="options" className="row" style={{ position: "absolute", left: 0, right: 0, top: d.line - d.pic, gap: d.gap, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
-          {offers.map((r) => (
-            <Thing key={r.relic} r={r} w={d.w} pic={d.pic} box={box} />
+          {offers.map((r, i) => (
+            <Thing key={r.relic} r={r} w={d.w} pic={d.pic} box={box} out={props.out?.(i) ?? null} />
           ))}
         </div>
       </div>
@@ -74,13 +75,13 @@ export function Lying(props: { readonly m: Model; readonly box: DesignBox; reado
 }
 
 /** One of them: as itself in a light of its own, and the plate with its name and what it does. */
-function Thing(props: { readonly r: KeepsakeOffer; readonly w: number; readonly pic: number; readonly box: DesignBox }) {
+function Thing(props: { readonly r: KeepsakeOffer; readonly w: number; readonly pic: number; readonly box: DesignBox; readonly out: ReturnType<Out> }) {
   const { r, w, pic } = props;
   const tip = useTip(STOP_WORDS.takeKeepsake(r.name), { page: THING.relic(r.relic) });
   const phone = props.box.form === "phone";
   const wide = isWide(props.box);
   return (
-    <span data-offer={ART.relic(r.relic)} style={{ flex: `0 0 ${w}px`, display: "flex" }}>
+    <span data-offer={ART.relic(r.relic)} {...props.out} style={{ flex: `0 0 ${w}px`, display: "flex", ...props.out?.style }}>
       <ActionButton actionKey={r.key} tip={tip} moveOn="relic" attrs={{ "data-lying": "" }} style={{ width: w, display: "flex", flexDirection: "column", alignItems: "center", gap: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, textTransform: "none", whiteSpace: "normal" }}>
         <span aria-hidden="true" data-it="" style={{ width: pic, height: pic, flex: "none", position: "relative" }}>
           <span style={{ position: "absolute", inset: "-22%", background: "radial-gradient(closest-side, #fffbe0ee 0%, #fff3b8b0 46%, #fff3b800 100%)" }} />
