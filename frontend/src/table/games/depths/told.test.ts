@@ -132,7 +132,23 @@ it('brings your own card to the boat it is for before anything comes of it, and 
   const into = (step: Step<DepthsBoard>) => { const { to, into: where } = beat(step.beats[0] as never, before, step)!; return [to, where]; };
   expect(into(play('Periscope Sweep', [{ kind: 'found', target: 'f1' }], [board.foe.flagship]))).toEqual([me, 'bow']);
   expect(into(play('Chart Plot', [{ kind: 'draw' }]))).toEqual([me, 'hull']);
+  expect(into(play('Whisper Below', []))[1]).toBe('over');
   expect(into(play('Nightfall', [{ kind: 'light' }]))[1]).toBe('sun');
   expect(into(play('Resupply Run', [{ kind: 'charge' }]))[1]).toBe('rack');
   expect(into(play('Cold Layer', [], [], ['h1']))[1]).toBe('orders');
+});
+
+// On 2026-12-23 a mine that went off struck twice, "-5" and once more "-5", and hung on her chain unhurt meanwhile.
+it('lets a mine strike once, and go to the boat she takes', () => {
+  const { board } = steps[0], foe = board.foe.flagship;
+  const contact = { name: 'A contact', kind: 'dark' as const, depth: 1, seen: false, known: false };
+  const before = { ...board, foe: { ...board.foe, boats: [foe, 'm1'] }, cards: { ...board.cards, m1: contact } } as DepthsBoard;
+  const me = board.you.flagship;
+  const step = { n: 1, by: 'foe', kind: 'end', label: '', source: null, targets: [], beats: [
+    { kind: 'mine', target: 'm1', by: me }, { kind: 'strike', card: 'Magnetic Mine', sources: ['m1'], targets: [me] }, { kind: 'hurt', target: me, n: 5 },
+  ], board } as unknown as Step<DepthsBoard>;
+  const told = step.beats.map((raw) => beat(raw as never, before, step)!);
+  expect(told.filter((b) => b.blows?.[me]).map((b) => [b.kind, b.how, b.blows![me].n])).toEqual([['strike', 'dive', 5]]);
+  expect((told[0].set as Record<string, unknown>).m1).toMatchObject({ kind: 'mine', seen: true, depth: 1 }); // from here on it is seen what it was
+  expect(told[1].set).toEqual({ 'foe.boats': [foe] });
 });
