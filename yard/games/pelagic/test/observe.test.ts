@@ -136,10 +136,9 @@ describe("a card in her hand", () => {
 it("a follower says what it will cost once it has risen, all that changes it counted", () => {
   const w = new Water({ floor: ["lanternfish", "nautilus"], keepsakes: ["brass-pulley"] });
   const said = (key: string): number => view(w.game, w.state).followers.find((f) => f.id === w.follower(key).id)!.rise!.costs;
-  const costs = (key: string): number => wholeCost(costNow(w.es, w.s, w.es.enc.piles.hand.find((h) => w.keyOf(h.uid) === key)!.uid));
   for (const key of ["nautilus", "lanternfish"]) {
-    const before = said(key);
+    const [before, card] = [said(key), w.follower(key).card!];
     w.rise(key);
-    expect(costs(key), key).toBe(before);
+    expect(wholeCost(costNow(w.es, w.s, card)), key).toBe(before);
   }
 });
