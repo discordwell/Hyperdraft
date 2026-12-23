@@ -48,8 +48,9 @@ export function load(s, id, b) {
   else s.bays[b] = c
   if (K.at === 'once' || (b === 0 && has(s, 'catapult'))) leaves(s, b)
 }
+const fuelOf = (s, K) => (K.fuel ? K.fuel + (has(s, 'patrol') ? PARTS.patrol.fuel : 0) : null)
 /** A ship of hers as it comes to lie at `at`, with what her parts give every one of them. */
-const made = (s, id, at, hull = hullOf(s, id)) => { const K = CARDS[id]; return { id: s.next++, kind: plain(id), card: id, x: at[0], y: at[1], face: s.face, hull, of: hullOf(s, id), go: K.go + (has(s, 'bunkers') ? PARTS.bunkers.go : 0), fuel: K.fuel ? K.fuel + (has(s, 'patrol') ? PARTS.patrol.fuel : 0) : null, load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), prey: null, boarded: 0, age: 0, struck: 0 } }
+const made = (s, id, at, hull = hullOf(s, id)) => { const K = CARDS[id]; return { id: s.next++, kind: plain(id), card: id, x: at[0], y: at[1], face: s.face, hull, of: hullOf(s, id), go: K.go + (has(s, 'bunkers') ? PARTS.bunkers.go : 0), fuel: fuelOf(s, K), load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), prey: null, boarded: 0, age: 0, struck: 0 } }
 /** Who leaves its bay: a ship lies beside it and keeps that place, a torpedo runs out of it, a mine lies on the ice. */
 function leaves(s, b) {
   const c = s.bays[b], K = CARDS[c.card], face = (s.face + (b < 3 ? 3 : 1)) % 4, [x, y] = berth(s, b)
@@ -369,13 +370,14 @@ export function bays(s) {
   for (const p of s.ships.slice()) {
     const K = CARDS[p.card], by = tended(p); if (by) { p.hull = p.of; if (K.loads && tenders.some((t) => CARDS[t.card].loads && t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= CARDS[t.card].mends)) p.load = K.loads }
     if (K.heals && !p.struck) p.hull = p.of
-    if (p.fuel !== null && !by && (p.fuel -= 1) <= 0) { const at = p.y * W + p.x; lose(s, p, 'fuel'); if (!grid(s)[at]) wreck(s, at, p.kind) } // a wreck: rubble like any other, one stops at it and hides in it, and whoever swings into it pays (the lead, 2026-12-23)
+    const home = K.beside && partOf(s, p.x, p.y) !== null; if (home) { p.load = K.loads; p.fuel = fuelOf(s, K) }
+    if (p.fuel !== null && !by && !home && (p.fuel -= 1) <= 0) { const at = p.y * W + p.x; lose(s, p, 'fuel'); if (!grid(s)[at]) wreck(s, at, p.kind) } // a wreck: rubble like any other, one stops at it and hides in it, and whoever swings into it pays (the lead, 2026-12-23)
   }
   for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && s.bays[b].what !== 'gun' && !s.over && s.seal !== 1 && !boarded(s, b)) leaves(s, b) // behind a bay that is held shut it waits until they let go (the lead, 2026-12-23)
   tube(s)
   for (const p of s.ships) { p.sent = 0; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
 }
-/** One torpedo goes n spaces. It hits the first thing in its way, whosever it is. */
+/** One torpedo goes n spaces. It hits the first thing in its way, whosever it is; one that goes `through` runs on over whatever it breaks, until something holds. */
 export function run(s, p, n = p.run) {
   for (let i = 0; i < n && s.torps.includes(p) && !s.over; i++) {
     const [dx, dy] = D[p.face], x = p.x + dx, y = p.y + dy; if (!IN(x, y)) { sunk(s, p, 'left'); break }
@@ -391,6 +393,7 @@ export function run(s, p, n = p.run) {
     else if (v >= 55 && v < 70) them(s, () => hurt(s, q, n, sid(p)))
     else if (v < 70) hurt(s, q, n, p.mine ? 'torpedo' : sid(p))
     else struck(s, s.torps[v - 70])
+    if (CARDS[p.card]?.through && v !== 1 && v !== 3 && !grid(s)[y * W + x]) { p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] }); if (p.mine ? them(s, () => guarded(s, p)) : guarded(s, p)) return; continue }
     sunk(s, p, 'spent')
   }
 }

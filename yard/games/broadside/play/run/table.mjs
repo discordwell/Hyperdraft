@@ -42,9 +42,10 @@ export const FIGHT = {
 }
 /** A captain who is beaten leaves one card of three, or none; and besides that the part of his that stands beside him on the map, or his yard crew stays and mends her by so much, or neither; where he has no part for her, the crew comes without asking. Steel comes anyway. The cards are those of his own deck, each kind of card once: uncommon, rare or refitted, by these `odds`; where he has too few, others of its kinds.
  *  Whoever has got away, he or she, leaves steel and no choice. (It was one thing of all this, so that a part is a choice. The lead, 2026-12-23: a run gave four to eight cards and nobody could build on anything; "a beaten captain leaves one of three cards of his deck ALWAYS, or none, and besides that his part OR his crew".) */
-export const CAPTAIN = { steel: 20, crew: 4, cards: 3, odds: { plain: 2, seldom: 3, old: 3 } }
-/** The captain at the end of an act: the gap is open, whoever comes up through it makes her whole again, and so no crew stays. Of the three cards the rarest of his deck come first. */
-export const END = { steel: 40, mends: 1 /* of what is missing */, cards: 3, odds: { seldom: 1, old: 1 }, rarest: 1 }
+export const CAPTAIN = { steel: 20, crew: 4, parts: 1, cards: 3, odds: { plain: 2, seldom: 3, old: 3 } }
+/** The captain at the end of an act: the gap is open, whoever comes up through it makes her whole again, and so no crew stays. Of the three cards the rarest of his deck come first. He holds out so many `parts`, and she takes one or none: his own, and others she has not, drawn anew in every run.
+ *  (His own stood alone there and was taken 61 times of 61, so that every run that saw act 3 had the same two. The lead, 2026-12-23: "he holds out THREE parts and she takes one".) */
+export const END = { steel: 40, mends: 1 /* of what is missing */, parts: 3, cards: 3, odds: { seldom: 1, old: 1 }, rarest: 1 }
 /** The fight that brings her down to this share of her hull has jammed a hold. */
 export const JAM = { at: 0.5, brings: 1 }
 /** An old card comes likelier by 1 with every card shown that was not one, and starts over when one comes. */
@@ -82,8 +83,9 @@ export const SIGNALS = {
 }
 
 export const RARE = { plain: 'plain', seldom: 'uncommon', old: 'rare' }
-const COSTS = { hull: (n) => `${n} hull`, steel: (n) => `${n} steel`, jammed: (n) => `${n} Jammed`, next: (how) => `the next fight begins with ${NEXT[how]}` }
-const GIVES = { hull: (n) => `${n} hull back`, steel: (n) => `${n} steel`, card: ([kind, how], trades) => `one ${RARE[how]} card${trades ? `, ${trades[kind]}` : ''}`, part: () => 'the part on its hull', refit: () => 'one card refitted', strike: () => 'one card out of the deck, for good' }
-const said = (verbs, what, trades) => Object.entries(what).map(([v, x]) => verbs[v](x, trades)).join(', ') || 'nothing'
+const COSTS = { hull: (n) => `${n} hull`, steel: (n) => `${n} steel`, jammed: (n) => `${n} Jammed`, next: (how) => `The next fight begins with ${NEXT[how]}` }
+const GIVES = { hull: (n) => `${n} hull back`, steel: (n) => `${n} steel`, card: ([kind, how], trades) => `one ${RARE[how]} card${trades ? `, ${trades[kind]}` : ''}`, part: () => 'the part on its hull', refit: () => 'one card refitted', strike: () => 'Takes one card out of the deck, for good' }
+/** One sentence, or two: what can be counted stands behind the verb, and the rest is a sentence already. (A player who won act 1, 2026-12-23: "Costs the next fight begins with one more of them", "Gives one card out of the deck".) */
+const said = (verb, words, what, trades) => { const all = Object.entries(what).map(([v, x]) => words[v](x, trades)), whole = all.filter((l) => /^[A-Z]/.test(l)), rest = all.filter((l) => !whole.includes(l)); return [...(rest.length || !all.length ? [`${verb} ${rest.join(', ') || 'nothing'}`] : []), ...whole].join('. ') }
 /** A choice of a signal in words, for a page and for the wiki. */
-export const told = ([, costs, gives], trades) => ({ costs: said(COSTS, costs), gives: said(GIVES, gives, trades) })
+export const told = ([, costs, gives], trades) => ({ costs: said('Costs', COSTS, costs), gives: said('Gives', GIVES, gives, trades) })
