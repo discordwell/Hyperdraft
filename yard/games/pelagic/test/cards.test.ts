@@ -622,13 +622,18 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["ventworm+", "fry"], hand: ["scraps"] }, (w) => w.cast("scraps").end(), { dealt: 6, food: 1, floor: ["ventworm 1/4", "fry 3/3"] }]],
   },
   "vent-skate": {
-    // When you Vent 2 or more at once, a 2/2 pup joins.
+    // When you Vent, a 2/2 pup joins. (Boil Up Vents 1, twice.)
     plain: [
       [{ floor: ["vent-skate", "eelpout"], hand: ["let-go"], food: 2 }, (w) => w.cast("let-go", { name: ["eelpout"] }), { floor: ["vent-skate 1/4", "pup 2/2"] }],
-      [{ floor: ["vent-skate"], hand: ["boil-up"] }, (w) => w.cast("boil-up"), { floor: ["vent-skate 1/4"] }],
+      [{ floor: ["vent-skate"], hand: ["boil-up"] }, (w) => w.cast("boil-up"), { floor: ["vent-skate 1/4", "pup 2/2", "pup 2/2"] }],
+      // With no food it is no Vent.
+      [{ floor: ["vent-skate", "giant-tube-worm"] }, (w) => w.end(), { floor: ["vent-skate 1/4", "giant-tube-worm 0/4"] }],
     ],
-    // When you Vent 2 or more at once, a pup joins, as big as the food burned.
-    practised: [[{ floor: ["vent-skate+", "eelpout+^1"], hand: ["let-go"], food: 2 }, (w) => w.cast("let-go", { name: ["eelpout"] }), { floor: ["vent-skate 1/4", "pup 3/3"] }]],
+    // When you Vent, a pup joins, as big as the food burned, at least 2/2.
+    practised: [
+      [{ floor: ["vent-skate+", "eelpout+^1"], hand: ["let-go"], food: 2 }, (w) => w.cast("let-go", { name: ["eelpout"] }), { floor: ["vent-skate 1/4", "pup 3/3"] }],
+      [{ floor: ["vent-skate+"], hand: ["boil-up"] }, (w) => w.cast("boil-up"), { floor: ["vent-skate 1/4", "pup 2/2", "pup 2/2"] }],
+    ],
   },
   cannonball: {
     // Sink a follower, and two fry join. The hunter takes damage equal to its power.
@@ -685,18 +690,16 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["trench-amphipod+"], hand: ["nodule-field", "source-glow"] }, (w) => w.cast("nodule-field").cast("source-glow"), { floor: ["trench-amphipod 10/3"] }]],
   },
   spout: {
-    // Drop 1 food, then Vent 2. If that was the last of the food, draw a card.
+    // Drop 1 food, then Vent 2. Draw a card.
     plain: [
       [{ hand: ["spout"] }, (w) => w.cast("spout"), { dealt: 3, food: 0, hand: HAND(1) }],
       [{ hand: ["spout"], food: 1 }, (w) => w.cast("spout"), { dealt: 6, food: 0, hand: HAND(1) }],
-      [{ hand: ["spout"], food: 2 }, (w) => w.cast("spout"), { dealt: 6, food: 1, hand: [] }],
-      // What a Scale Worm puts back comes after.
-      [{ floor: ["scale-worm"], hand: ["spout"], food: 1 }, (w) => w.cast("spout"), { food: 2, hand: HAND(1) }],
+      [{ hand: ["spout"], food: 2 }, (w) => w.cast("spout"), { dealt: 6, food: 1, hand: HAND(1) }],
     ],
-    // Drop 1 food, then Vent 2, and 2 more for each time you Vented before it this turn. If that was the last of the food, draw a card. (Boil Up Vents twice and leaves the food as it was.)
+    // Drop 1 food, then Vent 2, and 2 more for each time you Vented before it this turn. Draw a card. (Boil Up Vents twice and leaves the food as it was.)
     practised: [
       [{ hand: ["boil-up", "spout+"], food: 5 }, (w) => w.cast("boil-up").cast("spout+"), { dealt: 6 + 18, food: 0, hand: HAND(1) }],
-      [{ hand: ["spout+"], food: 6 }, (w) => w.cast("spout+"), { dealt: 6, food: 5, hand: [] }],
+      [{ hand: ["spout+"], food: 6 }, (w) => w.cast("spout+"), { dealt: 6, food: 5, hand: HAND(1) }],
     ],
   },
   jet: {
@@ -927,11 +930,11 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ hand: ["change-colour"] }, (w) => w.cast("change-colour"), { paid: -1, spent: ["change-colour"] }],
       [{ hand: ["change-colour", "nip"], deck: ["krill"] }, (w) => w.ink("nip:g").cast("change-colour"), { paid: -2, hand: ["krill"] }],
     ],
-    // Gain 1 mana of any colour, or 2 if you inked this turn. When you ink, this comes back to your hand. (From the spent pile, and where it is the ink itself.)
+    // Gain 1 mana of any colour, or 2 if you inked this turn. When you ink with other cards, this comes back to your hand. (From the spent pile; not where it is of the ink itself, alone or beside others.)
     practised: [
       [{ hand: ["change-colour+", "nip"] }, (w) => w.cast("change-colour+").ink("nip:g"), { paid: -1, hand: ["change-colour+"], spent: ["nip"] }],
       [{ hand: ["change-colour+", "nip"] }, (w) => w.cast("change-colour+").ink("nip:g").cast("change-colour+"), { paid: -1 - 2 }],
-      [{ hand: ["change-colour+"] }, (w) => w.ink("change-colour+:h"), { dealt: 1, hand: ["change-colour+"], spent: [] }],
+      [{ hand: ["change-colour+"] }, (w) => w.ink("change-colour+:h"), { dealt: 1, hand: [], spent: ["change-colour+"] }],
     ],
   },
   grab: {

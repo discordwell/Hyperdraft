@@ -79,12 +79,17 @@ function ClearTag(props: { readonly m: EncounterModel; readonly then: IfClearedV
   );
 }
 
-/** On the turn he and you change places: the health he has after it, at the end of his bar, where yours says what you get. */
-function SwapTag(props: { readonly m: EncounterModel; readonly had: number; readonly plate: { readonly w: number }; readonly reduced: boolean }) {
-  const u = props.m.layout.u;
+/** What a SwapTag takes of the row under his bar, its gap with it, at scale 1. */
+const SWAP_W = 76;
+
+/**
+ * On the turn he and you change places: the health he has after it, first in the row under his bar. Not at the bar's end,
+ * where yours says what you get: on a phone the next man's numbers stand there and covered it.
+ */
+function SwapTag(props: { readonly m: EncounterModel; readonly had: number; readonly reduced: boolean }) {
   return (
-    <span data-swap-tag={props.had} style={{ position: "absolute", top: -5 * u, left: props.plate.w + 6 * u, zIndex: 1, display: "inline-flex" }}>
-      <IntentChip chip={swapChip(props.had)} u={u * 0.82} act={props.m.act} reduced={props.reduced} />
+    <span data-swap-tag={props.had} style={{ display: "inline-flex", flex: "none" }}>
+      <IntentChip chip={swapChip(props.had)} u={props.m.layout.u * 0.82} act={props.m.act} reduced={props.reduced} />
     </span>
   );
 }
@@ -201,7 +206,8 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   // his statuses, or they push the bar under the next man's numbers.
   const tight = phone && (face !== null || e.block > 0) && r.w < ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u + HP_LEAST;
   // Everybody's marks have the same room, the least from a plate to the next man's, so no man's are drawn larger than another's.
-  const beside = (phone && label !== null ? 90 : 0) + (tight ? ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u : 0);
+  const swap = props.clears.get(uid) === undefined ? swapOf(props.plan, uid) : null;
+  const beside = (swap !== null ? SWAP_W * u : 0) + (phone && label !== null ? 90 : 0) + (tight ? ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u : 0);
   const room = Math.max(40, marksRoom(layout.enemyPlates, layout.backdrop.w, u) - beside);
   const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} room={room} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={foe?.traits ?? []} />;
   const body = (
@@ -226,8 +232,9 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         {!untouchable && <HpBar hp={e.hp} max={max} cutTo={off ? 0 : (cut ?? null)} height={12 * u} label={`${name} HP ${e.hp} of ${max}${after}`} />}
       </span>
       {/* On a phone the plate stands on the hand and grows upward, where a rule's line lies: a first meeting's name shares the statuses' row. */}
-      {phone && (label !== null || tight) ? (
+      {(phone && (label !== null || tight)) || swap !== null ? (
         <span style={{ display: "flex", alignItems: "center", gap: 5 * u }}>
+          {swap !== null && <SwapTag m={m} had={swap} reduced={props.reduced} />}
           {tight && badges}
           {label}
           {statuses}
@@ -241,7 +248,6 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
     </span>
   );
   const clears = props.clears.get(uid);
-  const swap = swapOf(props.plan, uid);
   const intent = known !== null && "intent" in known ? (known.intent?.text ?? null) : null;
   return (
     <div
@@ -292,7 +298,6 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         body
       )}
       <Holds m={m} uid={uid} />
-      {clears === undefined && swap !== null && <SwapTag m={m} had={swap} plate={r} reduced={props.reduced} />}
       {clears !== undefined && <ClearTag m={m} then={clears} plate={r} reduced={props.reduced} />}
     </div>
   );

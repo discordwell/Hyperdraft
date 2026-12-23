@@ -84,7 +84,7 @@ function Thing(props: { readonly r: KeepsakeOffer; readonly w: number; readonly 
       <ActionButton actionKey={r.key} tip={tip} moveOn="relic" attrs={{ "data-lying": "" }} style={{ width: w, display: "flex", flexDirection: "column", alignItems: "center", gap: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, textTransform: "none", whiteSpace: "normal" }}>
         <span aria-hidden="true" data-it="" style={{ width: pic, height: pic, flex: "none", position: "relative" }}>
           <span style={{ position: "absolute", inset: "-22%", background: "radial-gradient(closest-side, #fffbe0ee 0%, #fff3b8b0 46%, #fff3b800 100%)" }} />
-          <span style={{ position: "relative", display: "block" }}>
+          <span data-home={ART.relic(r.relic)} style={{ position: "relative", display: "block" }}>
             <Art artKey={ART.relic(r.relic)} w={pic} h={pic} fit="contain" />
           </span>
         </span>

@@ -91,6 +91,11 @@ export type KitRow = {
    * gift back is one of the acts offered, and stands in `took` when it was done.
    */
   readonly gifts: readonly { readonly act: number; readonly offered: readonly string[]; readonly took: readonly string[]; readonly names: readonly string[] }[];
+  /**
+   * Each visit to a shop that had relics: those on its shelf, those of them the gold could pay at some time of the visit, and
+   * those bought. Absent where no shop had one, and in a row of 23 December 2026, 08:30 UTC, or before.
+   */
+  readonly shelf?: readonly { readonly act: number; readonly offered: readonly string[]; readonly could: readonly string[]; readonly took: readonly string[] }[];
   /** The deck at the end by card id, a "+" after it for each tier it was raised (one at most in a row of 22 December 2026 or before). */
   readonly deck: readonly string[];
   /** The cards owned at the end that sat out the fights, said as `deck` says its own; absent where none did. */
