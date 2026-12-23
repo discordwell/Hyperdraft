@@ -4,7 +4,7 @@ import { again } from "../../../../packages/shell/src/art/again.ts";
 import type { ArtTable } from "../../../../packages/shell/src/game.ts";
 import type { Going, Land } from "./parts.ts";
 import { BAND } from "../layout.tsx";
-import { TROLLEY_DECK, gaitOf, onRails } from "./ride.ts";
+import { TROLLEY_DECK, TROLLEY_GOES, gaitOf, onRails } from "./ride.ts";
 import { CUTS } from "./land-cuts.ts";
 
 const urls = import.meta.glob<string>("../../../../../art-runs/yard-last-train/final/night-line/land/*.webp", { eager: true, query: "?url", import: "default" });
@@ -509,15 +509,19 @@ function wayside(act: Act, back: Container, front: Container, art: Sheet, add: A
 function sideTrack(track: ReturnType<typeof strip>) {
   let alpha = 0;
   let y = 0;
+  let empty = Number.POSITIVE_INFINITY;
   return (g: Going): number => {
     let under = Number.POSITIVE_INFINITY;
     for (const f of g.standing) {
       const down = railUnder(f.art);
       if (down !== null && f.y > g.rail + 40) under = Math.min(under, f.y + down);
     }
-    const wanted = Number.isFinite(under);
-    // It lies still under wheels that dip at its joints, and goes on by as it fades when the last has gone.
-    if (wanted && (alpha < .02 || Math.abs(under - y) > 5)) y = under;
+    const rolls = Number.isFinite(under);
+    empty = rolls ? 0 : empty + g.dt;
+    const wanted = rolls || (g.moving && g.page === "fight" && empty < TROLLEY_GOES);
+    // It lies still under wheels that dip at its joints, there as long as the last one's empty trolley, and goes on by as
+    // it fades after that.
+    if (rolls && (alpha < .02 || Math.abs(under - y) > 5)) y = under;
     alpha += ((wanted ? .9 : 0) - alpha) * (g.moving ? Math.min(1, g.dt / 180) : 1);
     track.mesh.alpha = alpha;
     track.mesh.visible = alpha > .004;

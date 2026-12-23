@@ -8,7 +8,7 @@ import type { Texture } from "pixi.js";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { DEPTH } from "./land.ts";
 import type { Going, Standing } from "./parts.ts";
-import { TROLLEY_DECK } from "./ride.ts";
+import { TROLLEY_DECK, TROLLEY_GOES } from "./ride.ts";
 
 /** Px of the stage: how thick the deck is, its wheels' size, how far they stand in from its ends, and how far it lies out past his boots. */
 const DECK = { thick: 6, wheel: 12, in: 13, past: 18, lamp: 9 } as const;
@@ -18,8 +18,8 @@ const DIP = { by: 6, dies: 11, swings: 26, ms: 420 } as const;
 const OFF = { up: 0.05, along: 0.3, pushed: 26 } as const;
 /** How soon it is under him after a knock, and back in its place without him (ms, to a third of the way). */
 const FOLLOWS = { him: 45, home: 150 } as const;
-/** An empty one: how long until it goes by as the land does, and until it is gone. */
-const EMPTY = { slows: 260, ms: 500, fades: 200 } as const;
+/** An empty one: how long until it goes by as the land does, and how long it fades before it is gone. */
+const EMPTY = { slows: 260, fades: 200 } as const;
 
 export type Parts = Readonly<Record<"plank" | "lamp" | "flange" | "silver", Texture>>;
 /** The man as he is drawn this frame: where his feet are, his boots' middle from there where he stands at rest (null in another pose), and their span. */
@@ -91,9 +91,9 @@ class Handcar {
     const u = g.clock - this.left;
     const land = g.speed * g.scale * (1 + (DEPTH * (this.at.y - g.rail)) / (g.view.height - g.rail));
     this.at = { ...this.at, x: this.at.x + g.dt * land * Math.min(1, u / EMPTY.slows) ** 2 };
-    this.root.alpha = Math.max(0, Math.min(1, (EMPTY.ms - u) / EMPTY.fades));
+    this.root.alpha = Math.max(0, Math.min(1, (TROLLEY_GOES - u) / EMPTY.fades));
     this.draw(g, this.off);
-    return u < EMPTY.ms;
+    return u < TROLLEY_GOES;
   }
 
   private draw(g: Going, off: number): void {

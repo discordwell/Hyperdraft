@@ -50,6 +50,8 @@ export function paintedFacing(art: string, pose: string): "left" | "right" | nul
 export const onRails = (art: string): boolean => foeOf(art)?.rails === true || gaitOf(art) === "trolley";
 /** How high a trolley's deck stands over its rail, in stage px. */
 export const TROLLEY_DECK = 11;
+/** How long an empty trolley is still seen rolling on, and its rail under it, in ms. */
+export const TROLLEY_GOES = 500;
 
 type Jolt = { readonly at: number; readonly from: number; readonly size: number };
 type Kick = { readonly at: number; readonly size: number };
