@@ -84,8 +84,9 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   let mind = null // the captain on the other side orders first: his orders, while he thinks. `options.captain(state)` gives their key, or the rules have one of their own
   function thinks() {
+    mind = null // and what he said stays here until he is asked again: he answers while the turn still plays, and show() plays it after the turn
     if (rules.over(S) || !V.waits) return null
-    const at = S, ask = async () => guide?.his?.(at) ?? options.captain?.(at) ?? 'his', orders = (key) => { if (S !== at) return null; const { state, events } = rules.step(S, key); mind = null; if (road && !road.plays(key)) return null; const before = bodies(V); S = state; if (!guide) tape.push({ key, state }); refresh(); return { before, events } }
+    const at = S, ask = async () => guide?.his?.(at) ?? options.captain?.(at) ?? 'his', orders = (key) => { if (S !== at) return null; const { state, events } = rules.step(S, key); if (road && !road.plays(key)) return null; const before = bodies(V); S = state; if (!guide) tape.push({ key, state }); refresh(); return { before, events } }
     return mind = ask().then(orders).catch((e) => { wrong(e); return orders('his') }).catch(() => orders('his:')) // whatever goes wrong in his head, he answers: then with the orders the rules have for him, and at worst with none
   }
   /** With six sides the camera stands as near to her as whoever sails against her lets it: at the beginning of a turn the picture holds every one of them, where each goes next, and her own course for two turns. It
