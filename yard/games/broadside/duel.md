@@ -29,11 +29,38 @@ The twenty-one of them are data, `play/grid/shadow/captains.mjs`; `asks` says in
 - a **place** to begin from which the wish shows on the first turn: Mine Belt goes before her, Blind Side begins behind her, Boarder comes in from the side, Dead Stop lies across.
 They use their Engine Telegraph and Bow Tugs too, which the search had never tried.
 
+**What somebody who knows him does on turn one** (23 December, counted: the same matches with her first swing left out, toward him or away from him, 7 to 10 of each; the numbers are what each cost her of 12, in that order, give or take 1.2). Where the three are alike he does not ask it on turn one.
+
+| Captain | His first three turns | Turn one against him | straight, toward, away |
+|---|---|---|---|
+| Headlong | Comes with his bow on her and swings into her way on turn three | Straight on. Swing when he has ordered his | 1.1, 1.9, 3.6 |
+| Long Fuse | Keeps off to one side, slow torpedoes first | Swing, either way: they come where she would have been | 3.5, 1.9, 2.0 |
+| Full Side | Loads the side she is on and comes to lie beside her | Swing, either way, so that she is not beside him on turn four | 4.6, 3.3, 3.1 |
+| Interceptor | One patrol is out, all else stays home | Swing and lay guns; send nothing out alone | 7.0, 3.9, 3.3 |
+| Held Fire | Takes his way off and waits with a full side | Swing away: never come past that side | 2.9, 0.8, 0.3 |
+| Sealed | Turns his closed side to her | Swing away, and keep what is strong for the turn after he has sealed | 3.3, 3.4, 2.1 |
+| Ambush | Goes along behind his rocks | Swing away from them | 2.4, 1.6, 1.1 |
+| The Carrier | Two Shield Ships stand before him while his flights go out | Swing toward him: the Shield Ships cannot keep up with a bow | 8.1, 6.3, 8.3 |
+| Mine Belt | Goes before her and drops mines | Swing toward him, out of his wake | 3.4, 1.3, 3.3 |
+| Close Escort | His ships stay around him | Not toward him: let them come out | 1.1, 2.9, 0.7 |
+| Long Range | Goes beside her, out of her reach | Swing toward him, inside four spaces | 3.6, 1.6, 4.3 |
+| Boarder | Comes in from the side to lie beside her | Straight on, and keep the bays on that side full | 2.6, 4.7, 5.6 |
+| In and Out | Passes wide, flights out one turn and home the next | Not toward him | 2.1, 4.9, 1.3 |
+| Spearhead | Down her own lane behind a Frigate | Swing away, out of the lane, and come at his back | 3.1, 3.1, 1.4 |
+| The Salvo | On one side of her, two Launchers on the other | Counted before the Launchers stood there | |
+| Twice Over | Keeps all of them with him until they go together | Swing toward him, at the bays | 5.4, 2.4, 7.9 |
+| Dead Stop | Crosses her way slowly, side to her | Swing away and pass behind him | 3.4, 4.3, 1.4 |
+| Blind Side | Behind her from the start | Swing, away rather than toward | 3.1, 3.4, 2.3 |
+| One Pass | Faster every turn, past her on turn four | Straight on: he goes by, and swinging only keeps her before his guns | 0.7, 6.3, 3.7 |
+| Closing In | Comes nearer every turn, Bow Thrusters on turn three | Swing, either way, before the mines lie there | 4.7, 2.0, 2.3 |
+| The Other One | Comes for her side with all she refused | No swing helps on turn one: look at what he carries | 5.1, 5.9, 6.9 |
+
 **The Other One carries what she left** (the lead, 23 December). `play/grid/shadow/left.mjs`: the run keeps all she was offered and refused (`left`), and he has it, on the map from the first stop of act 3 under "What she left", and more of it with every stop. All her refused parts work. Of the cards the newest fourteen, but not blindly: most of what a good player refuses does nothing alone (Decoy, Guard Flight, Hold Fire, Swing Now), and with the plain newest fourteen he cost her 0.9 of 12. So nine of them take hull by themselves, the newest nine of those, and what lives off other cards comes only when he has three of those; what is missing comes from the deck she began with. Counted against the decks runs had when they met him: 4.6 of 12 and lost to in 2 of 16 for whoever chooses best, 6.0 and 6 of 24 for whoever takes every part.
 
 **Where he begins decides more than his hull** (23 December, counted). Bow to bow at 14 ahead he is on her in turn three, and a swing takes two: Headlong cost 8.4 of 12 there and 4.2 from 22 ahead, with the same hull and deck. Begin him 16 to 24 off. Whoever stays keeps away until turn twelve and then comes at her (`last`): without that, The Carrier still stood at turn 25 in every fourth match. From then on it matters more to him every turn, and from turn 16 on he goes one space more a turn than she does: of two that are as fast, the one who runs is never met (`comes` in duel.mjs). Against a player who only runs, twelve matches of the three who stay ended between turns 11 and 27.
 
-**What they cost her** (23 December, 05:15 UTC, the strongest test player, 10 to 16 matches each, so give or take one). Act 1 with the first deck: Long Fuse 1.6, Ambush 3.1, Held Fire 3.8, Full Side 3.9, Interceptor 4.6, Sealed 5.2, Headlong 5.4, in 7 to 10 turns. The first deck loses to The Carrier in half of all matches; with five more cards and a part he costs 2.5. Act 2 with nine more cards and two parts: Close Escort 1.2 to Spearhead 4.3, The Salvo 3.3. Act 3 with six more: Dead Stop 1.2 to Twice Over 7.0; The Other One 7.6, and lost to in half.
+**What they cost her** stands in `play/grid/shadow/tuning.mjs` beside each hull, and is counted again with whole runs whenever something in him changes. 36 runs of the strong player on 23 December, 06:07 UTC, after the wishes: 33 of 100 won, a match 2.3 of 12, an end 4.4.
+**The ends have company** (23 December). The Carrier has two Shield Ships that stand between him and her: what she fires ends there, so she goes through with her bow or comes round. The Salvo has two Launchers on her other side: she begins between them and him, and a bow can look at one side only. Both are said on the map under his name.
 On the map one sees who he is before choosing him: name, hull, parts, what his deck holds. **What one takes after a won match comes out of his deck, and a part off his ship.**
 
 ## The run around it
