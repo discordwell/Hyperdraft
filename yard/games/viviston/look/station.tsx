@@ -10,7 +10,7 @@ import type { Reach } from './dock-lay.ts';
 import { partIn } from './parts.ts';
 import { shotOf } from './people.ts';
 import type { Stands } from './somebody.tsx';
-import { OldBust, Painting, faded, hangs } from './somebody.tsx';
+import { OldBust, Painting, hangs } from './somebody.tsx';
 import type { Skin } from './skins.tsx';
 import { InSkin } from './skins.tsx';
 
@@ -68,7 +68,7 @@ export function Comes({ id, high, stands: { pic, cut }, x }: { readonly id: stri
   // Her hand takes them by the head, or whoever hangs by the hands.
   return (
     <Held pinch={[x + pic.x + pic.w / 2, -0.24 * high]}>
-      <Thing lies={{ x: x + pic.x, y: -pic.up - pic.h, w: pic.w, h: pic.h, ox: pic.w / 2, oy: shot !== null && hangs(shot) ? 0.86 * pic.h : shot?.is === 'place' ? /* below the bar, however high they go */ pic.h + pic.up - 0.86 * high : 0.06 * pic.h }} look={{ '--round': shot === null ? undefined : faded(shot), /* from its upper edge to the ground */ '--foot': `${pic.h + pic.up}px`, '--cut': `${cut}px` } as CSSProperties}>{shot === null ? <OldBust id={id} w={pic.w} h={pic.h} /> : <Painting id={id} shot={shot} />}</Thing>
+      <Thing lies={{ x: x + pic.x, y: -pic.up - pic.h, w: pic.w, h: pic.h, ox: pic.w / 2, oy: shot !== null && hangs(shot) ? 0.86 * pic.h : shot !== null ? /* below the bar, however high they go */ pic.h + pic.up - 0.86 * high : 0.06 * pic.h }} look={{ /* from its upper edge to the ground */ '--foot': `${pic.h + pic.up}px`, '--cut': `${cut}px` } as CSSProperties}>{shot === null ? <OldBust id={id} w={pic.w} h={pic.h} /> : <Painting id={id} shot={shot} />}</Thing>
     </Held>
   );
 }

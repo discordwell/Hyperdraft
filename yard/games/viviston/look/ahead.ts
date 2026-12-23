@@ -9,7 +9,7 @@ import { SKINS, dressed, firstOf } from './skins.tsx';
 import { sentFor } from './there.ts';
 
 /** Hands and containers, then all that is held out at a dock or grown, then who stands there. */
-const ORDER = [/^(hold|hand|box)-/, /^(part|arm)-/, /^face-/] as const;
+const ORDER = [/^(hold|hand|box)-/, /^(part|arm)-/, /^who-/] as const;
 const nth = (name: string): number => { const i = ORDER.findIndex((r) => r.test(name)); return i < 0 ? ORDER.length : i; };
 /** All of them, a few at a time and behind everything else. */
 export async function lookAhead(): Promise<void> {
