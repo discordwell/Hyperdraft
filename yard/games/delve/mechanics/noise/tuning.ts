@@ -79,10 +79,15 @@ export const NOISE_TUNING: NoiseTuningAll = {
   bargainLevels: 2,
 };
 
-/** The noise's tuning in this game: the content's `tuning.mech.noise` over the defaults. */
+const tunings = new WeakMap<Game, NoiseTuningAll>();
+/** The noise's tuning in this game: the content's `tuning.mech.noise` over the defaults, put together once a game. */
 export function noiseTuning(game: Game): NoiseTuningAll {
+  const known = tunings.get(game);
+  if (known !== undefined) return known;
   const own = (game.content.tuning as Partial<DelveTuning>).mech?.["noise"] as Partial<NoiseTuningAll> | undefined;
-  return own === undefined ? NOISE_TUNING : { ...NOISE_TUNING, ...own };
+  const t = own === undefined ? NOISE_TUNING : { ...NOISE_TUNING, ...own };
+  tunings.set(game, t);
+  return t;
 }
 
 /** A count of noise as a person says it: "1", "1.5" (a ring of 15 units is one and a half). */
