@@ -22,11 +22,11 @@ import type { Rect } from "../shared/layout/screens.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 import { tips } from "../shared/ui/Tip.tsx";
 import { plainWhy } from "./why.ts";
-import { answerKey, answerTakes } from "./answer.ts";
+import { answerKey, answerTakes, answersHim } from "./answer.ts";
 import { optionalTakes, stepTakes } from "./optional.ts";
 import { paced } from "../shared/app/pace.ts";
 
-/** Where a dragged card would go: played, into the pitch tray, there with the optional step first (CaseBand.tsx), or to the enemy whose move it answers (AnswerSlot.tsx). */
+/** Where a dragged card would go: played, into the pitch tray, there with the optional step first (CaseBand.tsx), or to the enemy whose move it answers, on his slot (AnswerSlot.tsx) or on him. */
 export type Zone = "play" | "spend" | "optional" | "answer";
 
 export type DragState = {
@@ -67,18 +67,20 @@ export function designPoint(clientX: number, clientY: number): { x: number; y: n
  * slop), someone in the picture who is not in the fight, the stage, or the case. An aimed card dropped on a bystander
  * or a waiting figure goes back to where it came from (ui-v2 D15: "a card dropped on them springs back"), even when it
  * has one target it would otherwise play on. A card with no target plays wherever it is dropped on the stage, whoever
- * stands under the pointer (screen look 1, defect 5: Case File dropped over waiting Big Sal sprang back).
+ * stands under the pointer (screen look 1, defect 5: Case File dropped over waiting Big Sal sprang back), but on a man
+ * who waits for its symbol: there it is his answer. Regression (a player, 2026-12-23): it was played as Block.
  */
-export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: number, y: number): { readonly zone: Zone | null; readonly target: number | null } {
+export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: number, y: number, card: CardUid | null = null): { readonly zone: Zone | null; readonly target: number | null } {
   const l = m.layout;
   if (inside(l.hand, x, y) || l.handCards.some((card) => inside(card, x, y + AIM_LIFT))) return { zone: null, target: null };
   const targets = new Set(options.flatMap((o) => (o.target === null ? [] : [o.target])));
   for (let i = 0; i < m.pv.enemies.length; i++) {
     const uid = m.pv.enemies[i]!.uid;
-    if (!targets.has(uid)) continue;
+    const answers = card !== null && answersHim(m, uid, card);
+    if (!targets.has(uid) && !answers) continue;
     const c = l.chips[i];
     const chips = c === undefined ? undefined : { x: c.x, y: c.foot - CHIP_H * l.u, w: c.w, h: CHIP_H * l.u };
-    for (const r of [l.enemyPlates[i], l.enemySlots[i], chips]) if (r !== undefined && inside(r, x, y, SLOP)) return { zone: "play", target: uid };
+    for (const r of [l.enemyPlates[i], l.enemySlots[i], chips]) if (r !== undefined && inside(r, x, y, SLOP)) return { zone: answers ? "answer" : "play", target: uid };
   }
   for (const d of m.lying) if (targets.has(d.uid as EnemyUid) && (inside(d.plate, x, y, SLOP) || inside(d.slot, x, y, SLOP))) return { zone: "play", target: d.uid };
   if (inside(l.endTurn, x, y)) return { zone: null, target: null };
@@ -114,7 +116,7 @@ function under(m: EncounterModel, uid: CardUid, client: { readonly x: number; re
     if (inside({ x: r.left, y: r.top, w: r.width, h: r.height }, client.x, client.y, stepKey === undefined ? ANSWER_SLOP : 0)) return placeTakes(m, uid, { answerOf, stepKey });
   }
   const p = designPoint(client.x, client.y);
-  return hitTest(m, m.playsOf(uid), p.x, p.y);
+  return hitTest(m, m.playsOf(uid), p.x, p.y, uid);
 }
 
 /** How far an aimed card stands lifted out of its place (ui-v2-additions section 1: "it lifts 14 pixels"), at u = 1. */
@@ -155,6 +157,9 @@ export class DragStore {
   drawn: DrawnCard | null = null;
   /** The card let go over what takes it: it goes from there into his hand (fx/fx.ts `play`) and is not seen in its slot again. */
   private thrown: { readonly uid: CardUid; readonly drawn: DrawnCard } | null = null;
+  /** Where each card of the clip lies there (design pixels): one taken back goes from there. */
+  readonly clipped = new Map<CardUid, Rect>();
+  private fell: { readonly uid: CardUid; readonly r: Rect } | null = null;
   /** The clock time of the last drop, for END TURN's quiet window. */
   lastDropAt = Number.NEGATIVE_INFINITY;
   /** A press that turned into a drag must not also click. */
@@ -197,6 +202,12 @@ export class DragStore {
 
   throws(uid: CardUid): void {
     this.thrown = this.drawn === null ? null : { uid, drawn: this.drawn };
+    this.fell = this.drawn === null ? null : { uid, r: this.drawn.r };
+  }
+
+  /** Where the card `uid` was let go just now, into the clip or out of it; null when it was pressed there. */
+  letGoAt(uid: CardUid, now: number): Rect | null {
+    return this.fell?.uid === uid && now - this.lastDropAt < 100 ? this.fell.r : null;
   }
 
   /** Where the card `uid` was let go, and the throw is over; null when it was not thrown. */

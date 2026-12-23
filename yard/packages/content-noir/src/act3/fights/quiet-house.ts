@@ -5,7 +5,7 @@ import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, also, asksMore, attack, cycle, defeat, fleeAll, onHard, onceFilled, says, step, stoppedBy, symbols, together } from "../../dsl.ts";
+import { action, also, asksMore, attack, cycle, defeat, fleeAll, onHard, onceFilled, onTheCase, says, step, stoppedBy, symbols, together } from "../../dsl.ts";
 
 const CASE = caseId("the_quiet_house");
 const PRUCE = enemyId("matron_pruce");
@@ -20,7 +20,7 @@ const BEDS = 4;
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 /** The way out of the ward for the sleepers. On Hard she is at its door as you walk in. */
 const LINEN = "the_linen_room";
-const locks = stoppedBy({ symbol: "lips" }, action("locks_the_linen_room", "Locks the Linen Room", [asksMore(2, LINEN)]));
+const locks = onTheCase("lips", action("locks_the_linen_room", "Locks the Linen Room", [asksMore(2, LINEN)]));
 const sleeps = action("sleeps", "Sleeps", []);
 const walks = onHard([attack(WOKEN_ON_HARD)], action("walks_in_his_sleep", "Walks in His Sleep", [attack(WOKEN)], "reach"));
 const asleep = (hits: number): string => `He does nothing until he is woken, by a hit or by a card too many. Then he hits for ${hits} as the turn ends, and lies down again.`;

@@ -123,7 +123,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 5 * u }}>
       {/* As tall as a shield, so the slip stays where it lies as Block comes and goes. */}
       <span style={{ display: "flex", alignItems: "center", gap: 6 * u, minHeight: 30 * u }}>
-        {pv.block > 0 && <BlockShield m={m} n={pv.block} u={u} attr="data-block" reduced={props.reduced} />}
+        <BlockShield m={m} n={pv.block} u={u} attr="data-block" reduced={props.reduced} />
         <HpBar hp={hp} max={max} loss={loss} height={12 * u} label={`HP ${hp} of ${max}${loss > 0 ? `; ending the turn now leaves ${Math.max(0, hp - loss)}` : ""}${heart?.then == null ? "" : `, then ${heart.then}`}`} />
         {heart !== null && <Tag heart={heart} u={u} reduced={props.reduced} />}
       </span>

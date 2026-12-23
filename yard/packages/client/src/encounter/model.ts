@@ -68,6 +68,8 @@ export type EncounterModel = {
   /** What of it serves the open step: the cards that stand up, and the symbols it takes. */
   readonly serves: Serves;
   readonly playsOf: (uid: number) => readonly PlayOption[];
+  /** Whose move comes to nothing as the turn stands, a staged spend counted (`idleOf`): there is nothing of theirs to stop. Absent while a replay runs. */
+  readonly idle?: ReadonlySet<number>;
   readonly enemyName: (uid: number) => string;
   /** An enemy's kind (its EnemyId), a dying one's included, or null when no observation of this session named it. */
   readonly kindOf: (uid: number) => string | null;

@@ -6,7 +6,7 @@ import { caseId, enemyId, leadId } from "@yard/core";
 import type { CaseRules } from "@yard/mechanics";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, also, attack, cycle, defeat, exposes, fleeAll, onHard, onceFilled, saysOnHard, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
+import { action, also, attack, cycle, defeat, exposes, fleeAll, onHard, onceFilled, onTheCase, saysOnHard, step, symbols, together, wave } from "../../dsl.ts";
 import { USHER } from "../enemies.ts";
 
 const CASE = caseId("the_croupier");
@@ -27,7 +27,7 @@ const red = onHard([attack(topCost(AN_ENERGY_ON_HARD, STAKE))], action("comes_up
 const RAKE = 18;
 /** On Hard the house stands you one before the first card is turned. Read as your turn starts: a blow may miss and a symbol may be dead. */
 const ONES_ON_THE_HOUSE = 4;
-const stands = stoppedBy({ symbol: "lips" }, action("stands_you_a_drink", "Stands You a Drink", [{ op: "addDrunk", n: ONES_ON_THE_HOUSE }]));
+const stands = onTheCase("lips", action("stands_you_a_drink", "Stands You a Drink", [{ op: "addDrunk", n: ONES_ON_THE_HOUSE }]));
 const yours = { op: "nextEnergy", n: topCost(1) } as const;
 const black = onHard([attack(RAKE), yours], action("comes_up_black", "Black: You Collect", [yours]));
 

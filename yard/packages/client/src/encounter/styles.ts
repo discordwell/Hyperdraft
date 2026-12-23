@@ -4,6 +4,7 @@
 // motion of a game event comes from the effects layer on the replay's clock.
 
 import { PAYS } from "../shared/layout/encounter.ts";
+import { TURNED } from "../shared/timeline/durations.ts";
 import { RAISED } from "./hand-places.ts";
 
 /** The case's file: manila, its front at the top left, a piece of it where symbols are handed in. */
@@ -64,6 +65,13 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 @keyframes enc-tick-odd { from, 25% { scale: var(--tick, 1.2); } }
 @keyframes enc-tick-even { from, 25% { scale: var(--tick, 1.2); } }
 button.enc-block { --tick: 1.05; }
+/* What a scry turned up comes in as one stack, face down, and is turned over card by card (ScryPanel.tsx). */
+.enc-scry-new { animation: enc-scry-in calc(${TURNED.in}ms * var(--pace)) var(--ease-out); }
+.enc-scry-new > * { animation: enc-scry-up calc(${TURNED.turn / 2}ms * var(--pace)) var(--ease-out) calc((${TURNED.in + TURNED.turn / 2}ms + ${TURNED.apart}ms * var(--nth)) * var(--pace)) both; }
+.enc-scry-new > .enc-scry-back { animation: enc-scry-off calc(${TURNED.turn / 2}ms * var(--pace)) ease-in calc((${TURNED.in}ms + ${TURNED.apart}ms * var(--nth)) * var(--pace)) both; }
+@keyframes enc-scry-in { from { translate: var(--from) 0; } }
+@keyframes enc-scry-up { from { scale: 0 1; } }
+@keyframes enc-scry-off { to { scale: 0 1; } }
 /* His energy goes dull when it is gone, and fills as his turn comes. */
 [data-energy-burst] .burst-art { transition: filter 90ms; }
 [data-energy="0"] > .burst-art { filter: saturate(0.4) brightness(0.62); }
@@ -258,7 +266,10 @@ button.enc-block { --tick: 1.05; }
 .tile-extra { display: flex; flex-direction: column; gap: 3px; }
 .tile-extra-piece { display: inline-flex; align-items: center; gap: 6px; }
 .tile-extra-start { display: block; padding-left: 10px; border-left: 2px solid currentColor; }
-.enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); top: calc(-17 * var(--u)); right: calc(-8 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
+.enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); top: calc(-21 * var(--u)); right: calc(-8 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
+/* Next turn's, in the grey of a move that is not this turn's; and what stops it, in the slot it is given in on him. */
+.enc-tile-coming[data-later] { filter: grayscale(0.9); }
+.enc-tile-stop { display: inline-flex; margin: calc(-1 * var(--u)) calc(-2 * var(--u)) calc(-1 * var(--u)) calc(1 * var(--u)); padding: calc(1 * var(--u)); background: var(--panel); color: var(--paper); --cut: var(--panel); --glyph: var(--paper); border: calc(1.5 * var(--u)) dashed var(--paper); border-radius: calc(3 * var(--u)); }
 .enc-gap { width: calc(6 * var(--u)); }
 .enc-or { align-self: stretch; width: 2px; margin: 0 calc(6 * var(--u)); background: var(--step-join); opacity: 0.6; transform: skewX(-18deg); }
 /* The rival's track, drawn red in every case (BUILD-WORDS W7; "the red track" in its tooltips and the log): the runner's

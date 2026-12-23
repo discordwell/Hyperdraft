@@ -324,7 +324,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .offer .turn-up, .relic-offer .turn-up { transition: translate calc(90ms * var(--pace)) var(--ease-out), scale calc(90ms * var(--pace)) var(--ease-out); }
 @media (hover: hover) { :is(.offer, .relic-offer) > button.ware:hover:not(:disabled) > .turn-up { translate: 0 -12px; scale: 1.04; } }
 .reward-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-/* The reward: the case's file lies open (docs/yard/four-dollars/frame.md 4). On its left side the sheet with the place's
+/* The reward: the case's file lies open (frame.md, part 4). On its left side the sheet with the place's
    picture, the stamp across it, its name and what it paid; on its right side what he may take, under clips; the way out is
    the tag on its string. The foot under it is the deck's symbols, beside the block. On a narrow page, a phone, and where more
    than three things lie in it, the sheet goes along the file's upper edge. Lengths are the drawing's, on 1728 by 934. */

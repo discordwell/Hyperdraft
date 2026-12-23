@@ -145,7 +145,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
     if (e.from === "resolving" && e.to === "habits") return one("card.pin");
     // In a spend each card leaves in turn; at the end of a turn the hand goes together, one flick after another, each a little lower.
     if (e.from === "hand" && e.to === "discard") return one("card.gather", { delay: HAND_OUT_EVERY * c.nth, detune: -35 * c.nth });
-    if (e.to === "revealed") return one("card.flick");
+    // Each is heard as its panel turns it over (encounter/ScryPanel.tsx).
+    if (e.to === "revealed") return none;
     if (e.from === "revealed" || e.to === "window" || e.to === "unseen") return one("card.tap", { delay: EACH * c.nth });
     if (e.to === "gone") return none;
     if (e.from === "deck") return c.within.includes("enemyAct") || c.within.includes("sceneAct") ? one("card.slap", { delay: 90 * c.nth }) : one("card.draw", { delay: EACH * c.nth });

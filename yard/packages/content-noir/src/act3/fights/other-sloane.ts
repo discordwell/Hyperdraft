@@ -6,7 +6,7 @@ import { EVERYTHING, caseId, enemyId, leadId, stepKey } from "@yard/core";
 import type { CaseRules } from "@yard/mechanics";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, cycle, defeat, exposes, heHesitates, onHard, onceFilled, saysOnHard, step, stoppedBy, symbols, takesOff, together } from "../../dsl.ts";
+import { action, cycle, defeat, exposes, heHesitates, onHard, onceFilled, onTheCase, saysOnHard, step, symbols, takesOff, together } from "../../dsl.ts";
 
 export const THE_OTHER_MR_SLOANE = caseId("the_other_mr_sloane");
 const OTHER = enemyId("the_other_sloane");
@@ -22,7 +22,7 @@ const rule = (thrown: number): CaseRules => ({ says: { line: `He goes first: he 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const plays = (n: number, throws: number) => [{ op: "playsYours" as const, n, throws }];
 /** He puts your name to it: what you have on who signed is his. Your own license stops him. */
-const signs = stoppedBy({ symbol: "book" }, onHard([...plays(1, THROWN_ON_HARD), takesOff(EVERYTHING, SIGNED)], action("signs_your_name", "Signs Your Name", [...plays(1, THROWN), takesOff(EVERYTHING, SIGNED)], "fist")));
+const signs = onTheCase("book", onHard([...plays(1, THROWN_ON_HARD), takesOff(EVERYTHING, SIGNED)], action("signs_your_name", "Signs Your Name", [...plays(1, THROWN), takesOff(EVERYTHING, SIGNED)], "fist")));
 const three = onHard(plays(PLAYS, THROWN_ON_HARD), action("does_what_youd_do", "Does What You'd Do", plays(PLAYS, THROWN), "fist"));
 const two = onHard(plays(AFTER, THROWN_ON_HARD), action("does_most_of_it", "Does Most of It", plays(AFTER, THROWN), "fist"));
 
