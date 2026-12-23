@@ -53,6 +53,9 @@ const OVERS = '[data-region="run-bar"], [data-region="boat"]';
 /** What a reader of the page finds a thing by: a copy has none of it. */
 const NAMES = ["data-region", "data-zone", "data-control", "data-setting", "data-action-key", "data-action-name", "data-action-label", "data-move-on", "data-opens", "data-offer", "data-card-uid", "data-card-zone", "data-drop", "data-value-of", "data-stop", "data-words", "id", "role", "aria-label", "tabindex"];
 
+/** What a copy of `x` is no longer known by. A picture's own parts find each other by their ids: without, the posts of a cove's boards went out as its page left (filmed 2026-12-23). */
+export const unnamed = (x: Element): readonly string[] => (x.closest("svg") === null ? NAMES : NAMES.filter((name) => name !== "id"));
+
 const moves = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && typeof el.animate === "function";
 
 const POSE = ["transform", "translate", "rotate", "scale", "opacity"];
@@ -79,7 +82,7 @@ export function copyOf(el: HTMLElement): HTMLElement {
   }
   // The string of lights and Pip's boat are the next page's too, with what changed on them.
   for (const x of copy.querySelectorAll(OVERS)) x.remove();
-  for (const x of [copy, ...copy.querySelectorAll("*")]) for (const name of NAMES) x.removeAttribute(name);
+  for (const x of [copy, ...copy.querySelectorAll("*")]) for (const name of unnamed(x)) x.removeAttribute(name);
   const rolled = el.querySelectorAll("[data-scrolls]");
   copy.querySelectorAll<HTMLElement>("[data-scrolls]").forEach((x, i) => { x.dataset["rolled"] = `${rolled[i]!.scrollLeft} ${rolled[i]!.scrollTop}`; });
   // A copy of a painted canvas is blank.
