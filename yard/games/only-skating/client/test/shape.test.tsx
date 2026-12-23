@@ -74,7 +74,7 @@ describe("the client's contract", () => {
   it("names the look's own places, each with its plate, and stands each fight in one", () => {
     expect([...PLACES].sort()).toEqual([...lookPlaces].sort());
     for (const p of PLACES) expect(PLATE[p]).toMatch(/^bg\/[a-z]+\/[a-z]+$/);
-    expect(new Set(Object.values(PLATE)).size).toBe(PLACES.length);
+    expect(new Set(Object.values(PLATE)).size).toBe(Object.keys(PLATE).length);
     expect(placeOfFight(1, "a1_orders")).toBe("holy-ground");
     expect(placeOfFight(2, "x")).toBe("no-mans-land");
     expect(placeOfFight(3, "x")).toBe("deep-end");

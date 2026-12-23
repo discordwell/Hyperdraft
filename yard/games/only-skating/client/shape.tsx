@@ -44,6 +44,8 @@ import type { PartyId } from "../bible/story.ts";
 import { parties } from "../bible/story.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { PARK } from "../content/park.ts";
+import type { Country, SpotId } from "./spots.ts";
+import { SPOTS, SPOT_IDS, plateOfSpot, spotOf, spotOfFight, spotOfPlate } from "./spots.ts";
 
 export type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, LineView, PartyId, SpotShape };
 export { KINDS };
@@ -303,16 +305,18 @@ export const foeOfFigure = (id: FigureId): number | null => (/^e([1-9][0-9]*)$/.
 export const PLACES = ["holy-ground", "no-mans-land", "deep-end", "home", "last-park", "pump-room", "undercity"] as const;
 export type Place = (typeof PLACES)[number];
 
-/** A place a fight stands in: every place but the home and the pump room. */
-export type FightPlace = Exclude<Place, "home" | "pump-room">;
+/** A place a fight stands in: a spot of its own (spots.ts), or its act's place, which is every place but the home and the pump room. */
+export type FightPlace = Country | SpotId;
 
 /**
  * Each place's plate, by its art key. The 2D stage and every page picture draw it by vigil's final (the art run's name
  * for `bg/city/stair` is `bg.city.stair`); the Theatre's world is chosen by the same key (`StageScene.backdrop`), which
  * client/skin/world.ts maps to its place. A case has no plate of its own: 44 `bg.case.*` keys have nothing (the art
- * handoff), and a fight stands in its act's place.
+ * handoff), and a fight stands in its act's place. A spot's key (spots.ts) is its set's alone: with no 3D it is drawn by
+ * its country's plate (`flatPlate`).
  */
-export const PLATE: Readonly<Record<Place, string>> = {
+export const PLATE: Readonly<Record<Place | SpotId, string>> = {
+  ...(Object.fromEntries(SPOT_IDS.map((id) => [id, plateOfSpot(id)])) as Record<SpotId, string>),
   "holy-ground": "bg/city/stair",
   "no-mans-land": "bg/front/trench",
   "deep-end": "bg/dome/pool",
@@ -322,13 +326,24 @@ export const PLATE: Readonly<Record<Place, string>> = {
   undercity: "bg/city/drain",
 };
 
+/** The picture a backdrop is drawn by where nothing is built of it: a spot's is its country's plate, any other its own. */
+export function flatPlate(key: string): string {
+  const spot = spotOfPlate(key);
+  return spot === null ? key : PLATE[spotOf(spot).in];
+}
+
+/** The place a spot's sky and skyline are of; a place that is no spot is its own. */
+export const countryOf = (place: FightPlace): Country => (place in SPOTS ? spotOf(place as SpotId).in : (place as Country));
+
 /**
- * The place a fight stands in: the Last Park's case (content/park.ts `PARK`) its own, the undercity's its storm drain, else its act's. A caller holds
+ * The place a fight stands in: the spot that is its own (spots.ts), else the Last Park's case (content/park.ts `PARK`) its own, the undercity's its storm drain, else its act's. A caller holds
  * the case's id as core keys it, with its dashes made underscores (content/keys.ts `fight`: "a4_park"), so the id is
  * compared with its dashes put back (ask T7-park-place).
  */
 export function placeOfFight(act: number, caseId: string): FightPlace {
   const key = caseId.replace(/_/g, "-");
+  const spot = spotOfFight(key);
+  if (spot !== null) return spot;
   if (key === PARK || act >= 4) return "last-park";
   if (FIGHTS[key]?.under === true) return "undercity";
   return act <= 1 ? "holy-ground" : act === 2 ? "no-mans-land" : "deep-end";
@@ -354,6 +369,7 @@ export type Share = { readonly x: number; readonly y: number };
 export type SetLevels = { readonly hero: Share; readonly floor: number; readonly perches: readonly Share[] };
 
 export const SET: Readonly<Record<FightPlace, SetLevels>> = {
+  ...SPOTS,
   "holy-ground": { hero: { x: 0.165, y: 0.613 }, floor: 0.733, perches: [{ x: 0.638, y: 0.683 }] },
   "no-mans-land": { hero: { x: 0.165, y: 0.639 }, floor: 0.74, perches: [{ x: 0.85, y: 0.654 }] },
   "deep-end": { hero: { x: 0.165, y: 0.625 }, floor: 0.728, perches: [{ x: 0.63, y: 0.654 }] },
