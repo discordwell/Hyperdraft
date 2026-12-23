@@ -38,4 +38,6 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
   // He stands behind this shutter, or comes to it next, or is elsewhere.
   station: (f) => ({ how: shots(f).some((a) => (a.in ?? 0) <= 0) ? 1 : first(f, "load") !== undefined || shots(f).length > 0 ? 0.3 : 0 }),
 };
+/** Whether it has torn itself out of our hands and stands open since, until its great blow has fallen: this turn it only did that, `rams` it strikes now (asked for so, 2026-12-23). */
+export const torn = (f: Foe, v: Pick<Fight, "turn">): "tears" | "rams" | null => { const at = f.memo?.["torn"]; return at === v.turn ? "tears" : at === v.turn - 1 ? "rams" : null; };
 export const shows = (f: Foe, v: Fight): Shows => SHOWS[f.kind]?.(f, v) ?? {};

@@ -65,22 +65,26 @@ with feathers, the guy in a suit with wolf fur instead of hair, flexible feet. T
   An old fashion of ours, worn for style, is a good joke once; it belongs to the wolf, Maud and the Abernathys.
 - **For the work:** one thing done very well, and thought through (ears, arms, eyes, fingers); the rest of the person quite ordinary.
 - **What is strange makes sense, and is ordinary here** (2026-12-23, said of the terratos and true of everybody): a change is for what somebody does, nobody aboard looks twice at it, and it is best seen while they do something ordinary with it.
-- **Terratos**, a few: people who had themselves rebuilt for heavy work in hard vacuum and free fall. The owner's words, 2026-12-23, and they take the place of what stood here before (a ball of tentacles):
-  "It has to make sense; they have bodies and mouths and eyes all over (remember they are bioengineered for zero gravity, the people who choose to become terratos are the same blue collar dudes who would be buying
-  a F150 with their first roofing paycheck." "They *are* offputting to our normal human eyes. They look kinda like lovecraftian horrors! In the context of this world they are completely normal and we should make an
-  effort to show them doing ordinary human things. Sitting at a table playing cards is a perfect example." "They should be drawn with an eye for toughness and efficiency." "A human face on a terrato body is fine";
-  "terratos take a variety of forms, some more recognizably human than others."
-  - **The build is the work.** Little Norm is a pusher: short, square, all shoulder, a human face set deep between them. Ulla is a rigger: long, lean, no face, all reach. Fourth Gate was a gatekeeper: broad and flat as a round
-    door, ridged like a bulkhead, five mouths. Bernadette is a lifter: a barrel, two tentacles far thicker than the others, a human face.
-  - **Tough and efficient, nothing for show.** Hide like a tyre, with tread where it grips; eyes on every side, because a load can come from anywhere, under lids that shut airtight, one of them at the tip of a thin
-    tentacle to look round corners with; fins that give off heat. Always at home in weightlessness: braced, reaching, holding on to one thing and handling another.
+- **Terratos**, a few: people who had themselves rebuilt for heavy work in hard vacuum and free fall. The owner's words, 2026-12-23, in the order they were said; the later goes before the earlier:
+  "It has to make sense [...] remember they are bioengineered for zero gravity, the people who choose to become terratos are the same blue collar dudes who would be buying a F150 with their first roofing paycheck."
+  "They *are* offputting to our normal human eyes. [...] In the context of this world they are completely normal and we should make an effort to show them doing ordinary human things."
+  "They should be drawn with an eye for toughness and efficiency." "A human face on a terrato body is fine"; "terratos take a variety of forms, some more recognizably human than others."
+  "They should look horrifying, but the problem with horror is that it's done primarily to be scary." "They don't need more than one mouth!" "You need to very carefully design the terrato forms. Do a bunch of
+  bioengineering then hide all of that work." "More female terratos."
+  - **The body is thought out first, and nobody explains it.** Why this limb, why this hide, where the heat goes, what holds on while another part works: whoever designs one can answer it, and the picture only shows somebody at cards.
+  - **The build is the work.** Little Norm is a pusher: short, square, all shoulder, a human face set deep between them. Ulla is a rigger: long, lean, all reach. Fourth Gate was a gatekeeper: broad and flat as a round door, ridged
+    like a bulkhead. Bernadette is a lifter: a barrel, two tentacles far thicker than the others, a human face.
+  - **Tough and efficient, nothing for show.** ONE mouth. Hide like a tyre, with tread where it grips; eyes where a load can come from, under lids that shut airtight, one of them at the tip of a thin tentacle to look round
+    corners with; fins that give off heat. Always at home in weightlessness: braced, reaching, holding on to one thing and handling another.
   - **What they do is what everybody does,** with one true small detail: cards after the shift, a shower with a dainty pink bottle, a bedtime story, lunch with the crew. One hand of cards each, one lunch each.
   - **Nobody in the game ever finds one of them strange,** and no sentence of ours does: no joke about monsters, none about machines.
+- **Nobody aboard is quite an ordinary human** (the owner, 2026-12-23: "maybe they're not completely normal, maybe one guy has like six radial arms (instead of feet, basically the whole space monkey thing) and the most
+  clearly human one is wearing some cybernetics"). That goes for whoever stands or sits at the edge of a picture as well: one has six arms round a short trunk and no legs, one a machine arm.
 - **A person is no bust.** The owner, 2026-12-23, of the pictures: "Give me some different shots, different angles, slightly different styles. person facing the camera and smiling is fine as a default but it can't just be that."
   So every picture that is ordered says from where one looks, in which moment and in which light, and the list is laid out as a table first; where a column says the same more than four times, it is changed.
   A picture may be tall, wide or square, somebody may hang into it from above, be seen from behind or be small in a large place, and the page gives way to the picture.
 - **Fashion:** a lot of it. Plumage, fur, skin that moves its own patterns, feet as clever as hands. Groomed, and in good taste or gloriously not.
-- Living and grown, never bolted on: no metal, no cables, nothing that glows for show. Not a costume, not an animal, not a monster, no joke.
+- Living and grown, never bolted on: no metal, no cables, nothing that glows for show; the one exception is somebody's plain machine arm at the edge of a picture (above). Not a costume, not an animal, not a monster, no joke.
 
 **Freeport Viviston** is where all shapes go, and some of the Melk, of the Bitaxi and even of the Court have gone there too. It hangs in the long night behind
 Corrigan, a ringed giant, sixty kilometres of grown city that lives on borrowed light: forty mirrors in high orbit, a quarter of the city to each. The siege lets nothing
