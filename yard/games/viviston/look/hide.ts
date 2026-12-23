@@ -16,3 +16,11 @@ export function inHide(picture: HTMLImageElement, tones: Tones, dark: (x: number
   for (let i = 0; i < dots.length; i += 4) if (dots[i + 3]! > 0) { const k = dark((i / 4) % c.width, Math.floor(i / 4 / c.width)); for (const n of [0, 1, 2] as const) dots[i + n] = dots[i + n]! * (a[n] + (b[n] - a[n]) * k); }
   g.putImageData(all, 0, 0); return c;
 }
+/** A painted hand in the colour of her skin, and what it holds as it was: only what is skin is changed (asked for so, 2026-12-23). */
+export function inSkin(picture: HTMLImageElement | HTMLCanvasElement, tone: Colour): HTMLCanvasElement {
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!; c.width = picture.width; c.height = picture.height; g.drawImage(picture, 0, 0);
+  const all = g.getImageData(0, 0, c.width, c.height), dots = all.data, skin = (i: number): number => { const r = dots[i]!, most = Math.max(1, r); return r < dots[i + 2]! ? 0 : Math.max(0, Math.min(1, ((r - dots[i + 1]!) / most - 0.2) / 0.1)); };
+  const its: number[] = []; for (let i = 0; i < dots.length; i += 4 * 5) if (dots[i + 3]! > 240 && skin(i) === 1) its.push(dots[i]!, dots[i + 1]!, dots[i + 2]!, 255); if (its.length < 400) return c;
+  const by = towards(usualOf(new Uint8ClampedArray(its)), tone); for (let i = 0; i < dots.length; i += 4) if (dots[i + 3]! > 0) { const k = skin(i); if (k > 0) for (const n of [0, 1, 2] as const) dots[i + n] = dots[i + n]! * (1 + (by[n] - 1) * k); }
+  g.putImageData(all, 0, 0); return c;
+}
