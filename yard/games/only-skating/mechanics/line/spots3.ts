@@ -15,10 +15,7 @@ import { wouldHit } from "./grows.ts";
 import { carryOrder, landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { acts, callOff, goes, isHard, kindOf, leftUp, moved, placeHitsHer, theirs, waits, wakes, walkOff } from "./spot-verbs.ts";
-
-/** The tricks of the line, its plain cards left out. */
-const tricksOf = (s: LineState): readonly LineCard[] => s.cards.filter((c) => !c.plain);
+import { acts, callOff, goes, isHard, kindOf, leftUp, moved, placeHitsHer, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** Who of them would do something at the end of this turn. */
 const active = ({ es }: SpotAt): number[] => theirs(es).filter((uid) => acts(es, uid));
@@ -129,7 +126,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       if (did.foe !== undefined) goes(es, did.foe);
     },
     asks: ({ s }) => asked(s).map((kind, i) => ({ kind, has: i < begun(s, asked(s)) })),
-    also: ({ s }) => asked(s).map((_, i) => ({ thing: `sun-${i + 1}`, at: i < begun(s, asked(s)) ? 1 : 0 })),
+    things: ({ s }) => Object.fromEntries(asked(s).map((_, i) => [`sun-${i + 1}`, i < begun(s, asked(s)) ? 1 : 0])),
     worth: ({ s }) => (begun(s, asked(s)) / asked(s).length) * 0.5,
   },
   "a3-ledges": {

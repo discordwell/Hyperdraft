@@ -17,7 +17,7 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
-import type { SpotPay } from "../mechanics/types.ts";
+import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { bestOf, bestRead, leftOf, leftRead } from "./end.tsx";
 import { NEW_ROAD, hindsight, roadAfter, roadRead } from "./hindsight.ts";
@@ -130,8 +130,14 @@ export function paidAt(d: Pick<Delivered<GameEvent>, "cue" | "replay" | "at">, p
   const e = d.cue.t === "event" ? d.cue.event : null;
   if (e === null || e.e !== "mech" || e.by !== LINE) return paid;
   const when = { foe: (e.about?.foe as number | undefined) ?? null, replay: d.replay, at: d.at };
-  if (e.ev === LINE_EV.spotDone) return { pays: (e.about?.own as unknown as readonly SpotPay[] | undefined) ?? [], to: null, ...when };
-  if (e.ev === LINE_EV.spotMoved) return { pays: [], to: (e.about?.own as unknown as { readonly at: number } | undefined)?.at ?? 0, ...when };
+  if (e.ev === LINE_EV.spotDone) {
+    const own = e.about?.own as unknown as SpotDone | undefined;
+    return { pays: own?.pays ?? [], thing: own?.thing ?? null, to: null, ...when };
+  }
+  if (e.ev === LINE_EV.spotMoved) {
+    const own = e.about?.own as unknown as SpotMoved | undefined;
+    return { pays: [], thing: own?.thing ?? null, to: own?.at ?? 0, ...when };
+  }
   return paid;
 }
 

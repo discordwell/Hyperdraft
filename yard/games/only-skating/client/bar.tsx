@@ -73,7 +73,7 @@ export function spotNow(o: Observation): { readonly name: string; readonly kinds
   const mech = mechOf(o);
   if (mech === null || o.screen.view !== "encounter") return null;
   const spot = mech.line.spot;
-  return spot.trick !== null && !spot.counts ? null : { name: o.screen.case.name, kinds: spot.kinds };
+  return (spot.trick !== null || spot.bare) && !spot.counts ? null : { name: o.screen.case.name, kinds: spot.kinds };
 }
 
 /** The act and its place, at the bar's left: "ACT 1 Holy Ground"; on a phone the act alone, its place in its words. */
