@@ -325,6 +325,8 @@ export type WasCut = { readonly card: number; readonly n: number };
  */
 export type Local = {
   readonly aim: number | null;
+  /** What the card he holds would be played on where the pointer is; absent: nothing. */
+  readonly over?: Over | null;
   readonly rest: Healed | null;
   readonly scene: number;
   readonly told: CageTold | null;
@@ -399,6 +401,8 @@ export type CageTold = {
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
+  /** The card he holds came over something it can be played on, or left it. */
+  | { readonly t: "over"; readonly on: Over | null }
   | { readonly t: "rested"; readonly heal: number }
   | { readonly t: "restSeen" }
   /** On to a scene's next picture, or to picture `to` (past its last: the scene is left, as SKIP does). */
@@ -424,6 +428,9 @@ export type Msg =
    */
   | { readonly t: "removing"; readonly open: boolean };
 
+/** What a card held would be played on: a thing, by its uid, or the room for a card that aims at none. Its coming there is heard (audio.ts; 2026-12-23). */
+export type Over = number | "room";
+
 /** What the views draw from (Slice.model). */
 export type Model = {
   /** The newest observation, and the one of the page presented now (a step's first, until a cut). */
@@ -433,6 +440,7 @@ export type Model = {
   readonly view: View | null;
   readonly legal: readonly Legal<Shape>[];
   readonly aim: number | null;
+  readonly over?: Over | null;
   readonly rest: Healed | null;
   readonly scene: number;
   /** Who the cage holds as the replay has told it so far (`Local.told`); absent or null off a replay. */

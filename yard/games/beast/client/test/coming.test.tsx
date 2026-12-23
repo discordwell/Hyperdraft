@@ -61,8 +61,8 @@ describe("a room with more to come", () => {
     for (const page of [drawn("a2_typing", 1728, 934, undefined, "hard"), drawn("a2_typing", 712, 300, "phone", "hard")]) {
       expect(page).toContain("Next: ");
       expect(page).toContain(says);
+      expect(page).toMatch(/data-coming-hit="[^"]+"/);
     }
-    expect(drawn("a2_typing", 1728, 934, undefined, "hard")).toMatch(/data-coming-hit="[^"]+"/);
     expect(drawn("a2_typing", 1728, 934)).not.toContain("Next: ");
   });
 

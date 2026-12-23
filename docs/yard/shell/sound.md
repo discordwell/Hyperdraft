@@ -63,3 +63,7 @@ to a thing that can be pressed), `press` (a control), `lift` (a card of the hand
 nothing), `refused` (pressed and cannot be, or let go where it cannot go). `on` is a control by its action's key or its
 `data-control` name, or a card by its uid and `zone`. It is read off the page's own marks, so a hand of the game's own is
 heard as the shared one is. A page with the shared sounds hears a card lifted and put back.
+
+A `press` is asked for before the page draws what it does, so a heavy page never holds its sound back. A drag of the game's
+own, of a thing that is no card, says what it does itself: `sayTouch("lift", { kind: "control", id: "fish:3" })` from
+`audio/touch.ts` as it leaves its place, then `"back"` or `"refused"` where nothing took it.
