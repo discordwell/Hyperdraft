@@ -46,6 +46,7 @@ import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { slam } from "../audio/cues.ts";
 import { slamOf } from "./skin/foe-bodies.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, foeActOf } from "./skin/foe-acts.ts";
+import { ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
 
@@ -129,6 +130,24 @@ const LITTLE_DOOR = { ahead: 0.1, up: 0.2, fits: 0.3 };
 function outOfHisDoor(uid: number, at: At): { readonly out?: WayOut } {
   const him = enemiesIn(at.before).find((e) => e.enemy === BOSSES_LATER.enemies.unlocked);
   return him === undefined || (him.uid as number) === uid ? {} : { out: { of: thingFigure(him.uid as number), ...LITTLE_DOOR } };
+}
+
+/** The star in SCP-3125's room, open before a cue: every spider comes out of it. */
+const starOf = (at: At) => enemiesIn(at.before).find((e) => e.enemy === BOSSES_LATER.enemies.portal);
+
+/**
+ * How a figure of SCP-3125's room comes in (2026-12-23; skin/room-acts.ts): the star tears open where it stands, and a
+ * spider comes out through it, which gives as it does. Null for everybody else.
+ */
+function roomComes(who: FigureId, def: string, at: At): readonly Beat[] | null {
+  if (def === BOSSES_LATER.enemies.portal) return [{ beat: "arrive", who, from: "right", by: roomMove("tearsOpen") }];
+  const star = def === BOSSES_LATER.enemies.spider ? starOf(at) : undefined;
+  if (star === undefined) return null;
+  const from = thingFigure(star.uid as number);
+  return [
+    ...(at.level === "off" ? [] : [{ beat: "pose", who: from, pose: "yields", ms: ROOM_ACTS.yields.ms, quick: true } as const]),
+    { beat: "arrive", who, from: "right", by: roomMove("comesOut", { at: [from] }) },
+  ];
 }
 
 /** Who was shut in the cell a cue's event opens (mechanics/cage/foes/masked.ts), by the uid each was caged under: those that come in right after it. */
@@ -933,10 +952,11 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (isFright(e)) return frightBeats(cue, at);
       return e.cause === "heal" && e.delta > 0 && !partOfBurst(cue) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
-      return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...outOfHisDoor(e.enemy as number, at) }];
+      return roomComes(thingFigure(e.enemy as number), e.def as string, at) ?? [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...outOfHisDoor(e.enemy as number, at) }];
     case "defeated": {
       const cell = cellOf(cue);
       if (cell !== null) return cell.first ? cellBeats(cell.caught, at, cell.locked) : [];
+      if (e.enemy === starOf(at)?.uid) return [{ beat: "sound", sound: "star.shuts" }, { beat: "defeat", who: thingFigure(e.enemy as number), how: "flee", weight: "medium", by: roomMove("closesUp") }];
       return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }
     case "cardMoved":
