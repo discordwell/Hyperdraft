@@ -525,7 +525,7 @@ export function newRunStyle(w: number, h: number, phone: boolean, sentence: stri
   ${page}>[aria-label=Difficulty]{position:absolute;left:${side}px;top:${line}px;width:${w/2-side}px;justify-content:${phone ? "flex-start" : "center"}}
   ${page}>*{order:2}
   ${back}{order:1;flex-direction:${phone ? "row-reverse" : "column-reverse"};align-items:${phone ? "center" : "stretch"};gap:${phone ? 8 : 10}px!important;${phone ? "" : "min-width:240px;margin-top:12px"}}
-  ${phone ? `${back}>[data-control=start]{min-width:121px!important}` : `${back}>[data-control=back]{min-height:36px;font-size:16px;padding-top:4px;padding-bottom:4px;align-self:center;min-width:190px}`}
+  ${phone ? `${page}>:not(.row,h2){margin-top:-6px!important}\n  ${back}>[data-control=start]{min-width:121px!important}` : `${back}>[data-control=back]{min-height:36px;font-size:16px;padding-top:4px;padding-bottom:4px;align-self:center;min-width:190px}`}
   ${laid}::before{content:"";height:${phone ? 44 : 62}px}
   ${laid}>.row:has(>[data-control=back]){order:3;margin-top:0}
 `;
