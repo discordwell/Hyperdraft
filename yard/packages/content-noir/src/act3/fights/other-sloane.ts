@@ -20,7 +20,7 @@ const THROWN = 8;
 const THROWN_ON_HARD = 18;
 /** How much it takes to have him out of the door on his feet. */
 const OUT = 8;
-const rule = (thrown: number): CaseRules => ({ says: { line: `He goes first: he takes the best cover in your deck and stands behind it. Then he plays your next three cards at you, and any that neither hits nor covers he throws: ${thrown}.`, short: "He plays your next cards" }, rule: { id: "goes_first", who: OTHER } });
+const rule = (thrown: number): CaseRules => ({ says: { line: `He goes first: he takes the best cover in your deck and stands behind it. Then he plays your next three cards at you, and any that neither hits nor covers he throws: ${thrown}.`, short: "He plays your next cards", sign: { pic: "taken" } }, rule: { id: "goes_first", who: OTHER } });
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const plays = (n: number, throws: number) => [{ op: "playsYours" as const, n, throws }];

@@ -101,7 +101,7 @@ const THE_FOREMAN = stepKey("the_foreman");
  */
 export const stopPress: CaseDef = {
   id: STOP_PRESS, name: "Stop the Presses", act: 3, tier: "normal", street: false,
-  mech: says("The paper prints what you do. Hit anybody, and one more of them comes in. Hit nobody, and a step asks 1 more. The foreman can stop it.", "The paper prints what you do", { rule: { id: "headline", foreman: THE_FOREMAN, loud: "SLOANE RUNS WILD", quiet: "NOTHING TO SEE" } }),
+  mech: says("The paper prints what you do. Hit anybody, and one more of them comes in. Hit nobody, and a step asks 1 more. The foreman can stop it.", "The paper prints what you do", { pic: "newspaper" }, { rule: { id: "headline", foreman: THE_FOREMAN, loud: "SLOANE RUNS WILD", quiet: "NOTHING TO SEE" } }),
   place: { plate: "bg/case/stop_press", mirror: false, ways: [] },
   opening: null,
   people: [{ who: FOREMAN, at: 0.05 }],

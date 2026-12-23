@@ -17,7 +17,7 @@ const AN_ENERGY = 18;
 const AN_ENERGY_ON_HARD = 26;
 /** On Hard the house takes its stake first, so a card that costs nothing is no way out of a red. */
 const STAKE = 14;
-const rule = (each: number, stake = 0): CaseRules => ({ says: { line: `On red, ${stake > 0 ? `you pay ${stake}, and ${each} more for each energy your next card costs` : `what your next card costs hits you, ${each} an energy`}. On black, it's yours.`, short: stake > 0 ? `Red: ${stake}, +${each} an energy` : `Red hits for ${each} an energy` } });
+const rule = (each: number, stake = 0): CaseRules => ({ says: { line: `On red, ${stake > 0 ? `you pay ${stake}, and ${each} more for each energy your next card costs` : `what your next card costs hits you, ${each} an energy`}. On black, it's yours.`, short: stake > 0 ? `Red: ${stake}, +${each} an energy` : `Red hits for ${each} an energy`, sign: { pic: "fist", n: stake > 0 ? `+${each}` : each } } });
 const topCost = (per: number, base = 0) => ({ base, per, of: { count: "topCost" } }) as const;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });

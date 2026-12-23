@@ -16,7 +16,7 @@ const BEARER = enemyId("pallbearer");
 const HITS = { base: 10, per: 6 };
 const HITS_ON_HARD = { base: 14, per: 8 };
 const beaten = { of: { count: "beaten" } } as const;
-const rule = (h: typeof HITS): CaseRules => ({ says: { line: `He hits for ${h.base}, and ${h.per} more for every man you've beaten here.`, short: `+${h.per} for each man beaten` } });
+const rule = (h: typeof HITS): CaseRules => ({ says: { line: `He hits for ${h.base}, and ${h.per} more for every man you've beaten here.`, short: `+${h.per} for each man beaten`, sign: { pic: "coffin", n: `+${h.per}` } } });
 /** How many men carry a box. */
 const BEARERS = 3;
 

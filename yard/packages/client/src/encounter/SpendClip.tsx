@@ -26,6 +26,7 @@ import { skin } from "../shared/theme/skin.ts";
 import { CARD_SYMBOL, words } from "../shared/theme/symbols.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { Fact } from "../run/parts.tsx";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import { Sym, chipColours } from "../shared/ui/Sym.tsx";
@@ -42,7 +43,8 @@ import { guideMarks } from "./guide.ts";
 import { hunchWith, kindsOf } from "./hunch.ts";
 import { badHandWhy, lostWhy, poolWords, receiptRows, wasteWhy } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
-import { GoneNow, LastSwings, PaysNow, SaysShort, goneNow } from "./Says.tsx";
+import { PaysNow } from "./PaysList.tsx";
+import { GoneNow, LastSwings, goneNow } from "./Says.tsx";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import { slideIn } from "./slide.ts";
@@ -363,16 +365,22 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const rows = useRowsFit(layout.phone !== true);
   const rule = (
     <>
-      {/* With the last step full the case's own rule has nothing left to say. */}
-      {!closes && <SaysShort m={m} reduced={reduced} />}
-      <LastSwings m={m} plan={f} reduced={reduced} />
-      {layout.phone !== true && <GoneNow m={m} closes={closes} reduced={reduced} />}
+      <LastSwings m={m} plan={f} />
+      {layout.phone !== true && <GoneNow m={m} closes={closes} />}
       <PaysNow m={m} reduced={reduced} />
     </>
   );
+  const gone = goneNow(m, closes);
+  const asks = Math.max(20, 26 * u);
   const question = asking && (
-    <span data-end-turn-ask="true" data-words="prompt" className="small" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
-      <Words text={goneNow(m, closes) > 0 ? "End without spending? Your hand is gone for good." : "End without spending? Your hand is discarded."} />
+    // Nothing spent, and what becomes of the hand: beside BACK and END ANYWAY, that is the whole question.
+    <span data-end-turn-ask="true" role="group" aria-label={`End without spending? Your hand is ${gone > 0 ? "gone for good" : "discarded"}.`} style={{ flexBasis: "100%", display: "inline-flex", alignItems: "center", gap: 14 * u }}>
+      <Fact sym="spend" n={0} tone="hot" size={asks} tip={{ page: "t:spend", title: "End without spending?", line: "You have spent no card on the case this turn." }} />
+      {gone > 0 ? (
+        <Fact sym="hatchet" n={gone} tone="hot" size={asks} tip={{ page: "t:deals", title: "Your hand is gone for good", line: "Every card you'd throw away as your turn ends is out of your deck for good." }} />
+      ) : (
+        <Fact sym="discard" n={m.hand.filter((h) => !h.staged).length} size={asks} tip={{ page: "t:discard-pile", title: "Your hand is discarded", line: "The cards left in your hand go to your discard pile, and come back when your draw pile runs out." }} />
+      )}
     </span>
   );
   const status = snap.status !== null && (
@@ -400,7 +408,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         <div ref={rows} style={{ flex: "0 0 100%", minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: rowsAt.justifyContent, gap: 6 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1 }}>
         {layout.phone !== true && rule}
         {/* Who is coming in stands where a phone has its rule, so what this turn costs him stands by END TURN there too. */}
-        {layout.phone === true && !asking && <GoneNow m={m} closes={closes} reduced={reduced} />}
+        {layout.phone === true && !asking && <GoneNow m={m} closes={closes} />}
         {enc.bothSpends.map((b) => (
           <Part key={b.uid} tip={{ page: "t:both", title: `${b.name}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
             <Sym name="link" size={sym} />

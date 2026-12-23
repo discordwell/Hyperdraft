@@ -45,6 +45,15 @@ export function Sym(props: { readonly name: SymbolName; readonly size: number; r
   );
 }
 
+/** A drawing that is in no table of the page's own symbols (a trait's, a thing a case's rule folds into), in the current colour. */
+export function Drawing(props: { readonly svg: string; readonly size: number; readonly name: string }) {
+  return (
+    <svg data-drawing={props.name} width={props.size} height={props.size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", overflow: "visible" }}>
+      <g fill="currentColor" dangerouslySetInnerHTML={{ __html: props.svg }} />
+    </svg>
+  );
+}
+
 /** A chip's family (skin.ts `symbol`): whom it touches, read by colour before the glyph is (ui-v2 D1). */
 export type ChipFamily = "harm" | "self" | "board" | "case" | "none";
 
@@ -147,7 +156,7 @@ export function SymChip(props: {
 }
 
 /** A line struck through what it covers, in the current colour on a rim of the part's own fill (`--cut`): gone, or nothing now. */
-function Strike() {
+export function Strike() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" preserveAspectRatio="none" style={{ position: "absolute", inset: "-6%", width: "112%", height: "112%", overflow: "visible", pointerEvents: "none" }}>
       <path d="M2 22 22 2" stroke="var(--cut)" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
@@ -177,7 +186,7 @@ export function StatusChip(props: { readonly sym: SymbolName; readonly n: number
 }
 
 /** A gavel coming down on its block. */
-const GAVEL =
+export const GAVEL =
   '<path d="M8.2 2.6 L16.6 7.4 L14.6 10.9 L6.2 6.1 Z M12.6 9.2 L14.7 10.4 L8.2 21 L5.4 19.4 Z"/><path d="M12.4 18.6 H22 V21.8 H12.4 Z"/>';
 
 /**
@@ -186,7 +195,7 @@ const GAVEL =
  * Harrow's: a fist crossed out for one not yours to hit, two cards for one who puts some in your hand, a man half behind another for one who hides behind somebody, and
  * a heart in a ring for one to keep alive.
  */
-const TRAIT_GLYPH: Readonly<Record<string, string>> = {
+export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // The floor, and an arrow coming up off it: beaten, he gets up again.
   gets_up: '<path d="M3 19.4 h18 v2.6 h-18 Z"/><path d="M12 1.6 L18.6 9.4 L14.2 9.4 L14.2 16.8 L9.8 16.8 L9.8 9.4 L5.4 9.4 Z"/>',
   // A hand, fingers spread, the webbing between them filled to the second knuckle.
