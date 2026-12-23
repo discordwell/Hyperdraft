@@ -53,16 +53,18 @@
   "id": "slag_shot",
   "name": "Slag Shot",
   "paint": "black",
-  "night": 2,
+  "night": 3,
   "measure": [
-   "double_shift",
+   "steam_hammer",
    "coal_shovel"
   ],
   "also": [
    "cow"
   ],
-  "place": "the chimneys and the slag heaps of the Devil's steelworks going by",
-  "card": "A cow will kick over any pail, and this one was full of molten slag. On the deck of a running carriage, at the right, stands a black-and-white cow, side-on, her head to the right, on three legs; one hind leg is shot out straight behind her to the left. The pail she has just kicked is a milk pail as big as a barrel, {colour}, with a pale steel rim and a wire handle. It hangs in the air in the middle of the picture, tipped hard over to the left, and out of it flies one great smooth gob of slag, lemon-white with a pale blue edge, across the whole left side, a thick drip trailing after it. One small rough lump of dark clinker with glowing cracks has dropped back by her hoof. She does not look round. The tipped pail and the shining gob are one bold shape and read first. Nobody else is in the picture.",
+  "shot": "From the spot where the slag is going to land, kneeling on the deck, looking straight into the mouth of the pail.",
+  "card": "A milk pail as big as a barrel, {colour} with a thick pale steel rim, has been kicked over and hangs in the air in front of us, its round mouth turned full to us, just right of the middle, two thirds of the picture's height. It was full of molten slag. The inside of it blazes, and out of it one great smooth gob of slag, lemon-white with a pale blue edge, is already on its way to us: it hangs left of the pail, nearer than the pail and nearly as large, a thick shining drip behind it. Right behind the rim one sees the sole of the hoof that did it, a hind leg stretched out as straight as a gun, and at the end of the leg, small and high up, the black-and-white rump of a cow with her tail in the air. She does not look round. One rough dark clinker with glowing cracks has dropped on the planks. Nobody else is in the picture.",
+  "small": "one glowing round mouth, one white blob coming out of it, and a hoof behind.",
+  "light": "All the light comes out of the pail. It lies in a white circle on the deck before us, edges the hoof and the underside of her belly, and goes no farther: past the end of the carriage there is only a deep bottle-green dark with one far chimney in it. An arm's length to the gob, two to the pail, four to the cow.",
   "car": "A slag-pail car: a flatcar carrying one giant milk pail, standing upright in a shallow slate ring: smooth straight sides, a little wider at the top than at the foot, a thick rolled rim, and one heavy wire handle standing up over it in a high arch. It is full to the brim with molten slag: a smooth lemon-white surface bulges up over the rim, and one thick pale drop has run over the near side and hangs there.",
   "foot": "ring",
   "high": 1.5,
@@ -93,17 +95,19 @@
   "id": "scrap_heap",
   "name": "Scrap Heap",
   "paint": "blue",
-  "night": 1,
+  "night": 3,
   "measure": [
-   "runaway_boiler",
-   "coal_shovel"
+   "coupling_rod",
+   "steam_hammer"
   ],
   "also": [
    "cow",
    "imp"
   ],
-  "place": "the dark posts and pens of the Low Country going by",
-  "card": "What is left of her lost carriages can still be thrown. On a flatcar of the moving train rises one steep jagged heap of a few big broken pieces: a carriage side of {colour} planks, cracked across, a piece of a carriage roof of the same blue standing on its corner, a buckled slate iron frame. On the very top, against the sky, stands a black-and-white cow, her forehead still down from the push, and the heaviest piece of all has gone over the edge: one thick pale steel axle, as long as a cow, with a railway wheel at each end. It comes bounding down the left side of the heap end over end, striking lemon-white sparks, at an imp who had just climbed onto the front of the carriage: he has turned to run, both arms up, his mouth wide open. The heap with the cow on it is one jagged shape, four fifths of the picture's height; the pale axle stands clear of it.",
+  "shot": "From over the cow's shoulders, on top of the heap, looking down between her horns at what she has just pushed off.",
+  "card": "At the foot of the picture, large and cut by it, are the back of her black-and-white head, two short horns and two ears laid forward: she stands on the summit of a steep jagged heap of broken carriages, and her brow has just given the last push. From under her nose the heap falls away from us: a cracked carriage side of {colour} planks, a piece of a roof of the same blue standing on its corner, a buckled slate frame. Down over it, in the middle of the picture, bounds the heaviest piece she had, one thick pale steel axle with a railway wheel at each end, turning end over end, clear in the air, a burst of sparks where it struck last. At the bottom of it all, small, on the edge of the deck, stands an imp who had just climbed up there, looks up at it with his mouth wide open and has both arms before his face. Nobody else is in the picture.",
+  "small": "two horns in front, a huge barbell tumbling down, and a tiny man at the bottom.",
+  "light": "A pale lime moon stands right behind us, high: it lies full and flat on the blue planks, on both wheels and on his face, and throws the shadow of heap, cow and horns down before us over the deck and across him, larger than he is. Past the edge of the deck the bottle-green ground tears by. One looks down as from a roof: three man's heights, and it is falling fast.",
   "car": "A scrap car: a flatcar carrying one steep jagged heap of a wrecked carriage, a few big pieces and no small ones: at the bottom a whole carriage side of thick planks, cracked across the middle and lying aslant, and a buckled slate iron frame; on them a broken piece of a carriage roof standing on one corner; and across the top, aslant, its front end higher, one thick pale steel axle with a railway wheel at each end. It has one broken, pointed outline.",
   "foot": [
    "carriage side",
@@ -125,11 +129,12 @@
    "coal_shovel"
   ],
   "also": [
-   "cow",
-   "imp"
+   "cow"
   ],
-  "place": "the fences and the loading ramps of the stockyards going by",
-  "card": "Tickets, please. On the deck of a moving carriage lies a giant conductor's ticket punch, longer than a cow, a pair of pliers side-on on a slate stand: two thick pale steel jaws to the left, as big as the imp himself, two long handles of {colour} enamel to the right. The conductor, a black-and-white cow in a flat round slate cap, has reared up at the right and come down on the upper handle with both forehooves and all her weight. The jaws have snapped shut right through a whole fan of big plain cream tickets, which the imp, just climbed aboard at the left, holds up before his chest in both hands: a sharp lemon-white flash, one clean round hole through every ticket, little round dots of card flying. His eyes are wide open. Cow, long blue handles and imp make one line across the picture, four fifths of its height.",
+  "shot": "Through the hole in a railway ticket, holding the ticket up before our own nose.",
+  "card": "The ticket is a giant's: one plain sheet of thick cream card, quite blank, that fills the picture nearly from edge to edge, slightly bent, its corner showing at the lower right. Just right of the middle one clean round hole has this moment been punched in it, more than half as high as the picture; the little round of card that was in it is still in the air before us, turning. And in the hole, as in a round window, is the conductor, close behind it: a black-and-white cow in a flat round slate cap, her broad face straight to us, eyes half closed, breathing on the card: tickets, please. Beside the hole, on both sides of the edge of the card, stand the jaws that have done it, thick pale steel and wide open again, and from them two long handles of {colour} enamel run off, under her hoof, to the right edge. Nobody else is in the picture.",
+  "small": "a pale field with a round hole, and a cow in a cap looking through it.",
+  "light": "All light is on her side. A conductor's lantern hangs from her neck below the hole and shines up over her chin and nose, lemon-white, and through the hole into our face; the card glows a little where it is thin and is soft violet shade toward us, with one bright line round the cut. Over her cap is a small piece of violet evening. A nose's length to the card, one more to hers.",
   "car": "A ticket-punch car: a flatcar carrying one giant conductor's ticket punch, like a huge pair of pliers, side-on, on a low slate stand under its pivot: two short thick pale steel jaws, wide open toward screen-left, the upper one with a blunt round peg under its tip; one big round pivot; and two long smooth handles that stand wide apart toward screen-right, the upper one slanting up, the lower one lying along the deck. One big plain cream ticket with a half-round notch in its end lies ready in the open jaws and sticks out in front of them.",
   "foot": "stand",
   "high": 1.5,
@@ -142,17 +147,19 @@
   "id": "tune_up",
   "name": "Tune-Up",
   "paint": "white",
-  "night": 2,
+  "night": 1,
   "measure": [
-   "double_shift",
-   "coal_shovel"
+   "coal_shovel",
+   "dining_car"
   ],
   "also": [
    "daisy",
    "engine"
   ],
-  "place": "the cranes and the pale furnace mouths of the steelworks",
-  "card": "One turn of the spanner. At the left stands one great driving wheel of the black locomotive, raspberry pink with a pale steel tyre, seen full from the side, four fifths of the picture's height, soft white steam round its foot. On the big six-sided nut in its middle sits a giant spanner, {colour}, longer than a cow, with open jaws at both ends, reaching out level to the right in the clear air. On the far end of it stands Daisy, side-on, all four hooves close together on the bar, and lets her weight do the work. The bar bends under her, the nut has just come round with a ring of lemon-white light, and one big four-pointed glint runs along the wheel's tyre, as good as new. She looks straight ahead, chewing. Round wheel, long pale bar and the cow at the end of it read at one glance. Nobody else is in the picture.",
+  "shot": "From beside the hub of a great wheel, our eye at the nut, looking out along the whole length of a spanner.",
+  "card": "At the left, so near that the frame cuts it, is the middle of a locomotive's driving wheel, raspberry pink, with one six-sided pale steel nut in it as large as a dinner table. The jaws of a giant spanner, {colour}, have hold of it, and from there the spanner runs away from us to the right and into the picture, a long smooth plank of iron, narrower and narrower. On its far end, right of the middle, with all four hooves close together, stands Daisy, brown and white, whole and small, facing us, and lets her weight do the work. It has just given: the bar bows down under her, the nut has come round with one lemon-white spark at its corner, and she has sunk with it, her ears flying up, her chewing not disturbed. Nobody else is in the picture.",
+  "small": "a big nut, a long pale bar, and a cow standing on the end of it.",
+  "light": "It is the hour before sunrise, in the shed where the engine stands for the night. Behind her the high double gate is open, and the first light comes in there, cold, grey and pale violet, with a little mist on the ground: it lies along the top of the spanner in one long gleam and makes a bright edge round the cow, and all that is near us is in soft plum shade. No lamp is lit and no fire. A hand to the nut, a wagon's length to her.",
   "car": "A spanner car: a flatcar carrying one giant spanner on one giant nut: in the middle of the deck a stout low bearing block of slate iron with one big six-sided pale steel nut on its near face, turned full to the viewer; and on the nut, gripping it, a huge flat spanner with jaws at both ends, standing straight up over it like a post, its upper jaws open to the sky like a pair of short thick horns.",
   "foot": "bearing block",
   "high": 1.5,
@@ -167,14 +174,16 @@
   "paint": "pink",
   "night": 3,
   "measure": [
-   "dining_car",
-   "coupling_rod"
+   "steam_hammer",
+   "runaway_boiler"
   ],
   "also": [
    "cows"
   ],
-  "place": "the long bare back of the high range",
-  "card": "The herd gets off, all at once. One side of a moving cattle carriage, thick planks of {colour}, has dropped open and hangs down as a ramp, and over it, straight toward us and a little to the left, come three big cows at full gallop, shoulder to shoulder: the black-and-white one in the middle and in front, the dun one and the grey one at her sides. Their heads are down, their ears flat, their tails straight up, their forehooves strike lemon-white sparks from the planks, and pale dust boils up round their knees. A wide flat-brimmed hat and one empty boot are flying up before them; that is all there is to see of the imp who stood there. The cow in front has not stopped chewing: one long straw sticks out of the corner of her mouth. The three of them are one solid wedge, four fifths of the picture's height, with the pale pink planks round them.",
+  "shot": "From flat on our back at the foot of the ramp, in the place of the one who stood in the way.",
+  "card": "One side of a cattle carriage has dropped open and lies slanting toward us as a ramp, thick planks of {colour}, their ends right over our boots; and off the end of it, over our head, jump three big cows, shoulder to shoulder: the black-and-white one in the middle, the nearest, the dun one left of her, the grey one right. We see them from below: three broad chests, three chins, six forehooves tucked up or flung out in the air, the middle pair so close that we could count the nails, their ears flat, their tails straight up behind them. They look far away over us; the middle one has a long straw in the corner of her mouth and is still chewing. Between their hooves flies a wide hat, and a single boot. Nobody else is in the picture.",
+  "small": "three cows flying over us side by side, hooves first, from a pink ramp.",
+  "light": "In the open carriage behind them hangs a bright lamp, and the air is full of the dust of their stall: the light comes through it in broad pale rays, between their legs and between their heads, and spreads like a fan to the edges of the picture. They stand before it in soft plum shade with bright fur along every edge. Above is a strip of bottle-green night. The first hoof is an arm's length from our nose.",
   "car": "A cattle-ramp car: a flatcar carrying a high narrow cattle stall and its ramp, side-on: at the back of the deck, toward screen-right, the stall, a tall box of thick planks with a low rounded roof, closed in front by one heavy door; and from the sill of that door, high up, one long broad ramp slopes down toward screen-left to the front of the deck, with one thick rail along its side. Stall and ramp together make one big wedge.",
   "foot": [
    "stall",
@@ -190,13 +199,19 @@
   "id": "wrecking_crane",
   "name": "Wrecking Crane",
   "paint": "blue",
-  "night": 1,
+  "night": 3,
+  "measure": [
+   "coupling_rod",
+   "runaway_boiler"
+  ],
   "also": [
    "flatcar",
    "imp"
   ],
-  "place": "the water tower and the long sheds of the Devil's yards",
-  "card": "The crane has picked up one of her own carriages and hits with it. At the right, on a car of the moving train, stands a short stout breakdown crane: a round iron body and one thick arm, both {colour}, the arm slanting up to the left to the top of the picture. From its tip, on one heavy pale steel hook, hooked by its middle, hangs a whole flatcar, wheels and all, large across the middle of the picture. It has swung far out to the left, nose down, its wheels still turning and two planks coming loose, and its front end has just come down beside the line with a wide lemon-white burst. Out of the burst, very small against it, an imp leaps for his life, flat out, like a frog. Blue arm and hanging carriage make one bold bent shape, four fifths of the picture's height. Nobody else is in the picture.",
+  "shot": "From the side and from far off, over the flat ground of the yards, with the moon coming up exactly behind it.",
+  "card": "The moon is enormous, a pale lime disc on the horizon, wider than a third of the picture, just right of the middle; the rails and the roofs of two sheds run black-green along its foot. In front of it stands her train, small and level, and on its last car a breakdown crane, {colour}, with a round squat body and one thick bent arm that goes up to the left across the whole disc. From the tip of the arm, on one pale steel hook, hooked by its middle, hangs a whole flatcar, wheels and all, right in the bright middle of the moon, slanting, its nose down to the left: it has been swung out like a hammer and is on its way down. Below it, on the ground at the left, running out of the light, are three little imps with their arms up, their shadows longer than they are. Nobody else is in the picture.",
+  "small": "a huge moon, and before it a blue arm with a whole carriage hanging from its hook.",
+  "light": "All the light comes from behind, out of the moon. It is so near the ground that it shines through between the wheels, and every edge of crane and carriage has a rim of pale lime, while the blue of the iron is still to be seen in the shade, deep and soft. Over it the sky goes up from lime to a dark bottle green without a cloud. A long stretch of flat empty ground lie before us, with the long shadow of the arm on it.",
   "car": "A crane car: a flatcar carrying a short stout breakdown crane: in the middle of the deck, on a low round slate base, a squat round iron body like a big drum, with one heavy square slate counterweight sticking out behind it, toward screen-right, and from its front one thick arm of solid iron plate that slants up steeply toward screen-left. From the tip of the arm, on one heavy pale steel hook, hangs what is left of a carriage: one short slate iron truck with two pale steel wheels, hooked by its middle, clear of the deck.",
   "foot": "round base",
   "high": 1.5,
@@ -212,13 +227,15 @@
   "night": 2,
   "measure": [
    "dining_car",
-   "coal_shovel"
+   "coupling_rod"
   ],
   "also": [
-   "cow"
+   "engine"
   ],
-  "place": "the pale furnace mouths and chimneys of the steelworks streaming past",
-  "card": "Here is your half back. Out of the open, lamp-lit doorway at the end of a carriage in full flight leans the conductor, a black-and-white cow in a flat round slate cap, straight toward us, her head, neck and shoulders large in the middle of the picture. In her lips she holds out to us half a railway ticket, as big as her head: a stiff thick card of {colour}, quite plain, with one clean round hole in it, a half-round notch in its outer end, and at its other end a tear like a row of big teeth. The other half, with the very same jagged edge, is stuck upright in the band of her cap. Her eyes are half closed; she does this all night. Lemon-white light stands in the doorway behind her, and her ears blow back in the wind. The bright ticket and the dark-and-white face over it are the whole picture, four fifths of its height.",
+  "shot": "Through the tear in a railway ticket, whose two halves are being held up together before our eyes to see if they fit.",
+  "card": "The halves are thick stiff card, {colour}, quite plain, so near that they fill the picture: one comes in from the left edge, one from the right, each with a half-round notch in its outer end, and their torn edges, two jagged rows of big teeth like the halves of a trap, are one turn away from closing. They will fit. Between them, in the middle of the picture, from top to bottom, stands a crooked gap a hand's breadth wide, full of light; and in the gap, far off, small and sharp, one sees the rails coming toward us out of the distance in one wide curve, and on them, coming back, the black locomotive, its lamp lit, one white puff of steam over it. It is no larger than a thumb. No hands, no hooves and nobody are to be seen.",
+  "small": "two green halves with a bright zigzag between them, and a tiny train in it.",
+  "light": "The sun is just coming up behind that train. Everything out there is pale lemon and rose under a clear blue sky, and one flat ray comes along the rails, through the gap and into our eyes. It runs along both torn edges and makes every tooth shine; the faces of the card toward us are in blue-green shade, a little frayed at the tear. A hand's breadth from us, and then at once two miles.",
   "car": "A ticket car: a flatcar carrying one giant railway ticket, standing upright on its long edge, its full face to the viewer, torn in two through the middle: two big halves of card as thick as planks, each in its own low slate clip, a hand's breadth of air between them, and their torn edges two jagged rows of big teeth that would fit into each other. There is a half-round notch in each outer end and one round hole in the front half, toward screen-left. Nothing at all is on it.",
   "foot": [
    "two slate clips"
@@ -242,8 +259,10 @@
    "daisy",
    "engine"
   ],
-  "place": "the lit works and long smoke of the Devil's steel town rushing by",
-  "card": "Daisy thinks it over. She lies on top of the coal in the tender of her black locomotive, in full flight to the left, side-on, large in the middle of the picture, her legs folded under her, as a cow lies down to chew. A thick wisp of hay, {colour}, sticks out on both sides of her mouth, her jaw is pushed over to one side, her eyes are half closed. Close behind her on the coal, leaning against her, stands the rest of the hay, one fat round bundle higher than she is, tied with a plum cord: that is for later. The night round her is in an uproar: white steam and lemon-white sparks stream over her from left to right, and somebody's flat-brimmed hat comes flying past her ears. She has seen it. Nobody else is in the picture. At the left edge stands the back of the open cab. The brown-and-white cow and the bright bundle are one broad shape, four fifths of the picture's height.",
+  "shot": "From behind her, sitting on the first carriage, looking over the coal in the tender the way the train is going.",
+  "card": "On top of the coal, in the middle of the picture, large, lies Daisy with her legs folded under her and her back to us: one broad brown-and-white hill of a cow with two ears on it, the lemon-yellow ear tag on one of them. She does not turn round. That she is chewing one sees from behind all the same, for on both sides of her head sticks out a thick wisp of hay, {colour}, like a big moustache, and her jaw has gone far over to the left. Her tail lies beside her and has just put itself round what she keeps for later: one fat round bundle of the same hay, tied with a plum cord, as high as she is, leaning on her at the right. Before her, small, are the roof of the cab and the stack with one straight thread of steam. Somebody's hat comes flying toward us past her ear, and that is all there is of a fight. Nobody else is in the picture.",
+  "small": "a broad cow's back with a green moustache sticking out on both sides, and a green bundle beside it.",
+  "light": "It is a clear midnight with no moon and more stars than sky: a pale band of them goes up from the rails right over her head. They give a very soft even light from above, iron blue, that lies like frost on her back and on the top of each coal; one small lemon glow comes up out of the cab and draws the edge of her ears. The land to both sides is wide, flat and dark, and nothing on it moves.",
   "car": "A cud-mill car: a flatcar carrying a feed mill that chews: a stout narrow slate frame, and in it, one above the other, two fat ribbed pale steel rollers, their round ends to the viewer, pressed together like a pair of lips; between them a thick wisp of jade-green hay sticks far out in front, toward screen-left. On top of the frame stands a wide open hopper, broader than the frame, heaped with one big round cap of the same hay; at the back, toward screen-right, is one large hand crank.",
   "foot": "frame",
   "high": 1.5,
@@ -259,14 +278,15 @@
   "night": 2,
   "measure": [
    "dining_car",
-   "double_shift"
+   "coal_shovel"
   ],
   "also": [
-   "cows",
-   "flatcar"
+   "cows"
   ],
-  "place": "the sheds and chimneys of the Devil's steelworks flying past",
-  "card": "The whole station has got on. On a flatcar in full flight, side-on, running to the left, stands a country railway platform, complete: a low plank floor, two slate posts, one wide roof of {colour} whose ends tilt up like wings, a round lamp shining lemon-white under it, and at its left end a big pale steel bell, swinging. Under the roof, in a row, stand three cows, the black-and-white one, the dun one and the grey one, each with a small plum suitcase before her hooves, waiting for their train. Nobody has told them that they are on it. The wind blows their ears and tails straight back; the first two gaze ahead, chewing, and the last looks round down the line to see if it is coming. Hard lemon-white sparks fly from the flatcar's wheels. Roof and cows make one broad shape, four fifths of the picture's height.",
+  "shot": "From in the row of those who wait on a platform, our head beside theirs, looking along the row.",
+  "card": "Three cows stand side by side at the edge of a little country platform and wait for their train. We see them from the side of the row, one behind the other: the black-and-white one is nearest, large, just right of the middle, her head turned to us, chewing, a question in her half-closed eyes; behind her nose comes the dun one, who looks straight ahead; behind that, smaller, the grey one, who leans out to see if it is coming. Before their hooves stand three small plum suitcases. Over them runs one wide roof of {colour} on slate posts, whose end tilts up like a wing, with a big pale steel bell on it. What none of them has been told is that the platform stands on a flatcar and has been on its way for an hour: the wind blows all six ears and three tails straight back. Nobody else is in the picture.",
+  "small": "three cows' faces in a row under a green winged roof, with all their ears blown back.",
+  "light": "One round lamp hangs under the roof and makes a small steady room of white light with sharp edges; in it nothing moves. Outside it there is no country to be seen but only speed: furnaces, windows and chimneys of the steelworks, drawn out into long level bands of iron blue, pale blue and lemon from one side of the picture to the other. An arm's length to the first nose, five steps to the last.",
   "car": "A station car: a flatcar carrying a whole small railway platform: a low broad plank floor, two stout slate posts, and on them one wide roof, thick at its edge, whose two ends tilt up like spread wings. One round lamp hangs under the middle of the roof, one short bench stands empty below it, and at the front end, toward screen-left, a big pale steel bell hangs from the tip of the roof on a short thick bracket.",
   "foot": "plank floor",
   "high": 1.5,
@@ -280,12 +300,18 @@
   "name": "Round Trip",
   "paint": "white",
   "night": 3,
+  "measure": [
+   "coupling_rod",
+   "runaway_boiler"
+  ],
   "also": [
    "engine",
    "caboose"
   ],
-  "place": "the bare floor of a wide valley and one far ridge",
-  "card": "Her train has caught up with its own tail. The line runs in one small loop round a single flat-topped rock, and the train is just as long as the loop, so that it makes one closed ring; we look down on it from a little above. In front of the rock, nearest to us and large, the black locomotive runs to the left with lemon-white sparks under its wheels, and right before its cowcatcher, almost touching, runs the last carriage of the same train, its planks {colour}, its tail lamp shining full on the locomotive's nose. From there the ring goes on round the left of the rock, small loaded flatcars, and comes back round the right of it to the tender. The dark locomotive nose to tail with the pale carriage reads first; then the ring, and the rock standing up in the middle of it. Nobody is in the picture.",
+  "shot": "From as high as a hawk, straight down, so that there is no horizon and no sky.",
+  "card": "On a wide white salt flat lies one ring of railway track, as round as if it had been drawn with a compass, just right of the middle, nearly as large as the picture is high; and on it, seen from exactly above, runs her train, and it is just as long as the ring. The dark slate locomotive, with its round stack and its domes like buttons, is at the lower left of the ring; behind it follow its tender and small flatcars with crates, all the way round; and right before its cowcatcher, almost touching it, runs the last carriage of the same train, longer and broader than the others, its flat roof {colour}. She has caught up with her own tail. The locomotive's lamp shines on the back of it. Inside the ring stands one single flat-topped rock. No other track comes in or goes out. Nobody is in the picture.",
+  "small": "one train closed into a perfect ring, nose to tail, on white ground.",
+  "light": "The moon stands low, outside the picture at the right, and the salt is so pale that it is nearly as light as day, white with a breath of lime. Everything on it throws one very long thin shadow to the left, bottle green and sharp: each car, each puff of steam, the rock longest of all, so that it lies across the ring like the hand of a clock. Fine cracks run through the salt toward the edges. Half a mile down, and silent.",
   "car": "A loop car: a flatcar carrying one big hoop of railway track, standing upright on its edge like a wheel, its full round face to the viewer: one thick pale steel rail bent into a closed ring, and round the outside of it, well apart, short stout wooden sleepers standing out like the teeth of a gear. It stands in a low slate cradle. Inside it, at the very bottom, on the rail, waits one small flat slate iron track trolley on two pale steel wheels, with nobody on it.",
   "foot": "cradle",
   "high": 1.5,
@@ -301,13 +327,15 @@
   "night": 3,
   "measure": [
    "steam_hammer",
-   "coal_shovel"
+   "coupling_rod"
   ],
   "also": [
    "clinker"
   ],
-  "place": "a long timber bridge over a gorge of the high range",
-  "card": "A very small push, and what comes of it. On the deck of a running carriage, side-on, stand three round crank wheels of {colour} iron in a row, each twice as big as the one before it: at the right one no bigger than a bucket, then one as high as a calf, and at the left a giant, four fifths of the picture's height, its rim a blur of speed. A pale steel rod runs from wheel to wheel. At the far right, small and bent double, Clinker the stoker turns the least of them by its little handle with both hands. At the left the giant has just driven out a pale steel ram as thick as a tree, and its blunt head lands with a broad lemon-white flash. The three wheels climb from right to left in one bold rising line, from the little imp to the great blow. Nobody else is in the picture.",
+  "shot": "From exactly where the blow is going to land, with the ram coming straight at our nose.",
+  "card": "The blunt round head of a pale steel ram, as thick as a tree, fills the lower left of the middle, so near that one sees the scratches on it. Its shaft runs back from there to a pin on the rim of a giant crank wheel of {colour} iron, which stands behind it as high as the picture, seen from in front and a little from the side; behind the giant, half hidden by it and only half as high, stands a second wheel, and behind that a third, no larger than a bucket, all joined by one steel rod, a row that runs away from us to the right and gets small very quickly. At the very end of it, tiny and quite clear, stands Clinker, the soot-black stoker, turns the least of the wheels by its little handle with two fingers, and looks along the row to see what comes of it. Nobody else is in the picture.",
+  "small": "one huge blunt fist of steel, three blue wheels each half as big as the last, and a tiny imp at the end.",
+  "light": "It is a cold clear night on the high range, with hoarfrost on the deck. A small hard white moon stands at the left and lights everything from that side only: the ram's face is half white and half plum, each wheel has one shining edge and throws a round shadow on the next. There is no fire and no spark; behind the row the air over the gorge is bottle green and very deep. A foot to the ram, thirty to him.",
   "car": "A crankshaft car: a flatcar carrying three thick round iron crank wheels in a row, their solid flat faces full to the viewer, each twice as big as the one behind it: the smallest at the back, toward screen-right, with a small hand crank on it, then a middle one, and at the front, toward screen-left, a giant. Each turns in its own low slate bearing block; one straight pale steel rod joins them, from a pin near each rim. From the giant's pin a thick pale steel ram lies forward toward screen-left and ends in a blunt square head.",
   "foot": [
    "three bearing blocks"
@@ -324,15 +352,16 @@
   "paint": "green",
   "night": 1,
   "measure": [
-   "runaway_boiler",
-   "double_shift"
+   "steam_hammer",
+   "dining_car"
   ],
   "also": [
-   "cow",
-   "flatcar"
+   "cow"
   ],
-  "place": "the flat empty prairie of the Low Country and a line of far fence posts",
-  "card": "She moves her own carriage by mooing at it. One flatcar runs all by itself to the left along the line, and nothing pulls it. On its deck, left of the middle, stands a prairie wind wheel on one stout slate post: a big round wheel of six broad curved blades of {colour}, turned a little toward us, spinning so fast that its rim is one bright ring. Behind it on the same deck, at the right, a black-and-white cow has planted her four feet, stretched out her neck, shut her eyes and opened her mouth as wide as it goes, and her moo comes out as one broad pale curling gust, straight into the blades. From the hub a thick pale steel rod goes down to the flatcar's wheels, which throw lemon-white sparks. The wheel is four fifths of the picture's height, the cow close behind it nearly as large. Nobody else is in the picture.",
+  "shot": "From in front of a prairie wind wheel, right before its hub, looking through between its turning blades.",
+  "card": "The wheel stands full round before us and is nearly as large as the picture is high: six broad curved blades of {colour} round a pale steel hub, just right of the middle, their outer ends blurred by the speed, clear gaps between them. Through the gaps, close behind the wheel on the same flatcar, one sees what turns it: a black-and-white cow with her neck stretched out toward us, her eyes shut, her ears back, and her mouth open as wide as it goes, a great round pink hole with a tongue in it, exactly behind the hub. She moos with everything she has. The moo comes through the blades to us as one broad pale curling gust, and it takes a wisp of straw with it. No engine is anywhere, and no rope; she is moving her own carriage. Nobody else is in the picture.",
+  "small": "a big green flower of blades with a mooing mouth in the middle of it.",
+  "light": "The sun is going down behind our back, and its last light comes in flat from our side, clear and rose: it lies on the blades, flashes once from the hub, and shines right into her mouth. Behind her the empty prairie is one line, and over it the evening is already violet, with the first star. A hand's breadth to the blades, two steps to her.",
   "car": "A wind-wheel car: a flatcar carrying a prairie wind wheel: in the middle of the deck one stout slate post, and on its top one big round wheel of six broad curved blades, its full face to the viewer, with a round pale steel hub and an open gap between one blade and the next. Behind the hub, toward screen-right, stands out one flat tail plate, notched at its end like a cow's ear. From the hub one thick pale steel rod goes straight down the post to a small crank on the deck.",
   "foot": "post",
   "high": 1.5,
@@ -347,18 +376,20 @@
   "paint": "green",
   "night": 1,
   "measure": [
-   "dining_car",
-   "coal_shovel"
+   "steam_hammer",
+   "dining_car"
   ],
   "also": [
    "daisy",
    {
     "file": "char.villain.idle.png",
-    "words": "the tall gentleman with horns through his hat is the Devil: match his face, his white hair and moustache, his hat, his white shirt and his raspberry-pink waistcoat, and leave out the book"
+    "words": "the tall gentleman is the Devil, of whom only one hand is in this picture: match his pale ash-grey skin, his long fingers and his white cuff, and leave all the rest of him out"
    }
   ],
-  "place": "the tall legs of a timber bridge far down below and the walls of a deep canyon",
-  "card": "Cards with the Devil, on the roof of her train. The long dark slate roof of a carriage runs level across the bottom of the picture, with nothing but air beyond it. On it stands a small round card table with a thick cloth of {colour}. At the left Daisy, on her four legs, side-on, facing right, holds a small fan of big playing cards in her lips, their plain jade backs to us, one forehoof flat on the cloth: she is in. At the right, on an upturned crate, sits the Devil, his own cards held close to his chest, leaning toward her, one hand holding his hat on in the wind, smiling. Between them on the cloth stands the stake: one small glass jar with a lemon-white flame alive in it, which lights both faces from below. Her look gives nothing away. Cow, table and Devil make one broad shape, four fifths of the picture's height.",
+  "shot": "From the Devil's chair, over his own hand on the table, looking across it at the one he plays with.",
+  "card": "The table is small and round, with a thick cloth of {colour} that runs from us to her. Behind it, straight before us, in the middle of the picture, large, is Daisy's brown-and-white head. She holds a fan of five big playing cards in her lips, their plain jade backs to us, and it covers everything below her eyes. The eyes stand over the fan, level, half closed, with nothing at all in them; not even the ears say anything, and the lemon-yellow ear tag hangs still. On the cloth between us stands the stake, one small glass jar with a lemon-white flame alive in it. At the lower right, near and cut by the frame, lies all that is to be seen of the Devil: one long pale ash-grey hand in a white cuff, four fingers of which have just begun to drum. Nobody else is in the picture.",
+  "small": "two calm eyes over a green fan of cards, and a little flame before them.",
+  "light": "The flame is the only lamp, and it stands low: it lights the undersides of her brows and ears, the backs of the cards and the knuckles of his hand, and twice, tiny, it stands in her eyes. We sit on the roof of the running train; behind her there is no wall and no rail, but violet night air, two far canyon rims and one star, all quite soft. The cloth stirs in the wind. An arm and a half to her nose.",
   "car": "A card-table car: a flatcar carrying a round card table, side-on: a thick round top on one stout turned leg with a broad round foot, and over the top a heavy cloth that hangs down all round in a short straight edge. On the table, upright in a slate clip, stands an open fan of giant playing cards, their quite plain backs to the viewer, as high again as the table; and in front of the fan, toward screen-left, one small glass jar with a lemon-white flame alive in it.",
   "foot": "table",
   "high": 1.5,
@@ -372,11 +403,17 @@
   "name": "Ashes to Ashes",
   "paint": "black",
   "night": 3,
+  "measure": [
+   "runaway_boiler",
+   "steam_hammer"
+  ],
   "also": [
    "engine"
   ],
-  "place": "a long low ridge and the empty night over it",
-  "card": "Every cinder on the train goes up the stack at once, and what comes out has horns. Low in the picture, at the right, small, the black locomotive runs to the left, side-on, its stack one blaze of lemon-white. Out of the stack pours a mountain of {colour} ash that rears up over the whole train and has taken the shape of a giant cow, charging to the left: two great curved horns, a lowered head, a huge shoulder and two forelegs of rolling ash striking down in front, her back trailing away as smoke. Her eyes are two lemon-white embers, and burning cinders with pale blue edges glow in her neck and breast. She is four fifths of the picture's height, pale and solid against the dark night, and reads at one glance. Before her hooves, at the bottom left, two tiny imps run for it, bent forward, holding on their hats.",
+  "shot": "From on the roof of one of her own carriages, holding on, looking forward over the train at what comes out of its stack.",
+  "card": "Low in the middle, small, seen from behind, are the roof of the cab and the stack of the locomotive, one blaze of lemon-white, and before us the roofs that lead up to it. Every cinder on the train has gone up that stack at once, and what comes out has horns. It fills all the rest of the picture: a mountain of {colour} ash that has reared up over the train in the shape of a giant cow, seen from behind as she charges away from us, over the engine and on ahead of it: a huge round back, a neck like a hill, two great curved horns that reach from one side of the sky to the other, one forehoof of rolling ash lifted to come down. Her tail is the smoke that still hangs on the stack. In her flanks burn a few embers with pale blue edges. Far off, before her hooves, two tiny riders have turned their horses round. Nobody else is in the picture.",
+  "small": "a tiny train, and a pale cow with horns as wide as the sky rising out of its stack.",
+  "light": "She is lit from below, out of the stack: her belly and the undersides of her horns are lemon-white, and up toward her back she pales to lilac and then to grey, against a bottle-green night with not one star in it. A little ash comes down on the roofs round us like snow. She is on our side, and it is still a good thing to be behind her. Twenty steps to the stack, and no saying how far to the horns.",
   "car": "An ash-stack car: a flatcar carrying one giant smokestack of a locomotive, standing upright on a broad round foot: a thick straight pipe that opens at the top into a wide flared funnel, with one pale steel band round its waist and one round its lip. It is choked to the brim: smooth pale grey ash stands heaped over its mouth in a round cap, and in the ash, half buried, lie three big cinders, rough lumps of dark slate with lemon-white cracks glowing in them.",
   "foot": "stack",
   "high": 1,
@@ -390,11 +427,17 @@
   "name": "Double-Header",
   "paint": "white",
   "night": 2,
+  "measure": [
+   "runaway_boiler",
+   "coupling_rod"
+  ],
   "also": [
    "daisy",
    "engine"
   ],
-  "place": "a steep grade with the works far down below in its own smoke",
-  "card": "Two locomotives on one train. They come up the grade toward us and to the left, seen from in front and a little from the side, one close behind the other and coupled nose to tail, and fill the picture. The first is {colour} all over, with pale steel wheels; the second, right behind it, is her own black one with its raspberry-pink wheels, the very same in shape. Both pull at once: from both stacks a thick white column of steam stands up side by side, the rods of both are at the same point of their stroke, both lamps blaze, and lemon-white sparks fly from under all their wheels. Out of the open cab of the black one Daisy leans far to the side to see ahead, her head large and clear against the steam. Behind her the first loaded carriage has been jerked up, its front wheels clear off the rails. The pale engine before the dark one reads first."
+  "shot": "From the top of a rock wall over the line, looking steeply down on the train as it comes up the grade under us.",
+  "card": "Two locomotives pull one train. They come up the picture, one close behind the other, seen from above and in front: the first is {colour} all over with pale steel wheels, the second, right behind it, is her own dark slate one with the raspberry-pink wheels, the very same in shape. From both stacks, one beside the other in the middle of the picture, a thick white column of steam stands straight up toward us, wider and wider, and both columns end in great round heads as high as our own feet, so near that one could step on them. Out of the open cab of the dark one leans Daisy, brown and white, small but plain, and looks up along the steam to see how high it goes. Behind her the first carriages have been jerked up off the rails by the pull. Nobody else is in the picture.",
+  "small": "two engines, one pale and one dark, and two tall white columns side by side coming up at us.",
+  "light": "It is midnight, still and icy, iron blue. A full moon stands over the other side of the valley and shines straight on the steam: the two columns are the brightest things there are, white on one side and soft blue on the other, and they lay two shadows side by side over the rocks. Down where the wheels are it is dim, with a little lemon from two fireboxes. It is as far down as from a church tower."
  }
 ]

@@ -100,17 +100,16 @@
   "paint": "blue",
   "night": 1,
   "measure": [
-   "runaway_boiler",
-   "coal_shovel"
+   "coal_shovel",
+   "steam_hammer"
   ],
   "also": [
-   {
-    "file": "char.stoker.idle.png",
-    "words": "the small soot-black imp is Clinker, her stoker: match his shape, his face, his colours and his green neckerchief, and leave his shovel out"
-   }
+   "clinker"
   ],
-  "place": "the fences and empty pens of the Devil's stockyards",
-  "card": "On the open deck of a carriage, right of the middle, stands a huge round-shouldered firebox of {colour} iron, and its thick round pale steel door has just been let go. One great tongue of fire roars out of it, flat to the left, across half the picture and past the end of the deck, as thick as the firebox is wide, lemon-white at its heart and pale blue along its ragged edge, and it lights up the planks, the rails and the smoke. The door hangs flung back on its hinge, and the firebox has skidded backwards on its feet. Behind it, close against its back, where it is safe, crouches Clinker, small and black, his eyes squeezed shut, a finger in each pointed ear, and for once in his life with a wide happy grin. Firebox and flame together are one bold shape, like a gun going off, four fifths of the picture's height. Nobody else is in the picture.",
+  "shot": "From over the top of the firebox, standing on a coal heap behind it, looking along the way it is aimed.",
+  "card": "Before us, across the lower middle of the picture, are the round shoulders of a huge firebox of {colour} iron with fat pale steel rivets, seen from behind and from above, as one looks over the back of a big animal. Its thick round door has just been let go and hangs flung wide at the right. From under its front edge one single tongue of fire goes roaring away from us, over the end of the deck and out along the rails, as wide as the track, straight as a road and narrowing like one, to a point under the horizon; there, tiny, four hats fly up. Close at the lower right, seen from behind and half from the side, crouches Clinker, small and soot-black, a finger in each pointed ear, his eyes squeezed shut, and grins as wide as his face allows. Nobody else is in the picture.",
+  "small": "blue iron shoulders, and a white road of fire running away from them to the horizon.",
+  "light": "The fire is the light and it is going away: white at our feet, lemon, then pale blue at its ragged edges, and it shows the land on both sides as it passes, the fence posts of the empty pens one after another, each with a long shadow pointing outward. The firebox itself is dark toward us, with one bright rim. Over it a deep violet night and one flat bank of smoke lit from below.",
   "car": "A firebox car: a flatcar carrying one huge iron firebox, side-on, on two short slate iron feet: a tall box with round shoulders and a few big pale steel rivets, a short stub of a chimney on its back end, and at its front end, toward screen-left, a wide round throat shut by one thick pale steel door with a heavy latch. A thin ring of lemon-white light shows round the edge of the door.",
   "foot": [
    "two slate feet"
@@ -254,15 +253,16 @@
   "paint": "black",
   "night": 2,
   "measure": [
-   "double_shift",
-   "coal_shovel"
+   "dining_car",
+   "steam_hammer"
   ],
   "also": [
-   "imp",
-   "flatcar"
+   "imp"
   ],
-  "place": "the tall dark coal sheds of the Devil's steelworks",
-  "card": "On the open deck of a carriage, right of the middle, a huge iron hopper, {colour}, wide at the top and narrow at the foot, has tipped right over to the left between its two stands and emptied itself. One heavy landslide of dark ash and clinker, glowing lemon-white in every crack, pours over its lip and piles up on the planks. An imp had just climbed aboard there. All there is of him is what sticks out of the top of the heap: his wide hat, two round startled eyes under it, and his two hands, held up, the fingers spread. A few pale blue flames lick up round him. The tipped hopper, the falling ash and the heap with the hat on top make one bold slope from the upper right down to the lower left, four fifths of the picture's height. Nobody else is in the picture.",
+  "shot": "Close to a heap of ashes, our chin nearly on it, a moment after it has come down.",
+  "card": "An imp had just climbed aboard; then the hopper was emptied. The heap fills the lower half of the picture from edge to edge, soft and dark, glowing lemon-white in its deep cracks, and in the top of it, in the middle, is what is left to be seen of him, large and right in front of us: his wide horned hat with a little cone of ash on its crown, two round white eyes close under the brim, half his long nose, and to both sides his hands, held up, the fingers spread. He looks straight at us and has not made up his mind yet what to say. Behind him, softer, hangs the thing that did it, a huge iron hopper, {colour}, wide-mouthed, tipped right over between its two stands, and from its lip the last crumbs trickle down on his hat. Nobody else is in the picture.",
+  "small": "a hat, two eyes and two hands sticking out of a glowing heap.",
+  "light": "It is midnight in the steelworks and all at once very quiet. The embers in the heap light him from below, his hat brim and his palms, pale lemon; everything over him is cold iron blue. Fine pale ash comes down through the air as slowly as snow, a few big flakes near us and small ones behind. An arm's length to his nose, three to the hopper, and beyond it only blue haze.",
   "car": "An ash-hopper car: a flatcar carrying one huge iron hopper, side-on, wide at the top and narrow at its foot, hung by a round pale steel pivot in the middle of its side between two short slate iron stands. A thick pale steel rim runs round its top, and it is heaped high and round with dark ash and lumps of clinker with thin lemon-white cracks glowing in them.",
   "foot": [
    "two slate stands"
@@ -277,20 +277,18 @@
   "id": "spark_shower",
   "name": "Spark Shower",
   "paint": "black",
-  "night": 2,
+  "night": 3,
   "measure": [
-   "double_shift",
-   "coal_shovel"
+   "runaway_boiler",
+   "coupling_rod"
   ],
   "also": [
-   {
-    "file": "char.stoker.idle.png",
-    "words": "the small soot-black imp is Clinker, her stoker: match his shape, his face, his colours and his green neckerchief, and leave his shovel out"
-   },
-   "imp"
+   "flatcar"
   ],
-  "place": "the long roofs and tall chimneys of the Devil's steelworks",
-  "card": "On the deck of a carriage Clinker works a chaff blower, the machine that blows straw up into a barn, and he has filled it with hot cinders. It stands right of the middle: a huge round iron drum, {colour}, like a snail's shell, with a wide funnel on its back and a thick square spout that points up to the left. He hauls at its long crank with both arms, up on his toes, his teeth bared. Out of the spout shoots one great fan of fire, lemon-white sparks and small pale blue flames, that climbs to the top of the picture and comes down at the left like a cloudburst. Right under it, at the left end of the deck, the three imps who had climbed aboard have squeezed together under one single wide hat, cheek to cheek, knees drawn up, all their hands on its brim, and the hat is on fire. The round drum and its spreading fan of sparks are the great shape, four fifths of the picture's height.",
+  "shot": "From a hill far across the plain, as people look at fireworks, with a great deal of night all round.",
+  "card": "Low in the picture, small, a train runs to the left over the flat land; it is not longer than half the picture's width. On its last flatcar stands a chaff blower, a round iron drum like a snail's shell, {colour}, as high as a house beside the little figures on the ground, its square spout pointing up; and out of the spout goes everything that was burning on that train. It climbs as one thick white stem to the very top of the picture, right of the middle, and there it opens and comes down on all sides in long drooping branches of sparks, lemon-white with pale blue tips, like one enormous willow tree over the plain. Under it, just left of the stem, as small as birds, three riders on black horses are caught in it and make for three different sides. Nobody else is in the picture.",
+  "small": "one tall white willow of sparks standing on a tiny train.",
+  "light": "The tree is the light: it stands in a deep bottle-green night and lights the plain under it in one wide pale round, with the shadows of horses, posts and bushes lying outward from it like spokes. Toward us the hill's black-green grass is quite dark. It is half a mile away and comes down without a sound.",
   "car": "A spark-blower car: a flatcar carrying one giant chaff blower: a great round iron drum standing on edge, like a snail's shell, on a low slate iron frame, with a round pale steel plate and a long crank on its near side; on its back, toward screen-right, a wide open funnel heaped with dark cinders with lemon-white cracks; and from the top of the drum one thick square spout that rises forward and up, toward screen-left.",
   "foot": "slate frame",
   "high": 1.5,
@@ -303,19 +301,18 @@
   "id": "clinkers_rake",
   "name": "Clinker's Rake",
   "paint": "black",
-  "night": 2,
+  "night": 1,
   "measure": [
-   "double_shift",
-   "coal_shovel"
+   "steam_hammer",
+   "dining_car"
   ],
   "also": [
-   {
-    "file": "char.stoker.idle.png",
-    "words": "the small soot-black imp is Clinker, her stoker: match his shape, his face, his colours and his green neckerchief, and leave his shovel out"
-   }
+   "clinker"
   ],
-  "place": "tall chimneys and one pale furnace mouth",
-  "card": "Up on the coal heap behind her engine Clinker has raked one hot cinder out of the fire, and he does not put it down: he lets it fly. He stands right of the middle, feet wide apart on the coal, his small black body twisted right round with the swing, both hands at the end of a fire rake twice as long as he is, which has just come through: its broad iron head, {colour}, with four thick steel teeth, is flung out to the left. The cinder is away. One dark round lump as big as his own head, blazing lemon-white in its cracks, flies off to the left with a long straight tail of pale blue fire, like a comet. One eye shut, he looks after it along the handle. The imp, the long rake and the comet make one rising line across the picture, from the lower right to the upper left, four fifths of its height. Nobody else is in the picture.",
+  "shot": "From inside the firebox, lying among the burning coals and looking out through its open round door.",
+  "card": "The door is a great round hole in a thick wall of dark slate iron, and in it, as in a round window, stands Clinker, the small soot-black stoker, and looks in at us. His face fills the upper half of the hole: one eye screwed shut against the heat, the other wide open and set on one certain coal, the tip of his tongue in the corner of his mouth. In both fists he holds a long rake, and it comes in through the hole over the sill straight toward us, thicker and thicker, until its broad head, {colour}, with four thick steel teeth, lies right before us in the lower middle of the picture, as wide as a third of it. Between the teeth he has caught his cinder, one round dark lump, blazing in its cracks, and he is just starting to pull. Coals lie to both sides, large and near, cut by the frame. Nobody else is in the picture.",
+  "small": "a black face in a round window, and big teeth round one glowing lump.",
+  "light": "The light is on our side. It burns up from the coals into his face, lemon-white from below, so that his nose and brows throw their shadows upward, and it shines along the rake's handle. Behind his ears, very small and cold, are a piece of violet evening and the first three stars. A hand's breadth to the rake, an arm's length to him.",
   "car": "A rake car: a flatcar carrying one giant fire rake, side-on, laid like a see-saw over a stout slate iron trestle in the middle of the deck: its long deep plum wooden handle runs back and up, toward screen-right, its end high in the air, and at the front, toward screen-left, its broad heavy head hangs down, four thick pale steel teeth resting on the planks behind one round dark lump of clinker, as big as a barrel, with thin lemon-white cracks.",
   "foot": "trestle",
   "high": 1.5,
@@ -351,16 +348,18 @@
   "id": "armour_plate",
   "name": "Armour Plate",
   "paint": "white",
-  "night": 2,
+  "night": 3,
   "measure": [
-   "double_shift",
-   "dining_car"
+   "steam_hammer",
+   "coal_shovel"
   ],
   "also": [
    "cows"
   ],
-  "place": "a row of the Devil's furnaces with pale mouths",
-  "card": "One carriage of her train, side-on, running to the left, plated from end to end: a wall of four huge thick iron slabs, {colour}, each lapping over the next like tiles on a roof, each held by one big round pale steel bolt. The Devil's hands have gone for it with all they had, and it has all come to nothing: just dropping off the face of the wall are a long branding iron bent double, an axe with its edge curled up like a leaf, and a slate cannonball gone flat as a coin, each with a few last lemon-white sparks. Over the top edge look the three cows of the herd, only their ears, their brows and their half-closed eyes, one black and white, one dun, one grey: they had heard a noise. The white wall reads first, four fifths of the picture's height with the three heads on top of it.",
+  "shot": "From the front corner of the armoured carriage, our cheek nearly on the iron, looking back along the whole wall.",
+  "card": "The wall is four huge thick iron slabs, {colour}, each lapping over the next like tiles on a roof, each with one big round pale steel bolt; it begins right beside us at the right edge, the full height of the picture, and runs away from us toward the middle, slab after slab, smaller and smaller. The Devil's hands have gone for it with all they had. Just off the face of the first slab, in the middle of the picture and close to our nose, three things hang in the air on their way down: a branding iron bent double, an axe with its edge curled up like a leaf, and a slate cannonball gone flat as a coin. Over the top edge of the wall look three cows, one behind the other, black and white, dun and grey, only ears, brows and half-closed eyes, down at the noise. Nobody else is in the picture.",
+  "small": "a row of thick pale slabs, bent iron falling off them, and three cows' heads on top.",
+  "light": "A low lime-white moon stands ahead of the train and shines flat along the iron: every slab has one bright edge and one long slate-blue shadow on the next, every bolt a small one, and three last sparks are lemon. To the left, past the falling things, the dark green ground streams by below, out of focus. From a finger's breadth to thirty paces, all along one line.",
   "car": "An armoured car: a flatcar carrying a wall of four thick iron slabs, side-on, standing on edge one behind the other along the deck, each a little taller than it is wide, all leaning back a little toward screen-right and each lapping over the next like tiles on a roof, each with one big round pale steel bolt in its middle.",
   "foot": [
    "four slabs"
@@ -377,15 +376,17 @@
   "paint": "blue",
   "night": 1,
   "measure": [
-   "runaway_boiler",
-   "steam_hammer"
+   "steam_hammer",
+   "runaway_boiler"
   ],
   "also": [
-   "engine",
-   "daisy"
+   "daisy",
+   "engine"
   ],
-  "place": "the tall gateposts and long fences of the Devil's stockyards",
-  "card": "She does not brake. Her black locomotive comes from the right, running to the left at full speed, and in front of it, where the grille would be, it drives a wall: one tall thick shield of {colour} iron, as high as its smokestack, riveted, dented, bulging forward like a chest, on two pale steel pistons as thick as tree trunks. This moment it goes through the barricade that the Devil's men have built across the line. Four great balks of pale timber snap and fly away to the left, lemon-white sparks burst out all round the edge of the shield, and one raspberry-pink lantern spins through the air. Behind it all, small in the open cab, Daisy looks straight ahead with her ears laid back. The blue shield in its burst of light and timber stands in the middle of the picture, four fifths of its height, and the whole weight of the engine is behind it.",
+  "shot": "From in the cab, close behind Daisy, looking out between her ears over the boiler, the way the engine goes.",
+  "card": "At the foot of the picture, large, cut by it, are the back of her brown-and-white head and her two ears, laid flat, the lemon-yellow ear tag blown back at us. From between them the long dark round back of the locomotive's boiler runs away, with its domes and its stack, straight to the middle of the picture; and there, where it ends, stands what she pushes before her: one tall thick shield of {colour} iron, higher than the stack, seen from behind, its rivets and its two pale steel pistons plain to see. This moment it goes through the barricade that the Devil's men have built across the line. All round its edge great balks of pale timber fly up and outward, and one raspberry-pink lantern. She has not braked and does not blink. Nobody else is in the picture.",
+  "small": "two ears, and before them a big blue shield with light and timbers bursting out all round it.",
+  "light": "The blow is on the other side, and its light comes round: a ragged ring of lemon-white stands all about the shield like the sun behind the moon, and long rays and the shadows of the timbers come from it straight at us, over the boiler and along both sides. The back of the shield itself is deep blue and calm. Beyond is a violet night and nothing one could make out. From her ears to the shield it is one engine's length.",
   "car": "A battering-ram car: a flatcar carrying one great ram, side-on: at the front, toward screen-left, one tall thick shield of riveted iron that bulges forward like a chest; behind it one pale steel piston as thick as a barrel, with one heavy coil spring round it, driven back into a low broad slate iron block toward screen-right.",
   "foot": [
    "shield",
@@ -428,14 +429,16 @@
   "paint": "blue",
   "night": 3,
   "measure": [
-   "coupling_rod",
-   "double_shift"
+   "runaway_boiler",
+   "coupling_rod"
   ],
   "also": [
    "imp"
   ],
-  "place": "one long trestle bridge and the dark ridges of the high range",
-  "card": "An iron flywheel as tall as a barn has gone round so often and so fast that it has jumped off its carriage and goes after them by itself. It rolls to the left down the railway line, huge, right of the middle, upright on its rim and leaning into its run: a broad rim, {colour}, a fat pale steel hub, and six thick spokes that run together into one shining pale disc. Where the rim meets the rail it throws one long tail of lemon-white sparks back to the right. Before it, at the left, an imp runs along the sleepers as fast as he can, his knees up to his chin, one hand clapped on his hat, looking back over his shoulder with round eyes. The wheel is nearly the full height of the picture, the imp a third of it, and there is not much room left between them. Nobody else is in the picture.",
+  "shot": "From between the rails, low, right in the way, looking up the line as it comes round a bend.",
+  "card": "An iron flywheel as tall as a barn has gone round so fast that it has jumped off its carriage and runs on by itself. It comes straight at us down the track, leaning into the bend, seen nearly from in front: its broad flat rim, {colour}, stands up behind like a tower, the full height of the picture, just right of the middle, and past its edge one sees a little of the thick spokes, run together into one pale disc. Before it, much nearer to us and left of it, runs an imp, also straight at us, on the sleepers, his knees up to his chin, his coat tails flying, one hand clapped on his hat, his mouth open and his eyes as round as coins, looking not back but at us: get out of the way. His face is the nearest thing in the picture. Nobody else is there.",
+  "small": "one frightened running figure, and a blue wheel like a tower right behind him.",
+  "light": "Where the rim grinds on the rail two sheets of lemon-white sparks stand up on both sides of it, low down, and light the imp from behind and his shadow toward us between the rails. High over it a small pale moon runs along the wet edge of the iron. To the left the ground drops away, and there is nothing but bottle-green air and, far below, a thread of river. The imp is six steps off, and the wheel not twice as far.",
   "car": "A flywheel car: a flatcar carrying a flywheel and the small engine that drives it, side-on: on the front half of the deck, toward screen-left, one giant iron flywheel standing upright in a low slate iron cradle, with a broad thick rim, six stout spokes and a fat pale steel hub; on the back half one low fat pale steel steam cylinder lying on a slate block; and from the cylinder one long straight pale steel rod to a round knob on one spoke of the wheel.",
   "foot": [
    "cradle",
@@ -451,16 +454,18 @@
   "id": "semaphore",
   "name": "Semaphore",
   "paint": "white",
-  "night": 2,
+  "night": 3,
   "measure": [
-   "double_shift",
+   "steam_hammer",
    "coal_shovel"
   ],
   "also": [
    "imp"
   ],
-  "place": "the roofs and tall chimneys of the Devil's steelworks",
-  "card": "A railway signal gives somebody away. Its slate iron post stands left of the middle, beside the line, and at the top of it the long broad arm, {colour}, with one deep plum band near its end, has swung out to the right and points like a finger. Under the arm its big round lamp has gone on, and one broad hard cone of lemon-white light falls the same way, down to the right, full on an imp. He had been creeping up to her train on tiptoe with a coupling hook as long as himself, and has frozen there: one foot in the air, shoulders up to his ears, his eyes round and white. Behind him, on the long pale wall of a coal shed, stands his shadow, four times as big as he is, sharp and slate blue, hat, horns, hook and all. The pointing arm, the white light and the great horned shadow make the picture, four fifths of its height. Nobody else is in it.",
+  "shot": "Face to face with a thief at the very moment he is found out, as near as one stands to somebody one talks to.",
+  "card": "An imp of the Devil's was creeping up to her train on the tips of his toes, a coupling hook held in both hands before his chest. Then the signal over him moved. He stands right of the middle, seen from the front down to his knees, large, and has frozen: one knee drawn up, his shoulders at his ears, his lips pressed together, his eyes white and round and turned upward. From the upper right a railway signal's long broad arm, {colour}, with one deep plum band near its swallow-tailed end, has come down into the picture like a finger, and its tip stops a hand's breadth over his hat. The slate mast it belongs to stands at the right edge with its great round lamp. On the plank wall close behind him, left of him, stands his shadow, twice his size, hat, horns, hook and all. Nobody else is in the picture.",
+  "small": "a pale arm pointing down at a pair of round eyes, with a big horned shadow beside them.",
+  "light": "It is a night without a moon, and nothing is lit but him. The signal lamp stands steeply over him and is hard and white: it whitens his hat brim, his nose and his knuckles, blackens his eye sockets to plum and cuts the shadow out sharp. Beyond the edge of that light the planks, the grass and the sky are one deep bottle green.",
   "car": "A signal car: a flatcar carrying one railway semaphore, side-on: in the middle of the deck a short stout slate iron mast on a broad round foot; on the very top of it, like a head, one huge round signal lamp in a thick pale steel rim, not lit; and close under the lamp one long broad arm that reaches out level toward screen-left, with one deep plum band near its end, and its end cut in like a swallow's tail.",
   "foot": "mast",
   "high": 1.5,
@@ -492,13 +497,15 @@
   "night": 1,
   "measure": [
    "dining_car",
-   "coal_shovel"
+   "steam_hammer"
   ],
   "also": [
    "daisy"
   ],
-  "place": "the long fences and empty pens of the stockyards she has come out of",
-  "card": "Daisy's head and neck, very large, from the side, turned to the left, on her running train at night; and the tag they put on her in the yards. It hangs from her ear in the very middle of the picture, close to us and nearly as big as her cheek: a {colour} cattle tag, a narrow neck and a broad square body with rounded corners, held through the ear by one round pale steel stud, quite blank, its edges worn. The wind has swung it forward beside her face, so that it is always just where she can see it, and she looks at it out of the corner of her eye, sideways, her ears flat, her mouth set, with cold dislike. Her brown-and-white head fills four fifths of the picture's height, and the bright tag in the middle of it reads first. Nobody else is in the picture."
+  "shot": "As near as a fly that has settled on her cheek, looking up at what hangs from her ear.",
+  "card": "In the middle of the picture, large, two thirds of its height, hangs one cattle tag, {colour}, a narrow neck and a broad square body with rounded corners, held by a round pale steel stud through the lower edge of a brown ear that comes in from the top right and is far too near to be seen whole. The tag is quite blank. Its edges are worn, one corner is chewed, and there is a scratch across it: it has been on there for years, and they put it there in the yards. Behind it and left of it, just as large but softer, is one eye of Daisy's, dark, wet and long-lashed in brown-and-white hide, and it has turned as far back as it will go, so that the white shows, and looks at the tag sideways, with cold dislike. That is all: no nose, no horns, no second eye, and nobody else.",
+  "small": "one blank yellow tag, and one eye that looks at it sideways.",
+  "light": "It is a dull evening under low cloud, violet and grey, with no moon, no lamp and no sparks. The light comes from everywhere and is flat; it is the only picture of them all in which nothing shines, and just the tag has its own cold colour. In the eye stands, bent and tiny, the pale line of a fence. A finger's length to the tag, two to the eye."
  },
  {
   "kind": "icon",
@@ -651,22 +658,23 @@
   "id": "stokers_pride",
   "name": "Stoker's Pride",
   "paint": "yellow",
+  "night": 3,
+  "measure": [
+   "runaway_boiler",
+   "coal_shovel"
+  ],
+  "also": [
+   "clinker"
+  ],
+  "shot": "From behind him and a little above, on top of the coal in the tender, looking back with him along the whole train.",
+  "card": "Clinker, the small soot-black stoker, stands on the summit of his coal, which he has trimmed into one steep neat peak, right of the middle, large, with his back to us, as a man stands on a mountain he has climbed: his feet apart, one of them on the last lump, one fist on his hip, his tail in a proud curl, his horns up. In his other hand, at arm's length, he has planted his shovel upright like a flag, its broad blade up, {colour}, as big as himself. Before him, from the foot of the peak to the horizon, runs the train, carriage behind carriage in one long gentle bend to the left, smaller and smaller, and out of every one of them, all at the very same moment, stands one tall straight flame. He has lit them all. One sees nothing of his face but the end of a very wide grin. Nobody else is in the picture.",
+  "small": "a tiny proud figure with a big yellow shovel, over a long row of flames.",
+  "light": "The flames are lemon-white with pale blue tips, as still as lamps along a street, and the last are only points; they light him from in front, so that he is a clear dark shape with one bright edge, and they make the undersides of the smoke lime. To both sides the bare back of the high range falls away into bottle green. Two steps to him, half a mile to the last fire.",
   "car": "A stoker's car: a flatcar carrying one steep, neat, round heap of big dark slate coals with thin lemon-white cracks, trimmed like a mountain, and planted upright in its very peak, like a flag on a summit, one giant stoker's shovel, its handle down in the coals and its broad deep blade high above them, full face to the viewer.",
   "foot": "heap",
   "high": 1.5,
   "long": "two thirds",
   "painted": "The shovel's whole blade is freshly painted {paint}; its thick straight handle is deep plum wood.",
-  "work": "the whole heap has caught: every crack in it blazes lemon-white, one tall broad flame with pale blue tips leaps up out of its peak round the shovel, and the shovel has jumped up out of the coals, with a sharp lemon-white flash along the edge of its blade",
-  "night": 3,
-  "measure": [
-   "coal_shovel",
-   "runaway_boiler"
-  ],
-  "also": [
-   "clinker",
-   "engine"
-  ],
-  "place": "the bare back of the high range going by",
-  "card": "Clinker has lit every fire on this train. In the middle of the picture, nearly as wide as half of it, rises the coal in the tender of the black locomotive, trimmed into one steep, neat peak, lemon-white light in all its cracks. On the very summit stands the little soot-black stoker, large, his chest out, one foot up on the last lump, his chin in the air, his mouth as sour as ever; and at arm's length beside him he has planted his shovel upright in the peak like a flag, its broad blade up, {colour}, as big as himself. Behind him to the right, lower down, three open carriages run off into the night, and out of each, at the very same moment, one tall straight lemon-white flame shoots up. Imp and shovel on their glowing peak read first, clear against the sky, the whole four fifths of the picture's height. Nobody else is in the picture."
+  "work": "the whole heap has caught: every crack in it blazes lemon-white, one tall broad flame with pale blue tips leaps up out of its peak round the shovel, and the shovel has jumped up out of the coals, with a sharp lemon-white flash along the edge of its blade"
  }
 ]
