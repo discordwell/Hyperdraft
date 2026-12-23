@@ -1,6 +1,7 @@
 // node --test grid/shadow/test.mjs, from play/. What a player can see of the rules: that what is told is what comes, and what her ships do.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { RULES } from './core.mjs'
 import { SIDE, swap } from './duel.mjs'
 import * as rules from './rules.mjs'
 import { board } from './lessons.mjs'
@@ -90,19 +91,24 @@ test('a card says the numbers it plays by', () => {
 })
 
 const MATCHES = Object.keys(rules.CAPTAIN_OF)
+/** Who holds the end of an act is drawn along when she is too far away: the one time a great ship lies where nothing said it would. */
+const kept = (s) => s.captain.stays && Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) >= RULES.kept
 test('a match: what the page says End turn will do is what it does, to both great ships and to every ship of both, whatever is sealed', () => {
-  let turns = 0, rams = 0, crushed = 0
-  plays(60, (s, v) => {
+  let turns = 0, rams = 0, crushed = 0, told = 0
+  plays(2 * MATCHES.length, (s, v) => {
     const cells = [...v.me.cells, ...v.him.cells, ...v.foes.flatMap((f) => f.cells), ...v.ships.filter((p) => p.bay === null).map((p) => p.cell)].map(String); assert.equal(new Set(cells).size, cells.length, `turn ${v.turn}: somebody lies on somebody: ${JSON.stringify(v.ships.map((p) => [p.id, p.kind, p.cell]))}`)
   }, (s, v, next, events) => {
     turns++; const w = rules.see(next), at = (list, id) => list.find((q) => q.id === id), gone = (id) => events.find((e) => e.t === 'gone' && e.id === id)?.why ?? null, lost = (id) => events.reduce((n, e) => n + (e.t === 'hit' && e.to === id ? e.dmg : 0) + (e.t === 'ram' ? (e.by === 'both' || e.to === id ? e.dmg : e.cost) : 0), 0)
     if (next.over !== 'lost') for (const p of v.ships) { assert.deepEqual(at(w.ships, p.id)?.cell ?? null, p.next, `${p.kind}: next`); assert.equal(gone(p.id) === 'destroyed' ? 'lost' : gone(p.id), p.ends, `${p.kind}: ends`); if (p.ends === 'crushed') crushed++ }
     for (const id of ['me', 'him']) { assert.equal(Math.max(0, v[id].hull - lost(id)), w[id].hull, `${id}: hull`); if (next.over !== 'lost') for (const [side, a] of Object.entries(v[id].armor)) assert.equal(events.reduce((n, e) => n + (e.t === 'hit' && e.to === id && e.side === side ? e.n : 0), 0), a.reached, `${id}: ${side}`) }
     for (const id of ['me', 'him']) if (next.over !== 'lost') assert.deepEqual(w[id].cells, v[id].then.cells, `${id}: then`)
-    if (v.ram) rams++; if (!v.ram && next.over !== 'lost') for (const id of ['me', 'him']) { const lies = new Set(v[id].shadow.map(String)); assert.ok(w[id].cells.every((c) => lies.has(String(c))), `${id}: lies in the way that was told`) }
-    if (!v.ram && !next.over && v.him.cone.length) { const last = rules.step(rules.step(next, 'his:').state, 'end'), t = last.state, stood = last.events.some((e) => e.t === 'held' && e.id === 'him'), c = rules.see(t).him.cells.map(String).sort().join(); if (!rules.see(next).ram && !stood && !t.over && rules.see(next).him.speed === v.him.speed && !next.him.dash) assert.ok(v.him.cone.some((q) => q.cells.map(String).sort().join() === c), 'he lies in his cone') }
+    if (v.ram) rams++; if (!v.ram && next.over !== 'lost' && !kept(next)) for (const id of ['me', 'him']) { const lies = new Set(v[id].shadow.map(String)); assert.ok(w[id].cells.every((c) => lies.has(String(c))), `${id}: lies in the way that was told`) }
+    if (!v.ram && !next.over) { // where he can lie the turn after: in his cone, or there with an order he gives in the open. 
+      const now = rules.step(next, `his:${hisKeys(next, dice(turns)).join(';')}`).state, last = rules.step(now, 'end'), t = last.state, lies = (cells) => cells.map(String).sort().join()
+      if (!rules.see(now).ram && !t.over && !kept(t) && !last.events.some((e) => e.t === 'held' && e.id === 'him')) { told++; assert.ok([...v.him.cone, ...v.him.also].some((q) => lies(q.cells) === lies(rules.see(t).him.cells)), `turn ${v.turn} with ${s.captain.name}: he lies where he could`) }
+    }
   }, MATCHES)
-  assert.ok(turns > 200 && crushed > 3, `${turns} turns, ${rams} rams, ${crushed} crushed`)
+  assert.ok(turns > 150 && crushed > 3 && told > 100, `${turns} turns, ${rams} rams, ${crushed} crushed, ${told} cones`)
 })
 
 test('his sealed swing is nowhere in what anybody can see or know, and his chair is the same game', () => {
