@@ -412,7 +412,7 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   junho: "The first empty hand from the left that has not let go and has had no act this turn. The catch is his act and not the hand's, so that hand can throw at once. If there is none, any other empty hand gets it, and throws next turn at the earliest: but never the hand we have just opened to be rid of it, and never one without grip. If there is no hand for it, it drifts, and does not grow.",
   wiebke: "One in each of the two strongest hands. Half of the number, rounded up. Each of them pays like a whole one.",
   norm: "Each hand gives what it would give as the turn ends, and gives it again then. A hand that holds more than one ship or wound squeezes them all. Every ship that the throw hits is shoved, but not the one that is thrown.",
-  bernadette: "From the grab on, and for that one hand. If you throw the ship in the same turn, nothing is asked. Nor is anything while the hands on it catch it without her.",
+  bernadette: "From the grab on. As soon as a second hand holds the ship, its pull is what it always was, for all of them; once that one lets go, it is caught again.",
   obuya: "In the drift, for that many days more than growing a part further takes there. The part then has the words of both ways.",
   usher: "It keeps its place, and has its printed grip again with all it gained for the fight. A Hauling Hook is no use for a turn.",
   wilf: "Half of the number it had before the throw, rounded down. The hand has let go, and holds it again.",

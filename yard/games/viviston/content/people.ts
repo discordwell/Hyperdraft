@@ -40,6 +40,9 @@ const back = (c: C, a: Hand): void => {
   if (a.card === "coatHooks") c.out(a, 2);
 };
 
+/** Whether this hand, and no other, holds the ship that Bernadette has lifted into it. */
+const lifts = (c: C, a: Hand, id: string): boolean => c.foe(id)?.memo["lifted"] === a.id && c.holders(id).length === 1;
+
 export const PEOPLE = {
   // Locked up in the hard ships.
   tam: {
@@ -349,7 +352,7 @@ export const PEOPLE = {
   bernadette: {
     tier: "ship", looks: "mast", great: true,
     fight: rule({
-      n: { less: 1 }, text: "The first ship you grab in a fight is caught while that hand holds it, whatever its pull, and can be thrown at once.",
+      n: {}, text: "The first ship you grab in a fight is caught while that hand alone holds it, whatever its pull, and can be thrown at once.",
       on: {
         grab: (c, a, _n, id) => {
           const f = c.foe(id);
@@ -358,14 +361,9 @@ export const PEOPLE = {
           // A ship that nothing can catch does not wake her.
           if (!c.caught(f) || !isFirst(c, "bernadette", 0, id)) c.memo(f, "lifted", "");
         },
-        catches: (_c, a, _n, f) => f.memo["lifted"] === a.id,
-        again: (c, a, _n, id) => c.foe(id)?.memo["lifted"] === a.id,
-        flies: (c, a, _n, id) => c.foe(id)?.memo["lifted"] === a.id,
-      },
-      asks: {
-        text: "While that hand holds it, there is {less:word} hand fewer.",
-        // One that her hands catch by themselves costs nothing.
-        on: { room: (c, _a, n, r) => r - n.less * c.s.foes.filter((f) => c.holders(f.id).some((a) => a.id === f.memo["lifted"]) && c.gripOn(f.id) < c.pullOf(f)).length },
+        catches: (c, a, _n, f) => lifts(c, a, f.id),
+        again: (c, a, _n, id) => lifts(c, a, id),
+        flies: (c, a, _n, id) => lifts(c, a, id),
       },
     }),
   },

@@ -483,19 +483,19 @@ describe("bernadette", () => {
   const palms = Array.from({ length: 12 }, () => "palm");
   const o: Board = { hand: ["palm", "palm", "palm"], deck: palms, foes: [shoots(shot(0, 4)), { ...shoots(shot(1, 5)), hull: 60 }], people: ["bernadette"] };
   const isCaught = (s: State, id: string) => ask(s).caught(s.foes.find((f) => f.id === id) as Foe);
-  it("has the first ship caught for as long as that hand holds it, for a hand fewer, though it is alone", () => {
-    let s = press(board({ ...o, foes: [shoots(shot(0, 4))] }), "grab:a0:f1");
-    const hands: number[] = [];
-    for (; held(s, "a0") === "f1"; s = end(s)) { expect([isCaught(s, "f1"), wounds(s)[0]]).toEqual([true, 0]); hands.push(s.arms.length); }
-    // The palm holds for three turns.
-    expect(hands).toEqual([3, 4, 4]);
-    expect([isCaught(s, "f1"), s.arms.length]).toEqual([false, 5]);
-    expect(wounds(night(s))[0]).toBe(4);
+  it("has the first ship caught for as long as that hand holds it, though it is alone", () => {
+    let s = press(board({ ...o, foes: [shoots(shot(0, 4))] }), "grab:a0:f1"), turns = 0;
+    for (; held(s, "a0") === "f1"; s = end(s)) { expect([isCaught(s, "f1"), wounds(s)[0]]).toEqual([true, 0]); turns++; }
+    // As long as a palm holds.
+    expect([turns, isCaught(s, "f1"), wounds(night(s))[0]]).toEqual([3, false, 4]);
   });
-  it("throws it at another in the same turn, whole, and that costs no hand", () => {
+  it("lets it go free while another hand is on it, too", () => {
+    const s = press(board({ ...o, foes: [shoots(shot(0, 4))] }), "grab:a0:f1", "grab:a1:f1");
+    expect([isCaught(s, "f1"), isCaught(press(s, "drop:a1"), "f1"), isCaught(press(s, "drop:a0"), "f1")]).toEqual([false, true, false]);
+  });
+  it("throws it at another in the same turn, whole", () => {
     const s = press(board(o), "grab:a0:f2", "throw:f2:f1");
     expect(s.foes.map((f) => f.hull)).toEqual([40]);
-    expect(end(s).arms.length).toBe(5);
     expect(allowed(press(board({ ...o, people: [] }), "grab:a0:f2"), "throw:f2:f1")).toBe(false);
   });
   it("does it for one ship in a fight, and for that hand", () => {
@@ -504,19 +504,12 @@ describe("bernadette", () => {
     expect(isCaught(press(s, "drop:a0", "grab:a2:f1"), "f1")).toBe(false);
   });
   // 2026-12-22, the first stranger: she was spent on a cable, which nothing can catch, and the place was gone all the same.
-  it("is not spent on a ship that nothing can catch, and costs nothing where the hands do it alone", () => {
+  it("is not spent on a ship that nothing can catch", () => {
     const s = press(board({ ...o, foes: [{ kind: "greaser" }, shoots(shot(1, 5))] }), "grab:a0:f1");
     expect(isCaught(press(s, "grab:a1:f2"), "f2")).toBe(true);
-    expect(end(s).arms.length).toBe(5);
-    expect(end(press(board({ ...o, foes: [{ hull: 60, pull: 2 }] }), "grab:a0:f1")).arms.length).toBe(5);
   });
-  it("says whose doing it is that fewer hands come", () => {
-    const { events } = step(K, press(board(o), "grab:a0:f1"), "end");
-    expect(events.filter((e) => (e as { t: string }).t === "room")).toEqual([{ t: "room", by: "qbernadette", n: -1 }]);
-  });
-  it("on a Lap holds the first two; On the Knee it costs nothing", () => {
+  it("on a Lap holds the first two", () => {
     expect(wounds(night(press(lap(o, "bernadette"), "grab:a1:f1", "grab:a2:f2")))).toEqual([0, 0, 0, 0, 0]);
-    expect(end(press(lap(o, "bernadette", "+metal"), "grab:a1:f1")).arms.length).toBe(5);
   });
 });
 
