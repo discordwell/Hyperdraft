@@ -52,6 +52,34 @@ const screens: Intro = {
 };
 const withScreens = { ...tiny, words: { ...tiny.words, intro: screens } };
 
+describe("an introduction told once", () => {
+  it("opens the first run of a browser, none after it, and the next once it is asked for again", () => {
+    const game = { ...withScreens, words: { ...withScreens.words, intro: { ...screens, once: true as const } } };
+    const { store } = testStore({ game });
+    const opens = () => (store.newRun("regular"), store.getSnapshot().shell.intro);
+    expect(opens()).toBe(true);
+    // Not gone through yet: it is told again.
+    expect(opens()).toBe(true);
+    store.closeIntro();
+    expect(opens()).toBe(false);
+    store.tellAgain();
+    expect(opens()).toBe(true);
+  });
+
+  it("remembers what a run told, and no frame's", () => {
+    const { store } = testStore({ game: withScreens });
+    const told = () => [...(store.getSnapshot().shell.told ?? [])];
+    store.newRun("regular", { mode: "fixture" });
+    store.send({ kind: "told", what: ["home"] });
+    expect(told()).toEqual([]);
+    store.newRun("regular");
+    store.send({ kind: "told", what: ["home"] });
+    expect(told()).toEqual(["home"]);
+    store.newRun("regular");
+    expect(told()).toEqual(["home"]);
+  });
+});
+
 describe("an introduction of screens", () => {
   it("goes on a screen at a press, closes past its last, skips from any, and Escape skips", () => {
     const { store } = testStore({ game: withScreens });

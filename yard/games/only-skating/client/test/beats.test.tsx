@@ -258,7 +258,7 @@ describe("a landing", () => {
     expect(posesOf(landed).at(-1)!.pose).toMatch(/^slam-720\//);
     expect(landed.beats.at(-1)).toMatchObject({ beat: "attack", who: FIG.hero });
     const letGo = only(land.laid.filter((c) => isMech(c, DEBT, DEBT_EV.letGo)), "debts let go");
-    expect(letGo.beats).toEqual([{ beat: "hold", ms: HOLD.letGo, press: "ends" }]);
+    expect(letGo.beats.at(-1)).toEqual({ beat: "hold", ms: HOLD.letGo, press: "ends" });
   });
 });
 
@@ -321,10 +321,15 @@ describe("the undercity's people", () => {
 });
 
 describe("a ride and their turn", () => {
-  it("holds on the line's count", () => {
+  // Regression (2026-12-23): the rules call it no attack, so she was hurt by nobody: a number on her and every one of them still.
+  it("has the one in front put his boot in as she comes by, where they close in, and holds on the line's count where they don't", () => {
     const one = plays(boots(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]);
     const ride = take(one.state, "endTurn:ride");
-    expect(only(ride.laid.filter((c) => isMech(c, LINE, LINE_EV.rode)), "rides").beats).toEqual([{ beat: "hold", ms: HOLD.ride }]);
+    const by = only(ride.laid.filter((c) => isMech(c, LINE, LINE_EV.rode)), "rides");
+    expect(by.beats).toEqual([{ beat: "attack", who: FIG.foe(1), at: [FIG.hero], hits: 1, swing: "blow", weight: "small" }]);
+    const hurt = ride.laid.find((c) => c.at >= by.at && c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero))!;
+    expect(hurt.at).toBe(by.at + by.dur);
+    expect(take(one.state, "endTurn:ride", "off").laid.find((c) => isMech(c, LINE, LINE_EV.rode))!.beats).toEqual([{ beat: "hold", ms: READ_MS }]);
   });
 
   // LN501: with no Grip, a turn of theirs that takes her health wipes her out; she comes off the board and the line is kept.
@@ -376,7 +381,7 @@ describe("a ride and their turn", () => {
   it("winds the trooper up and lands his blow with nothing between", () => {
     const one = plays(boots(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]);
     const ride = take(one.state, "endTurn:ride");
-    const act = ride.laid.find((c) => c.beats.some((b) => b.beat === "attack" && b.who === FIG.foe(1)))!;
+    const act = ride.laid.find((c) => c.cue.t === "block" && c.cue.block.block === "enemyAct" && c.beats.some((b) => b.beat === "attack" && b.who === FIG.foe(1)))!;
     expect(act.beats[0]).toEqual({ beat: "turn", who: FIG.foe(1) });
     expect(act.dur).toBe(ACT_LEAD.medium);
     expect(beatsOf(ride.laid, "status").every((b) => b.delta > 0)).toBe(true);
@@ -403,7 +408,7 @@ describe("a ride and their turn", () => {
     const swings: Extract<Beat, { readonly beat: "attack" }>[] = [];
     for (let i = 0; i < 3 && swings.length === 0; i++) {
       const t = take(s, "endTurn:ride");
-      swings.push(...beatsOf(t.laid, "attack").filter((a) => a.who === sentry && a.hits > 0));
+      swings.push(...beatsOf(t.laid.filter((c) => c.cue.t === "block"), "attack").filter((a) => a.who === sentry && a.hits > 0));
       s = t.state;
     }
     expect(swings.length).toBeGreaterThan(0);
