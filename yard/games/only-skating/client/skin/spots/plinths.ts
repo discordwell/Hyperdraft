@@ -1,0 +1,120 @@
+// The museum: what skaters used, lifted out of every street in the city and stood on plinths with a rope round it, and one
+// plinth roped before the thing for it has come. She rides three that wait in a row for a label. `plinths-far`: the same
+// hall with the lights off, and one lamp a long way down it.
+
+import * as T from 'three';
+import { box, cord, egg, loft, plate, rod } from '../materials.ts';
+import { CONE, across, card, footAt, hanger, plain, plinth, ropes, shine, written } from '../museum.ts';
+import { P } from '../palette.ts';
+import type { SpotSet } from '../spot.ts';
+
+/** What the streets had to skate on, each about a hundred high, its foot at the group's zero. */
+const RELICS: readonly ((g: T.Group) => void)[] = [
+  // A hydrant.
+  (g) => { loft(g, P.scar, [[0, 27, 27], [9, 27, 27], [10, 18, 18], [66, 17, 17], [70, 23, 23], [76, 22, 22], [92, 10, 10], [98, 3, 3]], 1, 0, 0, 8); for (const s of [-1, 1]) rod(g, P.scar, [0, 50, 0], [s*29, 50, 0], 9, 10); rod(g, P.brass, [0, 50, 10], [0, 50, 28], 10); },
+  // A park bench.
+  (g) => { for (const s of [-1, 1]) { box(g, P.iron, s*52, 20, 0, 8, 40, 36); box(g, P.iron, s*52, 62, -16, 7, 50, 7, 0, 0); } for (let i = 0; i<3; i++) { box(g, P.wood, 0, 41, 14-i*14, 132, 6, 11); box(g, P.wood, 0, 56+i*14, -13-i*2, 132, 10, 5); } },
+  // A table with its seats.
+  (g) => { box(g, P.maple, 0, 74, 0, 150, 7, 46); for (const z of [-34, 34]) box(g, P.maple, 0, 40, z, 150, 6, 20); for (const s of [-1, 1]) for (const d of [-1, 1]) rod(g, P.hide, [s*48, 0, d*38], [s*48, 74, d*8], 5); for (const s of [-1, 1]) box(g, P.hide, s*48, 38, 0, 7, 6, 86); },
+  // A length of road barrier.
+  (g) => { plate(g, P.pewter, [[-30, 0], [-30, 12], [-15, 32], [-9, 84], [9, 84], [15, 32], [30, 12], [30, 0]], -72, 144, 0).rotation.y = Math.PI/2-.5; box(g, P.sulphur, 6, 60, 22, 62, 9, 3, 0, 0).rotation.y = -.5; },
+  // A street bin.
+  (g) => { loft(g, P.iron, [[0, 24, 24], [8, 27, 27], [82, 30, 30], [84, 34, 34], [91, 34, 34]], 1, 0, 0, 9); loft(g, P.moss, [[91, 31, 31], [108, 20, 20], [114, 4, 4]], 1, 0, 0, 9); for (const h of [28, 56]) box(g, P.deep, 0, h, 24, 38, 7, 14); },
+  // Three steps and the rail down them.
+  (g) => { for (let i = 0; i<3; i++) box(g, P.stone, -36+i*34, (3-i)*9, 0, 34, (3-i)*18, 70); cord(g, P.edge, [[-66, 92, 28], [-34, 92, 28], [44, 38, 28], [58, 38, 28]], 4, false); for (const [x, y] of [[-40, 92], [40, 40]] as const) rod(g, P.nickel, [x, 0, 28], [x, y, 28], 3.4); },
+];
+
+const set: SpotSet = {
+  ground: 'street',
+  skyline: { at: [0, 20], without: ['future:plinth-fields'] },
+  build(k) {
+    const { x, y, deck, hero, floor, r } = k, far = k.id === 'plinths-far', top = y(hero.y), walk = y(floor), clock = { value: 0 };
+    const shaft = far ? P.stone : P.aged, cap = far ? P.pewter : P.alabaster;
+
+    // ---- the hall's floor, and three plinths side by side in it ----
+    k.ground(-.06, 1.06, floor, P.stone, P.pewter);
+    for (let u = -.03; u<1.04; u += .084) box(deck, P.deep, x(u), walk-60, -7, 3, 104, 8);
+    box(deck, P.bronze, 0, walk-26, -8, 2400, 4, 8);
+    ([[.021, .118, 0], [.166, .124, 1], [.309, .112, 0]] as const).forEach(([u, w, hers], i) => {
+      const c = x(u), wide = w*2000, h = top-walk;
+      box(deck, shaft, c, walk+h/2, -30, wide*.88, h, 60); box(deck, cap, c, top-8, -30, wide, 16, 74); box(deck, cap, c, walk+9, -30, wide*.97, 18, 70);
+      box(deck, P.deep, c, top-19, -30, wide*.9, 6, 66); box(deck, P.scrap, c, top-1.5, 5, wide*.98, 3.4, 5);
+      // What her kind leaves along an edge, and what an Attendant could not get off it.
+      for (let j = 0; j<5; j++) box(deck, P.shadow, c+(r()-.5)*wide*.8, top-3-r()*3, 8, 14+r()*46, 2.6, 2);
+      if (!hers) box(deck, P.brass, c+(i-1)*12, walk+h*.52, 2, 50, 23, 4);
+    });
+
+    for (const p of k.perches) {
+      const h = y(p.y)-walk, c = x(p.x);
+      box(deck, shaft, c, walk+h/2-1, -16, 400, h-2, 30); box(deck, cap, c, walk+h-7, -14, 440, 14, 34); box(deck, cap, c, walk+7, -12, 430, 14, 34); box(deck, P.deep, c, walk+h-17, -13, 412, 6, 30);
+      for (const s of [-1, 1]) box(deck, P.scrap, c+s*150, walk+h*.44, 0, 40, 14, 3);
+    }
+
+    // ---- the hall: his plinths in rows to the back of it, every one roped ----
+    const rows = [
+      { z: .7, w: 176, h: 96, at: [.035, .255, .52, .645, .77, .9, 1.01] }, { z: -2.2, w: 122, h: 74, at: [.1, .2, .3, .462, .555, .648, .741, .834, .927] }, { z: -6, w: 88, h: 56, at: [.06, .14, .22, .3, .37, .47, .54, .61, .68, .75, .82, .89, .96] },
+    ];
+    let n = 0;
+    rows.forEach(({ z, w, h, at }, row) => {
+      const g = k.back(z), foot = 500-1000*footAt(floor, z);
+      for (const u of at) {
+        const c = across(u), up = h*(.86+r()*.3), s = w/176;
+        plinth(g, c, foot+up, 0, w, up, row ? P.stone : shaft, row ? P.pewter : cap, !row);
+        const it = new T.Group(); g.add(it); it.position.set(c, foot+up, 0); it.scale.setScalar(s*(row === 2 ? 1.1 : 1)); it.rotation.y = (r()-.5)*.5;
+        if (row<2) RELICS[(n += 1+(row ? 1 : 0))%RELICS.length]!(it); else box(it, P.slate, 0, 30, 0, 56, 60, 40);
+        if (!row) ropes(g, [[c-w*.62, foot-12, 60], [c+w*.62, foot-12, 60]], 62, P.lip, 17);
+      }
+    });
+
+    // ---- the plinth for what is still on its way: roped, lit, and nothing on it ----
+    let bag: T.Group | null = null;
+    if (!far) {
+      const z = 2.25, big = k.pin(.42, footAt(floor, z), z), h = 176;
+      for (const [w, a, t] of [[372, 0, 26], [330, 26, 24]] as const) { box(big, P.aged, 0, a+t/2, 0, w, t, 210-a); box(big, P.alabaster, 0, a+t-2, 1, w+4, 5, 212-a); }
+      plinth(big, 0, h, 0, 282, h-50, P.aged, P.alabaster, false);
+      ropes(big, [[-112, h, 74], [112, h, 74], [112, h, -74], [-112, h, -74]], 92, P.lip, 30, true);
+      written(big, 128, 46, [0, h-64, 88], card(128, 46, 'ON ITS WAY', '#a08650', '#241d12'));
+      hanger(big, 0, 520, 0, 92, 200, P.shadow);
+      shine(big, 440, 372, [0, h+176, 20], [1, .95, .8], CONE(.12, .72, .34), clock);
+    } else {
+      // A long way down the hall, under the one lamp: her bag.
+      const z = -7, spot = k.pin(.418, footAt(floor, z), z);
+      plinth(spot, 0, 58, 0, 112, 58, P.stone, P.pewter, false); hanger(spot, 0, 300, 0, 54, 260, P.shadow);
+      shine(spot, 330, 300, [0, 152, 30], [1, .86, .58], CONE(.1, .6, .62), clock); shine(spot, 420, 60, [0, 6, 34], [1, .8, .5], 's=.42*max(0.,1.-dot(q,q));', clock);
+      // It stands in front of its light, so that it keeps its own colour.
+      const HIDE = plain(0x3a2218), FLAP = plain(0x692f20); bag = k.part(spot, 0, 58, 46);
+      plate(bag, plain(0x9c5030), [[-52, 0], [-60, 14], [-57, 52], [-42, 66], [42, 66], [57, 52], [60, 14], [52, 0]], -26, 34, 2);
+      plate(bag, FLAP, [[-59, 34], [-57, 54], [-42, 69], [42, 69], [57, 54], [59, 34], [42, 25], [-42, 25]], 10, 4, 1); cord(bag, HIDE, [[-24, 66, 2], [-22, 92, 2], [0, 103, 2], [22, 92, 2], [24, 66, 2]], 4.4, false);
+      for (const s of [-1, 1]) { box(bag, HIDE, s*27, 38, 17, 9, 58, 3); box(bag, plain(0xe0b458), s*27, 19, 20, 15, 12, 3); box(bag, HIDE, s*27, 19, 22, 7, 5, 2); }
+      cord(bag, HIDE, [[-57, 50, 6], [-76, 14, 8], [-74, -30, 10], [-54, -44, 12], [-38, -14, 12]], 3.8, false);
+    }
+
+    // ---- morning, down through the glass of the dome ----
+    if (!far) for (const [u, w, s] of [[.2, 620, .16], [.64, 420, .1]] as const) {
+      const m = shine(k.back(1.4), w, 900, [across(u), 120, 0], [.75, .88, 1], `s=${s}*(1.-smoothstep(.3,1.,abs(q.x)))*smoothstep(0.,.45,st.y)*(.8+.9*(texture2D(smog,st*vec2(.5,.16)).r-.5));`, clock);
+      m.rotation.z = -.34;
+    }
+
+    // ---- the case that comes down over her: brass, four panes, and a card with a name on it ----
+    const glass = far ? null : k.part(k.pin(hero.x, hero.y, 2.9), 0, 0, 0);
+    if (glass) {
+      const w = 136, h = 402, d = 60;
+      for (const s of [-1, 1]) for (const e of [-1, 1]) box(glass, e>0 ? P.edge : P.steel, s*w, h/2, e*d, 5, h, 5);
+      for (const [b, t] of [[0, 12], [h, 16]] as const) { for (const e of [-1, 1]) box(glass, P.brass, 0, b+t/2, e*d, w*2+14, t, 8); for (const s of [-1, 1]) box(glass, P.brass, s*w, b+t/2, 0, 8, t, d*2); }
+      box(glass, P.bronze, 0, h+22, 0, w*2-20, 16, d*1.7); rod(glass, P.iron, [0, h+26, 0], [0, h+620, 0], 4);
+      for (const s of [-1, 1]) egg(glass, P.wick, s*70, h-3, 0, 15, 6, 12);
+      shine(glass, w*2, h, [0, h/2, -20], [.95, .9, .72], 's=.3*(.35+.65*st.y)*(1.-.5*q.x*q.x)+.16*smoothstep(.03,0.,abs(q.x*.4+st.y-.86+.1*q.x))+.09*smoothstep(.05,0.,abs(q.x*.4+st.y-.7));', clock);
+      written(glass, 120, 44, [-48, -52, 190], card(120, 44, 'SKUFF'));
+    }
+    const drop = (t: number) => { if (glass) { const e = t<=.8 ? (t/.8)**2 : 1-.03*Math.sin((t-.8)/.2*Math.PI); glass.visible = t>0; glass.position.y = 640*(1-e); } };
+    drop(0);
+    return {
+      play: far ? {
+        // Somebody lifts it down and is off with it, back the way he came.
+        bag(t) { const g = bag!, e = t*t*(3-2*t); g.position.set(210*e, 58+26*Math.sin(Math.PI*Math.min(1, t*3))-30*e, 46+24*e); g.rotation.z = .25*Math.sin(t*30)*(1-t); g.visible = t<1; },
+      } : { case: drop },
+      idle(time) { clock.value = time; },
+    };
+  },
+};
+export default set;

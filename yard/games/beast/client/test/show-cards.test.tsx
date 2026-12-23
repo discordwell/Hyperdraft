@@ -1,6 +1,6 @@
 // The cards round's part 2d on the page (2026-12-22): a dare on bars to spare is seen as bars and "or fewer"; the bars a
 // won dare leaves are up on the next fight's first turn (the bar between fights: run-pages.test.tsx); a card whose Loud its
-// own count makes wears that Loud; the prompt of Jumble Sale says how loud it is with the cards given so far; and The
+// own count makes wears that Loud; the prompt of Down the Chute says how loud it is with the cards given so far; and The
 // Front Row's Block lands with the Hype that brings it.
 
 import { createElement } from "react";
@@ -16,15 +16,17 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
+
+import { trophyId } from "../../content/keys.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import type { CageState } from "../../mechanics/types.ts";
+import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
-import { betOf, cardNumbers, chipNumber, loudNow } from "../table.tsx";
+import { betOf, cageOf, cardNumbers, chipNumber, encounterOf, loudNow } from "../table.tsx";
 
 type Card = readonly [KindKey, 0 | 1];
 
@@ -35,9 +37,9 @@ const encOf = (s: GameState) => {
 const cageState = (s: GameState): CageState => encOf(s).mech![CAGE] as unknown as CageState;
 
 /** A room of the pack, by its key, with these cards in the hand. */
-function room(hand: readonly Card[], key = "pair"): BeastState {
+function room(hand: readonly Card[], key = "pair", relics: readonly TrophyKey[] = []): BeastState {
   const deck = hand.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 0, tier }));
-  return encounterState(game, { caseId: pieceCaseId({ key }), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 1) as BeastState;
+  return encounterState(game, { caseId: pieceCaseId({ key }), difficulty: "regular", soured: false, deck, relics: relics.map(trophyId), flags: [], hp: 70 }, 1) as BeastState;
 }
 const uidOf = (s: BeastState, k: KindKey): number => encOf(s).piles.hand.map((h) => h.uid as unknown as number).find((u) => s.run.deck[u as never]!.card === kindId(k))!;
 
@@ -71,7 +73,7 @@ describe("a dare on bars to spare", () => {
   it("taken, its chip by his plate says the bet in the same words, at a desk and on a phone", () => {
     const s = room([["double_dare", 0], ...REST]);
     const taken = press(s, `play:${uidOf(s, "double_dare")}`);
-    for (const [w, h] of SIZES) expect(pageOf(taken, w, h), `${w}x${h}`).toContain("Dare: the next door shuts, not held, with 2 bars to spare or fewer");
+    for (const [w, h] of SIZES) expect(pageOf(taken, w, h), `${w}x${h}`).toContain("Dare: the next door&#x27;s bars hold with 2 or fewer to spare");
   });
 });
 
@@ -102,7 +104,34 @@ describe("how loud a card is now", () => {
     expect(pageOf(s)).not.toContain("now)");
   });
 
-  it("Jumble Sale's prompt says its Loud and its draw after each card given", () => {
+  // Regression (a first-time player, 2026-12-22): under Second Camera the horn said 1 beside words of Loud 2, and a quiet
+  // aimed card that lands 1 had no horn.
+  it.each<{ readonly by: string; readonly relics?: readonly TrophyKey[]; readonly first?: readonly Card[]; readonly card: Card; readonly loud: number }>([
+    { by: "nothing", card: ["surprise", 1], loud: 1 },
+    { by: "Second Camera", relics: ["second_camera"], card: ["surprise", 1], loud: 2 },
+    { by: "Second Camera, on a quiet card", relics: ["second_camera"], card: ["selfie", 0], loud: 1 },
+    { by: "The Bullhorn", relics: ["bullhorn"], card: ["encore", 0], loud: 5 },
+    { by: "The Bullhorn, aimed after a big one", relics: ["bullhorn"], first: [["encore", 0]], card: ["surprise", 1], loud: 2 },
+    { by: "Indoor Voice", relics: ["indoor"], card: ["surprise", 1], loud: 0 },
+    { by: "Up to Eleven", first: [["eleven", 0]], card: ["surprise", 1], loud: 4 },
+    { by: "Superfan", first: [["superfan", 0]], card: ["hype_man", 0], loud: 9 },
+    { by: "Quiet on Set!", first: [["quiet_set", 0]], card: ["encore", 0], loud: 0 },
+  ])("the horn, the words and the noise are one number: $by", ({ relics = [], first = [], card, loud }) => {
+    let s = room([...first, card, ["duck", 0], ["duck", 0]], "pair", relics);
+    for (const [k] of first) s = press(s, `play:${uidOf(s, k)}`);
+    const [k, tier] = card;
+    const o = engine.observe(s);
+    const seen = encounterOf(o)!.hand.find((h) => (h.uid as unknown as number) === uidOf(s, k))!;
+    const shown = /Loud (\d+)(?: \((\d+|quiet) now\))?|quiet \(Loud (\d+) now\)/.exec(seen.text);
+    const words = shown === null ? 0 : shown[2] === "quiet" ? 0 : Number(shown[2] ?? shown[1] ?? shown[3]);
+    // Played on the first thing, so the second hears its noise and nothing else.
+    const key = o.legal.map((l) => l.key as string).find((x) => x.startsWith(`play:${uidOf(s, k)}`))!;
+    const heard = (x: BeastState): number => cageOf(engine.observe(x))!.things[1]!.fright;
+    const landed = heard(press(s, key)) - heard(s);
+    expect({ horn: loudNow(o, { card: kindId(k), tier, uid: uidOf(s, k) } as never) ?? 0, words, landed }).toEqual({ horn: loud, words: loud, landed: loud });
+  });
+
+  it("Down the Chute's prompt says its Loud and its draw after each card given", () => {
     let s = room([["jumble_sale", 1], ...REST]);
     s = press(s, `play:${uidOf(s, "jumble_sale")}`);
     const said = (x: BeastState): string | undefined => /data-giving="([^"]*)"/.exec(pageOf(x))?.[1];

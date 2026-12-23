@@ -128,8 +128,8 @@ const STICKER = `
     gl_FragColor=vec4(c,1.);
   }`;
 
-/** Draws a part over the whole of the renderer's canvas, `size` across. */
-export function drawPart(renderer: T.WebGLRenderer, shot: PartShot, size: number): void {
+/** A thing built, lit and looked at, and every point of it as the lens sees it. */
+function stand(shot: Omit<PartShot, 'ground'>): { readonly scene: T.Scene; readonly lens: T.PerspectiveCamera; readonly pts: readonly T.Vector2[] } {
   const scene = new T.Scene(), k = new Kit(); scene.add(k.root);
   shot.build(k);
   scene.add(new T.HemisphereLight(0xffffff, 0x565a78, 1.75));
@@ -140,9 +140,16 @@ export function drawPart(renderer: T.WebGLRenderer, shot: PartShot, size: number
   const box = new T.Box3().setFromObject(k.root), mid = box.getCenter(new T.Vector3());
   key.position.applyAxisAngle(new T.Vector3(0, 1, 0), a); lens.position.set(mid.x+9*Math.sin(a)*Math.cos(b), mid.y+9*Math.sin(b), mid.z+9*Math.cos(a)*Math.cos(b));
   lens.lookAt(mid); lens.rotateZ((shot.lean ?? 0)*deg); lens.updateMatrixWorld(true); lens.updateProjectionMatrix();
-  // The smallest round that holds all of it, set in the middle of the picture: the run bar cuts it out as a round.
   const pts: T.Vector2[] = [];
   k.root.traverse(o => { if (o instanceof T.Mesh) { const at = o.geometry.getAttribute('position'), v = new T.Vector3(); for (let i = 0; i < at.count; i++) { v.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld).project(lens); pts.push(new T.Vector2(v.x, v.y)); } } });
+  return { scene, lens, pts };
+}
+const drop = (scene: T.Scene): void => scene.traverse(o => { if (o instanceof T.Mesh) o.geometry.dispose(); });
+
+/** Draws a part over the whole of the renderer's canvas, `size` across. */
+export function drawPart(renderer: T.WebGLRenderer, shot: PartShot, size: number): void {
+  const { scene, lens, pts } = stand(shot);
+  // The smallest round that holds all of it, set in the middle of the picture: the run bar cuts it out as a round.
   const c = new T.Vector2(); let r = 0;
   for (let i = 0, step = .5; i < 400; i++, step *= .985) { let far = pts[0]!, d = -1; for (const p of pts) { const q = p.distanceTo(c); if (q > d) { d = q; far = p; } } r = d; c.lerp(far, step*.2); }
   const s = (shot.fill ?? .8)/r, e = lens.projectionMatrix;
@@ -153,5 +160,18 @@ export function drawPart(renderer: T.WebGLRenderer, shot: PartShot, size: number
   const print = new T.ShaderMaterial({ vertexShader: flat, fragmentShader: STICKER, uniforms: { front: { value: front.texture }, ground: { value: new T.Color(shot.ground).convertLinearToSRGB() } } });
   const plane = new T.Mesh(new T.PlaneGeometry(2, 2), print); renderer.setRenderTarget(null); renderer.clear(); renderer.render(plane, lens);
   for (const o of [plane.geometry, print, front]) o.dispose();
-  scene.traverse(o => { if (o instanceof T.Mesh) o.geometry.dispose(); });
+  drop(scene);
+}
+
+/**
+ * Draws a thing cut out, to stand on the stage: over the whole of a clear canvas `wide` across and as high as it is, the
+ * thing's own edges on the canvas's. What stands in more ways than one is framed by the first (`by`) each time, so that
+ * its pictures lie over each other.
+ */
+export function drawCutout(renderer: T.WebGLRenderer, shot: Omit<PartShot, 'ground'>, wide: number, by: Omit<PartShot, 'ground'> = shot): void {
+  const frame = stand(by), box = new T.Box2().setFromPoints([...frame.pts]), size = box.getSize(new T.Vector2()), mid = box.getCenter(new T.Vector2());
+  const { scene } = shot === by ? frame : stand(shot), { lens } = frame, e = lens.projectionMatrix;
+  e.premultiply(new T.Matrix4().makeScale(1.96/size.x, 1.96/size.y, 1)); e.elements[8] = e.elements[8]!+1.96/size.x*mid.x; e.elements[9] = e.elements[9]!+1.96/size.y*mid.y; lens.projectionMatrixInverse.copy(e).invert();
+  renderer.setSize(wide, Math.round(wide*size.y/size.x), false); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, lens);
+  drop(scene);
 }

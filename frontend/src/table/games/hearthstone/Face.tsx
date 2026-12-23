@@ -9,6 +9,9 @@ import { known, type Card } from './types';
 
 export const shapeOf = (card: Card): Shape => (card.kind === 'minion' ? 'pane' : card.kind === 'weapon' ? 'plate' : 'round');
 
+/** Its words, and what it has counted by now where it counts what the table does not show. */
+export const wordsOf = (card: Card): string => (card.count === undefined ? card.text : `${card.text} (This match: ${card.count})`);
+
 export function Back({ edge = 'cool' }: { edge?: Edge }) {
   const k = useScale();
   return <Lit job={{ what: 'back', edge, w: Math.round(44 * k), h: Math.round(58 * k) }} className="hs-back" />;
@@ -35,7 +38,7 @@ export function Held({ id, card, edge = 'warm' }: { id?: string; card: Card; edg
         <Gem kind="mana" {...at('cost', card.kind === 'power' ? card.power_cost : card.cost)} good="down" floats={false} className="hs-cost" label="Mana"
           printed={card.printed_cost} />
       )}
-      {card.kind === 'spell' && card.trap === null && <span className="hs-plate"><Effects text={card.in_play} /></span>}
+      {card.kind === 'spell' && card.trap === null && <span className="hs-plate"><Effects text={card.in_play} count={card.count} /></span>}
       {card.attack !== undefined && card.kind !== 'hero' && <Gem kind="attack" {...at('attack', card.attack)} floats={false} className="hs-attack" label="Attack" />}
       {card.health !== undefined && card.kind !== 'hero' && <Gem kind="health" {...at('health', card.health)} floats={false} className="hs-health" label={card.kind === 'weapon' ? 'Uses' : 'Health'} />}
       <Tabs card={card} />
@@ -50,8 +53,9 @@ function Large({ card }: { card: Card }) {
       <span className="hs-canvas"><Painting art={card.art} width={300} /></span>
       {card.trap === null && card.kind !== 'hero' && <Gem kind="mana" n={card.kind === 'power' ? card.power_cost : card.cost} className="hs-cost" />}
       {card.attack !== undefined && <Gem kind="attack" n={card.attack} className="hs-attack" quiet={card.kind === 'hero'} />}
+      <Gem kind="armor" n={card.armor} className="hs-armor" quiet label="Armor" />
       {card.health !== undefined && <Gem kind="health" n={card.health} most={card.max_health} className="hs-health" />}
-      <span className="hs-scroll"><b>{card.name}</b>{card.text}</span>
+      <span className="hs-scroll"><b>{card.name}</b>{wordsOf(card)}</span>
     </span>
   );
 }

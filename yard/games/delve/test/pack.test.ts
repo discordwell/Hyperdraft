@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Difficulty, EventBlock, Game, GameEvent, GameState, LogEntry, RngKey } from "../../../packages/core/src/index.ts";
-import { cardTextAt, cloneState, foundTier, legalAction, newRun, observe, rollCardOffer, seed, step, topTier, unusedParts } from "../../../packages/core/src/index.ts";
+import { cardTextAt, cloneState, fightHeal, foundTier, legalAction, newRun, observe, rollCardOffer, seed, step, topTier, unusedParts } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { encounterState, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
@@ -111,19 +111,19 @@ const SIM_FELL_HIT = 1.25;
  * rest 1.15. (T5 r3's were 1.3 health and 1.2 hits, the Tor whole at 1.5.) 2026-12-10, T5 round 6 (LN65; the run's
  * results/T5/r6/p1/fixer.md): the Thaw at 0.9 of its health, sized on dev seeds and confirmed on unseen confirm seeds.
  */
-const T3_R4_SIZE: Readonly<Record<"wolf" | "stone" | "noonman" | "bear" | "thaw" | "tor", { readonly hp: number; readonly hit: number }>> = {
-  wolf: { hp: 1, hit: 1 }, stone: { hp: 1, hit: 1.15 }, noonman: { hp: 1, hit: 1.15 }, bear: { hp: 1, hit: 1.15 }, thaw: { hp: 0.9, hit: 1.15 }, tor: { hp: 0.95, hit: 1.25 },
+const T3_R4_SIZE: Readonly<Record<"wolf" | "tor", { readonly hp: number; readonly hit: number }>> = {
+  wolf: { hp: 1, hit: 1 }, tor: { hp: 0.95, hit: 1.25 },
 };
 /** sim.ts `FOES`: each meadow foe's first hitting move, its name and its hit at draft-1's size. */
 const SIM_FELL_HITS: Readonly<Record<keyof typeof T3_R4_SIZE, readonly [string, number]>> = {
-  wolf: ["Bite", 6], stone: ["Crush", 11], noonman: ["Strike", 7], bear: ["Maul", 12], thaw: ["Crush", 16], tor: ["Slam", 14],
+  wolf: ["Bite", 6], tor: ["Slam", 14],
 };
 /** 2.11: what the dark woke, every act's: the King, his folk and the Mason's crew are not. */
-const NIGHT: readonly FoeKey[] = ["wolf", "stone", "bear", "thaw", "tor", "pebble", "ringstone", "dam", "gnawer", "eel", "shell", "crawler", "serpent", "climber"];
+const NIGHT: readonly FoeKey[] = ["wolf", "tor", "stone", "bear", "thaw", "pebble", "ringstone", "dam", "gnawer", "eel", "shell", "crawler", "serpent", "climber"];
 /** 6.2 as A4 writes it: what each act's noise wakes. The meadow a wolf; the caves an eel at the water and a crawler off the walls; the Old Country a stone hound, and the King's fight his own rank. */
 const WAKES: Readonly<Record<Place, readonly FoeKey[]>> = { fell: ["wolf"], salt: ["eel", "crawler"], hall: ["hound", "hallminer"] };
 /** The foes sized to the question each asks (2026-12-22), no longer the simulation's. Each one's own test holds its health. */
-const RESIZED: readonly SimKey[] = ["eel", "shell", "crawler", "watch", "household", "tender", "tender2", "hungry", "serpent", "maren", "stowe"];
+const RESIZED: readonly SimKey[] = ["stone", "bear", "noonman", "thaw", "eel", "shell", "crawler", "watch", "household", "tender", "tender2", "hungry", "serpent", "maren", "stowe"];
 /** Section 3: a card's width; every kind not named is one block wide. */
 const WIDE: Partial<Readonly<Record<KindKey, number>>> = { mattock: 2, sledge: 3 };
 
@@ -180,6 +180,8 @@ describe("the probe pack ports the simulation", () => {
     expect(unusedParts(game)).toEqual(expect.arrayContaining(["energy", "drunk", "spendLimit"]));
     expect(tuning.topTier).toBe(TIER_NAMES.length - 1);
     expect(economy.healAfterCase.regular).toBe(Math.round(economy.maxHp / 4));
+    // 2026-12-23: on Hard the later acts give back less, so what a room costs there is not whole again by the next door.
+    expect(([1, 2, 3] as const).map((act) => fightHeal(game.content, act))).toEqual([12, 8, 6].map((hard) => ({ regular: 18, hard })));
     const given = Object.values(game.content.cases).flatMap((c) => c.onClose.flatMap((op) => (op.op === "setFlag" ? [op.flag] : [])));
     // A4: the horn is given on the King's Stair too, where the Horn-blower comes up it (content/act2/fights.ts).
     expect([...new Set(given)].sort()).toEqual(PIECES.map((p) => KIT[p]).sort());
@@ -220,7 +222,7 @@ function packWords(): readonly (readonly [string, string])[] {
     ...game.statuses!.map((st) => [String(st.id), `${st.name} ${st.note ?? ""}`] as const),
     ...c.acts.map((a) => [`act ${a.act}`, a.name] as const),
     ...noise.rules.map((r) => [r.id, r.text] as const),
-    ...(["marked", "told", "arrived", "neverCame"] as const).flatMap((ev) => [1, 2].map((n) => [`noise.${ev}.${n}`, tellOf(ev, n) ?? ""] as const)),
+    ...(["marked", "told", "arrived", "neverCame", "waits"] as const).flatMap((ev) => [1, 2].map((n) => [`noise.${ev}.${n}`, tellOf(ev, n) ?? ""] as const)),
   ];
 }
 
@@ -267,9 +269,9 @@ describe("the probe pack", () => {
     expect(cards.filter((c) => c.type === "junk")).toHaveLength(1);
     expect(Object.keys(game.content.enemies)).toHaveLength(FOE_KEYS.length);
     // A4 (2026-12-18): the simulation's seventeen and fourteen new; twenty fights an act in the meadow, fifteen in the
-    // caves, twelve in the Old Country.
+    // caves, twelve in the Old Country. 2026-12-23: two more middles in the meadow, and in the caves.
     expect(FOE_KEYS).toHaveLength(31);
-    expect([1, 2, 3].map((act) => Object.values(game.content.cases).filter((c) => c.act === act).length)).toEqual([20, 15, 12]);
+    expect([1, 2, 3].map((act) => Object.values(game.content.cases).filter((c) => c.act === act).length)).toEqual([22, 17, 12]);
     for (let n = 1; n <= 20; n++) expect(game.content.cases[fightId(n)], `fight ${n}`).toBeDefined();
     expect(game.content.starterDeck).toEqual(STARTER.map(kindId));
     expect(game.content.acts.map((a) => a.name)).toEqual(["The Long Meadow", "The King's Stair", "The Old Country"]);
@@ -287,13 +289,11 @@ describe("the probe pack", () => {
       // Drive Home is a move from T3 round 4 (synthesis 16.1 item 2); A3 r1's pool adds its own edges, so the list is the
       // game's (words.ts `edgeNames`).
       const edges = edgeNames(game);
-      // T5 r10 looker-first-timer F5: the starter holds no Cairn, so Drive Home's words say where Cairns come from.
-      const unseen = k === "drive" ? " You find Cairns among the rewards." : "";
-      // Ask T7-width-opening (A1): the words open on what the card does and end on its width. A3 r1 (the integrator): a
+      // Ask T7-width-opening (A1): the words open on what the card does and end on its width, said of a card wider than
+      // one block (2026-12-23, as asked for shorter words). A3 r1 (the integrator): a
       // thing that counts as a Cairn says so by its own name's measure (words.ts `fieldText`).
-      // 2026-12-22: a card with one text at every tier says no forge raises it.
-      const never = new Set(Array.from({ length: topTier(game) + 1 }, (_, tier) => courseText(KINDS[k].course, tier, t))).size === 1 ? " No forge raises it." : "";
-      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges, undefined, undefined, def.name)}${unseen}${never} Width ${KINDS[k].width}.`]);
+      const wide = KINDS[k].width === 1 ? "" : ` Width ${KINDS[k].width}.`;
+      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges, undefined, undefined, def.name)}${wide}`]);
     }
   });
 

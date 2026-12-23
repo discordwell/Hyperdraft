@@ -7,9 +7,10 @@ import { CARDS } from "../content/cards.ts";
 import { EVENTS } from "../content/events.ts";
 import { ask, run, tongue } from "../content/index.ts";
 import { TERM_WORDS } from "../content/words.ts";
-import type { Happening, RunState } from "../rules/types.ts";
+import type { Happening } from "../../../packages/run/src/types.ts";
 import { PAGES, lookUp, pageAt, partnersOf } from "../wiki/pages.ts";
 import { QUESTIONS } from "../wiki/words.ts";
+import type { RunState } from "../content/types.ts";
 
 const events: Readonly<Record<string, Happening>> = EVENTS;
 const at = (id: string) => pageAt.get(id)!;
@@ -62,27 +63,27 @@ describe("what people ask", () => {
     "stop-wrecks"() {
       // The Junkyard's first choice costs 20.
       const s: RunState = { ...start(), place: { at: "event", id: "junkyard" } };
-      expect(keys({ ...s, hull: 21 })).toContain("choose:press");
-      expect(keys({ ...s, hull: 20 })).not.toContain("choose:press");
+      expect(keys({ ...s, health: 21 })).toContain("choose:press");
+      expect(keys({ ...s, health: 20 })).not.toContain("choose:press");
     },
     "over-full"() {
-      const s: RunState = { ...start(), place: { at: "dock" } };
-      expect(go({ ...s, hull: s.hullMax - 3 }, "dock:repair").hull).toBe(s.hullMax);
+      const s: RunState = { ...start(), place: { at: "rest" } };
+      expect(go({ ...s, health: s.healthMax - 3 }, "rest:repair").health).toBe(s.healthMax);
     },
     "both-jobs"() {
-      const s: RunState = { ...start(), place: { at: "dock" } };
-      expect(go({ ...s, hull: 10 }, "dock:repair").place.at).toBe("chart");
+      const s: RunState = { ...start(), place: { at: "rest" } };
+      expect(go({ ...s, health: 10 }, "rest:repair").place.at).toBe("chart");
     },
     "tune-twice"() {
       const s = start();
-      const once: RunState = { ...s, place: { at: "dock" }, deck: s.deck.map((c, i) => ({ ...c, level: i === 0 ? 1 : 0 })) };
-      expect(keys(go(once, "dock:refit"))).not.toContain(`pick:${once.deck[0]!.uid}`);
+      const once: RunState = { ...s, place: { at: "rest" }, deck: s.deck.map((c, i) => ({ ...c, level: i === 0 ? 1 : 0 })) };
+      expect(keys(go(once, "rest:refit"))).not.toContain(`pick:${once.deck[0]!.uid}`);
     },
     "just-leave"() {
       for (const id of Object.keys(events)) {
         const s: RunState = { ...start(), place: { at: "event", id } };
         const n = go(s, "leave");
-        expect([n.hull, n.hullMax, n.gold, n.deck, n.begins]).toEqual([s.hull, s.hullMax, s.gold, s.deck, s.begins]);
+        expect([n.health, n.healthMax, n.gold, n.deck, n.begins]).toEqual([s.health, s.healthMax, s.gold, s.deck, s.begins]);
       }
     },
     dearer() {

@@ -16,10 +16,10 @@ import { SOUNDS, busOf } from "../../audio/cues.ts";
 import { PATCHES } from "../../audio/patches.ts";
 import { audioOf, bedsOf, eventSound } from "../audio.ts";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveEvent, DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
+import { script } from "./scripted.ts";
 
 const table = client.audio as GameAudio<Shape>;
 
@@ -78,9 +78,9 @@ describe("block world's sound", () => {
   });
 
   // The shell plays the sound an event names, and a cue's beats only where it names none: a lay and a lift are the
-  // client's own row events, and are heard by them.
-  it("hears a card laid on a block and lifted back by its row event, and the row a Work empties by none", () => {
-    expect(eventSound({ e: "row", row: [], card: 3, from: "hand", to: "block:1" })).toBe("row.lay");
+  // client's own row events. A lift is heard by its own, and a lay by its beat, as the card lands (beats.tsx).
+  it("hears a card lifted back by its row event, and one laid on a block or the row a Work empties by none", () => {
+    expect(eventSound({ e: "row", row: [], card: 3, from: "hand", to: "block:1" })).toBeNull();
     expect(eventSound({ e: "row", row: [], card: 3, from: "block:1", to: "hand" })).toBe("row.lift");
     expect(eventSound({ e: "row", row: [], card: null, from: null, to: null })).toBeNull();
   });

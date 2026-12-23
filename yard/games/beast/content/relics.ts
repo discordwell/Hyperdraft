@@ -13,15 +13,24 @@
 // mechanics/cage/trophies.ts acts and words from the same table.
 //
 // Rarity (synthesis 6): 17 common, 19 uncommon, 12 rare, 10 boss (offered three at a time after a boss, never dropped or
-// sold: core `relicPool`; A3 r2 adds Feedback Loop, and its referee's G2 Everything Must Go); Nan's shelf (`fence`) holds none until ask A3-run-trophies lands (Knitting Basket, Tea Cosy).
+// sold: core `relicPool`; A3 r2 adds Feedback Loop, and its referee's G2 Everything Must Go); the Shop's own (`fence`): none until ask A3-run-trophies lands (Bent Coin, Spare Pillow).
 
-import type { Passives, RelicDef, RelicRarity } from "../../../packages/core/src/index.ts";
+import type { ActNo, Passives, RelicDef, RelicRarity } from "../../../packages/core/src/index.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
 import { TROPHY_KEYS } from "../mechanics/types.ts";
 import { trophyId } from "./keys.ts";
 
-/** A trophy's name and rarity: the chassis's three, a boss's, or Nan's shelf (`fence`: sold at the hatch, never dropped). */
-export type Trophy = { readonly name: string; readonly rarity: RelicRarity };
+/** A trophy's name and rarity: the chassis's three, a boss's, or the Shop's own (`fence`: sold, never dropped); and the acts it is met in, where that is not every one. */
+export type Trophy = { readonly name: string; readonly rarity: RelicRarity; readonly acts?: readonly ActNo[] };
+
+/**
+ * The second half of a pair that breaks the game (2026-12-23, the coordinator: such a pair stays as strong as it is, and
+ * "the two halves are met in different acts"). Act 1 has the first halves: Name Tags, Double or Nothing, Whistle and The
+ * Padded Cage, Incident Report, Gift Bag and Gaffer Tape. test/trophy-plain.test.ts keeps the pairs apart.
+ */
+const FROM_ACT_2: readonly ActNo[] = [2, 3];
+/** Everything Must Go is half of two: with Gaffer Tape, and with The Prize Wheel, itself met from Act 2 on. */
+const IN_ACT_3: readonly ActNo[] = [3];
 
 export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   // ---- common (17) ----
@@ -31,7 +40,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   stunt_mat: { name: "Stunt Mat", rarity: "common" },
   boombox: { name: "Old Boombox", rarity: "common" },
   creepy_doll: { name: "Creepy Doll", rarity: "common" },
-  bedtime: { name: "Bedtime Story", rarity: "common" },
+  bedtime: { name: "Incident Report", rarity: "common" },
   glow_stick: { name: "Glow Stick", rarity: "common" },
   clicker: { name: "Clicker", rarity: "common" },
   toolbox: { name: "Toolbox", rarity: "common" },
@@ -45,7 +54,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   // ---- uncommon (19) ----
   indoor: { name: "Indoor Voice", rarity: "uncommon" },
   // Synthesis 6.2 (B8): it draws on every big card now, so it moves up from common.
-  popper: { name: "Party Popper", rarity: "uncommon" },
+  popper: { name: "Party Popper", rarity: "uncommon", acts: FROM_ACT_2 },
   padlock: { name: "The Old Padlock", rarity: "uncommon" },
   spare_key: { name: "Spare Key", rarity: "uncommon" },
   padded: { name: "The Padded Cage", rarity: "uncommon" },
@@ -66,15 +75,15 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   // ---- rare (12) ----
   earplugs: { name: "Earplugs", rarity: "rare" },
   mixed_bag: { name: "Mixed Bag", rarity: "rare" },
-  teleprompter: { name: "Teleprompter", rarity: "rare" },
+  teleprompter: { name: "Teleprompter", rarity: "rare", acts: FROM_ACT_2 },
   studio_audience: { name: "Studio Audience", rarity: "rare" },
   echo_chamber: { name: "Echo Chamber", rarity: "rare" },
   night_light: { name: "Night Light", rarity: "rare" },
-  blackout: { name: "Blackout Curtains", rarity: "rare" },
-  collector_shelf: { name: "Collector's Shelf", rarity: "rare" },
-  prize_wheel: { name: "The Prize Wheel", rarity: "rare" },
+  blackout: { name: "Blackout Curtains", rarity: "rare", acts: FROM_ACT_2 },
+  collector_shelf: { name: "Collector's Shelf", rarity: "rare", acts: FROM_ACT_2 },
+  prize_wheel: { name: "The Prize Wheel", rarity: "rare", acts: FROM_ACT_2 },
   // A3 r2 referee (G2): the Giveaway's maker trophy.
-  must_go: { name: "Everything Must Go", rarity: "rare" },
+  must_go: { name: "Everything Must Go", rarity: "rare", acts: IN_ACT_3 },
   turnstile: { name: "Turnstile", rarity: "rare" },
   reading_glasses: { name: "Reading Glasses", rarity: "rare" },
   // ---- boss (10): each with a price of its own (P1), offered after a boss (ask G2-boss-trophies) ----
@@ -100,14 +109,38 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
 export const TROPHY_NUMBERS = {
   /** Old Boombox: the big noise each fight's first turn starts with. */
   boombox: { noise: 4 },
-  /** Clicker: Block each time a thing runs into the cage. */
-  clicker: { block: 2 },
+  /**
+   * Clicker: the heads a card that counts heads in the cage counts more than there are, on an empty cage too. 2026-12-22 (the
+   * trophies round): it gave 2 Block for each thing that ran in, the same small help to every deck, and saved a Crowd deck
+   * no health at all (68 fights).
+   */
+  clicker: { heads: 2 },
   /** Toolbox: bars up as each fight starts. */
   toolbox: { bars: 8 },
-  /** Hard Hat: Block each time a door shuts. */
-  hard_hat: { block: 4 },
-  /** Night-Vision Camera: no number; every thing that hides shows its intent. */
-  night_vision: {},
+  /**
+   * Hard Hat: Block as each turn ends for every `per` bars up, before the door takes any. 2026-12-22 (the trophies round): it
+   * gave 4 Block at each door, to every deck alike. For every 5 bars it was worth twice what any other trophy is to a deck
+   * that builds its bars; for every 2 that deck lost next to nothing in a Hard room.
+   */
+  hard_hat: { block: 1, per: 10 },
+  /**
+   * Night-Vision Camera: the bars a thing that runs in puts up for each Creeped Out on it. 2026-12-22 (the trophies round):
+   * it showed the intents of things that hide, which most rooms have none of. A Creeped Out deck has Fright to spare and no
+   * bars as its landing runs things in: the same stack as Fright on every aimed card saved it no health (160 fights), as
+   * bars 4 a fight (120).
+   */
+  night_vision: { base: 1, bars: 1 },
+  /**
+   * The Padded Cage: a card of the big noise's size gives its Loud, as it lands, this many times in Block. 2026-12-22
+   * (the trophies round): it let a burst's things out at three quarters of their nerve, and was the least wanted trophy of all.
+   */
+  padded: { times: 1, push: 1 },
+  /**
+   * Double or Nothing: with `at` Hype or more, every Hype he gains counts this many times. 2026-12-22 (the trophies round):
+   * it paid a won dare twice, and half the runs met no dare by the end of Act 1 ("I never met a dare, so it felt like no
+   * prize").
+   */
+  double: { at: 10, times: 2 },
   /** Whistle: bars each card of the big noise's size puts up as its noise lands. */
   whistle: { bars: 3 },
   /**
@@ -125,22 +158,20 @@ export const TROPHY_NUMBERS = {
   foam_finger: { hype: 2 },
   /** Folding Chairs (the fixer's F1, no cap): bars a door leaves standing for each head it shuts on. */
   folding_chairs: { bars: 2 },
-  /** Gaffer Tape: the share of the bars a thing's cut takes, rounded down. */
-  gaffer: { cutBps: 5000 },
   /**
    * The Tally Wall: Block as each fight starts, `block` for every `every` things shut in this run, counted as Tally Marks
    * counts them (2026-12-22, the cards round; Block and not bars: A3 r2, judge-sameness 5 and LN171).
    */
-  tally_wall: { block: 2, every: 5 },
-  /** Prop Box: Fright more on an aimed card's thing, for each status and mark on it. */
-  prop_box: { fright: 2 },
+  tally_wall: { base: 2, block: 2, every: 5 },
+  /** Prop Box: Fright more on an aimed card's thing, and for each status and mark on it. */
+  prop_box: { base: 1, fright: 2 },
   /** Teleprompter: a card drawn at each turn's start for every `per` Hype. */
   teleprompter: { per: 10 },
   /**
-   * Studio Audience: Hype as each fight starts, for each head in the block's biggest cell (A3 r2, judge-bold B17: no
+   * Studio Audience: Hype and Block as each fight starts, for each head in the block's biggest cell (A3 r2, judge-bold B17: no
    * threshold, L124; the block's job a person can say, ask T5-block-job).
    */
-  studio_audience: { hype: 2 },
+  studio_audience: { hype: 2, block: 2 },
   /** Echo Chamber: the share of a turn's big noise that carries into the next turn, rounded down. */
   echo_chamber: { carryBps: 5000 },
   /** Turnstile: cards drawn for each door shut in the middle of a turn. */
@@ -162,6 +193,80 @@ export const TROPHY_NUMBERS = {
    */
   feedback_loop: { carryBps: 10000 },
 } as const satisfies Partial<Readonly<Record<TrophyKey, Readonly<Record<string, number>>>>>;
+
+/**
+ * A trophy's plain use: what it does in any deck, beside what it does with its own card or kind of card (2026-12-23, the
+ * coordinator: "each trophy is good by itself in most decks. What it does with one certain card or kind is on top of that.
+ * One that is only half of a pair gets a use of its own"). A thing does what that thing would do.
+ */
+export type PlainUse = {
+  /**
+   * What brings it: a fight's start, its second turn's, every turn's; a thing that runs in; a door shut, or each thing one
+   * shuts in; a card aimed; a card played, one that makes a noise, a Quiet one, or one that puts up bars; a fight won, or won
+   * with no health lost; each kind of thing shut in for the first time this run.
+   */
+  readonly on: "fight" | "second" | "turn" | "runIn" | "door" | "caught" | "aim" | "card" | "noise" | "quiet" | "bars" | "won" | "unhurt" | "found";
+  /** The first in a fight or in a turn alone. */
+  readonly once?: "fight" | "turn";
+  readonly block?: number;
+  /** That much Block for each loose thing. */
+  readonly each?: "loose";
+  readonly bars?: number;
+  readonly hype?: number;
+  readonly draw?: number;
+  readonly heal?: number;
+  readonly money?: number;
+  /** The panic a thing runs in with, taken off it. */
+  readonly calm?: true;
+  readonly fright?: number;
+  readonly creep?: number;
+  readonly spook?: number;
+  readonly jitter?: number;
+  /** Whom its Fright or its mark reaches: the thing it is about, the loose thing with the most nerve, every other loose thing; every loose thing where it says none. */
+  readonly to?: "it" | "one" | "others";
+};
+
+/** Each a draft number. Night-Vision Camera's, The Padded Cage's, The Tally Wall's, Prop Box's, Studio Audience's, Velvet Rope's, Gaffer Tape's and the Chalk's stand with their own rule's. */
+export const PLAIN = {
+  biscuit: { on: "fight", heal: 2 },
+  ring_light: { on: "door", money: 1 },
+  stunt_mat: { on: "fight", block: 5 },
+  boombox: { on: "fight", fright: 3 },
+  // One more is Incident Report's own on it, so it stands at 2.
+  bedtime: { on: "fight", creep: 1, to: "one" },
+  glow_stick: { on: "aim", once: "fight", creep: 3, to: "it" },
+  clicker: { on: "runIn", block: 2 },
+  poker_chip: { on: "won", money: 3 },
+  gift_bag: { on: "fight", block: 3 },
+  popper: { on: "noise", once: "fight", draw: 1 },
+  confetti: { on: "runIn", fright: 2 },
+  pleaser: { on: "fight", block: 2, each: "loose" },
+  double: { on: "unhurt", money: 3 },
+  whistle: { on: "card", once: "fight", bars: 3 },
+  // 2026-12-23, the same day: Laugh Track, Hard Hat, Mixed Bag and Donation Box, with the Chalk and Velvet Rope, still did
+  // something in under half the fights, and a player would call them duds. Each does it with cards every deck holds, or at once.
+  laugh_track: { on: "quiet", once: "turn", fright: 2 },
+  hard_hat: { on: "bars", block: 2 },
+  mixed_bag: { on: "fight", block: 4, bars: 4, hype: 4 },
+  donation_box: { on: "won", money: 2 },
+  catch_release: { on: "caught", heal: 1 },
+  foam_finger: { on: "aim", once: "turn", fright: 2, to: "it" },
+  teleprompter: { on: "second", draw: 2 },
+  echo_chamber: { on: "aim", once: "turn", fright: 2, to: "others" },
+  night_light: { on: "runIn", once: "turn", calm: true },
+  blackout: { on: "fight", spook: 1, to: "one" },
+  collector_shelf: { on: "found", money: 2 },
+  prize_wheel: { on: "runIn", once: "fight", draw: 1 },
+  must_go: { on: "won", money: 3 },
+  turnstile: { on: "runIn", once: "turn", draw: 1 },
+  bullhorn: { on: "fight", fright: 6 },
+  seekers_lamp: { on: "fight", jitter: 1 },
+  commentary: { on: "aim", once: "fight", draw: 2 },
+  prize_budget: { on: "won", money: 5 },
+  found_footage: { on: "fight", creep: 3 },
+  clearance: { on: "won", money: 5 },
+  feedback_loop: { on: "turn", fright: 2 },
+} as const satisfies Partial<Readonly<Record<TrophyKey, PlainUse>>>;
 
 /**
  * The trophies that carry the big noise into the next turn: each one whose numbers give a `carryBps`. The cage's rule
@@ -190,18 +295,29 @@ const NO_PASSIVES: Passives = { triggers: [], statics: [] };
 /** The relic a trophy makes: `beast_<key>`, its name and rarity, its passives where core acts it, its numbers as `mech`. */
 export function relicDefOf(k: TrophyKey): RelicDef {
   const mech = (TROPHY_NUMBERS as Partial<Readonly<Record<TrophyKey, Readonly<Record<string, number>>>>>)[k];
-  return { id: trophyId(k), name: TROPHIES[k].name, rarity: TROPHIES[k].rarity, passives: TROPHY_PASSIVES[k] ?? NO_PASSIVES, ...(mech === undefined ? {} : { mech }) };
+  const { name, rarity, acts } = TROPHIES[k];
+  return { id: trophyId(k), name, rarity, ...(acts === undefined ? {} : { acts }), passives: TROPHY_PASSIVES[k] ?? NO_PASSIVES, ...(mech === undefined ? {} : { mech }) };
 }
 
 /** Every trophy, in types.ts's order (the probe's fifteen first, then the pool's). */
 export const RELICS: readonly RelicDef[] = TROPHY_KEYS.map(relicDefOf);
 
 /**
- * Nan's ten (synthesis 6, "Nan's opening"; LN125, LN364): the trophies the run's first choice draws `NAN_DRAWS` of (core
- * `FirstChoice.drawRelics`; A3 r2, ask A3-nan-draw). Each starts a fight with a different coin or answers a different
- * trick, and each is mostly upside, so it is one of three (LN325).
+ * The storeroom's ten (synthesis 6; LN125, LN364): the trophies the run's first choice draws `LOCKER_DRAWS` of (core
+ * `FirstChoice.drawRelics`; A3 r2). 2026-12-23, the coordinator: here only what does something with the
+ * cards he starts with, for a player whose three held Night-Vision Camera found it "does nothing at all with starting
+ * cards" (test/nan-first.test.ts plays each of the ten with the starting deck). The same day: plain, useful things,
+ * "none of them half of a pair". Name Tags and Folding Chairs, which make more of every other head, left it for the
+ * Biscuit Tin and the Stunt Mat.
  */
-export const NAN_TEN: readonly TrophyKey[] = ["biscuit", "boombox", "creepy_doll", "clicker", "toolbox", "poker_chip", "gift_bag", "snack_bag", "clipboard", "night_vision"];
+export const LOCKER_TEN: readonly TrophyKey[] = ["creepy_doll", "toolbox", "snack_bag", "clipboard", "biscuit", "stunt_mat", "sticky_note", "padlock", "spare_key", "chalk"];
 
-/** How many of Nan's ten the opening offers: three, so a given one shows in three runs of ten (LN340: under 67%). */
-export const NAN_DRAWS = 3;
+/** How many of the ten stand open: three, so no given one shows in half the runs (LN340: under 67%). */
+export const LOCKER_DRAWS = 3;
+
+/**
+ * Those of the ten that act in every fight of any deck: one is in every opening (core `FirstChoice.sureRelics`). 2026-12-22,
+ * the coordinator: "at least one must do something with the first deck". The Biscuit Tin and the Stunt Mat do too;
+ * the other four act where a fight gives them the chance: bars to spare, a door held, a door shut, a card kept.
+ */
+export const LOCKER_SURE: readonly TrophyKey[] = ["creepy_doll", "toolbox", "snack_bag", "clipboard"];

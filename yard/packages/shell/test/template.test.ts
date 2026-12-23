@@ -13,6 +13,7 @@ import { HERO } from "../../../harness/scaffold/client/table.tsx";
 import { INERT_MS, Store } from "../src/app/store.ts";
 import { ManualClock, fakeReplayer } from "./fixture/replayer.ts";
 import { render, tagsWith } from "./helpers.ts";
+import { layHand } from "../src/ui/hand/lay.ts";
 import { testDir } from "../../tmp/src/test.ts";
 
 const YARD = join(import.meta.dirname, "../../..");
@@ -207,10 +208,10 @@ describe("the client template", () => {
 
   // Regression (2026-12-08, the stub's fight at 1024 by 768): the hand's fifth slot ran under UNDO.
   it("keeps the hand's slots clear of the band's right column, UNDO and END TURN", async () => {
-    const { END_COLUMN, layoutOf } = (await import(/* @vite-ignore */ join(YARD, "harness/scaffold/client/table.tsx"))) as typeof import("../../../harness/scaffold/client/table.tsx");
+    const { END_COLUMN, HAND_LAY, layoutOf } = (await import(/* @vite-ignore */ join(YARD, "harness/scaffold/client/table.tsx"))) as typeof import("../../../harness/scaffold/client/table.tsx");
     for (const w of [1024, 1280, 1440]) {
       const l = layoutOf({ size: { w, h: 768 }, scale: 1, offset: { x: 0, y: 0 }, fx: 0, fy: 0 }, [1]);
-      for (const n of [3, 5, 8]) for (const r of l.slots(n)) expect(l.hand.x + r.x + r.w, `${n} cards at ${w}`).toBeLessThanOrEqual(w - END_COLUMN);
+      for (const n of [3, 5, 8, 10]) for (const r of layHand(n, l.hand.w, HAND_LAY)) expect(l.hand.x + r.x + r.w, `${n} cards at ${w}`).toBeLessThanOrEqual(w - END_COLUMN);
     }
   });
 

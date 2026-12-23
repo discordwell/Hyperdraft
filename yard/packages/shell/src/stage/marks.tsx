@@ -3,6 +3,7 @@
 // stage alike, at the figure's place in the scene: four corners round the box its feet and height give.
 
 import type { StageScene } from "../game.ts";
+import { boxOf } from "./figure-box.ts";
 
 /** A bracket's arm, as a share of the figure's height, and its stroke in design px. */
 const ARM = 0.16;
@@ -17,8 +18,7 @@ export function StageMarks(props: { readonly scene: StageScene }) {
       {props.scene.figures
         .filter((f) => marked.includes(f.id))
         .map((f) => {
-          const w = f.width ?? f.height * 0.62;
-          const box = { x: f.feet.x - w / 2, y: f.feet.y - f.height, w, h: f.height };
+          const box = boxOf(f);
           const arm = Math.round(f.height * ARM);
           const corner = (x: number, y: number, dx: number, dy: number) => `M${x + dx * arm} ${y}H${x}V${y + dy * arm}`;
           const d = [corner(0, 0, 1, 1), corner(box.w, 0, -1, 1), corner(0, box.h, 1, -1), corner(box.w, box.h, -1, -1)].join("");

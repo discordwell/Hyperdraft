@@ -1,6 +1,6 @@
 // Money on a step (docs/yard/four-dollars/fights.md, part 9; mechanics case/buy.ts): beside the symbols a step takes, a
-// coin and its price, in the dashed slot an answer wears (AnswerSlot.tsx). A press pays it and puts 1 on the step, as
-// often as you like, and Undo takes it back.
+// coin and its price, a heart where your own health buys them, or the energy star where that does, in the dashed slot an answer wears
+// (AnswerSlot.tsx). A press pays it and puts 1 on the step, as often as you like, and Undo takes it back.
 
 import type { CaseView } from "@yard/mechanics";
 
@@ -10,15 +10,20 @@ import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { EncounterModel } from "./model.ts";
 
+/** What it is paid in, each in its own colour. */
+const SYMBOL = { gold: ["coin", "var(--paper)"], health: ["heart", "var(--hot)"], energy: ["energy", "var(--burst)"] } as const;
+
 export function CoinSlot(props: { readonly m: EncounterModel; readonly step: string; readonly reduced: boolean }) {
   const store = useStore();
   const { m } = props;
   const u = m.layout.u;
-  const gold = (m.enc.mech?.["case"] as CaseView | undefined)?.gold;
-  const words = { title: `${gold?.price ?? 0} gold puts 1 on this`, line: gold?.enough === true ? "Press to pay, as often as you like." : "You have not got it." };
+  const sale = (m.enc.mech?.["case"] as CaseView | undefined)?.sale;
+  const pays = sale?.pays ?? "gold";
+  const blood = pays === "health";
+  const words = { title: `${sale?.price ?? 0} ${pays} puts 1 on this`, line: sale?.enough !== true ? "You have not got it." : blood ? "Press to give a pint. The next one costs more." : sale.left !== undefined ? `Press to pay, ${sale.left} more ${sale.left === 1 ? "time" : "times"}.` : sale.onceATurn === true ? "Press to pay, once a turn." : "Press to pay, as often as you like." };
   const tip = useTip(words, { reduced: props.reduced, acts: true });
   const pad = useTapPad(true);
-  if (gold === undefined || !gold.steps.some((s) => s.key === props.step)) return null;
+  if (sale === undefined || !sale.steps.some((s) => s.key === props.step)) return null;
   return (
     <button
       type="button"
@@ -27,8 +32,8 @@ export function CoinSlot(props: { readonly m: EncounterModel; readonly step: str
       aria-label={`${words.title}. ${words.line}`}
       onClick={(ev) => {
         ev.stopPropagation();
-        if (gold.enough) store.press(`mech:case:buy:${props.step}`);
-        else store.setStatus(`That is ${gold.price} gold. You have not got it.`);
+        if (sale.enough) store.press(`mech:case:buy:${props.step}`);
+        else store.setStatus(`That is ${sale.price} ${sale.pays}. You have not got it.`);
       }}
       style={{
         ...chipColours("board"),
@@ -45,13 +50,13 @@ export function CoinSlot(props: { readonly m: EncounterModel; readonly step: str
         marginLeft: 4 * u,
         borderRadius: 6 * u,
         cursor: "pointer",
-        opacity: gold.enough ? 1 : 0.6,
+        opacity: sale.enough ? 1 : 0.6,
         zIndex: 1,
         ...pad.style,
       }}
     >
-      <Sym name="coin" size={17 * u} />
-      <span style={{ fontFamily: "var(--font-display)", fontSize: 19 * u, lineHeight: 1 }}>{gold.price}</span>
+      <Sym name={SYMBOL[pays][0]} size={17 * u} style={{ color: SYMBOL[pays][1] }} />
+      <span style={{ fontFamily: "var(--font-display)", fontSize: 19 * u, lineHeight: 1 }}>{blood ? `−${sale.price}` : sale.price}</span>
       {pad.node}
     </button>
   );

@@ -41,7 +41,7 @@ export function batches(root:T.Group, joints:T.Object3D[] = [], rig=false) {
         if(shaded && !batch) {
           batch=o.material.clone() as T.ShaderMaterial;
           batch.uniforms['grit']!.value=o.material.uniforms['grit']!.value;
-          batch.defines={RIGID:1};
+          batch.defines={...o.material.defines,RIGID:1};
         }
         const m:T.Material=shaded ? batch! : o.material;
         const geo:T.BufferGeometry=o.geometry;

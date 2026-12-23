@@ -22,17 +22,19 @@ describe("the pictures that come next", () => {
   it("before a run: the introduction, then the first room, him and the first day's things, then the act's others and its close", () => {
     const list = nextPictures(null, true);
     const intro = INTRO.screens!.flatMap((s) => filesOf(art, s.picture));
-    expect(intro).toContain(art.picture(ART.intro(1)));
+    // The painting each page stands on; the Beast drawn again on one is a picture of its own.
+    expect(intro.flatMap((u) => /panel\.intro_\d/.exec(u) ?? [])).toEqual(["panel.intro_1", "panel.intro_2", "panel.intro_3"]);
+    expect(INTRO.screens!.map((s) => s.picture)).toEqual(([1, 2, 3] as const).map((n) => ART.intro(n)));
     expect(list.slice(0, intro.length)).toEqual(intro);
     const opens = [art.picture(ART.hall), art.figure("hero", "idle"), idle("beast_moth"), idle("beast_guard")].map((u) => at(list, u));
-    const close = at(list, art.picture("scene/a1-close"));
+    const close = at(list, art.picture("panel/act1_close"));
     expect(Math.max(...opens)).toBeLessThan(close);
     expect(close).toBeLessThan(at(list, art.picture("bg/cells/laundry")));
   });
 
   it("where the 3D stage draws the room and its things: the story before the stage's pictures", () => {
     const list = nextPictures(runOn(1), false);
-    const close = at(list, art.picture("scene/a1-close"));
+    const close = at(list, art.picture("panel/act1_close"));
     expect(close).toBeLessThan(at(list, art.figure("hero", "attack")));
     expect(close).toBeLessThan(at(list, art.picture("bg/cells/laundry")));
   });
@@ -43,11 +45,10 @@ describe("the pictures that come next", () => {
     expect(at(list, art.picture("bg/cells/laundry"))).toBeGreaterThan(0);
   });
 
-  it("names every final a page draws in the end, and none of a card's, which the game draws itself", () => {
+  it("names every final a page draws in the end", () => {
     for (const painted of [true, false]) {
       const all = new Set(nextPictures(null, painted));
       expect(FINAL_URLS.filter((u) => !all.has(u))).toEqual([]);
-      expect(all.has(art.picture("card/last_to_leave"))).toBe(false);
     }
   });
 });

@@ -1,7 +1,8 @@
 // Saves (SPEC §3.5): one slot a game, `yard.<ns>.save`, written synchronously with every accepted step and every
 // undo, holding the state as plain data with its game, schema, content hash and variant (game.ts `Envelope`, version
-// 2). A save of another game or another build is refused on load (game.ts `openEnvelope`), and its profile is still
-// read, so a new build keeps the player's history. Settings are a game's too, under `yard.<ns>.settings`.
+// 2). A save of another game or another build is refused on load (game.ts `openEnvelope`), unless the game carries it
+// over (engine.ts `migrateSave`); its profile is still read, so a new build keeps the player's history, and it is set
+// aside before a new run is written over it (`setAside`). Settings are a game's too, under `yard.<ns>.settings`.
 //
 // localStorage belongs to the site's origin, and every game of the site shares it: nothing here writes a key that is
 // not under the game's namespace.
@@ -30,18 +31,59 @@ export function readSlot<G extends GameShape>(store: KeyValueStore, expect: Enve
 
 /** Writes the slot. Returns the error text when storage throws; the game keeps playing either way. */
 export function writeSlot<G extends GameShape>(store: KeyValueStore, env: Envelope<G>): string | null {
+  const write = () => store.setItem(storageKey(env.game, KEY.save), JSON.stringify(env));
   try {
-    store.setItem(storageKey(env.game, KEY.save), JSON.stringify(env));
+    write();
     return null;
-  } catch (e) {
-    return e instanceof Error ? e.message : String(e);
+  } catch {
+    // Without room for both, a save set aside gives way to the run being played.
+    try {
+      store.removeItem(storageKey(env.game, KEY.aside));
+      write();
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e);
+    }
   }
 }
 
-/** The browser's localStorage, or null when the browser blocks it; tried under the game's own namespace. */
-export function browserStore(ns: Namespace): KeyValueStore | null {
+/**
+ * Sets a save this build refuses aside, under a key of its own, as a new run is about to be written over it: one a game,
+ * the newest. Regression (harness, 2026-12-22): the first step of a new run was written over it, and it was gone, though
+ * a release taken back, or a later one that carries it over, could have opened it.
+ */
+export function setAside(store: KeyValueStore, expect: EnvelopeExpect): void {
   try {
-    const s = globalThis.localStorage;
+    const held = store.getItem(storageKey(expect.game, KEY.save));
+    if (held !== null && openEnvelope(held, expect).kind === "stale") store.setItem(storageKey(expect.game, KEY.aside), held);
+  } catch {
+    // No room for a second save.
+  }
+}
+
+/**
+ * Where the slot holds no run to go on with: the save set aside takes its place, if this build opens it and the run in it
+ * `goesOn`, with the `profile` the slot had, which is the newer. A refused save in the slot is set aside in its turn.
+ */
+export function bringBack<G extends GameShape>(store: KeyValueStore, expect: EnvelopeExpect, goesOn: (env: Envelope<G>) => boolean, profile: unknown): boolean {
+  try {
+    const aside = storageKey(expect.game, KEY.aside);
+    const raw = store.getItem(aside);
+    const kept = openEnvelope<G>(raw, expect);
+    if (raw === null || kept.kind !== "ok" || !goesOn(kept.envelope)) return false;
+    store.removeItem(aside);
+    setAside(store, expect);
+    store.setItem(storageKey(expect.game, KEY.save), profile === null ? raw : JSON.stringify({ ...(JSON.parse(raw) as object), profile }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The browser's localStorage, or what only this tab keeps, over a reload; null when the browser blocks it. Tried under the game's own namespace. */
+export function browserStore(ns: Namespace, tab = false): KeyValueStore | null {
+  try {
+    const s = tab ? globalThis.sessionStorage : globalThis.localStorage;
     const probe = storageKey(ns, KEY.tried);
     s.setItem(probe, "1");
     s.removeItem(probe);
@@ -130,6 +172,15 @@ export function readLast(store: KeyValueStore | null, ns: Namespace): Difficulty
   if (store === null) return "regular";
   const kept = at(readJson(store, storageKey(ns, KEY.last)), "difficulty") ?? at(readJson(store, storageKey(ns, KEY.save)), "rec", "lines", 0, "setup", "difficulty");
   return DIFFICULTIES.find((d) => d === kept) ?? "regular";
+}
+
+/** Whether somebody has played here before: a run was started or kept in this browser, or its first steps were shown. */
+export function playedBefore(store: KeyValueStore, ns: Namespace): boolean {
+  try {
+    return [KEY.last, KEY.save, KEY.aside, KEY.past, KEY.device, KEY.lesson, "guide"].some((k) => store.getItem(storageKey(ns, k)) !== null);
+  } catch {
+    return true;
+  }
 }
 
 export function writeLast(store: KeyValueStore | null, ns: Namespace, difficulty: Difficulty): void {

@@ -2,6 +2,8 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { Bears } from "../client/bears.ts";
+import type { Told } from "../client/ship.ts";
 import { ARMS } from "../content/arms.ts";
 import { CARDS } from "../content/cards.ts";
 import { PEOPLE } from "../content/people.ts";
@@ -122,5 +124,15 @@ describe("the ship", () => {
     const functions = [...text.matchAll(/^\s*(?:float|void|vec[234]|mat[34])\s+(\w+)\s*\(/gm)].map((m) => m[1]!);
     expect(uniforms.size).toBeGreaterThan(10); expect(functions.length).toBeGreaterThan(10);
     expect(functions.filter((n) => uniforms.has(n))).toEqual([]);
+  });
+  // A run opened in a fight told her of her wounds before she was made, and nobody heard it; one page made her on the spot to be heard (2026-12-23)
+  it("hears what was said of her before she was made, once she is, and not before", () => {
+    const heard: Told[] = [], her = { tell: (what: Told) => { heard.push(what); return Promise.resolve(); } }, bears = new Bears();
+    bears.say({ wounds: { 0: 0.4, 2: 0 } }); bears.say({ hang: false }); bears.say({ dead: "lies", wounds: { 2: 0.7 } });
+    expect(heard).toEqual([]);
+    bears.made(her);
+    expect(heard).toEqual([{ wounds: { 0: 0.4, 2: 0.7 }, hang: false, dead: "lies" }]);
+    bears.say({ hang: true });
+    expect(heard.at(-1)).toEqual({ hang: true });
   });
 });

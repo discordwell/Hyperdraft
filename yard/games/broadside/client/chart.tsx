@@ -6,8 +6,6 @@ import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { STOP_NAMES } from "../content/names.ts";
 import { CHART_WORDS } from "../content/words.ts";
-import type { Observation, SeenStop } from "../rules/observe.ts";
-import type { StopKind } from "../rules/types.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useThing } from "../../../packages/shell/src/ui/Tip.tsx";
 import { groupName } from "./engine.ts";
@@ -15,6 +13,7 @@ import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { marksOf } from "./pictures.tsx";
 import { Place, groundOf, roadOf } from "./place.tsx";
 import { ink } from "./theme.ts";
+import type { Observation, SeenStop, StopKind } from "../content/types.ts";
 
 type At = { readonly x: number; readonly y: number };
 
@@ -79,7 +78,7 @@ const SIGN: Readonly<Record<Exclude<StopKind, "boss">, { readonly shape: ReactNo
   fight: { shape: <circle cx={32} cy={32} r={27} />, paint: "paper", pic: "ink", line: "coral" },
   hard: { shape: <path d="M32 3L61 32L32 61L3 32Z" strokeLinejoin="round" />, paint: "gold", pic: "ink", line: "ink", at: "translate(15 14) scale(0.71)" },
   shop: { shape: <rect x={6} y={6} width={52} height={52} rx={7} />, paint: "sky", pic: "white", line: "white" },
-  dock: { shape: <path d="M32 4C38 9 48 9 55 6C62 20 62 34 56 45C51 54 40 57 32 61C24 57 13 54 8 45C2 34 2 20 9 6C16 9 26 9 32 4Z" />, paint: "mint", pic: "white", line: "white" },
+  rest: { shape: <path d="M32 4C38 9 48 9 55 6C62 20 62 34 56 45C51 54 40 57 32 61C24 57 13 54 8 45C2 34 2 20 9 6C16 9 26 9 32 4Z" />, paint: "mint", pic: "white", line: "white" },
   unknown: { shape: <circle cx={32} cy={32} r={27} />, paint: "pink", pic: "white", line: "white" },
   find: { shape: <rect x={3} y={9} width={58} height={46} rx={6} />, paint: "brown", pic: "white", line: "white", at: "translate(16 15) scale(0.67)" },
 };
@@ -113,7 +112,7 @@ function Stop(props: { readonly stop: SeenStop; readonly at: At; readonly size: 
   const style = { left: at.x - size / 2, top: at.y - size / 2, width: size, height: size } as React.CSSProperties;
   const drawn = <Sign kind={stop.kind} size={size} />;
   return stop.open && props.live ? (
-    <ActionButton actionKey={`sail:${stop.id}`} className="bs-stop" attrs={{ ...attrs, "data-open": "true" }} style={style} tip={look}>{drawn}</ActionButton>
+    <ActionButton actionKey={`go:${stop.id}`} className="bs-stop" attrs={{ ...attrs, "data-open": "true" }} style={style} tip={look}>{drawn}</ActionButton>
   ) : (
     <span className="bs-stop" {...attrs} style={style} role="img" aria-label={name} {...look}>{drawn}</span>
   );
@@ -179,7 +178,7 @@ export function Chart(props: { readonly obs: Observation; readonly box: DesignBo
   );
 }
 
-const KINDS: readonly StopKind[] = ["fight", "hard", "unknown", "shop", "dock", "find"];
+const KINDS: readonly StopKind[] = ["fight", "hard", "unknown", "shop", "rest", "find"];
 
 /** Which picture is which, for a page with room for it. */
 export function Legend() {

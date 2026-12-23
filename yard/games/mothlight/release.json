@@ -1,6 +1,10 @@
 {
- "commit": "b98fd8050fef180243be03bc69edf2568fcfe621",
+ "commit": "d57897196661d8c15c62c8f9f493ed103dcebdf0",
  "art": null,
  "note": "Early access, still being tuned",
- "moved": "2026-12-22T07:28:31Z"
+ "moved": "2026-12-23T04:53:15Z",
+ "news": {
+  "said": "Act 3 no longer opens at its worst",
+  "at": "2026-12-23T04:53:15Z"
+ }
 }

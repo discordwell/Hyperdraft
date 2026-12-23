@@ -1,12 +1,17 @@
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { useDesignBox } from "../app/box.ts";
+import type { Rect } from "../game.ts";
 import type { Form } from "../layout/screens.ts";
-import type { Act } from "../stage/director.ts";
+import type { Act, Told } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
+import { drawFaint } from "./faint.ts";
 
-/** A figure of the stage. */
+/**
+ * A figure of the stage. The shell darkens one that is out of the light (waiting, or lying on the floor) through its own
+ * materials: their `color`, or, on a shader of the game's, a uniform by the name of `light`, 1 as it is drawn.
+ */
 export interface Cast {
   root:THREE.Object3D;
   /**
@@ -14,15 +19,21 @@ export interface Cast {
    * own it is in the middle of, null for none, and only ever one it `plays`. In a move it may take `root` anywhere (it
    * finds `root` as it was built every frame, so it says where it is and never how far it goes on), or, where it moves
    * parts inside `root`, answer with how far that took it from its place, across and up in its own units. Its light and
-   * its shadow go with it either way, and the shell brings it home from wherever the move leaves it.
+   * its shadow go with it either way, and the shell brings it home from wherever the move leaves it. `told` is the
+   * blow it took last and the way it is on, for one whose look answers with its own body (game.ts `HitLook` "own"), or null.
    */
-  animate(time:number,attack:number,hit:number,act?:Act|null): void | readonly [across:number,up:number];
+  animate(time:number,attack:number,hit:number,act?:Act|null,told?:Told|null): void | readonly [across:number,up:number];
   /**
    * Whether it has a move by this name (game.ts Beat "pose"); any other is shown as the shell's lean. `true`: played on
    * the spot, over the shell's own step out and lunge. "goes": the move carries it to whom it strikes and home by itself,
    * and the shell leaves its own step out, lunge and lean out while it runs.
    */
   plays?(name:string): boolean | "goes";
+  /**
+   * Goes on as another key where that is the same figure standing another way, and answers whether it did. Without it, or
+   * where it answers false, a figure whose key changes is built anew, which can take longer than a frame.
+   */
+  becomes?(key:string): boolean;
 }
 
 export interface Cinema {
@@ -39,6 +50,8 @@ export interface Cinema {
   titleHeight?:number;
   turn?:number;
   float?:number;
+  /** How bright a blow's light is on the hero, 1 when not given: a hero who is much of the picture is lost in a whole one. */
+  blow?:number;
 }
 
 export function release(group: THREE.Object3D) {
@@ -93,11 +106,11 @@ export function mover(model: Cast) {
   const left = { across: 0, up: 0, turn: built.turn.clone(), size: built.size.clone(), carries: false, from: 1 };
   let began: number | null = null, was = 0;
   /** `away`: how much of its way home from the move before it still has, 1 to 0 (director.ts `awayAt`). */
-  function animate(time:number, attack:number, hit:number, act:Act|null, away:number): readonly [across:number, up:number] {
+  function animate(time:number, attack:number, hit:number, act:Act|null, away:number, told:Told|null=null): readonly [across:number, up:number] {
     root.position.copy(built.at);
     root.quaternion.copy(built.turn);
     root.scale.copy(built.size);
-    const [inAcross,inUp] = model.animate(time,attack,hit,act) ?? [0,0];
+    const [inAcross,inUp] = model.animate(time,attack,hit,act,told) ?? [0,0];
     const across = root.position.x - built.at.x + inAcross, up = root.position.y + inUp;
     if ((act?.began ?? null) !== began) {
       began = act?.began ?? null;
@@ -133,6 +146,22 @@ export function mover(model: Cast) {
   return { bob, body, animate, plays: (name:string) => model.plays?.(name) ?? false };
 }
 
+/** Sets how much light a figure stands in, 1 as it was built (`Cast`). */
+export function dimmer(root: THREE.Object3D): (light:number) => void {
+  const colours = new Map<THREE.Material & {color:THREE.Color},THREE.Color>();
+  const uniforms = new Set<THREE.IUniform<number>>();
+  root.traverse(node => {
+    if (node instanceof THREE.Mesh) for (const material of [node.material].flat()) {
+      if (material.color instanceof THREE.Color) colours.set(material,material.color.clone());
+      if (material instanceof THREE.ShaderMaterial && material.uniforms["light"]) uniforms.add(material.uniforms["light"]);
+    }
+  });
+  return light => {
+    for (const [surface,colour] of colours) surface.color.copy(colour).multiplyScalar(light);
+    for (const uniform of uniforms) uniform.value = light;
+  };
+}
+
 function actor(key: string, style: Cinema) {
   const hero = key === "hero";
   const lit = style.over === true ? LIT_OVER : { blending: THREE.AdditiveBlending };
@@ -143,7 +172,7 @@ function actor(key: string, style: Cinema) {
   const shade = new THREE.Sprite(new THREE.SpriteMaterial({map, color:0x050712, transparent:true, depthWrite:false}));
   shade.scale.set(1.85,.22,1);
   shade.position.set(0,-.48,-.51);
-  shade.material.opacity = style.float === 0 ? .96 : .3;
+  const dark = style.float === 0 ? .96 : .3;
   group.add(shade);
   const flare = (color: number) => {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent:true, ...lit, depthWrite:false }));
@@ -164,26 +193,22 @@ function actor(key: string, style: Cinema) {
   const sparks = new THREE.Points(particles, new THREE.PointsMaterial({map, color:style.accent, size:18, sizeAttenuation:false, transparent:true, depthWrite:false, ...lit}));
   sparks.frustumCulled = false;
   group.add(sparks);
-  const surfaces = new Map<THREE.Material & {color:THREE.Color},THREE.Color>();
-  model.root.traverse(node => {
-    if (node instanceof THREE.Mesh) for (const material of [node.material].flat()) {
-      if (material.color instanceof THREE.Color) surfaces.set(material,material.color.clone());
-    }
-  });
+  const darken = dimmer(model.root);
   let lastLight = 1;
   /** Answers with how far it stands from its place, across and up. */
-  function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number) {
+  function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number, told:Told|null) {
     if (light !== lastLight) {
-      for (const [surface,color] of surfaces) surface.color.copy(color).multiplyScalar(light);
+      darken(light);
       lastLight = light;
     }
     const direction = hero ? 1 : -1;
-    const [across,up] = moves.animate(time,attack,hit,act,away);
+    const [across,up] = moves.animate(time,attack,hit,act,away,told);
     // Its light goes with it; its shadow stays on the ground under it, thinner the higher it is.
     halo.position.set(across,up,-.55);
     const aloft = 1 / (1 + Math.max(0,up));
     shade.position.x = across;
     shade.scale.set(1.85 * aloft,.22 * aloft,1);
+    shade.material.opacity = dark * alpha;
     flash.position.set(across,up,.6);
     arc.position.set(across,up,.58);
     moves.bob.position.y = (style.float ?? .025) * Math.sin(time * (hero ? 3.6 : 2.2));
@@ -193,7 +218,9 @@ function actor(key: string, style: Cinema) {
     streak.scale.set(2.2,.35,1);
     streak.material.opacity = attack * alpha;
     const power = Math.max(hit,guard);
-    flash.material.opacity = power;
+    const struck = told?.struck ?? null;
+    // One that answers a blow with its body is not hidden behind its light, least of all in a ripple.
+    flash.material.opacity = power * (hero ? style.blow ?? 1 : struck === null ? 1 : struck.flash ? power * power : .35 * power);
     flash.scale.setScalar((1 + power) * (1 + 1.6 * force));
     arc.material.color.setHex(guard > 0 ? 0x92fffd : 0xffc254);
     arc.material.opacity = power;
@@ -211,7 +238,8 @@ function actor(key: string, style: Cinema) {
     }
     return [across,up] as const;
   }
-  return { group, animate, key, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number] };
+  const becomes = (next: string): boolean => model.becomes?.(next) ?? false;
+  return { group, root: model.root, animate, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -267,21 +295,38 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
   }
+  // A camera that comes nearer draws who stands before it larger, and the place behind them less so.
+  const BEHIND = .45;
+  /** Cuts the picture to a part of one `w` by `h` (game.ts `Shot`), or back to all of it. */
+  function look(part: Rect | null, w:number, h:number) {
+    if (part === null) {
+      if (camera.view?.enabled) for (const eye of [camera,seaCamera]) eye.clearViewOffset();
+      return;
+    }
+    const wide = part.w + (w - part.w) * BEHIND, tall = part.h + (h - part.h) * BEHIND;
+    // Of the place, what stands behind them, and never past its edge.
+    const x = Math.min(w - wide,Math.max(0,part.x + (part.w - wide) / 2)), y = Math.min(h - tall,Math.max(0,part.y + (part.h - tall) / 2));
+    camera.setViewOffset(w,h,part.x,part.y,part.w,part.h);
+    seaCamera.setViewOffset(w,h,x,y,wide,tall);
+  }
   const seen = new Set<string>();
-  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0) {
+  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null) {
     seen.add(id);
     let figure = cast.get(id);
+    if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
     if (figure?.key !== key) {
       if (figure) release(figure.group);
       figure = actor(key,style);
       actors.add(figure.group);
       cast.set(id,figure);
+      if (act !== null && !figure.plays(act.name)) act = null;
     }
     const group = figure.group;
     group.position.set(left,up,attack * .75);
+    figure.alpha = Math.min(1,alpha);
     group.visible = alpha > .01;
-    group.scale.setScalar(scale * Math.sqrt(Math.max(0,alpha)));
-    const [across,rise] = figure.stands = figure.animate(time,attack,hit,guard,alpha,light,act,away,force);
+    group.scale.setScalar(scale);
+    const [across,rise] = figure.stands = figure.animate(time,attack,hit,guard,alpha,light,act,away,force,told);
     // One that went to whom it strikes is drawn in front of it.
     group.position.z = Math.max(attack,Math.min(1,Math.abs(across) - .5)) * .75;
     if (key === "hero") {
@@ -289,6 +334,13 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
       lamp.intensity = 2.4 + .34 * Math.sin(time * 7) + attack * 9;
     }
     return group;
+  }
+  /** The figure standing as `was` stands as `id` from here. */
+  function rename(was:string, id:string) {
+    const figure = cast.get(was);
+    if (!figure || cast.has(id)) return;
+    cast.delete(was);
+    cast.set(id,figure);
   }
   /** Draws the picture. `jolt`: how far it is pushed in for a blow, 0 to 1. */
   function draw(time:number, jolt=0) {
@@ -312,15 +364,16 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     renderer.clear();
     renderer.render(sky,seaCamera);
     renderer.clearDepth();
-    renderer.render(actors,camera);
+    drawFaint(renderer,actors,camera,[...cast.values()].filter(figure => figure.group.visible && figure.alpha < 1).map(({group,root,alpha}) => ({group,body:root,alpha})));
   }
   /** Whether the figure standing as `id` has a move by this name. */
   const plays = (id:string, name:string) => cast.get(id)?.plays(name) ?? false;
+  const built = (id:string) => cast.has(id);
   /** How far the figure standing as `id` was drawn from its place, across and up in its own units. */
   const stands = (id:string) => cast.get(id)?.stands ?? [0,0] as const;
   /** The lowest and the highest point of the figure standing as `id`, in its own units, its place's middle 0. */
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
-  return {size,place,plays,stands,body,draw,camera,
+  return {size,look,place,rename,plays,built,stands,body,draw,camera,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

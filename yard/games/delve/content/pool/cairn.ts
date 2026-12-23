@@ -6,7 +6,7 @@
 // P-cairn (2026-12-12) wrote the rest of the road from the synthesis's 8.1 at its draft numbers (M the card's magnitude,
 // rise(n) n(n+1)/2), so the road holds more than one thing to decide, late in a run too (LN136, LN137, LN143, LN144,
 // LN150; synthesis 10.2): which Cairn where (Guide Stone before the payload, Waymark in the dark, Standing Stone when
-// the hits come, Heaped Cairn's two counts on one block), a Cairn for the fight or a footing for one Work, which payload
+// the hits come, Heaped Cairn's two counts on one block, Rocking Stone early, for the block it brings), which payload
 // (Drive Home, Landslide on a full room, Stand Behind the Stones when the intents are large), when to spend the count
 // and build again (Landslide frees the blocks), and Capstone's block against one more Cairn. Every card that is a
 // Cairn feeds `cairn`, so Drive Home, Landslide and every lifter read one count (ops/counts.ts `countOf`).
@@ -40,9 +40,11 @@ export const CAIRN_KINDS = {
   heaped: { name: "Heaped Cairn", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "cairn", feeds: "cairn", feedsAs: 2, ops: [{ op: "tier", at: "next", n: [1, 1, 2, 3, 4] }] } },
   // A Cairn that makes the next card fire twice at every Work: the block before the payload.
   guide: { name: "Guide Stone", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "twice", at: "next" }, LIFT_NEXT] } },
-  // A footing (S14): for the Work it is laid in it counts as a Cairn, and so does everything else that stands, a wall, a
-  // Temper, a Buttress (2026-12-22; it counted alone), so a course full of other roads' things pays Drive Home once.
-  foot: { name: "Set the Foot", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "cairn", footing: "cairn", ops: [LIFT_NEXT] } },
+  // 2026-12-22: the road's common that hits, and it takes no block. A cairn deck met the Great Tor with four blocks, and each
+  // Cairn kept one from a card that hits (27 dealt a turn; 12 of 34 forced decks ended there). A Cairn that hit but kept its
+  // block did no better there, and neither did one that only brought a block; this does both. It was Set the Foot, a footing
+  // for one Work that no deck laid, and keeps that card's id, so a run saved with one goes on.
+  foot: { name: "Rocking Stone", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "cairn", feeds: "cairn", onBuild: [{ op: "widen", n: 1 }], ops: [{ op: "hitPer", who: "front", count: "cairn", per: s(1) }] } },
   // Not a Cairn: every card to its right fires a tier higher for each Cairn standing (S11), so it weighs its block
   // against one more Cairn.
   capstone: { name: "Capstone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", ops: [{ op: "tierPer", at: "right", count: "cairn", per: 1 }, LIFT_NEXT] } },

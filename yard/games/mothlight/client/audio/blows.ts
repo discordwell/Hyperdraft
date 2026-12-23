@@ -3,7 +3,7 @@
 // second sound laid under the first, and a few takes of each keep two alike from sounding alike.
 
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
-import { bell, bubble, embers, flame, fx, glass, hz, paper, room, slosh, thud, warmth } from "./kit.ts";
+import { bell, bubble, embers, flame, fx, glass, hz, lampglass, paper, room, slosh, thud, warmth } from "./kit.ts";
 import type { Synth } from "./kit.ts";
 
 /** Stone or shell knocked: short, dull, no pitch to speak of. */
@@ -129,11 +129,38 @@ export const BLOWS = {
       warmth(d, 0.05, hz("D2"), 0.03, 1.5, 0.4);
     }),
   ),
-  // Your Block takes all of it: something hard on shell, stopped at once, and a crumb or two falling.
-  "hurt.held": blow(340, -2, 3, (s) => {
-    knock(s, 0, 330, 0.09, 0.9);
-    s.burst({ at: 0, dur: 0.035, type: "bandpass", freq: 2600, to: 1500, q: 0.8, attack: 0.0006, peak: 1.3 });
-    s.grains({ at: 0.05, span: 0.18, count: 5, dur: [0.003, 0.008], freq: [1400, 3000], q: 1.6, db: [-14, -5] });
+  // A third of all you have, at one blow: the hull of the sea itself, under everything else, and the lantern swinging on its ring after it.
+  "hurt.4": blow(3000, 1, 1, (s) =>
+    room(s, 2.4, 700, -4, (d) => {
+      thud(d, 0, 54, 1.5, 1.2);
+      thud(d, 0.02, 81, 0.9, 0.9);
+      thud(d, 0.05, 122, 0.4, 0.5);
+      d.burst({ at: 0, dur: 0.12, type: "bandpass", freq: 1500, to: 500, q: 0.6, attack: 0.001, peak: 2 });
+      d.burst({ at: 0, dur: 0.6, type: "bandpass", freq: 430, to: 210, q: 0.6, attack: 0.001, peak: 3.2 });
+      d.burst({ at: 0.03, dur: 1.5, type: "lowpass", freq: 520, to: 90, q: 0.7, attack: 0.02, peak: 0.8 });
+      slosh(d, 0.35, 1.5, 620, 190, 0.45, 9);
+      // The lantern, on its ring: once for each swing, and each one less (quake.ts `swing`).
+      for (const [at, f, peak] of [[0.16, 440, 0.18], [0.5, 560, 0.14], [0.83, 420, 0.1], [1.16, 540, 0.07], [1.49, 430, 0.045]] as const) glass(d, at, d.vary(f, 0.02), 0.2, peak);
+      warmth(d, 0.05, hz("A1"), 0.04, 2.2, 0.5);
+    }),
+  ),
+  // And what comes before it: the water drawn back from under you, and nothing else.
+  "hurt.hush": blow(210, -13, 1, (s) => {
+    s.burst({ at: 0, dur: 0.2, type: "bandpass", freq: 260, to: 900, q: 0.5, attack: 0.19, peak: 1.2 });
+  }),
+  // Your Block takes all of it: the blow sinks into silk drawn tight, and the silk hums.
+  "hurt.held": blow(620, -2, 3, (s) => {
+    thud(s, 0, 150, 0.12, 0.8);
+    s.burst({ at: 0, dur: 0.07, type: "bandpass", freq: 1500, to: 500, q: 0.7, attack: 0.004, peak: 1.1 });
+    for (const [f, peak] of [[196, 0.62], [294, 0.4], [441, 0.2]] as const) warmth(s, 0.02, s.vary(f, 0.01), 0.02, 0.52, peak, 23);
+    glass(s, 0.02, s.vary(1175, 0.02), 0.3, 0.12);
+  }),
+  // It takes a part of it and gives way: a long rip, high to low, its threads going one after another.
+  "hurt.torn": blow(420, -1, 3, (s) => {
+    knock(s, 0, 260, 0.05, 0.6);
+    s.burst({ at: 0, dur: 0.26, type: "bandpass", freq: 3400, to: 900, q: 0.8, attack: 0.006, peak: 1.5 });
+    s.grains({ at: 0, span: 0.3, count: 34, dur: [0.002, 0.007], freq: [1500, 5200], q: 1.4, db: [-9, 1] });
+    for (const [at, f] of [[0.03, 880], [0.09, 740], [0.16, 587]] as const) glass(s, at, s.vary(f, 0.03), 0.12, 0.22);
   }),
   // Little health left: the heart, under the blow that took it there.
   "hurt.low": fx("effects", 1400, -1, 1, (s) => {
@@ -200,6 +227,21 @@ export const BLOWS = {
     }),
   ),
   // A foe gone: the sea takes it.
+  // A lamp taken into a small room, and the door shut after it: what the Nautilus has learned.
+  "foe.learns": fx("effects", 620, -12, 2, (s) =>
+    room(s, 0.6, 1700, -7, (d) => {
+      lampglass(d, 0.01, hz("D5"), 0.42, 0.55);
+      warmth(d, 0, hz("D4"), 0.05, 0.4, 0.45);
+      d.burst({ at: 0, dur: 0.03, type: "bandpass", freq: 620, q: 1.4, attack: 0.002, peak: 0.5 });
+    }),
+  ),
+  // Fog closing: the air goes soft, and a bell a long way into it.
+  "foe.fog": fx("effects", 1200, -13, 2, (s) =>
+    room(s, 1.2, 900, -6, (d) => {
+      d.burst({ at: 0, dur: 0.75, type: "bandpass", freq: 760, to: 300, q: 0.6, attack: 0.26, peak: 1.2 });
+      bell(d, 0.12, hz("A3"), 0.8, 0.34, 5);
+    }),
+  ),
   "foe.falls": blow(1500, -2, 2, (s) =>
     room(s, 1.1, 1100, -8, (d) => {
       thud(d, 0, 82, 0.35, 0.8);

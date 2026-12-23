@@ -46,6 +46,17 @@ describe("a card lifted a little and let go", () => {
     });
   }
 
+  it("where it was let go is known while its drop is answered, and to nothing after it", () => {
+    const store = new DragStore();
+    let at: unknown = null;
+    const down = { x: 100, y: 600 };
+    startDrag({ uid: 7, from: "bench", event: pointer("pointerdown", down) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, away: true, onDrop: (uid) => ((at = [store.letGo(uid), store.letGo(8)]), "taken"), store });
+    win.dispatchEvent(pointer("pointermove", { x: 400, y: 300 }));
+    win.dispatchEvent(pointer("pointerup", { x: 420, y: 310 }));
+    expect(at).toEqual([{ x: 400, y: 270, w: 120, h: 170 }, null]);
+    expect(store.letGo(7)).toBeNull();
+  });
+
   it("a press that never lifted its card keeps its click: a tap is a tap", () => {
     const store = new DragStore();
     startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", { x: 100, y: 600 }) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: () => "none", store });
@@ -74,6 +85,23 @@ describe("a hold that opened a card's words, then dragged it", () => {
     expect(store.get()).toMatchObject({ uid: 7 });
     win.dispatchEvent(pointer("pointerup", { x: 160, y: 500 }));
     expect(flag.took, "the card waits for no click of that press").toBe(false);
+  });
+});
+
+// Regression (a player's look, 2026-12-22): a card there was no energy for, dragged at a foe, did nothing and said nothing.
+describe("a card that can go nowhere", () => {
+  it("is not lifted by a drag, which asks once why, and whose click picks nothing up", () => {
+    for (const kind of ["mouse", "touch"]) {
+      const store = new DragStore();
+      const [refuse, onDrop] = [vi.fn(), vi.fn(() => "none" as const)];
+      startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", { x: 100, y: 600 }, kind) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop, away: true, refuse, store });
+      for (const y of [597, 580, 500]) win.dispatchEvent(Object.assign(pointer("pointermove", { x: 110, y }, kind), { buttons: 1 }));
+      expect(store.get()).toBeNull();
+      expect(refuse.mock.calls).toEqual([[{ x: 110, y: 597 }]]);
+      win.dispatchEvent(pointer("pointerup", { x: 110, y: 500 }, kind));
+      expect(click()).toBe(true);
+      expect(onDrop).not.toHaveBeenCalled();
+    }
   });
 });
 
@@ -113,6 +141,28 @@ describe("a card lifted off a board", () => {
     expect(dropped).toEqual([]);
     win.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key: "Escape" }));
     expect(page, "with nothing held, Escape is the page's").toHaveBeenCalledTimes(1);
+  });
+
+  // Regression (a player's look, 2026-12-22): the other button, pressed to put a held card back, opened the words of what
+  // lay under it, and the release played the card there.
+  it("springs back when the mouse's other button is pressed, which opens nothing, and the release drops nothing", () => {
+    const { store, dropped } = lifted(true);
+    const page = vi.fn();
+    win.dispatchEvent(board("pointermove", { x: 300, y: 200 }, 3));
+    win.addEventListener("contextmenu", page);
+    expect(store.get()).toBeNull();
+    expect(store.getBack()).toMatchObject({ uid: 7 });
+    const menu = new Event("contextmenu", { cancelable: true });
+    win.dispatchEvent(menu);
+    expect(menu.defaultPrevented).toBe(true);
+    expect(page).not.toHaveBeenCalled();
+    win.dispatchEvent(board("pointerup", { x: 300, y: 200 }, 0));
+    expect(click(), "the release's click presses nothing").toBe(true);
+    expect(dropped).toEqual([]);
+    // The next press's own menu opens as ever.
+    win.dispatchEvent(board("pointerdown", { x: 300, y: 200 }, 2));
+    win.dispatchEvent(new Event("contextmenu", { cancelable: true }));
+    expect(page).toHaveBeenCalledTimes(1);
   });
 
   it("springs back when the mouse comes back over the window with its button up", () => {

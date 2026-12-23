@@ -132,8 +132,9 @@ describe("the scripted frames", () => {
   // B5.14-scene-shown: a frame of each scene the run plays, each picture a frame, on the step that comes to its row.
   // A later act's first row's scenes play after its seam, in the seam's frames ("draw each seam ..." below holds them).
   it("draw every scene of the plan, each picture a frame, on the step that comes to its row", () => {
+    const shown = all.flatMap((x) => (x.save === null || x.tags.includes(INTRO_TAG) || x.tags.includes(SEAM_TAG) ? [] : [{ ...x, scenes: engine.observe(x.save as BeastState).run.map?.scenes ?? [] }]));
     for (const sc of game.content.map!.scenes!.filter((x) => x.act === 1 || x.row > 0)) {
-      const f = all.filter((x) => x.save !== null && !x.tags.includes(INTRO_TAG) && !x.tags.includes(SEAM_TAG) && (engine.observe(x.save as BeastState).run.map?.scenes ?? []).some((y) => y.id === sc.id));
+      const f = shown.filter((x) => x.scenes.some((y) => y.id === sc.id));
       expect(f.length, sc.id).toBe(sc.panels.length);
       expect(f.map((x) => x.tags.find((t) => t.startsWith(`${SCENE_PAST_TAG}:`))), sc.id).toEqual(sc.panels.map((_, k) => `${SCENE_PAST_TAG}:${k}`));
     }
@@ -189,8 +190,8 @@ describe("the scripted frames", () => {
     expect(block.some((c) => c.hundred && c.days >= 100)).toBe(true);
   });
 
-  it("show the rest of the room: a guard's Cut the Bars, the boss and his count, Hard's junk, the large hands, the fallen", () => {
-    expect(fightOf("guard-cut").enemies.some((e) => e.intent?.parts.some((p) => p.part === "mech" && p.ev === "cut"))).toBe(true);
+  it("show the rest of the room: a cut of the bars, the boss and his count, Hard's junk, the large hands, the fallen", () => {
+    expect(fightOf("bars-cut").enemies.some((e) => e.intent?.parts.some((p) => p.part === "mech" && p.ev === "cut"))).toBe(true);
     expect(fightOf("boss").enemies.map((e) => e.name)).toContain("The Grey Man");
     expect(statusesOf(fightOf("boss-2").enemies.find((e) => e.name === "The Grey Man")!)["grit"]).toBeGreaterThan(0);
     expect(obsOf("fight-hard").run.difficulty).toBe("hard");
@@ -268,7 +269,7 @@ describe("the screen list's frames beyond Act 1", () => {
     for (const v of variants) for (const f of scripts.get(v)!.frames) if (f.save !== null && f.tags.some((t) => t.startsWith("page:") && t !== "page:rest")) expect(f.tags, `${v} ${f.id}`).toContain(pageOf(f.save as BeastState));
   });
 
-  it("walk Act 2: its plan with no seam over it, Nan's hatch, a Rest room while Ruth is held, and the Director's room", () => {
+  it("walk Act 2: its plan with no seam over it, the Shop, a Rest room while Ruth is held, and the Director's room", () => {
     const plan = obsOf(FRAME.runAct2);
     expect([plan.run.act, plan.screen.view, seamAt(plan)]).toEqual([2, "board", null]);
     expect([obsOf(FRAME.shopAct2).run.act, obsOf(FRAME.shopAct2).screen.view]).toEqual([2, "fence"]);
@@ -341,7 +342,7 @@ describe("synthesis 11's room and deck on the real module, as the frames show it
       expect(byId(id).tags.filter((t) => t.startsWith("case:")), id).toEqual(byId("example-1").tags.filter((t) => t.startsWith("case:")));
       expect(Object.keys(stateOf(id).run.deck).length, id).toBe(starter + 4);
     }
-    expect(thingsOf("example-1")).toHaveLength(3);
+    expect(thingsOf("example-1")).toHaveLength(4);
     expect(thingsOf("example-1").every((x) => !x.inCage && x.fright === 0)).toBe(true);
     expect(fightOf("example-1").hand).toHaveLength(5);
   });
@@ -350,7 +351,9 @@ describe("synthesis 11's room and deck on the real module, as the frames show it
     const c = cageOf("example-1-in");
     const inside = c.things.filter((x) => x.inCage);
     expect(inside.length).toBeGreaterThan(0);
-    for (const x of inside) expect([x.fright >= x.nerve, x.panic], `thing ${x.uid}`).toEqual([true, x.fright - x.nerve]);
+    // The moths fly in right behind it, with whatever Fright they have (2026-12-22).
+    expect(inside.some((x) => x.fright >= x.nerve)).toBe(true);
+    for (const x of inside) expect(x.panic, `thing ${x.uid}`).toBe(Math.max(0, x.fright - x.nerve));
     expect([c.door.heads, c.push, c.door.short]).toEqual([inside.length, inside.reduce((n, x) => n + x.push, 0), Math.max(0, inside.reduce((n, x) => n + x.push, 0) - c.bars)]);
     // The door says what the press would do, and a hold is priced only on a short cage.
     expect(c.door.press).toBe(c.door.short > 0 ? "burst" : "shut");
@@ -380,14 +383,14 @@ describe("the facts", () => {
     for (const x of e.enemies) want.push(valueField.hp(thingFigure(x.uid as number)), valueField.maxHp(thingFigure(x.uid as number)), valueField.block(thingFigure(x.uid as number)));
     const turn = o.turn;
     if (turn !== null) {
-      want.push(VALUE.discard, VALUE.played, VALUE.bars, VALUE.push, VALUE.short, VALUE.cells, VALUE.caught, VALUE.chalk, VALUE.hits, VALUE.hitsPast);
+      want.push(VALUE.discard, VALUE.played, VALUE.bars, VALUE.push, VALUE.short, VALUE.cells, VALUE.caught, VALUE.chalk);
       if (turn.cage.hype !== null) want.push(VALUE.hype);
       if (turn.cage.noise !== null) want.push(VALUE.noise);
       for (const x of turn.cage.things) {
         want.push(...[VALUE.fright, VALUE.nerve, VALUE.panic, VALUE.thingPush, VALUE.out].map((f) => f(thingFigure(x.uid))));
         if (!x.inCage) want.push(VALUE.frightLeft(thingFigure(x.uid)));
       }
-      for (const end of turn.ends) want.push(VALUE.takes(end.payload), VALUE.lets(end.payload));
+      for (const end of turn.ends) want.push(VALUE.costs(end.payload), VALUE.lets(end.payload));
       turn.dare.open.forEach((_, i) => want.push(VALUE.dareBet(i), VALUE.dareForfeit(i), VALUE.darePays(i)));
     }
     return want;
@@ -400,19 +403,18 @@ describe("the facts", () => {
       const t = facts.truth(o);
       expect(wanted(o).filter((k) => typeof t[k] !== "number"), f.id).toEqual([]);
       // Every field it names is one the contract names (shape.tsx VALUE and the plates').
-      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|box|free|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left|cage-panic|next-draw|plays-left)|(fright|fright-left|nerve|panic|push|out):e\d+|(takes|lets|breaks|stays):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days|pays):\d+|pays(-most)?:\d+)$/);
+      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|box|next-hand|free|in-cells|bars|push|short|hype|noise|chalk|cells|caught|choice-left|cage-panic|next-draw|plays-left)|(fright|fright-left|nerve|panic|push|out):e\d+|(costs|lets|breaks|stays):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days|pays):\d+|pays(-most)?:\d+)$/);
     }
   });
 
-  it("give the cage's numbers, each end's price and the hits after the press as the turn holds them", () => {
+  it("give the cage's numbers, and each end's price in health as the turn holds them", () => {
     const o = obsOf("cells");
     const t = facts.truth(o);
     const c = o.turn!.cage;
     expect([t[VALUE.bars], t[VALUE.push], t[VALUE.short]]).toEqual([c.bars, c.push, c.door.short]);
     const hold = o.turn!.ends.find((e) => e.payload === "hold")!;
     const pressed = o.turn!.ends.find((e) => e.payload === "press")!;
-    expect([t[VALUE.takes("hold")], t[VALUE.takes("press")], t[VALUE.lets("press")]]).toEqual([hold.takes, 0, pressed.out.length]);
-    expect([t[VALUE.hits], t[VALUE.hitsPast]]).toEqual([pressed.hits.total, pressed.hits.afterBlock]);
+    expect([t[VALUE.costs("hold")], t[VALUE.costs("press")], t[VALUE.lets("press")]]).toEqual([hold.takes + hold.hits.afterBlock, pressed.hits.afterBlock, pressed.out.length]);
     const moth = c.things.find((x) => x.inCage)!;
     expect([t[VALUE.fright(thingFigure(moth.uid))], t[VALUE.panic(thingFigure(moth.uid))], t[VALUE.thingPush(thingFigure(moth.uid))]]).toEqual([moth.fright, moth.panic, moth.push]);
     const dare = facts.truth(obsOf("dare"));
@@ -509,6 +511,9 @@ describe("the facts", () => {
         } else if (x.intent?.hesitate === true) {
           lost++;
           expect(h.intent?.chips.map((c) => c.glyph), f.id).toEqual(["lost"]);
+        } else if (o.turn?.cage.oneHand?.asleep.includes(x.uid as number) === true) {
+          // Asleep in a room one hand long: it makes no move until a card frightens it (one-hand.tsx `idleSign`).
+          expect(h.intent?.chips.map((c) => c.glyph), f.id).toEqual(["asleep"]);
         } else if (x.intent !== null) {
           const want = x.intent.parts.flatMap((p) => (p.part === "hit" ? [{ n: p.perHit, times: p.hits }] : []));
           expect(h.intent!.chips.filter((c) => c.glyph === "hit").map((c) => ({ n: c.n, times: c.times })), `${f.id} ${x.name}`).toEqual(want);
@@ -517,7 +522,7 @@ describe("the facts", () => {
         }
       }
     }
-    expect([caught, hidden, lost, hits, cuts].map((n) => n > 0), "a thing caught, a hidden intent, a move lost, a blow and Cut the Bars").toEqual([true, true, true, true, true]);
+    expect([caught, hidden, lost, hits, cuts].map((n) => n > 0), "a thing caught, a hidden intent, a move lost, a blow and a cut of the bars").toEqual([true, true, true, true, true]);
     // The Counting Man's count is held under the classic Grit key and drawn as his count.
     const counting = fightOf("boss-2").enemies.find((e) => e.name === "The Grey Man")!;
     const boss = facts.figures!(obsOf("boss-2")).find((x) => x.figure === thingFigure(counting.uid as number))!;
@@ -544,8 +549,8 @@ describe("the facts", () => {
       expect(facts.staging!(o), f.id).toEqual({ actor: "the Beast", on: [...new Set(e.enemies.map((x) => game.content.enemies[x.enemy]!.name))], by: [] });
     }
     expect(facts.staging!(obsOf("reward"))).toBeNull();
-    // A thing in the cage is no card's target, so it is not acted on.
-    expect(facts.staging!(obsOf("cells"))?.on).toEqual(["Hall Moth"]);
+    // A thing in the cage is no card's target, so it is not acted on: the first fight's one moth, and the worked example's.
+    expect(facts.staging!(obsOf("cells"))?.on).toEqual([]);
     const loose = (obsOf("example-1-in").screen as Fight).enemies.filter((x) => !cageOf("example-1-in").things.find((t) => t.uid === (x.uid as number))!.inCage);
     expect(facts.staging!(obsOf("example-1-in"))?.on).toEqual([...new Set(loose.map((x) => game.content.enemies[x.enemy]!.name))]);
   });
@@ -572,7 +577,7 @@ describe("the facts", () => {
     const uid = Number(aim.slice(AIM_TAG.length + 1));
     expect(fightOf("fight-aim").hand.find((h) => (h.uid as number) === uid)?.name).toBe("Surprise!");
     expect(sent([aim])).toEqual([{ kind: "local", msg: { t: "aim", card: uid } satisfies Msg }]);
-    // His deck opened over Nan's hatch (LN539): a shop he can pay her take-out at, the deck opened as her offer opens it.
+    // His deck opened over the Shop (LN539): one he can pay the take-out at, the deck opened as its offer opens it.
     const takeOut = byId(FRAME_TAKE_OUT);
     const shop = obsOf(FRAME_TAKE_OUT).screen;
     expect(shop.view === "fence" && !shop.removalUsed && obsOf(FRAME_TAKE_OUT).run.gold >= shop.removalPrice).toBe(true);

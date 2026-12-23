@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { caseId, enemyId, mechFoePuts } from "../../../../packages/core/src/index.ts";
-import { describeEnemy, foeOrder, plainSentence } from "../../../../packages/wiki/src/behaviour.ts";
+import { describeEnemy, foeOrder, movesAhead, plainSentence } from "../../../../packages/wiki/src/behaviour.ts";
 import type { Readings } from "../../../../packages/wiki/src/own.ts";
 import { checkClaim, simulateFights } from "../../../../packages/wiki/src/simulate.ts";
 import { game } from "../../content/index.ts";
@@ -16,7 +16,7 @@ import { kitOf } from "../../mechanics/cage/rules.ts";
 import { ruleCtx } from "../../mechanics/cage/data.ts";
 import { cagePort } from "../../mechanics/cage/port.ts";
 import type { FoeSign } from "../../mechanics/types.ts";
-import { READINGS } from "../../wiki/readings.ts";
+import { READINGS, STRONG_DECK } from "../../wiki/readings.ts";
 import { cageEvents, cageIn, edit, endTurn, frightOf, read, thingAt } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn, press, viewOf } from "../helpers/foe-fight.ts";
@@ -42,6 +42,17 @@ describe("the table", () => {
       expect(line).toMatch(/^[A-Z].*[.]$/);
     }
     expect(ruleOf(key).length).toBeGreaterThan(0);
+  });
+});
+
+// The page hides every hit where the end clears the room (client/turn.tsx `clears`), so the last things shut in may ask nothing
+// that costs him health first. Regression (a fresh player, 2026-12-22): the Clerk did, from inside.
+describe("a door that shuts on all that is left", () => {
+  it.each(Object.keys(FOES))("%s, alone in the cage with five cards left in the hand: costs him nothing", (key) => {
+    for (const hard of [false, true]) {
+      const end = asShown(foeFight([{ key, in: true }], ["surprise", "duck", "encore", "put_up_bars", "hello"], { bars: 60, hard }));
+      expect(end.after.s.screen.screen === "encounter" && end.after.s.screen.enc.outcome === null ? "goes on" : end.lost).toSatisfy((x: unknown) => x === 0 || x === "goes on");
+    }
   });
 });
 
@@ -72,6 +83,42 @@ describe("a move a thing's own rule puts in", () => {
     expect(held(READINGS)).toMatchObject({ ok: false });
     table["extra_dog"] = { ...extraDog, says: () => "It sits while two things or more are loose." };
     expect(held(READINGS)).toMatchObject({ ok: false, detail: "the game's wiki has no reading of “It sits while two things or more are loose.”" });
+  });
+
+  // Regression (the wiki check of 2026-12-22): SCP-682's sentence held for 0 of 4,800 moves, for the check's player had the
+  // starter deck, which never brings 40 Fright in one turn, so the check failed a sentence that was true.
+  it("is seen in play for a thing only a strong turn moves, with the deck the wiki names for it", () => {
+    const e = game.content.enemies[enemyId("beast_a3_scp_682")]!;
+    const claim = describeEnemy(game, e).claims.find((c) => c.kind === "put")!;
+    const over = (deck: typeof STRONG_DECK) => checkClaim(claim, simulateFights(game, 40, [caseId("beast_a3_reptile")], READINGS, deck).enemies.get(e.id)!);
+    expect(over(STRONG_DECK)).toMatchObject({ ok: true });
+    expect(over([])).toMatchObject({ ok: false });
+  });
+});
+
+// Regression (2026-12-23, the wiki's own check: "Kennel Dog: opens, 1100 of 4600 differ"): two of the three at Loose Dogs growl
+// in place of showing their teeth and then snap, and the page said "Always opens with Show Its Teeth". The hover of one that
+// growls had it show its teeth next, over a sign that said it hits for 12.
+describe("a move a room has a thing make before its order", () => {
+  const rooms = Object.values(game.content.cases).filter((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].some((e) => e.opensWith !== undefined));
+  const tracks = simulateFights(game, 4, rooms.map((c) => c.id), READINGS).enemies;
+  const kinds = [...new Set(rooms.flatMap((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)]).flatMap((e) => (e.opensWith === undefined ? [] : [e.enemy])))];
+
+  it.each(kinds)("%s: its page says what it opens with, and where its order goes on, as the fights deal it", (id) => {
+    const b = describeEnemy(game, game.content.enemies[id]!);
+    const claims = b.claims.filter((c) => c.kind === "opens" || c.kind === "opensWith" || c.kind === "cycle");
+    expect(claims.map((c) => c.kind)).toContain("opensWith");
+    for (const c of claims) expect(checkClaim(c, tracks.get(id)!, new Map(), new Map(), b.setByFight), `${id}: ${c.kind}`).toMatchObject({ ok: true });
+  });
+
+  it("the Kennel Dog's page and its hover both have one that growled snap next", () => {
+    const dog = game.content.enemies[enemyId("beast_a3_kennel_dog")]!;
+    const growl = dog.pattern.actions.find((a) => a.name === "Growl Low")!.id;
+    const page = describeEnemy(game, dog).sentences.map(plainSentence);
+    expect(page[0]).toMatch(/^Opens with Show Its Teeth 5, then alternates Snap/);
+    expect(page[1]).toMatch(/^In some fights it opens with Growl Low: .*, then goes straight to Snap\.$/);
+    expect(foeOrder(game, dog, undefined, true, growl)).toBe("After this move its moves go in order: Snap, then Lunge, then round again.");
+    expect(movesAhead(game, dog, growl, 3)).toEqual(["Growl Low", "Snap", "Lunge"]);
   });
 });
 
@@ -218,7 +265,7 @@ describe("judged at the door", () => {
 
   it("its Creeped Out is halved and what it gathered is gone", () => {
     table["eyes"] = { ...slips(), enters: (x) => void (x.me.gathered = 5) };
-    const f = foeFight([{ key: "eyes", in: true }, "monitor"], [], { bars: 40, before: (_es, c) => void (c.fam = { ...c.fam, dread: { creep: { [thingAt0]: { none: 5 } }, haunt: [], contagion: [], onDoor: [], doubleTick: [] } }) });
+    const f = foeFight([{ key: "eyes", in: true }, "monitor"], [], { bars: 40, before: (_es, c) => void (c.fam = { ...c.fam, dread: { creep: { [thingAt0]: { none: 5 } }, haunt: [], contagion: [], doubleTick: [] } }) });
     expect(lineOf(f, 0).push).toBe(16);
     const after = press(f).after;
     expect(lineOf(after, 0).push).toBe(11);
@@ -326,7 +373,7 @@ describe("where an aimed card lands", () => {
 
 describe("its card and its hit", () => {
   it("a card it shuts is refused with its reason, and a hit at once is met by his Block", () => {
-    table["eyes"] = { says, shuts: (_x, card) => (card.uid === undefined ? null : "the Eyes are on it"), pulls: (x) => x.strikeFlat(9) };
+    table["eyes"] = { says, shuts: () => "the Eyes are on it", pulls: (x) => x.strikeFlat(9) };
     const f = foeFight(["eyes", "monitor"], ["found_you"]);
     expect(() => playIn(f, 0, 0)).toThrow("not legal");
     const es = read(f.s, f.game);

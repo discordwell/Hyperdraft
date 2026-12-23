@@ -27,9 +27,9 @@ export const ACT_DISTRICT: Readonly<Record<number, DistrictId>> = { 1: "flats", 
 
 /**
  * `district`: the case is played on its district plate. `street`, `pier` and
- * `roof` are outdoors; `room`, `cellar` and `loft` are indoors.
+ * `roof` are outdoors; `room`, `cellar` and `loft` are indoors; `box` is the inside of one (box.ts).
  */
-export type Place = "district" | "street" | "pier" | "roof" | "room" | "cellar" | "loft";
+export type Place = "district" | "street" | "pier" | "roof" | "room" | "cellar" | "loft" | "box";
 
 /** One thing in the room that says which room it is. */
 export type Dress = "bed" | "bench" | "bar" | "hearth" | "crates" | "slab" | "fire" | "shelves" | "desk" | "racks" | "school" | "chute" | "cage" | "vault" | "truck" | "cart" | "trolley" | "wagon" | "stand";
@@ -49,3 +49,6 @@ export const CASE_SETTINGS: Readonly<Record<string, Setting>> = Object.assign({}
 export function settingOf(caseId: string, act: number): Setting {
   return CASE_SETTINGS[caseId] ?? s(ACT_DISTRICT[act] ?? "flats", "district", null, "");
 }
+
+/** Where the characters' feet stand on a place drawn in code (plates.ts, 424 high), as a share of its height: the stage needs it without the drawings. */
+export const PLATE_FEET = 344 / 424;

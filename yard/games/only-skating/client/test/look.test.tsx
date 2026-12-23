@@ -20,7 +20,10 @@ import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts"
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
@@ -122,21 +125,46 @@ function balanced(svg: string): boolean {
 }
 
 describe("the title", () => {
+  const store = (storage: KeyValueStore | null) => new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), replayer: fakeReplayer, storage });
+  const title = (s: Store<Shape>): string => {
+    s.toTitle();
+    s.settleNow();
+    const fit = boxFor({ w: 1440, h: 900 });
+    if (!fit.ok) throw new Error("no box at 1440 by 900");
+    const page = createElement(Cover, { box: fit.box, model: s.getSnapshot().model, send: () => {} });
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: s as unknown as Store<GameShape> }, page));
+  };
+
+  // Regression (2026-12-22): after a won run CONTINUE came first, and all it did was play the ending again.
+  it("puts a new run over CONTINUE once the saved run is won, and under it while the run goes on", () => {
+    const storage = memoryStore();
+    store(storage).newRun("regular", { seed: 1 });
+    const going = title(store(storage));
+    expect(going).toContain('data-control="continue"');
+    expect(going).not.toContain("data-run-over");
+    const at = storageKey(client.ns, KEY.save);
+    const env = JSON.parse(storage.data.get(at)!);
+    storage.data.set(at, JSON.stringify({ ...env, state: { ...env.state, screen: { screen: "over", result: "won" } }, won: true }));
+    const won = title(store(storage));
+    expect(won).toContain('data-control="continue"');
+    expect(won).toMatch(/\[data-run-over\] \[data-control="new-run"\] \{ order: -1; \}.*<div data-run-over/s);
+  });
+
   // Regression (2026-12-22): a browser with no 3D had the box of a missing picture where Scuff rides, her final named by
   // a key the table has none under.
   it("has the city's plate and her own final under the 3D, and her drawing until it comes", () => {
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), replayer: fakeReplayer, storage: null });
-    store.toTitle();
-    store.settleNow();
-    const fit = boxFor({ w: 1440, h: 900 });
-    if (!fit.ok) throw new Error("no box at 1440 by 900");
-    const page = createElement(Cover, { box: fit.box, model: store.getSnapshot().model, send: () => {} });
-    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, page));
+    const html = title(store(null));
     const keys = [...html.matchAll(/data-art="([^"]+)"/g)].map((m) => m[1]!);
     expect(keys).toHaveLength(2);
     for (const key of keys) expect(art.picture(key), key).not.toBeNull();
     const size = { w: 400, h: 400 };
     expect(art.standIn(keys[1]!)(size)).toBe(art.standIn("hero")(size));
+  });
+
+  // Regression (2026-12-23): the hand that came up with her was a gray box with a line through it until its picture came.
+  it("never shows the missing picture's box for a picture that is on its way", () => {
+    const size = { w: 400, h: 400 }, box = art.standIn("char/nobody/idle")(size).slice(-60);
+    for (const name of FINAL_NAMES) expect(art.standIn(name.replaceAll(".", "/"))(size).endsWith(box), name).toBe(false);
   });
 });
 
@@ -164,6 +192,7 @@ describe("the stage", () => {
     for (const c of Object.keys(game.content.cases)) {
       const act = (game.content.cases as Readonly<Record<string, { readonly act: number }>>)[c]!.act;
       expect(look.backdrop(c, act), c).toBe(ART.plate(act, c));
+      expect(art.picture(ART.plate(act, c)), `${c}, on a page with no 3D`).not.toBeNull();
     }
   });
 });

@@ -3,7 +3,7 @@
 // ends it with the step itself, and `asShown` holds the two to each other: every sign, the door and the health he loses.
 
 import { expect } from "vitest";
-import type { CardUid, EncSim, EnemyId, EnemyOrigin, EventBlock, Game, GameState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyId, EnemyOrigin, EnemyState, EventBlock, Game, GameState } from "../../../../packages/core/src/index.ts";
 import { addEnemy, enemyDef, forecastTurn, observe, relicId } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
@@ -53,6 +53,24 @@ export function thingId(key: string, game: Game = pack): EnemyId {
   return id;
 }
 
+/** A fight whose things ask nothing of their own and none winds up on turn one, for a test of the cage's plain numbers on the pack's rooms (2026-12-22). Those that come in later still ask. */
+export function plain<S extends GameState>(state: S): S {
+  const s = structuredClone(state);
+  const c = cageIn(s);
+  c.foes = Object.fromEntries(Object.keys(c.foes ?? {}).map((uid) => [uid, { ask: "nothing" }]));
+  if (s.screen.screen === "encounter") s.screen.enc.enemies.forEach(ownMoves);
+  return s;
+}
+
+/** A thing the room has wind up as it opens (core `EnemySlot.opensWith`) makes its own first move in place of that. */
+export function ownMoves(e: EnemyState): void {
+  const { opener, then } = pack.content.enemies[e.enemy]!.pattern;
+  if (e.cursor.taken > 0 || then.kind !== "cycle") return;
+  delete e.cursor.first;
+  e.cursor.taken = 1;
+  e.intent = { action: [...opener, ...then.order][0]!, hesitate: false };
+}
+
 /** The fight on his first turn, his hand dealt, with nothing played yet. */
 export function foeFight(row: readonly ThingPut[], hand: readonly Entry[] = [], opts: FoeFightOpts = {}): FoeFight {
   const game = opts.game ?? pack;
@@ -66,6 +84,8 @@ export function foeFight(row: readonly ThingPut[], hand: readonly Entry[] = [], 
     (es, c) => {
       delete c.foes;
       es.enc.enemies.splice(0);
+      es.enc.waves.splice(0);
+      c.written = row.length;
       const p = es.enc.piles;
       p.discard = [];
       p.exhausted = [];

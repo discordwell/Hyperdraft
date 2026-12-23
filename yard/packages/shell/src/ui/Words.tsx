@@ -18,7 +18,7 @@
 //   Settings.tsx, Title.tsx) opens the panel, where every term is a button to its page.
 
 import type { MouseEvent, PointerEvent, ReactNode } from "react";
-import { useContext, useRef, useSyncExternalStore } from "react";
+import { useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import type { CompiledTerm } from "../../../wiki/src/registry.ts";
 import { findTerms } from "../../../wiki/src/registry.ts";
 import { INPUT_ATTR } from "../app/input.ts";
@@ -56,6 +56,15 @@ export function wordOnPage<T extends Pick<TipProps, "onPointerDown" | "onPointer
     onPointerUp: (e: PointerEvent<HTMLElement>) => void (e.pointerType !== "mouse" && inActing(e.currentTarget) ? undefined : tip.onPointerUp(e)),
     onContextMenu: (e: MouseEvent<HTMLElement>) => void (inActing(e.currentTarget) ? undefined : tip.onContextMenu(e)),
   };
+}
+
+/**
+ * The handlers of a part of a card that has words of its own (its kind, its rarity's mark): as a word's on the page, so
+ * a right click anywhere on an offered card is for its upgrades. Regression (a game of the yard's reward page, 2026-12-22): one
+ * on the kind, in the middle of the card, held what the kind means.
+ */
+export function useCardPart(words: TipWords): ReturnType<typeof wordOnPage<TipProps>> {
+  return wordOnPage(useTip(words, { focusable: false, acts: true }));
 }
 
 // A word inside an explanation (`.kw-in`) is underlined by its own text decoration, never by the card's `.kw` border:
@@ -123,6 +132,28 @@ function TipTerm(props: { readonly text: string; readonly term: CompiledTerm }) 
   );
 }
 
+/** A box of a word on the page: one for each line it stands on (`getClientRects`). */
+type Lined = { getClientRects(): Iterable<Pick<DOMRect, "left" | "right" | "top" | "bottom">> };
+
+/**
+ * Of the words whose boxes a finger came down in, the one on whose line it did. Under a finger a word reaches 14 px over
+ * and under its line, so over the word on the line above it too, and the later of the two lies on top. Regression
+ * (2026-12-23): a tap on "ore" in the forge's words opened "farthest foe", which stood a line below it.
+ */
+export function wordTapped<W extends Lined>(words: readonly W[], x: number, y: number): W | null {
+  let best: { readonly word: W; readonly off: number } | null = null;
+  for (const word of words)
+    for (const r of word.getClientRects()) {
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+      const off = Math.abs(y - (r.top + r.bottom) / 2);
+      if (best === null || off < best.off) best = { word, off };
+    }
+  return best?.word ?? null;
+}
+
+/** What a finger's tap does on each word of a held explanation, for the tap that landed on another over it (`wordTapped`). */
+const taps = new WeakMap<Element, () => void>();
+
 /**
  * A word inside a held explanation of `depth` (the kit's GRAMMAR.md rules 3 and 4): marked, and a tab stop. The mouse
  * resting on it opens its own explanation beside this one (a sibling's gives way to it); a finger's tap, or the keys'
@@ -139,6 +170,16 @@ export function InWord(props: { readonly text: string; readonly words: TipWords;
   const open = chain[props.depth]?.el === ref.current && ref.current !== null;
   const held = (el: HTMLElement): Held => ({ id: id.current, words: props.words, el, from: el, page: props.page });
   const deepest = props.depth >= EXPLAIN_DEPTH;
+  // A finger's first tap goes in; its second, on the word already open, goes to the page (rule 4 by finger).
+  const tap = () => {
+    const el = ref.current;
+    if (el === null) return;
+    if (!deepest && !tips.opener(props.depth + 1, el)) tips.goIn(props.depth + 1, held(el), "touch");
+    else tips.wiki(props.page);
+  };
+  useEffect(() => {
+    if (ref.current !== null && props.chip === undefined) taps.set(ref.current, tap);
+  });
   return (
     <span
       ref={ref}
@@ -160,13 +201,9 @@ export function InWord(props: { readonly text: string; readonly words: TipWords;
       onClick={(e) => {
         e.stopPropagation();
         e.preventDefault();
-        const el = e.currentTarget;
-        // A finger's first tap goes in; its second, on the word already open, goes to the page (rule 4 by finger).
-        if (by.current !== "mouse" && e.detail > 0 && !deepest && !tips.opener(props.depth + 1, el)) {
-          tips.goIn(props.depth + 1, held(el), "touch");
-          return;
-        }
-        tips.wiki(props.page);
+        if (by.current === "mouse" || e.detail === 0) return void tips.wiki(props.page);
+        const under = props.chip === undefined ? document.elementsFromPoint(e.clientX, e.clientY).filter((el) => taps.has(el)) : [];
+        (taps.get(wordTapped(under, e.clientX, e.clientY) ?? e.currentTarget) ?? tap)();
       }}
       onFocus={(e) => {
         if (!deepest && e.currentTarget.matches(":focus-visible")) tips.goIn(props.depth + 1, held(e.currentTarget), "keys");
@@ -226,7 +263,7 @@ export function PopoutTerms(props: { readonly from: HTMLElement | undefined; rea
       {ids.map((id) => {
         const t = terms.byId.get(id)!;
         return (
-          <InWord key={id} text={t.name} words={{ title: t.name, line: t.short }} page={termPage(id)} depth={props.depth} term={id} chip={{ finger: props.finger }} />
+          <InWord key={id} text={t.name.replace(/ N$/, "")} words={{ title: t.name, line: t.short }} page={termPage(id)} depth={props.depth} term={id} chip={{ finger: props.finger }} />
         );
       })}
     </div>

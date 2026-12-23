@@ -14,6 +14,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { THIEF } from "../../content/act3/foes.ts";
 import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import { wallLine } from "../course.tsx";
@@ -21,6 +22,7 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
+import { alone } from "../../test/helpers/alone.ts";
 import { courseOf, marksOf, pastWalls, reachingMoves } from "../table.tsx";
 
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
@@ -36,7 +38,7 @@ function render(state: DelveState): string {
 
 function fight(caseId: string, cards: readonly string[], difficulty: Difficulty = "hard"): DelveState {
   const deck = cards.map((k) => ({ card: kindId(k as never) as never, upgraded: true, tier: 1 }));
-  return { inner: encounterState(game, { caseId: caseId as CaseId, difficulty, soured: false, deck, relics: [] as RelicId[], flags: [], hp: 90 }, 77), row: [] };
+  return { inner: alone(encounterState(game, { caseId: caseId as CaseId, difficulty, soured: false, deck, relics: [] as RelicId[], flags: [], hp: 90 }, 77)), row: [] };
 }
 
 function press(s: DelveState, key: string): DelveState {
@@ -63,8 +65,8 @@ const walls = (s: DelveState) => (courseOf(engine.observe(s))?.blocks ?? []).fla
 
 describe("a foe whose hits pass walls", () => {
   it("the Lamp-thief's Snatch takes health and leaves every wall whole, and its plate says so before it does and the walls while it stands", () => {
-    // It opens on its Snatch as the walls go up.
-    const laid = layAll(fight("delve_fight_306", ["wall", "wall", "brace", "pick", "pick"]), "wall");
+    // It slips in first, past a Work with nothing laid, and shows its Snatch as the walls go up.
+    const laid = layAll(press(fight("delve_fight_306", ["wall", "wall", "brace", "pick", "pick"]), KEY.work), "wall");
     if (laid.inner.screen.screen !== "encounter") throw new Error("no fight");
     const next = laid.inner.screen.enc.enemies[0]!.intent?.action;
     expect(thief.pattern.actions.find((a) => a.id === next)?.name).toBe("Snatch");
@@ -76,16 +78,19 @@ describe("a foe whose hits pass walls", () => {
     const struck = press(laid, KEY.work);
     expect(built).toHaveLength(2);
     expect(walls(struck), "the walls stand as the Work built them").toEqual(built);
-    expect(laid.inner.run.hp - struck.inner.run.hp, "three hits of 9 past them, one for each light in its sack").toBe(27);
+    expect(laid.inner.run.hp - struck.inner.run.hp, "a hit past them for each light in its sack, on Hard as many as it strikes at most").toBe(Math.min(THIEF.opens[1], THIEF.most[1]) * THIEF.snatch[1]);
     // The badge over each wall, while the thief stands there.
     const page = render(struck);
-    expect(pastWalls(engine.observe(struck))).toBe("But the Lamp-thief's Snatch reaches past it.");
-    expect(page).toContain(html(wallLine("But the Lamp-thief's Snatch reaches past it.")));
+    // Then, on Hard from turn 2 on, what of every blow comes from behind her.
+    const said = pastWalls(engine.observe(struck))!;
+    expect(said).toMatch(/^But the Lamp-thief's Snatch reaches past it\./);
+    expect(page).toContain(html(wallLine(said)));
     expect(page).not.toContain(html(wallLine(null)));
   });
 
   it("while a card on the course holds such hits to the walls, the badge makes no exception and the mark says so", () => {
-    const stood = press(layAll(fight("delve_fight_306", ["wall", "getbehind", "getbehind", "getbehind", "getbehind"]), "wall"), KEY.work);
+    // Built on turn two, past the blow he slips in with, which would break it.
+    const stood = press(layAll(press(fight("delve_fight_306", ["wall", "getbehind", "getbehind", "getbehind", "getbehind"]), KEY.work), "wall"), KEY.work);
     expect(walls(stood)).toHaveLength(1);
     const s = layAll(stood, "getbehind");
     expect(pastWalls(engine.observe(s))).toBeNull();
@@ -110,7 +115,7 @@ describe("a foe whose hits pass walls", () => {
       sweep.hardEffect = was!;
     }
     expect(of("hard", "delve_wolf")).toEqual([]);
-    expect(of("hard", foe("The King")).map((x) => [x.name, x.whole])).toEqual([["Great Blow", false], ["Stand in the Dark", true]]);
+    expect(of("hard", foe("The King")).map((x) => [x.name, x.whole])).toEqual([["Stand in the Dark", true], ["Great Blow", false]]);
   });
 
   it("on the meadow's dark says such a hit passes Guard too, and in the light that Guard takes it first", () => {

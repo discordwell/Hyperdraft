@@ -8,18 +8,16 @@
 import type { Channel, IntroPanel } from "./types.ts";
 
 export const channels: readonly Channel[] = [
-  { id: "door", object: "letter_slot", shows: { prop: "note" }, joint: {} },
-  { id: "phone", object: "telephone", shows: { ring: "telephone" }, joint: {} },
-  { id: "paper", object: "letter_slot", shows: { prop: "paper" }, joint: {} },
-  // The road kid from Tuesday's fire brings chalk leads, with a face of his own (act1.pictures.md); his "Old Tuesday sent
-  // me." opens a chalk lead card he brings in Act 1 (W5). Act 3's joint is cut (the words table: the chalk and the kid
-  // behind the glass are the picture).
-  { id: "chalk", object: "door", shows: { prop: "chalk", glass: "office/glass/road_kid" }, speaker: "bust/tuesday", bringer: "bust/road_kid", joint: { 1: "Old Tuesday sent me." } },
-  { id: "tag", object: "letter_slot", shows: { prop: "tag" }, speaker: "bust/doc", joint: {} },
-  { id: "ida", object: "door", shows: { glass: "office/glass/ida" }, speaker: "bust/ida", joint: {} },
-  { id: "window", object: "window", shows: { ring: "window" }, joint: {} },
-  { id: "cobbler", object: "door", shows: { glass: "office/glass/cobbler" }, joint: {} },
-  { id: "rosa", object: "telephone", shows: { ring: "telephone" }, speaker: "bust/rosa", joint: {} },
+  { id: "door", object: "letter_slot", shows: { prop: "note" } },
+  { id: "phone", object: "telephone", shows: { ring: "telephone" } },
+  { id: "paper", object: "letter_slot", shows: { prop: "paper" } },
+  // The road kid from Tuesday's fire brings chalk leads, with a face of his own (act1.pictures.md).
+  { id: "chalk", object: "door", shows: { prop: "chalk", glass: "office/glass/road_kid" }, speaker: "bust/tuesday", bringer: "bust/road_kid" },
+  { id: "tag", object: "letter_slot", shows: { prop: "tag" }, speaker: "bust/doc" },
+  { id: "ida", object: "door", shows: { glass: "office/glass/ida" }, speaker: "bust/ida" },
+  { id: "window", object: "window", shows: { ring: "window" } },
+  { id: "cobbler", object: "door", shows: { glass: "office/glass/cobbler" } },
+  { id: "rosa", object: "telephone", shows: { ring: "telephone" }, speaker: "bust/rosa" },
 ];
 
 // The owner, 2026-12-20: the hook is told every run in one line, and 1931 is the only year spoken.
@@ -34,7 +32,7 @@ export const opening = { by: "bust/augie", line: "Ten years ago the Ragman took 
 export const intro: readonly IntroPanel[] = [
   { panel: "panel/intro/city" },
   { panel: "panel/intro/desk", by: "bust/ida", line: "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?" },
-  { panel: "panel/intro/dot", by: "bust/ida", line: "That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?" },
+  { panel: "panel/intro/dot", by: "bust/ida", line: "That's my Dot. She's run off from the Ragman. Will you bring her home?" },
   {
     panel: "panel/intro/stove",
     by: "bust/ida",

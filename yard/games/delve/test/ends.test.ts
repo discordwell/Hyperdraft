@@ -1,15 +1,18 @@
-// LN55 (2026-12-10, the maintainer): every fight ends. The balance read's stall (yard/notes/delve-balance/READ.md D7;
-// Hard, seed 1000927, fight 10, the sim expert drafting the owner's picks) was mending walls and ringing spikes against
-// arrivals that grow each level: two Folds and a Cairn on the course, Temper and Light the Room beside it, three
+// LN55 (2026-12-10, the maintainer): every fight ends. The balance read's stall (Hard, seed 1000927, fight 10, the sim's
+// expert) was mending walls and ringing spikes against arrivals that grow each level: two Folds and a Cairn on the course, Temper and Light the Room beside it, three
 // spikes ringing a heavier eel in nearly every Work, Wren at 3 health behind walls that held, for 19,000 Works.
 //
 // What it stood on is gone from the rules: a Fold reads the walls standing and never grows with the Works that pass
 // (promise 12), so its mend stays put while each arrival hits 2 harder a level (noise.level); a second Fold is a wall
 // and rings nothing (T5 r10, LN111), and Temper rings only in a Work it lifts an edge, so that board rang 2 a Work
 // where it rang 3. A3 r1 (cap 5, LN167 R3: copies add, 2026-12-12): every Fold standing counts and rings again, so the
-// board rings 3 a Work: two Folds and Light the Room. These tests hold both ends: the seed's own run ends, and the board, built as the rules build it now,
+// board rings 3 a Work: two Folds and Light the Room. These tests hold the board, built as the rules build it now: it
 // ends under the strongest player and under one that lays nothing, at every noise level: light arrivals fall to the
-// standing spikes, and heavy ones outgrow the mend.
+// standing spikes, and heavy ones outgrow the mend. That whole runs end is game.soak.test.ts.
+//
+// 2026-12-23: on Hard, from the third turn, half of each blow in these caves comes from behind her, past the walls (rule
+// course.behind), so the walls of one who lays nothing no longer save her there and every such board ends in a loss. What
+// is held is that it ends; that it ends both ways is shown on Regular, whose fights have no hole behind her.
 
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,8 +20,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameState, Mechanic } from "../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, changeStacks, cloneState, createLog, encSim, enemyId, legalAction, observe, step, toExhausted } from "../../../packages/core/src/index.ts";
-import type { Bot, StepSeen } from "../../../packages/sim/src/index.ts";
-import { encounterState, flat, makeBot, newStats, parseFlags, playMeasuredRun, publicModel } from "../../../packages/sim/src/index.ts";
+import { encounterState, flat, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
@@ -29,44 +31,7 @@ import type { CourseState, NoiseState } from "../mechanics/types.ts";
 import { plantedCopy } from "./helpers/planted.ts";
 import { testDir } from "../../../packages/tmp/src/test.ts";
 
-/** The read's player: the sim expert taking the owner's picks, on Hard (notes/delve-balance/players-probes.sh, owner-line). */
-const OWNER_LINE = ["--game", "delve", "--skill", "expert", "--hard", ...["prop", "fold", "temper", "lode", "lightroom", "drive", "swing"].flatMap((k) => ["--prefer", `delve_${k}`])];
-/** It raises these first at the forge, as the owner did (notes/delve-balance/salt-probe.ts --forge-first). */
-const FORGE_FIRST = ["drive", "mattock", "fold", "temper"].map((k) => `delve_${k}`);
-
-/** The bot, except that between fights it takes the forge's raise of the first kind of `FORGE_FIRST` offered. */
-function forgeFirst(inner: Bot): Bot {
-  return {
-    name: inner.name,
-    reset: () => inner.reset(),
-    decide(obs, model) {
-      const raise = obs.legal
-        .filter((l) => l.action.t === "mech")
-        .map((l) => ({ l, at: FORGE_FIRST.indexOf(obs.run.deck.find((c) => c.uid === Number(/^raise:(\d+)$/.exec(l.action.t === "mech" ? l.action.payload : "")?.[1]))?.card ?? "") }))
-        .filter((x) => x.at >= 0)
-        .sort((a, b) => a.at - b.at)[0];
-      return raise !== undefined ? { key: raise.l.key, steps: 0, search: null } : inner.decide(obs, model);
-    },
-  };
-}
-
 describe("LN55: every fight ends", () => {
-  it("LN55: Hard seed 1000927, the owner's picks: the run ends, and no fight in it is cut off", () => {
-    const flags = parseFlags(OWNER_LINE);
-    const works = new Map<string, number>();
-    const onStep = ({ before, action }: StepSeen): void => {
-      if (before.screen.screen !== "encounter" || action.t !== "endTurn") return;
-      const key = `${before.run.act}/${before.screen.enc.caseId}`;
-      works.set(key, (works.get(key) ?? 0) + 1);
-    };
-    const row = playMeasuredRun(game, 1000927, forgeFirst(makeBot(game, flags.spec)), newStats(), { difficulty: flags.difficulty, cap: 20_000, tier0: "off", onStep });
-    expect(flags.difficulty).toBe("hard");
-    expect(["won", "lost"]).toContain(row.result);
-    expect(works.size).toBeGreaterThan(0);
-    // The read's stall ran 19,000 Works in one fight; the owner-line's longest fight over 200 dev seeds runs 47.
-    expect(Math.max(...works.values())).toBeLessThan(100);
-  }, 120_000);
-
   /**
    * The stall's board as the rules build it now, on the caves' Crawlers (fight 10) on Hard: Raise the Fold, a Cairn and
    * Raise the Fold on blocks 1 to 3 with their walls standing, Temper beside the course and Struck Lode grown to 5 on the
@@ -74,9 +39,9 @@ describe("LN55: every fight ends", () => {
    * A3 r1 (the integrator, 2026-12-12): Light the Room stood here, grown to 5 and striking every foe; the pool's Light the
    * Room strikes nothing (it lifts the cards to its right by the lights set), so Struck Lode is the spike that grows here.
    */
-  function stallBoard(level: number, runSeed: number, wall = false): GameState {
+  function stallBoard(level: number, runSeed: number, wall = false, difficulty: "regular" | "hard" = "hard"): GameState {
     const kinds: KindKey[] = [...STARTER, "fold", "fold", "cairn", "temper", "lode", ...(wall ? (["wall", "wall"] as const) : [])];
-    const s = encounterState(game, { caseId: fightId(10), difficulty: "hard", soured: false, deck: kinds.map((k) => ({ card: kindId(k), upgraded: true, tier: 2 })), relics: [], flags: [], hp: 70 }, runSeed);
+    const s = encounterState(game, { caseId: fightId(10), difficulty, soured: false, deck: kinds.map((k) => ({ card: kindId(k), upgraded: true, tier: 2 })), relics: [], flags: [], hp: 70 }, runSeed);
     const es = encSim({ game, state: s, log: createLog(false) });
     const c = es.enc.mech!["course"] as unknown as CourseState;
     const n = es.enc.mech!["noise"] as unknown as NoiseState;
@@ -139,10 +104,12 @@ describe("LN55: every fight ends", () => {
         const board = stallBoard(level, runSeed);
         const nothing = playOut(board, lays, 40);
         const best = playOut(board, strongest(), 40);
-        expect([level, runSeed, nothing.end, best.end]).not.toContain("not ended");
-        byNothing.push(nothing.end);
+        const front = playOut(stallBoard(level, runSeed, false, "regular"), lays, 40);
+        expect([level, runSeed, nothing.end, best.end, front.end]).not.toContain("not ended");
+        byNothing.push(front.end);
       }
-    // Laying nothing, light arrivals fall to the standing spikes and heavy ones outgrow the walls' mend: both ends happen.
+    // Laying nothing where all of a blow meets the walls, light arrivals fall to the standing spikes and heavy ones outgrow
+    // the walls' mend: both ends happen.
     expect(new Set(byNothing)).toEqual(new Set(["victory", "loss"]));
   }, 120_000);
 
@@ -213,22 +180,23 @@ describe("LN55: every fight ends", () => {
     expect(b.mends.size).toBe(2);
     for (const [card, mends] of b.mends) expect([card, mends.size]).toEqual([card, 1]);
     expect(b.temper).toEqual([0, 0, 0, 0, 0]);
-    // With two drystone walls beside the Folds, the Fold counts a step: every wall's mend holds Work after Work all the same.
+    // With two drystone walls beside the Folds every wall's mend holds Work after Work all the same.
     const w = boardWorks(game, 5, true);
     expect(w.mends.size).toBe(4);
     for (const [card, mends] of w.mends) expect([card, mends.size]).toEqual([card, 1]);
   });
 
   // The read's own board grew its Folds by the Works: a Fold's step rose by one at each fire, so its walls mended more
-  // at every Work, as fast as each arrival grew. The course module rebuilt on a work.ts with that rule planted.
-  it("break: a Fold whose step grows with the Works that pass (the read's board), caught by the mend example", async () => {
+  // at every Work, as fast as each arrival grew. Since 2026-12-22 a wall mends by itself alone, so the plant has a Fold's
+  // number raise its own mend. The course module rebuilt on a work.ts with that rule planted.
+  it("break: a wall that mends by its Fold's Works (the read's board), caught by the mend example", async () => {
     const dir = testDir("delve-d7-");
     try {
       const WORK_TS = new URL("../mechanics/course/work.ts", import.meta.url);
       let src = readFileSync(WORK_TS, "utf8");
       for (const [find, replace] of [
         ["self.n += s.data.spike.grows;", "self.n += s.data.spike.grows + (foldOf(s.data) === undefined ? 0 : 1);"],
-        ["const more = foldSteps(op, c, r.data, t) * magnitudeAt(t, standingTier(f));", "const more = (foldSteps(op, c, r.data, t) + f.n) * magnitudeAt(t, standingTier(f));"],
+        ["const mend = sizeAt(t, wall.mend, tier);", "const mend = sizeAt(t, wall.mend, tier) + w.n * magnitudeAt(t, tier);"],
       ] as const) {
         expect(src.split(find).length - 1, find).toBe(1);
         src = src.replace(find, () => replace);

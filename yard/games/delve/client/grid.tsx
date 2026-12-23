@@ -3,35 +3,34 @@
 // the house: a row is a band of depth, a stop a cell beside the tunnels, and the boss waits at the bottom (LN46, the
 // owner: "make it visually obvious, kind of, what you're doing"). Every stop's kind is shown ahead, with what it pays in
 // its tooltip, so a route through the act can be planned (LN22, LN46, BRIEF 5.27); the stops open now are the page's
-// controls, one a legal `travel`. The harder way is marked "Harder" with the ore it pays beyond a plain fight, hung
-// under its stop (LN117, LN118).
+// controls, one a legal `travel`. The harder way is marked "Harder" with the keepsake it pays, and a plain fight
+// with its ore, each hung under its stop (LN117, LN118; 2026-12-23).
 //
 // A1 r2 (2026-12-12, LN162): the run is travelled on the map and the lead board is gone, so the grid of leads dug a row
-// a day went with it. How the page looks is G2's; this draws the map with the shell's parts, over the voxel run's
-// section (`RUN_ART`), and says true things.
-//
-// G2 (the pages unit, 2026-12-12): the map is drawn downward from the house (`downward`), where Wren stands is her
-// picture and no word, the shell's key stands on a ledge of the act's rock, and a page that is no map (the rest) draws
-// the ways on from it as controls of their own (`WaysOn`).
+// a day went with it. 2026-12-23 (the coordinator, after the last page: "the same hill, one page earlier"): the map is the
+// act's own rock cut open (hillmap.tsx), and the shell's `RunMap` lays its signs over it. A page that is no map (the rest)
+// draws the ways on from it as controls of their own (`WaysOn`).
 
 import type { CSSProperties, ReactNode } from "react";
 import { Fragment } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Legal, RunLayer, Size } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { RunMap, mapLayout } from "../../../packages/shell/src/ui/RunMap.tsx";
+import type { MapDrawn, StopWho } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { RunMap, StopHead } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { PLACES, TIER_NAMES } from "../mechanics/types.ts";
-import { look } from "./art.tsx";
 import { metalInk } from "./bar.tsx";
-import { RUN } from "./skin.tsx";
-import type { GlyphName, Model, Place, Shape } from "./shape.tsx";
-import { RUN_ART } from "./shape.tsx";
+import type { AtBoss, AtNext, GlyphName, MapHeads, Model, Place, Shape, WalkEvent } from "./shape.tsx";
+import { mapWho } from "./heads.tsx";
+import type { HillPlaces } from "./hillmap.tsx";
+import { HereSpot, reachOf, roomStates, signLook } from "./hillmap.tsx";
+import { WaitMark } from "./waits.tsx";
+import { Arrives, StandsIn } from "./walk.tsx";
 
 /** The act's place: the Long Meadow, the King's Stair, the Old Country (content/fights.ts `PLACE_NAMES`). */
 export const placeOfAct = (act: number): Place => PLACES[Math.min(PLACES.length, Math.max(1, act)) - 1]!;
@@ -78,22 +77,21 @@ export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
   return { ...Object.fromEntries(of), [LAST_STOP]: "boss", [UNKNOWN_STOP]: "unread" };
 }
 
-/** The kinds of the map that are a harder fight (the elite's tier): their stops are marked "Harder" with their pay. */
+/** The kinds of the map that are a harder fight (the elite's tier): their stops are marked "Harder" with the keepsake they pay. */
 export const HARDER_KINDS: ReadonlySet<string> = new Set(Object.entries(game.content.map?.kinds ?? {}).flatMap(([k, d]) => (d.does.does === "fight" && d.does.tier === "elite" ? [k] : [])));
 
 /** The word a harder way wears under its stop (packet section 8: "Harder", with what it pays beside it). */
 export const HARDER = "Harder";
 
-/** What a harder stop pays beyond a plain fight, as it hangs under the stop: the ore's count, metal and words. */
+/** What a plain fight's stop pays beyond what is dug there, as it hangs under the stop: the ore's count, metal and words. */
 export type StopPay = { readonly n: number; readonly metal: number | undefined; readonly says: string };
 
 /**
- * The ore a harder stop pays, from the map's own words for it (core `MapStopView.modules`, the course's `Mechanic.pays`,
- * which its close pays: LN118), its metal read off those words ("3 bluesilver ore").
+ * The ore a stop pays, from the map's own words for it (core `MapStopView.modules`, the course's `Mechanic.pays`, which
+ * its close pays: LN118), its metal read off those words ("3 bluesilver ore").
  */
 export function stopPays(stop: MapFacts["stops"][number]): readonly StopPay[] {
-  const modules = (stop as { readonly modules?: readonly { readonly what: string; readonly n: number; readonly words: string }[] }).modules ?? [];
-  return modules.flatMap((p) => {
+  return (stop.modules ?? []).flatMap((p) => {
     if (p.what !== "ore") return [];
     const name = p.words.replace(/^\d+ /, "").replace(/ ore$/, "");
     const metal = (TIER_NAMES as readonly string[]).indexOf(name);
@@ -101,79 +99,66 @@ export function stopPays(stop: MapFacts["stops"][number]): readonly StopPay[] {
   });
 }
 
-/** The stops of the map that are the harder way and still ahead (not taken or walked past). */
-export const harderAhead = (map: MapFacts): MapFacts["stops"] => map.stops.filter((s) => HARDER_KINDS.has(s.kind) && s.been === undefined);
+/** Whether a stop is one of two ways that pay each its own thing: a harder fight's keepsake, or a plain fight's ore. */
+const payMarked = (stop: MapFacts["stops"][number]): boolean => stop.been === undefined && (HARDER_KINDS.has(stop.kind) || stopPays(stop).length > 0);
 
-// ---- where the shell's map stands a stop ---------------------------------------------------------------------------
+/** The stops of the map that wear what they pay: every harder fight and every plain one still ahead (not taken or walked past). */
+export const paysAhead = (map: MapFacts): MapFacts["stops"] => map.stops.filter(payMarked);
 
-/** The height of the shell's key under the map (RunMap `keyHeight`): one line on a wide map, two on a narrow one. */
-export const mapKeyHeight = (w: number): number => (w >= 640 ? 40 : 72);
-
-/**
- * The act's map as `ActMap` hands it to the shell's `RunMap`: each stop's row counted from the act's last, so the first
- * row stands at the top under the house and the boss at the foot (G2, 2026-12-12; content/map.ts: "each act a layer of
- * six rows down from the house"). RunMap stands a map's first row at its foot and its last at its top, a climb
- * (`mapLayout`: y = 1 - row / rows), and on the section the act's map read as a climb up out of the ground to the boss
- * standing over the house. RunMap reads a stop's row for its layout alone; the map the run layer declares
- * (`layerOf`) keeps the engine's rows. Until RunMap lays a map out downward itself (ask G2-map-down).
- */
-export function downward(map: MapFacts): MapFacts {
-  const last = Math.max(0, ...map.stops.map((s) => s.row ?? 0));
-  return { ...map, stops: map.stops.map((s) => (s.row === undefined ? s : { ...s, row: last - s.row })) };
-}
-
-/**
- * Where the shell's `RunMap` stands each stop of `map`, drawn downward (`downward`), in a box of `w` by `h`: its centre
- * and its size, the same sums as RunMap's own (its key's strip under the map, the stop's size by its rows and its widest
- * row, the padding round them). A mark of this game's hangs under a stop by it; test/run-page.test.tsx holds each to the
- * stop RunMap draws, so a change of the shell's sums fails there (ask A1-map-marks: the shell's map takes a game's marks
- * on a stop).
- */
-export function stopCentres(map: MapFacts, w: number, h: number): { readonly size: number; readonly at: ReadonlyMap<string, { readonly x: number; readonly y: number }> } {
-  const at = mapLayout(downward(map));
-  const rows = Math.max(1, ...[...at.values()].map((p) => p.row)) + 1;
-  const widest = Math.max(1, ...[...at.values()].map((p) => [...at.values()].filter((q) => q.row === p.row).length));
-  const mapH = h - mapKeyHeight(w);
-  const size = Math.max(44, Math.min(60, (mapH / rows) * 0.62, (w / (widest + 1)) * 0.6));
-  const pad = size * 0.75;
-  const out = new Map<string, { x: number; y: number }>();
-  for (const [id, p] of at) out.set(id, { x: pad + p.x * (w - 2 * pad), y: pad + p.y * (mapH - 2 * pad) });
-  return { size, at: out };
-}
-
-/** A tag hung from a stop: a word, or a pay's glyph and its word. */
-export function Tag(props: { readonly glyph?: GlyphName; readonly ring: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>>; readonly metal?: number | undefined }) {
+/** A tag hung from a stop: a word, or a pay's glyph and its word; `big` where the page has the room. */
+export function Tag(props: { readonly big?: boolean; readonly glyph?: GlyphName; readonly ring: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>>; readonly metal?: number | undefined }) {
   // Ore's glyph takes its metal's ink, as the bar's does (T7 r11 fixer, 2026-12-11, looker-first-timer F4).
   const ink = props.metal === undefined ? undefined : metalInk(props.metal);
   const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   return (
-    <span className="small" {...props.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", background: "var(--paper)", color: "var(--on-paper)", border: `var(--stroke-hair) solid ${props.ring}`, borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1.2, ...fill }}>
-      {props.glyph !== undefined && <Glyph name={props.glyph} size={14} />}
+    <span className="small" {...props.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: props.big ? "2px 7px" : "1px 5px", ...(props.big ? { fontSize: 15 } : {}), background: "var(--paper)", color: "var(--on-paper)", border: `var(--stroke-hair) solid ${props.ring}`, borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1.2, ...fill }}>
+      {props.glyph !== undefined && <Glyph name={props.glyph} size={props.big ? 18 : 14} />}
       {props.children}
     </span>
   );
 }
 
-/** A harder stop's tooltip: its kind's word and what is there, and what it pays beyond a plain fight. */
-export const harderWords = (stop: MapFacts["stops"][number], word: string): { readonly title: string; readonly line: string } => {
-  const pays = stopPays(stop);
-  return { title: `${word}: ${stop.says ?? ""}`, line: pays.length === 0 ? "A harder fight." : `A harder fight. Win it for ${pays.map((p) => p.says).join(" and ")} on top of what you dig.` };
-};
+/** A stop's tooltip: who waits there where the map shows him (`who`), its kind's word and what is there, and of a plain fight ahead the ore it pays beyond what is dug. */
+export function wayWords(stop: MapFacts["stops"][number], word: string, who?: string): { readonly title: string; readonly line: string } {
+  const title = stop.says === undefined || stop.says === "" ? word : `${word}: ${stop.says}`;
+  if (who !== undefined) return { title: who, line: `${title}.` };
+  if (!payMarked(stop)) return { title, line: stop.name ?? "" };
+  return { title, line: `Win it for ${stopPays(stop).map((p) => p.says).join(" and ")} on top of what you dig.` };
+}
 
-/** "Harder" and the ore a harder stop pays, each a tag. */
-function HarderTags(props: { readonly stop: MapFacts["stops"][number] }) {
+/** The tag of a harder fight: the word the map marks its way with. */
+export const HarderTag = (props: { readonly big?: boolean }) => (
+  <Tag big={props.big ?? false} ring="var(--hot)" attrs={{ "data-harder": "" }}>
+    {HARDER}
+  </Tag>
+);
+
+/** The tag of the ore a plain fight pays: its glyph in its metal's ink and a number. */
+export const OreTag = (props: { readonly pay: StopPay; readonly big?: boolean }) => (
+  <Tag big={props.big ?? false} glyph="ore" ring="var(--hot)" metal={props.pay.metal} attrs={{ "data-pay": String(props.pay.n) }}>
+    {`+${props.pay.n}`}
+  </Tag>
+);
+
+/** What a stop ahead pays, each a tag: "Harder" and its keepsake, or a plain fight's ore. */
+function PayTags(props: { readonly stop: MapFacts["stops"][number]; readonly big?: boolean }) {
+  const { stop, big = false } = props;
   return (
     <>
-      <Tag ring="var(--hot)" attrs={{ "data-harder": "" }}>
-        {HARDER}
-      </Tag>
-      {/* A space before each, so the way's words read "Harder +3", never "Harder+3" (a reader of its text joins them). */}
-      {stopPays(props.stop).map((p) => (
+      {HARDER_KINDS.has(stop.kind) && <HarderTag big={big} />}
+      {/* A space before each, so the way's words read "Harder +1", never "Harder+1" (a reader of its text joins them). */}
+      {HARDER_KINDS.has(stop.kind) && stop.pays?.relic === true && (
+        <>
+          {" "}
+          <Tag big={big} glyph="relic" ring="var(--hot)" attrs={{ "data-pay-keepsake": "" }}>
+            +1
+          </Tag>
+        </>
+      )}
+      {stopPays(stop).map((p) => (
         <Fragment key={p.says}>
           {" "}
-          <Tag glyph="ore" ring="var(--hot)" metal={p.metal} attrs={{ "data-pay": String(p.n) }}>
-            {`+${p.n}`}
-          </Tag>
+          <OreTag pay={p} big={big} />
         </Fragment>
       ))}
     </>
@@ -181,27 +166,28 @@ function HarderTags(props: { readonly stop: MapFacts["stops"][number] }) {
 }
 
 /**
- * The most a harder mark stands in height: one line of tags (a Tag's small words or its 14 px glyph, its padding and
+ * The most a stop's mark stands in height: one line of tags (a Tag's small words or its 14 px glyph, its padding and
  * its ring). Regression (G2 r1 p1, looker-screen 1): "Harder" stood over its "+3" in a column, two lines, and at 1024 by
  * 768 and 1280 by 720 the "+3" ran 3.6 to 3.8 px into the stop of the row below, so on the run page the rest under a
  * harder fight read as the stop that paid the ore. Side by side, the mark is one line, which the gap between two rows
- * holds at every size of the grid (test/run-page.test.tsx).
+ * holds at every size of the grid (test/run-page.test.tsx). On a map whose signs are large it is a step larger, to be read
+ * at 1728 by 934 (2026-12-23, as asked).
  */
-export const MARK_H = 22;
+export const markH = (signs: number): number => (signs >= 56 ? 28 : 22);
 
-/** Where a harder mark's top stands under its stop's centre, for a stop drawn at `size`. */
+/** Where a mark's top stands under its stop's centre, for a stop drawn at `size`. */
 export const markTop = (y: number, size: number): number => y + size * 0.56 - 2;
 
-/** "Harder" and what the harder way pays, side by side under its stop; its sentence a tooltip, as the stop's own says it. */
-function HarderMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly x: number; readonly y: number; readonly size: number }) {
-  const tip = useTip(harderWords(props.stop, props.word), { focusable: false });
+/** What a stop pays, side by side under its sign, in a hard room from the sign's left edge on, clear of who waits there; its sentence a tooltip, as the stop's own says it. */
+function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly who: string | undefined; readonly x: number; readonly y: number; readonly size: number; readonly high: number; readonly faint: boolean }) {
+  const tip = useTip(wayWords(props.stop, props.word, props.who), { focusable: false }), hard = HARDER_KINDS.has(props.stop.kind);
   return (
     <span
       {...tip}
-      data-harder-of={props.stop.id}
-      style={{ position: "absolute", left: props.x, top: markTop(props.y, props.size), height: MARK_H, transform: "translateX(-50%)", display: "flex", flexDirection: "row", alignItems: "center", gap: 3, whiteSpace: "nowrap", zIndex: 1 }}
+      data-pays-of={props.stop.id}
+      style={{ position: "absolute", left: hard ? props.x - props.size / 2 : props.x, top: markTop(props.y, props.size), height: props.high, ...(hard ? {} : { transform: "translateX(-50%)" }), display: "flex", flexDirection: "row", alignItems: "center", gap: 3, whiteSpace: "nowrap", zIndex: 1, ...(props.faint ? { opacity: 0.45 } : {}) }}
     >
-      <HarderTags stop={props.stop} />
+      <PayTags stop={props.stop} big={props.high > 22} />
     </span>
   );
 }
@@ -211,25 +197,25 @@ function HarderMark(props: { readonly stop: MapFacts["stops"][number]; readonly 
 /** The size of a way on drawn off the map (`WaysOn`): a stop's largest on RunMap, open. */
 export const WAY = 60;
 
-/** One way on: its stop's glyph in the open stop's hot ink, its kind's word and what is there in its tooltip, and a harder way's tags under it. */
-function WayOn(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly k: ActionKey; readonly glyph: GlyphName }) {
+/** One way on: its stop's glyph in the open stop's hot ink, its kind's word and what is there in its tooltip, and what it pays under it. */
+function WayOn(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly k: ActionKey; readonly glyph: GlyphName; readonly who: StopWho | undefined }) {
   const s = props.stop;
-  const harder = HARDER_KINDS.has(s.kind);
-  const tip = useTip(harder ? harderWords(s, props.word) : { title: s.says === undefined || s.says === "" ? props.word : `${props.word}: ${s.says}`, line: s.name ?? "" });
+  const marked = payMarked(s);
+  const tip = useTip(wayWords(s, props.word, props.who?.name));
   return (
     <span className="col" style={{ alignItems: "center", gap: 6, width: WAY + 40 }}>
       <ActionButton
         actionKey={props.k}
         tip={tip}
         control={`way-${s.id}`}
-        attrs={{ "data-way": s.id, "data-way-kind": s.kind, ...(harder ? { "data-harder-of": s.id } : {}) }}
+        attrs={{ "data-way": s.id, "data-way-kind": s.kind, ...(marked ? { "data-pays-of": s.id } : {}) }}
         style={{ width: WAY, height: WAY, minWidth: 0, minHeight: 0, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--hot)", color: "var(--on-hot)", border: "2px solid var(--line)" }}
       >
-        <Glyph name={props.glyph} size={Math.round(WAY * 0.54)} title={props.word} />
+        {props.who === undefined ? <Glyph name={props.glyph} size={Math.round(WAY * 0.54)} title={props.word} /> : <StopHead who={props.who} glyph={props.glyph} label={`${props.who.name}, ${props.word}`} size={WAY - 4} />}
       </ActionButton>
-      {harder && (
+      {marked && (
         <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-          <HarderTags stop={s} />
+          <PayTags stop={s} />
         </span>
       )}
     </span>
@@ -243,107 +229,55 @@ function WayOn(props: { readonly stop: MapFacts["stops"][number]; readonly word:
  * `screen.map-undeclared` on the rest at every size). Each is its legal `travel`, drawn as the map draws a stop open now;
  * the map itself is the run page's, one step on.
  */
-export function WaysOn(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>> }) {
+export function WaysOn(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly heads: MapHeads | undefined }) {
   const glyphs = mapGlyphs();
+  const who = mapWho(props.heads);
   const ways = props.map.stops.filter((s) => props.open[s.id] !== undefined).sort((a, b) => (a.col ?? 0) - (b.col ?? 0));
   return (
     <div data-region="ways-on" className="row" style={{ gap: 20, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
       {ways.map((s) => (
-        <WayOn key={s.id} stop={s} word={props.map.kinds[s.kind] ?? s.kind} k={props.open[s.id]!} glyph={glyphs[s.kind] ?? "on"} />
+        <WayOn key={s.id} stop={s} word={props.map.kinds[s.kind] ?? s.kind} k={props.open[s.id]!} glyph={glyphs[s.kind] ?? "on"} who={who[s.id]} />
       ))}
     </div>
   );
 }
 
-/** The map marks Wren with the fight's own idle model. */
-export const HERE_ART = "hero";
-
 /**
- * Where Wren stands, drawn as her own figure beside the stop and never as a word (G2, 2026-12-12; L60: the screen shows
- * where she is, so her name there was a label of what it showed, and the shell drew it in the focus ink over the
- * section's sky, 1:1 against it at 1440 by 900, screen.text-contrast). Left of the stop where there is room, as RunMap
- * put her name; her name and what the mark means are its tooltip.
+ * The act's map over the rock its picture has cut open (hillmap.tsx): the shell's `RunMap` with the stops' signs where
+ * `places` lays them, the stops open now its controls, and what each fight still ahead pays under its sign, a keepsake by
+ * "Harder" or a plain fight's ore. Every sign says what it is when it is pointed at, so there is no key to the kinds.
  */
-function HereMark(props: { readonly hero: string; readonly x: number; readonly y: number; readonly size: number }) {
-  const tip = useTip({ title: props.hero, line: `${props.hero} is here.` }, { focusable: false });
-  const h = Math.round(props.size * 1.6);
-  const w = Math.round(h * 0.6);
-  const left = props.x - props.size / 2 - 6 - w >= 0 ? props.x - props.size / 2 - 6 - w : props.x + props.size / 2 + 6;
+export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly w: number; readonly h: number; readonly hero?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly walk?: WalkEvent | null }) {
+  const { map, places, w, h } = props, { signs, rooms, size, beside } = places;
+  const goes = props.walk == null ? undefined : signs.get(props.walk.to);
+  const here = map.at === null ? undefined : rooms.get(map.at), states = roomStates(map, props.open);
+  const drawn: MapDrawn = {
+    at: (id) => signs.get(id) ?? { x: 0, y: 0 },
+    size,
+    glyph: 0.68,
+    reach: reachOf(map, props.open, props.heads, places),
+    look: (s, { planned }) => {
+      const state = states.get(s.id)!, room = rooms.get(s.id)!;
+      return { ...signLook(state, planned), ...(state === "dug" ? { left: room.x, top: room.y, width: room.w, height: room.h } : {}) };
+    },
+  };
   return (
-    <span {...tip} role="img" aria-label={`${props.hero} is here`} data-here-mark="" style={{ position: "absolute", left, top: props.y - h / 2, width: w, height: h, zIndex: 1 }}>
-      <Art artKey={HERE_ART} w={w} h={h} fit="contain" />
-    </span>
-  );
-}
-
-/**
- * The act's map, the shell's `RunMap`, at `w` by `h`: every stop and path, the stops open now the page's controls, and
- * "Harder" with its ore under each harder stop still ahead. `open` empty: the map is looked at, nothing taken.
- *
- * G2 (2026-12-12): the shell's key of the kinds under the map stands on a ledge of the act's shut rock, so its words read
- * on any part of the section (screen.text-contrast: "Trader" at 2.07:1 and "Hard fight" at 2.26:1 on the section's sky
- * at 1024 by 768); where Wren stands is her picture (`HereMark`). The key itself is the shell's (ask G2-map-key).
- */
-export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly hero?: string; readonly ledge?: string; readonly backdrop?: string; readonly style?: CSSProperties }) {
-  const { map, w, h } = props;
-  const centres = stopCentres(map, w, h);
-  const here = map.at === null ? undefined : centres.at.get(map.at);
-  const keyH = mapKeyHeight(w);
-  return (
-    <div data-region="act-map" style={{ position: "relative", width: w, height: h, flex: "none", color: "var(--paper)", ...props.style }}>
-      <div aria-hidden="true" data-map-ledge="" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: keyH, background: props.ledge ?? RUN.shut[1], border: "var(--stroke) solid var(--ink)", borderRadius: 8, boxSizing: "border-box" }} />
-      <RunMap map={downward(map)} open={props.open} w={w} h={h} glyphs={mapGlyphs()} here="" {...(props.backdrop === undefined ? {} : { backdrop: props.backdrop })} />
-      {here !== undefined && <HereMark hero={props.hero ?? "Wren"} x={here.x} y={here.y} size={centres.size} />}
-      {harderAhead(map).map((s) => {
-        const c = centres.at.get(s.id);
-        if (c === undefined) return null;
-        const size = props.open[s.id] === undefined ? centres.size : centres.size * 1.12;
-        return <HarderMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} x={c.x} y={c.y} size={size} />;
+    <div data-region="act-map" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, color: "var(--paper)" }}>
+      <RunMap map={map} open={props.open} w={w} h={h} glyphs={mapGlyphs()} who={mapWho(props.heads)} here="" legend={false} direction="down" drawn={drawn} />
+      {here !== undefined && <HereSpot hero={props.hero ?? "Wren"} room={here} />}
+      {here !== undefined && <StandsIn at={here} />}
+      {goes !== undefined && <Arrives at={goes} size={size * 1.12} />}
+      {/* Who waits with the boss stands at his right hand, on the floor of his hall. */}
+      {props.atBoss !== undefined && <WaitMark comes at={props.atBoss} h={Math.round(Math.min(beside.h, size * 1.2))} style={{ position: "absolute", left: beside.x, bottom: h - beside.y - beside.h, zIndex: 1 }} />}
+      {props.atNext?.stops.map((id) => {
+        const c = signs.get(id);
+        return c === undefined ? null : <WaitMark comes key={id} at={props.atNext!} h={Math.round(size * 0.8)} style={{ position: "absolute", left: c.x + size * 0.62 + 4, top: c.y - size * 0.42, zIndex: 1 }} />;
       })}
-    </div>
-  );
-}
-
-// ---- the section the map is drawn over -------------------------------------------------------------------------------
-
-/** Keep the original cover coordinates. The 288 × 162 shaft projection
- * has the same centre line, surface and foot as the authored section. */
-export const SECTION = { plate: { w: 1672, h: 941 }, shaft: 845, face: { y: 410, h: 432 }, foot: 856 } as const;
-
-/** The section covering a room, as the stage covers a fight with its plate, its slab's foot on the room's foot. */
-export type SectionFit = { readonly k: number; readonly plate: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } };
-
-/** The section covering `room`, the shaft as near the middle of what `clear` leaves at the right (the forge's) as the cover allows. */
-export function sectionFit(room: Size, clear = 0): SectionFit {
-  const { plate, shaft, foot } = SECTION;
-  const k = Math.max(room.w / plate.w, room.h / foot);
-  const pw = Math.round(plate.w * k);
-  const ph = Math.round(plate.h * k);
-  const x = Math.round(Math.min(0, Math.max(room.w - pw, (room.w - clear) / 2 - shaft * k)));
-  const y = Math.round(room.h - foot * k);
-  return { k, plate: { x, y, w: pw, h: ph } };
-}
-
-/** The art key of an act's own place, its fight's plate (art.tsx `PLATE`): the King's Stair's caves, the Old Country's hall. */
-export const placeArt = (act: number): string => look.backdrop(placeOfAct(act));
-
-/**
- * The run page's place: in Act 1 the voxel run's section (`RUN_ART`), the meadow dug down from the house, covering
- * `room`; below the meadow the act's own place, its plate (`placeArt`), until the art run builds a section for each act.
- * Regression (G2 r1 p1, looker-rules 4; B5.27-run-page): below the meadow the section's sky, turf and house were covered
- * by a flat band of the act's rock over Act 1's own stair, windows and blocks, so the King's Stair and the Old Country
- * read as Act 1 with the sky painted over. The picture is a backdrop, never a control.
- */
-export function RunSection(props: { readonly act: number; readonly room: Size; readonly clear: number }) {
-  const fit = sectionFit(props.room, props.clear);
-  const p = fit.plate;
-  return (
-    <div data-region="section" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: props.room.w, height: props.room.h, overflow: "hidden" }}>
-      {props.act > 1 ? (
-        <Art artKey={placeArt(props.act)} w={props.room.w} h={props.room.h} fit="cover" style={{ position: "absolute", inset: 0 }} />
-      ) : (
-        <Art artKey={RUN_ART} w={p.w} h={p.h} fit="fill" style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h }} />
-      )}
+      {paysAhead(map).map((s) => {
+        const c = signs.get(s.id);
+        if (c === undefined) return null;
+        return <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={props.heads?.[s.id]?.name} x={c.x} y={c.y} size={props.open[s.id] === undefined ? size : size * 1.12} high={markH(size)} faint={states.get(s.id) === "passed"} />;
+      })}
     </div>
   );
 }

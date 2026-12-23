@@ -163,9 +163,8 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
     expect(found(withCard("drive", { ...old, ops: [{ op: "hitStanding", who: "front", size: { m: 1, plus: 0 }, count: "cairn", base: -1 }] }), "card", "(hitStanding) has no proper base")).toBeDefined();
   });
 
-  it("each road's tuning key out of its set is a fault: the Fold's first strike and shape, Topple under a Fold, Temper's step, ring, bar and Work of setting", () => {
+  it("each road's tuning key out of its set is a fault: the Fold's shape, Topple under a Fold, Temper's step, ring, bar and Work of setting", () => {
     const bad: readonly [string, Record<string, unknown>][] = [
-      ["foldFresh", { foldFresh: "half" }],
       ["foldShape", { foldShape: "cube" }],
       ["toppleFold", { toppleFold: -1 }],
       ["temperPer", { temperPer: 0 }],
@@ -175,10 +174,11 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
       ["temperBar", { temperBar: "card" }],
       ["temperShape", { temperShape: "square" }],
       ["temperSet", { temperSet: "never" }],
+      ["temperGrows", { temperGrows: "yes" }],
     ];
     for (const [key, change] of bad) expect([key, faults(withTuning(change as never)).map((f) => f.path)]).toEqual([key, [`content.tuning.mech.course.${key}`]]);
     // Every arm the forks name is in its set (bible/forks.json mason-blow, temper-step).
-    for (const change of [{ foldFresh: "base" }, { foldFresh: "none" }, { foldShape: "square" }, { toppleFold: 1 }, { temperPer: 2 }, { temperRings: false }, { temperBar: "place" }, { temperBar: "every" }, { temperBar: "raised" }, { temperShape: "flat" }, { temperSet: "waits" }, { temperSet: "whole" }])
+    for (const change of [{ foldShape: "square" }, { toppleFold: 1 }, { temperPer: 2 }, { temperRings: false }, { temperBar: "place" }, { temperBar: "every" }, { temperBar: "raised" }, { temperShape: "flat" }, { temperSet: "waits" }, { temperSet: "whole" }, { temperGrows: false }])
       expect([change, faults(withTuning(change as never))]).toEqual([change, []]);
   });
 

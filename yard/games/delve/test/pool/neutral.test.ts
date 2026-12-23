@@ -236,17 +236,9 @@ describe("P-neutral: the real port's row and run verbs (over core)", () => {
 
 // ---- the course reads the row's marks where the foes act (mechanics/course/index.ts, part P-rules's) -----------------
 //
-// They hold two cards' words true through the course module as a whole: Sand the Blocks and Get Behind the Wall.
+// Get Behind the Wall's words, held true through the course module as a whole. Sand the Blocks's are in foe-thaw.test.ts.
 
 describe("P-neutral: the course reads the row's marks where the foes act", () => {
-  it("Sand the Blocks: the foes' rime in the turn after it freezes no block (index.ts `rime` reads saltedNow; the regression for a thaw that did nothing)", () => {
-    const s = dealt("thaw", ["salt", ...FILL], ["salt"]);
-    const salt = inHand(s, "salt")[0]!;
-    const salted = work(s, `${salt}@0`).state;
-    const plain = work(s, "").state;
-    expect([courseIn(plain).rime.n > 0, courseIn(salted).rime.n]).toEqual([true, 0]);
-  });
-
   it("Get Behind the Wall: a hit that reaches past walls meets a wall standing (index.ts `beforeBlock` reads behindWalls)", () => {
     const deck: KindKey[] = ["getbehind", "wall", ...FILL];
     const start = dealt("salt", deck, ["getbehind"]);
@@ -272,18 +264,18 @@ describe("P-neutral: the neutral cards", () => {
     const text = (key: keyof typeof NEUTRAL_KINDS) => cardText(game, game.content.cards[kindId(key as KindKey)]!, 1);
     expect([text("longshift"), text("barrow"), text("hail"), text("getbehind"), text("commission")]).toEqual([
       // A3 r2 (bold R11; the true-text C11): Long Shift is not used up and rings twice; what is used up says so first.
-      "After this Work, everything standing fires once more. It makes 2 noise as it fires. Width 1.",
+      "After this Work, everything standing fires once more. Noise 2.",
       // A6 r1 (2026-12-21; LN749): Wheelbarrow also guards for M + 1.
-      `After this Work, the next card comes back to your hand next turn instead of going to your discard pile. Guard ${M() + 1}. Width 1.`,
+      `The next card returns to your hand next turn. Guard ${M() + 1}.`,
       // A3 r2 (the sameness judge's M3): Hail of Stones hits every foe twice.
-      `Hit every foe for ${M()}, twice. Width 1.`,
-      `Guard ${M()}. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. The Guard you have left then hits the front foe. Width 1.`,
-      "Once it fires, it is gone for the rest of the fight. Guard 5. The first raise at the forge after this fight costs no ore. Width 1.",
+      `Hit every foe for ${M()}, twice.`,
+      `Guard ${M()}. Until your next turn every hit meets your walls first, even one past walls or from behind. The Guard left then hits the front foe.`,
+      "Once a fight. Guard 5. The forge's next raise is free.",
     ]);
   });
 
   it("Lucky Find's words: its hit, and the ore a fell pays", () => {
-    expect(cardText(game, game.content.cards[kindId("luckyfind" as KindKey)]!, 1)).toBe(`Hit the front foe for ${M()}. For each foe it fells, put 1 ore of the seam's metal in your pack. Width 1.`);
+    expect(cardText(game, game.content.cards[kindId("luckyfind" as KindKey)]!, 1)).toBe(`Hit the front foe for ${M()}. Each foe it fells gives 1 ore of the seam's metal.`);
   });
 
   // The regression for Tinker's Kit carrying the starter (2026-12-12): counted from the first kind, the starter's own edge,

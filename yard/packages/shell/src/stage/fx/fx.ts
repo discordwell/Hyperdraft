@@ -11,19 +11,26 @@
 // discard into its pile), or, when it is drawn nowhere where it starts (a card drawn from a pile), from the pile's zone
 // to its place, once its place is drawn; the card itself is hidden while it flies (`flying`). At motion off nothing
 // flies, and a number is a mark that does not move: the plate's number changes, and the mark says by how much.
+//
+// A card played goes to where it acts, with no beat of the game's (`Delivered.plays`): it left the hand between one frame
+// and the next and was seen nowhere (filmed in four games, 2026-12-23).
 
-import type { Beat, Clock, Delivered, GameEvent, GameShape, MotionLevel, Point, Rect, Replayer } from "../../game.ts";
+import type { Beat, CardPlayed, Clock, Delivered, FigureId, GameEvent, GameShape, MotionLevel, Point, Rect, Replayer, Size } from "../../game.ts";
 import { ATTR, attrIs } from "../../page.ts";
+import { HOME_MS } from "../timing.ts";
 
 /** A pose of a flying card at one moment of the replay. */
 export type Key = { readonly t: number; readonly r: Rect };
 
 export type Item =
   /**
-   * A card in flight, drawn as `clone` (a copy of the card the page draws). `keys` is null while where it lands is not
-   * drawn yet (`wait`: a card drawn from a pile lands in a hand drawn after its cue).
+   * A card in flight, drawn as `clone` (a copy of the card the page draws, `size` large as it was seen there). `keys` is
+   * null while where it lands is not drawn yet (`wait`: a card drawn from a pile lands in a hand drawn after its cue).
+   * `goes`: when it sets out; till then it stands. `lands`: the card's own place it flies to, which moves as the page lays
+   * out more beside it. `played`: it is flown for its play, with no beat of its own. `fades`: it goes out from then on, where
+   * no pile takes it. `free`: its replay was cut short by the next one, and its times are the page's clock's.
    */
-  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number }
+  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly free?: true }
   /**
    * A number over a plate: it rises and fades, or at motion off (`still`) stands where it is until it goes.
    * `blocked`: what Block took of a blow it stopped, n spent. `force` (a hit's, 0 to 1, less over a phone's small
@@ -32,32 +39,65 @@ export type Item =
   | { readonly kind: "pop"; readonly id: string; readonly of: "hit" | "blocked" | "guard" | "heal"; readonly n: number; readonly at: Point; readonly from: number; readonly until: number; readonly still: boolean; readonly force: number }
   | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly from: number; readonly until: number };
 
+type CardBeat = Extract<Beat, { readonly beat: "card" }>;
+
 /** Finds an element on the page by selector, in design pixels; null without a page or element. */
 export type Locate = (selector: string) => Rect | null;
 
-/** A copy of an element on the page to fly in its place, or null: with every page attribute taken off, so no reader counts it. */
+/**
+ * A copy of a card on the page to fly in its place, or null: to be drawn in a box as large as the card is seen, with the
+ * page's marks taken off, so no reader counts it.
+ */
 export type Capture = (selector: string) => Element | null;
+
+/** What the page and its readers find a thing by: the contract's marks, and those of the shell's own that say what a thing does or is of. */
+const FOUND_BY = new Set<string>([...Object.values(ATTR), "data-selected", "data-flies", "data-thing", "data-term", "data-setting", "data-offer", "data-opens", "id", "role", "tabindex"]);
+const FOUND_UNDER = ["aria-", "data-tip", "data-hand", "data-peek", "data-drag"] as const;
+
+/** Takes off an element and all in it what a reader or the page finds it by, for a picture of a thing. What a sheet draws it by stays: its kind, a mark's colour. */
+export function unmark(el: Element): void {
+  for (const x of [el, ...el.querySelectorAll("*")]) for (const a of [...x.attributes]) if (FOUND_BY.has(a.name) || FOUND_UNDER.some((p) => a.name.startsWith(p))) x.removeAttribute(a.name);
+}
+
+/** What flies with a card: the element round it that a page marks `data-flies`, for a card whose face is drawn beside it. */
+const FLIES = "[data-flies]";
 
 export function domCapture(selector: string): Element | null {
   if (typeof document === "undefined") return null;
-  const el = document.querySelector(selector);
-  if (el === null) return null;
-  const copy = el.cloneNode(true) as Element;
-  for (const x of [copy, ...copy.querySelectorAll("*")]) for (const a of [...x.attributes]) if (a.name.startsWith("data-") || a.name === "role" || a.name === "tabindex" || a.name === "id" || a.name.startsWith("aria-")) x.removeAttribute(a.name);
-  // Hidden where it stands while it flies (`flying`): the copy is what is seen.
-  if (copy instanceof HTMLElement || copy instanceof SVGElement) copy.style.visibility = "visible";
-  return copy;
+  const card = document.querySelector<HTMLElement>(selector);
+  const at = domLocate(selector);
+  if (card === null || at === null) return null;
+  const el = card.closest<HTMLElement>(FLIES) ?? card;
+  const seen = placeIn(el) ?? at;
+  const copy = el.cloneNode(true) as HTMLElement;
+  // Hidden where they stand while the card flies (`flying`): the card, and what its page draws beside it. Here they are seen.
+  for (const x of el === card ? [copy] : [copy, ...copy.children, copy.querySelector(selector)]) if (x instanceof HTMLElement && (x === copy || x.style.visibility === "hidden")) x.style.visibility = "visible";
+  // A place stands empty while its card is dragged.
+  if (copy.style.opacity === "0") copy.style.opacity = "";
+  unmark(copy);
+  // Laid out as it was, however its place scales it, and drawn at the size it was seen at.
+  const [w, h] = [el.offsetWidth || seen.w, el.offsetHeight || seen.h];
+  Object.assign(copy.style, { position: "absolute", inset: "auto", left: "0", top: "0", width: `${w}px`, height: `${h}px`, margin: "0", boxSizing: "border-box", transform: "none", translate: "none", scale: "none", rotate: "none", transition: "none" });
+  const box = document.createElement("div");
+  Object.assign(box.style, { position: "absolute", left: `${seen.x - at.x}px`, top: `${seen.y - at.y}px`, width: `${w}px`, height: `${h}px`, transform: `scale(${seen.w / w}, ${seen.h / h})`, transformOrigin: "0 0" });
+  box.append(copy);
+  return box;
 }
 
-export function domLocate(selector: string): Rect | null {
-  if (typeof document === "undefined") return null;
+/** Where an element is seen on the page, in design pixels. */
+function placeIn(el: Element): Rect | null {
   const app = document.querySelector<HTMLElement>(attrIs(ATTR.region, "app"));
-  const el = document.querySelector<HTMLElement>(selector);
-  if (app === null || el === null) return null;
+  if (app === null) return null;
   const a = app.getBoundingClientRect();
   const scale = app.offsetWidth === 0 ? 1 : a.width / app.offsetWidth;
   const r = el.getBoundingClientRect();
   return { x: (r.left - a.left) / scale, y: (r.top - a.top) / scale, w: r.width / scale, h: r.height / scale };
+}
+
+export function domLocate(selector: string): Rect | null {
+  if (typeof document === "undefined") return null;
+  const el = document.querySelector(selector);
+  return el === null ? null : placeIn(el);
 }
 
 /** easeOutCubic: fast start, gentle landing. */
@@ -89,6 +129,22 @@ export const POP_MS = 420;
 /** A stamp slams on over its first 30%, holds, and drops to the plate over its last 25%. */
 export const STAMP_MS = 460;
 
+/** Cards that leave one place no further apart than this go as one: each stands where it was seen till its own time (ms at Normal). */
+const BREATH_MS = 150;
+/** A card whose place moves while it flies has at least this long left to get there (ms at Normal). */
+const TURNS_MS = 90;
+
+/** How large a played card is where it acts, beside its size in the hand, and the least it is wide there. */
+const ACTS_AT = { scale: 0.4, least: 40 } as const;
+
+/** Where a card stands on whom it acts: under the middle of them, where a blow is seen past it. */
+function actsAt(card: Rect, on: readonly Rect[]): Rect {
+  const k = Math.min(1, Math.max(ACTS_AT.scale, ACTS_AT.least / Math.max(1, card.w)));
+  const mean = (of: (r: Rect) => number): number => on.reduce((sum, r) => sum + of(r), 0) / on.length;
+  const [w, h] = [card.w * k, card.h * k];
+  return { x: mean((r) => r.x + r.w / 2) - w / 2, y: mean((r) => r.y + r.h * 0.6) - h / 2, w, h };
+}
+
 /** Where a card lands in a zone: its centre, scaled down to fit the zone if the zone is smaller. */
 function landIn(card: Rect, zone: Rect): Rect {
   const k = Math.min(1, zone.w / Math.max(1, card.w), zone.h / Math.max(1, card.h));
@@ -113,15 +169,23 @@ export type EffectsOptions = {
   readonly capture?: Capture;
   /** How much the stage moves, read as each beat is laid: at off nothing flies and numbers stand still. */
   readonly level?: () => MotionLevel;
+  /** Where the pointer let a card go, for the one a drop is playing: its flight sets out from there. */
+  readonly letGo?: (uid: number) => Rect | null;
+  /** Where a figure stands on the page. Absent, or null for one no stage stands: over its plate. */
+  readonly stands?: (who: FigureId) => Rect | null;
+  /** How long a card played flies to where it acts, ms at Normal (ui/hand/way.ts `HandMoves.plays`). Absent: none flies. */
+  readonly plays?: () => number;
 };
 
 /** The effects of one page: what flies and pops now, laid from the beats the replay delivers. */
 export class Effects {
-  private readonly replay: Pick<Replayer<GameShape>, "subscribe" | "progress">;
+  private readonly replay: Pick<Replayer<GameShape>, "subscribe" | "progress"> & Partial<Pick<Replayer<GameShape>, "coming">>;
   private readonly clock: Clock;
   private readonly locate: Locate;
   private readonly capture: Capture;
   private readonly level: () => MotionLevel;
+  private readonly letGo: (uid: number) => Rect | null;
+  private readonly stands: (who: FigureId) => Rect | null;
   private items: Item[] = [];
   private replayId = -1;
   private seq = 0;
@@ -130,13 +194,18 @@ export class Effects {
   private readonly listeners = new Set<() => void>();
   private readonly off: () => void;
 
-  constructor(replay: Pick<Replayer<GameShape>, "subscribe" | "progress">, clock: Clock, opts: EffectsOptions = {}) {
+  constructor(replay: Pick<Replayer<GameShape>, "subscribe" | "progress"> & Partial<Pick<Replayer<GameShape>, "coming" | "setPlays">>, clock: Clock, opts: EffectsOptions = {}) {
     this.replay = replay;
     this.clock = clock;
     this.locate = opts.locate ?? domLocate;
     this.capture = opts.capture ?? domCapture;
     this.level = opts.level ?? (() => "light");
+    this.letGo = opts.letGo ?? (() => null);
+    this.stands = (who) => opts.stands?.(who) ?? this.locate(attrIs(ATTR.plateOf, who));
     this.off = replay.subscribe((d) => this.onCue(d));
+    const { plays } = opts;
+    // Only a card seen in the hand flies out of it.
+    if (plays !== undefined) replay.setPlays?.((uid) => (this.level() === "off" || this.locate(cardIn(uid, "hand")) === null ? 0 : plays()));
   }
 
   subscribe = (fn: () => void): (() => void) => {
@@ -157,28 +226,75 @@ export class Effects {
    * its place stays until it takes off, however long the page takes to draw that place.
    */
   active(): readonly Item[] {
-    const t = this.now();
-    return t === null ? [] : this.items.filter((it) => standing(it, t));
+    return this.items.filter((it) => {
+      const t = this.timeOf(it);
+      return t !== null && standing(it, t);
+    });
+  }
+
+  /** The time an item's own times are told by, now; null once its replay is over. */
+  timeOf(it: Item): number | null {
+    return it.kind === "card" && it.free === true ? this.clock.now() : this.now();
   }
 
   /** Whether the card is in flight now: the page hides the card itself, and its copy is drawn flying. */
   flying(uid: number): boolean {
-    return this.active().some((it) => it.kind === "card" && it.uid === uid);
+    return this.active().some((it) => it.kind === "card" && it.uid === uid && it.free !== true);
+  }
+
+  /**
+   * The next step cuts this replay short: a card on its way to a pile goes on there by the page's clock. A player who played
+   * the next card at once saw the last one gone half way.
+   */
+  flyOn(): void {
+    const now = this.clock.now();
+    const t = this.now();
+    if (t === null || this.level() === "off") return;
+    this.items = this.items.map((it) => {
+      if (it.kind !== "card" || it.free === true || it.keys === null || it.lands !== null || it.goes > t) return it;
+      const at = (x: number): number => now + x - t;
+      return { ...it, free: true, keys: it.keys.map((k) => ({ t: at(k.t), r: k.r })), goes: at(it.goes), until: at(it.until), ...(it.fades === undefined ? {} : { fades: at(it.fades) }) };
+    });
+  }
+
+  /** Nothing is in the air any more: a page that is put still (`Store.settleNow`). */
+  clear(): void {
+    if (this.items.length === 0) return;
+    this.items = [];
+    this.bump();
+  }
+
+  /** Those of the items no replay's end takes away. */
+  private freed(): Item[] {
+    return this.items.filter((it) => it.kind === "card" && it.free === true);
   }
 
   /**
    * A card waiting for its place to be drawn takes off once it is, from the pile's zone at the card's size there: from
-   * now, if its cue has started, so it is first seen in the pile, never halfway.
+   * now, if its cue has started, so it is first seen in the pile, never halfway. One on its way to a place that has moved
+   * since (the next card drawn makes the row close up) turns to where it is now, from where it is seen.
    */
   private resolve(): void {
     const now = this.now();
+    const factor = this.replay.progress()?.factor ?? 1;
     this.items = this.items.map((it) => {
-      if (it.kind !== "card" || it.wait === null) return it;
-      const to = this.locate(it.wait.at);
-      if (to === null) return it;
-      const w = it.wait;
-      const t0 = Math.max(w.t0, now ?? w.t0);
-      return { ...it, keys: [{ t: t0, r: landIn(to, w.from) }, { t: t0 + w.dur, r: to }], clone: this.capture(w.at), wait: null, until: t0 + w.dur };
+      if (it.kind !== "card") return it;
+      if (it.wait !== null) {
+        const w = it.wait;
+        const to = this.locate(w.at);
+        if (to === null) return it;
+        const t0 = Math.max(w.t0, now ?? w.t0);
+        return { ...it, keys: [{ t: t0, r: landIn(to, w.from) }, { t: t0 + w.dur, r: to }], clone: this.capture(w.at), size: to, goes: t0, lands: w.at, wait: null, until: t0 + w.dur };
+      }
+      const to = it.lands === null || it.keys === null || now === null ? null : this.locate(it.lands);
+      const end = it.keys?.at(-1);
+      if (to === null || end === undefined || now === null || Math.max(Math.abs(to.x - end.r.x), Math.abs(to.y - end.r.y), Math.abs(to.w - end.r.w), Math.abs(to.h - end.r.h)) < 1) return it;
+      // Not on its way there yet, it sets out for there.
+      if (now < it.keys!.at(-2)!.t) return { ...it, keys: [...it.keys!.slice(0, -1), { t: end.t, r: to }] };
+      const until = Math.max(end.t, now + TURNS_MS * factor);
+      // Laid out in another shape, it is that shape that lands.
+      const drawn = Math.abs(to.w / it.size.w - to.h / it.size.h) < 0.02 ? {} : { clone: this.capture(it.lands!) ?? it.clone, size: to };
+      return { ...it, ...drawn, keys: [{ t: now, r: poseAt(it.keys!, now) }, { t: until, r: to }], until };
     });
   }
 
@@ -197,33 +313,28 @@ export class Effects {
     if (this.looping) return;
     this.looping = true;
     this.clock.loop(() => {
-      const t = this.now();
       // A waiting card takes off before anything ends: a place drawn after its cue still sees it fly from the pile.
       this.resolve();
-      if (t !== null) this.items = this.items.filter((it) => standing(it, t));
+      this.items = [...this.active()];
       this.bump();
-      if (t === null || this.items.length === 0) {
-        this.items = t === null ? [] : this.items;
-        this.looping = false;
-        return false;
-      }
-      return true;
+      return (this.looping = this.items.length > 0);
     });
   }
 
   private onCue(d: Delivered<GameEvent>): void {
     if (d.replay !== this.replayId) {
       this.replayId = d.replay;
-      this.items = [];
+      this.items = this.freed();
     }
     if (d.snap) {
       if (this.items.length > 0) {
-        this.items = [];
+        this.items = this.freed();
         this.bump();
       }
       return;
     }
     const before = this.items.length;
+    if (d.plays !== undefined) this.played(d.plays, d.at);
     for (const b of d.beats) this.lay(b, d.at, Math.max(1, d.dur));
     if (this.items.length !== before) {
       this.loop();
@@ -235,24 +346,84 @@ export class Effects {
     return `${prefix}${++this.seq}`;
   }
 
+  /** A played card, from where it is seen: to whom it acts on, there until it does, and on to its pile or back to the hand. */
+  private played(p: CardPlayed, t0: number): void {
+    const here = cardIn(p.uid, "hand");
+    const place = this.locate(here);
+    if (place === null) return;
+    // Shown large over the row, it is that one that goes.
+    const large = `[data-peek][data-peek-of="${p.uid}"]`;
+    const shown = this.locate(large);
+    const held = this.letGo(p.uid);
+    const size = shown ?? place;
+    const k = held === null ? 1 : Math.abs((held.w * size.h) / (held.h * size.w) - 1) < 0.1 ? held.w / size.w : 1;
+    const from = held === null ? size : { x: held.x + (held.w - size.w * k) / 2, y: held.y + (held.h - size.h * k) / 2, w: size.w * k, h: size.h * k };
+    const on = p.on.map((who) => this.stands(who)).filter((r) => r !== null);
+    const by = on.length > 0 || p.by === null ? null : this.stands(p.by);
+    const there = on.length > 0 || by !== null ? actsAt(place, by === null ? on : [by]) : null;
+    const back = p.to === "hand";
+    if (back && there === null) return;
+    const pile = p.to === null || back ? null : this.locate(zoneOf(p.to));
+    const homes = HOME_MS * (this.replay.progress()?.factor ?? 1);
+    const goes = there === null ? t0 : t0 + p.leaves;
+    const at = there ?? from;
+    const until = goes + homes;
+    // With no pile to lie in it goes into whom it acts on. The hand has it back where it draws it by then (`resolve`).
+    const last = back ? place : pile === null ? { x: at.x + at.w / 4, y: at.y + at.h / 4, w: at.w / 2, h: at.h / 2 } : landIn(at, pile);
+    const keys = [{ t: t0, r: from }, ...(there === null ? [] : [{ t: t0 + p.there, r: there }, { t: goes, r: there }]), { t: until, r: last }];
+    this.items.push({ kind: "card", id: this.id("card"), uid: p.uid, keys, clone: this.capture(shown === null ? here : large), size, goes: t0, lands: back ? here : null, wait: null, until, played: true, ...(pile === null && !back ? { fades: goes } : {}) });
+  }
+
+  /**
+   * Lays the flight of a card drawn where it starts: into its place where it goes, else its zone. Until it goes, at `at`,
+   * its copy stands where it was seen from `t0` on. False: it is drawn nowhere there.
+   */
+  private flight(b: CardBeat, t0: number, at: number, dur: number): boolean {
+    // Laid when the first of its hand went.
+    if (this.items.some((it) => it.kind === "card" && it.uid === b.uid && it.goes === at)) return true;
+    const here = cardIn(b.uid, b.from);
+    const drawn = this.locate(here);
+    if (drawn === null) return false;
+    // One let go over the page flies from under the pointer, at the size it is drawn at, not from the place it left.
+    const held = this.letGo(b.uid);
+    const from = held === null ? drawn : { ...drawn, x: held.x + (held.w - drawn.w) / 2, y: held.y + (held.h - drawn.h) / 2 };
+    const place = cardIn(b.uid, b.to);
+    const own = this.locate(place);
+    const zone = this.locate(zoneOf(b.to));
+    const to = own ?? (zone === null ? null : landIn(from, zone));
+    if (to === null) return true;
+    const stands = at > t0 ? [{ t: t0, r: from }] : [];
+    this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: [...stands, { t: at, r: from }, { t: at + dur, r: to }], clone: this.capture(here), size: drawn, goes: at, lands: own === null ? null : place, wait: null, until: at + dur });
+    return true;
+  }
+
+  /**
+   * The cards that leave a place after the one that leaves it now, each within a breath of the one before. A hand put away
+   * card by card was laid out anew for each, so the cards still to go grew and slid as they went (filmed 2026-12-23).
+   */
+  private after(from: string, t0: number): readonly { readonly b: CardBeat; readonly at: number; readonly dur: number }[] {
+    const out: { b: CardBeat; at: number; dur: number }[] = [];
+    let last = t0;
+    for (const c of this.replay.coming?.() ?? []) {
+      if (c.at - last > BREATH_MS * (this.replay.progress()?.factor ?? 1)) break;
+      for (const b of c.beats) if (b.beat === "card" && b.from === from) out.push({ b, at: (last = c.at), dur: Math.max(1, c.dur) });
+    }
+    return out;
+  }
+
   private lay(b: Beat, t0: number, dur: number): void {
     switch (b.beat) {
       case "card": {
         if (this.level() === "off") return;
-        const at = cardIn(b.uid, b.from);
-        const from = this.locate(at);
-        if (from !== null) {
-          // Drawn where it starts (played or discarded from the hand): into its place where it goes, else its zone.
-          const zone = this.locate(zoneOf(b.to));
-          const to = this.locate(cardIn(b.uid, b.to)) ?? (zone === null ? null : landIn(from, zone));
-          if (to === null) return;
-          this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: [{ t: t0, r: from }, { t: t0 + dur, r: to }], clone: this.capture(at), wait: null, until: t0 + dur });
+        if (this.items.some((it) => it.kind === "card" && it.uid === b.uid && it.played === true && it.free !== true)) return;
+        if (this.flight(b, t0, t0, dur)) {
+          for (const next of this.after(b.from, t0)) this.flight(next.b, t0, next.at, next.dur);
           return;
         }
         // Drawn nowhere where it starts (a card drawn from a pile): from the pile's zone to its place, once that is drawn.
         const pile = this.locate(zoneOf(b.from));
         if (pile === null) return;
-        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: null, clone: null, wait: { at: cardIn(b.uid, b.to), from: pile, t0, dur }, until: t0 + dur });
+        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: null, clone: null, size: pile, goes: t0, lands: null, wait: { at: cardIn(b.uid, b.to), from: pile, t0, dur }, until: t0 + dur });
         return;
       }
       case "hit":
@@ -260,19 +431,23 @@ export class Effects {
       case "heal": {
         // A figure with no plate (a train's carriage) has its number over the card drawn for it, in the zone of
         // its own name. Regression (last-train, 2026-12-21): a blow on one said nothing.
-        const plate = this.locate(attrIs(ATTR.plateOf, b.who)) ?? this.locate(attrIs(ATTR.cardZone, b.who));
+        const plate = this.locate(attrIs(ATTR.numbersOf, b.who)) ?? this.locate(attrIs(ATTR.plateOf, b.who)) ?? this.locate(attrIs(ATTR.cardZone, b.who));
         if (plate === null) return;
         const blocked = b.beat === "hit" && b.blocked && b.amount > 0;
         const n = b.beat === "hit" && b.blocked && !blocked ? 0 : b.amount;
         // At off the mark stands for its cue, as long as its number takes to read: the next on the same plate takes
         // its place, never over it (ask T7-off-pace).
         const still = this.level() === "off";
-        this.items.push({ kind: "pop", id: this.id("pop"), of: blocked ? "blocked" : b.beat, n, at: { x: plate.x + plate.w / 2, y: plate.y }, from: t0, until: t0 + (still ? dur : Math.max(dur, POP_MS)), still, force: b.beat === "hit" ? (b.force ?? 0) * Math.min(1, plate.h / 64) : 0 });
+        const from = t0 + (still || b.beat !== "hit" ? 0 : (b.after ?? 0) * (this.replay.progress()?.factor ?? 1));
+        this.items.push({ kind: "pop", id: this.id("pop"), of: blocked ? "blocked" : b.beat, n, at: { x: plate.x + plate.w / 2, y: plate.y }, from, until: from + (still ? dur : Math.max(dur, POP_MS)), still, force: b.beat === "hit" ? (b.force ?? 0) * Math.min(1, plate.h / 64) : 0 });
         return;
       }
       case "status": {
         if (b.delta <= 0 || this.level() === "off") return;
-        const plate = this.locate(attrIs(ATTR.plateOf, b.who));
+        // Over the figure where its numbers are: one that has just run off left its plate where it was. A mark a game puts
+        // off the page hides the numbers alone.
+        const born = this.locate(attrIs(ATTR.numbersOf, b.who));
+        const plate = born !== null && born.x + born.w > 0 ? born : this.locate(attrIs(ATTR.plateOf, b.who));
         if (plate === null) return;
         this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, from: t0, until: t0 + Math.max(dur, STAMP_MS) });
         return;

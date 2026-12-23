@@ -3,11 +3,12 @@
 
 import { ACTS, FOES, GROUPS } from "../content/foes.ts";
 import { CARDS } from "../content/cards.ts";
-import { NUMBERS } from "../content/numbers.ts";
+import { NUMBERS, PAYS } from "../content/numbers.ts";
+import { SHOP } from "../content/shop.ts";
 import { K } from "../fight/numbers.ts";
 import { TRADE } from "./wheel.ts";
 
-const TABLES: Readonly<Record<string, unknown>> = { ACTS, CARDS, FOES, GROUPS, K, NUMBERS, TRADE };
+const TABLES: Readonly<Record<string, unknown>> = { ACTS, CARDS, FOES, GROUPS, K, NUMBERS, PAYS, SHOP, TRADE };
 
 export function tryOut(json: string): void {
   for (const [path, value] of Object.entries(JSON.parse(json || "{}") as Record<string, unknown>)) {

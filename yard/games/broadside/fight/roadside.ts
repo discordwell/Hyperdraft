@@ -1,8 +1,8 @@
 // The verbs of what the roadside hands over: souvenirs that act in a fight in a way no other thing does.
 
 import type { AtFight } from "./verbs.ts";
-import type { Verb } from "../rules/verbs.ts";
-import type { CardInDeck, Rules } from "../rules/types.ts";
+import type { Verb } from "../../../packages/run/src/verbs.ts";
+import type { CardInDeck, Rules } from "../../../packages/run/src/types.ts";
 import { r3, RAD } from "./geo.ts";
 import type { Fight } from "./state.ts";
 

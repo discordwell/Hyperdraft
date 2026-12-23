@@ -282,6 +282,8 @@ async function make(page: Page, key: string, g: One, by: By, first: boolean): Pr
   } else if (g.kind === "drag") {
     // By the mouse, a step at a time: a drop target may take no pointer events of its own (it is found by its box).
     const a = await seenPoint(page, g.from);
+    // Asked before its box is: a box is waited for as long as the page's own limit, two minutes a drag in the page run.
+    if (!(await onPage(page, g.to))) throw new Error(`${key}: its gesture drags to ${g.to}, and nothing on the ${await pageKind(page)} page is that`);
     const b = await page.locator(g.to).first().boundingBox();
     if (a === null || b === null) throw new Error(`${key}: the drag's card or target is not drawn`);
     // A drop target is found by its box: one a player cannot aim at takes no card.
@@ -368,7 +370,9 @@ const waysBack = async (page: Page, ways: WaysBack): Promise<{ readonly at: numb
  * those drawn before it as an element and in its place, that a player can press (`WaysBack`); or, where a part of the
  * way is open under it and the press drew none, the way back of that part, kept, made anew in its place or moved, or
  * drawn over it, whose press then closes what the last press opened and no more (a drawer's one BACK, a step back at
- * each press: the kit verifier of harness-via, round 1, 2026-12-20). Each way back closes what its press opened and
+ * each press: the kit verifier of harness-via, round 1, 2026-12-20). A control that its press leaves marked as picked
+ * (`data-selected`: a card of an opened deck, the button that takes it beside it) opened no part of its own: the way
+ * back of the part it stands in may shut that part whole (2026-12-22). Each way back closes what its press opened and
  * takes no action: once the page is still and LATE_MS has passed, the revision, the legal actions and what the player
  * sees are as they were, and a control of the `via` is drawn again (one the press drew may close past where the way
  * started; the way is then opened again to there). A press outside what opened may close it for a player too; the
@@ -392,9 +396,11 @@ export async function backOut(page: Page, key: string, by: By = DESK, nth = 0, a
     // told apart from any already there (another page's BACK, a way back of a layer under it). A control the press
     // draws, shows or marks so (an opener that turns into BACK) counts. Each layer's own is found as it opens, so the
     // one above can be told to be its, kept.
+    const picked: boolean[] = [];
     for (let d = 0; d <= depth; d++) {
       await waysBack(page, { sel: back, mode: "keep", layer: d, pressed: way.rest[d]! });
       await step(page, key, way, d, by, pick(d));
+      picked.push((await page.locator(way.rest[d]!).and(page.locator('[data-selected="true"]')).count()) > 0);
       if (d < depth) await waysBack(page, ask(d));
     }
     if ((await waysBack(page, ask(depth))).at < 0) throw new Error(noWayBack(depth));
@@ -420,7 +426,8 @@ export async function backOut(page: Page, key: string, by: By = DESK, nth = 0, a
         throw new Error(`${key}: pressing its way back ${back} did not close what ${shut} opened: ${left} after ${ACT_MS / 1000} s`);
       }
       // The way back of the part under, kept: a step back, to the control whose press opened what it closed, or it is not this part's own.
-      if (stepBack && !drawnAt(way, d, c)) throw new Error(noWayBack(d, `; ${back}, the way back of what was open under it, closed more than that: ${way.rest[d]} is not drawn on the page again`));
+      // A press that only picked its own control opened no part: the one it stands in shuts whole (a card of an opened deck).
+      if (stepBack && !picked[d] && !drawnAt(way, d, c)) throw new Error(noWayBack(d, `; ${back}, the way back of what was open under it, closed more than that: ${way.rest[d]} is not drawn on the page again`));
       // Where the way back left the page: the last control of the way up to `d` drawn again; what is open under it is closed next.
       d = way.rest.slice(0, d + 1).findLastIndex((_, j) => drawnAt(way, j, c)) - 1;
     }

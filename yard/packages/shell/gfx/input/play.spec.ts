@@ -57,6 +57,15 @@ async function pastPanels(page: Page): Promise<void> {
     else await page.waitForFunction((before) => `${document.body.getAttribute("data-page-over")}#${document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen") ?? ""}` !== before && document.body.getAttribute("data-busy") === "false", was);
   }
 }
+/** NEW RUN and START on a player's page, which has no hooks to ask: START again where it had only just come up and took no press (`GameClient.settleMs`). */
+async function startRun(page: Page): Promise<void> {
+  await page.locator('[data-control="new-run"]').click();
+  const start = page.locator('[data-control="start"]');
+  await expect(async () => {
+    if ((await start.count()) > 0) await start.click({ timeout: 1000 });
+    await expect(start).toHaveCount(0, { timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
+}
 const legal = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.legal().map((l) => l.key));
 const errors = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.errors());
 
@@ -189,6 +198,7 @@ async function playRun(page: Page, run: Plan["runs"][number], shown: Shown): Pro
   // Two difficulties, Regular picked.
   await expect(page.locator('[data-setting^="difficulty-"]')).toHaveCount(2);
   await page.locator('[data-setting="difficulty-regular"]').click();
+  await still(page);
   await page.locator('[data-control="start"]').click();
   await still(page);
   // A new run opens with the game's introduction, when it has one: read, then pressed past.
@@ -331,7 +341,8 @@ test("runs played from the title by the page's own controls: drag, undo, motion 
 // only show your deck when you click and should allow you to back out"): on the game's frames, once per page kind that
 // has one, opened, backed out of with nothing changed, opened again and taken, by the mouse (input/behind-proof.ts).
 test("an action behind a click: opened, backed out of with nothing changed, opened again and taken, on each page kind that has one", async ({ page }) => {
-  test.setTimeout(300_000);
+  // Every frame of the game is loaded once: a hundred and more, two to three seconds each where a stage in 3D is drawn without a graphics card.
+  test.setTimeout(900_000);
   await open(page, LIVE_PAGE);
   const proved = await proveBehind(page, DESK);
   test.skip(proved.length === 0, `no frame of ${process.env["YARD_GAME"]} has an action whose control stands behind a click`);
@@ -347,8 +358,7 @@ test("a run recorded as a player's page records it: kept in the browser and sent
     await route.fulfill({ status: 200, body: "{}" });
   });
   await page.goto("index.html");
-  await page.locator('[data-control="new-run"]').click();
-  await page.locator('[data-control="start"]').click();
+  await startRun(page);
   await pastPanels(page);
   // The first fight: where the run opens between fights (a run on a map opens on the map), the page's first enabled
   // action until a fight opens.
@@ -381,8 +391,7 @@ test("a run recorded as a player's page records it: kept in the browser and sent
   expect(JSON.stringify(sent[0])).toContain('"act"');
   // A new run in its place: the first is kept in the browser's history.
   await page.reload();
-  await page.locator('[data-control="new-run"]').click();
-  await page.locator('[data-control="start"]').click();
+  await startRun(page);
   await pastPanels(page);
   const runs = await page.evaluate(() => {
     const k = Object.keys(localStorage).find((x) => /^yard\.[a-z0-9-]+\.runs$/.test(x));

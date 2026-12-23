@@ -15,7 +15,8 @@ import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import type { Say } from "../../mechanics/course/words.ts";
 import { courseText } from "../../mechanics/course/words.ts";
 import { NOISE_TUNING } from "../../mechanics/noise/tuning.ts";
-import type { NoiseState } from "../../mechanics/types.ts";
+import { WHO_WORDS } from "../../mechanics/course/who.ts";
+import type { CourseOp, NoiseState } from "../../mechanics/types.ts";
 import { callsOf, eventsOf } from "../helpers/fake-port.ts";
 import { M, inline, laid, move, size, workOnce } from "./kit.ts";
 
@@ -37,9 +38,17 @@ describe("P-noise: the noise's ops (synthesis 12.2 S36, S42, S43, S44)", () => {
     expect(callsOf(f.calls, "pool").filter((c) => c.verb === "hush").map((c) => c.args)).toEqual([[3]]);
   });
 
-  it("S44 arrived: Ambush strikes only the foes that arrived this fight (the port's record)", () => {
+  it("S44 arrived: Ambush strikes only the foes that came in this fight, as the port names them", () => {
     const { f } = workOnce([laid(1, move("ambush", { op: "hit", who: "arrived", size: size(3) }), 0)], { foes: [{ hp: 999 }, { hp: 999 }], fight: (x) => void x.arrived.push(101) });
     expect(callsOf(f.calls, "hit").map((h) => [h.foe, h.amount])).toEqual([[101, 3 * M()]]);
+  });
+});
+
+describe("whom a card names has one form of words (course/who.ts)", () => {
+  it("an op of a family and one of the course's own say the foes that came in this fight alike", () => {
+    const words = (op: CourseOp) => courseText({ kind: "move", ops: [op] }, 1, COURSE_TUNING).toLowerCase();
+    const s = size(1);
+    for (const op of [{ op: "hit", who: "arrived", size: s }, { op: "hits", who: "arrived", size: s, times: 2 }, { op: "status", who: "arrived", status: "cracks", stacks: s }, { op: "cairnfall", who: "arrived", size: s }] as const) expect(words(op), op.op).toContain(WHO_WORDS.arrived);
   });
 });
 
@@ -70,9 +79,9 @@ describe("P-noise: the noise's ops at their edges, in words and in the measure",
   });
 
   it("their words: whole sentences with their numbers, the noise said at the pack's ring", () => {
-    expect(poolWords({ op: "repeat", at: "next", count: "marks" }, say())).toBe("the next card fires once more for each time the dark has heard you this fight");
-    expect(poolWords({ op: "noise", n: 3 }, say())).toBe(`it makes ${(3 * NOISE_TUNING.ring) / NOISE_TUNING.unit} noise as it fires`);
-    expect(poolWords({ op: "hush", n: 3 }, say())).toBe("the noise falls by 3, this Work's own noise included");
+    expect(poolWords({ op: "repeat", at: "next", count: "marks" }, say())).toBe("the next card fires once more per time the dark has heard you");
+    expect(poolWords({ op: "noise", n: 3 }, say())).toBe(`noise ${(3 * NOISE_TUNING.ring) / NOISE_TUNING.unit}`);
+    expect(poolWords({ op: "hush", n: 3 }, say())).toBe("the noise falls by 3, this Work's included");
   });
 
   it("the measure: Deep Echo grows with the dark's marks, the ring and the hush with nothing", () => {
@@ -139,7 +148,7 @@ describe("P-noise: the ops fire on the pack's fight through the real port", () =
 describe("the noise op's words follow the game's ring", () => {
   it("a card that rings 3 says the game's noise for them: 3 at the pack's ring, 4.5 at a ring and a half", () => {
     const card = { kind: "move" as const, ops: [{ op: "noise" as const, n: 3 }] };
-    expect(courseText(card, 1, COURSE_TUNING)).toContain(`makes ${3 * (NOISE_TUNING.ring / NOISE_TUNING.unit)} noise`);
-    expect(courseText(card, 1, COURSE_TUNING, undefined, undefined, { ring: 1.5, ore: 1 })).toContain("makes 4.5 noise");
+    expect(courseText(card, 1, COURSE_TUNING)).toContain(`Noise ${3 * (NOISE_TUNING.ring / NOISE_TUNING.unit)}.`);
+    expect(courseText(card, 1, COURSE_TUNING, undefined, undefined, { ring: 1.5, ore: 1 })).toContain("Noise 4.5.");
   });
 });

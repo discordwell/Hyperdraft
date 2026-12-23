@@ -55,6 +55,16 @@ describe("the marks on the stage", () => {
     expect(Math.abs(m.x + m.w / 2 - 820)).toBeLessThan(8);
   });
 
+  // Regression (a player's look, 2026-12-22): shot from the train above, the first of two foes had the star at his front,
+  // on the one beside him.
+  it("bursts a star that comes over a figure on its body, well inside its front", () => {
+    const fx = new FxLayer(TOKENS);
+    const foe: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 460, skin: 460, width: 320, height: 340, side: 1, tip: null };
+    fx.draw(10, [{ kind: "impact", who: "foe", t0: 0, t1: 200, high: 0.6, size: 26, kill: false, toward: 1, over: true }], new Map([["foe", foe]]), { width: 1440 }, false);
+    const m = fx.marks()[0]!;
+    expect(m.x + m.w).toBeLessThan(400);
+  });
+
   it("draws a mark only inside its window", () => {
     const fx = new FxLayer(TOKENS);
     const hero: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 360, skin: 360, width: 140, height: 340, side: 1, tip: null };

@@ -9,12 +9,17 @@ import { yard } from './yard.ts';
 import type { Soup, V3 } from './sculpt.ts';
 import { clamp, rng } from './sculpt.ts';
 import { ARMS, WOUNDS, WOUND_PHI } from './body.ts';
-import { grains, noTiles, tiles } from './grain.ts';
+import { grains, grinding, noTiles, tiles } from './grain.ts';
+import { breath } from './slices.ts';
 import { crateShape, dishes, drops, letters, looks } from './look.ts';
 import type { Looks, Shared } from './look.ts';
 import type { Origin, Part } from './part.ts';
 import { STEPS } from './pace.ts';
 import { pace } from './watch.ts';
+import type { Dead } from './dead.ts';
+import { falls } from './dead.ts';
+import type { Sway } from './struck.ts';
+import { DENTS, Struck, gives, hop } from './struck.ts';
 export type { Origin, Part } from './part.ts';
 export type View = {
   from?: 'side' | 'bow' | 'stern' | 'above' | 'close'; part?: string; zoom?: number; x?: number; y?: number; turn?: number;
@@ -25,8 +30,14 @@ export type Ship = {
   set(parts: Part[]): Promise<void>;
   view(v: View): void;
   act(part: string, what: 'fire' | 'reach' | 'bite' | 'flinch' | 'glow', to?: { x: number; y: number }): Promise<void>;
-  hit(at: { part?: string; x?: number; y?: number }, how: number): void;
-  place(part: string): { x: number; y: number; r: number };
+  /** `harm`: the blood it costs her. `room`: seconds until she has to lie level again. */
+  hit(at: { part?: string; x?: number; y?: number }, harm: number, room?: number): void;
+  /** She dies, and how far it has come with her; null: she lives. */
+  dies(how: Dead | null): void;
+  /** The turn is over: if she still swings from a blow she comes home at once. */
+  lies(): void;
+  /** `level`: where it is when no blow has moved her. */
+  place(part: string, level?: boolean): { x: number; y: number; r: number };
   /** Her underside where the canvas is `x` pixels from its left: the lowest point of her body there, without fins, arms and parts, and the way out of her
    *  (a unit, as the canvas has it: 0, 1 is straight down). It goes with her as she moves. null where she has no body, or is not built yet.
    *  `tone`: how dark and wet her skin is now, 0 as she set out, 1 at the worst (`tone` in look.ts). */
@@ -42,6 +53,10 @@ export type Ship = {
   /** Her hanging arms hold things: arm `arm` (the part `arm:0`, `arm:1` ..) stretches until its hand closes at x, y of the canvas, and stays there
    *  whatever the view does. The arms not named hang; `reach([])` lets all of them go. Only a pose: nothing is rebuilt. */
   reach(holds: readonly { arm: number; x: number; y: number }[]): void;
+  /** She beats her tail once. A beat that is under way is not cut. */
+  beat(): void;
+  /** A hand has this container: so far out of its rack (0 to 1), and rolled so far about its long axis, in turns. */
+  handle(box: string, out: number, roll: number): void;
   dispose(): void;
   /** for the bench */
   readonly facts: { triangles: number; build: number; blocks: number; rebuilt: number; frame: number; crates: number };
@@ -59,11 +74,16 @@ export type Options = {
 };
 export const KINDS: Record<string, { origin: Origin; about: string }> = Object.fromEntries(Object.entries(MODELS).map(([k, m]) => [k, { origin: m.origin, about: m.about }]));
 
-const MOST = 256, HEALED = 2.2, OUT: V3 = [0, 0, 1];
+const MOST = 256, HEALED = 2.2, OUT: V3 = [0, 0, 1], ALONG = new THREE.Vector3(1, 0, 0), NOWHERE = new THREE.Vector3(), NO_HOPS = [0, 0, 0, 0] as const;
 /** what hangs under her from the start: it folds away with her own arms, and is seen while it is pointed at */
 const REACH: ReadonlySet<string> = new Set(['greatArm', 'palm']);
 /** the kinds that hang and have hands: they fold away with her own arms */
 const armed = (p: Part) => p.id.startsWith('arm:') || ((p.kind === 'arm' || p.kind === 'tendril') && p.what === undefined);
+
+/** A beat of her tail is over by then, in seconds; its shape is that of look.ts. */
+const BEAT = 2.4;
+const swell = (t: number, a: number, b: number): number => (t <= a || t >= b ? 0 : 0.5 - 0.5 * Math.cos((2 * Math.PI * (t - a)) / (b - a)));
+const stroke = (t: number): number => swell(t, 0.32, 1.1) - 0.3 * swell(t, 0, 0.55) - 0.26 * swell(t, 0.86, 1.75);
 
 type Kept = Map<number, { mark: number; patch: Patch | null }>;
 
@@ -97,8 +117,20 @@ function join(patches: readonly Patch[], soup: Soup): { g: THREE.BufferGeometry;
   return { g, tris: m / 3 };
 }
 
+/** A canvas that the graphics card already has a hold of, for the next one of her. */
+let spare: HTMLCanvasElement | null = null;
+/** What can be made of her before she is asked for, piece by piece. */
+export function* preparing(): Generator<void, void> {
+  yield* grinding(); yield;
+  if (spare !== null) return;
+  // Asked for as three asks for it: it takes what is there.
+  const canvas = document.createElement('canvas');
+  if (canvas.getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false }) !== null) spare = canvas;
+}
+
 export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options = {}): Ship {
-  const own = !(host instanceof HTMLCanvasElement), canvas = own ? document.createElement('canvas') : host;
+  const own = !(host instanceof HTMLCanvasElement), canvas = own ? (spare ?? document.createElement('canvas')) : host;
+  if (own) spare = null;
   if (own) { canvas.style.cssText = 'display:block;width:100%;height:100%'; host.appendChild(canvas); }
   const high = (opts.quality ?? 'high') === 'high', seed = opts.seed ?? 1, H = high ? 0.055 : 0.078;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -113,7 +145,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   const states = table(), G = grains();
   const blank = noTiles();
   const common: Shared = {
-    time: { value: 0 }, tone: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 }, spot: { value: 0 }, alone: { value: new THREE.Vector4(0, 0, 0, 0) }, aloneOut: { value: new THREE.Vector3(0, 0, 1) }, aloneEnds: { value: new THREE.Vector4() },
+    time: { value: 0 }, tone: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 }, beatT: { value: 99 }, dents: { value: Array.from({ length: DENTS }, () => new THREE.Vector4()) }, hops: { value: new THREE.Vector4() }, hopsAt: { value: 0 }, spot: { value: 0 }, alone: { value: new THREE.Vector4(0, 0, 0, 0) }, aloneOut: { value: new THREE.Vector3(0, 0, 1) }, aloneEnds: { value: new THREE.Vector4() },
     keyDir: { value: new THREE.Vector3(0, 1, 0) }, rimDir: { value: new THREE.Vector3(0, 0, -1) }, eye: { value: new THREE.Vector3(0, 0, 1) }, up: { value: new THREE.Vector3(0, 1, 0) },
     shadowMap: { value: shadow.depthTexture }, shadowMat: { value: new THREE.Matrix4() }, shadowOn: { value: 1 }, reads: { value: 14 }, grain: { value: 1 }, pores: { value: G.pores }, cords: { value: G.cords }, cloud: { value: G.cloud }, letters: { value: letters() },
   };
@@ -201,9 +233,13 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   }
 
   // ---- what each part is doing
-  type Life = { /** how long it has been growing, 1 when it has its shape, HEALED when it is no longer raw */ age: number; /** seconds to 1 */ long: number; /** it is made, not grown: it flies in, and she takes hold of it */ flies: boolean; seated: boolean; lit: number; litNow: number; hurt: number; flash: number; push: THREE.Vector3; whole: number; /** where its hand is being held, and how shut it is */ hold: THREE.Vector3; shut: number };
+  type Life = { /** how long it has been growing, 1 when it has its shape, HEALED when it is no longer raw */ age: number; /** seconds to 1 */ long: number; /** it is made, not grown: it flies in, and she takes hold of it */ flies: boolean; seated: boolean; lit: number; litNow: number; hurt: number; flash: number; push: THREE.Vector3; /** how far a hand has rolled it, in radians */ roll: number; whole: number; /** where its hand is being held, and how shut it is */ hold: THREE.Vector3; shut: number };
   const lives = new Map<string, Life>();
-  let hull: Hull | null = null, parts: Part[] = [], now = 0, last = 0, blowAt = -99, gone = false, dirty = true, shadowAge = 99;
+  let hull: Hull | null = null, parts: Part[] = [], now = 0, last = 0, blowAt = -99, beatAt = -99, gone = false, dirty = true, shadowAge = 99;
+  /** The blows that are on her, and what they do to her in this picture. */
+  const struck = new Struck(); let swayed: Sway | null = null;
+  /** Since when she does not breathe, and since when she goes down; how much of the way down is still seen. */
+  let dead: Dead | null = null, stopped = 0, went = 0, sank = 1;
   let folded = 0, foldTo = 0, holds: { arm: number; x: number; y: number }[] = [];
   /** its age as the skin needs it: how far it has grown out, how raw it still is, how near the flying metal is */
   const stage = (l: Life | undefined) => { if (!l || l.age >= HEALED) return { grow: 1, age: HEALED, fly: 1 }; const wait = l.flies ? 0.2 : 0, a = Math.max(0, l.age - wait) / (1 - wait); return { grow: Math.min(1, a), age: a, fly: l.flies ? clamp((l.age * l.long) / 0.42) : 1 }; };
@@ -214,7 +250,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
       const l = still ? undefined : lives.get(p.part.id), o = p.index * 4;
       if (p.index >= MOST) break;
       const s = stage(l); d.set([lifted(p.part) ? 0 : s.grow * (armed(p.part) ? 1 - folded : REACH.has(p.part.what ?? '') ? 1 - folded * (1 - Math.min(1, l?.litNow ?? 0)) : 1), l ? l.litNow : (p.part.lit ?? 0), l ? l.hurt : (p.part.hurt ?? 0), l ? l.flash : 0], o);
-      { const n = p.bay ? OUT : p.frame.n; d.set([...p.root, p.long], o + MOST * 4); d.set([s.age, s.fly, l?.flies ? 1 : 0, 0], o + MOST * 20); d.set([...n, p.bay ? 0.5 : 0.3 * p.frame.z], o + MOST * 12); }
+      { const n = p.bay ? OUT : p.frame.n; d.set([...p.root, p.long], o + MOST * 4); d.set([s.age, s.fly, l?.flies ? 1 : 0, l && !still ? l.roll : 0], o + MOST * 20); d.set([...n, p.bay ? 0.5 : 0.3 * p.frame.z], o + MOST * 12); }
       d.set(l ? [l.push.x + l.hold.x, l.push.y + l.hold.y, l.push.z + l.hold.z, l.whole] : [0, 0, 0, 0], o + MOST * 8); d.set([...p.tip, l && !still ? l.shut : 0], o + MOST * 16);
     }
     t.needsUpdate = true;
@@ -222,7 +258,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
 
   // ---- the eye
   type Eye = { dir: THREE.Vector3; look: THREE.Vector3; dist: number; x: number; y: number };
-  const FOV = 24, cam = new THREE.PerspectiveCamera(FOV, 2, 1, 200), scene = new THREE.Scene(), dark = new THREE.Scene(), sun = new THREE.OrthographicCamera(-12, 12, 7, -7, 1, 60);
+  const FOV = 24, cam = new THREE.PerspectiveCamera(FOV, 2, 1, 200), /** The same eye, for where she is when no blow has moved her. */ calmly = new THREE.PerspectiveCamera(FOV, 2, 1, 200), scene = new THREE.Scene(), dark = new THREE.Scene(), sun = new THREE.OrthographicCamera(-12, 12, 7, -7, 1, 60);
   let want: Eye | null = null, eyeNow: Eye | null = null, wanted: View = {};
   function aim(v: View, P: Plan | null, aspect: number): Eye {
     const from = v.from ?? 'side', turn = v.turn ?? 0, zoom = v.zoom ?? 1, up = P ? P.g : 0;
@@ -248,14 +284,24 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     d.applyAxisAngle(new THREE.Vector3(0, 1, 0), turn);
     return { dir: d, look, dist: dist / zoom, x: v.x ?? 0, y: v.y ?? 0 };
   }
-  function point(e: Eye, aspect: number, c: THREE.PerspectiveCamera): void {
-    c.aspect = aspect; c.position.copy(e.look).addScaledVector(e.dir, e.dist); c.up.set(0, 1, 0); c.lookAt(e.look); c.near = Math.max(0.2, e.dist - 16); c.far = e.dist + 22; c.updateProjectionMatrix();
-    c.projectionMatrix.elements[8] = -2 * e.x; c.projectionMatrix.elements[9] = 2 * e.y; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld();
+  /** `sway`: a blow has moved all of her. It is the eye that goes the other way, so every place of hers that is asked for goes with her. */
+  function point(e: Eye, aspect: number, c: THREE.PerspectiveCamera, sway: Sway | null = null): void {
+    const turn = new THREE.Quaternion().setFromAxisAngle(ALONG, -(sway?.roll ?? 0));
+    c.aspect = aspect; c.position.copy(e.dir).applyQuaternion(turn).multiplyScalar(e.dist).add(e.look); c.up.set(0, 1, 0).applyQuaternion(turn); c.lookAt(e.look); c.near = Math.max(0.2, e.dist - 16); c.far = e.dist + 22; c.updateProjectionMatrix();
+    c.projectionMatrix.elements[8] = -2 * e.x; c.projectionMatrix.elements[9] = 2 * e.y;
+    if (sway !== null) {
+      // Tipped about her middle on the glass, and then down.
+      const k = Math.cos(sway.tilt), s = Math.sin(sway.tilt), x = 2 * e.x, y = -2 * e.y, down = (2 * sway.down * dot()) / Math.max(1, size.h);
+      c.projectionMatrix.premultiply(new THREE.Matrix4().set(k, s / aspect, 0, x - k * x - (s / aspect) * y, -s * aspect, k, 0, y + s * aspect * x - k * y - down, 0, 0, 1, 0, 0, 0, 0, 1));
+    }
+    c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld();
     const m = c.matrixWorld, X = new THREE.Vector3().setFromMatrixColumn(m, 0), Y = new THREE.Vector3().setFromMatrixColumn(m, 1), Z = new THREE.Vector3().setFromMatrixColumn(m, 2);
     const v = (x: number, y: number, z: number, o: THREE.Vector3) => o.set(0, 0, 0).addScaledVector(X, x).addScaledVector(Y, y).addScaledVector(Z, z).normalize();
     v(-0.42, 0.78, 0.52, common['keyDir']!.value as THREE.Vector3); v(0.5, 0.42, -0.8, common['rimDir']!.value as THREE.Vector3);
     (common['eye']!.value as THREE.Vector3).copy(Z); (common['up']!.value as THREE.Vector3).copy(Y);
   }
+  /** One dot of a page 1728 wide, in this window's; and one length of hers, in those. */
+  const dot = (): number => size.w / 1728, long = (): number => (eyeNow === null ? 1 : size.h / (2 * Math.tan((FOV * Math.PI) / 360) * eyeNow.dist) / dot());
   function shades(h: Hull): void {
     const k = common['keyDir']!.value as THREE.Vector3;
     sun.position.copy(k).multiplyScalar(30); sun.up.set(1, 0, 0); if (Math.abs(k.x) > 0.95) sun.up.set(0, 0, 1); sun.lookAt(0, 0, 0);
@@ -327,10 +373,13 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     const start = performance.now();
     if (!eyeNow) eyeNow = want ?? aim(wanted, hull.plan, size.w / Math.max(1, size.h));
     if (want) { const k = opts.still ? 1 : 1 - Math.exp(-dt * 5.5); eyeNow.dir.lerp(want.dir, k).normalize(); eyeNow.look.lerp(want.look, k); eyeNow.dist += (want.dist - eyeNow.dist) * k; eyeNow.x += (want.x - eyeNow.x) * k; eyeNow.y += (want.y - eyeNow.y) * k; }
-    point(eyeNow, size.w / Math.max(1, size.h), cam);
+    point(eyeNow, size.w / Math.max(1, size.h), calmly); swayed = struck.moves(now) ? struck.sway(now) : null;
+    if (dead === 'goes' || dead === 'lies') { if (dead === 'lies') sank *= Math.exp(-dt * 5.5); swayed = falls(swayed, opts.still ? 99 : now - went, opts.still && dead === 'lies' ? 0 : sank); }
+    point(eyeNow, size.w / Math.max(1, size.h), cam, swayed);
+    { const one = 1 / long(); (common['dents']!.value as THREE.Vector4[]).forEach((v, i) => { const d = swayed?.dents[i]; if (d === undefined) v.set(0, 0, 0, 0); else v.set(d.x, d.deep * one, 1 / d.wide, d.runs); }); (common['hops']!.value as THREE.Vector4).set(...(swayed?.hops ?? NO_HOPS)).multiplyScalar(one); common['hopsAt']!.value = swayed?.hopsAt ?? 0; }
     frame(now, dt);
     common['reads']!.value = fine().reads; common['grain']!.value = fine().grain ? 1 : 0;
-    common['time']!.value = opts.still ? 0 : now; common['breathe']!.value = opts.still ? 0 : 1; common['blowT']!.value = now - blowAt;
+    common['time']!.value = opts.still ? 0 : now; common['breathe']!.value = opts.still ? 0 : dead === null ? 1 : Math.max(0, 1 - (now - stopped) / 0.4); common['blowT']!.value = now - blowAt; common['beatT']!.value = now - beatAt; if (now - beatAt < BEAT) shadowAge = 99;
     common['tone']!.value = (common['tone']!.value as number) + (hull.plan.tone - (common['tone']!.value as number)) * (opts.still ? 1 : Math.min(1, dt * 1.5));
     write(hull.plan, states, false);
     if (!show) return;
@@ -377,7 +426,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     const other = first || another(parts, next);
     if (other) { veil(true); if (!first && !opts.still) await new Promise((r) => setTimeout(r, 34)); } // a frame or two for the page to hide her, before the planning holds it up
     const h = await build(next, cache, memory, bare, small ? hull!.plan.g : step);
-    if (opts.still) await painted;
+    if (opts.still) await painted; else if (first) await ready(h);
     if (gone) { h.dispose(); return; }
     shapeNow = s;
     parts = next;
@@ -388,7 +437,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
       if (other) continue;
       const metal = h.plan.placed.find((q) => q.part.id === p.id)?.metal ?? false, idea = p.id === 'maybe';
       // what is only thought of shows itself quickly; what joins her takes its time, one after another
-      if (!l) { lives.set(p.id, { age: opts.still ? HEALED : -wait, long: idea ? 0.7 : 1.6, flies: metal && !idea, seated: false, lit: p.lit ?? 0, litNow: 0, hurt: p.hurt ?? 0, flash: 0, push: new THREE.Vector3(), whole: 0, hold: new THREE.Vector3(), shut: 0 }); wait += 0.25; }
+      if (!l) { lives.set(p.id, { age: opts.still ? HEALED : -wait, long: idea ? 0.7 : 1.6, flies: metal && !idea, seated: false, lit: p.lit ?? 0, litNow: 0, hurt: p.hurt ?? 0, flash: 0, push: new THREE.Vector3(), roll: 0, whole: 0, hold: new THREE.Vector3(), shut: 0 }); wait += 0.25; }
       else if (was && (p.level ?? 0) > (was.level ?? 0) && !opts.still) { l.age = p.way === 'metal' && !metal ? 0 : 0.45; l.long = 1.6; l.flies = false; }
     }
     if (other) eyeNow = null;
@@ -400,8 +449,23 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     } else calm++;
   }
   let calm = 0;
+  /** What draws her is made ready by the graphics card beside the page. Left to her first drawing, it held up every press on the first page for as long as it took (2026-12-23). */
+  async function ready(h: Hull): Promise<void> {
+    const lit = new THREE.Scene(), cast = new THREE.Scene();
+    lit.add(h.group, sore, discs); cast.add(h.shade);
+    await Promise.all([renderer.compileAsync(lit, cam), renderer.compileAsync(cast, sun)]);
+    // Then each is drawn once by itself, very small: the rest of the making is done at a first drawing, and all at once it held the page up again (2026-12-23).
+    const tiny = new THREE.WebGLRenderTarget(4, 4), one = new THREE.Scene();
+    for (const [from, eye] of [[h.group, cam], [sore, cam], [h.shade, sun]] as const) for (const o of [...from.children]) {
+      await breath();
+      if (gone) break;
+      one.add(o); renderer.setRenderTarget(tiny); renderer.render(one, eye); renderer.setRenderTarget(null); from.add(o);
+    }
+    tiny.dispose(); lit.clear(); cast.clear();
+    await breath();
+  }
   function show(h: Hull, next: Part[]): void {
-    for (const p of next) if (!lives.has(p.id)) lives.set(p.id, { age: HEALED, long: 1.6, flies: false, seated: true, lit: p.lit ?? 0, litNow: 0, hurt: p.hurt ?? 0, flash: 0, push: new THREE.Vector3(), whole: 0, hold: new THREE.Vector3(), shut: 0 });
+    for (const p of next) if (!lives.has(p.id)) lives.set(p.id, { age: HEALED, long: 1.6, flies: false, seated: true, lit: p.lit ?? 0, litNow: 0, hurt: p.hurt ?? 0, flash: 0, push: new THREE.Vector3(), roll: 0, whole: 0, hold: new THREE.Vector3(), shut: 0 });
     parts = next; feel();
     hull?.dispose(); hull = h; shadowAge = 99;
     sites(h);
@@ -409,10 +473,12 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     draw();
   }
 
-  /** where a point of her is now that she bends slowly from bow to stern: `whole` in look.ts, without the blow */
-  const now3 = (x: number, y: number, z: number): THREE.Vector3 => {
-    const t = common['time']!.value as number, b = common['breathe']!.value as number;
-    return new THREE.Vector3(x, y + 0.055 * Math.sin(x * 0.34 - t * 0.55) * b, z + 0.04 * Math.sin(x * 0.27 - t * 0.42 + 1) * b);
+  /** where a point of her is now that she bends slowly from bow to stern, beats her tail, and gives where she is struck: `whole` in look.ts. `level`: without the blow */
+  const now3 = (x: number, y: number, z: number, level = false): THREE.Vector3 => {
+    const beat = common['beatT']!.value as number;
+    if (beat < BEAT) { const k = clamp((1.6 - x) / 6.6, 0, 1.1); y += 0.62 * stroke(beat - 0.1 - 0.24 * k) * k * k; z += 1.9 * stroke(beat - 0.24 * k) * k * k; x += 0.09 * swell(beat, 0.5, 2.1); }
+    const t = common['time']!.value as number, b = common['breathe']!.value as number, down = level || swayed === null ? 0 : gives(swayed.dents, x) / long();
+    return new THREE.Vector3(x, y + 0.055 * Math.sin(x * 0.34 - t * 0.55) * b - down, z + 0.04 * Math.sin(x * 0.27 - t * 0.42 + 1) * b);
   };
   /** the lowest point on the screen of her body at `x` of her own length */
   const low = (B: Plan['body'], x: number): { x: number; y: number } => {
@@ -421,7 +487,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     return at;
   };
   const placedOf = (id: string): Placed | undefined => hull?.plan.placed.find((p) => p.part.id === id);
-  const project = (v: THREE.Vector3) => { const p = v.clone().project(cam); return { x: (p.x * 0.5 + 0.5) * size.w, y: (0.5 - p.y * 0.5) * size.h, z: p.z }; };
+  const project = (v: THREE.Vector3, eye = cam) => { const p = v.clone().project(eye); return { x: (p.x * 0.5 + 0.5) * size.w, y: (0.5 - p.y * 0.5) * size.h, z: p.z }; };
   const unproject = (x: number, y: number, near: THREE.Vector3): THREE.Vector3 => { const z = near.clone().project(cam).z; return new THREE.Vector3((x / Math.max(1, size.w)) * 2 - 1, 1 - (y / Math.max(1, size.h)) * 2, z).unproject(cam); };
   const over = (ms: number, f: (q: number) => void) => new Promise<void>((done) => {
     if (opts.still) { f(1); done(); return; }
@@ -435,17 +501,17 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     const b = await build(list, cache2, mem2, v.bare ?? false);
     await painted;
     const k = 1, rt = new THREE.WebGLRenderTarget(w * k, h * k, { samples: 4, type: THREE.UnsignedByteType }), t2 = table(), c = new THREE.PerspectiveCamera(FOV, w / h, 1, 200), s = new THREE.Scene();
-    const was = { time: common['time']!.value, tone: common['tone']!.value, breathe: common['breathe']!.value, blowT: common['blowT']!.value };
+    const was = { time: common['time']!.value, tone: common['tone']!.value, breathe: common['breathe']!.value, blowT: common['blowT']!.value, beatT: common['beatT']!.value };
     common['spot']!.value = v.from === 'close' && v.part ? (b.plan.placed.find((p) => p.part.id === v.part)?.index ?? 0) : 0;
     const one = v.alone ? b.plan.placed.find((p) => p.part.id === v.part) : undefined;
     if (one) { const far = one.ends ? Math.hypot(...one.frame.o.map((v, i) => v - one.ends![0][i]!)) > one.ends[1] * 0.8 : false; (common['alone']!.value as THREE.Vector4).set(...one.frame.o, far || v.alone === 'only' ? 0.01 : one.frame.n[1] > 0.7 ? 0.62 : 0.95); (common['aloneOut']!.value as THREE.Vector3).set(...one.frame.n); (common['aloneEnds']!.value as THREE.Vector4).set(...(one.ends?.[0] ?? one.seen), one.ends?.[1] ?? 99); }
     point(aim(v, b.plan, w / h), w / h, c);
-    common['time']!.value = 0; common['breathe']!.value = 0; common['blowT']!.value = 99; common['tone']!.value = b.plan.tone; common['states']!.value = t2; write(b.plan, t2, true);
+    common['time']!.value = 0; common['breathe']!.value = 0; common['blowT']!.value = 99; common['beatT']!.value = 99; common['tone']!.value = b.plan.tone; common['states']!.value = t2; write(b.plan, t2, true);
     shades(b); s.add(b.group);
     const hurt = wounds.map((w2) => w2.w); wounds.forEach((w2) => { w2.w = 0; });
     renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(s, c);
     const px = new Uint8Array(w * h * 4); renderer.readRenderTargetPixels(rt, 0, 0, w, h, px); renderer.setRenderTarget(null);
-    common['time']!.value = was.time; common['tone']!.value = was.tone; common['breathe']!.value = was.breathe; common['blowT']!.value = was.blowT; common['states']!.value = states; common['spot']!.value = 0; (common['alone']!.value as THREE.Vector4).set(0, 0, 0, 0); shadowAge = 99; wounds.forEach((w2, i) => { w2.w = hurt[i]!; });
+    common['time']!.value = was.time; common['tone']!.value = was.tone; common['breathe']!.value = was.breathe; common['blowT']!.value = was.blowT; common['beatT']!.value = was.beatT; common['states']!.value = states; common['spot']!.value = 0; (common['alone']!.value as THREE.Vector4).set(0, 0, 0, 0); shadowAge = 99; wounds.forEach((w2, i) => { w2.w = hurt[i]!; });
     rt.dispose(); t2.dispose(); b.dispose();
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d')!, im = x.createImageData(w, h);
     for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const a = ((h - 1 - y) * w + i) * 4, o = (y * w + i) * 4, A = px[a + 3]! || 1; im.data[o] = Math.min(255, (px[a]! * 255) / A); im.data[o + 1] = Math.min(255, (px[a + 1]! * 255) / A); im.data[o + 2] = Math.min(255, (px[a + 2]! * 255) / A); im.data[o + 3] = px[a + 3]!; }
@@ -484,23 +550,40 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
       }
       l.push.set(0, 0, 0); l.flash = 0;
     },
-    hit(at, how) {
+    lies() { struck.lies(now); },
+    hit(at, harm, room = 9) {
       if (opts.still) return;
+      const how = Math.min(1.4, 0.3 + harm / 12);
       const p = at.part ? placedOf(at.part) : undefined, c = new THREE.Vector3(0, 0.4, 0);
       const w = p ? new THREE.Vector3(...p.mid) : at.x !== undefined && at.y !== undefined ? unproject(at.x, at.y, c) : c;
-      (common['blow']!.value as THREE.Vector4).set(w.x, w.y, w.z, clamp(how, 0, 2)); blowAt = now;
+      const [middle, whole] = hull === null ? [0, 10.5] : hull.plan.body.span();
+      struck.add({ at: now, harm, x: w.x, where: clamp(((w.x - middle) * 2) / whole, -1, 1), room });
       sparks.push({ a: w, b: w, t0: now, long: 0.45, size: 0.6 + 0.9 * clamp(how), kind: 'flash' });
       if (hull) for (const q of hull.plan.placed) { const d = Math.hypot(q.mid[0] - w.x, q.mid[1] - w.y, q.mid[2] - w.z), l = lives.get(q.part.id); if (l && d < 2.4) { const a = (1 - d / 2.4) * clamp(how, 0.2, 1); void over(380, (t) => { l.flash = a * (1 - t) ** 2 * 0.8; }); } }
     },
+    dies(how) {
+      if (how === dead) return;
+      if (dead === null) stopped = now;
+      // Another one sets out, and has no wounds.
+      if (how === null) open.fill(0);
+      // Who comes upon her later finds her as she lies.
+      if (how === 'goes') { went = now; sank = 1; } else if (how === 'lies' && dead !== 'goes') { went = now - 99; sank = 0; }
+      dead = how; dirty = true;
+    },
     wound(rib, size) { if (rib >= 0 && rib < 5) open[rib] = clamp(size); dirty = true; },
     reach(list) { holds = list.map((h) => ({ ...h })); dirty = true; },
-    arms(shown) { foldTo = shown ? 0 : 1; dirty = true; },
+    // Before she is seen nobody has to see them go.
+    arms(shown) { foldTo = shown ? 0 : 1; if (veiled) folded = foldTo; dirty = true; },
+    beat() { if (!opts.still && now - beatAt > BEAT) beatAt = now; },
+    handle(id, out, roll) { const l = lives.get(id), p = placedOf(id); if (!l || !p || opts.still) return; l.push.set(0, 0, 0.45 * out * (p.root[2] < 0 ? -1 : 1)); l.roll = 2 * Math.PI * roll; shadowAge = Math.max(shadowAge, 2); },
     paint(id) { const p = placedOf(id), c = p && hull?.plan.crates.find((q) => q.part === p.index); return c ? paintOf(c) : null; },
-    place(id) {
+    place(id, level = false) {
+      const eye = level ? calmly : cam;
       if (veiled) return { x: size.w / 2, y: size.h / 2, r: 0 };
-      if (id.startsWith('rib:') && hull) { const w = wounds[Number(id.slice(4))]; if (w) { const m = now3(w.x, w.y, w.z), a = project(m), b = project(m.addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), 0.6)); return { x: a.x, y: a.y, r: Math.hypot(b.x - a.x, b.y - a.y) }; } }
+      if (id.startsWith('rib:') && hull) { const w = wounds[Number(id.slice(4))]; if (w) { const m = now3(w.x, w.y, w.z, level), a = project(m, eye), b = project(m.addScaledVector(new THREE.Vector3().setFromMatrixColumn(eye.matrixWorld, 0), 0.6), eye); return { x: a.x, y: a.y, r: Math.hypot(b.x - a.x, b.y - a.y) }; } }
       const p = placedOf(id); if (!p) return { x: size.w / 2, y: size.h / 2, r: 0 };
-      const m = now3(...p.mid), a = project(m), side = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), b = project(m.addScaledVector(side, p.reach));
+      const m = now3(...p.mid, level).add(lives.get(id)?.push ?? NOWHERE); if (!level && swayed !== null && hull?.plan.crates.some((q) => q.part === p.index) === true) m.y += hop(swayed, p.mid[0]) / long();
+      const a = project(m, eye), side = new THREE.Vector3().setFromMatrixColumn(eye.matrixWorld, 0), b = project(m.addScaledVector(side, p.reach), eye);
       return { x: a.x, y: a.y, r: Math.hypot(b.x - a.x, b.y - a.y) };
     },
     under(x) {

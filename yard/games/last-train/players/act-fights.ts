@@ -15,7 +15,7 @@ import { appendFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { parseArgs } from "node:util";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import type { Game, Json, Op } from "../../../packages/core/src/index.ts";
+import type { Game, Json } from "../../../packages/core/src/index.ts";
 import { C3_DEFAULTS, EncounterSearchBot, defaultsFor, makeBot, mix, mixString } from "../../../packages/sim/src/index.ts";
 import { EAR_TAG } from "../content/words.ts";
 import type { CardKey, FightKey, FittingKey } from "../content/keys.ts";
@@ -23,6 +23,7 @@ import { card, fight, fitting } from "../content/keys.ts";
 import { applySets, loadPack } from "./forks.ts";
 import { ACT_SETS } from "./act-builds.ts";
 import { fightStart, playFight } from "./record.ts";
+import { scaled } from "./scaled.ts";
 
 type Unit = { readonly set: string; readonly build: string; readonly fight: FightKey; readonly nth: number };
 type Row = Unit & { readonly won: boolean; readonly lost: number; readonly turns: number; readonly capped: boolean; readonly wide: number; readonly highballs: number };
@@ -37,19 +38,6 @@ const { values: o } = parseArgs({
 
 /** A build's deck: "ash_hopper+" is the upgraded card. */
 const entry = (k: string): { card: ReturnType<typeof card>; tier: number } => ({ card: card(k.replace("+", "") as CardKey), tier: k.endsWith("+") ? 1 : 0 });
-
-/** The foes at a share of their health (`hp`), of each hit (`hits`) and of the Strength a move gives them (`grow`), in hundredths: which of the three a fight's cost comes from. */
-function scaled(game: Game, how: string): Game {
-  if (how === "") return game;
-  const by = { hp: 100, hits: 100, grow: 100, ...Object.fromEntries(how.split(",").map((x) => [x.split("=")[0]!, Number(x.split("=")[1])])) };
-  const share = (n: number, pct: number): number => Math.round((n * pct) / 100);
-  const effect = (ops: readonly Op[]): Op[] => ops.map((x) => (x.op === "attack" ? { ...x, amount: share(x.amount as number, by.hits) } : x.op === "applyStatus" ? { ...x, stacks: share(x.stacks as number, by.grow) } : x) as Op).filter((x) => x.op !== "applyStatus" || x.stacks !== 0);
-  const enemies = Object.fromEntries(Object.entries(game.content.enemies).map(([id, e]) => [id, {
-    ...e, hp: share(e.hp, by.hp), hardBaseHp: share(e.hardBaseHp ?? e.hp, by.hp),
-    pattern: { ...e.pattern, actions: e.pattern.actions.map((a) => ({ ...a, effect: effect(a.effect), ...(a.hardEffect === undefined ? {} : { hardEffect: effect(a.hardEffect) }) })) },
-  }]));
-  return { ...game, content: { ...game.content, enemies: enemies as unknown as Game["content"]["enemies"] } };
-}
 
 /** The player that plays the next four turns out six times for each of its four best lines: the expert's at a boss, here in every fight. */
 function ahead(game: Game): EncounterSearchBot {

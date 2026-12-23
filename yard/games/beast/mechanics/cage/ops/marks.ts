@@ -52,6 +52,9 @@ export type MarksState = {
 
 const fresh = (): MarksState => ({ jittery: {}, drawMore: 0, welded: 0, hush: null });
 
+/** Cards dealt each turn beside the five (Night Shift). */
+export const moreDealt = (s: CageState): number => s.fam?.marks?.drawMore ?? 0;
+
 /** This family's state in a fight, made fresh where the fight (or a save made before the pool) has none. */
 export function marksOf(s: CageState): MarksState {
   const fam = (s.fam ??= {});
@@ -78,6 +81,9 @@ function addJittery(m: MarksState, port: CagePort, uid: number, n: number): void
   m.jittery[key(uid)] = now;
   port.emit("marks:jittery", now, uid);
 }
+
+/** A trophy gives a thing n Jittery (cage/plain.ts). */
+export const giveJittery = (s: CageState, port: CagePort, uid: number, n: number): void => addJittery(marksOf(s), port, uid, n);
 
 /**
  * A word's act. Only a word that writes this family's state makes it (`marksOf`): one that reads it, or finds nothing
@@ -161,34 +167,32 @@ const until = (k: number): string => (k <= 1 ? "until your next turn" : `until $
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
   const num = q(() => "");
   const a = who === "a thing";
-  const softer = said.softer === null ? "softer" : `${said.softer} softer`;
   switch (ev) {
-    // A3 r2 (TT-4): under The Seeker's Lamp each Jittery counts its times.
     case "jitter":
-      return `give ${who} ${num} Jittery: each card you aim at it frightens it ${said.held.has("seekers_lamp") ? TROPHY_NUMBERS.seekers_lamp.times : 1} more for each Jittery`;
+      return `give ${who} ${num} Jittery`;
     case "jitterLoose":
-      return `give every loose thing ${num} Jittery: each card you aim at one frightens it ${said.held.has("seekers_lamp") ? TROPHY_NUMBERS.seekers_lamp.times : 1} more for each Jittery`;
+      return `give every loose thing ${num} Jittery`;
     case "starLoose":
       // As `star` says it (words.ts, B6): it stacks, and softens its hits until it is caged.
-      return `make every loose thing Starstruck: its hits are ${softer} until it is caged`;
+      return "make every loose thing Starstruck";
     case "scareByStar":
       return `frighten ${who} ${num} for each Starstruck on it`;
     case "unstar":
       return a ? "take a thing's Starstruck off" : "take its Starstruck off";
     case "uncount":
-      return `take ${a ? "a thing's" : "its"} Cornered and its whole count off`;
+      return `take off ${a ? "a thing's" : "its"} Cornered and count`;
     case "spookLoose":
       // As `spook` says it (words.ts, B7).
-      return `make every loose thing Spooked${k > 1 ? ` ${k === 2 ? "twice" : `${k} times`}` : ""}: every Loud number lands on it once more for each Spooked`;
+      return `make every loose thing Spooked${k > 1 ? ` ${k === 2 ? "twice" : `${k} times`}` : ""}`;
     case "findAll":
-      return "find every hiding thing: each shows its intent";
+      return "find every hiding thing";
     case "weld":
-      // No word of what stays or leaves ("move" is one to page.look-alike's reader): the guard's move is Cut the Bars.
+      // No word of what stays or leaves ("move" is one to page.look-alike's reader).
       return `nothing can cut your bars ${until(k)}`;
     case "hushNext":
-      return k > 1 ? `the next ${num} cards you play this turn are quiet` : "the next card you play this turn is quiet";
+      return k > 1 ? `this turn's next ${num} cards are quiet` : "this turn's next card is quiet";
     case "drawMore":
-      return `for the rest of the fight, draw ${k === 1 ? "1 more card" : `${num} more cards`} at the start of each turn`;
+      return `this fight, draw ${k === 1 ? "1 more card" : `${num} more cards`} each turn`;
     default:
       return ev;
   }
@@ -353,7 +357,7 @@ export const marks: Family = {
   apply,
   text,
   // Steel Bars: the turn starts just said are the ones the weld lasts to.
-  joins: (ev, _k, _q, last) => (ev === "weld" && (last.ev === "barsNext" || last.ev === "barsAfter") ? `${last.text}. Nothing can cut your bars until then` : null),
+  joins: (ev, _k, _q, last) => (ev === "weld" && (last.ev === "barsNext" || last.ev === "barsAfter") ? `${last.text}. Nothing cuts your bars until then` : null),
   worth,
   grows: GROWS,
   line,

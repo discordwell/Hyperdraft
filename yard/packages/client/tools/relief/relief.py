@@ -26,21 +26,26 @@ def picture(path):
     return np.asarray(Image.open(path).convert("RGBA")).astype(np.float32) / 255
 
 
+def about(im):
+    """The square about the figure, on its painting's canvas: its left and top (which may lie outside), and its side."""
+    ys, xs = np.where(im[..., 3] > 0.1)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    s = int(max(y1 - y0, x1 - x0) * 1.06)
+    return x0 - (s - (x1 - x0)) // 2, y0 - (s - (y1 - y0)) // 2, s
+
+
 def read(model, path, out):
-    """What the model sees in one painting, on a square about the figure: depth, normals, and where the square lies."""
+    """What the model sees in one painting, on a square about the figure: depth and normals."""
     im = picture(path)
     a = im[..., 3:]
     rgb = im[..., :3] * a + 0.45 * (1 - a)
-    ys, xs = np.where(a[..., 0] > 0.1)
-    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-    h, w = y1 - y0, x1 - x0
-    s = int(max(h, w) * 1.06)
-    y, x = (s - h) // 2, (s - w) // 2
+    x, y, s = about(im)
     square = np.full((s, s, 3), 0.45, np.float32)
-    square[y : y + h, x : x + w] = rgb[y0:y1, x0:x1]
+    X0, Y0, X1, Y1 = max(x, 0), max(y, 0), min(x + s, im.shape[1]), min(y + s, im.shape[0])
+    square[Y0 - y : Y1 - y, X0 - x : X1 - x] = rgb[Y0:Y1, X0:X1]
     small = cv2.resize(square, (SIDE, SIDE), interpolation=cv2.INTER_AREA)
     depth, normal, _ = model.run(None, {"input": small[..., ::-1].transpose(2, 0, 1)[None].astype(np.float32)})
-    np.savez_compressed(out, d=depth[0].astype(np.float16), n=normal[0].astype(np.float16), box=np.array([x0 - x, y0 - y, s]))
+    np.savez_compressed(out, d=depth[0].astype(np.float16), n=normal[0].astype(np.float16))
 
 
 def spread(q, ok):
@@ -54,7 +59,9 @@ def relief(path, raw):
     im = picture(path)
     H, W = im.shape[:2]
     r = np.load(raw)
-    x, y, s = (int(v) for v in r["box"])
+    # Where the figure stands in this picture, and not where he stood when he was read: a painting that has come in is put
+    # on another canvas, or at another size, and its reading still holds.
+    x, y, s = about(im)
     up = lambda q: cv2.resize(q.astype(np.float32), (s, s), interpolation=cv2.INTER_CUBIC)
     D = np.zeros((H, W), np.float32)
     N = np.zeros((3, H, W), np.float32)

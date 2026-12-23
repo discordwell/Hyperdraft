@@ -96,7 +96,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "next-move",
       q: "How does a foe choose its next move?",
-      a: "Most foes make their moves in a set order and start again, and the rest pick each move at random. The King's Miner nearest you uses his pick instead, and a Lamp-eater feeds when it has a light of yours to eat. Their order runs on under it. Hover over a foe, or hold it, to read its moves, in the dark too. A foe that loses a move goes on to the one after it.",
+      a: "Most foes make their moves in a set order and start again, and the rest pick each move at random. The King's Miner nearest you uses his pick instead, on every other turn where a fight opens with two of them, and a Lamp-eater feeds when it has a light of yours to eat. Their order runs on under it. Hover over a foe, or hold it, to read its moves, in the dark too. A foe that loses a move goes on to the one after it.",
       also: [
         "How does the enemy decide what to do?",
         "Do foes attack at random?",
@@ -152,6 +152,22 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
   ],
+  "t:from-behind": [
+    {
+      id: "behind-stops",
+      q: "What stops a blow from behind?",
+      a: "Your Guard. It meets the part from behind first, so any card that gives Guard answers it, Stand Behind the Stones too. A wall takes only the front part. Get Behind the Wall has your walls meet all of it for a turn.",
+      also: [
+        "How do I stop hits from behind?",
+        "Why do I lose health behind a full wall on Hard?",
+        "Why did my wall not stop the whole hit?",
+        "Does a wall stop hits from behind?",
+        "Does Guard stop hits from behind?",
+        "What is the hole behind me?",
+        "Does Stand Behind the Stones help against the hole?",
+      ],
+    },
+  ],
   "t:wall": [
     {
       id: "wall-breaks",
@@ -176,6 +192,19 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "If I lay a broken wall again is it as strong as before?",
         "Does a wall remember its health?",
         "How much health does a wall have when it stands again?",
+      ],
+    },
+    {
+      id: "two-folds",
+      q: "Do two Raise the Folds add up?",
+      a: "Yes. Each card you lay just left of a wall mends it by what both Folds give; just right, that wall hits for as much. Both ring. Neither counts the other: each counts only your walls that are no Fold.",
+      also: [
+        "Does Raise the Fold stack?",
+        "Do Folds stack?",
+        "Does Raise the Fold count another Fold?",
+        "Is a second Raise the Fold worth it?",
+        "Why does my Fold count too few walls?",
+        "Why does it say one other wall stands when I have three walls?",
       ],
     },
   ],
@@ -228,7 +257,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "next-card-digs",
       q: "Must the next card be on the seam's face for a Brace to give more?",
-      a: "No. A Brace asks only whether the card after it is one that digs, such as a Pick, wherever the two lie. A Pick that hits this Work counts too.",
+      a: "Yes, unless the card digs from any block, as Hammer and Gad does. A Brace gives more only once the card after it has dug ore this Work. A Pick that hits, or finds the seam dug out or too hard, adds nothing.",
       also: [
         "Does the Pick after my Brace have to dig?",
         "Does a Brace work if the Pick only hits?",
@@ -241,12 +270,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "burst-this-work",
       q: "Does Burst the Vein count ore I dig in the same Work?",
-      a: "Yes, wherever the two cards lie. It hits after the whole row has fired, so it counts what the last card dug from the seam's face too. From earlier Works it counts only ore beyond the seam's own.",
+      a: "Yes, wherever the two cards lie. It hits after the whole row has fired, so it counts what the last card dug from the seam's face too, and the ore it shakes loose itself. Half the ore of that Work, rounded up, goes up in the blast, and the rest is yours. From earlier Works it counts only ore beyond the seam's own, and leaves you all you had.",
       also: [
         "Does my Pick on the face feed Burst the Vein?",
         "Does it matter if I lay Burst the Vein before my Pick?",
         "Does Burst the Vein count the ore I just dug?",
         "Can I dig and burst in one Work?",
+        "Do I keep the ore Burst the Vein counts?",
       ],
     },
   ],
@@ -266,7 +296,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "two-tempers",
       q: "Do two Tempers add up?",
-      a: "Yes. An edge to the right of both gains the tiers of both, so lay both to the left of your edges. In each Work, each one that lifts an edge rings.",
+      a: "Yes. An edge to the right of both gains the tiers of both. In each Work, each one that lifts an edge rings.",
       also: [
         "Do Tempers stack?",
         "Does Temper stack?",
@@ -340,18 +370,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
   ],
-  "t:tell": [
+  "t:arrival": [
     {
       id: "stop-what-comes",
-      q: "Can I stop something that is already coming?",
-      a: "Yes. Clear the room before it comes in, and it never comes. Lowering the noise is too late once the dark has heard you, and Brace the Door only puts it off a turn, once.",
+      q: "Can I stop what the noise wakes?",
+      a: "Yes, before it wakes. Dig less, or lay a Hush in the same Work, so that the noise stays under the last wave by the seam, and it sleeps on. Before each Work its hollow says whether it sleeps, stirs or wakes. Once it is up, a Hush is too late. Brace the Door in that Work puts its first blow off a turn. What the winning Work wakes waits with the act's boss.",
       also: [
         "How do I stop what the noise woke?",
         "How do I stop a new monster coming in?",
         "How do I stop an arrival?",
         "Can I cancel an arrival?",
         "What if I win before it gets here?",
-        "Something stirs in the dark, can I stop it?",
+        "Can I keep it asleep?",
+        "What does it mean that it stirs?",
+        "What are the waves by the seam?",
       ],
     },
   ],
@@ -376,8 +408,44 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "skip-pays",
       q: "What do I get for skipping a card?",
-      a: "Skipping pays nothing, and your deck stays as it is. Skip when none of the cards helps it: a card you don't want still takes a place in your hand.",
+      a: "Skipping pays nothing, and your deck stays as it is. A card you take is drawn like any other, and takes a place in your hand.",
       also: ["What happens if I skip the cards?", "What do I get if I take no card?", "Do I get anything for skipping?", "Why would I skip a card?", "Should I skip a card?"],
+    },
+  ],
+  "u:run.trader": [
+    {
+      id: "shop-gives",
+      q: "What does a stall give me?",
+      a: "One of its cards for a card of yours of the same rarity. It comes at the tier of the card you give. A starting card pays for a common, with gold on top. For gold you get keepsakes and cards no fight gives, or put a card of yours through its crusher, out of your deck.",
+      also: [
+        "What does the shop give?",
+        "What does a shop sell?",
+        "What can I buy at the shop?",
+        "What do I get at a stall?",
+        "What does the trader give me?",
+        "How do I pay for a card at the shop?",
+        "How do I trade a card?",
+        "How does trading work?",
+        "What does a card at a stall cost?",
+        "How do I trade at a stall?",
+        "What does the stone crusher do?",
+      ],
+    },
+    {
+      id: "lose-a-card",
+      q: "How do I get rid of a card?",
+      a: "Drag it onto a card at a stall of the same rarity, or press both, and that one takes its place in your deck. To have one card fewer, pay gold to put it through a stall's crusher, or burn it at a Rest, which takes every copy of it.",
+      also: [
+        "How do I remove a card from my deck?",
+        "How do I take a card out of my deck?",
+        "Where can I remove cards?",
+        "How do I make my deck smaller?",
+        "How do I thin my deck?",
+        "How do I sell a card?", "How do I remove a card?", "How do I get a smaller deck?",
+        "How do I swap a card I don't want?",
+        "How do I get rid of a starting card?",
+        "How do I lose a bad card?",
+      ],
     },
   ],
   "u:course.first-hand": [
@@ -386,6 +454,40 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Why do I choose two cards at the start?",
       a: "The first morning offers pairs: a strong card, and one that feeds it. You take both into your deck, and your first fight deals both into your first hand.",
       also: ["What is a pair?", "What are the pairs at the start?", "Why do I pick two cards at the start?", "What does the first choice do?", "What is the second card in the pair for?", "Why did my first hand have both cards?", "What does the first morning give me?"],
+    },
+  ],
+  "u:course.dig-event": [
+    {
+      id: "dig-at-an-event",
+      q: "What does it cost to dig an Event out?",
+      a: "Noise. Each swing is on the act's count, and the higher the count, the heavier what every later fight of the act wakes. The page shows what a block holds, and what a swing at it wakes, before you press.",
+      also: [
+        "Should I dig an Event out to the end?",
+        "What happens when I dig at an Event?",
+        "How deep should I go down the well?",
+        "When should I stop digging?",
+        "What does the eye in the rock mean?",
+        "Why did a stone wake up?",
+        "Why is there a stone in my next fight?",
+        "Why did I lose health climbing out of the well?",
+      ],
+    },
+  ],
+  "u:course.dig-on": [
+    {
+      id: "dig-on-pays",
+      q: "What does digging on after a fight do?",
+      a: "It gives you ore, and gives health to whoever waits with the act's boss. The button shows both before you press: the ore, and who will wait there, with the health it comes with. The louder the fight was, the more health a dig gives, and each dig there is louder than the one before. It steps in front of the boss on turn 2, or as soon as he has lost half his health.",
+      also: [
+        "Should I dig on after a fight?",
+        "What does Dig on do?",
+        "What is the Dig on button?",
+        "How do I get more ore after a fight?",
+        "How often can I dig on?",
+        "Who is waiting with the boss?",
+        "Why is there a wolf next to the boss on the map?",
+        "Why does another monster join the boss's fight?",
+      ],
     },
   ],
 };

@@ -13,9 +13,8 @@ import { testVolume } from "../run/disk.ts";
 import type { BuildReader } from "../run/on-build.ts";
 import { commitOf, copyBuild, copyBytes, holdsCommit, onBranch, readOnBuild, runOnBuild, standIns } from "../run/on-build.ts";
 import { stateHash } from "../../packages/protocol/src/runlog/hash.ts";
-import { CONFIG_DIR, run as git } from "./stage/scratch.ts";
-import { cloneBesideStranger } from "./stage/stranger.ts";
-import { YARD } from "./toy.ts";
+import { CONFIG_DIR, YARD, run as git } from "./git.ts";
+import { cloneBesideStranger } from "./stranger.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 
 const root = testDir("yard-ha-builds-");

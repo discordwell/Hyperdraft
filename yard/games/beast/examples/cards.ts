@@ -43,9 +43,8 @@ const n = (k: KindKey, word: string): number => {
   return 0;
 };
 const loudOf = (k: KindKey): number => (KINDS[k] as Kind).base.loud;
-/** Wait For It's Hype, and its Hype for a card left in the hand as the turn ends; Steel Bars' bars, now and next turn. */
-const WAIT = n("wait_for_it", "hype");
-const WAIT_LEFT = n("wait_for_it", "hypeByLeft");
+/** Reaction Shot's Hype with nothing in the cage, quiet; Steel Bars' bars, now and next turn. */
+const SHOT = n("reaction_shot", "hype");
 const STEEL = n("steel_bars", "bars");
 
 /** A room of the pack by its piece key (content/fights.ts `PIECES`), on Regular at 70 health, the deck dealt in its listed order. */
@@ -113,9 +112,9 @@ const handFive: ModuleExample = {
     // Hello, Everybody! frightens every loose thing 2, and its Loud 2 lands on both.
     play("Hello"),
     expect(hand(), left("G1", 3), left("G2", 3), shown("bars", 6), { check: "block", is: 5 }),
-    // The cage is empty, so its bars stay; each guard's Baton hits 6, 12 into 5 Block.
+    // The cage is empty, so its bars stay; both guards wind up.
     end(),
-    expect({ check: "turn", is: 2 }, hand("Surprise3", "Bars2", "Duck2", "Surprise4", "Bars3"), { check: "hp", is: 63 }, shown("bars", 6)),
+    expect({ check: "turn", is: 2 }, hand("Surprise3", "Bars2", "Duck2", "Surprise4", "Bars3"), { check: "hp", is: 70 }, shown("bars", 6)),
   ],
 };
 
@@ -272,77 +271,75 @@ const putBackTwice: ModuleExample = {
 
 // ---- cage.hype: Hype is his, read by the cards that name it -------------------------------------------------------
 
-const W = (n: number): DeckEntry => card(`Wait${n}`, "wait_for_it");
+const R = (n: number): DeckEntry => card(`Shot${n}`, "reaction_shot");
 
 const hypeHolds: ModuleExample = {
   id: "hype-holds",
-  title: `Two Wait For It make Hype ${2 * WAIT}: Surprise! still frightens 5, and the Hype is still ${2 * WAIT} after two of the guards' turns`,
+  title: `Two Reaction Shots make Hype ${2 * SHOT}: Surprise! still frightens 5, and the Hype is still ${2 * SHOT} after two of the guards' turns`,
   teaches: [],
-  setup: room("guards", [W(1), W(2), S(1), B(1), D(1), S(2), S(3), B(2), D(2), card("Unboxing", "unboxing")], { G1: 1, G2: 2 }),
+  setup: room("guards", [R(1), R(2), S(1), B(1), D(1), S(2), S(3), B(2), D(2), card("Unboxing", "unboxing")], { G1: 1, G2: 2 }),
   script: [
     expect(shown("hype", 0)),
-    play("Wait1"),
-    play("Wait2"),
-    expect(shown("hype", 2 * WAIT)),
+    play("Shot1"),
+    play("Shot2"),
+    expect(shown("hype", 2 * SHOT)),
     play("Surprise1", "G1"),
-    expect(left("G1", 8), left("G2", 13), shown("hype", 2 * WAIT)),
+    expect(left("G1", 8), left("G2", 13), shown("hype", 2 * SHOT)),
     play("Duck1"),
     play("Bars1"),
-    // Two Batons, 12 into 5 Block. No card is left in his hand, so Wait For It adds nothing as the turn ends.
+    // Both guards wind up.
     end(),
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 63 }, shown("hype", 2 * WAIT)),
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, shown("hype", 2 * SHOT)),
     play("Duck2"),
-    // Two Cut the Bars, 18 into 5 Block, and 4 of the 6 bars cut.
+    // Two blows of 15, 30 into 5 Block. Nothing has run in, so nobody cuts a bar.
     end(),
-    expect({ check: "turn", is: 3 }, { check: "hp", is: 50 }, shown("bars", 2), shown("hype", 2 * WAIT)),
+    expect({ check: "turn", is: 3 }, { check: "hp", is: 45 }, shown("bars", 6), shown("hype", 2 * SHOT)),
   ],
 };
 
 const megaphoneTurn: ModuleExample = {
   id: "megaphone-turn",
-  title: `Megaphone at Hype ${2 * WAIT}: Surprise! on a guard frightens it ${2 * WAIT} more and Put Up Bars nothing more; next turn Surprise! is 5 again, and Megaphone is in the discard pile, not used up`,
+  title: `Megaphone at Hype ${2 * SHOT}: Surprise! on a guard frightens it ${2 * SHOT} more and Put Up Bars nothing more; next turn Surprise! is 5 again, and Megaphone is in the discard pile, not used up`,
   teaches: [],
   // A3 r1: Megaphone draws a card (its floor, the fixer's F2), Bars1; the discard's shuffle into the next hand stated.
-  setup: room("guards", [W(1), W(2), card("Megaphone", "megaphone"), S(1), D(1), B(1), S(2), D(2), B(2), S(3)], { G1: 1, G2: 2 }, {
-    shuffles: [order("Wait1", "Wait2", "Megaphone", "Surprise1", "Duck1", "Bars1", "Surprise2", "Duck2", "Bars2", "Surprise3"), order("Bars1", "Wait1", "Wait2", "Megaphone", "Surprise1", "Duck1")],
+  setup: room("guards", [R(1), R(2), card("Megaphone", "megaphone"), S(1), D(1), B(1), S(2), D(2), B(2), S(3)], { G1: 1, G2: 2 }, {
+    shuffles: [order("Shot1", "Shot2", "Megaphone", "Surprise1", "Duck1", "Bars1", "Surprise2", "Duck2", "Bars2", "Surprise3"), order("Bars1", "Shot1", "Shot2", "Megaphone", "Surprise1", "Duck1")],
   }),
   script: [
-    play("Wait1"),
-    play("Wait2"),
+    play("Shot1"),
+    play("Shot2"),
     // Its Loud lands on both guards.
     play("Megaphone"),
-    expect(shown("turn", ["each card you aim at a thing frightens it by your Hype too", `as your turn ends, gain ${2 * WAIT_LEFT} Hype for each card left in your hand`]), left("G1", 14 - loudOf("megaphone")), left("G2", 14 - loudOf("megaphone"))),
+    expect(shown("turn", ["each card you aim frightens by your Hype too"]), left("G1", 14 - loudOf("megaphone")), left("G2", 14 - loudOf("megaphone"))),
     // Its Hype, then Surprise!'s 5, then its Loud 1.
     play("Surprise1", "G1"),
-    expect(left("G1", 14 - loudOf("megaphone") - 2 * WAIT - 6), left("G2", 13 - loudOf("megaphone")), said(`megaphoneHit:${2 * WAIT}/Surprise1`)),
+    expect(left("G1", 14 - loudOf("megaphone") - 2 * SHOT - 6), left("G2", 13 - loudOf("megaphone")), said(`megaphoneHit:${2 * SHOT}/Surprise1`)),
     play("Bars1"),
-    expect(left("G1", 14 - loudOf("megaphone") - 2 * WAIT - 6), left("G2", 13 - loudOf("megaphone")), shown("bars", 6)),
-    // Duck is left in his hand: each Wait For It pays for it as the turn ends.
+    expect(left("G1", 14 - loudOf("megaphone") - 2 * SHOT - 6), left("G2", 13 - loudOf("megaphone")), shown("bars", 6)),
     end(),
-    expect({ check: "turn", is: 2 }, shown("turn", []), shown("hype", 2 * WAIT + 2 * WAIT_LEFT), pile("exhausted"), hand("Surprise2", "Duck2", "Bars2", "Surprise3", "Bars1")),
+    expect({ check: "turn", is: 2 }, shown("turn", []), shown("hype", 2 * SHOT), pile("exhausted"), hand("Surprise2", "Duck2", "Bars2", "Surprise3", "Bars1")),
     // No Megaphone this turn: Surprise! is 5 and its Loud 1.
     play("Surprise3", "G2"),
-    expect(left("G2", 13 - loudOf("megaphone") - 6), left("G1", Math.max(0, 14 - loudOf("megaphone") - 2 * WAIT - 6 - 1))),
+    expect(left("G2", 13 - loudOf("megaphone") - 6), left("G1", Math.max(0, 14 - loudOf("megaphone") - 2 * SHOT - 6 - 1))),
   ],
 };
 
 const revealSpends: ModuleExample = {
   id: "reveal-spends",
-  title: `The Big Reveal at Hype ${WAIT} spends all ${WAIT} and frightens each guard ${n("big_reveal", "scareLoose") + WAIT * n("big_reveal", "reveal")}; the Hype is 0, and stays 0`,
+  title: `The Big Reveal at Hype ${SHOT} spends all ${SHOT} and frightens each guard ${n("big_reveal", "scareLoose") + SHOT * n("big_reveal", "reveal")}; the Hype is 0, and stays 0`,
   teaches: [],
-  // A3 r1: one Wait For It, so its floor and its read leave the guards short of their nerve.
-  setup: room("guards", [W(1), card("Reveal", "big_reveal"), B(1), D(1), S(1), W(2), S(2), B(2), D(2), S(3)], { G1: 1, G2: 2 }),
+  // A3 r1: one maker of Hype, so its floor and its read leave the guards short of their nerve.
+  setup: room("guards", [R(1), card("Reveal", "big_reveal"), B(1), D(1), S(1), R(2), S(2), B(2), D(2), S(3)], { G1: 1, G2: 2 }),
   script: [
-    play("Wait1"),
-    expect(shown("hype", WAIT)),
+    play("Shot1"),
+    expect(shown("hype", SHOT)),
     play("Reveal"),
     expect(
       shown("hype", 0),
-      left("G1", 14 - n("big_reveal", "scareLoose") - WAIT * n("big_reveal", "reveal") - loudOf("big_reveal")),
-      left("G2", 14 - n("big_reveal", "scareLoose") - WAIT * n("big_reveal", "reveal") - loudOf("big_reveal")),
-      said(`hypeSpent:${WAIT}/Reveal`),
+      left("G1", 14 - n("big_reveal", "scareLoose") - SHOT * n("big_reveal", "reveal") - loudOf("big_reveal")),
+      left("G2", 14 - n("big_reveal", "scareLoose") - SHOT * n("big_reveal", "reveal") - loudOf("big_reveal")),
+      said(`hypeSpent:${SHOT}/Reveal`),
     ),
-    // The rest of the hand played, so Wait For It finds no card left in it.
     play("Duck1"),
     play("Bars1"),
     play("Surprise1", "G1"),
@@ -360,17 +357,17 @@ const BUILDER = ACT_ONE_THINGS.scp_1048.nerve, LITTLE = ACT_ONE_THINGS.bear.nerv
 
 const unboxingFloor: ModuleExample = {
   id: "unboxing-floor",
-  title: `The Unboxing at Hype 0 still frightens SCP-1048 ${n("unboxing", "scare")}; at Hype ${WAIT} it frightens it ${n("unboxing", "scare") + WAIT * n("unboxing", "scareByHype")}, and the Hype stays ${WAIT}`,
+  title: `The Unboxing at Hype 0 still frightens SCP-1048 ${n("unboxing", "scare")}; at Hype ${SHOT} it frightens it ${n("unboxing", "scare") + SHOT * n("unboxing", "scareByHype")}, and the Hype stays ${SHOT}`,
   teaches: [],
-  setup: room("room_1048", [card("Unboxing1", "unboxing"), W(1), card("Unboxing2", "unboxing"), B(1), S(1), W(2), S(2), D(1), D(2), B(2)], { Builder: 1, Bear: 2 }),
+  setup: room("room_1048", [card("Unboxing1", "unboxing"), R(1), card("Unboxing2", "unboxing"), B(1), S(1), R(2), S(2), D(1), D(2), B(2)], { Builder: 1, Bear: 2 }),
   script: [
     // Its floor, then its Loud on both; it says it read no Hype.
     play("Unboxing1", "Builder"),
     expect(left("Builder", BUILDER - n("unboxing", "scare") - loudOf("unboxing")), left("Bear", LITTLE - loudOf("unboxing")), said("idle:4/Unboxing1")),
-    play("Wait1"),
+    play("Shot1"),
     // Its floor, and its read for each Hype, then its Loud.
     play("Unboxing2", "Builder"),
-    expect(left("Builder", BUILDER - 2 * n("unboxing", "scare") - WAIT * n("unboxing", "scareByHype") - 2 * loudOf("unboxing")), left("Bear", LITTLE - 2 * loudOf("unboxing")), shown("hype", WAIT)),
+    expect(left("Builder", BUILDER - 2 * n("unboxing", "scare") - SHOT * n("unboxing", "scareByHype") - 2 * loudOf("unboxing")), left("Bear", LITTLE - 2 * loudOf("unboxing")), shown("hype", SHOT)),
   ],
 };
 
@@ -434,10 +431,11 @@ const hundredDays: ModuleExample = {
   teaches: [],
   setup: room("chairs", [LO(1), LO(2), card("Hundred", "hundred_days"), B(1), S(1), S(2), S(3), B(2), B(3)], { C1: 1, C2: 2, G: 3 }),
   script: [
-    play("Bars1"),
     // Loud 5 twice: each chair takes 8 of its 10, and the 4 they roll on bring the guard to 14 of 14 (foes/chair.ts).
     play("LightsOut1"),
     play("LightsOut2"),
+    // The guard is in there with them, so his hand is off the door.
+    play("Bars1"),
     expect(shown("things.0.inCage", true), shown("things.1.inCage", true), shown("things.2.inCage", true)),
     expect(shown("push", 11), shown("bars", 6), shown("picks.lockOne", 3)),
     play("Hundred"),
@@ -454,16 +452,16 @@ const hundredDays: ModuleExample = {
 
 const hundredEmpty: ModuleExample = {
   id: "hundred-empty",
-  title: "With the cage empty, A Hundred Days cannot be played; once Jump Scare runs a guard in, it can, and it shuts that guard in alone",
+  title: "With the cage empty, A Hundred Days cannot be played; once Jump Scare runs the Drain Hands in, it can, and it shuts them in alone",
   teaches: [],
-  setup: room("guards", [card("Hundred", "hundred_days"), card("Jump", "jump_scare"), S(1), B(1), D(1), S(2), S(3), B(2), D(2), B(3)], { G1: 1, G2: 2 }),
+  setup: room("drain", [card("Hundred", "hundred_days"), card("Jump", "jump_scare"), S(1), B(1), D(1), S(2), S(3), B(2), D(2), B(3)], { H1: 1, H2: 2, M: 3 }),
   script: [
     expect(canPlay("Hundred", null, false), { check: "canPlay", card: "Hundred", is: false }),
-    // 12 and its Loud 3: G1 15 of 14, so it runs in.
-    play("Jump", "G1"),
+    // 12 and its Loud 3: H1 15 of 10, so it runs in.
+    play("Jump", "H1"),
     expect(shown("things.0.inCage", true), canPlay("Hundred", null, true)),
     play("Hundred"),
-    expect({ check: "enemies", are: ["G2"] }, shown("cells", 1), pile("exhausted", "Hundred")),
+    expect({ check: "enemies", are: ["H2", "M"] }, shown("cells", 1), pile("exhausted", "Hundred")),
   ],
 };
 
@@ -499,11 +497,26 @@ const hiderFound: ModuleExample = {
     play("Surprise1", "M1"),
     expect(left("C", 7), { check: "intent", actor: "C", is: "none" }),
     play("Selfie", "C"),
-    expect(said("found:0/Selfie"), left("C", 3), { check: "intent", actor: "C", is: "Roll Into 3" }),
+    expect(said("found:0/Selfie"), left("C", 3), { check: "intent", actor: "C", is: "Turn to Face You: winds up, and hits for 3 next turn" }),
     play("Duck1"),
     end(),
-    // A3 r1 (B6): Selfie's Starstruck lasts until the rack is caged, so its next move is a quarter softer too.
-    expect({ check: "turn", is: 2 }, { check: "intent", actor: "C", is: "Swivel 3" }),
+    // A3 r1 (B6): Selfie's Starstruck lasts until the rack is caged, so its next move is a quarter softer.
+    expect({ check: "turn", is: 2 }, { check: "intent", actor: "C", is: "Roll Into 3" }),
+  ],
+};
+
+const windsUp: ModuleExample = {
+  id: "winds-up",
+  title: "Of three moths one hits on turn one and two wind up for 10 each: that turn they hit nobody, and the next they hit for the 10 they said",
+  teaches: [],
+  setup: room("moths", [D(1), B(1), D(2), B(2), D(3), S(1), S(2), S(3), S(4), B(3)], { M1: 1, M2: 2, M3: 3 }),
+  script: [
+    expect({ check: "intent", actor: "M1", is: "Batter 4" }, { check: "intent", actor: "M2", is: "Circle the Light: winds up, and hits for 10 next turn" }, { check: "incoming", is: 4 }),
+    end(),
+    expect({ check: "hp", is: 66 }, { check: "intent", actor: "M1", is: "Dive at the Light 6" }, { check: "intent", actor: "M2", is: "Drop from the Ceiling 10" }, { check: "incoming", is: 26 }),
+    end(),
+    // From here each keeps its own order.
+    expect({ check: "hp", is: 40 }, { check: "intent", actor: "M1", is: "Batter 4" }, { check: "intent", actor: "M2", is: "Batter 4" }),
   ],
 };
 
@@ -532,47 +545,57 @@ const countPrize: ModuleExample = {
 
 const stillWatched: ModuleExample = {
   id: "still-watched",
-  title: "SCP-173 cannot move while you look at it: Surprise! aimed at it takes its Scrape Closer, the moths' Loud-only fright does not, and next turn it shows its Snap",
+  title: "SCP-173 cannot move while you look at it: Surprise! aimed at it holds back its Snap, Duck played after gives it back, and Surprise! played last holds it for the turn",
   teaches: [],
-  setup: room("room_173", [S(1), D(1), B(1), S(2), B(2), S(3), D(2), B(3), S(4), HELLO], { S: 1, M1: 2, M2: 3 }),
+  setup: room("room_173", [D(1), D(2), D(3), B(1), B(2), S(1), D(4), S(2), B(3), HELLO], { S: 1, M1: 2, M2: 3, M3: 4 }),
   script: [
-    expect({ check: "intent", actor: "S", is: "Scrape Closer 6" }),
-    play("Surprise1", "S"),
-    expect(said("watched:0/Surprise1"), left("S", 20)),
+    // Turn one is the moths': two Batters of 4 into 15 Block, and the third winds up.
+    expect({ check: "intent", actor: "S", is: "Stand in the Light: winds up, and hits for 14 next turn" }),
     play("Duck1"),
+    play("Duck2"),
+    play("Duck3"),
     end(),
-    // Its move is gone; each moth's Batter, 8 into 5 Block.
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 67 }, { check: "intent", actor: "S", is: "Snap 14" }),
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, { check: "intent", actor: "S", is: "Snap 14" }),
+    play("Surprise1", "S"),
+    expect(said("watched:0/Surprise1"), { check: "intent", actor: "S", is: "Hesitate" }),
+    play("Duck4"),
+    expect({ check: "intent", actor: "S", is: "Snap 14" }),
+    play("Surprise2", "S"),
+    end(),
+    // Its move is gone. Two moths hit for 6 and the third for the 10 it wound up, and 5 Block met them.
+    expect({ check: "turn", is: 3 }, { check: "hp", is: 53 }, { check: "intent", actor: "S", is: "Scrape Closer 6" }),
   ],
 };
 
 const shyFaced: ModuleExample = {
   id: "shy-faced",
-  title: "SCP-096 saw you look: Surprise! aimed at it makes every hit it makes 2 harder, and Surprise! aimed at the guard beside it does not",
+  title: "SCP-096 only sobs until you look: Surprise! aimed at the guard beside it changes nothing, and Surprise! aimed at SCP-096 has it run at you for 12, that turn and the next",
   teaches: [],
-  setup: room("room_096", [S(1), S(2), D(1), B(1), B(2), S(3), D(2), B(3), S(4), HELLO], { Y: 1, G: 2 }),
+  setup: room("room_096", [S(1), S(2), D(1), B(1), B(2), S(3), D(2), B(3), S(4), HELLO], { Y: 1, G: 2, G2: 3 }),
   script: [
-    expect({ check: "intent", actor: "Y", is: "Sob 4" }, { check: "status", unit: "Y", status: COUNTED, is: 0 }),
-    play("Surprise1", "Y"),
-    expect(said("faced:2/Surprise1"), { check: "status", unit: "Y", status: COUNTED, is: 2 }, { check: "intent", actor: "Y", is: "Sob 6" }),
-    play("Surprise2", "G"),
-    expect({ check: "status", unit: "Y", status: COUNTED, is: 2 }),
+    expect({ check: "intent", actor: "Y", is: "Hide Its Face: winds up, and hits for 4 next turn" }),
+    play("Surprise1", "G"),
+    expect({ check: "intent", actor: "Y", is: "Hide Its Face: winds up, and hits for 4 next turn" }),
+    play("Surprise2", "Y"),
+    expect(said("faced:0/Surprise2"), { check: "intent", actor: "Y", is: "Run at You 12" }),
+    end(),
+    expect({ check: "turn", is: 2 }, { check: "intent", actor: "Y", is: "Run at You 12" }),
   ],
 };
 
 // 2026-12-22 (the cards round): a card that acts on its thing more than once is that many cards aimed at it.
 const hitsAimed: ModuleExample = {
   id: "hits-aimed",
-  title: "Peekaboo acts on SCP-096 three times, and each counts as a card aimed at it: its hits are 6 harder, Jittery answers the second and the third, and Got You Again counts all three",
+  title: "Peekaboo acts on SCP-096 three times, and each counts as a card aimed at it: Jittery answers the second and the third, and Got You Again counts all three",
   teaches: [],
-  setup: room("room_096", [card("Peek", "peekaboo"), card("Again", "got_you"), D(1), B(1), B(2), S(1), D(2), B(3), S(2), HELLO], { Y: 1, G: 2 }),
+  setup: room("room_096", [card("Peek", "peekaboo"), card("Again", "got_you"), D(1), B(1), B(2), S(1), D(2), B(3), S(2), HELLO], { Y: 1, G: 2, G2: 3 }),
   script: [
     // 1; then its 1 Jittery and 1; then its 2 Jittery and 1.
     play("Peek", "Y"),
-    expect(shown("things.0.fright", 6), { check: "status", unit: "Y", status: COUNTED, is: 6 }, { check: "intent", actor: "Y", is: "Sob 10" }),
+    expect(shown("things.0.fright", 6)),
     // Its 3 Jittery, 4, 4 for each of the three, and its Loud 1.
     play("Again", "Y"),
-    expect(shown("things.0.fright", 6 + 3 + 4 + 12 + 1), { check: "status", unit: "Y", status: COUNTED, is: 8 }),
+    expect(shown("things.0.fright", 6 + 3 + 4 + 12 + 1)),
   ],
 };
 
@@ -622,7 +645,7 @@ const bagChecked: ModuleExample = {
 
 const slipsOut: ModuleExample = {
   id: "slips-out",
-  title: "A Shutter Crawler slips out of a door with 7 bars to spare: it is loose at half its nerve with no panic and not Cornered, and makes its move with the others",
+  title: "A Shutter Crawler slips out of a door with 9 bars to spare: it is loose at half its nerve with no panic and not Cornered, and makes its move with the others",
   teaches: [],
   setup: room("a3_dock", [card("Jump", "jump_scare"), S(1), B(1), B(2), B(3), S(2), S(3), S(4), HELLO, S(5)], { C1: 1, C2: 2, C3: 3 }, { act: 3 }),
   script: [
@@ -631,10 +654,10 @@ const slipsOut: ModuleExample = {
     play("Bars1"),
     play("Bars2"),
     play("Bars3"),
-    // Its nerve is 16 and its push 6: 5 panic makes that 11, and 18 bars hold it with 7 to spare.
-    expect(shown("things.0.panic", 5), shown("push", 11), shown("bars", 18), shown("door.press", "shut")),
+    // Its nerve is 16 and its push 4: 5 panic makes that 9, and 18 bars hold it with 9 to spare.
+    expect(shown("things.0.panic", 5), shown("push", 9), shown("bars", 18), shown("door.press", "shut")),
     end(),
-    expect(shown("cells", 0), shown("bars", 0), shown("things.0.inCage", false), shown("things.0.panic", 0), shown("things.0.out", 0), left("C1", 8), { check: "hp", is: 49 }),
+    expect(shown("cells", 0), shown("bars", 0), shown("things.0.inCage", false), shown("things.0.panic", 0), shown("things.0.out", 0), left("C1", 8), { check: "hp", is: 65 }),
   ],
 };
 
@@ -743,6 +766,7 @@ export const CARD_EXAMPLES: readonly ModuleExample[] = [
   hundredEmpty,
   lastOneIn,
   hiderFound,
+  windsUp,
   countPrize,
   stillWatched,
   shyFaced,

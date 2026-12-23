@@ -4,15 +4,14 @@ The owner, 2026-12-05 (`docs/yard/BRIEF.md` 5.6): "I want a super efficient setu
 graphics loop." and "We'll do the full integration test once at the very end." Each loop is one command, fast
 enough to run after every change, and neither needs the other.
 
-A red loop is a finding, and holds no stage (the owner, 2026-12-21, BRIEF 5.89). A stage's end asks one thing, whether
-the game can be played through: `pnpm yard playable --game <id>`, a minute, which walks whole runs by the rules, builds
-the client and plays one run in a browser (`harness/run/playable.ts`). Once the stage has landed, its loops run whole on
-the landed commit beside the next stage's work, and each failing step goes to the stage that can mend it (DESIGN 2.6).
+A red loop is a finding, and holds nothing (the owner, 2026-12-21, BRIEF 5.89). What a build is asked is whether the game
+can be played through: `pnpm yard playable --game <id>`, a minute, which walks whole runs by the rules, builds the client
+and plays one run in a browser (`harness/run/playable.ts`).
 
 | Command | Loop | What it does | When |
 |---|---|---|---|
 | `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. Its budget is 90 s; 66 to 71 s on 4 workers at ordinary load (bench 1.00 to 1.08 before each run, 2026-12-08, L2; 198 s before it). | After every change |
-| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, the behaviour digest under a planted move, the sweeps whose samples `pnpm game` runs, a small fire census, the harness runner's dry run through real lanes, the lanes' tests and the machine's. Its budget is 6 minutes. On 4 workers its own work is more than 6 minutes can hold (12 to 13 minutes on a loaded machine, 2026-12-07; 48 before L1); on 8, the same files' times give about 5 minutes (an estimate; not yet run on 8). `--lab` adds the strategy lab's acceptance, 20 to 40 minutes. | Before a step is called done; `--lab` after a change to the lab, the pilots or the sim's search, and before a review stop |
+| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, the behaviour digest under a planted move, the sweeps whose samples `pnpm game` runs, a small fire census, the harness's slower tests. Its budget is 6 minutes. On 4 workers its own work is more than 6 minutes can hold (12 to 13 minutes on a loaded machine, 2026-12-07; 48 before L1); on 8, the same files' times give about 5 minutes (an estimate; not yet run on 8). `--lab` adds the strategy lab's acceptance, 20 to 40 minutes. | Before a step is called done; `--lab` after a change to the lab, the pilots or the sim's search, and before a review stop |
 | `pnpm game:frames` | gameplay | Plays the game headless and records the frames the graphics loop draws (`loops/frames.jsonl`). About 30 s on a quiet machine, many minutes on a loaded one; under a second when the game has not changed. Each round of play is kept as it ends, so a record stopped part way resumes at the next round. | After a change to the game, before the graphics loop runs |
 | `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests (all but `*.soak.test.ts`) and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, writes each frame's facts at five sizes, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes, plus about 4 for the facts after a change to the client. On a game the shell draws (`--game <id>`): the shell's typecheck and tests, the game's build, the shell's frames pass over the frames its page scripts, and the facts. | After every change |
 | `pnpm gfx:input` | graphics | Builds the client, runs the resize sweep, and checks drag, aim, keys, touch, tooltips, drawers and motion on loaded states, each a frame or a fixture, never a whole game. About 3 minutes. | After a change to input |
@@ -148,30 +147,22 @@ belong to its owner.
   (every gameplay package's `*.test.ts` but the slow ones: the engine, the content and every content lint, the rules'
   examples, the text game, the players' and the sims' unit tests, the worker lock's, the loops' own
   `loops/*.test.ts`, and the wiki built with every check `pnpm wiki:check` runs, in `packages/wiki/test/build.test.ts`),
-  less the tests tagged `sweep`; and the harness's own steps (`yard ledger check`, the harness's tests, `tsc -p
-  harness`, the shapes' and briefs' tests, intake's, the stop page's and the restart job's tests, the screen checks'
-  and readers' tests, the story checks' tests and `tsc -p packages/lint`, the art check's tests and `tsc -p
-  tools/art/check`); and, for a game whose manifest names a wiki, that wiki's check (`pnpm wiki:check --game <id>`: the
-  wiki built in memory from the game's wiki module, its `wikiGame`, with every check of its build: every keyword linked,
-  every number on a page the game's data, every rule's text the bible's, every link to a page), listed as not run for a
-  game with none. It prints one line a step and the output of a step that failed. The vitest projects' steps hold the worker lock's slots while they run.
+  less the tests tagged `sweep`; the harness's tests and `tsc -p harness`; the lints' tests and `tsc -p packages/lint`; the
+  art check's tests and `tsc -p tools/art/check`; and, for a game whose manifest names a wiki, that wiki's check (`pnpm
+  wiki:check --game <id>`: the wiki built in memory from the game's wiki module, its `wikiGame`, with every check of its
+  build: every keyword linked, every number on a page the game's data, every rule's text the bible's, every link to a
+  page), listed as not run for a game with none. It prints one line a step and the output of a step that failed. The vitest projects' steps hold the worker lock's slots while they run.
 - **`pnpm game:soak`** runs, side by side: vitest's `soak` project (the `*.soak.test.ts` files, which play whole runs
   or thousands of encounters and searches); `soak-trace`, the trace gate and the behaviour digest over its items, on the trace gate's own threads; the
   fire census at a small size (`packages/sim/bin/coverage.ts 300 30 20`), which fails on a crash, a broken invariant
-  or a run that never ends, and after it the sweeps (`sweeps`); the harness runner's dry run (`harness/test/dryrun`,
-  about 4 minutes): the stage graph walked on stubs through every failure path, each lane stage through a real lane of
-  a scratch repository with a bare remote; the lanes' tests (`harness/test/stage`, about 7 minutes): `stage start`,
-  checkpoints and `stage end` on scratch repositories; and `advance` in its lanes (`harness/test/lanes-run`, about 20
-  minutes): what holds a landing and what does not, a landed commit's reading, a session killed mid-lane, a late row, a
-  stage parked and resumed; and
-  the machine's tests (`harness/test/machine`, about 40 s): the reaper, the disk plan, jobs, the bench and the browser
-  guard, on processes and scratch folders of their own. Every soak test carries its own timeout, long enough for a
+  or a run that never ends, and after it the sweeps (`sweeps`); and
+  the harness's slower tests (`harness/test/machine`, about 40 s): the bench, the disk floor, `playable` on a stub game and
+  the touch walk's page code. Every soak test carries its own timeout, long enough for a
   loaded machine. `--lab` adds `lab-soak`, the strategy lab's acceptance (`packages/discover/test/*.soak.test.ts`: lab
   passes on the planted and probe games at 2 workers each, 20 to 40 minutes, more than any soak's budget): run it after
   a change to the lab, the pilots or the sim's search, and before a review stop.
-- **A loop's budget** (DESIGN 2.5, L86): `pnpm game` prints its time and does not stop at its budget. The reading of a
-  landed commit stops a loop still running at its hard stop, `loop.hard-stop` times its budget with a loaded machine
-  allowed for, and says it was not read. `pnpm yard bench` says how much of the machine's load is the harness's own.
+- **A loop's budget** (DESIGN 2.5): a loop prints its time and does not stop at its budget. `pnpm yard bench` says how
+  much of the machine's load is the YARD's own.
 - **The trace gate** (`packages/sim/src/trace.ts`, `test/trace/digest.txt`): every named skill plays 6 Regular and 2
   Hard runs and 12 sampled encounters, and the expert's first build plays the STAND-IN bench; each item's digest of
   every action, search result, event and result must match the one recorded. A speed-up never re-records it; a
@@ -203,8 +194,7 @@ belong to its owner.
   content and bots, so an unchanged game costs nothing; `--force` plays again). Each round of play is kept as it ends
   (`loops/.cache/frames-<hash>.rounds/`), so a record stopped part way resumes at the round after the last one kept and
   plays what it would have played; the rounds go once the record is whole. When `pnpm gfx` or `pnpm gfx:input` records
-  the frames first, the record has a budget of its own (40 minutes, `YARD_FRAMES_BUDGET_S`) and its time is noted as the
-  loop's waiting, which a stage's end does not count against the loop's budget. A record stopped at its own budget keeps
+  the frames first, the record has a budget of its own (40 minutes, `YARD_FRAMES_BUDGET_S`). A record stopped at its own budget keeps
   its rounds; the loop then runs every step but those that read the frames (the client's unit tests, the frames pass,
   the facts, the resize sweep, the input specs), says so, and does not fail for them. Its states are real play by the named
   skills, in rounds until every needed item has one, and a small set of them is kept that covers: every value of the
@@ -268,8 +258,8 @@ expert's choices (in the slow tier).
    gfx:input runs the resize sweep (`loops/resize.ts`, `pnpm gfx:resize` alone, about 2 minutes on 2 pages): every
    kind of screen walked through the grid's five sizes and back a frame at a time and held to three tests (no blank
    frame, the layout after a resize equals a fresh page's, nothing moves farther than the window's edge moved), plus
-   three planted faults that must fail. It writes `loops/.cache/<id>/resize/record.json`, which `screen.resize-sweep`
-   reads. On a game the shell draws, the screens are the first frame of each page kind its page scripts.
+   three planted faults that must fail. It writes `loops/.cache/<id>/resize/record.json`. On a
+   game the shell draws, the screens are the first frame of each page kind its page scripts.
 6. Frame facts (`loops/facts.ts`, `pnpm gfx:facts` alone) run after the frames pass: one JSON file of facts for every
    frame at each of the five sizes of `harness/targets.ts` `SIZE_GRID`, in `loops/.cache/<id>/facts/` (not in git), with
    `index.json` (which file holds which frame at which size) and `report.json`. While it reads a page it holds the
@@ -278,21 +268,19 @@ expert's choices (in the slow tier).
    and the walker: about 4 minutes on 2 pages after a client change, seconds when nothing changed. On a game the shell
    draws it then reads the pages as a phone does (`loops/phone-facts.ts`, `--no-phone` skips it).
 
-   `--explain` (`pnpm gfx:facts --game <id> --explain`) then walks what they mark (`loops/explain-facts.ts`): every
-   frame's words, unmarked things and symbols, and the frames at rest by the mouse and by a finger in Chromium and
-   WebKit, each word and thing explained, held, gone into, taken to its wiki page and back, and each card offered held
-   for its upgrades, with ten planted faults. It is asked for because it takes 6 to 25 minutes a game, and it feeds six
-   checks that advise: `screen.keyword-marked`, `screen.hover-tooltip-click-wiki`,
-   `screen.right-click-holds-the-explanation`, `screen.nested-explanations-click-to-wiki`,
-   `screen.right-click-shows-upgrades` and `screen.one-symbol-a-kind-everywhere`. Read their lists with `pnpm yard check
-   --game <id> --check <check>`. They hold no stage and open no fix round, and nothing that fails in the pass fails this
-   step. Cached whole by the build, the walker and the frames.
-
    `pnpm gfx:hand --game <id>` (`loops/hand-facts.ts`) walks the hand of every scripted fight, by the mouse at 1440 by
    900 and by a finger in WebKit at 750 by 340: each card pressed twice in one place, lifted and let go over the hand and
    where nothing takes it, and still in the hand each time; then each card played by a drag and by a press on it and on
-   its place. One to five minutes a game after `pnpm client:build --game <id>`; it writes `facts/hand.json`, which
-   `screen.a-click-keeps-the-card` reads. That check advises.
+   its place. One to five minutes a game after `pnpm client:build --game <id>`; it prints
+   what it found and keeps it in `facts/hand.json`. It is advice.
+
+   `pnpm yard touch --game <id>` (`loops/touch.ts`) asks more of fewer states: every card of the pool, the ones no frame
+   deals among them, on one fight, an attack at each of two foes as well; whether what a card asks can be answered, after
+   it is dragged and after it is pressed and its place pressed; and every control of each kind of page pressed once. A
+   state is a frame of the page's own with the card put in its hand (`touch-state.ts`), so with `--at <url>` it reads any
+   served build, an old one too. A choice nothing drawn answers is a finding, which `yard playable --cards` holds a build
+   for, also where UNDO takes the play back; every other line advises. The upgraded cards come last, for what they ask, and
+   the answer says how many of them the time let it try.
 
 ### How the frames pass works
 
@@ -353,9 +341,8 @@ limit, its motion, undo and a save continued).
 - **Planted.** Three faults, one run each, must be caught: a view that shows one more than the engine's number, a
   fight's control that moves the game on taking no press, and a recorder that leaves one action out (`--no-plants`,
   `--plants-only`).
-- **Its record** is `loops/.cache/<id>/full/record.json`, which the gate check `screen.recording-replays` reads at J1
-  and F6 (B5.13-record): every run in step to an ending in the last act and replayed, every plant caught, of the build
-  under the root.
+- **Its record** is `loops/.cache/<id>/full/record.json` (B5.13-record): each run, its replay and each plant, of the
+  build under the root.
 
 ### The first game (`pnpm client:e2e`)
 

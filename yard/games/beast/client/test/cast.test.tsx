@@ -116,8 +116,9 @@ describe("Act 3's things in their rooms", () => {
     const firstOut = room("beast_a3_first_out");
     const bottom = firstOut.find((t) => t.enemy === "beast_a3_runner")!;
     for (const t of firstOut.filter((x) => x !== bottom)) expect(bottom.area, t.enemy).toBeGreaterThan(t.area);
+    // The crawler between the drain's two arms.
+    expect(room("beast_a3_storm_drains").find((t) => t.enemy === "beast_a3_crawler")!.tall).toBeGreaterThanOrEqual(0.27);
     const fence = room("beast_a3_fence");
-    expect(fence.find((t) => t.enemy === "beast_a3_crawler")!.tall).toBeGreaterThanOrEqual(0.27);
     for (const t of fence.filter((x) => x.enemy === "beast_a3_fence_walker")) expect(t.tall).toBeGreaterThanOrEqual(0.85);
   });
 

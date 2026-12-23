@@ -5,7 +5,7 @@
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/beats.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { GameEvent, GameState, Observation, View } from "../../../../packages/core/src/index.ts";
+import type { EncSim, GameEvent, GameState, Observation, View } from "../../../../packages/core/src/index.ts";
 import { foldEvents, legalAction, observe, playerEvents, playerView, statusTableOf, step } from "../../../../packages/core/src/index.ts";
 import type { Beat, Log, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
@@ -16,13 +16,20 @@ import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight, foe } from "../../content/keys.ts";
+import { FOE_EV } from "../../mechanics/line/foes.ts";
+import { UP_SAYS } from "../../mechanics/line/habits.ts";
+import { heldOf } from "../../mechanics/line/fit.ts";
+import type { LineState } from "../../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { AS, HANG_POSE, HOLD, WIPE_OUT_POSE, cues } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, ZONE } from "../shape.tsx";
+import { landingOn } from "../playback.ts";
+import { fallenAt } from "../slice.tsx";
 import { inLine } from "../skin/plays.ts";
-import { godsOfRun } from "../turn.tsx";
+import { claimsOf, leavesAt, tookWords, upAt } from "../line.tsx";
+import { godsOfRun, turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid, lineData, owing, plantHand, tricksOf } from "./pack.tsx";
 
 const STATUSES = statusTableOf(game);
@@ -33,7 +40,7 @@ const LEVELS: readonly MotionLevel[] = ["off", "light", "lively"];
 const fold = (v: View, e: GameEvent): View => foldEvents(v, [{ block: "play", label: "", children: [e] }], STATUSES);
 
 /** The pack's observation as the client's (shape.tsx `SkateObs`): the cue table reads only the pack's part. */
-const skate = (o: Observation): SkateObs => ({ ...o, turn: null, gods: godsOfRun(game, o.run.act, null), seized: [] });
+const skate = (o: Observation): SkateObs => ({ ...o, turn: null, gods: godsOfRun(game, o.run.act, null), seized: [], held: heldOf([]) });
 
 type Step = { readonly state: GameState; readonly laid: readonly Laid<Shape>[] };
 
@@ -106,7 +113,7 @@ const foeUid = (s: GameState, k: Parameters<typeof foe>[0]): number => {
   return e.uid;
 };
 
-/** The boots while she owes the Carver: his Bailiff walks in on the first turn (the session arm). */
+/** The boots while she owes the Carver: his Bailiff walks in on the first turn. */
 const owingTheCarver = (): GameState => fightOf(game, fight("a1-first-boots"), STARTER, { seed: SEED, debt: (r) => owing(r, [blessingOfGod("spin")]) });
 /** Act 1's boss while she owes the Carver: the Pay Wagon and his Bailiff, just in. */
 const wagonFight = (): GameState => fightOf(game, fight("a1-boss"), STARTER, { seed: SEED, act: 1, debt: (r) => owing(r, [blessingOfGod("spin")]) });
@@ -163,6 +170,19 @@ describe("a landing", () => {
     expect(attack.at.slice(0, 2)).toEqual([FIG.foe(1), FIG.foe(2)]);
     expect(beatsOf(land.laid, "hit").slice(0, 2).map((h) => h.who)).toEqual([FIG.foe(1), FIG.foe(2)]);
     expect(beatsOf(land.laid, "defeat").map((d) => d.who)).toContain(FIG.foe(1));
+  });
+
+  // Regression (2026-12-22): a landing of 122 on a foe with 52 health left said 52 over him, the engine's hit being only as
+  // big as it takes to fell him; the number is what she landed.
+  it("says the whole of what it brings over the foe it fells, and over the next what the first left of it", () => {
+    const l = lineOfThree();
+    const s = edit(game, l.state, (es) => {
+      es.enc.enemies[0]!.hp = 1;
+    });
+    const deals = landingOn(observe(game, s), 1)!.deals;
+    expect(deals).toBeGreaterThan(2);
+    const hits = beatsOf(take(s, "endTurn:land:1").laid, "hit");
+    expect(hits.slice(0, 2).map((h) => [h.who, h.amount])).toEqual([[FIG.foe(1), deals], [FIG.foe(2), deals - 1]]);
   });
 
   it("puts what it set off before its blow on the blow, so nothing stands between her wind-up and the hit", () => {
@@ -307,7 +327,8 @@ describe("a ride and their turn", () => {
   });
 
   it("names each foe as the actor of its own act: the wagon shoots as a boss, the Bailiff come for the debt strikes", () => {
-    const s = wagonFight();
+    // The Bailiff who opened the fight takes aim on its first turn, and swings on the second.
+    const s = take(wagonFight(), "endTurn:ride").state;
     const t1 = take(s, "endTurn:ride");
     const attacks = beatsOf(t1.laid, "attack").filter((a) => a.who !== FIG.hero && a.hits > 0);
     const wagon = FIG.foe(foeUid(s, "pay_wagon"));
@@ -342,9 +363,9 @@ describe("the gods' moments", () => {
     return cues.beats({ t: "event", event, within: [] }, { before: o, obs: o, view: playerView(boots()), level } as never);
   };
 
-  it("hold for a Bailiff come in and for most health cut, and stamp a debt opened", () => {
+  it("hold for a Bailiff come in and for one gone over to her, and stamp a debt opened", () => {
     expect(debtCue(DEBT_EV.bailiff)).toEqual([{ beat: "hold", ms: HOLD.bailiff }]);
-    expect(debtCue(DEBT_EV.cut)).toEqual([{ beat: "hold", ms: HOLD.cut }]);
+    expect(debtCue(DEBT_EV.turned)).toEqual([{ beat: "arrive", who: FIG.yours(1), from: "right" }, { beat: "hold", ms: HOLD.turned }]);
     expect(debtCue(DEBT_EV.owed)).toEqual([{ beat: "status", who: FIG.hero, glyph: "debt", delta: 1 }]);
     expect(debtCue(DEBT_EV.seen)).toEqual([{ beat: "hold", ms: HOLD.seen }]);
   });
@@ -356,6 +377,74 @@ describe("the gods' moments", () => {
     expect(debtCue(DEBT_EV.bailiff, "off")).toEqual([{ beat: "hold", ms: READ_MS }]);
     expect(debtCue(DEBT_EV.letGo, "off")).toEqual([{ beat: "hold", ms: HOLD.letGo }]);
     expect(debtCue(DEBT_EV.seen, "off")).toEqual([{ beat: "hold", ms: HOLD.seen }]);
+  });
+});
+
+describe("a boss who gets back up", () => {
+  /** The Hunt with one Ollie in the line that lands for more than he has. */
+  const hunt = (): GameState =>
+    edit(game, plays(fightOf(game, fight("a2-hunt"), STARTER, { seed: SEED, act: 2 }), ["ollie", "ollie", "ollie", "brace", "boneless"], ["ollie"]).state, (es) => {
+      const l = lineAt(es);
+      l.trickPoints = 9000;
+      l.cards = l.cards.map((c) => ({ ...c, points: 9000 }));
+    });
+  const lineAt = (es: EncSim): LineState => es.enc.mech![LINE] as unknown as LineState;
+
+  it("falls under the whole number, gets up where he lies with what he has left said over him, and makes his move", () => {
+    const s = hunt();
+    const him = foeUid(s, "huntsman");
+    const full = read(game, s).enc.enemies.find((e) => e.uid === him)!.maxHp;
+    const half = Math.ceil(full / 2);
+    const land = take(s, `endTurn:land:${him}`);
+    expect(beatsOf(land.laid, "hit").find((b) => b.who === FIG.foe(him))!.amount).toBeGreaterThan(full);
+    // He goes over as his health runs out, his plate at 0 while he lies there, and he is never off the board between.
+    const down = land.laid.find((c) => c.beats.some((b) => b.beat === "defeat"))!;
+    expect(beatsOf(land.laid, "defeat").map((b) => [b.who, b.how])).toEqual([[FIG.foe(him), "down"]]);
+    expect(down.view.encounter!.enemies.find((e) => e.uid === him)!.hp).toBe(0);
+    const gone = land.laid.find((c) => c.cue.t === "event" && c.cue.event.e === "defeated")!;
+    const back = land.laid.find((c) => c.beats.some((b) => b.beat === "arrive"))!;
+    expect([gone.at, back.at]).toEqual([down.at + down.dur, down.at + down.dur]);
+    expect(beatsOf(land.laid, "arrive")).toEqual([{ beat: "arrive", who: FIG.foe(him), from: "floor" }]);
+    const up = land.laid.find((c) => isMech(c, LINE, FOE_EV.gotUp))!;
+    expect(up.beats).toEqual([{ beat: "status", who: FIG.foe(him), glyph: "gets_up", delta: half }, { beat: "hold", ms: HOLD.up }]);
+    expect(beatsOf(land.laid, "attack").filter((b) => b.who === FIG.foe(him)).length).toBeGreaterThan(0);
+  });
+
+  it("says over him what happened, his health filling as he rises", () => {
+    const s = hunt();
+    const him = foeUid(s, "huntsman");
+    const land = take(s, `endTurn:land:${him}`);
+    const up = land.laid.find((c) => c.beats.some((b) => b.beat === "arrive"))!;
+    const fallen = fallenAt({ cue: up.cue, beats: up.beats, replay: 4, at: up.at }, null);
+    expect(fallen).toEqual({ uid: him, up: Math.ceil(read(game, s).enc.enemies.find((e) => e.uid === him)!.maxHp / 2), replay: 4, at: up.at });
+    expect(UP_SAYS.up).toBe("Gets Back Up");
+  });
+
+  it("falls for good under three kinds of trick, and says that three kinds did it", () => {
+    const s = edit(game, hunt(), (es) => {
+      const l = lineAt(es);
+      l.bar = { spin: 3, grind: 3, hands: 1, flip: 3 };
+    });
+    const him = foeUid(s, "huntsman");
+    const land = take(s, `endTurn:land:${him}`);
+    // He goes over as one that will get up does, and goes only from there, once it has been read.
+    expect(beatsOf(land.laid, "defeat").map((b) => [b.who, b.how])).toEqual([[FIG.foe(him), "down"], [FIG.foe(him), "fall"]]);
+    expect(beatsOf(land.laid, "arrive").some((b) => b.from === "floor")).toBe(false);
+    const kept = land.laid.find((c) => isMech(c, LINE, FOE_EV.staysDown))!;
+    expect(kept.beats).toContainEqual({ beat: "hold", ms: HOLD.forGood });
+    expect(fallenAt({ cue: kept.cue, beats: kept.beats, replay: 4, at: kept.at }, null)).toEqual({ uid: him, up: null, replay: 4, at: kept.at });
+    expect(UP_SAYS.down).toBe("Three kinds: down for good");
+  });
+
+  it("is told on the Land button: down to 0, and up with half", () => {
+    const s = hunt();
+    const him = foeUid(s, "huntsman");
+    const end = turnOf(s)!.ends.find((e) => e.foe === him)!;
+    const full = read(game, s).enc.enemies.find((e) => e.uid === him)!.maxHp;
+    expect([leavesAt(end, full), upAt(end)]).toEqual([0, Math.ceil(full / 2)]);
+    expect(tookWords(end.took, () => "He")).toBe(`He takes ${full}, falls and gets back up with ${Math.ceil(full / 2)}`);
+    // What the page claims of his health is no plain loss, so it claims none.
+    expect(claimsOf(end).some((c) => c.what === "hits")).toBe(false);
   });
 });
 

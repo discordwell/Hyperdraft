@@ -8,18 +8,31 @@
 // the hit before it) starts with the cue before it and takes no time, so a hit's number shows on the blow's frame. An
 // attack's cue lasts until its first hit lands, so the stage lands the blow on that frame whatever came between.
 
-import type { Beat, Block, BlowAhead, Clock, Cue, CueTable, Delivered, Engine, EventOf, GameShape, Log, MotionLevel, MotionSetting, ObsOf, Replay, ReplayProgress, Replayer, ReplayerDeps, Settled, Speed, ViewOf } from "../game.ts";
+import type { Beat, BeatKind, Block, BlowAhead, CardPlayed, Clock, Cue, CueTable, Delivered, Engine, EventOf, FallAhead, FallHow, GameShape, Log, MotionLevel, MotionSetting, ObsOf, Replay, ReplayProgress, Replayer, ReplayerDeps, Settled, Speed, ViewOf } from "../game.ts";
 import { isBlock } from "../game.ts";
 import { Strikes } from "./beats.ts";
 import { levelOf } from "./level.ts";
+import { actsOn, isBack, isPile, playedIn, sentFrom } from "./played.ts";
 import type { TimingCtx } from "./timing.ts";
-import { MOVE_MS, PRESS_LEAD_MS, SKIP_RATE, cueTiming, returnMs, speedFactor } from "./timing.ts";
-import { hitPause } from "./weight.ts";
+import { HOME_MS, MOVE_MS, PRESS_LEAD_MS, SKIP_RATE, cueTiming, returnMs, speedFactor } from "./timing.ts";
+import { FORCE_PAUSE, KILL_GAP, defeatMs, hitPause } from "./weight.ts";
 
 /** A cue placed on the replay's clock, with the presented view once it has landed. Times are ms at the laid speed. */
-export type Laid<G extends GameShape> = { readonly cue: Cue<EventOf<G>>; readonly beats: readonly Beat[]; readonly at: number; readonly dur: number; readonly seq: number; readonly view: ViewOf<G>; readonly blows?: Readonly<Record<string, readonly BlowAhead[]>> };
+export type Laid<G extends GameShape> = { readonly cue: Cue<EventOf<G>>; readonly beats: readonly Beat[]; readonly at: number; readonly dur: number; readonly seq: number; readonly view: ViewOf<G>; readonly blows?: Readonly<Record<string, readonly BlowAhead[]>>; readonly plays?: CardPlayed; readonly falls?: readonly FallAhead<EventOf<G>>[]; readonly fell?: true };
 
-type MutLaid<G extends GameShape> = Omit<Laid<G>, "dur" | "blows"> & { dur: number; blows?: Record<string, BlowAhead[]> };
+type MutLaid<G extends GameShape> = Omit<Laid<G>, "beats" | "dur" | "blows" | "plays" | "falls"> & { beats: readonly Beat[]; dur: number; blows?: Record<string, BlowAhead[]>; plays?: CardPlayed; falls?: readonly FallAhead<EventOf<G>>[] };
+
+/** A play whose card flies to where it acts, as it is laid: when it is there, who plays it and on whom, when its first effect lands, and when the hand has it back. */
+type Play = { readonly uid: number; readonly there: number; to: string | null; by: string | null; on: readonly string[]; acts: number | null; back: number | null };
+
+/** What a cue before a play's first effect says of it: who plays the card, and at whom a blow is aimed. */
+function reads(p: Play, beats: readonly Beat[]): void {
+  for (const b of beats) {
+    if (b.beat !== "pose" && b.beat !== "attack") continue;
+    p.by ??= b.who;
+    if (b.beat === "attack" && b.hits > 0 && p.on.length === 0) p.on = b.at;
+  }
+}
 
 type LayoutState<G extends GameShape> = {
   t: number;
@@ -38,10 +51,18 @@ type LayoutState<G extends GameShape> = {
   readonly posed: Map<string, { readonly laid: MutLaid<G>; until: number }>;
   /** Each figure's last hit: where it was laid, and its pause if it got through (a fall on its frame waits for it). */
   readonly lastHit: Map<string, { readonly at: number; readonly pause: number | null }>;
+  /** Each figure whose last blow got through, with nothing seen since but what may stand beside one: that blow's cue, and how long after it the figure would begin to fall. */
+  readonly struck: Map<string, { readonly by: MutLaid<G>; readonly after: number }>;
+  /** Until when a fall that went with its blow holds what is no blow of the same attack. */
+  falls: number;
   /** When every going under way has ended: a cut waits for it (ask T7-fall-cut). */
   gone: number;
   /** When the last blow of the replay has landed and shown its number, or null before one: a cut holds past it. */
   blow: number | null;
+  /** The play being laid whose card flies, or null. */
+  play: Play | null;
+  /** When the last card played is in its pile: the replay lasts until then, and holds nothing for it. */
+  home: number;
 };
 
 export type LayoutDeps<G extends GameShape> = {
@@ -57,23 +78,50 @@ export type LayoutDeps<G extends GameShape> = {
 export const LAST_BLOW_HOLD_MS: Readonly<Record<MotionLevel, number>> = { off: 500, light: 600, lively: 700 };
 const lastBlowHold = (level: MotionLevel): number => LAST_BLOW_HOLD_MS[level];
 
+/** How long the page stands still once the last that fell with a blow has gone, before a cut turns it. */
+export const STILL_MS = 300;
+
+/** What may stand beside a blow, or between it and the fall it brings, and not come between the two. */
+const BESIDE: ReadonlySet<BeatKind> = new Set<BeatKind>(["hit", "defeat", "guard", "heal", "status", "card", "sound", "pace"]);
+
 /** The pause a hit holds, as the stage holds it (director.ts `hit`): Block that stops it whole is a shorter one. */
 const pauseOf = (b: Extract<Beat, { readonly beat: "hit" }>): number => hitPause(b.amount, b.by) * (b.blocked || b.amount <= 0 ? 0.7 : 1);
 
 function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: LayoutDeps<G>): MutLaid<G> {
   // Each hit is the newest attack's with a hit owed to its victim (beats.ts `Strikes`): a hit the game left unweighted
   // takes its attack's weight, so a heavy blow holds its pause whoever wrote the cue table.
-  const struck: { readonly who: string; readonly last: boolean; readonly on: Extract<Beat, { readonly beat: "hit" }> }[] = [];
+  const struck: { readonly who: string; readonly stays: boolean; readonly last: boolean; readonly on: Extract<Beat, { readonly beat: "hit" }> }[] = [];
   const beats = d.cues.beats(cue, { view: s.view, obs: d.obs, before: d.before ?? null, level: d.timing.level }).map((b): Beat => {
     if (b.beat === "attack") s.strikes.attack(b);
     if (b.beat !== "hit") return b;
     const by = s.strikes.hit(b.who);
     if (by === null) return b;
     const on = b.by === null ? { ...b, by: by.weight } : b;
-    struck.push({ who: by.who, last: by.last, on });
+    struck.push({ who: by.who, stays: by.stays, last: by.last, on });
     return on;
   });
-  const tm = cueTiming(beats, d.timing);
+  if (cue.t === "event") {
+    const fell = withItsBlow(s, cue, beats, d);
+    if (fell !== null) return fell;
+  }
+  // The played card's own beat: to a pile it is the flight laid for the play, to a place in play the game's own, which
+  // sets out at the press and not once the wind-up is over.
+  const sent = s.play === null ? null : sentFrom(beats, s.play.uid);
+  const atOnce = sent !== null && beats.every((b) => b === sent || b.beat === "sound");
+  if (sent !== null && isPile(sent.to)) s.play!.to = sent.to;
+  else if (sent !== null) s.play = null;
+  const timed = sent === null || s.play === null ? beats : beats.filter((b) => b !== sent);
+  if (s.play !== null && s.play.acts === null) {
+    reads(s.play, beats);
+    const on = timed.map(actsOn).filter((who) => who !== undefined);
+    if (on.length > 0) {
+      s.play.acts = s.t = Math.max(s.t, s.play.there);
+      if (s.play.on.length === 0) s.play.on = on.filter((who) => who !== null);
+    }
+  }
+  const tm = cueTiming(timed, d.timing);
+  // One that fell with its blow is seen to fall before anything else happens; the attack that felled it goes on to its next blow.
+  if (struck.length === 0 && timed.some((b) => b.beat !== "sound")) s.t = Math.max(s.t, s.falls);
   // A cut waits until every figure going has gone. Regression (ask T7-fall-cut, the second game's slice, 2026-12-09):
   // the fall held 400 ms while the stage's fall and going ran past it, so a fight won swapped to its reward on a foe
   // still falling.
@@ -85,8 +133,10 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   if (beats.some((b) => b.beat === "cut") && s.blow !== null && s.gone <= s.blow) s.t = Math.max(s.t, s.blow + lastBlowHold(d.timing.level));
   let at: number;
   // A cue that is only heard is placed as one with no beats: a sound never moves what is seen.
-  if (cue.t === "event" && beats.every((b) => b.beat === "sound")) at = s.anchor;
-  else {
+  if (cue.t === "event" && (atOnce || timed.every((b) => b.beat === "sound"))) {
+    at = s.anchor;
+    s.t = Math.max(s.t, at + tm.gap);
+  } else {
     at = s.t;
     s.anchor = at;
     s.t += tm.gap;
@@ -116,6 +166,12 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
     s.posed.delete(b.who);
   }
   if (beats.some((b) => b.beat === "hit")) s.blow = Math.max(s.blow ?? 0, at + tm.dur);
+  if (!beats.every((b) => BESIDE.has(b.beat))) s.struck.clear();
+  else
+    for (const b of beats) {
+      if (b.beat === "hit" && !b.blocked && b.amount > 0) s.struck.set(b.who, { by: laid, after: (b.after ?? 0) + pauseOf(b) + FORCE_PAUSE * (b.force ?? 0) + KILL_GAP });
+      else if (b.beat === "hit" || b.beat === "status" || b.beat === "guard" || b.beat === "heal") s.struck.delete(b.who);
+    }
   for (const b of beats) {
     if (b.beat === "hit") s.lastHit.set(b.who, { at, pause: b.blocked ? null : pauseOf(b) });
     // A going the stage runs past its beat: at off nothing waits for a fall (stage/timing.ts, ask T7-off-pace).
@@ -124,34 +180,87 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
     const going = d.timing.going?.(b.who, b.how, h !== undefined && Math.abs(h.at - at) < 1 ? h.pause : null) ?? null;
     if (going !== null) s.gone = Math.max(s.gone, at + going);
   }
-  // The attack's cue lasts until its first blow lands; its last blow holds the next cue while its attacker goes home.
+  // The attack's cue lasts until its first blow lands; its last blow holds the next cue while its attacker goes home (one that `stays` is there).
   for (const b of struck) {
-    s.landing.get(b.who)?.push({ who: b.on.who, at, dur: tm.dur, pause: pauseOf(b.on) });
+    s.landing.get(b.who)?.push({ who: b.on.over ?? b.on.who, at, dur: tm.dur, pause: pauseOf(b.on) });
     const attack = s.awaiting.get(b.who);
     if (attack !== undefined) {
       attack.dur = at - attack.at;
       s.awaiting.delete(b.who);
     }
-    if (b.last) s.t = Math.max(s.t, at + tm.gap + returnMs(d.timing.level));
+    if (b.last) s.t = Math.max(s.t, at + tm.gap + (b.stays ? 0 : returnMs(d.timing.level)));
   }
   for (const b of beats) if (b.beat === "attack" && b.hits > 0) s.awaiting.set(b.who, laid);
   return laid;
+}
+
+/**
+ * Lays a fall with the blow it is from, or answers null for one that keeps its own moment. The engine says the blow, the
+ * health it took and the fall one after another, and each had its time, so a foe with nothing left stood for half a
+ * second before it fell (the polish of every game, 2026-12-23). The fall's beat goes on the blow's cue, where the stage
+ * makes the blow a killing one's and has the figure fall as its pause ends; the fall's own cue keeps its time and changes
+ * the page as it did, so a plate stands while its bar runs out.
+ */
+function withItsBlow<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, beats: readonly Beat[], d: LayoutDeps<G>): MutLaid<G> | null {
+  const [fall, ...more] = beats.filter((b) => b.beat !== "sound");
+  if (fall?.beat !== "defeat" || fall.how !== "fall" || fall.late === true || fall.by !== undefined || more.length > 0 || d.timing.level === "off") return null;
+  const from = s.struck.get(fall.who);
+  if (from === undefined) return null;
+  // Only on a stage that runs a fall by its blow, which is then as much longer.
+  const going = d.timing.going?.(fall.who, fall.how, from.after - KILL_GAP) ?? 0;
+  if (going <= (d.timing.going?.(fall.who, fall.how, null) ?? 0)) return null;
+  const { by, after } = from, dur = defeatMs(fall.how, fall.weight);
+  by.beats = [...by.beats, { ...fall, after }];
+  by.falls = [...(by.falls ?? []), { cue, beats, after, dur }];
+  s.struck.delete(fall.who);
+  s.falls = Math.max(s.falls, by.at + after + dur);
+  s.busy = Math.max(s.busy, s.falls);
+  s.gone = Math.max(s.gone, by.at + going + STILL_MS);
+  const laid: MutLaid<G> = { cue, beats: [], at: s.t, dur: 0, seq: s.cues.length, view: s.view, fell: true };
+  s.anchor = s.t;
+  s.cues.push(laid);
+  return laid;
+}
+
+/** The play a block begins, where its card flies to where it acts and no beat of the block's start sends it to a place in play. */
+function playOf<G extends GameShape>(block: Block<EventOf<G>>, start: MutLaid<G>, d: LayoutDeps<G>): Play | null {
+  const card = d.timing.plays === undefined ? null : playedIn(block);
+  const ms = card === null ? 0 : d.timing.plays!(card.uid);
+  if (card === null || ms <= 0) return null;
+  const sent = sentFrom(start.beats, card.uid);
+  if (sent !== null && !isPile(sent.to)) return null;
+  const play: Play = { uid: card.uid, there: start.at + ms, to: sent?.to ?? card.to, by: null, on: [], acts: null, back: null };
+  reads(play, start.beats);
+  return play;
 }
 
 function layLog<G extends GameShape>(log: Log<EventOf<G>>, within: readonly Block<EventOf<G>>[], s: LayoutState<G>, d: LayoutDeps<G>): void {
   for (const x of log) {
     if (isBlock(x)) {
       const outer = s.busy;
+      const around = s.play;
       const start = lay(s, { t: "block", block: x, edge: "start", within }, d);
+      const play = playOf(x, start, d);
+      if (play !== null) s.play = play;
       // The block ends once its start's own motion and every child's has run: nothing before it holds it open.
       s.busy = Math.max(s.t, start.at + start.dur);
       layLog(x.children, [...within, x], s, d);
+      if (play !== null) {
+        // A flight the game's own beat took over is not laid.
+        if (s.play === play) {
+          const leaves = Math.max(play.acts ?? play.there, play.back ?? 0);
+          start.plays = { uid: play.uid, on: play.on, by: play.by, there: play.there - start.at, leaves: leaves - start.at, to: play.to };
+          s.home = Math.max(s.home, leaves + HOME_MS);
+        }
+        s.play = around;
+      }
       s.t = Math.max(s.t, s.busy);
       lay(s, { t: "block", block: x, edge: "end", within }, d);
       s.busy = Math.max(outer, s.busy);
     } else {
       s.view = d.engine.fold(s.view, x);
-      lay(s, { t: "event", event: x, within }, d);
+      const { at } = lay(s, { t: "event", event: x, within }, d);
+      if (s.play !== null && isBack(x, s.play.uid)) s.play.back = Math.max(at, s.play.there);
     }
   }
 }
@@ -160,18 +269,19 @@ function layLog<G extends GameShape>(log: Log<EventOf<G>>, within: readonly Bloc
  * Lays a replay out on its clock: its panels, then its cues depth first in log order, each with its start and length at
  * `speed`, and the presented view after it. Starts never go backwards, so folding at each start folds in log order.
  */
-export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<Replay<G>, "shown" | "panels">, d: LayoutDeps<G>, speed: Speed): { readonly cues: readonly Laid<G>[]; readonly total: number } {
-  const s: LayoutState<G> = { t: 0, busy: 0, anchor: 0, view: from, cues: [], strikes: new Strikes(), awaiting: new Map(), landing: new Map(), posed: new Map(), lastHit: new Map(), gone: 0, blow: null };
+export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<Replay<G>, "shown" | "panels">, deps: LayoutDeps<G>, speed: Speed): { readonly cues: readonly Laid<G>[]; readonly total: number } {
+  const f = speedFactor[speed];
+  const d: LayoutDeps<G> = { ...deps, timing: { ...deps.timing, factor: f || 1 } };
+  const s: LayoutState<G> = { t: 0, busy: 0, anchor: 0, view: from, cues: [], strikes: new Strikes(), awaiting: new Map(), landing: new Map(), posed: new Map(), lastHit: new Map(), struck: new Map(), falls: 0, gone: 0, blow: null, play: null, home: 0 };
   for (const panel of replay.panels) {
     lay(s, { t: "panel", panel, edge: "start" }, d);
     s.t = Math.max(s.t, s.busy);
     lay(s, { t: "panel", panel, edge: "end" }, d);
   }
   layLog(replay.shown, [], s, d);
-  const f = speedFactor[speed];
-  const total = Math.max(s.t, s.busy) * f;
+  const total = Math.max(s.t, s.busy, s.home) * f;
   const sped = (blows: Readonly<Record<string, readonly BlowAhead[]>>) => Object.fromEntries(Object.entries(blows).map(([who, on]) => [who, on.map((b) => ({ ...b, at: b.at * f, dur: b.dur * f, pause: b.pause * f }))]));
-  return { cues: s.cues.map(({ blows, ...c }) => ({ ...c, at: c.at * f, dur: c.dur * f, ...(blows === undefined ? {} : { blows: sped(blows) }) })), total };
+  return { cues: s.cues.map(({ blows, plays, ...c }) => ({ ...c, at: c.at * f, dur: c.dur * f, ...(blows === undefined ? {} : { blows: sped(blows) }), ...(plays === undefined ? {} : { plays: { ...plays, there: plays.there * f, leaves: plays.leaves * f } }) })), total };
 }
 
 /**
@@ -179,6 +289,12 @@ export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<
  * Normal): longer than a fallen figure's going and the longest walk after it.
  */
 export const REST_HOLD_MS = 2500;
+
+type Pace = Extract<Beat, { readonly beat: "pace" }>;
+/** A replay's own speed, which each starts at. */
+const STEADY: Pace = { beat: "pace", rate: 1 };
+/** The pace a cue sets, or null. */
+const paceOf = (c: { readonly beats: readonly Beat[] }): Pace | null => c.beats.findLast((b): b is Pace => b.beat === "pace") ?? null;
 
 /**
  * The replayer the store drives (game.ts `Replayer`). `view()` before the first `reset` throws: a session starts with
@@ -197,14 +313,16 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
   let factor = 1;
   let lastNow = 0;
   let rate = 1;
+  let pace: Pace = STEADY;
   let skips = 0;
   let running = false;
   let current: Replay<G> | null = null;
   let id = 0;
   let speed: Speed = "normal";
   let reach: ((who: string, at: string) => number) | null = null;
-  let going: ((who: string, how: "fall" | "flee", kill: number | null) => number) | null = null;
+  let going: ((who: string, how: FallHow, kill: number | null) => number) | null = null;
   let placed: (() => boolean) | null = null;
+  let plays: ((uid: number) => number) | null = null;
 
   const motion = (): MotionSetting => deps.motion();
 
@@ -231,8 +349,9 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     while (next < cues.length && cues[next]!.at <= until) {
       const c = cues[next]!;
       next++;
+      pace = paceOf(c) ?? pace;
       presented = { v: c.view };
-      const d: Delivered<EventOf<G>> = { cue: c.cue, beats: c.beats, at: c.at, dur: c.dur, seq: c.seq, snap, replay: id, ...(c.blows === undefined ? {} : { blows: c.blows }) };
+      const d: Delivered<EventOf<G>> = { cue: c.cue, beats: c.beats, at: c.at, dur: c.dur, seq: c.seq, snap, replay: id, ...(c.blows === undefined ? {} : { blows: c.blows }), ...(c.plays === undefined ? {} : { plays: c.plays }), ...(c.falls === undefined ? {} : { falls: c.falls }), ...(c.fell === undefined ? {} : { fell: c.fell }) };
       for (const fn of listeners) fn(d);
       if (stop && next < cues.length && waits()) {
         t = c.at;
@@ -257,6 +376,32 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     for (const fn of settleListeners) fn(s);
   }
 
+  /** When the next cue yet to run that sets a pace is due (`steady`: one a press does not end), or null. */
+  function paceTurns(steady = false): number | null {
+    for (let i = next; i < cues.length; i++) {
+      const p = paceOf(cues[i]!);
+      if (p !== null && !(steady && p.press === "ends")) return cues[i]!.at;
+    }
+    return null;
+  }
+
+  /** The replay's clock moves on by `ms` of the page's, each stretch at its own pace: a frame drawn late runs no slow stretch at the quick one's. */
+  function run(ms: number): void {
+    for (let left = ms; ; ) {
+      deliverUntil(t, false);
+      if (waiting) return;
+      const fast = rate === 1 ? pace.rate : Math.max(rate, pace.rate);
+      const turn = paceTurns();
+      if (turn === null || t + left * fast < turn) {
+        t += left * fast;
+        deliverUntil(t, false);
+        return;
+      }
+      left -= (turn - t) / fast;
+      t = turn;
+    }
+  }
+
   function frame(at: number): boolean {
     if (!running || at !== id) return false;
     if (next < cues.length && waits()) {
@@ -264,12 +409,18 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       return true;
     }
     const now = clock.now();
-    t += (now - lastNow) * rate;
+    const ms = now - lastNow;
     lastNow = now;
-    deliverUntil(t, false);
+    const had = next;
+    run(ms);
     // Every cue has run: the page rests once every figure stands in its place (ask T7-rest-walk), never later than
-    // REST_HOLD_MS of stage time after the last cue.
-    if (t >= total && (placed === null || placed() || t >= total + REST_HOLD_MS * factor)) {
+    // REST_HOLD_MS of stage time after the last cue. Where the page waits, cues are left though their hour has come.
+    // Whom the cue that landed in this very frame brought in, the page has yet to draw, and the stage to place: it is
+    // asked on the next one (at off nobody walks in, and nothing waits). Regression (gfx/input/rest.spec.ts,
+    // 2026-12-22): on a slow machine one frame outlasted a newcomer's whole walk in, and the page rested with that foe's
+    // plate and intent unseen.
+    const drawn = next === had || levelOf(motion()) === "off";
+    if (next >= cues.length && t >= total && (placed === null || (drawn && (placed() || t >= total + REST_HOLD_MS * factor)))) {
       settle();
       return false;
     }
@@ -289,13 +440,14 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       id++;
       current = replay;
       const level = levelOf(motion());
-      const laid = layoutReplay(view(), replay, { engine: deps.engine, cues: deps.cues, obs: deps.obs(), before: replay.before ?? null, timing: { level, reach: (who, at) => (reach === null ? 0 : reach(who, at)), going: (who, how, kill) => (going === null ? null : going(who, how, kill)) } }, speed);
+      const laid = layoutReplay(view(), replay, { engine: deps.engine, cues: deps.cues, obs: deps.obs(), before: replay.before ?? null, timing: { level, reach: (who, at) => (reach === null ? 0 : reach(who, at)), going: (who, how, kill) => (going === null ? null : going(who, how, kill)), plays: (uid) => plays?.(uid) ?? 0 } }, speed);
       cues = laid.cues;
       total = laid.total;
       factor = speedFactor[speed];
       next = 0;
       t = 0;
       rate = 1;
+      pace = STEADY;
       skips = 0;
       running = true;
       lastNow = clock.now();
@@ -322,6 +474,13 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
           return;
         }
       }
+      if (pace.press === "ends") {
+        const to = paceTurns(true) ?? total;
+        if (t < to) {
+          t = to;
+          return;
+        }
+      }
       skips++;
       if (skips === 1) rate = SKIP_RATE;
       else finish("waits");
@@ -343,7 +502,8 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       settleListeners.add(fn);
       return () => settleListeners.delete(fn);
     },
-    progress: (): ReplayProgress | null => (running && !waiting ? { replay: id, t, factor } : null),
+    coming: () => (running ? cues.slice(next) : []),
+    progress: (): ReplayProgress | null => (running && !waiting ? { replay: id, t, factor, total, ...(rate === 1 ? {} : { rate }) } : null),
     setReach(fn): void {
       reach = fn;
     },
@@ -352,6 +512,9 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     },
     setPlaced(fn): void {
       placed = fn;
+    },
+    setPlays(fn): void {
+      plays = fn;
     },
     errors,
   };

@@ -9,8 +9,11 @@
 // turn starts from: health, the enemies, the case, statuses, Drunk, and the
 // known window that the next hand is drawn from.
 
-import type { CardFace, CardSymbol, CardUid, DefeatTarget, DownState, EncSim, Effect, Amount, PayWay, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
-import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, standingHealth, staticTotal, wayPaid } from "@yard/core";
+import type { DelayedEffect, Amount, CardFace, CardSymbol, CardUid, DefeatTarget, DownState, Effect, EncSim, Goal, PayWay, Statuses, StepDef, StepState, SummonOp, Sym } from "@yard/core";
+import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, endsWith, enemyDef, enemyMaxHp, faceOf, hereOf, isLastAct, lying, mayGetUp, mechValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, standingOr, staticTotal, wayPaid, waysHere } from "@yard/core";
+import type { Clock } from "./clock.ts";
+import { cameAnyway, timeCost } from "./clock.ts";
+import { lastingValue, wonWorth } from "./lasting.ts";
 
 export type EvalWeights = {
   readonly win: number;
@@ -169,7 +172,7 @@ export function effectWorth(effect: Effect): number {
         v += amountOf(op.amount) * 0.9;
         break;
       case "draw":
-        v += amountOf(op.n) * 3;
+        v += Math.min(6, amountOf(op.n)) * (op.free === true ? 6 : 3);
         break;
       case "scry":
         v += amountOf(op.n) * 1;
@@ -223,6 +226,22 @@ export function effectWorth(effect: Effect): number {
         break;
       case "hunch":
         v += 4;
+        break;
+      case "comeBack":
+        v += 3;
+        break;
+      case "takeBack":
+        // Two cards of your own choosing, Paired; free, their energy too.
+        v += op.free === true ? 13 : 8;
+        break;
+      case "flee":
+        v += 14;
+        break;
+      case "repeat":
+        v += effectWorth(op.effect) * amountOf(op.times);
+        break;
+      case "thisTurn":
+        v += op.rule === "both" ? 8 : op.rule === "wild" ? 5 : 3;
         break;
       case "turnAround":
       case "twice":
@@ -415,6 +434,24 @@ export type TurnsLeft = {
   readonly symbolTurns: number;
 };
 
+/** Turns at the pace until one way of a step fills it; Infinity for one that never can. */
+function wayTurns(es: EncSim, s: StepState, g: Goal, pace: Pace): number {
+  if (g.goal === "symbols") return Math.max(0, g.count - s.placed) / pace.symbols;
+  if (g.goal === "deed") {
+    if (!deedOpen(es, g.deed)) return Infinity;
+    const d = g.deed;
+    if (!("enemy" in d)) return g.count - (s.deeds?.times ?? 0);
+    const hp = es.enc.enemies.find((e) => e.enemy === d.enemy)?.hp ?? 0;
+    return d.did === "blow" ? Math.max(1, d.atLeast / pace.damage) : d.did === "leaves" ? Math.max(0, hp - d.atMost) / pace.damage : Math.max(hp / pace.damage, d.turn - es.enc.turn);
+  }
+  if (es.enc.defeated.some((d) => defeats(g.enemy, d))) return 0;
+  // Rule 35: a Defeat way fills only once its enemy is defeated. One not on the board yet (waiting behind his desk,
+  // in a later wave) is still to beat at its full HP; read as no HP at all, Big Sal's "Talk terms, or put Sal down"
+  // and the Peacoat's step counted as done before either came (core2-check, the players' item 5; game2-rules).
+  const named = es.enc.enemies.filter((e) => defeats(g.enemy, e));
+  return (named.length > 0 ? named.reduce((n, e) => n + e.hp + e.block, 0) : comingHp(es, g.enemy)) / pace.damage;
+}
+
 /**
  * Turns the case has left at the pace: each unfilled step's way that fills soonest (symbols at the pace's
  * symbols, a Defeat at its targets' HP and Block over the pace's damage, a Survive at its turns left), summed.
@@ -425,51 +462,63 @@ export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
   let symbolTurns = 0;
   // One named by a Defeat step who lies beaten (core engine/down.ts) is done with, unless he is up again before the rest is.
   const lain: DownState[] = [];
-  for (const s of progressSteps(es.enc.progress)) {
-    if (s.filled) continue;
-    const down = s.def.goals.length === 1 && s.def.goals[0].goal === "defeat" ? lying(es).find((d) => defeats((s.def.goals[0] as { readonly enemy: DefeatTarget }).enemy, d.enemy)) : undefined;
-    if (down !== undefined) {
-      lain.push(down);
+  const { enc } = es;
+  for (const [i, b] of enc.progress.beats.entries()) {
+    // Any one of its steps is enough: the soonest.
+    if (b.any === true) {
+      const soonest = Math.min(...b.steps.map((s) => (s.filled ? 0 : Math.min(...s.def.goals.map((g) => wayTurns(es, s, g, pace))))));
+      if (Number.isFinite(soonest)) turns += soonest;
       continue;
     }
-    let best = Infinity;
-    let bySymbols = false;
-    for (const g of s.def.goals) {
-      let t: number;
-      if (g.goal === "symbols") t = Math.max(0, g.count - s.placed) / pace.symbols;
-      else if (es.enc.defeated.some((d) => defeats(g.enemy, d))) t = 0;
-      else {
-        // Rule 35: a Defeat way fills only once its enemy is defeated. One not on the board yet (waiting behind his desk,
-        // in a later wave) is still to beat at its full HP; read as no HP at all, Big Sal's "Talk terms, or put Sal down"
-        // and the Peacoat's step counted as done before either came (core2-check, the players' item 5; game2-rules).
-        let hp = 0;
-        let seen = false;
-        for (const e of es.enc.enemies) {
-          if (!defeats(g.enemy, e)) continue;
-          hp += e.hp + e.block;
-          seen = true;
-        }
-        t = (seen ? hp : comingHp(es, g.enemy)) / pace.damage;
-      }
-      if (t < best) {
-        best = t;
-        bySymbols = g.goal === "symbols";
-      }
+    // A man whose fall ends the case is all of its last beat; one who gets up is beaten once and a half, or once with the rest done.
+    const his = b.steps.find((s) => s.key === endsWith(es.game.content, enc.caseId, enc.progress.beats, i));
+    if (his !== undefined) {
+      if (!his.filled) turns += hisTurns(es, b.steps, his, pace);
+      continue;
     }
-    if (!Number.isFinite(best)) continue;
-    turns += best;
-    if (bySymbols) symbolTurns += best;
+    for (const s of b.steps) {
+      if (s.filled) continue;
+      const down = s.def.goals.length === 1 && s.def.goals[0].goal === "defeat" ? lying(es).find((d) => defeats((s.def.goals[0] as { readonly enemy: DefeatTarget }).enemy, d.enemy)) : undefined;
+      if (down !== undefined) {
+        lain.push(down);
+        continue;
+      }
+      let best = Infinity;
+      let bySymbols = false;
+      for (const g of s.def.goals) {
+        const t = wayTurns(es, s, g, pace);
+        if (t < best) {
+          best = t;
+          bySymbols = g.goal === "symbols";
+        }
+      }
+      if (!Number.isFinite(best)) continue;
+      turns += best;
+      if (bySymbols) symbolTurns += best;
+    }
   }
   const rest = turns;
   for (const d of lain) turns += (metChance(d.up, es.enc.turn, rest) * standingHealth(es, d.enemy)) / pace.damage;
   return { turns, symbolTurns };
 }
 
+/** Turns until the man whose fall ends the case is down for good (core engine/down.ts): his health, and the half he gets up with or the steps that keep him down. */
+function hisTurns(es: EncSim, steps: readonly StepState[], his: StepState, pace: Pace): number {
+  const goal = his.def.goals[0] as { readonly goal: "defeat"; readonly enemy: DefeatTarget };
+  const down = lying(es).find((d) => defeats(goal.enemy, d.enemy));
+  const he = es.enc.enemies.find((e) => defeats(goal.enemy, e));
+  const first = down === undefined ? wayTurns(es, his, goal, pace) : 0;
+  if (typeof goal.enemy !== "string" || !mayGetUp(es, goal.enemy) || (he?.falls ?? 0) > 0) return Number.isFinite(first) ? first : 0;
+  const rest = steps.reduce((n, s) => n + (s === his || s.filled ? 0 : Math.min(...s.def.goals.map((g) => wayTurns(es, s, g, pace)))), 0);
+  const again = standingHealth(es, down?.enemy ?? he ?? { enemy: goal.enemy, maxHp: enemyDef(es.game.content, goal.enemy).hp }) / pace.damage;
+  return (Number.isFinite(first) ? first : 0) + Math.min(rest, again);
+}
+
 /** The full HP of the enemy a Defeat way names that is not on the board yet: by type, or by the fixed cast of a slot in its case's waves; Infinity if none can come. */
 function comingHp(es: EncSim, target: DefeatTarget): number {
   const { content } = es.game;
   if (typeof target === "string") return enemyDef(content, target).hp;
-  const kase = caseDef(content, es.enc.caseId);
+  const kase = caseHere(es);
   for (const slot of [...kase.enemies, ...kase.waves.flatMap((w) => w.enemies)]) {
     if (slot.cast !== null && slot.cast.cast === "fixed" && slot.cast.name === target.cast) return enemyDef(content, slot.enemy).hp;
   }
@@ -508,9 +557,9 @@ function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights, named: readonl
       // are. Left out, a fill that called the Ragman down to Sorkin's Vault read as 140 HP lost, and the expert kept
       // one shaken rat alive for a hundred turns rather than read the last ticket (game2-b3, 2026-12-04).
       const next = es.enc.waves.findIndex((x) => x.came === 0);
-      const wave = next === -1 ? undefined : caseDef(content, es.enc.caseId).waves[next];
+      const wave = next === -1 ? undefined : caseHere(es).waves[next];
       for (const slot of wave?.enemies ?? []) {
-        if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
+        if (!slotComes(es.run, slot)) continue;
         const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
         v += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, slot.enemy).hp + w.enemyAlive;
       }
@@ -533,9 +582,10 @@ export type WaveDue = number | readonly [number, number] | null;
  * What a search knows at its root and values the same at every leaf (bots-leaf, 2026-12-03): for each Habit in
  * hand there, what it is worth in play (its value per turn times the turns the case has left after this one); and
  * each wave's turn as the root saw it (game2-players, 2026-12-04), so a coin tossed inside a leaf's enemy turn (rule
- * 178), a roll the player cannot see at the root, is read at its public odds and not at the sample's result.
+ * 178), a roll the player cannot see at the root, is read at its public odds and not at the sample's result. In a fight
+ * past its ordinary length, `clock` (clock.ts).
  */
-export type LeafContext = { readonly habits: ReadonlyMap<CardUid, number>; readonly dues: readonly WaveDue[] | null };
+export type LeafContext = { readonly habits: ReadonlyMap<CardUid, number>; readonly dues: readonly WaveDue[] | null; readonly clock?: Clock };
 
 export const NO_CONTEXT: LeafContext = { habits: new Map(), dues: null };
 
@@ -562,7 +612,7 @@ export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: 
   const enc = es.enc;
   if (enc.waves.length === 0 || (w.waves === 0 && es.game.content.tuning.roomWaves !== true)) return 0;
   const { content } = es.game;
-  const kase = caseDef(content, enc.caseId);
+  const kase = caseHere(es);
   const left = caseTurnsLeft(es, pace).turns;
   // A wave an unfilled step's call brings (rule 138: the first still to come) is met whenever the case is cracked, and
   // fillArrivals prices it with that step; here it would count twice.
@@ -575,9 +625,9 @@ export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: 
   const costOf = (i: number): number => {
     let cost = 0;
     for (const slot of kase.waves[i]?.enemies ?? []) {
-      if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
+      if (!slotComes(es.run, slot)) continue;
       const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
-      cost += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, slot.enemy).hp + w.enemyAlive;
+      cost += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyMaxHp(es.game, es.run, enemyDef(content, slot.enemy)) + w.enemyAlive;
     }
     return cost;
   };
@@ -755,7 +805,22 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
   const held = [...enc.progress.held.symbols];
   let wilds = enc.progress.held.wilds;
   enc.progress.beats.forEach((b, i) => {
+    // Of steps any one of which is enough, only how near the nearest of them is counts.
+    let near = 0;
     for (const s of b.steps) {
+      if (s.over === true) continue;
+      if (!s.filled && s.def.goals.some((g) => g.goal === "deed")) {
+        const ways = s.def.goals.map((g) => (g.goal === "symbols" ? s.placed / g.count : g.goal === "deed" && deedOpen(es, g.deed) ? (s.deeds?.times ?? 0) / g.count : -1));
+        // A deed that can be done no more is a way gone.
+        if (ways.includes(-1)) v -= w.stepFilled / 2;
+        if (i === open) (b.any === true ? (near = Math.max(near, ...ways)) : (v += w.stepProgress * Math.max(0, ...ways)));
+        continue;
+      }
+      if (!s.filled && b.any === true) {
+        const g = stepGoalCount(s.def);
+        if (i === open && g.symbols !== null && g.symbols > 0) near = Math.max(near, s.placed / g.symbols);
+        continue;
+      }
       if (s.filled) {
         // Somebody lost is a step out of the way and no more: he is worth half of one sent home.
         v += s.lost === true ? w.stepFilled / 2 : w.stepFilled;
@@ -778,6 +843,7 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
         v += (w.heldProgress * w.stepProgress * (g.symbols - s.placed - room)) / g.symbols;
       }
     }
+    v += w.stepProgress * near;
   });
   const o = enc.progress.optional;
   if (o !== null && o.filled) v += optionalWorth(o.def.reward, w);
@@ -788,9 +854,17 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
 
 /**
  * The value of a sample at a leaf: after the enemy turn, or an encounter that has ended. `ctx` holds what the
- * search's root knows (LeafContext): a Habit it saw in hand is worth its value while it is in play here.
+ * search's root knows (LeafContext): a Habit it saw in hand is worth its value while it is in play here. What the fight
+ * has done to the run's deck for good counts at every leaf the run lives through (lasting.ts), and past a fight's
+ * ordinary length so does the time (clock.ts).
  */
 export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
+  const v = fightValue(es, w, ctx);
+  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es) - timeCost(ctx.clock, es);
+}
+
+/** What the fight itself is worth at a leaf. */
+function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   const enc = es.enc;
   const hp = es.run.hp;
   if (enc.outcome === "loss" || hp <= 0) return w.loss + hp;
@@ -799,7 +873,7 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   // A favor kept is one for a later fight, and the run's last fight has none after it.
   const owed = enc.rack === undefined || (caseDef(es.game.content, enc.caseId).tier === "boss" && isLastAct(es.game, es.run)) ? 0 : OWED * enc.rack.length;
   // Gold paid in the fight is gold the run does not have, at what an optional step's is worth.
-  const paid = (enc.goldPaid ?? 0) * w.optionalGold + (enc.noRelic === true ? RELIC : 0);
+  const paid = (enc.goldPaid ?? 0) * w.optionalGold + (enc.noRelic === true ? RELIC : 0) + (feeLost(es) ? FEE : 0);
   const mech = mechValue(es) + owed;
   if (enc.outcome === "victory") return w.win + w.hp * hp + mech - paid - (enc.unpaid === true || paysNothing(es) ? UNPAID : 0) - (hounded(es) ? HOUNDED : 0);
   let v = w.hp * hp + caseValue(es, w) + mech - paid;
@@ -835,7 +909,8 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   const kept = enc.piles.hand;
   if (kept.length > 0) {
     const need = neededSymbols(es);
-    for (const h of kept) v += w.kept * handCardValue(es, h.uid, need);
+    // One that costs nothing next turn is played on top of what the turn's energy buys: most of its worth.
+    for (const h of kept) v += (h.free === true ? 2 : 1) * w.kept * handCardValue(es, h.uid, need);
   }
   v += w.window * windowValue(es, enc.piles.window, kept.length > 0 ? kept[kept.length - 1]!.uid : null);
   let junk = 0;
@@ -843,11 +918,22 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   for (const uid of enc.piles.discard) if (defOf(es.game, es.run, uid).type === "junk") junk++;
   for (const uid of enc.piles.window) if (defOf(es.game, es.run, uid).type === "junk") junk++;
   v += w.junk * junk;
-  v += w.delayed * enc.delayed.length;
+  // A module that keeps the lines set for next turn (core Mechanic.lines) says in `value` what each will do.
+  if (es.game.rules.mechanics.defining.lines === undefined) v += enc.delayed.reduce((n, d) => n + w.delayed + blowSet(es, d, w), 0);
   v += w.carried * enc.player.energy;
-  // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (core `mechWonValue`), not the
-  // open state's own worth, part of which is the fight yet to come.
-  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid);
+  v += cameAnyway(ctx.clock, es, w);
+  // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (lasting.ts `wonWorth`), not the
+  // open state's own worth, part of which is the fight yet to come. What a won leaf pays for being hounded, an open one
+  // pays too: unpaid here, every open state outranked the win by it, and a fight one spend from its end was never closed.
+  const dogged = hounded(es) ? HOUNDED : 0;
+  return underTheWin(v - dogged, w.win + w.hp * hp + wonWorth(es) + owed - paid - dogged);
+}
+
+/** A blow set for later turns on somebody standing (the `delay` operation), as health he has lost, what is over his health not counted. */
+function blowSet(es: EncSim, line: DelayedEffect, w: EvalWeights): number {
+  const uid = line.target === undefined ? null : standingOr(es, line.target);
+  const him = es.enc.enemies.find((e) => e.uid === uid);
+  return him === undefined ? 0 : w.enemyHp * 0.9 * Math.min(him.hp, damageOf(line.effect, 1) * (line.turns ?? 1));
 }
 
 /** What somebody who owes you one is worth unasked, in health: he is asked only for more than that. */
@@ -866,10 +952,15 @@ const hounded = (es: EncSim): boolean => {
 };
 /** A case that could have paid, closing in the way that pays nothing (content `CaseDef.pays`: a widow made). */
 function paysNothing(es: EncSim): boolean {
-  const pays = (w: PayWay): boolean => w.card || w.gold !== 0;
+  if (es.enc.job !== undefined) return false;
+  const pays = (w: PayWay): boolean => w.card || w.gold !== 0 || w.each !== undefined;
   const way = wayPaid(es);
-  return way !== null && !pays(way) && caseDef(es.game.content, es.enc.caseId).pays!.some(pays);
+  return way !== null && !pays(way) && waysHere(es)!.some(pays);
 }
+/** What a kind of lead's better pay is worth, in health: gone with the first man put down in a Quiet Job, or the last turn of a Rush Job. */
+const FEE = 15;
+/** Whether the better of two ways a kind of lead pays is gone for good (core run/jobs.ts: the best is listed first, and nothing brings it back). */
+const feeLost = (es: EncSim): boolean => es.enc.job !== undefined && (waysHere(es)?.length ?? 0) > 1 && wayPaid(es) !== null && wayPaid(es)!.says !== waysHere(es)![0]!.says;
 /** What an elite's relic is worth, in health: lost with whoever the case says to spare. */
 const RELIC = 15;
 

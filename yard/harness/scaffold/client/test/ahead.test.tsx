@@ -46,9 +46,8 @@ describe("the run page's view of the act ahead", () => {
 });
 
 describe("a way on the run page", () => {
-  // The HU check, the frame fixture in a browser: once the scaffold's pack offered its elite beside a plain fight,
-  // screen.harder-way failed the template's own run page: the elite's cell said "A hard fight" and nothing of the
-  // game's word for an elite or what it pays. Every game made from the template would fail its slice's first gate on it.
+  // Regression: once the scaffold's pack offered its elite beside a plain fight, the elite's cell said "A hard fight" and
+  // nothing of the game's word for an elite or what it pays.
   it("names the harder way by the game's word for it and says what each way pays, in its tooltip's title", () => {
     const s = boardWithWays();
     const o = observe(game, s);

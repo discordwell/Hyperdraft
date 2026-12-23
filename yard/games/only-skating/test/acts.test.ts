@@ -9,7 +9,7 @@
 // health, a boss's growing act shown round by round, and each party's act planted in its own fight.
 //
 // The deliberate breaks: a party whose act is missing from its fight (`missingAsks`); a foe's word the modules do not
-// hold (`strayWords`); a fight that opens on nothing (`silentOpens`); a spot whose first kind is not its shape's
+// hold (`strayWords`); a spot whose first kind is not its shape's
 // (`spotOf`).
 
 import { beforeAll, describe, expect, it } from "vitest";
@@ -17,13 +17,15 @@ import type { CaseDef, EnemyDef, Game, GameState, Op } from "../../../packages/c
 import { intentHidden, legalAction, observe } from "../../../packages/core/src/index.ts";
 import type { PartyId } from "../bible/story.ts";
 import { parties, story } from "../bible/story.ts";
-import { SPOT_KINDS, STARS, act1, sceneOf, spotOf } from "../content/act1.ts";
+import { SPOT_KINDS, act1, sceneOf, spotOf } from "../content/act1.ts";
 import { act2 } from "../content/act2.ts";
 import { act3 } from "../content/act3.ts";
-import { BAILIFF_OF, MANNER, bailiffDefs } from "../content/gods.ts";
+import { BAILIFF_OF, DOUBLES, bailiffDefs } from "../content/gods.ts";
 import type { ActPack, FoeKey } from "../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, foe } from "../content/keys.ts";
 import { LEVEL, REGULAR } from "../content/level.ts";
+import { DUES, faceHit } from "../mechanics/debt/bailiff.ts";
+import { MANNER } from "../mechanics/debt/manner.ts";
 import type { CaseLine, FoeDebt, FoeLine, Kind } from "../mechanics/types.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import { DEBT, DEBT_FOE_EVS, HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS, SHAPE_KIND, dueFlag } from "../mechanics/types.ts";
@@ -72,8 +74,7 @@ const ASKS: Readonly<Record<PartyId, { readonly asks: string; readonly holds: (d
   },
   keepers: { asks: "land before the polish; another kind on a roped turn; land on the framer", holds: (d) => has(d, says(LINE, "polish"), says(LINE, "rope")) || has(d, says(LINE, "frame")) },
   brutes: { asks: "land on the grabber", holds: (d) => has(d, says(LINE, "grab")) && d.pattern.actions.some((a) => a.effect.some(attacks) && a.effect.some(mendsSelf)) },
-  // LN651: the spot's bonus is eaten by a move its intent shows.
-  swarm: { asks: "use the spot early", holds: (d) => has(d, says(LINE, "eat"), (o) => o.op === "summon") && d.pattern.actions.some((a) => a.effect.some((o) => o.op === "attack" && o.times !== 1)) },
+  swarm: { asks: "fell them before more come", holds: (d) => has(d, (o) => o.op === "summon") && d.pattern.actions.some((a) => a.effect.some((o) => o.op === "attack" && o.times !== 1)) },
   debtors: { asks: "land on them first", holds: (d) => has(d, says(LINE, "mark")) },
   privateers: { asks: "land each turn, or pay", holds: (d) => has(d, says(LINE, "fee")) },
   hunter: { asks: "stay under his mark, or land", holds: (d) => has(d, says(LINE, "net")) },
@@ -109,15 +110,6 @@ export function strayWords(pack: Pack): string[] {
       return [];
     }),
   );
-}
-
-/** Every fight that opens on no line, or on a line other than its scene's first (LN548). */
-export function silentOpens(pack: Pack): string[] {
-  return FIGHT_KEYS.filter((k) => pack.cases[fight(k)] !== undefined).flatMap((k) => {
-    const want = sceneOf(k).opening?.text ?? "";
-    const got = pack.cases[fight(k)]!.opening?.says ?? "";
-    return want !== "" && got === want ? [] : [k];
-  });
 }
 
 /** A boss's acts that take no health and bring no one in (the T3 referee's T7; 2.12: each acts from its first turn). */
@@ -206,7 +198,7 @@ describe("the parties' acts in their fights (2.12)", () => {
       const swings = acts.filter((a) => a.name === growing).map((a) => a.hit!);
       expect(swings.length).toBeGreaterThan(8);
       const rising = swings.slice(0, swings.length - 2);
-      const step = Math.round(4 * LEVEL.acts[act].hit * LEVEL.boss.hit * REGULAR.hit);
+      const step = Math.round(4 * LEVEL[act].boss.hit * REGULAR.hit);
       expect(rising.slice(1).map((n, i) => n - rising[i]!)).toEqual(rising.slice(1).map(() => step));
       for (const name of new Set(acts.map((a) => a.name).filter((n) => n !== growing))) expect(new Set(acts.filter((a) => a.name === name).map((a) => a.hit)).size).toBe(1);
       expect(d.traits?.some((t) => new RegExp(`\\b${step} more`).test(t.says)), `${k}'s trait says ${step} more`).toBe(true);
@@ -231,11 +223,11 @@ describe("the gods' Bailiffs (2.8; content/gods.ts)", () => {
     for (const d of defs) expect(lineOfFoe(d), d.id).toEqual({ party: "collectors" });
   });
 
-  it("puts each one's hook in his god's coin, and says it from his first turn", () => {
+  it("puts each one's hook in his god's coin, and says it and that it doubles from his first turn", () => {
     for (const [i, d] of defs.entries()) {
       const k = KINDS[i]!;
       expect(opsOf(d).filter(attacks).map((o) => (o.op === "attack" ? o.flags : null)), d.id).toEqual([[dueFlag(k)]]);
-      expect(d.traits?.map((t) => t.says), d.id).toEqual([MANNER[k]]);
+      expect(d.traits?.map((t) => t.says), d.id).toEqual([`${MANNER[k]} ${DOUBLES}`]);
     }
   });
 
@@ -272,10 +264,8 @@ describe("each fight's spot (LN616, LN617; 2.9)", () => {
     }
   });
 
-  it("stars two fights an act for the codex arm, and gives the session arm's Ultimate bonus to none of the page", () => {
-    for (const act of [1, 2, 3] as const) expect(STARS.filter((k) => FIGHTS[k]!.act === act)).toHaveLength(2);
-    for (const k of PAGE) expect(spotIn(PACK.cases[fight(k)]!).ultimate, k).toBe(STARS.includes(k) ? "codex" : undefined);
-    expect(PAGE.every((k) => spotIn(PACK.cases[fight(k)]!).park === undefined)).toBe(true);
+  it("gives its landing bonus to no fight before the Last Park", () => {
+    for (const k of PAGE) expect([spotIn(PACK.cases[fight(k)]!).ultimate, spotIn(PACK.cases[fight(k)]!).park], k).toEqual([undefined, undefined]);
   });
 
   it("break: a spot whose first kind is not its shape's, or that wears one kind twice, fails as the pack loads", () => {
@@ -283,53 +273,6 @@ describe("each fight's spot (LN616, LN617; 2.9)", () => {
     expect(() => spotOf("a1-sacks", ["grind", "grind"])).toThrow(/wears grind, grind/);
     expect(spotOf("a1-sacks", SPOT_KINDS["a1-sacks"])).toEqual(spotIn(PACK.cases[fight("a1-sacks")]!));
   });
-});
-
-describe("each fight's way in (LN548; story 7)", () => {
-  it("opens every fight of the page and every boss on its scene's first line, in its words", () => {
-    expect(silentOpens(PACK)).toEqual([]);
-  });
-
-  it("break: a fight that opens on nothing, as round 1's every fight did, is caught by silentOpens", () => {
-    const debt = PACK.cases[fight("a2-debt")]!;
-    expect(silentOpens({ ...PACK, cases: { ...PACK.cases, [debt.id]: { ...debt, opening: null } } })).toEqual(["a2-debt"]);
-  });
-
-  it("gives a line to Scuff, to a zine note (narrated), or to a foe of the speaker's party, one in the room where one stands", () => {
-    for (const k of PAGE) {
-      const c = PACK.cases[fight(k)]!;
-      const by = sceneOf(k).opening!.by;
-      const who = c.opening!.who;
-      if (by === "player" || by === "narrator") {
-        expect(who, k).toEqual({ by: "augie" });
-        expect(c.opening!.narrated === true, k).toBe(by === "narrator");
-        continue;
-      }
-      expect(who.by, k).toBe("enemy");
-      if (who.by !== "enemy") continue;
-      expect(PACK.enemies[who.enemy], `${k}: ${who.enemy}`).toBeDefined();
-      const party = FOES[who.enemy as FoeKey].party;
-      const room = c.enemies.map((e) => e.enemy);
-      if (room.some((e) => FOES[e as FoeKey].party === party)) expect(room, k).toContain(who.enemy);
-    }
-  });
-
-  it("names the one person a line's speaker is, where the story names one (Sergeant Tolley, the Provost, the bosses)", () => {
-    const named = (k: string): string | undefined => {
-      const who = PACK.cases[fight(k)]!.opening!.who;
-      return who.by === "enemy" ? who.cast : undefined;
-    };
-    expect([named("a1-again"), named("a2-gap"), named("a1-boss"), named("a2-boss"), named("a3-boss")]).toEqual(["Sergeant Tolley", "Sergeant Tolley", "Colonel Grimshaw", "Suet the Cook", "Lord Alabaster"]);
-    // One of many is the foe's own name.
-    expect(named("a1-first-shrine")).toBeUndefined();
-    expect(story.cast.find((c) => c.id === "priest")!.name).toBe("a Wright");
-  });
-
-  it("does not place the bible's optional tricks until the line can fill a case's optional step (named in the unit's result)", () => {
-    expect(PAGE.filter((k) => PACK.cases[fight(k)]!.optional !== null)).toEqual([]);
-    expect(PAGE.filter((k) => sceneOf(k).optional !== undefined).length).toBe(14);
-  });
-  it.todo("LN548: each fight's optional trick from the bible, filled by the line at a landing, waits on the line's optional-step fill (the unit's open item)");
 });
 
 // ---- the engine: each party's act, planted once in its own fight ------------------------------------------------------------
@@ -385,19 +328,12 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
   const hpLost = (from: GameState, to: GameState): number => from.run.hp - to.run.hp;
   const enemyHp = (s: GameState, uid: number): number => read(game, s).enc.enemies.find((e) => e.uid === uid)!.hp;
 
-  it("opens each fight on its line, said on the stage before her first turn (LN548)", () => {
-    for (const k of ["a1-first-boots", "a1-pilgrims", "a2-debt", "a3-early"]) {
-      const v = observe(game, start(k)).screen as unknown as { readonly stage?: { readonly line: { readonly says: string } | null } };
-      expect(v.stage?.line?.says, k).toBe(sceneOf(k).opening!.text);
-    }
-  });
-
   it("the Levy: each hits 1 harder for each trooper standing, and a hit past her Block takes coin (a2-gap)", () => {
     const s = start("a2-gap");
     const [a, b] = foesOn(s);
     // The Front Trooper's Snatch at 5 a trooper less 1, its base at Act 2's level (content/level.ts) and 1 more a trooper:
     // three standing hit for the base and 3, two for the base and 2.
-    const base = Math.round(4 * LEVEL.acts[2].hit * REGULAR.hit);
+    const base = Math.round(4 * LEVEL[2].plain.hit * REGULAR.hit);
     expect([...shownHits(s).values()]).toEqual([base + 3, base + 3, base + 3]);
     expect([...shownHits(only(s, [a!, b!])).values()]).toEqual([base + 2, base + 2]);
     const one = setPlayer(next(only(s, [a!]), a!, flagged("loot")), 0);
@@ -422,8 +358,8 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     expect(hpLost(planted, four) - hpLost(planted, one)).toBe(3);
   });
 
-  it("the Wrights: a seized trick is held from her discard pile (a1-first-shrine)", () => {
-    const s0 = start("a1-first-shrine", {}, TRICK);
+  it("the Wrights: a seized trick is held from her discard pile (a1-hung)", () => {
+    const s0 = start("a1-hung", {}, TRICK);
     const [wright] = foesOn(s0);
     const s = walled(setPlayer(next(only(s0, [wright!]), wright!, says(LINE, "seize")), 99), wright!);
     const after = endTurn(game, tricks(s, 1, TRICK), `land:${wright}`).state;
@@ -447,13 +383,13 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     expect(lineIn(game, roped).roped).toBe(true);
   });
 
-  it("the Greedyguts: grabbed, she cannot ride and lands only on the grabber; a bite mends him (a2-larder)", () => {
+  it("the Greedyguts: grabbed, she lands only on the grabber, and can ride on out of it; a bite mends him (a2-larder)", () => {
     const s0 = start("a2-larder");
     const [grabber, other] = foesOn(s0);
     const s = next(next(s0, grabber!, says(LINE, "grab")), other!, (o) => o.op === "gainBlock");
     const grabbed = tricks(endTurn(game, setPlayer(s, 99), "ride").state, 1);
     expect(lineIn(game, grabbed).grabbedBy).toBe(grabber);
-    expect(canEnd(grabbed, "ride")).toBe(false);
+    expect(canEnd(grabbed, "ride")).toBe(true);
     expect(canEnd(grabbed, `land:${other}`)).toBe(false);
     expect(canEnd(grabbed, `land:${grabber}`)).toBe(true);
     const hurt = edit(game, only(s0, [grabber!]), (es) => {
@@ -463,13 +399,11 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     expect(enemyHp(bit, grabber!)).toBeGreaterThan(20);
   });
 
-  it("the Teeming: one more comes in, and the spot's bonus is eaten by the move its intent shows (a2-first-swarm; LN651)", () => {
+  it("the Teeming: one more comes in (a2-first-swarm)", () => {
     const s0 = start("a2-first-swarm");
     const [first] = foesOn(s0);
-    expect(lineIn(game, s0).spot.bonus).toBe(true);
     const after = endTurn(game, setPlayer(next(s0, first!, (o) => o.op === "summon"), 99), "ride").state;
     expect(foesOn(after).length).toBe(4);
-    expect(lineIn(game, after).spot.bonus).toBe(false);
   });
 
   it("the Bought: their mark on her next landing (a2-air)", () => {
@@ -519,7 +453,7 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     expect(inHand(game, after, "sign_here")).toHaveLength(1);
     // The Great Swing's first round (18, at Act 3's level for a hard fight's foe: content/level.ts), and 3 more for each
     // debt she owes.
-    const first = Math.round(18 * LEVEL.acts[3].hit * LEVEL.elite.hit * REGULAR.hit);
+    const first = Math.round(18 * LEVEL[3].elite.hit * REGULAR.hit);
     const swing = (o: Op): boolean => o.op === "attack" && o.amount === first;
     const owingTwo = start("a3-oath", { debt: (r) => ({ ...r, owed: [{ id: 1, god: "spin", blessing: null, act: 3, from: "foe" }, { id: 2, god: "flip", blessing: null, act: 3, from: "foe" }], nextId: 3 }) });
     expect(shownHits(next(s0, knight!, swing)).get(knight!)).toBe(first);
@@ -541,6 +475,10 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     const s0 = start("a3-early");
     const on = read(game, s0).enc.enemies.map((e) => e.enemy);
     expect(on).toEqual((["grind", "hands", "flip"] as const).map((k) => foe(BAILIFF_OF[k])));
+    // A fresh player owing nothing, 2026-12-23: three sized as a debt's own hit for 90 on turn 1 of this plain fight. They
+    // wait it out, as a debt's own do, and what they then show is well under her health.
+    expect(read(game, endTurn(game, s0, "ride").state).run.hp).toBe(read(game, s0).run.hp);
+    expect(read(game, s0).enc.enemies.reduce((n, e) => n + faceHit(game, e.enemy) + ((e.statuses as Readonly<Record<string, number>>)[DUES] ?? 0), 0)).toBeLessThan(read(game, s0).run.maxHp / 2);
     const [first] = foesOn(s0);
     const weak = edit(game, s0, (es) => {
       es.enc.enemies[0]!.hp = 1;

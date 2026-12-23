@@ -58,7 +58,7 @@ function driveDownTo(es: EncSim, floor: number): void {
     const op = frame.effect[frame.next];
     if (op === undefined) {
       es.stack.pop();
-      if (frame.done !== null) {
+      if (frame.done?.done === "cardPlayed") {
         if (finishCardPlay === null) throw new Error("fake interpreter: setFinishCardPlay first");
         finishCardPlay(es, frame.done.card, frame.ctx);
       }

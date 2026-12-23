@@ -52,7 +52,7 @@ const leads = [
 describe("the map's pins on a phone", () => {
   it("leaves no pin's box on another's or on a sign, where separate alone left them tangled", () => {
     expect(tangles(separate(leads, fixed, PIN_BOX.w, PIN_BOX.h, PIN_BOX.top, 60, bounds), fixed).length).toBeGreaterThan(0);
-    const at = pinSpots(leads, fixed, bounds, true);
+    const at = pinSpots(leads, fixed, bounds);
     expect(tangles(at, fixed)).toEqual([]);
     for (const p of at) {
       expect(p.x - PIN_BOX.w / 2).toBeGreaterThanOrEqual(bounds.x - 1e-9);
@@ -64,18 +64,32 @@ describe("the map's pins on a phone", () => {
 
   it("moves a pin no further than it must: a pin with room stays where separate put it", () => {
     const lone = [{ x: 600, y: 300 }];
-    expect(pinSpots(lone, fixed, bounds, true)).toEqual(separate(lone, fixed, PIN_BOX.w, PIN_BOX.h, PIN_BOX.top, 60, bounds));
+    expect(pinSpots(lone, fixed, bounds)).toEqual(separate(lone, fixed, PIN_BOX.w, PIN_BOX.h, PIN_BOX.top, 60, bounds));
   });
 
   it("where no spot is clear of every sign, keeps each pin off the others at least", () => {
     const small = { x: 0, y: 0, w: 420, h: 240 };
     const signsEverywhere = [0, 1, 2, 3, 4, 5].flatMap((i) => [0, 1, 2].map((j) => ({ x: i * 70, y: j * 80, w: 40, h: 20 })));
-    const at = pinSpots([0, 1, 2, 3, 4].map((i) => ({ x: 200 + i, y: 120 + i })), signsEverywhere, small, true);
+    const at = pinSpots([0, 1, 2, 3, 4].map((i) => ({ x: 200 + i, y: 120 + i })), signsEverywhere, small);
     expect(tangles(at, []).filter((t) => t.includes("on pin"))).toEqual([]);
   });
 
-  it("leaves the desk's pins where separate puts them", () => {
-    expect(pinSpots(leads, fixed, bounds, false)).toEqual(separate(leads, fixed, PIN_BOX.w, PIN_BOX.h, PIN_BOX.top, 60, bounds));
+  // Regressions (a player's log, 2026-12-22): a tag was taken for 136 wide and drawn 158, over the pay of the pin beside
+  // it; and one with a second row, on a pin hanging loose, leaned over a district's name.
+  it("parts the pins by each one's tag as it is drawn: its width, its rows and its lean", () => {
+    const pins = [{ x: 520, y: 300 }, { x: 640, y: 302 }, { x: 380, y: 296 }];
+    const tags = [{ w: 158, h: 42, loose: true }, { w: 118, h: 21, loose: false }, { w: 171, h: 37, loose: true }];
+    const at = pinSpots(pins, fixed, bounds, tags);
+    // A tag begins 27 px under its pin's middle, and a loose one is turned 14 degrees about it: the box its corners span.
+    const box = (i: number) => {
+      const t = tags[i]!, turn = t.loose ? (14 * Math.PI) / 180 : 0;
+      const corners = [[-t.w / 2, -23], [t.w / 2, -23], [-t.w / 2, 27 + t.h], [t.w / 2, 27 + t.h]].map(([x, y]) => ({ x: at[i]!.x + x! * Math.cos(turn) - y! * Math.sin(turn), y: at[i]!.y + (y === -23 ? -23 : x! * Math.sin(turn) + y! * Math.cos(turn)) }));
+      const xs = corners.map((c) => c.x), ys = corners.map((c) => c.y);
+      return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+    };
+    const over = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    expect([[0, 1], [0, 2], [1, 2]].filter(([i, j]) => over(box(i!), box(j!)))).toEqual([]);
+    expect([0, 1, 2].filter((i) => fixed.some((f) => over(box(i), f)))).toEqual([]);
   });
 });
 

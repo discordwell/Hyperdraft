@@ -9,22 +9,30 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import * as core from "@yard/core";
 import type { Difficulty, Game, GameState } from "@yard/core";
-import type { Bot } from "../src/bots.ts";
+import type { Bot, BotOptions } from "../src/bots.ts";
 import * as cli from "../src/cli.ts";
 import * as harness from "../src/harness.ts";
 import type { PublicModel } from "../src/model.ts";
 import { mix, publicModel } from "../src/model.ts";
 import { applyOverrides } from "../src/overrides.ts";
-import { makeBot } from "../src/task.ts";
+import { botOptions, makeBot } from "../src/task.ts";
+import { ActsRecord } from "./acts.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
+import { OpensLikeAPerson } from "./opening.ts";
+import type { Position } from "./position.ts";
+import { RoundTrip } from "./round-trip.ts";
+import type { RouteNumbers } from "./route-price.ts";
 import { signedFlags } from "./signed-table.ts";
 
 /** The player asked for makes no sense to this build or this kit: its message is for the person who asked. */
 export class NoSuchPlayer extends Error {}
 
-/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route priced`, `--route-numbers FILE`, `--draft HOW`. */
-export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly draft?: string };
+/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`. */
+export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string };
+
+/** `--draft trials`: the kit's own way to draft (trial-draft.ts). */
+const TRIALS = "trials";
 
 /** A player as it is asked for: "strongest", "expert", "habits", "blind" or flags of the build's sim, or a name and more flags after it. */
 export type Ask = {
@@ -33,6 +41,8 @@ export type Ask = {
   readonly pack: { readonly module: string; readonly export: string };
   readonly player: string;
   readonly laid: Laid;
+  /** Each row says what every turn had to do and what was done in it (acts.ts). It changes no choice. */
+  readonly acts?: true;
 };
 
 /** Where a run starts: a seed, and with `log` the state a run log began in. */
@@ -41,6 +51,10 @@ export type Start = {
   readonly difficulty: string;
   readonly salt: number;
   readonly log?: { readonly id: string; readonly hash?: string; readonly profile?: unknown; readonly tuning?: string; readonly coldOpen?: string };
+  /** In place of a run, a fight set up by hand (position.ts). */
+  readonly position?: Position;
+  /** A run gone through again: its actions by their keys, in the player's place. */
+  readonly again?: readonly string[];
 };
 
 /** Cuts a run short, for a trial of whether a build plays at all: past `ms` it stops at the next action. */
@@ -58,8 +72,8 @@ export type PlayedRow = Omit<KitRow, "v" | "game" | "commit" | "player" | "kit">
 
 type Lay = {
   readonly flag: keyof Laid;
-  /** `inner` with `value` of the flag on top. `salt` is the run's; the rest of the flags are in `laid`. */
-  readonly on: (game: Game, inner: Bot, value: string, at: { readonly salt: number; readonly laid: Laid; readonly make: (game: Game) => Bot }) => Promise<Bot>;
+  /** `inner` with `value` of the flag on top. `salt` is the sim's `--salt` for the run, `make` makes `inner` on another game; the rest of the flags are in `laid`, and `options` are the sim's own of the player asked for. */
+  readonly on: (game: Game, inner: Bot, value: string, at: { readonly salt: number; readonly laid: Laid; readonly make: (game: Game) => Bot; readonly options: (game: Game) => BotOptions }) => Promise<Bot>;
   /** `value` as a row says it; absent, as it is. */
   readonly said?: (value: string) => string;
 };
@@ -78,14 +92,70 @@ const LAYS: readonly Lay[] = [
     },
   },
   {
+    // The one way to draft that is the kit's: the others are flags of the build's own sim (`playerOf`).
+    flag: "draft",
+    on: async (game, inner, _trials, { options }) => {
+      const { TrialDraftBot } = await import("./trial-draft.ts");
+      return new TrialDraftBot(game, inner, options(game));
+    },
+  },
+  {
+    flag: "route",
+    on: async (game, inner, name, { laid }) => {
+      const { BoldRoad, boldOf } = await import("./road.ts");
+      const bold = boldOf(name);
+      if (bold !== null) {
+        if (game.content.map === undefined) throw new NoSuchPlayer(`--route ${name} needs a game whose run is travelled on a map`);
+        return new BoldRoad(game, inner, bold);
+      }
+      const { PricedRoute, ROUTES, isRoute } = await import("./route-price.ts");
+      if (!isRoute(name)) throw new NoSuchPlayer(`--route takes bold, bold:ENTER,REST, ${Object.keys(ROUTES).join(", ")}, not ${name}`);
+      return new PricedRoute(game, inner, await numbersOf(laid), name);
+    },
+  },
+  {
     flag: "habits",
     on: async (game, inner, name, { salt, make }) => {
       const { HABITS, HabitBot, isHabits } = await import("./habits.ts");
-      if (!isHabits(name)) throw new NoSuchPlayer(`--habits takes ${Object.keys(HABITS).join(", ")}, not ${name}`);
+      if (!isHabits(name)) throw new NoSuchPlayer(`--habits takes ${Object.keys(HABITS).join(", ")}, or one of them without a habit of its own (full-gift), not ${name}`);
       return new HabitBot(game, inner, name, { salt, make });
     },
   },
+  {
+    // Outermost: whatever a road or a habit would do at a camp, the rule does instead.
+    flag: "camp",
+    on: async (_game, inner, name) => {
+      const { Camp, campOf } = await import("./camp.ts");
+      const share = campOf(name);
+      if (share === null) throw new NoSuchPlayer(`--camp takes a share of health from 0 to 1, not ${name}`);
+      return new Camp(inner, share);
+    },
+  },
+  {
+    flag: "turned",
+    on: turnedOf,
+  },
 ];
+
+async function turnsIn(how: string): Promise<Exclude<ReturnType<typeof import("./turned.ts").turnsOf>, string>> {
+  const turns = (await import("./turned.ts")).turnsOf(how);
+  if (typeof turns === "string") throw new NoSuchPlayer(turns);
+  return turns;
+}
+async function turnedOf(game: Game, inner: Bot, how: string): Promise<Bot> {
+  const { Turned } = await import("./turned.ts");
+  return new Turned(game, inner, await turnsIn(how));
+}
+async function closed(game: Game, how: string): Promise<Game> {
+  const { closing } = await import("./turned.ts");
+  return closing(game, await turnsIn(how));
+}
+
+async function numbersOf(laid: Laid): Promise<RouteNumbers> {
+  if (laid.routeNumbers === undefined) throw new NoSuchPlayer("--route needs --route-numbers FILE (packages/sim/bin/route-numbers.ts writes it)");
+  const { readRouteNumbers } = await import("./route-price.ts");
+  return readRouteNumbers(readFileSync(laid.routeNumbers, "utf8"));
+}
 
 /** The habits "habits" plays with: the whole set, or the nearest this kit has. */
 async function wholeHabits(): Promise<string> {
@@ -107,31 +177,52 @@ const NOT_THE_PLAYERS = ["--game", "--runs", "--seeds", "--from", "--workers", "
 export async function playerOf(ask: Ask): Promise<Player> {
   const file = join(YARD, "..", ask.pack.module);
   if (!existsSync(file)) throw new NoSuchPlayer(`it has no ${ask.pack.module}`);
-  const base = ((await import(pathToFileURL(file).href)) as Record<string, unknown>)[ask.pack.export] as Game | undefined;
-  if (base === undefined) throw new NoSuchPlayer(`${ask.pack.module} has no export ${ask.pack.export}`);
+  const whole = ((await import(pathToFileURL(file).href)) as Record<string, unknown>)[ask.pack.export] as Game | undefined;
+  if (whole === undefined) throw new NoSuchPlayer(`${ask.pack.module} has no export ${ask.pack.export}`);
+  const base = ask.laid.turned === undefined ? whole : await closed(whole, ask.laid.turned);
 
   const [name = "", ...more] = cli.splitFlags(ask.player);
+  if (name.startsWith("own:")) {
+    const { OwnPilotBot, ownPilot } = await import("./own-pilot.ts");
+    const pilot = await ownPilot(YARD, ask.game, name.slice(4));
+    if (typeof pilot === "string") throw new NoSuchPlayer(pilot);
+    const { turned, ...others } = ask.laid;
+    if (more.length > 0 || Object.keys(others).length > 0) throw new NoSuchPlayer(`${name} is a player of the game's own: it takes no flags, and nothing but --turned is laid on it`);
+    const plays = turned === undefined ? name : `${name} --turned ${turned}`;
+    const its = new OwnPilotBot(base, name.slice(4), pilot);
+    const bot = turned === undefined ? its : await turnedOf(base, its, turned);
+    return { plays, play: (start, cut) => playOne(ask.game, base, bot, start, plays, parse(ask.game, []).overrides, ask.acts, cut) };
+  }
   const own = name === "strongest" || name === "habits" ? await strongestFlags(ask.game) : name === "expert" ? ["--skill", "expert"] : name === "blind" ? [] : cli.splitFlags(ask.player);
-  const flags = [...own, ...(own.length > 0 && name.startsWith("--") ? [] : more), ...(ask.laid.draft === undefined ? [] : ["--draft", ask.laid.draft])];
+  const { draft, ...others } = ask.laid;
+  const flags = [...own, ...(own.length > 0 && name.startsWith("--") ? [] : more), ...(draft === undefined || draft === TRIALS ? [] : ["--draft", draft])];
   const barred = flags.find((f) => NOT_THE_PLAYERS.includes(f));
   if (barred !== undefined) throw new NoSuchPlayer(`${barred} says which runs to play, not who plays them: give it to the command itself`);
   // The blind player is the kit's own: no flag of the build's sim says anything about it.
   const Blind = name === "blind" ? (await import("./blind.ts")).BlindBot : null;
   if (Blind !== null && flags.length > 0) throw new NoSuchPlayer(`the blind player takes no ${flags[0]}`);
   const its: Laid = name === "habits" ? { habits: await wholeHabits() } : Blind !== null ? await firstHabits(base) : {};
-  const laid: Laid = { ...its, ...ask.laid };
-  const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers", "draft"]);
+  const laid: Laid = { ...its, ...others, ...(draft === TRIALS ? { draft } : {}) };
+  const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers"]);
   for (const [k, v] of Object.entries(laid)) if (!known.has(k)) throw new NoSuchPlayer(`this kit has no --${k} ${v}`);
 
   let config = parse(ask.game, flags);
   const game = applyOverrides(base, config.overrides);
+  for (const flag of ["prefer", "omit"] as const) forcesSomething(game, flag, config.spec[flag] ?? []);
   let signed: string[] | null = null;
-  const make = async (game: Game, salt: number): Promise<Bot> => {
+  const make = async (game: Game, of: number): Promise<Bot> => {
     // A player that rolls (a random draft, a loose hand) rolls by its salt too. 17 is the sim's own.
-    const { spec } = salt === 0 ? config : parse(ask.game, [...(signed ?? flags), "--salt", String(17 + salt)]);
-    const under = (g: Game): Bot => (Blind === null ? makeBot(g, spec) : new Blind(g));
+    const salt = 17 + of;
+    const { spec } = of === 0 ? config : parse(ask.game, [...(signed ?? flags), "--salt", String(salt)]);
+    const under = (g: Game): Bot => {
+      if (Blind !== null) return new Blind(g);
+      const held = makeBot(g, spec);
+      const { draft: drawn, ...own } = spec;
+      const passes = (spec.omit ?? []).length > 0 || (drawn?.kind === "random" && drawn.take > 0);
+      return passes ? new OpensLikeAPerson(held, makeBot(g, { ...own, omit: [], prefer: [] })) : held;
+    };
     let bot = under(game);
-    for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid, make: under });
+    for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid, make: under, options: (g) => botOptions(spec, g) });
     return bot;
   };
   // Made once now, so a player this build cannot make is refused before any run.
@@ -149,9 +240,21 @@ export async function playerOf(ask: Ask): Promise<Player> {
     play: async (start, cut) => {
       const tuning = start.log?.tuning;
       const its = tuning === undefined ? game : core.withNamedTuning(game, tuning as Parameters<typeof core.withNamedTuning>[1]);
-      return playOne(ask.game, its, await make(its, start.salt), start, plays, config.overrides, cut);
+      return playOne(ask.game, its, await make(its, start.salt), start, plays, config.overrides, ask.acts, cut);
     },
   };
+}
+
+/**
+ * A list of cards to take or to leave has at least one name this build knows. A name no card has is passed over without
+ * a word, so a list of nothing but such names plays the player as it is and its rows read as the forced deck's
+ * (2026-12-22: Delve!'s kinds without their `delve_`, four rows of one player). A list made for a newer build may still
+ * name a few cards this one has not.
+ */
+export function forcesSomething(game: Game, flag: "prefer" | "omit", names: readonly string[]): void {
+  const { cards, relics } = game.content;
+  if (names.length === 0 || names.some((n) => Object.hasOwn(cards, n) || Object.hasOwn(relics, n))) return;
+  throw new NoSuchPlayer(`--${flag}: this build has no card or relic named ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` or any of the ${names.length - 3} after it` : ""}. Its cards are named like ${Object.keys(cards).slice(0, 3).join(", ")}`);
 }
 
 /** Where the build reads its games' manifests; a build with one game alone has none, and its sim knows no `--game`. */
@@ -168,15 +271,16 @@ function parse(game: string, flags: readonly string[]): ReturnType<typeof cli.pa
 /**
  * The flags of the build's strongest player: the one it measures its own content by (harness/jobs/ladder.ts
  * `measuringRung`). A build from before it had one gets the same player as far as it knows the flags: the lookahead
- * player, on the game's own card table where it has one, else on the prior one.
+ * player, on the game's own card table where it has one, else on the prior one. What a game was measured to be won more by
+ * is the command's to lay (bin/play-build.ts): a build is asked for its player without it.
  */
 async function strongestFlags(game: string): Promise<readonly string[]> {
   const ladder = join(YARD, "harness/jobs/ladder.ts");
   type Manifests = { readManifest(id: string): unknown; readonly DEFAULT_GAME?: string };
   const m = existsSync(MANIFESTS) ? ((await import(pathToFileURL(MANIFESTS).href)) as Manifests) : null;
   if (m !== null && existsSync(ladder)) {
-    const { measuringRung } = (await import(pathToFileURL(ladder).href)) as { measuringRung?: (m: unknown) => { readonly flags: readonly string[] } | null };
-    const rung = measuringRung?.(m.readManifest(game)) ?? null;
+    const { measuringRung } = (await import(pathToFileURL(ladder).href)) as { measuringRung?: (m: unknown, rungs: undefined, measured: false) => { readonly flags: readonly string[] } | null };
+    const rung = measuringRung?.(m.readManifest(game), undefined, false) ?? null;
     if (rung !== null) return rung.flags;
   }
   const table = `games/${game}/players/run-policy.json`;
@@ -185,7 +289,8 @@ async function strongestFlags(game: string): Promise<readonly string[]> {
   return [...start, ...rest.filter((f) => knows(game, f)).flat()];
 }
 
-function knows(game: string, flags: readonly string[]): boolean {
+/** Whether the build's sim takes these flags of a player. */
+export function knows(game: string, flags: readonly string[]): boolean {
   try {
     parse(game, flags);
     return true;
@@ -198,11 +303,13 @@ function knows(game: string, flags: readonly string[]): boolean {
 const MOST_ACTIONS = 20_000;
 const MOST_TURNS = (harness as { readonly STALL_TURNS?: number }).STALL_TURNS ?? Infinity;
 
-async function playOne(id: string, game: Game, bot: Bot, start: Start, plays: string, over: ReturnType<typeof cli.parseFlags>["overrides"], cut?: Cut): Promise<PlayedRow> {
-  const { log } = start;
+async function playOne(id: string, game: Game, player: Bot, start: Start, plays: string, over: ReturnType<typeof cli.parseFlags>["overrides"], acts: true | undefined, cut?: Cut): Promise<PlayedRow> {
+  const { log, position } = start;
   const difficulty = start.difficulty as Difficulty;
   const extra = over.cards ?? [];
-  let state: GameState = core.newRun(game, {
+  const by = position === undefined ? null : await import("./position.ts");
+  const bot = position?.line === undefined ? player : new by!.ByLine(player, position.line);
+  let state: GameState = position !== undefined ? by!.stateOf(game, position, start.seed, difficulty) : core.newRun(game, {
     seed: core.seed(start.seed),
     difficulty,
     ...(over.relics === undefined ? {} : { relics: over.relics as NonNullable<Parameters<typeof core.newRun>[1]["relics"]> }),
@@ -215,29 +322,42 @@ async function playOne(id: string, game: Game, bot: Bot, start: Start, plays: st
   const until = cut === undefined ? Infinity : performance.now() + cut.ms;
   bot.reset();
   const record = new RunRecord(game, state);
+  const turns = acts === true ? new ActsRecord(game, state) : null;
+  const round = new RoundTrip();
   for (let i = 0; i < MOST_ACTIONS && state.screen.screen !== "over" && performance.now() < until; i++) {
-    if (state.screen.screen === "encounter" && state.screen.enc.turn > MOST_TURNS) break;
+    if (state.screen.screen === "encounter" && state.screen.enc.turn > Math.min(MOST_TURNS, position?.turns ?? Infinity)) break;
+    if (position !== undefined && state.screen.screen !== "encounter") break;
     const obs = core.observe(game, state);
-    const { key } = bot.decide(obs, saltedModel(publicModel(game, state), start.salt));
+    const before = start.again?.[i];
+    if (before === undefined && start.again !== undefined) break;
+    (bot as { sees?(s: GameState): void }).sees?.(state);
+    const said = before ?? bot.decide(obs, saltedModel(publicModel(game, state), start.salt)).key;
+    const key = before !== undefined || state.screen.screen === "encounter" ? said : round.way(state, said, () => core.legalActions(game, state).map((a) => a.key));
     const legal = core.legalAction(game, state, key);
     if (legal === null) throw new Error(`${bot.name} chose ${key}, which the game does not allow (act ${state.run.act}, day ${state.run.day}, action ${i + 1})`);
     const next = core.step(game, state, legal.action, { events: true });
     if (!next.ok) throw new Error(`the game refused ${key}, which it had listed (act ${state.run.act}, day ${state.run.day}, action ${i + 1})`);
     record.step(state, obs, legal.action, next.state, next.events);
+    turns?.step(state, obs, legal.action);
     state = next.state;
   }
   const spent = process.cpuUsage(from);
   const { result, act, day, ...rest } = record.finish(state);
+  const told = turns?.finish();
+  // The turn a position is left at has begun and is nobody's.
+  const its = told === undefined || position?.turns === undefined ? told : { ...told, turns: told.turns.filter((t) => t.turn <= position.turns!) };
   return {
     seed: start.seed,
     difficulty: start.difficulty,
     salt: start.salt,
     ...(log === undefined ? {} : { start: log.id }),
+    ...(position === undefined ? {} : { start: position.id, mech: state.run.mech }),
     result,
     act,
     day,
     seconds: Math.round((spent.user + spent.system) / 1e4) / 100,
     ...rest,
+    ...(its === undefined ? {} : { acts: its }),
     plays,
     ...(sameStart === undefined ? {} : { sameStart }),
   };

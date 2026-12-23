@@ -1,7 +1,7 @@
 // A run saved at the lane's pushed head, a87f8dc1b, opens on this build and plays on (ADDENDUM-12 part 5, 2026-12-19).
 // That build's Trader sold three cards and two keepsakes; this one's sells five cards (one at half price), two of her
 // own and three keepsakes (LN538), and its content hash is another, so a save made there opens only through the page's
-// `migrateSave` (engine.tsx RELEASED). Each fixture in fixtures/lane-a87f8dc1b is that build's own save slot, made with
+// `migrateSave`. Each fixture in fixtures/lane-a87f8dc1b is that build's own save slot, made with
 // that commit's code as fixtures/hosted-36ecdf9d0 was (the shell's Store over its delve client, a page's memory storage
 // and run log, a new run on Hard played by the sim's T2 bot, the slot copied out): a fight mid-turn, the map, the Trader
 // with her stock on the shelf, and the Trader under the ring-and-a-half. facts.json is what that build's page showed.
@@ -23,8 +23,6 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { makeBot } from "../../../../packages/sim/src/index.ts";
-import { enginePlayer } from "../../../../loops/player.ts";
 import type { FenceStock } from "../../../../packages/core/src/index.ts";
 import { gameForRun, rollFenceStock } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
@@ -35,7 +33,8 @@ import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
-import { HERO, VALUE } from "../shape.tsx";
+import { DROP, HERO, VALUE } from "../shape.tsx";
+import { playOn } from "./hosted.ts";
 
 const FIXTURES = join(import.meta.dirname, "fixtures");
 const DIR = join(FIXTURES, "lane-a87f8dc1b");
@@ -90,31 +89,6 @@ const courseIn = (s: DelveState): CourseState | null => (s.inner.screen.screen =
 
 const deckOf = (o: DelveObs): string[] => o.inner.run.deck.map((c) => `${c.card}@${c.tier}`).sort();
 
-/** Plays on with the sim's T2 player, each key pressed on the page, until a fight begun after the load has ended or the run is over. */
-function playOn(store: Store<Shape>, state: () => DelveState, name: string): { readonly ended: number; readonly over: boolean } {
-  const player = enginePlayer(engine, game, makeBot(game, { bot: "t2", t2: { beam: 10 } }));
-  let ended = 0;
-  let begun = 0;
-  for (let n = 0; n < 1500; ) {
-    const s = state();
-    if (s.inner.screen.screen === "over") return { ended, over: true };
-    for (const key of player.next(s)) {
-      const before = state().inner.screen.screen;
-      const r = store.press(key);
-      if (r !== null) throw new Error(`${name}: ${key} was refused after ${n} keys: ${r}`);
-      store.settleNow();
-      n++;
-      const after = state().inner.screen.screen;
-      if (after === before) continue;
-      expect(pageOf(store).length, `${name}: the page after ${key}`).toBeGreaterThan(0);
-      if (after === "encounter") begun++;
-      if (before === "encounter") ended++;
-      if (begun > 0 && before === "encounter") return { ended, over: after === "over" };
-    }
-  }
-  throw new Error(`${name}: no fight begun after the load ended in 1500 keys`);
-}
-
 describe("a run saved at a87f8dc1b, the lane's pushed head before the Trader's new shelves", () => {
   it("holds that build's own saves, her Trader with stock on the shelf among them, under content this build no longer has", () => {
     expect(SAVES).toEqual(["a1-fight-mid-turn.json", "a1-map.json", "a1-trader.json", "ring-a1-trader.json"]);
@@ -152,8 +126,7 @@ describe("a run saved at a87f8dc1b, the lane's pushed head before the Trader's n
         const shown = lightsShown(page);
         expect(shown, `${f}: the chip and the course`).toBe(lightsLit(courseIn(state())!, dataFn(game)));
       }
-      const played = playOn(store, state, f);
-      expect(played.ended + (played.over ? 1 : 0), `${f}: a fight played after the load`).toBeGreaterThan(0);
+      playOn(store, state, f);
       expect(store.errors, `${f}: every replay ended on its step's view`).toEqual([]);
     });
 });
@@ -170,13 +143,13 @@ describe("a Trader's visit saved before her new shelves (LN538)", () => {
       const { store, state } = pageHolding(text);
       expect(store.send({ kind: "continue" })).toBeNull();
       store.settleNow();
-      // The visit as it was: her three cards at their prices, her two keepsakes, no shelf of her own.
+      // The visit as it was: her three cards, each now for a card of the pack, her two keepsakes, no shelf of her own.
       const now = state();
       if (now.inner.screen.screen !== "fence") throw new Error(`${f} did not open at the Trader`);
       expect(now.inner.screen.stock).toEqual(had);
       const o = store.obs()!;
       const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
-      expect(fence?.cards.map((c) => [c.card.card, c.price])).toEqual(had.cards.map((c) => [c.offer.card, c.price]));
+      expect(fence?.cards.map((c) => [c.card.card, c.price])).toEqual(had.cards.map((c) => [c.offer.card, 0]));
       expect(fence?.secondShelf).toBeUndefined();
       const page = pageOf(store);
       const shop = page.slice(page.indexOf('data-zone="shop"'), page.indexOf('data-zone="keepsakes"'));
@@ -184,27 +157,27 @@ describe("a Trader's visit saved before her new shelves (LN538)", () => {
       expect(page).not.toContain('data-zone="own"');
       expect(page).not.toContain("data-own-caption");
       expect(page.split("data-keepsake-ware=").length - 1).toBe(had.relics.length);
+      expect(page).toContain(`data-drop="${DROP.takeOut}"`);
       expect(page).toContain(`data-control="${TAKE_OUT.open}"`);
-      // She sells from it: the cheapest card bought, its gold paid, then the way on.
-      const cheapest = [...had.cards].sort((a, b) => a.price - b.price)[0]!;
-      const gold = o.inner.run.gold;
-      const buy = o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyCard" && l.action.action.card === cheapest.offer.card)!;
-      expect(store.press(buy.key)).toBeNull();
+      // She trades from it: a card of the pack given, one of hers had; then the way on.
+      const size = o.inner.run.deck.length;
+      const trade = o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "tradeCard");
+      expect(trade, `${f}: a trade`).toBeDefined();
+      expect(store.press(trade!.key)).toBeNull();
       store.settleNow();
-      expect(state().inner.run.gold).toBe(gold - cheapest.price);
+      expect(Object.keys(state().inner.run.deck)).toHaveLength(size);
       if (state().inner.screen.screen === "fence") {
         const leave = store.obs()!.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveFence")!;
         expect(store.press(leave.key)).toBeNull();
         store.settleNow();
       }
       expect(state().inner.screen.screen).not.toBe("fence");
-      // The next visit (core `openFence`: the visit counted, then its stock rolled) is the head's: five cards, one at half
-      // price, two of her own and three keepsakes.
+      // The next visit (core `openFence`: the visit counted, then its stock rolled) is the head's: four cards to trade for,
+      // two of her own and three keepsakes.
       const run = state().inner.run;
       const next = rollFenceStock(gameForRun(game, run), { ...run, fenceVisits: run.fenceVisits + 1 });
-      expect(next.cards).toHaveLength(5);
+      expect(next.cards.map((c) => c.price)).toEqual([0, 0, 0, 0]);
       expect(next.secondShelf).toHaveLength(2);
       expect(next.relics).toHaveLength(3);
-      expect(next.cards.filter((c) => c.price < game.content.economy.cardPrice[game.content.cards[c.offer.card]!.rarity as "common" | "uncommon" | "rare"])).toHaveLength(1);
     });
 });

@@ -14,10 +14,12 @@ import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { CARD_KEYS, EXAMPLE, card, fight } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
-import type { Namer } from "../mechanics/train/payload.ts";
-import { firesOf, forecastOn, layCost, parsePayload, payloadOf, whistleEnds, whistleGrow, whistleMenu, whistleName, whistlePrice, whistleProblem, whistleRead, whistleSeeds } from "../mechanics/train/payload.ts";
+import type { Namer } from "../mechanics/train/lays.ts";
+import { layCost } from "../mechanics/train/lays.ts";
+import { firesOf, forecastOn, parsePayload, payloadOf, whistleEnds, whistleGrow, whistleMenu, whistleName, whistlePrice, whistleProblem, whistleRead, whistleSeeds } from "../mechanics/train/payload.ts";
 import { whistle } from "../mechanics/train/whistle.ts";
 import type { TrainCtx, Whistle } from "../mechanics/types.ts";
+import { firstFight } from "./helpers/chart-walk.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
 
@@ -139,7 +141,7 @@ function promise1Faults(price: typeof layCost): string[] {
       f.hand = [1];
       const ctx = fakeCtx(f, { flatcars: 4 });
       onFlatcar(ctx, f, 2, 2);
-      const play = ctx.port.hand()[0]!.cost;
+      const play = ctx.port.cost(1);
       const want = key === "cinder" ? 1 : Math.max(play, 1);
       const got = price(ctx, 1, 0);
       const at = `${key} at tier ${tier}`;
@@ -173,24 +175,22 @@ describe("promise 1: a card can be laid on any empty carriage for what playing i
       }
   });
 
-  it("promise 1: Flying Switch frees the first lay as each of its three arms says, and the second pays", () => {
-    for (const arm of ["free", "flatcar", "idle"] as const)
-      for (const played of [0, 1]) {
-        const f = fakeFight();
-        f.fittings.add("flying_switch");
-        f.energy = 1;
-        addCard(f, CS, "coal_shovel");
-        addCard(f, SH, "steam_hammer");
-        f.hand = [CS, SH];
-        const ctx = fakeCtx(f, { flatcars: 4, tuning: { flyingSwitch: arm } });
-        ctx.s.turn.played = played;
-        const frees = arm !== "idle" || played === 0;
-        const at = `${arm}, ${played} played`;
-        expect(layCost(ctx, CS, 0), at).toBe(frees ? 0 : 1);
-        expect(layCost(ctx, SH, 1), at).toBe(1);
-        // The price the train takes reads it: two 1-cost lays on 1 energy only when the first is free.
-        expect(whistleProblem(ctx, `${CS}@1,${SH}@2`, named(f)) === null, at).toBe(frees);
-      }
+  it("promise 1: Flying Switch frees the first lay of a turn, cards played before it or not, and the second pays", () => {
+    for (const played of [0, 1]) {
+      const f = fakeFight();
+      f.energy = 1;
+      addCard(f, CS, "coal_shovel");
+      addCard(f, SH, "steam_hammer");
+      f.hand = [CS, SH];
+      const ctx = fakeCtx(f, { flatcars: 4 });
+      ctx.s.turn.count.played = played;
+      const both = `${CS}@1,${SH}@2`;
+      expect(whistleProblem(ctx, both, named(f)), `${played} played, without it`).toBe("laying Coal Shovel and Steam Hammer costs 2 energy: you have 1");
+      f.fittings.add("flying_switch");
+      expect([layCost(ctx, CS, 0), layCost(ctx, SH, 1)], `${played} played`).toEqual([0, 1]);
+      // The price the train takes reads it: two 1-cost lays on 1 energy.
+      expect(whistleProblem(ctx, both, named(f)), `${played} played`).toBeNull();
+    }
     const f = fakeFight();
     addCard(f, CS, "coal_shovel");
     f.hand = [CS];
@@ -198,16 +198,16 @@ describe("promise 1: a card can be laid on any empty carriage for what playing i
   });
 
   it("break: a 0-cost lay that costs 0, caught by promise 1", () => {
-    const planted: typeof layCost = (ctx, uid) => ctx.port.hand().find((h) => h.uid === uid)!.cost;
+    const planted: typeof layCost = (ctx, uid) => ctx.port.cost(uid);
     const faults = promise1Faults(planted);
     expect(faults.length).toBeGreaterThan(0);
     expect(faults.join("\n")).toContain("cut_loose at tier 0 costs 0 to lay");
   });
 });
 
-// ---- promise 2: a lay is only marked until the whistle ---------------------------------------------------------------
+// ---- promise 2: a lay does nothing until the whistle -------------------------------------------------------------------
 
-describe("promise 2: naming a lay changes nothing before the whistle, and an end without it couples nothing", () => {
+describe("promise 2: a lay named with the end of the turn changes nothing before the whistle, and an end without it couples nothing", () => {
   it("promise 2: every member read with a payload naming lays leaves section 9's fight as it was", () => {
     const x = section9(1);
     const before = held(x);
@@ -253,9 +253,10 @@ describe("what the train takes, in its words", () => {
     expect(why("13@3,13@4")).toBe("Salvage Crew is laid twice");
     expect(why("13@3,3@3")).toBe("Salvage Crew and Headbutt are both on carriage 3: a carriage takes one card");
     expect(why("13@3,3@4")).toBe("laying Salvage Crew and Headbutt costs 2 energy: you have 1");
-    expect(why(":hb")).toBe("a highball costs 2 energy: you have 1");
+    expect(why("13@3:hb")).toBe("laying Salvage Crew costs 1 energy and the highball 1 more: you have 1");
+    x.f.energy = 0;
+    expect(why(":hb")).toBe("a highball costs 1 energy: you have 0");
     x.f.energy = 2;
-    expect(why("13@3:hb")).toBe("laying Salvage Crew costs 1 energy and the highball 2 more: you have 2");
     expect(why(":wo")).toBe("Wide open costs 3 energy: you have 2");
     expect(why("13@3:wo")).toBe("laying Salvage Crew costs 1 energy and Wide open 3 more: you have 2");
   });
@@ -267,17 +268,19 @@ describe("what the train takes, in its words", () => {
     expect(whistleProblem(x.ctx, `${CS}@1:wo`, named(x.f))).toBeNull();
   });
 
-  it("takes a lay on a coupled carriage under Swing Coupling, and a highball for 1 with Bigger Whistle", () => {
+  it("takes a lay on a coupled carriage under Swing Coupling, and a highball for nothing with Bigger Whistle", () => {
     const x = section9(2);
     x.f.fittings.add("swing_coupling");
     expect(whistleProblem(x.ctx, "13@1", named(x.f))).toBeNull();
     expect(whistleGrow(x.ctx, "")).toContain("13@1");
     x.f.fittings.add("bigger_whistle");
-    x.f.energy = 1;
+    x.f.energy = 0;
     expect(whistleProblem(x.ctx, ":hb", named(x.f))).toBeNull();
     expect(whistleEnds(x.ctx)).toEqual(["", ":hb"]);
-    // Wide open is the highball and 1 more, so 2 with it.
+    // Bigger Whistle makes the Highball cheaper, and Wide open is 3 still.
     x.f.energy = 2;
+    expect(whistleEnds(x.ctx)).toEqual(["", ":hb"]);
+    x.f.energy = 3;
     expect(whistleEnds(x.ctx)).toEqual(["", ":hb", ":wo"]);
   });
 });
@@ -288,7 +291,9 @@ describe("the menu, the search's seeds and growth in every order", () => {
   it("lists the highball end only where it is paid for and runs a carriage or clears Drag", () => {
     expect(whistleEnds(section9(1).ctx)).toEqual([""]);
     expect(whistleEnds(section9(3).ctx)).toEqual(["", ":hb"]);
-    expect(whistleEnds(section9(2).ctx)).toEqual([""]);
+    const poor = section9(2);
+    poor.f.energy = 0;
+    expect(whistleEnds(poor.ctx)).toEqual([""]);
     const dragged = section9(1);
     dragged.ctx.s.drag = 1;
     expect(whistleEnds(dragged.ctx)).toEqual(["", ":hb"]);
@@ -311,7 +316,7 @@ describe("the menu, the search's seeds and growth in every order", () => {
     const x = section9(1);
     expect(whistleMenu(x.ctx)).toEqual(["", ...[CS, SH, HB[0]!, BR[1]!].flatMap((u) => [1, 2, 3, 4].map((fc) => `${u}@${fc}`))]);
     const two = section9(2);
-    expect(whistleMenu(two.ctx)).toEqual(["", ...[SC, HB[2]!, BR[2]!].flatMap((u) => [3, 4].map((fc) => `${u}@${fc}`))]);
+    expect(whistleMenu(two.ctx)).toEqual(["", ":hb", ...[SC, HB[2]!, BR[2]!].flatMap((u) => [3, 4].map((fc) => `${u}@${fc}`))]);
     two.f.energy = 0;
     expect(whistleMenu(two.ctx)).toEqual([""]);
     const copies = fakeFight();
@@ -322,6 +327,7 @@ describe("the menu, the search's seeds and growth in every order", () => {
 
   it("seeds the menu, then each kind in the hand alone on each open carriage, the highball's after, then Wide open's", () => {
     const x = section9(1);
+    x.f.energy = 1;
     const seeds = whistleSeeds(x.ctx, false);
     expect(seeds[0]).toBe("");
     expect(seeds).toHaveLength(1 + 4 * 4);
@@ -341,7 +347,7 @@ describe("the menu, the search's seeds and growth in every order", () => {
     const f = fakeFight();
     deal(f);
     f.hand = [HB[0]!, HB[1]!];
-    f.energy = 2;
+    f.energy = 1;
     const ctx = fakeCtx(f, { flatcars: 3 });
     expect(whistleSeeds(ctx, false)).toEqual(["", "1@1", "1@2", "1@3"]);
     expect(whistleSeeds(ctx, true)).toEqual(["", "1@1", "1@2", "1@3", "2@1", "2@2", "2@3"]);
@@ -356,7 +362,8 @@ describe("the menu, the search's seeds and growth in every order", () => {
     expect(whistleGrow(ctx, `${SH}@2`).sort()).toEqual([`${CS}@1,${SH}@2`, `${SH}@2,${CS}@3`, `${SH}@2,${CS}@4`, `${SC}@1,${SH}@2`, `${SH}@2,${SC}@3`, `${SH}@2,${SC}@4`].sort());
     expect(whistleGrow(ctx, `${CS}@1,${SH}@3`).sort()).toEqual([`${CS}@1,${SC}@2,${SH}@3`, `${CS}@1,${SH}@3,${SC}@4`].sort());
     // The highball rides along; what the energy cannot pay is not grown.
-    expect(whistleGrow(ctx, `${CS}@1:hb`)).toEqual([]);
+    expect(whistleGrow(ctx, `${CS}@1:hb`)).toContain(`${CS}@1,${SH}@2:hb`);
+    expect(whistleGrow(ctx, `${CS}@1,${SH}@2:hb`)).toEqual([]);
     f.energy = 5;
     expect(whistleGrow(ctx, `${CS}@1:wo`)).toContain(`${CS}@1,${SH}@2:wo`);
     f.energy = 3;
@@ -394,12 +401,12 @@ describe("the payload's name, read back", () => {
     x.f.energy = 9;
     const name = (p: string): string => whistleName(p, onScreen(x.f), (w) => whistlePrice(x.ctx, w));
     expect(name("")).toBe("End turn");
-    expect(name(":hb")).toBe("End turn and highball to activate the whole train again (2 energy, 2 Cinders)");
+    expect(name(":hb")).toBe("End turn and highball to activate the whole train again (1 energy, 2 Cinders)");
     expect(name(":wo")).toBe("End turn and go Wide open to set the whole train alight and activate it again (3 energy, 2 Cinders)");
-    expect(name(`${HB[0]}@3:hb`)).toContain("(3 energy, 2 Cinders)");
+    expect(name(`${HB[0]}@3:hb`)).toContain("(2 energy, 2 Cinders)");
     // A Spark Arrestor takes one off.
     x.f.fittings.add("spark_arrestor");
-    expect(name(":hb")).toContain("(2 energy, 1 Cinder)");
+    expect(name(":hb")).toContain("(1 energy, 1 Cinder)");
   });
 
   it("reads every payload of section 9's turns back from its name, and by plain names, case and spacing loose", () => {
@@ -535,7 +542,7 @@ describe("the member through the engine, on the pack", () => {
 
   // T4 r1 verifier, finding 1: the action list, on the screen and in --json, held the plays and "End turn" only.
   it("offers a lay on the text game's action list, and takes two lays typed in its words", () => {
-    const s = newRun(game, { seed: seed(seedsOf("dev", 1)[0]!), difficulty: "regular" });
+    const s = firstFight(newRun(game, { seed: seed(seedsOf("dev", 1)[0]!), difficulty: "regular" }));
     expect(s.screen.screen).toBe("encounter");
     const obs = observe(game, s);
     const named = actionNames(obs);

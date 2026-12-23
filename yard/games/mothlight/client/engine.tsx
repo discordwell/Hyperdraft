@@ -1,30 +1,37 @@
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
+import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
+import type { Locks } from "./locks.tsx";
+import type { PlayedCard } from "./flight.tsx";
 import { readFrom } from "./outcome.tsx";
 import { played } from "./played.ts";
+import { goOn } from "./saved.ts";
+import type { Deed, PartKind } from "./road/deed.ts";
 import type { RoadView } from "./road/view.ts";
 import { roadView } from "./road/view.ts";
 import type { TurnEnd } from "./turn-end.ts";
 import { turnEndOf } from "./turn-end.ts";
 
 /** What the page reads: core's observation, the lantern the run carries (core shows a module's state in a fight alone), the road, and what ending the turn now costs. */
-export type MothObs = Observation & { readonly lantern: Lantern; readonly road: RoadView; readonly turnEnd: TurnEnd | null };
+export type MothObs = Observation & { readonly lantern: Lantern; readonly road: RoadView; readonly turnEnd: TurnEnd | null; /** The deck without what this fight made. */ readonly owned: Observation["run"]["deck"] };
 
 /** What the fight just won gave back, before anything is chosen: null once the run goes on. */
 export type Paid = { readonly gold: number; readonly health: number };
 
 /**
  * `rest`: what the cove just healed, said once on the chart. `lit`: the act whose beacon has just been lit, as the page
- * was before the next act's chart, until it has swept. `chart`: the chart held open over a fight or a page.
+ * was before the next act's chart, until it has swept. `chart`: the chart held open over a fight or a page. `fired`: the
+ * Power that did something last in the step replayed, for its plaque to light. `locks`: the Verger's, as that step tells
+ * of them. `burnt`: the cards it burned off the draw pile, so far (burnt.tsx).
  */
-export type Local = { readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "swept" } | { readonly t: "chart"; readonly open: boolean } | { readonly t: "scene" };
+export type Local = { readonly burnt: readonly number[]; readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number; readonly locks: Locks; /** The last foe is down, and the fight is on its way out. */ readonly won: boolean; readonly played: PlayedCard | null; /** A fight comes in, or the foes have their turn: the hand is not dealt yet. */ readonly waits: boolean; /** What the last stop's answer gave and took. */ readonly got: string | null; /** The answer being told, before the chart comes. */ readonly deed: Deed | null; /** What of it has got where it goes, and has no event to say so. */ readonly landed: readonly PartKind[] };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "swept" } | { readonly t: "chart"; readonly open: boolean } | { readonly t: "scene" } | { readonly t: "landed"; readonly part: PartKind };
 
 export type Model = {
 
@@ -38,6 +45,15 @@ export type Model = {
   readonly lit: MothObs | null;
   readonly chart: boolean;
   readonly paid: Paid | null;
+  readonly fired: Fired | null;
+  readonly burnt: readonly number[];
+  readonly locks: Locks;
+  readonly won: boolean;
+  readonly played: PlayedCard | null;
+  readonly waits: boolean;
+  readonly got: string | null;
+  readonly deed: Deed | null;
+  readonly landed: readonly PartKind[];
 
   readonly scene: number;
   readonly shell: ShellState;
@@ -88,11 +104,17 @@ const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name
 
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
-  contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
+  contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
+  migrateSave: (state) => goOn(state as GameState),
   variants: VARIANTS,
+  deals: dealTable(game),
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => readFrom({ ...observe(played(state), state), lantern: lanternOf(state.run), road: roadView(played(state), state), turnEnd: turnEndOf(state) }, state),
+  observe: (state) => {
+    const obs = observe(played(state), state);
+    const owned = obs.run.deck.filter((c) => state.run.deck[c.uid]!.lifetime !== "encounter");
+    return readFrom({ ...obs, owned, lantern: lanternOf(state.run), road: roadView(played(state), state), turnEnd: turnEndOf(state) }, state);
+  },
   legal: (obs) => obs.legal.flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [] : [{ key: l.key as string as ActionKey, action: l.action }])),
   step: (state, key) => {
     const g = played(state);
@@ -129,9 +151,9 @@ export const engine: Engine<Shape> = {
     fresh: NEW_PROFILE,
     parse: (raw) => {
       const r = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Profile>;
-      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [], ...(typeof r.met === "object" && r.met !== null ? { met: r.met } : {}) };
+      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [], ...(typeof r.met === "object" && r.met !== null ? { met: r.met } : {}), ...(r.deals === undefined ? {} : { deals: parseDealBook(r.deals) }) };
     },
     started: (profile, state) => (profile.coldOpensSeen.includes(state.run.coldOpen) ? profile : { ...profile, coldOpensSeen: [...profile.coldOpensSeen, state.run.coldOpen] }),
-    afterRun: (profile, state) => profileAfterRun(profile, state),
+    afterRun: (profile, state) => profileAfterRun(profile, state, game),
   },
 };

@@ -1,0 +1,85 @@
+// What is done at a stop, as it is seen and heard (2026-12-23): SCP-261 takes a coin, turns its coils and drops what he
+// bought; the chute takes a card and its flap falls; Ruth reads a card and stamps it; a trophy comes out of its locker.
+// The step's own replay runs each, so it goes at the player's speed and one press goes past it. What draws them goes by
+// the same times (machine.tsx, study.tsx, storeroom.tsx).
+
+import { relicsOffered } from "../../../packages/core/src/index.ts";
+import type { Beat, Cue, MotionLevel } from "../../../packages/shell/src/game.ts";
+import type { BeastSound } from "../audio/cues.ts";
+import type { BeastEvent, BeastObs } from "./shape.tsx";
+
+/** When each thing comes, in ms at Normal from the press. */
+export const STOPS = {
+  /** His coin is in the slot, and his prize money runs down. */
+  pays: { coin: 140 },
+  /** The coils turn; what stood on them tips over the edge and hits the tray; its flap opens; the first thing is in the bar, and so long after it the next. */
+  buys: { turns: 180, tips: 400, drops: 520, opens: 570, lands: 800, next: 80 },
+  /** The card is in the chute's mouth, and down it; the flap is shut. */
+  takesOut: { mouth: 330, in: 430, shuts: 480, ends: 700 },
+  /** She reads two lines of it, and stamps it. */
+  betters: { turned: 100, reads: [170, 320], stamps: 530, ends: 880 },
+  tears: { at: 170, ends: 560 },
+  /** The others' shutters are down; the trophy is out of its locker; it is in the bar. */
+  chooses: { shuts: 260, out: 160, lands: 520, ends: 640 },
+} as const;
+
+/** What the step now told did at a stop: the tray bought, the card gone or made better, the trophy taken. */
+export type Stop =
+  | { readonly on: "buys"; readonly tray: string }
+  | { readonly on: "takesOut" | "betters" | "tears"; readonly card: number }
+  | { readonly on: "chooses"; readonly relic: string; readonly others: number };
+
+/** What was done between two observations of a run: null for anything but these. */
+export function stopOf(was: BeastObs | null | undefined, now: BeastObs | null | undefined): Stop | null {
+  if (was == null || now == null || was === now) return null;
+  const [before, after] = [was.run.deck, now.run.deck], had = new Set(before.map((c) => c.uid));
+  const gone = before.find((c) => after.every((x) => x.uid !== c.uid));
+  const relic = now.run.relics.find((r) => was.run.relics.every((x) => x.relic !== r.relic))?.relic;
+  switch (was.screen.view) {
+    case "fence": {
+      if (now.run.gold >= was.run.gold) return null;
+      if (gone !== undefined) return { on: "takesOut", card: gone.uid };
+      // A tray goes by the first thing on it (trays.tsx `traysOf`), which is the first given.
+      const tray = relic ?? after.find((c) => !had.has(c.uid))?.card;
+      return tray === undefined ? null : { on: "buys", tray };
+    }
+    case "study": {
+      if (gone !== undefined) return { on: "tears", card: gone.uid };
+      const better = before.find((c) => after.some((x) => x.uid === c.uid && x.tier !== c.tier));
+      return better === undefined ? null : { on: "betters", card: better.uid };
+    }
+    case "reward": {
+      const { choice } = was.screen, offered = choice === null || choice.choice === "card" ? [] : relicsOffered(choice);
+      return relic === undefined || offered.every((r) => r.relic !== relic) ? null : { on: "chooses", relic, others: offered.length - 1 };
+    }
+    default:
+      return null;
+  }
+}
+
+const heard = (sound: BeastSound, after: number, gain = 0): Beat => ({ beat: "sound", sound, after, ...(gain === 0 ? {} : { gain }) });
+const hold = (ms: number): Beat => ({ beat: "hold", ms });
+const PRESS_ENDS: Beat = { beat: "pace", rate: 1, press: "ends" };
+
+/** The beats of a cue of a step that did something at a stop; null for a cue it leaves as it is. Told only where things move. */
+export function stopBeats(cue: Cue<BeastEvent>, at: { readonly obs: BeastObs | null; readonly before?: BeastObs | null; readonly level?: MotionLevel }): readonly Beat[] | null {
+  if (cue.t !== "event" || at.level === undefined || at.level === "off") return null;
+  const stop = stopOf(at.before, at.obs), e = cue.event;
+  if (stop === null) return null;
+  const { pays, buys, takesOut, betters, tears, chooses } = STOPS;
+  switch (stop.on) {
+    case "buys":
+      if (e.e === "gold" && e.delta < 0) return [PRESS_ENDS, heard("vend.coin", pays.coin), heard("vend.coil", buys.turns), heard("vend.drops", buys.drops), hold(buys.lands)];
+      // The last of the tray's things stands in the bar as long as the first waits for the next.
+      return e.e === "cardGained" ? [hold(buys.next)] : e.e === "relic" ? [heard("trophy.take", 0), hold(buys.next)] : null;
+    case "takesOut":
+      if (e.e === "gold" && e.delta < 0) return [PRESS_ENDS, heard("vend.coin", pays.coin), heard("chute.shuts", takesOut.shuts), hold(takesOut.ends)];
+      return e.e === "cardRemoved" ? [] : null;
+    case "betters":
+      return e.e !== "cardUpgraded" ? null : [PRESS_ENDS, heard("read.line", betters.reads[0]), heard("read.line", betters.reads[1], -2), heard("read.stamp", betters.stamps), hold(betters.ends)];
+    case "tears":
+      return e.e !== "cardRemoved" ? null : [PRESS_ENDS, heard("card.remove", tears.at), hold(tears.ends)];
+    case "chooses":
+      return e.e !== "relic" ? null : [PRESS_ENDS, ...(stop.others > 0 ? [heard("locker.shuts", chooses.shuts)] : []), heard("trophy.take", chooses.lands), hold(chooses.ends)];
+  }
+}

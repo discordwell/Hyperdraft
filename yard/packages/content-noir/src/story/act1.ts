@@ -38,22 +38,19 @@ export const act1Cases: readonly CaseStory[] = [
   {
     case: SOMEBODYS_BEEN_IN_HER_ROOM, speaker: "bust/landlady", knows: ["flats", "laundry", "street"],
     picture: { cracked: "close/dots_room", passed: "close/dots_room.fought" },
-    cracked: ["Ragman's men, the both of them. Cousins! Well. She paid her rent on time. Mostly."],
-    passed: ["Out my window, the both of them, and one of them limping. Ragman's men, I'd say. And who pays for the glass?"],
-    hands: { says: "Here's one for nothing." },
+    cracked: ["Ragman's men, the both of them."],
+    hands: {},
   },
   {
     case: NIGHT_COURT, speaker: "bust/june", knows: ["street", "precinct", "flats"],
     picture: { passed: "close/night_court.fought" },
     cracked: ["A gentleman in gray gloves came looking for her, and she ran for the Viaduct."],
-    passed: ["A gentleman in gray gloves, that's who she ran from, and she went toward the Viaduct. Now I'm going, before they come back."],
     hands: {},
   },
   {
     case: FULTON_STREET_AT_DAWN, speaker: "bust/fulton_kid", knows: ["street", "pawn", "flats"],
     picture: { cracked: "close/fulton", passed: "close/fulton.fought" },
-    cracked: ["She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every fence in town is after it."],
-    passed: ["She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every fence in town is after it."],
+    cracked: ["Dot picked the Ragman's book of debts right off his wrist, and now every fence in town is after it."],
     hands: {},
   },
 
@@ -61,8 +58,7 @@ export const act1Cases: readonly CaseStory[] = [
   {
     case: THE_JUNGLE_UNDER_THE_VIADUCT, speaker: "bust/tuesday", knows: ["jungle", "rail"],
     picture: { cracked: "close/jungle", when: [{ when: [on(TUESDAY_TAUGHT)], then: "close/jungle.tuesday_taught" }] },
-    cracked: ["The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours."],
-    passed: ["The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours."],
+    cracked: ["She drew a mark on my pillar, and it ain't one of ours."],
     hands: {},
   },
 
@@ -70,21 +66,18 @@ export const act1Cases: readonly CaseStory[] = [
   {
     case: WINE_CELLAR, speaker: "bust/bridget", knows: ["house"],
     picture: { cracked: "close/wine_cellar", passed: "close/wine_cellar.fought" },
-    cracked: ["Would you speak to Fritz Haller for me? I owe him eleven dollars, and now he wants a letter out of Mr. Ashworth's study instead."],
-    passed: ["Cook will dock me for that bottle, and I owe Fritz Haller eleven dollars besides. Now he wants a letter out of Mr. Ashworth's study instead."],
+    cracked: ["I owe Fritz Haller eleven dollars, and now he wants a letter out of Mr. Ashworth's study instead."],
   },
   {
     case: ANCHOR, speaker: "bust/haller", knows: ["docks", "street"],
     picture: { cracked: "close/anchor" },
-    cracked: ["Take it. I can't read it anyhow."],
-    passed: ["All right! It's in my hatband."],
+    cracked: [],
     hands: {},
   },
   {
     case: ASHWORTH_STUDY, speaker: "bust/bridget", knows: ["house", "hill"],
     picture: { cracked: "close/study", passed: "close/study.fought", when: [{ when: [on(LETTER_BURNED)], then: "close/study.letter_burned" }] },
     cracked: [],
-    passed: [],
     swap: [{ when: [on(LETTER_BURNED)], then: { cracked: [] } }],
     hands: {},
   },
@@ -92,43 +85,40 @@ export const act1Cases: readonly CaseStory[] = [
     case: WATER_TOWER, speaker: "bust/brakeman", knows: ["rail", "docks"],
     picture: { cracked: "close/water_tower", passed: "close/water_tower.fought" },
     cracked: ["Two in the morning, a Packard pulls up. A fella all in gray gets out and chalks that thing."],
-    passed: ["Two in the morning, a Packard pulls up. A fella all in gray gets out and chalks that thing."],
   },
   {
     case: GRAY_HOMBURG, speaker: "bust/harbor_cop", knows: ["docks", "river"],
     picture: { cracked: "close/under_the_pier" },
     cracked: ["That's three this month out of the lake with no shoes on."],
-    passed: ["That's three this month out of the lake with no shoes on."],
   },
   {
     case: CLEAN_HANDS, speaker: "bust/doc", knows: ["morgue", "river", "docks"],
     picture: { cracked: "close/morgue" },
-    cracked: ["That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct. I'll put his name on the tag."],
-    passed: ["That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct. I'll put his name on the tag."],
+    cracked: ["That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct."],
+    passed: ["He'll be buried as Number Eleven."],
     hands: {},
   },
   {
     case: NINTH_STREET, speaker: "bust/vendor", knows: ["street", "press"],
-    cracked: ["I never borrowed a dime from the Ragman, and they've been taking interest off me every Friday since spring."],
-    passed: ["I never borrowed a dime from the Ragman, and they've been taking interest off me every Friday since spring."],
+    cracked: [],
     hands: {},
   },
   {
-    // No passed: nobody to fight.
+    // No passed: only the steps close it.
     case: TAR_STREET, speaker: "bust/lottie", knows: ["flats", "laundry"],
     picture: { cracked: "close/fire" },
-    cracked: ["You're the one looking for Dot? It wasn't the Ragman she was scared of, mister. It was some gentleman."],
+    cracked: ["It wasn't the Ragman that Dot was scared of, mister. It was some gentleman."],
     hands: {},
   },
   {
     case: SORKIN, speaker: "bust/sorkin", knows: ["pawn", "street"],
-    cracked: ["The silver? A charity buys it, and who am I to ask? You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft."],
-    passed: ["Look at my back room, Mr. Sloane! All right, the Ragman keeps a vault under his loft. And you think he didn't hear all that?"],
+    cracked: ["A charity buys the silver. And the Ragman keeps a vault under his loft."],
+    passed: ["The Ragman keeps a vault under his loft. And you think he didn't hear all that?"],
     swap: [{
       when: [on(RAGMAN_WARNED)],
       then: {
-        cracked: ["The silver? A charity buys it, and who am I to ask? You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft.", "And the boy who went out the back while you read? Where do you think he's running?"],
-        passed: ["Look at my back room, Mr. Sloane! All right, the Ragman keeps a vault under his loft. And you think he didn't hear all that?"],
+        cracked: ["A charity buys the silver. And the Ragman keeps a vault under his loft.", "And a boy went out my back door to tell him you know."],
+        passed: ["The Ragman keeps a vault under his loft. And you think he didn't hear all that?"],
       },
     }],
     hands: {},
@@ -139,27 +129,26 @@ export const act1Cases: readonly CaseStory[] = [
     case: BIG_SAL_OFFICE, speaker: "bust/big_sal", knows: ["street", "flats"],
     head: "bust/big_sal",
     picture: { cracked: "close/sal" },
-    cracked: ["There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed."],
-    hands: { by: "bust/sal_boy", says: "Want a tip? Costs a dollar." },
+    cracked: ["There's your Pruitt. Look who witnessed it."],
+    hands: { by: "bust/sal_boy" },
   },
   {
     case: TWELVE_DOLLARS, speaker: "bust/peacoat", knows: ["street", "jungle", "press"],
     head: "bust/peacoat",
-    cracked: ["All right, all right! Some swell in a gray homburg paid me for that reporter's notebook. It was all about bums going missing out of the jungle."],
+    cracked: ["Some swell in a gray homburg paid me for that reporter's notebook. It was all about bums going missing out of the jungle."],
     hands: {},
   },
   {
     case: CABLE_STREET_SCHOOL, speaker: "augie", knows: ["street", "docks"],
     head: "bust/professor",
     picture: { cracked: "close/school" },
-    cracked: ["He didn't say a word until his mother's stop."],
-    answer: { speaker: "bust/stanley", line: ["You won't tell my ma about the wallets, will you?"] },
+    cracked: [],
     hands: {},
   },
 
   // --- The street. A street case's how is the same cracked or passed: the street does not care how.
   {
-    case: SHELL_GAME, speaker: "augie", knows: ["street"],
+    case: SHELL_GAME, speaker: "bust/cobbler", knows: ["street"],
     picture: { cracked: "close/shell_game" },
     cracked: [],
     hands: {},
@@ -171,24 +160,24 @@ export const act1Cases: readonly CaseStory[] = [
     hands: {},
   },
   {
-    case: TRUCK_OFF_THE_PIER, speaker: "augie", knows: ["docks", "river"],
+    case: TRUCK_OFF_THE_PIER, speaker: "bust/truck_driver", knows: ["docks", "river"],
     picture: { cracked: "close/truck" },
     cracked: [],
     hands: {},
   },
   {
-    case: TWO_DRUNKS, speaker: "augie", knows: ["docks"],
+    case: TWO_DRUNKS, speaker: "bust/stevedore", knows: ["docks"],
     picture: { cracked: "close/two_drunks" },
     cracked: [],
     hands: {},
   },
   {
     case: PADDY_WAGON, speaker: "bust/drifter", knows: ["rail", "precinct"],
-    cracked: ["I never knew you, Mr. Sloane. I read about you in the paper, when you went up against your captain. Thanks all the same."],
+    cracked: ["I never knew you, Mr. Sloane. I read about you in the paper, when you went up against your captain."],
     hands: {},
   },
   {
-    case: RAGMANS_CART, speaker: "augie", knows: ["docks", "morgue"],
+    case: RAGMANS_CART, speaker: "bust/doc", knows: ["docks", "morgue"],
     picture: { cracked: "close/cart" },
     cracked: [],
     hands: {},
@@ -264,5 +253,5 @@ export const act1Story: ActStory = {
   beat: [],
   // Day 9 (the plan's Act 1, act1.read.md 84): the road kid from Tuesday's fire at the door's glass, his face beside his
   // one line, the only line the office speaks in Act 1; a cage in yellow chalk on the door frame from that morning on.
-  days: { 9: { speaker: "bust/road_kid", words: ["Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning."], glass: "office/glass/road_kid", prop: "chalk_cage", stays: true } },
+  days: { 9: { speaker: "bust/road_kid", words: ["The Ragman's men grabbed the girl you're after, down at the yards this morning."], glass: "office/glass/road_kid", prop: "chalk_cage", stays: true } },
 };

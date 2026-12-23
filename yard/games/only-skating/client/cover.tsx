@@ -24,12 +24,17 @@ const LAID = {
 /** The title is a cover's, not a page's heading: its size on the desk, in the shell's own step for it. */
 const COVER_TYPE = { "--fs-title": "78px" } as CSSProperties;
 
+/** With the saved run won, a new run comes first: CONTINUE, which only opens that run's ending again, stands under it. */
+const NEW_FIRST = `[data-run-over] [data-control="new-run"] { order: -1; }`;
+
 export function Cover(props: ViewProps<Shape>) {
   const store = useStore();
   const { shell } = useSnap();
   const { w, h } = props.box.size;
   const { words, at } = LAID[props.box.form ?? "desk"];
   const tall = Math.round(h * at.tall);
+  // A run in the slot that a new one would not give up has ended, and only a won one is offered then.
+  const over = shell.screen === "title" && shell.save.kind === "ok" && store.givesUp() === null;
   return (
     <div style={{ position: "absolute", inset: 0, overflow: "hidden", ...COVER_TYPE }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
@@ -41,7 +46,8 @@ export function Cover(props: ViewProps<Shape>) {
         {/* The page's own dark under the words, gone by the time it reaches her. */}
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to right, var(--back) 8%, transparent 58%)", opacity: 0.88 }} />
       </div>
-      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${words * 100}%` }}>{shell.screen === "newRun" ? <NewRun /> : <Title />}</div>
+      {over && <style>{NEW_FIRST}</style>}
+      <div {...(over ? { "data-run-over": "" } : {})} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${words * 100}%` }}>{shell.screen === "newRun" ? <NewRun /> : <Title />}</div>
     </div>
   );
 }

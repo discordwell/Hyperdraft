@@ -2,8 +2,10 @@
 // and brings home what it has. Which ship has which is in client/weapons.ts.
 import type { Takes } from "../weapons.ts";
 import type { Spot } from "./arms-types.ts";
-import type { G, P, Shape } from "./blows.ts";
-import { box, edge, form, hole, link, turned, wheel } from "./blows.ts";
+import { box, chain, turned, wheel } from "./blows.ts";
+import type { G, P, Part, Shape } from "./castings.ts";
+import { bar, put } from "./castings.ts";
+import { MAGNET, SCOOP } from "./forms.ts";
 import type { Metal } from "./metal.ts";
 import type { Away } from "./strikes.ts";
 
@@ -22,12 +24,15 @@ type Tool = {
 };
 const there = (t: number, sets: number, stays: number, home: number): number => (t < 0 ? up(-sets, 0, t) : 1 - up(stays, stays + home, t));
 
+/** Twisted steel, round, the sun on its upper left side whichever way it runs. */
 const cable = (g: G, pts: Shape, wide = 3.6): void => {
-  g.lineCap = "round"; g.lineJoin = "round"; const line = (w: number, c: string): void => { g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
-  g.beginPath(); pts.forEach(([x, y], i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y))); line(wide + 2.4, "rgba(4,6,9,.85)"); line(wide, "#6f7b86"); g.save(); g.setLineDash([3.4, 3]); line(wide * 0.45, "#cfd9e1"); g.restore();
+  const q = g.getTransform(), k = 1 / (q.a * q.d - q.b * q.c || 1), size = Math.sqrt(Math.abs(1 / k)), off = wide * 0.2 * size * k, x = (q.c - q.d) * off, y = (q.b - q.a) * off, line = (w: number, c: string, dx = 0, dy = 0): void => { g.beginPath(); pts.forEach(([u, v], i) => (i === 0 ? g.moveTo(u + dx, v + dy) : g.lineTo(u + dx, v + dy))); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
+  g.lineCap = "round"; g.lineJoin = "round"; line(wide + 3, "rgba(4,6,9,.24)"); line(wide + 1.2, "rgba(4,6,9,.4)"); line(wide, "#545d65"); line(wide * 0.66, "#8b949a", x * 0.6, y * 0.6); line(wide * 0.3, "#eceeea", x, y);
 };
 /** An iron hook as large as its ship: the bow of it goes under what it takes. */
-const HOOK = ((): Shape => { const at = (i: number, side: 1 | -1): P => { const s = i / 26, a = -Math.PI / 2 + s * Math.PI * 1.62, half = s < 0.55 ? 6 + 5 * (s / 0.55) : 11 * (1 - (s - 0.55) / 0.45) ** 0.7; return [Math.cos(a) * (34 + side * half), 8 + Math.sin(a) * (34 + side * half)]; }; return [[-6, -88], [6, -88], ...Array.from({ length: 27 }, (_, i) => at(i, 1)), ...Array.from({ length: 27 }, (_, i) => at(26 - i, -1))]; })();
+const HOOK = ((): Part => { const at = (i: number, side: 1 | -1): P => { const s = i / 26, a = -Math.PI / 2 + s * Math.PI * 1.62, half = s < 0.55 ? 6 + 5 * (s / 0.55) : 11 * (1 - (s - 0.55) / 0.45) ** 0.7; return [Math.cos(a) * (34 + side * half), 8 + Math.sin(a) * (34 + side * half)]; }; return { pts: [[-6, -88], [6, -88], ...Array.from({ length: 27 }, (_, i) => at(i, 1)), ...Array.from({ length: 27 }, (_, i) => at(26 - i, -1))], bevel: 6, keen: [[24, 33]], ground: 5 }; })();
+const EYE: Part = { pts: wheel(11, 18), holes: [wheel(5, 14)] };
+const CLASP: Part = { pts: box(-5, -11, 10, 13), bevel: 2.4 };
 const loop = (g: G, p: Pose, from: number, to: number): void => { const w = 17 + 40 * p.open, h = 8 + 13 * p.open; cable(g, Array.from({ length: 21 }, (_, i): P => { const a = from + ((to - from) * i) / 20; return [Math.cos(a) * w, Math.sin(a) * h]; }), 4.4); };
 
 export const TOOLS: Readonly<Record<Takes, Tool>> = {
@@ -35,7 +40,7 @@ export const TOOLS: Readonly<Record<Takes, Tool>> = {
   hook: {
     sets: 0.7, stays: 0.12, home: 0.7, keeps: true,
     pose: (t) => ({ near: 0.3 * there(t, 0.7, 0.12, 0.7), out: t < 0 ? up(-0.6, -0.04, t) : 1 - up(0.12, 0.82, t), open: 1, turn: t < 0 ? 0.5 * Math.sin((t + 0.7) * 6.4) * up(-0.7, -0.5, t) * (1 - up(-0.2, 0, t)) : -0.12 * Math.sin(t * 24) * Math.exp(-t * 7) }),
-    draw: (g, p, long, _now, m) => { for (let y = -long + 6, i = 0; y < -100; y += 15, i++) link(g, y, i % 2 === 0); g.save(); g.translate(0, -90); g.rotate(p.turn); g.translate(0, 90); form(g, m, HOOK, 0.2); edge(g, HOOK.slice(24, 34), 1.2); form(g, m, wheel(11, 18, 0, -92)); hole(g, wheel(5, 14, 0, -92)); g.restore(); },
+    draw: (g, p, long, _now, m) => { chain(g, m, -long + 6, -100); g.save(); g.translate(0, -90); g.rotate(p.turn); g.translate(0, 90); put(g, m, HOOK); g.translate(0, -92); put(g, m, EYE); g.restore(); },
   },
   // It hangs over the thing for a moment, and the thing is on it.
   magnet: {
@@ -43,16 +48,16 @@ export const TOOLS: Readonly<Record<Takes, Tool>> = {
     pose: (t) => ({ near: 0.35 * there(t, 0.7, 0.14, 0.7), out: t < 0 ? 0.84 * up(-0.65, -0.2, t) + 0.16 * clamp((t + 0.07) / 0.07) : 1 - up(0.14, 0.84, t), open: up(-0.3, -0.05, t), turn: 0.08 * Math.sin(t * 9) }),
     draw: (g, p, long, _now, m) => {
       if (long > 124) cable(g, [[0, -long], [0, -122]]); for (const x of [-32, 32]) cable(g, [[0, -122], [x, -74]], 2.4);
-      form(g, m, [[-32, -76], [32, -76], [47, -60], [47, -36], [-47, -36], [-47, -60]]); form(g, m, box(-13, -90, 26, 16)); form(g, m, box(-51, -37, 102, 9), 0.1); edge(g, [[-50, -28], [50, -28]], 1.8);
+      for (const part of [MAGNET.bell, MAGNET.yoke, MAGNET.mouth, MAGNET.pole]) put(g, m, part);
       // Its face lights up as the current is let in.
-      if (p.open > 0) { g.save(); g.globalAlpha *= p.open; edge(g, [[-46, -27], [46, -27]], 3.6); g.restore(); }
+      if (p.open > 0) { g.save(); g.globalAlpha *= p.open; g.lineCap = "round"; for (const [w, c] of [[9, "rgba(168,204,232,.18)"], [5, "rgba(188,216,238,.34)"], [2, "#e4edf3"]] as const) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(-46, -27); g.lineTo(46, -27); g.stroke(); } g.restore(); }
     },
   },
   // On a long rail it goes under the thing, and lifts.
   scoop: {
     sets: 0.7, stays: 0.1, home: 0.65,
     pose: (t) => ({ near: 0.3 * there(t, 0.7, 0.1, 0.65), out: t < 0 ? up(-0.65, -0.08, t) : 1 - up(0.1, 0.75, t), open: 1, turn: t < 0 ? 0.42 * (1 - up(-0.22, 0, t)) : -0.12 * up(0, 0.14, t) }),
-    draw: (g, p, long, _now, m) => { if (long > 116) for (const x of [-7, 7]) form(g, m, box(x - 3.5, -long, 7, long - 112)); g.save(); g.translate(0, -118); g.rotate(p.turn); g.translate(0, 118); form(g, m, [[-10, -128], [10, -122], [-50, -36], [-66, -36]]); const cup: Shape = [[-68, -40], [-56, -42], [-50, 24], [50, 24], [62, 4], [70, 8], [57, 38], [-57, 38]]; form(g, m, cup, 0.12); edge(g, cup.slice(3, 6), 1.8); form(g, m, wheel(9, 16, 0, -122)); g.restore(); },
+    draw: (g, p, long, _now, m) => { for (const x of [-7, 7]) { g.save(); g.translate(x, 0); bar(g, m, SCOOP.rail, -long, -112); g.restore(); } g.save(); g.translate(0, -118); g.rotate(p.turn); g.translate(0, 118); for (const part of [SCOOP.back, SCOOP.boom, SCOOP.shell, SCOOP.cheek, SCOOP.knee, SCOOP.pin]) put(g, m, part); g.restore(); },
   },
   // It spreads in the way of what we throw, and draws shut round it.
   net: {
@@ -68,13 +73,13 @@ export const TOOLS: Readonly<Record<Takes, Tool>> = {
   noose: {
     sets: 0.65, stays: 0.06, home: 0.65, keeps: true,
     pose: (t) => ({ near: 0.3 * there(t, 0.65, 0.06, 0.65), out: t < 0 ? up(-0.6, -0.16, t) : 1 - up(0.06, 0.68, t), open: 1 - up(-0.14, 0.02, t), turn: 0 }),
-    draw: (g, p, long) => { const h = 8 + 13 * p.open; if (long > h) cable(g, [[0, -long], [0, -h]]); loop(g, p, -Math.PI, 0); g.fillStyle = "#59646e"; g.fillRect(-5, -h - 11, 10, 13); g.strokeStyle = "rgba(4,6,9,.85)"; g.lineWidth = 1.4; g.strokeRect(-5, -h - 11, 10, 13); },
+    draw: (g, p, long, _now, m) => { const h = 8 + 13 * p.open; if (long > h) cable(g, [[0, -long], [0, -h]]); loop(g, p, -Math.PI, 0); g.save(); g.translate(0, -h); put(g, m, CLASP); g.restore(); },
     front: (g, p) => loop(g, p, 0, Math.PI),
   },
 };
 
 /** A ship with its tool, and what it is for: a thing, or a hand of hers. */
-export type Taker = { readonly id: string; readonly tool: Takes; readonly what: string | null; /** Its middle and its bow, from there, as it hangs in its place. */ readonly bow: Spot; /** 1 an ordinary ship's. */ readonly size: number; /** Its bow holds what it strikes with: this hangs under its belly. */ readonly belly: boolean; /** Draws what hangs in it, 0 as it lay there to 1 in the hold. */ readonly load: ((g: G, stowed: number) => void) | null };
+export type Taker = { readonly id: string; readonly tool: Takes; readonly what: string | null; /** Its middle and its bow, from there, as it hangs in its place. */ readonly bow: Spot; /** 1 an ordinary ship's. */ readonly size: number; /** Its bow holds what it strikes with: this hangs under its belly. */ readonly belly: boolean; /** Draws what hangs in it, 0 as it lay there to 1 in the hold. */ readonly load: ((g: G, stowed: number) => void) | null; /** What it took stays in its tool for all to see. */ readonly keeps: boolean; /** Her hands lie on its ship: what it has hangs over them, or nobody sees it. */ readonly gripped: boolean };
 type Haul = Taker & { readonly at: number; readonly lead: number; to: Spot; /** A hand is taken by the wrist: that far from its palm. */ readonly off: Spot; readonly still: boolean };
 type Place = (id: string) => Spot;
 const turn = (p: Spot, a: number): Spot => { const [[x, y]] = turned([[p.x, p.y]], a) as [P]; return { x, y }; };
@@ -113,9 +118,9 @@ export class Hauls {
   /** `over`: what lies over her hands. `at`: where a ship is now. */
   draw(g: G, over: G, now: number, runs: number, at: Place, away: ReadonlyMap<string, Away>, z: number, seen: (id: string) => number, metal: (id: string) => Metal): void {
     const one = (by: Taker, p: Pose, to: Spot | null, alpha: number, has: boolean): void => {
-      const { from, tip } = this.line(by, to, p.out, at(by.id), away.get(by.id)?.lean ?? 0, z), k = z * by.size * (SMALL + (1 - SMALL) * up(0, 0.5, p.out)), long = Math.hypot(tip.x - from.x, tip.y - from.y) / k, way = Math.atan2(tip.y - from.y, tip.x - from.x) - Math.PI / 2, tool = TOOLS[by.tool];
-      if (has && by.load !== null) { g.save(); g.globalAlpha *= alpha * (tool.keeps === true ? 1 : up(0, 0.18, p.out)); g.translate(tip.x, tip.y); by.load(g, 1 - up(0, 0.5, p.out)); g.restore(); }
-      for (const [c, draw] of [[g, () => tool.draw(g, p, long, runs, metal(by.id))], [over, () => tool.front?.(over, p)]] as const) { c.save(); c.globalAlpha *= alpha; c.translate(tip.x, tip.y); c.rotate(way); c.scale(k, k); draw(); c.restore(); }
+      const { from, tip } = this.line(by, to, p.out, at(by.id), away.get(by.id)?.lean ?? 0, z), k = z * by.size * (SMALL + (1 - SMALL) * up(0, 0.5, p.out)), long = Math.hypot(tip.x - from.x, tip.y - from.y) / k, way = Math.atan2(tip.y - from.y, tip.x - from.x) - Math.PI / 2, tool = TOOLS[by.tool], on = to === null && by.gripped && by.load !== null ? over : g;
+      if (has && by.load !== null) { on.save(); on.globalAlpha *= alpha * (by.keeps ? 1 : up(0, 0.18, p.out)); on.translate(tip.x, tip.y); by.load(on, 1 - up(0, 0.5, p.out)); on.restore(); }
+      for (const [c, draw] of [[on, () => tool.draw(on, p, long, runs, metal(by.id))], [over, () => tool.front?.(over, p)]] as const) { c.save(); c.globalAlpha *= alpha; c.translate(tip.x, tip.y); c.rotate(way); c.scale(k, k); draw(); c.restore(); }
     };
     for (const [id, h] of this.held) if (h.how > 0.02 && !this.all.some((s) => s.id === id)) one(h.by, TOOLS[h.by.tool].pose(-99), null, h.how * seen(id), true);
     for (const s of this.all) if (!s.still || now >= s.at) one(s, this.pose(s, now), s.to, seen(s.id) * (this.held.has(s.id) ? 1 : up(0, 0.12, this.pose(s, now).out)), now >= s.at);

@@ -2,7 +2,8 @@
 // every render stops rendering. The browser half is gfx/input/scroll-more.touch.spec.ts.
 
 import { describe, expect, it } from "vitest";
-import { PHONE_STRIP, footGiven } from "../src/ui/ScrollMore.tsx";
+import type { StripTook } from "../src/ui/ScrollMore.tsx";
+import { PHONE_STRIP, footGiven, stripStands } from "../src/ui/ScrollMore.tsx";
 
 /** A list 300 px tall in its drawer whose one control stands at `top`, 44 px tall; `holds`: what the list scrolls over. */
 function drawer(top: number, holds: number) {
@@ -39,5 +40,34 @@ describe("the room a drawer's list gives up at its foot", () => {
     // The strip leaves 300 - PHONE_STRIP: the control at 240 shows less than a tap over it, so the foot goes up to it.
     expect(rooms.at(-1)).toBe(300 - PHONE_STRIP - 240);
     expect(new Set(rooms.slice(3)).size).toBe(1);
+  });
+});
+
+/** The strip under a list, render after render, as the component reads it; `tall(strip)`: the list's height and its content's with the strip drawn or not. */
+function strips(tall: (strip: boolean) => { readonly h: number; readonly holds: number }): boolean[] {
+  let strip = false;
+  let took: StripTook = { bare: 0 };
+  return Array.from({ length: 12 }, () => {
+    const { h, holds } = tall(strip);
+    [strip, took] = stripStands({ clientHeight: h, scrollHeight: holds }, strip, 0, took);
+    return strip;
+  });
+}
+
+describe("the strip under a list that scrolls", () => {
+  const settled = (all: readonly boolean[]): boolean | "comes and goes" => (new Set(all.slice(2)).size === 1 ? all.at(-1)! : "comes and goes");
+  const STRIP = 44;
+  it("stands under a list that gives it its room while that overflows without it, and not under one that fits", () => {
+    for (const [holds, stands] of [[290, false], [304, false], [305, true], [330, true], [900, true]] as const) expect(settled(strips((strip) => ({ h: 300 - (strip ? STRIP : 0), holds }))), `${holds} in 300`).toBe(stands);
+  });
+  // Regression (2026-12-23): a page that sells cards went blank, a price hung out under its last card.
+  it("settles under a list no taller than what it holds, with something hung out of it", () => {
+    for (const out of [5, 20, 44, 45]) {
+      expect(settled(strips(() => ({ h: 200, holds: 200 + out }))), `${out} px out, room to spare`).toBe(true);
+      // Its room ends 20 px under it, so the strip takes the rest of its own height from it.
+      expect(settled(strips((strip) => ({ h: 200 - (strip ? STRIP - 20 : 0), holds: 200 + out }))), `${out} px out, some room`).toBe(true);
+      // What it holds is as tall as the list, whatever that is.
+      expect(settled(strips((strip) => ({ h: 300 - (strip ? STRIP : 0), holds: 300 - (strip ? STRIP : 0) + out }))), `${out} px out, as tall as its room`).toBe(true);
+    }
   });
 });

@@ -5,7 +5,8 @@
 // the event fold sees every zone change. A card in no pile, such as one just
 // created, moves `from: "deck"`.
 
-import type { CardUid } from "../ids.ts";
+import type { CardUid, EnemyUid } from "../ids.ts";
+import { dealRule } from "../content.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState, HandCard } from "../state.ts";
 import type { Zone } from "../events.ts";
@@ -14,10 +15,10 @@ import { rngKeys } from "../rng-keys.ts";
 import { deckCards, defOf, dropFromRun, faceOf } from "./lookup.ts";
 import { fireHook, staticsOf } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
-import { checkPairOnDraw } from "./pairs.ts";
+import { checkPairOnDraw, makePaired } from "./pairs.ts";
 import type { DrunkChances } from "./drunk.ts";
 import { rollMarks } from "./drunk.ts";
-import { mechKeptHand, mechSitsOut, runCardDrawn, runShuffled } from "../mechanic.ts";
+import { mechKeptHand, mechSitsOut, runCardDrawn, runCardExhausted, runShuffled } from "../mechanic.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
@@ -30,8 +31,27 @@ export function formDrawPile(es: EncSim): void {
   const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, 1), deckCards(es.run).flatMap((c) => (out.has(c.uid) ? [] : [c.uid])));
   es.enc.shuffles = 1;
   piles.window = [];
-  piles.unseen = order;
-  es.log.emit({ e: "shuffled", from: "deck", order: [...order] });
+  const dealt = dealtOf(es);
+  piles.unseen = order.slice(0, dealt ?? order.length);
+  if (dealt !== undefined) es.enc.undealt = order.slice(dealt);
+  es.log.emit({ e: "shuffled", from: "deck", order: [...piles.unseen] });
+}
+
+/** How many cards of the deck the case plays with (content CaseDef.dealt), or undefined for all of it. */
+const dealtOf = (es: EncSim): number | undefined => es.game.content.cases[es.enc.caseId]?.dealt;
+
+/**
+ * Where a case plays with the coming cards face up (content CaseDef.faceUp), turns up as many as are short of it: at the
+ * fight's start, and wherever one has left the top of the pile; or as many as are short of `want` (the `turnUp`
+ * operation). It shuffles nothing: with the pile out, none lies there.
+ */
+export function turnUp(es: EncSim, want = es.game.content.cases[es.enc.caseId]?.faceUp ?? 0): void {
+  const { piles } = es.enc;
+  while (piles.window.length < want && piles.unseen.length > 0) {
+    const uid = piles.unseen.shift()!;
+    piles.window.push(uid);
+    es.log.emit({ e: "cardMoved", card: uid, from: "unseen", to: "window", index: piles.window.length - 1 });
+  }
 }
 
 /**
@@ -79,6 +99,7 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
     if (card.miss === true || card.dead === true) es.log.emit({ e: "marked", card: uid, miss: card.miss === true, dead: card.dead === true });
     drawn += 1;
     checkPairOnDraw(hooks, index);
+    if (es.enc.turnState.drawsPaired === true) makePaired(hooks, uid);
     runHooks(hooks);
     fireHook(hooks, { on: "cardDrawn", card: uid });
     runHooks(hooks);
@@ -88,6 +109,7 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
     if (es.enc.shuffles !== shuffles) runShuffled(hooks);
     runHooks(hooks);
     if (es.enc.outcome !== null) break;
+    turnUp(es);
   }
   return drawn;
 }
@@ -101,18 +123,28 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
  * pile that holds only those shuffles nothing.
  */
 export function shuffleDiscardIntoDraw(es: EncSim): void {
+  if (es.enc.piles.unseen.length > 0) throw new Error("shuffleDiscardIntoDraw: unseen cards are left (rules 19 and 90 shuffle only below the last of them)");
+  shuffleIn(es);
+}
+
+/**
+ * The discard pile is shuffled into whatever is left of the unseen draw pile, below the window: a module's act, where a
+ * card of its game says so. Returns the cards that went in; with none, nothing is shuffled. Under `playedStaysOut` the
+ * cards played this turn stay out of it too.
+ */
+export function shuffleIn(es: EncSim): number {
   const piles = es.enc.piles;
-  if (piles.unseen.length > 0) throw new Error("shuffleDiscardIntoDraw: unseen cards are left (rules 19 and 90 shuffle only below the last of them)");
   const out = es.enc.turnState.out ?? [];
   const kept = piles.discard.filter((uid) => out.includes(uid));
   const taken = kept.length === 0 ? piles.discard : piles.discard.filter((uid) => !out.includes(uid));
-  if (taken.length === 0) return;
+  if (taken.length === 0 || dealtOf(es) !== undefined) return 0;
   const n = es.enc.shuffles + 1;
-  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, n), taken);
+  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, n), [...piles.unseen, ...taken]);
   es.enc.shuffles = n;
   piles.discard = kept;
   piles.unseen = order;
   es.log.emit({ e: "shuffled", from: "discard", order: [...order] });
+  return taken.length;
 }
 
 /**
@@ -133,13 +165,46 @@ export function removeFromHand(es: EncSim, uid: CardUid): void {
 /** Puts a card on the discard pile from wherever it is. */
 export function toDiscard(es: EncSim, uid: CardUid): void {
   const piles = es.enc.piles;
+  if (isFleeting(es, uid)) return vanish(es, uid);
   move(es, uid, "discard", () => piles.discard.push(uid) - 1);
+}
+
+/** Cards are spent: counted for the case, and kept in mind for the turn after (the `takeBack` operation). */
+export function noteSpent(es: EncSim, uids: readonly CardUid[]): void {
+  if (uids.length === 0) return;
+  es.enc.spent = (es.enc.spent ?? 0) + uids.length;
+  es.enc.turnState.spentNow = [...(es.enc.turnState.spentNow ?? []), ...uids];
+}
+
+/** A step of the case filled: the cards whose face says so come back from the discard pile and cost nothing (content CardFace.returns), as far as the hand has room. */
+export function comeBackOnStep(es: EncSim): void {
+  const { piles } = es.enc;
+  for (const uid of piles.discard.filter((u) => faceOf(es.game, es.run, u)?.returns === "stepFilled")) {
+    if (piles.hand.length >= es.game.content.economy.handCap) return;
+    toHandOrDiscard(es, uid);
+    piles.hand.find((h) => h.uid === uid)!.free = true;
+  }
 }
 
 /** Rule 6 as V13 extends it: a card Exhausted from the hand by an effect, until the encounter ends. */
 export function toExhausted(es: EncSim, uid: CardUid): void {
   const piles = es.enc.piles;
   move(es, uid, "exhausted", () => piles.exhausted.push(uid) - 1);
+  noteExhausted(es);
+  runCardExhausted(es, uid);
+}
+
+/** One more card Exhausted this turn. */
+export function noteExhausted(es: EncSim): void {
+  es.enc.turnState.exhausted = (es.enc.turnState.exhausted ?? 0) + 1;
+}
+
+const isFleeting = (es: EncSim, uid: CardUid): boolean => faceOf(es.game, es.run, uid)?.keywords.includes("fleeting") === true;
+
+/** A fleeting card leaves the fight and the run, to no pile. */
+function vanish(es: EncSim, uid: CardUid): void {
+  move(es, uid, "gone", () => 0);
+  dropFromRun(es, uid);
 }
 
 /**
@@ -169,9 +234,15 @@ export function loseForRun(es: EncSim, uid: CardUid): void {
   if (es.enc.piles.resolving !== uid && zoneOf(es.enc, uid) !== "exhausted") toExhausted(es, uid);
 }
 
+/** Out of every pile and into the hands of whoever takes it (engine/taken.ts). */
+export function toTaken(es: EncSim, uid: CardUid, by: EnemyUid, keeps = false): void {
+  move(es, uid, "taken", () => (es.enc.taken ??= []).push({ card: uid, by, ...(keeps ? { keeps: true as const } : {}) }) - 1);
+}
+
 /** Rule 89: on top of the draw pile, joining the front of the window. */
 export function toDrawTop(es: EncSim, uid: CardUid): void {
   const piles = es.enc.piles;
+  if (isFleeting(es, uid)) return vanish(es, uid);
   move(es, uid, "window", () => {
     piles.window.unshift(uid);
     return 0;
@@ -180,30 +251,48 @@ export function toDrawTop(es: EncSim, uid: CardUid): void {
 
 /**
  * Rule 144: to the right end of the hand, or the discard pile if the hand is
- * full. Adding a card is not drawing it, so rule 91 does not pair it.
+ * full. Adding a card is not drawing it, so rule 91 does not pair it. `at`:
+ * where in the hand instead, from 0, for a card that goes back to its place.
  */
-export function toHandOrDiscard(es: EncSim, uid: CardUid): void {
+export function toHandOrDiscard(es: EncSim, uid: CardUid, at?: number): void {
   const piles = es.enc.piles;
   if (piles.hand.length >= es.game.content.economy.handCap) {
     toDiscard(es, uid);
     return;
   }
-  move(es, uid, "hand", () => piles.hand.push({ uid, paired: false }) - 1);
+  move(es, uid, "hand", () => {
+    const index = Math.min(at ?? piles.hand.length, piles.hand.length);
+    piles.hand.splice(index, 0, { uid, paired: false });
+    return index;
+  });
 }
 
 /**
  * Rule 21 step 7: "the rest of your hand is discarded except Pocket cards"
  * (rule 8), the cards a module keeps (`keepsHand`) and the cards endOfTurnKeep
  * statics keep (V31). Spent cards have already left the hand. A Pocket card, or one kept "in your hand", stays
- * where it is in the row and stays Paired (rule 93: it has not left the hand).
+ * where it is in the row, as one that came back from whoever held it does, and stays Paired (rule 93: it has not left the hand).
  * The keep statics pick in turn, relics in the order got and then Habits in
  * the order played, each from the cards not yet kept; `leftmost` and
  * `rightmost` never name Junk. Cards kept "on top of your draw pile" go there
  * with the leftmost on top; the rest go to the discard pile left to right.
  */
 export function discardHandAtEndOfTurn(es: EncSim): void {
+  for (const h of es.enc.piles.hand.filter((x) => isFleeting(es, x.uid))) vanish(es, h.uid);
+  for (const _ of staticsOf(es, "endOfTurnExhaust")) {
+    const first = es.enc.piles.hand[0];
+    if (first !== undefined) toExhausted(es, first.uid);
+  }
+  const { thrown, toTop } = handAtEndOfTurn(es);
+  const forGood = dealRule(es.game, "thrownIsGone") === true;
+  for (const uid of thrown) forGood ? loseForRun(es, uid) : toDiscard(es, uid);
+  for (let i = toTop.length - 1; i >= 0; i--) toDrawTop(es, toTop[i]!);
+}
+
+/** The cards of the hand as it stands that the turn's end throws away, left to right, and those it puts on top of the draw pile. The rest stay. */
+export function handAtEndOfTurn(es: EncSim): { readonly thrown: readonly CardUid[]; readonly toTop: readonly CardUid[] } {
   const candidates = es.enc.piles.hand.filter((h) => !faceOf(es.game, es.run, h.uid)?.keywords.includes("pocket"));
-  const kept = new Set<CardUid>(mechKeptHand(es));
+  const kept = new Set<CardUid>([...mechKeptHand(es), ...candidates.filter((h) => h.free === true || es.enc.turnState.handStays === true).map((h) => h.uid)]);
   const toTop: CardUid[] = [];
   for (const keep of staticsOf(es, "endOfTurnKeep")) {
     const open = candidates.filter((h) => !kept.has(h.uid));
@@ -216,9 +305,8 @@ export function discardHandAtEndOfTurn(es: EncSim): void {
       if (keep.to === "drawTop") toTop.push(h.uid);
     }
   }
-  for (const h of candidates) if (!kept.has(h.uid)) toDiscard(es, h.uid);
-  const top = candidates.filter((h) => toTop.includes(h.uid));
-  for (let i = top.length - 1; i >= 0; i--) toDrawTop(es, top[i]!.uid);
+  const uids = candidates.map((h) => h.uid);
+  return { thrown: uids.filter((u) => !kept.has(u)), toTop: uids.filter((u) => toTop.includes(u)) };
 }
 
 /** Where a card is now. A card in no pile (just created, or outside the encounter) is in the "deck". */
@@ -231,10 +319,14 @@ export function zoneOf(enc: EncounterState, uid: CardUid): Zone {
   if (piles.exhausted.includes(uid)) return "exhausted";
   if (piles.habits.includes(uid)) return "habits";
   if (piles.resolving === uid) return "resolving";
+  if (enc.taken?.some((t) => t.card === uid) === true) return "taken";
   const choice = enc.pending?.choice;
   if (choice?.choice === "scryPlace" && choice.revealed.includes(uid)) return "revealed";
   return "deck";
 }
+
+/** A card that stays in play goes there from wherever it is, unplayed (a relic that has one out as a fight opens). */
+export const toHabits = (es: EncSim, uid: CardUid): void => move(es, uid, "habits", () => es.enc.piles.habits.push(uid) - 1);
 
 /** Runs the trigger frames a draw pushed onto its own stack. */
 function runHooks(hooks: EncSim): void {
@@ -245,9 +337,12 @@ function runHooks(hooks: EncSim): void {
 
 /** Takes the card out of its zone, lets `put` place it and return its index, and emits the move. */
 function move(es: EncSim, uid: CardUid, to: Zone, put: () => number): void {
+  const holder = () => es.enc.taken?.find((t) => t.card === uid)?.by;
+  const had = holder();
   const from = take(es.enc, uid);
   const index = put();
-  es.log.emit({ e: "cardMoved", card: uid, from, to, index });
+  const by = holder() ?? had;
+  es.log.emit({ e: "cardMoved", card: uid, from, to, index, ...(by === undefined ? {} : { by }) });
 }
 
 function take(enc: EncounterState, uid: CardUid): Zone {
@@ -274,6 +369,10 @@ function take(enc: EncounterState, uid: CardUid): Zone {
       break;
     case "resolving":
       piles.resolving = null;
+      break;
+    case "taken":
+      enc.taken = enc.taken!.filter((t) => t.card !== uid);
+      if (enc.taken.length === 0) delete enc.taken;
       break;
     case "revealed":
       throw new Error(`card ${uid} is shown by a pending scry; only placeScried moves it`);

@@ -19,16 +19,15 @@ import { useAnim } from "../parts.tsx";
 import { RunBar } from "../../shared/ui/RunBar.tsx";
 import { CaseCrop, MapGround, mapRect } from "./CityMap.tsx";
 import { Fact } from "../parts.tsx";
-import { toldDayOff } from "../../shared/session/journal.ts";
+import { toldAtOnce, toldDayOff } from "../../shared/session/journal.ts";
+import { Receipt } from "../Reward.tsx";
+import { RUN_PHONE } from "../../shared/layout/run-phone.ts";
 import { Backdrop, Face, speakerArt, useHold } from "./parts.tsx";
 import { harrow } from "./city.ts";
 import { containIn, italicRuns, onPicture } from "./places.ts";
 
 /** Characters a second a close's speeches type at (§1.4). */
 export const TYPE_CPS = 70;
-
-/** The breath between a close's two speeches, in characters at TYPE_CPS (about 0.4 s). */
-const SPEECH_PAUSE = 28;
 
 /** How long the walk home holds before the office (§1.4). */
 export const WALK_MS = 1600;
@@ -142,14 +141,15 @@ function Speech(props: { readonly speaker: Passage["speaker"]; readonly lines: r
 
 /**
  * The close (BUILD-WORDS W6): the case's place dimmed; in front, the found thing (the schedule, the bedroll, the ledger
- * page), contained; under it each speech beside its speaker's portrait, typed out in a breath; and each lead it told
- * (a follow-up, the lead it hands on) as its pin and its name under a thin rule. A close may have no words, and the school has two speeches. Without a found
+ * page), contained; under it the speech beside its speaker's portrait, typed out in a breath; and each lead it told
+ * (a follow-up, the lead it hands on) as its pin and its name under a thin rule. A close may have no words. Without a found
  * thing the card stands where it always has. A close with no words and nothing found (a day off's picture, W4) is shown
  * whole over its own colours. Regression (hub look, defect 9): the words showed whole and the handed-on lead popped in
  * 5 s later, the card half empty between.
  */
-/** How long a day off's wordless picture holds before the office. */
+/** How long a day off's picture holds before it goes on, and a case's with nothing said over it. */
 export const DAY_OFF_MS = 2500;
+const FOUND_MS = 1800;
 
 export function Close(props: { readonly frame: Frame }) {
   const store = useStore();
@@ -158,17 +158,19 @@ export function Close(props: { readonly frame: Frame }) {
   const reduced = !useAnim() || store.clock.frozen();
   const dayOff = toldDayOff(snap.journal);
   const how = scene?.lines ?? [];
-  const answer = scene?.answer?.lines ?? [];
-  const howN = typedLength(how);
-  const answerAt = how.length === 0 ? 0 : howN + SPEECH_PAUSE;
-  const total = answer.length === 0 ? howN : answerAt + typedLength(answer);
+  const total = typedLength(how);
   const typing = useTyping(total, scene, reduced);
-  // A day off's close is a picture with no words and nothing to choose (WORDS.md rule 8): it goes on to the office by
-  // itself after a breath, as the intro's wordless panel does; a press still goes at once (the words build's screen look,
-  // 2026-12-09: "the day-off pictures have no words but still wait for a click").
-  useHold(DAY_OFF_MS, () => {
-    if (dayOff && total === 0) store.goHub({ at: "office" });
-  }, dayOff && total === 0 ? scene : null);
+  // The receipt of a case that had no reward screen (one paid in gold, one that pays nothing). Regression (a player's
+  // log, 2026-12-22): "last press, black, tomorrow's office. No slip, no word from him, no picture."
+  const slip = !dayOff && toldAtOnce(snap.journal) ? snap.receipt : null;
+  // A close that is a picture with no words and nothing to choose (WORDS.md rule 8; a day off's, a case's whose receipt
+  // was read) goes on by itself after a breath, as the intro's wordless panel does; a press still goes at once (the
+  // words build's screen look, 2026-12-09: "the day-off pictures have no words but still wait for a click").
+  const mute = total === 0 && slip === null && (scene?.leads.length ?? 0) === 0;
+  const goOn = () => store.goHub({ at: dayOff ? "office" : "walk" });
+  useHold(dayOff ? DAY_OFF_MS : FOUND_MS, () => {
+    if (mute) goOn();
+  }, mute ? scene : null);
   const card = useRef<HTMLDivElement>(null);
   const [cardH, setCardH] = useState(0);
   useLayoutEffect(() => {
@@ -187,26 +189,35 @@ export function Close(props: { readonly frame: Frame }) {
   if (scene === null || obs === null) return null;
   const act = obs.run.act;
   const done = typing.chars >= total;
-  const W = props.frame.size.w;
   const H = props.frame.size.h;
+  const phone = props.frame.form === "phone";
+  // The receipt stands in a column at the left, and the found thing and the words have the rest.
+  const slipW = slip === null ? 0 : phone ? RUN_PHONE.receipt : 288;
+  const left = slip === null ? 0 : slipW + (phone ? GAP : 2 * GAP);
+  const W = props.frame.size.w - left;
   // The leads the close told, its follow-ups and the one it hands on, each as its map pin and its name (W6).
   const leadsOn = scene.leads.flatMap((lead) => {
     const def = store.game.content.leads[lead];
     if (def === undefined) return [];
     const at = def.target.kind === "case" ? def.target.case : def.target.routes[0]!.case;
     // The lead's one face, as its card and its map pin show it (leadFace), else its case's place.
-    return [{ lead, title: def.title, pin: leadFace(noirStory, lead, act as ActNo, scene) ?? store.game.content.cases[at]?.place.plate ?? null }];
+    return [{ lead, title: def.title, pin: leadFace(lead, scene) ?? store.game.content.cases[at]?.place.plate ?? null }];
   });
   const place = snap.toldPlace ?? `bg/act/${act}`;
   const found = scene.picture !== undefined && isReal(scene.picture) ? scene.picture : null;
-  const words = how.length > 0 || answer.length > 0;
+  const words = how.length > 0;
   const box = found === null ? null : foundBox(W, H, words || leadsOn.length > 0 ? cardH : 0);
   // A close with no words and nothing found in front (a day off's picture) is shown whole over its own colours: under
   // cover the cot's sleeper and the desk's clock stood past a 1024-wide screen's edges (W4). The closes' pictures are
   // painted 1672 by 941.
-  const whole = box === null && !words ? containIn(props.frame.size, 1672, 941) : null;
+  const whole = box === null && !words && slip === null ? containIn(props.frame.size, 1672, 941) : null;
   const cardW = box === null ? Math.min(840, W - 64) : Math.max(Math.min(560, W - 2 * GAP), box.w);
   const short = total < 140;
+  // The receipt stands beside the words, level with them; alone at the middle; and beside a found thing at the page's edge.
+  const slipAt =
+    box !== null || phone ? { left: phone ? 8 : 2 * GAP, width: slipW }
+    : words || leadsOn.length > 0 ? { left: left + (W - cardW) / 2 - slipW - GAP, width: slipW, top: Math.max(70, H * 0.26), bottom: "auto" }
+    : { left: (props.frame.size.w - slipW) / 2, width: slipW };
   const handOn =
     leadsOn.length === 0
       ? null
@@ -222,7 +233,7 @@ export function Close(props: { readonly frame: Frame }) {
     <div
       data-region="close" data-hub="close" className="hub close-scene" role="button" tabIndex={0} aria-label="To the office"
       data-typed={done ? "done" : "typing"} data-found={found ?? undefined} data-day-off={dayOff ? "true" : undefined}
-      onClick={() => (!done ? typing.finish() : store.goHub({ at: dayOff ? "office" : "walk" }))}
+      onClick={() => (!done ? typing.finish() : goOn())}
     >
       {whole === null ? (
         <>
@@ -240,34 +251,29 @@ export function Close(props: { readonly frame: Frame }) {
         </>
       )}
       {box !== null && (
-        <div className="close-found" data-region="close-found" data-close-picture={found} style={{ left: box.x, top: box.y, width: box.w, height: box.h }}>
+        <div className="close-found" data-region="close-found" data-close-picture={found} style={{ left: left + box.x, top: box.y, width: box.w, height: box.h }}>
           <Art assetKey={found!} act={act} fit="fill" />
           {/* The words its painting leaves blank (the ledger's row, the letter, the stencil; W11). */}
           <SetWords picture={found!} fit="fill" />
         </div>
       )}
       <RunBar style={{ height: RUN_BAR_H }} {...(before === null ? {} : { obs: before })} />
+      {slip !== null && (
+        <div className="close-slip" data-region="close-slip" style={slipAt}>
+          <Receipt r={slip} act={act} relics={obs.run.relics} />
+        </div>
+      )}
       {(words || handOn !== null) && (
         <div
           ref={card}
           className="close-card"
           data-region="close-card"
-          data-short={short && box === null && answer.length === 0 ? "true" : undefined}
+          data-short={short && box === null ? "true" : undefined}
           data-under-found={box === null ? undefined : "true"}
-          style={{ left: (W - cardW) / 2, top: box !== null ? box.cardY : whole !== null ? Math.max(70, H - cardH - 24) : Math.max(70, H * 0.26), width: cardW }}
+          style={{ left: left + (W - cardW) / 2, top: box !== null ? box.cardY : whole !== null ? Math.max(70, H - cardH - 24) : Math.max(70, H * 0.26), width: cardW }}
         >
           {how.length > 0 && (
             <Speech speaker={scene.speaker} lines={how} act={act} chars={typing.chars} done={done}>
-              {answer.length === 0 && handOn !== null && (
-                <>
-                  <hr className="rule" />
-                  {handOn}
-                </>
-              )}
-            </Speech>
-          )}
-          {answer.length > 0 && scene.answer !== undefined && (
-            <Speech speaker={scene.answer.speaker} lines={answer} act={act} chars={Math.max(0, typing.chars - answerAt)} done={done}>
               {handOn !== null && (
                 <>
                   <hr className="rule" />
@@ -276,7 +282,7 @@ export function Close(props: { readonly frame: Frame }) {
               )}
             </Speech>
           )}
-          {how.length === 0 && answer.length === 0 && handOn !== null && <div className="words handed-only">{handOn}</div>}
+          {how.length === 0 && handOn !== null && <div className="words handed-only">{handOn}</div>}
         </div>
       )}
     </div>

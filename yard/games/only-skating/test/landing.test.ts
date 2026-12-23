@@ -1,5 +1,5 @@
 // The landing (T4 unit line-bar; synthesis 2.3, 2.10, 3, 7.2): what it deals item by item and dealing it, carried on
-// through each foe's Block and stopped at Velvet. Promises 1, 5, 11, 12, 17, 30 and 52, each a function of the game it
+// through each foe's Block and stopped at Velvet. Promises 1, 5, 11, 12, 17 and 30, each a function of the game it
 // reads so a break runs the same example on a planted copy. The examples play cards into planted fights
 // (test/helpers/fixture.ts `plantFight`) and land with `landing.ts` `deal`, so they run whatever state the turn's hooks
 // are in; the last block plays the same through the engine's steps, which reach `deal` through the turn's end.
@@ -38,8 +38,8 @@ function lineOf(key: string, change: Partial<LineState>, opts: FightOpts = {}, g
 const hp = (es: EncSim, uid: number): number => enemyByUid(es, uid as EnemyUid)?.hp ?? 0;
 
 const holding =
-  (ids: readonly BlessingId[], awake = true): NonNullable<FightOpts["debt"]> =>
-  (r: DebtRun) => ({ ...r, blessings: ids.map((id, i) => ({ id, god: "spin" as Kind, act: 1, debt: i + 1, awake })) });
+  (ids: readonly BlessingId[]): NonNullable<FightOpts["debt"]> =>
+  (r: DebtRun) => ({ ...r, blessings: ids.map((id, i) => ({ id, god: "spin" as Kind, act: 1, debt: i + 1 })) });
 
 // ---- the examples -----------------------------------------------------------------------------------------------------
 
@@ -68,7 +68,7 @@ function promise5(game: Game, dealt: (es: EncSim, s: LineState, foe: number) => 
 
   const round = lineOf(FX.carry, { trickPoints: 50 }, {}, game);
   enemyByUid(round.es, guard as EnemyUid)!.block = 8;
-  expect(carryOrder(round.es, guard as EnemyUid)).toEqual([guard, plain]);
+  expect(carryOrder(round.es, round.s, guard as EnemyUid)).toEqual([guard, plain]);
   dealt(round.es, round.s, guard);
   expect([hp(round.es, plain), hp(round.es, guard)], "38 fells the shield through its Block; 12 goes round to the trooper").toEqual([40 - 12, 0]);
 }
@@ -108,7 +108,7 @@ function promise30(game: Game, dealt: (es: EncSim, s: LineState, foe: number) =>
 /** A landing that carries on as a plain line would, with no floor for Velvet: the break promise 30 catches. */
 function naiveDeal(es: EncSim, s: LineState, foe: number): void {
   let left = landingOf(es, s, foe).deals;
-  for (const uid of carryOrder(es, foe as EnemyUid)) {
+  for (const uid of carryOrder(es, s, foe as EnemyUid)) {
     const e = enemyByUid(es, uid);
     if (e === null || left <= 0) continue;
     const need = e.hp + e.block;
@@ -136,11 +136,9 @@ describe("the landing", () => {
     promise11(fixture);
   });
 
-  it("promise 12: four spins when she lands is a 720: the session arm's jump to four times, the codex arm's to two", () => {
+  it("promise 12: four spins when she lands is a 720, a jump to four times", () => {
     expect(landingOf(...at(fixture, { trickPoints: 20, bar: barOf({ spin: 3 }) }))).toMatchObject({ deals: 35, times: 1.75, seven20: false });
     expect(landingOf(...at(fixture, { trickPoints: 20, bar: barOf({ spin: 4 }) }))).toMatchObject({ deals: 80, times: 4, seven20: true });
-    const codex = withTuning({ bargain: "codex" }, fixture);
-    expect(landingOf(...at(codex, { trickPoints: 20, bar: barOf({ spin: 4 }) })).times).toBe(2);
   });
 
   it("promise 17: a card added to the line never makes the landing smaller: every symbol and every point, on any bar", () => {
@@ -154,7 +152,7 @@ describe("the landing", () => {
     }
   });
 
-  it("7.2 on the fixture (the session arm): a 540 and a Kick Turn at a bowl land 60; after a ride, a Wind Up and a 360 make seven spins and 21, which land 140", () => {
+  it("7.2 on the fixture: a 540 and a Kick Turn at a bowl land 60; after a ride, a Wind Up and a 360 make seven spins and 21, which land 140", () => {
     const st = handed(FX.boss, ["five_forty", "kick_turn", "wind_up", "three_sixty"]);
     const boss = foesOn(fixture, st)[0]!;
     playAll(fixture, st, ["five_forty", "kick_turn"]);
@@ -178,17 +176,6 @@ describe("the landing", () => {
     failsAsExample(() => promise30(fixture, naiveDeal));
   });
 
-  it("promise 52: in the codex arm the longest kind adds 4 times its length a symbol, 6 more beside a second kind, 28 more a turn ridden; spin's figure is half the owner's", () => {
-    const codex = withTuning({ bargain: "codex" }, fixture);
-    // 7.2 in the codex arm: 13, plus 17 for four spins at its spot, plus 4 × 16 for the run of four.
-    const first = landingOf(...at(codex, { trickPoints: 13, bar: barOf({ spin: 4 }) }, FX.boss));
-    expect(first.deals).toBe(94);
-    expect(first.items.find((x) => x.what === "codex")?.n).toBe(64);
-    // After one ride: 21, plus 49, plus 7 × (28 + 28).
-    expect(landingOf(...at(codex, { trickPoints: 21, bar: barOf({ spin: 7 }), closing: 1 }, FX.boss)).deals).toBe(462);
-    expect(landingOf(...at(codex, { trickPoints: 10, bar: barOf({ spin: 2, grind: 1 }) })).items.find((x) => x.what === "codex")?.n, "two kinds: 2 × (8 + 6)").toBe(28);
-  });
-
   it("what Dead Hang holds lands with a foe still standing, and not with a landing that ends the fight", () => {
     expect(landingOf(...at(fixture, { trickPoints: 10, held: 6 })).heldLands).toBe(6);
     expect(landingOf(...at(fixture, { trickPoints: 40, held: 6 })).heldLands).toBe(0);
@@ -200,7 +187,7 @@ describe("the landing", () => {
     expect(landingOf(...at(fixture, { trickPoints: 20, marked: true, sand: 30 })).deals).toBe(0);
   });
 
-  it("the blessings and parts a landing reads: Edge counts one more spin, Blood In a third more and costs 1 health, the Wheels a tenth a blessing awake, Trench Wheels 3 a paid ride", () => {
+  it("the blessings and parts a landing reads: Edge counts one more spin, Blood In a third more and costs 1 health, the Wheels a tenth a blessing held, Trench Wheels 20 a paid ride", () => {
     expect(landingOf(...at(fixture, { trickPoints: 20, bar: barOf({ spin: 3 }) }, FX.rail, { debt: holding(["edge"]) })).deals, "three spins and Edge is a 720").toBe(80);
     // On the bowl's foe of 260, whom it does not fell: once a fight is won core takes no more health.
     const blood = lineOf(FX.boss, { trickPoints: 30 }, { debt: holding(["bloodIn"]) });
@@ -209,9 +196,9 @@ describe("the landing", () => {
     const before = blood.es.run.hp;
     deal(blood.es, blood.s, foe);
     expect(blood.es.run.hp).toBe(before - 1);
-    expect(landingOf(...at(fixture, { trickPoints: 30 }, FX.rail, { parts: ["gods_wheels"], debt: holding(["callus", "more"]) })).deals, "two awake: a fifth more").toBe(36);
-    expect(landingOf(...at(fixture, { trickPoints: 30 }, FX.rail, { parts: ["gods_wheels"], debt: holding(["callus", "more"], false) })).deals, "asleep, none").toBe(30);
-    expect(landingOf(...at(fixture, { trickPoints: 10, bar: barOf({ spin: 1 }), ridden: 2 }, FX.rail, { parts: ["trench_wheels"] })).deals, "12.5 and 6, rounded once").toBe(18);
+    expect(landingOf(...at(fixture, { trickPoints: 30 }, FX.rail, { parts: ["gods_wheels"], debt: holding(["callus", "more"]) })).deals, "two held: a fifth as much again").toBe(36);
+    expect(landingOf(...at(fixture, { trickPoints: 30 }, FX.rail, { parts: ["gods_wheels"] })).deals, "none held, none").toBe(30);
+    expect(landingOf(...at(fixture, { trickPoints: 10, bar: barOf({ spin: 1 }), ridden: 2 }, FX.rail, { parts: ["trench_wheels"] })).deals, "12.5, 10 and 40, rounded once").toBe(62);
   });
 
   it("the cards behind a landing, by share: each its points, and spin's part to the spin tricks by their spins", () => {

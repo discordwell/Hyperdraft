@@ -33,12 +33,13 @@ import { Fact } from "../parts.tsx";
 import { SetWords } from "../SetWords.tsx";
 import { SET_WORDS, dayWords, leadWords, wordsOf } from "../set-words.ts";
 import { useDayOff } from "./dayoff.tsx";
+import { AtTheDoor, DoorTag, doorKey } from "./AtTheDoor.tsx";
 import { Backdrop, Face, Picture, StoryLines, useEscape } from "./parts.tsx";
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
 import { fingerRects, pinsOf, placeRect } from "./places.ts";
-import type { WayOn } from "./way-on.ts";
-import { dayWayOn } from "./way-on.ts";
+import { WayPress, wayLabel } from "./WayPress.tsx";
+import { dayWayOn, mustToday } from "./way-on.ts";
 
 const pos = (r: Rect) => ({ left: r.x, top: r.y, width: r.w, height: r.h });
 
@@ -271,15 +272,12 @@ function Scenes(props: { readonly left: number; readonly bottom: number }) {
   );
 }
 
-/** What the day's one way on says: GO OUT to walk the beat, else its case's name, on the door and in the file alike. */
-function wayLabel(way: WayOn): string {
-  return way.to === "walk" ? "GO OUT" : way.name;
-}
+/** The widest a lead's card stands on a phone, where the desk's width is most of the screen's. */
+const PHONE_CARD_W = 390;
 
 /**
- * The case file opened (§6): today's leads as the board's cards in a row, each with FOLLOW. On a day the office's door
- * takes on (a forced day's lead: hub/way-on.ts) every card reads as on any day, the forced one ringed, and none carries
- * FOLLOW: the file is no chooser with one choice (Her Mark 4c, item 4).
+ * The case file opened (§6): today's leads as the board's cards in a row. Every card carries its FOLLOW or says why it
+ * cannot be followed today: on a day a lead has to be followed, that one is ringed and the others name it.
  */
 function CaseFile(props: { readonly obs: Observation; readonly board: BoardView; readonly frame: Frame; readonly arrived: ReadonlySet<string>; readonly onClose: () => void }) {
   const store = useStore();
@@ -290,12 +288,14 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   const H = props.frame.size.h;
   // Past 1440 the cards grow with the page, in width and height alike, and stand nearer its middle.
   const wide = spare(props.frame) / WIDE.w;
-  const w = Math.min(250 * (1 + wide), (W - 48 - (n - 1) * 12) / n);
   const must = props.board.mustFollow?.lead ?? null;
-  const way = dayWayOn(props.obs, store.game.content);
+  const on = dayWayOn(props.obs, store.game.content, snap.dayCase);
+  // A lead that is the day's one way on is followed from its own card.
+  const way = on?.to === "case" ? null : on;
   // On a phone the cards stand from under the run bar down to the foot's row (or the day's way on over it), and the
   // folder joins the foot's row, so a card's facts and FOLLOW stay on the screen (unit hermark-phone, verify r1).
   const phone = isPhone(props.frame);
+  const w = Math.min(phone ? PHONE_CARD_W : 250 * (1 + wide), (W - 48 - (n - 1) * 12) / n);
   const deskH = Math.min(430 * (1 + wide), H - 180);
   const top = phone ? 52 : wide > 0 ? Math.max(96, (H - deskH) * 0.42) : 96;
   const h = phone ? H - top - (way === null ? 20 + 44 + 8 : 84 + 48 + 8) : deskH;
@@ -313,7 +313,8 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
             obs={props.obs}
             content={store.game.content}
             must={must === lead.lead}
-            follow={way === null}
+            follow
+            shut={must === lead.lead ? null : mustToday(props.board)}
             arrived={props.arrived.has(lead.lead)}
             lifting={following === lead.lead && snap.busy}
             onFollow={() => setFollowing(lead.lead)}
@@ -325,13 +326,12 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
         THE OFFICE
       </button>
       {/* The day's one way on, from the file as from the door (the Her Mark 4c look, finding 6): the file read, its forced
-          card pressed or the dimmed door under it pressed, nothing went on, and nothing said the lit door did. The door
-          gives the file its key while the file is open, so one control carries it. It stands above the foot's row: Act
-          3's four scene thumbnails reach x 644 beside THE OFFICE, under a long case name at 1024. */}
+          card pressed or the dimmed door under it pressed, nothing went on, and nothing said the lit door did. It stands
+          above the foot's row: Act 3's four scene thumbnails reach x 644 beside THE OFFICE, under a long case name at 1024. */}
       {way !== null && (
-        <ActionButton actionKey={way.key} className="back btn-big file-way-on" moveOn={way.to === "walk" ? "walk" : "follow"} style={{ right: 24, bottom: 84 }}>
-          <span data-file-way-on={way.to === "walk" ? "walk" : way.lead}>{wayLabel(way)}</span>
-        </ActionButton>
+        <WayPress way={way} className="back btn-big file-way-on" style={{ right: 24, bottom: 84 }}>
+          <span data-file-way-on={way.to}>{wayLabel(way)}</span>
+        </WayPress>
       )}
       <Scenes left={200} bottom={20} />
     </div>
@@ -387,7 +387,7 @@ export function officeToday(act: ActNo, day: number, office: readonly Passage[],
  */
 function ArrivalHot(props: { readonly rect: Rect; readonly lead: string; readonly title: string; readonly act: number }) {
   const store = useStore();
-  const words = useCardWords(props.lead as LeadId, props.act);
+  const words = useCardWords(props.lead as LeadId);
   const tip = useTip({ title: props.title, line: words.says.join(" "), story: true, page: "t:lead" });
   return <button type="button" {...tip} className="hot" data-arrival={props.lead} aria-label={props.title} style={pos(props.rect)} onClick={() => store.goHub({ at: "map", lead: props.lead })} />;
 }
@@ -437,6 +437,8 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
   const obs = snap.shown;
   const board = obs === null || obs.screen.view !== "board" ? null : obs.screen;
   if (obs === null || board === null) return null;
+  const door = props.file ? undefined : board.door;
+  const atDoor = door !== undefined && snap.pickedUp === doorKey(door);
   const act = obs.run.act as ActNo;
   const pic = officeRect(props.frame);
   const town = harrow();
@@ -445,7 +447,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
   const layout = floorSeen(floorLaid(officeNow(), today.props), pic, props.frame.size.h);
   const city = noirCity.acts[act];
   // The day's one way on, when it has one (walking the beat, a forced day's lead): the door takes it, lit.
-  const way = dayWayOn(obs, store.game.content);
+  const way = dayWayOn(obs, store.game.content, snap.dayCase);
   const lamp = today.props.includes("landing_lamp");
   const papers = papersToday(act, obs.run.day, today);
   return (
@@ -459,7 +461,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         region="office-picture"
         grade={OFFICE_GRADE[act]}
         // Under the case file or the calendar opened large (Her Mark 4b) the room is behind a screen: no press, no Tab.
-        inert={props.file || calendar}
+        inert={props.file || calendar || atDoor}
         behind={
           <span className="hub-pic" style={pos(inPic(pic, layout.window))} data-window={act} data-window-view={today.window}>
             <Art assetKey={today.window} act={act} fit="cover" />
@@ -467,7 +469,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         }
       >
         <span style={{ position: "absolute", inset: 0, filter: OFFICE_GRADE[act], pointerEvents: "none" }}>
-          <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={today.glass} lamp={lamp ? propRect(layout, pic, "landing_lamp") : null} act={act} />
+          <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={today.glass} visitor={board.door?.by ?? null} lamp={lamp ? propRect(layout, pic, "landing_lamp") : null} act={act} />
           {act !== 3 && <Prop id="blotter" pic={pic} act={act} layout={layout} />}
           {today.props
             .filter((p) => p !== "landing_lamp")
@@ -491,15 +493,16 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         ) : way !== null ? (
           // Walking the beat: GO OUT. A forced day (Her Mark 4c, item 4): the door goes into the lead's case, its name
           // under the door where GO OUT stands, and the case file and the map carry no FOLLOW that day.
-          <ActionButton actionKey={way.key} className="hot hot-lit" moveOn={way.to === "walk" ? "walk" : "follow"} style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
-            <span data-thing="door" {...(way.to === "walk" ? { "data-walk-door": "true" } : { "data-way-on": way.lead })} />
+          <WayPress way={way} className="hot hot-lit" style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
+            <span data-thing="door" {...(way.to === "walk" ? { "data-walk-door": "true" } : { "data-way-on": way.to === "case" ? way.lead : way.to })} />
             <span className="hot-label" style={{ opacity: 1 }}>
               {wayLabel(way)}
             </span>
-          </ActionButton>
+          </WayPress>
         ) : (
           <Hot thing="door" pic={pic} label="GO OUT" aria="Go out" onClick={() => store.goHub({ at: "map" })} />
         )}
+        {door !== undefined && <DoorTag door={door} at={thingRect(pic, "door")} gold={obs.run.gold} act={act} onOpen={() => store.pickUp(doorKey(door))} />}
         <Hot thing="calendar" pic={pic} label="CALENDAR" aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} onClick={() => setCalendar((c) => !c)}>
           <CalendarPad day={obs.run.day} />
         </Hot>
@@ -544,6 +547,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
           </div>
         </>
       )}
+      {atDoor && <AtTheDoor door={door} gold={obs.run.gold} act={act} frame={props.frame} onClose={() => store.pickUp(null)} />}
       {props.file && <CaseFile obs={obs} board={board} frame={props.frame} arrived={today.fresh} onClose={() => store.goHub({ at: "office" })} />}
     </div>
   );
@@ -569,7 +573,7 @@ export function glassFigure(glass: string, real: (key: string) => boolean = isRe
   return real(figure) ? figure : null;
 }
 
-function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; readonly lamp: Rect | null; readonly act: number }) {
+function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; /** The portrait of whoever is there with something to sell, seen where no other face is. */ readonly visitor: string | null; readonly lamp: Rect | null; readonly act: number }) {
   const r = props.rect;
   const figure = props.glass === null ? null : glassFigure(props.glass);
   return (
@@ -589,6 +593,11 @@ function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; 
               <Art assetKey={figure} act={props.act} fit="contain" style={{ objectPosition: "50% 0%", filter: FROSTED }} />
             </span>
           )}
+        </span>
+      )}
+      {props.glass === null && props.visitor !== null && (
+        <span className="hub-pic" data-visitor={props.visitor} style={{ left: "-45%", width: "190%", bottom: "-9%", height: "82%", filter: "blur(1px) contrast(0.85) brightness(0.8)" }}>
+          <Art assetKey={props.visitor} act={props.act} fit="contain" style={{ objectPosition: "50% 100%" }} />
         </span>
       )}
       <svg className="door-letters" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
@@ -635,7 +644,8 @@ function WindowCall(props: { readonly pic: Rect; readonly act: number }) {
  */
 function AtTheGlass(props: { readonly says: Passage; readonly pic: Rect; readonly act: number }) {
   const glass = inPic(props.pic, officeNow().doorGlass);
-  const w = Math.min(360, props.pic.w * 0.27);
+  // Beside the door, over the wall; on a phone's small painting still wide enough to read across.
+  const w = Math.min(360, Math.max(300, props.pic.w * 0.27));
   return (
     <div className="at-glass on-paper" data-region="at-glass" data-speaker={props.says.speaker} style={{ position: "absolute", left: props.pic.x + glass.x + glass.w + 14, top: props.pic.y + glass.y + 12, width: w }}>
       <Face art={props.says.speaker} act={props.act} className="face" />

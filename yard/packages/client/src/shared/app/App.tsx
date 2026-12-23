@@ -10,12 +10,14 @@ import { useSnap, useStore } from "./context.tsx";
 import type { Ask, Frame, FormResult } from "../layout/screens.ts";
 import { AskLayer, DesignBox, useFrame } from "./frame.tsx";
 import { useLater } from "./later.tsx";
-import { BETWEEN, FIGHT, OPENING } from "./parts.ts";
+import { BETWEEN, FIGHT, OPENING, PICTURES, WIKI } from "./parts.ts";
 import { ahead } from "../assets/ahead.ts";
+import { knowsCase, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import { undoes } from "./keys.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { TIP_PRESS_MS, TIP_SLOP, tips } from "../ui/Tip.tsx";
+import { aim } from "../ui/aim.ts";
 import { useGlide } from "../ui/glide.ts";
 import { setSpotAct } from "../theme/css.ts";
 import { plainLine } from "../ui/flags.ts";
@@ -26,7 +28,6 @@ import { NewRun } from "../../run/NewRun.tsx";
 import { Title } from "../../run/Title.tsx";
 import { BUILD_COMMIT, pageTitle, variantShown } from "../../run/variant.ts";
 import { skin } from "../theme/skin.ts";
-import { WikiLayer } from "../wiki/Panel.tsx";
 import { wantPages } from "../wiki/pages.ts";
 import { wiki } from "../wiki/store.ts";
 
@@ -50,9 +51,6 @@ function systemReduced(): boolean {
   return reducedBySystem;
 }
 
-/** How long after the page first draws its wiki's file is read. */
-const PAGES_AFTER_MS = 1000;
-
 const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebook" | "log">> = { d: "draw", x: "discard", k: "deck", c: "casebook", l: "log" };
 
 /** The screen the timeline presents, in the design box. Exported so tests can render it to markup. */
@@ -64,8 +62,11 @@ export function Screen(props: { readonly frame: Frame }) {
   // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
   const [placeHere, setPlaceHere] = useState(false);
   const fight = useLater(FIGHT, snap.screen === "encounter" ? placeHere : !["title", "newRun"].includes(snap.screen));
+  // The opening's pictures are known from the start; a run gone on with waits for the others to be.
+  const unknown = snap.screen === "encounter" && snap.encounter !== null && !knowsCase(snap.encounter.case.id);
+  useLater(PICTURES, unknown);
   if (guided) return run === null ? null : <run.GuidedEnd />;
-  if (snap.screen === "encounter") return fight === null ? <ComingFight frame={frame} onHere={() => setPlaceHere(true)} /> : <fight.EncounterScreen frame={frame} />;
+  if (snap.screen === "encounter") return fight === null || unknown ? <ComingFight frame={frame} onHere={() => setPlaceHere(true)} /> : <fight.EncounterScreen frame={frame} />;
   if (snap.screen === "title") return <Title />;
   if (snap.screen === "newRun") return <NewRun />;
   if (run === null) return null;
@@ -85,6 +86,9 @@ export function Screen(props: { readonly frame: Frame }) {
   }
 }
 
+/** How long after the page first draws its wiki's file is read. */
+const PAGES_AFTER_MS = 1000;
+
 export function App() {
   const store = useStore();
   const snap = useSnap();
@@ -96,14 +100,23 @@ export function App() {
   asking.current = ask !== null;
   const swallowClick = useRef(false);
   // The game's wiki open over the page leaves everything under it as it stood, out of reach until it closes.
-  const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
+  const wikiAsked = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
+  const wikiPart = useLater(WIKI, wikiAsked);
+  const wikiOpen = wikiAsked && wikiPart !== null;
   useEffect(() => {
     if (wikiOpen) FIGHT.got()?.dragOf(store).set(null);
   }, [wikiOpen]);
-  // Its pages are read once the first screen has drawn, so the first click on a word finds its page.
+  // Drawn again when the page learns of the pictures behind the opening's (parts.ts PICTURES).
+  useSyncExternalStore(onLearnt, timesLearnt, timesLearnt);
+  // Its pages are read once what is on screen and the scene behind it have come, so a click on a word finds its page; one
+  // made before asks for them itself.
   useEffect(() => {
-    const t = setTimeout(wantPages, PAGES_AFTER_MS);
-    return () => clearTimeout(t);
+    let live = true;
+    const t = setTimeout(() => void ahead.settled().then(() => live && wantPages()), PAGES_AFTER_MS);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
   }, []);
   /** A finger's press during a replay the player did not start: a tap of it skips the replay, a hold does not. */
   const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number } | null>(null);
@@ -132,7 +145,10 @@ export function App() {
     // Rule 186: the seam's beat between two acts, while it stands (the specs follow it to the office's pin).
     if (snap.seam === null) delete document.body.dataset["seam"];
     else document.body.dataset["seam"] = snap.seam.phase;
-  }, [snap.screen, snap.busy, snap.inert, snap.hub.at, snap.seam?.phase]);
+    // A day with a case of its own, on its morning (the specs go on to the case by the office's door).
+    if (snap.dayCase === null) delete document.body.dataset["morning"];
+    else document.body.dataset["morning"] = "true";
+  }, [snap.screen, snap.busy, snap.inert, snap.hub.at, snap.seam?.phase, snap.dayCase]);
 
   // The page's title names a variant other than the default and the build's commit (BUILD.md V1): the run's own in a
   // run, else the new run's choice.
@@ -222,12 +238,28 @@ export function App() {
     return () => { gone = true; };
   }, [freezes, fight === null]);
   const opening = useLater(OPENING, snap.prologue !== null && (stands || !freezes));
-  const run = useLater(BETWEEN, snap.closing || snap.seam !== null || snap.cutscene !== null || snap.drawer !== null);
+  const run = useLater(BETWEEN, snap.seam !== null || snap.cutscene !== null || snap.drawer !== null);
+  useEffect(() => (box.current === null ? undefined : aim.watch(box.current)), [framed === null]);
+  // One page after another, though what is under a picture or a drawer stood there all along: it has only now come.
+  const turned = JSON.stringify([snap.screen, snap.hub, snap.prologue, snap.seam?.phase, snap.cutscene?.id, snap.cutscene?.at, snap.actCard !== null, snap.beatPanel !== null, snap.drawer, wikiOpen]);
+  useLayoutEffect(() => {
+    if (box.current !== null) aim.arrives(box.current);
+  }, [turned]);
   if (framed === null) return <AskLayer ask={ask ?? "landscape"} over={false} past={snap.past} />;
   const f = framed;
   const on: HTMLAttributes<HTMLDivElement> = {
     onPointerDownCapture: (e) => {
-      if (!store.interceptsInput()) return;
+      // A press that never clicked (let go off the window) leaves the next one its click.
+      swallowClick.current = false;
+      if (!store.interceptsInput()) {
+        // What has just come up under his hand takes no press yet (shared/ui/aim.ts).
+        if (e.button !== 0 || aim.press(e.target, e.timeStamp, { x: e.clientX, y: e.clientY })) return;
+        e.preventDefault();
+        e.stopPropagation();
+        swallowClick.current = true;
+        return;
+      }
+      aim.went({ x: e.clientX, y: e.clientY });
       // A right click reads what is under it (Tip.tsx) and skips nothing.
       if (e.pointerType === "mouse" && e.button === 2) return;
       // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
@@ -250,6 +282,7 @@ export function App() {
       replayPress.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() };
     },
     onPointerMoveCapture: (e) => {
+      aim.moved({ x: e.clientX, y: e.clientY });
       const p = replayPress.current;
       if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) replayPress.current = null;
     },
@@ -261,7 +294,8 @@ export function App() {
     },
     onPointerCancelCapture: () => { replayPress.current = null; },
     onClickCapture: (e) => {
-      if (!swallowClick.current) return;
+      // A key's click (detail 0) comes from the control the focus is on: nothing has come up under it.
+      if (!swallowClick.current && (e.detail === 0 || aim.click(e.target, e.timeStamp))) return;
       swallowClick.current = false;
       e.preventDefault();
       e.stopPropagation();
@@ -277,11 +311,6 @@ export function App() {
       <div inert={wikiOpen} style={{ display: "contents" }}>
       <Screen frame={f} />
       {fight !== null && snap.beatPanel !== null && <fight.PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
-      {snap.closing && run !== null && (
-        <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
-          <run.Close frame={f} />
-        </div>
-      )}
       {snap.prologue !== null && (opening !== null && (stands || !freezes) ? <opening.Prologue p={snap.prologue} /> : (
         // Until then the scene is only looked at: a press goes on, as on any beat of the opening.
         <div data-region="prologue" data-phase="coming" style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }} onClick={() => store.advancePrologue()} />
@@ -290,11 +319,11 @@ export function App() {
       {/* Rule 186 between two acts: the heal, the act card's hold, then the opening; any cutscene over all. */}
       {run !== null && snap.seam?.phase === "heal" && snap.seam.plan.heal !== null && <run.HealBeat {...snap.seam.plan.heal} before={snap.seam.plan.before} next={() => store.advanceSeam()} />}
       {run !== null && snap.seam?.phase === "act" && <run.ActBeat next={() => store.advanceSeam()} />}
-      {run !== null && snap.cutscene !== null && <run.CutscenePlayer scene={snap.cutscene} frame={f} next={() => store.advanceCutscene()} />}
+      {run !== null && snap.cutscene !== null && <run.CutscenePlayer scene={snap.cutscene} next={() => store.advanceCutscene()} />}
       {run !== null && snap.drawer !== null && <run.Drawers kind={snap.drawer} />}
       {run !== null && <run.Margin />}
       </div>
-      <WikiLayer />
+      {wikiPart !== null && <wikiPart.WikiLayer />}
       {/* One tooltip layer over every screen: the fight's glyphs, the map's pins and the office's places alike (hub look, defect 3). */}
       <TipLayer height={f.size.h} />
       <LiveRegion lines={snap.announce.map((l) => plainLine(l, snap.obs?.run.flagMeanings ?? {}))} status={snap.status} />

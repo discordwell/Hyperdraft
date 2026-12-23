@@ -5,6 +5,7 @@
 // is asked for again when the page waits for nothing. The browser keeps each, so the page that draws it draws it at once.
 
 import type { GameClient, GameShape } from "../game.ts";
+import { AGAIN_MS } from "./again.ts";
 import { LOOK_MS, QUIET_LOOKS, awaited, hasCome, hasLanded } from "./coming.ts";
 import { filesOf } from "./resolve.ts";
 
@@ -39,14 +40,19 @@ function getQuietly(url: string): Fetching {
 
 const BROWSER: AheadDeps = { awaited, has: hasCome, get: getQuietly };
 
+/** How often one that does not come is asked for: three in a row are a line that is down for some seconds, and one that is not there costs no more. */
+const TRIES = 3;
+
 /** An address as an `<img>` says it: whole, where a game's may start from the page's folder. */
 const whole = (url: string): string => (typeof document === "undefined" ? url : new URL(url, document.baseURI).href);
 
 export class Ahead {
   private list: () => readonly (string | null)[] = () => [];
   private flying: { readonly url: string; readonly got: Fetching } | null = null;
-  /** A picture that would not load is not asked for again here: the page that draws it says so. */
-  private readonly missing = new Set<string>();
+  /** How often each picture did not come. One that has not `TRIES` times is missing and is asked for here no more: the page that draws it asks for itself. */
+  private readonly failed = new Map<string, number>();
+  /** How many in a row did not come: the line may be down, so each such wait is longer than the last. */
+  private dry = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private calm = 0;
   private readonly deps: AheadDeps;
@@ -71,11 +77,11 @@ export class Ahead {
     this.flying = null;
   }
 
-  private later(): void {
+  private later(ms = LOOK_MS): void {
     this.timer = setTimeout(() => {
       this.timer = null;
       this.look();
-    }, LOOK_MS);
+    }, ms);
   }
 
   private look(): void {
@@ -92,7 +98,7 @@ export class Ahead {
   }
 
   private fetchNext(): void {
-    const url = this.list().find((u): u is string => u !== null && !this.deps.has(u) && !this.missing.has(u));
+    const url = this.list().find((u): u is string => u !== null && !this.deps.has(u) && (this.failed.get(u) ?? 0) < TRIES);
     // All of them are here: nothing more to look for until the run moves on (`next`).
     if (url === undefined) return;
     const got = this.deps.get(url);
@@ -100,8 +106,13 @@ export class Ahead {
     void got.done.then((came) => {
       if (this.flying?.got !== got) return;
       this.flying = null;
-      if (came) hasLanded(url);
-      else this.missing.add(url);
+      if (!came) {
+        this.failed.set(url, (this.failed.get(url) ?? 0) + 1);
+        if (this.timer !== null) clearTimeout(this.timer);
+        return this.later(AGAIN_MS[Math.min(this.dry++, AGAIN_MS.length - 1)]);
+      }
+      hasLanded(url);
+      this.dry = 0;
       if (this.deps.awaited().length === 0) this.fetchNext();
       if (this.timer === null) this.later();
     });
@@ -116,11 +127,12 @@ export const ahead = new Ahead();
 export const sparing = (): boolean => (globalThis.navigator as { readonly connection?: { readonly saveData?: boolean } } | undefined)?.connection?.saveData === true;
 
 /**
- * What a game that says nothing of its own order has fetched ahead: its introduction's pictures before a run, then those
+ * What a game that says nothing of its own order has fetched ahead: its introduction's pictures and its lesson's last before a run, then those
  * of every card, trophy and foe its wiki has a page of (`pages`, wiki/pages.ts), in the wiki's order.
  */
 export function plainOrder<G extends GameShape>(game: GameClient<G>, started: boolean, pages: Iterable<string>): readonly (string | null)[] {
-  const intro = started ? [] : (game.words.intro?.screens ?? []).flatMap((s) => filesOf(game.art, s.picture));
+  const end = game.coached?.end;
+  const intro = started ? [] : [...(game.words.intro?.screens ?? []).map((s) => s.picture), ...(end === undefined ? [] : [end.picture])].flatMap((key) => filesOf(game.art, key));
   const things = Array.from(pages, (page): readonly (string | null)[] => {
     const id = page.slice(2);
     if (page.startsWith("c:")) {
@@ -131,4 +143,14 @@ export function plainOrder<G extends GameShape>(game: GameClient<G>, started: bo
     return page.startsWith("r:") ? [game.art.picture(`relic/${id}`)] : [];
   });
   return [...intro, ...things.flat()];
+}
+
+/**
+ * The pictures fetched behind the page now, nearest first. Before a run those of the title and the new-run page come
+ * first (`near`: what the title that stood before the script left small copies of, app/early.ts `leftStills`), then the
+ * game's own order, else the plain one. Regression (a first visit on the owner's line, 2026-12-22): a new-run page asked
+ * for its own pictures as it opened, and one game's hero came into it after 1.3 seconds.
+ */
+export function comesNext<G extends GameShape>(game: GameClient<G>, obs: G["obs"] | null, pages: Iterable<string>, near: readonly string[]): readonly (string | null)[] {
+  return [...(obs === null ? near : []), ...(game.nextPictures?.(obs) ?? plainOrder(game, obs !== null, pages))];
 }

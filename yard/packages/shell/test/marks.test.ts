@@ -28,8 +28,14 @@ const games = shellGameIds().filter((id) => !IN_A_BROWSER.includes(id) && !/^(st
 const lost = (marks: readonly Mark[], held: ReadonlySet<string>, inPack: (page: string) => boolean): string[] =>
   marks.filter((m) => !held.has(m.page) && (m.played || inPack(m.page))).map((m) => `"${m.says}" leads to ${m.page}, which the wiki does not hold (${m.where})`);
 
+/**
+ * How long one game may take. Its client is built for this and some two hundred of its pages are drawn, 5 to 20 s on a
+ * machine with nothing else to do; on a crowded one the suite's own minute ran out and nothing was wrong (2026-12-22).
+ */
+const LIMIT = 300_000;
+
 describe("a mark on a game's pages", () => {
-  it.each(games)("names a page its wiki holds: %s", async (id) => {
+  it.each(games)("names a page its wiki holds: %s", { timeout: LIMIT }, async (id) => {
     const m = readManifest(id);
     const at = await writeShellAsk(m, mkdtempSync(join(tmpdir(), "marks-")));
     // No wiki in the page yet: nothing there offers a way to one.
@@ -43,7 +49,7 @@ describe("a mark on a game's pages", () => {
       return things[kind] === undefined || thing in things[kind];
     };
     const { marks, drawn } = other.marksOf(client, 40);
-    const held = new Set([...file.pages, ...(file.later ?? [])].map((p) => p.id));
+    const held = new Set([...file.pages, ...(file.later ?? []), ...(file.met ?? [])].map((p) => p.id));
     expect(drawn).toBeGreaterThan(50);
     expect(marks.length).toBeGreaterThan(20);
     expect(lost(marks, held, inPack)).toEqual([]);

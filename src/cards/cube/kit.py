@@ -5,7 +5,7 @@ from typing import Any, Callable
 
 from src.engine.draft_core import (  # noqa: F401  the cards write in these words
     Act, Card, Cost, Ctx, Mode, Obj, Spec, Trigger, can_pay, creatures, hurt, in_grave, is_creature, is_player,
-    is_spellcard, mine, note, on_bf, put_card, sacrifice, seat_of, seen, unless_paid, view)
+    is_spellcard, mine, note, on_bf, put_card, rng, sacrifice, seat_of, seen, unless_paid, view)
 
 ANYTIME = "stack attack blocks end"     # an answer: every moment worth stopping for
 TRICK = "stack blocks"                  # a combat trick, or saving a creature
@@ -33,6 +33,7 @@ def aim(ok: Callable[[Any, int, Any, Obj], bool], label: str, **how: Any) -> Spe
 CREATURE = Spec(_creature, label="Target creature")
 ANY = Spec(_creature, players=True, label="Any target")
 PLAYER = Spec(players=True, label="Target player")
+OPPONENT = Spec(players="foe", label="Target opponent")
 THEIRS = aim(lambda g, s, src, o: is_creature(o) and o.ctl != s, "Target creature an opponent controls")
 MINE = aim(lambda g, s, src, o: is_creature(o) and o.ctl == s, "Target creature you control", good=True)
 OTHER_MINE = aim(lambda g, s, src, o: is_creature(o) and o.ctl == s and (src is None or o.id != src.id),
@@ -130,8 +131,17 @@ def noncreature(do: Callable[[Ctx], Any]) -> Trigger:
     return Trigger("cast", lambda g, me, e: e["seat"] == me.ctl and not e["card"].creature, do)
 
 
+def discard_self(c: Ctx) -> None:
+    put_card(c.g, c.me, "grave")
+
+
 def sac_self(c: Ctx) -> None:
     sacrifice(c.g, c.me)
+
+
+def regenerate(c: Ctx) -> None:
+    if c.src is not None:
+        c.src.regen += 1
 
 
 def sac_creature(c: Ctx) -> None:

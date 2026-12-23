@@ -1,7 +1,7 @@
 /// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
 // The client template (docs/yard/harness/X5-shell.md section 3): a game drawn by the shell, on the harness's chassis,
-// with the game's pack (../content/index.ts). A game's T7 copies this folder to yard/games/<id>/client/ and names
-// `yard/games/<id>/client/index.tsx` as its manifest's `client`; every path here reaches the same files from there.
+// with the game's pack (../content/index.ts). `pnpm yard new` copies this folder to yard/games/<id>/client/, which its
+// manifest names as its `client`; every path here reaches the same files from there.
 // The shell's build reaches this module as `virtual:yard-game`. Its id, title and hook are the manifest's, which the
 // build hands in (packages/shell/vite.config.ts), so the copy needs no edit.
 

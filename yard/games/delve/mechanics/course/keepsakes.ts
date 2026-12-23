@@ -18,10 +18,13 @@
 // tuning.ts, tiers.ts, standing.ts and the edges' family, whose top levels read nothing of this file, so a family may
 // import it without a cycle through the registry.
 
-import type { CardId, CardUid, EncSim, Game, RelicId, RunState, StatusKey } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, EncSim, EnemyState, Game, RelicId, RunState, StatusKey } from "../../../../packages/core/src/index.ts";
 import { applyStatus, createCard, emitMech, gainPlace, loseHp, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { KeepsakeKey } from "../../content/pool/skeleton.ts";
-import type { Built, CourseCardData, CourseState, LaidCard, NoiseState, Size, WallData, WorkPort, WorkRules } from "../types.ts";
+import type { Built, CourseCardData, CourseState, LaidCard, NoiseState, Size, WorkPort, WorkRules } from "../types.ts";
+import { acts } from "../acts.ts";
+import { setOn } from "./age.ts";
+import { trodden } from "./foes/steps.ts";
 import { fedCount, isWall } from "./ops/counts.ts";
 import { countedEdges, edgeAt } from "./ops/edges.ts";
 import type { WorkCtx } from "./ops/family.ts";
@@ -35,6 +38,9 @@ import { courseTuning } from "./tuning.ts";
 // ---- the numbers ----------------------------------------------------------------------------------------------------
 
 /**
+ * 2026-12-23: a keepsake is good by itself in most decks, and what it does with one certain card or kind comes on top.
+ * Those that did nothing without their partner have a small use of their own, worth about what Hobnail Boots are.
+ *
  * Every number a keepsake uses, by its key (content/pool/skeleton.ts `KEEPSAKE_POOL`): the course reads them at its
  * points, core reads the passives content/keepsakes/ builds from them, and each keepsake's words are built from them (and
  * from the noise's numbers for Bottomless Sack's and Night's Bargain's noise side, which the noise reads by id). The numbers are the synthesis's draft (its section 9),
@@ -52,31 +58,33 @@ export const KEEP = {
   tooth: { rise: 1 },
   coin: { gold: 10 },
   hobnails: { cards: 1 },
-  colours: { undermined: 1 },
+  colours: { undermined: 1, cracks: 2 },
   // Read by the course at its points.
-  hardhat: {},
+  // 2026-12-22: as much as Ravenous adds to a hit, so with a Hard Hat the caves' dark adds nothing.
+  hardhat: { less: 3, every: 1 },
   // 2026-12-22 (the cards round): the first card left in the hand stays; rime is Sand the Blocks's to answer.
   saltpouch: { cards: 1 },
   strap: { loose: 1 },
-  oresack: { ore: 2 },
+  oresack: { ore: 1, quiet: 2 },
   file: { less: 1 },
-  apron: { share: 2 },
-  pocketmirror: { turns: 1 },
+  // 2026-12-22: half of a wolf's or the Great Tor's snap of 6, as before; a hit that reaches past walls loses as much.
+  apron: { less: 3 },
+  pocketmirror: { turns: 1, less: 3 },
   plumb: { tiers: 1 },
   mossy: {},
   mallet: { rings: 1 },
   crook: {},
   everlit: { rings: 1 },
-  splitting: { ticks: 1, rings: 1 },
+  splitting: { ticks: 1, rings: 1, cracks: 2 },
   echostone: { tiers: 1 },
   // A4 r2 (2026-12-18; LN449, LN456): the Picks fire a tier higher, where they were worked.
   stamp: { tiers: 1 },
-  dovetail: {},
+  dovetail: { healthHalves: 3 },
   box: { tiers: 1 },
-  masongloves: { rise: 1 },
+  masongloves: { rise: 1, hits: 1 },
   oldapron: { times: 2 },
   heavypack: { cards: 2, rubble: 1 },
-  masonplumb: { from: 1, rings: 1 },
+  masonplumb: { from: 1, rings: 1, tiers: 1 },
   // Their noise side is the noise's (mechanics/noise/tuning.ts `sackLevels`, `bargainLevels`), read by id there.
   bottomless: { times: 2 },
   bargain: { tiers: 1 },
@@ -85,7 +93,7 @@ export const KEEP = {
   bellows: { fires: 1, rings: 1 },
   doublehook: { fires: 1, rings: 1 },
   heavyhammer: { tiers: 1, priceHalves: 3 },
-  frostwedge: { halves: 1, rings: 1 },
+  frostwedge: { halves: 1, rings: 1, cracks: 3 },
   // Held out of the pack until the run or Keld's bench reads them (content/keepsakes/index.ts `WAITING`).
   stick: { bread: 1 },
   luckystone: { rares: 1 },
@@ -101,6 +109,14 @@ export type CourseKeepsake = keyof typeof KEEP;
 
 /** A keepsake's id in the pack: `delve_<key>`, as the skeleton keys it. */
 export const keepsakeId = (key: KeepsakeKey): string => `delve_${key}`;
+
+/**
+ * The keepsakes below a boss's whose words hold a price of their own (a noise, a dig lost). They are offered only where
+ * they are read before they are taken: after a hard fight and at the trader's. An event or a dug hole gives its keepsake
+ * unseen, so it never gives one of these. The owner, 2026-12-22, of every game (BRIEF 5.104): "it would be nice to be able to
+ * avoid taking them if we desire".
+ */
+export const PRICED: readonly CourseKeepsake[] = ["strap", "mallet", "everlit", "splitting", "echostone", "stamp"];
 
 // ---- the points -----------------------------------------------------------------------------------------------------
 
@@ -123,7 +139,7 @@ export type KeepsakePoint =
   | "snap"
   | "stay"
   | "foeHit"
-  | "ravenous"
+  | "foeSize"
   | "hit"
   | "reveal"
   | "status"
@@ -136,7 +152,7 @@ export type KeepsakePoint =
 export const POINTS: Readonly<Record<KeepsakePoint, string>> = {
   fightStart:
     "as a fight opens, with the course laid out (es and c): n is the course's length, given back longer (Stone Annex). With es it also sets what stands with no card (a Cairn on block 1 for Cairn-Builder's Mallet, a Drystone Wall on the first free block for Shepherd's Crook, a Lampstone beside the course for Ever-Lit Stone: S24, each a card made for the fight) and lights the fight (Sun-Stone)",
-  workStart: "as a Work starts, for block `block` (-1 beside the course), `data` the card firing there: n is the tiers it gains this Work, given back with the keepsakes' (Plumb Line on block 1; Echo Stone a tier for each mark, from `es` or `port`; Tinker's Box a tier for each different status on the front foe; Night's Bargain; Heavy Hammer on an edge; Keld's Stamp on a Pick)",
+  workStart: "as a Work starts, for block `block` (-1 beside the course), `data` the card firing there: n is the tiers it gains this Work, given back with the keepsakes' (Plumb Line on block 1; Mason's Plumb beside a wall, `byWall`; Echo Stone a tier for each mark, from `es` or `port`; Tinker's Box a tier for each different status on the front foe; Night's Bargain; Heavy Hammer on an edge; Keld's Stamp on a Pick)",
   fires: "as a Work starts, for block `block`: n is the times it fires (one, and its extra fires), given back with more (Double Hook: block 1 once more)",
   workEnd: "a Work is done, read in the course's turn end with es, c and `row` the cards laid: n is 0, given back as the rings the keepsakes made, each heard (Ever-Lit Stone, Double Hook and Frost Wedge every Work; the Mallet's Cairn while it stands; Stone Annex when the Work built a new thing; Splitting Wedges when a Cracks card was laid; Mason's Plumb once more for each Fold standing)",
   turnStart: "as Wren's turn starts, with es: n is 0, given back as the health the foes lost (Splitting Wedges: every foe with Cracks loses its Cracks in health now, which atPoint does; Frost Wedge: every foe with Cracks gains half its Cracks again first)",
@@ -145,15 +161,15 @@ export const POINTS: Readonly<Record<KeepsakePoint, string>> = {
   dig: "a card's dig on the face: n is the ore it dug, given back as the ore shaken loose beside it (Pick Strap: 1 for a dig of any ore), which the dig adds as ore beyond the seam's own",
   digs: "a card's digs on the face, `card` the card: n is its digs (a Pick's 1), given back as its digs (Keld's Stamp: a Pick's 0)",
   seam: "a fight's seam as it opens: n is its ore, given back as what it holds (Bottomless Sack: twice)",
-  close: "a fight won, read in the course's close with es: n is the ore paid, given back with more (Ore Sack: when nothing arrived). With es it also adds Heavy Pack's Rubble to the deck",
+  close: "a fight won, read in the course's close with es: n is the ore paid, given back with more (Ore Sack: 1, and 2 when nothing arrived). With es it also adds Heavy Pack's Rubble to the deck",
   forge: "a raise at the forge of `card` (with es, or `run` and `game`): n is its price in ore, given back as what it costs (Heavy Hammer half again, then Keld's File 1 less for an edge, never under 1)",
   past: "a raise at the forge past the metal of the ore paid (with es, or `run`): n is 0 (refused), given back as the times the price it costs (Keld's Old Apron: 2), 0 still refused",
   bench: "Keld's bench: n is the cards it makes a visit, given back unchanged (the bench is core's prize stop: Keld's Tongs and Keld's Good Stone wait on it, content/keepsakes/index.ts WAITING)",
-  snap: "a snap: n is what it deals, given back as what it deals (Leather Apron: half, rounded down)",
+  snap: "a snap: n is what it deals, given back as what it deals (Leather Apron: less)",
   stay: "a Work is done and the fight goes on: n is 0, given back as how many of the first cards left in the hand stay there for next turn (Salt Pouch: 1)",
   foeHit: "a foe's hit on Wren, `c` the course: n is 1 when it passes Guard from the meadow's dark, given back 0 when it meets Guard (Hard Hat)",
-  ravenous: "a night thing in the caves' dark: n is the Ravenous it has, given back 0 (Hard Hat)",
-  hit: "a card's hit on a foe, with es and c: n is what it deals before the foe's statuses, given back with more (Stonemason's Gloves: 1 for each Cairn standing)",
+  foeSize: "a foe's attack as it lands now: n is each hit's number before Rise and the rest, less from any foe and least of all from one in the dark (Hard Hat), on the first turn (Pocket Mirror) and for an attack that reaches past walls (Leather Apron)",
+  hit: "a card's hit on a foe, with es and c: n is what it deals before the foe's statuses, given back with more (Stonemason's Gloves: 1, and 1 for each Cairn standing)",
   reveal: "a foe whose move is hidden, with es: n is 0, given back 1 when it shows (Pocket Mirror: on each fight's first turn)",
   status: "a status put on a foe: n is 0, given back unchanged (Every Colour of Stone is core's statusApplied trigger, content/keepsakes/core.ts)",
   face: "the thing on the last block, `data` its course data: n is 1 when it covers the face, given back 0 when the face stays open (Mossy Cairn: a Cairn)",
@@ -186,7 +202,7 @@ export const CALLERS: Readonly<Record<KeepsakePoint, string>> = {
   snap: "course/port.ts snap (P-rules)",
   stay: "course/index.ts turnEnd, after workEnd (P-rules)",
   foeHit: "course/index.ts beforeBlock (P-rules)",
-  ravenous: "course/index.ts ravenous (P-rules)",
+  foeSize: "course/index.ts foeAttack (P-rules)",
   hit: "course/port.ts hit (P-rules)",
   reveal: "course/index.ts intentHidden (P-rules)",
   status: "none needed",
@@ -211,12 +227,17 @@ export function withHeld(r: WorkRules, held: readonly string[]): WorkRules & { r
  * A card's course data as the keepsakes held change it, `card` its id: a Fold's count from the wall `foldFrom` gives
  * (Mason's Plumb); a card that digs digs as `digs` leaves it (Keld's Stamp's Picks: no dig); a wall that is no Cairn by
  * its own words counts as one too (Dovetail Gauge, 2026-12-22), for every reader of the Cairns (ops/counts.ts
- * `feedWeight`).
+ * `feedWeight`), and every wall is built with half again its health (2026-12-23).
  */
 export function keptData(held: readonly string[], d: CourseCardData, card?: string): CourseCardData {
   let out = d;
   if (out.ops.some((op) => op.op === "foldMend")) out = { ...out, ops: out.ops.map((op) => (op.op === "foldMend" ? { ...op, from: atPoint("foldFrom", { held, c: null, n: op.from }) } : op)) };
-  if (isWall(out) && out.feeds !== "cairn" && held.includes(keepsakeId("dovetail"))) out = { ...out, alsoCairn: true };
+  if (out.wall !== undefined && held.includes(keepsakeId("dovetail"))) {
+    const more = KEEP.dovetail.healthHalves / 2;
+    const bigger = (z: Size): Size => ({ ...z, m: z.m * more, plus: Math.round(z.plus * more) });
+    const { health, healthPer } = out.wall;
+    out = { ...out, wall: { ...out.wall, health: bigger(health), ...(healthPer === undefined ? {} : { healthPer: { ...healthPer, per: bigger(healthPer.per) } }) }, ...(isWall(out) && out.feeds !== "cairn" ? { alsoCairn: true as const } : {}) };
+  }
   // A3 r2 fixer (the referee's F8; L52): under Mossy Cairn a Cairn that stands digs as a Pick does, so one on the last
   // block, which leaves the face open, digs it at every Work. Before it the face was left open where no card could be
   // laid, and the keepsake's words promised nothing a player could use.
@@ -244,14 +265,21 @@ export function heldInWork(r: object): readonly string[] {
 
 /** The tiers the keepsakes held give card `s` this Work, in block `block` (point `workStart`; below 0, on no block, where a card is the edge its own words make it). */
 export const startTiers = (x: WorkCtx, s: { readonly card: string; readonly data: CourseCardData }, block: number): number =>
-  atPoint("workStart", { held: heldInWork(x.r), c: x.c, card: s.card, data: s.data, edge: edgeAt(x, s, block), block, port: x.port, n: 0 });
+  atPoint("workStart", { held: heldInWork(x.r), c: x.c, card: s.card, data: s.data, edge: edgeAt(x, s, block), block, byWall: byWall(x, block), port: x.port, n: 0 });
+
+/** Whether the card in block `block` stands beside a wall this Work: one that stands, or one laid with it. */
+function byWall(x: WorkCtx, block: number): boolean {
+  if (block < 0) return false;
+  const wall = (s: WorkCtx["slots"][number] | undefined): boolean => s !== null && s !== undefined && isWall(s.data) && s.built?.flat !== true;
+  return wall(x.slots.find((s, b) => s !== null && b + s.width === block)) || wall(x.slots[block + (x.slots[block]?.width ?? 1)]);
+}
 
 /**
  * The points `workStart`, `fires` and `temper` for every block of a Work, as it starts: each block's tiers and extra
  * fires from the keepsakes held, into the Work's own scratch (`gain`, `extra`), which the Work adds to each fire as it
  * adds a Chisel's tier or a Swing Through's fire. An edge laid to the right of a Temper that lifts it this Work passes
  * `temper` (Bellows Chain), the Temper's lift read as the Work reads it (standing.ts `temperTiers`, edges.ts
- * `countedEdges`). work.ts calls it once, after it lays the row out (CALLERS).
+ * `countedEdges`); under it the first edge laid fires once more with no Temper too, and rings nothing (2026-12-23). work.ts calls it once, after it lays the row out (CALLERS).
  */
 export function atWorkStart(x: WorkCtx): void {
   const held = heldInWork(x.r);
@@ -264,13 +292,15 @@ export function atWorkStart(x: WorkCtx): void {
   if (!held.includes(keepsakeId("bellows"))) return;
   const isTemper = (d: CourseCardData): boolean => d.ops.some((op) => op.op === "edgeTier");
   const tempers = [
-    ...x.c.built.filter((b) => b.at < 0 && isTemper(x.r.data(b.card))).map(() => ({ end: -1, beside: true, set: false })),
-    ...x.slots.flatMap((s, b) => (s === null || s === undefined || !isTemper(s.data) ? [] : [{ end: b + s.width - 1, beside: false, set: s.laid }])),
+    ...x.c.built.filter((b) => b.at < 0 && isTemper(x.r.data(b.card))).map((b) => ({ end: -1, beside: true, set: false, stood: b.stood ?? 0 })),
+    ...x.slots.flatMap((s, b) => (s === null || s === undefined || !isTemper(s.data) ? [] : [{ end: b + s.width - 1, beside: false, set: s.laid, stood: x.c.built.find((y) => y.uid === s.uid)?.stood ?? 0 }])),
   ];
+  const first = Math.min(...x.row.filter((l) => x.edges[l.at] !== 0).map((l) => l.at));
   for (const l of x.row) {
     if (x.edges[l.at] === 0) continue;
-    const lifted = tempers.some((tp) => (tp.beside || l.at > tp.end) && temperTiers(x.r.t, countedEdges(x, tp.end), tp.set) > 0);
+    const lifted = tempers.some((tp) => (tp.beside || l.at > tp.end) && temperTiers(x.r.t, countedEdges(x, tp.end), tp.set, tp.stood) > 0);
     if (lifted) x.w.extra[l.at]! += atPoint("temper", { held, c: x.c, n: 1, card: l.card, data: l.data, block: l.at, port: x.port }) - 1;
+    else if (l.at === first) x.w.extra[l.at]! += KEEP.bellows.fires;
   }
 }
 
@@ -280,7 +310,7 @@ export function atWorkStart(x: WorkCtx): void {
  */
 export function openFace(c: CourseState, r: WorkRules): number | null {
   const last = c.len - 1;
-  if (c.seam.ore <= 0 || last < 0) return null;
+  if (c.seam.ore <= 0 || last < 0 || trodden(c, last)) return null;
   const on = c.built.find((b) => b.at >= 0 && b.at <= last && last < b.at + b.width);
   if (on === undefined) return last;
   return atPoint("face", { held: heldInWork(r), c, n: 1, card: on.card, data: r.data(on.card) }) === 0 ? last : null;
@@ -307,11 +337,19 @@ export type KeepsakeCtx = {
   readonly edge?: boolean;
   /** The block the point is about, from 0; -1 beside the course. */
   readonly block?: number;
+  /** Whether a wall stands beside that block, where the point is read in a Work. */
+  readonly byWall?: boolean;
   /** The cards laid this Work (`workEnd`). */
   readonly row?: readonly LaidCard[];
+  /** Whether the foe the point is about stands in the dark, and whether its attack reaches past walls (`foeSize`). */
+  readonly unlit?: boolean;
+  readonly past?: boolean;
   /** What the Work reads of the fight, where the point is read in a Work with no `es`: the marks, the front foe, rings. */
   readonly port?: Pick<WorkPort, "marks" | "statuses" | "foes" | "foesAsk" | "emit">;
 };
+
+/** What the keepsakes held add to each of her hits (`hit`: Stonemason's Gloves), as the course stands, or in every fight where there is no course: what a card's face says of its hits (2026-12-23). */
+export const hitsMore = (held: readonly string[], course?: { readonly game: Game; readonly c: CourseState }): number => atPoint("hit", { held, n: 0, c: course?.c ?? null, ...(course === undefined ? {} : { game: course.game }) });
 
 /** The keepsakes a point's context holds. */
 export function heldOf(x: KeepsakeCtx): readonly string[] {
@@ -335,6 +373,7 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
       if (has("bargain")) n += KEEP.bargain.tiers;
       if (has("heavyhammer") && x.edge === true) n += KEEP.heavyhammer.tiers;
       if (has("stamp") && isPick(x.card)) n += KEEP.stamp.tiers;
+      if (has("masonplumb") && x.byWall === true) n += KEEP.masonplumb.tiers;
       return n;
     }
     case "fires":
@@ -354,7 +393,7 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
       if (x.es !== undefined && has("heavypack")) addRubble(x.es);
       // The integrator (2026-12-12; P-noise's join): Rope and Bell's ore for each arrival felled, which the noise counts
       // (`noiseOre`) and the course pays, since the noise writes none of the course's run state.
-      return x.n + (has("oresack") && x.es !== undefined && nothingArrived(x.es) ? KEEP.oresack.ore : 0) + (x.es === undefined ? 0 : noiseOre(x.es));
+      return x.n + (has("oresack") && x.es !== undefined ? (nothingArrived(x.es) ? KEEP.oresack.quiet : KEEP.oresack.ore) : 0) + (x.es === undefined ? 0 : noiseOre(x.es));
     case "forge": {
       let price = x.n;
       if (has("heavyhammer")) price = Math.ceil((price * KEEP.heavyhammer.priceHalves) / 2);
@@ -364,14 +403,21 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
     case "past":
       return has("oldapron") ? Math.max(x.n, KEEP.oldapron.times) : x.n;
     case "snap":
-      return has("apron") ? Math.floor(x.n / KEEP.apron.share) : x.n;
+      return has("apron") ? Math.max(0, x.n - KEEP.apron.less) : x.n;
     case "stay":
       return has("saltpouch") ? x.n + KEEP.saltpouch.cards : x.n;
     case "foeHit":
-    case "ravenous":
       return has("hardhat") ? 0 : x.n;
+    case "foeSize":
+      return Math.max(
+        0,
+        x.n -
+          (has("hardhat") ? (x.unlit === true ? KEEP.hardhat.less : KEEP.hardhat.every) : 0) -
+          (has("apron") && x.past === true ? KEEP.apron.less : 0) -
+          (has("pocketmirror") && x.es !== undefined && x.es.enc.turn <= KEEP.pocketmirror.turns ? KEEP.pocketmirror.less : 0),
+      );
     case "hit":
-      return x.n + (has("masongloves") && x.c !== null && game !== undefined ? KEEP.masongloves.rise * cairnsStanding(game, x.c, held) : 0);
+      return x.n + (has("masongloves") ? KEEP.masongloves.hits + (x.c !== null && game !== undefined ? KEEP.masongloves.rise * cairnsStanding(game, x.c, held) : 0) : 0);
     case "reveal":
       return has("pocketmirror") && x.es !== undefined && x.es.enc.turn <= KEEP.pocketmirror.turns ? 1 : x.n;
     case "face":
@@ -399,12 +445,22 @@ const PICK = "delve_pick";
 const isPick = (card: string | undefined): boolean => card === PICK;
 
 /**
- * The tiers a card's face is read at above its own under the keepsakes held (L52, the A3 r2 fixer's F8: a face says what
- * the card does under them). A4 r2 (2026-12-18; LN449, LN456): Keld's Stamp's Picks, which fire a tier higher at every
- * Work (point `workStart`), say that tier's numbers.
+ * The tiers the keepsakes held fire a card at above its own wherever it is laid: point `workStart` asked about no block,
+ * so a face in the hand, an offer's and the forge's say the tier and the numbers the Work fires at. `now`: the fight and
+ * its course, for the keepsakes that read them (Echo Stone, Tinker's Box); with none, only what holds in every fight.
+ * What one block alone adds (Plumb Line, on block 1) is the preview's, on that block.
+ *
+ * Regression (a fresh player, 2026-12-22): this knew Keld's Stamp alone (L52, LN449), so under Night's Bargain a card in
+ * the hand said its old tier and numbers, and the same card laid said the next tier's (client/test/hand-is-laid.test.tsx).
  */
-export function faceTiers(held: readonly string[], card: string): number {
-  return held.includes(keepsakeId("stamp")) && isPick(card) ? KEEP.stamp.tiers : 0;
+export const faceTiers = (held: readonly string[], card: string, data: CourseCardData, now?: { readonly es: EncSim; readonly c: CourseState }): number =>
+  atPoint("workStart", { held, c: null, ...now, card, data, edge: data.kind === "edge", block: -1, n: 0 });
+
+/** What point `workStart` reads of the fight through the Work's port, for a dry run of the Work (work.ts `tierAt`). */
+export function startReads(es: EncSim, c: CourseState): Pick<WorkPort, "marks" | "foes" | "statuses"> {
+  const front = frontFoe(es, c);
+  const n = { marks: marksOf({ es, c, n: 0 }), statuses: frontStatuses({ es, c, n: 0 }) };
+  return { marks: () => n.marks, foes: () => (front === undefined ? [] : [front.uid]), statuses: () => n.statuses };
 }
 
 /** The cards the keepsakes make for a fight (S24): a Cairn, a Drystone Wall, a Lampstone; and Heavy Pack's Rubble. */
@@ -429,13 +485,16 @@ function marksOf(x: KeepsakeCtx): number {
   return s?.marks ?? 0;
 }
 
+/** The front foe of the fight: the first that does not hang. */
+const frontFoe = (es: EncSim, c: CourseState | null) => es.enc.enemies.find((e) => c?.foes?.[e.uid]?.hangs !== true);
+
 /** The different statuses on the front foe: through the Work's port, or the fight. */
 function frontStatuses(x: KeepsakeCtx): number {
   if (x.port !== undefined) {
     const front = (x.port.foesAsk?.line("front", -1, -1) ?? x.port.foes())[0];
     return front === undefined ? 0 : x.port.statuses(front);
   }
-  const front = x.es?.enc.enemies.find((e) => x.c?.foes?.[e.uid]?.hangs !== true);
+  const front = x.es === undefined ? undefined : frontFoe(x.es, x.c);
   return front === undefined ? 0 : Object.values(front.statuses as Readonly<Record<string, number>>).filter((s) => s > 0).length;
 }
 
@@ -471,26 +530,27 @@ export function standMade(es: EncSim, c: CourseState, card: string, at: number):
   const uid = createCard(es.run, card as CardId, tier, "encounter", gainPlace(es.state));
   es.log.emit({ e: "cardGained", card: uid, def: card as CardId, tier, lifetime: "encounter" });
   toExhausted(es, uid);
-  const wall = courseOf(es.game, card)?.wall as WallData | undefined;
+  const own = courseOf(es.game, card);
+  const wall = own === null ? undefined : keptData(es.run.relics, { kind: "stands", ops: [], ...own }, card).wall;
   const health = wall === undefined ? 0 : sizeAt(courseTuning(es.game), wall.health, tier);
   const thing: Built = { uid, card, tier, at, width: at < 0 ? 0 : 1, health, flat: false, n: 0 };
   const i = c.built.findIndex((b) => b.at > at);
   c.built.splice(i === -1 ? c.built.length : i, 0, thing);
+  setOn(c, uid);
   return uid;
 }
 
 /** The things the keepsakes set at a fight's start, and the lit fight (Sun-Stone). */
 function standAtStart(es: EncSim, c: CourseState, has: (key: CourseKeepsake) => boolean): void {
   if (has("sunstone")) (c as { litAlways: boolean }).litAlways = true;
-  if (has("mallet")) {
-    const at = firstFree(c);
-    if (at !== null) stand(es, c, "mallet", MADE.cairn, at);
-  }
-  if (has("crook")) {
-    const at = firstFree(c);
-    if (at !== null) stand(es, c, "crook", MADE.wall, at);
-  }
-  if (has("everlit")) stand(es, c, "everlit", MADE.lamp, -1);
+  const stands = (key: "mallet" | "crook" | "everlit", card: string, at: number | null): void => {
+    if (at === null) return;
+    acts(es, keepsakeId(key), "encounterStart");
+    stand(es, c, key, card, at);
+  };
+  if (has("mallet")) stands("mallet", MADE.cairn, firstFree(c));
+  if (has("crook")) stands("crook", MADE.wall, firstFree(c));
+  if (has("everlit")) stands("everlit", MADE.lamp, -1);
 }
 
 /** Whether a thing standing is one a keepsake made for this fight: a card of lifetime "encounter" of that kind. */
@@ -504,16 +564,13 @@ function namesStatus(d: CourseCardData, status: string): boolean {
 
 /** One ring a keepsake makes, heard as a spike's is (the noise hears the course's `rang` in a turn end). */
 function ring(es: EncSim, key: CourseKeepsake): void {
-  emitMech(es, COURSE, "rang", 1, () => `${nameOf(es, key)} rings.`);
+  emitMech(es, COURSE, "rang", 1, () => `${nameOf(es, key)} rings.`, { relic: keepsakeId(key) as RelicId });
 }
 
-/** The rings the keepsakes make after a Work: each heard by the noise, as it is emitted in the course's turn end. */
-function ringAfterWork(es: EncSim, c: CourseState, row: readonly LaidCard[], has: (key: CourseKeepsake) => boolean): number {
-  let rings = 0;
-  const add = (key: CourseKeepsake, n: number): void => {
-    for (let i = 0; i < n; i++) ring(es, key);
-    rings += n;
-  };
+/** The rings the keepsakes make after a Work that laid `row`, keepsake by keepsake. */
+function ringsAfterWork(es: EncSim, c: CourseState, row: readonly LaidCard[], has: (key: CourseKeepsake) => boolean): readonly (readonly [CourseKeepsake, number])[] {
+  const rings: [CourseKeepsake, number][] = [];
+  const add = (key: CourseKeepsake, n: number): void => void rings.push([key, n]);
   if (has("everlit")) add("everlit", KEEP.everlit.rings);
   if (has("doublehook")) add("doublehook", KEEP.doublehook.rings);
   if (has("frostwedge")) add("frostwedge", KEEP.frostwedge.rings);
@@ -527,15 +584,28 @@ function ringAfterWork(es: EncSim, c: CourseState, row: readonly LaidCard[], has
   return rings;
 }
 
+/** Makes them: each heard by the noise, as it is emitted in the course's turn end. */
+function ringAfterWork(es: EncSim, c: CourseState, row: readonly LaidCard[], has: (key: CourseKeepsake) => boolean): number {
+  const rings = ringsAfterWork(es, c, row, has).flatMap(([key, n]) => Array.from({ length: n }, () => key));
+  for (const key of rings) ring(es, key);
+  return rings.length;
+}
+
+/** The rings her keepsakes will make in a Work with nothing laid, as the course stands. */
+export const ringsAnyway = (es: EncSim, c: CourseState): number => ringsAfterWork(es, c, [], (key) => es.run.relics.includes(keepsakeId(key) as RelicId)).reduce((sum, [, n]) => sum + n, 0);
+
 /** Cracks's id in the game's status table (content/statuses.ts; skeleton `STATUS_POOL`). */
 const CRACKS: StatusKey = "cracks";
+
+const cracksOf = (e: EnemyState): number => (e.statuses as Readonly<Record<string, number>>)[CRACKS] ?? 0;
 
 /** Splitting Wedges: every foe with Cracks loses its Cracks in health now (past Guard, as Cracks's own tick). */
 function splitCracks(es: EncSim): number {
   let lost = 0;
   const by = { src: "relic" as const, relic: keepsakeId("splitting") as RelicId };
+  if (es.enc.enemies.some((e) => cracksOf(e) * KEEP.splitting.ticks > 0)) acts(es, by.relic, "turnStart");
   for (const e of [...es.enc.enemies]) {
-    const k = ((e.statuses as Readonly<Record<string, number>>)[CRACKS] ?? 0) * KEEP.splitting.ticks;
+    const k = cracksOf(e) * KEEP.splitting.ticks;
     if (k <= 0) continue;
     loseHp(es, { unit: "enemy", uid: e.uid }, k, by);
     lost += k;
@@ -550,8 +620,10 @@ function splitCracks(es: EncSim): number {
  */
 function frostCracks(es: EncSim): void {
   const ctx = { source: { src: "relic" as const, relic: keepsakeId("frostwedge") as RelicId }, target: null, subject: null, paired: false } as const;
+  const more = (e: EnemyState): number => Math.floor((cracksOf(e) * KEEP.frostwedge.halves) / 2);
+  if (es.enc.enemies.some((e) => more(e) > 0)) acts(es, ctx.source.relic, "turnStart");
   for (const e of [...es.enc.enemies]) {
-    const k = Math.floor((((e.statuses as Readonly<Record<string, number>>)[CRACKS] ?? 0) * KEEP.frostwedge.halves) / 2);
+    const k = more(e);
     if (k > 0) applyStatus(es, { unit: "enemy", uid: e.uid }, CRACKS, k, ctx);
   }
 }
@@ -595,40 +667,42 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   tooth: `Gain Rise ${KEEP.tooth.rise} each time a foe falls on your turn.`,
   coin: `Each fight you win pays ${KEEP.coin.gold} gold more.`,
   hobnails: `Draw ${said(KEEP.hobnails.cards)} card more on each fight's first turn.`,
-  colours: `Each time a foe gains Cracks or Blinded and holds both, it gains Undermined ${KEEP.colours.undermined}.`,
-  hardhat: "Hits from foes in the dark meet your Guard, and no night thing is Ravenous.",
+  colours: `Foes come in with ${KEEP.colours.cracks} Cracks. One that gains Cracks or Blinded while holding both gains ${KEEP.colours.undermined} Undermined.`,
+  // 2026-12-22: it was the meadow's alone, then every place's but the Old Country's; it works wherever a foe stands in the dark.
+  hardhat: `Foes' hits deal ${KEEP.hardhat.every} less. From the dark they deal ${KEEP.hardhat.less} less and meet your Guard.`,
   saltpouch: `After each Work, the first ${KEEP.saltpouch.cards === 1 ? "card left in your hand stays" : `${said(KEEP.saltpouch.cards)} cards left in your hand stay`} there for next turn.`,
   // A3 r2 (the true-text C5): its loose ore rings as Struck Lode's does.
   strap: `Each dig on the face also shakes ${KEEP.strap.loose} ore loose, which makes 1 noise.`,
-  oresack: `A fight won with nothing arrived pays ${KEEP.oresack.ore} ore more.`,
+  oresack: `Each fight you win pays ${KEEP.oresack.ore} ore more, or ${KEEP.oresack.quiet} if nothing arrived.`,
   file: `Forging an edge costs ${KEEP.file.less} ore less.`,
-  apron: `A snap deals ${KEEP.apron.share === 2 ? "half" : `a ${KEEP.apron.share}th`}, rounded down.`,
-  pocketmirror: "On each fight's first turn, every foe's move shows.",
+  // 2026-12-22: only Act 1's foes snap, so it is the hits no wall meets, which every act has.
+  apron: `Snaps and hits that reach past your walls deal ${KEEP.apron.less} less.`,
+  pocketmirror: `On each fight's first turn, foes' hits deal ${KEEP.pocketmirror.less} less and every foe's move shows.`,
   plumb: `The card on block 1 fires ${tiers(KEEP.plumb.tiers)} higher.`,
-  mossy: "A Cairn standing on the last block leaves the face open, and digs the seam at every Work as a Pick does.",
+  mossy: "Each fight's first dig is silent. A Cairn on the last block digs the face each Work, as a Pick.",
   mallet: `Each fight starts with a Cairn on block 1. While it stands, it rings ${times(KEEP.mallet.rings)} at every Work.`,
   crook: "Each fight starts with a Drystone Wall on the first free block.",
   everlit: `Each fight starts with a Lampstone beside the course. It rings ${times(KEEP.everlit.rings)} at every Work.`,
-  splitting: `As your turn starts, every foe with Cracks loses its Cracks in health. A Work that lays a Cracks card rings ${times(KEEP.splitting.rings)}.`,
-  echostone: `Every card fires ${tiers(KEEP.echostone.tiers)} higher for each time the dark has heard you this fight.`,
+  splitting: `Foes come in with ${KEEP.splitting.cracks} Cracks. As your turn starts, each loses its Cracks in health. Laying Cracks rings ${times(KEEP.splitting.rings)}.`,
+  echostone: `All cards gain ${tiers(KEEP.echostone.tiers)} each time the dark hears you this fight. Each Work heard wakes one thing more.`,
   stamp: `Your Picks fire ${tiers(KEEP.stamp.tiers)} higher and no longer dig.`,
   // 2026-12-22 (the cards round): it had Set the Foot count as two Cairns.
-  dovetail: "Every wall counts as a Cairn too.",
+  dovetail: `Your walls are built with ${halves(KEEP.dovetail.healthHalves)} the health. Each counts as a Cairn too.`,
   box: `Every card fires ${tiers(KEEP.box.tiers)} higher for each different status on the front foe.`,
-  masongloves: `Your hits deal ${KEEP.masongloves.rise} more for each Cairn standing.`,
+  masongloves: `Your hits deal ${KEEP.masongloves.hits} more. For each Cairn standing, ${KEEP.masongloves.rise} more again.`,
   oldapron: `The forge can raise a card past the metal of the ore you pay, at ${halves(2 * KEEP.oldapron.times)} the price.`,
   heavypack: `Draw ${said(KEEP.heavypack.cards)} cards more each turn. After each fight you win, ${KEEP.heavypack.rubble === 1 ? "a Rubble joins" : `${said(KEEP.heavypack.rubble)} Rubbles join`} your deck.`,
-  masonplumb: `Raise the Fold counts from the first other wall. Each Fold standing rings ${times(KEEP.masonplumb.rings)} more at every Work.`,
+  masonplumb: `Cards beside a wall fire ${tiers(KEEP.masonplumb.tiers)} higher. Raise the Fold counts from ${said(KEEP.masonplumb.from)} other wall and rings ${times(KEEP.masonplumb.rings)} more.`,
   bottomless: `Every seam holds ${halves(2 * KEEP.bottomless.times)} its ore. Every fight opens ${said(NOISE_TUNING.sackLevels)} noise level higher.`,
   bargain: `Every card fires ${tiers(KEEP.bargain.tiers)} higher. Every arrival comes ${said(NOISE_TUNING.bargainLevels)} levels higher.`,
   // A4 r2 (2026-12-18, LN444): its light is one of the lights lit (ops/counts.ts `lightsLit`), so its words say so.
-  sunstone: `Every fight starts with a light lit for the fight, so every foe is lit. Every foe gains Rise ${KEEP.sunstone.rise} as it comes into a fight.`,
+  sunstone: `Each fight starts with a light that stays lit. Every foe gains Rise ${KEEP.sunstone.rise} as it comes in.`,
   annex: `The course is ${said(KEEP.annex.blocks)} blocks longer in every fight. A Work that builds something new rings ${times(KEEP.annex.rings)}.`,
-  bellows: `Each edge a Temper lifts fires ${times(KEEP.bellows.fires)} more, and rings each time.`,
+  bellows: `The first edge of each Work fires ${times(KEEP.bellows.fires)} more. So does each edge a Temper lifts, and it rings.`,
   doublehook: `Block 1 fires ${times(KEEP.doublehook.fires)} more. Every Work rings ${times(KEEP.doublehook.rings)}.`,
   // A3 r2 (the true-text K4): "half again" needs its "as high".
   heavyhammer: `Every edge fires ${tiers(KEEP.heavyhammer.tiers)} higher. The forge's prices are ${halves(KEEP.heavyhammer.priceHalves)} as high.`,
-  frostwedge: `As your turn starts, every foe with Cracks gains ${KEEP.frostwedge.halves === 1 ? "half" : halves(KEEP.frostwedge.halves)} its Cracks again. Every Work rings ${times(KEEP.frostwedge.rings)}.`,
+  frostwedge: `Foes come in with ${KEEP.frostwedge.cracks} Cracks. As your turn starts, each gains ${KEEP.frostwedge.halves === 1 ? "half" : halves(KEEP.frostwedge.halves)} its Cracks again. Every Work rings ${times(KEEP.frostwedge.rings)}.`,
   stick: `Gain ${said(KEEP.stick.bread)} bread as each act opens.`,
   luckystone: "The first card reward after a hard fight holds a rare.",
   ledger: `${said(KEEP.ledger.free).replace(/^./, (s) => s.toUpperCase())} card removal an act at the trader costs nothing.`,

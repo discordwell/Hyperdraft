@@ -153,7 +153,7 @@ describe("F3: your Block as a count", () => {
 
   it("Stiff-Arm deals your Block, and the hand shows the number; with none it says what it waits on", () => {
     const s = start(g, { case: "forms_post", deck: deck("f3_stiff_arm") });
-    expect(handText(g, block(s, 7), 1)).toBe("Deal 7 damage.");
+    expect(handText(g, block(s, 7), 1)).toBe("Deal 7 damage (equal to your Block).");
     expect(hp(play(g, block(s, 7), 1, 1))).toEqual([[1, 193]]);
     expect(handText(g, s, 1)).toBe("Deal damage equal to your Block.");
   });
@@ -161,7 +161,7 @@ describe("F3: your Block as a count", () => {
   // The doubled pool's review (2026-12-20): with 5 Grit and no Block the hand read its words and the play dealt 5.
   it("Stiff-Arm at 0 Block still hits for your Grit, and the hand shows that number", () => {
     const s = edit(start(g, { case: "forms_post", deck: deck("f3_stiff_arm") }), (c) => void (enc(c).player.statuses.grit = 5));
-    expect(handText(g, s, 1)).toBe("Deal 5 damage.");
+    expect(handText(g, s, 1)).toBe("Deal 5 damage (equal to your Block).");
     expect(hp(play(g, s, 1, 1))).toEqual([[1, 195]]);
   });
 
@@ -195,7 +195,7 @@ describe("F3: your Block as a count", () => {
 
 describe("F4: a trigger on your Grit reads 'Whenever you gain Grit', and fires however you gain it", () => {
   const allEnemies = { sel: "allEnemies" } as const;
-  /** Range Finder, from the plan: "Whenever you gain Grit, deal 2 damage to all enemies for each card in your window." */
+  /** Range Finder, from the plan: "Each time you gain any Grit, deal 2 damage to all enemies for each card in your window." */
   const RANGE_FINDER = relic("f4_range_finder", [], [
     { on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "damage", amount: { base: 0, per: 2, of: { count: "windowSize" } }, times: 1, target: allEnemies }] },
   ]);
@@ -232,7 +232,7 @@ describe("F5: a Habit is in play from the moment you play it (rule 5), so its ow
   });
   const onGrit: Trigger = { on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "damage", amount: 6, times: 1, target: allEnemies }] };
   const onDefeat = (effect: Effect): Trigger => ({ on: "enemyDefeated", when: null, effect });
-  /** Hothead, from the plan: "Gain 2 Grit. Whenever you gain Grit, deal 6 damage to all enemies." Upgraded, and "Whenever an enemy is defeated or flees on your turn, gain 1 Grit." */
+  /** Hothead, from the plan: "Gain 2 Grit. Each time you gain any Grit, deal 6 damage to all enemies." Upgraded, and "Whenever an enemy is defeated or flees on your turn, gain 1 Grit." */
   const SHORT_FUSE = both(
     "f5_short_fuse", 2,
     { effect: [{ op: "gainGrit", n: 2 }], passives: { triggers: [onGrit], statics: [] } },
@@ -240,7 +240,7 @@ describe("F5: a Habit is in play from the moment you play it (rule 5), so its ow
   );
   /** Keep an Eye Out upgraded, from the plan: "Scry 2. Whenever you scry, gain 3 Block." */
   const KEEP_AN_EYE_OUT = habit("f5_keep_an_eye_out", { triggers: [{ on: "scried", when: null, effect: [{ op: "block", amount: 3 }] }], statics: [] }, [{ op: "scry", n: 2 }]);
-  /** Word Gets Around upgraded, from the plan: "Apply 2 Exposed to all enemies. Whenever you apply Exposed to an enemy, apply 4 Bleeding to it." */
+  /** Word Gets Around upgraded, from the plan: "Apply 2 Exposed to all enemies. Each time you apply any Exposed to an enemy, apply 4 Bleeding to it." */
   const WORD_GETS_AROUND = habit(
     "f5_word_gets_around",
     { triggers: [{ on: "statusApplied", to: "enemy", status: "exposed", when: null, effect: [{ op: "applyStatus", status: "bleeding", stacks: 4, target: { sel: "subject" } }] }], statics: [] },
@@ -252,7 +252,7 @@ describe("F5: a Habit is in play from the moment you play it (rule 5), so its ow
   const MASTER_PLAN = habit("f5_master_plan", { triggers: [{ on: "cardDrawn", when: null, effect: [{ op: "setPaired" }] }], statics: [] }, [{ op: "draw", n: 3 }]);
   /** Back Alley Rules' old upgrade rewritten, from the plan: "Deal 5 damage to all enemies. Whenever an enemy is defeated or flees on your turn, gain 1 energy and draw 1 card." */
   const BACK_ALLEY_RULES = habit("f5_back_alley_rules", { triggers: [onDefeat([{ op: "gainEnergy", n: 1 }, { op: "draw", n: 1 }])], statics: [] }, [{ op: "damage", amount: 5, times: 1, target: allEnemies }]);
-  /** Mean Streak upgraded, from the plan: "Gain 2 Grit. Whenever you gain Grit, apply 2 Bleeding to all enemies." */
+  /** Mean Streak upgraded, from the plan: "Gain 2 Grit. Each time you gain any Grit, apply 2 Bleeding to all enemies." */
   const MEAN_STREAK = habit(
     "f5_mean_streak",
     { triggers: [{ on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "applyStatus", status: "bleeding", stacks: 2, target: allEnemies }] }], statics: [] },
@@ -379,7 +379,7 @@ describe("F6: a relic makes a Drink card's play end with a scry (the owner's \"e
     expect(pending(play(g, start(g, { case: "forms_post", deck: deck("shot_of_rye") }), 1))).toBe(null);
   });
 
-  it("the scry is a scry: Long Way Round draws for it, it counts as cards scried this encounter, and Pocket Loupe makes it 3", () => {
+  it("the scry is a scry: Long Way Round draws for it, it counts as cards scried this case, and Pocket Loupe makes it 3", () => {
     const s = play(g, play(g, booth(["long_way_round", "shot_of_rye"]), 1), 2);
     const hand = enc(s).piles.hand.length;
     const done = scryKeepAll(g, s);
@@ -442,6 +442,6 @@ describe("F6: a relic makes a Drink card's play end with a scry (the owner's \"e
       const without = drunk(start(g, { case: "forms_post", deck: deck("needle_beer") }), d);
       expect(handText(g, booth(["needle_beer"], [], d), 1), `Drunk ${d}`).toBe(handText(g, without, 1));
     }
-    expect(handText(g, booth(["needle_beer"], [], 2), 1)).toBe("Deal 4 damage 4 times. Drink.");
+    expect(handText(g, booth(["needle_beer"], [], 2), 1)).toBe("Deal 4 damage 4 times (twice, and again for each Drunk you have). Drink.");
   });
 });

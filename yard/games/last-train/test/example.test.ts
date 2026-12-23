@@ -7,8 +7,8 @@
 // |---|---|---|---|
 // | 1 | bare | lays Coal Shovel on 1 and Steam Hammer on 2, plays a Brace | 3 Heat, then the Hammer's 16; the Gang lays Drag 1 |
 // | 2 | Shovel: Heat 4; the Hammer sits out | lays Salvage Crew on 4, plays two Headbutts | the crew has nothing to hear |
-// | 3 | Heat 7, the Hammer 16, Heat 5; the crew sits out | a Headbutt, highballs | the whole train: the Hammer 16, and the card the crew draws is kept for turn 4; Drag gone, then 1 |
-// | 4 | two Cinders and one card more in the hand; the Hammer 16 | a Headbutt, highballs | the Hammer fells the Gang |
+// | 3 | Heat 7, the Hammer 16, Heat 5; the crew sits out | two Headbutts, highballs | the whole train: the Hammer 16, and the card the crew draws is kept for turn 4; Drag gone, then 1 |
+// | 4 | two Cinders and one card more in the hand; the Hammer 16 | two Headbutts, highballs | the Hammer fells the Gang |
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameEvent, GameState, LogEntry, RngKey } from "../../../packages/core/src/index.ts";
@@ -113,14 +113,16 @@ function replay(g: Game): { readonly turns: readonly Reading[]; readonly atFour:
   s = cloneState(s);
   (s.run.forced as Record<string, unknown>)[shuffle(2)] = { forced: "order", uids: SECOND };
   s = act(g, s, `endTurn:${CREW}@4`);
-  // Turn 3: a Headbutt, then a highball with the last 2 energy.
+  // Turn 3: two Headbutts, then a highball with the last energy.
   turns.push(reading(g, s));
   s = play(g, s, HB[4], true);
+  s = play(g, s, HB[0], true);
   s = act(g, s, "endTurn::hb");
-  // Turn 4: a Headbutt, then a highball that fells the Gang.
+  // Turn 4: two Headbutts, then a highball that fells the Gang.
   turns.push(reading(g, s));
   const atFour = s;
   s = play(g, s, HB[2], true);
+  s = play(g, s, HB[3], true);
   s = act(g, s, "endTurn::hb");
   return { turns, atFour, end: s };
 }
@@ -141,7 +143,7 @@ describe("section 9's fight, card for card", () => {
     expect(t1.hand).toEqual(kinds("coal_shovel", "steam_hammer", "headbutt", "brace", "brace"));
     expect(t2.hand).toEqual(kinds("salvage_crew", "headbutt", "headbutt", "headbutt", "brace"));
     expect(t3.hand).toEqual(kinds("headbutt", "headbutt", "headbutt", "brace", "brace"));
-    expect([t1.strength, t2.strength, t3.strength, t4.strength]).toEqual([0, 0, 1, 1]);
+    expect([t1.strength, t2.strength, t3.strength, t4.strength]).toEqual([0, 0, 2, 2]);
   });
 
   it("promise 3: at the whistle the laid cards couple and each activates once in carriage order: the Shovel's 3 Heat, then the Hammer spends 2 for 16", () => {
@@ -172,13 +174,13 @@ describe("section 9's fight, card for card", () => {
     expect(t2.gang - t3.gang).toBe(6 + 6 + 16);
   });
 
-  it("promise 9: turn 3's highball costs 2 energy, activates the whole train past Drag 1 and clears it, and the Gang's next Drag starts from none", () => {
+  it("promise 9: turn 3's highball costs 1 energy, activates the whole train past Drag 1 and clears it, and the Gang's next Drag starts from none", () => {
     expect([t3.drag, t3.energy]).toEqual([1, 3]);
-    // A Headbutt, the highball's Hammer, and turn 4's under the one Drag the Gang laid after it.
-    expect([t4.drag, t3.gang - t4.gang]).toEqual([1, 6 + 16 + 16]);
-    // With 1 energy the highball is refused.
+    // Two Headbutts, the highball's Hammer, and turn 4's under the one Drag the Gang laid after it.
+    expect([t4.drag, t3.gang - t4.gang]).toEqual([1, 6 + 6 + 16 + 16]);
+    // With no energy the highball is refused.
     const poor = cloneState(exampleStart(game));
-    read(game, poor).enc.player.energy = 1;
+    read(game, poor).enc.player.energy = 0;
     expect(legalAction(game, poor, "endTurn::hb")).toBeNull();
   });
 

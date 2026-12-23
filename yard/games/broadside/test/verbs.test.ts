@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
 import { book, lexicon, tongue } from "../content/index.ts";
-import type { Hands } from "../rules/run-verbs.ts";
-import type { Card, Use } from "../rules/types.ts";
-import { type Look, tongue as makeTongue, verb } from "../rules/verbs.ts";
+import type { Card, Use } from "../../../packages/run/src/types.ts";
+import { type Look, tongue as makeTongue, verb } from "../../../packages/run/src/verbs.ts";
+import type { Hands } from "../content/types.ts";
 
-const look = (deck: readonly string[]): Look => ({ act: 1, hull: 50, hullMax: 70, gold: 100, deck: deck.map((id, i) => ({ uid: `c${i}`, id, level: 0 })), artifacts: [] });
+const look = (deck: readonly string[]): Look => ({ act: 1, acts: 3, health: 50, healthMax: 70, gold: 100, deck: deck.map((id, i) => ({ uid: `c${i}`, id, level: 0 })), artifacts: [] });
 const read = (t: { spans: readonly { text: string; changed: boolean }[] }): string => t.spans.map((s) => (s.changed ? `[${s.text}]` : s.text)).join("");
 
 test("a fight brings its own verbs, and a card's text, its worth and what its upgrade changed all come from them", () => {
@@ -42,7 +42,7 @@ test("a curse makes any deck worse, one that only takes a place in the hand too"
 
 test("every card and artifact of the game can be read, and every upgrade changes what it says", () => {
   // A shop's press names a ware by its id alone.
-  const ids = [book.cards, book.artifacts, book.odd].flatMap((x) => Object.keys(x));
+  const ids = [book.cards, book.artifacts, book.shop.odd ?? {}].flatMap((x) => Object.keys(x));
   expect(new Set(ids).size).toBe(ids.length);
   const odd = /undefined|NaN|null|\[object|\.\./;
   for (const id of Object.keys(book.cards)) {

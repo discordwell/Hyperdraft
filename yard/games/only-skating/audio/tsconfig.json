@@ -1,8 +1,13 @@
 {
+  "//": "The client's own compiler settings (client/tsconfig.json), and node's types for the measuring: the table reads the sounds drawn beside the pictures they belong to (client/sounds.ts).",
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["es2023", "dom"],
-    "types": ["node"]
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "paths": { "react": ["../../../packages/shell/node_modules/@types/react"], "react/*": ["../../../packages/shell/node_modules/@types/react/*"], "three": ["../../../packages/shell/node_modules/@types/three"], "three/*": ["../../../packages/shell/node_modules/@types/three/*"] }
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "../../../packages/shell/node_modules/vite/client.d.ts"]
 }

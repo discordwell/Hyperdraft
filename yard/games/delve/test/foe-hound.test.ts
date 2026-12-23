@@ -1,11 +1,13 @@
-// The Stone Hound's question (mechanics/course/foes/hound.ts; 2026-12-22): "It bites as your Work comes to its block,
-// unless it falls first." Each turn is played as it was shown (`asShown`).
+// The Stone Hound's question (mechanics/course/foes/hound.ts, its line in `says`; 2026-12-22). Each turn is played as it
+// was shown (`asShown`).
 
 import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, changeStacks, enemyId } from "../../../packages/core/src/index.ts";
 import { BLINDED, RISE } from "../content/statuses.ts";
 import { game } from "../content/index.ts";
-import { edit } from "./helpers/course-fixture.ts";
+import { edit, read } from "./helpers/course-fixture.ts";
+import { bareTurn, opening } from "./helpers/first-turn.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, press, stateOfFoe } from "./helpers/foe-fight.ts";
 
@@ -25,6 +27,15 @@ describe("the Stone Hound bites as the Work comes to its block", () => {
       expect(bites(turn)).toEqual([[3, n * times], [4, n * times], [5, n * times]]);
       expect(turn.lost).toBe(3 * n * times);
     }
+  });
+
+  it("bites nothing in the turn it Growls, and 2 harder from the next: the second of the two who open Stone Hounds, and a third is there by turn two", () => {
+    const turn = asShown(fight([{ key: HOUND }, { key: HOUND, move: "Growl" }], []));
+    expect([bites(turn), turn.lost]).toEqual([[[3, 16]], 16]);
+    const kennel = opening("delve_fight_304" as never, { deck: [], relics: [], flags: [] }, 1);
+    const lost = (a: typeof kennel, b: typeof kennel) => a.run.hp - b.run.hp;
+    const second = bareTurn(kennel);
+    expect([lost(kennel, second), lost(second, bareTurn(second))]).toEqual([16, 8 * 2 + 18 + 16]);
   });
 
   it("Guard on block 1 meets it, and Guard on block 6 is too late", () => {
@@ -68,6 +79,42 @@ describe("the Stone Hound bites as the Work comes to its block", () => {
     expect(press(low).hits).toEqual([]);
   });
 
+  // 2026-12-22: over blocks 3, 4 and 5 for good, three of them cost nothing in 13 fights of 18 on Hard.
+  it("runs a block nearer in the foes' turn, from block 1 back to the last, and stays where it lost its move", () => {
+    const over = (s: GameState) => read(s, game).enc.enemies.map((e) => stateOfFoe(s, e.uid)).map((me) => [me!.at! + 1, me!.next! + 1]);
+    const f = fight(three(), []);
+    expect(over(f.s), "the row shows where each is and where it will be").toEqual([[3, 2], [4, 3], [5, 4]]);
+    let s = f.s;
+    const seen = Array.from({ length: 3 }, () => {
+      const t = press({ ...f, s, payload: "" });
+      s = edit(t.next, (es) => void (es.run.hp = 70), game);
+      return over(s).map(([at]) => at);
+    });
+    expect(seen).toEqual([[2, 3, 4], [1, 2, 3], [6, 1, 2]]);
+    const still = press(fight([{ key: HOUND, stilled: true }], []));
+    expect(over(still.next)).toEqual([[3, 2]]);
+  });
+
+  it("the Guard that met it on turn one is too late on turn two", () => {
+    const f = fight([{ key: HOUND }], [null, { kind: "brace", tier: 4 }]);
+    const t = asShown(f);
+    expect(t.lost).toBe(0);
+    const second = edit(t.next, (es) => void (es.enc.piles.hand = [{ uid: f.uids[1]!, paired: false }]), game);
+    expect(asShown({ ...f, s: second }).lost).toBe(16);
+  });
+
+  it("a wall meets its bite from its left or from its own block, and not once it has run past it", () => {
+    const f = fight([{ key: HOUND }], [null, { kind: "wall", tier: 4 }]);
+    const lost: number[] = [];
+    let s = f.s;
+    for (const payload of [f.payload, "", ""]) {
+      const t = asShown({ ...f, s, payload });
+      lost.push(t.lost);
+      s = edit(t.next, (_es, c) => void c.built.forEach((b) => (b.health = 40)), game);
+    }
+    expect(lost, "over block 3, over the wall on block 2, and past it on block 1, a Bay of 8").toEqual([0, 0, 8]);
+  });
+
   it("one the noise brings takes the first block from 2 to 6 that no Hound has, and bites from her next Work", () => {
     const f = fight([{ key: HOUND }], [], false);
     const come = (n: number) => edit(f.s, (es) => {
@@ -77,12 +124,12 @@ describe("the Stone Hound bites as the Work comes to its block", () => {
     const two = { ...f, s: come(2) };
     const first = asShown(two);
     expect([bites(first), first.lost], "in the Work of the turn they came they do nothing").toEqual([[[3, 11]], 11]);
-    expect(bites(asShown({ ...f, s: first.next, payload: "" })).map(([b]) => b)).toEqual([2, 3, 4]);
+    expect(bites(asShown({ ...f, s: first.next, payload: "" })).map(([b]) => b), "the one of the fight runs on past the block one has just come to").toEqual([1, 2, 4]);
     // Six of them: the sixth has no block, and bites in the foes' turn.
     const six = asShown({ ...f, s: come(5) });
     expect(bites(six)).toEqual([[3, 11]]);
     const next = asShown({ ...f, s: edit(six.next, (es) => void (es.run.hp = 70), game), payload: "" });
-    expect([bites(next).map(([b]) => b), next.lost > bites(next).reduce((n, [, hit]) => n + hit!, 0)]).toEqual([[2, 3, 4, 5, 6], true]);
+    expect([bites(next).map(([b]) => b), next.lost > bites(next).reduce((n, [, hit]) => n + hit!, 0)]).toEqual([[1, 2, 4, 5, 6], true]);
   });
 
   it("a fight saved before it had a block gives it one as the next turn starts", () => {

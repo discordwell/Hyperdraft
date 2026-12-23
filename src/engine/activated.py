@@ -109,6 +109,9 @@ class ActivatedAbility:
     # casting the main half from exile.
     is_adventure: bool = False
 
+    # A special action (CR 116.2, unlocking a room's door): what it does happens at once, without the stack.
+    special: bool = False
+
     # Marvin-style ability mirror marker. When True, this ActivatedAbility is
     # a *derived* view created by ``get_mirrored_abilities`` from another
     # creature's printed ability. The descriptor lives transiently on the

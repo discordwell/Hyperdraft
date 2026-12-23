@@ -52,7 +52,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "wild-hunch", q: "Does a wild count as a different symbol for Hunch?", a: "No. Only boot, lens, lips, key and book count.", also: ["can a wild card help hunch"] },
     { id: "wild-pair", q: "Does a wild pair with any card?", a: "Yes, with any card that shows a symbol. Junk shows none, so it never pairs.", also: ["what does a wild card pair with"] },
     { id: "wild-look", q: "What is the diamond symbol on a card?", a: "A wild. It counts as any one of the five symbols.", also: ["what is the diamond on my card", "what does the diamond mean", "what is the symbol with four points"] },
-    { id: "wild-extra", q: "Why did I get an extra wild?", a: `Most often it is Hunch or the Floor. Hunch gives ${tune.hunch.wilds} when the cards you spend show ${tune.hunch.threshold} different symbols, and ${tune.hunch.allFive} for all five. The Floor gives ${floor.wilds} when you spend ${floor.minSpent} or more cards and nothing on them fits. Some relics give one too.`, also: ["where do free wilds come from", "why was a wild added to my case", "where did an extra wild come from"] },
+    { id: "wild-extra", q: "Why did I get an extra wild?", a: `Most often it is Hunch or the Floor. Hunch gives ${tune.hunch.wilds} when the cards you spend show ${tune.hunch.threshold} different symbols, and ${tune.hunch.allFive} for all five. The Floor gives ${floor.wilds} when you spend ${floor.minSpent} or more cards and none fits. Some relics give one too.`, also: ["where do free wilds come from", "why was a wild added to my case", "where did an extra wild come from"] },
   ],
   "t:floor": [{ id: "floor-one", q: "Do I get the Floor's wild if I spend only one card that doesn't fit?", a: `No. Spend at least ${floor.minSpent}, unless your spend limit is 1. Then 1 is enough.`, also: ["one card that fits nothing", "floor with a single card"] }],
   "t:rewrite": [{ id: "rewrite-keeps", q: "Do I lose what I put on a step when it is rewritten?", a: "No. What is on it stays, up to what the new step asks for.", also: ["does a rewrite reset progress", "step changed do I start over"] }],
@@ -62,7 +62,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:optional-step": [{ id: "optional-press", q: "Do my symbols go to the optional step on their own?", a: "No. They go to the case unless you press the optional step first.", also: ["how do I fill the optional step", "why didn't the optional step fill"] }],
   "t:passed": [
     { id: "passed-pay", q: "Do I get less if I beat everyone and leave the steps?", a: "No. The case closes with the same gold and the same choice of a card.", also: ["is fighting worth less than solving", "can I ignore the case and fight"] },
-    { id: "passed-elite", q: "Can I close an elite case just by fighting?", a: "Not in practice. An elite or a boss case stays open until its steps are filled. Clear the room and, most often, its last wave comes back.", also: ["can I kill everyone in an elite fight", "can I beat a boss by fighting"] },
+    { id: "passed-elite", q: "Can I close an elite case just by fighting?", a: "Often, once its last steps are open. Beat the one the case is about for good, and it closes. He may get up once first. A case that goes on without him says so.", also: ["can I kill everyone in an elite fight", "can I beat a boss by fighting"] },
     { id: "need-everyone", q: "Do I have to beat everyone?", a: "No. A case closes when its last step fills, even with enemies still standing.", also: ["must I kill all the enemies", "can I win without killing anybody"] },
   ],
 
@@ -109,7 +109,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:wave": [
     { id: "wave-early", q: "What if I beat everyone before the next wave is due?", a: "It comes in at once, but it doesn't act that turn.", also: ["clear the room early", "kill all before the wave"] },
     { id: "wave-when", q: "How do I know when more enemies are coming?", a: "A sign with a door shows who is coming, one turn before they do. Beat everyone first and they come in at once.", also: ["when is the next wave", "when do more guys come in", "when do the next enemies come"] },
-    { id: "wave-end", q: "Do the enemies ever stop coming?", a: "In an ordinary case, yes. Beat every wave and the case closes. In an elite or a boss case the last wave most often comes back, until you fill the steps.", also: ["do enemies keep coming forever", "how many waves are there", "are the waves endless"] },
+    { id: "wave-end", q: "Do the enemies ever stop coming?", a: "In an ordinary case, yes. Beat every wave and the case closes. In an elite or a boss case the last wave most often comes back, until you fill the steps or beat the one the case is about.", also: ["do enemies keep coming forever", "how many waves are there", "are the waves endless"] },
   ],
   "t:flee": [
     { id: "flee-counts", q: "Does an enemy that runs away count as beaten?", a: "Yes. A step that asks you to beat it fills, and the room counts as cleared if it was the last.", also: ["does fleeing count as defeated"] },
@@ -144,7 +144,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "triangle", q: "What does the red triangle on a lead mean?", a: "If you leave the lead until it goes cold, a later case changes. The lead says how.", also: ["what is the red triangle", "what is the warning sign on the map", "what is the exclamation mark on a lead"] },
   ],
   "t:boss": [
-    { id: "boss-how", q: "How do I beat a boss?", a: "Fill every step. One of them is to bring the boss down to 0 HP, and the others take symbols.", also: ["what do I need for a boss", "do I have to kill the boss"] },
+    { id: "boss-how", q: "How do I beat a boss?", a: "Fill every step of the case. That takes symbols, and one step needs the boss brought down to 0 HP.", also: ["what do I need for a boss", "do I have to kill the boss"] },
     { id: "boss-heal", q: "Do I get HP back after a boss?", a: `Yes, after the bosses of Acts 1 and 2. You get back all the HP you have lost, or ${HARD_BETWEEN} of it on Hard.`, also: ["do I heal after a boss", "does beating a boss heal me", "is my health full in the next act"] },
   ],
   "e:ragman": [

@@ -132,16 +132,19 @@ export function closes(b: Bench, take: number, g: AudioNode): void {
   thud(b, 0.62 + take * 0.014, 104, 52, 0.2, 0.42, g);
   thud(b, 0.96 + take * 0.012, 98, 43, 0.3, 0.95, g);
 }
-/** And presses: a tendon at the end of what it can do. */
+/** And presses: a tendon at the end of what it can do, for a fifth of a second (`GIVES`), and then what is in the hand gives, all at once. */
+export const GIVES = 0.19;
 export function presses(b: Bench, take: number, g: AudioNode): void {
-  thud(b, 0.02, 104, 50, 0.24, 0.55, g);
-  stretch(b, 0, 0.66, [[0, 150 + take * 14], [0.42, 250 + take * 20], [0.66, 215]], [[0, 40], [0.3, 120], [0.66, 20]], 0.6, g);
-  thud(b, 0.55, 110, 58, 0.18, 0.5, g);
+  thud(b, 0.01, 104, 56, 0.14, 0.35, g);
+  stretch(b, 0, 0.5, [[0, 150 + take * 14], [GIVES, 268 + take * 20], [0.24, 230], [0.5, 190]], [[0, 60], [GIVES - 0.02, 175], [GIVES + 0.02, 36], [0.5, 8]], 0.6, g);
+  thud(b, GIVES, 116, 44, 0.3, 0.95, g);
 }
 
 // ---------------------------------------------------------------------------
 // Her sounds.
 
+/** Where in `undocks` the push comes, in s. */
+export const PUSH = 0.06;
 export const FLESH = {
   /** One breath, in and out. It takes a while: there is a great deal of it. */
   breath: {
@@ -206,6 +209,27 @@ export const FLESH = {
       thud(b, top + 0.24, 88, 42, 0.28, 0.6, out);
     },
   },
+  /** A new hand comes out of her: its tendon draws, and its joint goes home, short and dry. Several come one after the other. */
+  out: {
+    bus: "effects", takes: 3, ms: 480, level: -12,
+    draw: (b, take, out) => {
+      const home = 0.17;
+      stretch(b, 0, home, [[0, 180 + take * 16], [home, 390]], [[0, 40], [0.12, 160], [home, 50]], 0.34, out);
+      gust(b, [[0, 0], [home - 0.02, 0.32], [home, 0.12], [0.34, 0]], "bandpass", [[0, 280], [home, 760], [0.34, 340]], 1, out);
+      thud(b, home, 205 - take * 9, 98, 0.1, 0.9, out);
+      strike(b, home, 0.5, { freq: 330 + take * 27, ratios: BAR, ring: 0.07, secs: 0.12, hard: 0.45 }, out);
+      gust(b, [[home, 0], [home + 0.003, 0.7], [home + 0.03, 0]], "bandpass", [[home, 1700], [home + 0.03, 800]], 1.1, out);
+    },
+  },
+  /** What a hand holds is more than it was: something drops into it, and the hand takes the weight. */
+  more: {
+    bus: "effects", takes: 2, ms: 460, level: -10,
+    draw: (b, take, out) => {
+      thud(b, 0.004, 156, 84, 0.15, 0.9, out);
+      strike(b, 0.005, 0.55, { freq: 262 + take * 9, ratios: [1, 2.21, 3.68], ring: 0.16, secs: 0.28, hard: 0.34 }, out);
+      stretch(b, 0.05, 0.22, [[0, 230], [0.22, 190]], [[0, 90], [0.22, 12]], 0.28, out);
+    },
+  },
   /** And opens: skin comes away a finger at a time, and all that was tight lets go. */
   letGo: {
     bus: "effects", takes: 2, ms: 1400, level: -3,
@@ -219,6 +243,18 @@ export const FLESH = {
       stretch(b, t, 0.5, [[0, 270], [0.5, 130]], [[0, 70], [0.2, 30], [0.5, 5]], 0.3, out);
       gust(b, [[t, 0], [t + 0.16, 0.34], [t + 0.8, 0]], "bandpass", [[t, 400], [t + 0.8, 120]], 0.9, out);
       some(b, t + 0.14, [[0, 57 - take * 2, 1], [1, 52 - take * 2, 1.2]], 0.24, { unit: 0.3, vowel: "oh", singers: 10, loose: 0.06, breath: 2 }, out);
+    },
+  },
+  /** The flat of an iron plate on her wrist: one dull knock, the bone that takes it, and the arm that swings back. Nothing rings. */
+  knocks: {
+    bus: "effects", takes: 3, ms: 900, level: -3,
+    draw: (b, take, out) => {
+      thud(b, 0, 168 - take * 11, 74, 0.15, 1, out);
+      strike(b, 0.001, 0.4, { freq: 205 + take * 17, ratios: BAR, ring: 0.05, secs: 0.1, hard: 0.15 }, b.filter("lowpass", 900, 0.6, out));
+      gust(b, [[0, 0], [0.004, 0.6], [0.06, 0]], "lowpass", 620, 0.7, out);
+      stretch(b, 0.05, 0.3, [[0, 240 + take * 14], [0.3, 170]], [[0, 60], [0.3, 6]], 0.3, out);
+      gust(b, [[0.05, 0], [0.18, 0.3], [0.5, 0]], "bandpass", [[0.05, 300], [0.5, 130]], 1, out);
+      thud(b, 0.34, 92, 56, 0.16, 0.3, out);
     },
   },
   /** A wound opens: a blow in the bone, and then her blood, which is suddenly all there is to hear. */
@@ -236,6 +272,23 @@ export const FLESH = {
       wet(b, 0.05, 0.5, 240, 1000, 0.55, g);
       rush(b, [[0.1, 0], [0.42, 0.72], [1.1, 0.5], [1.85, 0]], 0.62 - take * 0.04, g);
       some(b, 0.5, [[0, 62 - take, 1], [1, 57 - take, 1.5]], 0.3, { unit: 0.28, vowel: "oh", singers: 12, loose: 0.05, low: 0.5, rough: 0.3, breath: 1.4 }, g);
+    },
+  },
+  /** A blow that drives all of her down: the longest bone she has, struck once. It leans on its own note as it sinks, two notes of it that do not quite agree, and rings until it has died of itself; her ribs work, and what stands on them knocks as it comes after. */
+  deep: {
+    bus: "effects", takes: 3, ms: 2900, level: 0,
+    draw: (b, take, out) => {
+      const g = b.gain(1, out), low = [41, 38.5, 43.6][take]!;
+      g.connect(inside(b, 0.7, out));
+      thud(b, 0, 96, low, 0.5, 1, g);
+      // What rings: low, and its octave and twelfth for whoever hears nothing so low.
+      for (const [r, l, secs] of [[1, 0.95, 2.3], [2.02, 0.5, 2.1], [2.98, 0.3, 1.7], [4.6, 0.12, 1.1]] as const) for (const off of [-0.011, 0.012]) {
+        const at = b.gain(0, g); line(at.gain, [[0, 0], [0.03, l * 0.5], [0.25, l * 0.4], [secs * 0.5, l * 0.17], [secs, 0]]);
+        fall(b.osc("sine", low * r * 1.35, 0, secs + 0.02, at).frequency, 0, low * r * 1.35, low * r * (1 + off), 0.12);
+      }
+      gust(b, [[0, 0], [0.05, 0.5], [0.4, 0.2], [1.5, 0]], "bandpass", [[0, 210], [0.3, 110], [1.5, 70]], 0.9, g);
+      stretch(b, 0.12, 1.3, [[0, 128 + take * 9], [0.5, 176], [1.3, 104]], [[0, 60], [0.35, 34], [1.3, 5]], 0.42, g);
+      for (let i = 0, t = 0.1; i < 4; i++) { thud(b, t, 150 + b.between(-18, 22), 84, 0.09, 0.3 - i * 0.05, g); strike(b, t, 0.16 - i * 0.03, { freq: b.between(180, 250), ratios: BAR, ring: 0.1, secs: 0.18, hard: 0.25 }, g); t += b.between(0.07, 0.15); }
     },
   },
   /** Held shut with a hand: the rush is under it, and goes further and further away, and is gone. */
@@ -304,11 +357,25 @@ export const FLESH = {
       }
     },
   },
+  /** A craft pushes off from the station she holds: the collar takes the push, its lip scrapes along the bone and is off, and the collar swings back. */
+  undocks: {
+    bus: "effects", takes: 2, ms: 1500, level: -6,
+    draw: (b, take, out) => {
+      thud(b, PUSH, 92, 43, 0.4, 0.95, out);
+      strike(b, PUSH + 0.004, 0.24, { freq: 112 + take * 11, ratios: BAR, ring: 0.28, secs: 0.45, hard: 0.15 }, out);
+      const rim = b.filter("peaking", 240, 2, out, 5), off = take === 0 ? 0.5 : 0.6;
+      // In jerks: it holds, and slips.
+      gust(b, [[PUSH + 0.05, 0], [PUSH + 0.12, 0.55], [PUSH + 0.26, 0.2], [PUSH + 0.36, 0.5], [PUSH + off, 0]], "bandpass", [[PUSH, 430], [PUSH + off, 240]], 1.3, rim);
+      stretch(b, PUSH + 0.05, off, [[0, 320 + take * 24], [off, 180]], [[0, 70], [off * 0.5, 38], [off, 10]], 0.36, rim);
+      thud(b, PUSH + off + 0.14, 124, 68, 0.18, 0.32, out);
+    },
+  },
   /** She throws: the back, the shoulder, the wrist; and once it has left her hand there is nothing to hear. */
   tumble: {
-    bus: "effects", takes: 3, ms: 1200, level: -5,
+    bus: "effects", takes: 3, ms: 900, level: -5,
     draw: (b, take, out) => {
-      const go = [0.4, 0.36, 0.44][take]!;
+      // The last corner leaves the palm as it is seen to: the hit comes a good tenth of a second later (LETS in fight/flights.ts).
+      const go = [0.3, 0.28, 0.32][take]!;
       stretch(b, 0, go, [[0, 140], [go, 360]], [[0, 30], [go * 0.7, 120], [go, 150]], 0.55, out);
       gust(b, [[0, 0], [go * 0.9, 0.6], [go, 1], [go + 0.05, 0]], "bandpass", [[0, 110], [go, 420]], 0.9, out);
       thud(b, go * 0.45, 100, 56, 0.16, 0.4, out);
@@ -365,6 +432,15 @@ export const FLESH = {
       thud(b, 1.28, 104, 46, 0.36, 0.9, g);
       const root = [50, 55][take]!;
       for (const [i, n] of [root, root + 7, root + 12, root + 14].entries()) some(b, 1.2 + i * 0.16, [[0, n, 1.2]], 0.36, { unit: 1, vowel: "oo", singers: 7, loose: 0.05, low: 0, breath: 0.6 }, g);
+    },
+  },
+  /** It is over, and they know it: four of her voices come in one after another, as her hands open, each a step beside its note, and close on one chord. */
+  chord: {
+    bus: "effects", takes: 1, ms: 2900, level: -9,
+    draw: (b, _take, out) => {
+      const g = b.gain(1, out);
+      g.connect(inside(b, 0.5, out));
+      for (const [i, [beside, note]] of ([[48, 50], [55, 57], [60, 62], [67, 66]] as const).entries()) some(b, 0.08 + i * 0.11, [[0, beside, 0.34], [0.34, note, 1.3 - i * 0.11]], [0.5, 0.42, 0.4, 0.34][i]!, { unit: 1, vowel: "oh", singers: 6, loose: 0.03, low: i === 0 ? 0.5 : 0, breath: 0.7 }, g);
     },
   },
   /** Somebody comes aboard: they hum along, a little late, and then they are not late. */

@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { RULE_FACTORS, caseDef, computeHit, legalAction, newRun, noStatuses, observe, seed, step } from "@yard/core";
 import type { Action, CaseId, Game, GameState, Observation } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir } from "./fixtures/first-game.ts";
 import {
   BOT_DEFAULTS, SearchBot, abLines, applyOverrides, flat, botOptions, fightBuilds, fightLine, fightOnly, inOutValues, luckLines, mainEnemy, playCensusRuns, publicModel, runChoice, seedsOf, turnDamage,
 } from "../src/index.ts";

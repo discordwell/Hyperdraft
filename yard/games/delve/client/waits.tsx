@@ -1,0 +1,236 @@
+// Who waits with the act's boss (2026-12-22; dig on; mechanics/noise/waits.ts), and who waits in the next fight (an event
+// that is dug woke him): his own figure and the health he comes with, beside the boss or the next fights on the act's map,
+// and on the page after a fight. His words are a tooltip.
+
+import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { ArrivalView } from "../mechanics/noise/index.ts";
+import { game } from "../content/index.ts";
+import { noiseTuning } from "../mechanics/noise/tuning.ts";
+import { stepsInWords } from "../mechanics/noise/waits.ts";
+import { figureAspect, look } from "./art.tsx";
+import { useLively, usePace } from "./lively.ts";
+import { FoeHead } from "./heads.tsx";
+import { INK } from "./skin.tsx";
+import type { AtBoss, AtNext } from "./shape.tsx";
+
+/** He who waits, in words: with whom, the turn he comes in, and how heavy. */
+export function waitWords({ boss, who }: AtBoss): { readonly title: string; readonly line: string } {
+  return { title: `${who.name} waits with ${boss}`, line: `It steps in front of him ${stepsInWords(noiseTuning(game))}. It has ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
+}
+
+/** He who waits in the next fight, in words. */
+export function nextWords(who: AtNext["who"]): { readonly title: string; readonly line: string } {
+  return { title: `${who.name} in your next fight`, line: `It stands there from the first turn, with ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
+}
+
+/** How much harder each of his hits is than his own. */
+export const Rise = (props: { readonly n: number; readonly size: number }) => (
+  <span data-wait-rise={props.n} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+    <Glyph name="rise" size={props.size} />
+    {props.n}
+  </span>
+);
+
+/**
+ * His figure `h` tall, and the health he has now on a chip at his feet, or at his side (`beside`) where a small figure
+ * would stand behind it. `to`: the health he goes up to. `bare`: no chip, his health said beside him.
+ */
+export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: number; readonly to?: number | null; readonly bare?: boolean; readonly beside?: boolean }) {
+  const { h, who } = props;
+  const to = props.to ?? null;
+  const art = look.figureArt(who.kind);
+  const w = Math.round(Math.min(h * 1.15, h * figureAspect(art)));
+  return (
+    <span data-wait-hp={props.bare === true ? undefined : who.hp} data-wait-to={to ?? undefined} style={{ position: "relative", flex: "none", ...(props.beside === true ? { display: "inline-flex", alignItems: "flex-end", height: h } : { display: "inline-block", width: w, height: h }) }}>
+      <Art artKey={art} w={w} h={h} fit="contain" />
+      {props.bare !== true && <span aria-hidden="true" className="small num" style={{ ...(props.beside === true ? { position: "relative", margin: "0 0 2px -3px" } : to !== null ? { position: "absolute", right: -4, bottom: -4 } : { position: "absolute", left: "50%", bottom: -6, transform: "translateX(-50%)" }), display: "inline-flex", alignItems: "center", gap: 2, padding: "0 4px", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4, lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12 }}>
+        <Glyph name="arrive" size={11} />
+        {to === null ? who.hp : `${who.hp} → ${to}`}
+        {to === null && who.rise > 0 && <Rise n={who.rise} size={11} />}
+      </span>}
+    </span>
+  );
+}
+
+/**
+ * He who waits with the boss, at the notch of the boss's bar where he steps in (as asked, 2026-12-23: "the notch with his
+ * head stands on the boss's bar from the fight's first frame, so that whoever counts on ending the boss in one Work sees
+ * him there"). The bar is the shell's and its length goes with the health's digits, so its place is read off it: `share`
+ * of its length from its left end. It stands in the box that holds the plate, over the bar; on a phone (`under`) it hangs
+ * from it, as what the Work leaves of the boss stands over that plate's corner.
+ */
+export function AtNotch(props: { readonly kind: string; readonly share: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly under?: boolean; /** The notch has just broken: at which pace (lively.ts). */ readonly breaks?: number }) {
+  const { h, share } = props, under = props.under === true;
+  const me = useRef<HTMLSpanElement>(null);
+  const [at, setAt] = useState<{ readonly x: number; readonly y: number } | null>(null);
+  const tip = useTip(props.words, { focusable: false });
+  useLayoutEffect(() => {
+    const host = me.current?.parentElement ?? null, bar = host?.querySelector<HTMLElement>("[data-hp-bar]") ?? null;
+    if (host === null || bar === null) return;
+    const read = (): void => {
+      let x = bar.offsetWidth * share, y = 0;
+      for (let e: HTMLElement | null = bar; e !== null && e !== host; e = e.offsetParent as HTMLElement | null) [x, y] = [x + e.offsetLeft, y + e.offsetTop];
+      if (under) y += bar.offsetHeight;
+      setAt((was) => (was !== null && was.x === x && was.y === y ? was : { x, y }));
+    };
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const seen = new ResizeObserver(read);
+    seen.observe(bar);
+    return () => seen.disconnect();
+  }, [share, under]);
+  // On a light tab of his own, as a dark figure on the dark plate and the place's ground is not to be seen at this size.
+  const art = look.figureArt(props.kind), w = Math.round(Math.min(h * 1.5, h * figureAspect(art))), pad = under ? 2 : 3, stem = under ? 3 : 11;
+  const [wide, tall] = [w + 2 * pad, h + 2 * pad];
+  return (
+    <span ref={me} {...(under ? {} : tip)} data-at-notch={props.kind} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ position: "absolute", left: (at?.x ?? 0) - wide / 2, top: (at?.y ?? 0) - (under ? 0 : tall + stem), width: wide, height: tall + stem, visibility: at === null ? "hidden" : "visible", zIndex: "var(--z-live)", ...(under ? { pointerEvents: "none" } : {}), ...(props.breaks === undefined ? {} : { transformOrigin: under ? "50% 0" : "50% 100%", animation: `delve-notch-calls ${320 * props.breaks}ms ease-out backwards` }) } as CSSProperties}>
+      {props.breaks !== undefined && <span style={{ position: "absolute", left: wide / 2 - 2, [under ? "top" : "bottom"]: -6, width: 4, height: 16, background: INK.gold, animation: `delve-notch-breaks ${420 * props.breaks}ms ease-out both` }} />}
+      <span style={{ position: "absolute", left: wide / 2 - 1.5, top: under ? 0 : tall - 1, width: 3, height: stem + 1, background: "var(--paper)" }} />
+      <span style={{ position: "absolute", inset: under ? `${stem}px 0 0 0` : `0 0 ${stem}px 0`, padding: pad, boxSizing: "border-box", background: "var(--paper)", borderRadius: 4, boxShadow: "0 0 0 1px var(--ink)" }}>
+        <Art artKey={art} w={w} h={h} fit="contain" />
+      </span>
+    </span>
+  );
+}
+
+/** How long (ms at Normal) the face at a broken notch stays at least, and at most, where nobody steps for it. */
+const CALLED = { least: 800, most: 4200 } as const;
+const CALLED_CSS = `@keyframes delve-notch-calls{0%{opacity:0;transform:translateY(16px) scale(.4)}45%{opacity:1;transform:translateY(-5px) scale(1.25)}100%{opacity:1;transform:none}}@keyframes delve-notch-breaks{0%{opacity:1;transform:scale(1,1)}100%{opacity:0;transform:scale(5,2.4)}}`;
+/**
+ * A notch of The King's bar breaks as his health falls past it, and shows whom it brings, till that one has stepped onto
+ * her course (2026-12-23, as asked: "If the rule brings him one turn later, let the notch show whom it will bring").
+ * `part`: the health from one notch to the next; `stepped`: how many have stepped this turn.
+ */
+export function NotchCalls(props: { readonly kind: string; readonly hp: number; readonly max: number; readonly part: number; readonly stepped: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly under?: boolean }) {
+  const { hp, part, stepped } = props, pace = usePace(), was = useRef(hp);
+  const [on, setOn] = useState<{ readonly at: number; readonly stepped: number; readonly since: number } | null>(null);
+  useLayoutEffect(() => {
+    const from = was.current, past = Math.ceil(hp / part) * part;
+    was.current = hp;
+    if (pace > 0 && hp > 0 && past < from) setOn({ at: past, stepped, since: performance.now() });
+  }, [hp, part, pace, stepped]);
+  const done = on !== null && stepped > on.stepped;
+  useEffect(() => {
+    if (on === null) return;
+    const t = setTimeout(() => setOn(null), Math.max(0, (done ? CALLED.least : CALLED.most) * pace - (performance.now() - on.since)));
+    return () => clearTimeout(t);
+  }, [on, done, pace]);
+  if (on === null) return null;
+  return (
+    <>
+      <style>{CALLED_CSS}</style>
+      <AtNotch key={on.since} kind={props.kind} share={on.at / props.max} h={props.h} words={props.words} under={props.under === true} breaks={pace} />
+    </>
+  );
+}
+
+/** Who the last map showed waiting, with the boss or in the next fight, so that one who has come since, or comes heavier, is seen to come. */
+const shown = new Map<string, string>();
+const COMES_CSS = `@keyframes delve-wait-comes{0%{opacity:0;translate:110px 0}15%{opacity:1}20%{translate:88px -9px}40%{translate:62px 0}60%{translate:34px -9px}80%{translate:10px 0}90%{translate:3px -5px}100%{translate:0 0}}`;
+
+/** He who waits, `h` tall, with his words in a tooltip. `comes`: where he is new, or heavier, he trots up to his place. */
+export function WaitMark(props: { readonly at: AtBoss | AtNext; readonly h: number; readonly beside?: boolean; readonly comes?: true; readonly style?: CSSProperties }) {
+  const boss = "boss" in props.at;
+  const words = "boss" in props.at ? waitWords(props.at) : nextWords(props.at.who);
+  const tip = useTip(words, { focusable: false });
+  const { who } = props.at, where = "boss" in props.at ? props.at.boss : "next", now = `${who.name}:${who.hp}`, lively = useLively();
+  const [is] = useState(() => props.comes === true && lively && shown.get(where) !== now);
+  useEffect(() => {
+    if (props.comes === true) shown.set(where, now);
+  }, [where, now, props.comes]);
+  return (
+    <span {...tip} {...(boss ? { "data-boss-wait": "" } : { "data-next-wait": "" })} role="img" aria-label={`${words.title}. ${words.line}`} style={{ display: "inline-flex", width: "max-content", ...props.style }}>
+      {is && <style>{COMES_CSS}</style>}
+      <span style={{ display: "inline-flex", ...(is ? { animation: "delve-wait-comes calc(var(--t-slow) * 3) calc(var(--t-slow) * 0.8) linear backwards" } : {}) }}>
+        <WaitFigure who={props.at.who} h={props.h} {...(props.beside === true ? { beside: true } : {})} />
+      </span>
+    </span>
+  );
+}
+
+/**
+ * 2026-12-22 (a first player: the wolf he had left at 56 health had 60 at the next win, and nothing he saw had done it).
+ * On the page after a fight whose winning Work woke one, it runs up to him who waits with the boss, as it goes, and he
+ * takes it in: his health and his hits count up, and what he gained stays over his head.
+ */
+export type Growing = {
+  /** Whom the page shows by now: he who waited, then each step up; null until the first of all has run up. */
+  readonly who: ArrivalView | null;
+  /** The kind that is running up to him now. */
+  readonly runs: string | null;
+  /** What he has gained from it, once it is there; null for the first of all. */
+  readonly gained: { readonly hp: number; readonly rise: number } | null;
+};
+/** In slow moves of the shell's from the page's opening: when it sets out, how long it runs, and how long the count takes, in how many steps. */
+const RUNS = { at: 1.3, long: 3, counts: 2.4, steps: 8 } as const;
+
+export function useGrowing(grew: AtBoss["grew"], who: ArrivalView): Growing {
+  const lively = useLively();
+  const [step, setStep] = useState(() => (lively && grew !== undefined ? 0 : RUNS.steps));
+  useEffect(() => {
+    if (step >= RUNS.steps) return;
+    const slow = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--t-slow")) || 320;
+    const id = setTimeout(() => setStep(step + 1), slow * (step === 0 ? RUNS.at + RUNS.long : RUNS.counts / RUNS.steps));
+    return () => clearTimeout(id);
+  }, [step]);
+  if (grew === undefined) return { who, runs: null, gained: null };
+  const { was } = grew;
+  if (step === 0) return { who: was, runs: grew.by, gained: null };
+  if (was === null) return { who, runs: null, gained: null };
+  const up = (from: number, to: number): number => Math.round(from + ((to - from) * step) / RUNS.steps);
+  return { who: { ...who, hp: up(was.hp, who.hp), rise: up(was.rise, who.rise) }, runs: null, gained: { hp: who.hp - was.hp, rise: who.rise - was.rise } };
+}
+
+const GROWS_CSS = `@keyframes delve-wait-grows{0%{transform:none}35%{transform:scale(1.25)}100%{transform:none}}@keyframes delve-wait-gained{0%{opacity:0;translate:0 10px}100%{opacity:1;translate:0 0}}`;
+
+/** He who waits, as `useGrowing` has him: `children` his figure, the one that runs up to him over it, `h` tall, and what he gained over his head. */
+export function GrowingFigure(props: { readonly g: Growing; readonly h: number; readonly children: ReactNode }) {
+  const { g, h } = props;
+  const lively = useLively();
+  const art = g.runs === null ? null : look.figureArt(g.runs);
+  return (
+    <span data-wait-grows={g.runs !== null ? "comes" : g.gained !== null ? "grown" : undefined} style={{ position: "relative", display: "inline-flex" }}>
+      <style>{COMES_CSS + GROWS_CSS}</style>
+      <span style={{ display: "inline-flex", opacity: g.who === null ? 0 : 1, ...(g.gained !== null && lively ? { animation: "delve-wait-grows calc(var(--t-slow) * 1.2)" } : {}) }}>{props.children}</span>
+      {art !== null && (
+        <span style={{ position: "absolute", left: 0, bottom: 0, zIndex: 1, animation: `delve-wait-comes calc(var(--t-slow) * ${RUNS.long}) calc(var(--t-slow) * ${RUNS.at}) linear backwards` }}>
+          <Art artKey={art} w={Math.round(Math.min(h * 1.15, h * figureAspect(art)))} h={h} fit="contain" />
+        </span>
+      )}
+      {g.gained !== null && (
+        <span aria-hidden="true" data-wait-gains={`${g.gained.hp}/${g.gained.rise}`} className="small num" style={{ position: "absolute", right: -6, bottom: "100%", marginBottom: 1, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 4px", background: "var(--game-ink-coal)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4, lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12, ...(lively ? { animation: "delve-wait-gained var(--t-slow) ease-out" } : {}) }}>
+          <Glyph name="arrive" size={11} />
+          {`+${g.gained.hp}`}
+          {g.gained.rise > 0 && (
+            <>
+              <Glyph name="rise" size={11} />
+              {`+${g.gained.rise}`}
+            </>
+          )}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** How he grew, in words, for the tooltip: nothing where he did not. */
+export const grewWords = (grew: AtBoss["grew"], who: ArrivalView, boss: string): string =>
+  grew === undefined || grew.was === null ? "" : `What your last Work woke made the ${who.name} waiting with ${boss} heavier: ${who.hp} health, not ${grew.was.hp}${who.rise > grew.was.rise ? `, and each hit ${who.rise} harder${grew.was.rise > 0 ? `, not ${grew.was.rise}` : ""}` : ""}.`;
+
+/** On the page after a fight: the boss's head, and he who waits with him. */
+export function WaitsAhead(props: { readonly at: AtBoss; readonly h: number }) {
+  const { at, h } = props;
+  const g = useGrowing(at.grew, at.who);
+  return (
+    <span data-waits-ahead="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+      <FoeHead foe={at.foe} h={h} />
+      <GrowingFigure g={g} h={h}>
+        <WaitMark at={{ ...at, who: g.who ?? at.who }} h={h} />
+      </GrowingFigure>
+    </span>
+  );
+}

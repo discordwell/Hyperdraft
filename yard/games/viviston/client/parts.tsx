@@ -20,15 +20,20 @@ import { Does, Grip, Hide, InWreck, PartCard } from "./card.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { nameOf } from "./engine.ts";
 import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
-import { lettersOf } from "./fit.ts";
+import type { PartFace } from "./face.ts";
+import { gape } from "./fight/play.ts";
+import { LEAST, lettersOf } from "./fit.ts";
 import type { Body, Maybe } from "./her.ts";
 import { cardPart, nextRack, personPart, racksOf } from "./her.ts";
 import type { Stand } from "./her-layer.tsx";
 import { Her, Tendon, placeOf, useTouch, within } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
 import { Box, Face, Figure, Mark } from "./marks.tsx";
+import { useNumbers } from "./move/arrive.tsx";
+import { leaving } from "./move/leave.ts";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
+import { Collars, Station } from "./station.tsx";
 import { Water } from "./water.tsx";
 import { BAR, FURTHER, ROOM, SAID, UNDO, WHY, days } from "./words.ts";
 import { Said } from "./steps/said.tsx";
@@ -42,21 +47,22 @@ export const barOf = (box: DesignBox): number => (isPhone(box) ? 40 : 54);
 /** The stops a pilot makes in an act, the middle of many runs. */
 const STOPS = 9;
 const farOf = (obs: Observation): number => ("at" in obs.page && obs.page.at === "end" && obs.page.won ? 1 : (obs.act - 1 + Math.min(1, obs.chart.stops.filter((s) => s.been).length / STOPS)) / obs.acts);
-export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs.people, arms: obs.arms, containers: obs.containers, racks: obs.racks.all, far: farOf(obs) });
+export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs.people, arms: obs.arms, containers: obs.containers, racks: obs.racks.all, far: farOf(obs), wounds: "at" in obs.page && obs.page.at === "end" ? obs.page.wounds.map(gape) : [] });
 
 /** Where what is chosen from begins, unless a page says otherwise. */
 export const restOf = (box: DesignBox): number => (isPhone(box) ? 146 : box.size.h * 0.455);
-/** Nothing is written over her: what the page is stands above her, and under her what is chosen from (at `rest`). */
-export function overhead(box: DesignBox, rest: number, bare: boolean): Stand {
+/** Nothing is written over her: what the page is stands above her, and under her what is chosen from (at `rest`). `room`: all of her fits there, or her body and not her hands (`reaching`). */
+export function overhead(box: DesignBox, rest: number, bare: boolean, room: (box: DesignBox, top: number, bottom: number) => Stand = within): Stand {
   const top = barOf(box) + (bare ? 0 : isPhone(box) ? 24 : 64);
   const bottom = rest - (isPhone(box) ? 4 : 12);
-  return { ...within(box, top, bottom), near: ((bottom - top) / box.size.h) * 1.05 };
+  return room(box, top, bottom);
 }
 
 // ---------------------------------------------------------------------------
 // The page.
 
-export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** Whose light it lies in, where that is not the page's own. */ readonly place?: string; /** Nothing can be taken back here. */ readonly last?: boolean; /** Where the page's own things begin, under her. */ readonly rest?: number; /** No words stand beside her. */ readonly bare?: boolean; readonly preview?: boolean; /** Parts of her out of sight for now. */ readonly hidden?: readonly string[]; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body; /** What the bar says will change, while nothing is pointed at. */ readonly goes?: Will }) {
+const DOCKED: ReadonlySet<string> = new Set(["port", "room", "further", "home"]);
+export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** She has died. */ readonly dead?: boolean; /** Whose light it lies in, where that is not the page's own. */ readonly place?: string; /** Nothing can be taken back here. */ readonly last?: boolean; /** Where the page's own things begin, under her. */ readonly rest?: number; /** No words stand beside her. */ readonly bare?: boolean; readonly preview?: boolean; /** Parts of her out of sight for now. */ readonly hidden?: readonly string[]; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body; /** What the bar says will change, while nothing is pointed at. */ readonly goes?: Will }) {
   const { box, model, send, at, stand, without, rest = restOf(props.box), bare = false } = props;
   const { obs } = model;
   // What was pointed at on the page before is not on this one.
@@ -64,11 +70,14 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
   useTouch(without === undefined && !model.shell.busy);
   if (obs === null) return null;
   const view = stand ?? overhead(box, rest, bare);
+  // What is asked at a dock is asked in the dock.
+  const docked = DOCKED.has(at) && obs.chart.stops.find((s) => s.id === obs.chart.at)?.kind === "port";
   return (
-    <div className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
-      <Water place={props.place ?? at} act={obs.act} />
-      <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} away={without === "her"} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
-      <Tendon box={box} band={view.band} />
+    <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
+      <Water place={docked ? "port" : (props.place ?? at)} act={obs.act} />
+      {docked && <><Station box={box} stand={view} /><Collars stand={view} /></>}
+      <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} away={without === "her"} {...(props.dead === undefined ? {} : { dead: props.dead })} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
+      <Tendon box={box} />
       <Bar {...props} obs={obs} />
       <InWreck.Provider value={at === "wrecks" || at === "graveyard" || at === "signal"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
       {model.local.behind > 0 && !model.local.meeting && at !== "end" && at !== "chart" && <p className="hf-says">{SAID.behind(model.local.behind)}</p>}
@@ -85,13 +94,13 @@ export function Peeked({ box }: { readonly box: DesignBox }) {
   const { peek } = usePoint();
   if (peek === null || !peek.el.isConnected) return null;
   const phone = isPhone(box);
-  const w = phone ? 150 : 210;
+  const w = phone ? 150 : 250;
   const h = w * 1.42;
   const r = peek.el.getBoundingClientRect();
   const [x0, x1, y0] = [(r.left - box.offset.x) / box.scale, (r.right - box.offset.x) / box.scale, (r.top - box.offset.y) / box.scale];
   const left = x1 + 10 + w < box.size.w ? x1 + 10 : x0 - w - 10;
   const at = { left, top: Math.max(barOf(box) + 4, Math.min(box.size.h - h - (phone ? 8 : 84), y0 - h * 0.35)) };
-  if (peek.card !== null) return <div className="hf-onher" style={at}><PartCard card={peek.card} w={w} /></div>;
+  if (peek.card !== null) return <div className="hf-onher" style={at}><PartCard card={peek.card} w={w} phone={phone} /></div>;
   return peek.who === undefined ? null : <Note id={peek.who} w={w} at={at} />;
 }
 /** Somebody, or an arm, in a few lines beside the pointer. */
@@ -176,7 +185,7 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
   const why = can !== undefined && !can.open && can.why !== null ? WHY[can.why] : undefined;
   return (
     <span
-      ref={el} className="hf-choice" data-solid="" data-can={can?.open !== false} style={props.style}
+      ref={el} className="hf-choice" data-solid="" data-can={can?.open !== false} data-why={can?.open === false ? (can.why ?? undefined) : undefined} style={props.style}
       onPointerEnter={(e: PointerEvent) => { if (e.pointerType !== "touch") enter(); }}
       onPointerLeave={(e: PointerEvent) => { if (e.pointerType !== "touch") point.leave(el.current); }}
       onFocus={(e) => { if ((e.target as Element).matches(":focus-visible")) enter(); }}
@@ -209,7 +218,11 @@ export function Exchange({ obs, room }: { readonly obs: Observation; readonly ro
   return room.overboard ? <span className="hf-swap" data-overboard="true"><Box i={0} size={17} />{ROOM.overboard}</span> : <span className="hf-swap">{ROOM.takes(obs.racks.free)}</span>;
 }
 
-const WAY = { w: 430, h: 92, gap: 14 } as const;
+/** A strip is as wide as its words need, so that both still lie under their part (asked for so by the lead, 2026-12-23). */
+export const WAY = { w: [430, 470, 500, 540, 580], h: 112, gap: 14 } as const;
+/** Where the words begin on a strip, and in what letters they stand there. */
+const beginsAt = (places: number): number => (places > 1 ? 62 + 17 * places : 62);
+const wayLetters = (face: PartFace, w: number): number => lettersOf(face, w - beginsAt(face.places) - 24, WAY.h - 42);
 /**
  * Both ways the part pointed at can go further, side by side below that very part: at the two ends of the foot they lay
  * under the parts next to it and read as theirs (2026-12-23). What the page's foot holds stands to the right of them.
@@ -217,17 +230,17 @@ const WAY = { w: 430, h: 92, gap: 14 } as const;
 function Ways({ box, foot }: { readonly box: DesignBox; readonly foot: boolean }) {
   const { card, el } = usePoint();
   if (card === null || card.level > 0) return null;
-  const both = 2 * WAY.w + WAY.gap;
+  const ways = waysOf(card.id), room = Math.floor((box.size.w - 226 - (foot ? 254 : 34) - WAY.gap) / 2);
+  const w = Math.min(room, WAY.w.find((w) => ways.every((c) => wayLetters(faceOf(c), w) >= LEAST)) ?? 580), both = 2 * w + WAY.gap;
   const most = box.size.w - both - (foot ? 254 : 34);
   const r = el?.getBoundingClientRect();
   const at = r === undefined ? most : Math.max(226, Math.min(most, ((r.left + r.right) / 2 - box.offset.x) / box.scale - both / 2));
-  return <>{waysOf(card.id).map((c, i) => <Further key={c.way} card={c} left={at + i * (WAY.w + WAY.gap)} says={FURTHER.can[i === 0 ? 0 : 1]} />)}</>;
+  return <>{ways.map((c, i) => <Further key={c.way} card={c} w={w} left={at + i * (w + WAY.gap)} says={FURTHER.can[i === 0 ? 0 : 1]} />)}</>;
 }
-function Further({ card, left: at, says }: { readonly card: CardOffer; readonly left: number; readonly says: string }) {
+function Further({ card, w, left: at, says }: { readonly card: CardOffer; readonly w: number; readonly left: number; readonly says: string }) {
   const face = faceOf(card);
-  const { w, h } = WAY;
-  const left = face.places > 1 ? 62 + 17 * face.places : 62;
-  const size = lettersOf(face, w - left - 24, h - 42) || 11, family = card.way === "metal" ? "taken" : "grown";
+  const { h } = WAY, left = beginsAt(face.places);
+  const size = wayLetters(face, w) || 13, family = card.way === "metal" ? "taken" : "grown";
   return (
     <span className="hf-card hf-further" data-family={family} style={{ left: at, width: w, height: h, fontSize: size }}>
       <Hide family={family} id={`${card.id}${says}`} w={w} h={h} />
@@ -350,10 +363,10 @@ function Crew({ people, phone, spare, steady }: { readonly people: readonly Held
     eye.observe(el);
     return () => eye.disconnect();
   }, [phone, spare, people.length]);
-  const size = phone ? 26 : 36;
-  const { shown, step, more } = crewRow(people.length, room, size);
-  const rest = people.slice(shown);
-  const tip = useTip({ title: BAR.more(more), line: `${rest.map((p) => nameOf(p.id)).join(", ")}.` });
+  const { shown, size, step, more } = crewRow(people.length, room, phone ? 26 : 36);
+  // What a few of them do has room under their names; of many, the names have.
+  const rest = people.slice(shown), few = rest.length <= (phone ? 2 : 4);
+  const tip = useTip({ title: BAR.more(more), line: "", extra: { key: rest.map((p) => p.id).join(" "), node: <span className="hf-rest" data-few={few}>{rest.map((p) => <span key={p.id}><Face id={p.id} size={34} /><b>{nameOf(p.id)}</b>{few && <i>{lineOf(p.id)}</i>}</span>)}</span>, wide: 460 } });
   return (
     <span ref={at} className="hf-crew">
       {people.slice(0, shown).map((p, i) => <PersonMark key={p.id} held={p} size={size} step={i === 0 ? size : step} />)}
@@ -361,20 +374,20 @@ function Crew({ people, phone, spare, steady }: { readonly people: readonly Held
     </span>
   );
 }
-function Bar({ box, model, send, obs, goes }: Props & { readonly obs: Observation; readonly goes?: Will }) {
+function Bar({ box, model, send, obs, goes, last = false }: Props & { readonly obs: Observation; readonly goes?: Will; /** The run is over: nothing of a fight or a day is counted here any more. */ readonly last?: boolean }) {
   const pointed = usePoint().will;
   const will = pointed ?? goes ?? null;
   const phone = isPhone(box);
-  const { purse } = model;
+  const purse = useNumbers(obs, model.purse);
   // Where there is room, a number has the place of what it becomes beside it, and nothing after it moves. The lights stand last: they alone grow by a word.
   const tight = !phone && box.size.w < 1600;
   return (
-    <header className="hf-bar" data-region="run-bar" data-tight={tight} data-wide={!phone && !tight} style={{ height: barOf(box) }}>
-      <Blood purse={purse} will={will} />
+    <header className="hf-bar" data-region="run-bar" data-last={last} data-tight={tight} data-wide={!phone && !tight} style={{ height: barOf(box) }}>
+      {!last && <><Blood purse={purse} will={will} />
       <Racks obs={obs} has={purse.containers} will={will} small={phone} wide={obs.racks.all > 16 ? (phone ? 15.5 : 24) * 16 / obs.racks.all : undefined} />
       <span className="hf-day" data-value-of="day">{BAR.day} <Turns now={purse.day} then={will?.day} up="bad" /></span>
       <Lights purse={purse} max={obs.lightsMax} dark={obs.dark} will={will} />
-      <Crew people={obs.people} phone={phone} spare={(tight ? 96 : 50) + (harderAt(purse.lights) > 0 ? 0 : 140)} steady={will === null || Object.keys(will).length === 0} />
+      <Crew people={obs.people} phone={phone} spare={(tight ? 96 : 50) + (harderAt(purse.lights) > 0 ? 0 : 140)} steady={will === null || Object.keys(will).length === 0} /></>}
       <Opener words={BAR.her} mark="her" control="her" hint="H" {...(phone ? {} : { label: BAR.her.title })} on={model.local.look === "her"} onClick={() => send({ kind: "local", msg: { m: "look", look: model.local.look === "her" ? null : "her" } })} />
       <UiButton label={BAR.wiki.title} tip={useTip(BAR.wiki)} control="wiki" attrs={{ className: "hf-open" }} onClick={() => openWiki()}><b>?</b></UiButton>
       {!phone && <SoundSwitch model={model} send={send} />}

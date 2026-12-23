@@ -10,7 +10,7 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 
 **The guards win with 6 points, the thieves with 9.** A monster is worth its points to whichever side ends up with it.
 
-**The guards** have 4 actions a turn. They lay cards face down in cells: any card, a monster or not. A laid card that is not a monster is a lie. They put heat on laid cards, 1 for each action. When a monster has as much heat as it needs, and has lain there since an earlier turn, they lock it up: it leaves the cell and scores. They set doors face down in the corridors, also before the office.
+**The guards** have 4 actions a turn. They lay cards face down in cells: any card, a monster or not. A laid card that is not a monster is a lie. They put heat on laid cards, 1 for each action and 5 at most on one card. When a monster has as much heat as it needs, and has lain there since an earlier turn, they lock it up: it leaves the cell and scores. They set doors face down in the corridors, also before the office.
 
 **The thieves** have 3 actions a turn. They play crew, who break doors, and gear and jobs. For 1 action they break into a cell with a card in it, or once a turn into the office.
 
@@ -42,15 +42,15 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 | Site | Boss | What it wants |
 |---|---|---|
 | The Long Corridor | Warden Vela Cross: the first door closed each turn costs 2 less | One cell behind three doors, and the big monsters in it |
-| The Black Files | Director Ana Vale: every lie burns 1 card more | Lies hot enough to burn the thieves out |
-| The Night Shift | Captain Nora Rem: the first heat each turn takes no action | Small monsters in every cell, locked up the next turn |
-| The Second Chance | Chairwoman Inez Salt: when a monster is stolen, 4 money and a card | To lose a monster early, get strong on it, and take it back |
+| The Black Files | Director Ana Vale: a lie that is opened brings 2 money, one that is only looked at a card | Full cells, and lies hot enough to burn the thieves out |
+| The Night Shift | Captain Nora Rem: each break-in puts 1 heat on every other laid card | Small monsters in every cell, locked up the next turn |
+| The Second Chance | Chairwoman Inez Salt: when a monster is stolen, 2 money and a card | To lose a monster early, get strong on it (the Aftercare Ward warms what it lays), and take it back |
 
 | Crew | Boss | What it wants |
 |---|---|---|
-| The Graves Job | Felicity Graves: a stolen monster brings 4 money | A breaker for every kind of door, and then several cells in one turn |
-| The Red Rite | Sister Redline: burn 2 cards to walk through a wall, 1 through an alarm | Cards that like to burn |
-| The Wreckers | Captain Ferro Kane: the first door broken each turn is wrecked | A site without doors and guards without money |
+| The Graves Job | Felicity Graves: a stolen monster brings 3 money | A breaker for every kind of door, and then several cells in one turn |
+| The Red Rite | Sister Redline: once a turn, burn 2 cards to walk through any closed door | Cards that like to burn |
+| The Wrecking Crew | Captain Ferro Kane: the first door broken each turn is wrecked | A site without doors and guards without money |
 | The Serpent's Hand | Serpent-Speaker Ilya: once a turn, for 1 money, look at a laid card | To know which cell to open |
 
 ## What the board must show
@@ -63,3 +63,12 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 - The last door opening on the painting and the name of what lay behind it.
 - Whether the office can still be broken into this turn.
 - What the thieves have seen: a laid card they have looked at is face up to them, and marked as seen to the guards.
+
+## The board
+
+`frontend/src/table/games/scp`. A house cut open: the guards' rooms above, the office and four cells behind curtains, shafts with doors, and the thieves in the drain below. Both sides look at the same house; only what they know of it differs. A break-in leaves the house and stands before one door at its full size, and what lies behind the last door is torn open across the whole screen.
+
+- `plan.ts` holds the places (from `scripts/scp-house`, which also bakes the light), for the desk and for the phone.
+- `glow.ts` lights the house and the corridor in WebGL from the baked pictures. It draws only when something changes. Without a graphics card it draws coarsely first and finely once nothing has moved for 0.7 s.
+- `House.tsx`, `Near.tsx` (what is yours), `Corridor.tsx` (a break-in), `Reveal.tsx` (the curtain torn open), `Blow.tsx` (how each of the thieves gets past a door), `Says.tsx` (what a number is, for whoever points at it).
+- `words.ts` turns the rules' account of a move into what is shown. Its `TERMS` are the wiki's glossary, word for word (`tests/table/test_scp_wiki.py`).

@@ -4,7 +4,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { tongue } from "../content/game.ts";
 import { BAR_WORDS, PILE_WORDS, UNDO_WORDS } from "../content/words.ts";
-import type { Held } from "../rules/types.ts";
+import type { Held } from "../../../packages/run/src/types.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -123,7 +123,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       {props.behind === undefined ? <Place box={box} name="street" road={roadOf(model.obs?.act ?? 1)} /> : props.behind}
       <Bar box={box} model={model} send={send} />
       <main className="bs-main">{props.children}</main>
-      {props.at !== "end" && <Voices story={model.obs?.story ?? null} fight={props.at === "fight"} />}
+      {props.at !== "end" && <Voices story={model.obs?.own ?? null} fight={props.at === "fight"} />}
       <footer className="bs-corner">{props.at !== "end" && <Undo />}{props.corner}</footer>
     </div>
   );

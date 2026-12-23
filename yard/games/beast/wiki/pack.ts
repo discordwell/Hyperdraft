@@ -2,12 +2,16 @@
 // questions (questions.ts) both say. Nothing here is typed that the game's content or its mechanics' tuning holds, so a
 // tuned number changes the page and the answer together, and test/wiki-questions.test.ts plays the answer again.
 
+import type { CaseDef } from "../../../packages/core/src/index.ts";
 import { goldText } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
+import { trophyId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { freeCards } from "../mechanics/cage/bag.ts";
+import { cageOps } from "../mechanics/cage/data.ts";
+import { hardPushIn } from "../mechanics/cage/port.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
@@ -20,13 +24,16 @@ export const dare = dareTuning(game);
 const { content } = game;
 const eco = content.economy;
 
-/** A share of ten thousand as a person says it: "half", "a tenth", "nine tenths"; a percent where tenths don't say it. */
+/** A share of ten thousand as a person says it: "half", "a quarter", "a tenth", "nine tenths"; a percent where tenths don't say it. */
 export function share(bps: number): string {
   if (bps === 5000) return "half";
+  if (bps === 2500) return "a quarter";
   if (bps === 1000) return "a tenth";
   return bps % 1000 === 0 ? `${numberWord(bps / 1000)} tenths` : `${bps / 100}%`;
 }
-export const listedAnd = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+const listed = (xs: readonly string[], word: "and" | "or"): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ${word} ${xs.at(-1)}`);
+export const listedAnd = (xs: readonly string[]): string => listed(xs, "and");
+export const listedOr = (xs: readonly string[]): string => listed(xs, "or");
 
 // ---- the cage and the dare ---------------------------------------------------------------------------------------------
 
@@ -77,6 +84,17 @@ export const readMakes = eco.studyUpgrades;
 export const bossHeals = (on: "regular" | "hard"): string => (eco.bossHealMissing[on] === 10000 ? "all" : `${share(eco.bossHealMissing[on])} of`);
 /** How much more nerve a boss and a Hard fight's big thing have on Hard. */
 export const hardNerve = share(eco.hard.eliteBossHp - 10000);
+/** What Hard adds over the nerve, the card and the healing: a harder push, and one more at the door (content/hard.ts). The run's page, the glossary and an answer say it. */
+export const hardMore: readonly string[] = (() => {
+  const cases = Object.values(content.cases);
+  const acts = (of: readonly CaseDef[]): string => { const all = [...new Set(of.map((c) => c.act))].sort(); return `${all.length === 1 ? "Act" : "Acts"} ${listedAnd(all.map(String))}`; };
+  const pushes = [...new Set(cases.map((c) => hardPushIn(game, c, 1)))].filter((n) => n > 0).sort();
+  const doors = cases.filter((c) => c.hardWaves !== undefined);
+  return [
+    ...pushes.map((n) => `In the fights of ${acts(cases.filter((c) => hardPushIn(game, c, 1) === n))}, each thing that pushes the bars pushes ${n} harder. It doesn't at the front gate, or in a room one hand long.`),
+    ...(doors.length === 0 ? [] : [`In some fights of ${acts(doors)} one more stands at the door from turn one, with what it first hits for over it. It comes in as turn two starts, or as soon as the others are shut in.`]),
+  ];
+})();
 /** The card a deck starts with on Hard. */
 export const hardCard = content.cards[content.hardJunk]!.name;
 export const removal = eco.removal;
@@ -97,3 +115,12 @@ const kinds = content.map!.kinds;
 /** How many Hard fights an act's map has, and how many trophies a Stores room offers. */
 export const hardAnAct = numberWord(content.map!.counts!["hard"]!.most!);
 export const storesOffer = numberWord((kinds["stores"]!.does as { readonly relics: number }).relics);
+
+/** The trophies met in some acts alone (content/relics.ts), each with those acts said. */
+export const inSomeActs = Object.values(content.relics).flatMap((r) => (r.acts === undefined ? [] : [{ id: r.id, name: r.name, from: r.acts.length === 1 ? "only in the last act" : `from Act ${Math.min(...r.acts)} on` }]));
+
+/** What makes a thing a Special Guest, by name: the cards with such a face, then Name Tags. */
+export const guestMakers: readonly string[] = [
+  ...Object.values(content.cards).filter((c) => c.type !== "junk" && [c.base, c.upgraded].some((f) => cageOps(f.effect).some((o) => o.ev === "guest"))).map((c) => c.name),
+  content.relics[trophyId("name_tags")]!.name,
+];

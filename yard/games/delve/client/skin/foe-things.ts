@@ -1,5 +1,5 @@
 // What a foe has of its own on Wren's course (2026-12-22, the foes' round): the Stone Hound's head, a stone let fall on a
-// block. Each is a small model of the same blocks as the foe on the stage, standing by its foot: its corner (0, 0, 0) is
+// block, the crack one is broken by. Each is a small model of the same blocks as the foe on the stage, standing by its foot: its corner (0, 0, 0) is
 // the middle of the edge it stands on. foe-things.tsx puts them over the blocks.
 
 import { INK as I } from "../skin.tsx";
@@ -34,8 +34,40 @@ const MODELS = {
     b(I.stone, -17,0,-3, 5,3,5, "rock");
     b(I.granite, -11,0,-5, 4,2,3, "rock", 2);
   },
+  /** The Mason's step: a dressed block laid square on another, his chisel's marks in them, as wide as the block it lies on. */
+  step: m => {
+    const b = m.add.bind(m);
+    b(I.stone, -14,0,-2, 32,8,13, "bed");
+    b(I.slateLight, -14,8,-2, 32,2,13, "bed", 1);
+    b(I.stone, -7,10,1, 25,8,10, "bed", 1);
+    b(I.slateLight, -7,18,1, 25,2,10, "bed", 2);
+    for (const [x, y] of [[-10,2],[-2,4],[6,2],[13,4]] as const) b(I.slate, x,y,-2.6, 1,4,1, "bed");
+    for (const [x, y] of [[-3,12],[5,14],[12,12]] as const) b(I.slate, x,y,.4, 1,4,1, "bed");
+  },
+  /** The ground split where the Great Digger will come up, its edges heaved: it shows round a card laid over it. */
+  crack: m => {
+    const b = m.add.bind(m);
+    for (const [x, y, w, h] of [[-2,0,5,5],[-5,4,5,5],[-2,8,5,5],[1,12,5,5],[-3,16,5,4],[-9,7,5,2],[-13,8,5,2],[5,14,5,2],[9,15,6,2]] as const) b(I.coal, x,y,0, w,h,1);
+    b(I.granite, -9,0,-3, 7,3,4, "rock", 1);
+    b(I.granite, 4,0,-4, 8,4,5, "rock", 2);
+    b(I.stone, -16,0,-2, 6,2,4, "rock");
+    b(I.stone, 13,0,-3, 5,3,4, "rock", -1);
+    b(I.granite, -1,19,-2, 4,3,3, "rock", 1);
+  },
+  /** The slab The King's staff has cracked, with the light of what will come up through it: it shows round a card laid over it. */
+  slab: m => {
+    const b = m.add.bind(m), split = [[-2,0,5,5],[-6,4,6,5],[-2,8,6,5],[1,12,6,5],[-3,16,6,5],[-11,7,6,3],[-16,9,6,3],[6,14,6,3],[11,16,7,3],[4,3,6,3],[9,1,6,3]] as const;
+    for (const [x, y, w, h] of split) b(I.coal, x-1,y-1,0, w+2,h+2,1);
+    for (const [x, y, w, h] of split) b(I.amber, x,y,-1, w,h,1, "steel");
+    for (const [x, y, w, h] of split) if (h > 3) b(I.flame, x+1,y+1,-2, w-3,h-1,1, "steel");
+    b(I.granite, -12,0,-4, 7,3,4, "rock", 1);
+    b(I.granite, 11,5,-4, 6,3,4, "rock", 2);
+    b(I.stone, -1,21,-3, 5,3,3, "rock", 1);
+  },
   /** The Crawler, its feet on the edge of what lies on its block. */
   crawler: at(-11, 0, m => standIn(m, "enemy/delve_crawler", "idle")),
+  /** A Hall Miner on her course, with his pick, as he stands on the stage. */
+  man: at(-7, 0, m => standIn(m, "enemy/delve_hallminer", "idle")),
   /** A King's Miner's pick, its point driven in and its haft up. */
   pick: m => {
     const b = m.add.bind(m);

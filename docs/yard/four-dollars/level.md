@@ -1,0 +1,137 @@
+# What each fight of Acts 2 and 3 costs
+
+The strongest player should win 40 to 50 runs of 100 on Hard, one with a person's habits 25 to 35, and one who never looks ahead fewer than 10. His power has no limit; the people grow. Act 1 stays as it is, and Regular stays clearly kinder.
+
+**Where the level is set.** `yard/packages/content-noir/src/level.ts`. A fight's file says who is there and what its rule does. The table says what Hard makes of it, by the act and by who somebody is: one of the ordinary people, a hard case's own man, or the act's boss. It raises three things: his health, each of his hits, and what a step asks.
+
+- `CASES` and `MEN` hold the fights and people with a level of their own.
+- A number that a fight's line says ("21 an energy") stands in the fight's file, with Hard's beside it.
+- On Hard the man of a hard case also hits with a move that only gets him ready (`MEANWHILE`), so nobody has a free turn there.
+- The ordinary people of an act stand in its hard cases and beside its bosses too. Raise them, and those rooms cost more, unless `MEN` holds the man at his old number.
+- `GROWS`, and `grows` on one case, count on Regular too. The rest of the table is Hard's alone.
+
+**What moves a fight's cost.**
+
+- Turns do. Nobody in an ordinary case swings on turn 1, and a case closes before its people act, so one closed on turn 2 meets no blow and one closed on turn 3 meets one, which a grown deck blocks. Hits alone hardly count there: a third more on every hit of Act 2's ordinary people took them from 3.0 to 3.8. Half more on hits and steps together took them to 8.
+- One symbol more on one step is often one turn more. A fight that lasts to turn 5 costs a strong deck about 18. Ask for a symbol before you add health, make the blows heavier with it, and change one thing at a time in a full room.
+- About half of the ordinary cases of Acts 2 and 3 still cost a strong deck nothing: it blocks or beats everybody before the second blow. The mean comes from the other half, and one of those can take a third of your health.
+- A hard case and a boss's case end with their man. There his health is the length of the fight, and the steps are help against him.
+
+**How to measure one** (`yard/tools/level/bench.ts`; its head has every command). Play whole runs with `take`: it keeps the run as each fight begins. Then play any case on those boards with `play`: an ordinary case on boards that came to an ordinary case, a boss on boards that came to a boss. Every row is then a real deck with the health it really had. Twelve runs do not tell two settings apart; forty do.
+
+**Whole runs on Hard**, on the table as it stands (528b4ca99; the Reading Room has been eased a little since). Before is the morning of 2026-12-22, before the table.
+
+| Who plays | Won before | Won now | Lost now in Act 1, 2, 3 |
+| --- | --- | --- | --- |
+| The strongest | 25 of 32 | 14 of 28 | 1, 6, 7 |
+| A person's habits | 24 of 33 | 16 of 26 | 1, 3, 6 |
+| Never looks ahead | not read | 2 of 40 | 7, 21, 10 |
+
+One who never looks ahead is where he should be. The strongest player is at the top of his band or a little over it, and one with a person's habits still wins about twice as often as he should. The two play a fight in exactly the same way and differ only between fights, so harder people move both rows together: taken as one, they won 30 of 54.
+
+**Health a fight takes in those runs**, the mean over all of them, before and now. In brackets: how many fights, and how many of them ended the run.
+
+| Act | Kind | The strongest, before | now | A person's habits, before | now |
+| --- | --- | --- | --- | --- | --- |
+| 1 | ordinary | 5.0 (69, 0) | 4.5 (154, 0) | 5.0 (44, 0) | 4.8 (142, 1) |
+| 1 | hard | 8.1 (15, 0) | 9.9 (41, 1) | 10.3 (30, 0) | 8.9 (71, 0) |
+| 1 | boss | 16.0 (12, 0) | 10.2 (27, 0) | 15.4 (10, 1) | 8.7 (27, 0) |
+| 2 | ordinary | 5.2 (62, 1) | 9.7 (130, 2) | 3.8 (41, 0) | 7.7 (126, 0) |
+| 2 | hard | 6.6 (25, 0) | 7.4 (48, 0) | 8.1 (27, 0) | 6.9 (61, 0) |
+| 2 | boss | 11.6 (11, 1) | 11.1 (25, 4) | 13.6 (9, 0) | 9.6 (27, 3) |
+| 3 | ordinary | 6.6 (44, 0) | 8.6 (90, 3) | 3.7 (39, 1) | 8.7 (93, 2) |
+| 3 | hard | 7.7 (26, 1) | 12.4 (59, 3) | 5.3 (27, 1) | 9.6 (59, 0) |
+| 3 | boss | 8.4 (9, 1) | 20.7 (15, 1) | 18.5 (6, 1) | 21.9 (20, 4) |
+
+**Every fight of Acts 2 and 3**, softest first by what it costs now. Health is the mean for one who never looks ahead / a person's habits / the strongest; the turns and the ends are of the last two. Now is every fight played on the numbers it has today, in whole runs and on boards of real runs. Most have two to fifteen fights, so read a row as soft, fair or dear and no finer.
+
+| Fight | Act | Kind | Health before | Turns | Ends | Health now | Turns | Ends |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Coffee in the Jungle | 3 | ordinary | -1 / - / -1 | 3.0 | cracked 3, passed 2 | - / - / -6 | 3.0 | cracked 3 |
+| The Funhouse | 3 | ordinary | 14 / 0 / 0 | 2.8 | cracked 3, passed 7 | 44 / -1 / -5 | 3.8 | cracked 7, passed 9 |
+| The Raid Wagon | 2 | ordinary | 0 / - / 6 | 3.5 | cracked 2, passed 2 | - / - / 0 | 3.0 | cracked 2, passed 1 |
+| After Hours at Lindauer's | 3 | ordinary | 8 / 0 / 6 | 4.0 | cracked 1, passed 2 | 0 / 0 / 0 | 3.4 | cracked 4 |
+| Five at Table | 3 | ordinary | - / - / - | - | - | 1 / 0 / 0 | 2.8 | cracked 4, passed 4 |
+| Crates Off the Molly B. | 2 | ordinary | 13 / 0 / 15 | 3.8 | cracked 3, passed 2, lost 1 | 14 / 4 / 0 | 2.5 | cracked 8, passed 3 |
+| Glass Plates | 2 | ordinary | 13 / - / 10 | 4.0 | cracked 3, passed 1 | 47 / - / 1 | 3.3 | passed 3 |
+| The Toll on Hill Road | 3 | ordinary | - / - / - | - | - | 0 / 2 / 0 | 4.8 | cracked 13 |
+| On the Book | 2 | opening | 10 / 54 / 4 | 3.7 | cracked 3, passed 3 | - / - / 1 | 3.0 | cracked 2, passed 1 |
+| Rats in the Coal Cellar | 3 | ordinary | 19 / - / 6 | 3.2 | passed 5 | - / - / 1 | 3.3 | cracked 2, passed 1 |
+| The New Lamp | 3 | ordinary | 15 / 2 / 14 | 3.6 | cracked 9, passed 3 | 0 / 0 / 3 | 3.3 | cracked 7, passed 8 |
+| The Other Mr. Sloane | 3 | hard | 3 / 3 / 0 | 4.0 | cracked 8 | 2 / 1 / 4 | 4.2 | cracked 14, lost 1 |
+| The Old Man's Last Box | 2 | ordinary | 2 / - / 0 | 3.5 | cracked 2 | 4 / 18 / 0 | 5.9 | cracked 7 |
+| The Last Car Up the Hill | 3 | ordinary | 0 / - / 2 | 3.0 | cracked 3, passed 2 | 8 / 3 / 2 | 2.6 | cracked 5, passed 6 |
+| Going Up | 2 | ordinary | 11 / - / 6 | 5.0 | cracked 8 | - / - / 3 | 4.7 | cracked 1, passed 2 |
+| The Undertaker | 3 | hard | 12 / 8 / 8 | 3.2 | cracked 13 | 25 / 1 / 5 | 3.6 | cracked 16 |
+| The Hill Account | 2 | ordinary | 10 / 0 / 13 | 3.3 | cracked 2, passed 4 | 18 / - / 3 | 3.4 | cracked 1, passed 4 |
+| Section Four | 2 | opening | 3 / 1 / 1 | 4.2 | cracked 25 | 5 / 3 / 4 | 4.5 | cracked 124 |
+| A Truck Off Pier Nine | 3 | ordinary | 17 / - / 8 | 3.3 | cracked 4 | - / - / 4 | 4.0 | cracked 3 |
+| The Client Wants to Go | 3 | ordinary | - / - / - | - | - | 12 / 2 / 5 | 5.6 | cracked 9 |
+| Last Call at the Gilded Bell | 2 | ordinary | 5 / 0 / 0 | 2.5 | cracked 4, passed 2 | 0 / 0 / 6 | 2.7 | cracked 3, passed 3 |
+| The Wire Chief | 2 | hard | 1 / 8 / 4 | 3.8 | cracked 12 | 13 / 4 / 5 | 4.3 | cracked 16 |
+| The Midnight Reading | 3 | ordinary | - / - / - | - | - | 6 / 5 / 3 | 3.9 | cracked 6, passed 6 |
+| Rye on the Trolley | 2 | ordinary | 3 / - / 9 | 3.8 | cracked 2, passed 2 | - / - / 4 | 3.0 | cracked 3 |
+| The Civic Improvement Ball | 3 | opening | 8 / 1 / 3 | 2.9 | cracked 10, passed 3 | - / 14 / 0 | 3.0 | cracked 2, passed 1 |
+| The Quiet House | 3 | hard | 23 / 11 / 12 | 4.3 | cracked 5, lost 1 | 18 / 0 / 9 | 4.3 | cracked 10 |
+| The Judge's Private Bottle | 2 | ordinary | - / - / - | - | - | 2 / 0 / 7 | 3.6 | cracked 17 |
+| Benny's Envelope | 2 | hard | 5 / 1 / 2 | 6.0 | cracked 8 | 18 / 6 / 4 | 5.8 | cracked 24 |
+| Coffee on the Picket Line | 2 | ordinary | 7 / - / 2 | 3.0 | cracked 2, passed 2 | 4 / 0 / 7 | 3.6 | cracked 3, passed 2 |
+| The Pit Mouth | 2 | ordinary | 9 / - / 2 | 3.8 | cracked 2, passed 3 | - / - / 6 | 4.0 | cracked 1, passed 2 |
+| Both Sides of the Street | 2 | late | - / - / - | - | - | 11 / 5 / 7 | 3.9 | cracked 19 |
+| Bread over the Wall | 2 | ordinary | - / - / - | - | - | 6 / 6 / 6 | 2.9 | cracked 22, passed 4 |
+| Yes or No, Mr. Sloane | 2 | hard | 6 / 4 / 15 | 3.9 | cracked 10 | 14 / 5 / 6 | 3.9 | cracked 71 |
+| The Wrong Husband | 3 | ordinary | 0 / 2 / 4 | 3.9 | cracked 11, passed 1 | - / 0 / 8 | 2.8 | cracked 3, passed 1 |
+| Around the Block | 3 | ordinary | 8 / 0 / 2 | 3.1 | cracked 3, passed 4 | - / - / 6 | 3.0 | cracked 1, passed 2 |
+| Dutch Albrecht's Funeral | 2 | ordinary | - / - / - | - | - | 11 / 4 / 7 | 2.7 | cracked 2, passed 10 |
+| The Night Exchange | 2 | opening | - / - / - | - | - | 10 / 3 / 9 | 4.9 | cracked 35 |
+| The Croupier | 3 | hard | 11 / 4 / 1 | 3.5 | cracked 12 | 0 / 6 / 7 | 4.8 | cracked 12 |
+| Air | 2 | ordinary | - / - / - | - | - | 21 / 15 / 4 | 3.7 | cracked 21, lost 1 |
+| The Shell Game | 3 | ordinary | 7 / - / 0 | 2.8 | cracked 2, passed 3 | - / - / 7 | 3.3 | cracked 2, passed 1 |
+| Too Heavy | 2 | ordinary | - / - / - | - | - | 17 / 5 / 9 | 4.7 | cracked 15 |
+| Soldier Dace | 2 | hard | 18 / 11 / 9 | 5.5 | cracked 17 | 11 / 8 / 8 | 4.7 | cracked 77 |
+| The Steward's Report | 2 | ordinary | 12 / 0 / 1 | 2.8 | cracked 7, passed 1 | 14 / 2 / 11 | 4.1 | cracked 8, passed 10 |
+| Everybody Sit Down | 2 | ordinary | - / - / - | - | - | 0 / 0 / 10 | 3.4 | cracked 2, passed 3 |
+| Knock Three Times | 2 | ordinary | 0 / 6 / 8 | 4.1 | cracked 4, passed 3 | 20 / 16 / 7 | 2.9 | cracked 8 |
+| The Reading Room | 3 | midpoint | 21 / 4 / 8 | 3.3 | cracked 10, passed 9, lost 1 | - / - / 8 | 2.8 | cracked 14, passed 5, lost 1 |
+| The Other Detective | 2 | ordinary | 6 / 1 / 3 | 3.2 | cracked 10 | 11 / 9 / 7 | 3.9 | cracked 7 |
+| Forty Men at the Pay Window | 3 | ordinary | 13 / 3 / 3 | 3.8 | cracked 8, passed 2 | - / - / 8 | 3.7 | cracked 6 |
+| Five Chairs | 3 | opening | - / - / - | - | - | 8 / 7 / 10 | 5.8 | cracked 18, passed 3 |
+| The Last Rally | 2 | late | 17 / 7 / 9 | 3.0 | cracked 15, passed 9, lost 1 | 20 / 11 / 6 | 3.3 | cracked 14, passed 19 |
+| The Long Drift | 2 | ordinary | - / - / - | - | - | 0 / 0 / 12 | 4.0 | cracked 7, passed 1 |
+| Ten Cards | 3 | ordinary | 16 / 5 / 8 | 3.1 | cracked 10 | 36 / 8 / 9 | 3.1 | cracked 11 |
+| Walk Tuesday Home | 3 | ordinary | - / - / - | - | - | 0 / 9 / 9 | 4.5 | cracked 10 |
+| Coyle's Furnace | 2 | hard | 40 / 9 / 11 | 5.6 | cracked 11 | 39 / 9 / 9 | 4.8 | cracked 12 |
+| The Bailiff Calls | 3 | hard | 5 / 1 / 2 | 4.2 | cracked 9 | 15 / 7 / 12 | 5.0 | cracked 14 |
+| Rosa Hears Things | 2 | ordinary | 18 / - / 2 | 3.0 | cracked 5, passed 1 | 5 / 0 / 14 | 3.3 | cracked 4, passed 2 |
+| The Mayor's Special | 2 | boss | 21 / 14 / 13 | 5.4 | cracked 11, lost 1 | 28 / 9 / 11 | 4.2 | cracked 50, lost 5 |
+| One of Each | 2 | ordinary | 33 / 2 / 3 | 3.6 | cracked 5, passed 5 | 33 / 14 / 8 | 3.8 | cracked 9, passed 1 |
+| Ashworth House | 3 | boss | 15 / 44 / 13 | 8.3 | cracked 7, lost 1 | 0 / 15 / 3 | 4.7 | cracked 10 |
+| Election Night | 2 | boss | 9 / 44 / 15 | 5.7 | cracked 7 | 26 / 9 / 11 | 5.6 | cracked 34, lost 5 |
+| The Bag Man | 2 | ordinary | 6 / - / 4 | 3.3 | cracked 2, passed 2 | 29 / - / 10 | 3.0 | cracked 1, passed 2 |
+| The Women at the Gate | 2 | midpoint | 1 / -1 / 3 | 3.4 | cracked 8, passed 3 | 16 / 9 / 12 | 3.7 | cracked 18, passed 3 |
+| Rye Under the Bread | 2 | ordinary | 3 / - / 5 | 3.8 | cracked 4 | - / - / 11 | 3.0 | cracked 3 |
+| Ashworth's Mirrors | 3 | hard | 9 / 9 / 0 | 4.5 | cracked 13 | 22 / 10 / 16 | 4.9 | cracked 17 |
+| Pour Night | 2 | hard | 37 / 10 / 6 | 5.5 | cracked 14 | 21 / 14 / 11 | 4.8 | cracked 46 |
+| Sluice Gate Nine | 2 | boss | 3 / 6 / 14 | 7.4 | cracked 11, lost 2 | 22 / 11 / 15 | 5.6 | cracked 53, lost 4 |
+| The Dead Cart | 3 | ordinary | 0 / - / 2 | 3.3 | cracked 4 | 3 / 15 / 13 | 3.2 | cracked 9, passed 1, lost 1 |
+| Grudge Night | 3 | ordinary | - / - / - | - | - | - / 3 / 17 | 3.2 | cracked 6, passed 3 |
+| Down Number Nine | 2 | midpoint | 1 / 2 / 12 | 4.2 | cracked 9, passed 9 | 31 / 11 / 17 | 3.4 | cracked 39, passed 9, lost 1 |
+| Lot Thirty-One | 3 | midpoint | - / - / - | - | - | 13 / 17 / 13 | 4.4 | cracked 15, lost 1 |
+| The Powder Shed | 2 | ordinary | 18 / 6 / 9 | 3.8 | cracked 2, passed 4 | 49 / - / 15 | 3.0 | cracked 2, passed 1 |
+| Nobody Move | 2 | hard | 17 / 9 / 7 | 5.5 | cracked 8 | 29 / 13 / 19 | 6.6 | cracked 43 |
+| The League's Free Clinic | 3 | ordinary | 5 / 20 / 27 | 3.0 | cracked 8 | 9 / 19 / 14 | 2.1 | cracked 16, passed 1 |
+| The Breakwater Light | 2 | ordinary | 22 / - / 18 | 4.2 | cracked 4, passed 2 | 13 / - / 16 | 2.2 | cracked 4, lost 1 |
+| Dead Letter Office | 3 | ordinary | -6 / 0 / 14 | 3.4 | cracked 3, passed 4 | 24 / 17 / 17 | 3.4 | cracked 6, passed 1 |
+| The Numbers Man | 2 | ordinary | 0 / - / 11 | 4.0 | cracked 3, passed 1 | 17 / 21 / 16 | 3.2 | cracked 6, passed 2, lost 2 |
+| The Wake at the Anchor | 2 | ordinary | 2 / - / 2 | 3.5 | cracked 3, passed 1 | - / - / 19 | 4.0 | passed 3 |
+| The Paddy Wagon | 3 | ordinary | 0 / - / 0 | 2.4 | cracked 3, passed 2 | - / - / 21 | 2.7 | cracked 3 |
+| Every Death in Harrow | 3 | hard | 5 / 6 / 12 | 5.7 | cracked 8, lost 1 | 54 / 23 / 19 | 5.1 | cracked 15, lost 1 |
+| The Roxy | 2 | ordinary | - / - / - | - | - | 17 / 19 / 24 | 2.7 | cracked 19, passed 12 |
+| The Athenaeum Choir | 3 | hard | 17 / 1 / 2 | 4.9 | cracked 14 | 38 / 22 / 23 | 4.7 | cracked 17, lost 1 |
+| The Man in the Rain | 3 | ordinary | 8 / - / 6 | 3.0 | cracked 4, passed 1 | 47 / 27 / 24 | 3.4 | cracked 5, passed 3 |
+| Stop the Presses | 3 | ordinary | 7 / - / 13 | 3.8 | cracked 3, passed 1 | - / 42 / 18 | 4.0 | cracked 3, passed 4, lost 1 |
+| Pruitt Against the Ashworth Trust | 3 | boss | 17 / 0 / 21 | 4.8 | cracked 6, lost 2 | 45 / 18 / 35 | 4.8 | cracked 23, lost 6 |
+| The Midnight Incline | 3 | boss | 0 / 12 / 5 | 3.6 | cracked 10 | 43 / 26 / 30 | 3.9 | cracked 14, lost 4 |
+| The Wake for Augie Sloane | 3 | opening | - / - / - | - | - | - / - / 29 | 2.8 | cracked 1, passed 3, lost 1 |
+| Strand at My Door | 3 | ordinary | 1 / 0 / 3 | 4.4 | cracked 9 | - / 48 / 23 | 6.3 | cracked 2 |
+| Two Drunks Swinging | 3 | ordinary | 0 / - / 5 | 2.4 | cracked 4, passed 1 | - / - / 30 | 3.0 | cracked 2, passed 1 |

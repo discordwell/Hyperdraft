@@ -4,9 +4,9 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
-import { BLESSINGS_OF } from "../../mechanics/types.ts";
+import { BLESSINGS } from "../../mechanics/types.ts";
 import type { SpotShape } from "../shape.tsx";
-import { ART, END, GLYPHS, HUB, KINDS, PARTY_FACES, PLACES, PLATE, SET, TERM, foeOfFigure, FIG, godGlyph, heroArt, heroGodsOf, kindGlyph, partyOfMark, placeOfFight, readEnd, readHub, ultimatesOn } from "../shape.tsx";
+import { ART, END, GLYPHS, HUB, KINDS, PARTY_FACES, PLACES, PLATE, SET, TERM, countryOf, foeOfFigure, FIG, godGlyph, heroArt, heroGodsOf, kindGlyph, partyOfMark, placeOfFight, readEnd, readHub, ultimatesOn } from "../shape.tsx";
 import { PARK } from "../../content/park.ts";
 import { fight } from "../../content/keys.ts";
 import { look } from "../art.tsx";
@@ -21,11 +21,9 @@ describe("the client's contract", () => {
     expect(readEnd(END.skate(7))).toEqual({ t: "skate", foe: 7 });
     expect(readEnd("endTurn:")).toBeNull();
     expect(readEnd("play:3")).toBeNull();
-    for (const id of [...BLESSINGS_OF.session, ...BLESSINGS_OF.codex]) expect(readHub(HUB.take(id))).toEqual({ t: "take", id });
+    for (const id of BLESSINGS) expect(readHub(HUB.take(id))).toEqual({ t: "take", id });
     expect(readHub(HUB.walk)).toEqual({ t: "walk" });
-    // Another act of theirs (handing back at a Rest) is theirs, drawn by the hub's own words; no other key is.
-    expect(readHub("mech:debt:back:1")).toEqual({ t: "other" });
-    expect(readHub("mech:debt:take:speed")).toEqual({ t: "other" });
+    expect(readHub("mech:debt:take:speed")).toBeNull();
     expect(readHub("mech:line:x")).toBeNull();
     expect(foeOfFigure(FIG.foe(12))).toBe(12);
     expect(foeOfFigure(FIG.hero)).toBeNull();
@@ -76,8 +74,9 @@ describe("the client's contract", () => {
   it("names the look's own places, each with its plate, and stands each fight in one", () => {
     expect([...PLACES].sort()).toEqual([...lookPlaces].sort());
     for (const p of PLACES) expect(PLATE[p]).toMatch(/^bg\/[a-z]+\/[a-z]+$/);
-    expect(new Set(Object.values(PLATE)).size).toBe(PLACES.length);
-    expect(placeOfFight(1, "a1_orders")).toBe("holy-ground");
+    expect(new Set(Object.values(PLATE)).size).toBe(Object.keys(PLATE).length);
+    expect(placeOfFight(1, "a1_orders"), "a spot of its own").toBe("parade");
+    expect(countryOf(placeOfFight(1, "a1_orders"))).toBe("holy-ground");
     expect(placeOfFight(2, "x")).toBe("no-mans-land");
     expect(placeOfFight(3, "x")).toBe("deep-end");
     expect(placeOfFight(3, PARK)).toBe("last-park");

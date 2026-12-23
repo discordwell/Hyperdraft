@@ -7,6 +7,7 @@
 
 import type { CourseCardData, CourseOp, CourseState, CourseTuning, Tier } from "../types.ts";
 import { fedCount, onCourse, rise } from "./ops/counts.ts";
+import { stepsAt } from "./tiers.ts";
 
 type DriveOp = Extract<CourseOp, { readonly op: "hitStanding" }>;
 type FoldOp = Extract<CourseOp, { readonly op: "foldMend" }>;
@@ -19,13 +20,23 @@ export function driveTimes(op: DriveOp, c: CourseState, data: (card: string) => 
   return driveHits(op, fedCount(c, data, op.count));
 }
 
+/** What a hit for a count deals, `per` its size: that much for each, or with `climbs` that much more for each than for the one before. */
+export const perCount = (op: { readonly climbs?: true }, count: number, per: number): number => per * (op.climbs === true ? rise(count) : count);
+
 /**
- * The Fold's steps (promise 28): its counted walls k are the walls of its kind standing from the `from`th on, so with
- * `from` 2 the steps are 0, 1, 3, 6 for 1 to 4 walls (round 6), and k*k under `foldShape` "square". A wall mends this
- * many times the Fold's own M more.
+ * Topple's hits for the `walls` it throws, at its own metal: one a wall, each for the health of them all, and with a wall
+ * thrown one more for each step of its raise. Where a deal has it throw one wall (`toppleWalls`), a raise adds none.
  */
-export function foldSteps(op: FoldOp, c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning): number {
-  const k = Math.max(0, foldCounted(op, c, data) - (op.from - 1));
+export const toppleHits = (op: Extract<CourseOp, { readonly op: "topple" }>, t: CourseTuning, walls: number, own: Tier): number =>
+  walls <= 0 ? 0 : walls + (t.toppleWalls === undefined ? stepsAt(op.again, own) : 0);
+
+/**
+ * What a card laid next to a wall mends it by, or has it hit for, while a Fold stands, in the Fold's own M (promise 28):
+ * `rise` of one and its counted walls, the other walls standing from the `from`th on. With `from` 2 it gives 1, 1, 3, 6, 10
+ * for 0 to 4 of them, and their squares, 1, 1, 4, 9, 16, under `foldShape` "square".
+ */
+export function foldGives(op: FoldOp, c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning): number {
+  const k = 1 + Math.max(0, foldCounted(op, c, data) - (op.from - 1));
   return t.foldShape === "square" ? k * k : rise(k);
 }
 
@@ -35,9 +46,12 @@ export function foldSteps(op: FoldOp, c: CourseState, data: (card: string) => Co
  * the Fold's own steps stay as its face says them.
  */
 export function foldCounted(op: FoldOp, c: CourseState, data: (card: string) => CourseCardData): number {
-  const folds = op.count === "wall" ? c.built.filter((b) => onCourse(b) && data(b.card).ops.some((o) => o.op === "foldMend")).length : 0;
-  return fedCount(c, data, op.count) - folds;
+  return fedCount(c, data, op.count) - (op.count === "wall" ? foldsStanding(c, data).length : 0);
 }
+
+/** The Folds standing on the course, by uid: walls no Fold counts, itself or another. */
+export const foldsStanding = (c: CourseState, data: (card: string) => CourseCardData): readonly number[] =>
+  c.built.filter((b) => onCourse(b) && data(b.card).ops.some((o) => o.op === "foldMend")).map((b) => b.uid);
 
 /**
  * Whether a laid card is an edge Temper counts (round 5; A4 r2, LN456): under `temperBar` "every" every edge; under
@@ -51,14 +65,20 @@ export function counted(card: { readonly kind: CourseCardData["kind"]; readonly 
 }
 
 /**
- * Temper's tiers for k edges counted (promise 29): `temperPer` times rise(k) in each Work after the one it is set (1, 3,
- * 6 for 1 to 3 at `temperPer` 1; 2, 6, 12 at 2), or `temperPer` times k under `temperShape` "flat" (A4 r2, LN456: every
- * edge counting makes k larger); in the Work it is set (`set`), by `temperSet`:
- * k ("whole", as decided since A3 r1: no wait, bold B1, LN167 R1), k - 1 ("fewer"), or nothing ("waits").
+ * Temper's step for k edges counted (promise 29): `temperPer` times rise(k) (1, 3, 6 for 1 to 3 at `temperPer` 1; 2, 6, 12
+ * at 2), or `temperPer` times k under `temperShape` "flat" (A4 r2, LN456: every edge counting makes k larger).
  */
-export function temperTiers(t: CourseTuning, k: number, set: boolean): number {
-  const steps = !set || t.temperSet === "whole" ? k : t.temperSet === "fewer" ? k - 1 : 0;
-  return t.temperPer * (t.temperShape === "flat" ? Math.max(0, steps) : rise(steps));
+export const temperStep = (t: CourseTuning, k: number): number => t.temperPer * (t.temperShape === "flat" ? Math.max(0, k) : rise(k));
+
+/**
+ * The tiers Temper lifts an edge by with k edges counted, `stood` the Works it has stood before this one: `temperFirst`, and
+ * its step once more for each of those (`temperGrows`, 2026-12-23), or its step alone. In the Work it is set (`set`), by
+ * `temperSet`, it counts k ("whole", as decided since A3 r1: no wait, bold B1, LN167 R1), k - 1 ("fewer") or none ("waits").
+ */
+export function temperTiers(t: CourseTuning, k: number, set: boolean, stood: number): number {
+  const counts = !set || t.temperSet === "whole" ? k : t.temperSet === "fewer" ? k - 1 : 0;
+  if (!t.temperGrows) return temperStep(t, counts);
+  return counts <= 0 ? 0 : t.temperFirst + temperStep(t, counts) * stood;
 }
 
 /**

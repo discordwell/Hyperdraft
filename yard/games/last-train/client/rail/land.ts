@@ -3,7 +3,7 @@ import { Container, GlProgram, ImageSource, Mesh, MeshGeometry, Rectangle, Shade
 import type { ArtTable } from "../../../../packages/shell/src/game.ts";
 import type { Going, Land } from "./parts.ts";
 import { BAND } from "../layout.tsx";
-import { gaitOf } from "./ride.ts";
+import { onRails } from "./ride.ts";
 import { CUTS } from "./land-cuts.ts";
 
 const urls = import.meta.glob<string>("../../../../../art-runs/yard-last-train/final/night-line/land/*.webp", { eager: true, query: "?url", import: "default" });
@@ -18,6 +18,23 @@ type Cuts = {
   frames: Readonly<Record<string, readonly [number, number, number, number]>>;
 };
 const table: Partial<Record<Act, Cuts>> = CUTS;
+
+/**
+ * An act's pictures by the name each is cut under, or null where the act has no land or the build has not every picture of
+ * it. Regression (2026-12-22): a checkout that leaves the art out builds with none, and its page asked for a picture named
+ * "undefined"; there the act's painted place stands alone, as it does while the land is on its way.
+ */
+export function landFiles(act: Act, from: Readonly<Record<string, string>> = urls): Readonly<Record<string, string>> | null {
+  const cuts = table[act];
+  if (cuts === undefined) return null;
+  const out: Record<string, string> = {};
+  for (const key of [...Object.keys(cuts.strips), "sheet"]) {
+    const url = Object.entries(from).find(([path]) => path.endsWith(`/land/${act}-${key}.webp`))?.[1];
+    if (url === undefined) return null;
+    out[key] = url;
+  }
+  return out;
+}
 
 const vertex = `
   attribute vec2 aPosition;
@@ -147,14 +164,13 @@ function hash(n: number): number {
 
 const DEPTH = 1.3;
 const middle = (g: Going) => (g.view.left + g.view.right) * .5;
-const gaitCache = new Map<string, ReturnType<typeof gaitOf>>();
+const railed = new Map<string, boolean>();
 
-function cachedGait(art: string): ReturnType<typeof gaitOf> {
-  const cached = gaitCache.get(art);
-  if (cached !== undefined) return cached;
-  const gait = gaitOf(art);
-  gaitCache.set(art, gait);
-  return gait;
+/** `onRails`, kept: it is asked of every foe every frame. */
+function cachedRails(art: string): boolean {
+  let on = railed.get(art);
+  if (on === undefined) railed.set(art, (on = onRails(art)));
+  return on;
 }
 
 function stones(layer: Container, frames: Record<string, Texture>) {
@@ -494,9 +510,7 @@ function sideTrack(track: ReturnType<typeof strip>) {
   return (g: Going): number => {
     let under = Number.POSITIVE_INFINITY;
     for (const f of g.standing) {
-      const gait = cachedGait(f.art);
-      const rails = gait === "trolley" || f.art === "enemy/hangman" || f.art === "enemy/hook_car";
-      if (rails && f.y > g.rail + 40) under = Math.min(under, f.y);
+      if (cachedRails(f.art) && f.y > g.rail + 40) under = Math.min(under, f.y);
     }
     const wanted = Number.isFinite(under);
     // It lies still under wheels that dip at its joints, and goes on by as it fades when the last has gone.
@@ -576,19 +590,19 @@ export function makeLand(_art: ArtTable): Land {
     place(act) {
       if (wanted === act && (loaded || pending.length > 0)) return pending;
       wanted = act;
-      const cuts = table[act];
       if (act === showing?.act) {
         loaded = true;
         pending = [];
         return pending;
       }
       loaded = false;
-      if (!cuts) return pending = [];
+      const files = landFiles(act);
+      if (files === null) return pending = [];
       const images: Images = {};
-      const loads = [...Object.keys(cuts.strips), "sheet"].map((key) => {
+      const loads = Object.entries(files).map(([key, url]) => {
         const img = new Image();
         images[key] = img;
-        img.src = urls[`../../../../../art-runs/yard-last-train/final/night-line/land/${act}-${key}.webp`]!;
+        img.src = url;
         return img.decode();
       });
       pending = [Promise.all(loads).then(() => {

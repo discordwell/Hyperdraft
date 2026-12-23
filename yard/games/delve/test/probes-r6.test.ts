@@ -98,21 +98,21 @@ describe("F4: a spike's ring is said as the noise tuning sets it", () => {
   // Temper's ring words are T4 round 4's (it rings as it is laid, and at each later Work it lifts an edge); the merge of
   // the trunk into the T5 lane (2026-12-11) moved these tests from round 3's "It makes 1 noise at every Work" to them,
   // and T5 r9 (looker-first-timer F5 (b)) from "when you lay it" to "as you lay it".
-  // A3 r1 (LN159): "Noise 1 when laid and each Work it lifts".
+  // 2026-12-23: "Noise 1 laid or lifting".
   it("F4's guard: as decided, Temper's words and its ring line say 1 noise", () => {
-    expect(cardText(pack, temper, 1)).toContain("Noise 1 when laid");
+    expect(cardText(pack, temper, 1)).toContain("Noise 1 laid or lifting");
     const s = packFight(1, ["temper", "brace", "brace", "brace", "brace"]);
     expect(workLines(s, `${inHand(s, "temper", pack)[0]}@0`, pack)).toContain("Temper on block 1 rings: 1 noise.");
   });
 
   it("F4: under ring-and-a-half, Temper's words and its ring line do not say 1 noise", () => {
-    expect(cardText(ring, temper, 1)).not.toContain("Noise 1 when laid");
+    expect(cardText(ring, temper, 1)).not.toContain("Noise 1 laid or lifting");
     const s = packFight(1, ["temper", "brace", "brace", "brace", "brace"], ring);
     expect(workLines(s, `${inHand(s, "temper", ring)[0]}@0`, ring)).not.toContain("Temper on block 1 rings: 1 noise.");
   });
 
   it("F4: under ring-and-a-half, Temper's words and its ring say one and a half, and the count after its ring says 1.5", () => {
-    expect(cardText(ring, temper, 1)).toContain("Noise 1.5 when laid");
+    expect(cardText(ring, temper, 1)).toContain("Noise 1.5 laid or lifting");
     const s = packFight(1, ["temper", "brace", "brace", "brace", "brace"], ring);
     const payload = `${inHand(s, "temper", ring)[0]}@0`;
     expect(workLines(s, payload, ring)).toContain("Temper on block 1 rings: 1.5 noise.");
@@ -121,9 +121,10 @@ describe("F4: a spike's ring is said as the noise tuning sets it", () => {
 
   it("F4: under ring-and-a-half, Struck Lode's falling ore is not said to be heard as dug ore is", () => {
     const lode = pack.content.cards[kindId("lode")] as CardDef;
-    // A3 r2 (the true-text C5): the loose ore's noise is said with the loose ore.
-    expect(cardText(pack, lode, 1)).toContain("loose each fire, which makes 1 noise.");
-    expect(cardText(ring, lode, 1)).toContain("loose each fire, which makes 1.5 noise.");
+    // 2026-12-23, as asked for shorter words: the loose ore's noise is the tip's of "Shake 1 ore loose" (wiki/terms.ts),
+    // so the card says none that a variant would make untrue.
+    expect(cardText(pack, lode, 1)).toContain("Shake 1 ore loose.");
+    expect(cardText(ring, lode, 1)).not.toMatch(/\bnoise\b/i);
     expect(cardText(ring, lode, 1)).not.toContain("as dug ore");
   });
 });
@@ -190,7 +191,8 @@ describe("F7: the first turn in the dark says which move comes first", () => {
   it("F7: on His Folk's first turn with no light, the moves line marks Strike as the next move", () => {
     const text = screen(packFight(hisFolk.n, ["brace", "brace", "brace", "brace", "brace", "brace"], pack, "hard"), pack);
     expect(text, "the first lays his pick, which is seen in the dark").toContain("Moves: Strike, Two Blows, Close Ranks over and over; this turn Pick instead");
-    expect(text, "the second opens on his next").toContain("Moves: Strike, Two Blows (next), Close Ranks over and over");
+    // 2026-12-22 (the first turn): in The Menders' Yard he opens on Close Ranks.
+    expect(text, "the second opens further on").toContain("Moves: Strike, Two Blows, Close Ranks (next) over and over");
     expect(text).not.toContain("which is next is not seen");
   });
 });

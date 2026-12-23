@@ -9,7 +9,7 @@ export type Reach = {
   readonly id: string;
   /** What the hand is: a name in the ship's `KINDS`, or a part's id. An unknown one is drawn as her plain hand. */
   readonly looks: string;
-  /** Hers, or taken off a ship: skin, or black metal with flesh climbing over it. */
+  /** Hers, or taken off a ship: skin, or black metal with flesh climbing over it. Only the plain arms show it: on the painted ones the name and the badge say it. */
   readonly metal: boolean;
   /** The special arm it sits in, a kind of `content/arms.ts` as "davit" or "shyOne"; without it, a plain one. */
   readonly arm?: string;
@@ -26,6 +26,8 @@ export type Reach = {
   readonly size: number;
   /** How far the fingers are closed, 0 open to 1 shut. */
   readonly shut: number;
+  /** How far an empty hand spreads its fingers, 0 usual to 1 wide. */
+  readonly spread?: number;
   /** How hard it trembles, 0 to 1: it slips at the end of this turn. */
   readonly tremble: number;
   /** How much of its grip is gone, 0 to 1: it pales and thins. */
@@ -43,6 +45,8 @@ export type Reach = {
 export type Arms = {
   /** Draws all of them, the last on top, and nothing else on the canvas. `now` in seconds. `calm`: reduced motion. */
   draw(arms: readonly Reach[], now: number, calm: boolean, /** The shields of the ships and hers, over them all. */ shields?: readonly Shield[]): void;
+  /** The middle of an arm so many pixels above its wrist, as it was drawn last; null for one that was not. */
+  along?(id: string, far: number): Spot | null;
   /** The canvas's place in CSS pixels, and pixels for each. */
   size(w: number, h: number, dpr: number): void;
   dispose(): void;

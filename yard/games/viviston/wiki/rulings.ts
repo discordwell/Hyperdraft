@@ -11,7 +11,7 @@ export const RULED_ALL: readonly string[] = [
 ];
 
 export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
-  palm: { own: ["Two Palms that have both grown this way each have twice their grip."] },
+  palm: { own: ["Two Palms that have both grown this way each add to the other."] },
   seam: { metal: ["Two such hands on one wound each hurt the ship by all they could close, up to what the wound had."] },
   sling: { metal: ["It may be caught by other hands, as long as this one is on it too."] },
   greatArm: { metal: ["A ship that breaks in the first squeeze leaves its wreck in the hand at once."] },
@@ -67,7 +67,7 @@ export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
   churchOrgan: { as: ["Thrown at a wound, nothing follows. Wrecks on her back do not fly."], metal: ["With no ship left, they stay where they are."] },
   neverLetGo: { as: ["It has its place on the first turn, so one hand fewer is drawn. A container it keeps is one of those she has. If she has none left, the hand comes empty. A hand made in the fight is not kept. With a container, wreck or missile and a ship, a wound or a hand in it, it tires. Two of them on one container or wreck have that one again, not two."], metal: ["It is asked whether that wreck paid as the last fight ended. Put down and taken again in the same fight, it is still the same wreck."] },
   nip: { as: ["Unguarded means that nothing stands in front of it. The wound belongs to whoever made it. If fewer than three hands are left, as many come as there are."], own: ["If a hand is on the wound already, the Bleeding Bud only holds it and nobody comes."], metal: ["The ship has to be caught before the Bleeding Bud is on it. Two such wounds add up."] },
-  takeThis: { as: ["Every hand on that wound lets go with it, and any of them can be the one that throws. The wound has not closed in a hand: a Scar Bud makes nothing of it."], metal: ["Parts that answer a hurt do nothing yet. Wounds thrown at the same ship add up."] },
+  takeThis: { as: ["Every hand on that wound lets go with it. The Wound Lifter is the one that throws, whoever else is on it. The wound has not closed in a hand: a Scar Bud makes nothing of it."], own: ["Two Wound Lifters on one wound throw it one after the other."], metal: ["Parts that answer a hurt do nothing yet. Wounds thrown at the same ship add up."] },
   secondBreakfast: { as: ["What armour keeps off the squeeze is not eaten. Missiles, plates and containers can be eaten too. A wreck eaten to nothing pays nothing."] },
   giveAHand: { as: ["The hand can be a Finger, a Storing Tendon or another Shed Limb. It is thrown, which is not letting go."], own: ["Of a ship that broke in another hand, both hold the wreck."], metal: ["You do not choose which hand throws: it is the empty one with the least grip that still has its act. While the Shed Limb is empty, it throws itself, as before."] },
   idleHands: { as: ["Held by another hand it is still empty, and gains."], own: ["Two of them do not make it twice as much."], metal: ["It gains nothing on the turn it hit."] },
@@ -92,7 +92,7 @@ export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
   ulla: ["If the ship breaks with no hand on it, its wreck drifts."],
   keepDry: ["Only off her back. A container that drifts, or that comes from another hand, comes alone. Of two stacks as near, the one further left."],
   tam: ["The hand that gets such a wreck does not let go."],
-  norm: ["What hurts a ship and is no throw shoves nothing: a squeeze, a hit, a blow.", "On a Cradle each hand squeezes twice."],
+  norm: ["While they squeeze for him, no other ship is shoved.", "On a Cradle each hand squeezes twice."],
   bashir: ["A hand that takes two places is one hand."],
   colin: ["If the largest wound is under a Clot it stays as it is, and no other gets smaller."],
   petty: ["If nothing may stand in front of that rib, the container drifts.", "On a Cradle the first wound on each rib pays twice."],
@@ -102,8 +102,8 @@ export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
   ngaire: ["It also grows as the turn ends in which a hand has grabbed it."],
   lucian: ["On a Cradle every ship strikes it twice."],
   fatoumata: ["If she holds nothing but one container, that one does not pay."],
-  sixtieth: ["A ship that would do nothing that turn anyway, because of something of ours, keeps its once.", "On a Cradle each ship does so twice."],
-  lunt: ["At the ship at the way out, when we know where it is thin, that hand has four times its grip.", "On a Cradle: four times its grip."],
+  sixtieth: ["A ship that would do nothing that turn anyway, because of something of ours, keeps its once.", "On a Cradle each of the two does so twice."],
+  lunt: ["At the ship at the way out, when we know where it is thin, that hand has four times its grip.", "On a Cradle: 4 more grip."],
   maud: ["A hand with no grip hits nothing."],
   warden: ["A missile that lands there is a blow."],
   sunny: ["On a Cradle she pays twice."],

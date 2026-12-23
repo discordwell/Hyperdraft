@@ -7,7 +7,7 @@ import { relicId } from "@yard/core";
 export const fenceRelics: readonly RelicDef[] = [
   {
     id: relicId("loaded_dice"), name: "Loaded Dice", rarity: "fence",
-    passives: { triggers: [], statics: [{ mod: "floorRule", minSpent: 1 }] },
+    passives: { triggers: [], statics: [{ mod: "floorRule", minSpent: 1, fits: true }] },
   },
   {
     id: relicId("pawnbrokers_loupe"), name: "Pawnbroker's Loupe", rarity: "fence",

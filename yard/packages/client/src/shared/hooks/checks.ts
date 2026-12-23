@@ -35,7 +35,7 @@ export type CheckReport = {
 };
 
 export type CheckOpts = {
-  /** Hold the heart tag to the observation's Incoming after Block (rule 154). */
+  /** Hold the heart tag to the health the observation says an empty end of turn takes (rule 154). */
   readonly heart?: boolean;
   /** Stage the largest legal spend and hold the band's ghost pips to where the session's plan lands it. */
   readonly ghosts?: boolean;
@@ -695,16 +695,16 @@ function playerPlate(): string[] {
   return el !== null && el.scrollHeight > el.clientHeight + 1 ? [`Augie's plate's rows run past it (${el.scrollHeight} > ${el.clientHeight})`] : [];
 }
 
-/** The heart tag is the HP an empty end of turn takes (chips.spec), the loss computed in Node from the frame's save. */
 /**
- * The heart tag says what the observation's Incoming gets past Block (chips.spec). That Incoming is what an empty end of
- * turn takes is the gameplay loop's to hold (protocol/test/truth: forecast, properties), never re-played here.
+ * The heart tag says the health the observation's Incoming says an empty end of turn takes (chips.spec). That it takes so
+ * much is the gameplay loop's to hold (protocol/test/truth: forecast, properties), never re-played here.
  */
 function heart(e: EncounterView): string[] {
   if (e.pending !== null || e.incoming.unknown.length > 0) return [];
   const tag = document.querySelector("[data-region=player-plate] [data-heart-tag]");
   const shown = tag === null ? 0 : Number(tag.getAttribute("data-heart-tag"));
-  return shown === e.incoming.afterBlock ? [] : [`the heart tag says ${shown}; the observation's Incoming gets ${e.incoming.afterBlock} past Block`];
+  const lost = Math.max(0, e.incoming.lost);
+  return shown === lost ? [] : [`the heart tag says ${shown}; the observation says ending the turn takes ${lost}`];
 }
 
 /** The band's tiles: each step's pips placed, ghosts and count. */

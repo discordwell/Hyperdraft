@@ -16,6 +16,7 @@ import type { StepSeen } from "./harness.ts";
 import { flat } from "./bot.ts";
 import { playMeasuredRun } from "./harness.ts";
 import { simIn, simOf } from "./model.ts";
+import { nothingDone } from "./moves.ts";
 import type { Task } from "./task.ts";
 import { loadGame, makeBot } from "./task.ts";
 import { applyOverrides, NO_OVERRIDES } from "./overrides.ts";
@@ -175,7 +176,7 @@ export class ForkMeter {
     }
     const turn = this.turn!;
     if (turn.type === null && enc.turn === turn.n) turn.type = stepType(enc);
-    if (turn.start === null && enc.turn === turn.n && enc.pending === null && enc.turnState.played === 0) turn.start = this.startOf(before);
+    if (turn.start === null && enc.turn === turn.n && enc.pending === null && nothingDone(enc)) turn.start = this.startOf(before);
     const search = s.decision.search;
     if (search !== null && search.turnStart && turn.cls === null) turn.cls = turnClass(search.best, search.second, search.greedy);
     for (const h of enc.piles.hand) if (h.paired && this.pairedText.get(this.cardKey(before, h.uid)) === true) this.paired.set(h.uid, this.cardKey(before, h.uid).replace("+", ""));

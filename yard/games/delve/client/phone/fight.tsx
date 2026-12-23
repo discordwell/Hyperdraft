@@ -20,6 +20,7 @@
 import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/game.ts";
 import type { CourseBox, FightLayout, FigureShapes, Placed } from "../table.tsx";
 import { HERO, foeFigure, toldFigure } from "../shape.tsx";
+import { DEN, denW } from "../skin/den.ts";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
@@ -179,6 +180,8 @@ export function chipsApart(heads: readonly number[], step: number): readonly num
   for (const i of heads.map((_, k) => k).sort((a, b) => heads[b]! - heads[a]! || a - b)) under = out[i] = Math.min(heads[i]!, under - step);
   return out;
 }
+/** The line over a waiting figure's chip, its name or its count of turns (fight.tsx `Told`). */
+export const TOLD_LINE_H = 17;
 /** How far Wren's figure reaches in front of her feet, as a share of her height (table.tsx `HERO_FRONT`). */
 const HERO_FRONT = 0.3;
 /** The blocks the course is drawn for at full size (table.tsx `COURSE_SPAN`): a prop moves only WORK up to it. */
@@ -241,7 +244,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const courseX = besideX + BESIDE_W + GAP;
   const room = workX - GAP - courseX;
   const span = cap > 0 ? cap : Math.max(PHONE_SPAN, len);
-  const fit = (room - (span - 1) * BLOCK_GAP) / span;
+  const fit = (room - span * BLOCK_GAP) / (span + DEN.w / DEN.h);
   const n = Math.max(1, cap > 0 ? Math.min(len, cap) : len);
   const want = Math.floor(Math.min(fit, lerp(BLOCK.short, BLOCK.tall, fy)));
   // A course too long for blocks a finger can press keeps them at a finger's size and scrolls in its window.
@@ -254,6 +257,9 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const blockTop = handTop - GAP - block;
   const course: CourseBox = { x: courseX, y: blockTop - MARKS_H, block, gap, marks: MARKS_H, cell: block };
   const courseView: Rect = { x: courseX, y: course.y, w: room, h: MARKS_H + block };
+  const end = courseX + n * (block + gap);
+  const denIn = scrolls || end + denW(block) <= workX - GAP;
+  const den: Rect = { x: end, y: blockTop, w: denIn ? denW(block) : 0, h: block };
   const work: Rect = { x: workX, y: blockTop, w: workW, h: handBottom - blockTop };
   const beside: Rect = { x: besideX, y: course.y, w: BESIDE_W, h: MARKS_H + block };
   const undo: Rect = { x: SIDE, y: course.y, w: LEFT_W, h: MARKS_H + block };
@@ -311,7 +317,10 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     const p = place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
     return p;
   });
-  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4);
+  // With a line over them they stand as much further apart, as far as the run bar leaves room (2026-12-23: two who join a
+  // fight on turn two lay one over the other, name and turn).
+  const heads = waiting.map((p) => p.intent.y), high = TOLD_CHIP_H + (shapes.lined === true ? TOLD_LINE_H : 0);
+  const chipsY = chipsApart(heads, Math.max(TOLD_CHIP_H + 4, Math.min(high + 4, (Math.max(...heads) - BAR_H - high) / Math.max(1, told - 1))));
 
   // What a tap on a figure opens: from its intent's chips to its plate's foot, a finger wide at least, and never past the
   // course's top, where the blocks' marks are read: a foe's plate reaches into their row on a short phone (verify-r1).
@@ -338,6 +347,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     rim,
     course,
     beside,
+    den,
     work,
     hand,
     card: readFace(sheet),

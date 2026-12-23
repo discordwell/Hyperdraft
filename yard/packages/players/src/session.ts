@@ -6,7 +6,7 @@
 
 import { gameForRun, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Action, ActionKey, CaseId, Difficulty, EventBlock, Game, GameState, LogEntry, ScreenKind, TuningName } from "@yard/core";
-import { actionNames, nameActions, narrate, parseCommand } from "@yard/protocol";
+import { actionNames, nameActions, narrate, parseCommand, settingDone } from "@yard/protocol";
 import { stateHash } from "./hash.ts";
 import { sceneStory } from "./story.ts";
 
@@ -87,12 +87,18 @@ export function newSession(game: Game, gameName: string, runSeed: number, diffic
   return { meta: { schema: 1, game: gameName, seed: runSeed, difficulty, ...named, coldOpen: state.run.coldOpen, contentHash: state.contentHash, start: stateHash(state) }, state };
 }
 
-/** A batch's commands: separated by ";" or new lines, blanks dropped. */
+/**
+ * A batch's commands: separated by ";" or new lines, blanks dropped. "give up Nip #5" is no command: it is the last part of
+ * the end of the turn before it ("End turn: Bosun 1 strikes; give up Nip #5").
+ */
 export function splitCommands(input: string): string[] {
-  return input
-    .split(/[;\n]/)
-    .map((c) => c.trim())
-    .filter((c) => c !== "");
+  const out: string[] = [];
+  for (const c of input.split(/[;\n]/).map((x) => x.trim())) {
+    const last = out.at(-1);
+    if (last !== undefined && /^give up /i.test(c) && /^end turn:/i.test(last)) out[out.length - 1] = `${last}; ${c}`;
+    else if (c !== "") out.push(c);
+  }
+  return out;
 }
 
 /**
@@ -151,7 +157,7 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
       before: stateHash(current),
       after: stateHash(result.state),
       at: where(current),
-      happened: narrate(result.events, before, observe(game, result.state)),
+      happened: ((after) => [...settingDone(parsed.legal.action, before, after), ...narrate(result.events, before, after, { content: game.content })])(observe(game, result.state)),
       ...((): { story?: readonly string[] } => {
         const story = storyOf?.(current, result.state, parsed.legal.action, result.events) ?? [];
         return story.length === 0 ? {} : { story };

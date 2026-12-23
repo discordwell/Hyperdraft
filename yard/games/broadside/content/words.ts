@@ -4,9 +4,9 @@ import type { EVENTS } from "./events.ts";
 import type { Moment } from "./numbers.ts";
 import type { DriverWords, FightWords, ItemWords, RoadsideWords } from "../fight/index.ts";
 import { K } from "../fight/numbers.ts";
-import type { RunWords } from "../rules/run-verbs.ts";
-import type { Begin } from "../rules/types.ts";
-import type { Phrases } from "../rules/verbs.ts";
+import type { RunWords } from "../../../packages/run/src/run-verbs.ts";
+import type { Phrases } from "../../../packages/run/src/verbs.ts";
+import type { Begin } from "./types.ts";
 
 const many = (n: number, one: string, more = `${one}s`): string => (n === 1 ? `a ${one}` : `${n} ${more}`);
 const nth = (n: number): string => ["", "", "second", "third", "fourth", "fifth", "sixth"][n] ?? `${n}th`;
@@ -41,13 +41,13 @@ export const TAG_WORDS = {
   some: (n: number) => `${n} card${n === 1 ? "" : "s"}`, out: "thrown out", tuned: "tuned up", later: "Later", promise: (id: string) => PROMISES[id as keyof typeof EVENTS] ?? "You'll see them again",
 } as const;
 
-export const RUN_WORDS: RunWords = {
+export const RUN_WORDS: RunWords<Begin> = {
   gold: (n) => `Get ${n} coins`,
   pay: (n) => `Pay ${n} coins`,
   heal: (n) => `Repair ${n}`,
-  repair: (percent) => (percent === 0 ? "Repairs nothing" : percent === 100 ? "Repair all your hull" : `Repair ${percent}% of your hull`),
+  mend: (percent) => (percent === 0 ? "Repairs nothing" : percent === 100 ? "Repair all your hull" : `Repair ${percent}% of your hull`),
   hurt: (n) => `Lose ${n} hull`,
-  hullMax: (n) => (n > 0 ? `Get ${n} max hull` : `Lose ${-n} max hull`),
+  healthMax: (n) => (n > 0 ? `Get ${n} max hull` : `Lose ${-n} max hull`),
   card: (name, n, up) => (n > 1 ? `${n} ${name} cards go into your deck` : `${name}${up ? ", tuned up," : ""} goes into your deck`),
   lose: (name) => `${name} leaves your deck`,
   stays: (name) => `${name} stays in your deck`,
@@ -63,7 +63,7 @@ export const RUN_WORDS: RunWords = {
   fight: (rank) => (rank === "hard" ? "Win a hard fight now" : "Win a fight now"),
   offer: (n) => `Fights offer ${Math.abs(n) === 1 ? "one" : Math.abs(n)} ${n > 0 ? "more" : "less"} card`,
   price: (percent) => `Gas stations cost ${Math.abs(percent)}% ${percent < 0 ? "less" : "more"}`,
-  repairs: (percent) => (percent <= -100 ? "Garages cannot repair the hull" : `Garages repair ${Math.abs(percent)}% ${percent < 0 ? "less" : "more"}`),
+  rests: (percent) => (percent <= -100 ? "Garages cannot repair the hull" : `Garages repair ${Math.abs(percent)}% ${percent < 0 ? "less" : "more"}`),
 };
 
 // ---------------------------------------------------------------------------
@@ -243,13 +243,13 @@ export const PHRASES: Phrases = {
     cardCopied: when("copy a card"),
     bought: when("buy something"),
     shop: when("stop for gas"),
-    dock: when("stop at a garage"),
+    rest: when("stop at a garage"),
     event: when("stop at the roadside"),
     actBegun: () => "When a road begins",
     fightBegun: () => "When a fight begins",
     turnBegun: (every) => (every === 1 ? "Each turn" : `Every ${nth(every)} turn`),
   } satisfies Record<Moment, (every: number) => string>,
-  dock: (words) => `Garages can also do this: ${words}`,
+  rest: (words) => `Garages can also do this: ${words}`,
   unplayable: "Cannot be played.",
 };
 
@@ -356,7 +356,7 @@ export const CHART_WORDS = {
     fight: "Other drivers, for coins and a card.",
     hard: "Tougher drivers, for more coins, a card and a souvenir.",
     shop: "Buy cards and souvenirs, or throw out a card.",
-    dock: "Repair the hull, or tune up a card.",
+    rest: "Repair the hull, or tune up a card.",
     unknown: "Somebody is at the roadside. Now and then it is a fight or a gas station.",
     find: "A gift shop: a souvenir, for nothing.",
     boss: "The end of this road.",

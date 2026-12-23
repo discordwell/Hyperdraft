@@ -1,0 +1,47 @@
+// What waits on her, as marks under her health: every thing a card, a jar or a relic has set that has yet to happen, with
+// its number, so nothing she is owed or owes is known only to whoever remembers playing it. The marks are drawn in
+// marks.ts, each under the name it has here.
+
+import type { EncounterView } from "../../../../packages/core/src/index.ts";
+import type { StatusChip } from "../../../../packages/shell/src/game.ts";
+import type { MoultView } from "../../mechanics/moult.ts";
+import type { ThingView } from "../../mechanics/things.ts";
+
+const chip = (glyph: string, n: number, title: string, tip: string, state = false): StatusChip => ({ glyph, n, title, tip, ...(state ? { shown: "none" as const } : {}) });
+const more = (n: number, one: string, many: string): string => (n === 1 ? one : many.replace("%", String(n)));
+
+/** Number Nine's Hinge, from the start of a fight to its end: whether it will hold, and that it has. */
+const HINGE: Readonly<Record<NonNullable<ThingView["door"]>, string>> = {
+  shuts: "End your turn now, and nothing can hit you until your next turn.",
+  ready: "Ready. End a turn with 2 energy left, and nothing can hit you until your next turn.",
+  used: "It has held once. It will not hold again in this fight.",
+};
+
+export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<EncounterView, "nextTurn">): StatusChip[] {
+  const out: StatusChip[] = [];
+  if (v.due > 0) out.push(chip("wDue", v.due, "Waited long enough", `${v.due} damage lands as this turn ends, unless you moult.`));
+  if (v.owed > 0) out.push(chip("wOwed", v.owed, "It can wait", `${v.owed} damage waits till the end of your next turn. A moult gets you out of it.`));
+  if (v.chin) out.push(chip("wChin", 1, "Chin out", "This turn your Shell stops nothing.", true));
+  if (v.tight > 0) out.push(chip("wTight", v.tight, "Too tight", `Each attack costs you ${v.tight} health until you moult.`));
+  if (v.eyes > 0) out.push(chip("wEyes", v.eyes, "Put by for the next moult", `Straight after your next moult you gain ${v.eyes} Shell.`));
+  if (v.next.happens > 1) out.push(chip("wAgain", v.next.happens, "And again", `Your next attack this turn happens ${v.next.happens} times.`));
+  if (v.next.hits > 1) out.push(chip("wTwice", v.next.hits, "More hits", `Your next attack hits ${v.next.hits} times.`));
+  if (v.slip > 0) out.push(chip("slip", v.slip, "Misses", more(v.slip, "The next hit on you misses.", "The next % hits on you miss.")));
+  if (v.decoys > 0) out.push(chip("decoy", v.decoys, "An empty shell", more(v.decoys, "The next hit that would reach you finds an empty shell.", "The next % hits that would reach you find an empty shell.")));
+  if (v.better > 0) out.push(chip("wBetter", v.better, "A limb instead", more(v.better, "The next hit that would get past your Shell takes a limb and no health.", "The next % hits that would get past your Shell take a limb each and no health.")));
+  if (v.halved) out.push(chip("wHalf", 1, "Behind the hurdle", "Foes do half damage this turn, as long as you stay Soft.", true));
+  if (v.roped) out.push(chip("wRope", 1, "Tied to the cast", "Your attacks hit twice while the cast stands.", true));
+  if (v.boundless) out.push(chip("wBoundless", 1, "No end to it", "Your shell holds any amount.", true));
+  if (v.door) out.push(chip(v.door === "used" ? "openDoor" : "door", 1, "Number Nine's Hinge", HINGE[v.door], true));
+  if (enc.nextTurn.length > 0) out.push(chip("wNext", enc.nextTurn.length, "Still to come", enc.nextTurn.join(" ")));
+  return out;
+}
+/** What she has hold of on a foe, or waits for from it. */
+export function waitingOnFoe(v: MoultView, uid: number): StatusChip[] {
+  const has = (all: readonly { readonly foe: unknown; readonly n: number }[]): number => all.filter((x) => x.foe === uid).reduce((n, x) => n + x.n, 0);
+  const grip = has(v.grips), held = has(v.held);
+  return [
+    ...(grip > 0 ? [chip("grip", grip, "Your limb is on it", `As each of your turns ends it takes ${grip}: a limb you lost is shut on it.`)] : []),
+    ...(held > 0 ? [chip("wHeld", held, "Held on to", `As each of your turns ends it takes ${held}, until you play another attack.`)] : []),
+  ];
+}

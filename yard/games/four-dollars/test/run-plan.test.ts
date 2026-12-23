@@ -27,6 +27,25 @@ describe("the plan of a run", () => {
     expect(page!.draws.map((d) => [d.pool, d.times ?? 1])).toEqual([["powers", 1], ["cards", 1], ["cards", 3]]);
   });
 
+  it("says what each act's own table pays, which kinds of lead pay no cards, and what is under the counter", () => {
+    const { economy, acts, jobs } = game.content;
+    const [fight] = plan.stops.filter((s) => s.as === "fight");
+    const gold = acts.map((a) => (a.gold?.normal ?? economy.gold.normal) as { readonly min: number; readonly max: number });
+    expect(new Set(gold.map((g) => g.max)).size).toBeGreaterThan(1);
+    expect(fight!.gives![0]).toBe(`Pays ${gold.map((g, i) => `${g.min} to ${g.max}${i === 0 ? " gold" : ""} in Act ${acts[i]!.act}`).join(", ").replace(/, (?!.*, )/, " and ")}.`);
+    expect(plan.acts.map((a) => a.pays![fight!.id]![0])).toEqual(gold.map(({ min, max }) => ({ what: "gold", least: min, most: max, but: true })));
+    const cash = Object.values(jobs!.kinds).find((k) => k.id === "cash_up_front")!.name;
+    expect(fight!.gives!.find((l) => l.includes("pay no cards"))).toContain(cash);
+    const sold = plan.stops.find((s) => s.as === "shop")!.offers!;
+    expect(sold.find((o) => o.price?.["boss"] === String(economy.fence.counter))!.draws).toEqual([{ pool: "boss" }]);
+  });
+
+  it("tells whose answer brings what only a morning's caller gives, behind the press", () => {
+    const given = Object.values(game.content.relics).filter((r) => r.place?.at === "caller").map((r) => plan.things.find((t) => t.id === `r:${r.id}`));
+    expect(given.length).toBeGreaterThan(0);
+    for (const t of given) expect(t).toMatchObject({ hidden: true, from: expect.stringMatching(/^An answer to .+ brings it, one morning in Act \d\.$/) });
+  });
+
   it("keeps the last act's own fights shut", () => {
     const shut = plan.acts.at(-1)!.hidden!.flatMap((h) => h.lines).filter((name) => !plan.acts.slice(0, -1).some((a) => Object.values(a.who ?? {}).flat().some((w) => w.name === name)));
     const open = JSON.stringify({ ...plan, things: [], acts: plan.acts.map(({ hidden: _h, ...a }) => a), stops: plan.stops.map(({ hidden: _h, ...s }) => s) });

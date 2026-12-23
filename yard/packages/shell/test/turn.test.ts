@@ -1,0 +1,247 @@
+// One page gives way to the next (app/turn.ts): what the page is drawn from while the browser takes its picture of the page
+// that goes, what a turn is called and how long it takes, and when there is none.
+
+import { describe, expect, it, vi } from "vitest";
+import type { GameAudio, GameClient, Route, ShellState } from "../src/game.ts";
+import { TURN_MS, installTurns, standing, turnOf } from "../src/app/turn.ts";
+import type { TurnWorld } from "../src/app/turn.ts";
+import { BrowserClock } from "../src/stage/clock.ts";
+import { INERT_MS, Store } from "../src/app/store.ts";
+import { installAudio } from "../src/audio/install.ts";
+import { RecordingWorld } from "../node/audio-world.ts";
+import type { TinyShape } from "./fixture/engine.ts";
+import { tiny } from "./fixture/game.tsx";
+import { fakeReplayer } from "./fixture/replayer.ts";
+import { testStore } from "./helpers.ts";
+
+const page = (name: string) => ({ page: name, over: null });
+const over = (name: string, what: string) => ({ page: name, over: what });
+const settled = (): Promise<void> => new Promise((r) => setTimeout(r));
+/** A promise the test keeps or breaks. */
+function owed(): { readonly promise: Promise<void>; readonly keep: () => void; readonly fail: () => void } {
+  let [keep, fail] = [() => {}, () => {}];
+  const promise = new Promise<void>((ok, no) => ([keep, fail] = [ok, () => no(new Error("skipped"))]));
+  return { promise, keep: () => keep(), fail: () => fail() };
+}
+
+/** A store whose pages turn by hand: `picture()` is the browser with its picture taken, `gone()` with the picture gone. */
+function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly speed?: "normal" | "fast" | "instant"; readonly frozen?: boolean; readonly hidden?: boolean; readonly alone?: boolean } = {}) {
+  const { store } = testStore({ speed: opts.speed ?? "normal", game: { ...tiny, ...game } });
+  store.setSettings({ motion: "full" });
+  const begun: { change: () => void; changed: () => void; drawn: () => void; gone: (failed?: boolean) => void; ended: boolean }[] = [];
+  const dressed: (string | null)[] = [];
+  const late: (() => void)[] = [];
+  const held = new Set<object>();
+  const clock = { get stands() { return held.size; }, frozen: () => opts.frozen === true, stand: () => ((by) => (held.add(by), () => void held.delete(by)))({}) };
+  const world: TurnWorld = {
+    begin: (change) => {
+      const [changed, drawn, gone] = [owed(), owed(), owed()];
+      const t = { change, changed: changed.keep, drawn: drawn.keep, gone: (failed = false) => (failed ? gone.fail() : gone.keep()), ended: false };
+      begun.push(t);
+      return { changed: changed.promise, drawn: drawn.promise, gone: gone.promise, end: () => void (t.ended = true) };
+    },
+    hidden: () => opts.hidden === true,
+    draw: (change) => change(),
+    after: (_ms, then) => {
+      late.push(then);
+      return () => void late.splice(late.indexOf(then), 1);
+    },
+    dress: (t) => void dressed.push(t === null ? null : `${t.from} > ${t.to} ${t.ms}`),
+  };
+  installTurns(store, clock, world);
+  const drawn: string[] = [];
+  const draw = () => {
+    const s = standing(store.game.views, store.page.getSnapshot());
+    drawn.push(s.over ?? s.page);
+  };
+  if (opts.alone !== true) store.page.subscribe(draw);
+  const on = (): string => ((s) => s.over ?? s.page)(standing(store.game.views, store.page.getSnapshot()));
+  return { store, clock, begun, dressed, late, drawn, on, change: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), settled()), seen: () => (begun.at(-1)!.drawn(), settled()), picture: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), begun.at(-1)!.drawn(), settled()), gone: (failed?: boolean) => (begun.at(-1)!.gone(failed), settled()) };
+}
+
+describe("a turn of the page", () => {
+  it("names both ends on the page's root only as it changes, so the game's sheet moves nothing of the page that goes before its picture is taken", async () => {
+    // Regression (2026-12-23, filmed): a page that comes in from the side had the page that goes photographed out there too, so an empty window went.
+    const t = turning();
+    t.store.openNewRun();
+    expect([t.store.turning, t.dressed]).toEqual(["goes", []]);
+    await t.picture();
+    expect([t.store.turning, t.dressed]).toEqual(["comes", [`title > newRun ${TURN_MS.page}`]]);
+  });
+
+  it("is drawn from the page on the glass until the browser has its picture, then from the newest", async () => {
+    const t = turning();
+    t.store.openNewRun();
+    expect([t.on(), t.store.getSnapshot().shell.screen, t.store.turning, t.clock.stands]).toEqual(["title", "newRun", "goes", 1]);
+    // What comes meanwhile is drawn with the page that comes.
+    t.store.setSettings({ labels: true });
+    expect([t.drawn, t.on(), t.begun.length]).toEqual([[], "title", 1]);
+    await t.picture();
+    expect([t.drawn, t.store.page.getSnapshot().shell.settings.labels, t.store.turning, t.clock.stands]).toEqual([["newRun"], true, "comes", 0]);
+    // The page that comes is live under the picture.
+    t.store.setSettings({ labels: false });
+    expect([t.drawn.length, t.begun.length]).toEqual([2, 1]);
+    await t.gone();
+    expect([t.store.turning, t.dressed]).toEqual([null, [`title > newRun ${TURN_MS.page}`, null]]);
+  });
+
+  // Regression (the end of a fight in one game, filmed 2026-12-23): its sound came 0.2 s before the page that comes was on
+  // the glass, whose first frame was slow, and its replay and stage had begun meanwhile.
+  it("is heard, and the page that comes begins, once that page is on the glass, whatever changes on it before", async () => {
+    const heard: string[] = [];
+    const audio: GameAudio<TinyShape> = { sounds: {}, beds: {}, bed: () => null, page: (from, to) => (heard.push(`${from} ${to}`), null) };
+    const t = turning({ audio });
+    installAudio(t.store, new RecordingWorld(), () => () => undefined);
+    t.store.openNewRun();
+    await t.change();
+    t.store.setSettings({ labels: true });
+    expect([t.drawn, t.store.turning, t.clock.stands, heard]).toEqual([["newRun", "newRun"], "comes", 1, []]);
+    await t.seen();
+    expect([t.clock.stands, heard]).toEqual([0, ["title newRun"]]);
+    await t.gone();
+    // A picture the browser gave up leaves nothing standing.
+    t.store.toTitle();
+    await t.change();
+    await t.gone(true);
+    expect([t.clock.stands, t.store.turning, heard]).toEqual([0, null, ["title newRun", "newRun title"]]);
+  });
+
+  // Regression (the lead of Delve!, 2026-12-23): the turn was heard at the press, before the page that comes was drawn.
+  it("is heard as the page that comes is drawn, and one that draws nothing does not turn a page alone", async () => {
+    const heard: string[] = [];
+    const audio: GameAudio<TinyShape> = { sounds: {}, beds: {}, bed: () => null, page: (from, to) => (heard.push(`${from} ${to}`), null) };
+    const t = turning({ audio });
+    installAudio(t.store, new RecordingWorld(), () => () => undefined);
+    t.store.openNewRun();
+    expect([t.store.getSnapshot().shell.screen, heard]).toEqual(["newRun", []]);
+    await t.picture();
+    expect([t.drawn, heard]).toEqual([["newRun"], ["title newRun"]]);
+    await t.gone();
+    const alone = turning({ audio }, { alone: true });
+    installAudio(alone.store, new RecordingWorld(), () => () => undefined);
+    alone.store.openNewRun();
+    expect([alone.begun.length, heard]).toEqual([0, ["title newRun", "title newRun"]]);
+  });
+
+  it("gives way to the next one made under its picture, and is over when the browser gives it up", async () => {
+    const t = turning();
+    t.store.openNewRun();
+    await t.picture();
+    t.store.toTitle();
+    expect([t.on(), t.store.turning, t.begun.length]).toEqual(["newRun", "goes", 2]);
+    // The first one's end is not the second's.
+    t.begun[0]!.gone(true);
+    await settled();
+    // The page that goes stands still for its picture, whatever brought it.
+    expect([t.store.turning, t.dressed.at(-1)]).toEqual(["goes", null]);
+    await t.picture();
+    expect([t.store.turning, t.dressed.at(-1)]).toEqual(["comes", `newRun > title ${TURN_MS.page}`]);
+    await t.gone(true);
+    expect([t.on(), t.store.turning, t.clock.stands]).toEqual(["title", null, 0]);
+  });
+
+  it("cuts to the page that comes when the browser's picture is late", async () => {
+    const t = turning();
+    t.store.openNewRun();
+    t.late[0]!();
+    expect([t.on(), t.begun[0]!.ended]).toEqual(["newRun", true]);
+    // The picture that comes after all changes nothing.
+    t.store.setSettings({ labels: true });
+    await t.picture();
+    await t.gone();
+    expect([t.drawn, t.store.turning, t.clock.stands]).toEqual([["newRun", "newRun"], null, 0]);
+  });
+
+  it("is a cut where nothing may move, where nobody sees it, and in a game that will have none", () => {
+    for (const [why, game, opts] of [
+      ["the game", { turn: false }, {}],
+      ["this turn", { turn: () => null }, {}],
+      ["instant", {}, { speed: "instant" }],
+      ["a photograph", {}, { frozen: true }],
+      ["a hidden page", {}, { hidden: true }],
+      ["before the first draw", {}, { alone: true }],
+    ] as const) {
+      const t = turning(game, opts);
+      t.store.openNewRun();
+      expect([t.begun.length, t.on(), t.store.turning], why).toEqual([0, "newRun", null]);
+    }
+    const still = turning();
+    still.store.setSettings({ motion: "reduced" });
+    still.store.openNewRun();
+    expect([still.begun.length, still.on()]).toEqual([0, "newRun"]);
+  });
+});
+
+describe("what a turn is called, and how long it takes", () => {
+  it("names both ends by what is seen there, and is shorter where only what lies over the page comes or goes", () => {
+    const of = (from: Parameters<typeof turnOf>[1], to: Parameters<typeof turnOf>[2]) => turnOf({}, from, to, "normal");
+    expect(of(page("run"), page("fight"))).toEqual({ from: "run", to: "fight", ms: TURN_MS.page });
+    expect(of(page("fight"), over("fight", "drawer:deck"))).toEqual({ from: "fight", to: "drawer:deck", ms: TURN_MS.over });
+    expect(of(over("fight", "drawer:deck"), page("fight"))).toEqual({ from: "drawer:deck", to: "fight", ms: TURN_MS.over });
+    expect(of(page("newRun"), over("fight", "intro"))).toEqual({ from: "newRun", to: "intro", ms: TURN_MS.page });
+    expect(of(over("fight", "over:scene"), over("reward", "over:scene"))).toEqual({ from: "fight", to: "reward", ms: TURN_MS.page });
+    expect([of(page("fight"), page("fight")), of(over("fight", "intro"), over("fight", "intro"))]).toEqual([null, null]);
+  });
+
+  // Asked by a game's lead, 2026-12-23: a fight's card gave way to its trophy by a cut, both on the page of rewards.
+  it("goes from part to part of one page, where the game's route says which part stands there", () => {
+    const stands = (route: Route) => standing({ route: () => route, over: () => null }, { shell: { screen: "game", drawer: null, intro: false } as ShellState, model: null });
+    expect(turnOf({}, stands({ view: "reward", part: "card" }), stands({ view: "reward", part: "trophy" }), "normal")).toEqual({ from: "reward:card", to: "reward:trophy", ms: TURN_MS.page });
+    expect(turnOf({}, stands({ view: "reward", part: "card" }), stands({ view: "reward", part: "card" }), "normal")).toBeNull();
+    expect([stands({ view: "service", service: "shop", part: "deck" }).page, stands({ view: "reward" }).page]).toEqual(["service:shop:deck", "reward"]);
+  });
+
+  it("goes by the game's word, the shell's where it has none, and by the player's speed", () => {
+    const turn = (from: string, to: string) => (from === "run" ? { ms: 400 } : to === "ending" ? null : undefined);
+    const ms = (from: string, to: string, speed: "normal" | "fast" | "instant" = "normal") => turnOf({ turn }, page(from), page(to), speed)?.ms ?? null;
+    expect([ms("run", "fight"), ms("run", "fight", "fast"), ms("run", "fight", "instant"), ms("fight", "ending"), ms("fight", "reward"), ms("fight", "reward", "fast")]).toEqual([400, 200, null, null, TURN_MS.page, TURN_MS.page / 2]);
+  });
+});
+
+describe("the page's clock while a page turns", () => {
+  it("stands, and goes on from where it stood, however long the page took to draw", () => {
+    vi.useFakeTimers();
+    try {
+      const clock = new BrowserClock();
+      const at = clock.now();
+      const [go, again] = [clock.stand(), clock.stand()];
+      vi.advanceTimersByTime(400);
+      go();
+      go();
+      expect([clock.now() - at, clock.frozen()]).toEqual([0, false]);
+      again();
+      vi.advanceTimersByTime(50);
+      expect(clock.now() - at).toBe(50);
+      // A test's own hold ends a stand, and time never goes back.
+      const late = clock.stand();
+      clock.freeze();
+      clock.advance(1000);
+      clock.release();
+      late();
+      expect(clock.now() - at).toBe(1050);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // The still moment after a replay ends by a timer of the page's, and is told by its clock: one that stood meanwhile had
+  // the timer come too soon, and nothing would have said the moment was over.
+  it("still ends the still moment after a replay", () => {
+    vi.useFakeTimers();
+    try {
+      const clock = new BrowserClock();
+      const store = new Store<TinyShape>({ randomSeed: () => 1, strict: true, game: tiny, clock, storage: null, replayer: fakeReplayer });
+      (store as unknown as { holdInert(): void }).holdInert();
+      store.setSettings({ labels: true });
+      const go = clock.stand();
+      vi.advanceTimersByTime(200);
+      go();
+      vi.advanceTimersByTime(INERT_MS - 50);
+      expect(store.getSnapshot().shell.inert).toBe(true);
+      vi.advanceTimersByTime(100);
+      expect(store.getSnapshot().shell.inert).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

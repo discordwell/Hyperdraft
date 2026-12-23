@@ -13,7 +13,7 @@ import { volume } from "../../mechanics/cage/ops/volume.ts";
 import { applyCardEv, emptyCage, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth, cageValue } from "../../mechanics/cage/value.ts";
 import { cageCardText, cageLine } from "../../mechanics/cage/words.ts";
-import { openingOf } from "../../../../harness/checks/page/look-alike.check.ts";
+import { openingOf } from "../../../../packages/lint/src/look-alike.ts";
 import { cageIn, edit, endTurn, fightOf, inHand, read } from "../helpers/cage-fixture.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import type { Room } from "../helpers/fake-room.ts";
@@ -269,21 +269,21 @@ describe("the Volume's words, as the cage renders them", () => {
   const text = (k: KindKey, tier: 0 | 1): string | null => cageCardText(game, game.content.cards[kindId(k)] as CardDef, tier);
   it("each new card says what it does at both faces", () => {
     expect([text("mosh_pit", 0), text("mosh_pit", 1)]).toEqual([
-      "Frighten every loose thing 2. Calm the cage: every loose thing takes the panic calmed as Fright. Put up as many bars as a third of the panic calmed. Quiet.",
-      "Frighten every loose thing 2. Calm the cage: every loose thing takes one and a half times the panic calmed as Fright. Put up as many bars as a third of the panic calmed. Quiet.",
+      "Frighten every loose thing 2. Calm the cage: the panic lands on each, ⅓ becomes bars. Quiet.",
+      "Frighten every loose thing 2. Calm the cage: 1½ times the panic lands on each, ⅓ becomes bars. Quiet.",
     ]);
     expect([text("stage_dive", 0), text("stage_dive", 1)]).toEqual([
-      "Frighten a thing 4, and 4 more for each point of big noise this turn, but never past its nerve. Quiet.",
-      "Frighten a thing 4, and 6 more for each point of big noise this turn, but never past its nerve. Quiet.",
+      "Frighten a thing 4, +4 for each point of big noise, never past its nerve. Quiet.",
+      "Frighten a thing 4, +6 for each point of big noise, never past its nerve. Quiet.",
     ]);
     expect([text("speaker_stack", 0), text("speaker_stack", 1)]).toEqual([
-      "For the rest of the fight, every Loud number of 3 or more also puts up that many bars as it lands. Put up 4 bars. Used up. Loud 2.",
-      "For the rest of the fight, every Loud number of 3 or more also puts up one and a half times that many bars as it lands. Put up 4 bars. Used up. Loud 2.",
+      "This fight, each Loud of 3 or more puts up as many bars, +4 now. Used up. Loud 2.",
+      "This fight, each Loud of 3 or more puts up 1½ times the bars, +4 now. Used up. Loud 2.",
     ]);
-    expect([text("eleven", 0), text("eleven", 1)]).toEqual(["Every card you play after this one this turn is Loud 3 more. Loud 3.", "Every card you play after this one this turn is Loud 4 more. Loud 3."]);
+    expect([text("eleven", 0), text("eleven", 1)]).toEqual(["This turn, cards after this one get Loud +3. Loud 3.", "This turn, cards after this one get Loud +4. Loud 3."]);
     expect([text("mic_drop", 0), text("mic_drop", 1)]).toEqual([
-      "After what it frightens has run in, calm the cage. Draw a card for every 8 panic calmed. Loud 6.",
-      "After what it frightens has run in, calm the cage. Draw a card for every 6 panic calmed. Loud 8.",
+      "After its run-ins, calm the cage. Draw a card for every 8 panic calmed. Loud 6.",
+      "After its run-ins, calm the cage. Draw a card for every 6 panic calmed. Loud 8.",
     ]);
   });
 
@@ -292,13 +292,13 @@ describe("the Volume's words, as the cage renders them", () => {
   it("Speaker Stack opens with its rule, never as the bar cards that stay", () => {
     for (const t of [0, 1] as const) {
       const mine = openingOf(text("speaker_stack", t) ?? "");
-      expect(mine).toMatch(/^For the rest of the fight/);
+      expect(mine).toMatch(/^This fight/);
       for (const k of ["put_up_bars", "steel_bars"] as const) expect(openingOf(text(k, t) ?? "")).not.toBe(mine);
     }
   });
 
   it("each of its lines says what happened", () => {
-    expect(volume.line("volume:loudUp", 3, [])).toBe("Every card you play after this one this turn is Loud 3 more.");
+    expect(volume.line("volume:loudUp", 3, [])).toBe("This turn, cards after this one get Loud +3.");
     expect(volume.line("volume:lifted", 3, [])).toBe("Up to Eleven: this card is Loud 3 more.");
     expect(volume.line("volume:stack", 6, [])).toBe("Speaker Stack turns the noise into bars.");
   });
@@ -307,7 +307,7 @@ describe("the Volume's words, as the cage renders them", () => {
   // words are words.ts `cageCardText`'s, not this part's: this fails until the integrator says core's `pocket` there.
   it("Air Horn and Wall of Sound say they stay in hand, as they do", () => {
     // A3 r2 (judge-true-text, minor): "Stays in your hand." after the act read as the card staying once played.
-    for (const k of ["air_horn", "wall_of_sound"] as const) for (const t of [0, 1] as const) expect(text(k, t)).toMatch(/Not played, it stays in your hand as your turn ends\./);
+    for (const k of ["air_horn", "wall_of_sound"] as const) for (const t of [0, 1] as const) expect(text(k, t)).toMatch(/Stays until played\./);
   });
 });
 

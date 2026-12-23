@@ -13,14 +13,15 @@ import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { book, run } from "../content/index.ts";
 import type { Fight } from "../fight/index.ts";
-import { ahead } from "../rules/chart.ts";
-import { type Die, loose } from "../rules/dice.ts";
-import type { Difficulty, Rank, RunState } from "../rules/types.ts";
+import { ahead } from "../../../packages/run/src/parts/rows.ts";
+import { type Die, loose } from "../../../packages/run/src/dice.ts";
+import type { Difficulty, Rank } from "../../../packages/run/src/types.ts";
 import { choose, type Habits } from "./captain.ts";
 import { Fought, type FightLog } from "./fought.ts";
 import { againstStarter, type Met, type Pair, tableOf } from "./table.ts";
 import { tryOut } from "./try.ts";
 import { turn, type Wheel } from "./wheel.ts";
+import type { RunState } from "../content/types.ts";
 
 export type Who = { readonly wheel: Wheel; readonly habits: Habits };
 export const OWNER: Who = { wheel: "person", habits: "owner" };
@@ -41,6 +42,12 @@ export function pilot(who: Who = OWNER, seed = 1): (s: RunState) => string {
     return `f:${key}`;
   };
 }
+
+/** The two a person lies between (loops/heads.ts). */
+export const pilots = {
+  looks: (seed: number) => pilot(OWNER, seed),
+  knows: (seed: number) => pilot({ wheel: "strong", habits: "careful" }, seed),
+};
 
 /** One run, and what the table wants to know of it. */
 export type Played = {
@@ -84,15 +91,15 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
       if (key.startsWith("buy:") && wares.some((w) => `buy:${w.id}` === key)) offers.push({ id: key.slice(4), taken: true, at: stopsOf(s) });
       if (key === "leave") for (const w of wares) offers.push({ id: w.id, taken: false, at: stopsOf(s) });
     }
-    if (s.place.at === "dock" && ask === undefined && s.hull < s.hullMax) {
+    if (s.place.at === "rest" && ask === undefined && s.health < s.healthMax) {
       habits.rests++;
-      if (key !== "dock:repair" && key !== "leave") habits.tuned++;
+      if (key !== "rest:repair" && key !== "leave") habits.tuned++;
     }
     if (s.place.at === "chart" && ask === undefined) {
       const open = ahead(s.chart, s.path);
       if (open.some((x) => x.kind === "hard") && open.some((x) => x.kind !== "hard")) {
         habits.open++;
-        if (open.find((x) => `sail:${x.id}` === key)?.kind === "hard") habits.hard++;
+        if (open.find((x) => `go:${x.id}` === key)?.kind === "hard") habits.hard++;
       }
     }
     if (s.place.at === "fight" && ask === undefined) {

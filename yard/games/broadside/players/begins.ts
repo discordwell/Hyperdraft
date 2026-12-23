@@ -5,9 +5,9 @@
 import { parseArgs } from "node:util";
 import { book, fight } from "../content/index.ts";
 import type { Fight } from "../fight/index.ts";
-import { loose } from "../rules/dice.ts";
-import type { Begin } from "../rules/types.ts";
+import { loose } from "../../../packages/run/src/dice.ts";
 import { turn } from "./wheel.ts";
+import type { Begin } from "../content/types.ts";
 
 const { values } = parseArgs({ options: { fights: { type: "string", default: "24" }, act: { type: "string", default: "1" }, only: { type: "string" }, from: { type: "string", default: "0" }, json: { type: "boolean" } } });
 const act = Number(values.act);
@@ -18,7 +18,7 @@ const HULL = 400;
 function lost(seed: number, begins: readonly Begin[]): number {
   const [group, g] = groups[seed % groups.length]!;
   const d = loose(seed);
-  let f = book.door.start({ seed, act, rank: g.rank, group, foes: g.foes, deck, artifacts: [], hull: HULL, hullMax: HULL, rules: book.numbers.rules, begins }) as Fight;
+  let f = book.door.start({ seed, act, rank: g.rank, group, foes: g.foes, deck, artifacts: [], health: HULL, healthMax: HULL, rules: book.numbers.rules, begins }) as Fight;
   while (fight.over(f) === null) for (const key of turn(f, "person", d)) f = fight.step(f, fight.read(f, key)!).state;
   return HULL - book.door.health(f).you;
 }

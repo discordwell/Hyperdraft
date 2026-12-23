@@ -4,7 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Fought } from "../engine.ts";
 import type { BoardProps } from "../fight.tsx";
 import { boxPart } from "../her.ts";
-import { her, placeOf } from "../her-layer.tsx";
+import { SLOTS } from "../racks.ts";
+import { bear, her, placeOf } from "../her-layer.tsx";
 import { painted } from "../art.ts";
 import { body } from "../ship.ts";
 import { sound } from "../sound/mouth.ts";
@@ -24,6 +25,10 @@ const calm = (): boolean => new URLSearchParams(location.search).has("still") ||
 export type Rest = { readonly containers: number; readonly lifted: (parts: readonly string[]) => void; /** Told what the bar shows, now and when the turn ends, at every change. */ readonly living: (now: Living, goes: Goes) => void; };
 export type { Goes, Living };
 
+let laid: Mounted | null = null;
+/** Puts the board away that lies there. Comes when nothing of it is seen any more. */
+export const putAway = async (): Promise<void> => void (await laid?.stage.putAway());
+
 export function Board(p: BoardProps & Rest) {
   const at = useRef<HTMLDivElement>(null), up = useRef<Mounted | null>(null), now = useRef(p);
   const [heard] = useState(voice);
@@ -34,20 +39,21 @@ export function Board(p: BoardProps & Rest) {
       rules, calm: calm(), say: heard.say, city: painted("sky/viviston-far"), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
       her: {
         place: placeOf, coming: () => her()?.coming() ?? false, under: (x) => her()?.under(x) ?? null, paint: (id) => her()?.paint(id) ?? null, canvas: () => her()?.canvas() ?? null, arms: body.arms, ...(body.grasps === true ? { grasps: true } : {}), tell: (what) => void her()?.tell(what),
-        boxes: () => Array.from({ length: now.current.containers }, (_, i) => boxPart(i)), lifted: (parts) => now.current.lifted(parts),
+        boxes: () => Array.from({ length: Math.min(SLOTS, now.current.containers) }, (_, i) => boxPart(i)), lifted: (parts) => now.current.lifted(parts),
       },
     });
-    up.current = it;
+    up.current = laid = it;
     (globalThis as { fight?: Mounted }).fight = it;
-    return () => { it.dispose(); up.current = null; };
+    return () => { it.dispose(); up.current = null; if (laid === it) laid = null; };
   }, []);
-  // Her own arms hang under her while she fights with these; she has them back, and is whole, on every other page.
+  // Her own arms hang under her while she fights with these; she has them back, and is whole, on every other page; where she lies dead, `Her` opens her wounds again at once.
   useEffect(() => {
-    void her()?.tell({ hang: false });
-    return () => { void her()?.tell({ hang: true, wounds: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 } }); sound.blood(null); sound.open(0); sound.creeps(null); };
+    bear({ hang: false });
+    return () => { bear({ hang: true, wounds: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 } }); sound.blood(null); sound.open(0); sound.creeps(null); };
   }, []);
   useLayoutEffect(() => {
-    const size = (): void => up.current?.size(innerWidth, innerHeight, bar, phone);
+    // The lesson's box hangs lower than the bar it lies on: the ships stand under it, and no word goes behind it (asked for so by the lead, 2026-12-23).
+    const size = (): void => up.current?.size(innerWidth, innerHeight, Math.max(bar, document.querySelector(".hf-ask")?.getBoundingClientRect().bottom ?? 0), phone);
     size();
     addEventListener("resize", size);
     return () => removeEventListener("resize", size);
@@ -58,7 +64,7 @@ export function Board(p: BoardProps & Rest) {
     heard.knows(see);
     up.current?.show({ see, next: p.next as Fight | null, played: played === null ? null : { n: played.n, key: played.step.key, events: played.step.events as readonly Ev[] }, clock: p.clock, legal: p.legal } satisfies Shown);
   }, [p.see, p.next, p.played, p.legal]);
-  useEffect(() => { void her()?.tell({ wounds: { ...see.wounds.map((w) => gape(w.n)) } }); }, [open]);
+  useEffect(() => { bear({ wounds: { ...see.wounds.map((w) => gape(w.n)) } }); }, [open]);
   useEffect(() => sound.blood(see.blood / see.max), [see.blood]);
   // What bleeds, and no hand is on it.
   const free = see.wounds.reduce((n, w, rib) => n + (handsOn(see, `w${rib}`).length > 0 ? 0 : w.n), 0);

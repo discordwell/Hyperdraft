@@ -10,8 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import type { CardFace } from "../src/game.ts";
 import type { Held, TipWords } from "../src/ui/Tip.tsx";
+import { setInputKind } from "../src/app/input.ts";
 import { ACTING, TAKES_CLICKS, TipLayer, Tips, clickGoesToPage, pageOfOpen, tips as pageTips } from "../src/ui/Tip.tsx";
 import { GFX_ACTING, GFX_HOLD_KEY } from "../gfx/explain.ts";
+import { wordTapped } from "../src/ui/Words.tsx";
 import { EXPLAIN_DEPTH, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "../src/ui/explain.ts";
 import { forgetPages, setPagesFile, setThingPages } from "../src/wiki/pages.ts";
 import { setCardFace } from "../src/ui/card/faces.ts";
@@ -243,6 +245,25 @@ describe("the wiki from a held explanation (rule 4)", () => {
   });
 });
 
+describe("a finger's tap on the words of an explanation", () => {
+  /** A word 40 by 16 at each of `at`, one for each line it stands on, with a finger's 14 px over and under it. */
+  const word = (...at: readonly (readonly [x: number, y: number])[]) => ({ getClientRects: () => at.map(([left, y]) => ({ left, right: left + 40, top: y - 14, bottom: y + 16 + 14 })) });
+
+  // Regression (2026-12-23): the lower word lies on top, and a tap on "ore" opened "farthest foe" from the line below.
+  it("is for the word on whose line it lands, where the one a line below reaches over it", () => {
+    const ore = word([100, 40]), foe = word([90, 60]);
+    expect(wordTapped([foe, ore], 110, 48)).toBe(ore);
+    expect(wordTapped([foe, ore], 110, 68)).toBe(foe);
+    expect(wordTapped([foe, ore], 92, 48)).toBe(foe);
+  });
+
+  it("finds a word that goes on in the next line on either, and none where there is none", () => {
+    const next = word([200, 40], [0, 60]), ore = word([10, 40]);
+    expect([wordTapped([next, ore], 220, 48), wordTapped([next, ore], 20, 66), wordTapped([next, ore], 20, 46)]).toEqual([next, next, ore]);
+    expect(wordTapped([next, ore], 120, 48)).toBeNull();
+  });
+});
+
 describe("a finger's hold that opens an explanation", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -395,6 +416,43 @@ describe("a held card's explanation (rule 7)", () => {
     expect(tagsWith(m, { "data-held-mark": "" })).toHaveLength(1);
   });
 
+  it("marks on each upgrade of a card offered what is new against the card before it, and marks nothing on a hand card's", () => {
+    const ups = [face("Strike", true, "Deal 9 damage."), { ...face("Strike", true, "Deal 9 damage. Draw 1."), tier: 2, cost: 0 }];
+    const { store } = testStore({ game: { ...tiny, upgradesOf: () => ups } });
+    const marks = (attrs: Readonly<Record<string, string>>) => {
+      const card = el({ "data-card": "Strike", ...attrs });
+      setCardFace(card, face("Strike", false, "Deal 6 damage."));
+      pageTips.hold({ id: pageTips.id(), words: { title: "Strike", line: "Deal 6 damage." }, el: card, from: card, page: null }, "mouse");
+      const m = render(store, createElement(TipLayer));
+      return { words: [...m.matchAll(/<mark[^>]*>(.*?)<\/mark>/g)].map((x) => x[1]!.replace(/<[^>]*>/g, "").replaceAll("\u00a0", " ")), costs: tagsWith(m, { "data-new": "true" }).length + tagsWith(m, { "data-new": "" }).length };
+    };
+    expect(marks({ "data-pick": "" })).toEqual({ words: ["9", "Draw 1."], costs: 1 });
+    // A hand card says its numbers as they are this turn, and its upgrade's are the printed ones.
+    expect(marks({})).toEqual({ words: [], costs: 0 });
+  });
+
+  // Regression (a fresh player on Hard, 2026-12-22): on a page of cards drawn as they would become, nothing said what a
+  // card is now but a line of words, so what each gains could not be weighed.
+  it("draws the card as it is now in place of the words, on a hover and held, where the anchor gives one, and says the line to neither", () => {
+    const { store } = testStore({ game: { ...tiny, upgradesOf: () => [] } });
+    const card = el({ "data-card": "Strike", "data-pick": "" });
+    setCardFace(card, face("Strike", true, "Deal 9 damage."));
+    const words: TipWords = { title: "Now: Strike", line: "Deal 6 damage. Made better: Deal 9 damage.", beside: { key: "strike", node: createElement("b", { "data-now": "" }, "Deal 6 damage.") } };
+    const drawn = (): string => render(store, createElement(TipLayer));
+    pageTips.show(pageTips.id(), words, card, false);
+    const hover = drawn();
+    pageTips.hold({ id: pageTips.id(), words, el: card, from: card, page: null }, "mouse");
+    const held = drawn();
+    for (const m of [hover, held]) {
+      expect(m).toContain("Now: Strike");
+      expect(tagsWith(m, { "data-now": "" })).toHaveLength(1);
+      expect(m).not.toContain("Made better: Deal 9");
+      // What it would become stands on the page, as large, and what that becomes in turn is not said of the card as it is.
+      expect(m).not.toContain("Deal 9 damage.");
+      expect(m).not.toContain("No further upgrade.");
+    }
+  });
+
   // Regression (the kit, 2026-12-22): on a phone the Wiki control stood at the foot of every held card, below what
   // the card becomes, so it lay under the fold and the way to the page could not be seen.
   it("puts a finger's way to the wiki in its head, before the card's words, and a mouse's at its foot", () => {
@@ -420,6 +478,22 @@ describe("a held card's explanation (rule 7)", () => {
       const m = render(store, createElement(TipLayer));
       expect(tagsWith(m, { "data-tip-more": "" }), by).toHaveLength(1);
       expect(m).toContain("Why?");
+    }
+  });
+
+  it("names the key that holds it to the keys alone, never to a hover after a key was pressed", () => {
+    const { store } = testStore();
+    const card = el();
+    setInputKind("keys");
+    try {
+      const shown = (from?: HTMLElement) => {
+        pageTips.show(pageTips.id(), { title: "Strike", line: "Deal 6 damage." }, card, false, from);
+        return tagsWith(render(store, createElement(TipLayer)), { "data-tip-hold-key": "" }).length;
+      };
+      expect(shown()).toBe(1);
+      expect(shown(card)).toBe(0);
+    } finally {
+      setInputKind("mouse");
     }
   });
 

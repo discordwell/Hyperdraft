@@ -138,8 +138,8 @@ describe("Read the Grain", () => {
   });
 
   it("says it", () => {
-    expect(text("grain")).toBe("The second card to the right gains a tier, the third 2, the fourth 3, and so on.");
-    expect(text("grain", 3)).toBe("The second card to the right gains a tier, the third 2, the fourth 3, and so on. The last gains 2 tiers more.");
+    expect(text("grain")).toBe("The second card to the right gains a tier, the third 2, and so on.");
+    expect(text("grain", 3)).toBe("The second card to the right gains a tier, the third 2, and so on. The last gains 2 tiers more.");
   });
 });
 
@@ -161,8 +161,8 @@ describe("Leave a Gap", () => {
   });
 
   it("says it, on one block", () => {
-    expect([text("gap"), KINDS.gap.width]).toEqual(["The first card past the empty blocks to its right fires once more for each of them.", 1]);
-    expect(text("gap", 2)).toBe("The first card past the empty blocks to its right fires once more for each of them, and gains a tier.");
+    expect([text("gap"), KINDS.gap.width]).toEqual(["The first card past the empty blocks to its right fires once more per block.", 1]);
+    expect(text("gap", 2)).toBe("The first card past the empty blocks to its right fires once more per block, and gains a tier.");
   });
 });
 
@@ -184,7 +184,7 @@ describe("Clear the Rubble", () => {
   });
 
   it("says it", () => {
-    expect(text("clear")).toBe(`Hit every foe once, for ${D(1)} for each card left in your hand. Every Rubble among them leaves the fight.`);
+    expect(text("clear")).toBe(`Hit every foe for ${D(1)} per card left in your hand. Every Rubble among them leaves the fight.`);
   });
 });
 
@@ -218,8 +218,8 @@ describe("Set Aside", () => {
   });
 
   it("says it", () => {
-    expect(text("aside")).toBe("After this Work, the first 2 cards left in your hand stay there for next turn, a tier higher for the rest of the fight.");
-    expect(text("aside", 0)).toBe("After this Work, the first card left in your hand stays there for next turn, a tier higher for the rest of the fight.");
+    expect(text("aside")).toBe("The first 2 cards left in your hand stay for next turn, a tier higher all fight.");
+    expect(text("aside", 0)).toBe("The first card left in your hand stays for next turn, a tier higher all fight.");
   });
 });
 
@@ -233,7 +233,7 @@ describe("Second Wind", () => {
   });
 
   it("says it", () => {
-    expect(text("wind")).toBe(`Guard ${M(1)}. Draw 2 cards more next turn.`);
+    expect(text("wind")).toBe(`Guard ${M(1)}. Draw 2 more next turn.`);
   });
 });
 
@@ -263,7 +263,7 @@ describe("Sand the Blocks", () => {
   });
 
   it("says it", () => {
-    expect(text("salt")).toBe("Frozen blocks thaw, and none freezes before your next Work. This block and every block you leave empty this Work are sanded: next turn the card laid there gains 2 tiers.");
+    expect(text("salt")).toBe("Next turn no block is frozen, and a card laid here or on a block left empty gains 2 tiers.");
   });
 });
 
@@ -328,7 +328,7 @@ describe("Crust of Bread", () => {
   });
 
   it("says it", () => {
-    expect(text("crust")).toBe(`Once it fires, it is gone for the rest of the fight. Mend what the foes' last turn took from you, at most ${2 * M(1)}, and hit the front foe for what it took from you and your walls.`);
+    expect(text("crust")).toBe(`Once a fight. Mend up to ${2 * M(1)} health lost last turn. Hit the front foe for all you and your walls lost.`);
   });
 });
 
@@ -381,8 +381,47 @@ describe("Bright as Day", () => {
   });
 
   it("says it", () => {
-    expect(text("noon")).toBe("After this Work, attacks left in your hand fire, the widest first, one for each light lit.");
-    expect(text("noon", 3)).toBe("After this Work, attacks left in your hand fire, the widest first, one for each light lit, each 2 tiers higher.");
+    expect(text("noon")).toBe("Attacks left in your hand fire too, one per light.");
+    expect(text("noon", 3)).toBe("Attacks left in your hand fire too, one per light, each 2 tiers higher.");
+  });
+});
+
+describe("Edge on Edge", () => {
+  const thrown = (b: Board) => b.fires.filter((f) => f.at === FROM_HAND).map((f) => [f.uid, f.tier]);
+  const order = (row: Parameters<typeof press>[0]["row"], held: Card[], standing: Parameters<typeof press>[0]["standing"] = []) => {
+    const b = press({ len: 6, standing, row, held });
+    return thrown(b).map(([u]) => held[b.held.indexOf(u as CardUid)]);
+  };
+
+  it("after the Work the hand's edges fire, the widest first and then from the left, one for each edge side by side on its right", () => {
+    expect(order([["edgeonedge", 0], ["pick", 1], ["pick", 2]], ["brace", "chisel", "sledge", "adze", "rubble"])).toEqual(["sledge", "chisel"]);
+    expect(order([["pick", 0], ["edgeonedge", 1], ["pick", 2]], ["brace", "hammer", "adze"])).toEqual(["hammer"]);
+    expect(order([["edgeonedge", 0], ["sledge", 1]], ["hammer", "adze", "pick"])).toEqual(["hammer", "adze"]);
+  });
+
+  it("a card that is no edge, a thing that stands and an empty block each break the row, and an edge past it counts for nothing", () => {
+    const held: Card[] = ["hammer", "adze", "hatchet"];
+    expect(order([["edgeonedge", 0], ["pick", 1], ["brace", 2], ["pick", 3]], held)).toEqual(["hammer"]);
+    expect(order([["edgeonedge", 0], ["pick", 1], ["pick", 3]], held, [["temper", 2]])).toEqual(["hammer"]);
+    expect(order([["edgeonedge", 0], ["pick", 1], ["pick", 3]], held)).toEqual(["hammer"]);
+    expect(order([["edgeonedge", 0], ["wall", 1], ["pick", 2]], held)).toEqual([]);
+  });
+
+  it("each fires at its own tier and is not laid: no Temper lifts it, nothing counts it, and no Edge on Edge fires from a hand", () => {
+    const row: Parameters<typeof press>[0]["row"] = [["edgeonedge", 1], ["pick", 2], ["pick", 3]];
+    const b = press({ len: 5, standing: [["temper", 0]], row, held: [["hammer", 3], "edgeonedge", "adze"] });
+    expect(thrown(b)).toEqual([[b.held[0]!, 3], [b.held[2]!, 1]]);
+    expect(b.tiers(b.row[1]!)).toEqual(press({ len: 5, standing: [["temper", 0]], row, held: [] }).tiers(b.row[1]!));
+  });
+
+  it("the front foe takes from them what the row's forecast said", () => {
+    const by = (held: Card[]) => press({ len: 5, row: [["edgeonedge", 0], ["pick", 1], ["pick", 2]], held }).hurt;
+    expect(by(["pick", "hammer"]) - by([])).toBe(3 * M(1));
+  });
+
+  it("a raise is for the next card, and the cards of the hand keep their own", () => {
+    const b = press({ len: 5, row: [[["edgeonedge", 3], 0], ["pick", 1]], held: ["pick"] });
+    expect([b.tiers(b.row[1]!), thrown(b)]).toEqual([[1 + L(3)], [[b.held[0]!, 1]]]);
   });
 });
 

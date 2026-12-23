@@ -21,6 +21,7 @@ export const cuffedRule: RoomRule = {
     },
   },
   // The cards that pull the next one along as they are played, so a screen can tie them.
-  observe: (es) => ({ pulls: cuffed(es) ? es.enc.piles.hand.slice(0, -1).filter((h, i) => goes(es, h.uid) && goes(es, es.enc.piles.hand[i + 1]!.uid)).map((h) => h.uid) : null }),
-  narrate: (now) => [(now as { readonly pulls: readonly number[] | null }).pulls === null ? "The cuffs are off: you pitch as you always do." : "Cuffed: a card you play pitches the one after it in your hand, and nothing is pitched at the end of the turn."],
+  // Once they are off, the short line says so.
+  observe: (es) => ({ ...(cuffed(es) ? {} : { short: "The cuffs are off" }), pulls: cuffed(es) ? es.enc.piles.hand.slice(0, -1).filter((h, i) => goes(es, h.uid) && goes(es, es.enc.piles.hand[i + 1]!.uid)).map((h) => h.uid) : null }),
+  narrate: (now) => [(now as { readonly pulls: readonly number[] | null }).pulls === null ? "The cuffs are off: you spend as you always do." : "Cuffed: a card you play spends the one after it in your hand, and nothing is spent at the end of the turn."],
 };

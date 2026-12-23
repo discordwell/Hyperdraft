@@ -49,7 +49,7 @@ export function standInWaits(art: ArtTable, key: string, size: Size): readonly s
 }
 
 /** The files a key is drawn from: its own picture, or, where it has none, the pictures its stand-in stands in its scene. */
-export function filesOf(art: ArtTable, key: string): readonly string[] {
+export function filesOf(art: Pick<ArtTable, "picture" | "standIn">, key: string): readonly string[] {
   const real = art.picture(key);
   return real !== null ? [real] : namedIn(art.standIn(key)({ w: 160, h: 90 }));
 }

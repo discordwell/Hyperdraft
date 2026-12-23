@@ -5,11 +5,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameShape, Size } from "../../../../packages/shell/src/game.ts";
+import type { GameClient, GameShape, Size } from "../../../../packages/shell/src/game.ts";
 import { KEY, SAVE_REFUSED, storageKey } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { titleOf } from "../../../../packages/shell/src/app/early-draw.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Past } from "../../../../packages/shell/src/session/past.ts";
@@ -21,6 +22,7 @@ import { AGAIN } from "../ran.ts";
 import { ENDING_LINE_PX, phoneEndingLayout, phoneTitleLayout } from "../phone/pages.tsx";
 import { PHONE_GRID, inside, least, meets, TAP } from "../phone/rect.tsx";
 import type { Shape } from "../shape.tsx";
+import { START_LINK } from "../start.tsx";
 import { boxAt } from "./page-at.tsx";
 
 const past = (runs: string): Past => [...runs].reduce((p, x) => withRun(p, { won: x === "W", difficulty: "hard", at: null, where: null, by: null }).past, NO_PAST);
@@ -80,6 +82,20 @@ describe("his runs, remembered", () => {
     }
   });
 
+  // Regression (2026-12-23): both titles drew a CONTINUE of their own, which over a run that is won stood first and only
+  // played its ending again.
+  it("goes back to a run that goes on, and over one that is won begins the next first, on both titles", () => {
+    const buttons = (save: boolean | "won", size: Size, form: Form): string[] => {
+      const html = titleOf(client as unknown as GameClient<GameShape>, { save, runs: 1, streak: save === "won", device: null })(boxAt(size, form));
+      return [...html.matchAll(/<button\b[^>]*data-control="(?:continue|new-run|settings)"[^>]*>(.*?)<\/button>/gs)].map((m) => m[1]!.replace(/<[^>]*>/g, "").trim());
+    };
+    for (const [size, form] of [...SIZES, [{ w: 712, h: 300 }, "phone"]] as const) {
+      expect(buttons(true, size, form)).toEqual(["CONTINUE", "NEW RUN", "SETTINGS"]);
+      expect(buttons("won", size, form)).toEqual(["NEW RUN", "SEE THE ENDING", "SETTINGS"]);
+      expect(buttons(false, size, form)).toEqual(["NEW RUN", "SETTINGS"]);
+    }
+  });
+
   it("shows a browser that finished no run neither line nor marks", () => {
     for (const [size, form] of SIZES) {
       const m = draw(page(NO_PAST).store, size, form);
@@ -101,13 +117,14 @@ describe("his runs, remembered", () => {
   it("stands both endings and the title's marks whole on every phone, each control a finger tall and nothing over another", () => {
     const lines = [{ by: "The Devil", text: "Back in line, nine hundred and four." }, { by: "Daisy", text: "I'll take it again." }];
     for (const s of PHONE_GRID)
-      for (const l of [phoneEndingLayout(s, { won: true, lines }), phoneEndingLayout(s, { won: false, lines }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["CONTINUE", "NEW RUN", "SETTINGS", "CREDITS"]], marks: 5 }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["NEW RUN", "SETTINGS", "CREDITS"]], notes: [SAVE_REFUSED.variant], marks: 5 })]) {
+      for (const l of [phoneEndingLayout(s, { won: true, lines }), phoneEndingLayout(s, { won: false, lines }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["CONTINUE", "NEW RUN", "SETTINGS", "CREDITS"]], marks: 5 }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["NEW RUN", "SETTINGS", "CREDITS"]], notes: [SAVE_REFUSED.variant], marks: 5 }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["CONTINUE", "NEW RUN", "SETTINGS", "CREDITS"]], marks: 5, link: START_LINK }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["NEW RUN", "SEE THE ENDING", "SETTINGS", "CREDITS"]], marks: 5, link: START_LINK })]) {
         const solid = l.parts.filter((p) => p.kind !== "area" && p.layer !== -1);
         for (const p of solid) {
           expect(inside(p.r, s), `${p.name} at ${s.w}x${s.h}`).toBe(true);
           if (p.kind === "control" || p.kind === "explain") expect(least(p.r), `${p.name} at ${s.w}x${s.h}`).toBeGreaterThanOrEqual(TAP);
           for (const q of solid) if (p !== q) expect(meets(p.r, q.r), `${p.name} over ${q.name} at ${s.w}x${s.h}`).toBe(false);
         }
+        if ("board" in l) for (const r of l.buttons.flat()) expect(r.x >= l.board.x && r.x + r.w <= l.board.x + l.board.w, `a button of the board at ${s.w}x${s.h}`).toBe(true);
       }
     expect(ENDING_LINE_PX).toBeGreaterThanOrEqual(11);
   });

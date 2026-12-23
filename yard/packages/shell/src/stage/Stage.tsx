@@ -7,9 +7,9 @@
 // frame is empty and nothing pops in (BRIEF 5.13), and where it will not come, the DOM fallback draws the fight.
 //
 // A game's own stage (`StageTable.renderer`, game.ts `Theatre`: a 3D stage) draws only where it may (cinema/available.ts:
-// WebGL2, no `?nowebgl`), is given each cue's beats without the game's event it was made from, and gives way to the 2D
-// stage when it throws or will not come (cinema/later.tsx), so the 2D stage is always there to fall back on and the
-// screen checks read it.
+// WebGL2, no `?nowebgl`; or anywhere, where it says it draws flat: `StageTable.drawsFlat`), is given each cue's beats without
+// the game's event it was made from, and gives way to the 2D stage when it throws or will not come (cinema/later.tsx), so the
+// 2D stage is always there to fall back on and the screen checks read it.
 
 import type { ErrorInfo, ReactNode } from "react";
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -17,7 +17,7 @@ import type { StageCue, StageProps, StageScene, StageTable } from "../game.ts";
 import type { ShellParts } from "../app/context.tsx";
 import type { Later } from "../app/later.ts";
 import { later, useLater, useLostPart } from "../app/later.ts";
-import { unavailable } from "../cinema/available.ts";
+import { stageGaveUp, unavailable } from "../cinema/available.ts";
 import { StageFallback, StageUnder } from "./fallback.tsx";
 import { StageMarks } from "./marks.tsx";
 import { levelOf } from "./level.ts";
@@ -30,14 +30,14 @@ const inPage = (): boolean => typeof location === "undefined" || new URLSearchPa
 
 /** What this table's fights are drawn with and the title is not, or null where the page has it all. */
 export function stagePart(table: StageTable): Later<unknown> | null {
-  if (table.renderer !== undefined && !unavailable()) return table.renderer.part ?? null;
+  if (table.renderer !== undefined && (table.drawsFlat === true || !unavailable())) return table.renderer.part ?? null;
   return inPage() ? null : CANVAS;
 }
 
 export function Stage(props: StageProps) {
   const Theatre = props.table.renderer;
   // Read once a stage: WebGL2 does not come or go while a page stands.
-  const [able] = useState(() => Theatre !== undefined && !unavailable());
+  const [able] = useState(() => Theatre !== undefined && (props.table.drawsFlat === true ? typeof location !== "undefined" : !unavailable()));
   const drawable = !useLostPart(Theatre?.part ?? null) && able;
   const replay = useMemo(() => beatsOnly(props.replay), [props.replay]);
   return (
@@ -73,6 +73,7 @@ class TheatreFallback extends Component<{ readonly fallback: ReactNode; readonly
   }
   override componentDidCatch(error: unknown, info: ErrorInfo): void {
     console.warn("The game's stage threw; drawing the 2D stage", error, info.componentStack);
+    stageGaveUp();
   }
   override render(): ReactNode {
     return this.state.failed ? this.props.fallback : this.props.children;

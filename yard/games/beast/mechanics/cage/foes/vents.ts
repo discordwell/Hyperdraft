@@ -1,20 +1,22 @@
-// The One from the Vents (2026-12-22): it grows with every card that frightens it, so it is best scared in few.
+// The One from the Vents (2026-12-22): two cards a turn find it, so the question is which two, and what the rest are for.
+// Before, every card that frightened it swelled its push: it cost 17 health on Hard whether you minded it or not, and 3
+// with no rule.
 
 import type { Foe } from "./foe.ts";
 
-/** The push it gathers for each card that frightens it. */
-const SWELL = { regular: 2, hard: 3 } as const;
-const swell = (hard: boolean): number => (hard ? SWELL.hard : SWELL.regular);
+/** How many of a turn's cards reach it. */
+const REACH = 2;
 
 export const vents: Foe = {
-  says: (hard) => `Every card that frightens it makes it swell: in the cage it pushes ${swell(hard)} harder for each.`,
+  says: () => "Only your first two cards a turn reach it: then it's up in the vent, and the rest miss.",
   more: [
-    "A card counts once, however often it hits, and a card whose noise alone reaches it counts too.",
-    "It swells while it is loose and in the cage, and the card that runs it in counts.",
-    "Creeped Out does not make it swell.",
-    "If the cage bursts it is back to its own push.",
+    "Any card counts as one of the two, whatever it does.",
+    "The rest miss it whole: their Fright, their Loud, and whatever else they would do to it. They still do what they do to you and your cage.",
+    "It's the same in the cage, so there your third card's noise gives it no panic.",
+    "Fright that no card gives still lands on it, as Creeped Out's does.",
   ],
-  done: (x, card) => {
-    if ((card.given[x.uid] ?? 0) > 0) x.me.gathered = (x.me.gathered ?? 0) + swell(x.hard);
+  misses: ({ s }) => (s.fam?.turn?.plays ?? 0) >= REACH,
+  done: (x, { missed }) => {
+    if (missed?.includes(x.uid) === true) x.sign("misses", { thing: x.uid });
   },
 };

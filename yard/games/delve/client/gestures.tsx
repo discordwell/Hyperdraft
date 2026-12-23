@@ -13,6 +13,8 @@
 //                                                             taken out or burned, after a click on what opens the
 //                                                             deck and one on the card: ADDENDUM-12, LN539; a card
 //                                                             Keld raises at the bunk, after a click on her choice)
+//   inner  a drag of a card of the pack at the trader's onto the one of hers it pays for (stall.tsx; onto the take-out
+//                                                             tile it opens the deck with that card picked)
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";
@@ -45,13 +47,14 @@ export const gestures: Gestures<Shape> = (l, o) => {
     case "work":
       return { kind: "click", at: sel.control(CONTROL.work) };
     case "inner": {
-      // A card the trader takes out, or one that burns, is picked in the deck a press opens (takeout.tsx), and the button
-      // under it takes it. A card Keld raises in a night at the bunk is pressed in the list its choice opens (bunk.tsx).
+      // 2026-12-22 (stall.tsx): at the trader's a card of the pack is dragged onto the one it pays for.
+      if (a.action.t === "tradeCard") return { kind: "drag", from: handCard(a.action.give), to: sel.drop(DROP.trade(a.action.card)) };
+      // A card the trader takes out, one that burns, or one Keld raises in a night at the bunk is picked in what a press
+      // opens (takeout.tsx, bunk.tsx `NightList`), and the button beside it takes it.
       const out = (open: string, uid: number) => ({ kind: "click", at: sel.action(l.key), via: [sel.control(open), sel.control(TAKE_OUT.pick(uid))] }) as const;
       if (a.action.t === "removeCard") return out(TAKE_OUT.open, a.action.card as unknown as number);
       const [, night, uid] = (a.action.t === "mech" ? NIGHT_ACT.exec(a.action.payload) : null) ?? [];
-      if (night === "burn") return out(CONTROL.burn, Number(uid));
-      if (night === "sit") return { kind: "click", at: sel.action(l.key), via: [sel.control(CONTROL.sit)] };
+      if (night === "burn" || night === "sit") return out(CONTROL[night], Number(uid));
       return { kind: "click", at: sel.action(l.key) };
     }
     case "lift":

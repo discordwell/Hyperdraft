@@ -1,5 +1,5 @@
-// What opens by a card: a word's meaning past the card's edge, by the pointer or a tap; beside the card its three steps,
-// where it has some; by the keys, or by a finger that rests on the card, all of its words at once with them. One pair of ears for the whole page, for the cards are drawn
+// What opens by a card: on a word its meaning, past the card's edge, by the pointer or a tap; off the words the card's three
+// steps beside it, where it has some; by the keys, or by a finger that rests on the card, all of its words at once with them. One pair of ears for the whole page, for the cards are drawn
 // in many places and some of them without React. What opens is only looked at: no press ever lands on it.
 
 import type { Moment } from "./explain.ts";
@@ -8,7 +8,8 @@ import { lastBy, uses } from "./by.ts";
 import { CSS } from "./css.ts";
 import { steps } from "./play.ts";
 import { Shelf } from "./put.ts";
-import { beside, onPicture, past } from "./where.ts";
+import type { Box } from "./where.ts";
+import { NEAR, beside, onPicture, past } from "./where.ts";
 
 /** Milliseconds a pointer rests on a word before it speaks, and is away before it falls silent; and a finger on a card. */
 const REST = 140, AWAY = 160, HOLD = 400;
@@ -48,7 +49,7 @@ class Opens {
     this.at = null;
     this.el?.remove();
   }
-  open(at: Element, inside: readonly (Node | null)[], place: (w: number, h: number, page: { readonly w: number; readonly h: number }) => { readonly x: number; readonly y: number }): void {
+  open(at: Element, inside: readonly (Node | null)[], place: (el: HTMLElement, page: { readonly w: number; readonly h: number }) => { readonly x: number; readonly y: number }): void {
     const all = inside.filter((x) => x !== null);
     this.shut();
     if (all.length === 0 || !at.isConnected) return;
@@ -57,7 +58,8 @@ class Opens {
     el.replaceChildren(...all);
     document.body.append(el);
     this.at = at;
-    const p = place(el.offsetWidth, el.offsetHeight, { w: innerWidth, h: innerHeight });
+    delete el.dataset["lies"]; el.style.maxWidth = "";
+    const p = place(el, { w: innerWidth, h: innerHeight });
     el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
   }
 }
@@ -65,8 +67,24 @@ const word = new Opens(), card = new Opens(), both = [word, card] as const;
 const shut = (): void => { for (const x of both) x.shut(); };
 
 const openWord = (el: HTMLElement): void => {
+  // One at a time: on a word its meaning, off it again the steps of its card.
+  card.shut();
   // A word that is broken over two lines is two boxes, and the first of them is where it begins.
-  word.open(el, [means(el.dataset["word"] ?? "", nowOf(el))], (w, h, page) => past(el.getClientRects()[0] ?? el.getBoundingClientRect(), el.closest(CARD)?.getBoundingClientRect() ?? null, w, h, page));
+  const on = el.closest(CARD), box = (x: Element | null | undefined): DOMRect | null => x?.getBoundingClientRect() ?? null;
+  const own = el.closest("[data-card]:not(.hf-wide)"), under = box(own?.querySelector(".hf-words")), edge = box(on), sheet = box(own);
+  // The card's own picture is all that lies over its words.
+  const pic = sheet !== null && under !== null ? { left: sheet.left, right: sheet.right, top: sheet.top, bottom: under.top } : box(on?.querySelector(".hf-organ"));
+  word.open(el, [means(el.dataset["word"] ?? "", nowOf(el))], (it, page) => {
+    const at = el.getClientRects()[0] ?? el.getBoundingClientRect(), read = readBeside(on ?? el);
+    const lay = () => past(at, edge, it.offsetWidth, it.offsetHeight, page, read, pic), broad = lay();
+    if (pic === null || (broad.covers === 0 && broad.far <= NEAR)) return broad;
+    // As narrow as the card it finds room on the card's picture, between its neighbours.
+    it.style.maxWidth = `${Math.max(180, pic.right - pic.left)}px`;
+    const slim = lay();
+    if (slim.covers < broad.covers || (slim.covers === broad.covers && slim.far < broad.far)) return slim;
+    it.style.maxWidth = "";
+    return broad;
+  });
   if (word.at === el) el.dataset["open"] = "";
 };
 /** The steps of the one card in here; null: it has none, or they are on the page beside it already. */
@@ -78,11 +96,45 @@ const stepsIn = (el: Element): HTMLElement | null => {
 };
 let made: Shelf | null = null;
 const shelf = (): Shelf => (made ??= new Shelf());
-const openCard = (el: Element, words: boolean): void => card.open(el, [...(words ? wordsOn(el).map((w) => means(w, nowOf(el))) : []), stepsIn(el)], (w, h, page) => {
-  const pic = words ? null : el.querySelector(".hf-organ")?.getBoundingClientRect();
+/** Somebody who is shown whole takes less room than the place they stand in: what is left beside them is free. */
+function bodyOf(el: Element): Box {
+  const whole = el.matches(".hf-whole") ? el : el.querySelector(".hf-whole"), r = (whole ?? el).getBoundingClientRect(), img = whole?.querySelector("img");
+  if (img == null || img.naturalWidth === 0) return r;
+  // As the page fits it in: by its feet, in the middle.
+  const k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight), w = img.naturalWidth * k, mid = (r.left + r.right) / 2;
+  return { left: mid - w / 2, right: mid + w / 2, top: r.bottom - img.naturalHeight * k, bottom: r.bottom };
+}
+/** What is looked at or read on the page beside this card: the other cards, whoever is shown whole, and all words. */
+function readBeside(el: Element): readonly Box[] {
+  // What is only just coming in is not seen yet, and will be read all the same.
+  const coming = document.getAnimations().flatMap((a) => (a.effect instanceof KeyframeEffect && a.effect.target !== null && a.playState === "running" && Number.isFinite(a.effect.getComputedTiming().endTime) ? [a.effect.target] : []));
+  const all: Box[] = [], seen = (x: Element): boolean => x.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false || (x.checkVisibility({ visibilityProperty: true }) && coming.some((c) => c.contains(x)));
+  for (const x of document.querySelectorAll("[data-card]")) if (!x.contains(el) && !el.contains(x) && seen(x)) all.push(bodyOf(x));
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let n = texts.nextNode(); n !== null; n = texts.nextNode()) {
+    const by = n.parentElement, card = by?.closest("[data-card]") ?? null;
+    if (by === null || n.nodeValue?.trim() === "" || by.closest(".hs-open, script, style") !== null || !seen(by)) continue;
+    // The whole of a card is in already; of somebody only their body is, and their words stand under it.
+    if (card !== null && card !== el && card.querySelector(".hf-whole") === null) continue;
+    range.selectNodeContents(n);
+    const r = range.getBoundingClientRect();
+    if (r.width > 0 && r.bottom > 0 && r.top < innerHeight) all.push(r);
+  }
+  return all;
+}
+const openCard = (el: Element, words: boolean): void => card.open(el, [...(words ? wordsOn(el).map((w) => means(w, nowOf(el))) : []), stepsIn(el)], (it, page) => {
+  const pic = words ? null : el.querySelector(".hf-organ")?.getBoundingClientRect(), on = pic == null ? null : onPicture(pic, it.offsetWidth, it.offsetHeight, page);
+  if (on !== null) return on;
   // A small card has a large one beside it while it is pointed at.
-  const id = el.closest<HTMLElement>("[data-card]")?.dataset["card"] ?? el.querySelector<HTMLElement>("[data-card]")?.dataset["card"], large = el.closest(".hf-onher") === null && id !== undefined ? document.querySelector(`.hf-onher [data-card="${id}"]`) : null;
-  return (pic == null ? null : onPicture(pic, w, h, page)) ?? beside(el.getBoundingClientRect(), w, h, page, large?.getBoundingClientRect() ?? null);
+  const id = el.closest<HTMLElement>("[data-card]")?.dataset["card"] ?? el.querySelector<HTMLElement>("[data-card]")?.dataset["card"], large = el.closest(".hf-onher") === null && id !== undefined ? document.querySelector(`.hf-onher [data-card="${id}"]`)?.getBoundingClientRect() ?? null : null;
+  const at = bodyOf(el), read = readBeside(el), lay = () => beside(at, it.offsetWidth, it.offsetHeight, page, large, read, el.querySelector(".hf-whole") !== null), wide = lay();
+  if (wide.covers === 0) return wide;
+  // Its steps one under the other are narrow enough for the gap beside a card or somebody's legs.
+  it.dataset["lies"] = "down";
+  const tall = lay();
+  if (tall.covers < wide.covers && it.offsetHeight <= page.h - 16) return tall;
+  delete it.dataset["lies"];
+  return wide;
 });
 const over = (e: Event, css: string): HTMLElement | null => (e.target instanceof Element ? e.target.closest<HTMLElement>(css) : null);
 
@@ -93,23 +145,27 @@ export function listen(): void {
   up = true;
   document.head.append(Object.assign(document.createElement("style"), { id: "hs-css", textContent: CSS }));
   const on = <K extends keyof WindowEventMap>(type: K, f: (e: WindowEventMap[K]) => void): void => addEventListener(type, f, { capture: true, passive: true });
-  let down = { x: 0, y: 0 }, held = false;
-  on("pointerover", (e) => {
-    if (e.pointerType !== "mouse") return;
-    for (const [it, el, open, rest] of [[word, over(e, "[data-word]"), openWord, REST], [card, over(e, "[data-card]"), (at: HTMLElement) => openCard(at, false), DWELL]] as const) {
+  let down = { x: 0, y: 0 }, held = false, still = false;
+  const pointed = (e: Event): void => {
+    for (const [it, el, open, rest] of [[word, over(e, "[data-word]"), openWord, REST], [card, over(e, "[data-card]"), (at: HTMLElement) => { if (word.at === null) openCard(at, false); }, DWELL]] as const) {
       if (el === null) it.later(it.at === null ? 0 : AWAY, () => it.shut()); else if (el === it.at) it.stay(); else it.later(rest, () => open(el));
     }
-  });
+  };
+  // What comes under a mouse that has pressed and has not moved since is not pointed at.
+  on("pointerover", (e) => { if (e.pointerType === "mouse" && !still) pointed(e); });
   on("pointermove", (e) => {
-    if (e.pointerType === "mouse") uses("mouse");
-    else if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) card.stay();
+    if (e.pointerType === "mouse") {
+      uses("mouse");
+      if (still && e.buttons === 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) { still = false; pointed(e); }
+    } else if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) card.stay();
   });
   on("pointerdown", (e) => {
     shut();
     held = false;
     uses(e.pointerType === "mouse" ? "mouse" : "finger");
-    if (e.pointerType === "mouse" || !(e.target instanceof Element)) return;
     down = { x: e.clientX, y: e.clientY };
+    still = e.pointerType === "mouse";
+    if (still || !(e.target instanceof Element)) return;
     const on = e.target.closest(ACTS);
     // A tap on a card is the card's: its words open when the finger stays.
     if (on !== null && (wordsOn(on).length > 0 || stepsIn(on) !== null)) card.later(HOLD, () => { held = true; openCard(on, true); });

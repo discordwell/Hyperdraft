@@ -39,7 +39,7 @@ const CARDS: CardDef[] = [
   card("bag", "Swing the Bag", "attack", "uncommon", face(1, hit({ base: 4, per: 3, of: { count: "playedThisTurn" } })), face(1, hit({ base: 4, per: 5, of: { count: "playedThisTurn" } }))),
   card("horn", "Post Horn", "skill", "rare", once(face(2, { op: "changeIntent", target: chosen, to: "hesitate" })), once(face(1, { op: "changeIntent", target: chosen, to: "hesitate" }))),
   power("walk", "Keep Walking", "rare", 2, eachTurn({ op: "gainGrit", n: 1 }), eachTurn({ op: "gainGrit", n: 2 })),
-  { type: "junk", id: cardId("slip"), name: "Unpaid Toll", rarity: "special", leaves: "encounter" },
+  { type: "junk", id: cardId("torn"), name: "Torn Letter", rarity: "special", leaves: "encounter" },
   { type: "junk", id: cardId("blister"), name: "Blister", rarity: "special", leaves: "never" },
 ];
 
@@ -48,7 +48,7 @@ const CARDS: CardDef[] = [
 const relic = (id: string, name: string, rarity: RelicDef["rarity"], says: string, ...atFightStart: Op[]): RelicDef => ({ id: relicId(id), name, rarity, says, passives: { triggers: [{ on: "encounterStart", when: null, effect: atFightStart }], statics: [] } });
 const RELICS = [
   relic("boots", "Fur Boots", "common", "You start each fight with 10 Block.", block(10)),
-  relic("lantern", "Storm Lantern", "uncommon", "You start each fight with 2 more cards.", { op: "draw", n: 2 }),
+  relic("goggles", "Snow Goggles", "uncommon", "You start each fight with 2 more cards.", { op: "draw", n: 2 }),
 ];
 
 // ---- foes -----------------------------------------------------------------------------------------------------------
@@ -64,7 +64,7 @@ const foe = (id: string, name: string, role: "regular" | "boss", hp: number, fir
 const FOES = [
   foe("wolf", "Grey Wolf", "regular", 28, move("bite", "Bite", "bite", strikes(9)), move("snap", "Snap", "bite", strikes(4, 2)), move("howl", "Howl", null, { op: "applyStatus", status: "grit", stacks: 2, target: { sel: "self" } }, cold(4))),
   foe("thief", "Mail Thief", "regular", 36, move("grab", "Grab", "hook", strikes(7), { op: "applyStatus", status: "shaken", stacks: 1, target: { sel: "player" } }), move("drift", "Kick Up Snow", null, { op: "gainBlock", amount: 8, target: { sel: "self" } }, cold(4)), move("cut", "Cut the Strap", "knife", strikes(14))),
-  foe("tollman", "Toll Man", "boss", 124, move("toll", "Ask the Toll", "club", strikes(9), { op: "addJunk", card: cardId("slip"), to: "discard" }), move("gate", "Shut the Gate", null, { op: "gainBlock", amount: 12, target: { sel: "self" } }, { op: "applyStatus", status: "grit", stacks: 2, target: { sel: "self" } }, cold(4)), move("lamp", "Swing the Lamp", "flame", strikes(6, 3)), move("collect", "Collect", "club", strikes(24))),
+  foe("bear", "Snow Bear", "boss", 124, move("swipe", "Swipe at the Bag", "hook", strikes(9), { op: "addJunk", card: cardId("torn"), to: "discard" }), move("shake", "Shake Off the Snow", null, { op: "gainBlock", amount: 12, target: { sel: "self" } }, { op: "applyStatus", status: "grit", stacks: 2, target: { sel: "self" } }, cold(4)), move("maul", "Maul", "bite", strikes(6, 3)), move("fall", "Rear Up and Fall", "club", strikes(24))),
 ];
 
 // ---- fights ---------------------------------------------------------------------------------------------------------
@@ -81,14 +81,14 @@ const FIGHTS = [
   fight("bridge", "The Footbridge", "normal", "thief"),
   fight("den", "The Den", "normal", "wolf", "wolf"),
   fight("hut", "The Empty Hut", "normal", "thief", "wolf"),
-  fight("tollgate", "The Toll Gate", "boss", "tollman"),
+  fight("summit", "The Summit", "boss", "bear"),
 ];
 
 // A run on a map shows no leads, but the act's type asks for a midpoint, an elite, a pool and a street lead.
 const lead = (kind: LeadDef["kind"], target: string): LeadDef => ({ id: leadId(kind), act: 1, kind, title: kind, text: kind, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: caseId(target) }, reads: [] });
 const LEADS = [lead("midpoint", "trees"), lead("elite", "den"), lead("pool", "bridge"), lead("street", "hut")];
 
-// ---- the map: five rows and the gate --------------------------------------------------------------------------------
+// ---- the map: five rows and the summit --------------------------------------------------------------------------------
 
 const MAP: MapRules = {
   kinds: {
@@ -98,7 +98,7 @@ const MAP: MapRules = {
     study: { does: { does: "study" }, word: "Upgrade", weight: 2 },
     event: { does: { does: "event", says: "Something on the road, and a choice with a price." }, word: "Event", weight: 2 },
   },
-  last: { word: "The Toll Gate" },
+  last: { word: "The Summit" },
   rows: 5,
   width: [2, 3],
   // Every map has a shop and two events, and enough fights left over that most roads meet a second one.
@@ -138,12 +138,12 @@ const words: Words = { ...CHASSIS_WORDS, hero: "The postman", health: "health", 
 const content: Content = {
   name: "first-door", economy, tuning,
   cards: indexById(CARDS), relics: indexById(RELICS), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: {}, flags: {},
-  acts: [{ act: 1, name: "The Pass", coldOpens: [caseId("trees")], boss: { variants: [], fallback: caseId("tollgate") }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] }],
+  acts: [{ act: 1, name: "The Pass", coldOpens: [caseId("trees")], boss: { variants: [], fallback: caseId("summit") }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] }],
   starterDeck: ["stick", "stick", "stick", "stick", "coat", "coat", "coat", "coat", "sort", "ice"].map((k) => cardId(k)),
   hardJunk: cardId("blister"),
   map: MAP,
   intro: {
-    lines: ["The road over the pass closes tonight. You have the last bag of letters.", "There are wolves in the trees, and a man at the gate who wants paying."],
+    lines: ["The road over the pass closes tonight. You have the last bag of letters.", "There are wolves in the trees, and a bear at the top that has not eaten."],
     who: "a postman", doing: "carrying the last letters over the pass before it closes",
   },
 };
@@ -185,4 +185,4 @@ const own: Mechanic<Cold> = {
   endTurn: { none: () => "", menu: ends, cards: () => [], search: { seeds: ends }, problem: (_, payload) => (payload === "" ? null : "Nothing is spent as a turn ends."), name: () => "end turn" },
 };
 
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: own as unknown as Mechanic } }, statuses, words };
+export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: own as unknown as Mechanic } }, statuses, words };

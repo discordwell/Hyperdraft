@@ -10,13 +10,20 @@ import { glowCards } from "../../content/cards/glow.ts";
 import { guardCards } from "../../content/cards/guard.ts";
 import { tideCards } from "../../content/cards/tide.ts";
 import { wingCards } from "../../content/cards/wing.ts";
+import { wickOf } from "../../mechanics/wick.ts";
 import type { MothObs, Shape } from "../engine.tsx";
-import { BEACON } from "../skin/light.ts";
-import { enemyId, weightOf } from "../table.tsx";
+import { FELT_MS, comersWith, fallBy, felledByBlow } from "../fell.ts";
+import { deedOf } from "../road/deed.ts";
+import { BEACON, say } from "../skin/light.ts";
+import { HEAVY, HUSHED, HUSH_MS, TORN_MS } from "../skin/quake.ts";
+import { HURT } from "../skin/tells.ts";
+import { enemyId, marksOf, weightOf } from "../table.tsx";
+import { comesIn, risesIn } from "../rises.tsx";
+import { deedAsks } from "./answers.ts";
 import { climb, struck } from "./light.ts";
 import { hz } from "./kit.ts";
 import type { SoundName } from "./table.ts";
-import { voiceOf } from "./voices.ts";
+import { BITE, CLAP, GOING, MOVES, PLANKED, voiceOf } from "./voices.ts";
 
 /** A sound asked for by a name the table has. */
 export type Ask = SoundAsk & { readonly sound: SoundName };
@@ -41,24 +48,43 @@ const foeOf = (uid: number, at: At): string | null => [at.obs, at.before].flatMa
 
 /** How much of your health `n` is. */
 const share = (n: number, at: At): number => n / Math.max(1, (at.obs ?? at.before)?.run.maxHp ?? 1);
-/** Under this share of it the heart is heard. */
-const LOW = 0.25;
-
 /** How many cards the turn has played, this one with them. */
-const playNumber = (at: At): number => (fightOf(at.before)?.mech?.["wick"] as { readonly played?: number } | undefined)?.played ?? 0;
+const playNumber = (at: At): number => (fightOf(at.before) === null ? 0 : wickOf(fightOf(at.before)!)?.played ?? 0);
+/** How far a card's rise is over the first of the turn, in semitones: on the notes the climb is of (light.ts). The fifth is an octave up. */
+const RISEN = [0, 2, 5, 7] as const;
+/** A tick for each card left in the hand that this play helps, as its light comes in, each higher than the one before. */
+function rises(at: At): Ask[] {
+  const left = new Map((fightOf(at.obs)?.hand ?? []).map((c) => [c.uid, c]));
+  const helped = (fightOf(at.before)?.hand ?? []).filter((was) => {
+    const now = left.get(was.uid);
+    return now !== undefined && ((was.cost !== null && now.cost !== null && now.cost < was.cost) || risesIn(was.text, now.text) !== null);
+  });
+  return helped.slice(0, 6).map((_, i) => {
+    const n = Math.min(2 * RISEN.length - 1, playNumber(at) + i);
+    return { sound: n < RISEN.length ? "card.rise" : "card.rises", after: comesIn(i, helped.length), rate: semitones(RISEN[n % RISEN.length]!), gain: -Math.min(6, 1.5 * i) };
+  });
+}
+/** Whether this energy counts as 1. */
+const isOne = (n: number | null, at: At): boolean => {
+  const fight = fightOf(at.obs) ?? fightOf(at.before);
+  return n !== null && ((fight === null ? null : wickOf(fight)?.ones) ?? [1]).includes(n);
+};
 
 /** From how much, past Block, a hit is felt: one in five of an act's hits passes the first, one in fifty the second. */
 const FELT = [[75, "weight.3", 9], [40, "weight.2", 6], [20, "weight.1", 4]] as const;
 
 /**
  * A hit of yours. Its stuff is the card's plan's; its pitch falls with its size (three semitones for each doubling past
- * eight) and climbs with the turn and through a card of many hits; its last hit is the one that lands. A hit no card
+ * eight, an octave at most) and climbs with the turn and through a card of many hits; its last hit is the one that lands. A hit no card
  * struck comes in rows (one for each card drawn, say): each is lighter and higher than the one before.
  */
 function blow(e: Event<"hit">, within: Within, at: At): Ask[] {
   const play = blockOf(within, "play");
-  const byCard = play !== null && blockOf(within, "trigger") === null;
-  const hits = (within[0] === undefined ? [e] : flat(play ?? within[0])).filter((x): x is Event<"hit"> => x.e === "hit" && x.target.unit === "enemy");
+  const all = within[0] === undefined ? [e] : flat(play ?? within[0]);
+  // A play's own hits come first; what a Power or a relic answers it with comes once its words are done.
+  const answered = all.findIndex((x) => x.e === "triggered");
+  const byCard = play !== null && blockOf(within, "trigger") === null && (answered < 0 || all.indexOf(e) < answered);
+  const hits = (play === null || answered < 0 ? all : byCard ? all.slice(0, answered) : all.slice(answered)).filter((x): x is Event<"hit"> => x.e === "hit" && x.target.unit === "enemy");
   const k = Math.max(0, hits.indexOf(e));
   if (!byCard) {
     const rate = Math.min(1.8, semitones(Math.min(9, 1.2 * k) - Math.log2(Math.max(2, e.amount) / 8)));
@@ -67,7 +93,7 @@ function blow(e: Event<"hit">, within: Within, at: At): Ask[] {
   const last = k === hits.length - 1;
   const plan = PLAN.get(play.label) ?? "first";
   const climbed = Math.min(5, 0.3 * playNumber(at)) + Math.min(6, 0.7 * k);
-  const rate = Math.min(1.7, semitones(climbed - 3 * Math.log2(Math.max(2, e.amount) / 8)));
+  const rate = Math.max(0.5, Math.min(1.7, semitones(climbed - 3 * Math.log2(Math.max(2, e.amount) / 8))));
   const through = e.amount - e.absorbed;
   if (e.amount > 0 && through <= 0) return [{ sound: "blow.held", rate: semitones(Math.min(6, k)), gain: -k }, { sound: `blow.${plan}`, rate, gain: -10 }];
   const gain = last ? 0 : -Math.min(5, 1.5 + 0.5 * k);
@@ -82,36 +108,68 @@ function hurt(e: Event<"hit">, at: At): Ask[] {
   const through = e.amount - (e.taken ?? 0) - e.absorbed;
   if (through <= 0) return e.amount > 0 ? [{ sound: "hurt.held", rate: semitones(-Math.min(5, e.amount / 5)) }] : [];
   const part = share(through, at);
-  if (part >= 0.2) return [{ sound: "hurt.3", gain: 2, dip: 10 }];
-  if (part >= 0.08) return [{ sound: "hurt.2", rate: semitones(1.5 - 12 * (part - 0.08)), dip: 7 }];
-  return [{ sound: "hurt.1", rate: semitones(2 - 40 * part), dip: 4 }];
+  const felt: Ask = part >= HUSHED ? { sound: "hurt.4", gain: 2, dip: 16 }
+    : part >= HEAVY ? { sound: "hurt.3", gain: 2, dip: 10 }
+    : part >= 0.08 ? { sound: "hurt.2", rate: semitones(1.5 - 12 * (part - 0.08)), dip: 7 }
+    : { sound: "hurt.1", rate: semitones(2 - 40 * part), dip: 4 };
+  // The silk tears, and then the rest of the blow is felt.
+  return e.absorbed > 0 ? [{ sound: "hurt.torn", rate: semitones(-Math.min(4, e.absorbed / 6)) }, { ...felt, after: TORN_MS }] : [felt];
 }
 
-/** Your health going under a quarter, or going down further from there. */
+/** Your health going under a third, where the heart begins to be heard (hurt.ts), or going down further from there. */
 function low(e: Event<"hp">, at: At): Ask[] {
-  if (e.unit.unit !== "player" || e.delta >= 0 || e.after <= 0 || share(e.after, at) >= LOW) return [];
-  return [{ sound: "hurt.low", after: 600, gain: share(e.after - e.delta, at) >= LOW ? 0 : -6 }];
+  if (e.unit.unit !== "player" || e.delta >= 0 || e.after <= 0 || share(e.after, at) >= HURT) return [];
+  return [{ sound: "hurt.low", after: 600, gain: share(e.after - e.delta, at) >= HURT ? 0 : -6 }];
 }
 
-/** The figure the wick asks grows a note for each fight in a row it was kept through. */
+/** Foe `def` heard: `rate` over its own, `gain` under a blow. */
+function call(def: string, gain: number, rate = 1): Ask[] {
+  const own = voiceOf(def);
+  return own === null ? [] : [{ sound: own.sound, rate: own.rate * rate, gain }];
+}
+
+/** The figure the wick asks grows a note for each fight in a row it was kept through. It goes on from the two notes `wick.catch` has in it, which play no quicker at Fast. */
 const ASKED = ["A5", "D6", "A6"] as const;
+
+/** The foes whose fog lies over them. */
+const fogged = (o: MothObs | null | undefined): readonly number[] => (o == null ? [] : (fightOf(o)?.enemies ?? []).flatMap((x) => (marksOf(o, x.uid).some((m) => m.id === "fog" && m.n === null) ? [x.uid] : [])));
+
+/** The clam's shell, once what the turn or the card did is done: open at the second card, shut as the next turn comes. */
+function shells(at: At): Ask[] {
+  const [was, is] = [at.before, at.obs].map((o) => new Map((fightOf(o)?.enemies ?? []).map((x) => [x.uid, marksOf(o!, x.uid).some((m) => m.id === "shut")])));
+  const turned = [...is!].filter(([uid, shut]) => was!.has(uid) && was!.get(uid) !== shut);
+  if (turned[0] === undefined) return [];
+  // The lid is some way coming down (theatre.tsx eases it), and claps as it lands.
+  return turned[0][1] ? [{ sound: "shell.shuts", after: 130, real: true }] : [{ sound: "shell.opens" }];
+}
 
 function energy(e: Event<"energy">, within: Within, at: At): Ask[] {
   const play = blockOf(within, "play");
   if (play === null || flat(play).filter((x) => x.e === "energy").at(-1) !== e) return [];
+  const was = fogged(at.before), closes = fogged(at.obs).some((uid) => !was.includes(uid));
+  return [...lamp(e, at), ...(closes ? [{ sound: "foe.fog", after: 140 } as const] : [])];
+}
+function lamp(e: Event<"energy">, at: At): Ask[] {
   const before = fightOf(at.before)?.energy ?? null;
-  if (e.after === 1 && before !== 1) {
-    const lit = Math.min(ASKED.length, at.obs?.lantern.lit ?? 0);
-    const more = ASKED.slice(0, lit).map((n, i): Ask => ({ ...struck(hz(n)), gain: -5 - i, after: 290 + 115 * i }));
-    return [{ sound: "wick.catch", dip: 5 }, ...more];
-  }
-  if (e.after === 0 && before === 1) return [{ sound: "wick.out" }];
+  // The wick says itself that it catches (`caught`).
+  if (isOne(e.after, at)) return [];
+  if (e.after === 0 && isOne(before, at)) return [{ sound: "wick.out" }];
   return e.delta > 0 ? [{ sound: "flame.up", rate: 1.3, gain: -8 }] : [];
+}
+
+/** Each time the wick catches; the figure it asks is heard once a play. */
+function caught(e: Event<"mech">, within: Within, at: At): Ask[] {
+  const play = blockOf(within, "play");
+  if (play !== null && flat(play).find((x) => x.e === "mech" && x.ev === "catch") !== e) return [{ sound: "wick.catch" }];
+  const lit = Math.min(ASKED.length, at.obs?.lantern.lit ?? 0);
+  return [{ sound: "wick.catch", dip: 5 }, ...ASKED.slice(0, lit).map((n, i): Ask => ({ ...struck(hz(n)), gain: -5 - i, after: 290 + 115 * i, real: true }))];
 }
 
 function status(e: Event<"status">, within: Within): Ask[] {
   if (e.delta <= 0) return [];
   if (e.status === "grit") {
+    // A newcomer that brings its Flame along is heard by its own voice.
+    if (comersWith(e, within).length > 0) return [];
     if (e.unit.unit !== "player") return [{ sound: "flame.up", rate: 0.75, gain: -5 }];
     if (blockOf(within, "endTurn") !== null) return [{ sound: "wick.spark" }];
     // The lantern's own flame has its sound where the lantern says so (`mech`).
@@ -127,30 +185,57 @@ function moved(e: Event<"cardMoved">, within: Within): Ask[] {
   const k = Math.max(0, alike.indexOf(e));
   if (e.to === "exhausted") return [{ sound: "card.burn", gain: -Math.min(6, 2 * k), after: Math.min(240, 60 * k) }];
   if (e.to === "habits") return [{ sound: "habit" }];
+  if (e.to === "taken") return [{ sound: "card.gulp", rate: semitones(-2 * k), gain: -2 * k, after: 90 * k }];
   if (e.to === "hand" && e.from !== "resolving") return [{ sound: "card.draw", rate: semitones(Math.min(9, k)), gain: -Math.min(3, k / 2) }];
   if (e.from === "hand" && e.to === "discard") return k > 5 ? [] : [{ sound: "card.drop", rate: semitones(-k), gain: -k, after: 38 * k }];
   return [];
 }
 
-/** A fight won, as the stage tells its end (beats.tsx `endOf`): a keeper's beacon first, then what became of the lantern. */
+/** A fight won, as the stage tells its end (beats.tsx `endOf`): a keeper's beacon first, then, as its sound thins, what became of the lantern. */
 function won(at: At): Ask[] {
   const boss = (fightOf(at.before)?.enemies ?? []).some((x) => weightOf(x.enemy) === "boss");
   const last = at.obs?.lantern.last;
-  const lamp = last === "lit" ? "lantern.kept" : last === "out" ? "lantern.out" : "fight.won";
+  const lamp = last === "lit" || last === "kept" || last === "given" ? "lantern.kept" : last === "out" ? "lantern.out" : "fight.won";
   if (!boss) return [{ sound: lamp, after: 160, dip: last === "lit" ? 6 : 3 }];
   // After the third the night's end is heard, and nothing over it.
-  return [{ sound: "beacon", after: BEACON.wick, dip: 12, alone: 8500 }, ...(last === "dark" || at.obs?.run.act === 3 ? [] : [{ sound: lamp, after: 5200, gain: -3 } as const])];
+  return [{ sound: "beacon", after: BEACON.wick, dip: 12, alone: 8500 }, ...(last === "dark" || at.obs?.run.act === 3 ? [] : [{ sound: lamp, after: 5200, real: true, gain: -3 } as const])];
 }
+
+/** How long after the blow that ends a fight its tune's last chord is struck, ms: the splash first. */
+const CHORD_MS = FELT_MS + 300;
+/** The last foe of a fight gone, and the fight won: its act's tune stops there and ends on its chord, `after` ms on. A keeper's has its beacon. */
+function ends(fall: Event<"defeated">, within: Within, at: At, after: number): Ask[] {
+  const before = fightOf(at.before);
+  if (before === null || fightOf(at.obs) !== null || (at.obs?.run.hp ?? 0) <= 0 || before.enemies.some((x) => isBoss(x.enemy))) return [];
+  if (within[0] === undefined || flat(within[0]).filter((x) => x.e === "defeated").at(-1) !== fall) return [];
+  const act = at.before!.run.act;
+  return [{ sound: act === 3 ? "won.3" : act === 2 ? "won.2" : "won.1", after, alone: 3800 }];
+}
+
+/** The run lost: the light goes out for good. */
+const LOST: Ask = { sound: "run.lost", dip: 14, alone: 5200 };
+
+const isBoss = (foe: string | null): boolean => foe !== null && weightOf(foe) === "boss";
+
+/** A foe going down into the sea, and its own voice with it. */
+const falls = (foe: string | null, after = 0): Ask[] => [{ sound: "foe.falls" } as const, ...(foe === null ? [] : call(foe, -5, GOING))].map((a) => (after === 0 ? a : { ...a, after }));
 
 function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
   switch (e.e) {
-    case "hit":
-      return e.target.unit === "enemy" ? blow(e, within, at) : hurt(e, at);
+    case "hit": {
+      if (e.target.unit !== "enemy") return hurt(e, at);
+      const fell = fallBy(e, within);
+      return [
+        ...(e.absorbed <= 0 || foeOf(e.target.uid, at) !== PLANKED ? blow(e, within, at) : [...blow(e, within, at).filter((s) => s.sound !== "blow.held"), { sound: "planks.off", rate: semitones(3 - Math.min(8, e.absorbed / 3)) } as const]),
+        ...(fell === null || isBoss(foeOf(e.target.uid, at)) ? [] : [...falls(foeOf(e.target.uid, at), FELT_MS), ...ends(fell, within, at, CHORD_MS)]),
+      ];
+    }
     case "hp":
       if (e.cause === "heal") return e.delta > 0 ? [{ sound: "heal" }] : [];
       return [...(e.cause === "bleeding" ? [{ sound: "bleed.toll" } as const] : []), ...low(e, at)];
     case "block":
       if (e.delta <= 0) return [];
+      if (e.unit.unit === "enemy" && foeOf(e.unit.uid, at) === PLANKED) return [{ sound: "planks.on", rate: semitones(3 - Math.min(8, e.after / 6)) }];
       return [{ sound: "block", rate: semitones(e.unit.unit === "player" ? 2 - Math.min(9, e.after / 5) : -5), gain: e.unit.unit === "player" ? 0 : -6 }];
     case "energy":
       return energy(e, within, at);
@@ -174,14 +259,22 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "intent":
       return e.hesitate && blockOf(within, "play") !== null ? [{ sound: "hush" }] : [];
     case "mech":
-      return e.by === "wick" && e.ev === "carried" ? [{ sound: "lantern.carried", dip: 4 }] : [];
-    case "arrived":
-      return [{ sound: voiceOf(e.def, weightOf(e.def)), gain: -2 }];
+      // A room of the Nautilus lights up: each one deeper in is a note higher.
+      if (e.by === "foes" && e.ev === "learns") return [{ sound: "foe.learns", rate: semitones([0, 5, 7, 12, 17, 19, 24][Math.min(6, e.n - 1)]!), gain: -Math.min(4, e.n - 1), after: 60 }];
+      if (e.by === "foes" && e.ev === "steals") return [{ sound: "card.draw", rate: semitones(-5) }];
+      if (e.by === "foes") return e.ev === "locks" ? [{ sound: "lock.shut" }] : e.ev === "opens" ? [{ sound: "lock.open", dip: 3 }] : [];
+      if (e.by !== "wick") return [];
+      return e.ev === "carried" ? [{ sound: "lantern.carried", dip: 4 }] : e.ev === "catch" ? caught(e, within, at) : [];
+    case "arrived": {
+      // A slow frame may bring several of a kind at once, and the shell plays one sound once in 40 ms: each is heard.
+      const kin = within[0] === undefined ? [] : flat(within[0]).filter((x) => x.e === "arrived" && x.def === e.def);
+      return call(e.def, -2).map((a) => ({ ...a, after: 45 * Math.max(0, kin.indexOf(e)), real: true }));
+    }
     case "defeated": {
       const foe = foeOf(e.enemy, at);
       // A keeper that comes back as something else has not fallen yet: its great fall is for the fight's end.
-      if (foe !== null && weightOf(foe) === "boss" && fightOf(at.obs) === null) return [{ sound: "keeper.falls", dip: 10, alone: 4000 }];
-      return [{ sound: "foe.falls" }, ...(foe === null ? [] : [{ sound: voiceOf(foe, weightOf(foe)), rate: 0.72, gain: -5 }])];
+      if (isBoss(foe) && fightOf(at.obs) === null) return [{ sound: "keeper.falls", dip: 10, alone: 4000 }];
+      return felledByBlow(e, within) && !isBoss(foe) ? [] : [...falls(foe), ...ends(e, within, at, 300)];
     }
     case "encounterStarted":
       return [{ sound: (fightOf(at.obs)?.enemies ?? []).some((x) => weightOf(x.enemy) !== "medium") ? "fight.hard" : "fight.begins", dip: 4 }];
@@ -190,7 +283,8 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "actStarted":
       return [{ sound: "act" }];
     case "runEnded":
-      return [e.result === "won" ? { sound: "run.won", after: 1500, dip: 14, alone: 9000 } : { sound: "run.lost", dip: 14, alone: 5200 }];
+      // A light put out in a fight is heard as it goes out there (`encounterEnd`), not on the page after it.
+      return e.result === "won" ? [{ sound: "run.won", after: 1500, dip: 14, alone: 9000 }] : fightOf(at.before) === null ? [LOST] : [];
     default:
       return [];
   }
@@ -208,19 +302,30 @@ function speaks(uid: number, at: At): boolean {
 
 /** The sounds of one cue; `seen` is what the stage shows for it. */
 export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): readonly Ask[] {
+  // An answer to the dark water is heard part by part, as it is seen: its events add nothing.
+  const day = cue.t === "block" ? cue.block : cue.t === "event" ? cue.within.at(-1) : undefined, deed = day?.block === "day" ? deedOf(at.before, at.obs) : null;
+  if (deed !== null) return cue.t === "block" && cue.edge === "start" ? deedAsks(deed, at.level === "off") : [];
   if (cue.t === "event") return ofEvent(cue.event, cue.within, at);
-  if (cue.t !== "block" || cue.edge !== "start") return [];
+  if (cue.t !== "block") return [];
+  if (cue.edge === "end") return cue.within.length === 0 && (cue.block.block === "play" || cue.block.block === "turnStart") ? shells(at) : [];
   if (cue.block.block === "play") {
     // A play that waits on a choice goes on in a second block of its own; the card is laid once.
     const laid = flat(cue.block).some((e) => e.e === "cardMoved" && e.to === "resolving");
-    return laid ? [{ sound: "card.lay" }, ...climb(playNumber(at) + 1, fightOf(at.before)?.turn ?? 1)] : [];
+    return laid ? [{ sound: "card.lay" }, ...climb(playNumber(at) + 1, fightOf(at.before)?.turn ?? 1), ...rises(at)] : [];
   }
   if (cue.block.block === "endTurn") return [{ sound: "turn.over" }];
-  if (cue.block.block === "encounterEnd") return flat(cue.block).some((e) => e.e === "encounterEnded" && e.result === "victory") ? won(at) : [];
+  if (cue.block.block === "encounterEnd") {
+    const end = flat(cue.block).find((e) => e.e === "encounterEnded");
+    return end?.result === "victory" ? won(at) : end?.result === "loss" ? [{ ...LOST, after: 160 }] : [];
+  }
   if (cue.block.block !== "enemyAct") return [];
   const who = seen.find((b) => b.beat === "turn")?.who;
   const foe = (fightOf(at.before)?.enemies ?? []).find((e) => enemyId(e.uid) === who);
-  return foe === undefined || !speaks(foe.uid, at) ? [] : [{ sound: voiceOf(foe.enemy, weightOf(foe.enemy)), gain: -5 }];
+  if (foe === undefined) return [];
+  if (foe.intent?.action === BITE && !foe.intent.hesitate) return call(foe.enemy, 0).map((a) => ({ ...a, lands: CLAP }));
+  const own = MOVES[foe.intent?.action ?? ""];
+  const hush: Ask[] = seen.some((b) => b.beat === "own" && b.move === say.hush) ? [{ sound: "hurt.hush", lands: HUSH_MS, dip: 26 }] : [];
+  return [...hush, ...(speaks(foe.uid, at) ? call(foe.enemy, -5) : []), ...(own === undefined || foe.intent?.hesitate === true ? [] : [{ sound: own }])];
 }
 
 /** The stage's cue table with its sounds. */

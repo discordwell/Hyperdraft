@@ -63,14 +63,24 @@ float lips(float k, float w){ return (smoothstep(.55,1.18,k)*smoothstep(2.7,1.25
 `;
 
 const MOVE = /* glsl */ `
-uniform sampler2D states; uniform float time, breathe; uniform vec4 blow; uniform float blowT, spot;
+uniform sampler2D states; uniform float time, breathe; uniform vec4 blow; uniform float blowT, spot, beatT; uniform vec4 dents[3];
 ${GASH}
+// one beat of her tail: she draws it back, strikes, and it swings out. The end of it comes after the root, and her head hardly knows (the same in now3, index.ts)
+float swell(float t, float a, float b){ return t<=a || t>=b ? 0. : .5-.5*cos(6.2832*(t-a)/(b-a)); }
+float stroke(float t){ return swell(t,.32,1.10) - .30*swell(t,0.,.55) - .26*swell(t,.86,1.75); }
+float aft(float x){ return clamp((1.6-x)/6.6, 0., 1.1); }
+vec3 beaten(vec3 p){ float k = aft(p.x), s = stroke(beatT-.24*k)*k*k; return vec3(p.x+.09*swell(beatT,.5,2.1), p.y+.62*stroke(beatT-.10-.24*k)*k*k, p.z+1.9*s); }
+/** The light goes round with the bend. */
+vec3 leant(vec3 p, vec3 n){ vec3 d = (beaten(p+vec3(.05,0.,0.))-beaten(p))/.05; return normalize(vec3(n.x-d.y*n.y-d.z*n.z, n.y, n.z)); }
 // the whole of her: a slow bend that runs from bow to stern, and what a blow does to it
 vec3 whole(vec3 p){
+  if (beatT < 2.4) p = beaten(p);
   p.y += .055*sin(p.x*.34 - time*.55)*breathe; p.z += .04*sin(p.x*.27 - time*.42+1.)*breathe;
   float d = distance(p, blow.xyz), a = blow.w*exp(-blowT*3.2);
   p += normalize(p-blow.xyz+1e-3)*a*.16*sin(d*3.2-blowT*16.)*exp(-d*.55);
   p.x -= a*.12*sin(blowT*9.);
+  // where a blow has pressed her back in, and the push that runs from there to both ends of her (struck.ts)
+  float at = p.x; for (int i=0;i<3;i++) { float e = (at-dents[i].x-dents[i].w)*dents[i].z, f = (at-dents[i].x+dents[i].w)*dents[i].z; p.y -= .5*dents[i].y*(exp(-e*e)+exp(-f*f)); }
   return p;
 }
 `;
@@ -119,6 +129,7 @@ void main(){
   #ifdef SHEET
   p += n*u*breathe*.16*sin(time*1.7 + p.x*3.1 + p.y*2.3);
   #endif
+  if (beatT < 2.4) n = leant(p, n);
   p = whole(p);
   vPos = position; vW = p; vN = n; vQ = q; vMat = mix(mat, vec4(.1,0.,0.,0.), away0); vBake = mix(bake, vec4(open1,.1,.5,0.), away0); vGone = away0; vRaw = raw; vMine = spot < .5 ? 1. : float(part) == spot ? own : 0.; vState = vec4(u, st.y, st.z, st.w)*vec4(1.,own,own,own);
   gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
@@ -333,15 +344,23 @@ void main(){
 }`;
 
 const CRATE_V = /* glsl */ `
-in vec3 tint; in vec4 tag; in vec2 uv2; in float face;
+in vec3 tint; in vec4 tag; in vec2 uv2; in float face; uniform vec4 hops; uniform float hopsAt;
 ${MOVE}
 out vec3 vL, vW, vN, vT; out vec4 vTag; out vec2 vUv; flat out float vFace; out vec4 vState;
 void main(){
   int part = int(tag.y+.5); vec4 st = texelFetch(states, ivec2(part,0), 0), root = texelFetch(states, ivec2(part,1), 0);
   vec4 w = instanceMatrix*vec4(position,1.); vec3 p = w.xyz;
-  if (part>0) p = mix(root.xyz, p, st.x);
+  mat3 rolled = mat3(1.);
+  if (part>0) {
+    // a hand has it: it comes out of its rack a little, and rolls about its long axis
+    vec4 push = texelFetch(states, ivec2(part,2), 0); float a = texelFetch(states, ivec2(part,5), 0).w;
+    if (a != 0.) { vec3 u = normalize(instanceMatrix[0].xyz); float C1 = cos(a), S1 = sin(a), k = 1.-C1; rolled = mat3(C1+u.x*u.x*k, u.y*u.x*k+u.z*S1, u.z*u.x*k-u.y*S1, u.x*u.y*k-u.z*S1, C1+u.y*u.y*k, u.z*u.y*k+u.x*S1, u.x*u.z*k+u.y*S1, u.y*u.z*k-u.x*S1, C1+u.z*u.z*k); p = instanceMatrix[3].xyz + rolled*(p-instanceMatrix[3].xyz); }
+    p = mix(root.xyz, p, st.x) + push.xyz;
+  }
+  // it comes after her when she is struck down from under it
+  float off = min(2.999, abs(instanceMatrix[3].x-hopsAt)/3.); int one = int(off); p.y += mix(hops[one], hops[one+1], off-float(one));
   p = whole(p);
-  vL = position; vW = p; vN = normalize(mat3(instanceMatrix)*(normal/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)))); vT = tint; vTag = tag; vUv = uv2; vFace = face; vState = part>0?st:vec4(0.);
+  vL = position; vW = p; vN = normalize(rolled*mat3(instanceMatrix)*(normal/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)))); vT = tint; vTag = tag; vUv = uv2; vFace = face; vState = part>0?st:vec4(0.);
   gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
 }`;
 const CRATE_F = /* glsl */ `

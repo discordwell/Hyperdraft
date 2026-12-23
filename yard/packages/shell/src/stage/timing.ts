@@ -2,7 +2,7 @@
 // beats (timeline.ts); the stage moves the same beats inside these windows, so a heavy blow holds as long as the stage
 // takes to land it. Mapped over the shell's beat kinds, so a new kind fails to compile until it has a timing.
 
-import type { Beat, BeatKind, MotionLevel, Speed } from "../game.ts";
+import type { Beat, BeatKind, FallHow, MotionLevel, OwnMove, Speed } from "../game.ts";
 import { melee } from "./beats.ts";
 import { ACT_LEAD, defeatMs, windowPause } from "./weight.ts";
 
@@ -22,19 +22,35 @@ export type TimingCtx = {
    * How long a figure's going runs from its defeat beat's start until it is gone, in ms at Normal, as the stage runs it
    * (`Replayer.setGoing`): `kill` is the pause of the blow its fall lands on, or null. Absent or null with no stage.
    */
-  readonly going?: (who: string, how: "fall" | "flee", kill: number | null) => number | null;
+  readonly going?: (who: string, how: FallHow, kill: number | null) => number | null;
+  /** How long a card played out of the hand flies to where it acts, in ms at Normal (`Replayer.setPlays`); absent or 0 for one that does not. */
+  readonly plays?: (uid: number) => number;
+  /** What every length is multiplied by once laid (`speedFactor`, never 0), for a hold of the page's own time. Absent: 1. */
+  readonly factor?: number;
 };
 
 const fixed = (ms: number): Timing => ({ dur: ms, gap: ms });
+const ownMove = (by: OwnMove): Timing => ({ dur: by.ms, gap: by.waits ?? by.ms });
 
 /** An attacker's walk back after its attack's last hit: the next cue waits for it. */
 export const RETURN_MS = 150;
 
+/** A card played, from where it acts to its pile (fx/fx.ts). */
+export const HOME_MS = 200;
+
 /** How long a figure's own move runs that a pose names no time for, where the figure strikes nothing in it. */
 export const MOVE_MS = 700;
 
-/** A status's stamp: it slams on in 120, holds 220 and drops to the plate in 120; the next cue may start after 180. */
-export const STAMP = { land: 120, hold: 220, drop: 120, gap: 180 } as const;
+/** One stepping out of a way on another's body (director.ts `stepOut`): coming out into the opening, and its two blinks there. */
+export const DOORWAY = { out: 220, blinks: 420 } as const;
+/** One that will get up again goes over (`fall`) and lies there: long enough to be seen down. */
+export const GOES_DOWN = { fall: 320, lies: 300 } as const;
+
+/** One that fell getting up where it lies, ending in the stamp of its feet. */
+export const GETS_UP_MS = 640;
+
+/** A status's stamp: it slams on in 120, holds 220 and drops to the plate in 120; the next cue may start after 180. `off`: one that goes down, which has no stamp. */
+export const STAMP = { land: 120, hold: 220, drop: 120, gap: 180, off: 80 } as const;
 
 type BeatOf<K extends BeatKind> = Extract<Beat, { readonly beat: K }>;
 
@@ -76,9 +92,10 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   hit: (b, c) => fixed(c.level === "off" ? readMs(b.blocked ? 0 : b.amount) : 220 + windowPause(b.amount, b.by, b.force)),
   guard: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 180),
   heal: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 300),
-  status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : { dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
-  arrive: (_b, c) => fixed(c.level === "off" ? READ_MS : 350),
-  defeat: (b, c) => fixed(c.level === "off" ? 0 : defeatMs(b.how, b.weight)),
+  // One that goes down or off stamps nothing: its plate changes and the turn goes on.
+  status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : b.delta <= 0 ? fixed(STAMP.off) : { dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
+  arrive: (b, c) => (c.level !== "off" && b.by !== undefined ? ownMove(b.by) : fixed(c.level === "off" ? READ_MS : b.from === "floor" ? GETS_UP_MS : b.out === undefined ? 350 : 350 + DOORWAY.out + DOORWAY.blinks)),
+  defeat: (b, c) => (c.level !== "off" && b.by !== undefined ? ownMove(b.by) : fixed(b.how === "down" ? (c.level === "off" ? READ_MS : GOES_DOWN.fall + GOES_DOWN.lies) : c.level === "off" ? 0 : defeatMs(b.how, b.weight))),
   // A pose shows at least half a second, unless its own move is shorter; what it does may start as it comes on.
   pose: (b, c) => {
     if (c.level === "off") return fixed(0);
@@ -87,14 +104,15 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   },
   // It eases over beside whatever comes next.
   turned: () => fixed(0),
-  // Cards fly overlapping, one every 90 ms.
-  card: (_b, c) => (c.level === "off" ? fixed(0) : { dur: 200, gap: 90 }),
+  // Cards fly overlapping, one every 90 ms; those of a whole hand, twice as close.
+  card: (b, c) => (c.level === "off" ? fixed(0) : b.quick === true ? { dur: 160, gap: 45 } : { dur: 200, gap: 90 }),
   cut: (_b, c) => fixed(c.level === "off" ? 0 : 300),
-  hold: (b) => fixed(Math.max(0, b.ms)),
+  hold: (b, c) => fixed(Math.max(0, b.ms) / (b.real === true ? (c.factor ?? 1) : 1)),
   // The game's own drawing moves with what comes next, unless the game holds for it; nothing waits for it at off.
   scenery: (b, c) => fixed(c.level === "off" ? 0 : Math.max(0, b.ms ?? 0)),
   own: (b) => fixed(Math.max(0, b.ms)),
   sound: () => fixed(0),
+  pace: () => fixed(0),
 };
 
 /** An attacker's walk home after its last hit, at a level: none at off, where nobody stepped out. */

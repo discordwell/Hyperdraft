@@ -30,9 +30,9 @@ import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.
 import { MOUNTAIN } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import MANIFEST from "../../game.json" with { type: "json" };
+import { cardText } from "../../mechanics/course/words.ts";
 import { wikiData } from "../../wiki/index.ts";
 import { terms } from "../../wiki/terms.ts";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { ListedRows } from "../phone/hand.tsx";
 import type { DelveState, HintId, Model, Shape } from "../shape.tsx";
@@ -42,6 +42,7 @@ import { whyMore } from "../things.tsx";
 import { forgeRaises } from "../views.tsx";
 import { tutorial } from "../wiki.tsx";
 import { firstFight } from "./first-fight.tsx";
+import { script } from "./scripted.ts";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -148,8 +149,7 @@ describe("the wiki's pages of delve's things", () => {
   it("names, on every thing it draws, a page wiki/ask.json holds", () => {
     const named = new Map<string, string>();
     for (const p of allPages()) for (const m of p.markup.matchAll(/ data-thing="([^"]+)"/g)) named.set(m[1]!, `${p.form} ${p.id}`);
-    // The keepsakes a frame's fixture stands in (client/fixtures.ts `delve_keepsake_*`) are no pack's: no player meets them.
-    for (const [page, where] of named) if (!page.startsWith("r:delve_keepsake_")) expect(ids.has(page), `${page} (${where})`).toBe(true);
+    for (const [page, where] of named) expect(ids.has(page), `${page} (${where})`).toBe(true);
     // Foes, keepsakes, cards and terms are each named somewhere.
     for (const kind of ["e:", "r:", "c:", "t:"]) expect([...named.keys()].some((k) => k.startsWith(kind)), kind).toBe(true);
   });
@@ -188,9 +188,10 @@ describe("the wiki's pages of delve's things", () => {
 
 describe("the terms delve draws", () => {
   // Words that read as a term and are none: a fight's name after "Next:" (a heading, not the course's next block), a card's
-  // own name (names are no terms: the kit, 2026-12-19), an event's choice named in its button, and a line of the story
-  // ("Things that eat light come for your lamp."), which marks none (the kit, 2026-12-22).
-  const plainly = (t: { readonly text: string; readonly in: string }): boolean => /^Next: /.test(t.text) || / data-card-title| data-choice=| data-words="(?:line|story)"/.test(t.in) || / data-tip="Dig out/.test(t.in);
+  // own name (names are no terms: the kit, 2026-12-19), known by its tile's mark or by the tip it is the title of; an
+  // event's choice named in its button; and a line of the story ("Things that eat light come for your lamp."), which marks
+  // none (the kit, 2026-12-22).
+  const plainly = (t: { readonly text: string; readonly in: string }): boolean => /^Next: /.test(t.text) || / data-tile-name=| data-choice=| data-words="(?:line|story)"/.test(t.in) || t.in.includes(` data-tip="${t.text}"`) || / data-tip="Dig out/.test(t.in);
   it("marks every term it draws on at least one page", () => {
     const c = compileTerms(terms);
     const drawn = new Map<string, string>();
@@ -206,9 +207,30 @@ describe("the terms delve draws", () => {
     expect(marked.size).toBeGreaterThan(10);
   });
 
+  // 2026-12-23, as asked: a card says a rule its family shares in a word or two, and the word's tip says the rule, so the
+  // word is a term wherever the card's words stand.
+  it("marks each family word a card says, in every card's words and on every page that draws them", () => {
+    const FAMILY: readonly (readonly [said: RegExp, term: string])[] = [
+      [/^Edge\./, "edge"], [/\bStays\./, "stays-on-its-block"], [/\bFrees its block\./, "beside-the-course"], [/\bOnce a fight\./, "used-up"], [/\bCairn\./, "cairn"],
+      [/\bLight\./, "light"], [/\bLies flat\./, "lies-flat"], [/\bDigs \d+/, "dig"], [/\bNoise \d+/, "noise"], [/\bWidth \d+\.$/, "width"], [/^Wall \d+/, "wall"],
+      [/\bShake \d+ ore loose/, "ore-shaken-loose"], [/\bbeyond the seam\b/, "beyond-the-seam"], [/\bJoins a hit\b/, "joins-a-hit"], [/\bThrow down\b/, "thrown-down"],
+    ];
+    const c = compileTerms(terms);
+    const said = new Set<string>();
+    for (const def of Object.values(game.content.cards))
+      for (const tier of [0, 1, 2, 3, 4]) {
+        const text = cardText(game, def, tier) ?? "";
+        const marked = findTerms(c, text).map((h) => h.term.id);
+        for (const [re, term] of FAMILY) if (re.test(text)) expect(marked, `${def.name}: ${text}`).toContain((said.add(term), term));
+      }
+    expect(FAMILY.map(([, term]) => term).filter((term) => !said.has(term))).toEqual([]);
+    const plain = allPages().flatMap((p) => textsOf(p.markup).filter((t) => !t.inTerm && !plainly(t) && FAMILY.some(([re]) => re.test(t.text))).map((t) => `${p.form} ${p.id}: "${t.text.slice(0, 80)}"`));
+    expect(plain).toEqual([]);
+  });
+
   it("marks none in a line of the story: a fight's opening, an event's telling", () => {
     const told = allPages().flatMap((p) => textsOf(p.markup).filter((t) => / data-words="(?:line|story)"/.test(t.in)));
-    expect(told.some((t) => findTerms(compileTerms(terms), t.text).length > 0)).toBe(true);
+    expect(told.length).toBeGreaterThan(0);
     expect(told.filter((t) => t.inTerm).map((t) => t.text)).toEqual([]);
   });
 

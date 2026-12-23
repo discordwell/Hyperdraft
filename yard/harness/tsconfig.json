@@ -4,5 +4,5 @@
     "types": ["node"]
   },
   "include": ["**/*.ts"],
-  "exclude": ["node_modules", "starter"]
+  "exclude": ["node_modules", "starter", "ground"]
 }

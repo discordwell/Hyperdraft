@@ -4,13 +4,13 @@ import { expect, test } from "vitest";
 import { book, fight, tongue } from "../content/index.ts";
 import { FOES } from "../content/foes.ts";
 import type { Fight, Kind } from "../fight/index.ts";
-import type { Begin } from "../rules/types.ts";
+import type { Begin } from "../content/types.ts";
 
 const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
 const groups = Object.entries(book.groups);
 const start = (seed: number, group: string, begins: readonly Begin[], artifacts: readonly string[] = []): Fight => {
   const g = book.groups[group]!;
-  return fight.start({ seed, act: g.act, rank: g.rank, group, foes: g.foes, deck: ["gun", "gun", "gun", "blast", "plate", "plate", "pot"].map((id, i) => ({ uid: `c${i}`, id, level: 0 })), artifacts: artifacts.map((id) => ({ id, counts: {} })), hull: 70, hullMax: 70, rules: tongue.rules(book.numbers.rules, artifacts), begins });
+  return fight.start({ seed, act: g.act, rank: g.rank, group, foes: g.foes, deck: ["gun", "gun", "gun", "blast", "plate", "plate", "pot"].map((id, i) => ({ uid: `c${i}`, id, level: 0 })), artifacts: artifacts.map((id) => ({ id, counts: {} })), health: 70, healthMax: 70, rules: tongue.rules(book.numbers.rules, artifacts), begins });
 };
 const near = (s: Fight): number => s.foes.reduce((n, f) => n + Math.hypot(f.x - s.me.x, f.y - s.me.y), 0) / s.foes.length;
 const each = (check: (seed: number, group: string, plain: Fight) => void): void => {

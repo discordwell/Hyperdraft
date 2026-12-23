@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { observe, step } from "@yard/core";
-import { actionNames, parseCommand, renderObservation } from "../src/index.ts";
+import { actionNames, parseCommand, renderObservation, settingDone } from "../src/index.ts";
 import { ADD, atFence, basics, button, game, held, stubMap, walk, withSettings } from "../../core/test/run/between.ts";
 
 describe("a module's setting in the text game", () => {
@@ -21,12 +21,13 @@ describe("a module's setting in the text game", () => {
 
   it("is taken typed as it reads, case and spacing loose, or by its key", () => {
     const obs = observe(game, board);
-    for (const typed of ["add a scaffold basic", "  Add a  Scaffold Basic ", ADD]) {
+    for (const typed of ["add a scaffold basic", "  Add a  Scaffold Basic ", "Add a Scaffold Basic (0 held)", ADD]) {
       const parsed = parseCommand(typed, actionNames(obs), obs, game);
       if (!parsed.ok) throw new Error(parsed.error);
       expect(parsed.legal.key).toBe(ADD);
       const r = step(game, board, parsed.legal.action);
       expect(r.ok && held(r.state)).toBe(1);
+      expect(r.ok && settingDone(parsed.legal.action, obs, observe(game, r.state))).toEqual(["Done: Add a Scaffold Basic (1 held)."]);
     }
   });
 

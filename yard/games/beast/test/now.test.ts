@@ -14,6 +14,7 @@ import { ruleCtx } from "../mechanics/cage/data.ts";
 import { cageAmounts } from "../mechanics/cage/words.ts";
 import { famOf } from "../mechanics/cage/ops/index.ts";
 import { turn } from "../mechanics/cage/ops/turn.ts";
+import { PLAIN } from "../content/relics.ts";
 import type { CageCardEv, CageState, TrophyKey } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { edit, fightOf, fixture, inHand, play, putIn, read, thingAt, toHand } from "./helpers/cage-fixture.ts";
@@ -46,6 +47,16 @@ describe("the number a count makes now is on the card's face", () => {
     expect(face(opening("eyes_alone", ["thumbnail"]), "thumbnail")).toContain("Gain 1 Block for each Hype (0 now).");
     expect(face(opening("eyes_alone", ["unboxing"]), "unboxing")).not.toContain("now)");
     expect(face(opening("eyes_alone", ["unboxing"], (_es, c) => void (c.hype = 2)), "unboxing")).toMatch(/for each Hype \(\d+ now\)\./);
+  });
+
+  // 2026-12-22: Double or Nothing's twice is in the number, and in what the card gives, from 10 Hype on.
+  it("under Double or Nothing, Go Viral says and gives twice the Hype from 10 on, and its own under 10", () => {
+    for (const [has, gives] of [[9, 9], [10, 20]] as const) {
+      const s = opening("eyes_alone", ["go_viral"], (_es, c) => void (c.hype = has), ["double"]);
+      expect(face(s, "go_viral")).toContain(`Double your Hype (${gives} now).`);
+      const after = play(s, inHand(s, "go_viral")[0]!).state;
+      expect((read(after).enc.mech![CAGE] as unknown as CageState).hype).toBe(has + gives);
+    }
   });
 
   it("off the hand it says its rule alone: the deck's page and a card as printed", () => {
@@ -117,7 +128,7 @@ function given(s: GameState, uid: CardUid, a: AmountNow, aimed: boolean): number
 
 describe("every card's number is what playing it gives", () => {
   const said = new Set<string>();
-  for (const trophies of [[], ["second_camera", "clearance"], ["confetti"]] as readonly (readonly TrophyKey[])[])
+  for (const trophies of [[], ["second_camera", "clearance"], ["confetti"], ["clicker"]] as readonly (readonly TrophyKey[])[])
     for (const k of KIND_KEYS)
       for (const tier of [0, 1]) {
         const s = rich([k, tier], trophies);
@@ -132,7 +143,9 @@ describe("every card's number is what playing it gives", () => {
             // Stage Dive's number is what it would do to a thing that can take it: its nerve is the most the target takes.
             const target = read(s).enc.enemies[0]!;
             const capped = def.type === "attack" && faceOps(def, tier).some((o) => o.op === "mech" && o.ev === "stopAtNerve");
-            expect(given(s, uid, a, def.type === "attack")).toContain(capped ? Math.min(a.n, target.hp) : a.n);
+            // What runs in under Confetti Cannon frightens the rest a little more: the trophy's own, and no card's number.
+            const n = capped ? Math.min(a.n, target.hp) : a.n, moved = given(s, uid, a, def.type === "attack");
+            expect(trophies.includes("confetti") ? moved.flatMap((x) => [x, x - PLAIN.confetti.fright]) : moved).toContain(n);
           });
         }
       }

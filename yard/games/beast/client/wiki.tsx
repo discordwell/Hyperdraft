@@ -7,12 +7,12 @@ import { cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.
 import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
-import { terms } from "../wiki/terms.ts";
+import { T, terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { DRESS_TIPS } from "./dress.tsx";
-import { TAKES_THING } from "./shape.tsx";
+import { CONTROL, TAKES_THING } from "./shape.tsx";
 import { freeNow } from "./cage.tsx";
-import { cageOf, encounterOf, faceOf, loudNumber, pageObs, presentedHand } from "./table.tsx";
+import { cageOf, encounterOf, faceOf, loudNow, loudNumber, pageObs, presentedHand } from "./table.tsx";
 
 /** A card of the pack at a tier as no fight prints it: what an offer, the deck and the wiki show. */
 function faceAt(def: CardDef, tier: number, g: Game = game): CardFaceView {
@@ -71,25 +71,25 @@ export function why(m: Model): WhyState | null {
 }
 
 /** The guide's words by the input in use: a finger taps, a mouse clicks, the keys pick. */
-const by = (s: TutorialSeen<Shape>, words: { readonly touch: string; readonly mouse: string; readonly keys: string }): string => words[s.input];
+export const by = (s: TutorialSeen<Shape>, words: { readonly touch: string; readonly mouse: string; readonly keys: string }): string => words[s.input];
 
 /** Every thing and every number of the fight, and the cage: what the guide's words speak about, and never stand on. */
 const FIGHT = '[data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of], [data-intent-of], [data-region="cage"], [data-pile-count]';
-const CAGE = "[data-open-cage]";
+export const CAGE = "[data-open-cage]";
 
 /**
  * A card that can be played on a thing now, never merely the first in the hand: the first hand of most first fights
  * opens on Put Up Bars, Duck or Hello, Everybody!, which take no thing (beast-wiki verify r1, 2026-12-20). A hand with no
  * such card shows no ring, and its first play ends the step.
  */
-const AIMED_CARD = `[${TAKES_THING}] [data-card-zone="hand"], [data-card-zone="hand"][${TAKES_THING}]`;
+export const AIMED_CARD = `[${TAKES_THING}] [data-card-zone="hand"], [data-card-zone="hand"][${TAKES_THING}]`;
 
 /** The Loud of the card picked up, else of the last Loud card out this turn; null for neither. */
 function loudInPlay(m: Model): number | null {
   const h = presentedHand(m);
   if (h === null) return null;
   const held = m.aim === null ? undefined : h.hand.find((c) => c.uid === m.aim);
-  const n = held === undefined ? null : loudNumber(pageObs(m), held);
+  const n = held === undefined ? null : loudNow(pageObs(m), held);
   return n ?? h.out.reduce<number | null>((last, c) => loudNumber(pageObs(m), c) ?? last, null);
 }
 
@@ -100,7 +100,23 @@ const pastNoise = (m: Model): boolean => {
   return first >= 0 && first < out.length - 1;
 };
 
-const cageSeen = (m: Model) => cageOf(pageObs(m));
+export const cageSeen = (m: Model) => cageOf(pageObs(m));
+
+/** The first card of his hand that puts up bars as it is played now, by the plays' own previews; null for none. */
+function barsCard(m: Model): number | null {
+  const [turn, bars] = [pageObs(m)?.turn, cageSeen(m)?.bars ?? 0];
+  const puts = (uid: number): boolean => m.legal.some((l) => l.action.t === "play" && (l.action.card as unknown as number) === uid && (turn?.previews[l.key]?.bars ?? 0) > bars);
+  return presentedHand(m)?.hand.find((h) => puts(h.uid))?.uid ?? null;
+}
+
+export const END_TURN = `[data-control="${CONTROL.endTurn}"]`;
+/** What the guide points at as it says what the cage pushes: END TURN once the bars hold; until then a card that puts some up, and the cage with none in the hand. */
+export function doorAt(m: Model): string {
+  if ((cageSeen(m)?.door.short ?? 0) <= 0) return END_TURN;
+  const card = barsCard(m);
+  return card === null ? CAGE : `[data-card-zone="hand"][data-card-uid="${card}"]`;
+}
+
 /** A door has shut on something, or something got out. */
 const doorDone = (m: Model): boolean => {
   const c = cageSeen(m);
@@ -127,11 +143,11 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     done: (s) => s.model.aim !== null || s.step?.action.t === "play" || s.step?.action.t === "endTurn",
   },
   {
-    // As a Loud card is picked up, beside the marks it puts on every loose thing; and after one was dragged out.
+    // As a Loud card is picked up, beside the marks it puts on every thing not shut in; and after one was dragged out.
     id: "noise",
     says: (s) => {
       const n = loudInPlay(s.model) ?? 0;
-      return `Loud ${n}: the noise frightens every loose thing by ${n} as well.`;
+      return `Loud ${n}: the noise frightens everything by ${n}, in the cage too.`;
     },
     at: AIMED_CARD,
     clear: FIGHT,
@@ -153,7 +169,8 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
       const n = c.door.short;
       return n > 0 ? `${push} Put up ${n} ${c.bars > 0 ? "more " : ""}${n === 1 ? "bar" : "bars"} to shut it in.` : `${push} Your ${c.bars} bars hold, and the door shuts.`;
     },
-    at: '[data-control="end-turn"]',
+    // Regression (a fresh player on Hard, 2026-12-22, shot 0024): it said "Put up 8 bars" with its ring round END TURN.
+    at: (s) => doorAt(s.model),
     clear: `${FIGHT}, ${CAGE}`,
     when: (s) => (cageSeen(s.model)?.door.heads ?? 0) > 0,
     done: (s) => doorDone(s.model),
@@ -187,6 +204,15 @@ const COMPILED = compileTerms(terms);
 export function thingPage(title: string): string | null {
   const hit = findTerms(COMPILED, title)[0];
   return hit === undefined ? null : `t:${hit.term.id}`;
+}
+
+/**
+ * What pointing at a trophy offered says. Where its words name the big noise, a number no page before the fight shows,
+ * it says what that is (a first-time player, 2026-12-22: the trophies after O-5 spoke of it and nothing there did).
+ */
+export function keepWords(t: { readonly name: string; readonly text: string }): { readonly title: string; readonly line: string } {
+  const noise = findTerms(COMPILED, t.text).find((h) => h.term.id === T.noise);
+  return { title: `Keep ${t.name}`, line: ["It works for the rest of the run.", ...(noise === undefined ? [] : [noise.term.page[0]])].join(" ") };
 }
 
 /**

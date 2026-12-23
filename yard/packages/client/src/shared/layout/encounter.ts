@@ -62,12 +62,33 @@ export type EncounterCounts = {
    * lower than the screen thought). The stage reports it (stage/fit.ts); 1 until it has.
    */
   readonly rowK?: number;
+  /** How much of the floor between them the enemies' row has crossed, 0 to 1 (a room rule's `near`: dummies who walk while nobody looks). */
+  readonly near?: number;
   /**
    * The run carries the last act's kit (rule 189): the phone's fight bar draws its four slots beside the relics, and
    * takes that much more of the top strip from the case band (encounter-phone.ts).
    */
   readonly kit?: boolean;
+  /** How many lines the list of what the case pays has under the band (Says.tsx `payLines`); none on a phone. */
+  readonly pays?: number;
+  /** How many people owe you one: each a calling card (Favors.tsx). None: no ground is kept for them. */
+  readonly owed?: number;
+  /** How many Habits are in play: on a phone they and the calling cards share one margin. */
+  readonly inPlay?: number;
 };
+
+/** A calling card's row and the gap under it, its widest, and the heading over the lot, at u = 1. */
+export const OWED = { row: 32, gap: 4, w: 172, head: 22 } as const;
+/** The odd rule's line at its tallest, two rows of it, with what stands off it on both sides (Says.tsx): what stands before the detective ends over it. */
+export const SAYS_ROOM = 84;
+
+/** The IN PLAY rail: its heading's height with the gap under it, and a card's. */
+export const RAIL = { head: 22, row: 32 } as const;
+/** How far before the detective's reach it stands where it has no room over his head: some of his poses hold a hand out. */
+const CLEAR_OF_HANDS = 32;
+
+/** The list of what the case pays, under the band: a line's height, the gap between two, its padding, and how far under the band it hangs, clear of the steps' tabs or with none there. */
+export const PAYS = { line: 22, gap: 3, pad: 6, tabs: 34, bare: 8 } as const;
 
 export type EncounterLayout = {
   /** The symbols' scale (ui-v2 section 8: `u = max(0.8, min(W/1440, H/900))`): an intent chip is 42u tall. */
@@ -89,6 +110,9 @@ export type EncounterLayout = {
   /** The band the figures act in, from the case band to the hand: where a card dropped plays. */
   readonly stage: Rect;
   readonly inPlay: Rect;
+  /** The calling cards of those who owe you one, the first at the foot, and the heading over them; empty and null with none. */
+  readonly favors: readonly Rect[];
+  readonly favorsHead: Rect | null;
   /** The stage between Augie's reach and the enemies' row, from the case band to the bottom band: the inspect panel's column. */
   readonly midStage: Rect;
   /** The stage's two clear columns from the case band to the bottom band: between Augie's reach and the enemies' row, and behind him. */
@@ -189,13 +213,14 @@ export function rowFit(row: readonly RowFigure[]): number {
 /**
  * The enemies' centres as shares of the width; the first at `clear` or right of it, the row then drawn together toward
  * its right end (screen look 3, defect 8, 2026-12-05: with four in a row the first stood 0.14 of the width from Augie, and
- * his boot or jab landed in that enemy's face).
+ * his boot or jab landed in that enemy's face). `near`: how much of the way from there to `clear` the whole row has come.
  */
-export function enemyCentres(n: number, clear = 0): number[] {
+export function enemyCentres(n: number, clear = 0, near = 0): number[] {
   const base = n <= STAGE.enemyX.length ? STAGE.enemyX.slice(0, n) : Array.from({ length: n }, (_, i) => CROWD.from + (i * (CROWD.to - CROWD.from)) / (n - 1));
   const from = base[0];
   const to = base[base.length - 1];
-  if (from === undefined || to === undefined || clear <= from) return base;
+  if (from === undefined || to === undefined) return base;
+  if (clear <= from) return clear === 0 || near === 0 ? base : base.map((x) => x - near * (from - clear));
   const start = Math.min(clear, ROW_FROM_MAX);
   return n === 1 ? [start] : base.map((x) => start + ((x - from) * (to - start)) / (to - from));
 }
@@ -478,6 +503,22 @@ export function spendSlotRects(clip: Rect, slot: { readonly w: number; readonly 
   return Array.from({ length: n }, (_, i) => rect(clip.x + CLIP_PAD + i * (w + CLIP_PAD), clip.y + CLIP_PAD, w, h));
 }
 
+/** The calling cards' places from the foot up, in `columns` of one height. */
+export function favorRects(x: number, foot: number, w: number, h: number, n: number, columns: number): Rect[] {
+  const rows = Math.ceil(n / columns);
+  return Array.from({ length: n }, (_, i) => rect(x + Math.floor(i / rows) * (w + OWED.gap), foot - ((i % rows) + 1) * h - (i % rows) * OWED.gap, w, h));
+}
+
+/** Their heading, over the highest of them. */
+export function headOver(cards: readonly Rect[]): Rect | null {
+  if (cards.length === 0) return null;
+  const top = Math.min(...cards.map((r) => r.y));
+  return rect(Math.min(...cards.map((r) => r.x)), top - OWED.head, cards[0]!.w, OWED.head);
+}
+
+/** Whether two stand in one column, whatever their heights. */
+export const lieOver = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w;
+
 /** The encounter's rectangles for a frame: the phone form's own (encounter-phone.ts), else the desk's tables. */
 export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   return f.form === "phone" ? phoneEncounterLayout(f, c) : deskEncounterLayout(f, c);
@@ -537,7 +578,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const augieX = spot.x;
   const augieH = figureH * spot.scale;
   const clear = markLift(c.augie) > 0 ? 0 : (augieX + AUGIE_AHEAD[c.pose ?? "idle"] * W_ * (augieH / ((STAGE.feet - STAGE.head) * unit)) + ENEMY_AHEAD * figureH * Math.max(1, c.heights[0] ?? 1) * Math.min(1, c.rowK ?? 1) + ROW_CLEAR * u) / W_;
-  const shares = enemyCentres(c.heights.length, clear);
+  const shares = enemyCentres(c.heights.length, clear, c.near);
   const slotW = slotShare(Math.max(1, c.heights.length), clear) * W_;
   const enemySlots = shares.map((s) => rect(s * W_ - slotW / 2, below, slotW, feetY - below));
   const enemyFeet = shares.map((s) => ({ x: s * W_, y: feetY }));
@@ -599,9 +640,28 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const pw = AUGIE_PLATE.w * u;
   const plateTo = (enemyPlates[0]?.x ?? W_) - PLATE_GAP * u - pw;
   const playerPlate = rect(Math.max(x(16, 16), Math.min(plateTo, augieX - AUGIE_PLATE.left * pw)), plateY, pw, plateH);
-  // The IN PLAY rail and the margin notes stand in the left margin, from under the case band to over the plate.
+  // The IN PLAY rail and the margin notes stand in the left margin, from under the case band, and what the case pays
+  // where that is listed, to over the plate; over the detective's head where he stands in that margin, and before him
+  // under the row of badges, where there is no room over it.
   const ip = { x: x(N.inPlay.x, W.inPlay.x), w: x(N.inPlay.w, W.inPlay.w) };
-  const inPlay = rect(ip.x, below + 8, ip.w, playerPlate.y - 8 - (below + 8));
+  const lines = c.pays ?? 0;
+  const paysFoot = lines === 0 ? 0 : bottom(band) + (PAYS.tabs + 2 * PAYS.pad + lines * PAYS.line + (lines - 1) * PAYS.gap) * u;
+  const railTop = Math.max(below, paysFoot) + 8;
+  const overHim = ip.x < ahead.from && ip.x + ip.w > augieBack;
+  const over = spot.y - augieH - 8 - railTop;
+  const before = overHim && over < RAIL.head + RAIL.row && ahead.to - ahead.from >= ip.w + CLEAR_OF_HANDS * u;
+  const y0 = before || gap === behind ? Math.max(railTop, laneFoot + 8) : railTop;
+  const rail = rect(before ? ahead.from + CLEAR_OF_HANDS * u : ip.x, y0, ip.w, overHim && !before ? Math.max(over, RAIL.head + RAIL.row) : playerPlate.y - 8 - y0);
+  // Who owes you one stands at the foot of the left margin; where the detective does, before him, over the odd rule's line.
+  const owed = c.owed ?? 0;
+  const ow = Math.min(ip.w, OWED.w * u);
+  const inHisPlace = ip.x + ow - 12 * u > augieBack && ahead.to - ahead.from >= ow + CLEAR_OF_HANDS * u;
+  const owedFoot = playerPlate.y - (inHisPlace ? SAYS_ROOM * u : 8);
+  // A judge's six in a low window are each a little lower, so the rail over them keeps a row.
+  const owedRow = Math.min(OWED.row * u, (owedFoot - rail.y - RAIL.head - RAIL.row - 8 - OWED.head - Math.max(0, owed - 1) * OWED.gap) / Math.max(1, owed));
+  const favors = favorRects(inHisPlace ? ahead.from + CLEAR_OF_HANDS * u : ip.x, owedFoot, ow, owedRow, owed, 1);
+  const favorsHead = headOver(favors);
+  const inPlay = favorsHead === null || !lieOver(rail, favorsHead) ? rail : { ...rail, h: Math.max(RAIL.head + RAIL.row, favorsHead.y - 8 - rail.y) };
 
   const bandRect = (t: { readonly x: number; readonly w: number }, wide: { readonly x: number; readonly w: number }) => rect(x(t.x, wide.x), tableTop, x(t.w, wide.w), handBottom - tableTop);
   // Past 1440 the hand has the added width, and what stands right of it moves with the right edge.
@@ -624,6 +684,8 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     picture,
     stage,
     inPlay,
+    favors,
+    favorsHead,
     midStage,
     asides: { ahead: rect(ahead.from, below, Math.max(0, ahead.to - ahead.from), tableTop - below), behind: rect(behind.from, below, Math.max(0, behind.to - behind.from), tableTop - below) },
     scene,

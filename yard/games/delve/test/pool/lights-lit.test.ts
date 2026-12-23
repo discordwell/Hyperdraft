@@ -56,8 +56,8 @@ describe("LN442: Light the Room is a light that stays lit beside the course for 
   });
 
   it("fault 1: it lifts every card laid at every Work after the one it is set in, not once", () => {
-    // Work 1 sets it and a Lampstone: two lights lit. Works 2 and 3 lay a stone Pick each: rise(2 - 1) = a tier each time.
-    const first = workOnce([lay(1, "lightroom", 0), lay(2, "lamp", 1)], { place: "hall", course: hall([]), foes: [{ hp: 99999 }] });
+    // Work 1 sets it and two Lampstones: three lights lit. Works 2 and 3 lay a stone Pick each: rise(3 - 2) = a tier each time.
+    const first = workOnce([lay(1, "lightroom", 0), lay(2, "lamp", 2), lay(5, "lamp", 3)], { place: "hall", course: hall([]), foes: [{ hp: 99999 }] });
     const second = workOnce([lay(3, "pick", 0)], { place: "hall", course: { ...first.c, built: first.c.built.map((b) => ({ ...b })) }, foes: [{ hp: 99999 }] });
     const third = workOnce([lay(4, "pick", 2)], { place: "hall", course: { ...second.c, built: second.c.built.map((b) => ({ ...b })) }, foes: [{ hp: 99999 }] });
     expect([hitsBy(second.f.calls, 3), hitsBy(third.f.calls, 4)]).toEqual([[at(2)], [at(2)]]);
@@ -65,8 +65,8 @@ describe("LN442: Light the Room is a light that stays lit beside the course for 
 
   it("fault 1: its card says it is a light that leaves its block and stays lit all fight, within the words a card holds", () => {
     const w = words("lightroom");
-    expect(w).toContain("It is a light: every foe is lit.");
-    expect(w).toContain("Leaves its block after its Work, still lit all fight.");
+    expect(w).toContain("Light.");
+    expect(w).toContain("Frees its block.");
     expect(w).not.toContain("still shining");
     expect(count(w)).toBeLessThanOrEqual(40);
   });
@@ -79,7 +79,7 @@ describe("LN444: one count of light, the lights lit", () => {
 
   it("every card that makes a light says it is one, and every card whose words say it is a light is one", () => {
     expect(lights.length).toBeGreaterThan(0);
-    for (const k of lights) expect([k, words(k)]).toEqual([k, expect.stringMatching(/It (is a light|counts as two lights)(: every foe is lit|, and one more for each foe fallen this fight)\./)]);
+    for (const k of lights) expect([k, words(k)]).toEqual([k, expect.stringMatching(/(^| )(Light|Two lights)(, \+1 per fallen foe)?\./)]);
     for (const k of Object.keys(KINDS) as KindKey[]) if (words(k).includes("every foe is lit")) expect([k, isLight(KINDS[k].course)]).toEqual([k, true]);
   });
 

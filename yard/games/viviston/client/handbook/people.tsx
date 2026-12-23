@@ -2,10 +2,10 @@
 
 import { useContext, useState } from "react";
 import { EXACT_ARMS, EXACT_PEOPLE } from "../../wiki/exact.ts";
-import { actsOf, cellOf, entryAt, rankOf, signalsWith } from "../../wiki/pages.ts";
+import { cellOf, entryAt, rankOf, signalsWith } from "../../wiki/pages.ts";
 import { costless } from "../../rules/stock.ts";
 import { type Made, peopleOf, strangersOn } from "../../wiki/odds.ts";
-import { ACT_NAMES, book, nameOf, tongue, wasOf } from "../../wiki/source.ts";
+import { actsOf, ACT_NAMES, book, nameOf, tongue, wasOf } from "../../wiki/source.ts";
 import { ARMS_SHOWN, HERS_SAY, PEOPLE_SAY, STOPS_SAY, TIP_SAY, WHICH_HAND, oneIn } from "../../wiki/words.ts";
 import { Craft } from "../craft.tsx";
 import { Figure, Mark } from "../marks.tsx";
@@ -27,7 +27,7 @@ const BOSSES: readonly number[] = [...new Set(ARM_IDS.map(bossOf))].sort();
 const armsOf = (act: number): string => PEOPLE_SAY.armsOf(ACT_NAMES[act - 1] ?? "", kindsOf(act).map(nameOf), ARMS_SHOWN);
 /** Whether its words speak of the hand in it: then it matters which one that is. */
 const forOne = (id: string): boolean => /\bhand in it\b/.test(tongue.personWords(id));
-const open = (id: string): boolean => entryAt.get(`r:${id}`)?.later === false;
+const open = (id: string): boolean => entryAt(`r:${id}`)?.later === false;
 
 export const ArmArt = ({ id }: { readonly id: string }) => <span className="hb-art"><ArmPic id={id} /></span>;
 
@@ -65,7 +65,7 @@ export function PersonPage({ id }: { readonly id: string }) {
   const acts = people[id]?.acts, at = (kind: Made): number => strangersOn(book, [{ act: acts?.[0] ?? 1, kind, group: null, grow: 0 }], { held: 1, containers: 0 }, () => 1).get(id)?.seen[0] ?? 0;
   const cell = cellOf(id);
   const [from, after] = [false, true].map((later) => signalsWith(id).filter((s) => (book.signals[s]?.after !== undefined) === later)) as [string[], string[]];
-  const signalRows = (of: readonly string[]) => <ul>{of.map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get(`u:${s}`)?.title}</b></To><i /><span>{STOPS_SAY.acts((book.signals[s]?.acts ?? [1, 2, 3]).map((a) => ACT_NAMES[a - 1] ?? ""))}</span></li>)}</ul>;
+  const signalRows = (of: readonly string[]) => <ul>{of.map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt(`u:${s}`)?.title}</b></To><i /><span>{STOPS_SAY.acts((book.signals[s]?.acts ?? [1, 2, 3]).map((a) => ACT_NAMES[a - 1] ?? ""))}</span></li>)}</ul>;
   const rows = [
     { to: "t:lifeboat", p: at("lifeboat"), line: PEOPLE_SAY.at.lifeboat(numbers.lifeboat) },
     { to: "t:port", p: at("port"), line: PEOPLE_SAY.at.port(...numbers.port.person) },
@@ -77,7 +77,8 @@ export function PersonPage({ id }: { readonly id: string }) {
         <h2>{PEOPLE_SAY.meet}</h2>
         {plain ? <>
           <p>{PEOPLE_SAY.plain(n, free)} {acts !== undefined && `${PEOPLE_SAY.acts(acts.map((a) => ACT_NAMES[a - 1] ?? ""))} `}{PEOPLE_SAY.chances}</p>
-          <ul>{rows.map((r) => <li key={r.to}><To to={r.to} className="hb-from-stop"><StopSign kind={r.to.slice(2)} size={34} /><b>{entryAt.get(r.to)?.title}</b></To><b className="hb-odd">{oneIn(r.p)}</b><span>{r.line}</span></li>)}</ul>
+          <ul>{rows.map((r) => <li key={r.to}><To to={r.to} className="hb-from-stop"><StopSign kind={r.to.slice(2)} size={34} /><b>{entryAt(r.to)?.title}</b></To><b className="hb-odd">{oneIn(r.p)}</b><span>{r.line}</span></li>)}</ul>
+          {from.length + after.length > 0 && <><p>{PEOPLE_SAY.signalToo}</p>{from.length > 0 && signalRows(from)}{after.length > 0 && <Shut what={STOPS_SAY.shut.after}>{signalRows(after)}</Shut>}</>}
         </> : cell !== undefined ? <>
           <p><Say text={rankOf(cell) === "boss" ? PEOPLE_SAY.lockedBoss(ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "") : PEOPLE_SAY.locked(hardIn(actsOf(cell)[0] ?? 1), ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "")} /></p>
           <Shut what={PEOPLE_SAY.which}><To to={`e:${cell}`} className="hb-from-foe"><Craft id={cell} w={150} /><b>{nameOf(cell)}</b></To></Shut>

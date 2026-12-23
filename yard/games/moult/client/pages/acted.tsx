@@ -1,0 +1,101 @@
+// A painted picture that does what it says once, as it comes up, and lies still after it (what each does: acts.ts); and
+// how one gives way to the next in the same frame: the figures go off to the left and the next come in behind them, on
+// the field that stays; or, where it is the same place, only who is in it changes. Nothing waits for any of it.
+
+import type { CSSProperties, ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Act, At, Part } from "./acts.ts";
+import { ACTS, lasts } from "./acts.ts";
+import { usePace } from "./goes.tsx";
+import { SHAPES } from "./pictures.ts";
+import { PASSES } from "./times.ts";
+
+/** The measure a picture is cut in: so wide, and as high as it is for that. */
+const W = 2000;
+const at = ([x, y]: At, h: number): string => `${((100 * x) / W).toFixed(3)}% ${((100 * y) / h).toFixed(3)}%`;
+const cutTo = (h: number, ...loops: readonly (readonly At[])[]): string => `polygon(evenodd, ${loops.flat().map((p) => at(p, h)).join(", ")})`;
+
+/** The picture, how high it is in its own measure, that measure in px, how fast it goes, and whether it is there to go at all. */
+export const Playing = createContext<{ readonly url: string; readonly h: number; readonly u: number; readonly pace: number; readonly on: boolean }>({ url: "", h: W, u: 1, pace: 1, on: false });
+
+/** How far down the picture a piece begins (0) or ends (1), in percent. */
+const bared = (cut: readonly At[], end: 0 | 1, h: number): number => (100 * (end === 0 ? Math.min : Math.max)(...cut.map(([, y]) => y))) / h;
+
+export function Piece({ part, children }: { readonly part: Part; readonly children?: ReactNode }): ReactNode {
+  const { url, h, u, pace, on } = useContext(Playing), el = useRef<HTMLDivElement>(null), { cut, from, pin, does, within, bares } = part;
+  useLayoutEffect(() => {
+    if (el.current === null || pace === 0 || (does === undefined && bares === undefined)) return;
+    const px = (how: string): string => how.replace(/(-?[\d.]+)u\b/g, (_, n: string) => `${Number(n) * u}px`);
+    const frames: Keyframe[] = does !== undefined ? does.frames.map((f) => (typeof f === "string" ? { transform: px(f) } : { offset: f[0], transform: px(f[1]) })) : [{ clipPath: `inset(${bared(cut!, 0, h)}% 0 0 0)` }, { clipPath: `inset(${bared(cut!, 1, h)}% 0 0 0)` }];
+    const { after, ms } = (does ?? bares)!, a = el.current.animate(frames, { delay: after * pace, duration: ms * pace, easing: does?.ease ?? "linear", fill: "both", ...(does?.over === undefined ? {} : { iterations: Infinity, direction: "alternate" as const }) });
+    if (!on) a.pause();
+    return () => a.cancel();
+  }, [on, u, pace]);
+  const style: CSSProperties = { ...(pin === undefined ? {} : { transformOrigin: at(pin, h) }), ...(within === undefined ? {} : { clipPath: cutTo(h, within) }) };
+  return (
+    <div ref={el} style={style}>
+      {cut !== undefined && <div style={{ clipPath: cutTo(h, cut) }}><img src={url} alt="" draggable={false} {...(from === undefined ? {} : { style: { transform: `translate(${(-100 * from[0]) / W}%, ${(-100 * from[1]) / h}%)` } })} /></div>}
+      {part.parts?.map((p, i) => <Piece key={i} part={p} />)}
+      {children}
+    </div>
+  );
+}
+
+const holes = (p: Part): readonly (readonly At[])[] => (p.hole !== undefined ? [p.hole] : p.cut !== undefined ? (p.from === undefined ? [p.cut] : []) : (p.parts ?? []).flatMap(holes));
+/** The picture without its pieces: a sheet of its size with their holes in it. */
+const left = (act: Act, h: number): string => cutTo(h, [[0, 0], [W, 0], [W, h], [0, h], [0, 0]], ...act.parts.flatMap(holes).map((hole) => [...hole, hole[0]!, [0, 0] as const]));
+
+/** One picture: in pieces for as long as it is at it, and whole from then on. */
+function Once(props: { readonly url: string; readonly act: Act; readonly w: number; readonly h: number }): ReactNode {
+  const { url, act, w, h } = props, pace = usePace(), [on, setOn] = useState(false), [over, setOver] = useState(pace === 0);
+  useEffect(() => {
+    let gone = false;
+    const img = new Image();
+    img.src = url;
+    void img.decode().catch(() => undefined).then(() => { if (!gone) setOn(true); });
+    return () => { gone = true; };
+  }, [url]);
+  useEffect(() => {
+    if (!on || over) return;
+    const t = setTimeout(() => setOver(true), lasts(act) * pace + 60);
+    return () => clearTimeout(t);
+  }, [on, over]);
+  if (over) return <img src={url} alt="" draggable={false} />;
+  return (
+    <Playing.Provider value={{ url, h, u: w / W, pace, on }}>
+      <Piece part={act.all ?? {}}>
+        {act.under.map((p, i) => <Piece key={`u${i}`} part={p} />)}
+        <div style={{ clipPath: left(act, h) }}><img src={url} alt="" draggable={false} /></div>
+        {act.parts.map((p, i) => <Piece key={i} part={p} />)}
+      </Piece>
+    </Playing.Provider>
+  );
+}
+
+export const ACTED_CSS = `
+.m-acted { overflow: hidden; } .m-acted div, .m-acted img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
+@keyframes m-goes-off { to { transform: translateX(-100%); } } @keyframes m-comes-on { from { transform: translateX(100%); } } @keyframes m-gives-way { to { opacity: 0; } }
+`;
+
+/** The picture `of` in a frame `w` px wide within, after the one that was in it before. `next` is fetched while this one is looked at. */
+export function Acted(props: { readonly of: string; readonly url: string; readonly w: number; readonly next?: string | undefined }): ReactNode {
+  const { of, url, w, next } = props, pace = usePace(), now = useRef({ of, url }), [was, setWas] = useState<{ readonly of: string; readonly url: string } | null>(null);
+  if (now.current.of !== of) {
+    if (pace > 0) setWas(now.current);
+    now.current = { of, url };
+  }
+  useEffect(() => {
+    if (was === null) return;
+    const t = setTimeout(() => setWas(null), PASSES.ms * pace);
+    return () => clearTimeout(t);
+  }, [was]);
+  useEffect(() => { if (next !== undefined) new Image().src = next; }, [next]);
+  const act = ACTS[of], same = act?.same === true, how = (name: string): CSSProperties => (was === null || pace === 0 ? {} : { animation: `${name} ${(same ? PASSES.same : PASSES.ms) * pace}ms ${same ? "linear" : "cubic-bezier(.45,.05,.3,1)"} both` });
+  return (
+    <div className="m-acted" data-of={of}>
+      {/* The one that goes lies under who comes in at another place, and over who comes in at the same. */}
+      <div key={of} style={same ? {} : how("m-comes-on")}>{act === undefined ? <img src={url} alt="" draggable={false} /> : <Once url={url} act={act} w={w} h={W / SHAPES[of]!} />}</div>
+      {was !== null && <div key={`was ${was.of}`} style={how(same ? "m-gives-way" : "m-goes-off")}><img src={was.url} alt="" draggable={false} /></div>}
+    </div>
+  );
+}

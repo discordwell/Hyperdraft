@@ -77,7 +77,7 @@ export function itemRoll(seed: Seed, key: RngKey, n: number, item: string): numb
 }
 
 /** Lower item roll first, the lower id on a tie, so the order is total. */
-function byItemRoll<T>(seed: Seed, key: RngKey, n: number, id: (t: T) => string): (a: T, b: T) => number {
+export function byItemRoll<T>(seed: Seed, key: RngKey, n: number, id: (t: T) => string): (a: T, b: T) => number {
   const rolls = new Map<T, number>();
   const roll = (t: T) => {
     let r = rolls.get(t);

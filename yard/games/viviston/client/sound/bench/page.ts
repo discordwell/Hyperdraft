@@ -2,8 +2,10 @@
 import { AudioPlayer, browserWorld } from "../../../../../packages/shell/src/audio/player.ts";
 import type { Settings } from "../../../../../packages/shell/src/game.ts";
 import { DEFAULT_SETTINGS } from "../../../../../packages/shell/src/game.ts";
-import type { Bed, Place, Sound } from "../index.ts";
-import { SAID, SOUND } from "../index.ts";
+import type { Bed, Place } from "../index.ts";
+import { SOUND } from "../index.ts";
+import type { Sound } from "../sounds.ts";
+import { SAID } from "../sounds.ts";
 import type { People } from "../../peoples.ts";
 
 let settings: Settings = DEFAULT_SETTINGS;
@@ -111,14 +113,14 @@ for (const [name, list] of PLACES) {
 }
 const of = (who: People): readonly (readonly [Sound, string])[] => [[`comes.${who}`, "Comes alongside"], [`grip.${who}`, "A hand closes on it"], [`squeeze.${who}`, "Presses"], [`caught.${who}`, "Held fast"], [`hull.${who}`, "Breaks"]];
 const SOUNDS: readonly (readonly [string, readonly (readonly [Sound, string])[]])[] = [
-  ["Her hands", [["arm", "An arm goes out"], ["letGo", "Lets go"], ["tumble", "Throws"]]],
+  ["Her hands", [["out", "A new one comes out"], ["arm", "An arm goes out"], ["more", "What it holds is more"], ["letGo", "Lets go"], ["tumble", "Throws"]]],
   ["Shields", [["through", "A hand goes slowly through"], ["stops", "Something fast stops"], ["burn", "Two of them rub"]]],
   ["Their weapons", [["ram.melk", "Ram, Melk"], ["ram.court", "Ram, Court"], ["hammer.melk", "Hammer, Melk"], ["hammer.bitaxi", "Hammer, Bitaxi"], ["hammer.court", "Hammer, Court"], ["saw.melk", "Saw, Melk"], ["saw.bitaxi", "Saw, Bitaxi"], ["press.melk", "Press, Melk"], ["press.court", "Press, Court"], ["guillotine.melk", "Guillotine, Melk"], ["guillotine.court", "Guillotine, Court"], ["weight.melk", "Weight, Melk"], ["weight.court", "Weight, Court"], ["lance.bitaxi", "Lance, Bitaxi"], ["lance.court", "Lance, Court"], ["drill.melk", "Drill, Melk"], ["drill.bitaxi", "Drill, Bitaxi"], ["blade.bitaxi", "Blade, Bitaxi"], ["blade.court", "Blade, Court"], ["shears.bitaxi", "Shears, Bitaxi"], ["creeps", "A missile creeps"], ["missile.melk", "Missile, Melk"], ["missile.bitaxi", "Missile, Bitaxi"]]],
   ["What they take with", [["hook", "Hook"], ["magnet", "Magnet"], ["scoop", "Scoop"], ["net", "Net"], ["noose", "Noose"]]],
   ["The Melk", of("melk")],
   ["The Bitaxi", of("bitaxi")],
   ["The Lishanist Court", [...of("court"), ["absolute", "The last ship is met"]]],
-  ["Her body", [["breath", "Breath"], ["heart", "Heart"], ["rush", "An open wound, with each beat"], ["groan", "She stretches"], ["wound", "A wound opens"], ["shut", "Held shut"], ["seal", "Sealed"], ["brace", "Holds her breath"], ["eat", "Feeds on a wreck"], ["grow", "A part grows in"], ["aboard", "Somebody comes aboard"], ["home", "Somebody goes home"]]],
+  ["Her body", [["breath", "Breath"], ["heart", "Heart"], ["rush", "An open wound, with each beat"], ["groan", "She stretches"], ["wound", "A wound opens"], ["deep", "A blow that drives her down"], ["knocks", "Her wrist is struck aside"], ["shut", "Held shut"], ["seal", "Sealed"], ["brace", "Holds her breath"], ["eat", "Feeds on a wreck"], ["grow", "A part grows in"], ["aboard", "Somebody comes aboard"], ["home", "Somebody goes home"]]],
   ["Containers", [["leaves", "One leaves its rack"], ["rack", "One goes onto its rack"], ["burst", "One bursts"]]],
   ["The radio", [["radio", "Somebody is on it"], ["word", "One word"], ["day", "A light goes out"]]],
   ["The page", [["take", "Taken up"], ["lay", "Laid down, pressed"], ["undo", "Undo"], ["choice", "A choice"], ["no", "No"]]],

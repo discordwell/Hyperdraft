@@ -8,6 +8,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { tierName } from "../mechanics/course/words.ts";
 import type { CourseTurn, GlyphName, LeftInHand } from "./shape.tsx";
+import { INK } from "./skin.tsx";
 import type { Names, Sign } from "./signs.tsx";
 import { SignTag, signsListed } from "./signs.tsx";
 import { PEEK_LINE, withoutPeek } from "./table.tsx";
@@ -37,6 +38,29 @@ export function handChips(left: LeftInHand, uid: number): readonly LeftChip[] {
   if (stay !== undefined) out.push({ glyph: "kept", mark: stay.up === 0 ? "" : `+${stay.up}`, words: { title: "Stays in your hand", line: `After this Work it stays in your hand for next turn${stay.up === 0 ? "" : `, ${tiers(stay.up)} higher for the rest of the fight`}.` } });
   if (left.gone.includes(uid)) out.push({ glyph: "exhausted", mark: "", words: { title: "Leaves the fight", line: "This Work takes it out of the fight." } });
   return out;
+}
+
+/** A card's place among those the row fires from the hand, from 0; null for one that does not fire. */
+export function orderIn(left: LeftInHand | null, uid: number): number | null {
+  const k = left?.fires.findIndex((f) => f.uid === uid) ?? -1;
+  return k < 0 ? null : k;
+}
+
+// 2026-12-22, as it was asked for: "the edges in the hand that will fire lift a little and light up as soon as the row is
+// laid that way, in the order they will fire", and "whatever breaks the row puts their light out at once".
+/** How far a card that will fire from the hand is lifted. */
+export const LIT_RISE = 8;
+/** How long after the first the one at `order` lights up: the eye runs along them as they will fire. */
+export const litDelay = (order: number): string => `calc(var(--t-fast) * ${order})`;
+/** The light round a card that will fire from the hand; `inside` for a tab, whose row cuts what is past its edge. */
+export function LitRing(props: { readonly order: number; readonly radius: number; readonly inside?: true }): ReactNode {
+  const glow = props.inside === true ? `inset 0 0 0 2px ${INK.gold}, inset 0 0 8px 2px ${INK.hit}` : `0 0 0 3px ${INK.gold}, 0 0 16px 6px ${INK.hit}`;
+  return (
+    <>
+      <style>{"@keyframes delve-lit{from{opacity:0}}"}</style>
+      <span aria-hidden="true" data-will-fire={props.order + 1} style={{ position: "absolute", inset: 0, borderRadius: props.radius, boxShadow: glow, pointerEvents: "none", zIndex: props.inside === true ? 1 : 0, animation: `delve-lit var(--t-fast) ease-out ${litDelay(props.order)} both` }} />
+    </>
+  );
 }
 
 /** What the foes will do to a card left in the hand (2026-12-22: the Toll-taker takes the best of them). */

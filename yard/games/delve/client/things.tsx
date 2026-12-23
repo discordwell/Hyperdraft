@@ -4,6 +4,7 @@
 
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
+import type { GameTerm } from "../../../packages/wiki/src/registry.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import { terms } from "../wiki/terms.ts";
@@ -37,6 +38,12 @@ const COMPILED = compileTerms(terms);
 export function thingPage(title: string): string | null {
   const hit = findTerms(COMPILED, title)[0];
   return hit === undefined ? null : `t:${hit.term.id}`;
+}
+
+/** The term a card's name is, whole ("Cairn"), or undefined: most cards' names are no terms. */
+export function termOfName(name: string): GameTerm | undefined {
+  const hit = findTerms(COMPILED, name)[0];
+  return hit !== undefined && hit.start === 0 && hit.end === name.length ? hit.term : undefined;
 }
 
 /**

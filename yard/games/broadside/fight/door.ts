@@ -1,15 +1,15 @@
 // The fight behind the run's door, and what the page needs of it: `fightOf(book)`.
 
-import type { FightAct, FightDoor } from "../rules/fight-door.ts";
-import type { Hands } from "../rules/run-verbs.ts";
-import type { Artifact, Json } from "../rules/types.ts";
-import type { Tongue } from "../rules/verbs.ts";
+import type { FightAct, FightDoor } from "../../../packages/run/src/fight-door.ts";
+import type { Artifact, Json } from "../../../packages/run/src/types.ts";
+import type { Tongue } from "../../../packages/run/src/verbs.ts";
 import { type Act, type FightBook, type FightRules, type LineUp, rulesOf } from "./rules.ts";
 import { type DriverWords, tellOf } from "./drivers.ts";
 import type { Clipboard, ItemWords } from "./item.ts";
 import type { Fight, Foe, Kind } from "./state.ts";
 import { value } from "./value.ts";
 import { type AtFight, type Kit, kitOf } from "./verbs.ts";
+import type { Hands } from "../content/types.ts";
 
 export type FightOf = {
   readonly tongue: Tongue<Hands>;
@@ -63,7 +63,7 @@ export function fightOf(of: FightOf): FightGame {
     value: worth,
     guess: rules.guess,
     see: rules.see,
-    result: (f) => ({ hull: f.hp, turns: f.turn, earned: f.earned, counts: Object.fromEntries(f.artifacts.map((h) => [h.id, h.counts])) }),
+    result: (f) => ({ health: f.hp, turns: f.turn, earned: f.earned, counts: Object.fromEntries(f.artifacts.map((h) => [h.id, h.counts])) }),
   };
   const say = of.itemWords;
   const asks: FightGame["asks"] = ({ item }) => ({

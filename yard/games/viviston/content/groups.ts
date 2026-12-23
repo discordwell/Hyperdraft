@@ -90,8 +90,8 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   roadsHandover: fight(3, "relief", "ram", "lighter"),
   // Holding on to things: what we've held longest is taken, a door wants a hand that stays, and hands that stay are cut.
   roadsPatience: fight(3, "hospital", "oyster", "bailiff", "cutter"),
-  // One great hand: two ships want it every turn, and the third cuts it.
-  roadsSeconds: fight(3, "duellist", "cutter", "duellist"),
+  // One great hand: two ships want it every turn, and the third cuts it. Once that one and the plain one are broken, both are gone with their wrecks.
+  roadsSeconds: fight(3, "duellist", "cutter", "duellist", "picket"),
   // Doing it all in the first two turns: three hands have to haul before anybody can be reached.
   roadsQueue: fight(3, "blockship", "duellist", "monitor"),
   // Waiting for the right moment: there is one that opens every second turn, and one that takes its place.

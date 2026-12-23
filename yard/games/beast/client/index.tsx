@@ -15,6 +15,7 @@ import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import { guestTip } from "../mechanics/cage/ops/crowd.ts";
 import { CREEPED_TIP } from "../mechanics/cage/ops/dread.ts";
+import { keptNames } from "../mechanics/cage/ops/giveaway.ts";
 import { ON_CAMERA_RULE } from "../mechanics/cage/ops/show.ts";
 import { MARKS } from "../mechanics/cage/words.ts";
 import type { Trophies } from "../mechanics/types.ts";
@@ -34,14 +35,18 @@ import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
 import { runSaid } from "./ran.tsx";
+import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { stills } from "./skin/site.tsx";
 import { slice } from "./slice.tsx";
 import { faceOf, playedGame } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
+import { coached } from "./lesson.ts";
 import { cardFace, tipPage, tutorial, upgradesFor, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
+import { turn } from "./turns.ts";
+import { wearTurns } from "./skin/turns.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads beast's id for both the id and the title. */
@@ -145,9 +150,9 @@ export const words: GameWords = {
     "Special Guest": cap(guestTip(NONE_HELD).replace(/^Special Guest: /, "")),
     prize: MARKS.prize.tip,
     "prize money": "The run's money. Cells and won dares pay it, and the shop takes it.",
-    "Used up": "Once played, it's out until the fight ends.",
+    "Used up": `Once played, it's out until the fight ends. Using up your hand leaves ${keptNames()} in it.`,
     "Gone for good": "Once played, it's out of your deck for the rest of the run.",
-    dare: "A bet on your next door. The next door that shuts judges it, held or not, and a burst before it loses it. Won, it pays the prize money it names. Lost, it takes the health it names at the start of your next turn.",
+    dare: "A bet on your next door, and its card is used up. The next door that shuts judges it, held or not, and a burst before it loses it. Won, it pays the prize money it names. Lost, it takes the health it names at the start of your next turn.",
     forfeit: "What a lost dare costs you: health, taken at the start of your next turn.",
   },
   // What each kind of card means, by the word its face shows (table.tsx KIND_WORD): its kind tag's tooltip (LN160, ask
@@ -161,7 +166,8 @@ export const words: GameWords = {
   // What the game takes from elsewhere (credits.ts; LN230, LN356): the shell's credits page, reached from the title and
   // the settings.
   credits: CREDITS,
-  // What Hard does, from the pack's economy (hard.ts; LN230), on the new-run page.
+  // What Hard does, from the pack's economy (hard.ts; LN230), and what Regular is beside it, on the new-run page.
+  regular: "Easier fights. Good for a first run.",
   hard: hardLine(game.content.economy),
 };
 
@@ -187,6 +193,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // A card offered shows its upgrades in the shell's held explanation (the explanation grammar's rule 7; wiki.tsx).
   upgradesOf: (face, m) => upgradesFor(face, m?.obs == null ? game : playedGame(m.obs)),
   tutorial,
+  coached,
   engine,
   skin: skins,
   art,
@@ -206,6 +213,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // and says where the kept cards go.
   sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: (choice) => LOOK_LINE(choice.cards.length) },
   nextPictures,
+  sent,
   // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
@@ -215,6 +223,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   cover: { scene: UprightCover },
   // How far a run got and what beat him, as the browser remembers it (ran.tsx).
   runSaid,
+  turn,
 };
 
 /**
@@ -223,5 +232,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
  * shell's line said the card on the left is drawn first, and Sneak Peek's draw took another card.
  */
 export const LOOK_LINE = (n: number): string => (n === 1 ? "If you keep it, it waits for your next hand." : "The cards you keep wait for your next hand, the left one first.");
+
+// The page's own sheet for how one page becomes the next; a test draws no page.
+if (typeof document !== "undefined") wearTurns(document);
 
 export default defineGame<Shape>(clientWith(DRESS));

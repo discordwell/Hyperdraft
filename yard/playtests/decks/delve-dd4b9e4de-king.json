@@ -1,0 +1,1576 @@
+{
+ "about": {
+  "game": "delve",
+  "build": "dd4b9e4de",
+  "difficulty": "hard",
+  "player": "strongest --bot t2 --ahead 8,8,300,3 --draft trials",
+  "what": "three runs as they stood on the first turn at The King: a plain board (a plus for each tier above the first, ore by metal) and under run the whole run state of the core, as newRun and step make it"
+ },
+ "runs": [
+  {
+   "seed": 2003741,
+   "cards": [
+    "delve_mattock+++",
+    "delve_chisel+++",
+    "delve_brace++",
+    "delve_brace+",
+    "delve_brace+",
+    "delve_wall+++",
+    "delve_rubble",
+    "delve_fold+++",
+    "delve_turf+",
+    "delve_niche",
+    "delve_spit",
+    "delve_turf",
+    "delve_hurdle",
+    "delve_shim+",
+    "delve_pail+",
+    "delve_behindwall++",
+    "delve_rampart+",
+    "delve_drill++",
+    "delve_faultline++",
+    "delve_kit++"
+   ],
+   "keepsakes": [
+    "delve_coldchisel",
+    "delve_toll",
+    "delve_frostwedge",
+    "delve_hobnails",
+    "delve_gloves",
+    "delve_masonplumb",
+    "delve_splitting"
+   ],
+   "ore": {
+    "2": 2,
+    "3": 2,
+    "4": 2
+   },
+   "gold": 210,
+   "health": 70,
+   "maxHealth": 70,
+   "theFight": {
+    "turns": 5,
+    "won": true,
+    "healthLeft": 70
+   },
+   "run": {
+    "seed": 2003741,
+    "forced": {},
+    "difficulty": "hard",
+    "coldOpen": "delve_fight_1",
+    "deal": {
+     "places": {
+      "1": {
+       "elites": [
+        "delve_lead_6"
+       ]
+      },
+      "2": {
+       "elites": [
+        "delve_lead_a2_foreman"
+       ]
+      },
+      "3": {
+       "elites": [
+        "delve_lead_306"
+       ]
+      }
+     },
+     "last": []
+    },
+    "act": 3,
+    "day": 7,
+    "hp": 70,
+    "maxHp": 70,
+    "gold": 210,
+    "deck": {
+     "4": {
+      "uid": 4,
+      "card": "delve_mattock",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "4"
+     },
+     "5": {
+      "uid": 5,
+      "card": "delve_chisel",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "5"
+     },
+     "6": {
+      "uid": 6,
+      "card": "delve_brace",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "6"
+     },
+     "7": {
+      "uid": 7,
+      "card": "delve_brace",
+      "tier": 2,
+      "lifetime": "run",
+      "origin": "7"
+     },
+     "8": {
+      "uid": 8,
+      "card": "delve_brace",
+      "tier": 2,
+      "lifetime": "run",
+      "origin": "8"
+     },
+     "9": {
+      "uid": 9,
+      "card": "delve_wall",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "9"
+     },
+     "11": {
+      "uid": 11,
+      "card": "delve_rubble",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "11"
+     },
+     "12": {
+      "uid": 12,
+      "card": "delve_fold",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/delve_fold#0"
+     },
+     "13": {
+      "uid": 13,
+      "card": "delve_turf",
+      "tier": 2,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/delve_turf#0"
+     },
+     "14": {
+      "uid": 14,
+      "card": "delve_niche",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/delve_niche#0"
+     },
+     "15": {
+      "uid": 15,
+      "card": "delve_spit",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d3/reward/0/delve_spit#0"
+     },
+     "16": {
+      "uid": 16,
+      "card": "delve_turf",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d4/reward/0/delve_turf#0"
+     },
+     "17": {
+      "uid": 17,
+      "card": "delve_hurdle",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d5/reward/0/delve_hurdle#0"
+     },
+     "18": {
+      "uid": 18,
+      "card": "delve_shim",
+      "tier": 2,
+      "lifetime": "run",
+      "origin": "a2d2/fence/0/delve_shim#0"
+     },
+     "19": {
+      "uid": 19,
+      "card": "delve_pail",
+      "tier": 2,
+      "lifetime": "run",
+      "origin": "a2d3/reward/0/delve_pail#0"
+     },
+     "20": {
+      "uid": 20,
+      "card": "delve_behindwall",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "a2d4/reward/0/delve_behindwall#0"
+     },
+     "21": {
+      "uid": 21,
+      "card": "delve_rampart",
+      "tier": 2,
+      "lifetime": "run",
+      "origin": "a2d7/reward/0/delve_rampart#0"
+     },
+     "23": {
+      "uid": 23,
+      "card": "delve_drill",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "a3d2/fence/1/delve_drill#0"
+     },
+     "24": {
+      "uid": 24,
+      "card": "delve_faultline",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "a3d4/reward/0/delve_faultline#0"
+     },
+     "28": {
+      "uid": 28,
+      "card": "delve_kit",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "a3d5/reward/0/delve_kit#0"
+     }
+    },
+    "nextCardUid": 29,
+    "relics": [
+     "delve_coldchisel",
+     "delve_toll",
+     "delve_frostwedge",
+     "delve_hobnails",
+     "delve_gloves",
+     "delve_masonplumb",
+     "delve_splitting"
+    ],
+    "flags": [
+     "delve_colour"
+    ],
+    "leads": [],
+    "offered": [],
+    "closed": [
+     "delve_fight_1",
+     "delve_fight_6",
+     "delve_a1_mid_cave",
+     "delve_a1_ring",
+     "delve_fight_7",
+     "delve_fight_8",
+     "delve_a2_foreman",
+     "delve_a2_lamp",
+     "delve_fight_13",
+     "delve_fight_14",
+     "delve_fight_16",
+     "delve_fight_301",
+     "delve_fight_306"
+    ],
+    "offDutyLeft": 0,
+    "actLog": {
+     "followed": 0,
+     "lastOffDuty": 0
+    },
+    "removals": 3,
+    "rarePity": 400,
+    "fenceVisits": 1,
+    "lastEncounter": {
+     "case": "delve_fight_306",
+     "result": "victory",
+     "way": "passed",
+     "turns": 2
+    },
+    "mech": {
+     "course": {
+      "ore": {
+       "2": 2,
+       "3": 2,
+       "4": 2
+      },
+      "dug": {
+       "stops": [
+        "{\"act\":1,\"row\":0,\"kind\":\"open\",\"came\":70,\"left\":70,\"case\":\"delve_fight_1\",\"turns\":5,\"felled\":[\"delve_wolf\",\"delve_wolf\",\"delve_wolf\",\"delve_wolf\"]}",
+        "{\"act\":1,\"row\":1,\"kind\":\"door\",\"came\":70,\"left\":70}",
+        "{\"act\":1,\"row\":2,\"kind\":\"vein\",\"came\":70,\"left\":61,\"case\":\"delve_fight_6\",\"turns\":4,\"felled\":[\"delve_thaw\",\"delve_wolf\"],\"got\":[\"delve_coldchisel\"]}",
+        "{\"act\":1,\"row\":3,\"kind\":\"middle\",\"came\":70,\"left\":62,\"case\":\"delve_a1_mid_cave\",\"turns\":3,\"felled\":[\"delve_delver\",\"delve_pebble\",\"delve_wolf\"]}",
+        "{\"act\":1,\"row\":4,\"kind\":\"vein\",\"came\":70,\"left\":70,\"case\":\"delve_a1_ring\",\"turns\":4,\"felled\":[\"delve_ringstone\",\"delve_ringstone\",\"delve_ringstone\",\"delve_wolf\"],\"got\":[\"delve_toll\"]}",
+        "{\"act\":1,\"row\":5,\"kind\":\"bunk\",\"came\":70,\"left\":70,\"did\":\"sit\"}",
+        "{\"act\":1,\"row\":6,\"kind\":\"last\",\"came\":70,\"left\":70,\"case\":\"delve_fight_7\",\"turns\":6,\"felled\":[\"delve_tor\",\"delve_wolf\"],\"got\":[\"delve_frostwedge\"]}",
+        "{\"act\":2,\"row\":0,\"kind\":\"open\",\"came\":70,\"left\":49,\"case\":\"delve_fight_8\",\"turns\":4,\"felled\":[\"delve_eel\",\"delve_eel\",\"delve_eel\",\"delve_eel\",\"delve_eel\"]}",
+        "{\"act\":2,\"row\":1,\"kind\":\"door\",\"came\":57,\"left\":57}",
+        "{\"act\":2,\"row\":2,\"kind\":\"vein\",\"came\":57,\"left\":20,\"case\":\"delve_a2_foreman\",\"turns\":3,\"felled\":[\"delve_foreman\",\"delve_crawler\"],\"got\":[\"delve_hobnails\"]}",
+        "{\"act\":2,\"row\":3,\"kind\":\"middle\",\"came\":28,\"left\":20,\"case\":\"delve_a2_lamp\",\"turns\":6,\"felled\":[\"delve_watch\",\"delve_crawler\",\"delve_crawler\",\"delve_crawler\"]}",
+        "{\"act\":2,\"row\":4,\"kind\":\"vein\",\"came\":28,\"left\":28,\"case\":\"delve_fight_13\",\"turns\":2,\"felled\":[\"delve_serpent\",\"delve_eel\"],\"got\":[\"delve_gloves\"]}",
+        "{\"act\":2,\"row\":5,\"kind\":\"bunk\",\"came\":36,\"left\":57}",
+        "{\"act\":2,\"row\":6,\"kind\":\"last\",\"came\":57,\"left\":57,\"case\":\"delve_fight_14\",\"turns\":3,\"felled\":[\"delve_maren\"],\"got\":[\"delve_masonplumb\"]}",
+        "{\"act\":3,\"row\":0,\"kind\":\"open\",\"came\":69,\"left\":57,\"case\":\"delve_fight_16\",\"turns\":3,\"felled\":[\"delve_household\",\"delve_tender\",\"delve_household\",\"delve_hound\"]}",
+        "{\"act\":3,\"row\":1,\"kind\":\"door\",\"came\":63,\"left\":63}",
+        "{\"act\":3,\"row\":2,\"kind\":\"bunk\",\"came\":63,\"left\":70}",
+        "{\"act\":3,\"row\":3,\"kind\":\"middle\",\"came\":70,\"left\":70,\"case\":\"delve_fight_301\",\"turns\":2,\"felled\":[\"delve_household\",\"delve_hound\",\"delve_tender\"]}",
+        "{\"act\":3,\"row\":4,\"kind\":\"vein\",\"came\":70,\"left\":70,\"case\":\"delve_fight_306\",\"turns\":2,\"felled\":[\"delve_thief\",\"delve_hound\"],\"got\":[\"delve_splitting\"]}",
+        "{\"act\":3,\"row\":5,\"kind\":\"bunk\",\"came\":70,\"left\":70,\"did\":\"sit\"}"
+       ],
+       "here": {
+        "hp": 70,
+        "had": "delve_coldchisel,delve_toll,delve_frostwedge,delve_hobnails,delve_gloves,delve_masonplumb,delve_splitting"
+       },
+       "best": 832
+      },
+      "on": {
+       "act": 3,
+       "stop": "4a",
+       "n": 2
+      },
+      "free": 0
+     },
+     "noise": {
+      "act": 3,
+      "count": 450,
+      "fight": 140,
+      "waits": {
+       "kind": "delve_hound",
+       "level": 2,
+       "more": 178
+      },
+      "grew": {
+       "by": "delve_hound",
+       "was": {
+        "kind": "delve_hound",
+        "level": 1,
+        "more": 178
+       }
+      }
+     }
+    },
+    "map": {
+     "act": 3,
+     "stops": [
+      {
+       "id": "1a",
+       "row": 0,
+       "col": 0,
+       "kind": "open",
+       "case": "delve_fight_16",
+       "to": [
+        "2a",
+        "2b",
+        "2c"
+       ]
+      },
+      {
+       "id": "2a",
+       "row": 1,
+       "col": 0,
+       "kind": "hollow",
+       "case": "delve_fight_302",
+       "to": [
+        "3a",
+        "3b",
+        "3c"
+       ]
+      },
+      {
+       "id": "2b",
+       "row": 1,
+       "col": 1,
+       "kind": "bench",
+       "case": null,
+       "to": [
+        "3c"
+       ]
+      },
+      {
+       "id": "2c",
+       "row": 1,
+       "col": 2,
+       "kind": "door",
+       "case": null,
+       "to": [
+        "3c"
+       ]
+      },
+      {
+       "id": "3a",
+       "row": 2,
+       "col": 0,
+       "kind": "vein",
+       "case": "delve_fight_19",
+       "to": [
+        "4a"
+       ]
+      },
+      {
+       "id": "3b",
+       "row": 2,
+       "col": 1,
+       "kind": "hollow",
+       "case": "delve_fight_304",
+       "to": [
+        "4a"
+       ]
+      },
+      {
+       "id": "3c",
+       "row": 2,
+       "col": 2,
+       "kind": "bunk",
+       "case": null,
+       "to": [
+        "4a"
+       ]
+      },
+      {
+       "id": "4a",
+       "row": 3,
+       "col": 0,
+       "kind": "middle",
+       "case": "delve_fight_301",
+       "to": [
+        "5a",
+        "5b",
+        "5c"
+       ]
+      },
+      {
+       "id": "5a",
+       "row": 4,
+       "col": 0,
+       "kind": "vein",
+       "case": "delve_fight_306",
+       "to": [
+        "6a"
+       ]
+      },
+      {
+       "id": "5b",
+       "row": 4,
+       "col": 1,
+       "kind": "hollow",
+       "case": "delve_fight_305",
+       "to": [
+        "6a"
+       ]
+      },
+      {
+       "id": "5c",
+       "row": 4,
+       "col": 2,
+       "kind": "bench",
+       "case": null,
+       "to": [
+        "6a"
+       ]
+      },
+      {
+       "id": "6a",
+       "row": 5,
+       "col": 0,
+       "kind": "bunk",
+       "case": null,
+       "to": [
+        "7a"
+       ]
+      },
+      {
+       "id": "7a",
+       "row": 6,
+       "col": 0,
+       "kind": "last",
+       "case": null,
+       "to": []
+      }
+     ],
+     "at": "7a",
+     "taken": [
+      "1a",
+      "2c",
+      "3c",
+      "4a",
+      "5a",
+      "6a",
+      "7a"
+     ],
+     "passed": [
+      "2a",
+      "2b",
+      "3a",
+      "3b",
+      "5b",
+      "5c"
+     ]
+    },
+    "leftBehind": {
+     "cards": [],
+     "relics": [
+      "delve_saddle",
+      "delve_dovetail",
+      "delve_sunstone",
+      "delve_doublehook",
+      "delve_saltpouch",
+      "delve_apron",
+      "delve_bottomless",
+      "delve_bargain",
+      "delve_loudhammer"
+     ]
+    }
+   }
+  },
+  {
+   "seed": 2003755,
+   "cards": [
+    "delve_mattock+++",
+    "delve_chisel+++",
+    "delve_brace++",
+    "delve_brace",
+    "delve_brace",
+    "delve_wall+++",
+    "delve_rubble",
+    "delve_fold+++",
+    "delve_hurdle",
+    "delve_pail",
+    "delve_muffle",
+    "delve_turf+",
+    "delve_swing+++",
+    "delve_longshift",
+    "delve_rubble",
+    "delve_rampart++",
+    "delve_walling++",
+    "delve_rubble",
+    "delve_hone++",
+    "delve_rubble",
+    "delve_longshift++",
+    "delve_rubble",
+    "delve_weakspot++",
+    "delve_rubble",
+    "delve_lightroom++",
+    "delve_rubble",
+    "delve_getbehind+++",
+    "delve_foot++",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_counterweight+++",
+    "delve_rubble",
+    "delve_guide+++"
+   ],
+   "keepsakes": [
+    "delve_dovetail",
+    "delve_heavypack",
+    "delve_hobnails",
+    "delve_mossy",
+    "delve_frostwedge",
+    "delve_splitting",
+    "delve_mallet"
+   ],
+   "ore": {
+    "2": 1,
+    "3": 0,
+    "4": 1
+   },
+   "gold": 147,
+   "health": 68,
+   "maxHealth": 70,
+   "theFight": {
+    "turns": 8,
+    "won": true,
+    "healthLeft": 31
+   },
+   "run": {
+    "seed": 2003755,
+    "forced": {},
+    "difficulty": "hard",
+    "coldOpen": "delve_a1_open_floor",
+    "deal": {
+     "places": {
+      "1": {
+       "elites": [
+        "delve_lead_6"
+       ]
+      },
+      "2": {
+       "elites": [
+        "delve_lead_a2_foreman"
+       ]
+      },
+      "3": {
+       "elites": [
+        "delve_lead_19"
+       ]
+      }
+     },
+     "last": []
+    },
+    "act": 3,
+    "day": 7,
+    "hp": 68,
+    "maxHp": 70,
+    "gold": 147,
+    "deck": {
+     "4": {
+      "uid": 4,
+      "card": "delve_mattock",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "4"
+     },
+     "5": {
+      "uid": 5,
+      "card": "delve_chisel",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "5"
+     },
+     "6": {
+      "uid": 6,
+      "card": "delve_brace",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "6"
+     },
+     "7": {
+      "uid": 7,
+      "card": "delve_brace",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "7"
+     },
+     "8": {
+      "uid": 8,
+      "card": "delve_brace",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "8"
+     },
+     "9": {
+      "uid": 9,
+      "card": "delve_wall",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "9"
+     },
+     "11": {
+      "uid": 11,
+      "card": "delve_rubble",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "11"
+     },
+     "12": {
+      "uid": 12,
+      "card": "delve_fold",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/delve_fold#0"
+     },
+     "13": {
+      "uid": 13,
+      "card": "delve_hurdle",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/delve_hurdle#0"
+     },
+     "14": {
+      "uid": 14,
+      "card": "delve_pail",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/delve_pail#0"
+     },
+     "15": {
+      "uid": 15,
+      "card": "delve_muffle",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d2/fence/0/delve_muffle#0"
+     },
+     "17": {
+      "uid": 17,
+      "card": "delve_turf",
+      "tier": 2,
+      "lifetime": "run",
+      "origin": "a1d5/fence/2/delve_turf#0"
+     },
+     "18": {
+      "uid": 18,
+      "card": "delve_swing",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "a1d5/fence/0/delve_swing#0"
+     },
+     "19": {
+      "uid": 19,
+      "card": "delve_longshift",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d7/reward/0/delve_longshift#0"
+     },
+     "20": {
+      "uid": 20,
+      "card": "delve_rubble",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "delve_fight_8@a2d1/t5p/delve_rubble#0"
+     },
+     "21": {
+      "uid": 21,
+      "card": "delve_rampart",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "a2d1/reward/0/delve_rampart#0"
+     },
+     "22": {
+      "uid": 22,
+      "card": "delve_walling",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "a2d2/fence/4/delve_walling#0"
+     },
+     "23": {
+      "uid": 23,
+      "card": "delve_rubble",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "delve_fight_13@a2d3/t4p/delve_rubble#0"
+     },
+     "24": {
+      "uid": 24,
+      "card": "delve_hone",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "a2d3/reward/0/delve_hone#0"
+     },
+     "25": {
+      "uid": 25,
+      "card": "delve_rubble",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "delve_a2_lamp@a2d4/t3p/delve_rubble#0"
+     },
+     "26": {
+      "uid": 26,
+      "card": "delve_longshift",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "a2d4/reward/0/delve_longshift#0"
+     },
+     "27": {
+      "uid": 27,
+      "card": "delve_rubble",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "delve_a2_foreman@a2d5/t3p/delve_rubble#0"
+     },
+     "28": {
+      "uid": 28,
+      "card": "delve_weakspot",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "a2d5/reward/0/delve_weakspot#0"
+     },
+     "29": {
+      "uid": 29,
+      "card": "delve_rubble",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "delve_fight_14/t8p/delve_rubble#0"
+     },
+     "30": {
+      "uid": 30,
+      "card": "delve_lightroom",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "a2d7/reward/0/delve_lightroom#0"
+     },
+     "31": {
+      "uid": 31,
+      "card": "delve_rubble",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "delve_fight_15@a3d1/t5p/delve_rubble#0"
+     },
+     "32": {
+      "uid": 32,
+      "card": "delve_getbehind",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "a3d1/reward/0/delve_getbehind#0"
+     },
+     "33": {
+      "uid": 33,
+      "card": "delve_foot",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "a3d2/fence/3/delve_foot#0"
+     },
+     "34": {
+      "uid": 34,
+      "card": "delve_rubble",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "delve_fight_19@a3d3/t3p/delve_rubble#0"
+     },
+     "35": {
+      "uid": 35,
+      "card": "delve_rubble",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "delve_fight_301@a3d4/t3e/delve_rubble#0"
+     },
+     "36": {
+      "uid": 36,
+      "card": "delve_counterweight",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "a3d4/reward/0/delve_counterweight#0"
+     },
+     "40": {
+      "uid": 40,
+      "card": "delve_rubble",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "delve_fight_306@a3d5/t5e/delve_rubble#0"
+     },
+     "41": {
+      "uid": 41,
+      "card": "delve_guide",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "a3d5/reward/0/delve_guide#0"
+     }
+    },
+    "nextCardUid": 43,
+    "relics": [
+     "delve_dovetail",
+     "delve_heavypack",
+     "delve_hobnails",
+     "delve_mossy",
+     "delve_frostwedge",
+     "delve_splitting",
+     "delve_mallet"
+    ],
+    "flags": [
+     "delve_warmth",
+     "delve_colour"
+    ],
+    "leads": [],
+    "offered": [],
+    "closed": [
+     "delve_a1_open_floor",
+     "delve_fight_6",
+     "delve_fight_2",
+     "delve_fight_7",
+     "delve_fight_8",
+     "delve_fight_13",
+     "delve_a2_lamp",
+     "delve_a2_foreman",
+     "delve_fight_14",
+     "delve_fight_15",
+     "delve_fight_19",
+     "delve_fight_301",
+     "delve_fight_306"
+    ],
+    "offDutyLeft": 0,
+    "actLog": {
+     "followed": 0,
+     "lastOffDuty": 0
+    },
+    "removals": 1,
+    "rarePity": 100,
+    "fenceVisits": 1,
+    "lastEncounter": {
+     "case": "delve_fight_306",
+     "result": "victory",
+     "way": "passed",
+     "turns": 5
+    },
+    "mech": {
+     "course": {
+      "ore": {
+       "2": 1,
+       "3": 0,
+       "4": 1
+      },
+      "dug": {
+       "stops": [
+        "{\"act\":1,\"row\":0,\"kind\":\"open\",\"came\":70,\"left\":70,\"case\":\"delve_a1_open_floor\",\"turns\":4,\"felled\":[\"delve_noonman\",\"delve_wolf\",\"delve_noonman\"]}",
+        "{\"act\":1,\"row\":1,\"kind\":\"door\",\"came\":70,\"left\":70}",
+        "{\"act\":1,\"row\":2,\"kind\":\"vein\",\"came\":70,\"left\":70,\"case\":\"delve_fight_6\",\"turns\":4,\"felled\":[\"delve_thaw\",\"delve_wolf\"],\"got\":[\"delve_dovetail\"]}",
+        "{\"act\":1,\"row\":3,\"kind\":\"middle\",\"came\":70,\"left\":70,\"case\":\"delve_fight_2\",\"turns\":4,\"felled\":[\"delve_stone\",\"delve_wolf\",\"delve_gnawer\"]}",
+        "{\"act\":1,\"row\":4,\"kind\":\"door\",\"came\":70,\"left\":70}",
+        "{\"act\":1,\"row\":5,\"kind\":\"bunk\",\"came\":70,\"left\":70,\"did\":\"sit\"}",
+        "{\"act\":1,\"row\":6,\"kind\":\"last\",\"came\":70,\"left\":70,\"case\":\"delve_fight_7\",\"turns\":6,\"felled\":[\"delve_tor\",\"delve_wolf\"],\"got\":[\"delve_heavypack\"]}",
+        "{\"act\":2,\"row\":0,\"kind\":\"open\",\"came\":70,\"left\":51,\"case\":\"delve_fight_8\",\"turns\":5,\"felled\":[\"delve_eel\",\"delve_eel\",\"delve_eel\",\"delve_eel\"]}",
+        "{\"act\":2,\"row\":1,\"kind\":\"door\",\"came\":59,\"left\":59}",
+        "{\"act\":2,\"row\":2,\"kind\":\"vein\",\"came\":59,\"left\":49,\"case\":\"delve_fight_13\",\"turns\":4,\"felled\":[\"delve_serpent\",\"delve_eel\"],\"got\":[\"delve_hobnails\"]}",
+        "{\"act\":2,\"row\":3,\"kind\":\"middle\",\"came\":57,\"left\":57,\"case\":\"delve_a2_lamp\",\"turns\":3,\"felled\":[\"delve_watch\",\"delve_crawler\",\"delve_crawler\"]}",
+        "{\"act\":2,\"row\":4,\"kind\":\"vein\",\"came\":65,\"left\":44,\"case\":\"delve_a2_foreman\",\"turns\":3,\"felled\":[\"delve_foreman\",\"delve_crawler\"],\"got\":[\"delve_mossy\"]}",
+        "{\"act\":2,\"row\":5,\"kind\":\"bunk\",\"came\":52,\"left\":70}",
+        "{\"act\":2,\"row\":6,\"kind\":\"last\",\"came\":70,\"left\":70,\"case\":\"delve_fight_14\",\"turns\":8,\"felled\":[\"delve_maren\",\"delve_watch\"],\"got\":[\"delve_frostwedge\"]}",
+        "{\"act\":3,\"row\":0,\"kind\":\"open\",\"came\":70,\"left\":64,\"case\":\"delve_fight_15\",\"turns\":5,\"felled\":[\"delve_household\",\"delve_household\",\"delve_household\",\"delve_household\"]}",
+        "{\"act\":3,\"row\":1,\"kind\":\"door\",\"came\":70,\"left\":70}",
+        "{\"act\":3,\"row\":2,\"kind\":\"vein\",\"came\":70,\"left\":67,\"case\":\"delve_fight_19\",\"turns\":3,\"felled\":[\"delve_bearer\",\"delve_tender2\",\"delve_hound\"],\"got\":[\"delve_splitting\"]}",
+        "{\"act\":3,\"row\":3,\"kind\":\"middle\",\"came\":70,\"left\":70,\"case\":\"delve_fight_301\",\"turns\":3,\"felled\":[\"delve_household\",\"delve_hound\",\"delve_tender\"]}",
+        "{\"act\":3,\"row\":4,\"kind\":\"vein\",\"came\":70,\"left\":62,\"case\":\"delve_fight_306\",\"turns\":5,\"felled\":[\"delve_thief\",\"delve_hound\",\"delve_hound\"],\"got\":[\"delve_mallet\"]}",
+        "{\"act\":3,\"row\":5,\"kind\":\"bunk\",\"came\":68,\"left\":68,\"did\":\"sit\"}"
+       ],
+       "here": {
+        "hp": 68,
+        "had": "delve_dovetail,delve_heavypack,delve_hobnails,delve_mossy,delve_frostwedge,delve_splitting,delve_mallet"
+       },
+       "best": 631
+      },
+      "on": {
+       "act": 3,
+       "stop": "4a",
+       "n": 1
+      },
+      "free": 0
+     },
+     "noise": {
+      "act": 3,
+      "count": 530,
+      "fight": 200,
+      "waits": {
+       "kind": "delve_hound",
+       "level": 1,
+       "more": 18
+      }
+     }
+    },
+    "map": {
+     "act": 3,
+     "stops": [
+      {
+       "id": "1a",
+       "row": 0,
+       "col": 0,
+       "kind": "open",
+       "case": "delve_fight_15",
+       "to": [
+        "2a",
+        "2b",
+        "2c"
+       ]
+      },
+      {
+       "id": "2a",
+       "row": 1,
+       "col": 0,
+       "kind": "door",
+       "case": null,
+       "to": [
+        "3a",
+        "3b"
+       ]
+      },
+      {
+       "id": "2b",
+       "row": 1,
+       "col": 1,
+       "kind": "hollow",
+       "case": "delve_fight_303",
+       "to": [
+        "3c"
+       ]
+      },
+      {
+       "id": "2c",
+       "row": 1,
+       "col": 2,
+       "kind": "bench",
+       "case": null,
+       "to": [
+        "3c"
+       ]
+      },
+      {
+       "id": "3a",
+       "row": 2,
+       "col": 0,
+       "kind": "hollow",
+       "case": "delve_fight_304",
+       "to": [
+        "4a"
+       ]
+      },
+      {
+       "id": "3b",
+       "row": 2,
+       "col": 1,
+       "kind": "vein",
+       "case": "delve_fight_19",
+       "to": [
+        "4a"
+       ]
+      },
+      {
+       "id": "3c",
+       "row": 2,
+       "col": 2,
+       "kind": "hollow",
+       "case": "delve_fight_302",
+       "to": [
+        "4a"
+       ]
+      },
+      {
+       "id": "4a",
+       "row": 3,
+       "col": 0,
+       "kind": "middle",
+       "case": "delve_fight_301",
+       "to": [
+        "5a",
+        "5b",
+        "5c"
+       ]
+      },
+      {
+       "id": "5a",
+       "row": 4,
+       "col": 0,
+       "kind": "vein",
+       "case": "delve_fight_306",
+       "to": [
+        "6a"
+       ]
+      },
+      {
+       "id": "5b",
+       "row": 4,
+       "col": 1,
+       "kind": "hollow",
+       "case": "delve_fight_18",
+       "to": [
+        "6a"
+       ]
+      },
+      {
+       "id": "5c",
+       "row": 4,
+       "col": 2,
+       "kind": "bench",
+       "case": null,
+       "to": [
+        "6a"
+       ]
+      },
+      {
+       "id": "6a",
+       "row": 5,
+       "col": 0,
+       "kind": "bunk",
+       "case": null,
+       "to": [
+        "7a"
+       ]
+      },
+      {
+       "id": "7a",
+       "row": 6,
+       "col": 0,
+       "kind": "last",
+       "case": null,
+       "to": []
+      }
+     ],
+     "at": "7a",
+     "taken": [
+      "1a",
+      "2a",
+      "3b",
+      "4a",
+      "5a",
+      "6a",
+      "7a"
+     ],
+     "passed": [
+      "2b",
+      "2c",
+      "3a",
+      "3c",
+      "5b",
+      "5c"
+     ]
+    },
+    "leftBehind": {
+     "cards": [],
+     "relics": [
+      "delve_saddle",
+      "delve_sunstone",
+      "delve_doublehook",
+      "delve_gloves",
+      "delve_hardhat",
+      "delve_masonplumb",
+      "delve_annex",
+      "delve_loudhammer",
+      "delve_listening"
+     ]
+    }
+   }
+  },
+  {
+   "seed": 2003776,
+   "cards": [
+    "delve_chisel+++",
+    "delve_brace+++",
+    "delve_brace+++",
+    "delve_brace++",
+    "delve_wall+++",
+    "delve_rubble",
+    "delve_turf+",
+    "delve_staggered",
+    "delve_behindstones",
+    "delve_foot",
+    "delve_rampart",
+    "delve_echo++",
+    "delve_behindwall+",
+    "delve_staggered+",
+    "delve_freezethaw++",
+    "delve_foot+++",
+    "delve_scoring++"
+   ],
+   "keepsakes": [
+    "delve_oresack",
+    "delve_sunstone",
+    "delve_dovetail",
+    "delve_everlit",
+    "delve_frostwedge",
+    "delve_colours"
+   ],
+   "ore": {
+    "2": 2,
+    "3": 2,
+    "4": 1
+   },
+   "gold": 88,
+   "health": 57,
+   "maxHealth": 70,
+   "theFight": {
+    "turns": 3,
+    "won": false,
+    "healthLeft": 0
+   },
+   "run": {
+    "seed": 2003776,
+    "forced": {},
+    "difficulty": "hard",
+    "coldOpen": "delve_a1_open_floor",
+    "deal": {
+     "places": {
+      "1": {
+       "elites": [
+        "delve_lead_6"
+       ]
+      },
+      "2": {
+       "elites": [
+        "delve_lead_a2_foreman"
+       ]
+      },
+      "3": {
+       "elites": [
+        "delve_lead_306"
+       ]
+      }
+     },
+     "last": []
+    },
+    "act": 3,
+    "day": 7,
+    "hp": 57,
+    "maxHp": 70,
+    "gold": 88,
+    "deck": {
+     "5": {
+      "uid": 5,
+      "card": "delve_chisel",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "5"
+     },
+     "6": {
+      "uid": 6,
+      "card": "delve_brace",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "6"
+     },
+     "7": {
+      "uid": 7,
+      "card": "delve_brace",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "7"
+     },
+     "8": {
+      "uid": 8,
+      "card": "delve_brace",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "8"
+     },
+     "9": {
+      "uid": 9,
+      "card": "delve_wall",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "9"
+     },
+     "11": {
+      "uid": 11,
+      "card": "delve_rubble",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "11"
+     },
+     "13": {
+      "uid": 13,
+      "card": "delve_turf",
+      "tier": 2,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/delve_turf#0"
+     },
+     "14": {
+      "uid": 14,
+      "card": "delve_staggered",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/delve_staggered#0"
+     },
+     "15": {
+      "uid": 15,
+      "card": "delve_behindstones",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d2/fence/1/delve_behindstones#0"
+     },
+     "16": {
+      "uid": 16,
+      "card": "delve_foot",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d4/reward/0/delve_foot#0"
+     },
+     "17": {
+      "uid": 17,
+      "card": "delve_rampart",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d7/reward/0/delve_rampart#0"
+     },
+     "19": {
+      "uid": 19,
+      "card": "delve_echo",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "a2d2/fence/2/delve_echo#0"
+     },
+     "20": {
+      "uid": 20,
+      "card": "delve_behindwall",
+      "tier": 2,
+      "lifetime": "run",
+      "origin": "a2d2/fence/0/delve_behindwall#0"
+     },
+     "21": {
+      "uid": 21,
+      "card": "delve_staggered",
+      "tier": 2,
+      "lifetime": "run",
+      "origin": "a2d5/reward/0/delve_staggered#0"
+     },
+     "23": {
+      "uid": 23,
+      "card": "delve_freezethaw",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "a2d7/reward/0/delve_freezethaw#0"
+     },
+     "25": {
+      "uid": 25,
+      "card": "delve_foot",
+      "tier": 4,
+      "lifetime": "run",
+      "origin": "a3d1/reward/0/delve_foot#0"
+     },
+     "26": {
+      "uid": 26,
+      "card": "delve_scoring",
+      "tier": 3,
+      "lifetime": "run",
+      "origin": "a3d2/fence/1/delve_scoring#0"
+     }
+    },
+    "nextCardUid": 33,
+    "relics": [
+     "delve_oresack",
+     "delve_sunstone",
+     "delve_dovetail",
+     "delve_everlit",
+     "delve_frostwedge",
+     "delve_colours"
+    ],
+    "flags": [
+     "delve_colour"
+    ],
+    "leads": [],
+    "offered": [],
+    "closed": [
+     "delve_a1_open_floor",
+     "delve_a1_mid_bear",
+     "delve_fight_6",
+     "delve_fight_7",
+     "delve_fight_10",
+     "delve_a2_lamp",
+     "delve_fight_13",
+     "delve_fight_14",
+     "delve_fight_16",
+     "delve_fight_301",
+     "delve_fight_306"
+    ],
+    "offDutyLeft": 0,
+    "actLog": {
+     "followed": 0,
+     "lastOffDuty": 0
+    },
+    "removals": 2,
+    "rarePity": 0,
+    "fenceVisits": 1,
+    "lastEncounter": {
+     "case": "delve_fight_306",
+     "result": "victory",
+     "way": "passed",
+     "turns": 4
+    },
+    "mech": {
+     "course": {
+      "ore": {
+       "2": 2,
+       "3": 2,
+       "4": 1
+      },
+      "dug": {
+       "stops": [
+        "{\"act\":1,\"row\":0,\"kind\":\"open\",\"came\":70,\"left\":70,\"case\":\"delve_a1_open_floor\",\"turns\":4,\"felled\":[\"delve_noonman\",\"delve_wolf\",\"delve_noonman\"]}",
+        "{\"act\":1,\"row\":1,\"kind\":\"door\",\"came\":70,\"left\":70}",
+        "{\"act\":1,\"row\":2,\"kind\":\"bunk\",\"came\":70,\"left\":70,\"did\":\"sit\"}",
+        "{\"act\":1,\"row\":3,\"kind\":\"middle\",\"came\":70,\"left\":49,\"case\":\"delve_a1_mid_bear\",\"turns\":4,\"felled\":[\"delve_noonman\",\"delve_bear\",\"delve_wolf\"]}",
+        "{\"act\":1,\"row\":4,\"kind\":\"vein\",\"came\":61,\"left\":52,\"case\":\"delve_fight_6\",\"turns\":3,\"felled\":[\"delve_thaw\",\"delve_wolf\"],\"got\":[\"delve_oresack\"]}",
+        "{\"act\":1,\"row\":5,\"kind\":\"bunk\",\"came\":64,\"left\":64,\"did\":\"sit\"}",
+        "{\"act\":1,\"row\":6,\"kind\":\"last\",\"came\":64,\"left\":64,\"case\":\"delve_fight_7\",\"turns\":7,\"felled\":[\"delve_tor\",\"delve_wolf\"],\"got\":[\"delve_sunstone\"]}",
+        "{\"act\":2,\"row\":0,\"kind\":\"open\",\"came\":70,\"left\":17,\"case\":\"delve_fight_10\",\"turns\":10,\"felled\":[\"delve_crawler\",\"delve_crawler\",\"delve_crawler\",\"delve_crawler\",\"delve_crawler\"]}",
+        "{\"act\":2,\"row\":1,\"kind\":\"door\",\"came\":25,\"left\":25}",
+        "{\"act\":2,\"row\":2,\"kind\":\"bench\",\"came\":25,\"left\":25}",
+        "{\"act\":2,\"row\":3,\"kind\":\"middle\",\"came\":25,\"left\":12,\"case\":\"delve_a2_lamp\",\"turns\":6,\"felled\":[\"delve_watch\",\"delve_crawler\",\"delve_crawler\"],\"got\":[\"delve_dovetail\"]}",
+        "{\"act\":2,\"row\":4,\"kind\":\"vein\",\"came\":20,\"left\":16,\"case\":\"delve_fight_13\",\"turns\":6,\"felled\":[\"delve_serpent\",\"delve_eel\"],\"got\":[\"delve_everlit\"]}",
+        "{\"act\":2,\"row\":5,\"kind\":\"bunk\",\"came\":24,\"left\":45}",
+        "{\"act\":2,\"row\":6,\"kind\":\"last\",\"came\":45,\"left\":26,\"case\":\"delve_fight_14\",\"turns\":8,\"felled\":[\"delve_maren\",\"delve_watch\"],\"got\":[\"delve_frostwedge\"]}",
+        "{\"act\":3,\"row\":0,\"kind\":\"open\",\"came\":66,\"left\":28,\"case\":\"delve_fight_16\",\"turns\":5,\"felled\":[\"delve_household\",\"delve_tender\",\"delve_household\",\"delve_hound\"]}",
+        "{\"act\":3,\"row\":1,\"kind\":\"door\",\"came\":34,\"left\":34}",
+        "{\"act\":3,\"row\":2,\"kind\":\"bench\",\"came\":34,\"left\":34}",
+        "{\"act\":3,\"row\":3,\"kind\":\"middle\",\"came\":34,\"left\":28,\"case\":\"delve_fight_301\",\"turns\":4,\"felled\":[\"delve_household\",\"delve_hound\",\"delve_tender\"]}",
+        "{\"act\":3,\"row\":4,\"kind\":\"vein\",\"came\":34,\"left\":30,\"case\":\"delve_fight_306\",\"turns\":4,\"felled\":[\"delve_thief\",\"delve_hound\"],\"got\":[\"delve_colours\"]}",
+        "{\"act\":3,\"row\":5,\"kind\":\"bunk\",\"came\":36,\"left\":57}"
+       ],
+       "here": {
+        "hp": 57,
+        "had": "delve_oresack,delve_sunstone,delve_dovetail,delve_everlit,delve_frostwedge,delve_colours"
+       },
+       "best": 505
+      },
+      "on": {
+       "act": 3,
+       "stop": "5b",
+       "n": 3
+      },
+      "free": 0,
+      "met": [
+       {
+        "act": 2,
+        "stop": "3c",
+        "event": "tinker",
+        "choice": 1,
+        "on": true
+       },
+       {
+        "act": 3,
+        "stop": "3c",
+        "event": "sky",
+        "dug": [],
+        "on": true
+       }
+      ]
+     },
+     "noise": {
+      "act": 3,
+      "count": 380,
+      "fight": 80,
+      "waits": {
+       "kind": "delve_hound",
+       "level": 1,
+       "more": 618
+      }
+     }
+    },
+    "map": {
+     "act": 3,
+     "stops": [
+      {
+       "id": "1a",
+       "row": 0,
+       "col": 0,
+       "kind": "open",
+       "case": "delve_fight_16",
+       "to": [
+        "2a",
+        "2b",
+        "2c"
+       ]
+      },
+      {
+       "id": "2a",
+       "row": 1,
+       "col": 0,
+       "kind": "hollow",
+       "case": "delve_fight_303",
+       "to": [
+        "3a",
+        "3b"
+       ]
+      },
+      {
+       "id": "2b",
+       "row": 1,
+       "col": 1,
+       "kind": "bench",
+       "case": null,
+       "to": [
+        "3b"
+       ]
+      },
+      {
+       "id": "2c",
+       "row": 1,
+       "col": 2,
+       "kind": "door",
+       "case": null,
+       "to": [
+        "3b",
+        "3c"
+       ]
+      },
+      {
+       "id": "3a",
+       "row": 2,
+       "col": 0,
+       "kind": "hollow",
+       "case": "delve_fight_18",
+       "to": [
+        "4a"
+       ]
+      },
+      {
+       "id": "3b",
+       "row": 2,
+       "col": 1,
+       "kind": "bunk",
+       "case": null,
+       "to": [
+        "4a"
+       ]
+      },
+      {
+       "id": "3c",
+       "row": 2,
+       "col": 2,
+       "kind": "bench",
+       "case": null,
+       "to": [
+        "4a"
+       ]
+      },
+      {
+       "id": "4a",
+       "row": 3,
+       "col": 0,
+       "kind": "middle",
+       "case": "delve_fight_301",
+       "to": [
+        "5a",
+        "5b",
+        "5c"
+       ]
+      },
+      {
+       "id": "5a",
+       "row": 4,
+       "col": 0,
+       "kind": "hollow",
+       "case": "delve_fight_304",
+       "to": [
+        "6a"
+       ]
+      },
+      {
+       "id": "5b",
+       "row": 4,
+       "col": 1,
+       "kind": "vein",
+       "case": "delve_fight_306",
+       "to": [
+        "6a"
+       ]
+      },
+      {
+       "id": "5c",
+       "row": 4,
+       "col": 2,
+       "kind": "door",
+       "case": null,
+       "to": [
+        "6a"
+       ]
+      },
+      {
+       "id": "6a",
+       "row": 5,
+       "col": 0,
+       "kind": "bunk",
+       "case": null,
+       "to": [
+        "7a"
+       ]
+      },
+      {
+       "id": "7a",
+       "row": 6,
+       "col": 0,
+       "kind": "last",
+       "case": null,
+       "to": []
+      }
+     ],
+     "at": "7a",
+     "taken": [
+      "1a",
+      "2c",
+      "3c",
+      "4a",
+      "5b",
+      "6a",
+      "7a"
+     ],
+     "passed": [
+      "2a",
+      "2b",
+      "3a",
+      "3b",
+      "5a",
+      "5c"
+     ]
+    },
+    "leftBehind": {
+     "cards": [],
+     "relics": [
+      "delve_crook",
+      "delve_masonplumb",
+      "delve_oldapron",
+      "delve_cloth",
+      "delve_annex",
+      "delve_bottomless",
+      "delve_mallet"
+     ]
+    }
+   }
+  }
+ ]
+}

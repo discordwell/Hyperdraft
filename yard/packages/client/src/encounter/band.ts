@@ -23,10 +23,12 @@ import { clearedFlags, rewriteDelta, rewriteLine } from "./chips.ts";
 /** One way a step fills (rule 37): symbols with their pips, or one enemy down. */
 export type Way =
   | { readonly way: "symbols"; readonly accepts: readonly CardSymbol[]; readonly count: number; readonly placed: number; readonly ghost: number }
-  | { readonly way: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean };
+  | { readonly way: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean }
+  /** Something done (core DeedGoal): whom it is about, its mark, and how often of how often. */
+  | { readonly way: "deed"; readonly enemy: EnemyId | null; readonly mark: string; readonly count: number; readonly placed: number; readonly missed: boolean };
 
-/** One glyph of an on-fill tab (ui-v2 D9), with the faces it is about: who comes in, who leaves, whose move changes. */
-export type TabPart = { readonly sym: SymbolName; readonly faces: readonly EnemyId[] };
+/** One glyph of an on-fill tab (ui-v2 D9), with the faces it is about: who comes in, who leaves, whose move changes; `n` the coin it pays. */
+export type TabPart = { readonly sym: SymbolName; readonly faces: readonly EnemyId[]; readonly n?: string };
 
 export type TileState = "done" | "open" | "locked";
 
@@ -40,6 +42,8 @@ export type Tile = {
   readonly tab: readonly TabPart[];
   /** Whose life the step is (core StepLife): who gets up once it is lost, whether it is, and what can still be dealt before it is, for the next to go; null on a plain step. */
   readonly life: { readonly rises: EnemyId; readonly lost: boolean; readonly left: number | null } | null;
+  /** Done with and never filled: another of its beat was enough (core BeatDef `any`), or it went by. It keeps its symbols, struck, where a filled one has its tick. */
+  readonly over: boolean;
   /** The optional step's reward after its tile (ui-v2 D9, mock r-rain): each part's glyph and number ("coin", "+10"); empty on a main step. */
   readonly reward: readonly { readonly sym: SymbolName; readonly n: string | null }[];
   /** The staged spend fills it (its last pips are ghosts). */
@@ -56,7 +60,7 @@ export type Tile = {
   readonly label: string;
 };
 
-export type BandBeat = { readonly state: TileState; readonly tiles: readonly Tile[] };
+export type BandBeat = { readonly state: TileState; /** Any one of them is enough. */ readonly any: boolean; readonly tiles: readonly Tile[] };
 
 export type Band = {
   /** The case's name: the band's tooltip title (the title block's words, audit 5.3 C2). */
@@ -122,7 +126,7 @@ export function rewardMarks(parts: readonly PartView[]): Tile["reward"] {
     if (p.part === "heal") return { sym: "heal", n: `+${p.amount}` };
     // The hot tip: a lead card with a clock, or, with no elite left for it, its gold.
     if (p.part === "tip") return p.gold === null ? { sym: "tip", n: null } : { sym: "coin", n: `+${p.gold}` };
-    return { sym: partSymbol(p), n: null };
+    return { sym: partSymbol(p), n: p.part !== "mech" ? null : p.ev === "crash" ? `${p.n}` : `+${p.n}` };
   };
   return [...parts.filter((p) => p.part !== "flag"), ...parts.filter((p) => p.part === "flag")].map(mark);
 }
@@ -152,6 +156,8 @@ export function tabOf(parts: readonly PartView[]): TabPart[] {
         return { sym: "flee", faces: p.who === "self" || p.who === "all" ? [] : [p.who] };
       case "swap":
         return { sym: "swap", faces: p.actor === null ? [] : [p.actor] };
+      case "reward":
+        return p.grant.grant === "gold" ? { sym: "coin", faces: [], n: `${p.grant.amount}` } : { sym: partSymbol(p), faces: [] };
       default:
         return { sym: partSymbol(p), faces: [] };
     }
@@ -175,17 +181,19 @@ function defeatWho(enc: EncounterView, enemy: EnemyId, cast: string | null): str
 function ways(goals: StepView["goals"], placed: number, after: number | undefined): Way[] {
   const settled = goals.some((g) => g.goal === "defeat" && g.done);
   return goals.filter((g) => !(settled && g.goal === "symbols")).map((g): Way => {
+    if (g.goal === "deed") return { way: "deed", enemy: g.enemy, mark: g.mark, count: g.count, placed: g.done, missed: g.missed };
     if (g.goal === "defeat") return { way: "defeat", enemy: g.enemy, cast: g.cast, done: g.done };
     const ghost = after === undefined ? 0 : Math.max(0, Math.min(g.count, after) - placed);
     return { way: "symbols", accepts: g.accepts, count: g.count, placed: Math.min(placed, g.count), ghost };
   });
 }
 
-function tileTip(enc: EncounterView, s: StepView, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>): TipWords {
+function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>): TipWords {
   const defeat = s.goals.find((g) => g.goal === "defeat");
   const twoWay = s.goals.length > 1;
   const lines: string[] = [];
   if (s.life?.lost === true) lines.push(`${s.life.risen} got up as his.`);
+  else if (s.over === true) lines.push(any ? "The other way was enough." : "It went by.");
   else if (state === "done") lines.push("Done.");
   else if (twoWay) lines.push(`${s.text}: whichever comes first.`);
   else if (defeat !== undefined && defeat.goal === "defeat") {
@@ -204,7 +212,7 @@ function tileTip(enc: EncounterView, s: StepView, state: TileState, ghost: numbe
 
 function tileLabel(s: StepView, state: TileState, placed: number, meanings: Readonly<Record<string, string>>): string {
   const progress = s.size === null ? "" : ` ${Math.min(placed, s.size)} of ${s.size} placed.`;
-  const now = s.life?.lost === true ? "Lost." : state === "done" ? "Done." : state === "open" ? "Open now." : "Waiting.";
+  const now = s.life?.lost === true ? "Lost." : s.over === true ? "Gone by." : state === "done" ? "Done." : state === "open" ? "Open now." : "Waiting.";
   return `${s.name}: ${s.text}.${progress} ${now}${s.onFill === null ? "" : ` ${plainLine(s.onFill, meanings)}`}`;
 }
 
@@ -212,7 +220,7 @@ function tileLabel(s: StepView, state: TileState, placed: number, meanings: Read
 export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   // Progress as presented: a replay stamps steps as their symbols land, not ahead of them.
   const shown = new Map(inp.shown.flatMap((b) => b.steps).map((s) => [s.key, s]));
-  const progress = inp.shown.length > 0 ? inp.shown : enc.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled, ...(s.life?.lost === true ? { lost: true as const } : {}) })) }));
+  const progress = inp.shown.length > 0 ? inp.shown : enc.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled, ...(s.life?.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
   const open = openBeatIndex(progress);
   const beats = enc.beats.map((b, bi): BandBeat => {
     const beatState: TileState = bi < open ? "done" : bi === open ? "open" : "locked";
@@ -233,15 +241,16 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         // Who goes home is in the picture itself: a life's own tab is how near they are to going.
         tab: tabOf(s.life === undefined ? s.onFillParts : s.onFillParts.filter((x) => x.part !== "flag")),
         life: s.life === undefined ? null : { rises: s.life.rises, lost: filled && (p?.lost === true || (p === undefined && s.life.lost)), left: filled ? null : s.life.left },
+        over: filled && (p === undefined ? s.over : p.over) === true,
         reward: [],
         ghostDone: state !== "done" && fills(inp.preview, s.key, false),
         piece: s.piece === undefined ? null : { kind: s.piece.kind, name: s.piece.name, picture: s.piece.picture },
         startedBy: s.startedBy ?? [],
-        tip: tileTip(enc, s, state, ghost, inp.meanings),
+        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings),
         label: tileLabel(s, state, placed, inp.meanings),
       };
     });
-    return { state: beatState, tiles };
+    return { state: beatState, any: b.any === true, tiles };
   });
 
   const o = enc.optional;
@@ -257,11 +266,13 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           return {
             key: o.key,
             state: o.filled ? "done" : "locked",
-            name: null,
+            // One that pays nothing on the side does something by the case's rule, so it says what it is.
+            name: o.rewardParts.length === 0 && !o.filled ? o.name : null,
             ways: w,
             tab: tabOf(o.onFillParts),
             reward: rewardMarks(o.rewardParts),
             life: null,
+            over: false,
             piece: null,
             startedBy: [],
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
@@ -286,7 +297,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           const face = m.by.find((e) => enc.enemies.some((x) => x.enemy === e)) ?? m.by[0] ?? null;
           const who = face === null ? null : defeatWho(enc, face, null);
           const stops = who === null ? "" : ` Beat ${who} and it stops.`;
-          const end = m.resultParts.find((p) => p.part === "flag") ?? m.resultParts[0];
+          const end = m.resultParts.find((p) => p.part === "getOut" && p.paid) ?? m.resultParts.find((p) => p.part === "flag") ?? m.resultParts[0];
           // A page you owe on: nobody races you, so its words are its own and a full one is a blow.
           if (m.page === true) return { face, filled, size: m.size, next: 0, end: "fist" as const, tip: { title: `${m.name} · you owe ${filled}`, line: m.result } };
           return { face, filled, size: m.size, next, end: end === undefined ? null : partSymbol(end), tip: { page: "t:rival", title: `${m.name} · ${filled} of ${m.size}`, line: `If it fills: ${result}${stops}${next > 0 ? ` It fills ${next} more if you end your turn now.` : ""}` } };

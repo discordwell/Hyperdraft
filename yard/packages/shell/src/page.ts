@@ -51,10 +51,16 @@ export const ATTR = {
   veil: "data-veil",
   /** A number shown, by the field of `ShellHooks.facts().truth` it shows: its text's first whole number is the value. */
   valueOf: "data-value-of",
+  /** Round numbers that keep saying what they said until this mark goes, and count then (ui/numbers.ts): money that starts with the first coin. */
+  valueWaits: "data-value-waits",
   /** The plate under a figure, by the figure's id: its statuses are drawn under it. */
   plateOf: "data-plate-of",
+  /** Where the numbers that rise from a figure are born, by the figure's id: over the top edge of this element. A figure with none has them over its plate. */
+  numbersOf: "data-numbers-of",
   /** A figure's intent, by the figure's id; each chip inside it is a glyph, with the engine's number and how many times. */
   intentOf: "data-intent-of",
+  /** Anything else of a game's own that goes with a figure on its way to a new place, by the figure's id, as its plate and its intent do (ui/presence.ts `useAlong`). */
+  goesWith: "data-goes-with",
   chipGlyph: "data-chip-glyph",
   chipN: "data-chip-n",
   chipTimes: "data-chip-times",
@@ -108,12 +114,17 @@ export const ATTR = {
    * What the page says an action will do (`Says`), on the element that shows it: a cost mark, a forecast's words, a
    * tooltip's claim of what stays or leaves. `ATTR.says` is the verb (`SAYS`), `ATTR.saysOf` what it is said of,
    * `ATTR.saysN` its number and `ATTR.saysOn` the action keys it is said of (`saysOnValue`). The generated sweep
-   * (harness/checks/page/sweep.tsx) takes each of those actions with the engine's own step and holds the claim to what it did.
+   * (node/sweep.tsx) takes each of those actions with the engine's own step and holds the claim to what it did.
    */
   says: "data-says",
   saysOf: "data-says-of",
   saysN: "data-says-n",
   saysOn: "data-says-on",
+  /**
+   * A card one tier better, drawn beside the card it is of (its uid) on a right click or a hold, by a game that shows its
+   * upgrades so and not in the card's held explanation (ui/Tip.tsx `CardSection`).
+   */
+  raisedOf: "data-raised-of",
   /** What the effects overlay draws in motion (a card in flight, a stamp, a pop): not at rest, so no words of the screen. */
   fx: "data-fx",
 } as const;
@@ -215,7 +226,9 @@ export type FrameRecord = { readonly id: string; readonly tags: readonly string[
  *   press draws, shows or marks one (not there before it, as an element nor in its place), which closes what that press
  *   opened (a step back, or more); or, past the first part, the way back of the part under it stays, as it was, made
  *   anew in its place or moved, or drawn over it (a drawer's one BACK; a stack of screens, each BACK in one spot), and
- *   pressing it is a step back to that press's control. The proof backs out of each in turn, through every element of
+ *   pressing it is a step back to that press's control. A press that only picks its own control, which stays marked
+ *   `data-selected="true"` (a card of an opened deck), opened nothing: the way back of the part it stands in may leave
+ *   that part whole. The proof backs out of each in turn, through every element of
  *   each control that is drawn: a list two presses away has two ways back.
  * - Of several gestures in turn (`steps`), the first made is held to these rules, as `firstControl` reads it; a later
  *   click's `via` is pressed in turn as `clicksOf` reads it.
@@ -233,12 +246,16 @@ export const encounterTag = (id: string): string => `case:${id}`;
 
 /**
  * The tag of a frame of the run's introduction (game.ts `Intro`): the shell draws the introduction over the page, as a
- * new run opens it. The intro question (harness/readers/intro.ts) is asked of these frames.
+ * new run opens it.
  */
 export const INTRO_TAG = "intro";
 
 /** The tag of a frame drawn with the game's deals laid out, as for a player who has won on Hard (engine.ts `DealTable`). */
 export const DEALS_TAG = "deals";
+/** The tag of a lost ending's frame drawn as for a player whose first deal this very run laid out (engine.ts `DealTable.fresh`). */
+export const FRESH_DEAL_TAG = "deal-fresh";
+/** How a frame's tags have the deals drawn (`Store.openDeals`). */
+export const dealsDrawn = (tags: readonly string[]): boolean | "lost" => (tags.includes(FRESH_DEAL_TAG) ? "lost" : tags.includes(DEALS_TAG));
 
 /**
  * `intro-screen:<n>`: on a frame tagged `intro`, the screen of an introduction of screens drawn, from 1 (absent: the
@@ -455,6 +472,8 @@ export type StageProbe = {
     readonly box: Rect | null;
     /** The move of its own it is in the middle of, and how far through (stage/director.ts `Act`), on a stage that has it. */
     readonly act?: { readonly name: string; readonly at: number };
+    /** Where its place is across the canvas now, whatever its own act does there, on a stage that has such acts. */
+    readonly place?: number;
   }[];
   /** Whether a move other than the idles is under way. */
   readonly moving: boolean;
@@ -489,7 +508,7 @@ export type SoundOutcome =
 /** A sound a cue asked for: by the table's id, which rule named it, its bus, and what became of it. */
 export type SoundLog = {
   readonly sound: string;
-  readonly from: "event" | "beat" | "page";
+  readonly from: "event" | "beat" | "page" | "touch";
   readonly outcome: SoundOutcome;
   readonly bus: "effects" | "ui" | null;
   readonly replay: number;
@@ -565,9 +584,11 @@ export type ShellHooks = {
   idle(): boolean;
   /**
    * Whether every control that moves the game takes a press now: a game may have one settle for a moment after it comes
-   * into the open (`GameClient.settleMs`), and a press made sooner goes nowhere. Absent on a page with no such rule.
+   * into the open (`GameClient.settleMs`), and a press made sooner goes nowhere, as does the second of two quick presses in
+   * one place (ui/click.ts `swallowAgain`). With `at`, a point of the window: whether what is drawn there does, which a
+   * card of a hand always does. Absent on a page of before these rules, and one of the first of them asks of every control.
    */
-  pressable?(): boolean;
+  pressable?(at?: { readonly x: number; readonly y: number }): boolean;
   /** Plays what is playing to its end at once. */
   settle(): Promise<void>;
   setSpeed(speed: "normal" | "fast" | "instant"): void;

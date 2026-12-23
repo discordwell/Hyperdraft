@@ -94,24 +94,27 @@ export const nip = part({
 });
 
 export const takeThis = part({
-  id: "takeThis", name: "Wound Lifter", family: "grown", rarity: "uncommon", looks: "claw", grip: 2, places: 1, n: {},
-  text: "Can throw a wound at a ship in the turn it grabs it. The wound closes by what the ship loses.",
+  id: "takeThis", name: "Wound Lifter", family: "grown", rarity: "uncommon", looks: "claw", grip: 2, places: 1, n: { x: 2 },
+  text: "Can throw a wound at a ship in the turn it grabs it, {x:times} as hard. The wound closes by what the ship loses.",
   job: "the blow she did not stop is the one she sends back",
   on: {
     flies: (_c, _a, _n, id) => (isWound(id) ? true : undefined),
     again: (_c, _a, _n, id) => isWound(id),
+    // Two of them on one wound lift it no harder than one.
+    weight: (c, a, n, w, id) => (isWound(id) && c.holders(id).find((b) => has(b, "takeThis"))?.id === a.id ? w * n.x : w),
   },
-  own: { name: "Copied Wound", grip: 4, text: "Instead: can throw a wound at a ship in the turn it grabs it. The wound stays on her as large as it was.", on: { comesBack: (_c, _a, _n, id) => (isWound(id) ? "there" : undefined) } },
+  own: { name: "Copied Wound", grip: 4, text: "Instead: can throw a wound at a ship in the turn it grabs it, {x:times} as hard. The wound stays on her as large as it was, with every other hand on it.", on: { comesBack: (_c, _a, _n, id) => (isWound(id) ? "there" : undefined) } },
   metal: {
-    name: "Grafted Wound", text: "The ship takes the whole wound over: not hurt at once, it loses that much each turn that no hand is on it.",
+    name: "Grafted Wound", text: "The ship takes the wound over as it is, and loses that much each turn no hand is on it.",
     on: {
       hurls: (c, a, _n, id, to) => {
         const f = c.foe(to);
         const x = c.s.wounds[ribOf(id)]?.n ?? 0;
         if (!isWound(id) || !f || x <= 0) return undefined;
-        for (const b of c.holders(id)) c.letGo(b, "throw", id);
+        const stays = has(a, "takeThis", "own"), by = c.s.did.at(-1)?.hand;
+        for (const b of c.holders(id)) if (!stays || b.id === by) c.letGo(b, "throw", id);
         c.bleedFoe(f, x);
-        if (!has(a, "takeThis", "own")) c.close(ribOf(id), x);
+        if (!stays) c.close(ribOf(id), x);
         return true;
       },
     },

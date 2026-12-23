@@ -1,0 +1,45 @@
+{
+ "terms": {
+  "outermost": "The part that was welded on last. It is hit first.",
+  "mounts": "Room for parts on a chassis. Each part takes one, a few big guns take two.",
+  "yard": "The strip between the workshops, where everything lies that came off a robot. On your turn you may weld any of it for 1 compute.",
+  "exhaust": "It can neither attack nor block until its owner’s next turn begins.",
+  "exhausted": "It can neither attack nor block until its owner’s next turn begins."
+ },
+ "numbers": {
+  "workshop": 40,
+  "yard": 1
+ },
+ "shown": {
+  "Ironclad Foreman": {
+   "kind": "chassis",
+   "power": 2,
+   "body": 8,
+   "art": "/api/pic/clankers/CLAN/ironclad_foreman.png"
+  },
+  "Modular Railgun": {
+   "kind": "weapon",
+   "power": 3,
+   "body": 2,
+   "art": "/api/pic/clankers/CLAN/modular_railgun.png"
+  },
+  "Tungsten Carapace": {
+   "kind": "armour",
+   "power": 1,
+   "body": 8,
+   "art": "/api/pic/clankers/CLAN/tungsten_carapace.png"
+  },
+  "Sparkbot": {
+   "kind": "chassis",
+   "power": 1,
+   "body": 2,
+   "art": "/api/pic/clankers/CLAN/sparkbot.png"
+  },
+  "Tickle-Saw": {
+   "kind": "weapon",
+   "power": 3,
+   "body": 1,
+   "art": "/api/pic/clankers/CLAN/tickle_saw.png"
+  }
+ }
+}

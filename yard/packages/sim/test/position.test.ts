@@ -1,0 +1,43 @@
+// A line laid down by hand (src/position.ts) in a game that lays its cards as the turn ends.
+
+import { expect, it } from "vitest";
+import type { GameState } from "@yard/core";
+import { caseId, cloneState, createLog, newRun, observe, seed, startEncounter, step } from "@yard/core";
+import type { Bot } from "../src/bots.ts";
+import { ByLine, stateOf } from "../src/position.ts";
+import { fixture } from "./contract/fixture.ts";
+
+function begun(): GameState {
+  const state = cloneState(newRun(fixture, { seed: seed(5), difficulty: "regular" }));
+  startEncounter({ game: fixture, state, log: createLog(false) }, { caseId: caseId("scaffold_first"), soured: false, street: null });
+  return state;
+}
+
+it("three dots leave the rest of the turn to the player", () => {
+  const state = begun();
+  const rests: Bot = { name: "rests", reset: () => {}, decide: () => ({ key: "endTurn:" as never, steps: 0, search: null }) };
+  const line = new ByLine(rests, [["no_such_card", "..."]]);
+  expect([1, 2].map(() => line.decide(observe(fixture, state), null as never).key)).toEqual(["endTurn:", "endTurn:"]);
+});
+
+it("the line's cards are laid by their ids, each card of the hand once", () => {
+  const state = begun();
+  if (state.screen.screen !== "encounter") throw new Error("no fight");
+  const hand = state.screen.enc.piles.hand.map((h) => ({ uid: h.uid, card: state.run.deck[h.uid]!.card as string }));
+  const twice = hand.find((c, i) => hand.findIndex((d) => d.card === c.card) !== i)!.card;
+  const [first, second] = hand.filter((c) => c.card === twice).map((c) => c.uid);
+  const nobody: Bot = { name: "nobody", reset: () => {}, decide: () => { throw new Error("the line has this turn"); } };
+  const line = new ByLine(nobody, [[`end ${twice},${twice},no_such_card`]]);
+  const { key } = line.decide(observe(fixture, state), null as never);
+  expect(key).toBe(`endTurn:${first},${second}`);
+  expect(step(fixture, state, { t: "endTurn", payload: key.slice(8) }, { events: false }).ok).toBe(true);
+});
+
+it("a fight set up by hand begins in a run that holds what its modules had gathered", () => {
+  const deck = Object.values(begun().run.deck).map((c) => c.card as string);
+  const at = { id: "here", case: "scaffold_first", deck, hp: 31 };
+  const [bare, held] = [stateOf(fixture, at, 5, "regular"), stateOf(fixture, { ...at, mech: { gathered: { n: 3 } } as never }, 5, "regular")];
+  expect(held.run.mech).toEqual({ ...bare.run.mech, gathered: { n: 3 } });
+  expect(held.screen).toEqual(bare.screen);
+  expect(held.run.hp).toBe(31);
+});

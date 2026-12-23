@@ -2,7 +2,8 @@
 import { levelTake, meter } from "../../../../../packages/shell/src/audio/level.ts";
 import { browserWorld } from "../../../../../packages/shell/src/audio/player.ts";
 import type { AudioSound } from "../../../../../packages/shell/src/game.ts";
-import { SAID, SOUND } from "../index.ts";
+import { SOUND } from "../index.ts";
+import { SAID } from "../sounds.ts";
 
 const RATE = 48_000, MIXED = { busPeak: SOUND.mix!.busPeak!, momentaryUnderPeak: SOUND.mix!.momentaryUnderPeak! };
 const sounds = SAID as Readonly<Record<string, AudioSound>>;

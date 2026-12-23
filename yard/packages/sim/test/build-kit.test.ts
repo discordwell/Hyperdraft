@@ -5,8 +5,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Game, GameState, HubOffer, LegalAction, MapRules, Mechanic, RunState, Sim } from "@yard/core";
-import { legalAction, newRun, observe, seed, step } from "@yard/core";
+import type { Action, Game, GameState, HubOffer, LegalAction, MapRules, Mechanic, Observation, RunState, Sim } from "@yard/core";
+import { actionKey, addEnemy, cardId, cloneState, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Bot, Decision } from "../src/index.ts";
 import { RUN_DEFAULTS, makeBot, newStats, parseFlags, playMeasuredRun, publicModel, splitFlags } from "../src/index.ts";
 import { RunRecord } from "../src/kit-record.ts";
@@ -16,7 +16,7 @@ import { playerOf } from "../src/kit-play.ts";
 import { signedFlags } from "../src/signed-table.ts";
 import { CannotPlay, WorkersDied, nameOf, playAll } from "../src/kit-runner.ts";
 import { KIT, kitHash, layKit } from "../src/kit.ts";
-import { MENDS, mendBuild, withRestKeys } from "../src/kit-mend.ts";
+import { MENDS, mendBuild, withClock, withClockAtRoot, withLasting, withRestKeys, withWonWorth } from "../src/kit-mend.ts";
 import { testDir } from "../../tmp/src/test.ts";
 import { ownLock } from "./own-lock.ts";
 import { game as stubMap } from "../../../games/stub-map/content/index.ts";
@@ -32,6 +32,28 @@ describe("the kit's files", () => {
       const from = [...code.matchAll(/^(?:import\b[^;"]*|export [*{][^;"]* from )"([^"]+)"/gm), ...code.matchAll(/\bimport\("([^"]+)"\)/g)].map((m) => m[1]!);
       const stray = from.filter((x) => !(x === "@yard/core" || x.startsWith("node:") || /^\.\.\/src\/[\w-]+\.ts$/.test(x) || (KIT as readonly string[]).includes(x.replace("./", ""))));
       expect([f, stray]).toEqual([f, []]);
+    }
+  });
+
+  it("and the mends take from the engine only names that every build has, but for one they look for first", () => {
+    // Read off every hosted build and every kept one, 2026-12-22. A name to add: see that the oldest build played has it,
+    // or read it off `import * as core` and test it before use. One a build lacks keeps the whole build from loading.
+    const sure = ["SYMBOLS", "cloneState", "endTurnThroughEnemyTurn", "enemyDef", "legalAction", "loseHp", "observe", "progressSteps", "rollCardOffer", "startPlayerTurn"];
+    const only: Readonly<Record<string, readonly string[]>> = {
+      // The clock runs only in a build whose search reads its modules' payloads, and such a build has both of these.
+      "clock.ts": ["mechValue", "payloadsOf"],
+      // These are loaded only where a route is laid or a draft by trials. Six of 105 kept builds lack some of these: they play all but those.
+      "route-chain.ts": ["LAST_STOP", "UNKNOWN_STOP", "actionKey", "caseDef", "kindPools", "leadDef", "mulBps"],
+      "trial-draft.ts": ["bossCase", "createCard", "kindPools", "mapRulesOf", "seed"],
+      "trials.ts": ["LAST_STOP", "UNKNOWN_STOP", "bossCase", "caseAt", "caseDef", "createLog", "finishEndedEncounters", "kindPools", "leadDef", "mapView", "routeCase", "seed", "startEncounter", "step", "topTier"],
+      "honest-sample.ts": ["hash32", "kindPools", "mapRulesOf", "mapView", "publicSample", "rngKeys", "seed", "shuffled"],
+    };
+    for (const f of [...KIT, ...MENDS.slice(1)]) {
+      const code = readFileSync(join(SRC, f), "utf8").replace(/^\s*(\/\/|\*|\/\*).*$/gm, "");
+      const named = [...code.matchAll(/^import \{([^}]*)\} from "@yard\/core";/gm)].flatMap((m) => m[1]!.split(",").map((n) => n.trim()));
+      // A kit file reads its own optional names off the module and looks first; a mend's are in the search's inner loop.
+      const read = (KIT as readonly string[]).includes(f) ? [] : [...code.replace(/\bcore as (?:\{|Partial<).*$/gm, "").matchAll(/(?<!typeof )\bcore\.(\w+)/g)].map((m) => m[1]!);
+      expect([f, [...named, ...read].filter((n) => !sure.includes(n) && !only[f]?.includes(n))]).toEqual([f, []]);
     }
   });
 
@@ -54,35 +76,120 @@ describe("the kit's files", () => {
 });
 
 describe("the mend of a build's search", () => {
-  const now = readFileSync(join(SRC, "model.ts"), "utf8");
-  // This tree's model.ts as it stood before the keys were mended: the hosted builds of 2026-12-22 have this text.
-  const before = now
+  const now = { model: readFileSync(join(SRC, "model.ts"), "utf8"), eval: readFileSync(join(SRC, "eval.ts"), "utf8"), search: readFileSync(join(SRC, "turn-search.ts"), "utf8") };
+  // This tree's eval.ts as it stood while an open fight was held under a win with the open fight's own worth.
+  const openWorth = now.eval.replace("import { lastingValue, wonWorth }", "import { lastingValue }").replace("mechValue, missPaidExtra", "mechValue, mechWonValue, missPaidExtra").replace("+ wonWorth(es) +", "+ (mechWonValue(es) ?? mechValue(es)) +");
+  // And that and turn-search.ts before a long fight paid for its time.
+  const untimed = {
+    eval: openWorth
+      .replace(/^import .*"\.\/clock\.ts";\n/gm, "")
+      .replace("; readonly clock?: Clock };", " };")
+      .replace(" - timeCost(ctx.clock, es);", ";")
+      .replace(/  v \+= cameAnyway.*\n/, "")
+      .replace(/  const dogged = .*\n/, "")
+      .replace("underTheWin(v - dogged, ", "underTheWin(v, ")
+      .replace(" - paid - dogged);", " - paid);"),
+    search: now.search.replace(/^import \{ clocked \}.*\n/m, "").replace("clocked(rootContext(game, root, params, counter), simIn(game, root))", "rootContext(game, root, params, counter)"),
+  };
+  // And its files before a fight's lasting changes to the deck were priced and keyed.
+  const unpriced = {
+    model: now.model.replace(/^import \{ deckKey \}.*\n/m, "").replace(" + deckKey(es, true);", ";"),
+    eval: untimed.eval.replace(/^import \{ lastingValue \}.*\n/m, "").replace(/\): number \{\n  const v = fightValue\(es, w, ctx\);\n[^}]*\}\n\n\/\*\*.*\*\/\nfunction fightValue\(.*\n/, "): number {\n"),
+  };
+  // And model.ts before the keys held the rest of a position: a hosted build of the morning of 2026-12-22 has this text.
+  const before = unpriced.model
     .replace('import { restKey } from "./rest-key.ts";\n', "")
     .replace("return k + restKey(es);", "return k;")
     .replace("return k + restKey(es, true);", "return k;")
     .replace("|${JSON.stringify((es.run as { mech?: unknown }).mech) ?? \"\"}`;", "`;");
+  const code = (text: string): string[] => text.split("\n").filter((l) => !/^\s*(import |\/\*\*|\*|\/\/|$)/.test(l)).sort();
+  const text = (made: ReturnType<typeof withRestKeys>): string => {
+    if ("why" in made) throw new Error(made.why);
+    return made.text;
+  };
 
   it("puts the rest of a position in both keys and in a won fight's, once, and refuses a search it does not know", () => {
     expect(before).not.toContain("restKey");
-    const made = withRestKeys(before);
-    if ("why" in made) throw new Error(made.why);
-    const code = (text: string): string[] => text.split("\n").filter((l) => !l.startsWith("import ")).sort();
-    expect(code(made.text)).toEqual(code(now));
-    expect(withRestKeys(made.text)).toEqual({ text: made.text });
+    expect(unpriced.model).not.toContain("deckKey");
+    for (const old of [before, unpriced.model]) {
+      const made = text(withRestKeys(old));
+      expect(code(made)).toEqual(code(now.model));
+      expect(withRestKeys(made)).toEqual({ text: made });
+    }
+    expect(withRestKeys(now.model)).toEqual({ text: now.model });
     expect(withRestKeys(before.replace("export function outcomeKey", "export function endKey"))).toEqual({ why: "its outcomeKey is not written as the mend expects" });
+    expect(withRestKeys(unpriced.model.replace("return `won|", "return `ended|"))).toEqual({ why: "its outcomeKey of a won fight is not written as the mend expects" });
   });
 
-  it("is made in the build's copy whole, and made again by a newer checkout", () => {
+  it("has every leaf charge for what the fight does to the deck, once, and refuses an evaluate it does not know", () => {
+    expect(unpriced.eval).not.toMatch(/lastingValue|fightValue/);
+    const made = text(withLasting(unpriced.eval));
+    expect(code(made)).toEqual(code(untimed.eval));
+    expect(withLasting(made)).toEqual({ text: made });
+    expect(withLasting(openWorth)).toEqual({ text: openWorth });
+    expect(withLasting(unpriced.eval.replace("export function evaluate(", "export function worth("))).toEqual({ why: "its evaluate is not written as the mend expects" });
+  });
+
+  it("has a long fight pay for its time, from its search's root to every leaf, once, and refuses a leaf or a root it does not know", () => {
+    expect([...code(untimed.eval), ...code(untimed.search)].join("\n")).not.toMatch(/\bclock|Clock\b|timeCost|cameAnyway|dogged/);
+    for (const [mend, old, is] of [[withClock, untimed.eval, openWorth], [withClockAtRoot, untimed.search, now.search]] as const) {
+      const made = text(mend(old));
+      expect(code(made)).toEqual(code(is));
+      expect(mend(made)).toEqual({ text: made });
+      expect(mend(is)).toEqual({ text: is });
+    }
+    // A build from before a run could be hounded has nothing of it to mend.
+    const older = untimed.eval.replace(" - (hounded(es) ? HOUNDED : 0)", "").replace(" - paid);", ");");
+    expect(text(withClock(older))).toContain("return underTheWin(v, ");
+    for (const was of ["readonly dues: ", "v + lastingValue(es)", "  return underTheWin(v, "]) expect(withClock(untimed.eval.replace(was, "x"))).toEqual({ why: "its leaf is not written as the mend expects" });
+    expect(withClockAtRoot(untimed.search.replace("ctx ?? rootContext(", "ctx ?? known("))).toEqual({ why: "its searchTurn is not written as the mend expects" });
+    expect(withClockAtRoot(untimed.search.replaceAll("payloadsOf", "spendOf"))).toEqual({ why: "its engine ends a turn another way" });
+  });
+
+  it("holds an open fight under what a win would hold, once, and leaves a leaf from before that as it is", () => {
+    expect(openWorth).not.toContain("wonWorth(es)");
+    expect(code(withWonWorth(openWorth))).toEqual(code(now.eval));
+    for (const same of [now.eval, "another build's\n"]) expect(withWonWorth(same)).toBe(same);
+  });
+
+  it("brings files that import only what comes with them or what every build has", () => {
+    // Else the build it is laid in cannot be played at all (2026-12-22: rest-key.ts took a word from moves.ts, new that day).
+    const everyBuild = ["bot.ts", "bots.ts", "eval.ts", "harness.ts", "lookahead.ts", "model.ts", "policy.ts", "run-policy.ts", "turn-search.ts"];
+    for (const f of MENDS.filter((m) => m !== "kit-mend.ts")) {
+      const from = [...readFileSync(join(SRC, f), "utf8").matchAll(/ from "\.\/([^"]+)"/g)].map((m) => m[1]!);
+      expect(from.filter((x) => !(MENDS as readonly string[]).includes(x) && !everyBuild.includes(x)), f).toEqual([]);
+    }
+  });
+
+  it("is made in the build's copy whole or not at all, and made again by a newer checkout", () => {
     const yard = testDir("yard-mend-");
     const src = join(yard, "packages/sim/src");
     mkdirSync(src, { recursive: true });
     writeFileSync(join(src, "model.ts"), before);
+    writeFileSync(join(src, "turn-search.ts"), untimed.search);
+    writeFileSync(join(src, "eval.ts"), "another build's\n");
     writeFileSync(join(src, "rest-key.ts"), "an older checkout's\n");
-    mendBuild(yard);
-    mendBuild(yard);
-    expect(readdirSync(src).sort()).toEqual(["model.ts", "rest-key.ts"]);
-    expect(readFileSync(join(src, "rest-key.ts"), "utf8")).toBe(readFileSync(join(SRC, "rest-key.ts"), "utf8"));
+    writeFileSync(join(src, "own-table.ts"), "the build's own\n");
+    expect(() => mendBuild(yard)).toThrow("(packages/sim/src/eval.ts): its evaluate is not written as the mend expects");
+    expect(readFileSync(join(src, "model.ts"), "utf8")).toBe(before);
+    writeFileSync(join(src, "eval.ts"), unpriced.eval);
+    // A search the clock does not fit is mended of the rest all the same, and its turns' ends stay as they were.
+    const other = untimed.search.replace("ctx ?? rootContext(", "ctx ?? known(");
+    writeFileSync(join(src, "turn-search.ts"), other);
+    expect(mendBuild(yard)).toEqual({ clock: false });
+    expect(readFileSync(join(src, "turn-search.ts"), "utf8")).toBe(other);
+    expect(readFileSync(join(src, "eval.ts"), "utf8")).toBe(withWonWorth(text(withLasting(unpriced.eval))));
     expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");
+    writeFileSync(join(src, "turn-search.ts"), untimed.search);
+    expect(mendBuild(yard)).toEqual({ clock: true });
+    expect(mendBuild(yard)).toEqual({ clock: true });
+    expect(readdirSync(src).sort()).toEqual(["clock.ts", "deck-change.ts", "eval.ts", "honest-sample.ts", "lasting.ts", "model.ts", "own-table.ts", "rest-key.ts", "trials.ts", "turn-search.ts"]);
+    for (const f of ["rest-key.ts", "deck-change.ts", "lasting.ts", "clock.ts"]) expect(readFileSync(join(src, f), "utf8")).toBe(readFileSync(join(SRC, f), "utf8"));
+    expect(readFileSync(join(src, "own-table.ts"), "utf8")).toBe("the build's own\n");
+    expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");
+    expect(readFileSync(join(src, "eval.ts"), "utf8")).toContain("v + lastingValue(es) - timeCost(ctx.clock, es)");
+    expect(readFileSync(join(src, "eval.ts"), "utf8")).toContain("+ wonWorth(es) +");
+    expect(readFileSync(join(src, "turn-search.ts"), "utf8")).toContain("clocked(");
   });
 });
 
@@ -115,8 +222,21 @@ describe("a run read into a row", () => {
       const last = row.fights.at(-1)!;
       expect(row.end).toEqual(row.result === "lost" ? { case: last.case, name: last.name, tier: last.tier, hpIn: last.hpIn, maxHp: last.maxHp } : null);
       expect(row.fights.every((f) => f.won === f.hpOut > 0 && f.turns >= 1 && f.hpIn <= f.maxHp)).toBe(true);
+      // What the health went to adds up to what the fight cost, and the run holds at its last fight the cards it had by then.
+      expect(row.fights.map((f) => f.hpIn - f.health!.hits - f.health!.pastBlock + f.health!.healed)).toEqual(row.fights.map((f) => f.hpOut));
+      expect(row.fights.every((f) => f.held!.deck.length > 0 && f.held!.gold >= 0)).toBe(true);
+      expect(row.fights.map((f) => f.held!.relics.length)).toEqual(row.fights.map((f) => f.held!.relics.length).sort((x, y) => x - y));
     }
     expect(seen.size).toBeGreaterThan(0);
+  });
+
+  it("names a card with a plus for each tier it was raised", () => {
+    // 2026-12-23: a row put one plus on a better card however far it was raised, so Delve!'s decks at tiers 2 to 4 all read alike.
+    const start = newRun(stubMap, { seed: seed(1), difficulty: "hard" });
+    const [once, twice] = Object.values(start.run.deck);
+    const deck = { ...start.run.deck, [once!.uid]: { ...once!, tier: 1 }, [twice!.uid]: { ...twice!, tier: 2 } };
+    const row = played(stubMap, { ...start, run: { ...start.run, deck } }, greedy(stubMap));
+    expect(row.fights[0]!.held!.deck.slice(0, 2)).toEqual([`${once!.card}+`, `${twice!.card}++`]);
   });
 
   it("says how a turn was ended where it was not the plain way, with the foes' health before and after", () => {
@@ -144,6 +264,47 @@ describe("a run read into a row", () => {
       { turn: 1, how: "wo", foes: n, left: n - fight.enc.enemies.length, of: fight.enc.enemies.reduce((m, e) => m + e.maxHp, 0) },
       { turn: 1, how: "wo", foes: n, left: 0, of: fight.enc.enemies.reduce((m, e) => m + e.maxHp, 0) },
     ]);
+  });
+
+  it("says of a run cut off in a fight whether its player stood still where it could have done more", () => {
+    // To its first fight as listed, and there it ends every turn: what the row says of it, on the stub with these hooks and starter cards.
+    const idle = (cards: readonly string[], hooks: Mechanic["hooks"] = {}, feller = false): boolean | undefined => {
+      const { defining } = stubMap.rules.mechanics;
+      const game = {
+        ...stubMap,
+        rules: { ...stubMap.rules, mechanics: { ...stubMap.rules.mechanics, defining: { ...defining, hooks: { ...defining.hooks, ...hooks }, ...(feller ? { foeFell: bigger } : {}) } } },
+        content: { ...stubMap.content, starterDeck: stubMap.content.starterDeck.map((_c, i) => cardId(cards[i % cards.length]!)) },
+      } as Game;
+      const start = cloneState(newRun(game, { seed: seed(1), difficulty: "hard" }));
+      start.run.hp = 10_000;
+      const rec = new RunRecord(game, start);
+      let s: GameState = start;
+      while (s.screen.screen !== "encounter" || s.screen.enc.turn < 14) {
+        const obs = observe(game, s);
+        const { action } = legalAction(game, s, (obs.legal.find((l) => l.key === "endTurn:") ?? obs.legal[0]!).key)!;
+        const r = step(game, s, action, { events: true });
+        if (!r.ok) throw new Error("refused");
+        rec.step(s, obs, action, r.state, r.events);
+        s = r.state;
+      }
+      const row = rec.finish(s);
+      expect(row.result).toBe("capped");
+      return row.idle;
+    };
+    /** Whoever falls is followed by one with far more health. */
+    const bigger: Mechanic["foeFell"] = (es, _s, e) => void addEnemy(es, e.enemy, { origin: `again${es.enc.arrived.length}` as never, cast: null, ownStep: null, from: null, hp: e.maxHp + 100 });
+    const each = (change: (e: { hp: number; maxHp: number }) => void): Mechanic["hooks"] => ({ turnStart: (es) => es.enc.enemies.forEach(change) });
+    const heals = each((e) => void ((e.maxHp += 2), (e.hp += 2)));
+    const [hits, guards] = [["scaffold_strike"], ["scaffold_guard"]];
+    expect(idle(hits)).toBe(true);
+    expect(idle(guards)).toBe(false);
+    // A foe who heals as the turn starts is no foe a guard has hurt, and hides no hit; nor is one who burns down by himself.
+    expect(idle(guards, heals)).toBe(false);
+    expect(idle(hits, heals)).toBe(true);
+    expect(idle(guards, each((e) => void ((e.maxHp = 900), (e.hp = Math.max(1, (e.hp < 200 ? 900 : e.hp) - 3)))))).toBe(false);
+    // A foe one hit from his fall, whose fall brings a bigger one: felling him is a hit left undone.
+    expect(idle(hits, each((e) => void (e.hp = 1)), true)).toBe(true);
+    expect(played(stubMap, newRun(stubMap, { seed: seed(1), difficulty: "hard" }), greedy(stubMap))).not.toHaveProperty("idle");
   });
 
   it("says each offer of cards and what was taken, each rest, and each choice between a hard fight and another way", () => {
@@ -201,6 +362,25 @@ describe("a run read into a row", () => {
     return { ...stubMap, rules: { ...stubMap.rules, mechanics: { ...stubMap.rules.mechanics, risk: gift } } } as Game;
   };
   const PURSE = { payload: "purse", name: "A Purse", price: "1 health" };
+
+  it("says of each visit to a shop which relics it had, which could be paid, and which were bought", () => {
+    const start = newRun(stubMap, { seed: seed(3), difficulty: "regular" });
+    const rec = new RunRecord(stubMap, start);
+    const buy = (relic: string): Action => ({ t: "buyRelic", relic }) as Action;
+    const leave = { t: "leaveFence" } as Action;
+    const at = (sold: readonly string[], can: readonly string[]): Observation => {
+      const relics = ["bell", "coin", "crown"].map((relic) => ({ relic, name: relic, text: "", price: 150, sold: sold.includes(relic) }));
+      return { ...observe(stubMap, start), screen: { view: "fence", cards: [], relics }, legal: [...can.map(buy), leave].map((action) => ({ key: actionKey(action), action })) } as unknown as Observation;
+    };
+    rec.step(start, at([], ["bell", "coin"]), buy("coin"), start, []);
+    rec.step(start, at(["coin"], ["bell"]), leave, start, []);
+    rec.step(start, observe(stubMap, start), leave, start, []);
+    rec.step(start, at(["coin"], []), leave, start, []);
+    expect(rec.finish(start).shelf).toEqual([
+      { act: 1, offered: ["bell", "coin", "crown"], could: ["bell", "coin"], took: ["coin"] },
+      { act: 1, offered: ["bell", "crown"], could: [], took: [] },
+    ]);
+  });
 
   it("says a gift once with what was taken of it, though it stands on two screens running", () => {
     const game = giving([PURSE]);
@@ -272,7 +452,7 @@ process.on("message", (m: any) => {
     expect(bad.get(2)).toBe("it threw");
     expect(bad.get(3)).toMatch(/ended \(code 7\): out of memory/);
     expect(bad.get(4)).toMatch(/no end after/);
-  }, 60_000);
+  });
 
   it("a build that cannot make the player ends it at once, and says so", async () => {
     const t = Date.now();
@@ -280,7 +460,7 @@ process.on("message", (m: any) => {
     expect(Date.now() - t).toBeLessThan(30_000);
     expect(existsSync(kit)).toBe(true);
     await expect(playAll({ yard: kit, kit, ask: ask("broken"), starts: starts(5), workers: 2, limitMs: 60_000, onRow: () => {}, onBad: () => {} })).rejects.toThrow(CannotPlay);
-  }, 60_000);
+  });
 
   it("a worker killed while it loads is started again, and the build is not blamed; a machine that kills each one ends it", async () => {
     const rows: number[] = [];
@@ -294,14 +474,14 @@ process.on("message", (m: any) => {
     expect(await playAll({ ...o, ask: ask("killed 1"), starts: seeds(1, 5) })).toBe(null);
     expect(rows).toEqual([1, 5]);
     await expect(playAll({ ...o, ask: ask("killed"), starts: seeds(1, 5) })).rejects.toThrow(WorkersDied);
-  }, 60_000);
+  });
 
   it("ends when its time is up: the rows so far stand, the runs under way are given up and not called bad, and no other starts", async () => {
     const rows: number[] = [];
     const bad: number[] = [];
     const end = await playAll({ yard: kit, kit, ask: ask("some"), starts: seeds(5, 4, 4, 6, 7), workers: 2, limitMs: 60_000, forMs: 4000, onRow: (r) => void rows.push(r.seed), onBad: (s) => void bad.push(s.seed) });
     expect([end, rows, bad]).toEqual([{ givenUp: seeds(4, 4) }, [5], []]);
-  }, 60_000);
+  });
 });
 
 describe("a player's name", () => {
@@ -350,5 +530,48 @@ describe("a build that refuses the table in its own game's folder", () => {
       expect(p.plays, id).toContain("--bot");
       expect(p.plays, id).not.toContain("yard-table-");
     }
-  }, 60_000);
+  });
+});
+
+describe("a list of cards to take or to leave", () => {
+  const ask = async (player: string): Promise<string> => {
+    const { pack } = JSON.parse(readFileSync(join(import.meta.dirname, "../../../games/delve/game.json"), "utf8")) as { pack: Ask["pack"] };
+    return (await playerOf({ game: "delve", pack, player, laid: {} })).plays;
+  };
+
+  it("is refused when the build knows none of its names, since it would play the player unforced", async () => {
+    await expect(ask("strongest --prefer wall --prefer turf")).rejects.toThrow(/--prefer: this build has no card or relic named wall, turf\. Its cards are named like delve_/);
+    await expect(ask("strongest --prefer delve_wall --omit lamp")).rejects.toThrow(/--omit: this build has no card or relic named lamp/);
+  });
+
+  it("takes one of the run's opening offers though its lists leave out every one of them", async () => {
+    // 2026-12-22: Delve!'s players held to one kind walked past the first morning in 107 runs of 264.
+    const { pack } = JSON.parse(readFileSync(join(import.meta.dirname, "../../../games/delve/game.json"), "utf8")) as { pack: Ask["pack"] };
+    const { OPENING } = await import("../../../games/delve/content/seeds.ts");
+    const omit = OPENING.map((k) => `--omit delve_${k}`).join(" ");
+    const p = await playerOf({ game: "delve", pack, player: `--skill greedy ${omit}`, laid: {} });
+    for (const seed of [2000003, 2000010]) {
+      const { cards } = await p.play({ seed, difficulty: "hard", salt: 0 });
+      expect(cards[0]!.took).not.toBeNull();
+      expect(cards.slice(1).filter((c) => c.took !== null && omit.includes(`--omit ${c.took}`))).toEqual([]);
+    }
+  });
+
+  it("takes one of them where its cards are drawn at random too, and still draws the rest", async () => {
+    // 2026-12-22: the roll that takes a card or none came out alike on every seed there, so no drawn run took one.
+    const { pack } = JSON.parse(readFileSync(join(import.meta.dirname, "../../../games/delve/game.json"), "utf8")) as { pack: Ask["pack"] };
+    const played = async (draft: string) => {
+      const p = await playerOf({ game: "delve", pack, player: "--skill greedy", laid: { draft } });
+      return Promise.all([2000003, 2000010, 2000011].map(async (seed) => (await p.play({ seed, difficulty: "hard", salt: 0 })).cards));
+    };
+    const drawn = await played("random:0.5");
+    expect(drawn.map((cards) => cards[0]!.took)).not.toContain(null);
+    const rest = drawn.flatMap((cards) => cards.slice(1).map((c) => c.took !== null));
+    expect([rest.includes(true), rest.includes(false)]).toEqual([true, true]);
+    expect((await played("none")).flat().filter((c) => c.from !== "shop" && c.took !== null)).toEqual([]);
+  });
+
+  it("is played when some of its names are of a newer build", async () => {
+    expect(await ask("strongest --prefer delve_wall --prefer delve_not_yet")).toContain("--prefer delve_wall");
+  });
 });

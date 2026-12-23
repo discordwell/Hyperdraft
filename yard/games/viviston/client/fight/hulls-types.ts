@@ -22,6 +22,8 @@ export type Hull = {
   readonly hurt: number;
   /** How far it is gripped, 0 not at all to 1 caught: it struggles, then buckles. */
   readonly gripped: number;
+  /** How far it is pressed together just now, about 0 to 1: thinner across and a little longer, and all that is on it with it. A little below 0 as it springs back. */
+  readonly squeezed?: number;
   /** The palms on it. */
   readonly hands: readonly Spot[];
   /** What it strikes next; null: it does not strike this turn. */

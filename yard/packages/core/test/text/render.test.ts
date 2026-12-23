@@ -65,7 +65,7 @@ describe("grammar", () => {
 
 describe("card text forms", () => {
   it("Both and Pocket come first and Exhaust last", () => {
-    expect(cardText(tc, skill(face(1, [dmg(8)], ["exhaust", "both"])), false)).toBe("Both. Deal 8 damage. Exhaust.");
+    expect(cardText(tc, skill(face(1, [dmg(8)], ["exhaust", "both"])), false)).toBe("Deal 8 damage. Has Both. Exhaust.");
     expect(cardText(tc, skill(face(0, [ifPaired([draw(2)])], ["pocket"])), false)).toBe("Pocket. Paired: draw 2 cards.");
   });
 
@@ -116,6 +116,7 @@ describe("card text forms", () => {
       "Deal 3 damage for each different symbol among the other cards in your hand.",
     );
     expect(text([{ op: "gainGrit", n: { base: 0, per: 1, of: { count: "drunk" } } }])).toBe("Gain Grit equal to your Drunk.");
+    expect(text([dmg(0, { amount: { base: 4, per: 1, of: { count: "statusStacks", status: "grit", target: { sel: "player" }, every: 5 } } })])).toBe("Deal 4 damage, plus 1 for each 5 Grit you have.");
   });
 
   it("an upgrade that changes the cost prints Costs N first", () => {
@@ -127,8 +128,8 @@ describe("card text forms", () => {
   it("a Habit prints its passives at its own upgrade level", () => {
     const passives = (n: number): Passives => ({ triggers: [{ on: "statusApplied", to: "enemy", when: null, effect: [dmg(n, { target: { sel: "subject" } })] }], statics: [] });
     const def = habit({ ...face(2, []), passives: passives(3) }, { ...face(1, []), passives: passives(4) });
-    expect(cardText(tc, def, false)).toBe("Whenever you apply a status to an enemy, deal 3 damage to it.");
-    expect(upgradeText(tc, def)).toBe("Costs 1. Whenever you apply a status to an enemy, deal 4 damage to it.");
+    expect(cardText(tc, def, false)).toBe("Each time you apply a status to an enemy, deal 3 damage to it.");
+    expect(upgradeText(tc, def)).toBe("Costs 1. Each time you apply a status to an enemy, deal 4 damage to it.");
   });
 
   it("Junk says when it leaves your deck", () => {
@@ -211,6 +212,10 @@ describe("intent text forms", () => {
     expect(actionText(tc, action("Bite", [{ op: "attack", amount: 2, times: 1 }]), "enemy")).toBe("Bite 2");
     expect(actionText(tc, action("Two Swings", [{ op: "attack", amount: 7, times: 2 }]), "enemy")).toBe("Two Swings 7x2");
     expect(actionText(tc, action("Size Up", [apply("grit", 1, { sel: "self" })]), "enemy")).toBe("Size Up: gains 1 Grit");
+    const grows: Op = { op: "applyStatus", status: "grit", stacks: { base: 1, per: 1, of: { count: "statusStacks", status: "grit", target: { sel: "self" }, every: 6 } }, target: { sel: "self" } };
+    expect(actionText(tc, action("Size Up", [grows]), "enemy")).toBe("Size Up: gains 1 or more Grit");
+    const es = makeEs({ enemies: [{ statuses: { grit: 13 } }] });
+    expect(actionText({ ...tc, combat: { es, ctx: ctxFrom({ src: "enemy", enemy: enemyUid(1) }) } }, action("Size Up", [grows]), "enemy")).toBe("Size Up: gains 3 Grit");
     expect(actionText(tc, action("Count the Money", [{ op: "gainBlock", amount: 10, target: { sel: "self" } }, apply("grit", 1, { sel: "self" })]), "enemy")).toBe(
       "Count the Money: gains 10 Block and 1 Grit",
     );
@@ -292,7 +297,7 @@ describe("numbers shown in combat come from the state the text is given (observe
     const snapJudgment: Effect = [{ op: "gainEnergy", n: { base: 0, per: 1, of: { count: "playedThisTurn" } } }];
     expect(shown(paperTrail)).toBe("Deal 3 damage for each card in your window.");
     expect(shown(dutchCourage)).toBe("Gain Grit equal to your Drunk.");
-    expect(shown(snapJudgment)).toBe("Gain energy equal to the number of cards you played this turn.");
+    expect(shown(snapJudgment)).toBe("Gain 1 energy for each card you played this turn.");
     es.enc.piles.window = [1, 2].map((n) => n as never);
     es.enc.player.drunk = 2;
     es.enc.turnState.played = 1;

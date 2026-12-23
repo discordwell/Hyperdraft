@@ -19,6 +19,8 @@ export const WORTH = {
   wound: 2.2,
   /** The same for grip that is on one: so much less of it will bleed. */
   tend: 1.03,
+  /** Each point of one that is kept from bleeding: the hand that keeps it may go. */
+  kept: 0.4,
   /** A foe: that it is there, each point of its hull, and each point of its largest shot while nothing keeps it from firing. */
   foe: 4.3, hull: 0.79, shot: 0.27,
   /** Grip that is on a foe goes on squeezing, one less each turn: this share of all the hull that comes to. */
@@ -31,6 +33,8 @@ export const WORTH = {
   stuck: 7.8,
   /** A place that is free when the next turn begins: a new hand, with its act and all its grip. */
   free: 3.9,
+  /** A hand that comes in the middle of a turn, for what it may still do in it. */
+  came: 2,
   /** The same for an empty hand that has stayed, by its grip: one that is drawn has 3 as a rule. */
   stayed: 0.65,
   /** Each grip a hand of hers has gained for the fight, wherever it lies. */
@@ -56,7 +60,8 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
   const held = new Set(s.arms.flatMap(heldBy));
   const won = s.over === "won";
   let v = s.blood - w.light * s.dark - w.turn * s.turn;
-  if (!won) s.wounds.forEach((x, r) => { if (x.n > 0) v -= x.n * w.wound - Math.min(x.n, f.gripOn(`w${r}`)) * w.tend; });
+  // What does not bleed, under a Clot or because of somebody aboard, may bleed one day.
+  if (!won) s.wounds.forEach((x, r) => { if (x.n > 0) { const b = Math.min(x.n, f.bleedOf(r)); v -= b * w.wound + (x.n - b) * w.kept - Math.min(b, f.gripOn(`w${r}`)) * w.tend; } });
   for (const x of s.things) {
     if (typeof x.land === "number") v -= x.n * w.shell;
     const pays = x.memo["pays"];
@@ -125,13 +130,24 @@ function dusk(k: Known, s: State): number {
   if (f.s.over === null) f.late();
   const all = (of: State): number => of.foes.reduce((n, x) => n + x.hull, 0);
   const slept = f.s.over === null && !s.arms.some((a) => a.acted) && s.arms.some((a) => a.on === null && !a.limp && a.stuck === null && a.out <= 0) && all(f.s) >= all(s);
-  return value(k, f.s) - (slept ? WORTH.idle : 0);
+  return Math.max(value(k, f.s), flung(k, f.s)) - (slept ? WORTH.idle : 0);
+}
+/** What the board is worth if the next turn begins with throwing a wound, by a hand that is on it now: that wound is no loss. */
+function flung(k: Known, s: State): number {
+  let top = Number.NEGATIVE_INFINITY;
+  if (s.over !== null || !s.arms.some((a) => a.on?.charCodeAt(0) === 119)) return top;
+  const f = new Fight(k, s);
+  s.wounds.forEach((x, r) => {
+    const id = `w${r}`;
+    if (x.n > 0 && s.arms.some((a) => holds(a, id) && throwsAtOnce(f, a))) for (const g of s.foes) if (f.can(`throw:${id}:${g.id}`)) top = Math.max(top, value(k, step(k, s, `throw:${id}:${g.id}`, true).state));
+  });
+  return top;
 }
 /** Whether somebody aboard has words for this moment, or this question. */
 const crewHas = (k: Known, s: State, ...hooks: readonly (keyof Hooks)[]): boolean => s.people.some((p) => hooks.every((h) => k.people.get(p.id)?.on[h] !== undefined));
 /** Whether some hand, or somebody aboard, has words for letting go: then a drop may be the best thing to do. */
 const answersDrops = (k: Known, f: Fight): boolean => crewHas(k, f.s, "letGo") || f.s.arms.some((a) => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.on.letGo !== undefined || d.on.otherLetGo !== undefined));
-/** Whether a hand has words for throwing a foe that it has just taken hold of. */
+/** Whether a hand has words for throwing a foe, or a wound, that it has just taken hold of. */
 const throwsAtOnce = (f: Fight, a: Arm): boolean => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.on.again !== undefined && d.on.flies !== undefined);
 /** Whether somebody aboard has words for what begins to drift: then what a hand lets go of may go to another, which can throw it this turn. */
 const answersDrift = (k: Known, s: State): boolean => crewHas(k, s, "drifts");
@@ -178,6 +194,9 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
     }
     out.push([key]);
     if (answers && verb === "grab") out.push([key, drop]);
+    // A wound that this hand can throw as it takes it.
+    const hand = to[0] === "w" && (verb === "grab" || verb === "move") ? f.hand(who) : undefined;
+    if (hand && throwsAtOnce(f, hand as Arm)) for (const g of s.foes) out.push([key, `throw:${to}:${g.id}`]);
     if (!x) continue;
     // Going over to a thing, only the worst rib is looked at: there are many such acts, and few are worth it.
     if (verb === "move") {
@@ -221,6 +240,8 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
   return out;
 }
 
+/** Hands that have come and can act this turn. */
+const came = (was: State, is: State): number => is.arms.filter((a) => a.on === null && !a.acted && !a.limp && !was.arms.some((b) => b.id === a.id)).length;
 const waits = (s: State): number => s.arms.reduce((n, a) => n + (a.waits === null ? 0 : 1), 0);
 /** From here on, move after move, whichever betters the end of the turn most. */
 function greedy(k: Known, from: Turn, most = 16): Turn {
@@ -248,7 +269,7 @@ function greedy(k: Known, from: Turn, most = 16): Turn {
       let did = 1;
       while (did < move.length && !r.showed && can(k, r.state, move[did] as string)) r = step(k, r.state, move[did++] as string, true);
       if (did < move.length && !r.showed) continue;
-      const v = dusk(k, r.state) + (r.showed ? 1.5 : 0);
+      const v = dusk(k, r.state) + (r.showed ? 1.5 + WORTH.came * came(at.s, r.state) : 0);
       next.set(move.join(" "), v - at.v);
       const t: Turn = { keys: [...at.keys, ...move.slice(0, did)], s: r.state, v, shows: r.showed };
       if (top === null || v > top.v) top = t;
@@ -348,7 +369,9 @@ const ahead = (o: Look): Player => (k, s, d) => {
   for (const t of few) {
     let v = 0;
     for (const from of deals) {
-      let x = replay(k, from, t.keys).s;
+      const then = replay(k, from, t.keys);
+      // Hands that came are played too.
+      let x = then.shows ? greedy(k, begin(k, then.s)).s : then.s;
       for (let deep = 0; deep < o.deep && x.over === null; deep++) {
         x = step(k, x, "end", true).state;
         if (x.over === null) x = greedy(k, begin(k, x)).s;

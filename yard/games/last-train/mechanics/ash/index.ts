@@ -2,17 +2,18 @@
 // ends, and bills through the chassis: health there and then, Cinders on top of the draw pile at the next turn's start. It
 // never writes a car, Heat, Drag, a flatcar or the order, and every member the engine calls runs under the L62 comparison.
 //
-// - `hooks.turnEnd`: the Cinders the train burned in the hand (`held`) cost Daisy `burn` health each (`gloves` with
-//   Asbestos Gloves), in one loss before the foes act. Each `highball` owes one Cinder for every `per` cars that ran,
-//   rounded up, less the Spark Arrestor's; each `throw`, its number. A turn that ends the fight bills nothing.
+// - `hooks.turnEnd`: the Cinders the train burned in the hand (`held`) cost Daisy `burn` health each (less with what
+//   softens it), in one loss before the foes act. Each `highball` owes one Cinder for every `per` cars that ran, rounded
+//   up, less what throws fewer; each `throw`, its number. A turn that ends the fight bills nothing. What softens a burn or
+//   throws fewer is what the run has bolted on (bolted.ts), read off the run: the ash asks nothing of the train's state.
 // - `hooks.turnStart`: before the draw, the owed Cinders go on top of the draw pile.
 // - Under `cinders: "stay"` the train burns none: a held Cinder goes to the discard pile and stays for the fight.
 // - It refuses no card (the train refuses the Cinder) and states no `scales`: every card's words are the train's.
 
 import type { CardUid, CountDef, EncSim, Game, Json, Mechanic, MechEvent, MechFault, MechRule, Words } from "../../../../packages/core/src/index.ts";
 import { cardDef, createCard, emitMech, gainPlace, loseHp, toDrawTop, toExhausted } from "../../../../packages/core/src/index.ts";
-import type { FittingKey } from "../../content/keys.ts";
-import { CINDER, STARTER, fitting } from "../../content/keys.ts";
+import { CINDER, STARTER } from "../../content/keys.ts";
+import { boltedHolds, boltedOf, relicRules } from "../train/bolted.ts";
 import { KINDS } from "../train/cards.ts";
 import type { Act, AshState, AshTuning } from "../types.ts";
 import { ASH, TRAIN } from "../types.ts";
@@ -46,11 +47,9 @@ function playWorth(acts: readonly Act[]): number {
  */
 export const CARD_WORTH = STARTER.reduce((sum, k) => sum + playWorth(KINDS[k].played[0]), 0) / STARTER.length;
 
-const has = (es: EncSim, key: FittingKey): boolean => es.run.relics.includes(fitting(key));
-
-/** The health one Cinder burns for now: `gloves` with Asbestos Gloves bolted on, else `burn`. */
+/** The health one Cinder burns for now: `burn`, or less with a fitting that softens it. */
 export function burnOf(es: EncSim, t: AshTuning = ashTuning(es.game)): number {
-  return has(es, "asbestos_gloves") ? t.gloves : t.burn;
+  return Math.min(t.burn, boltedHolds(boltedOf(es.game, es.run), "softCinders", t.burn));
 }
 
 const isCinder = (es: EncSim, uid: number): boolean => es.run.deck[uid as CardUid]?.card === CINDER;
@@ -66,7 +65,7 @@ export function ashValue(es: EncSim, s: AshState): number {
 
 // ---- the Cinders ----------------------------------------------------------------------------------------------------
 
-const LIFETIME = { encounter: "encounter", act: "act", never: "run" } as const;
+const LIFETIME = { encounter: "encounter", act: "act", never: "run", shop: "run" } as const;
 
 /** A new Cinder on top of the draw pile, as core's `addJunk` puts one there, with its `cardGained` event. */
 function landCinder(es: EncSim): CardUid {
@@ -126,13 +125,17 @@ export const ASH_COUNTS: readonly CountDef<AshState>[] = [
 function tuningFaults(t: AshTuning): MechFault[] {
   const out: MechFault[] = [];
   const path = "tuning.mech.ash";
-  for (const k of ["burn", "gloves", "arrestor"] as const)
-    if (!Number.isInteger(t[k]) || t[k] < 0) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 0 or more` });
+  if (!Number.isInteger(t.burn) || t.burn < 0) out.push({ code: "tuning", path: `${path}.burn`, message: `burn is ${t.burn}: a whole number of 0 or more` });
   if (!Number.isInteger(t.per) || t.per < 1) out.push({ code: "tuning", path: `${path}.per`, message: `per is ${t.per}: a whole number of 1 or more, the carriages a highball throws one Cinder for` });
-  // Gloves at the burn soften nothing, and passed every test (T4 r1 verifier, finding 8).
-  if (t.gloves >= t.burn) out.push({ code: "tuning", path: `${path}.gloves`, message: `Asbestos Gloves burn a Cinder for ${t.gloves}, not less than ${t.burn} without them: the fitting softens the burn` });
   if (t.cinders !== "burn" && t.cinders !== "stay") out.push({ code: "tuning", path: `${path}.cinders`, message: `cinders is ${JSON.stringify(t.cinders)}: "burn" or "stay" (fork F2)` });
   return out;
+}
+
+/** A fitting that softens the burn softens it. Regression (T4 r1 verifier, finding 8): gloves at the burn soften nothing, and passed every test. */
+function softFaults(game: Game, t: AshTuning): MechFault[] {
+  return Object.values(game.content.relics).flatMap((relic) =>
+    relicRules(relic).flatMap((r) => (r.do === "while" && r.what === "softCinders" && r.n >= t.burn ? [{ code: "tuning", path: `relics.${relic.id}.mech.rules`, message: `${relic.name} burns a Cinder for ${r.n}, not less than ${t.burn} without it: the fitting softens the burn` }] : [])),
+  );
 }
 
 /** The Cinder the ash bills: in the content, Junk (it cannot be played), and gone when the fight ends (3.6, promise 10). */
@@ -200,7 +203,7 @@ export const ash: Mechanic<AshState> = {
   writes: [ASH, "piles", "health"],
   tuning: ASH_TUNING,
   rules: RULES,
-  check: (game) => [...tuningFaults(ashTuning(game)), ...cinderFaults(game)],
+  check: (game) => [...tuningFaults(ashTuning(game)), ...softFaults(game, ashTuning(game)), ...cinderFaults(game)],
   init: () => ({ owed: 0, thrown: 0 }),
   hooks: {
     // Before the train's start and the draw (the engine's order), so the next hand holds them.
@@ -226,7 +229,7 @@ export const ash: Mechanic<AshState> = {
           emit(es, "burned", ev.n, last);
           loseHp(es, { unit: "player" }, ev.n * burnOf(es, t), last === undefined ? undefined : { src: "card", card: last, attack: false });
           if (es.enc.outcome !== null) return;
-        } else if (ev.ev === "highball") owed += cindersThrown(ev.n, t, has(es, "spark_arrestor"));
+        } else if (ev.ev === "highball") owed += cindersThrown(ev.n, t, boltedHolds(boltedOf(es.game, es.run), "fewerCinders", 0));
         else if (ev.ev === "throw") owed += Math.max(0, ev.n);
       }
       if (owed <= 0) return;

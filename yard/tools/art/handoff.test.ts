@@ -105,6 +105,14 @@ describe("the art handoff of a game", async () => {
     expect(page).toContain("`char.old_wraith.idle`");
   });
 
+  it("puts the owner's words about the world first, whole, and says when nobody has written them down", async () => {
+    expect(handoffPage(h)).toContain("Ask the game's lead for them before you paint.");
+    writeFileSync(join(before.root, "yard/games/kiln/own.md"), "# Kiln\n\n**His message, whole.** Read first:\n\n> A kiln that eats what it bakes.\n>\n> Nothing in it is clean.\n\n**Its one tension:**\n");
+    const page = handoffPage((await writeHandoff(before.m, { out: join(before.root, "told"), at: AT, commit: "aaaaaaa" })).handoff);
+    expect(page).toContain("> A kiln that eats what it bakes.\n>\n> Nothing in it is clean.\n");
+    expect(page.indexOf("A kiln that eats")).toBeLessThan(page.indexOf("## Where things are"));
+  });
+
   it("run again on the same content, changes nothing", async () => {
     const again = await writeHandoff(before.m, { out, at: AT, commit: "aaaaaaa" });
     expect(again.handoff.since).toMatchObject({ added: [], dropped: [], renamed: [], reworded: [], finals: { gained: [], lost: [] } });

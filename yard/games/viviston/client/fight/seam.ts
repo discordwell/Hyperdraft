@@ -5,10 +5,14 @@ export type Hand = { readonly id: string; readonly card: string; readonly grip: 
 /** `rib` null: nobody knows yet. `in`: turns until it happens. `if`: only while that foe is there and not caught. `always`: done though this foe is caught. */
 export type Act = { readonly t: string; readonly rib?: number | null; readonly n?: number; readonly in?: number; readonly id?: string; readonly if?: string; readonly always?: boolean };
 export type Foe = { readonly id: string; readonly kind: string; hull: number; readonly max: number; readonly slot: number; rib: number | null; readonly tame: boolean; acts: readonly Act[]; /** What it has taken. */ has?: readonly Thing[]; /** What its kind keeps in mind: whose hand it has. */ readonly memo?: Readonly<Record<string, unknown>> };
-export type Thing = { readonly id: string; kind: string; n: number; readonly of?: string | null; rib: number | null; home: number | null; left: number | null; land?: number | string | null; /** So many more turns until it comes down. */ air?: number; stands?: boolean };
+export type Thing = { readonly id: string; kind: string; n: number; readonly memo?: Readonly<Record<string, number | string>>; readonly of?: string | null; rib: number | null; home: number | null; left: number | null; land?: number | string | null; /** So many more turns until it comes down. */ air?: number; stands?: boolean };
 export type Wound = { n: number; was: number };
 /** The part of a fight's state that is drawn. */
-export type Fight = { readonly turn: number; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null; /** The hands that wait to be drawn, in no order that says anything, and the spent. */ readonly deck?: readonly { readonly id: string }[]; readonly gone?: readonly { readonly id: string }[]; /** So much the city fires with her each turn. */ readonly city?: number; /** Lights of Viviston that still burn. */ lights?: number };
+export type Fight = { /** "boss": the great one of an act, which comes in its own way. */ readonly rank?: string; readonly turn: number; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null; /** The hands that wait to be drawn, in no order that says anything, and the spent. */ readonly deck?: readonly { readonly id: string }[]; readonly gone?: readonly { readonly id: string }[]; /** So much the city fires with her each turn. */ readonly city?: number; /** Lights of Viviston that still burn. */ lights?: number };
+/** Nobody has done anything in it yet. */
+export const untouched = (f: Pick<Fight, "turn" | "arms">): boolean => f.turn === 1 && f.arms.every((a) => !a.acted && a.on === null);
+/** It begins with a boss that is still to come (`entry.ts`). */
+export const meets = (f: Pick<Fight, "rank" | "turn" | "arms">): boolean => f.rank === "boss" && untouched(f);
 /** Something that happened: `t` its name, the rest its fields. */
 export type Ev = {
   readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number;
@@ -71,8 +75,8 @@ export interface Rules {
   who(kind: string): string;
   /** What a ship forbids or does all this turn, and what it does at `end` that nothing else on the board shows, in its own words; null: nothing. */
   notice(f: Fight, foe: Foe, end: Tried | null): string | null;
-  /** A hand's words, short enough to stand under it. */
-  words(f: Fight, hand: Hand): string;
+  /** The one thing of it that decides whether the hand is used now, in a few words that stand under it. */
+  short(hand: Hand): string;
   /** How large a foe is, 1 an ordinary one. */
   bulk(kind: string): number;
   tell(f: Fight, id: string): Told | null;

@@ -30,10 +30,17 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.open(n)` | What her wounds take each turn, without those a hand is on: a rush in her ears with every beat, until it is told 0 |
 | `sound.grown(share)` | Only to overrule: the beds read how grown she is from her racks and arms. `null`: read it again |
 | `sound.breath()`, `sound.groan()` | Now and then where she is seen close; a groan too as an act begins, or something heavy joins |
+| `sound.feels(hand)` | The pointer lies on something: hardly there. `move/answer.ts` (`touches`) says when: 50 ms after it has come to lie, 90 ms after the last one at the least |
+| `sound.out(i)` | A new hand comes out of her, the `i`th of those that come now: each is a little higher |
+| `sound.more(n)` | What a hand holds is `n` more, or less. Several one after the other climb |
 | `sound.arm()`, `sound.letGo()` | An arm goes out; it opens |
+| `sound.closes()` | It closes on nothing, as on the title: drawn before the first press, for it answers it |
 | `sound.grip({ whose })`, `sound.squeeze(harm, { whose })` | It closes on a ship or a wreck; it presses |
 | `sound.wound(harm)`, `sound.shut()`, `sound.seal()` | A wound opens, by the blood it cost; a hand holds it shut; it is sealed, or she is healed |
+| `sound.knocks()` | Her wrist is struck aside, and what it was about to do waits a turn |
+| `sound.deep(harm)` | A blow of 15 or more has driven all of her down: she rings with it for two seconds |
 | `sound.leaves()`, `sound.rack()`, `sound.tumble()`, `sound.burst(harm)` | A container out of its rack; onto it; thrown; it bursts |
+| `sound.undocks(ms)` | A craft pushes off from the station she holds, so many ms from now: a low knock in the collar, a scrape |
 | `sound.eat()`, `sound.grow()` | She eats a wreck; a part joins, or grows further, or another arm does |
 | `sound.aboard()`, `sound.home()` | Somebody comes aboard; somebody goes home |
 | `sound.through()`, `sound.stops()`, `sound.burn()` | Shields: a hand goes slowly through one; something fast stops at one; hers and theirs rub at the end of a turn |
@@ -43,20 +50,25 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.blow(weapon, harm, { whose })` | A weapon of theirs is in one of her ribs, now. `weaponOf(kind)` knows which |
 | `sound.taking(tool)` | They take something of ours, or keep it off: hook, magnet, scoop, net, noose. `takesOf(kind)` |
 | `sound.creeps(near)` | A missile creeps nearer, 0 to 1: a low pulse, until it is told `null` |
-| `sound.dent(harm, { whose })`, `sound.caught({ whose })`, `sound.hull({ whose })` | Something lands on one and it holds; it is held fast; it breaks |
+| `sound.dent(harm, { whose })`, `sound.caught({ whose })`, `sound.hull({ whose })` | Something hits one, now, and it holds; it is held fast; it breaks |
 | `sound.absolute()` | The last of them is met |
 | `sound.radio()`, `sound.word()` | Somebody is on the radio; one word of theirs, as a quarter of the city burns a ship |
+| `sound.jolt()`, `sound.knock()`, `sound.ajar()` | At a signal (`signals/heard.ts`): what is in a container comes against its wall; somebody knocks in it, once; its door gives by a finger |
+| `sound.fuse()`, `sound.tick()` | A fuse in the bone round it: it flares; one tick |
+| `sound.trinket()`, `sound.halves()` | A small hard thing comes to rest in her palm; half of the four hundred pull and half let go |
+| `sound.taut()`, `sound.bump()`, `sound.winds()` | A steel line takes a weight; dead iron comes against her side, slowly; a Bitaxi engine is put out |
 | `sound.take()`, `sound.lay()`, `sound.choice()`, `sound.no()` | Something taken up; put down; a choice made; it cannot be done |
 | `sound.day()` | One light goes out: once for each, some 450 ms apart |
+| `sound.still(over)`, `sound.again()` | The music is over, gone within so many ms, until the page is another; it was not over after all. The board says `again` itself at an UNDO |
 | `sound.hush()` | The act was skipped |
 
-Every call takes `{ after, gain, dip, rate }` last: ms from now, dB, dB the bed sinks, speed. `whose` is `"melk"`, `"bitaxi"` or `"court"`: `peopleOf(kind)` in `client/peoples.ts` knows it by the kind of a ship, `met(group)` in `heard.ts` by the group.
+Every call takes `{ after, gain, dip, rate }` last: ms from now, dB, dB the bed sinks (the shell plays the beds: `hand` in index.ts), speed. `whose` is `"melk"`, `"bitaxi"` or `"court"`: `peopleOf(kind)` in `client/peoples.ts` knows it by the kind of a ship, `met(group)` in `heard.ts` by the group.
 
 ## Who it is, by ear
 
 - **The Melk**: iron under load, engines that knock and overrun, chain, a ram that grinds. Never a roar: it comes through her flank. Held fast, the engine runs away with itself, chokes, and stops.
 - **The Bitaxi**: hollow bone, stretched skin, a spar that sings, many small quick touches. When one breaks there are leaves for a moment, and water that drips.
-- **The Lishanist Court**: one low tone, the A under the bass stave (55 Hz), the same in every sound and every bed. Shutters, one dry tick. Then nothing. Its sounds are never varied; those of the other two are, by 4 % in speed, each time.
+- **The Lishanist Court**: one low tone, the A under the bass stave (55 Hz), the same in every sound and every bed. Shutters, one dry tick. Then nothing. Its sounds are never played faster or slower: each has two takes with the tone in the same place.
 - **A shield** is two low notes that nearly agree. How fast they beat against each other is how much it is made to hold: a slow hand slows it to nothing, a grip that catches drives it until it goes.
 
 ## What they strike with
@@ -82,5 +94,8 @@ What each of them does in the bone is said where it is drawn. A new one has to b
 - Whatever is low has its octave, and the fifth over that, drawn with it, so that it is still there on a laptop. `ears.mjs` says what is lost with nothing under 150 Hz (`laptop`, in LU).
 - A bed is a score of records made in a worker (`press.ts`, `worker.ts`) and drawn at 24 kHz. Where there is no worker they are made on the page, one at a time.
 - Beds are 184 to 196 s and 20 LUFS under full scale, the quiet places 2 less (`LEVEL` in beds.ts: measure again after a change).
-- What is drawn at the first press is under 200 seconds of sound in all (`ears.mjs <dir> total`).
+- The music of a place is there when she arrives (2026-12-23). Whatever may come next is drawn on the page before (`nextOf` in index.ts; `test/music.test.ts` walks whole runs and says what it forgot); where she sails to begins as she sets out (`bound` in heard.ts), only a boss is waited for; and a bed is up in 600 ms while the last one takes 2.2 s to go (`riseMs`). What is asked sounds like where she lies.
+- A bed is 36 MB. On a phone, or with 4 GB and less, two are drawn ahead and three held; otherwise five and five.
+- Each sound is drawn once, though two players play them (`sounds.ts`), and only once it may be needed (`NEAR`): at the first press what a first fight can need, the Court, the Bitaxi, a dock's and the last ship's when a stop with them is next. `ears.mjs <dir> total` says how much there is in all. No piece of the drawing should hold the page for 50 ms: an echo is cut where its sound ends (`until` in kit.ts), for the browser prepares it on the page's own thread.
+- Nothing is heard twice alike in a row (`varied.ts`, 2026-12-23): each time up to 5 % faster or slower, and never within 2.5 % of the last time. What has notes of the song in it, and the Court, would be out of tune: they have two takes at the least instead, which come in turn. A sound with a `step` climbs, 5 % for each.
 - `Bench.gain` has no default target. It had one, and everything that only moves a number was heard as well: under each groan lay a bare reed.

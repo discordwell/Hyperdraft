@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { mover } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeFray } from "./fray.ts";
+import { beaconAt } from "./light.ts";
 import type { Lights, Stand } from "./show.ts";
 import { WARM, makeShow } from "./show.ts";
 import type { Pen } from "./pen.ts";
@@ -12,7 +13,7 @@ import { makePip } from "./pip.ts";
 import { tint } from "./pen.ts";
 
 const stand = (id: string, art: string, x: number, y: number, size: number, more: Partial<Stand> = {}): Stand => ({ id, art, x, y, size, sx: 1, sy: 1, turn: 0, attack: 0, hit: 0, alpha: 1, act: null, away: 0, sunk: 0, ...more });
-const LIGHTS: Lights = { time: 4, flame: 0, caught: 0, catching: -1, alive: 1, afloat: 0, newest: 1, waiting: 0, cover: 0, beacon: { lamp: 0, beam: 0, fog: 1, turn: 0 }, dark: 0 };
+const LIGHTS: Lights = { time: 4, flame: 0, caught: 0, catching: -1, alive: 1, afloat: 0, newest: 1, given: -1, waiting: 0, cover: 0, near: 1, beacon: beaconAt(0), dark: 0 };
 
 const HULL = tint("#0a1a2a");
 /** The night ferry, a long way out with only its own few windows to see by. */
@@ -28,14 +29,16 @@ function ferry(pen: Pen, x: number, y: number, k: number) {
   }
 }
 
-type Still = { readonly act: number; readonly beacons: number; readonly unlit?: number; readonly ground: number; readonly stands: readonly Stand[]; readonly lights: Partial<Lights>; readonly over?: (pen: Pen) => void; readonly strikes?: boolean };
+type Still = { readonly act: number; readonly beacons: number; readonly ground: number; readonly stands: readonly Stand[]; readonly lights: Partial<Lights>; readonly over?: (pen: Pen) => void; readonly strikes?: boolean };
 
 const STILLS: Readonly<Record<string, Still>> = {
   // Every beacon dark, and a ferry out there.
   harbour: {
-    act: 1, beacons: 0, unlit: 2, ground: -1.12, lights: { flame: 3 },
+    act: 1, beacons: 0, ground: -1.12, lights: { flame: 3 },
     stands: [stand("hero", "hero", -2.55, 0.22, 2.5)], over: (pen) => ferry(pen, -0.66, 0.31, 0.26),
   },
+  // The title's own water, before Pip has come to it: as high as the window, and wider than most (skin/harbour.ts). Its ground is what theatre.tsx makes of where Pip's feet are there (water.ts).
+  sea: { act: 1, beacons: 0, ground: -1.59, lights: { flame: 5 }, stands: [] },
   // A keeper before its dark beacon, First Light on it, and the last one lit behind.
   choir: {
     act: 2, beacons: 1, ground: -1.12, lights: { flame: 6 }, strikes: true,
@@ -48,7 +51,7 @@ const STILLS: Readonly<Record<string, Still>> = {
   },
   // What the whole run is for: a beacon lit, and its beam over the water.
   cover: {
-    act: 1, beacons: 0, ground: -1.35, lights: { flame: 7, afloat: 4, beacon: { lamp: 1, beam: 1, fog: 0.35, turn: -1.12 } },
+    act: 1, beacons: 0, ground: -1.35, lights: { flame: 7, afloat: 4, beacon: { lamp: 1, beam: 1, fog: 0.35, turn: -1.12, windows: 1 } },
     stands: [stand("hero", "hero", 2, -0.05, 2.7)],
   },
 };
@@ -89,7 +92,7 @@ function drawPip(canvas: HTMLCanvasElement) {
 
 export function drawStill(id: string, canvas: HTMLCanvasElement) {
   if (id === "pip") return drawPip(canvas);
-  const s = STILLS[id]!, show = makeShow(canvas, s.act, s.beacons, s.unlit), fray = makeFray();
+  const s = STILLS[id]!, show = makeShow(canvas, s.act, s.beacons), fray = makeFray();
   show.size(1, "desk");
   const once = () => show.draw(s.stands, s.ground, { ...LIGHTS, ...s.lights }, (pen, spots, sky) => { s.over?.(pen); fray.draw(235, pen, spots, sky); });
   if (s.strikes) {

@@ -592,9 +592,9 @@ kind on the composed screens and in the game (LN617; `client/test/look.test.tsx`
 | `rattled` | `rattled` | Rattled |
 | `slowed` | `slowed` | Slowed |
 | `dues` | `dues` | Dues: the gods' crack through a black ring |
-| `sword` | `hit` | A hit: a blade and its number (the client's party hits, `sack_hit`, `broom_hit`, `bell_hit`, `burst`) |
+| `sword` | `hit` | A hit: a blade and its number (the client's party hits, `bayonet`, `broom_hit`, `bell_hit`, `burst`) |
 | `shield` | `guard` | Block, on a plate and in an intent (the client's `armour`) |
-| `sack` | `sack` | A hit that takes coin |
+| `sack` | `bayonet_coin` | A hit that takes coin |
 | `jaw` | `jaw` | A bite that eats |
 | `polish` | `broom` | The floor polished |
 | `rope` | `roped` | Roped off |

@@ -8,15 +8,17 @@
 // a held door's price is core's `loseHp` on the player, which Block does not stop; the Counting Man's count and fork
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
-import type { ActionId, CardFace, CardUid, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
-import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
+import type { ActionDef, ActionId, CardFace, CardUid, CaseDef, EffectSource, EncSim, EnemyId, EnemySlot, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
+import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
-import { outOfBox, usedUp } from "./box.ts";
-import { firstBlockIsQuiet, holdsWholeDeck } from "./deals.ts";
-import { cageOps, hidersIn, thingDataOf } from "./data.ts";
+import { handToBox, outOfBox, usedUp } from "./box.ts";
+import { firstBlockIsQuiet, drawsNothing } from "./deals.ts";
+import { remake } from "./made.ts";
+import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
+import { ringAhead } from "./ring.ts";
 import { SIGN, signText } from "./foes/words.ts";
 import { cageSay, thingName } from "./words.ts";
 
@@ -34,9 +36,14 @@ export const stacksOf = (e: EnemyState, id: StatusKey): number => (e.statuses as
  * A thing's shown move's largest hit and how many times it lands, before any status: what Cornered is sized from (2.6).
  * 0 and 0 for a thing that shows no move, hesitates (a prize: the move does not land) or shows a move with no hit.
  */
-export function shownHit(es: EncSim, e: EnemyState): { readonly hit: number; readonly times: number } {
-  if (e.intent === null || e.intent.hesitate) return { hit: 0, times: 0 };
-  const action = enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action);
+export const shownHit = (es: EncSim, e: EnemyState): { readonly hit: number; readonly times: number } => largestHit(moveShown(es, e));
+
+/** The move a thing shows, or undefined for none and for one it loses. */
+const moveShown = (es: EncSim, e: EnemyState): ActionDef | undefined => (e.intent === null || e.intent.hesitate ? undefined : moveOf(es, e));
+const moveOf = (es: EncSim, e: EnemyState): ActionDef | undefined => enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent?.action);
+const watchedNow = (es: EncSim, uid: number): boolean => (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[uid]?.lostBy === "watched";
+
+function largestHit(action: ActionDef | undefined): { readonly hit: number; readonly times: number } {
   let best = { hit: 0, times: 0 };
   for (const op of action?.effect ?? []) {
     if (op.op !== "attack" || typeof op.amount !== "number" || op.amount <= best.hit) continue;
@@ -57,50 +64,105 @@ function sizedNow(es: EncSim, e: EnemyState, as: FoeAttack): { readonly amount: 
   }
 }
 
-/** The move a thing shows by its name, or undefined for none and for one it loses. */
-const moveShown = (es: EncSim, e: EnemyState): string | undefined => (e.intent === null || e.intent.hesitate ? undefined : enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action)?.name);
-
 /**
- * All a thing's shown move would hit him for, each of its hits as core lands it before Block (`computeHit`, as the intent
- * draws it): 0 for a move that does not hit, and for a move it loses. Prize Nobody Asked For+ turns it into Fright.
+ * All a move of a thing's would hit him for, each of its hits as core lands it before Block (`computeHit`, as the intent
+ * draws it), and `more` harder for what it will have counted by then: 0 for a move that does not hit, and for a move it
+ * loses. Prize Nobody Asked For+ turns it into Fright.
  */
-export function moveBlow(es: EncSim, e: EnemyState): number {
-  if (e.intent === null || e.intent.hesitate) return 0;
-  const action = enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action);
+function blowOf(es: EncSim, e: EnemyState, action: ActionDef | undefined, more = 0): number {
   let sum = 0;
   for (const op of action?.effect ?? []) {
     if (op.op !== "attack" || typeof op.amount !== "number") continue;
     const { amount, times } = sizedNow(es, e, { amount: op.amount, times: typeof op.times === "number" ? op.times : 1, flags: op.flags ?? [] });
-    sum += computeHit(amount, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)) * times;
+    sum += computeHit(amount + more, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)) * times;
   }
   return sum;
+}
+
+/**
+ * What a thing that winds up will hit for as the fight stands: the move its order comes to in `turns` turns, with its count,
+ * Cornered and Starstruck in it, and what it counts and the keys it turns (ring.ts) at each turn's start until then; `n`, as
+ * its wind-up is written, made harder the same way, where that move hits nobody. Regression (2026-12-22): O-5 wound up for 21
+ * with a count of 4 on her, and hit for 25; the Doorman winds up too, who counts and looks into the bag.
+ */
+export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): number {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  if (e === undefined) return n;
+  const d = thingDataOf(es.game, e.enemy);
+  const keys = d?.ring === undefined ? 0 : ringAhead(d.ring, (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.gate, turns);
+  const counts = (d?.counts ?? 0) * turns + keys;
+  return comesTo(es, e, turns, counts) || n + stacksOf(e, CORNERED) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts;
+}
+
+/** What the move a thing loses this turn would have hit him for as the fight stands; 0 for a move that does not hit. */
+export function blowLost(es: EncSim, uid: EnemyUid): number {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  return e?.intent == null || !e.intent.hesitate ? 0 : blowOf(es, e, moveOf(es, e));
+}
+
+/** The blow of the move a thing's order comes to in `turns` turns, `more` harder: 0 where its order is not a round. */
+function comesTo(es: EncSim, e: EnemyState, turns: number, more: number): number {
+  const { pattern } = enemyDef(es.game.content, e.enemy);
+  if (pattern.then.kind !== "cycle") return 0;
+  const cursor = structuredClone(e.cursor);
+  let id: ActionId | null = null;
+  for (let t = 1; t <= turns; t++) id = nextAction(es, { actor: "enemy", uid: e.uid }, pattern, cursor, es.enc.turn + t);
+  return blowOf(es, e, pattern.actions.find((a) => a.id === id), more);
+}
+
+/** How much harder a thing of this push pushes on Hard in this fight: nothing at the front gate, in a room one hand long, or for one that pushes nothing. */
+export function hardPushIn(game: Game, c: Pick<CaseDef, "id" | "act">, push: number): number {
+  const more = cageTuning(game).hardPush[c.act - 1]!;
+  if (push === 0 || more === 0) return 0;
+  const { gate, oneHand } = caseDataOf(game, c.id);
+  return gate === undefined && oneHand === undefined ? more : 0;
+}
+
+/** A thing's own push in this fight: its data's, and what Hard adds. */
+function pushOn(es: EncSim, push: number): number {
+  const own = Math.round((push * cageTuning(es.game).pushBps) / 10000);
+  return es.run.difficulty === "hard" ? own + hardPushIn(es.game, caseDef(es.game.content, es.enc.caseId), push) : own;
+}
+
+/** What a thing's first move hits for, before anything adds to it. */
+function firstBlow(game: Game, { enemy, opensWith }: Pick<EnemySlot, "enemy" | "opensWith">): number {
+  const { pattern } = enemyDef(game.content, enemy);
+  const first = opensWith?.[0] ?? pattern.opener[0] ?? (pattern.then.kind === "cycle" ? pattern.then.order[0] : undefined);
+  const hits = (pattern.actions.find((a) => a.id === first)?.effect ?? []).flatMap((op) => (op.op === "attack" && typeof op.amount === "number" ? [op.amount * (typeof op.times === "number" ? op.times : 1)] : []));
+  return hits.reduce((n, x) => n + x, 0);
+}
+
+/** What each thing that comes in as the next turn starts first hits him for, as its move says: shown over its dark figure (`CageView.coming`). */
+export function comingBlows(es: EncSim): readonly { readonly enemy: string; readonly hit: number }[] {
+  const next = toldWave(es.enc);
+  if (next === null) return [];
+  return waveSlots(es, next).map((slot) => ({ enemy: slot.enemy, hit: firstBlow(es.game, slot) }));
 }
 
 /** A thing on the board as the rules read it (types.ts `ThingView`): its nerve and what is left of it, its data, its shown hit. */
 export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = hidersIn(es.game, es.enc.caseId)): ThingView {
   const d = thingDataOf(es.game, e.enemy) ?? NO_DATA;
-  const { hit, times } = shownHit(es, e);
   const move = moveShown(es, e);
+  const { hit, times } = largestHit(move);
   return {
     uid: e.uid,
     enemy: e.enemy,
     nerve: e.maxHp,
     left: e.hp,
-    push: Math.round((d.push * cageTuning(es.game).pushBps) / 10000),
+    push: pushOn(es, d.push),
     cls: d.cls,
     hides: hiders.has(e.enemy),
     counts: d.counts ?? 0,
-    ...(d.still === true ? { still: true as const } : {}),
-    ...(d.shy === undefined ? {} : { shy: d.shy }),
     ...(d.allOne === undefined ? {} : { allOne: d.allOne }),
-    ...(d.parts === undefined ? {} : { parts: d.parts }),
+    ...(d.wanes === undefined ? {} : { wanes: d.wanes }),
     hit,
     times,
-    blow: moveBlow(es, e),
+    // A move only his look holds back is still its own to lose (cage/foes/scp_173.ts).
+    blow: () => blowOf(es, e, move ?? (watchedNow(es, e.uid) ? moveOf(es, e) : undefined)),
     bonus: stacksOf(e, CORNERED) + stacksOf(e, COUNTED),
     star: stacksOf(e, STARSTRUCK) > 0,
     stars: stacksOf(e, STARSTRUCK),
-    ...(move === undefined ? {} : { move }),
+    ...(move === undefined ? {} : { move: move.name }),
     ...(e.justIn ? { justIn: true as const } : {}),
   };
 }
@@ -124,7 +186,7 @@ export function quietBlock(game: Game, face: CardFace | null): boolean {
 export function cardInfo(es: EncSim, card: CardUid | null): CardInfo | null {
   if (card === null) return null;
   const def = defOf(es.game, es.run, card);
-  if (def.type === "junk") return { uid: card, kind: def.id, name: def.name, usedUp: false, aimed: false };
+  if (def.type === "junk") return { uid: card, kind: def.id, name: def.name, usedUp: false, aimed: false, junk: true };
   const tier = es.run.deck[card]?.tier ?? 0;
   const face = tier > 0 ? def.upgraded : def.base;
   return { uid: card, kind: def.id, name: def.name, usedUp: face.keywords.includes("exhaust") || usedUpAsPlayed(es, card), aimed: def.type === "attack", words: cageOps(face.effect).map((o) => o.ev), ...(quietBlock(es.game, face) ? { quietBlock: true as const } : {}) };
@@ -197,14 +259,23 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       touched = true;
       return true;
     },
+    resume: () => {
+      touched = true;
+      return true;
+    },
     count: (uid, n) => touch(n > 0 && find(uid) !== undefined),
     draw: (n) => {
-      if (holdsWholeDeck(es.game)) return 0;
+      if (drawsNothing(es.game)) return 0;
       touch(n > 0);
       return Math.max(0, n);
     },
     block: (n) => touch(n > 0),
     hurt: (n) => touch(n > 0),
+    heal: (n) => {
+      const got = Math.min(Math.max(0, n), es.run.maxHp - es.run.hp);
+      touch(got > 0);
+      return got;
+    },
     emit: () => undefined,
     sign: () => touch(true),
     strikeFlat: (_by, n) => touch(n > 0),
@@ -241,17 +312,35 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     },
     askHand: (_ev, n) => touch(Math.min(n, real.handSize()) > 0),
     showMove: () => touch(true),
+    showAgain: () => touch(true),
+    calls: real.calls,
     cardName: real.cardName,
     hand: real.hand,
+    deck: real.deck,
     take: () => touch(true),
+    remake: () => (touch(true), true),
     give: (cards) => touch(cards.length > 0),
     letOut: (kinds) => {
       touch(kinds.length > 0);
       return [];
     },
+    handToBox: () => touch(true),
     fromBox: (uids) => touch(uids.length > 0),
   };
   return { port, touched: () => touched };
+}
+
+/**
+ * A thing is in the room with some of its nerve gone already: it waited at the gate (index.ts `letThrough`), or was in the
+ * cage before he walked in (one-hand.ts `openOneHand`). No Fright lands on it, so the loss is told with the other of core's
+ * two causes, which neither the page (client/beats.tsx) nor the sound (audio/cues.ts) plays.
+ */
+export function nerveGone(es: EncSim, uid: number, n: number): void {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  const gone = Math.min(n, e?.hp ?? 0);
+  if (e === undefined || gone <= 0) return;
+  e.hp -= gone;
+  es.log.emit({ e: "hp", unit: enemyUnit(uid), delta: -gone, after: e.hp, cause: "damage" });
 }
 
 /**
@@ -297,11 +386,13 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       if (find(uid) !== undefined) changeStacks(es, enemyUnit(uid), STARSTRUCK, 1);
     },
     hesitate: (uid) => hesitate(es, asUid(uid)),
+    resume: (uid) => resume(es, asUid(uid)),
+    showAgain: (uid) => void showAgain(es, asUid(uid)),
     count: (uid, n) => {
       if (n > 0 && find(uid) !== undefined) changeStacks(es, enemyUnit(uid), COUNTED, n);
     },
     draw: (n) => {
-      const got = n > 0 && !holdsWholeDeck(es.game) ? drawBelowPutBack(es, n) : 0;
+      const got = n > 0 && !drawsNothing(es.game) ? drawBelowPutBack(es, n) : 0;
       const s = es.enc.mech?.[CAGE] as unknown as CageState | undefined;
       if (s !== undefined) s.drawn += got;
       return got;
@@ -310,15 +401,13 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     hurt: (n) => {
       if (n > 0) loseHp(es, PLAYER, n);
     },
-    health: () => es.run.hp,
-    row: () => {
-      const map = es.run.map;
-      const at = map?.at ?? null;
-      const stop = at === null ? undefined : map!.stops.find((x) => x.id === at);
-      // The run's row: every row of the acts before this one, then the plan's row plus one, so a cell shut in Act 1
-      // reads the rows climbed since across the seam (ask G2-cell-act; A4 r1, the integrator).
-      return stop === undefined ? 0 : (es.run.act - 1) * (es.game.content.map?.rows ?? 0) + stop.row + 1;
+    heal: (n) => {
+      const got = n > 0 ? healPlayer(es.run, n) : 0;
+      if (got > 0) es.log.emit({ e: "hp", unit: { unit: "player" }, delta: got, after: es.run.hp, cause: "heal" });
+      return got;
     },
+    health: () => es.run.hp,
+    row: () => runRow(es.game, es.run),
     emit: (ev, n, foe) => {
       const about = { ...(foe === undefined ? {} : { foe: asUid(foe) }), ...(card === null ? {} : { card }) };
       // The log's line names the thing and gives a count's new total ("Hall Moth 1 runs into the cage.", "You put up 6
@@ -374,9 +463,12 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     askHand: (ev, n) => beginModuleChoice(es, { id: CAGE, ev }, n),
     showMove: (uid, name) => void showMove(es, asUid(uid), moveNamed(es, asUid(uid), name)),
+    calls: (round, pool) => rollFrom(es.run, rngKeys.calls(es.enc.key, round), pool, String)!,
     cardName,
     hand: () => es.enc.piles.hand.flatMap((h) => cardInfo(es, h.uid) ?? []),
+    deck: () => [...es.enc.piles.hand.map((h) => h.uid), ...es.enc.piles.window, ...es.enc.piles.unseen, ...es.enc.piles.discard].flatMap((uid) => cardInfo(es, uid) ?? []),
     take: (uid) => toExhausted(es, uid as CardUid),
+    remake: (uid, to, n) => remake(es, uid as CardUid, to, n),
     give: (cards) => {
       for (const uid of cards) toHandOrDiscard(es, uid as CardUid);
     },
@@ -388,6 +480,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
         return { uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, was: last[i]! }), turn: es.enc.turn };
       });
     },
+    handToBox: (box) => handToBox(es, box),
     fromBox: (uids) => outOfBox(es, uids),
   };
 }

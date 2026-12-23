@@ -2,7 +2,7 @@
 // acts.ts lists the three and everything else reads that list, so an act's fights, people and leads are added inside its
 // folder and nowhere else here. The words the story says between cases are apart already (story/act1.ts to act3.ts).
 
-import type { ActDef, CardDef, CaseDef, EnemyDef, FlagDef, LeadDef, LeadId, PersonDef, RelicDef } from "@yard/core";
+import type { ActDef, CallerDef, CardDef, CaseDef, EnemyDef, FlagDef, JobId, LeadDef, LeadId, PersonDef, RelicDef } from "@yard/core";
 import type { ArtKey, DistrictId, Pt } from "./city/types.ts";
 import type { Speaker } from "./story/types.ts";
 
@@ -13,6 +13,10 @@ export type ActPack = {
   readonly leads: readonly LeadDef[];
   readonly people: readonly PersonDef[];
   readonly flags: readonly FlagDef[];
+  /** By case id, the kinds of lead it can come as (jobs.ts); a case left out comes as none. */
+  readonly jobs?: Readonly<Record<string, readonly JobId[]>>;
+  /** Who may call at the office, and what comes back of an answer given in this act. */
+  readonly callers?: readonly CallerDef[];
   /** Cards that only this act's people give you or put in your hand, never a reward's. */
   readonly cards: readonly CardDef[];
   /** Relics only this act gives. */

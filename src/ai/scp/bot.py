@@ -4,7 +4,8 @@ the move that ends best on average.
 It never sees what a person in its seat could not: every try runs in a world dealt from its own view (``port.redeal``),
 and in it the quick player judges a face-down card by what the other side can see. So a lie is laid when it works on
 somebody who can doubt it. All moves meet the same worlds, and the weaker half drops out after each round.
-Regular looks at fewer worlds and not as far.
+Regular looks no further than the end of its own turn; Hard plays the next four turns out too, two of each side. Before it tries
+anything Hard looks for a win nothing can stop, and leaves out what loses in plain sight (``win.py``).
 """
 from __future__ import annotations
 
@@ -15,18 +16,22 @@ from typing import Any, Callable, Optional
 from src.ai.core.port import Action, Decision
 from src.ai.scp import quick, value
 from src.ai.scp.port import SEATS, redeal
+from src.ai.scp.win import staying, winning
 from src.engine.scp_core import GUARDS, Site
 
 
 @dataclass(frozen=True)
 class Budget:
     tries: int  # plays of the next turns, over all moves
-    ahead: int  # turns played out after this one
-    keep: float = 0.0  # chance to take the quick player's move instead of looking
-    seconds: float = 1.5  # at the table no move takes longer
+    ahead: tuple[int, int]  # turns played out after this one, for guards and thieves; -1 stops when this move or break-in is over
+    seconds: float = 3.0  # at the table no move takes longer
+    sure: int = 0  # positions looked at for a sure win, and as many for a loss in sight, before anything is tried
+    care: float = 0.0  # what guards who do not look on to the thieves' answer add for a door before every card they have laid
 
 
-LEVELS = {"regular": Budget(40, 1, .12), "hard": Budget(700, 3)}
+# Regular guards stop before the thieves come, so a bare cell looked as good to them as a guarded one, and a first match had
+# no door in it: ``care`` is what they know of it without looking. Looking one turn on instead makes them as good as Hard.
+LEVELS = {"regular": Budget(120, (0, -1), 1.0, care=.25), "hard": Budget(4000, (4, 4), sure=3000)}
 MOST_STEPS = 220
 
 
@@ -67,43 +72,68 @@ def choices(s: Site) -> list[tuple]:
     return out
 
 
-def play_on(s: Site, r: random.Random, until: int) -> float:
-    """The guards' chance after the quick player has played both sides up to the start of turn ``until``."""
-    pick = quick.pick
-    for _ in range(MOST_STEPS):
-        if s.over is not None or s.turn >= until and s.run is None and not s.asks:
+def behind_doors(s: Site) -> float:
+    """The share of the laid cards that have a door before them."""
+    laid = s.laid()
+    return sum(bool(s.cells[p].doors) for p in laid) / len(laid) if laid else 0.0
+
+
+def play_on(s: Site, r: random.Random, until: int, care: float = 0.0, mine: int = 0, thief: dict = quick.THIEF,
+            net: tuple = value.NET) -> float:
+    """The guards' chance after the quick player has played both sides up to the start of turn ``until``. A win soon is
+    worth a little more than the same win later, or a bot with the match in hand would put it off for ever. The doors
+    that stand when turn ``mine`` is over bring an open match nearer to won by ``care``."""
+    pick, start, safer = quick.pick, s.turn, 0.0
+    for step in range(MOST_STEPS):
+        if care and s.turn > mine:
+            safer, care = care * behind_doors(s), 0.0
+        if s.over is not None:
+            late = min(.1, .01 * (s.turn - start) + .001 * step)
+            return 1 - late if s.over[0] == GUARDS else late
+        if s.turn >= until and s.run is None and not s.asks:
             break
-        s.do(pick(s, r))
-    return value.guards_chance(s)
+        s.do(pick(s, r, quick.GUARD, thief))
+    chance = value.guards_chance(s, net)
+    return chance + safer * (1 - chance)
 
 
-def think(s: Site, seat: int, r: random.Random, budget: Budget,
-          clock: Optional[Callable[[], float]] = None) -> tuple[tuple, list[tuple[float, tuple]]]:
-    """The best move for ``seat`` and what each was worth to it. Without a ``clock`` it takes all its tries."""
-    left = choices(s)
+def reader(s: Site, known: Optional[dict[int, float]]) -> dict:
+    """The quick thieves who go by ``known``, the chance of a monster in each cell, for the turn that is on."""
+    return quick.THIEF if known is None else {**quick.THIEF, "read": (s.turn, {p: (s.cells[p].laid, chance) for p, chance in known.items()})}
+
+
+def think(s: Site, seat: int, r: random.Random, budget: Budget, clock: Optional[Callable[[], float]] = None,
+          known: Optional[dict[int, float]] = None, net: tuple = value.NET, thief: Optional[dict] = None,
+          among: Optional[list[tuple]] = None) -> tuple[tuple, list[tuple[float, tuple]]]:
+    """The best move for ``seat`` and what each was worth to it. Without a ``clock`` it takes all its tries. Thieves who have
+    read the laid cards better than ``quick.belief`` does say in ``known`` how likely a monster is in each cell; ``net``
+    judges the positions the tries end in; ``thief`` plays the thieves in them. It chooses ``among`` some of the moves only,
+    if they are given."""
+    left = choices(s) if among is None else among
     if len(left) == 1:
         return left[0], [(0.5, left[0])]
-    if budget.keep and r.random() < budget.keep:
-        m = quick.pick(s, r)
-        return m, [(0.5, m)]
     sums = {m: 0.0 for m in left}
     tries = {m: 0 for m in left}
     rounds = max(1, len(left).bit_length() - 1)
     each = max(1, budget.tries // rounds)
-    until = s.turn + 1 + budget.ahead
+    until = s.turn + 1 + budget.ahead[seat]
+    care = budget.care if seat == GUARDS and s.to_move()[1] == "main" else 0.0
+    thief = thief or reader(s, known)
     order = left[:]
-    late = clock() + budget.seconds if clock else 0.0
+    start, done = clock() if clock else 0.0, 0
     while True:
+        done += 1
+        late = start + budget.seconds * min(1.0, done / rounds)  # each round has its share, so the close ones get time too
         for _ in range(max(2, each // len(order))):
             if clock and clock() > late and tries[order[0]]:
                 break
             world = s.clone()
-            redeal(world, seat, r)
+            redeal(world, seat, r, known)
             luck = r.getrandbits(32)
             for m in order:
                 w = world.clone()
                 w.do(m)
-                v = play_on(w, random.Random(luck), until)
+                v = play_on(w, random.Random(luck), until, care, s.turn, thief, net)
                 sums[m] += v if seat == GUARDS else 1 - v
                 tries[m] += 1
         order.sort(key=lambda m: -sums[m] / tries[m])
@@ -119,10 +149,22 @@ class Bot:
         self.budget = replace(LEVELS[level], **changes)
         self.clock: Optional[Callable[[], float]] = None  # the table gives it one; a measured match has none
 
+    def move(self, s: Site) -> tuple:
+        """One that surely wins, if there is one, else the best of those that do not lose in plain sight."""
+        seat, sure, left, budget = SEATS.index(self.seat), self.budget.sure, choices(s), self.budget
+        if sure and len(left) > 1:
+            began = self.clock() if self.clock else 0.0
+            win = winning(s, seat, sure)
+            if win is not None:
+                return win
+            left = staying(s, seat, left, sure)
+            if self.clock:
+                budget = replace(budget, seconds=budget.seconds - (self.clock() - began))
+        return think(s, seat, self.rng, budget, self.clock, among=left)[0]
+
     def decide(self, game: Any, decision: Decision, port: Any) -> Action:
         s: Site = game.site
-        move, _worth = think(s, SEATS.index(decision.seat), self.rng, self.budget, self.clock)
-        return port.action(s, move)
+        return port.action(s, self.move(s))
 
 
 class Quick:

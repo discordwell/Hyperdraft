@@ -182,7 +182,7 @@ export function cageCounts(): readonly CountDef[] {
       read: (_es, s) => stateOf(s).bars,
       set: (_es, s, n) => void (stateOf(s).bars = whole(n)),
       says: "Bar cards put them up. If they cover the push, the door shuts on everything in my cage for free; short, I pay health for each bar missing or the cage bursts. A cell takes them all.",
-      // Lowered by Rattle the Bars, Behind the Bars and a door in the middle of a turn (cards), and by the turn's end (a
+      // Lowered by Rattle the Bars and a door in the middle of a turn (cards), and by the turn's end (a
       // door, a burst) and a guard's cut. Taken away, a cage they held bursts, and what was in it stays in the fight and
       // hits him; a door he holds costs more.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "out", when: "turn-end" }, { move: "guards", when: "turn-end" }] },

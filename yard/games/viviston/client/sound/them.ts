@@ -4,7 +4,7 @@
 // one has looked: the Melk are iron and engines, the Bitaxi hollow bone and quick touches, the Court is hardly anything.
 
 import type { Drawn } from "./flesh.ts";
-import { closes, grains, gust, hit, inside, presses, some, stretch, strike, thud, wet } from "./flesh.ts";
+import { GIVES, closes, grains, gust, hit, inside, presses, some, stretch, strike, thud, wet } from "./flesh.ts";
 import type { Bench, Points } from "./kit.ts";
 import { BAR, PLATE, along, line, mix, struck } from "./kit.ts";
 import type { People } from "../peoples.ts";
@@ -25,6 +25,8 @@ function shield(b: Bench, note: Points, beat: Points, loud: Points, to: AudioNod
 /** Their shield gives out in her grip: it is asked for more than it has, and goes. */
 const spent = (b: Bench, until: number, out: AudioNode): void => shield(b, [[0.06, 96], [until - 0.4, 132], [until, 71]], [[0.06, 8], [until - 0.4, 27], [until, 0]], [[0.06, 0], [0.2, 0.3], [until - 0.35, 0.46], [until, 0]], out);
 
+/** A blow so hard that for a moment nothing is heard after it; then what it broke comes apart. */
+const stunned = (b: Bench, out: AudioNode): GainNode => { const g = b.gain(1, out); line(g.gain, [[0, 1], [0.045, 1], [0.062, 0], [0.12, 0], [0.13, 1]]); return g; };
 /** What a wrist of hers answers with: long, dark, and close. */
 export const near = (b: Bench, wetness: number, out: AudioNode): GainNode => {
   const g = b.gain(1, out);
@@ -87,13 +89,24 @@ const MELK = {
   },
   /** Plate that was flat gives a little, and says so. */
   "squeeze.melk": {
-    bus: "effects", takes: 2, ms: 1100, level: -2,
+    bus: "effects", takes: 2, ms: 950, level: -2,
     draw: (b, take, out) => {
       const g = near(b, 0.2, out);
       presses(b, take, b.gain(0.7, g));
-      grind(b, [[0.03, 70], [0.36, 96 + take * 10], [0.62, 66]], [[0.03, 0], [0.12, 0.7], [0.42, 0.85], [0.62, 0]], g);
-      bolts(b, 0.3, 0.75, 3, 0.42, g);
-      strike(b, 0.55, 0.5, { freq: 104 + take * 11, ratios: PLATE, ring: 0.4, secs: 0.5, hard: 0.22 }, g);
+      grind(b, [[0.01, 66], [GIVES, 104 + take * 10], [0.36, 58]], [[0.01, 0], [0.07, 0.6], [GIVES, 1], [0.25, 0.3], [0.36, 0]], g);
+      strike(b, GIVES + 0.005, 0.7, { freq: 104 + take * 11, ratios: PLATE, ring: 0.4, secs: 0.5, hard: 0.24 }, g);
+      bolts(b, GIVES + 0.05, 0.72, 3, 0.42, g);
+    },
+  },
+  /** Something heavy hits it, out there: iron takes it, rings, and drops a bolt or two. The blow is at the very beginning. */
+  "dent.melk": {
+    bus: "effects", takes: 1, ms: 800, level: 0,
+    draw: (b, _take, out) => {
+      const g = near(b, 0.25, out);
+      thud(b, 0, 132, 40, 0.34, 1, g);
+      strike(b, 0.004, 0.75, { freq: 88, ratios: PLATE, ring: 0.5, secs: 0.7, hard: 0.26 }, g);
+      grind(b, [[0.03, 104], [0.2, 74], [0.36, 58]], [[0.03, 0], [0.06, 0.7], [0.2, 0.35], [0.36, 0]], g);
+      bolts(b, 0.12, 0.62, 3, 0.3, g);
     },
   },
   /** Held fast: the engine knocks harder, runs away with itself, chokes, and stops. */
@@ -115,7 +128,7 @@ const MELK = {
   "hull.melk": {
     bus: "effects", takes: 1, ms: 3900, level: -2,
     draw: (b, take, out) => {
-      const g = near(b, 0.35, out), hard = b.strain(2, g);
+      const g = near(b, 0.35, stunned(b, out)), hard = b.strain(2, g);
       thud(b, 0, 176, 40, 0.42, 1, hard);
       gust(b, [[0, 0], [0.003, 0.8], [0.05, 0.3], [0.2, 0]], "lowpass", [[0, 2400], [0.2, 420]], 0.6, hard);
       grind(b, [[0.04, 104], [0.5, 86], [1.35, 44]], [[0.04, 0], [0.09, 1], [0.7, 0.8], [1.35, 0]], hard);
@@ -195,13 +208,25 @@ const BITAXI = {
   },
   /** Thin bones, close together, that begin to go. */
   "squeeze.bitaxi": {
-    bus: "effects", takes: 2, ms: 1000, level: -1.5,
+    bus: "effects", takes: 2, ms: 900, level: -1.5,
     draw: (b, take, out) => {
       const g = near(b, 0.2, out);
       presses(b, take, b.gain(0.7, g));
-      sings(b, [[0.02, 940], [0.4, 1330 + take * 80], [0.5, 1240]], [[0.02, 0], [0.34, 0.36], [0.43, 0.3], [0.5, 0]], g);
-      grains(b, 0.12, 0.66, 14, 420, 1500, 0.75, g, 1, 0.018);
-      for (const [at, f] of [[0.42, 340], [0.5, 262], [0.56, 208]] as const) tock(b, at + take * 0.02, f, 0.8, g);
+      sings(b, [[0.01, 940], [GIVES, 1330 + take * 80], [0.28, 1200]], [[0.01, 0], [GIVES - 0.02, 0.36], [0.21, 0.26], [0.28, 0]], g);
+      grains(b, GIVES, 0.62, 14, 420, 1500, 0.75, g, 1, 0.018);
+      for (const [at, f] of [[0, 340], [0.08, 262], [0.15, 208]] as const) tock(b, GIVES + at + take * 0.02, f, 0.8, g);
+    },
+  },
+  /** Something heavy hits it: a hollow spar knocks, sings on, and small things fall about inside. */
+  "dent.bitaxi": {
+    bus: "effects", takes: 1, ms: 800, level: 0,
+    draw: (b, _take, out) => {
+      const g = near(b, 0.25, out);
+      thud(b, 0, 126, 46, 0.26, 0.9, g);
+      tock(b, 0.004, 236, 1, g); tock(b, 0.05, 172, 0.5, g);
+      skin(b, 0.01, 118, 0.9, g);
+      sings(b, [[0.02, 1080], [0.5, 900]], [[0.02, 0], [0.05, 0.26], [0.5, 0]], g);
+      grains(b, 0.08, 0.5, 9, 420, 1400, 0.5, g, 1, 0.018);
     },
   },
   /** Held fast: skin beats against her palm, quick, slower, and then only now and then; and the singing goes out. */
@@ -226,7 +251,7 @@ const BITAXI = {
   "hull.bitaxi": {
     bus: "effects", takes: 1, ms: 3900, level: -1,
     draw: (b, take, out) => {
-      const g = near(b, 0.4, out), hard = b.strain(1.6, g);
+      const g = near(b, 0.4, stunned(b, out)), hard = b.strain(1.6, g);
       thud(b, 0, 190, 52, 0.36, 1, hard);
       for (let i = 0; i < 13; i++) tock(b, 0.01 + 1.15 * (i / 13) ** 1.5 + b.between(0, 0.04), 620 * 0.9 ** i * b.between(0.9, 1.1), 1 - i * 0.045, i < 5 ? hard : g);
       grains(b, 0.02, 1.5, 44, 420, 1700, 0.7, g, 1.7, 0.018);
@@ -255,10 +280,11 @@ export const shutters = (b: Bench, at: number, loud: number, out: AudioNode): vo
 const COURT = {
   /** One of theirs is there. It ticks once. */
   "comes.court": {
-    bus: "effects", takes: 1, ms: 2300, level: -9.5,
-    draw: (b, _take, out) => {
+    bus: "effects", takes: 2, ms: 2300, level: -9.5,
+    draw: (b, take, out) => {
       shutters(b, 0.02, 0.9, out);
-      tone(b, 0.3, 1.8, 0.8, out);
+      if (take === 1) shutters(b, 0.2, 0.6, out);
+      tone(b, [0.3, 0.42][take]!, 1.8, 0.8, out);
     },
   },
   /** A hand closes on something without a seam or a scratch. It does not mind. */
@@ -273,18 +299,28 @@ const COURT = {
   },
   /** She presses, and it is she who gives; once, somewhere in it, there is a tick. */
   "squeeze.court": {
-    bus: "effects", takes: 2, ms: 1000, level: -3,
+    bus: "effects", takes: 2, ms: 900, level: -3,
     draw: (b, take, out) => {
       const g = near(b, 0.2, out);
       presses(b, take, b.gain(0.7, g));
-      stretch(b, 0.1, 0.5, [[0, 300], [0.5, 372 + take * 24]], [[0, 50], [0.4, 140], [0.5, 30]], 0.4, g);
-      tone(b, 0.1, 0.72, 0.55, out);
-      shutters(b, 0.5, 0.8, out);
+      stretch(b, 0.02, 0.22, [[0, 300], [0.17, 380 + take * 24]], [[0, 50], [0.15, 150], [0.22, 24]], 0.4, g);
+      tone(b, 0.02, 0.66, 0.55, out);
+      shutters(b, GIVES, 0.8, out);
+    },
+  },
+  /** Something heavy hits it: one low blow, one shutter that jumps, and its tone for a moment. */
+  "dent.court": {
+    bus: "effects", takes: 2, ms: 800, level: -1,
+    draw: (b, take, out) => {
+      const g = near(b, 0.25, out);
+      thud(b, 0, [118, 96][take]!, [42, 48][take]!, [0.36, 0.26][take]!, 1, g);
+      shutters(b, 0.012, 0.8, out); shutters(b, [0.13, 0.21][take]!, [0.35, 0.6][take]!, out);
+      tone(b, 0.02, 0.6, 0.5, out);
     },
   },
   /** Held fast: the tone, and her tendon that shakes against it; the shutters close; and the tone has stopped. */
   "caught.court": {
-    bus: "effects", takes: 1, ms: 2500, level: -5.5,
+    bus: "effects", takes: 2, ms: 2500, level: -5.5,
     draw: (b, _take, out) => {
       const g = near(b, 0.3, out);
       thud(b, 0, 124, 48, 0.3, 0.7, g);
@@ -297,9 +333,9 @@ const COURT = {
   },
   /** One breaks in her hands: what stood parallel since before there was writing does not any more. The tone comes apart into eight; then the staves, one after another, each longer than the last. */
   "hull.court": {
-    bus: "effects", takes: 1, ms: 4000, level: -3.5,
-    draw: (b, _take, out) => {
-      const g = near(b, 0.4, out), hard = b.strain(1.7, g);
+    bus: "effects", takes: 2, ms: 4000, level: -3.5,
+    draw: (b, take, out) => {
+      const g = near(b, 0.4, out), hard = b.strain(1.7, g), next = [0.235, 0.205][take]!, first = [0.34, 0.46][take]!;
       thud(b, 0, 168, 40, 0.46, 1, hard);
       shutters(b, 0.002, 0.8, hard);
       const apart = b.gain(0, g);
@@ -307,10 +343,10 @@ const COURT = {
       for (let i = 0; i < 8; i++) for (const [r, l] of [[1, 0.3], [2, 0.24], [3, 0.2], [4, 0.1]] as const) line(b.osc("sine", 55 * r, 0.02, 2.31, b.gain(l * 0.5, apart)).frequency, [[0.02, 55 * r], [0.2, 55 * r], [2.3, 55 * r * 2 ** ((i - 4.5) * 0.045)]]);
       // Eight staves, a fifth of a second and a little more from each to the next.
       for (let i = 0; i < 8; i++) {
-        strike(b, 0.34 + i * 0.235, 0.62 - i * 0.035, { freq: 466 * 0.891 ** i, ratios: BAR, ring: 1.5, secs: 1.6, hard: 0.3 }, g);
-        thud(b, 0.34 + i * 0.235, 120, 60, 0.14, 0.3, g);
+        strike(b, first + i * next, 0.62 - i * 0.035, { freq: 466 * 0.891 ** i, ratios: BAR, ring: 1.5, secs: 1.6, hard: 0.3 }, g);
+        thud(b, first + i * next, [120, 104][take]!, 60, 0.14, 0.3, g);
       }
-      shutters(b, 3.2, 0.5, out);
+      shutters(b, [3.2, 2.9][take]!, 0.5, out);
     },
   },
 } as const satisfies Record<string, Drawn>;
@@ -330,23 +366,24 @@ export const THEM = {
   },
   /** A hand laid on one, slowly: it gives, deep, and closes round the fingers, humming, and the humming slows until it is only a hand. */
   through: {
-    bus: "effects", takes: 1, ms: 1700, level: -7,
+    bus: "effects", takes: 4, ms: 1700, level: -7,
     draw: (b, take, out) => {
-      const f = 88 + take * 7;
-      shield(b, [[0, f * 1.06], [0.5, f * 1.12], [1.25, f * 0.94], [1.6, f * 0.9]], [[0, 13], [0.45, 10], [1.1, 3], [1.35, 0.4], [1.6, 0]], [[0, 0], [0.34, 0.6], [0.95, 0.85], [1.3, 0.6], [1.56, 0]], out);
-      gust(b, [[0, 0], [0.5, 0.3], [1.2, 0.18], [1.5, 0]], "lowpass", [[0, 360], [1.5, 150]], 0.7, out);
-      stretch(b, 0.1, 1.15, [[0, 150], [1.15, 210]], [[0, 10], [0.7, 40], [1.15, 12]], 0.22, out);
+      // It gives sooner or later, higher or lower, and beats more or less fast before it does.
+      const f = [88, 97, 82, 92][take]!, at = [0.5, 0.36, 0.62, 0.44][take]!, fast = [13, 10, 11, 15][take]!;
+      shield(b, [[0, f * 1.06], [at, f * 1.12], [1.25, f * 0.94], [1.6, f * 0.9]], [[0, fast], [at - 0.05, fast * 0.77], [1.1, 3], [1.35, 0.4], [1.6, 0]], [[0, 0], [at - 0.16, 0.6], [0.95, 0.85], [1.3, 0.6], [1.56, 0]], out);
+      gust(b, [[0, 0], [at, 0.3], [1.2, 0.18], [1.5, 0]], "lowpass", [[0, 360], [1.5, 150]], 0.7, out);
+      stretch(b, 0.1, 1.15, [[0, 150 + take * 9], [1.15, 210 - take * 8]], [[0, 10], [at + 0.2, 40], [1.15, 12]], 0.22, out);
     },
   },
   /** The end of a turn: two shields rub, hers and theirs. Long, sour, and there is heat in it. */
   burn: {
-    bus: "effects", takes: 1, ms: 1700, level: -10,
+    bus: "effects", takes: 3, ms: 1700, level: -10,
     draw: (b, take, out) => {
-      const rasp = b.gain(0, out);
-      line(rasp.gain, [[0, 0], [0.3, 0.5], [0.9, 0.62], [1.62, 0]]);
+      const rasp = b.gain(0, out), most = [0.9, 0.55, 1.15][take]!;
+      line(rasp.gain, [[0, 0], [0.3, 0.5], [most, 0.62], [1.62, 0]]);
       // Two notes a little less than a half step apart, sawn by their own beat.
       const saw = b.strain(2.6, b.filter("lowpass", 1500, 0.6, b.filter("peaking", 620, 1.6, rasp, 7)));
-      for (const [f, l] of [[196, 0.4], [207 + take * 2, 0.4], [294, 0.18]] as const) line(b.osc("sawtooth", f, 0, 1.63, b.gain(l, saw)).frequency, [[0, f * 0.97], [0.8, f], [1.63, f * 0.94]]);
+      for (const [f, l] of [[196, 0.4], [[207, 210, 205][take]!, 0.4], [294, 0.18]] as const) line(b.osc("sawtooth", f, 0, 1.63, b.gain(l, saw)).frequency, [[0, f * 0.97], [most, f], [1.63, f * 0.94]]);
       const chop = b.gain(1, rasp);
       b.noise(0, 1.63, b.filter("lowpass", 34, 0.7, b.into(1.4, chop.gain)), 0.8);
       gust(b, [[0, 0], [0.35, 0.36], [0.9, 0.42], [1.6, 0]], "bandpass", [[0, 900], [0.8, 1900], [1.6, 1000]], 0.8, chop);
@@ -365,4 +402,4 @@ export const THEM = {
       tone(b, 3.21, 5.2, 0.8, out);
     },
   },
-} as const satisfies Record<string, Drawn> & Record<`${"comes" | "grip" | "squeeze" | "caught" | "hull"}.${People}`, Drawn>;
+} as const satisfies Record<string, Drawn> & Record<`${"comes" | "grip" | "squeeze" | "dent" | "caught" | "hull"}.${People}`, Drawn>;

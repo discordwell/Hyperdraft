@@ -6,7 +6,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { engine, whatIf } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import { gestures, handCard, laidCard } from "../gestures.tsx";
 import type { Ground } from "../rearrange.ts";
 import { putInto } from "../rearrange.ts";
@@ -14,6 +13,7 @@ import type { CourseTurn, DelveObs, DelveState, Laid } from "../shape.tsx";
 import { DROP, KEY } from "../shape.tsx";
 import { letGo } from "../table.tsx";
 import { waits } from "../turn.tsx";
+import { script } from "./scripted.ts";
 
 /** A row written as blocks: "A B . W W # C" is A on 1, B on 2, a two-wide W on 4 and 5, a closed block 6, C on 7. */
 type Drawn = { readonly row: Laid[]; readonly g: Ground };
@@ -150,8 +150,8 @@ describe("a hand at the course", () => {
     for (const [i, f] of fights().entries()) {
       const roll = rolls(900 + i);
       let s = f.s;
+      let o = engine.observe(s);
       for (let n = 0; n < 4; n++) {
-        const o = engine.observe(s);
         const keep = JSON.stringify(s);
         const lays = o.legal.filter((l) => l.action.t === "lay" || l.action.t === "move" || l.action.t === "lift");
         if (lays.length === 0) break;
@@ -176,6 +176,7 @@ describe("a hand at the course", () => {
           expect(letGo(o.turn!, { uid: a.card, over, on: { x: 300, w: 100 }, x: 350, grab: { x: 90 }, w: 180 })).toMatchObject({ key: l.key });
         }
         s = r.state;
+        o = after;
       }
     }
     expect(moved).toBeGreaterThan(3);

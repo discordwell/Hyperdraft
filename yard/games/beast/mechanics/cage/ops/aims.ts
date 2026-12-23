@@ -4,14 +4,13 @@
 // - `aimAgain` (Over Your Shoulder, Peekaboo): the card's next hit. A card that hits three times is its act written three
 //   times with this between, and each hit counts as a card aimed at its thing (rules.ts `aimAt`): Jittery, Megaphone, Prop
 //   Box and On Camera answer every hit, and SCP-096 counts every look. What can happen once happens once: a hider is found
-//   by the first hit, and SCP-173 loses one move. The card is one card still, so its Loud, and what a trophy adds to it,
+//   by the first hit. The card is one card still, so its Loud, and what a trophy adds to it,
 //   lands once.
 // - `scareByAims n` (Got You Again): n for each time a card was aimed at its thing this turn before this one.
 // - `hypeByMarks n` (Shout-Out): Hype n for each kind of mark on its thing (rules.ts `statusesOn`).
 // - `scareByLost n` (Lose Count): n for each point the card's `uncount` (ops/marks.ts) took off its thing's hits.
 // - `prizeBack` (Prize Nobody Asked For), `prizeAllBack` (You Won a House!): the prize, and all the move it takes would have
-//   hit him for (types.ts `ThingView.blow`), as Fright. Where the look itself took the move (SCP-173), the card gives that
-//   move's Fright; a move lost before the card gives none.
+//   hit him for (types.ts `ThingView.blow`), as Fright; a move lost before the card gives none.
 // - `scareByStars n`, `unstarLoose` (Short Circuit): n for each Starstruck on any loose thing, then all of them off.
 // - `blockByLoose n` (Free Samples): n Block for each loose thing.
 //
@@ -29,8 +28,6 @@ import { softenedBy } from "./marks.ts";
 export type AimsState = {
   /** Times a card was aimed at each thing this turn, by thing: each hit of a card that hits more than once is one. */
   at: Record<string, number>;
-  /** The card being played took a thing's move by looking at it (SCP-173): all that move would have hit him for. */
-  looked?: { uid: number; blow: number };
 };
 
 const fresh = (): AimsState => ({ at: {} });
@@ -46,8 +43,7 @@ const starsLoose = (things: readonly ThingView[]): number => things.reduce((n, t
 
 /** A prize for one thing, and what its move would have hit him for as its Fright. */
 function prizeBack(w: WordAct, th: ThingView): void {
-  const looked = w.s.fam?.aims?.looked;
-  const blow = looked?.uid === th.uid ? looked.blow : th.blow;
+  const blow = th.blow();
   w.kit.prize(th.uid);
   w.port.emit("aims:back", blow, th.uid);
   w.kit.frighten(th.uid, blow);
@@ -110,15 +106,15 @@ function text(ev: PoolCardEv, _k: number, q: Quantity, who: Who, said: Said): st
     case "aimAgain":
       return "it counts as one more card you aim at it";
     case "scareByAims":
-      return `frighten ${who} ${num} for each time you have already aimed a card at it this turn`;
+      return `frighten ${who} ${num} for each card already aimed at it this turn`;
     case "hypeByMarks":
       return `gain ${num} Hype for each kind of mark on ${a ? "a thing" : "it"}`;
     case "scareByLost":
       return `frighten ${who} ${num} for each point its hits lose`;
     case "prizeBack":
-      return `give ${who} a prize: it loses its next move, and takes as Fright all that move would have hit you for`;
+      return `give ${who} a prize. It takes its lost hits as Fright`;
     case "prizeAllBack":
-      return "give every loose thing a prize: each loses its next move, and takes as Fright all that move would have hit you for";
+      return "give every loose thing a prize. Each takes its lost hits as Fright";
     case "scareByStars":
       return `frighten ${who} ${num} for each Starstruck on any loose thing`;
     case "unstarLoose":
@@ -234,10 +230,6 @@ export const aims: Family = {
     aim: ({ s, th }) => {
       const st = aimsOf(s);
       st.at[key(th.uid)] = (st.at[key(th.uid)] ?? 0) + 1;
-      if (th.still === true && th.blow > 0) st.looked = { uid: th.uid, blow: th.blow };
-    },
-    played: ({ s }) => {
-      if (s.fam?.aims?.looked !== undefined) delete s.fam.aims.looked;
     },
   },
   trophies: {},

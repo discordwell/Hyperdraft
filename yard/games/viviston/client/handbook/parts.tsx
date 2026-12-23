@@ -8,8 +8,8 @@ import type { Hers } from "../../wiki/hers.ts";
 import type { Made, Step } from "../../wiki/odds.ts";
 import { EXACT_PARTS } from "../../wiki/exact.ts";
 import { RULED_PARTS } from "../../wiki/rulings.ts";
-import { ACTS, FIGHT_RULES, PART_IDS, RULE_LIST, actsOf, carriersOf, entryAt, leadsTo, rankOf, signalsWith, startsWith } from "../../wiki/pages.ts";
-import { book, nameOf, tongue } from "../../wiki/source.ts";
+import { ACTS, FIGHT_RULES, PART_IDS, RULE_LIST, carriersOf, entryAt, leadsTo, once, rankOf, rests, signalsWith, startsWith } from "../../wiki/pages.ts";
+import { actsOf, book, nameOf, tongue } from "../../wiki/source.ts";
 import { USUAL } from "../../wiki/usual.ts";
 import { HERS_SAY, PARTS_SAY, words } from "../../wiki/words.ts";
 import { Craft } from "../craft.tsx";
@@ -33,8 +33,8 @@ const sourcesOf = (id: string): From[] => [
   ...(cards[id]?.rarity === "burden" ? (["made"] as const) : []), ...(book.starter.includes(id) ? (["start"] as const) : []), ...(shown.has(id) && carriersOf(id).length > 0 ? (["wreck"] as const) : []), ...(["quiet", "port", "graveyard"] as const).filter((k) => pools[k].has(id)), ...(signalsWith(id).length > 0 || bySome(id) ? (["signal"] as const) : []),
 ];
 /** The words of the fight that a part's own words use, as it comes or further. */
-const SPEAKS: ReadonlyMap<string, ReadonlySet<string>> = new Map(ALL.map((id) => [id, new Set((tongue.more(id) ? ([null, "own", "metal"] as const) : [null]).flatMap((way) => leadsTo(tongue.card(id, way).text, `c:${id}`, true)))]));
-const TERMS = [...FIGHT_RULES, ...RULE_LIST].filter((r) => ALL.some((id) => SPEAKS.get(id)?.has(`t:${r.id}`))).sort((a, b) => a.name.localeCompare(b.name));
+const speaks = once((): ReadonlyMap<string, ReadonlySet<string>> => new Map(ALL.map((id) => [id, new Set((tongue.more(id) ? ([null, "own", "metal"] as const) : [null]).flatMap((way) => leadsTo(tongue.card(id, way).text, `c:${id}`, true)))])));
+const terms = once(() => [...FIGHT_RULES, ...RULE_LIST].filter((r) => ALL.some((id) => speaks().get(id)?.has(`t:${r.id}`))).sort((a, b) => a.name.localeCompare(b.name)));
 const RARITIES = ["starter", "common", "uncommon", "rare", "burden"] as const;
 const rank = (id: string): number => RARITIES.indexOf((cards[id]?.rarity ?? "common") as (typeof RARITIES)[number]);
 const gripOf = (id: string): number => cards[id]?.grip ?? 0;
@@ -60,7 +60,7 @@ const SORTS: Readonly<Record<Sort, (a: string, b: string) => number>> = {
 };
 const passes = (s: Sift, hers: Hers | null) => (id: string): boolean =>
   (!s.hers || hers === null || hers.parts.has(id)) && (s.from === null || sourcesOf(id).includes(s.from)) && (s.carrier === null || (book.foes[s.carrier]?.parts.includes(id) ?? false)) && (s.rarity === null || cards[id]?.rarity === s.rarity)
-  && (s.grip === null || gripOf(id) === s.grip) && (s.places === null || placesOf(id) === s.places) && (s.says === null || (SPEAKS.get(id)?.has(s.says) ?? false));
+  && (s.grip === null || gripOf(id) === s.grip) && (s.places === null || placesOf(id) === s.places) && (s.says === null || (speaks().get(id)?.has(s.says) ?? false));
 
 export function Pick<T extends string | number>({ title, of, at, set, face }: { readonly title: string; readonly of: readonly T[]; readonly at: T | null; readonly set: (to: T | null) => void; readonly face: (t: T) => ReactNode }) {
   return <fieldset><legend>{title}</legend>{of.map((t) => <button key={t} type="button" aria-pressed={at === t} onClick={() => set(at === t ? null : t)}>{face(t)}</button>)}</fieldset>;
@@ -84,7 +84,7 @@ export function PartsShelf() {
         <Pick title={PARTS_SAY.filters.rarity} of={RARITIES.filter((r) => r !== "burden" && ALL.some((id) => cards[id]?.rarity === r))} at={sift.rarity as (typeof RARITIES)[number] | null} set={(rarity) => set({ rarity })} face={(r) => <>{PARTS_SAY.rarity[r]}<Grain rarity={r} /></>} />
         <Pick title={PARTS_SAY.filters.grip} of={GRIPS} at={sift.grip} set={(grip) => set({ grip })} face={(n) => n} />
         <Pick title={PARTS_SAY.filters.places} of={PLACES} at={sift.places} set={(places) => set({ places })} face={(n) => n} />
-        <label>{PARTS_SAY.filters.says}<select value={sift.says ?? ""} onChange={(e) => set({ says: e.currentTarget.value || null })}><option value="">{PARTS_SAY.anything}</option>{TERMS.map((t) => <option key={t.id} value={`t:${t.id}`}>{t.name}</option>)}</select></label>
+        <label>{PARTS_SAY.filters.says}<select value={sift.says ?? ""} onChange={(e) => set({ says: e.currentTarget.value || null })}><option value="">{PARTS_SAY.anything}</option>{terms().map((t) => <option key={t.id} value={`t:${t.id}`}>{t.name}</option>)}</select></label>
         <label>{PARTS_SAY.carrier}<select value={sift.carrier ?? ""} onChange={(e) => set({ carrier: e.currentTarget.value || null })}><option value="">{PARTS_SAY.anyone}</option>{ACTS.map((a, i) => <optgroup key={a} label={a}>{Object.keys(book.foes).filter((f) => actsOf(f).includes(i + 1) && (book.foes[f]?.parts.length ?? 0) > 0).map((f) => <option key={f} value={f}>{nameOf(f)}</option>)}</optgroup>)}</select></label>
         <label>{PARTS_SAY.sort}<select value={sift.sort} onChange={(e) => set({ sort: e.currentTarget.value as Sort })}>{(Object.keys(PARTS_SAY.sorts) as Sort[]).map((k) => <option key={k} value={k}>{PARTS_SAY.sorts[k]}</option>)}</select></label>
         <fieldset className="hb-views">{(["list", "faces"] as const).map((v) => <button key={v} type="button" aria-pressed={sift.view === v} onClick={() => set({ view: v })}>{PARTS_SAY.views[v]}</button>)}</fieldset>
@@ -105,7 +105,7 @@ function Side({ list }: { readonly list: readonly string[] }) {
         <tr key={id}>
           <th><To to={`c:${id}`} className="hb-row"><PartArt id={id} /><span><b>{nameOf(id)}</b><small><Grain rarity={cards[id]?.rarity ?? ""} /><OnNow id={id} />{startsWith(id) > 0 && !hers?.parts.has(id) && <span>{PARTS_SAY.has(startsWith(id))}</span>}</small></span></To></th>
           {([null, "own", "metal"] as const).map((way) => <td key={`${way}`}>{way === null || tongue.more(id) ? <span className="hb-way-line"><Weighs id={id} way={way} size={14} /><span><Changed id={id} way={way} /> <OnNow id={id} way={way} /></span>{way !== null && <Mark name={way} size={16} />}</span> : null}</td>)}
-          <td className="hb-from">{sourcesOf(id).map((s) => (s === "wreck" ? words.list(carriersOf(id).map(nameOf)) : PARTS_SAY.from[s])).join("; ")}</td>
+          <td className="hb-from">{rests(id) ? PARTS_SAY.restsShort : sourcesOf(id).map((s) => (s === "wreck" ? words.list(carriersOf(id).map(nameOf)) : PARTS_SAY.from[s])).join("; ")}</td>
         </tr>
       ))}</tbody>
     </table></div>
@@ -138,11 +138,11 @@ function Sources({ id }: { readonly id: string }) {
         {carriers.map(({ f, p }) => (
           <li key={f}><To to={`e:${f}`} className="hb-from-foe"><Craft id={f} w={86} /><b>{nameOf(f)}</b></To><Chance p={p} /><span>{PARTS_SAY.perWreck}<small>{actsOf(f).map((a) => ACTS[a - 1]).join(", ")}{rankOf(f) === "fight" ? "" : `. ${PARTS_SAY.ranks[rankOf(f) as "hard" | "boss"]}`}</small></span></li>
         ))}
-        {rows.map((r) => <li key={r.line}><To to={r.to} className="hb-from-stop"><StopSign kind={bare(r.to)} size={34} /><b>{entryAt.get(r.to)?.title}</b></To><Chance p={r.p} /><span>{r.line}</span></li>)}
-        {openSignals(id).map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get(`u:${s}`)?.title}</b></To><i /><span>{PARTS_SAY.bySignal}</span></li>)}
-        {bySome(id) && <li><To to="t:signal" className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get("t:signal")?.title}</b></To><i /><span>{PARTS_SAY.bySome}</span></li>}
+        {rows.map((r) => <li key={r.line}><To to={r.to} className="hb-from-stop"><StopSign kind={bare(r.to)} size={34} /><b>{entryAt(r.to)?.title}</b></To><Chance p={r.p} /><span>{r.line}</span></li>)}
+        {openSignals(id).map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt(`u:${s}`)?.title}</b></To><i /><span>{PARTS_SAY.bySignal}</span></li>)}
+        {bySome(id) && <li><To to="t:signal" className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt("t:signal")?.title}</b></To><i /><span>{PARTS_SAY.bySome}</span></li>}
       </ul>
-      {starts === 0 && carriers.length === 0 && rows.length === 0 && openSignals(id).length === 0 && !bySome(id) && <p>{PARTS_SAY.signalOnly}</p>}
+      {starts === 0 && carriers.length === 0 && rows.length === 0 && openSignals(id).length === 0 && !bySome(id) && <p>{rests(id) ? PARTS_SAY.rests : PARTS_SAY.signalOnly}</p>}
     </section>
   );
 }

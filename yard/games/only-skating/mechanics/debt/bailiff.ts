@@ -4,7 +4,7 @@
 //
 // A Bailiff is any foe whose definition carries `mech.debt.god` (the four gods' collectors, content/gods.ts) or whose
 // `mech.line.role` is "rails" (the Last Park's). The debt sizes each one's hit as the Dues he wears past his face's hit,
-// from the turn he came in: his first hit, doubled for each turn since (`sizeHits`). That is worked out again at every
+// from the first turn he hits: his first hit, doubled for each turn since (`sizeHits`). That is worked out again at every
 // turn's start from what he is and when he came, and is never kept as a count, so a save, a forecast's copy and a replay
 // all read the same hit. The Carver's manner is in his first hit; the Scab's is the debt's `beforeBlock`; the Kick's and
 // the Catch's are flags on his attack that the line reads (types.ts `HitFlag`, L62).
@@ -13,9 +13,11 @@ import type { EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, Game, RunState, S
 import { addEnemy, arrivalOrigin, changeStacks, defeatEnemies, emitMech, opsIn } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { caseLineOf, foeLineOf } from "../line/data.ts";
-import { debtRunOf } from "../state.ts";
-import type { BailiffOn, Debt, DebtState, FoeDebt, Kind } from "../types.ts";
+import { bailiffsYours, blessingWorks, debtOf, debtRunOf, landedNow } from "../state.ts";
+import type { BailiffOn, BarRead, Debt, DebtState, FoeDebt, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS } from "../types.ts";
+import { part } from "../../content/keys.ts";
+import { lineTuning } from "../line/tuning.ts";
 import { debtTuning } from "./tuning.ts";
 
 /**
@@ -60,14 +62,16 @@ function heldWhenTaken(run: RunState, debt: Debt): number {
   return (debtRunOf(run)?.blessings ?? []).filter((b) => b.debt < debt.id).length;
 }
 
-/** A first hit at an act: the act's hit, 35% more for each blessing held, and the Carver's half again. */
+/** A first hit at an act: the act's hit, `perBlessing` more for each blessing held, and the Carver's half again. */
 function firstHit(game: Game, act: number, held: number, god: Kind): number {
-  const t = debtTuning(game);
-  const cut = god === "spin" ? t.manners.cut : 1;
-  return Math.max(0, Math.round(t.bailiff.hit[actAt(act)]! * (1 + t.bailiff.perBlessing * held) * cut));
+  const t = debtTuning(game).bailiff;
+  return hitFrom(game, t.hit[actAt(act)]! * (1 + t.perBlessing * held), god);
 }
 
-/** His health and first hit for a debt (session): by act, 35% harder for each blessing she held when she took it, the Carver's half again. */
+/** A first hit in his god's manner: the Carver's half again. */
+const hitFrom = (game: Game, hit: number, god: Kind): number => Math.max(0, Math.round(hit * (god === "spin" ? debtTuning(game).manners.cut : 1)));
+
+/** His health and first hit for a debt: by act, `perBlessing` harder for each blessing she held when she took it, the Carver's half again. */
 export function bailiffSize(game: Game, run: RunState, debt: Debt): { readonly hp: number; readonly hit: number } {
   return bailiffFor(game, debt.god, run.act, heldWhenTaken(run, debt));
 }
@@ -75,6 +79,16 @@ export function bailiffSize(game: Game, run: RunState, debt: Debt): { readonly h
 /** The Bailiff a debt to this god would send in an act, taken with `held` blessings held: his health and his first hit (the offer's price). */
 export function bailiffFor(game: Game, god: Kind, act: number, held: number): { readonly hp: number; readonly hit: number } {
   return { hp: debtTuning(game).bailiff.hp[actAt(act)]!, hit: firstHit(game, act, held, god) };
+}
+
+/** What a Bailiff on her side hits for in an act, for each trick of his god's kind she has landed this fight. */
+export const perTrick = (game: Game, act: number): number => debtTuning(game).yours.per[actAt(act)]!;
+
+/** What each Bailiff on her side hits for as this bar lands, harder under the Crossed Ledger, counting those of the debts it pays (`paying`). */
+export function yoursHits(es: EncSim, bar: BarRead, paying: readonly number[] = []): readonly { readonly debt: number; readonly god: Kind; readonly per: number; readonly hits: number }[] {
+  const per = perTrick(es.game, es.run.act) * (es.run.relics.includes(part("crossed_ledger")) ? lineTuning(es.game).parts.ledgerTimes : 1);
+  const landed = landedNow(es);
+  return bailiffsYours(es, paying).map((b) => ({ ...b, per, hits: per * (landed[b.god] + bar[b.god]) }));
 }
 
 /** The god whose Bailiff Sign Here calls in: the Catch, who deals. */
@@ -103,7 +117,7 @@ const placed = (e: EnemyState): boolean => /^s\d+$/.test(e.origin);
 
 /**
  * A foe's first hit, if the debt sizes it: a debt's Bailiff by his debt, the rails' Bailiffs by the park, a Bailiff who
- * walked in by what she holds. A god's Bailiff the case placed in its room hits at his face (content/gods.ts).
+ * walked in by what she holds. A god's Bailiff the case placed in its room comes for nobody's blessing, so he is the smaller one a room has (`room`).
  */
 function firstHitOf(es: EncSim, s: DebtState, e: EnemyState): number | null {
   const on = s.standing.find((b) => b.uid === (e.uid as number));
@@ -112,24 +126,63 @@ function firstHitOf(es: EncSim, s: DebtState, e: EnemyState): number | null {
     if (debt !== undefined) return bailiffSize(es.game, es.run, debt).hit;
   }
   if (foeLineOf(es.game, e.enemy)?.role === "rails") return debtTuning(es.game).park.hit;
-  if (godOf(es.game.content.enemies[e.enemy]) !== null && !placed(e)) return walkInSize(es, s).hit;
-  return null;
+  const god = godOf(es.game.content.enemies[e.enemy]);
+  if (god === null) return null;
+  return placed(e) ? hitFrom(es.game, debtTuning(es.game).bailiff.room.hit[actAt(es.run.act)]!, god) : walkInSize(es, s).hit;
+}
+
+/** The health and first hit of a god's Bailiff a fight has in its own room, by act. */
+export function roomSize(game: Game, act: number, god: Kind): { readonly hp: number; readonly hit: number } {
+  const { hp, hit } = debtTuning(game).bailiff.room;
+  return { hp: hp[actAt(act)]!, hit: hitFrom(game, hit[actAt(act)]!, god) };
+}
+
+/** The gods' Bailiffs a fight has in its room stand at the health the act gives those (`room`). */
+export function sizePlaced(es: EncSim): void {
+  const hp = debtTuning(es.game).bailiff.room.hp[actAt(es.run.act)]!;
+  es.enc.enemies = es.enc.enemies.map((e) => (placed(e) && godOf(es.game.content.enemies[e.enemy]) !== null ? { ...e, hp, maxHp: hp } : e));
+}
+
+/** How many of the Bailiffs she owes for stand there as a fight of this act opens: the act's number, so a debt left unpaid weighs more in each act. */
+export const atTheDoor = (game: Game, act: number): number => debtTuning(game).bailiff.door[actAt(act)]!;
+
+/** What a Bailiff who is still standing hits for the turn after the hit he shows; null for any other foe. */
+export function hitAfter(es: EncSim, e: EnemyState): number | null {
+  const s = debtOf(es);
+  return s === null ? null : hitOn(es, s, e, Math.max(1, es.enc.turn) + 1);
+}
+
+/** A god's Bailiff who stands there as a fight opens: he came for a debt, or the room has him. */
+const opens = (es: EncSim, s: DebtState, e: EnemyState): boolean =>
+  s.standing.some((b) => b.uid === (e.uid as number)) || (placed(e) && godOf(es.game.content.enemies[e.enemy]) !== null);
+
+/**
+ * A Bailiff who stands as a fight opens (`opens`) is just in, as anyone new is (core rule 54): turn 1 shows his hit and
+ * waits, and he hits from turn 2; under Loophole each of them waits longer (`hitsFrom`). The owner: "Taking unavoidable T1 damage feels bad." (2026-12-21) New foes "should not attack right
+ * away". (2026-12-06)
+ */
+export function waitsFirst(es: EncSim, s: DebtState): void {
+  for (const e of es.enc.enemies) if (firstHitOf(es, s, e) !== null && es.enc.turn < hitsFrom(es, s, e)) e.justIn = true;
+}
+
+/** The first turn a foe hits: the one after he came in, and for a god's Bailiff never a fight's first (`waitsFirst`), and later still under Loophole. */
+const hitsFrom = (es: EncSim, s: DebtState, e: EnemyState): number => Math.max(cameIn(e) + 1, opens(es, s, e) ? 2 : 1) + (blessingWorks(es, "loophole") ? (debtTuning(es.game).blessings.loophole?.["bailiffs"] ?? 0) : 0);
+
+/** What a Bailiff's hit is on a turn: his first hit until the turn he first hits (`hitsFrom`), and doubled each turn after it; null for a foe the debt does not size. */
+function hitOn(es: EncSim, s: DebtState, e: EnemyState, turn: number): number | null {
+  const first = firstHitOf(es, s, e);
+  return first === null ? null : Math.round(first * debtTuning(es.game).bailiff.times ** Math.max(0, turn - hitsFrom(es, s, e)));
 }
 
 /**
- * Sets every Bailiff's hit for this turn (promise 45): his first hit, doubled for each turn he has hit since he came. A
- * foe that came in before the first turn first hits in their first turn; one that came in during a turn sits that
- * turn out (core rule 54) and first hits in the next. Idempotent: it sets the Dues the turn asks, whatever they were.
+ * Sets every Bailiff's hit for this turn (promise 45, `hitOn`). A foe that came in during a turn sits that turn out
+ * (core rule 54) and first hits in the next. Idempotent: it sets the Dues the turn asks, whatever they were.
  */
 export function sizeHits(es: EncSim, s: DebtState): void {
-  const turn = Math.max(1, es.enc.turn);
-  const times = debtTuning(es.game).bailiff.times;
   for (const e of es.enc.enemies) {
     if (e.hp <= 0) continue;
-    const first = firstHitOf(es, s, e);
-    if (first === null) continue;
-    const doubled = Math.max(0, turn - cameIn(e) - 1);
-    const want = Math.round(first * times ** doubled);
+    const want = hitOn(es, s, e, Math.max(1, es.enc.turn));
+    if (want === null) continue;
     const dues = Math.max(0, want - faceHit(es.game, e.enemy));
     const has = (e.statuses as Readonly<Record<string, number>>)[DUES] ?? 0;
     if (has !== dues) changeStacks(es, { unit: "enemy", uid: e.uid }, DUES, dues - has);

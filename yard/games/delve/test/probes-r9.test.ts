@@ -77,7 +77,8 @@ function strongRowAt(leaf: Leaf, st: GameState): string[] {
 
 describe("R1: the strong player lays a card that lifts the cards to its right before them (LN89, LN90)", () => {
   // The mason, Hard, dev seed 1000003, its first Work that laid a Fold right of a wall: "wall, Fold, wall, Lampstone,
-  // Pick". Laid first, the Fold makes the wall built under it strike at once (rule course.fold-strike).
+  // Pick". Laid first, the Fold stands as the walls after it are laid, and each gives the wall it is laid next to
+  // health to strike for (rule course.fold-strike).
   it("R1: where it laid a wall, then Raise the Fold, it lays the Fold before the walls", () => {
     const { row, state } = saved("r9-fold-first");
     expect(row.slice(0, 2)).toEqual(["wall@0", "fold@1"]);
@@ -152,7 +153,7 @@ describe("R7: a spike's words say the noise it makes as often as it rings", () =
     const rang = courseEvents(work(s, `${inHand(s, "swing")[0]}@0`).events).filter((e) => e.startsWith("rang")).length;
     expect(rang).toBe(2);
     // A3 r1 (LN159): "Noise 1." is the keyword's form, whose tooltip says each time it fires (client/test/words.test.tsx).
-    expect(cardText(pack, pack.content.cards[kindId("fold")]!, 1)).toMatch(/ Noise 1\. Width 1\.$/);
+    expect(cardText(pack, pack.content.cards[kindId("fold")]!, 1)).toMatch(/ Noise 1\.$/);
     expect(course.rules.find((r) => r.id === "noise.heard")).toBeUndefined();
     const heard = pack.rules.mechanics.risk!.rules.find((r) => r.id === "noise.heard")!.text;
     expect(heard).toMatch(/each time it fires/);
@@ -169,7 +170,7 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
     // A3 r2 (the true-text C7): an edge says it is one first.
     expect(words("pick")).toMatch(/^Edge\. Hit the front foe for \d+\./);
     expect(words("mattock")).toMatch(/Hit the front foe for \d+\./);
-    expect(words("drive")).toMatch(/^Hit the front foe for \d+ once,/);
+    expect(words("drive")).toMatch(/^Hit the front foe for \d+, twice with one Cairn/);
     expect(words("chisel")).toMatch(/Hit the farthest foe for \d+\./);
   });
 
@@ -177,7 +178,7 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
   it("F5: Temper's words say when it rings, not a second thing it does, in fewer words than the 113 they were", () => {
     const t = words("temper");
     expect(t).not.toMatch(/at each Work it lifts a card/);
-    expect(t).toMatch(/ Noise 1 when laid and each Work it lifts\. No forge raises it\. Width 1\.$/);
+    expect(t).toMatch(/ Noise 1 laid or lifting\.$/);
     expect(t.split(/\s+/).length).toBeLessThan(113);
   });
 
@@ -199,6 +200,7 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
     lights: 0,
     kept: {},
     honed: {},
+    lifts: {},
     raised: {},
     foes: [{ uid: 1, name: "Bear", front: true, lit: true, night: false, snaps: 0 }],
     example: null,

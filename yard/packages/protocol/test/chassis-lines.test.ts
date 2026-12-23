@@ -85,6 +85,26 @@ describe("health a module takes (ask beast T4-fright-say)", () => {
     const none = { ...fight({ health: "nerve" }), statuses: fight().statuses!.filter((s) => s.behaviour !== "overTime") };
     expect(told([loss()], none)).toEqual(["Sewer Rat 1 loses 5 nerve."]);
   });
+
+  // 2026-12-22: "Risen Stone loses 22 health to Risen Stone."
+  it("is told as lost to nobody where the foe took it from itself", () => {
+    expect(told([loss({ src: "enemy", enemy: euid(1) })], fight({ health: "nerve" }))).toEqual(["Sewer Rat 1 loses 5 nerve."]);
+    expect(told([loss({ src: "enemy", enemy: euid(2) })], fight({ health: "nerve" }))).toEqual(["Sewer Rat 1 loses 5 nerve to Sewer Rat 2."]);
+  });
+});
+
+// 2026-12-22, Delve: the log had no line for the fall of a Risen Stone that splits, since the line that it drops her
+// cards came right after it and was taken for a second telling of it.
+describe("a module's line about a foe, beside what the chassis did to it", () => {
+  const fell = [{ e: "hit", source: { src: "card", card: uid(1) }, target: rat(1), amount: 6, absorbed: 0, attack: true }, { e: "defeated", enemy: euid(1), how: "killed" }];
+  const says = (about: object) => ({ e: "mech", by: "m", ev: "x", n: 1, told: "Sewer Rat 1 drops your card.", about: { foe: euid(1), own: {}, ...about } });
+
+  it("stands with the chassis's own lines, and in their place only where it tells the same again", () => {
+    const o = fight();
+    expect(told([...fell, says({})], o)).toEqual([...told(fell, o), "Sewer Rat 1 drops your card."]);
+    expect(told(fell, o)).toContain("Sewer Rat 1 is defeated.");
+    expect(told([...fell, says({ retells: true })], o)).toEqual(["Sewer Rat 1 drops your card."]);
+  });
 });
 
 describe("the run's money (ask beast T4-money-words)", () => {
@@ -326,7 +346,7 @@ describe("the lead board's days ahead and its harder lead, in the game's words (
   const lead = (title: string, harder: boolean, redPencil: boolean) => ({ lead: title, title, text: "", hints: [], routes: [], lastDay: 4, reward: "15 gold.", pays: [], cold: "it goes cold.", goesCold: { cold: "day" }, redPencil, soured: false, sameCase: [], pushedOutNext: false, ...(harder ? { harder: true } : {}) });
   const board = (words: Partial<Words>): Observation => {
     const o = fight(words);
-    const screen = { view: "board", leads: [lead("The Quiet Yard", true, false), lead("Big Sal", true, true), lead("The Docks", false, false)], offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, restHeals: 0, mustFollow: null, noDaysOff: true, ahead: { day: 1, lastDay: 9, days: [{ day: 5, kind: "midpoint", name: "The Docks" }, { day: 9, kind: "boss", name: "The Ragman" }], people: { boss: { title: "The Ragman's Den", who: { name: "The Ragman" }, day: 9 }, midpoint: { title: "The Docks", who: null, day: 5 } } } };
+    const screen = { view: "board", leads: [lead("The Quiet Yard", true, false), lead("Big Sal", true, true), lead("The Docks", false, false)], offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, offDutyLosers: [], restHeals: 0, mustFollow: null, noDaysOff: true, ahead: { day: 1, lastDay: 9, days: [{ day: 5, kind: "midpoint", name: "The Docks" }, { day: 9, kind: "boss", name: "The Ragman" }], people: { boss: { title: "The Ragman's Den", who: { name: "The Ragman" }, day: 9 }, midpoint: { title: "The Docks", who: null, day: 5 } } } };
     return { ...o, legal: [], screen } as never;
   };
   it("says what lies ahead and marks a lead to a harder fight where the game words them, and nothing new where it does not", () => {
@@ -373,5 +393,28 @@ describe("what the step's own events name", () => {
     expect(lines.join("\n")).not.toMatch(/card #2[01]/i);
     expect(lines.join("\n")).toContain("Cinder");
     expect(lines.join("\n")).toContain(cardLabel(shown));
+  });
+});
+
+describe("what your next turn finds gone (Mothlight's lead, 2026-12-23: 32 said, 34 lost)", () => {
+  it("is said after Incoming where it is not the hits past Block alone, at least so much where something is hidden", () => {
+    const said = (lost: number, unknown: readonly unknown[] = []) => {
+      const o = fight({ heroHealth: "health" }) as Observation & { screen: EncounterView };
+      Object.assign(o.screen.incoming, { lost, unknown });
+      return renderObservation(o).split("\n").find((l) => l.startsWith("Incoming:"));
+    };
+    expect([said(3), said(5), said(5, [{}])]).toEqual(["Incoming: 3, 3 after Block", "Incoming: 3, 3 after Block; 5 health lost by your next turn", "Incoming: 3, 3 after Block; at least 5 health lost by your next turn"]);
+  });
+});
+
+describe("a foe whose name is of several (Pelagic's players, 2026-12-23: \"Rattails hits for 3\")", () => {
+  it("hit and are hit, and a foe of one name beside them hits", () => {
+    const o = fight({ hits: "reached", hitOnce: true, actorLead: "name", foeNumbers: "twins" }) as Observation & { screen: EncounterView };
+    const [a, b] = o.screen.enemies;
+    (o.screen as { enemies: EncounterView["enemies"] }).enemies = [{ ...a!, name: "Rattails", several: true }, { ...b!, name: "Tiger Shark" }];
+    const hit = (target: unknown, amount: number) => ({ e: "hit", target, amount, attack: true, absorbed: 0 });
+    const events = ["Rattails", "Tiger Shark"].map((label) => ({ block: "enemyAct", label, children: [hit(player, 3)] }));
+    const mine = [a!, b!].map((e) => hit({ unit: "enemy", uid: e.uid }, 4));
+    expect(narrate([{ block: "turnEnd", label: "", children: [...events, { block: "play", label: "", children: mine }] }] as never, o, copy(o))).toEqual(["Rattails hit you for 3.", "Tiger Shark hits you for 3.", "Rattails take 4.", "Tiger Shark takes 4."]);
   });
 });

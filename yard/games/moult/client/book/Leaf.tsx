@@ -1,0 +1,68 @@
+// The leaf of the book a fight is painted on, under the stage's canvas: the vellum, ruled and pricked, and the miniature
+// with its border, the field where a sky would be, and the ground. The figures stand in front of all of it (stage/).
+
+import { useEffect, useSyncExternalStore } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import type { Rect, StageProps, Theatre as ShellTheatre } from "../../../../packages/shell/src/game.ts";
+import { Theatre } from "../stage/Theatre.tsx";
+import { floorOf } from "../stage/told.ts";
+import { Border } from "./Border.tsx";
+import { INK } from "../inks.ts";
+import { chips, mendGold } from "./chips.ts";
+import { Field } from "./Field.tsx";
+import type { FieldOf } from "./Field.tsx";
+import { GROUNDS } from "./pictures.ts";
+import { Behind } from "./places.tsx";
+import { BORDER } from "./sheet.ts";
+
+/** Where the miniature stands on the leaf: from its sides, from the head, and under the figures' feet to its inner edge; and how large its border is painted. */
+export const LEAF = { left: 20, right: 20, top: 2, under: 18, k: 1 } as const;
+/** On a phone the captions, Shell and limbs have a column of the vellum beside it. */
+const LEAF_PHONE = { left: 150, right: 8, top: 0, under: 2, k: 0.42 } as const;
+
+const onLeaf = (w: number) => (w < 1000 ? LEAF_PHONE : LEAF);
+/** Where the miniature is painted on the stage `rect`, over figures whose feet are at `feet` in it. */
+export const miniatureOn = (rect: Rect, feet: number): Rect => {
+  const on = onLeaf(rect.w);
+  return { x: rect.x + on.left, y: rect.y + on.top, w: rect.w - on.left - on.right, h: feet + on.under + BORDER * on.k - on.top };
+};
+
+/** What a ground stands on: the wood on gold, Hasp on deep blue, the King's house on dark. */
+export const fieldOf = (ground: string | null): FieldOf => (ground === null ? "gold" : /\bhasp-/.test(ground) ? "blue" : /\bking-/.test(ground) ? "dark" : "gold");
+
+/** The lines ruled for the words, px of the page: one every so many, and where the first of them stands under figures whose feet are at `feet`. */
+export const RULED = { every: 26, thick: 1, colour: INK.line, alpha: 0.26 } as const;
+export const ruledAt = (feet: number): number => feet + LEAF.under + BORDER + 12 + RULED.every;
+
+export function Miniature(props: { readonly ground: string | null; readonly field: FieldOf; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** How large its border is painted. */ readonly k?: number; /** A frieze: its ground is painted small, again and again, every second time the other way round, so that it goes on where two meet. */ readonly along?: boolean; /** What lies on the field, behind the ground. */ readonly children?: ReactNode }) {
+  const url = props.ground === null ? undefined : GROUNDS[props.ground];
+  return (
+    <div className="b-miniature" data-small={(props.k ?? 1) < 0.6 ? "" : undefined} style={{ left: props.x, top: props.y, width: props.w, height: props.h, ...(props.k === undefined || props.k === 1 ? {} : { "--in": `${(BORDER * props.k - 1.5).toFixed(1)}px` } as CSSProperties) }}>
+      <Field of={props.field} />
+      {props.children}
+      {url === undefined ? <>{props.along !== true && <Behind field={props.field} />}<div className="b-floor" data-field={props.field} /></> : props.along === true ? <div className="b-ground b-along">{[0, 1, 2, 3].map((i) => <img key={i} src={url} alt="" draggable={false} />)}</div> : <img className="b-ground" src={url} alt="" draggable={false} />}
+      <Border k={props.k ?? 1} of={props.field} />
+    </div>
+  );
+}
+
+function Leaf(props: { readonly scene: StageProps["scene"] }) {
+  const { rect, figures, backdrop } = props.scene, feet = floorOf(figures) ?? rect.h * 0.62;
+  const on = onLeaf(rect.w), phone = on === LEAF_PHONE, foot = feet + on.under + BORDER * on.k, off = useSyncExternalStore(chips.subscribe, chips.now);
+  useEffect(() => mendGold, []);
+  return (
+    <div className="b-leaf" aria-hidden="true" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>
+      {!phone && <>
+        <div className="b-ruled" style={{ left: 256, right: 250, top: ruledAt(feet) - RULED.every, bottom: 12 }} />
+        <div className="b-pricks" style={{ left: 7, top: foot + 24, bottom: 12 }} />
+        <div className="b-pricks" style={{ right: 7, top: foot + 24, bottom: 12 }} />
+      </>}
+      <Miniature ground={backdrop} field={fieldOf(backdrop)} x={on.left} y={on.top} w={rect.w - on.left - on.right} h={foot - on.top} k={on.k}>
+        {off.length > 0 && <svg className="b-chips" style={{ left: -on.left, top: -on.top }}>{off.map((c, i) => <path key={i} d={c.d} transform={`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)})`} />)}</svg>}
+      </Miniature>
+    </div>
+  );
+}
+
+/** The stage, on its leaf. */
+export const Stage: ShellTheatre = (props) => <><Leaf scene={props.scene} /><Theatre {...props} /></>;

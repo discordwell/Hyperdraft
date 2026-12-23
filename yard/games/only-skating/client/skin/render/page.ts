@@ -19,6 +19,7 @@ import { drawStrip, stripShots } from './strip.ts';
 import { runScenes } from '../scenes.ts';
 import { BELOW_IDS } from '../below/names.ts';
 import { shop, mapSpread } from '../workshop.ts';
+import { dome } from '../craters.ts';
 type Kind = 'figure' | 'place' | 'relic' | 'panel' | 'screen' | 'scene' | 'theatre' | 'strip';
 type Shot = { id: string; file: string; kind: Kind; width: number; height: number; transparent: boolean; mask: boolean };
 const shots: Shot[] = [];
@@ -55,6 +56,8 @@ add(CHANGES_AT_FIGHT.id, 'panel', CHANGES_AT_FIGHT.width, CHANGES_AT_FIGHT.heigh
 for (const key of Object.keys(runScenes)) add('scene.'+key, 'panel', 1600, 900);
 add('panel.intro_zine','panel',1600,900);
 add('panel.intro_road','panel',1600,900);
+// Lord Alabaster's dome by itself, as the act's page has it on the horizon at the end of the road.
+add('thing.dome','figure',1200,480);
 // The act a composed fight is of, by its screen's number (4, 5 and 10 are no fight).
 const ACT: Record<string, number> = { '1':1, '2':2, '3':3, '6':1, '7':2, '8':3, '9':4, '11':4 };
 for(const [w,h] of SCREEN_SIZES) {
@@ -97,7 +100,8 @@ async function draw(id: string, { mask }: { mask: boolean }) {
   if (shot.kind === 'theatre') { await drawTheatre(root, id); await frame(); await frame(); return; }
   const s = stage(shot.width, shot.height, id.includes('beyond')?'beyond':'asked');
   root.replaceChildren(r.domElement);
-  if (shot.kind === 'figure') portrait(s, id.split('.')[1]!, id.split('.')[2] as Move);
+  if (id === 'thing.dome') dome(s.actors, 0, -2.2, 0, 11.4);
+  else if (shot.kind === 'figure') portrait(s, id.split('.')[1]!, id.split('.')[2] as Move);
   if (shot.kind === 'place') {
     s.sky.add(makeWorld(id).root);
   }

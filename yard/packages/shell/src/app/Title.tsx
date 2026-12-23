@@ -1,5 +1,6 @@
 // The shell's title page, for a game that gives none (game.ts `Views.title`): the game's title and its hook in one
-// sentence, CONTINUE when the slot holds a run this build loads, NEW RUN, SETTINGS, RULES for a game with terms, and CREDITS for a game with credits. A save this build cannot load
+// sentence, CONTINUE when the slot holds a run this build loads, NEW RUN (which comes first over a run that is won:
+// going-on.ts), SETTINGS, RULES for a game with terms, and CREDITS for a game with credits. A save this build cannot load
 // says why in one line; its profile is kept.
 
 import { PHONE } from "../theme/css.ts";
@@ -11,6 +12,7 @@ import { openWiki } from "../wiki/store.ts";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../ui/Credits.tsx";
 import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
+import { goingOn } from "./going-on.ts";
 import { SETTINGS_DRAWER } from "./store.ts";
 
 /** The title's size on a phone, where the desk's 56 px would take a third of the page's height. */
@@ -37,16 +39,19 @@ export function Title() {
       <LastRuns />
     </div>
   );
+  const going = goingOn(save);
+  const onward = going !== null && (
+    <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => store.send({ kind: "continue" })}>
+      {going.label}
+    </TipButton>
+  );
   const controls = (
     <div className="col" style={{ gap: phone ? PHONE.gap : 10, alignItems: "stretch", minWidth: 240, marginTop: phone ? 0 : 12 }}>
-      {save.kind === "ok" && (
-        <TipButton words={{ title: "Continue", line: "Go back to your saved run, where you left it." }} data-control="continue" data-move-on="continue" onClick={() => store.send({ kind: "continue" })}>
-          CONTINUE
-        </TipButton>
-      )}
+      {going?.first === true && onward}
       <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => store.send({ kind: "newRunPage" })}>
         NEW RUN
       </TipButton>
+      {going?.first === false && onward}
       {!phone && past}
       <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         SETTINGS

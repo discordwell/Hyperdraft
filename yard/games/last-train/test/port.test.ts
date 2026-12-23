@@ -13,9 +13,9 @@ import type { CardKey } from "../content/keys.ts";
 import { card, fight, foe } from "../content/keys.ts";
 import { train } from "../mechanics/train/index.ts";
 import { portOf } from "../mechanics/train/port.ts";
-import type { TrainView } from "../mechanics/train/words.ts";
+import type { TrainView } from "../mechanics/train/view.ts";
 import type { TrainState } from "../mechanics/types.ts";
-import { TRAIN } from "../mechanics/types.ts";
+import { TRAIN, carsNamed } from "../mechanics/types.ts";
 import { edit, endTurn, read, trainIn } from "./helpers/train-fixture.ts";
 
 const DEV = seedsOf("dev", 1)[0]!;
@@ -45,7 +45,7 @@ describe("the port names the carriage a boarder will board", () => {
   it("a Repossessor serving papers on the third carriage of a two-carriage train is shown on the back carriage, and boards it", () => {
     const s = coupled(start("a2_repo", [["brace", 0], ["brace", 0], ["headbutt", 0], ["headbutt", 0], ["headbutt", 0]]), ["brace", "brace"]);
     const repo = read(s, game).enc.enemies.find((e) => e.enemy === foe("repo_man"))!;
-    const shown = portOf(read(s, game)).foes().find((f) => f.uid === repo.uid)!.names;
+    const shown = portOf(read(s, game)).names(repo.uid);
     expect(shown).toEqual([2]);
     const after = endTurn(s, "", game).state;
     expect(trainIn(after, game).boarders).toEqual({ "2": repo.uid });
@@ -63,7 +63,7 @@ describe("the train's view reads each carriage at its tier", () => {
 });
 
 /** The flatcars every foe's shown intent names now, in order. */
-const bracketed = (s: GameState): number[] => [...new Set(portOf(read(s, game)).foes().flatMap((f) => f.names))].sort((a, b) => a - b);
+const bracketed = (s: GameState): number[] => carsNamed(portOf(read(s, game)));
 
 // T4 r1 verifier, finding 9: the hook's "hooks your rear car" and the Devil's reach named no car, so Armour Plate ("for
 // each car a foe's intent names") left them out.

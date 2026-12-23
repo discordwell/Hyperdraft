@@ -1,5 +1,5 @@
 /** Pick one: of cards, or of words. Resting on one shows on the board what it would do. */
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { usePlay } from '../here';
 import type { Move } from '../types';
 import { TABLE, endMoveOf, outOfReach, thing, type Spot } from './acting';
@@ -42,16 +42,25 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
       const id = cardOf(m);
       return <span data-look={id}><Face id={id} card={card(id)} size="hand" /></span>;
     }
-    const word = game.modeName?.(m, board);
-    if (m.why_not !== null) return <><span className="t-choice-word">{word ?? m.label}</span><small>{m.why_not}</small></>;
-    return word === undefined && numbers ? <span className="t-choice-number" aria-label={m.label}>{m.x}</span> : <span className="t-choice-word">{word ?? m.label}</span>;
+    const name = game.modeName?.(m, board), word = typeof name === 'string' && game.signs ? game.signs(name) : name, label = game.signs?.(m.label) ?? m.label;
+    if (m.why_not !== null) return <><span className="t-choice-word">{word ?? label}</span><small>{m.why_not}</small></>;
+    return word === undefined && numbers ? <span className="t-choice-number" aria-label={m.label}>{m.x}</span> : <span className="t-choice-word">{word ?? label}</span>;
   };
+  const rows = new Map<string, Move[]>();
+  for (const m of moves) {
+    const shared = (!faces && !children && game.modeGroup?.(m, board)) || '';
+    rows.set(shared, [...(rows.get(shared) ?? []), m]);
+  }
+  const row = ([shared, some]: [string, Move[]]) => (
+    <div key={shared} className="t-choice-row" role={shared ? 'group' : undefined} aria-label={shared || undefined}>
+      {shared && <div className="t-choice-shared">{shared}</div>}
+      {some.map((m) => <MoveButton key={m.id} move={m} twice={faces ? 'card' : true} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>)}
+    </div>
+  );
   return (
     <div ref={own} className="t-choice" data-at={at === undefined ? undefined : ''} role="dialog" aria-label={typeof title === 'string' ? title : 'Choose one'}>
       {(title || at === undefined) && <div className="t-choice-head">{title ?? 'Choose one'}</div>}
-      <div className="t-choice-row">
-        {moves.map((m, i) => <MoveButton key={m.id} move={m} twice autoFocus={i === 0} className="t-choice-one">{(children ?? face)(m)}</MoveButton>)}
-      </div>
+      {rows.size > 1 ? <div className="t-choice-rows">{[...rows].map(row)}</div> : row([...rows][0] ?? ['', []])}
       {onClose && <button type="button" className="t-button t-choice-close" onClick={onClose}>Put back</button>}
     </div>
   );
@@ -62,16 +71,20 @@ export function AskedChoice() {
   const { game, table, ways, beside, hold, aim, drop, stands } = usePlay();
   const { moves, yours, step } = table;
   const [lost, setLost] = useState<Move[]>([]);
-  useLayoutEffect(() => {
-    if (!yours) {
-      setLost((was) => (was.length ? [] : was));
-      return;
-    }
+  // A board may draw itself in stages (its paintings first): a move is lost only if it still has nothing after a moment, and
+  // no longer than that.
+  useEffect(() => {
+    setLost((was) => (was.length ? [] : was));
+    if (!yours) return;
     const end = (game.endMove ?? endMoveOf)(moves);
-    setLost((was) => {
-      const now = outOfReach(moves.filter((m) => m !== end), stands);
-      return was.length === 0 && now.length === 0 ? was : now;
-    });
+    const others = moves.filter((m) => m !== end);
+    const look = () => {
+      const now = outOfReach(others, stands);
+      setLost((was) => (was.length === now.length && was.every((m, i) => m === now[i]) ? was : now));
+      if (now.length) timer = setTimeout(look, 300);
+    };
+    let timer = setTimeout(look, outOfReach(others, stands).length ? 500 : 0);
+    return () => clearTimeout(timer);
   }, [moves, yours, step, game, stands]);
   const asks = ways ?? beside;
   if (asks) return <Choice moves={asks} onClose={hold ? drop : undefined} at={aim && aim !== TABLE ? aim : hold?.source ? thing(hold.source) : undefined} />;

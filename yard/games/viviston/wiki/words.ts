@@ -10,6 +10,9 @@ const range = (lo: number, hi: number): string => (lo === hi ? `${lo}` : `${lo} 
 const some = (lo: number, hi: number): string => (hi === lo + 1 ? `${lo} or ${hi}` : range(lo, hi));
 const cost = (lo: number, hi: number): string => `${some(lo, hi)} ${hi === 1 ? "container" : "containers"}`;
 /** An act inside a sentence: "the Approach". */
+/** How much larger the blows and the hull are in a later act. */
+const grows = (by: { readonly harder: number; readonly hull: number }, blows: string, hull: string): string =>
+  [...(by.harder === 0 ? [] : [`${blows} ${Math.round(by.harder * 100)}% larger`]), ...(by.hull === 0 ? [] : [`${hull} ${Math.round(by.hull * 100)}% larger`])].join(" and ");
 const inside = (act: string): string => act.replace(/^The/, "the");
 const nth = (n: number): string => ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh"][n] ?? `${n}th`;
 const count = (n: number): string => ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] ?? `${n}`;
@@ -42,6 +45,7 @@ export const BOOK = {
   close: "Close",
   shelves: { how: "How it works", parts: "Parts", people: "People", ships: "Ships", stops: "Stops", odds: "Odds" } satisfies Record<Shelf, string>,
   page: "Open its page",
+  lesson: "Learn to fight in six short steps",
 } as const;
 
 export const PARTS_SAY = {
@@ -57,6 +61,8 @@ export const PARTS_SAY = {
   carrier: "Carried by", anyone: "Any ship", anything: "Anything",
   family: { start: "She sets out with it.", taken: "Cut out of ships.", grown: "She grows it herself." },
   ranks: { hard: "A prison ship", boss: "It lies across the way out" }, signalOnly: "Only a choice that comes later brings it. It is not on any wreck, and nobody sells it.",
+  // The lead asked for such a line, 2026-12-23.
+  rests: "Not to be found at present: no wreck carries it and nobody sells it. A run that has it keeps it.", restsShort: "Not to be found at present",
   rarity: { starter: "Starter", common: "Common", uncommon: "Uncommon", rare: "Rare", burden: "Made in a fight" }, made: "Some parts make it in a fight. It is gone when the fight is over, and no deck has it.",
   as: { null: "Before it grows further", own: "Further, our own way", metal: "Further, the metal's way" },
   same: "It does not grow further.",
@@ -86,7 +92,7 @@ export const PEOPLE_SAY = {
   chances: "The chance to meet this one, if you have met nobody yet:",
   meetArm: "Where it comes from", armOnce: "A kind you passed over does not come back.", armShown: "Shown at the way out",
   at: { lifeboat: (n: number): string => `${n} are there, and one of them comes aboard.`, port: (lo: number, hi: number): string => `One stands at each dock, for ${cost(lo, hi)}.` },
-  signal: "Only a signal brings them.",
+  signal: "Only a signal brings them.", signalToo: "A signal can bring them, too:",
   arms: "Arms", armsOf: (act: string, kinds: readonly string[], shown: number): string => `The way out of ${inside(act)} ${kinds.length <= shown ? "always shows" : `shows ${count(shown)} of these:`} ${list(kinds)}.`, armChoice: "You choose one each time.", armOne: "You choose one.",
   start: "She sets out with these.",
 } as const;
@@ -114,7 +120,8 @@ export const FOE_SAYS = {
 export const SHIPS_SAY = {
   size: (hull: number, pull: number | null, wreck: number): string => `Hull ${hull}, ${pull === null ? "cannot be caught" : `pull ${pull}`}, wreck ${wreck}`, never: "None",
   fires: ({ how, least, most, atOnce }: { readonly how: "shot" | "blast"; readonly least: number; readonly most: number; readonly atOnce: number }): string => `${how === "blast" ? "Goes off for" : "Strikes for"} ${range(least, most)}${atOnce > 1 ? `, up to ${atOnce === 2 ? "twice" : `${count(atOnce)} times`} a turn` : ""}`, firesNot: "Does not strike",
-  onlyWith: (names: readonly string[]): string => `Comes only with ${list(names, "or")}.`, onHard: "How hard they strike is said as on Hard, before the siege adds to it, and before anything happens that their own line speaks of.",
+  onlyWith: (names: readonly string[]): string => `Comes only with ${list(names, "or")}.`, elsewhere: (acts: readonly { readonly act: string; readonly harder: number; readonly hull: number }[]): string => ["These are its numbers where it is met first.", ...acts.map((a) => `In ${inside(a.act)} ${grows(a, "its blows are", "its hull is")}.`)].join(" "),
+  onHard: "How hard they strike is said as on Hard, before the siege adds to it, and before anything happens that their own line speaks of.",
   ranks: { fight: "Ships", hard: "Prison ships" },
   hull: "Hull", pull: "Pull", wreck: "Its wreck", hard: "Hard", regular: "Regular", move: "What it does", when: "When", picks: "How it chooses.", siege: { shot: (steps: string): string => `The siege adds to every blow, on both: ${steps}.`, blast: (steps: string): string => `The siege adds to it when it goes off, on both: ${steps}.` }, asOnHard: "How much larger its blows get is said for Hard.", step: (harder: number, lights: number): string => `${harder} at ${lights} lights`, called: "It stands in no fight of its own. It comes when it is called.", calls: "Called by",
   carries: "What may be cut out of it", shows: (n: number, share: readonly string[]): string => `Its wreck shows ${n} of these, and you choose: one of them, or none. Of what is shown, ${share[0]} is common, ${share[1]} uncommon and ${share[2]} rare.`,
@@ -209,10 +216,12 @@ export const HOW_SAY = { words: "The words on a part", turn: { hers: "Her turn",
 type N = {
   readonly start: { readonly blood: number; readonly racks: number; readonly containers: number; readonly lights: number; readonly arms: number };
   readonly eat: readonly number[]; readonly strip: number; readonly heal: number; readonly feed: { readonly blood: number; readonly containers: number; readonly days: number; readonly upTo: number }; readonly mend: number; readonly dark: number; readonly softer: number;
+  /** What every blow of theirs is multiplied by, act by act, and every hull. */
+  readonly strikes: readonly number[]; readonly hulls: readonly number[];
   /** At so many lights or fewer, every shot of theirs hits so much harder. */
   readonly siege: readonly { readonly lights: number; readonly harder: number }[];
   readonly shows: { readonly fight: number; readonly hard: number; readonly boss: number }; readonly weight: readonly [number, number, number]; readonly furthered: readonly number[]; readonly acts: readonly string[];
-  readonly relights: number; readonly lifeboat: number; readonly grown: number; readonly crate: number; readonly arms: number; readonly armKinds: number; readonly noPerson: number; /** How many parts she sets out with, and which: "Palm ×4, ...". */ readonly starters: number; readonly outset: string;
+  readonly relights: number; readonly lifeboat: number; readonly grown: number; readonly crate: number; readonly arms: number; readonly armKinds: number; readonly noPerson: number; readonly home: number; /** How many parts she sets out with, and which: "Palm ×4, ...". */ readonly starters: number; readonly outset: string;
 };
 export type Rule = { readonly id: string; readonly group: "her" | "after" | "sea" | "run"; readonly name: string; readonly forms: readonly string[]; readonly short: string; readonly more: readonly string[]; readonly mark: string };
 export const GROUPS_SAY = { her: "Her", after: "After a fight", sea: "On the chart", run: "The run" } as const;
@@ -230,11 +239,11 @@ export const RULES = (n: N): readonly Rule[] => [
   { id: "strip", group: "after", mark: "box", name: "Strip", forms: ["strips?", "stripp(?:ed|ing)"], short: `Turn a wreck into ${s(n.strip, "container")}.`, more: ["It needs an empty rack."] },
   { id: "rarity", group: "after", mark: "grain", name: "Common, uncommon, rare", forms: ["common", "uncommon", "rare"], short: "How often a part is shown, against the others in the same list.", more: [`For every ${n.weight[0]} times a common part comes up, an uncommon one comes up ${n.weight[1]} times and a rare one ${n.weight[2]}.`] },
   { id: "light", group: "sea", mark: "lamp", name: "Light", forms: ["lights?", "lit"], short: "A part of Viviston, the city we deliver to, that still has power. One goes out each day.", more: [`${n.start.lights} are lit when she sets out.`, CITY.say(n.relights), `More than ${n.start.lights} are never lit.`, `When none is left, none burns the last ship, and each day costs ${n.dark} blood.`] },
-  { id: "siege", group: "sea", mark: "lamp", name: "The siege tightens", forms: ["siege"], short: `The fewer lights are left, the larger every blow of theirs is: ${list(n.siege.map((x) => `${x.harder} more at ${x.lights}`))}.`, more: ["It is so for every ship, in every act, for the rest of the run.", "What goes off is larger by it too. A burn does not."] },
+  { id: "siege", group: "sea", mark: "lamp", name: "The siege tightens", forms: ["siege"], short: `The fewer lights are left, the larger every blow of theirs is: ${list(n.siege.map((x) => `${x.harder} more at ${x.lights}`))}.`, more: ["It is so for every ship, in every act, for the rest of the run.", ...n.strikes.flatMap((x, i) => { const hull = (n.hulls[i] ?? 1) - 1; return x === 1 && hull === 0 ? [] : [`However many lights are left, in ${inside(n.acts[i] ?? "")} ${grows({ harder: x - 1, hull }, "every blow is", "every hull is")} than in ${inside(n.acts[0] ?? "")}.`]; }), "What goes off is larger by it too. A burn does not."] },
   { id: "day", group: "sea", mark: "day", name: "Day", forms: ["days?"], short: "What falling from stop to stop and lying still cost. Each one puts out a light.", more: ["A lane takes 1 to 3 of them. The marks on it say how many."] },
   { id: "open-water", group: "sea", mark: "gate", name: "Open space", forms: ["open space"], short: "A stop she has made. Nothing is left there, and she passes it freely.", more: ["A stop she has not made cannot be passed by: getting there means making it."] },
   { id: "aboard", group: "sea", mark: "face", name: "Somebody aboard", forms: ["aboard"], short: "A person who works for her for the rest of the run. They take no rack.", more: ["A prison ship frees one, an escape pod has some to choose from, a dock has one who wants a passage.", "You can say no to whoever a prison ship or a signal brings. What the signal cost stays paid."] },
-  { id: "home", group: "sea", mark: "home", name: "Go home", forms: ["go(?:es)? home", "going home", "went home"], short: "A part leaves her for good.", more: ["Once at each dock, and it costs nothing.", "If it joined after she set out, its rack is empty again."] },
+  { id: "home", group: "sea", mark: "home", name: "Go home", forms: ["go(?:es)? home", "going home", "went home"], short: "A part leaves her for good.", more: [`Once at each dock. The first to go in a run costs nothing, the second ${s(n.home, "container")}, the third ${2 * n.home}, and so on.`, "One that goes home at a signal costs nothing there, and the next at a dock costs more for it.", "If it joined after she set out, its rack is empty again."] },
   { id: "difficulty", group: "run", mark: "hard", name: "Hard and Regular", forms: [], short: `On Regular every ship strikes for ${Math.round(n.softer * 100)}% less.`, more: ["Everything else is the same."] },
   { id: "between", group: "run", mark: "go", name: "Between two acts", forms: [], short: `${share(n.mend).replace(/^./, (c) => c.toUpperCase())} of the blood she is missing comes back.`, more: ["The next act has a chart of its own, and what was left behind is out of reach."] },
   { id: "undo", group: "run", mark: "undo", name: "Undo", forms: ["undo"], short: "Takes back the last thing you did, as many times as you like.", more: ["It stops at the last time you saw something new: a roll, a stop, a draw."] },
@@ -248,11 +257,11 @@ export const BEGINS = {
 export const STOP_LINES = {
   fight: (shows: number, eat: readonly number[], strip: number) => [`Every wreck you hold when it ends gives one thing, and you choose which: one of the ${shows} parts it shows, or ${list(eat, "or")} blood by the act, or ${s(strip, "container")}.`, "The ships are drawn on the chart, and so is everything they may carry."],
   hard: (shows: number, noPerson: number) => [`Every wreck you hold there shows ${shows} parts. You choose one thing for each, as after any fight.`, "Somebody is locked up in it. When it is beaten they ask to come aboard, and you say yes or no.", `When there is nobody left to meet, there are ${noPerson} containers.`],
-  port: ({ deals: n, part, person, surgery, blood, each, commons, grown, furthered }: Book["numbers"]["port"], acts: readonly string[]) => [`${s(n.part, "part")}, ${s(n.person, "person", "people")}, ${s(n.surgery, "surgeon")} and ${n.blood === 1 ? "somebody" : n.blood} selling blood. You choose what to buy, and pay in containers.`,
+  port: ({ deals: n, part, person, surgery, blood, each, commons, grown, furthered, home }: Book["numbers"]["port"], acts: readonly string[]) => [`${s(n.part, "part")}, ${s(n.person, "person", "people")}, ${s(n.surgery, "surgeon")} and ${n.blood === 1 ? "somebody" : n.blood} selling blood. You choose what to buy, and pay in containers.`,
     `A common part costs ${cost(...part.common)}, an uncommon one ${some(...part.uncommon)}, a rare one ${some(...part.rare)}.${furthered > 0 ? ` One that has grown further costs ${furthered} more.` : ""} Somebody to come aboard costs ${some(...person)}, the surgeon ${some(...surgery)}, and a container buys ${each} blood${blood[1] > 1 ? `, up to ${blood[1] * each}` : ""}.`,
     ...(commons < acts.length ? [`Common parts are sold in ${list(acts.slice(0, commons).map(inside))} only.`] : []),
     ...(grown.some((x) => x > 0) ? [`Parts sold that have grown further already: ${list(acts.flatMap((a, i) => ((grown[i] ?? 0) > 0 ? [`${share(grown[i] as number)} in ${inside(a)}`] : [])))}.`] : []),
-    "Once, for nothing, one part may go home.", "You can leave without buying. After that it is open space."],
+    `One part may go home: the first in a run for nothing, the second for ${s(home, "container")}, the third for ${2 * home}, and so on.`, "You can leave without buying. After that it is open space."],
   quiet: (heal: number, grown: number) => [`Heal ${heal} blood, or grow one part further, or grow a new one: you choose one of ${grown}, all her own kind.`, "The first thing takes 1 day, the second 2, the third 3. She may lie there as long as she likes.", "Looking costs nothing."],
   lifeboat: (n: number) => [`${n} people are there, and you see all of them. One of them comes aboard.`, "At least one of them costs you nothing.", "Whoever you leave is not met again in this run."],
   graveyard: (parts: number, salvage: number, arms: number) => [`${parts} parts and ${salvage} other things. Each wants 1 to 4 hands, and you choose what to carry off, as much as your hands can hold. She sets out with ${arms}.`, "None of the other things lies there twice in a run until she has seen them all."],

@@ -3,7 +3,7 @@
 import { createPortal } from "react-dom";
 import { PILE_WORDS } from "../content/words.ts";
 import { tongue } from "../content/game.ts";
-import type { CardInDeck } from "../rules/types.ts";
+import type { CardInDeck } from "../../../packages/run/src/types.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { board } from "./board.tsx";

@@ -26,9 +26,11 @@ import { GUARD_LINE } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
+import { TURN_CSS, turn } from "./turns.ts";
 import { runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
 import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
+import { boards } from "./lesson.ts";
 import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -69,23 +71,22 @@ export const words: GameWords = {
   // The plate's shield is Guard, as every screen of this game says it (T7 r4 fixer, 2026-12-09, LN37 (2)).
   block: { word: "Guard", line: "A hit takes Guard before it takes health." },
   keywords: {
-    // T7 r4 fixer, 2026-12-09 (looker-first-timer F5): the cards say "course" and nothing said what it is.
-    course: "The row where you place cards. Work activates them from left to right.",
     // A3 r1 (LN159; the true-text judge's T1): a card that leaves says so in these words, and this is what it means.
+    // 2026-12-23, as asked: "Frees its block", what the player gets from it.
     // A4 r2 (2026-12-18; LN449): "Work" keeps one meaning, the turn's act, so beside the course a card fires, not "works".
-    "Leaves its block": "After the Work it is laid in, it moves beside the course. There it takes up no block, and it fires at every Work.",
+    "Frees its block": "After the Work it is laid in, it stands beside the course. There it takes up no block, it fires at every Work, and a light stays lit.",
+    "Once a fight": "Once it fires, it is gone for the rest of the fight. It is back in your deck for the next.",
     "On loan": "Lay it, and it goes back to the King once the fight is won. The card laid after it gains a tier for good, once for each card on loan.",
-    Width: "The number of blocks a card needs. There’s no energy cost.",
+    Width: "The number of blocks a card needs. A card that says none needs one. There’s no energy cost.",
     Work: "Activate your row from left to right. Then enemies act.",
     Guard: GUARD_LINE,
     tier: `From low to high, the tiers are ${LADDER}. Most cards' numbers grow with their tier.`,
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (2)): it said every Cairn lifts the cards to its
     // right, and Waymark, Standing Stone, Guide Stone and Heaped Cairn count as a Cairn and lift nothing there. The card
     // named Cairn says its lift on its own face.
-    Cairn: "A stack of stones that stays on its block. Some cards grow with the Cairns standing on the course. A card that counts as a Cairn is one for them, and does only what its own words say.",
+    Cairn: "A stack of stones that stays on its block. Some cards grow with the Cairns standing on the course. A card that says Cairn is one for them, and does only what its own words say. You find them among the rewards.",
     // 2026-12-22 (Bright as Day): the word is this game's own, read off what a card does (course/ops/row.ts `isAttack`).
     attack: "A card that hits a foe and does not stay on its block. Its words say for how much.",
-    sanded: "The card laid on a sanded block next turn gains the sand's tiers.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
     // A3 r1 (LN159): when a card digs is said here, since every digger follows it (course/words.ts; ask T7-dig-words's condition kept).
     // A4 r2 (LN447, LN458): a fire after the seam is dug out is never lost. It lands on what stands next: the next ore
@@ -94,7 +95,7 @@ export const words: GameWords = {
     seam: `The vein of ore in the last block of the course. A card that digs, laid there, digs in place of what it does while the seam holds ore, if it is no more than ${numberWord(COURSE_TUNING.digReach)} ${COURSE_TUNING.digReach === 1 ? "metal" : "metals"} softer than the seam. A fire after the seam is dug out does what the card does, so a second fire is never lost. Digging makes noise.`,
     ore: "Spend ore at the forge between fights to upgrade cards.",
     // A3 r1 (LN159): "Noise 1." on a card is this keyword's form (the true-text judge's T1).
-    noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it fires. Fill the meter and another enemy arrives in one or two turns.",
+    noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it fires. Each 3 noise stirs what sleeps in the rock by the seam, or wakes it.",
     // A3 r1 (LN159): the meadow's dark and its shy are said here, where every light's words show "lit", since a light's
     // face says only that it lights (course/words.ts; ask T7-lamp-words's condition kept).
     // A4 r2 integrator (2026-12-19, LN376, LN443; ask A3-keyword-words (4)): what the meadow's dark does to a foe in it
@@ -114,6 +115,14 @@ export const words: GameWords = {
   },
 };
 
+// The turns' dress stands with the document, over whichever two pages turn.
+if (typeof document !== "undefined") {
+  const dress = document.createElement("style");
+  dress.dataset["turns"] = "";
+  dress.textContent = TURN_CSS;
+  document.head.append(dress);
+}
+
 export default defineGame<Shape>({
   id,
   ns: namespaceOf(id),
@@ -123,6 +132,7 @@ export default defineGame<Shape>({
   wiki: { cardFace, why },
   upgradesOf: (face, m) => upgradesOf(face, m),
   tutorial,
+  boards,
   engine,
   skin: skins,
   art,
@@ -142,6 +152,11 @@ export default defineGame<Shape>({
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
+  // A page that changes under his hand takes no press there at first (the shell's ui/settle.ts). Regression (a fresh
+  // player, 2026-12-22): a keepsake taken, the cards came up where it had stood, and his next click took one unread.
+  settleMs: 500,
+  // Each page gives way to the next in the game's own way (turns.ts, whose sheet stands with the document).
+  turn,
   runSaid,
   // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
   cover: { scene: Descent },

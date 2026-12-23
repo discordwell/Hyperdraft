@@ -43,6 +43,13 @@ describe("a question that names a foe", () => {
     for (const q of ["what does the Starving Wolf do", "what do starving wolves do? the wolf", "how do I beat the wolf"]) expect(ask(q), q).toMatchObject({ named: true, pages: ["e:wolf"], answer: "Health 16.\nIts moves go in order: Bite, then Howl, then round again.\nBite: 8 damage.\nHowl: gains 2 Rise." });
   });
 
+  // Regression (2026-12-22): "how do I survive the colonel" was told that the rules say nothing on that.
+  it("finds it by a word of its name that no other page's name says", () => {
+    expect(ask("how do I survive the starving one").pages[0]).toBe("e:wolf");
+    expect(ask("how do I survive the tall one").pages[0]).toBe("e:men");
+    expect(ask("which man is worse").named, "two foes are a Man").toBeUndefined();
+  });
+
   it("finds it without its The, and as several", () => {
     for (const q of ["what does the grey man do", "are grey mans hard"]) expect(ask(q).pages[0], q).toBe("e:man");
   });

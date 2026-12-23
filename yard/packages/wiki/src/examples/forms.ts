@@ -36,9 +36,9 @@ export const scryMoreWhenDrunk: RunExample = {
     play("ShotA"),
     play("ShotB"),
     expect({ check: "drunk", is: 2 }),
-    // At Drunk 2 the same card scries 2 more: five new cards beside the two kept.
+    // The first of them drew the two cards kept (the glass's other use). At Drunk 2 the same card scries 2 more: five new cards.
     play("SnoopB"),
-    expect({ check: "scry", window: ["DuckB", "DuckC"], revealed: ["JabB", "JabC", "SweetTalk", "CaseFile", "Gumshoe"] }),
+    expect({ check: "scry", window: [], revealed: ["JabB", "JabC", "SweetTalk", "CaseFile", "Gumshoe"] }),
   ],
 };
 

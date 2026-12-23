@@ -53,4 +53,58 @@ describe("a control that has just come up", () => {
     expect(s.takes(other, "take", 1000), "another button in its place").toBe(false);
     expect(s.takes(other, null, 1000), "nor one that sends an action").toBe(false);
   });
+
+  // Regression (the Beast's own page, 2026-12-22): TAKE within half a second of the card that opened its sheet, and START
+  // within half a second of NEW RUN, went nowhere.
+  it("but takes one at once where he pressed elsewhere to bring it up, and never under that press", () => {
+    const s = new Settling(MS);
+    const take = inside(inside(null));
+    s.pressed(1000, false);
+    s.came(take.parentElement!, 1016);
+    expect(s.settled(take, 1300, false), "TAKE, beside the card he pressed").toBe(true);
+    expect(s.settled(take, 1300, true), "a second click where he pressed").toBe(false);
+    s.came(take.parentElement!, Infinity, 1016);
+    expect(s.settled(take, 1300, false), "not drawn yet").toBe(false);
+    s.came(take.parentElement!, 1900, 1016);
+    expect(s.settled(take, 2000, false), "drawn late on a busy page").toBe(true);
+  });
+
+  // Regression (2026-12-23): the trophies after a card reward came 533 ms after the press that took the card, and a press
+  // on one was lost until 1194 ms after it.
+  it("however late his press brings it up, while he has pressed nothing else since", () => {
+    const s = new Settling(MS);
+    const trophy = inside(inside(null));
+    s.pressed(1000, false);
+    s.came(trophy.parentElement!, 1580, 1573);
+    expect(s.settled(trophy, 1600, false), "a trophy, beside the card he took").toBe(true);
+    expect(s.settled(trophy, 1600, true), "one that lies under that press").toBe(false);
+    s.pressed(1590, false);
+    expect(s.settled(trophy, 1600, false), "he pressed something else after it came").toBe(false);
+    expect(s.settled(trophy, 2080, false)).toBe(true);
+  });
+
+  it("nor after a card of his hand, nor what was there before his press", () => {
+    const s = new Settling(MS);
+    const end = inside(null);
+    s.pressed(1000, true);
+    s.came(end, 1010);
+    expect(s.settled(end, 1300, false), "END TURN where DONE stood, as the pick closed the choice").toBe(false);
+    s.came(end, 2000);
+    s.pressed(2100, false);
+    expect(s.settled(end, 2300, false), "what had come by itself as he pressed elsewhere").toBe(false);
+  });
+
+  it("takes no click whose press came down on what stood there before", () => {
+    const s = new Settling(MS);
+    const back = inside(null);
+    const end = inside(null);
+    expect(s.takes(back, null, 1000)).toBe(true);
+    expect(s.takes(back, null, 1150), "the second press, before the first has closed the page").toBe(true);
+    expect(s.clicks(back, 1050), "the first press's click").toBe(true);
+    s.came(end, Infinity);
+    expect(s.clicks(end, 1200), "the second's, on what came up and is not drawn yet").toBe(false);
+    s.came(end, 1900);
+    expect(s.clicks(end, 2000)).toBe(false);
+    expect(s.clicks(end, 2400)).toBe(true);
+  });
 });

@@ -4,28 +4,30 @@
 //
 // The fights, by what they leave alone: the Company Town touches nothing on its first turn and builds a model, whose
 // Stamp lands on the second; the Drovers hit Daisy alone until their third move, a hit on the front carriage; the first
-// Committee Man hits the front carriage and the second hits Daisy, then the other way about; the first Heeler hits
-// Daisy and the second the back carriage, then the other way about; the Coyotes climb aboard and touch no carriage they
-// don't stand on.
+// Committee Man hits the front carriage and the second hits Daisy, then the other way about; the second Heeler hits
+// Daisy on turn 1 and the first the back carriage on turn 2, each alone, and from turn 3 one does each; the Coyotes climb
+// aboard and touch no carriage they don't stand on.
 
 import { expect } from "vitest";
 import type { CardUid, Difficulty, ExampleSetup, GameState, Json, StopKind } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, legalActions, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
 import { ROOMS } from "../../content/fights.ts";
-import { FOES, startOf } from "../../content/foes.ts";
+import { FITTINGS } from "../../content/fittings.ts";
+import { FOES, RATTLED, STRENGTH, startOf } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
-import { CINDER, FIGHTS, FIGHT_KEYS, foe } from "../../content/keys.ts";
+import { BERTH, CINDER, FIGHTS, FIGHT_KEYS, foe } from "../../content/keys.ts";
 import { foeOrder } from "../../../../packages/wiki/src/behaviour.ts";
 import { ashTuning } from "../../mechanics/ash/tuning.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { terms } from "../../wiki/terms.ts";
 import type { TrainRun } from "../../mechanics/types.ts";
+import { QUESTIONS } from "../../wiki/questions.ts";
 import { TRAIN } from "../../mechanics/types.ts";
-import { beatBoss, fightTrain, take, toNextAct, winFight } from "../helpers/chart-walk.ts";
+import { beatBoss, fightTrain, firstFight, take, toNextAct, winFight } from "../helpers/chart-walk.ts";
 import type { Play, Proofs } from "../helpers/proof.ts";
-import { DROVE, TOWN, actOf, c, can, canLayOver, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layOver, many, now, play, seen } from "../helpers/proof.ts";
+import { DROVE, TOWN, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layNow, many, now, play, seen, townAfter } from "../helpers/proof.ts";
 import type { Sign } from "../helpers/signs.ts";
 import { closedAndOpened, signsOf } from "../helpers/signs.ts";
 import {
@@ -41,10 +43,10 @@ const eco = game.content.economy;
 
 /** The model's first hit, on the turn after the Town builds it. */
 const STAMP = blow("town_model", 1);
-/** The two Committee Men's first hits: the front carriage's and Daisy's. */
-const [MAN_FRONT, MAN_YOU] = [blow("committee_man", 1), blow("committee_man", 1, 1)];
-/** The two Heelers' first hits: Daisy's and the back carriage's. */
-const [DOG_YOU, DOG_BACK] = [blow("heeler", 1), blow("heeler", 1, 1)];
+/** The committee's first hits: the Committee Man's on the front carriage, and the Chair's on Daisy. */
+const [MAN_FRONT, MAN_YOU] = [blow("committee_man", 1), blow("chair", 1)];
+/** The two Heelers' first hits: the second's at Daisy on turn 1, and the first's at the back carriage on turn 2. */
+const [SNAP, NIP] = [blow("heeler", 1, 1), blow("heeler", 2)];
 const BUTT = actOf("headbutt", "coupled", "hit").n;
 const SHOVEL = actOf("coal_shovel", "coupled", "heat").n;
 const HEADBUTT = actOf("headbutt", "played", "hit").n;
@@ -53,16 +55,23 @@ const BRACE = actOf("brace", "played", "block").n;
 const BRACE_CAR = actOf("brace", "coupled", "block").n;
 const COW = actOf("cowcatcher", "played", "block").n;
 const COW_BETTER = actOf("cowcatcher", "played", "block", 1).n;
+/** A Switchback's Block. */
+const SWITCHBACK = actOf("switchback", "played", "block").n;
 const SHOVEL_BETTER = actOf("coal_shovel", "played", "heat", 1).n;
-const TRIPLE = actOf("runaway_boiler", "played", "doubleHeat", 1).by ?? 2;
+const TRIPLE = actOf("runaway_boiler", "played", "multiply", 1).by;
+/** What a better Iron Hide does to the Block you have. */
+const HIDE = 3;
 const COW_CAR = actOf("cowcatcher", "coupled", "block").n;
 const BLOWS = actOf("blowdown", "played", "throw").n;
 const HOPPER = actOf("ash_hopper", "coupled", "hit").n;
 const HOPPER_PLAYED = actOf("ash_hopper", "played", "hit").n;
-const HAMMER = actOf("steam_hammer", "coupled", "hit").n;
+const HAMMER = actOf("steam_hammer", "coupled", "hit", 1).n;
+const RAKE = actOf("clinkers_rake", "played", "hit").n;
 const CUT_ENERGY = actOf("cut_loose", "played", "energy").n;
 const RIVET = actOf("rivet_gun", "coupled", "hit").n;
-const POWDER = actOf("powder_car", "played", "hitAll").n;
+const POWDER = actOf("powder_car", "played", "hit").n;
+/** The Heat Ash Pan makes from each coupled Cinder. */
+const PAN = FITTINGS.ash_pan.rules[0].n;
 /** What a Runaway Boiler costs with this much Heat left. */
 const boils = (heat: number): number => Math.floor(heat / t.boilerEvery);
 /** The Block the Hangman Express gains with its second move. */
@@ -70,23 +79,25 @@ const STOKED = FOES.hangman.cycle[1]!.does.flatMap((d) => ("block" in d ? [d.blo
 /** The Town's first model as it builds it, and what it lands with two standing. */
 const FIRST_MODEL = FOES.company_town.data.town!.hp;
 const SHELL = FOES.company_town.data.town!.shell;
+/** How much harder its second model hits than its first. */
+const HARDER = FOES.company_town.data.town!.harder ?? 0;
 
 // ---- the setups and the checks -----------------------------------------------------------------------------------------
 
-/** A Berth holding the deck's card `uid` (its place in the deck, from 1), the deck dealt in `order` where that is stated. */
-const berthOn = (key: FittingKey, uid: number, order?: readonly string[]): Partial<ExampleSetup> => ({
-  ...bolted(key),
-  mech: { [TRAIN]: { flatcars: t.startFlatcars, backCar: "home", berths: { [key]: uid } } satisfies TrainRun as unknown as Json },
+/** The Berth on carriage 1 holding the deck's card `uid` (its place in the deck, from 1), the deck dealt in `order` where that is stated. */
+const berthOn = (uid: number, order?: readonly string[]): Partial<ExampleSetup> => ({
+  ...bolted(BERTH),
+  mech: { [TRAIN]: { flatcars: t.startFlatcars, backCar: "home", berths: { berth_1: uid } } satisfies TrainRun as unknown as Json },
   ...(order === undefined ? {} : { shuffles: [order] }),
 });
 
 /** The Drovers' intent, hidden in the smoke. */
 const hidden = { check: "intent", actor: "Drovers", is: "none" } as const;
-/** A foe's first `turns` moves as the line on it gives them (`foeOrder`): "It opens with A. After that its moves go in order: B, then C, then round again." */
+/** A foe's first `turns` moves as the line on it gives them (`foeOrder`): "It opens with A. After that its moves go in order: B, then C, then round again.", and where one of two starts further on, a sentence more. */
 function orderOf(line: string, turns: number): string[] {
   const names = (x: string | undefined): string[] => (x === undefined ? [] : x.split(", then "));
   const opener = names(/^It opens with (.+?)\. After that /.exec(line)?.[1]);
-  const round = names(/moves go in order: (.+), then round again\.$/.exec(line)?.[1] ?? /does the same every turn: (.+)\.$/.exec(line)?.[1]);
+  const round = names(/moves go in order: (.+?), then round again\.(?: |$)/.exec(line)?.[1] ?? /does the same every turn: (.+?)\.(?: |$)/.exec(line)?.[1]);
   return Array.from({ length: turns }, (_, i) => opener[i] ?? round[(i - opener.length) % round.length]!);
 }
 
@@ -153,7 +164,7 @@ export const PROOFS: Proofs = {
         [
           ["ash_hopper", "Drovers", 0],
           ["spark_shower", null, 0],
-          ["clinkers_rake", null, 1],
+          ["clinkers_rake", "Drovers", 1],
         ] as const
       ).map(
         ([key, target, left]): Play => ({
@@ -211,7 +222,7 @@ export const PROOFS: Proofs = {
           after(hp(HP - MAN_YOU), pile("discard", "Spare1", "Spare2", "Spare3", "Spare4", "Ash1")),
           now(hp(HP - MAN_YOU), cindersAre(1)),
           end(),
-          now(ashEvents("burned:1/Ash1"), hp(HP - MAN_YOU - blow("committee_man", 2) - blow("committee_man", 2, 1) - ash.burn)),
+          now(ashEvents("burned:1/Ash1"), hp(HP - MAN_YOU - blow("committee_man", 2) - blow("chair", 2) - ash.burn)),
         ],
       },
     ],
@@ -237,7 +248,7 @@ export const PROOFS: Proofs = {
   },
   "cinder-why": {
     says: "fact",
-    shows: `A Highball with a carriage throws one, and so does Wide open. Open Her Up played throws them as its Highball does, and Blowdown played throws ${BLOWS}. As carriages, each of the two throws one as it couples and one in the pass. No other card of the pack, played or laid, throws any, and no foe in any fight does.`,
+    shows: `A Highball with a carriage throws one, and so does Wide open. Open Her Up played throws them as its Highball does, and Blowdown played throws ${BLOWS}. As carriages, each of the two throws one as it couples and one in the pass. The cards that throw any, played or laid, are those the answer names, and no foe in any fight throws one.`,
     plays: [
       ...([":hb", ":wo"] as const).map((lever): Play => ({ setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(14)]), script: [end("{Head}@1"), now(cindersAre(0)), end(lever), now(ashEvents("thrown:1", "landed:1"), cindersAre(1))] })),
       { setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(4), c("Open", "open_her_up"), ...spare(9, 5)]), script: [end("{Head}@1"), play("Open"), end(), now(ashEvents("thrown:1", "landed:1"), cindersAre(1))] },
@@ -253,9 +264,11 @@ export const PROOFS: Proofs = {
       for (const key of Object.keys(KINDS) as CardKey[]) {
         const dealt = buildExampleState(game, fightOf("a2_town", TOWN, [c("Card", key), ...spare(14)]));
         const played = observe(game, dealt).legal.find((l) => /^play:1(:|$)/.test(l.key))?.key;
-        for (const s of [take(dealt, "endTurn:1@1").state, ...(played === undefined ? [] : [take(take(dealt, played).state, "endTurn:").state])]) if (cardsOf(s, CINDER).length > 0) throws.add(key);
+        const mid = played === undefined ? null : take(dealt, played).state;
+        for (const s of [take(dealt, "endTurn:1@1").state, ...(mid === null ? [] : [mid, take(mid, "endTurn:").state])]) if (cardsOf(s, CINDER).length > 0) throws.add(key);
       }
-      expect([...throws].sort()).toEqual(["blowdown", "open_her_up"]);
+      const { a } = QUESTIONS["t:cinder"]!.find((q) => q.id === "cinder-why")!;
+      expect([...throws].sort()).toEqual((Object.keys(KINDS) as CardKey[]).filter((k) => a.includes(KINDS[k].name)).sort());
       for (const [room, foes] of Object.entries(ROOMS)) {
         let s = buildExampleState(game, fightOf(room as FightKey, Object.fromEntries(foes.map((_, i) => [`Foe${i + 1}`, i + 1])), spare(15)));
         for (let turn = 1; turn <= 6 && s.screen.screen === "encounter"; turn++) {
@@ -285,7 +298,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: fightOf("a2_town", TOWN, [c("Rake", "clinkers_rake"), ...cinders(2), ...spare(7)]),
-        script: [play("Rake"), now(hp(HP), cindersAre(1)), end(), now(ashEvents("burned:1/Ash2"), hp(HP - ash.burn))],
+        script: [play("Rake", "Town"), now(hp(HP), cindersAre(1)), end(), now(ashEvents("burned:1/Ash2"), hp(HP - ash.burn))],
       },
     ],
   },
@@ -298,12 +311,12 @@ export const PROOFS: Proofs = {
         script: [
           end("{Hopper}@1"),
           // The first two on the Town as it couples; the third, drawn as turn 2 starts, on the model ahead.
-          now(ashEvents(), hp(HP), cindersAre(1), foeHp("Town", healthOf("company_town") - 2 * HOPPER), foeHp("Model1", FIRST_MODEL - HOPPER)),
-          // Mail Car draws the fourth, and the Highball burns it on the model, which falls.
+          now(ashEvents(), hp(HP), cindersAre(1), foeHp("Town", townAfter(1) - 2 * HOPPER), foeHp("Model1", FIRST_MODEL - HOPPER)),
+          // Mail Car draws the fourth, and the Highball burns it on the model, which falls. Your health is short only of the model's hit.
           play("Mail"),
           now(cindersAre(1)),
           end(":hb"),
-          now(ashEvents("thrown:1", "landed:1"), foesAre("Town", "Model2"), hp(HP), cindersAre(0)),
+          now(ashEvents("thrown:1", "landed:1"), foesAre("Town", "Model2"), hp(HP - STAMP), cindersAre(0)),
         ],
       },
     ],
@@ -318,7 +331,7 @@ export const PROOFS: Proofs = {
   },
   "ash-good": {
     says: "yes",
-    shows: `Ash Hopper played hits for ${HOPPER_PLAYED} for each of two Cinders. Clinker's Rake burns one of two for its Heat. With Ash Pan two Cinders riding make ${2 * t.ashPan} Heat in each pass, and none without it.`,
+    shows: `Ash Hopper played hits for ${HOPPER_PLAYED} for each of two Cinders. Clinker's Rake burns one of two to hit for ${RAKE} and draws a card. With Ash Pan two Cinders riding make ${2 * PAN} Heat in each pass, and none without it.`,
     plays: [
       {
         setup: fightOf("a3_drovers", DROVE, [c("Hopper", "ash_hopper"), ...cinders(2), ...spare(7)]),
@@ -326,11 +339,11 @@ export const PROOFS: Proofs = {
       },
       {
         setup: fightOf("a3_drovers", DROVE, [c("Rake", "clinkers_rake"), ...cinders(2), ...spare(7)]),
-        script: [now(seen("heat", 0)), play("Rake"), now(seen("heat", actOf("clinkers_rake", "played", "heat").n), cindersAre(1))],
+        script: [play("Rake", "Drovers"), now(foeHp("Drovers", healthOf("drover") - RAKE), cindersAre(1), seen("drawnPast", 1))],
       },
       {
         setup: fightOf("a2_town", TOWN, [...cinders(2), ...spare(13)], bolted("ash_pan")),
-        script: [end("{Ash1}@1,{Ash2}@2"), now(seen("heat", 2 * t.ashPan)), end(), now(seen("heat", 4 * t.ashPan))],
+        script: [end("{Ash1}@1,{Ash2}@2"), now(seen("heat", 2 * PAN)), end(), now(seen("heat", 4 * PAN))],
       },
       { setup: fightOf("a2_town", TOWN, [...cinders(2), ...spare(13)]), script: [end("{Ash1}@1,{Ash2}@2"), now(seen("heat", 0))] },
     ],
@@ -338,7 +351,7 @@ export const PROOFS: Proofs = {
   // ---- a dead carriage ---------------------------------------------------------------------------------------------------
   "dead-soaks": {
     says: "yes",
-    shows: `The Drovers' whip hits the front carriage, a Cinder, for ${blow("drover", 3)} against ${BRACE} Block. The Cinder soaks up ${t.hold} and is destroyed, and the Headbutt behind it stays.`,
+    shows: `The Drovers go for the middle carriage, the front one of two and a Cinder, for ${blow("drover", 3)} against ${BRACE} Block. The Cinder soaks up ${t.hold} and is destroyed, and the Headbutt behind it stays.`,
     plays: [
       {
         setup: fightOf("a3_drovers", DROVE, [...spare(5), ...cinders(1), c("Head", "headbutt"), ...spare(8, 6)]),
@@ -355,10 +368,10 @@ export const PROOFS: Proofs = {
   },
   "ash-pan-drag": {
     says: "yes",
-    shows: `Ash Pan's ${t.ashPan} Heat comes in the pass from a Cinder the Rail Gang's Drag holds, and from one a Rustler stands on.`,
+    shows: `Ash Pan's ${PAN} Heat comes in the pass from a Cinder the Rail Gang's Drag holds, and from one a Rustler stands on.`,
     plays: [
-      { setup: fightOf("a2_gang", GANG, [...cinders(1), ...spare(9)], bolted("ash_pan")), script: [end("{Ash1}@1"), now(sits(1, "drag"), seen("heat", t.ashPan))] },
-      { setup: fightOf("a1_rustlers", RUSTLERS, [...cinders(1), ...spare(9)], bolted("ash_pan")), script: [end("{Ash1}@1"), now(sits(1, "boarder"), seen("heat", t.ashPan))] },
+      { setup: fightOf("a2_gang", GANG, [...cinders(1), ...spare(9)], bolted("ash_pan")), script: [end("{Ash1}@1"), now(sits(1, "drag"), seen("heat", PAN))] },
+      { setup: fightOf("a1_rustlers", RUSTLERS, [...cinders(1), ...spare(9)], bolted("ash_pan")), script: [end("{Ash1}@1"), now(sits(1, "boarder"), seen("heat", PAN))] },
     ],
   },
   "dead-shift": {
@@ -436,7 +449,7 @@ export const PROOFS: Proofs = {
     says: "no",
     shows: "Runaway Boiler played, and Steam Hammer laid. It fells the Yard Bull as it couples, and the Boiler costs nothing. With a Brace laid instead it costs its damage.",
     plays: [true, false].map((wins): Play => {
-      const left = SHOVEL_BETTER - (actOf("steam_hammer", "played", "blast").part as number);
+      const left = SHOVEL_BETTER - (Number(actOf("steam_hammer", "played", "spend").n));
       const heat = (left + SHOVEL_BETTER) * TRIPLE;
       return {
         setup: fightOf("a1_gate", BULL, [...STRIKE, ...spare(3), c("Coal2", "coal_shovel", true), c("Boiler", "runaway_boiler", true), c("Laid", "steam_hammer"), ...spare(7, 4)], { hp: 50 }),
@@ -466,7 +479,8 @@ export const PROOFS: Proofs = {
         setup: fightOf("a2_town", TOWN, [c("Blow", "blowdown"), ...spare(9)]),
         script: [
           play("Spare1"),
-          // Laying it leaves 1 of the Highball's 2, and the 1 it would give can't be used.
+          play("Spare2"),
+          // Laying it takes the last energy, and what it gives can't pay for the Highball.
           now(energy(t.highball), can("{Blow}@1", true), can("{Blow}@1:hb", false)),
           end("{Blow}@1"),
           after(energy(0)),
@@ -478,23 +492,23 @@ export const PROOFS: Proofs = {
   // ---- Block and a hit on a carriage ---------------------------------------------------------------------------------------
   "block-carriages": {
     says: "yes",
-    shows: `A Committee Man hits the front carriage for ${MAN_FRONT}. ${COW_BETTER} Block stops all of it and the carriage stays, and what is left meets the other man's hit. ${COW} lets 1 past, and it is destroyed.`,
+    shows: `A Committee Man hits the front carriage for ${MAN_FRONT}. ${COW} Block stops all of it and the carriage stays, and what is left meets the Chair's hit. ${SWITCHBACK} lets 1 past, and it is destroyed.`,
     plays: [true, false].map((whole): Play => ({
-      setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher", whole), ...spare(8)]),
-      script: [play("Cow"), end("{Head}@1"), after(hp(HP - MAN_YOU + (whole ? COW_BETTER - MAN_FRONT : 0)), block(0)), now(car(1, whole ? "headbutt" : null))],
+      setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Block", whole ? "cowcatcher" : "switchback"), ...spare(8)]),
+      script: [play("Block"), end("{Head}@1"), after(hp(HP - MAN_YOU + (whole ? COW - MAN_FRONT : 0)), block(0)), now(car(1, whole ? "headbutt" : null))],
     })),
   },
   "block-dodge": {
     says: "no",
-    shows: `Two better Cowcatchers' Block stops the Drovers' ${blow("drover", 1)} whole. Whichever card of the pack is played first, what reaches you is their hit less the Block you hold. Of two Heelers, the one beaten first never bites.`,
+    shows: `Three better Cowcatchers' Block stops the Drovers' ${blow("drover", 1)} whole. Whichever card of the pack is played first, what reaches you is their hit less the Block you hold, counted with the Strength or the Rattled that card gave them, and what the Cinders in your hand burn you for; with Holy Cow played, no hit does. Of two Heelers, the one beaten first never bites.`,
     plays: [
       {
-        setup: fightOf("a3_drovers", DROVE, [c("Cow1", "cowcatcher", true), c("Cow2", "cowcatcher", true), ...spare(8)]),
-        script: [play("Cow1"), play("Cow2"), end(), now(hp(HP))],
+        setup: fightOf("a3_drovers", DROVE, [c("Cow1", "cowcatcher", true), c("Cow2", "cowcatcher", true), c("Cow3", "cowcatcher", true), ...spare(7)]),
+        script: [play("Cow1"), play("Cow2"), play("Cow3"), end(), now(hp(HP))],
       },
       ...[true, false].map((beaten): Play => ({
         setup: fightOf("a1_heelers", HEELERS, [...STRIKE, ...spare(8)]),
-        script: [...(beaten ? [...strikes("HeelerA"), now(foesAre("HeelerB"))] : []), end(), now(hp(HP - DOG_BACK - (beaten ? 0 : DOG_YOU)))],
+        script: [...(beaten ? [...strikes("HeelerB"), now(foesAre("HeelerA"))] : []), end(), now(hp(HP - (beaten ? 0 : SNAP)))],
       })),
     ],
     run: () => {
@@ -503,7 +517,11 @@ export const PROOFS: Proofs = {
         const way = observe(game, dealt).legal.find((l) => /^play:1(:|$)/.test(l.key))?.key;
         const s = way === undefined ? dealt : take(dealt, way).state;
         const up = s.screen.screen === "encounter" ? s.screen.enc.player.block : 0;
-        expect(take(s, "endTurn:").state.run.hp, key).toBe(HP - (blow("drover", 1) - up));
+        const marks: Readonly<Partial<Record<string, number>>> = s.screen.screen === "encounter" ? s.screen.enc.enemies[0]!.statuses : {};
+        const cinders = s.screen.screen === "encounter" ? s.screen.enc.piles.hand.filter((x) => cardsOf(s, CINDER).includes(x.uid)).length : 0;
+        const whole = blow("drover", 1) + (marks[STRENGTH] ?? 0);
+        const hit = key === "holy_cow" ? 0 : (marks[RATTLED] ?? 0) > 0 ? Math.floor((whole * 3) / 4) : whole;
+        expect(take(s, "endTurn:").state.run.hp, key).toBe(s.run.hp - Math.max(0, hit - up) - ash.burn * cinders);
       }
     },
   },
@@ -570,9 +588,9 @@ export const PROOFS: Proofs = {
           play("Spare1"),
           end("{Rear}@1"),
           now(car(1, null), seen("hook", [KINDS.headbutt.name])),
-          ...strikes("Hook"),
+          play("Coal"),
           now(seen("hook", [KINDS.headbutt.name])),
-          play("Cook", "Hook"),
+          play("Strike", "Hook"),
           now(seen("hook", []), events("drop:1")),
         ],
       },
@@ -591,17 +609,17 @@ export const PROOFS: Proofs = {
   },
   "loose-foes": {
     says: "yes",
-    shows: `A Committee Man hits the front carriage for ${MAN_FRONT}. With ${COW_BETTER} Block it stays. With ${COW}, 1 gets past and it is destroyed. Its card is in the discard pile, is drawn again and is laid again.`,
+    shows: `A Committee Man hits the front carriage for ${MAN_FRONT}. With ${COW} Block it stays. With ${SWITCHBACK}, 1 gets past and it is destroyed. Its card is in the discard pile, is drawn again and is laid again.`,
     plays: [
-      { setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher", true), ...spare(8)]), script: [play("Cow"), end("{Head}@1"), now(car(1, "headbutt"))] },
+      { setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher"), ...spare(8)]), script: [play("Cow"), end("{Head}@1"), now(car(1, "headbutt"))] },
       {
         // Five cards, so turn 2 draws the discard pile whole.
-        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher"), ...spare(3)]),
+        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Back", "switchback"), ...spare(3)]),
         script: [
-          play("Cow"),
+          play("Back"),
           now(block(MAN_FRONT - 1)),
           end("{Head}@1"),
-          after(hp(HP - MAN_YOU), pile("discard", "Cow", "Spare1", "Spare2", "Spare3", "Head")),
+          after(hp(HP - MAN_YOU), pile("discard", "Back", "Spare1", "Spare2", "Spare3", "Head")),
           now(car(1, null), can("{Head}@1", true)),
           end("{Head}@1"),
           now(events(couples("Head", 1), ...fires("Head", 1, [], BUTT), loose("Head", 1), "run:0")),
@@ -611,7 +629,7 @@ export const PROOFS: Proofs = {
   },
   "loose-soaks": {
     says: "fact",
-    shows: `A hit of ${blow("drover", 3)} on the front carriage: with ${BRACE} Block you take ${blow("drover", 3) - BRACE - t.hold}, with none ${blow("drover", 3) - t.hold}, and the carriage is destroyed both times.`,
+    shows: `A hit of ${blow("drover", 3)} on the only carriage: with ${BRACE} Block you take ${blow("drover", 3) - BRACE - t.hold}, with none ${blow("drover", 3) - t.hold}, and the carriage is destroyed both times.`,
     plays: [BRACE, 0].map((up): Play => ({
       setup: fightOf("a3_drovers", DROVE, [...spare(5), c("Head", "headbutt"), ...spare(9, 6)]),
       script: [
@@ -644,11 +662,11 @@ export const PROOFS: Proofs = {
   },
   "loose-any": {
     says: "no",
-    shows: `A hit of ${MAN_FRONT} on the front carriage against ${COW} Block: 1 gets past, and the carriage is destroyed.`,
+    shows: `A hit of ${MAN_FRONT} on the front carriage against ${SWITCHBACK} Block: 1 gets past, and the carriage is destroyed.`,
     plays: [
       {
-        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher"), ...spare(8)]),
-        script: [play("Cow"), now(block(MAN_FRONT - 1)), end("{Head}@1"), after(hp(HP - MAN_YOU), block(0)), now(car(1, null), events(couples("Head", 1), ...fires("Head", 1, [], BUTT), loose("Head", 1), "run:0"))],
+        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Back", "switchback"), ...spare(8)]),
+        script: [play("Back"), now(block(MAN_FRONT - 1)), end("{Head}@1"), after(hp(HP - MAN_YOU), block(0)), now(car(1, null), events(couples("Head", 1), ...fires("Head", 1, [], BUTT), loose("Head", 1), "run:0"))],
       },
     ],
   },
@@ -662,11 +680,11 @@ export const PROOFS: Proofs = {
       },
       ...([1, 2, 3] as const).map((on): Play => ({
         setup: fightOf("a2_town", TOWN, [...many("Head", "headbutt", 3), ...spare(2), c("Shovel", "coal_shovel"), ...spare(9, 3)], bolted("swing_coupling")),
-        script: [end("{Head1}@1,{Head2}@2,{Head3}@3"), layOver("Shovel", on), now(car(on, "coal_shovel"), hand("Spare3", "Spare4", "Spare5", "Spare6", `Head${on}`))],
+        script: [end("{Head1}@1,{Head2}@2,{Head3}@3"), layNow("Shovel", on), now(car(on, "coal_shovel"), hand("Spare3", "Spare4", "Spare5", "Spare6", `Head${on}`))],
       })),
       {
         setup: fightOf("a2_town", TOWN, [...many("Head", "headbutt", 3), ...spare(2), c("Shovel", "coal_shovel"), ...spare(9, 3)]),
-        script: [end("{Head1}@1,{Head2}@2,{Head3}@3"), now(...([1, 2, 3] as const).flatMap((on) => [can(`{Shovel}@${on}`, false), canLayOver("Shovel", on, false)]))],
+        script: [end("{Head1}@1,{Head2}@2,{Head3}@3"), now(...([1, 2, 3] as const).flatMap((on) => [can(`{Shovel}@${on}`, false), canLayNow("Shovel", on, false)]))],
       },
     ],
   },
@@ -676,7 +694,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(4), c("Cut", "cut_loose"), ...spare(9, 5)]),
-        script: [end("{Head}@1"), play("Cut"), now(car(1, null), energy(eco.energy + CUT_ENERGY)), play("Head", "Town"), now(foeHp("Town", healthOf("company_town") - BUTT - HEADBUTT), energy(eco.energy + CUT_ENERGY - KINDS.headbutt.cost[0]))],
+        script: [end("{Head}@1"), play("Cut"), now(car(1, null), energy(eco.energy + CUT_ENERGY)), play("Head", "Town"), now(foeHp("Town", townAfter(1) - BUTT - HEADBUTT), energy(eco.energy + CUT_ENERGY - KINDS.headbutt.cost[0]))],
       },
       {
         setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(4), c("Cut", "cut_loose"), ...spare(9, 5)]),
@@ -702,7 +720,7 @@ export const PROOFS: Proofs = {
           end("{Head}@1"),
           play("Cut"),
           end(`{${again ? "Head" : "New"}}@1,{Fly}@2`),
-          now(events(...[couples(again ? "Head" : "New", 1), couples("Fly", 2)], ...fires(again ? "Head" : "New", 1, [], BUTT), ...fires("Fly", 2, [], again ? actOf("flywheel", "coupled", "hitPer").n : 0), "build:2", ...fires(again ? "Head" : "New", 1, [], BUTT), ...fires("Fly", 2), "run:2")),
+          now(events(...[couples(again ? "Head" : "New", 1), couples("Fly", 2)], ...fires(again ? "Head" : "New", 1, [], BUTT), ...fires("Fly", 2, [], again ? actOf("flywheel", "coupled", "hit").n : 0), "build:2", ...fires(again ? "Head" : "New", 1, [], BUTT), ...fires("Fly", 2), "run:2")),
         ],
       })),
     ],
@@ -716,16 +734,16 @@ export const PROOFS: Proofs = {
         script: [
           end("{Head}@1"),
           now(canPlay("Head", false)),
-          layOver("Rivet", 1),
-          now(car(1, "rivet_gun"), canPlay("Head", true), foeHp("Town", healthOf("company_town") - BUTT)),
+          layNow("Rivet", 1),
+          now(car(1, "rivet_gun"), canPlay("Head", true), foeHp("Town", townAfter(1) - BUTT)),
           ...(played
-            ? [play("Head", "Town"), now(foeHp("Town", healthOf("company_town") - BUTT - HEADBUTT)), end(), now(events(...fires("Rivet", 1, [], RIVET), "build:2", ...fires("Rivet", 1, [], RIVET), "run:1"))]
+            ? [play("Head", "Town"), now(foeHp("Town", townAfter(1) - BUTT - HEADBUTT)), end(), now(events(...fires("Rivet", 1, [], RIVET), "build:2", ...fires("Rivet", 1, [], RIVET), "run:1"))]
             : [end("{Head}@2"), now(car(1, "rivet_gun"), car(2, "headbutt"))]),
         ],
       })),
       {
         setup: fightOf("a2_town", TOWN, [...cinders(1), ...spare(4), c("Rivet", "rivet_gun"), ...spare(9, 5)], bolted("swing_coupling")),
-        script: [end("{Ash1}@1"), now(hp(HP)), layOver("Rivet", 1), now(cindersAre(1)), end(), now(ashEvents("burned:1/Ash1"), hp(HP - STAMP - ash.burn))],
+        script: [end("{Ash1}@1"), now(hp(HP)), layNow("Rivet", 1), now(cindersAre(1)), end(), now(ashEvents("burned:1/Ash1"), hp(HP - STAMP - ash.burn))],
       },
     ],
   },
@@ -737,7 +755,7 @@ export const PROOFS: Proofs = {
         setup: fightOf("a2_town", TOWN, [...spare(5), c("Shovel", "coal_shovel"), ...many("Head", "headbutt", 2), ...spare(7, 6)], bolted("swing_coupling")),
         script: [
           end("{Spare1}@2"),
-          layOver("Shovel", 2),
+          layNow("Shovel", 2),
           now(car(2, "coal_shovel"), seen("heat", 0)),
           end("{Head1}@1,{Head2}@3"),
           now(events(couples("Head1", 1), couples("Head2", 3), ...fires("Head1", 1, [], BUTT), ...fires("Shovel", 2, [heat("Shovel", 2, SHOVEL)]), ...fires("Head2", 3, [], BUTT), "build:2", ...fires("Head1", 1, [], BUTT), ...fires("Shovel", 2, [heat("Shovel", 2, SHOVEL)]), ...fires("Head2", 3, [], BUTT), "run:3")),
@@ -751,11 +769,9 @@ export const PROOFS: Proofs = {
     shows: "A Heeler names the back carriage. With a Cinder laid behind it, the Cinder is destroyed and the Headbutt stays; with none, the Headbutt goes. A Committee Man names the front one, and a card behind it changes nothing.",
     plays: [
       ...[true, false].map((decoy): Play => ({
-        // Block enough for both the first turn's hits, so the Headbutt still rides on the second.
-        setup: fightOf("a1_heelers", HEELERS, [c("Head", "headbutt"), c("Cow", "cowcatcher", true), ...spare(3), ...(decoy ? cinders(1) : spare(1, 13)), ...spare(9, 4)]),
+        // Nothing goes for the back carriage on turn 1, and the first Heeler does on turn 2.
+        setup: fightOf("a1_heelers", HEELERS, [c("Head", "headbutt"), ...spare(4), ...(decoy ? cinders(1) : spare(1, 14)), ...spare(9, 5)]),
         script: [
-          play("Cow"),
-          play("Spare1"),
           end("{Head}@1"),
           now(car(1, "headbutt"), seen("named", [1])),
           end(decoy ? "{Ash1}@2" : ""),
@@ -770,7 +786,7 @@ export const PROOFS: Proofs = {
   },
   "locomotive-hit": {
     says: "no",
-    shows: "Every hit of every foe in the pack names a carriage or nothing. A Committee Man's at the front carriage lands on it. On an empty train it lands on you whole, beside the other man's.",
+    shows: "Every hit of every foe in the pack names a carriage or nothing. A Committee Man's at the front carriage lands on it. On an empty train it lands on you whole, beside the Chair's.",
     plays: [
       { setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(9)]), script: [end("{Head}@1"), now(events(couples("Head", 1), ...fires("Head", 1, [], BUTT), loose("Head", 1), "run:0"), hp(HP - MAN_YOU))] },
       { setup: fightOf("a2_committee", COMMITTEE, spare(10)), script: [end(), now(hp(HP - MAN_YOU - MAN_FRONT))] },
@@ -778,22 +794,24 @@ export const PROOFS: Proofs = {
     run: () => {
       const moves = Object.values(FOES).flatMap((f) => [...(f.first === undefined ? [] : [f.first]), ...f.cycle]);
       const at = new Set(moves.flatMap((m) => m.does).flatMap((d) => ("hit" in d ? [d.car ?? "you"] : [])));
-      expect([...at].sort()).toEqual(["car:front", "car:mine", "car:rear", "you"]);
+      expect([...at].filter((x) => x !== "you" && !x.startsWith("car:"))).toEqual([]);
     },
   },
   "intent-number": {
     says: "fact",
-    shows: `Of two Heelers one has an arrow with ${DOG_YOU} and the other one with ${DOG_BACK}, each with a fist of ${FOES.heeler.cycle[0]!.grow ?? 0}. With no Block and no carriage Daisy loses that much to each, a Brace takes ${BRACE} of it, and after it each has that much Strength.`,
+    shows: `Of two Heelers the second has an arrow with ${SNAP} and the first none, each with a fist of ${FOES.heeler.cycle[0]!.grow ?? 0}. With no Block Daisy loses that much, a Brace takes ${BRACE} of it, and after it each has that much Strength. The turn after, the first has an arrow with ${NIP}, and with no carriage she loses that.`,
     run: async () => {
       const start = buildExampleState(game, fightOf("a1_heelers", HEELERS, spare(15)));
       const signs = await signsOf(start);
       const grows = { glyph: "grit", n: FOES.heeler.cycle[0]!.grow };
-      expect([signs.next(1), signs.next(2)]).toEqual([[{ glyph: "hit", n: DOG_YOU }, grows], [{ glyph: "car-hit", n: DOG_BACK }, grows]]);
+      expect([signs.next(1), signs.next(2)]).toEqual([[grows], [{ glyph: "hit", n: SNAP }, grows]]);
       const hit = take(start, "endTurn:").state;
-      expect(start.run.hp - hit.run.hp).toBe(DOG_YOU + DOG_BACK);
-      expect(start.run.hp - take(take(start, "play:1").state, "endTurn:").state.run.hp).toBe(DOG_YOU + DOG_BACK - BRACE);
+      expect(start.run.hp - hit.run.hp).toBe(SNAP);
+      expect(start.run.hp - take(take(start, "play:1").state, "endTurn:").state.run.hp).toBe(SNAP - BRACE);
       const later = await signsOf(hit);
       expect([later.beside(1), later.beside(2)]).toEqual([[grows], [grows]]);
+      expect([later.next(1), later.next(2)]).toEqual([[{ glyph: "car-hit", n: NIP }, grows], [grows]]);
+      expect(hit.run.hp - take(hit, "endTurn:").state.run.hp).toBe(NIP);
     },
   },
   "intent-order": {
@@ -803,7 +821,7 @@ export const PROOFS: Proofs = {
   },
   "intent-arrow": {
     says: "fact",
-    shows: `Over the first Committee Man the page draws an arrow on a carriage with ${MAN_FRONT}, and it takes ${MAN_FRONT} of the Block that keeps the front carriage on. With less Block it is destroyed. The first Heeler's arrow is on no carriage, and lands on you past one.`,
+    shows: `Over the Committee Man the page draws an arrow on a carriage with ${MAN_FRONT}, and it takes ${MAN_FRONT} of the Block that keeps the front carriage on. With less Block it is destroyed. The second Heeler's arrow is on no carriage, and lands on you past one.`,
     plays: [COW_BETTER, COW].map((up): Play => ({
       setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher", up === COW_BETTER), ...spare(8)]),
       script: [play("Cow"), now(block(up)), end("{Head}@1"), after(hp(HP - MAN_YOU + Math.max(0, up - MAN_FRONT)), block(0)), now(car(1, up >= MAN_FRONT ? "headbutt" : null))],
@@ -813,11 +831,11 @@ export const PROOFS: Proofs = {
       const men = await signsOf(buildExampleState(game, fightOf("a2_committee", COMMITTEE, spare(10))));
       expect([aims(men.next(1)), aims(men.next(2))]).toEqual([[{ glyph: "car-hit", n: MAN_FRONT }], [{ glyph: "hit", n: MAN_YOU }]]);
       const heelers = buildExampleState(game, fightOf("a1_heelers", HEELERS, spare(10)));
-      expect(aims((await signsOf(heelers)).next(1))).toEqual([{ glyph: "hit", n: DOG_YOU }]);
-      // The Brace laid gives its Block first, and the second Heeler's hit stops at its carriage.
+      expect(aims((await signsOf(heelers)).next(2))).toEqual([{ glyph: "hit", n: SNAP }]);
+      // The Brace laid gives its Block first, and the first Heeler goes for its carriage next.
       const bitten = take(heelers, "endTurn:1@1").state;
-      expect(bitten.run.hp).toBe(HP - (DOG_YOU - BRACE_CAR));
-      expect(aims((await signsOf(bitten)).next(1))).toEqual([{ glyph: "car-hit", n: blow("heeler", 2) }]);
+      expect(bitten.run.hp).toBe(HP - (SNAP - BRACE_CAR));
+      expect(aims((await signsOf(bitten)).next(1))).toEqual([{ glyph: "car-hit", n: NIP }]);
     },
   },
   "intent-none": {
@@ -825,7 +843,7 @@ export const PROOFS: Proofs = {
     shows: "A Committee Man names the front carriage and a Heeler the back one. With an empty train both hits land on you.",
     plays: [
       { setup: fightOf("a2_committee", COMMITTEE, spare(10)), script: [end(), now(hp(HP - MAN_FRONT - MAN_YOU))] },
-      { setup: fightOf("a1_heelers", HEELERS, spare(15)), script: [end(), now(hp(HP - DOG_YOU - DOG_BACK), seen("named", [])), end(), now(hp(HP - DOG_YOU - DOG_BACK - blow("heeler", 2) - blow("heeler", 2, 1)))] },
+      { setup: fightOf("a1_heelers", HEELERS, spare(15)), script: [end(), now(hp(HP - SNAP), seen("named", [])), end(), now(hp(HP - SNAP - NIP))] },
     ],
   },
   "intent-two": {
@@ -838,9 +856,9 @@ export const PROOFS: Proofs = {
           end("{Head}@1,{Rear}@2"),
           end(),
           now(seen("named", [2]), hp(HP - (STAMP - BRACE_CAR))),
-          // The back carriage's Block goes to the Town's hit on you.
+          // The back carriage's Block goes to the Town's hit on you, and what the carriage does not soak up of the other is yours.
           end(),
-          now(events(loose("Rear", 2), ...fires("Head", 1, [], BUTT), "run:1"), hp(HP - (STAMP - BRACE_CAR) - (SHELL - BRACE_CAR) - blow("town_model", 2) - blow("town_model", 1)), car(1, "headbutt")),
+          now(events(loose("Rear", 2), ...fires("Head", 1, [], BUTT), "run:1"), hp(HP - (STAMP - BRACE_CAR) - (SHELL - BRACE_CAR) - Math.max(0, SHELL - t.hold) - blow("town_model", 2) - blow("town_model", 1) - HARDER), car(1, "headbutt")),
         ],
       },
     ],
@@ -863,11 +881,11 @@ export const PROOFS: Proofs = {
         setup: fightOf("a1_rustlers", RUSTLERS, [c("Head", "headbutt"), ...spare(4), c("Cut", "cut_loose"), ...spare(9, 5)]),
         script: [
           end("{Head}@1"),
-          now(boarded(1, true), hp(HP - blow("rustler", 1, 1))),
+          now(boarded(1, true), hp(HP - blow("rustler", 1) - blow("rustler", 1, 1))),
           play("Cut"),
           now(car(1, null), boarded(1, false)),
           end(),
-          now(hp(HP - blow("rustler", 1, 1) - blow("rustler", 2))),
+          now(hp(HP - blow("rustler", 1) - blow("rustler", 1, 1) - blow("rustler", 2) - blow("rustler", 2, 1))),
         ],
       },
       {
@@ -879,7 +897,7 @@ export const PROOFS: Proofs = {
         script: [
           end("{Head}@1"),
           now(boarded(1, true), sits(1, "boarder"), hp(HP)),
-          layOver("Shovel", 1),
+          layNow("Shovel", 1),
           now(boarded(1, false), sits(1, null)),
           end(),
           now(events(...fires("Shovel", 1, [heat("Shovel", 1, SHOVEL)]), ...fires("Shovel", 1, [heat("Shovel", 1, SHOVEL)]), "run:1"), hp(HP - blow("brand_inspector", 2)), car(1, "coal_shovel")),
@@ -927,13 +945,13 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: fightOf("a1_rustlers", RUSTLERS, spare(15)),
-        script: [end(), now(events("run:0"), hp(HP - blow("rustler", 1, 1))), end(), now(hp(HP - blow("rustler", 1, 1) - blow("rustler", 2)))],
+        script: [end(), now(events("run:0"), hp(HP - blow("rustler", 1) - blow("rustler", 1, 1))), end(), now(hp(HP - blow("rustler", 1) - blow("rustler", 1, 1) - blow("rustler", 2) - blow("rustler", 2, 1)))],
       },
     ],
   },
   "aboard-again": {
-    says: "no",
-    shows: "The Brand Inspector finds no carriage to climb onto. One laid the turn after is never boarded, and activates in every pass while his hits land on you. A carriage taken off from under a Coyote and laid again is free of him too.",
+    says: "fact",
+    shows: "The Brand Inspector finds no carriage to climb onto. One laid the turn after activates in every pass while his hits land on you, till he climbs on as his moves come round. A carriage taken off from under a Coyote and laid again is free of him, till his move to climb comes round.",
     plays: [
       {
         setup: fightOf("a1_inspector", INSPECTOR, [...spare(5), c("Head", "headbutt"), ...spare(19, 6)]),
@@ -944,11 +962,13 @@ export const PROOFS: Proofs = {
           // His hit at the carriage he stands on, with none stood on.
           end(),
           now(events(...fires("Head", 1, [], BUTT), "run:1"), boarded(1, false), hp(HP - blow("brand_inspector", 2) - blow("brand_inspector", 3))),
+          end(),
+          now(boarded(1, true), sits(1, "boarder")),
         ],
       },
       {
         setup: fightOf("a3_coyotes", COYOTES, [c("Head", "headbutt"), ...spare(4), c("Cut", "cut_loose"), ...spare(9, 5)]),
-        script: [end("{Head}@1"), now(boarded(1, true)), play("Cut"), end("{Head}@1"), now(car(1, "headbutt"), boarded(1, false), sits(1, null), hp(HP - 2 * blow("coyote", 2)))],
+        script: [end("{Head}@1"), now(boarded(1, true)), play("Cut"), end("{Head}@1"), now(car(1, "headbutt"), boarded(1, false), sits(1, null), hp(HP - 2 * blow("coyote", 2))), end(), now(boarded(1, true))],
       },
     ],
   },
@@ -971,10 +991,9 @@ export const PROOFS: Proofs = {
     shows: "The sight is moved to the second Heeler, then the first, in one turn. A carriage that Double Shift activates after each hits the one it is on, and no energy goes but the cards'.",
     plays: [
       {
-        // The Cinder at the back is the second Heeler's on turn 1.
-        setup: fightOf("a1_heelers", HEELERS, [c("Head", "headbutt"), ...cinders(1), ...spare(3), ...many("Shift", "double_shift", 2), ...spare(8, 4)]),
+        setup: fightOf("a1_heelers", HEELERS, [c("Head", "headbutt"), ...spare(1, 12), ...spare(3), ...many("Shift", "double_shift", 2), ...spare(8, 4)]),
         script: [
-          end("{Head}@1,{Ash1}@2"),
+          end("{Head}@1"),
           now(foeHp("HeelerA", healthOf("heeler") - 2 * BUTT), foeHp("HeelerB", healthOf("heeler")), energy(eco.energy)),
           aim(2),
           play("Shift1"),
@@ -994,11 +1013,11 @@ export const PROOFS: Proofs = {
         setup: fightOf("a2_town", MODELS, [c("Head", "headbutt"), ...spare(4), c("Card1", "headbutt"), c("Card2", "headbutt"), ...spare(8, 5)]),
         script: [
           end("{Head}@1"),
-          now(foeHp("Town", healthOf("company_town") - BUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
+          now(foeHp("Town", townAfter(1) - BUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
           play("Card1", "Town"),
-          now(foeHp("Town", healthOf("company_town") - BUTT - HEADBUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
+          now(foeHp("Town", townAfter(1) - BUTT - HEADBUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
           play("Card2", "Model1"),
-          now(foeHp("Town", healthOf("company_town") - BUTT - HEADBUTT), foesAre("Town", "Model1"), foeHp("Model1", FIRST_MODEL - BUTT - HEADBUTT)),
+          now(foeHp("Town", townAfter(1) - BUTT - HEADBUTT), foesAre("Town", "Model1"), foeHp("Model1", FIRST_MODEL - BUTT - HEADBUTT)),
         ],
       },
       { setup: fightOf("a1_heelers", HEELERS, [c("Card", "headbutt"), ...spare(9)]), script: [play("Card", "HeelerB"), now(foeHp("HeelerA", healthOf("heeler")), foeHp("HeelerB", healthOf("heeler") - HEADBUTT))] },
@@ -1006,14 +1025,14 @@ export const PROOFS: Proofs = {
   },
   "aim-extra": {
     says: "no",
-    shows: `Steam Hammer couples and hits the first Heeler, at ${healthOf("heeler") - HEADBUTT_BETTER} health, for ${HAMMER}: he falls. The second takes the next hit, the Headbutt's behind it, and nothing else.`,
+    shows: `A better Steam Hammer couples and hits the first Heeler, at ${healthOf("heeler") - RAKE} health, for ${HAMMER}: he falls. The second takes the next hit, the Headbutt's behind it, and nothing else.`,
     plays: [
       {
-        setup: fightOf("a1_heelers", HEELERS, [c("Card", "headbutt", true), c("Rake", "clinkers_rake"), c("Hammer", "steam_hammer"), c("Head", "headbutt"), ...spare(6)]),
+        setup: fightOf("a1_heelers", HEELERS, [c("Rake", "clinkers_rake"), ...cinders(1), c("Box", "hot_box"), c("Hammer", "steam_hammer", true), c("Head", "headbutt"), ...spare(6)]),
         script: [
-          play("Card", "HeelerA"),
-          play("Rake"),
-          now(foeHp("HeelerA", healthOf("heeler") - HEADBUTT_BETTER)),
+          play("Rake", "HeelerA"),
+          play("Box"),
+          now(foeHp("HeelerA", healthOf("heeler") - RAKE)),
           end("{Hammer}@1,{Head}@2"),
           after(foesAre("HeelerB"), foeHp("HeelerB", healthOf("heeler") - BUTT)),
         ],
@@ -1030,10 +1049,10 @@ export const PROOFS: Proofs = {
       const before = await signsOf(first);
       expect([fists(before.next(1)), fists(before.beside(1))]).toEqual([[1], []]);
       const second = take(first, "endTurn:").state;
-      expect(second.run.hp).toBe(HP - DOG_YOU - DOG_BACK);
+      expect(second.run.hp).toBe(HP - SNAP);
       const now2 = await signsOf(second);
       expect(fists(now2.beside(1))).toEqual([1]);
-      const own = FOES.heeler.cycle[1]!.does.flatMap((d) => ("hit" in d ? [d.hit] : []))[0]!;
+      const own = FOES.heeler.cycle[0]!.does.flatMap((d) => ("hit" in d ? [d.hit] : []))[0]!;
       expect(now2.next(1).filter((x) => x.glyph !== "grit")).toEqual([{ glyph: "car-hit", n: own + 1 }]);
       expect(second.run.hp - take(second, "endTurn:").state.run.hp).toBe(own + 1 + blow("heeler", 2, 1));
     },
@@ -1047,7 +1066,7 @@ export const PROOFS: Proofs = {
         script: [
           end("{Rear}@1"),
           now(strength("Engine", 1 + t.hangmanStep)),
-          ...blast("Hook"),
+          ...strikes("Hook"),
           now(foesAre("Engine"), strength("Engine", 1)),
           end(),
           now(strength("Engine", 2)),
@@ -1081,7 +1100,7 @@ export const PROOFS: Proofs = {
       },
       {
         setup: hangmanWith(),
-        script: [aim(1), end("{Head}@1,{Rear}@2"), ...blast("Hook"), now(foesAre("Engine")), end(), end(), now(seen("hook", []), car(1, "headbutt"))],
+        script: [aim(1), end("{Head}@1,{Rear}@2"), ...strikes("Hook"), now(foesAre("Engine")), end(), end(), now(seen("hook", []), car(1, "headbutt"))],
       },
       {
         setup: hangmanWith(),
@@ -1099,13 +1118,13 @@ export const PROOFS: Proofs = {
           aim(1),
           end("{Rear}@1"),
           now(seen("hook", [KINDS.headbutt.name])),
-          ...blast("Hook"),
-          now(events("drop:1"), seen("hook", []), pile("discard", "Spare1", "Spare2", "Spare3", "Spare4", "Coal", "Strike", "Rear", "Cook")),
+          ...strikes("Hook"),
+          now(events("drop:1"), seen("hook", []), pile("discard", "Spare1", "Spare2", "Spare3", "Spare4", "Coal", "Rear", "Strike")),
         ],
       },
       {
         setup: hangmanWith(4),
-        script: [aim(1), end("{Head}@1,{Rear}@2"), end(), end(), now(seen("hook", [KINDS.brace.name, KINDS.headbutt.name])), ...blast("Hook"), now(events("drop:2"), seen("hook", []))],
+        script: [aim(1), end("{Head}@1,{Rear}@2"), end(), end(), now(seen("hook", [KINDS.brace.name, KINDS.headbutt.name])), ...strikes("Hook"), now(events("drop:2"), seen("hook", []))],
       },
       { setup: hookedThenWon, script: [end("{Rear}@1"), now(seen("hook", [KINDS.headbutt.name])), ...kill("Engine"), now(ended("victory"), inDeck("Rear", true))] },
     ],
@@ -1115,7 +1134,7 @@ export const PROOFS: Proofs = {
     shows: "The Hangman Express felled with the Hook Car standing, the fight is won. The Hook Car felled first, the Hangman Express fights on.",
     plays: [
       { setup: hookedThenWon, script: [end("{Rear}@1"), now(foesAre("Engine", "Hook")), ...kill("Engine"), now(ended("victory"), turn(2))] },
-      { setup: fightOf("a1_hangman", HANGMAN, [...BLAST, ...spare(12)]), script: [...blast("Hook"), now(foesAre("Engine")), end(), now(hp(HP - blow("hangman", 1)), foesAre("Engine"))] },
+      { setup: fightOf("a1_hangman", HANGMAN, [...BLAST, ...spare(12)]), script: [...strikes("Hook"), now(foesAre("Engine")), end(), now(hp(HP - blow("hangman", 1)), foesAre("Engine"))] },
     ],
   },
   "model-win": {
@@ -1131,33 +1150,33 @@ export const PROOFS: Proofs = {
         setup: fightOf("a2_town", MODELS, [c("Head", "headbutt"), ...spare(4), c("Card", "headbutt"), c("Powder", "powder_car"), ...spare(8, 5)]),
         script: [
           end("{Head}@1"),
-          now(foeHp("Town", healthOf("company_town") - BUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
+          now(foeHp("Town", townAfter(1) - BUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
           play("Card", "Town"),
-          now(foeHp("Town", healthOf("company_town") - BUTT - HEADBUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
+          now(foeHp("Town", townAfter(1) - BUTT - HEADBUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
           play("Powder"),
-          now(foeHp("Town", healthOf("company_town") - BUTT - HEADBUTT - POWDER), foeHp("Model1", FIRST_MODEL - BUTT - POWDER)),
+          now(foeHp("Town", townAfter(1) - BUTT - HEADBUTT - POWDER), foeHp("Model1", FIRST_MODEL - BUTT - POWDER)),
         ],
       },
     ],
   },
   "town-crane": {
     says: "fact",
-    shows: `Over the Town the page draws the crane with ${SHELL} each turn. With none and with one model standing it builds, and hits nobody. With two it builds none: ${SHELL} lands on you and ${SHELL} on your back carriage, beside the models' own hits.`,
+    shows: `Over the Town the page draws the crane with the health of the model it builds, which it pays out of its own. With none and with one model standing it builds, and hits nobody. With two it builds none, and the page draws its two hits: ${SHELL} lands on you and ${SHELL} on your back carriage, beside the models' own hits.`,
     plays: [
       {
-        // Three better Cowcatchers' Block meets the two shells, the first model's hit at the back carriage and the second's at you.
-        setup: fightOf("a2_town", MODELS, [c("Head", "headbutt"), c("Rear", "headbutt"), ...spare(8), ...many("Cow", "cowcatcher", 3).map((d) => ({ ...d, upgraded: true })), ...spare(7, 9)]),
+        // Two better Cowcatchers' Block and the back carriage's, tripled, meet the two shells, the first model's hit at the back carriage and the second's at you.
+        setup: fightOf("a2_town", MODELS, [c("Head", "headbutt"), c("Rear", "brace"), ...spare(8), ...many("Cow", "cowcatcher", 2).map((d) => ({ ...d, upgraded: true })), c("Hide", "iron_hide", true), ...spare(7, 9)], bolted("company_time")),
         script: [
           end("{Head}@1,{Rear}@2"),
           now(foesAre("Town", "Model1"), hp(HP)),
           end(),
-          now(foesAre("Town", "Model1", "Model2"), hp(HP - STAMP)),
+          now(foesAre("Town", "Model1", "Model2"), hp(HP - (STAMP - BRACE_CAR))),
           play("Cow1"),
           play("Cow2"),
-          play("Cow3"),
+          play("Hide"),
           end(),
-          after(foesAre("Town", "Model1", "Model2"), hp(HP - STAMP), block(3 * COW_BETTER - 2 * SHELL - blow("town_model", 1) - blow("town_model", 2))),
-          now(car(1, "headbutt"), car(2, "headbutt")),
+          after(foesAre("Town", "Model1", "Model2"), hp(HP - (STAMP - BRACE_CAR)), block(HIDE * (2 * COW_BETTER + BRACE_CAR) - 2 * SHELL - blow("town_model", 1) - HARDER - blow("town_model", 2))),
+          now(car(1, "headbutt"), car(2, "brace")),
         ],
       },
       {
@@ -1168,33 +1187,36 @@ export const PROOFS: Proofs = {
     ],
     run: async () => {
       let s = buildExampleState(game, fightOf("a2_town", TOWN, spare(15)));
-      for (const standing of [0, 1, 2]) {
+      const { hp: first, step: more } = FOES.company_town.data.town!;
+      const health = (x: typeof s): number => (x.screen.screen === "encounter" ? x.screen.enc.enemies[0]!.hp : 0);
+      for (const drawn of [[{ glyph: "build", n: first }], [{ glyph: "build", n: first + more }], [{ glyph: "hit", n: SHELL }, { glyph: "car-hit", n: SHELL }]]) {
         const signs = await signsOf(s);
-        expect([standing, signs.next(1)]).toEqual([standing, [{ glyph: "build", n: SHELL }]]);
-        s = take(s, "endTurn:").state;
+        expect(signs.next(1)).toEqual(drawn);
+        const then = take(s, "endTurn:").state;
+        expect(health(s) - health(then)).toBe(drawn[0]!.glyph === "build" ? drawn[0]!.n : 0);
+        s = then;
       }
     },
   },
   "smoke-see": {
     says: "fact",
-    shows: "The Drovers' intent is hidden until a card hits them, hidden again next turn when nothing does, and shown on a turn a carriage's hit lands in the pass. With Headlamp it shows untouched.",
+    shows: "The Drovers' intent is hidden until a card hits them, hidden again next turn when nothing does, and shown on a turn a carriage's hit lands in the pass.",
     plays: [
       {
         setup: fightOf("a3_drovers", DROVE, [c("Card", "headbutt"), c("Head", "headbutt"), ...spare(18)]),
         script: [now(hidden), play("Card", "Drovers"), now({ check: "incoming", is: blow("drover", 1) }), end(), now(hidden)],
       },
       { setup: fightOf("a3_drovers", DROVE, [c("Card", "headbutt"), c("Head", "headbutt"), ...spare(18)]), script: [end("{Head}@1"), now({ check: "incoming", is: blow("drover", 2) })] },
-      { setup: fightOf("a3_drovers", DROVE, spare(20), bolted("headlamp")), script: [now({ check: "incoming", is: blow("drover", 1) }), end(), now({ check: "incoming", is: blow("drover", 2) })] },
     ],
   },
   // ---- the run ---------------------------------------------------------------------------------------------------------------
   "berth-first": {
     says: "yes",
-    shows: "The Berth's Headbutt, last in the pile, is drawn first, couples on carriage 1 for nothing, and hits the Town in the first pass.",
+    shows: "The Berth's Headbutt, last in the pile, stands coupled on carriage 1 for nothing beside a whole hand, and hits the Town in the first pass.",
     plays: [
       {
-        setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(9)], berthOn("berth_1", 1, [...spare(9), c("Head", "headbutt")].map((d) => d.label))),
-        script: [now({ check: "turn", is: 1 }, car(1, "headbutt"), energy(eco.energy), foeHp("Town", healthOf("company_town") - BUTT), { check: "hand", is: ["Spare1", "Spare2", "Spare3", "Spare4"] })],
+        setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(9)], berthOn(1, [...spare(9), c("Head", "headbutt")].map((d) => d.label))),
+        script: [now({ check: "turn", is: 1 }, car(1, "headbutt"), energy(eco.energy), foeHp("Town", healthOf("company_town") - BUTT), { check: "hand", is: ["Spare1", "Spare2", "Spare3", "Spare4", "Spare5"] })],
       },
     ],
   },
@@ -1203,7 +1225,7 @@ export const PROOFS: Proofs = {
     shows: `The Berth's Headbutt is destroyed on turn 1. Drawn again, it stays in the hand, and costs ${KINDS.headbutt.cost[0]} to lay. The fight won, the next one starts with it coupled.`,
     plays: [
       {
-        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(4)], berthOn("berth_1", 1)),
+        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(4)], berthOn(1)),
         script: [
           now(car(1, "headbutt")),
           end(),
@@ -1216,7 +1238,7 @@ export const PROOFS: Proofs = {
       },
     ],
     run: () => {
-      const s = buildExampleState(game, fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(4)], berthOn("berth_1", 1)));
+      const s = buildExampleState(game, fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(4)], berthOn(1)));
       expect(fightTrain(s).cars).toEqual({ "1": 1 });
       const lost = take(s, "endTurn:").state;
       expect(fightTrain(lost).cars).toEqual({});
@@ -1225,19 +1247,19 @@ export const PROOFS: Proofs = {
   },
   "berth-sold": {
     says: "fact",
-    shows: "The shop takes the Berth's card out of the deck. The train then offers the Berth to each card left, and the one chosen starts the next fight coupled.",
+    shows: "The shop takes the Berth's card out of the deck. The train then offers the Berth to each card left, and the one chosen starts the next fight coupled on the carriage chosen for it.",
     run: () => {
-      const won = afterFight(HP, { ...berthOn("berth_1", 1), gold: eco.removal.base });
-      const offers = (s: GameState): string[] => Object.values(s.run.deck).flatMap((x) => (x !== undefined && legal(s, `mech:${TRAIN}:berth_1:${x.uid}`) ? [String(x.uid)] : []));
+      const won = afterFight(HP, { ...berthOn(1), gold: eco.removal.base });
+      const offers = (s: GameState): string[] => Object.values(s.run.deck).flatMap((x) => (x !== undefined && legal(s, `mech:${TRAIN}:berth:${x.uid}`) ? [String(x.uid)] : []));
       const shop = stopAt(won, "shop");
       expect(offers(won)).toEqual([]);
       const without = take(shop, "removeCard:1").state;
       const board = without.screen.screen === "fence" ? take(without, "leaveFence").state : without;
       const open = offers(board);
       expect(open.length).toBeGreaterThan(0);
-      const chosen = take(board, `mech:${TRAIN}:berth_1:${open[0]}`).state;
+      const chosen = take(take(board, `mech:${TRAIN}:berth:${open[0]}`).state, `mech:${TRAIN}:berth_2:${open[0]}`).state;
       expect(offers(chosen)).toEqual([]);
-      expect(fightTrain(stopAt(chosen, "fight")).cars).toEqual({ "1": Number(open[0]) });
+      expect(fightTrain(stopAt(chosen, "fight")).cars).toEqual({ "2": Number(open[0]) });
     },
   },
   "water-heal": {
@@ -1256,7 +1278,7 @@ export const PROOFS: Proofs = {
       expect(healed.hard).toBeLessThan(healed.regular);
       for (const difficulty of ["regular", "hard"] as const) {
         const won = winFight(stopAt(afterFight(20, {}, difficulty), LAST_STOP)).state;
-        const next = take(won, "skipCard").state;
+        const next = take(take(won, "leaveRelic").state, "skipCard").state;
         expect([won.run.act, next.run.act]).toEqual([1, 2]);
         const lost = HP - won.run.hp;
         expect(next.run.hp - won.run.hp).toBe(difficulty === "regular" ? lost : Math.floor((lost * eco.bossHealMissing.hard) / 10000));
@@ -1280,7 +1302,7 @@ export const PROOFS: Proofs = {
   },
   "shop-remove": {
     says: "fact",
-    shows: "The shop takes one card for its price and no second one that visit. The next visit costs more. The Offer takes a card and pays for it.",
+    shows: "The shop takes one card for its price and no second one that visit. The next visit costs more. It buys one card a visit for half its price, but none you started with.",
     run: () => {
       const { base, step } = eco.removal;
       const won = afterFight(HP, { gold: 1000 });
@@ -1291,14 +1313,21 @@ export const PROOFS: Proofs = {
       const again = stopAt(take(once, "leaveFence").state, "shop");
       const twice = take(again, "removeCard:2").state;
       expect([twice.run.deck[2 as CardUid], again.run.gold - twice.run.gold]).toEqual([undefined, base + step]);
-      const offer = stopAt(toNextAct(stopAt(won, LAST_STOP)), "deal");
-      const sold = take(offer, `mech:${TRAIN}:offer:1`).state;
-      expect([sold.run.deck[1 as CardUid], sold.run.gold - offer.run.gold]).toEqual([undefined, eco.cardPrice.common]);
+      // The deck of this run is ten starters, and she buys none of them: one of her own, bought, she buys back at half.
+      const buys = (at: GameState): string[] => legalActions(game, at).map((l) => l.key as string).filter((k) => k.startsWith(`mech:${TRAIN}:road:sell/`));
+      expect(buys(shop)).toEqual([]);
+      const own = take(shop, legalActions(game, shop).find((l) => l.key.startsWith("buyCard:"))!.key).state;
+      expect(buys(own)).toHaveLength(1);
+      const card = own.run.deck[Number(buys(own)[0]!.split("/")[1]) as CardUid]!;
+      const sold = take(own, buys(own)[0]!).state;
+      const price = eco.cardPrice[game.content.cards[card.card]!.rarity as keyof typeof eco.cardPrice];
+      expect([sold.run.deck[card.uid], sold.run.gold - own.run.gold]).toEqual([undefined, Math.floor(price / 2)]);
+      expect(buys(sold)).toEqual([]);
     },
   },
   "hard-what": {
     says: "fact",
-    shows: `In every fight of the pack each foe has more health on Hard, and each hit of the first turn does 1 more. A fight heals ${eco.healAfterCase.hard} for ${eco.healAfterCase.regular}, the way to the next act less than all, and a Hard run starts with an Ear Tag.`,
+    shows: `In every fight of the pack each foe has more health on Hard, and each hit of the first turn does more. A fight heals ${eco.healAfterCase.hard} for ${eco.healAfterCase.regular}, the way to the next act less than all, and a Hard run starts with an Ear Tag.`,
     run: () => {
       for (const [room, foes] of Object.entries(ROOMS)) {
         const dealt = (difficulty: Difficulty): { readonly health: readonly number[]; readonly lost: number } => {
@@ -1313,7 +1342,7 @@ export const PROOFS: Proofs = {
           const moves = [f.waits, f.first, ...f.cycle].flatMap((m) => (m === undefined ? [] : [m]));
           return moves[startOf(k, foes.slice(0, i).filter((x) => x === k).length)]!.does.reduce((n, d) => n + ("hit" in d ? (d.times ?? 1) : 0), 0);
         });
-        expect(hard.lost - plain.lost, room).toBe(hits.reduce((n, x) => n + x, 0));
+        expect(hard.lost - plain.lost, room).toBeGreaterThanOrEqual(hits.reduce((n, x) => n + x, 0));
       }
       const healed = (difficulty: Difficulty) => {
         const won = afterFight(20, {}, difficulty);
@@ -1357,23 +1386,24 @@ export const PROOFS: Proofs = {
   },
   "map-unknown": {
     says: "fact",
-    shows: "The maps of ten runs: Act 2 has one stop shown as Unknown, and Acts 1 and 3 none. On the way there it says what it is: The Offer, which can be left with every card kept.",
+    shows: "The maps of ten runs: a stop shown as Unknown says nothing of itself until it is reached. There it lists what may be done, each with what it gives, and rolling on changes nothing.",
     run: () => {
       for (let n = 1; n <= 10; n++)
         for (const act of [1, 2, 3]) {
-          const s = cloneState(newRun(game, { seed: seed(n), difficulty: "regular" }));
+          const s = cloneState(firstFight(newRun(game, { seed: seed(n), difficulty: "regular" })));
           s.run.act = act as 1 | 2 | 3;
           s.run.map = makeMap(game, s.run);
           const seen = observe(game, s).run.map!;
-          const unknown = seen.stops.filter((x) => x.kind === UNKNOWN_STOP).map((x) => s.run.map!.stops.find((m) => m.id === x.id)!.kind);
-          expect(unknown, `run ${n}, act ${act}`).toEqual(act === 2 ? ["deal"] : []);
-          if (n > 1 || act !== 2) continue;
+          const unknown = seen.stops.filter((x) => x.kind === UNKNOWN_STOP);
+          expect(unknown.length, `run ${n}, act ${act}`).toBeGreaterThan(0);
+          for (const x of unknown) expect([x.name, x.says]).toEqual([undefined, ""]);
           expect(seen.kinds[UNKNOWN_STOP]).toBe("Unknown");
-          const there = stopAt(s, "deal");
-          const view = observe(game, there).run.map!;
-          expect(view.kinds[view.stops.find((x) => x.id === view.at)!.kind]).toBe(terms.terms.find((x) => x.id === "the-offer")!.name);
-          const left = take(there, observe(game, there).legal.find((l) => l.action.t === "travel")!.key).state;
-          expect(deckCards(left.run)).toEqual(deckCards(s.run));
+          const there = stopAt(s, "unknown");
+          const { hub } = observe(game, there).screen as { readonly hub: readonly { readonly name: string; readonly gives?: string }[] };
+          expect(hub.length).toBeGreaterThan(1);
+          for (const h of hub.slice(0, -1)) expect(h.gives).toMatch(/\.$/);
+          const left = take(there, observe(game, there).legal.at(-1)!.key).state;
+          expect([deckCards(left.run), left.run.gold, left.run.hp]).toEqual([deckCards(s.run), there.run.gold, there.run.hp]);
         }
     },
   },

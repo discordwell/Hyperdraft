@@ -12,7 +12,7 @@ import type { Page } from "@playwright/test";
 import type { ShellHooks } from "../../src/page.ts";
 import type { By } from "../drive.ts";
 import { backOut, behindNow, perform, pressAgain, still, wayDrawn } from "../drive.ts";
-import { wayWords } from "../controls.ts";
+import { wayKind } from "../controls.ts";
 import { ACT_MS } from "./finger.ts";
 
 type Win = { __yard: ShellHooks };
@@ -45,9 +45,10 @@ export async function proveBehind(page: Page, by: By, fresh: (page: Page) => Pro
     // A page under a panel (a scene the run plays) is not one a player acts on until they go on from it.
     const [kind, over] = await page.evaluate(() => [document.body.getAttribute("data-page-kind"), document.body.getAttribute("data-page-over")]);
     if (kind === null || over !== null) continue;
-    // Each way on the page once (its controls from the one drawn now), by the first action behind it.
+    // Each way on the page once (its controls from the one drawn now), by the first action behind it; a way through each
+    // card of an opened deck is one way (2026-12-22: 17 cards, each its own, ran past the spec's five minutes).
     const openers = new Map<string, { readonly key: string; readonly n: number; readonly depth: number }>();
-    for (const b of await behindNow(page)) if (!openers.has(wayWords(b.via))) openers.set(wayWords(b.via), { key: b.key, n: b.openers, depth: b.via.length });
+    for (const b of await behindNow(page)) if (!openers.has(wayKind(b.via))) openers.set(wayKind(b.via), { key: b.key, n: b.openers, depth: b.via.length });
     for (const [way, { key, n, depth }] of openers) {
       const id = `${kind} ${way}`;
       if (proved.has(id)) continue;

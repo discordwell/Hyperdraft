@@ -8,7 +8,7 @@ import { KIND_KEYS, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE, LOUD_BY } from "../mechanics/types.ts";
 
 /** How loud a quiet card is: the number to turn. Too weak, 4. At 2 it is no big noise, and what reads the big noise goes blank. */
-const QUIET_IS = 3;
+export const QUIET_IS = 3;
 
 const TIERS = ["base", "upgraded"] as const;
 
@@ -24,7 +24,7 @@ export const BACK_TO_FRONT_EARMUFFS: DealFile = {
           const at = effect.length - 1;
           const last = effect[at]!;
           const printed = last.op === "mech" ? last.n : 0;
-          // A card whose own count makes its noise (Encore's better face, Jumble Sale) is a loud card: its count makes none here.
+          // A card whose own count makes its noise (Encore's better face, Down the Chute) is a loud card: its count makes none here.
           const counts = effect.flatMap((op, i) => (op.op === "mech" && op.id === CAGE && LOUD_BY.has(op.ev) ? [i] : []));
           const turned = printed === 0 && counts.length === 0 ? QUIET_IS : 0;
           return [

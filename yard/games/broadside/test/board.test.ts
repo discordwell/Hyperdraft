@@ -5,7 +5,7 @@ import { loadsOf } from "../client/board/loads.ts";
 import { type Loads, type Timed, makeTurn, timeline } from "../client/board/turn.js";
 import { book, fight } from "../content/index.ts";
 import type { Ev } from "../fight/index.ts";
-import { loose, pick } from "../rules/dice.ts";
+import { loose, pick } from "../../../packages/run/src/dice.ts";
 import { act, road } from "./road.ts";
 
 const groups = Object.keys(book.groups).filter((id) => book.groups[id]?.act === 1);
@@ -17,7 +17,7 @@ function turnsOf(group: string, seed: number): { events: readonly Ev[]; loads: L
   const d = loose(seed);
   const deck = Array.from({ length: 14 }, (_, i) => ({ uid: `c${i}`, id: pick(d, cards), level: 0 }));
   const turns: { events: readonly Ev[]; loads: Loads }[] = [];
-  let s = fight.start({ seed, act: g.act, rank: g.rank, group, foes: g.foes, deck, artifacts: [], hull: 70, hullMax: 70, rules: { ...book.numbers.rules } });
+  let s = fight.start({ seed, act: g.act, rank: g.rank, group, foes: g.foes, deck, artifacts: [], health: 70, healthMax: 70, rules: { ...book.numbers.rules } });
   while (fight.over(s) === null && turns.length < 12) {
     const acts = fight.legal(s);
     const act = d() < 0.2 ? acts[0]! : pick(d, acts);

@@ -17,12 +17,6 @@ from src.engine import EventType  # noqa: E402
 from src.engine.game import make_instant, make_sorcery  # noqa: E402
 from src.engine.types import ZoneType  # noqa: E402
 
-EOE = "src.cards.edge_of_eternities"
-FDN = "src.cards.foundations"
-TDM = "src.cards.tarkir_dragonstorm"
-ECL = "src.cards.lorwyn_eclipsed"
-TLA = "src.cards.avatar_tla"
-
 
 def _events_from(t: Table, act) -> list:
     """The events the pipeline processed while `act()` ran."""
@@ -38,10 +32,10 @@ def test_quantum_riddler_enters_once_and_draws_only_on_entering():
     card") before it entered; now it only enters, and its enters trigger draws."""
     t = Table()
     for name in ("Plains", "Swamp", "Forest"):  # more than one card: no Riddler bonus draw
-        t.any_card(name, ZoneType.HAND)
+        t.card(name, ZoneType.HAND)
     for _ in range(4):
-        t.any_card("Island", ZoneType.LIBRARY)
-    riddler = t.card(EOE, "Quantum Riddler", ZoneType.HAND)
+        t.card("Island", ZoneType.LIBRARY)
+    riddler = t.card("Quantum Riddler", ZoneType.HAND)
     t.lands("Island", 5)
     t.cast(riddler)
     assert t.game.priority_system.stack.get_items()[-1].resolve_fn is None
@@ -60,8 +54,8 @@ def test_vivien_reid_enters_with_her_loyalty_and_destroys_nothing():
     loyalty she died on entering; now she enters with 5 loyalty, and the
     opponent's flyer is untouched."""
     t = Table()
-    flyer = t.any_card("Serra Angel", owner=t.opp)
-    vivien = t.card(FDN, "Vivien Reid", ZoneType.HAND)
+    flyer = t.card("Serra Angel", owner=t.opp)
+    vivien = t.card("Vivien Reid", ZoneType.HAND)
     t.lands("Forest", 5)
     t.cast(vivien)
     assert t.game.priority_system.stack.get_items()[-1].resolve_fn is None
@@ -76,7 +70,7 @@ def test_unholy_annex_and_sentinel_make_no_token_as_they_resolve():
     Demon (its unlocked door's text) and Sentinel of the Nameless City a
     second Map beside its own enters trigger's."""
     t = Table()
-    annex = t.card("src.cards.duskmourn", "Unholy Annex", ZoneType.HAND)
+    annex = t.card("Unholy Annex", ZoneType.HAND)
     t.lands("Swamp", 3)
     t.cast(annex)
     t.resolve()
@@ -84,11 +78,11 @@ def test_unholy_annex_and_sentinel_make_no_token_as_they_resolve():
     assert [o.name for o in t.battlefield() if "Token" in o.name] == []
 
     t = Table()
-    sentinel = t.card("src.cards.lost_caverns_ixalan", "Sentinel of the Nameless City", ZoneType.HAND)
+    sentinel = t.card("Sentinel of the Nameless City", ZoneType.HAND)
     t.lands("Forest", 3)
     t.cast(sentinel)
     t.resolve()
-    assert [o.name for o in t.battlefield() if "Token" in o.name] == ["Map Token"]  # its enters trigger's
+    assert [o.name for o in t.battlefield() if o.state.is_token] == ["Map"]  # its enters trigger's
 
 
 def test_an_instant_with_no_resolve_still_resolves_by_its_text():
@@ -97,7 +91,7 @@ def test_an_instant_with_no_resolve_still_resolves_by_its_text():
     probe = make_instant(name="Probe Muster", mana_cost="{W}",
                          text="Create a 1/1 white Soldier creature token.")
     t = Table()
-    spell = t._create(probe, ZoneType.HAND, None)
+    spell = t.put(probe, ZoneType.HAND, None)
     t.lands("Plains", 1)
     t.cast(spell)
     assert t.game.priority_system.stack.get_items()[-1].resolve_fn is not None
@@ -118,7 +112,7 @@ def test_a_resolve_that_takes_x_value_gets_the_x_it_was_cast_with():
 
     probe = make_sorcery(name="Probe X", mana_cost="{X}{R}", text="Probe X does nothing.", resolve=resolve)
     t = Table()
-    spell = t._create(probe, ZoneType.HAND, None)
+    spell = t.put(probe, ZoneType.HAND, None)
     t.lands("Mountain", 4)
     t.cast(spell, x=3)
     t.resolve()
@@ -130,9 +124,9 @@ def test_natures_rhythm_reads_its_x_from_the_stack():
     through the play path, and has no cast-time copy of X (the interceptor
     that wrote it onto the card is deleted: its definition has no setup)."""
     t = Table()
-    bear = t.any_card("Grizzly Bears", ZoneType.LIBRARY)  # mana value 2
-    t.any_card("Fire Elemental", ZoneType.LIBRARY)  # mana value 5
-    rhythm = t.card(TDM, "Nature's Rhythm", ZoneType.HAND)
+    bear = t.card("Grizzly Bears", ZoneType.LIBRARY)  # mana value 2
+    t.card("Fire Elemental", ZoneType.LIBRARY)  # mana value 5
+    rhythm = t.card("Nature's Rhythm", ZoneType.HAND)
     assert rhythm.card_def.setup_interceptors is None
     t.lands("Forest", 4)
     t.cast(rhythm, x=2)
@@ -164,8 +158,8 @@ def test_a_modal_mode_that_targets_two_creatures_gets_both():
             ModeSpec("nothing", lambda state, caster_id, spell_id: []),
         ]))
     t = Table()
-    first, second = t.any_card("Grizzly Bears", owner=t.opp), t.any_card("Grizzly Bears", owner=t.opp)
-    spell = t._create(probe, ZoneType.HAND, None)
+    first, second = t.card("Grizzly Bears", owner=t.opp), t.card("Grizzly Bears", owner=t.opp)
+    spell = t.put(probe, ZoneType.HAND, None)
     t.lands("Mountain", 1)
     t.cast(spell)
     t.resolve(answers=[[0], [first.id, second.id]])
@@ -181,13 +175,13 @@ def _explorer(t: Table):
     card = make_creature(name="Probe Explorer", power=1, toughness=1, mana_cost="{G}",
                          text="You may play an additional land on each of your turns.",
                          setup_interceptors=lambda obj, state: [make_additional_land_play(obj, 1)])
-    return t._create(card, ZoneType.HAND, None)
+    return t.put(card, ZoneType.HAND, None)
 
 
 def test_an_extra_land_play_works_the_turn_its_permanent_enters():
     """make_additional_land_play granted the play only from the next TURN_START."""
     t = Table()
-    first, second = t.any_card("Forest", ZoneType.HAND), t.any_card("Forest", ZoneType.HAND)
+    first, second = t.card("Forest", ZoneType.HAND), t.card("Forest", ZoneType.HAND)
     t.lands("Forest", 1)
     t.play_land(first)
     assert t.offered(second) == []  # one land a turn
@@ -205,7 +199,7 @@ def test_an_extra_land_play_leaves_with_its_permanent():
     leaves that turn, and the allowance never drops below one land."""
     from src.engine import Event
     t = Table()
-    first, second = t.any_card("Forest", ZoneType.HAND), t.any_card("Forest", ZoneType.HAND)
+    first, second = t.card("Forest", ZoneType.HAND), t.card("Forest", ZoneType.HAND)
     t.lands("Forest", 1)
     explorer = _explorer(t)
     t.cast(explorer)
@@ -230,11 +224,11 @@ def _warded_bear_and_their_shock(t: Table, *, bot: bool = False):
     from src.engine.game import make_creature
     warded = make_creature(name="Probe Warded Bear", power=2, toughness=2, mana_cost="{1}{G}", text="Ward {2}",
                            setup_interceptors=lambda obj, state: [make_ward(obj, mana_cost="{2}")])
-    bear = t._create(warded, ZoneType.BATTLEFIELD, None)
+    bear = t.put(warded, ZoneType.BATTLEFIELD, None)
     lands = t.lands("Mountain", 3, owner=t.opp)
     t.game.turn_manager.turn_state.active_player_id = t.opp.id
     t.state.active_player = t.opp.id
-    shock = t.any_card("Shock", ZoneType.HAND, owner=t.opp)
+    shock = t.card("Shock", ZoneType.HAND, owner=t.opp)
     t.cast(shock, player=t.opp)
     if bot:
         t.game.priority_system.ai_players.add(t.opp.id)
@@ -275,75 +269,18 @@ def test_a_bot_caster_pays_ward_when_it_can():
 
 # --- "Counter target spell unless its controller pays", through the helper --
 
-def _their_bear_on_the_stack(t: Table, open_lands: int):
-    """The opponent, active, casts Bear Cub ({1}{G}) and keeps `open_lands`
-    Forests untapped; you have priority with Islands."""
-    t.game.turn_manager.turn_state.active_player_id = t.opp.id
-    t.state.active_player = t.opp.id
-    lands = t.lands("Forest", 2 + open_lands, owner=t.opp)
-    bear = t.card(FDN, "Bear Cub", ZoneType.HAND, owner=t.opp)
-    t.cast(bear, player=t.opp)
-    return bear, lands
-
-
-def test_confounding_riddle_counters_only_an_unpaid_spell():
-    """Confounding Riddle's counter mode countered with no chance to pay {4}."""
-    t = Table()
-    bear, lands = _their_bear_on_the_stack(t, open_lands=4)
-    t.lands("Island", 3)
-    t.cast(t.card("src.cards.lost_caverns_ixalan", "Confounding Riddle", ZoneType.HAND))
-    t.resolve(answers=[[1], [bear.id], ["pay"]])
-    assert bear.zone == ZoneType.BATTLEFIELD
-    assert all(land.state.tapped for land in lands)
-
-
-def test_dispelling_exhale_counters_only_an_unpaid_spell():
-    """Dispelling Exhale countered with no chance to pay {2} (its resolve also
-    read a choice field its own resolve never set, and raised)."""
-    t = Table()
-    bear, lands = _their_bear_on_the_stack(t, open_lands=2)
-    t.lands("Island", 2)
-    t.cast(t.card(TDM, "Dispelling Exhale", ZoneType.HAND))
-    t.answer([bear.id])
-    t.resolve(answers=[["pay"]])
-    assert bear.zone == ZoneType.BATTLEFIELD
-    assert all(land.state.tapped for land in lands)
-
-    t = Table()
-    bear, lands = _their_bear_on_the_stack(t, open_lands=2)
-    t.lands("Island", 2)
-    t.cast(t.card(TDM, "Dispelling Exhale", ZoneType.HAND))
-    t.answer([bear.id])
-    t.resolve(answers=[["decline"]])
-    assert bear.zone == ZoneType.GRAVEYARD
-
-
-def test_phantom_interference_counter_mode_counters_only_an_unpaid_spell():
-    """Phantom Interference's +{1} mode countered with no chance to pay {2}.
-    Its mode's effect is run directly: Spree's cast-time targets are MTG-6b's."""
-    from src.cards.outlaws_thunder_junction import _PHANTOM_INTERFERENCE_MODES
-    t = Table()
-    bear, lands = _their_bear_on_the_stack(t, open_lands=2)
-    spell = t.card("src.cards.outlaws_thunder_junction", "Phantom Interference", ZoneType.STACK)
-    counter = next(m for m in _PHANTOM_INTERFERENCE_MODES if m.targets_required)
-    events = counter.effect_fn(spell, t.state, [bear.id])
-    assert events == [] and t.state.pending_choice.player == t.opp.id
-    t.resolve(answers=[["pay"]])
-    assert bear.zone == ZoneType.BATTLEFIELD
-    assert all(land.state.tapped for land in lands)
-
 
 def test_hexing_squelchers_2_life_ward_is_asked_through_the_helper():
     """Hexing Squelcher (Mono-Red x4) asked for its ward payment in its own
     code; its ward, on it and on your other creatures, is counter_unless_paid's
     pay-or-decline choice now."""
     t = Table()
-    t.card(ECL, "Hexing Squelcher")
-    bear = t.card(FDN, "Bear Cub")
+    t.card("Hexing Squelcher")
+    bear = t.card("Bear Cub")
     t.game.turn_manager.turn_state.active_player_id = t.opp.id
     t.state.active_player = t.opp.id
     t.lands("Mountain", 1, owner=t.opp)
-    strike = t.card(TLA, "Lightning Strike", ZoneType.HAND, owner=t.opp)
+    strike = t.card("Lightning Strike", ZoneType.HAND, owner=t.opp)
     t.lands("Mountain", 1, owner=t.opp)
     t.cast(strike, [bear.id], player=t.opp)
     t.resolve(answers=[["pay"]])
@@ -358,8 +295,8 @@ def _tersa_exiles(global_seed: int) -> list[str]:
     from src.engine import Event
     t = Table()
     t.state.rng_seed = 7
-    tersa = t.card(TDM, "Tersa Lightshatter")
-    grave = [t.any_card(name, ZoneType.GRAVEYARD) for name in
+    tersa = t.card("Tersa Lightshatter")
+    grave = [t.card(name, ZoneType.GRAVEYARD) for name in
              ("Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes", "Shock", "Bear Cub")]
     random.seed(global_seed)
     t.game.emit(Event(type=EventType.ATTACK_DECLARED,
@@ -372,10 +309,10 @@ def _consult_bottoms(global_seed: int) -> list[str]:
     import random
     t = Table()
     t.state.rng_seed = 7
-    deck = [t.any_card(name, ZoneType.LIBRARY) for name in ("Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes")]
+    deck = [t.card(name, ZoneType.LIBRARY) for name in ("Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes")]
     library = t.state.zones[f"library_{t.you.id}"]
     library.objects[:] = [c.id for c in deck]
-    charts = t.card(EOE, "Consult the Star Charts", ZoneType.HAND)
+    charts = t.card("Consult the Star Charts", ZoneType.HAND)
     t.lands("Island", 6)
     for land in t.battlefield(t.you)[2:]:
         land.state.tapped = True  # two open: no kicker

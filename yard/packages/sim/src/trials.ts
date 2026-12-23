@@ -53,8 +53,8 @@ type Met = { readonly named: readonly CaseId[]; readonly pools: readonly (readon
  * The trial set of the act `state` stands in, read from what the player can see: the map's stops still ahead (a named
  * stop's case, else DRAWN cases from its kind's pool with the stop's marks), or on the lead board the open leads' cases
  * and DRAWN from the act's pool; up to HARD hard cases the same way; the boss its flags choose now; and readiness: the
- * last act's boss, and from the second act on the next act's first hard case. `state` may be any sample of the
- * decision's state.
+ * last act's boss (the one the act lists first, where it has more), and from the second act on the next act's first hard
+ * case. `state` may be any sample of the decision's state.
  */
 export function trialSet(game: Game, state: GameState): TrialSet {
   const run = state.run;

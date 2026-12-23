@@ -48,4 +48,12 @@ describe("the introduction on a phone", () => {
     expect(picture).toContain(`data-intro-share="${PHONE_PICTURE_SHARES[0]}"`);
     expect([...PHONE_PICTURE_SHARES].sort((a, b) => b - a)).toEqual([...PHONE_PICTURE_SHARES]);
   });
+
+  // Four lines of a talk, two of them by one speaker running, ran out of the column at 750 by 340 (last-train, 2026-12-22).
+  it("names a speaker once over the lines they say one after another", () => {
+    const talk: Intro = { who: "the courier", doing: "carrying the letter", screens: [{ picture: "panel/road", lines: [{ by: "Ann", text: "Who drives?" }, { by: "Bo", text: "Not me." }, { by: "Bo", text: "Ask her." }, { by: "Ann", text: "Fine." }] }] };
+    const m = drawn(at(750, 340), talk);
+    expect([...m.matchAll(/data-intro-by=""[^>]*>([^<]*)</g)].map((x) => x[1])).toEqual(["Ann", "Bo", "Ann"]);
+    for (const l of ["Who drives?", "Not me.", "Ask her.", "Fine."]) expect(m).toContain(l);
+  });
 });

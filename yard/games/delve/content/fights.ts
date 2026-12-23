@@ -5,8 +5,10 @@
 //
 // A fight is won by clearing the room: the course has no second way (secondWay false), so each case has no step
 // (`beats: []`) and the room's clearing passes it at every tier (rule 181). A fight of two waves brings its second as
-// the room is cleared (rule 180); only the cold opens Wolves at the Door and Under the Floor bring it on turn 2 if the
-// room is not cleared first (T5 r3). Each fight says its place on `mech.course` and the kind its noise wakes on
+// the room is cleared (rule 180). Five bring it by a turn at the latest, if the room is not cleared first: the cold opens
+// Wolves at the Door and Under the Floor on turn 2 (T5 r3), and, as asked on 2026-12-22, Stone Hounds on turn 2 and Miner,
+// Hound and Mender and Shell and Eel on turn 3. Who waits is at the edge of the page from turn one, and nothing counts down. Each
+// fight says its place on `mech.course` and the kind its noise wakes on
 // `mech.noise`. Four fights of the Old Country and one of the King's Stair give a piece of the King's kit as they close
 // (kit.ts), each marked on its map stop.
 
@@ -29,8 +31,8 @@ export const CASES: readonly CaseDef[] = [...ACT_ONE.cases, ...ACT_TWO.cases, ..
 /** Each act's cold opens, act by act: a run meets one of each act's, on its map's first row (map.ts). */
 export const COLD_OPENS: readonly (readonly CaseId[])[] = [ACT_ONE.coldOpens, ACT_TWO.coldOpens, ACT_THREE.coldOpens];
 
-/** Each act's middle fight, act by act: the act's row of one every road runs through (map.ts). */
-export const MIDDLES: readonly CaseId[] = [ACT_ONE.middle, ACT_TWO.middle, ACT_THREE.middle];
+/** Each act's middle fights, act by act: a run meets one of each act's, on the row of one every road runs through (map.ts). */
+export const MIDDLES: readonly (readonly CaseId[])[] = [ACT_ONE.middles, ACT_TWO.middles, ACT_THREE.middles];
 
 /** The lowest row of its act's map each case may stand on, where the act sets one (map.ts `caseRows`). */
 export const CASE_ROWS: Readonly<Record<CaseId, number>> = { ...ACT_ONE.caseRows, ...ACT_THREE.caseRows };

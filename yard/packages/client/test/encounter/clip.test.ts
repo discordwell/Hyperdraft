@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import { noir, wineCellarExample } from "@yard/content-noir";
-import { receiptRows } from "../../src/encounter/plan.ts";
+import { lostWhy, receiptRows } from "../../src/encounter/plan.ts";
 import { spendSlotRects } from "../../src/shared/layout/encounter.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
@@ -61,6 +61,20 @@ describe("the spend clip", () => {
     expect(tagsWith(markup, { "data-slot": "2" })).toHaveLength(0);
     expect(markup).not.toContain("data-lost=");
     expect(markup).not.toContain("data-floor=");
+  });
+
+  // Regression (two whole runs on Hard, 2026-12-22): "No step left in this case takes key" stood under a step that asked for three keys next.
+  it("says of a lost symbol that no step left takes it only when none does, the waiting ones too", async () => {
+    await assets();
+    const { store } = s1();
+    // A Duck is a key: neither open step takes one, and Down the stairs, which waits, does.
+    store.stage(uidOf(store, "Duck"));
+    const staged = store.getSnapshot().staging.spend;
+    const p = store.currentSession()!.plan(staged, false)!;
+    expect(p.landing.lost).toEqual({ symbols: ["key"], wilds: 0 });
+    expect(new Map(receiptRows(p, enc(store), staged, [], (u) => `Enemy ${u}`)).get("LOST")).toBe("key. No open step takes it, and a step that waits takes nothing yet.");
+    // Lips go on the first step alone, and once it is behind you nothing asks for them.
+    expect(lostWhy({ ...p.landing, lost: { symbols: ["lips"], wilds: 0 } }, enc(store), "lips")).toBe("No step left in this case takes lips.");
   });
 
   it("reads CLOSE THE CASE when the spend ends the encounter, with nothing under it", async () => {

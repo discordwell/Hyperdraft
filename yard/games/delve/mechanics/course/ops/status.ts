@@ -13,12 +13,14 @@ import type { CardUid, EncSim, EnemyUid, StatusStacks, UnitRef } from "../../../
 import { RULE_FACTORS, applyStatus, changeStacks, differentStatuses, enemyByUid, loseBlock, loseHp, statusKit, statusNameIn, statusesOf } from "../../../../../packages/core/src/index.ts";
 import { STATUSES, STATUS_ID } from "../../../content/statuses.ts";
 import type { FoeRef, OpOf, StatusUnit, StatusWord, Who } from "../../types.ts";
+import { comesForward } from "../../noise/index.ts";
 import type { ScaleWord } from "../scales.ts";
 import { SCALES } from "../scales.ts";
 import { amountAt, sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
-import { SCALE_OF, countAtLeaf, countWords, works } from "./counts.ts";
-import { is } from "./family.ts";
+import { WHO_WORDS } from "../who.ts";
+import { SCALE_OF, countAtLeaf, countWords, reachedAtLeaf, works } from "./counts.ts";
+import { REACHED, is, reachesBlock } from "./family.ts";
 import type { Family, FireCtx, PortSlice, StandCtx } from "./family.ts";
 
 // ---- what a status is, by its word ------------------------------------------------------------------------------------
@@ -30,16 +32,6 @@ export const statusName = (w: StatusWord): string => statusNameIn(STATUSES, STAT
 export const ticksDamage = (w: StatusWord): boolean => statusKit(STATUSES).byId.get(STATUS_ID[w])?.behaviour === "overTime";
 
 // ---- the words ---------------------------------------------------------------------------------------------------------
-
-/** The foes an op names, as the subject of a sentence ("every foe gains ..."). */
-const SUBJECT: Readonly<Record<Who, string>> = {
-  front: "the front foe",
-  farthest: "the farthest foe",
-  every: "every foe",
-  lit: "every lit foe",
-  night: "every night thing",
-  arrived: "every foe that came in this fight",
-};
 
 /** "twice its", "3 times its": a multiple of a count, as a person says it. */
 const timesIts = (per: number): string => (per === 1 ? "its" : per === 2 ? "twice its" : `${per} times its`);
@@ -111,8 +103,11 @@ const unitsOf = (x: FireCtx, who: Who | "self"): StatusUnit[] => (who === "self"
 function carryFall(x: StandCtx, op: OpOf<"carryStatus">, foe: FoeRef, held: Readonly<Partial<Record<StatusWord, number>>>): void {
   const n = held[op.status] ?? 0;
   if (n <= 0 || x.port.foes().includes(foe)) return;
-  const front = x.front(x.thing);
-  if (front !== undefined) x.port.status(front, op.status, n, x.thing.uid);
+  const front = x.front(x.thing) ?? x.port.foes()[0];
+  if (front !== undefined) {
+    if (op.status === "cracks") x.port.emit("passedOn", n, { card: x.thing.uid, foe: front });
+    x.port.status(front, op.status, n, x.thing.uid);
+  } else if (op.status === "cracks" && !x.port.over()) x.c.adrift = { n: (x.c.adrift?.n ?? 0) + n, by: x.thing.uid };
 }
 
 /** After a tick: each carrier standing acts on the foes the tick felled (they fell to no hit, so the strike's riders did not). */
@@ -142,7 +137,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
       if (n <= 0) return;
       for (const u of unitsOf(x, op.who)) if (u === "wren" || !x.w.stopped.has(u)) x.port.status(u, op.status, n, x.s.uid);
     },
-    words: (op, s) => (op.who === "self" ? `you gain ${s.n(op.stacks)} ${statusName(op.status)}` : `${SUBJECT[op.who]} gains ${s.n(op.stacks)} ${statusName(op.status)}`),
+    words: (op, s) => (op.who === "self" ? `you gain ${s.n(op.stacks)} ${statusName(op.status)}` : `${WHO_WORDS[op.who]} gains ${s.n(op.stacks)} ${statusName(op.status)}`),
     // A thing that stands puts it on at every Work (Moonstone).
     worth: (op, _n, thing, r) => stacksWorth(op.status, amountAt(r.t, op.stacks, thing.tier, thing.tier), op.who === "self" ? 1 : foesNamed(op.who, r), op.who === "self", r),
     scales: () => [],
@@ -152,11 +147,11 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     part: "P-quarry",
     fields: { who: is.who, status: is.status, count: is.counted, per: is.size },
     fire: (op, x) => {
-      const n = sizeAt(x.r.t, op.per, x.tier) * x.count(op.count, { built: x.self, end: x.end });
+      const n = sizeAt(x.r.t, op.per, x.tier) * x.count(op.count, { built: x.self });
       if (n <= 0) return;
       for (const f of x.foes(op.who)) x.port.status(f, op.status, n, x.s.uid);
     },
-    words: (op, s) => `${SUBJECT[op.who]} gains ${s.n(op.per)} ${statusName(op.status)} for each ${countWords(op.count)}`,
+    words: (op, s) => `${WHO_WORDS[op.who]} gains ${s.n(op.per)} ${statusName(op.status)} per ${countWords(op.count)}`,
     worth: (op, n, thing, r) => stacksWorth(op.status, sizeAt(r.t, op.per, thing.tier) * countAtLeaf(r.c, r.data, op.count, n), foesNamed(op.who, r), false, r),
     scales: (op) => (op.count === "own" ? [] : [SCALE_OF[op.count]]),
   },
@@ -182,7 +177,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
       }
       carryTicked(x, fell);
     },
-    words: (op) => (ticksDamage(op.status) ? `${SUBJECT[op.who]} loses health equal to its ${statusName(op.status)} now, as it does when its turn starts` : `${SUBJECT[op.who]}'s ${statusName(op.status)} does nothing more now`),
+    words: (op) => (ticksDamage(op.status) ? `${WHO_WORDS[op.who]} loses health for its ${statusName(op.status)} now` : `${WHO_WORDS[op.who]}'s ${statusName(op.status)} does nothing more now`),
     // No card that stands holds it: a move's worth is what its Work did, which the leaf already reads.
     worth: () => 0,
     scales: (op) => cracksScale(op.status),
@@ -197,7 +192,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
         if (n > 0) x.port.status(f, op.status, n, x.s.uid);
       }
     },
-    words: (op) => (op.who === "front" || op.who === "farthest" ? `${SUBJECT[op.who]}'s ${statusName(op.status)} double` : `the ${statusName(op.status)} on ${SUBJECT[op.who]} double`),
+    words: (op) => (op.who === "front" || op.who === "farthest" ? `${WHO_WORDS[op.who]}'s ${statusName(op.status)} double` : `the ${statusName(op.status)} on ${WHO_WORDS[op.who]} double`),
     worth: () => 0,
     scales: (op) => cracksScale(op.status),
   },
@@ -212,7 +207,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
       if (n <= 0) return;
       for (const f of x.foes(op.to)) if (f !== front) x.port.status(f, op.status, n, x.s.uid);
     },
-    words: (op) => `${op.to === "every" ? "every other foe" : SUBJECT[op.to]} gains as many ${statusName(op.status)} as the front foe holds`,
+    words: (op) => `${op.to === "every" ? "every other foe" : WHO_WORDS[op.to]} gains as many ${statusName(op.status)} as the front foe holds`,
     worth: () => 0,
     scales: (op) => cracksScale(op.status),
   },
@@ -223,14 +218,15 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     part: "P-quarry",
     fields: { who: is.who, status: is.status, per: is.or(is.whole, is.size), clear: is.bool },
     fire: (op, x) => {
-      for (const f of x.foes(op.who)) {
+      const all = x.foes(op.who);
+      for (const f of all) {
         if (!x.port.foes().includes(f)) continue;
         const amount = amountAt(x.r.t, op.per, x.tier, x.s.tier) * x.port.stacks(f, op.status);
-        x.hit([f], () => amount, op.clear ? { spends: op.status } : {});
+        x.hit([f], () => amount, { ...(op.clear ? { spends: op.status } : {}), sweeps: all.length > 1 });
         if (x.port.over()) return;
       }
     },
-    words: (op, s) => `hit ${SUBJECT[op.who]} once for ${typeof op.per === "object" && "m" in op.per ? `${s.n(op.per)} for each ${statusName(op.status)} it holds` : `${timesIts(s.n(op.per))} ${statusName(op.status)}`}${op.clear ? `. It loses them all` : ""}`,
+    words: (op, s) => `hit ${WHO_WORDS[op.who]} for ${typeof op.per === "object" && "m" in op.per ? `${s.n(op.per)} per ${statusName(op.status)} it holds` : `${timesIts(s.n(op.per))} ${statusName(op.status)}`}${op.clear ? `. It loses them all` : ""}`,
     worth: () => 0,
     scales: (op) => cracksScale(op.status),
   },
@@ -240,16 +236,17 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     fields: { who: is.who, size: is.size },
     fire: (op, x) => {
       const each = x.sized(x.tier, op.size);
-      for (const f of x.foes(op.who)) {
+      const all = x.foes(op.who);
+      for (const f of all) {
         const k = x.port.statuses(f);
         for (let i = 0; i < k; i++) {
           if (!x.port.foes().includes(f) || x.port.over()) break;
-          x.hit([f], each);
+          x.hit([f], each, { sweeps: all.length > 1 });
         }
         if (x.port.over()) return;
       }
     },
-    words: (op, s) => `hit ${SUBJECT[op.who]} for ${s.n(op.size)} once for each different status it holds`,
+    words: (op, s) => `hit ${WHO_WORDS[op.who]} for ${s.n(op.size)} once per different status it holds`,
     worth: () => 0,
     scales: () => [SCALE_OF.statuses],
   },
@@ -266,7 +263,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
         else x.port.status("wren", op.what, n, x.s.uid);
       }
     },
-    words: (op) => `${SUBJECT[op.who]} loses all its ${op.what === "guard" ? "Guard" : statusName(op.what)}${op.gain === true ? ", and you gain it" : ""}`,
+    words: (op) => `${WHO_WORDS[op.who]} loses all its ${op.what === "guard" ? "Guard" : statusName(op.what)}${op.gain === true ? ", and you gain it" : ""}`,
     worth: () => 0,
     scales: () => [],
   },
@@ -280,7 +277,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
       x.port.strip("wren", "guard");
       x.hit(x.foes(op.who), () => amount);
     },
-    words: (op) => `hit ${SUBJECT[op.who]} for as much Guard as you have, and that Guard is spent`,
+    words: (op) => `hit ${WHO_WORDS[op.who]} for all your Guard, which is spent`,
     worth: () => 0,
     // A3 r2 fixer (the referee's F15; bold R8): it grows with the Guard Wren holds, which Dig In keeps and a Rampart's
     // mends give, so the routes measure reads it as a scaler.
@@ -297,19 +294,19 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     // holds `from` of it, so the starter's own hits feed nothing until a card the player takes has cracked the foe.
     onHit: (op, x, hit) => {
       const t = x.thing;
-      if (t.at < 0 || hit.block <= t.at + t.width - 1 || !x.port.foes().includes(hit.foe)) return;
+      if (!reachesBlock(op.at, t, hit.block) || !x.port.foes().includes(hit.foe)) return;
       if (op.from !== undefined && x.port.stacks(hit.foe, op.status) < op.from) return;
       const n = sizeAt(x.r.t, op.stacks, standingTier(t));
       if (n > 0) x.port.status(hit.foe, op.status, n, t.uid);
     },
-    words: (op, s) =>
-      op.from === undefined
-        ? `each hit a card to its right lands gives its foe ${s.n(op.stacks)} ${statusName(op.status)}`
-        : `each hit a card to its right lands on a foe with ${statusName(op.status)} gives it ${s.n(op.stacks)} more`,
+    words: (op, s) => {
+      const who = op.at === "next" ? "the next card" : "a card to its right";
+      return op.from === undefined ? `each hit by ${who} gives its foe ${s.n(op.stacks)} ${statusName(op.status)}` : `each hit by ${who} gives a foe with ${statusName(op.status)} ${s.n(op.stacks)} more`;
+    },
     // Each block to its right a hit at each Work, each giving its size to one foe; with
     // `from`, on a foe already cracked, which the leaf cannot see (ops/counts.ts `countAtLeaf`), so at half the hits.
     worth: (op, _n, thing, r) =>
-      thing.at < 0 ? 0 : stacksWorth(op.status, sizeAt(r.t, op.stacks, thing.tier) * Math.max(0, r.c.len - (thing.at + thing.width)) * (op.from === undefined ? 1 : 0.5), Math.min(1, r.b.foes), false, r),
+      thing.at < 0 ? 0 : stacksWorth(op.status, sizeAt(r.t, op.stacks, thing.tier) * reachedAtLeaf(op.at, thing, r.c.len) * (op.from === undefined ? 1 : 0.5), Math.min(1, r.b.foes), false, r),
     // A3 r2 (bold R5): it grows with the Cracks on the foes, so the routes measure reads it as a scaler.
     scales: (op) => cracksScale(op.status),
   },
@@ -320,11 +317,11 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     part: "P-quarry",
     fields: { at: is.word("right"), status: is.status, per: is.whole },
     fire: () => undefined,
-    liftsHit: (op, x, hit) => (x.thing.at < 0 || hit.block <= x.thing.at + x.thing.width - 1 || !hit.edge ? 0 : stepsAt(op.per, x.thing.tier) * x.port.stacks(hit.foe, op.status)),
-    words: (op, s) => `edges to its right hit for ${s.n(op.per)} more for each ${statusName(op.status)} on the foe`,
+    liftsHit: (op, x, hit) => (!reachesBlock(op.at, x.thing, hit.block) || !hit.edge ? 0 : stepsAt(op.per, x.thing.tier) * x.port.stacks(hit.foe, op.status)),
+    words: (op, s) => `${op.at === "next" ? "if the next card is an edge, it hits" : "edges to its right hit"} for +${s.n(op.per)} per ${statusName(op.status)}`,
     // An edge on half the blocks to its right, each hit more by what the front foe holds now, or by one card's worth of it
     // while it holds none (the deck that took the Bar cracks it).
-    worth: (op, _n, thing, r) => (thing.at < 0 || r.b.foes === 0 ? 0 : FOE_HP * stepsAt(op.per, thing.tier) * Math.max(r.b.m, op.status === "cracks" ? (r.b.cracks ?? 0) : 0) * 0.5 * Math.max(0, r.c.len - (thing.at + thing.width))),
+    worth: (op, _n, thing, r) => (thing.at < 0 || r.b.foes === 0 ? 0 : FOE_HP * stepsAt(op.per, thing.tier) * Math.max(r.b.m, op.status === "cracks" ? (r.b.cracks ?? 0) : 0) * 0.5 * reachedAtLeaf(op.at, thing, r.c.len)),
     scales: (op) => cracksScale(op.status),
   },
   // 2026-12-22 (Wedge, Scoring Iron): the hits of the next card give their foes the status (work.ts `give`): Wedge's size on
@@ -336,19 +333,25 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
       const stacks = op.stacks === "dealt" ? op.stacks : sizeAt(x.r.t, op.stacks, x.tier);
       for (const b of x.reach(op.at, x.end)) x.w.onHits[b]!.push({ by: x.s.uid, status: op.status, stacks });
     },
-    words: (op, s) => (op.stacks === "dealt" ? `the next card's first hit gives the foe as many ${statusName(op.status)} as it deals` : `each hit of the next card gives the foe it lands on ${s.n(op.stacks)} ${statusName(op.status)}`),
+    words: (op, s) =>
+      op.stacks !== "dealt"
+        ? `each hit of ${REACHED[op.at]} gives its foe ${s.n(op.stacks)} ${statusName(op.status)}`
+        : op.at === "next"
+          ? `the next card's first hit gives as many ${statusName(op.status)} as it deals`
+          : `the first hit of every card to the right gives the foe as many ${statusName(op.status)} as it deals`,
     worth: () => 0,
     scales: () => [],
   },
   // S8, a rider (Fault Line): while it stands, a foe that falls in the Work (to a card's hit or tick) holding the status
-  // gives the new front foe its stacks. A foe its own turn-start tick fells falls outside the Work, and its words say so.
+  // gives the new front foe its stacks. 2026-12-22: passon.ts does it for every other fall, and for the next to come in
+  // where none stands; until then this road's own way to fell a foe, its Cracks as its turn starts, lost them all.
   carryStatus: {
     part: "P-quarry",
     fields: { status: is.status, to: is.word("front") },
     fire: () => undefined,
     onFall: (op, x, foe, held) => carryFall(x, op, foe, held),
     // A3 r2 (the true-text C12): the front foe gains them, also when a foe behind it fell.
-    words: (op) => `when your Work fells a foe that holds ${statusName(op.status)}, the front foe gains them`,
+    words: (op) => `a fallen foe's ${statusName(op.status)} go to the next front foe`,
     // What it carries waits on a foe falling with the status on it while another stands: a share of one foe's worth.
     worth: (op, _n, _thing, r) => (r.b.foes > 1 ? stacksWorth(op.status, r.b.m, 1, false, r) / 2 : 0),
     scales: () => [],
@@ -372,7 +375,9 @@ export const statusPort = (es: EncSim): PortSlice<"status" | "stacks" | "statuse
   stacks: (unit, w) => stacksOf(es, unit, w),
   statuses: (foe) => (here(es, foe) ? differentStatuses(statusesOf(es, unitRef(foe)) as StatusStacks) : 0),
   lose: (foe, amount, card) => {
-    if (amount > 0) loseHp(es, unitRef(foe), amount, { src: "card", card: card as CardUid, attack: false });
+    if (amount <= 0) return;
+    loseHp(es, unitRef(foe), amount, { src: "card", card: card as CardUid, attack: false });
+    comesForward(es);
   },
   strip: (unit, what) => {
     // A3 r2 (the critics B1 and R8; ask A3-block-strip answered, LN359): core's `loseBlock` takes it all.

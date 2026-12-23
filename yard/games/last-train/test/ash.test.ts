@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { EncSim, Game, GameEvent, GameState, Json, Mechanic } from "../../../packages/core/src/index.ts";
 import { endTurnThroughEnemyTurn, mechValue, observe, riskWrote, toExhausted } from "../../../packages/core/src/index.ts";
 import { EVAL_WEIGHTS } from "../../../packages/sim/src/index.ts";
-import contractCheck, { contractFaults } from "../../../harness/checks/mechanic/contract.check.ts";
+import contractCheck, { contractFaults } from "../../../packages/lint/src/mechanic/contract.ts";
 import { plan } from "../bible/plan.ts";
 import { CINDER, STARTER } from "../content/keys.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
@@ -16,6 +16,7 @@ import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import type { AshState } from "../mechanics/types.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
+import { fittingHolds } from "./helpers/fake-port.ts";
 import type { StubTrain } from "./helpers/ash-fixture.ts";
 import {
   GLOVES,
@@ -41,6 +42,8 @@ import {
 } from "./helpers/ash-fixture.ts";
 
 const T = ASH_TUNING;
+/** What a Cinder burns for with Asbestos Gloves on. */
+const SOFT = fittingHolds("asbestos_gloves", "softCinders");
 
 /** The modules' events of a list, as `by.ev:n`. */
 const mechOf = (events: readonly GameEvent[]): string[] => events.flatMap((e) => (e.e === "mech" ? [`${e.by}.${e.ev}:${e.n}`] : []));
@@ -133,9 +136,9 @@ describe("promise 10: a highball's Cinders land on top of the next draw, one hel
   it("Asbestos Gloves: a Cinder held burns for 1", () => {
     const one = whistle(fight({ relics: [GLOVES] }), "hb:1");
     const two = whistle(one.state, "");
-    expect(endOf(two.events, 2).filter((e) => e.e === "hp")).toEqual([expect.objectContaining({ delta: -T.gloves })]);
+    expect(endOf(two.events, 2).filter((e) => e.e === "hp")).toEqual([expect.objectContaining({ delta: -SOFT })]);
     // The gloves soften the burn: less than a Cinder burns without them.
-    expect(T.gloves).toBeLessThan(T.burn);
+    expect(SOFT).toBeLessThan(T.burn);
   });
 
   it("fork F2's other arm, stay: a Cinder held goes to the discard pile with the hand and stays, costing nothing", () => {
@@ -180,7 +183,7 @@ const unfloored: Mechanic<AshState> = {
     turnEnd: (es, s, end) => {
       const before = s.owed;
       ash.hooks.turnEnd!(es, s, end);
-      const arrestor = es.run.relics.includes(SPARK_ARRESTOR) ? T.arrestor : 0;
+      const arrestor = es.run.relics.includes(SPARK_ARRESTOR) ? fittingHolds("spark_arrestor", "fewerCinders") : 0;
       s.owed = before - arrestor + end.heard.reduce((n, ev) => n + (ev.ev === "highball" ? Math.ceil(ev.n / T.per) : ev.ev === "throw" ? ev.n : 0), 0);
     },
   },
@@ -449,11 +452,11 @@ describe("ash.check: the Cinder it bills and its numbers", () => {
     const { [CINDER]: _gone, ...rest } = fixture.content.cards;
     expect(codes({ ...fixture, content: { ...fixture.content, cards: rest as never } })).toEqual([`cinder cards.${CINDER}`]);
     expect(codes(withCinder({ ...fixture.content.cards["scaffold_strike" as never]!, id: CINDER }))).toEqual([`cinder cards.${CINDER}`]);
-    expect(codes(withAshTuning({ burn: -1 }))).toEqual(["tuning tuning.mech.ash.burn", "tuning tuning.mech.ash.gloves"]);
-    expect(codes(withAshTuning({ gloves: 3 }))).toEqual(["tuning tuning.mech.ash.gloves"]);
+    const softens = `tuning relics.${GLOVES}.mech.rules`;
+    expect(codes(withAshTuning({ burn: -1 }))).toEqual(["tuning tuning.mech.ash.burn", softens]);
     expect(codes(withAshTuning({ per: 0 }))).toEqual(["tuning tuning.mech.ash.per"]);
     // T4 r1 verifier, finding 8: gloves at the burn soften nothing.
-    expect(codes(withAshTuning({ gloves: T.burn }))).toEqual(["tuning tuning.mech.ash.gloves"]);
+    expect(codes(withAshTuning({ burn: SOFT }))).toEqual([softens]);
     expect(codes(withAshTuning({ cinders: "keep" as never }))).toEqual(["tuning tuning.mech.ash.cinders"]);
   });
 

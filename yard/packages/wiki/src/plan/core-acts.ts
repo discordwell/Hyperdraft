@@ -5,7 +5,7 @@
 import type { ActNo, CaseId, Game, MapState, MapStop, RunState } from "@yard/core";
 import { LAST_STOP, actRulesOf, bossCase, caseAt, dealOnEntry, initialRun, makeMap, mapFaults, nextStops, seed, spacingOf } from "@yard/core";
 import { BOSS, HIDDEN, eachKind, stopGroups, stopOfKind } from "./core-stops.ts";
-import type { StopGroup } from "./core-stops.ts";
+import type { Apart, StopGroup } from "./core-stops.ts";
 import { rolls } from "./held.ts";
 import type { Act, Count, StopId } from "./plan.ts";
 
@@ -16,7 +16,7 @@ const FEWER = 300;
 /** So many maps of an act as are made in a few seconds: core tries a map again until it meets the game's own rules, and in most games does within a few tries. */
 function mapsOf(game: Game, runs: readonly RunState[], act: ActNo): readonly RunState[] {
   const some = runs.slice(0, 60);
-  const soon = some.filter((from) => mapFaults(game, makeMap(game, { ...from, act, closed: [] }, act, 12)).length === 0).length;
+  const soon = some.filter((from) => mapFaults(game, makeMap(game, { ...from, act }, act, 12)).length === 0).length;
   return 2 * soon < some.length ? runs.slice(0, FEWER) : runs;
 }
 
@@ -61,7 +61,7 @@ function extreme(map: MapState, of: (s: MapStop) => boolean, sign: 1 | -1): { re
   return best(nextStops({ stops: map.stops, at: null }));
 }
 
-/** Walks a map to its last fight, any way on as likely, each fight dealt as the game deals it. The run is a copy's. */
+/** Walks a map to its last fight, any way on as likely, each fight dealt as the game deals it and closed in the run. */
 function walk(game: Game, run: RunState, map: MapState, below: (n: number) => number): { readonly way: MapStop[]; readonly cases: (CaseId | null)[] } {
   const way: MapStop[] = [];
   const cases: (CaseId | null)[] = [];
@@ -139,10 +139,26 @@ export function countedAct(c: { readonly kinds: readonly StopId[]; readonly rows
 /** The runs whose maps are read: one a seed, as each starts. */
 export const layings = (game: Game): readonly RunState[] => Array.from({ length: MAPS }, (_, i) => initialRun(game, { seed: seed(i + 1), difficulty: "regular" }));
 
-/** An act read from its maps. */
-export function layAct(game: Game, runs: readonly RunState[], act: ActNo): Laid {
+/**
+ * The acts of a game on a map, all read from the same runs, each act by what a run has met in those before it: which
+ * fight a stop turns out to be may hang on that (core `MapRules.some`, `follows`). Regression (2026-12-22): each act was
+ * read as a run's first, so of Everybody Back In's Unknowns 25 and 21 in 100 were fights in Acts 2 and 3, where whole
+ * runs give 36 and 35.
+ */
+export function layActs(game: Game, runs: readonly RunState[] = layings(game), apart?: Apart): ReadonlyMap<ActNo, Laid> {
+  let going = runs;
+  return new Map(
+    game.content.acts.map(({ act }) => {
+      going = mapsOf(game, going, act).map((run) => ({ ...run, act, closed: [...run.closed] }));
+      return [act, layAct(game, going, act, apart)] as const;
+    }),
+  );
+}
+
+/** An act read from its maps, one a run; each run has closed what it met on its way when this is done. */
+function layAct(game: Game, runs: readonly RunState[], act: ActNo, apart?: Apart): Laid {
   const rules = actRulesOf(game, act)!;
-  const groups = stopGroups(rules);
+  const groups = stopGroups(rules, apart);
   const idOf = stopOfKind(groups);
   const id = (s: MapStop): StopId => idOf.get(s.kind)!;
   /** What a stop is once he stands at it, where the map hides that until then. */
@@ -157,8 +173,7 @@ export function layAct(game: Game, runs: readonly RunState[], act: ActNo): Laid 
   const met = new Map<StopId, Map<CaseId, number>>();
   const most: Way[] = [];
   const fewest: Way[] = [];
-  mapsOf(game, runs, act).forEach((from, i) => {
-    const run: RunState = { ...from, act, closed: [] };
+  runs.forEach((run, i) => {
     const map = makeMap(game, run, act);
     run.map = map;
     for (const s of map.stops) {
@@ -186,6 +201,6 @@ export function layAct(game: Game, runs: readonly RunState[], act: ActNo): Laid 
   });
   // Any of those an act may end with, each as likely (core run/deal.ts). Regression (2026-12-22): only the first run's was
   // read, so Mothlight's plan named one boss of the two in Acts 2 and 3, and said it stood there every time.
-  met.set(BOSS, new Map(runs.map((from) => [bossCase(game, { ...from, act }), 1])));
+  met.set(BOSS, new Map(runs.map((run) => [bossCase(game, run), 1])));
   return { ...countedAct({ kinds, rows, holds, ways, most, fewest, met, where: (shares, n) => where(game, act, groups, shares, n) }), behind: Array.from(behind, (row) => row ?? {}) };
 }

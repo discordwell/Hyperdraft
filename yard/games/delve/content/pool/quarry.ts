@@ -61,7 +61,11 @@ export const QUARRY_KINDS = {
   // A6 r1 builder (2026-12-21; LN749, census.no-dud, LN452): as it is built every foe gains Cracks M, so the line it
   // carries starts with it. Taking no card, the reference with it added fought 1.09 more fights a run, against 1.93 fewer
   // as it was (dev[0..120)).
-  faultline: { name: "Fault Line", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "carryStatus", status: "cracks", to: "front" }], onBuild: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
+  // 2026-12-22: a common, and every fall passes them on (passon.ts): the foes of Act 2 come in twos and in a second wave,
+  // and what was put on the first was lost with it.
+  // It leaves its block after its Work, as the Lampstone does: standing on it, a deck did worse at Act 2's first fight
+  // with it than without (28.3 health lost against 24.1; beside the course 24.4).
+  faultline: { name: "Fault Line", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "quarry", beside: true, ops: [{ op: "carryStatus", status: "cracks", to: "front" }], onBuild: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
   // A4 r2 (2026-12-18; the owner's LN452: "how do I give a foe cracks? not seeing a lot of cards that do it"; LN453,
   // LN460): three more cards that start Cracks on a foe that has none, one at each rarity, none on the front foe alone,
   // beside Wedge (the front foe) and Plug Drill (every foe, on the face). Brittle Ground keeps A3 r2's rule, Cracks only on
@@ -76,5 +80,7 @@ export const QUARRY_KINDS = {
   // A4 r3 (2026-12-19; the owner's LN465: "we need a common that does damage and cracks"; LN478): a common edge that hits
   // the front foe and cracks it, in one card, beside Wedge, Plug Drill and Scoring Iron, the commons that already start
   // Cracks. Numbers on measurement: run/results/A4/r3/p0/author-act-one.md.
-  spalling: { name: "Spalling Hammer", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "quarry", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "status", who: "front", status: "cracks", stacks: s(1) }] } },
+  // 2026-12-22: its hit is the foe's Cracks, these with them, and they stay. The first is the 5 and 5 it was, and each after
+  // is bigger: decks of Cracks won 4 of 44 runs on Hard for want of a blow, since Cracks bite once a turn and never the first.
+  spalling: { name: "Spalling Hammer", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "quarry", ops: [{ op: "status", who: "front", status: "cracks", stacks: s(1) }, { op: "hitStatus", who: "front", status: "cracks", per: 1, clear: false }] } },
 } as const satisfies Record<string, Kind>;

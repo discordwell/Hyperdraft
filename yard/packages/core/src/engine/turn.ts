@@ -3,23 +3,26 @@
 import type { Action } from "../actions.ts";
 import type { CardUid } from "../ids.ts";
 import { cardUid } from "../ids.ts";
+import { dealRule } from "../content.ts";
 import type { EncSim } from "../rules.ts";
 import { freshTurnState } from "../state.ts";
 import { bleed, decayStatuses } from "./statuses.ts";
 import { hasStatic, staticTotal, staticsOf } from "./triggers.ts";
 import { fireHook } from "./triggers.ts";
-import { drive, pushEffect } from "./interpreter.ts";
+import { drive } from "./interpreter.ts";
+import { closeLines, runLines, takeDue } from "./later.ts";
 import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runDeals } from "./deals.ts";
 import { runHeld } from "./held.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
-import { mechDraw, mechKeptBlock, mechSpendLimit, runAfterDraw, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnStart } from "../mechanic.ts";
+import { hearsTurnBegun, mechDraw, mechKeepsEnergy, mechKeptBlock, mechSpendLimit, runAfterDraw, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnBegun, runTurnStart } from "../mechanic.ts";
 import { waveAfterTurnEnd } from "./waves.ts";
 
 /**
- * Turn end (ask 8): the defining module takes the payload, then the risk module hears what it emitted. The risk module
+ * Turn end (ask 8): the relics' and Powers' "At the end of your turn" first, with the energy and the hand still there
+ * (a module may fire them itself, mechanic.ts `firesTurnEnd`); then the defining module takes the payload, then the risk module hears what it emitted. The risk module
  * hears a turn end that wins the fight too (delve's act's count takes every ore dug, the winning Work's included); what
  * it tells then never comes, as the fight is over before the next turn's start. Between the two, a wave that waited for
  * the defining module's turn end comes into the room it cleared, so the risk module hears a fight that goes on.
@@ -29,9 +32,18 @@ import { waveAfterTurnEnd } from "./waves.ts";
  * (2026-12-22, thirteen of the run's tests).
  */
 export function runTurnEnd(es: EncSim, payload: string): void {
-  const heard = runDefiningTurnEnd(es, payload);
+  const heard = runDefiningTurnEnd(es, payload, () => {
+    fireHook(es, { on: "turnEnd" });
+    drive(es);
+  });
   waveAfterTurnEnd(es);
   runRiskTurnEnd(es, payload, heard);
+}
+
+/** How many cards a turn's draw is before what anything you hold adds: the game's number, or its deal's (content `DealRules` draws). */
+function drawOf(es: EncSim, chassis: number): number {
+  const deal = dealRule(es.game, "draws");
+  return deal === undefined ? chassis : es.enc.turn === 1 ? deal.first : deal.later;
 }
 
 /**
@@ -40,7 +52,7 @@ export function runTurnEnd(es: EncSim, payload: string): void {
  * the risk module's and then the defining module's (mechanic.ts
  * runTurnStart: the first game's Drunk drops there); energy set to
  * economy.energy plus energyPerTurn statics (added to the carried energy
- * under energyCarry, V34e); draw tuning.draw plus drawPerTurn statics, as the
+ * under energyCarry, V34e; under a module's `keepsEnergy`, what was left and those statics); draw tuning.draw plus drawPerTurn statics, as the
  * modules size it (mechanic.ts mechDraw; zones.drawCards), each card that is
  * not Junk rolled for a miss and for dead symbols as it joins the hand (rule
  * 166); then turnStart triggers, relics in the order got and then Habits in
@@ -53,37 +65,17 @@ export function startPlayerTurn(es: EncSim): void {
   const { economy, tuning } = es.game.content;
   const player = enc.player;
   log.open("turnStart", `Turn ${enc.turn + 1}`);
-  enc.turn += 1;
-  enc.phase = "player";
-  // Rule 24: this turn's spend limit changes start from nothing.
-  enc.turnState = freshTurnState();
-  log.emit({ e: "turnStarted", turn: enc.turn });
-
-  // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1; a module may keep some
-  // through every turn's start (`keepsBlock`).
-  if (player.block > 0 && enc.turn > 1) {
-    const kept = hasStatic(es, "blockStays") ? player.block : Math.min(player.block, mechKeptBlock(es));
-    const removed = player.block - kept;
-    if (removed > 0) {
-      player.block = kept;
-      log.emit({ e: "block", unit: { unit: "player" }, delta: -removed, after: kept });
-    }
-  }
-  bleed(es, { unit: "player" });
+  openPlayerTurn(es);
   if (enc.outcome === null) {
-    // 2026-12-04, the owner (BRIEF 5.3): "alcohol takes a turn to start affecting you": Drunk is read as the turn
-    // starts, before it drops (rules 13, 165), so a drink costs nothing on the turn it is taken.
-    enc.turnState.drunkRead = player.drunk;
-    const chances = drunkChances(player.drunk, tuning);
-    runTurnStart(es);
     // V34e: with energy carried over, rule 13's "set to 3" is "gain 3".
     const carried = hasStatic(es, "energyCarry") ? player.energy : 0;
-    const energy = carried + Math.max(0, economy.energy + staticTotal(es, "energyPerTurn"));
+    const more = staticTotal(es, "energyPerTurn");
+    const energy = mechKeepsEnergy(es) ? Math.max(0, player.energy + more) : carried + Math.max(0, economy.energy + more);
     if (energy !== player.energy) {
       log.emit({ e: "energy", delta: energy - player.energy, after: energy });
       player.energy = energy;
     }
-    drawCards(es, mechDraw(es, Math.max(0, tuning.draw + staticTotal(es, "drawPerTurn"))), chances);
+    drawCards(es, mechDraw(es, Math.max(0, drawOf(es, tuning.draw) + staticTotal(es, "drawPerTurn"))), drunkChances(enc.turnState.drunkRead, tuning));
     // Draw triggers (Matchbook, Master Plan) run before start-of-turn effects.
     drive(es);
     // The modules after the draw (ask last-train T3-run-after-draw): last-train's train runs here.
@@ -98,20 +90,62 @@ export function startPlayerTurn(es: EncSim): void {
   // V11: effects stored for this turn, after relics and Habits, in the order
   // stored. They go on the stack together, the first on top, so one that
   // pauses for a choice carries the rest into `pending` with it.
-  const due = enc.delayed.filter((d) => d.turn === enc.turn);
-  enc.delayed = enc.delayed.filter((d) => d.turn !== enc.turn);
+  const due = takeDue(es);
   if (enc.outcome === null) {
-    for (let i = due.length - 1; i >= 0; i--) pushEffect(es, due[i]!.effect, { source: due[i]!.source, target: null, subject: null, paired: false }, null);
+    runLines(es, due);
     drive(es);
+  }
+  if (enc.outcome === null && hearsTurnBegun(es.game)) {
+    // A choice holds the rest of the turn's start: the hook goes under everything that waits for its answer.
+    if (enc.pending === null) runTurnBegun(es);
+    else enc.pending.stack.unshift({ effect: [], next: 0, ctx: { source: { src: "case" }, target: null, subject: null, paired: false }, done: { done: "turnBegun" } });
   }
   log.close();
 }
 
 /**
- * Rule 21, in order: the payload (already legal, step 1) goes to the modules'
- * turn end, the defining module's and then the risk module's (mechanic.ts
- * runTurnEnd; the first game's spend does steps 2 to 6 there: turnEnd
- * triggers, Hunch, placement, the Floor, Spent: texts); then what a card still held does (engine/held.ts); then (step 7) the rest of the hand is
+ * The start of the turn as far as the draw, which is as far as a player can know it: the Block that goes, Bleeding, and
+ * what the modules do as a turn starts (beast: a lost dare's forfeit). The forecast plays it on its copy, so the health
+ * it says you will have is the one the turn begins with.
+ */
+export function openPlayerTurn(es: EncSim): void {
+  const { enc, log } = es;
+  const player = enc.player;
+  enc.turn += 1;
+  enc.phase = "player";
+  const stays = enc.turnState.blockStays === true || hasStatic(es, "blockStays");
+  // What was spent last turn (the `takeBack` operation).
+  if (enc.turnState.spentNow === undefined) delete enc.spentLast;
+  else enc.spentLast = enc.turnState.spentNow;
+  // Rule 24: this turn's spend limit changes start from nothing.
+  enc.turnState = freshTurnState();
+  log.emit({ e: "turnStarted", turn: enc.turn });
+
+  // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1; a module may keep some
+  // through every turn's start (`keepsBlock`).
+  if (player.block > 0 && enc.turn > 1) {
+    const kept = stays ? player.block : Math.min(player.block, mechKeptBlock(es));
+    const removed = player.block - kept;
+    if (removed > 0) {
+      player.block = kept;
+      log.emit({ e: "block", unit: { unit: "player" }, delta: -removed, after: kept });
+    }
+  }
+  bleed(es, { unit: "player" });
+  if (enc.outcome === null) {
+    // 2026-12-04, the owner (BRIEF 5.3): "alcohol takes a turn to start affecting you": Drunk is read as the turn
+    // starts, before it drops (rules 13, 165), so a drink costs nothing on the turn it is taken.
+    enc.turnState.drunkRead = player.drunk;
+    runTurnStart(es);
+  }
+}
+
+/**
+ * Rule 21, in order: the turnEnd triggers, and the payload (already legal,
+ * step 1) goes to the modules' turn end, the defining module's and then the
+ * risk module's (runTurnEnd; the first game's spend does steps 2 to 6 there,
+ * the turnEnd triggers its own way: Hunch, placement, the Floor, Spent:
+ * texts); then what a card still held does (engine/held.ts); then (step 7) the rest of the hand is
  * discarded except Pocket cards and the cards endOfTurnKeep statics keep
  * (zones.discardHandAtEndOfTurn); then (step 8) the player's Exposed and
  * Shaken drop by 1 (rule 76); then the hand's misses and dead symbols end (rule 171);
@@ -141,13 +175,14 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
     return false;
   }
   runTurnEnd(es, payload);
+  closeLines(es);
   if (enc.outcome === null) runHeld(es);
   if (enc.outcome === null) {
     discardHandAtEndOfTurn(es);
     decayStatuses(es, "player");
     endDrunkMarks(es);
     // Rule 17: unused energy is lost, but for what energyCarry keeps.
-    const kept = Math.min(enc.player.energy, energyCarryCap(es));
+    const kept = mechKeepsEnergy(es) ? enc.player.energy : Math.min(enc.player.energy, energyCarryCap(es));
     if (enc.player.energy !== kept) {
       log.emit({ e: "energy", delta: kept - enc.player.energy, after: kept });
       enc.player.energy = kept;
@@ -178,7 +213,7 @@ export function energyCarryCap(es: EncSim): number {
 export function spendLimit(es: EncSim): number {
   const limit = es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta + es.enc.encounterSpendDelta + staticTotal(es, "spendLimitAlways");
   // A card pitched at an enemy is one of the turn's spends (answer.ts), the last one included.
-  return mechSpendLimit(es, Math.max(1, limit) - (es.enc.turnState.answered ?? 0));
+  return Math.max(0, mechSpendLimit(es, Math.max(1, limit)) - (es.enc.turnState.answered ?? 0));
 }
 
 /**

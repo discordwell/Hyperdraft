@@ -77,10 +77,10 @@ describe("F4: Struck Lode's ore is said as it falls, heard or quiet", () => {
 // A3 r1 (LN159): the Fold's face says it lies flat; that a flat wall keeps its block and stands again when it next
 // fires is the keyword "flat"'s tooltip (client/test/words.test.tsx) and rule course.wall-flat's.
 describe("F5: Raise the Fold's words say it lies flat, and the rule and the keyword say when a flat Fold stands again", () => {
-  it("F5's guard: the Fold's words say it lies flat, and its walls hit for what they gain", () => {
+  it("F5's guard: the Fold's words say it lies flat, and that a wall hits for the card just right of it", () => {
     const text = cardText(pack, card("fold"), 1) ?? "";
-    expect(text).toContain("At 0 health it lies flat");
-    expect(text).toMatch(/Walls hit for what they gain/);
+    expect(text).toContain("Lies flat.");
+    expect(text).toContain("left mends, right hits.");
   });
 
   it("F5: rule course.wall-flat says that a flat Fold stands again only when it next fires", () => {
@@ -105,7 +105,7 @@ describe("F6: Temper's words say that an edge laid to dig counts", () => {
 
   it("F6's guard: with Temper on its block, a bluesilver Pick laid on the face to its right to dig lifts the Mattock from one step to two", () => {
     const t = courseTuning(fixture);
-    expect([mattockTier(false), mattockTier(true)]).toEqual([temperTiers(t, 1, false), temperTiers(t, 2, false)]);
+    expect([mattockTier(false), mattockTier(true)]).toEqual([temperTiers(t, 1, false, 1), temperTiers(t, 2, false, 1)]);
   });
 
   // A3 r1 (LN159): said by rule course.temper-row, where Temper's count is told whole.

@@ -1,13 +1,24 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { stageGaveUp } from "./available.ts";
 import { type Cinema, unavailable, world } from "./scene.tsx";
-import type { StageProps, StageProbe } from "../game.ts";
+import type { Rect, Shot, StageProps, StageProbe } from "../game.ts";
 import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
 import { levelOf } from "../stage/level.ts";
 import { graphicsOf } from "../stage/graphics.ts";
+import { frameEnd } from "../stage/frame-end.ts";
+import { Told } from "../stage/told.ts";
 import { FLASH_LIGHT } from "./skin.ts";
 /** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
 const UNIT = .92, MIDDLE = .53;
+/** How fast what is alive in a quiet scene (`StageScene.quiet`) goes on, and the least between two of its pictures, ms. */
+const QUIET = {pace:.5, every:80};
+/** A cut (`StageScene.shot`) goes on coming nearer by this share of it, over so long, ms. */
+const NEARS = {by:.06, over:3600};
+
+const same = (a:Shot, b:Shot): boolean => a.part.x === b.part.x && a.part.y === b.part.y && a.part.h === b.part.h && a.who.join() === b.who.join();
+/** A cut's part, `k` of its way nearer: about its own middle. */
+const nearer = ({x,y,w,h}:Rect, k:number): Rect => { const off = NEARS.by*k; return {x:x+w*off/2,y:y+h*off/2,w:w*(1-off),h:h*(1-off)}; };
 
 export function makeStage(style:Cinema) {
   return function CinemaStage(props:StageProps) {
@@ -24,35 +35,52 @@ export function makeStage(style:Cinema) {
     const {clock,replay,table} = latest.current;
     const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true,
       plays:(who,name)=>scene.plays(who,name),
-      drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; }});
+      drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; },
+      renamed:(was,who)=>scene.rename(was,who)});
     const director = driver.director;
     director.enters = true;
     let scene:ReturnType<typeof world>;
     try { scene = world(surface,style,backdrop); }
-    catch (error) { console.warn("Using illustrated stage",error); fail(true); return; }
-    let active = true, presented = "", renders = 0, previous = -100;
+    catch (error) { console.warn("Using illustrated stage",error); fail(true); stageGaveUp(); return; }
+    const told = new Told(clock,ids => latest.current.onPresent(ids));
+    let active = true, renders = 0, previous = -100;
+    // When the scene fell quiet, in stage time: what holds still in it stands as it was then.
+    let since:number | null = null;
     let facts:StageProbe;
+    // The cut the picture stands in, and when it was made.
+    let cut:{ readonly shot:Shot; readonly t0:number } | null = null;
+    const nearing = () => cut !== null && driver.time.now()-cut.t0 < NEARS.over;
     function draw() {
+      end.drew();
       const current = latest.current;
       const level = levelOf(current.motion());
       const reduced = level === "off";
       const idle = !current.frozen && !reduced;
       const stamp = driver.time.now();
-      const time = idle ? stamp/1000 : 0;
+      const {quiet} = current.scene;
+      since = quiet === undefined ? null : since ?? stamp;
+      const held = since ?? stamp, slow = held + (stamp-held)*QUIET.pace;
+      const time = idle ? held/1000 : 0;
       const { w:width,h:height } = current.scene.rect;
       const unit = 5 / height;
+      const shot = current.scene.shot ?? null;
+      if (shot === null) cut = null;
+      else if (cut === null || !same(cut.shot,shot)) cut = {shot,t0:stamp};
       director.level = reduced ? "light" : level;
       director.prune(stamp);
       scene.size(current.scale,current.form ?? "desk");
+      scene.look(cut === null ? null : nearer(cut.shot.part,reduced ? 0 : Math.min(1,(stamp-cut.t0)/NEARS.over)),width,height);
       // A blow built up to lights the whole stage and pushes it in for a moment.
       let jolt = 0;
       const figures = [...director.rigs.values()].map(rig => {
         if (Number.isNaN(rig.born)) rig.born = stamp;
-        const pose = director.sampleOf(rig,stamp,{now:stamp,reduced,idles:idle,level,scale:width/1440});
+        const now = quiet?.alive.includes(rig.who) ? slow : held;
+        const pose = director.sampleOf(rig,stamp,{now,reduced,idles:idle,level,scale:width/1440});
         const rise = (pose.body?.rise ?? 0) * rig.height;
-        // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it.
+        // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it. One that
+        // comes in by such a move (game.ts `OwnMove`) is built as it is first placed, already in it.
         const move = director.actAt(rig,stamp);
-        const act = move && scene.plays(rig.who,move.name) ? move : null;
+        const act = move && (scene.plays(rig.who,move.name) || !scene.built(rig.who)) ? move : null;
         const lean = act ? 0 : pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0;
         const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + lean);
         let hit = pose.flash ? 1 : 0, guard = 0, force = 0;
@@ -64,55 +92,68 @@ export function makeStage(style:Cinema) {
             force = Math.max(force,effect.force ?? 0);
             jolt = Math.max(jolt,(effect.force ?? 0) * power);
           }
+          if (effect.kind === "jolt") jolt = Math.max(jolt,effect.force * power);
           if (effect.kind === "guard") guard = Math.max(guard,power);
         }
         const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
-        const up = (height/2-pose.y+rig.height*MIDDLE+rise-director.punchDownAt(stamp))*unit;
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force);
+        const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+rise-director.punchDownAt(stamp))*unit;
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? now/1000 : 0,attack,hit,guard,shot === null || shot.who.includes(rig.who) ? pose.alpha : 0,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp));
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
-        if (rig.kind === "down") { group.scale.y *= .52; group.position.y -= size * unit * .24; }
         group.rotation.z = -pose.rotation-pose.skew*.45;
+        // The model turns about its middle; one that went over turns about its feet.
+        if (pose.low) {
+          const middle = rig.height*MIDDLE*unit;
+          group.position.x += Math.sin(pose.rotation)*middle;
+          group.position.y -= (1-Math.cos(pose.rotation))*middle;
+        }
         const [across,aloft] = scene.stands(rig.who);
         const x = pose.x+across*size, y = pose.y-aloft*size;
-        return {id:rig.who,pose:pose.pose,x,y,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
+        return {id:rig.who,pose:pose.pose,x,y,place:pose.x,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
           box:{x:x-size*.5,y:y-size,w:size,h:size},...(act ? {act:{name:act.name,at:act.at}} : {})};
       });
       if (flash.current) flash.current.style.opacity = String(.62 * jolt * jolt);
       scene.draw(time,jolt);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
-      const ids = director.present(stamp);
-      if (presented !== ids.join("|")) { presented = ids.join("|"); current.onPresent(ids); }
+      told.carry(director.away(stamp),latest.current.onAway);
+      told.tell(director.present(stamp));
     }
     update.current = () => {
       const current = latest.current;
-      driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null);
-      if (current.frozen && !current.holding?.()) director.snap();
+      driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under);
+      // A quiet scene the stage begins on has nobody coming in; one it falls quiet in plays out what was under way.
+      if ((current.scene.quiet !== undefined && renders === 0) || (current.frozen && !current.holding?.())) director.snap();
       draw();
     };
     // Outside React's own calls a throw reaches no boundary: the painted stage takes this one's place from here.
     const drawn = () => {
       if (!active) return;
       try { draw(); }
-      catch (error) { active = false; console.warn("Using illustrated stage",error); fail(true); }
+      catch (error) { active = false; console.warn("Using illustrated stage",error); fail(true); stageGaveUp(); }
     };
+    const end = frameEnd(drawn);
     // The painted stage takes over only where the graphics the browser took stay away. Regression (the kit, 2026-12-22):
     // one loss put the painted stage in this one's place for the rest of the run, though the browser had given the
     // graphics back within the second.
     const graphics = graphicsOf(surface,clock,drawn);
     replay.setReach((who,target) => director.reachMs(who,target));
     replay.setGoing((who,how,kill) => director.goingMs(who,how,kill));
-    replay.setPlaced(() => director.placed(driver.time.now()));
-    const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); drawn(); });
+    replay.setPlaced(() => {
+      const stamp = driver.time.now();
+      return director.placed(stamp) && (levelOf(latest.current.motion()) === "off" || told.shown(director.present(stamp)));
+    });
+    const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); end.ask(); });
     update.current();
-    latest.current.onApi({ready:async () => {},probe:()=>facts,draw});
+    latest.current.onApi({ready:async () => {},probe:()=>{ end.settle(); return facts; },draw});
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
-      const moving = facts.moving || director.moving(driver.time.now());
-      if (moving || (!latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= 32)) {
-        drawn();
+      const moving = facts.moving || director.moving(driver.time.now()) || nearing();
+      const {quiet} = latest.current.scene;
+      const lives = quiet === undefined || quiet.alive.length > 0;
+      if (moving || (lives && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= (quiet ? QUIET.every : 32))) {
+        end.ask();
         previous = clock.now();
       }
       return active;
@@ -125,11 +166,12 @@ export function makeStage(style:Cinema) {
       replay.setGoing(null);
       replay.setPlaced(null);
       latest.current.onApi(null);
+      told.carry(new Map(),latest.current.onAway);
       update.current = () => {};
       scene.destroy();
     };
   },[failed,backdrop]);
-  useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form]);
+  useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form,props.under]);
   if (failed) return <StandardStage {...props} />;
   return <div data-region="stage" aria-hidden="true" style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h,overflow:"hidden"}}>
     <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} style={{display:"block",width:"100%",height:"100%"}} />

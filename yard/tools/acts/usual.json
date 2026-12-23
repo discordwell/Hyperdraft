@@ -1,0 +1,224 @@
+{
+ "counts": {
+  "if:{\"cond\":\"compare\",\"of\":{\"count\":\"differentSymbols\",\"in\":\"otherCards\"},\"atLeast\":4}": [
+   0.92,
+   39
+  ],
+  "if:{\"cond\":\"compare\",\"of\":{\"count\":\"differentSymbols\",\"in\":\"window\"},\"atLeast\":3}": [
+   0.29,
+   7
+  ],
+  "if:{\"cond\":\"compare\",\"of\":{\"count\":\"drunk\"},\"atLeast\":1}": [
+   0.33,
+   6
+  ],
+  "if:{\"cond\":\"compare\",\"of\":{\"count\":\"drunk\"},\"atLeast\":3}": [
+   0,
+   9
+  ],
+  "if:{\"cond\":\"compare\",\"of\":{\"count\":\"filledSteps\"},\"atLeast\":2}": [
+   0.37,
+   19
+  ],
+  "if:{\"cond\":\"compare\",\"of\":{\"count\":\"statusStacks\",\"status\":\"grit\",\"target\":{\"sel\":\"player\"}},\"atLeast\":4}": [
+   0.56,
+   25
+  ],
+  "if:{\"cond\":\"compare\",\"of\":{\"count\":\"windowSize\"},\"atLeast\":3}": [
+   0.33,
+   3
+  ],
+  "if:{\"cond\":\"paired\"}": [
+   0.83,
+   145
+  ],
+  "if:{\"cond\":\"targetAboutToAttack\",\"is\":false}": [
+   0.81,
+   68
+  ],
+  "if:{\"cond\":\"targetAboutToAttack\",\"is\":true}": [
+   0.67,
+   83
+  ],
+  "if:{\"cond\":\"targetAtMost\",\"health\":{\"base\":0,\"per\":10,\"of\":{\"count\":\"statusStacks\",\"status\":\"shaken\",\"target\":{\"sel\":\"chosen\"}}}}": [
+   0.68,
+   106
+  ],
+  "if:{\"cond\":\"targetDefeated\"}": [
+   0.32,
+   94
+  ],
+  "if:{\"cond\":\"targetHurt\"}": [
+   0.75,
+   4
+  ],
+  "of:{\"count\":\"aboutToAttack\"}": [
+   0.81,
+   8312
+  ],
+  "of:{\"count\":\"beaten\"}": [
+   1.12,
+   8312
+  ],
+  "of:{\"count\":\"block\"}": [
+   6.23,
+   8312
+  ],
+  "of:{\"count\":\"blow\",\"target\":{\"sel\":\"chosen\"}}": [
+   8.08,
+   3317
+  ],
+  "of:{\"count\":\"blows\"}": [
+   0.95,
+   8312
+  ],
+  "of:{\"count\":\"comingIn\"}": [
+   0.24,
+   8312
+  ],
+  "of:{\"count\":\"differentStatusesOn\",\"target\":{\"sel\":\"chosen\"}}": [
+   1.08,
+   3317
+  ],
+  "of:{\"count\":\"differentSymbols\",\"in\":\"hand\"}": [
+   3.73,
+   8312
+  ],
+  "of:{\"count\":\"differentSymbols\",\"in\":\"otherCards\"}": [
+   3.73,
+   8312
+  ],
+  "of:{\"count\":\"differentSymbols\",\"in\":\"window\"}": [
+   0.25,
+   8312
+  ],
+  "of:{\"count\":\"drinksThisEncounter\"}": [
+   1.56,
+   8312
+  ],
+  "of:{\"count\":\"drunk\"}": [
+   0.69,
+   8312
+  ],
+  "of:{\"count\":\"enemies\"}": [
+   2.06,
+   8312
+  ],
+  "of:{\"count\":\"energy\"}": [
+   2.36,
+   8312
+  ],
+  "of:{\"count\":\"exhausted\",\"in\":\"turn\"}": [
+   0.17,
+   8312
+  ],
+  "of:{\"count\":\"exhausted\"}": [
+   0.85,
+   8312
+  ],
+  "of:{\"count\":\"filledSteps\"}": [
+   1.08,
+   8312
+  ],
+  "of:{\"count\":\"inHand\"}": [
+   5.62,
+   8312
+  ],
+  "of:{\"count\":\"met\"}": [
+   3.31,
+   8312
+  ],
+  "of:{\"count\":\"pairedInHand\"}": [
+   3.3,
+   8312
+  ],
+  "of:{\"count\":\"playedThisTurn\",\"only\":\"drink\"}": [
+   0.36,
+   8312
+  ],
+  "of:{\"count\":\"playedThisTurn\"}": [
+   2.21,
+   8312
+  ],
+  "of:{\"count\":\"quiet\"}": [
+   1.25,
+   8312
+  ],
+  "of:{\"count\":\"scriedThisEncounter\"}": [
+   2.6,
+   8312
+  ],
+  "of:{\"count\":\"spendLimit\"}": [
+   1.98,
+   8312
+  ],
+  "of:{\"count\":\"spentThisEncounter\"}": [
+   3.11,
+   8312
+  ],
+  "of:{\"count\":\"statusStacks\",\"status\":\"bleeding\",\"target\":{\"sel\":\"chosen\"}}": [
+   1.47,
+   3317
+  ],
+  "of:{\"count\":\"statusStacks\",\"status\":\"exposed\",\"target\":{\"sel\":\"chosen\"}}": [
+   1.67,
+   3317
+  ],
+  "of:{\"count\":\"statusStacks\",\"status\":\"grit\",\"target\":{\"sel\":\"player\"}}": [
+   3.36,
+   8312
+  ],
+  "of:{\"count\":\"statusStacks\",\"status\":\"shaken\",\"target\":{\"sel\":\"chosen\"}}": [
+   0.71,
+   3317
+  ],
+  "of:{\"count\":\"stepsLeft\"}": [
+   2.32,
+   8312
+  ],
+  "of:{\"count\":\"symbolsOnCase\"}": [
+   5.08,
+   8312
+  ],
+  "of:{\"count\":\"turn\"}": [
+   2.92,
+   8312
+  ],
+  "of:{\"count\":\"windowSize\"}": [
+   0.23,
+   8312
+  ],
+  "paired": [
+   0.56,
+   8312
+  ]
+ },
+ "aTurn": {
+  "cardDrawnPaired": 2.73,
+  "cardSpent": 1.5,
+  "cardSpent:book": 0.34,
+  "cardSpent:boot": 0.59,
+  "cardSpent:key": 0.59,
+  "cardSpent:lens": 0.37,
+  "cardSpent:lips": 0.4,
+  "cardSpent:wild": 0.13,
+  "drinkPlayed": 0.53,
+  "enemyArrived": 0.38,
+  "enemyAttacked": 0.43,
+  "enemyDefeated": 0.67,
+  "floor": 0.11,
+  "hunch": 0.15,
+  "pairedPlayed": 2.09,
+  "playerStepFilled": 0.68,
+  "scried": 0.29,
+  "status:enemy:bleeding": 0.5,
+  "status:enemy:exposed": 0.79,
+  "status:enemy:grit": 0.16,
+  "status:enemy:shaken": 0.48,
+  "status:player:bleeding": 0.01,
+  "status:player:exposed": 0.1,
+  "status:player:grit": 0.47,
+  "status:player:shaken": 0.02
+ },
+ "turns": 4.3
+}

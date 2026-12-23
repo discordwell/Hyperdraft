@@ -1,12 +1,12 @@
 // Everything a player of a game reads, by the thing that says it, as the engine renders it: each card's words at every
 // tier (0 to the game's top, as the wiki prints them), each trophy's, each foe's moves, each status's note, each
 // module rule, and the lines the content tells (its acts', fights', leads' and people's words). The ask file's pages
-// (ask.ts) and the wiki's checks of the registry (harness/checks/wiki/*) read the same sentences. Pure; core's text.
+// (ask.ts) and the word checks (rule-words.ts) read the same sentences. Pure; core's text.
 
 import type { CardDef, EnemyDef, Game, TextCtx } from "@yard/core";
-import { actionText, cardLabel, cardTextAt, hasEnergyPool, mechCardHead, modulesOf, relicText, rulesOf, statusTableOf, tierMark, topTier, withVoice, wordsOf } from "@yard/core";
+import { cardLabel, cardTextAt, hasEnergyPool, mechCardHead, modulesOf, relicText, rulesOf, statusTableOf, tierMark, topTier, withVoice, wordsOf } from "@yard/core";
 import { statusNote } from "@yard/protocol";
-import { hardMove, movesOf } from "./behaviour.ts";
+import { hardMove, moveText, sizesOf } from "./behaviour.ts";
 import { termsOf } from "./game-terms.ts";
 import type { GameTerms, Ref } from "./registry.ts";
 import { compileTerms, findTerms, termIdOf } from "./registry.ts";
@@ -40,10 +40,9 @@ export function cardTiers(game: Game, def: CardDef): { readonly tier: number; re
 /** A tier of a card in one line: "Jab (costs 1): 5 damage." */
 export const cardLine = (t: ReturnType<typeof cardTiers>[number]): string => `${t.name}${t.head === null ? "" : ` (${t.head})`}: ${t.text}`;
 
-/** A foe's moves as its intents say them, a line each; `hard` where Hard's words are others (behaviour.ts `hardMove`). */
+/** A foe's moves as its intents say them, a line each, one that grows with what it grows by; `hard` where Hard's words are others (behaviour.ts `sizesOf`, `hardMove`). */
 export function foeMoves(game: Game, def: EnemyDef): { readonly name: string; readonly text: string; readonly hard: string | null }[] {
-  const tc = withVoice({ game, combat: null }, "it");
-  return movesOf(def.pattern).map((a) => ({ name: a.name, text: actionText(tc, a, "enemy"), hard: hardMove(game, a)?.intent ?? null }));
+  return sizesOf(game, def.pattern).map((all) => ({ name: all[0]!.name, text: moveText(game, all), hard: hardMove(game, all)?.intent ?? null }));
 }
 
 /**

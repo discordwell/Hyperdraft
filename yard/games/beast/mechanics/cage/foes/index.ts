@@ -9,20 +9,33 @@ import { stubFamily } from "../ops/family.ts";
 import type { BarsAsked, CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf } from "./foe.ts";
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { clerk } from "./clerk.ts";
+import { bear } from "./bear.ts";
 import { bigMoth } from "./big_moth.ts";
 import { chair } from "./chair.ts";
 import { copy } from "./copy.ts";
 import { crawler } from "./crawler.ts";
+import { director } from "./director.ts";
 import { extraDog } from "./extra_dog.ts";
-import { scp096, scp173 } from "./famous.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { gateGuard } from "./gate_guard.ts";
 import { gold } from "./gold.ts";
+import { guard } from "./guard.ts";
+import { hands } from "./hands.ts";
 import { head } from "./head.ts";
 import { masked } from "./masked.ts";
+import { moth } from "./moth.ts";
 import { oldWing } from "./old_wing.ts";
 import { patient } from "./patient.ts";
+import { scp079 } from "./scp_079.ts";
+import { scp096 } from "./scp_096.ts";
+import { scp106 } from "./scp_106.ts";
+import { scp035 } from "./scp_035.ts";
+import { scp049 } from "./scp_049.ts";
+import { scp173 } from "./scp_173.ts";
+import { scp682 } from "./scp_682.ts";
+import { scp914 } from "./scp_914.ts";
 import { quiet } from "./quiet.ts";
+import { rats } from "./rats.ts";
 import { runner } from "./runner.ts";
 import { shoes } from "./shoes.ts";
 import { kennelDog } from "./kennel_dog.ts";
@@ -40,11 +53,17 @@ import { white } from "./white.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
+  moth,
   chair,
   shoes,
+  guard,
+  hands,
+  rats,
+  bear,
   gold,
   big_moth: bigMoth,
   copy,
+  director,
   extra_dog: extraDog,
   head,
   patient,
@@ -68,6 +87,12 @@ export const FOES: Readonly<Record<string, Foe>> = {
   tapper,
   twin,
   old_wing: oldWing,
+  scp_079: scp079,
+  scp_049: scp049,
+  scp_106: scp106,
+  scp_682: scp682,
+  scp_914: scp914,
+  scp_035: scp035,
   scp_173: scp173,
   scp_096: scp096,
 };
@@ -78,8 +103,16 @@ export const keyOf = (enemy: string): string => enemy.replace(/^beast_(a\d_)?/, 
 /** What a kind asks, as every screen says it; null for one that asks nothing. */
 export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
 
-/** What a thing asks now: its rule, or that it is done for this fight. */
-export const saysNow = (s: CageState, th: Pick<ThingView, "uid" | "enemy">, hard: boolean): string | null => (s.foes?.[th.uid]?.spent === true ? (FOES[keyOf(th.enemy)]?.spent ?? null) : saysOf(th.enemy, hard));
+/** What a thing asks now: its rule and what that does today, or that it is done for this fight. */
+export function saysNow(s: CageState, th: Pick<ThingView, "uid" | "enemy" | "move">, hard: boolean): string | null {
+  const foe = FOES[keyOf(th.enemy)];
+  if (s.foes?.[th.uid]?.spent === true) return foe?.spent ?? null;
+  const today = th.move == null ? null : (foe?.today?.(th.move) ?? null);
+  return foe === undefined ? null : [foe.says(hard), ...(today === null ? [] : [today])].join(" ");
+}
+
+/** Whether a kind that asks a question anywhere else asks none in this room (`CaseData.plain`). */
+export const asksNothingIn = (enemy: string, ctx: Pick<RuleCtx, "plain">): boolean => FOES[keyOf(enemy)] !== undefined && ctx.plain?.includes(enemy) === true;
 
 /** What a kind asks of the bars at a door, or null. */
 export const barsOf = (enemy: string, hard: boolean): BarsAsked | null => FOES[keyOf(enemy)]?.bars?.(hard) ?? null;
@@ -91,7 +124,7 @@ export const barsOf = (enemy: string, hard: boolean): BarsAsked | null => FOES[k
 export function ruleOf(enemy: string): readonly string[] {
   const foe = FOES[keyOf(enemy)];
   if (foe === undefined) return [];
-  if (foe.puts !== undefined) return foe.more ?? [];
+  if (foe.puts !== undefined && foe.puts.says === undefined) return foe.more ?? [];
   const [regular, hard] = [foe.says(false), foe.says(true)];
   return [...(regular === hard ? [regular] : [`On Regular: ${regular}`, `On Hard: ${hard}`]), ...(foe.more ?? [])];
 }
@@ -138,11 +171,12 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
       return asking(s).filter((a) => a.me.ask === me.ask && a.uid < uid).length;
     },
     sign: (kind, on, n, to) => port.sign({ foe: uid, kind, on, ...(n === undefined ? {} : { n }), ...(to === undefined ? {} : { to }) }),
-    take: (cards) => {
+    take: (cards, as = "takes") => {
       if (cards.length === 0) return;
       for (const card of cards) port.take(card);
       me.holds = [...(me.holds ?? []), ...cards];
-      x.sign("takes", { thing: uid }, cards.length);
+      if (as === "takes") x.sign("takes", { thing: uid }, cards.length);
+      else for (const card of cards) x.sign("sinks", { card });
     },
     giveBack: (cards = me.holds ?? []) => {
       if (cards.length === 0) return;
@@ -233,12 +267,28 @@ export function foeMisses(s: CageState, uid: number): boolean {
   return a?.foe.misses?.(selfOf(s, a)) === true;
 }
 
+/** Whether a thing's own rule lets him play no card he aims now (`Foe.shuts`). */
+export function foeShutsAim(s: CageState, uid: number): boolean {
+  const a = asking(s).find((y) => y.uid === uid);
+  return (a?.foe.shuts?.(selfOf(s, a), { aimed: true }) ?? null) !== null;
+}
+
 /** Who keeps a thing out of the cage now, by uid: itself by its own rule, or another, which is the one told where both do. Null where nothing does. */
 export function foeKeeps(s: CageState, port: CagePort, th: ThingView): number | null {
   const by = asking(s).filter((a) => a.foe.waits?.({ ...selfOf(s, a), row: port.things() }, th) === true).map((a) => a.uid);
   return by.find((uid) => uid !== th.uid) ?? by[0] ?? null;
 }
 export const foesWait = (s: CageState, port: CagePort, th: ThingView): boolean => foeKeeps(s, port, th) !== null;
+
+/** A thing has run in: every rule that meets a run-in, and then whoever goes along with it, front to back, each a run-in of its own. */
+function foesRan(p: PointCtx & { readonly th: ThingView }): void {
+  runs.ran!(p);
+  each(p, "follows", (hook, x) => {
+    if (x.inside || foesWait(p.s, p.port, x.th) || !hook(x, p.th)) return;
+    x.sign("follows", { thing: x.uid });
+    x.kit.goIn(x.uid);
+  });
+}
 
 /** Where Fright that would be panic on a thing goes by its own rule (`Foe.passes`); `by`: who has passed it on already. */
 export function foesPass(p: PointCtx, uid: number, past: number, by: readonly number[]): number | null | undefined {
@@ -261,6 +311,15 @@ export function foesPush(s: CageState, ctx: RuleCtx, uid: number): number {
   return (me.gathered ?? 0) + (FOES[me.ask]?.pushes?.({ ...selfOf(s, { foe: FOES[me.ask]!, me, uid }), ctx, hard: ctx.hard === true }) ?? 0);
 }
 
+/** Whose push a thing in the cage halves, and which thing does, by uid; null where none does. `caged`: each thing in the cage with its push without that half. */
+export function foesHalve(s: CageState, caged: () => readonly { readonly uid: number; readonly push: number }[]): { readonly by: number; readonly on: number } | null {
+  for (const a of asking(s)) {
+    const on = a.foe.halves !== undefined && s.inCage.includes(a.uid) ? a.foe.halves({ ...selfOf(s, a), caged: caged() }) : null;
+    if (on !== null) return { by: a.uid, on };
+  }
+  return null;
+}
+
 /** Who of the loose things leans on the bars from outside. */
 export const foesOutside = (s: CageState, loose: readonly ThingView[]): readonly ThingView[] =>
   loose.filter((th) => asking(s).some((a) => a.uid === th.uid && a.foe.outside?.(selfOf(s, a)) === true));
@@ -276,6 +335,8 @@ export const foesWalkIn = (s: CageState): boolean => asking(s).some((a) => BEFOR
 /** His turn ends, before the bars are counted: each step of the whole row, front first. */
 export function foesWalk(p: PointCtx): void {
   const { s } = p;
+  // A one-hand room left with no card played is walked past, whoever a silent turn would bring in (one-hand.ts).
+  if (s.oneHand !== undefined && p.port.firstCard()) return;
   for (const k of BEFORE_DOOR) {
     const inCage = [...s.inCage];
     const asked: string[] = [];
@@ -286,6 +347,12 @@ export function foesWalk(p: PointCtx): void {
     });
   }
 }
+
+/** And then what each thing still loose does to him before the door is judged, front first. */
+export const foesLast = (p: PointCtx): void =>
+  each(p, "last", (hook, x) => {
+    if (!x.inside) hook(x);
+  });
 
 /** Each thing on the board that says which bars count at its door, by uid, with how many of those up now do. */
 export const foesCount = (s: CageState): readonly { readonly uid: number; readonly bars: number }[] =>
@@ -318,7 +385,7 @@ const foesPutIn = (p: PointCtx): void =>
 export function putsOf(enemy: string): { readonly move: string; readonly says: string; readonly hard?: string } | null {
   const foe = FOES[keyOf(enemy)];
   if (foe?.puts === undefined) return null;
-  const [regular, hard] = [foe.says(false), foe.says(true)];
+  const [regular, hard] = [foe.puts.says ?? foe.says(false), foe.puts.says ?? foe.says(true)];
   return { move: foe.puts.move, says: regular, ...(hard === regular ? {} : { hard }) };
 }
 
@@ -370,6 +437,7 @@ export const foes: Family = {
       foesEnter(p);
       runs.turnStart!(p);
     },
+    ran: foesRan,
     afterDraw: (p) => each(p, "starts", (hook, x) => hook(x, p.turn)),
     burst: (p) => foeFalls(p, p.th.uid, "burst"),
     prized: (p) => {

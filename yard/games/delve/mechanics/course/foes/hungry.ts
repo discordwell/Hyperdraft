@@ -8,6 +8,11 @@ import type { Built, HeldLight } from "../../types.ts";
 import { giveLight, lightsByAge, takeLight } from "../ops/lights.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 
+/** What each light in it adds to its blow, Regular and Hard: shared over the hits of a blow of two, so an even number. */
+export const LIT = [2, 4] as const;
+/** The lights that count in its blow: with more, one alone struck for over half of Wren's health, past every wall and in the dark. */
+export const LIT_MOST = 2;
+
 /** The move it makes while there is a light to eat, never one of its order (content/act3/foes.ts). */
 const FEED = "Feed";
 
@@ -27,28 +32,32 @@ const look = (x: FoeCtx): void => {
   if (x.move !== null) x.show(its(x) === undefined ? x.order : FEED);
 };
 const held = (x: FoeCtx): readonly HeldLight[] => (x.me.own?.["held"] as unknown as readonly HeldLight[] | undefined) ?? [];
+/** What the lights in it add to its blow: one it eats this turn from its next. */
+const burns = (x: FoeCtx): number => LIT[x.hard ? 1 : 0] * Math.min(LIT_MOST, held(x).length - (x.me.own?.["ate"] === x.es.enc.turn ? 1 : 0));
 
 export const hungry: Foe = {
-  says: () => "Each turn it eats your newest light and grabs you. With none to eat, it grabs twice as hard.",
+  says: (hard) => `It eats your newest light and grabs you; with none, twice as hard. Each light in it adds ${LIT[hard ? 1 : 0]}, up to ${LIT_MOST * LIT[hard ? 1 : 0]}.`,
   more: [
     "It eats on its turn, after your Work, so a light still does its work in the turn you set it. Of two set in one Work, the one further right is the newest.",
-    "Your lights stay in it while it stands. The moment it falls, each is lit again beside the course.",
+    "Your lights stay in it while it stands, and each adds to its blow from the turn after it was eaten. The moment it falls, each is lit again beside the course.",
     "The light of a wall or of a Waymark goes out, and the thing itself stays where it stands. It burns there again when the Lamp-eater falls.",
     "Two Lamp-eaters eat a light each. With one light between them, the second finds none and makes its whole move.",
     "Two together strike half as hard.",
     "It cannot eat the light of a fight that is lit from the start. If it loses its move, it eats nothing that turn.",
   ],
+  puts: { move: FEED, says: "It Feeds whenever a light of yours is left for it as your Work ends." },
   seen: true,
   shows: (x, picked) => (its(x) === undefined ? picked : FEED),
   counted: look,
-  blow: (x, as) => (paired(x) ? { amount: Math.round(as.amount / 2), times: as.times } : null),
+  blow: (x, as) => ({ amount: Math.round(paired(x) ? as.amount / 2 : as.amount) + burns(x) / as.times, times: as.times }),
+  blows: burns,
   // One before it that falls leaves it a light, and gives back those it had eaten.
   sees: look,
   acts: (x) => {
     const light = lightsByAge(x.c, x.data)[0];
     if (x.move !== FEED || light === undefined) return;
     const now = [...held(x), takeLight(x.c, x.data, light)];
-    x.me.own = { held: now as never };
+    x.me.own = { held: now as never, ate: x.es.enc.turn };
     x.me.holds = now.map((l) => l.uid);
     x.sign("eats", { light: light.uid });
   },

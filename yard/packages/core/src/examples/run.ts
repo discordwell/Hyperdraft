@@ -69,8 +69,10 @@ export function buildExampleState(game: Game, setup: ExampleSetup): GameState {
   const enc = encounterKey(setup.case, street);
 
   const forced: Partial<Record<RngKey, ForcedRoll>> = {};
+  // The case's own cards (CaseDef `shuffledIn`) are made after the deck's, and lie under the stated order of the first draw pile.
+  const lent = (def.shuffledIn ?? []).map((_, i) => (setup.deck.length + i + 1) as CardUid);
   setup.shuffles.forEach((order, i) => {
-    forced[rngKeys.shuffle(enc, i + 1)] = { forced: "order", uids: order.map((l) => cardLabel(labels, l)) };
+    forced[rngKeys.shuffle(enc, i + 1)] = { forced: "order", uids: [...order.map((l) => cardLabel(labels, l)), ...(i === 0 ? lent : [])] };
   });
   for (const pick of setup.picks) {
     const who = pick.actor === "scene" ? ({ actor: "scene" } as const) : ({ actor: "enemy", uid: enemyLabel(labels, pick.actor) } as const);

@@ -6,6 +6,8 @@ import * as THREE from 'three';
 // per joint (`Piece`), lit by one standard material with a cool rim, a flash toward paper when hit (`flinch`) and a glow
 // when it attacks (`charge`). `Kit` is what a figure's builder is handed; `Build` is a builder.
 
+import type { Stance } from './foe-acts.ts';
+
 export type Motion = (time: number, attack: number, hit: number) => void;
 /** Where a figure has gone from its place by itself, across and up in its own heights: the stage's shadow and glow go with it. */
 export type Goes = (time: number) => readonly [across: number, up: number];
@@ -103,6 +105,13 @@ export class Piece extends THREE.Group {
   }
 }
 
+/**
+ * How far a blow turns a figure to paper, `hit` running from 1 as it lands down to 0. The Beast is a third of the
+ * picture, so he is only lit by one, and for under a tenth of a second (2026-12-22): all white he was a hard flash.
+ * A thing is white for a frame or two (2026-12-22): white for the whole of a blow, it hid what its body did.
+ */
+export const paled = (hit: number, his: boolean): number => (his ? .12 * Math.max(0, (hit - .82) / .18) : .79 * Math.max(0, (hit - .86) / .14));
+
 export function gloss() {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true });
   const flinch = { value: 0 }, charge = { value: 0 };
@@ -123,6 +132,20 @@ export function gloss() {
   return { material, flinch, charge };
 }
 
+/** How a thing feels at the moment drawn, for the limbs that show it (foe-pose.ts): a figure's motions read it as they run. */
+export type Mood = {
+  /** How wide its eyes are open, 1 at rest: frightened over it, sulking under it. The kit's own `eyes` follow it. */
+  readonly eyes: number;
+  /** How far down it is behind a door, 0 to 1: what hangs, folds or drops then. */
+  readonly down: number;
+  /** How far it is in flight into the cage, 0 to 1: what it lets go of, or holds on to. */
+  readonly flees: number;
+  /** How far a blow has it as white as paper, 0 to 1, for a figure with a coat of its own (`gloss`). */
+  readonly pale: number;
+  /** How long it has been on its way in, in ms at Normal, or null for one that is there (room-acts.ts `ruthAt`). */
+  readonly comes: number | null;
+};
+
 /**
  * What a figure's builder is handed. Build the figure facing the camera (+z), its feet at the bottom, in any units (the
  * cast scales every figure to one unit tall): its front, its reach and its gaze toward -x, screen-left, where the Beast
@@ -133,14 +156,24 @@ export type Kit = {
   readonly body: Piece;
   /** A new piece hung from `parent` at a point, to move in a motion (its position, rotation and scale). */
   joint(parent: THREE.Group, left?: number, up?: number, depth?: number): Piece;
-  /** Two cartoon eyes on `parent` that look toward the Beast, blink, squeeze shut when hit, and widen in an attack. */
-  eyes(parent: Piece, up: number, depth: number, spread: number, size: number, angry?: boolean): void;
+  /** Two cartoon eyes on `parent` that look toward the Beast, blink, squeeze shut when hit, widen in an attack, and are shut under lids of the colour `lid` while it sleeps. */
+  eyes(parent: Piece, up: number, depth: number, spread: number, size: number, angry?: boolean, lid?: number): void;
+  /** Eyes of a figure's own that shut as the kit's do while it sleeps: `open` as they look, on a joint at their middle, and `shut` in their place. */
+  lids(open: Piece, shut: Piece): void;
+  /** An eye shut in one line `wide` across, on `parent` at a point: for eyes that are painted, sewn or lit. */
+  line(parent: Piece, color: number, at: Point, wide: number, thick?: number): void;
   /** A cartoon hand on a joint of its own at `at`: a palm and `count - 1` fingers and a thumb, `size` times 1 (about 10 units). */
   hand(parent: Piece, at: Point, size: number, color: number, side: number, count?: number, dust?: boolean): Piece;
   /** Runs `motion` every frame with the time in seconds, the attack (0 to 1) and the hit (0 to 1). */
   move(motion: Motion): void;
   /** Where it goes from its place by itself, every frame, from the time in seconds (0 on a stage held still). */
   goes(way: Goes): void;
+  /** How far into standing so its rule has it be, 0 to 1, and back to 0 as it leaves off (foe-acts.ts `STANCES`): for a limb of its own that the stance moves. */
+  stands(so: Stance, time: number): number;
+  /** The same for what it has on it, which a blow does not take off it (the Doorman's keys). */
+  wears(so: Stance, time: number): number;
+  /** How it feels at the moment drawn. */
+  readonly mood: Mood;
   /** How far the body turns toward the Beast, in radians (0.4 if never set). */
   turn(value: number): void;
   /** -1: the figure faces screen-left, as every figure but the Beast does. */

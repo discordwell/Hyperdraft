@@ -2,6 +2,8 @@
 // strikes once for each light in it. The first card to take enough from him in a Work shakes one loose; when he falls the
 // whole sack is hers. As asked on 2026-12-22, on Hard: "Each light shaken loose this fight makes the next take 40 more
 // from one card: 40, 80, 120", every other move of his is the Snatch, and the number he asks now stands on his sack.
+// 2026-12-23, as asked ("make what each already is weigh more"): on Hard he comes in with five lights and not three. The
+// strongest player shook one loose in each of the first two Works, and his first Snatch had one light to strike with or two.
 
 import type { Json } from "../../../../../packages/core/src/index.ts";
 import type { Built, FoeState, HeldLight } from "../../types.ts";
@@ -11,6 +13,9 @@ import { lightWeight } from "../ops/counts.ts";
 import { giveLight, lightSet, lightsByAge, takeLight } from "../ops/lights.ts";
 import { harmOf } from "../tally.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
+
+/** The move he opens on (content/act3/fights.ts `turnOne`), by name. */
+const SLIPS = "Slip In";
 
 /** A light in his sack: one he took from her, or null for one he came with, which is no card of hers. The last in is the first out. */
 type InSack = HeldLight | null;
@@ -22,6 +27,9 @@ function pack(me: FoeState, sack: readonly InSack[]): void {
   me.n = sack.length;
   me.holds = sack.flatMap((l) => (l === null || l.thing === null ? [] : [l.uid]));
 }
+
+/** How many lights he comes in with. */
+const opens = (hard: boolean): number => THIEF.opens[hard ? 1 : 0];
 
 /** How many blows his Snatch is with the lights he has. */
 const blows = (me: FoeState, hard: boolean): number => Math.min(THIEF.most[hard ? 1 : 0], me.n ?? 0);
@@ -51,19 +59,19 @@ function loseOne(x: FoeCtx): void {
 }
 
 export const thief: Foe = {
-  says: (hard) => `He takes your brightest light each turn. The first card each Work to do ${asksFirst(hard)} shakes one loose.${hard ? ` Each one shaken loose makes the next take ${THIEF.step[1]} more.` : ""}`,
+  says: (hard) => `He takes your brightest light each turn. The first card each Work to do ${asksFirst(hard)} shakes one loose${hard ? `, each time ${THIEF.step[1]} more` : ""}.`,
   more: [
-    `His sack holds ${THIEF.opens} lights as he comes in. His Snatch strikes past your walls once for each light in it, for ${THIEF.snatch[1]} each and ${THIEF.most[1]} times at most, and not at all with an empty sack. On Regular it is ${THIEF.snatch[0]} each, ${THIEF.most[0]} times at most.`,
+    `His sack holds ${opens(true)} lights as he comes in, ${opens(false)} on Regular. His Snatch strikes past your walls once for each light in it, for ${THIEF.snatch[1]} each and ${THIEF.most[1]} times at most, and not at all with an empty sack. On Regular it is ${THIEF.snatch[0]} each, ${THIEF.most[0]} times at most. He slips in first. From turn two every other move of his on Hard is the Snatch.`,
     "He makes his move first. Then he takes the light that counts as most lights, on the course or beside it, and of two alike the one you set last. With no light of yours lit he only makes his move.",
-    `The first card, or thing that stands, whose hits take ${THIEF.shakes[1]} health and Guard from him in a Work (${THIEF.shakes[0]} on Regular) shakes one light out. On Hard each light shaken loose this fight makes the next take ${THIEF.step[1]} more from one card: ${[0, 1, 2].map((k) => THIEF.shakes[1] + k * THIEF.step[1]).join(", ")}. The number he asks now is marked beside him. One a Work, however many do as much. The one he took last falls first. It stands beside your course, lit at once.`,
+    `The first card, or thing that stands, whose hits take ${THIEF.shakes[1]} health and Guard from him in a Work (${THIEF.shakes[0]} on Regular) shakes one light out. On Hard each light shaken loose this fight makes the next take ${THIEF.step[1]} more from one card: ${[0, 1, 2].map((k) => THIEF.shakes[1] + k * THIEF.step[1]).join(", ")}. The number he asks is marked beside him. One a Work, however many do as much. The one he took last falls first. It stands beside your course, lit at once.`,
     "A light that is part of a wall goes dark while he has it, and burns again on that wall. The light a fight is lit by he cannot take.",
     "When he falls, every light in his sack is yours for the rest of the fight.",
   ],
   seen: ["Snatch"],
-  // Every other move of his on Hard is the Snatch.
-  shows: ({ hard, move }, picked) => (!hard ? picked : move !== "Snatch" ? "Snatch" : picked === "Snatch" ? "Cosh" : picked),
+  // Every other move of his on Hard is the Snatch, from turn two.
+  shows: ({ hard, move }, picked) => (!hard || picked === SLIPS ? picked : move !== "Snatch" ? "Snatch" : picked === "Snatch" ? "Cosh" : picked),
   has: ({ n = 0, asks = 0 }) => (n === 0 ? "His sack is empty." : `His sack holds ${n} ${n === 1 ? "light" : "lights"}.${asks > THIEF.shakes[1] ? ` One card must do ${asks} to shake the next loose.` : ""}`),
-  enters: ({ me }) => pack(me, Array.from({ length: THIEF.opens }, () => null)),
+  enters: ({ me, hard }) => pack(me, Array.from({ length: opens(hard) }, () => null)),
   readies: ({ me, hard }) => {
     me.asks = asksNow(me, hard);
     me.own = { ...me.own, shook: false };

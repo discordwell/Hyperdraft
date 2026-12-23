@@ -7,8 +7,10 @@
 // back the graphics it took; and never while the clock is held. A frozen page holds every idle at rest.
 
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
-import type { ArtTable, Clock, FigureId, MotionLevel, StageCue, StageProbe, StageProps, StageScene, StageTable } from "../game.ts";
+import { again } from "../art/again.ts";
+import type { ArtTable, Clock, FallHow, FigureId, MotionLevel, StageCue, StageProbe, StageProps, StageScene, StageTable } from "../game.ts";
 import { ActorView, depthOf } from "./actors.ts";
+import type { Backdrop } from "./backdrop.ts";
 import { Backdrops, coverRect, shadeTexture } from "./backdrop.ts";
 import { StageDriver } from "./driver.ts";
 import type { Fills, Spot } from "./effects.ts";
@@ -17,14 +19,11 @@ import type { Graphics as CanvasGraphics } from "./graphics.ts";
 import { graphicsOf } from "./graphics.ts";
 import type { StageTokens } from "./light.ts";
 import type { BackdropSource } from "./place.ts";
-import { backdropSource } from "./place.ts";
+import { backdropSource, placeStandIn } from "./place.ts";
 import { shadeStops } from "./shade.ts";
-import { ARRIVE_FADE_MS } from "../ui/presence.ts";
 import type { Camera, Scenery } from "./scenery.ts";
 import { SCENERY_STEP_MS } from "./scenery.ts";
-
-/** A frame or two of the page's after the tell, for React to draw the parts it fades in. */
-const TELL_FRAMES_MS = 34;
+import { Told } from "./told.ts";
 
 export type StageDeps = {
   readonly clock: Clock;
@@ -38,10 +37,14 @@ export type StageDeps = {
   readonly frozen: boolean;
   /** A step held at its moment of action: its placements play on the held clock instead of snapping (StageProps). */
   readonly holding?: () => boolean;
+  /** The introduction lies over the stage (StageProps.under). */
+  readonly under?: () => boolean;
   /** How much the stage moves, read every frame. */
   readonly level: () => MotionLevel;
   /** Told who stands in their place whenever that changes (StageProps.onPresent). */
   readonly onPresent: (ids: readonly FigureId[]) => void;
+  /** Told how far each fighter on its way to a new place is from it (StageProps.onAway). */
+  readonly onAway?: StageProps["onAway"];
   /** Told once, when this stage can draw no more (its renderer threw, or the browser took the graphics and kept them): the page draws the scene without it. */
   readonly onFail: () => void;
 };
@@ -101,6 +104,8 @@ export class StageApp {
   private backdropShown = "";
   private backdropWant = "";
   private backdropDrawn = false;
+  /** Gives up asking again for the wanted one's picture, which did not come. */
+  private askNoMore = (): void => {};
   private redraw: ReturnType<typeof setTimeout> | null = null;
   private made: { readonly at: string; readonly src: BackdropSource } | null = null;
   private destroyed = false;
@@ -113,10 +118,8 @@ export class StageApp {
   private camera: Camera | null = null;
   private bleed: Bleed = NO_BLEED;
   private size: { readonly width: number; readonly height: number; readonly resolution: number };
-  /** Who stood in their place as last told (`deps.onPresent`). */
-  private told = "";
-  /** When, on the page's clock, the page was last told a figure came to stand: its parts fade in from then. */
-  private toldAt = Number.NEGATIVE_INFINITY;
+  /** Who stands in their place, as the page was last told. */
+  private readonly told: Told;
   private readonly graphics: CanvasGraphics;
   private failed = false;
 
@@ -124,6 +127,7 @@ export class StageApp {
     this.app = app;
     this.deps = deps;
     this.size = size;
+    this.told = new Told(deps.clock, deps.onPresent);
     this.fx = new FxLayer(deps.tokens);
     this.fills = makeFills(deps.tokens);
     const reads = <T>(fn: (v: ActorView, r: NonNullable<ReturnType<StageDriver["director"]["rigs"]["get"]>>) => T | null) => (who: FigureId) => {
@@ -141,6 +145,12 @@ export class StageApp {
       head: (who, pose) => reads((v, r) => v.headIn(r, pose))(who),
       sway: (who) => (this.scenery !== null && this.rolling ? this.scenery.carry(who) : null),
       seen: (who) => this.views.get(who)?.seen ?? false,
+      renamed: (was, who) => {
+        const v = this.views.get(was);
+        if (v === undefined || this.views.has(who)) return;
+        this.views.delete(was);
+        this.views.set(who, v);
+      },
     });
     // A fight's start on the page: its fighters walk in (director.ts `enters`).
     this.driver.director.enters = true;
@@ -227,12 +237,13 @@ export class StageApp {
   }
 
   private update(scene: StageScene, resized: boolean, wasHidden: boolean): void {
+    const first = this.scene === null;
     this.scene = scene;
     const level = this.deps.level();
-    this.driver.place(scene, level === "off", this.deps.replay.progress() !== null);
+    this.driver.place(scene, level === "off", this.deps.replay.progress() !== null, this.deps.under?.() ?? false);
     // A frozen page shows every placement at its end, unless a step is held at its moment of action; so does a stage
-    // shown again, whose figures nobody saw move.
-    if (wasHidden || (this.deps.frozen && !(this.deps.holding?.() ?? false))) {
+    // shown again, whose figures nobody saw move, and one that begins quiet behind a page.
+    if (wasHidden || (first && scene.quiet !== undefined) || (this.deps.frozen && !(this.deps.holding?.() ?? false))) {
       this.driver.director.snap();
       this.scenery?.snap();
     }
@@ -245,7 +256,13 @@ export class StageApp {
     this.invalidate();
     // Who stands in their place, told in the commit that laid the scene out: a figure sent to a new place has its parts
     // wait from the first frame, not one frame later at its new place (ask T7-presence-walk).
-    this.tell(this.driver.time.now());
+    this.tellPage(this.driver.time.now());
+  }
+
+  /** Tells the page who stands in their place at `t`, and how far those are from it who go to a new one. */
+  private tellPage(t: number): void {
+    this.told.carry(this.driver.director.away(t), this.deps.onAway);
+    this.told.tell(this.present(t));
   }
 
   /** The scene, handed to the game's own drawing. */
@@ -271,6 +288,12 @@ export class StageApp {
     return this.made.src;
   }
 
+  /** What stands in for the scene's backdrop while its picture does not come. */
+  private standIn(): BackdropSource | null {
+    const s = this.scene;
+    return s === null ? null : placeStandIn(this.deps.table, this.deps.art, s.backdrop, { w: Math.round(this.span(s).w), h: Math.round(s.rect.h) });
+  }
+
   private later(): void {
     if (this.redraw !== null) clearTimeout(this.redraw);
     this.redraw = setTimeout(() => {
@@ -281,23 +304,38 @@ export class StageApp {
 
   /**
    * The backdrop the stage shows at `t`: the scene's, except before a cut's swap, when it is still the one before (the
-   * picture changes in the cut's dark).
+   * picture changes in the cut's dark). A picture that does not come is asked for again (art/again.ts), and its stand-in
+   * is the place until it has.
    */
   private wantBackdrop(t: number): void {
     const src = this.source();
     if (src === null || this.driver.director.beforeSwap(t)) return;
-    const key = Backdrops.key(src, this.size.resolution);
-    if (key === this.backdropShown || key === this.backdropWant) return;
-    this.backdropWant = key;
-    void this.track(this.backdrops.load(src, this.size.resolution)).then((b) => {
-      if (b === null || this.destroyed || this.backdropWant !== key) return;
-      this.backdropWant = "";
+    const { resolution } = this.size;
+    const key = Backdrops.key(src, resolution);
+    if (key === this.backdropWant || (key === this.backdropShown && this.backdropWant === "")) return;
+    this.askNoMore();
+    this.backdropWant = key === this.backdropShown ? "" : key;
+    if (this.backdropWant === "") return;
+    const show = (b: Backdrop, as: string): void => {
       this.backdrop.texture = b.texture;
-      this.backdropShown = key;
-      this.backdrops.shown = key;
+      this.backdropShown = as;
+      this.backdrops.shown = as;
       this.backdropDrawn = b.drawn;
       this.fitBackdrop();
-    });
+    };
+    const get = async (): Promise<void> => {
+      const b = await this.backdrops.load(src, resolution);
+      if (this.destroyed || this.backdropWant !== key) return;
+      if (b !== null) {
+        this.backdropWant = "";
+        return show(b, key);
+      }
+      if (src.kind === "picture") this.askNoMore = again(src.url, () => void this.track(get()));
+      const under = this.standIn();
+      const drawn = under === null ? null : await this.backdrops.load(under, resolution);
+      if (under !== null && drawn !== null && !this.destroyed && this.backdropWant === key) show(drawn, Backdrops.key(under, resolution));
+    };
+    void this.track(get());
   }
 
   private fitBackdrop(): void {
@@ -307,7 +345,7 @@ export class StageApp {
     const b = this.deps.table.backdrop(s.backdrop);
     const at = this.span(s);
     const r = coverRect({ w: t.width, h: t.height }, { w: at.w, h: s.rect.h }, this.backdropDrawn, "holds" in b ? b.holds : undefined);
-    this.backdrop.position.set(at.x + r.x, r.y);
+    this.backdrop.position.set(at.x + r.x, r.y - (s.raised ?? 0));
     this.backdrop.setSize(r.w, r.h);
   }
 
@@ -393,28 +431,19 @@ export class StageApp {
     return this.destroyed ? 0 : this.driver.director.reachMs(who, at);
   }
 
-  /** Whether every figure stands where the scene puts it now (director.ts `placed`); a stage taken down holds nothing. */
   /**
-   * And, where its parts fade in (any level but off), the page has been told that every figure standing stands, and the
-   * parts of the last one told have had their fade (`ARRIVE_FADE_MS` of the page's clock) since. Regression (ask
-   * T7-rest-bare, the second game's slice, 2026-12-11): in 2 of 14 Works on Hard at 1024 the page reported rest with the
-   * walked foes' plates, health and intents at opacity 0, and they came up 0.2 s later: the stage tells the page who
-   * stands only as it draws a frame, and the page's fade runs on the page's own clock from then.
+   * Whether every figure stands where the scene puts it now (director.ts `placed`), and, where its parts fade in (any
+   * level but off), they are up (told.ts `shown`); a stage taken down holds nothing.
    */
   placed(): boolean {
     if (this.destroyed || this.hidden) return true;
     const t = this.driver.time.now();
     if (!this.driver.director.placed(t) || this.camera !== null) return false;
-    if (this.deps.level() === "off") return true;
-    if (this.present(t).join("|") !== this.told) {
-      this.tell(t);
-      return false;
-    }
-    return this.deps.clock.now() - this.toldAt >= ARRIVE_FADE_MS + TELL_FRAMES_MS;
+    return this.deps.level() === "off" || this.told.shown(this.present(t));
   }
 
   /** How long `who`'s going runs from its defeat beat until it is gone (director.ts `goingMs`). */
-  goingMs(who: FigureId, how: "fall" | "flee", kill: number | null): number {
+  goingMs(who: FigureId, how: FallHow, kill: number | null): number {
     return this.destroyed ? 0 : this.driver.director.goingMs(who, how, kill);
   }
 
@@ -488,7 +517,7 @@ export class StageApp {
     this.wantBackdrop(t);
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
-      for (const p of v.load(this.deps.art, r.art, r.poses)) void this.track(p);
+      v.load(this.deps.art, r.art, r.poses, r.side === 1 ? "right" : "left", (p) => void this.track(p));
       if (!v.seen) v.awaited = true;
       else if (v.awaited) {
         v.awaited = false;
@@ -523,7 +552,7 @@ export class StageApp {
       this.dip.setSize(at.w, scene.rect.h);
     }
     this.fx.draw(t, d.fx, spots, { width: scene.rect.w }, level === "off");
-    this.tell(t);
+    this.tellPage(t);
     return idleKey;
   }
 
@@ -542,26 +571,15 @@ export class StageApp {
     return this.camera === null ? this.driver.director.present(t) : [];
   }
 
-  /** Tells the page who stands in their place now, when that changed: their plates and intents wait for them. */
-  private tell(t: number): void {
-    const ids = this.present(t);
-    const key = ids.join("|");
-    if (key === this.told) return;
-    const was = new Set(this.told === "" ? [] : this.told.split("|"));
-    if (ids.some((id) => !was.has(id))) this.toldAt = this.deps.clock.now();
-    this.told = key;
-    this.deps.onPresent(ids);
-  }
-
   /**
-   * The idles' clock: the page's, except that at lively it holds through a hit pause, so the whole room freezes at
-   * contact.
+   * The idles' clock: the page's, except that it holds while the scene stands quiet, and at lively through a hit pause,
+   * so the whole room freezes at contact.
    */
   private idleClock(t: number, level: MotionLevel): number {
     const now = this.deps.clock.now();
     const step = Number.isNaN(this.idleSeen) ? 0 : Math.max(0, now - this.idleSeen);
     this.idleSeen = now;
-    if (level === "lively" && this.driver.director.pausedAt(t)) this.idleHeld += step;
+    if (this.scene?.quiet !== undefined || (level === "lively" && this.driver.director.pausedAt(t))) this.idleHeld += step;
     this.idleNow = now - this.idleHeld;
     return this.idleNow;
   }
@@ -593,8 +611,10 @@ export class StageApp {
 
   destroy(): void {
     this.destroyed = true;
+    this.told.carry(new Map(), this.deps.onAway);
     if (this.redraw !== null) clearTimeout(this.redraw);
-    for (const v of this.views.values()) v.destroyed = true;
+    this.askNoMore();
+    for (const v of this.views.values()) v.leave();
     this.backdrops.destroy();
     this.scenery?.destroy();
     this.graphics.stop();

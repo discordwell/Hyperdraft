@@ -2,19 +2,40 @@
 // loops lie under which page. cues.ts says what each thing that happens sounds like.
 
 import type { GameAudio } from "../../../../packages/shell/src/game.ts";
+import { game } from "../../content/index.ts";
 import type { MothObs, Shape } from "../engine.tsx";
+import { wornBy } from "../skin/tells.ts";
 import { weightOf } from "../table.tsx";
+import { beats, heartHeard } from "./hurt.ts";
 import { BEDS, SOUNDS } from "./table.ts";
 import type { BedName } from "./table.ts";
 
-/** How far on a fight with a keeper is: 1 with more than half its health, 2 from there down. */
+/** How far on a fight with a keeper is: 1 with more than half its health, 2 from there down. Of several, the largest: the Whale's Heart, not a Rib; the two brothers of the choir, who are alike, both together. */
 function keeperPart(obs: MothObs): number | null {
-  const keeper = obs.screen.view === "encounter" ? obs.screen.enemies.find((e) => weightOf(e.enemy) === "boss") : undefined;
-  return keeper === undefined ? null : keeper.hp * 2 > keeper.maxHp ? 1 : 2;
+  const keepers = obs.screen.view === "encounter" ? obs.screen.enemies.filter((e) => weightOf(e.enemy) === "boss") : [], most = Math.max(...keepers.map((e) => e.maxHp));
+  return keepers.length === 0 ? null : keepers.reduce((n, e) => (e.maxHp === most ? n + e.hp * 2 - e.maxHp : n), 0) > 0 ? 1 : 2;
+}
+
+/**
+ * What a fight without a keeper has of its act's tune (tune.ts): a hard one the pulse as well; the others come in at its
+ * beginning or its middle, by their name, so a fight sounds the same after a reload and seldom opens as the last one did.
+ * Where Pip's heart is heard (hurt.ts) the pulse gives way to it: two slow beats out of step are a muddle.
+ */
+type Way = "hard" | "whole" | "half";
+function wayIn(obs: MothObs): Way | null {
+  if (obs.screen.view !== "encounter") return null;
+  const { id } = obs.screen.case, tier = game.content.cases[id]?.tier;
+  return tier === "boss" ? null : tier === "elite" ? (wornBy(obs.run.hp, obs.run.maxHp) === 2 ? "whole" : "hard") : [...id].reduce((n, c) => n + c.charCodeAt(0), 0) % 2 === 0 ? "whole" : "half";
 }
 
 const actOf = (act: number | null) => (act === 2 ? 2 : act === 3 ? 3 : 1);
 const seaOf = (act: number | null) => `sea.${actOf(act)}` as const;
+
+/** The part of a run that lies at a choice in the dark water (`at`). */
+const LIES = 0;
+
+/** A control of the page's own, by its name; what an action of the game does is heard by what comes of it. */
+const isControl = (id: string): boolean => /^[a-z][a-z0-9-]*$/.test(id) && id !== "end-turn";
 
 export const audio: GameAudio<Shape> = {
   sounds: SOUNDS,
@@ -25,7 +46,11 @@ export const audio: GameAudio<Shape> = {
     const part = keeperPart(obs);
     // Off a fight, a part means the run is over and won.
     const home = obs.screen.view === "over" && obs.screen.result === "won" ? 1 : null;
-    return { act: obs.run.act, boss: part !== null, ...(part === null && home === null ? {} : { part: part ?? home! }) };
+    const who = part === null ? wayIn(obs) : null;
+    // Between fights it says the boat lies at something in the dark water, on the page the chart has too.
+    const lies = obs.screen.view === "board" && obs.road.choice !== null ? LIES : null;
+    const at = part ?? home ?? lies;
+    return { act: obs.run.act, boss: part !== null, ...(who === null ? {} : { who }), ...(at === null ? {} : { part: at }) };
   },
   bed: (page, at): readonly BedName[] => {
     const sea = seaOf(at.act);
@@ -37,12 +62,41 @@ export const audio: GameAudio<Shape> = {
       const tune = `keeper.${actOf(at.act)}` as const;
       return at.part === 2 ? [sea, tune, `${tune}.late`] : [sea, tune];
     }
-    return page === "rest" || page === "service" ? [...night, "cove"] : night;
+    if (page === "fight" && at.who !== undefined) {
+      const tune = `tune.${actOf(at.act)}` as const;
+      return at.who === "hard" ? [...night, tune, `hard.${actOf(at.act)}`] : [...night, at.who === "half" ? `${tune}.half` : tune];
+    }
+    if (page === "rest" || page === "service") return [...night, "cove", "near"];
+    return page === "run" && at.part === LIES ? [...night, "near"] : night;
   },
-  // A keeper's music is ready long before he is: some seconds' drawing, done while the act's first fights are played.
-  soon: (_, at) => (at.act === null ? [] : [seaOf(at.act), ...(at.act === 2 ? ["hymn"] : []), "cove", `keeper.${actOf(at.act)}`, `keeper.${actOf(at.act)}.late`]),
+  // The act's tune is drawn while the chart is looked at, and a keeper's music long before he comes: some seconds' work, done while the first fights are played.
+  soon: (_, at) => {
+    if (at.act === null) return [];
+    const n = actOf(at.act);
+    return [`sea.${n}`, ...(n === 2 ? ["hymn"] : []), `tune.${n}`, `tune.${n}.half`, "cove", "near", `hard.${n}`, `keeper.${n}`, `keeper.${n}.late`];
+  },
+  // Called at every change of the page. The page's loops stand down for nothing here; it is the heart that is told.
+  hush: (page, obs, model) => {
+    beats(model !== null && heartHeard(page, obs, model.view), model?.shell.settings ?? null);
+    return 0;
+  },
   // A fight begun and a fight ended have their own.
   page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
+  // What the mouse goes over is only just heard; a press, a card taken up and a thing that does not give are felt.
+  touch: (what, on) => {
+    switch (what) {
+      case "over":
+        return { sound: on.kind === "card" ? "touch.card" : "touch.over" };
+      case "press":
+        return on.kind === "control" && isControl(on.id) ? { sound: "touch.press" } : null;
+      case "lift":
+        return { sound: "touch.lift" };
+      case "back":
+        return { sound: "card.drop" };
+      case "refused":
+        return { sound: "touch.no" };
+    }
+  },
   // A story's pages turn; what opens one has its own.
   over: (from) => (from === null ? null : { sound: "page" }),
 };

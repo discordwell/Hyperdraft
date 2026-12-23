@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const YARD = join(import.meta.dirname, "../../..");
-const ROOTS = [join(YARD, "packages/shell/src"), join(YARD, "harness/scaffold/client")];
+const ROOTS = [join(YARD, "packages/shell/src"), join(YARD, "harness/scaffold/client"), join(YARD, "harness/ground")];
 
 function sources(dir: string): string[] {
   if (!existsSync(dir)) return [];

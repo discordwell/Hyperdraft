@@ -6,23 +6,25 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { legalActions } from "../../../../packages/core/src/index.ts";
 import { fight as fightId, card, fitting } from "../../content/keys.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
+import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
-import { SIGHT, countAfter, shownAhead } from "../ahead.tsx";
+import { ComesTable, SIGHT, comesPlace, countAfter, shownAhead, workLine } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
-import { DROP, ZONE } from "../shape.tsx";
-import type { LtState, Shape } from "../shape.tsx";
+import { FLATCARS_MOST, groundTaken, meets, trainLayout } from "../layout.tsx";
+import { ART, DROP } from "../shape.tsx";
+import type { FoePlace, LtState, Shape } from "../shape.tsx";
 import { layoutOfModel } from "../table.tsx";
 
 /** Every element of a page's markup, by its attributes. */
@@ -37,11 +39,11 @@ function storeOf(s: LtState): Store<Shape> {
   store.loadFixture(s);
   return store;
 }
-const page = (store: Store<Shape>) => elements(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: store.getSnapshot().model, send: sendOf(store) }))));
+const drawn = (store: Store<Shape>): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: store.getSnapshot().model, send: sendOf(store) })));
+const page = (store: Store<Shape>) => elements(drawn(store));
 
 const start = (key: FightKey, deck: readonly CardKey[], flatcars = 5, relics: readonly FittingKey[] = []): LtState => ({
   inner: fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: relics.map(fitting), hp: 60, maxHp: 80, flatcars, seed: 11 }),
-  lays: [],
   seam: [],
 });
 
@@ -95,37 +97,37 @@ describe("the turn the page shows", () => {
       }
     });
 
-  it("follows HIGHBALL while it is rested on, says its Cinders on the control, and a card held over a carriage as if it were laid", () => {
+  it("follows the lever's notch rested on, says the Cinders it throws beside its price, and a card held over a carriage as if it were laid", () => {
     let s = start("a2_gang", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
     s = press(s, keysOf(s).find((x) => /^lay:\d+@1$/.test(x))!);
-    s = press(s, keysOf(s).find((x) => /^endTurn:\d+@1$/.test(x))!);
+    s = press(s, keysOf(s).find((x) => x === "endTurn:")!);
     const store = storeOf(s);
     const m = store.getSnapshot().model;
     const f = m.obs!.fight!;
-    const hb = page(store).find((e) => e.attrs["data-highball-cinders"] !== undefined);
-    expect(hb?.attrs["data-highball-cinders"]).toBe(String(f.highball!.cinders));
-    expect(shownAhead(m, null, null, () => false)).toBe(f.end);
+    const priced = page(store).filter((e) => e.attrs["data-cinders"] !== undefined)[0];
+    expect(priced?.attrs["data-cinders"]).toBe(String(f.highball!.cinders));
+    expect(shownAhead(m, null, null)).toBe(f.end);
     const turn = (at: LtState): number => { const v = client.engine.observe(at).inner.screen; return v.view === "encounter" ? v.turn : 0; };
-    expect(shownAhead(m, { on: "highball", turn: turn(s) }, null, () => false)).toBe(f.highball);
+    for (const notch of ["end", "highball", "wide"] as const) expect(shownAhead(m, { on: "lever", notch, turn: turn(s) }, null), notch).toBe(f[notch]);
     const [, card1, flatcar] = /^lay:(\d+)@(\d+)$/.exec(keysOf(s).find((x) => x.startsWith("lay:"))!)!;
     const lay = { card: Number(card1), flatcar: Number(flatcar) };
-    const held = shownAhead(m, null, { lay }, () => false)!;
+    const held = shownAhead(m, null, { lay })!;
     expect(held).toEqual(client.engine.observe(press(s, `lay:${lay.card}@${lay.flatcar}`)).fight!.end);
     expect(held).not.toEqual(f.end);
   });
 
-  // Regression (a player's run, 2026-12-22): HIGHBALL goes as it is pressed and the browser tells no one the pointer has
+  // Regression (a player's run, 2026-12-22): the button went as it was pressed and the browser told no one the pointer had
   // left it, so the turn after read as another highball would leave it: "10", and 12 came.
-  it("reads END TURN's on the turn after a highball, though nothing said the pointer left HIGHBALL", () => {
+  it("reads End turn's on the turn after a highball, though the mouse still stands on Highball", () => {
     let s = start("a2_gang", ["rivet_gun", "rivet_gun", "rivet_gun", "rivet_gun", "rivet_gun", "rivet_gun"]);
     s = press(s, keysOf(s).find((x) => /^lay:\d+@1$/.test(x))!);
     const hb = keysOf(s).find((x) => x.endsWith(":hb"))!;
     const was = client.engine.observe(s).inner.screen;
-    const rest = { on: "highball" as const, turn: was.view === "encounter" ? was.turn : 0 };
+    const rest = { on: "lever" as const, notch: "highball" as const, turn: was.view === "encounter" ? was.turn : 0 };
     const m = storeOf(press(s, hb)).getSnapshot().model;
     expect(m.obs!.fight!.highball).not.toBeNull();
     expect(m.obs!.fight!.highball).not.toEqual(m.obs!.fight!.end);
-    expect(shownAhead(m, rest, null, () => false)).toBe(m.obs!.fight!.end);
+    expect(shownAhead(m, rest, null)).toBe(m.obs!.fight!.end);
   });
 
   // Regression (a player's run, 2026-12-22): held over a carriage a card said what it would leave everyone with; held over
@@ -140,7 +142,7 @@ describe("the turn the page shows", () => {
         const m = storeOf(s).getSnapshot().model;
         const play = keysOf(s).find((x) => x.startsWith("play:") && /:e\d+$/.test(x));
         if (play === undefined) break;
-        const held = shownAhead(m, null, { play: play as never }, () => false)!;
+        const held = shownAhead(m, null, { play: play as never })!;
         const after = press(s, play);
         const then = client.engine.observe(after);
         const up = then.inner.screen.view === "encounter" ? then.inner.screen.enemies.map((e) => e.uid as number) : [];
@@ -161,20 +163,73 @@ describe("the turn the page shows", () => {
     expect(felled).toBeGreaterThan(0);
   });
 
-  it("says it on the plates while the card is held there, by the hand's own drag", () => {
+  it("says it on the plates while the card is held there, as the shell's hand tells it", () => {
     const s = start("a1_heelers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
     const store = storeOf(s);
     const key = keysOf(s).find((x) => x.startsWith("play:") && /:e\d+$/.test(x))!;
     const [, uid, foe] = /^play:(\d+):(e\d+)$/.exec(key)!;
     const then = client.engine.observe(press(s, key)).fight!.end!.foes[foe!.slice(1)]!;
     expect(saidOf(page(store))[foe!]).toBeUndefined();
-    drags.set({ uid: Number(uid), from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 100, h: 140, over: DROP.foe(Number(foe!.slice(1))) });
+    handNow.set({ uid: Number(uid), by: "drag", over: DROP.foe(Number(foe!.slice(1))), key: key as ActionKey, marked: [] });
     try {
       expect(saidOf(page(store))[foe!]).toBe(String(then.n));
     } finally {
-      drags.set(null);
+      handNow.set(null);
     }
     expect(saidOf(page(store))[foe!]).toBeUndefined();
+  });
+
+  // Regression (played, 2026-12-22): the number a held card takes off a foe it fells stood over the skull stamped on it.
+  it("draws one mark on a foe a held card fells: its number, the skull beside it", () => {
+    let s = start("a1_heelers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"], 5);
+    const fells = (x: LtState): string | undefined => keysOf(x).find((k) => /^play:\d+:e\d+$/.test(k) && shownAhead(storeOf(x).getSnapshot().model, null, { play: k as never })?.foes[k.split(":e")[1]!]?.falls != null);
+    for (let i = 0; i < 40 && fells(s) === undefined; i++) s = press(s, keysOf(s).find((k) => /^play:\d+:e\d+$/.test(k)) ?? keysOf(s).find((k) => k.startsWith("endTurn:") && !k.endsWith(":hb"))!);
+    const [, uid, foe] = /^play:(\d+):e(\d+)$/.exec(fells(s)!)!;
+    const store = storeOf(s);
+    handNow.set({ uid: Number(uid), by: "drag", over: DROP.foe(Number(foe)), key: `play:${uid}:e${foe}` as ActionKey, marked: [] });
+    try {
+      const markup = drawn(store);
+      expect(markup).not.toContain(`data-falls="${foe}"`);
+      expect(/<span data-now-hit=.*?<\/span><\/span>|<span data-now-hit=.*$/s.exec(markup)![0].slice(0, 2500)).toContain('data-glyph="falls"');
+    } finally {
+      handNow.set(null);
+    }
+  });
+
+  // Regression (played, 2026-12-22): "no. 3 6", carriage 3 taking 6 of a hit, read as 36.
+  it("draws the number of the carriage that takes a hit on a plate of its own, apart from what it takes", () => {
+    const row = { from: "Rustler", glyph: "car-hit", amount: 8, blocked: 2, cars: [{ flatcar: 3, n: 6 }], reached: 0 };
+    const store = storeOf(start("a1_rustlers", ["headbutt"]));
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ComesTable, { rows: [row], least: 90, row: 24, px: 16 })));
+    expect(/<span data-comes-car="3"[^>]*border:[^>]*>3<\/span>6</.test(markup), markup).toBe(true);
+    // One that goes on through the train: each carriage by what it takes, not all of it by the first.
+    const through = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ComesTable, { rows: [{ ...row, cars: [{ flatcar: 1, n: 4 }, { flatcar: 2, n: 2 }] }], least: 90, row: 24, px: 16 })));
+    expect(/data-comes-car="1"[^>]*>1<\/span>4<.*data-comes-car="2"[^>]*>2<\/span>2</.test(through), through).toBe(true);
+  });
+
+  // Regression (played, 2026-12-22): with the Company Town and its two models on the ground, at 1728 by 934 and at 1024
+  // by 768, the table of what comes at Daisy lay over the middle one.
+  it("stands what comes at Daisy clear of every foe, plate, sign, count and carriage, at every size", () => {
+    const stand: Readonly<Record<string, readonly (readonly [string, FoePlace])[]>> = {
+      town: [["company_town", { at: "alongside" }], ["town_model", { at: "ahead" }], ["town_model", { at: "ahead" }]],
+      heelers: [1, 2, 3].map(() => ["heeler", { at: "alongside" }]),
+      devil: [["devil", { at: "alongside" }], ["outrider", { at: "alongside" }], ["outrider", { at: "alongside" }]],
+      aboard: [1, 3].map((flatcar) => ["coyote", { at: "aboard", flatcar }]),
+      both: [["rustler", { at: "aboard", flatcar: 2 }], ["rustler", { at: "alongside" }], ["rustler", { at: "alongside" }]],
+    };
+    const over: string[] = [];
+    for (const [w, h] of [...SIZE_GRID, [1728, 934] as const])
+      for (const [name, foes] of Object.entries(stand))
+        for (const flatcars of [3, 6, FLATCARS_MOST])
+          for (const n of [1, 3, 4, 8]) {
+            const at = boxFor({ w, h }, "desk", true);
+            if (!at.ok) throw new Error(`${w}x${h} has no box`);
+            const l = trainLayout(at.box, { flatcars, cars: Object.fromEntries(Array.from({ length: flatcars }, (_, i) => [String(i + 1), ART.car("coal_shovel")])), foes: foes.map(([kind, place], i) => ({ uid: i + 1, kind, place })) }, aspectOf);
+            const rows = Array.from({ length: n }, (_, i) => ({ from: i === 0 ? "Company Town" : "Model Town", glyph: "hit", amount: 24, blocked: 12, cars: i % 2 === 0 ? [] : [{ flatcar: 1, n: 6 }], reached: 6 }));
+            const { rect: r } = comesPlace(l, rows)!;
+            if (groundTaken(l).some((t) => meets(r, t))) over.push(`${w}x${h} ${name}, ${flatcars} carriages, ${n} hits`);
+          }
+    expect(over).toEqual([]);
   });
 
   it("stands the sight on the foe the carriages hit first: the weakest, and from the moment the player sets it on another, that one", () => {
@@ -202,7 +257,7 @@ describe("the turn the page shows", () => {
     const now = storeOf(press(s, keysOf(s).find((k) => k.startsWith("play:"))!)).getSnapshot().model;
     const playing = { ...was, obs: now.obs, shown: was.obs, shell: { ...was.shell, busy: true, replayKind: "own" } } as typeof was;
     expect(was.obs!.fight!.end).not.toEqual(now.obs!.fight!.end);
-    expect(shownAhead(playing, null, null, () => false)).toBe(now.obs!.fight!.end);
+    expect(shownAhead(playing, null, null)).toBe(now.obs!.fight!.end);
   });
 
   it("keeps the numbers of the end pressed while it plays out, and lets them go at the next choice", () => {
@@ -213,7 +268,15 @@ describe("the turn the page shows", () => {
     const step = { key: "endTurn:" as never, action: { t: "inner" as const, action: { t: "endTurn" as const, payload: "" } }, before: client.engine.observe(s), after: client.engine.observe(after), shown: [], lines: [], ended: null };
     const local = client.slice.onStep!(step, client.slice.init());
     const m = client.slice.model({ obs: step.after, shown: step.before, view: client.engine.present(s), legal: [], local, shell: { ...store.getSnapshot().shell, busy: true, replayKind: "other" }, profile: client.engine.profiles.fresh });
-    expect(shownAhead(m, null, null, () => false)).toEqual(before);
+    expect(shownAhead(m, null, null)).toEqual(before);
     expect(client.slice.onSettle!(step.after, local).ending).toBeUndefined();
+  });
+});
+
+describe("what one carriage does, in its tooltip", () => {
+  const work = (when: "laid" | "pass", ...deals: number[]) => ({ card: 3, flatcar: 1, when, alight: false, deals: deals.map((n) => ({ foe: 1, n })), heat: 0, block: 0, draws: 0, energy: 0 });
+  // Regression (played, 2026-12-22): an alight carriage's two activations read "Next turn's pass: 3 … Next turn's pass: 4 …".
+  it("says a pass it activates twice in once, both activations in it", () => {
+    expect(workLine([work("laid", 2), work("pass", 3), work("pass", 4)], 3, () => "Heeler")).toBe(" As you end the turn: 2 to Heeler. Next turn's pass: 3 to Heeler, then 4 to Heeler.");
   });
 });

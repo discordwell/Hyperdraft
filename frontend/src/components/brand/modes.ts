@@ -33,15 +33,8 @@ export interface GameModeMeta {
    */
   gameViewSuffix:
     | ''
-    | '/hs'
     | '/pkm'
-    | '/ygo'
-    | '/mc'
-    | '/fin'
-    | '/depths'
-    | '/scp'
-    | '/cats'
-    | '/clankers';
+    | '/mc';
 }
 
 export const GAME_MODES: GameModeMeta[] = [
@@ -57,7 +50,7 @@ export const GAME_MODES: GameModeMeta[] = [
     code: 'HS',
     name: 'Hearthstone',
     title: 'Hearthstone',
-    gameViewSuffix: '/hs',
+    gameViewSuffix: '',
   },
   {
     id: 'pokemon',
@@ -71,7 +64,7 @@ export const GAME_MODES: GameModeMeta[] = [
     code: 'YGO',
     name: 'Yu-Gi-Oh!',
     title: 'Yu-Gi-Oh!',
-    gameViewSuffix: '/ygo',
+    gameViewSuffix: '',
   },
   {
     id: 'minecraft',
@@ -85,35 +78,35 @@ export const GAME_MODES: GameModeMeta[] = [
     code: 'FIN',
     name: 'Finance',
     title: 'Finance TCG',
-    gameViewSuffix: '/fin',
+    gameViewSuffix: '',
   },
   {
     id: 'depths',
     code: 'DPT',
     name: 'Depths',
     title: 'Submarine Fleet: Depths',
-    gameViewSuffix: '/depths',
+    gameViewSuffix: '',
   },
   {
     id: 'cats',
     code: 'CATS',
     name: 'Cats',
     title: 'Cats: A Day in the Life',
-    gameViewSuffix: '/cats',
+    gameViewSuffix: '',
   },
   {
     id: 'clankers',
     code: 'CLAN',
     name: 'Clankers',
     title: 'Clankers: Workshop Wars',
-    gameViewSuffix: '/clankers',
+    gameViewSuffix: '',
   },
   {
     id: 'scp',
     code: 'SCP',
     name: 'SCP: Subvert',
     title: 'SCP: Secure / Contain / Subvert',
-    gameViewSuffix: '/scp',
+    gameViewSuffix: '',
   },
 ];
 

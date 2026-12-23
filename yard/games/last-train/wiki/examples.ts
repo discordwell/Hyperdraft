@@ -10,12 +10,17 @@
 import type { Json, MechCheck } from "../../../packages/core/src/index.ts";
 import type { ExampleMoment, ExampleStyle, ExampleWords, ModuleAct } from "../../../packages/wiki/src/examples.ts";
 import { story } from "../bible/story.ts";
+import { OFFERS, OFFER_KEYS } from "../content/events/offers.ts";
+import { WRECK } from "../content/events/wreck.ts";
 import { game } from "../content/index.ts";
+import { RIDER_KEYS } from "../content/riders.ts";
+import { riderChoice } from "../mechanics/road/riders.ts";
+import { allOwed } from "../mechanics/road/terms.ts";
 import type { Lever } from "../mechanics/types.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
-import type { TrainView } from "../mechanics/train/words.ts";
-import { numberWord } from "../mechanics/train/words.ts";
+import type { TrainView } from "../mechanics/train/view.ts";
+import { numberWord } from "../mechanics/train/say.ts";
 
 const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 /** Things one after another: "Coal Shovel, then Steam Hammer". */
@@ -136,8 +141,15 @@ function carriedSaid(path: string, is: Json): string | null {
       return `Your train has ${count(is as number, "carriage")} for the run.`;
     case "backCar":
       return is === "home" ? "Your back carriage is on the train." : "The Hangman has your back carriage.";
-    default:
-      return null;
+    case "road.bills":
+      return `The Devil has a bill of sale on ${count((is as readonly number[]).length, "card")} of yours.`;
+    case "owed":
+      return is === null ? "Nothing waits for your next fight." : null;
+    default: {
+      // A debt or a gift that lasts the run, as the chart says it.
+      const term = /^owed\.(\w+)\.run$/.exec(path)?.[1];
+      return term === undefined || is !== true ? null : (allOwed(game, { owed: { [term]: { run: true } } })[0] ?? null);
+    }
   }
 }
 
@@ -179,7 +191,7 @@ export const exampleWords: ExampleWords = (c: MechCheck, m: ExampleMoment) => {
       if (c.do.do === "hub") return `You ${c.is ? "can" : "can't"} ${hubSaid(c.do.payload, m)}.`;
       return null;
     case "offered":
-      return c.are.length === 0 ? "The stop has nothing more to choose." : `You can ${listed(c.are.map((x) => x.charAt(0).toLowerCase() + x.slice(1)))}.`;
+      return c.are.length === 0 ? "The stop has nothing more to choose." : `You can ${listed(c.are.map((x) => (x.startsWith("\"") ? `say “${x.slice(1, -1)}”` : x.charAt(0).toLowerCase() + x.slice(1))))}.`.replace(/\.”\.$/, ".”");
     case "inDeck":
       return c.is ? `${m.card(c.card)} is in your deck.` : `${m.card(c.card)} is gone from your deck.`;
     default:
@@ -187,15 +199,32 @@ export const exampleWords: ExampleWords = (c: MechCheck, m: ExampleMoment) => {
   }
 };
 
+/** Every choice of a stop the examples take, by its key: its name as the stop says it. */
+const CHOICES: ReadonlyMap<string, string> = new Map([
+  ...RIDER_KEYS.map(riderChoice).map((c) => [c.key, c.name] as const),
+  ...WRECK.map((c) => [c.key, c.name] as const),
+  ...OFFER_KEYS.map((k) => [k, OFFERS[k].name] as const),
+]);
+
 /**
- * An act of the train that is no end of the turn, as a verb: the sight moved (`aim:<foe>`), a card laid over another
- * (`swing:{Label}@n`), or The Offer's card sold (`offer:{Label}`).
+ * An act of the train that is no end of the turn, as a verb: the sight moved (`aim:<foe>`), a card laid in the turn
+ * (`lay:{Label}@n`) or taken back (`lift:{Label}`), a card sold to the shop (`road:sell/{Label}`), or a stop's choice (`road:<its key>`).
  */
 function hubSaid(payload: string, m: ExampleMoment): string {
   const at = /^aim:(\d+)$/.exec(payload);
   if (at !== null) return `set your sight on ${m.enemy(Number(at[1])) ?? "that foe"}`;
-  const over = /^swing:(.+)$/.exec(payload);
-  if (over !== null) return `lay ${laid(endOf(over[1]!, m).lays)}, over the card there`;
+  const lay = /^lay:(.+)$/.exec(payload);
+  if (lay !== null) {
+    const { lays } = endOf(lay[1]!, m);
+    return `lay ${laid(lays)}${trainAt(m)?.flatcars[lays[0]!.flatcar - 1]?.card == null ? "" : ", over the card there"}`;
+  }
+  const lift = /^lift:\{([^}]+)\}$/.exec(payload);
+  if (lift !== null) return `take ${m.card(lift[1]!)} back`;
+  const chosen = /^road:(\w+)$/.exec(payload)?.[1];
+  if (chosen !== undefined) {
+    const name = CHOICES.get(chosen);
+    return name === undefined ? "choose none of them, and keep rolling" : `choose “${name}”`;
+  }
   return `sell ${m.card(/\{([^}]+)\}/.exec(payload)?.[1] ?? payload)}`;
 }
 

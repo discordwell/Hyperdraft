@@ -8,13 +8,15 @@
 // While a scry is placing a card the hand stays drawn under an ink veil that dims it and takes its presses (the
 // owner's first game, 2026-12-06: the scry tray hid the hand, and the turn read as over).
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { CardUid } from "@yard/core";
 import { useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { designPoint } from "./drag.ts";
 import { fxOf } from "./fx/fx.ts";
+import { handPlaces } from "./hand-places.ts";
 import { HandCard } from "./HandCard.tsx";
+import { handTags } from "./Holds.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useVeil } from "./veil.ts";
 import type { EncounterModel } from "./model.ts";
@@ -35,28 +37,20 @@ export function Hand(props: { readonly m: EncounterModel }) {
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const spendable = store.spendable();
   const { m } = props;
-  const held = useRef(new Map<CardUid, Rect>());
-  const [hover, setHover] = useState(false);
+  const places = handPlaces(store);
+  useSyncExternalStore(places.subscribe, places.isOver, places.isOver);
   // Over the hand: the row and the 60 px above it, where a lifted card and its buttons stand. Read from
   // the pointer itself, since a card that unmounts under the pointer never sends its leave.
   const area = m.layout.hand;
   useEffect(() => {
     const on = (e: PointerEvent) => {
       const p = designPoint(e.clientX, e.clientY);
-      setHover(p.x >= area.x && p.x <= area.x + area.w && p.y >= area.y - 60 && p.y <= area.y + area.h);
+      places.setOver(p.x >= area.x && p.x <= area.x + area.w && p.y >= area.y - 60 && p.y <= area.y + area.h);
     };
     window.addEventListener("pointermove", on);
     return () => window.removeEventListener("pointermove", on);
-  }, [area.x, area.y, area.w, area.h]);
-  const laid = new Map<CardUid, Rect>();
-  m.hand.forEach((h, i) => {
-    const r = m.layout.handCards[i];
-    if (r !== undefined) laid.set(h.uid, r);
-  });
-  // Hold places only while cards leave; a card arriving releases the hold so nothing overlaps.
-  const hold = hover && m.hand.every((h) => held.current.has(h.uid));
-  const rects = hold ? new Map(m.hand.map((h) => [h.uid, held.current.get(h.uid)!] as const)) : laid;
-  if (!hold) held.current = new Map(laid);
+  }, [places, area.x, area.y, area.w, area.h]);
+  const rects = places.of(m);
   const ties: Rect[] = [];
   for (let i = 0; i + 1 < m.hand.length; i++) {
     const a = m.hand[i]!;
@@ -71,6 +65,7 @@ export function Hand(props: { readonly m: EncounterModel }) {
     ties.push({ x: x0, y: ra.y + ra.h - 44, w: x1 - x0, h: 10 });
   }
   // Cuffed to somebody (mechanics case/rooms/act1/cuffed.ts): a link from each card to the one it pulls along as it is played.
+  const tags = handTags(m);
   const pulls = new Set(m.live ? pullsOf(m) : []);
   const links = m.hand.flatMap((h, i): { readonly x: number; readonly y: number }[] => {
     const ra = rects.get(h.uid);
@@ -93,7 +88,7 @@ export function Hand(props: { readonly m: EncounterModel }) {
         // Tip-Off's ON TOP buttons overlapped, and a press on one's middle landed on the next card's).
         const next = m.hand[i + 1] === undefined ? undefined : rects.get(m.hand[i + 1]!.uid);
         const shown = next === undefined || next.x <= r.x ? r.w : Math.min(r.w, next.x - r.x);
-        return <HandCard key={h.uid} m={m} slot={h} index={i} rect={r} shownW={shown} spendable={spendable.has(h.uid)} pulls={pulls.has(h.uid)} />;
+        return <HandCard key={h.uid} m={m} slot={h} index={i} rect={r} shownW={shown} spendable={spendable.has(h.uid)} pulls={pulls.has(h.uid)} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
       })}
       {links.map((l, i) => (
         <span key={i} data-cuff-link="true" className="enc-cuff-link" aria-hidden="true" style={at({ x: l.x - LINK / 2, y: l.y - LINK / 2, w: LINK, h: LINK }, { zIndex: 14 })}>

@@ -1,8 +1,8 @@
 // Deals (src/deals.ts): what a player has done with them and which three are laid out next.
 
 import { describe, expect, it } from "vitest";
-import type { DealBook, DealOffer } from "../src/index.ts";
-import { DEAL_WORDS, NEW_PROFILE, NO_DEALS, bookAfterRun, dealFileFaults, dealTable, dealsOffered, dealsOf, openedBook, parseDealBook, withDeals } from "../src/index.ts";
+import type { DealBook, DealOffer, Difficulty, Game, GameState, Profile } from "../src/index.ts";
+import { DEAL_WORDS, NEW_PROFILE, NO_DEALS, bookAfterRun, dealFileFaults, dealTable, dealsOffered, dealsOf, openedBook, parseDealBook, profileAfterRun, withDeals } from "../src/index.ts";
 
 const FIVE = Object.fromEntries(["a", "b", "c", "d", "e"].map((id) => [id, { name: id.toUpperCase(), face: `The gift of ${id}. Its catch.`, sets: {} }]));
 const tunings = withDeals({ base: {} as never, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }] }, FIVE);
@@ -51,6 +51,50 @@ describe("the three laid out", () => {
   });
 });
 
+// 2026-12-23: with one run on Hard in ten won, half the players had met no deal in six runs.
+describe("a game that lays one out for a run lost in Act 3 on Hard", () => {
+  const asks = { tunings: withDeals({ base: {} as never, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }] }, FIVE, { lostIn: 3 }) } as unknown as Game;
+  const table = dealTable(asks)!;
+  type Ended = { readonly result?: "won" | "lost"; readonly act?: number; readonly difficulty?: Difficulty; readonly deal?: string };
+  const end = (p: Profile, { result = "lost", act = 3, difficulty = "hard", deal }: Ended = {}, game = asks): Profile =>
+    profileAfterRun(p, { screen: { screen: "over", result }, run: { act, difficulty, coldOpen: "cold", closed: [], ...(deal === undefined ? {} : { tuning: `deal-${deal}` }) } } as unknown as GameState, game);
+  const lies = (p: Profile): string => `${table.offered(p).map((d) => d.id).join("")}${table.fresh(p) === null ? "" : `+${table.fresh(p)!.id}`}`;
+
+  it("lays one, one more for each such run, and three at the most; the new one is said until the next run ends", () => {
+    const seen: string[] = [];
+    let p = NEW_PROFILE;
+    for (let i = 0; i < 4; i++) seen.push(lies((p = end(p))));
+    expect(seen).toEqual(["a+a", "ab+b", "abc+c", "abc"]);
+    const one = end(NEW_PROFILE);
+    expect(lies(end(one, { act: 1 }))).toBe("a");
+    expect(table.wall(one).map((m) => m.seen)).toEqual([true, false, false, false, false]);
+  });
+
+  it("lays none for a run lost earlier, or on Regular, nor in a game that does not ask", () => {
+    expect([end(NEW_PROFILE, { act: 2 }), end(NEW_PROFILE, { difficulty: "regular" }), end(NEW_PROFILE, {}, { tunings } as unknown as Game)].map(lies)).toEqual(["", "", ""]);
+  });
+
+  it("lays all three at once for a win, after a loss or before one", () => {
+    expect(lies(end(NEW_PROFILE, { result: "won" }))).toBe("abc");
+    expect(lies(end(end(NEW_PROFILE), { result: "won" }))).toBe("abc");
+    // The win was with the one that lay there: it leaves, and the first run lost after it moves the three on.
+    const won = end(end(NEW_PROFILE), { result: "won", deal: "a" });
+    expect(lies(won)).toBe("bcd");
+    expect(lies(end(won, { act: 1, deal: "b" }))).toBe("cde");
+  });
+
+  it("takes none back that lies there for a run lost with one, until three do and they turn as after a win", () => {
+    const one = end(NEW_PROFILE);
+    expect(lies(end(one, { act: 1, deal: "a" }))).toBe("a");
+    const two = end(one, { deal: "a" });
+    expect(lies(two)).toBe("ab+b");
+    const three = end(two, { deal: "b" });
+    expect(lies(three)).toBe("abc+c");
+    expect(lies(end(three, { act: 1, deal: "c" }))).toBe("bcd");
+    expect(lies(end(three, { deal: "c" }))).toBe("bcd");
+  });
+});
+
 describe("the wall", () => {
   const table = dealTable({ tunings })!;
   const wall = (deals: DealBook) => table.wall({ ...NEW_PROFILE, deals }).map((m) => `${m.deal.id}${m.won}${m.tried ? "t" : ""}${m.seen ? "" : "?"}`).join(" ");
@@ -82,6 +126,9 @@ describe("a stored book", () => {
   it("is read part by part, and what cannot be read is as for a player who has won nothing", () => {
     const book = after(after(NO_DEALS, null, true), "a", true);
     expect(parseDealBook(JSON.parse(JSON.stringify(book)))).toEqual(book);
+    const early: DealBook = { ...NO_DEALS, early: 1, fresh: "a", seen: ["a"] };
+    expect(parseDealBook(JSON.parse(JSON.stringify(early)))).toEqual(early);
+    expect(parseDealBook({ early: "2", fresh: 1 })).toEqual(NO_DEALS);
     expect(parseDealBook(undefined)).toEqual(NO_DEALS);
     expect(parseDealBook({ open: true, ended: -1, runs: { a: { ended: 1, won: "x" }, b: null }, seen: ["a", 3] })).toEqual({ open: true, ended: 0, runs: {}, seen: ["a"] });
   });

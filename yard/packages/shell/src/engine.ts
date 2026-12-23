@@ -71,8 +71,10 @@ export type DealMark = { readonly deal: Deal; readonly won: number; readonly tri
 /** The game's deals over a player's profile (core deals.ts `dealTable` is one). */
 export type DealTable<G extends GameShape> = {
   readonly list: readonly Deal[];
-  /** The deals laid out for a run on Hard now; none before the player has won on Hard. */
+  /** The deals laid out for a run on Hard now; none before the player has won on Hard, or lost there as far in as the game asks. */
   offered(profile: ProfileOf<G>): readonly Deal[];
+  /** The one of them that the run just lost laid out, for its ending to lay beside the ways on; null for none, and absent for a game whose losses lay none. */
+  fresh?(profile: ProfileOf<G>): Deal | null;
   /** Every deal of the game, in its own order. */
   wall(profile: ProfileOf<G>): readonly DealMark[];
   /** The profile of a player the page knows to have won on Hard before profiles kept it: the offer stands at once. */
@@ -89,14 +91,25 @@ export type Refused = { readonly ok: false; readonly reason: string };
 export type Engine<G extends GameShape> = {
   /** The state's schema: a save of another is refused. */
   readonly schema: number;
-  /** The content's hash under a variant (null: the default), or null when this build lacks the variant. */
+  /** The content's hash under a variant (null: the default) or a deal's tuning, or null when this build has neither by that name. */
   contentHash(variant: string | null): string | null;
+  /**
+   * A run an earlier build saved, as this build's state, or null where it cannot go on here: a game changes while people
+   * are in the middle of runs, and without this each change of its content refuses them. A game on core says `anyBuild` in
+   * its pack and hands the state to core's `continueRetired`. What `observe` or `legal` cannot read is refused by itself.
+   */
   migrateSave?(state: unknown, previousHash: string, currentHash: string): StateOf<G> | null;
   /** The named tunings; empty for a game with none. */
   readonly variants: readonly Variant[];
   /** The game's deals; absent for a game with none, whose pages say nothing of them. */
   readonly deals?: DealTable<G> | undefined;
   newRun(setup: RunSetup, profile: ProfileOf<G>): StateOf<G>;
+  /**
+   * What the game opens by itself, by name (the page's address, `?start=<name>`, or a control the game's title draws):
+   * each its whole state for a seed. It is no run of the player's: nothing of it is saved, counted or recorded, and the
+   * run in the slot waits as it was left.
+   */
+  readonly starts?: Readonly<Record<string, (seed: number) => StateOf<G>>>;
   /** The variant a state plays, or null for the default. */
   variantOf(state: StateOf<G>): string | null;
   observe(state: StateOf<G>): ObsOf<G>;
@@ -167,7 +180,7 @@ export type PackBridge<G extends GameShape> = {
   route(s: StateOf<G>, keys: readonly string[]): readonly ActionKey[];
   /**
    * A state of the pack's (core's GameState: a fight as the sim deals it, a reward offered) as this engine holds it: what
-   * the generated sweep (harness/checks/page/sweep.tsx) starts each page from, so every card kind is drawn in hand, laid and offered.
+   * the generated sweep (node/sweep.tsx) starts each page from, so every card kind is drawn in hand, laid and offered.
    * Absent: the sweep cannot reach this engine's pages from the pack, and says so.
    */
   enter?(pack: unknown): StateOf<G>;

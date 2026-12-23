@@ -21,7 +21,7 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Is:** the plain hand on a long arm. Every other hand is measured by it.
 - **Moves:** it comes down slowly, open, lies on the thing, and closes. As the turn ends it squeezes once.
 - **Outline:** one open hand on a straight forearm, all five fingers apart.
-- **Own, Paired:** two of them on one thing lock thumb round thumb, and both forearms fill.
+- **Own, Paired:** two of them lock thumb round thumb, and both forearms fill.
 - **Metal, Palm Heel:** a slate block is set in the heel of the hand, which strikes a ship once, flat, and comes back empty.
 
 ### Suture (`seam`)

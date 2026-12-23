@@ -114,29 +114,31 @@ export function drawnSvg(draw: Draw, key: string): string {
 
 /**
  * Fills each page's pictures: `src` from the page to `art/<file>`, the key kept. A key with a final takes it; one with
- * none takes the game's drawing where it draws in code (`draw`), written into `files` as `art/<final name>.svg`; any
- * other is left empty. Returns the finals the site must carry, by their path in the site, each with the file it copies.
+ * none takes the game's drawing of it (`drawings`, or `draw` where the client draws in code), written into `files` as
+ * `art/<final name>.svg`; any other is left empty. Returns the finals the site must carry, by their path in the site, each with the file it copies.
  */
-export function fillPictures(files: Map<string, string>, finals: Finals, draw?: Draw): Map<string, string> {
+export function fillPictures(files: Map<string, string>, finals: Finals, draw?: Draw, drawings: Readonly<Record<string, string>> = {}): Map<string, string> {
   const art = new Map<string, string>();
   const drawn = new Map<string, string>();
-  if (finals.size === 0 && draw === undefined) return art;
+  if (finals.size === 0 && draw === undefined && Object.keys(drawings).length === 0) return art;
   for (const [path, html] of files) {
     if (!path.endsWith(".html") || !html.includes("data-art=")) continue;
     const up = rel(path, "");
     files.set(
       path,
       html.replace(/<img data-art="([^"]+)"/g, (all, key: string) => {
-        const name = finalName(key.replace(/&amp;/g, "&"));
+        const named = key.replace(/&amp;/g, "&");
+        const name = finalName(named);
         const file = finals.get(name);
         if (file !== undefined) {
           const site = `${ART_DIR}/${basename(file)}`;
           art.set(site, file);
           return `<img src="${up}${site}" data-art="${key}"`;
         }
-        if (draw === undefined) return all;
+        const drawing = drawings[named];
+        if (draw === undefined && drawing === undefined) return all;
         const site = `${ART_DIR}/${name}.svg`;
-        if (!drawn.has(site)) drawn.set(site, drawnSvg(draw, key.replace(/&amp;/g, "&")));
+        if (!drawn.has(site)) drawn.set(site, drawing ?? drawnSvg(draw!, named));
         return `<img src="${up}${site}" data-art="${key}"`;
       }),
     );

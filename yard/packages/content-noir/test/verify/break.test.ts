@@ -144,13 +144,13 @@ describe("a kill in the middle of a multi-hit", () => {
     const r = act(g, start(g, { case: "b_dummy_post", deck: deck("bar_brawl") }), { t: "play", card: cardUid(1), target: null });
     expect(enc(r.state).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 188]]);
   });
-  it("Double Cross's Paired second hit lands on the next enemy once the first puts its target down", () => {
-    let s = setHand(start(g, { case: "b_dummy_post", deck: deck("double_cross") }), [1, 2, 3, 4, 5], [1]);
+  it("Blackjack's Paired hits land on the next enemy once the first puts its target down", () => {
+    let s = setHand(start(g, { case: "b_dummy_post", deck: deck("blackjack") }), [1, 2, 3, 4, 5], [1]);
     s = play(g, s, 1, 1);
-    expect(enc(s).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 192]]);
+    expect(enc(s).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 190]]);
   });
-  it("with the re-aim off, Double Cross's Paired second hit does nothing to a dead target", () => {
-    let s = setHand(start(off, { case: "b_dummy_post", deck: deck("double_cross") }), [1, 2, 3, 4, 5], [1]);
+  it("with the re-aim off, Blackjack's later Paired hits do nothing to a dead target", () => {
+    let s = setHand(start(off, { case: "b_dummy_post", deck: deck("blackjack") }), [1, 2, 3, 4, 5], [1]);
     s = play(off, s, 1, 1);
     expect(enc(s).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 200]]);
   });
@@ -178,16 +178,17 @@ describe("Drunk at the cap", () => {
 });
 
 describe("a Rewrite on a filled step", () => {
-  // Encounter v2 batch B2 (2026-12-04): the Butler turns the lamps down on his second action (it was the room's, on turn 2).
-  it("the Butler's lamps going down on enemy turn 2 leave a filled 'Search the study' alone (rule 45)", () => {
-    let s = start(noir, { case: "ashworth_study", deck: ["sweet_talk", "snoop", "case_file", "gumshoe", "duck", "duck", "duck", "duck", "duck", "duck"] });
-    s = edit(s, (c) => { enc(c).encounterSpendDelta = 1; });
-    // Snoop's lens, Case File's lens and Gumshoe's lens and key fill step 1's 4 of lens or key (3 kinds: no Hunch).
-    s = end(noir, s, [2, 3, 4]);
-    expect(caseShape(s)[0]).toBe("done");
-    const def = JSON.stringify(progressSteps(enc(s).progress)[0]!.def);
-    s = end(noir, s, []);
-    expect(JSON.stringify(progressSteps(enc(s).progress)[0]!.def)).toBe(def);
+  it("the letter in the Butler's fire leaves a locked cabinet that is open already alone (rule 45)", () => {
+    const cabinet = (s: GameState) => progressSteps(enc(s).progress).find((x) => x.key === "the_locked_cabinet")!;
+    /** Two turns on, the second of them his at the fire, with one more page to go. */
+    const burned = (open: boolean) => {
+      const s = edit(start(noir, { case: "ashworth_study", deck: Array<string>(10).fill("duck"), hp: 200 }), (c) => { enc(c).progress.meter!.filled = 1; cabinet(c).filled = open; });
+      return end(noir, end(noir, s, []), []);
+    };
+    const [shut, open] = [burned(false), burned(true)];
+    expect([shut, open].map((s) => s.run.flags.includes("letter_burned" as never))).toEqual([true, true]);
+    const asked = (s: GameState) => cabinet(s).def.goals.flatMap((x) => (x.goal === "symbols" ? x.accepts : []));
+    expect([asked(shut), asked(open)]).toEqual([["book"], ["key"]]);
   });
 });
 

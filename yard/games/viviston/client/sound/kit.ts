@@ -189,9 +189,12 @@ export class Bench {
 
   /** What is sent here is heard again off the walls. */
   room(kind: keyof typeof ROOMS, wet: number, to: AudioNode = this.out): ConvolverNode {
-    const c = this.ctx.createConvolver();
-    c.buffer = roomOf(this.ctx, kind, 1);
-    c.connect(this.gain(wet, to));
+    const c = this.ctx.createConvolver(), whole = roomOf(this.ctx, kind, 1);
+    // The browser prepares an echo on the page's own thread, a long one for many milliseconds: what would come after the
+    // sound is over is left out. It would then scale it by its new length, so that is done here.
+    c.normalize = false;
+    c.buffer = until(this.ctx, whole);
+    c.connect(this.gain(wet * scaleOf(whole), to));
     return c;
   }
 }
@@ -236,6 +239,26 @@ export const ROOMS = {
 } as const satisfies Record<string, Room>;
 
 const rooms = new Map<string, AudioBuffer>();
+
+/** So much of it as is over when the context is. */
+function until(ctx: BaseAudioContext, whole: AudioBuffer): AudioBuffer {
+  const n = "length" in ctx ? (ctx as OfflineAudioContext).length : whole.length;
+  if (n >= whole.length) return whole;
+  const part = ctx.createBuffer(1, n, whole.sampleRate);
+  part.copyToChannel(whole.getChannelData(0).subarray(0, n) as Float32Array<ArrayBuffer>, 0);
+  return part;
+}
+const scales = new Map<AudioBuffer, number>();
+/** What a convolver that normalizes makes of an echo of one channel (Web Audio, ConvolverNode `normalize`). */
+function scaleOf(b: AudioBuffer): number {
+  const had = scales.get(b);
+  if (had !== undefined) return had;
+  let sum = 0;
+  for (const v of b.getChannelData(0)) sum += v * v;
+  const scale = (0.00125 / Math.max(0.000125, Math.sqrt(sum / b.length))) * (44100 / b.sampleRate);
+  scales.set(b, scale);
+  return scale;
+}
 
 /** A room's answer to one clap, made once: noise whose top dies before its bottom does. */
 export function roomOf(ctx: BaseAudioContext, kind: keyof typeof ROOMS, channels: 1 | 2): AudioBuffer {

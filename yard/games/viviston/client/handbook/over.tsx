@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Hers, OfRun } from "../../wiki/hers.ts";
 import { hersOf } from "../../wiki/hers.ts";
+import { begin } from "../lesson/when.ts";
 import { Book } from "./book.tsx";
 import { BOOK_CSS } from "./css.ts";
 
@@ -51,7 +52,7 @@ function Open({ hers }: { readonly hers: Hers | null }) {
   return createPortal(
     <div data-region="handbook" role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, zIndex: 1000 }}>
       <style>{BOOK_CSS}</style>
-      <Book at={at} go={(page) => turn([...way, page])} back={way.length > 1 ? () => turn(way.slice(0, -1)) : undefined} close={close} hers={hers} />
+      <Book at={at} go={(page) => turn([...way, page])} back={way.length > 1 ? () => turn(way.slice(0, -1)) : undefined} close={close} lesson={() => { close(); begin(); }} hers={hers} />
     </div>,
     document.body,
   );

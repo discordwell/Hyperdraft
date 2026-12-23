@@ -2,15 +2,14 @@
 // page as it stands, every word (`[data-term]`), every thing (`[data-thing]`) and every card offered or chosen
 // (`[data-pick]`) in sight, each driven by the mouse (and the keys) as a player would, and what it did against the rule
 // it must keep. Each walk returns its faults, none when the page keeps the rules, and leaves the page as it found it
-// (nothing open, nothing acted on). The input specs (gfx/input/explain.spec.ts) call it on the kit's fixtures; the
-// harness's screen checks call it on a game's pages:
-//   screen.hover-tooltip-click-wiki             `hoverShows`         rules 1 and 6
-//   screen.right-click-holds-the-explanation    `rightClickHolds`    rules 2 and 5 (`keysHold` for the keys)
-//   screen.nested-explanations-click-to-wiki    `nestedToWiki`       rules 3 and 4
-//   screen.right-click-shows-upgrades           `rightClickShowsUpgrades`  rule 7
-// `explainFaults` runs the four.
+// (nothing open, nothing acted on). The input specs (gfx/input/explain.spec.ts) call it on the kit's fixtures:
+//   `hoverShows`               rules 1 and 6
+//   `rightClickHolds`          rules 2 and 5 (`keysHold` for the keys)
+//   `nestedToWiki`             rules 3 and 4
+//   `rightClickShowsUpgrades`  rule 7
 
 import type { Page } from "@playwright/test";
+import { ATTR } from "../src/page.ts";
 
 /** A rule a thing on the page broke: its number, the thing (`at`: its kind and name), and what happened. */
 export type ExplainFault = { readonly rule: 1 | 2 | 3 | 4 | 5 | 6 | 7; readonly at: string; readonly what: string };
@@ -25,8 +24,7 @@ export type ExplainOpts = {
   readonly upgrades?: boolean;
   /**
    * The spots walked before, by `spotKey`: each is passed over (it counts toward no `limit`), and each spot this walk
-   * takes is added, so a pass over a game's many pages walks each meaning once (the harness's explanation pass,
-   * loops/explain-facts.ts). Absent: every spot in sight is walked, up to `limit`.
+   * takes is added, so a pass over a game's many pages walks each meaning once. Absent: every spot in sight is walked, up to `limit`.
    */
   readonly seen?: Set<string>;
   /** Told of each spot the walk took, with the faults it found there (none where the spot kept the rules). */
@@ -59,7 +57,7 @@ export const spotKey = (s: Pick<ExplainSpot, "kind" | "name" | "page" | "upgrade
 export const GFX_HOLD_KEY = "Shift+F10";
 
 /** What a press acts in (ui/Tip.tsx `ACTING`, held equal to it by test/explain.test.ts). */
-export const GFX_ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
+export const GFX_ACTING = "button, a[href], [data-control]:not([role=group]), [role=button], [data-action-key], input, select, textarea, summary";
 
 /** How long the walk waits for a hover's explanation (ui/Tip.tsx `TIP_HOVER_MS`, 250) and a word's (ui/explain.ts `IN_HOVER_MS`, 180), with room. */
 const HOVER_WAIT = 450;
@@ -245,7 +243,7 @@ export async function wikiPages(page: Page): Promise<ReadonlySet<string>> {
 
 /** Closes what the walk opened: the wiki and the chain, and rests the mouse where nothing is. */
 export async function rest(page: Page, empty: Point | null): Promise<void> {
-  for (let n = 0; n < 3 && ((await wikiOpen(page)) !== null || (await chain(page)).length > 0); n++) {
+  for (let n = 0; n < 3 && ((await wikiOpen(page)) !== null || (await chain(page)).length > 0 || (await page.locator(`[${ATTR.raisedOf}]`).count()) > 0); n++) {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(80);
   }
@@ -334,13 +332,16 @@ export async function rightClickHolds(page: Page, opts: ExplainOpts = {}): Promi
     const w = window as unknown as Win;
     if (w.__lastMenu !== undefined) return;
     w.__lastMenu = null;
-    window.addEventListener("contextmenu", (e) => void (w.__lastMenu = e.defaultPrevented));
+    // Read once the page is through with it, on its way in: a page may keep the menu shut and let the event go no further
+    // (the Beast's card, whose right click stands the better one beside it).
+    window.addEventListener("contextmenu", (e) => void setTimeout(() => (w.__lastMenu = e.defaultPrevented)), { capture: true });
   });
   const menuShut = () => page.evaluate(() => (window as unknown as Win).__lastMenu ?? null);
   await eachSpot([...(await spotsOf(page, "word", limit, opts.seen)), ...(await spotsOf(page, "thing", limit, opts.seen)), ...(await spotsOf(page, "pick", limit, opts.seen))], faults, opts, async (s) => {
     await rest(page, empty);
     const p = await pointOf(page, s);
     if (p === null) return;
+    await page.evaluate(() => ((window as unknown as Win).__lastMenu = null));
     await page.mouse.click(p.x, p.y, { button: "right" });
     await page.waitForTimeout(150);
     const c = await chain(page);
@@ -417,7 +418,7 @@ export async function keysHold(page: Page): Promise<ExplainFault[]> {
     const at = await page.evaluate(() => {
       const a = document.activeElement;
       const root = document.querySelector('[data-explain="1"]');
-      return { inside: a !== null && root !== null && root.contains(a), onWord: a?.hasAttribute("data-in-word") === true, words: root?.querySelector("[data-in-word]") != null };
+      return { inside: a !== null && root !== null && root.contains(a), onWord: a?.hasAttribute("data-in-word") === true, words: root !== null && [...root.querySelectorAll("[data-in-word]")].some((x) => x.getClientRects().length > 0) };
     });
     if (!at.inside) faults.push({ rule: 3, at: `the focused "${name}"`, what: "Tab after the hold key did not go into the held explanation" });
     else if (at.words && !at.onWord) faults.push({ rule: 3, at: `the focused "${name}"`, what: "Tab after the hold key went into the held explanation but not to its first word" });
@@ -445,8 +446,9 @@ export async function nestedToWiki(page: Page, opts: ExplainOpts = {}): Promise<
   const view = page.viewportSize() ?? { width: 1e6, height: 1e6 };
   const wordIn = (depth: number) =>
     page.evaluate((d) => {
-      const w = document.querySelector<HTMLElement>(`[data-explain="${d}"] [data-in-word]`);
-      if (w === null) return null;
+      // The first in sight: a game may leave the card's own sentence out beside its better face, the card itself saying it.
+      const w = [...document.querySelectorAll<HTMLElement>(`[data-explain="${d}"] [data-in-word]`)].find((x) => x.getClientRects().length > 0);
+      if (w === undefined) return null;
       const r = w.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, page: w.getAttribute("data-in-page"), name: w.textContent ?? "" };
     }, depth);
@@ -531,6 +533,7 @@ export async function nestedToWiki(page: Page, opts: ExplainOpts = {}): Promise<
 /**
  * Rule 7: a right click on each card offered or chosen holds its explanation, one for the card, with its upgrades as
  * faces (rules text at the phone's 12 px floor at least), or "No further upgrade."; where the game gives none, nothing.
+ * A game may stand the better card beside the one pressed instead, as a card of its own (`ATTR.raisedOf`).
  * The same where the right click lands on a word in the card's text (the owner, LN528: no part of an offered card takes
  * its right click for anything else).
  */
@@ -556,15 +559,18 @@ async function upgradesShown(page: Page, p: Point, at: string, view: { readonly 
   const faults: ExplainFault[] = [];
   await page.mouse.click(p.x, p.y, { button: "right" });
   await page.waitForTimeout(200);
-  const got = await page.evaluate(() => {
+  const got = await page.evaluate(({ beside, p }) => {
+    // The game's own better card beside the one pressed, else the held explanation.
+    const own = document.querySelector(`[${beside}="${document.elementFromPoint(p.x, p.y)?.closest("[data-card-uid]")?.getAttribute("data-card-uid") ?? ""}"]`);
     const all = document.querySelectorAll('[data-explain="1"]');
-    const e = all[0];
+    const e = own ?? all[0];
     if (e === undefined) return null;
     const r = e.getBoundingClientRect();
-    const faces = [...e.querySelectorAll("[data-upgrade]")];
+    const faces = own === null ? [...e.querySelectorAll("[data-upgrade]")] : [own];
     const small = faces.flatMap((f) => [...f.querySelectorAll<HTMLElement>("[data-words=rules]")].map((t) => parseFloat(getComputedStyle(t).fontSize))).filter((px) => px < 12);
-    return { n: all.length, held: e.getAttribute("data-pinned") === "true", card: e.querySelector("[data-explain-card]") !== null, ups: e.querySelector("[data-upgrades]") !== null, faces: faces.length, none: e.querySelector("[data-upgrades-none]") !== null, small: small.length, box: { x: r.left, y: r.top, w: r.width, h: r.height } };
-  });
+    const has = (s: string) => own !== null || e.querySelector(s) !== null;
+    return { held: own !== null || e.getAttribute("data-pinned") === "true", card: has("[data-explain-card]"), ups: has("[data-upgrades]"), faces: faces.length, none: e.querySelector("[data-upgrades-none]") !== null, small: small.length, box: { x: r.left, y: r.top, w: r.width, h: r.height } };
+  }, { beside: ATTR.raisedOf, p });
   if (got === null || !got.held) return [{ rule: 7, at, what: "a right click held no explanation" }];
   if (!got.card) faults.push({ rule: 7, at, what: "its held explanation is not the card's" });
   if (opts.upgrades === false) {
@@ -579,11 +585,6 @@ async function upgradesShown(page: Page, p: Point, at: string, view: { readonly 
 export async function explainSpots(page: Page, opts: ExplainOpts = {}): Promise<Readonly<Record<Kind, number>>> {
   const limit = opts.limit ?? 6;
   return { word: (await spotsOf(page, "word", limit)).length, thing: (await spotsOf(page, "thing", limit)).length, pick: (await spotsOf(page, "pick", limit)).length, tip: (await spotsOf(page, "tip", limit)).length };
-}
-
-/** The four walks, in order: every fault on the page as it stands. */
-export async function explainFaults(page: Page, opts: ExplainOpts = {}): Promise<ExplainFault[]> {
-  return [...(await hoverShows(page, opts)), ...(await rightClickHolds(page, opts)), ...(await nestedToWiki(page, opts)), ...(await rightClickShowsUpgrades(page, opts))];
 }
 
 /** Faults as lines a check prints. */

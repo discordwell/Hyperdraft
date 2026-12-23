@@ -17,11 +17,11 @@ import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
-import { cardText } from "../../mechanics/course/words.ts";
+import { cardText, neverRaised } from "../../mechanics/course/words.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import type { CourseView } from "../../mechanics/course/words.ts";
-import { builtSaid } from "../course.tsx";
+import { besideWords } from "../course.tsx";
 import { honedLine } from "../ops/edges.tsx";
 import { nextFace } from "../peek.tsx";
 import { faceOf } from "../table.tsx";
@@ -130,7 +130,7 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     expect([text.includes(honedLine(2)), text.includes(honedLine(1))]).toEqual([true, false]);
   });
 
-  it("a card after Draw the Edge is counted on the row, and what a Keld's Mark will give the edges is said before Work and stands on its stone after", () => {
+  it("a card after Draw the Edge is counted on the row, and what a Keld's Mark will give the edges is said before Work and stands by it after, beside the course (2026-12-23)", () => {
     const s = fight(["drawedge", "drive", "mark", "pick", "brace"]);
     const at = (k: KindKey, block: number) => ({ uid: inHand(s, k).uid as number, at: block });
     const drive = at("drive", 1);
@@ -139,15 +139,16 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     const mark = at("mark", 0);
     expect(turnOf(game, s, [mark, at("pick", 1)])!.after.edgesUp).toEqual({ [mark.uid]: 1 });
     expect(turnOf(game, s, [mark])!.after.edgesUp).toEqual({});
-    const stone = (observe(game, work(s, ["mark", "pick"])).screen as unknown as { readonly mech: Record<string, CourseView> }).mech[COURSE]!.blocks[0]!.stands!;
-    expect(builtSaid(stone, null, false).edges).toMatchObject({ n: 1, line: "It has given your edges a tier, kept for the rest of this fight." });
+    const stone = (observe(game, work(s, ["mark", "pick"])).screen as unknown as { readonly mech: Record<string, CourseView> }).mech[COURSE]!.beside[0]!;
+    expect(stone).toMatchObject({ uid: mark.uid, edgesUp: 1 });
+    expect(besideWords({ name: stone.name, look: "spike", n: 1, edgesUp: stone.edgesUp! }, null).line).toContain("It has given your edges a tier, kept for the rest of this fight.");
   });
 
   it("Keld's Stamp: a Pick's face shows the tier it fires at and no dig, as its words say", () => {
     const s = fight(["pick", "brace", "brace", "brace", "brace"], [keepsakeId("stamp")]);
     const got = shownAndFired(s, "pick");
     expect([got.shown, got.fired]).toEqual([2, 2]);
-    expect(got.line).not.toContain("{glyph:seam}");
+    expect(got.line).not.toContain("{glyph:digs}");
     expect(got.words).not.toMatch(/for the rest of this fight/);
   });
 });
@@ -185,7 +186,7 @@ describe("Wren's Rise is on the hits of the cards in the hand", () => {
     expect(line("brace", 2)).toBe(line("brace", 0));
     for (const k of Object.keys(KINDS) as KindKey[]) {
       const ops = KINDS[k].course.ops ?? [];
-      const own = ops.filter((o) => ["hit", "hits", "hitPer", "hitStanding", "stone", "hitStatus", "hitPerStatuses", "hitGuard", "cairnfall", "topple"].includes(o.op));
+      const own = ops.filter((o) => ["hit", "hits", "hitPer", "hitStanding", "stone", "hitStatus", "hitPerStatuses", "hitGuard", "cairnfall", "topple", "robWalls"].includes(o.op));
       expect(line(k, 2) !== line(k, 0), k).toBe(own.length > 0 || ops.some((o) => o.op === "spendOre" || o.op === "hitBack"));
     }
   });
@@ -213,14 +214,15 @@ describe("what a raise gives is shown before it is bought", () => {
 
   // Regression (2026-12-22, a fresh player on Hard): Struck Lode's right-click showed three raised cards, each the card it
   // was, and nothing said no forge raises it. Temper was the other. The Heirloom's right-click showed raises of one tier.
-  it("a right-click shows the raises the forge makes and no other, and a card with none says no forge raises it", () => {
+  // 2026-12-23: the right-click with no raised face says it ("No further upgrade."), and the forge's list.
+  it("a right-click shows the raises the forge makes and no other, and none for a card no forge raises", () => {
     const none: string[] = [];
     for (const def of Object.values(game.content.cards)) {
       if (def.type === "junk") continue;
       const face = cardFace(def.id)!;
       const shown = [face, ...upgradesOf(face, null)!];
       expect(new Set(shown.map((f) => f.text)).size, def.name).toBe(shown.length);
-      expect(cardText(game, def, 1, [])!.includes("No forge raises it."), def.name).toBe(shown.length === 1);
+      expect(neverRaised(game, def.id), def.name).toBe(shown.length === 1);
       if (shown.length === 1) none.push(def.name);
     }
     expect(none).toContain("Struck Lode");

@@ -11,3 +11,7 @@ export function drawnPicture(name: string): string | null {
   const still = name.startsWith(NAMED) ? shots.of(name.slice(NAMED.length)) : "none";
   return typeof still === "string" ? null : still.url;
 }
+/** Whether a card's picture is there or on its way; never where the page draws no 3D. */
+export const pictureComes = (card: string): boolean => shots.of(keyOf(card)) !== "none";
+/** The card a picture's name is for, by its key in the pool, or null for another name. */
+export const cardPictured = (name: string): string | null => (name.startsWith(NAMED) ? name.slice(NAMED.length) : null);

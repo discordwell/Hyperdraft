@@ -4,7 +4,11 @@
 import { describe, expect, it } from "vitest";
 import type { EncSim } from "../../../packages/core/src/index.ts";
 import { changeStacks } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/index.ts";
+import { game } from "../content/index.ts";
 import { CRACKS } from "../content/statuses.ts";
+import { read } from "./helpers/course-fixture.ts";
+import { bareTurn } from "./helpers/first-turn.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight } from "./helpers/foe-fight.ts";
 
@@ -26,6 +30,17 @@ describe("Ravine Climber", () => {
     expect(lost([CLIMBER, CLIMBER], ["pick", "chisel"])).toBe(14 + 14);
     expect(lost([CLIMBER], ["pick"], { ...HARD, before: (es: EncSim) => void (es.enc.enemies[0]!.block = 30) })).toBe(14);
     expect(lost([CLIMBER], [], { ...HARD, before: (es: EncSim) => changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, CRACKS, 3) })).toBe(29);
+  });
+
+  it("climbs out as the Ravine opens, hit or not, and Grabs from the turn after", () => {
+    const climbs: FoePut = { ...CLIMBER, move: "Climb Out" };
+    expect([lost([climbs], []), lost([climbs], ["pick"])]).toEqual([6, 6]);
+    const opens = asShown(foeFight([climbs], ["pick"], HARD));
+    const shows = (s: typeof opens.next) => read(s).enc.enemies.map((e) => game.content.enemies[e.enemy]!.pattern.actions.find((x) => x.id === e.intent!.action)!.name);
+    expect(shows(opens.next)).toEqual(["Grab"]);
+    const ravine = encounterState(game, { caseId: "delve_a2_ravine" as never, difficulty: "hard", soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1);
+    expect(shows(ravine)).toEqual(["Climb Out", "Climb Out"]);
+    expect(70 - bareTurn(ravine).run.hp).toBe(18);
   });
 
   it("does neither when it has lost its move", () => {

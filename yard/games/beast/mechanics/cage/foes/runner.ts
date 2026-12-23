@@ -1,19 +1,24 @@
-// The Thing from the Bottom (2026-12-22): it fills the cage, so it needs a turn and a door of its own.
+// The Thing from the Bottom (2026-12-22): it is so big that an aim is always for it, and only noise is for the rest.
+//
+// Until later the same day it squeezed the others out of the cage as it ran in. Whoever stood beside it was caged and shut
+// in before it, so that seldom came up, and a player who did not read it lost no more than one who did.
 
 import type { Foe } from "./foe.ts";
-import { IS_OUT } from "./words.ts";
+
+/** Whoever is aimed at that isn't one of its own kind, the card lands on it instead, while it is loose. */
+export const stepsIn: NonNullable<Foe["reaches"]> = (x, _card, at) => {
+  if (x.inside || x.s.foes?.[at.uid]?.ask === x.me.ask) return null;
+  x.sign("stepsIn", { thing: at.uid });
+  return [x.uid];
+};
 
 export const runner: Foe = {
-  says: () => "Nothing else fits in the cage with it: as it runs in, the others are squeezed out.",
+  says: () => "It's so big that a card you aim at anyone else lands on it.",
   more: [
-    "While it is in the cage everything else waits, whatever its Fright, and more Fright on one at its nerve is panic. Once a door shuts on it, the next card you play runs them in.",
-    IS_OUT,
-    "It squeezes out one that is worn out too, and being squeezed out wears nothing out.",
+    "All the card would do to the thing you aimed at, it does to this one.",
+    "Noise, Fright on every loose thing and Creeped Out go round it.",
+    "Aim at a thing that hides and you still find it.",
+    "In the cage it's in nobody's way.",
   ],
-  waits: (x, th) => x.inside && th.uid !== x.uid,
-  at: {
-    ran: (x, p) => {
-      if (p.mine) for (const uid of [...x.s.inCage]) if (uid !== x.uid) x.kit.getOut(uid, { foe: x.uid, kind: "squeezed" });
-    },
-  },
+  reaches: stepsIn,
 };

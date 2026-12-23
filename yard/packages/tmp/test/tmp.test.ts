@@ -83,7 +83,7 @@ describe("testDir: a test's folder goes when its file ends; a killed process's w
   };
   const name = (dir: string): string => dir.split("/").at(-1)!;
 
-  // Regression (2026-12-21): harness/test/dryrun/walk.ts hands its test the folders it made on a thread that has ended.
+  // Regression (2026-12-21): a thread that has ended had handed its test the folders it made.
   it("without the ledger: each file's folders, its worker thread's too, last its file and are gone when the next starts; the killed process's is left", () => {
     const { made, left } = fixtureRun(false);
     expect(made.map(([f, d]) => `${f} ${name(d).slice(0, -6)}`).sort()).toEqual(["a yard-tmp-before-", "a yard-tmp-test-", "a yard-tmp-top-", "a yard-tmp-worker-", "b yard-tmp-before-", "b yard-tmp-test-", "b yard-tmp-top-", "b yard-tmp-worker-", "killed yard-tmp-killed-"]);

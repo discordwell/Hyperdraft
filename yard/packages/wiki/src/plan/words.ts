@@ -1,7 +1,8 @@
 // The words of the plan page, and the sentences it makes of a plan's offers. A game's own words (its things, its stops,
 // its lines) come from the plan.
 
-import type { Draw, Kind, Luck, Offer, RunPlan } from "./plan.ts";
+import { COUNTED } from "./met.ts";
+import type { Draw, Foe, Foes, Kind, Luck, Offer, RunPlan, Stop } from "./plan.ts";
 
 export const PLAN_WORDS = {
   title: "Plan a run",
@@ -9,12 +10,20 @@ export const PLAN_WORDS = {
   way: "The map",
   gives: "What each stop gives",
   shut: "Surprises",
-  free: "Yours to take",
-  seen: "Seen",
-  sale: "Seen in a shop only",
+  ...COUNTED,
+  sale: "For sale only",
+  any: "At least one of them",
+  sources: "How often one of them has it",
+  /** On a thing's own page: over its chance by the end of each act, and under it, by whether it is only ever sold. */
+  own: { often: "How often you meet it", comes: "How it comes to you", free: "Yours to take by the end of the act, going the usual way.", sale: "Seen for sale by the end of the act, going the usual way.", yours: "to see it along your own.", none: "No stop offers it.", story: "The story brings it." },
+  taken: "Every chance takes for granted that you take something wherever you may, this one the moment it is there, and buy nothing.",
+  hard: "The numbers are those of Regular.",
+  who: { names: "Who may stand there", foes: (health: string) => `Who may stand there, and their ${health}` },
   end: "By the end",
   by: (act: string) => `By the end of ${act}`,
-  how: { choose: "You choose", given: "At random", buy: "For sale" },
+  how: { choose: "You choose", given: "At random", buy: "For sale", trade: "For a card of yours" },
+  /** Over what a stop gives beside the one it is like: nothing of that one's again. */
+  like: (stop: string, more: boolean) => `What any ${stop} gives${more ? ", and this:" : "."}`,
 } as const;
 
 export const percent = (p: number): string => {
@@ -33,6 +42,28 @@ export const count = (n: number, k: Pick<Kind, "one" | "many">): string => `${n}
 const list = (all: readonly string[], or = "and"): string => (all.length < 2 ? (all[0] ?? "") : `${all.slice(0, -1).join(", ")} ${or} ${all.at(-1)}`);
 /** 2 to 4, or 3 where it is always 3. */
 export const span = (least: number, most: number): string => (least === most ? String(least) : `${least} to ${most}`);
+
+/** How a page writes what `foesSaid` says. */
+export type FoesWritten = {
+  /** What the game calls a foe's health: "health", "nerve". */
+  readonly health: string;
+  /** A foe's name, linked or not. */
+  readonly named: (f: Foe) => string;
+  /** Every other word of the line; absent, as it stands. */
+  readonly say?: (s: string) => string;
+};
+
+/**
+ * The foes of a fight in a line: "Starving Wolf ×2 (16 each). Once the room is clear: Crawler (33, on Hard 65)." A fight
+ * that bears the name of its one foe says its health alone: "123 health, on Hard 136."
+ */
+export function foesSaid(fight: string, all: readonly Foes[], { health, named, say = (s) => s }: FoesWritten): string {
+  const [first] = all[0]?.foes ?? [];
+  const ifs = (f: Foe): string[] => [...(f.hard === undefined ? [] : [`on Hard ${f.hard}`]), ...(f.only === undefined ? [] : [f.only])];
+  if (all.length === 1 && all[0]!.foes.length === 1 && first!.name === fight && first!.n === undefined) return say(`${[`${first!.health} ${health}`, ...ifs(first!)].join(", ")}.`);
+  const one = (f: Foe): string => `${named(f)} ${say(`${f.n === undefined ? "" : `×${f.n} `}(${[`${f.health}${f.n === undefined ? "" : " each"}`, ...ifs(f)].join(", ")})`)}`;
+  return all.map(({ when, foes }) => `${when === undefined ? "" : say(`${when}: `)}${foes.map(one).join(", ")}.`).join(" ");
+}
 
 /** The kinds of thing a draw may bring, as one kind: "card", or "card or keepsake". */
 function kindOf(plan: RunPlan, d: Draw): Pick<Kind, "one" | "many"> {
@@ -63,6 +94,22 @@ export function partsOf(plan: RunPlan, o: Offer): readonly Part[] {
     });
   }
   return [...parts.values()];
+}
+
+/**
+ * What a stop gives beside the one it is like (`Stop.like`), whose own are said once, there. Null for a stop like no other,
+ * and for one that lacks anything of the other's: all it gives is then its own to say.
+ */
+export function besideLike(plan: Pick<RunPlan, "stops">, s: Stop): { readonly like: Stop; readonly gives: readonly string[]; readonly offers: readonly Offer[] } | null {
+  const like = plan.stops.find((o) => o.id === s.like);
+  if (like === undefined) return null;
+  const said = (all: readonly unknown[] | undefined): ReadonlySet<string> => new Set((all ?? []).map((x) => JSON.stringify(x)));
+  const over = <T>(mine: readonly T[] | undefined, its: readonly T[] | undefined): readonly T[] | null => {
+    const [has, had] = [said(mine), said(its)];
+    return [...had].every((x) => has.has(x)) ? (mine ?? []).filter((x) => !had.has(JSON.stringify(x))) : null;
+  };
+  const [gives, offers] = [over(s.gives, like.gives), over(s.offers, like.offers)];
+  return gives === null || offers === null ? null : { like, gives, offers };
 }
 
 /** How many of an offer he gets, out of how many: "1 of 3 cards", "2 cards". */

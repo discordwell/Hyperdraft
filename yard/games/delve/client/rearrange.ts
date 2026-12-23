@@ -8,6 +8,7 @@
 //      that way has no room, the other way.
 //   3. Where neither way has room, two laid cards change places; a card from the hand takes the place, and what lay
 //      there goes back to the hand.
+//   4. Where a row is one card and no more (the deal just-the-one), a card from the hand takes the turn from the one laid.
 //
 // What stands on the course and what is frozen never moves and is never covered by a card stepping over it. The pack
 // judges every row (`takes`): this file knows widths and blocks, and no rule of the game's.
@@ -15,7 +16,7 @@
 import type { Laid } from "./shape.tsx";
 
 /** The course as a hand finds it: its blocks, each card's width, and the blocks no card may step onto. */
-export type Ground = { readonly len: number; readonly width: (uid: number) => number; readonly closed: (block: number) => boolean };
+export type Ground = { readonly len: number; readonly width: (uid: number) => number; readonly closed: (block: number) => boolean; readonly one?: true };
 
 /** A row after a hand's move, and the cards that went back to the hand for it. */
 export type Put = { readonly row: readonly Laid[]; readonly back: readonly number[] };
@@ -31,6 +32,7 @@ export function putInto(row: readonly Laid[], uid: number, at: number, g: Ground
   const tried = (next: readonly Laid[], back: readonly number[] = []): Put | null => (takes(next) ? { row: next, back } : null);
   const plain = tried(byBlock([...rest, { uid, at }]));
   if (plain !== null) return plain;
+  if (g.one === true && from === undefined) return tried([{ uid, at }], rest.map((l) => l.uid));
   const under = rest.filter((l) => l.at <= at + w - 1 && endOf(l) >= at);
   if (under.length === 0 || at < 0 || at + w > g.len) return null;
 

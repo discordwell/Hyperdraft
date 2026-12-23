@@ -89,9 +89,9 @@ const LAST_WAVE_UNTIL_TUNED: Readonly<Record<string, string>> = Object.fromEntri
     "lint 25: rosa_hears_things: last wave 48 HP against the first's 76, and 16.0 a turn against 27.0",
     "lint 25: rosa_hears_things with special_police: last wave 70 HP against the first's 102, and 25.0 a turn against 30.7",
     "lint 25: rosa_hears_things with special_police, strike_broken: last wave 70 HP against the first's 102, and 25.0 a turn against 30.7",
-    "lint 25: the_hill_account: last wave 48 HP against the first's 58, and 16.0 a turn against 17.0",
-    "lint 25: last_call_at_the_gilded_bell: last wave 42 HP against the first's 58, and 12.7 a turn against 17.0",
-  ].map((x) => [x, "its first wave's swings can be answered"]),
+  ].map((x) => [x, "its first wave's swings can be answered"]).concat([
+    ["lint 25: the_dead_cart_act3: last wave 46 HP against the first's 79, and 19.0 a turn against 20.3", "one of the dead gets off the cart every turn besides"],
+  ]),
 );
 
 describe("lint 25: an ordinary case's last wave has at least the first wave's HP or hits harder", () => {
@@ -192,13 +192,23 @@ describe("lint 14: every case with enemies has a last wave, no earlier than turn
 describe("an intent's how (ui-v2 D2, 2026-12-04): the screen draws the weapon on every hit", () => {
   // The owner, 2026-12-04: "Probably bullets, probably just a bullet and fist symbol, maybe a knife ... decide whether to
   // make them unified or significant later." The data keeps the kinds; no rule reads them.
-  const hits = (e: Effect) => opsIn(e).some((op) => op.op === "attack" || (op.op === "damage" && op.target.sel === "player"));
-  /** An enemy's blow at another it names (Two Undertakers): the screen draws it with its weapon too. */
-  const quarrels = (e: Effect) => opsIn(e).some((op) => op.op === "damage" && op.target.sel === "named");
+  /** A hit on you: his own, or your cards thrown at you by a man who plays them (the Other Mr. Sloane). */
+  const hits = (e: Effect) => opsIn(e).some((op) => op.op === "attack" || op.op === "playsYours" || (op.op === "damage" && op.target.sel === "player"));
+  /** An enemy's blow at another it names (Two Undertakers), or what the room does to him as he tries something (the dog bites the Gate Bull): the screen draws it with its weapon too. */
+  const quarrels = (e: Effect) => opsIn(e).some((op) => op.op === "damage" && (op.target.sel === "named" || op.target.sel === "self"));
   const actions = [
     ...Object.values(content.enemies).flatMap((e) => e.pattern.actions.map((a) => [`${e.name}: ${a.name}`, a] as const)),
     ...cases.flatMap((c) => (c.scene.pattern?.actions ?? []).map((a) => [`${c.name}'s Scene: ${a.name}`, a] as const)),
   ];
+
+  // Over END TURN the short form of a case's odd rule has one line of about 230 px: past 31 letters it stood in the smallest
+  // letters on the page, or lost its end (a look at every fight, 2026-12-23).
+  it("every case's odd rule has a short form of 31 letters at most", () => {
+    const shorts = (o: unknown): string[] => (o === null || typeof o !== "object" ? [] : [...("short" in o && "line" in o && typeof o.short === "string" ? [o.short] : []), ...Object.values(o).flatMap(shorts)]);
+    const all = Object.values(content.cases).flatMap((c) => shorts(c).map((says) => ({ id: c.id, says })));
+    expect(all.length).toBeGreaterThan(90);
+    expect(all.filter((x) => x.says.length > 31)).toEqual([]);
+  });
 
   it("every enemy and Scene action that hits you says how, and beside a blow at another enemy no other action does", () => {
     expect(actions.length).toBeGreaterThan(40);
@@ -207,14 +217,16 @@ describe("an intent's how (ui-v2 D2, 2026-12-04): the screen draws the weapon on
   });
 
   // Rule 60 (Her Mark 4b, R6): damage may also name a kind of enemy: the water that hurts the Deep Shift and the Torpedoes
-  // and spares Hale and the Divers, or a man who swings at the other one. The screen draws it as a `harm` part.
-  it("an intent's damage is aimed at you or at a kind it names, so every hit is a part the screen draws", () => {
+  // and spares Hale and the Divers, or a man who swings at the other one; or at himself, shown with his own face. The
+  // screen draws it as a `harm` part.
+  it("an intent's damage is aimed at you, at himself or at a kind it names, so every hit is a part the screen draws", () => {
     const scenes = new Set(cases.flatMap((c) => (c.scene.pattern?.actions ?? []).map((a) => `${c.name}'s Scene: ${a.name}`)));
-    const aimed = actions.flatMap(([n, a]) => opsIn(a.effect).flatMap((op) => (op.op === "damage" && op.target.sel !== "player" && op.target.sel !== "named" ? [n] : [])));
+    const aimed = actions.flatMap(([n, a]) => opsIn(a.effect).flatMap((op) => (op.op === "damage" && op.target.sel !== "player" && op.target.sel !== "named" && op.target.sel !== "self" ? [n] : [])));
     expect(aimed).toEqual([]);
     expect(actions.filter(([n, a]) => scenes.has(n) && opsIn(a.effect).some((op) => op.op === "damage" && op.target.sel === "named")).map(([n]) => n)).toEqual([
       "Sluice Gate Nine's Scene: Rising",
       "Sluice Gate Nine's Scene: Draining",
+      "Both Sides of the Street's Scene: Comes On",
     ]);
   });
 });
@@ -299,6 +311,23 @@ const NAMES_A_KIND_NOT_WORKED_WITH: Readonly<Record<string, string>> = {
   // The words table's name (round 3, "What they're digging" became "What the deep shift digs"): read at the heading's
   // face behind them, never waiting on one of them.
   "lint 21: down_number_nine what_the_deep_shift_digs: names Deep Shift but does not say so (names)": "worked at the heading's face, not with the Deep Shift",
+  // Felling him is no way to name him: he fires first, which is the whole case (the room rule `last_word`).
+  "lint 21: everybody_sit_down it_was_you_julian: names Julian Voorhees but does not also fill when they are defeated": "you name him, and he fires",
+  // The three of him hang on the rotunda's wall from the start, and each comes down when the one before has fallen.
+  "lint 21: election_night recount_the_third: names Hale, 1909, who is neither in the first wave nor waiting in the picture": "he is in the second portrait",
+  "lint 21: election_night recount_the_cut: names Hale, 1929, who is neither in the first wave nor waiting in the picture": "he is in the third portrait",
+};
+
+/** Lint 17's readings that are not faults: an elite or a boss who grows another way than every fourth action, each with how. */
+const GROWS_IN_HIS_OWN_TIME: Readonly<Record<string, string>> = {
+  "lint 17: captain_royce: can show four actions in a row without gaining Grit": "asks nicely for five turns; from turn 6 every swing brings him 2 Grit",
+  "lint 17: peacoat: can show four actions in a row without gaining Grit": "every hit of his that draws blood brings him 1",
+};
+
+/** Lint 16's readings that are not faults: a harmless turn the player can change, each with how. */
+const HIS_TO_CHANGE: Readonly<Record<string, string>> = {
+  "lint 16: big_sal: can show two harmless actions in a row": "he counts his money only while nobody hits him; hit, he swings",
+  "lint 16: professor: can show two harmless actions in a row": "only once Stanley is talked out, and that is what talking him out buys",
 };
 
 /** Every fault lints 15, 16, 17, 19, 20 (who a step names) and 21 (a step worked with an enemy) find in the noir content. */
@@ -313,7 +342,7 @@ function encounterFaults(): string[] {
     ...cases.flatMap((c) => facingFaults(content, c)).map((f) => `lint 20: ${f}`),
     ...cases.flatMap((c) => namedWithNoSecondWay(content, c)).map((f) => `lint 21: ${f}`),
     ...cases.flatMap((c) => beatLineFromTheFirstWave(content, c)).map((f) => `lint 26: ${f}`),
-  ].filter((f) => !(f in NAMES_A_KIND_NOT_WORKED_WITH));
+  ].filter((f) => !(f in NAMES_A_KIND_NOT_WORKED_WITH) && !(f in GROWS_IN_HIS_OWN_TIME) && !(f in HIS_TO_CHANGE));
 }
 
 describe("encounter v2's lints 15 to 21 and 26: every case passes", () => {
@@ -351,8 +380,8 @@ describe("optionalPays: every optional step pays gold, a heal, a card grant or a
     ] as Effect[]) expect(optionalsWithNoPay(as(pay))).toEqual([]);
   });
 
-  it("a hot tip is an optional step's pay only: in every case, and it catches one on a case's close", () => {
-    expect(tipsOutsideOptionals(content)).toEqual([]);
+  it("a hot tip is an optional step's pay, or the old man's for the coffee left him: and it catches one on a case's close", () => {
+    expect(tipsOutsideOptionals(content)).toEqual(["coffee_on_the_picket_line_act2: close"]);
     const rosa = cases.find((c) => c.optional?.key === "rosas_tip")!;
     expect(tipsOutsideOptionals({ ...content, cases: { [rosa.id]: { ...rosa, onClose: [...rosa.onClose, { op: "tip" }] } } } as Content)).toEqual([`${rosa.id}: close`]);
   });
@@ -511,8 +540,8 @@ const AUGIE_WIDTH = 0.041 + 0.056;
  * redraw's ruling strikes these.
  */
 const WAITING_FOR_THE_REDRAW: readonly string[] = [
-  "wine_cellar the_locked_door: Augie works it at 0.53, inside a row of 4 (clear left of 0.383)",
-  "wine_cellar get_her_out: Augie works it at 0.53, inside a row of 4 (clear left of 0.383)",
+  "wine_cellar the_locked_door: Augie works it at 0.53, inside a row of 5 (clear left of 0.383)",
+  "wine_cellar get_her_out: Augie works it at 0.53, inside a row of 5 (clear left of 0.383)",
 ];
 
 describe("lint 20, Augie's spots: left of the case's largest row of enemies by his width", () => {
@@ -525,8 +554,8 @@ describe("lint 20, Augie's spots: left of the case's largest row of enemies by h
   // Big Sal's was five before tune-attrition (2026-12-05); with his Goons punching 7 the idle starting deck is down before
   // the fifth comes in.
   // tune-summons (2026-12-06): the cellar's drain keeps up to 4 rats, was 6.
-  it("reads the largest row a case can hold: the cellar's four rats, Big Sal's four, Her Room's four, the fire's none", () => {
-    expect([WINE_CELLAR, BIG_SAL_OFFICE, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET].map((id) => rowOf(content.cases[id]!))).toEqual([4, 3, 4, 0]);
+  it("reads the largest row a case can hold: the cellar's four rats and a Goon, Big Sal's three, Her Room's four, the fire's none", () => {
+    expect([WINE_CELLAR, BIG_SAL_OFFICE, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET].map((id) => rowOf(content.cases[id]!))).toEqual([5, 3, 4, 0]);
   }, 60_000);
 
   it("finds inside it only the spots waiting for the redraw", () => {
@@ -752,8 +781,8 @@ describe("lint 11: a scry happens only inside your own play of a card", () => {
    */
   const SCRIES: Readonly<Record<StaticModKind, boolean>> = {
     symbolIsWild: false, scryBonus: false, hunchBonus: false, drawPerTurn: false, energyPerTurn: false, spendLimitAlways: false,
-    firstDrinkFree: false, hunchThreshold: false, floorRule: false, endOfTurnKeep: false, economy: false, spendFromWindow: false,
-    enemyStatusesStay: false, deadSpendWild: false, missPaid: false, energyCarry: false, hideIntents: false, blockStays: false, drinkScries: true,
+    firstDrinkFree: false, hunchThreshold: false, floorRule: false, endOfTurnKeep: false, endOfTurnExhaust: false, economy: false, spendFromWindow: false,
+    enemyStatusesStay: false, deadSpendWild: false, missPaid: false, energyCarry: false, hideIntents: false, blockStays: false, statusesStay: false, mech: false, arrivals: false, staysDown: false, symbolTwice: false, drinkScries: true,
   };
   const triggerEffects = (ts: readonly Trigger[]): Effect[] => ts.map((t) => t.effect);
   /** Where a scry would stop for a choice outside your own play of a card: by name, or the static's kind. */

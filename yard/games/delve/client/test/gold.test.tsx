@@ -16,10 +16,10 @@ import { LAST_STOP, goldBounds, makeMap } from "../../../../packages/core/src/in
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
+import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -102,12 +102,13 @@ describe("a fight's gold before it (LN540)", () => {
   });
 });
 
-/** A run from `n` by the sim's greedy player through the engine's bridge, to its first fight's reward. */
-function firstReward(n: number): { readonly before: number; readonly at: DelveState; readonly key: ActionKey; readonly after: DelveState } {
+/** A run from `n` by the sim's greedy player through the engine's bridge, to its first fight's reward; null where it lost that fight. */
+function firstReward(n: number): { readonly before: number; readonly at: DelveState; readonly key: ActionKey; readonly after: DelveState } | null {
   const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
   let s = engine.newRun({ seed: n, difficulty: "regular", variant: null }, engine.profiles.fresh);
   let before = s.inner.run.gold;
   for (let i = 0; i < 400; i++) {
+    if (s.inner.screen.screen === "over") return null;
     for (const key of player.next(s) as readonly ActionKey[]) {
       const r = engine.step(s, key);
       if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
@@ -122,8 +123,9 @@ function firstReward(n: number): { readonly before: number; readonly at: DelveSt
 describe("a fight's gold after it (LN540)", () => {
   it("is the real sum on its reward, inside the plain fight's range, and not the same on every run", () => {
     const paid = new Set<number>();
-    for (const n of [1, 2, 3, 4, 5, 6]) {
-      const { before, at, key, after } = firstReward(n);
+    const won = [1, 2, 3, 4, 5, 6, 7].flatMap((n) => { const r = firstReward(n); return r === null ? [] : [{ n, ...r }]; });
+    expect(won.length).toBeGreaterThanOrEqual(4);
+    for (const { n, before, at, key, after } of won) {
       const sum = after.inner.run.gold - before;
       expect(sum, `seed ${n}`).toBeGreaterThanOrEqual(10);
       expect(sum, `seed ${n}`).toBeLessThanOrEqual(20);

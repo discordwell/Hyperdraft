@@ -1,14 +1,25 @@
-import { useLayoutEffect, useRef } from "react";
+import type { CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { StageProps, StageProbe } from "../../../../packages/shell/src/game.ts";
+import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
-import { INK as I } from "../skin.tsx";
-import { HERO } from "../shape.tsx";
-import { drawFigure, surface } from "./paint.ts";
+import { useEarlyPainting } from "../../../../packages/shell/src/art/use-coming.ts";
+import { INK as I, type Lighting } from "../skin.tsx";
+import type { Night, Place } from "../shape.tsx";
+import { HERO, HERO_OUT } from "../shape.tsx";
+import { drawFigure, flat, surface } from "./paint.ts";
+import { DigScene, ROWS, type DigRoom } from "./digs.ts";
+import { COURSE_UP } from "./pieces.ts";
+import { room as placeRoom, unitOf } from "./rooms.ts";
 import { FightStage } from "./stage.ts";
-import { chamber, doorstep, entrance, homeyard, titleHero } from "./world.ts";
+import { bunkhouse, type Glow, type Rooms } from "./bunkhouse.ts";
+import { DARK } from "./nights.ts";
+import type { CartAt } from "./stall.ts";
+import { cached, type Raster } from "./voxels.ts";
+import { chamber, entrance, garden, roadside, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 
 /**
@@ -22,7 +33,8 @@ export function bufferSize(w: number, h: number, scale: number, form: Form, dpr:
   return { width: Math.max(1, Math.round(w*ratio)), height: Math.max(1, Math.round(h*ratio)) };
 }
 
-function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number, form: Form = "desk") {
+/** Gives a canvas the buffer its box of `w` by `h` takes. */
+export function fitCanvas(canvas: HTMLCanvasElement, w: number, h: number, scale: number, form: Form = "desk") {
   const { width, height } = bufferSize(w, h, scale, form, devicePixelRatio);
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
@@ -30,21 +42,16 @@ function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number, fo
   }
 }
 
-/** The scenes painted whole behind a page: the title's mine entrance, the reward room, Tansy's door, and the house at night. */
-type Scene = "title" | "reward" | "trader" | "rest";
+/** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, the stall by the road, the bunk at night, and The King's hall. */
+type Scene = "title" | "garden" | "reward" | "trader" | "rest" | "king";
 
-/**
- * A scene as wide as its page's shape; `clear`, the share of the width a page's own things take, for the trader's. The
- * rest's: the share free at its left, and at its right the forge's (`right`).
- */
-function sceneRaster(scene: Scene, w: number, h: number, clear: number, right: number) {
-  if (scene === "title") return entrance(w, h);
-  if (scene === "reward") return chamber(w, h);
-  if (scene === "rest") return homeyard(w, h, Math.floor(w*clear), Math.floor(w*right));
-  return doorstep(w, h, Math.max(0, Math.floor(w*(1-clear)/2)));
-}
+/** A scene as wide as its page's shape, in texels. The page paints it again when it is given another. */
+type Painting = (w: number, h: number) => Raster;
 
-function Scenery({ scene, clear = 0, right = 0 }: { scene: Scene; clear?: number; right?: number }) {
+/** How wide a scene on a page `w` by `h` is painted, in texels. */
+export const texelsAcross = (w: number, h: number): number => Math.round(ROWS*w/h);
+
+function Scenery({ scene, paints, light = 0, wears }: { scene: Scene; paints: Painting; light?: Lighting; wears?: CSSProperties }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const form = useForm();
   useLayoutEffect(() => {
@@ -52,7 +59,7 @@ function Scenery({ scene, clear = 0, right = 0 }: { scene: Scene; clear?: number
     function paint() {
       const { clientWidth: w, clientHeight: h } = el;
       if (!w || !h) return;
-      size(el, w, h, 1, form);
+      fitCanvas(el, w, h, 1, form);
       const ctx = el.getContext("2d")!;
       ctx.setTransform(el.width/w, 0, 0, el.height/h, 0, 0);
       ctx.imageSmoothingEnabled = false;
@@ -60,48 +67,178 @@ function Scenery({ scene, clear = 0, right = 0 }: { scene: Scene; clear?: number
         ctx.globalAlpha = opacity;
         ctx.drawImage(image, x, y, width, height);
       };
-      const world = sceneRaster(scene, Math.round(168*w/h), 168, clear, right);
-      stamp(surface(world), 0, 0, w, h);
+      const world = paints(texelsAcross(w, h), ROWS);
+      stamp(surface(world, light), 0, 0, w, h);
       if (scene === "title") drawFigure(stamp, "hero", "idle", w*titleHero.x, h*titleHero.y, h*titleHero.height, h/168);
     }
     paint();
     const resize = new ResizeObserver(paint);
     resize.observe(el);
     return () => resize.disconnect();
-  }, [scene, clear, right, form]);
-  return <canvas ref={canvas} data-cinema={scene} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />;
+  }, [scene, paints, light, form]);
+  return <canvas ref={canvas} data-cinema={scene} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated", ...wears }} />;
 }
 
+/** The title's scene. Until the page's script has come and paints it, the page shows it as the build painted it (the YARD kit, 2026-12-22: half the title was plain blue for nine seconds on the owner's line). */
 export function Descent() {
-  return <Scenery scene="title" />;
+  const early = useEarlyPainting("title", shape => {
+    const mine = entrance(Math.round(168*shape), 168);
+    return flat(mine, "hero", "idle", mine.w*titleHero.x, mine.h*titleHero.y, mine.h*titleHero.height);
+  }, titleHero);
+  return <Scenery scene="title" paints={entrance} wears={early} />;
 }
 
 /** A scene under a page's own things, in none of their room. */
-function Behind(props: { readonly scene: Scene; readonly clear?: number; readonly right?: number }) {
-  return <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery scene={props.scene} clear={props.clear ?? 0} right={props.right ?? 0} /></div>;
+function Behind({ scene, paints, place }: { readonly scene: Scene; readonly paints: Painting; readonly place?: Place }) {
+  return <div data-behind="" data-place={place} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery scene={scene} paints={paints} /></div>;
 }
 
-export function RewardRoom() {
-  return <Behind scene="reward" />;
+/** Where a run begins and she finds her first pair of cards: the garden of the cottage, its wall trodden flat under one huge footprint. Nobody says whose (2026-12-23). */
+export function Garden() {
+  return <Behind scene="garden" paints={garden} />;
 }
+
+/** The face that stands open in the room after a fight, as the page has it, and where in the room it is. */
+export type OpenRoom = { readonly room: DigRoom; readonly made: number; readonly of: number; readonly ore: number; readonly ink: string; /** The art of what digging on wakes. */ readonly who: string; /** Whether its things move. */ readonly lively: boolean };
+
+/** `open`: the face she may dig on in, where the page leaves her room for it. */
+export function RewardRoom(props: { readonly open?: OpenRoom | null }) {
+  return <>
+    <Behind scene="reward" paints={chamber} />
+    {props.open != null && <Digging {...props.open} />}
+  </>;
+}
+
+/** Wren at the open face (digs.ts), over the room's painting and under the page's own things. */
+function Digging(props: OpenRoom) {
+  const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(props), dug = useRef(props.made);
+  const stage = useRef<{ readonly scene: DigScene; readonly draw: () => void; readonly slow: number } | null>(null);
+  latest.current = props;
+  const { home, face, hole, w: wide } = props.room, form = useForm();
+  useLayoutEffect(() => {
+    const el = canvas.current!, scene = new DigScene(latest.current.room);
+    const slow = parseFloat(getComputedStyle(el).getPropertyValue("--t-slow")) || 320;
+    function draw() {
+      const { clientWidth: w, clientHeight: h } = el, p = latest.current;
+      if (!w || !h) return;
+      fitCanvas(el, w, h, 1, form);
+      const ctx = el.getContext("2d")!, cell = [el.width/wide, el.height/ROWS] as const;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, el.width, el.height);
+      ctx.imageSmoothingEnabled = false;
+      const paint = (turn: number | null): Stamp => (image, x, y, width, height, opacity = 1) => {
+        ctx.setTransform(turn === null ? cell[0] : -cell[0], 0, 0, cell[1], turn === null ? 0 : 2*turn*cell[0], 0);
+        ctx.globalAlpha = opacity;
+        ctx.drawImage(image, x, y, width, height);
+      };
+      scene.draw(paint(null), paint, performance.now(), p, !p.lively);
+    }
+    if (latest.current.lively) scene.comes(performance.now(), slow);
+    stage.current = { scene, draw, slow };
+    draw();
+    const resize = new ResizeObserver(draw);
+    resize.observe(el);
+    let frame = 0, last = 0;
+    const loop = (t: number) => {
+      if (latest.current.lively && (scene.moving(performance.now()) || t-last >= 90)) {
+        draw();
+        last = t;
+      }
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      stage.current = null;
+    };
+  }, [home, face, hole, wide, form]);
+  useLayoutEffect(() => {
+    const s = stage.current;
+    if (props.made > dug.current && props.lively) s?.scene.dig(performance.now(), s.slow, props.made, props.ore, props.ink);
+    dug.current = props.made;
+    s?.draw();
+  });
+  return <div data-behind="" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}>
+    <canvas ref={canvas} data-dig-room="" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />
+    {/* Where the course she digs next stands: its ore flies from there to the pack (digon.tsx). */}
+    <span data-dig-face="" style={{ position: "absolute", left: `${100*(face+4)/wide}%`, top: `${100*(props.room.floor-6-(props.of-props.made+.5)*COURSE_UP)/ROWS}%` }} />
+  </div>;
+}
+
+const hall: Painting = (w, h) => placeRoom("hall", w, h);
+/** The King's hall as his fight has it, with nobody in it (king-page.tsx). */
+export function KingsHall() {
+  return <Behind scene="king" place="hall" paints={hall} />;
+}
+
+/** The trader's stall by the road (world.ts `roadside`; 2026-12-23), on the act's own ground, its cart where the page's wares stand on it. Nobody is there. */
+export function RoadsideStall({ place, cart }: { readonly place: Place; readonly cart: CartAt }) {
+  const stands = JSON.stringify(cart);
+  const paints = useMemo((): Painting => (w, h) => roadside(place, w, h, JSON.parse(stands) as CartAt), [place, stands]);
+  return <Behind scene="trader" place={place} paints={paints} />;
+}
+
+/** The bunk's last few paintings, so a night that passes over it waits for none (`useNightAhead`). */
+const bunks = cached(6, key => bunkhouse(...JSON.parse(key) as Parameters<typeof bunkhouse>));
+/** `rooms` in shares of the page, as texels of a page `w` by `h`. */
+export const inTexels = ({ left, pitch, foot }: Rooms, w: number, h: number): Rooms => ({ left: left*w, pitch: pitch*w, foot: foot*h });
+const bunkPaints = (place: Place, rooms: Rooms, glow: readonly [Glow, Glow, Glow], day = false): Painting => (w, h) => bunks(JSON.stringify([place, w, h, inTexels(rooms, w, h), glow, day]));
+
+/** The fire that burns the night through, where she sits up at it; the others are out, and where she sleeps all are. */
+const NIGHT_GLOW: Readonly<Record<Night, readonly [Glow, Glow, Glow]>> = { sleep: ["out", "out", "out"], sit: ["out", "up", "out"], burn: ["out", "out", "up"] };
+
+/** The bunk once the light has gone, on a night spent so. */
+export function BunkAtNight({ on, place, rooms: { left, pitch, foot } }: { readonly on: Night; readonly place: Place; readonly rooms: Rooms }) {
+  const paints = useMemo(() => bunkPaints(place, { left, pitch, foot }, NIGHT_GLOW[on]), [place, left, pitch, foot, on]);
+  return <Scenery scene="rest" paints={paints} light={DARK} />;
+}
+
+/** Paints the night that `on` would be, and the morning after it, on a page `w` by `h` px once that stands still: neither is waited for at the press. */
+export function useNightAhead(on: Night, place: Place, { left, pitch, foot }: Rooms, w: number, h: number) {
+  useEffect(() => {
+    const rooms = { left, pitch, foot }, wide = texelsAcross(w, h);
+    const waits = [() => surface(bunkPaints(place, rooms, NIGHT_GLOW[on])(wide, ROWS), DARK), () => surface(bunkPaints(place, rooms, LIT, true)(wide, ROWS))].map((paint, i) => setTimeout(paint, 500+350*i));
+    return () => waits.forEach(clearTimeout);
+  }, [on, place, left, pitch, foot, w, h]);
+}
+
+const LIT = ["lit", "lit", "lit"] as const;
 
 /**
- * ADDENDUM-13 item 3 (2026-12-20): Tansy's place behind her shelves, the house's door and her handcart at night
- * (world.ts `doorstep`). `clear`: the share of the page's width her shelves take, which the door and the cart stand outside.
+ * The bunk (bunkhouse.ts), its `rooms` in shares of the page's width and height. `out`: the rooms, by their number from the
+ * left, that can't be used tonight, dark. `up`: the one under the pointer, whose lamp, coals or fire burns up: the
+ * coordinator, 2026-12-23: "each room answers the pointer as the button it is (its lamp, its coals, its flames grow
+ * brighter), and the one that cannot be used now is dark".
  */
-export function TraderRoom(props: { readonly clear: number }) {
-  return <Behind scene="trader" clear={props.clear} />;
+export function Bunkhouse(props: { readonly place: Place; readonly rooms: Rooms; readonly out?: readonly number[]; readonly up?: number | null; /** The morning after. */ readonly day?: boolean }) {
+  const { place, rooms: { left, pitch, foot }, up = null, day = false } = props, out = (props.out ?? []).join();
+  const [lit, bright] = useMemo(() => {
+    const of = (i: number, glow: Glow): Glow => out.includes(String(i)) ? "out" : glow;
+    return (["lit", "up"] as const).map((glow) => bunkPaints(place, { left, pitch, foot }, [of(0, glow), of(1, glow), of(2, glow)], day)) as [Painting, Painting];
+  }, [place, left, pitch, foot, out, day]);
+  // Painted when a room first answers, and kept: the next answers show its own part of the same painting.
+  const answered = useRef(false);
+  if (up !== null) answered.current = true;
+  const at = (n: number): string => `${(100*(left+n*pitch)).toFixed(2)}%`;
+  const shows = up === null ? "none" : `linear-gradient(to right, transparent ${at(up-.05)}, #000 ${at(up+.05)}, #000 ${at(up+.95)}, transparent ${at(up+1.05)})`;
+  return <>
+    <Behind scene="rest" place={place} paints={lit} />
+    {answered.current && <div data-up={up ?? undefined} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1, visibility: up === null ? "hidden" : "visible", maskImage: shows }}><Scenery scene="rest" paints={bright} /></div>}
+  </>;
 }
 
-/** The house at night, Keld's forge in its yard (world.ts `homeyard`; 2026-12-22): `left` and `right`, the shares of the page's width free at its left and taken by the forge at its right. */
-export function RestYard(props: { readonly left: number; readonly right: number }) {
-  return <Behind scene="rest" clear={props.left} right={props.right} />;
-}
+/** The number of a blow that finds her out in her row starts this far under her feet, as one at home does over her plate. */
+const NUMBER = 8;
+/** A number this near (px) to where the struck one set out is the number of its blow. */
+const NEAR = 24;
+/** How far (px) a felled foe's plate and marks fall as they go. */
+const FALLS = 28;
 
 // StageDriver owns the replay clock and motion, including skips and arrivals.
 // Resize, placement and the first draw all happen before the browser paints.
 export function Theatre(props: StageProps) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), wren = useRef<HTMLSpanElement>(null);
   const latest = useRef(props);
   latest.current = props;
   const place = useRef(() => {});
@@ -116,17 +253,77 @@ export function Theatre(props: StageProps) {
     let active = true, shown = "";
     let facts: StageProbe;
     function draw() {
+      end.drew();
       const p = latest.current, { w, h } = p.scene.rect;
-      size(el, w, h, p.scale, p.form);
+      fitCanvas(el, w, h, p.scale, p.form);
       gpu.begin(w, h);
-      const drawn = stage.draw(gpu.stamp, { level: levelOf(p.motion()), frozen: p.frozen });
+      // Who the noise woke comes in over the course, where this picture does not reach: the page has one there for as long (den.tsx).
+      const hollow = document.querySelector<HTMLCanvasElement>("canvas[data-from-hollow]"), over = hollow?.getContext("2d") ?? null, unit = unitOf(p.scene.rect);
+      over?.clearRect(0, 0, hollow!.width, hollow!.height);
+      const drawn = stage.draw(gpu.stamp, { level: levelOf(p.motion()), frozen: p.frozen }, over === null ? null : (image, x, y, w, h, alpha = 1) => {
+        over.globalAlpha = alpha;
+        over.imageSmoothingEnabled = false;
+        over.drawImage(image, x/unit, y/unit, w/unit, h/unit);
+      });
       gpu.flush();
+      carry();
       facts = drawn.facts;
+      const her = facts.figures.find(f => f.id === HERO);
+      if (her !== undefined) wren.current!.style.transform = `translate(${her.x}px,${her.y+NUMBER}px)`;
       if (shown !== drawn.ids.join("|")) {
         shown = drawn.ids.join("|");
         p.onPresent(drawn.ids);
       }
     }
+    // A foe's plate and marks go where the stage has it while the ring turns (2026-12-22: "the health plates must not vanish
+    // while the ring turns"): the plate passes under the others', a plate lower, and the marks rise with its head
+    // (fight.tsx `FoeParts`, `FoeHead`). The number of the blow goes with the one struck: the next one turns in at its place.
+    let moved: readonly HTMLElement[] = [], thrown: readonly HTMLElement[] = [];
+    const numbers = new WeakMap<HTMLElement, string>();
+    function carry() {
+      const carried = stage.carried(), pops = carried.size === 0 ? [] : [...document.querySelectorAll<HTMLElement>('[data-fx="pop"]')];
+      const now = [...carried].flatMap(([who, { x, went, from, struck, up, under }]) => {
+        for (const pop of pops) {
+          const middle = parseFloat(pop.style.left)+parseFloat(pop.style.width)/2-latest.current.scene.rect.x;
+          if (struck && !numbers.has(pop) && Math.abs(middle-from) < NEAR) numbers.set(pop, who);
+          if (numbers.get(pop) === who) pop.style.translate = `${went}px`;
+        }
+        const parts = document.querySelector<HTMLElement>(`[data-parts-of="${CSS.escape(who)}"]`);
+        if (parts === null) return [];
+        parts.style.transform = `translate(${x}px, calc(${under} * var(--foe-tall)))`;
+        parts.style.setProperty("--foe-under", String(under));
+        parts.style.setProperty("--foe-up", `${up}px`);
+        return [parts];
+      });
+      // One that is felled takes its plate and marks with it (2026-12-22: "never stand over an empty place"): the page has
+      // them until its last act is told, and its body is up its thread or in the water by then.
+      for (const [who, gone] of stage.leaving()) {
+        const parts = document.querySelector<HTMLElement>(`[data-parts-of="${CSS.escape(who)}"]`);
+        if (parts === null) continue;
+        parts.style.transform = `translateY(${gone**2*FALLS}px)`;
+        parts.style.opacity = String(1-gone);
+        now.push(parts);
+      }
+      // The Great Blow comes down on the whole course: each block it goes under is thrown up with what stands on it (skin/king.ts).
+      const shaken = stage.shaken(), tossed = [...shaken].flatMap(([at, { up, turn }]) => {
+        const block = document.querySelector<HTMLElement>(`[data-block="${at}"]`);
+        if (block === null) return [];
+        block.style.translate = `0 ${-up}px`;
+        block.style.rotate = `${turn}deg`;
+        return [block];
+      });
+      for (const block of thrown) if (!tossed.includes(block)) block.style.translate = block.style.rotate = "";
+      thrown = tossed;
+      const dusk = document.querySelector<HTMLElement>("[data-dusk]");
+      if (dusk !== null) dusk.style.opacity = String(stage.dusk());
+      for (const parts of moved) if (!now.includes(parts)) {
+        parts.style.transform = parts.style.opacity = "";
+        parts.style.removeProperty("--foe-under");
+        parts.style.removeProperty("--foe-up");
+      }
+      moved = now;
+    }
+    const end = frameEnd(() => { if (active) draw(); });
     const lost = (e: Event) => e.preventDefault();
     const restore = () => {
       gpu = batch(gl);
@@ -141,18 +338,18 @@ export function Theatre(props: StageProps) {
     };
     const { director } = stage.driver;
     // Wren's way to what she strikes is in her act's own time (plays.ts), never on top of it.
-    replay.setReach((who, target) => who === HERO ? 0 : director.reachMs(who, target));
+    replay.setReach((who, target) => who === HERO ? 0 : director.reachMs(who, target === HERO_OUT ? HERO : target));
     replay.setGoing((who, how, kill) => director.goingMs(who, how, kill));
     replay.setPlaced(() => stage.placed());
-    const off = replay.subscribe(cue => { stage.cue(cue); draw(); });
+    const off = replay.subscribe(cue => { stage.cue(cue); end.ask(); });
     place.current();
-    latest.current.onApi({ ready: async () => {}, probe: () => facts, draw });
+    latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
     let last = 0;
     clock.loop(() => {
       if (!active) return false;
       const idle = !latest.current.frozen && levelOf(latest.current.motion()) !== "off";
       if (facts.moving || stage.moving() || (idle && clock.now()-last >= 50)) {
-        draw();
+        end.ask();
         last = clock.now();
       }
       return true;
@@ -172,6 +369,8 @@ export function Theatre(props: StageProps) {
   useLayoutEffect(() => place.current(), [props.scene, props.scale]);
   return <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
     <canvas ref={canvas} data-cinema="fight" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />
+    {/* Where Wren is, for the number of a blow that finds her out in her row. */}
+    <span ref={wren} data-card-zone={HERO_OUT} style={{ position: "absolute", left: 0, top: 0 }} />
   </div>;
 }
 

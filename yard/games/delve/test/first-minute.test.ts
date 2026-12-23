@@ -186,12 +186,13 @@ describe("a run's first fight asks for an order (fork fell-turn's lines, LN20 (1
     expect(m.budgetTurn).toBeLessThan(FIRST_MINUTE.budget);
   }, 60_000);
 
-  // LN110: the cairn road's and the mason's second-fight decks open with a thing standing, so no turn of theirs is one a
-  // budget turn could replace; the line LN110 moves to them holds there.
-  it("the cairn road's and the mason's second-fight decks have no turn a budget turn could replace on Wolves at the Door, at Regular and Hard", async () => {
+  // LN110: the cairn road's and the mason's second-fight decks open with a thing standing, so next to no turn of theirs is
+  // one a budget turn could replace (2026-12-23: one of the 180 or so, in which the Fold and the wall wait in hand); the
+  // line LN110 moves to them holds there.
+  it("the cairn road's and the mason's second-fight decks have next to no turn a budget turn could replace on Wolves at the Door, at Regular and Hard", async () => {
     for (const difficulty of ["regular", "hard"] as const) {
       const m = await firstMinute({ fights: [fightId(1)], decks: ["starter+drive+cairn", "starter+fold+wall"], seeds: 20, difficulty });
-      expect([difficulty, m.budgetTurn]).toEqual([difficulty, 0]);
+      expect(m.budgetTurn, difficulty).toBeLessThan(0.01);
     }
   }, 60_000);
 

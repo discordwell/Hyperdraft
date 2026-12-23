@@ -7,9 +7,9 @@ import { describe, expect, it } from "vitest";
 import type { EncSim, Game, GameState, Mechanic } from "../../../packages/core/src/index.ts";
 import { legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import { encounterState, greedyPolicy, makeBot, playEncounter, publicModel, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
-import check from "../../../harness/checks/mechanic/contract.check.ts";
-import riskWrites from "../../../harness/plants/mechanic/risk-writes-defining.plant.ts";
-import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
+import check from "../../../packages/lint/src/mechanic/contract.ts";
+import riskWrites from "../../../packages/lint/src/mechanic/risk-writes-defining.ts";
+import type { Ctx, Verdict } from "../../../packages/lint/src/types.ts";
 import { plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
@@ -42,7 +42,8 @@ describe("the sim's players on the probe pack", () => {
     it(`${bot} finishes each of the pack's fights with the starter, and wins Act 1's first fights`, () => {
       const won: string[] = [];
       for (const f of FIGHT_KEYS) {
-        const player = makeBot(game, { bot });
+        // The search looks a little way and guesses at no draw: what is read is that a fight ends, not how well it is played.
+        const player = makeBot(game, { bot, t2: { maxNodes: 40, chanceSamples: 0 } });
         player.reset();
         let s = start(f);
         for (let i = 0; s.screen.screen === "encounter"; i++) {

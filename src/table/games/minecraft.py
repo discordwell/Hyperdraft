@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action
 from src.ai.minecraft import registry
-from src.ai.minecraft.bot import Bot, play_on
+from src.ai.minecraft.bot import Bot, answered
 from src.ai.minecraft.port import PORT, ROW, SEATS, MinecraftGame, act_id, materials
 from src.cards.minecraft.world import DECKS, KEYWORDS
 from src.engine import minecraft_core as C
@@ -37,12 +37,16 @@ def full_text(spec: C.Card) -> str:
 
 class Minecraft(TableGame):
     id, name, port = "minecraft", "Minecraft", PORT
+    passing = {"World.log": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(key, NAMES[key][0], NAMES[key][1]) for key in DECKS]
 
     def first_match(self) -> tuple[str, str]:
         return "raider", "miner"
+
+    def printed(self) -> dict[str, Any]:
+        return C.CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
@@ -93,6 +97,9 @@ class Minecraft(TableGame):
                     "base": [{"piece": piece(w.pieces[p]) if p else None, "lit": C.square_lit(w, i, q)} for q, p in enumerate(w.grid[i])]}
             if own:
                 told["crafts"] = {name: _named(C.recipe_cost(w, i, name)) for name in C.RECIPES}
+                for name, made in C.MADE.items():  # what is crafted has a face like any card
+                    spec = C.card(made)
+                    cards[name] = {"name": made, "kind": spec.kind, "cost": told["crafts"][name], **_numbers(spec), **_words(spec)}
             return told
 
         def ground(i: int, lane: int) -> dict[str, Any]:
@@ -109,7 +116,7 @@ class Minecraft(TableGame):
             "turn": w.turn + 1, "active": "you" if w.me == me else "foe",
             "clock": {"now": "night" if dark else "day", "next": "day" if dark else "night", "turns_until_next": first - w.turn,
                       "coming": ["night" if C.night_at(w, w.turn + n) else "day" for n in range(8)],
-                      "fog": w.turn < w.fog},
+                      "fog": w.turn < w.fog, "fog_lifts_in": max(0, w.fog - w.turn), "blood_moon": C.blood(w)},
             "lanes": [{"name": name, "lit": C.lane_lit(w, n), "torch": w.torch[n], "room": C.LANE_ROOM,
                        "you": ground(me, n), "foe": ground(1 - me, n)} for n, name in enumerate(C.LANES)],
             "you": side(me), "foe": side(1 - me),
@@ -149,7 +156,7 @@ class Minecraft(TableGame):
     # ── what an AI at the table asks of our search ──────────────────────────
 
     def play_out(self, game: MinecraftGame, seat: str, seed: int) -> float:
-        return play_on(game.world, SEATS.index(seat))
+        return answered(game.world, SEATS.index(seat))
 
     def lines(self, game: MinecraftGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         found = Bot(seat, "hard", random.Random(seed)).lines(game.world, seconds, time.monotonic)
@@ -167,8 +174,10 @@ class Minecraft(TableGame):
 
 
 def _words(spec: C.Card) -> dict[str, Any]:
-    """``says`` is the card's own words, ``text`` the same with its keywords spelled out."""
-    return {"keywords": [name for key, (name, _) in KEYWORDS.items() if key in spec.keys], "says": spec.text, "text": full_text(spec)}
+    """``says`` is the card's own words, ``text`` the same with its keywords spelled out. ``comes``: where a mob comes into
+    play, "light", "dark" or "light or dark"."""
+    said = {"keywords": [name for key, (name, _) in KEYWORDS.items() if key in spec.keys], "says": spec.text, "text": full_text(spec)}
+    return said | {"comes": "light or dark" if "both" in spec.keys else "light" if spec.kind == C.FOLK else "dark"} if spec.mob else said
 
 
 def _numbers(spec: C.Card) -> dict[str, Any]:
@@ -207,7 +216,7 @@ def _told(board: dict[str, Any]) -> str:
 
     clock = board["clock"]
     out = [f"Turn {val(board['turn'])}, {val(clock['now'])}: {val(clock['next'])} in {val(clock['turns_until_next'])} turns"
-           + (", fog: no lane is lit" if clock["fog"] is True else "")]
+           + (f", fog: nothing is lit, lifts in {val(clock['fog_lifts_in'])} turns" if clock["fog"] is True else "")]
     for lane in board["lanes"]:
         out.append(f"The {lane['name']}: {'lit' if lane['lit'] is True else 'dark' if lane['lit'] is False else '?'}"
                    + (", a torch in it" if lane["torch"] is True else ""))

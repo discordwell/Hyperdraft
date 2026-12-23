@@ -70,7 +70,7 @@ def play_until(game, bots, stop, trace=None, timing=None):
         t_apply = time.perf_counter()
         assert result.ok, (action.id, result.reason)
         if trace is not None:
-            trace.append(action.id)
+            trace.append((legal.index(action), action.label))   # its place, for a token made after a fork has an id of its own
         if timing is not None:
             timing["legal"].append((t_legal - t) * 1000)
             timing["apply"].append((t_apply - t_choose) * 1000)
@@ -180,12 +180,14 @@ def test_a_fork_taken_at_a_decision_plays_on_as_the_original(where):
         digests.append(digest(g))
         return g.state.turn_number >= start + 2
 
-    play_until(game, bots, note, trace=trace)
+    if play_until(game, bots, note, trace=trace) is None:   # the match ended inside the two turns
+        digests.append(digest(game))
     assert trace
-    for k, action_id in enumerate(trace):
+    for k, (place, label) in enumerate(trace):
         assert digest(copy) == digests[k], f"the fork differs before its action {k}"
         d = PORT.decision(copy)
-        action = next(a for a in PORT.legal(copy, d) if a.id == action_id)
+        action = PORT.legal(copy, d)[place]
+        assert action.label == label
         assert PORT.apply(copy, action).ok
     assert digest(copy) == digests[len(trace)]
 
@@ -240,16 +242,16 @@ def test_costs_are_recorded_at_turns_4_8_and_12(played):
 def _fixture_game(seed):
     """The core's MTG fixture deal (``tests/ai/core/conftest.py``), for the port."""
     from src.cards import ALL_CARDS
-    from src.decks import standard_decks
+    from src.decks.served import ALL_DECKS
     from src.decks.deck import load_deck
     from src.engine.game import Game
 
     random.seed(seed)
     game = Game()
     p1, p2 = game.add_player("P1"), game.add_player("P2")
-    for card in load_deck(ALL_CARDS, standard_decks.MONO_RED_AGGRO):
+    for card in load_deck(ALL_CARDS, ALL_DECKS["mono_red_netdeck"]):
         game.add_card_to_library(p1.id, card)
-    for card in load_deck(ALL_CARDS, standard_decks.DIMIR_CONTROL):
+    for card in load_deck(ALL_CARDS, ALL_DECKS["sc64_2026_02_02_7th_ub_netdeck"]):
         game.add_card_to_library(p2.id, card)
     game.state.rng_seed = seed
     game.shuffle_library(p1.id)

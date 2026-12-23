@@ -46,19 +46,23 @@ const planned = new Map<string, Plan>([
 
 /** The blows drawn for one card alone, and how long each takes to come. */
 const OWN: Readonly<Record<string, number>> = {
-  moth_beam: 170, moth_wake: 190, moth_fold: 0, moth_dust: 0,
-  moth_lens: 340, moth_vigil: 0, moth_furnace: 300, moth_wall: 320, moth_mirror: 320, moth_sunrise: 420, moth_bonfire: 340,
-  moth_red: 200, moth_shark: 340, moth_bell: 160, moth_still: 260, moth_echo: 240, moth_swarm: 300, moth_chorus: 120,
+  moth_firefly: 180, moth_beam: 170, moth_wake: 190, moth_fold: 0, moth_dust: 0,
+  moth_vigil: 0, moth_furnace: 300, moth_wall: 320, moth_mirror: 320, moth_sunrise: 420, moth_bonfire: 340,
+  moth_red: 200, moth_shark: 340, moth_still: 260, moth_echo: 240, moth_swarm: 60, moth_chorus: 120,
+  moth_smoulder: 0, moth_everlamp: 0, moth_boats: 0, moth_spring: 0, moth_highwater: 0, moth_third: 0,
 };
 
 /** An effect's operations and those its conditions hold; not what it puts off till next turn, which is no part of the blow. */
 const every = (e: Effect): Op[] => e.flatMap((op) => [op, ...(op.op === "if" ? every([...op.then, ...op.else]) : [])]);
 const counts = (x: unknown, count: string): boolean => JSON.stringify(x ?? null).includes(`"count":"${count}"`);
 
+/** The card burns others as it is played. */
+export const burns = (o: Op): boolean => o.op === "exhaustFromHand" || (o.op === "mech" && /^burn/.test(o.ev));
+
 /** The plan a card that belongs to none would be at home in. */
 function planOf(ops: readonly Op[]): Plan {
   if (counts(ops, "block")) return "guard";
-  if (counts(ops, "exhausted") || ops.some((o) => o.op === "exhaustFromHand")) return "ash";
+  if (counts(ops, "exhausted") || ops.some(burns)) return "ash";
   if (ops.some((o) => o.op === "applyStatus" && o.status === "bleeding")) return "brine";
   if (ops.some((o) => o.op === "delay" || o.op === "topdeck" || o.op === "changeIntent")) return "tide";
   if (counts(ops, "playedThisTurn")) return "wing";
@@ -72,7 +76,7 @@ function shape(id: string, name: Plan | undefined, effect: Effect, triggered: Ef
   const plan = name ?? planOf(whole);
   const marks = new Set<Mark>();
   for (const o of whole) {
-    if (o.op === "exhaustFromHand" || counts(o, "exhausted")) marks.add("burn");
+    if (burns(o) || counts(o, "exhausted")) marks.add("burn");
     if (o.op === "applyStatus" && o.status === "bleeding") marks.add("bleed");
     if (o.op === "draw") marks.add("draw");
     if (o.op === "gainEnergy") marks.add("energy");
@@ -109,9 +113,13 @@ export function blowOfDef(def: CardDef | undefined): Blow {
 /**
  * A foe's move. claw, dive and slam are its body's; lash a stinger; ring a sound; wave the water's; stars and burn come
  * down from the sky; shadow is thrown; wreck is a ship's timbers; brace, swell and call are done where it stands; maw
- * drinks the light, and dark puts it out.
+ * drinks the light, and dark puts it out. keys, doors, bolts and snuff are the Verger's, who never leaves his door;
+ * whisk, roll, mud and barb are Grey Whiskers'. hold, low, notes, high and breath are sung by the Two Choirs; crook,
+ * beads, kneel and penance are the Abbot's. topple, ribs and moths are the Whale's.
  */
-export type Move = "claw" | "dive" | "slam" | "lash" | "ring" | "wave" | "stars" | "burn" | "shadow" | "wreck" | "brace" | "swell" | "call" | "maw" | "dark";
+export type Move = "claw" | "dive" | "slam" | "lash" | "ring" | "wave" | "stars" | "burn" | "shadow" | "wreck" | "brace" | "swell" | "call" | "maw" | "dark" | "launch" | "tacks" | "jet" | "arms" | "beak" | "keys" | "doors" | "bolts" | "snuff" | "topple" | "ribs" | "moths"
+  | "hold" | "low" | "notes" | "high" | "breath" | "crook" | "beads" | "kneel" | "penance"
+  | "whisk" | "roll" | "mud" | "barb";
 export type FoeBlow = { readonly move: Move; readonly act: number; readonly power: number; readonly lead: number; readonly swing: Swing };
 
 /** Moves told by their name rather than by what they do. */
@@ -119,22 +127,28 @@ const NAMED: Readonly<Record<string, Move>> = {
   "Black tide": "wave", "High water": "wave", "Low water": "wave", Undertow: "wave", Shipwreck: "wreck",
   Pulse: "ring", Peal: "ring", Toll: "ring", Refrain: "ring", Undersong: "ring", "Final chord": "ring", "Bass note": "ring", Screech: "ring",
   "Falling stars": "stars", Moonburn: "burn", Penumbra: "shadow", "Waxing dark": "shadow", Snatch: "shadow", "Swallow the sun": "maw", Totality: "dark",
-  Dive: "dive", Bank: "dive", Breach: "dive",
+  Dive: "dive", Bank: "dive", Breach: "dive", "Down the slip": "launch", Tacks: "tacks",
+  Jet: "jet", "Ninety arms": "arms", Beak: "beak",
+  Fluke: "wave", "Come down": "topple", "Old song": "ring", "Draw breath": "maw", Press: "ribs", "Close up": "ribs", Splinters: "tacks", Beat: "ring", Flutter: "moths", Quicken: "ring",
+  Rattle: "keys", "Slam the door": "doors", "Shoot the bolts": "bolts", "Put out the candles": "snuff",
+  Whiskers: "whisk", "Roll over": "roll", "Stir the mud": "mud", Barb: "barb",
+  "Long note": "hold", Undertone: "low", "Run of notes": "notes", "High note": "high", "Breathe out": "breath", "Breathe in": "breath",
+  Crozier: "crook", Rosary: "beads", Kneel: "kneel", Penance: "penance",
 };
 /** The heaviest blow each act deals, in damage. */
 const HEAVIEST = [16, 21, 32] as const;
-const LEADS: Readonly<Partial<Record<Move, number>>> = { ring: 240, wave: 280, stars: 240, burn: 260, shadow: 220, wreck: 240, maw: 280, dark: 520, lash: 200 };
+const LEADS: Readonly<Partial<Record<Move, number>>> = { ring: 240, wave: 280, stars: 240, burn: 260, shadow: 220, wreck: 240, maw: 280, dark: 520, lash: 200, tacks: 190, jet: 260, arms: 180, keys: 200, doors: 360, bolts: 220, snuff: 300, hold: 340, low: 300, notes: 200, high: 340, breath: 300, crook: 420, beads: 210, kneel: 380, penance: 460, whisk: 180, roll: 340, mud: 300, barb: 200, topple: 420, ribs: 240, moths: 220 };
 
 export function foeBlowOf(action: Pick<ActionDef, "name" | "effect">, act: number, body = ""): FoeBlow {
   const ops = action.effect, hit = ops.find((o) => o.op === "attack");
   const has = (op: string) => ops.some((o) => o.op === op);
   const amount = hit?.op === "attack" ? least(hit.amount) : 0, times = hit?.op === "attack" ? least(hit.times) : 0;
   const poisons = ops.some((o) => o.op === "applyStatus" && o.status === "bleeding");
-  const move: Move = NAMED[action.name] ?? (hit === undefined
+  const move: Move = NAMED[action.name] ?? (/master/.test(body) ? "slam" : hit === undefined
     ? has("summon") ? "call" : has("addJunk") ? "shadow" : has("applyStatus") || !has("gainBlock") ? "swell" : "brace"
     : poisons ? "lash" : has("addJunk") ? "shadow" : has("gainBlock") ? "slam" : /crab/.test(body) || times > 1 ? "claw" : "slam");
-  const near = move === "claw" || move === "dive" || move === "slam";
-  return { move, act, power: Math.min(1, 0.15 + (amount * Math.max(1, times)) / HEAVIEST[Math.min(2, Math.max(0, act - 1))]!), lead: near || hit === undefined ? 0 : (LEADS[move] ?? 200), swing: near ? "blow" : "shot" };
+  const near = move === "claw" || move === "dive" || move === "slam" || move === "launch" || move === "beak";
+  return { move, act, power: Math.min(1, 0.15 + (amount * Math.min(4, Math.max(1, times))) / HEAVIEST[Math.min(2, Math.max(0, act - 1))]!), lead: near || hit === undefined ? 0 : (LEADS[move] ?? 200), swing: near ? "blow" : "shot" };
 }
 
 const moves = new Map(Object.entries(game.content.enemies).flatMap(([id, e]) => e.pattern.actions.map((a) => [a.id as string, { a, act: Number(/_(\d)_/.exec(id)?.[1] ?? 1), id }] as const)));

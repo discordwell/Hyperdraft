@@ -14,10 +14,10 @@ import { useStore } from "../../app/context.tsx";
 import { PHONE } from "../../theme/css.ts";
 import { ActionButton } from "../Button.tsx";
 import { at } from "../place.ts";
-import { arrivedStyle, useArrived } from "../presence.ts";
+import { arrivedStyle, useAlong } from "../presence.ts";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
-import { BlockShield, HpAfter, HpBar, HpNumbers, StatusRow, usePlateText } from "./PlateParts.tsx";
+import { HpAfter, HpBar, HpNumbers, Shield, StatusRow, usePlateText } from "./PlateParts.tsx";
 
 /** The shield's words where the game gives none (GameWords.block): Block, taken off a hit before health. */
 export const BLOCK_WORDS = { word: "Block", line: "Taken off a hit before health." } as const;
@@ -41,7 +41,7 @@ export function Plate(props: {
   const p = props.plate;
   const u = props.u ?? 1;
   // Its figure first: a plate never stands under an empty spot (ui/presence.ts).
-  const arrived = useArrived(p.figure);
+  const arrived = useAlong(p.figure);
   const health = `${p.hp} of ${p.maxHp}`;
   const block = useStore().game.words.block;
   // A foe is a thing with a page where the game names it (`PlateModel.page`, `e:<foe>`; the kit's GRAMMAR.md).
@@ -55,7 +55,7 @@ export function Plate(props: {
           {p.mark}
         </span>
       )}
-      {p.block > 0 && <BlockShield figure={p.figure} n={p.block} u={u} tip={BLOCK_TIP(p.block, block)} />}
+      <Shield figure={p.figure} n={p.block} u={u} tip={BLOCK_TIP(p.block, block)} gap={6 * u} />
       {p.instead?.drawn ?? <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={u} />}
       {(p.instead === undefined || p.instead.bar === true) && <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12 * u} label={`${props.name}: health ${health}`} after={p.after?.hp ?? undefined} {...(p.soon === undefined ? {} : { soon: p.soon })} {...(p.part === undefined ? {} : { part: p.part })} />}
     </>

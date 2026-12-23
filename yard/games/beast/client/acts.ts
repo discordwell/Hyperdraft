@@ -20,10 +20,10 @@ export { RUTH_HELD };
  */
 export const BOSSES_LATER: {
   readonly cases: { readonly director: CaseId; readonly gate: CaseId };
-  readonly enemies: { readonly director: EnemyId; readonly doorman: EnemyId; readonly scp3125: EnemyId };
+  readonly enemies: { readonly director: EnemyId; readonly doorman: EnemyId; readonly unlocked: EnemyId; readonly door: EnemyId; readonly scp3125: EnemyId; readonly terminal: EnemyId; readonly portal: EnemyId; readonly spider: EnemyId };
 } = {
   cases: { director: ACT_TWO.act.boss.fallback, gate: ACT_THREE.act.boss.fallback },
-  enemies: { director: actTwoThingId("director"), doorman: actThreeThingId("gate_one"), scp3125: actThreeThingId("scp_3125") },
+  enemies: { director: actTwoThingId("director"), doorman: actThreeThingId("gate_one"), unlocked: actThreeThingId("gate_two"), door: actThreeThingId("door"), scp3125: actThreeThingId("scp_3125"), terminal: actThreeThingId("terminal"), portal: actThreeThingId("portal"), spider: actThreeThingId("spider") },
 };
 
 /**

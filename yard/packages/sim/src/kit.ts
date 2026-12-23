@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { MENDS } from "./kit-mend.ts";
 
 /** THE KIT'S FILES. One that lays something on a player also has its entry in kit-play.ts `LAYS`. */
-export const KIT = ["kit-row.ts", "kit-record.ts", "kit-play.ts", "kit-worker.ts", "habits.ts", "first-meeting.ts", "blind.ts", "known-cards.ts", "signed-table.ts"] as const;
+export const KIT = ["kit-row.ts", "kit-record.ts", "kit-play.ts", "kit-worker.ts", "round-trip.ts", "route-chain.ts", "route-price.ts", "road.ts", "camp.ts", "habits.ts", "habits-rule.ts", "first-meeting.ts", "blind.ts", "known-cards.ts", "signed-table.ts", "trial-draft.ts", "opening.ts", "acts.ts", "own-pilot.ts", "turned.ts", "position.ts"] as const;
 
 const SRC = import.meta.dirname;
 

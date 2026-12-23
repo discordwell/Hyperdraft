@@ -1,7 +1,7 @@
 // Triggers and static modifiers from relics, Habits in play and enemies.
 // Unit: engine (U1).
 
-import type { CardUid, EnemyUid } from "../ids.ts";
+import type { CardUid, EnemyUid, RelicId } from "../ids.ts";
 import type { Condition, Passives, StaticMod, StaticModKind, Trigger } from "../ops.ts";
 import type { StatusId, StatusKey, StatusTable } from "../statuses.ts";
 import { CLASSIC_STATUSES, hitBonusStatus } from "../statuses.ts";
@@ -11,9 +11,10 @@ import type { EncSim } from "../rules.ts";
 import type { TriggerSource } from "../events.ts";
 import type { Content } from "../content.ts";
 import type { EffectCtx, EffectSource, Subject } from "../state.ts";
-import { cardOf, defOf, enemyDef, relicDef } from "./lookup.ts";
+import { cardOf, caseDef, defOf, enemyDef, relicDef } from "./lookup.ts";
 import { evalCondition, pushTrigger } from "./interpreter.ts";
-import { opsIn } from "../query.ts";
+import { faceSymbols, opsIn } from "../query.ts";
+import { mechSymbols } from "../mechanic.ts";
 
 export type HookEvent =
   | { readonly on: "encounterStart" }
@@ -32,9 +33,11 @@ export type HookEvent =
   | { readonly on: "meterFull" }
   /** `paired`: whether the card was Paired as it left the hand to be spent (V19); `shows`: the symbols it was spent with (F2). */
   | { readonly on: "cardSpent"; readonly card: CardUid; readonly paired: boolean; readonly shows: readonly CardSymbol[] }
+  | { readonly on: "symbolSpent" }
   | { readonly on: "turnEnd" }
   | { readonly on: "hunch" }
   | { readonly on: "floor" }
+  | { readonly on: "symbolLost" }
   | { readonly on: "drinkPlayed"; readonly card: CardUid }
   | { readonly on: "pairedPlayed"; readonly card: CardUid }
   /** V35: the card that missed, and the target it was played at. */
@@ -45,7 +48,8 @@ export type HookEvent =
   | { readonly on: "enemyArrived"; readonly enemy: EnemyUid }
   | { readonly on: "enemyAttacked"; readonly enemy: EnemyUid }
   | { readonly on: "playerStepFilled"; readonly optional: boolean }
-  | { readonly on: "caseClosed" };
+  | { readonly on: "caseClosed" }
+  | { readonly on: "mech"; readonly id: string; readonly ev: string; readonly subject?: Subject };
 
 function isPlayerSource(source: EffectSource): boolean {
   return source.src === "card" || source.src === "habit" || source.src === "relic";
@@ -62,6 +66,7 @@ function matches(trigger: Trigger, source: EffectSource, event: HookEvent): bool
     if (trigger.status !== undefined && trigger.status !== event.status) return false;
     if (trigger.by === "enemy" && event.by.src !== "enemy") return false;
   }
+  if (trigger.on === "mech" && event.on === "mech" && (trigger.id !== event.id || trigger.ev !== event.ev)) return false;
   if (trigger.on === "playerStepFilled" && event.on === "playerStepFilled" && trigger.optional !== event.optional) return false;
   return true;
 }
@@ -81,6 +86,8 @@ function subjectOf(event: HookEvent): Subject | null {
     case "enemyArrived":
     case "enemyAttacked":
       return { subj: "enemy", uid: event.enemy };
+    case "mech":
+      return event.subject ?? null;
     default:
       return null;
   }
@@ -136,13 +143,23 @@ function triggerSourcesOf(c: Content): ReadonlyMap<string, { readonly relics: Re
   return out;
 }
 
+/** The relics that work in this fight: the run's, but for those somebody has tagged (ops.ts TagOp) and those for another sort of fight (content `RelicDef.against`). */
+export function relicsOn(es: EncSim): readonly RelicId[] {
+  const { content } = es.game;
+  const off = (r: RelicId): boolean => {
+    const { against } = relicDef(content, r);
+    return (against !== undefined && against !== caseDef(content, es.enc.caseId).tier) || es.enc.tagged?.includes(r) === true;
+  };
+  return es.run.relics.some(off) ? es.run.relics.filter((r) => !off(r)) : es.run.relics;
+}
+
 /** Whether anything in play has a trigger on this hook (a search leaf fires hooks at every step, and most find none). */
 function mayFire(es: EncSim, on: HookEvent["on"]): boolean {
   const can = triggerSourcesOf(es.game.content).get(on);
   if (can === undefined) return false;
   const playing = habitPlaying(es);
   return (
-    es.run.relics.some((r) => can.relics.has(r)) ||
+    relicsOn(es).some((r) => can.relics.has(r)) ||
     es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card)) ||
     (playing !== null && can.cards.has(cardOf(es.run, playing).card)) ||
     es.enc.enemies.some((e) => can.enemies.has(e.enemy))
@@ -173,7 +190,7 @@ function habitPassives(es: EncSim, uid: CardUid): Passives {
  * run on every step of a search (the bot engineer's profile: 14%).
  */
 function forEachPassive(es: EncSim, visit: (passives: Passives, source: () => TriggerSource) => void): void {
-  for (const relic of es.run.relics) visit(relicDef(es.game.content, relic).passives, () => ({ src: "relic", relic }));
+  for (const relic of relicsOn(es)) visit(relicDef(es.game.content, relic).passives, () => ({ src: "relic", relic }));
   for (const card of es.enc.piles.habits) visit(habitPassives(es, card), () => ({ src: "habit", card }));
   const playing = habitPlaying(es);
   if (playing !== null) visit(habitPassives(es, playing), () => ({ src: "habit", card: playing }));
@@ -202,11 +219,11 @@ function staticSourcesOf(c: Content): ReadonlyMap<StaticModKind, { readonly reli
  */
 function mayHold(es: EncSim, kind: StaticModKind): boolean {
   const playing = habitPlaying(es);
-  if (es.run.relics.length === 0 && es.enc.piles.habits.length === 0 && playing === null) return false;
+  if (relicsOn(es).length === 0 && es.enc.piles.habits.length === 0 && playing === null) return false;
   const can = staticSourcesOf(es.game.content).get(kind);
   if (can === undefined) return false;
   return (
-    es.run.relics.some((r) => can.relics.has(r)) ||
+    relicsOn(es).some((r) => can.relics.has(r)) ||
     es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card)) ||
     (playing !== null && can.cards.has(cardOf(es.run, playing).card))
   );
@@ -273,7 +290,7 @@ export function staticTotal(
         break;
       case "drawPerTurn":
       case "energyPerTurn":
-        total += s.delta;
+        if (holds(s.when)) total += s.delta;
         break;
     }
   }
@@ -293,10 +310,12 @@ export function wildSymbols(es: EncSim): readonly Sym[] {
 
 /** A card's symbols before this turn's marks: as printed, with wildSymbols applied (each listed symbol shows as "wild"), in rule 1 order; Junk shows none (rule 9). */
 export function baseSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
-  const def = defOf(es.game, es.run, uid);
-  if (def.type === "junk") return [];
+  const symbols = faceSymbols(defOf(es.game, es.run, uid), es.run.deck[uid]!.tier);
   const wild = wildSymbols(es);
-  return inSymbolOrder(wild.length === 0 ? def.symbols : def.symbols.map((s) => (s !== "wild" && wild.includes(s) ? "wild" : s)));
+  const twice = staticsOf(es, "symbolTwice");
+  const own = twice.length === 0 ? symbols : symbols.flatMap((s) => (twice.some((t) => t.symbol === s) ? [s, s] : [s]));
+  if (own.length === 0 || (wild.length === 0 && twice.length === 0)) return own;
+  return inSymbolOrder(wild.length === 0 ? own : own.map((s) => (s !== "wild" && wild.includes(s) ? "wild" : s)));
 }
 
 /**
@@ -305,7 +324,49 @@ export function baseSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
  */
 export function effectiveSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
   if (es.enc.piles.hand.some((h) => h.uid === uid && h.dead === true)) return [];
-  return baseSymbols(es, uid);
+  const shows = mechSymbols(es, uid, baseSymbols(es, uid));
+  const { turnState, piles } = es.enc;
+  // The `thisTurn` operation's "wild": the cards in the hand, and those played with Both, which are spent beside them.
+  return turnState.allWild === true && (piles.hand.some((h) => h.uid === uid) || turnState.bothPlayed.includes(uid)) ? shows.map(() => "wild" as const) : shows;
+}
+
+/**
+ * The symbols among `shows` that something in play is still waiting for (the `symbolSpent` hook), a wild being none:
+ * for each, whose triggers it is a first for. They are no longer waiting for it after this.
+ */
+export function firstSeen(es: EncSim, shows: readonly CardSymbol[]): readonly ((source: EffectSource) => boolean)[] {
+  if (!mayFire(es, "symbolSpent")) return [];
+  const out: ((source: EffectSource) => boolean)[] = [];
+  for (const sym of new Set(shows)) {
+    if (sym === "wild") continue;
+    const waited = new Set<string>();
+    forEachPassive(es, (passives, source) => {
+      if (passives.triggers.some((t) => t.on === "symbolSpent") && !symbolsSeen(es, source()).includes(sym)) waited.add(seenBy(source()));
+    });
+    if (waited.size === 0) continue;
+    for (const who of waited) es.enc.symbolsSeen = { ...es.enc.symbolsSeen, [who]: [...(es.enc.symbolsSeen?.[who] ?? []), sym] };
+    out.push((source) => waited.has(seenBy(source)));
+  }
+  return out;
+}
+
+const seenBy = (source: EffectSource): string => (source.src === "habit" ? `habit ${source.card}` : source.src === "relic" ? `relic ${source.relic}` : source.src);
+
+/** The symbols something in play has had its first of (the `symbolSpent` hook). */
+export const symbolsSeen = (es: EncSim, source: EffectSource): readonly Sym[] => es.enc.symbolsSeen?.[seenBy(source)] ?? [];
+
+/** The symbols a room's rule has taken off a card for now (`symbolsOf`): its own that do not count. A drunk's dead card is not one of these, nor one the rule turned into wilds: it has other symbols, and none is missing. */
+export function struckSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
+  if (es.enc.piles.hand.some((h) => h.uid === uid && h.dead === true)) return [];
+  const count = [...effectiveSymbols(es, uid)];
+  const own = baseSymbols(es, uid);
+  const wilds = (of: readonly CardSymbol[]): number => of.filter((x) => x === "wild").length;
+  if (wilds(count) > wilds(own)) return [];
+  return own.filter((x) => {
+    const at = count.indexOf(x);
+    if (at !== -1) count.splice(at, 1);
+    return at === -1;
+  });
 }
 
 /** The triggers of everything now in play, in rule 13 order, with their sources. Exposed for observe and tests. */

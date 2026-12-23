@@ -40,7 +40,7 @@ function record(ledger: string, dir: string): void {
 
 const live = new Set<string>();
 const ends = new Set<() => void>();
-// Not SIGHUP: a listener would undo nohup's ignoring it (harness/jobs/away.ts starts its jobs under nohup).
+// Not SIGHUP: a listener would undo nohup's ignoring it.
 const SIGNALS = ["SIGINT", "SIGTERM"] as const;
 
 export function removeDir(dir: string): void {
@@ -81,7 +81,7 @@ function keepTillEnd(dir: string): void {
 }
 
 /** Where a worker thread hands its folders to the main thread: a thread's folder is its process's, since a thread may
- * hand its folders back (harness/test/dryrun/walk.ts). */
+ * hand its folders back. */
 export const handed = new BroadcastChannel("yard-tmp");
 handed.unref();
 if (isMainThread) handed.onmessage = (e) => keepTillEnd(String((e as MessageEvent).data));

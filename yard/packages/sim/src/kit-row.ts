@@ -1,7 +1,9 @@
 // One whole run of a test player on one build, as `bin/play-build.ts` writes it: a line of JSON. What each field means is
 // said here once; the readers (reading.ts, the route's numbers, the habits' shares) take rows and nothing else.
 //
-// A kit file (kit.ts): it is copied into the build it runs on, so it imports nothing.
+// A kit file (kit.ts): it is copied into the build it runs on, so it imports nothing but types.
+
+import type { ActsPart } from "./acts.ts";
 
 /** A fight of the run. */
 export type KitFight = {
@@ -22,6 +24,13 @@ export type KitFight = {
   /** False too for a fight still going as the run was cut off: its `hpOut` is above 0. */
   readonly won: boolean;
   /**
+   * What the run held as the fight began: money, relics, and the deck by card id, a "+" after it for each tier it was raised. A row written before
+   * 22 December 2026 has none; one written on that day has one "+" at most.
+   */
+  readonly held?: { readonly gold: number; readonly relics: readonly string[]; readonly deck: readonly string[] };
+  /** Health lost to hits, health lost to what Block does not stop, and health that came back, all within the fight. As old as `held`. */
+  readonly health?: { readonly hits: number; readonly pastBlock: number; readonly healed: number };
+  /**
    * Each end of a turn made another way than the plain one, where the game gives more than one: how (what its payload
    * says last, after a colon), the turn, and the foes' health standing before it and after, of what they began with.
    */
@@ -41,8 +50,17 @@ export type KitRow = {
   readonly salt: number;
   /** The run log the start came from (`--starts`), by its run id. */
   readonly start?: string;
+  /** Of a fight set up by hand (`--positions`, whose id `start` is): what the run's modules hold as it ends, a best line or a purse of their own. */
+  readonly mech?: unknown;
   /** "capped": cut off, by the sim's own limits on a fight's turns and a run's actions, with no end. */
   readonly result: "won" | "lost" | "capped";
+  /**
+   * Of a run cut off in a fight: whether its player, in one of the last ten turns, ended the turn where a legal play or
+   * another way to end it hurt a foe or worked a step. If so the player stood still, and the fault is likelier its own
+   * than the game's. If not, it did what it could see to do, and the fight may have no end. Absent in a row of before
+   * 2026-12-22.
+   */
+  readonly idle?: boolean;
   /** Where it ended. */
   readonly act: number;
   readonly day: number;
@@ -77,13 +95,24 @@ export type KitRow = {
    * gift back is one of the acts offered, and stands in `took` when it was done.
    */
   readonly gifts: readonly { readonly act: number; readonly offered: readonly string[]; readonly took: readonly string[]; readonly names: readonly string[] }[];
-  /** The deck at the end by card id, "+" after a bettered one. */
+  /**
+   * Each visit to a shop that had relics: those on its shelf, those of them the gold could pay at some time of the visit, and
+   * those bought. Absent where no shop had one, and in a row of 23 December 2026, 08:30 UTC, or before.
+   */
+  readonly shelf?: readonly { readonly act: number; readonly offered: readonly string[]; readonly could: readonly string[]; readonly took: readonly string[] }[];
+  /** The deck at the end by card id, a "+" after it for each tier it was raised (one at most in a row of 22 December 2026 or before). */
   readonly deck: readonly string[];
+  /** The cards owned at the end that sat out the fights, said as `deck` says its own; absent where none did. */
+  readonly home?: readonly string[];
   readonly relics: readonly string[];
+  /** With `--acts`: what there was to do in each turn and what was done, and every choice between fights (acts.ts). */
+  readonly acts?: ActsPart;
   /** What the player was on this build, spelled out: the flags of the build's own sim, and what the kit laid on top. */
   readonly plays: string;
   /** The kit that played it, by the hash of its files. */
   readonly kit: string;
+  /** The build's search did not take the clock of a long fight (clock.ts): its player may have stood still in one. */
+  readonly noClock?: true;
   /** With `start`: whether the run began in the very state the log began in. Absent where the build cannot say. */
   readonly sameStart?: boolean;
 };

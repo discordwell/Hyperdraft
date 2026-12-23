@@ -1,0 +1,54 @@
+/** A card: its painting, square and whole, with its price at the head and what the boat is worth at its side. */
+import { Painting, pic } from '../../kit';
+import type { FaceProps } from '../../module';
+import { DEPTHS, DEPTH_NAMES, type Card } from './board';
+import { hullOf, hullUrl } from './scene/hulls';
+import { Chart, Plate, Price } from './signs';
+
+/** Which depths it can go to: five marks, the ones it reaches filled. */
+export const Reach = ({ top = 0, floor = 4 }: { top?: number; floor?: number }) => (
+  <span className="dp-reach" aria-label={top === floor ? `${DEPTH_NAMES[top]} only` : `${DEPTH_NAMES[top]} to ${DEPTH_NAMES[floor]}`}>
+    {DEPTHS.map((d) => <i key={d} data-on={d >= top && d <= floor ? '' : undefined} />)}
+  </span>
+);
+
+const LARGE = 300;
+const asked = new Set<string>();
+/** Fetches the large paintings of these cards, so that one that is held up is not blank at first. */
+export function fetchPaintings(cards: Record<string, Card>): void {
+  for (const { art } of Object.values(cards)) {
+    if (typeof art !== 'string' || asked.has(art)) continue;
+    asked.add(art);
+    new Image().srcset = `${pic(art, LARGE)} 1x, ${pic(art, LARGE * 2)} 2x`;
+  }
+}
+
+export function Face({ card, size }: FaceProps<Card>) {
+  if (typeof card?.art !== 'string') { // a shape in the dark, or a card a preview cannot know yet
+    return (
+      <div className="dp-face" data-size={size} data-back="">
+        {card?.kind === 'dark' && <svg viewBox="0 0 100 100" aria-hidden><path d="M8 52C12 44 26 42 40 42L42 34H56L58 42C74 43 86 46 92 52C84 60 70 62 50 62S14 60 8 52Z" fill="#020b13" /></svg>}
+        {card?.kind === 'dark' && card.paid && <span className="dp-face-price"><Price of={card.paid} /></span>}
+      </div>
+    );
+  }
+  const price: readonly [number, number] = card.price ?? card.paid ?? [card.torpedoes ?? 0, card.sonar ?? 0];
+  const floats = card.kind === 'boat' || card.kind === 'mine';
+  const large = size === 'large';
+  return (
+    <div className="dp-face" data-size={size} data-kind={card.kind}>
+      {/* What stands there until the painting has come: a boat has its hull, which the page fetched at the start. */}
+      {size !== 'tiny' && <span className="dp-face-behind">{floats ? <img src={hullUrl(hullOf(card))} alt="" /> : <Chart />}</span>}
+      <Painting art={card.art} width={large ? LARGE : size === 'tiny' ? 60 : 170} />
+      {!card.flagship && <span className="dp-face-price"><Price of={price} /></span>}
+      {floats && (
+        <span className="dp-face-worth">
+          {card.kind === 'boat' && <Plate is="power">{card.power ?? 0}</Plate>}
+          <Plate is="hull" max={card.hull}>{card.left ?? card.hull ?? 0}</Plate>
+        </span>
+      )}
+      {floats && <Reach top={card.top} floor={card.floor} />}
+      {!large && <span className="dp-face-name">{card.name}</span>}
+    </div>
+  );
+}

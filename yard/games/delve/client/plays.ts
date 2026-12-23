@@ -9,8 +9,9 @@ import type { Block, FigureId, Log } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { cardData, cardWidth } from "../mechanics/course/data.ts";
-import { startsFire } from "../mechanics/course/forecast.ts";
+import { signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
+import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import type { ActBeat, Plan, Spot } from "./plan.ts";
 import type { DelveEvent, DelveObs, DelveView } from "./shape.tsx";
@@ -56,7 +57,7 @@ function firesOf(list: Log<DelveEvent>): { readonly fired: Mech; readonly does: 
 }
 
 /** The card of a uid, by its id, or null where no page knows it (a log made by hand). */
-function cardOf(uid: number | undefined, at: At): string | null {
+export function cardOf(uid: number | undefined, at: At): string | null {
   if (uid === undefined) return null;
   for (const o of [at.before, at.obs]) {
     const card = o?.inner.run.deck?.find((c) => (c.uid as unknown as number) === uid)?.card;
@@ -74,8 +75,42 @@ function spotOf(fired: Mech, card: string): Spot {
   return block + (Math.max(1, width) - 1) / 2;
 }
 
-/** Whom a fire lands its blows on, a blow each. */
-const blowsOf = (does: readonly DelveEvent[]): FigureId[] => does.flatMap((e) => (e.e === "hit" && e.attack && e.target.unit === "enemy" ? [foeFigure(e.target.uid)] : []));
+/**
+ * The foe whose own rule stopped a card's blow (a shell, a shield, a stone it sticks in), or null. The rules tell no hit
+ * of such a blow. Regression (2026-12-22, seen at the Risen Stone): she never swung, and what came of it came at once.
+ * And again at a shell that had grown its rings (2026-12-23): the card that broke one was fired, and nobody struck.
+ */
+export function stoppedBy(e: DelveEvent): number | null {
+  const sign = e.e === "mech" ? signIn(e) : null;
+  return sign !== null && (sign.kind === "stops" || sign.kind === "sticks" || sign.kind === "ring") ? sign.foe : null;
+}
+
+/** Whom a blow of hers lands on, one that is stopped too; null for any other event. */
+export function struckBy(e: DelveEvent): number | null {
+  return e.e === "hit" && e.attack && e.target.unit === "enemy" ? (e.target.uid as unknown as number) : stoppedBy(e);
+}
+
+/** The blows of a fire that are Wren's own, in the order they land: all but her walls', each of which the log says first (`wallHits`). */
+export function herBlows(does: readonly DelveEvent[]): DelveEvent[] {
+  let wall: number | null = null;
+  return does.filter((e) => {
+    if (e.e === "mech" && e.by === COURSE && e.ev === "wallHits") wall = (e.about?.foe as unknown as number | undefined) ?? null;
+    const foe = struckBy(e);
+    if (foe === null) return false;
+    const hers = foe !== wall;
+    if (!hers) wall = null;
+    return hers;
+  });
+}
+
+/** What a foe does as it falls, told right after its fall; null for one that only falls. */
+export function lastActOf(rest: readonly DelveEvent[], foe: number): FoeSign | null {
+  const sign = rest.find((e) => e.e === "mech" && e.by === COURSE), said = sign === undefined ? null : signIn(sign as Mech);
+  return said !== null && said.foe === foe && (said.kind === "drops" || said.kind === "runs" || said.kind === "spear" || said.kind === "topples") ? said : null;
+}
+
+/** Whom she lands the blows of a fire on, a blow each. */
+const blowsOf = (does: readonly DelveEvent[]): FigureId[] => herBlows(does).map((e) => foeFigure(struckBy(e)!));
 /** Whom a fire is done to: those it strikes, else those it marks. */
 function onOf(does: readonly DelveEvent[]): FigureId[] {
   const struck = blowsOf(does);
@@ -117,8 +152,12 @@ export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | nu
   const type = move.pieces.some((p) => p.of === "wall" || p.of === "cairn" || p.of === "prop" || p.of === "glow") && move.stand === "block";
   const stood = spot === null || (type && !built && at.view.row.every((l) => l.uid !== (fired.about?.card as unknown as number)));
   const next = fires[i+1], then = next === undefined ? null : cardOf(next.fired.about?.card, at);
+  const hers = herBlows(does), last = hers.length === 0 ? -1 : does.lastIndexOf(hers.at(-1)!);
+  // What a felled foe sends after her finds her on her way; what comes down on her finds her under it.
+  const after = does.slice(last+1), fell = after.findIndex((e) => e.e === "defeated"), sent = fell < 0 ? null : lastActOf(after.slice(fell+1), (after[fell] as Extract<DelveEvent, { readonly e: "defeated" }>).enemy as unknown as number);
+  const answered = last >= 0 && (sent === null || sent.kind === "drops") && after.some((e) => e.e === "hit" && e.attack && e.target.unit === "player");
   const plan: Plan = {
-    spot, on, blows, digs, sets, nth, stood,
+    spot, on, blows, ...(answered ? { answered } : {}), digs, sets, nth, stood, ...(does.some((e) => isCourse(e, "thrown") || isCourse(e, "toppled")) ? { falls: true as const } : {}),
     metal: metalOf(at),
     lead: Math.max(LEAST, Math.round(paceOf(fires.length) * (nth > 1 ? LEAD.again : stood ? LEAD.tended : move.stand === "foe" || move.stand === "face" ? (i > 0 ? LEAD.chained : LEAD.far) : LEAD.block))),
     then: next === undefined || then === null ? null : { card: then, spot: spotOf(next.fired, then), digs: digsOf(next.does) > 0, sets: setsOf(next.fired, then), on: onOf(next.does)[0] ?? null },

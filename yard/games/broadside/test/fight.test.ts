@@ -3,7 +3,7 @@
 import { describe, expect, test } from "vitest";
 import { book, fight } from "../content/index.ts";
 import type { Fight } from "../fight/index.ts";
-import { loose, pick } from "../rules/dice.ts";
+import { loose, pick } from "../../../packages/run/src/dice.ts";
 
 const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
 const ids = Object.keys(book.cards).filter((id) => book.cards[id]?.rarity !== "curse");
@@ -11,7 +11,7 @@ const groups = Object.keys(book.groups).filter((id) => book.groups[id]?.act === 
 
 function begin(group: string, seed: number, deck: readonly string[] = book.starter, level = 0): Fight {
   const g = book.groups[group]!;
-  return fight.start({ seed, act: g.act, rank: g.rank, group, foes: g.foes, deck: deck.map((id, i) => ({ uid: `c${i}`, id, level })), artifacts: [], hull: 70, hullMax: 70, rules: { ...book.numbers.rules } });
+  return fight.start({ seed, act: g.act, rank: g.rank, group, foes: g.foes, deck: deck.map((id, i) => ({ uid: `c${i}`, id, level })), artifacts: [], health: 70, healthMax: 70, rules: { ...book.numbers.rules } });
 }
 /** Acts at random, one in four of them the end of the turn, until the fight is over or `look` has seen enough. */
 function wander(s: Fight, seed: number, look: (s: Fight) => void): Fight {

@@ -42,12 +42,12 @@
     {
       "id": "cage.kept",
       "by": "cage",
-      "text": "Nan never takes the last Put Up Bars, Duck or Hello, Everybody! out of your deck: every cage needs bars, a calm and a noise.",
+      "text": "Every deck keeps its last Put Up Bars, its last Duck and its last Hello, Everybody!: every cage needs bars, a calm and a noise.",
       "kind": "behaviour",
       "examples": [
         "kept-alone"
       ],
-      "edge": "No example plays Nan's take-out, for an example is a fight: test/pack.test.ts 'promise 14' plays runs to a shop and holds that the last copy of each is never offered. kept-alone plays why they are kept: the three cage a thing alone."
+      "edge": "No example plays the Shop's take-out, for an example is a fight: test/pack.test.ts 'promise 14' plays runs to a shop and holds that the last copy of each is never offered. kept-alone plays why they are kept: the three cage a thing alone."
     },
     {
       "id": "cage.first-hand",
@@ -106,7 +106,7 @@
     {
       "id": "cage.short",
       "by": "cage",
-      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: everything in it gets out at half its nerve, rounded down, with no panic, Cornered. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.",
+      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run or keep nobody in. Or let the cage burst: everything in it gets out at half its nerve, rounded down, with no panic, Cornered. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.",
       "kind": "exact",
       "examples": [
         "hold-door",
@@ -132,7 +132,7 @@
     {
       "id": "cage.out",
       "by": "cage",
-      "text": "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it is not Cornered for it. A thing gets out that way twice in a fight at most, and one that is squeezed out is not counted.",
+      "text": "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it is not Cornered for it. A thing gets out that way twice in a fight at most.",
       "kind": "exact",
       "examples": [
         "slips-out"
@@ -151,7 +151,7 @@
     {
       "id": "cage.count",
       "by": "cage",
-      "text": "A thing that counts raises its count after each of its moves, a move a prize takes too. Each of its hits lands harder by its count.",
+      "text": "A thing that counts raises its count after each of its moves, a move a prize takes too, unless its own rule says which moves count. Each of its hits lands harder by its count.",
       "kind": "exact",
       "examples": [
         "count-prize"
@@ -181,6 +181,15 @@
       "twice": "big-noise-twice"
     },
     {
+      "id": "cage.winds",
+      "by": "cage",
+      "text": "A thing that winds up hits nobody that turn. Its sign says what it hits for, and if that is next turn or the turn after next.",
+      "kind": "exact",
+      "examples": [
+        "winds-up"
+      ]
+    },
+    {
       "id": "cage.hider",
       "by": "cage",
       "text": "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it.",
@@ -192,7 +201,7 @@
     {
       "id": "cage.still",
       "by": "cage",
-      "text": "SCP-173 cannot move while you look at it: a card aimed at it takes its next move. A card's Loud alone is not a look.",
+      "text": "SCP-173 cannot move while you look at it, and you look at it while the last card you played this turn was aimed at it. Play anything else, and it has its move back. A card's Loud alone is not a look.",
       "kind": "exact",
       "examples": [
         "still-watched"
@@ -201,7 +210,7 @@
     {
       "id": "cage.shy",
       "by": "cage",
-      "text": "SCP-096 must not be looked at: each card aimed at it makes every hit it makes after that 2 harder. A card's Loud frightens it without a look.",
+      "text": "SCP-096 must not be looked at. It only sobs until you aim a card at it, and from then on it runs at you every turn. A card's Loud alone is not a look.",
       "kind": "exact",
       "examples": [
         "shy-faced"
@@ -237,6 +246,20 @@
         "hits-aimed"
       ],
       "edge": "On an empty cage A Hundred Days is refused, while Slam the Door, Peer Pressure, Head Count, Mixed Company and Reaction Shot play and do nothing but their Loud, and Cage Match does no more than put up its bars while fewer than two things push in the cage. A card that is used up and would do nothing at all is refused, so it is not spent for nothing: Squeeze In on an empty cage; Go Viral at no Hype, and Make Some Noise! with its power already down, where the card is quiet or its noise would frighten nothing (a card of Loud 1 under Indoor Voice). A card you aim is never refused for what it would do to its thing, which you pick after."
+    },
+    {
+      "id": "cage.one-hand",
+      "by": "cage",
+      "text": "In some Unknown rooms you get one hand, and everything outside your cage is asleep. A card that frightens a thing wakes it, and noise does not. As your turn ends the door shuts as in any fight. Whatever bursts out hits you once, and so does the hardest of those awake outside. Then the room is over. It pays what its signs say, for what you shut in or for how hard your cage pushed as the door shut: every sign you reach, and no other prize money or cards. A sign for a second card is for the last one of your deck you played there. Frighten nothing, and you have walked on.",
+      "kind": "exact",
+      "examples": [
+        "one-hand-rungs",
+        "one-hand-wakes",
+        "one-hand-bursts",
+        "one-hand-inside",
+        "one-hand-push",
+        "one-hand-copy"
+      ]
     },
     {
       "id": "cage.win",
@@ -492,7 +515,7 @@
     },
     {
       "n": 14,
-      "text": "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes the last of each out, and her page says why.",
+      "text": "Put Up Bars, Duck and Hello, Everybody! are kept: the Shop never takes the last of each out, and its page says why.",
       "rules": [],
       "examples": [],
       "test": "test/pack.test.ts: promise 14"

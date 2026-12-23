@@ -30,6 +30,7 @@
 import type { IntentView, PlanActor } from "@yard/core";
 import type { HTMLAttributes } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { CHIP_H } from "../shared/layout/encounter.ts";
 import { enemyShare } from "../shared/layout/figures.ts";
 import { stepsOf } from "./beats.ts";
 import type { Chip } from "./chips.ts";
@@ -59,8 +60,10 @@ export function sceneIntent(m: EncounterModel, plan: ScreenPlan | null, intents:
  */
 export function useSceneChips(m: EncounterModel, intent: IntentView | null): { readonly chips: Chip[]; readonly press: () => void } {
   const store = useStore();
+  const snap = useSnap();
   const steps = stepsOf(m.enc.beats);
-  const ctx = { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps };
+  const hp = snap.view?.hp ?? snap.obs?.run.hp;
+  const ctx = { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps, ...(hp === undefined ? {} : { hp }) };
   const extra = patternTip(store.currentSession()?.pattern({ of: "scene" }) ?? null, intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx);
   const chips = intent === null ? [] : intentChips(intent, ctx).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
   return { chips, press: () => store.inspect({ kind: "scene" }) };
@@ -140,14 +143,20 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
     }
   }
 
-  const slots = placeWays(m, rows.map((r) => r.spec));
+  // On a phone the odd rule's line stands under the menu buttons, where a crowded floor lifts the room's chip: one that
+  // says nothing comes gives way to it.
+  const { phone, clip, u } = m.layout;
+  const all = placeWays(m, rows.map((r) => r.spec));
+  const inTheWay = (i: number): boolean =>
+    phone === true && rows[i]!.key === "room" && rows[i]!.row["data-nothing"] !== undefined && all[i]!.foot - CHIP_H * u < clip.y + clip.h && all[i]!.over + all[i]!.rowW / 2 > clip.x;
+  const drawn = rows.map((r, i) => ({ r, slot: all[i]! })).filter((_, i) => !inTheWay(i));
   return (
     <>
-      {rows.map((r, i) => (
-        <Tail key={`tail:${r.key}`} slot={slots[i]!} u={m.layout.u} of={r.key} />
+      {drawn.map(({ r, slot }) => (
+        <Tail key={`tail:${r.key}`} slot={slot} u={u} of={r.key} />
       ))}
-      {rows.map((r, i) => (
-        <ChipRow key={r.key} m={m} chips={r.chips} slot={slots[i]!} reduced={props.reduced} row={r.row} cursor={r.cursor} justIn={r.justIn} />
+      {drawn.map(({ r, slot }) => (
+        <ChipRow key={r.key} m={m} chips={r.chips} slot={slot} reduced={props.reduced} row={r.row} cursor={r.cursor} justIn={r.justIn} />
       ))}
     </>
   );

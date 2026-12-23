@@ -1,40 +1,41 @@
-// A Wrong Copy (mechanics/cage/foes/copy.ts): it hits with half of his biggest scare of the turn.
+// A Wrong Copy (mechanics/cage/foes/copy.ts): it pushes harder for every card he aims at anything else.
 
 import { describe, expect, it } from "vitest";
-import { asShown, foeFight, lineOf, moveOf, playIn, press } from "../helpers/foe-fight.ts";
+import { LEARNS } from "../../mechanics/cage/foes/copy.ts";
+import type { FoeFight, Told } from "../helpers/foe-fight.ts";
+import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
+
+const push = (f: FoeFight, i = 0): number => lineOf(f, i).push - lineOf(f, i).panic;
+const copied = (t: Told) => t.signs.filter((s) => s.kind === "copies");
 
 describe("a Wrong Copy", () => {
-  it("hits for 4 with nothing scared, and the number on it goes up as a bigger scare lands", () => {
-    const f = foeFight(["copy", "vents"], ["put_up_bars", "surprise", "jump_scare", "surprise"]);
-    expect([moveOf(f, 0), moveOf(playIn(f, 0), 0)]).toEqual(["Subscribe and Like! 4", "Subscribe and Like! 4"]);
-    // Surprise! lands 6, half of which is under its least.
-    const small = playIn(f, 1, 1);
-    expect([lineOf(small, 1).fright, moveOf(small, 0)]).toEqual([6, "Subscribe and Like! 4"]);
-    const big = playIn(small, 2, 1);
-    const landed = lineOf(big, 1).fright - 6;
-    expect(landed).toBeGreaterThan(9);
-    expect(moveOf(big, 0)).toBe(`Subscribe and Like! ${Math.floor(landed / 2)}`);
-    // Another small one after it changes nothing: it is the biggest, not the sum and not the last.
-    expect(moveOf(playIn(big, 3, 1), 0)).toBe(moveOf(big, 0));
+  it.each([[false], [true]])("pushes harder for each card he aims at something else, and for no other (hard %s)", (hard) => {
+    const f = foeFight(["copy", "scp_914"], ["put_up_bars", "hello", "surprise", "surprise", "jump_scare"], { hard });
+    const bars = playIn(f, 0), noise = playIn(bars, 1), itself = playIn(noise, 2, 0), first = playIn(itself, 3, 1), second = playIn(first, 4, 1);
+    expect([bars, noise, itself, first, second].map((g) => push(g) - push(f))).toEqual([0, 0, 0, LEARNS, 2 * LEARNS]);
+    expect([bars, noise, itself, first, second].map((g) => copied(g).length)).toEqual([0, 0, 0, 1, 1]);
+    expect(copied(first)).toEqual([{ foe: f.things[0], kind: "copies", on: { thing: f.things[0] }, n: LEARNS }]);
+    expect(first.said).toContain(`Wrong Copy copies your card, and pushes ${LEARNS} harder from now on.`);
   });
 
-  it("the hit that lands is the one on its head", () => {
-    const [scared, not] = [playIn(foeFight(["copy", "monitor"], ["jump_scare"]), 0, 1), foeFight(["copy", "monitor"], ["jump_scare"])];
-    const hit = Number(moveOf(scared, 0).match(/\d+$/)![0]);
-    expect(asShown(scared).lost - asShown(not).lost).toBe(hit - 4);
+  it("counts a card that hits more than once as one, and the other of two copies one he aims at the first", () => {
+    const f = foeFight(["copy", "copy", "scp_914"], ["peekaboo", "surprise"]);
+    const hits = playIn(f, 0, 2);
+    expect([push(hits, 0), push(hits, 1)].map((n) => n - push(f))).toEqual([LEARNS, LEARNS]);
+    const one = playIn(f, 1, 0);
+    expect([push(one, 0), push(one, 1)].map((n) => n - push(f))).toEqual([0, LEARNS]);
   });
 
-  it.each([[false, 12], [true, 18]] as const)("hits for 12 at most, 18 on Hard (hard %s)", (hard, most) => {
-    // Double Take gives a thing as much Fright again as it has: 20 and its noise, then 39 and its noise.
-    const scared = (fright: number) => moveOf(playIn(foeFight(["copy", { key: "vents", fright }], ["double_take"], { hard }), 0, 1), 0);
-    expect([scared(20), scared(39)]).toEqual(["Subscribe and Like! 10", `Subscribe and Like! ${most}`]);
+  it("copies him from the cage, and the door it is shut in at counts all of it, as shown", () => {
+    const f = foeFight([{ key: "copy", in: true }, "scp_914"], ["surprise", "duck"], { bars: push(foeFight(["copy"])) + LEARNS - 1 });
+    expect([asShown(f).does, asShown(playIn(f, 1)).does]).toEqual(["shut", "shut"]);
+    expect(asShown(playIn(f, 0, 1)).does).toBe("burst");
   });
 
-  it("two copy the same scare, and each new turn starts at 4 again", () => {
-    const f = playIn(foeFight(["copy", "copy", "monitor"], ["jump_scare"]), 0, 2);
-    expect(moveOf(f, 0)).toBe(moveOf(f, 1));
-    expect(moveOf(f, 0)).not.toMatch(/ 4$/);
-    const { after } = press(f);
-    expect([moveOf(after, 0), moveOf(after, 1)]).toEqual(["Wrong Prize 4", "Wrong Prize 4"]);
+  it("keeps what it has learned from turn to turn, and as it gets out", () => {
+    const loose = playIn(foeFight(["copy", "scp_914"], ["surprise"]), 0, 1);
+    expect(push(asShown(loose).after)).toBe(push(loose));
+    const { does, after } = asShown(playIn(foeFight([{ key: "copy", in: true }, "scp_914"], ["surprise"]), 0, 1));
+    expect([does, lineOf(after, 0).out, push(after)]).toEqual(["burst", 1, push(loose)]);
   });
 });

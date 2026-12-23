@@ -1,7 +1,10 @@
-# Last Train: the build of 22 December 2026 (43b4bb602), read on 22 December 2026
+# Last Train: Hard with two dozen fittings made better (210a433a0; the build live since 11:25 UTC on 23 December 2026 has the same fights), read by 11:30 UTC
 
-- The strongest test player won 4 of 20 runs, so 8 to 42 in 100 (3 long runs were not finished, most of them likely wins). The lost ones ended in Act 1 (10), Act 2 (3) and Act 3 (3). The Hangman Express (Act 1's boss) ended the most, 6 of the 16 that met it: they came with about 37 of 80 health, those that won it with about 72.
-- The player with a person's habits won 1 of 23 runs, so 1 to 21 in 100 (2 long runs were not finished, so the true share may differ); too close to call whether the habits cost it wins. The lost ones ended in Act 1 (15), Act 2 (3) and Act 3 (4). The Hangman Express again ended the most, 12 of the 20 that met it: they came with about 32 of 80 health, those that won it with about 39.
-- There was no time for enough runs to compare kinds of deck, or single cards.
-- How: 57 runs on Hard in 39 minutes. To fit more runs in, both players skip playing ahead between fights, which takes 3 times as long: on 5 runs played both ways, skipping it lost 1 and won 0. The player with habits is the strongest one made to choose as people do: it improves cards rather than rest, and takes the hard fight and every gift. "Sure" is something luck does less than once in 1000, "likely" less than once in 20. No build before this one was played.
-- For this game's lead: the build does not say which kinds of deck it is meant to be won with. List them in `Game.deckKinds`, each with its name and its cards, and the next reading forces those.
+- **Hard is easy for a strong human: about five runs in six.** Our strongest test player, going boldly over the map, won 25 of 30 runs, so 66 to 93 in 100. On the same 30 starts it won 21 on the build before (9d9fe4147). The foes have more health now, and the fittings give more than that takes.
+- **A player with a person's habits wins two runs in three:** 19 of 30, so 46 to 78 in 100, where it won 12 of the same before.
+- **The bosses of Acts 2 and 3 ask less than the hard fights before them.** The Company Town takes 11 health of 80 from the player with habits and The Devil Himself 7; hard fights there take 12.
+- **No fitting wins runs alone.** An ordinary one saves about 3 of the 15 health a hard fight costs. Gravity Yard, Spark Arrestor and Bigger Whistle save most; Cow Magnet, Coal Scuttle and Pressure Gauge save next to nothing in a hard fight.
+- **There is more energy than there is use for it.** In Act 3 some is left at 75 of 100 ends of a turn, 2.6 each time. A Highball for 1 energy is often left lying, and rightly: with it a fight ends with about 2 health less, because of the Cinders it brings.
+- **Foes always get to act:** 4 to 8 times a fight in every act. Nobody shuts them out.
+- **What to change first:** the two bosses. Then something that wants the energy left over.
+- How: 60 runs on Hard from the same 30 starts by two test players that see only what a player sees, 25 hard fights played again with and without each fitting, and 62 fights played on both ways from a Highball that was left.

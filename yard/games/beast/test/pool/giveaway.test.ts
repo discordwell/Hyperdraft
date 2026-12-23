@@ -11,9 +11,11 @@ import { countRefs, movesOf, withCount } from "../../../../packages/sim/src/inde
 import { GIVEAWAY_TROPHIES } from "../../mechanics/cage/ops/giveaway.ts";
 import { PREFIX } from "../../mechanics/cage/cards.ts";
 import { cage } from "../../mechanics/cage/index.ts";
+import { PLAIN } from "../../content/relics.ts";
 import type { CardInfo, CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { game } from "../../content/index.ts";
+import { terms } from "../../wiki/terms.ts";
 import { act, cageIn, edit, endTurn, fightOf, fixture, flat, frightOf, inHand, play, read, thingAt, toHand, won } from "../helpers/cage-fixture.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { ctxOf, fakeRoom } from "../helpers/fake-room.ts";
@@ -23,7 +25,7 @@ import { cardFaults, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from 
 const BIG = { nerve: 200, push: 5, hit: 6 };
 /** The card a port is made for, used up or not. */
 const card = (usedUp: boolean): CardInfo => ({ uid: 99, kind: "x", usedUp, aimed: false });
-const EACH = "for each card used up this fight";
+const EACH = "for each card used up";
 
 describe("P-giveaway", () => {
   it("its cards are written at the skeleton's shape (content/pool/skeleton.ts)", () => {
@@ -109,6 +111,19 @@ describe("P-giveaway: each word on the fake room", () => {
     const room2 = { ...r, port: { ...r.port, card: () => card(false) } };
     applyCardEv(room2.s, room2.port, "loud", 0, null, r.ctx);
     expect(r.hero.block).toBe(3 * GIVEAWAY_TROPHIES.gift_bag.block);
+  });
+
+  // 2026-12-22: 1, then 2, then 3: the count of the fight, however many one card uses up at once.
+  it("Gaffer Tape: each card used up puts up 1 bar more than the last, two at once each its own", () => {
+    const r = fakeRoom([BIG], { ctx: ctxOf({}, ["gaffer"]) });
+    const uses = (n: number): number => {
+      const before = r.s.bars;
+      r.hero.used += n;
+      applyCardEv(r.s, r.port, "loud", 0, null, r.ctx);
+      return r.s.bars - before;
+    };
+    expect([uses(1), uses(0), uses(2), uses(1)]).toEqual([1, 0, 2 + 3, 4]);
+    expect(r.said("giveaway:tape").map((e) => e.n)).toEqual([1, 5, 4]);
   });
 
   it("The Prize Wheel draws a card for each card used up", () => {
@@ -217,11 +232,11 @@ describe("P-giveaway in a fixture fight", () => {
     const [gift] = inHand(s, "surprise");
     s = play(s, give!).state;
     s = finish(act(s, `chooseCard:${gift}`).state);
-    expect(block(s)).toBe(GIVEAWAY_TROPHIES.gift_bag.block);
+    expect(block(s)).toBe(PLAIN.gift_bag.block + GIVEAWAY_TROPHIES.gift_bag.block);
     const [card2] = inHand(s, "gift_card");
     s = play(s, card2!).state;
     // Gift Card's own 6 Block, and Gift Bag's for it.
-    expect(block(s)).toBe(2 * GIVEAWAY_TROPHIES.gift_bag.block + 6);
+    expect(block(s)).toBe(PLAIN.gift_bag.block + 2 * GIVEAWAY_TROPHIES.gift_bag.block + 6);
     expect(usedPile(s)).toBe(2);
   });
 
@@ -237,7 +252,7 @@ describe("P-giveaway in a fixture fight", () => {
     expect([blockOf(0, []), blockOf(1, []), blockOf(0, ["clearance"]), blockOf(1, ["clearance"])]).toEqual([6, 6 + 2 * 3, 6, 6 + 2 * 3 * GIVEAWAY_TROPHIES.clearance.times]);
   });
 
-  it("Jumble Sale: he gives none, some or all of his hand, draws as many (one more on its better face), and it is as loud as he gave", () => {
+  it("Down the Chute: he gives none, some or all of his hand, draws as many (one more on its better face), and it is as loud as he gave", () => {
     const sale = (tier: 0 | 1, give: number): readonly number[] => {
       const s0 = dealt("eyes_alone", [["jumble_sale", tier], ...surprises(14)], ["jumble_sale", "surprise", "surprise", "surprise", "surprise"]);
       const eyes = thingAt(s0, 0);
@@ -302,7 +317,7 @@ describe("P-giveaway in a fixture fight", () => {
     expect(cage.counts!.find((c) => c.id === "used")!.read(read(s), cageIn(s) as never)).toBe(2);
   });
 
-  it("Donation Box pays 2 prize money for each card used up as a won fight closes", () => {
+  it("Donation Box pays 2 prize money as a won fight closes, and 2 more for each card used up", () => {
     const close = (trophies: readonly ("donation_box")[]): number => {
       let s = dealt("moth", ["gift_card", "put_up_bars", ...surprises(8)], ["gift_card"], { trophies });
       s = edit(s, (es, c) => {
@@ -316,7 +331,7 @@ describe("P-giveaway in a fixture fight", () => {
       expect(won(s)).toBe(true);
       return s.run.gold;
     };
-    expect(close(["donation_box"]) - close([])).toBe(GIVEAWAY_TROPHIES.donation_box.money * 1);
+    expect(close(["donation_box"]) - close([])).toBe(PLAIN.donation_box.money + GIVEAWAY_TROPHIES.donation_box.money * 1);
   });
 
   // A3 r1's integrator (P-giveaway's report 4.3): the cells' line said the square of their heads while its number held
@@ -334,7 +349,7 @@ describe("P-giveaway in a fixture fight", () => {
     const r = endTurn(s, "press");
     const paid = flat(r.events).filter((x) => x.e === "mech" && x.ev === "paid").map((x) => (x as { n: number }).n);
     expect(paid).toEqual([1]);
-    expect(r.state.run.gold - gold).toBe(1 + GIVEAWAY_TROPHIES.donation_box.money * 1);
+    expect(r.state.run.gold - gold).toBe(1 + PLAIN.donation_box.money + GIVEAWAY_TROPHIES.donation_box.money * 1);
   });
 
   // A4 r2 (content.counts-explained, LN172): its sentence claimed a foe's health, which only its readers take, and the
@@ -370,7 +385,7 @@ describe("P-giveaway in a fixture fight", () => {
     s = edit(s, (es, c) => used.set(es, c as never, 3));
     expect([used.read(read(s), cageIn(s) as never), usedPile(s)]).toEqual([3, 3]);
     s = play(s, inHand(s, "surprise")[0]!, thingAt(s, 0)).state;
-    expect(read(s).enc.player.block).toBe(0);
+    expect(read(s).enc.player.block).toBe(PLAIN.gift_bag.block);
   });
 });
 
@@ -381,16 +396,18 @@ describe("P-giveaway: words and worth", () => {
   it("every reader says its count in the plan's words at both faces, and no other card of the family does", () => {
     for (const k of ["bargain_bin", "bars_house", "warehouse", "bury_tape"]) for (const t of [0, 1]) expect([k, t, text(k, t).includes(EACH)]).toEqual([k, t, true]);
     // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time, so it says so, not the readers' "for each".
-    for (const t of [0, 1]) expect([t, text("giveaway", t).includes("each time a card is used up")]).toEqual([t, true]);
+    for (const t of [0, 1]) expect([t, text("giveaway", t).includes("each card used up frightens")]).toEqual([t, true]);
     // 2026-12-22: Gift Card's better face reads the count it makes.
     for (const k of ["give_away", "gift_card", "clear_shelves"]) for (const t of [0, 1]) expect([k, t, text(k, t).includes(EACH)]).toEqual([k, t, k === "gift_card" && t === 1]);
   });
 
-  it("Empty the Warehouse names the kept cards that stay; Biggest Giveaway Ever says when its Fright lands", () => {
-    expect(text("warehouse", 0)).toContain("Use up your hand; Put Up Bars, Duck and Hello, Everybody! stay.");
-    // A3 r2 (judge-true-text TT-2): "for each card used up this fight" read as 3 times the count, each time; it pays 3 each time.
-    expect(text("giveaway", 0)).toContain("For the rest of the fight, each time a card is used up, frighten every loose thing 3.");
-    expect(text("giveaway", 1)).toContain("each time a card is used up, frighten every loose thing 4");
+  // 2026-12-23, fewer words on a face: the kept cards that stay are in the tip of "Use up".
+  it("Empty the Warehouse's tip names the kept cards that stay; Biggest Giveaway Ever says when its Fright lands", () => {
+    expect(text("warehouse", 0)).toContain("Use up your hand.");
+    expect(terms.terms.find((t) => t.name === "Used up")!.short).toContain("Using up your hand leaves Put Up Bars, Duck and Hello, Everybody! in it.");
+    // A3 r2 (judge-true-text TT-2): "for each card used up" read as 3 times the count, each time; it pays 3 each time.
+    expect(text("giveaway", 0)).toContain("This fight, each card used up frightens every loose thing 3, and 2 now.");
+    expect(text("giveaway", 1)).toContain("each card used up frightens every loose thing 4");
     expect(text("giveaway", 0)).not.toContain(EACH);
   });
 
@@ -411,11 +428,12 @@ describe("P-giveaway: words and worth", () => {
     };
     const t = GIVEAWAY_TROPHIES;
     const want: Readonly<Record<string, string>> = {
-      gift_bag: `Each time a card is used up, gain ${t.gift_bag.block} Block.`,
-      donation_box: `When you win a fight, gain ${t.donation_box.money} prize money for each card used up in it.`,
-      prize_wheel: "Each time a card is used up, draw a card.",
-      clearance: `A card that counts the cards used up this fight counts each twice. Price: each card you use up from your hand, not by playing it, costs ${t.clearance.price} health, never your last.`,
-      must_go: "Each time you use up a card from your hand or by playing it, the next card you would draw that is not Put Up Bars, Duck or Hello, Everybody! is used up too.",
+      gift_bag: `Each fight starts with ${PLAIN.gift_bag.block} Block. Each time a card is used up, gain ${t.gift_bag.block} more.`,
+      gaffer: "Cards that put up bars put up 1 more. Each card used up puts up 1 more than the last.",
+      donation_box: `Each fight you win pays ${PLAIN.donation_box.money} prize money, and ${t.donation_box.money} more for each card used up.`,
+      prize_wheel: "The first thing to run in each fight draws you a card, and so does each card used up.",
+      clearance: `Each fight you win pays 5 prize money more. Your cards count each card used up twice. Price: using one up unplayed costs ${t.clearance.price} health, never your last.`,
+      must_go: "Each fight you win pays 3 prize money more. Each card you use up uses up the next you would draw, never Put Up Bars, Duck or Hello, Everybody!",
     };
     // A trophy with no relic yet is P-trophies' to write; its words are its family's either way.
     for (const [k, w] of Object.entries(want)) {
@@ -430,7 +448,7 @@ describe("P-giveaway: words and worth", () => {
     const m = game.rules.mechanics.defining;
     for (const k of ["give_away", "bargain_bin", "gift_card", "bars_house", "warehouse", "giveaway", "bury_tape"])
       for (const up of [false, true]) expect([k, up, m.cardWorth!(game, cardId(`${PREFIX}${k}`), up) > 0]).toEqual([k, up, true]);
-    for (const k of ["gift_bag", "donation_box", "prize_wheel", "clearance", "must_go"]) expect([k, m.relicWorth!(game, relicId(`${PREFIX}${k}`)) > 0]).toEqual([k, true]);
+    for (const k of ["gift_bag", "gaffer", "donation_box", "prize_wheel", "clearance", "must_go"]) expect([k, m.relicWorth!(game, relicId(`${PREFIX}${k}`)) > 0]).toEqual([k, true]);
   });
 
   it("Biggest Giveaway Ever down is worth what the deck's cards still to use up would frighten, at a leaf", () => {

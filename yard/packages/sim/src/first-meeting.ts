@@ -6,7 +6,8 @@
 //
 //   told      everything the screen says of a foe in words: its health, its next move with its numbers, what a module's
 //             act does and what a hit's mark does where the intent says it ("reaches past your walls"), its traits
-//   not told  a mark the intent only names ("Through"), or does not show at all, until a hit with it has been made
+//   not told  a mark the intent only names ("Through"), or does not show at all, until a hit with it has been made; one
+//             that the foe's own data names is told, for that is its rule
 //             what the foe does beside its moves and the screen does not say, until its first fight is over: a reaction,
 //             or a switch or a number in its module's data that other foes of the game do without; a foe with traits
 //             has these written on it, and they are told. A play the game refuses because of it tells it at once
@@ -16,10 +17,10 @@
 //
 // It is read from the observation alone. A move the screen hid teaches nothing until the fight is over.
 //
-// A kit file: it runs in builds from before it, so it uses only names of core they all have.
+// A kit file: it runs in builds from before it, so a name of core that some lack is looked for first.
 
 import type { Effect, EnemyDef, Game, Json, Observation, Op } from "@yard/core";
-import { mechHitWords } from "@yard/core";
+import * as core from "@yard/core";
 
 const flagsIn = (effect: Effect): string[] => effect.flatMap((op) => (op.op === "if" ? [...flagsIn(op.then), ...flagsIn(op.else)] : op.op === "attack" ? [...(op.flags ?? [])] : []));
 
@@ -42,15 +43,20 @@ const effectsOf = (def: EnemyDef): Effect[] => def.pattern.actions.flatMap((a) =
 
 const letters = (s: string): string => s.toLowerCase().replace(/[^a-z]/g, "");
 
+/** Core's `mechHitWords`, which an older hosted build's core lacks: its intents say no more of a mark than its name. */
+const mechHitWords = (core as { readonly mechHitWords?: typeof core.mechHitWords }).mechHitWords;
+
 /** Whether the intent says what a mark does: it says more than the mark's own name. */
 function isWorded(game: Game, flag: string): boolean {
-  const said = letters(mechHitWords(game, [flag]).join(" "));
+  const said = letters((mechHitWords?.(game, [flag]) ?? []).join(" "));
   return said !== "" && said !== letters(markOf(flag));
 }
 
 /** A foe's data for the game's modules, by module, those that are a record of named values. */
 const recordsOf = (def: EnemyDef): (readonly [module: string, data: Readonly<Record<string, Json>>])[] =>
   Object.entries(def.mech ?? {}).flatMap(([m, d]) => (typeof d === "object" && d !== null && !Array.isArray(d) ? [[m, d as Readonly<Record<string, Json>>] as const] : []));
+
+const wordsIn = (d: Json): string[] => (typeof d === "string" ? [d] : typeof d !== "object" || d === null ? [] : Object.values(d).flatMap(wordsIn));
 
 /** A foe without its reactions and the switches and numbers `isOwn` says are its own; the foe itself where it has none. */
 function withoutSilent(def: EnemyDef, isOwn: (module: string, key: string) => boolean): EnemyDef {
@@ -139,16 +145,24 @@ export class Meetings {
   /** A foe as the run knows it now; the foe itself where nothing of it is left to find out. */
   private asKnown(id: string): EnemyDef {
     const def = this.met.has(id) ? this.foes[id]! : this.silent[id]!;
-    if (!effectsOf(def).flatMap(marksIn).some((m) => this.untold.has(m))) return def;
-    const less = (e: Effect): Effect => withoutMarks(e, this.untold);
+    // A mark the foe's own rule is written about stays: a module reads the two together, and may look through his moves for it until it finds one.
+    const ruled = new Set(Object.values(def.mech ?? {}).flatMap(wordsIn));
+    const untold = new Set([...this.untold].filter((m) => !ruled.has(m)));
+    if (!effectsOf(def).flatMap(marksIn).some((m) => untold.has(m))) return def;
+    const less = (e: Effect): Effect => withoutMarks(e, untold);
     const [first, ...rest] = def.pattern.actions;
     const said = (a: typeof first): typeof first => ({ ...a, effect: less(a.effect), ...(a.hardEffect === undefined ? {} : { hardEffect: less(a.hardEffect) }) });
     return { ...def, pattern: { ...def.pattern, actions: [said(first), ...rest.map(said)] } };
   }
 
-  /** Whether a foe on this screen has something left to find out. */
-  unsure(obs: Observation): boolean {
-    return obs.screen.view === "encounter" && obs.screen.enemies.some((e) => this.asKnown(e.enemy) !== this.foes[e.enemy]);
+  /** Whether the run has met a foe: its first fight is over, or the game has shown its rule. */
+  hasMet(foe: string): boolean {
+    return this.met.has(foe);
+  }
+
+  /** Whether a foe has something the run has not found out. */
+  hides(foe: string): boolean {
+    return this.asKnown(foe) !== this.foes[foe];
   }
 
   /** What the run knows, spelled out: the same words for the same knowledge. */

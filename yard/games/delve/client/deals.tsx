@@ -5,6 +5,7 @@
 import type { CSSProperties, ComponentProps } from "react";
 import type { DealDress, DealMark } from "../../../packages/shell/src/game.ts";
 import { dealLetters } from "../../../packages/shell/src/ui/Deals.tsx";
+import { Named } from "./named.tsx";
 import { INK, tone } from "./skin.tsx";
 
 /** A drawing cut in stone, a character a block. */
@@ -80,7 +81,9 @@ function Wager({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>) {
           </span>
         )}
       </span>
-      <span style={{ flex: 1, fontSize: phone ? 12.5 : "var(--fs-md)", lineHeight: phone ? 1.28 : 1.4 }}>{deal.face}</span>
+      <span style={{ flex: 1, fontSize: phone ? 12.5 : "var(--fs-md)", lineHeight: phone ? 1.28 : 1.4 }}>
+        <Named text={deal.face} story />
+      </span>
       {!phone && (
         <span aria-hidden="true" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <span style={cut(false)}>
@@ -114,4 +117,4 @@ function NoWager(props: { readonly held: boolean; readonly phone: boolean }) {
   );
 }
 
-export const DEALS_DRESS: DealDress = { Card: Wager, Mark: Chip, words: { wall: "Wagers", none: { title: "No deal", line: "Defend the house with no wager." } } };
+export const DEALS_DRESS: DealDress = { Card: Wager, Mark: Chip, words: { wall: "Wagers", none: { title: "No deal", line: "Defend the house with no wager." }, closed: "Win on Hard and your next run can take a wager." } };

@@ -53,6 +53,16 @@ export function fold(g: CanvasRenderingContext2D, text: string, w: number, px: n
   return lines;
 }
 
+/** The same in as few lines, and those as even as they can be: no word is left alone on the last one. */
+export function even(g: CanvasRenderingContext2D, text: string, w: number, px: number): readonly string[] {
+  const key = `even|${text}|${Math.round(w)}|${Math.round(px * 4)}`, had = folded.get(key);
+  if (had !== undefined) return had;
+  let best = fold(g, text, w, px), low = w / 2, high = w;
+  while (best.length > 1 && high - low > 1) { const mid = (low + high) / 2, it = fold(g, text, mid, px); if (it.length > best.length) low = mid; else { best = it; high = mid; } }
+  folded.set(key, best);
+  return best;
+}
+
 /** A drop of blood with its middle here. */
 export function drop(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string = C.hurt): void {
   g.fillStyle = color;
@@ -64,38 +74,12 @@ export function drop(g: CanvasRenderingContext2D, x: number, y: number, r: numbe
   g.fill();
 }
 
-/**
- * A text for a small place, never cut inside a sentence: in the first of these sizes in which it has room, else only its first whole
- * sentences and a mark that there is more. No lines: not one sentence has room, and the mark belongs beside the name. `most`: so many
- * lines there may be at a size.
- */
-export function whole(text: string, sizes: readonly { readonly px: number; readonly most: number }[], lines: (text: string, px: number) => readonly string[]): { readonly lines: readonly string[]; readonly px: number; /** Something of it is not said. */ readonly more: boolean } {
-  for (const { px, most } of sizes) { const all = lines(text, px); if (all.length <= most) return { lines: all, px, more: false }; }
-  const { px, most } = sizes.at(-1) as { px: number; most: number }, sentences = text.split(/(?<=[.!?])\s+/);
-  for (let n = sentences.length - 1; n > 0; n--) { const some = lines(`${sentences.slice(0, n).join(" ")} ${MORE}`, px); if (some.length <= most) return { lines: some, px, more: true }; }
-  return { lines: [], px, more: true };
-}
-/** There is more, and it is on the card. */
-export const MORE = "\u2026";
+/** The smallest writing on the board of a desk, in a window 934 high; as `--least` in css.ts has it for the pages (asked for so by the lead, 2026-12-23). */
+export const SMALL = 16.3;
 /** No words under a hand are set smaller than this, in pixels of whatever window (asked for by the lead, 2026-12-23). */
 export const LEAST = 11.5;
-/**
- * The words under a hand, in sizes for a window 934 high, `z` being how large this one is beside that: as large as they fit whole
- * between the middle of the name and the foot of the window, `room` below it. In the smallest size what does not fit is left to the
- * hand's card (`whole`): it is not shrunk until nobody can read it.
- */
-export const under = (room: number, z: number): readonly { readonly px: number; readonly most: number }[] => [...[14.5, 13, 12].filter((px) => px * z > LEAST), LEAST / z].map((px) => ({ px, most: Math.max(1, Math.floor((room - 6.5 - 1.43 * px) / (1.1 * px)) + 1) }));
-
-/**
- * How far the words under a hand may go where its own place, `wide` round `x`, is too narrow for them: over the half of the place beside
- * it, too, where nobody has words, but not under the name there (`left`, `right`: how far that one reaches from its middle; 0: nobody is
- * there; null: that place is in use). `from` and `to`: what stands at the ends of the row.
- */
-export function spread(x: number, wide: number, step: number, left: number | null, right: number | null, from: number, to: number): { readonly x: number; readonly wide: number } {
-  const more = (name: number | null): number => (name === null ? 0 : Math.max(0, Math.min(step / 2, step - wide / 2 - name)));
-  const a = Math.max(from, x - wide / 2 - more(left)), b = Math.min(to, x + wide / 2 + more(right));
-  return { x: (a + b) / 2, wide: b - a };
-}
+/** The words under a hand, for a window 934 high, `z` being how large this one is beside that: two lines that are read in passing, in a short form of the rule (`content/shorts.ts`). The whole rule is on the hand's card, which opens by pointing (asked for so by the lead, 2026-12-23). */
+export const UNDER = 2, under = (z: number): number => Math.max(SMALL, LEAST / z);
 
 /** A name under a hand, no wider than its place so that it never runs into the next one: smaller, or on more lines. `unit`: pixels for each px of these sizes. */
 export function named(g: CanvasRenderingContext2D, name: string, wide: number, sizes: readonly { readonly px: number; readonly most: number }[], unit: number): { readonly lines: readonly string[]; readonly px: number; readonly fits: boolean } {
@@ -129,5 +113,5 @@ export const NAMES = [{ px: 20, most: 1 }, { px: 18, most: 2 }, { px: 16, most: 
 /** The places of so many hands under her: from middle to middle, and how wide a name and the words may be there. */
 export function pitch(w: number, z: number, hands: number, phone: boolean): { readonly step: number; readonly name: number; readonly words: number } {
   const step = Math.min(196 * z, (w * (phone ? 0.62 : 0.66)) / Math.max(1, hands));
-  return { step, name: step - (phone ? 6 : 14 * z), words: Math.min(178 * z, step - 20 * z) };
+  return { step, name: step - (phone ? 6 : 14 * z), words: Math.min(178 * z, step - 10 * z) };
 }

@@ -15,7 +15,7 @@ export const noirStatuses: StatusTable = [
     behaviour: "hitBonus",
     ticks: "never",
     name: "Grit",
-    note: "Grit adds 1 damage per stack to each hit of its owner's attacks, until the encounter ends (rule 73).",
+    note: "Grit adds 1 damage per stack to each hit of its owner's attacks, until the case ends (rule 73).",
   },
   {
     id: "exposed",
@@ -45,6 +45,8 @@ export const noirStatuses: StatusTable = [
 export const noirWords: Words = {
   hero: "Augie",
   fight: "case",
+  encounter: "case",
+  sorts: { elite: "hard", boss: "boss" },
   winFight: "close a case",
   fightBegins: "A case begins",
   fightWon: "Case closed",

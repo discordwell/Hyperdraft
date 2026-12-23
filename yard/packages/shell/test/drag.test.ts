@@ -3,11 +3,11 @@
 // springs back.
 
 import { createElement } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import type { DropTarget } from "../src/ui/drag.ts";
 import { DragStore, SLOP, dropUnder, refit } from "../src/ui/drag.ts";
-import { DragLayer } from "../src/ui/DragLayer.tsx";
+import { DragLayer, ghostTop } from "../src/ui/DragLayer.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
 const T: readonly DropTarget[] = [
@@ -17,6 +17,8 @@ const T: readonly DropTarget[] = [
   // Drawn last, over the first slot.
   { name: "discard", rect: { x: 180, y: 600, w: 60, h: 80 } },
 ];
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("a drop", () => {
   it("lands on the target it is inside, the last drawn when two overlap", () => {
@@ -41,6 +43,31 @@ describe("a drop", () => {
     expect(d.getBack()).toBeNull();
   });
 
+  // Regression (the Beast's hand looked at frame by frame, 2026-12-23): a card nothing took was drawn with no opacity from
+  // its first frame, so it vanished under the pointer and stood in the hand at once.
+  it("a card nothing took is seen flying to its own place, and lands there at its size", () => {
+    class Drawn {
+      readonly offsetWidth = 100;
+      readonly offsetHeight = 140;
+      getAttribute = (): string => "hand";
+      closest = (): null => null;
+      // Turned a little in the hand's fan, its box is wider and higher than it is.
+      getBoundingClientRect = () => ({ left: 90, top: 690, right: 210, bottom: 850 });
+    }
+    vi.stubGlobal("Element", Drawn);
+    vi.stubGlobal("document", { querySelectorAll: () => [new Drawn()], querySelector: () => null });
+    const d = new DragStore();
+    d.springBack({ uid: 5, from: "hand", x: 420, y: 330, grab: { x: 20, y: 30 }, w: 200, h: 280, over: null });
+    vi.unstubAllGlobals();
+    expect(d.getBack()?.home).toEqual({ x: 100, y: 700, w: 100, h: 140 });
+    const face: CardFace = { uid: 5, title: "Back", text: "", kind: "block", rarity: "common", art: null, glyph: null, cost: null, upgraded: false };
+    const [tag] = tagsWith(render(testStore().store, createElement(DragLayer, { faceOf: () => face, store: d })), { "data-drag-back": "5" });
+    expect(tag).toContain("yard-home");
+    expect(tag).not.toMatch(/opacity:0/);
+    // From the middle of where it was let go (500, 440) to the middle of its place (150, 770), at half the size.
+    expect(tag).toContain("--home-x:-350px;--home-y:330px;--home-size:0.5");
+  });
+
   // Regression (the X5 check, 2026-12-08): the drag layer took one size for every card, so a bench card two slots wide
   // was ghosted at a hand card's size. The ghost is the size of the card lifted.
   it("draws the ghost at the size of the card it lifts", () => {
@@ -60,6 +87,13 @@ describe("a drop", () => {
 // Regression (ask T7-drag-resize, the second game's slice, 2026-12-09): a card held while the window was resized kept
 // its old size and its old place in the design box, so at 1024 the ghost was a 1440 card over 96 px cards and at 1920
 // it stood about 220 px from the pointer. The browser's own resize is gfx/input/drag.spec.ts.
+// Regression (the Beast's fresh player on a phone, 2026-12-22): a card held by its foot over a thing near the top of the
+// window went out of the window by its name.
+it("draws a card dragged to the window's top with its name inside the window", () => {
+  expect(ghostTop({ y: 60, grab: { x: 40, y: 150 } })).toBeGreaterThan(0);
+  expect(ghostTop({ y: 260, grab: { x: 40, y: 150 } }), "where there is room").toBe(110);
+});
+
 describe("a drag through a resize", () => {
   it("draws the ghost at the card's new size, held at the same share of it, under the pointer's new place", () => {
     const s = { uid: 4, from: "hand", x: 500, y: 400, grab: { x: 36, y: 68 }, w: 120, h: 170, over: "slot:1" };

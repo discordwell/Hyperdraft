@@ -9,7 +9,6 @@ import { FOE_NAMES } from "../content/names.ts";
 import { GUESTS, JAM_LINES, JAM_WORDS, LICENSE_WORDS, PAPER_WORDS, RESTRICTIONS, WON } from "../content/seams.ts";
 import { TOWED, TOW_REASONS, VOICE_NAMES } from "../content/voices.ts";
 import { BUTTONS } from "../content/words.ts";
-import type { Observation as Obs } from "../rules/observe.ts";
 import { guestsOf, restrictionsOf } from "../story/ending.ts";
 import { newStory } from "../story/state.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
@@ -27,6 +26,7 @@ import { Behind, Says, Scene, still, useFree } from "./stop.tsx";
 import type { Free, SceneAt } from "./stops/stage.js";
 import { takePictures } from "./stops/stage.js";
 import { Failed } from "./voices.tsx";
+import type { Observation as Obs } from "../content/types.ts";
 
 type Ended = Props & { readonly obs: Obs };
 /** For a harness that opens one part of the ending: `?end=jam`, `jam:kids`, `license` or `back`. */
@@ -38,7 +38,7 @@ export function EndPage(props: Props) {
   return obs.page.won ? <Passed {...props} obs={obs} /> : <Towed {...props} obs={obs} />;
 }
 
-const deedsOf = (obs: Obs) => (obs.story ?? newStory()).deeds;
+const deedsOf = (obs: Obs) => (obs.own ?? newStory()).deeds;
 const most = (of: Readonly<Record<string, number>>): (readonly [string, number])[] => Object.entries(of).sort((a, b) => b[1] - a[1]);
 const sum = (of: Readonly<Record<string, number>>): number => Object.values(of).reduce((a, b) => a + b, 0);
 
@@ -180,7 +180,7 @@ function License({ box, obs }: { readonly box: DesignBox; readonly obs: Obs }) {
   const W = LICENSE_WORDS;
   useEffect(() => {
     if (photo.current === null) return;
-    const snap = obs.story?.worst ?? obs.story?.parked ?? null;
+    const snap = obs.own?.worst ?? obs.own?.parked ?? null;
     return takePictures([{ id: "photo", canvas: photo.current, w: photo.current.offsetWidth, h: photo.current.offsetHeight }], { phone, whole: true, facts: { snap }, onTaken: () => setTaken(true) });
   }, [phone]);
   const played = most(deeds.played).filter(([id]) => id in CARDS).slice(0, 3);
@@ -197,7 +197,7 @@ function License({ box, obs }: { readonly box: DesignBox; readonly obs: Obs }) {
           <div className="en-lines">
             <label><small>{W.name}</small><input value={name} placeholder={W.student} maxLength={18} spellCheck={false} tabIndex={over ? -1 : 0} data-control="name" onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") e.currentTarget.blur(); }} onChange={(e) => { setName(e.target.value); localStorage.setItem(NAME, e.target.value); }} /></label>
             <small>{W.restrictions}</small>
-            <ol>{restrictionsOf(deeds, obs.hull / obs.hullMax).map((id) => <li key={id}>{RESTRICTIONS[id as keyof typeof RESTRICTIONS]}</li>)}</ol>
+            <ol>{restrictionsOf(deeds, obs.health / obs.healthMax).map((id) => <li key={id}>{RESTRICTIONS[id as keyof typeof RESTRICTIONS]}</li>)}</ol>
             <div className="en-sign"><small>{W.signed}</small><Signature /></div>
           </div>
           <button type="button" className="en-turn" data-control="turn" tabIndex={over ? -1 : 0}><Picture name="again" size={phone ? 16 : 24} />{W.turn}</button>
@@ -242,7 +242,7 @@ function Towed(props: Ended) {
   const phone = isPhone(box);
   const [free, paper] = useBeside(box);
   const [scene, setScene] = useState<{ readonly of: SceneAt; readonly n: number } | null>(null);
-  const by = obs.tally.sunkBy ?? "";
+  const by = obs.tally.lostTo ?? "";
   const line = TOWED[by] ?? TOWED[obs.act];
   const W = PAPER_WORDS;
   const facts: readonly (readonly [PictureName, number, string])[] = [["chart", sum(obs.tally.stops), W.stops], ["fight", sum(obs.tally.won), W.fights], ["clock", obs.tally.turns, W.turns], ["coin", obs.tally.goldEarned, W.coins]];
@@ -255,7 +255,7 @@ function Towed(props: Ended) {
         <p className="en-where"><b>{actName(obs.act)}</b>{by !== "" && <span>{W.wrecked(groupName(by))}</span>}</p>
         <Failed />
         <small>{W.reason}</small>
-        <p className="en-reason">{obs.story?.reason ?? TOW_REASONS[obs.act - 1]}</p>
+        <p className="en-reason">{obs.own?.reason ?? TOW_REASONS[obs.act - 1]}</p>
         <small>{W.examiner}</small>
         <Signature />
         <ul>{facts.map(([picture, n, words]) => <li key={words}><Picture name={picture} size={phone ? 15 : 24} /><b>{n}</b><span>{words}</span></li>)}</ul>

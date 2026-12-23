@@ -3,8 +3,7 @@
 // trophies' cage halves are a family of the cage's: Poker Chip's bars for each dare taken (the `dared` point, which the
 // dare card's own `dared` operation reaches), Prize Budget's card for each prize that takes a move (`prized`), and the bars
 // the last fight's won dares put up as this one starts (`init`; Last to Leave's better face, 2026-12-22). Their
-// forfeit and pay halves (Stunt Mat, Double or Nothing, Prize Budget's price) are the dare's own, in
-// mechanics/dare/index.ts.
+// forfeit halves (Stunt Mat, Prize Budget's price) are the dare's own, in mechanics/dare/index.ts.
 //
 // A point is given no game, so the two numbers it acts on are stated here, and the trophies' words read the same
 // numbers (TT-0.3: a trophy worded from the data its rule reads). Prize Budget's price is the dare's tuning's
@@ -12,6 +11,7 @@
 
 import type { Game } from "../../../../packages/core/src/index.ts";
 import type { Family, TrophyRule } from "../cage/ops/family.ts";
+import { plainSaid } from "../cage/plain.ts";
 import { BAR, FOE_HP } from "../cage/value.ts";
 import { dareTuning } from "./tuning.ts";
 
@@ -37,12 +37,12 @@ const cardsWord = (n: number): string => (n === 1 ? "a card" : `${n} cards`);
 /** The two trophies whose cage half this family builds: their words from the numbers the points act on, and their worth a fight. */
 const TROPHY_RULES: Readonly<Record<"poker_chip" | "prize_budget", TrophyRule>> = {
   poker_chip: {
-    text: () => `Each dare you take puts up ${CHIP_BARS} bars.`,
+    text: () => `${plainSaid("poker_chip")} Each dare you take puts up ${CHIP_BARS} bars.`,
     worth: () => CHIP_BARS * BAR * DARES_A_FIGHT,
   },
   // Its price is the dare's (index.ts `forfeitFor` adds it, `dareRelicWorth` prices it); its words are one trophy's.
   prize_budget: {
-    text: (game: Game) => `Each prize that takes a move draws you ${cardsWord(BUDGET_DRAWS)}. Price: every dare you take forfeits ${dareTuning(game).budgetPrice} more health.`,
+    text: (game: Game) => `${plainSaid("prize_budget")} Each prize that takes a move draws ${cardsWord(BUDGET_DRAWS)}. Price: each dare forfeits ${dareTuning(game).budgetPrice} more health.`,
     worth: () => BUDGET_DRAWS * SURPRISE * FOE_HP * PRIZES_A_FIGHT,
   },
 };

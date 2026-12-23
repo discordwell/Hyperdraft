@@ -10,12 +10,14 @@ import type { Action, GameState } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { T2_DEFAULTS, determinize, encounterState, searchTurn, turnClass } from "../src/index.ts";
 
-/** The wine cellar's opening turn with its rats made equal in every way but their uids. */
+/** The wine cellar's opening turn with its rats alone, made equal in every way but their uids. */
 function equalRats(seedValue: number): GameState {
   const setup = { caseId: caseId("wine_cellar"), difficulty: "regular" as const, soured: false, deck: noir.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [], flags: [], hp: 70 };
   const state = cloneState(determinize(noir, encounterState(noir, setup, seedValue), seedValue));
   if (state.screen.screen !== "encounter") throw new Error("no encounter");
-  const [first, ...rest] = state.screen.enc.enemies;
+  const { enc } = state.screen;
+  enc.enemies = enc.enemies.filter((e) => e.enemy === enc.enemies[0]!.enemy);
+  const [first, ...rest] = enc.enemies;
   for (const e of rest) {
     e.hp = first!.hp;
     e.block = first!.block;

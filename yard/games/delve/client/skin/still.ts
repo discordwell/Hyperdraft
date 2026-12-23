@@ -6,6 +6,7 @@
 // stage: a hand card's window is 62 px high.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import { TALL_STEPS } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import type { Plan } from "../plan.ts";
 import { INK as I, RUN, tone } from "../skin.tsx";
 import { moveOf, type Move, type Stand } from "./acts.ts";
@@ -152,15 +153,22 @@ function take(card: string, cell: number): Taken {
   const mark = move.stand === "foe" ? near : move.stand === "face" ? face : move.back*cell;
   const actor = new Actor({ home: 0, tall: 33*cell, cell, foe: () => wolf, foes: () => [wolf], spots: [face-132*cell, face-32*cell] });
   const aimed = move.stand === "foe" || move.pieces.some(p => p.of === "beam" || p.of === "throw" || p.of === "roof" || p.of === "fall");
-  const plan: Plan = { spot: null, lead: CONTACT, on: aimed ? [FOE] : [], blows: [], digs: own.digs ? 2 : 0, metal: null, nth: 1, stood: false, then: null };
-  const r: Running = { name: card, plan, move, began: 0, contacts: [CONTACT], landed: 0, was: REST, ways: [{ t0: 0, t1: 0, from: 0, to: 0 }], mark, left: null, cleared: null, to: null, seed: 3 };
+  const plan: Plan = { spot: null, lead: CONTACT, on: aimed ? [FOE] : [], blows: [], digs: own.digs ? 2 : 0, metal: null, nth: 1, stood: false, falls: true, then: null };
+  const r: Running = { name: card, plan, move, began: 0, contacts: [CONTACT], due: [], landed: 0, was: REST, ways: [{ t0: 0, t1: 0, from: 0, to: 0 }], mark, left: null, cleared: null, to: null, seed: 3 };
   actor.played.push(r);
   const { at } = shot, body = { ...actor.body(at <= .5 ? at*2*CONTACT : CONTACT+(at-.5)*2*TAIL), ...shot.pose };
   return { actor, shot, job: jobOf(card), body, item: move.lead, t: CONTACT+(shot.after ?? 40), foe: stand === "foe" ? "struck" : own.foe !== 0 && (own.foe !== undefined || act.motion === "throw") ? "stands" : null, near };
 }
 
-/** The narrowest window a shot is set for, as wide as this many times its height. */
-const WIDE = 1.9;
+/** The window a shot is set for, tall for its width, and the tallest a card has (the shell's steps). */
+const SET = TALL_STEPS[0], TALL = TALL_STEPS.at(-1)!;
+/** A picture made for the tallest is the same shot with this share of its further rows under it and the others over it, and every lower window cuts it so (card.tsx `STILL_CSS`). */
+export const UNDER = .4;
+/** Where the shot stands in a picture `w` by `h`: how high it is and how far up. A phone's block, narrower than any card's window, is a shot of its own. */
+function setIn(w: number, h: number): { readonly tall: number; readonly up: number } {
+  const tall = h > TALL*w+1 ? h : Math.min(h, w*SET);
+  return { tall, up: Math.round((h-tall)*UNDER) };
+}
 
 /** The picture of `card`, `w` by `h` cells, a part at each step, so that whoever draws it can stop between them (stills.ts). */
 export function* still(card: string, w: number, h: number): Generator<void, HTMLCanvasElement> {
@@ -180,8 +188,8 @@ export function* still(card: string, w: number, h: number): Generator<void, HTML
   }
   const { high: near = 28, foot = 4, mid = 10 } = take(card, 1).shot;
   // A window narrower than a card's own, as a phone's block is: from farther back, so that what she holds stays in it.
-  const high = near*Math.min(1.4, Math.max(1, WIDE*h/w)), k = h/high, s = take(card, k);
-  const x = Math.round(w/2-mid*k), floor = h+Math.round(foot*k), move = s.actor.played[0]!.move;
+  const high = near*(h > TALL*w+1 ? 1.4 : Math.max(1, h/w/SET)), k = h/high, s = take(card, k);
+  const x = Math.round(w/2-mid*k), floor = h-setIn(w, h).up+Math.round(foot*k), move = s.actor.played[0]!.move;
   const head = headOf(s.body, 0), lamp = s.job === "light" ? { x: x+(head.x+3)*k, y: floor-(head.y+(s.shot.big ?? 1)*6)*k } : null;
   yield;
   stamp(surface(yield* ground(s.job, w, h, floor-h, lamp, glowOf(card))), 0, 0, w, h);
@@ -223,12 +231,12 @@ export function* still(card: string, w: number, h: number): Generator<void, HTML
 /** The card of a foe she felled (content/bodies.ts), at any noise level. No act of hers tells it: it lies where it fell. */
 const BODY = /^(delve_\w+?)_body(_\d+)?$/;
 function* lying(foe: string, w: number, h: number, stamp: Stamp): Generator<void, void> {
-  const low = Math.round(h*.12);
+  const { tall, up } = setIn(w, h), low = up+Math.round(tall*.12);
   stamp(surface(yield* ground("guard", w, h, low, null, I.gold)), 0, 0, w, h);
   yield;
   const one = (yield* modelOf(`enemy/${foe}`, "defeat").standing(false, 1)).raster;
   yield;
-  const { raster } = yield* modelOf(`enemy/${foe}`, "defeat").standing(false, Math.min(w*.84/one.w, h*.7/one.h));
+  const { raster } = yield* modelOf(`enemy/${foe}`, "defeat").standing(false, Math.min(w*.84/one.w, tall*.7/one.h));
   stamp(surface(raster), Math.round((w-raster.w)/2), h-low-raster.h, raster.w, raster.h);
 }
 
@@ -264,7 +272,8 @@ function courses({ high, ink, cap, top }: Extract<Move["pieces"][number], { read
   return m;
 }
 
-const BEHIND: Readonly<Record<Job, readonly [sky: string, low: string, far: string, floor: string]>> = {
+/** The colours behind her, by what the card is for; a window whose picture is still being drawn shows them too (card.tsx). */
+export const BEHIND: Readonly<Record<Job, readonly [sky: string, low: string, far: string, floor: string]>> = {
   hit: [I.hot, I.rootsMetal, I.wine, I.bark],
   guard: [RUN.sky, RUN.skyLow, I.hill, I.turf],
   light: [I.deep, I.unread, I.pine, I.pine],
@@ -273,15 +282,15 @@ const BEHIND: Readonly<Record<Job, readonly [sky: string, low: string, far: stri
   crack: [I.wine, I.tile, I.folkDeep, I.tile],
   help: [I.mist, I.cloud, I.slate, I.ash],
 };
-/** What stands behind her: the sky in three steps, a ridge of blocks and the floor; and a light's own round of day. */
+/** What stands behind her: the sky in three steps, a ridge of blocks and the floor, `under` how far below the picture; and a light's own round of day. */
 function* ground(job: Job, w: number, h: number, under: number, lamp: { readonly x: number; readonly y: number } | null, glow: string): Generator<void, Raster> {
-  const [sky, low, far, floor] = BEHIND[job], r = land(w, h, 0), base = -under;
+  const [sky, low, far, floor] = BEHIND[job], r = land(w, h, 0), base = -under, { tall, up } = setIn(w, h);
   r.fill(0, 0, w, h, sky);
-  r.fill(0, 0, w, Math.round(h*.62), tone(sky, 1));
-  r.fill(0, 0, w, Math.round(h*.36), low);
-  if (lamp !== null) round(r, lamp.x, h-lamp.y, h, glow);
-  const u = Math.max(5, Math.round(h/7));
-  for (let x = -w, i = 0; x < w; x += u, i++) r.box(x, base+Math.round(h*.1), h*.8, u, u+noise(i, 7)%u, u, far, "bed", -1, i);
+  r.fill(0, 0, w, up+Math.round(tall*.62), tone(sky, 1));
+  r.fill(0, 0, w, up+Math.round(tall*.36), low);
+  if (lamp !== null) round(r, lamp.x, h-lamp.y, tall, glow);
+  const u = Math.max(5, Math.round(tall/7));
+  for (let x = -w, i = 0; x < w; x += u, i++) r.box(x, base+Math.round(tall*.1), tall*.8, u, u+noise(i, 7)%u, u, far, "bed", -1, i);
   r.layer();
   for (let i = -16; i < 18; i++) {
     if (i%6 === 0) yield;

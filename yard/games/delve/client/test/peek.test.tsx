@@ -21,7 +21,6 @@ import { TIER_NAMES } from "../../mechanics/types.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { Listens } from "../peek.tsx";
 import { IN_THE_WAY, PEEK_GAP, PEEK_LIFT, Peekable, closesOn, inDrawer, nextFace, peekAt } from "../peek.tsx";
@@ -29,6 +28,7 @@ import type { DelveState, Model, Shape } from "../shape.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
 import { HAND_SAYS, heldFor } from "../phone/words.tsx";
 import { PEEK_LINE, courseOf, faceOf, raisesTo } from "../table.tsx";
+import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
 const scripted = (id: string): DelveState => {
@@ -134,7 +134,7 @@ describe("a card's next tier", () => {
   // raised." and their peek differed only by the tier's number, where the forge, which raises only a card whose words a
   // tier changes (course/forge.ts `raisable`), never offered them. A raise adds to both now (2026-12-22), so the card
   // with no raise is one whose words are made the same a tier up.
-  it("is none, and its card says nothing of one, where a tier up changes nothing of the card", () => {
+  it("is none where a tier up changes nothing of the card, and no card's own words say how to open one", () => {
     const o = observe(game, REGULAR);
     const pool = Object.values(game.content.cards).filter((d) => d.type !== "junk");
     for (const d of pool) {
@@ -143,12 +143,11 @@ describe("a card's next tier", () => {
       const c = ob.run.deck.find((x) => (x.uid as unknown as number) === 9001)!;
       const said = faceOf(c, 9001, ob).said.line;
       if (raisesTo(c)) {
-        expect(said, d.name).toContain(PEEK_LINE);
         expect(nextFace(c, 9001, ob), d.name).not.toBeNull();
       } else {
-        expect(said, d.name).not.toContain(PEEK_LINE);
         expect(nextFace(c, 9001, ob), d.name).toBeNull();
       }
+      expect(said, d.name).not.toContain(PEEK_LINE);
     }
     // The Lampstone and the Cairn, as the finding names them.
     for (const name of ["Lampstone", "Cairn"]) {
@@ -158,7 +157,6 @@ describe("a card's next tier", () => {
       expect(raisesTo(c), name).toBe(true);
       const same = { ...c, upgrade: { ...c.upgrade!, to: c.upgrade!.from } };
       expect(raisesTo(same), name).toBe(false);
-      expect(faceOf(same, 9002, observe(game, s)).said.line, name).not.toContain(PEEK_LINE);
       expect(nextFace(same, 9002, observe(game, s)), name).toBeNull();
     }
     expect(o.run.deck.length).toBeGreaterThan(0);

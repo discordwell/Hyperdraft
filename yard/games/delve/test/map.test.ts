@@ -28,6 +28,7 @@ import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import { COLD_OPENS, MIDDLES, fightId } from "../content/fights.ts";
 import { OPENING, OPENING_DRAW } from "../content/seeds.ts";
+import { waitingAt } from "../mechanics/course/hard-rooms.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { flat } from "./helpers/course-fixture.ts";
 import { intoFirstFight } from "./helpers/first-fight.ts";
@@ -72,7 +73,7 @@ describe("the plan of every act (synthesis 12.1)", () => {
   });
 
   it("six rows: a cold open alone first, three stops on each row the player chooses in, the middle fight alone on row 4, the bunk alone before the boss", () => {
-    const met = new Set<string>();
+    const met = new Set<string>(), middles = new Set<string>();
     for (let n = 1; n <= 50; n++)
       for (const map of mapsOf(n)) {
         const act = map.act - 1;
@@ -80,7 +81,10 @@ describe("the plan of every act (synthesis 12.1)", () => {
         expect(first).toHaveLength(1);
         expect(COLD_OPENS[act]).toContain(first[0]);
         met.add(first[0]!);
-        expect(map.stops.filter((s) => s.row === 3).map((s) => s.case)).toEqual([MIDDLES[act]]);
+        const middle = map.stops.filter((s) => s.row === 3).map((s) => s.case);
+        expect(middle).toHaveLength(1);
+        expect(MIDDLES[act]).toContain(middle[0]);
+        middles.add(middle[0]!);
         expect(rowKinds(map, 5)).toEqual(["bunk"]);
         // 2026-12-12, LN46, the owner: "You can just pick from one of the three."
         for (const r of [1, 2, 4]) expect(rowKinds(map, r).length, `seed ${n} act ${map.act} row ${r}`).toBe(3);
@@ -93,6 +97,7 @@ describe("the plan of every act (synthesis 12.1)", () => {
       }
     // A4 (2026-12-18): each act has three cold opens, and runs meet every one of them.
     expect([...met].sort()).toEqual(COLD_OPENS.flat().map(String).sort());
+    expect([...middles].sort()).toEqual(MIDDLES.flat().map(String).sort());
   });
 
   // Regression (A1 r1 verifier finding 3): `beforeLast` filled the row before the boss with bunks, so 201 of 481 row-4
@@ -128,22 +133,71 @@ describe("the plan of every act (synthesis 12.1)", () => {
     expect(caseDef(game.content, fightId(1)).name).toBe("Wolves at the Door");
   });
 
-  it("the meadow's middle fight is An Old Tunnel, where the story's midpoint has the rock cornering Marl", () => {
-    expect([MIDDLES[0], caseDef(game.content, MIDDLES[0]!).name]).toEqual([fightId(2), "An Old Tunnel"]);
+  it("an act has three middle fights, no two with the same foes, An Old Tunnel the meadow's first", () => {
+    for (const ids of MIDDLES) expect(new Set(ids.map((id) => caseDef(game.content, id).enemies.map((e) => e.enemy).join())).size, ids.join()).toBe(ids.length);
+    expect(MIDDLES.map((ids) => ids.length)).toEqual([3, 3, 1]);
+    expect(caseDef(game.content, MIDDLES[0]![0]!)).toMatchObject({ id: fightId(2), name: "An Old Tunnel" });
+  });
+
+  // Regression (as reported on 2026-12-23): the same middle fight stood on day 4 of all of 104 runs, so who started again
+  // after a lost Act 1 met the same fight on the same day.
+  it("a run meets no middle fight the run before it met, in an act that has more than one", () => {
+    for (const [i, ids] of MIDDLES.entries())
+      for (const id of ids.length > 1 ? ids : [])
+        for (let n = 1; n <= 20; n++) {
+          const { run } = newRun(game, { seed: seed(n), difficulty: "hard", profile: { ...NEW_PROFILE, runsPlayed: 1, met: { [id]: 1 } } });
+          const act = ACTS[i]!;
+          expect(makeMap(game, { ...run, act }, act).stops.find((s) => s.row === 3)!.case, `seed ${n}, after ${id}`).not.toBe(id);
+        }
   });
 });
 
 describe("what each stop shows and does (LN28, LN46)", () => {
-  it("the harder way says what it pays before it is chosen, the ore of a harder fight among it", () => {
+  it("each way says what it pays before it is chosen: a harder fight its keepsake and no ore, a plain one its ore and no keepsake", () => {
     for (let n = 1; n <= 20; n++) {
       const s = boardAt(n, 1, () => null, 1);
       for (const v of mapView(game, s.run)!.stops.filter((x) => x.kind === "vein")) {
-        expect(v.says).toMatch(/\d+ gold/);
-        expect(v.says).toMatch(/\d+ bluesilver ore/);
-        expect(v.modules?.some((m) => m.what === "ore" && m.n > 0)).toBe(true);
+        expect(v.says).toMatch(/\d+ gold, a keepsake/);
+        expect(v.says).not.toMatch(/ ore/);
       }
+      for (const v of mapView(game, s.run)!.stops.filter((x) => x.kind === "hollow")) {
+        expect(v.says).toMatch(/\d+ gold, a card and \d+ bluesilver ore/);
+        expect(v.says).not.toMatch(/keepsake/);
+        expect(v.modules).toMatchObject([{ what: "ore", n: 3 }]);
+      }
+      // The rows every path runs through are chosen by nobody, and pay no ore beyond what is dug.
+      for (const v of mapView(game, s.run)!.stops.filter((x) => x.kind === "open" || x.kind === "middle")) expect(v.modules).toBeUndefined();
     }
     expect(rules.kinds["vein"]!.word).toBe("Hard fight");
+  });
+
+  // 2026-12-23 (a first player: "The map shows what each room pays before you go in, but not who is in it").
+  it("says who waits in each hard room and at the act's end, and he is who is met there, over twenty maps; no other room says, and no act holds one foe in two hard rooms", () => {
+    const met = new Set<string>();
+    for (let n = 1; n <= 20; n++)
+      for (const act of ACTS) {
+        const board = boardAt(n, act, () => null, 1);
+        const map = board.run.map!;
+        const hard: string[] = [];
+        for (const stop of map.stops) {
+          const at = `seed ${n}, act ${act}, ${stop.id}`;
+          const who = waitingAt(game, board.run, stop);
+          expect(mapView(game, board.run)!.stops.find((x) => x.id === stop.id)!.name, at).toBe(who?.name);
+          expect(who !== null, at).toBe(stop.kind === "vein" || stop.kind === LAST_STOP);
+          if (who === null) continue;
+          if (stop.kind === "vein") hard.push(who.foe);
+          // From a stop with nothing left to do on it: an Event holds the way on until its choice is made.
+          const from = map.stops.find((x) => x.to.includes(stop.id) && x.kind !== "bench");
+          if (from === undefined) continue;
+          const s = boardAt(n, act, () => from.id, stop.row + 1);
+          const r = step(game, s, legalAction(game, s, `travel:${stop.id}`)!.action);
+          if (!r.ok || r.state.screen.screen !== "encounter") throw new Error(`${at}: no fight`);
+          expect(r.state.screen.enc.enemies.map((e) => e.enemy), at).toContain(who.foe);
+          met.add(who.name);
+        }
+        expect(new Set(hard).size, `seed ${n}, act ${act}`).toBe(hard.length);
+      }
+    expect([...met].sort()).toEqual(["3 Standing Stones", "Foreman", "Lake Serpent", "Lamp-thief", "Shield-bearer", "The Great Tor", "The King", "The Mason", "The Thaw"]);
   });
 
   // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, which stood here and offered a card for the taking, is one event of
@@ -164,13 +218,13 @@ describe("what each stop shows and does (LN28, LN46)", () => {
 
   it("the trader sells cards and removes one for gold: gold has a use (LN28)", () => {
     expect(rules.kinds["door"]!.does).toEqual({ does: "fence" });
-    expect(rules.kinds["door"]!.word).toBe("Trader");
+    expect(rules.kinds["door"]!.word).toBe("Stall");
   });
 
   // ADDENDUM 10 item 7 (2026-12-19): the boss's row waits on the map with the boss its one stop (content/map.ts `waits`);
   // it went straight into the fight before (WORDS rule 8, LN46), which read as a skipped choice.
-  it("the boss's row shows the map with the boss its one stop, and its fight opens on its own line (ask T7-boss-opening)", () => {
-    const said: string[] = [];
+  it("the boss's row shows the map with the boss its one stop, and its fight opens on the boss's own line, where he can speak (ask T7-boss-opening)", () => {
+    const said: (string | null)[] = [];
     for (const act of ACTS) {
       const s = boardAt(5, act, (map) => map.stops.find((x) => x.row === 5)!.id, 7);
       startDay(sim(s));
@@ -183,9 +237,9 @@ describe("what each stop shows and does (LN28, LN46)", () => {
       expect(caseDef(game.content, r.state.screen.enc.caseId).tier).toBe("boss");
       const v = observe(game, r.state).screen;
       if (v.view !== "encounter") throw new Error("not a fight");
-      said.push(`${v.stage.line?.name}: ${v.stage.line?.says}`);
+      said.push(v.stage.line === null ? null : `${v.stage.line.name}: ${v.stage.line.says}`);
     }
-    expect(said).toEqual(["Wren: Stay off my roof.", "The Mason: One more step and I’m in your cellar.", "The King: You’re building on my roof."]);
+    expect(said).toEqual([null, "The Mason: This stair comes up under your house.", "The King: You’re building on my roof."]);
   });
 });
 
@@ -229,7 +283,7 @@ describe("a stop with one way on (ADDENDUM 10 item 7)", () => {
       const s = boardAt(5, act, (map) => map.stops.find((x) => x.row === 2)!.id, 3);
       endDay(sim(s));
       if (s.screen.screen !== "encounter") throw new Error(`act ${act}: the middle fight waited (${s.screen.screen})`);
-      expect(MIDDLES).toContain(s.screen.enc.caseId);
+      expect(MIDDLES[act - 1]).toContain(s.screen.enc.caseId);
     }
   });
 });
@@ -262,9 +316,12 @@ describe("map transitions", () => {
   it("the text game names the stops by the map's words and the harder way's pay, with no lead", () => {
     const text = renderObservation(observe(game, boardAt(7, 1, (map) => map.stops.find((x) => x.row === 0)!.id, 2)));
     expect(text).toMatch(/^Map \(7 rows/m);
-    // A3 r1 (the pool's offers, synthesis 6): a harder fight offers a keepsake too (economy `eliteRelicOffer` 1).
+    // A3 r1 (the pool's offers, synthesis 6): a harder fight pays a keepsake too (economy `eliteRelicOffer`).
     // ADDENDUM-12 part 1 (2026-12-19; LN540): its gold is a range, said as one.
-    expect(text).toMatch(/Ahead: .*Hard fight, 25 to 35 gold, a keepsake, a card and \d+ bluesilver ore/);
+    expect(text).toMatch(/Ahead: .*Hard fight, 25 to 35 gold, a keepsake and a card/);
+    // Fights of one word that pay differently each stand on a line of their own, by their stops.
+    expect(text).toMatch(/^ *Fight 1a.*: 10 to 20 gold and a card\.$/m);
+    expect(text).toMatch(/^ *Fight 2a.*: 10 to 20 gold, a card and \d+ bluesilver ore\.$/m);
     // A3 r1: the pool holds keepsakes, said by the game's word where a stop pays one (the harder fight, the boss), and no lead.
     expect(text).not.toMatch(/Leads:/);
   });

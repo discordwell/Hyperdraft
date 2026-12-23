@@ -2,11 +2,11 @@
 
 Three dark beacons. One little moth. Bring the night ferry home.
 
-From `yard/`: `pnpm yard play --game mothlight --port 4876` in a browser, `pnpm play --game mothlight --seed 1` in text. Continue returns to a saved run; a changed content hash ends the save.
+From `yard/`: `pnpm yard play --game mothlight --port 4876` in a browser, `pnpm play --game mothlight --seed 1` in text. Continue returns to a saved run, also one an earlier build saved, unless it holds a card or a relic the game no longer has (`client/saved.ts`).
 
 ## The rule the game is about
 
-End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this fight. Win a fight with exactly 1 energy left and the lantern stays lit: the next fight starts with 2 Flame, and 2 more for each win like it in a row. Miss once and it goes out. (`mechanics/wick.ts`; `grit` is Flame's id in the rules.)
+End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this fight. Win a fight with exactly 1 energy left and the lantern stays lit: the next fight starts with 2 Flame, and 1 more for each win like it in a row. Win with any other and it goes out, and each light in it heals you 3 (`warm` in `WICK_TUNING`): a safe win asks which you would rather have. From Act 2 on a dark lantern costs a card of the first hand (`dark` in `WICK_TUNING`), and every foe starts with Flame (`DARK` in `content/coasts.ts`): before that rule a run won as often with no lantern at all. (`mechanics/wick.ts`; `grit` is Flame's id in the rules.)
 
 ## Where things are
 
@@ -22,48 +22,64 @@ End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this f
 | What an answer does, what waits for the next fights, how far the lantern shows, the way come | `mechanics/road.ts` |
 | Pay, prices, rest | `content/economy.ts` |
 | The wick and the lantern | `mechanics/wick.ts` |
-| The bodies: Pip and the foes | `client/skin/pip.ts`, `client/skin/foes.ts` |
-| The night, and the light in it | `client/skin/`: `light.ts` says how bright and how far by the state of the fight, `night.ts` draws the sky and the sea, `shores.ts` each act's shore and beacon, `show.ts` one frame of it all, `theatre.tsx` ties it to the shell's clock |
+| The bodies: Pip and the foes | `client/skin/pip.ts`; `client/skin/foes.ts` names each foe's body, `client/skin/foes/` builds them out of `kit.ts` (the first fifteen are in `first.ts`), `client/skin/tells.ts` says what of the fight a body is told, so that its rule shows on it and Pip's health on Pip (well, worn under two thirds, hurt under a third), and `client/skin/heirs.ts` who can still come, so that their bodies are built while you think |
+| The foes drawn flat, for a screen without WebGL | `client/sprites.ts`, `client/skin/drawings/` |
+| The night, and the light in it | `client/skin/`: `light.ts` says how bright and how far by the state of the fight, `night.ts` draws the sky and the sea, `shores.ts` each act's shore and beacon, `dusk.ts` keeps a foe dark until the lantern reaches it, `show.ts` one frame of it all, `theatre.tsx` ties it to the shell's clock |
 | How a card or a foe strikes | `client/skin/blows.ts` reads it off the card's own data, so a new card has a blow without being named; a card named in its `OWN` has one to itself, drawn in `rares.ts`. `strikes.ts` draws each plan's blows and each foe's moves, and `client/beats.tsx` says when they come |
 | The opening pictures and the cover | drawn from the same scene: `node export-panels.mjs` in `yard/games/mothlight/`, run again when the night changes |
+| The game on a phone held sideways | `client/phone/`: the fight (`fight.tsx`, placed by `layout.ts`), a card read before it is taken (`sheet.tsx`), the sea out to the window's edges (`edges.ts`) and at rest when nobody touches it (`calm.ts`), the chart (`chart.tsx`), the road's other pages (`road.tsx`), and what a tapped thing says and where its words stand (`words.tsx`); its style sheet is `client/skin/phone.ts`. The reward, the study, the title and the deck are the desk's, laid out for less room |
 | The chart, the shop, the cove, the wreck, the dark water, the last page | `client/road/` (their pictures, drawn by code: `client/road/skin/pictures/`) |
+| The picture on each card, by its id, one file a plan | `client/card-art/` (`kit.ts` says how one is made and holds the pen, `skin.ts` each plan's light, `things.ts` what several cards show; a card nobody has drawn shows an emblem of what it does) |
+| The picture of each relic, by its id | `client/relic-art/` (`kit.ts` holds the pen; `lanterns.ts` the six to start with, lit and dark; `lamps.ts`, `shore.ts` and `relics.ts` the rest; one nobody has drawn shows a thing its name speaks of, from `things.ts`) |
 | The title, the new run, a card or a relic to take, an upgrade | `client/pages/`; `client/views.tsx` says which page stands when |
-| Every sound and all the music, drawn by code in the page | `client/audio/` (`cues.ts` says what each event sounds like; `node games/mothlight/client/audio/render.ts OUT` writes a WAV, a picture and the measured levels of each) |
+| Every sound and all the music, drawn by code in the page | `client/audio/` (`cues.ts` says what each event sounds like, `hurt.ts` when Pip's heart is heard; `node games/mothlight/client/audio/render.ts OUT` writes a WAV, a picture and the measured levels of each) |
 | What comes next | [next.md](next.md) |
 
-Drag a card out of the hand onto the stage or onto a foe. A click or a tap never spends one; letting go back in the hand cancels.
+Drag a card out of the hand onto the stage or onto a foe. A click or a tap never spends one; letting go back in the hand cancels. On a phone a tap lifts a card and shows it large with its rule and its upgrade; a tap on a foe or the sea then plays it, and dragging works as it does with a mouse. A tap on a stop of the chart says what waits there and lights the ways through it; a second tap, or its warm button, sails. Held upright, it asks for the turn.
+
+On a phone a tap on Pip, a foe, a light, a status or a relic says what it is. A foe's words stand over Pip and Pip's over the foes, so neither covers what it speaks of; the next tap closes them and does its own work too, except on End turn, where it only closes them. Resting asks once more. A button that has just come under the finger takes nothing for 0.6 s (`settleMs` in `client/index.tsx`, for the phone only), so the second half of a double tap cannot end a turn.
 
 ## The road
 
-An act is a chart of nine rows and then its beacon. Every way on is seen from the first day, and so is the keeper's name.
+An act is a chart of nine rows and then its beacon. Every way on is seen from the first day, and so is the keeper's name. Before the beacon every way can still come to a cove, and a fork there is a choice between it and a shop or the dark water (`lastFork` in `content/road.ts`).
 
 | Stop | What it does |
 | --- | --- |
 | Fight | Gold and a card. |
 | Hard fight | More gold, and one of two relics. An act has two or three; a way meets one or two. |
-| Cove | Rest, or upgrade a card. Never the one after the other. |
+| Cove | Rest, or upgrade a card. Before that a warm bed heals as much as a rest for 4 gold a health, once (`BED`). |
 | Shop | Five cards, three relics, and a fire that takes a card for a price it says once asked. |
 | Wreck | One of two relics, or gold. |
-| Dark water | One of 18 choices, six an act (`choices`), or an ambush: a fight that pays better, whose foes start with Flame. |
+| Dark water | One of 18 choices, six an act (`choices`), or an ambush: a fight that pays better, whose foes start with more Flame. That Flame does not add to what an answer left waiting for them: the greater of the two counts. You may always sail on past a choice; that gives nothing. |
 
 A lit lantern shows what is in the dark water: one row ahead, and one more for each fight in a row it has stayed lit. What it has once shown stays on the chart.
 
-A fight added to an act in `content/coasts.ts` is on the road without another word: the lighter half of an act's ordinary fights may stand anywhere, the heavier half from row 3. An act needs about 12 ordinary fights and 3 hard ones for a chart on which no way meets the same fight twice (`mapFaults` in core says what a chart breaks; `test/road.test.ts` asks it of sixty).
+A fight added to an act in `content/coasts.ts` is on the road without another word: the lighter half of an act's ordinary fights may stand anywhere, the heavier half from row 3. Each act has 21 ordinary fights and 6 hard ones. A chart holds about 14, and what the last run met is dealt last: with 17 ordinary ones a run met 0.6 of its 13 again in the next, with 12 it met 3.7, and with 3 hard ones three guests of three met the same hard fight in both their runs. Below about 12 a way can meet one fight twice (`mapFaults` in core says what a chart breaks; `test/road.test.ts` asks it of sixty).
 
-A choice is data: two lines and its answers, each a list of `Change`s. The page, the text game and the test players all read what an answer does from that list, so an answer cannot do what it does not say. `worth` in `mechanics/road.ts` puts a rough price in health on each change; the answers of one choice should come out close.
+A choice is data: two lines and its answers, each a list of `Change`s. The page, the text game and the test players all read what an answer does from that list, so an answer cannot do what it does not say. `worth` in `mechanics/road.ts` puts a rough price in health on each change; the answers of one choice should come out close. An answer cannot be given when its price cannot be paid, or when nothing in it would help; if only a part would do nothing, the rest is still given and the page leaves that part out.
+
+Putting the lantern out buys the big things (a rare card, two upgrades, 80 gold, 12 max health) only when it has 2 lights, and the relic when it has 3 (`lanternOut`'s `least`). One light buys health or a little gold.
+
+A chart keeps its picture for the whole act: it is drawn from the act's seed and the ways it began with, because an answer can open new ones.
 
 The levers, in the order they move the win rate: `healAfterCase` and `bossHealMissing`, `eliteBossHp` (Hard), the prices, how often a cove or a shop stands.
 
 The painted places are drawn once each into a canvas kept off the graphics card (`client/road/place.tsx`): Chrome lost whole layers of the larger drawings when it painted them there, and took thirty times as long.
 
-## Numbers on 2026-12-22
+## Numbers on 2026-12-23
 
-The searching test player (`t2`, runs from the `dev` seeds), walking the road: on Hard 49 of 123 won, 31% of ordinary fights won on turn 1, no run lost in Act 1, 15.7 fights in a won run. On Regular 66 of 83. These are a bot's numbers: they compare two builds, and do not say how often a person wins.
+The searching test player (`t2`, eighty runs from the `dev` seeds) on Hard, with five engines weaker and six hard fights an act: 7 of 80 won, 1 lost in Act 1, 34 in Act 2 and 38 in Act 3 (forty of them before the Verger stood in Act 2). Of the ordinary fights 10 in 100 are over before a foe has moved (16, 6 and 3 by act); they cost 1.6, 6.3 and 10.7 health. On Regular, a few hours earlier, it won 24 of 40, and 12 of the same 40 with the carried Flame switched off (`carry` in `WICK_TUNING`). These are bots' numbers: they compare two builds, and do not say how often a person wins. Three people who had never seen the game won three of six Hard runs that night, before the five engines were weakened, and lost each of the others by a point or two.
 
-It picks its way, its answers and what it buys by `worth` and the same weights as in the other games. It gives some choices the same answer every time (the net, the cat, the hermit, the shark), and works on its wings at four coves of five, so its answers do not say which of a choice's answers is best.
+Under a deal, on forty of the same starts: The Long Night 4 won, All to Ash 9 won and 10 lost in Act 1. Under Stolen Light a player that looks one turn ahead won 4 of 29 while the beacons' foes had the extra Flame too; they have had none since, because Act 1's beacon cost 24 health of 64 there and 8 without the deal.
+
+It walks past the dark water where it can (less than one choice an act) and meets three hard fights in two acts; a person may do otherwise. It gives some choices the same answer nearly every time (the net, the cat, the gap, the hermit), and upgrades at four coves of five, so its answers do not say which of a choice's answers is best. An answer that asks for 2 lights is seldom open to it while its lantern goes out after two fights of three (`least` in `content/road.ts`).
 
 The seed deals each act its boss, and the one the last run met goes to the bottom of the pile (`packages/core/src/run/deal.ts`). The hard fights are the chart's.
 
-Set on the same decks, the hard fights of Acts 2 and 3 cost 10 to 14 of about 50 health and the dearest ordinary ones 9 to 10.
+The chart says what each fight you can go to now strikes for on turn 1, read from the fight itself begun on a copy of the run (`opensWith` in `mechanics/road.ts`).
 
-The bosses of Acts 2 and 3 against the decks that won runs held as they met them: the quickest quarter of those decks took 3.8 to 5.0 turns on average and lost 11 to 13 of about 50 health.
+What makes a foe of a later act cost something, in the order it helped: its hits (`HARDER` in `content/foes.ts`, and `FIERCER` on Hard alone), Flame at the start while the lantern is dark, more where it stands alone (`DARK` in `content/coasts.ts`), and only then health (`more`). More health alone makes a fight longer and hardly dearer.
+
+A foe that stood alone fell to one long turn before it had moved, however much health it had: new players won a third to a half of the late fights so (22 December). So a room of Act 2 or 3 where one foe stands brings another once it has fallen (`then` in `content/coasts.ts`, `Room` in `mechanics/foes.ts`), behind Block for three quarters of its health, which stands until it has moved: without that, six new players felled nearly every one before it did. If you hold something back as the last foe falls, the next comes with no Block (`heldBack` in `mechanics/foes.ts`): exactly 1 energy, some cards in hand, or some Block, by who comes (`BARE` in `content/coasts.ts`). It makes no move on the turn it comes, and the rest of your hand can strike it. In a hard fight it strikes at once, as a boss's next shape does; nothing hurts it until your next hand, and the plate says what it strikes with before the first falls.
+
+The two bosses of Act 1 ask the same of a run. Against the decks that 60 runs on Hard brought to them, each took about 2.9 turns and 1.6 to 1.7 health. Against decks with only three cards found, played looking one card ahead, each took about 6 turns and 12 to 13 health. The three of Act 2, against the decks that 40 runs brought there, played looking two cards ahead at 160 health: the Bell Tower took 42 health and 7.3 turns, the Two Choirs 42 and 6.7, the Organ Loft 36 and 7.2 (23 December).

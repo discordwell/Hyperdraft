@@ -8,8 +8,12 @@ import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import { EVENTS, EVENT_SAYS, betOf, givesOf, walksOn } from "../content/events.ts";
 import type { Change, EventChoice, EventDef } from "../content/events.ts";
+import type { DigDef } from "../content/digs.ts";
+import { DIGS } from "../content/digs.ts";
 import { BENCH } from "../content/map.ts";
+import { outPayload, swingPayload } from "../mechanics/course/digsite.ts";
 import { GO_ON, choicePayload, eventHere, getsWords, isTrap, metOf, priceWords } from "../mechanics/course/events.ts";
+import type { KindKey } from "../mechanics/course/kinds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { CourseRun } from "../mechanics/types.ts";
@@ -69,13 +73,27 @@ describe("the pool (LN469, LN480)", () => {
 
   // 2026-12-19, LN469 (the owner: "there should be a random pool, each with like 2-3 options. guaranteed getting a card
   // really loses its luster in the end"): every event offers two or three choices, and Walk on is one of them.
-  it("every event offers two or three choices, one of them Walk on, each act's pool at least four", () => {
+  it("every event that is not dug offers two or three choices, one of them Walk on, each act's pool at least four", () => {
     for (const e of EVENTS) {
+      if (e.dig !== undefined) {
+        expect([e.id, e.choices]).toEqual([e.id, []]);
+        continue;
+      }
       expect([e.id, e.choices.length >= 2 && e.choices.length <= 3]).toEqual([e.id, true]);
       expect([e.id, e.choices.filter(walksOn).length]).toEqual([e.id, 1]);
     }
     for (const a of ACTS) expect([a, EVENTS.filter((e) => e.acts.includes(a)).length >= 4]).toEqual([a, true]);
     expect(new Set(EVENTS.map((e) => e.id)).size).toBe(EVENTS.length);
+  });
+
+  // 2026-12-23, as asked: an event is a place, and says one short sentence at most, only where its picture and its buttons
+  // do not show what is there. Nobody of the story is named in one.
+  it("says one short sentence at most and names nobody a run never meets", () => {
+    for (const e of EVENTS) {
+      const words = [e.name, e.opening ?? "", ...e.choices.flatMap((c) => [c.label, ...(betOf(c) ?? []).map((o) => o.says ?? "")])];
+      expect([e.id, words.filter((w) => /\b(Tansy|Keld|Marl)\b/.test(w))]).toEqual([e.id, []]);
+      expect([e.id, (e.opening ?? "").split(/\s+/).length <= 12, (e.opening ?? "").split(/[.!?](?:\s|$)/).filter((x) => x !== "").length <= 1]).toEqual([e.id, true, true]);
+    }
   });
 
   // 2026-12-19, LN480 (the maintainer): no choice simply hands over a card; a choice costs or bets.
@@ -90,8 +108,9 @@ describe("the pool (LN469, LN480)", () => {
       }
   });
 
-  it("the cards the events make are the bench's, each for a price or on a gamble", () => {
-    const made = new Set(EVENTS.flatMap((e) => e.choices.flatMap((c) => [...givesOf(c), ...(betOf(c)?.flatMap((o) => o.gets) ?? [])])).flatMap((x) => (x.k === "card" ? [x.kind] : [])));
+  it("the cards the events make are the bench's, each for a price, on a gamble, or dug for", () => {
+    const dug = Object.values(DIGS).flatMap((d: DigDef) => Object.values(d.finds).map((f) => f.gives));
+    const made = new Set([...dug, ...EVENTS.flatMap((e) => e.choices.flatMap((c) => [...givesOf(c), ...(betOf(c)?.flatMap((o) => o.gets) ?? [])]))].flatMap((x) => (x.k === "card" ? [x.kind] : [])));
     expect([...made].sort()).toEqual([...BENCH].sort());
   });
 
@@ -109,6 +128,12 @@ describe("the pool (LN469, LN480)", () => {
 
 describe("an event stop on the map", () => {
   const stops = eventStops(60);
+  /** The first stop of an act whose event has choices (one that is dug has a test of its own: dig-events.test.ts). */
+  const choosing = (a: 1 | 2 | 3) => stops.find((y) => {
+    if (y.act !== a) return false;
+    const at = act(before(y.n, y.act, y.stop, y.map, { gold: 200 }), `travel:${y.stop.id}`).state;
+    return eventHere(game, at.run, at.run.mech?.[COURSE] ?? null)!.def.dig === undefined;
+  })!;
 
   it("stands on most runs' maps, about one an act", () => {
     expect(stops.length / 60).toBeGreaterThan(1.5);
@@ -138,7 +163,7 @@ describe("an event stop on the map", () => {
   });
 
   it("the board waits on the event as the run comes to it: only its choices, then Go on, then the way on", () => {
-    const x = stops.find((y) => y.act === 1)!;
+    const x = choosing(1);
     const s = before(x.n, x.act, x.stop, x.map, { gold: 200 });
     const at = act(s, `travel:${x.stop.id}`).state;
     expect(at.screen.screen).toBe("board");
@@ -157,8 +182,8 @@ describe("an event stop on the map", () => {
   });
 
   it("Walk on takes nothing and goes on at once", () => {
-    const x = stops.find((y) => y.act === 2)!;
-    const s = before(x.n, x.act, x.stop, x.map);
+    const x = choosing(2);
+    const s = before(x.n, x.act, x.stop, x.map, { gold: 200 });
     const at = act(s, `travel:${x.stop.id}`).state;
     const here = eventHere(game, at.run, at.run.mech?.[COURSE] ?? null)!;
     const { state, events } = act(at, keyOf(choicePayload(here.def, here.def.choices.findIndex(walksOn))));
@@ -203,12 +228,16 @@ describe("each choice does what its words say", () => {
       // The other events of the act met, so the draw comes to this one.
       const met = EVENTS.filter((o) => o.id !== e.id).map((o, i) => ({ act: 9, stop: `m${i}`, event: o.id, choice: 0, on: true as const }));
       const s = before(x.n, a, x.stop, x.map, { gold: 300, hp: 60 }, { met });
+      // Two cards she took, for a keeper that picks one out.
+      const one = Object.values(s.run.deck)[0]!;
+      for (const [i, kind] of (["cairn", "hone"] as const).entries()) s.run.deck[(901 + i) as typeof one.uid] = { ...one, card: kindId(kind), uid: (901 + i) as typeof one.uid };
       const at = act(s, `travel:${x.stop.id}`).state;
       if (eventHere(game, at.run, at.run.mech?.[COURSE] ?? null)?.def.id === e.id) return at;
     }
     throw new Error(`no stop came to ${e.id}`);
   }
 
+  const sumOf = (all: readonly Change[], k: Change["k"]): number => all.filter((x) => x.k === k).length;
   const total = (s: GameState) => Object.values((courseRun(s).ore ?? {}) as Record<string, number>).reduce((a, n) => a + n, 0);
 
   for (const e of EVENTS)
@@ -217,7 +246,6 @@ describe("each choice does what its words say", () => {
       it(`${e.name}: ${c.label}`, () => {
         const at = meet(e);
         const s0 = cloneState(at);
-        // A choice that takes a card needs one of its kind in the deck: the starter's.
         const { state } = act(at, keyOf(choicePayload(e, i)));
         const m = metOf(courseRun(state)).at(-1)!;
         expect([m.event, m.choice]).toEqual([e.id, i]);
@@ -231,11 +259,43 @@ describe("each choice does what its words say", () => {
         expect(((courseRun(state) as { free?: number }).free ?? 0) - ((courseRun(s0) as { free?: number }).free ?? 0)).toBe(sum("raise"));
         const kinds = (s: GameState, k: string) => Object.values(s.run.deck).filter((d) => d.card === kindId(k as never)).length;
         for (const x of all) if (x.k === "card") expect(kinds(state, x.kind) - kinds(s0, x.kind)).toBe(all.filter((y) => y.k === "card" && y.kind === x.kind).length);
-        for (const x of all) if (x.k === "lose") expect(kinds(s0, x.kind) - kinds(state, x.kind)).toBe(1);
+        const cards = (s: GameState) => Object.keys(s.run.deck).length;
+        expect(cards(state) - cards(s0)).toBe(sumOf(all, "card") - sumOf(all, "picked"));
         expect(state.run.relics.length - s0.run.relics.length).toBe(all.filter((x) => x.k === "keepsake").length);
         expect(mechKeys(state)).toEqual([keyOf(GO_ON)]);
       });
     });
+
+  // Regression (a fresh player, 2026-12-23): the Tinker swapped a keepsake for a Brace, "a card I paid 75 gold to be rid of,
+  // so this choice costs less than nothing; no choice at all"; Keld's Fire took a Pick or a Mattock for raises.
+  it("a card given up is one she took and holds dear, never a starter: the second best, named before the choice, and for more than gold buys", () => {
+    const tinker = EVENTS.find((e) => e.id === "tinker")!;
+    const [buy, swap] = [0, 1].map((i) => keyOf(choicePayload(tinker, i))) as [string, string];
+    const at = meet(tinker);
+    const card = (kind: KindKey, tier: number, uid: number) => ({ ...Object.values(at.run.deck)[0]!, card: kindId(kind), tier, uid: uid as never });
+    const holding = (...cards: ReturnType<typeof card>[]): GameState => {
+      const s = cloneState(at);
+      s.run.deck = Object.fromEntries(cards.map((c) => [c.uid, c]));
+      return s;
+    };
+    const given = (s: GameState) => {
+      const { screen } = observe(game, s);
+      const offer = screen.view === "board" ? screen.hub?.find((h) => h.key === swap) : undefined;
+      if (offer === undefined) return null;
+      const { state, events } = act(s, swap);
+      const gone = Object.values(s.run.deck).filter((c) => state.run.deck[c.uid] === undefined).map((c) => c.uid as number);
+      const got = events.flatMap((e) => (e.e === "relic" ? [game.content.relics[e.relic]!.rarity] : []));
+      return { said: `${offer.price} for ${offer.gives}`, gone, got };
+    };
+    // Starters raised high are passed over, and her best is left her.
+    const deck = [card("pick", 4, 1), card("brace", 3, 2), card("guide", 3, 3), card("cairn", 2, 4), card("hone", 1, 5)];
+    expect(given(holding(...deck))).toEqual({ said: "your bluesilver Cairn for a rare keepsake", gone: [4], got: ["rare"] });
+    expect(given(holding(deck[0]!, deck[4]!))).toMatchObject({ gone: [5] });
+    // With nothing but starters there is no swap, and his price in gold stands.
+    const bare = holding(deck[0]!, deck[1]!);
+    expect(given(bare)).toBeNull();
+    expect(mechKeys(bare)).toContain(buy);
+  });
 
   it("a gamble falls each of its ways on some seed", () => {
     for (const e of EVENTS)
@@ -259,10 +319,11 @@ describe("each choice does what its words say", () => {
     const poor = cloneState(meet(bench));
     poor.run.gold = 40;
     expect(mechKeys(poor).sort()).toEqual([keyOf(choicePayload(bench, 1)), walk(bench)].sort());
-    const sky = EVENTS.find((e) => e.id === "sky")!;
-    const weak = cloneState(meet(sky));
-    weak.run.hp = 10;
-    expect(mechKeys(weak).sort()).toEqual([keyOf(choicePayload(sky, 0)), walk(sky)].sort());
+    // At 6 health the climb to Tansy (4) can be paid, and a night that may take 6 cannot.
+    const camp = EVENTS.find((e) => e.id === "camp")!;
+    const weak = cloneState(meet(camp));
+    weak.run.hp = 6;
+    expect(mechKeys(weak).sort()).toEqual([keyOf(choicePayload(camp, 1)), walk(camp)].sort());
     // With 10 gold the bench has nothing but Walk on: it is not drawn, and with every other event met, none stands.
     poor.run.gold = 10;
     expect(eventHere(game, poor.run, poor.run.mech?.[COURSE] ?? null)).toBeNull();
@@ -276,7 +337,10 @@ describe("the gifts with a catch", () => {
     const run = initialRun(game, { seed: seed(1), difficulty: "regular" });
     const said = EVENTS.map((e) => e.choices.map((c) => priceWords(game, run, c).includes("health") || /lose [0-9]+ health/.test(getsWords(game, run, c))));
     expect(EVENTS.map((e) => e.choices.map((_, i) => isTrap(choicePayload(e, i))))).toEqual(said);
-    expect(said.flat().filter(Boolean).length).toBeGreaterThan(5);
+    expect(said.flat().filter(Boolean).length).toBeGreaterThan(3);
+    // Every swing at one that is dug is heard, and what hears it may wake.
+    for (const e of EVENTS) if (e.dig !== undefined) expect([e.id, isTrap(swingPayload(e.id, 3)), isTrap(outPayload(e.id))]).toEqual([e.id, true, false]);
+    expect(isTrap("event:camp:b3")).toBe(false);
     for (const other of [GO_ON, "raise:3", "event:nowhere:0"]) expect(isTrap(other)).toBe(false);
   });
 

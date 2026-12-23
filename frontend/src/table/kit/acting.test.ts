@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Move } from '../types';
-import { TABLE, answer, endMoveOf, outOfReach, place, question, refusalOf, standingOf, thing, waysOf } from './acting';
+import { TABLE, answer, endMoveOf, outOfReach, place, question, refusalOf, standingOf, takenUp, tapOf, thing, waysOf } from './acting';
 
 const move = (id: string, more: Partial<Move> = {}): Move => ({
   id, label: id, kind: 'play', source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [], ...more,
@@ -29,6 +29,14 @@ describe('what a hand may do with the legal moves', () => {
     expect(asked.whole.map((m) => m.id)).toEqual(['x']);
     expect([...asked.spots.keys()]).toEqual([thing('y')]);
     expect(answer(moves, held('a', thing('y')), thing('x'))).toEqual({ kind: 'move', move: moves[2] });
+  });
+
+  it('takes up a card that can only be aimed one way for that at once', () => {
+    const ninja = ['x', 'y'].map((t) => move(t, { source: 'a', placement: 'use:0', targets: [t] }));
+    expect(takenUp(ninja, 'a')).toEqual(held('a', place('use:0')));
+    expect(answer(ninja, takenUp(ninja, 'a'), thing('y'))).toEqual({ kind: 'move', move: ninja[1] });
+    expect(takenUp([...ninja, move('cast', { source: 'a' })], 'a')).toEqual(held('a'));
+    expect(takenUp([move('evoke', { source: 'a', placement: 'use:evoke' })], 'a')).toEqual(held('a'));
   });
 
   it('asks which way when a target can be hit in several', () => {
@@ -62,6 +70,18 @@ describe('what a hand may do with the legal moves', () => {
     expect(waysOf(two, held('a'), question(two, held('a'), nowhere))).toEqual({ ways: two, aimless: true });
   });
 
+  it('never spends a thing by a second click on it: what it can do to itself is a button', () => { // Mogg Fanatic, clicked twice, shot itself
+    const moves = [move('them', { source: 'a', targets: ['b'] }), move('itself', { source: 'a', targets: ['a'] })];
+    const asked = question(moves, held('a'));
+    expect(answer(moves, held('a'), thing('a'))).toBeNull();
+    expect(answer(moves, held('a'), thing('b'))).toEqual({ kind: 'move', move: moves[0] });
+    expect(waysOf(moves, held('a'), asked, false)?.ways).toEqual([moves[1]]);
+    const used = moves.map((m) => ({ ...m, placement: 'use:0' })), after = held('a', place('use:0'));
+    expect(answer(used, after, thing('a'))).toBeNull();
+    expect(waysOf(used, after, question(used, after), false)?.ways).toEqual([used[1]]);
+    expect(answer([used[1]], held('a'), place('use:0'))?.kind).toBe('more'); // and choosing the use is not doing it yet
+  });
+
   it('lights places and targets at once when the choice starts from nothing', () => {
     const moves = [move('nap', { placement: 'nap' }), move('hit', { targets: ['x'] }), move('no', { placement: 'full', why_not: 'It is full' })];
     expect([...question(moves, held(null)).spots.keys()]).toEqual([place('nap'), thing('x')]);
@@ -73,6 +93,13 @@ describe('what a hand may do with the legal moves', () => {
     expect(refusalOf(moves, 'a')).toBe('Needs 3 mana');
     expect(refusalOf(moves, 'b')).toBeNull();
     expect([standingOf(moves, null, 'a'), standingOf(moves, null, 'b'), standingOf(moves, null, 'c')]).toEqual(['no', 'use', null]);
+  });
+
+  it('taps a land by a click only when that is all it can do', () => {
+    const mana = move('g', { source: 'a', kind: 'mana' });
+    expect(tapOf([mana, move('other', { source: 'b' })], 'a')).toBe(mana);
+    expect(tapOf([mana, move('send', { source: 'a', kind: 'send' })], 'a')).toBeNull();
+    expect(tapOf([mana, move('b', { source: 'a', kind: 'mana' })], 'a')).toBeNull();
   });
 
   it('finds every move the board gives no way to', () => {

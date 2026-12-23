@@ -25,6 +25,8 @@ const withRow = (p: Profile, on: Difficulty, now: number): Profile => {
 };
 const count = (x: unknown): number => (typeof x === "number" && x > 0 ? Math.floor(x) : 0);
 
+type Begun = { readonly difficulty: Difficulty; readonly start?: string };
+
 export const profiles = {
   fresh: { runs: 0, won: 0, on: null, nowRegular: 0, bestRegular: 0, nowHard: 0, bestHard: 0 } as Profile,
   /** What a profile of another shape does not say reads as none. */
@@ -35,9 +37,10 @@ export const profiles = {
       nowRegular: count(p.nowRegular), bestRegular: count(p.bestRegular), nowHard: count(p.nowHard), bestHard: count(p.bestHard),
     };
   },
-  /** A run that begins while another is on ends that one's row. */
-  started: (p: Profile, s: { readonly difficulty: Difficulty }): Profile => ({ ...(p.on === null ? p : withRow(p, p.on, 0)), on: s.difficulty }),
-  afterRun(p: Profile, s: { readonly difficulty: Difficulty }, result: "won" | "lost"): Profile {
+  /** A run that begins while another is on ends that one's row. One that sets out another way (`start`) counts for nothing, and costs nothing. */
+  started: (p: Profile, s: Begun): Profile => s.start !== undefined ? { ...p, on: null } : ({ ...(p.on === null ? p : withRow(p, p.on, 0)), on: s.difficulty }),
+  afterRun(p: Profile, s: Begun, result: "won" | "lost"): Profile {
+    if (s.start !== undefined) return { ...p, on: null };
     const won = result === "won";
     return { ...withRow(p, s.difficulty, won ? rowOf(p, s.difficulty).now + 1 : 0), runs: p.runs + 1, won: p.won + (won ? 1 : 0), on: null };
   },

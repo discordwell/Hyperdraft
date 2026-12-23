@@ -15,6 +15,7 @@ import type { Kind, KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
+import { ownMoves } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
 import { breakPreview, picksOn } from "../cage.tsx";
 import type { BeastEvent, BeastObs, CageTurn, PlayPreview, Shape } from "../shape.tsx";
@@ -79,10 +80,26 @@ describe("three hits are seen as three", () => {
 
   it("a narrow face says how many: 4×2, or 4×3 made better", () => {
     const said = (k: KindKey, tier: number) => cardNumbers(null, { card: kindId(k), tier } as never).map((x) => [x.glyph, chipNumber(x), x.per ?? null]);
-    expect([said("over_shoulder", 0), said("over_shoulder", 1), said("peekaboo", 1)]).toEqual([[["scare", "4×2", null]], [["scare", "4×3", null]], [["scare", "1×4", null]]]);
+    expect([said("over_shoulder", 0), said("over_shoulder", 1), said("peekaboo", 1)]).toEqual([[["scare", "4×2", null]], [["scare", "4×3", null]], [["scare", "1×4", null], ["jittery", "1×4", null]]]);
     expect(said("got_you", 0)).toEqual([["scare", "4", null], ["scare", "4×", "aimed"]]);
     expect(said("shout_out", 0)).toEqual([["scare", "5", null], ["hype", "1", null], ["hype", "2×", "mark"]]);
     expect(said("prize", 1)).toEqual([["gift", "", null], ["scare", "", "hit"]]);
+  });
+
+  // The nine cards rebuilt (2026-12-22): each sign on the face stands for a clause of it, the better one's own among them.
+  it.each([
+    ["take_cover", [["block", "7", null]], [["block", "7", null], ["block", "½×", "block"]]],
+    ["wait_for_it", [["hype", "2×", "deck"], ["block", "3×", "deck"], ["box", "", null]], [["hype", "3×", "deck"], ["block", "4×", "deck"], ["box", "", null]]],
+    ["lean_on_it", [["block", "1×", "played"], ["bars", "1×", "played"]], [["block", "1×", "played"], ["bars", "1×", "played"], ["played", "2×", "quiet"]]],
+    ["cage_match", [["bars", "6", null], ["block", "", null]], [["bars", "6", null], ["block", "", null]]],
+    ["check_locks", [["draw", "1×", "cell"], ["bars", "3×", "draw"]], [["draw", "1×", "cell"], ["bars", "5×", "draw"]]],
+    ["tally_marks", [["bars", "6", null], ["bars", "1/5", "cell"]], [["bars", "6", null], ["bars", "1/5", "cell"], ["bars", "", "cell"]]],
+    ["there_there", [["calm", "", null]], [["calm", "", null], ["push", "½×", null]]],
+    ["not_you", [["bars", "4", null], ["bars", "1×", "push"]], [["bars", "4", null], ["bars", "1×", "push"]]],
+    ["behind", [["block", "4", null], ["block", "1/2", "bars"]], [["block", "4", null], ["block", "1×", "bars"]]],
+  ] as const)("%s wears what it does at both faces", (k, base, better) => {
+    const said = (tier: number) => cardNumbers(null, { card: kindId(k), tier } as never).map((x) => [x.glyph, chipNumber(x), x.per ?? null]);
+    expect([said(0), said(1)]).toEqual([base, better]);
   });
 });
 
@@ -111,7 +128,7 @@ describe("what the page shows before a play is what the play does", () => {
 
   it("a hidden move thrown back shows the least it does and says why, and nothing on the page tells the rest", () => {
     for (const k of ["prize", "house"] as const) {
-      const s = room("coat_rack", [[k, 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]]);
+      const s = room("coat_rack", [[k, 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => foes(st).forEach(ownMoves));
       const rack = turn(s).cage.things.find((x) => x.marks.some((m) => m.id === "hiding"))!;
       const { after, key } = cast(s, k, k === "prize" ? rack.uid : null);
       const pv = turn(s).previews[key]!;
@@ -121,6 +138,7 @@ describe("what the page shows before a play is what the play does", () => {
       expect(turn(after).cage.things.find((x) => x.uid === rack.uid)!.fright).toBeGreaterThan(rack.fright + loud);
       // A move that hits for another number makes the same preview.
       const other = room("coat_rack", [[k, 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => {
+        foes(st).forEach(ownMoves);
         const e = foes(st).find((x) => x.uid === rack.uid)!;
         (e.statuses as unknown as Record<string, number>)[STARSTRUCK] = 1;
       });
@@ -135,7 +153,8 @@ describe("what the page shows before a play is what the play does", () => {
     const marked = (tier: number): readonly number[] => picksOn(t.cage, pickOf(o, { card: kindId("last_one"), tier } as never));
     const better = legalActions(game, s).find((x) => x.action.t === "play" && s.run.deck[x.action.card]!.tier === 1 && s.run.deck[x.action.card]!.card === kindId("last_one"))!;
     const ran = step(game, s, better.action);
-    expect(marked(1)).toEqual(ran.ok ? cageState(ran.state).inCage : null);
+    // A Hall Moth flies in behind whatever runs in, by its own rule (mechanics/cage/foes/moth.ts), and no mark is the card's on it.
+    expect(marked(1)).toEqual(ran.ok ? cageState(ran.state).inCage.slice(0, 2) : null);
     expect([marked(1).length, marked(0)]).toEqual([2, marked(1).slice(0, 1)]);
   });
 });

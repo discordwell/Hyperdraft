@@ -1,0 +1,112 @@
+import { useEffect, useRef } from 'react';
+import { slug } from '../../kit/Inspect';
+import { defineGame } from '../../module';
+import { Bits, Picture, Sign } from './art';
+import { beat, tell } from './beats';
+import type { Kind, McBoard } from './board';
+import { Face } from './Face';
+import { isPhone } from './scene/places';
+import { SKY, paintSky } from './scene/sky.js';
+import { prepare } from './scene/stage';
+import { World } from './World';
+import words from './words.json';
+import './minecraft.css';
+
+const KINDS: Record<Kind, string> = { folk: 'Folk', monster: 'Monster', block: 'Block', building: 'Building', gear: 'Gear', event: 'Event', player: 'Player' };
+const COMES: Partial<Record<string, string>> = { light: 'comes into the light', dark: 'comes into the dark' }; // where it comes into both, its text says so
+
+/** Who stands behind the figure on a deck's picture. */
+const COMPANY: Record<string, [string, string]> = {
+  builder: ['Village Watchtower', 'Iron Golem'],
+  miner: ['Ender Dragon', 'stuff diamond'],
+  raider: ['Ravager', 'Creeper'],
+  compleated: ['Vorinclex, Voice of Hunger', 'Phyrexian Walker'],
+  horrors: ['The Old Watcher', 'Cave Dweller'],
+};
+
+/** Behind the door: a morning in this world. */
+function Morning() {
+  const own = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const paint = () => {
+      const { innerWidth: w, innerHeight: h } = window;
+      const small = isPhone(w);
+      if (own.current?.getContext('2d')) paintSky(own.current, w, h, SKY.morning, { px: small ? 3 : 4, horizon: h * 0.9, at: [w * 0.86, h * 0.13], r: small ? 20 : 34, clouds: [[w * 0.56, h * 0.07, 230, 2], [w * 0.7, h * 0.24, 280, 5], [w * 0.3, h * 0.03, 200, 1]] });
+    };
+    paint();
+    prepare(isPhone(window.innerWidth));
+    window.addEventListener('resize', paint);
+    return () => window.removeEventListener('resize', paint);
+  }, []);
+  return <canvas ref={own} className="mc-door" />;
+}
+
+/** By day you go and take what you want; the figure is in your hand. */
+function Day() {
+  return (
+    <div className="mc-intro" data-time="day" aria-hidden>
+      <i className="mc-intro-sun" />
+      <div className="mc-intro-ground" />
+      <span className="mc-intro-thing" style={{ left: '6%', width: '19%' }}><Picture of="Bed" /></span>
+      <span className="mc-intro-thing" style={{ left: '37%', width: '24%', bottom: '34%' }}><Picture of="figure miner" /></span>
+      <span className="mc-intro-gain"><Bits of={{ wood: 2 }} /></span>
+      <span className="mc-intro-thing" style={{ left: '30%', width: '11%' }}><Picture of="stuff wood" /></span>
+      <span className="mc-intro-thing" style={{ left: '64%', width: '16%' }}><Picture of="Wall" flip /></span>
+      <span className="mc-intro-hit"><Sign of="heart" />4 → 1</span>
+      <span className="mc-intro-thing" style={{ left: '80%', width: '19%' }}><Picture of="figure raider foe" /></span>
+    </div>
+  );
+}
+
+/** By night what is dark and empty lets monsters in; a torch keeps its square and the ones beside it. */
+function Night() {
+  return (
+    <div className="mc-intro" data-time="night" aria-hidden>
+      <i className="mc-intro-moon" />
+      <div className="mc-intro-ground" />
+      <i className="mc-intro-light" />
+      <span className="mc-intro-thing" style={{ left: '9%', width: '22%' }}><Picture of="Bed" /></span>
+      <span className="mc-intro-thing" style={{ left: '30%', width: '17%' }}><Picture of="Torch" /></span>
+      <span className="mc-intro-thing" style={{ left: '58%', width: '20%' }}><Picture of="Zombie" flip /></span>
+      <span className="mc-intro-thing" style={{ left: '77%', width: '19%' }}><Picture of="Creeper" flip /></span>
+    </div>
+  );
+}
+
+export default defineGame<McBoard>({
+  id: 'minecraft',
+  name: 'Minecraft',
+  line: 'Dig by day, hold your base by night.',
+  theme: {
+    '--t-ground': '#d9ecec', '--t-ink': '#231a33', '--t-panel': '#fff6df', '--t-panel-ink': '#231a33', '--t-accent': '#2c7a45', '--t-accent-ink': '#fffaf0',
+    '--t-can': '#ffd45a', '--t-aim': '#e23245', '--t-good': '#1f8f4d', '--t-bad': '#c3203a', '--t-display': "Blockhand, 'Geist', sans-serif", '--t-radius': '3px', '--t-card-w': '124px',
+  },
+  Board: World,
+  Face,
+  Picture: Morning,
+  DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}>{COMPANY[deck.id]?.map((of) => <Picture key={of} of={of} className="mc-company" />)}<Picture of={`figure ${deck.id}`} /></span>,
+  terms: words.keywords,
+  spoken: words.spoken,
+  wiki: true,
+  about: (card) => ({
+    text: card.says,
+    line: [
+      KINDS[card.kind], /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : COMES[card.comes ?? ''],
+      card.kind === 'folk' && card.comes === 'light' && card.keywords.includes('Worker') ? 'works in the light' : null,
+    ].filter(Boolean).join(' · '),
+    terms: card.keywords,
+    wiki: `card-src-cards-minecraft-world-${slug(card.name)}`,
+  }),
+  // on a phone it lies where two squares of your base have their numbers: once something stands there, those are read
+  reminder: (board) => (isPhone(window.innerWidth) && (board.you.base[5].piece || board.you.base[8].piece) ? null : 'Monsters come where it is dark and empty'),
+  calmDeck: true,
+  intro: [
+    { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
+    { title: 'Then night falls', text: 'Monsters come where it is dark and empty, inside your base too. A torch keeps them out until somebody strikes it. They are after your Bed: it is your second life.', picture: <Night /> },
+  ],
+  beat,
+  tell,
+  banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),
+  cause: (over) => (/oil/.test(over.cause) ? (over.won ? 'They are compleated' : 'You are compleated') : over.won ? 'They fell, with no Bed to wake in' : 'You fell, with no Bed to wake in'),
+  dies: (from, to) => /mobs|base|bed/.test(from) && (to === null || /graveyard/.test(to)),
+});

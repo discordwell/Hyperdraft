@@ -23,20 +23,22 @@ import { forgetPages, setGameTerms, setThingPages, thingPageNamed } from "../../
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
 import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
 import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
-import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
+import { stepAt, targetOf } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
+import { thingDataOf } from "../../mechanics/cage/data.ts";
+import { ownMoves } from "../../test/helpers/foe-fight.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { terms } from "../../wiki/terms.ts";
 import { likes, watching } from "../dress.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
-import { TAKES_THING } from "../shape.tsx";
+import { CONTROL, TAKES_THING } from "../shape.tsx";
 import { statusLine } from "../table.tsx";
 import { deadLine, whyReason } from "../fight.tsx";
 import { bossThing, mapGlyphs } from "../grid.tsx";
@@ -242,6 +244,18 @@ function roomWith(key: string, deck: readonly KindKey[], plays: readonly (readon
   }
   return s;
 }
+/** The nerve and the push in the cage of a room's first thing, as its line has them. */
+function lineOf(s: GameState): { readonly nerve: number; readonly push: number } {
+  if (s.screen.screen !== "encounter") throw new Error("no fight");
+  const { enemy: id, maxHp: nerve } = s.screen.enc.enemies[0]!;
+  return { nerve, push: thingDataOf(game, id)!.push };
+}
+/** The fight with each thing on its own first move, where its room had it wind up as he came in. */
+function onOwnMoves(state: GameState): GameState {
+  const s = cloneState(state);
+  if (s.screen.screen === "encounter") s.screen.enc.enemies.forEach(ownMoves);
+  return s;
+}
 /** The act's map with the first room behind him: the page between two fights. */
 function between(act = 1): GameState {
   const s = cloneState(newRun(game, { seed: seed(7), difficulty: "regular" }));
@@ -273,11 +287,25 @@ const FIVE = (k: KindKey): KindKey[] => Array.from({ length: 5 }, () => k);
 // thing then does, test/wiki-questions.test.ts plays, by the same question's id.
 describe("the signs the answers name, as the pages draw them", () => {
   it("next-move: a hit's spiky mark has its number, and 2×4 is what two hits of 4 say", () => {
-    for (const [on, markup] of drawnOn(roomWith("third_chair", FIVE("put_up_bars")))) {
+    for (const [on, markup] of drawnOn(onOwnMoves(roomWith("third_chair", FIVE("put_up_bars"))))) {
       expect(signOver(markup, "e1"), on).toEqual({ glyph: "hit", n: "4", times: "2", said: "2×4" });
-      expect(signOver(markup, "e2"), on).toEqual({ glyph: "hit", n: "6", times: "1", said: "6" });
+      expect(signOver(markup, "e2"), on).toEqual({ glyph: "hit", n: "5", times: "1", said: "5" });
     }
     expect(answerOf("next-move")).toContain("2×4 is two hits of 4");
+  });
+
+  it("winds-up: the hourglass has beside it what the thing then hits for on the next turn", () => {
+    const s = roomWith("guards", FIVE("put_up_bars"));
+    const r = step(game, s, legalActions(game, s).find((l) => l.key === ("endTurn:press" as CoreKey))!.action, { events: false });
+    if (!r.ok) throw new Error("the turn did not end");
+    const next = drawnOn(r.state);
+    drawnOn(s).forEach(([on, markup], i) => {
+      for (const e of ["e1", "e2"]) {
+        const [now, then] = [signOver(markup, e), signOver(next[i]![1], e)];
+        expect([now.glyph, then.glyph], `${on}, ${e}`).toEqual(["winds", "hit"]);
+        expect(now.n, `${on}, ${e}`).toBe(then.n);
+      }
+    });
   });
 
   it("call-sign: the door with an arrow is over the thing that calls one in, and over no other", () => {
@@ -286,8 +314,9 @@ describe("the signs the answers name, as the pages draw them", () => {
   });
 
   it("hiding-mark: the question mark is over a hiding thing until a card is aimed at it", () => {
-    for (const [on, markup] of drawnOn(roomWith("padded", FIVE("under_bed")))) expect(signOver(markup, "e1").glyph, on).toBe("unread");
-    for (const [on, markup] of drawnOn(roomWith("padded", FIVE("under_bed"), [["under_bed", 1]]))) expect(signOver(markup, "e1").glyph, on).toBe("hit");
+    // The Office Chair, third among the crates, hides as they come in.
+    for (const [on, markup] of drawnOn(onOwnMoves(roomWith("crates", FIVE("under_bed"))))) expect(signOver(markup, "e3").glyph, on).toBe("unread");
+    for (const [on, markup] of drawnOn(onOwnMoves(roomWith("crates", FIVE("under_bed"), [["under_bed", 3]])))) expect(signOver(markup, "e3").glyph, on).toBe("hit");
   });
 
   it("the intent's page: two bars with a cross are a cut of so many bars", () => {
@@ -301,15 +330,23 @@ describe("the signs the answers name, as the pages draw them", () => {
   // The proposed answer read "0/34" off the line; on a desk a thing with no Fright on it shows its 0 alone, and its nerve
   // by the target, so the answer says what each number is and names the target.
   it("nerve-numbers: the line gives Fright, then nerve; the target what is left, and the class's box the push", () => {
-    const drawn = drawnOn(roomWith("room_096", ["surprise", "hello", "duck", "duck", "duck"], [["surprise", 1], ["hello", null]]));
-    for (const [on, markup] of drawn) {
-      const line = markup.slice(markup.indexOf('data-thing-line="e1"'));
-      const at = (x: string) => line.indexOf(x);
-      expect(at('data-value-of="fright:e1">10<'), on).toBeGreaterThan(0);
-      expect(at('data-value-of="nerve:e1">34<'), on).toBeGreaterThan(at('data-value-of="fright:e1">10<'));
-      expect(at('data-value-of="fright-left:e1">24<'), on).toBeGreaterThan(0);
-      expect(line.slice(0, at('data-value-of="fright-left:e1"')), on).toContain(`aria-label="${glyphs.target.title}"`);
-      expect(at('data-value-of="push:e1">13<'), on).toBeGreaterThan(0);
+    const plays = [["surprise", 1], ["hello", null]] as const;
+    const deck = ["surprise", "hello", "duck", "duck", "duck"] as const;
+    // The example's own room, and a room of two things: over three a phone's line has no room for what is left (phone/play.tsx `LEFT_IN_LINE`).
+    for (const room of ["room_096", "guards"]) {
+      const s = roomWith(room, deck, plays);
+      const { nerve, push } = lineOf(s);
+      for (const [on, markup] of drawnOn(s)) {
+        const line = markup.slice(markup.indexOf('data-thing-line="e1"'));
+        const at = (x: string) => line.indexOf(x);
+        const said = `${room}, ${on}`;
+        expect(at('data-value-of="fright:e1">10<'), said).toBeGreaterThan(0);
+        expect(at(`data-value-of="nerve:e1">${nerve}<`), said).toBeGreaterThan(at('data-value-of="fright:e1">10<'));
+        expect(at(`data-value-of="push:e1">${push}<`), said).toBeGreaterThan(0);
+        if (room === "room_096" && on === "a phone") continue;
+        expect(at(`data-value-of="fright-left:e1">${nerve - 10}<`), said).toBeGreaterThan(0);
+        expect(line.slice(0, at('data-value-of="fright-left:e1"')), said).toContain(`aria-label="${glyphs.target.title}"`);
+      }
     }
     expect(answerOf("nerve-numbers")).toContain("at 10/34 it takes 24 more");
   });
@@ -322,7 +359,7 @@ describe("the signs the answers name, as the pages draw them", () => {
     for (const n of [0, 1, 5]) expect([watching(n + 1) > watching(n), likes(n + 1) > likes(n)]).toEqual([true, true]);
   });
 
-  it("hold-or-burst: under Hold Door stands the health it takes, under End Turn the hits coming if the cage bursts", () => {
+  it("hold-or-burst: under Hold Door stands the health it takes, under End Turn the health its hits take if the cage bursts", () => {
     // A moth pushing 8 on no bars: held, 16 health; burst, its Batter for 6.
     for (const [on, markup] of drawnOn(roomWith("tenant", ["surprise", "surprise", "duck", "duck", "duck"], [["surprise", 1], ["surprise", 1]]))) {
       const under = (payload: string): string => {
@@ -330,7 +367,7 @@ describe("the signs the answers name, as the pages draw them", () => {
         return from.slice(0, 4000).replace(/<svg[\s\S]*?<\/svg>/g, "");
       };
       expect(under("hold"), on).toMatch(/−(<[^>]*>)*16</);
-      expect(under("press"), on).toMatch(/data-hits-after="press"[^>]*>(<[^>]*>)*6</);
+      expect(under("press"), on).toMatch(/data-costs="press"[\s\S]*?−(<[^>]*>)*6</);
     }
   });
 
@@ -405,6 +442,16 @@ describe("the first fight's guide", () => {
       pick: (i: number) => store.send({ kind: "local", msg: { t: "aim", card: hand[i]!.uid as unknown as number } }),
       play: (i: number) => act((a) => a.t === "play" && a.card === hand[i]!.uid),
       endTurn: () => act((a) => a.t === "endTurn" && (a as { readonly payload?: unknown }).payload === "press"),
+      uid: (i: number) => hand[i]!.uid as unknown as number,
+      /** Each card of the hand as this fight's page draws it: its tag, by its uid. */
+      cards: (size: { readonly w: number; readonly h: number }, form?: "phone"): readonly string[] => {
+        const b = form === undefined ? boxFor(size) : boxFor(size, form);
+        if (!b.ok) throw new Error("no box");
+        const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
+        return [...markup.matchAll(/<[^>]*data-card-zone="hand"[^>]*>/g)].map((m) => m[0]);
+      },
+      /** What the step last said points at. */
+      rings: () => targetOf(tutorial[at]!, seen()),
       /** The step the guide is at and its words; null for a step that waits unshown, "done" once every step is. */
       says: (input?: Seen["input"]) => {
         const now = seen(input);
@@ -421,7 +468,7 @@ describe("the first fight's guide", () => {
     const g = guided(["surprise", "put_up_bars", "surprise", "duck", "hello"]);
     expect(g.says()).toBe("free: All 5 cards are free to play. Click one, then the thing to frighten.");
     g.pick(0);
-    expect(g.says()).toBe("noise: Loud 1: the noise frightens every loose thing by 1 as well.");
+    expect(g.says()).toBe("noise: Loud 1: the noise frightens everything by 1, in the cage too.");
     g.play(0);
     expect(g.says(), "it stays while the marks it left are new").toContain("noise: Loud 1");
     g.play(1);
@@ -432,13 +479,35 @@ describe("the first fight's guide", () => {
     expect(g.says()).toBe("done");
   });
 
+  // Regression (a fresh player on Hard, 2026-12-22, shot 0024): the words said "Put up 8 bars", and the ring stood round
+  // END TURN.
+  it("rings a card that puts up bars while the cage lacks some, the cage with no such card, and END TURN once the bars hold", () => {
+    const end = `[data-control="${CONTROL.endTurn}"]`;
+    const g = guided(["surprise", "surprise", "put_up_bars", "put_up_bars", "put_up_bars"]);
+    g.play(0);
+    g.play(1);
+    expect(g.says()).toMatch(/^door: .* Put up \d+ bars? to shut it in\.$/);
+    expect(g.rings()).toBe(`[data-card-zone="hand"][data-card-uid="${g.uid(2)}"]`);
+    for (const [size, form] of [[{ w: 1440, h: 900 }, undefined], [{ w: 844, h: 390 }, "phone"]] as const) {
+      expect(g.cards(size, form).filter((x) => x.includes(`data-card-uid="${g.uid(2)}"`)), `${size.w}x${size.h}`).toHaveLength(1);
+    }
+    for (const i of [2, 3, 4]) g.play(i);
+    expect(g.says()).toMatch(/^door: .* Your \d+ bars hold, and the door shuts\.$/);
+    expect(g.rings()).toBe(end);
+    const none = guided(["surprise", "surprise", "surprise", "duck", "duck"]);
+    none.play(0);
+    none.play(1);
+    expect(none.says()).toMatch(/^door: .* Put up \d+ bars? to shut it in\.$/);
+    expect(none.rings()).toBe("[data-open-cage]");
+  });
+
   it("says the noise after a Loud card was dragged out unpicked, and waits for one while only quiet cards are played", () => {
     const g = guided(["put_up_bars", "duck", "hello", "surprise", "surprise"]);
     g.play(0);
     g.play(1);
     expect(g.says()).toBeNull();
     g.play(2);
-    expect(g.says()).toBe("noise: Loud 2: the noise frightens every loose thing by 2 as well.");
+    expect(g.says()).toBe("noise: Loud 2: the noise frightens everything by 2, in the cage too.");
   });
 
   // Regression (the owner, 2026-12-22): the first words stood on the numbers of two of the three things. Every part they

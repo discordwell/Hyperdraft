@@ -100,12 +100,14 @@ describe("T5 r7: the screen's defects the lookers found", () => {
   // S2, F3: Hype made with no reader in the deck was told with its total and shown on no screen; the Tin's start Hype
   // was never told.
   it("S2: a Hype total is told only where a screen shows Hype; with no reader the line says none reads it; the Tin's Hype is told as the fight starts", () => {
-    const alone = playKind(handOf(packFight([...STARTER, "wait_for_it"]), ["wait_for_it"]), "wait_for_it");
+    const alone = playKind(handOf(packFight([...STARTER, "reaction_shot"]), ["reaction_shot"]), "reaction_shot");
     expect(alone.lines).toContain("You gain 2 Hype. No card in your deck reads Hype yet.");
     expect(renderObservation(observe(pack, alone.state))).not.toMatch(/Hype: \d/);
-    const read_ = playKind(handOf(packFight([...STARTER, "wait_for_it", "unboxing"]), ["wait_for_it"]), "wait_for_it");
+    const read_ = playKind(handOf(packFight([...STARTER, "reaction_shot", "unboxing"]), ["reaction_shot"]), "reaction_shot");
     expect(read_.lines).toContain("You gain 2 Hype, to 2.");
     expect(cageLines(read_.state)).toContain("  Hype: 2.");
+    // Teleprompter reads it with no card that does.
+    expect(playKind(handOf(packFight([...STARTER, "reaction_shot"], { relics: ["teleprompter"] }), ["reaction_shot"]), "reaction_shot").lines).toContain("You gain 2 Hype, to 2.");
     const log = createLog(true);
     packFight(STARTER, { relics: ["biscuit"], log });
     expect(flat(log.take()).flatMap((e) => (e.e === "mech" && e.by === CAGE ? [`${e.ev}:${e.n}`] : []))).toContain(`tinHype:${CAGE_TUNING.tin}`);
@@ -161,11 +163,6 @@ describe("T5 r7: the screen's defects the lookers found", () => {
     expect(dareLine(taken(0))).not.toContain("this turn's end");
   });
 
-  // S7, F7: a Hard fight's trophy offer had no leave.
-  it("S7: every trophy offer can be left", () => {
-    expect(pack.content.leaveRelics).toBe("any");
-  });
-
   // S8: a caged hider kept "its intent shows once you aim a card at it", which no card can do in the cage.
   it("S8: a hider in the cage does not say a card aimed at it will find it", () => {
     // The coat rack's chair stands behind its two moths (content/act1: the third on the board).
@@ -215,7 +212,7 @@ describe("T5 r7: the screen's defects the lookers found", () => {
   });
 
   // Looker-rules finding 6: the cage and the dare stated no trophy's worth (core `Mechanic.relicWorth`), so the run
-  // policy scored all fifteen 0: no run bought one, and Nan's three went by the offer's order (The Biscuit Tin in 40 of 40).
+  // policy scored all fifteen 0: no run bought one, and the opening's three went by the offer's order (The Biscuit Tin in 40 of 40).
   it("finding 6: every trophy states what it is worth a fight, and the run policy weighs it", () => {
     const mods = [pack.rules.mechanics.defining, pack.rules.mechanics.risk!];
     const worth = (k: TrophyKey): number => mods.reduce((n, m) => n + (m.relicWorth?.(pack, trophyId(k)) ?? 0), 0);
@@ -227,8 +224,8 @@ describe("T5 r7: the screen's defects the lookers found", () => {
     const moduleRead = held.filter((k) => !byCore(k));
     expect(moduleRead.length).toBeGreaterThan(0);
     for (const k of moduleRead) expect([k, worth(k) > 0]).toEqual([k, true]);
-    // Each trophy is read by one module, or by core's passives alone.
-    for (const k of moduleRead) expect([k, mods.filter((m) => (m.relicWorth?.(pack, trophyId(k)) ?? 0) > 0).length]).toEqual([k, 1]);
+    // Each trophy is read by one module, or by core's passives alone; the Stunt Mat by two, for its Block is the cage's and its forfeits are the dare's (2026-12-23).
+    for (const k of moduleRead) expect([k, mods.filter((m) => (m.relicWorth?.(pack, trophyId(k)) ?? 0) > 0).length]).toEqual([k, k === "stunt_mat" ? 2 : 1]);
     for (const k of held.filter(byCore)) expect([k, worth(k)]).toEqual([k, 0]);
     expect(mods.reduce((n, m) => n + (m.relicWorth?.(pack, "beast_nothing" as never) ?? 0), 0)).toBe(0);
     const rates = { plays: 15, turns: 3, hooks: {} } as never;

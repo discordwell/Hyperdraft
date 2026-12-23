@@ -16,6 +16,7 @@ import { defaultsFor, followPlan, legalFor, planActions, planRest, runDecision, 
 import { evaluate } from "./eval.ts";
 import type { PublicModel } from "./model.ts";
 import { applyInPlace, simIn } from "./model.ts";
+import { canMake, listsMoves, nothingDone } from "./moves.ts";
 import type { Plan, SearchCounter, T2Params } from "./turn-search.ts";
 import { decisionCounter, pendingChoice, resolvePending, searchTurn, topPayloads } from "./turn-search.ts";
 import type { EncSim, GameState } from "@yard/core";
@@ -75,8 +76,12 @@ function playPlan(es: EncSim, plan: Plan, counter: SearchCounter): number {
   return ++counter.steps - from;
 }
 
-/** Whether a play can be made on this sample as it was on the one it was found on: its card in hand or on the rack, its target standing. */
+/**
+ * Whether a move can be made on this sample as it was on the one it was found on: its card in hand or on the rack, its
+ * target standing, and in a game whose modules list moves of their own, their word on it.
+ */
 function holds(es: EncSim, play: Action): boolean {
+  if (listsMoves(es.game)) return canMake(es, play);
   if (play.t !== "play") return true;
   return (es.enc.piles.hand.some((h) => h.uid === play.card) || favorOf(es, play.card) !== null) && (play.target === null || es.enc.enemies.some((e) => e.uid === play.target));
 }
@@ -176,6 +181,6 @@ export class EncounterSearchBot implements Bot {
     const chosen = best!.plan;
     const actions = planActions(chosen);
     this.rest = planRest(this.game, sample, actions, counter);
-    return { key: legal(actions[0]!), steps: counter.steps, search: searchInfo(result, es.enc.turnState.played === 0) };
+    return { key: legal(actions[0]!), steps: counter.steps, search: searchInfo(result, nothingDone(es.enc)) };
   }
 }

@@ -1,7 +1,7 @@
 // Random player-phase turns from the noir content and part 4's vocabulary content, for the leaf's spend scoring
 // (spend.test.ts) and T2's tree against brute force (search.soak.test.ts).
 
-import type { CardDef, CardId, Game, GameState } from "@yard/core";
+import type { CardDef, CardId, CaseId, Game, GameState } from "@yard/core";
 import { legalActions, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { vocabGame } from "../../content-noir/test/verify/vocab-content.ts";
@@ -17,10 +17,11 @@ export function taggedCards(game: Game): CardId[] {
   return Object.values(game.content.cards).filter(tagged).map((d) => d.id);
 }
 
-/** A player-phase state with no choice pending, a few random actions into a random encounter; null if the encounter ended. */
-export function randomTurn(game: Game, i: number, withTagged: boolean): GameState | null {
+/** A player-phase state with no choice pending, a few random actions into a random encounter, or one of `inCase`; null if the encounter ended. */
+export function randomTurn(game: Game, i: number, withTagged: boolean, inCase?: CaseId): GameState | null {
   const r = rand(31_000_000 + i);
-  const setup = randomEncounterSetup(game, r);
+  const drawn = randomEncounterSetup(game, r);
+  const setup = inCase === undefined ? drawn : { ...drawn, caseId: inCase };
   const extra = withTagged ? taggedCards(game) : [];
   const deck = [...setup.deck];
   for (let k = 0; k < 3 && extra.length > 0; k++) deck.push({ card: extra[r.below(extra.length)]!, upgraded: r.chance(0.3) });

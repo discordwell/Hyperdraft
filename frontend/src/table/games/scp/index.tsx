@@ -1,0 +1,55 @@
+import { defineGame } from '../../module';
+import { Table } from './Board';
+import { Face } from './Face';
+import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
+import { Story } from './Story';
+import { Curtained } from './Suspects';
+import { TERMS, aboutCard, beat, cause, tell } from './words';
+import type { Scp } from './types';
+import './scp.css';
+
+const Credit = () => (
+  <>
+    The world is that of the <a href="https://scp-wiki.wikidot.com" target="_blank" rel="noreferrer">SCP Wiki</a> and its many authors, under{' '}
+    <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>. What this game makes of it is shared under the same licence.
+  </>
+);
+
+export default defineGame<Scp>({
+  id: 'scp',
+  name: 'SCP: Subvert',
+  line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.',
+  credit: <Credit />,
+  wiki: true,
+  theme: {
+    '--t-ground': '#d9d5c8', '--t-ink': '#35342f', '--t-ink-2': '#6b685d', '--t-panel': '#f6f2e6', '--t-panel-ink': '#2b2a25', '--t-line': '#b9b4a3',
+    '--t-accent': '#2f6d63', '--t-accent-ink': '#f6f2e6', '--t-can': '#f0d64a', '--t-aim': '#f0d64a', '--t-good': '#2f6d63', '--t-bad': '#c2183a', '--t-radius': '5px',
+    '--t-display': "'Adventor', 'ITC Avant Garde Gothic', 'Century Gothic', Futura, sans-serif", '--t-font': "'Lato', 'Avenir Next', 'Helvetica Neue', Arial, sans-serif",
+  },
+  Board: Table,
+  Face: (p) => (p.size === 'large' && p.card?.hidden && p.card.laid ? <Curtained id={p.id} /> : <Face {...p} />),
+  Story,
+  Picture: DoorPicture,
+  DeckFace: DeckPicture,
+  terms: TERMS,
+  about: aboutCard,
+  reminder: 'Heat makes a lie burn more',
+  calmDeck: true,
+  intro: [
+    { title: 'What is behind the curtain?', text: 'The guards lay monsters in the cells, and lies. A monster that is hot enough and has stayed a night is locked up. The thieves break in to steal it first. A lie burns one card of their hand, and one more for each heat on it.', picture: <HouseScreen /> },
+    { title: 'One door at a time', text: 'The guards pay to close a door. The thieves pay to break it, or turn back.', picture: <BreakScreen /> },
+  ],
+  tell,
+  beat,
+  cause,
+  turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
+  banner: () => 'Your turn',
+  pickWord: (m) => (m.kind === 'drop' ? 'Throw away' : m.label),
+  endMove: (moves) => moves.find((m) => m.kind === 'end_turn') ?? (moves.some((m) => m.placement !== null) ? undefined : moves.find((m) => m.kind === 'pick' && !m.targets.length)), // "Take nothing more"
+  modeName: (m, board) => { // the last card left to take is a card too, not a line of words
+    const id = m.kind === 'pick' ? m.targets[0] : undefined;
+    return id && board.cards[id] ? <span data-look={id}><Face id={id} card={board.cards[id]} size="hand" /></span> : undefined;
+  },
+  emptyDeck: 'When a deck is empty, its thrown-away cards are shuffled into a new one.',
+  dies: (from, to, card) => /cells|office|table/.test(from) && (to === null ? !card.hidden : /graveyard/.test(to)), // a hidden one that is nowhere was turned over, or went back to their hand
+});

@@ -9,14 +9,15 @@ import type { Errand } from "../../src/shared/assets/ahead.ts";
 import { CATALOG } from "../../src/shared/assets/catalog.gen.ts";
 import type { Here } from "../../src/shared/assets/next.ts";
 import { filesOf, nextFrom } from "../../src/shared/assets/next.ts";
-import { initAssets } from "../../src/shared/assets/resolve.ts";
+import { initAssets, resolveAsset, undrawn } from "../../src/shared/assets/resolve.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import { ActorView, posesOf, poseShape } from "../../src/stage/actors.ts";
-import { hasBody, loadBody } from "../../src/stage/body.ts";
+import { ActorView, loadPose, posesOf, poseShape } from "../../src/stage/actors.ts";
+import { loadBody } from "../../src/stage/body.ts";
+import { hasBody } from "../../src/stage/made.ts";
 import { GEO, realArt } from "../stage/art-geometry.ts";
 
 // The build writes the list of bodies into the page (scripts/made-bodies.ts); here Augie has two.
-vi.mock("../../src/stage/made.ts", () => ({ MADE: ["char.augie.boot", "char.augie.idle"] }));
+vi.hoisted(() => Object.assign(globalThis, { __BODIES__: ["char.augie.boot", "char.augie.idle"] }));
 
 /** Errands that end when told to, and the order they were started in. */
 function errands() {
@@ -72,7 +73,7 @@ describe("the page's errands", () => {
 });
 
 describe("what comes next", () => {
-  const title: Here = { screen: "title", profile: NEW_CLIENT_PROFILE, prologue: null, act: 1, encounter: null, deck: [], leads: [] };
+  const title: Here = { screen: "title", profile: NEW_CLIENT_PROFILE, prologue: null, act: 1, encounter: null, deck: [], leads: [], reading: null };
   const painted = () => initAssets(noir.content, async () => ({ style: "B", source: "test", real: Object.fromEntries(CATALOG.map((r) => r.key.replaceAll("/", ".")).map((k) => [k, `${k}.webp`])), standins: {} }), async () => null);
 
   it("from the title: the opening's own place first, then whoever stands in it, then the starter's cards; the map after", async () => {
@@ -95,7 +96,45 @@ describe("what comes next", () => {
     const place = noir.content.cases[lead.target.kind === "case" ? lead.target.case : lead.target.routes[0].case]!.place.plate;
     const next = nextFrom(noir, { ...title, screen: "board", leads: [lead.id] });
     expect(next.near).toContain(place);
-    expect(next.far).toContain(place);
+    expect(next.soon).toContain(place);
+  });
+
+  // Regression (the lead, 2026-12-22): a new fight showed other people than the ones in it until their bodies had come.
+  it("on the board: whoever stands in a lead's fight before any more sounds, the lead he is reading about first", async () => {
+    await painted();
+    const [a, b] = Object.values(noir.content.leads).filter((l) => l.act === 1 && l.target.kind === "case");
+    const place = (l: typeof a) => noir.content.cases[l!.target.kind === "case" ? l!.target.case : l!.target.routes[0].case]!.place.plate;
+    const next = nextFrom(noir, { ...title, screen: "board", leads: [a!.id, b!.id], reading: b!.id });
+    expect(next.soon).toContain("bodies/char.augie.idle.bin");
+    expect(next.soon[0]).toBe(place(b));
+    const e = errands();
+    const line = new Ahead(() => false);
+    line.wantSounds(e.make("hit.0"), []);
+    line.want(e.make("map"), e.make("shop"), e.make("body.1", "body.2"));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(e.started).toEqual(["map", "body.1", "body.2"]);
+    await e.end("map", "body.1", "body.2");
+    expect(e.started.slice(3)).toEqual(["hit.0", "shop"]);
+  });
+});
+
+describe("someone with no painting", () => {
+  // Regression (the owner's line, 2026-12-22): three men of Act 3 had none yet, and every page fetched the drawings in
+  // code before its first scene.
+  it("has the drawings fetched for him, and nobody painted does", async () => {
+    await initAssets(noir.content, async () => ({ style: "B", source: "test", real: Object.fromEntries(CATALOG.filter((r) => !r.file.startsWith("char.mr_pope.")).map((r) => [r.file, `${r.file}.webp`])), standins: {} }), async () => null);
+    const asked: string[] = [];
+    vi.stubGlobal("Image", class { onerror = () => {}; set src(url: string) { asked.push(url); queueMicrotask(() => this.onerror()); } });
+    try {
+      expect(undrawn(resolveAsset("char/mr_pope/idle", 3))).toBe(true);
+      await loadPose("mugger", "idle", 3);
+      expect(asked).toEqual(["art/B/char.mugger.idle.webp"]);
+      expect(undrawn(resolveAsset("char/mr_pope/idle", 3))).toBe(true);
+      await loadPose("mr_pope", "idle", 3);
+      expect(asked[1]).toMatch(/^data:image\/svg/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
@@ -133,7 +172,8 @@ describe("a fighter in the 3D fight", () => {
     for (const [id, c] of Object.entries(GEO.characters))
       for (const [pose, m] of Object.entries(c.poses)) {
         const art = poseShape(id, pose, 1);
-        if (art === null || art.width !== m.width) continue;
+        // One repainted since the test's measures were taken (art-geometry.json) is another picture.
+        if (art === null || art.width !== m.width || art.height !== m.height) continue;
         same++;
         for (const k of ["top", "bottom", "left", "right", "feetX"] as const) expect(Math.abs(art[k] - m[k]), `${id} ${pose} ${k}`).toBeLessThan(0.02 * m.width);
       }

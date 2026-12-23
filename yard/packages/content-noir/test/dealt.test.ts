@@ -104,14 +104,15 @@ describe("On the Book", () => {
     expect(end(noir, t).run.hp).toBe(s.run.hp);
   });
 
-  it("sells a quarter of the flour for 15 gold, as often as you like, and fills the step at once", () => {
+  it("sells a quarter of the flour for 15 gold, once a turn, and fills the step at once with the last of it", () => {
     const rich = edit(s, (x) => void (x.run.gold = 65));
     const buy = "mech:case:buy:the_flour";
-    let t = press(rich, buy);
-    expect([t.run.gold, enc(t).progress.beats[0]!.steps[0]!.placed]).toEqual([50, 1]);
-    t = press(press(press(t, buy), buy), buy);
-    expect([t.run.gold, enc(t).progress.beats[0]!.steps[0]!.filled]).toEqual([5, true]);
-    expect(legalActions(noir, t).some((l) => l.key.startsWith("mech:"))).toBe(false);
-    expect(legalActions(noir, edit(s, (x) => void (x.run.gold = 14))).some((l) => l.key === buy)).toBe(false);
+    const sold = (x: GameState): boolean => !legalActions(noir, x).some((l) => l.key === buy);
+    const t = press(rich, buy);
+    expect([t.run.gold, enc(t).progress.beats[0]!.steps[0]!.placed, sold(t)]).toEqual([50, 1, true]);
+    expect(sold(end(noir, t))).toBe(false);
+    const last = press(edit(rich, (x) => void (enc(x).progress.beats[0]!.steps[0]!.placed = 3)), buy);
+    expect(enc(last).progress.beats[0]!.steps[0]!.filled).toBe(true);
+    expect(sold(edit(s, (x) => void (x.run.gold = 14)))).toBe(true);
   });
 });

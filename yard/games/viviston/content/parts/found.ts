@@ -13,49 +13,67 @@ export type Placed = "paperweight" | "politeCough" | "sundayBest" | "goodSilver"
 /** Every part this file knows a place for. */
 export type FoundId = Common | Uncommon | Rare | Placed;
 
-/** What each wreck may carry, by the kind of foe. The last fight pays nothing, so the dreadnought is not here. */
-export const CARRIES = {
+/**
+ * Parts that rest: no wreck, port, graveyard or signal offers them at present, because the test players left them lying (players/captain.ts).
+ * A run that has one keeps it. Take one out of here, and it is on its ship below again, and everywhere else that shows parts.
+ * (Asked for so, 2026-12-23.)
+ */
+export const RESTS: readonly FoundId[] = ["churchOrgan", "wrongWayUp", "halfABridge", "somebodysAnchor", "dinnerGong"];
+export const rests = (id: string): boolean => (RESTS as readonly string[]).includes(id);
+
+/**
+ * What stands on each ship, by the kind of foe, those that rest last. The last fight pays nothing, so the dreadnought is not here.
+ * The first three of a row differ: one hits, one holds or shields, one does something odd. Ships that come in one fight have different
+ * rows. The Hauling Hook stays off ships that nearly every run meets, and no part is on more than seven. (Asked for so, 2026-12-23.)
+ */
+const ROWS = {
   // The Lanes.
-  picket: ["sorryGun", "readingLamp", "letterbox", "longNose"],
-  greaser: ["bootScraper", "wrongWayUp", "goodBoots"],
-  bailiff: ["coldHands", "coatHooks", "dogLead"],
-  tagalong: ["wrongWayUp", "doorstop", "bigLoudOne"],
-  bumboat: ["jackInTheBox", "hatStand", "teaUrn"],
-  wrecker: ["looseOne", "tinOpener", "halfABridge"],
-  limpet: ["kettleLid", "frontDoor", "coatHooks"],
-  fireship: ["teaUrn", "bagOfBolts", "stillTicking"],
+  picket: ["sorryGun", "bootScraper", "coldHands", "goodBoots"],
+  greaser: ["bigLoudOne", "frontDoor", "goodBoots"],
+  bailiff: ["looseOne", "coatHooks", "coldHands"],
+  tagalong: ["bigLoudOne", "doorstop", "hatStand", "wrongWayUp"],
+  bumboat: ["longNose", "bagOfBolts", "hatStand"],
+  wrecker: ["tinOpener", "coatHooks", "niceGun"],
+  limpet: ["looseOne", "coldHands", "jackInTheBox"],
+  fireship: ["stillTicking", "doorstop", "teaUrn"],
   // The Ring.
-  boom: ["dogLead", "halfABridge", "somebodysAnchor"],
-  bosun: ["sorryGun", "dinnerGong", "captainsChair"],
-  cutter: ["bootScraper", "letterbox", "tinOpener"],
-  kettle: ["kettleLid", "teaUrn", "bigLoudOne"],
-  loft: ["letterbox", "jackInTheBox", "bagOfBolts"],
-  bouncer: ["frontDoor", "bootScraper", "dinnerGong"],
-  tick: ["coatHooks", "bilgePump", "stillTicking"],
-  pressBoat: ["coldHands", "goodBoots", "halfABridge"],
+  boom: ["longNose", "dogLead", "hatStand", "halfABridge", "somebodysAnchor"],
+  bosun: ["sorryGun", "coatHooks", "captainsChair"],
+  cutter: ["tinOpener", "doorstop", "readingLamp"],
+  kettle: ["bigLoudOne", "kettleLid", "teaUrn"],
+  loft: ["bigLoudOne", "letterbox", "hatStand"],
+  bouncer: ["sorryGun", "frontDoor", "oneWithButtons"],
+  tick: ["stillTicking", "coatHooks", "bilgePump"],
+  pressBoat: ["looseOne", "coldHands", "readingLamp"],
   // The Roads.
-  monitor: ["longNose", "bigLoudOne", "niceGun"],
-  oyster: ["frontDoor", "letterbox", "kettleLid"],
-  relief: ["oneWithButtons", "niceGun", "captainsChair"],
-  hospital: ["readingLamp", "hatStand", "bilgePump"],
-  blockship: ["doorstop", "halfABridge", "somebodysAnchor"],
+  monitor: ["longNose", "kettleLid", "oneWithButtons"],
+  oyster: ["tinOpener", "letterbox", "captainsChair"],
+  relief: ["niceGun", "doorstop", "captainsChair"],
+  hospital: ["bigLoudOne", "dogLead", "bilgePump", "readingLamp"],
+  blockship: ["bootScraper", "doorstop", "oneWithButtons"],
   ram: ["bootScraper", "doorstop", "goodBoots"],
-  duellist: ["coldHands", "longNose", "niceGun"],
-  lighter: ["jackInTheBox", "coatHooks", "hatStand"],
+  duellist: ["longNose", "coldHands", "goodBoots"],
+  lighter: ["tinOpener", "coatHooks", "jackInTheBox"],
   // Ships with a name.
-  seenAndNotHeard: ["readingLamp", "kettleLid", "longNose"],
-  ifEveryoneDidThat: ["sundayBest", "looseOne", "oneWithButtons"],
+  seenAndNotHeard: ["tinOpener", "letterbox", "teaUrn"],
+  ifEveryoneDidThat: ["looseOne", "sundayBest", "oneWithButtons"],
   handsToYourself: ["goodSilver", "coatHooks", "hatStand"],
-  knowYourStation: ["churchOrgan", "looseOne", "bigLoudOne"],
-  thankYouForWaiting: ["sorryGun", "letterbox", "oneWithButtons"],
-  leastSaid: ["politeCough", "letterbox", "tinOpener"],
-  lightsOutAtNine: ["readingLamp", "coldHands", "dinnerGong"],
-  wipeYourFeet: ["bootScraper", "stillTicking", "somebodysAnchor"],
-  weDontDoThatHere: ["frontDoor", "kettleLid", "captainsChair"],
-  usualChannels: ["frontDoor", "letterbox", "captainsChair"],
-  properDistance: ["dogLead", "longNose", "niceGun"],
+  knowYourStation: ["looseOne", "kettleLid", "oneWithButtons", "churchOrgan"],
+  thankYouForWaiting: ["sorryGun", "frontDoor", "oneWithButtons"],
+  leastSaid: ["politeCough", "kettleLid", "goodBoots"],
+  lightsOutAtNine: ["sorryGun", "coldHands", "teaUrn", "dinnerGong"],
+  wipeYourFeet: ["bootScraper", "frontDoor", "bilgePump"],
+  weDontDoThatHere: ["sorryGun", "kettleLid", "captainsChair"],
+  usualChannels: ["niceGun", "frontDoor", "captainsChair"],
+  properDistance: ["longNose", "dogLead", "bilgePump"],
+  // Those that come only when they are called, and the line to The Winter Garden.
+  clerk: ["longNose", "letterbox", "jackInTheBox"],
+  porter: ["niceGun", "frontDoor", "hatStand"],
+  cable: ["looseOne", "doorstop", "teaUrn"],
 } as const satisfies Record<string, readonly FoundId[]>;
-export type Carrier = keyof typeof CARRIES;
+export type Carrier = keyof typeof ROWS;
+/** What each wreck may carry: its row, without what rests. */
+export const CARRIES = Object.fromEntries<readonly FoundId[]>(Object.entries<readonly FoundId[]>(ROWS).map(([foe, row]) => [foe, row.filter((id) => !rests(id))])) as Readonly<Record<Carrier, readonly FoundId[]>>;
 
 type Signals = typeof SIGNALS;
 type Named = { readonly [S in keyof Signals]?: { readonly [C in Signals[S]["choices"][number]["id"]]?: FoundId } };
@@ -100,9 +118,10 @@ export const PLACED = {
 
 /**
  * Whether a stop that shows parts of its own accord (a port, quiet water, a graveyard, a signal's `parts`) may show this
- * one. Its family and rarity are asked elsewhere: this only keeps the parts with a place of their own to it.
+ * one. Its family and rarity are asked elsewhere: this only keeps the parts with a place of their own to it, and back those that rest.
  */
 export function mayShow(id: string, at: Extract<StopKind, "port" | "quiet" | "graveyard" | "signal">): boolean {
+  if (rests(id)) return false;
   const place: Place | undefined = (PLACED as Record<string, Place>)[id];
   if (!place) return true;
   return at === "port" ? !!place.port : at === "signal" && place.signal === "shown";

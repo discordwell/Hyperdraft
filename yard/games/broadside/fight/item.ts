@@ -4,7 +4,7 @@
 import { crosses, type Drive, norm, RAD } from "./geo.ts";
 import { K } from "./numbers.ts";
 import type { Fight, Item } from "./state.ts";
-import type { Rank, Use } from "../rules/types.ts";
+import type { Rank, Use } from "../../../packages/run/src/types.ts";
 
 /** What the clipboard may hold, as data: the last turn an item can be done in, and what it pays, by the fight's rank. */
 export type Clipboard = {

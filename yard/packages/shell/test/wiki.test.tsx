@@ -15,12 +15,13 @@ import { textParts } from "../src/ui/card/keywords.ts";
 import { Words } from "../src/ui/Words.tsx";
 import { memoryStore } from "../src/session/save.ts";
 import { askFile, askModel, cutQuestion, forgetAskFile, hostedPage, parseAskFile, MOST_ASKED } from "../src/wiki/ask.ts";
-import { AnswerView, PageView, WordsIndex, modelDrawn } from "../src/wiki/Panel.tsx";
+import { AnswerView, PageView, WikiBody, WordsIndex, modelDrawn } from "../src/wiki/Panel.tsx";
 import { termPages } from "../src/wiki/pages.ts";
-import { answerLocal, howLine, rankPages } from "../src/wiki/search.ts";
-import { WikiStore } from "../src/wiki/store.ts";
+import { answerLocal, howLine, lineBeside, pagesTyped, rankPages } from "../src/wiki/search.ts";
+import { WHY_PAGE, WikiStore, openWhy, questionOf, wiki } from "../src/wiki/store.ts";
 import type { GuideWhere } from "../src/wiki/Tutorial.tsx";
-import { guideAgain, guideAsked, guideFlagAt, guideKey, readGuide, stepAt, writeGuide } from "../src/wiki/Tutorial.tsx";
+import { guideFlagAt, stepAt, targetOf } from "../src/wiki/Tutorial.tsx";
+import { guideAgain, guideAsked, guideKey, readGuide, writeGuide } from "../src/wiki/taught.ts";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -192,7 +193,7 @@ describe("the wiki panel's pages", () => {
   });
 
   it("draws an answer as plain text, never markup, with the pages it rests on", () => {
-    const m = render(testStore().store, createElement(AnswerView, { answer: { answer: "<b>t:hacked</b>", pages: ["t:cracks"], from: "model", seq: 1 }, byId, tap: 44 }));
+    const m = render(testStore().store, createElement(AnswerView, { answer: { answer: "<b>t:hacked</b>", pages: ["t:cracks"], from: "model" }, byId, tap: 44 }));
     expect(m).toContain("&lt;b&gt;t:hacked&lt;/b&gt;");
     expect(tagsWith(m, { "data-wiki-link": "t:cracks" })).toHaveLength(1);
   });
@@ -200,7 +201,7 @@ describe("the wiki panel's pages", () => {
   // Regression (shell-wiki verify, round 1): the model's answer took the place of the wiki's and of its links; it named
   // Wedge, Plug Drill, Bag of Wedges and Cracked Bell and linked t:cracks alone.
   it("links the cards and trophies a model's answer names, as the wiki's own answer does, after the pages it gives", () => {
-    const answer = { answer: "Lay Wedge or Plug Drill, or hold Bag of Wedges or Cracked Bell. Lampstone lights a foe.", pages: ["t:cracks", "c:none"], from: "model" as const, seq: 1 };
+    const answer = { answer: "Lay Wedge or Plug Drill, or hold Bag of Wedges or Cracked Bell. Lampstone lights a foe.", pages: ["t:cracks", "c:none"], from: "model" as const };
     const m = render(testStore().store, createElement(AnswerView, { answer, byId, tap: 44 }));
     const links = [...m.matchAll(/data-wiki-link="([^"]+)"/g)].map((x) => x[1]);
     expect(links).toEqual(["t:cracks", "c:delve_wedge", "c:delve_drill", "r:delve_wedgebag", "r:delve_crackedbell", "c:delve_lamp"]);
@@ -209,14 +210,14 @@ describe("the wiki panel's pages", () => {
   // Regression (shell-wiki verify, round 2): the site's model's answer to a refused action's Why took the place of the
   // engine's own reason ("Spend limit reached." was gone once the model answered).
   it("keeps a refused action's reason above the model's answer to its Why", () => {
-    const answer = modelDrawn({ answer: "Each card can be played once a turn here.", pages: ["t:cracks"], held: true }, 2, "Spend limit reached.");
+    const answer = modelDrawn({ answer: "Each card can be played once a turn here.", pages: ["t:cracks"], held: true }, "Spend limit reached.");
     const m = render(testStore().store, createElement(AnswerView, { answer, byId, tap: 44 }));
     expect(m).toContain('data-from="model"');
     expect(tagsWith(m, { "data-wiki-reason": "" })).toHaveLength(1);
     expect(m.indexOf("Spend limit reached.")).toBeGreaterThan(-1);
     expect(m.indexOf("Spend limit reached.")).toBeLessThan(m.indexOf("Each card can be played once a turn here."));
     // A question's answer carries no reason.
-    expect(modelDrawn({ answer: "Lay Wedge.", pages: [], held: true }, 3, null)).toEqual({ answer: "Lay Wedge.", pages: [], from: "model", seq: 3 });
+    expect(modelDrawn({ answer: "Lay Wedge.", pages: [], held: true }, null)).toEqual({ answer: "Lay Wedge.", pages: [], from: "model" });
   });
 
   // Regression (shell-wiki verify, round 1): a term's page said its "Makes it: ..." line in its text, and again as the
@@ -243,7 +244,7 @@ describe("the wiki panel's pages", () => {
   });
 
   it("heads the answer to a question of the game's own with the question as the game asks it", () => {
-    const answer = { answer: "No. Block takes the whole hit first.", pages: ["t:cracks"], asked: "Does Grit get past Block?", from: "wiki" as const, seq: 1 };
+    const answer = { answer: "No. Block takes the whole hit first.", pages: ["t:cracks"], asked: "Does Grit get past Block?", from: "wiki" as const };
     const m = render(testStore().store, createElement(AnswerView, { answer, byId, tap: 44 }));
     expect(tagsWith(m, { "data-wiki-meaning": "" })).toHaveLength(1);
     expect(m.indexOf("Does Grit get past Block?")).toBeLessThan(m.indexOf("No. Block takes the whole hit first."));
@@ -252,7 +253,7 @@ describe("the wiki panel's pages", () => {
   it("offers the game's own questions nearest to the one asked under the answer, each a tap, and not the one it answers", () => {
     const of = (id: string, q: string) => ({ page: "t:cracks", question: { id, q, a: "No." } });
     const like = [of("grit-block", "Does Grit get past Block?"), of("block-stays", "Does Block stay?")];
-    const answer = { answer: "Hits take it first.", pages: ["t:cracks"], from: "wiki" as const, seq: 1 };
+    const answer = { answer: "Hits take it first.", pages: ["t:cracks"], from: "wiki" as const };
     const m = render(testStore().store, createElement(AnswerView, { answer, byId, tap: 44, like }));
     expect(m.indexOf("Hits take it first.")).toBeLessThan(m.indexOf("Questions like yours"));
     expect(tagsWith(m, { "data-wiki-like-one": "grit-block" })).toHaveLength(1);
@@ -271,7 +272,78 @@ describe("the wiki panel's pages", () => {
   });
 });
 
+describe("the pages listed as a name is typed", () => {
+  const page = (id: string, title: string, more: Partial<AskPage> = {}): AskPage => ({ id, kind: id.startsWith("t:") ? "term" : id.startsWith("u:") ? "rule" : "card", title, text: `${title} (costs 1): Hit for 3.`, links: [], ...more });
+  const pages = [page("t:grit", "Grit", { short: "Adds to each hit." }), page("c:teeth", "Grit Teeth"), page("c:true", "True Grit"), page("c:guard", "The Guard"), page("t:rise", "Rise", { asks: ["grit your way up"] }), page("u:hits.grit", "Grit")];
+  const listed = (typed: string) => pagesTyped(typed, pages).map((p) => p.id);
+
+  it("are the title itself, those that begin with it, those with a word that does, then a player's word for one; a rule of a word's name is the word", () => {
+    expect(listed("Grit")).toEqual(["t:grit", "c:teeth", "c:true", "t:rise"]);
+    expect(listed("gri")).toEqual(["t:grit", "c:teeth", "c:true", "t:rise"]);
+    expect(listed("the gu")).toEqual(["c:guard"]);
+    expect(listed("grit tee")).toEqual(["c:teeth"]);
+  });
+
+  it("are none for one letter, nor for a question", () => {
+    expect([listed("g"), listed(" "), listed("how do I get Grit?"), listed("rit")]).toEqual([[], [], [], []]);
+  });
+
+  it("each say what they do in a line, a card's without its own name before it", () => {
+    expect([lineBeside(pages[0]!), lineBeside(pages[1]!)]).toEqual(["Adds to each hit.", "(costs 1): Hit for 3."]);
+  });
+});
+
+describe("the panel's places", () => {
+  afterEach(() => wiki.close());
+  const drawn = () => {
+    const m = render(withTerms(), createElement(WikiBody, { tap: 44 }));
+    return { answer: tagsWith(m, { "data-wiki-answer": "" }).length > 0, page: /data-wiki-page="([^"]+)"/.exec(m)?.[1] ?? null, m };
+  };
+
+  // Regression (2026-12-22): an answer stood over every page opened after it, so on a phone a press on a page under an
+  // answer showed the same answer again, the page out of sight beneath it.
+  it("are drawn one at a time: an answer alone, then the page pressed under it alone, and the answer again on the way back", () => {
+    wiki.open();
+    expect(drawn()).toMatchObject({ answer: false, page: "index" });
+    wiki.ask("What is Grit?");
+    expect(drawn()).toMatchObject({ answer: true, page: null });
+    expect(drawn().m).toContain("Adds to each hit.");
+    wiki.open("t:block");
+    expect(drawn()).toMatchObject({ answer: false, page: "t:block" });
+    wiki.back();
+    expect(drawn()).toMatchObject({ answer: true, page: null });
+    wiki.back();
+    expect(drawn()).toMatchObject({ answer: false, page: "index" });
+  });
+
+  it("begin with a refused action's Why, its reason said at once", () => {
+    openWhy("Spend limit reached.", "play:guard");
+    expect(wiki.get()).toEqual({ stack: [WHY_PAGE], why: { reason: "Spend limit reached.", action: "play:guard" } });
+    const { m, ...rest } = drawn();
+    expect(rest).toEqual({ answer: true, page: null });
+    expect(m).toContain('data-from="rules"');
+    expect(m).toContain("Spend limit reached.");
+  });
+
+  it("answer a question chosen from the game's own with that question's answer, though another names the same pages", () => {
+    const questions = { "t:grit": [{ id: "a", q: "Does Grit get past Block?", a: "No." }, { id: "b", q: "Does Block get past Grit?", a: "It has nothing to get past." }] };
+    const asked = { ...TERMS, questions };
+    const said = (q: string) => answerLocal(q, null, compileTerms(asked), asked).answer;
+    expect([said("Does Grit get past Block?"), said("Does Block get past Grit?")]).toEqual(["No.", "It has nothing to get past."]);
+  });
+});
+
 describe("the panel's store", () => {
+  it("keeps a question as a place on the way back, and tells it from a page", () => {
+    const w = new WikiStore();
+    w.open("t:block");
+    w.ask("Does Block stay?");
+    w.open("c:guard");
+    expect(w.get()?.stack.map(questionOf)).toEqual([null, "Does Block stay?", null]);
+    w.back();
+    expect(questionOf(w.get()!.stack.at(-1)!)).toBe("Does Block stay?");
+  });
+
   it("opens at a page, goes on and back, and closes from its first page", () => {
     const w = new WikiStore();
     w.open("t:block");
@@ -390,6 +462,15 @@ describe("the first fight's guide", () => {
     expect(stepAt(steps, 0, seen("lay"))).toBe(1);
     expect(stepAt(steps, 0, seen("fire"))).toBe(0);
     expect(stepAt(steps, 1, seen("fire"))).toBe(2);
+  });
+
+  // Regression (a fresh player on Hard, 2026-12-22): a step whose words ask for one thing and then another ringed the second
+  // alone, so its words said "Put up 8 bars" beside END TURN.
+  it("points where a step's words ask for now, where they ask for one thing or another", () => {
+    const step: TutorialStep<GameShape> = { ...steps[0]!, at: (s) => (s.step === null ? "[data-card]" : "[data-control]") };
+    expect(targetOf(step, seen(null))).toBe("[data-card]");
+    expect(targetOf(step, seen("lay"))).toBe("[data-control]");
+    expect(targetOf(steps[0]!, seen("lay"))).toBe("[data-card]");
   });
 
   it("keeps its flag on this device, done for good until the settings ask for it again", () => {

@@ -2,8 +2,11 @@
 // she grew it or took it. There is no cost. The one place where a card of the rules becomes a face on the page.
 
 import { tongue } from "../content/game.ts";
+import { shortOf } from "../content/shorts.ts";
 import type { CardInDeck, CardOffer, Use, Way } from "../rules/types.ts";
 import type { CardView } from "../rules/verbs.ts";
+import type { Laid } from "./fit.ts";
+import { LEAST, NAME, letters } from "./fit.ts";
 
 export type PartFace = {
   readonly id: string;
@@ -27,6 +30,27 @@ export function faceOf({ id, way, both }: Pick<CardOffer, "id" | "way"> & { read
   const v = tongue.card(id, both === true ? "both" : way);
   return { id, name: v.name, way: way === null ? null : v.called || WAY[way], grip: v.grip, gripChanged: v.gripChanged, places: v.places, family: v.family, rarity: v.rarity, text: v.text, spans: v.spans };
 }
+type Shown = Parameters<typeof faceOf>[0];
+/** The same with the short form of its rule, as it stands under a hand in a fight. */
+export function briefOf(card: Shown): PartFace {
+  const text = shortOf(card.id, card.both === true ? "both" : card.way);
+  return { ...faceOf(card), text, spans: [{ text, changed: false }] };
+}
+/** What a card says, and in what letters. `brief`: its whole rule is read by pointing at it. */
+export type Says = { readonly face: PartFace; readonly size: number; readonly brief: boolean };
+/**
+ * What a card of `w` by `h` says: its whole rule, or the short one where the whole would be too small to read; null when
+ * not even that has room. `foot`: a line of the page under it. (Asked for so by the lead, 2026-12-23.)
+ */
+export function saysAt(card: Shown, w: number, h: number, most: number, foot = ""): Says | null {
+  for (const brief of [false, true]) {
+    const face = brief ? briefOf(card) : faceOf(card), size = letters(foot === "" ? face : { ...face, foot }, w, h, LEAST, Math.max(LEAST, most), brief ? NAME.brief : NAME.whole);
+    if (size > 0) return { face, size, brief };
+  }
+  return null;
+}
+/** The same on a table of many (`below` in fit.ts). */
+export const saysOn = (table: Laid, card: Shown, foot?: string): Says | null => (table.size === 0 ? null : saysAt(card, table.w, table.h, table.size, foot));
 /** Both ways a part can go further, or none. */
 export const waysOf = (id: string): readonly CardOffer[] => (tongue.more(id) ? [{ id, level: 1, way: "own" }, { id, level: 1, way: "metal" }] : []);
 

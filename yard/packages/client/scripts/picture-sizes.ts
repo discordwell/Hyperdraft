@@ -4,8 +4,15 @@
 // places, panels, relics, the office) or is measured in its own pixels by the finals' manifest (figures, people), and is
 // served as it is.
 
+import { SMALL } from "../src/shared/assets/carried.ts";
+
 /** WebP quality of a pressed picture. */
-export const QUALITY = 0.85;
+const QUALITY = 0.85;
+/** And of whoever stands and waits (a fighter's other paintings are never shown): drawn below their own size, they look the same at this. */
+const STANDING = 0.75;
+export const qualityOf = (stem: string): number => (/^person\.|^char\.[^.]+\.idle$/.test(stem) ? STANDING : QUALITY);
+/** Whether a painting already at its served width is still pressed. */
+export const pressedAnyway = (stem: string): boolean => qualityOf(stem) < QUALITY;
 /** A pressed picture is used only where it weighs at most this share of the painting: less is not worth a second encoding. */
 export const LIGHTER = 0.85;
 
@@ -23,4 +30,12 @@ const FRAMES: readonly (readonly [RegExp, readonly [number, number]])[] = [
 export function servedWidth(stem: string, w: number, h: number): number {
   const frame = FRAMES.find(([re]) => re.test(stem))?.[1];
   return frame === undefined ? w : Math.min(w, Math.ceil(Math.max(frame[0], (frame[1] * w) / h)));
+}
+
+/** The width of a card's or a face's small copy (small-copy.ts), which covers its window; null for what has none. */
+export function smallWidth(stem: string, w: number, h: number): number | null {
+  const frame = stem.startsWith("card.") ? SMALL.card : stem.startsWith("bust.") ? SMALL.bust : null;
+  if (frame === null) return null;
+  const at = Math.ceil(Math.max(frame.w, (frame.h * w) / h));
+  return at < w ? at : null;
 }

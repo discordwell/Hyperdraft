@@ -91,7 +91,7 @@ const LIFTERS: Partial<Record<KindKey, Lifter>> = {
   capstone: { standing: CAIRN, next: (t) => 1 + L(t), after: 1 },
   readstones: { standing: CAIRN, next: (t) => 2 + L(t), after: 1 },
   anvil: { row: ["pick", "pick"], next: (t) => 2 + L(t), after: 2 },
-  edgeonedge: { row: ["pick", "brace"], next: L, fires: [2, 1] },
+  edgeonedge: { row: ["pick", "brace"], next: L },
   shim: { next: (t) => [2, 2, 3, 4, 5, 6][t]! },
   muffle: { next: (t) => [1, 1, 2, 3, 4, 5][t]! },
   swing: { next: L, fires: [2, 1] },
@@ -126,10 +126,12 @@ describe("a raised card that changes the cards after it lifts the next one more,
     expect(press(["cairn", ["shim", 2], "brace", "brace"]).tiers).toEqual([[1], [3], [5], [2]]);
   });
 
-  it("nor does a count: a stone Waymark, a Moonstone and an Ore Cart lifted by a Cairn count as they do at stone, and what grows with M grows", () => {
+  it("nor does a count: a stone Waymark and a Moonstone lifted by a Cairn count as they do at stone; what adds to every dig counts at the tier it fired at (2026-12-22), and what grows with M grows", () => {
     expect(press(["cairn", "waymark", "drive"]).hurt).toBe(press(["cairn", "waymark", "brace", "drive"]).hurt);
     expect(press(["cairn", "moonstone"]).lights).toBe(2);
-    expect(press(["cairn", "cart", "brace", ["pick", 2]]).course.extra).toBe(press(["cairn", "brace", "brace", ["pick", 2]]).course.dug);
+    /** What the Cart finds beside each ore the Pick digs. */
+    const found = (first: Entry, cart: Entry): number => ((c) => c.extra! / c.dug)(press([first, cart, "brace", ["pick", 2]]).course);
+    expect([found("cairn", "cart"), found("brace", ["cart", 2]), found("brace", "cart")]).toEqual([2, 2, 1]);
     expect(press(["cairn", "topple"], [["wall", 3, { health: 10 }]]).hurt).toBe(M(2));
   });
 });
@@ -176,13 +178,13 @@ describe("what a raise adds to the cards that lift nothing, in the pack's fight 
     expect(TIERS.map((t) => press([["longshift", t]], WALL).fired("wall"))).toEqual([[1, 1], [1, 1], [1, 1], [1, 2], [1, 2], [1, 3]]);
   });
 
-  it("Set a Prop, Keld's Commission, Behind the Wall and Hold the Split give Guard M more, and Topple hits for M more", () => {
+  it("Set a Prop, Keld's Commission and Hold the Split give Guard M more, Rob the Walls hits for M more, and Topple for M more and its wall once more a tier it gives", () => {
     const m = TIERS.map(M);
     expect(by(alone("prop"), (b) => b.guard)).toEqual(m);
     expect(by(alone("commission"), (b) => b.guard)).toEqual(m);
-    // The wall to Topple's left is built at 10; the wall at the end of the row stands at 10 as Behind the Wall fires.
-    expect(by((t) => ["wall", ["topple", t]], (b) => b.hurt)).toEqual(m.map((n) => 10 + n));
-    expect(by(alone("behindwall"), (b) => b.guard, WALL)).toEqual(m.map((n) => 10 + n));
+    // The wall to Topple's left is built at 10; the wall at the end of the row stands at 10 as Rob the Walls fires, and gives 5.
+    expect(by((t) => ["wall", ["topple", t]], (b) => b.hurt)).toEqual(TIERS.map((t) => M(t) + 10 * (1 + stepsAt(LIFT, t))));
+    expect(by(alone("behindwall"), (b) => b.hurt, WALL)).toEqual(m.map((n) => 5 + n));
     expect(by(alone("holdsplit"), (b) => b.guard, [], 7)).toEqual(m.map((n) => 7 + n));
   });
 });

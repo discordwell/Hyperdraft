@@ -3,8 +3,7 @@
 //
 // - finding 3 (LN663): Bell-Metal Bearings gave the first spin trick each turn one more spin, so one 540 with nothing
 //   arranged was a 720. Built as the owner gave it: the second trick of a kind in a turn puts one more of that kind.
-// - finding 14: the codex arm said a blessing "wakes" when its debt went, though a codex blessing works from the taking;
-//   and a let-go never named the feat that paid it.
+// - finding 14: a let-go never named the feat that paid it.
 // - finding 16 (ask T7-act3-ending, LN634): a won run ended on "The run is won." with no closing: core's last act plays
 //   its `ending`, and the pack gave Act 3 a closing.
 
@@ -47,7 +46,7 @@ describe("finding 3 (LN663): Bell-Metal Bearings gives a third of a kind on the 
 /** A debt to the Carver owed, with Frenzy, the blessing it brought. */
 const owing = (r: DebtRun): DebtRun => ({
   ...r,
-  blessings: [{ id: "frenzy", god: "spin" as Kind, act: 1, debt: 1, awake: false }],
+  blessings: [{ id: "frenzy", god: "spin" as Kind, act: 1, debt: 1 }],
   owed: [{ id: 1, god: "spin" as Kind, blessing: "frenzy", act: 1, from: "stash" }],
   nextId: 2,
 });
@@ -60,19 +59,13 @@ function landedOwing(g: Game): { readonly ev: string; readonly told: string }[] 
   return flat(r.events as unknown as LogEntry[]).flatMap((e) => (e.e === "mech" && e.by === DEBT ? [{ ev: e.ev, told: e.told ?? "" }] : []));
 }
 
-describe("finding 14: a let-go names the feat that paid, and only the session arm says a blessing wakes", () => {
-  it("session: the Carver lets the debt go for the 720, and Frenzy wakes", () => {
+describe("finding 14: a let-go names the feat that paid", () => {
+  it("the Carver lets the debt go for the 720, and his Bailiff comes over to her", () => {
     const said = landedOwing(fixture);
     expect(said.find((x) => x.ev === DEBT_EV.letGo)?.told).toMatch(/lets the debt go for the 720\./);
-    expect(said.some((x) => x.ev === DEBT_EV.woke)).toBe(true);
+    expect(said.some((x) => x.ev === DEBT_EV.turned)).toBe(true);
   });
 
-  it("codex: the debt goes for the 720, and nothing says a blessing wakes (it has worked since she took it)", () => {
-    const codex = withTuning({ bargain: "codex" }, fixture, { bargain: "codex" });
-    const said = landedOwing(codex);
-    expect(said.find((x) => x.ev === DEBT_EV.letGo)?.told).toMatch(/lets the debt go for the 720\./);
-    expect(said.some((x) => x.ev === DEBT_EV.woke)).toBe(false);
-  });
 });
 
 // ---- finding 16 (ask T7-act3-ending): Act 3's closing plays -----------------------------------------------------------------

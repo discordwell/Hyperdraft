@@ -1,23 +1,30 @@
 // The Beast's deals as he is handed them (packages/shell/src/ui/Deals.tsx; 2026-12-22): sponsors' contracts on paper, each
-// with its sponsor's sticker, and a line at the foot he signs in his chalk as the hand comes over it. All of it is drawn
-// from the skin's inks. A contract's words are its deal's own (deals/<id>.ts).
+// with its sponsor's sticker, what it gives and what it takes in the signs the fight wears, and a line at the foot he
+// signs in his chalk as the hand comes over it. All of it is drawn from the skin's inks. The whole rule is the deal's own
+// (deals/<id>.ts), and pointing at the contract says it.
 
-import type { CSSProperties, ComponentProps } from "react";
-import type { Deal, DealDress, DealMark } from "../../../packages/shell/src/game.ts";
-import { dealLetters } from "../../../packages/shell/src/ui/Deals.tsx";
+import type { CSSProperties, ComponentProps, ReactNode } from "react";
+import type { Deal, DealDress, DealMark, Send } from "../../../packages/shell/src/game.ts";
+import { OneDeal, dealLetters } from "../../../packages/shell/src/ui/Deals.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { QUIET_IS } from "../deals/back-to-front-earmuffs.ts";
+import { PLAYS } from "../deals/enormous-trousers.ts";
 import { DEALS } from "../deals/index.ts";
+import { TIMES } from "../deals/same-again-porridge.ts";
+import { STORAGE } from "../mechanics/cage/tuning.ts";
+import type { GlyphName, Shape } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 
 /** The ink of everything he writes himself. */
 const CHALK = PALETTE.pink;
 /** The stickers' inks and the letters' on each, in the order the deals are listed: ten before one comes twice. */
 const STICKERS: readonly (readonly [fill: string, text: string])[] = [
-  [PALETTE.door, PALETTE.paper],
-  [PALETTE.lemon, PALETTE.ink],
-  [PALETTE.green, PALETTE.paper],
-  [PALETTE.dusk, PALETTE.paper],
   [PALETTE.tile, PALETTE.ink],
+  [PALETTE.green, PALETTE.paper],
+  [PALETTE.door, PALETTE.paper],
   [PALETTE.nightLight, PALETTE.paper],
+  [PALETTE.lemon, PALETTE.ink],
+  [PALETTE.dusk, PALETTE.paper],
   [PALETTE.lilac, PALETTE.ink],
   [PALETTE.teal, PALETTE.paper],
   [PALETTE.cream, PALETTE.ink],
@@ -61,6 +68,70 @@ function Won(props: { readonly n: number; readonly size: number; readonly style?
   );
 }
 
+/** One side of a contract: its signs, a glyph by its name and anything else as it stands, and the one line that reads them. */
+type Term = { readonly signs: readonly (GlyphName | { readonly say: string } | { readonly cards: "held" | "coming" | "stops" })[]; readonly line: string };
+
+const say = (words: string | number): { readonly say: string } => ({ say: String(words) });
+const TO = say("→");
+
+/**
+ * What each deal gives and what it takes. The coordinator, 2026-12-23: plain before the first press, in signs, with one line
+ * of words at most each. The contract had printed the deal's whole rule, up to 35 words, and no sign.
+ */
+export const TERMS: Readonly<Record<string, { readonly gives: Term; readonly takes: Term }>> = {
+  "a-cell-for-two": {
+    gives: { signs: ["paired", TO, "push", say("="), "panic"], line: "A pair pushes only its panic." },
+    takes: { signs: ["leftOver", TO, "push", say("×2")], line: "One left over pushes double." },
+  },
+  "back-to-front-earmuffs": {
+    gives: { signs: ["loud", TO, "quiet"], line: "Loud cards are quiet." },
+    takes: { signs: ["quiet", TO, "loud", say(QUIET_IS)], line: `Quiet cards are Loud ${QUIET_IS}.` },
+  },
+  "enormous-trousers": {
+    gives: { signs: ["deck", TO, { cards: "held" }, { cards: "held" }, { cards: "held" }, { cards: "held" }], line: "Your whole deck is your hand." },
+    takes: { signs: ["played", say(PLAYS)], line: `${PLAYS} a turn, and no card twice.` },
+  },
+  "shush-storage": {
+    gives: { signs: ["asleep", say("="), "guest"], line: "Last fight's catch still counts." },
+    takes: { signs: ["loud", say(STORAGE.loud), TO, "push", say(`+${STORAGE.push}`)], line: `Loud ${STORAGE.loud} wakes them to push.` },
+  },
+  "same-again-porridge": {
+    gives: { signs: ["scare", "bars", "block", say(`×${TIMES}`)], line: "Your starting cards do double." },
+    takes: { signs: [{ cards: "held" }, TO, "exhausted"], line: "Others are gone once played." },
+  },
+  "one-more-crisp": {
+    gives: { signs: [{ cards: "held" }, { cards: "coming" }, { cards: "coming" }, { cards: "coming" }, { cards: "coming" }], line: "Play on as long as you dare." },
+    takes: { signs: [{ cards: "stops" }, TO, "burst"], line: "Buffering bursts the cage." },
+  },
+};
+
+/** A card among the signs: one he holds, one still to come, face down, or Buffering, its three dots on it. */
+function CardSign(props: { readonly kind: "held" | "coming" | "stops"; readonly size: number }) {
+  return (
+    <svg viewBox="0 0 17 24" width={(props.size * 17) / 24} height={props.size} style={{ display: "block" }}>
+      <rect x={1.5} y={2} width={14} height={20} rx={2} fill={props.kind === "coming" ? PALETTE.door : PALETTE.paper} stroke={PALETTE.ink} strokeWidth={1.8} />
+      {props.kind === "stops" && [5, 8.5, 12].map((x) => <circle key={x} cx={x} cy={12} r={1.4} fill={PALETTE.ink} />)}
+    </svg>
+  );
+}
+
+/** One side of the contract as it lies: what it gives on the paper, what it takes on the hazard yellow every cost in the fight wears. */
+function TermRow(props: { readonly term: Term; readonly side: "gives" | "takes"; readonly phone: boolean }) {
+  const { term, side, phone } = props;
+  const size = phone ? 17 : 28;
+  const sign = (s: Term["signs"][number], i: number): ReactNode =>
+    typeof s === "string" ? <Glyph key={i} name={s} size={size} /> : "say" in s ? <span key={i}>{s.say}</span> : <CardSign key={i} kind={s.cards} size={size} />;
+  return (
+    <span data-side={side} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: phone ? 2 : 5 }}>
+      <span aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6, height: size + (phone ? 4 : 10), boxSizing: "border-box", padding: phone ? "0 7px" : "0 12px", borderRadius: size, border: `${phone ? 1.5 : 2}px solid ${PALETTE.ink}`, background: side === "takes" ? PALETTE.lemon : PALETTE.paper, fontSize: phone ? 14 : 22, lineHeight: 1, whiteSpace: "nowrap" }}>
+        <span style={{ marginRight: phone ? 1 : 3 }}>{side === "gives" ? "+" : "−"}</span>
+        {term.signs.map(sign)}
+      </span>
+      <span style={{ fontSize: phone ? 12 : "var(--fs-md)", lineHeight: 1.2, whiteSpace: "nowrap" }}>{term.line}</span>
+    </span>
+  );
+}
+
 /** How far each contract lies turned on the table, by its place; it is squared up as it is picked up. */
 const TILT = [-1.4, 0.9, -0.5];
 /** His name as he writes it, all in one go. */
@@ -69,6 +140,7 @@ const SIGNED = "M8 35C11 23 14 12 17 5C27 1 34 9 22 17C37 15 38 30 19 33C31 37 4
 function Contract({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>) {
   if (deal === null) return <NoContract held={held} phone={phone} />;
   const pad = phone ? 9 : 16;
+  const terms = TERMS[deal.id];
   return (
     <span
       style={{
@@ -92,7 +164,9 @@ function Contract({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>)
           {deal.name}
         </span>
       </span>
-      <span style={{ flex: 1, fontSize: phone ? 12.5 : "var(--fs-md)", lineHeight: phone ? 1.28 : 1.4 }}>{deal.face}</span>
+      <span style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: phone ? 6 : 14 }}>
+        {terms === undefined ? <span style={{ fontSize: phone ? 12.5 : "var(--fs-md)", lineHeight: 1.3 }}>{deal.face}</span> : (["gives", "takes"] as const).map((side) => <TermRow key={side} term={terms[side]} side={side} phone={phone} />)}
+      </span>
       <span aria-hidden="true" style={{ position: "relative", display: "block", height: phone ? 26 : 42, borderBottom: `var(--stroke-hair) solid ${PALETTE.steelDark}` }}>
         <span className="display" style={{ position: "absolute", left: 0, bottom: 2, fontSize: phone ? 13 : 18, lineHeight: 1, color: PALETTE.steelDark }}>
           ×
@@ -105,17 +179,32 @@ function Contract({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>)
   );
 }
 
+/** It slides in from a side of the picture and comes to lie there, once, a moment after the page. */
+const HANDED = "@keyframes beast-handed { from { transform: translateX(var(--from)) rotate(9deg); } }";
+
+/**
+ * The contract that a run lost in Act 3 brought him (the coordinator, 2026-12-23: it lies beside the way to the next run
+ * with none, which stays first and waits for nothing), over the lost ending's picture; `from`: the side it slides in from.
+ */
+export function HandedContract(props: { readonly deal: Deal; readonly from: "left" | "right"; readonly send: Send<Shape>; readonly style: CSSProperties }) {
+  return (
+    <>
+      <style>{HANDED}</style>
+      <OneDeal deal={props.deal} send={props.send} style={{ position: "absolute", ...props.style, ["--from" as string]: props.from === "left" ? "-120%" : "240%", animation: "beast-handed 420ms cubic-bezier(.2,.8,.3,1) 450ms backwards" }} />
+    </>
+  );
+}
+
 /** The way on with no sponsor: the bare table where a contract would lie. */
 function NoContract(props: { readonly held: boolean; readonly phone: boolean }) {
-  const { title, line } = DEALS_DRESS.words.none;
+  const { title } = DEALS_DRESS.words.none;
   return (
     <span style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 8, height: "100%", boxSizing: "border-box", padding: props.phone ? 8 : 14, border: `var(--stroke) ${props.held ? "solid" : "dashed"} ${props.held ? "var(--focus)" : PALETTE.sage}`, color: PALETTE.paper }}>
       <span className="display" style={{ fontSize: props.phone ? 14 : "var(--fs-lg)" }}>
         {title}
       </span>
-      <span style={{ fontSize: props.phone ? 12.5 : "var(--fs-md)", lineHeight: 1.3 }}>{line}</span>
     </span>
   );
 }
 
-export const DEALS_DRESS: DealDress = { Card: Contract, Mark: Sticker, words: { wall: "Sponsors", none: { title: "No deal", line: "Film it with no sponsor." } } };
+export const DEALS_DRESS: DealDress = { Card: Contract, Mark: Sticker, rule: (deal) => deal.face, words: { wall: "Sponsors", none: { title: "No deal", line: "" } } };

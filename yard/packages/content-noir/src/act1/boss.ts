@@ -4,7 +4,7 @@
 import type { EnemyDef } from "@yard/core";
 import { caseId, enemyId, stepKey } from "@yard/core";
 import { CUFFLINK, RAGMAN_WARNED } from "./flags.ts";
-import { action, always, apply, attack, cycle, self } from "../dsl.ts";
+import { HESITATES, action, always, apply, attack, cycle, self } from "../dsl.ts";
 
 export const RAGMAN = enemyId("ragman");
 export const DEBTOR = enemyId("debtor");
@@ -71,7 +71,7 @@ export const act1Boss: readonly EnemyDef[] = [
     pattern: cycle([openTheLedger, hookedPole, foreclose, callInADebt], [hookedPole, hookedPole, countItTwice], [
       { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: callInADebt, to: countItTwice },
       { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: foreclose, to: hookedPole },
-      { when: { swap: "flag", flag: CUFFLINK }, from: openTheLedger, to: action("hesitate", "Hesitate", []) },
+      { when: { swap: "flag", flag: CUFFLINK }, from: openTheLedger, to: HESITATES },
       { when: { swap: "flag", flag: RAGMAN_WARNED }, from: openTheLedger, to: hookedPole },
       { when: { swap: "flag", flag: RAGMAN_WARNED }, from: callInADebt, to: countItTwice },
       { when: { swap: "flag", flag: RAGMAN_WARNED }, from: foreclose, to: hookedPole },

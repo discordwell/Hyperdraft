@@ -93,7 +93,7 @@ export const fence: RunExample = {
   setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, gold: 300, board: [open(L.midpoint, 11)], offDutyLeft: 2, removals: 1 },
   script: [
     act({ do: "fence" }),
-    expect({ check: "fence", cards: 6, halfPrice: 1, relics: 3, removal: 100 }),
+    expect({ check: "fence", cards: 6, halfPrice: 1, relics: 4, removal: 100 }),
     act({ do: "removeCard", card: "Jab1" }),
     expect({ check: "gold", is: 200 }, { check: "card", card: "Jab1", inDeck: false }, { check: "can", do: { do: "removeCard", card: "Jab2" }, is: false }),
     act({ do: "leaveFence" }),
@@ -109,7 +109,8 @@ export const morning: RunExample = {
   teaches: [104, 105, 112, 113, 115, 118, 149, 185],
   setup: {
     difficulty: "regular",
-    seed: 1,
+    // A seed that deals the Jungle as the act's midpoint, and not the Dance.
+    seed: 3,
     start: { at: "morning", day: 5 },
     board: [open(L.ninth, 4), open(L.sal, 4), open(L.tar, 4), open(L.midpoint, 11)],
     unoffered: [L.sorkin],
@@ -121,7 +122,8 @@ export const morning: RunExample = {
       { check: "flags", are: [flagId("word_out"), flagId("fire_unanswered")] },
       // Talk terms' second way, "or put Sal down" (ruling 12), names boot by rule 113, so boot is named by two steps.
       { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "28 to 40 gold, a relic and a card of 3: a power and 2 rares", cold: "vanishes", redPencil: true, hints: ["boot"] },
-      { check: "lead", lead: L.sorkin, lastDay: 8, reward: "12 to 20 gold and a card", cold: "vanishes", redPencil: false, hints: ["book"] },
+      // It comes as a Crook's Errand, which pays more gold and no card.
+      { check: "lead", lead: L.sorkin, lastDay: 8, reward: "45 to 60 gold", cold: "vanishes", redPencil: false, hints: ["book"] },
       { check: "lead", lead: L.midpoint, cold: "never goes cold", shows: "Nobody answered the fire on Tar Street." },
     ),
   ],
@@ -134,7 +136,7 @@ export const dayTwo: RunExample = {
   title: "The first board",
   teaches: [114, 121],
   setup: { difficulty: "regular", seed: 6, start: { at: "morning", day: 2 } },
-  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.sorkin, leadId("a1_the_ice_house")] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
+  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.sorkin, leadId("a1_ring_the_bell")] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
 };
 
 /** A full board pushes out the lead with the earliest last day, which vanishes; follow-ups do not count. */
@@ -202,7 +204,7 @@ export const midpoint: RunExample = {
   id: "the-midpoint",
   title: "The midpoint lead on day 11",
   teaches: [120],
-  setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 11 }, board: [open(L.chalk, 11), open(L.midpoint, 11)], offDutyLeft: 2 },
+  setup: { difficulty: "regular", seed: 3, start: { at: "board", day: 11 }, board: [open(L.chalk, 11), open(L.midpoint, 11)], offDutyLeft: 2 },
   script: [
     expect(
       { check: "lead", lead: L.midpoint, cold: "never goes cold" },
@@ -264,7 +266,7 @@ export const betweenCases: RunExample = {
 /**
  * The boss case: closing it heals more and offers boss relics and rares; once they are taken the next act begins on its
  * board (rule 107). The Ragman's Loft as encounter v2 6.5 stages it: Read out their debts first, then the cage, then the book on his wrist
- * beside the Ragman, and out the rag chute once he falls, his pickers coming in the moment his room is cleared.
+ * beside the Ragman, and the case ends with him.
  */
 export const boss: RunExample = {
   kind: "run",
@@ -295,29 +297,24 @@ export const boss: RunExample = {
     expect({ check: "enemyHp", enemy: "Ragman", is: 160 }),
     // A Hunch of all five: the debts are read (the Debtor walks out), the cage opens, and Dot's page takes the rest.
     endTurn("IndexCards", "CrossRef"),
-    after({ check: "case", steps: ["done", "done", [3, 5], "open", [0, 2]] }),
+    after({ check: "case", steps: ["done", "done", [3, 5], "open"] }),
     // The first hits of the third Blackjack put the Debtor down, and what is left of it moves on to the Ragman (rule 70).
     play("BJ3", "Debtor2"),
     expect({ check: "enemies", are: ["Ragman"] }, { check: "enemyHp", enemy: "Ragman", is: 140 }),
     play("BJ4", "Ragman"),
     play("BJ5", "Ragman"),
     expect({ check: "enemyHp", enemy: "Ragman", is: 80 }),
+    // The book is off his wrist: he does nothing this turn, and he is Exposed.
     endTurn("CrossRef2"),
-    after({ check: "case", steps: ["done", "done", "done", "open", [0, 2]] }),
+    after({ check: "case", steps: ["done", "done", "done", "open"] }),
     play("BJ1", "Ragman"),
-    // He falls to the third Blackjack (220 HP on extra loose, the one tuning): his step fills, the chute's beat
-    // opens, and his room is cleared, so his pickers come up at once (rule 180). The key Cross-Reference left on turn 2
-    // was lost: Dot's page still took symbols as that spend began (rule 28).
+    // Exposed, he falls to the second Blackjack: his step fills, the last one, and the case closes. HP heals 5 (rule 96);
+    // then the boss relic and the rare card (rule 101); then, between the acts, all of what is missing (rule 186; 2026-12-06,
+    // BRIEF 5.14: a full heal between acts), and Act 2's day 1, on its board (rule 107: no fight forced after a boss).
     play("BJ2", "Ragman"),
-    play("BJ3", "Ragman"),
-    expect({ check: "case", steps: ["done", "done", "done", "done", [0, 2]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
-    // The chute fills, the last step: victory. HP 20 heals 5 (rule 96); then the boss relic and the rare card (rule 101);
-    // then, between the acts, all of the 45 missing (rule 186; 2026-12-06, BRIEF 5.14: a full heal between acts), and
-    // Act 2's day 1, on its board (rule 107: no fight forced after a boss).
-    endTurn("IndexCards", "CrossRef"),
-    expect({ check: "ended", result: "victory" }, { check: "hp", is: 22 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
+    expect({ check: "ended", result: "victory" }, { check: "hp", is: 35 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
     act({ do: "takeRelic", at: 0 }),
-    expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }, { check: "hp", is: 22 }),
+    expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }, { check: "hp", is: 35 }),
     act({ do: "takeCard", at: 0, label: "Rare" }),
     expect({ check: "hp", is: 70 }, { check: "day", is: 1 }, { check: "screen", is: "board" }, { check: "card", card: "Rare", inDeck: true }),
   ],
@@ -357,7 +354,7 @@ export const coldOpenRoll: RunExample = {
   title: "The cold open, rolled",
   teaches: [161],
   setup: { difficulty: "regular", seed: 1, start: { at: "morning", day: 1 } },
-  script: [expect({ check: "day", is: 1 }, { check: "playing", case: caseId("somebodys_been_in_her_room") })],
+  script: [expect({ check: "day", is: 1 }, { check: "playing", case: caseId("box_forty_one") })],
 };
 
 /** With a profile, the first cold open you have not seen. */
@@ -373,14 +370,15 @@ export const coldOpenProfile: RunExample = {
 /**
  * The last boss's day with a thin kit (Her Mark 4c, R4): only the book, so two pieces come in as the boss case starts,
  * the missing kinds whose symbols the starting deck holds most. It holds 3 boots, 3 lenses, 3 keys and 2 lips: the bell
- * and the candle, by rule 1's order on the tie. The boss is then the house for the bell and the candle.
+ * and the candle, by rule 1's order on the tie. The boss is then the house for the bell and the candle. The act has three
+ * last cases, and this seed deals the house, the one that tops a kit up.
  */
 export const kitTopUp: RunExample = {
   kind: "run",
   id: "kit-top-up",
   title: "The last boss tops up a thin kit",
   teaches: [192, 193],
-  setup: { difficulty: "regular", seed: 1, act: 3, start: { at: "morning", day: 12 }, kit: [{ kind: "book", name: "The Trust's books", picture: "piece/page_one" }] },
+  setup: { difficulty: "regular", seed: 5, act: 3, start: { at: "morning", day: 12 }, kit: [{ kind: "book", name: "The Trust's books", picture: "piece/page_one" }] },
   script: [
     expect({ check: "kit", pieces: ["The Trust's books", "The gate bell", "A hall candle"] }, { check: "playing", case: caseId("the_ashworth_house_bell_candle") }),
   ],

@@ -16,6 +16,8 @@ import { KIT_KINDS, cloneState, createLog, encSim, finishEndedEncounters, newRun
 import { DeferrerBot, EveryEliteBot, RUN_POLICY, SKILLS, deferredChoice, eliteChoice, makeBot, newStats, parseFlags, playMeasuredRun, runChoice, seedsOf, splitFlags } from "../src/index.ts";
 
 const game: Game = noir;
+/** The bosses a run can be dealt in place of an act's own. */
+const otherBosses = new Set<string>(noir.content.acts.flatMap((a) => (a.others?.bosses ?? []).flatMap((b) => [b.fallback, ...b.variants.map((v) => v.case)])));
 
 export type KitPolicy = "expert" | "deferrer" | "every-elite";
 
@@ -99,15 +101,19 @@ export function kitSuite(title: string, seeds: readonly number[], play: typeof w
   describe(title, () => {
     for (const difficulty of ["regular", "hard"] as const) {
       for (const policy of policies) {
-        it(`${difficulty}, ${policy}: every kit at the last boss holds the book and 2 or 3 other pieces, and the boss is the house for its kinds`, () => {
+        it(`${difficulty}, ${policy}: every kit at the last boss holds the book, and at the house 2 or 3 other pieces, the house for exactly their kinds`, () => {
           const runs = seeds.map((sd) => play(sd, difficulty, policy));
           const reached = runs.filter((r): r is NonNullable<KitSeen> => r !== null);
           if (everyReaches) expect(reached).toHaveLength(seeds.length);
           expect(reached.filter((r) => !r.kit.some((p) => p.kind === "book")).map((r) => r.tag)).toEqual([]);
-          expect(reached.filter((r) => kindsOf(r.kit).length < 2 || kindsOf(r.kit).length > 3).map((r) => `${r.tag}: ${kindsOf(r.kit).join(", ")}`)).toEqual([]);
+          // A run may be dealt another of the act's bosses in the house's place (content ActDef.others), and no such boss tops a
+          // thin kit up (rule 192: only a boss with a top-up does).
+          const house = reached.filter((r) => !otherBosses.has(r.boss));
+          expect(house.length).toBeGreaterThan(0);
+          expect(house.filter((r) => kindsOf(r.kit).length < 2 || kindsOf(r.kit).length > 3).map((r) => `${r.tag}: ${kindsOf(r.kit).join(", ")}`)).toEqual([]);
           // One piece of each kind (rule 189), and the form for exactly those kinds (rule 193).
           expect(reached.filter((r) => r.kit.length !== new Set(r.kit.map((p) => p.kind)).size).map((r) => r.tag)).toEqual([]);
-          expect(reached.filter((r) => r.boss !== `the_ashworth_house_${kindsOf(r.kit).join("_")}`).map((r) => `${r.tag}: ${r.boss}`)).toEqual([]);
+          expect(house.filter((r) => r.boss !== `the_ashworth_house_${kindsOf(r.kit).join("_")}`).map((r) => `${r.tag}: ${r.boss}`)).toEqual([]);
           console.log(`R4 kits, ${title}, ${difficulty}, ${policy}: ${JSON.stringify(kitCounts(reached))}`);
         }, timeout);
       }

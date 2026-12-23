@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardId, Game, RunExample } from "@yard/core";
 import { buildRunExampleState, caseId, leadId, observe, runRunExample, starterEntries } from "@yard/core";
+import * as noirContent from "@yard/content-noir";
 import { noir } from "@yard/content-noir";
 import { card, endTurn, inCase } from "../src/examples/dsl.ts";
 import { hitsMoveOn, rags } from "../src/examples/case.ts";
@@ -12,6 +13,7 @@ import { drinkThenScry, formExamples, habitHearsItsOwnText, scryMoreWhenDrunk } 
 import { wikiExamples } from "../src/examples/index.ts";
 import { fence, morning } from "../src/examples/run.ts";
 import { viewExample } from "../src/examples.ts";
+import { contentExamples } from "../src/game.ts";
 
 /** The first game with shop-only copies of two of its cards and a second shelf of two (LN538). */
 function shelved(): Game {
@@ -21,6 +23,14 @@ function shelved(): Game {
 }
 
 const board = (day: number): RunExample["setup"] => ({ difficulty: "regular", seed: 1, start: { at: "board", day }, board: [{ lead: leadId("a1_midpoint_the_jungle_under_the_viaduct"), lastDay: 11, soured: false }], offDutyLeft: 2 });
+
+// Each worked example by its own name, in seconds: what the wiki's build checks in two minutes. A card, a foe or a table that
+// changes breaks the examples that play it (2026-12-22: five were red on the trunk, found by another game's lead).
+describe("every worked example holds as the game stands", () => {
+  it.each([...contentExamples(noirContent), ...wikiExamples].map((e) => [e.id, e] as const))("%s", (_, e) => {
+    expect(viewExample(noir, e).failures.map((f) => `step ${f.at}: ${f.check === null ? "" : `${JSON.stringify(f.check)} -> `}${f.actual}`)).toEqual([]);
+  });
+});
 
 describe("run examples", () => {
   it("label the starter deck by name, numbering repeats", () => {
@@ -42,7 +52,7 @@ describe("run examples", () => {
 
   it("pass through the shop and report a wrong check with what was found", () => {
     expect(runRunExample(noir, fence).ok).toBe(true);
-    const wrong: RunExample = { ...fence, script: [{ act: { do: "fence" } }, { expect: [{ check: "fence", cards: 5, halfPrice: 1, relics: 3, removal: 75 }, { check: "day", is: 9 }] }] };
+    const wrong: RunExample = { ...fence, script: [{ act: { do: "fence" } }, { expect: [{ check: "fence", cards: 5, halfPrice: 1, relics: 4, removal: 75 }, { check: "day", is: 9 }] }] };
     expect(runRunExample(noir, wrong).failures.map((f) => f.actual)).toEqual(["Fence: 6 cards, removal 100", "day 6"]);
   });
 
@@ -81,7 +91,7 @@ describe("run examples", () => {
     }
     const with_ = (ex: RunExample, at: number, step: RunExample["script"][number]): RunExample => ({ ...ex, script: ex.script.map((x, i) => (i === at ? step : x)) });
     // F1 without its condition's bonus: Snoop at Drunk 2 would reveal 3.
-    expect(runRunExample(noir, with_(scryMoreWhenDrunk, 7, { expect: [{ check: "scry", window: ["DuckB", "DuckC"], revealed: ["JabB", "JabC", "SweetTalk"] }] })).ok).toBe(false);
+    expect(runRunExample(noir, with_(scryMoreWhenDrunk, 8, { expect: [{ check: "scry", window: [], revealed: ["JabB", "JabC", "SweetTalk"] }] })).ok).toBe(false);
     // F5 with the Habit in play only after its text: its own Grit would deal nothing.
     expect(runRunExample(noir, with_(habitHearsItsOwnText, 2, { expect: [{ check: "enemyHp", enemy: "Mugger", is: 32 }] })).ok).toBe(false);
     // F6 with the scry after the watchers: Bar Tab would have drawn before the scry showed.

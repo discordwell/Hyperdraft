@@ -2,8 +2,12 @@
 // the design's own numbers.
 
 import { describe, expect, it } from "vitest";
+import { observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
+import { ruleOf } from "../mechanics/course/foes/index.ts";
+import type { CourseView } from "../mechanics/course/words.ts";
+import { COURSE } from "../mechanics/types.ts";
 import { read } from "./helpers/course-fixture.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, stateOfFoe } from "./helpers/foe-fight.ts";
@@ -53,6 +57,17 @@ describe("Foreman", () => {
     // On three, one card and a dig are one short. A Pick too soft for the seam digs nothing and counts as any other.
     expect(turn(DRIVE, ["pick", null, null, null, DIG])).toEqual([3, 44]);
     expect(turn(SWEEP, ["pick", "pick", null, null, "pick"])).toEqual([2, 28]);
+  });
+
+  // A first player (2026-12-22) had 66 health at stake on a number that stood only on the board he holds up.
+  it("his words on the page name the number he calls this turn, and on his wiki page none", () => {
+    const says = (foe: FoePut) => {
+      const v = observe(game, foeFight([foe], [], HARD).s).screen;
+      return v.view === "encounter" ? (v.mech![COURSE] as unknown as CourseView).foes[0]!.says : null;
+    };
+    expect([DRIVE, SWEEP, BELLOW].map((foe) => says(foe)!.split(". ")[0])).toEqual([3, 2, 4].map((n) => `He calls ${n} cards this turn`));
+    expect(says({ ...DRIVE, stilled: true })).toMatch(/^He calls a number\. /);
+    expect(ruleOf("delve_foreman")[0]).toMatch(/^He calls a number\. /);
   });
 
   it("calls three, then two, then four, and nothing on a turn he has lost his move", () => {

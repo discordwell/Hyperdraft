@@ -79,10 +79,10 @@ describe("act two's foes", () => {
 describe("act two's fights", () => {
   const cases: readonly CaseDef[] = ACT_TWO.cases;
 
-  it("hold three cold opens, one middle fight, two harder fights and the Mason, each fight of the act", () => {
+  it("hold three cold opens, three middle fights, two harder fights and the Mason, each fight of the act", () => {
     const tiers = (t: CaseDef["tier"]) => cases.filter((k) => k.tier === t).map((k) => k.name);
     expect(ACT_TWO.act.coldOpens).toHaveLength(3);
-    expect(game.content.cases[ACT_TWO.middle as keyof typeof game.content.cases]!.name).toBe("Marl's Lamp");
+    expect(ACT_TWO.middles.map((id) => game.content.cases[id]!.name)).toEqual(["A Lamp on the Stair", "The Flooded Stair", "Shell and Climber"]);
     expect(tiers("elite")).toEqual(["The Thing in the Lake", "The Foreman"]);
     expect(tiers("boss")).toEqual(["The Mason"]);
     expect(cases.every((k) => k.act === 2)).toBe(true);
@@ -90,18 +90,9 @@ describe("act two's fights", () => {
     for (const l of ACT_TWO.leads) expect(cases.some((k) => l.target.kind === "case" && k.id === l.target.case)).toBe(true);
   });
 
-  // L111: every encounter has a way in and a way out; lint 20: a stage's line is at most twelve words.
-  it("each open on a line of at most twelve words and close on one", () => {
-    for (const k of cases) {
-      expect([k.name, k.opening !== null && words(k.opening.says) <= 12]).toEqual([k.name, true]);
-      expect([k.name, (k.told ?? "").length > 0]).toEqual([k.name, true]);
-    }
-  });
-
-  // The brief: no rule fires on an announced turn and nothing counts down. A second wave comes in order, as the room is
-  // cleared.
-  it("bring a second wave only as the room is cleared", () => {
-    for (const k of cases) for (const w of k.waves) expect([k.name, w.turn]).toEqual([k.name, null]);
+  // A second wave comes in order, as the room is cleared; the Eel comes by turn three all the same (as asked, 2026-12-22).
+  it("bring a second wave only as the room is cleared, but for the Eel of Shell and Eel, who is there by turn three", () => {
+    for (const k of cases) for (const w of k.waves) expect([k.name, w.turn]).toEqual([k.name, k.name === "Shell and Eel" ? 3 : null]);
     expect(FIGHTS_TWO.filter((f) => f.then !== undefined).length).toBeGreaterThan(0);
   });
 

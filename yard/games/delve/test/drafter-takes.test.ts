@@ -10,6 +10,10 @@
 //
 // 2026-12-22: the table that weighs a card by the deck it joins (sim `withKey`; LN467, brief 5.81) is the default one, and
 // the table before it is kept as players/run-policy-a6.json, so that the measures made with it can be made again.
+//
+// 2026-12-23: the table follows what a player who chooses by trial fights took (its `about`). That player took Freeze and
+// Thaw at 24 of 102 offers, so the table no longer has to take it over the skip, and it is off this list. Light the Room
+// and Temper stay on it: that player took them, and on a first morning no table may pass an opening.
 
 import { describe, expect, it } from "vitest";
 import { newRun, observe, seed } from "../../../packages/core/src/index.ts";
@@ -26,7 +30,7 @@ const starter = STARTER.map((k) => [kindId(k), false] as const);
 const scores = (options: readonly string[]): number[] => rewardFeatures(game, starter, 1, options.map((id) => [id, false] as const), table).map((x) => dot(table.weights, x));
 
 describe("LN575: the reference takes the strongest cards when they are offered", () => {
-  for (const card of ["delve_lightroom", "delve_temper", "delve_freezethaw"])
+  for (const card of ["delve_lightroom", "delve_temper"])
     it(`takes ${card} over the skip and over a common beside it`, () => {
       const s = scores([card, "delve_wedge", "delve_hone"]);
       const best = s.indexOf(Math.max(...s));

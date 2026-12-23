@@ -2,16 +2,15 @@
 // on one lands on both. A strong hand is the danger here until the wrong one stands up alone, and then it is the answer.
 
 import type { Condition, EnemyDef, EnemyId, EnemySlot } from "@yard/core";
-import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
-import { GROWS } from "../../act1/fights/fight.ts";
+import { caseId, enemyId, leadId, stepKey } from "@yard/core";
 import type { Fight } from "../../act2/fight.ts";
-import { action, always, attack, cycle, defeat, fleeAll, says, step, summon, symbols, together } from "../../dsl.ts";
-import { MRS_SABO as MRS_SABO_OWES, owes } from "../../favors.ts";
+import { MRS_SABO_PERSON } from "../../act2/people.ts";
+import { action, always, attack, cycle, defeat, fleeAll, says, step, summon, symbols, together, wave } from "../../dsl.ts";
+import { MRS_SABO, owes } from "../../favors.ts";
 
 const CASE = caseId("the_wrong_husband");
 const JANOS = enemyId("janos_sabo");
 const WRONG_ONE = enemyId("the_wrong_one");
-const MRS_SABO = personId("mrs_sabo");
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
@@ -29,23 +28,22 @@ export const wrongHusband: Fight = {
   kase: {
     id: CASE, name: "The Wrong Husband", act: 3, tier: "normal", street: false,
     mech: says("What lands on one lands on both. Drop them both, and Mrs. Sabo is a widow.", "One's hurt is both's"),
-    grows: GROWS,
-    place: { plate: "bg/case/rosa_hears_things", mirror: true, ways: [] },
-    opening: { who: { by: "person", person: MRS_SABO }, says: "They both take sugar. They both know my mother's name." },
-    people: [{ who: MRS_SABO, at: { x: 0.06, lift: 0.05 } }],
+    place: { plate: "bg/case/the_wrong_husband", mirror: false, ways: [] },
+    opening: null,
+    people: [{ who: MRS_SABO_PERSON, at: { x: 0.06, lift: 0.05 }, figure: "person.mrs_sabo_supper" }],
     enemies: [slot(JANOS), slot(JANOS)],
-    waves: [],
+    // With both men down he gets up as himself, so a widow's supper is no way out of the fight.
+    waves: [wave([slot(WRONG_ONE)], null)],
     scene: { name: "Supper at the Sabos'", pattern: null },
     beats: [
-      // One symbol more on the first on Hard.
       together(
         step("what_only_he_would_know", "Ask what only he would know", [symbols(3, "lens", "lips")], { at: 0.32, pose: "lips" }),
-        step("the_window_behind_him", "Look at the window behind him", [symbols(3, "lens", "book")], { at: 0.24, pose: "look" }),
+        step("the_window_behind_him", "Look at the window behind him", [symbols(3, "lens", "book")], { at: 0.3, pose: "look", subject: { thing: "the window", at: 0.54 } }),
       ),
       {
         onOpen: [summon(WRONG_ONE, 1, 1), fleeAll(JANOS)],
-        line: { who: { by: "person", person: MRS_SABO }, says: "That one. My Janos has a shadow." },
-        steps: [step("the_wrong_one_goes_down", "Defeat the wrong one", [defeat(WRONG_ONE)], { at: 0.36, pose: "boot", onFill: [owes(MRS_SABO_OWES)] })],
+        line: { who: { by: "person", person: MRS_SABO_PERSON }, says: "That one. My Janos has a shadow." },
+        steps: [step("the_wrong_one_goes_down", "Defeat the wrong one", [defeat(WRONG_ONE)], { at: 0.36, pose: "boot", onFill: [owes(MRS_SABO)] })],
       },
     ],
     optional: null, rival: null, onClose: [], followUps: [],
@@ -55,20 +53,19 @@ export const wrongHusband: Fight = {
     ],
   },
   enemies: people,
-  people: [{ id: MRS_SABO, name: "Mrs. Sabo" }],
+  people: [],
   leads: [
     {
       def: { id: leadId("a3_61_the_wrong_husband"), act: 3, kind: "pool", title: "The Wrong Husband", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "My husband came home from work tonight. An hour later he came home again. They're both at the table.",
-      by: "bust/neighbor",
+      says: "My husband came home tonight. An hour later he came home again. They're both at the table.",
+      by: "bust/mrs_sabo",
       story: { channel: "door", circles: ["flats"] },
     },
   ],
   spot: { district: "flats", spot: [0.17, 0.5] },
   story: {
-    speaker: "bust/neighbor", knows: ["flats"],
-    cracked: ["Sit. Eat. He's asked me three times whether you got enough."],
-    passed: ["I had two husbands at supper. Get out of my kitchen."],
+    speaker: "bust/mrs_sabo", knows: ["flats"],
+    cracked: [],
     hands: {},
   },
 };

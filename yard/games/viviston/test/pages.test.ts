@@ -2,19 +2,28 @@
 
 import { existsSync, readdirSync } from "node:fs";
 import { expect, test, vi } from "vitest";
-import { linesOf, faceOf, named, piles } from "../client/face.ts";
-import { laid, letters, lettersAt, lettersOf } from "../client/fit.ts";
+import { turns } from "../client/move/pace.ts";
+import { CHART_CSS } from "../client/chart-css.ts";
+import { CSS } from "../client/css.ts";
+import { DOCK_CSS } from "../client/dock-css.ts";
+import { briefOf, linesOf, faceOf, named, piles, saysAt, saysOn } from "../client/face.ts";
+import { LEAST, below, letters, lettersOf } from "../client/fit.ts";
+import { BOOK_CSS } from "../client/handbook/css.ts";
 import { HEADS } from "../client/heads.ts";
 import { fresh, letGo, update } from "../client/local.ts";
 import { behindOf, bledOf, meetsLast } from "../client/say.ts";
-import { nearOf } from "../client/engine.ts";
+import { startBody } from "../client/start.ts";
+import { deedLetters, slipsOf } from "../client/dock.ts";
+import { nameOf, nearOf } from "../client/engine.ts";
 import { madeBy } from "../client/whose.ts";
 import { END } from "../client/words.ts";
 import { SIGNALS } from "../content/signals.ts";
+import { STARTS } from "../content/starts.ts";
 import { PEOPLE } from "../content/people.ts";
 import { run } from "../content/index.ts";
 import { partsOf, withMaybe } from "../client/her.ts";
 import { along, boxPaint, boxPart } from "../client/racks.ts";
+import { turnOf } from "../../../packages/shell/src/app/turn.ts";
 import type { Part } from "../ship/part.ts";
 import { paintOf, plan } from "../ship/plan.ts";
 import type { CardInDeck } from "../rules/types.ts";
@@ -31,28 +40,53 @@ test("in red stands what somebody asks for, and nothing else", () => {
   for (const [id, p] of Object.entries(PEOPLE as unknown as Record<string, { fight?: { asks?: unknown }; run?: { asks?: unknown } }>)) expect(linesOf(id).asks !== null, id).toBe(p.fight?.asks !== undefined || p.run?.asks !== undefined);
 });
 
+// 2026-12-23: on the phone a dock said what somebody does and left out what they ask for, where both did not fit.
+test("at a dock both what somebody does and what they ask for are written, at every size", () => {
+  // A page is 900 high at most and grows with its window from there: 1665 wide is a window of 1728 by 934.
+  for (const [w, h, phone, least] of [[1665, 900, false, 15.5], [1440, 900, false, 14], [1440, 810, false, 13.5], [844, 390, true, 8.5]] as const) {
+    const { cardW, cardH } = slipsOf(w, h, phone);
+    for (const id of Object.keys(PEOPLE)) {
+      const { gives, asks } = linesOf(id);
+      expect(deedLetters({ name: nameOf(id), way: null, text: gives, ...(asks === null ? {} : { foot: asks }) }, cardW, cardH, phone), `${id} at ${w} by ${h}`).toBeGreaterThanOrEqual(least);
+    }
+  }
+});
+
 // 2026-12-22: "Still Ticking joins us", and nothing said what that was.
 test("a part or a person that a signal gives by name can be read before it is taken", () => {
   expect(named([{ v: "heal", n: 3 }, { v: "card", id: "stillTicking" }]).card).toEqual({ id: "stillTicking", level: 0, way: null });
   for (const s of Object.values(SIGNALS)) for (const { gain } of s.choices) for (const u of gain) if (u.v === "card" || u.v === "gain") expect(Object.keys(named([u]))).toHaveLength(1);
 });
 
-// Players two, three and four, 2026-12-22: the small cards had no words, and every one had to be pointed at.
-test("the parts of a long run show their words on the pages of many parts", () => {
-  const ids = [...new Set(start.deck.map((c) => c.id)), "hug", "nip", "boa", "kettleLid", "teaUrn", "coldHands", "dogLead", "letterbox", "niceGun", "tinOpener", "sorryGun", "coatHooks", "bilgePump", "stillTicking", "captainsChair"].filter((id) => { try { return faceOf({ id, way: null }).text !== undefined; } catch { return false; } });
-  const faces = ids.flatMap((id, i) => [faceOf({ id, way: i % 2 === 0 ? null : "own" })]);
-  expect(faces.length).toBeGreaterThan(15);
-  const table = laid(faces, 1728 - 110, 934 * 0.59 - 96, 12);
-  expect(table.size).toBeGreaterThanOrEqual(11);
-  expect(Math.min(...faces.map((f) => lettersAt(table, f)))).toBeGreaterThan(0);
+// Players two, three and four, 2026-12-22: the small cards had no words, and every one had to be pointed at. Then they had words of ten pixels
+// (2026-12-23): now a part says its short rule where the whole has no room in letters that are read.
+test("the parts of a long run say what they do on the pages of many parts, in letters that are read", () => {
+  const ids = ["palm", "sling", "seam", "hug", "nip", "boa", "kettleLid", "teaUrn", "coldHands", "dogLead", "letterbox", "niceGun", "tinOpener", "sorryGun", "coatHooks", "bilgePump", "stillTicking", "captainsChair"];
+  const cards = ids.map((id, i) => ({ id, way: i % 2 === 0 ? null : ("own" as const) }));
+  for (const [w, h] of [[1555, 816], [1330, 816]] as const) {
+    const table = below(cards.map(faceOf), cards.map(briefOf), w, h, 12, [369, 324, 279, 243]);
+    expect(table.size, `${w} wide`).toBeGreaterThanOrEqual(LEAST);
+    for (const c of cards) expect(saysOn(table, c)?.size ?? 0, c.id).toBeGreaterThanOrEqual(LEAST);
+  }
 });
-const everyFace = PART_IDS.flatMap((id) => ([null, "own", "metal"] as const).map((way) => faceOf({ id, way })));
+const every = PART_IDS.flatMap((id) => ([null, "own", "metal"] as const).map((way) => ({ id, way }))), everyFace = every.map(faceOf);
 // Players four and five, 2026-12-22: Tantrum's card lost its last line, and Nip's strip, and that of the Second Lance.
 test("the words of every part, in every way, stand on every card and strip that shows them", () => {
-  const cut = (fits: (f: (typeof everyFace)[number]) => boolean): string[] => everyFace.filter((f) => !fits(f)).map((f) => `${f.name}: ${f.way}`);
-  // The strips at the foot, a card of its own, a card beside the pointer.
-  expect(cut((f) => lettersOf(f, 430 - (f.places > 1 ? 62 + 17 * f.places : 62) - 20, 92 - 40) > 0)).toEqual([]);
-  for (const [w, h] of [[300, 426], [250, 355], [210, 298], [206, 268], [150, 213]] as const) expect(cut((f) => letters(f, w, h, 9) > 0), `${w} by ${h}`).toEqual([]);
+  const cut = (fits: (c: (typeof every)[number]) => boolean): string[] => every.filter((c) => !fits(c)).map((c) => `${c.id}: ${c.way}`);
+  // The strips at the foot, at their widest in a window of 1728 and in one of 1440; a card of its own and one beside the pointer.
+  for (const [w, least] of [[580, LEAST], [473, 13]] as const) expect(cut((c) => { const f = faceOf(c); return lettersOf(f, w - (f.places > 1 ? 62 + 17 * f.places : 62) - 24, 70) >= least; }), `a strip ${w} wide`).toEqual([]);
+  for (const [w, h] of [[300, 393], [250, 355], [430, 256]] as const) expect(cut((c) => letters(faceOf(c), w, h, LEAST, LEAST) > 0), `${w} by ${h}`).toEqual([]);
+  // Smaller ones say it short where they must, and the whole of it comes up beside them.
+  const { cardW, cardH } = slipsOf(1665, 900, false);
+  for (const [w, h] of [[226, 256], [190, 260], [162, 217], [cardW, cardH]] as const) expect(cut((c) => (saysAt(c, w, h, 16.5)?.size ?? 0) >= LEAST), `${w} by ${h}`).toEqual([]);
+});
+// 2026-12-23: 468 of 840 words on thirteen pages were under 16 pixels high at 1728 by 934.
+test("no rule for a desk sets words smaller than the least that is read", () => {
+  for (const [name, css] of Object.entries({ CSS, DOCK_CSS, CHART_CSS, BOOK_CSS })) {
+    const desk = css.replace(/\/\*[^]*?\*\//g, "").split("\n").filter((l) => !/^\s*@(?:media|container)/.test(l)).join("\n");
+    const under = [...desk.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(([, on = ""]) => !on.includes('data-form="phone"')).flatMap(([, on = "", says = ""]) => [...says.matchAll(/font(?:-size)?: (?:[a-z]+ )?(?:\d+ )?([\d.]+)px/g)].filter((m) => Number(m[1]) > 1 && Number(m[1]) < LEAST).map((m) => `${on.trim()} ${m[1]}`));
+    expect(under, name).toEqual([]);
+  }
 });
 // In letters of 14 it takes a line more, as the browser drew it, and the last of its words lay under the edge.
 test("the Second Lance on a small card is written small enough for all of its lines", () => {
@@ -136,4 +170,15 @@ test("a boss's fight that is lost says how much of the ship was left", () => {
   expect(nearOf(foes, [])).toEqual({ left: 60, of: 265 });
   expect(END.lostLine("Everything in Its Place", { left: 20, of: 265 })).toBe("Against Everything in Its Place. It had 20 of 265 left.");
   expect(END.lostLine("The Picket", null)).toBe("Against the Picket.");
+});
+
+// 2026-12-23: the title gave her parts names of its own, so at the first press all of her was another's and made anew: she vanished and stood small on the chart.
+test("no picture of the page that goes, and of her on it, is laid over the page that comes", () => {
+  const turn = (page: string, over: string | null) => turnOf({ turn: turns }, { page: "run", over: null }, { page, over }, "normal");
+  expect([turn("title", null), turn("fight", null), turn("reward", null), turn("run", "over:her")]).toEqual([null, null, null, null]);
+  expect(turn("run", "drawer:settings")).not.toBeNull();
+});
+test("she who lies on the title is she who sets out", () => {
+  expect(startBody().deck).toEqual(start.deck);
+  for (const [way, { parts }] of Object.entries(STARTS)) expect(startBody(parts).deck).toEqual(run.observe(run.newRun({ seed: 3, difficulty: "hard", start: way })).deck);
 });

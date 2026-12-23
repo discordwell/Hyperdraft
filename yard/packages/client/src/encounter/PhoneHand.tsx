@@ -22,6 +22,8 @@ import { dragOf, startPress } from "./drag.ts";
 import { guideMarks } from "./guide.ts";
 import { pullsOf } from "./Hand.tsx";
 import { cannotPlay, slotKey } from "./HandCard.tsx";
+import type { HandTag } from "./Holds.tsx";
+import { HandTagWords, handTags } from "./Holds.tsx";
 import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -42,6 +44,7 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
   const veiled = m.live && m.enc.pending?.choice === "scryPlace";
   const area = m.layout.hand;
   const veil = useVeil(m, m.layout.handCards);
+  const tags = handTags(m);
   const pulls = new Set(m.live ? pullsOf(m) : []);
   const selected = m.hand.findIndex((h) => h.uid === snap.selected && !h.staged);
   return (
@@ -51,7 +54,7 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
       {m.hand.map((h, i) => {
         const r = m.layout.handCards[i];
         if (r === undefined) return null;
-        return <PhoneTab key={h.uid} m={m} slot={h} index={i} rect={r} pulls={pulls.has(h.uid)} />;
+        return <PhoneTab key={h.uid} m={m} slot={h} index={i} rect={r} pulls={pulls.has(h.uid)} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
       })}
       {selected >= 0 && m.layout.handCards[selected] !== undefined && <RaisedFace m={m} slot={m.hand[selected]!} index={selected} tab={m.layout.handCards[selected]!} spendable={spendable.has(m.hand[selected]!.uid)} />}
     </>
@@ -74,7 +77,7 @@ export function tabLines(w: number, symbols: number): { readonly symbols: "besid
 }
 
 /** One card's tab: its cost, its name, its symbols. */
-function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly pulls: boolean }) {
+function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly pulls: boolean; readonly tag?: HandTag }) {
   const store = useStore();
   const snap = useSnap();
   const drag = dragOf(store);
@@ -162,7 +165,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
       </span>
       {beside && (
         <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ flex: "none", display: "flex", alignItems: "center", paddingLeft: disc + 2, height: disc + 1 }}>
-          <Symbols symbols={raw.symbols} size={lines.size} gap={1} />
+          <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} gap={1} />
         </span>
       )}
       <span className="display" data-tab-name={name} style={{ lineHeight: 1.05, minWidth: 0, overflow: "hidden", ...(beside ? { fontSize: PHONE.text, paddingLeft: 2, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" } : { fontSize: r.w >= 84 ? 14 : 13, textIndent: disc + 3, whiteSpace: "nowrap", textOverflow: "ellipsis" }) }}>
@@ -170,7 +173,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
       </span>
       {!beside && (
         <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ display: "flex", alignItems: "center", paddingLeft: r.w >= 84 ? disc + 3 : 0, height: 16, color: "var(--ink)" }}>
-          {choosing && pending !== null ? <span className="display" style={{ fontSize: 12 }}>{pending.choice === "topdeck" ? "ON TOP" : "EXHAUST"}</span> : <Symbols symbols={raw.symbols} size={lines.size} />}
+          {choosing && pending !== null ? <span className="display" style={{ fontSize: 12 }}>{pending.choice === "topdeck" ? "ON TOP" : "EXHAUST"}</span> : <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} />}
         </span>
       )}
       {pending?.choice !== "scryPlace" && (
@@ -178,6 +181,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
           {slotKey(index)}
         </span>
       )}
+      {props.tag !== undefined && <HandTagWords tag={props.tag} small />}
     </div>
   );
 }
@@ -218,7 +222,7 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
     <>
       {!aiming && (
         <div data-raised={uid} data-region="raised-card" style={{ position: "absolute", left: card.x, top: card.y, width: card.w, height: card.h, zIndex: "var(--z-preview)", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
-          <Card face={raw} act={m.act} w={card.w} h={card.h} uid={uid} playable={playable} paired={slot.paired} tips marks={drink} typeWord={false} textFloor={12} />
+          <Card face={raw} act={m.act} w={card.w} h={card.h} trueSize uid={uid} playable={playable} paired={slot.paired} tips marks={drink} typeWord={false} textFloor={12} />
         </div>
       )}
       {/* The column takes no press of its own, only its controls: its empty room lies over the stage, where a tap is the

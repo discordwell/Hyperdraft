@@ -17,6 +17,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { relicsOffered } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { terms } from "../../wiki/terms.ts";
 import { frames, script } from "../facts.tsx";
@@ -89,25 +90,26 @@ describe("each trophy a phone draws names its page", () => {
     for (const id of ["reward-trophy", "boss-trophies"]) {
       const store = framed(id);
       const o = obsOf(store);
-      const offered = o.screen.view === "reward" && o.screen.choice.choice !== "card" ? o.screen.choice.options.map((r) => r.relic as string) : [];
+      const offered = o.screen.view === "reward" ? relicsOffered(o.screen.choice).map((r) => r.relic as string) : [];
       expect(offered.length, id).toBeGreaterThan(0);
       for (const size of PHONE_SIZES) {
-        const rows = tagsOf(drawn(store, size), "data-trophy-of");
-        expect(rows.map((r) => r.v), `${id} ${size.w}x${size.h}`).toEqual(offered);
-        for (const r of rows) expect(r.tag, `${id} ${size.w}x${size.h}`).toContain(`data-thing="r:${r.v}"`);
+        // Each stands in a locker, and what he holds a finger on there is the offer itself, under the row (storeroom.tsx).
+        const rows = tagsOf(drawn(store, size), "data-offer");
+        expect(rows.map((r) => r.v), `${id} ${size.w}x${size.h}`).toEqual(offered.map((r) => `relic/${r}`));
+        for (const [i, r] of rows.entries()) expect(r.tag, `${id} ${size.w}x${size.h}`).toContain(`data-thing="r:${offered[i]}"`);
       }
     }
   });
 
-  it("on the shop's shelf", () => {
+  it("on the shop's trays", () => {
     const store = framed("shop");
     const o = obsOf(store);
     const sold = o.screen.view === "fence" ? o.screen.relics.filter((r) => !r.sold).map((r) => r.relic as string) : [];
     expect(sold.length).toBeGreaterThan(0);
     for (const size of PHONE_SIZES) {
-      const shelf = tagsOf(drawn(store, size), "data-control").filter((x) => x.v.startsWith("trophy-"));
-      expect(shelf.map((x) => x.v.slice("trophy-".length)), `${size.w}x${size.h}`).toEqual(sold);
-      for (const x of shelf) expect(x.tag).toContain(`data-thing="r:${x.v.slice("trophy-".length)}"`);
+      const trays = tagsOf(drawn(store, size), "data-tray").filter((x) => sold.includes(x.v));
+      expect(trays.map((x) => x.v), `${size.w}x${size.h}`).toEqual(sold);
+      for (const x of trays) expect(x.tag).toContain(`data-thing="r:${x.v}"`);
     }
   });
 

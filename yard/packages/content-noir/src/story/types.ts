@@ -30,10 +30,9 @@ export type When<T> = { readonly when: readonly FlagCondition[]; readonly then: 
 /**
  * A close that hands on a drawn or street lead its speaker knows (section 11.2; BUILD-WORDS W5, W6): the close shows the
  * lead's pin and name under a thin rule, and that lead's card shows who brought it. The card's face is `by`, else the
- * close's speaker (Augie brings no lead: his closes leave the lead's own bringer); `says` goes before the lead's own line,
- * on that card only.
+ * close's speaker (Augie brings no lead: his closes leave the lead's own bringer).
  */
-export type HandOn = { readonly by?: Speaker; readonly says?: string };
+export type HandOn = { readonly by?: Speaker };
 
 /**
  * The found thing a close shows in front of its dimmed place (BUILD-WORDS W6; the pictures W13 painted, `close/<x>`):
@@ -41,9 +40,6 @@ export type HandOn = { readonly by?: Speaker; readonly says?: string };
  * none shows its place alone.
  */
 export type ClosePicture = { readonly cracked?: ArtKey; readonly passed?: ArtKey; readonly when?: readonly When<ArtKey>[] };
-
-/** A second speech after the close's own (the school: Augie's line, then Stanley's), its speaker's face beside it. */
-export type Answer = { readonly speaker: Speaker; readonly line: Words };
 
 export type CaseStory = {
   readonly case: CaseId;
@@ -57,7 +53,6 @@ export type CaseStory = {
   /** What is said when he is out of it with nothing paid (an arrest). Absent: no close is told. */
   readonly unpaid?: Words;
   readonly swap?: readonly When<{ readonly cracked: Words; readonly passed?: Words }>[];
-  readonly answer?: Answer;
   readonly picture?: ClosePicture;
   /** An elite's or a boss's portrait at the head of its reward's receipt, saying whose take the cards are (W6). */
   readonly head?: Speaker;
@@ -104,13 +99,8 @@ export type Channel = {
   readonly shows: ArrivalShow;
   /** Who the channel is, for `LeadStory.about`. */
   readonly speaker?: Speaker;
-  /**
-   * Who stands at the door with a lead that comes this way (the road kid with Tuesday's chalk): on a card whose face is
-   * theirs, the act's joint goes before the lead's own line (BUILD-WORDS W5, "Old Tuesday sent me.").
-   */
+  /** Who stands at the door with a lead that comes this way (the road kid with Tuesday's chalk). */
   readonly bringer?: Speaker;
-  /** The lead-in a lead card by this channel's bringer says before its line, by act: no arrival is told in words. */
-  readonly joint: Readonly<Partial<Record<ActNo, string>>>;
 };
 
 export type DayOff = "rest" | "study" | "fence";
@@ -194,14 +184,12 @@ export type ArrivalWhy = "followUp" | "drawn" | "street" | "midpoint" | "elite";
 export type Arrival = { readonly lead: LeadId; readonly why: ArrivalWhy; readonly soured: boolean };
 
 /** The lead a close scene hands on (HandOn): its pin under the thin rule, and who brings it to its card. */
-export type Handed = { readonly lead: LeadId; readonly by?: Speaker; readonly says?: string };
+export type Handed = { readonly lead: LeadId; readonly by?: Speaker };
 
 export type Passage = {
   readonly where: "scene" | "office";
   readonly speaker: Speaker | ChannelId;
   readonly lines: readonly string[];
-  /** A scene's second speech (CaseStory.answer). */
-  readonly answer?: { readonly speaker: Speaker; readonly lines: readonly string[] };
   /** A scene's found thing, in front of its dimmed place (ClosePicture). */
   readonly picture?: ArtKey;
   /** A scene's handed-on lead. */

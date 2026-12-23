@@ -2,7 +2,7 @@
 // looker-rules.md, looker-screen.md, looker-first-timer.md). Each test names the finding it holds, and fails with its fix
 // taken out:
 //
-// - the act seams drawn over the page, and the heal between acts said on the act card, never as a rest (rules 1);
+// - the act seams drawn over the page, and the heal between acts shown in the run bar (rules 1);
 // - a foe's traits said in its plate's tooltip and in its hits' (rules 2, first-timer 2); the Pay Wagon's call by its
 //   own glyph (rules 3); a hit's glyph never its party's move's (rules 17);
 // - the owner's line held long enough to read (rules 5); a card that gives no Block never wears the Block shield
@@ -33,8 +33,9 @@ import { game } from "../../content/index.ts";
 import { STARTER, fight } from "../../content/keys.ts";
 import { OWNER_LINE } from "../../mechanics/debt/observe.ts";
 import { cardLineOf } from "../../mechanics/line/data.ts";
+import type { LineState } from "../../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
-import { fightOf } from "../../test/helpers/fight.ts";
+import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
 import { lay as layIn } from "./pack.tsx";
 import { HOLD } from "../beats.tsx";
 import { script } from "../facts.tsx";
@@ -42,10 +43,10 @@ import { lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
 import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, offWords } from "../line.tsx";
-import { godsAnswer } from "../offer.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
+import { turnOf } from "../turn.tsx";
 import { cardGlyph, encounterOf, foePlate, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
 
 const engine = client.engine;
@@ -89,22 +90,19 @@ describe("the seams between acts", () => {
     ev({ e: "encounterStarted" }),
   ] as unknown as Log<GameEvent>;
 
-  // Rules 1: since T5 the acts place their seams; core played them and the client drew none, and said the act's heal
-  // as a rest she never took ("+201 YOU REST. GO ON.").
-  it("are read off the step: the closing, the act card with the heal between acts, the opening; and no rest is said", () => {
+  // Rules 1: since T5 the acts place their seams; core played them and the client drew none.
+  it("are read off the step: the closing and the opening, with the health the way gave back for the run bar", () => {
     expect(seamOf(log)).toEqual([
       { picture: "scene/a1-close", lines: [{ by: "Wheels", text: "Through the gate." }] },
-      { picture: ART.plate(2), lines: [{ by: null, text: "Act Two: No Man's Land" }, { by: null, text: "You heal 21 on the way." }] },
       { picture: "scene/a2-open", lines: [{ by: "Wheels", text: "Dinner." }] },
     ]);
-    expect(healedBefore(log)).toBeNull();
+    expect(healedBefore(log)).toBe(21);
     expect(seamOf([ev({ e: "encounterStarted" })] as unknown as Log<GameEvent>)).toBeNull();
   });
 
   it("are drawn over the page the step came to, one picture at a time, and done once gone through", () => {
     const seam = seamFromContent(1)!;
-    expect(seam.length).toBeGreaterThanOrEqual(3);
-    expect(seam.some((p) => p.lines.some((l) => l.text === "Act Two: No Man's Land"))).toBe(true);
+    expect(seam.length).toBeGreaterThanOrEqual(2);
     expect(script().frames.some((f) => f.id === "seam-1")).toBe(true);
     const store = storeOf(frame("seam-1"));
     store.send({ kind: "local", msg: { t: "seamOf", act: 1 } });
@@ -147,7 +145,7 @@ describe("a foe's intent and plate", () => {
   // Rules 17: a Sister's hit and her penance were two like bells; a hit and its party's move one picture.
   it("draw a party's hit apart from its own move", () => {
     expect(glyphs["bell_hit"]!.svg).not.toBe(glyphs["bell"]!.svg);
-    expect(glyphs["sack_hit"]!.svg).not.toBe(glyphs["sack"]!.svg);
+    expect(glyphs["bayonet_coin"]!.svg).not.toBe(glyphs["bayonet"]!.svg);
     expect(glyphs["broom_hit"]!.svg).not.toBe(glyphs["broom"]!.svg);
   });
 });
@@ -197,6 +195,22 @@ describe("the words of the line and the turn", () => {
     expect(afterLine(end, 9)).toContain("wipe out");
   });
 
+  // 2026-12-23, a fresh player on Hard: with Bail Money the sticker said "−0" of a ride whose hover said "you take 209".
+  it("say a ride that takes all her health and her coin, where Bail Money stands her up", () => {
+    const s = edit(game, fightOf(game, fight("a1-example"), ["ollie", "ollie", "ollie", "ollie", "ollie"], { parts: ["bail_money"], gold: 60, hp: 1 }), (es) => {
+      es.enc.player.block = 0;
+      (es.enc.mech![LINE] as unknown as LineState).closing = 40;
+    });
+    const turn = turnOf(s)!;
+    const ride = turn.ends.find((e) => e.kind === "ride")!;
+    const after = endTurn(game, s, "ride").state;
+    expect(after.run.gold).toBe(0);
+    expect(ride.after).toMatchObject({ coin: 60, bail: after.run.hp });
+    expect(afterLine(ride, 1)).toContain(`stand up at ${after.run.hp}`);
+    const m = unescape(wrap(storeOf(s), createElement(Sticker, { turn, open: true, hp: 1 })));
+    expect(m).toContain(`0 → ${after.run.hp}`);
+  });
+
   // First-timer 7: Whistled with a line open, END TURN went grey and nothing said how to end the turn.
   it("say how the turn ends while she cannot ride", () => {
     const marks = { grabbedBy: null, roped: false, whistled: true, sand: 0, marked: false, heckled: false };
@@ -230,8 +244,7 @@ describe("the pages between fights", () => {
     expect(m).toContain('data-shadow-of="villain"');
     // A picture, never a control: no tab stop.
     for (const p of people) expect(p.tag).not.toContain(`tabindex="0"`);
-    const say = m.slice(m.indexOf("data-gods-say"));
-    expect(words(say.slice(0, say.indexOf("</p>")))).toMatch(/^.*The dark gods/);
+    expect(tagsWith(m, "data-gods")).toHaveLength(1);
   });
 
   // First-timer 12: the card reward had no title, and the fight's coin came with no word.
@@ -252,18 +265,6 @@ describe("the pages between fights", () => {
     expect(key.length).toBeGreaterThan(1);
     for (const f of key) expect(onMap.has(f), f).toBe(true);
   });
-
-  // Rules 13, first-timer 9: Walk on closed the band, so the gods' refusal was never drawn, and a gift taken made the
-  // page's parts jump down.
-  it("draw the gods' answer in the band once their offer is closed", () => {
-    const store = storeOf(frame("run"));
-    const m = store.getSnapshot().model;
-    const refused = godsAnswer(1, { t: "refused" })!;
-    expect(refused).not.toBeNull();
-    const draw = (model: Model) => words(wrap(store, createElement(client.views.run, { model, send: () => undefined, box: box1024 })));
-    expect(draw({ ...m, answer: { t: "refused" } })).toContain(refused);
-    expect(draw(m)).not.toContain(refused);
-  });
 });
 
 // ---- the replay -----------------------------------------------------------------------------------------------------------
@@ -276,8 +277,6 @@ describe("the replay of their turn", () => {
     expect(said).toEqual({ ev: "bailiff", n: 1 });
     expect(saidAt(at(ev({ e: "hit" }), [{ beat: "turn", who: FIG.foe(2) }]), said)).toBe(said);
     expect(saidAt(at(ev({ e: "turnStarted" }), [{ beat: "turn", who: FIG.hero }]), said)).toBeNull();
-    expect(saidAt(at(mech(DEBT, DEBT_EV.cut), [{ beat: "hold" }]), null)).toEqual({ ev: "cut", n: 1 });
-    expect(HOLD.cut).toBeGreaterThanOrEqual(2000);
   });
 
   // LN501: the line is never lost, so the slice draws nothing of it lost; the coin is drawn as the replay folds it.

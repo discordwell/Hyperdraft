@@ -296,10 +296,9 @@ describe("a second game's pose plan", () => {
   });
 });
 
-// Regression (HB): the second game's disk plan was sized at 100 pictures when it started, a constant passed to `yard
-// new`, and nothing sized it again once the game had content; a batch of 300 to 500 would have filled the volume. The
-// catalog every art stage runs now sizes it at the art plan's figure and refuses to write jobs the volume cannot hold.
-describe("the disk plan at the art plan's figure", () => {
+// A batch of 300 to 500 pictures once would have filled the volume: the catalog refuses to write jobs the volume cannot
+// hold.
+describe("the pictures' room at the art plan's figure", () => {
   const plan = artPlan(loaded(scratchRoot()), { style: "L", recipe });
   const repo = resolve(YARD, "..");
   const m: Manifest = manifestAt(repo);
@@ -312,7 +311,7 @@ describe("the disk plan at the art plan's figure", () => {
     expect(diskFigure(scaffold, null)).toBeNull();
   });
 
-  it("sizes the plan's pictures at the figure, and fails a volume that does not hold it with the floor", () => {
+  it("sizes the room at the figure, and fails a volume that does not hold it with the floor", () => {
     const figure = { pictures: 400, why: "a test" };
     const room = testDir("yard-disk-");
     const big = diskAt(m, figure, testVolume(room, 200 * GiB));
@@ -365,7 +364,7 @@ describe("a game at its scaffold", () => {
     expect(plan.stderr).toBe("");
     expect(plan.status).toBe(0);
     expect(plan.stdout).toContain("budget: 0 pictures");
-    expect(plan.stdout).toContain("the art plan counts no picture yet, so the run's disk plan stands");
+    expect(plan.stdout).toContain("the art plan counts no picture yet, so its room is not sized yet");
     const jobs = run([]);
     expect(jobs.status).toBe(2);
     expect(jobs.stderr).toMatch(/stub's manifest names no art\.style/);

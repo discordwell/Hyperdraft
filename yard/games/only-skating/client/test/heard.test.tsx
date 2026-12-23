@@ -1,0 +1,52 @@
+// What of a fight is heard (heard.ts, sounds.ts): that all it asks for is there to be played, and that how loud a sound is
+// says what it means to.
+
+import { describe, expect, it } from "vitest";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { ActionKey, GameAudio, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
+import { fight } from "../../content/keys.ts";
+import { fightOf } from "../../test/helpers/fight.ts";
+import client from "../index.tsx";
+import type { Shape } from "../shape.tsx";
+import { CROWD_SOUNDS } from "../sounds.ts";
+
+const audio = client.audio as GameAudio<Shape>;
+
+describe("the fight, heard", () => {
+  // A level is added to the bus's: the crowd's were written the other way round, and three people cheering were 14 dB louder
+  // than all of them.
+  it("has no sound over its bus's own level, and a crowd that grows louder as it grows", () => {
+    for (const [id, s] of Object.entries(audio.sounds)) expect(s.level, id).toBeLessThanOrEqual(0);
+    for (const kind of ["cheer", "roar"]) for (let n = 1; n < 6; n++) expect(CROWD_SOUNDS[`crowd.${kind}.${n}`]!.level, `${kind} ${n}`).toBeLessThan(CROWD_SOUNDS[`crowd.${kind}.${n + 1}`]!.level);
+  });
+
+  it("asks for sounds there are: her tricks, the line's notes, a ride, their blows, and a landing with its way up to it", async () => {
+    const clock = new ManualClock();
+    const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: createReplayer });
+    store.loadFixture(fightOf(game, fight("a1-first-boots"), ["ollie", "kickflip", "three_sixty", "fifty_fifty", "nose_grab"], { act: 1 }) as Shape["state"]);
+    store.settleNow();
+    const asked: (Pick<SoundAsk, "after"> & { readonly sound: string; readonly at: number })[] = [];
+    store.replayer.subscribe((d) => {
+      for (const b of d.beats) if (b.beat === "sound") asked.push({ sound: b.sound, at: d.at + (b.after ?? 0) });
+    });
+    for (const want of ["play:", "play:", "endTurn:ride", "play:", "play:", "endTurn:land"]) {
+      const key = store.getSnapshot().legal.map((l) => String(l.key)).find((k) => k.startsWith(want));
+      expect(key, want).toBeDefined();
+      expect(store.press(key as ActionKey)).toBeNull();
+      for (let i = 0; i < 4000 && store.getSnapshot().shell.busy; i++) {
+        clock.advance(16);
+        if (i % 4 === 0) await Promise.resolve();
+      }
+      clock.advance(400);
+    }
+    for (const a of asked) expect(audio.sounds, a.sound).toHaveProperty([a.sound]);
+    const names = new Set(asked.map((a) => a.sound));
+    for (const id of ["board.pop", "board.down", "line.note", "board.push", "foes.boots", "foe.comes.2", "land.breath"]) expect(names, id).toContain(id);
+    // The way up ends as the blow lands.
+    const rise = asked.find((a) => a.sound.startsWith("land.rise"))!, hit = asked.find((a) => a.sound.startsWith("land.hit"))!;
+    expect(Math.abs(rise.at + audio.sounds[rise.sound]!.ms - hit.at)).toBeLessThanOrEqual(20);
+  });
+});

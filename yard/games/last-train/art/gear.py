@@ -142,40 +142,9 @@ def driver():
     pieces['glint'] = glint
 
 
-def trucks(im):
-    a = np.array(im)[:, :, 3] > 100
-    bottom = np.where(a)[0].max()
-    # Fit the lower arcs, clear of the springs and truck bar.
-    edges = np.diff(np.r_[0, a[bottom-7], 0])
-    centers = []
-    radii = []
-    for l, r in zip(np.where(edges == 1)[0], np.where(edges == -1)[0]):
-        x = np.arange(l-5, r+5)
-        y = bottom - a[bottom::-1, x].argmax(axis=0)
-        cx, cy, c = np.linalg.lstsq(np.stack([2*x, 2*y, np.ones_like(x)], 1),
-                                    x*x+y*y, rcond=None)[0]
-        centers.append(round(cx+.5))
-        radii.append(math.sqrt(c + cx**2 + cy**2))
-    radius = round(np.median(radii))
-    assert len(centers) in (4, 6)
-    return [int(bottom+1-radius), radius, *centers]
-
-
-def truck_table():
-    table = {}
-    for path in sorted(ART.glob('char.car_*.idle.webp')):
-        key = path.stem.split('.')[1]
-        idle = trucks(painting(key))
-        table[key] = idle
-        if (ART / f'char.{key}.attack.webp').exists():
-            attack = trucks(painting(key, 'attack'))
-            if attack != idle:
-                table[key + '_attack'] = attack
-    table['hook_car'] = trucks(painting('hook_car'))
-    # The bare car is cut below from the same six-wheel trucks as the loaded cars.
-    # Its positions are in the generated flatcar picture, whose wheel marks turn in gear.ts.
-    table['car_flat'] = [187, 68, 130, 271, 378, 768, 875, 1012]
-    return table
+# The bare car is cut below from the same six-wheel trucks as the loaded cars. Its wheels' middles and radius in the
+# generated flatcar picture, whose wheel marks turn in gear.ts.
+FLAT_WHEELS = [[x, 187, 68] for x in (130, 271, 378, 768, 875, 1012)]
 
 
 def flatcar():
@@ -246,18 +215,6 @@ def trolley():
     wheel = car.crop((90, 329, 172, 411))
     wheel.paste(wheel.crop((0, 0, 41, 82)).transpose(Image.Transpose.FLIP_LEFT_RIGHT), (41, 0))
     pieces['flange'] = disc(wheel, 41)
-
-
-def stances():
-    data = {}
-    for key in ('yard_bull', 'rail_gang', 'tie_burner', 'brand_hand', 'brand_inspector', 'committee_man'):
-        data[key] = []
-        for pose in ('idle', 'attack', 'hit'):
-            a = np.array(painting(key, pose))[:, :, 3] > 32
-            xs = np.where(a[np.where(a)[0].max()-44:])[1]
-            data[key].append([int(xs.min()+xs.max())//2, int(np.ptp(xs))])
-    return data
-
 
 
 def treadmill():
@@ -341,16 +298,8 @@ def save():
     for key, rect in boxes.items():
         code += f'  {key}: {json.dumps(rect)},\n'
     code += '} as const;\n'
-    code += '\n// Axle height, radius, then the wheel centres from left to right.\n'
-    code += 'export const TRUCKS: Readonly<Record<string, readonly number[]>> = {\n'
-    for key, axles in truck_table().items():
-        code += f'  {key}: {json.dumps(axles)},\n'
-    code += '};\n'
-    code += '\n// Middle and span of the boots in idle, attack and hit.\n'
-    code += 'export const BOOTS: Readonly<Record<string, readonly [number, number][]>> = {\n'
-    for key, stance in stances().items():
-        code += f'  {key}: {json.dumps(stance)},\n'
-    code += '};\n'
+    code += '\n// The bare flatcar\'s wheels: middle and radius. Every painted figure\'s are in stands.json (art/take_in.py).\n'
+    code += f'export const FLAT_WHEELS: readonly (readonly [number, number, number])[] = {json.dumps(FLAT_WHEELS)};\n'
     (RAIL/'gear-cuts.ts').write_text(code)
 
 

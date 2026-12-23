@@ -79,14 +79,20 @@ export type Motion = {
   readonly lets?: Lets;
   /** Whether he passes in front of the row (his kindnesses) and not behind it. */
   readonly front?: boolean;
+  /** Whether he stays as it leaves him, and never goes home from it. */
+  readonly lies?: boolean;
   readonly more?: (s: Loose, m: Moment) => void;
 };
 
 const { sin, cos, PI, abs, max } = Math;
 
+/** He flat on his back, his arms out over his head (`falls`), and how far into the move he lands. */
+const FLAT = st({ yaw: 0.95, lean: 0.06, bow: -0.08, nod: -0.12, tilt: 0.1, near: [40, 30, 6], far: [-40, 26, 4], curl: 0, wide: 0.35 });
+export const LANDS = 0.19;
+
 export type MotionName =
   | "pounce" | "shout" | "wave" | "pop" | "gift" | "bars" | "duck" | "selfie" | "tiptoe" | "weld"
-  | "hug" | "slam" | "point" | "stomp" | "read" | "lights" | "dance" | "bang" | "hush" | "dare" | "chase";
+  | "hug" | "slam" | "point" | "stomp" | "read" | "lights" | "dance" | "bang" | "hush" | "dare" | "chase" | "falls";
 
 export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
   // Pounce, bars, duck and weld are the second hand's (Codex, 2026-12-22), kept as the better of two of each.
@@ -269,5 +275,19 @@ export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
     wind: st({ jaw: 1, eyes: 1.3, near: [34, 40, 26], far: [-34, 42, 22], curl: 0.9 }),
     hit: st({ jaw: 1, eyes: 1.3, near: [34, 40, 26], far: [-34, 42, 22], curl: 0.9 }),
     hold: st({ jaw: 0.6, near: [36, 20, 28], far: [-36, 22, 24], curl: 0.9 }),
+  },
+  // Off his feet and over onto his back, away from what hit him: one bounce, his legs drop, and he lies there, eyes shut.
+  falls: {
+    go: "run", stand: "home", fly: "none", grip: "near", lies: true, wind: FLAT, hit: FLAT, hold: FLAT,
+    more: (s, m) => {
+      const u = m.t / LANDS, down = Math.min(1, u) ** 2, after = max(0, u - 1);
+      const bounce = after > 0 && after < 0.8 ? sin((after / 0.8) * PI) : 0;
+      const legs = u < 1 ? down : max(0, 1 - after / 1.1) ** 2;
+      s.roll = 1.5 * down - 0.13 * bounce;
+      s.up = 0.14 * sin(Math.min(1, u) * PI) - 0.2 * down + 0.06 * bounce;
+      s.stepNear = 1.15 * legs; s.stepFar = 0.75 * legs;
+      s.eyes = u < 1 ? 1.4 : 0.05;
+      s.jaw = u < 1 ? 1 : 0.35 + 0.4 * bounce;
+    },
   },
 };

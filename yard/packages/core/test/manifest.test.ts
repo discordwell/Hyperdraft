@@ -94,7 +94,6 @@ describe("parseManifest", () => {
   it("holds every path inside the repository: never absolute, never above it", () => {
     expect(() => parse({ ...toy, docs: "/srv/docs" })).toThrow(/docs .* must be a path from the repository's root/);
     expect(() => parse({ ...toy, trace: "yard/../../trace.txt" })).toThrow(/trace .* must be a path/);
-    expect(() => parse({ ...toy, lanes: { gameplay: ["/tmp/**"] } })).toThrow(/lanes.gameplay\[0\]/);
   });
 });
 

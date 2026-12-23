@@ -2,7 +2,7 @@
 // give, `asks` is what they want for it, in a sentence that can be read without the other: the page where they ask to come
 // aboard sets the two apart. The words and the exact rules: D of the pool.
 
-import { rule } from "../fight/types.ts";
+import { rule, squeezed } from "../fight/types.ts";
 import type { C, Hand, SeenFoe, SeenThing } from "../fight/types.ts";
 import type { Person } from "../rules/types.ts";
 import { NUMBERS } from "./numbers.ts";
@@ -108,14 +108,15 @@ export const PEOPLE = {
     tier: "ship", looks: "tongue",
     // Each ship once, or one hand would keep a ship that is alone still for ever (the lead, 2026-12-23).
     fight: rule({
-      n: { turns: 1 }, text: "The first time you let go of a ship, it does nothing that turn.",
+      n: { turns: 1, ships: 2 }, text: "The first {ships:word} ships you let go of in a fight do nothing that turn.",
       on: {
         letGo: (c, _a, n, l) => {
           const f = c.foe(l.id);
           if (!f || l.why !== "drop") return;
-          const often = Number(f.memo["sixtieth"] ?? 0);
-          if (often > c.holders("qsixtieth").length || f.still > 0) return;
+          const often = Number(f.memo["sixtieth"] ?? 0), ships = Number(c.noted("sixtieth", "ships") ?? 0);
+          if (often > c.holders("qsixtieth").length || (often === 0 && ships >= n.ships) || f.still > 0) return;
           c.memo(f, "sixtieth", often + 1);
+          if (often === 0) c.note("sixtieth", "ships", ships + 1);
           c.still(f, n.turns);
         },
       },
@@ -124,11 +125,11 @@ export const PEOPLE = {
   lunt: {
     tier: "plain", looks: "fan",
     fight: rule({
-      n: { x: 2 }, text: "The first hand on each ship has {x:times} its grip there.",
+      n: { x: 2 }, text: "The first hand on each ship has {x} more grip there.",
       on: {
         grab: (c, a, _n, id) => { const f = c.foe(id); if (f && f.memo["heard"] === undefined) c.memo(f, "heard", a.id); },
         // Asked of a hand that is not there yet: as if it were the first.
-        power: (c, a, n, g, on) => { const f = c.foe(on); return f && (f.memo["heard"] ?? c.holders(f.id)[0]?.id ?? a.id) === a.id ? g * n.x : g; },
+        power: (c, a, n, g, on) => { const f = c.foe(on); return f && (f.memo["heard"] ?? c.holders(f.id)[0]?.id ?? a.id) === a.id ? g + n.x : g; },
       },
     }),
   },
@@ -346,13 +347,21 @@ export const PEOPLE = {
   },
   norm: {
     tier: "plain", looks: "engine",
+    // Whatever hurts it, and not only a throw: asked for so by the lead, 2026-12-23. For throws alone she threw her cargo away.
     fight: rule({
-      n: {}, text: "A ship hit by a throw is shoved into your hands: each hand that holds it squeezes at once.",
-      on: { threw: (c, _a, _n, t) => { for (const id of t.hit) for (const a of c.holders(id)) c.squeeze(a); } },
+      n: {}, text: "A ship that is hurt, but not by a squeeze, is shoved into your hands: each hand that holds it squeezes at once.",
+      on: {
+        anyHurt: (c, _a, _n, f, _x, by) => {
+          if (f.hull <= 0 || f.kind === "everythingInItsPlace" || squeezed(c, f, by) || c.noted("norm", "shoves") === 1) return;
+          c.note("norm", "shoves", 1);
+          for (const a of c.holders(f.id)) if (f.hull > 0) c.squeeze(a);
+          c.note("norm", "shoves", 0);
+        },
+      },
     }),
   },
 
-  // The great ones: in the bosses, or by a signal.
+  // The great ones, in the bosses or by a signal, and Maud.
   bernadette: {
     tier: "ship", looks: "mast", great: true,
     fight: rule({
@@ -403,8 +412,9 @@ export const PEOPLE = {
     }),
   },
   maud: {
-    tier: "signal", looks: "mast", great: true,
-    fight: rule({ n: {}, text: "As a turn ends, each empty hand hits the ship with the least hull for its grip.", on: { empty: (c, a) => { const f = c.weakest(), x = c.power(a); if (f && x > 0) c.hurt(f, x, a); } } }),
+    // By her signal, and from the second act on wherever somebody is met: asked for so by the lead, 2026-12-23. The signal alone brought her to hardly any run.
+    tier: "plain", looks: "mast", acts: [2, 3],
+    fight: rule({ n: { share: 2 }, text: "As a turn ends, each empty hand hits the ship with the least hull for half its grip.", on: { empty: (c, a, n) => { const f = c.weakest(), x = Math.ceil(c.power(a) / n.share); if (f && x > 0) c.hurt(f, x, a); } } }),
   },
   ifeoma: {
     // Not in the first act: asked for so by the lead, 2026-12-23. Hauling Hook grown to Second Cast stands there too, and would rest every other turn.

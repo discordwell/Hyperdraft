@@ -1,0 +1,161 @@
+# Pages the shell draws, and what a game places on its own
+
+Paths are from `yard/packages/shell/`.
+
+## A phone held sideways
+
+`forms: ["desk", "phone"]` on the client. The shell then lays a small window out in a box of its own size, 712 by 300 to 932 by
+430, one design pixel to one of the screen's (`src/layout/screens.ts`). Every view, the stage and the layout functions branch on
+`box.form`. What a finger presses is 44 px high (`--tap-min`). An iPhone in Safari held sideways is **750 by 340** (712 by 300 on
+a small one), so look at those two first, in WebKit. A desk window of 1728 by 934 is the owner's: `fillsWindow: true` lets
+pages reach its sides.
+
+## A card taken out of the deck
+
+`<TakeOut>` (`src/ui/TakeOut.tsx`). The page keeps one `useState`; a button named `TAKE_OUT.open` opens it. The deck shows only
+after that press, the first press on a card only picks it, one button takes it, and Back, Escape or a press outside pays
+nothing. The shortest whole one is `ShopWithDeck` in `games/only-skating/client/shop.tsx`.
+
+- `key: null` leaves a card in: it stands dim, and `why` says why.
+- `copy` puts cards alike in one pile. `wide` gives the picked card a phone's whole column, for cards that say much.
+- `draw` puts the game's own card in place of the shell's.
+- Before a pick, the place the picked card will take and the button with its price already stand there, grey, so nothing moves
+  when one is picked.
+- The gesture names both presses, or a bot stops there: `via: [TAKE_OUT.open, TAKE_OUT.pick(uid)]`, each as `[data-control="…"]`.
+
+## Cards that stay in play
+
+`<InPlay faces fired phone zone />` (`src/ui/InPlay.tsx`), a row of plaques that light as their card does something. Give it the
+cards of the presented view, and `fired` from the slice's `onCue` for core's `triggered` event.
+
+## The game remembers him
+
+The shell counts each finished run by itself. A game says where it stands and what beat it with `runSaid` (`howFar` and
+`whatBeat` in `packages/protocol`), and a page it draws itself places the parts from `src/ui/Past.tsx`: `<StreakLine />` and
+`<LastRuns />` by NEW RUN, `<GivesUp />` where a new run ends a saved one, `<BeatBy />` and `<EndLine />` on an ending. A streak
+ends at a loss; a run given up counts as neither, and the page says so. A browser that finished no run sees none of it.
+
+## The new-run page
+
+The shell draws one, and most games keep it. A game that wants its own ground gives `views.newRun` and puts the shell's parts on
+it (`src/app/NewRun.tsx`, `src/ui/Past.tsx`): `<HowHard />` picks Regular or Hard, `difficultyLine(words, difficulty)` says what
+that does, `<Tunings />` and `<RecordNotice />` draw themselves only where they are wanted, `<GivesUp />` and `<StreakLine />`
+are as above. A whole one: `HowHardCard` in `games/beast/client/cover.tsx`.
+
+## A run begins on the newest build
+
+A tab left open keeps the build it was opened on, so every run begun in it was played on that one. Now START, and an ending's
+way on, first ask which build is live (`src/app/newest.ts`): the page's own first script against the one `build.json` names.
+Where it is a newer one the page loads itself anew and that run begins on it, with the difficulty and the deal he picked: one
+press and one run. Nothing has to be written for it.
+
+- The page asks ahead, on the new-run page and at a run's end, so the press seldom waits, and never longer than 400 ms. With no
+  answer, or a newer page that does not come in 3 s, the run begins where he is.
+- A title he comes back to loads itself anew by itself, once the browser has the newer build. A title with a run to go on with
+  does not, for the newer build may not open that run, and an ending stays until he leaves it.
+- A game begins a run by `send({ kind: "newRun", ... })`, as before. A page under `?hooks=1` stays the build it was opened on.
+
+## The title over a saved run
+
+`goingOn(shell.save)` (`src/app/going-on.ts`) gives the button on the run the browser holds: its label, its words, and whether it
+stands before NEW RUN. A run that goes on has CONTINUE, first. One that is won has only its ending left: SEE THE ENDING, after
+NEW RUN, which asks nothing there and gives nothing up. The shell's title does this by itself; a title a game draws takes the
+label and the order from it. The title before the script (`node/early.ts`) is drawn once more for a won run, from the same page.
+
+## A card's face
+
+A face shares its height between its picture and its words (`fitText` in `src/ui/card/Card.tsx`). In order: the words stand at
+their largest with the picture whole; the words get smaller; the picture gets lower, while it is still 22 px high; and only when
+nothing else holds the words does the picture go. A game whose player reads the hand from a distance sets `textLeast`, the size
+its words are kept at: they go under it, down to 12 px, only to keep the picture. With `wordsFirst` as well the picture gives way
+to them altogether: it goes down to nothing before the words go under that size (`least` and `wordsFirst` on the shared hand).
+
+- A game that draws a strip across the foot of its cards (`band` in the skin's `card`) answers null for a card with nothing to
+  stand there, and that card's words and picture have the room.
+
+- A name that is too long for its face tries smaller letters on up to three lines before it breaks inside a word.
+- A card prints its rules in the letters of what it stands in, so inside a button (a reward, a shop) it takes the display face
+  and in the deck's list the body's. `card` in the skin's `fonts.faces` names one face for them wherever the card stands.
+- `roomyRow` (`src/ui/hand.ts`) stands a hand as large as its row allows. `handRow` lays the same cards smaller, then as a fan,
+  when there are too many.
+
+## The hand
+
+`<Hand>` (`src/ui/hand/Hand.tsx`) is one hand for every game: the row, the look at one card, the places a card can go, the drag,
+the click that picks up and the click that plays, the number keys, and the questions a hand is asked ("Exhaust 2 cards"). It is
+drawn once over the whole page, after the table. The game says which cards it holds and every way each can go now (`HandCard`),
+where the row, the open table and the places stand, and keeps which card is up in its own state.
+
+- `layHand` (`lay.ts`) lays the row: whole cards while their rules can be read, then narrow faces (cost, picture, name and what
+  it gives), then a fan.
+- A card that can't be played has its reason in `why`, and it is said when the card comes back.
+- `gives` and `onGive` let a place hold a card before anything is sent: the first of two that are combined.
+- `draw` puts the game's own face in the row, `look` its own drawing of the card being read.
+
+In use: `games/last-train/client/fight.tsx`, `games/mothlight/client/fight.tsx`. A new game has it from the scaffold.
+
+### How the cards of a hand move
+
+Nothing is asked for, and a hand of a game's own moves as the shared one does: the page says where each card stands, and the
+shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there already: `[data-zone="hand"]`, a card's
+`data-card-uid` and `data-card-zone="hand"` (or `data-hand-card`), and `data-peek` on a card shown large.
+
+- The cards that stay glide to their new places (180 ms at Normal).
+- A card shown large grows out of its place (100 ms) and goes back into it (80 ms). The ones it covers make way meanwhile, by at
+  most 0.4 of their own width, and the pointer still finds each where it stood. `data-peek-of`, a card's uid, says whose it is;
+  without it the shell takes the card pointed at. Give your large card a `key` of the uid, or the last one cannot go back while
+  the next one grows.
+- A card with a move of its own (`transition: left`, an animation of its `transform`) is left to it.
+- A card played goes from where it is seen to whom it acts on (140 ms), then on to its pile (200 ms). It goes to those its blow is
+  aimed at, or to whom its first effect names, or to whoever plays it. That effect lands as the card is there; a wind-up that
+  takes longer is not made longer. Nothing waits for the way to the pile, and the player's next action does not cut it short. A
+  card that lies in no pile fades into whom it acted on; one that comes back to the hand flies back.
+- Your own `card` beat out of the hand still counts. One to a pile says which pile. One to any other zone, a place in play, is
+  your flight, and it sets out at the press. A game that draws such flights itself says `handMoves: { plays: 0 }`.
+- `GameClient.handMoves` gives other times, 0 for none of one, or `false`: each stands where the page puts it at once. Nothing
+  moves with motion off or at Instant.
+
+A card that flies (a `card` beat) is a copy of the card the page draws, as large as it was seen there. What a page draws beside
+the card, over it, flies with it when an element round both is marked `data-flies`; hide your own pieces while the card is away
+with `visibility: hidden` on a child of that element (`useFlying`). Cards that leave the hand one close behind another stand as
+they stood till their own time, and a card drawn turns to its place while the row still makes room.
+
+### How a number changes
+
+A whole number marked `data-value-of` counts to what a step made of it: 45 ms for each one it changes by, 300 ms at most, at
+the player's speed (`src/ui/numbers.ts`). Where the page turns meanwhile, the next page's number of the same field counts on
+from the last one. Nothing is asked for.
+
+- It counts only what has happened. A number that says what a held card would do changes at once, and so does every number after
+  an undo, with motion off and at Instant.
+- `data-value-waits` on an element holds the numbers inside it at what they said. Take it off and they count: money that comes in
+  coin by coin starts with the first coin. The page is not idle until it is off.
+- A number your page counts itself is left to it. `GameClient.counts` gives other times, or `false`.
+
+On a plate, what a blow took stands pale on the bar and then runs out, and Block's shield opens its own room beside the health.
+
+## A thing offered
+
+`<ThingOffer thing actionKey width take />` (`src/ui/Offer.tsx`) draws a trophy to take: its picture, its name and what it does,
+the whole of it the button. `words` puts the game's own drawing in place of the text, for one that names a card and can show it.
+
+## Before the script
+
+A game's script takes five seconds and more on a poor line. The build draws the title and the new-run page in Node, for each
+size and for what a browser keeps, and puts them into the page (`node/early.ts`, `src/app/early.ts`). NEW RUN, BACK and the two
+difficulties answer at once; a press on any other button is kept until the script stands. A game does nothing for it. It loses
+it where its title cannot be drawn in Node, and the build says so.
+
+## Pictures
+
+- No picture is sent larger than it is drawn: twice its widest at 1728 by 934. `sent` names a game's own rows, by how its
+  pictures' names begin (`src/art/sent.ts`). `node gfx/drawn.ts --game <id>` measures what is drawn.
+- `nextPictures(obs)` lists what the player meets next, nearest first. The shell fetches it behind the page, one at a time.
+- Until a picture is here its frame shows the drawing in code that stands in for it (`ArtTable.standIn`).
+- What only a fight needs (a 3D stage, a library) comes behind the title: `src/app/later.ts`.
+
+## Looking at a page
+
+`index.html?hooks=1&motion=off` gives `window.__yard`: `frames()` lists every page the game can be put on, `loadSave` and `place`
+open one, `act(key)` plays. Browser tests are `gfx/input/*.spec.ts` for the mouse and `*.touch.spec.ts` for a finger in both
+engines.

@@ -3,8 +3,8 @@
 import type { Economy } from "../../../packages/core/src/index.ts";
 
 export const economy: Economy = {
-  maxHp: 64, startGold: 50, energy: 3, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
-  healAfterCase: { regular: 2, hard: 0 }, bossHealMissing: { regular: 5000, hard: 2500 }, restHeal: 3000,
+  maxHp: 64, startGold: 50, energy: 3, handCap: 10, playsPerTurn: { limit: 99, shownFrom: 80 },
+  healAfterCase: { regular: 2, hard: 0 }, bossHealMissing: { regular: 10000, hard: 6000 }, restHeal: 3000,
   gold: { normal: { min: 9, max: 17 }, elite: { min: 26, max: 38 }, boss: { min: 50, max: 64 } },
   cardPrice: { common: 45, uncommon: 70, rare: 110 }, relicPrice: { common: 120, uncommon: 150, rare: 180 },
   removal: { base: 60, step: 25 }, fence: { cards: 5, relics: 3, halfPrice: 0, odds: "elite", stays: "open" },

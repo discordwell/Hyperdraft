@@ -1,12 +1,20 @@
 // The page "Plan a run" (src/plan/page.ts): what it shows of a plan and what it keeps shut, the script it carries, and
 // its look from a game's skin.
 
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
+import type { Manifest } from "@yard/core";
+import { chances } from "../src/plan/chance.ts";
 import { changed } from "../src/plan/changed.ts";
-import { DEEP, contrast, lookOf } from "../src/plan/look.ts";
+import { writePlanPage } from "../src/plan/load.ts";
+import type { PlanLook } from "../src/plan/look.ts";
+import { DEEP, PLAN_CSS, contrast, lookOf } from "../src/plan/look.ts";
+import { paidAlong, paidSays } from "../src/plan/met.ts";
 import { planPage, planScript } from "../src/plan/page.ts";
-import type { RunPlan } from "../src/plan/plan.ts";
+import type { RunPlan, Stop } from "../src/plan/plan.ts";
 import { planFaults } from "../src/plan/plan.ts";
 
 const count = (n: number) => ({ least: n, most: n, mean: n });
@@ -45,12 +53,36 @@ const words = (h: string): string => h.replace(/<\/?(?:mark|del)>/g, "").replace
 describe("the page a run is planned from", () => {
   it("draws a plan with nothing wrong in it", () => expect(planFaults(plan)).toEqual([]));
 
+  // Asked for by Pelagic's builder (2026-12-23, addendum 205): a fight was two crossed swords here and two eyes on the
+  // game's own map a press away.
+  it("marks its stops with the game's own signs where every stop has one, and all with the page's where one has none", () => {
+    const signs = (p: RunPlan): Readonly<Record<string, string>> => Object.fromEntries([...planPage(p).matchAll(/<symbol id="pl-m-([^"]*)"[^>]*>(.*?)<\/symbol>/g)].map((m) => [m[1]!, m[2]!]));
+    const all: RunPlan = { ...plan, stops: plan.stops.map((s) => ({ ...s, sign: `<path d="M0 0h1v1z" id="${s.id}"/>` })) };
+    const some: RunPlan = { ...all, stops: [plan.stops[0]!, ...all.stops.slice(1)] };
+    expect(signs(all)).toEqual(Object.fromEntries(all.stops.map((s) => [s.id, s.sign])));
+    expect(signs(some)).toEqual(signs(plan));
+    expect([planFaults(all), planFaults(some)]).toEqual([[], [expect.stringMatching(/^Fight: no sign of the game's/)]]);
+    const used = [...planPage(all).matchAll(/<use href="#pl-m-([^"]*)"/g)].map((m) => m[1]!);
+    expect([...new Set(used)].sort()).toEqual(all.stops.map((s) => s.id).sort());
+  });
+
   it("shows a thing's steps side by side, with what changed picked out", () => {
-    const row = /<li class="pl-row" data-id="c:heave"[\s\S]*?<\/li>/.exec(html)![0];
+    const row = /<li class="pl-row"[^>]* data-id="c:heave"[\s\S]*?<\/li>/.exec(html)![0];
     expect(row.match(/class="pl-form"/g)).toHaveLength(2);
     expect(row).toContain('<span class="pl-new">Cost <b>1</b></span>');
     expect(words(row.slice(row.indexOf('data-step="1"')))).toContain("Deal 12 damage twice.");
     expect(row).toMatch(/<mark>[^<]*twice[^<]*<\/mark>/);
+  });
+
+  // Regression (2026-12-22): the cards stood in the content's order until the script had worked every chance out, and then
+  // went into another before his eyes; a page opened at one card was left at a different one.
+  it("writes a list in the order its script keeps it in, from the plainest rarity", () => {
+    const rows = [...html.matchAll(/<li class="pl-row"[^>]*>/g)].map((r) => r[0]).filter((r) => r.includes('data-id="c:'));
+    const rank = (r: string): number => Number(/data-rank="(\d+)"/.exec(r)![1]);
+    const name = (r: string): string => /data-name="([^"]*)"/.exec(r)![1]!;
+    expect(rows.map(name)).toEqual(["Bare Hands", "Push", "Heave"]);
+    expect([...rows].sort((a, b) => rank(a) - rank(b) || name(a).localeCompare(name(b)))).toEqual(rows);
+    expect([...html.matchAll(/<option value="([a-z]+)">(?:Starter|Common|Rare)<\/option>/g)].map((o) => o[1]).slice(0, 3)).toEqual(["starter", "common", "rare"]);
   });
 
   it("says of each stop whether he chooses, and how often each rarity comes", () => {
@@ -60,7 +92,79 @@ describe("the page a run is planned from", () => {
     expect(stop("Hard fight")).toContain("At random 1 charm");
   });
 
+  it("says of a stop that is another of a kind only what it gives beside that one, and all of it where it lacks a thing of that one's", () => {
+    const [fight, hard] = plan.stops as [Stop, Stop];
+    const gift = { how: "given" as const, draws: [{ pool: "charms" }], acts: [1] };
+    const withFirst = (first: Partial<Stop>, ways = plan.acts[0]!.ways): RunPlan => ({
+      ...plan,
+      stops: [{ ...fight, id: "first", name: "First fight", like: "fight", ...first }, ...plan.stops],
+      acts: plan.acts.map((a) => ({ ...a, rows: [{ first: 1 }, ...a.rows!.slice(1)], holds: { ...a.holds, first: count(1) }, ways: ways.map((w) => ({ ...w, stops: ["first", ...w.stops.slice(1)] })) })),
+    });
+    const stop = (p: RunPlan, name: string): string => words(new RegExp(`<article class="pl-stop"[^>]*><h2>(?:(?!</h2>).)*>${name}</h2>[\\s\\S]*?</article>`).exec(planPage(p))![0]);
+    const more = withFirst({ offers: [...fight.offers!, gift] });
+    expect(planFaults(more)).toEqual([]);
+    expect(stop(more, "First fight").trim()).toBe(`First fight What any fight gives, and this: ${stop(plan, "Hard fight").replace(/^\s*Hard fight/, "").replace("1 charm", "1 charm in Act 1 only").trim()}`);
+    expect(stop(more, "Fight")).toBe(stop(plan, "Fight"));
+    expect(stop(withFirst({}), "First fight").trim()).toBe("First fight What any fight gives.");
+    for (const less of [{ offers: [gift] }, { gives: ["Pays 12 gold."] }, { gives: [] }]) expect(stop(withFirst(less), "First fight"), JSON.stringify(less)).not.toContain("any fight");
+    // Of two that bring a card alike one line says it, and each gift its own.
+    const from = (p: RunPlan, id: string): readonly string[] => chances(p).get(id)!.from.map((x) => x.name);
+    expect([from(more, "c:push"), from(more, "r:bell")]).toEqual([["Fight"], ["First fight", "Hard fight"]]);
+    expect(from({ ...more, stops: more.stops.map((s) => ({ ...s, offers: s.id === "first" ? [gift] : s.offers! })) }, "r:bell")).toEqual(["First fight", hard.name]);
+    expect(planFaults(withFirst({ like: "duel" }))).toEqual(["First fight is like a duel, which is no other stop of the plan"]);
+  });
+
+  it("says what does not come again, and in a shop nothing of what he left", () => {
+    const pools = { ...plan.pools, charms: { ...plan.pools["charms"]!, leaves: "left" as const } };
+    const shop: Stop = { id: "shop", name: "Shop", as: "shop", offers: [{ how: "buy", draws: [{ pool: "charms" }] }] };
+    const page = words(planPage({ ...plan, pools, stops: [...plan.stops, shop] }, { back: { href: "index.html", name: "The wiki" } }));
+    expect(words(html).split("One you have never comes again.")).toHaveLength(2);
+    expect(page.split("One you have never comes again, and one you left only when the others run out.")).toHaveLength(2);
+    expect(page.split("One you have never comes again.")).toHaveLength(2);
+  });
+
+  // Regression (2026-12-22, Only Skating): a hard fight that stands under Act 1 alone gave a part "in Acts 2, 3 and 4 only".
+  it("speaks of a stop's offers in the acts it stands in, and calls an act it never stands in a fault", () => {
+    const [act] = plan.acts;
+    const fight = { how: "choose" as const, draws: [{ pool: "cards" }], improved: [0, 0.25, 0.5] };
+    const { hard: _, ...holds } = act!.holds;
+    const acts = [act!, { ...act!, name: "Act 2" }, { ...act!, name: "Act 3", rows: [{ fight: 1 }], holds, ways: [{ name: "The usual way", stops: ["fight"] }] }];
+    const of = (on: { readonly hard?: readonly number[]; readonly fight?: readonly number[] }): RunPlan => ({
+      ...plan,
+      acts,
+      stops: plan.stops.map((s) => (s.id === "hard" ? { ...s, offers: s.offers!.map((o) => ({ ...o, ...(on.hard === undefined ? {} : { acts: on.hard }) })) } : s.id === "fight" ? { ...s, offers: [{ ...fight, ...(on.fight === undefined ? {} : { acts: on.fight }) }] } : s)),
+    });
+    expect(planFaults(of({ hard: [1], fight: [2, 3] }))).toEqual([]);
+    expect(planFaults(of({ hard: [2, 3] }))).toEqual(["Hard fight offers something in act 3, where it never stands"]);
+    const upgraded = (on?: readonly number[]): string | undefined => /Comes upgraded: ([^.]*)\./.exec(words(planPage(of({ ...(on === undefined ? {} : { fight: on }) }))))?.[1];
+    expect([upgraded(), upgraded([1, 3]), upgraded([1])]).toEqual(["Act 2 25%, Act 3 50%", "Act 3 50%", undefined]);
+  });
+
   it("says where the hard fights stand", () => expect(words(html)).toContain("2 hard fights between stops 2 and 3."));
+
+  it("says beside a way what its stops pay in all, each act's own, and what it cannot say of them", () => {
+    const [act] = plan.acts;
+    const gold = (least: number, most: number) => [{ what: "gold", least, most }];
+    const second = { ...act!, name: "Act 2", pays: { fight: gold(14, 24), hard: [...gold(30, 44), { what: "iron ore", least: 0, most: 6, but: true as const }] } };
+    const paying: RunPlan = {
+      ...plan,
+      stops: plan.stops.map((s) => (s.id === "event" ? { ...s, mayPay: true } : s)),
+      acts: [{ ...act!, pays: { fight: gold(12, 20), hard: gold(28, 40) } }, second],
+    };
+    expect(planFaults(paying)).toEqual([]);
+    const usual = [["fight", "event", "hard"], ["fight", "hard@The Drowned King", "hard"]];
+    expect(paidSays(paidAlong(paying, usual))).toBe("Pays 114 to 172 gold and up to 12 iron ore in all, and what you do there can pay more: Unknown. Some fights pay otherwise, each named under What each stop gives.");
+    expect(paidSays(paidAlong(paying, [["event"], []]))).toBe("");
+    // What a game can name is named in the same breath: the least a way pays read as the most (hyperdraft, 2026-12-23).
+    const cells = { ...paying, stops: paying.stops.map((s) => (s.as === "fight" || s.as === "hard" ? { ...s, mayPay: "what the cells you shut pay" } : s)) };
+    expect(planFaults(cells)).toEqual([]);
+    expect(paidSays(paidAlong(cells, usual))).toBe("Pays 114 to 172 gold and up to 12 iron ore in all, without what the cells you shut pay, and what you do there can pay more: Unknown. Some fights pay otherwise, each named under What each stop gives.");
+    expect(paidSays(paidAlong(cells, [["fight"], []]))).toBe("Pays 12 to 20 gold in all, without what the cells you shut pay.");
+    expect(words(planPage(paying))).toContain("Pays 110 to 172 gold and up to 6 iron ore in all.");
+    // A plan that puts no number on its stops says nothing of it.
+    expect(html).not.toContain('class="pl-paid"');
+    expect(planFaults({ ...paying, acts: [{ ...act!, pays: { shop: gold(1, 2), fight: gold(5, 2) } }] })).toEqual(["Act 1 says what a shop pays, which is no stop of the plan", "a fight of Act 1 pays 5 to 2 gold"]);
+  });
 
   it("writes the usual way's chances in, for a browser that runs no script", () => {
     // Two fights, each with two cards: 1 - (1/4)^2 of a common one, 1 - (3/4)^2 of a rare one, twice; no card stands twice in one offer.
@@ -69,6 +173,15 @@ describe("the page a run is planned from", () => {
     expect(ends("c:heave")).toBe("100%");
     expect(ends("r:bell")).toBe("50%");
     expect(html).toContain("You start with four.");
+  });
+
+  it("says over a list how many of it a run meets by the end of each act, and how often at least one", () => {
+    const fight = plan.stops.map((s) => (s.id === "fight" ? { ...s, offers: [{ how: "choose" as const, draws: [{ pool: "cards" }] }] } : s));
+    const page = planPage({ ...plan, stops: fight });
+    // One of the two at each of two fights, so each of them three times in four; the hands he starts with no stop offers.
+    expect([...page.matchAll(/<div class="pl-met">[\s\S]*?<\/div>/g)].map((m) => words(m[0]))).toEqual([" End Yours to take, on average 1.5 At least one of them 100% "]);
+    // Of the charms one alone stands open, whose own row says all there is to say.
+    expect(page.indexOf('class="pl-met"')).toBeLessThan(page.indexOf('id="pl-l-card"'));
   });
 
   it("keeps a surprise behind a press that says so, and out of what the script reads", () => {
@@ -80,6 +193,60 @@ describe("the page a run is planned from", () => {
     expect(JSON.stringify(data)).not.toMatch(/Drowned|bridge|king/);
     // Its place in the pool stays, for the chances of the others that hang on it.
     expect(data.things.find((t) => t.id === "r:crown")).toMatchObject({ name: "", rarity: "common" });
+  });
+
+  // Regression (2026-12-22, a reader who planned a run from the page): "What stands behind Unknown" was nine names alone,
+  // where every fight he could see had its chance and led to its page.
+  it("gives those behind a press their chances and pages as it gives those in the open, each name once", () => {
+    const [act] = plan.acts;
+    const who = [{ name: "The Ferryman", chance: 0.25, page: "k:ferry" }, { name: "The Drowned King", chance: 0.75, page: "k:king" }];
+    const shut = (all: typeof who): string => {
+      const page = planPage({ ...plan, acts: [{ ...act!, hidden: [{ title: "Who stands at the end", lines: ["One of these:", ...all.map((w) => w.name)], who: all }] }] }, { href: (id) => (id === "k:king" ? "cases/king.html" : null) });
+      expect(JSON.stringify(JSON.parse(/id="pl-data">([\s\S]*?)<\/script>/.exec(page)![1]!))).not.toMatch(/Ferryman|Drowned/);
+      return /<details class="pl-shut"><summary>Who stands at the end[\s\S]*?<\/details>/.exec(page)![0];
+    };
+    const both = shut(who);
+    expect(words(both)).toBe(" Who stands at the end One of these: The Drowned King 75% The Ferryman 25% ");
+    expect(both).toContain('<a href="cases/king.html">The Drowned King</a>');
+    // One alone stands there every time.
+    expect(words(shut([{ ...who[1]!, chance: 1 }]))).toBe(" Who stands at the end One of these: The Drowned King ");
+    // A chance left out is a fault of the plan, behind a press as before it.
+    expect(planFaults({ ...plan, acts: [{ ...act!, hidden: [{ title: "Who stands at the end", lines: [], who: [who[0]!] }] }] })).toEqual([expect.stringContaining('the chances of "Who stands at the end" of Act 1 add up to 0.250, not 1')]);
+  });
+
+  // Regression (2026-12-22, hyperdraft's readers of Delve!): "Who may stand there" was names and chances alone.
+  it("names the foes of each fight with their health beside its name and its chance, in the game's word for it", () => {
+    const [act] = plan.acts;
+    const rats = { name: "The Cellar", chance: 0.75, page: "k:cellar", foes: [{ foes: [{ name: "Rat", page: "e:rat", n: 2, health: "5" }] }, { when: "Once the room is clear", foes: [{ name: "Wolf", page: "e:wolf", health: "20", hard: "26" }] }] };
+    const king = { name: "The King", chance: 0.25, page: "k:king", foes: [{ foes: [{ name: "The King", page: "e:king", health: "123", hard: "136" }] }], says: ["Won, it gives his horn."] };
+    const href = (id: string): string | null => (id === "e:rat" ? "enemies/rat.html" : null);
+    const page = planPage({ ...plan, health: "nerve", acts: [{ ...act!, who: { fight: [king, rats] } }] }, { href });
+    const crew = /<details class="pl-who[\s\S]*?<\/details>/.exec(page)![0];
+    expect(words(crew)).toBe(" Who may stand there, and their nerve Fight The Cellar 75% Rat ×2 (5 each). Once the room is clear: Wolf (20, on Hard 26). The King 25% 123 nerve, on Hard 136. Won, it gives his horn. ");
+    expect(crew).toContain('<a href="enemies/rat.html">Rat</a>');
+    // The script's own copy of the plan has no use for them.
+    expect(/id="pl-data">([\s\S]*?)<\/script>/.exec(page)![1]).not.toMatch(/Wolf|"foes"|horn/);
+    // A game whose plan says nothing of its foes keeps the names and the chances alone.
+    expect(words(planPage({ ...plan, acts: [{ ...act!, who: { fight: [{ name: "The Cellar", chance: 1 }] } }] }))).toContain(" Who may stand there Fight The Cellar ");
+  });
+
+  // Regression (2026-12-22): a card only the trader sells read 0% in every act, and why ("and buy nothing") stood under a
+  // list seventeen screens long.
+  it("gives what is only ever sold by how often he sees it, and says so; and what its chances hang on before them", () => {
+    const wares = { cards: { holds: [{ id: "c:push" }] }, extra: { holds: [{ id: "c:heave" }] } };
+    const fights = plan.stops.map((s) => (s.id === "fight" ? { ...s, offers: [{ how: "choose" as const, draws: [{ pool: "cards" }] }] } : s.id === "event" ? { ...s, name: "Shop", as: "shop" as const, hidden: [], offers: [{ how: "buy" as const, draws: [{ pool: "cards" }, { pool: "extra" }] }] } : s));
+    const [act] = plan.acts;
+    const sold: RunPlan = { ...plan, pools: { ...plan.pools, ...wares }, stops: fights, acts: [{ ...act!, rows: [{ event: 1 }, { event: 1 }, { hard: 1 }], ways: [{ name: "The usual way", stops: ["event", "event", "hard"] }], hidden: [] }] };
+    expect(planFaults(sold)).toEqual([]);
+    const page = planPage(sold);
+    const row = (id: string): string => new RegExp(`<li class="pl-row"[^>]* data-id="${id}"[\\s\\S]*?</li>`).exec(page)![0];
+    expect(row("c:heave")).toMatch(/^<li[^>]* data-sale/);
+    expect(words(row("c:heave"))).toContain("For sale only. Seen: End 100%");
+    // One a fight gives too is no such thing, though this way passes no fight.
+    expect(row("c:push")).not.toMatch(/data-sale|For sale only/);
+    expect(words(row("c:push"))).toContain("End 0%");
+    expect(page.indexOf("and buy nothing")).toBeGreaterThan(0);
+    expect(page.indexOf("and buy nothing")).toBeLessThan(page.indexOf('class="pl-view"'));
   });
 
   it("gives no advice", () => expect(words(html)).not.toMatch(/\b(?:good with|best|synerg|combo|tier|strong|recommend)/i));
@@ -123,11 +290,35 @@ describe("what changed from one step to the next", () => {
   it("marks one phrase as one piece, whatever words it took the place of", () => {
     expect(as("new", "2 damage to a foe. If that sinks it, drop 1 more food.", "2 damage to a foe, and 1 more for each trick you played before it this turn.")).toEqual([", and 1 more for each trick you played before it this turn"]);
   });
-  it("leaves the new words whole", () => {
-    const to = "Deal 8 damage twice, then draw 2 cards.";
-    expect(changed("Deal 5 damage. Draw a card.", to).filter((x) => x.as !== "gone").map((x) => x.text).join("")).toBe(to);
+  // Regression (hyperdraft, 2026-12-23, from a run planned out of the Beast's page): "by a third of its" into "by half its"
+  // took the space for a word gone, and the page read "by halfits own nerve".
+  it("leaves the new words whole, and every space between them", () => {
+    const says = [
+      "Deal 5 damage. Draw a card.",
+      "Deal 8 damage twice, then draw 2 cards.",
+      "It frightens every loose thing by a third of its own nerve. Used up.",
+      "It frightens every loose thing by half its own nerve.",
+      "Gain 6 Block, and draw a card.",
+      "Gain 6 Block draw a card.",
+      "Draw a card and gain 6 Block, and 2 more for each card used up this fight.",
+      "",
+    ];
+    for (const from of says) for (const to of says) expect(changed(from, to).filter((x) => x.as !== "gone").map((x) => x.text).join(""), `${from} > ${to}`).toBe(to);
+    expect(as("new", says[2]!, says[3]!)).toEqual(["half"]);
+    expect(as("gone", says[2]!, says[3]!)).toEqual(["Used up."]);
   });
 });
+
+/** The least a chance's number stands out from its cell, over every chance, by the shares the stylesheet gives. */
+function leastRead(look: PlanLook): number {
+  const c = (h: string): number[] => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
+  const [low, deep] = [/\n\.pl-cell \{[^}]*?--pl-bar\) calc\((\d+)% \+ var\(--p, 0\) \* (\d+)%\)/, /\n\.pl \.pl-cell\.deep \{[^}]*?--pl-bar\) calc\((\d+)% \+ var\(--p, 0\) \* (\d+)%\)/].map((r) => r.exec(PLAN_CSS)!.slice(1).map(Number));
+  return Math.min(...Array.from({ length: 101 }, (_, i) => {
+    const p = i / 100, [from, by] = p > DEEP ? deep! : low!, k = (from! + by! * p) / 100;
+    const ground = `#${c(look.panel!).map((v, j) => Math.round(v + (c(look.bar!)[j]! - v) * k).toString(16).padStart(2, "0")).join("")}`;
+    return contrast(ground, p > DEEP ? look.paper! : look.ink!);
+  }));
+}
 
 describe("the page in a game's own colours", () => {
   const skin = (ink: string, paper: string, enemy: string, focus: string) => ({ tokens: { ink, paper, line: "#888888", focus, hot: { fill: focus }, plate: { health: { enemy } } }, fonts: { faces: { display: "Head", body: "Body" } } });
@@ -139,13 +330,39 @@ describe("the page in a game's own colours", () => {
     const look = lookOf(s);
     expect(contrast(look.hard!, look.paper!)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(look.soft!, look.paper!)).toBeGreaterThanOrEqual(4.5);
-    // A cell's number, on the share of the bar's colour the stylesheet gives it.
-    const at = (p: number): string => {
-      const c = (h: string): number[] => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
-      return `#${c(look.panel!).map((v, i) => Math.round(v + (c(look.bar!)[i]! - v) * (0.06 + 0.78 * p)).toString(16).padStart(2, "0")).join("")}`;
-    };
-    // Halfway between the words' colour and the ground's, no shade stands further from both than the root of how far they stand apart.
-    const least = Math.min(4.5, 0.93 * Math.sqrt(contrast(look.ink!, look.paper!)));
-    for (const p of [0.05, 0.3, 0.5, 0.6, 0.8, 1]) expect(contrast(at(p), p > DEEP ? look.paper! : look.ink!), `a cell at ${p}`).toBeGreaterThanOrEqual(least);
+    expect(leastRead(look)).toBeGreaterThanOrEqual(4.5);
+  });
+  // Regression (2026-12-22): a cell took more of the bar's colour the higher its chance, through the middle where neither
+  // ink nor paper can be read. On Harrow's page 55 to 80 in a hundred stood at 2.2 to 3.3.
+  it("can be read in the wiki's own colours too", () => {
+    const own = Object.fromEntries([...PLAN_CSS.slice(0, PLAN_CSS.indexOf("}")).matchAll(/--pl-(\w+): (#\w{6})/g)].map((m) => [m[1]!, m[2]!]));
+    expect(leastRead(own)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("the page beside a built game", () => {
+  it("is written in the letters the game's own page brings, and in none of its own where that page brings none", async () => {
+    const root = mkdtempSync(join(tmpdir(), "plan-"));
+    const face = '@font-face{font-family:"A Face";src:url("./assets/a-1.woff2") format("woff2");font-display:swap;font-weight:400}';
+    const skin = { tokens: { ink: "#111111", paper: "#eeeeee", line: "#888888", focus: "#33aa88", hot: { fill: "#cc3333" }, plate: { health: {} } }, fonts: { faces: { display: '"A Face", serif', body: '"A Face", serif' } } };
+    try {
+      mkdirSync(join(root, "yard/games/toy/wiki"), { recursive: true });
+      writeFileSync(join(root, "yard/games/toy/wiki/plan.ts"), `export const plan = ${JSON.stringify(plan)};\nexport const css = ".toy{}";\n`);
+      const said: string[] = [];
+      const written = async (page: string): Promise<string> => {
+        const dist = mkdtempSync(join(root, "dist-"));
+        writeFileSync(join(dist, "index.html"), page);
+        return readFileSync((await writePlanPage({ root, id: "toy", title: "Toy" } as unknown as Manifest, dist, skin, (line) => said.push(line)))!, "utf8");
+      };
+      const html = await written(`<html><head><style>${face}\n${face.replace("400", "700")}</style></head></html>`);
+      expect(html).toContain('--pl-head:"A Face", serif');
+      expect(html.match(/@font-face/g)).toHaveLength(2);
+      expect(html).toContain(face);
+      expect(html).toContain(".toy{}");
+      expect(await written("<html></html>")).not.toContain("@font-face");
+      expect(said).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

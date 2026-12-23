@@ -3,20 +3,33 @@
 import { useEffect } from "react";
 import type { GlyphSet, Route, View } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { readAhead } from "../wiki/pages.ts";
 import { fetchAhead } from "./art.ts";
-import { ChartPage, DAY_MS } from "./chart.tsx";
+import { ChartPage } from "./chart.tsx";
 import { CSS } from "./css.ts";
 import { EndPage } from "./ending.tsx";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
 import { FightPage, board } from "./fight.tsx";
 import { Handbook } from "./handbook/over.tsx";
+import { afterHer } from "./her-layer.tsx";
 import { Over } from "./her-page.tsx";
+import { LessonPage, useLesson } from "./lesson/page.tsx";
 import { fresh, letGo, update } from "./local.ts";
-import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, PartsPage, PortPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
+import { answers } from "./move/answer.ts";
+import { MOVE_CSS } from "./move/css.ts";
+import { softly } from "./move/leave.ts";
+import { ARRIVED, sails, turns } from "./move/pace.ts";
+import { DOCK_CSS } from "./dock-css.ts";
+import { ENDING_CSS } from "./ending-css.ts";
+import { PortPage } from "./dock-page.tsx";
+import { FOUND_CSS } from "./found-css.ts";
+import { GraveyardPage, QuietPage } from "./found.tsx";
+import { AboardPage, ArmPage, FurtherPage, HomePage, PartsPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
-import { SOUND } from "./sound/index.ts";
+import { SOUND, begin } from "./sound/index.ts";
+import { sound } from "./sound/mouth.ts";
 import { skins } from "./theme.ts";
 import { listen } from "./steps/open.ts";
 import { Title } from "./title.tsx";
@@ -31,21 +44,33 @@ const fitted = (Of: View<Shape>): View<Shape> => (props) => {
   const box = { ...props.box, size: { w: NARROWEST, h: size.h / k }, scale: scale * k };
   return <div style={{ width: box.size.w, height: box.size.h, transform: `scale(${k})`, transformOrigin: "0 0" }}><Of {...props} box={box} /></div>;
 };
+/** A little of it whenever the page has nothing else to do. */
+function spare(work: Iterator<unknown>): void {
+  const idle = window.requestIdleCallback ?? ((go: () => void) => setTimeout(go, 60));
+  const go = (): void => { if (work.next().done !== true) idle(go); };
+  idle(go);
+}
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS }));
   listen();
-  setTimeout(fetchAhead, 1500);
+  softly();
+  answers(sound);
+  // Her hands come first of what waits for her.
+  afterHer(() => setTimeout(() => { fetchAhead(); spare(readAhead()); void begin(); }, 1500));
 }
 const styled = (page: View<Shape>): View<Shape> => {
   const Of = fitted(page);
   return (props) => {
+    if (import.meta.env.SSR) return <Of {...props} />;
     dress();
     // Her own page and a scene take her canvas: the page under them is not drawn meanwhile.
-    return <>{!((props.model.local?.look === "her" || props.model.local?.meeting === true) && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} /></>;
+    const lies = useLesson(props);
+    return <>{lies ? <Lesson {...props} /> : !((props.model.local?.look === "her" || props.model.local?.meeting === true) && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} /></>;
   };
 };
+const Lesson = fitted(LessonPage);
 const Overlay = fitted(Over);
 /** The key that opened her page closes it again: the shell gives a game no keys while something lies over the page. */
 const OverPage: View<Shape> = (props) => {
@@ -106,12 +131,13 @@ export default defineGame<Shape>({
     beats(cue, at) {
       if (cue.t !== "event") return [];
       // She sails while the days go by.
-      if (cue.event.e === "sailed") return [{ beat: "hold", ms: 260 + cue.event.days * DAY_MS }, ...heard(cue.event, at.before ?? null)];
-      if (cue.event.e !== "fought") return [...heard(cue.event, at.before ?? null)];
+      if (cue.event.e === "sailed") return [{ beat: "hold", ms: sails(cue.event.days) + ARRIVED }, ...heard(cue.event, at.before ?? null, at.obs)];
+      if (cue.event.e !== "fought") return [...heard(cue.event, at.before ?? null, at.obs)];
       const ms = board.ms(cue.event);
       return ms > 0 ? [{ beat: "hold", ms }] : [];
     },
   },
+  turn: turns,
   gestures: (legal) => ({ kind: "click", at: `[data-action-key="${legal.key}"]` }),
   frames: { scripted: () => [], vocabulary: [], place: () => undefined },
   facts: { budgets: {}, truth: () => ({}), reach: [], pending: () => null },

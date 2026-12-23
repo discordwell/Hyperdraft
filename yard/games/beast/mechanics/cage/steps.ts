@@ -6,13 +6,17 @@
 // (`stepHub`). The players weigh it as the cage's value does (`stepValue`).
 //
 // What a step pays (B5.14-optional-list, the owner's list: "a little gold, an extra card pick, a tip to a harder fight
-// taken next or lost, a little healing"): a little healing, a little prize money, one more card to pick, or a tip. A tip
+// taken next or lost, a little healing"): a little healing, a little prize money, a second card of those the fight gives, or a tip. A tip
 // names one Fight of the plan ahead before he enters it (synthesis 12: "it marks on the plan who waits in one room ahead
-// whose kind is already shown"); where no such Fight is left ahead, it pays one more card, and the step's words say so
+// whose kind is already shown"); where no such Fight is left ahead, it pays the second card, and the step's words say so
 // before it is taken. Each number here is a draft's; A6 tunes it.
+//
+// The second card is out of the same cards, two taken where he took one (the coordinator, 2026-12-22: choices that come one
+// after another, the earlier ones gone, feel bad even where they are balanced, so show them together). It was a page of
+// other cards, dealt once he had chosen from the first.
 
 import type { EncSim, Game, MapStop, RunState, Sim, StopId } from "../../../../packages/core/src/index.ts";
-import { caseDef, dealOnEntry, emitMech, gainGold, healRun, mapRulesOf, nextStops, rngKeys } from "../../../../packages/core/src/index.ts";
+import { caseDef, caseHere, dealOnEntry, emitMech, gainGold, healRun, mapRulesOf, nextStops } from "../../../../packages/core/src/index.ts";
 import type { CageRun, CageState, CageStep, StepOwed, StepPay } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { caseDataOf } from "./data.ts";
@@ -45,7 +49,7 @@ export type StepNow = "open" | "kept" | "lost" | "met";
 /** Whether a thing of this kind is still on the board or still to come in this fight: a later wave, a call, the gate's line. */
 function stillToShut(es: EncSim, s: CageState, thing: string): boolean {
   if (es.enc.enemies.some((e) => (e.enemy as string) === thing)) return true;
-  const c = caseDef(es.game.content, es.enc.caseId);
+  const c = caseHere(es);
   if (es.enc.waves.some((w, i) => w.came === 0 && (c.waves[i]?.enemies ?? []).some((slot) => (slot.enemy as string) === thing))) return true;
   const calls = caseDataOf(es.game, es.enc.caseId).calls ?? [];
   if (calls.some((e, i) => e === thing && !s.called.includes(i))) return true;
@@ -132,17 +136,17 @@ export function paysWords(game: Game, run: RunState, pays: StepPay): string {
     case "gold":
       return `${stepAmount(game, run.maxHp, "gold")} prize money`;
     case "card":
-      return "one more card to pick";
+      return "a second card from the same choice";
     case "tip":
-      return stopToTell(game, run) === null ? `one more card to pick, since no ${fightWord(game)} is left ahead to name` : `a tip: the plan names the ${fightWord(game)} nearest ahead`;
+      return stopToTell(game, run) === null ? `a second card from the same choice, since no ${fightWord(game)} is left ahead to name` : `a tip: the plan names the ${fightWord(game)} nearest ahead`;
   }
 }
 
 // ---- the pay -------------------------------------------------------------------------------------------------------------
 
 /**
- * Pays a step: the heal or the prize money at once; one more card to pick through `card` (the fight's bonus reward as it
- * closes, or a card choice added to the reward page); a tip names a Fight ahead, or pays the card where none is left. The
+ * Pays a step: the heal or the prize money at once; a second card through `card` (one more pick of the fight's
+ * cards, asked for as it closes, or of those on the reward page); a tip names a Fight ahead, or pays the card where none is left. The
  * cage's event says which step paid, with the Fight a tip named.
  */
 function pay(sim: Sim, step: CageStep, card: () => void): void {
@@ -157,8 +161,8 @@ function pay(sim: Sim, step: CageStep, card: () => void): void {
 }
 
 /**
- * The step as the fight closes (the cage's `run.close`), won: a step met pays at once, its card as the fight's bonus
- * reward (core rewards.ts `closeCase` rolls it after the case's own); a step taken in place of the prize money is owed to
+ * The step as the fight closes (the cage's `run.close`), won: a step met pays at once, its card as one more
+ * pick of the fight's own (core rewards.ts `closeCase`); a step taken in place of the prize money is owed to
  * the reward page with the prize money the fight paid (`prize`). Returns what the block owes, if anything, and the prize
  * money the step paid.
  */
@@ -167,7 +171,7 @@ export function closeStep(es: EncSim, s: CageState, prize: number): { readonly o
   if (step === null || es.enc.outcome !== "victory") return { money: 0 };
   if (step.judge.judge === "or-prize") return prize > 0 ? { owed: { case: es.enc.caseId as string, stop: es.run.map?.at ?? null, prize }, money: 0 } : { money: 0 };
   if (stepNow(es, s, step) !== "met") return { money: 0 };
-  pay(es, step, () => void es.enc.bonusRewards.push({ grant: "card", tier: "normal" }));
+  pay(es, step, () => void es.enc.bonusRewards.push({ grant: "more", of: "picks", n: 1 }));
   return { money: stepMoney(es, step) };
 }
 
@@ -223,9 +227,14 @@ export const stepHub = {
     pay(sim, step, () => {
       const screen = sim.state.screen;
       if (screen.screen !== "reward") return;
-      screen.later = [...screen.later, { choice: "card", key: rngKeys.prize(run.act, `${owed.stop ?? owed.case}/step`, "card"), tier: "normal" }];
+      // On the page now, or behind the trophy he is choosing.
+      const more = <C extends { readonly choice: string; readonly picks?: number }>(c: C): C => (c.choice === "card" ? { ...c, picks: (c.picks ?? 1) + 1 } : c);
+      screen.queue = screen.queue.map(more);
+      screen.later = screen.later.map(more);
     });
-    return { cells: r?.cells ?? [], extra: [...(r?.extra ?? []), { from: "step", n: stepMoney(sim, step) - back }] };
+    // Only the offer goes: what the fight left for the next one (`away`, `better`) and what its page counts by (`mixed`) stay.
+    const { owed: _owed, ...rest } = r ?? { cells: [] };
+    return { ...rest, extra: [...(rest.extra ?? []), { from: "step", n: stepMoney(sim, step) - back }] };
   },
   // The players weigh it against the prize money it gives back, never take it as the first listed (core `HubActs.leave`).
   leave: {

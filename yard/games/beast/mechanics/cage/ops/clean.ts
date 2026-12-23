@@ -12,7 +12,6 @@ import type { CountDef } from "../../../../../packages/core/src/index.ts";
 import type { CardInfo, CageState, PoolCardEv, ScalesCount, ThingView } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import { BAR, FOE_HP } from "../value.ts";
-import { partLeft } from "../parts.ts";
 import type { CardFight } from "../value.ts";
 import type { Said } from "../words.ts";
 import type { Family, PointCtx, Points, Quantity, WordAct, WordNow } from "./family.ts";
@@ -44,19 +43,26 @@ export const halvedNow = (s: CageState, uid: number): boolean => peek(s)?.halved
 /** Whether a thing stands 1 short of its nerve under Cut to Black, its next move lost. */
 export const stoppedNow = (s: CageState, uid: number): boolean => peek(s)?.edge?.stopped.includes(uid) === true;
 
-/** The things in the cage with no panic. */
-export const calmIn = (s: CageState): number => s.inCage.filter((uid) => (s.panic[key(uid)] ?? 0) === 0).length;
-
 // ---- the acts --------------------------------------------------------------------------------------------------------
 
-/** There, There: the thing in the cage that pushes hardest is calmed, and pushes half as hard this turn where `always`, or where it had no panic. */
-function soothe({ s, port, kit }: WordAct, always: boolean): void {
+/** The things in the cage with no panic, and how many they are. */
+const calmOnes = (s: CageState): readonly number[] => s.inCage.filter((uid) => (s.panic[key(uid)] ?? 0) === 0);
+export const calmIn = (s: CageState): number => calmOnes(s).length;
+
+/**
+ * There, There: the thing in the cage that pushes hardest is calmed. What had no panic pushes half as hard this turn: that
+ * one alone, or (`room`) everything in the cage with none once it is calm.
+ */
+function soothe({ s, port, kit }: WordAct, room: boolean): void {
   const it = kit.calmHardest();
   if (it === null) return kit.idle("emptyCage");
-  if (it.taken > 0 && !always) return;
-  if (halvedNow(s, it.uid)) return port.emit("clean:already", 0, it.uid);
-  mine(s).halved.push(it.uid);
-  port.emit("clean:halved", 0, it.uid);
+  const clean = room ? calmOnes(s) : it.taken > 0 ? [] : [it.uid];
+  const whole = clean.filter((uid) => !halvedNow(s, uid));
+  if (whole.length === 0 && clean.length > 0) return port.emit("clean:already", 0, it.uid);
+  for (const uid of whole) {
+    mine(s).halved.push(uid);
+    port.emit("clean:halved", 0, uid);
+  }
 }
 
 function apply(ev: PoolCardEv, w: WordAct): void {
@@ -80,7 +86,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "soothe":
       return soothe(w, false);
-    case "sootheHalf":
+    case "sootheRoom":
       return soothe(w, true);
     case "edge": {
       const st = mine(s);
@@ -108,7 +114,7 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
 /** Fright past a loose thing's nerve lands on the loose thing furthest from its nerve (`frighten` sends it on again from there); with none that can take any, it is gone. */
 function passOn({ s, port, kit, th, over }: PointCtx & { readonly th: ThingView; readonly over: number }): void {
   let to: ThingView | undefined;
-  const lands = (x: ThingView): number => Math.min(kit.takes(x, over, true), partLeft(s, x));
+  const lands = (x: ThingView): number => kit.takes(x, over, true);
   for (const x of kit.loose()) if (x.uid !== th.uid && lands(x) > 0 && (to === undefined || x.left > to.left)) to = x;
   if (to === undefined) return;
   port.emit("clean:over", lands(to), to.uid);
@@ -121,7 +127,7 @@ function stop({ s, port, kit, th }: PointCtx & { readonly th: ThingView }): void
   if (edge === undefined || edge.stopped.includes(th.uid)) return;
   if (kit.loose().find((x) => x.uid === th.uid)?.left !== 1) return;
   edge.stopped.push(th.uid);
-  port.hesitate(th.uid);
+  kit.stop(th.uid);
   port.emit("clean:stopped", 0, th.uid);
   kit.addBars(edge.bars);
 }
@@ -155,7 +161,8 @@ const at: Points = {
     const st = peek(s);
     if (st !== undefined) delete st.byRun;
   },
-  push: ({ s, th, push }) => (halvedNow(s, th.uid) ? Math.floor(push / 2) : push),
+  // The one place a push is halved, so once at most: There, There's half, or a thing's in there with it (cage/foes `halves`).
+  push: ({ s, th, halved, push }) => (halved || halvedNow(s, th.uid) ? Math.floor(push / 2) : push),
 };
 
 // ---- the words -------------------------------------------------------------------------------------------------------
@@ -168,21 +175,22 @@ function text(ev: PoolCardEv, k: number, q: Quantity, said: Said): string {
     case "stopAtNerve":
       return "none of its Fright goes past a thing's nerve";
     case "passOver":
-      return "what is past its nerve lands on the loose thing furthest from its nerve";
+      return "extra lands on the thing furthest from its nerve";
     case "softNoise":
       return "its noise makes no panic";
     case "barsByRun":
       return `put up ${q(barsNoun)} for each that runs in`;
     case "barsByClean":
-      return `put up ${q(barsNoun)} for each thing in the cage with no panic`;
+      return `put up ${q(barsNoun)} for each caged thing with no panic`;
     case "blockByCalm":
       return `gain ${q(() => "")} ${said.block} for each panic calmed`;
     case "soothe":
-      return "calm the thing in the cage that pushes hardest. If it had no panic, it pushes half as hard this turn";
-    case "sootheHalf":
-      return "calm the thing in the cage that pushes hardest. It pushes half as hard this turn";
+      return "calm the hardest pusher. If it had no panic, it pushes half as hard this turn";
+    case "sootheRoom":
+      return "calm the hardest pusher. Each caged thing with no panic pushes half as hard this turn";
     case "edge":
-      return `for the rest of this turn, Fright on a loose thing stops 1 short of its nerve. Each thing that stops there loses its next move${k > 0 ? `. Put up ${q(barsNoun)} for each` : ""}`;
+      // The bars go up as each thing stops, not as the card is played.
+      return `this turn, a thing stops 1 short of its nerve${k > 0 ? `, loses its move, puts up ${q(barsNoun)}` : " and loses its move"}`;
     default:
       return ev;
   }
@@ -234,11 +242,11 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // Block is a point of health up to the hits a turn brings (value.ts `opWorth`); Duck takes half the panic.
     case "blockByCalm":
       return Math.min((n * k.panic) / 2, f.hit * f.loose);
-    // The hardest pusher's panic, and half its push where it has none or always.
+    // The hardest pusher's panic, and half its push where it has none; or half of everything's there that has none now.
     case "soothe":
       return k.caged * BAR * (k.panic + f.clean * (k.push / 2));
-    case "sootheHalf":
-      return k.caged * BAR * (k.panic + k.push / 2);
+    case "sootheRoom":
+      return k.caged * BAR * (k.panic + (1 + f.clean / 2) * (k.push / 2));
     // Each thing it leaves at the edge makes no move, and is in with the next card.
     case "edge":
       return f.loose * f.runs * (f.hit + bars(n));
@@ -264,7 +272,7 @@ export const clean: Family = {
   at,
   trophies: {},
   // A card that says which thing it takes cannot be played while no thing fits (promise 18), as A Hundred Days.
-  refuse: (ev, { s }) => ((ev === "soothe" || ev === "sootheHalf") && s.inCage.length === 0 ? "the cage is empty: there is nothing in it to calm" : null),
+  refuse: (ev, { s }) => ((ev === "soothe" || ev === "sootheRoom") && s.inCage.length === 0 ? "the cage is empty: there is nothing in it to calm" : null),
   shown: (s) => {
     const st = peek(s);
     const bars = st?.edge?.bars ?? 0;

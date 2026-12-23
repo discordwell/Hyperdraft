@@ -60,9 +60,9 @@ export type EncSim = Sim & {
  * Where a card is read, so a card that counts something can say the number its count makes now (ask beast, the cards
  * round, 2026-12-22): the run it is in or offered to; the fight under way, null off one; and its uid where it is in the
  * hand and can be played now, null anywhere else (a pile, the deck, an offer), where a count of the fight's prints as
- * its rule.
+ * its rule. `card`: its uid wherever it is one of the run's own cards, for what a run has done to that card alone.
  */
-export type CardNow = { readonly run: RunState; readonly fight: EncSim | null; readonly inHand: CardUid | null };
+export type CardNow = { readonly run: RunState; readonly fight: EncSim | null; readonly inHand: CardUid | null; readonly card?: CardUid };
 
 /**
  * How an operation is rendered. `combat` is set when the text is shown during
@@ -98,6 +98,11 @@ export type TextCtx = {
    * Unset: an enemy or Scene source in combat means "it", anything else "you".
    */
   readonly voice?: "you" | "it";
+  /**
+   * A card in your hand: a counted number keeps its rule beside it ("Draw 2 cards (1 for each enemy about to attack)"),
+   * so the card says what it grows with and not only what it comes to now.
+   */
+  readonly inHand?: true;
 };
 
 /** One hit as it landed: its target, the amount before Block, and the target's statuses as it landed. */

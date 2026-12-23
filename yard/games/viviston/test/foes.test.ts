@@ -12,7 +12,7 @@ import { ask, board, end, events, K, press } from "./board.ts";
 type Seen = { readonly t: string; readonly id?: string; readonly by?: string; readonly act?: string };
 /** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
 const SAID: Readonly<Record<string, RegExp>> = {
-  graze: /burns us/i, shot: /strikes/i, mend: /mends/i, blast: /goes off/i, call: /comes/i,
+  graze: /burns us/i, shot: /strikes/i, mend: /mends/i, blast: /goes off/i, call: /comes/i, dark: /light goes out/i, leave: /they leave/i,
   tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i,
 };
 const SHOTS: readonly string[] = ["wound", "block", "blank", "unknown"];
@@ -176,4 +176,77 @@ describe("a Tagalong", () => {
     expect(press(every, "grab:a0:c0", "drop:a0").foes[1]!.hull).toBeLessThan(9);
     expect(end(press(weakest, "grab:a0:w0")).foes[1]!.hull).toBeLessThan(9);
   });
+});
+
+// The ordinary fights by the Roads asked a strong crew nothing: whatever was announced was held before it came (2026-12-23).
+// It took 2 blood and ended no run: one act came late, and one could always wait (2026-12-23).
+describe("until The Harrow is caught, our first two acts of a turn come with the next, and three once it is half gone", () => {
+  const at = (more: Partial<Parameters<typeof board>[0]> = {}): State => board({ hand: ["palm:4", "palm:4", "palm:4", "palm:4", "palm:4"], deck: ["palm", "palm"], foes: ["usualChannels"], wounds: { 1: 6 }, crates: 3, turn: 2, ...more });
+  const on = (s: State): readonly (string | null)[] => ["a0", "a1", "a2", "a3", "a4"].map((id) => s.arms.find((a) => a.id === id)?.on ?? null);
+  const waits = (s: State): readonly boolean[] => ["a0", "a1", "a2", "a3", "a4"].map((id) => s.arms.find((a) => a.id === id)?.waits != null);
+  it("those we ask for first wait, whatever they are, and the next is done at once", () => {
+    const s = press(at(), "grab:a0:f1", "grab:a1:w1", "grab:a2:c0", "grab:a3:c1");
+    expect([on(s), waits(s)]).toEqual([[null, null, "c0", "c1", null], [true, true, false, false, false]]);
+    const next = end(s);
+    expect([on(next).slice(0, 2), waits(next).slice(0, 2)]).toEqual([["f1", "w1"], [false, false]]);
+    // Done as this turn begins, they are none of its two.
+    expect(waits(press(next, "move:a0:c2", "move:a1:f1", "move:a2:w1")).slice(0, 3)).toEqual([true, true, false]);
+  });
+  it("half gone, it puts off one more", () => {
+    const s = at(), worn = { ...s, foes: s.foes.map((f) => ({ ...f, hull: f.max / 2 })) };
+    expect(waits(press(worn, "grab:a0:f1", "grab:a1:w1", "grab:a2:c0", "grab:a3:c1"))).toEqual([true, true, true, false, false]);
+  });
+  it("letting go and hits count for none, and are done at once", () => {
+    const s = at({ hand: ["palm:4", "bootScraper", "palm:4", "palm:4", "palm:4"], on: { a0: "c0" } }), after = press(s, "drop:a0", "strike:a1:f1", "grab:a2:f1", "grab:a3:f1", "grab:a4:f1");
+    expect([after.foes[0]!.hull < 50, waits(after)]).toEqual([true, [false, false, true, true, false]]);
+  });
+  it("from the third turn on enough hands on it end that, and what comes late in the second brings them there", () => {
+    const s = press(at(), "grab:a0:f1", "grab:a1:f1", "grab:a2:f1", "grab:a3:f1"), third = end(s), free = third.arms.filter((a) => a.on === null);
+    expect([third.turn, ask(third).caught(third.foes[0]!)]).toEqual([3, true]);
+    expect(press(third, `grab:${free[0]!.id}:c1`).arms.some((a) => a.waits !== null)).toBe(false);
+  });
+});
+
+describe("the Successor takes the wreck of another ship that breaks", () => {
+  const at = (caught: boolean): State => board({ hand: ["palm:20", "palm:20"], foes: [caught ? { kind: "relief", caught } : "relief", { kind: "picket", hull: 5 }, {}], on: { a0: "f2", ...(caught ? { a1: "f1" } : {}) }, turn: 2 });
+  const wrecks = (s: State): readonly string[] => s.things.filter((x) => x.kind === "wreck").map((x) => String(x.of));
+  it("out of the hand that broke it, and has its job from then on", () => {
+    const s = end(at(false));
+    expect([wrecks(s), s.foes[0]?.has.map((x) => x.of)]).toEqual([[], ["picket"]]);
+  });
+  it("but not while it is caught, though it has the job all the same", () => {
+    const s = end(at(true));
+    expect([wrecks(s), s.foes[0]?.has.length, s.foes[0]?.memo["job"]]).toEqual([["picket"], 0, "picket"]);
+  });
+  it("keeps it when it is caught later, and drops it as it breaks", () => {
+    const took = end(at(false)), free = took.arms.find((a) => a.on === null && !a.limp)!;
+    const held = end({ ...took, arms: took.arms.map((a) => (a.id === free.id ? { ...a, on: "f1", grip: 20 } : a)) });
+    expect(held.foes[0]?.has.length).toBe(1);
+    const worn = { ...held, foes: held.foes.map((f) => (f.id === "f1" ? { ...f, hull: 1 } : f)) };
+    expect([...wrecks(end(worn))].sort()).toEqual(["picket", "relief"]);
+  });
+});
+describe("Champions that are left alone leave a turn later", () => {
+  const leaves = (s: State): readonly boolean[] => s.foes.filter((f) => f.kind === "duellist").map((f) => f.acts.some((a) => a.t === "leave"));
+  it("shows it for a whole turn, is gone as that turn ends, caught or not, and the fight is won", () => {
+    for (const on of [{}, { a1: "f1" }]) {
+      const s = end(board({ hand: ["palm:20", "palm:20"], foes: ["duellist", { kind: "picket", hull: 5 }], on: { a0: "f2", ...on } as Readonly<Record<string, string>>, turn: 2 }));
+      expect([s.over, s.foes.map((f) => f.kind), leaves(s)]).toEqual([null, ["duellist"], [true]]);
+      const gone = end(s);
+      expect([gone.over, gone.things.filter((x) => x.of === "duellist").length]).toEqual(["won", 0]);
+    }
+  });
+  it("two of them are alone, too, and one beside any other ship is not", () => {
+    expect(leaves(end(board({ hand: ["palm"], foes: ["duellist", "duellist"] })))).toEqual([true, true]);
+    for (const other of ["cutter", "relief", "blockship"]) expect([other, ...leaves(end(board({ hand: ["palm"], foes: ["duellist", other] })))]).toEqual([other, false]);
+  });
+  it("the Successor that has its job does not", () => {
+    const s = board({ hand: ["palm"], foes: ["relief"] });
+    for (const f of s.foes) f.memo = { ...f.memo, job: "duellist" };
+    expect(end(s).foes[0]?.acts.map((a) => a.t)).toEqual(["shot", "graze"]);
+  });
+});
+it("the Eclipse puts out a light on its turn though it is caught, and none when it is broken by then", () => {
+  const on = (hull: number): State => end(board({ hand: ["palm:30"], foes: [{ kind: "monitor", hull }, {}], on: { a0: "f1" }, turn: 3, lights: 20 }));
+  expect([on(83).lights, on(20).lights]).toEqual([19, 20]);
 });

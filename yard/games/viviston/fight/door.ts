@@ -44,7 +44,7 @@ export function resultOf(k: Known, s: State): FightResult {
     if (x.kind !== "wreck" || x.of === null) continue;
     for (const foe of x.memo["each"] === 1 && x.bag.length > 0 ? x.bag.filter((b) => b !== "crate") : [x.of]) wrecks.push(...many({ foe, parts: k.foes.get(foe)?.parts ?? [] }, times));
   }
-  return { blood: s.blood, containers, wrecks, turns: s.turn, earned: s.earned, carry: s.carry, counts: Object.fromEntries(s.people.map((p) => [p.id, { ...p.counts }])) };
+  return { blood: s.blood, containers, wrecks, turns: s.turn, earned: s.earned, carry: s.carry, counts: Object.fromEntries(s.people.map((p) => [p.id, { ...p.counts }])), wounds: s.wounds.map((w) => w.n) };
 }
 
 export function door(book: FightBook): Door {
@@ -57,7 +57,7 @@ export function door(book: FightBook): Door {
     known: k,
     start: (o) => start(k, {
       seed: o.seed, group: o.group, act: o.act, rank: o.rank, foes: o.foes, deck: o.deck.map((c) => ({ uid: c.uid, id: c.id, way: c.both ? "both" : c.way })), people: o.people, places: o.arms, blood: o.blood, max: o.bloodMax,
-      containers: o.containers, lights: o.lights, city: o.city, hits: o.rules.foeHits, begins: o.begins, carry: o.carry,
+      containers: o.containers, lights: o.lights, city: o.city, hits: o.rules.foeHits, hulls: o.rules.foeHull, begins: o.begins, carry: o.carry,
     }),
     legal: (s) => keys(k, s).map((key) => act(s, key)),
     read: (s, key) => (can(k, s, key) ? act(s, key) : null),

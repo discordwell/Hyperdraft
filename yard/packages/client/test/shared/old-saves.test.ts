@@ -74,7 +74,7 @@ describe("a save of an old tuning", () => {
           expect(r.ok).toBe(true);
         }
         const saved = JSON.parse(storage.getItem(SAVE_KEY)!) as { contentHash: string; variant?: string; state: GameState };
-        expect([saved.contentHash, saved.state.contentHash, saved.variant, "tuning" in saved.state.run]).toEqual([now, now, undefined, false]);
+        expect([saved.contentHash, saved.state.contentHash, saved.variant, "tuning" in saved.state.run]).toEqual([now, now, "as-told", false]);
         expect(readSave(storage, noir).kind).toBe("ok");
       });
     }
@@ -156,7 +156,7 @@ describe("a save of the build hosted before the doubled pool", () => {
         expect(r.ok).toBe(true);
       }
       const saved = JSON.parse(storage.getItem(SAVE_KEY)!) as Saved;
-      expect([saved.contentHash, saved.state.contentHash, saved.variant]).toEqual([now, now, undefined]);
+      expect([saved.contentHash, saved.state.contentHash, saved.variant]).toEqual([now, now, "as-told"]);
       expect(readSave(storage, noir).kind).toBe("ok");
     });
   }
@@ -199,7 +199,7 @@ describe("a save of the build hosted before the doubled pool", () => {
     expect(end.run.act > 2 || end.run.day > day0 || end.screen.screen === "over").toBe(true);
     expect([...offered.cards].filter((id) => added.cards.has(id)).length).toBeGreaterThan(0);
     expect(readSave(storage, noir).kind === "ok" || end.screen.screen === "over").toBe(true);
-  }, 120_000);
+  });
 
   // The save's replay record was made on the hosted content and does not replay here: it is left behind.
   it("with its run's record loads with the record left behind", () => {
@@ -255,7 +255,7 @@ describe("a save of the build the site serves, the content where the doubled poo
         expect(r.ok).toBe(true);
       }
       const saved = JSON.parse(storage.getItem(SAVE_KEY)!) as Saved;
-      expect([saved.contentHash, saved.state.contentHash, saved.variant]).toEqual([now, now, undefined]);
+      expect([saved.contentHash, saved.state.contentHash, saved.variant]).toEqual([now, now, "as-told"]);
       expect(readSave(storage, noir).kind).toBe("ok");
     });
   }

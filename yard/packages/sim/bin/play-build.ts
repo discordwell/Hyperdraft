@@ -9,13 +9,35 @@
 //   --player P         strongest: the player the build measures itself by. expert: the sim's --skill expert. habits:
 //                      strongest with the kit's whole set of habits. blind: a first run, that plays the hand as it lies
 //                      (src/blind.ts) and has the habits between fights. Or flags of the build's sim ("--bot t2 --beam 12").
-//                      A name takes more flags after it: "strongest --omit jab"
+//                      A name takes more flags after it: "strongest --omit jab". What strongest was measured to win more runs
+//                      of the game by (players/strongest.json) is laid on it, and rows name it: flags, on every build whose
+//                      sim takes them, unless the player names a --bot of its own; a route, on Hard, for just the player and
+//                      the build it was measured on; a draft by trials, on Hard, for just the player it was measured on. A
+//                      line says so. "strongest --bot p4" --route own has none.
+//                      own:NAME: a player the game wrote for itself (PILOTS of the build's games/<id>/players/run.ts)
 //   --habits NAME      lay these habits on the player (src/habits.ts)
 //   --cards FILE       tell the player what each card is worth (src/known-cards.ts); rows name FILE by a hash of what it holds
-//   --route priced --route-numbers FILE   lay the priced route on the player (rows name FILE by a hash of what it holds)
-//   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own)
+//   --route NAME --route-numbers FILE   lay a route by the price of its fights on the player: priced, rests or priced-rests
+//                      (src/route-price.ts); bin/route-numbers.ts reads FILE from the player's own rows on the build. Rows
+//                      name FILE by a hash of what it holds. --route own: strongest by its own way, whatever was measured
+//   --route bold       the road of a bold player on a map: the hard fights and treasures while it is well, better cards at a
+//                      rest unless it is badly hurt; bold:0.6,0.5 says how well and how hurt (src/road.ts). No numbers
+//   --camp SHARE       where a rest and better cards are both open: a rest under this share of health, better cards otherwise,
+//                      whatever the player, its road or its habits would do there (src/camp.ts); 0 never rests
+//   --turned HOW       the player with a choice turned round, by the choice's name in a row of --acts (src/turned.ts):
+//                      "never go to rest", "always skipCard", "last act:x event" or "any ..."; several with "; " between
+//   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own),
+//                      or trials: the player itself, that takes the card which does best in trial fights of its deck with
+//                      each card offered, or none (src/trial-draft.ts). --draft own: strongest by its own choice, whatever
+//                      was measured
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
+//   --acts             each row says, turn by turn, what there was to do, what was done and what the foes did, and every
+//                      choice between fights (src/acts.ts); it changes no choice. bin/acts.ts reads it
 //   --regular          Regular difficulty (default Hard)
+//   --again FILE       the runs of rows made with --acts gone through again by their own actions: no player thinks, so
+//                      it takes a second a run, and a newer --acts reads them anew
+//   --positions FILE   in place of whole runs, fights set up by hand (src/position.ts), each with the shuffles of N seeds,
+//                      by the player and by the line that goes with it: whether it finds what is there to be done
 //   --starts DIR       in place of seeds: the seed, difficulty and profile of every run log in DIR
 //   --min-actions N    leave out a log of fewer actions
 //   --salts N          play each start N times, salts 0 to N-1: 0 is the player as the sim plays it, each other salt the
@@ -43,12 +65,17 @@ import { wilson } from "../../../harness/jobs/common.ts";
 import { capacity } from "../../lock/src/index.ts";
 import { HELD, holdFile } from "../src/hold-file.ts";
 import type { Ask, Laid, Start } from "../src/kit-play.ts";
+import type { Position } from "../src/position.ts";
+import { asked } from "../src/position.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows, runKey } from "../src/kit-row.ts";
 import { CannotPlay, WorkersDied, nameOf, playAll } from "../src/kit-runner.ts";
 import { KIT, kitHash, layKit } from "../src/kit.ts";
 import { mendBuild } from "../src/kit-mend.ts";
+import { boldOf } from "../src/road.ts";
+import { ROUTES, isRoute, readRouteNumbers } from "../src/route-price.ts";
 import { SEED_POOLS, seedsOf } from "../src/seeds.ts";
+import { draftTakenUp, flagsTakenUp, routeTakenUp } from "../src/strongest.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -57,8 +84,8 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "draft", "seeds", "from", "runs", "starts", "min-actions", "salts", "workers", "limit", "minutes", "out"];
-const SWITCHES = ["tree", "regular", "check", "help"];
+const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "seeds", "from", "runs", "starts", "positions", "again", "min-actions", "salts", "workers", "limit", "minutes", "out"];
+const SWITCHES = ["tree", "acts", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
   const out: Record<string, string | true> = {};
@@ -85,7 +112,7 @@ function count(a: Args, k: string, otherwise: number, least = 1): number {
   return Number(v);
 }
 
-type Build = { readonly commit: string; readonly yard: string; readonly kit: string };
+type Build = { readonly commit: string; readonly yard: string; readonly kit: string; readonly noClock?: true };
 
 /** The build to play: a kept copy with the kit laid in it, or this tree, whose kit is its own folder. */
 function buildOf(a: Args, game: string): Build {
@@ -94,8 +121,9 @@ function buildOf(a: Args, game: string): Build {
   const commit = text(a, "commit") ?? hostedCommit(game);
   const kept = keptBuild({ repo: REPO, commit, yard: YARD });
   if ("why" in kept) throw new Say(kept.why);
-  mendBuild(kept.yard);
-  return { ...kept, kit: layKit(kept.yard) };
+  const { clock } = mendBuild(kept.yard);
+  if (!clock) console.error(`${commit.slice(0, 9)}: its search does not take the clock of a long fight (src/clock.ts), so its player may stand still in one; its rows say so`);
+  return { ...kept, kit: layKit(kept.yard), ...(clock ? {} : { noClock: true }) };
 }
 
 function hostedCommit(game: string): string {
@@ -163,13 +191,23 @@ async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]):
     if (left.length > 0) console.error(`${dir}: ${starts.length} starts; left out: ${left.join(", ")}`);
     if (starts.length === 0) throw new Say(`${dir} holds no run log of ${game}`);
     base = starts;
+  } else if (text(a, "again") !== undefined) {
+    const clash = ["seeds", "from", "runs", "regular", "positions"].find((k) => a[k] !== undefined);
+    if (clash !== undefined) throw new Say(`--again takes each run's start from its row: --${clash} has no place beside it`);
+    const rows = readRows(readFileSync(text(a, "again")!, "utf8"));
+    const again = rows.flatMap((r) => ((r as { acts?: { keys?: readonly string[] } }).acts?.keys === undefined ? [] : [{ seed: r.seed, difficulty: r.difficulty, salt: r.salt, again: (r as unknown as { acts: { keys: readonly string[] } }).acts.keys }]));
+    if (again.length === 0) throw new Say(`${text(a, "again")} holds no run with its actions: rows made with --acts have them`);
+    if (again.length < rows.length) console.error(`${rows.length - again.length} rows of ${rows.length} have no actions and are left out`);
+    return again;
   } else {
     const pool = text(a, "seeds") ?? "dev";
     if (pool !== "dev" && pool !== "confirm") throw new Say("--seeds takes dev or confirm");
     const [runs, from] = [count(a, "runs", 20), count(a, "from", 0, 0)];
     const most = SEED_POOLS[pool].length;
     if (from + runs > most) throw new Say(`the ${pool} seeds are ${most}: --from ${from} --runs ${runs} goes past them`);
-    base = seedsOf(pool, runs, from).map((seed) => ({ seed, difficulty: a["regular"] === true ? "regular" : "hard" }));
+    const seeds = seedsOf(pool, runs, from).map((seed) => ({ seed, difficulty: a["regular"] === true ? "regular" : "hard" }));
+    const positions = text(a, "positions");
+    base = positions === undefined ? seeds : seeds.flatMap((s) => asked(JSON.parse(readFileSync(positions, "utf8")) as Position[]).map((position) => ({ ...s, position })));
   }
   // Every start once before any twice, so a command stopped early leaves whole passes.
   return Array.from({ length: count(a, "salts", 1) }, (_, salt) => base.map((s) => ({ ...s, salt }))).flat();
@@ -177,28 +215,73 @@ async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]):
 
 // ---- playing ------------------------------------------------------------------------------------------------------
 
-function askOf(a: Args, game: string, pack: Ask["pack"], player: string): Ask {
-  const route = text(a, "route");
+/** The player's own way, where the strongest player would go by a route or draft by trials. */
+const OWN_WAY = "own";
+
+type Asked = { readonly game: string; readonly build: Build; readonly pack: Ask["pack"]; readonly player: string; readonly starts: readonly Pick<Start, "difficulty">[] };
+
+async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Promise<Ask> {
+  const asked = text(a, "route");
+  if (asked !== undefined && asked !== OWN_WAY && !isRoute(asked) && boldOf(asked) === null) throw new Say(`--route takes ${["bold", "bold:ENTER,REST", ...Object.keys(ROUTES), OWN_WAY].join(", ")}; a route of the sim's own goes with the player: --player "strongest --route ${asked}"`);
+  const words = player.trim().split(/\s+/);
   const numbers = text(a, "route-numbers");
-  if (route !== undefined && route !== "priced") throw new Say(`--route takes priced; a route of the sim's own goes with the player: --player "strongest --route ${route}"`);
   const cards = text(a, "cards");
-  if (numbers !== undefined && route === undefined) throw new Say("--route-numbers goes with --route: without it the player does not read them");
+  const draft = text(a, "draft");
+  if (numbers !== undefined && (asked === undefined || asked === OWN_WAY || boldOf(asked) !== null)) throw new Say("--route-numbers goes with --route priced, rests or priced-rests: without one the player does not read them");
   if (numbers !== undefined && statSync(numbers, { throwIfNoEntry: false })?.isFile() !== true) throw new Say(`there is no file ${numbers}`);
   if (cards !== undefined && statSync(cards, { throwIfNoEntry: false })?.isFile() !== true) throw new Say(`there is no file ${cards}`);
   const laid: Laid = {
     ...(cards === undefined ? {} : { cards: resolve(cards) }),
     ...(a["habits"] === undefined ? {} : { habits: text(a, "habits")! }),
-    ...(route === undefined ? {} : { route }),
+    ...(asked === undefined || asked === OWN_WAY ? {} : { route: asked }),
     ...(numbers === undefined ? {} : { routeNumbers: resolve(numbers) }),
-    ...(a["draft"] === undefined ? {} : { draft: text(a, "draft")! }),
+    ...(a["camp"] === undefined ? {} : { camp: text(a, "camp")! }),
+    ...(a["turned"] === undefined ? {} : { turned: text(a, "turned")! }),
+    ...(draft === undefined || draft === OWN_WAY ? {} : { draft }),
   };
-  return { game, pack, player, laid };
+  // What was measured is the strongest player's; one with a person's habits chooses by those.
+  if (words[0] !== "strongest" || a["habits"] !== undefined) return { game, pack, player, laid };
+  const more = words.includes("--bot") ? [] : await flagsHere(game, build);
+  const who = more.length === 0 ? player : [words[0], ...more, ...words.slice(1)].join(" ");
+  // Every trial was on Hard, and a fight there costs what it costs there.
+  const hard = starts.every((s) => s.difficulty === "hard");
+  const name = nameOf({ player: who, laid });
+  const route = asked === undefined && hard ? routeTakenUp(YARD, game, { player: name, build: build.commit }) : null;
+  if (route === null) {
+    // Laid on nobody who goes by a route, asked for or taken up: the two were never played together.
+    const by = draft === undefined && hard ? draftTakenUp(YARD, game, name) : null;
+    if (by === null) return { game, pack, player: who, laid };
+    console.error(`${game} ${build.commit.slice(0, 9)}: ${who} drafts by ${by}, by which it was measured to win more of this game, for about four times the seconds (--draft own: its own choice)`);
+    return { game, pack, player: who, laid: { ...laid, draft: by } };
+  }
+  console.error(`${game} ${build.commit.slice(0, 9)}: ${who} goes by the route ${route.name}, by which it was measured to win more ${route.numbers === undefined ? "of this game" : "on this build"} (--route own: its own way)`);
+  return { game, pack, player: who, laid: { ...laid, route: route.name, ...(route.numbers === undefined ? {} : { routeNumbers: route.numbers }) } };
+}
+
+/** The flags the game's strongest player takes up; none on a build whose sim does not take them. */
+async function flagsHere(game: string, build: Build): Promise<readonly string[]> {
+  const flags = flagsTakenUp(YARD, game);
+  if (flags.length === 0) return flags;
+  // The build's own sim is asked. One that does not load here is left to its workers, which say why.
+  const its = (await import(pathToFileURL(join(build.kit, "kit-play.ts")).href).catch(() => null)) as { knows(game: string, flags: readonly string[]): boolean } | null;
+  if (its === null || its.knows(game, flags)) return flags;
+  console.error(`${game} ${build.commit.slice(0, 9)}: its sim does not take ${flags.join(" ")}, by which the strongest player was measured to win more: it plays without`);
+  return [];
+}
+
+/** The numbers a route plays by are the player's own on this build: another game's are refused, another build's or difficulty's said. */
+function checkNumbers(file: string, game: string, commit: string, starts: readonly Pick<Start, "difficulty">[]): void {
+  const n = readRouteNumbers(readFileSync(file, "utf8"));
+  if (n.game !== game) throw new Say(`the route's numbers are ${n.game}'s, and the game is ${game}`);
+  if (n.commit !== commit) console.error(`the route's numbers were read on build ${n.commit.slice(0, 9)}, and this is ${commit.slice(0, 9)}`);
+  const other = starts.find((s) => s.difficulty !== n.difficulty);
+  if (other !== undefined) console.error(`the route's numbers were read on ${n.difficulty}, and there are runs on ${other.difficulty} here`);
 }
 
 const percent = (x: number): string => `${Math.round(x)}%`;
 
 /** What a set of rows came to, for the person at the terminal. */
-function told(rows: readonly KitRow[]): string {
+function told(rows: readonly KitRow[], logs: boolean): string {
   const won = rows.filter((r) => r.result === "won").length;
   const capped = rows.filter((r) => r.result === "capped").length;
   const [lo, hi] = wilson(won, rows.length);
@@ -208,7 +291,7 @@ function told(rows: readonly KitRow[]): string {
   });
   const s = rows.map((r) => r.seconds).sort((x, y) => x - y);
   const mean = s.reduce((x, y) => x + y, 0) / s.length;
-  const logged = rows.filter((r) => r.start !== undefined);
+  const logged = rows.filter((r) => r.start !== undefined && logs);
   const unsaid = logged.filter((r) => r.sameStart === undefined).length;
   const began = logged.length === 0 ? "" : `. ${logged.filter((r) => r.sameStart).length} of ${logged.length} began in the state their log did${unsaid === 0 ? "" : `; of ${unsaid} this build cannot say`}`;
   return `won ${won} of ${rows.length} (${percent((100 * won) / rows.length)}, 95% interval ${percent(lo)} to ${percent(hi)}); lost ${lostIn.join(", ") || "none"}${capped === 0 ? "" : `; ${capped} cut off with no end`}. Seconds a run: ${mean.toFixed(1)} on average, ${s.at(-1)!.toFixed(1)} at most${began}`;
@@ -227,15 +310,16 @@ async function play(a: Args): Promise<void> {
   const out = resolve(file);
   const build = buildOf(a, game);
   const pack = packOf(build.yard, game);
-  const ask = askOf(a, game, pack, player);
-  const name = nameOf(ask);
   const starts = await startsOf(a, game, build, pack);
+  const ask: Ask = { ...(await askOf(a, { game, build, pack, player, starts })), ...(a["acts"] === true ? { acts: true } : {}) };
+  const name = nameOf(ask);
+  if (ask.laid.routeNumbers !== undefined) checkNumbers(ask.laid.routeNumbers, game, build.commit, starts);
   const kit = kitHash();
   mkdirSync(dirname(out), { recursive: true });
   const held = holdFile(out);
   if (held !== null) throw new Say(`${out} ${HELD} (process ${held.heldBy})`);
 
-  const keyOf = (s: Start): string => runKey({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, start: s.log?.id });
+  const keyOf = (s: Start): string => runKey({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, start: s.log?.id ?? s.position?.id });
   const before = existsSync(out) ? readFileSync(out, "utf8") : "";
   // A line cut short by a killed command would take the next row with it.
   if (before !== "" && !before.endsWith("\n")) appendFileSync(out, "\n");
@@ -261,7 +345,7 @@ async function play(a: Args): Promise<void> {
     workers: count(a, "workers", capacity()),
     limitMs: count(a, "limit", 60) * 60_000,
     onRow: (r, start) => {
-      const row: KitRow = { v: 1, game, commit: build.commit, player: name, ...r, kit };
+      const row: KitRow = { v: 1, game, commit: build.commit, player: name, ...r, kit, ...(build.noClock === undefined ? {} : { noClock: true }) };
       const other = mine.find((m) => m.plays !== row.plays);
       if (other !== undefined) throw new Say(`${file} holds runs of "${name}" that was another player then (${other.plays}; now ${row.plays}): write to a new file`);
       appendFileSync(out, `${JSON.stringify(row)}\n`);
@@ -276,7 +360,7 @@ async function play(a: Args): Promise<void> {
       tick();
     },
   });
-  console.log(`${game} ${build.commit.slice(0, 9)}, ${name}: ${mine.length === 0 ? "no run ended" : told(mine)}`);
+  console.log(`${game} ${build.commit.slice(0, 9)}, ${name}: ${mine.length === 0 ? "no run ended" : told(mine, a["starts"] !== undefined)}`);
   if (bad > 0) {
     console.log(`${bad} runs failed: ${file}.bad says why. Run the command again to try them again.`);
     process.exitCode = 1;
@@ -315,12 +399,13 @@ async function check(a: Args): Promise<void> {
           lacks++;
           lines.push(`LACKS IT: ${why.split("\n")[0]!.trim()}`);
         };
+        const starts: Start[] = [{ seed: seedsOf("dev", 1)[0]!, difficulty: "hard", salt: 0 }];
         try {
           await playAll({
             yard: build.yard,
             kit: build.kit,
-            ask: askOf({}, game, pack, player),
-            starts: [{ seed: seedsOf("dev", 1)[0]!, difficulty: "hard", salt: 0 }],
+            ask: await askOf({}, { game, build, pack, player, starts }),
+            starts,
             workers: 1,
             limitMs: 10 * 60_000,
             cut: { ms: SHORT_MS },

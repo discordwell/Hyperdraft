@@ -98,7 +98,7 @@ describe("the line's data", () => {
 
   /** The gate's mechanic.contract on a game: its faults, none when it passes. */
   const contract = async (game: Game): Promise<readonly { readonly code: string }[]> => {
-    const check = (await import("../../../harness/checks/mechanic/contract.check.ts")).default;
+    const check = (await import("../../../packages/lint/src/mechanic/contract.ts")).default;
     const v = await check.run(game, { gameId: "only-skating", plan, root: fileURLToPath(new URL("../../..", import.meta.url)), stamp: {} as never, workers: 1, plant: null });
     return v.state === "pass" ? [] : ((v as { readonly faults?: readonly { readonly code: string }[] }).faults ?? [{ code: v.state }]);
   };
@@ -109,18 +109,11 @@ describe("the line's data", () => {
 });
 
 describe("the line's state", () => {
-  it("opens empty at the case's spot, the closing-in count at 0, with Slate Tape's Grip", () => {
-    const s = lineState(fixture, plantFight(FX.ramp, STARTER, { parts: ["slate_tape"] }));
-    expect([s.cards, s.trickPoints, s.plainPoints, s.bar, s.closing, s.held, s.grip]).toEqual([[], 0, 0, emptyBar(), 0, 0, 1]);
-    expect(s.spot).toEqual({ shape: "ramp", kinds: ["flip"], ultimate: false, bonus: true });
-    expect(lineState(fixture, plantFight(FX.park, STARTER)).spot).toEqual({ shape: "bowl", kinds: ["spin", "grind", "hands", "flip"], ultimate: true, bonus: true });
-  });
-
-  it("carries the Ultimate bonus a case marks `codex` only in the codex arm", () => {
-    const marked = withCaseLine(FX.ramp, (d) => ({ ...d, ultimate: "codex" }));
-    expect(lineState(marked, plantFight(FX.ramp, STARTER, {}, marked)).spot.ultimate).toBe(false);
-    const codex = withTuning({ bargain: "codex" }, marked);
-    expect(lineState(codex, plantFight(FX.ramp, STARTER, {}, codex)).spot.ultimate).toBe(true);
+  it("opens empty at the case's spot, the closing-in count at 0", () => {
+    const s = lineState(fixture, plantFight(FX.ramp, STARTER));
+    expect([s.cards, s.trickPoints, s.plainPoints, s.bar, s.closing, s.held, s.grip]).toEqual([[], 0, 0, emptyBar(), 0, 0, 0]);
+    expect(s.spot).toEqual({ shape: "ramp", kinds: ["flip"], ultimate: false, bonus: true, trick: null });
+    expect(lineState(fixture, plantFight(FX.park, STARTER)).spot).toEqual({ shape: "bowl", kinds: ["spin", "grind", "hands", "flip"], ultimate: true, bonus: true, trick: null });
   });
 
   it("a fight whose case carries no line data is a floor of spin", () => {
@@ -128,7 +121,7 @@ describe("the line's state", () => {
     expect(lineState(bare, plantFight(FX.ramp, STARTER, {}, bare)).spot).toMatchObject({ shape: "floor", kinds: ["spin"] });
   });
 
-  it("is emptied after a landing: cards, points, bar, Wind Ups, paid rides, held, sand and the mark; the count back to 0; Grip stays in the session arm and goes in the codex arm", () => {
+  it("is emptied after a landing: cards, points, bar, Wind Ups, paid rides, held, sand and the mark; the count back to 0; Grip stays", () => {
     const empty = (game: Game) => {
       const st = plantFight(FX.ramp, STARTER, {}, game);
       const s = lineState(game, st);
@@ -139,6 +132,5 @@ describe("the line's state", () => {
     const s = empty(fixture);
     expect([s.cards, s.trickPoints, s.plainPoints, s.bar, s.windUps, s.ridden, s.closing, s.held, s.sand, s.marked, s.riding]).toEqual([[], 0, 0, emptyBar(), 0, 0, 0, 0, 0, false, null]);
     expect([s.grip, s.keepBlock], "Grip lasts the fight; Scab Over's kept Block stands").toEqual([2, true]);
-    expect(empty(withTuning({ bargain: "codex" })).grip).toBe(0);
   });
 });

@@ -77,9 +77,9 @@ export const named = (c: Pick<CardInDeck, "id" | "way"> & { readonly both?: bool
 /** Turns after which a fight is given up: nobody plays one that long. */
 const LONG_ENOUGH = 60;
 
-/** `upTo`: she stops once she has left that many behind her. */
-export function play(seed: number, difficulty: Difficulty, choice: (s: RunState) => string, upTo = 3): Played {
-  let s = run.newRun({ seed, difficulty });
+/** `upTo`: she stops once she has left that many behind her. `start`: another way to set out (content/starts.ts). */
+export function play(seed: number, difficulty: Difficulty, choice: (s: RunState) => string, upTo = 3, start?: string): Played {
+  let s = run.newRun({ seed, difficulty, ...(start === undefined ? {} : { start }) });
   const fights: Fought[] = [];
   const acts: ActLog[] = [];
   let began = s;

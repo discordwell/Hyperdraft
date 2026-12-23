@@ -3,23 +3,32 @@ import { Group } from "three";
 import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
-import type { Act } from "../../../../packages/shell/src/stage/director.ts";
+import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
 import { figureOf, makeCast, makeFallen } from "./cast.ts";
-import { PORTER } from "./names.ts";
+import { PORTER, ROOM_DOOR_ART, SIDE_DOOR } from "./names.ts";
 import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
-import { ROOM, type Room } from "./hero.ts";
+import { ROOM, type Body, type Room } from "./places.ts";
+import { figureReach } from "../art.tsx";
+import { unstanced } from "./foe-acts.ts";
 import { quiet } from "../../../../packages/shell/src/art/coming.ts";
+import { Field } from "./field.tsx";
 import { makeWorld } from "./world.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
 export { shots } from "./stills.ts";
+export { trophies } from "./trophies.ts";
+export { Corridor } from "./corridor.tsx";
 
 // Only the fallen are laid out on the floor instead of built as standing figures.
 export const cast = (key: string) => {
   const figure = figureOf(key);
   const built = figure === "fallen" ? makeFallen(key) : makeCast(key);
   if (key === PORTER) built.root.position.z = PORTER_AHEAD;
-  if (key === "enemy/beast_a3_portal") built.root.position.z = -1;
+  // Behind the Beast too, who goes about behind everything else (places.ts), and behind the last in the spiders' line (foe-acts.ts `farBack`).
+  if (key === "enemy/beast_a3_portal") built.root.position.z = -6;
+  if (unstanced(key)[0] === ROOM_DOOR_ART) built.root.position.z = -3;
+  // It stands before whoever waits behind it.
+  if (unstanced(key)[0] === SIDE_DOOR) built.root.position.z = 1;
   return built;
 };
 
@@ -28,7 +37,7 @@ const PORTER_AHEAD = 1;
 
 const show = {
   makeWorld, makeCast: cast, rim: 0x84ffff, key: 0xffdcc8, accent: 0xff526c,
-  titleHeight: 2.75, titleX: .42, titleY: -.18, turn: -.32, float: 0,
+  titleHeight: 2.75, titleX: .42, titleY: -.18, turn: -.32, float: 0, blow: .4,
 };
 
 /** How much of his rig's size the Beast is drawn at in a fight, and how far in from where he stands, in his heights. */
@@ -52,10 +61,10 @@ export function inFight(key: string) {
     root,
     ...(plays === undefined ? {} : { plays }),
     // His acts are worked out in his own heights from where he stands, so what the stage says is put into those, and back.
-    animate: (time: number, attack: number, hit: number, act: Act | null = null, stands: Room = room): readonly [number, number] => {
+    animate: (time: number, attack: number, hit: number, act: Act | null = null, told: Told | null = null, stands: Room = room): readonly [number, number] => {
       const to = act?.to ?? null;
-      const his = act === null || to === null ? act : { ...act, to: { across: mine(to.across), up: (to.up - (size - 1) / 2) / size, tall: to.tall / size } };
-      const [across, up] = animate(time, attack, hit, his, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end), wide: stands.wide / size }) ?? [0, 0];
+      const his = act === null || to === null ? act : { ...act, to: { ...to, across: mine(to.across), up: (to.up - (size - 1) / 2) / size, tall: to.tall / size } };
+      const [across, up] = animate(time, attack, hit, his, told, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end), wide: stands.wide / size, others: (stands.others ?? []).map((b) => ({ ...b, from: mine(b.from), to: mine(b.to), tall: b.tall / size })) }) ?? [0, 0];
       return [across * size, up * size];
     },
   };
@@ -73,14 +82,25 @@ export function roomOf(scene: CagedScene): Room {
   const hero = scene.figures.find((f) => f.id === "hero");
   if (hero === undefined || scene.cage === undefined) return ROOM;
   const far = (x: number): number => (x - hero.feet.x) / (hero.height * 0.92);
-  return { cage: [far(scene.cage.x), far(scene.cage.x + scene.cage.w)], end: far(scene.rect.w) - 0.5, wide: scene.rect.w / (hero.height * 0.92) };
+  const cage = [far(scene.cage.x), far(scene.cage.x + scene.cage.w)] as const;
+  // Those in the fight and those shut in their cells: a bystander is scenery. One in the open cage is no one he goes to.
+  const others = scene.figures.filter((f) => f !== hero && (f.kind === "fighter" || f.kind === "down")).map((f): Body => {
+    const half = figureReach(unstanced(f.art)[0].replace(/_up$/, "")) * f.height, at = far(f.feet.x);
+    return { from: far(f.feet.x - half), to: far(f.feet.x + half), tall: f.height / (hero.height * 0.92), ...(f.kind === "fighter" && at > cage[1] ? { who: f.id } : {}) };
+  });
+  return { cage, end: far(scene.rect.w) - 0.5, wide: scene.rect.w / (hero.height * 0.92), others };
 }
 export function Theatre(props: StageProps) {
   room = roomOf(props.scene);
   // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
   const { onApi } = props;
   const told = useCallback((api: StageApi | null) => onApi(api === null ? null : { ...api, ready: async () => { await api.ready(); await quiet(); } }), [onApi]);
-  return <Stage {...props} onApi={told} />;
+  return (
+    <>
+      <Stage {...props} onApi={told} />
+      <Field {...props} />
+    </>
+  );
 }
 /** Each figure as a small picture: the Site's book's pages, a past video's catch, the boss's page on the plan. */
 export const stills = makeStills(show);

@@ -175,13 +175,13 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
         <Tray r={tray} n={a.out.length} hot={marker === "tray" || (a.picked !== null && a.kept.includes(a.picked))} glyph={glyph} onClick={() => tapTray(null)}>
           {a.out.map((uid, i) => (
             <div key={uid} data-scry-out={uid} data-picked={a.picked === uid ? "true" : undefined} onPointerDown={grab(uid)} onClick={(e) => (e.stopPropagation(), tapTray(uid))} style={{ position: "absolute", left: 8 + i * stack.dx, top: stack.first + i * stack.step, cursor: "grab", touchAction: "none", visibility: held?.uid === uid ? "hidden" : "visible", outline: a.picked === uid ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
-              <Card face={face.get(uid)!} act={props.m.act} w={outCard.w} h={outCard.h} typeWord={false} textFloor={floor} />
+              <Card face={face.get(uid)!} act={props.m.act} w={outCard.w} h={outCard.h} trueSize typeWord={false} textFloor={floor} />
             </div>
           ))}
         </Tray>
         {held !== null && (
           <div data-scry-held="true" style={{ position: "absolute", left: 0, top: 0, transform: `translate(${held.x - held.dx}px, ${held.y - held.dy}px) rotate(-3deg)`, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
-            <Card face={face.get(held.uid)!} act={props.m.act} w={g.card.w} h={g.card.h} typeWord={false} textFloor={floor} />
+            <Card face={face.get(held.uid)!} act={props.m.act} w={g.card.w} h={g.card.h} trueSize typeWord={false} textFloor={floor} />
           </div>
         )}
       </div>
@@ -264,7 +264,7 @@ function By(props: { readonly r: { x: number; y: number; w: number; h: number };
           {pad.node}
         </span>
         <div style={{ position: "absolute", left: 0, top: props.badge }}>
-          <Card face={props.c} act={props.act} w={r.w} h={r.h} tips typeWord={false} textFloor={props.floor} />
+          <Card face={props.c} act={props.act} w={r.w} h={r.h} trueSize tips typeWord={false} textFloor={props.floor} />
         </div>
       </div>
       <div aria-hidden="true" style={{ position: "absolute", left: props.rule - 1, top: r.y - props.badge, height: props.h, borderLeft: "var(--stroke) dashed var(--paper)", opacity: 0.6, pointerEvents: "none" }} />
@@ -299,7 +299,7 @@ function Slot(props: {
       </span>
       {/* A tap picks or places the card, wherever on its face it lands (Tip.tsx `actsOf`): its symbols' words open on a hold. */}
       <div data-tip-acts="true" onPointerDown={props.onPointerDown} onClick={props.onClick} style={{ position: "absolute", left: 0, top: props.badge, cursor: "grab", touchAction: "none", outline: props.picked ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
-        <Card face={props.c} act={props.act} w={r.w} h={r.h} tips typeWord={false} textFloor={props.floor} />
+        <Card face={props.c} act={props.act} w={r.w} h={r.h} trueSize tips typeWord={false} textFloor={props.floor} />
       </div>
     </div>
   );

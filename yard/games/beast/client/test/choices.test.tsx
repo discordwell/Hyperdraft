@@ -1,5 +1,5 @@
 // Every choice Beast's cards and trophies can make the engine wait on has a way to answer it on the page, in the text
-// game and from the sim's players (harness/checks/page/choices.tsx). Regression (the owner, 2026-12-20, on the hosted
+// game and from the sim's players (packages/shell/node/choices.tsx). Regression (the owner, 2026-12-20, on the hosted
 // build): Sneak Peek's look paused the fight, the fight page drew nothing to answer it, and the run waited for good.
 // From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/choices.test.tsx
@@ -7,8 +7,8 @@
 import { describe, expect, it } from "vitest";
 import { legalActions, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import { answersOn, choiceScreens } from "../../../../harness/checks/page/choices.tsx";
-import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import { answersOn, choiceScreens } from "../../../../packages/shell/node/choices.tsx";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
@@ -38,14 +38,16 @@ describe("every choice Beast can wait on has an answer", () => {
 // The cage asks for cards of the hand by its own words (core `Mechanic.handChoice`; 2026-12-22): core's choice of a hand
 // card, whose card goes where the cage says.
 describe("the cage's own choices of a hand card", () => {
-  for (const [k, says] of [["read_rules", "DISCARD"], ["cardboard_box", "IN THE BOX"]] as const satisfies readonly (readonly [KindKey, string])[])
-    it(`${k}: the page, the text game and the sim's players answer it, and the page says ${says}`, () => {
+  for (const [k, says] of [["read_rules", "DISCARD"], ["cardboard_box", "IN THE BOX"], ["clear_shelves", "USE UP"]] as const satisfies readonly (readonly [KindKey, string])[])
+    it(`${k}: the page, the text game and the sim's players answer it, and the page says ${says}, up to as many as it takes`, () => {
       const deck = Array.from({ length: 10 }, () => ({ card: kindId(k), upgraded: false }));
       const s = encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
       const r = step(game, s, legalActions(game, s).find((l) => l.action.t === "play")!.action);
       if (!r.ok) throw new Error(r.rejected.reason);
       const f = answersOn(client, game, r.state, "exhaustFromHand", k);
       for (const read of [f.page, f.text, f.sim]) expect(read.ok, read.why).toBe("answers");
-      expect(renderState(client, r.state as never, [1280, 800])).toContain(`${says} <`);
+      const markup = renderState(client, r.state as never, [1280, 800]);
+      expect(markup).toContain(`>${says}<`);
+      expect(markup).toContain("UP TO <");
     });
 });

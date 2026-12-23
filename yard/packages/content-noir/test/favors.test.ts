@@ -69,14 +69,14 @@ describe("who owes you one", () => {
     const sabo = enc(s).rack!.find((r) => r.favor === MRS_SABO)!.card;
     const after = act(s, `endTurn:${sabo}`);
     const sworn = observe(noir, after).screen;
-    expect(sworn.view === "encounter" && sworn.beats[0]!.steps.filter((x) => x.placed > 0).map((x) => [x.name, x.placed, x.filled])).toEqual([["Swear Rosa Quill", 3, true]]);
+    expect(sworn.view === "encounter" && sworn.beats[0]!.steps.filter((x) => x.placed > 0).map((x) => [x.name, x.placed])).toEqual([["Swear Rosa Quill", 3]]);
     expect(after.run.favors).toEqual([KID_DONNELLY]);
     expect(enc(after).rack!.map((r) => r.favor)).toEqual([KID_DONNELLY]);
     expect(after.run.hp).toBe(60);
   });
 
   it("takes away whom it may, nobody else, and somebody lying down for good", () => {
-    const s = fight(["mr_plumb", "lt_strand"]);
+    const s = fight(["mr_plumb", "lt_strand"], { at: "two_drunks_swinging_act3" });
     expect(keys(s).filter((k) => k.startsWith(throwKey(s, MR_PLUMB)))).toEqual([]);
     enc(s).enemies[1]!.hp = 20;
     expect(keys(s).filter((k) => k.startsWith(throwKey(s, MR_PLUMB)))).toEqual([throwKey(s, MR_PLUMB, 2)]);

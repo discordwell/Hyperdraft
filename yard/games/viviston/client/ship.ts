@@ -1,9 +1,10 @@
 // The one seam between the game and her body. The game tells her what she is (`Told`) and asks her where things are
 // (`Answers`). Which body stands behind it is said at the end of this file, and no page, no chart and no fight knows.
 
+import type { Dead } from "../ship/dead.ts";
 import type { Part } from "../ship/part.ts";
 import { grown } from "../ship/her.ts";
-import { painted, wanted } from "../painted/index.ts";
+import { wanted, whale } from "../look/index.ts";
 import type { Arms, Spot } from "./fight/arms-types.ts";
 
 export type { Origin, Part } from "../ship/part.ts";
@@ -26,16 +27,22 @@ export type Told = {
   /** Her own arms hang under her. False: they are at work, and are drawn as `Arms`. */
   readonly hang?: boolean;
   readonly view?: View;
-  /** Something struck her there just now, this hard: 0 to 1.4. */
-  readonly struck?: { readonly at: Spot; readonly how: number };
+  /** She is dead, and how far it has come with her; null: she lives. */
+  readonly dead?: Dead | null;
+  /** Something struck her there just now, and it costs her so much blood. `room`: so many seconds until she is struck again, and has to lie level; left out, as long as she needs. `null`: the turn is over, and if she still swings she comes home at once. */
+  readonly struck?: { readonly at: Spot; readonly harm: number; readonly room?: number } | null;
+  /** She beats her tail, once. */
+  readonly beats?: true;
+  /** A hand has one of her containers: how far out of its rack, 0 to 1, and rolled how far, in turns. It stays as it was told last. */
+  readonly handled?: { readonly box: string; readonly out: number; readonly roll: number };
 };
 
 /** What she answers. She moves, so it is asked again for every picture. */
 export type Answers = {
   /** She is still being made, and is not seen. */
   coming(): boolean;
-  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens. null: she has none, or is not seen yet. */
-  place(id: string): Mark | null;
+  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. */
+  place(id: string, level?: boolean): Mark | null;
   /** Where an arm that hangs at this x grows out of her: the way out of her there, one long, and how dark her skin has become, 0 to 1. null: she has no body there.
    *  The x that comes back may be another one than was asked for, for a body whose arms stand in certain places only: whoever asks takes the one that comes back. */
   under(x: number): (Spot & { readonly nx: number; readonly ny: number; readonly tone: number }) | null;
@@ -54,6 +61,8 @@ export type Her = Answers & {
 
 /** A body that can stand behind the seam. */
 export type HerBody = {
+  /** What of her can be made before she is asked for, in pieces short enough for a press between two. */
+  preparing(): Generator<void, void>;
   /** Makes her in `host`, which fills the window. `still`: nothing of her moves by itself. */
   make(host: HTMLElement, how: { readonly still: boolean; readonly quality: "low" | "high" }): Her;
   /** Her arms at work, on canvases of their own at the end of `host`. */
@@ -66,4 +75,4 @@ export type HerBody = {
 };
 
 /** THE ONE LINE TO CHANGE for another body. */
-export const body: HerBody = wanted ? painted : grown;
+export const body: HerBody = wanted ? whale : grown;

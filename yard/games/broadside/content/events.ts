@@ -3,7 +3,7 @@
 // when it is won. `next` is how the next fight begins; `promise` names the stop that comes first on the next road, and
 // that one has `after`. The bible's numbers are for a hull of 40; here it is 70, so hull costs and mends 1.75 times as much.
 
-import type { Happening } from "../rules/types.ts";
+import type { Happening } from "../../../packages/run/src/types.ts";
 import type { RunUse } from "./verbs.ts";
 
 const HURRY = { v: "next", how: "noBrakes" } as const;
@@ -13,14 +13,14 @@ const LOST = { v: "next", how: "wrongWay" } as const;
 const SEEN = { v: "next", how: "seen" } as const;
 const TICKET = { v: "card", id: "ballast" } as const;
 const FIGHT = { v: "fight", rank: "fight" } as const;
-const ALL = { v: "repair", share: 1 } as const;
+const ALL = { v: "mend", share: 1 } as const;
 
 export const EVENTS = {
   // Side Streets.
   armchair: {
     acts: [1],
     choices: [
-      { id: "roof", price: [{ v: "hullMax", n: -8 }], gain: [{ v: "gain", id: "chair" }] },
+      { id: "roof", price: [{ v: "healthMax", n: -8 }], gain: [{ v: "gain", id: "chair" }] },
       { id: "sell", price: [SEEN], gain: [{ v: "gold", n: 45 }] },
     ],
   },
@@ -43,7 +43,7 @@ export const EVENTS = {
   yardSale: {
     acts: [1],
     choices: [
-      { id: "torpedoes", price: [{ v: "pay", n: 10 }, { v: "hullMax", n: -7 }], gain: [{ v: "draft", rarity: "uncommon" }] },
+      { id: "torpedoes", price: [{ v: "pay", n: 10 }, { v: "healthMax", n: -7 }], gain: [{ v: "draft", rarity: "uncommon" }] },
       { id: "sell", price: [WAITED], gain: [{ v: "remove", n: 1 }, { v: "gold", n: 20 }] },
     ],
   },
@@ -102,7 +102,7 @@ export const EVENTS = {
     choices: [
       { id: "yes", price: [{ v: "hurt", n: 14 }], gain: [{ v: "card", id: "flash", up: 1 }] },
       { id: "no", price: [WAITED], gain: [{ v: "heal", n: 21 }] },
-      { id: "sell", price: [{ v: "hullMax", n: -8 }], gain: [{ v: "gold", n: 65 }] },
+      { id: "sell", price: [{ v: "healthMax", n: -8 }], gain: [{ v: "gold", n: 65 }] },
     ],
   },
   dog: {
@@ -133,7 +133,7 @@ export const EVENTS = {
     acts: [2],
     choices: [
       { id: "chair", price: [WAITED], gain: [{ v: "heal", n: 24 }] },
-      { id: "armor", price: [{ v: "hullMax", n: -8 }], gain: [{ v: "gold", n: 70 }] },
+      { id: "armor", price: [{ v: "healthMax", n: -8 }], gain: [{ v: "gold", n: 70 }] },
       { id: "honk", price: [TICKET], gain: [{ v: "card", id: "drill", up: 1 }] },
     ],
   },
@@ -232,7 +232,7 @@ export const EVENTS = {
     acts: [3],
     choices: [
       { id: "read", price: [WAITED], gain: [{ v: "upgrade", n: 1 }] },
-      { id: "papers", price: [{ v: "hullMax", n: -8 }], gain: [{ v: "gain", id: "papers" }] },
+      { id: "papers", price: [{ v: "healthMax", n: -8 }], gain: [{ v: "gain", id: "papers" }] },
       { id: "tear", price: [{ v: "hurt", n: 17 }], gain: [{ v: "remove", n: 2 }] },
     ],
   },
@@ -263,7 +263,7 @@ export const EVENTS = {
     acts: [3],
     after: "newlyweds",
     choices: [
-      { id: "toaster", price: [{ v: "hullMax", n: -7 }], gain: [{ v: "gain", id: "rack" }] },
+      { id: "toaster", price: [{ v: "healthMax", n: -7 }], gain: [{ v: "gain", id: "rack" }] },
       { id: "open", price: [WAITED], gain: [{ v: "draft", rarity: "rare" }] },
     ],
   },

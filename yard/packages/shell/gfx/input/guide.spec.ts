@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Win } from "./finger.ts";
-import { opened } from "./finger.ts";
+import { opened, pressable, towardFight } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no run");
 
@@ -14,11 +14,17 @@ const pageKind = (page: Page) => page.evaluate(() => document.body.getAttribute(
 /** Whether this browser holds the guide's flag (wiki/Tutorial.tsx `guideKey`), as a game with a guide writes it in its first fight. */
 const guided = (page: Page) => page.evaluate(() => Object.keys(localStorage).some((k) => /^yard\..+\.guide$/.test(k)));
 
-/** From the shell's title, a new run on Regular, past its introduction, to its first fight; false where none is reached. */
-async function firstFight(page: Page): Promise<boolean> {
+/** From the shell's title, a new run on Regular: START, once the page of it takes a press (`GameClient.settleMs`). */
+async function begin(page: Page): Promise<void> {
   await page.click('[data-control="new-run"]');
   await page.click('[data-setting="difficulty-regular"]');
+  await pressable(page);
   await page.click('[data-control="start"]');
+}
+
+/** A new run (`begin`), past its introduction, to its first fight; false where none is reached. */
+async function firstFight(page: Page): Promise<boolean> {
+  await begin(page);
   for (let i = 0; i < 30; i++) {
     await page.evaluate(() => (window as unknown as Win).__yard.settled());
     if ((await page.locator("[data-region=intro]").count()) > 0) {
@@ -26,10 +32,7 @@ async function firstFight(page: Page): Promise<boolean> {
       continue;
     }
     if ((await pageKind(page)) === "fight") return true;
-    const ahead = await page.evaluate(() => (window as unknown as Win).__yard.ahead());
-    const go = ahead.find((a) => a.page === "fight") ?? ahead[0];
-    if (go === undefined) return false;
-    await page.evaluate((key) => (window as unknown as Win).__yard.press(key), go.key);
+    if (!(await towardFight(page))) return false;
   }
   return false;
 }
@@ -39,9 +42,7 @@ async function firstFight(page: Page): Promise<boolean> {
 test("the guide waits while the run's introduction covers the first fight, and comes once it is gone", async ({ page }) => {
   await opened(page);
   test.skip((await page.locator('[data-control="new-run"]').count()) === 0, "the game draws its own title");
-  await page.click('[data-control="new-run"]');
-  await page.click('[data-setting="difficulty-regular"]');
-  await page.click('[data-control="start"]');
+  await begin(page);
   const up = await page.waitForSelector("[data-region=intro]", { timeout: 5_000 }).catch(() => null);
   test.skip(up === null, "the game's run opens with no introduction");
   test.skip((await pageKind(page)) !== "fight", "the introduction covers no fight");

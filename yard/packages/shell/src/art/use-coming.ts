@@ -2,21 +2,47 @@
 // owner's line a hand's five paintings take many seconds (2026-12-22), and a frame is never empty.
 
 import type { CSSProperties, RefObject } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
-import { drawnEarly, hasCome, hasLanded } from "./coming.ts";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { again } from "./again.ts";
+import type { Painted } from "./coming.ts";
+import { drawnEarly, hasCome, hasGone, hasLanded, paintedStill, stillOf } from "./coming.ts";
 
-/** What an `<img>` wears while its picture comes, and what tells it the picture is here. */
-export type Coming = { readonly coming: boolean; readonly ref: RefObject<HTMLImageElement | null>; readonly onLoad: () => void; readonly style: CSSProperties };
+/** What an `<img>` wears and is given while its picture comes, and what tells it the picture is here or did not come. */
+export type Coming = {
+  readonly coming: boolean;
+  /** What the `<img>` says of itself, as `data-art-coming`: nothing once its picture is here, "lost" while it is asked for again. */
+  readonly mark: "" | "lost" | undefined;
+  readonly ref: RefObject<HTMLImageElement | null>;
+  /** The `<img>`'s address: the picture's, or one with nothing in it while the picture is asked for again. */
+  readonly src: string;
+  readonly onLoad: () => void;
+  readonly onError: () => void;
+  readonly style: CSSProperties;
+};
+
+/** How a picture lies in its frame: how wide the frame is, in design px, and the `<img>`'s own fit and place. */
+export type Lies = { readonly across: number; readonly fit: "cover" | "contain" | "fill"; readonly at?: string };
 
 /**
- * An `<img>`'s stand-in until its picture is here: `drawing` (an address) fills its box from the first frame, and the
- * picture is kept out of the box, half come, until it is whole and decoded; then it takes the drawing's place in one
- * frame. A picture already here is drawn at once.
+ * A picture with nothing in it, for an `<img>` whose own did not come. With no address at all Chrome still draws its torn
+ * picture over the stand-in, and with the failed one Safari its question mark (seen in both, 2026-12-23).
  */
-export function useComing(url: string, drawing: () => string): Coming {
+const NOTHING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
+/**
+ * An `<img>`'s stand-in until its picture is here: its own small copy where the page was opened with one (coming.ts
+ * `stillOf`; `lies`), else `drawing` (an address), fills its box from the first frame, and the picture is kept out of the
+ * box, half come, until it is whole and decoded; then it takes the stand-in's place in one frame. A picture already here
+ * is drawn at once. One that does not come is asked for again (again.ts), and its stand-in stands until it has.
+ */
+export function useComing(url: string, drawing: () => string, lies: Lies | null = null): Coming {
   const ref = useRef<HTMLImageElement>(null);
   const [, draw] = useState(0);
+  /** The address whose picture did not come, while it is asked for again. */
+  const [gone, setGone] = useState<string | null>(null);
   const coming = !hasCome(url);
+  const lost = coming && gone === url;
+  const still = coming && lies !== null ? stillOf(url, lies.across) : null;
   const here = () => {
     hasLanded(url);
     draw((n) => n + 1);
@@ -28,14 +54,43 @@ export function useComing(url: string, drawing: () => string): Coming {
     if (img.complete && img.naturalWidth > 0) here();
     else drawnEarly(img);
   }, [url]);
+  useEffect(() => (lost ? again(url, () => setGone(null)) : undefined), [url, lost]);
   return {
     coming,
+    mark: lost ? "lost" : coming ? "" : undefined,
     ref,
+    src: lost ? NOTHING : url,
     onLoad: () => {
       const img = ref.current;
-      if (img === null || !coming) return;
+      if (img === null || !coming || img.src === NOTHING) return;
       void img.decode().then(here, here);
     },
-    style: coming ? { backgroundImage: `url("${drawing()}")`, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat", objectPosition: "-200vw 0" } : {},
+    onError: () => {
+      // Now, not with the page's next drawing: a frame between the two would show the browser's torn picture.
+      if (ref.current !== null) ref.current.src = NOTHING;
+      hasGone(url);
+      setGone(url);
+      // It may have come since it was lost, to another part of the page, and be lost again: the state is the same then.
+      draw((n) => n + 1);
+    },
+    style: !coming
+      ? {}
+      : still !== null
+        ? { backgroundImage: `url("${still}")`, backgroundSize: lies!.fit === "fill" ? "100% 100%" : lies!.fit, backgroundPosition: lies!.at ?? "50% 50%", backgroundRepeat: "no-repeat", objectPosition: "-200vw 0" }
+        : { backgroundImage: `url("${drawing()}")`, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat", objectPosition: "-200vw 0" },
   };
+}
+
+/** The shape (width over height) of a painted scene's small copy: an iPhone's window in Safari held on its side, as wide as any but a few. */
+const STILL_SHAPE = 750 / 340;
+
+/**
+ * What a canvas painted in code wears in the title that stands before the script (app/early.ts), where nothing paints
+ * it: `paint` gives the scene's pixels at a shape, for the build to write into the page. A narrower window shows it cut
+ * at its sides, its point `at` (as shares of both sides) where it lies in the window. Nothing on a page with its script,
+ * which paints the canvas itself.
+ */
+export function useEarlyPainting(name: string, paint: (shape: number) => Painted, at: { readonly x: number; readonly y: number } = { x: 0.5, y: 0.5 }): CSSProperties {
+  const still = paintedStill(name, () => paint(STILL_SHAPE));
+  return still === null ? {} : { backgroundImage: `url("${still}")`, backgroundSize: "cover", backgroundPosition: `${100 * at.x}% ${100 * at.y}%` };
 }

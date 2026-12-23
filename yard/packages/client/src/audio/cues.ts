@@ -127,6 +127,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   beatOpened: "silent",
   stepWorked: "silent",
   stoodUp: () => one("step.foot"),
+  keptOut: "silent",
+  moved: "silent",
   defeated: (e) => one(e.how === "killed" ? "body.fall" : "step.away"),
   triggered: (e) => (e.by.src === "relic" ? one("relic.tick") : e.by.src === "habit" ? one("card.pin") : none),
   // Every bubble flips together at the end of an enemy turn; the 40 ms rule plays that once per group.
@@ -138,6 +140,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   floor: () => one("case.floor"),
   // One note per glyph, 60 ms apart, each a step above the ring before it (K8 would give each symbol its own pitch).
   placed: (e) => Array.from({ length: Math.min(e.n, 12) }, (_, i) => ({ id: "case.place" as const, delay: 60 * i, detune: ringCents(Math.max(0, e.after - e.n + i)) })),
+  unplaced: "silent",
   symbolsLost: () => one("case.lost"),
   // Rule 28 (ruling 10): held symbols wait for the next beat; the redrawn screen gives them a sound (core2-client-asks).
   held: "silent",
@@ -156,6 +159,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   relic: () => one("relic.set"),
   piece: () => one("relic.set"),
   pieceRefused: "silent",
+  relicWorn: "silent",
   day: () => one("paper.tear"),
   leadArrived: () => one("card.pin"),
   leadGone: (e) => {

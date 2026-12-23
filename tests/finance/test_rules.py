@@ -34,6 +34,71 @@ def test_the_turn_ends_with_the_bill_and_the_board_shows_it_before():
     assert (you["bill"], you["capital_after_bill"]) == (6, 24) and capital(f)[0] == 24
 
 
+def comes(f, seat: int) -> tuple[int, int, int]:
+    """What really comes for ``seat`` when an attack that is lined up is fought as it stands and nobody does anything more:
+    its Capital after the attack, what the Rate then takes from it, and its Capital after that."""
+    g = f.copied()
+    g.quiet = True
+    if g.phase == "main" and g.sent:
+        do(g, "fight")
+    if g.phase == "block":
+        do(g, "done")
+    fought, paid, last = g.seats[seat].capital, g.seats[seat].paid, False
+    while g.winner is None and not last:
+        last = g.active == seat
+        do(g, "end")
+    return max(0, fought), g.seats[seat].paid - paid, g.seats[seat].capital
+
+
+@pytest.mark.parametrize("name", DECKS)
+def test_every_preview_of_capital_and_bill_is_what_comes(name):
+    """The bill beside a block counted the Debt of the blocker that was about to die. So: whole matches of random moves, and
+    the board of every move that can be looked at, against that move made and the turns ended."""
+    game, seen = table_game("finance"), 0
+    for seed, other in enumerate(DECKS):
+        f, rng = C.new_floor(seed, (deck(name), deck(other))), random.Random(seed)
+        while f.winner is None and f.turn < 40:
+            me = C.to_move(f)
+            listed = [a for a in PORT.legal(f, PORT.decision(f)) if not a.disabled_reason]
+            for a in rng.sample(listed, min(4, len(listed))) if f.turn > 4 else ():
+                look = f.copied()
+                game.foresee(look, a, SEATS[me])
+                if look.ask is not None or look.winner is not None or look.phase == "deal":
+                    continue
+                board = game.board(look, SEATS[me])
+                stands = (board["attack"] or {}).get("as_it_stands") or board
+                for who, seat in (("you", me), ("foe", 1 - me)):
+                    told = stands[who]
+                    capital, bill, left = comes(look, seat)
+                    if capital:
+                        assert (told["capital"], told["bill"], told["capital_after_bill"]) == (capital, bill, left), (a.label, who)
+                        seen += bill > 0
+            made = [a for a in listed if a.kind not in ("end", "back", "unblock")]
+            assert PORT.apply(f, rng.choice(made if made and rng.random() < .8 else listed)).ok
+    assert seen > 100
+
+
+def test_a_blocker_that_dies_takes_its_debt_out_of_the_coming_bill():
+    f = table(["Black Swan"], ["Unicorn", ("Fox", 2)], tape=[1, 3, 3, 3], capital=(30, 28))
+    f.seats[1].floor[0].debt = 1
+    do(f, "send", "Black Swan")
+    do(f, "fight")
+    do(f, "block", "Fox", "Black Swan")
+    board = table_game("finance").board(f, "p1")
+    end = board["attack"]["as_it_stands"]
+    assert board["you"]["bill"] == 3 and end["you"]["capital"] == 26 and (end["you"]["bill"], end["you"]["capital_after_bill"]) == (1, 25)
+    assert end["tape"][1]["your_bill"] == 3 * 1
+
+
+def test_a_trader_that_dies_with_the_turn_pays_its_debt_and_not_the_rate():
+    f = table([("Fox", 1)], hand=["Dead Cat Bounce"], discard=["Hyena"], tape=[3, 1, 1, 1])
+    do(f, "play", "Dead Cat Bounce", "Hyena")
+    do(f, "borrow", "Hyena", 2)
+    you = table_game("finance").board(f, "p0")["you"]
+    do(f, "end")
+    assert (you["bill"], you["capital_after_bill"]) == (3, 30 - 3 - 2) and capital(f)[0] == 25
+
+
 def test_the_board_names_the_day_and_rate_of_the_next_bill_of_each_side():
     f = table([("Fox", 2)], [("Hare", 1)], tape=[2, 0, 3, 1])
     board = table_game("finance").board(f, "p0")
@@ -52,6 +117,25 @@ def test_debt_is_repaid_from_the_turn_after():
     do(f, "end")
     do(f, "repay", "Unicorn", 2)
     assert at(f, "Unicorn").debt == 0
+
+
+def test_what_a_trader_that_can_be_taken_up_may_not_do_says_why():
+    """A player's second evening, 2026-12-23: a Debt taken this turn could not be paid back, the table never said so, and
+    the bill of it lost the match."""
+    f = table([("Loan Shark", 2), ("Vulture", 1)], hand=["Hyena"], cash=8)
+    do(f, "play", "Hyena")
+    do(f, "borrow", "Vulture", 1)
+
+    def why(kind, name):
+        return {a.x: a.disabled_reason for a in PORT.legal(f, PORT.decision(f)) if a.kind == kind and a.source == at(f, name).id}
+
+    assert why("repay", "Loan Shark") == {1: None, 2: None}
+    assert why("repay", "Vulture") == {1: None, 2: C.NEW_DEBT}
+    assert why("borrow", "Vulture")[1] and why("repay", "Hyena")[1] and why("send", "Hyena")[None]
+    f.seats[0].cash = 0
+    assert why("repay", "Loan Shark")[1] not in (None, C.NEW_DEBT) and why("repay", "Vulture")[2] == C.NEW_DEBT
+    for a in PORT.legal(f, PORT.decision(f)):
+        assert not a.disabled_reason or not PORT.apply(f.copied(), a).ok, a.label
 
 
 def test_a_dead_traders_debt_falls_due_at_once():
@@ -108,9 +192,9 @@ def test_a_face_down_order_waits_for_the_other_seats_turn_and_is_not_named():
 
 def test_two_face_down_orders_on_one_attacker():
     """The first sends it home; the second finds nobody and stays (it crashed once)."""
-    f = table(["Fox"], hidden=["Riptide", "Piranhas"])
+    f = table(["Fox"], hidden=["Riptide", "Poison Pill"])
     attack(f, "Fox")
-    assert hand(f) == ["Fox"] and [h.card.name for h in f.seats[1].hidden] == ["Piranhas"]
+    assert hand(f) == ["Fox"] and [h.card.name for h in f.seats[1].hidden] == ["Poison Pill"]
 
 
 def test_an_empty_library_costs_more_each_time():
@@ -199,3 +283,39 @@ def test_a_preview_is_exact_and_not_sure_where_a_face_down_order_lies():
     assert result.ok and not sure and capital(look)[1] == 30 - CARDS["Fox"].attack
     do(f, "fight")
     assert hand(f) == ["Fox"] and capital(f)[1] == 30
+
+
+def test_a_block_that_cannot_be_says_why_and_a_blocker_goes_straight_to_another_attacker():
+    """A second blocker was refused without a word; a blocker let go on the attacker it blocked was taken out of the block."""
+    f = table(["Fox", "Lone Wolf"], ["Hedgehog", "Elephant"])
+    fox, wolf, hog, elephant = at(f, "Fox"), at(f, "Lone Wolf"), at(f, "Hedgehog"), at(f, "Elephant")
+    for name in ("Fox", "Lone Wolf"):
+        do(f, "send", name)
+    do(f, "fight")
+    do(f, "block", "Hedgehog", "Fox")
+    listed = PORT.legal(f, PORT.decision(f))
+    second = next(a for a in listed if a.source == elephant.id and a.targets == (fox.id,))
+    assert second.disabled_reason and not PORT.apply(f, second).ok
+    assert [(a.targets, a.placement) for a in listed if a.source == hog.id] == [((), "home"), ((wolf.id,), None)]
+    assert PORT.apply(f, next(a for a in listed if a.source == hog.id and a.targets)).ok
+    assert f.blocks == {wolf.id: hog.id}
+
+
+def test_what_they_do_to_a_card_of_yours_is_told_from_your_side():
+    f = table(["Fox"], ["Fox"], hand=["Forced Sale"])
+    play = next(a for a in PORT.legal(f, PORT.decision(f)) if a.kind == "play" and a.targets == (at(f, "Fox", 1).id,))
+    assert "their Fox" in play.label and "your Fox" in table_game("finance").heard(f, play)
+
+
+def test_the_bot_keeps_a_second_card_that_would_do_nothing_beside_the_first():
+    """Hard laid a second Compound Interest that could never do anything; the same held for a second Too Big to Fail."""
+    f = table(["Too Big to Fail", "Fox"], ["Hedgehog"], ["Too Big to Fail"], cash=2)
+    f.seats[0].fixtures[0].new = False
+    for level in ("regular", "hard"):
+        for seed in range(3):
+            bot, g = table_game("finance").bot(SEATS[0], "Bull Run", level, seed), f.copied()
+            bot.clock = None
+            while C.to_move(g) == 0:
+                a = bot.decide(g, PORT.decision(g), PORT)
+                assert a.kind != "play", (level, seed)
+                assert PORT.apply(g, a).ok

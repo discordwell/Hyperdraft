@@ -43,8 +43,9 @@ over(state)                           // null | 'won' | 'lost'
 - The end of the turn plays as motion that can be followed, two or three seconds, a press to hurry it.
 - A key for each card and for END TURN. It fits 1728 by 934 and a phone on its side, 844 by 390, with no scrolling.
 - A corner menu picks the fight, the deck and a new seed.
-- **A borrowed rule is taught first:** about five positions with one move each; a wrong move plays out, so that it is seen, and runs back. One
-  press skips it all.
+- **A rule nobody knows from elsewhere is taught first,** as the battleship does it: about six small steps on the real board, one thing to do
+  and one sentence each; a wrong move plays out, so that it is seen, and runs back. Skip is there at every step. The
+  shell plays it before the first fight (`GameClient.lesson`); `harness/ground/client/lesson.ts` is one of three steps.
 - Clear shapes with a front and a side, several hues, weight in how things move. Few words.
 
 ## The fight

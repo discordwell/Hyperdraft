@@ -17,11 +17,18 @@ import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, COUNTED } from "../../content/keys.ts";
-import { cues } from "../beats.tsx";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { carries, cues } from "../beats.tsx";
 import { BOSSES_LATER } from "../acts.ts";
-import type { BeastEvent, BeastObs, CageTurn, CageView, DareView, Shape } from "../shape.tsx";
+import type { BeastEvent, BeastObs, CageTurn, CageView, DareView, Model, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
-import { ACT_LEAD, CHASE, DOOR, staying } from "../skin/acts.ts";
+import { ACT_LEAD, CHASE, DOOR, FALLS, FALLS_MS, staying } from "../skin/acts.ts";
+import { BURSTS, FLEES } from "../skin/foe-acts.ts";
+import { slamOf } from "../skin/foe-bodies.ts";
+import type { FoePose } from "../skin/foe-pose.ts";
+import { LANDS } from "../skin/motions.ts";
+import { ROOM_ACTS, ruthAt } from "../skin/room-acts.ts";
+import { standing } from "../table.tsx";
 
 const STATUSES = statusTableOf(game);
 const fold = (v: View, e: BeastEvent): View => foldEvents(v, [{ block: "play", label: "", children: [e as GameEvent] }], STATUSES);
@@ -38,7 +45,7 @@ const cageOf = (o: Observation): CageView | undefined => (o.screen.view === "enc
 function turnOf(o: Observation, played: readonly number[]): CageTurn | null {
   const cage = cageOf(o);
   if (o.screen.view !== "encounter" || cage === undefined) return null;
-  return { cage, dare: (o.screen.mech?.["dare"] ?? { open: [], due: [] }) as unknown as DareView, ends: [], previews: {}, signs: [], typed: {}, field: null, played, chalk: 0 };
+  return { cage, dare: (o.screen.mech?.["dare"] ?? { open: [], due: [] }) as unknown as DareView, ends: [], previews: {}, signs: [], typed: {}, kept: [], doors: null, field: null, played, chalk: 0 };
 }
 const beastObs = (o: Observation, played: readonly number[] = []): BeastObs => ({ ...o, turn: turnOf(o, played), block: [], inCells: 0, wonLast: null, owed: [], fallen: [] });
 
@@ -137,6 +144,8 @@ function shortCage(): { readonly f: Fight; readonly thing: number; readonly pric
 
 const block = (kind: string, ...children: (BeastEvent | Block<BeastEvent>)[]): Block<BeastEvent> => ({ block: kind, label: "", children });
 const fright = (uid: number, n: number, after: number): BeastEvent => ({ e: "hp", unit: { unit: "enemy", uid: uid as never }, delta: -n, after, cause: "bleeding" });
+/** Nerve it came in without (mechanics/cage/port.ts `nerveGone`). */
+const nerveGone = (uid: number, n: number, after: number): BeastEvent => ({ e: "hp", unit: { unit: "enemy", uid: uid as never }, delta: -n, after, cause: "damage" });
 const cage = (ev: string, n: number, foe?: number): BeastEvent => (foe === undefined ? { e: "mech", by: "cage", ev, n } : { e: "mech", by: "cage", ev, n, about: { foe: foe as never } });
 const moved = (card: number, from: string, to: string): BeastEvent => ({ e: "cardMoved", card: card as never, from: from as never, to: to as never, index: 0 });
 const caged = (uid: number): BeastEvent => ({ e: "defeated", enemy: uid as never, how: "killed", caged: true });
@@ -175,21 +184,26 @@ describe("beast's cue table on the cage", () => {
     expect(all(laid, "card").map((x) => [x.b.from, x.b.to])).toEqual([[ZONE.hand, ZONE.played]]);
   });
 
-  it("pops the Loud number's Fright on every thing at one moment, after the scare's blow (a real Surprise!)", () => {
+  it("pops the Loud number's Fright on every thing in one cue, after the scare's blow, the near ones first (a real Surprise!)", () => {
     const f = coldOpen();
     const target = f.weakest;
     const things = enc(f.o).enemies.map((e) => e.uid as number);
     const { laid } = f.act("Surprise!", target);
     const pops = all(laid, "hit");
     expect(pops.map((x) => [x.b.who, x.b.amount])).toEqual([[thingFigure(target), 5], ...things.map((u) => [thingFigure(u), 1])]);
-    // The Loud's pops start together, a moment after the blow, and take no attacker's weight.
+    // The Loud's pops are one cue, a moment after the blow, pass along the row at 40 to 80 ms a place, and take no
+    // attacker's weight.
     const loud = pops.slice(1);
     expect(new Set(loud.map((x) => x.c))).toEqual(new Set([loud[0]!.c]));
     expect(loud[0]!.c.at).toBeGreaterThan(pops[0]!.c.at);
     for (const x of loud) expect(x.b.by).toBeNull();
+    // From the one he has just scared, whom he stands at.
+    expect(loud.find((x) => x.b.after === 0)!.b.who).toBe(thingFigure(target));
+    const after = loud.map((x) => x.b.after!).sort((a, b) => a - b);
+    for (const [i, ms] of after.slice(1).entries()) expect([ms - after[i]! >= 40, ms - after[i]! <= 80]).toEqual([true, true]);
   });
 
-  it("runs a thing into the cage after the card's beats: its afraid pose and its stamp (a real second Surprise!)", () => {
+  it("runs a thing into the cage after the card's beats: its flight and its stamp (a real second Surprise!)", () => {
     const f = coldOpen();
     const thing = f.weakest;
     f.act("Surprise!", thing);
@@ -198,7 +212,7 @@ describe("beast's cue table on the cage", () => {
     const ran = cageCue(laid, "ran");
     // He waited by it for that, and runs home behind it.
     expect(beatsOf(all(laid, "attack")[0]!.c, "pose")).toMatchObject([{ who: HERO, pose: staying("beast_surprise") }]);
-    expect(beatsOf(ran, "pose")).toMatchObject([{ who: HERO, pose: CHASE }, { who: thingFigure(thing), pose: "hit" }]);
+    expect(beatsOf(ran, "pose")).toMatchObject([{ who: HERO, pose: CHASE }, { who: thingFigure(thing), pose: FLEES, as: "hit" }]);
     expect(beatsOf(ran, "status")).toEqual([{ beat: "status", who: thingFigure(thing), glyph: "runs", delta: 1 }]);
     // Every pop and his attack come before it; only the card's last flight (none: it stays out) may follow.
     const fright = laid.filter((c) => c.beats.some((b) => b.beat === "hit" || b.beat === "attack"));
@@ -212,8 +226,9 @@ describe("beast's cue table on the cage", () => {
   // The clean break (2026-12-22, the cards round's Part 2b): a run-in with no panic is told from a panicked one, and a
   // stop and a halved push are seen on their thing as they land, each under the mark it then wears.
   it("tells a clean run-in from a panicked one, and stamps a stop and a halved push on their thing", () => {
-    const { view, obs, things } = handOpen();
-    const [a, b] = things as [number, number];
+    const f = foeFight(["moth", "moth"]);
+    const [view, obs] = [playerView(f.s), beastObs(observe(game, f.s))];
+    const [a, b] = f.things as [number, number];
     const laid = layOut(view, [block("play", fright(a, 8, 0), fright(b, 8, 0), cage("panicked", 3, b), cage("ran", 1, a), cage("ran", 1, b), cage("clean:stopped", 0, a), cage("calmed", 3, b), cage("clean:halved", 0, b))], obs, obs);
     const stamps = all(laid, "status").map((x) => [x.b.who, x.b.glyph]);
     expect(stamps).toEqual([
@@ -224,6 +239,111 @@ describe("beast's cue table on the cage", () => {
       [thingFigure(b), "calm"],
       [thingFigure(b), "push"],
     ]);
+  });
+
+  // Regression (2026-12-22): what the Doorman let in ran on to the stage and was struck white for "-198", the nerve that
+  // had gone while it waited at the gate.
+  it("pops no Fright on a thing that waited at the gate as it comes in, only what lands on it after", () => {
+    const f = foeFight(["moth"]);
+    const [view, obs] = [playerView(f.s), beastObs(observe(game, f.s))];
+    const [a] = f.things as [number];
+    const laid = layOut(view, [block("enemyAct", cage("arrived", 1, a), nerveGone(a, 3, 5)), block("play", fright(a, 2, 3))], obs, obs);
+    expect(all(laid, "hit").map((x) => [x.b.who, x.b.amount])).toEqual([[thingFigure(a), 2]]);
+  });
+
+  // 2026-12-22, asked for: "let each step out through it, blink, and take its place".
+  it("brings what the Doorman Unlocked lets in out of his own little door, and everyone else on from the stage's edge", () => {
+    const { view, obs } = handOpen();
+    const came = (them: string) => {
+      const room = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy: them, intent: null }] } } as unknown as BeastObs;
+      const arrived = { e: "arrived", enemy: 9, def: BOSSES_LATER.enemies.scp3125, hp: 10, cast: null, from: null } as unknown as BeastEvent;
+      return all(layOut(view, [block("enemyAct", arrived, cage("arrived", 1, 9))], room, room), "arrive").map((x) => x.b);
+    };
+    expect(came(BOSSES_LATER.enemies.unlocked)).toEqual([{ beat: "arrive", who: thingFigure(9), from: "right", out: expect.objectContaining({ of: thingFigure(1) }) }]);
+    expect(came(BOSSES_LATER.enemies.doorman)).toEqual([{ beat: "arrive", who: thingFigure(9), from: "right" }]);
+  });
+
+  // Regression (seen on film, 2026-12-23): as SCP-3125's part was shut in, Ruth, her desk and her laptop were there in the
+  // same moment, and the script's first line with them.
+  it("lets a breath go by after the door shuts on SCP-3125's part, then has Ruth run in, and waits for her", () => {
+    const { view, obs } = handOpen();
+    const { scp3125, terminal } = BOSSES_LATER.enemies;
+    const room = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy: scp3125, intent: null }] } } as unknown as BeastObs;
+    const arrived = { e: "arrived", enemy: 9, def: terminal, hp: 1, cast: null, from: null } as unknown as BeastEvent;
+    const laid = layOut(view, [block("endTurn", cage("shut", 1), caged(1), arrived), cage("script", 1)], room, room);
+    const [comes] = all(laid, "arrive");
+    expect(comes!.b).toEqual({ beat: "arrive", who: thingFigure(9), from: "right", by: { pose: "runsIn", ms: ROOM_ACTS.runsIn.ms } });
+    const quiet = all(laid, "hold").map((x) => x.b.ms);
+    expect(Math.max(...quiet)).toBeGreaterThanOrEqual(1000);
+    // She sits at her desk with the lid up as it ends, as she does from then on.
+    expect(ruthAt(0).far).toBe(1);
+    expect({ ...ruthAt(ROOM_ACTS.runsIn.ms), stride: 0 }).toEqual(ruthAt(null));
+  });
+
+  // The card SCP-3125's field takes is seen going to it; the Grey Man's only leaves the hand.
+  it("flies the card a field takes into SCP-3125's part, and to the discard pile under any other", () => {
+    const { view, obs } = handOpen();
+    const card = enc(obs).hand[0]!.uid as unknown as number;
+    const taken = (enemy: string) => {
+      const room = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy, intent: null }] } } as unknown as BeastObs;
+      return all(layOut(view, [block("play", moved(card, "hand", "discard"), cage("field", 1))], room, room), "card").map((x) => [x.b.from, x.b.to]);
+    };
+    expect(taken(BOSSES_LATER.enemies.scp3125)).toEqual([[ZONE.hand, ZONE.field]]);
+    expect(taken(BOSSES_LATER.enemies.doorman)).toEqual([[ZONE.hand, ZONE.discard]]);
+  });
+
+  // Regression (seen on film, 2026-12-23): on the script's last turn each spider was there in one picture and gone in the
+  // next, from the front of the line, without a sound, and the ending cut in on the last.
+  it("has the spiders fall apart one after another as the script ends, each a little higher than the one before, and a breath after the last", () => {
+    const { view, obs } = handOpen();
+    const { spider, terminal } = BOSSES_LATER.enemies;
+    const room = { ...obs, screen: { ...enc(obs), enemies: [spider, spider, spider, terminal].map((enemy, k) => ({ uid: k + 1, enemy, intent: null })) } } as unknown as BeastObs;
+    const gone = (enemy: number) => ({ e: "defeated", enemy, how: "fled" }) as unknown as BeastEvent;
+    const laid = layOut(view, [block("endTurn", gone(3), gone(2), gone(1), gone(4))], room, room);
+    const goes = all(laid, "defeat");
+    expect(goes.map((x) => x.b)).toEqual([3, 2, 1].map((uid) => expect.objectContaining({ who: thingFigure(uid), by: expect.objectContaining({ pose: "goesOut" }) })));
+    const rates = all(laid, "sound").filter((x) => x.b.sound === "spider.gone").map((x) => x.b.rate!);
+    expect(rates).toHaveLength(3);
+    expect([...rates].sort((a, b) => a - b)).toEqual(rates);
+    expect(new Set(rates).size).toBe(3);
+    // Ruth sits there until the page turns: she slid off to the right with her desk.
+    expect(goes).toHaveLength(3);
+    const still = (l: typeof laid) => all(l, "hold").some((x) => x.b.ms >= 1000);
+    expect(still(laid)).toBe(true);
+    // With every spider in its cell there is nobody to go, and the room is as still before the ending.
+    expect(still(layOut(view, [block("endTurn", gone(4))], room, room))).toBe(true);
+    // The view has let her go by then, as it has them: she is on the stage until the ending, and they are not.
+    const left = { obs: room, shown: room, view: { ...view, encounter: { ...view.encounter!, enemies: [] } } } as unknown as Model;
+    expect(standing(left).map((e) => e.enemy)).toEqual([terminal]);
+  });
+
+  // Regression (seen on film, 2026-12-23): the first spider of SCP-3125's room ran in from the stage's right edge, through
+  // Ruth and her desk, and the star it comes out of did nothing.
+  it("tears the star open where it stands, brings each spider out of it and closes it behind the last", () => {
+    const { view, obs } = handOpen();
+    const { portal, spider, terminal } = BOSSES_LATER.enemies;
+    const room = (them: readonly string[]) => ({ ...obs, screen: { ...enc(obs), enemies: them.map((enemy, k) => ({ uid: k + 1, enemy, intent: null })) } }) as unknown as BeastObs;
+    const arrived = (def: string) => ({ e: "arrived", enemy: 9, def, hp: 10, cast: null, from: null }) as unknown as BeastEvent;
+    const star = thingFigure(2);
+    const opens = all(layOut(view, [arrived(portal)], room([terminal]), room([terminal])), "arrive").map((x) => x.b);
+    expect(opens).toEqual([{ beat: "arrive", who: thingFigure(9), from: "right", by: expect.objectContaining({ pose: "tearsOpen" }) }]);
+    const o = room([terminal, portal]);
+    const comes = layOut(view, [arrived(spider)], o, o);
+    expect(all(comes, "arrive").map((x) => x.b)).toEqual([{ beat: "arrive", who: thingFigure(9), from: "right", by: expect.objectContaining({ pose: "comesOut", at: [star] }) }]);
+    expect(all(comes, "pose").map((x) => [x.b.who, x.b.pose])).toEqual([[star, "yields"]]);
+    const shuts = all(layOut(view, [{ e: "defeated", enemy: 2, how: "fled" } as unknown as BeastEvent], o, o), "defeat").map((x) => x.b);
+    expect(shuts).toEqual([expect.objectContaining({ who: star, by: expect.objectContaining({ pose: "closesUp" }) })]);
+    // On its way it is never further from its place than the star is.
+    const { comesOut } = ROOM_ACTS;
+    for (const across of [1.4, -0.8]) for (let t = 0; t <= comesOut.ms; t += 20) {
+      const x = comesOut.at(t, { across, up: 0.9, tall: 1.6 }).across!;
+      expect(x * Math.sign(across)).toBeGreaterThanOrEqual(0);
+      expect(Math.abs(x)).toBeLessThanOrEqual(Math.abs(across));
+    }
+    for (const act of [ROOM_ACTS.tearsOpen, comesOut, ROOM_ACTS.yields]) {
+      const { tall = 1, wide = 1, across = 0, up = 0, attack = 0, tip = 0 } = act.at(act.ms, null) as FoePose;
+      for (const [is, rest] of [[tall, 1], [wide, 1], [across, 0], [up, 0], [attack, 0], [tip, 0]] as const) expect(is).toBeCloseTo(rest, 1);
+    }
   });
 
   it("has a held door hit him for its price, which Block does not stop, before the door shuts (a real hold)", () => {
@@ -238,11 +358,35 @@ describe("beast's cue table on the cage", () => {
     expect(cell[0]!.c.at).toBeGreaterThan(held.at);
   });
 
-  it("lets a burst cage's things out in their attack pose, with their Cornered stamp and their nerve back (a real press)", () => {
+  // Regression (seen on film, 2026-12-23): he stood grinning at 0 health for a second, and then the page of the lost run came.
+  it("lays him out for the blow that ends the run, after it is seen and a breath before the page, and for no other", () => {
+    const lost = (level: MotionLevel): Played => {
+      const p = new Fight(foeFight(["bear"], [], { hp: 1 }).s).act("press", null, level);
+      expect(p.after.screen.view).toBe("over");
+      return p;
+    };
+    const { laid } = lost("lively");
+    const fall = all(laid, "pose").filter(({ b }) => b.pose === FALLS), blow = all(laid, "hit").filter(({ b }) => b.who === HERO).at(-1)!, cut = all(laid, "cut")[0]!;
+    expect(fall.length).toBe(1);
+    const from = fall[0]!.c.at + (fall[0]!.b.after ?? 0), down = from + LANDS * FALLS_MS;
+    expect(from).toBeGreaterThan(blow.c.at);
+    // His health is gone with the blow, not after his fall.
+    expect(laid.find((c) => { const e = eventOf(c); return e?.e === "hp" && e.unit.unit === "player"; })!.at).toBe(blow.c.at);
+    expect(cut.c.at - down).toBeGreaterThan(400);
+    expect(cut.c.at - down).toBeLessThan(1200);
+    // He is still down as the page turns.
+    expect(cut.c.at + cut.c.dur).toBeLessThan(from + FALLS_MS);
+    expect(all(lost("off").laid, "pose").filter(({ b }) => b.pose === FALLS)).toEqual([]);
+    const hurt = new Fight(foeFight(["bear"], [], { hp: 60 }).s).act("press", null, "lively");
+    expect(all(hurt.laid, "hit").some(({ b }) => b.who === HERO)).toBe(true);
+    expect(all(hurt.laid, "pose").filter(({ b }) => b.pose === FALLS)).toEqual([]);
+  });
+
+  it("lets a burst cage's things out each in its own body's way, with their Cornered stamp and their nerve back (a real press)", () => {
     const { f, thing } = shortCage();
     const { laid } = f.act("press");
     const burst = cageCue(laid, "burst");
-    expect(beatsOf(burst, "pose")).toEqual([{ beat: "pose", who: thingFigure(thing), pose: "attack" }]);
+    expect(beatsOf(burst, "pose")).toEqual([{ beat: "pose", who: thingFigure(thing), pose: BURSTS, as: "attack", ms: expect.any(Number) }]);
     expect(beatsOf(burst, "status")).toEqual([{ beat: "status", who: thingFigure(thing), glyph: "cornered", delta: expect.any(Number) }]);
     expect(beatsOf(burst, "heal").map((b) => b.who)).toEqual([thingFigure(thing)]);
     // The Cornered and the nerve given back before it stamp and pop nothing of their own.
@@ -273,20 +417,24 @@ describe("beast's cue table on the cage", () => {
     expect(after.filter((b) => b.beat === "cut")).toEqual([]);
   });
 
-  it("gives a press that shuts on two his slam and two defeat beats at once, that stay", () => {
+  // Regression (2026-12-22): the bars its cell takes are told between the door and what it caught, and the things behind it
+  // went down one after another, 400 ms apart.
+  it.each([["no bars", []], ["the bars its cell takes", [cage("taken", 8)]], ["those, and Scaffolding's", [cage("taken", 8), cage("barsUp", 6)]]] as const)("gives a press that shuts on two his slam and two defeat beats at once, that stay, with %s told between", (_, bars) => {
     const { view, obs, things } = handOpen();
     const [a, b] = things as [number, number];
-    const log = [block("endTurn", cage("shut", 2), caged(a), caged(b), moved(9, "hand", "discard"))];
+    const log = [block("endTurn", cage("shut", 2), ...bars, caged(a), caged(b), moved(9, "hand", "discard"))];
     const laid = layOut(view, log, obs, obs);
     const falls = all(laid, "defeat");
     expect(falls.map((x) => x.b)).toEqual([
-      { beat: "defeat", who: thingFigure(a), how: "fall", weight: "medium" },
+      { beat: "defeat", who: thingFigure(a), how: "fall", weight: "medium", force: slamOf(2) },
       { beat: "defeat", who: thingFigure(b), how: "fall", weight: "medium" },
     ]);
     // One cell: both on one cue, the first caged event's, after his slam on the shut's own.
     expect(falls[1]!.c).toBe(falls[0]!.c);
     expect(eventOf(falls[0]!.c)).toMatchObject({ e: "defeated", enemy: a });
-    expect(falls[0]!.c.at).toBeGreaterThan(cageCue(laid, "shut").at);
+    expect(falls[0]!.c.at).toBe(cageCue(laid, "shut").at + ACT_LEAD);
+    // Regression (2026-12-22): the slam was heard as he set off for the door, 0.3 s before it hit.
+    expect(all(laid, "sound").map((x) => [x.b.sound, x.c === falls[0]!.c])).toEqual([["beast.leaps", false], ["door.shut", true], ["door.quake", true]]);
     const after = laid.filter((c) => c.seq > falls[0]!.c.seq).flatMap((c) => c.beats);
     expect(after.filter((x) => x.beat === "defeat" || x.beat === "cut" || x.beat === "arrive")).toEqual([]);
   });
@@ -295,12 +443,13 @@ describe("beast's cue table on the cage", () => {
     const { view, obs } = handOpen();
     const boss = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy: "beast_grey", intent: null }] } } as unknown as BeastObs;
     const reward = { ...obs, screen: { view: "reward" } } as unknown as BeastObs;
-    const log = [block("play", moved(4, "hand", "resolving"), cage("locked", 1, 1), caged(1), moved(4, "resolving", "exhausted")), block("encounterEnd", { e: "encounterEnded", result: "victory", way: "passed", turn: 9 } as never)];
+    const log = [block("play", moved(4, "hand", "resolving"), cage("locked", 1, 1), cage("taken", 6), caged(1), moved(4, "resolving", "exhausted")), block("encounterEnd", { e: "encounterEnded", result: "victory", way: "passed", turn: 9 } as never)];
     const laid = layOut(view, log, reward, boss);
     const lock = cageCue(laid, "locked");
     const cell = laid.find((c) => eventOf(c)?.e === "defeated")!;
     expect(beatsOf(cell, "defeat")).toEqual([{ beat: "defeat", who: thingFigure(1), how: "fall", weight: "boss" }]);
     expect(beatsOf(cell, "hold").some((h) => h.ms >= 500)).toBe(true);
+    expect(all(laid, "sound").map((x) => x.b.sound)).toEqual(["beast.leaps"]);
     // Regression (G2 r1 p1, the first-timer, 2026-12-17): at motion off the last cell held nothing, and the page cut to
     // the reward as the door shut.
     const off = layOut(view, log, reward, boss, "off").find((c) => eventOf(c)?.e === "defeated")!;
@@ -350,6 +499,15 @@ describe("beast's cue table on the cage", () => {
     const pops = all(laid, "hit");
     expect(pops.map((x) => x.b.who)).toEqual(things.map(thingFigure));
     expect(new Set(pops.map((x) => x.c.at - laid[0]!.at))).toEqual(new Set([ACT_LEAD]));
+    // He cries out at the far end, so the far one has it first and throws the rest back toward the cage.
+    expect(pops.map((x) => x.b.after! === 0)).toEqual(things.map((_, i) => i === things.length - 1));
+    expect(pops.map((x) => x.b.toward)).toEqual(things.map((_, i) => (i === things.length - 1 ? 1 : -1)));
+  });
+
+  it("carries a shout to the near ones first, each as long after the one before, the last before it is over", () => {
+    expect(carries([1, 2, 3, 4], 2).map((x) => [x.after, x.toward])).toEqual([[67, -1], [0, 1], [133, 1], [200, 1]]);
+    expect(carries([1, 2], null).map((x) => x.after)).toEqual([0, 70]);
+    expect(carries([7], 9)).toEqual([{ after: 0, toward: 1 }]);
   });
 
   // A scare that takes a thing's last nerve, then the Loud's panic on it: read forward they are one landing of 6; read

@@ -7,12 +7,12 @@ import type { CardUid, Game, HubActs, HubOffer, Json, ModulePay, RunState, Sim }
 import { cardOnScreen, raiseTier } from "../../../../packages/core/src/index.ts";
 import type { CourseRun, CourseTuning, OreByMetal } from "../types.ts";
 import { placeIndex } from "../types.ts";
-import { cardData, caseData, placeOf } from "./data.ts";
+import { cardData, placeOf } from "./data.ts";
 import { atPoint } from "./keepsakes.ts";
 import { kindId } from "./kinds.ts";
 import type { KindKey } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
-import { cardText, raiseTells, tierName } from "./words.ts";
+import { cardText, raiseTells, raiseTold, tierName } from "./words.ts";
 
 /**
  * What the forge offers first: the card that does the most with a tier (sim.ts `FORGE_ORDER`; its "glare" is Dazzle). A
@@ -52,35 +52,44 @@ export function forgePrice(t: CourseTuning, metal: number): number {
   return t.forgeOre[i === -1 ? t.forgeOre.length - 1 : i]!;
 }
 
-/** Ore a fight pays for being a harder one, and the metal it is paid in. */
-export type HarderPay = { readonly n: number; readonly metal: number };
+/** Ore a plain fight chosen on the map pays, and the metal it is paid in. */
+export type PlainPay = { readonly n: number; readonly metal: number };
 
 /**
- * What a harder fight (the elite tier) pays as it is won beyond the ore dug in it (LN117, 2026-12-11, the maintainer;
- * LN45 (3)): the tuning's `harderOre` of its place, in the metal of its seam. Null for a plain fight, a boss, and a
- * place that pays none. The course's close pays it; the run page draws it on the harder way before it is taken and the
- * reward names it (client grid.tsx, views.tsx).
+ * What a plain fight chosen on the map pays as it is won beyond the ore dug in it: the tuning's `plainOre` of its place,
+ * in the place's metal. Null for every other fight: a harder one pays its keepsake and its gold, and one that every
+ * path runs through (the act's cold open, its middle fight, its boss) is chosen by nobody. The course's close pays it;
+ * the run page draws it on the way before it is taken and the reward names it (client grid.tsx, views.tsx).
+ *
+ * 2026-12-23: the harder fight paid this ore (LN117, 2026-12-11), so a plain one paid nothing the harder one did not pay
+ * more of. Now one way pays a raise and the other a keepsake.
  */
-export function harderPay(game: Game, caseId: string): HarderPay | null {
+export function plainPay(game: Game, caseId: string): PlainPay | null {
   const def = game.content.cases[caseId as keyof Game["content"]["cases"]];
-  if (def === undefined || def.tier !== "elite") return null;
+  if (def === undefined || def.tier !== "normal" || !chosen(game, caseId)) return null;
   const t = courseTuning(game);
   const pi = placeIndex(placeOf(game, caseId, def.act));
-  const n = t.harderOre[pi] ?? 0;
-  return n > 0 ? { n, metal: caseData(game, caseId)?.seam?.metal ?? t.seamMetal[pi]! } : null;
+  const n = t.plainOre[pi] ?? 0;
+  return n > 0 ? { n, metal: t.seamMetal[pi]! } : null;
 }
 
-/** A harder fight's pay as a person says it: "3 bluesilver ore". */
-export const harderPayWords = (p: HarderPay): string => `${p.n} ${tierName(p.metal)} ore`;
+/** Whether a plain fight is one a player chooses on the map (content/map.ts): a kind of stop draws from its act's plain fights, and none keeps this one for itself, as the rows every path runs through do. */
+function chosen(game: Game, caseId: string): boolean {
+  const fights = Object.values(game.content.map?.kinds ?? {}).flatMap(({ does }) => (does.does === "fight" ? [does] : []));
+  return fights.some((d) => d.tier === "normal" && d.cases === undefined) && !fights.some((d) => d.cases?.some((c) => c === caseId) === true);
+}
+
+/** A plain fight's pay as a person says it: "3 bluesilver ore". */
+export const plainPayWords = (p: PlainPay): string => `${p.n} ${tierName(p.metal)} ore`;
 
 /**
  * What a fight pays in the course's own run resource, as data (core `Mechanic.pays`; LN118, 2026-12-11, the maintainer):
- * the same `harderPay` the close pays, so the two cannot drift, by the words the harder way's tooltip draws ("Win it for
- * 3 bluesilver ore on top of what you dig", client grid.tsx `harderTags`). None for a plain fight or a boss.
+ * the same `plainPay` the close pays, so the two cannot drift, by the words the way's tooltip draws ("Win it for
+ * 3 bluesilver ore on top of what you dig", client grid.tsx `wayWords`). None for a fight that pays no more than was dug.
  */
-export function harderPays(game: Game, caseId: string): readonly ModulePay[] {
-  const more = harderPay(game, caseId);
-  return more === null ? [] : [{ what: "ore", n: more.n, words: harderPayWords(more) }];
+export function plainPays(game: Game, caseId: string): readonly ModulePay[] {
+  const more = plainPay(game, caseId);
+  return more === null ? [] : [{ what: "ore", n: more.n, words: plainPayWords(more) }];
 }
 
 /** A raise the ore pays for: the metal it is paid in, its price in that metal, and the tier it lifts the card to. */
@@ -159,9 +168,7 @@ function raiseOf(game: Game, run: RunState, r: Json | null, uid: CardUid): Raise
  */
 const raisable = (game: Game, run: RunState, uid: CardUid): boolean => {
   const inst = run.deck[uid];
-  const data = inst === undefined ? null : cardData(game, inst.card);
-  if (inst === undefined || data === null) return false;
-  return raiseTells(data, inst.tier, courseTuning(game));
+  return inst !== undefined && raiseTold(game, inst.card, inst.tier);
 };
 
 /**
@@ -189,7 +196,8 @@ export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[]
     // core's `cardOnScreen`, its tier said as every screen says it (LN36 (1): "Forge Mattock #3 to salt-iron" named a
     // bluesilver Mattock bare).
     const name = def === undefined ? `${inst.card} #${inst.uid}` : cardOnScreen(game, def, inst.tier, inst.uid);
-    const gives = def === undefined ? null : cardText(game, def, raise.to);
+    // As the keepsakes held leave it, as the raised card's face will say it (2026-12-22: Night's Bargain's tier was missing).
+    const gives = def === undefined ? null : cardText(game, def, raise.to, run.relics);
     // A raise owed for nothing (Keld's Commission) is said so in place of its ore.
     const price = raise.metal === null ? "no ore" : `${raise.price} ${tierName(raise.metal)} ore`;
     out.push({

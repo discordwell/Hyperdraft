@@ -8,13 +8,17 @@
 // `data-status`), its count its text.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useState } from "react";
 import type { FigureId, PlateModel, StatusChip as StatusChipModel } from "../../game.ts";
 import { useForm } from "../../app/box.ts";
 import { useSnap } from "../../app/context.tsx";
+import { levelOf } from "../../stage/level.ts";
+import { speedFactor } from "../../stage/timing.ts";
 import { PHONE, pressRoom } from "../../theme/css.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
+import { Fill } from "./Fill.tsx";
 import { termNamed, termPage, useTerms } from "../../wiki/terms.ts";
 
 /** The fields a plate's numbers show, as the game's `FactsTable.truth` names them. */
@@ -36,7 +40,7 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
   const cuts = props.part === undefined ? [] : Array.from({ length: Math.ceil(max / props.part) - 1 }, (_, i) => (i + 1) * props.part!);
   return (
     <span role="img" aria-label={props.label} data-hp-bar={props.owner} style={{ flex: 1, height: props.height, border: "1.5px solid var(--plate-frame)", borderRadius: 3, background: "var(--hp-trough)", position: "relative", display: "block", minWidth: 36, overflow: "hidden" }}>
-      <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(100 * left) / max}%`, background: `var(--hp-${props.owner})` }} />
+      <Fill share={hp / max} sure={left / max} ink={`var(--hp-${props.owner})`} />
       {left < hp && <span data-hp-lost={hp - left} style={{ position: "absolute", left: `${(100 * left) / max}%`, top: 0, bottom: 0, width: `${(100 * (hp - left)) / max}%`, opacity: 0.6, background: `repeating-linear-gradient(-55deg, var(--hp-${props.owner}) 0 3px, transparent 3px 6px)` }} />}
       {props.soon !== undefined && (
         <span data-hp-soon={props.owner} style={{ position: "absolute", left: `${(100 * Math.max(0, props.soon.hp - props.soon.loses)) / max}%`, top: 0, bottom: 0, width: `${(100 * Math.min(props.soon.hp, props.soon.loses)) / max}%`, background: "repeating-linear-gradient(135deg, var(--hp-trough) 0 3px, transparent 3px 6px)" }} />
@@ -126,6 +130,32 @@ export function BlockShield(props: { readonly figure: FigureId; readonly n: numb
   );
 }
 
+/** How long the shield's room beside the health takes to open and to close, in ms at Normal. */
+const ROOM_MS = 140;
+
+/**
+ * Block's shield while there is some. Its room opens as it comes and closes as it goes: it pushed the health 30 px aside
+ * and the statuses down between two frames (filmed 2026-12-23). `gap`: the row's, which opens and closes with it.
+ */
+export function Shield(props: { readonly figure: FigureId; readonly n: number; readonly u: number; readonly tip: TipWords; readonly gap: number }) {
+  const { motion, speed } = useSnap().shell.settings;
+  const phone = useForm() === "phone";
+  const there = props.n > 0;
+  const ms = levelOf(motion) === "off" ? 0 : ROOM_MS * speedFactor[speed];
+  const [at, set] = useState<{ readonly there: boolean; readonly how: "opens" | "shuts" | null }>({ there, how: null });
+  const now = at.there === there ? at : { there, how: ms === 0 ? null : there ? ("opens" as const) : ("shuts" as const) };
+  if (now !== at) set(now);
+  if (!there && now.how === null) return null;
+  return (
+    <span
+      onAnimationEnd={() => set({ there, how: null })}
+      style={{ flex: "none", width: 28 * props.u, transformOrigin: "0 50%", ...(phone ? {} : { marginBlock: -3 * props.u }), ...(now.how === null ? {} : { "--shut": `${-props.gap}px`, animation: `yard-${now.how} ${ms}ms ease-out forwards`, pointerEvents: "none" }) } as CSSProperties}
+    >
+      <BlockShield figure={props.figure} n={props.n} u={props.u} tip={props.tip} />
+    </span>
+  );
+}
+
 /** A chip's look: its glyph and what follows it, in the chip's ink, a dashed edge for a chip not yet true. */
 /**
  * On a phone a chip is tapped for its words: its box is a tap's size, the chip drawn in its middle, and it takes no more
@@ -179,10 +209,10 @@ export function StatusChip(props: { readonly figure: FigureId; readonly chip: St
   // chip stands in a control (a plate that takes an aim), whose click is its own; its held explanation has a way there
   // (ui/Tip.tsx `useTip`, `clickGoesToPage`; the kit's GRAMMAR.md rules 4 and 6).
   const terms = useTerms();
-  const term = termNamed(terms, title) ?? terms?.terms.find((t) => t.glyph === c.glyph) ?? null;
-  const page = term === null ? null : termPage(term.id);
+  const term = c.page !== undefined ? null : (termNamed(terms, title) ?? terms?.terms.find((t) => t.glyph === c.glyph) ?? null);
+  const page = c.page ?? (term === null ? null : termPage(term.id));
   const tip = useTip({ title, line: c.tip }, page === null ? {} : { page });
-  const toPage = page === null ? {} : { "data-term-of": term!.id };
+  const toPage = term === null ? {} : { "data-term-of": term.id };
   // By the status's name, not its id (the HG cold read: "2 grit. Adds to each hit it makes."). A state on or off draws
   // its glyph alone, a hit's bonus what it adds (StatusChip.shown).
   const count = c.shown === "none" ? null : c.shown === "adds" ? `+${c.n}` : String(c.n);

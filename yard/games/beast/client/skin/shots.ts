@@ -14,7 +14,7 @@ export type Spot = readonly [across: number, down: number];
 export type Put = readonly [across: number, down: number, tall: number];
 
 /** What is drawn on it by hand, its size by the picture's height. */
-export type MarkName = "star" | "rings" | "zz" | "hearts" | "notes" | "sparks" | "flash" | "shiver" | "sweat" | "stars" | "confetti" | "money" | "frost" | "slime" | "arrow" | "beam" | "finder" | "glow" | "dash" | "tally";
+export type MarkName = "star" | "rings" | "zz" | "hearts" | "notes" | "sparks" | "flash" | "shiver" | "sweat" | "stars" | "confetti" | "money" | "frost" | "slime" | "arrow" | "beam" | "finder" | "glow" | "dash" | "tally" | "glass" | "chute";
 export type Mark = readonly [name: MarkName, across: number, down: number, size: number, turn?: number];
 
 export type Shot = {
@@ -96,7 +96,7 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   mosh_pit: ["scare", { tone: 1, at: 0.43, things: EVERY, view: 0.8 }],
   conga_line: ["scare", { tone: 2, things: EVERY, marks: [["notes", 0.5, 0.2, 0.6]] }],
   cut_to_black: ["scare", { tone: 3, dark: true, things: EVERY }],
-  dinner_gong: ["scare", { tone: 3, things: EVERY, turn: 0.5, marks: [["rings", 0.6, 0.5, 0.6]] }],
+  dinner_gong: ["scare", { tone: 0, view: 0.98, face: [0.28, 0.36], things: [[0.6, 0.26, 0.4], [0.78, 0.24, 0.42], [0.95, 0.27, 0.44]], turn: 0.5, marks: [["rings", 0.72, 0.62, 0.5]] }],
   warehouse: ["scare", { tone: 1, at: 0.43, things: EVERY }],
 
   // ---- the ones that creep: a night with eyes in it
@@ -115,14 +115,15 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   double_feature: ["dread", { turn: 0.5, marks: [["glow", 0.9, 0.76, 0.6]] }],
   ringing_ears: ["dread", { turn: 0.6, marks: [["rings", 0.6, 0.6, 0.6]] }],
   lights_low: ["dread", { marks: [["glow", 0.62, 0.94, 1]] }],
-  knitted: ["dread", { turn: 0.6 }],
+  // Under Observation: the thing behind one-way glass, his camera's red light over it.
+  knitted: ["dread", { turn: 0.5, view: 0.84, face: [0.29, 0.4], things: [[0.76, 0.56, 0.62]], marks: [["shiver", 0.76, 0.56, 0.62], ["glass", 0.76, 0.52, 0.86]] }],
 
   // ---- for the cage: it is in the picture
   put_up_bars: ["bars", { at: 0.56, view: 0.88, face: [0.27, 0.4], marks: [["star", 0.52, 0.6, 0.8]] }],
   steel_bars: ["bars", { at: 0.43, marks: [["sparks", 0.62, 0.22, 0.5]] }],
-  double_up: ["bars", { tone: 1, at: 0.56, view: 0.88, face: [0.27, 0.38] }],
+  double_up: ["bars", { tone: 1, at: 0.44, view: 0.95, face: [0.28, 0.52] }],
   lean_in_hard: ["bars", { tone: 2 }],
-  squeeze_in: ["bars", { tone: 1, things: HEADS }],
+  squeeze_in: ["bars", { tone: 1, at: 0.38, things: HEADS }],
   mixed_company: ["bars", { tone: 2, things: HEADS }],
   crowd_barrier: ["bars", { tone: 1, at: 0.55, view: 0.88, face: [0.27, 0.36] }],
   wall_of_sound: ["bars", { tone: 2, at: 0.55, view: 0.88, face: [0.27, 0.36], marks: [["rings", 0.72, 0.6, 0.5]] }],
@@ -137,7 +138,7 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   deluxe_cage: ["bars", { tone: 1, at: 0.55, view: 0.95, face: [0.25, 0.38], marks: [["stars", 0.56, 0.24, 0.7]] }],
   speaker_stack: ["bars", { tone: 1, view: 0.95, face: [0.25, 0.46], marks: [["rings", 0.72, 0.5, 0.6]] }],
   help_me_out: ["bars"],
-  rattle: ["bars", { tone: 2, marks: [["rings", 0.6, 0.6, 0.5]] }],
+  rattle: ["bars", { tone: 2, at: 0.6, marks: [["star", 0.62, 0.66, 0.7], ["rings", 0.74, 0.5, 0.5]] }],
   slam: ["bars", { tone: 2, view: 0.9, marks: [["star", 0.56, 0.5, 1]] }],
   pile_in: ["bars", { things: HEADS, view: 0.95, face: [0.28, 0.52] }],
   last_one: ["bars", { tone: 1 }],
@@ -183,7 +184,7 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   encore: ["crowd", { marks: [["notes", 0.8, 0.3, 0.7]] }],
   bet_i_can: ["crowd", { view: 1, face: [0.5, 0.56] }],
   double_dare: ["crowd", { at: 0.4, turn: 0.5 }],
-  dont_flinch: ["crowd"],
+  dont_flinch: ["crowd", { at: 0.42, view: 0.72, face: [0.36, 0.6], things: [[0.83, 0.46, 0.74]], marks: [["sweat", 0.83, 0.2, 0.4]] }],
   winner_takes: ["crowd", { view: 1.05, face: [0.5, 0.6], marks: [["confetti", 0.2, 0.3, 0.7]] }],
   triple_dog: ["crowd", { view: 0.9, face: [0.44, 0.54] }],
   final_round: ["crowd", { view: 0.9, face: [0.46, 0.38], turn: 0.6 }],
@@ -194,7 +195,8 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   free_samples: ["gift", { things: EVERY, face: [0.36, 0.36] }],
   give_away: ["gift", { things: [], face: [0.46, 0.33], view: 0.72 }],
   gift_card: ["gift", { things: [], face: [0.46, 0.33], view: 0.72, marks: [["stars", 0.8, 0.5, 0.6]] }],
-  jumble_sale: ["gift", { things: [], face: [0.46, 0.33], view: 0.76 }],
+  // Down the Chute: an armful of odd things, and the Site's own chute to tip it into.
+  jumble_sale: ["gift", { things: [], face: [0.32, 0.36], view: 0.76, marks: [["chute", 0.76, 0.6, 0.8]] }],
   giveaway: ["gift", { things: EVERY, marks: [["money", 0.72, 0.4, 0.9]] }],
 
   // ---- for the hand and the deck

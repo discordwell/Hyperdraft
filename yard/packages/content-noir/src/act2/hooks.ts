@@ -9,19 +9,19 @@ import { A2_1, A2_1B, A2_10, A2_11, A2_2, A2_3, A2_3B, A2_4, A2_5, A2_6, A2_7, A
 const street = (id: string): LeadId => id as LeadId;
 
 export const act2LeadHooks: Readonly<Record<LeadId, string>> = {
-  [A2_MIDPOINT]: "My Walt went down on the deep shift a month ago. The men who come back up don't know their own wives.",
-  [A2_1]: "Those fish crates off the Molly B. clink when they set them down.",
-  [A2_2]: "My Walt filed four safety reports on Number Nine. After the fourth one, they put him on the deep shift.",
-  [A2_3]: "I've got a bookkeeper in my back room who talks after his fourth drink. Want to hear him?",
-  [A2_3B]: "A bookkeeper took a police sergeant's whole pension at my card table, and he's back tonight. Come sit in.",
-  [A2_4]: "Every Friday the company banks its silver at the Lantern Row Savings Bank, for somebody up on Crown Hill. I want to know who.",
-  [A2_5]: "Leland Coyle's burning the special police payroll at his bottling plant tonight. The union needs those pages.",
-  [A2_7]: "Let me buy you a drink at the Gilded Bell tonight, Augie. My treat.",
-  [A2_10]: "Sloane? The cops are raiding me at midnight. Come take a briefcase out of my coat room before they do.",
-  [A2_11]: "The roof came down in Section Four, mister. There's men behind it, and the company sent the rest of us home.",
-  [street("street_rye_under_the_bread_act2")]: "A bakery truck went off Pier Nine with the driver still in the cab, Augie. Hurry.",
+  [A2_MIDPOINT]: "My Walt's on the deep shift. The men who come back up don't know their own wives.",
+  [A2_1]: "Those fish crates off the Molly B. clink.",
+  [A2_2]: "My Walt filed four safety reports on Number Nine, and they put him on the deep shift.",
+  [A2_3]: "I've got a bookkeeper in my back room who talks after his fourth drink.",
+  [A2_3B]: "A bookkeeper took a police sergeant's whole pension at my card table, and he's back tonight.",
+  [A2_4]: "Every Friday the company banks its silver for somebody up on Crown Hill. I want to know who.",
+  [A2_5]: "Leland Coyle's burning the special police payroll tonight. The union needs those pages.",
+  [A2_7]: "It's Benny Lusk, from the precinct. Let me buy you a drink, Augie.",
+  [A2_10]: "The cops are raiding me at midnight. Get a briefcase out of my coat room first.",
+  [A2_11]: "The roof came down in Section Four. There's men behind it, and the company sent us home.",
+  [street("street_rye_under_the_bread_act2")]: "A bakery truck went off Pier Nine with the driver still in the cab.",
   [street("street_wake_at_the_anchor_act2")]: "A miner died of bathtub gin, and his brother has the man who sold it by the collar.",
-  [street("street_bag_man_act2")]: "A bag man comes down Lantern Row tonight with two bags. Find out where the money goes."
+  [street("street_bag_man_act2")]: "Three men, three bags. Find me the one with the money in it."
 };
 
 /**

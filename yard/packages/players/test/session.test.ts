@@ -203,14 +203,18 @@ describe("the turn record", () => {
     const v0 = observe(noir, current(dir)).screen;
     if (v0.view !== "encounter") throw new Error("a run opens in its cold open");
     act(dir, ["end turn"]);
-    const rec = turnRecord(noir, readMeta(dir), readLog(dir));
+    act(dir, ["end turn"]);
+    // Without the game's own line of its rules, which a fight has or has not.
+    const rec = turnRecord(noir, readMeta(dir), readLog(dir)).filter((l) => !l.startsWith("   mech: "));
     expect(rec[0]).toBe(`D1 ${v0.case.name} (cold open) HP 70, relics none`);
     expect(rec[1]).toMatch(/^T1 HP 70 B0 E3\/3 D0 \| case: /);
-    expect(rec[2]).toBe(`   foes: ${v0.enemies.map((e) => `${e.name} ${e.hp}/${e.maxHp} -> ${e.intent!.text}`).join("; ")} | incoming ${v0.incoming.total}/${v0.incoming.afterBlock}`);
+    expect(rec[2]).toBe(`   foes: ${v0.enemies.map((e) => `${e.name} ${e.hp}/${e.maxHp} -> ${e.justIn ? "just in, then " : ""}${e.intent!.text}`).join("; ")} | incoming ${v0.incoming.total}/${v0.incoming.afterBlock}`);
     expect(rec[3]).toBe(`   hand: ${v0.hand.map((h) => `${h.name}(${h.cost ?? "-"} ${h.symbols.join("/") || "-"})${h.paired ? "P" : ""}`).join(" ")}`);
     expect(rec[4]).toBe("   did: end turn");
-    expect(rec[5]).toMatch(/^   then: nothing placed; .*you take \d+/);
-    expect(rec[6]).toMatch(/^T2 HP \d+ /);
+    // Foes just in sit out the first turn, so their blows are in the second.
+    expect(rec[5]).toBe("   then: nothing placed");
+    expect(rec[6]).toMatch(/^T2 HP 70 /);
+    expect(rec[10]).toMatch(/^   then: nothing placed; .*you take \d+/);
     // --fights keeps the days and drops the other fights' turns.
     expect(turnRecord(noir, readMeta(dir), readLog(dir), { tiers: new Set(["boss"]) })).toEqual([rec[0]]);
   });

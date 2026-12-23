@@ -13,13 +13,15 @@
 //   out at half its nerve, its panic gone. It is not Cornered and its escapes do not rise; it is no burst, so no trophy
 //   that hears a burst hears it. The card's own Loud step finds it at half its nerve, so it stays out until a card
 //   frightens it to its nerve (promise 3). On an empty cage nothing goes out. `releaseNear` n: it goes out n short.
+//   `barsByOut` n: n bars for each point it pushed as it went.
 // - `blockToBars` n (Carry the Set; F2): n percent of his Block, rounded down, comes off and goes up as bars, so the
 //   defense it turns into bars no longer guards (LN141).
 // - `brawl` (Cage Match, 2026-12-22): the two things in the cage that push hardest fight, the first in on a tie. The
 //   weaker one's push comes off both for the turn, panic and all, and he gains that much Block. `brawlOn`: again until
 //   only one still pushes, or none does. What it took off is the `push` point's, after every other family's.
 // - `drawByCells` n (Check the Locks): a card, and n more for each cell shut this fight; `barsByDrew` n: n bars for each
-//   card that drew. `barsByCaught` n (Tally Marks): a bar for every n things shut in this run, this fight's among them.
+//   card that drew. `barsByCaught` n (Tally Marks): a bar for every n things shut in this run, this fight's among them;
+//   `barsByCaughtAgain` n: as many again for each cell shut this fight.
 // - `barsUp` n (Deluxe Cage, a power; F4: copies add): every card that puts up bars puts up n percent more, rounded
 //   down. Where a card's bars go up is rules.ts `addBars`, which folds a card's bars through the `barsPut` point.
 // - `holdNow` (Final Round; synthesis 9.12): the door shuts now on everything in the cage, held at the door's price for
@@ -34,10 +36,10 @@
 
 import type { CountDef, EncSim } from "../../../../../packages/core/src/index.ts";
 import { faceOf } from "../../../../../packages/core/src/index.ts";
-import type { CagePort, CageState, CardInfo, PoolCardEv, RuleCtx, ScalesCount, ThingView } from "../../types.ts";
+import type { CagePort, CageState, CardInfo, PoolCardEv, RuleCtx, ThingView } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import { cageOps } from "../data.ts";
-import { canHold, holdPrice, short } from "../rules.ts";
+import { holdPrice, holdRefused, short } from "../rules.ts";
 import { CAGE_POOL, CAGE_TUNING } from "../tuning.ts";
 import type { CardFight } from "../value.ts";
 import type { Said } from "../words.ts";
@@ -56,6 +58,8 @@ export type BuildState = {
   off: Record<string, number>;
   /** The cards the card being played drew for `barsByDrew`. */
   drew: number;
+  /** What the thing the card being played let out pushed as it went, for `barsByOut`; 0 where none went. */
+  out: number;
   /** Deluxe Cage's percent down for the fight, every copy's added. */
   up: number;
   /** Scaffolding's better copies down, and the bars they put up at each door. */
@@ -64,7 +68,7 @@ export type BuildState = {
   caught: number;
 };
 
-const fresh = (): BuildState => ({ spare: 0, half: 0, cheap: 0, off: {}, drew: 0, up: 0, more: { copies: 0, bars: 0 }, caught: 0 });
+const fresh = (): BuildState => ({ spare: 0, half: 0, cheap: 0, off: {}, drew: 0, out: 0, up: 0, more: { copies: 0, bars: 0 }, caught: 0 });
 
 const stateOf = (s: CageState): BuildState => famOf(s, "build");
 
@@ -72,6 +76,8 @@ const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
 /** The things shut in this run: every cell's of the fights before, and this fight's, with those a burned cell let back in (`CageState.opened`): each counts once. */
 export const caughtInRun = (s: CageState): number => stateOf(s).caught + thingsIn(s.cells) + (s.opened?.length ?? 0);
+/** Tally Marks' bars: one for every `every` of the things shut in this run, and its better face's as many again for each cell shut this fight. */
+const tally = (caught: number, every: number, again: number): number => (every > 0 ? Math.floor(caught / every) * (1 + again) : 0);
 const thingsIn = (cells: readonly { readonly kinds: readonly string[] }[]): number => cells.reduce((n, c) => n + c.kinds.length, 0);
 
 /**
@@ -88,11 +94,11 @@ export function doorBars(s: CageState): number {
 function shareBefore(n: number, noun: string): string {
   switch (n) {
     case 25:
-      return `a quarter of ${noun}`;
+      return `¼ of ${noun}`;
     case 50:
       return `half ${noun}`;
     case 75:
-      return `three quarters of ${noun}`;
+      return `¾ of ${noun}`;
     case 100:
       return `all ${noun}`;
     default:
@@ -130,8 +136,10 @@ const RELEASE_PCT = 50;
 /** The least pusher goes back out with `left` of its nerve left, its panic gone. */
 function release(w: WordAct, ev: "build:released" | "build:releasedNear", left: (nerve: number) => number): void {
   const uid = pickRelease(w.kit);
+  stateOf(w.s).out = 0;
   if (uid === null) return w.port.emit("build:noneOut", 0);
   const th = w.kit.caged().find((x) => x.uid === uid)!;
+  stateOf(w.s).out = w.kit.pushOf(th);
   w.s.inCage = w.s.inCage.filter((u) => u !== uid);
   delete w.s.panic[key(uid)];
   w.port.restoreNerve(uid, left(th.nerve));
@@ -189,8 +197,12 @@ function brawl(w: WordAct, on: boolean): void {
 }
 
 /** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
-function now(ev: PoolCardEv, n: number, { fight, cells }: WordNow): number | null {
-  if (ev === "barsByCaught") return n > 0 ? Math.floor(thingsIn(cells) / n) : 0;
+function now(ev: PoolCardEv, n: number, { fight, cells, shut }: WordNow): number | null {
+  if (ev === "barsByCaught" || ev === "barsByCaughtAgain") {
+    // In a fight what its play reads, the things let back out of a cell among them.
+    const caught = fight === null ? thingsIn(cells) : caughtInRun(fight.s);
+    return tally(caught, n, ev === "barsByCaught" ? 0 : shut);
+  }
   if (fight === null) return null;
   const { s, port, ctx, kit } = fight;
   switch (ev) {
@@ -203,6 +215,8 @@ function now(ev: PoolCardEv, n: number, { fight, cells }: WordNow): number | nul
       return 1 + n * s.cells.length;
     case "barsByDrew":
       return n * stateOf(s).drew;
+    case "barsByOut":
+      return n * stateOf(s).out;
     // The health a door held now would cost: none where the bars hold, or the cage is empty.
     case "holdNow":
       return s.inCage.length === 0 || kit.short() === 0 ? 0 : holdingAt(s, n, () => holdPrice(s, port, ctx));
@@ -213,14 +227,14 @@ function now(ev: PoolCardEv, n: number, { fight, cells }: WordNow): number | nul
 
 /**
  * Why Final Round cannot be played now, or null where it can (synthesis 9.12, promise 6): an empty cage shuts nothing,
- * and a short door is held only where holding it is offered (the door held under the tuning, at a price that leaves him
- * alive). index.ts `canPlay` reads it once the integrator wires it; the word says the same where it is played.
+ * and a short door is held only where holding it is offered (rules.ts `holdRefused`). index.ts `canPlay` reads it once the integrator wires it; the word says the same where it is played.
  */
 export function holdNowRefusal(s: CageState, port: CagePort, ctx: RuleCtx, n = 0): string | null {
   if (s.inCage.length === 0) return "the cage is empty: there is no door to shut";
   if (short(s, port, ctx) === 0) return null;
   if (ctx.t.door !== "held") return "the bars are short, and the door cannot be held in this fight";
-  return holdingAt(s, n, () => canHold(s, port, ctx)) ? null : "the bars are short, and holding the door would cost the last of your health";
+  const why = holdingAt(s, n, () => holdRefused(s, port, ctx, true));
+  return why === null ? null : `the bars are short, and holding the door would ${why === "keeps-nobody" ? "keep nobody in" : "cost the last of your health"}`;
 }
 
 /** What `f` reads while a bar short costs `n` health at most (0: the door's own price). */
@@ -245,7 +259,8 @@ function holdNow(w: WordAct): void {
     w.kit.door(who, { held: false, mid: true });
     return;
   }
-  if (!holdingAt(w.s, w.n, () => canHold(w.s, w.port, w.ctx))) return w.port.emit("build:holdOff", w.ctx.t.door === "held" ? 1 : 0);
+  const why = holdingAt(w.s, w.n, () => holdRefused(w.s, w.port, w.ctx, true));
+  if (why !== null) return w.port.emit("build:holdOff", why === "keeps-nobody" ? 2 : why === "would-end-run" ? 1 : 0);
   // As the turn's end holds a door (rules.ts `endOfTurn`): the price, told once, then the door, then the families' `held`.
   const paid = holdingAt(w.s, w.n, () => holdPrice(w.s, w.port, w.ctx));
   if (w.ctx.r.spare_key) w.port.emit("spareKey", w.ctx.t.spareKey);
@@ -298,9 +313,12 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     }
     case "barsByDrew":
       return w.kit.addBars(w.n * st.drew);
+    case "barsByOut":
+      return w.kit.addBars(w.n * st.out);
     case "barsByCaught":
-      if (w.n > 0) w.kit.addBars(Math.floor(caughtInRun(w.s) / w.n));
-      return;
+      return w.kit.addBars(tally(caughtInRun(w.s), w.n, 0));
+    case "barsByCaughtAgain":
+      return w.kit.addBars(tally(caughtInRun(w.s), w.n, w.s.cells.length));
     case "barsUp":
       st.up += w.n;
       w.port.emit("power", w.n);
@@ -352,7 +370,11 @@ const points: Points = {
   },
   barsPut: ({ s, card, n }) => barsPut({ s, card, n }),
   // May fall under 0 here: a family after this one may add to a push, and rules.ts `pushOf` stops the sum at 0.
-  push: ({ s, th, push }) => push - (s.fam?.build?.off[key(th.uid)] ?? 0),
+  push: ({ s, th, push, told }) => {
+    const off = s.fam?.build?.off[key(th.uid)] ?? 0;
+    if (off > 0) told?.("cage_match", -off);
+    return push - off;
+  },
 };
 
 // ---- the words --------------------------------------------------------------------------------------------------------
@@ -361,37 +383,41 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
   const num = q(() => "");
   switch (ev) {
     case "spareTurn":
-      return "this turn, a shut door takes only the bars it needs";
+      return "this turn, doors take only the bars they need";
     case "cheapHold":
-      return `this turn, holding the door costs ${num} health for each bar short`;
+      return `this turn, holding the door costs ${num} health a bar`;
     case "spareHalf":
-      return `this turn, a shut door leaves up every bar it did not need, and ${k === 50 ? "half" : `${k}%`} of those it did, rounded down`;
+      return k === 50 ? "this turn, doors take only half the bars they need, rounded up" : `this turn, a shut door leaves up every bar it did not need, and ${k}% of those it did, rounded down`;
     // On a face it is said in `scaffold`'s sentence (words.ts).
     case "scaffoldMore":
       return `a shut door puts up ${q((m) => (m === 1 ? "more bar" : "more bars"))}`;
     case "halfHold":
       return `this turn, holding the door costs 1 health for every ${num} bars short`;
     case "releaseOne":
-      return "the thing in the cage that pushes least goes back out at half its nerve";
+      return "the weakest pusher gets out at half its nerve";
     case "releaseNear":
-      return `the thing in the cage that pushes least goes back out ${num} short of its nerve`;
+      return `the weakest pusher gets out ${num} short of its nerve`;
     case "brawl":
-      return `the two things in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much ${said.block}`;
+      return `the two hardest pushers fight: take the weaker's push off both as ${said.block}`;
     case "brawlOn":
-      return `the two things in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much ${said.block}. Do it again until only one still pushes`;
+      return `while two push, the hardest two fight: take the weaker's push off both as ${said.block}`;
     case "drawByCells":
-      return `draw a card, and ${num} more for each cell shut this fight`;
+      return `draw a card, +${num} for each cell this fight`;
+    case "barsByOut":
+      return `put up ${k === 1 ? "as many bars" : `${num} times as many bars`} as it pushed`;
     case "barsByDrew":
       return `put up ${q((m) => (m === 1 ? "bar" : "bars"))} for each card this draws`;
     case "barsByCaught":
-      return `put up a bar for every ${num} things you have shut in this run`;
+      return `put up a bar for every ${num} shut in this run`;
+    case "barsByCaughtAgain":
+      return `put up a bar for every ${num} shut in this run, again for each cell this fight`;
     case "blockToBars":
       return `turn ${shareBefore(k, "your Block")} into bars`;
     case "barsUp":
-      return `for the rest of the fight, every card that puts up bars puts up ${liftWords(k)}`;
+      return `this fight, cards that put up bars put up ${liftWords(k)}`;
     // A3 r2 (judge-true-text, minor): the number, as Brace Yourself and Spare Key print theirs.
     case "holdNow":
-      return `shut the door now. If the bars are short, you hold it and lose ${k > 0 ? k : said.doorPrice} health for each bar short`;
+      return `shut the door. Each bar short costs ${k > 0 ? k : said.doorPrice} health`;
     default:
       return ev;
   }
@@ -401,7 +427,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   const it = names[0] ?? "A thing";
   switch (ev) {
     case "build:spare":
-      return "This turn, a shut door takes only the bars it needs.";
+      return "This turn, doors take only the bars they need.";
     case "build:cheap":
       return `This turn, holding the door costs ${n} health for each bar short.`;
     case "build:half":
@@ -423,7 +449,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "build:blockToBars":
       return `${n} of your Block becomes bars.`;
     case "build:holdOff":
-      return n === 1 ? "Holding the door would cost the last of your health, so it stays open." : "The door cannot be held in this fight, so it stays open.";
+      return `${n === 2 ? "Holding the door would keep nobody in" : n === 1 ? "Holding the door would cost the last of your health" : "The door cannot be held in this fight"}, so it stays open.`;
     default:
       return null;
   }
@@ -485,10 +511,15 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // A card, and the cells of a fight half done.
     case "drawByCells":
       return (1 + n * FIGHT.cells) * CARD * FOE_HP;
+    // On the turns the cage is short, what comes out of it stands beside it as bars.
+    case "barsByOut":
+      return k.caged * FIGHT.shortShare * bars(n * k.push);
     case "barsByDrew":
       return bars(n * (1 + FIGHT.cells));
     case "barsByCaught":
-      return n > 0 ? bars(FIGHT.caught / n) : 0;
+      return bars(tally(FIGHT.caught, n, 0));
+    case "barsByCaughtAgain":
+      return bars(tally(FIGHT.caught, n, FIGHT.cells));
     // Every bars card for the turns left: a hand's bars, its percent more.
     case "barsUp":
       return bars(((2 * k.bars * n) / 100) * FIGHT.turnsLeft);
@@ -515,12 +546,13 @@ function value(es: EncSim, s: CageState): number {
   return BAR * pct(put * share, up);
 }
 
-const grows: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
+const grows: Family["grows"] = {
   brawl: "the push in the cage",
   brawlOn: "the push in the cage",
   drawByCells: "cells shut this fight",
   barsByDrew: "cells shut this fight",
   barsByCaught: "things shut in this run",
+  barsByCaughtAgain: ["things shut in this run", "cells shut this fight"],
   blockToBars: "your Block",
   barsUp: "cards that put up bars",
 };
@@ -532,6 +564,7 @@ export const build: Family = {
   fresh,
   apply,
   text: (ev, k, q, who, said) => text(ev, k, q, who, said),
+  joins: (ev, k, q, last) => (ev === "barsByOut" && last.ev === "bars" ? `${last.text}, plus ${k === 1 ? "" : `${q(() => "")} times `}its push` : null),
   worth,
   now,
   grows,

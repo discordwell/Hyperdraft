@@ -1,0 +1,242 @@
+// Act 2's music: Hasp, four hundred rented rooms. Thick walls, water in the gutters, bolts. Nobody plays anything here
+// for anybody else: there is one person behind a wall, learning a song that everyone in the town knows. It is about
+// Dame Gunnora Tull, it is in three, and it leaves out the one note she would have wanted in it.
+//
+// What she wears is what plays, as in the wood: a small reed organ under everything while she is in her shell, knocks on
+// panels from 8 on, somebody heavy on the stairs from 20.
+
+import type { Desk, Drawn } from "./desk.ts";
+import { BEAT, harmonic, loop, plucked } from "./desk.ts";
+import { hersIn } from "./hanger.ts";
+import { horn, plate, swell, timber } from "./matter.ts";
+
+// ---- the house ------------------------------------------------------------------------------------------------------
+
+/** A corridor with nobody in it: the air of the place, a gutter, a board that has had somebody on it. */
+async function house(d: Desk): Promise<void> {
+  const some = d.wander(3);
+  const g = d.gain(0);
+  d.curve(g.gain, (r) => 0.16 + 0.1 * some(r));
+  d.air(10).connect(d.filter("lowpass", 260, 0.6)).connect(g).connect(d.hold(d.place({ gain: -2 }), false));
+  await d.rest();
+  // Wind at a keyhole: hardly a note.
+  const key = d.gain(0);
+  const gust = d.wander(4);
+  d.curve(key.gain, (r) => 0.5 * Math.max(0, gust(r) - 0.62));
+  d.air(7).connect(d.filter("bandpass", 930, 22)).connect(key).connect(d.hold(d.place({ gain: -4, pan: 0.5, far: -8 }), false));
+  await d.rest();
+  const drops = Array.from({ length: 6 }, () => d.thing(0.16, (t) => { t.bubble(0.002, t.between(780, 1500), 0.8, 1.5); t.strike(0, [{ f: t.between(2100, 3300), t: 0.01, a: 1 }], 0.3, 0.0004, 0.6); }));
+  const gutter = d.place({ gain: -8, pan: -0.6, far: -6 });
+  for (let t = 0.4; t < d.seconds; t += d.between(0.5, 2.6)) {
+    d.play(drops[Math.floor(d.rng() * drops.length)]!, gutter, t, d.between(0.05, 0.16));
+    if (d.rng() < 0.3) d.play(drops[Math.floor(d.rng() * drops.length)]!, gutter, t + d.between(0.16, 0.24), 0.05);
+  }
+}
+
+/** Other people's evenings: a bolt, a key, a door, feet overhead. */
+async function doors(d: Desk): Promise<void> {
+  const iron = [{ f: 1450, t: 0.02, a: 1 }, { f: 2320, t: 0.014, a: 0.6 }, { f: 3900, t: 0.01, a: 0.4 }];
+  const bolt = d.thing(0.7, (t) => { t.creak(0.02, 0.32, { slips: [90, 210], body: timber(420, 0.05), rise: 0.2, fall: 0.2, peak: 0.6 }); t.strike(0.36, timber(210, 0.1), 0.9, 0.0012); t.strike(0.362, iron, 0.4, 0.0005); });
+  const key = d.thing(0.6, (t) => { t.strike(0.01, iron, 0.4, 0.0005); t.creak(0.08, 0.16, { slips: [60, 120], body: iron, peak: 0.12 }); t.strike(0.27, timber(520, 0.05), 0.6, 0.0008); t.strike(0.275, iron, 0.5, 0.0004); });
+  const shut = d.thing(1, (t) => { t.thump(0.01, 74, 0.3, 0.6); t.strike(0.012, timber(118, 0.2), 1, 0.004); t.strike(0.1, timber(300, 0.05), 0.2, 0.001); });
+  await d.rest();
+  const foot = Array.from({ length: 3 }, () => d.thing(0.5, (t) => { t.thump(0.005, 62, 0.16, 0.4); t.strike(0.006, timber(t.between(96, 112), 0.12), 0.7, 0.005); t.creak(0.06, 0.2, { slips: [24, 40], body: timber(330, 0.05), peak: 0.1 }); }));
+  const at = (gain: number, pan: number, far: number) => d.place({ gain, pan, far });
+  d.play(bolt, at(-6, 0.6, -2), 6, 0.2);
+  d.play(key, at(-8, -0.4, -4), 21.5, 0.2);
+  d.play(shut, at(-6, -0.7, 0), 23.1, 0.22);
+  for (let k = 0; k < 9; k++) d.play(foot[k % 3]!, at(-9, -0.5 + k * 0.11, -5), 41 + k * 0.62 + d.between(0, 0.05), 0.24);
+  d.play(key, at(-9, 0.55, -3), 47.6, 0.16, 0.94);
+  d.play(shut, at(-10, 0.6, -1), 48.8, 0.2, 1.1);
+  d.play(bolt, at(-9, 0.6, -2), 49.9, 0.2, 1.08);
+  d.play(bolt, at(-5, -0.2, -5), 77, 0.2, 0.92);
+  for (let k = 0; k < 5; k++) d.play(foot[k % 3]!, at(-8, 0.4 - k * 0.1, -4), 94 + k * 0.8 + d.between(0, 0.08), 0.24, 0.92);
+  d.play(shut, at(-7, 0.1, -1), 108, 0.2, 0.86);
+}
+
+/** Behind the wall, a small fiddle and somebody who has got as far as the third bar. */
+async function next(d: Desk): Promise<void> {
+  // The wall: nothing over seven hundred, and a little of the room's own note.
+  const wall = d.filter("lowpass", 640, 0.8);
+  wall.connect(d.filter("peaking", 240, 2, 5)).connect(d.place({ gain: -2, pan: 0.45, far: -5 }));
+  const to = d.box(wall);
+  type Bar = readonly (readonly [n: number, eighths: number])[];
+  // Hers, made into a dance, with the wild note left out: a hole on the third beat where it was.
+  const [one, two, bad, four] = [[[6, 3], [8, 1], [9, 2]], [[10, 2], [9, 1], [8, 3]], [[9, 2], [0, 2], [8, 2]], [[6, 2], [8, 2], [6, 2]]] as const satisfies readonly Bar[];
+  const say = (at: number, bars: readonly Bar[], pace: number, sour: number | null = null): void => {
+    let t = at;
+    bars.forEach((bar, b) => bar.forEach(([n, len], k) => {
+      const s = len * pace;
+      if (n > 0) d.stroke(to, harmonic(n) * (sour === b * 10 + k ? 0.962 : d.between(0.996, 1.004)), t + d.between(0, 0.04), s * 0.86, k === 0 ? 0.42 : 0.26);
+      t += s * d.between(0.97, 1.05);
+    }));
+  };
+  say(4, [one, two, bad], 0.44, 20);
+  say(17.5, [one, two, bad], 0.44, 22);
+  await d.rest();
+  say(33, [bad], 0.62);
+  say(38.5, [bad], 0.6, 20);
+  say(43.5, [bad, four], 0.5);
+  await d.rest();
+  say(66, [one, two, bad, four], 0.46);
+  say(80, [one, two], 0.4, 11);
+  say(97, [two, bad, four, one], 0.5);
+}
+
+// ---- her shell ------------------------------------------------------------------------------------------------------
+
+/** A small reed organ somebody else is pumping: a low note and its fifth, a phrase of it, and a rest in which the bellows fill. */
+async function regal(d: Desk): Promise<void> {
+  const phrases = d.pass === 0 ? ([[0, 12.4, 2, 3], [14, 8.4, 7 / 4, 21 / 8], [24, 14.4, 2, 3], [40, 8.4, 9 / 4, 3]] as const) : ([[0, 7.4, 2, 5 / 2], [9, 12.4, 2, 3], [23, 9.4, 7 / 4, 7 / 3], [34, 5.4, 3 / 2, 9 / 4], [41, 9.4, 2, 3]] as const);
+  const leather = Array.from({ length: 3 }, () => d.thing(0.7, (t) => t.band(0.01, 0.62, { f: [420, 900], q: 0.8, peak: 0.5, rough: 0.4, shape: (u) => swell(u, 0.3, 0.5) })));
+  const near = d.place({ gain: -12, pan: -0.3, far: -14 });
+  for (const [k, [at, beats, low, high]] of phrases.entries()) {
+    const from = d.from + at * BEAT, to = from + beats * BEAT;
+    for (const [n, pan, level] of [[low, -0.2, 0.2], [high, 0.25, 0.1], [low * 1.005, 0.1, 0.12]] as const) {
+      const reed = d.ctx.createOscillator();
+      reed.type = "square";
+      reed.frequency.value = harmonic(n);
+      const g = d.gain(0);
+      // It speaks a little late, sinks as the wind goes, and stops flat.
+      g.gain.setValueAtTime(0, from);
+      g.gain.linearRampToValueAtTime(level, from + 0.22);
+      g.gain.linearRampToValueAtTime(level * 0.7, to - 0.3);
+      g.gain.linearRampToValueAtTime(0, to);
+      reed.detune.setValueAtTime(0, to - 0.6);
+      reed.detune.linearRampToValueAtTime(-38, to);
+      reed.connect(d.filter("lowpass", 900, 0.7)).connect(d.filter("peaking", 520, 1.6, 6)).connect(d.filter("highpass", 90, 0.6)).connect(g).connect(d.place({ gain: -8, pan, far: -14 }));
+      reed.start(from);
+      reed.stop(to + 0.05);
+    }
+    d.play(leather[k % 3]!, near, to - d.from + 0.1, 0.16);
+    await d.rest();
+  }
+}
+
+/** Knuckles on a door, in six; and now and then on the other side of it. */
+async function panels(d: Desk): Promise<void> {
+  const near = d.place({ gain: -3, pan: -0.14, far: -12 });
+  const wall = d.filter("lowpass", 520, 0.8);
+  wall.connect(d.place({ gain: 2, pan: 0.5, far: -4 }));
+  const door = Array.from({ length: 5 }, (_, k) => d.thing(0.24, (t) => t.strike(0.002, timber(232 + 7 * k, 0.09), 1, 0.0013, 0.35)));
+  await d.rest();
+  const eighth = BEAT / 2;
+  for (const { i, at, how } of d.marks(["X.xo..", "x..x..", "..o...", "X.xo.x", "......", "x..o..", "X.xo..", "x.....", "...x.o", "X..x..", "o.....", "x.xo.."])) d.play(door[i % 5]!, near, at + d.between(0, 0.01), 0.34 * how);
+  for (const bar of [2, 4, 10, 17, 24, 25, 33]) for (const k of [2, 3, 4.5]) d.play(door[1]!, wall, (bar * 6 + k) * eighth, 0.2, 0.86);
+}
+
+/** Somebody heavy, coming up. He never arrives. */
+async function stairs(d: Desk): Promise<void> {
+  const to = d.place({ gain: -2, pan: 0.05, far: -10 });
+  const tread = Array.from({ length: 4 }, (_, k) => d.thing(0.8, (t) => {
+    t.thump(0.003, 56 + 2 * k, 0.32, 0.3);
+    t.strike(0.004, timber(104 + 5 * k, 0.22), 1, 0.003, 0.3);
+    t.strike(0.012, plate(260, 0.06), 0.35, 0.0016, 0.4);
+    t.creak(0.14, 0.4, { slips: [18, 44], body: timber(240 + 12 * k, 0.07), rise: 0.4, fall: 0.4, loose: 0.2, peak: 0.22 });
+  }));
+  await d.rest();
+  for (const { i, at, how } of d.marks(["X.....x.....", "X.....x...o.", "x...........", "X.....x.....", "......x.....", "X...........", "x.....X.....", "x.....o....."])) d.play(tread[i % 4]!, to, at + d.between(0, 0.02), 0.5 * how);
+}
+
+// ---- hard fights and bosses -----------------------------------------------------------------------------------------
+
+/** A hard fight: something with a ratchet, and a gut string that will not leave it alone. */
+async function ratchet(d: Desk): Promise<void> {
+  const to = d.place({ gain: -3, pan: 0.2, far: -12 });
+  const side = d.place({ gain: -8, pan: -0.35, far: -10 });
+  const pawl = Array.from({ length: 4 }, () => d.thing(0.08, (t) => t.strike(0.001, [...horn(1650, 0.018), { f: 760, t: 0.02, a: 0.8 }], 1, 0.0005, 0.4)));
+  const gut = [2, 9 / 4, 3, 11 / 4, 4].map((n) => d.thing(0.9, (t) => t.strike(0.002, plucked(harmonic(n), 0.6), 0.5, 0.0005, 0.25)));
+  await d.rest();
+  const line = d.line("0..0.2 0..1.. 0..0.3 ...2.. 0..0.2 0..4.. 1..1.. 0..... 0..0.2 0..1.. 0.3... 2..1.. 0..0.0 ......".split(" "));
+  [...line].forEach((c, i) => {
+    if (c !== ".") d.play(gut[Number(c)]!, to, (i * BEAT) / 2 + d.between(0, 0.01), i % 6 === 0 ? 0.62 : 0.4);
+    // The pawl goes over so many teeth and then lets go.
+    if (i % 12 < 5) for (const k of [0, 1]) d.play(pawl[(i + k) % 4]!, side, ((i + k / 2) * BEAT) / 2, 0.1 + 0.02 * (i % 12), 1 + 0.03 * (i % 12));
+  });
+}
+
+/** Number Nine: a line on the floor is touched. She counts. One more each time, and then the lid. */
+async function nine(d: Desk): Promise<void> {
+  const line = d.place({ gain: -5, pan: -0.3, far: -8 });
+  const hole = d.place({ gain: -2, pan: 0.15, far: -5 });
+  const wire = [2, 9 / 4, 7 / 4].map((n) => d.thing(2.4, (t) => t.strike(0.002, plucked(harmonic(n), 2.1), 0.45, 0.0012, 0.2)));
+  const nail = Array.from({ length: 4 }, () => d.thing(0.1, (t) => t.strike(0.001, horn(540, 0.04), 1, 0.0012, 0.3)));
+  const lid = d.thing(1.2, (t) => { t.creak(0.01, 0.4, { slips: [14, 60], body: timber(190, 0.1), rise: 0.5, fall: 0.1, peak: 0.5 }); t.thump(0.42, 52, 0.4, 0.5); t.strike(0.422, timber(92, 0.3), 1, 0.003); });
+  await d.rest();
+  let beat = 0;
+  // The second time she has lost count, and is no slower for it.
+  for (const [k, n] of (d.pass === 0 ? [1, 2, 3, 4, 5, 6] : [3, 1, 6, 2, 5, 4]).entries()) {
+    d.play(wire[k % 3]!, line, beat * BEAT, 0.5);
+    for (let c = 0; c < n; c++) d.play(nail[c % 4]!, hole, (beat + 2 + c * 0.5) * BEAT, 0.3 + 0.03 * c);
+    beat += 4 + Math.ceil(n / 2);
+    if (k === 2 || k === 5) (d.play(lid, hole, beat * BEAT, 0.42), (beat += 3));
+  }
+  // Under it, breathing that is not hers: two low bowed notes and a long way between them.
+  const low = d.box(d.place({ gain: -8, pan: 0.2, far: -6 }));
+  for (const [at, n] of [[1, 2], [13, 7 / 4], [25, 2], [36, 9 / 4]] as const) for (const c of [-8, 6]) d.stroke(low, harmonic(n) * 2 ** (c / 1200), at * BEAT, 7 * BEAT, 0.12);
+}
+
+/** The Robber: a good tune, plucked, and the last note of every line of it is gone. */
+async function robber(d: Desk): Promise<void> {
+  const to = d.place({ gain: -2, pan: -0.1, far: -9 });
+  const up = d.place({ gain: -7, pan: 0.6, far: -3 });
+  const note = new Map([3, 4, 4.5, 5, 5.5, 6, 7, 8, 9].map((n) => [n, d.thing(1.1, (t) => t.strike(0.002, plucked(harmonic(n), 0.9), 0.5, 0.0005, 0.25))]));
+  await d.rest();
+  const lines = [[6, 6, 5, 4, 5, 6], [8, 7, 6, 5, 6], [4.5, 4.5, 5, 5.5, 5, 4], [6, 8, 9, 8], [6, 6, 5, 4, 3], [5.5, 5, 4.5, 4]];
+  (d.pass === 0 ? lines : [2, 4, 1, 5, 0, 3].map((k) => lines[k]!)).forEach((l, k) => {
+    const at = k * 9 * BEAT;
+    l.forEach((n, i) => { d.play(note.get(n)!, to, at + i * BEAT + d.between(0, 0.02), 0.5); d.play(note.get(n)!, to, at + (i + 0.5) * BEAT, i % 2 === 0 ? 0.2 : 0, 0.5); });
+    // Where the note should be, something heavy shifts its grip, higher up.
+    const take = d.thing(0.8, (t) => { t.strike(0.01, horn(210, 0.09), 1, 0.003, 0.4); t.creak(0.06, 0.5, { slips: [22, 60], body: horn(330, 0.05), peak: 0.35, rise: 0.3, fall: 0.4 }); });
+    d.play(take, up, at + l.length * BEAT, 0.3, 1 + 0.05 * k);
+  });
+}
+
+/** The Victualler: a courteous slow dance, and something kept just under the boil. */
+async function victualler(d: Desk): Promise<void> {
+  const pot = d.place({ gain: -7, pan: 0.25, far: -12 });
+  if (d.pass === 0) {
+    const heat = d.wander(4);
+    const boil = d.thing(9, (t) => { for (let k = 0; k < 260; k++) t.bubble(t.between(0, 8.8), t.between(170, 520), 0.25 * t.between(0.1, 1), t.between(1.2, 1.8)); });
+    const s = d.ctx.createBufferSource();
+    s.buffer = boil;
+    s.loop = true;
+    const g = d.gain(0);
+    d.curve(g.gain, (r) => 0.2 + 0.7 * heat(r));
+    s.connect(g).connect(d.hold(pot, false));
+    s.start(0);
+    s.stop(d.seconds + d.tail);
+  }
+  await d.rest();
+  const viol = d.box(d.place({ gain: -5, pan: -0.25, far: -8 }));
+  const bass = d.box(d.place({ gain: -5, pan: 0.1, far: -9 }));
+  const tune = [[8, 2], [9, 1], [10, 2], [9, 1], [8, 2], [6, 1], [7, 3], [6, 2], [7, 1], [8, 2], [6, 1], [5, 2], [5.5, 1], [6, 3]] as const;
+  for (const from of [2, 29]) {
+    let t = from;
+    // The third time through nobody has the tune, and the fourth it is a fourth lower.
+    const down = d.pass === 0 ? 2 : from === 2 ? 0 : 8 / 3;
+    for (const [n, beats] of tune) { if (down > 0) d.stroke(viol, harmonic(n) / down, t * BEAT, beats * BEAT * 0.92, 0.3); t += beats; }
+    for (let bar = 0; bar < 8; bar++) d.stroke(bass, harmonic([2, 2.5, 2, 1.75, 2, 2, 2.25, 2][bar]!), (from + bar * 3) * BEAT, BEAT * 0.8, 0.4);
+    await d.rest();
+  }
+  const ladle = d.thing(0.3, (t) => t.strike(0.002, plate(680, 0.09), 0.7, 0.001, 0.3));
+  // He knocks on the pot, and they dance.
+  for (const at of [0, 0.5, 26, 26.5, 53, 53.5, 54.5]) d.play(ladle, pot, at * BEAT, at === 0 ? 0.36 : 0.24);
+}
+
+const over = (id: string, beats: number, tail: number, rate: number, gain: number, lay: (d: Desk) => Promise<void>, passes = 1): Drawn => loop(id, beats, tail, rate, gain, lay, "house", "house", passes);
+const { rub, thin, breath, late } = hersIn("house", "house");
+const LAID = {
+  rub2: rub, thin2: thin, breath2: breath, late2: late,
+  house: loop("house", 106, 4, 12_000, 1.5, house, undefined, "house"),
+  doors: over("doors", 132, 3, 14_000, -3, doors),
+  next: over("next", 138, 3, 8000, -12, next),
+  regal: over("regal", 52, 3, 11_025, -10, regal, 2),
+  panels: over("panels", 108, 2, 11_025, -2, panels),
+  stairs: over("stairs", 114, 2, 10_000, -2.5, stairs),
+  ratchet: over("ratchet", 111, 2, 12_000, -0.5, ratchet),
+  nine: over("nine", 51, 4, 11_025, -1, nine, 2),
+  robber: over("robber", 54, 3, 11_025, -0.5, robber, 2),
+  victualler: over("victualler", 58, 3, 11_025, -3, victualler, 2),
+} satisfies Record<string, Drawn>;
+export const HASP: Readonly<Record<keyof typeof LAID, Drawn>> = LAID;

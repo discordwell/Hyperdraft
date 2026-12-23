@@ -107,13 +107,13 @@ describe("the end of the turn", () => {
     expect(P.problem(read(G, empty), "ride")).toBeNull();
   });
 
-  it("while Grabbed lists a landing on the grabber alone and no ride; while Whistled no ride; with an empty line she stays on either way", () => {
+  it("while Grabbed lists a landing on the grabber alone, and the ride that tears her loose; while Whistled no ride; with an empty line she stays on either way", () => {
     const empty = fightOf(G, FX.pair, STARTER);
     const [a, b] = foesOn(G, empty) as [number, number];
     const grabbed = plantLine(G, empty, 6, {}, (l) => void (l.grabbedBy = b));
-    expect(listed(G, grabbed)).toEqual([`land:${b}`]);
+    expect(listed(G, grabbed)).toEqual([`land:${b}`, "ride"]);
     expect(P.problem(read(G, grabbed), `land:${a}`)).toBe("Wall has you Grabbed: you can land only on Wall.");
-    expect(P.problem(read(G, grabbed), "ride")).toMatch(/^Wall has you Grabbed: you cannot ride on/);
+    expect(P.problem(read(G, grabbed), "ride")).toBeNull();
     const whistled = plantLine(G, empty, 6, {}, (l) => void (l.whistled = true));
     expect(listed(G, whistled)).toEqual([`land:${a}`, `land:${b}`]);
     expect(P.problem(read(G, whistled), "ride")).toBe("You are Whistled: you cannot ride on this turn.");

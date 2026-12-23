@@ -5,6 +5,7 @@
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
+import FOES from "./foes.json" with { type: "json" };
 import type { Travel } from "./travel.ts";
 
 const DEG = Math.PI / 180;
@@ -17,24 +18,20 @@ export const JOINT = 366;
 export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
 
 /**
- * Each foe's way of keeping up, by its art: a dog bounds, a horse gallops, the Drovers' horses go on cloud, a man on foot
- * beside the line runs until he boards; a machine rolls on its own wheels; and a man who stands his ground (on the line
- * ahead, or beside it) stands on a trolley that is pushed along, or he would skate.
+ * A foe's row in foes.json, by its art. `gait`: a dog bounds, a horse gallops, the Drovers' horses go on cloud, a man on
+ * foot beside the line runs until he boards; a machine rolls on its own wheels; and a man who stands his ground (on the
+ * line ahead, or beside it) stands on a trolley that is pushed along, or he would skate. `rails`: its wheels are a
+ * train's, so a track is laid under it. `stretch`: how far a runner's stretched drawing stands from its gathered one, as a
+ * share of its height: the two are painted with their feet at different places, and this lays their bodies over each
+ * other (measured off the finals). `rig`: gear.ts draws its wheels by a rig of its own. `wheels`: a machine's seen from
+ * a corner, which art/take_in.py does not find, by pose: its middle as shares of the painted part's width and height,
+ * its radius as a share of the height, and how narrow it is seen. The other parts are art/take-in.ts's alone.
  */
-const GAITS: Readonly<Record<string, Gait>> = {
-  heeler: "paws", hound: "paws", coyote: "paws",
-  outrider: "hooves", devil: "hooves", devil_rider: "hooves",
-  drover: "air",
-  rustler: "legs", repo_man: "legs",
-  hangman: "wheels", hook_car: "wheels", company_town: "wheels", town_model: "wheels", model_one: "wheels",
-  yard_bull: "trolley", rail_gang: "trolley", tie_burner: "trolley", brand_hand: "trolley", brand_inspector: "trolley", committee_man: "trolley",
-};
-export const gaitOf = (art: string): Gait | null => GAITS[art.replace(/^enemy\//, "")] ?? null;
-/**
- * How far a runner's stretched drawing stands from its gathered one, as a share of its height: the two are painted on
- * one sheet with their feet at different places, and this lays their bodies over each other (measured off the finals).
- */
-const STRETCH: Readonly<Record<string, number>> = { heeler: -1.2, hound: -1.2, coyote: -0.5 };
+type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: boolean; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
+const foeOf = (art: string): Foe | undefined => (FOES as Readonly<Record<string, unknown>>)[art.replace(/^enemy\//, "")] as Foe | undefined;
+export const gaitOf = (art: string): Gait | null => foeOf(art)?.gait ?? null;
+/** Whether a foe beside the train rolls on rails of its own. */
+export const onRails = (art: string): boolean => foeOf(art)?.rails === true || gaitOf(art) === "trolley";
 /** How high a trolley's deck stands over its rail, in stage px. */
 export const TROLLEY_DECK = 11;
 
@@ -123,7 +120,7 @@ export class Ride {
         const u = frac(beat(430));
         const stretched = u >= 0.5;
         const b = Math.sin(((u * 2) % 1) * Math.PI);
-        return { dx: drift + (stretched ? -0.05 : 0.05) * b * height, dy: -b * (stretched ? 0.1 : 0.05) * height, turn: Math.cos(u * Math.PI * 2) * 3.4 * DEG, ...(stretched ? { pose: "attack", lays: (STRETCH[art.replace(/^enemy\//, "")] ?? 0) * height } : {}), ...still };
+        return { dx: drift + (stretched ? -0.05 : 0.05) * b * height, dy: -b * (stretched ? 0.1 : 0.05) * height, turn: Math.cos(u * Math.PI * 2) * 3.4 * DEG, ...(stretched ? { pose: "attack", lays: (foeOf(art)?.stretch ?? 0) * height } : {}), ...still };
       }
       case "hooves": {
         // Its legs run to the same beat (horse.ts).

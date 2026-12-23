@@ -52,7 +52,7 @@ export function stepSize(def: StepDef): number | null {
 }
 
 export function trackBeats(progress: CaseProgress): TrackBeat[] {
-  return progress.beats.map((b) => ({ steps: b.steps.map((s): TrackStep => ({ key: s.key, placed: s.placed, size: stepSize(s.def), filled: s.filled, ...(s.lost === true ? { lost: true as const } : {}) })) }));
+  return progress.beats.map((b) => ({ steps: b.steps.map((s): TrackStep => ({ key: s.key, placed: s.placed, size: stepSize(s.def), filled: s.filled, ...(s.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
 }
 
 export function meterView(progress: CaseProgress): number | null {
@@ -96,7 +96,7 @@ export function projectView(state: GameState): View {
 // The fold works on a mutable copy.
 
 type MEnemy = { uid: EnemyUid; hp: number; block: number; statuses: Statuses };
-type MStep = { key: StepKey; placed: number; size: number | null; filled: boolean; lost?: true };
+type MStep = { key: StepKey; placed: number; size: number | null; filled: boolean; lost?: true; over?: true };
 type MEnc = {
   turn: number;
   energy: number;
@@ -284,6 +284,8 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
         else liftDown(enc, ev.enemy);
       }
       return;
+    case "keptOut":
+      return;
     case "stoodUp":
       if (enc !== null) {
         liftDown(enc, ev.enemy);
@@ -291,8 +293,20 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
         enc.enemies.splice(at === -1 ? enc.enemies.length : at, 0, { uid: ev.enemy, hp: ev.hp, block: 0, statuses: noStatuses(table) });
       }
       return;
+    case "moved":
+      if (enc !== null) {
+        const from = enc.enemies.findIndex((e) => e.uid === ev.enemy);
+        if (from !== -1) enc.enemies.splice(ev.at, 0, ...enc.enemies.splice(from, 1));
+      }
+      return;
     case "placed":
       if (enc !== null && !ev.optional) {
+        const s = stepOf(enc, ev.step);
+        if (s !== undefined) s.placed = ev.after;
+      }
+      return;
+    case "unplaced":
+      if (enc !== null) {
         const s = stepOf(enc, ev.step);
         if (s !== undefined) s.placed = ev.after;
       }
@@ -302,6 +316,10 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
         const s = stepOf(enc, ev.step);
         if (s !== undefined) s.filled = true;
         if (s !== undefined && ev.lost === true) s.lost = true;
+        for (const key of ev.over ?? []) {
+          const other = stepOf(enc, key);
+          if (other !== undefined) other.filled = other.over = true;
+        }
       }
       return;
     case "rewritten":
@@ -340,7 +358,12 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
       if (enc !== null) enc.augie = ev.step;
       return;
     case "beatOpened":
-      if (enc !== null) enc.augie = ev.augie;
+      if (enc === null) return;
+      enc.augie = ev.augie;
+      for (const key of ev.over ?? []) {
+        const left = stepOf(enc, key);
+        if (left !== undefined) left.filled = left.over = true;
+      }
       return;
     case "held":
       if (enc !== null) enc.held = { symbols: [...ev.symbols], wilds: ev.wilds };

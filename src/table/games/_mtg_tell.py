@@ -46,12 +46,16 @@ class _Teller:
         if "power" in c:
             said[0] += f" {value(c['power'])}/{value(c.get('toughness'))}"
         said += [value(k).replace("_", " ") for k in _list(c.get("keywords"))]
+        if c.get("ward"):
+            said.append(f"ward (whoever aims at it pays {value(c['ward'])} too)")
         if c.get("damage"):
             said.append(f"{value(c['damage'])} damage on it")
         if c.get("loyalty"):
             said.append(f"loyalty {value(c['loyalty'])}")
         if c.get("counters"):
             said.append(value(c["counters"]) + " counters")
+        if c.get("warped"):
+            said.append("warped: exiled at end of turn, its owner may cast it from there on a later turn")
         if c.get("on"):
             said.append(f"on {self.name(c['on'])}")
         said += [words for key, words in _MARKS.items() if c.get(key) is True]
@@ -73,7 +77,9 @@ class _Teller:
                 out += [f" {your} {title}:", *(f"  {self.permanent(i)}" for i in _list(side[zone]))]
         if side["hand"]:
             out.append(f" {your} hand:" if who == "you" else " Cards you have seen in their hand:")
-            out += [f"  {self.name(i)} {value(self.card(i).get('cost') or 'land')}" for i in _list(side["hand"])]
+            out += [f"  {self.name(i)} {value(self.card(i).get('cost') or 'land')}"
+                    + "".join(f", or {a.get('name') or a['how']} {a['cost']}" for a in _list(self.card(i).get("also")) if a["cost"])
+                    for i in _list(side["hand"])]
         if side.get("top"):
             out.append(f" On top of {your.lower()} library, the next one first: {', '.join(self.name(i) for i in _list(side['top']))}")
         for zone in ("graveyard", "exile"):
@@ -83,7 +89,7 @@ class _Teller:
 
     def combat(self) -> list[str]:
         fight = self.board.get("combat")
-        if not isinstance(fight, dict) or _unsure(fight):
+        if not isinstance(fight, dict) or _unsure(fight) or not fight["lanes"]:
             return []
         by = "Your" if fight["by"] == "you" else "Their"
         out = [f"{by} attack ({'not declared yet' if fight['stage'] == 'placing' else fight['stage']}):"]
@@ -91,12 +97,20 @@ class _Teller:
             stopped = ", ".join(self.name(b) for b in _list(lane["blockers"]))
             ends = ["it dies"] * (lane["dies"] is True) + [f"{self.name(k)} dies" for k in _list(lane["kills"])]
             out.append(f"  {self.name(lane['attacker'])} attacks {self.name(lane['at'])}, "
-                       f"{f'blocked by {stopped}' if stopped else 'not blocked'}: {value(lane['through'])} damage gets through"
+                       f"{f'blocked by {stopped}' if stopped else 'not blocked'}: {self.span(lane['through'], lane.get('most'))} damage gets through"
+                       + (" if nobody blocks it" if lane.get("open") else "")
                        + "".join(f", {e}" for e in ends))
         if fight.get("result") and not _unsure(fight["result"]):
-            out.append(f"  If nothing else is done it ends with you at {value(fight['result']['you'])} life and them at "
-                       f"{value(fight['result']['foe'])}.")
+            result = fight["result"]
+            you, foe = (result.get("between", {}).get(who, (result[who], None)) for who in ("you", "foe"))
+            out.append(f"  If nothing else is done it ends with you at {self.span(*you)} life and them at {self.span(*foe)}.")
+            out += [f"  {x['n']} {x['name']} comes to {'your' if x['by'] == 'you' else 'their'} side with it." for x in result.get("comes", ())]
         return out
+
+    @staticmethod
+    def span(least: Any, most: Any = None) -> str:
+        """A number, or the least and the most it can come to while a choice on the way stands open."""
+        return value(least) if most is None or most == least else f"{value(least)} to {value(most)}"
 
     def say(self) -> str:
         b = self.board

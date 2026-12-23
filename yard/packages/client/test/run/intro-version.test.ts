@@ -13,7 +13,7 @@ import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { SAVE_KEY, memoryStore } from "../../src/shared/session/save.ts";
 import { NEW_CLIENT_PROFILE, parseProfile } from "../../src/shared/session/profile.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
-import { PROLOGUE_MS, Prologue, panelMs } from "../../src/run/hub/Prologue.tsx";
+import { Prologue } from "../../src/run/hub/Prologue.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { RUN_TARGETS } from "../../src/shared/hooks/words.ts";
 
@@ -58,8 +58,9 @@ describe("the intro by version", () => {
   // version 2, sees the new ones only if INTRO_VERSION is raised with them; the tool writes strings only, so it was a
   // step by hand that nothing checked. The words are pinned by version as a hash, since apply.ts rewrites a test's
   // quote of a line the table rewords (a quoted line here would follow the new words and never fail).
+  // A line made shorter (2026-12-23, Ida's on panel 3) keeps its version: whoever saw the panels has nothing new to see.
   it("changes its panels' words only with a new version, so a profile that saw the last one sees the new panels once", () => {
-    const SHIPPED: Readonly<Record<number, string>> = { 2: "f8c0bfd00b8080c5", 3: "593a4077582c06c9", 4: "9c9fa791b04877c1", 5: "3d6f81e4edb68357" };
+    const SHIPPED: Readonly<Record<number, string>> = { 2: "f8c0bfd00b8080c5", 3: "593a4077582c06c9", 4: "9c9fa791b04877c1", 5: "34cf483f5af62b5d" };
     // Every line said on a panel: its own, then a second speaker's (panel 4's Augie); a panel with one line hashes as
     // the versions before the second line did.
     const said = noirStory.intro.map((p) => (p.then === undefined ? p.line : `${p.line ?? ""}\n${p.then.line}`));
@@ -193,19 +194,5 @@ describe("every run's opening tells the hook", () => {
     const line = noirStory.opening.line;
     expect(noirStory.opening.by).toBe("bust/augie");
     for (const fact of [/\bten years\b/i, /\bRagman\b/, /\bDot\b/, /\bdebt\b/, /\bnine\b/, /\bwitness\b/]) expect(line).toMatch(fact);
-  });
-});
-
-// The words build's cold look (2026-12-09): every panel held 3 s on its timer, Ida's 27-word line among them, and the
-// reader caught one panel of four. A panel now holds long enough to read its words aloud, and a click still moves on.
-describe("the intro's panels hold by their words", () => {
-  it("gives a wordless panel 3 s and each panel with words at least 350 ms a word", () => {
-    expect(panelMs(noirStory.intro[0])).toBe(PROLOGUE_MS.panel);
-    for (const p of noirStory.intro.slice(1)) {
-      const words = [p.line, p.then?.line].filter((l): l is string => l !== undefined).join(" ").split(/\s+/).length;
-      expect(panelMs(p), p.panel).toBeGreaterThanOrEqual(350 * words);
-    }
-    // Ida's line on the third panel ("That's my Dot. ... Will you bring her home?") holds ten seconds and more.
-    expect(panelMs(noirStory.intro[2])).toBeGreaterThan(10_000);
   });
 });

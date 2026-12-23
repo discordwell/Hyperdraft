@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import { expect, it } from "vitest";
 import type { CardDef, GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, createLog, legalAction, newRun, observe, playerView, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
@@ -8,8 +9,11 @@ import { ashCards } from "../../content/cards/ash.ts";
 import { guardCards } from "../../content/cards/guard.ts";
 import client from "../index.tsx";
 import type { Shape } from "../engine.tsx";
+import { FELT_MS } from "../fell.ts";
 import { blowOf, blowOfDef, foeBlow } from "../skin/blows.ts";
-import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, moodOf, reachOf } from "../skin/light.ts";
+import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, givenAt, moodOf, nearOf, reachOf, say } from "../skin/light.ts";
+import { PAINT, answerToLight } from "../skin/dusk.ts";
+import { makeFoe } from "../skin/foes.ts";
 import { OWNS } from "../skin/rares.ts";
 import { foeLooks, strikeOf } from "../skin/strikes.ts";
 import { makePace } from "../skin/theatre.tsx";
@@ -55,9 +59,19 @@ it("throws the lantern's light farther and brighter with every Flame, and more a
 it("gives the stage the fight's own numbers to light by", () => {
   const state = fight("2_shore", ["beam", "tonight", "fold", "fold", "fold"], (enc) => { enc.player.energy = 1; enc.player.statuses.grit = 7; });
   const o = client.engine.observe(state), v = playerView(state);
-  expect(moodOf(o, v.encounter)).toEqual({ act: 2, tier: 0, flame: 7, energy: 1, lit: 0, beacons: 1, waiting: 0 });
+  expect(moodOf(o, v.encounter)).toMatchObject({ act: 2, tier: 0, flame: 7, energy: 1, lit: 0, beacons: 1, waiting: 0 });
   const later = stepped(state, "play:2").state;
   expect(moodOf(client.engine.observe(later), playerView(later).encounter)?.waiting).toBe(1);
+});
+
+it("has the act's beacon nearer with every stop toward it, at its foot by the keeper, and the eclipse further on", () => {
+  const o = client.engine.observe(stepped(client.engine.newRun({ seed: 7, difficulty: "hard", variant: null }, client.engine.profiles.fresh), "leaveRelic").state);
+  const map = o.run.map!, from = (at: (typeof map)["at"]) => nearOf({ ...o, run: { ...o.run, map: { ...map, at } } });
+  const rows = [...new Set(map.stops.map((s) => s.row))].sort((a, b) => a - b).map((row) => from(map.stops.find((s) => s.row === row)!.id));
+  expect([from(null), rows[0], rows.at(-1), nearOf(null)]).toEqual([0, 0, 1, 1]);
+  for (let i = 1; i < rows.length; i++) expect(rows[i]!).toBeGreaterThan(rows[i - 1]!);
+  expect(eclipseOf(3, 0, 1)).toBeGreaterThan(eclipseOf(3, 0, 0));
+  expect(eclipseOf(3, 1, 1)).toBeLessThan(eclipseOf(3, 2, 1));
 });
 
 it("covers the moon in Act 3 alone, and wholly only before its keeper", () => {
@@ -73,6 +87,27 @@ it("lights a beacon from dark to a full beam as its fog goes", () => {
   expect(end.lamp).toBeCloseTo(1);
   expect(end.beam).toBeCloseTo(1);
   expect(end.fog).toBeCloseTo(0);
+  expect(end.windows).toBe(1);
+});
+
+it("turns down what every foe shines by itself, so the lantern is what lights it", () => {
+  for (const foe of Object.values(game.content.enemies)) {
+    const { root } = makeFoe(foe.id), edge = { value: 0.5 };
+    let bodies = 0;
+    answerToLight(root, edge);
+    root.traverse((node) => {
+      if (!(node instanceof THREE.Mesh)) return;
+      for (const material of [node.material].flat()) {
+        if (!(material instanceof THREE.MeshStandardMaterial)) continue;
+        const shader = { uniforms: {} as Record<string, unknown>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+        material.onBeforeCompile(shader as never, null as never);
+        for (const [, now] of PAINT) expect(shader.fragmentShader, foe.name).toContain(now);
+        expect(shader.uniforms["edge"]).toBe(edge);
+        bodies++;
+      }
+    });
+    expect(bodies, foe.name).toBeGreaterThan(0);
+  }
 });
 
 it("has a way to draw every card and every foe's move, and one of its own for every rare", () => {
@@ -111,13 +146,25 @@ it("shows a card's own blow, and waits for it only as long as it takes to come",
 });
 
 it("names a foe's blow by its move, and a Habit's by its card", () => {
-  const state = fight("1_pier", ["wall", "fold", "fold", "fold", "fold"], (enc) => { enc.player.energy = 5; });
+  const state = fight("1_pier", ["wall", "fold", "fold", "fold", "fold"], (enc) => { enc.player.energy = 5; enc.player.block = 90; });
   const next = stepped(state, "play:1").state, turn = toldOf(next, "endTurn:");
   if (next.screen.screen !== "encounter") throw new Error("no fight");
   const moves = next.screen.enc.enemies.map((e) => e.intent?.action);
   expect(turn.filter((c) => c.of === "enemyAct").map((c) => kind(c.beats, "pose")?.pose)).toEqual(moves);
   expect(moves).toHaveLength(2);
   expect(kind(turn.find((c) => c.of === "triggered")!.beats, "pose")!.pose).toBe("again:moth_wall:2");
+});
+
+// Regression (filmed 2026-12-23): a foe with no health left stood for half a second between the blow and its fall.
+it("sends a foe down with the blow that fells it, and is heard then and once", () => {
+  const kill = (hp: number) => {
+    const state = fight("1_shore", ["beam", "fold", "fold", "fold", "fold"], (enc) => { enc.enemies.length = 1; enc.enemies[0]!.hp = hp; });
+    const cues = toldOf(state, "play:1:e1"), blow = cues.find((c) => c.of === "hit")!;
+    const heard = cues.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && b.sound === "foe.falls" ? [c.at - blow.at + (b.after ?? 0)] : [])));
+    return { fells: blow.beats.find((b) => b.beat === "own" && b.move === say.fells), heard };
+  };
+  expect(kill(1)).toMatchObject({ fells: { move: "fells", who: "e1" }, heard: [FELT_MS] });
+  expect(kill(500)).toEqual({ fells: undefined, heard: [] });
 });
 
 it("ends a fight in the light, before the page turns: the wick kept or spent, and the beacon at a keeper's fall", () => {
@@ -129,10 +176,19 @@ it("ends a fight in the light, before the page turns: the wick kept or spent, an
   expect(end("1_shore", 2).pose).toBe("lantern:kept");
   expect(end("1_shore", 2).stands).toBeGreaterThanOrEqual(AFTER_MS);
   expect(end("1_shore", 3)).toMatchObject({ pose: "lantern:out" });
-  expect(end("1_beacon", 3)).toMatchObject({ pose: "sky:beacon" });
-  expect(end("1_beacon", 3).stands).toBeGreaterThanOrEqual(BEACON.all);
+  // The beacon takes the light this win lit.
+  expect(end("1_quay", 2)).toMatchObject({ pose: "sky:beacon:given" });
+  expect(end("1_quay", 2).stands).toBeGreaterThanOrEqual(BEACON.all);
   // Motion off waits for no movement, but the lit beacon stands to be seen.
-  expect(end("1_beacon", 3, "off").stands).toBeGreaterThanOrEqual(700);
+  expect(end("1_quay", 2, "off").stands).toBeGreaterThanOrEqual(700);
+});
+
+it("a beacon's lamp takes when the last of the lantern's lights has come up to it", () => {
+  for (const lights of [1, 3, 14]) for (let i = 0; i < lights; i++) {
+    expect(givenAt(0, i, lights)).toBe(0);
+    expect(givenAt(BEACON.beam, i, lights)).toBe(1);
+  }
+  expect(givenAt(BEACON.beam - 100, 13, 14)).toBeLessThan(1);
 });
 
 it("draws less of the sea only on a machine that misses frames by drawing it", () => {

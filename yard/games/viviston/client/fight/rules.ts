@@ -6,6 +6,7 @@ import { CARDS, PARTS } from "../../content/cards.ts";
 import { KINDS } from "../../content/foes.ts";
 import { book, tongue } from "../../content/game.ts";
 import { PEOPLE } from "../../content/people.ts";
+import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door } from "../../fight/door.ts";
 import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, step } from "../../fight/engine.ts";
 import { type Arm, type Did, NEVER, type State } from "../../fight/types.ts";
@@ -271,7 +272,7 @@ export const rules: Rules = {
     const often = [...new Set(said)].map((text) => { const n = said.filter((q) => q === text).length; return n === 1 ? text : `${n === 2 ? "Twice" : `${n} times`}: ${text.charAt(0).toLowerCase()}${text.slice(1)}`; });
     return often.length === 0 ? null : often.join(" ");
   },
-  words: (_f, a) => { const { card, way } = a as unknown as Arm; return tongue.card(card, way).text; },
+  short: (a) => { const { card, way } = a as unknown as Arm; return shortOf(card, way); },
   // Hulls go from 13 to 265: the root keeps the small ones apart and the large ones on the page.
   bulk: (kind) => Math.max(0.7, Math.min(1.9, 0.35 + 0.112 * Math.sqrt(KINDS[kind]?.hull ?? 30))),
   tell(f, id) {

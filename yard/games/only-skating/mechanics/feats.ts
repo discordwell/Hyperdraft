@@ -10,18 +10,17 @@
 //   Acts 3 and 4: the Emperor's Own Groove, four of each; two in one line at the Last Park is the 8x4.
 // One feat lets one debt go, a double two, a triple three; each feat's symbols are counted apart. A debt asks the feat
 // of the act she is in when she pays (promise 20). In Act 1 a feat that has let a debt go lets no other go this run, and
-// the feats of one landing are judged together (LN569, promise 21). Whose feat a god takes is the arm's: `session`, the
-// god's own kind leads it (an Ultimate of it, a Hat Trick with it, a 4x4 led by it; the Groove is every god's);
-// `codex`, any kind for any god, new debts first.
+// the feats of one landing are judged together (LN569, promise 21). A god takes a feat his own kind leads: an Ultimate of
+// it, a Hat Trick with it, a 4x4 led by it; the Groove is every god's.
 //
 // How it packs (draft-codex 8, "Feat packing"). A debt is one place to fill with one feat it accepts. For n debts the
-// packer looks at the debts in the order given (the arm's: `state.ts` `featsInput`) and at each act's feats in one fixed
+// packer looks at the debts in the order given (oldest first: `state.ts` `featsInput`) and at each act's feats in one fixed
 // order (Ultimates and 4x4s by `KINDS`, then Hat Tricks by their kinds in `KINDS` order). Of every way to fill n places
 // with disjoint feats it keeps the one with the fewest symbols missing; a tie goes to the earlier debts, then to the
 // earlier feats. The settlement is the most places it fills with nothing missing; the counter's shortage is the fewest
 // missing for one place more. No count is kept: the shortage is worked out from the bar each time.
 
-import type { Arm, Bar, BarRead, Kind, Seen } from "./types.ts";
+import type { Bar, BarRead, Kind, Seen } from "./types.ts";
 import { KINDS, barSize, emptyBar, kindsOn } from "./types.ts";
 
 export type Feat = "ultimate" | "hatTrick" | "fourByFour" | "groove";
@@ -29,11 +28,15 @@ export type Feat = "ultimate" | "hatTrick" | "fourByFour" | "groove";
 /** A feat found on a bar: what it is, the kind that leads it (an Ultimate's or a 4x4's; null for a Hat Trick or a Groove), the kinds its symbols are of, and the symbols it uses. */
 export type FeatFound = { readonly feat: Feat; readonly kind: Kind | null; readonly kinds: readonly Kind[]; readonly uses: BarRead };
 
-/** A debt a feat may let go now, in the order the arm pays them (session: oldest first; codex: newest first): its id and its god. */
+/** A debt a feat may let go now: its id and its god. */
 export type DebtAsk = { readonly id: number; readonly god: Kind };
 
-/** What `settle` reads: the bar as she lands (or as it stands, for the counter), the act, the debts it may let go, the feats seen, the arm, and whether the seen rule holds. */
-export type SettleIn = { readonly bar: BarRead; readonly act: number; readonly debts: readonly DebtAsk[]; readonly seen: readonly Seen[]; readonly arm: Arm; readonly seenRule: boolean };
+/**
+ * What `settle` reads: the bar as she lands (or as it stands, for the counter), the act, the debts it may let go, the feats
+ * seen, and whether the seen rule holds. `first`: what a kind's first trick on the bar brings beside itself (Grip Tape
+ * Halo's one), so that what is missing is counted in tricks she has to play.
+ */
+export type SettleIn = { readonly bar: BarRead; readonly act: number; readonly debts: readonly DebtAsk[]; readonly seen: readonly Seen[]; readonly seenRule: boolean; readonly first?: number };
 
 /**
  * What a landing on that bar lets go, and what one more would take. `letGo`: each debt let go with the feat that let it
@@ -88,9 +91,9 @@ export function featsOf(act: number): readonly Feat[] {
 /** Every form of the act's feats, in tie order. */
 const formsOf = (act: number): readonly FeatFound[] => featsOf(act).flatMap((f) => FORMS[f]);
 
-/** Whether a feat lets a debt of this god go in this arm (synthesis 3, "whose feat a god takes"). */
-function takes(f: FeatFound, god: Kind, arm: Arm): boolean {
-  if (arm === "codex" || f.feat === "groove") return true;
+/** Whether a feat lets a debt of this god go: his own kind leads it, or it is the Groove. */
+function takes(f: FeatFound, god: Kind): boolean {
+  if (f.feat === "groove") return true;
   return f.feat === "hatTrick" ? f.kinds.includes(god) : f.kind === god;
 }
 
@@ -117,7 +120,7 @@ export type Way = { readonly feat: Feat; readonly needs: BarRead; readonly other
 /** The ways a debt to this god is paid in an act, led by his own kind, from the same forms `settle` packs. */
 export function waysToPay(god: Kind, act: number, seen: readonly Seen[] = []): readonly Way[] {
   return featsOf(act).map((feat) => {
-    const his = FORMS[feat].filter((f) => takes(f, god, "session"));
+    const his = FORMS[feat].filter((f) => takes(f, god));
     const needs = usesOf((k) => Math.min(...his.map((f) => f.uses[k])));
     return { feat, needs, others: barSize(his[0]!.uses) - barSize(needs), seen: his.every((f) => seen.includes(seenOf(f)!)) };
   });
@@ -134,7 +137,10 @@ type Packing = { readonly at: readonly number[]; readonly feats: readonly FeatFo
 const formKey = (f: FeatFound): string => `${f.feat}:${f.kind ?? f.kinds.join("+")}`;
 const placeOf = (forms: readonly FeatFound[]): Place => ({ forms, key: forms.map(formKey).join(",") });
 
-const shortOf = (bar: BarRead, need: BarRead): number => KINDS.reduce((n, k) => n + Math.max(0, need[k] - bar[k]), 0);
+/** How many tricks of a kind she has yet to play to have `need` of it, with `has` on the bar. */
+const yetOf = (has: number, need: number, first: number): number => (need <= has ? 0 : has > 0 ? need - has : Math.max(1, need - first));
+
+const shortOf = (bar: BarRead, need: BarRead, first: number): number => KINDS.reduce((n, k) => n + yetOf(bar[k], need[k], first), 0);
 
 /**
  * The way to fill `t` of the places with disjoint feats that leaves the fewest symbols missing from `bar` (a tie: the
@@ -144,14 +150,14 @@ const shortOf = (bar: BarRead, need: BarRead): number => KINDS.reduce((n, k) => 
  * Two places with one key are alike: choosing the later while the earlier is passed over, or giving the later an
  * earlier feat, only repeats a way already tried, so neither is tried.
  */
-function pack(bar: BarRead, places: readonly Place[], t: number, fit: boolean): Packing | null {
+function pack(bar: BarRead, places: readonly Place[], t: number, fit: boolean, first = 0): Packing | null {
   const live = places.flatMap((p, i) => (p.forms.length > 0 ? [i] : []));
   if (live.length < t) return null;
   let best: Packing | null = null;
   let bound = fit ? 1 : Number.POSITIVE_INFINITY;
 
   const fill = (at: readonly number[], j: number, from: number, need: Bar, feats: FeatFound[]): boolean => {
-    const short = shortOf(bar, need);
+    const short = shortOf(bar, need, first);
     if (short >= bound) return false;
     if (j === at.length) {
       best = { at: [...at], feats: [...feats], need: { ...need }, short };
@@ -213,18 +219,22 @@ function additions(n: number): Bar[] {
 }
 
 /** Whether `n` of kind `k` is the only way `n` more symbols fill `t` of the places. */
-function onlyKind(bar: BarRead, places: readonly Place[], t: number, n: number, k: Kind): boolean {
-  return additions(n).every((add) => add[k] === n || pack({ spin: bar.spin + add.spin, grind: bar.grind + add.grind, hands: bar.hands + add.hands, flip: bar.flip + add.flip }, places, t, true) === null);
+function onlyKind(bar: BarRead, places: readonly Place[], t: number, n: number, k: Kind, first: number): boolean {
+  const and = (add: Bar): BarRead => usesOf((j) => bar[j] + add[j] + (bar[j] === 0 && add[j] > 0 ? first : 0));
+  return additions(n).every((add) => add[k] === n || pack(and(add), places, t, true) === null);
 }
 
 // ---- the one function ------------------------------------------------------------------------------------------------
 
-/** The feats a bar holds for an act, disjoint, the most of them (each feat's symbols counted apart). */
+/** The most feats looked for on one bar: more than any rule or page asks after, and a bar doubled over and over holds thousands. */
+const MOST_FEATS = 16;
+
+/** The feats a bar holds for an act, disjoint, the most of them up to `MOST_FEATS` (each feat's symbols counted apart). */
 export function featsOn(bar: BarRead, act: number): readonly FeatFound[] {
   const forms = formsOf(act);
   const smallest = Math.min(...forms.map((f) => barSize(f.uses)));
   const any = placeOf(forms);
-  return packMost(bar, Array.from({ length: Math.floor(barSize(bar) / smallest) }, () => any))?.feats ?? [];
+  return packMost(bar, Array.from({ length: Math.min(MOST_FEATS, Math.floor(barSize(bar) / smallest)) }, () => any))?.feats ?? [];
 }
 
 /** The one function (2.6): what a landing on `i.bar` lets go, and the shortage for one more. */
@@ -234,7 +244,7 @@ export function settle(i: SettleIn): Settlement {
     const s = seenOf(f);
     return i.seenRule && s !== null && i.seen.includes(s);
   };
-  const places = i.debts.map((d) => placeOf(forms.filter((f) => takes(f, d.god, i.arm) && !sees(f))));
+  const places = i.debts.map((d) => placeOf(forms.filter((f) => takes(f, d.god) && !sees(f))));
 
   const paid = packMost(i.bar, places);
   const letGo = (paid?.at ?? []).map((at, j) => ({ debt: i.debts[at]!.id, feat: paid!.feats[j]! }));
@@ -250,19 +260,21 @@ export function settle(i: SettleIn): Settlement {
   // The settlement filled every place it could, so each of these is a feat they have seen.
   const left = paid === null ? { ...i.bar } : less(i.bar, paid.need);
   const owedStill = i.debts.filter((_, at) => !(paid?.at ?? []).includes(at));
-  const refused = !i.seenRule || owedStill.length === 0 ? [] : (packMost(left, owedStill.map((d) => placeOf(forms.filter((f) => takes(f, d.god, i.arm))))) ?? { feats: [] }).feats.filter(sees);
+  const refused = !i.seenRule || owedStill.length === 0 ? [] : (packMost(left, owedStill.map((d) => placeOf(forms.filter((f) => takes(f, d.god))))) ?? { feats: [] }).feats.filter(sees);
 
-  const next = letGo.length < places.length ? pack(i.bar, places, letGo.length + 1, false) : null;
-  const missing = next === null ? emptyBar() : less(next.need, i.bar);
+  const first = i.first ?? 0;
+  const next = letGo.length < places.length ? pack(i.bar, places, letGo.length + 1, false, first) : null;
+  const missing = next === null ? emptyBar() : { ...usesOf((k) => yetOf(i.bar[k], next.need[k], first)) };
   const short = next === null ? 0 : next.short;
   const one = kindsOn(missing);
-  const kind = short > 0 && short <= COUNTER_REACH && one.length === 1 && onlyKind(i.bar, places, letGo.length + 1, short, one[0]!) ? one[0]! : null;
+  const kind = short > 0 && short <= COUNTER_REACH && one.length === 1 && onlyKind(i.bar, places, letGo.length + 1, short, one[0]!, first) ? one[0]! : null;
   return { letGo, seen, refused, missing, short, kind };
 }
 
 // ---- the counter's words -------------------------------------------------------------------------------------------
 
-const KIND_WORD: Readonly<Record<Kind, readonly [one: string, more: string]>> = { spin: ["spin", "spins"], grind: ["grind", "grinds"], hands: ["hand trick", "hand tricks"], flip: ["flip", "flips"] };
+/** A trick of each kind, one and more, as a person says it. */
+export const KIND_WORD: Readonly<Record<Kind, readonly [one: string, more: string]>> = { spin: ["spin", "spins"], grind: ["grind", "grinds"], hands: ["hand trick", "hand tricks"], flip: ["flip", "flips"] };
 const NUMBER_WORD = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"] as const;
 const numberWord = (n: number): string => NUMBER_WORD[n] ?? String(n);
 

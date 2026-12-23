@@ -1,5 +1,8 @@
 // The words a plan of a game on core says its numbers in.
 
+import type { Game } from "@yard/core";
+import { wordsOf } from "@yard/core";
+
 const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 export const numberWord = (n: number): string => NUMBERS[n] ?? String(n);
 
@@ -9,3 +12,6 @@ export function shareWords(bps: number): string {
   const said: Readonly<Record<number, string>> = { 2500: "a quarter", 3333: "a third", 5000: "half", 6667: "two thirds", 7500: "three quarters" };
   return said[bps] ?? `${bps / 100}%`;
 }
+
+/** A game's own word for making a card better, where its core has one ("practise", "practised"). */
+export const upgradeWord = (game: Game): { readonly act: string; readonly done: string } => (wordsOf(game) as { readonly upgrade?: { readonly act: string; readonly done: string } }).upgrade ?? { act: "upgrade", done: "upgraded" };

@@ -15,6 +15,8 @@ export type Plan = {
   readonly on: readonly FigureId[];
   /** Whom each of its blows lands on, in the order they land. */
   readonly blows: readonly FigureId[];
+  /** A foe strikes back at her last blow. She goes on once that is seen. */
+  readonly answered?: true;
   /** The ore it digs off the face, 0 for a card that digs none now, and the ore's metal. */
   readonly digs: number;
   readonly metal: string | null;
@@ -24,6 +26,8 @@ export type Plan = {
   readonly nth: number;
   /** It stood on the course before this Work: it is tended, not built again. */
   readonly stood: boolean;
+  /** Things of hers that stood are thrown down by it. Absent: none stood, and none are seen to fall (2026-12-23: stones went through three wolves, and hit nobody). */
+  readonly falls?: true;
   /** The card that acts next in this Work, or null after the last. */
   readonly then: { readonly card: string; readonly spot: Spot; readonly digs: boolean; readonly sets?: boolean; readonly on: FigureId | null } | null;
 };
@@ -31,6 +35,30 @@ export type Plan = {
 export type ActBeat = Extract<Beat, { readonly beat: "pose" }> & { readonly plan: Plan };
 export const planOf = (b: Beat): Plan | null => (b.beat === "pose" && "plan" in b ? (b as ActBeat).plan : null);
 
-/** The scene with the middle of each block of the course, across the stage in its own pixels. */
-export type CourseScene = StageScene & { readonly spots: readonly number[] };
+/** A foe's last act: the beat its fall is played on, till its blow lands, with the blocks it runs over, from the card that felled it back to Wren. */
+export type LastBeat = Extract<Beat, { readonly beat: "own" }> & { readonly run: readonly number[]; /** The foe it comes down on, where it is not Wren. */ readonly onto?: string };
+export const ontoOf = (b: Beat): string | null => (runOf(b) === null ? null : ((b as LastBeat).onto ?? null));
+export const runOf = (b: Beat): readonly number[] | null => (b.beat === "own" && "run" in b ? (b as LastBeat).run : null);
+
+/** Whose fight it is where a boss stands, by his content id less the pack's own part. */
+export type BossKey = "tor" | "maren" | "stowe";
+/** The boss as the page has him now: how much of the height it keeps for him is his own (foe-looks.ts `KING_STANDS`), his Rise, his Guard, and whether he is felled. */
+export type BossSeen = { readonly who: FigureId; readonly is: BossKey; readonly body: number; readonly rise: number; readonly guard: number; /** How much of his health is left, 0 to 1. */ readonly share: number; readonly felled: boolean };
+
+/** The hole behind Wren that blows come out of (2026-12-23, mechanics/course/behind.ts): how many of the two boards over it are still up. */
+export type HoleSeen = { readonly boards: number };
+/** What strikes out of it, as a beat names who strikes. It is no figure of the scene: the stage draws its arm (skin/hole.ts). */
+export const IN_HOLE: FigureId = "hole";
+
+/** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */
+export type CourseScene = StageScene & { readonly spots: readonly number[]; readonly row: number; readonly hollow: { readonly x: number; readonly y: number }; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; readonly boss: BossSeen | null; readonly hole: HoleSeen | null; /** See `belowOf`. */ readonly below: readonly FigureId[] };
+/** Where who sleeps by the seam comes up out of his hollow (den.tsx), on the stage; null on a page that lays out none. */
+export const hollowOf = (s: StageScene): CourseScene["hollow"] | null => (s as Partial<CourseScene>).hollow ?? null;
+/** Who has climbed down from the stage's floor onto her course: the page has his feet lower by `BELOW` of his height. */
+export const belowOf = (s: StageScene): readonly FigureId[] => (s as Partial<CourseScene>).below ?? [];
+export const BELOW = .4;
 export const spotsOf = (s: StageScene): readonly number[] => (s as Partial<CourseScene>).spots ?? [];
+export const yardOf = (s: StageScene): boolean => (s as Partial<CourseScene>).yard === true;
+export const bossOf = (s: StageScene): BossSeen | null => (s as Partial<CourseScene>).boss ?? null;
+export const holeOf = (s: StageScene): HoleSeen | null => (s as Partial<CourseScene>).hole ?? null;
+export const rowOf = (s: StageScene): number => (s as Partial<CourseScene>).row ?? s.rect.h;

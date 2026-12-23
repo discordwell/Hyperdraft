@@ -87,6 +87,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   stepWorked: () => fixed(0),
   // A boss holds its defeat painting before it goes (named, notes/motion-design.md 4.10).
   stoodUp: () => fixed(450),
+  keptOut: () => fixed(350),
+  moved: () => fixed(350),
   defeated: (e, c) => fixed(defeatMs(e.how, c.weight?.(e.enemy) ?? null)),
   triggered: () => fixed(250),
   // Bubbles flip together: an intent right after another starts with it.
@@ -95,6 +97,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   hunch: () => fixed(400),
   floor: () => fixed(350),
   placed: (e) => fixed(120 + 60 * Math.max(0, e.n - 1)),
+  unplaced: () => fixed(0),
   symbolsLost: () => fixed(300),
   held: () => fixed(300),
   stepFilled: () => fixed(500),
@@ -115,6 +118,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   // gold follows as its own event.
   piece: () => fixed(600),
   pieceRefused: () => fixed(300),
+  relicWorn: () => fixed(300),
   day: () => fixed(600),
   leadArrived: () => ({ dur: 400, gap: 120 }),
   leadGone: (e) => {
@@ -211,9 +215,6 @@ export const markTimings: { readonly [K in MarkKind]: Timing } = {
 export const beatTimings: { readonly [B in BeatKind]: number } = {
   actCard: 1200,
   rest: 1200,
-  // office-and-city.md §1.1: a case's how before the boss's day, long enough to read; a press skips it. Between two acts
-  // the seam types the boss's close in full instead (rule 186).
-  close: 6000,
 };
 
 /** Replay speed (SPEC §7.11): Fast halves every duration; Instant folds each replay at once. */

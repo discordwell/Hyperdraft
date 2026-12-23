@@ -1,7 +1,8 @@
 // The Kennel Dog (mechanics/cage/foes/kennel_dog.ts): every noise of his lands harder on what hears it while it is not
-// shut in, and is no louder for what counts loud cards.
+// shut in, and is no louder for what counts loud cards; the last of a pack runs in a day late.
 
 import { describe, expect, it } from "vitest";
+import { HARD_PUSH } from "../../content/hard.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
 import { cageIn, frightOf, read, thingAt } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
@@ -85,10 +86,49 @@ describe("the Kennel Dog", () => {
     expect(fright(turn.after)[2]).toBe(10);
   });
 
-  it("nerve 20, push 8, a nip of 5 on its first turn, then 5 twice and 11", () => {
+  describe("the last of a pack", () => {
+    const near = { key: "kennel_dog", fright: 19 } as const;
+    const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.map((uid) => f.things.indexOf(uid));
+
+    it("stays out as its nerve goes and says so once, and makes its move", () => {
+      const f = foeFight([near, near], ["hello", "encore"], { hard: true, bars: 40 });
+      const g = playIn(f, 0);
+      expect(g.signs.filter((x) => x.kind === "tomorrow")).toEqual([{ foe: f.things[1], kind: "tomorrow", on: { thing: f.things[1] } }]);
+      expect([inside(g), lineOf(g, 1)]).toMatchObject([[0], { waits: true, inCage: false, foe: { n: 1 } }]);
+      const h = playIn(g, 1);
+      expect([inside(h), h.signs.filter((x) => x.kind === "tomorrow")]).toEqual([[0], []]);
+      const night = asShown(h);
+      expect([night.does, night.lost]).toEqual(["shut", 5]);
+    });
+
+    // Regression (the players' boards, 2026-12-22): the noise that ran the first in was panic on the one left out, and so was
+    // all he made that night, so The Kennels' last door asked for 24 health with one dog behind it.
+    it("no Fright panics it before it is in, the card's that ran the other in among them, and it runs in with its own push", () => {
+      const g = playIn(foeFight([near, near], ["hello", "encore"], { hard: true, bars: 40 }), 0);
+      const h = playIn(g, 1);
+      expect([lineOf(g, 0).panic > 0, lineOf(g, 1).panic, lineOf(h, 1).panic]).toEqual([true, 0, 0]);
+      const day = asShown(h).after;
+      const ran = playIn({ ...day, hand: read(day.s, day.game).enc.piles.hand.map((c) => c.uid) }, 0);
+      expect([inside(ran), lineOf(ran, 1).push]).toEqual([[1], 3 + HARD_PUSH[2]]);
+    });
+
+    it("runs in with the first card of the next turn, whatever it is", () => {
+      const day = asShown(playIn(foeFight([near, near], ["hello"], { hard: true, bars: 40 }), 0)).after;
+      expect(lineOf(day, 1)).toMatchObject({ waits: true, foe: { n: 0 } });
+      expect(inside(playIn({ ...day, hand: read(day.s, day.game).enc.piles.hand.map((c) => c.uid) }, 0))).toEqual([1]);
+    });
+
+    it("one that came alone waits for nothing, and none does while more are to come", () => {
+      expect(inside(playIn(foeFight([near, { key: "monitor", fright: 32 }], ["hello"], { hard: true }), 0))).toEqual([0, 1]);
+      const more = foeFight([near, near], ["hello"], { hard: true, before: (_, c) => void (c.written = 4) });
+      expect(inside(playIn(more, 0))).toEqual([0, 1]);
+    });
+  });
+
+  it("nerve 20, push 3, 5 on its first turn, then 6 twice and 11", () => {
     const f = foeFight(["kennel_dog"]);
-    expect([lineOf(f, 0).nerve, lineOf(f, 0).push]).toEqual([20, 8]);
+    expect([lineOf(f, 0).nerve, lineOf(f, 0).push]).toEqual([20, 3]);
     const first = asShown(f), second = asShown(first.after);
-    expect([first.lost, second.lost, asShown(second.after).lost]).toEqual([5, 10, 11]);
+    expect([first.lost, second.lost, asShown(second.after).lost]).toEqual([5, 12, 11]);
   });
 });

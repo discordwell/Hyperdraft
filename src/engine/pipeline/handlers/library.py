@@ -3,6 +3,7 @@ Library-manipulation handlers: SCRY, SURVEIL, EXILE_FROM_TOP (and aliases),
 IMPULSE_TO_GRAVEYARD.
 """
 
+from ...abilities import enter_hand
 from ...types import (
     Event, EventType, GameState, ZoneType, PendingChoice,
 )
@@ -139,6 +140,7 @@ def _handle_impulse_to_graveyard(event: Event, state: GameState):
         obj = state.objects[obj_id]
         obj.zone = ZoneType.HAND
         obj.entered_zone_at = state.timestamp
+        enter_hand(obj, state)
 
     for obj_id in to_graveyard:
         if obj_id not in state.objects:
@@ -497,6 +499,7 @@ def _handle_discover(event: Event, state: GameState):
             hand.objects.append(discover_hit)
             hit_obj.zone = ZoneType.HAND
             hit_obj.entered_zone_at = st.timestamp
+            enter_hand(hit_obj, st)
 
         # Bottom the others either way.
         _bottom_others_in_random_order(others, library, st)

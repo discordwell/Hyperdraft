@@ -3,11 +3,20 @@ from __future__ import annotations
 
 import random
 import re
+import sys
+import time
+import types
+from dataclasses import dataclass, replace
+from typing import Callable
 
 import pytest
 
+from src.ai.core.fork import fork
+from src.ai.core.port import Action
+from src.engine import faults
 from src.table.game import GAME_IDS, Setup, table_game
 from src.table.match import Match, agreed
+from src.table.patience import Patience
 
 GAMES = [g for g in GAME_IDS if table_game(g) is not None]
 
@@ -76,6 +85,10 @@ def test_a_preview_is_what_happens(game):
 def test_undo_gives_back_the_board_and_the_same_future(game):
     rng, undone = random.Random(2), 0
     match = begin(game, 7)
+    nothing = match.undo_refusal
+    while match.foe_step():
+        pass
+    assert match.undo_refusal == nothing, "you have not moved yet: there is nothing to say about it"
     for _ in range(60):
         while match.foe_step():
             pass
@@ -110,6 +123,96 @@ def test_steps_only_grow_and_each_has_a_board(game):
     assert all(s.board for s in match.steps)
 
 
+@pytest.mark.parametrize("game", GAMES)
+def test_what_somebody_looks_at_does_not_change_while_moves_are_made(game):
+    """A page asked for its moves while another's move arrived: the answers half worked out for the one stayed in the
+    match of the other, which from then on offered wrong moves and could not be loaded again."""
+    match, rng = begin(game, 19), random.Random(6)
+    while match.foe_step():
+        pass
+    looked = []
+
+    def look(match, move):
+        now = match.now
+        looked.append((now, [replace(a) for a in now.moves], match.board(now.game), {w: len(s) for w, s in now.seen.items()}))
+
+    walk(match, rng, 12, look, lambda match: match.undo() if rng.random() < 0.3 else None)
+    for now, moves, board, seen in looked:
+        port = match._port(now.mover)
+        assert list(now.moves) == moves and {w: len(s) for w, s in now.seen.items()} == seen
+        assert match.board(now.game) == board
+        assert [a.id for a in port.legal(now.game, port.decision(now.game))] == [a.id for a in moves]
+
+
+@pytest.mark.parametrize("game", GAMES)
+def test_a_bots_move_that_is_not_on_the_list_is_not_made(game, monkeypatch):
+    """It was made and could not be found again: the match was lost at the next restart."""
+    match = begin(game, 23, 0)
+
+    class Lost:
+        def decide(self, game, decision, port):
+            return Action("no such move", "No such move", "main")
+
+    match.bots = {pid: Lost() for pid in match.bots}
+    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
+    rng = random.Random(7)
+    while not match.faults:
+        assert match.ended is None, "the bot was never asked"
+        walk(match, rng, 1)
+    assert Match.replay(match.id, match.setup, match.log).board() == match.board()
+
+
+class _Tripped(Exception):
+    pass
+
+
+@pytest.fixture
+def cards_code():
+    """Sees every function of a card start: ``met`` holds those that did, the one in ``broken`` trips."""
+    seen = types.SimpleNamespace(met=set(), broken=None)
+    watch, tool = sys.monitoring, 4
+
+    def starts(code, offset):
+        if "/src/cards/" not in code.co_filename or code.co_name.startswith("<"):
+            return watch.DISABLE
+        seen.met.add(code)
+        if code is seen.broken:
+            raise _Tripped(code.co_qualname)
+
+    watch.use_tool_id(tool, "cards_code")
+    watch.register_callback(tool, watch.events.PY_START, starts)
+    watch.set_events(tool, watch.events.PY_START)
+    watch.restart_events()
+    yield seen
+    watch.set_events(tool, 0)
+    watch.free_tool_id(tool)
+
+
+@pytest.mark.parametrize("game", GAMES)
+def test_a_card_whose_code_trips_is_skipped_and_the_match_goes_on(game, cards_code, monkeypatch):
+    """Outside Magic it was not skipped: listing the moves tries them on a copy, the card tripped there, and the page
+    of the match answered with an error from then on."""
+    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
+
+    def play() -> Match:
+        match = begin(game, 1)
+        cards_code.met.clear()
+        cards_code.broken = broken
+        walk(match, random.Random(1), 14 if game == "mtg" else 25, lambda match, move: match.preview(move.id))
+        cards_code.broken = None
+        return match
+
+    broken = None
+    play()
+    told = 0
+    ran = sorted(cards_code.met, key=lambda c: (c.co_filename, c.co_firstlineno))
+    for broken in random.Random(4).sample(ran, min(4, len(ran))):
+        match = play()
+        assert not match.broke and not [s.label for s in match.steps if "taken back" in s.label], broken.co_qualname
+        told += any(s.kind == "fault" for s in match.steps)
+    assert told, "no broken card was told"
+
+
 def test_a_broken_card_is_told_taken_back_and_not_offered_again(monkeypatch):
     monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
     match = begin("hearthstone", 17)
@@ -139,11 +242,24 @@ def test_a_match_with_nothing_left_that_works_ends_and_nobody_lost(monkeypatch):
     monkeypatch.setattr(match.rules.port, "apply", lambda game, a: 1 / 0)
     while match.ended is None:
         match.act(enabled(match)[0].id)
-    assert match.ended.winner is None and match.steps[-1].kind == "over"
+    assert match.ended.winner is None and match.broke and match.steps[-1].kind == "over"
 
 
 def test_agreed_keeps_what_every_deal_shares():
     assert agreed([{"a": 1, "b": [1, 2]}, {"a": 1, "b": [1, 3]}]) == {"a": 1, "b": [1, {"unsure": True}]}
+
+
+def test_in_a_watched_match_the_clock_begins_again_when_the_other_side_is_to_move():
+    """It ran from the deal and ever faster, so after half a minute both bots only ended their turns (as-printed, 2026-12-22)."""
+    match = Match("0" * 16, Setup("mtg", ("mono_red_netdeck",) * 2, None, "hard", 1))
+    match.patience.since -= 1000
+    late, mover = match.patience(), match.now.mover
+    while match.now.mover == mover:
+        assert match.foe_step()
+        assert match.patience() < late, "the first to move"
+    match.patience.since -= 1000
+    match.foe_step()
+    assert match.patience() < late, "the other"
 
 
 @pytest.mark.parametrize("game", GAMES)
@@ -152,7 +268,36 @@ def test_the_opponent_is_on_the_clock(game):
     or three, because it was handed to a wrapper that had no use for it."""
     match = Match("0" * 16, Setup(game, setup(game, 3).decks, setup(game, 3).you, "hard", 3))
     for bot in match.bots.values():
-        assert (getattr(bot, "clock", None) or getattr(getattr(bot, "planner", None), "clock", None)) is not None
+        assert bot.clock is match.patience
+
+
+def test_the_moves_of_a_long_turn_do_not_each_take_their_whole_time():
+    """A Hard opponent's turn of many small moves lasted up to 15 seconds (2026-12-22)."""
+    clock = Patience("hard")
+    clock.seconds = 0.1
+    began = time.monotonic()
+    clock.begin()
+    for _ in range(20):
+        stop = clock() + 0.06
+        while clock() < stop:
+            time.sleep(0.001)
+    assert time.monotonic() - began < 0.6
+
+
+@pytest.mark.parametrize("game", GAMES)
+@pytest.mark.parametrize("seed", [41, 42, 43])
+def test_every_move_offered_can_be_made(game, seed):
+    """In Cats one cat's offer was refused whenever it was taken."""
+    match, rng = begin(game, seed), random.Random(seed)
+    for _ in range(80):
+        if match.ended is not None:
+            break
+        moves = [a for a in match.legal(match.mover) if not a.disabled_reason]
+        port = match._port(match.mover)
+        for move in rng.sample(moves, min(4, len(moves))):
+            result = port.apply(fork(match.game), move)
+            assert result.ok, f"{game}: {move.label}: {result.reason}"
+        match.act(rng.choice(moves).id, match.mover)
 
 
 @pytest.mark.parametrize("game", GAMES)
@@ -186,3 +331,16 @@ def test_every_move_says_what_it_is(game, seed):
             assert not re.search(r"\bc[0-9a-f]{7}\b", a.label), a
             assert touches(a) or len([b for b in moves if b.kind == a.kind and not touches(b)]) < 5, f"{game}: touches nothing: {a}"
         match.act(rng.choice(match.legal(match.mover)).id, match.mover)
+
+
+def test_a_card_of_a_compiled_core_can_be_guarded():
+    """The compiled card class keeps no ``__dict__``, so in the image no card of Nine Fires could be made (2026-12-22)."""
+    @dataclass
+    class Compiled:
+        __slots__ = ("play",)
+        play: Callable
+
+    del Compiled.__slots__
+    card = Compiled(lambda g: None)
+    assert not hasattr(card, "__dict__")
+    assert hasattr(faults.spare(card, "A card").play, "skips")

@@ -81,6 +81,15 @@ describe("the cards left in the hand", () => {
     expect(handAfter(s).slice(0, 2)).toEqual(stays);
   });
 
+  // Regression (a fresh player, 2026-12-22): in the hand Ambush said its 15 with nobody there for it to hit.
+  it("a card that names a kind of foe with none there says so on the drawn hand, its number 0", () => {
+    const { s, uids } = dealt(["ambush", "pick"], []);
+    // On a phone the hand shows a card's name, and its number and words as it is held.
+    for (const [box, aim] of [["desk", null], ["phone", uids[0]!]] as const) expect(render(s, box, aim), box).toContain("Every foe here now was here from the start.");
+    const page = render(s), from = page.indexOf(`data-hand-card="${uids[0]}"`), card = page.slice(page.indexOf(">", from) + 1, page.indexOf("data-hand-card=", from + 20));
+    expect(card.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toMatch(/^Ambush 1 0 /);
+  });
+
   it("a Salt Pouch marks its card with nothing laid, and says no tier", () => {
     const { s, uids } = dealt(["pick", "brace"], [], ["delve_saltpouch"]);
     expect(marks(render(s), uids[0]!)).toEqual(["kept: Stays in your hand. After this Work it stays in your hand for next turn."]);
@@ -97,6 +106,32 @@ describe("the cards left in the hand", () => {
     expect(marks(page, uids[3]!)).toEqual([]);
     const without = turnOf(dealt(["lamp", "brace", "pick", "brace", "mattock", "lamp"], [[0, 0], [1, 1], [5, 2]]).s);
     expect(t.after.foes[0]!.hp).toBeLessThan(without.after.foes[0]!.hp);
+  });
+
+  // 2026-12-22, asked for in these words: "the edges in the hand that will fire lift a little and light up as soon as the
+  // row is laid that way, in the order they will fire", and "whatever breaks the row puts their light out at once".
+  it("Edge on Edge: the hand's edges that will fire are lit in their order as the row lies, one goes dark as a card breaks it, and the forecast's foes take their hits", () => {
+    const kinds = ["edgeonedge", "pick", "pick", "brace", "hammer", "mattock"] as const;
+    const lit = (page: string, uids: readonly number[]) => uids.flatMap((uid, i) => {
+      const from = page.indexOf(`data-hand-card="${uid}"`), next = page.indexOf("data-hand-card=", from + 20);
+      const k = from < 0 ? null : /data-will-fire="(\d+)"/.exec(page.slice(from, next < 0 ? undefined : next));
+      return k === null ? [] : [[kinds[i], Number(k[1])]];
+    });
+    for (const box of ["desk", "phone"] as const) {
+      const on = (...lays: (readonly [number, number])[]) => { const { s, uids } = dealt(kinds, lays); return lit(render(s, box), uids); };
+      expect(on([0, 0])).toEqual([]);
+      expect(on([0, 0], [1, 1])).toEqual([["mattock", 1]]);
+      expect(on([0, 0], [1, 1], [2, 2])).toEqual([["hammer", 2], ["mattock", 1]]);
+      expect(on([0, 0], [1, 1], [3, 2], [2, 3])).toEqual([["mattock", 1]]);
+      expect(on([0, 0], [3, 1], [1, 2], [2, 3])).toEqual([]);
+    }
+    const { s } = dealt(kinds, [[0, 0], [1, 1], [2, 2]]), r = engine.step(s, KEY.work);
+    if (!r.ok || r.state.inner.screen.screen !== "encounter") throw new Error("the fight ended");
+    const after = turnOf(s).after.foes, plain = turnOf(dealt(kinds, [[3, 0], [1, 1], [2, 2]]).s).after.foes;
+    const left = r.state.inner.screen.enc.enemies;
+    const sum = (xs: readonly { readonly hp: number }[]) => xs.reduce((n, x) => n + x.hp, 0);
+    expect(sum(after)).toBeLessThan(sum(plain));
+    expect(after.filter((f) => !f.down).map((f) => [f.uid, f.hp])).toEqual(left.filter((e) => after.some((f) => f.uid === (e.uid as number))).map((e) => [e.uid, e.hp]));
   });
 
   it("while a card that acts on the hand is held, the hand shows what laying it would do; any other card held leaves the row's own", () => {

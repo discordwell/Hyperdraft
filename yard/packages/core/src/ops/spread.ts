@@ -13,7 +13,8 @@ import { hitBonusStatus, statusTableOf } from "../statuses.ts";
 import { andList } from "../text/grammar.ts";
 import type { Game } from "../rules.ts";
 
-const harmful = (game: Game) => statusTableOf(game).filter((d) => d.id !== hitBonusStatus(statusTableOf(game)));
+/** The statuses that do a unit harm: every one but the hit bonus. */
+export const harmful = (game: Game) => statusTableOf(game).filter((d) => d.id !== hitBonusStatus(statusTableOf(game)));
 
 export const spread: OpModule<"spread"> = {
   execute(_op, ctx, es) {

@@ -1,0 +1,83 @@
+// What is bought, found or given away on a page with a picture of its own is seen to go: a card flies into the deck, a
+// relic among the relics, and a card given to the fire goes into it. It was gone between one frame and the next (filmed
+// 2026-12-23). A number of the run bar that takes something in answers it.
+
+import { copyOf, fly, middle } from "./turning.ts";
+
+/** How long a thing takes to where it goes, and a number to answer, in ms at the plain speed. */
+const GOES_MS = 560, BUMP_MS = 300;
+
+/** Where a page has a fire: that page may be gone, and another with it there, as the card gets to it. */
+const FIRE = ".road-flare";
+
+/** A number that has taken something in swells, and is as it was. */
+export function bump(at: Element | null, pace: number): void {
+  const item = at?.closest("button, [role=img], [data-region]") ?? at;
+  if (pace > 0 && item instanceof HTMLElement && typeof item.animate === "function") item.animate([{ scale: 1 }, { scale: 1.28, offset: 0.35 }, { scale: 1 }], { duration: BUMP_MS * pace, easing: "ease-out" });
+}
+
+/** What of `pressed` goes, once its action is done: the card on it, or the relic. */
+const thingOf = (pressed: Element): HTMLElement | null => {
+  const thing = pressed.querySelector(".card") ?? pressed.querySelector('[data-art^="relic/"]');
+  return thing instanceof HTMLElement ? thing : null;
+};
+
+/** Where the last card given on a dark page lay as it was pressed. An answer there is told by the page itself (road/deeds.tsx), and a phone's card is read in a sheet that is gone by then. */
+let lay: DOMRect | null = null;
+export const pickedAt = (): DOMRect | null => lay;
+
+/** `pressed`: the control of an action of the game's, as it is pressed. `page`: the page it stands on, which may be about to go. */
+export function takeAway(pressed: Element, page: HTMLElement, pace: number): void {
+  const thing = thingOf(pressed), home = page.parentElement;
+  if (page.dataset["region"] === "dark") { lay = thing?.getBoundingClientRect() ?? null; return; }
+  if (pace === 0 || thing === null || home === null || typeof thing.animate !== "function") return;
+  // A phone's card is read over the page that burns it.
+  const burns = (page.contains(pressed) ? pressed.closest('[data-zone="burn"]') : page.querySelector('[data-zone="burn"]')) !== null;
+  const at = burns ? page.querySelector(FIRE) : document.querySelector(thing.matches(".card") ? '[data-value-of="deck"]' : '[data-region="run-bar"] [data-region="relics"], [data-value-of="deck"]');
+  const k = home.offsetWidth === 0 ? 1 : home.getBoundingClientRect().width / home.offsetWidth, r = thing.getBoundingClientRect(), from = middle(thing, home);
+  const w = r.width / k, h = r.height / k, big = thing.offsetWidth === 0 ? 1 : w / thing.offsetWidth;
+  const copy = copyOf(thing), held = document.createElement("div");
+  held.setAttribute("aria-hidden", "true");
+  held.className = burns ? "taken taken-burns" : "taken";
+  Object.assign(held.style, { position: "absolute", left: `${from.x - w / 2}px`, top: `${from.y - h / 2}px`, width: `${w}px`, height: `${h}px`, zIndex: "4", pointerEvents: "none" });
+  Object.assign(copy.style, { position: "absolute", left: "0", top: "0", margin: "0", width: `${thing.offsetWidth}px`, height: `${thing.offsetHeight}px`, transform: `scale(${big})`, transformOrigin: "0 0" });
+  held.append(copy);
+  home.append(held);
+  const to = at === null ? { x: from.x, y: from.y - 40 } : middle(at, home);
+  const way = fly(held, to.x - from.x, to.y - from.y, GOES_MS * pace, burns ? 0.3 : 0.1);
+  void way.finished.then(() => { held.remove(); if (!burns) bump(at, pace); else if (at !== null) flare(at.isConnected ? at : document.querySelector(FIRE), pace); }, () => held.remove());
+}
+
+/** The fire takes what it was given. */
+function flare(at: Element | null, pace: number): void {
+  if (at instanceof HTMLElement && typeof at.animate === "function") at.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.15, offset: 0.25 }, { opacity: 0, scale: 1.4 }], { duration: 520 * pace, easing: "ease-out" });
+}
+
+/** How many of a thing pour, one after another, in ms at the plain speed, and how long each is on its way. */
+const POURS = 6, NEXT_MS = 70, POUR_MS = 520;
+
+/** What a fight paid goes to its number on the run bar: a few small ones leave `from`, and the number answers the first and the last. */
+export function pour(from: HTMLElement, value: string, pace: number, after: number): void {
+  const page = from.closest<HTMLElement>(".shore"), home = page?.parentElement, at = document.querySelector(`[data-value-of="${value}"]`);
+  if (pace === 0 || home == null || at === null || typeof from.animate !== "function") return;
+  const to = middle(at, home);
+  // The row slides in: what leaves it leaves the place it comes to.
+  const row = from.closest(".paid-row"), slid = row === null ? 0 : Number.parseFloat(getComputedStyle(row).translate) || 0, a = middle(from, home), size = from.offsetWidth * 0.5;
+  for (let i = 0; i < POURS; i++) {
+    const one = copyOf(from), x = a.x - slid + (((i * 37) % 11) - 5) * size * 0.06, y = a.y + (((i * 53) % 9) - 4) * size * 0.06;
+    one.setAttribute("aria-hidden", "true");
+    Object.assign(one.style, { position: "absolute", left: `${x - from.offsetWidth / 2}px`, top: `${y - from.offsetHeight / 2}px`, width: `${from.offsetWidth}px`, height: `${from.offsetHeight}px`, zIndex: "4", pointerEvents: "none", margin: "0" });
+    home.append(one);
+    const bend = 40 + ((i * 29) % 7) * 12;
+    const way = one.animate(
+      [
+        { translate: "0 0", scale: 0.4, opacity: 0, easing: "ease-out" },
+        { translate: `${((i % 3) - 1) * bend * 0.4}px ${-bend}px`, scale: 0.52, opacity: 1, offset: 0.3, easing: "cubic-bezier(0.5, 0, 0.8, 0.5)" },
+        { translate: `${to.x - x}px ${to.y - y}px`, scale: 0.26, opacity: 1, offset: 0.96 },
+        { translate: `${to.x - x}px ${to.y - y}px`, scale: 0.1, opacity: 0 },
+      ],
+      { duration: POUR_MS * pace, delay: (after + NEXT_MS * i) * pace, fill: "both" },
+    );
+    void way.finished.then(() => { one.remove(); if (i === 0 || i === POURS - 1) bump(at, pace); }, () => one.remove());
+  }
+}

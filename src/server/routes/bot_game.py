@@ -9,7 +9,7 @@ from typing import Callable, Optional
 import os
 import random
 
-from .. import agents
+from .. import agents, bot_room
 from ..session import session_manager, GameSession
 from ..models import (
     StartBotGameRequest, BotGameResponse, BotGameStatus, BotGameListResponse,
@@ -141,7 +141,6 @@ def _bot_game_status_from_session(session: GameSession) -> BotGameStatus:
     )
 
 # Card/deck imports
-from src.cards.test_cards import TEST_CARDS
 from src.decks import ALL_DECKS, load_deck
 
 router = APIRouter(prefix="/bot-game", tags=["bot-game"])
@@ -149,15 +148,6 @@ router = APIRouter(prefix="/bot-game", tags=["bot-game"])
 # Store for active bot games and completed replays
 active_bot_games: dict[str, GameSession] = {}
 completed_replays: dict[str, ReplayResponse] = {}
-
-
-def get_default_deck() -> list:
-    """Get a default deck of test cards."""
-    deck = []
-    for card_name, card_def in TEST_CARDS.items():
-        for _ in range(4):
-            deck.append(card_def)
-    return deck
 
 
 def get_deck_cards(deck_id: Optional[str], rng: Callable[[], random.Random]) -> list:
@@ -217,8 +207,11 @@ async def start_bot_game(
 
     The game runs in the background and can be spectated in real-time.
     """
-    if "claude_code" in (request.bot1_brain.value, request.bot2_brain.value):
+    # An Ultra seat is played from outside too, except in Cats; with no agent the game would wait for it for ever.
+    ultra = "ultra" in (request.bot1_difficulty.value, request.bot2_difficulty.value) and request.mode != "cats"
+    if ultra or "claude_code" in (request.bot1_brain.value, request.bot2_brain.value):
         agents.refuse_unless_allowed()
+    bot_room.refuse_when_full()
 
     # Create session
     session = await session_manager.create_session(
@@ -393,8 +386,7 @@ async def start_bot_game(
         # Finance bot-vs-bot: setup both players with Capital Reserve=30
         # (setup_finance_player) and seed each library with a Finance deck.
         # Without this branch the route fell through to the MTG/HS else
-        # block, which assigned TEST_CARDS (Forest/Plains/Lightning Bolt)
-        # to each seat. None of those carry FIN_TRADER/FIN_ORDER/etc.
+        # block, which dealt a Magic deck to each seat. None of those carry FIN_TRADER/FIN_ORDER/etc.
         # types, so FinanceTurnManager._play_card_action recognised them
         # as neither permanents nor one-shots and silently dropped every
         # play. End result: 89 turns of END_TURN spam with 0 battlefield
@@ -458,14 +450,14 @@ async def start_bot_game(
         elif request.bot1_deck:
             bot1_deck = get_cards_by_names(request.bot1_deck)
         else:
-            bot1_deck = get_default_deck()
+            bot1_deck = get_deck_cards(None, deck_rng)
 
         if request.bot2_deck_id:
             bot2_deck = get_deck_cards(request.bot2_deck_id, deck_rng)
         elif request.bot2_deck:
             bot2_deck = get_cards_by_names(request.bot2_deck)
         else:
-            bot2_deck = get_default_deck()
+            bot2_deck = get_deck_cards(None, deck_rng)
 
         if not bot1_deck:
             raise HTTPException(status_code=400, detail="bot1 deck is empty (invalid deck_id or card list)")
@@ -541,10 +533,7 @@ async def start_bot_game(
         )
 
     # Start game in background with delay
-    background_tasks.add_task(
-        run_bot_game,
-        session
-    )
+    background_tasks.add_task(bot_room.play, session, run_bot_game)
 
     return BotGameResponse(
         game_id=session.id,
@@ -601,6 +590,8 @@ async def run_bot_game(session: GameSession):
                 session.is_finished = True
                 break
 
+            await bot_room.give_way(session)
+
         # Store completed replay
         completed_replays[session.id] = ReplayResponse(
             game_id=session.id,
@@ -629,7 +620,7 @@ async def get_bot_game_state(game_id: str) -> GameStateResponse:
 
         raise HTTPException(status_code=404, detail="Game not found")
 
-    return session.get_client_state()
+    return await bot_room.at(session.home, session.get_client_state)
 
 
 @router.get("/{game_id}/replay", response_model=ReplayResponse)

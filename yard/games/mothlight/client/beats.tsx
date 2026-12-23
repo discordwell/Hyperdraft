@@ -2,13 +2,17 @@
 import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Swing } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./engine.tsx";
+import { comersWith, fallBy } from "./fell.ts";
+import { deedOf, timesOf } from "./road/deed.ts";
 import { blowOf, foeBlow } from "./skin/blows.ts";
 import { AFTER_MS, BEACON, LOST_MS, moodOf, say } from "./skin/light.ts";
+import { HUSHED } from "./skin/quake.ts";
+import { beakOf } from "./outcome.tsx";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 
-const ZONE: Readonly<Partial<Record<Zone, string>>> = { hand: "hand", unseen: "draw", window: "draw", discard: "discard", exhausted: "exhausted", deck: "deck" };
+const ZONE: Readonly<Partial<Record<Zone, string>>> = { hand: "hand", unseen: "draw", window: "draw", discard: "discard", exhausted: "exhausted", deck: "deck", taken: "taken" };
 
 function actorOf(block: Block<GameEvent>, within: readonly Block<GameEvent>[], at: At): FigureId | null {
   const turn = within.at(-1);
@@ -30,12 +34,24 @@ function weightAt(who: FigureId, at: At) {
   return "medium" as const;
 }
 
+/** The share of all its health that `n` is to whom it is taken from. */
+function shareOf(n: number, who: FigureId, at: At): number {
+  for (const o of [at.before, at.obs]) {
+    const most = who === HERO ? o?.run.maxHp : o?.screen.view === "encounter" ? o.screen.enemies.find((x) => enemyId(x.uid) === who)?.maxHp : undefined;
+    if (most !== undefined && most > 0) return n / most;
+  }
+  return 0;
+}
+
 const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x ? x.children.flatMap(flat) : [x]);
 
 const struck = (block: Block<GameEvent>): FigureId[] => flat(block).flatMap((e) => (e.e === "hit" && e.attack ? [whoOf(e.target)] : []));
 
 const attackOf = (who: FigureId, hits: readonly FigureId[], swing: Swing, at: At, foes: readonly FigureId[] = hits): Beat | null =>
   foes.length === 0 ? null : { beat: "attack", who, at: [...new Set(foes)], hits: hits.length, swing, weight: weightAt(who, at) };
+
+/** How long Bleeding has for each it takes from, in ms: one is seen after another. */
+const TOLL_MS = 220;
 
 /** A moment of the game's own before what follows; none with motion off. */
 const wait = (ms: number, at: At): Beat => ({ beat: "hold", ms: at.level === "off" ? 0 : ms });
@@ -63,11 +79,18 @@ function struckBy(log: readonly (GameEvent | Block<GameEvent>)[], i: number): Fi
   return foes;
 }
 
+/** The beak a card comes back from: a thief drops what it took as it falls. */
+function droppedBy(e: GameEvent, cue: Cue<GameEvent>): string | undefined {
+  const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [];
+  const fell = log.slice(0, log.indexOf(e)).findLast((x) => !("children" in x) && x.e === "defeated");
+  return fell !== undefined && !("children" in fell) && fell.e === "defeated" ? beakOf(enemyId(fell.enemy)) : undefined;
+}
+
 function goesOff(e: Extract<GameEvent, { e: "triggered" }>, cue: Cue<GameEvent>, at: At): readonly Beat[] {
   const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [], foes = struckBy(log, log.indexOf(e));
   const card = e.by.src === "habit" ? cardOf(e.by.card, at) : null;
-  // At a turn's end there is time to see a wall come down; what goes off at every card must hold nothing up.
-  if (e.on === "turnEnd" && foes.length > 0 && card !== null) return some({ beat: "pose", who: HERO, pose: say.again(card, foes.length), as: "play" }, attackOf(HERO, foes, "shot", at), wait(blowOf(card).lead, at));
+  // As a turn ends or starts there is time to see a wall come down; what goes off at every card must hold nothing up.
+  if ((e.on === "turnEnd" || e.on === "turnStart") && foes.length > 0 && card !== null) return some({ beat: "pose", who: HERO, pose: say.again(card, foes.length), as: "play" }, attackOf(HERO, foes, "shot", at), wait(blowOf(card).lead, at));
   return [{ beat: "pose", who: HERO, pose: say.again(card, foes.length), as: "idle", quick: true }];
 }
 
@@ -81,31 +104,46 @@ function endOf(e: Extract<GameEvent, { e: "encounterEnded" }>, at: At): readonly
   const off = at.level === "off";
   if (e.result === "loss") return tell(say.lost, off ? 0 : LOST_MS);
   const before = at.before ?? null;
-  if (before !== null && moodOf(before, null)?.tier === 2) return tell(say.beacon, off ? 700 : BEACON.all);
-  return tell(at.obs?.lantern.last === "lit" ? say.kept : say.spent, off ? 0 : AFTER_MS);
+  const last = at.obs?.lantern.last;
+  if (before !== null && moodOf(before, null)?.tier === 2) return tell(last === "given" ? say.given : say.beacon, off ? 700 : BEACON.all);
+  return tell(last === "lit" || last === "kept" ? say.kept : say.spent, off ? 0 : AFTER_MS);
 }
 
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
+  const comers = cue.t === "event" ? comersWith(e, cue.within) : [];
   switch (e.e) {
     case "hit": {
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
-      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null }];
+      const falls = fallBy(e, cue.t === "event" ? cue.within : []) !== null && weightAt(whoOf(e.target), at) !== "boss";
+      const who = whoOf(e.target);
+      return some({ beat: "own", move: say.struck(Math.max(0, through), e.absorbed, shareOf(Math.max(0, through), who, at)), who, ms: 0 }, { beat: "hit", who, amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null }, falls ? { beat: "own", move: say.fells, who, ms: 0 } : null);
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     case "status":
-      return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
+      // What a newcomer brings along it comes in with.
+      return comers.some((x) => e.unit.unit === "enemy" && x.enemy === e.unit.uid) ? [] : [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
+      if (e.cause === "bleeding" && e.delta < 0) return [{ beat: "own", move: say.bleeds(-e.delta), who: whoOf(e.unit), ms: at.level === "off" ? 0 : TOLL_MS }];
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
-      return [{ beat: "arrive", who: enemyId(e.enemy), from: "right" }];
+      return comers[0] === e ? comers.map((x) => ({ beat: "arrive", who: enemyId(x.enemy), from: "right" })) : [];
     case "defeated":
-      return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at) }];
+      // The theatre has a foe go down with its blow itself (fell.ts), and a keeper after it.
+      return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at), late: true }];
     case "cardMoved": {
-      const from = ZONE[e.from];
+      if (e.to === "taken" && e.by !== undefined && cue.t === "event") {
+        // All it swallows at once goes down together.
+        const all = (cue.within.at(-1)?.children ?? []).filter((x): x is typeof e => "e" in x && x.e === "cardMoved" && x.to === "taken" && x.by === e.by);
+        if (all.length > 0 && all.indexOf(e) === 0) return [{ beat: "pose", who: enemyId(e.by), pose: say.gulp(all.length), as: "idle" }, wait(520, at)];
+      }
+      // What a thief drops as it falls comes back from where it fell.
+      const from = e.from === "deck" && e.to === "hand" ? droppedBy(e, cue) : ZONE[e.from];
       const to = ZONE[e.to];
       return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
     }
+    case "mech":
+      return e.by === "foes" && e.ev === "steals" && e.about?.foe !== undefined ? [{ beat: "own", move: say.takes, who: enemyId(e.about.foe), ms: 0 }] : [];
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
     case "triggered":
@@ -120,8 +158,21 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
   }
 }
 
+/** An answer to the dark water: the page stands until each thing it does has got where it goes (road/deed.ts), and a press goes on at once. */
+function deedBeats(cue: Cue<GameEvent>, at: At): readonly Beat[] | null {
+  const block = cue.t === "block" ? cue.block : cue.t === "event" ? cue.within.at(-1) : undefined;
+  const deed = block?.block === "day" && at.level !== "off" ? deedOf(at.before, at.obs) : null;
+  if (deed === null || block === undefined) return null;
+  const events = flat(block), times = timesOf(deed, events);
+  if (cue.t === "block") return cue.edge === "start" ? [{ beat: "pace", rate: 1, press: "ends" }, { beat: "hold", ms: times[0]! }] : [];
+  const i = cue.t === "event" ? events.indexOf(cue.event) : -1;
+  return i < 0 ? null : [{ beat: "hold", ms: times[i + 1]! - times[i]! }];
+}
+
 export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
+    const deed = deedBeats(cue, at);
+    if (deed !== null) return deed;
     if (cue.t === "event") return eventBeats(cue.event, cue, at);
     if (cue.t !== "block" || cue.edge !== "start") return [];
     const b = cue.block;
@@ -138,7 +189,10 @@ export const cues: CueTable<Shape> = {
       const foe = at.before?.screen.view === "encounter" ? at.before.screen.enemies.find((e) => enemyId(e.uid) === who) : undefined;
       const action = foe?.intent?.action ?? null, how = action === null ? null : foeBlow(action);
       const blow = attackOf(who, struck(b).filter((w) => w === HERO), how?.swing ?? "blow", at);
-      return some({ beat: "turn", who }, action === null ? null : { beat: "pose", who, pose: action, as: "idle" }, blow, blow === null || how === null ? null : wait(how.lead, at));
+      // Before a blow that takes a third of all Pip's health the sea holds its breath.
+      const worst = Math.max(0, ...flat(b).map((e) => (e.e === "hit" && e.attack && e.target.unit === "player" ? e.amount - (e.taken ?? 0) - e.absorbed : 0)));
+      const hush: Beat | null = blow !== null && at.level !== "off" && shareOf(worst, HERO, at) >= HUSHED ? { beat: "own", move: say.hush, who, ms: 0 } : null;
+      return some({ beat: "turn", who }, hush, action === null ? null : { beat: "pose", who, pose: action, as: "idle" }, blow, blow === null || how === null ? null : wait(how.lead, at));
     }
     if (b.block === "encounterEnd") {
       const e = flat(b).find((x) => x.e === "encounterEnded");

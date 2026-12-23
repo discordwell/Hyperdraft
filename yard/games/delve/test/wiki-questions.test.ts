@@ -7,18 +7,22 @@
 // card's number is never written down either: a proof measures it in one fight and holds the other fight to it.
 
 import { describe, expect, it } from "vitest";
-import type { ActionDef, CardUid, CaseDef, EnemyDef, EnemyId, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Op, PassPay } from "../../../packages/core/src/index.ts";
-import { actionId, caseId, enemyId, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import type { Action, ActionDef, CardUid, CaseDef, EnemyDef, EnemyId, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Op, PassPay } from "../../../packages/core/src/index.ts";
+import { actionId, caseId, cloneState, createLog, endDay, enemyId, legalAction, legalActions, makeMap, newRun, observe, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { CRACKS, RAVENOUS, RISE } from "../content/statuses.ts";
+import { DIG_ON } from "../mechanics/course/digon.ts";
+import { oreWonOf } from "../mechanics/course/ops/dig.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
-import { kindId } from "../mechanics/course/kinds.ts";
+import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import type { CourseCaseData, CourseFoeData, CourseRun, HitFlag, Place } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
+import { noneSleeps } from "./helpers/course-fixture.ts";
+import { atDigs, digPage, digStep } from "./helpers/dig-site.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 
 // ---- a fight of the pack against foes of the test's own ----------------------------------------------------------------
@@ -40,7 +44,7 @@ function foeDef(f: Foe, i: number): EnemyDef {
 
 type Card = KindKey | readonly [KindKey, number];
 /** `foes` are the test's own, or the pack's as it writes them. */
-type Setup = { readonly place?: Place; readonly foes?: readonly (Foe | EnemyDef)[]; readonly seam?: CourseCaseData["seam"]; readonly ore?: CourseRun["ore"]; readonly hp?: number; readonly seed?: number };
+type Setup = { readonly place?: Place; readonly foes?: readonly (Foe | EnemyDef)[]; readonly seam?: CourseCaseData["seam"]; readonly ore?: CourseRun["ore"]; readonly hp?: number; /** The act of a fight on Hard; else the fight is Regular's in Act 1. */ readonly hard?: 2 | 3; readonly seed?: number; /** Nobody sleeps by the seam. */ readonly alone?: true };
 
 function flat(entries: readonly LogEntry[]): GameEvent[] {
   return entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
@@ -52,21 +56,26 @@ class Fight {
   private s: GameState;
   private said: readonly EventBlock[] = [];
 
-  constructor(deck: readonly Card[], { place = "fell", foes = [IDLE], seam, ore, hp = HP, seed = 1 }: Setup = {}) {
+  constructor(deck: readonly Card[], { place = "fell", foes = [IDLE], seam, ore, hp = HP, seed = 1, alone, hard }: Setup = {}) {
     const defs = foes.map((f, i) => ("pattern" in f ? f : foeDef(f, i)));
     // The pack's first fight with its foes, place, seam and waves changed.
     const base = game.content.cases[fightId(1)] as CaseDef;
     const own: CaseDef = {
       ...base,
       id: caseId("asked"),
+      ...(hard === undefined ? {} : { act: hard }),
       enemies: defs.map((d) => ({ enemy: d.id, cast: null, ownStep: null })),
       waves: [],
       mech: { ...base.mech, [COURSE]: { place, ...(seam === undefined ? {} : { seam }) } },
     };
-    this.game = { ...game, content: { ...game.content, enemies: { ...game.content.enemies, ...Object.fromEntries(defs.map((d) => [d.id, d])) }, cases: { ...game.content.cases, [own.id]: own } } };
+    // It stands where the pack's first fight does, on every path, so it pays the ore dug in it and no more.
+    const map = game.content.map!;
+    const open = { ...map.kinds["open"]!, does: { does: "fight", tier: "normal", cases: [own.id] } } as const;
+    this.game = { ...game, content: { ...game.content, map: { ...map, kinds: { ...map.kinds, open } }, enemies: { ...game.content.enemies, ...Object.fromEntries(defs.map((d) => [d.id, d])) }, cases: { ...game.content.cases, [own.id]: own } } };
     const cards = deck.map((c) => (typeof c === "string" ? ([c, 1] as const) : c));
-    this.s = encounterState(this.game, { caseId: own.id, difficulty: "regular", soured: false, deck: cards.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 0, tier })), relics: [], flags: [], hp }, seed);
+    this.s = encounterState(this.game, { caseId: own.id, difficulty: hard === undefined ? "regular" : "hard", soured: false, deck: cards.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 0, tier })), relics: [], flags: [], hp }, seed);
     if (ore !== undefined) this.s.run.mech = { ...this.s.run.mech, [COURSE]: { ore: { ...ore } } satisfies CourseRun };
+    if (alone) noneSleeps(this.enc);
   }
 
   private uid(name: string): CardUid {
@@ -176,6 +185,17 @@ class Fight {
     return (this.s.run.mech![COURSE] as unknown as CourseRun).ore;
   }
 
+  // Dig on, while the face stands open.
+  /** What its button says it gives and costs, or null where it is not offered. */
+  get digOnSays(): { readonly ore: number; readonly health: readonly number[] } | null {
+    const v = observe(this.game, this.s).screen;
+    const h = "hub" in v ? v.hub?.find((x) => x.key === `mech:${COURSE}:${DIG_ON}`) : undefined;
+    return h === undefined ? null : { ore: Number.parseInt(h.gives!, 10), health: [...h.price.matchAll(/\d+/g)].map((m) => Number(m[0])) };
+  }
+  digOn(): this {
+    return this.act(`mech:${COURSE}:${DIG_ON}`);
+  }
+
   // The cards the fight offers, once it is won and the forge is left.
   /** What Skip says it pays, or null where it says nothing. */
   get skipSays(): PassPay | null {
@@ -202,6 +222,39 @@ const lost = (row: string, deck: readonly Card[], setup?: Setup): number => HP -
 const wallHealth = (deck: readonly Card[], row: string, block: number): number => fight(deck).work(row).on(block)!.health;
 /** A seam of the meadow's metal with this much ore. */
 const seam = (ore: number, metal = 2) => ({ metal, ore });
+
+// ---- a stop of the pack's map ------------------------------------------------------------------------------------------
+
+/** Wren at the Trader with the first pack and a Wedge of tier 3, the Trader's cards `shelf`. */
+function atTrader(shelf: readonly KindKey[], gold: number): GameState {
+  const s = structuredClone(newRun(game, { seed: seed(1), difficulty: "regular", deck: [...STARTER, "wedge" as const].map((k) => ({ card: kindId(k), upgraded: false })) }));
+  for (const c of Object.values(s.run.deck)) if (c.card === kindId("wedge")) (c as { tier: number }).tier = 3;
+  s.run.gold = gold;
+  s.run.fenceVisits = 1;
+  const stock = rollFenceStock(game, s.run);
+  stock.cards = shelf.map((k) => ({ offer: { card: kindId(k), tier: 1 }, price: 0, sold: false }));
+  s.screen = { screen: "fence", stock } as GameState["screen"];
+  return s;
+}
+/** Wren come to a Rest of the first act. */
+function atRest(): GameState {
+  const s = cloneState(newRun(game, { seed: seed(5), difficulty: "regular" }));
+  s.screen = { screen: "board" };
+  s.run.act = 1;
+  s.run.day = 5;
+  const map = makeMap(game, s.run, 1);
+  map.at = map.stops.find((x) => x.row === 4 && x.kind !== "bench")!.id;
+  s.run.map = map;
+  endDay({ game, state: s, log: createLog(false) });
+  return s;
+}
+const after = (s: GameState, a: Action): GameState => {
+  const r = step(game, s, a);
+  if (!r.ok) throw new Error(r.rejected.reason);
+  return r.state;
+};
+const cardsOf = (s: GameState): string[] => Object.values(s.run.deck).map((c) => `${c.card}@${c.tier}`).sort();
+const without = (cards: readonly string[], one: string): string[] => cards.filter((_, i) => i !== cards.indexOf(one));
 
 // ---- the proofs --------------------------------------------------------------------------------------------------------
 
@@ -319,7 +372,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         two.work("");
         return now;
       });
-      expect(seen).toEqual(orderOf(miner).map((move) => ["Pick", move]));
+      expect(seen).toEqual(orderOf(miner).map((move, i) => [i % 2 === 0 ? "Pick" : move, move]));
       const shy = foes.find((d) => d.pattern.then.kind === "cycle" && (d.mech?.[COURSE] as CourseFoeData | undefined)?.night === true)!;
       const behind = fight(["lamp"], { foes: [IDLE, { ...shy, hp: 90_000 }] });
       expect(behind.next(1)).toBeNull();
@@ -359,6 +412,26 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const more: Card[] = ["wall", "getbehind", "gatepost"];
       const far: Setup = { foes: [{ hit: 9, flags: ["reach"] }] };
       expect([lost("wall@1", more, far), lost("wall@1 getbehind@2", more, far), lost("gatepost@1 wall@2", more, far)]).toEqual([9, 0, 0]);
+    },
+  },
+  "behind-stops": {
+    says: "fact",
+    shows: "on Hard in Act 2 from the second turn half of a hit of 8 passes a wall it could not break; a Brace, or a Stand Behind the Stones with no Cairn, takes that half and leaves the wall the other; with Get Behind the Wall laid the wall takes the whole hit; on turn one it takes it whole with none",
+    play: () => {
+      const deck: Card[] = [["wall", 3], "brace", "behindstones", "getbehind"];
+      const hole: Setup = { place: "salt", foes: [{ hit: 8 }], hard: 2 };
+      const second = (row: string) => {
+        const f = fight(deck, hole).work("wall@1");
+        expect(f.hp).toBe(HP);
+        const stood = f.on(1)!.health;
+        f.work(row);
+        return { lost: HP - f.hp, wall: f.on(1)!.health - stood };
+      };
+      const none = second("");
+      expect(none.lost).toBe(4);
+      for (const row of ["brace@2", "behindstones@2"]) expect(second(row).lost, row).toBe(0);
+      const all = second("getbehind@2");
+      expect([all.lost, none.wall - all.wall]).toEqual([0, 4]);
     },
   },
   "wall-breaks": {
@@ -474,29 +547,37 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "next-card-digs": {
-    says: "no",
-    shows: "a Brace before a Pick on blocks 1 and 2, clear of the face, gives twice what it gives before a Chisel, and the Pick hits",
+    says: "yes",
+    shows: "a Brace before a Pick on the face, or before Hammer and Gad on any block, gives twice what it gives before a Chisel; before a Pick that hits, or that finds no ore or too hard a seam, only as much",
     play: () => {
-      const deck: Card[] = ["brace", "pick", "chisel"];
-      const big: Setup = { foes: [{ hit: 40 }], seam: seam(90) };
-      const guard = (row: string) => lost("", deck, big) - lost(row, deck, big);
-      expect(guard("brace@1 chisel@2")).toBeGreaterThan(0);
-      expect(guard("brace@1 pick@2")).toBe(2 * guard("brace@1 chisel@2"));
+      const deck: Card[] = ["brace", "pick", "chisel", "gad"];
+      const big = (ore: Setup["seam"]): Setup => ({ foes: [{ hit: 40 }], seam: ore });
+      const guard = (row: string, ore = seam(90)) => lost("", deck, big(ore)) - lost(row, deck, big(ore));
+      const once = guard("brace@1 chisel@2");
+      expect(once).toBeGreaterThan(0);
+      expect([guard("brace@3 pick@4"), guard("brace@1 gad@2")]).toEqual([2 * once, 2 * once]);
+      expect([guard("brace@1 pick@2"), guard("brace@3 pick@4", seam(0)), guard("brace@3 pick@4", seam(90, 5))]).toEqual([once, once, once]);
       expect(fight(deck, { seam: seam(90) }).work("brace@1 pick@2").hurt()).toBeGreaterThan(0);
     },
   },
   "burst-this-work": {
     says: "yes",
-    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for nothing",
+    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for less: only the ore it shook loose itself, then and now, counts; and the purse holds half of what the first dug and shook loose, and not the one ore of the next, since the half that goes is rounded up",
     play: () => {
       const deck: Card[] = ["burst", "pick"];
-      const rich: Setup = { seam: seam(90) };
+      const rich: Setup = { seam: seam(90), alone: true };
       const f = fight(deck, rich).work("burst@1 pick@4");
       expect(f.course.dug).toBeGreaterThan(0);
       expect(f.hurt()).toBeGreaterThan(0);
       expect(fight(deck, rich).work("burst@3 pick@4").hurt()).toBe(f.hurt());
       const once = f.hurt();
-      expect(f.work("burst@1").hurt()).toBe(once);
+      const again = f.work("burst@1").hurt() - once;
+      expect(again).toBeLessThan(once);
+      expect(oreWonOf(f.course)).toBe(Math.floor((f.course.dug + 1) / 2));
+      // As much as laid twice in a fight with no dig at all.
+      const bare = fight(deck, rich).work("burst@1");
+      const first = bare.hurt();
+      expect(bare.work("burst@1").hurt() - first).toBe(again);
     },
   },
   "edge-on-the-face": {
@@ -532,6 +613,32 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(rings(f.work())).toBe(0);
     },
   },
+  "two-folds": {
+    says: "yes",
+    shows: "a Brace just right of a wall has it hit for more with two Folds standing than with one, by as much again, where the walls that are no Fold are the same, and one just left of it mends it for as much; both ring; and a second Fold raises what the first gives by nothing, where a second Drystone does",
+    play: () => {
+      const deck: Card[] = ["fold", "fold", "wall", "wall", "brace"];
+      // The walls laid in one Work, and in the next a Brace beside the Drystone on block 1: what its wall hits the foe for.
+      const brace = (walls: string, at: number): number => {
+        const f = fight(deck, { alone: true }).work(walls), before = f.hurt();
+        return f.work(`brace@${at}`).hurt() - before;
+      };
+      const one = brace("wall@1 fold@3", 2);
+      const two = brace("wall@1 fold@3 fold2@4", 2);
+      const drystones = brace("wall@1 fold@3 wall2@4", 2);
+      expect(one).toBeGreaterThan(0);
+      expect(two).toBe(2 * one);
+      expect(drystones).toBeGreaterThan(2 * one);
+      // Just left of that wall on block 2, what the Brace mends it by, past what it mends by itself.
+      const mended = (folds: string): number => {
+        const health = (row: string) => fight(deck, { alone: true }).work(`wall@2 ${folds}`).work(row).on(2)!.health;
+        return health("brace@1") - health("");
+      };
+      expect([mended("fold@3"), mended("fold@3 fold2@4")]).toEqual([one, two]);
+      const f = fight(deck, { alone: true }).work("wall@1 fold@3 fold2@4");
+      expect(f.events(COURSE).filter((e) => e === "rang")).toHaveLength(2);
+    },
+  },
   "drawn-edge": {
     says: "yes",
     shows: "a Temper lifts a Drive Home after Draw the Edge and no other Drive Home; a Pick beside the drawn one hits harder than beside another Pick; laid again with no Draw the Edge, the Drive Home hits as it always did",
@@ -539,8 +646,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const deck: Card[] = ["temper", "drawedge", "drive", "pick", "pick"];
       expect(dealt("temper@1 drive@2", deck)).toBe(dealt("drive@1", deck));
       expect(dealt("temper@1 drawedge@2 drive@3", deck)).toBeGreaterThan(dealt("drawedge@1 drive@2", deck));
-      const beside = (row: string): number => dealt(row, deck) - dealt(row.replace("pick@2 ", ""), deck);
-      expect(beside("temper@1 pick@2 drawedge@3 drive@4")).toBeGreaterThan(beside("temper@1 pick@2 pick2@3"));
+      // A Temper reads how many edges are there from its second Work on (2026-12-23).
+      const under = (row: string): number => fight(deck).work("temper@1").work(row).hurt();
+      const beside = (row: string): number => under(row) - under(row.replace("pick@2 ", ""));
+      expect(beside("pick@2 drawedge@3 drive@4")).toBeGreaterThan(beside("pick@2 pick2@3"));
       expect(fight(deck).work("drawedge@1 drive@2").work("drive@1").hurt()).toBe(dealt("drawedge@1 drive@2", deck) + dealt("drive@1", deck));
     },
   },
@@ -587,23 +696,23 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "stop-what-comes": {
     says: "yes",
-    shows: "a thing is on its way: with a Hush laid it still comes in; with the room cleared first the fight is won and it never came; with a Brace the Door laid each turn it comes one turn later than with nothing laid",
+    shows: "four ore dug wake a thing, and with a Hush in the same Work it sleeps on; a Hush laid the turn after does nothing to it; with a Brace the Door in that Work it first strikes a turn later; and where that Work wins the fight, it goes on to wait with the boss",
     play: () => {
-      const told = (foe: Foe): Fight => {
-        const f = fight(["mattock", "hush", "pick"], { foes: [foe], seam: seam(4) }).work("mattock@3");
-        expect([f.noise.told.length, f.standing]).toEqual([1, 1]);
-        return f;
-      };
-      const hushed = told(IDLE).work("hush@1");
-      if (hushed.standing === 1) hushed.work("hush@1");
-      expect([hushed.standing, hushed.noise.told]).toEqual([2, []]);
-      const turnsTo = (row: string): number => {
-        const f = fight(["mattock", "door"], { seam: seam(4) }).work("mattock@3");
-        for (let n = 1; ; n++) if (f.work(row).standing === 2) return n;
-      };
-      expect(turnsTo("door@1")).toBe(turnsTo("") + 1);
-      const cleared = told(FRAIL).work("pick@1");
-      expect([cleared.won, cleared.events(NOISE)]).toEqual([true, ["neverCame"]]);
+      const loud = (...more: Card[]): Fight => fight(["mattock", ...more], { seam: seam(4) });
+      expect(loud().work("mattock@3").standing).toBe(2);
+      expect(loud("hush").work("hush@1 mattock@3").standing).toBe(1);
+      expect(loud("hush").work("mattock@3").work("hush@1").standing).toBe(2);
+      /** The most it takes from Wren in the foes' turns of the Work that woke it and the `n` after, over eight of its orders. */
+      const taken = (row: string, n: number): number =>
+        Math.max(...[1, 2, 3, 4, 5, 6, 7, 8].map((seed) => {
+          const f = fight(["mattock", "door"], { seam: seam(4), seed }).work(row);
+          for (let i = 0; i < n; i++) f.work();
+          return HP - f.hp;
+        }));
+      expect([taken("mattock@3", 0), taken("mattock@3", 1) > 0]).toEqual([0, true]);
+      expect([taken("door@1 mattock@3", 1), taken("door@1 mattock@3", 2) > 0]).toEqual([0, true]);
+      const won = fight(["mattock", "burst"], { foes: [FRAIL], seam: seam(4) }).work("burst@1 mattock@3");
+      expect([won.won, won.events(NOISE).filter((e) => e === "waits")]).toEqual([true, ["waits"]]);
     },
   },
   "forge-metals": {
@@ -628,6 +737,49 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(won({ 3: hard }).raise("mattock").tier("mattock")).toBe(3);
     },
   },
+  "dig-on-pays": {
+    says: "fact",
+    shows: "a fight won with no ore dug: each press puts in the pack the ore the button said, and he who then waits has the health it said; past the third it is gone",
+    play: () => {
+      const f = fight(["pick"], { foes: [FRAIL], ore: {} }).work("pick@1");
+      const all = (): number => Object.values(f.ore ?? {}).reduce((a, n) => a + n, 0);
+      let waits: number | null = null;
+      for (let n = 0; n < 3; n++) {
+        const [was, says] = [all(), f.digOnSays!];
+        // The first says who comes, "(36 health)"; each after him, "76 health, not 36".
+        expect([says.health[1] ?? null, says.ore > 0]).toEqual([waits, true]);
+        expect(says.health[0]).toBeGreaterThan(waits ?? 0);
+        waits = says.health[0]!;
+        f.digOn();
+        expect(all() - was).toBe(says.ore);
+      }
+      expect(f.digOnSays).toBeNull();
+    },
+  },
+  "dig-at-an-event": {
+    says: "fact",
+    shows: "a well dug to its bottom: each block held the gold the page said, and the way out took the health it said; the digging and the climb together were a whole level of the act's count, and the first a later fight wakes comes heavier for it",
+    play: () => {
+      const [run] = atDigs("well", 1, 1);
+      let s = run!;
+      const from = digPage(s)!.noise;
+      expect(from.then.hp).toBeGreaterThan(from.now.hp);
+      let noise = 0;
+      for (;;) {
+        const page = digPage(s)!;
+        const block = page.blocks.find((b) => b.swing !== null);
+        if (block === undefined) break;
+        const gold = s.run.gold;
+        s = digStep(s, block.swing!.payload).state;
+        noise += block.swing!.noise;
+        if (block.holds?.k === "gold") expect(s.run.gold - gold).toBe(block.holds.n);
+      }
+      const end = digPage(s)!;
+      expect(end.sleepers.every((x) => x.awake)).toBe(true);
+      expect(end.out.noise + noise).toBeGreaterThanOrEqual(from.of);
+      expect(digStep(s, end.out.payload).state.run.hp).toBe(s.run.hp - end.out.hp);
+    },
+  },
   "skip-pays": {
     says: "fact",
     shows: "a fight won with Wren hurt, and with her whole: Skip says no pay, and after it the health, the gold and the deck are what they were",
@@ -639,6 +791,46 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         f.skip();
         expect([f.hp, f.gold, f.deckSize]).toEqual(before);
       }
+    },
+  },
+  "shop-gives": {
+    says: "fact",
+    shows: "a common of tier 3 pays for a common of the Trader's alone, which comes at tier 3; a starting card pays for it with gold and never without; a keepsake, a card no fight gives and a card taken out each cost gold",
+    play: () => {
+      const s = atTrader(["hone", "staggered"], 999);
+      const trades = (at: GameState, from: KindKey) => legalActions(game, at).flatMap(({ action: a }) => (a.t === "tradeCard" && at.run.deck[a.give]!.card === kindId(from) ? [a] : []));
+      const rarity = (k: KindKey) => { const d = game.content.cards[kindId(k)]!; return d.type === "junk" ? null : d.rarity; };
+      expect([rarity("wedge"), rarity("hone")]).toEqual(["common", "common"]);
+      expect(rarity("staggered")).toBe("uncommon");
+      expect(trades(s, "wedge").map((a) => a.card)).toEqual([kindId("hone")]);
+      const got = after(s, trades(s, "wedge")[0]!);
+      expect(cardsOf(got)).toEqual([...without(cardsOf(s), `${kindId("wedge")}@3`), `${kindId("hone")}@3`].sort());
+      expect(got.run.gold).toBe(s.run.gold);
+      expect(after(s, trades(s, "pick")[0]!).run.gold).toBeLessThan(s.run.gold);
+      const poor = atTrader(["hone", "staggered"], 0);
+      expect([trades(poor, "pick").length, trades(poor, "wedge").length]).toEqual([0, 1]);
+      for (const t of ["buyRelic", "buyCard", "removeCard"] as const) {
+        const one = legalActions(game, s).find((l) => l.action.t === t)!;
+        expect([t, after(s, one.action).run.gold < s.run.gold]).toEqual([t, true]);
+        expect(legalActions(game, poor).some((l) => l.action.t === t), t).toBe(false);
+      }
+    },
+  },
+  "lose-a-card": {
+    says: "fact",
+    shows: "a card traded leaves a deck of the same size with the Trader's in it; one taken out for gold, and one burned at a Rest, leave it a card smaller; asleep the night leaves every card",
+    play: () => {
+      const s = atTrader(["hone"], 999);
+      const wedge = Object.values(s.run.deck).find((c) => c.card === kindId("wedge"))!;
+      const less = without(cardsOf(s), `${wedge.card}@${wedge.tier}`);
+      const on = (t: "tradeCard" | "removeCard") => legalActions(game, s).find(({ action: a }) => (a.t === "tradeCard" && t === a.t && a.give === wedge.uid) || (a.t === "removeCard" && t === a.t && a.card === wedge.uid))!.action;
+      expect(cardsOf(after(s, on("tradeCard")))).toEqual([...less, `${kindId("hone")}@3`].sort());
+      expect(cardsOf(after(s, on("removeCard")))).toEqual(less);
+      const rest = atRest();
+      const burn = legalActions(game, rest).find((l) => l.action.t === "mech" && l.action.payload.startsWith("burn:"))!;
+      const burnt = Object.values(rest.run.deck).find((c) => burn.action.t === "mech" && burn.action.payload === `burn:${c.uid}`)!;
+      expect(cardsOf(after(rest, burn.action))).toEqual(cardsOf(rest).filter((c) => c !== `${burnt.card}@${burnt.tier}`));
+      expect(cardsOf(after(rest, { t: "offDuty", what: "rest" }))).toEqual(cardsOf(rest));
     },
   },
   "first-pair": {

@@ -25,7 +25,10 @@ import type { Model, Shape } from "../shape.tsx";
 import { drawnAt, frameOf } from "./page-at.tsx";
 import { terms } from "../../wiki/terms.ts";
 import { closingOf } from "../said.ts";
+import { wonOfTag, wonTag } from "../slice.tsx";
 import client from "../index.tsx";
+import { Ticket } from "../taught.tsx";
+import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 
 /** A scripted frame loaded as the graphics loop loads it, and its page's markup at 1440 by 900. */
 export function drawn(id: string): string {
@@ -91,13 +94,28 @@ describe("a highball played from the hand", () => {
   // Regression (T7 r2 looker-rules 3): the card's tooltip and its keyword left out the Cinder each car it runs throws,
   // and the keyword gave the whistle's cost and time alone, which a highball from the hand does not have.
   it("says the Cinders it throws, none from the better card, and its word's page says what a card's own highball costs and when it runs", () => {
-    const line = (coupled: number, tier = 0, arrestor = false) => handLine({ target: null, lays: 0, highball: true, cinders: handCinders("open_her_up", tier, coupled, arrestor), coupled, plays: 1, aimed: false });
+    const line = (coupled: number, tier = 0, fewer = 0) => handLine({ target: null, lays: 0, highball: true, cinders: handCinders("open_her_up", tier, coupled, fewer), coupled, plays: 1, aimed: false });
     expect(line(3)).toContain("Its highball runs the 3 carriages coupled now, and throws 2 Cinders onto your next draw.");
     expect(line(1)).toContain("Its highball runs the carriage coupled now, and throws 1 Cinder onto your next draw.");
-    for (const none of [line(3, 1), line(2, 0, true)]) expect(none).toContain("coupled now, and throws no Cinder onto your next draw.");
+    for (const none of [line(3, 1), line(2, 0, 1)]) expect(none).toContain("coupled now, and throws no Cinder onto your next draw.");
     expect(said("highball")).toContain("It throws one Cinder for every two carriages that activated, rounded up");
     expect(said("highball")).toContain(`It costs ${trainTuning(game).highball} energy`);
     expect(said("highball")).toContain("Playing Open Her Up is a Highball too: at once, for the card's own cost.");
+  });
+});
+
+// Regression (played, 2026-12-22): a notch's tooltip opened over the lever's line, whose foot stood out below it.
+describe("the lever's line", () => {
+  it("gives way while a tooltip of the lever is open, and to no other", () => {
+    const within = (part: string) => ({ closest: (at: string) => (at === part ? {} : null) }) as unknown as HTMLElement;
+    const stands = () => renderToStaticMarkup(createElement(Ticket, { lesson: "lever", line: "Pull it", rect: { x: 0, y: 0, w: 1, h: 1 }, points: { side: "down", at: 0 } })) !== "";
+    const read = (el: HTMLElement) => tips.hold({ id: 1, words: { title: "", line: "" }, el, from: el, page: null }, "mouse");
+    expect(stands()).toBe(true);
+    read(within(".lever"));
+    expect(stands()).toBe(false);
+    read(within(".elsewhere"));
+    expect(stands()).toBe(true);
+    tips.clear();
   });
 });
 
@@ -159,9 +177,13 @@ describe("a card that can be laid over a loaded carriage", () => {
 // T7 r1 p1, looker-rules 2: each fight's closing line was said only in the narration, and no page drew it.
 describe("the reward after a fight", () => {
   it("says the fight's closing line under its name, by who says it", () => {
-    const close = closingOf("a1_heelers")!;
-    const m = unescape(drawn("reward"));
-    expect(m).toContain('data-said="close"');
-    expect(m).toContain(close.text);
+    const won = wonOfTag(frameOf("reward").tags.find((t) => t.startsWith("won:"))!.slice("won:".length))!;
+    const page = (fight: string) => unescape(drawnAt("reward", { w: 1440, h: 900 }, "desk", "mouse", (st) => client.frames.place([wonTag({ ...won, fight })], (i) => st.send(i))).markup);
+    const fights = Object.values(game.content.cases).map((c) => ({ name: c.name, close: closingOf(c.id as string) }));
+    const spoken = fights.find((f) => f.close !== null)!;
+    expect(page(spoken.name)).toContain('data-said="close"');
+    expect(page(spoken.name)).toContain(spoken.close!.text);
+    // One whose close the picture carries has no line.
+    expect(page(fights.find((f) => f.close === null)!.name)).not.toContain('data-said="close"');
   });
 });

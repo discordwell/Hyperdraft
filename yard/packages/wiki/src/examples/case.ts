@@ -17,9 +17,10 @@ export const defeatStep: RunExample = {
   // Encounter v2 batch B4 (2026-12-04): a man who owes the Ragman pushes the cart and the yard bull waits on the wall;
   // Which cart asks 5, so the Typewriter lets three cards be spent.
   setup: inCase("the_ragmans_cart_act1", {
-    relics: [relicId("typewriter")],
-    // An upgraded Haymaker (20) puts the Ragpicker (18 HP since tune-attrition, 2026-12-05) down in one hit.
-    deck: [card("Haymaker", "haymaker", true), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck"), card("CaseFileB", "case_file")],
+    // Haymaker (15, and 3 for each of Brass Knuckles' 2 Grit) puts the Ragpicker (18 HP since tune-attrition, 2026-12-05)
+    // down in one hit, so the Typewriter still lets a third card be spent.
+    relics: [relicId("typewriter"), relicId("brass_knuckles")],
+    deck: [card("Haymaker", "haymaker"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck"), card("CaseFileB", "case_file")],
     shuffles: [["Haymaker", "CaseFile", "Snoop", "Duck", "CaseFileB"]],
     enemies: { Ragpicker: 1, Debtor: 2 },
   }),
@@ -135,42 +136,33 @@ export const castNames: RunExample = {
   ],
 };
 
-/**
- * A Rewrite aimed at a filled step does nothing; a defeated rival stops advancing its meter. Encounter v2 batch B2
- * (2026-12-04): the Butler turns the lamps down himself on his second action, so the study is searched before it.
- */
+/** Every Goon in the study punches, whoever's he is. */
+const studyPunches = [1, 2, 3, 4].flatMap((turn) => ["Goon", "Rung"].map((actor) => ({ actor, turn, action: punch })));
+
+/** A defeated rival stops advancing its meter: the Butler down after he has fed the fire once. */
 export const rivalDown: RunExample = {
   kind: "run",
   id: "rival-defeated",
-  title: "A Rewrite too late, and a rival defeated",
-  teaches: [45, 62],
+  title: "A rival defeated",
+  teaches: [62],
   setup: inCase("ashworth_study", {
     deck: [card("Haymaker", "haymaker"), card("Jab", "jab"), card("CrossRef", "cross_reference"), card("Gumshoe", "gumshoe"), card("Duck", "duck")],
-    shuffles: [
-      ["Haymaker", "Jab", "CrossRef", "Gumshoe", "Duck"],
-      ["Haymaker", "Jab", "CrossRef", "Gumshoe", "Duck"],
-      ["Haymaker", "Jab", "CrossRef", "Gumshoe", "Duck"],
-    ],
-    picks: [
-      { actor: "Goon", turn: 1, action: punch },
-      { actor: "Goon", turn: 2, action: punch },
-      { actor: "Goon", turn: 3, action: punch },
-    ],
-    enemies: { Butler: 1, Goon: 2 },
+    shuffles: Array.from({ length: 5 }, () => ["Haymaker", "Jab", "CrossRef", "Gumshoe", "Duck"]),
+    picks: studyPunches,
+    enemies: { Butler: 1, Goon: 2, Rung: 3 },
   }),
   script: [
-    // Cross-Reference and Gumshoe show lens, key, book, lens and key: the search's 4 of lens or key fills, and the book is lost.
-    endTurn("CrossRef", "Gumshoe"),
-    after({ check: "meter", is: 1 }, { check: "case", steps: ["done", [0, 2]] }),
-    expect({ check: "turn", is: 2 }, { check: "intent", actor: "Butler", is: 'Turn Down the Lamps: Advance 1 and "Search the study" now asks 4 of lens' }),
-    // His lamps feed the meter, and their Rewrite of the filled search does nothing (rule 45).
+    // His bell brings a Goon, and the turn after he feeds the fire.
     endTurn(),
-    after({ check: "meter", is: 2 }, { check: "case", steps: ["done", [0, 2]] }),
+    after({ check: "meter", is: 0 }, { check: "enemies", are: ["Butler", "Goon", "Rung"] }),
+    endTurn(),
+    after({ check: "meter", is: 1 }),
     play("Haymaker", "Butler"),
     play("Jab", "Butler"),
-    expect({ check: "enemies", are: ["Goon"] }),
+    expect({ check: "enemies", are: ["Goon", "Rung"] }),
     endTurn(),
-    after({ check: "meter", is: 2 }, { check: "case", steps: ["done", [0, 2]] }),
+    endTurn(),
+    after({ check: "meter", is: 1 }, { check: "case", steps: [[0, 5], [0, 3]] }),
   ],
 };
 
@@ -182,22 +174,18 @@ export const rivalFills: RunExample = {
   teaches: [61],
   setup: inCase("ashworth_study", {
     deck: [card("Duck", "duck"), card("Jab", "jab"), card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("Gumshoe", "gumshoe")],
-    shuffles: [
-      ["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"],
-      ["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"],
-      ["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"],
-      ["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"],
-    ],
-    picks: [1, 2, 3, 4, 5].map((turn) => ({ actor: "Goon", turn, action: punch })),
-    enemies: { Butler: 1, Goon: 2 },
+    shuffles: Array.from({ length: 5 }, () => ["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"]),
+    picks: studyPunches,
+    enemies: { Butler: 1, Goon: 2, Rung: 3 },
   }),
   script: [
+    // He reaches for the bell on turns 1 and 3, and feeds the fire on turns 2 and 4.
     endTurn(),
     endTurn(),
     endTurn(),
-    after({ check: "meter", is: 3 }, { check: "case", steps: [[0, 4], [0, 2]] }),
+    after({ check: "meter", is: 1 }, { check: "case", steps: [[0, 5], [0, 3]] }),
     endTurn(),
-    after({ check: "meter", is: 4 }, { check: "case", steps: [[0, 4], [0, 3]] }),
+    after({ check: "meter", is: 2 }, { check: "case", steps: [[0, 5], [0, 4]] }),
     expect({ check: "screen", is: "encounter" }, { check: "turn", is: 5 }, { check: "flags", are: [flagId("letter_burned")] }),
   ],
 };
@@ -302,63 +290,92 @@ export const passedByFighting: RunExample = {
   id: "passed-by-fighting",
   title: "A case passed by fighting",
   teaches: [39, 180, 181],
-  setup: inCase("rats_in_the_coal_cellar_act1", {
+  setup: inCase("the_ragmans_cart_act1", {
     hp: 60,
-    deck: [card("Shot", "shot_of_rye"), card("BrawlA", "bar_brawl"), card("BrawlB", "bar_brawl"), card("Duck", "duck"), card("Jab", "jab")],
-    shuffles: [["Shot", "BrawlA", "BrawlB", "Duck", "Jab"]],
-    enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6 },
+    relics: [relicId("brass_knuckles")],
+    deck: [card("Bourbon", "bourbon"), card("BJ1", "blackjack", true), card("BJ2", "blackjack", true), card("BJ3", "blackjack", true), card("Duck", "duck")],
+    shuffles: [["Bourbon", "BJ1", "BJ2", "BJ3", "Duck"]],
+    enemies: { Picker: 1, Debtor: 2, Bull: 3, Thief: 4 },
   }),
   script: [
-    expect({ check: "enemies", are: ["R1", "R2", "R3"] }, { check: "case", steps: [[0, 4], [0, 3]] }),
-    play("Shot"),
-    // The first Bar Brawl kills the three rats: the room is cleared, and the last wave, three more out of the coal, comes in at once (rule 180).
-    play("BrawlA"),
-    expect({ check: "enemies", are: ["R4", "R5", "R6"] }, { check: "case", steps: [[0, 4], [0, 3]] }),
-    // The second clears the room with no wave left: the case is passed, its steps unfilled, and pays as if cracked (rule 181).
-    play("BrawlB"),
-    expect({ check: "ended", result: "victory", way: "passed" }, { check: "turn", is: 1 }, { check: "hp", is: 65 }, { check: "gold", is: 119 }),
+    expect({ check: "enemies", are: ["Picker", "Debtor"] }),
+    play("Bourbon"),
+    // Two hits put the Ragpicker down and the third his Debtor: the room is cleared, and the last wave, the yard bull and a
+    // thief, comes in at once (rule 180).
+    play("BJ1", "Picker"),
+    expect({ check: "enemies", are: ["Bull", "Thief"] }),
+    play("BJ2", "Bull"),
+    // The room cleared with no wave left: the case is passed, its first step unfilled, and pays as if cracked (rule 181).
+    play("BJ3", "Thief"),
+    expect({ check: "ended", result: "victory", way: "passed" }, { check: "turn", is: 1 }),
   ],
 };
 
 /**
- * A cleared room brings the first wave still to come, and an elite's last wave comes back each time its room is cleared,
- * so Big Sal's ledger still has to be read. Upgraded Double Crosses side by side are all Paired: 11 and 11 more each,
- * each hit with Brass Knuckles' 2 Grit. Since tune-fights (2026-12-06) one boy keeps Sal's door.
+ * A cleared room brings the first wave still to come, and an elite's last wave comes back each time its room is cleared:
+ * the Peacoat is put down before anybody has got through the payday crowd, so his case is not over with him. Upgraded
+ * Blackjacks side by side are all Paired: 7 three times each, each hit with Brass Knuckles' 2 Grit. A hit that is left
+ * when its target falls goes on to whoever comes in.
  */
 export const eliteWaveAgain: RunExample = {
   kind: "run",
   id: "elite-last-wave-again",
   title: "An elite's last wave comes back",
   teaches: [176, 180, 182],
-  setup: inCase("big_sals_back_office", {
+  setup: inCase("twelve_dollars_and_a_watch", {
     day: 9,
-    flags: [flagId("ragman_paying")],
     relics: [relicId("brass_knuckles")],
-    deck: [card("Bourbon", "bourbon"), card("BJ1", "blackjack", true), card("BJ2", "blackjack", true), card("BJ3", "blackjack", true), card("BJ4", "blackjack", true)],
+    deck: [card("Bourbon", "bourbon"), card("BJ1", "blackjack", true), card("BJ2", "blackjack", true), card("BJ3", "blackjack", true), card("Spit", "spit_on_your_hands")],
     shuffles: [
-      ["Bourbon", "BJ1", "BJ2", "BJ3", "BJ4"],
-      ["Bourbon", "BJ1", "BJ2", "BJ3", "BJ4"],
+      ["Bourbon", "BJ1", "BJ2", "BJ3", "Spit"],
+      ["Bourbon", "BJ1", "BJ2", "BJ3", "Spit"],
     ],
-    enemies: { Goon: 1, Sal: 2, Collector: 3, Mugger: 4, AgainGoon: 5, AgainMugger: 6 },
+    enemies: { Pickpocket: 1, Peacoat: 2, Goon: 3, Again: 4 },
   }),
   script: [
     play("Bourbon"),
-    // His boy down: the room is cleared, and the first wave still to come, Big Sal, comes in at once (rule 180).
-    play("BJ1", "Goon"),
-    expect({ check: "enemies", are: ["Sal"] }),
-    play("BJ2", "Sal"),
-    play("BJ3", "Sal"),
-    // Sal down (72 HP, three Paired Blackjacks of 7 four times): "Talk terms, or put Sal down" fills as he falls, and its call brings the
-    // next wave, his collectors, the last, before its own turn (rules 37, 176); his Defeat step fills as his beat opens
-    // (rule 35).
-    play("BJ4", "Sal"),
-    expect({ check: "enemies", are: ["Collector", "Mugger"] }),
+    // The pickpocket down at the second hit: the room is cleared, and the first wave still to come, the Peacoat, comes in at
+    // once (rule 180) and takes the third.
+    play("BJ1", "Pickpocket"),
+    expect({ check: "enemies", are: ["Peacoat"] }),
+    play("BJ2", "Peacoat"),
+    play("BJ3", "Peacoat"),
+    // He falls with the crowd still to get through, so his Defeat step is not open yet and the case goes on: his man, the
+    // last wave, comes in at once.
+    play("Spit", "Peacoat"),
+    expect({ check: "enemies", are: ["Goon"] }, { check: "case", steps: [[0, 3], [0, 4], "open"] }),
     endTurn(),
     play("Bourbon"),
-    play("BJ1", "Collector"),
-    play("BJ2", "Mugger"),
+    play("BJ1", "Goon"),
     // Cleared with no wave left to come: an elite case is not passed, and its last wave comes in again (rule 182).
-    expect({ check: "enemies", are: ["AgainGoon", "AgainMugger"] }, { check: "screen", is: "encounter" }, { check: "case", steps: ["done", [0, 4], "done"] }),
+    expect({ check: "enemies", are: ["Again"] }, { check: "screen", is: "encounter" }, { check: "case", steps: [[0, 3], [0, 4], "open"] }),
+  ],
+};
+
+/** A case ends with its man (rule 194): Big Sal beaten with his ledger unread, and it is over. */
+export const hisFall: RunExample = {
+  kind: "run",
+  id: "his-fall",
+  title: "A case ends with its man",
+  teaches: [37, 39, 194],
+  setup: inCase("big_sals_back_office", {
+    day: 9,
+    relics: [relicId("brass_knuckles")],
+    deck: [card("Bourbon", "bourbon"), card("BJ1", "blackjack", true), card("BJ2", "blackjack", true), card("BJ3", "blackjack", true), card("Spit", "spit_on_your_hands")],
+    shuffles: [["Bourbon", "BJ1", "BJ2", "BJ3", "Spit"]],
+    enemies: { Goon: 1, Sal: 2 },
+  }),
+  script: [
+    play("Bourbon"),
+    // His boy down at the second hit: the room is cleared, and Big Sal comes in at once (rule 180) and takes the third.
+    play("BJ1", "Goon"),
+    play("BJ2", "Sal"),
+    play("BJ3", "Sal"),
+    expect({ check: "enemies", are: ["Sal"] }, { check: "case", steps: [[0, 2], [0, 4], "open"] }),
+    // He falls: "Talk terms, or put Sal down" fills (rule 37), and as the next beat opens, his Defeat step (rule 35). The ledger
+    // is over with him.
+    play("Spit", "Sal"),
+    expect({ check: "ended", result: "victory" }),
   ],
 };
 
@@ -386,9 +403,9 @@ export const beats: RunExample = {
     // Lips and key fill the talk, Sal stands, and the lens left over moves on to the ledger as its beat opens (rule 33).
     endTurn("TipOff", "Snoop"),
     after({ check: "case", steps: ["done", [1, 4], "open"] }, { check: "enemies", are: ["Goon", "Sal"] }),
-    // Both steps of the next beat are open: the ledger fills while Sal stands, and the key it cannot take is lost, since the beat is still open (rules 33, 183).
+    // Both steps of the next beat are open: the ledger fills while Sal stands and sends his boy home, and the key it cannot take is lost, since the beat is still open (rules 33, 183).
     endTurn("CaseFile", "Gumshoe"),
-    after({ check: "case", steps: ["done", "done", "open"] }, { check: "enemies", are: ["Goon", "Sal"] }),
+    after({ check: "case", steps: ["done", "done", "open"] }, { check: "enemies", are: ["Sal"] }),
   ],
 };
 
@@ -442,7 +459,7 @@ const FIVE_EXHIBITS = ["letter_found", "sorkin_tickets", "survey_read", "plates_
 const ballDeck = { deck: [card("JabA", "jab"), card("JabB", "jab"), card("DuckA", "duck"), card("DuckB", "duck"), card("CaseFile", "case_file")], shuffles: [["JabA", "JabB", "DuckA", "DuckB", "CaseFile"]] };
 
 /**
- * A step's start from flags (Her Mark 4c, R5): Serve the papers asks 6 and starts with 1 for each exhibit you hold, no
+ * A step's start from flags (Her Mark 4c, R5): Serve the papers asks 5 and starts with 1 for each exhibit you hold, no
  * more than 3 from them, and 1 more with the lapel lamp. Five exhibits and the lamp start it at 4.
  */
 export const startFromFlags: RunExample = {
@@ -451,17 +468,47 @@ export const startFromFlags: RunExample = {
   title: "A step that starts with symbols on it",
   teaches: [141],
   setup: inCase("the_civic_improvement_ball", { ...ballDeck, flags: [...FIVE_EXHIBITS, flagId("lapel_lamp")], day: 1, act: 3 }),
-  script: [expect({ check: "case", steps: [[4, 5], [0, 3], [0, 2]] })],
+  script: [expect({ check: "case", steps: [[4, 5], [0, 2], [0, 2]] })],
 };
 
-/** Hard in Acts 2 and 3: the case's largest symbol step asks 1 more, so the same start is 4 of 6 (rule 136). */
-export const hardLargestStep: RunExample = {
+/** Hard in Acts 2 and 3: the steps ask more, so the same start is 4 of 7, and the steps of 2 ask 3 (rule 136). */
+export const hardSteps: RunExample = {
   kind: "run",
-  id: "hard-largest-step",
+  id: "hard-steps",
   title: "A case of the last act on Hard",
   teaches: [136],
   setup: inCase("the_civic_improvement_ball", { ...ballDeck, flags: [...FIVE_EXHIBITS, flagId("lapel_lamp")], day: 1, act: 3, difficulty: "hard" }),
-  script: [expect({ check: "case", steps: [[4, 6], [0, 3], [0, 2]] })],
+  script: [expect({ check: "case", steps: [[4, 7], [0, 3], [0, 3]] })],
 };
 
-export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, hitsMoveOn, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, beats, hardWaves, startFromFlags, hardLargestStep];
+const WATER = ["CrossRef", "CaseFile", "DuckA", "DuckB", "DuckC"];
+const sitTight = [play("DuckA"), play("DuckB"), play("DuckC"), endTurn()];
+
+/**
+ * A Rewrite that comes too late: the paymaster's book is read before the water is up to it. Mayor Hale opens the gate
+ * every third turn, so the water takes seven; he starts with 100 HP, more than a run gives him, to be standing by then.
+ */
+export const rewriteTooLate: RunExample = {
+  kind: "run",
+  id: "rewrite-too-late",
+  title: "A Rewrite that comes too late",
+  teaches: [45],
+  setup: inCase("sluice_gate_nine", {
+    act: 2, day: 12, hp: 100,
+    deck: [card("CrossRef", "cross_reference"), card("CaseFile", "case_file"), card("DuckA", "duck", true), card("DuckB", "duck", true), card("DuckC", "duck", true)],
+    shuffles: Array.from({ length: 7 }, () => WATER),
+    enemies: { Hale: 1, DiverA: 2, DiverB: 3 },
+  }),
+  script: [
+    // Lens, book, lens and book fill the paymaster's book at once, and the key goes on the wheel beside it.
+    endTurn("CrossRef", "CaseFile"),
+    after({ check: "case", steps: [[1, 3], "done", [0, 4], [0, 3], "open"] }, { check: "meter", is: 1 }),
+    ...sitTight, ...sitTight, ...sitTight,
+    after({ check: "meter", is: 2 }),
+    ...sitTight, ...sitTight, ...sitTight,
+    // The water is up. It would have made the book ask 6, but the book is read, and stays read.
+    after({ check: "meter", is: 3 }, { check: "case", steps: [[1, 3], "done", [0, 4], [0, 3], "open"] }),
+  ],
+};
+
+export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, hitsMoveOn, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, hisFall, beats, rewriteTooLate, hardWaves, startFromFlags, hardSteps];

@@ -5,14 +5,33 @@ import type { BossDef, LeadDef, LeadId } from "@yard/core";
 import type { Fight, FightLead } from "../../act2/fight.ts";
 import type { ActPack } from "../../pack.ts";
 import type { CaseStory, LeadStory } from "../../story/types.ts";
+import { aroundTheBlock } from "./around-the-block.ts";
+import { bailiff } from "./bailiff.ts";
+import { clientWantsToGo } from "./client.ts";
 import { courtroom } from "./courtroom.ts";
+import { croupier } from "./croupier.ts";
+import { deadLetterOffice } from "./dead-letter.ts";
+import { fiveChairs } from "./five-chairs.ts";
 import { fortyMen } from "./forty-men.ts";
+import { freeClinic } from "./free-clinic.ts";
+import { funhouse } from "./funhouse.ts";
+import { fiveAtTable } from "./five-at-table.ts";
+import { grudgeNight } from "./grudge-night.ts";
 import { incline } from "./incline.ts";
+import { lindauers } from "./lindauers.ts";
+import { lotThirtyOne } from "./lot.ts";
+import { midnightReading } from "./midnight-reading.ts";
+import { otherSloane } from "./other-sloane.ts";
+import { quietHouse } from "./quiet-house.ts";
 import { strandAtMyDoor } from "./strand.ts";
+import { tenCards } from "./ten-cards.ts";
+import { toll } from "./toll.ts";
 import { undertaker } from "./undertaker.ts";
+import { wake } from "./wake.ts";
+import { walkTuesdayHome } from "./walk-tuesday-home.ts";
 import { wrongHusband } from "./wrong-husband.ts";
 
-export const act3Fights: readonly Fight[] = [wrongHusband, strandAtMyDoor, undertaker, fortyMen, courtroom, incline];
+export const act3Fights: readonly Fight[] = [wrongHusband, strandAtMyDoor, undertaker, fortyMen, courtroom, incline, quietHouse, croupier, otherSloane, bailiff, deadLetterOffice, lindauers, funhouse, freeClinic, aroundTheBlock, tenCards, wake, lotThirtyOne, fiveChairs, midnightReading, clientWantsToGo, toll, walkTuesdayHome, grudgeNight, fiveAtTable];
 
 const leads: readonly FightLead[] = act3Fights.flatMap((f) => f.leads);
 const byLead = <T>(of: (l: FightLead) => T | undefined): Readonly<Record<LeadId, T>> =>
@@ -34,8 +53,11 @@ export const fightsPack: Omit<ActPack, "act"> = {
   },
 };
 
-/** The new fights' leads of one kind, in the list's order. */
-export const fightLeads = (kind: LeadDef["kind"]): readonly LeadId[] => leads.filter((l) => l.def.kind === kind).map((l) => l.def.id);
+/** The leads the act may open on, beside the Ball's. */
+export const fightOpens: readonly LeadId[] = leads.filter((l) => l.opens === true).map((l) => l.def.id);
+
+/** The new fights' other leads of one kind, in the list's order. */
+export const fightLeads = (kind: LeadDef["kind"]): readonly LeadId[] => leads.filter((l) => l.opens !== true && l.def.kind === kind).map((l) => l.def.id);
 
 /** The act's other last cases, dealt beside the Ashworth House (ActDef `others`). */
 export const fightBosses: readonly BossDef[] = act3Fights.flatMap((f) => (f.kase.tier === "boss" ? [{ variants: [], fallback: f.kase.id }] : []));

@@ -1,13 +1,17 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
+import { passed } from "../client/road.ts";
 import { pilot, play } from "../players/run.ts";
 import { book, run } from "../content/index.ts";
 import { KINDS } from "../content/foes.ts";
-import { CARRIES, PLACED } from "../content/parts/found.ts";
+import { NAMES } from "../content/names.ts";
+import { CARRIES, mayShow, PLACED, RESTS, rests } from "../content/parts/found.ts";
 import type { Page } from "../rules/observe.ts";
 import { grafted } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
-import { layGraveyard, layWrecks } from "../rules/stock.ts";
+import { layGraveyard, layWrecks, shownAt } from "../rules/stock.ts";
 import type { Place, RunState } from "../rules/types.ts";
+import { broughtUp } from "../rules/older.ts";
 import { runOf } from "../rules/run.ts";
 import { begin, find, must, otherDice, press, quick, quickDoor, wander } from "./quick.ts";
 
@@ -54,6 +58,12 @@ describe("a run", () => {
         expect(now.lights).toBeGreaterThanOrEqual(0);
       }, begin(seed, seed % 2 ? "hard" : "regular"));
       expect(quick.ended(s)).toBe("won");
+      // The last page draws the way she came: every stop of all the acts, in order.
+      const { road } = quick.observe(s);
+      expect(road.map((x) => x.act)).toEqual(road.map((x) => x.act).toSorted((a, b) => a - b));
+      for (const [kind, n] of Object.entries(s.tally.stops)) expect(road.filter((x) => x.kind === kind)).toHaveLength(n);
+      const lies = passed(road, 3, true).map((x) => x.at);
+      expect(lies.every((x, i) => x > (lies[i - 1] ?? 0)) && lies.at(-1) === 1).toBe(true);
     }
   });
 
@@ -305,6 +315,107 @@ describe("what a fight pays", () => {
   });
 });
 
+// 2026-12-23: most of what a wreck showed was left lying.
+describe("what a wreck offers", () => {
+  /** What each part does for her, in one word; some do two things. */
+  const DOES: Readonly<Record<string, readonly string[]>> = {
+    hits: ["sorryGun", "bootScraper", "looseOne", "longNose", "bigLoudOne", "stillTicking", "tinOpener", "goodSilver", "politeCough", "niceGun"],
+    holds: ["coatHooks", "coldHands", "kettleLid", "frontDoor", "doorstop", "dogLead", "letterbox", "sundayBest", "bagOfBolts"],
+    odd: ["coldHands", "niceGun", "hatStand", "goodBoots", "teaUrn", "oneWithButtons", "captainsChair", "bilgePump", "jackInTheBox", "readingLamp"],
+  };
+  const rows = Object.entries(CARRIES) as [string, readonly string[]][];
+  const START = begin(1);
+  const lay = (s: RunState, foe: string, seed: number, ships = 1): string[][] =>
+    layWrecks(book, { ...structuredClone(s), dice: { ...structuredClone(s.dice), seed } }, Array.from({ length: ships }, () => ({ foe, parts: book.foes[foe]?.parts ?? [] })), "fight", 0).map((w) => w.parts.map((c) => c.id));
+
+  test("a part that rests is offered nowhere, and is still a part", () => {
+    for (const id of RESTS) {
+      expect(book.cards[id], id).toBeDefined();
+      expect(rows.filter(([, parts]) => parts.includes(id)).map(([foe]) => foe), id).toEqual([]);
+      for (const at of ["port", "quiet", "graveyard", "signal"] as const) {
+        expect(mayShow(id, at), `${id} ${at}`).toBe(false);
+        expect(shownAt(book, at, null, null), `${id} ${at}`).not.toContain(id);
+      }
+    }
+    // None of them lies on the page of a run either, whatever it meets.
+    for (const seed of seeds(8)) wander(seed, (s) => {
+      const [ask] = s.asks, shown = ask?.ask === "wrecks" ? ask.wrecks.flatMap((w) => w.parts) : ask?.ask === "parts" ? ask.cards : s.place.at === "graveyard" ? s.place.things.flatMap((t) => t.card ?? []) : s.place.at === "port" ? s.place.deals.flatMap((d) => (d.goods.kind === "part" ? [d.goods.card] : [])) : [];
+      expect(shown.map((c) => c.id).filter(rests)).toEqual([]);
+    });
+  });
+
+  test("a run that set out another way is shown what goes with it more often, the usual one is not", () => {
+    const other = run.newRun({ seed: 1, difficulty: "hard", start: "wounds" }), first = (s: RunState): number => seeds(300).filter((seed) => lay(s, "cutter", seed)[0]?.[0] === "readingLamp").length;
+    // Of three parts one weighs twice as much: it lies uppermost on a half of the wrecks, and not on a third or so.
+    expect(first({ ...START, deck: other.deck })).toBeLessThan(135);
+    expect(first(other)).toBeGreaterThan(145);
+  });
+  test("of three parts of a row one hits, one holds and one does something odd", () => {
+    const is = (id: string, what: string): boolean => DOES[what]?.includes(id) ?? false;
+    for (const [foe, row] of rows) {
+      expect(new Set(row).size, foe).toBe(row.length);
+      expect(row.some((a) => is(a, "hits") && row.some((b) => b !== a && is(b, "holds") && row.some((c) => c !== a && c !== b && is(c, "odd")))), `${foe}: ${row.join(", ")}`).toBe(true);
+    }
+  });
+
+  test("no part is on more than seven ships", () => {
+    for (const id of new Set(rows.flatMap(([, parts]) => parts))) expect(rows.filter(([, parts]) => parts.includes(id)).length, id).toBeLessThanOrEqual(7);
+  });
+
+  test("ships that come in one boss fight have different rows", () => {
+    for (const [boss, others] of [["usualChannels", ["clerk"]], ["properDistance", ["porter", "cable"]]] as const) for (const o of others) expect(CARRIES[o].filter((id) => CARRIES[boss].includes(id)), o).toEqual([]);
+  });
+
+  test("a part is on the ship that its picture says it is off", () => {
+    const page = readFileSync(new URL("../ship/GRAFTS.md", import.meta.url), "utf8");
+    const off = [...page.matchAll(/^### .*\(`(\w+)`\), off (?:an? |The )?([^,\n]+)/gm)];
+    expect(off).toHaveLength(34);
+    for (const [, id = "", ship = ""] of off) {
+      const foe = Object.keys(book.foes).find((f) => (NAMES[f] ?? "").replace(/^The /, "") === ship);
+      if (!rests(id) && foe !== undefined) expect(book.foes[foe]?.parts, `${id}, off ${ship}`).toContain(id);
+      else if (!rests(id)) expect(["fishSlice", "paperweight"], ship).toContain(id);
+    }
+  });
+
+  test("a part she left lying twice in an act is on no wreck of it again, while there are others to show, and comes back in the next", () => {
+    const foe = "greaser";
+    const row: readonly string[] = CARRIES[foe], gone = row[0] as string;
+    const with_ = (n: number, of: readonly string[] = [gone]): RunState => ({ ...structuredClone(START), shown: { ...structuredClone(START.shown), left: Object.fromEntries(of.map((id) => [id, n])) } });
+    const shows = (s: RunState, id: string): number => seeds(60).filter((seed) => lay(s, foe, seed).some((w) => w.includes(id))).length;
+    expect(shows(with_(1), gone)).toBeGreaterThan(20);
+    expect(shows(with_(2), gone)).toBe(0);
+    // Two ships alike do not show it either; and with nothing else in the row a wreck shows as many as it says.
+    expect(seeds(30).flatMap((seed) => lay(with_(2), foe, seed, 2).flat())).not.toContain(gone);
+    for (const seed of seeds(10)) for (const w of lay(with_(2, row.slice(0, 2)), foe, seed, 2)) { expect(w).toHaveLength(book.numbers.shows.fight); expect(w).toContain(row[2]); }
+
+    // What she leaves is counted, what she takes is not, and an act later all is forgotten.
+    const s = find((x, p) => asks("wrecks")(x, p) && x.act === 1 && x.shown.left !== undefined);
+    const page = pageOf(s);
+    if (!("ask" in page) || page.ask !== "wrecks") return expect.fail("no wrecks");
+    const at = page.wrecks.findIndex((w) => w.fate === null), [one, two] = (page.wrecks[at]?.parts ?? []).map((c) => c.id) as [string, string];
+    const was = (id: string): number => s.shown.left?.[id] ?? 0;
+    const took = press({ ...s, containers: 0 }, `graft:${at}:${one}`).shown.left ?? {}, ate = press(s, `eat:${at}`).shown.left ?? {};
+    expect([took[one] ?? 0, took[two], ate[one], ate[two]]).toEqual([was(one), was(two) + 1, was(one) + 1, was(two) + 1]);
+    let most = 0;
+    for (const seed of seeds(6)) {
+      let act = 1;
+      wander(seed, (x) => {
+        if (x.act !== act) expect(x.shown.left).toEqual({});
+        act = x.act;
+        most = Math.max(most, ...Object.values(x.shown.left ?? {}));
+      });
+    }
+    expect(most).toBeGreaterThan(1);
+  });
+
+  test("a second one of what she has comes less, and still comes", () => {
+    const foe = "picket", id = "bootScraper", has: RunState = { ...structuredClone(START), deck: [...START.deck, { uid: "x1", id, level: 0, way: null, from: "port" }] };
+    const [without, with_] = [START, has].map((s) => seeds(400).filter((seed) => lay(s, foe, seed)[0]?.includes(id)).length) as [number, number];
+    expect(with_).toBeLessThan(without * 0.8);
+    expect(with_).toBeGreaterThan(without * 0.2);
+  });
+});
+
 describe("the stops", () => {
   test("quiet water: the first thing takes one day, the second two, the third three, and looking takes none", () => {
     let s = { ...find(isAt("quiet")), blood: 10, lights: 40 };
@@ -334,6 +445,34 @@ describe("the stops", () => {
     const gone = press(s, "home", `home:${joined?.uid}`);
     expect(quick.observe(gone).racks.free).toBe(quick.observe(s).racks.free + 1);
     expect(quick.legal(gone).map((a) => a.key)).not.toContain("home");
+  });
+
+  test("the first part goes home from a dock for nothing, each after it for one container more, and the dock says so before", () => {
+    const here = { ...find(isAt("port")), containers: 6 };
+    const dock = (s: RunState, containers = s.containers): RunState => ({ ...s, containers, place: { at: "port", deals: [], home: true } });
+    const home = (s: RunState): Extract<Page, { at: "port" }>["home"] => { const page = pageOf(s); return "at" in page && page.at === "port" ? page.home : expect.fail("no port"); };
+    let s = dock(here);
+    for (const price of [0, 1, 2, 3]) {
+      expect(home(s)).toEqual({ open: true, why: null, price, next: price + 1 });
+      const which = press(s, "home"), page = pageOf(which);
+      expect("ask" in page && page.ask === "home" && page.price).toBe(price);
+      expect([which.containers, press(which, "back").containers]).toEqual([s.containers, s.containers]);
+      const gone = press(which, `home:${s.deck[0]?.uid}`);
+      expect([gone.containers, gone.tally.paid - s.tally.paid, gone.deck.length]).toEqual([s.containers - price, price, s.deck.length - 1]);
+      expect(home(gone)).toMatchObject({ open: false, why: "done" });
+      s = dock(gone);
+    }
+    expect(home(dock(s, 3))).toMatchObject({ open: false, why: "containers", price: 4 });
+    expect(quick.legal(dock(s, 3)).map((a) => a.key)).not.toContain("home");
+    expect(quick.legal(dock(s, 4)).map((a) => a.key)).toContain("home");
+  });
+
+  test("whoever goes home at a signal costs nothing there, and the next one at a dock costs more for it", () => {
+    const s: RunState = { ...find(isAt("signal")), containers: 2, place: { at: "signal", id: "sister" } };
+    const sent = press(s, "choose:wilf", `home:${s.deck[0]?.uid}`);
+    expect([sent.containers, sent.tally.paid]).toEqual([3, s.tally.paid]);
+    const page = pageOf({ ...sent, place: { at: "port", deals: [], home: true } });
+    expect("at" in page && page.at === "port" && page.home.price).toBe(s.tally.home + 1);
   });
 
   test("no trader is met in two ports", () => {
@@ -533,6 +672,13 @@ test("lights that went out in the last fight are out on the last page, lost or w
   }
 });
 
+// 2026-12-23: once the last page was loaded anew she lay on it without a wound.
+test("the last page of a lost run knows the wounds she died with, and one saved without them opens too", () => {
+  const lost = press(find(isAt("fight")), "f:lose");
+  expect(pageOf(lost)).toMatchObject({ at: "end", won: false, wounds: [0, 6, 0, 0, 14] });
+  expect(pageOf(broughtUp(book, { ...lost, place: { at: "end", won: false } } as unknown as RunState))).toMatchObject({ at: "end", won: false, wounds: [] });
+});
+
 describe("the content", () => {
   // The parts and foes are gathered by `import *`, whose order a bundler changes: the run deals from these tables' order, so
   // the same seed was another run in the browser than here (found 2026-12-22).
@@ -552,6 +698,6 @@ describe("the content", () => {
     }
     for (const g of Object.values(book.groups)) for (const f of g.foes) expect(book.foes[f]).toBeDefined();
     const carried = new Set<string>(Object.values(CARRIES).flat());
-    expect(Object.keys(book.cards).filter((id) => book.cards[id]?.family === "taken" && book.cards[id]?.rarity !== "burden" && !carried.has(id) && !(id in PLACED))).toEqual([]);
+    expect(Object.keys(book.cards).filter((id) => book.cards[id]?.family === "taken" && book.cards[id]?.rarity !== "burden" && !carried.has(id) && !(id in PLACED) && !rests(id))).toEqual([]);
   });
 });

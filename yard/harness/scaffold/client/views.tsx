@@ -1,13 +1,13 @@
 // The template's pages (packages/shell/src/game.ts `Views`) on the chassis's screens: the run layer between fights (a
 // grid dug down through, grid.tsx, or the act's map), the fight (fight.tsx, over the stage), the reward, a rest, the
 // services (the Fence, Study and an event, event.tsx), the ending, the deck and map drawers, and a scene the run plays over any of them.
-// Plain pages from the shell's parts: a T7 replaces each with the game's own, one at a time. Every legal action has one
+// Plain pages from the shell's parts: a game replaces each with its own, one at a time. Every legal action has one
 // control on its page.
 
 import type { ReactNode } from "react";
 import { useCallback, useState } from "react";
-import type { CardFaceView, FenceView, Observation } from "../../../packages/core/src/index.ts";
-import { onMap } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CardId, FenceView, Observation } from "../../../packages/core/src/index.ts";
+import { onMap, relicsOffered } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import type { ActionKey, Legal, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { EndingParts } from "../../../packages/shell/src/app/Ending.tsx";
@@ -233,7 +233,7 @@ function Reward(props: Dressed) {
   const take = (card: string) => legal.find((l) => l.action.t === "takeCard" && l.action.card === card)?.key ?? null;
   const keep = (relic: string) => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
-  const relics = choice !== null && choice.choice !== "card" ? choice.options : [];
+  const relics = choice === null ? [] : relicsOffered(choice);
   return (
     <>
       <Bar {...props} />
@@ -263,6 +263,13 @@ export function removalEnds(f: FenceView, gold: number): boolean {
   if (f.removalUsed || !(onMap(game) || game.content.oneWay === "on")) return false;
   const left = gold - f.removalPrice;
   return !f.cards.some((c) => !c.sold && c.price <= left) && !f.relics.some((r) => !r.sold && r.price <= left);
+}
+
+/** Why a card stays in the deck while others can come out, or null for the shell's own word (core run/fence.ts `removableAt`). */
+export function staysWhy(card: CardId, deck: readonly { readonly card: CardId }[]): string | null {
+  const type = (id: CardId) => game.content.cards[id]?.type;
+  if (type(card) === "junk") return "Nothing takes it out of your deck.";
+  return type(card) === "attack" && deck.filter((c) => type(c.card) === "attack").length === 1 ? "It's your last attack." : null;
 }
 
 /** The shop, and over it the deck to take a card out of (the shell's TakeOut), which leaves the page under it out of reach. */
@@ -308,7 +315,7 @@ function Fence(props: Dressed) {
         <TakeOut
           top={framedOf(props.dress, props.box, o)?.bar ?? BAR_H}
           zone="remove"
-          cards={o.run.deck.map((c) => ({ uid: c.uid, face: faceOf(c), key: remove(c.uid) }))}
+          cards={o.run.deck.map((c) => ({ uid: c.uid, face: faceOf(c), key: remove(c.uid), why: staysWhy(c.card, o.run.deck) }))}
           words={{ ask: "Which one goes?", gone: ends ? "Gone for good. Nothing else here is in your reach, so your visit ends." : "Gone for the rest of the run.", take: "Take it out" }}
           price={<><Glyph name="gold" size={18} />{shop.removalPrice}</>}
           onBack={shut}
@@ -536,12 +543,6 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
 
 /** E ends the turn with nothing spent. */
 const keys: Views<Shape>["keys"] = (e, m, send) => {
-  // 1 to 9 pick up a card of the hand.
-  const nth = /^[1-9]$/.test(e.key) ? encounterOf(pageObs(m))?.hand[Number(e.key) - 1] : undefined;
-  if (nth !== undefined && route(m).view === "fight" && nth.playable) {
-    send({ kind: "local", msg: m.aim === (nth.uid as unknown as number) ? { t: "drop" } : { t: "aim", card: nth.uid as unknown as number } });
-    return true;
-  }
   const end = endTurnKey(m.legal);
   if (e.key.toLowerCase() === "e" && end !== null && route(m).view === "fight") {
     send({ kind: "act", key: end });

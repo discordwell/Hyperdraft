@@ -266,10 +266,25 @@ export class Model {
   private z = 0;
   private size = 1;
   private frame: Frame | null = null;
+  private cut: readonly [left: number, right: number, foot: number, top: number] | null = null;
 
   add(ink: string, x: number, y: number, z: number, w: number, h: number, d: number, grain: Grain = "rock", light = 0) {
     const s = this.size;
+    if (this.cut !== null) {
+      const [left, right, foot, top] = this.cut, a = Math.max(left, x+this.x), b = Math.max(foot, y+this.y);
+      [w, h] = [Math.min(right, x+this.x+w)-a, Math.min(top, y+this.y+h)-b];
+      [x, y] = [a-this.x, b-this.y];
+      if (w <= 0 || h <= 0) return;
+    }
     this.parts.push({ box: [s*x + this.x, s*y + this.y, s*z + this.z, s*w, s*h, s*d, ink, grain, light, this.parts.length], frame: this.frame });
+  }
+
+  /** Of what `build` adds, square to this lattice and at its size, only what lies in this part of it: from `left` to `right` and from `foot` to `top`, told from (`x`, `y`). */
+  within([left, right, foot, top]: readonly [number, number, number, number], [x, y]: readonly [number, number], build: () => void) {
+    const was = this.cut;
+    this.cut = [left+x, right+x, foot+y, top+y];
+    build();
+    this.cut = was;
   }
 
   /** What `build` adds, `size` times as large about the joint it stands in. */

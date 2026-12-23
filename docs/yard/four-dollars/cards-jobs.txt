@@ -59,15 +59,15 @@ Case Board|a filled step feeds next turn
 Caught Red-Handed|stop the blow and hit double
 Same Time Tomorrow|keep the hand on top of the pile
 Bluff|stop one blow
-Get Under His Skin|opens one man wide
+Get Under His Skin|his Grit is yours
 Cheap Shot|hit and bleed
-Talk Him Down|Block for how scared he is
-Kick Him When He's Down|bleeds a scared man
+Talk Him Down|scare him enough and he walks out
+Kick Him When He's Down|three kicks at a man half dead
 Bad Alibi|open him and draw
 Spill It|a card for each thing wrong with him
-A Little Pressure|pitch it to scare the room
+A Little Pressure|Bleeding as often as you can pay
 Size Him Up|bleed him if he swings, draw if not
-Every Angle|a hit for each thing wrong with him
+Every Angle|more for each thing wrong with him
 Rub Salt In|doubles the Bleeding, once
 Twist the Knife|a hit for each Bleeding
 Mutual Friend|his blow lands on his friends
@@ -87,7 +87,7 @@ Curtains|cash in the Bleeding
 Pick the Lock|free card, two if Paired
 Inside Man|Block, and free if Paired
 Sleeve Card|kept until the crowd swings
-Jimmy|a hit for each Paired card held
+Jimmy|take back what you pitched last turn, and pitch one more
 Palm a Card|put two back, draw three
 Pass the Hat|Block for each Paired card held
 Two Fingers|energy for a drink, more if Paired
@@ -116,13 +116,13 @@ Index Cards|pitch it as Block for the case so far
 Make the Connection|a card for each filled step
 Shorthand|small Block that draws
 Weed Out|throw one out, Block for the pile thrown out
-By the Book|hits twice once two steps are filled
-See Through Him|Exposed for each symbol in hand
+By the Book|a hit for each step still to fill
+See Through Him|every foot in the hand is wild
 Lateral Thinking|draws, and free with four symbols
 Process of Elimination|throw two out, draw two
 Train of Thought|a Hunch pays next turn
 Loose Thread|pitch it to draw next turn
-Method|a Hunch pays Grit
+Method|each new symbol pitched counts one more
 Throw the Book at Him|throw the hand out, a hit for each
 Airtight Case|filled steps hit the room each turn
 The Big Picture|a Hunch hits the room
@@ -136,7 +136,7 @@ Eureka|a Hunch gives two
 Mind Palace|a Hunch needs only three
 Closing Argument|a filled step hits the room
 The Whole Story|four symbols work the case by three
-Called Shot|a hit for each card seen
+Called Shot|a big blow, a turn late
 Shake Him Down|enough Grit works the case, with a hit
 Telegraphed|a hit that also blocks the man who swings
 Bar Brawl|three hits on the room for your Grit
@@ -157,22 +157,22 @@ Three-Card Monte|makes the hand Paired
 Get It in Writing|two things wrong with him work the case
 Double Entry|Paired cards pitched work the case more
 Black Coffee|sobers you up into cards
-Walk It Off|plain Block, a bit more
+Walk It Off|Block, and what they did to you is gone
 Brass Tacks|plain hit that draws on a kill
 Off the Books|works the optional step
-Fire Escape|Block now and next turn
+Fire Escape|Block, and the hand waits for tomorrow
 Roundhouse|hits the room, pitches as Block
 Burn the Letter|three cards, once
 Clipping|puts a card back for free Block
-Run For It|big Block, once
+Run For It|big Block now, an energy tomorrow
 Burned Bridges|big hit for a pitch less
 Clear Your Head|throw cards out for energy
 Lucky Break|two wilds at the foot
 Beat Him to It|sets the rival back
-Closing In|a hit for each filled step
+Closing In|free again each time a step fills
 Night Owl|free card, energy if pitched
 Crowd Control|Block for a crowd, or pitch it at one
-Dig In|doubles your Block
+Dig In|Block that grows with every copy played
 The Hard Way|big hit that leaves you open
 Settle the Score|Bleeding for every card pitched so far
 Clean Slate|throw two out and pitch one more

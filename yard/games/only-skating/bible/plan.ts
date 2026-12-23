@@ -2,7 +2,7 @@
 // (T3 round 5), with what the late notes placed at T4 settle (LN649 to LN652) and the owner's rules bound to
 // `engine.promise-examples` named in the promises that keep them (LN262, LN263). The T4 architect, round 4, 2026-12-20.
 //
-// It is the one place the checks read the game's plan (`harness/cmd/check.ts` `planPath`): `mechanic.contract` reads it
+// It is the one place the checks read the game's plan: `mechanic.contract` reads it
 // beside the two modules, `mechanic.scales-said` reads `scalesSaid` against every card's words, and
 // `engine.promise-examples` reads `promises` (promise N is `PROMISES[N - 1]`; a test names each by its number).
 //
@@ -10,16 +10,15 @@
 // equal to the pack. No number of a target in `yard/harness/targets.ts`
 // is copied here.
 
-import type { Plan } from "../../../harness/checks/types.ts";
+import type { Plan } from "../../../packages/lint/src/types.ts";
 import { FIGHT_KEYS, FOE_KEYS, PART_KEYS } from "../content/keys.ts";
 import { POOL } from "../mechanics/line/cards.ts";
 import { SCALES_SAID } from "../mechanics/line/scales.ts";
 import { story } from "./story.ts";
 
 /**
- * Section 11.2's promises in order: the shared core (1 to 42), the session arm (43 to 48), the codex arm (49 to 53).
- * Changed from the page, each on a late note: 7 counts an empty turn (LN652); 19 and 24 name the owner's rules they keep
- * (LN263, LN262); 32 is worded by arm (LN649).
+ * Section 11.2's promises in order: the shared core (1 to 42), then the gods' deal. Changed from the page, each on a late
+ * note: 7 counts an empty turn (LN652); 19 and 24 name the owner's rules they keep (LN263, LN262).
  */
 export const PROMISES = [
   // The shared core.
@@ -29,12 +28,12 @@ export const PROMISES = [
   "What the Ride on button shows their turn would take (the closing-in hit, their hits, the Grip spent or the wipe-out, the symbols decay takes, a god trick held or ended) is what happens.",
   "A landing that fells its foe carries on to the next foe on its right, then round from the left, through its Block.",
   "Riding never loses the line: every card's points stay, and only decay takes symbols.",
-  "Every turn she ends without landing, an empty turn included, they close in: one more hit of 2, then 4, 8, 16, doubling for each turn since her last landing. Only a landing sets it back.",
+  "Every turn she ends without landing, an empty turn included, they close in: one more hit of 2, then 4, 8, 16, doubling for each turn since her last landing. Only a landing sets it back, and from the tenth turn of a fight not even that.",
   "While a line rides, a turn of theirs that takes her health spends 1 Grip, and one Grip covers the whole turn. With no Grip she wipes out: 4 more health and one energy less next turn, and the line is kept.",
   "Each Hands symbol played gives 1 Grip. Decay never takes Grip and no feat reads it.",
   "After a turn she rides, the bar loses one symbol of each kind it holds, less what her flips save. Points never decay.",
   "The line's multiplier works on the points of tricks only; a plain card's points add after. It is spin's figure, with 0.25 more for each symbol on the bar and 0.5, 1 or 2 more for two, three or four kinds (LN665, LN666).",
-  "Four spins on the bar when she lands is a 720: the landing takes the arm's jump.",
+  "Four spins on the bar when she lands is a 720: the landing takes the jump to four times.",
   "Ride with four grinds leading and her Block does not fall at her next turn's start: Last Rail.",
   "Ride with four Hands leading and the closing-in hit is held, its count still doubling: Dead Hang. Everything held lands when she rides without Hands leading, or lands with a foe still standing. A landing that ends the fight pays none of it.",
   "Ride with four flips leading and nothing comes off the bar that turn, by decay or by a foe: Four Under.",
@@ -60,24 +59,18 @@ export const PROMISES = [
   "The shop sells seven cards, two of them sold only there, three parts and one removal she can back out of.",
   "A fix changes a card's cost, its symbols or its clause, never a number alone.",
   "Lingering earns nothing: a fight pays the same however long it ran, and no reward reads a line's size.",
-  "Nothing counts down: no status lasts an announced number of turns, and no rule fires on a turn's number.",
+  "Nothing counts down: no status lasts an announced number of turns, and one rule alone waits for a turn's number: from the tenth turn of a fight they close in even when she lands, so no fight goes round for ever.",
   "No fight is left that she can neither win nor lose: on every turn the line holds a card she may land it.",
   "`progress` never falls.",
   "No rule forbids a first-turn kill, a boss's included.",
   "Nothing is hidden but the Forewarned's intent while her line rides, and landing shows it.",
-  // `bargain: "session"`.
-  "A blessing is asleep until its debt is let go, and awake for good after.",
-  "A debt's Bailiff is in her next fight and every fight after until the debt goes. Landing the feat led by his god's kind while he stands lets it go: he leaves and the blessing wakes.",
-  "His first hit is larger for each blessing she held when she took his, and doubles each turn he stands. Knocked out, he is gone for that fight and the debt stands.",
-  "Each fight she wins that he leaves unpaid takes 4 of her most health, never under 30.",
-  "At a Rest she may hand back a blessing still asleep, with its debt.",
+  // The gods' deal.
+  "A blessing works from the moment she takes it, for good.",
+  "A debt's Bailiff comes to her next fight and every fight after until the debt goes: as many as the act's number stand there as a fight opens, the oldest debts' first, and one more walks in each turn. Landing the feat led by his god's kind while he stands pays it, and from then on he fights for her: each time she lands he hits too, harder for each trick of his god's kind she has landed in that fight.",
+  "His first hit is larger for each blessing she held when she took his, never falls on a fight's first turn, and doubles each turn after it. Knocked out, he is gone for that fight and the debt stands.",
+  "A debt a feat has paid is paid for the run; a fight takes nothing for one she still owes.",
+  "A blessing once taken cannot be handed back.",
   "A flip is spent in place of the symbol it saves and goes no other way; Block stops the closing-in hit; Grip lasts the whole fight.",
-  // `bargain: "codex"`.
-  "A blessing works from the moment it is taken. Taking it costs 6 health and 6 of her most health, and at a Rest in Acts 1 to 3 that Rest's heal or fix.",
-  "Each new debt brings a Bailiff's line before her next foe: her cards that print symbols, face up, hands of three, five hands at most, one landing, nothing to hit. Any kind pays any god, new debts first.",
-  "A new debt missed costs its toll once and stays on the board. It costs nothing more and counts only against the secret ending.",
-  "The longest kind adds damage for its length and for each turn ridden, and spin's figure is half the owner's.",
-  "Every kind decays, flips too; each flip held saves one kind and stays; the closing-in hit passes Block; Grip lasts until she lands; played tricks stay out of the deck until she lands.",
 ] as const;
 
 export const plan: Plan = {

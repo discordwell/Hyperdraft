@@ -11,10 +11,13 @@ import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import type { CageState } from "../mechanics/types.ts";
+import { holdsOne } from "../mechanics/cage/deals.ts";
 import { fieldAhead, fieldNow } from "../mechanics/cage/field.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
+import { doorsAhead, hearDoors } from "../mechanics/cage/gate.ts";
+import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import type { CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf } from "./shape.tsx";
-import { dueOf, END_PAYLOADS, handUp } from "./shape.tsx";
+import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy, worksOf } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
 export function waits(state: GameState): boolean {
@@ -50,7 +53,7 @@ export function barsAfterEnd(game: Game, state: GameState, payload: EndPayload):
 
 /**
  * The bars an end leaves standing on his next turn where no door is shut and nothing gets out: its press stepped on a
- * copy, so a guard's Cut the Bars has taken its own. A move he cannot see is not told: the bars are then those of now
+ * copy, so a move that cuts the bars has taken its own. A move he cannot see is not told: the bars are then those of now
  * less the cuts he is shown.
  */
 function barsStanding(game: Game, state: GameState, o: Observation, l: LegalAction, unknown: boolean): number {
@@ -65,20 +68,8 @@ function barsStanding(game: Game, state: GameState, o: Observation, l: LegalActi
 }
 
 /**
- * Whether an end takes the last of his health, so the run ends: its press stepped on a copy and the run lost there. A
- * part of the hits that cannot be known (a hidden move, a card not seen) never says so: the known part must end it.
- * Regression (T7 r10 p1, looker-screen 2, 2026-12-15): the boss's last END TURN said "they hit you for 8, and 3 gets
- * past your Block" at 2 health, and the run ended on the press with no word that it would.
- */
-export function endsRunOf(game: Game, state: GameState, l: LegalAction, known: { readonly takes: number; readonly afterBlock: number; readonly unknown: boolean }): boolean {
-  const r = step(game, state, l.action, { events: false });
-  const lost = r.ok && r.state.screen.screen === "over" && r.state.screen.result === "lost";
-  return lost && (!known.unknown || known.takes + known.afterBlock >= state.run.hp);
-}
-
-/**
  * One end of the turn, as its press would play it (core `endTurnPlan` on a copy): what the door does (the cage's `shut`
- * or `burst` event, nothing on an empty cage), the health a held door takes (its `held` event), who it shuts in or lets
+ * or `burst` event, nothing on an empty cage), the health a held door takes (its `held` event) and all this end takes, who it shuts in or lets
  * out (everything in the cage as the door is judged), whether it clears the room, the hits after
  * it, the bars left standing, whether it ends the run, and the dares it judges. Null when the pack does not take this
  * end now.
@@ -93,7 +84,8 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   const outs = mech.flatMap((e) => outIn(e) ?? []);
   const does = said(mech, CAGE, "burst").length > 0 ? "burst" : said(mech, CAGE, "shut").length > 0 || (outs.length > 0 && cage.door.press !== "none") ? "shut" : "none";
   // Who is in the cage as the door is judged: what walks in by itself then too (mechanics/cage/foes).
-  const inside = cage.door.then?.inside ?? cageStateOf(state)?.inCage ?? [];
+  const now = cageStateOf(state)?.inCage ?? [];
+  const inside = cage.door.then?.inside ?? now;
   const key = l.key as string as ActionKey;
   const takes = said(mech, CAGE, "held").reduce((a, n) => a + n, 0);
   const unknown = p.unknown.length > 0;
@@ -102,6 +94,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   const bars = p.taken ?? 0;
   // What hits him before they move is his to lose too: the Third Chair's ram as the door shuts (mechanics/cage/foes; 2026-12-22).
   const [total, afterBlock] = [p.total + (p.early?.total ?? 0), p.afterBlock + (p.early?.afterBlock ?? 0)];
+  const dare = { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") };
   return {
     payload,
     key,
@@ -109,16 +102,27 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     name: spokenName(o, key),
     does,
     takes,
+    costs: Math.max(0, p.lost),
     caught: does === "shut" ? inside.filter((uid) => !outs.includes(uid)) : [],
     out: does === "burst" ? inside : [],
+    walksIn: inside.filter((uid) => !now.includes(uid)),
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
     hits: { total, bars, afterBlock, unknown },
     barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cage.door.then?.bars ?? cage.bars) - bars) : barsStanding(game, state, o, l, unknown),
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
-    endsRun: !p.closes && endsRunOf(game, state, l, { takes, afterBlock, unknown }),
-    dare: { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") },
+    doors: doorsAhead(encSim({ game, state, log: createLog(false) }), payload),
+    ...sinksIn(mech, cage),
+    endsRun: p.falls,
+    dare,
   };
+}
+
+/** The card SCP-106 takes with him in an end's plan: the one he is behind now. */
+function sinksIn(mech: readonly MechEvent[], cage: CageView): Pick<EndOffer, "sinks"> {
+  const on = mech.flatMap((e) => signIn(e) ?? []).find((s) => s.kind === "sinks")?.on;
+  const at = cage.things.flatMap((x) => x.foe?.behind ?? []).find((b) => on !== undefined && "card" in on && b.card === on.card);
+  return at === undefined ? {} : { sinks: { card: at.card, name: at.name } };
 }
 
 const NO_CELL_BARS: EndOffer["cellBars"] = { spare: 0, kept: 0, taken: 0 };
@@ -149,21 +153,24 @@ const GIVES_BACK: ReadonlySet<string> = new Set(["prizeBack", "prizeAllBack"]);
 /**
  * The state a play is tried on, and the things whose move it would give away (2026-12-22). A card that turns a thing's
  * move into Fright is tried with each hidden move as one that hits for none, so nothing the page shows before the play
- * tells what he has not seen: those things' numbers are the least the play does (`atLeast`).
+ * tells what he has not seen: those things' numbers are the least the play does (`atLeast`). Under One More Crisp a play
+ * is tried with no card left to come up, so holding one never shows that the next is Buffering.
  */
 function triedOn(game: Game, state: GameState, card: number, cage: CageView | undefined): { readonly state: GameState; readonly unseen: ReadonlySet<number> } {
   const held = state.run.deck[card as CardUid];
   const def = held === undefined ? undefined : game.content.cards[held.card];
   const face = def === undefined || def.type === "junk" ? null : held!.tier > 0 ? def.upgraded : def.base;
   const unseen = new Set(face?.effect.some((op) => op.op === "mech" && GIVES_BACK.has(op.ev)) === true ? (cage?.things ?? []).filter((x) => x.marks.some((m) => m.id === "hiding")).map((x) => x.uid) : []);
-  if (unseen.size === 0) return { state, unseen };
+  const blind = holdsOne(game);
+  if (unseen.size === 0 && !blind) return { state, unseen };
   const copy = cloneState(state);
+  if (blind && copy.screen.screen === "encounter") Object.assign(copy.screen.enc.piles, { window: [], unseen: [], discard: [] });
   if (copy.screen.screen === "encounter") for (const e of copy.screen.enc.enemies) if (unseen.has(e.uid) && e.intent !== null) e.intent = { ...e.intent, hesitate: true };
   return { state: copy, unseen };
 }
 
-/** What ending the turn now plays, as core's forecast plays it on a copy: each thing's next move and its statuses as its intent reads them (a move the cage hides is left out), every sign of the things' own rules, and the Fright a noise typed again gives each thing (`CageTurn.typed`). */
-type Ahead = { readonly moves: ReadonlyMap<number, Omit<NonNullable<ThingAfter["move"]>, "prized">>; readonly signs: readonly FoeSign[]; readonly typed: Readonly<Record<string, number>> };
+/** What ending the turn now plays, as core's forecast plays it on a copy: each thing's next move and its statuses as its intent reads them (a move the cage hides is left out), every sign of the things' own rules, the Fright a noise typed again gives each thing (`CageTurn.typed`), and what it does to the Doorman (`CageTurn.doors`). */
+type Ahead = { readonly moves: ReadonlyMap<number, Omit<NonNullable<ThingAfter["move"]>, "lost">>; readonly signs: readonly FoeSign[]; readonly typed: Readonly<Record<string, number>>; readonly kept: readonly number[]; readonly doors: DoorsDo | null };
 
 /** The Fright an event gives a thing, its nerve's or the panic past it (rules.ts `frighten`), or null. */
 function frightIn(e: GameEvent): { readonly on: number; readonly n: number } | null {
@@ -178,7 +185,9 @@ function aheadOf(game: Game, state: GameState): Ahead {
   const typed: Record<string, number> = {};
   // From a Typewriter's sign until what it scared runs in, all the Fright there is is that noise's.
   let typing = false;
+  const doors = hearDoors(es);
   const listen = (e: GameEvent): void => {
+    doors?.hear(e);
     const now = signsIn([e]);
     signs.push(...now);
     if (now.length > 0) typing = now.at(-1)!.kind === "types";
@@ -186,9 +195,12 @@ function aheadOf(game: Game, state: GameState): Ahead {
     const got = typing ? frightIn(e) : null;
     if (got !== null) typed[String(got.on)] = (typed[String(got.on)] ?? 0) + got.n;
   };
-  const plan = planOf(es, forecastTurn(es, cageStateOf(state)?.foes === undefined ? {} : { listen }));
+  const turn = forecastTurn(es, cageStateOf(state)?.foes === undefined && doors === null ? {} : { listen });
+  const plan = planOf(es, turn);
   const moves = new Map(plan.actors.flatMap((a) => (a.uid === null || a.statuses === null || a.arrival !== null || a.unknown ? [] : [[a.uid as unknown as number, { intent: a.intent, statuses: a.statuses }] as const])));
-  return { moves, signs, typed };
+  // A hand that stays whole says nothing of any one card.
+  const hand = es.enc.piles.hand.length;
+  return { moves, signs, typed, kept: turn.kept.length > 1 && turn.kept.length >= hand ? [] : turn.kept.map((u) => u as unknown as number), doors: doors?.said() ?? null };
 }
 
 /** The cards a field took from his hand among some events. */
@@ -221,29 +233,36 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     const cage = observeMech(encSim({ game, state: r.state, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined;
     if (cage === undefined) continue;
     const next = aheadOf(game, r.state);
+    const does = signsIn(r.events);
+    const walks = new Map(does.flatMap((s) => (s.kind === "walksOut" && "thing" in s.on ? [[s.on.thing, s.n ?? 0] as const] : [])));
     // A card that finds a hider shows its move only once it is played: `now` holds no move of it.
     const moved = (t: CageThing): Pick<ThingAfter, "move"> => {
       const was = now.moves.get(t.uid), then = next.moves.get(t.uid);
-      return was === undefined || then === undefined || t.inCage || drawn(was.intent) === drawn(then.intent) ? {} : { move: { ...then, prized: t.marks.some((m) => m.id === "prize") } };
+      return was === undefined || then === undefined || t.inCage || drawn(was.intent) === drawn(then.intent) ? {} : { move: { ...then, lost: lostBy(t) } };
     };
     out[l.key as string] = {
       bars: cage.bars,
       ...(cage.counted === undefined ? {} : { counted: cage.counted }),
       push: cage.push,
       pays: cage.pays,
+      ...(cage.oneHand === undefined ? {} : { oneHand: cage.oneHand }),
       ...(cage.offer === undefined ? {} : { offer: cage.offer }),
       door: cage.door,
+      ...(cage.stored === undefined ? {} : { stored: cage.stored }),
       block: r.state.screen.enc.player.block,
       hp: r.state.run.hp,
       hype: cageStateOf(r.state)?.hype ?? null,
       noise: cage.noise,
       chalk: (cage as CageView & { readonly chalk?: number }).chalk ?? 0,
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),
-      does: signsIn(r.events),
+      shutsIn: (seen?.things ?? []).map((t) => t.uid).filter((u) => !cage.things.some((t) => t.uid === u)),
+      does,
       signs: next.signs,
       takes: takenIn(r.events),
       typed: next.typed,
-      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...moved(t) }])),
+      kept: next.kept,
+      doors: next.doors,
+      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(t.foe?.card === undefined ? {} : { works: worksOf(t, next.signs)! }), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...(walks.has(t.uid) ? { walks: walks.get(t.uid)! } : {}), ...((pair) => (pair === undefined ? {} : { pair }))(t.marks.find(isPairing)), ...moved(t) }])),
     };
   }
   return out;
@@ -260,6 +279,8 @@ export function turnFrom(game: Game, state: GameState, o: Observation): CageTurn
     signs: now.signs,
     field: fieldAhead(encSim({ game, state, log: createLog(false) })),
     typed: now.typed,
+    kept: now.kept,
+    doors: now.doors,
     dare: (o.screen.mech?.[DARE] as unknown as DareView | undefined) ?? NO_DARE,
     ends: endsOf(game, state, o, cage),
     previews: previewsOf(game, state, o.legal, now),

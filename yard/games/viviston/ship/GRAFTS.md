@@ -4,6 +4,8 @@ Asked for so, 2026-12-23. For whoever paints them and whoever makes them move. H
 what each piece is, how it is joined to her, what moves, its outline, and its two ways. The rules are in `content/parts/taken.ts` and `taken-rare.ts`, whose a
 part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`. What she grows herself is in `GROWN.md`.
 
+**A few of them rest**: no ship carries them at present, and nothing else offers them. Which ones, says `RESTS` in `content/parts/found.ts`. "Off a" names the ship that they come back on. A run that has one keeps it, so its picture and its movement are wanted, but after all the others. (Asked for so, 2026-12-23.)
+
 **What holds for all of them**
 
 - Every piece stays in sight, and nothing covers it.
@@ -74,8 +76,8 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Lunge:** the muscle is five times as long, and the ring goes straight on to the ship that broke the container.
 - **Metal, Any Hull:** the ring has a second, harder row of cutters, and comes up for a ship that breaks as well.
 
-### Wire Net (`bagOfBolts`), off a Fuse
-- **Was:** the cage of alloy mesh that kept a Fuse's fuel cells apart.
+### Wire Net (`bagOfBolts`), off a Catcher
+- **Was:** the net of alloy mesh that a Catcher spreads between its outriggers, in the way of whatever is thrown.
 - **Joined:** the mesh hangs between two slate booms that stand in one collar. A muscle draws each boom, and filaments run along the edge of the mesh. It takes hold by itself.
 - **Moves:** the booms swing wide, the mesh sweeps once through everything adrift or over one stack on her back, the booms cross, and one bundle hangs there, broad enough for the ribs on both sides.
 - **Outline:** a round, lumpy bundle in mesh under two crossed booms.
@@ -140,7 +142,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Wide Line:** the fork has two more prongs of bone further out, which turn the ship lengthwise, and it covers the ribs on both sides.
 - **Metal, Tightening Line:** a slate drive in the last joint draws the fork tighter by a step with each blow the ship takes.
 
-### Perch (`hatStand`), off a Rookery, out of a Looter's hold
+### Perch (`hatStand`), off a Rookery
 - **Was:** the bar on which one of a Rookery's small ships rests in its dock.
 - **Joined:** her bone has grown up round the foot of the post. A padded crossbar, a latch over it, filaments into the latch.
 - **Moves:** another arm lays its wrist on the bar, and the latch folds over it. The arm goes slack while its hand goes on holding, and in the shoulder it no longer needs a fresh arm unfolds.
@@ -167,7 +169,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Stoop (`bigLoudOne`), off a Peregrine
 - **Was:** the spar that carries a Peregrine up before it drops.
 - **Joined:** her bone has grown into its foot. One long muscle runs up the inside of the curve.
-- **Moves:** the spar bends far back under the load and lets go at the highest point. The load hangs over the fight until the turn ends, comes down on the ship, and is twice as large when it lands.
+- **Moves:** the spar bends far back under the load and lets go at the highest point. The load hangs over the fight until the turn ends, comes down on the ship, and is larger when it lands.
 - **Outline:** a single tall, thin spar in a high curve, a small box at its tip.
 - **Own, Breaks Up:** the load goes in a skin with many chambers, which parts at the top, and a piece falls on every ship.
 - **Metal, Pins Down:** the slate tip of the spar goes with the load, and holds the ship where it lands.
@@ -305,7 +307,7 @@ Nothing a player reads was changed.
 
 ## The first ten
 
-The Trip Hammer has a picture already. These ten next: they show the three peoples, both sizes, and every kind of join, and seven of them are common parts, the ones a wreck shows most often.
+The Trip Hammer has a picture already. Of these, whatever rests waits until it comes back. These ten next: they show the three peoples, both sizes, and every kind of join, and seven of them are common parts, the ones a wreck shows most often.
 
 | | Part | The moment to paint | Why this one |
 |---|---|---|---|

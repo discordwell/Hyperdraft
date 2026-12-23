@@ -2,7 +2,7 @@
 // docs/yard/delve/mechanic/synthesis.md that the module holds (2, 6, 13, 14, 16, 20, 21, 23, and 1 and 7 through the
 // engine), the rules it adds around the Work (rime, the draw, the first hand, the dark of each place), and the
 // contract's X4b members as the course gives them (the forge between fights, a card's words on every screen, an event's
-// words in the narration, rime as an enemy's word). Its value at the search's leaf, and a player that reads it, are in
+// words in the narration, frozen blocks). Its value at the search's leaf, and a player that reads it, are in
 // value.test.ts (T4 round 3 moved them there, so the unit that owns value.ts owns its examples). T4 round 4 adds the
 // three roads through the engine (9.0's mason and smith, promises 28 and 29), the forecast with Temper's lift (promise
 // 30), Light the Room keeping its block (promise 33; LN99), a spike first in the first hand (promise 20, round 6), and
@@ -21,7 +21,7 @@ import { forgeApply, forgeMenu } from "../mechanics/course/forge.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
-import { NEVER_RAISED, courseText } from "../mechanics/course/words.ts";
+import { courseText } from "../mechanics/course/words.ts";
 import { temperTiers } from "../mechanics/course/standing.ts";
 import { forecast, forecastWork } from "../mechanics/course/forecast.ts";
 import { rowView } from "../mechanics/course/data.ts";
@@ -220,36 +220,19 @@ describe("the seam (2.9)", () => {
   });
 });
 
-describe("rime (2.8): a foe's rime freezes the rightmost free blocks through Wren's next turn", () => {
-  it("the Thaw's Frost Breath freezes blocks 3 and 4 for the next turn", () => {
-    const s = fightOf("thaw", ["pick", ...BRACES]);
-    const { state, events } = work(s, "");
-    expect(courseEvents(events)).toContain("rimed:2");
-    expect(courseIn(state).rime).toEqual({ n: 2, until: 2 });
-    const [b] = inHand(state, "brace");
-    expect(legalAction(fixture, state, `endTurn:${b}@3`)).toBeNull();
-    expect(legalAction(fixture, state, `endTurn:${b}@1`)).not.toBeNull();
-    expect(view(state).mech![COURSE]).toMatchObject({ blocks: [{ rime: false }, { rime: false }, { rime: true }, { rime: true }] });
-  });
-
-  it("rime thaws at the start of the turn after, and two rimes in one foes' turn add up", () => {
-    const s = edit(fightOf("thaw", BRACES), (es, c) => {
-      const hit = { amount: 5, attack: true, flags: ["rime:2"], source: { src: "enemy" as const, enemy: foeAt(fightOf("thaw", BRACES), 0) } };
-      course.beforeBlock!(es, c as never, hit);
-      course.beforeBlock!(es, c as never, hit);
-    });
-    expect(courseIn(s).rime).toEqual({ n: 4, until: 2 });
+// What the Thaw freezes, and when, is in foe-thaw.test.ts.
+describe("frozen blocks (2.8)", () => {
+  it("a fight saved before 2026-12-22 holds how many were frozen, not which: they are the rightmost free ones, and they thaw at the start of the turn after", () => {
+    const s = edit(fightOf("thaw", BRACES), (_es, c) => void (c.rime = { n: 2, until: 1 }));
+    const [b] = inHand(s, "brace");
+    expect(legalAction(fixture, s, `endTurn:${b}@3`)).toBeNull();
+    expect(legalAction(fixture, s, `endTurn:${b}@1`)).not.toBeNull();
+    expect(view(s).mech![COURSE]).toMatchObject({ blocks: [{ rime: false }, { rime: false }, { rime: true }, { rime: true }] });
     const thawed = edit(s, (es, c) => {
-      es.enc.turn = 3;
+      es.enc.turn = 2;
       course.hooks.turnStart!(es, c as never);
     });
     expect(courseIn(thawed).rime).toEqual({ n: 0, until: 0 });
-  });
-
-  it("X4b's enemy word: { op: \"mech\", id: \"course\", ev: \"rime\" } freezes as the hit word does, and says so", () => {
-    const s = edit(fightOf("thaw", BRACES), (es, c) => course.enemyOp!.apply(es, c as never, "rime", 2, null));
-    expect(courseIn(s).rime).toEqual({ n: 2, until: 2 });
-    expect(course.enemyOp!.text("rime", 2)).toBe("freezes the 2 rightmost blocks of the course with nothing built on them for your next turn");
   });
 });
 
@@ -333,6 +316,9 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
   /** The move further on that a foe of a fight's first wave opens on, as Miners who come in together do; undefined for the rest. */
   const opensOn = (g: Game, id: string, i: number) => g.content.cases[id as keyof typeof g.content.cases]!.enemies[i]?.opensOn;
 
+  /** The move of none of its order that its room gives such a foe to make first (`EnemySlot.opensWith`); undefined for the rest. */
+  const roomGives = (g: Game, id: string, i: number) => g.content.cases[id as keyof typeof g.content.cases]!.enemies[i]?.opensWith?.[0];
+
   /**
    * Every foe of the game's fights, at each fight's start, whose pattern repeats (a cycle): the ones that do not open on
    * the first move their plate lists, by fight and kind. Empty when every one opens on its first.
@@ -344,6 +330,12 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
       read(s, g).enc.enemies.forEach((e, i) => {
         const p = g.content.enemies[e.enemy]!.pattern;
         if (p.then.kind !== "cycle") return;
+        // One whose room gives it a move to make first shows it, and its order has yet to start.
+        const given = roomGives(g, id, i);
+        if (given !== undefined) {
+          if (e.cursor.taken !== 0 || e.intent!.action !== given) off.push(`${id}: ${e.enemy} opens on ${e.intent!.action}, not on the move its room gives it`);
+          return;
+        }
         const order = [...p.opener, ...p.then.order];
         const first = opensOn(g, id, i) ?? firstMove(p);
         const shows = e.intent!.action;
@@ -372,8 +364,8 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
    * the course, each foe's line is followed by its moves in the content's order. LN94 (2026-12-11, the maintainer; ask
    * T5-moves-first-turn): a foe that repeats its moves has its first marked next before it has moved, unread or not,
    * since it opens on that move whatever the dark hides (the content's `firstMoveShown`), and of Miners who come in
-   * together the second has its second marked (`opensOn`); once it has moved unread,
-   * none is marked. A foe that picks says so and has none marked. Returns what is wrong, by fight and foe; empty when
+   * together the second has its second marked (`opensOn`); once it has moved unread, none is marked, but for one whose
+   * room gave it a move to make first: its first is next then. A foe that picks says so and has none marked. Returns what is wrong, by fight and foe; empty when
    * every line is right.
    */
   function textMoves(g: Game): string[] {
@@ -381,14 +373,15 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
     for (const f of hallFights()) {
       const s = opening(g, f.id);
       const lit = edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, -1, { width: 0 }), g);
-      // After one Work with nothing laid and no light: every foe has moved, unread.
+      // After one Work with nothing laid and no light: every foe that acts on turn one has moved, unread.
       const moved = work(s, "", g).state;
       for (const [when, x] of [["unlit", s], ["lit", lit], ["unlit, moved", moved]] as const) {
         if (x.screen.screen !== "encounter") continue;
         const lines = renderObservation(observe(g, x)).split("\n").filter((l) => l.startsWith("    Moves: "));
         const foes = read(x, g).enc.enemies;
         // A4 (2026-12-18): a foe called in on the foes' turn (the Horn Hall's miner) has not moved yet, so its first is next.
-        const there = new Set(read(s, g).enc.enemies.map((e) => e.uid));
+        // So is that of one who sits turn one out (its Horn-blower, 2026-12-22).
+        const there = new Set(read(s, g).enc.enemies.filter((_, i) => g.content.cases[f.id]!.enemies[i]?.late !== true).map((e) => e.uid));
         if (lines.length !== foes.length) wrong.push(`${f.name}, ${when}: ${lines.length} lines of moves for ${foes.length} foes`);
         const seen = view(x, g).enemies;
         foes.forEach((e, i) => {
@@ -403,7 +396,7 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
               ? line.includes("picks at random") && !line.includes("(next)")
               : !order.includes(name(e.intent!.action))
                 ? line.includes(`this turn ${name(e.intent!.action)} instead`) && !line.includes("(next)")
-                : when === "unlit, moved" && there.has(e.uid) && seen[i]!.intentHidden === true
+                : when === "unlit, moved" && there.has(e.uid) && roomGives(g, f.id, i) === undefined && seen[i]!.intentHidden === true
                   ? line.includes("which is next is not seen") && !line.includes("(next)")
                   : line.includes(`${order[at % order.length]} (next)`) && !line.includes("which is next is not seen"));
           if (!right) wrong.push(`${f.name}, ${when}, ${e.enemy}: "${line}"`);
@@ -417,7 +410,7 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
   // the lost move.
   it("promise 27: the rule is the course's, in 2.11's words", () => {
     expect(course.rules.find((r) => r.id === "light.order")?.text).toBe(
-      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Some foes who come in together open apart: the second on the second of its moves, and the third on the third. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them.",
+      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Of some foes who come in together, the second opens a move further on. A foe that opens on a move outside its order starts the order after it. A move it loses, or makes another in place of, is skipped.",
     );
   });
 
@@ -449,9 +442,9 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
       // The Lampstone stands beside the course, as after the Work it is laid.
       const lit = edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, -1, { width: 0 }), pack);
       const shown = (x: GameState) => view(x, pack).enemies.map((e) => e.intentHidden === true);
-      // 2026-12-22: the front Miner's pick lies on the course, a Hound bites at its block, a Lamp-eater eats a light, and the Lamp-thief's Snatch counts those in his sack.
+      // 2026-12-22: the front Miner's pick lies on the course, a Hound bites at its block, a Lamp-eater eats a light, and the Lamp-thief's Snatch counts those in his sack. A move that is none of its order's hides nothing.
       const kinds = read(s, pack).enc.enemies.map((e) => (e.enemy as string).replace("delve_", ""));
-      const marks = kinds.map((k, i) => (k === "household" ? kinds.indexOf(k) === i : ["hound", "hungry", "thief"].includes(k)));
+      const marks = kinds.map((k, i) => (k === "household" ? kinds.indexOf(k) === i : ["hound", "hungry", "thief"].includes(k) || roomGives(pack, f.id, i) !== undefined));
       expect([f.name, shown(s)]).toEqual([f.name, marks.map((m) => !m)]);
       expect([f.name, shown(lit)]).toEqual([f.name, shown(s).map(() => false)]);
       for (const e of read(s, pack).enc.enemies) {
@@ -744,6 +737,19 @@ describe("promise 21: on the meadow an unlit foe strikes past Guard, not past wa
     expect(darkHits(fixture, true)).toBe(0);
   });
 
+  // Regression (2026-12-22): who sleeps by the seam steps in front as the Work that woke it ends, so the front foe, whose
+  // blow Wren had read and laid Guard against, struck past it out of the dark.
+  it("promise 21: a foe that another steps in front of stays in the light for that turn, and is in the dark from the next", () => {
+    const guarded = (s: GameState): GameState => edit(s, (es) => void (es.enc.player.block = 9));
+    const stepped = edit(guarded(fightOf("pack", BRACES)), (es) => void addEnemy(es, foeId("wolf"), { origin: arrivalOrigin(es, foeId("wolf")), cast: null, ownStep: null, from: null, at: 0 }));
+    const read = (s: GameState): boolean[] => view(s).enemies.map((e) => e.intent !== null);
+    const met = (t: { readonly events: readonly EventBlock[] }): number[] => hitsOnWren(t.events).map((e) => (e.e === "hit" ? e.absorbed : 0));
+    const one = work(stepped, "");
+    expect([read(stepped), met(one)]).toEqual([[true, true, false], [FOE.wolf.hit, 0]]);
+    const next = guarded(one.state);
+    expect([read(next), met(work(next, ""))]).toEqual([[true, false, false], [FOE.wolf.hit, 0, 0]]);
+  });
+
   it("break: a hit out of the dark that passes a wall, caught by promise 21's example", () => {
     const planted: Mechanic = {
       ...course,
@@ -924,13 +930,15 @@ describe("promises 1 and 7 through the engine", () => {
   });
 
   it("F4's other way: under `seamPays` \"whole\" a seam dug in part pays nothing; loose ore always pays", () => {
-    // The close reads the fight it closes (LN117: a harder fight pays more), so it is given the fight's own sim.
+    // The close reads the fight it closes (a fight chosen on the map pays more), so it is given the fight's own sim.
     const close = (game: Game, c: Partial<CourseState>) => {
       const s = fightOf("wolf", BRACES, { game });
       return course.run!.close(read(s, game), { ...courseIn(s, game), ...c } as never, { ore: { 2: 1 } });
     };
     const whole = withTuning({ seamPays: "whole" });
     expect(close(fixture, { dug: 2, loose: 1 })).toEqual({ ore: { 2: 4 } });
+    // 2026-12-22: what went up in Burst the Vein's blast is not paid.
+    expect(close(fixture, { dug: 2, loose: 1, burnt: 3 })).toEqual({ ore: { 2: 1 } });
     expect(close(whole, { dug: 2, loose: 1 })).toEqual({ ore: { 2: 2 } });
     expect(close(whole, { dug: 4, loose: 1, seam: { metal: 2, ore: 0, start: 4 } })).toEqual({ ore: { 2: 6 } });
   });
@@ -940,8 +948,8 @@ describe("promises 1 and 7 through the engine", () => {
 const foeHits = (events: readonly EventBlock[]): number[] => flat(events).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [e.amount] : []));
 
 /**
- * 9.0's mason (seed 2's rows; round 6's numbers: three drystone walls under a bluesilver Fold are two steps past the
- * first, so a mend is 8 and 3 times 8, 32), on the fixture's caves fight against the Great Tor, whose 999 health keeps
+ * 9.0's mason (seed 2's rows; three drystone walls under a bluesilver Fold: a card laid next to a wall mends it, or has it
+ * hit, for 6 times 8, 48), on the fixture's caves fight against the Great Tor, whose 999 health keeps
  * the fight going. The deck is what the rows lay: three bluesilver walls, a bluesilver Fold, Mattock and Chisel, and a
  * Swing Through, seven cards on a five-block course, so every one is in hand. Turn 1 lays two walls, the Mattock and
  * the Chisel; turn 2 the Fold, a Swing Through and the third wall under it; turn 3 a Swing Through before that wall.
@@ -988,17 +996,15 @@ function smith(game: Game = fixture) {
 }
 
 describe("promises 28 and 29 through the engine: 9.0's mason and smith, under round 6 and LN92", () => {
-  // Round 6 (16.0 item 3): the Fold pays from the second drystone wall. The wall laid under the standing Fold strikes its
-  // whole 32 as it stands (T5 r8 wrote back strike-base, its own 8; T5 r9 strike-whole again) and 32 as Swing Through
-  // fires it again;
-  // turn 3's five fires strike 32 each, 160.
-  it("promise 28: the mason's turns: two walls stand; the third, built under the Fold, strikes 32 and 32; then every wall strikes 32, the Fold among them", () => {
+  // The Fold laid on block 3 has the wall to its left hit for 24 (two other walls), and the Swing Through to the Fold's
+  // right has the Fold hit for 24. On turn 3 the Swing Through stands between the Fold and the third wall: the Fold hits for
+  // 48 and the wall is mended 48.
+  it("promise 28: the mason's turns: the Fold laid has the wall to its left hit, the Swing Through the Fold; with three walls the Swing Through between two has one hit for 48 and mends the other 48", () => {
     const { hits, events } = mason();
-    expect(hits).toEqual([[18, 8], [32, 32], [32, 32, 32, 32, 32]]);
-    // Turn 2: the two walls mend 8 each before the Fold stands (no strike), the Fold stands and rings, the third wall
-    // stands, and mends 32 on its second fire.
-    expect(events[1]!.filter((e) => /^(built|rang|mended)/.test(e))).toEqual(["mended:8", "mended:8", "built:1", "rang:1", "built:1", "mended:32"]);
-    expect(events[2]!.filter((e) => e.startsWith("mended"))).toEqual(["mended:32", "mended:32", "mended:32", "mended:32", "mended:32"]);
+    expect(hits).toEqual([[18, 8], [24, 24], [48]]);
+    // Each wall mends its own 8 at each fire, and strikes for none of it: the third fires twice after the Swing Through.
+    expect(events[1]!.filter((e) => /^(built|rang|mended)/.test(e))).toEqual(["mended:8", "mended:8", "built:1", "rang:1", "built:1", "mended:8"]);
+    expect(events[2]!.filter((e) => e.startsWith("mended"))).toEqual(["mended:8", "mended:8", "mended:8", "mended:48", "mended:8", "mended:8"]);
   });
 
   // LN92 (4) (2026-12-11): Temper's Work of setting is a fork between never and often. As decided since A3 r1 ("whole";
@@ -1140,7 +1146,7 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
     const offers = forgeMenu(fixture, run(), { ore: { 2: 3 } });
     expect(offers.map((o) => o.payload)).toEqual(["raise:4", "raise:1", "raise:6", "raise:5"]);
     // LN36 (1): the offer names its card as every screen does, its tier by the game's word.
-    expect(offers[1]).toEqual({ payload: "raise:1", name: "Forge Pick (stone) #1 to bluesilver", price: "3 bluesilver ore", gives: "Edge. Hit the front foe for 8. On the seam's face it digs 3 ore instead. Width 1." });
+    expect(offers[1]).toEqual({ payload: "raise:1", name: "Forge Pick (stone) #1 to bluesilver", price: "3 bluesilver ore", gives: "Edge. Hit the front foe for 8. Digs 3." });
   });
 
   it("promise 23: a bluesilver Pick is at bluesilver ore's metal and is not offered, and two bluesilver ore buy nothing", () => {
@@ -1168,7 +1174,7 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
   });
 
   const names = (offers: readonly { readonly name: string }[]) => offers.map((o) => o.name.replace(/ #\d+/, ""));
-  // The close reads the fight it closes (LN117: a harder fight pays more), so it is given the fight's own sim.
+  // The close reads the fight it closes (a fight chosen on the map pays more), so it is given the fight's own sim.
   const close = (key: string) => {
     const s = fightOf(key, BRACES);
     return course.run!.close(read(s), { ...courseIn(s), dug: 4 } as never, { ore: { 2: 1 } });
@@ -1235,31 +1241,33 @@ describe("the course's words: a card's text from its course data, and the course
   });
 
   it("the words follow section 3 at the card's tier", () => {
-    expect(courseText(KINDS.pick.course, 1, t)).toBe("Edge. Hit the front foe for 5. On the seam's face it digs 2 ore instead.");
-    expect(courseText(KINDS.pick.course, 0, t)).toBe("Edge. Hit the front foe for 3. On the seam's face it digs 1 ore instead.");
-    expect(courseText(KINDS.mattock.course, 1, t)).toBe("Edge. Hit the front foe for 12. On the seam's face it digs 4 ore instead.");
+    expect(courseText(KINDS.pick.course, 1, t)).toBe("Edge. Hit the front foe for 5. Digs 2.");
+    expect(courseText(KINDS.pick.course, 0, t)).toBe("Edge. Hit the front foe for 3. Digs 1.");
+    expect(courseText(KINDS.mattock.course, 1, t)).toBe("Edge. Hit the front foe for 12. Digs 4.");
     expect(courseText(KINDS.chisel.course, 2, t)).toBe("Edge. Hit the farthest foe for 8. The next card gains a tier.");
-    expect(courseText(KINDS.wall.course, 1, t)).toBe("Wall 10, +5 each fire. At 0 health it breaks.");
+    expect(courseText(KINDS.wall.course, 1, t)).toBe("Wall 10, +5 each fire.");
     // A3 r1 (bold B1; the true-text judge's T2 and T3; LN159): Temper names edges, a keyword whose tooltip says which
     // cards they are, and stands on its block. A4 r2 (LN449, LN456): the edges it counts in the bar's own words (the
     // fixture's bar "raised"), never "worked".
     expect(course.cardText!(fixture, fixture.content.cards[kindId("temper")]!, 1)).toBe(
-      "Stays on its block. Each edge to its right gains a tier with one edge of bluesilver or better there, 3 with two, 6 with three, and more after. Noise 1 when laid and each Work it lifts. No forge raises it. Width 1.",
+      "Stays. Edges to its right gain a tier with one edge of bluesilver or better there, 3 with two. Noise 1 laid or lifting.",
     );
-    expect(courseText(KINDS.prop.course, 1, t)).toBe("Once it fires, it is gone for the rest of the fight. After this Work the course gains a block for the rest of the fight, and you draw a card more each turn. Guard 5.");
-    expect(course.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Once it fires, it is gone for the rest of the fight. Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10. Width 1.");
+    expect(courseText(KINDS.prop.course, 1, t)).toBe("Once a fight. After this Work: +1 block, +1 card each turn. Guard 5.");
+    expect(course.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Once a fight. Every night thing loses its next move and takes 10.");
   });
 
   // Regression (T5 r1 finding F9): a card's width, its only cost, was on no screen; every face reads the card's words,
   // and LN28 keeps it there. Ask T7-width-opening (page.look-alike: 187 pairs, every card opening "Width N."): the words
-  // open on what the card does and end on its width.
-  it("a card's words open on what it does and end on its width, and a spike's follow the tuning's spikeWidth", () => {
-    expect(course.cardText!(fixture, fixture.content.cards[kindId("mattock")]!, 1)).toBe("Edge. Hit the front foe for 12. On the seam's face it digs 4 ore instead. Width 2.");
+  // open on what the card does and end on its width. 2026-12-23, as asked for shorter words: a card of one block says no
+  // width, the keyword's tip says that it takes one.
+  it("a card's words open on what it does and end on its width when it is wider than a block, and a spike's follow the tuning's spikeWidth", () => {
+    expect(course.cardText!(fixture, fixture.content.cards[kindId("mattock")]!, 1)).toBe("Edge. Hit the front foe for 12. Digs 4. Width 2.");
     expect(course.cardText!(fixture, fixture.content.cards[kindId("sledge")]!, 1)).toMatch(/ Width 3\.$/);
     const two = withTuning({ spikeWidth: 2 });
     expect(course.cardText!(two, two.content.cards[kindId("fold")]!, 1)).toMatch(/^Wall .* Width 2\.$/);
-    expect(course.cardText!(two, two.content.cards[kindId("temper")]!, 1)).toMatch(/^Stays on its block\..* Width 2\.$/);
+    expect(course.cardText!(two, two.content.cards[kindId("temper")]!, 1)).toMatch(/^Stays\..* Width 2\.$/);
     for (const k of Object.keys(KINDS) as KindKey[]) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)]).toEqual([k, expect.not.stringMatching(/^Width/)]);
+    for (const k of Object.keys(KINDS) as KindKey[]) expect([k, / Width \d+\.$/.test(course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)!)]).toEqual([k, KINDS[k].width > 1]);
   });
 
   // Regression (T4 r2 verifier, breaks W1 to W6, W11): twelve kinds' words were held by nothing, and the pack's test
@@ -1271,43 +1279,43 @@ describe("the course's words: a card's text from its course data, and the course
     // (Stays, Wall, flat, seam, lit, edge, noise), so each face holds its numbers. Hone, Burst the Vein and Light
     // the Room are the pool's now, each held by its part's test.
     const SECTION_3: Readonly<Partial<Record<KindKey, string>>> = {
-      pick: "Edge. Hit the front foe for 5. On the seam's face it digs 2 ore instead.",
-      mattock: "Edge. Hit the front foe for 12. On the seam's face it digs 4 ore instead.",
-      sledge: "Edge. Hit every foe for 15. It counts as two edges.",
+      pick: "Edge. Hit the front foe for 5. Digs 2.",
+      mattock: "Edge. Hit the front foe for 12. Digs 4.",
+      sledge: "Edge. Hit every foe for 15. Counts as two edges.",
       chisel: "Edge. Hit the farthest foe for 5. The next card gains a tier.",
       // 2026-12-22: Brace asks for a digger after it, and Dazzle reads the Blinded each foe holds.
       brace: "Guard 6. If the next card digs, Guard 6 more.",
       swing: "The next card fires twice.",
-      grain: "The second card to the right gains a tier, the third 2, the fourth 3, and so on.",
-      prop: "Once it fires, it is gone for the rest of the fight. After this Work the course gains a block for the rest of the fight, and you draw a card more each turn. Guard 5.",
-      wall: "Wall 10, +5 each fire. At 0 health it breaks.",
+      grain: "The second card to the right gains a tier, the third 2, and so on.",
+      prop: "Once a fight. After this Work: +1 block, +1 card each turn. Guard 5.",
+      wall: "Wall 10, +5 each fire.",
       // A4 r2 (2026-12-18, LN442, LN444): a light says it is one, and that it stays lit beside the course all fight.
-      lamp: "It is a light: every foe is lit. Leaves its block after its Work, still lit all fight.",
-      cairn: "Stays on its block. Every card to the right gains a tier.",
+      lamp: "Light. Frees its block.",
+      cairn: "Stays. Every card to the right gains a tier.",
       // A3 r1 B2: separate hits, said as one hit's size and how many (the true-text judge's T5).
-      drive: "Hit the front foe for 5 once, or more with Cairns standing: 2 hits with one, 4 with two, 7 with three, 11 with four, and more after. You find Cairns among the rewards.",
-      topple: "Throw down every wall to the left but Raise the Fold, and hit the front foe for their health and 5 more. They go to the discard pile.",
-      dazzle: "Hit every lit foe for 6, and for 5 more for each Blinded it holds.",
-      pail: "Once it fires, it is gone for the rest of the fight. Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10.",
+      drive: "Hit the front foe for 5, twice with one Cairn, 4 times with two.",
+      topple: "Hit the front foe for 5. Throw down walls to its left: each hits for their combined health.",
+      dazzle: "Hit every lit foe for 6, +5 per Blinded on it.",
+      pail: "Once a fight. Every night thing loses its next move and takes 10.",
       // A6 r1 (2026-12-21; LN749): Muffle also lifts the card after it a tier.
       // 2026-12-22: ore shaken loose is no dig, and is still heard.
-      muffle: "The next card gains a tier. Digs to the right make no noise this Work. Ore shaken loose still does.",
-      temper: "Stays on its block. Each edge to its right gains a tier with one edge of bluesilver or better there, 3 with two, 6 with three, and more after. Noise 1 when laid and each Work it lifts. No forge raises it.",
-      fold: "Wall 10, +5 each fire. At 0 health it lies flat. Walls hit for what they gain, and gain 5 more with two other walls, 15 with three, 30 with four, and more after. Noise 1.",
+      muffle: "The next card gains a tier. Digs to the right make no noise.",
+      temper: "Stays. Edges to its right gain a tier with one edge of bluesilver or better there, 3 with two. Noise 1 laid or lifting.",
+      fold: "Wall 10, +5 each fire. Lies flat. Cards beside walls give 5, 15 with two others: left mends, right hits. Noise 1.",
       // A3 r2 (the true-text C3, C5): the ore hits are one hit a dig, and the loose ore says its noise.
-      lode: "Stays on its block. It hits every foe for 3, 3 more each fire. It shakes 1 ore loose each fire, which makes 1 noise. Each dig from the seam hits every foe once, for 3 an ore. No forge raises it.",
+      lode: "Hit every foe for 3, +3 each fire. Shake 1 ore loose. Digs hit every foe for 3 an ore.",
     };
-    for (const k of Object.keys(SECTION_3) as KindKey[]) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)]).toEqual([k, `${SECTION_3[k]} Width ${KINDS[k].width}.`]);
+    for (const k of Object.keys(SECTION_3) as KindKey[]) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)]).toEqual([k, `${SECTION_3[k]}${KINDS[k].width === 1 ? "" : ` Width ${KINDS[k].width}.`}`]);
   });
 
   // LN101 (2026-12-11, the maintainer): the two lights read as one card when their words opened alike. Since T5 r8 both
   // leave their block after the Work they are laid (LN88, LN102); each card's words say so, and Light the Room's say what
   // it does from beside the course at every Work, which the Lampstone does not.
   it("LN101 and B5.29-look-alike: a light that leaves its block and one that stays open on different words", () => {
-    // A3 r1: Light the Room stays on its block (bold B3, P-lamplight's), so it opens "Stays on its block"; the Lampstone
-    // opens on what it does and says it leaves.
+    // 2026-12-23, as asked for shorter words: a light that stays opens "Stays.", and the Lampstone opens "Light." and says
+    // it frees its block.
     const words = (k: KindKey) => course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)!;
-    expect([words("lamp").includes("Stays on its block"), words("lamp").includes("Leaves its block after its Work")]).toEqual([false, true]);
+    expect([words("lamp").includes("Stays"), words("lamp").includes("Frees its block")]).toEqual([false, true]);
     expect(words("lamp")).not.toMatch(/hits|Guard|each fire/);
     const stays = courseText({ kind: "stands", ops: [{ op: "light" }] }, 1, t);
     expect(stays.split(".")[0]).not.toBe(words("lamp").split(".")[0]);
@@ -1317,14 +1325,14 @@ describe("the course's words: a card's text from its course data, and the course
   // the Fold's M), and Temper's and the two spikes' do not.
   it("the roads' and the spikes' words at bluesilver (M 8): Drive Home and the Fold say their counts at their tier", () => {
     const AT_BLUESILVER: Readonly<Partial<Record<KindKey, string>>> = {
-      drive: "Hit the front foe for 8 once, or more with Cairns standing: 2 hits with one, 4 with two, 7 with three, 11 with four, and more after. You find Cairns among the rewards.",
-      wall: "Wall 16, +8 each fire. At 0 health it breaks.",
-      fold: "Wall 16, +8 each fire. At 0 health it lies flat. Walls hit for what they gain, and gain 8 more with two other walls, 24 with three, 48 with four, and more after. Noise 1.",
+      drive: "Hit the front foe for 8, twice with one Cairn, 4 times with two.",
+      wall: "Wall 16, +8 each fire.",
+      fold: "Wall 16, +8 each fire. Lies flat. Cards beside walls give 8, 24 with two others: left mends, right hits. Noise 1.",
     };
-    for (const [k, words] of Object.entries(AT_BLUESILVER)) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k as KindKey)]!, 2)]).toEqual([k, `${words} Width 1.`]);
+    for (const [k, words] of Object.entries(AT_BLUESILVER)) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k as KindKey)]!, 2)]).toEqual([k, words]);
     // 2026-12-22: a Cairn and a Lampstone say what a raise adds; Temper and Struck Lode read no tier.
-    expect(courseText(KINDS.cairn.course, 2, t)).toBe("Stays on its block. Every card to the right gains a tier, and the next one 1 more.");
-    expect(courseText(KINDS.lamp.course, 3, t)).toBe("It is a light: every foe is lit. Leaves its block after its Work, still lit all fight. As you lay it, the front foe gains 2 Blinded.");
+    expect(courseText(KINDS.cairn.course, 2, t)).toBe("Stays. Every card to the right gains a tier, and the next one 1 more.");
+    expect(courseText(KINDS.lamp.course, 3, t)).toBe("Light. Frees its block. When laid, the front foe gains 2 Blinded.");
     for (const k of ["temper", "lode"] as const) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 2)]).toEqual([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)]);
   });
 
@@ -1339,20 +1347,17 @@ describe("the course's words: a card's text from its course data, and the course
       null,
       "In the Work you lay it, it lifts one step less",
     ]);
-    expect(words(withTuning({ temperPer: 3 }), "temper")).toContain("gains 3 tiers with one edge of bluesilver or better there, 9 with two, 18 with three, and more after.");
-    expect(words(withTuning({ temperPer: 2 }), "temper")).toContain("gains 2 tiers with one edge of bluesilver or better there, 6 with two, 12 with three, and more after.");
-    expect(words(withTuning({ temperPer: 1 }), "temper")).toContain("gains a tier with one edge of bluesilver or better there, 3 with two, 6 with three, and more after.");
+    expect(words(withTuning({ temperPer: 3 }), "temper")).toContain("gain 3 tiers with one edge of bluesilver or better there, 9 with two.");
+    expect(words(withTuning({ temperPer: 2 }), "temper")).toContain("gain 2 tiers with one edge of bluesilver or better there, 6 with two.");
+    expect(words(withTuning({ temperPer: 1 }), "temper")).toContain("gain a tier with one edge of bluesilver or better there, 3 with two.");
     // A4 r2 (LN456): under the bar "every" the word "edge" says it all, and the flat steps add the same each edge.
-    expect(words(withTuning({ temperBar: "every", temperPer: 2 }), "temper")).toContain("gains 2 tiers with one edge there, 6 with two, 12 with three, and more after.");
-    expect(words(withTuning({ temperBar: "every", temperPer: 2, temperShape: "flat" }), "temper")).toContain("gains 2 tiers for each edge there.");
-    expect(words(withTuning({ temperRings: false }), "temper")).toMatch(/ Noise 1 when laid\. No forge raises it\. Width 1\.$/);
-    expect(words(withTuning({ temperBar: "place" }), "temper")).toContain("gains a tier with one edge as hard as the seam there,");
-    expect(words(withTuning({ foldShape: "square" }), "fold")).toContain("5 more with two other walls, 20 with three, 45 with four, and more after.");
-    // The strike of a wall laid under the Fold is rule course.fold-strike's (LN159): the card's words do not change by it.
-    expect((["whole", "base", "none"] as const).map((fresh) => words(withTuning({ foldFresh: fresh }), "fold"))).toEqual(new Array(3).fill(words(fixture, "fold")));
+    expect(words(withTuning({ temperBar: "every", temperPer: 2 }), "temper")).toContain("gain 2 tiers with one edge there, 6 with two.");
+    expect(words(withTuning({ temperBar: "every", temperPer: 2, temperShape: "flat" }), "temper")).toContain("gain 2 tiers per edge there.");
+    expect(words(withTuning({ temperRings: false }), "temper")).toMatch(/ Noise 1 when laid\.$/);
+    expect(words(withTuning({ temperBar: "place" }), "temper")).toContain("gain a tier with one edge as hard as the seam there,");
     expect(words(withTuning({ toppleFold: 1 }), "fold")).toContain("While it stands, Topple hits for the walls' health once more for each wall it throws down.");
     // A4 r2 (2026-12-18, LN442, LN444): a light says it is one.
-    expect(words(withTuning({ lampFree: false }), "lamp")).toBe("Stays on its block. It is a light: every foe is lit. Width 1.");
+    expect(words(withTuning({ lampFree: false }), "lamp")).toBe("Stays. Light.");
     // Temper's `beside` is its card's, not the Lampstone's switch (standing.ts goesBeside).
     expect(words(withTuning({ lampFree: false }), "temper")).toBe(words(fixture, "temper"));
   });
@@ -1367,7 +1372,7 @@ describe("the course's words: a card's text from its course data, and the course
   // Regression (T4 r2 verifier, break W15): a card's words must read the game's tuning, so a variant's numbers reach them.
   it("a card's words read the game's own tuning: a variant's magnitude reaches them", () => {
     const g = withTuning({ magnitude: [3, 6, 9, 12, 24] });
-    expect(course.cardText!(g, g.content.cards[kindId("pick")]!, 1)).toBe("Edge. Hit the front foe for 6. On the seam's face it digs 2 ore instead. Width 1.");
+    expect(course.cardText!(g, g.content.cards[kindId("pick")]!, 1)).toBe("Edge. Hit the front foe for 6. Digs 2.");
   });
 
   // T3 round 3 (LN48, LN50; synthesis "What round 3 changed"): a player reads this world's names. Keys keep the last
@@ -1407,10 +1412,11 @@ describe("the course's words: a card's text from its course data, and the course
     for (const id of ["course.spike", "course.count", "course.fold-strike", "course.temper-row", "course.first-hand", "course.forge"]) expect([id, text(id).length > 0]).toEqual([id, true]);
     expect(text("course.temper-row")).toMatch(/Temper stands on its block for the fight/);
     // A4 r2 (LN449, LN456): its steps are the shipped tuning's, by the edges there, and no word "worked".
-    const step = (k: number) => temperTiers(COURSE_TUNING, k, false);
-    const one = step(1) === 1 ? "a tier" : `${step(1)} tiers`;
-    const by = COURSE_TUNING.temperShape === "flat" ? `${one} higher for each edge there` : "higher by the edges there";
-    expect(text("course.temper-row")).toContain(`every edge to its right fires ${by}: ${one} with one edge, ${step(2)} with two, ${step(3)} with three.`);
+    // 2026-12-23 (`temperGrows`): a tier in its first Work, and the step once more in each after.
+    const at = (stood: number) => [1, 2, 3].map((k) => temperTiers(COURSE_TUNING, k, false, stood));
+    const [two, three] = [at(1), at(2)];
+    expect(text("course.temper-row")).toContain("In the Work it is laid it lifts every edge to its right a tier.");
+    expect(text("course.temper-row")).toContain(`Each Work it has stood adds ${COURSE_TUNING.temperPer} tiers for each edge there: in its second Work ${two[0]} tiers with one edge, ${two[1]} with two, ${two[2]} with three; in its third ${three[0]}, ${three[1]} and ${three[2]}.`);
     for (const r of course.rules) expect([r.id, /\bworked\b/i.test(r.text)]).toEqual([r.id, false]);
     expect(text("course.temper-row")).toMatch(/their lifts add up/);
     expect(text("course.temper-row")).not.toMatch(/one step fewer|lifts nothing/);
@@ -1446,7 +1452,7 @@ describe("the course's words: a card's text from its course data, and the course
     const v = observe(fixture, s).screen;
     if (v.view !== "encounter") throw new Error("not a fight");
     expect(v.hand.length).toBeGreaterThan(0);
-    const words = (k: KindKey, tier: number) => `${courseText(KINDS[k].course, tier, t)} Width ${KINDS[k].width}.`;
+    const words = (k: KindKey, tier: number) => `${courseText(KINDS[k].course, tier, t)}${KINDS[k].width === 1 ? "" : ` Width ${KINDS[k].width}.`}`;
     for (const c of v.hand) {
       const k = c.card.replace(/^delve_/, "") as KindKey;
       expect([c.card, c.text, c.upgrade?.to.text]).toEqual([c.card, words(k, c.tier), words(k, c.tier + 1)]);
@@ -1539,8 +1545,8 @@ describe("A1: a card's words say what the slice's players found missing (asks T7
   // reaches the foe behind once it stands in front, in Wren's own lamp, and it loses nothing; the words promised it would.
   it("ask T7-lamp-words: a light's words say it lights, and the keyword lit says a night thing loses its next move only if it is still in the dark when the light reaches it, as the Work does", () => {
     // A3 r1 (LN159): the condition is the keyword lit's tooltip (client/test/words.test.tsx holds it), which every light's
-    // words show, and the text game's line.
-    expect(words("lamp")).toMatch(/\blit\b/);
+    // words show, and the text game's line. 2026-12-23, as asked for shorter words: a light says "Light.", underlined.
+    expect(words("lamp")).toMatch(/^Light\./);
     expect(renderObservation(observe(fixture, fightOf("pack", BRACES)))).toContain("a night thing still in the dark when the light reaches it loses its next move.");
     const s0 = fightOf("pack", ["pick", "lamp", ...BRACES]);
     const s = edit(s0, (es) => void (es.enc.enemies[0]!.hp = 1));
@@ -1554,7 +1560,7 @@ describe("A1: a card's words say what the slice's players found missing (asks T7
   // instead, and its words said it digs.
   it("ask T7-dig-words: a digger's words say what it digs on the face, and the rule says when, in its own reach, and the face agrees", () => {
     // A3 r1 (LN159): when a card can dig is the keyword seam's tooltip and rule course.face's, read off `digReach`.
-    expect(words("pick")).toContain("On the seam's face it digs 2 ore instead.");
+    expect(words("pick")).toContain("Digs 2.");
     expect(course.rules.find((r) => r.id === "course.face")?.text).toContain(`no more than ${["none", "one", "two"][COURSE_TUNING.digReach]} below the seam's metal`);
     // The caves' seam is lake-iron: a bluesilver Pick on the face is one metal softer and digs; a stone one hits instead.
     const dug = (tier: number): boolean => {
@@ -1585,10 +1591,13 @@ describe("A1: a card's words say what the slice's players found missing (asks T7
     // (course.temper-row, course.fold-strike) and the keywords'; each card keeps what the slice's players needed (the Fold
     // lying flat, each road past its last number).
     // The fixture's Temper is a longer arm than the pack's, so its four words on the forge are not counted (2026-12-22).
-    const n = (k: KindKey) => words(k).replace(NEVER_RAISED, "").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+    const n = (k: KindKey) => words(k).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
     for (const k of ["drive", "fold", "temper"] as const) expect([k, n(k) <= 40]).toEqual([k, true]);
     for (const k of ["fold", "temper"] as const) expect([k, words(k)]).toEqual([k, expect.not.stringMatching(/If two|only one counts|built while it stands|one step less/)]);
-    expect(words("fold")).toContain("At 0 health it lies flat.");
-    for (const k of ["drive", "fold", "temper"] as const) expect([k, words(k)]).toEqual([k, expect.stringContaining("and more after")]);
+    expect(words("fold")).toContain("Lies flat.");
+    // 2026-12-23, as asked for shorter words: the three roads say their first two steps, and the forecast on the course
+    // shows the rest. The Fold says both its sides in those words, and its face the three numbers.
+    expect(words("fold")).toMatch(/ give \d+, \d+ with two others: left mends, right hits\./);
+    for (const k of ["drive", "temper"] as const) expect([k, words(k)]).toEqual([k, expect.stringMatching(/ with one [^.]*, \d+ (?:times )?with two\./)]);
   });
 });

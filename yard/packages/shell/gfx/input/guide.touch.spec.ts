@@ -4,7 +4,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { finger, opened, tap } from "./finger.ts";
+import { finger, opened, pressable, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no run");
 
@@ -21,6 +21,7 @@ test.describe("a phone held landscape at 844 by 390", () => {
     test.skip((await page.locator('[data-control="new-run"]').count()) === 0, "the game draws its own title");
     await page.tap('[data-control="new-run"]');
     await page.tap('[data-setting="difficulty-regular"]');
+    await pressable(page);
     await page.tap('[data-control="start"]');
     const up = await page.waitForSelector("[data-region=intro]", { timeout: 5_000 }).catch(() => null);
     test.skip(up === null, "the game's run opens with no introduction");

@@ -1,7 +1,16 @@
+/** The shell's way to the rules and the plan, at the corner of a page with no run bar: on the title from its first frame. */
+export const cornerStyle = `[data-region="page-rules"] button { text-transform: lowercase; font-size: 19px; min-height: 44px; padding: 0 20px; border-radius: 999px; background: rgba(7, 13, 34, 0.5); border-color: rgba(214, 236, 246, 0.3); }
+[data-region="page-rules"] button::first-letter { text-transform: uppercase; }
+[data-region="page-rules"] button:hover { border-color: rgb(255, 207, 120); color: rgb(255, 207, 120); }`;
+
 // The title over the harbour (pages/title.tsx): the moon's half of the picture is left alone; the name and its three ways
 // on stand in the dark half, the first of them lit. The words' case is set here as in skin/pages.ts, for the title stands
 // before the script that adds those rules has come (packages/shell/src/app/early.ts).
 export const harbourStyle = `
+.title-still { position: absolute; inset: 0; transition: opacity 400ms ease-in-out; }
+.title-still[data-gone] { opacity: 0; }
+.title-still img { position: absolute; }
+.title-still .title-sky { inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .title-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #040a1cf2, #071326c4 30%, transparent 58%), linear-gradient(0deg, #04061799, transparent 30%); }
 .title-side { position: absolute; left: max(26px, calc(118 * var(--u))); top: 0; bottom: 0; width: max(240px, 36%); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: max(12px, calc(44 * var(--u))); padding-bottom: calc(40 * var(--u)); }
 .harbour .name { text-transform: none; font-family: var(--font-display); font-size: max(46px, calc(122 * var(--u))); line-height: 1; letter-spacing: -0.01em; color: #eaf3f6; text-shadow: 0 0 calc(50 * var(--u)) #7fb6be55; }
@@ -12,4 +21,5 @@ export const harbourStyle = `
 .harbour nav button:not(.first):hover { color: #ffd489; }
 .harbour .before { display: grid; justify-items: start; gap: max(4px, calc(10 * var(--u))); min-height: calc(60 * var(--u)); color: #a9c3d0; font-size: max(14px, calc(20 * var(--u))); }
 .harbour nav button.first:hover { background: #ffe0a4; }
-`;
+body [data-loading] i { background: #ffcf78 !important; }
+${cornerStyle}`;

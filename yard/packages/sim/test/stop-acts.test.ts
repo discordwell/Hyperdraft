@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Game, GameState, Json, MapRules, MapState, Mechanic, RunState, Sim } from "@yard/core";
 import { LAST_STOP, choosingAt, legalAction, newRun, observe, seed, step } from "@yard/core";
+import { renderObservation } from "@yard/protocol";
 import { HABITS, makeBot, parseFlags, publicModel, splitFlags, stopActs } from "../src/index.ts";
 import { game as stubMap } from "../../../games/stub-map/content/index.ts";
 
@@ -33,6 +34,8 @@ const night = {
 const map = stubMap.content.map!;
 const rules: MapRules = { ...map, kinds: { ...map.kinds, rest: { ...map.kinds["rest"]!, does: { does: "either", of: ["rest"], acts: "work the night" } } } };
 const game: Game = { ...stubMap, content: { ...stubMap.content, map: rules }, rules: { ...stubMap.rules, mechanics: { ...stubMap.rules.mechanics, risk: night } } } as Game;
+/** The fixture with other acts between fights in the module's place. */
+const withHub = (hub: object): Game => ({ ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, risk: { ...night, hub } as unknown as Mechanic } } });
 
 /** A run standing at its Rest with the choice to make, a share of its health left. */
 function atRest(share: number, gold = 0): GameState {
@@ -76,6 +79,12 @@ describe("a module's acts among a stop's choices", () => {
     expect(observe(game, spent).legal.filter((l) => l.action.t === "travel")).toHaveLength(2);
   });
 
+  // A test player of Mothlight's read "Before the next stop you can also: A warm bed" as a bed beside the rest (2026-12-22).
+  it("are said in the text game as choices beside the rest, and only the act that leaves the day as it was as one more thing", () => {
+    const text = renderObservation(observe(game, atRest(0.5, 100)));
+    expect(text).toContain("You choose one thing here: rest, or one of these:\n  Work the night for 10 (nothing)\n  Work the night for 5 (nothing)\nBefore the next stop you can also:\n  Pay beside the day (100 gold)\n");
+  });
+
   it("the plain players rest when badly hurt and take an act when a rest would mend nothing; the bold one takes the act while it stands", () => {
     const pick = (share: number, flags: string): string => {
       const s = atRest(share);
@@ -88,5 +97,23 @@ describe("a module's acts among a stop's choices", () => {
     const p4 = "--bot p4 --la-samples 1 --la-horizon 0 --la-boss 0";
     expect(pick(1, `${p4} --habits bold`)).toMatch(/^mech:night:(ten|five)$/);
     expect(["offDuty:rest", "mech:night:ten", "mech:night:five"]).toContain(pick(0.5, p4));
+  });
+
+  it("one that heals is weighed as the rest it stands beside: a hurt player pays for the bed, and one that cannot pay or is not hurt does not", () => {
+    // 2026-12-22, mothlight's warm bed: weighed as a Study, it lost to every rest worth taking, and no run slept in one.
+    const inn: Game = withHub({
+      menu: (g: Game, run: RunState) =>
+        choosingAt(g, run) === null || run.gold < 70 || run.hp >= run.maxHp ? [] : [{ payload: "bed", name: "A warm bed", price: "70 gold", gives: `heals ${run.maxHp - run.hp}`, instead: true, heals: { hp: run.maxHp - run.hp, gold: 70 } }],
+      apply: (sim: Sim) => {
+        sim.state.run.gold -= 70;
+        sim.state.run.hp = sim.state.run.maxHp;
+        return null as unknown as Json;
+      },
+    });
+    const pick = (share: number, gold: number, flags: string): string => {
+      const s = atRest(share, gold);
+      return makeBot(inn, parseFlags(splitFlags(flags)).spec).decide(observe(inn, s), publicModel(inn, s)).key;
+    };
+    for (const p of ["--bot greedy", "--bot t2", "--bot t2 --habits bold"]) expect([p, pick(0.2, 100, p), pick(0.2, 60, p), pick(1, 100, p)]).toEqual([p, "mech:night:bed", "offDuty:rest", "offDuty:rest"]);
   });
 });

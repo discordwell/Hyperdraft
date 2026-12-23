@@ -1,0 +1,76 @@
+// The first act's roads: the boughs of the great beech (wood.tsx), which go up and fork, with the stops as roundels in
+// them. A bough she has gone up is painted, with its leaves; one she may still take is only drawn; those through a stop
+// that is pointed at or marked are green, the ones that lead on from it darker; one she cannot reach any more is faint.
+
+import type { CSSProperties } from "react";
+import { hashId } from "../../../../packages/shell/src/art/seed.ts";
+import { MANNER } from "../book/manner.ts";
+import { INK } from "../inks.ts";
+
+export type Point = { readonly x: number; readonly y: number };
+/** Gone up; hers to take; on the roads pointed at or marked, and of those the ones that lead on from the stop pointed at; out of reach. */
+export type As = "been" | "ahead" | "lit" | "on" | "off";
+export type Bough = { readonly id: string; readonly from: Point; readonly to: Point; readonly as: As; /** How far up the tree it stands, 0 to 1: thinner the higher. */ readonly up: number; /** Where between its stops a street has its steps, 0 to 1 (lands.tsx); half way where it does not say. */ readonly by?: number };
+/** Which lies over which. */
+export const ORDER: readonly As[] = ["off", "ahead", "lit", "on", "been"];
+/** Where a road or a stop comes in as the map grows (style.ts), 0 at its foot to 1 under the boss. */
+export const grows = (up: number): { readonly pathLength: 1; readonly style: CSSProperties } => ({ pathLength: 1, style: { ["--up" as string]: up.toFixed(2) } });
+
+export const f = (n: number): string => n.toFixed(1);
+export type Curve = readonly [Point, Point, Point, Point];
+/** It leaves a stop upwards and comes to the next from below, as a branch grows. On a phone the tree lies on its side. */
+export function curve(a: Point, b: Point, lying: boolean): Curve {
+  const n = lying ? (b.x - a.x) * 0.55 : (a.y - b.y) * 0.62;
+  return lying ? [a, { x: a.x + n, y: a.y }, { x: b.x - n, y: b.y }, b] : [a, { x: a.x, y: a.y - n }, { x: b.x, y: b.y + n }, b];
+}
+export const at = ([a, c, d, b]: Curve, t: number): Point & { readonly turn: number } => {
+  const s = 1 - t, p = (k: "x" | "y"): number => s ** 3 * a[k] + 3 * s * s * t * c[k] + 3 * s * t * t * d[k] + t ** 3 * b[k];
+  const v = (k: "x" | "y"): number => 3 * s * s * (c[k] - a[k]) + 6 * s * t * (d[k] - c[k]) + 3 * t * t * (b[k] - d[k]);
+  return { x: p("x"), y: p("y"), turn: (Math.atan2(v("y"), v("x")) * 180) / Math.PI };
+};
+const d = ([a, c, e, b]: Curve): string => `M${f(a.x)} ${f(a.y)}C${f(c.x)} ${f(c.y)} ${f(e.x)} ${f(e.y)} ${f(b.x)} ${f(b.y)}`;
+
+/** One leaf of a beech, its stalk at 0 and its tip to the right. */
+const LEAF = "M0 0C3 -6.4 9.4 -8 17.5 -.8C10.4 6.6 3.6 6 0 0Z", RIB = "M1.5 0C6 -1.2 11 -1.2 15 -.8";
+/** Its colours when it is painted. */
+export const BARK = "#8a8582", FURROW = "#454a4c", GREEN = "#55794a";
+const LIGHT = "#bdb9ae", FILL: Readonly<Record<As, string>> = { off: INK.flake, ahead: INK.flake, lit: "#86a262", on: "#4c6f41", been: BARK };
+
+function Leaves(props: { readonly b: Bough; readonly on: Curve; readonly u: number; readonly clear: number }) {
+  const { b, on, u, clear } = props, long = Math.hypot(b.to.x - b.from.x, b.to.y - b.from.y), room = long - 2 * clear;
+  if (b.as === "off" || room < 14 * u) return null;
+  const h = hashId(b.id), n = room > 78 * u ? 3 : room > 38 * u ? 2 : 1, green = b.as !== "ahead";
+  return (
+    <g style={grows(b.up).style}>
+      {Array.from({ length: n }, (_, i) => {
+        const p = at(on, (clear + room * ((i + 0.5) / n)) / long), side = (h + i) % 2 === 0 ? 1 : -1, k = u * (1.02 + ((h >> (4 + i)) % 5) * 0.09);
+        return (
+          <g key={i} transform={`translate(${f(p.x)} ${f(p.y)}) rotate(${f(p.turn + side * (48 + ((h >> (i * 3)) % 16)))}) scale(${k.toFixed(2)})`}>
+            <path d={LEAF} fill={green ? (b.as === "lit" ? FILL.lit : GREEN) : INK.flake} stroke={INK.iron} strokeWidth={1.6} />
+            <path d={RIB} fill="none" stroke={green ? MANNER.book.fillet.lit : INK.iron} strokeWidth={0.8} />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+export function Boughs(props: { readonly roads: readonly Bough[]; readonly u: number; readonly w: number; readonly h: number; readonly lying: boolean }) {
+  const { u, lying } = props, clear = (lying ? 30 : 27) * u;
+  const wide = (b: Bough): number => (b.as === "off" ? 6 : (b.as === "been" ? 19 : 14) - 6 * b.up) * u;
+  return (
+    <svg className="m-tree" width={props.w} height={props.h} fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ORDER.map((as) => {
+        const drawn = props.roads.filter((b) => b.as === as).map((b) => ({ b, on: curve(b.from, b.to, lying) }));
+        return (
+          <g key={as} data-as={as}>
+            {drawn.map(({ b, on }) => <path key={b.id} {...grows(b.up)} d={d(on)} stroke={INK.iron} strokeWidth={wide(b) + (as === "off" ? 1.6 : 4) * u} />)}
+            {drawn.map(({ b, on }) => <path key={b.id} {...grows(b.up)} data-path={b.id} d={d(on)} stroke={FILL[as]} strokeWidth={wide(b)} />)}
+            {as === "been" && drawn.map(({ b, on }) => <path key={b.id} {...grows(b.up)} d={d(on)} stroke={LIGHT} strokeWidth={wide(b) * 0.2} transform={`translate(${f(-wide(b) * 0.2)} ${f(-wide(b) * 0.2)})`} />)}
+            {drawn.map(({ b, on }) => <Leaves key={b.id} b={b} on={on} u={u} clear={clear} />)}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

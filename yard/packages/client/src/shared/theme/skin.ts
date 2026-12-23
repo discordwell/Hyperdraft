@@ -64,6 +64,8 @@ export type Skin = {
      * font's own widths: the title keeps to one line, no wider than its cover (run/Title.tsx).
      */
     readonly nameEm: number;
+    /** The cover the name and the menu stand on: the title picture's own darkest colour, nearly shut, so the street is felt behind the words and not read. */
+    readonly cover: string;
   };
   /** The wiki, relative to the page, so the static site works from any subpath (SPEC §7.9). */
   readonly wikiHref: string;
@@ -199,9 +201,9 @@ export type Skin = {
     readonly dip: string;
     /**
      * Acts 2 and 3 drawn in code (stage/look-layer.ts; run-whole R12): Hale's Shadow's flat plum-black, the flood's
-     * water and its edge, the pour's concrete and its edge, and a lit lamp's glow.
+     * water and its edge, the pour's concrete and its edge, a lit lamp's glow, and a window with its light out.
      */
-    readonly later: { readonly shadow: string; readonly water: string; readonly waterEdge: string; readonly concrete: string; readonly concreteEdge: string; readonly lamp: string };
+    readonly later: { readonly shadow: string; readonly water: string; readonly waterEdge: string; readonly concrete: string; readonly concreteEdge: string; readonly lamp: string; readonly glassOut: string };
   };
   readonly font: { readonly display: string; readonly body: string; readonly type: string };
   readonly fontSize: {

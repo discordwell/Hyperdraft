@@ -12,10 +12,14 @@ import type { ActionDef, EnemyId } from "@yard/core";
 import { actionId } from "@yard/core";
 import { wikiFrom } from "../bin/which-game.ts";
 import { buildWiki, report } from "../src/build.ts";
-import { describeScene, hasSteps, onMap } from "../src/cases.ts";
+import { describeScene, flagFacts, hasSteps, onMap } from "../src/cases.ts";
 import { checkLinks } from "../src/checks.ts";
 import { slugOf } from "../src/glossary.ts";
+import { buildModel } from "../src/model.ts";
 import * as pictures from "../src/pictures.ts";
+import { loadRules } from "../src/rules.ts";
+import { relicMedal, ro } from "../src/site/faces.ts";
+import { rich } from "../src/site/html.ts";
 import { wikiGame } from "../src/game.ts";
 import { fakePage, rectAt, type FakeEl, type Rect } from "./fake-dom.ts";
 import { testDir } from "../../tmp/src/test.ts";
@@ -46,7 +50,7 @@ const game = beast.source().game;
 const artDir = pathIn(manifest, `${manifest.art!.run}/final/${manifest.art!.style}`);
 /**
  * The names in a folder of the art run. Another game's lanes are sparse and hold no art run but their own
- * (harness/run/left-out.ts), so there the names are read from the commit, which holds the folder: these tests need the
+ * (packages/shell/test/left-out.ts), so there the names are read from the commit, which holds the folder: these tests need the
  * names alone, and write their own bytes. Found 2026-12-21, when block world's words stage could not end: its lane's
  * loop could not load this file, which builds the third game's wiki.
  */
@@ -140,12 +144,11 @@ describe("a map game's fights", () => {
   });
 
   it("set a flag by going past a stop, in that fight's act (looker-screen 10)", () => {
-    const flags = html("flags.html");
-    const act2 = flags.indexOf("<h2>Act 2</h2>");
-    expect(act2).toBeGreaterThan(0);
-    expect(flags.indexOf('id="flag-beast-a2-clockworks-loose"')).toBeGreaterThan(act2);
-    expect(shown(flags)).toContain("Set by going past One to One's stop on the map.");
-    expect(shown(flags)).not.toContain("closing");
+    const flag = flagFacts(game).find((f) => f.slug === "beast-a2-clockworks-loose")!;
+    expect(flag.setBy).toEqual([{ says: "going past One to One's stop on the map", act: 2 }]);
+    expect(flag.acts).toEqual([2]);
+    expect(shown(html("flags.html"))).toContain("Set by going past One to One's stop on the map.");
+    expect(shown(html("flags.html"))).not.toContain("closing");
   });
 
   it("say who comes to the last gate (A4 r3: the Doorman is fought there, in the place of the Porter's Scene)", () => {
@@ -182,6 +185,21 @@ describe("a map game's fights", () => {
 });
 
 describe("a game's flags", () => {
+  // Regression (2026-12-22, a reader who planned a run from the wiki): "You went into SCP-3125's room after the Doorman"
+  // stood under Act 1 with no press, and the page a run is planned from keeps the last boss behind one.
+  it("stand in the fold of the act that their words give away, and in the open under their own", () => {
+    const flags = html("flags.html");
+    const open = shown(flags.replace(/<details class="spoiler">[\s\S]*?<\/details>/g, ""));
+    const early = new Set(Object.values(game.content.enemies).filter((e) => Math.min(...e.acts) < 3).map((e) => e.name));
+    const late = Object.values(game.content.enemies).filter((e) => Math.min(...e.acts) === 3 && !early.has(e.name)).map((e) => e.name.replace(/^The /, ""));
+    expect(late).toContain("Doorman");
+    for (const name of late) expect(open, name).not.toContain(name);
+    // One whose words name nobody says its act itself (own.ts `flagActs`).
+    expect(open).not.toContain("A spider entity");
+    expect(open).toMatch(/Act 2 Ruth, held/);
+    for (const f of flagFacts(game)) expect(flags.split(`<dt id="flag-${f.slug}">`), f.id).toHaveLength(2);
+  });
+
   it("each stand as one entry, its name over its sentences, under the game's title for them (W1 r2, looker-screen 10)", () => {
     const flags = html("flags.html");
     expect(flags).toContain("<h1>What the run remembers</h1>");
@@ -273,8 +291,12 @@ describe("a game's own words", () => {
     expect(shown(html("manual.html"))).toContain("10 cards: 4 Surprise!, 3 Put Up Bars, 2 Duck and 1 Hello, Everybody!.");
   });
 
-  it("link a card that shares the game's title in a trophy's words (W1 r2, looker-rules F11)", () => {
-    expect(html("relics/beast-name-tags.html")).toMatch(/by <a href="\.\.\/cards\/beast-pile-in\.html" class="ent" data-tip="c:beast-pile-in">Everybody Back In<\/a>/);
+  // The trophy this was found on says it in other words since 2026-12-23, and no other names the card: one is given words that do.
+  it("link a card that shares the game's title in a trophy's words, and read the title as the game elsewhere (W1 r2, looker-rules F11)", () => {
+    const words = "Draw 1 card each time a thing is put in by Everybody Back In.";
+    const model = buildModel(beast.source(), typeof beast.rules === "string" ? loadRules(beast.rules) : beast.rules, []);
+    expect(relicMedal(model, "relics/any.html", { ...model.relics[0]!, text: words }, false)).toContain('by <a href="../cards/beast-pile-in.html" class="ent" data-tip="c:beast-pile-in">Everybody Back In</a>.');
+    expect(rich(words, ro(model, "relics/any.html"))).not.toContain("beast-pile-in");
   });
 
   it("say a game with no energy has none, not a count of 0 (W1 r2, looker-rules F12)", () => {
@@ -328,7 +350,8 @@ describe("a map's stops", () => {
       expect(tips, id).toContain(`"s:${id}":{"n":`);
     }
     expect(shown(glossary)).toContain("Stores Map stop It holds no fight: it offers a choice of 2 trophies, and you take one or leave both.");
-    expect(shown(glossary)).toContain("Unknown Map stop It shows as Unknown until you reach it, and holds a fight.");
+    // What it holds is the game's to say, and it has said it in three ways so far.
+    expect(shown(glossary)).toContain("Unknown Map stop It shows as Unknown until you reach it");
   });
 });
 
@@ -349,8 +372,8 @@ describe("a game's intents", () => {
   });
 
   it("show a boss's call as a call and a guard's cut with its bars, as the fight does (W1 r2, looker-rules F3)", () => {
-    expect(director).toMatch(/data-tip="i:call"><span class="chip-word">Calls one in<\/span><\/a><\/span><span class="in-name">Security to the Lift<\/span>/);
-    expect(director).not.toContain('data-tip="i:hesitate"');
+    // The call's one chip. Her Reach for the Switch winds up and does nothing that turn, and says so.
+    expect(director).toMatch(/<li><span class="chips"><a [^>]*data-tip="i:call"><span class="chip-word">Calls one in<\/span><\/a><\/span><span class="in-name">Security to the Lift<\/span>/);
     expect(html("enemies/index.html")).toMatch(/data-tip="i:cut"><span class="chip-word">Cuts the bars<\/span><b>\d+<\/b>/);
   });
 

@@ -11,14 +11,14 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { EnemyDef, Game, GameEvent, LogEntry } from "../../../packages/core/src/index.ts";
 import { contentAt } from "../../../packages/core/src/index.ts";
-import { parseSpec } from "../../../harness/cmd/job.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
+import { parseSpec } from "../../../packages/sim/src/forks-file.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { FIGHTS, STARTER, fight } from "../content/keys.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
-import type { BlessingId, Kind } from "../mechanics/types.ts";
-import { BLESSINGS_OF, DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
+import type { Kind } from "../mechanics/types.ts";
+import { BLESSINGS, DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import type { CardRead, PlanName } from "../players/decks.ts";
 import { ACT_SIZE, CENSUS, CENSUS_ADDS, PLANS, SPLASH, cardRead, familyOf, kitBlessings, kitDeck, kitParts, planKind, planPick, planTakes, planWant } from "../players/decks.ts";
 import type { PopCtx, Unit } from "../players/forks.ts";
@@ -37,8 +37,8 @@ const contract: Game = {
   content: { ...scaffold.content, tuning: { ...scaffold.content.tuning, mech: { line: LINE_TUNING, debt: DEBT_TUNING } } as Game["content"]["tuning"] },
 };
 
-/** A population's context with every fight in the content, in an arm. */
-const ctxOf = (bargain: "session" | "codex", cases?: readonly string[]): PopCtx => ({ arm: bargain, bargain, cases: new Set(cases ?? Object.keys(FIGHTS).map((k) => fight(k) as string)) });
+/** A population's context with every fight in the content, or these. */
+const ctxOf = (cases?: readonly string[]): PopCtx => ({ arm: "built", cases: new Set(cases ?? Object.keys(FIGHTS).map((k) => fight(k) as string)) });
 
 describe("the forks file", () => {
   it("is read as the probes stage reads it, and every fork has a population and every population a fork", () => {
@@ -103,7 +103,7 @@ describe("the arms apply", () => {
 });
 
 describe("the populations", () => {
-  const unitsOf = (fork: string, c: PopCtx = ctxOf("session"), seeds = SEEDS): Unit[] => POPULATIONS[fork]!.units(c, seeds);
+  const unitsOf = (fork: string, c: PopCtx = ctxOf(), seeds = SEEDS): Unit[] => POPULATIONS[fork]!.units(c, seeds);
   const runs = (us: readonly Unit[]) => us.filter((u): u is Extract<Unit, { kind: "run" }> => u.kind === "run");
   const tags = (us: readonly Unit[]) => [...new Set(us.map((u) => u.tag))];
 
@@ -134,25 +134,23 @@ describe("the populations", () => {
   it("read the pool's first seeds by place, so a job cut into chunks reads each unit once", () => {
     for (const f of forks) {
       const key = (us: readonly Unit[]) => us.map((u) => JSON.stringify(u)).sort();
-      const whole = key(unitsOf(f.id, ctxOf("session"), seedsAt("dev", 0, 120)));
-      const cut = [...key(unitsOf(f.id, ctxOf("session"), seedsAt("dev", 0, 7))), ...key(unitsOf(f.id, ctxOf("session"), seedsAt("dev", 7, 120)))].sort();
+      const whole = key(unitsOf(f.id, ctxOf(), seedsAt("dev", 0, 120)));
+      const cut = [...key(unitsOf(f.id, ctxOf(), seedsAt("dev", 0, 7))), ...key(unitsOf(f.id, ctxOf(), seedsAt("dev", 7, 120)))].sort();
       expect(cut, f.id).toEqual(whole);
     }
   });
 
-  it("bargain: the offers, the power with no debt, the staller, the lookahead, each of the arm's blessings forced alone, and the kits placed at each boss the content holds", () => {
+  it("bargain: the offers, the power with no debt, the staller, the lookahead, each blessing forced alone, and the kits placed at each boss the content holds", () => {
     const us = unitsOf("bargain");
     expect(tags(us).filter((t) => !t.startsWith("forced:")).sort()).toEqual(["lookahead", "offer-always", "offer-never", "placed", "run", "stall", "starter-alone", "unbound"]);
     expect(runs(us).filter((u) => u.tag === "lookahead").every((u) => u.player === "lookahead")).toBe(true);
-    for (const arm of ["session", "codex"] as const) {
-      const forced = runs(unitsOf("bargain", ctxOf(arm))).filter((u) => u.forced !== undefined);
-      expect([...new Set(forced.map((u) => u.forced))].sort()).toEqual([...(BLESSINGS_OF[arm] as readonly BlessingId[])].sort());
-      expect(forced.every((u) => u.offer === "never")).toBe(true);
-    }
+    const forced = runs(us).filter((u) => u.forced !== undefined);
+    expect([...new Set(forced.map((u) => u.forced))].sort()).toEqual([...BLESSINGS].sort());
+    expect(forced.every((u) => u.offer === "never")).toBe(true);
     const placed = us.filter((u): u is Extract<Unit, { kind: "placed" }> => u.kind === "placed");
     expect(placed).toHaveLength(Math.min(SEEDS.length, SEEDS_OF.placed) * PLANS.length * 4);
     expect(placed.every((u) => u.fight === BOSS_OF[u.act])).toBe(true);
-    const noPark = unitsOf("bargain", ctxOf("session", Object.keys(FIGHTS).filter((k) => FIGHTS[k]!.act !== 4).map((k) => fight(k) as string)));
+    const noPark = unitsOf("bargain", ctxOf(Object.keys(FIGHTS).filter((k) => FIGHTS[k]!.act !== 4).map((k) => fight(k) as string)));
     expect(noPark.filter((u) => u.kind === "placed" && u.act === 4)).toEqual([]);
   });
 
@@ -164,10 +162,9 @@ describe("the populations", () => {
     expect(unitsOf("bargain").some((u) => u.kind === "wait")).toBe(false);
   });
 
-  it("decks: the 540 census's decks (kept from spin-on, closed at T5 r7), Long Rail in its place only in the codex arm", () => {
-    const census = (arm: "session" | "codex") => [...new Set(runs(unitsOf("decks", ctxOf(arm))).flatMap((u) => (u.tag.startsWith("census:") ? [u.census] : [])))];
-    expect(census("session").sort()).toEqual(CENSUS.filter((d) => d !== "long-rail").sort());
-    expect(census("codex").sort()).toEqual([...CENSUS].sort());
+  it("decks: the 540 census's decks (kept from spin-on, closed at T5 r7)", () => {
+    const census = [...new Set(runs(unitsOf("decks")).flatMap((u) => (u.tag.startsWith("census:") ? [u.census] : [])))];
+    expect(census.sort()).toEqual([...CENSUS].sort());
     expect(CENSUS_ADDS["540"]).toEqual(["five_forty"]);
     expect(CENSUS_ADDS["two-540s"]).toEqual(["five_forty", "five_forty"]);
   });
@@ -267,10 +264,9 @@ describe("a step's log, read", () => {
       said(DEBT, DEBT_EV.seen, 1),
       block([said(LINE, LINE_EV.rode, 4), said(LINE, LINE_EV.held, 8), said(LINE, LINE_EV.held, 16), acts("Bailiff", [hit(-5)]), acts("Trooper", [hit(-3)]), said(LINE, LINE_EV.grip, 0), said(LINE, LINE_EV.wipedOut, 4), said(LINE, LINE_EV.decayed, 2)]),
       said(DEBT, DEBT_EV.bailiff, 1, 7),
-      said(DEBT, DEBT_EV.cut, 4),
       said(LINE, LINE_EV.skated, 1),
     ]);
-    expect([r.landed, r.closingHit, r.held, r.grip, r.wipedOut, r.decayed, r.letGo, r.seen, r.cut, r.lost, r.skated]).toEqual([1, 4, 16, 1, true, 2, 1, 1, 4, 8, true]);
+    expect([r.landed, r.closingHit, r.held, r.grip, r.wipedOut, r.decayed, r.letGo, r.seen, r.lost, r.skated]).toEqual([1, 4, 16, 1, true, 2, 1, 1, 8, true]);
     expect(r.ultimates).toEqual(["grind"]);
     expect(r.bailiffs).toEqual([7]);
     expect(r.lostTo(new Set(["Bailiff"]))).toBe(5);
@@ -320,16 +316,15 @@ describe("on the pack", () => {
         const k = planKind(p);
         if (familyOf(p) === "strict") for (const id of deck.slice(STARTER.length)) expect(cardRead(pack, id)!.kinds, `${p}: ${id}`).toEqual([k]);
         for (const part of kitParts(p, a)) expect(Object.keys(pack.content.relics)).toContain(part);
-        expect(kitBlessings("session", p, a)).toHaveLength(2 * a);
+        expect(kitBlessings(p, a)).toHaveLength(2 * a);
       }
-    expect(kitBlessings("session", "strict-grind", 1).every((b) => b.god === "grind")).toBe(true);
+    expect(kitBlessings("strict-grind", 1).every((b) => b.god === "grind")).toBe(true);
   });
 
-  it("starts a placed fight free and clear: the blessings awake, every debt let go, no Bailiff", () => {
+  it("starts a placed fight free and clear: the blessings held, every debt let go, no Bailiff", () => {
     const u: Unit = { kind: "placed", tag: "placed", seed, plan: "strict-spin", act: 1, fight: BOSS_OF[1] };
     const f = playUnit(seats, u) as ReturnType<typeof playFight>["record"];
     expect(f.blessings).toBe(2);
-    expect(f.working).toBe(2);
     expect(f.owedStart).toBe(0);
     expect(f.bailiffs).toBe(0);
     expect(f.turns.length).toBeGreaterThan(0);
@@ -351,10 +346,10 @@ describe("on the pack", () => {
     const added = r.deck.filter((c) => !(pack.content.starterDeck as readonly string[]).includes(c) && c !== pack.content.hardJunk);
     // No other card came in. The 540 itself can go for good: Wood Chipper takes the first card she plays.
     expect(added.filter((c) => c !== "five_forty")).toEqual([]);
-    const id = BLESSINGS_OF.session[1];
+    const id = BLESSINGS[1];
     const s = forcedStart(pack, seed, id);
     expect(debtRunOf(s.run).owed.map((d) => d.blessing)).toEqual([id]);
-    expect(debtRunOf(s.run).blessings.map((b) => [b.id, b.awake])).toEqual([[id, false]]);
+    expect(debtRunOf(s.run).blessings.map((b) => b.id)).toEqual([id]);
   });
 
   it("records each offer the run met as the screen listed it, refused by moving on or taken (LN322, LN323)", () => {
@@ -394,6 +389,6 @@ describe("on the pack", () => {
     s.screen.enc.enemies[0]!.block = 9;
     const n = neutralState(s);
     expect(n.screen.screen === "encounter" && n.screen.enc.enemies[0]!.block).toBe(0);
-    expect(popCtx("session", pack).cases.has(fight(key) as string)).toBe(true);
+    expect(popCtx("built", pack).cases.has(fight(key) as string)).toBe(true);
   });
 });

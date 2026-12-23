@@ -2,9 +2,7 @@
 //
 // Five are gates for any story, of the kinds in DESIGN 1.5 (the content is whole, and the game says nothing false):
 // rules 1, 2, 9, 10's words and 12's facts. Ten are defaults of this story's method: a bible takes each or drops it with
-// a reason (`Story.method`), and its check is advisory. `kind` holds the difference here; the harness registers the
-// any-story checks as gates and the method checks as advisory (harness/checks/story/), and a test holds the two lists
-// equal (harness/checks/story/test/story.test.ts).
+// a reason (`Story.method`). `kind` holds the difference.
 
 import { castWants } from "./cast.ts";
 import { collectible } from "./collectible.ts";

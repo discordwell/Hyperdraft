@@ -2,11 +2,13 @@
 // bench both put it up through this.
 
 import { CSS } from "./board.css.ts";
+import { touches } from "../move/answer.ts";
 import { bits } from "../steps/explain.ts";
 import type { Moment } from "../steps/explain.ts";
 import { lastBy } from "../steps/by.ts";
 import { during, means, wordsOn } from "../steps/open.ts";
 import { Shelf } from "../steps/put.ts";
+import type { Spot } from "./arms-types.ts";
 import type { Told } from "./seam.ts";
 import type { Options, Shown } from "./stage.ts";
 import { Stage } from "./stage.ts";
@@ -39,10 +41,15 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     left = over() ? null : (left ?? performance.now());
     return left === null || performance.now() - left < CROSSING;
   };
+  /** What stands by a thing and is read stays where it is while the thing is about there, however it sways. */
+  type Lay = Spot & { readonly by: Spot };
+  const still = (it: Lay | null, at: Spot): Lay | null => (it !== null && Math.hypot(it.by.x - at.x, it.by.y - at.y) < 60 ? it : null);
+  let lay: Lay | null = null;
   const tell: Options["tell"] = (what) => {
     if (what === null) { if (said !== null && !reached()) { card.style.visibility = "hidden"; said = null; } return; }
     left = null;
     const { told, at, art, now, steps } = what;
+    if (said?.title !== told.title) lay = null;
     if (said === null || said.title !== told.title || said.words !== told.words || said.now !== told.now || moment !== now || by !== lastBy()) {
       by = lastBy(); moment = now;
       const face = art === null ? [] : [Object.assign(document.createElement("img"), { src: art, alt: "" })];
@@ -50,21 +57,34 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
       during(card, now);
       // Neither the keys nor a finger rest on a word: what the words mean stands under them.
       if (by !== "mouse") card.append(...wordsOn(card).flatMap((w) => means(w, now) ?? []));
+      // On a phone many of them are taller than the window: then the card is broader.
+      delete card.dataset["tall"];
+      if (card.offsetHeight > innerHeight - 56) card.dataset["tall"] = "";
     }
     said = told;
-    const p = stage.beside(at, card.offsetWidth, card.offsetHeight);
+    const p = stage.beside(at, card.offsetWidth, card.offsetHeight, [], still(lay, at));
+    lay = { x: p.x, y: p.y, by: { x: at.x, y: at.y } };
     card.style.left = `${p.x}px`; card.style.top = `${p.y}px`;
     card.style.visibility = "visible";
   };
+  let read = false;
+  /** Where the line stands. There it stays while it says the same in the same turn, whatever moves a little beside it (asked for so by the lead, 2026-12-23). Only another act may bring something under it. */
+  let stood: (Lay & { readonly says: string; readonly acts: number }) | null = null;
   const stage = new Stage(host, { ...o, tell, note(what) {
     note.style.visibility = what === null ? "hidden" : "visible";
     if (what === null) return false;
     if (note.textContent !== what.text) note.textContent = what.text;
-    const p = stage.beside(what.at, note.offsetWidth, note.offsetHeight);
-    note.style.left = `${p.x}px`; note.style.top = `${p.y}px`;
-    // A lesson never lies on a number: it waits until there is room.
-    if (what.shy && !p.clear) note.style.visibility = "hidden";
-    return p.clear || !what.shy;
+    const says = `${what.turn} ${innerWidth} ${innerHeight} ${what.text}`, had = stood?.says === says ? still(stood, what.at) : null;
+    if (had === null || (!what.moving && stood?.acts !== what.acts)) {
+      const p = what.shy && what.moving ? null : stage.beside(what.at, note.offsetWidth, note.offsetHeight, [], had);
+      // A lesson never lies on a number: it waits until there is room.
+      if (p === null || (what.shy && !p.clear)) { stood = null; note.style.visibility = "hidden"; return false; }
+      stood = { x: p.x, y: p.y, by: { x: what.at.x, y: what.at.y }, says, acts: what.moving ? NaN : what.acts };
+      note.style.left = `${p.x}px`; note.style.top = `${p.y}px`;
+    }
+    // The first line of a fight comes with what is written on the ships, and as softly.
+    if (!read) { read = true; if (!o.calm) note.animate([{ opacity: 0 }, { opacity: 1 }], 220); }
+    return true;
   } });
   note.addEventListener("click", () => stage.heard());
   const spot = (e: PointerEvent | MouseEvent) => ({ x: e.clientX, y: e.clientY });
@@ -72,10 +92,10 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   let from = { x: 0, y: 0 };
   touch.addEventListener("pointerdown", (e) => { stage.finger = e.pointerType === "touch"; from = spot(e); if (e.button !== 0) return; touch.setPointerCapture(e.pointerId); stage.down(spot(e)); cursor(); });
   // What lies behind the card is not pointed at through it. A press goes through.
-  touch.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && over()) stage.leave(); else stage.move(spot(e)); cursor(); });
+  touch.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && over()) stage.leave(); else stage.move(spot(e)); cursor(); if (e.pointerType === "mouse") { const id = stage.meets; touches(id, true, () => { if (id !== null) o.say({ t: "over", id }); }); } });
   touch.addEventListener("pointerup", (e) => { if (e.button !== 0) return; stage.up(spot(e)); const far = Math.hypot(e.clientX - from.x, e.clientY - from.y) > 9; if (e.pointerType === "touch" && far) stage.leave(); cursor(); });
   touch.addEventListener("pointercancel", () => stage.cancel());
-  touch.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") stage.leave(); });
+  touch.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") stage.leave(); touches(null, true, () => undefined); });
   touch.addEventListener("contextmenu", (e) => { e.preventDefault(); stage.other(spot(e)); });
   const key = (e: KeyboardEvent): void => {
     if (e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName))) return;
@@ -91,6 +111,9 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     else return;
     e.preventDefault(); e.stopImmediatePropagation();
   };
+  // Whoever does anything while a boss comes waits for nothing more, wherever it is pressed.
+  const hurry = (): void => stage.hurry();
+  addEventListener("pointerdown", hurry, true); addEventListener("keydown", hurry, true);
   addEventListener("keydown", key, true);
   const where = (e: PointerEvent): void => { pointer = { x: e.clientX, y: e.clientY }; };
   addEventListener("pointermove", where, true);
@@ -98,6 +121,6 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     stage,
     show: (s) => stage.show(s),
     size(w, h, bar, isPhone) { phone = isPhone; note.dataset["form"] = card.dataset["form"] = phone ? "phone" : "desk"; stage.size(w, h, bar, phone); },
-    dispose() { removeEventListener("keydown", key, true); removeEventListener("pointermove", where, true); stage.dispose(); host.remove(); touch.remove(); card.remove(); note.remove(); },
+    dispose() { removeEventListener("pointerdown", hurry, true); removeEventListener("keydown", hurry, true); removeEventListener("keydown", key, true); removeEventListener("pointermove", where, true); stage.dispose(); host.remove(); touch.remove(); card.remove(); note.remove(); },
   };
 }

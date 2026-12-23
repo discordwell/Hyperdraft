@@ -1,5 +1,5 @@
 // The pool's lamplight cards (A3 r1; part P-lamplight): the lamplight road (synthesis 8.4): Light the Room reads the
-// lights lit, from the second, and is one of them (A4 r2, LN442). Each entry is a kind (mechanics/course/kinds.ts `Kind`) written in the
+// lights lit, from the third, and is one of them (A4 r2, LN442). Each entry is a kind (mechanics/course/kinds.ts `Kind`) written in the
 // course's ops at draft numbers, its identity (name, width, kind, rarity, archetype) the decided pool's
 // (content/pool/skeleton.ts, which test/pool/contract.test.ts holds it to). The contract seat moved the kinds T3 and T5
 // built here from kinds.ts (2026-12-12); P-lamplight wrote the rest of the archetype and Light the Room as B3.
@@ -39,12 +39,18 @@ export const LAMPLIGHT_KINDS = {
   // in its Work and still lit beside the course for the rest of the fight, so it counts in the lights lit as every light
   // does, its copies too (the owner: "Maybe it's something that's absurdly powerful if you go through the effort to set
   // up properly, which is fine"). Its steps stay rise(L - 1) from the second light, L the lights lit with itself.
+  // 2026-12-22: from the third. The starter's Lampstone is the second, so on the first morning it lifted every card with
+  // nothing done for it: a fresh player on Hard hit for 48 with Lamp in the Eyes in his second fight and lost 11 health in
+  // all of Act 1. Each light from the third on adds the tiers it did, and no other card that reads lights is changed.
+  // 2026-12-23, by what an act costs: it gave its block back, so it cost nothing and lifted every card after it, and most
+  // decks held it whatever else they did. It takes two blocks in the Work it is laid, which a deck of lights has back by the
+  // next, and one with no other light never does.
   lightroom: {
     name: "Light the Room",
-    width: 1,
+    width: 2,
     type: "skill",
     rarity: "rare",
-    course: { kind: "spike", arch: "lamplight", beside: true, ops: [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }, LIFT_NEXT], spike: { grows: 0, ring: "ring" } },
+    course: { kind: "spike", arch: "lamplight", beside: true, ops: [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 3 }, LIFT_NEXT], spike: { grows: 0, ring: "ring" } },
   },
   // A Lampstone that draws: it goes beside the course after its Work, still shining, and its draw comes as it is built.
   // 2026-12-22: one light more for each foe that has fallen, so it starts as one and grows by winning. A light for each foe

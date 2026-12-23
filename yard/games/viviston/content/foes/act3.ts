@@ -7,8 +7,8 @@ import { graze, GRAZES } from "./common.ts";
 /** Whose trouble is it? */
 export const monitor = foe({
   act: 3, hull: 83, pull: 18, wreck: 9, parts: CARRIES.monitor, n: { every: 3, lights: 1, graze: 2 },
-  text: "Shades the city: every {every:word} turns a light goes out. Burns us for {graze} a turn, even caught.",
-  plan: (_f, turn, _roll, n) => [turn % n.every === 0 ? { t: "light", n: n.lights } : { t: "load", in: n.every - (turn % n.every) }, graze(n.graze)],
+  text: "Shades the city: every {every:word} turns a light goes out, caught or not. Burns us for {graze} a turn, even caught.",
+  plan: (_f, turn, _roll, n) => [turn % n.every === 0 ? { t: "light", n: n.lights, always: true } : { t: "load", in: n.every - (turn % n.every), always: true }, graze(n.graze)],
   does: GRAZES,
 });
 
@@ -58,10 +58,11 @@ export const ram = foe({
 const metIt = (c: C, f: SeenFoe): boolean => c.s.did.some((d) => d.verb !== "drop" && (d.on === f.id || d.at === f.id));
 export const duellist = foe({
   act: 3, hull: 57, pull: 12, wreck: 8, parts: CARRIES.duellist, n: { hit: 14, graze: 2 },
-  text: "Caught or not, it lets one hand near it a turn, to take hold or to throw, and burns us for {graze}.",
+  text: "Caught or not, it lets one hand near it a turn, to take hold or to throw, and burns us for {graze}. Once only Champions are left, they leave a turn later, caught or not.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
   on: {
+    turn: (c, f) => { if (c.s.foes.every((g) => g.kind === f.kind)) c.setActs(f, [...f.acts, { t: "leave", always: true }]); },
     canGrab: (c, f, _n, g) => (g.id === f.id && metIt(c, f) ? false : undefined),
     canHit: (c, f, _n, g) => (g.id === f.id && metIt(c, f) ? false : undefined),
   },
@@ -80,7 +81,7 @@ const JOBS: Readonly<Record<string, FoeKind>> = { monitor, oyster, hospital, ram
 /** What order do you do them in? */
 export const relief = foe({
   act: 3, hull: 62, pull: 16, wreck: 9, parts: CARRIES.relief, n: { hit: 15 },
-  text: "Waits. When another ship breaks, it does that one's job from then on.",
+  text: "Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops the lot.",
   plan: (f, turn, roll, n, c) => {
     const id = f.memo["job"];
     if (id === undefined) return [{ t: "none" }];
@@ -90,6 +91,10 @@ export const relief = foe({
   },
   does: { ...GRAZES, nurse: { text: "Mends the others.", run: (c, f, _n, act) => hospital.does?.["nurse"]?.run(c, f, hospital.n, act) } },
   on: {
-    anyBroke: (c, f, _n, what) => { if (what.kind === "foe" && what.id !== f.id && what.of !== null && what.of !== "blockship" && f.memo["job"] === undefined) c.memo(f, "job", what.of); },
+    anyBroke: (c, f, _n, what) => {
+      const wreck = c.thing(what.wreck);
+      if (what.kind === "foe" && wreck !== undefined && !c.caught(f)) { c.memo(wreck, "gift", 1); c.seize(f, wreck); }
+      if (what.kind === "foe" && what.id !== f.id && what.of !== null && what.of !== "blockship" && f.memo["job"] === undefined) c.memo(f, "job", what.of);
+    },
   },
 });

@@ -13,8 +13,10 @@ import { encounterState, greedyPolicy, makeBot, publicModel, rand, seedsOf } fro
 import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { FIGHT_KEYS, STARTER, card, fight, foe } from "../content/keys.ts";
+import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { LineFoeEv } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
+import { withTuning } from "./helpers/fixture.ts";
 
 const SEEDS = seedsOf("dev", 40);
 /** The turn a fight is called stuck at: the sim's fight frames stop a fight there (packages/sim/src/frames.ts `FIGHT_TURN_CAP`). */
@@ -65,12 +67,12 @@ function playOut(g: Game, s0: GameState, pick: Pick): string {
 /** Whether a move holds a word to the line, or a mend. */
 const says = (ev: LineFoeEv | "mend") => (op: Op): boolean => (ev === "mend" ? op.op === "mend" : op.op === "mech" && op.id === LINE && op.ev === ev);
 
-/** The pack with a foe's move that holds `ev` made every turn: that move alone, its whole pattern. */
+/** The pack with a foe's move that holds `ev` made every turn: each of its moves is that one, by its own name, since a fight may name the one it opens on. */
 function everyTurn(g: Game, key: FoeKey, ev: LineFoeEv | "mend"): Game {
   const def = g.content.enemies[foe(key)]!;
   const m = def.pattern.actions.find((a) => a.effect.some(says(ev)));
   if (m === undefined) throw new Error(`${key} has no move that says ${ev}`);
-  const only: EnemyDef = { ...def, pattern: { ...def.pattern, opener: [], then: { kind: "cycle", order: [m.id] }, swaps: [] } };
+  const only: EnemyDef = { ...def, pattern: { ...def.pattern, actions: def.pattern.actions.map((a) => ({ ...m, id: a.id })) as unknown as typeof def.pattern.actions } };
   return { ...g, content: { ...g.content, enemies: { ...g.content.enemies, [only.id]: only } } };
 }
 
@@ -105,8 +107,9 @@ function capped(g: Game, fights: readonly string[], seeds: readonly number[], pl
   return out;
 }
 
-/** The pack with the Sergeant undoing her every turn and answering nothing: all his health back and Block no landing passes, and no hit on her. */
-function undoer(g: Game): Game {
+/** The pack with the Sergeant undoing her every turn and answering nothing: all his health back and Block no landing passes, and no hit on her. They never have enough of it either: from the turn they do, the closing-in hit ends every fight. */
+function undoer(pack: Game): Game {
+  const g = withTuning({ closing: { ...lineTuning(pack).closing, enough: TURN_CAP * 2 } }, pack);
   const def = g.content.enemies[foe("sergeant")]!;
   const hold: Op[] = [
     { op: "mend", amount: 999, target: { sel: "self" } },

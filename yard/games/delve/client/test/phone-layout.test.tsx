@@ -7,21 +7,22 @@
 import { describe, expect, it } from "vitest";
 import { gameForRun } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
-import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
+import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { game } from "../../content/index.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import { cardText, tierName } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
-import { GUARD_LINE, HERO } from "../shape.tsx";
+import { HERO } from "../shape.tsx";
 import { PEEK_LINE, hitRoom, tallOf } from "../table.tsx";
 import { PARTNERS } from "../../content/seeds.ts";
-import { OPENING_RULE, OPENING_STORY, removalLine, traderLine } from "../views.tsx";
+import { STALL_WHYS } from "./stall-whys.ts";
+import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 import { AFTER_OVER } from "../fight.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { FOE_PLATE_LEAST, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_PAD } from "../phone/fight.tsx";
 import { EVENTS } from "../../content/events.ts";
-import { DRAWER_TAB, MAP_STOP, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
+import { DRAWER_TAB, MAP_STOP, SHELF_CUT, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
 
@@ -43,7 +44,7 @@ const NAMES = [...new Set(CARDS.map((c) => c.name))].sort((a, b) => b.length - a
 
 /**
  * The longest words a raised card's sheet says, at any tier: what a laid card's words say (table.tsx `faceOf`), the
- * row's raise first, the ore dug so far at its longest, Guard's line, and the peek's line (which the phone says in its
+ * row's raise first, the ore dug so far at its longest, and the peek's line (which the phone says in its
  * own words, no longer than the desk's).
  */
 const LONGEST = (() => {
@@ -54,9 +55,8 @@ const LONGEST = (() => {
       const t = cardText(played, c, tier);
       if (t === null) continue;
       const data = cardData(played, c.id);
-      const guard = data !== null && data.ops.some((op) => op.op === "guard") ? ` ${GUARD_LINE}` : "";
       const dug = data !== null && (data.wall?.healthPer?.count === "oreDug" || data.ops.some((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond"))) ? " So far you have dug 999 ore beyond the seam's own in this fight." : "";
-      const text = `This Work raises it to ${tierName(top)}. ${t}${dug}${guard} ${PEEK_LINE}`;
+      const text = `This Work raises it to ${tierName(top)}. ${t}${dug} ${PEEK_LINE}`;
       if (text.length > worst.text.length) worst = { name: c.name, text };
     }
   return worst;
@@ -293,8 +293,8 @@ describe("the pages on a phone", () => {
         for (const rested of [false, true])
           for (const keepers of [false, true])
             for (const deal of [false, true]) {
-              const bar = phoneBar(s, { rested, keepsakes: 12, keepers, ore, deal });
-              keep(bar, `the bar, ${ore} metals${deal ? ", a deal" : ""}`);
+              // The found cards' sign stands where cards are dealt in, which no page is that a night asleep leads to.
+              for (const found of rested ? [false] : [false, true]) keep(phoneBar(s, { rested, keepsakes: 12, keepers, ore, deal, found }), `the bar, ${ore} metals${deal ? ", a deal" : ""}${found ? ", the found cards" : ""}`);
             }
   });
 
@@ -310,8 +310,8 @@ describe("the pages on a phone", () => {
 
   it("keeps the rest's page whole", () => {
     for (const s of SIZES) for (const leftover of [0, 1]) keep(phoneRestLayout(s, { choosing: true, ways: 0, tiles: 8, leftover }), `rest ${s.w}x${s.h} choosing left ${leftover}`);
-    for (const s of SIZES) for (const cards of [1, 5, 24]) keep(phoneNightLayout(s, { cards }), `night list ${s.w}x${s.h} cards ${cards}`);
-    for (const s of SIZES) for (const ways of [1, 2, 3]) for (const leftover of [0, 1]) keep(phoneRestLayout(s, { ways, tiles: 8, leftover }), `the rest, ${ways} ways`);
+    for (const s of SIZES) for (const cards of [1, 5, 24]) for (const picked of [false, true]) keep(phoneNightLayout(s, { cards, ...(picked ? { picked: { pad: 8, label: 30 } } : {}) }), `night list ${s.w}x${s.h} cards ${cards}${picked ? ", one picked" : ""}`);
+    for (const s of SIZES) for (const ways of [1, 2, 3]) for (const leftover of [0, 1]) for (const spent of [false, true]) keep(phoneRestLayout(s, { ways, spent, tiles: 8, leftover }), `the rest, ${ways} ways${spent ? ", a card's night spent" : ""}`);
   });
 
   it("keeps the reward whole for every offer, the cards at the read face's least, three in a row unscrolled", () => {
@@ -320,13 +320,13 @@ describe("the pages on a phone", () => {
         for (const next of [false, true])
           for (const leftover of [0, 1]) {
             for (let cards = 1; cards <= 4; cards++) {
-              const r = phoneRewardLayout(s, { kind, cards, relics: 0, gains: kind === "fight" ? 6 : 0, next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
+              const r = phoneRewardLayout(s, { kind, cards, relics: 0, gains: kind === "fight" ? 5 : 0, digOn: kind === "fight", next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
               keep(r, `the reward, ${kind}, ${cards} cards, next ${next}`);
               expect(r.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
               if (cards <= 3) expect(r.cardsScroll, `${at(s)} ${cards} cards`).toBe(false);
             }
             for (let relics = 1; relics <= 3; relics++) {
-              const r = phoneRewardLayout(s, { kind, cards: 0, relics, gains: 6, next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
+              const r = phoneRewardLayout(s, { kind, cards: 0, relics, gains: 5, digOn: kind === "fight", next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
               keep(r, `the reward, ${relics} keepsakes`);
               // A boss's three keepsakes stand whole, words and all, on every phone: the longest's words broken at spaces.
               expect(r.relicsScroll, `${at(s)} ${relics} keepsakes, next ${next}`).toBe(false);
@@ -336,6 +336,22 @@ describe("the pages on a phone", () => {
               }
             }
           }
+  });
+
+  // Regression (a fresh player, 2026-12-23, on the desk): the forge stood at another height after each fight, by what the
+  // fight gave, and a press where it had been did nothing.
+  it("stands the forge and dig on in one place after every fight, whatever it gave", () => {
+    for (const s of SIZES) {
+      const places = [0, 1, 3, 4, 5].flatMap((gains) =>
+        [{ cards: 3, relics: 0 }, { cards: 0, relics: 1 }].map((offer) => {
+          const r = phoneRewardLayout(s, { kind: "fight", ...offer, gains, digOn: true, next: false, skip: true, tiles: 10, leftover: 0, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
+          const rect = (name: string) => r.parts.find((p) => p.name === name)?.r;
+          return JSON.stringify([rect("forge")?.y, rect("dig on")?.y, rect("skip")?.y]);
+        }),
+      );
+      // A phone too short for all of them gives a second row of gains the room of the forge.
+      expect(new Set(places.filter((p) => !p.startsWith("[null"))).size, `${at(s)}: ${places.join(" ")}`).toBe(1);
+    }
   });
 
   // 2026-12-22 (docs/yard/BRIEF.md 5.95): the first morning lays out three pairs, six cards where the opening held three.
@@ -352,7 +368,7 @@ describe("the pages on a phone", () => {
         }
         const lines = r.parts.find((p) => p.name === "opening lines")!;
         expect(wrap(`${OPENING_STORY} ${OPENING_RULE}`, lines.px!, lines.r.w).lines, at(s)).toBeLessThanOrEqual(3);
-        for (const says of LINES) expect(wrap(says, 12, r.pair!.says.w).lines, `${at(s)} "${says}"`).toBeLessThanOrEqual(2);
+        expect(LINES.filter((says) => wrap(says, 12, r.pair!.says.w).lines > 2), at(s)).toEqual([]);
       }
   });
 
@@ -361,36 +377,30 @@ describe("the pages on a phone", () => {
   });
 
   it("keeps the trader whole, her wares at the read face's least, a finger's press each", () => {
-    // delve-merge (ADDENDUM-5): the lane's shelves (five cards, her own two, three keepsakes) and her removal's offer,
-    // with why it cannot be opened under it, her line over it as each state says it and a way on more than Leave.
-    const price = 175;
-    const states = [true, false].flatMap((card) =>
-      [false, true].flatMap((keepsake) => {
-        const buy = card ? 1 : 0;
-        const keeps = keepsake ? 1 : 0;
-        const line = (used: boolean, removals: number) => traderLine({ removalUsed: used, removalPrice: price }, removals, buy, keeps) ?? "";
-        return [
-          { line: line(false, 3), why: null, gone: false },
-          { line: line(false, 0), why: removalLine("short", price, 40), gone: false },
-          { line: line(false, 0), why: removalLine("none", price, 400), gone: false },
-          { line: line(true, 0), why: removalLine("used", price, 40), gone: false },
-          { line: line(true, 0), why: null, gone: true },
-        ];
-      }),
-    );
+    // Four cards to trade for, her own two and three keepsakes; the pack beside them, from one card to a long run's; why
+    // a card trades for nothing over them, as each case says it, and a way on more than Leave. An old visit's stall holds three or five.
+    const lines = ["", ...STALL_WHYS];
     for (const s of SIZES)
-      for (const st of states) {
-        const t = phoneTraderLayout(s, { first: 5, own: 2, keepsakes: 3, ...st, leftover: 1 });
-        keep(t, `the trader, "${st.line}", why "${st.why}", gone ${st.gone}`);
-        expect(t.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
-        for (const w of t.wares) expect(Math.min(w.r.w, w.r.h)).toBeGreaterThanOrEqual(TAP);
-      }
+      for (const line of lines)
+        for (const [first, own] of [[4, 2], [5, 2], [3, 0]] as const)
+          for (const pack of [1, 11, 40]) {
+            const t = phoneTraderLayout(s, { first, own, keepsakes: 3, pack, line, leftover: 1 });
+            keep(t, `the trader, "${line}", ${first} to trade for, a pack of ${pack}`);
+            expect(t.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
+            for (const w of t.wares) expect(Math.min(w.r.w, w.r.h)).toBeGreaterThanOrEqual(TAP);
+            // A shelf wider than the room is cut through a ware, so it says it goes on.
+            const room = t.parts.find((p) => p.name === "shop")!.r;
+            const cut = t.wares.find((w) => w.r.x + w.r.w > room.x + room.w + 0.5);
+            expect(cut !== undefined, at(s)).toBe(t.shelfScrolls);
+            if (cut !== undefined) expect([room.x + room.w - cut.r.x >= SHELF_CUT.shown, cut.r.x + cut.r.w - room.x - room.w >= SHELF_CUT.hidden], `${at(s)}, ${first} to trade for`).toEqual([true, true]);
+            // Two cards of hers and two of the pack stand whole unscrolled on the shortest phone.
+            const whole = (of: RegExp) => t.parts.filter((p) => of.test(p.name)).length;
+            expect([whole(/^first \d+$/) >= 2, whole(/^pack \d+$/) >= Math.min(pack, 2)], at(s)).toEqual([true, true]);
+          }
   });
 
-  it("keeps the ending, the title and the drawers whole", () => {
+  it("keeps the title and the drawers whole", () => {
     for (const s of SIZES) {
-      keep(phoneEndingLayout(s, { counts: 6, lost: false }), "the ending won");
-      keep(phoneEndingLayout(s, { counts: 0, lost: true }), "the ending lost");
       keep(phoneTitleLayout(s, { buttons: 3, storyChars: 160 }), "the title");
       for (const cards of [0, 10, 40]) {
         const d = phoneDrawerLayout(s, { cards, stats: false });
@@ -419,11 +429,14 @@ describe("an event on a phone (delve-merge)", () => {
   // The longest line a choice says at rest: a gamble's price and both its ways, and why it cannot be taken now.
   const LONG = "Pay 80 gold for a gamble: 1 in 3 you win 240 gold, 2 in 3 you win nothing. You have 30 gold.";
   it("stands every event's keeper, name, picture, words and choices inside the box, each choice a finger tall, at every size", () => {
+    // One that is dug has a page of its own (dig.tsx; test/dig-event.test.tsx).
     for (const s of SIZES)
-      for (const ev of EVENTS)
-        for (const chose of [false, true]) {
-          const page = phoneEventLayout(s, { host: ev.host !== undefined, choices: ev.choices.map((c) => ({ label: c.label, line: c.label === "Walk on" ? null : LONG })), chose, text: ev.opening.text, leftover: 1 });
-          keep(page, `${ev.id}${chose ? ", chosen" : ""}`);
+      for (const ev of EVENTS.filter((e) => e.dig === undefined))
+        for (const [chose, gave] of [[false], [true], [true, "keepsake"], [true, "card"], [true, "marks"]] as const) {
+          const page = phoneEventLayout(s, { choices: ev.choices.map((c) => ({ label: c.label, line: c.label === "Walk on" ? null : LONG })), chose, ...(gave === undefined ? {} : { gave }), text: ev.opening ?? "", leftover: 1 });
+          keep(page, `${ev.id}${chose ? ", chosen" : ""}${gave === undefined ? "" : `, ${gave} given`}`);
+          // What it gave has room to be read: a keepsake's picture and three lines of its words, a card over half the desk's.
+          if (gave !== undefined) expect(page.parts.find((p) => p.name === "gave")?.r.h ?? 0, `${gave} at ${at(s)}`).toBeGreaterThanOrEqual({ keepsake: 84, card: 110, marks: TAP }[gave]);
           const shown = page.parts.filter((p) => p.name.startsWith("choice ")).length;
           if (!chose) expect(shown > 0 && (shown === ev.choices.length || page.choicesScroll), `${ev.id} at ${at(s)}: ${shown} of ${ev.choices.length} choices, and none scroll`).toBe(true);
           else expect(page.parts.some((p) => p.name === "go on")).toBe(true);

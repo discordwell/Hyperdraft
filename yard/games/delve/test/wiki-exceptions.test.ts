@@ -16,16 +16,16 @@ const saying = (re: RegExp): string[] => file.pages.filter((p) => (p.kind === "c
 
 describe("a page that states a limit", () => {
   it.each([
-    [T.guard, /Guard stays to your next turn/],
-    [T.metal, /seam of any metal|whatever its metal/],
-    [T.seam, /seam of any metal|whatever its metal/],
-    [T.seam, /even a covered one|all the ore left in the seam|leaves the face open/],
-    [T.face, /seam of any metal/],
-    [T.face, /even a covered one|all the ore left in the seam|leaves the face open/],
+    [T.guard, /Guard lasts to your next turn/],
+    [T.metal, /(?:from|in) any seam/],
+    [T.seam, /(?:from|in) any seam/],
+    [T.seam, /digs where it lies|all the ore left in any seam|leaves the face open/],
+    [T.face, /from any seam/],
+    [T.face, /digs where it lies|all the ore left in any seam|leaves the face open/],
     [T.metal, /past the metal of the ore you pay/],
     [T.forge, /past the metal of the ore you pay|next raise costs no ore/],
-    [T.reach, /every hit meets your walls before your Guard/],
-    [T.work, /left in your hand stay there/],
+    [T.reach, /every hit meets your walls first/],
+    [T.work, /left in your hand stay/],
     [T.mend, /\b[Mm]end \d+ health/],
   ] as const)("%s names what its words %s", (term, re) => {
     const names = saying(re);

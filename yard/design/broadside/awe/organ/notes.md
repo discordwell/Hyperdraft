@@ -13,6 +13,14 @@
 - The small ship is broken by touching her. Her state does not know about it: there is no line of code by which it could move her.
 - The theatre with nine red rows made her 800 m long (the lead, and two strangers). It is a harbour with liners in it now; the seats of the two halls are a metre wide and cannot be counted.
 - At her bow a lamplighter's crook with her lamp hung in it: the ship's sign (the lead, 2026-12-22).
+- One step in (the wheel, or two fingers): the parapet over the town, where the people are. A person, a door, a tram, a roof, the harbour gate, a pipe, her lamp: the whole ladder in one look. It is a look and never what makes her big.
+- Her lamp goes round over the ice once in half a minute: a lighthouse as well as a hall.
+- The captain leans forward by himself for one thing only, the small ship under the bow, and never while guns speak.
+- Two lines are never cut short by a quicker captain: Una's after the first order and Teo's after the first full side.
+- Sound, measured on a recording of a full side: the house falls to -49 dB before the first gun, the chord climbs to -11, it is still at -19 seven seconds later, the peak is 0.87.
+- Her long shadow is sharp at her side and soft where it ends; the swell of the pipes must stay readable in it (the lead, 2026-12-22).
+- Strangers, told nothing, on the still at rest: 5 km with the red theatre, then 12 km with the harbour, then 15 km. The last two did not name the company; the last named no film.
+- Everything hidden is drawn once before the first frame, so that no shader is made at the first gun.
 - The lines and the people are the world's own (docs/yard/broadside/world-ship/bible.md, grid/orders/orders.json). Those about the small ship are written here.
 - Where her picture stands on the pages around the fight: listed in yard/games/broadside/client/place/notes.md on broadside/pages.
 

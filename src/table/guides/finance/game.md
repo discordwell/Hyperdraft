@@ -16,6 +16,12 @@ Borrow first, then attack: the Attack is there at once. Repay after the attack, 
 
 Debt on a Trader makes it the one to kill. Put it where killing is hard, on one that is Insured or wears a Golden Parachute, or spread it.
 
+## When it is decided
+
+Late. Whoever had more Capital or more Attack on the floor at the start of the fourth turn won barely more often than the other; from the seventh on the one ahead won two of three. So do not spend everything for a lead on turn three, and do not give up a match behind on turn five.
+
+Of all Capital lost, half goes to attacks, a sixth to the bill and a sixth to the Debt of Traders that died. The last two you can read beforehand.
+
 ## Reading the other side
 
 Their next bill stands on the board. When it is more than they can stand they must repay or win now: hold blockers back and let the bill do the work. A Trader that owes 3 is worth a Foreclose, and its Debt is damage on top of the kill.

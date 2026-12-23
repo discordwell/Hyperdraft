@@ -9,7 +9,7 @@
 //     Grip spent, a wipe-out, decay, the health she lost before her next turn, the debts owed, a Bailiff standing, and,
 //     where read, how the same turn ends against the matched neutral foes;
 //   - a fight: its act, tier and party, won, run to the turn cap, health and most health in and out, the blessings held
-//     and owed as it started, 720s, Ultimates by kind, debts let go and seen, most health cut, Bailiffs who came in and
+//     and owed as it started, 720s, Ultimates by kind, debts let go and seen, Bailiffs who came in and
 //     the health their hits took, Velvet stopped at 1, the Receiver, the secret ending;
 //   - a run: its result, its fights, each offer answered, each debt opened with how it ended, the blessings held, its
 //     deck read for its kinds, its parts, its most health, whether it ended free and clear;
@@ -83,18 +83,16 @@ export type FightRecord = {
   readonly hpEnd: number;
   readonly maxHpStart: number;
   readonly maxHpEnd: number;
-  /** Blessings held as it started, and of them those working (awake in the session arm; every one in the codex arm). */
+  /** Blessings held as it started. */
   readonly blessings: number;
-  readonly working: number;
   /** Debts owed as it started. */
   readonly owedStart: number;
   /** Landings that were a 720, and Ultimates landed by kind. */
   readonly seven20s: number;
   readonly ultimates: Readonly<Record<Kind, number>>;
-  /** Debts let go by a feat, feats the gods had seen (LN569), most health cut for a debt left unpaid. */
+  /** Debts let go by a feat, feats the gods had seen (LN569). */
   readonly letGo: number;
   readonly seen: number;
-  readonly cut: number;
   /** Bailiffs who came in, and the health their hits took from her. */
   readonly bailiffs: number;
   readonly bailiffHp: number;
@@ -119,10 +117,9 @@ const TAKES = `mech:${DEBT}:take:`;
 const shownOn = (obs: Observation): readonly string[] =>
   ((obs.screen as { readonly hub?: readonly { readonly key: string; readonly by: string }[] }).hub ?? []).filter((h) => h.by === DEBT && h.key.startsWith(TAKES)).map((h) => h.key);
 
-/** One debt of the run and how it ended: let go by a feat, handed back at a Rest, or still owed when the run ended. */
-export type DebtEnd = "letGo" | "handedBack" | "owed";
-/** `cut`: most health taken for it (session); `toll`: health its toll took (codex). */
-export type DebtRecord = { readonly id: number; readonly god: Kind; readonly blessing: string | null; readonly act: number; readonly from: DebtFrom; readonly end: DebtEnd; readonly cut: number; readonly toll: number };
+/** One debt of the run and how it ended: let go by a feat, or still owed when the run ended. */
+export type DebtEnd = "letGo" | "owed";
+export type DebtRecord = { readonly id: number; readonly god: Kind; readonly blessing: string | null; readonly act: number; readonly from: DebtFrom; readonly end: DebtEnd };
 
 export type RunRecord = {
   readonly tag: string;
@@ -139,9 +136,9 @@ export type RunRecord = {
   readonly offers: readonly OfferRecord[];
   readonly debts: readonly DebtRecord[];
   /** Blessings held as the run ended, and the most held at once. */
-  readonly blessings: readonly { readonly id: string; readonly god: Kind; readonly act: number; readonly awake: boolean }[];
+  readonly blessings: readonly { readonly id: string; readonly god: Kind; readonly act: number }[];
   readonly mostBlessings: number;
-  /** Free and clear (the arm's Q4): eight blessings, all awake (session) or every debt let go by a feat (codex). */
+  /** Free and clear: eight blessings, every debt let go by a feat. */
   readonly free: boolean;
   /** The deck's cards as the run ended (by id), the symbols they print, and its lead kind. */
   readonly deck: readonly string[];
@@ -199,7 +196,7 @@ export const lineOf = (state: GameState): LineState | null => (state.screen.scre
 export const debtOf = (state: GameState): DebtState | null => (state.screen.screen === "encounter" ? ((state.screen.enc.mech?.[DEBT] as unknown as DebtState | undefined) ?? null) : null);
 
 /** The debt's run state, or an empty one for a run that has none. */
-export const debtRunOf = (run: RunState): DebtRun => (run.mech?.[DEBT] as unknown as DebtRun | undefined) ?? { blessings: [], owed: [], letGo: [], seen: [], nextId: 1, offer: null, offers: [], receipts: [] };
+export const debtRunOf = (run: RunState): DebtRun => (run.mech?.[DEBT] as unknown as DebtRun | undefined) ?? { blessings: [], owed: [], letGo: [], seen: [], nextId: 1, offer: null, offers: [] };
 
 /** The gods as they stand: the fight's copy in a fight, else the run's. */
 const godsOf = (state: GameState): Pick<DebtState, "blessings" | "owed" | "letGo"> => debtOf(state) ?? debtRunOf(state.run);
@@ -226,7 +223,6 @@ export type StepRead = {
   readonly decayed: number;
   readonly letGo: number;
   readonly seen: number;
-  readonly cut: number;
   /** Bailiffs who came in, by uid. */
   readonly bailiffs: readonly number[];
   readonly velvet: boolean;
@@ -252,7 +248,6 @@ export function readStep(entries: readonly LogEntry[]): StepRead {
     decayed: n(LINE_EV.decayed).reduce((s, e) => s + e.n, 0),
     letGo: n(DEBT_EV.letGo, DEBT).length,
     seen: n(DEBT_EV.seen, DEBT).length,
-    cut: n(DEBT_EV.cut, DEBT).reduce((s, e) => s + e.n, 0),
     bailiffs: n(DEBT_EV.bailiff, DEBT).flatMap((e) => (e.about?.foe === undefined ? [] : [e.about.foe as number])),
     velvet: n(LINE_EV.velvet).length > 0,
     receiver: n(LINE_EV.receiver).length > 0,
@@ -294,7 +289,7 @@ const standingIn = (state: GameState): number[] => {
 const endOf = (payload: string, cards: number): TurnEnd => {
   const p = parsePayload(payload);
   if (p === null) return cards === 0 ? "stay" : "ride";
-  return p.t === "ride" ? (cards === 0 ? "stay" : "ride") : p.t;
+  return p.t === "ride" ? (cards === 0 ? "stay" : "ride") : p.t === "thing" ? "land" : p.t;
 };
 
 // ---- a fight's start --------------------------------------------------------------------------------------------------
@@ -339,10 +334,10 @@ export function fightStart(game: Game, f: FightSetup): GameState {
   return state;
 }
 
-/** The debt's run state of a placed player free and clear: these blessings held, awake, each debt let go. */
+/** The debt's run state of a placed player free and clear: these blessings held, each debt let go. */
 export function freeAndClear(blessings: readonly { readonly id: string; readonly god: Kind }[], act: number): DebtRun {
-  const held: Blessing[] = blessings.map((b, i) => ({ id: b.id as Blessing["id"], god: b.god, act: Math.min(act, Math.floor(i / 2) + 1), debt: i + 1, awake: true }));
-  return { blessings: held, owed: [], letGo: held.map((b) => b.debt), seen: [], nextId: held.length + 1, offer: null, offers: [], receipts: [] };
+  const held: Blessing[] = blessings.map((b, i) => ({ id: b.id as Blessing["id"], god: b.god, act: Math.min(act, Math.floor(i / 2) + 1), debt: i + 1 }));
+  return { blessings: held, owed: [], letGo: held.map((b) => b.debt), seen: [], nextId: held.length + 1, offer: null, offers: [] };
 }
 
 // ---- the seat ---------------------------------------------------------------------------------------------------------
@@ -466,8 +461,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   const caseId = start.screen.enc.caseId as string;
   const def = caseDef(game.content, caseId as CaseId);
   const gods = godsOf(start);
-  const codex = debtTuning(game).bargain === "codex";
-  const sums = { seven20s: 0, letGo: 0, seen: 0, cut: 0, bailiffHp: 0 };
+  const sums = { seven20s: 0, letGo: 0, seen: 0, bailiffHp: 0 };
   const ultimates: Record<Kind, number> = { spin: 0, grind: 0, hands: 0, flip: 0 };
   const flags = { velvet: false, receiver: false, skated: false };
   // Every Bailiff seen in the fight: those standing as it starts (they come in as the fight opens), each the debt says
@@ -482,7 +476,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   const record = (won: boolean, capped: boolean, end: GameState, hpEnd: number): FightRecord => ({
     tag: meta.tag, fight: caseId, act: def.act, tier: tierOf(game, caseId), party: fightSpecOf(caseId)?.party ?? "?", deck: meta.deck, player: meta.player, seed: meta.seed,
     won, capped, hpStart: start.run.hp, hpEnd, maxHpStart: start.run.maxHp, maxHpEnd: end.run.maxHp,
-    blessings: gods.blessings.length, working: gods.blessings.filter((b) => codex || b.awake).length, owedStart: gods.owed.length,
+    blessings: gods.blessings.length, owedStart: gods.owed.length,
     ...sums, ultimates, bailiffs: bailiffUids.size, ...flags, turns,
   });
   seat.bot.reset();
@@ -523,7 +517,6 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
     for (const uid of [...read.bailiffs, ...standingIn(r.state)]) bailiffUids.add(uid);
     sums.letGo += read.letGo;
     sums.seen += read.seen;
-    sums.cut += read.cut;
     for (const k of read.ultimates) ultimates[k] += 1;
     // A Bailiff's acts are labelled by his name, which a content fight's own collectors may share: read only in a fight
     // where a debt's Bailiff has stood.
@@ -571,11 +564,11 @@ export function startingDeck(game: Game, difficulty: Difficulty, adds: readonly 
   return [...c.starterDeck, ...(difficulty === "hard" ? [c.hardJunk] : []), ...adds.map((a) => cardId(a))].map((card) => ({ card, upgraded: false }));
 }
 
-/** Drops these debts from the run's state and wakes their blessings (the power with no debt). */
+/** Drops these debts from the run's state, their blessings kept (the power with no debt). */
 function unbind(run: RunState, debts: readonly Debt[]): void {
   const r = debtRunOf(run);
   const ids = new Set(debts.map((d) => d.id));
-  run.mech = { ...run.mech, [DEBT]: { ...r, owed: r.owed.filter((d) => !ids.has(d.id)), blessings: r.blessings.map((b) => (ids.has(b.debt) ? { ...b, awake: true } : b)) } satisfies DebtRun as never };
+  run.mech = { ...run.mech, [DEBT]: { ...r, owed: r.owed.filter((d) => !ids.has(d.id)) } satisfies DebtRun as never };
 }
 
 export type RunMeta = { readonly tag: string; readonly player: string };
@@ -587,7 +580,6 @@ export type RunMeta = { readonly tag: string; readonly player: string };
  */
 export function playRun(seat: Seat, plan: RunPlan, runSeed: number, meta: RunMeta, from?: GameState): RunRecord {
   const { game } = seat;
-  const codex = debtTuning(game).bargain === "codex";
   let state = from ?? newRun(game, { seed: seed(runSeed), difficulty: plan.difficulty, ...(plan.deck === undefined ? {} : { deck: startingDeck(game, plan.difficulty, plan.deck) }) });
   seat.bot.reset();
   const fights: FightRecord[] = [];
@@ -653,21 +645,18 @@ export function playRun(seat: Seat, plan: RunPlan, runSeed: number, meta: RunMet
   closeOffer();
   const r = debtRunOf(state.run);
   const letGo = new Set(r.letGo);
-  const owed = new Set(r.owed.map((x) => x.id));
-  const handed = new Set(r.receipts.filter((x) => x.what === "handedBack").map((x) => x.debt));
-  const receipt = (what: string, id: number) => r.receipts.filter((x) => x.what === what && x.debt === id).reduce((s, x) => s + x.n, 0);
   const ledger: DebtRecord[] = [...debts.values()]
     .sort((a, b) => a.id - b.id)
-    .map((x) => ({ id: x.id, god: x.god, blessing: x.blessing, act: x.act, from: x.from, end: letGo.has(x.id) ? "letGo" : handed.has(x.id) ? "handedBack" : owed.has(x.id) ? "owed" : "handedBack", cut: receipt("cut", x.id), toll: receipt("toll", x.id) }));
+    .map((x) => ({ id: x.id, god: x.god, blessing: x.blessing, act: x.act, from: x.from, end: letGo.has(x.id) ? "letGo" : "owed" }));
   const deck = Object.values(state.run.deck).filter((c) => c.lifetime === "run");
   const bar = deckBar(game, deck.map((c) => ({ card: c.card as string, tier: c.tier })));
   const perRun = debtTuning(game).perRun;
-  const free = r.blessings.length >= perRun && (codex ? r.blessings.every((b) => letGo.has(b.debt)) : r.blessings.every((b) => b.awake));
+  const free = r.blessings.length >= perRun && r.blessings.every((b) => letGo.has(b.debt));
   return {
     tag: meta.tag, seed: runSeed, player: meta.player, offer: debtTuning(game).offer, plan: plan.plan ?? null, result, act: state.run.act,
     actsCleared: fights.filter((f) => f.tier === "boss" && f.won).length, fights,
     offers, debts: ledger,
-    blessings: r.blessings.map((b) => ({ id: b.id, god: b.god, act: b.act, awake: b.awake })), mostBlessings, free,
+    blessings: r.blessings.map((b) => ({ id: b.id, god: b.god, act: b.act })), mostBlessings, free,
     deck: deck.map((c) => c.card as string).sort(), deckBar: bar, lead: deckLead(bar), parts: [...(state.run.relics as readonly string[])],
     maxHp: state.run.maxHp, skated: fights.some((f) => f.skated),
   };

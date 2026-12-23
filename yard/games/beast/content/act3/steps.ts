@@ -43,5 +43,5 @@ export const ACT_THREE_STEPS: readonly ActThreeStep[] = [
   { piece: "a3_kennels", name: "Read the kennel chart", does: "Count every dog back in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "tip" } },
   { piece: "a3_storm_drains", name: "Feel down the drain", does: "Shut everything that comes up the drain in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "gold" } },
   { piece: "a3_gatehouse", name: "Drink their tea while it's hot", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "heal" } },
-  { piece: "a3_watchtower", name: "Turn the searchlight on", does: "Shut the moth and the walker in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "tip" } },
+  { piece: "a3_watchtower", name: "Turn the searchlight on", does: "Shut everything in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "tip" } },
 ];

@@ -16,7 +16,7 @@ import { vocabGame } from "./verify/vocab-content.ts";
 const mine = [...archetypeRelics, ...drinkingRelics].filter(notSample);
 
 const G: Game = {
-  content: { ...vocabGame.content, relics: indexById([...Object.values(vocabGame.content.relics).filter((r) => !mine.includes(r)), ...mine]) },
+  content: { ...vocabGame.content, relics: indexById([...Object.values(vocabGame.content.relics).filter((r) => !mine.some((m) => m.id === r.id)), ...mine]) },
   rules: vocabGame.rules,
   // The game's own words, as its relics print them (a flee counts as a defeat, Words.defeated).
   words: noirWords,
@@ -71,44 +71,44 @@ const revealed = (s: GameState) => {
 
 describe("text: each relic prints part 4's text", () => {
   const designed: Record<string, string> = {
-    mouthguard: "Whenever an enemy applies a status to you, gain 3 Block.",
+    mouthguard: "Whenever an enemy attacks you, if it gets through your Block, gain 1 Grit. Whenever an enemy applies a status to you, gain 3 Block.",
     lead_pipe: "Whenever an enemy is defeated or flees on your turn, gain 2 Grit.",
-    prize_belt: "Whenever an enemy is defeated or flees on your turn, if your spend limit is 2 or less, your spend limit is 1 higher this turn.",
+    prize_belt: "Whenever an enemy is defeated or flees on your turn, draw 1 card. If your spend limit is 2 or less, your spend limit is 1 higher this turn.",
     field_glasses: "Whenever you scry, deal 3 damage to all enemies.",
-    flashlight: "At the end of your turn, if your window holds 2 or more cards, next turn, gain 1 energy.",
-    bellboys_tip: "At the start of your turn, if it is turn 1, draw 2 cards.",
-    calling_card: "At the start of each encounter, apply 2 Exposed to all enemies.",
-    switchblade: "Whenever you apply Bleeding to an enemy, deal 3 damage to it.",
-    forged_warrant: "At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate.",
-    skeleton_key: "At the start of your turn, if it is turn 1, your spend limit is 2 higher this turn.",
+    flashlight: "At the start of each case, put the next 3 cards in your window. At the end of your turn, if your window holds 2 or more cards, next turn, gain 1 energy.",
+    bellboys_tip: "At the start of each case, draw 2 cards.",
+    calling_card: "At the start of each case, apply 2 Exposed to all enemies.",
+    switchblade: "At the start of each case, apply 2 Bleeding to all enemies. Each time you apply any Bleeding to an enemy, deal 3 damage to it.",
+    forged_warrant: "At the start of each case, make every enemy Hesitate.",
+    skeleton_key: "At the start of each case, your spend limit is 2 higher this turn.",
     marked_deck: "Whenever you spend a Paired card, next turn, draw 1 card.",
     sleeve_holdout: "At the end of your turn, the leftmost card left in your hand that is not Junk stays in your hand.",
-    reading_glasses: "Whenever you get a Hunch, gain 4 Block.",
-    fountain_pen: "Whenever the Floor gives you a wild, next turn, draw 1 card.",
-    index_box: "At the start of your turn, if your hand shows all 5 symbols, the next card you play this turn has Both.",
+    reading_glasses: "At the end of your turn, gain 2 Block for each different symbol you spend.",
+    fountain_pen: "Whenever you spend 2 or more cards and none fits, next turn, draw 1 card.",
+    index_box: "Each turn, after you draw your hand, if it shows 3 or fewer different symbols, draw 1 card. If it shows all 5 symbols, the first card you play has Both.",
     swizzle_stick: "Whenever you play a Drink card, apply 1 Exposed to all enemies.",
     bar_tab: "Whenever you play a Drink card, draw 1 card.",
-    breath_mints: "At the end of your turn, if you played no Drink card this turn, your Drunk drops by 1.",
-    hair_of_the_dog: "Whenever you play a Drink card, the leftmost card in your hand with dead symbols gets them back.",
-    rosas_tab: "Cards with dead symbols can be spent, and each shows 1 wild.",
-    bootleggers_truck: "Whenever an Attack card misses, deal 5 damage to all enemies.",
+    breath_mints: "At the end of your turn, if you played no Drink card this turn, gain 3 Block and your Drunk drops by 1.",
+    hair_of_the_dog: "Whenever you play a Drink card, shake off your Exposed, Shaken and Bleeding and the leftmost card in your hand with dead symbols gets them back.",
+    rosas_tab: "Cards with dead symbols can be spent, and each shows 1 wild. At the start of each case, gain 2 energy and your Drunk becomes 4.",
+    bootleggers_truck: "At the start of each case, add a temporary Bathtub Gin to your hand. Whenever an Attack card misses, deal 5 damage to all enemies.",
     // The doubled pool (2026-12-19), as the renderer prints it (T4).
     fight_card: "Whenever an enemy is defeated or flees on your turn, apply 2 Exposed to all enemies.",
     steel_toes: "Whenever you spend a boot card, deal 3 damage to all enemies.",
     monocle: "Whenever you spend a lens card, next turn, draw 1 card.",
-    range_finder: "Whenever you gain Grit, deal 2 damage to all enemies for each card in your window.",
+    range_finder: "Start each case with 1 Grit. Each time you gain any Grit, deal 3 damage to all enemies, plus 2 for each card in your window.",
     party_line: "Whenever you spend a lips card, apply 1 Shaken to all enemies.",
-    dossier: "Whenever you apply Shaken to an enemy, deal 2 damage to it for each card in your window.",
+    dossier: "At the start of each case, apply 1 Shaken to all enemies. Each time you apply any Shaken to an enemy, deal 3 damage to it, plus 2 for each card in your window.",
     two_headed_coin: "Whenever a card you draw becomes Paired, apply 1 Bleeding to all enemies.",
-    shiner: "If 3 or more cards in your hand are Paired, whenever you scry, scry 2 more.",
-    ink_blotter: "Whenever you get a Hunch, apply 2 Bleeding to all enemies.",
-    police_gazette: "Whenever you get a Hunch, deal 4 damage to all enemies for each card in your window.",
-    shot_glass: "If your Drunk is 2 or more, whenever you scry, scry 2 more.",
+    shiner: "Whenever an enemy attacks you, deal 2 damage to it for each health it took.",
+    ink_blotter: "At the end of your turn, if you spend 3 or more different symbols, apply 2 Bleeding to all enemies.",
+    police_gazette: "At the start of each case, get a Hunch. Whenever you get a Hunch, deal 6 damage to all enemies, plus 4 for each card in your window.",
+    shot_glass: "If your Drunk is 2 or more, whenever you scry, scry 2 more. The first time you play a Drink card in each case, draw 2 cards.",
     corner_booth: "Whenever you play a Drink card, scry 2.",
-    bar_mirror: "Whenever you play a Drink card, draw cards equal to the number of cards in your window.",
-    bar_napkin: "Whenever you play a Drink card, if your Drunk is 5 or more, Fill 1.",
+    bar_mirror: "Whenever you play a Drink card, draw 1 card, plus 1 for each card in your window.",
+    bar_napkin: "The first time you play a Drink card in each case, Fill 1. Whenever you play a Drink card, if your Drunk is 5 or more, Fill 1.",
     corkscrew: "Whenever you spend a Drink card, next turn, gain 2 energy.",
-    smelling_salts: "Whenever you get a Hunch, your Drunk drops by 1.",
+    smelling_salts: "At the start of turn 3, draw 2 cards and your Drunk becomes 0.",
   };
 
   it("covers exactly the relics written", () => {
@@ -158,6 +158,11 @@ describe("Bruiser", () => {
     expect(blockGained(endTurn(s).events)).toEqual([3]);
   });
 
+  it("Mouthguard: each enemy's attack that gets through your Block gives 1 Grit; one your Block stops gives none", () => {
+    const after = (block: number) => enc(end(G, edit(begin("x_biters", ["x_boot"], ["mouthguard"]), (c) => void (enc(c).player.block = block)))).player.statuses.grit;
+    expect([after(0), after(20)]).toEqual([2, 0]);
+  });
+
   it("Lead Pipe: 2 Grit for each enemy defeated on your turn", () => {
     const s = play(G, begin("x_three", ["x_sweep"], ["lead_pipe"]), 1);
     expect(enc(s).enemies).toHaveLength(1);
@@ -187,6 +192,11 @@ describe("Bruiser", () => {
     expect(spendLimit(s)).toBe(2);
   });
 
+  it("Prize Belt: each kill draws 1 card", () => {
+    expect(handUids(play(G, begin("x_three", ["x_sweep"], ["prize_belt"]), 1))).toHaveLength(4 + 2);
+    expect(handUids(play(G, begin("x_post", ["x_sweep"], ["prize_belt"]), 1))).toHaveLength(4);
+  });
+
   it("Prize Belt: no kill, no change", () => {
     expect(spendLimit(play(G, begin("x_post", ["x_sweep"], ["prize_belt"]), 1))).toBe(2);
   });
@@ -213,6 +223,14 @@ describe("Legwork", () => {
   it("Field Glasses: a scry that reveals nothing still counts, once (rule 90)", () => {
     const s = play(G, edit(begin("x_post", ["x_scry2"], ["field_glasses"]), (c) => void (enc(c).piles.unseen = [])), 1);
     expect(hp(s)).toEqual([197]);
+  });
+
+  it("Flashlight: the case starts with the next 3 cards in the window, so turn 2 has 1 energy more; and the card drawn is one of them", () => {
+    const s = begin("x_post", ["x_boot"], ["flashlight"]);
+    expect(enc(s).piles.window).toEqual([6, 7, 8]);
+    const two = end(G, s);
+    expect([enc(two).player.energy, handUids(two).slice(0, 3), enc(two).piles.window]).toEqual([4, [6, 7, 8], []]);
+    expect(enc(end(G, two)).player.energy).toBe(3);
   });
 
   // Extra loose (the one tuning): a window of 2, not 3.
@@ -254,13 +272,14 @@ describe("Grifter", () => {
     expect(hp(play(G, begin("x_post", ["x_throw"]), 1, 1))).toEqual([200 - 12]);
   });
 
-  it("Switchblade: applying Bleeding deals 3 damage to that enemy only", () => {
-    const s = play(G, begin("x_three", ["x_bleed"], ["switchblade"]), 1, 1);
-    expect(hp(s)).toEqual([2, 5, 200]);
+  it("Switchblade: every enemy starts the case with 2 Bleeding, which its own 3 damage comes with", () => {
+    const s = begin("x_three", ["x_boot"], ["switchblade"]);
+    expect([hp(s), enc(s).enemies.map((e) => e.statuses.bleeding)]).toEqual([[2, 2, 197], [2, 2, 2]]);
   });
 
-  it("Switchblade: another status deals nothing", () => {
-    expect(hp(play(G, begin("x_post", ["x_exposed"], ["switchblade"]), 1, 1))).toEqual([200]);
+  it("Switchblade: applying Bleeding deals 3 damage to that enemy only; another status deals nothing", () => {
+    expect(hp(play(G, begin("x_three", ["x_bleed"], ["switchblade"]), 1, 3))).toEqual([2, 2, 194]);
+    expect(hp(play(G, begin("x_post", ["x_exposed"], ["switchblade"]), 1, 1))).toEqual([197]);
   });
 
   it("Forged Warrant: on turn 1 every enemy's intent is Hesitate, the Scene's is untouched, and only the Scene hits", () => {
@@ -310,16 +329,12 @@ describe("Fixer", () => {
 });
 
 describe("Scholar", () => {
-  it("Reading Glasses: a Hunch gives 4 Block before the enemy turn", () => {
-    const { state, events } = endTurn(setHand(begin("x_biters", ["x_bootlens", "x_lipskey"], ["reading_glasses"]), [1, 2]), [1, 2]);
-    expect(blockGained(events)).toEqual([4]);
-    expect(state.run.hp).toBe(70 - (7 - 4));
-  });
-
-  it("Reading Glasses: no Hunch, no Block", () => {
-    const { state, events } = endTurn(setHand(begin("x_biters", ["x_bootlens", "x_lips"], ["reading_glasses"]), [1, 2]), [1, 2]);
-    expect(blockGained(events)).toEqual([]);
-    expect(state.run.hp).toBe(70 - 7);
+  it("Reading Glasses: 2 Block for each different symbol spent, before the enemy turn; a symbol twice counts once, a turn with no spend gives none", () => {
+    const glasses = (spend: number[]) => endTurn(setHand(begin("x_biters", ["x_bootlens", "x_lipskey", "x_boot"], ["reading_glasses"]), [1, 2, 3]), spend);
+    expect(blockGained(glasses([1, 2]).events)).toEqual([8]);
+    expect(blockGained(glasses([1, 3]).events)).toEqual([4]);
+    expect([blockGained(glasses([3]).events), glasses([3]).state.run.hp]).toEqual([[2], 70 - (7 - 2)]);
+    expect(blockGained(glasses([]).events)).toEqual([]);
   });
 
   it("Fountain Pen: the Floor's wild draws 1 more card next turn", () => {
@@ -340,8 +355,12 @@ describe("Scholar", () => {
     expect([enc(s).turnState.bothPlayed, enc(s).turnState.nextPlayHasBoth]).toEqual([[1], false]);
   });
 
-  it("Index Box: 4 symbols give nothing", () => {
-    expect(enc(begin("x_post", ["x_boot", "x_lens", "x_lips", "x_key", "x_boot"], ["index_box"])).turnState.nextPlayHasBoth).toBe(false);
+  it("Index Box: a hand of 3 different symbols or fewer draws 1 card; 4 give nothing", () => {
+    const hand = (deck: string[]) => { const s = begin("x_post", deck, ["index_box"]); return [handUids(s).length, enc(s).turnState.nextPlayHasBoth]; };
+    expect(hand(["x_boot", "x_boot", "x_lens", "x_lens", "x_lips"])).toEqual([6, false]);
+    expect(hand(["x_boot", "x_lens", "x_lips", "x_key", "x_boot"])).toEqual([5, false]);
+    // The card drawn may be the one that was missing.
+    expect(hand(["x_bootlens", "x_bootlens", "x_bootlens", "x_bootlens", "x_bootlens", "x_book"])).toEqual([6, false]);
   });
 
   it("Index Box: a symbol made wild counts as none (rule 151), so Little Black Book's book does not complete the five", () => {
@@ -379,6 +398,11 @@ describe("drinking", () => {
     expect(enc(end(G, withDrunk(begin("x_post", ["x_boot"]), 3))).player.drunk).toBe(2);
   });
 
+  it("Breath Mints: a turn with no Drink card gives 3 Block before the enemies act; a turn with one gives none", () => {
+    expect(end(G, begin("x_biters", ["x_boot"], ["breath_mints"])).run.hp).toBe(70 - (7 - 3));
+    expect(end(G, play(G, begin("x_biters", ["x_drink"], ["breath_mints"]), 1)).run.hp).toBe(70 - 7);
+  });
+
   it("Breath Mints: a turn with a Drink card drops nothing more", () => {
     const s = play(G, withDrunk(begin("x_post", ["x_drink"], ["breath_mints"]), 2), 1);
     expect(nextDrunk(s)).toEqual({ drunk: 3, then: 1 });
@@ -390,6 +414,12 @@ describe("drinking", () => {
     expect(enc(s).piles.hand.map((h) => h.dead === true)).toEqual([false, true, false, false]);
     expect(accepted(G, s, spendAction([2].map(cardUid)))).toBe(true);
     expect(accepted(G, s, spendAction([3].map(cardUid)))).toBe(false);
+  });
+
+  it("Hair of the Dog: a Drink card shakes off the Exposed, Shaken and Bleeding on you", () => {
+    const hurt = edit(begin("x_post", ["x_drink"], ["hair_of_the_dog"]), (c) => void Object.assign(enc(c).player.statuses, { exposed: 2, shaken: 1, bleeding: 3 }));
+    const { exposed, shaken, bleeding } = enc(play(G, hurt, 1)).player.statuses;
+    expect([exposed, shaken, bleeding]).toEqual([0, 0, 0]);
   });
 
   it("Hair of the Dog: with no card whose symbols are dead a Drink card does nothing more, and a card that is not a Drink gives nothing back", () => {
@@ -406,8 +436,8 @@ describe("drinking", () => {
     // Hair of the Dog with no card whose symbols are dead: the drink is played and nothing is said of the relic.
     expect(fired(playOne(begin("x_post", ["x_drink"], ["hair_of_the_dog"])), "hair_of_the_dog")).toBe(0);
     expect(fired(playOne(deadAt(begin("x_post", ["x_drink", "x_lens"], ["hair_of_the_dog"]), 1)), "hair_of_the_dog")).toBe(1);
-    // Breath Mints at Drunk 0 drops nothing; at Drunk 2 it drops 1.
-    expect(fired(endTurn(begin("x_post", ["x_boot"], ["breath_mints"])), "breath_mints")).toBe(0);
+    // Breath Mints on a dry turn gives its Block whatever your Drunk is.
+    expect(fired(endTurn(begin("x_post", ["x_boot"], ["breath_mints"])), "breath_mints")).toBe(1);
     expect(fired(endTurn(withDrunk(begin("x_post", ["x_boot"], ["breath_mints"]), 2)), "breath_mints")).toBe(1);
     // Swizzle Stick with no enemy on the board applies nothing.
     expect(fired(playOne(edit(begin("x_three", ["x_drink"], ["swizzle_stick"]), (c) => void (enc(c).enemies = []))), "swizzle_stick")).toBe(0);
@@ -423,15 +453,31 @@ describe("drinking", () => {
     expect(caseShape(r.state)).toEqual(["2/40"]);
   });
 
+  it("Open Tab: the case starts with 2 more energy and 4 Drunk, which turn 1 is not read by and turn 2 is", () => {
+    const s = begin("x_post", ["x_boot"], ["rosas_tab"]);
+    expect([enc(s).player.energy, enc(s).player.drunk, nextDrunk(s).drunk]).toEqual([5, 4, 4]);
+    expect(enc(end(G, s)).player.energy).toBe(3);
+  });
+
+  /** Where the card of a first deck's place lies in the hand, with the Truck's own card before them. */
+  const TRUCK = 1;
+
+  it("Bootlegger's Truck: a Bathtub Gin is in the hand as the case starts, and gone from the deck when it is over", () => {
+    const s = begin("x_post", ["x_throw"], ["bootleggers_truck"]);
+    const gin = enc(s).piles.hand[0]!.uid;
+    expect([s.run.deck[gin]!.card, s.run.deck[gin]!.lifetime, handUids(s).length]).toEqual(["bathtub_gin", "encounter", 6]);
+    expect(enc(play(G, s, gin)).player.energy).toBe(6);
+  });
+
   it("Bootlegger's Truck: each Attack card that misses deals 5 damage to all enemies", () => {
-    const s = play(G, missAt(begin("x_three", ["x_throw"], ["bootleggers_truck"]), 0), 1, 3);
-    expect([hp(s), handUids(s)]).toEqual([[200 - 5], [2, 3, 4, 5]]);
+    const s = play(G, missAt(begin("x_three", ["x_throw"], ["bootleggers_truck"]), TRUCK), 1, 3);
+    expect([hp(s), handUids(s).slice(1)]).toEqual([[200 - 5], [2, 3, 4, 5]]);
   });
 
   it("Bootlegger's Truck: an Attack card that lands fires nothing, nor does one Iron Liver pays to hit", () => {
     const landed = play(G, begin("x_three", ["x_throw"], ["bootleggers_truck"]), 1, 3);
     expect(hp(landed)).toEqual([5, 5, 200 - 12]);
-    const paid = play(G, missAt(begin("x_three", ["x_throw"], ["bootleggers_truck", "iron_liver"]), 0), 1, 3);
+    const paid = play(G, missAt(begin("x_three", ["x_throw"], ["bootleggers_truck", "iron_liver"]), TRUCK), 1, 3);
     expect(hp(paid)).toEqual([5, 5, 200 - 12]);
   });
 });
@@ -473,19 +519,23 @@ describe("doubled pool: Legwork", () => {
     expect(next([3])).toHaveLength(5);
   });
 
-  it("Range Finder: a gain of Grit deals 2 damage to every enemy for each card in the window, once a gain", () => {
-    const s = (window: number[]) => play(G, withWindow(begin("x_three", ["x_knuckle"], ["range_finder"]), window), 1);
-    // Knuckle gains 2 Grit at once: one firing, 6 with 3 cards on top.
-    expect(hp(s([7, 8, 9]))).toEqual([194]);
-    expect(hp(s([7, 8]))).toEqual([1, 1, 196]);
-    expect([hp(s([])), enc(s([])).player.statuses.grit]).toEqual([[5, 5, 200], 2]);
+  it("Range Finder: the case starts with 1 Grit, and its 3 damage to every enemy", () => {
+    const s = begin("x_three", ["x_boot"], ["range_finder"]);
+    expect([hp(s), enc(s).player.statuses.grit]).toEqual([[2, 2, 197], 1]);
+  });
+
+  it("Range Finder: a gain of Grit deals 3 damage to every enemy, and 2 more for each card in the window, once a gain", () => {
+    const s = (window: number[]) => play(G, withWindow(begin("x_post", ["x_knuckle"], ["range_finder"]), window), 1);
+    // Knuckle gains 2 Grit at once: one firing.
+    expect(hp(s([7, 8, 9]))).toEqual([197 - 9]);
+    expect([hp(s([])), enc(s([])).player.statuses.grit]).toEqual([[197 - 3], 3]);
   });
 
   it("Range Finder: another status put on you deals nothing (the Grabber's 2 Exposed, 3 cards in the window)", () => {
     const { state, events } = endTurn(withWindow(begin("x_grab", ["x_boot"], ["range_finder"]), [7, 8, 9]));
     const onYou = flatEvents(events).filter((e) => e.e === "status" && (e["unit"] as { unit: string }).unit === "player" && (e["delta"] as number) > 0);
     expect(onYou.map((e) => [e["status"], e["delta"]])).toEqual([["exposed", 2]]);
-    expect(hp(state)).toEqual([100]);
+    expect(hp(state)).toEqual([97]);
   });
 });
 
@@ -497,15 +547,20 @@ describe("doubled pool: Grifter", () => {
     expect(applied(spend([3]), "shaken")).toEqual([0, 0, 0]);
   });
 
-  it("Dossier: Shaken applied to an enemy deals 2 damage to that enemy for each card in the window", () => {
+  it("Dossier: every enemy starts the case with 1 Shaken, and its 3 damage", () => {
+    const s = begin("x_three", ["x_boot"], ["dossier"]);
+    expect([hp(s), enc(s).enemies.map((e) => e.statuses.shaken)]).toEqual([[2, 2, 197], [1, 1, 1]]);
+  });
+
+  it("Dossier: Shaken applied to an enemy deals 3 damage to that enemy, and 2 more for each card in the window", () => {
     const talk = (window: number[]) => hp(play(G, withWindow(begin("x_three", ["x_talk"], ["dossier"]), window), 1, 3));
-    expect(talk([7, 8, 9])).toEqual([5, 5, 194]);
-    expect(talk([])).toEqual([5, 5, 200]);
+    expect(talk([7, 8, 9])).toEqual([2, 2, 197 - 9]);
+    expect(talk([])).toEqual([2, 2, 197 - 3]);
   });
 
   it("Dossier beside Party Line: one lips card spent shakes every enemy, and each takes the window's damage", () => {
     const s = end(G, withWindow(setHand(begin("x_three", ["x_lips"], ["party_line", "dossier"]), [1]), [7, 8]), [1]);
-    expect(hp(s)).toEqual([1, 1, 196]);
+    expect(hp(s)).toEqual([197 - 7]);
   });
 });
 
@@ -518,27 +573,26 @@ describe("doubled pool: Fixer", () => {
     expect(bleeding(["x_boot", "x_lens", "x_lips", "x_key", "x_book"])).toEqual([0, 0, 0]);
   });
 
-  it("Shiner: a scry shows 2 more cards while 3 other cards in the hand are Paired, and only then", () => {
-    const scry = (paired: number[]) => revealed(play(G, setHand(begin("x_post", ["x_scry2", "x_boot", "x_boot", "x_boot", "x_lens"], ["shiner"]), [1, 2, 3, 4, 5], paired), 1));
-    expect(scry([2, 3, 4])).toBe(4);
-    expect(scry([2, 3])).toBe(2);
-  });
 });
 
 describe("doubled pool: Scholar", () => {
-  const hunch = (relics: string[], window: number[] = []) => endTurn(withWindow(setHand(begin("x_three", ["x_bootlens", "x_lipskey", "x_bootlens"], relics), [1, 2, 3]), window), [1, 2]);
-  const noHunch = (relics: string[], window: number[] = []) => endTurn(withWindow(setHand(begin("x_three", ["x_bootlens", "x_lipskey", "x_bootlens"], relics), [1, 2, 3]), window), [1, 3]);
-
-  it("Ink Blotter: a Hunch puts 2 Bleeding on every enemy; no Hunch, none", () => {
-    expect(applied(hunch(["ink_blotter"]).events, "bleeding")).toEqual([2, 2, 2]);
-    expect(applied(noHunch(["ink_blotter"]).events, "bleeding")).toEqual([0, 0, 0]);
+  it("Ink Blotter: a turn that spends 3 different symbols puts 2 Bleeding on every enemy; 2 put none", () => {
+    const spend = (uids: number[]) => applied(endTurn(setHand(begin("x_three", ["x_bootlens", "x_lipskey", "x_bootlens", "x_book"], ["ink_blotter"]), [1, 2, 3, 4]), uids).events, "bleeding");
+    expect(spend([1, 2])).toEqual([2, 2, 2]);
+    expect(spend([1, 4])).toEqual([2, 2, 2]);
+    expect(spend([1, 3])).toEqual([0, 0, 0]);
   });
 
-  it("Police Gazette: a Hunch deals 4 damage to every enemy for each card in the window; no Hunch, nothing", () => {
-    expect(hp(hunch(["police_gazette"], [6, 7]).state)).toEqual([200 - 8]);
-    expect(hp(hunch(["police_gazette"], [6]).state)).toEqual([1, 1, 196]);
-    expect(hp(hunch(["police_gazette"]).state)).toEqual([5, 5, 200]);
-    expect(hp(noHunch(["police_gazette"], [6, 7]).state)).toEqual([5, 5, 200]);
+  it("Police Gazette: the case starts with a Hunch, its wild on the case and 6 damage to every enemy", () => {
+    const s = begin("x_post", ["x_boot"], ["police_gazette"]);
+    expect([hp(s), caseShape(s)]).toEqual([[194], ["1/40"]]);
+  });
+
+  it("Police Gazette: a Hunch deals 6 damage to every enemy, and 4 more for each card in the window; no Hunch, nothing", () => {
+    const post = (spend: number[], window: number[] = []) => hp(end(G, withWindow(setHand(begin("x_post", ["x_bootlens", "x_lipskey", "x_bootlens"], ["police_gazette"]), [1, 2, 3]), window), spend));
+    expect(post([1, 2], [6, 7])).toEqual([194 - 14]);
+    expect(post([1, 2])).toEqual([194 - 6]);
+    expect(post([1, 3], [6, 7])).toEqual([194]);
   });
 });
 
@@ -576,10 +630,16 @@ describe("doubled pool: drinking", () => {
     expect(loopsIn(alone, 3)).toEqual([]);
   });
 
-  it("Bar Mirror: a Drink card played draws as many cards as the window holds", () => {
+  it("Shot Glass: the first Drink card of a case draws 2 cards, the second none", () => {
+    const one = play(G, begin("x_post", ["x_drink", "x_drink"], ["shot_glass"]), 1);
+    expect(handUids(one)).toHaveLength(4 + 2);
+    expect(handUids(play(G, one, 2))).toHaveLength(5);
+  });
+
+  it("Bar Mirror: a Drink card played draws 1 card, and 1 more for each card the window holds", () => {
     const drink = (window: number[]) => handUids(play(G, withWindow(begin("x_post", ["x_drink"], ["bar_mirror"]), window), 1));
-    expect(drink([6, 7, 8])).toHaveLength(4 + 3);
-    expect(drink([])).toHaveLength(4);
+    expect(drink([6, 7, 8])).toHaveLength(4 + 4);
+    expect(drink([])).toHaveLength(4 + 1);
     expect(handUids(play(G, withWindow(begin("x_post", ["x_energy2"], ["bar_mirror"]), [6, 7, 8]), 1))).toHaveLength(4);
   });
 
@@ -587,12 +647,14 @@ describe("doubled pool: drinking", () => {
     const s = play(G, begin("x_post", ["x_drink"], ["bar_mirror", "corner_booth"]), 1);
     const [a, b] = scryShows(s);
     const done = scryKeep(G, s, [a!, b!]);
-    expect([handUids(done), enc(done).piles.window]).toEqual([[2, 3, 4, 5, a, b], []]);
+    expect([handUids(done).slice(0, 6), handUids(done).length, enc(done).piles.window]).toEqual([[2, 3, 4, 5, a, b], 7, []]);
   });
 
-  it("Bar Napkin: a Drink card that leaves your Drunk at 5 or more Fills 1; below 5, nothing", () => {
-    expect(caseShape(play(G, withDrunk(begin("x_post", ["x_drink"], ["bar_napkin"]), 4), 1))).toEqual(["1/40"]);
-    expect(caseShape(play(G, withDrunk(begin("x_post", ["x_drink"], ["bar_napkin"]), 3), 1))).toEqual(["0/40"]);
+  it("Bar Napkin: the first Drink card of a case Fills 1, a later one only if it leaves your Drunk at 5 or more, and then it Fills 1 too", () => {
+    const first = play(G, begin("x_post", ["x_drink", "x_drink"], ["bar_napkin"]), 1);
+    expect(caseShape(first)).toEqual(["1/40"]);
+    expect(caseShape(play(G, first, 2))).toEqual(["1/40"]);
+    expect(caseShape(play(G, withDrunk(first, 4), 2))).toEqual(["2/40"]);
     expect(caseShape(play(G, withDrunk(begin("x_post", ["x_energy2"], ["bar_napkin"]), 7), 1))).toEqual(["0/40"]);
   });
 
@@ -603,11 +665,11 @@ describe("doubled pool: drinking", () => {
     expect(enc(end(G, play(G, begin("x_post", ["x_drink"], ["corkscrew"]), 1))).player.energy).toBe(3);
   });
 
-  it("Smelling Salts: a Hunch drops your Drunk by 1, never below 0; no Hunch, no drop", () => {
-    const turn = (drunk: number, spend: number[]) => enc(end(G, withDrunk(setHand(begin("x_post", ["x_bootlens", "x_lipskey", "x_bootlens"], ["smelling_salts"]), [1, 2, 3]), drunk), spend)).player.drunk;
-    // 3, less 1 for the Hunch, less rule 82's 1 as the next turn starts.
-    expect(turn(3, [1, 2])).toBe(1);
-    expect(turn(3, [1, 3])).toBe(2);
-    expect(turn(0, [1, 2])).toBe(0);
+  it("Smelling Salts: turn 3 starts with 2 more cards and no Drunk, and no other turn does", () => {
+    const two = withDrunk(end(G, begin("x_post", Array<string>(24).fill("x_boot"), ["smelling_salts"])), 6);
+    expect([handUids(two).length, enc(two).player.drunk]).toEqual([5, 6]);
+    const three = end(G, two);
+    expect([handUids(three).length, enc(three).player.drunk]).toEqual([7, 0]);
+    expect(handUids(end(G, three))).toHaveLength(5);
   });
 });

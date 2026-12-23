@@ -9,7 +9,7 @@ import { FOE_NAMES } from "../content/names.ts";
 import { BOARD_WORDS } from "../content/words.ts";
 import type { Ev, Fight } from "../fight/index.ts";
 import { K, SIDES, endsOf } from "../fight/index.ts";
-import type { CardInDeck } from "../rules/types.ts";
+import type { CardInDeck } from "../../../packages/run/src/types.ts";
 import { namespaceOf } from "../../../packages/shell/src/game.ts";
 import { readSettings } from "../../../packages/shell/src/session/save.ts";
 import { loadsOf } from "./board/loads.ts";

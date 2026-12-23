@@ -41,6 +41,7 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   ending: "silent",
   leadArrived: "silent",
   leadGone: "silent",
+  relicWorn: "silent",
   told: "silent",
   flag: "silent",
   // Parts of the engine this game does not use.
@@ -54,6 +55,7 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   hunch: "silent",
   floor: "silent",
   placed: "silent",
+  unplaced: "silent",
   symbolsLost: "silent",
   held: "silent",
   stepFilled: "silent",
@@ -64,6 +66,8 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   meterFull: "silent",
   favor: "silent",
   stoodUp: "silent",
+  keptOut: "silent",
+  moved: "silent",
   answered: "silent",
 };
 

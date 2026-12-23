@@ -287,7 +287,7 @@ export function fightOf(seat: RunSeat, start: GameState): { readonly fight: RunF
 // ---- between fights ---------------------------------------------------------------------------------------------------
 
 /** Actions that gain or lose a card or a relic: the plan's, never the player's. */
-const GAINS: ReadonlySet<string> = new Set(["takeCard", "buyCard", "takeRelic", "buyRelic", "removeCard", "upgrade"]);
+const GAINS: ReadonlySet<string> = new Set(["takeCard", "buyCard", "takeRelic", "buyRelic", "tradeCard", "removeCard", "upgrade"]);
 
 /** The forge's raise of a card: the uid it raises, or null for any other action. */
 function raiseOf(a: LegalAction): number | null {
@@ -360,7 +360,7 @@ export function fightsFirst(game: Game, state: GameState, legal: readonly LegalA
 }
 
 /**
- * One choice between fights: the plan's raise at the forge while it takes one; on a reward, no card; on the map, a
+ * One choice between fights: the plan's raise at the forge while it takes one; on a reward, no card and no keepsake; on the map, a
  * fight where one is a way on (`fightsFirst`); otherwise the player's choice among what gains nothing and raises nothing
  * (the forge is the plan's).
  */
@@ -374,15 +374,13 @@ function between(seat: RunSeat, plan: RunPlan, state: GameState, raised: string[
     key = raise.key;
   } else {
     const kept = fightsFirst(seat.game, state, obs.legal.filter((a) => !GAINS.has(a.action.t) && raiseOf(a) === null && !bunkOnDeck(a)));
-    const skip = kept.find((a) => a.action.t === "skipCard");
-    if (skip !== undefined) key = skip.key;
+    // Every keepsake can be left since 2026-12-22 (core `leaveRelic`), a boss's too.
+    const pass = kept.find((a) => a.action.t === "skipCard" || a.action.t === "leaveRelic");
+    if (pass !== undefined) key = pass.key;
     else if (kept.length > 0) key = seat.bot.decide({ ...obs, legal: kept }, publicModel(seat.botGame, state)).key;
     else {
       key = seat.bot.decide(obs, publicModel(seat.botGame, state)).key;
-      // A3 r1 (the integrator, 2026-12-12): a keepsake a harder fight or a boss offers with no way to leave it (ask
-      // G2-keepsake-leave) is no choice of the plan's, so it is not counted as taken.
-      const t = obs.legal.find((a) => a.key === key)?.action.t ?? "";
-      if (GAINS.has(t) && !(t === "takeRelic" && obs.legal.every((a) => a.action.t === "takeRelic"))) taken.push(key);
+      if (GAINS.has(obs.legal.find((a) => a.key === key)?.action.t ?? "")) taken.push(key);
     }
   }
   const legal = legalAction(seat.game, state, key) ?? fail(`${key} is not legal on ${state.screen.screen}`);

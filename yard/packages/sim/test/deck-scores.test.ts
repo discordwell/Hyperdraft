@@ -10,6 +10,10 @@ import { newRun, seed } from "@yard/core";
 import { packState } from "../src/deck-score.ts";
 import { testDir } from "../../tmp/src/test.ts";
 import { game as stub } from "../../../games/stub-map/content/index.ts";
+import { ownLock } from "./own-lock.ts";
+import { COMMITTED } from "./committed.ts";
+
+ownLock();
 
 const YARD = join(import.meta.dirname, "../../..");
 const root = testDir("yard-deck-scores-");
@@ -33,7 +37,7 @@ const ran = (way: string, s: number, result = "lost"): Row => ({
 });
 const scored = (way: string, s: number, through: number, more: Row = {}): Row => ({ way, seed: s, commit: "c", plays: "p", pilot: "cheap", act: 1, hp: 50, maxHp: 70, samples: 1, through, throughFull: through, asks: 60, fights: [], ...more });
 
-describe("deck-scores play", () => {
+describe.skipIf(!COMMITTED)("deck-scores play", () => {
   const play = (dir: string, ...more: string[]) => command("play", "--dir", dir, "--way", "a", ...PLAYER, "--runs", "3", ...more);
 
   it("plays each run once, plays again one cut short, and refuses another player's runs and a file another command writes", () => {
@@ -52,17 +56,17 @@ describe("deck-scores play", () => {
     writeFileSync(join(dir, "a.runs.jsonl.lock"), String(process.pid));
     expect(play(dir, "--from", "3")).toMatchObject({ code: 1, said: expect.stringContaining("is being written by another command") });
     expect(readFileSync(join(dir, "a.runs.jsonl"), "utf8")).toBe(text);
-  }, 120_000);
+  });
 
   it("ends when its minutes are up, and says how much of what was asked was made", () => {
     const r = play(join(root, "short"), "--runs", "5000", "--workers", "1", "--minutes", "0.02");
     expect(r.code).toBe(0);
     expect(r.said).toMatch(/\d+ of 5000 rows asked for were made: the time was up/);
     expect(existsSync(join(root, "short/a.runs.jsonl.lock"))).toBe(false);
-  }, 120_000);
+  });
 });
 
-describe("deck-scores score", () => {
+describe.skipIf(!COMMITTED)("deck-scores score", () => {
   const score = (dir: string, ...more: string[]) => command("score", "--dir", dir, "--pilot", "cheap", "--k", "1", ...PLAYER, ...more);
 
   it("scores a kept state once where its run is in the file twice, and once only", () => {
@@ -72,7 +76,7 @@ describe("deck-scores score", () => {
     expect(rowsOf(dir, "a.cheap.jsonl").map((r) => r["seed"])).toEqual([1, 2]);
     expect(score(dir).said).toContain("0 states to score");
     expect(rowsOf(dir, "a.cheap.jsonl")).toHaveLength(2);
-  }, 120_000);
+  });
 
   it("refuses scores of other flags, of the same way and of another", () => {
     const dir = folder("flags");
@@ -85,10 +89,10 @@ describe("deck-scores score", () => {
     for (const way of ["a", "b"]) expect(only(way, "--max-steps", "200")).toMatchObject({ code: 1, said: expect.stringContaining("give another folder") });
     expect(rowsOf(dir, "a.cheap.jsonl")).toHaveLength(1);
     expect(existsSync(join(dir, "b.cheap.jsonl"))).toBe(false);
-  }, 120_000);
+  });
 });
 
-describe("deck-scores read", () => {
+describe.skipIf(!COMMITTED)("deck-scores read", () => {
   const read = (dir: string, ...more: string[]) => command("read", "--dir", dir, ...more);
 
   it("counts a run and a score once, however often they are in the file", () => {
@@ -102,7 +106,7 @@ describe("deck-scores read", () => {
     write(dir, "a.runs.jsonl", [...runs, ...runs]);
     write(dir, "a.cheap.jsonl", [...scores, ...scores]);
     expect(read(dir)).toEqual(once);
-  }, 120_000);
+  });
 
   it("refuses scores made in two ways, in one file or in two", () => {
     const dir = folder("mixed");
@@ -113,7 +117,7 @@ describe("deck-scores read", () => {
     write(dir, "a.cheap.jsonl", [scored("a", 1, 0.5)]);
     write(dir, "b.cheap.jsonl", [scored("b", 1, 0.5, { samples: 4 })]);
     expect(read(dir)).toMatchObject({ code: 1, said: expect.stringContaining("samples") });
-  }, 120_000);
+  });
 
   it("says so where there are no runs of what was asked, and leaves no folder behind", () => {
     const none = join(root, "no-such-folder");
@@ -123,5 +127,5 @@ describe("deck-scores read", () => {
     write(dir, "a.runs.jsonl", [ran("a", 1)]);
     expect(command("score", "--dir", dir, "--pilot", "cheap", "--ways", "a,nosuch", ...PLAYER)).toMatchObject({ code: 1, said: expect.stringContaining("no runs of nosuch") });
     expect(command("price", "--dir", dir, "--way", "nosuch", "--pilot", "cheap", "--acts", "2", "--decks", "1", ...PLAYER)).toMatchObject({ code: 1, said: expect.stringContaining("no runs of nosuch") });
-  }, 120_000);
+  });
 });

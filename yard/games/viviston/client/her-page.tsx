@@ -7,8 +7,8 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { PartCard, PartFits, PartTile } from "./card.tsx";
 import { groupName, nameOf } from "./engine.ts";
-import { faceOf, lineOf, piles, waysOf } from "./face.ts";
-import { below, fit, laid, lettersAt } from "./fit.ts";
+import { briefOf, faceOf, lineOf, piles, saysOn, waysOf } from "./face.ts";
+import { below, fit, laid } from "./fit.ts";
 import { armPart, cardPart, personPart } from "./her.ts";
 import { Her, Tendon, useTouch, within } from "./her-layer.tsx";
 import { Face, Hand, Mark } from "./marks.tsx";
@@ -16,6 +16,7 @@ import type { Props } from "./parts.tsx";
 import { Water } from "./water.tsx";
 import { OnHer, Peeked, barOf, bodyOf, isPhone } from "./parts.tsx";
 import { point } from "./point.ts";
+import { sound } from "./sound/mouth.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { StoryPage } from "./story.tsx";
 import { CITY } from "../wiki/words.ts";
@@ -37,7 +38,7 @@ export function HerPage(props: Props) {
   const of = piles([...obs.deck].sort((a, b) => order(a).localeCompare(order(b))));
   const across = w - (phone ? 24 : 110);
   // The more parts there are, the smaller she stands over them.
-  const table = phone ? { ...laid([], 0, 0, 0), top: 178 } : below(of.map((p) => faceOf(p.card)), across, h - 24, gap, [h * 0.5, h * 0.44, h * 0.38, h * 0.33]);
+  const table = phone ? { ...laid([], 0, 0, 0), top: 178 } : below(of.map((p) => faceOf(p.card)), of.map((p) => briefOf(p.card)), across, h - 24, gap, [h * 0.5, h * 0.44, h * 0.38, h * 0.33]);
   const { top } = table;
   const view = phone ? within(box, 48, top - 4) : within(box, 78, top - 12);
   const tile = fit(of.length, across, h - top - (phone ? 10 : 24), 1.02, phone ? 90 : 150, gap);
@@ -46,7 +47,7 @@ export function HerPage(props: Props) {
     <div className="hf hf-over-all" data-form={box.form ?? "desk"} data-page="her" data-act={obs.act} style={{ width: w, height: h, ["--bar" as string]: `${barOf(box)}px` }}>
       <Water place="her" act={obs.act} />
       <Her {...bodyOf(obs)} size={box} view={view} />
-      <Tendon box={box} band={view.band} />
+      <Tendon box={box} />
       <div className="hf-her-top">
         <h1>{HER.title}</h1><small>{HER.deck(obs.deck.length)}. {!phone && HER.hint}</small>
         <span className="hf-her-crew">{obs.people.map((p) => <Aboard key={p.id} id={p.id} size={phone ? 26 : 48} />)}{obs.arms.map((a, i) => (a === "plain" ? null : <Arm key={i} kind={a} i={i} size={phone ? 24 : 40} />))}</span>
@@ -54,8 +55,8 @@ export function HerPage(props: Props) {
       </div>
       <div className="hf-many" style={{ top, gap }}>
         {of.map(({ card, n }) => {
-          const size = lettersAt(table, faceOf(card));
-          return <On key={card.uid} card={card} peek={size === 0} send={send}>{size > 0 ? <PartFits card={card} w={table.w} h={table.h} size={size} times={n} /> : <PartTile card={card} w={table.size > 0 ? Math.min(table.w, table.h / 1.02) : tile} times={n} />}</On>;
+          const says = saysOn(table, card);
+          return <On key={card.uid} card={card} peek={says?.brief !== false} send={send}>{says !== null ? <PartFits card={card} w={table.w} h={table.h} says={says} times={n} /> : <PartTile card={card} w={table.size > 0 ? Math.min(table.w, table.h / 1.02) : tile} times={n} />}</On>;
         })}
       </div>
       <OnHer box={box} obs={obs} send={send} />
@@ -97,7 +98,7 @@ export function Pair({ box, card, send }: { readonly box: Props["box"]; readonly
   const close = (): void => send({ kind: "local", msg: { m: "pair", pair: null } });
   return (
     <div className="hf-pair" role="dialog" aria-label={nameOf(card.id)} onClick={close} onContextMenu={(e) => { e.preventDefault(); close(); }}>
-      {shown.map((x) => <figure key={x.card.way ?? "now"} data-now={x.now}><figcaption>{x.tag}</figcaption><PartCard card={x.card} w={phone || x.card.way !== null ? w : w * 0.86} tall={h / w} wide={phone} /></figure>)}
+      {shown.map((x) => <figure key={x.card.way ?? "now"} data-now={x.now}><figcaption>{x.tag}</figcaption><PartCard card={x.card} w={phone || x.card.way !== null ? w : w * 0.86} tall={h / w} wide={phone} phone={phone} /></figure>)}
       {!ways && <p>{PAIR.none}</p>}
     </div>
   );
@@ -106,6 +107,8 @@ export function Pair({ box, card, send }: { readonly box: Props["box"]; readonly
 /** The last ship, before its fight: its painting, and how the lights that still burn strike it (asked for so, 2026-12-23). */
 function LastMeeting(props: Props) {
   const { model: { obs }, send } = props;
+  // Its music comes with it, in the fight: on this page there is only the one tone it is met by (asked for so, 2026-12-23).
+  useEffect(() => sound.still(0), []);
   if (obs === null) return null;
   const ship = obs.chart.stops.find((s) => s.kind === "boss")?.group ?? null;
   return (

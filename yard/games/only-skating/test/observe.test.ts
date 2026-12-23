@@ -9,13 +9,14 @@ import { describe, expect, it } from "vitest";
 import type { EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
 import { legalAction, observe, step, wordsOf } from "../../../packages/core/src/index.ts";
 import { STARTER } from "../content/keys.ts";
+import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { counterWords, settle } from "../mechanics/feats.ts";
 import { featsInput } from "../mechanics/state.ts";
 import { line } from "../mechanics/line/index.ts";
 import { lineNarrate, lineTell } from "../mechanics/line/observe.ts";
 import type { BarRead, DebtRun, DebtState, LineState, LineView } from "../mechanics/types.ts";
-import { DEBT, KINDS, LINE, LINE_EV, emptyBar, packBar } from "../mechanics/types.ts";
-import { edit, fightOf, inHand, mechEvents, play, read } from "./helpers/fight.ts";
+import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, emptyBar, packBar } from "../mechanics/types.ts";
+import { act, edit, fightOf, inHand, mechEvents, play, read, yoursDealt } from "./helpers/fight.ts";
 import { FX, NO_ADDS, failsAsExample, fixture as packFixture, foesOn, lineState, plantHand, withLine, withTuning } from "./helpers/fixture.ts";
 
 // The page's examples read with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7, LN665).
@@ -83,8 +84,8 @@ function stepped(game: Game, s: GameState, payload: string): { readonly before: 
 const twoDebts = (r: DebtRun): DebtRun => ({
   ...r,
   blessings: [
-    { id: "more", god: "flip", act: 1, debt: 1, awake: false },
-    { id: "frenzy", god: "spin", act: 1, debt: 2, awake: false },
+    { id: "more", god: "flip", act: 1, debt: 1 },
+    { id: "frenzy", god: "spin", act: 1, debt: 2 },
   ],
   owed: [
     { id: 1, god: "flip", blessing: "more", act: 1, from: "stash" },
@@ -96,6 +97,13 @@ const twoDebts = (r: DebtRun): DebtRun => ({
 /** 7.1's deck and turn 1 at the stair set: the 360, Hang On and the Kickflip played, owing the Kick and the Carver, 52 health. */
 const DECK_71 = [...STARTER, "kickflip", "three_sixty", "hang_on", "frontside_180", "five_forty", "boardslide"];
 const stair71 = (game: Game = fixture): GameState => lined(game, FX.stair, DECK_71, ["three_sixty", "hang_on", "kickflip"], { hand: ["brace", "ollie"], energy: 3, hp: 52, debt: twoDebts });
+
+/** 7.1's line a turn on, the Carver's Bailiff in as well. */
+const stair71Late = (game: Game = fixture): GameState => {
+  const met = edit(game, fightOf(game, FX.stair, DECK_71, { hp: 52, debt: twoDebts }), (es) => void (es.enc.player.block = 999));
+  const s = act(game, met, "endTurn:ride").state;
+  return playAll(game, plantHand(game, s, ["three_sixty", "hang_on", "kickflip", "brace", "ollie"], 3), ["three_sixty", "hang_on", "kickflip"]);
+};
 
 /** 7.2 at the bowl: the 540 and Kick Turn played against the lord's 11, no Grip. */
 const DECK_72 = [...STARTER, "five_forty", "kick_turn", "wind_up", "three_sixty"];
@@ -125,7 +133,12 @@ function landsAsShown(game: Game, s: GameState): number {
     if (mid === null) throw new Error("the landing won the fight: pick a state where a foe stands");
     // The turn's end, before their turn: the line's hits on the foes, the foes it killed, and its hits on her (what Dead
     // Hang held). A Bailiff whose debt goes leaves (fled), which is no landing's.
-    const end = atTurnEnd(events);
+    const all = atTurnEnd(events);
+    // What the Bailiffs on her side add comes after the landing's own, and in words of its own.
+    const helped = all.findIndex((e) => e.e === "mech" && e.by === DEBT && e.ev === DEBT_EV.helps);
+    const end = helped < 0 ? all : all.slice(0, helped);
+    const more = helped < 0 ? [] : all.slice(helped);
+    if (more.length > 0) expect(price.words).toContain(` for ${yoursDealt(more).reduce((a, b) => a + b, 0)} more.`);
     const dealt = end.filter((e) => e.e === "hit" && e.target.unit === "enemy").reduce((n, e) => n + (e.e === "hit" ? e.amount : 0), 0);
     const fell = end.flatMap((e) => (e.e === "defeated" && e.how === "killed" ? [e.enemy as number] : []));
     const onHer = end.filter((e) => e.e === "hit" && e.target.unit === "player").reduce((n, e) => n + (e.e === "hit" ? e.amount : 0), 0);
@@ -134,7 +147,8 @@ function landsAsShown(game: Game, s: GameState): number {
     expect(onHer, price.words).toBe(l.heldLands);
     expect(before.owed.length - mid.owed.length, price.words).toBe(price.letsGo);
     const target = mid.foes.get(price.foe);
-    if (target !== undefined && target.hp > 0) expect(price.words).toContain(`stands at ${target.hp}.`);
+    const after = more.reduce((n, e) => n + (e.e === "hp" && e.unit.unit === "enemy" && (e.unit.uid as number) === price.foe ? e.delta : 0), 0);
+    if (target !== undefined && target.hp > 0) expect(price.words).toContain(`stands at ${target.hp - after}.`);
   }
   return v.lands.length;
 }
@@ -142,9 +156,9 @@ function landsAsShown(game: Game, s: GameState): number {
 describe("promise 3: what the Land button shows a landing would deal, item by item, is what it deals", () => {
   it("promise 3: 7.1's first turn, 17 × 1.5 = 25 on each foe, and the Kick lets one go", () => {
     const s = stair71();
-    expect(landsAsShown(fixture, s)).toBe(4);
+    expect(landsAsShown(fixture, s)).toBe(3);
     const [first] = viewOf(fixture, s).lands;
-    expect(first!.words).toBe("17 × 1.5 = 25. Fells Fixture Sister. The Kick lets one go.");
+    expect(first!.words).toBe(`17 × 1.5 = 25. Fells Fixture Sister. The Kick lets one go. His Bailiff is yours. The Kick's Bailiff hits for ${debtTuning(fixture).yours.per[0]} more.`);
     expect(first!.landing.items.map((i) => i.what)).toEqual(["tricks", "spin"]);
   });
 
@@ -219,9 +233,9 @@ function ridesAsShown(game: Game, s: GameState): LineView["ride"] {
 }
 
 describe("promise 4: what the Ride on button shows their turn would take is what happens", () => {
-  it("promise 4: 7.1's ride: their hits, a Grip spent, the Kick's Bailiff stopping the flip's save, and decay", () => {
+  it("promise 4: 7.1's ride: their hits, a Grip spent and decay; the Kick's Bailiff only shows his hit on turn 1", () => {
     const price = ridesAsShown(fixture, stair71());
-    expect(price.words).toBe("Ride on: you take 15 and spend 1 Grip. Your flips save nothing this turn. Decay takes a spin and a hand trick.");
+    expect(price.words).toBe("Ride on: you take 3 and spend 1 Grip. Decay takes a flip.");
     // Two Grip at a hand trick spot take the closing-in hit's 2 off.
     expect(price.closingHit).toBe(0);
   });
@@ -332,8 +346,8 @@ function counterAsSettled(game: Game, s: GameState): void {
 }
 
 describe("promise 22: the line under the bar says what the settlement will do", () => {
-  it("promise 22: 7.1's first turn: one debt goes now, and the counter's one more symbol lets the second go too", () => {
-    const s = stair71();
+  it("promise 22: 7.1's line with both Bailiffs in: one debt goes now, and the counter's one more symbol lets the second go too", () => {
+    const s = stair71Late();
     const v = viewOf(fixture, s);
     expect(v.counter).toMatch(/^Land 1 more .*to clear both debts$/);
     expect(KINDS.reduce((n, k) => n + v.missing[k], 0)).toBe(1);
@@ -341,7 +355,7 @@ describe("promise 22: the line under the bar says what the settlement will do", 
   });
 
   it("promise 22: the counter's words are the one function's (feats.ts), on the debt's own input", () => {
-    const s = stair71();
+    const s = stair71Late();
     const v = viewOf(fixture, s);
     const input = featsInput(read(fixture, s), lineState(fixture, s).bar);
     expect(v.counter).toBe(counterWords(settle(input), input.debts.length));
@@ -368,9 +382,9 @@ describe("the view carries the line as the screen shows it", () => {
     expect(v.bar).toEqual(t.bar);
     expect(v.lead).toBe("hands");
     expect(v.grip).toBe(t.grip);
-    expect(v.closing).toEqual({ turns: 1, next: 4 });
+    expect(v.closing).toEqual({ turns: 1, next: 4, anyway: false });
     expect(v.held).toBe(2);
-    expect(v.spot).toEqual({ shape: "floor", kinds: ["spin"], ultimate: false, bonus: true });
+    expect(v.spot).toEqual({ shape: "floor", kinds: ["spin"], ultimate: false, bonus: true, bare: false, counts: true, trick: null });
     // T7-penance-sum: the view carries the tricks she has played this turn.
     expect(v.tricksThisTurn).toBe(2);
     expect(v.skate).toBeNull();

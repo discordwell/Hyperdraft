@@ -1,5 +1,6 @@
 """Green: creatures that grow, a graveyard that fills, power four and what it earns."""
-from src.cards.cube.blue import look_for
+from collections import Counter
+
 from src.cards.cube.kit import *  # noqa: F403
 from src.cards.cube.kit import ANYTIME, TRICK
 
@@ -11,12 +12,7 @@ def _two_counters(c):
     c.g.vw = None
 
 
-def _shield(c):
-    if c.src is not None:
-        c.src.regen += 1
-
-
-rule("Experiment One", acts=(Act("", _shield, pay=_two_counters, stops=TRICK, label="Remove two counters: regenerate",
+rule("Experiment One", acts=(Act("", regenerate, pay=_two_counters, stops=TRICK, label="Remove two counters: regenerate",
                                  can=lambda g, me, seat: me.plus >= 2 and not me.regen),))
 
 
@@ -26,7 +22,8 @@ def fetch_land(c):
 
 
 rule("Sakura-Tribe Elder", acts=(Act("", fetch_land, pay=sac_self, stops="blocks end stack", label="Sacrifice: find a basic land"),))
-rule("Satyr Wayfinder", etb(look_for(4, lambda card: card.land, "Take a land", "grave")))
+rule("Imperious Perfect", acts=(Act("{G}", tokens("Elf Warrior"), tap=True, stops="attack end", label="Create an Elf Warrior"),),
+     stat=(team(1, 1, others=True, ok=lambda o: named(o, "Elf")),))
 rule("Elvish Visionary", etb(draws(1)))
 
 
@@ -42,12 +39,13 @@ def _ooze(c):
 
 
 rule("Scavenging Ooze", acts=(Act("{G}", _ooze, specs=(Spec(lambda g, s, src, o: True, where="grave",
-                                                            label="Exile a card from a graveyard"),), label="Exile a card"),))
+                                                            label="Exile a card from a graveyard"),), label="Exile a card",
+                                       stops="stack blocks end"),))
 rule("Strangleroot Geist")
 rule("Eternal Witness", etb(lambda c: c.to_hand(c.t()), grave(lambda card: True, "A card in your graveyard", optional=True)))
-rule("Reclamation Sage", etb(lambda c: c.destroy(c.t()), aim(
-    lambda g, s, src, o: "Artifact" in o.card.types or "Enchantment" in o.card.types,
-    "Destroy an artifact or enchantment", optional=True)))
+rule("Thrashing Brontodon", acts=(Act("{1}", lambda c: c.destroy(c.t()), pay=sac_self, stops="stack blocks end", specs=(aim(
+    lambda g, s, src, o: "Artifact" in o.card.types or "Enchantment" in o.card.types, "Target artifact or enchantment"),),
+    label="Sacrifice: destroy an artifact or enchantment"),))
 
 UP_TO = aim(lambda g, s, src, o: is_creature(o), "+1/+1 counter on up to two creatures", good=True, optional=True)
 
@@ -68,7 +66,7 @@ def _fright(g, o):
 rule("Splinterfright", my("upkeep", lambda c: c.mill(2)), pt=_fright)
 rule("Steel Leaf Champion")
 rule("Penumbra Spider", dies(tokens("Spider")))
-rule("Briarpack Alpha", etb(lambda c: c.pump(c.t(), 2, 2), GOOD), stops="attack blocks end")
+rule("Briarhorn", etb(lambda c: c.pump(c.t(), 3, 3), GOOD), stops=ANYTIME)
 rule("Armorcraft Judge", etb(lambda c: c.draw(sum(1 for o in creatures(c.g, c.ctl) if o.plus))))
 
 
@@ -81,8 +79,16 @@ rule("Thragtusk", etb(lambda c: c.gain(5)), Trigger("leaves", lambda g, me, e: e
 
 
 def _spread(c):
+    goes = Counter()
     for n in range(4):
-        c.put(c.pick(c.team(), f"Counter {n + 1} of 4 goes on"))
+        one = c.pick(c.team(), f"Counter {n + 1} of 4 goes on")
+        if one is not None:
+            goes[one] += 1
+            c.g.obj[one].plus += 1      # seen at once; they are put there together, once it is known how many each gets
+            c.g.vw = None
+    for one, n in goes.items():
+        c.g.obj[one].plus -= n
+        c.put(one, n)
 
 
 rule("Verdurous Gearhulk", etb(_spread))
@@ -134,13 +140,13 @@ def _overrun(c):
 rule("Overrun", **spell(_overrun))
 
 
-def _strong(g, seat):
-    return any(seen(g, o.id).p >= 4 for o in creatures(g, seat))
+def _beasts(g, *who):
+    return any(named(o, "Beast") for o in creatures(g, who[-1]))
 
 
-rule("Garruk's Uprising", Trigger("enters", lambda g, me, e: e["id"] == me.id and _strong(g, me.ctl), draws(1)),
-     arrives(lambda g, me, o: o.ctl == me.ctl and seen(g, o.id).p >= 4, draws(1)), stat=(team(0, 0, "trample"),))
-rule("Hardened Scales", makes="counter+1")
+rule("Ravenous Baloth", acts=(Act("", lambda c: c.gain(4), pay=lambda c: c.sacrifice(lambda o: named(o, "Beast")), can=_beasts,
+                                  stops=TRICK, label="Sacrifice a Beast: gain 4 life"),))
+rule("Managorger Hydra", Trigger("cast", lambda g, me, e: True, lambda c: c.put(c.me if c.src else None)))
 rule("Call of the Herd", **spell(tokens("Elephant")))
 rule("Thornweald Archer")
 rule("Merfolk Branchwalker", etb(explore))
@@ -154,14 +160,7 @@ def _explore_twice(c):
 rule("Jadelight Ranger", etb(_explore_twice))
 
 
-def _monstrous(c):
-    if c.src is not None and "monstrous" not in c.src.marks:
-        c.src.marks |= {"monstrous"}
-        c.put(c.me, 4)
-
-
-rule("Nessian Asp", acts=(Act("{6}{G}", _monstrous, stops="end blocks", label="Monstrosity 4",
-                              can=lambda g, me, seat: "monstrous" not in me.marks),))
+rule("Deadbridge Goliath")
 
 
 def _others_grow(c):
@@ -176,13 +175,12 @@ rule("Elephant Guide", Trigger("dies", lambda g, me, e: any(w.id == me.id for w 
      aura=GOOD, stat=(attached(3, 3),))
 
 
-def _beast(c):
-    seat = c.g.obj[c.t()].ctl
-    c.destroy(c.t())
-    c.token("Beast", ctl=seat)
+def _confront(c):
+    c.pump(c.t(0), 1, 2)
+    fight(c, c.t(0), c.t(1))
 
 
-rule("Beast Within", **spell(_beast, aim(lambda g, s, src, o: True, "Target permanent"), stops=ANYTIME))
+rule("Epic Confrontation", **spell(_confront, MINE, THEIRS))
 rule("Tireless Tracker", Trigger("enters", lambda g, me, e: e["o"].card.land and e["ctl"] == me.ctl, tokens("Clue")),
      Trigger("sacrificed", lambda g, me, e: e["seat"] == me.ctl and e["o"].card.name == "Clue",
              lambda c: c.put(c.me if c.src else None)))

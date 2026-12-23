@@ -4,7 +4,8 @@
 // build's report (checks.html) goes to report/ beside the output, never into it. `--game ID` names the game (default
 // four-dollars), whose wiki module its manifest names; one whose manifest names none is built from its pack alone
 // (which-game.ts). `--advise`, as the site's shelf builds it: a check that fails is said, and the pages, which are
-// written by then, are not held back for it (a gate advises, 2026-12-21).
+// written by then, are not held back for it (a gate advises, 2026-12-21). The one check that plays the foes' fights, a
+// minute and a half of Mothlight's, is left there to `pnpm wiki:check`: no page is made of it.
 
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -23,7 +24,8 @@ const out = outAt >= 0 && args[outAt + 1] !== undefined ? resolve(args[outAt + 1
 // What a run gives (src/plan/), for a game that says it. A plan that cannot be read is said and holds the wiki back from nothing.
 const planned = await loadPlan(manifest, game).catch((e: unknown) => (console.error(`${manifest.id}'s plan cannot be read: ${e instanceof Error ? e.message : String(e)}`), null));
 for (const f of planned === null ? [] : planFaults(planned.plan)) console.error(`${manifest.id}'s plan: ${f}`);
-const result = buildWiki(game, planned === null ? {} : { plan: planned.plan });
+const advise = args.includes("--advise");
+const result = buildWiki(game, { fights: !advise, ...(planned === null ? {} : { plan: planned.plan }) });
 rmSync(out, { recursive: true, force: true });
 for (const [path, body] of result.files) {
   const file = join(out, path);
@@ -46,7 +48,6 @@ writeFileSync(join(reportDir, "checks.html"), result.report.replace("<head>", `<
 console.log(report(result));
 console.log(`wrote ${result.files.size} files to ${out}, and the build's report to ${join(reportDir, "checks.html")}`);
 if (!result.ok) {
-  const advise = args.includes("--advise");
   console.error(advise ? "a check above failed: advice, the pages are written" : "wiki build failed: a check above failed");
   if (!advise) process.exit(1);
 }

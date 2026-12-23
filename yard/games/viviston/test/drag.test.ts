@@ -2,7 +2,6 @@
 
 import { expect, test, vi } from "vitest";
 import { called, effect, taken } from "../client/fight/drag.ts";
-import { LEAST, pitch, spread, under, whole } from "../client/fight/ink.ts";
 import { rules } from "../client/fight/rules.ts";
 import { asNow, known, learnt, line, stays } from "../client/fight/teach.ts";
 import { Seats } from "../client/fight/seats.ts";
@@ -36,34 +35,6 @@ test("an empty hand does what it does itself", () => {
   expect(it.id).toBe("a0");
   expect(it.moves.every((m) => m.who === "a0")).toBe(true);
   expect(does(s, "grab:a0:f1")).toMatch(/^Holds: 3 of \d+$/);
-});
-
-// Asked for by the lead, 2026-12-23: at 1280 by 720 they were nine pixels high, and nobody read them.
-test.each([[1728, 934], [1280, 720], [1024, 640]])("the words under a hand are read at %i by %i: whole, or as many whole sentences as there is room for and a mark that there is more", (w, h) => {
-  const z = h / 934;
-  for (const hands of [5, 7]) {
-    const wide = pitch(w, z, hands, false).words, lines = (text: string, px: number): string[] => {
-      const out: string[] = [];
-      let line = "";
-      for (const word of text.split(" ")) { const more = line === "" ? word : `${line} ${word}`; if (more.length * px * z * 0.5 > wide && line !== "") { out.push(line); line = word; } else line = more; }
-      return [...out, line];
-    };
-    for (const id of Object.keys(PARTS)) for (const way of [null, "own", "metal", "both"] as const) {
-      const text = rules.words({} as Fight, { card: id, way } as unknown as Hand), it = whole(text, under(85, z), lines), shown = it.lines.join(" ");
-      expect(it.px * z, `${id} ${way}`).toBeGreaterThanOrEqual(LEAST - 1e-9);
-      if (it.more && it.lines.length > 0) expect(shown, `${id} ${way}`).toMatch(/[.!?] \u2026$/);
-      expect(it.more, `${id} ${way}: ${shown}`).toBe(shown !== text);
-      expect(text.startsWith(shown.replace(/ ?\u2026$/, "")), `${id} ${way}: ${shown}`).toBe(true);
-    }
-  }
-});
-
-test("words that have no room at their own place go over half the place of a neighbour who has none, and not under a name or what stands at the ends", () => {
-  expect(spread(500, 100, 120, null, null, 0, 1000)).toEqual({ x: 500, wide: 100 });
-  expect(spread(500, 100, 120, 0, null, 0, 1000)).toEqual({ x: 470, wide: 160 });
-  expect(spread(500, 100, 120, null, 30, 0, 1000)).toEqual({ x: 520, wide: 140 });
-  expect(spread(500, 100, 120, null, 90, 0, 1000)).toEqual({ x: 500, wide: 100 });
-  expect(spread(500, 100, 120, 0, 0, 440, 560)).toEqual({ x: 500, wide: 120 });
 });
 
 test("a hand whose act is put off to the next turn says so when it is pulled at", () => {
@@ -164,6 +135,14 @@ test("a hand that springs up in a turn comes at the end, and no other moves; wit
   expect(last(["a0", "a2", "a3", "a4", "a5"], 4)).toEqual([0, 2, 3, 4, 1]);
   expect(last(five, 5)).toEqual([0, 1, 2, 3, 4]);
   expect(last([...five, "a5"], 5)).toEqual([0, 1, 2, 3, 4, 5]);
+});
+
+test("with Little Norm aboard nothing promises that Absolute is shoved, and what is done to a shutter says it", () => {
+  const at = (people: readonly string[], on: string): State => board({ hand: ["sling", "palm", "palm+metal"], foes: ["everythingInItsPlace", "station"], crates: 1, on: { a0: "c0", a1: on }, city: 9, turn: 2, people });
+  for (const key of ["throw:c0:f1", "strike:a2:f1"]) expect(does(at(["norm"], "f1"), key), key).toBe(does(at([], "f1"), key));
+  for (const key of ["throw:c0:f2", "strike:a2:f2"]) expect(does(at(["norm"], "f2"), key), key).not.toBe(does(at([], "f2"), key));
+  const ends = (people: readonly string[]): readonly number[] => rules.ends(at(people, "f1") as unknown as Fight).state.foes.map((f) => f.hull);
+  expect(ends(["norm"])).toEqual(ends([]));
 });
 
 test("a ship that calls somebody says so on its sign, in the turn before", () => {
@@ -404,7 +383,7 @@ test("what a throw costs is said before the hand lets go, and no ship that break
 
 test("a hand that grabs a bare rib says what comes of it there", () => {
   // A player (2026-12-22): Thick Skin over a rib said "Holds it".
-  for (const [card, words] of [["thickSkin", /^Grows a plate of 7 here$/], ["nip", /^Opens a wound of 5 here$/]] as const) {
+  for (const [card, words] of [["thickSkin", /^Grows a plate of 7 here$/], ["nip", /^Opens a wound of 5 here$/], ["cork", /^Opens a wound of 1 here$/]] as const) {
     const s = board({ hand: [card, "palm"], foes: ["picket"], turn: 2 }) as unknown as Fight, it = rules.tries(s, "grab:a0:r1");
     expect(effect(moveOf("grab:a0:r1") as Move, s, it, rules.ends(it.state), rules)).toMatch(words);
   }
@@ -440,4 +419,21 @@ test("a hand that was cut says that it is no use, and is not drawn as one that i
   expect([benched(cut), f.arms.filter((a) => a.id !== "a0").some(benched)]).toEqual([true, false]);
   for (const to of ["f1", "a0"]) expect(rules.refuses(f, "a0", to)?.text).toContain("is no use this turn.");
   expect(rules.tell(f, "a0")?.now).toContain("It is no use this turn.");
+});
+
+test("what the plate, the ring, the number or the rib already say of an order is not said again over it, and what they do not say is", () => {
+  // Over a ship stood "Holds: 3 of 6", and under it "0→3 of 6 to catch" (2026-12-23).
+  const shot = (rib: number) => [{ t: "shot" as const, n: 6, rib }];
+  const s = board({ hand: ["palm:3", "palm:9", "palm:9"], foes: [{ kind: "picket", hull: 30, pull: 6, acts: shot(2) }, { kind: "bailiff", hull: 30, pull: 9 }], wounds: { 1: 5 }, crates: 5, on: { a2: "f1" }, turn: 2 }), box = s.things.find((q) => q.home === 2 && keys(K, s).includes(`grab:a0:${q.id}`))?.id;
+  const load = board({ hand: ["sling", "palm"], foes: ["picket"], crates: 1, on: { a0: "c0" } }), loud = board({ hand: ["palm", "palm"], foes: ["seenAndNotHeard"], on: { a0: "f1" }, turn: 1 }), led = board({ hand: ["palm:9"], foes: [{ kind: "picket", hull: 30, pull: 6, acts: shot(2), caught: true }], on: { a0: "f1" }, turn: 2 });
+  const both = (b: State, key: string): [string, string] => { const f = b as unknown as Fight, it = rules.tries(f, key), end = rules.ends(it.state), m = moveOf(key) as Move; expect(keys(K, b), key).toContain(key); return [effect(m, f, it, end, rules), effect(m, f, it, end, rules, { brief: true })]; };
+  expect(both(s, "grab:a0:f2")).toEqual(["Holds: 3 of 9", ""]);
+  expect(both(s, "grab:a1:f2")).toEqual(["Catches it", ""]);
+  expect(both(s, "grab:a0:w1")).toEqual(["Holds: bleeds 2", ""]);
+  expect(both(s, "grab:a1:w1")).toEqual(["Holds it shut", ""]);
+  expect(both(s, `grab:a0:${box}`)[1]).toBe("");
+  expect(both(s, "move:a2:f2")).toEqual(["Frees the Raider. Catches this one.", "Frees the Raider."]);
+  expect(both(load, "throw:c0:f1")).toEqual([expect.stringMatching(/^Throw: 36 to \d+$/), "Throw"]);
+  expect(both(loud, "grab:a1:f1")).toEqual([expect.stringMatching(/^Holds: 6 of \d+\. Its blows grow to \d+\.$/), expect.stringMatching(/^Its blows grow to \d+\.$/)]);
+  expect(both(led, "put:f1:2")).toEqual(["Stands here", ""]);
 });

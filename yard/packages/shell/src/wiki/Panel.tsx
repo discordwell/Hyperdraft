@@ -1,25 +1,28 @@
 // What the game's wiki says inside its panel (Layer.tsx draws the panel; the YARD kit's design 2.3): an ask box on top
-// (where the wiki file stands beside the page), then the page: a term's name, short, page, what makes it and what reads it
-// (cards drawn small as the game draws them, each opening its own page) and the rules it rests on; a card's, a trophy's,
-// a foe's or a rule's words and links. It comes behind the title, with its search (Layer.tsx `PANEL`).
+// (where the wiki file stands beside the page), which lists the pages whose name is being typed and answers a question
+// asked, then one place: the game's words, an answer, or a page: a term's name, short, page, what makes it and what reads
+// it (cards drawn small as the game draws them, each opening its own page) and the rules it rests on; a card's, a
+// trophy's, a foe's or a rule's words and links. It comes behind the title, with its search (Layer.tsx `PANEL`).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import type { AskFile, AskPage, GameTerms, Question } from "../../../wiki/src/registry.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
-import { Art } from "../ui/Art.tsx";
+import { Art, Picture } from "../ui/Art.tsx";
 import { foeFrame, paintedOf, useFoePicture } from "../ui/Foe.tsx";
 import { Card, FACE_ASPECT, NARROW_UNDER } from "../ui/card/Card.tsx";
 import { Words } from "../ui/Words.tsx";
-import type { ModelAnswer } from "./ask.ts";
+import type { ModelAnswer, WhyBody } from "./ask.ts";
 import { askFile, askModel, cutQuestion, hostedPage } from "./ask.ts";
 import type { Answered } from "./questions.ts";
 import { questionsLike } from "./questions.ts";
 import type { Answer } from "./search.ts";
 import { actReached, openPages, pagesNow, showHeld, subscribePages, termPages } from "./pages.ts";
-import { answerLinks, answerLocal } from "./search.ts";
-import { wiki } from "./store.ts";
+import { answerLinks, answerLocal, lineBeside, pagesTyped } from "./search.ts";
+import type { WhyAsk } from "./store.ts";
+import { PLAN_PAGE, questionOf, WHY_PAGE, wiki } from "./store.ts";
 import { useTerms } from "./terms.ts";
 
 /** The panel's words (brand.md: few, said aloud). */
@@ -42,30 +45,52 @@ export const WIKI_WORDS = {
  * An answer drawn: where it came from (the wiki's own search, the site's model, the rules' reason), and for a refused
  * action's Why the engine's own reason, which stays above the model's answer.
  */
-export type Drawn = Answer & { readonly from: "wiki" | "model" | "rules"; readonly seq: number; readonly reason?: string };
+export type Drawn = Answer & { readonly from: "wiki" | "model" | "rules"; readonly reason?: string };
 
 /**
  * The site's model's answer as drawn, in place of the wiki's own: a Why's keeps the engine's reason beside it (the ask
  * endpoint's contract: the engine's own reason is shown beside a why answer).
  * Regression (shell-wiki verify, round 2): the model's answer to a Why replaced the engine's reason whole.
  */
-export function modelDrawn(m: ModelAnswer, seq: number, reason: string | null): Drawn {
-  return { answer: m.answer, pages: m.pages, from: "model", seq, ...(reason === null ? {} : { reason }) };
+export function modelDrawn(m: ModelAnswer, reason: string | null): Drawn {
+  return { answer: m.answer, pages: m.pages, from: "model", ...(reason === null ? {} : { reason }) };
 }
 
-/** The panel's insides. `tap`: the least a control of it is high. */
-export function WikiBody(props: { readonly tap: number }) {
+/**
+ * A list to look down, not a stack of buttons: each row on the panel's own ground in the letters its page is printed in,
+ * a hairline between, the word first and a `›` at its end. Regression (2026-12-22, the owner's window): every entry was a
+ * button in the display letters, louder than the page it opened, and nine words filled the panel.
+ */
+const ROW_CSS = `
+.wiki-row { display: block; position: relative; box-sizing: border-box; width: 100%; margin: 0; padding: 7px 22px 7px 4px; border: none; border-top: var(--stroke-hair) solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 0; background: none; color: inherit; font-family: var(--font-body); font-size: inherit; line-height: inherit; letter-spacing: normal; text-align: left; text-transform: none; }
+.wiki-row:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.wiki-row::after { content: "›"; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 1.3em; opacity: 0.6; }
+.wiki-row .kw { margin-right: 0.35em; border-bottom: none; font-size: 1.15em; font-weight: 700; cursor: inherit; }
+[data-wiki-head] > h2:not(:only-child) { display: none; }
+`;
+
+let installed = false;
+function installRowCss(): void {
+  if (installed || typeof document === "undefined") return;
+  installed = true;
+  const el = document.createElement("style");
+  el.id = "yard-wiki-row";
+  el.textContent = ROW_CSS;
+  document.head.append(el);
+}
+
+/**
+ * The panel's insides. `tap`: the least a control of it is high. `head`: where the panel's own head keeps a place for the
+ * ask box, as a sheet over a phone does, whose height is dear.
+ */
+export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElement | null }) {
+  installRowCss();
+  const { tap } = props;
   const state = useSyncExternalStore(wiki.subscribe, wiki.get, wiki.get)!;
   const store = useStore();
-  const snap = useSnap();
-  const terms = useTerms();
   const phone = useForm() === "phone";
   const given = store.game.words.terms;
   const [file, setFile] = useState<AskFile | null | undefined>(undefined);
-  const [answer, setAnswer] = useState<Drawn | null>(null);
-  // The game's own questions nearest to the one asked: they stay under whatever answers it, and under the answer of one chosen.
-  const [like, setLike] = useState<readonly Answered[]>([]);
-  const seq = useRef(0);
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let live = true;
@@ -79,77 +104,134 @@ export function WikiBody(props: { readonly tap: number }) {
   const open = useMemo(() => (file == null ? null : openPages(file)), [file, now]);
   const pages: readonly AskPage[] = useMemo(() => open?.pages ?? (given === undefined ? [] : termPages(given)), [open, given]);
   const byId = useMemo(() => new Map(pages.map((p) => [p.id, p])), [pages]);
-  const page = state.stack.at(-1) ?? null;
-  // A new page starts at its top. (A block, not an arrow's value: a browser's scrollTo may return a promise, which React
-  // would take for the effect's cleanup and call.)
+  // The plan's page is the panel's own to draw (Layer.tsx): under it this stands as it was left.
+  const places = state.stack.filter((p) => p !== PLAN_PAGE);
+  const place = places.at(-1) ?? null;
+  const question = questionOf(place);
+  const [typed, setTyped] = useState(question ?? "");
+  // A new place starts at its top, its question in the box; the way back leads to where the last one was left.
+  const tops = useRef<number[]>([]);
+  const depth = places.length;
+  const was = useRef(0);
+  useLayoutEffect(() => {
+    if (body.current !== null) body.current.scrollTop = depth < was.current ? (tops.current[depth] ?? 0) : 0;
+    was.current = depth;
+    setTyped(question ?? "");
+  }, [place, depth]);
+  const naming = typed.trim() === (question ?? "") ? [] : pagesTyped(typed, pages);
   useEffect(() => {
-    const b = body.current;
-    if (b !== null) b.scrollTop = 0;
-  }, [page, state.stack.length]);
+    if (naming.length > 0 && body.current !== null) body.current.scrollTop = 0;
+  }, [typed]);
 
-  const ask = (q: string, kind: "ask" | "why" = "ask") => {
-    const question = cutQuestion(q);
-    if (!/[\p{L}\p{N}]/u.test(question)) return;
-    const n = ++seq.current;
-    const reason = kind === "why" && state.why !== null ? state.why.reason : null;
-    const local: Answer = reason !== null ? { answer: reason, pages: [] } : answerLocal(question, open, terms, given);
-    setAnswer({ ...local, from: reason !== null ? "rules" : "wiki", seq: n });
-    setLike(kind === "why" ? [] : questionsLike(question, pages, terms));
-    // What a term is, and nothing more, is its own page's to say, and so is the answer to a question of the game's own:
-    // the model is not asked (search.ts `meaningAsked`, questions.ts `questionAsked`). Nor is it of a page held back,
-    // which it is not sent.
-    if (!hostedPage() || local.term !== undefined || local.asked !== undefined || local.held !== undefined) return;
-    const why = reason !== null && state.why !== null ? { action: state.why.action, reason, ...(store.game.wiki?.why?.(snap.model) ?? {}) } : undefined;
-    // Its pages are kept whole: they are read against the wiki file when drawn (`answerLinks`), which may have come in
-    // since the question was asked (a Why asks as the panel opens, before the file is read).
-    void askModel(question, { kind, act: actReached(), ...(why === undefined ? {} : { state: why }) }).then((m) => {
-      if (m === null || seq.current !== n) return;
-      // Regression (2026-12-21): "Why did the monster hit harder after it got out?" had its page's words at once, and then
-      // the model, sent other pages, put "I can only answer questions about ..." in their place.
-      if (!m.held && (local.named === true || reason !== null)) return;
-      setAnswer(modelDrawn(m, n, reason));
-    });
+  const ask = (q: string): void => {
+    const asked = cutQuestion(q);
+    if (asked !== question && /[\p{L}\p{N}]/u.test(asked)) wiki.ask(asked);
   };
-  /** One of the game's own questions, chosen from those offered: its answer, which no model's then takes the place of. */
-  const choose = (x: Answered) => setAnswer({ answer: x.question.a, pages: [x.page], asked: x.question.q, named: true, from: "wiki", seq: ++seq.current });
-  // A refused action's Why: its reason at once, and the model's answer where the page is the site's.
-  const whyAsked = useRef(false);
-  useEffect(() => {
-    if (state.why === null || whyAsked.current) return;
-    whyAsked.current = true;
-    ask(`Why can't I do that? ${state.why.reason}`, "why");
-  }, [state.why]);
-
-  const { tap } = props;
+  const box = file == null ? null : <AskBox tap={tap} typed={typed} onType={setTyped} onAsk={() => ask(typed)} />;
   return (
     <>
-      {file != null && <AskBox tap={tap} onAsk={(q) => ask(q)} />}
-      <div ref={body} data-wiki-body="" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", fontSize: phone ? 13 : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 }}>
-        {answer !== null && <AnswerView answer={answer} byId={byId} tap={tap} like={like} onChoose={choose} />}
-        {page === null ? <WordsIndex pages={pages} terms={given} tap={tap} /> : <PageView id={page} byId={byId} tap={tap} />}
+      {props.head == null ? box : createPortal(box, props.head)}
+      <div ref={body} data-wiki-body="" onScroll={(e) => (tops.current[depth] = e.currentTarget.scrollTop)} style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", fontSize: phone ? 13 : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 }}>
+        {naming.length > 0 && (
+          <section data-wiki-typed="" style={place === null ? {} : { marginBottom: 12, paddingBottom: 8, borderBottom: "var(--stroke-hair) solid var(--line)" }}>
+            {naming.map((p) => (
+              <PageRow key={p.id} page={p} says={lineBeside(p)} tap={tap} />
+            ))}
+          </section>
+        )}
+        {question !== null || place === WHY_PAGE ? (
+          <Said key={place} question={question} why={place === WHY_PAGE ? state.why : null} file={open} pages={pages} byId={byId} tap={tap} onAsk={ask} />
+        ) : place === null ? (
+          // The names typed take the place of the list of words: a word of both stood there twice.
+          naming.length === 0 && <WordsIndex pages={pages} terms={given} tap={tap} />
+        ) : (
+          <PageView id={place} byId={byId} tap={tap} />
+        )}
       </div>
     </>
   );
 }
 
-function AskBox(props: { readonly tap: number; readonly onAsk: (q: string) => void }) {
-  const [q, setQ] = useState("");
+function AskBox(props: { readonly tap: number; readonly typed: string; readonly onType: (q: string) => void; readonly onAsk: () => void }) {
+  const phone = useForm() === "phone";
   return (
     <form
       data-wiki-ask=""
       className="row"
-      style={{ gap: 6, flex: "none", flexWrap: "nowrap" }}
+      style={{ gap: 6, flex: "none", flexWrap: "nowrap", margin: 0 }}
       onSubmit={(e) => {
         e.preventDefault();
-        props.onAsk(q);
+        // A phone's own keyboard stands over the answer until the box has let go of it.
+        if ((phone || matchMedia("(pointer: coarse)").matches) && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        props.onAsk();
       }}
     >
-      <input data-wiki-question="" type="text" value={q} onChange={(e) => setQ(e.currentTarget.value)} placeholder={WIKI_WORDS.ask} aria-label={WIKI_WORDS.ask} enterKeyHint="search" style={{ flex: 1, minWidth: 0, minHeight: props.tap, fontSize: 16, padding: "0 8px" }} />
+      <input data-wiki-question="" type="text" value={props.typed} onChange={(e) => props.onType(e.currentTarget.value)} placeholder={WIKI_WORDS.ask} aria-label={WIKI_WORDS.ask} enterKeyHint="search" autoComplete="off" style={{ flex: 1, minWidth: 0, minHeight: props.tap, fontSize: 16, padding: "0 8px" }} />
       <button type="submit" style={{ minHeight: props.tap, padding: "0 12px" }}>
         {WIKI_WORDS.askButton.toUpperCase()}
       </button>
     </form>
   );
+}
+
+/**
+ * The site's model's answers by what it was sent, so the way back to an answer asks for it no second time. One lost on the
+ * way is asked again.
+ */
+const told = new Map<string, Promise<ModelAnswer | null>>();
+function modelSays(q: string, opts: { readonly kind: "ask" | "why"; readonly act: number; readonly state?: WhyBody }): Promise<ModelAnswer | null> {
+  const key = JSON.stringify([q, opts]);
+  const had = told.get(key);
+  if (had !== undefined) return had;
+  const asked = askModel(q, opts).then((m) => {
+    if (m === null) told.delete(key);
+    return m;
+  });
+  told.set(key, asked);
+  return asked;
+}
+
+type SaidProps = {
+  /** The question answered here; null for a Why. */
+  readonly question: string | null;
+  readonly why: WhyAsk | null;
+  readonly file: AskFile | null;
+  readonly pages: readonly AskPage[];
+  readonly byId: ReadonlyMap<string, AskPage>;
+  readonly tap: number;
+  readonly onAsk: (q: string) => void;
+};
+
+/** An answer in its own place: the wiki's words at once (a Why's, the rules' reason), and on the site's page its model's when they come. */
+function Said(props: SaidProps) {
+  const { why, file, pages } = props;
+  const { game } = useStore();
+  const { model } = useSnap();
+  const terms = useTerms();
+  const reason = why?.reason ?? null;
+  const q = reason === null ? (props.question ?? "") : `Why can't I do that? ${reason}`;
+  const own = useMemo((): Answer => (reason === null ? answerLocal(q, file, terms, game.words.terms) : { answer: reason, pages: [] }), [q, reason, file, terms, game]);
+  // The game's own questions nearest to the one asked stand under whatever answers it.
+  const like = useMemo(() => (reason === null ? questionsLike(q, pages, terms) : []), [q, reason, pages, terms]);
+  const [said, setSaid] = useState<ModelAnswer | null>(null);
+  // What a term is, and nothing more, is its own page's to say, and so is the answer to a question of the game's own: the
+  // model is not asked (search.ts `meaningAsked`, questions.ts `questionAsked`). Nor is it of a page held back, which it
+  // is not sent.
+  const asks = hostedPage() && own.term === undefined && own.asked === undefined && own.held === undefined;
+  useEffect(() => {
+    if (!asks) return;
+    let live = true;
+    const state = why === null ? {} : { state: { action: why.action, reason: why.reason, ...(game.wiki?.why?.(model) ?? {}) } };
+    void modelSays(q, { kind: why === null ? "ask" : "why", act: actReached(), ...state }).then((m) => live && setSaid(m));
+    return () => {
+      live = false;
+    };
+  }, [q, asks]);
+  // Regression (2026-12-21): "Why did the monster hit harder after it got out?" had its page's words at once, and then the
+  // model, sent other pages, put "I can only answer questions about ..." in their place.
+  const answer: Drawn = said !== null && (said.held || (own.named !== true && reason === null)) ? modelDrawn(said, reason) : { ...own, from: reason === null ? "wiki" : "rules" };
+  // Its pages are read against the wiki file as drawn (`answerLinks`), which may come in after a Why is asked.
+  return <AnswerView answer={answer} byId={props.byId} tap={props.tap} like={like} onChoose={(x) => props.onAsk(x.question.q)} />;
 }
 
 /** A page's link: its title, or for a card the game's own face of it, small. */
@@ -173,7 +255,7 @@ function PageLink(props: { readonly id: string; readonly byId: ReadonlyMap<strin
     );
   }
   return (
-    <button type="button" data-wiki-link={props.id} onClick={() => wiki.open(props.id)} style={{ minHeight: props.tap, padding: "2px 10px", textTransform: "none" }}>
+    <button type="button" data-wiki-link={props.id} onClick={() => wiki.open(props.id)} style={{ minHeight: props.tap, padding: "2px 10px", textTransform: "none", fontFamily: "var(--font-body)", fontSize: "inherit", letterSpacing: "normal" }}>
       {title}
     </button>
   );
@@ -207,8 +289,9 @@ export function AnswerView(props: AnswerProps) {
   const terms = useTerms();
   const store = useStore();
   const title = store.game.words.title;
-  const heads = props.answer.term ?? props.answer.asked;
-  const { held } = props.answer;
+  const { held, fits = [] } = props.answer;
+  const heads = props.answer.term ?? props.answer.asked ?? fits[0]?.question.q;
+  const [, beside] = fits;
   // The pages it rests on: those it gives and those it and a Why's reason name, read against the pages the panel holds now.
   const links = useMemo(() => {
     const a = props.answer;
@@ -216,7 +299,7 @@ export function AnswerView(props: AnswerProps) {
     return answerLinks(said, [...props.byId.values()], terms, title);
   }, [props.answer, props.byId, terms, title]);
   return (
-    <section data-wiki-answer="" data-from={props.answer.from} aria-live="polite" style={{ marginBottom: 12, paddingBottom: 8, borderBottom: "var(--stroke-hair) solid var(--line)" }}>
+    <section data-wiki-answer="" data-from={props.answer.from} aria-live="polite">
       {(props.answer.from === "rules" || props.answer.reason !== undefined) && <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.why}</h3>}
       {/* What a term is, or a question of the game's own: its name, or the question, over its page's words for it. */}
       {heads !== undefined && (
@@ -232,14 +315,30 @@ export function AnswerView(props: AnswerProps) {
       )}
       {/* Plain text, never markup: an answer can hold what the player typed. */}
       <p style={{ margin: 0, whiteSpace: "pre-line" }}>{props.answer.answer}</p>
+      {/* A second question of the game's own that fits about as well, with its answer. */}
+      {beside !== undefined && (
+        <div data-wiki-beside={beside.question.id} style={{ marginTop: 10 }}>
+          <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{beside.question.q}</h3>
+          <p style={{ margin: 0 }}>{beside.question.a}</p>
+        </div>
+      )}
       {held !== undefined && (
         <button type="button" data-wiki-held={held} onClick={() => (showHeld(held), wiki.open(held))} style={{ marginTop: 6, minHeight: props.tap, padding: "2px 12px" }}>
           {WIKI_WORDS.showHeld.toUpperCase()}
         </button>
       )}
       <Links ids={links} byId={props.byId} tap={props.tap} />
-      <Like of={(props.like ?? []).filter((x) => x.question.q !== props.answer.asked)} tap={props.tap} onChoose={props.onChoose} />
+      <Like of={(props.like ?? []).filter((x) => x.question.q !== props.answer.asked && !fits.includes(x))} tap={props.tap} onChoose={props.onChoose} />
     </section>
+  );
+}
+
+/** A row that opens a page: its name, and what it says in a line. */
+function PageRow(props: { readonly page: AskPage; readonly says: string; readonly tap: number }) {
+  return (
+    <button type="button" className="wiki-row" data-wiki-link={props.page.id} onClick={() => wiki.open(props.page.id)} style={{ minHeight: props.tap }}>
+      <span className="kw">{props.page.title}</span> {props.says}
+    </button>
   );
 }
 
@@ -247,10 +346,10 @@ export function AnswerView(props: AnswerProps) {
 function Like(props: { readonly of: readonly Answered[]; readonly tap: number; readonly onChoose: ((x: Answered) => void) | undefined }) {
   if (props.of.length === 0) return null;
   return (
-    <div data-wiki-like="" style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 4 }}>
-      <h3 style={{ margin: 0, fontSize: "var(--fs-md)" }}>{WIKI_WORDS.like}</h3>
+    <div data-wiki-like="" style={{ marginTop: 10 }}>
+      <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.like}</h3>
       {props.of.map((x) => (
-        <button key={x.question.id} type="button" data-wiki-like-one={x.question.id} onClick={() => props.onChoose?.(x)} style={{ minHeight: props.tap, padding: "4px 8px", textAlign: "left", textTransform: "none", lineHeight: 1.3 }}>
+        <button key={x.question.id} type="button" className="wiki-row" data-wiki-like-one={x.question.id} onClick={() => props.onChoose?.(x)} style={{ minHeight: props.tap }}>
           {x.question.q}
         </button>
       ))}
@@ -269,13 +368,9 @@ export function WordsIndex(props: { readonly pages: readonly AskPage[]; readonly
   return (
     <section data-wiki-page="index">
       <h3 style={{ margin: "0 0 6px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.words}</h3>
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        {termsOf.map((p) => (
-          <button key={p.id} type="button" data-wiki-link={p.id} onClick={() => wiki.open(p.id)} style={{ minHeight: props.tap, padding: "4px 8px", textAlign: "left", textTransform: "none", lineHeight: 1.3 }}>
-            <span className="kw">{p.title}</span> {p.short ?? ""}
-          </button>
-        ))}
-      </div>
+      {termsOf.map((p) => (
+        <PageRow key={p.id} page={p} says={p.short ?? ""} tap={props.tap} />
+      ))}
     </section>
   );
 }
@@ -335,7 +430,7 @@ function PagePicture(props: { readonly page: AskPage }) {
   return (
     <span data-wiki-picture={props.page.id} style={{ ...at, position: "relative", overflow: "hidden", width: frame.w, height: frame.h }}>
       {kind === "trophy" && <Art artKey={`relic/${id}`} w={side} h={side} fit="contain" />}
-      {foe !== null && foe !== "waiting" && <img src={foe.url} alt="" draggable={false} style={frame.img} />}
+      {foe !== null && foe !== "waiting" && <Picture url={foe.url} style={frame.img} />}
     </span>
   );
 }

@@ -206,7 +206,7 @@ export const paperweight = part({
 });
 
 export const politeCough = part({
-  id: "politeCough", name: "Quick Spur", family: "taken", rarity: "uncommon", looks: "battery", grip: 2, places: 1, n: { x: 3, at: 2 },
+  id: "politeCough", name: "Quick Spur", family: "taken", rarity: "uncommon", looks: "battery", grip: 2, places: 1, n: { x: 3, at: 1 },
   // That it catches with its grip alone stands on the card, because the owner asked whether it does (2026-12-23).
   text: "Squeezes {at:times} when it grabs a ship, and {x:times} as each turn ends. For catching, its grip stays as it is.",
   job: "small and often",
@@ -333,7 +333,7 @@ export const wisdomTooth = part({
   own: { name: "Early Bud", grip: 3, text: "Any fight of {turns:word} turns or more will do.", on: { fightEnd: (c, a, n) => { if (c.s.rank !== "fight" || c.s.turn >= n.turns) comesOut(c, a); } } },
   metal: {
     name: "Nested Bud", text: "+{rare} grip for each rare hand she has.",
-    on: { power: (c, _a, n, g) => g + n.rare * [...c.s.arms, ...c.s.deck, ...c.s.gone].filter((b) => b.uid !== null && c.part(b.card).rarity === "rare").length },
+    on: { power: (c, _a, n, g) => g + n.rare * c.hers().filter((b) => b.uid !== null && c.part(b.card).rarity === "rare").length },
   },
 });
 

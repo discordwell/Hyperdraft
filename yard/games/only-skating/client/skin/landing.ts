@@ -77,7 +77,8 @@ export function landing(root: T.Group,beyond:boolean) {
   }
 }
 
-export function fallout(root: T.Group, clock: T.IUniform,beyond:boolean) {
+/** What comes down over the war: ash with a hot fragment here and there; or rain; or embers going up. */
+export function fallout(root: T.Group, clock: T.IUniform,beyond:boolean, falls:'ash'|'rain'|'embers'='ash') {
   const rng = random(157);
   const m = new T.ShaderMaterial({
     uniforms: { time: clock }, transparent: true, depthWrite: false,
@@ -88,21 +89,23 @@ export function fallout(root: T.Group, clock: T.IUniform,beyond:boolean) {
       void main(){
         hot=step(.912,uv.x);
         vec3 a=position;
-        a.y+=mod(origin-time*(.079+.14*uv.x),5.3)-1.-origin;
-        a.x+=sin(uv.y*44.+time*.23)*.47+.06*mod(time,43.);
+        ${falls==='rain' ? 'a.y+=mod(origin-time*(5.1+2.*uv.x),5.3)-1.-origin; a.x-=a.y*.09;' :
+          falls==='embers' ? 'a.y+=mod(origin+time*(.21+.3*uv.x),5.3)-1.-origin; a.x+=sin(uv.y*44.+time*.9)*.31;' :
+          'a.y+=mod(origin-time*(.079+.14*uv.x),5.3)-1.-origin; a.x+=sin(uv.y*44.+time*.23)*.47+.06*mod(time,43.);'}
         gl_Position=projectionMatrix*modelViewMatrix*vec4(a,1.);
       }`,
     fragmentShader: `
       varying float hot;
-      void main(){ gl_FragColor=mix(vec4(.81,.87,.89,.35),vec4(1.,.81,.48,.94),hot); }
+      void main(){ gl_FragColor=${falls==='rain' ? 'vec4(.62,.74,.86,.3)' : falls==='embers' ? 'mix(vec4(1.,.55,.24,.7),vec4(1.,.81,.48,.94),hot)' : 'mix(vec4(.81,.87,.89,.35),vec4(1.,.81,.48,.94),hot)'}; }
     `, side: T.DoubleSide
   });
   const geo = new T.BufferGeometry(), verts: number[] = [], uv: number[] = [], origin:number[]=[];
-  for (let i = 0; i<(beyond?830:173); i++) {
+  const rain=falls==='rain', tall=rain?34:1;
+  for (let i = 0; i<(beyond?830:rain?420:173); i++) {
     const x = rng()*17-8.5, y = rng()*5, z = -rng()*6;
-    const w = .002+rng()**3*(beyond?.023:.011), a = rng(), b = rng();
+    const w = rain ? .0016+rng()*.0014 : .002+rng()**3*(beyond?.023:.011), a = rng(), b = rng();
     origin.push(y,y,y);
-    verts.push(x-w, y, z, x+w, y+w*1.4, z, x+w, y-w, z);
+    verts.push(x-w, y, z, x+w, y+w*1.4*tall, z, x+w, y-w*tall, z);
     for (let j = 0; j<3; j++) uv.push(a, b);
   }
   geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3));

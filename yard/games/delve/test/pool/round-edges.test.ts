@@ -17,7 +17,7 @@ import { courseText } from "../../mechanics/course/words.ts";
 import type { StatusWord } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import type { Entry } from "../helpers/course-fixture.ts";
-import { courseIn, deckOf, edit, flat, raise, read, work } from "../helpers/course-fixture.ts";
+import { courseIn, deckOf, edit, flat, noneSleeps, raise, read, work } from "../helpers/course-fixture.ts";
 
 const TIERS = [0, 1, 2, 3, 4] as const;
 const M = (tier: number): number => sizeAt(COURSE_TUNING, { m: 1, plus: 0 }, tier);
@@ -46,6 +46,7 @@ function open(row: readonly Entry[], { foes = [{}, {}], standing = [] }: Setup =
     const e0 = es.enc.enemies[0]!;
     // As many foes as asked, each its own copy of the fight's first.
     es.enc.enemies.splice(0, es.enc.enemies.length, ...foes.map((f, i) => ({ ...structuredClone(e0), uid: ((e0.uid as unknown as number) + i) as never, hp: f.hp ?? 9999, maxHp: 9999, block: f.block ?? 0, statuses: Object.fromEntries((["rise", "cracks", "undermined", "blinded"] as const).flatMap((w) => (f[w] === undefined ? [] : [[STATUS_ID[w], f[w]]]))) as never })));
+    noneSleeps(es.enc);
     es.enc.player.block = 0;
     c.len = 6;
     c.seam.ore = 0;
@@ -81,6 +82,8 @@ function press(row: readonly Entry[], setup: Setup = {}): Board {
 }
 
 const at = <T>(f: (t: number) => T): T[] => TIERS.map(f);
+/** What each edge there adds to a Temper's lift for each Work it has stood. */
+const per = COURSE_TUNING.temperPer;
 /** The course after a Work, by the forecast's state. */
 const course = (b: Board) => courseIn(b.s, game);
 
@@ -88,16 +91,15 @@ describe("the smith's cards, at every tier", () => {
   it("Draw the Edge: the next card, a Drive Home, is an edge that counts as 1/1/2/3/4 more and gains as many tiers", () => {
     const steps = [1, 1, 2, 3, 4];
     expect(at((t) => press([["drawedge", t], "drive"]).rows[1]!.tiers)).toEqual(at((t) => [1 + steps[t]!]));
-    // Temper, two tiers an edge, lifts it by itself and what it counts as more.
-    expect(at((t) => press(["temper", ["drawedge", t], "drive"]).rows[2]!.tiers)).toEqual(at((t) => [1 + steps[t]! + 2 * (1 + steps[t]!)]));
+    // A Temper that stands lifts it by a tier, and its step for itself and for what it counts as more.
+    expect(at((t) => press([["drawedge", t], "drive"], { standing: ["temper"] }).rows[1]!.tiers)).toEqual(at((t) => [1 + steps[t]! + 1 + per * (1 + steps[t]!)]));
   });
 
-  it("every reader of edges reads the drawn one: Temper, Anvil, Edge on Edge, Drill the Line, Quarryman's Bar and Keld's Mark", () => {
+  it("every reader of edges reads the drawn one: Temper, Anvil, Drill the Line, Quarryman's Bar and Keld's Mark", () => {
     const drawn = (before: KindKey, foes?: readonly Foe[]) => press([before, "drawedge", "drive"], foes === undefined ? {} : { foes });
     const plain = (before: KindKey, foes?: readonly Foe[]) => press([before, "drive"], foes === undefined ? {} : { foes });
-    expect([drawn("temper").rows[2]!.tiers, plain("temper").rows[1]!.tiers]).toEqual([[2 + 4], [1]]);
+    expect([drawn("temper").rows[2]!.tiers, plain("temper").rows[1]!.tiers]).toEqual([[2 + 1], [1]]);
     expect([drawn("anvil").rows[2]!.tiers, plain("anvil").rows[1]!.tiers]).toEqual([[2 + 2], [1]]);
-    expect([press(["drawedge", "edgeonedge", "drive"]).rows[1]!.tiers, press(["edgeonedge", "drawedge", "drive"]).rows[1]!.tiers.length]).toEqual([[2], 1]);
     expect([drawn("drillline").foes[1]!.of("cracks"), plain("drillline").foes[1]!.of("cracks")]).toEqual([2 * D(1), 0]);
     expect([drawn("bar", [{ cracks: 7 }]).rows[2]!.hits, plain("bar", [{ cracks: 7 }]).rows[1]!.hits]).toEqual([[M(2) + 7 + D(1)], [M(1)]]);
     expect([course(drawn("mark")).edgeUp, course(plain("mark")).edgeUp]).toEqual([1, undefined]);
@@ -115,7 +117,7 @@ describe("the smith's cards, at every tier", () => {
 
   it("Sledge hits every foe for 3M and counts as two edges", () => {
     expect(at((t) => press([["sledge", t]]).foes.map((f) => 9999 - f.hp))).toEqual(at((t) => [3 * M(t), 3 * M(t)]));
-    expect(press(["temper", "sledge"]).rows[1]!.tiers).toEqual([1 + 2 * 2]);
+    expect(press(["sledge"], { standing: ["temper"] }).rows[0]!.tiers).toEqual([1 + 1 + 2 * per]);
   });
 
   it("Crowbar: what it deals past a foe's health and Guard hits the next foe twice as hard, and so on", () => {
@@ -227,20 +229,20 @@ describe("the quarry's cards, at every tier", () => {
 
 describe("the faces, at stone, as the game says them", () => {
   const FACES: Partial<Record<KindKey, string>> = {
-    drawedge: "The next card is an edge this Work. It counts as one edge more, and gains a tier.",
+    drawedge: "The next card is an edge this Work, counts as one more and gains a tier.",
     hatchet: "Edge. Hit the farthest foe for 10. If that fells it, the Hatchet fires again.",
-    sledge: "Edge. Hit every foe for 15. It counts as two edges.",
-    crowbar: "Edge. Hit the front foe for 15. What it deals past that foe's health and Guard hits the next foe twice as hard, and so on.",
-    hone: "The next card gains a tier each time it fires, for the rest of the fight.",
-    mark: "Stays on its block. After each Work in which an edge to its right fires, your edges fire a tier higher for the rest of the fight. It makes 2 noise as it fires.",
-    wedge: "The front foe gains 5 Cracks. Each hit of the next card gives the foe it lands on 5 more.",
-    scoring: "Edge. Hit the front foe for 5. The next card's first hit gives the foe as many Cracks as it deals.",
-    bar: "Stays on its block. The front foe gains 2 Cracks. Edges to its right hit for 1 more for each Cracks on the foe.",
-    drillline: "Every foe gains 2 Cracks for each edge you lay this Work.",
-    featherplug: "Every foe gains 5 Cracks, then the Cracks on every foe double. It makes 3 noise as it fires.",
-    shatter: "Hit the front foe once for 3 times its Cracks. It loses them all.",
+    sledge: "Edge. Hit every foe for 15. Counts as two edges.",
+    crowbar: "Edge. Hit the front foe for 15. What is left hits the next foe twice as hard, and so on.",
+    hone: "The next card gains a tier each fire, all fight.",
+    mark: "Frees its block. After a Work with a later edge, edges gain a tier all fight. When laid, noise 2.",
+    wedge: "The front foe gains 5 Cracks. Each hit of the next card gives its foe 5 more.",
+    scoring: "Edge. Hit the front foe for 5. The next card's first hit gives as many Cracks as it deals.",
+    bar: "Stays. The front foe gains 2 Cracks. Edges to its right hit for +1 per Cracks.",
+    drillline: "Every foe gains 2 Cracks per edge you lay this Work.",
+    featherplug: "Every foe gains 5 Cracks, then its Cracks double. Noise 3.",
+    shatter: "Hit the front foe for 3 times its Cracks. It loses them all.",
     runcrack: "The front foe gains 2 Cracks, then every other foe gains as many as it holds.",
-    sap: "The front foe gains 2 Undermined. Hit it once for 5 for each Undermined it holds.",
+    sap: "The front foe gains 2 Undermined. Hit it for 5 per Undermined.",
     peg: "The front foe loses all its Rise, and you gain it. Then hit it for 5.",
   };
   it.each(Object.entries(FACES))("%s", (key, face) => {

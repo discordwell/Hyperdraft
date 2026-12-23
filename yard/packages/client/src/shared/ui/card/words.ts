@@ -14,7 +14,7 @@ export function cardLine(f: CardFaceView): string {
   if (f.type === "junk") return "Junk. You can't play it or spend it.";
   const kind = f.type[0]!.toUpperCase() + f.type.slice(1);
   const what = f.rarity === "uncommon" ? `An uncommon ${kind}.` : f.rarity === "rare" ? `A rare ${kind}.` : `${/^[AEIOU]/.test(kind) ? "An" : "A"} ${kind}.`;
-  const play = f.cost === null ? "" : f.cost === 0 ? "Free to play" : `${f.cost} energy to play it`;
+  const play = f.cost === null ? "" : f.cost === 0 ? "Free to play" : `${f.cost} ${f.paysGold === true ? "gold" : "energy"} to play it`;
   const spend = f.symbols.length === 0 ? "" : `spend it for ${and(f.symbols.map((s) => SYMBOLS[s].name))}`;
   const ways = [play, spend].filter((x) => x !== "").join(", or ");
   return ways === "" ? what : `${what} ${ways[0]!.toUpperCase()}${ways.slice(1)}.`;
@@ -33,6 +33,13 @@ export function cardWords(f: CardFaceView, now?: CardNow): TipWords {
 
 /** The marks on a hand card's face. */
 export const cardNow = (f: CardView | HandCardView, paired: boolean): CardNow => ("playable" in f ? { miss: f.miss !== null, dead: f.deadSymbols.length > 0, refused: f.refused, paired } : { miss: false, dead: false, refused: false, paired });
+
+/** The face of a hand card while it is aimed at somebody: its numbers as they land on him (core `HandCardView.against`). */
+export function aimedFace(f: CardView | HandCardView | null, target: number | null): CardView | HandCardView | null {
+  if (f === null) return null;
+  const said = "against" in f && target !== null ? f.against?.find((a) => a.target === target)?.text : undefined;
+  return said === undefined ? f : { ...f, text: said };
+}
 
 /** The faces a card's explanation draws: the card as printed now and upgraded; `up` null where it has no upgrade to come. */
 export function upgradeOf(f: CardFaceView): { readonly now: CardFaceView; readonly up: CardFaceView | null } {

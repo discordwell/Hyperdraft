@@ -5,37 +5,66 @@ import type { Beat, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { GROUPS } from "../../content/groups.ts";
 import type { Observation } from "../../rules/observe.ts";
 import type { PageEvent } from "../engine.ts";
+import { ARRIVED, lands, quick, sails } from "../move/pace.ts";
 import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
-import type { Sound } from "./index.ts";
+import type { Sound } from "./sounds.ts";
+import { needs } from "./sounds.ts";
+import { varied } from "./varied.ts";
 
 type Ask = SoundAsk & { readonly sound: Sound };
-/** Between two lights that go out together, and how many are heard one by one. */
-const LIGHT = 450, MOST = 6;
+/** Between two lights that go out together, at the least while she sails, and how many are heard one by one. */
+const LIGHT = 450, NEAREST = 230, MOST = 6;
+/** A slow machine may have her arrive so much later than was reckoned. ms */
+const LATE = 1500;
+/** The last journey: from where it began and to where, and how long it is until she is there. What awaits her is heard then and not as she leaves. */
+let journey: { readonly from: Observation | null; readonly to: Observation | null; readonly ms: number; readonly until: number } = { from: null, to: null, ms: 0, until: 0 };
+/** Where she is as far as the music goes: once she has set out, where she will be. Only a boss's waits for him. */
+export const bound = (o: Observation): Observation => {
+  const { from, to, until } = journey;
+  return o === from && to !== null && performance.now() < until && !awaited(to) ? to : o;
+};
+/** Whether a boss is there. */
+const awaited = (o: Observation): boolean => "at" in o.page && o.page.at === "fight" && o.page.rank === "boss";
 
 /** Who one meets in a group: whose the first of them is. */
 export const met = (group: string): People => peopleOf(GROUPS[group]?.foes[0] ?? "") ?? "melk";
 
-function asks(e: PageEvent, before: Observation | null): readonly Ask[] {
+function asks(e: PageEvent, before: Observation | null, last: Observation | null): readonly Ask[] {
   const at = before === null ? null : "ask" in before.page ? before.page.ask : before.page.at;
+  const there = before !== null && journey.from === before ? journey.ms : 0;
   switch (e.e) {
-    case "sailed": return [{ sound: "breath" }];
-    case "days": return Array.from({ length: Math.min(MOST, e.lights) }, (_, i): Ask => ({ sound: "day", after: i * LIGHT }));
+    case "sailed": { const ms = (sails(e.days) + ARRIVED) * quick(); journey = { from: before, to: last, ms, until: performance.now() + ms + LATE }; }
+      // Her long breath would lie over the silence before a boss (asked for so, 2026-12-23).
+      return last !== null && awaited(last) ? [] : [{ sound: "breath" }];
+    case "days": {
+      // At sea each light goes out with its day.
+      const all = there > 0 ? sails(e.n) * quick() : 0, n = Math.min(MOST, e.lights, all > 0 ? Math.max(1, Math.floor(all / NEAREST)) : MOST);
+      return Array.from({ length: n }, (_, i): Ask => ({ sound: "day", after: all > 0 ? ((i + 1) * all) / n : i * LIGHT }));
+    }
     // What it costs her is told by the days or the choice it was paid for.
-    case "blood": return e.n <= 0 ? [] : at === "wrecks" ? [{ sound: "eat", dip: 4 }] : [{ sound: "seal", dip: 3 }];
-    case "containers": return e.why === "fight" ? [] : [{ sound: e.n < 0 ? "leaves" : "rack", gain: -2 }];
-    case "part": return e.what === "home" ? [{ sound: "home", dip: 6 }] : [{ sound: "grow", dip: 3, after: 180 }];
-    case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5 }] : [];
-    case "arm": return [{ sound: "grow", dip: 3 }, { sound: "groan", after: 1400 }];
-    // A signal is somebody on the radio.
-    case "stop": return e.kind === "signal" ? [{ sound: "radio", after: 300 }] : [];
-    // They come alongside, and one hears who it is; the last ship is met by its one tone.
-    case "fightBegun": return e.rank === "boss" && before?.act === 3 ? [{ sound: "absolute", dip: 5 }] : [{ sound: `comes.${met(e.group)}`, dip: 3 }];
+    case "blood": return e.n <= 0 ? [] : [at === "wrecks" ? { sound: "eat", dip: 4, after: lands("blood") } : { sound: "seal", dip: 3, after: lands("blood") }];
+    case "containers": {
+      if (e.why === "fight") return [];
+      if (e.n < 0) return [{ sound: "leaves", gain: -2 }];
+      // Each is heard as it is set down (`move/arrive.tsx`), no two quite alike.
+      const n = Math.min(MOST, e.n);
+      return Array.from({ length: n }, (_, i): Ask => ({ sound: "rack", gain: -2 - i, rate: 1 + 0.05 * (i % 3), after: lands("box", i, n) }));
+    }
+    case "part": return e.what === "home" ? [{ sound: "home", dip: 6 }] : [{ sound: "grow", dip: 3, after: lands("part") }];
+    case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5, after: lands("part") }] : [];
+    case "arm": return [{ sound: "grow", dip: 3, after: lands("part") }, { sound: "groan", after: lands("part") + 1400 }];
+    // They come alongside, and one hears who it is; the last ship is met by its one tone. A boss is heard as it pushes in, and the board knows when (`fight/voice.ts`, "pushes").
+    case "fightBegun": return e.rank !== "boss" ? [{ sound: `comes.${met(e.group)}`, dip: 3, after: there }] : before?.act === 3 ? [{ sound: "absolute", after: there }] : [];
     // Between two acts Mrs. Adeyemi is on the radio.
     case "act": return [{ sound: "groan", dip: 3 }, { sound: "radio", after: 3600 }];
     default: return [];
   }
 }
-export const heard = (e: PageEvent, before: Observation | null): readonly Beat[] => asks(e, before).map((a): Beat => ({ beat: "sound", ...a }));
+/** What is heard of this. `before`: as the step began; `last`: as it ends. */
+export const heard = (e: PageEvent, before: Observation | null, last: Observation | null = null): readonly Beat[] => asks(e, before, last).map((a): Beat => {
+  needs(a.sound);
+  return { beat: "sound", ...a, rate: varied(a.sound, a.rate, a.after) };
+});
 /** What the shell has to have drawn for it. */
 export const HEARD = ["breath", "day", "eat", "seal", "leaves", "rack", "home", "grow", "aboard", "groan", "radio", "comes.melk", "comes.bitaxi", "comes.court", "absolute"] as const satisfies readonly Sound[];

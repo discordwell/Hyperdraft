@@ -79,6 +79,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 37. A step with two ways, such as "Defeat the Ragpicker, or 3 of lips or book", fills when either is complete, and one way is always symbols.
 38. **Fill N** puts N wilds on the case at once, placed like spent symbols, except that a Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them.
 39. **Victory:** the encounter ends the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181), and nothing else happens after that, not even a "when any step fills" reaction or the rest of the effect that filled it.
+194. **A case ends with its man:** when the elite or boss that a step of the last beat asks you to beat is down for good, everybody else runs, what is left of the beat is over, and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so on its page.
 40. **(order)** The game checks for victory after every hit, every step that fills and every enemy that is defeated or flees, and then whether the room is cleared (rule 180).
 41. An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the encounter ends.
 42. The optional step gets symbols only if you choose to fill it first, and then it takes as many of this turn's symbols and wilds as it can, chosen to leave the case the most it can use, and the rest go to the case as usual.
@@ -191,8 +192,8 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 104. Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold or a day (rule 185), as each one says.
 105. A lead or case that reads a flag or the kit shows the change on the lead before you choose it, or, for a cold open or a boss, when the encounter starts.
 189. **The kit:** in the last act you keep a kit of ritual pieces: the book, and at most three pieces of the other kinds (bell, candle, chant and chalk), each named for where it came from. A piece leaves the kit only as rule 191 replaces it.
-190. Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind and holds fewer than three pieces besides the book, and otherwise pays 15 gold.
-191. An elite case's piece always goes in as it closes: it replaces the piece of its kind, or, if the kit holds three pieces besides the book, the oldest of them that did not come from an elite.
+190. Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind, and otherwise pays 15 gold. Where the kit holds three pieces besides the book, you choose which of the four stays behind.
+191. An elite case's piece replaces the piece of its kind.
 192. **(order)** As the last act's boss case starts, before its form is chosen (rule 107), a kit with fewer than two pieces besides the book gets as many as it lacks, each the missing kind whose symbol your deck holds most (ties in rule 1's order).
 193. The last boss's form is the one for the kit's kinds: each piece is one step of its first beat, and a piece can swap an action for the whole encounter, as a flag does (rule 139).
 
@@ -224,8 +225,9 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 123. A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.
 124. **Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered, and it is added to the rare chance and taken from the common chance, the rare chance never going below 0, so the three chances always add up to 100%.
 125. In Act 2 each common or uncommon card offered has a 25% chance to come upgraded, and in Act 3 a 50% chance.
-126. The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, and one card removal, never of your last Attack card, with new stock on every visit.
-127. Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a Fence-only relic 150), and a removal 75 plus 25 for each removal already bought this run.
+126. The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, one boss relic you do not own from under the counter, and one card removal, never of your last Attack card, with new stock on every visit.
+127. Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a Fence-only relic 150), the boss relic 350, and a removal 75 plus 25 for each removal already bought this run.
+195. **Somebody at the office door:** On each board day from the act's second on which no caller comes, somebody stands at the office door with one thing to sell for gold: a card that suits your deck, upgraded; a relic; the pick of a few rare cards; an upgrade, a removal or a second copy of a card; every Jab and Duck upgraded; somebody who owes you one; max health; your health back; or a day more on your leads. What the Fence sells too costs half as much again. Buying takes no day, you need not answer, he is gone when the day is, and each comes once an act.
 128. You start each run with 99 gold.
 
 ### 2.13 Randomness

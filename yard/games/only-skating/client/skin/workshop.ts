@@ -8,6 +8,7 @@ import { nibs, nibsDoor } from './craters.ts';
 import { batches } from './batches.ts';
 import { chain } from './monuments.ts';
 import type { Stage } from './stage.ts';
+import { standBack } from './stage.ts';
 import { booklet } from './zine.ts';
 
 // A trouble light on a hook. The guard casts a small cage across the bulb.
@@ -151,6 +152,7 @@ export function mapSpread(s:Stage) {
 /** The zine's last page (story a4-page): Scuff has drawn it and holds it out, and Nibs leans in over the edge, his door with him. */
 export function lastPage(s:Stage) {
   ground(s,'bg.park.last');
+  standBack(s,1.4,.1);
   const p=s.actors;
   poolOfLight(p,0x020614,0,.1,-3,13,8.4,.72,true);
   poolOfLight(p,P.fill,1.9,1.4,-2.4,6.2,4.6,.42);

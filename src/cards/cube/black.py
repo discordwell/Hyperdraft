@@ -27,7 +27,7 @@ def _ghast(c):
 
 
 rule("Shambling Ghast", dies(_ghast, aim(lambda g, s, src, o: is_creature(o) and o.ctl != s, "-1/-1 on a creature of theirs",
-                                        optional="A Treasure instead")))
+                                        optional="a Treasure instead")))
 
 
 def _rise(c):
@@ -36,7 +36,18 @@ def _rise(c):
 
 
 rule("Reassembling Skeleton", acts=(Act("{1}{B}", _rise, zone="grave", stops="end", label="Return it to the battlefield tapped"),))
-rule("Marauding Blight-Priest", gains(lambda c: c.lose(1)))
+
+
+def _forget(c):
+    hand = c.g.hand[1 - c.ctl]
+    if hand:
+        one = rng(c.g).choice(hand)
+        put_card(c.g, one, "grave")
+        note(c.g, "discard", 1 - c.ctl, one)
+        c.g.peeks[c.ctl] += 1   # picked by chance out of a hidden hand
+
+
+rule("Hypnotic Specter", Trigger("hits player", lambda g, me, e: e["id"] == me.id, _forget))
 
 
 def _vulture(c):
@@ -60,20 +71,29 @@ def _rager(c):
 
 
 rule("Phyrexian Rager", etb(_rager))
-rule("Gravedigger", etb(lambda c: c.to_hand(c.t()), grave(lambda card: card.creature, "A creature card in your graveyard",
-                                                          optional=True)))
+
+
+def _raise(c):
+    if c.t() is not None:
+        put_card(c.g, c.t(), "exile")
+        c.token("Zombie")
+
+
+rule("Cemetery Reaper", stat=(team(1, 1, others=True, ok=lambda o: named(o, "Zombie")),), acts=(
+    Act("{2}{B}", _raise, tap=True, stops="attack end", label="Exile a creature card: a Zombie",
+        specs=(Spec(lambda g, s, src, o: o.card.creature, where="grave", label="A creature card in a graveyard"),)),))
 rule("Ravenous Chupacabra", etb(lambda c: c.destroy(c.t()), THEIRS))
 
 
-def _bolas(c):
-    was = c.sacrifice(lambda o: is_creature(o) and o.id != c.me, "Sacrifice another creature")
-    if was is not None:
-        n = c.data.p
-        c.gain(n)
-        c.draw(max(0, n))
+def _toll(c):
+    if c.t() is not None:
+        seat = seat_of(c.t())
+        one = c.pick([o.id for o in creatures(c.g, seat)], "Sacrifice a creature", seat=seat)
+        if one is not None:
+            sacrifice(c.g, one)
 
 
-rule("Disciple of Bolas", etb(_bolas))
+rule("Gatekeeper of Malakir", Trigger("enters", lambda g, me, e: e["id"] == me.id and me.kicked, _toll, (PLAYER,)))
 
 
 def _gary(c):
@@ -121,13 +141,12 @@ rule("Unearth", **spell(lambda c: c.enter(c.t()), grave(lambda card: card.creatu
                                                        "A creature card that costs 3 or less in your graveyard")))
 
 
-def _bones(c):
-    c.scry(2)
+def _whisper(c):
     c.draw(2)
     c.lose(2, c.ctl)
 
 
-rule("Read the Bones", **spell(_bones))
+rule("Night's Whisper", **spell(_whisper))
 
 
 def _victimize(c):

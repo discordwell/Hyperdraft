@@ -9,7 +9,7 @@ import { aboutToAttack, actionDef, patternOf, showIntents } from "./intents.ts";
 import { drive, runEffect } from "./interpreter.ts";
 import { fireHook } from "./triggers.ts";
 import { wavesOnTheirTurn } from "./waves.ts";
-import { runFoeActed, runFoeActs } from "../mechanic.ts";
+import { runFoeActed, runFoeActs, runFoesDone } from "../mechanic.ts";
 import { standUp } from "./down.ts";
 
 /**
@@ -50,7 +50,7 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     watch?.(es, actor, "comes");
     log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
     // Rule 52 / 72: its Block is removed when it acts, unless a module keeps it.
-    if (e.block > 0 && !mechFoesKeepBlock(es)) {
+    if (e.block > 0 && !mechFoesKeepBlock(es, uid)) {
       const removed = e.block;
       e.block = 0;
       log.emit({ e: "block", unit: { unit: "enemy", uid }, delta: -removed, after: 0 });
@@ -64,6 +64,7 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
       // side is shown.
       const seen = intent.unseen !== true;
       const attacks = aboutToAttack(es, e);
+      enc.tookFromYou = 0;
       if (seen) watch?.(es, actor, "runs");
       const instead = runFoeActs(es, uid);
       const goesOn = (): boolean => enc.outcome === null && enemyByUid(es, uid) !== null;
@@ -75,6 +76,7 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
         fireHook(es, { on: "enemyAttacked", enemy: uid });
         drive(es);
       }
+      delete enc.tookFromYou;
     }
     log.close();
     if (enc.outcome !== null) return;
@@ -99,6 +101,9 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     enc.outcome = "victory";
     return;
   }
+
+  runFoesDone(es);
+  if (enc.outcome !== null) return;
 
   // Rules 51 and 177: a wave due next turn comes in now, shows its first intents with the others and acts next enemy turn.
   wavesOnTheirTurn(es);

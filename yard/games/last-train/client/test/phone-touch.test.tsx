@@ -1,62 +1,62 @@
-// A finger's ways with a hand card on a phone (LN503, the YARD kit, last-train-phone, 2026-12-19): a card with a foe is
-// played by a tap and then a tap on the foe, or by sliding it onto the foe; slid onto the open stage, a card with one
-// foe and nowhere else to go is played at it (a finger cannot always find a foe's small box at 712 by 300), and a card
-// with places to go is picked up, its places ringed. A targeted play taken back by UNDO brings the fight back as it
-// stood, the card in the hand. The browser's own gestures are the spec's (the work folder's touch play); these are the
-// rules under them. From yard/:
+// What a hand card let go does here, on the desk and on a phone, by the shell's one rule (ui/hand/plays.ts) over this
+// game's ways and places. Regression (LN503, and the owner again on 2026-12-22): an attack let go on the open ground
+// with one foe standing sprang back to the hand. A carriage takes only a card let go right on it. A targeted play taken
+// back by UNDO brings the fight back as it stood, the card in the hand. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/phone-touch.test.tsx
 
 import { afterEach, describe, expect, it } from "vitest";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { Model } from "../shape.tsx";
 import { DROP, pageObs } from "../shape.tsx";
-import { dropKey, laysOf, playsOf, presentedHand } from "../table.tsx";
-import { phoneDrop, soleTargetPlay } from "../phone/band.tsx";
-import { PHONES, onPhone, redraw, scripted, tagsWith } from "./page-at.tsx";
+import type { Then } from "../../../../packages/shell/src/ui/hand/plays.ts";
+import { dropCard, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
+import { aspectOf } from "../art.tsx";
+import { laysOf, layoutOfModel, placesOf, playsOf, presentedHand, stageDrop, waysOf } from "../table.tsx";
+import { PHONES, drawnAt, onPhone, redraw, scripted, tagsWith } from "./page-at.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
 
 const FIGHTS = scripted.filter((f) => f.id.startsWith("fight") && f.save !== null).map((f) => f.id);
 
-/** Every hand card of every fight frame, with the fight's legal actions. */
-function* cards(): Generator<{ readonly id: string; readonly model: Model; readonly uid: number }> {
-  for (const id of FIGHTS) {
-    const { model } = onPhone(id, PHONES[1]!);
-    for (const h of presentedHand(model)?.hand ?? []) yield { id, model, uid: h.uid as unknown as number };
-  }
+/** Every hand card of every fight frame on a phone and on the desk, with what letting it go somewhere does. */
+function* cards(): Generator<{ readonly id: string; readonly model: Model; readonly uid: number; readonly letGo: (over: string | null) => Then }> {
+  for (const [size, form] of [[PHONES[1]!, "phone"], [{ w: 1440, h: 900 }, "desk"]] as const)
+    for (const id of FIGHTS) {
+      const { model, box } = drawnAt(id, size, form);
+      const l = layoutOfModel(model, box, aspectOf);
+      if (l === null) continue;
+      for (const h of presentedHand(model)?.hand ?? []) {
+        const uid = h.uid as unknown as number;
+        const card = { ways: waysOf(model.legal, uid) };
+        const places = [{ name: DROP.stage, rect: stageDrop(l), says: "" }, ...placesOf(l, { name: "", lays: laysOf(model.legal, uid) }, new Map(), () => "")];
+        yield { id: `${id} on a ${form}, card ${uid}`, model, uid, letGo: (over) => dropCard(card, spotsOf(card, places), over, { up: false, marked: [] }) };
+      }
+    }
 }
 
-describe("a hand card let go on a phone", () => {
-  it("plays a card with one foe and nowhere else to go when slid onto the open stage, where the desk's drop springs back", () => {
-    let seen = 0;
-    for (const { id, model, uid } of cards()) {
-      const sole = soleTargetPlay(model.legal, uid);
-      if (sole === null) continue;
-      seen++;
-      expect(phoneDrop(model.legal, uid, DROP.stage), `${id} ${uid}`).toEqual({ t: "act", key: sole });
-      // The desk's rule, kept as it was: the same drop finds no play (reported for the desk's own unit, LN503).
-      expect(dropKey(model.legal, uid, DROP.stage), `${id} ${uid}`).toBeNull();
+describe("a hand card let go", () => {
+  it("on the open ground is played where it has one way to be played, carriages or none, and stays up where it has several", () => {
+    let [sole, several] = [0, 0];
+    for (const { id, model, uid, letGo } of cards()) {
+      const plays = playsOf(model.legal, uid);
+      if (plays.length === 1) {
+        if (plays[0]!.target !== null) sole++;
+        expect(letGo(DROP.stage), id).toEqual({ t: "play", key: plays[0]!.key });
+      } else {
+        if (plays.length > 1) several++;
+        expect(letGo(DROP.stage), id).toEqual(plays.length + laysOf(model.legal, uid).length > 0 ? { t: "up", marked: [] } : { t: "back" });
+      }
     }
-    expect(seen).toBeGreaterThan(0);
+    expect(sole).toBeGreaterThan(0);
+    expect(several).toBeGreaterThan(0);
   });
 
-  it("plays it at a foe it is slid onto, and lays it on a carriage it is slid onto, as the desk does", () => {
-    for (const { id, model, uid } of cards()) {
-      for (const p of playsOf(model.legal, uid)) if (p.target !== null) expect(phoneDrop(model.legal, uid, DROP.foe(p.target as never)), `${id} ${uid}`).toEqual({ t: "act", key: p.key });
-      for (const l of laysOf(model.legal, uid)) expect(phoneDrop(model.legal, uid, `flatcar:${l.flatcar}`), `${id} ${uid}`).toEqual({ t: "act", key: l.key });
+  it("is played at the foe or laid on the carriage it is let go over, and goes back over the hand", () => {
+    for (const { id, model, uid, letGo } of cards()) {
+      for (const p of playsOf(model.legal, uid)) if (p.target !== null) expect(letGo(DROP.foe(p.target)), id).toEqual({ t: "play", key: p.key });
+      for (const l of laysOf(model.legal, uid)) expect(letGo(DROP.flatcar(l.flatcar)), id).toEqual({ t: "play", key: l.key });
+      expect(letGo(null), id).toEqual({ t: "back" });
     }
-  });
-
-  it("picks up a card with more than one place to go when slid onto the open stage, and lets go of nothing over the hand", () => {
-    let seen = 0;
-    for (const { id, model, uid } of cards()) {
-      expect(phoneDrop(model.legal, uid, null), `${id} ${uid}`).toEqual({ t: "none" });
-      const places = playsOf(model.legal, uid).length + laysOf(model.legal, uid).length;
-      if (soleTargetPlay(model.legal, uid) !== null || dropKey(model.legal, uid, DROP.stage) !== null) continue;
-      seen++;
-      expect(phoneDrop(model.legal, uid, DROP.stage), `${id} ${uid}`).toEqual(places > 0 ? { t: "aim" } : { t: "none" });
-    }
-    expect(seen).toBeGreaterThan(0);
   });
 });
 
@@ -81,7 +81,7 @@ describe("a targeted play taken back on a phone", () => {
       expect(JSON.stringify(pageObs(back.model)!.inner.screen)).toEqual(JSON.stringify(before.screen));
       // Its tab is drawn again, named, a finger's size.
       const name = hand.find((h) => h.uid === uid)!.name;
-      expect(tagsWith(back.markup, { "data-tab": null, "aria-label": name.replace(/'/g, "&#x27;") }).length).toBeGreaterThan(0);
+      expect(tagsWith(back.markup, { "data-fan": "hand", "aria-label": name.replace(/'/g, "&#x27;") }).length).toBeGreaterThan(0);
     }
   });
 });

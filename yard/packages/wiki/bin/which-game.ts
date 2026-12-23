@@ -48,7 +48,7 @@ async function onPack(manifest: Manifest, what: string, data: PackWikiData): Pro
   const art = manifest.art;
   if (art === undefined) return wiki;
   const dir = pathIn(manifest, `${art.run}/final/${art.style}`);
-  return { ...wiki, finals: finalsIn(dir), pointers: pointersIn(dir) };
+  return { ...wiki, finals: finalsIn(dir), pointers: pointersIn(dir), ...(data.drawings === undefined ? {} : { drawings: data.drawings }) };
 }
 
 /** A glyph as a client's glyph set gives it (shell game.ts `GameClient.glyphs`): an SVG body on a 24 by 24 grid, and its name. */
@@ -64,10 +64,10 @@ type DrawingClient = {
   readonly wiki?: { readonly cardFace?: (id: string) => FaceArt | null };
 };
 
-/** The game's client module, loaded as its build loads it (packages/shell/node/load.ts), with the art table it draws by. */
+/** The game's client module, loaded as its build loads it (packages/shell/node/load.ts), with the art table it draws by and all that table draws with. */
 async function drawingClient(manifest: Manifest, what: string): Promise<DrawingClient> {
-  const { loadShellClient } = await import("../../shell/node/load.ts");
-  const client = (await loadShellClient(manifest)) as Partial<DrawingClient>;
+  const { loadDrawingClient } = await import("../../shell/node/load.ts");
+  const client = (await loadDrawingClient(manifest)) as Partial<DrawingClient>;
   if (client.art === undefined) throw new ManifestError(`${manifest.id}'s wiki draws its pictures with its client, whose module has no art table, so ${what} has none to draw`);
   return { art: client.art, ...(client.glyphs === undefined ? {} : { glyphs: client.glyphs }), ...(client.wiki === undefined ? {} : { wiki: client.wiki }) };
 }

@@ -4,7 +4,8 @@ from src.cards.hearth.kit import *
 W = "Warrior"
 
 hero(W, "Tetsu the Smith", "kamigawa/honor_worn_shaku", "Melt what you burned into armour, steel and fire.")
-power(W, "Plate Up", 2, "Gain 2 Armor.", "kamigawa/stand_together", lambda g, me, src, t: g.armor(me, 2))
+power(W, "Plate Up", 2, "Gain 3 Armor. If you melted a stone this turn, burn the top card of your deck.", "kamigawa/stand_together",
+      lambda g, me, src, t: (g.armor(me, 3), g.sides[me].melts and g.burn_top(me)))
 
 
 def _smelt(g, me, src, t):
@@ -26,19 +27,27 @@ def _ring(g, me, src, t):
             g.hit(m.id, 1, src.id, me, spell=True)
 
 
-spell(W, "hammer_ring", "Ring of the Hammer", 1, "Deal {1} damage to all minions. Ember: Deal 1 damage to a minion.",
+spell(W, "hammer_ring", "Ring of the Hammer", 1, "Deal {1} damage to all minions. Ember: You may deal 1 damage to a minion.",
       "kamigawa/empyrial_plate", _ring, ember=lambda g, me, card, t: t and g.hit(t, 1, card.id, me),
-      ember_target="any:minion", ember_aim="both")
+      ember_target="any:minion", ember_may="Hurt nobody", ember_aim="both")
 
-spell(W, "shield_rush", "Shield Rush", 1, "Deal damage equal to your Armor to a minion. Ember: Gain 3 Armor.",
-      "kamigawa/sword_and_shield",
-      lambda g, me, src, t: g.hit(t, g.sides[me].armor, src.id, me), "any:minion",
+def _rush(g, me, src, t):
+    n, g.sides[me].armor = g.sides[me].armor, 0
+    g.hit(t, n, src.id, me)
+
+
+spell(W, "shield_rush", "Shield Rush", 1, "Lose all your Armor. Deal as much damage to any target. Ember: Gain 3 Armor.",
+      "kamigawa/sword_and_shield", _rush, "any:character",
       playable=lambda g, me: None if g.sides[me].armor else "You have no Armor",
       ember=lambda g, me, card, t: g.armor(me, 3))
 
-minion(W, "forge_maiden", "Forge Maiden", 2, 1, 4, "Whenever one of your minions is hurt, gain 1 Armor.",
-       "kamigawa/stoneforge_mystic",
-       on={"minion_hurt": lambda g, me, m, seat, info: seat == me and g.armor(me, 1)}, worth=1)
+def _stoke(g, me, m, seat, info):
+    if seat == me:
+        g.sides[me].extra_burns -= 1
+
+
+minion(W, "forge_maiden", "Forge Maiden", 2, 1, 4, "Whenever you melt a stone, you may burn one more card this turn.",
+       "kamigawa/stoneforge_mystic", on={"melted": _stoke}, worth=1.5)
 
 minion(W, "red_mask", "Red Mask", 3, 2, 4, "Whenever a minion is hurt, gain +1 Attack.", "kamigawa/bushido_honor",
        on={"minion_hurt": lambda g, me, m, seat, info: g.buff(m, 1)}, worth=1.5)
@@ -52,7 +61,7 @@ def _anvil(g, me, m, t):
 
 
 minion(W, "anvil_brute", "Anvil Brute", 4, 2, 6, "When played: You may melt a stone. Gain Rush and Attack equal to its printed cost.",
-       "kamigawa/greaves_bearer", target="own:stone", may=True, play=_anvil)
+       "kamigawa/greaves_bearer", target="own:stone", may="Melt nothing", play=_anvil)
 
 
 def _pour(g, me, src, t):
@@ -89,11 +98,11 @@ spell(W, "last_one_standing", "Last One Standing", 5, "Choose a minion. Destroy 
 
 
 def _wall(g, me, src, t):
-    g.armor(me, 6)
+    g.armor(me, 3 * len(g.sides[1 - me].board))
     g.draw(me)
 
 
-spell(W, "iron_wall", "Iron Wall", 3, "Gain 6 Armor. Draw a card.", "kamigawa/negate", _wall)
+spell(W, "iron_wall", "Iron Wall", 2, "Gain 3 Armor for each enemy minion. Draw a card.", "kamigawa/negate", _wall)
 
 
 def _keep(g, me, m, seat, info):

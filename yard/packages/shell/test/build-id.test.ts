@@ -10,7 +10,7 @@ import { readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { build } from "vite";
 import { afterAll, describe, expect, it } from "vitest";
-import { BUILD_FILE, readBuildCommit } from "../src/app/build.ts";
+import { BUILD_FILE, readBuild } from "../src/app/build.ts";
 import { testDir } from "../../tmp/src/test.ts";
 
 const SHELL = join(import.meta.dirname, "..");
@@ -43,16 +43,21 @@ describe("the build's id", () => {
     const assets = (d: string) => readdirSync(join(d, "assets")).sort();
     expect(assets(b)).toEqual(assets(a));
     for (const f of assets(a)) expect(readFileSync(join(a, "assets", f), "utf8").includes("aaaaaaaa"), f).toBe(false);
-    // Where a person reads it.
-    expect(JSON.parse(readFileSync(join(a, BUILD_FILE), "utf8"))).toEqual({ commit: "aaaaaaaa" });
-    expect(JSON.parse(readFileSync(join(b, BUILD_FILE), "utf8"))).toEqual({ commit: "bbbbbbbb-dirty" });
+    // Where a person reads it, beside the page's first script, by which a page left open finds a newer build (app/newest.ts).
+    const page = /<script type="module"[^>]* src="\.\/([^"]+)"/.exec(readFileSync(join(a, "index.html"), "utf8"))![1]!;
+    expect(assets(a)).toContain(page.replace("assets/", ""));
+    expect(JSON.parse(readFileSync(join(a, BUILD_FILE), "utf8"))).toEqual({ commit: "aaaaaaaa", page });
+    expect(JSON.parse(readFileSync(join(b, BUILD_FILE), "utf8"))).toEqual({ commit: "bbbbbbbb-dirty", page });
   }, 120_000);
 
   it("is read by the page from the file beside it, and is nothing without one", async () => {
     const answer = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
-    expect(await readBuildCommit("http://x/play/", answer(200, { commit: "9aaf9a8a-dirty" }))).toBe("9aaf9a8a-dirty");
-    expect(await readBuildCommit("http://x/play/", answer(404, null))).toBeNull();
-    expect(await readBuildCommit("http://x/play/", answer(200, { commit: "<script>" }))).toBeNull();
-    expect(await readBuildCommit("http://x/play/", (async () => { throw new Error("offline"); }) as unknown as typeof fetch)).toBeNull();
+    const read = (get: typeof fetch) => readBuild("http://x/play/", get);
+    expect(await read(answer(200, { commit: "9aaf9a8a-dirty", page: "assets/index-Bf3x_-9Q.js" }))).toEqual({ commit: "9aaf9a8a-dirty", page: "assets/index-Bf3x_-9Q.js" });
+    // An earlier build's file names no script.
+    expect(await read(answer(200, { commit: "9aaf9a8a" }))).toEqual({ commit: "9aaf9a8a", page: null });
+    expect(await read(answer(404, null))).toBeNull();
+    expect(await read(answer(200, { commit: "<script>", page: 'x" onload="' }))).toEqual({ commit: null, page: null });
+    expect(await read((async () => { throw new Error("offline"); }) as unknown as typeof fetch)).toBeNull();
   });
 });

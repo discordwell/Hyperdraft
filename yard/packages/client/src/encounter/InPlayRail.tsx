@@ -8,11 +8,13 @@
 // longer names took fights to 31 to 41 (the late notes, 2026-12-07, item 3; the owner, BRIEF 5.4: "I want the combat to
 // be visual"), so with a long hand fewer are named and the rest fold into "+N MORE".
 
+import type { CSSProperties } from "react";
 import type { CardFaceView } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { cardWords } from "../shared/ui/card/words.ts";
 import { RarityCorner, rarityCornerRoom, rarityFrame, raritySaid } from "../shared/ui/card/rarity.tsx";
+import { RAIL } from "../shared/layout/encounter.ts";
 import { PHONE, useForm } from "../shared/layout/phone.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -49,37 +51,43 @@ export function InPlayRail(props: { readonly m: EncounterModel }) {
   };
   const open = enc.beats.find((b) => b.state === "open");
   const named = railShown(pv.habits.map(name), props.m.hand.map((h) => name(h.uid)), open?.steps.map((x) => x.name) ?? [], snap.obs?.run.difficulty === "hard");
-  // On a phone each row is a tap tall: as many as the rail's height holds under IN PLAY, MORE's row kept when any fold.
-  const rows = Math.floor((layout.inPlay.h - RAIL_HEAD) / (PHONE.tap + 4));
-  const shown = !phone ? named : pv.habits.length <= Math.min(named, rows) ? pv.habits.length : Math.max(0, Math.min(named, rows - 1));
+  // As many rows as the rail's height holds under IN PLAY; on a phone each is a tap tall, and MORE's row is kept when any fold.
+  const rows = Math.floor((layout.inPlay.h - RAIL.head) / (phone ? PHONE.tap + 4 : RAIL.row));
+  // On a desk MORE stands under a name, never alone at the head of a column.
+  const alone = !phone && rows > 1 && named > 1 && pv.habits.length > named && named % rows === 0;
+  const shown = !phone ? named - (alone ? 1 : 0) : pv.habits.length <= Math.min(named, rows) ? pv.habits.length : Math.max(0, Math.min(named, rows - 1));
+  // On a desk the names that find no room under the first go on in a second column.
+  const flow: CSSProperties = phone
+    ? { display: "flex", flexDirection: "column", maxHeight: layout.inPlay.h, overflow: "hidden" }
+    : { display: "grid", gridAutoFlow: "column", gridTemplateRows: `repeat(${1 + Math.max(1, rows)}, auto)`, gridAutoColumns: layout.inPlay.w, justifyContent: "start", width: "max-content" };
   return (
-    <div data-region="in-play" style={at(layout.inPlay, { display: "flex", flexDirection: "column", gap: 4, zIndex: "var(--z-live)", height: "auto", maxHeight: layout.inPlay.h, overflow: "hidden" })}>
-      <div className="enc-line enc-panel" style={{ alignSelf: "flex-start", padding: "0 4px", boxShadow: "none" }}>
-        IN PLAY
-      </div>
+    <div data-region="in-play" style={at(layout.inPlay, { gap: 4, zIndex: "var(--z-live)", height: "auto", ...flow })}>
+      {/* On a phone with those who owe you one under it, there may be room for the count alone, which says it. */}
+      {shown > 0 && (
+        <div className="enc-line enc-panel" style={{ alignSelf: "flex-start", justifySelf: "start", padding: "0 4px", boxShadow: "none" }}>
+          IN PLAY
+        </div>
+      )}
       {pv.habits.slice(0, shown).map((uid) => (
         <Habit key={uid} uid={uid} face={faceOf(uid)} />
       ))}
       {pv.habits.length > shown && (
-        <More names={pv.habits.slice(shown).map(name)} minHeight={phone ? PHONE.tap : 28} onOpen={() => store.openDrawer("deck")} />
+        <More names={pv.habits.slice(shown).map(name)} all={shown === 0} box={!phone ? { minHeight: 28 } : { minHeight: PHONE.tap, ...(shown === 0 ? { width: layout.leftColumn.w, padding: 0, whiteSpace: "normal" as const, lineHeight: 1.1 } : {}) }} onOpen={() => store.openDrawer("deck")} />
       )}
     </div>
   );
 }
 
 /** The Habits the rail has no room to name, by name in its explanation: they stood in the browser's own title, which a finger never sees. */
-function More(props: { readonly names: readonly string[]; readonly minHeight: number; readonly onOpen: () => void }) {
+function More(props: { readonly names: readonly string[]; readonly all: boolean; readonly box: CSSProperties; readonly onOpen: () => void }) {
   const names = props.names.join(", ");
   const tip = useTip({ page: "t:habit", title: "Also in play", line: `${names}.` });
   return (
-    <button type="button" {...tip} onClick={props.onOpen} aria-label={`${props.names.length} more in play: ${names}`} style={{ minHeight: props.minHeight }}>
-      +{props.names.length} MORE
+    <button type="button" {...tip} onClick={props.onOpen} aria-label={`${props.names.length}${props.all ? "" : " more"} in play: ${names}`} style={props.box}>
+      {props.all ? `${props.names.length} IN PLAY` : `+${props.names.length} MORE`}
     </button>
   );
 }
-
-/** The rail's IN PLAY line and the gap under it, on a phone. */
-const RAIL_HEAD = 22;
 
 /** A rare's corner on a plaque, a line high (an uncommon's in proportion). */
 const PLAQUE_CORNER = 20;

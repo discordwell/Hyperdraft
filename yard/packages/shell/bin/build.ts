@@ -9,8 +9,8 @@
 //   node packages/shell/bin/build.ts [--game ID] [--dry-run]     --dry-run prints the command and runs nothing
 
 import { spawnSync } from "node:child_process";
-import { existsSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Manifest } from "../../core/node/manifest.ts";
 import { SHELL, clientOf, gameArg, readManifest } from "../../core/node/manifest.ts";
@@ -139,18 +139,69 @@ export function shellModule(id: string | undefined): { readonly id: string; read
   return { id, module: join(m.root, c.module) };
 }
 
-/** Builds the game's client (`buildCommand`) and, for a game the shell draws, its save format, its ask file, and its own wiki page and its plan's if it has them; throws on a failure. `quiet`: what fails is said, and not the list of files written. */
-export async function buildClient(m: Manifest, o: { readonly quiet?: boolean } = {}): Promise<BuildCommand> {
+/** Builds the game's client (`buildCommand`) and, for a game the shell draws, its save format, its ask file, and its own wiki page and its plan's if it has them; throws on a failure. `quiet`: what fails is said, and not the list of files written. `into`: a shell game's build goes to that folder and dist/<id>/ is left alone. */
+export async function buildClient(m: Manifest, o: { readonly quiet?: boolean; readonly into?: string } = {}): Promise<BuildCommand> {
   const b = buildCommand(m);
-  const status = spawnSync(b.cmd, b.args, { cwd: b.cwd, stdio: ["inherit", o.quiet === true ? "ignore" : "inherit", "inherit"], env: { ...process.env, ...b.env } }).status;
-  if (status !== 0) throw new Error(`${b.cmd} ${b.args.join(" ")} in ${b.cwd} failed (${status ?? "no status"})`);
-  if (clientOf(m)?.kind === "shell") {
-    await writeSaveFormat(m, b.dist);
-    await writeShellAsk(m, b.dist);
-    buildOwnWiki(m, b.dist);
-    await writePlan(m, b.dist);
+  const run = (env: Readonly<Record<string, string>>, more: readonly string[] = []): void => {
+    const status = spawnSync(b.cmd, [...b.args, ...more], { cwd: b.cwd, stdio: ["inherit", o.quiet === true ? "ignore" : "inherit", "inherit"], env: { ...process.env, ...b.env, ...env } }).status;
+    if (status !== 0) throw new Error(`${b.cmd} ${b.args.join(" ")} in ${b.cwd} failed (${status ?? "no status"})`);
+  };
+  if (clientOf(m)?.kind !== "shell") {
+    if (o.into !== undefined) throw new Error(`${m.id}'s client has a build of its own, which writes ${b.dist} and nowhere else`);
+    run({});
+    return b;
   }
-  return b;
+  const making = o.into ?? makingBeside(b.dist);
+  try {
+    // Vite takes a second build of one folder for a mistake, another game's too; these write each its own.
+    run({ YARD_BUILD_INTO: making }, ["--bypass-lock"]);
+    await writeSaveFormat(m, making);
+    await writeShellAsk(m, making);
+    buildOwnWiki(m, making);
+    await writePlan(m, making);
+    if (o.into === undefined) putInPlace(making, b.dist);
+  } finally {
+    if (o.into === undefined) rmSync(making, { recursive: true, force: true });
+  }
+  return { ...b, dist: o.into ?? b.dist };
+}
+
+/**
+ * A folder for one build of what will be `dist`, beside it, named for this process; what a build that died left is
+ * removed. Regression (2026-12-22): `client:build` and `shelf:build` of one game wrote dist/<id>/ at the same time, and
+ * a picture was taken of the page the other had just emptied or of the older of the two.
+ */
+export function makingBeside(dist: string): string {
+  const [home, start] = [dirname(dist), `.making-${basename(dist)}-`];
+  mkdirSync(home, { recursive: true });
+  for (const f of readdirSync(home)) if (f.startsWith(start) && !alive(Number(f.slice(start.length).split("-")[0]))) rmSync(join(home, f), { recursive: true, force: true });
+  return join(home, `${start}${process.pid}`);
+}
+
+const alive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EPERM";
+  }
+};
+
+/** Puts a whole build where the one before it stands: a reader finds the old one or the new one, never half of either. */
+export function putInPlace(making: string, dist: string): void {
+  const old = `${making}-old`;
+  for (let i = 0; ; i++) {
+    try {
+      if (existsSync(dist)) renameSync(dist, old);
+      renameSync(making, dist);
+      break;
+    } catch (e) {
+      // Another build put its own there between the two steps.
+      if (i === 5) throw e;
+    } finally {
+      rmSync(old, { recursive: true, force: true });
+    }
+  }
 }
 
 async function main(argv: readonly string[]): Promise<number> {

@@ -6,8 +6,8 @@
 // The case track's and the risk resource's own words (steps, symbols, the spend, Drunk) are their mechanic's, and move
 // with it behind the mechanic contract (X4).
 
-import type { Answer, PassPay } from "../content.ts";
-import type { Sym } from "../symbols.ts";
+import type { Answer, CaseTier, PassPay } from "../content.ts";
+import type { CardSymbol } from "../symbols.ts";
 import type { Game } from "../rules.ts";
 
 export type Words = {
@@ -41,6 +41,8 @@ export type Words = {
   /** Each day off as a screen names it, and as its action is typed. */
   readonly dayOffName: Readonly<Record<DayOff, string>>;
   readonly dayOffAction: Readonly<Record<DayOff, string>>;
+  /** Making a card better, as it is typed, and what a card made better is: absent, "upgrade" and "Upgraded". Pelagic's are "practise" and "Practised". */
+  readonly upgrade?: { readonly act: string; readonly done: string };
   /** Leaving the upgrade day off early, and leaving the shop. */
   readonly finishUpgrades: string;
   readonly leaveShop: string;
@@ -55,6 +57,8 @@ export type Words = {
    * states every other word need not state it.
    */
   readonly eliteLead?: string;
+  /** What a sort of fight is called before the word for a fight, where a relic is for that sort alone (content `RelicDef.against`): "hard", for "your next hard case". */
+  readonly sorts?: Readonly<Partial<Record<CaseTier, string>>>;
   /**
    * A defining module's share of a hit when it comes after Block, as the narration names it ("taken by your walls"): the
    * hit then reads "N into Block, M <this>". Absent: the module's share comes before Block, "M taken before Block, N into
@@ -180,6 +184,8 @@ export type Words = {
    * word of what leaves.
    */
   readonly exhaust?: string;
+  /** The discard pile's name, before its count and where it is shuffled: absent, "Discard". Pelagic's says "Spent pile". */
+  readonly discardPile?: string;
   /**
    * The piles line's word for the cards a module says stand on its board (`Mechanic.standing`), before their count:
    * absent, "Standing" (the second game's course). The fourth game's cars say "In cars": its goal line counts the foes
@@ -317,6 +323,7 @@ export const lostWord = (w: Pick<Words, "health" | "heroHealth" | "healthLost">,
 export function pluralOf(noun: string): string {
   const w = noun.toLowerCase();
   const before = w.at(-2) ?? "";
+  if (w.endsWith("thief")) return `${noun.slice(0, -1)}ves`;
   if (w.endsWith("y") && before !== "" && !"aeiou".includes(before)) return `${noun.slice(0, -1)}ies`;
   if (["s", "x", "z", "ch", "sh"].some((end) => w.endsWith(end))) return `${noun}es`;
   return `${noun}s`;
@@ -328,13 +335,16 @@ export const relicWord = (w: Pick<Words, "relic">): string => w.relic ?? "relic"
 /** The run's money by the game's word for it (Words.money). */
 export const moneyWord = (w: Pick<Words, "money">): string => w.money ?? "gold";
 
-/** What you pitch or pay to stop an action (engine/answer.ts), as a thing: "a key", "lips", "10 gold". */
-export const answerThing = (a: { readonly symbol?: Sym | null; readonly gold?: number | null }, w: Pick<Words, "money">): string =>
-  a.symbol == null ? `${a.gold} ${moneyWord(w)}` : a.symbol === "lips" ? "lips" : `a ${a.symbol}`;
+/** What you spend or pay to stop an action (engine/answer.ts), as a thing: "a key", "lips", "10 gold". */
+export const answerThing = (a: { readonly symbol?: CardSymbol | null; readonly gold?: number | null }, w: Pick<Words, "money">): string =>
+  a.symbol == null ? `${a.gold} ${moneyWord(w)}` : a.symbol === "lips" ? "lips" : a.symbol === "wild" ? "any card" : `a ${a.symbol}`;
 
 /** The same as an action's words end on it: "a key stops it", "10 gold stops it, 5 more each time". */
 export const answerSays = (a: Answer, w: Pick<Words, "money">): string =>
-  `${answerThing(a, w)} ${"symbol" in a && a.symbol === "lips" ? "stop" : "stops"} it${"gold" in a && a.more > 0 ? `, ${a.more} more each time` : ""}`;
+  "does" in a && a.does !== undefined ? `${answerThing(a, w)}: ${a.does.name.toLowerCase()}` : `${answerThing(a, w)} ${"symbol" in a && a.symbol === "lips" ? "stop" : "stops"} it${"gold" in a && a.more > 0 ? `, ${a.more} more each time` : ""}${"gold" in a && a.orCard === true ? "; so does the dearest card in your hand, and he keeps it" : ""}`;
+
+/** What makes somebody do his second move instead (engine/second.ts): "hit him", "hit anybody", "spend on His coat pocket". */
+export const secondWhen = (when: "hit" | "anyHit" | "reach", step: string | null, but?: string): string => (when === "hit" ? "hit him" : when === "anyHit" ? `hit anybody${but === undefined ? "" : ` but ${but}`}` : `spend on ${step ?? "what he guards"}`);
 
 /**
  * A stop's pay said with no money where it pays none (ask beast T4-zero-pay, 2026-12-13): a fight's pay lists its money

@@ -33,8 +33,8 @@ export function shark(): string {
 }
 
 /** The last keeper, asleep on his feet beside the light he has kept. */
-export function keeper(): string {
-  const p = new Paint(N, 470, 67), hot = { x: 560, y: 478, r: 430 };
+export function keeper(_: number, out = false): string {
+  const p = new Paint(N, 470, 67, out), hot = { x: 560, y: 478, r: 430 };
   p.sky(null, 0.6);
   p.add(eclipse(p, 250, 180, 46));
   const far = shore(p, 3);

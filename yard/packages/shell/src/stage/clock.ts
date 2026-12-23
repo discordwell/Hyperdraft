@@ -8,11 +8,12 @@ import type { Clock, TestClock } from "../game.ts";
 export class BrowserClock implements TestClock {
   private offset = 0;
   private frozenAt: number | null = null;
+  private stood: { readonly at: number; by: number } | null = null;
   private readonly loops = new Set<() => boolean>();
   private scheduled = false;
 
   now(): number {
-    return this.frozenAt ?? performance.now() + this.offset;
+    return this.frozenAt ?? this.stood?.at ?? performance.now() + this.offset;
   }
 
   loop(frame: () => boolean): void {
@@ -22,6 +23,25 @@ export class BrowserClock implements TestClock {
 
   freeze(): void {
     if (this.frozenAt === null) this.frozenAt = this.now();
+    this.stood = null;
+  }
+
+  /**
+   * Time stands until what this returns is called, while the page draws what nobody sees yet (app/turn.ts). It is no frozen
+   * clock: its frame loops go on, and nothing takes the page for a photograph.
+   */
+  stand(): () => void {
+    if (this.frozenAt !== null) return () => {};
+    const mine = (this.stood ??= { at: this.now(), by: 0 });
+    mine.by++;
+    let held = true;
+    return () => {
+      if (!held) return;
+      held = false;
+      if (--mine.by > 0 || this.stood !== mine) return;
+      this.stood = null;
+      this.offset = mine.at - performance.now();
+    };
   }
 
   /** Moves frozen time forward and runs the frame loops once. */

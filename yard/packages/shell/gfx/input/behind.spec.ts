@@ -15,7 +15,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { ShellHooks } from "../../src/page.ts";
 import { DESK, backOut, behindNow, perform, pressAgain } from "../drive.ts";
-import { controlsMissing, controlsRead } from "../controls.ts";
+import { controlsMissing, controlsRead, wayKind } from "../controls.ts";
 import { proveBehind } from "./behind-proof.ts";
 import type { Breaks, ChainBreaks } from "./behind-page.ts";
 import { CARDS, OPENER, SERVICES, UPGRADER, openChain, openShop, removal } from "./behind-page.ts";
@@ -279,6 +279,28 @@ test.describe("a removal more than one press away", () => {
       expect.stringMatching(new RegExp(`^service \\(frame shop\\): ${esc(backedOut("removeCard:1", wayOf(3), removal(1)))}(; removeCard:1: a second press where .* took nothing){3}; opened again, removeCard:1 taken$`)),
       expect.stringMatching(new RegExp(`^service \\(frame shop-open\\): ${esc(backedOut("removeCard:1", [CARDS, OPENER], removal(1)))}(; removeCard:1: a second press where .* took nothing){2}; opened again, removeCard:1 taken$`)),
     ]);
+  });
+
+  // 2026-12-22, `ui/TakeOut.tsx`, the page a card is taken out on: a press on a card of the opened deck picks it and opens
+  // nothing, and the deck's one BACK leaves the whole page, as the owner asked; every game with it failed the proof
+  // ("what pressing [data-control="pick-out:1"] opened has no way back").
+  test("a control that is only picked, and stays marked so, in a drawer whose one BACK shuts it whole: backed out of, and proved", async ({ page }) => {
+    test.setTimeout(300_000);
+    await chain(page, { drawer: "picks" });
+    expect(await backOut(page, "removeCard:1")).toBe(backedOut("removeCard:1", wayOf(2), removal(1)));
+    expect(await revision(page)).toBe(0);
+    await chain(page, { drawer: "picks" });
+    expect(await proveBehind(page, DESK)).toEqual([
+      expect.stringMatching(new RegExp(`^service \\(frame shop\\): ${esc(backedOut("removeCard:1", wayOf(2), removal(1)))}(; removeCard:1: a second press where .* took nothing){2}; opened again, removeCard:1 taken$`)),
+      expect.stringMatching(new RegExp(`^service \\(frame shop-open\\): ${esc(backedOut("removeCard:1", [OPENER], removal(1)))}; removeCard:1: a second press where .* took nothing; opened again, removeCard:1 taken$`)),
+    ]);
+  });
+
+  // The Beast's removal, 2026-12-22: each of its 17 cards was proved as a way of its own, past the spec's five minutes.
+  test("the ways through each card of an opened deck are one way, and two openers are two", () => {
+    expect(wayKind([OPENER, '[data-control="pick-out:12"]'])).toBe(wayKind([OPENER, '[data-control="pick-out:3"]']));
+    expect(wayKind([OPENER, '[data-control="pick-out:12"]'])).not.toBe(wayKind([OPENER, '[data-control="pick-up:12"]']));
+    expect(wayKind([OPENER])).not.toBe(wayKind([CARDS]));
   });
 
   // The kit verifier of harness-via, round 1, 2026-12-20: on a page that makes its elements anew at each draw, a part's

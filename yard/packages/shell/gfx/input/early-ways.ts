@@ -1,0 +1,89 @@
+// What a player does on the page that stands before the script (src/app/early.ts), by a mouse (early.spec.ts) and by a
+// finger (early.touch.spec.ts): with every script of the game held on its way he turns to the new-run page, picks how hard,
+// goes back or presses START, and as the scripts come the page is where he left it, or his run has begun.
+
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+/** A press on what this names, by hand, once or twice in the time of a double click. */
+export type Press = (page: Page, at: { readonly x: number; readonly y: number }, times: 1 | 2) => Promise<void>;
+
+const NEW_RUN = '[data-control="new-run"]';
+const START = '[data-control="start"]';
+const BACK = '[data-control="back"]';
+const HARD = '[data-setting="difficulty-hard"]';
+
+/** The page while no script has come, and what lets them come. Skips a game whose title waits for its script. */
+async function held(page: Page): Promise<() => Promise<void>> {
+  let come = (): void => {};
+  const gate = new Promise<void>((on) => (come = on));
+  await page.route(/\.js(\?|$)/, async (r) => {
+    await gate;
+    await r.continue();
+  });
+  await page.goto("index.html", { waitUntil: "commit" });
+  await page.waitForFunction(() => document.querySelector("#root > *") !== null);
+  test.skip((await page.locator("[data-early]").count()) === 0, "the game's title is drawn by its script alone");
+  return async () => {
+    come();
+    await page.waitForFunction(() => document.querySelector("[data-early]") === null && document.querySelector('[data-region="app"]') !== null, null, { timeout: 40_000 });
+  };
+}
+
+/** The difficulty of the run the page has saved, or null. */
+const begun = (page: Page): Promise<string | null> =>
+  page.evaluate(() => {
+    const save = Object.keys(localStorage).find((k) => k.startsWith("yard.") && k.endsWith(".save"));
+    return save === undefined ? null : ((JSON.parse(localStorage.getItem(save)!) as { run?: { difficulty?: string } }).run?.difficulty ?? "none said");
+  });
+
+export function answers(press: Press): void {
+  test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no title");
+
+  const by = async (page: Page, what: string, times: 1 | 2 = 1): Promise<void> => {
+    const box = await page.locator(what).boundingBox();
+    if (box === null) throw new Error(`${what} is not on the page`);
+    await press(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, times);
+    // Longer than two presses that are one double click.
+    await page.waitForTimeout(400);
+  };
+  const picked = (page: Page) => page.locator('[data-setting^="difficulty-"][aria-checked="true"]').getAttribute("data-setting");
+
+  test("NEW RUN, HARD and START before the script: the run has begun on Hard as it comes", async ({ page }) => {
+    const come = await held(page);
+    await by(page, NEW_RUN);
+    await by(page, HARD);
+    expect(await picked(page)).toBe("difficulty-hard");
+    await by(page, START);
+    await expect(page.locator(START)).toHaveAttribute("data-kept-press", "");
+    expect(await begun(page)).toBeNull();
+    await come();
+    await expect(page.locator(START)).toHaveCount(0);
+    await expect.poll(() => begun(page)).toBe("hard");
+  });
+
+  test("a difficulty picked after START takes it back, and the page stands on it when the script comes", async ({ page }) => {
+    const come = await held(page);
+    await by(page, NEW_RUN);
+    await by(page, START);
+    await by(page, HARD);
+    await expect(page.locator("[data-kept-press]")).toHaveCount(0);
+    await come();
+    await expect(page.locator(START)).toBeVisible();
+    expect(await picked(page)).toBe("difficulty-hard");
+    expect(await begun(page)).toBeNull();
+  });
+
+  test("two quick presses on NEW RUN open its page and press nothing on it, and BACK brings the title", async ({ page }) => {
+    const come = await held(page);
+    await by(page, NEW_RUN, 2);
+    await expect(page.locator(START)).toBeVisible();
+    expect(await picked(page)).toBe("difficulty-regular");
+    await expect(page.locator("[data-kept-press]")).toHaveCount(0);
+    await by(page, BACK);
+    await expect(page.locator(NEW_RUN)).toBeVisible();
+    await come();
+    await expect(page.locator(NEW_RUN)).toBeVisible();
+    await expect(page.locator(START)).toHaveCount(0);
+  });
+}

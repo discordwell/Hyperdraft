@@ -7,9 +7,9 @@ import type { EncounterModel } from "./model.ts";
 /** The legal key that gives enemy `uid` this card, or his gold (core step.ts `keyText`). */
 export const answerKey = (uid: number, card: CardUid | null): string => `answer:e${uid}:${card ?? "gold"}`;
 
-/** What stops the move this enemy shows, or null when nothing does. */
+/** What stops the move this enemy means to make, shown or hidden, or null when nothing does. */
 export function answerFor(m: EncounterModel, uid: number): AnswerView | null {
-  return m.enc.enemies.find((x) => x.uid === uid)?.intent?.answer ?? null;
+  return m.enc.enemies.find((x) => x.uid === uid)?.answer ?? null;
 }
 
 /** Whether this card answers this enemy now: it shows his symbol, and a pitch is left for it. */

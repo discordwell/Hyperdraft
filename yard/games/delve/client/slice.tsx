@@ -9,12 +9,14 @@ import type { CardView } from "../../../packages/core/src/index.ts";
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { atBunk } from "./bunk.tsx";
-import { forgeOffers, forgeTiles } from "./views.tsx";
+import { forgeOffers, forgePlaces, forgeStands, forgeTiles } from "./views.tsx";
 import { hintsAfter } from "./hints.tsx";
 import { lineKeyOf } from "./table.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
-import type { DelveEvent, Gained, HintId, Local, Opening, Shape, Spent } from "./shape.tsx";
+import type { DelveEvent, Gained, GivenNow, HintId, Local, Opening, PaidNow, Shape, Spent } from "./shape.tsx";
 import { HINT_IDS, actWord } from "./shape.tsx";
+import { tookOff } from "./taken.tsx";
+import { walkOf } from "./walk.tsx";
 
 // G2 (the architect, 2026-12-12): a card's peek held open, the first-time hints done and the credits are local too
 // (shape.tsx `Local`). A step closes the peek and the credits; the hints done grow with each step (hints.tsx
@@ -65,11 +67,22 @@ export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "sho
   // the map with one way on, core run/days.ts `startDay`), opens with its name over its first frame, and a harder one
   // says that it is.
   if (wentStraightOn(step)) return { over: game.content.cases[after.case.id]?.tier === "elite" ? "A harder fight" : null, title: after.case.name };
-  // G2 (the architect's unit `fight`, 2026-12-12; screens.json, Event: "the pool pieces of section 7, each with a way in,
-  // a way out"): any fight whose stage opens on a line (core `CaseDef.opening`, a pool piece's as a boss's) opens with
-  // its name over the stage, the line under it, read off the observation so a fixture's piece opens as the pack's will.
-  if (fresh && after.stage.line !== null) return { over: null, title: after.case.name };
-  return null;
+  // Any other fight opens with its room's name over the stage, and says nothing more (2026-12-23, content/told.ts).
+  return fresh ? { over: null, title: after.case.name } : null;
+}
+
+/**
+ * How many cards the fight a step opened deals, and which of them are more than the last fight opened with (2026-12-23, the
+ * coordinator: "As a fight opens with a larger hand than the last one had, the card more is seen to come in as the extra
+ * one (once, no words)"). Any other step keeps the count and has none more.
+ */
+export function handOpened(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "hand">): { readonly hand: number | null; readonly more: readonly number[] } {
+  const was = step.before.inner.screen;
+  const now = step.after.inner.screen;
+  const last = local.hand ?? null;
+  if (now.view !== "encounter" || (was.view === "encounter" && was.case.id === now.case.id)) return { hand: last, more: [] };
+  const uids = now.hand.map((c) => c.uid as unknown as number);
+  return { hand: uids.length, more: last === null || uids.length <= last ? [] : uids.slice(last) };
 }
 
 /**
@@ -85,23 +98,29 @@ export function wentStraightOn(step: Pick<Committed<Shape>, "before" | "after">)
   return !after.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
 }
 
+const leavesReward = (step: Pick<Committed<Shape>, "before" | "after">): boolean => step.before.inner.screen.view === "reward" && step.after.inner.screen.view !== "reward";
+
 /**
- * The health Wren got back as a fight ended (the heal after a fight won), kept while its reward stands, so the reward
- * can say it (T7 r6 fixer, 2026-12-09, looker-first-timer F10: the heal was said only in the screen reader's line, and the
+ * The health Wren got back as a fight ended (the heal after a fight won), kept while its reward stands, and through the
+ * step that leaves it, whose page it still is while what she took flies (2026-12-23: the marks went as a card was
+ * pressed, and the line beside them jumped), so the reward can say it, or from the choice taken at an event, while its page stands (2026-12-23) (T7 r6 fixer, 2026-12-09, looker-first-timer F10: the heal was said only in the screen reader's line, and the
  * top bar's health changed with no word).
  */
 export function healedOf(step: Pick<Committed<Shape>, "before" | "after" | "shown">, local: Pick<Local, "healed">): number {
-  if (step.after.inner.screen.view !== "reward") return 0;
-  if (step.before.inner.screen.view !== "encounter") return local.healed ?? 0;
+  const chose = (step.after.event?.chose ?? null) !== null;
+  if (leavesReward(step)) return local.healed ?? 0;
+  if (step.after.inner.screen.view !== "reward" && !chose) return 0;
+  if (chose ? step.before.event?.chose !== null : step.before.inner.screen.view !== "encounter") return local.healed ?? 0;
   return events(step.shown).reduce((n, e) => (e.e === "hp" && e.cause === "heal" && e.unit.unit === "player" && e.delta > 0 ? n + e.delta : n), 0);
 }
 
 /**
- * What a fight's end put in the run, kept while its reward stands, so the reward can draw it: the gold, and the ore by
+ * What a fight's end put in the run, kept while its reward stands and through the step that leaves it (`healedOf`), so the reward can draw it: the gold, and the ore by
  * metal, each the step's own change (G2 r1 p1, looker-rules 5, looker-first-timer F9: the reward said the heal, and the
  * fight's 15 gold and the ore it dug went into the bar with no word). Null off a reward, and when it put in nothing.
  */
 export function gainedOf(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "gained">): Gained | null {
+  if (leavesReward(step)) return local.gained ?? null;
   if (step.after.inner.screen.view !== "reward") return null;
   if (step.before.inner.screen.view !== "encounter") return local.gained ?? null;
   const gold = Math.max(0, step.after.inner.run.gold - step.before.inner.run.gold);
@@ -114,7 +133,7 @@ export function gainedOf(step: Pick<Committed<Shape>, "before" | "after">, local
 }
 
 /**
- * The night a step spent at the bunk (content/map.ts `bunk`): asleep, up with Keld or with a card burned; null for any
+ * The night a step spent at the bunk (content/map.ts `bunk`): asleep, at the forge or with a card burned; null for any
  * other step. Each ends the day (core run/days.ts), so the step may come to the run page, a fight or the boss's.
  */
 export function nightOf(step: Pick<Committed<Shape>, "before" | "after" | "action">): { readonly on: "sleep"; readonly heals: number } | Spent | null {
@@ -124,8 +143,32 @@ export function nightOf(step: Pick<Committed<Shape>, "before" | "after" | "actio
   const card = (o: Committed<Shape>["before"]) => o.inner.run.deck.find((c) => String(c.uid) === uid);
   const was = card(step.before);
   const is = card(step.after);
-  if (on === "sit" && is !== undefined) return { on, uid: is.uid as unknown as number, tier: is.tier };
-  return on === "burn" && was !== undefined ? { on, card: was } : null;
+  const tiles = forgeTiles(step.before, step.before.legal).length;
+  if (on === "sit" && is !== undefined) return { on, tiles, uid: is.uid as unknown as number, tier: is.tier };
+  if (on !== "burn" || was === undefined) return null;
+  const copies = (o: Committed<Shape>["before"]) => o.inner.run.deck.filter((c) => c.card === was.card && c.tier === was.tier).length;
+  return { on, tiles, card: was, n: copies(step.before) - copies(step.after) };
+}
+
+/** What a step gave to keep at an event, dug or chosen at, at the trader's, or on a night at the forge (`night`); null for any other step. */
+export function givenBy(step: Pick<Committed<Shape>, "before" | "after">, night: ReturnType<typeof nightOf>): GivenNow | null {
+  const { relics: hadRelics, deck: hadCards } = step.before.inner.run;
+  const { relics, deck } = step.after.inner.run;
+  if (night !== null) return night.on === "sit" ? { relics: [], cards: [night.uid] } : null;
+  if (step.after.event === undefined && step.after.inner.screen.view !== "fence") return null;
+  const given = {
+    relics: relics.flatMap((r) => (hadRelics.some((x) => x.relic === r.relic) ? [] : [r.relic as string])),
+    cards: deck.flatMap((c) => (hadCards.some((x) => x.uid === c.uid) ? [] : [c.uid as unknown as number])),
+  };
+  return given.relics.length + given.cards.length === 0 ? null : given;
+}
+
+/** What a step at the stall paid with; null for any other step, and for one that leaves it. */
+export function paidBy(step: Pick<Committed<Shape>, "before" | "after" | "action">): PaidNow | null {
+  const { before, after, action: a } = step;
+  if (a.t !== "inner" || before.inner.screen.view !== "fence" || after.inner.screen.view !== "fence") return null;
+  const crushed = removedBy(step), gave = a.action.t === "tradeCard" ? (a.action.give as unknown) : null;
+  return { card: crushed ?? before.inner.run.deck.find((c) => (c.uid as unknown) === gave) ?? null, crushed: crushed !== null, gold: Math.max(0, before.inner.run.gold - after.inner.run.gold) };
 }
 
 /**
@@ -140,13 +183,15 @@ export function removedBy(step: Pick<Committed<Shape>, "before" | "action">): Ca
 }
 
 /**
- * Escape (`Slice.cancel`): a peek held open closes, else the trader's deck opened for her removal shuts with nothing
- * taken (ADDENDUM-12, LN539), else the bunk's list with the night still to spend, else the pick goes, or nothing is held.
+ * Escape (`Slice.cancel`): a peek held open closes, else the deck opened at the trader's shuts with nothing taken (LN539),
+ * else what was pressed there to trade is let go,
+ * else the bunk's list with the night still to spend, else the pick goes, or nothing is held.
  */
 export const cancel = (l: Local): Local | null => {
   if ((l.peek ?? null) !== null) return { ...l, peek: null };
-  if (l.removing === true) return { ...l, removing: false };
-  if ((l.night ?? null) !== null) return { ...l, night: null };
+  if (l.removing === true) return { ...l, removing: false, removes: null };
+  if ((l.picked ?? null) !== null) return { ...l, picked: null, refused: null };
+  if ((l.night ?? null) !== null) return { ...l, night: null, nightPick: null };
   return l.aim === null ? null : { ...l, aim: null };
 };
 
@@ -165,12 +210,22 @@ export const slice: Slice<Shape> = {
     gained: i.local.gained ?? null,
     rested: i.local.rested,
     spent: i.local.spent ?? null,
+    passes: i.local.passes ?? null,
     night: i.local.night ?? null,
+    nightPick: i.local.nightPick ?? null,
     peek: i.local.peek ?? null,
     hintsDone: i.local.hintsDone ?? [],
     credits: i.local.credits ?? false,
     removed: i.local.removed ?? null,
     removing: i.local.removing ?? false,
+    removes: i.local.removes ?? null,
+    more: i.local.more ?? [],
+    given: i.local.given ?? null,
+    paid: i.local.paid ?? null,
+    picked: i.local.picked ?? null,
+    refused: i.local.refused ?? null,
+    walk: i.local.walk ?? null,
+    took: i.local.took ?? null,
     shell: i.shell,
   }),
   update: (local, msg) => {
@@ -186,9 +241,13 @@ export const slice: Slice<Shape> = {
       case "credits":
         return { ...local, credits: true };
       case "removing":
-        return { ...local, removing: msg.open };
+        return { ...local, removing: msg.open, removes: msg.open ? (msg.card ?? null) : null };
+      case "picked":
+        return { ...local, picked: msg.pick, refused: null };
+      case "refused":
+        return { ...local, picked: msg.why === null ? { mine: msg.uid, hers: null } : null, refused: { uid: msg.uid, why: msg.why, n: (local.refused?.n ?? 0) + 1 } };
       case "night":
-        return { ...local, night: msg.open };
+        return { ...local, night: msg.open, nightPick: msg.pick ?? null };
     }
   },
   // Every local message writes the save again (the shell's store), CONTINUE's among them. What a fight's end gave back and
@@ -197,12 +256,12 @@ export const slice: Slice<Shape> = {
   // the fight.").
   // A save from before the hints were the device's keeps its hints done too, read beside the device's.
   kept: {
-    write: (local) => ({ healed: local.healed ?? 0, gained: local.gained ?? null }),
+    write: (local) => ({ healed: local.healed ?? 0, gained: local.gained ?? null, hand: local.hand ?? null }),
     read: (raw) => {
       if (typeof raw !== "object" || raw === null) return null;
-      const r = raw as { readonly healed?: unknown; readonly gained?: unknown };
+      const r = raw as { readonly healed?: unknown; readonly gained?: unknown; readonly hand?: unknown };
       const count = (n: unknown): number => (typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0);
-      return { ...NONE, hintsDone: hintsRead(raw) ?? [], healed: count(r.healed), gained: gainedRead(r.gained) };
+      return { ...NONE, hintsDone: hintsRead(raw) ?? [], healed: count(r.healed), gained: gainedRead(r.gained), hand: count(r.hand) || null };
     },
   },
   // The hints done are the device's, across runs (`Slice.device`; ask G2-device-flags, answered by harness HV-c,
@@ -220,16 +279,18 @@ export const slice: Slice<Shape> = {
   // nothing showed the card raised).
   onStep: (step, local) => {
     const offers = forgeOffers(step.before, step.before.legal);
-    const forged = offers.find((f) => f.key === step.key)?.card ?? null;
+    const offer = offers.find((f) => f.key === step.key);
+    const forged = offer?.card ?? null;
+    const places = forged === null ? [] : forgePlaces(forgeStands(step.before, forgeTiles(step.before, step.before.legal), local.raised?.places));
     const opened = openingOf(step);
     const night = nightOf(step);
+    // What was raised keeps its place while the forge it was raised at stands: past a dig on and a keepsake taken too.
+    const same = step.before.inner.screen.view === "reward" && step.after.inner.screen.view === "reward";
     // A raise paid for on the page after a night leaves that page standing.
     const stays = forged !== null && step.after.inner.screen.view === "board";
-    // Where the raised card's tile stood among the forge's tiles before the raise (G2 r2, looker-first-timer F10).
-    const at = forged === null ? -1 : forgeTiles(step.before, step.before.legal).findIndex((t) => ("open" in t ? t.open.card : t.short.card)?.uid === forged.uid);
     return {
       aim: null,
-      raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: forged.tier + 1, offers: Math.max(offers.length, local.raised?.offers ?? 0), ...(at < 0 ? {} : { at }) },
+      raised: forged === null ? (same ? local.raised : null) : { uid: forged.uid as unknown as number, tier: offer!.to, places, opened: local.raised?.opened ?? places.length, paid: offer!.ore === null ? null : { metal: offer!.ore.metal, n: offer!.ore.n } },
       opening: opened === null ? null : { ...opened, n: (local.opening?.n ?? 0) + 1 },
       // A4 carry (2026-12-19; ADDENDUM 10 item 6a): a line the stage held as the player acted is passed, a lay among the
       // acts, so it goes at the first action and stays gone (fight.tsx `StageLine` lets it go after a few seconds too).
@@ -238,15 +299,25 @@ export const slice: Slice<Shape> = {
       gained: gainedOf(step, local),
       rested: night?.on === "sleep" ? night.heals : stays ? local.rested : 0,
       spent: night !== null && night.on !== "sleep" ? night : stays ? (local.spent ?? null) : null,
+      passes: night?.on ?? null,
       night: null,
+      nightPick: null,
       peek: null,
       hintsDone: hintsAfter(step, local.hintsDone ?? []),
       credits: false,
       removed: removedBy(step),
       removing: false,
+      removes: null,
+      ...handOpened(step, local),
+      given: givenBy(step, night),
+      paid: paidBy(step),
+      picked: null,
+      refused: null,
+      walk: walkOf(step.before, step.after),
+      took: tookOff(step),
     };
   },
   // A turn's `spots` hold every hand card not laid: a pick of any other card, or with no turn open, goes.
-  onSettle: (obs, local) => (local.aim !== null && obs.turn?.spots[local.aim] !== undefined ? local : { ...local, aim: null }),
+  onSettle: (obs, local) => (local.aim !== null && obs.turn?.spots[local.aim] !== undefined ? local : { ...local, aim: null, walk: null, took: null }),
   cancel,
 };

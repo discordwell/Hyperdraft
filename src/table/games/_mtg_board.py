@@ -2,26 +2,33 @@
 from __future__ import annotations
 
 import random
+import re
 import urllib.parse
 from typing import Any, Optional
 
 from src.ai.core.fork import fork_for_seat
 from src.ai.mtg import port as P
 from src.ai.mtg.combat import may_block, resolve, snapshot_of
-from src.ai.mtg.hand import open_choice, person
+from src.ai.mtg.hand import open_choice, person, placed
 from src.ai.mtg.stops import controller_of, step_name
 from src.ai.mtg.words import Words, item_text, mode_texts
 from src.engine.cost_query import get_effective_mana_cost
-from src.engine.mana import ManaCost, summoning_sick
-from src.engine.queries import (get_colors, get_power, get_subtypes, get_supertypes, get_toughness, get_types, has_ability,
-                                is_creature)
+from src.engine.mana import mana_value, summoning_sick
+from src.engine.queries import (accepts, get_colors, get_power, get_subtypes, get_supertypes, get_toughness, get_types, has_ability,
+                                interceptor_is_live, is_creature)
+from src.engine.rooms import called, second_door
+from src.engine.spree import get_spree_modes
 from src.engine.stack import StackItemType
-from src.engine.types import CardType, ZoneType
+from src.engine.types import CardType, Event, EventType, ZoneType
+from src.engine.warp import is_warp_pending, parse_warp_cost
 from src.table.game import Happening
+from src.table.games._mtg_outcome import came_of
 from src.table.ids import Counter, counted
 
 _TYPES = ("Kindred", "Enchantment", "Artifact", "Land", "Planeswalker", "Creature", "Instant", "Sorcery")  # as printed
 _KEYWORDS = P._KEYWORDS + ("prowess", "menace", "cant_block", "cant_be_blocked", "cant_attack")
+# What the page and the log call the last of them (the page draws signs for these words).
+SAID = {"cant_be_blocked": "can't be blocked", "cant_block": "can't block", "cant_attack": "can't attack"}
 _COMBAT = ("attackers", "blockers", "damage", "end_combat")
 _KIND = {StackItemType.SPELL: "spell", StackItemType.ACTIVATED_ABILITY: "ability", StackItemType.TRIGGERED_ABILITY: "trigger"}
 
@@ -53,11 +60,11 @@ def _board(game: Any, seat: str) -> dict[str, Any]:
         return [show(i) for i in idents]
 
     who = {seat: "you", foe: "foe"}
-    seen = _seen(game, seat)
+    seen = P.known(game, seat)
     mull = P._cursor(game)["mull"]
     out = {
         "turn": state.turn_number,
-        "active": who.get(state.active_player, "you"),
+        "active": who.get(state.active_player if mull is None else game.turn_manager.turn_order[0], "you"),
         "step": "mulligan" if mull is not None else step_name(game),
         "you": _side(game, seat, seat, seen, shown),
         "foe": _side(game, foe, seat, seen, shown),
@@ -85,7 +92,7 @@ def _side(game: Any, pid: str, seat: str, seen: list, shown: Any) -> dict[str, A
     hand = zones[f"hand_{pid}"].objects
     exile = [i for i in zones["exile"].objects if state.objects[i].owner == pid]
     return {
-        "id": pid, "life": state.players[pid].life,
+        "id": pid, "life": state.players[pid].life, "speed": getattr(state.players[pid], "speed", None) or 0,
         "hand": shown(hand if pid == seat else [i for i, zone, _ in seen if zone == f"hand_{pid}"]),
         "hand_size": len(hand), "library": len(library), "top": shown(top),
         "creatures": shown(creatures), "lands": shown(lands),
@@ -102,23 +109,18 @@ def _side(game: Any, pid: str, seat: str, seen: list, shown: Any) -> dict[str, A
 def mana(game: Any, pid: str) -> dict[str, int]:
     """What the untapped sources can make: the most of each colour, and in total."""
     sources = game.mana_system.get_untapped_mana_sources(pid)
-    out = {"total": sum(max((len(o) for o in s.options), default=0) for s in sources)}
+    out = {"total": sum(s.most for s in sources)}
     for kind, n in game.mana_system.get_available_mana(pid).items():
         if n:
             out[kind.value] = n
     return out
 
 
-def _seen(game: Any, seat: str) -> list:
-    """The hidden cards a choice has shown this seat, which are still where they were: [id, zone key, place]."""
-    return [e for e in P._cursor(game)["seen"].get(seat, []) if P._still_seen(game.state, e)]
-
-
 def in_sight(game: Any, seat: str) -> set[str]:
     """Every card whose face this seat can see."""
     state = game.state
     words = Words(game, seat)
-    out = {i for i, zone in _choice_zones(game, seat)} | {e[0] for e in _seen(game, seat)}
+    out = {i for i, zone in _choice_zones(game, seat)} | {e[0] for e in P.known(game, seat)}
     for key, zone in state.zones.items():
         if not key.startswith(("library_", "hand_")) or key == f"hand_{seat}":
             out |= {i for i in zone.objects if i in state.objects and words.sees(i)}
@@ -145,33 +147,80 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
     line = " ".join([*sorted(s.title() for s in get_supertypes(obj, state)), *kinds])
     subtypes = sorted(get_subtypes(obj, state))
     token = bool(obj.state.is_token)
-    look = name.removesuffix(" Token") if token else name
-    cost = ManaCost.parse(printed.mana_cost or "")
+    half = definition.adventure if obj.state.cast_half else None    # the spell the card is on the stack
+    text, look = half.text if half else text, definition.name if half else name.removesuffix(" Token") if token else name
+    drawn = "token-" if token and not printed.mana_cost else ""  # a copy of a card looks like the card
     out: dict[str, Any] = {
-        "name": name, "types": kinds, "line": f"{line} — {_kinds(subtypes)}" if subtypes else line, "text": text,
-        "cost": printed.mana_cost or None, "value": cost.mana_value if printed.mana_cost else 0,
+        "name": called(obj), "types": kinds, "line": f"{line} — {_kinds(subtypes)}" if subtypes else line, "text": text,
+        "cost": printed.mana_cost or None, "value": mana_value(obj, state) if printed.mana_cost else 0,
         "colors": sorted(c.value for c in get_colors(obj, state)),
-        "art": picture("token-art" if token else "art", look), "face": picture("token-face" if token else "face", look),
-        "token": token,
+        "art": picture(f"{drawn}art", look), "face": picture(f"{drawn}face", look),
+        "token": token, "room": name if called(obj) != name else None,
     }
     if obj.zone == ZoneType.HAND and printed.mana_cost and obj.owner == seat:
         now = get_effective_mana_cost(obj, seat, state).to_string()
         if now != printed.mana_cost:
             out.update(cost=now, printed=printed.mana_cost)
-        out["modes"] = mode_texts(game, obj.id)
+        costs = [m.resolved_extra_cost() for m in get_spree_modes(obj)]
+        out.update(also=_also(obj, text), modes=[said if cost.is_free() else f"{cost.to_string()}: {said}"
+                                                 for cost, said in zip(costs, mode_texts(game, obj.id))])
+    elif obj.zone == ZoneType.GRAVEYARD and (again := game.priority_system._get_harmonize_cost(obj)) is not None:
+        out.update(cost=again.to_string(), printed=printed.mana_cost)
     if is_creature(obj, state) or CardType.CREATURE in printed.types:
-        out.update(power=get_power(obj, state), toughness=get_toughness(obj, state), base=None if printed.power is None else [printed.power, printed.toughness])
+        # Off the battlefield the engine keeps the counters a creature died with, for what still asks how large it was; the card has none.
+        size = [get_power(obj, state), get_toughness(obj, state)]
+        base = None if printed.power is None else [printed.power, printed.toughness]
+        if base is not None and obj.zone not in (ZoneType.BATTLEFIELD, ZoneType.STACK):
+            size = base
+        out.update(power=size[0], toughness=size[1], base=base)
+    if obj.zone in (ZoneType.STACK, ZoneType.BATTLEFIELD) and is_warp_pending(obj):
+        out.update(warped=parse_warp_cost(text).to_string())
     if obj.zone == ZoneType.BATTLEFIELD:
         out.update(
             damage=obj.state.damage, tapped=bool(obj.state.tapped), on=obj.state.attached_to,
-            keywords=[k for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)],
+            keywords=[SAID.get(k, k) for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)],
             counters={str(k): v for k, v in sorted(obj.state.counters.items(), key=lambda kv: str(kv[0])) if v and k != "loyalty"},
+            level=_level(obj), ward=_ward(game, obj),
             loyalty=obj.state.counters.get("loyalty") if "Planeswalker" in kinds else None,
             sick="Creature" in kinds and not game.combat_manager._can_attack(obj.id, obj.controller)
             and summoning_sick(obj, state))
     elif "Creature" in kinds:
-        out["keywords"] = [k for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)]
+        out["keywords"] = [SAID.get(k, k) for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)]
+        out["ward"] = (said := _WARD.search(text)) and said[1]
     return {k: v for k, v in out.items() if k in ("name", "types", "line", "text") or not (v is None or v is False or v == [] or v == {})}
+
+
+_WARD = re.compile(r"^Ward[ —]+(?:Pay |Waterbend )?(.+?)\.?(?: \(|$)", re.M)      # its price, as printed
+_BESIDE = re.compile(r"— (.+?) ((?:\{\w+\})+) \(")      # an Adventure's name and cost
+
+
+def _also(obj: Any, text: str) -> list[dict[str, str]]:
+    """What else a card in the hand can be cast for than its cost: {how, cost, name (of an Adventure or a door)}. A Spree card's
+    modes each cost something on top."""
+    out = []
+    if (warp := parse_warp_cost(text)) is not None:
+        out.append({"how": "warp", "cost": warp.to_string()})
+    if (beside := _BESIDE.search(text.partition("// Adventure")[2])) is not None:
+        out.append({"how": "adventure", "name": beside[1], "cost": beside[2]})
+    if (door := second_door(obj)) is not None:
+        out.append({"how": "door", "name": door.name, "cost": door.cost})
+    if get_spree_modes(obj):
+        out.append({"how": "spree", "cost": ""})
+    return out
+
+
+def _ward(game: Any, obj: Any) -> Optional[str]:
+    """What aiming at it costs its controller's opponent besides."""
+    aimed = Event(type=EventType.TARGET_CHOSEN, payload={"target_id": obj.id, "controller": P._other(game, obj.controller)})
+    prices = [i.description.removeprefix("Ward").strip("— ") for i in game.state.interceptors.values()
+              if (i.description or "").startswith("Ward") and interceptor_is_live(i, game.state, obj.id) and accepts(i, aimed, game.state)]
+    return " and ".join(p.removeprefix("Pay ").removeprefix("Waterbend ") for p in prices) or None
+
+
+def _level(obj: Any) -> Optional[int]:
+    """How far a Class has come, or how many doors of a room are open, once it is more than one."""
+    level = max(getattr(obj.state, "class_level", 1), len(getattr(obj.state, "unlocked_doors", None) or ()))
+    return level if level > 1 else None
 
 
 def _kinds(subtypes: list[str]) -> str:
@@ -183,7 +232,7 @@ def _item(game: Any, item: Any, who: dict, show: Any) -> dict[str, Any]:
     obj = game.state.objects.get(source)
     spell = item.type == StackItemType.SPELL and getattr(item, "card_id", None)
     return {"id": source if spell else item.id, "card": show(source) if obj is not None else None,
-            "name": obj.name if obj is not None else getattr(item, "source_card_name", ""),
+            "name": called(obj) if obj is not None else getattr(item, "source_card_name", ""),
             "by": who.get(controller_of(item), "foe"), "kind": _KIND[item.type], "text": item_text(game, item),
             "targets": P._target_ids(item), "x": getattr(item, "x_value", 0) or None}
 
@@ -197,6 +246,15 @@ def _stops(game: Any, seat: str) -> Optional[dict[str, Any]]:
 # What is asked
 # ---------------------------------------------------------------------------
 
+_COST = re.compile(r"^Additional cost: (\w+) (\d+) (\w+)\(s\)")
+
+
+def _asks(prompt: str) -> str:
+    """The engine's question in plain words."""
+    said = _COST.sub(lambda m: f"{m[1]} a {m[3]}" if m[2] == "1" else f"{m[1]} {m[2]} {m[3]}s", prompt)
+    return said[:1].upper() + said[1:]
+
+
 def _ask(game: Any, seat: str, show: Any) -> Optional[dict[str, Any]]:
     from src.ai.mtg.hand import HAND
 
@@ -205,13 +263,17 @@ def _ask(game: Any, seat: str, show: Any) -> Optional[dict[str, Any]]:
     if d is None or d.seat != seat:
         return None
     ask: dict[str, Any] = {"kind": d.kind, "prompt": "", "source": None, "options": [], "picked": [], "least": 1, "most": 1}
+    if d.kind == "mulligan":
+        return {**ask, "prompt": "You begin, and draw no card on that turn." if game.turn_manager.turn_order[0] == seat
+                else "They begin. You draw a card on your first turn."}
     if d.kind not in ("choice", "target"):
         return ask
     words = Words(game, seat)
     if me is not None and me["divide"]:
         attacker = me["divide"]["attacker"]
         blockers = P.standing_blockers(game, attacker)
-        return {**ask, "kind": "divide", "prompt": f"Whom does {words.card(attacker)} strike first?", "source": attacker,
+        turn = "next" if me["divide"]["order"] else "first"
+        return {**ask, "kind": "divide", "prompt": f"Whom does {words.card(attacker)} strike {turn}?", "source": attacker,
                 "options": [{"id": b, "label": words.card(b), "card": b} for b in blockers], "picked": list(me["divide"]["order"]),
                 "most": len(blockers)}
     options, least, most, choice = open_choice(game, seat)
@@ -225,7 +287,7 @@ def _ask(game: Any, seat: str, show: Any) -> Optional[dict[str, Any]]:
     source = choice.source_id if choice is not None and choice.source_id in game.state.objects else None
     if source and words.sees(source):
         show(source)
-    prompt = choice.prompt if choice is not None else f"Put {most} on the bottom of your library"
+    prompt = _asks(choice.prompt) if choice is not None else f"Put {most} card{'s' * (most > 1)} on the bottom of your library"
     return {**ask, "prompt": prompt, "source": source, "options": listed, "picked": list(me["picked"]) if me else [],
             "least": least, "most": most}
 
@@ -240,7 +302,11 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
     declared = game.combat_manager.combat_state
     step, active = step_name(game), game.turn_manager.active_player
     mine = me is not None and d is not None and d.seat == seat
-    placing = mine and active == seat and (d.kind == "attack" or (step == "main1" and bool(me["placed"])))
+    placing = active == seat and (mine and (d.kind == "attack" or step == "main1")
+                                  or me is not None and me["going"] == "attack" and not declared.attackers)     # sent, not yet declared
+    if placing and not me["placed"]:    # nobody is sent yet: what each could meet is known all the same
+        could = _could(game, active, None)
+        return {"by": "you", "stage": "placing", "result": None, "strikes": [], "could": could, "lanes": []} if could else None
     if not placing and not (step in _COMBAT and declared.attackers):
         return None
     if placing:
@@ -250,16 +316,21 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
         blocks = [[b.blocker_id, b.blocking_attacker_id] for b in declared.blockers]
         stage = "blocked"
         if step == "attackers" or (d is not None and d.kind == "block"):
-            stage, blocks = "attacked", [list(p) for p in me["placed"]] if mine and active != seat else []
+            stage, blocks = "attacked", [list(p) for p in placed(game, seat)] if active != seat and me is not None and (mine or me["going"] == "block") else []
         if declared.combat_damage_dealt:
             stage = "done"
+        else:  # who left the battlefield is out of the fight
+            there = game.state.zones["battlefield"].objects
+            attacks, blocks = [p for p in attacks if p[0] in there], [p for p in blocks if p[0] in there]
     out: dict[str, Any] = {"by": who.get(active, "foe"), "stage": stage, "result": None, "strikes": [], "could": [],
                            "lanes": [{"attacker": show(a), "at": t, "blockers": [show(b) for b, x in blocks if x == a],
                                       "dies": False, "kills": [], "through": 0} for a, t in attacks]}
     if stage == "done":
         return out
     after, strikes = _played_out(game, seat, attacks, blocks)
-    dead = [i for i in game.state.zones["battlefield"].objects if i not in after.state.zones["battlefield"].objects]
+    stayed, now, then = after.state.zones["battlefield"].objects, game.state.objects, after.state.objects
+    dead = [i for i in game.state.zones["battlefield"].objects    # one that has come back since then died as well
+            if i not in stayed or then[i].entered_zone_at != now[i].entered_zone_at]
     foe = P._other(game, seat)
     out["result"] = {"you": after.state.players[seat].life, "foe": after.state.players[foe].life, "dies": dead}
     out["strikes"] = strikes
@@ -307,8 +378,8 @@ def happening(game: Any, seat: str, kind: str, source: Optional[str], facts: dic
     words, state = Words(game, seat), game.state
     foe = P._other(game, seat)
     active = "you" if state.active_player == seat else "foe"
-    name = words.name(source) if source else ""
-    by, targets = active, ()
+    name = words.name(source).removesuffix(" Token") if source else ""
+    by, targets, beats = active, (), ()
     if kind == "stack":
         item = next((i for i in game.stack.items if i.id == facts["item"]), None)
         by = "you" if item is not None and controller_of(item) == seat else "foe"
@@ -318,7 +389,11 @@ def happening(game: Any, seat: str, kind: str, source: Optional[str], facts: dic
                        "trigger": ("trigger", f"{name}'s ability goes off")}[what]
     elif kind == "resolve":
         by = "you" if facts["by"] == seat else "foe"
-        label = f"{name} happens"
+        card_id = getattr(facts["item"], "card_id", None)
+        name = facts["item"].additional_data.get("half", name)
+        what = came_of(words, state.event_log[facts["since"]:], card_id)
+        stays = card_id is not None and state.objects[card_id].zone == ZoneType.BATTLEFIELD
+        label = (name if card_id else f"{name}'s ability") + (" comes into play" if stays else "" if what else " happens") + (f": {what}" if what else "")
     elif kind == "turn":
         source, label = None, "Your turn" if active == "you" else "Their turn"
     elif kind == "attack":
@@ -333,4 +408,14 @@ def happening(game: Any, seat: str, kind: str, source: Optional[str], facts: dic
         took = [f"{'you take' if pid == seat else 'they take'} {n}" for pid, n in hit.items() if n]
         targets = tuple(dict.fromkeys(to for _, to, _ in facts["strikes"]))
         label = ("First strike" if facts["first"] else "Combat damage") + (": " + ", ".join(took) if took else "")
-    return Happening(kind, label, board(game, seat), by, source, targets)
+        beats = _blows(facts["strikes"], facts["sent"])
+    return Happening(kind, label, board(game, seat), by, source, targets, beats)
+
+
+def _blows(strikes: list, sent: list[str]) -> tuple[dict[str, Any], ...]:
+    """The blows of a combat, one attacker after another: whom it hits, and what the ones before it strike back."""
+    lanes: dict[str, list] = {a: [] for a in sent}
+    for source, target, amount in strikes:
+        lanes.setdefault(source if source in lanes else target, []).append([source, target, amount])
+    return tuple({"kind": "blow", "source": blows[0][0], "targets": list(dict.fromkeys(to for _, to, _ in blows)), "blows": blows}
+                 for blows in lanes.values() if blows)

@@ -10,12 +10,17 @@ import { expectOf } from "../../../packages/shell/src/session/session.ts";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import { STARTER_BODY } from "./start.ts";
+import { startBody } from "./start.ts";
 import type { Shape } from "./engine.ts";
-import { engine } from "./engine.ts";
+import { USUAL, engine, nameOf } from "./engine.ts";
+import { book } from "../content/game.ts";
 import type { Difficulty } from "../rules/types.ts";
+import { First } from "./first/first.tsx";
+import { Greets } from "./greets.tsx";
 import { Her, within } from "./her-layer.tsx";
+import { lastLook } from "./last.ts";
 import { Mark } from "./marks.tsx";
+import { leaving } from "./move/leave.ts";
 import type { Props } from "./parts.tsx";
 import { Water } from "./water.tsx";
 import { Opener, SoundSwitch, bodyOf, isPhone } from "./parts.tsx";
@@ -37,41 +42,50 @@ export function Title({ box, model, send }: Props) {
   const { save } = model.shell;
   const { sure } = model.local;
   const phone = isPhone(box);
+  // The build cannot ask the store: somebody new is told of the recording, and nobody else.
+  const notice = import.meta.env.SSR ? save.kind === "none" : store.recordNotice;
   const { w, h } = box.size;
-  const held = save.kind === "ok" && store.lastStep()?.ended == null;
-  // She stands here as she is in the run that goes on, so that going on with it has nothing to build.
-  const kept = useMemo(() => {
-    const device = held ? store.deviceStore() : null;
+  // One run is kept, however it set out. The page of another way to set out cannot go on with it, but says that it is there and asks before a new one takes its place.
+  const held = save.kind === "ok" && store.lastStep()?.ended == null, elsewhere = save.kind === "stale";
+  const { kept, by } = useMemo(() => {
+    const device = held || elsewhere ? store.deviceStore() : null;
     const slot = device === null ? null : readSlot<Shape>(device, expectOf(store.game));
-    return slot?.kind === "ok" ? engine.observe(slot.envelope.state) : null;
-  }, [held, store]);
+    return slot?.kind === "ok" ? { kept: engine.observe(slot.envelope.state), by: slot.envelope.variant } : { kept: null, by: null };
+  }, [held, elsewhere, store]);
   // A run that is over is kept, but there is nothing in it to go on with: not on the page it ended on, and not when the game is opened again.
-  const over = kept !== null && "at" in kept.page && kept.page.at === "end", saved = held && !over, waits = over ? null : kept;
-  const body = useMemo(() => (waits === null ? STARTER_BODY : bodyOf(waits)), [waits]);
-  const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: null });
-  const press = (difficulty: Difficulty): void => (saved ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty));
+  const over = kept !== null && "at" in kept.page && kept.page.at === "end", saved = held && !over, runs = over ? null : kept;
+  // She stands here as she is in the run that goes on, so that going on with it has nothing to build.
+  const waits = saved ? runs : null, which = runs === null ? "" : TITLE_WORDS.waits(by === null ? null : (book.starts[by]?.title ?? null), runs.difficulty === "hard", runs.act, runs.day);
+  // The page may stand at the address of another way to set out (content/starts.ts).
+  const way = store.pageVariantName() ?? USUAL, other = book.starts[way]?.parts;
+  const body = useMemo(() => (waits === null ? startBody(other) : bodyOf(waits)), [waits, other]);
+  // No run goes on: the ship of the last one lies far off.
+  const none = runs === null, last = useMemo(() => (none ? lastLook() : null), [none]);
+  const view = phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : within(box, 222, h - 104);
+  const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: way });
+  const press = (difficulty: Difficulty): void => (saved || runs !== null ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty));
   return (
-    <div className="hf" data-form={box.form ?? "desk"} data-page="title" style={{ width: w, height: h } as CSSProperties}>
-      <Water place="title" />
-      <Her {...body} size={box} view={phone ? within(box, 104, h - 58, 0.7) : within(box, 222, h - 104)} />
+    <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" style={{ width: w, height: h } as CSSProperties}>
+      {import.meta.env.SSR ? <First size={box} stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}<Her {...body} size={box} view={view} /></>}
+      <Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} />
       <div className="hf-title">
         <Name />
-        <p className="hf-hook">{TITLE_WORDS.hook}</p>
+        <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>
         {sure !== null ? (
           <div className="hf-ways">
-            <p data-ask="true">{TITLE_WORDS.sure}</p>
+            <p data-ask="true">{TITLE_WORDS.sure(which)}</p>
             <button type="button" className="hf-go" onClick={() => send({ kind: "local", msg: { m: "sure", difficulty: null } })}>{TITLE_WORDS.no}</button>
             <button type="button" className="hf-plain hf-hurts" data-control="start-anyway" onClick={() => start(sure)}>{TITLE_WORDS.yes}</button>
           </div>
         ) : (
           <div className="hf-ways">
-            {saved && <Way words={TITLE_WORDS.go} control="continue" first {...(waits === null ? {} : { which: TITLE_WORDS.waits(waits.difficulty === "hard", waits.act, waits.day) })} onClick={() => send({ kind: "continue" })} />}
+            {saved && <Way words={TITLE_WORDS.go} control="continue" first {...(waits === null ? {} : { which })} onClick={() => send({ kind: "continue" })} />}
             <span className="hf-new"><small>{TITLE_WORDS.fresh}</small><span>{(["hard", "regular"] as const).map((d) => <Way key={d} words={TITLE_WORDS[d]} control={`new-${d}`} first={!saved && d === "hard"} onClick={() => press(d)} row={rowOf(model.profile, d).now} />)}</span></span>
             <Way words={TITLE_WORDS.wiki} control="wiki" onClick={() => openWiki()} />
           </div>
         )}
-        {save.kind === "stale" && <SaveRefused save={save} />}
-        {store.recordNotice && <p className="hf-notice">{RECORD_NOTICE}</p>}
+        {save.kind === "stale" && kept === null && <SaveRefused save={save} />}
+        {notice && <p className="hf-notice">{RECORD_NOTICE}</p>}
       </div>
       <span className="hf-corner"><SoundSwitch model={model} send={send} /><Opener words={TITLE_WORDS.settings} mark="settings" control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })} /></span>
     </div>

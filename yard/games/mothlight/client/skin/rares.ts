@@ -1,33 +1,14 @@
-// The blows that belong to one card: every rare, and the four cards a run starts with. blows.ts names them (`OWN`) and
+// The blows that belong to one card: every rare, the four cards a run starts with and the Firefly. blows.ts names them (`OWN`) and
 // says how long each takes to come; strikes.ts draws every other card by its plan.
 
 import type { Cut, Gift, Look, P } from "./strikes.ts";
-import { C, beam, burning, burst, clamp, crest, drip, fade, flames, front, gather, heading, into, lerp, mark, middle, mix, moth, out, over, pane, part, ripple, rise, rnd, scatter, shine, slash, smoke, soft, splash, strikeOf, trail } from "./strikes.ts";
+import { C, beam, burning, burst, clamp, crest, drip, fade, flames, flock, front, gather, heading, into, lerp, mark, middle, mix, moth, out, over, pane, part, ripple, rise, rnd, scatter, shine, slash, smoke, soft, splash, strikeOf, trail } from "./strikes.ts";
 
 const TAU = Math.PI * 2;
 const { sin, cos, min, max } = Math;
 
 /** `strike`: on a foe. `gift`: round Pip as it is played. `again`: what it does each time it goes off, once it is in play. */
 export type Own = { readonly strike?: Look; readonly gift?: Gift; readonly again?: Look };
-
-/** A bell seen from the side, swinging. */
-function bell(c: Cut, x: number, y: number, size: number, swing: number, alpha: number) {
-  const down = (u: number, side = 0): P => { const l = -size * u; return [x + side * cos(swing) - l * sin(swing) * -1, y + side * sin(swing) + l * cos(swing)]; };
-  c.pen.band(trail(12, (u) => down(u)), (u) => size * (0.13 + 0.24 * u + 0.16 * u ** 6), C.fire, () => alpha * 0.95, "silk", 0);
-  c.pen.band(trail(12, (u) => down(u)), (u) => size * (0.12 + 0.24 * u + 0.16 * u ** 6), C.gold, () => alpha * 0.85, "light", 0.2);
-  c.pen.band([down(0.97, -size * 0.55), down(0.97, size * 0.55)], () => size * 0.06, C.white, () => alpha, "light", 0.5);
-  const [tx, ty] = down(1.14, -sin(swing) * size * 0.5);
-  c.pen.put("orb", tx, ty, size * 0.3, size * 0.3, 0, C.gold, alpha, 0.3);
-  c.pen.put("ring", x, y + size * 0.06, size * 0.26, size * 0.26, 0, C.gold, alpha, 0.2, 0.4);
-}
-
-/** A lens of cut glass, ring within ring, seen a little from the side. */
-function lens(c: Cut, [x, y]: P, size: number, on: number, burn: number) {
-  for (let i = 0; i < 6; i++) { const s = size * (1 - i * 0.165) * out(on * 1.4 - i * 0.08); c.pen.put("ring", x, y, s * 0.62, s, 0, i % 2 ? C.pale : C.glass, on * (0.75 + 0.25 * burn), 0.75, 0.07 + 0.035 * i); }
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, r = size * 0.46; c.pen.put("streak", x + cos(a) * r * 0.62, y + sin(a) * r, 0.14, 0.05, a, C.pale, on * 0.8); }
-  c.pen.put("orb", x, y, size * 0.6, size * 0.96, 0, C.sea, on * 0.28, 0.4);
-  c.pen.put("star", x, y, size * (0.5 + 0.7 * burn), size * (0.4 + 0.4 * burn), 0, C.gold, burn * 0.9);
-}
 
 /** Where the sun of a Daybreak comes up: out of the open sea, whoever stands before it. */
 const SUN = 1.75;
@@ -75,14 +56,10 @@ export const OWNS: Readonly<Record<string, Own>> = {
       },
     },
   },
-  // Cocoon: silk, wound round and round.
+  // Cocoon: the silk itself (silk.ts), and the light it is wound in.
   moth_fold: {
     gift(c, ms) {
-      const p = ms / 860, { x, y, size } = c.pip;
-      for (let i = 0; i < 6; i++) {
-        const q = part(p, i * 0.055, 0.4 + i * 0.055), h = y - size * 0.42 + (i / 5) * size * 0.8, w = size * (0.4 + 0.16 * sin((i / 5) * Math.PI));
-        for (const [z, back] of [[-1, 1], [3, 0]] as const) c.pen.band(trail(14, (u) => { const a = Math.PI * (back + min(u, q)); return [x + cos(a) * w * (back ? 1 : -1), h - sin(a) * 0.12 + 0.1 * (u - 0.5)]; }), () => 0.085, C.silk, () => 0.9 * fade(max(0, p - 0.45) / 0.55) * min(1, q * 3), "silk", 0.15, z);
-      }
+      const p = ms / 860, { x, y } = c.pip;
       shine(c, [x, y], 1.6, 0.5 * fade(p), C.silk);
     },
   },
@@ -92,29 +69,6 @@ export const OWNS: Readonly<Record<string, Own>> = {
       scatter(c, "dot", [x, y + 0.2], ms, { n: 34, far: 1.1, size: 0.1, tint: C.dust, fall: 0.7, life: 820 });
       scatter(c, "star", [x, y + 0.2], ms, { n: 10, far: 0.95, size: 0.16, tint: C.gold, fall: 0.5, life: 760, salt: 4 });
       shine(c, [x, y], 1.5, 0.5 * fade(ms / 500), C.dust);
-    },
-  },
-  // Fresnel Lens: the lantern's light through cut glass, gathered to one burning line.
-  moth_lens: {
-    strike: {
-      come(c, u) {
-        const l: P = [c.from[0] + 0.85, c.from[1] + 0.32], m = mark(c);
-        lens(c, l, 1.9, soft(part(u, 0, 0.45)), part(u, 0.45, 1));
-        gather(c, l, part(u, 0.1, 0.8), 18, 1.2, C.gold);
-        for (let i = -2; i <= 2; i++) beam(c, c.from, [l[0], l[1] + i * 0.3], 0.02, C.warm, part(u, 0.3, 0.6) * 0.8);
-        const go = part(u, 0.78, 1);
-        if (go > 0) beam(c, l, lerp(l, m, out(go)), 0.14, C.white, 1);
-      },
-      land(c, ms) {
-        const l: P = [c.from[0] + 0.85, c.from[1] + 0.32], m = mark(c), p = ms / 520, on = fade(p);
-        lens(c, l, 1.9 + 0.3 * p, on, on);
-        for (let i = -3; i <= 3; i++) beam(c, [l[0], l[1] + i * 0.24], m, 0.03 + 0.02 * (1 - p), i % 2 ? C.gold : C.warm, on * 0.7);
-        beam(c, l, m, 0.24 * (1 - 0.6 * p), C.white, on);
-        burst(c, m, ms, 2.1, C.gold);
-        scatter(c, "ember", m, ms, { n: 30, far: 1.6, size: 0.07, tint: C.gold, life: 700 });
-        shine(c, m, 5, 2.6 * on, C.gold);
-      },
-      lasts: 700,
     },
   },
   // White Flame: the wick burns white, and three lances of it.
@@ -153,13 +107,13 @@ export const OWNS: Readonly<Record<string, Own>> = {
     },
     again: { come: rise, land: () => {} },
   },
-  // Sea Wall: slabs out of the deep; when the turn ends they go out over everything before them.
+  // Sea Wall: slabs out of the deep; when a turn starts, what the foes have left of them goes out over everything before it.
   moth_wall: {
     gift(c, ms) {
       const p = ms / 900, x = c.pip.x + c.pip.size * 0.62, g = c.spots.ground;
-      for (let i = 0; i < 4; i++) { const up = out((p - i * 0.05) * 4), h = 1.75 - 0.22 * i; pane(c, x + 0.06 + i * 0.3, g - 0.15 + h * 0.5 * up - 0.3 * (1 - up), h, -0.04 * i, 0.95 * up * fade(max(0, p - 0.35) / 0.65), clamp(p * 1.8 - i * 0.12)); }
+      for (let i = 0; i < 4; i++) { const up = out((p - i * 0.05) * 4), h = 1.75 - 0.22 * i; pane(c, x + 0.06 + i * 0.3, g - 0.15 + h * 0.5 * up - 0.3 * (1 - up), h, -0.04 * i, 0.72 * up * fade(max(0, p - 0.35) / 0.65), clamp(p * 1.8 - i * 0.12)); }
       for (let i = 0; i < 3; i++) splash({ ...c, k: i }, x + i * 0.35, ms - i * 45, 0.55, C.sea);
-      shine(c, [x, 0], 2.2, 0.9 * fade(p), C.glass);
+      shine(c, [x, 0], 2.2, 0.55 * fade(p), C.glass);
     },
     again: {
       come(c, u) {
@@ -273,16 +227,6 @@ export const OWNS: Readonly<Record<string, Own>> = {
       lasts: 900,
     },
   },
-  // Bell Buoy: it rings three times over the water, and the hand fills.
-  moth_bell: {
-    gift(c, ms) {
-      const p = ms / 900, x = c.pip.x + 0.95, y = 1.15, on = part(p, 0, 0.12) * fade(max(0, p - 0.62) / 0.38);
-      bell(c, x, y, 0.95, 0.42 * sin(p * 17) * (1 - p), on);
-      for (let i = 0; i < 3; i++) { const q = clamp((p - 0.06 - i * 0.2) * 2); if (q > 0) { c.pen.put("ring", x, y - 0.5, 0.6 + 4.6 * out(q), 0.6 + 4.6 * out(q), 0, i % 2 ? C.gold : C.moon, 0.75 * fade(q), 1, 0.03); ripple(c, x, q * 900, 1); } }
-      for (let i = 0; i < 3; i++) { const v = clamp((p - 0.12 - i * 0.2) * 2.6), q = over([x, y - 0.5], [c.pip.x - 0.2, c.spots.ground - 0.6], soft(v), 0.3); moth(c, q[0], q[1], 0.34, 2.4, 0.95 * sin(v * Math.PI) ** 0.5, i, C.gold); }
-      shine(c, [x, y - 0.4], 2.8, 0.9 * on, C.gold);
-    },
-  },
   // Dead Calm: nothing moves, not even them.
   moth_still: {
     strike: {
@@ -314,27 +258,30 @@ export const OWNS: Readonly<Record<string, Own>> = {
       lasts: 560,
     },
   },
-  // Moth Swarm: all of them.
-  moth_swarm: {
+  // The Firefly: out of the lantern in a loop of its own, never the same one twice running, and a small pop of light.
+  moth_firefly: {
     strike: {
       come(c, u) {
-        const m = mark(c), n = c.k === 0 ? 34 : 20;
-        for (let i = 0; i < n; i++) {
-          const a: P = [c.from[0] - 0.9 - 1.6 * rnd(i, 1), c.from[1] + 2.6 * (rnd(i, 2) - 0.35)], v = soft(clamp(u * 1.35 - rnd(i, 3) * 0.35)), lift = 1.4 * (rnd(i + c.k, 4) - 0.4), p = over(a, m, v, lift), q = over(a, m, min(1, v + 0.03), lift);
-          moth(c, p[0], p[1] + 0.05 * sin(u * 20 + i), 0.24 + 0.16 * rnd(i, 5), heading(p, q) - Math.PI / 2, 0.95 * min(1, v * 8), i, i % 3 ? C.silk : i % 2 ? C.dust : C.gold);
-        }
-        shine(c, over(c.from, m, soft(u), 0.3), 2.2, 0.8, C.silk);
+        const m = mark(c), way = Math.floor(c.spots.time * 3) % 2 ? 1 : -1;
+        const fly = (v: number): P => { const [px, py] = over(c.from, m, soft(v), 0.35), a = v * TAU, r = 0.42 * sin(v * Math.PI); return [px + r * sin(a), py + way * r * (1 - cos(a)) * 0.6]; };
+        c.pen.band(trail(16, (q) => fly(max(0, u - 0.4 * (1 - q)))), (q) => 0.05 * q, C.gold, (q) => 0.9 * q);
+        const p = fly(u), q = fly(min(1, u + 0.04));
+        moth(c, p[0], p[1], 0.4, heading(p, q) - Math.PI / 2, 0.9, 1, C.silk);
+        c.pen.put("orb", p[0], p[1], 0.24, 0.24, 0, C.gold, 1);
+        shine(c, p, 1.5, 0.9, C.gold);
       },
       land(c, ms) {
-        const m = mark(c), p = ms / 460;
-        for (let i = 0; i < 12; i++) { const a = rnd(i, 6 + c.k) * TAU, r = 0.2 + 1.2 * out(p); moth(c, m[0] + cos(a) * r, m[1] + sin(a) * r + 0.4 * p, 0.28, a - Math.PI / 2, fade(p), i, i % 2 ? C.silk : C.dust); }
-        slash(c, m, 1, c.k * 1.9, ms, C.white);
-        burst(c, m, ms, 0.7, C.silk);
-        shine(c, m, 2.1, fade(ms / 260), C.silk);
+        const m = mark(c), p = ms / 320;
+        burst(c, m, ms, 0.42 + 0.5 * min(1, c.amount / 20), C.gold);
+        c.pen.put("ring", m[0], m[1], 0.4 + 0.8 * out(p), 0.4 + 0.8 * out(p), 0, C.warm, 0.7 * fade(p), 1, 0.05);
+        scatter(c, "dot", m, ms, { n: 9, far: 0.6, size: 0.09, tint: C.gold, fall: 0.5, life: 480 });
+        shine(c, m, 1.7, fade(ms / 280), C.gold);
       },
-      lasts: 520,
+      lasts: 480,
     },
   },
+  // Moth Swarm: all of them.
+  moth_swarm: { gift(c, ms) { flock(c, ms, 30, 1.15); } },
   // Dawn Chorus: a line of them against the light; then a streak of morning for every card that comes.
   moth_chorus: {
     gift(c, ms) {
@@ -350,6 +297,61 @@ export const OWNS: Readonly<Record<string, Own>> = {
         moth(c, m[0] + 0.4 * p, m[1] + 0.7 * p, 0.26, 0.4, fade(p), c.k, C.silk);
         shine(c, m, 1.6, 0.7 * fade(p), C.gold);
       },
+    },
+  },
+  // Smoulder: the lantern sinks to a coal, and will not go out.
+  moth_smoulder: {
+    gift(c, ms) {
+      const p = ms / 900, [x, y] = c.from, on = sin(clamp(p) * Math.PI);
+      flames(c, x, y - 0.18, 0.5, mix(0.8, 0.22, soft(p * 2)), on);
+      scatter(c, "ember", [x, y], ms, { n: 22, far: 0.7, size: 0.05, tint: C.ember, up: 1.6, fall: 0.2, life: 860 });
+      for (let i = 0; i < 3; i++) smoke(c, x + 0.1 * i, y + 0.3 + 0.7 * p + 0.25 * i, 0.4 + 0.5 * p, 0.35 * on, i);
+      shine(c, [x, y], 2.2, 0.9 * on, C.ember);
+    },
+  },
+  // Everburning Lamp: ring on ring of steady light.
+  moth_everlamp: {
+    gift(c, ms) {
+      const p = ms / 900, [x, y] = c.from, on = sin(clamp(p) * Math.PI);
+      for (let i = 0; i < 4; i++) { const q = clamp(p * 1.5 - i * 0.16); c.pen.put("ring", x, y, 0.4 + 2.2 * out(q), 0.4 + 2.2 * out(q), 0, i % 2 ? C.warm : C.gold, fade(q) * min(1, q * 8), 1, 0.05); }
+      c.pen.put("star", x, y, 1.6 * on, 1.2 * on, 0, C.white, on);
+      shine(c, [x, y], 3.4, 1.5 * on, C.gold);
+    },
+  },
+  // Burn the Boats: a line of hulls behind Pip, alight.
+  moth_boats: {
+    gift(c, ms) {
+      const p = ms / 900, g = c.spots.ground, x = c.pip.x - 0.5, on = sin(clamp(p) * Math.PI) ** 0.5;
+      for (let i = 0; i < 3; i++) { const up = part(p, i * 0.1, i * 0.1 + 0.4); flames(c, x - 0.75 * i, g, 0.75, 1.5 * out(up), on * min(1, up * 4), i); smoke(c, x - 0.75 * i, g + 1.2 + 0.6 * p, 0.8, 0.35 * on, i + 5); }
+      scatter(c, "ember", [x - 0.7, g + 0.4], ms, { n: 26, far: 1.2, size: 0.06, tint: C.fire, up: 2.2, fall: 0.4, life: 860 });
+      shine(c, [x - 0.7, g + 0.6], 3.4, 1.3 * on, C.ember);
+    },
+  },
+  // Spring Tide: the whole sea lifts.
+  moth_spring: {
+    gift(c, ms) {
+      const p = ms / 900, on = sin(clamp(p) * Math.PI), x = c.pip.x;
+      for (let i = 0; i < 4; i++) crest(c, x - 1.4 + 1.2 * i + 1.2 * soft(p), (0.5 + 0.22 * i) * on, 2, 0.85 * on, i % 2 ? C.sea : C.moon);
+      ripple(c, x, ms, 0.8);
+      shine(c, [x + 0.6, c.spots.ground + 0.4], 3, 1.1 * on, C.moon);
+    },
+  },
+  // High Water: it stops where it stands, one ring over another.
+  moth_highwater: {
+    gift(c, ms) {
+      const p = ms / 900, on = sin(clamp(p) * Math.PI) ** 0.5, g = c.spots.ground, x = c.pip.x + 0.4;
+      for (let i = 0; i < 5; i++) { const up = part(p, i * 0.09, i * 0.09 + 0.3); c.pen.put("ring", x, g + 0.28 * i * out(up), 3.4 - 0.3 * i, 0.5, 0, i % 2 ? C.moon : C.foam, on * min(1, up * 4) * 0.8, 1, 0.06); }
+      splash(c, x, ms, 0.7, C.sea);
+      shine(c, [x, g + 0.6], 2.8, 1 * on, C.moon);
+    },
+  },
+  // Every Third Wave: two small, then the great one.
+  moth_third: {
+    gift(c, ms) {
+      const p = ms / 900, x = c.pip.x;
+      for (let i = 0; i < 3; i++) { const q = part(p, i * 0.2, i * 0.2 + 0.55), on = sin(q * Math.PI); if (q > 0 && q < 1) crest(c, x - 0.4 + 2 * soft(q), (i === 2 ? 1.25 : 0.45) * on, i === 2 ? 2.6 : 1.5, 0.9 * on, i === 2 ? C.moon : C.sea); }
+      splash(c, x + 1.1, ms - 520, 0.9, C.foam);
+      shine(c, [x + 0.8, c.spots.ground + 0.5], 2.8, 1.1 * sin(clamp(p) * Math.PI), C.foam);
     },
   },
 };

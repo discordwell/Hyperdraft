@@ -22,6 +22,8 @@ const jobs = new Map(readFileSync(JOBS, "utf8").split("\n").filter((l) => l.incl
 const READS: Readonly<Partial<Record<Count["count"], string>>> = {
   differentStatusesOn: "status", windowSize: "window", scriedThisEncounter: "window", pairedInHand: "paired", exhausted: "exhausted", drunk: "drink",
   filledSteps: "fill", playedThisTurn: "cards-played", spentThisEncounter: "pitch", aboutToAttack: "who-swings",
+  drinksThisEncounter: "drink", onEnemies: "status", quiet: "hesitate", blows: "who-swings", blow: "who-swings", tookFromYou: "who-swings",
+  stepsLeft: "steps-left", symbolsOnCase: "fill", inHand: "hand",
 };
 const countTag = (c: Count): string => {
   if (c.count === "statusStacks") return c.status;
@@ -43,6 +45,7 @@ function tagsOf(c: Exclude<CardDef, { type: "junk" }>): { readonly makes: Set<st
     if (x.cond === "paired") reads.add("paired");
     if (x.cond === "targetDefeated") reads.add("kill");
     if (x.cond === "targetAboutToAttack") reads.add(x.is ? "who-swings" : "hesitate");
+    if (x.cond === "targetHurt") reads.add("damage");
   };
   const walk = (effect: Effect): void => {
     for (const op of effect)
@@ -64,7 +67,7 @@ function tagsOf(c: Exclude<CardDef, { type: "junk" }>): { readonly makes: Set<st
         case "draw": makes.add("draw"); amount(op.n); break;
         case "drawUntil": makes.add("draw"); reads.add("symbols-in-hand"); break;
         case "scry": case "topdeck": makes.add("window"); break;
-        case "gainEnergy": makes.add("energy"); amount(op.n); break;
+        case "gainEnergy": if (typeof op.n !== "number" || op.n > 0) makes.add("energy"); amount(op.n); break;
         case "fill": makes.add("fill"); amount(op.n); break;
         case "hunch": makes.add("hunch").add("fill"); break;
         case "changeIntent": makes.add("hesitate"); break;
@@ -76,6 +79,11 @@ function tagsOf(c: Exclude<CardDef, { type: "junk" }>): { readonly makes: Set<st
         case "giveBoth": makes.add("pitch"); break;
         case "spread": makes.add("status"); reads.add("status"); break;
         case "twice": makes.add("cards-played"); break;
+        case "comeBack": makes.add("cards-played"); break;
+        case "takeGrit": makes.add("grit"); break;
+        case "bleedNow": makes.add("damage"); reads.add("bleeding"); break;
+        case "soberUp": reads.add("drink"); break;
+        case "thisTurn": makes.add(op.rule === "both" ? "pitch" : op.rule); break;
         case "if": condition(op.cond); walk(op.then); walk(op.else); break;
         case "delay": walk(op.effect); break;
       }

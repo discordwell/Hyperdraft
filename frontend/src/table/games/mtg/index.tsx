@@ -1,0 +1,53 @@
+import { defineGame } from '../../module';
+import { slug } from '../../kit/Inspect';
+import { termsIn } from '../../kit/Words';
+import { TERMS, magic, type Card, type MagicBoard } from '../../magic';
+import type { Move } from '../../types';
+import { Table } from './Board';
+import { Face } from './Face';
+import { Door, FightScene, LandScene } from './Scenes';
+import './cord.css';
+import './tapestry.css';
+
+/** One of several ways to cast a card: what it costs that way, and what else that means. */
+function wayOf(move: Move, card: Card | undefined): string | undefined {
+  if (move.kind !== 'cast' || !card?.cost || move.modes.length) return undefined;
+  const door = card.also?.find((a) => a.how === 'door' && move.label.includes(a.name ?? ''));
+  if (door) return `${door.cost}: ${door.name}`;
+  const [, how, much] = / \((warp|kicker|blight|collect evidence) ([^)]+)\)/.exec(move.label) ?? [];
+  const also = { warp: `Warp ${much}: leaves at end of turn, and you may cast it again later`, kicker: `${card.cost} and kicker ${much}`,
+    blight: `${card.cost} and ${much === '1' ? 'a' : much} -1/-1 counter${much === '1' ? '' : 's'} on a creature of yours`, 'collect evidence': `${card.cost} and evidence: cards worth ${much} in your graveyard are exiled` }[how];
+  const other = card.also?.[0]?.how;
+  return also ?? (move.x === null ? `${card.cost}${other === 'warp' ? ': it stays' : other ? `: ${card.name}` : ', nothing more'}` : undefined);
+}
+
+export default defineGame<MagicBoard>({
+  ...magic,
+  id: 'mtg',
+  name: 'Magic',
+  wiki: true,
+  line: 'Twenty life each, and eight decks that have won tournaments.',
+  emptyDeck: 'Whoever has to draw from an empty library loses.',
+  theme: {
+    '--t-ground': '#33243d', '--t-ink': '#f3e8cc', '--t-ink-2': '#cdbfa8', '--t-panel': '#f3e8cc', '--t-panel-ink': '#21172a', '--t-line': '#6b5670', '--t-accent': '#dcb25c', '--t-accent-ink': '#21172a',
+    '--t-good': '#2c6b3f', '--t-bad': '#b0232f', '--t-can': '#ffdf8d', '--t-aim': '#e8655f', '--t-display': "Grenze, Palatino, serif",
+  },
+  // The attackers stand on their banners: the button need not count them.
+  endWord: (move, board) => (move.kind === 'attack' && move.attackers.length ? 'Attack' : magic.endWord!(move, board)),
+  // The card beside it is the printed one: at a desk, where it can be read, only what does not stand on it is said again.
+  about: (card, id, board) => {
+    const about = magic.about!(card, id, board), read = !card.token && window.innerWidth >= 700;
+    return {
+      ...about, wiki: card.token ? undefined : `card-src-cards-${slug(card.room ?? card.name)}`, announced: about.text,
+      ...(read && { text: card.warped ? `Cast for its warp cost ${card.warped}: it leaves at end of turn.` : undefined, terms: [...new Set([...about.terms!, ...termsIn(about.text!, TERMS)])] }),
+    };
+  },
+  modeName: (move, board) => wayOf(move, board.cards[move.source ?? '']) ?? magic.modeName!(move, board),
+  Board: Table,
+  Face,
+  Picture: Door,
+  intro: [
+    { title: 'Your lands are your mana', text: 'Lay one a turn. A blossom closes when it pays for a card, and opens again on your next turn. Paying goes by itself.', picture: <LandScene /> },
+    { title: 'You see the fight before you agree to it', text: 'Drag your creatures to the middle to attack, or onto an attacker to block. What comes unwoven will die. Each of you has 20 life.', picture: <FightScene /> },
+  ],
+});

@@ -2,20 +2,22 @@
 // blessings, where they are offered and what a debt asks, and the undercity's side road. The blessings, their words and
 // every number are the debt's own (mechanics/debt), and what is shown where is asked of the function that shows it.
 
-import type { ActNo, CaseId, GameState, MapState, RunState } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseId, Game, GameState, MapState, RunState } from "../../../packages/core/src/index.ts";
 import { initialRun, makeMap, seed } from "../../../packages/core/src/index.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import { numberWord, shareWords } from "../../../packages/wiki/src/plan/core.ts";
 import type { Offer, Pool, Thing } from "../../../packages/wiki/src/plan/plan.ts";
 import { gods } from "../bible/story.ts";
 import { game } from "../content/index.ts";
+import { FIGHTS, fight, part } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { PUMP_ACT, offerPlace, shownAt } from "../mechanics/debt/hub.ts";
-import { debtPrice } from "../mechanics/debt/price.ts";
+import { debtPrice, moreEach } from "../mechanics/debt/price.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
+import { rowOf, spotKeys } from "../mechanics/line/spots.ts";
 import { debtRunOf } from "../mechanics/state.ts";
 import type { BlessingId, Kind as God } from "../mechanics/types.ts";
 
@@ -31,7 +33,7 @@ function asks(god: God): string {
   return `What pays the debt: ${[...by].map(([says, acts]) => `${acts.length === 1 ? "Act" : "Acts"} ${acts.join(" and ")}, ${lower(says)}`).join(" ")}`;
 }
 
-const BLESSINGS: readonly Thing[] = blessingsOf(t.bargain, t).map((b) => ({
+const BLESSINGS: readonly Thing[] = blessingsOf(t).map((b) => ({
   id: blessing(b.id),
   kind: "blessing",
   name: b.name,
@@ -55,9 +57,11 @@ const shownTo = (run: RunState, on: MapState = run.map!): readonly string[] => {
 /** What the gods show at the pump room over many runs: any of them, since they draw by the fights won on the way there too. */
 const AT_PUMP = [...new Set(Array.from({ length: 200 }, (_, i) => shownTo(atThePump(i + 1))).flat())];
 
-const pool = (ids: readonly string[]): Pool => ({ holds: ids.map((id) => ({ id })) });
+/** The first act each is shown in, where that is not Act 1: the gods keep a few back. */
+const LATER = new Map(blessingsOf(t).flatMap((b) => (b.from > 1 ? [[blessing(b.id), ACTS.filter((a) => a >= b.from)] as const] : [])));
+const pool = (ids: readonly string[]): Pool => ({ holds: ids.map((id) => (LATER.has(id) ? { id, acts: LATER.get(id)! } : { id })) });
 const EVERY = BLESSINGS.map((b) => b.id);
-const note = `Take any, or walk on: never more than ${numberWord(t.perAct)} an act and ${numberWord(t.perRun)} a run. You owe its god for each, and it works once the debt is paid. None you hold comes again.`;
+const note = `Take any, or walk on: never more than ${numberWord(t.perAct)} an act and ${numberWord(t.perRun)} a run. Each works from the moment you take it, and you owe its god for it. None you hold comes again.`;
 const offer = (from: string, more: Partial<Offer> = {}): Offer => ({ how: "choose", take: t.shown, draws: [{ pool: from, times: t.shown }], note, ...more });
 const atRests: readonly Offer[] =
   AT_PUMP.length === EVERY.length ? [offer("blessings")] : [offer("blessings", { acts: ACTS.filter((a) => a !== PUMP_ACT) }), offer("pump", { acts: [PUMP_ACT], note: `The same ones every run, or the next in line where you hold one. ${note}` })];
@@ -69,27 +73,49 @@ const size = (act: ActNo) => debtPrice(game, "grind", act, 0, []).now.bailiff;
 const [under] = MAP.detours!;
 const fights = under!.road.filter((k) => k === "door" || k === "under").length;
 
+/** The cards a boss takes out of her deck, which core's page of a fight does not say (its case's `onClose`). */
+const BOSS_TAKES = [...new Set(Object.values(game.content.cases).flatMap((c) => c.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "deck" && op.grant.does === "remove" ? [op.grant.n] : []))))].map((n) => `Each of the others lets you take ${n === 1 ? "a card" : `${numberWord(n)} cards`} out of your deck.`);
+
+/** The parts that a spot's own trick gives, and nothing else. */
+const BY_TRICK = Object.fromEntries(spotKeys().flatMap((k) => rowOf(k)!.pays.flatMap((p) => (p.pays === "part" && p.part !== undefined ? [[String(part(p.part)), `Do the spot's trick at ${game.content.cases[fight(k)]!.name}, in Act ${FIGHTS[k]!.act}. Nothing else gives it.`]] : []))));
+
+/**
+ * The game with every part on offer whatever she holds, each as likely: who takes no debt and drafts by chance would never
+ * be shown the parts that ask for one (line/data.ts `lineOffersRelic`), and which parts suit a deck (line/fit.ts
+ * `lineSuits`) nobody knows before there is one. The page says both (`taken`).
+ */
+const { mechanics } = game.rules;
+const offersAll: Game = { ...game, rules: { ...game.rules, mechanics: { ...mechanics, defining: Object.create(mechanics.defining, { offersRelic: { value: undefined }, relicSuits: { value: undefined } }) as typeof mechanics.defining } } };
+
 export const own: OwnPlan = {
   kinds: [{ id: "blessing", one: "blessing", many: "blessings" }],
   things: BLESSINGS,
   pools: { blessings: pool(EVERY), ...(AT_PUMP.length === EVERY.length ? {} : { pump: pool(AT_PUMP) }) },
-  opens: [offer("blessings", { note: `After your first fight. ${note}` })],
+  // Whoever comes up with her is no offer's: the hole holds one of them, and the hard fight at its end gives it.
+  from: { ...Object.fromEntries(under!.holds!.map((h) => [String(h.relic), "Beat Old No, at the end of the undercity. He holds one of three, not the same one every run."])), ...BY_TRICK },
   stops: {
+    // They offer after the first fight of Acts 1 to 3 alone (mechanics/debt/hub.ts `placeOf`), so it is a stop apart from the others.
+    first: { apart: true, name: "First fight", offers: [offer("blessings")] },
     rest: {
       offers: atRests,
       gives: [
         "Until a debt is paid, its god's Bailiff comes to every fight.",
         `His health is ${inActs((a) => size(a).hp)}.`,
-        `He hits for ${inActs((a) => size(a).hit)}, and twice as hard every turn. The Carver's hits harder by ${shareWords(Math.round((t.manners.cut - 1) * 10000))}, and each blessing you hold as you take one adds ${shareWords(Math.round(t.bailiff.perBlessing * 10000))}.`,
-        `Each fight you win takes ${t.cut.maxHp} of your most health for every debt unpaid.`,
-        "A blessing not yet paid for can be handed back here, and the debt goes with it.",
+        `He hits for ${inActs((a) => size(a).hit)}, and twice as hard every turn. The Carver's hits harder by ${shareWords(Math.round((t.manners.cut - 1) * 10000))}, and he hits for ${moreEach(t)} for each blessing you hold as you take one.`,
+        "Land what he wants while he stands and the debt is paid. From then on he comes to every fight on your side.",
+        `Each time you land he hits too, for ${inActs((a) => t.yours.per[a - 1]!)}, for each trick of his god's kind you've landed in that fight.`,
       ],
     },
+    // A road meets each fight once in an act (content/map.ts `once`), so two hard fights there are never the same one.
+    hard: { once: true },
+    boss: { gives: BOSS_TAKES },
+    under_hard: { gives: ["And a board part nothing else in the run gives, not the same one every run."] },
     door: { gives: [`A side road in Act ${under!.act}: ${numberWord(fights)} fights and a Stash, then a ladder back up, or one hard fight first.`] },
   },
-  taken: "A blessing's chance is for one you leave the others for.",
+  taken: "A blessing's chance is for one you leave the others for, and a part that only works beside something else you have is counted for a run that has it. After a hard fight or a boss and in a shop, one of the parts suits your deck, so parts that do come more often than this.",
   deal: {
-    // He walks on from every one, so each offer is drawn from all twelve. The gods draw by the act's whole map, and the road
+    game: offersAll,
+    // He walks on from every one, so each offer is drawn from all the act has. The gods draw by the act's whole map, and the road
     // dealt here has one stop a row, the same in many runs: a stop named by the run stands for the rest of the map.
     lays: ({ run }: GameState) => ({ free: run.map === undefined ? [] : shownTo(run, run.act === PUMP_ACT ? run.map : { ...run.map, stops: [...run.map.stops, { ...run.map.stops[0]!, id: `run ${run.seed}` }] }), sale: [] }),
   },

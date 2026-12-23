@@ -10,7 +10,12 @@ export const CARD_CSS = `
   border: var(--stroke-hair) solid var(--card-frame);
 }
 .card-cost[data-playable="false"] { background: var(--card); color: var(--on-card); border: var(--stroke-hair) dashed var(--card-frame); }
-.card-window { display: grid; place-items: center; background: var(--ground); color: var(--paper); border: var(--stroke-hair) solid var(--card-frame); }
+.card-also {
+  position: absolute; display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 6px; border-radius: 12px;
+  background: var(--ink); color: var(--paper); border: var(--stroke-hair) solid var(--card-frame); font-size: var(--fs-md); line-height: 1;
+  pointer-events: none;
+}
+.card-window { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; background: var(--ground); color: var(--paper); border: var(--stroke-hair) solid var(--card-frame); }
 .card-kind {
   position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); white-space: nowrap;
   font-size: var(--fs-2xs); line-height: 13px; height: 13px; padding: 0 6px; background: var(--card); color: var(--on-card);

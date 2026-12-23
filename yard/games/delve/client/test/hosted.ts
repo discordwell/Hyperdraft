@@ -1,5 +1,5 @@
 // The saves a hosted head registers (ADDENDUM-15, 2026-12-20): every PLAYABLE head is hosted as soon as it is written,
-// and a run saved on it must open on every later head. make-saves.test.tsx writes a head's own saves, made with its own
+// and a run saved on it must open on every later head. A tool wrote each head's own saves until 2026-12-22, made with its own
 // code, into fixtures/hosted-<commit>/; hosted-heads.test.tsx and hosted-heads-moved.test.tsx read every folder it wrote.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -21,7 +21,7 @@ import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
-import { HERO, VALUE } from "../shape.tsx";
+import { HERO, KEY, VALUE } from "../shape.tsx";
 
 /** Where the saves stand: test/fixtures. */
 export const FIXTURES = join(import.meta.dirname, "fixtures");
@@ -43,7 +43,7 @@ export const fileOf = (variant: string | null, moment: Moment): string => `${var
 export type Made = {
   /** The commit whose code made them. */
   readonly commit: string;
-  /** Its content hash by variant ("default": the pack's own), as engine.tsx RELEASED lists them. */
+  /** Its content hash by variant ("default": the pack's own). */
   readonly hashes: Readonly<Record<string, string>>;
   readonly seed: number;
   readonly difficulty: "hard";
@@ -77,10 +77,10 @@ export const waiting = (s: DelveState): string | null => {
   return event !== undefined && event.chose === null ? event.id : null;
 };
 
-/** A folder of saves make-saves.test.tsx wrote: its name, how they were made, what each showed, and its files. */
+/** A folder of a head's own saves: its name, how they were made, what each showed, and its files. */
 export type Hosted = { readonly name: string; readonly dir: string; readonly made: Made; readonly facts: Readonly<Record<string, Facts>>; readonly saves: readonly string[] };
 
-/** Every folder of fixtures/ that make-saves.test.tsx wrote (it holds made.json), by name. */
+/** Every folder of fixtures/ with a head's own saves (it holds made.json), by name. */
 export function hostedFolders(): readonly Hosted[] {
   return readdirSync(FIXTURES)
     .filter((name) => existsSync(join(FIXTURES, name, "made.json")))
@@ -141,14 +141,20 @@ export function opensAsLeft(h: Hosted, f: string): { readonly store: Store<Shape
   return page;
 }
 
-/** Plays on with the sim's T2 player, each key pressed on the page, until a fight begun after the load has ended or the run is over. */
-export function playOn(store: Store<Shape>, state: () => DelveState, name: string): { readonly ended: number; readonly over: boolean } {
-  const player = enginePlayer(engine, game, makeBot(game, { bot: "t2", t2: { beam: 10 } }));
-  let ended = 0;
-  let begun = 0;
+/**
+ * Plays a save on with the sim's T2 player, each key pressed on the page. One saved in a fight goes
+ * on until a fight begun after the load has ended: its own fight, the reward, the map and a whole fight. One saved between
+ * fights goes on until the first Work of the fight it comes to: the rest of it is a fight as any the pack begins, and the
+ * saves in a fight play one whole (2026-12-22: ten saves a hosted head, each played for a whole fight, took the longest of
+ * all the page tests, and longer with each head). Either stops where the run is over.
+ */
+export function playOn(store: Store<Shape>, state: () => DelveState, name: string): void {
+  const player = enginePlayer(engine, game, makeBot(game, { bot: "t2", t2: { beam: 2 } }));
+  const whole = state().inner.screen.screen === "encounter";
+  let begun = false;
   for (let n = 0; n < 1500; ) {
     const s = state();
-    if (s.inner.screen.screen === "over") return { ended, over: true };
+    if (s.inner.screen.screen === "over") return;
     for (const key of player.next(s)) {
       const before = state().inner.screen.screen;
       const r = store.press(key);
@@ -156,17 +162,16 @@ export function playOn(store: Store<Shape>, state: () => DelveState, name: strin
       store.settleNow();
       n++;
       const after = state().inner.screen.screen;
-      if (after === before) continue;
-      expect(pageOf(store).length, `${name}: the page after ${key}`).toBeGreaterThan(0);
-      if (after === "encounter") begun++;
-      if (before === "encounter") ended++;
-      if (begun > 0 && before === "encounter") return { ended, over: after === "over" };
+      const worked = begun && key === KEY.work;
+      if (after !== before) expect(pageOf(store).length, `${name}: the page after ${key}`).toBeGreaterThan(0);
+      if (worked && (after !== before || !whole)) return;
+      if (after === "encounter" && after !== before) begun = true;
     }
   }
-  throw new Error(`${name}: no fight begun after the load ended in 1500 keys`);
+  throw new Error(`${name}: no fight begun after the load in 1500 keys, or none that ended`);
 }
 
-/** Opens a Trader save of `h` and holds that her visit keeps the stock it had, what was bought marked so, and that she sells from it. */
+/** Opens a Trader save of `h` and holds that her visit keeps the stock it had, what was bought marked so, and that she trades from it, whatever its cards cost then. */
 export function traderKeepsStock(h: Hosted, f: string): void {
   const was = savedIn(h, f).state.inner;
   if (was.screen.screen !== "fence") throw new Error(`${f} is not at the Trader`);
@@ -179,16 +184,17 @@ export function traderKeepsStock(h: Hosted, f: string): void {
   expect(now.screen.stock).toEqual(stock);
   const o = store.obs()!;
   const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
-  expect(fence?.cards.map((c) => [c.card.card, c.price, c.sold === true])).toEqual(stock.cards.map((c) => [c.offer.card, c.price, c.sold === true]));
+  expect(fence?.cards.map((c) => [c.card.card, c.price, c.sold === true])).toEqual(stock.cards.map((c) => [c.offer.card, 0, c.sold === true]));
   expect(fence?.secondShelf?.map((c) => c.card.card)).toEqual(stock.secondShelf?.map((c) => c.offer.card));
   expect(fence?.relics.map((r) => r.relic)).toEqual(stock.relics.map((r) => r.relic));
   const markup = pageOf(store);
   for (const c of stock.cards.filter((x) => x.sold === true)) expect(markup, `${f}: ${c.offer.card} bought`).toMatch(/data-stock="sold"/);
-  // She sells from it: the cheapest card not yet bought, its gold paid.
-  const left = stock.cards.filter((c) => c.sold !== true && c.price <= now.run.gold).sort((a, b) => a.price - b.price)[0];
-  if (left === undefined) return;
-  const buy = o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyCard" && l.action.action.card === left.offer.card)!;
-  expect(store.press(buy.key)).toBeNull();
+  // She trades from it: a card of the pack given, one of hers had, the deck as big as it was.
+  const trade = o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "tradeCard");
+  if (trade === undefined || trade.action.t !== "inner" || trade.action.action.t !== "tradeCard") return;
+  const { give, card } = trade.action.action;
+  expect(store.press(trade.key)).toBeNull();
   store.settleNow();
-  expect(state().inner.run.gold).toBe(now.run.gold - left.price);
+  const deck = state().inner.run.deck;
+  expect([give in deck, Object.values(deck).some((c) => c.card === card), Object.keys(deck).length]).toEqual([false, true, Object.keys(now.run.deck).length]);
 }

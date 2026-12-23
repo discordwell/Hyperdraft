@@ -3,6 +3,9 @@
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
+import bold from "./first/bold.woff2?inline";
+import plain from "./first/plain.woff2?inline";
+import small from "./first/small.woff2?inline";
 import sans400 from "./fonts/averia-sans-libre-latin-400-normal.woff2";
 import sans700 from "./fonts/averia-sans-libre-latin-700-normal.woff2";
 import serif400 from "./fonts/averia-serif-libre-latin-400-normal.woff2";
@@ -13,6 +16,8 @@ import order600 from "./fonts/bodoni-moda-latin-600-normal.woff2";
 const INK = {
   // The water she lies in, from the deepest.
   abyss: "#14211f",
+  // The night sky over the title: what the page is before anything has come (asked for so, 2026-12-23).
+  dusk: "#0b2329",
   deep: "#233837",
   tide: "#47605e",
   shoal: "#7f918b",
@@ -24,7 +29,7 @@ const INK = {
   ash: "#aca296",
   // What is written on it.
   ink: "#2a1620",
-  faded: "#6e5a5e",
+  faded: "#5c494e",
   // Her.
   wine: "#6f1d3b",
   plum: "#43142b",
@@ -63,11 +68,15 @@ const FACES = [
   ["Bodoni", "600", "normal", order600],
 ] as const;
 
+const FIRST = [["First Serif", "700", bold], ["First Serif", "400", plain], ["First Sans", "400", small]] as const;
+/** For the title that the build writes into the page (the shell's `node/early.ts`): its words are never seen in another letter first (asked for so, 2026-12-23). */
+const ITS_OWN = { fontDisplay: "block" };
+
 const skin: Skin = {
   id: "papers",
   title: "Papers",
   tokens: {
-    ink: INK.ink, paper: INK.bone, onPaper: INK.ink, ground: INK.deep, line: INK.ash, shadow: INK.abyss, focus: INK.teal,
+    ink: INK.ink, paper: INK.bone, onPaper: INK.ink, ground: INK.dusk, line: INK.ash, shadow: INK.abyss, focus: INK.teal,
     hot: { fill: INK.wine, text: INK.chalk },
     button: { fill: INK.bone, text: INK.ink, frame: INK.ash },
     tip: { fill: INK.chalk, text: INK.ink },
@@ -81,7 +90,9 @@ const skin: Skin = {
     // The Orders are set in Bodoni, which has the hardest edges there are.
     faces: { display: '"Averia Serif", Georgia, serif', body: '"Averia Sans", "Trebuchet MS", sans-serif', mono: "Menlo, Consolas, monospace" },
     load(fonts) {
-      for (const [family, weight, style, url] of FACES) fonts.add(new FontFace(family, `url("${url}")`, { weight, style }));
+      // What the build writes into the page (the shell's `node/early.ts`, first/first.tsx): the title's own few letters, there at once.
+      if (import.meta.env.SSR) for (const [family, weight, url] of FIRST) fonts.add(new FontFace(family, `url("${url}")`, { weight, ...ITS_OWN }));
+      for (const [family, weight, style, url] of FACES) fonts.add(new FontFace(family, `url("${url}")`, { weight, style, ...ITS_OWN }));
       return loadFaces(fonts, FACES.map(([family, weight, style]) => `${style} ${weight} 16px "${family}"`));
     },
   },

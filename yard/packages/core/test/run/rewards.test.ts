@@ -64,7 +64,7 @@ describe("closing a case (rules 96, 98, 100)", () => {
     expect(s.state.screen.screen).toBe("reward");
     expect(s.state.run.leads).toEqual([]);
     const relics = rewardActions(game, s.state);
-    expect(relics.map((a) => a.t)).toEqual(["takeRelic", "takeRelic"]);
+    expect(relics.map((a) => a.t)).toEqual(["takeRelic", "takeRelic", "leaveRelic"]);
     rewardAction(s, relics[0]!);
     expect(kinds(s.log.events, ["relic"])).toEqual(["relic"]);
     const offer = rewardActions(game, s.state);
@@ -157,8 +157,8 @@ describe("bosses (rules 101, 102, 133)", () => {
     // Rule 96's 5 as the case closes; the heal between acts waits for the rewards.
     expect(s.state.run.hp).toBe(35);
     const relicChoice = rewardActions(s.game, s.state);
-    expect(relicChoice.map((a) => a.t)).toEqual(["takeRelic", "takeRelic", "takeRelic"]);
-    expect(relicChoice.every((a) => a.t === "takeRelic" && a.relic.startsWith("rb"))).toBe(true);
+    expect(relicChoice.map((a) => a.t)).toEqual(["takeRelic", "takeRelic", "takeRelic", "leaveRelic"]);
+    expect(relicChoice.every((a) => a.t !== "takeRelic" || a.relic.startsWith("rb"))).toBe(true);
     rewardAction(s, relicChoice[2]!);
     const cards = rewardActions(s.game, s.state).filter((a) => a.t === "takeCard");
     expect(cards).toHaveLength(3);

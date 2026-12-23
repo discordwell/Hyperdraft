@@ -19,13 +19,13 @@ import type { ActionKey } from "../../packages/shell/src/engine.ts";
 import { loadShellClient } from "../../packages/shell/node/load.ts";
 import { RunRecord } from "../../packages/shell/src/session/record.ts";
 import { shown } from "../cmd/owner-runs.ts";
-import { loadGame } from "../cmd/check.ts";
+import { loadGame } from "../run/load-game.ts";
 import { buildsFilesBeside, digestsReader, readRuns, servedBuilds } from "../cmd/runs.ts";
 import { runOnBuild } from "../run/on-build.ts";
 import { topOf } from "../run/lanes.ts";
 import { corporaOf, fightsFromMarks, rateText, runsHtml, runsText, sections, shellDigest } from "../run/site-runs.ts";
-import { YARD } from "./toy.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
+import { YARD } from "./git.ts";
 
 const OWNER_LOGS = [
   "r-5dd89281-4974-4a26-ad27-9f13534d77c1.jsonl",
@@ -332,6 +332,20 @@ describe("runs of the games the shell draws", () => {
       { id: "second", name: "Second", act: 1, result: "left", hpLost: null, turns: null, played: {} },
     ]);
     expect(names).toEqual({ jab: "Jab" });
+  });
+
+  it("count a foe that got away in a column of its own, and no run as ended there", () => {
+    const header = { t: "head", format: 1, game: "plain", build: { commit: "abcdef12", contentHash: "h", schema: 1, tuning: null }, setup: { seed: 1, difficulty: "regular", coldOpen: "" }, runId: "r-plain-000001", playerId: "p-plain-0001", startedAt: null, who: { kind: "human" }, start: "s", source: "live" } as const;
+    const fights = (result: "won" | "away") => {
+      const steps = [{ entry: { key: "go" }, marks: [{ t: "fight", id: "whale", name: "Whale", hp: 40 }, { t: "fought", result, hp: 31, turns: 3 }] }];
+      const run = { log: { header, actions: [], footer: null }, start: null, final: null, steps, result: "abandoned" } as unknown as Parameters<typeof shellDigest>[0];
+      const d = shellDigest(run, "r-plain-000001.jsonl", true);
+      expect(d.endedIn).toBe("(between fights)");
+      const t = sections(corporaOf([d])[0]!, 1).find((x) => x.title === "Fights")!;
+      return Object.fromEntries(t.head.map((h, i) => [h, t.rows[0]![i]]));
+    };
+    expect(fights("away")).toMatchObject({ met: 1, won: 0, "deaths there": 0, "got away": 1, "left in it": 0 });
+    expect(fights("won")).not.toHaveProperty("got away");
   });
 
   it("say so when a game's engine marks no fights, and count its runs all the same", () => {

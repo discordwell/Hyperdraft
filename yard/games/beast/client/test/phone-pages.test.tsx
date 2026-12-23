@@ -21,7 +21,6 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { bagWords } from "../bag.tsx";
-import { closing } from "../dress.tsx";
 import { script } from "../facts.tsx";
 import { PILE_OPENS } from "../fight.tsx";
 import { layerOf } from "../grid.tsx";
@@ -36,7 +35,7 @@ import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
 import { OPEN_TAKE_OUT, choiceParts, rewardParts, shopParts } from "../views.tsx";
 import { phoneHandSlots } from "../phone/fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { fullestOf } from "../offer.tsx";
+import { shutInOf } from "../offer.tsx";
 import { phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneTitleLayout } from "../phone/pages.tsx";
 import { AIM_WHY } from "../phone/play.tsx";
 import { BAR_H, FOOT, PHONE_SIZES, TAP } from "../phone/rect.tsx";
@@ -170,7 +169,7 @@ describe("the run's pages on a phone", () => {
       const rows = Math.max(12, ...map.stops.map((x) => (x.row ?? 0) + 1));
       const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((x) => (x.row ?? 0) === r).length);
       const choice = choiceParts(model);
-      const l = phoneRunLayout(box.size, { bar: barNeedsOf(o, true), rows, perRow, offers: choice.things.map((t) => t.what), rested: model.rest?.heal != null, plain: choice.plain.length });
+      const l = phoneRunLayout(box.size, { bar: barNeedsOf(o, true), rows, perRow, rested: model.rest?.heal != null, plain: choice.plain.length });
       const plan = tagsWith(markup, { "data-plan-across": null });
       expect(plan.length, at(s)).toBe(1);
       near(boxOf(plan[0]!), l.plan, `${at(s)} the plan`);
@@ -200,15 +199,9 @@ describe("the run's pages on a phone", () => {
       expect(faces.length, at(s)).toBe(parts.cards.length);
       const l = phoneRewardLayout(box.size, {
         bar: barNeedsOf(o, true),
-        cell: fullestOf(o).length > 0,
+        cell: shutInOf(o).length > 0,
         cards: parts.cards.length,
-        trophies: parts.trophies.map((t) => `${t.name} ${t.text}`),
         paid: o.paid !== undefined,
-        story: (() => {
-          const close = o.screen.view === "reward" && o.screen.choice.choice === "bossRelic" ? null : closing(o);
-          return close === null ? null : `${close.by} ${close.text}`;
-        })(),
-        opening: o.screen.view === "reward" && o.screen.opening === true,
         ways: parts.plain.length,
         bag: bagWords(o, 1, true),
       });
@@ -227,26 +220,30 @@ describe("the run's pages on a phone", () => {
     }
   });
 
-  it("stands Nan's shelf at the layout's goods, the take-out behind one control, and LEAVE", () => {
+  it("stands the Shop's trays at the layout's, each one control with its two things and its tag, the take-out behind one, and LEAVE", () => {
     for (const s of PHONES) {
       const { markup, model, box } = onPhone(frame("shop"), s);
       const o = pageObs(model)!;
       const parts = shopParts(model);
-      const faces = tagsWith(markup, { "data-card-zone": "shop" }).filter((t) => /data-control="face-/.test(t));
-      const goods = parts.cards.length + parts.own.length;
-      expect(faces.length, at(s)).toBe(goods);
-      const l = phoneShopLayout(box.size, { bar: barNeedsOf(o, true), cards: goods, trophies: parts.trophies.length, removal: true, story: markup.includes("data-story-line") });
-      for (const t of faces) {
-        expect(Math.abs(boxOf(t).w - l.goods.w), at(s)).toBeLessThanOrEqual(1);
+      const trays = tagsWith(markup, { "data-tray": null });
+      expect(trays.length, at(s)).toBe(parts.trays.length);
+      const l = phoneShopLayout(box.size, { bar: barNeedsOf(o, true), trays: parts.trays.length });
+      // Each stands in its own hatch, measured from the machine's window, where the first one is.
+      const hatch = (i: number): Rect => l.parts.find((p) => p.name === `tray ${i + 1}`)!.r;
+      for (const [i, t] of trays.entries()) {
+        const { x, y, w, h } = hatch(i);
+        expect(boxOf(t), at(s)).toEqual({ x: x - hatch(0).x, y: y - hatch(0).y, w, h });
         expect(Math.min(boxOf(t).w, boxOf(t).h), at(s)).toBeGreaterThanOrEqual(TAP);
       }
+      expect(tagsWith(markup, { "data-mini": null }).length, at(s)).toBe(2 * parts.trays.length);
+      expect(tagsWith(markup, { "data-tag": null }).length, at(s)).toBe(parts.trays.length);
       // The take-out is one control; his deck is not drawn until it is pressed.
       const open = tagsWith(markup, { "data-control": "take-out-open" });
       expect(open.length, at(s)).toBe(1);
       expect(Math.min(boxOf(open[0]!).w, boxOf(open[0]!).h), at(s)).toBeGreaterThanOrEqual(TAP);
       expect(tagsWith(markup, { "data-card-zone": "remove" }), at(s)).toEqual([]);
       expect(tagsWith(markup, { "data-way": null }).length, at(s)).toBeGreaterThan(0);
-      // Pressed, it opens the deck over the shelf, which is out of reach until Back shuts it.
+      // Pressed, it opens the deck over the machine, which is out of reach until Back shuts it.
       const opened = onPhone(frame("shop"), s, "touch", (store) => store.send({ kind: "local", msg: OPEN_TAKE_OUT })).markup;
       expect(tagsWith(opened, { "data-region": "take-out" }), at(s)).toHaveLength(1);
       expect(tagsWith(opened, { "data-control": WAY_BACK }), at(s)).toHaveLength(1);
@@ -355,7 +352,7 @@ describe("the words for the hand that plays", () => {
     expect(sayFor("touch", AIM_WHY)).toBe("Tap a loose thing to play it on. One in the cage can't be picked.");
     for (const [, touch] of TOUCH_SAYS) expect(touch).not.toMatch(MOUSE_WORDS);
     // No false hits: the Clicker trophy keeps its name, and no card's or trophy's words change, at any tier.
-    expect(sayFor("touch", "Clicker: Each time a thing runs into the cage, gain 2 Block.")).toBe("Clicker: Each time a thing runs into the cage, gain 2 Block.");
+    expect(sayFor("touch", "Clicker: Cards that count heads in the cage count 2 more.")).toBe("Clicker: Cards that count heads in the cage count 2 more.");
     const ctx = { game, combat: null };
     for (const c of Object.values(game.content.cards)) for (let tier = 0; tier <= topTier(game); tier++) expect(sayFor("touch", cardTextAt(ctx, c, tier))).toBe(cardTextAt(ctx, c, tier));
     for (const r of Object.values(game.content.relics)) {

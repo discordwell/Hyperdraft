@@ -9,7 +9,7 @@
 // feed a system feed it more, and the Flashlight's window is 2 (legwork.ts).
 
 import type { Amount, Condition, Count, Effect, RelicDef, RelicRarity, StaticMod, Sym, Trigger } from "@yard/core";
-import { relicId } from "@yard/core";
+import { THROUGH_BLOCK, relicId } from "@yard/core";
 import { allEnemies, apply, block, damage, draw, gainEnergy } from "../dsl.ts";
 
 function relic(id: string, name: string, rarity: RelicRarity, triggers: readonly Trigger[], statics: readonly StaticMod[] = []): RelicDef {
@@ -22,8 +22,9 @@ const nextTurn = (...effect: Effect): Effect => [{ op: "delay", effect }];
 const spendOneMore: Effect = [{ op: "spendLimit", delta: 1, lasts: "turn" }];
 /** Form F2 of the doubled pool: "Whenever you spend a boot card" (a wild counts, rule 2). */
 const spends = (has: Sym, effect: Effect): Trigger => ({ on: "cardSpent", when: { cond: "subjectHas", has }, effect });
-/** "for each card in your window": n a card. */
-const perWindow = (n: number): Amount => ({ base: 0, per: n, of: { count: "windowSize" } });
+/** `base`, and n for each card in your window. */
+const perWindow = (n: number, base = 0): Amount => ({ base, per: n, of: { count: "windowSize" } });
+const differentSpent: Count = { count: "differentSymbols", in: "spent" };
 
 // Bruiser (boot)
 
@@ -32,19 +33,20 @@ export const BRASS_KNUCKLES = relic("brass_knuckles", "Brass Knuckles", "common"
 ]);
 
 export const MOUTHGUARD = relic("mouthguard", "Mouthguard", "common", [
+  { on: "enemyAttacked", when: THROUGH_BLOCK, effect: [{ op: "gainGrit", n: 1 }] },
   { on: "statusApplied", to: "player", by: "enemy", when: null, effect: [block(3)] },
 ]);
 
 // 2026-12-06, BRIEF 5.10 (no cap kept only for safety): Lead Pipe's stop at 4 Grit (ruling 13) is gone. Grit dies with
 // the fight (rule 97), so kills farmed in a room that keeps sending people pay only inside it, by ending it sooner; the
 // spikes design measured no fight longer with it uncapped. Prize Belt keeps its cap, which guards a real loop: with
-// Double Shift and kills that refill, the spend limit would climb without end.
+// kills that refill, the spend limit would climb without end.
 export const LEAD_PIPE = relic("lead_pipe", "Lead Pipe", "uncommon", [
   { on: "enemyDefeated", when: null, effect: [{ op: "gainGrit", n: 2 }] },
 ]);
 
 export const PRIZE_BELT = relic("prize_belt", "Prize Belt", "rare", [
-  { on: "enemyDefeated", when: { cond: "compare", of: { count: "spendLimit" }, atMost: 2 }, effect: spendOneMore },
+  { on: "enemyDefeated", when: null, effect: [draw(1), { op: "if", cond: { cond: "compare", of: { count: "spendLimit" }, atMost: 2 }, then: spendOneMore, else: [] }] },
 ]);
 
 export const FIGHT_CARD = relic("fight_card", "Fight Card", "common", [
@@ -55,13 +57,16 @@ export const STEEL_TOES = relic("steel_toes", "Steel Toes", "uncommon", [spends(
 
 // Legwork (lens)
 
-export const POCKET_LOUPE = relic("pocket_loupe", "Pocket Loupe", "common", [], [{ mod: "scryBonus", n: 1 }]);
+export const POCKET_LOUPE = relic("pocket_loupe", "Pocket Loupe", "common", [
+  { on: "turnStart", when: turnOne, effect: [{ op: "giveBoth" }] },
+], [{ mod: "scryBonus", n: 1 }]);
 
 export const FIELD_GLASSES = relic("field_glasses", "Field Glasses", "common", [
   { on: "scried", when: null, effect: [{ op: "damage", amount: 3, times: 1, target: allEnemies }] },
 ]);
 
 export const FLASHLIGHT = relic("flashlight", "Flashlight", "uncommon", [
+  { on: "turnStart", when: turnOne, effect: [{ op: "turnUp", n: 3 }] },
   { on: "turnEnd", when: atLeast({ count: "windowSize" }, 2), effect: nextTurn(gainEnergy(1)) },
 ]);
 
@@ -76,7 +81,8 @@ export const MONOCLE = relic("monocle", "Monocle", "common", [spends("lens", nex
 
 /** Form F4 of the doubled pool: a trigger on your own Grit prints "Whenever you gain Grit". */
 export const RANGE_FINDER = relic("range_finder", "Range Finder", "uncommon", [
-  { on: "statusApplied", to: "player", status: "grit", when: null, effect: [damage(perWindow(2), { target: allEnemies })] },
+  { on: "encounterStart", when: null, effect: [{ op: "gainGrit", n: 1 }] },
+  { on: "statusApplied", to: "player", status: "grit", when: null, effect: [damage(perWindow(2, 3), { target: allEnemies })] },
 ]);
 
 // Grifter (lips)
@@ -86,12 +92,14 @@ export const CALLING_CARD = relic("calling_card", "Calling Card", "common", [
 ]);
 
 export const SWITCHBLADE = relic("switchblade", "Switchblade", "common", [
+  { on: "encounterStart", when: null, effect: [apply("bleeding", 2, allEnemies)] },
   { on: "statusApplied", to: "enemy", status: "bleeding", when: null, effect: [{ op: "damage", amount: 3, times: 1, target: { sel: "subject" } }] },
 ]);
 
 // 2026-12-06, BRIEF 5.10 (narrow conditions): the two statuses that pay in damage, not all three, the narrowest
 // condition in the game (tune-damage-census).
 export const RAP_SHEET = relic("rap_sheet", "Rap Sheet", "uncommon", [
+  { on: "encounterStart", when: null, effect: [apply("exposed", 1, allEnemies), apply("bleeding", 1, allEnemies)] },
   { on: "turnStart", when: { cond: "statusesOnEnemies", statuses: ["exposed", "bleeding"] }, effect: [gainEnergy(1)] },
 ]);
 
@@ -102,7 +110,8 @@ export const FORGED_WARRANT = relic("forged_warrant", "Forged Warrant", "rare", 
 export const PARTY_LINE = relic("party_line", "Party Line", "common", [spends("lips", [apply("shaken", 1, allEnemies)])]);
 
 export const DOSSIER = relic("dossier", "Dossier", "uncommon", [
-  { on: "statusApplied", to: "enemy", status: "shaken", when: null, effect: [damage(perWindow(2), { target: { sel: "subject" } })] },
+  { on: "encounterStart", when: null, effect: [apply("shaken", 1, allEnemies)] },
+  { on: "statusApplied", to: "enemy", status: "shaken", when: null, effect: [damage(perWindow(2, 3), { target: { sel: "subject" } })] },
 ]);
 
 // Fixer (key)
@@ -129,13 +138,15 @@ export const TWO_HEADED_COIN = relic("two_headed_coin", "Two-Headed Coin", "comm
   { on: "cardDrawnPaired", when: null, effect: [apply("bleeding", 1, allEnemies)] },
 ]);
 
-/** Form F1 of the doubled pool: a scry bonus that holds only while its condition does, read as each scry begins. */
-export const SHINER = relic("shiner", "Shiner", "uncommon", [], [{ mod: "scryBonus", n: 2, when: atLeast({ count: "pairedInHand" }, 3) }]);
+/** The black eye is the point: what a blow took off you goes back to the one who threw it, twice over. */
+export const SHINER = relic("shiner", "Shiner", "uncommon", [
+  { on: "enemyAttacked", when: null, effect: [{ op: "damage", amount: { base: 0, per: 2, of: { count: "tookFromYou" } }, times: 1, target: { sel: "subject" } }] },
+]);
 
 // Scholar (book)
 
 export const READING_GLASSES = relic("reading_glasses", "Reading Glasses", "common", [
-  { on: "hunch", when: null, effect: [block(4)] },
+  { on: "turnEnd", when: null, effect: [block({ base: 0, per: 2, of: differentSpent })] },
 ]);
 
 export const FOUNTAIN_PEN = relic("fountain_pen", "Fountain Pen", "common", [
@@ -146,17 +157,24 @@ export const FOUNTAIN_PEN = relic("fountain_pen", "Fountain Pen", "common", [
 // at 4 it is a free play-and-spend every turn, a cracking engine; the case side keeps its multipliers and needs no more
 // (BRIEF 5.8: cracking stays easier than fighting, not trivial).
 export const INDEX_BOX = relic("index_box", "Index Box", "uncommon", [
-  { on: "turnStart", when: atLeast({ count: "differentSymbols", in: "hand" }, 5), effect: [{ op: "giveBoth" }] },
+  {
+    on: "turnStart", when: null,
+    effect: [
+      { op: "if", cond: { cond: "compare", of: { count: "differentSymbols", in: "hand" }, atMost: 3 }, then: [draw(1)], else: [] },
+      { op: "if", cond: atLeast({ count: "differentSymbols", in: "hand" }, 5), then: [{ op: "giveBoth" }], else: [] },
+    ],
+  },
 ]);
 
 export const LITTLE_BLACK_BOOK = relic("little_black_book", "Address Book", "rare", [], [{ mod: "symbolIsWild", symbol: "book" }]);
 
 export const INK_BLOTTER = relic("ink_blotter", "Ink Blotter", "common", [
-  { on: "hunch", when: null, effect: [apply("bleeding", 2, allEnemies)] },
+  { on: "turnEnd", when: atLeast(differentSpent, 3), effect: [apply("bleeding", 2, allEnemies)] },
 ]);
 
 export const POLICE_GAZETTE = relic("police_gazette", "Police Gazette", "rare", [
-  { on: "hunch", when: null, effect: [damage(perWindow(4), { target: allEnemies })] },
+  { on: "turnStart", when: turnOne, effect: [{ op: "hunch" }] },
+  { on: "hunch", when: null, effect: [damage(perWindow(4, 6), { target: allEnemies })] },
 ]);
 
 export const archetypeRelics: readonly RelicDef[] = [

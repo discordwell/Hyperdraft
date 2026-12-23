@@ -38,9 +38,9 @@ function files(dir: string): string[] {
   });
 }
 
-/** The files that name no game, under `yard` (the yard/ folder): the shell's outside its tests, and the client template's. */
+/** The files that name no game, under `yard` (the yard/ folder): the shell's outside its tests, and the pages a new game's client starts from. */
 export function heldFiles(yard: string): string[] {
   const shell = join(yard, "packages/shell");
   const inTests = (f: string) => relative(shell, f).split("/").includes("test");
-  return [...files(shell).filter((f) => !inTests(f)), ...files(join(yard, "harness/scaffold/client"))];
+  return [...files(shell).filter((f) => !inTests(f)), ...["harness/scaffold/client", "harness/ground/client"].flatMap((d) => files(join(yard, d)))];
 }

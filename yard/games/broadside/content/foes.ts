@@ -3,7 +3,7 @@
 // each driver begins: x, y, heading, and for a late one the turn it comes in. A fight may mirror the whole of it.
 
 import type { Kind, LineUp } from "../fight/index.ts";
-import type { Group } from "../rules/types.ts";
+import type { Group } from "../../../packages/run/src/types.ts";
 
 export const FOES = {
   // Quick and thin: the only one that honks ahead, at everything in line.

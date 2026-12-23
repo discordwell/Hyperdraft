@@ -30,6 +30,21 @@ describe("Harrow's terms", () => {
     expect(words.filter((w, i) => words.indexOf(w) !== i && !["reinforcements", "rest site"].includes(w)), "a word brought to two pages").toEqual([]);
   });
 
+  it("name no friend of the story as an enemy before the act that makes him one", async () => {
+    const people = new Set(Object.values(noir.content.people).map((p) => p.name));
+    const later = (await askFor(readManifest("four-dollars")))!.later!;
+    expect(later.filter((p) => people.has(p.title) && p.unsaid !== true).map((p) => p.title)).toEqual(["Alderman Ashworth"]);
+  });
+
+  it("say what a piece of the kit does in every last case", () => {
+    const kinds = ["bell", "candle", "chant", "chalk"] as const;
+    const last = noir.content.acts.at(-1)!;
+    const others = (last.others?.bosses ?? []).map((b) => noir.content.cases[b.fallback]!);
+    expect(others.length).toBeGreaterThan(0);
+    for (const c of others) for (const kind of kinds) expect(c.beats.flatMap((b) => b.steps).filter((s) => (s.startFrom ?? []).some((f) => "piece" in f && f.piece === kind && f.amount === 1)), `${c.id} ${kind}`).toHaveLength(1);
+    expect(last.boss.variants.length).toBeGreaterThan(0);
+  });
+
   it("say no rule by its number, and nothing unread from the pack", () => {
     const lines = terms.terms.flatMap((t) => [t.short, ...t.page]);
     expect(lines.filter((l) => /\brules? \d|undefined|NaN|null/.test(l))).toEqual([]);

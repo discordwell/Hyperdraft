@@ -4,7 +4,8 @@ A move's id is the rules' own move joined by ":" ("lay:17:2"), so both ports bel
 ``PORT`` is the bots' and says of a hidden card only that it is a card; ``HAND`` is the person's and names their cards.
 
 What a move is about, for the hand that makes it: ``source`` the card it is made with, ``placement`` a place
-("cell/2" for what lies in it, "door/2" for its corridor; 0 is the office), ``targets`` cards and doors.
+("cell/2" for what lies in it, "door/2" for its corridor, "lock/2" for the
+lock on it; 0 is the office), ``targets`` cards and doors.
 Ids: a card anybody may see is "k<number>"; one hidden from the seat goes by where it is ("in/2", "door/2/0", counted
 from the inside), so its id tells nothing.
 """
@@ -15,7 +16,8 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
-from src.engine.scp_core import GUARDS, MONSTER, OFFICE, SHOT, THIEVES, TRAP, Site
+from src.cards.scp.thieves import RITE
+from src.engine.scp_core import DOORS_EACH, GUARDS, MONSTER, OFFICE, SHOT, THIEVES, TRAP, Site
 
 SEATS = ("guards", "thieves")
 KIND = {"main": "main", "close": "rez", "door": "break", "last": "choice", "drop": "choice"}
@@ -31,11 +33,12 @@ class Game:
 
     site: Site
     plays: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
+    read: Optional[dict[int, float]] = None  # what the thieves make of the laid cards as they lie (``reading``), once somebody asked
 
     def __deepcopy__(self, memo: Any) -> "Game":
-        return self.copy()
+        return self.copied()
 
-    def copy(self) -> "Game":
+    def copied(self) -> "Game":
         return Game(self.site.clone(), [dict(p) for p in self.plays])
 
 
@@ -45,6 +48,17 @@ def seat_name(side: int) -> str:
 
 def place_name(place: int) -> str:
     return "the office" if place == OFFICE else f"cell {place}"
+
+
+def _part(word: str) -> Any:
+    if "/" in word:
+        return tuple(map(_part, word.split("/")))
+    return int(word) if word.lstrip("-").isdigit() else word
+
+
+def move_of(ident: str) -> tuple:
+    """The rules' move that ``Port.action`` calls ``ident``."""
+    return tuple(map(_part, ident.split(":")))
 
 
 def card_id(s: Site, c: int, side: int) -> str:
@@ -76,7 +90,20 @@ class Port:
         out = [self.action(s, m) for m in s.moves()]
         if self.own and turn[1] == "main":
             out += self._refused(s, turn[0], {(a.kind, a.source, a.placement) for a in out})
+        if self.own and turn[1] == "door":
+            out += self._unbroken(s, {a.source for a in out if a.kind == "break"})
         return out
+
+    def _unbroken(self, s: Site, on: set) -> list[Action]:
+        """Before a closed door: who would break it and cannot pay, or that nobody can."""
+        run = s.run
+        door = run.path[run.at]
+        who, purse = s.breakers(door), s.money[THIEVES] + run.purse
+        if not who:
+            kind = s.cards[door].door
+            return [Action("nobreak", "Break it", "break", disabled_reason=f"Nobody in your crew breaks {'an' if kind[0] in 'aeiou' else 'a'} {kind}")]
+        return [Action(f"nobreak:{c}", f"{s.cards[c].name} breaks it: {s.toll(door, c, run.place)}", "break", f"k{c}",
+                       disabled_reason=f"It costs {s.toll(door, c, run.place)}, and you have {purse}") for c in who if f"k{c}" not in on]
 
     def _refused(self, s: Site, side: int, on: set) -> list[Action]:
         """What the person may reach for and cannot do now, with the reason."""
@@ -84,6 +111,9 @@ class Port:
         have = {source for _kind, source, _place in on}
         for c in s.hand[side]:
             card = s.cards[c]
+            if card.door and s.acts > 0:
+                out += [Action(f"no:{c}:{p}", card.name, "door", f"k{c}", placement=f"door/{p}", disabled_reason=f"No more than {DOORS_EACH} doors fit")
+                        for p, cell in enumerate(s.cells) if len(cell.doors) >= DOORS_EACH]
             if f"k{c}" in have and (card.kind in (MONSTER, TRAP) or card.cost <= s.money[side] or card.door):
                 continue
             if card.kind in (MONSTER, TRAP) or card.door:
@@ -95,12 +125,12 @@ class Port:
                 out.append(Action(f"no:{c}", card.name, "play", f"k{c}", disabled_reason=why))
         if side == GUARDS:
             for p in s.laid():
-                if ("lock", None, f"cell/{p}") not in on and s.cards[s.cells[p].card].kind == MONSTER:
+                if ("lock", None, f"lock/{p}") not in on and s.cards[s.cells[p].card].kind == MONSTER:
                     cell = s.cells[p]
                     need = s.need(cell.card, p)
                     why = (f"It needs {need} heat and has {cell.heat}" if cell.heat < need else
                            "It was laid this turn: it must stay a night first" if cell.laid >= s.turn else "No actions left")
-                    out.append(Action(f"nolock:{p}", f"Lock up {s.cards[cell.card].name} in {place_name(p)}", "lock", placement=f"cell/{p}",
+                    out.append(Action(f"nolock:{p}", f"Lock up {s.cards[cell.card].name} in {place_name(p)}", "lock", placement=f"lock/{p}",
                                       disabled_reason=why))
         else:
             for p in range(len(s.cells)):
@@ -128,7 +158,7 @@ class Port:
             return make(f"Heat {place_name(m[1])}", placement=f"cell/{m[1]}")
         if verb == "lock":
             c = s.cells[m[1]].card
-            return make(f"Lock up {cards[c].name} in {place_name(m[1])}", placement=f"cell/{m[1]}", chance=cards[c].key in DRAWS)
+            return make(f"Lock up {cards[c].name} in {place_name(m[1])}", placement=f"lock/{m[1]}", chance=cards[c].key in DRAWS)
         if verb in ("lay", "door"):
             place = f"{'cell' if verb == 'lay' else 'door'}/{m[2]}"
             if self.own:
@@ -167,7 +197,10 @@ class Port:
             does = "burn" if card.key == "injury" else "sell"
             return make(f"{name}: {does} {s.cards[t].name}", targets=(f"k{t}",), **more)
         if card.key == "fire":
-            return make(f"{name}: {s.cards[t[1]].name}", targets=(f"k{t[1]}",), **more)
+            d = s.cells[t[0]].doors[t[1]]
+            more["chance"] = s.hidden_from(side, d)  # it lies there for all to read once it is wrecked
+            what = f"door {t[1] + 1} before {place_name(t[0])}" + ("" if s.hidden_from(side, d) else f", {s.cards[d].name}")
+            return make(f"{name}: {what}", targets=(card_id(s, d, side),), **more)
         if card.key == "rewrite":
             return make(f"{name}: {s.cards[t[0]].name} to {place_name(t[1])}", targets=(f"k{t[0]}",), placement=f"cell/{t[1]}", **more)
         if card.key == "archivist":
@@ -181,13 +214,16 @@ class Port:
         cards, by = s.cards, s.cards[asker].name
         if kind == "back":
             return make("Take nothing more") if x[0] == "stop" else make(f"Take back {cards[x[0]].name}", targets=(f"k{x[0]}",))
+        if kind == "find" and s.cards[asker].key == "embassy":
+            return make(f"Hire {cards[x].name} for {cards[x].cost}", targets=(f"k{x}",))
         if kind == "find":
             return make(f"Take {cards[x].name}", targets=(f"k{x}",)) if self.own else make("Take a card")
         if kind == "crew":
             return make(f"Arrest {cards[x].name}", targets=(f"k{x}",))
         if kind == "press":
-            return (make("Pay them 4 money", placement=f"cell/{x[1]}") if x[0]
-                    else make(f"Show them {place_name(x[1])}", placement=f"cell/{x[1]}"))
+            whom = "them" if self.own else "you"  # the thieves hear it as done to them
+            return (make(f"Pay {whom} 4 money") if x[0]
+                    else make(f"Show {whom} {place_name(x[1])}", placement=f"cell/{x[1]}", chance=True))  # seen is seen, and the director draws for a lie
         if kind == "heat":
             return make(f"{x[1]} heat on {place_name(x[0])}", placement=f"cell/{x[0]}")
         raise ValueError(kind)
@@ -211,9 +247,11 @@ class Port:
         if verb == "take":
             n = s.bite(door, run.place)
             shot = s.cards[door].door == SHOT
-            return make(f"Walk on: {n} of your cards burn" if shot else f"Walk on: {n} heat", chance=blind or shot)
+            burn = f"{n} of {'your' if self.own else 'their'} cards {'burns' if n == 1 else 'burn'}"
+            return make(f"Walk on: {burn}" if shot else f"Walk on: {n} heat", chance=blind or shot)
         if verb == "way":
-            return make(f"{s.cards[m[1]].name}: walk past it", source=f"k{m[1]}", chance=blind or s.cards[m[1]].key == "redline")
+            fee = {"redline": f", burning {RITE}", "king": ", and he is gone", "borrowedlock": ", and it is used up"}.get(s.cards[m[1]].key, "")
+            return make(f"{s.cards[m[1]].name}: walk past it{fee}", source=f"k{m[1]}", chance=blind or s.cards[m[1]].key == "redline")
         if verb == "back":
             return make("Turn back", chance=s.watch[THIEVES])
         return make("Open the last door", chance=True)
@@ -234,6 +272,7 @@ class Port:
             plays[key] = plays.get(key, 0) + 1
         s.log = []
         s.do(move)
+        game.read = None
         return Result(True, events=tuple(e["what"] for e in s.log))
 
     def outcome(self, game: Game) -> Optional[Outcome]:
@@ -263,9 +302,10 @@ class Port:
                 "cells": [[c.card, c.heat, c.doors, c.laid, c.moved] for c in s.cells], "over": s.over, "asks": len(s.asks)}
 
 
-def redeal(s: Site, side: int, rng: random.Random) -> None:
+def redeal(s: Site, side: int, rng: random.Random, known: Optional[dict[int, float]] = None) -> None:
     """Deal everything ``side`` cannot see again, in place: the other side's hidden cards among the places they may lie,
-    and the order of both decks. A laid card is a monster as often as the thieves would think so, seeing what they see."""
+    and the order of both decks. A laid card is a monster as often as the thieves would think so, seeing what they see:
+    by ``known``, cell -> chance, where they have read it, else by the quick player's rule of thumb."""
     s.rng = rng.getrandbits(64)
     other = 1 - side
     s.deck[side].sort()
@@ -290,12 +330,14 @@ def redeal(s: Site, side: int, rng: random.Random) -> None:
                     + [s.hand[other][i] for i in hand] + s.deck[other])
     rng.shuffle(hidden)
     pooled = pool(s)
-    chances = [belief(s, p, THIEF, pooled) for p in laid]
+    chances = [known[p] if known is not None and p in known else belief(s, p, THIEF, pooled) for p in laid]
 
-    def take(want: Any) -> int:
-        for i, c in enumerate(hidden):
-            if want(cards[c]):
-                return hidden.pop(i)
+    def take(*wants: Any) -> int:
+        """A hidden card of the first sort of which there is one, else any."""
+        for want in wants:
+            for i, c in enumerate(hidden):
+                if want(cards[c]):
+                    return hidden.pop(i)
         return hidden.pop()
 
     was = {}
@@ -311,7 +353,8 @@ def redeal(s: Site, side: int, rng: random.Random) -> None:
             waited = cell.laid < s.turn - 1
             cell.card = take(lambda card: card.kind == MONSTER and (card.need > cell.heat or not waited))
         else:
-            cell.card = take(lambda card: card.kind == TRAP) if rng.random() < .4 else take(lambda card: card.kind != MONSTER)
+            wants = [lambda card: card.kind == TRAP, lambda card: card.kind != MONSTER]
+            cell.card = take(*wants[rng.random() >= .4:])
     for i in hand:
         s.hand[other][i] = hidden.pop()
     s.deck[other] = hidden

@@ -1,6 +1,6 @@
 // Delve's pages between fights (views.tsx, grid.tsx): the run page is the act's map, drawn by the shell's RunMap from
 // the run's own map (core `MapView`), every stop open now a control and every stop's kind shown ahead; the harder way is
-// marked "Harder" with the ore it pays; the reward and the run page give every legal action a control (the cards,
+// marked "Harder" with the keepsake it pays and a plain fight with its ore; the reward and the run page give every legal action a control (the cards,
 // skip, a relic, the forge); the forge's offers are read as cards of the deck with a price in ore. Each page's model is
 // built from the pack's own run as the contract types it (shape.tsx `DelveObs`, inner actions wrapped).
 //
@@ -12,7 +12,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState, RelicId } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -21,79 +21,41 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { harderPay, harderPayWords, oreOf } from "../../mechanics/course/forge.ts";
+import { plainPay, plainPayWords } from "../../mechanics/course/forge.ts";
 import { metalInk } from "../bar.tsx";
-import { HARDER, HERE_ART, MARK_H, harderAhead, layerOf, mapGlyphs, placeArt, sectionFit, stopCentres, stopPays } from "../grid.tsx";
+import { DIG_ON_KEY } from "../digon.tsx";
+import { waitingAt } from "../../mechanics/course/hard-rooms.ts";
+import { HARDER, layerOf, mapGlyphs, markH, paysAhead, stopPays, stopsOpen } from "../grid.tsx";
+import { deskPlaces, hillOf, roomStates } from "../hillmap.tsx";
+import { RUN } from "../skin.tsx";
+import { PLACE } from "../skin/cut.ts";
+import type { Hill } from "../skin/hillmap.ts";
+import { hillMap, roomSeat, wayInto, wrenIn } from "../skin/hillmap.ts";
+import type { Raster } from "../skin/voxels.ts";
+import { engine } from "../engine.tsx";
 import client from "../index.tsx";
+import { artOf } from "../lastdig.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { BAR, forgeOffers, mapBox, rewardParts, runForge, runParts } from "../views.tsx";
-
-/** The pack's observation as the client's engine gives it off a fight: the row empty, no turn, every action wrapped. */
-function obsOf(s: GameState): DelveObs {
-  const inner = observe(game, s);
-  const legal = inner.legal.map((l): Legal<Shape> => ({ key: l.key as unknown as ActionKey, action: { t: "inner", action: l.action } }));
-  return { inner, row: [], ore: oreOf((s.run.mech?.["course"] ?? null) as never), turn: null, legal };
-}
+import { doesOf, obsOf, played } from "./deep-run.ts";
 
 const modelOf = (o: DelveObs): Model => ({ obs: o, shown: o, view: null, legal: o.legal, aim: null, raised: null, opening: null, rested: 0, shell: {} as ShellState });
 
-/** What a stop of the map does, by its kind (content/map.ts `MAP.kinds`). */
-const doesOf = (kind: string) => game.content.map?.kinds[kind]?.does;
 const isHarder = (kind: string): boolean => {
   const d = doesOf(kind);
   return d?.does === "fight" && d.tier === "elite";
 };
 
-/**
- * A run of the pack played on from a new run: each fight turn the hand laid left to right on the first block that keeps
- * the row one the pack takes; between fights the step `pick` chooses (by default: the first choice and every card left,
- * a fight's stop taken where one is open, the trader left), Wren's health topped up at each step, until `stop`.
- */
-function play(seedN: number, stop: (o: DelveObs) => boolean, pick: (o: DelveObs) => string = onward): GameState | null {
-  let s = newRun(game, { seed: seed(seedN), difficulty: "regular" });
-  for (let i = 0; i < 1200 && s.screen.screen !== "over"; i++) {
-    s = { ...s, run: { ...s.run, hp: 999, maxHp: 999 } };
-    const o = obsOf(s);
-    if (stop(o)) return s;
-    if (o.inner.screen.view === "encounter") {
-      const len = (o.inner.screen.mech?.["course"] as { readonly len: number }).len;
-      let row: { readonly uid: number; readonly at: number }[] = [];
-      for (const h of o.inner.screen.hand)
-        for (let at = 0; at < len; at++) {
-          const next = [...row, { uid: h.uid, at }].sort((a, b) => a.at - b.at);
-          if (legalAction(game, s, `endTurn:${next.map((l) => `${l.uid}@${l.at}`).join(",")}`) !== null) {
-            row = next;
-            break;
-          }
-        }
-      const r = step(game, s, { t: "endTurn", payload: row.map((l) => `${l.uid}@${l.at}`).join(",") });
-      if (!r.ok) throw new Error(`a row the pack took was refused: ${JSON.stringify(r.rejected)}`);
-      s = r.state;
-      continue;
-    }
-    const a = legalAction(game, s, pick(o));
-    if (a === null) throw new Error(`not legal: ${pick(o)}`);
-    const r = step(game, s, a.action);
-    if (!r.ok) throw new Error(`refused: ${JSON.stringify(r.rejected)}`);
-    s = r.state;
-  }
-  return null;
-}
-
-/** The way on a player who wants to get on takes: cards left, the trader left, a fight's stop where one is open. */
-function onward(o: DelveObs): string {
-  const legal = o.inner.legal;
-  const of = (t: string) => legal.find((l) => l.action.t === t)?.key;
-  const travel = legal.filter((l) => l.action.t === "travel");
-  const kind = (k: string) => o.inner.run.map?.stops.find((x) => `travel:${x.id}` === k)?.kind ?? "";
-  const fight = travel.find((l) => doesOf(kind(l.key))?.does === "fight") ?? travel[0];
-  return of("skipCard") ?? of("leaveRelic") ?? of("leaveFence") ?? fight?.key ?? legal[0]!.key;
+/** The first state of the run of seed `n` that `stop` holds of (deep-run.ts), or null where the run never comes to one. */
+function play(n: number, stop: (o: DelveObs) => boolean): GameState | null {
+  const { states, met } = played(n, stop);
+  return met ? states.at(-1)! : null;
 }
 
 /** The first run's first reward that offers the forge, and the run page after it (the card left, so the ore is kept). */
 function pages(): { readonly reward: DelveObs; readonly board: GameState } {
   for (let n = 1; n <= 12; n++) {
-    const r = play(n, (o) => o.inner.screen.view === "reward" && o.inner.screen.opening !== true && (o.inner.screen.hub?.length ?? 0) > 0);
+    const r = play(n, (o) => o.inner.screen.view === "reward" && o.inner.screen.opening !== true && forgeOffers(o, o.legal).length > 0);
     const b = play(n, (o) => o.inner.screen.view === "board" && (o.inner.screen.hub?.length ?? 0) > 0);
     if (r !== null && b !== null) return { reward: obsOf(r), board: b };
   }
@@ -101,13 +63,6 @@ function pages(): { readonly reward: DelveObs; readonly board: GameState } {
 }
 
 const { reward, board } = pages();
-
-/** A run page of each act whose map holds a harder stop ahead beside the stops open now. */
-const boards = ([1, 2, 3] as const).map((act) => {
-  const s = play(7, (o) => o.inner.screen.view === "board" && o.inner.run.act === act && harderAhead(o.inner.run.map!).length > 0);
-  if (s === null) throw new Error(`no run page of act ${act} with a harder stop ahead`);
-  return s;
-});
 
 /** Whether a run page offers a travel to a harder stop now. */
 const harderOpen = (o: DelveObs): boolean => o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "travel" && isHarder(o.inner.run.map?.stops.find((x) => x.id === (l.action as { readonly action: { readonly stop: string } }).action.stop)?.kind ?? ""));
@@ -120,6 +75,9 @@ function boardWhere(want: (o: DelveObs) => boolean, what: string): GameState {
   }
   throw new Error(`no seed of 1 to 12 reached a run page where ${what}`);
 }
+
+/** A run page of each act whose map holds a harder stop ahead beside the stops open now. */
+const boards = ([1, 2, 3] as const).map((act) => boardWhere((o) => o.inner.run.act === act && paysAhead(o.inner.run.map!).some((x) => isHarder(x.kind)), `a harder stop is ahead in act ${act}`));
 
 /** A run page whose harder stop is open now (RunMap draws an open stop larger), and one with a harder stop behind. */
 const harderNow = boardWhere(harderOpen, "a harder stop is open");
@@ -135,6 +93,21 @@ function render(s: GameState, w = 1440, h = 900, labels = false): string {
   store.setSettings({ speed: "instant", labels });
   store.loadFixture({ inner: s, row: [] } satisfies DelveState);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+}
+
+/** The act's rock as the run page's picture has it (hillmap.tsx `HillPicture`), at a window size. */
+function pictured(s: GameState, w = 1440, h = 900): Hill {
+  const b = boxFor({ w, h });
+  if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+  const o = engine.observe({ inner: s, row: [] } satisfies DelveState), map = o.inner.run.map!, room = { w: b.box.size.w, h: b.box.size.h - BAR };
+  return hillOf(map, stopsOpen(o.legal), o.inner.run.act, o.dug ?? [], o.heads ?? {}, deskPlaces(map, mapBox(room)), room, 2);
+}
+/** A picture drawn part by part, whole. */
+function whole(parts: Generator<void, Raster>): Raster {
+  for (;;) {
+    const p = parts.next();
+    if (p.done === true) return p.value;
+  }
 }
 
 /** The opening tags in markup that carry an attribute, with any value. */
@@ -173,7 +146,11 @@ describe("the run page: the act's map", () => {
     expect(map.stops.some((x) => x.kind === LAST_STOP)).toBe(true);
     expect(glyphs[LAST_STOP]).toBe("boss");
     const page = render(board);
-    for (const word of new Set(Object.values(map.kinds))) expect(page, word).toContain(`>${html(word)}<`);
+    // 2026-12-23: the map has no key to its kinds, so every sign says its own to whoever points at it.
+    for (const stop of map.stops) {
+      const tag = tagsWithAttr(page, "data-stop").find((t) => t.includes(`data-stop="${stop.id}"`))!;
+      expect(tag, stop.id).toMatch(new RegExp(` data-tip(-line)?="${html(map.kinds[stop.kind]!)}`));
+    }
     for (const stop of map.stops.filter((x) => x.been === undefined && x.says !== "")) expect(page, stop.id).toContain(html(stop.says));
   });
 
@@ -185,7 +162,8 @@ describe("the run page: the act's map", () => {
       const forge = page.slice(page.indexOf('data-region="forge"'));
       const tiles = (forge.match(/data-forge-tiles="(\d+)"/)?.[1] ?? "0");
       if (Number(tiles) < 2) continue;
-      expect(forge.split('data-label-of="tier"').length - 1, "Tier").toBe(1);
+      // A tile with three prices has no room for the tier's mark, nor for its name (views.tsx `TileBody`).
+      expect(forge.split('data-label-of="tier"').length - 1, "Tier").toBeLessThanOrEqual(1);
       expect(forge.split('data-label-of="ore"').length - 1, "Ore").toBeLessThanOrEqual(1);
     }
   });
@@ -224,76 +202,78 @@ describe("the run page: the act's map", () => {
   });
 
   // B5.24-harder-shown and LN46 (the owner, 2026-12-10: "I don't know what the hard fight is"): the harder way is marked
-  // harder and shows what it pays before it is taken (LN117, LN118: the ore the course pays, `Mechanic.pays`).
-  it("marks each harder stop ahead with Harder and the ore it pays, in its metal's ink, and no other stop", () => {
+  // harder, and each fight ahead shows what it pays before it is taken (2026-12-23: a harder one its keepsake, a plain one
+  // the ore the course pays, `Mechanic.pays`), so the two are read against each other on the map.
+  it("marks each harder stop ahead with Harder and its keepsake, each plain fight with its ore in its metal's ink, and no other stop", () => {
     for (const [i, s] of boards.entries()) {
       const act = i + 1;
       const map = obsOf(s).inner.run.map!;
-      const harder = harderAhead(map);
-      expect(harder.length, `act ${act}`).toBeGreaterThan(0);
+      const ahead = paysAhead(map);
+      expect(ahead.some((x) => isHarder(x.kind)) && ahead.some((x) => !isHarder(x.kind)), `act ${act}: both ways ahead`).toBe(true);
       const page = render(s);
-      const marks = tagsWithAttr(page, "data-harder-of");
-      expect(marks.map((t) => /data-harder-of="([^"]+)"/.exec(t)![1]).sort(), `act ${act}`).toEqual(harder.map((x) => x.id).sort());
-      for (const stop of harder) {
-        const at = page.indexOf(`data-harder-of="${stop.id}"`);
-        const mark = page.slice(at, page.indexOf("</span></span></span>", at));
-        expect(mark).toContain(`>${HARDER}<`);
-        const pays = stopPays(stop);
-        expect(pays.length, `act ${act}: ${stop.id} pays ore`).toBe(1);
-        // The ore the stop says it pays is what the course's close pays for a harder fight of this act.
-        const caseId = s.run.map!.stops.find((x) => x.id === stop.id)!.case!;
-        const more = harderPay(game, caseId)!;
-        expect(pays[0]).toEqual({ n: more.n, metal: more.metal, says: harderPayWords(more) });
-        expect(stop.says, `act ${act}`).toContain(harderPayWords(more));
+      const marks = tagsWithAttr(page, "data-pays-of");
+      expect(marks.map((t) => /data-pays-of="([^"]+)"/.exec(t)![1]).sort(), `act ${act}`).toEqual(ahead.map((x) => x.id).sort());
+      for (const stop of ahead) {
+        const at = page.indexOf(`data-pays-of="${stop.id}"`);
+        const mark = page.slice(at, Math.min(...["data-pays-of=", "</div>"].map((x) => page.indexOf(x, at + 1)).filter((x) => x > 0)));
+        expect(mark.includes(`>${HARDER}<`), stop.id).toBe(isHarder(stop.kind));
+        expect(mark.includes("data-pay-keepsake"), stop.id).toBe(isHarder(stop.kind));
+        // The ore the stop says it pays is what the course's close pays for a plain fight of this act; a harder one pays none.
+        const more = plainPay(game, s.run.map!.stops.find((x) => x.id === stop.id)!.case!);
+        expect(stopPays(stop), stop.id).toEqual(more === null ? [] : [{ n: more.n, metal: more.metal, says: plainPayWords(more) }]);
+        expect(more === null, stop.id).toBe(isHarder(stop.kind));
+        if (more === null) continue;
+        expect(stop.says, `act ${act}`).toContain(plainPayWords(more));
         expect(mark).toContain(`data-pay="${more.n}"`);
         expect(mark).toContain(`+${more.n}`);
         expect(mark).toContain(`--ore-fill:${metalInk(more.metal)}`);
       }
-      // A plain stop wears no mark.
-      for (const stop of map.stops.filter((x) => !isHarder(x.kind))) expect(page).not.toContain(`data-harder-of="${stop.id}"`);
     }
   });
 
-  // The marks hang under the stop RunMap draws: the sums grid.tsx `stopCentres` keeps are RunMap's own (ask A1-map-marks).
-  it("hangs each harder mark under the stop the shell's map draws, at every size of the grid", () => {
-    const s = boards[0]!;
-    const map = obsOf(s).inner.run.map!;
-    for (const [w, h] of SIZE_GRID) {
-      const b = boxFor({ w, h });
-      if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-      const box = mapBox({ w: b.box.size.w, h: b.box.size.h - BAR });
-      const page = render(s, w, h);
-      const centres = stopCentres(map, box.w, box.h);
-      for (const stop of harderAhead(map)) {
-        const tag = tagsWithAttr(page, "data-stop").find((t) => t.includes(`data-stop="${stop.id}"`))!;
-        const size = px(tag, "width");
-        const drawn = { x: px(tag, "left") + size / 2, y: px(tag, "top") + size / 2 };
-        const c = centres.at.get(stop.id)!;
-        expect(Math.abs(drawn.x - c.x), `${w}x${h} ${stop.id}`).toBeLessThanOrEqual(0.5);
-        expect(Math.abs(drawn.y - c.y), `${w}x${h} ${stop.id}`).toBeLessThanOrEqual(0.5);
-        const mark = tagsWithAttr(page, "data-harder-of").find((t) => t.includes(`data-harder-of="${stop.id}"`))!;
-        expect(Math.abs(px(mark, "left") - c.x), `${w}x${h} ${stop.id}`).toBeLessThanOrEqual(0.5);
-        expect(px(mark, "top"), `${w}x${h} ${stop.id}: under its stop`).toBeGreaterThan(c.y);
+  // A sign stands in its room of the picture (hillmap.tsx `deskPlaces`), and what the room pays hangs under the sign: from
+  // its left edge on in a hard room, where whoever waits stands at the sign's left.
+  it("stands each sign in its room of the rock and hangs its mark under it, at every size of the grid", () => {
+    for (const s of boards) {
+      const map = obsOf(s).inner.run.map!;
+      for (const [w, h] of SIZE_GRID) {
+        const b = boxFor({ w, h });
+        if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+        const page = render(s, w, h), room = { w: b.box.size.w, h: b.box.size.h - BAR }, { rooms, signs, size } = deskPlaces(map, mapBox(room));
+        const open = obsOf(s).legal.map((l) => l.key as string);
+        for (const stop of map.stops.filter((x) => x.been !== "taken")) {
+          const at = `${w}x${h} ${stop.id}`, tag = tagsWithAttr(page, "data-stop").find((t) => t.includes(`data-stop="${stop.id}"`))!, r = rooms.get(stop.id)!, sign = signs.get(stop.id)!;
+          const drawn = px(tag, "width"), x = px(tag, "left"), y = px(tag, "top");
+          expect(drawn, at).toBeCloseTo(open.includes(`travel:${stop.id}`) ? size * 1.12 : size, 1);
+          expect([x + drawn / 2, y + drawn / 2].map(Math.round), at).toEqual([sign.x, sign.y].map(Math.round));
+          expect(x >= r.x && x + drawn <= r.x + r.w && y + drawn <= r.y + r.h, `${at}: in its room`).toBe(true);
+          const mark = tagsWithAttr(page, "data-pays-of").find((t) => t.includes(`data-pays-of="${stop.id}"`));
+          if (mark === undefined) continue;
+          expect(Math.abs(px(mark, "left") - (isHarder(stop.kind) ? x : sign.x)), at).toBeLessThanOrEqual(0.5);
+          expect(px(mark, "top"), `${at}: under its sign`).toBeGreaterThan(sign.y);
+        }
       }
     }
   });
 
   // Regression (G2 r1 p1, looker-screen 1): "Harder" stood over its "+3" in a column, and at 1024 by 768 and 1280 by 720
   // the "+3" ran into the stop of the row below, so the rest under a harder fight read as the stop that paid the ore.
-  it("keeps each harder mark clear of every stop under it, at every size of the grid", () => {
+  it("keeps each mark clear of every stop under it, at every size of the grid", () => {
     for (const s of [...boards, harderNow]) {
       const map = obsOf(s).inner.run.map!;
       for (const [w, h] of SIZE_GRID) {
-        const page = render(s, w, h);
+        const page = render(s, w, h), b = boxFor({ w, h });
+        if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+        const high = markH(deskPlaces(map, mapBox({ w: b.box.size.w, h: b.box.size.h - BAR })).size);
         const stops = tagsWithAttr(page, "data-stop").map((t) => ({ id: /data-stop="([^"]+)"/.exec(t)![1]!, x: px(t, "left"), y: px(t, "top"), size: px(t, "width") }));
-        for (const stop of harderAhead(map)) {
+        for (const stop of paysAhead(map)) {
           const own = stops.find((x) => x.id === stop.id)!;
-          const mark = tagsWithAttr(page, "data-harder-of").find((t) => t.includes(`data-harder-of="${stop.id}"`))!;
+          const mark = tagsWithAttr(page, "data-pays-of").find((t) => t.includes(`data-pays-of="${stop.id}"`))!;
           const top = px(mark, "top");
           const cx = own.x + own.size / 2;
-          expect(px(mark, "height"), `${w}x${h} ${stop.id}`).toBe(MARK_H);
+          expect(px(mark, "height"), `${w}x${h} ${stop.id}`).toBe(high);
           for (const o of stops.filter((x) => x.id !== stop.id && x.y > own.y && x.x < cx + 50 && x.x + x.size > cx - 50))
-            expect(top + MARK_H, `${w}x${h}: ${stop.id}'s mark over ${o.id}`).toBeLessThanOrEqual(o.y);
+            expect(top + high, `${w}x${h}: ${stop.id}'s mark over ${o.id}`).toBeLessThanOrEqual(o.y);
         }
       }
     }
@@ -301,21 +281,21 @@ describe("the run page: the act's map", () => {
 
   // Regressions (A1 r2 verifier finding 6: G03, G06, G07): the marks on stops already passed, the mark's place under an
   // open stop (drawn larger), and its tooltip's pay were held by no test.
-  it("hangs Harder just under each harder stop still ahead, open or not, its tooltip saying what it pays, and none on a stop behind", () => {
+  it("hangs a mark just under each fight still ahead that pays, open or not, its tooltip saying what it pays, and none on a stop behind", () => {
     for (const s of [harderNow, harderBehind]) {
       const o = obsOf(s);
       const map = o.inner.run.map!;
-      const ahead = map.stops.filter((x) => isHarder(x.kind) && x.been === undefined);
+      const ahead = map.stops.filter((x) => (isHarder(x.kind) || stopPays(x).length > 0) && x.been === undefined);
       for (const [w, h] of SIZE_GRID) {
         const page = render(s, w, h);
         const at = `${w}x${h}`;
-        const marks = tagsWithAttr(page, "data-harder-of").map((t) => /data-harder-of="([^"]+)"/.exec(t)![1]);
+        const marks = tagsWithAttr(page, "data-pays-of").map((t) => /data-pays-of="([^"]+)"/.exec(t)![1]);
         expect(marks.sort(), at).toEqual(ahead.map((x) => x.id).sort());
         for (const stop of ahead) {
           const tag = tagsWithAttr(page, "data-stop").find((t) => t.includes(`data-stop="${stop.id}"`))!;
           const size = px(tag, "width");
           const centre = px(tag, "top") + size / 2;
-          const mark = tagsWithAttr(page, "data-harder-of").find((t) => t.includes(`data-harder-of="${stop.id}"`))!;
+          const mark = tagsWithAttr(page, "data-pays-of").find((t) => t.includes(`data-pays-of="${stop.id}"`))!;
           expect(Math.abs(px(mark, "top") - (centre + size * 0.56 - 2)), `${at} ${stop.id}: just under the stop as drawn`).toBeLessThanOrEqual(0.5);
           const line = /data-tip-line="([^"]*)"/.exec(mark)?.[1] ?? "";
           for (const p of stopPays(stop)) expect(line, `${at} ${stop.id}`).toContain(html(p.says));
@@ -329,6 +309,30 @@ describe("the run page: the act's map", () => {
     expect(obsOf(harderBehind).inner.run.map!.stops.some((x) => isHarder(x.kind) && x.been !== undefined)).toBe(true);
   });
 
+  // 2026-12-23 (a first player: "The map shows what each room pays before you go in, but not who is in it").
+  it("draws who waits in each hard room and with the boss while it is ahead, and says his name first, before what the room pays", () => {
+    for (const s of [...boards, harderNow, harderBehind]) {
+      const page = render(s);
+      const map = obsOf(s).inner.run.map!;
+      const hill = pictured(s);
+      for (const [i, stop] of map.stops.entries()) {
+        const from = page.indexOf(`data-stop="${stop.id}"`);
+        const mark = page.slice(page.lastIndexOf("<", from), page.indexOf("data-stop=", from + 1) < 0 ? undefined : page.indexOf("data-stop=", from + 1));
+        const who = waitingAt(game, s.run, s.run.map!.stops.find((x) => x.id === stop.id)!);
+        // He stands in his room, in the picture, and no head of his on the sign.
+        expect(hill.rooms[i]!.waits?.art, stop.id).toBe(who === null ? undefined : artOf(who.foe));
+        expect(mark, stop.id).not.toContain("data-foe-head");
+        // And he answers as his sign does while he stands there.
+        expect(mark.includes("data-stop-reach"), stop.id).toBe(who !== null && ["next", "ahead"].includes(hill.rooms[i]!.state));
+        if (who === null) continue;
+        const tag = mark.slice(0, mark.indexOf(">"));
+        expect(/data-tip="([^"]*)"/.exec(tag)![1], stop.id).toBe(html(who.name));
+        const pays = `${map.kinds[stop.kind]!}${stop.says === "" ? "" : `: ${stop.says}`}.`;
+        expect(/data-tip-line="([^"]*)"/.exec(tag)![1]!.startsWith(html(pays)), stop.id).toBe(true);
+      }
+    }
+  });
+
   // Regression (A1 r2 verifier finding 6, G01): the harder way wore the plain fight's glyph with no test to say so.
   it("draws a harder stop by a glyph of its own, never a plain fight's", () => {
     const glyphs = mapGlyphs();
@@ -339,10 +343,9 @@ describe("the run page: the act's map", () => {
     for (const g of harder) expect(plain.has(g), String(g)).toBe(false);
   });
 
-  // Regression (A1 r2 verifier finding 6, G08): the map's mark of where the player stands names the game's hero. G2
-  // (2026-12-12, L60): it is her picture, her name its tooltip; her name drawn there stood in the focus ink on the
-  // section's sky at 1:1 (screen.text-contrast) and named what the mark shows.
-  it("marks the stop Wren stands on with her picture, her name its tooltip, and no word", () => {
+  // Regression (A1 r2 verifier finding 6, G08): the map's mark of where the player stands names the game's hero. The
+  // picture has her there (skin/hillmap.ts), and her name is the tooltip of whoever points at her.
+  it("stands Wren in the last room she dug, her name its tooltip, and no word", () => {
     const o = obsOf(harderBehind);
     const hero = o.inner.words?.hero ?? "Wren";
     const page = render(harderBehind);
@@ -354,8 +357,33 @@ describe("the run page: the act's map", () => {
     expect(mark[0]).toContain(`data-tip="${hero}"`);
     // G2 verifier, finding 6: break M31 emptied the tooltip's line and this test passed on its title alone.
     expect(mark[0]).toContain(`data-tip-line="${hero} is here."`);
-    expect(page).toContain(`data-art="${HERE_ART}"`);
+    const { map } = o.inner.run, hill = pictured(harderBehind);
+    expect(hill.at).toBe(map!.stops.findIndex((x) => x.id === map!.at));
+    expect(hill.rooms[hill.at!]!.state).toBe("dug");
     expect(page).not.toContain(`>${hero}</span>`);
+  });
+
+  // The rooms' own boxes are in cells from the picture's foot, so a room's floor is its box's lower edge.
+  it("walks her from where she stands to the edge of the room chosen, over no other room", () => {
+    for (const s of [board, ...boards, harderBehind]) {
+      const hill = pictured(s), seats = hill.rooms.map(roomSeat), next = hill.rooms.flatMap((r, i) => (r.state === "next" ? [i] : []));
+      expect(next.length).toBeGreaterThan(0);
+      for (const to of next) {
+        const way = wayInto(hill, to), end = way.at(-1)!, room = seats[to]!;
+        if (hill.at !== null) {
+          const she = wrenIn(hill.rooms[hill.at]!);
+          expect(way[0]).toEqual({ x: she.x + she.pic.w / 2, y: she.y });
+        }
+        expect(Math.max(room.x - end.x, end.x - room.x - room.w, room.y - 6 - end.y, end.y - room.y - room.h)).toBeLessThanOrEqual(1);
+        way.slice(1).forEach((p, i) => {
+          for (let t = 0; t <= 1; t += 0.05) {
+            const x = way[i]!.x + (p.x - way[i]!.x) * t, y = way[i]!.y + (p.y - way[i]!.y) * t;
+            const over = seats.findIndex((r, k) => k !== to && k !== hill.at && x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h);
+            expect(over).toBe(-1);
+          }
+        });
+      }
+    }
   });
 
   it("names no place or foe of the old story", () => {
@@ -366,51 +394,67 @@ describe("the run page: the act's map", () => {
 describe("the run page as the place it is", () => {
   // Regression (G2 r1 p1, looker-rules 4; B5.27-run-page): below the meadow a flat band of the act's rock covered the
   // section's sky and house, over Act 1's own stair, windows and blocks, so Acts 2 and 3 read as Act 1 painted over.
-  it("draws Act 1 over the run's section, and each act below the meadow over its own place, never the meadow's", () => {
-    const meadow = render(boards[0]!);
-    expect(meadow).toContain('data-art="bg/run"');
-    for (const act of [2, 3]) {
-      const page = render(boards[act - 1]!);
-      const section = page.slice(page.indexOf('data-region="section"'), page.indexOf("</div>", page.indexOf('data-region="section"')));
-      expect(section, `act ${act}`).toContain(`data-art="${placeArt(act)}"`);
-      expect(section, `act ${act}`).not.toContain('data-art="bg/run"');
+  it("draws each act in its own rock, under the grass in Act 1 and under the act before in the others", () => {
+    const grounds = [1, 2, 3].map((act) => /data-section="([^"]+)"/.exec(render(boards[act - 1]!))?.[1]);
+    expect(grounds).toEqual([...PLACE]);
+    for (const act of [1, 2, 3]) {
+      const r = whole(hillMap(pictured(boards[act - 1]!))), sky = r.pixels.slice(0, r.w).filter((x) => x === RUN.sky).length;
+      expect(sky > r.w / 2, `act ${act}`).toBe(act === 1);
     }
-    expect(placeArt(2)).not.toBe(placeArt(3));
-    expect(placeArt(2)).not.toBe(placeArt(1));
   });
 
-  // The section covers the page under the bar, and the map stands inside the page, clear of the forge at its right, at
-  // every size of the grid (screen.clipping).
-  it("covers the page with the section, and keeps the map inside the page and clear of the forge, at every size of the grid", () => {
-    for (const [w, h] of SIZE_GRID) {
-      const b = boxFor({ w, h });
-      if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-      const room = { w: b.box.size.w, h: b.box.size.h - BAR };
-      const f = runForge(room);
-      const p = sectionFit(room, f.clear).plate;
-      const box = mapBox(room);
-      const at = `${w}x${h}`;
-      expect(p.x, at).toBeLessThanOrEqual(0);
-      expect(p.y, at).toBeLessThanOrEqual(0);
-      expect(p.x + p.w, at).toBeGreaterThanOrEqual(room.w);
-      expect(p.y + p.h, at).toBeGreaterThanOrEqual(room.h);
-      expect(box.x, at).toBeGreaterThanOrEqual(16);
-      expect(box.x + box.w, at).toBeLessThanOrEqual(room.w - f.clear);
-      expect(box.y + box.h, at).toBeLessThanOrEqual(room.h);
-      expect(box.w, at).toBeGreaterThanOrEqual(480);
+  // The rock covers the page under the bar, and every room stands inside the page, clear of each other and of the forge at
+  // its right, at every size of the grid (screen.clipping).
+  it("covers the page with the rock, and keeps every room inside it, clear of the others and of the forge, at every size of the grid", () => {
+    for (const s of boards) {
+      const map = obsOf(s).inner.run.map!;
+      for (const [w, h] of SIZE_GRID) {
+        const b = boxFor({ w, h });
+        if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+        const room = { w: b.box.size.w, h: b.box.size.h - BAR }, box = mapBox(room), at = `${w}x${h}`;
+        const right = room.w - runForge(room).clear, rooms = [...deskPlaces(map, box).rooms];
+        const section = tagsWithAttr(render(s, w, h), "data-section")[0]!;
+        expect([px(section, "left"), px(section, "top"), px(section, "width"), px(section, "height")], at).toEqual([0, 0, room.w, room.h]);
+        expect(box.w, at).toBeGreaterThanOrEqual(480);
+        for (const [i, [id, r]] of rooms.entries()) {
+          expect(r.x >= 0 && r.y >= box.y && r.x + r.w <= right && r.y + r.h <= room.h, `${at} ${id}`).toBe(true);
+          for (const [other, q] of rooms.slice(i + 1)) expect(r.x + r.w <= q.x || q.x + q.w <= r.x || r.y + r.h <= q.y || q.y + q.h <= r.y, `${at} ${id} and ${other}`).toBe(true);
+        }
+      }
     }
+  });
+
+  // The picture is on a public page: it may show of a room ahead what the map says of it, and no more.
+  it("shows of a room ahead its kind and who the map says waits there, and what lies in a room only once she has dug it", () => {
+    for (const s of [...boards, harderBehind]) {
+      const o = obsOf(s), map = o.inner.run.map!, hill = pictured(s), told = engine.observe({ inner: s, row: [] } satisfies DelveState).heads ?? {};
+      for (const [i, stop] of map.stops.entries()) {
+        const r = hill.rooms[i]!;
+        expect(r.state === "dug", stop.id).toBe(stop.been === "taken");
+        if (r.state === "dug") continue;
+        expect([r.felled, r.event], stop.id).toEqual([[], undefined]);
+        expect(r.waits === undefined, stop.id).toBe(told[stop.id] === undefined);
+      }
+    }
+  });
+
+  it("opens the rooms a step away, keeps those a way still leads to, and shuts the rest", () => {
+    const stop = (id: string, row: number, been?: "taken") => ({ id, kind: "hollow", row, col: 0, says: "", ...(been === undefined ? {} : { been }) }) as never;
+    const map = { stops: [stop("a", 0, "taken"), stop("b", 1), stop("c", 1), stop("d", 2), stop("e", 2), stop("f", 3)], paths: [["a", "b"], ["b", "d"], ["c", "e"], ["d", "f"], ["e", "f"]], at: "a", kinds: {} } as never;
+    expect(Object.fromEntries(roomStates(map, { b: "travel:b" as ActionKey }))).toEqual({ a: "dug", b: "next", c: "passed", d: "ahead", e: "passed", f: "ahead" });
   });
 });
 
 describe("the reward", () => {
-  it("gives every legal action a control: each card, skip, each forge offer", () => {
+  it("gives every legal action a control: each card, skip, dig on, each forge offer", () => {
     const m = modelOf(reward);
-    const { cards, skip, forge, rest } = rewardParts(m);
+    const { cards, skip, forge, dig, rest } = rewardParts(m);
     expect(cards.length).toBeGreaterThan(0);
     expect(skip).not.toBeNull();
     expect(forge.length).toBeGreaterThan(0);
     expect(rest).toEqual([]);
-    const drawn = [...cards.map((c) => c.key), skip, ...forge.map((f) => f.key)].map((k) => k as string).sort();
+    expect(dig).toBe(DIG_ON_KEY);
+    const drawn = [...cards.map((c) => c.key), skip, dig, ...forge.map((f) => f.key)].map((k) => k as string).sort();
     expect(drawn).toEqual(keysOf(m.legal));
   });
 

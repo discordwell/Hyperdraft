@@ -12,7 +12,8 @@ import { Session } from "../../../packages/shell/src/session/session.ts";
 import type { Shape } from "../client/engine.ts";
 import { engine } from "../client/engine.ts";
 import { pilot } from "../players/run.ts";
-import type { Difficulty, RunState } from "../rules/types.ts";
+import type { Difficulty } from "../../../packages/run/src/types.ts";
+import type { RunState } from "../content/types.ts";
 
 const game = { id: "broadside", ns: namespaceOf("broadside"), engine };
 
@@ -46,7 +47,7 @@ describe("a run on the page", () => {
       expect(again.undoDepth()).toBe(s.undoDepth());
     }
     expect(s.obs().page).toMatchObject({ at: "end" });
-    for (const page of ["offer", "pick", "chart", "fight", "shop", "dock", "event"]) expect(pages).toContain(page);
+    for (const page of ["offer", "pick", "chart", "fight", "shop", "rest", "event"]) expect(pages).toContain(page);
   });
 
   it("takes back every step since the last thing it was shown, one at a time, and none before that", () => {

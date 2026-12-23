@@ -4,6 +4,7 @@ scene.*.webp -filter -diff -merge
 bg.*.webp -filter -diff -merge
 panel.*.webp -filter -diff -merge
 relic.*.webp -filter -diff -merge
+thing.*.webp -filter -diff -merge
 char.*.idle.webp -filter -diff -merge
 card.*.webp -filter -diff -merge
 char.many.attack.webp -filter -diff -merge

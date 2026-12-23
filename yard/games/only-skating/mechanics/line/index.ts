@@ -2,23 +2,28 @@
 // member at the place the order of play calls it (X4-contract "The order of play"), wired to the unit file that builds
 // it. The T4 architect wrote this member map (round 4, 2026-12-20); the integrator changes it. No `forecast` (the buttons
 // are priced by `observe` from `forecastTurn`) and no `grow` (a turn's cards are played before its end), `run` only for the bar Long Ride Home
-// keeps, no `secondWay` (a fight is won by clearing the room), no `cleared`, no `atZero` (Velvet's
+// keeps and the points the Notched Deck gives, no `secondWay` (a fight is won by clearing the room), no `cleared`, no `atZero` (Velvet's
 // floor is the landing's own rule).
 
 import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { LineRun, LineState } from "../types.ts";
 import { LINE } from "../types.ts";
-import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo } from "./cardop.ts";
+import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo, linePlaying } from "./cardop.ts";
+import { lineActs } from "./acts.ts";
 import { lineDeckWorth } from "./deck.ts";
-import { fire } from "./effects.ts";
+import { lineSuits } from "./fit.ts";
+import { fire, lineHandChoice, lineShuffled } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
-import { lineCheck, lineOffersCard } from "./data.ts";
+import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
+import { getUp } from "./habits.ts";
+import { spotAttack, spotCame, spotGone, spotShows, spotTraits } from "./spots.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
+import { weigh } from "./park.ts";
 import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
-import { lineAfterHit, lineBeforeBlock, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
+import { lineAfterHit, lineBeforeBlock, lineBlockComing, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
-import { initLine, keepBar } from "./state.ts";
+import { doubledLine, initLine, keepLine } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
 import { lineCardText, lineRelicText, lineRules, rulesAt } from "./words.ts";
@@ -28,7 +33,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   role: "defining",
   secondWay: false,
   // Its own state; foes' health (a landing, through `dealHit`), arrivals (the Receiver), statuses (a foe's hit sized by
-  // the line's rules), Block (grinds, parts), the hand and piles (a seized trick, the codex arm's lock), coin (a fee, the
+  // the line's rules), Block (grinds, parts), the hand and piles (a seized trick), coin (a fee, the
   // strongbox, loot), energy (a wipe-out), her health (Blood In, what Dead Hang held).
   writes: [LINE, "enemies", "arrivals", "statuses", "block", "hand", "piles", "gold", "energy", "hp"],
   tuning: LINE_TUNING,
@@ -38,8 +43,18 @@ export const line: Mechanic<LineState, LineRun | null> = {
   rulesAt: (game) => rulesAt(lineTuning(game)),
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
   init: (es, run) => initLine(es, run),
-  run: { init: () => null, close: (es, s) => keepBar(es, s) },
-  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), shuffled: (es, s) => fire(es, s, "shuffle", { now: true }), turnEnd: lineTurnEnd },
+  run: { init: () => null, close: (es, s, kept) => keepLine(es, s, kept), doubled: doubledLine },
+  hooks: {
+    turnStart: lineTurnStart,
+    afterDraw: lineAfterDraw,
+    blockComing: lineBlockComing,
+    blockGained: (es, s, n) => {
+      fire(es, s, "blockGained", { gained: n });
+      weigh(es, s);
+    },
+    shuffled: lineShuffled,
+    turnEnd: lineTurnEnd,
+  },
   canPlay: lineCanPlay,
   costs: lineCosts,
   costLess: lineCostLess,
@@ -47,15 +62,30 @@ export const line: Mechanic<LineState, LineRun | null> = {
   keepsUp: lineKeepsUp,
   shortOf: lineShortOf,
   keepsHand: lineKeepsHand,
+  handChoice: lineHandChoice,
   amountNow: lineAmountNow,
   offersCard: lineOffersCard,
+  offersRelic: lineOffersRelic,
+  relicSuits: lineSuits,
   relicWorth: lineRelicWorth,
   deckWorth: lineDeckWorth,
   habitWorth: lineHabitWorth,
   enemyOp: lineEnemyOp,
   cardOp: lineCardOp,
+  playing: linePlaying,
   hitWords: lineHitWords,
+  foes: {
+    came: spotCame,
+    move: spotShows,
+    attack: spotAttack,
+    traits: spotTraits,
+    gone: (es, s, uid, fallen) => {
+      getUp(es, s, uid, fallen);
+      spotGone(es, s, uid, fallen);
+    },
+  },
   endTurn: lineEndTurn,
+  acts: lineActs,
   // A card is aimed only to land the line, so at a foe she may land on.
   aimable: (es, s, enemy) => landable(es, s).includes(enemy),
   beforeBlock: lineBeforeBlock,

@@ -2,8 +2,10 @@
 // with the design's own numbers.
 
 import { describe, expect, it } from "vitest";
+import { endTurnPlan } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { read } from "./helpers/course-fixture.ts";
+import { bareTurn, opening } from "./helpers/first-turn.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, press, shown } from "./helpers/foe-fight.ts";
 
@@ -44,6 +46,14 @@ describe("Horn-blower", () => {
     expect(shown(f).signs).toEqual([]);
     const { next, signs } = press(f);
     expect([read(next, game).enc.enemies.map((e) => e.enemy), signs.map((x) => x.kind)]).toEqual([["delve_household", "delve_hornblower"], ["calls"]]);
+  });
+
+  // 2026-12-22: with one of these held the page said, in the dark, that he would sound his horn, and he struck for 12.
+  it.each(["everlit", "doublehook", "frostwedge", "mallet"])("shows the Jab as his room in the caves opens, in the dark too, where the %s she holds rings at every Work", (key) => {
+    const s = opening("delve_a2_horn" as never, { deck: [], relics: [`delve_${key}`], flags: [] }, 1);
+    const head = endTurnPlan(game, s, "")!.actors.find((a) => a.uid === read(s, game).enc.enemies[1]!.uid)!;
+    expect(head.intent?.text).toBe("Jab 12");
+    expect(s.run.hp - bareTurn(s).run.hp, "the Watch only lowers his spear").toBe(12);
   });
 
   it("calls nobody when he has lost his move", () => {

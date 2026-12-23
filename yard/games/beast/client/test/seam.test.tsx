@@ -196,8 +196,15 @@ describe("a scene of more than one picture", () => {
     expect(last).toBeGreaterThan(0);
     expect(skip(html(last))).toContain("visibility:hidden");
     type Drawn = { readonly type: (p: unknown) => Drawn; readonly props: { readonly onSkip?: () => void } };
-    const over = (client.views.over(at(0))!.view as unknown as (p: unknown) => Drawn)(props(0));
-    over.type(over.props).props.onSkip!();
+    // Drawn inside a component of its own, since the views call hooks: the panel's own `onSkip` is what the press calls.
+    let panel: Drawn | null = null;
+    const Probe = (): null => {
+      const over = (client.views.over(at(0))!.view as unknown as (p: unknown) => Drawn)(props(0));
+      panel = over.type(over.props);
+      return null;
+    };
+    renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Probe)));
+    panel!.props.onSkip!();
     expect(client.views.over(at(slice.update({ scene: 0 } as never, sent[0]!.msg, null).scene))).toBeNull();
   });
 });

@@ -27,7 +27,7 @@ const PAGE: Readonly<Record<string, Rect>> = {
   '[data-plate-of="e1"]': { x: 830, y: 610, w: 140, h: 24 },
 };
 
-function make(speed: "normal" | "instant" = "normal", level: MotionLevel = "light") {
+function make(speed: "normal" | "instant" = "normal", level: MotionLevel = "light", letGo?: (uid: number) => Rect | null) {
   const clock = new ManualClock();
   const r = createReplayer<FxShape>({ clock, engine: fixtureEngine, cues: fixtureCues, obs: () => V, motion: () => (level === "off" ? "reduced" : "full"), strict: true });
   r.reset(V);
@@ -35,7 +35,7 @@ function make(speed: "normal" | "instant" = "normal", level: MotionLevel = "ligh
   // The page as it stands now: a test draws a card's place after its cue, as the page draws it after the fold.
   const page = new Map(Object.entries(PAGE));
   const locate: Locate = (s) => page.get(s) ?? null;
-  const fx = new Effects(r, clock, { locate, capture: (s) => (page.has(s) ? ({ copyOf: s } as unknown as Element) : null), level: () => level });
+  const fx = new Effects(r, clock, { locate, capture: (s) => (page.has(s) ? ({ copyOf: s } as unknown as Element) : null), level: () => level, ...(letGo === undefined ? {} : { letGo }) });
   const play = (log: Log<FxEvent>) => {
     const flat = (l: Log<FxEvent>): FxEvent[] => l.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
     r.play({ shown: log, expected: flat(log).reduce(fold, r.view()), kind: "other", panels: [] });
@@ -44,6 +44,18 @@ function make(speed: "normal" | "instant" = "normal", level: MotionLevel = "ligh
 }
 
 describe("the effects layer", () => {
+  it("starts a figure's number where the page says its numbers are born, and over its plate where it says nothing", () => {
+    const born = (at?: Rect) => {
+      const { fx, play, page } = make();
+      if (at !== undefined) page.set('[data-numbers-of="e1"]', at);
+      play([{ e: "hurt", who: "e1", amount: 4 }]);
+      const pop = fx.active().find((it) => it.kind === "pop");
+      return pop?.kind === "pop" ? pop.at : null;
+    };
+    expect(born()).toEqual({ x: 900, y: 610 });
+    expect(born({ x: 700, y: 400, w: 200, h: 90 })).toEqual({ x: 800, y: 400 });
+  });
+
   it("flies a card from where it is drawn to the zone it goes to, landing on the cue's end, scaled to fit", () => {
     const { clock, fx, play } = make();
     play([{ e: "move", uid: 7, from: "hand", to: "discard" }, { e: "hurt", who: "e1", amount: 1 }]);
@@ -57,6 +69,16 @@ describe("the effects layer", () => {
     expect(end.x + end.w / 2).toBeCloseTo(1330, 6);
     clock.advance(card.until + 1);
     expect(fx.active().some((it) => it.kind === "card")).toBe(false);
+  });
+
+  // Regression (the Beast's scare looked at frame by frame, 2026-12-23): a card dragged onto a thing and let go was in the
+  // hand again the same moment, and flew from there.
+  it("flies a card a drop plays from where the pointer let it go", () => {
+    const { fx, play } = make("normal", "light", (uid) => (uid === 7 ? { x: 880, y: 300, w: 140, h: 200 } : null));
+    play([{ e: "move", uid: 7, from: "hand", to: "discard" }, { e: "hurt", who: "e1", amount: 1 }]);
+    const card = fx.active().find((it) => it.kind === "card");
+    if (card?.kind !== "card" || card.keys === null) throw new Error("no card in flight");
+    expect(poseAt(card.keys, 0)).toEqual({ x: 890, y: 310, w: 120, h: 180 });
   });
 
   // The X5 check, 2026-12-08: a card drawn from the pile appeared in the hand with no flight (and the overlay was drawn
@@ -106,6 +128,51 @@ describe("the effects layer", () => {
     expect(fx.flying(9)).toBe(false);
   });
 
+  // Filmed 2026-12-23: a hand put away at a turn's end was laid out anew for each card that left, so the ones still to go
+  // grew and slid while they waited.
+  it("keeps a hand that is put away card by card as it stood, each going at its own time", () => {
+    const { clock, fx, play, page } = make();
+    const at = (n: number): Rect => ({ x: 400 + 130 * n, y: 700, w: 120, h: 180 });
+    for (const n of [0, 1, 2]) page.set(`[data-card-uid="${7 + n}"][data-card-zone="hand"]`, at(n));
+    play([7, 8, 9].map((uid) => ({ e: "move", uid, from: "hand", to: "discard" }) as const));
+    const cards = () => fx.active().flatMap((it) => (it.kind === "card" ? [it] : []));
+    expect(cards().map((c) => c.uid)).toEqual([7, 8, 9]);
+    // The page has the two that are left in the middle, larger; they are still seen where they stood.
+    page.delete('[data-card-uid="7"][data-card-zone="hand"]');
+    for (const n of [1, 2]) page.set(`[data-card-uid="${7 + n}"][data-card-zone="hand"]`, { x: 300 + 200 * n, y: 680, w: 150, h: 210 });
+    clock.advance(16);
+    expect(cards().slice(1).map((c) => poseAt(c.keys!, fx.now()!))).toEqual([at(1), at(2)]);
+    const goes = cards().map((c) => c.goes);
+    expect(goes[1]! - goes[0]!).toBe(90);
+    expect(goes[2]! - goes[1]!).toBe(90);
+    clock.advance(goes[1]! + 40 - fx.now()!);
+    // The second is on its way, the third still stands, and no card is drawn twice.
+    expect(poseAt(cards().find((c) => c.uid === 8)!.keys!, fx.now()!).x).toBeGreaterThan(at(1).x);
+    expect(poseAt(cards().find((c) => c.uid === 9)!.keys!, fx.now()!)).toEqual(at(2));
+    expect(new Set(cards().map((c) => c.uid)).size).toBe(cards().length);
+  });
+
+  it("turns a card on its way into the hand to where its place is now, from where it is seen", () => {
+    const { clock, fx, play, page } = make();
+    const place = '[data-card-uid="9"][data-card-zone="hand"]';
+    play([{ e: "move", uid: 9, from: "draw", to: "hand" }, { e: "hurt", who: "e1", amount: 1 }, { e: "hurt", who: "e1", amount: 1 }]);
+    page.set(place, { x: 560, y: 700, w: 120, h: 180 });
+    clock.advance(16);
+    clock.advance(80);
+    const card = () => {
+      const it = fx.active().find((x) => x.kind === "card");
+      if (it?.kind !== "card" || it.keys === null) throw new Error("no card in flight");
+      return it;
+    };
+    const seen = poseAt(card().keys!, fx.now()!);
+    // The next card drawn makes the row close up.
+    const moved = { x: 500, y: 700, w: 120, h: 180 };
+    page.set(place, moved);
+    clock.advance(1);
+    expect(Math.abs(poseAt(card().keys!, fx.now()!).x - seen.x)).toBeLessThan(6);
+    expect(poseAt(card().keys!, card().until)).toEqual(moved);
+  });
+
   it("at motion off flies nothing, and a blow's number is a mark that does not move while it stands", () => {
     const at = (level: MotionLevel) => {
       const m = make("normal", level);
@@ -128,6 +195,20 @@ describe("the effects layer", () => {
     expect(light.cards).toBe(1);
     expect(light.tops.length).toBeGreaterThan(1);
     expect(new Set(light.tops).size, "the number pops at light").toBeGreaterThan(1);
+  });
+
+  it("stamps a status where a figure's numbers are born, and on its plate where that is off the page or not said", () => {
+    const stamped = (at?: Rect) => {
+      const { fx, play, page } = make();
+      if (at !== undefined) page.set('[data-numbers-of="e1"]', at);
+      play([{ e: "mark", who: "e1", glyph: "mark", n: 2 }]);
+      const stamp = fx.active().find((it) => it.kind === "stamp");
+      return stamp?.kind === "stamp" ? stamp.at : null;
+    };
+    const chest = { x: 700, y: 400, w: 200, h: 1 };
+    expect(stamped()).toEqual(PAGE['[data-plate-of="e1"]']);
+    expect(stamped(chest)).toEqual(chest);
+    expect(stamped({ ...chest, x: -4000 })).toEqual(PAGE['[data-plate-of="e1"]']);
   });
 
   it("pops a blow's number from its victim's plate as it lands, and a status's stamp on the plate", () => {

@@ -19,6 +19,7 @@
 import type { CardId, CountDef, EncSim, Json } from "../../../../packages/core/src/index.ts";
 import { createCard, gainPlace, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseState, FeedKind, Tier } from "../types.ts";
+import { setOn } from "./age.ts";
 import { heldData } from "./data.ts";
 import { fedCount, feedWeight, lightsLit, onCourse } from "./ops/counts.ts";
 import { oreBeyondOf } from "./ops/dig.ts";
@@ -69,6 +70,7 @@ function buildUpTo(es: EncSim, c: CourseState, n: number): void {
     const thing: Built = { uid, card: BUILT_CAIRN, tier, at, width: 1, health: 0, flat: false, n: 0 };
     const i = c.built.findIndex((b) => b.at > at);
     c.built.splice(i === -1 ? c.built.length : i, 0, thing);
+    setOn(c, uid);
   }
 }
 
@@ -127,7 +129,7 @@ export function courseCounts(): readonly CountDef[] {
         c.dug = whole(n);
         c.loose = 0;
       },
-      says: "Digging the seam's face and shaking ore loose fill it; the ore dug is mine when the fight is won, for the forge.",
+      says: "Digging the seam's face and shaking ore loose fill it; the ore dug is mine when the fight is won, for the forge, all but half of what is dug in a Work with Burst the Vein, which goes up in its blast.",
       // Raised by a dig on the face and loose ore, as the Work fires; never taken back (promise 7). Taken away, the
       // fight's progress falls with it.
       claims: { raisedBy: ["turn"], loweredBy: [], does: [{ move: "objective", when: "turn-end" }] },

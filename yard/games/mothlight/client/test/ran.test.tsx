@@ -16,6 +16,7 @@ import { memoryStore, writePast } from "../../../../packages/shell/src/session/s
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
+import { Title } from "../pages/title.tsx";
 
 it("says on a lost run's ending what beat Pip and what it did to his wins in a row, and starts the next on its difficulty", () => {
   const storage = memoryStore();
@@ -44,4 +45,19 @@ it("says on a lost run's ending what beat Pip and what it did to his wins in a r
   expect(m).toContain("Your 3 in a row ends here.");
   expect(m).toContain(`aria-label="${run.by} beat you"`);
   for (const c of ["again", "choose-run", "to-title"]) expect(m).toContain(`data-control="${c}"`);
+});
+
+// Over a run that is won, Continue stood first and only played its ending again (yardkit, 2026-12-22).
+it("puts a new run first on the title once the saved run is won, and Continue first while it goes on", () => {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer });
+  const b = boxFor({ w: 1440, h: 900 }, "desk");
+  if (!b.ok) throw new Error("no box");
+  const buttons = (save: object) => {
+    const model = store.getSnapshot(), props = { box: b.box, model: { ...model, shell: { ...model.shell, save } }, send: () => {} };
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Title, props as never))));
+    return [...html.matchAll(/<button\b[^>]*data-control="(continue|new-run)"[^>]*>(.*?)<\/button>/g)].map(([tag, , words]) => [words!.replace(/<[^>]+>/g, ""), /class="[^"]*\bfirst\b/.test(tag)]);
+  };
+  expect(buttons({ kind: "none" })).toEqual([["New run", true]]);
+  expect(buttons({ kind: "ok" })).toEqual([["Continue", true], ["New run", false]]);
+  expect(buttons({ kind: "ok", won: true })).toEqual([["New run", true], ["See the ending", false]]);
 });

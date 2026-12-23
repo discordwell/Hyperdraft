@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { PARTS } from "../content/cards.ts";
-import { CARRIES, GIVEN, lies, mayShow, PLACED } from "../content/parts/found.ts";
+import { CARRIES, GIVEN, lies, mayShow, PLACED, rests } from "../content/parts/found.ts";
 import { SIGNALS } from "../content/signals.ts";
 import { resultOf } from "../fight/door.ts";
 import { start } from "../fight/engine.ts";
@@ -189,25 +189,25 @@ describe("Paperweight", () => {
 });
 
 describe("Quick Spur", () => {
-  it("squeezes a ship twice as it grabs it and three times as the turn ends, and catches it once", () => {
+  it("squeezes a ship once as it grabs it and three times as the turn ends, and catches it once", () => {
     const s = press(board({ hand: ["politeCough:2"], foes: [{ pull: 3 }] }), "grab:a0:f1");
-    expect([caught(s, "f1"), hull(s, "f1")]).toEqual([false, 96]);
+    expect([caught(s, "f1"), hull(s, "f1")]).toEqual([false, 98]);
     const t = press(s, "end");
-    expect(hull(t, "f1")).toBe(90);
+    expect(hull(t, "f1")).toBe(92);
     // The next turn it only goes on holding.
-    expect(hull(press(t, "end"), "f1")).toBe(90 - 3);
+    expect(hull(press(t, "end"), "f1")).toBe(92 - 3);
   });
   it("on a container it does nothing at once", () => {
     const s = press(board({ hand: ["politeCough"], foes: [{}], crates: 1 }), "grab:a0:c0");
     expect([thing(s, "c0")?.n, hull(s, "f1")]).toEqual([7, 100]);
   });
   it("In Step: once more for each other hand on that ship", () => {
-    expect(hull(press(board({ hand: ["politeCough+own:2", "palm"], foes: [{}] }), "grab:a0:f1", "grab:a1:f1", "end"), "f1")).toBe(100 - 2 * 2 - 4 * 2 - 3);
+    expect(hull(press(board({ hand: ["politeCough+own:2", "palm"], foes: [{}] }), "grab:a0:f1", "grab:a1:f1", "end"), "f1")).toBe(100 - 2 - 4 * 2 - 3);
   });
   it("Passing Cuts: a different ship each time, and round again", () => {
     const after = (n: number): (number | undefined)[] => { const t = press(board({ hand: ["politeCough+metal:2"], foes: Array.from({ length: n }, () => ({})) }), "grab:a0:f2", "end"); return foes(t).map((id) => hull(t, id)); };
-    expect(after(3)).toEqual([98, 96, 96]);
-    expect(after(2)).toEqual([96, 94]);
+    expect(after(3)).toEqual([98, 96, 98]);
+    expect(after(2)).toEqual([98, 94]);
   });
 });
 describe("Sunday Best", () => {
@@ -332,6 +332,10 @@ describe("Wisdom Tooth", () => {
   it("Impacted: three more grip for each rare part she has, wherever it lies", () => {
     const s = press(board({ hand: ["wisdomTooth+metal:1"], deck: ["lap", "palm", "churchOrgan"], foes: [{}] }), "grab:a0:f1", "end");
     expect(hull(s, "f1")).toBe(100 - 1 - 6);
+  });
+  it("Impacted: a rare hand that lets go is still one she has, in that turn too", () => {
+    const s = press(board({ hand: ["wisdomTooth+metal:1", "lap"], foes: [{}], crates: 1 }), "grab:a0:f1", "grab:a1:c0", "drop:a1", "end");
+    expect(hull(s, "f1")).toBe(100 - 1 - 3);
   });
 });
 
@@ -462,7 +466,7 @@ describe("where parts are found", () => {
   it("a part with a wreck of its own is on no other", () => {
     expect(shown("tinOpener")).toEqual(["port", "quiet", "graveyard", "signal"]);
     const wrecks = (id: string): string[] => Object.entries(CARRIES).filter(([, parts]) => (parts as readonly string[]).includes(id)).map(([foe]) => foe);
-    for (const [id, place] of Object.entries(PLACED)) expect(wrecks(id)).toEqual("wreck" in place ? [place.wreck] : []);
+    for (const [id, place] of Object.entries(PLACED)) expect(wrecks(id)).toEqual("wreck" in place && !rests(id) ? [place.wreck] : []);
   });
 });
 
@@ -473,8 +477,8 @@ describe("grown both ways", () => {
     const pump = press(board({ hand: ["bilgePump+both:3"], foes: [{}], crates: 2, blood: 5, wounds: { 2: 20 } }), "grab:a0:w2", "end");
     expect([pump.blood, hull(pump, "f1"), back(pump)]).toEqual([7, 93, 1]);
     const cough = press(board({ hand: ["politeCough+both:2", "palm"], foes: [{}, {}] }), "grab:a0:f1", "grab:a1:f1", "end");
-    // Alone on the ship as it grabs: two. As the turn ends: four, and the Palm's.
-    expect([hull(cough, "f1"), hull(cough, "f2")]).toEqual([100 - 2 - 4 - 3, 100 - 2 - 4]);
+    // Alone on the ship as it grabs: one. As the turn ends: four, and the Palm's.
+    expect([hull(cough, "f1"), hull(cough, "f2")]).toEqual([100 - 2 - 4 - 3, 100 - 4]);
     const gift = press(board({ hand: ["afterYou+both:2"], foes: [{}], crates: 1 }), "grab:a0:c0", "end", "use:a0:f1", "end", "end");
     expect(hull(gift, "f1")).toBe(93);
     const organ = press(board({ hand: ["churchOrgan+both:4", "palm"], foes: [{ hull: 21 }], crates: 5 }), "grab:a0:c0", "grab:a1:c1", "end", "throw:c0:f1");

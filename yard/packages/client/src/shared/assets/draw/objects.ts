@@ -95,6 +95,14 @@ export const OBJECTS = {
   tooth: "M-9 -9c3 -4 6 0 9 0c3 0 6 -4 9 0c3 5 -1 9 -2 20c-3 1 -3 -8 -7 -8c-4 0 -4 9 -7 8c-1 -11 -5 -15 -2 -20z",
   badge: "M0 -13l11 4v8c0 7 -5 11 -11 14c-6 -3 -11 -7 -11 -14v-8z M0 -6l2 4h4l-3 3l1 5l-4 -3l-4 3l1 -5l-3 -3h4z",
   booth: "M-17 12v-22h6v14h22v-14h6v22 M-11 4h22 M-6 -2h12 M0 -2v6 M-3 -8a3 3 0 1 0 6 0",
+  // The Duchess, head on: her ears, her brow, her jowls and her nose.
+  mastiff: "M-9 -9l-6 2l1 9l4 -3 M9 -9l6 2l-1 9l-4 -3 M-9 -9c5 -4 13 -4 18 0c2 6 1 10 -1 14c-2 6 -14 6 -16 0c-2 -4 -3 -8 -1 -14z M-5 -3h3 M2 -3h3 M-3 3h6l-3 3z M0 6v2 M0 8c-2 3 -5 2 -6 0 M0 8c2 3 5 2 6 0",
+  mirror: "M0 -14a10 14 0 1 0 0.01 0z M-5 -4l6 -6 M-5 3l11 -11 M0 14v3 M-6 17h12",
+  window: "M-12 -14h24v28h-24z M-12 0h24 M0 -14v28 M-15 14h30",
+  /** A telephone's handset, hung by its cord. */
+  receiver: "M-15 -3c5 -9 25 -9 30 0l-6 4l-4 -4h-10l-4 4z M9 4c6 4 -6 6 0 10",
+  coat: "M-5 -13l-10 6l4 9l4 -2v14h14v-14l4 2l4 -9l-10 -6l-5 5z M0 -8v22",
+  lock: "M-10 -1h20v14h-20z M-6 -1v-5c0 -9 12 -9 12 0v5 M0 5v4",
 } as const;
 
 export type ObjectName = keyof typeof OBJECTS;
@@ -106,6 +114,25 @@ const LEXICON: readonly (readonly [RegExp, ObjectName])[] = [
   // The doubled pool's names (2026-12-20), before the words they would else fall to: a Fight Card is no calling card, a
   // Shot Glass and a Bar Napkin no bar tab, a Roll of Nickels no coin.
   [/fight card/, "bell"],
+  // What the callers of Act 3 leave you with: the man in the obituary by what he is called.
+  [/black cloth/, "curtain"],
+  [/hard man/, "fists"],
+  [/careful man/, "eye"],
+  [/drinking man/, "bottle"],
+  [/off the hook/, "receiver"],
+  [/man from the window/, "lamp"],
+  [/mirror/, "mirror"],
+  [/window/, "window"],
+  [/with a lock/, "lock"],
+  [/her hat/, "hat"],
+  // And those of Act 2: a day of calls, a coat, a crowd in caps, a doctor's drop, a camera, a quiet clock, a bill on a wall.
+  [/first call/, "cards"],
+  [/else's coat/, "coat"],
+  [/goes in first/, "heads"],
+  [/hard feelings/, "drop"],
+  [/picture in the/, "camera"],
+  [/quiet week/, "clock"],
+  [/rates in print/, "poster"],
   // A booth, not the boot its letters hold.
   [/corner booth/, "booth"],
   [/shot glass|one for the road/, "shotglass"],
@@ -191,6 +218,7 @@ const LEXICON: readonly (readonly [RegExp, ObjectName])[] = [
   [/\bbar\b|\btab\b|tumbler|\bshot\b/, "tumbler"],
   [/mint/, "mints"],
   [/liver|heart/, "heart"],
+  [/duchess/, "mastiff"],
   [/\bdog\b/, "paw"],
   [/truck|\bcar\b|getaway/, "car"],
   [/rabbit|horseshoe|luck/, "horseshoe"],

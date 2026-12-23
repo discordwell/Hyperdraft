@@ -81,7 +81,7 @@ function EnemyPanel(props: { readonly m: EncounterModel; readonly e: EncounterVi
             {e.hp}/{e.maxHp}
           </span>
         )}
-        <StatusRow statuses={e.statuses} u={u} reduced exposedFresh={e.exposedFresh} traits={e.traits ?? []} />
+        <StatusRow statuses={e.statuses} u={u} room={null} reduced exposedFresh={e.exposedFresh} justIn={e.justIn} traits={e.traits ?? []} />
       </div>
       {i !== null && (
         <div data-inspect-now="true" style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>

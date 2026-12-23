@@ -37,6 +37,7 @@ export class Backdrops {
     return `${sourceKey(s)}@${s.kind === "drawn" ? Math.min(2, Math.max(1, resolution)) : 1}`;
   }
 
+  /** The backdrop of a source; null for one that did not come, which is loaded anew when it is asked for next. */
   load(s: BackdropSource, resolution: number): Promise<Backdrop | null> {
     const key = Backdrops.key(s, resolution);
     const hit = this.loaded.get(key);
@@ -52,9 +53,12 @@ export class Backdrops {
       void p.then((b) => b?.texture.destroy(true));
     }
     const url = s.kind === "picture" ? s.url : svgUrl(s.svg);
-    const p = raster(url, s.kind === "drawn" ? Math.min(2, Math.max(1, resolution)) : 1)
+    const p: Promise<Backdrop | null> = raster(url, s.kind === "drawn" ? Math.min(2, Math.max(1, resolution)) : 1)
       .then((c): Backdrop => ({ texture: PixiTexture.from(c), size: { w: c.width, h: c.height }, drawn: s.kind === "drawn" }))
-      .catch(() => null);
+      .catch(() => {
+        if (this.loaded.get(key) === p) this.loaded.delete(key);
+        return null;
+      });
     this.loaded.set(key, p);
     return p;
   }

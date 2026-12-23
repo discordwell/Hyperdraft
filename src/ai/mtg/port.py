@@ -66,14 +66,16 @@ import random
 import threading
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 from src.ai.core.fork import redeal_pools
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.ai.mtg import stops
+from src.engine.abilities import enter_hand
 from src.engine.combat import AttackDeclaration, BlockDeclaration
 from src.engine.mana import ManaCost
 from src.engine.priority import ActionType, PlayerAction
+from src.engine.stack import StackItemType
 from src.engine.queries import get_power, get_toughness, has_ability, is_creature
 from src.engine.spree import castable_spree_modes, get_spree_minmax, is_spree_card, spree_mode_targets
 from src.engine.spree import total_with_modes
@@ -83,6 +85,7 @@ from src.engine.types import Event, EventType, ZoneType
 
 CURSOR = "_mtg_port"
 MAX_LISTED = 4096  # the most actions one decision lists (the puzzle loader's _MAX_LISTED)
+MAX_TRIED = 2 * MAX_LISTED  # the most blocks or selections looked at for that list, those the rules refuse included
 # How often a listing met MAX_LISTED, by what was listed: a measure for the ladder's runs (the
 # process's own count, not game state).
 CAPPED: collections.Counter = collections.Counter()
@@ -220,8 +223,10 @@ def _advance(game: Any) -> None:
 
 def play_out(world: Any, attacks: list, blocks: list) -> None:
     """Take a copy to the end of its next or present combat with these declarations ([attacker, target] and [blocker,
-    attacker] pairs) and nobody doing anything else. Declarations already made stand."""
+    attacker] pairs) and nobody doing anything else. Declarations already made stand, and so does as much of an order of
+    damage as has been said."""
     cur = _cursor(world)
+    _order_said(world)
     cur.update(people={}, decision=None, script={"attacks": attacks, "blocks": blocks})
     _advance(world)
 
@@ -230,7 +235,21 @@ def rush(world: Any, seat: str) -> None:
     """From here on, and in every copy of this copy, play stops only at ``seat``'s own choices, at attacks and blocks, and
     whenever nothing waits on the stack: what waits there resolves with nobody asked, and the other seat's choices are
     made for it."""
-    _cursor(world).update(people={}, rush=seat)
+    cur = _cursor(world)
+    asked = _order_said(world)
+    cur.update(people={}, rush=seat)
+    if asked:
+        _decided(world)
+        _advance(world)
+
+
+def _order_said(world: Any) -> bool:
+    """Whether somebody was being asked whom their attacker strikes first; what they had said is its order now, and nobody
+    is left to say the rest."""
+    asked = [p["divide"] for p in _cursor(world)["people"].values() if p["divide"]]
+    for divide in asked:
+        world.combat_manager.combat_state.damage_order[divide["attacker"]] = divide["order"]
+    return bool(asked)
 
 
 def let_it_happen(world: Any) -> None:
@@ -275,6 +294,19 @@ def _settle_state(game: Any) -> None:
     run_sync(ps._put_triggers_on_stack())
     for item in stack.items[held:]:
         _happened("stack", item.source_id, item=item.id)
+
+
+def _answer(game: Any, choice: Any, selected: list) -> tuple[bool, str]:
+    """``choice`` answered; an ability that has its targets now goes on the stack."""
+    held = len(game.stack.items)
+    ok, reason, _events = game.submit_choice(choice.id, choice.player, selected)
+    if ok:
+        _decided(game)
+        _did(game)
+        for item in game.stack.items[held:]:
+            if item.type is StackItemType.TRIGGERED_ABILITY:
+                _happened("stack", item.source_id, item=item.id)
+    return ok, reason
 
 
 def _source_of(item: Any) -> str:
@@ -495,6 +527,7 @@ def _attacks_declared(game: Any, declarations: list) -> None:
         _happened("attack", sent=[[a.attacker_id, a.defending_player_id] for a in game.combat_manager.combat_state.attackers])
         _open_window(game, "after_attackers")
     else:
+        _did(game)
         _go(_cursor(game), "after_attackers")
 
 
@@ -504,6 +537,8 @@ def _blocks_declared(game: Any, declarations: list) -> None:
     _declare(game, "_declare_blockers_step", blocks=declarations)
     if declarations:
         _happened("block", blocks=[[b.blocker_id, b.blocking_attacker_id] for b in declarations])
+    else:
+        _did(game)
     _open_window(game, "divide")
 
 
@@ -511,7 +546,8 @@ def _strike(game: Any, creatures: list[str], first: bool) -> None:
     """One combat damage step, told with who struck whom and how hard."""
     dealt = run_sync(game.combat_manager._deal_combat_damage(creatures, is_first_strike=first))
     if dealt:
-        _happened("damage", first=first, strikes=[[e.payload["source"], e.payload["target"], e.payload["amount"]] for e in dealt])
+        _happened("damage", first=first, sent=[a.attacker_id for a in game.combat_manager.combat_state.attackers],
+                  strikes=[[e.payload["source"], e.payload["target"], e.payload["amount"]] for e in dealt])
 
 
 def _to_divide(game: Any) -> Optional[str]:
@@ -575,17 +611,22 @@ def _window_step(game: Any) -> None:
         return
     choice, script, rushed = state.pending_choice, cur["script"], cur["rush"]
     if rushed is not None and choice is not None and choice.player != rushed:
-        ps.game.submit_choice(choice.id, choice.player, _their_choice(game, choice))
+        _answer(game, choice, _their_choice(game, choice))
         return
     if choice is not None and (script or ps.is_ai_player(choice.player)) and ps.game is not None:
-        ps.game.submit_choice(choice.id, choice.player, ps._auto_choice_fallback(choice))
+        pick = ps._auto_choice_fallback(choice)     # refused, it would be asked again until the window's cap
+        _answer(game, choice, pick if choice.validate_selection(pick)[0] else _their_choice(game, choice))
         return
     if choice is not None:
         _decide_choice(game, choice)
         return
     holder = ps.priority_player
     if rushed is not None and game.stack.is_empty():
-        _decide(cur, holder, _priority_kind(game, holder))
+        kind = _priority_kind(game, holder)
+        if not rushed and kind == "respond":  # nobody's rush: the quick players do nothing outside their main phases
+            _close_window(cur)
+        else:
+            _decide(cur, holder, kind)
         return
     if script is not None or rushed is not None:
         _take(game, PlayerAction(type=ActionType.PASS, player_id=holder), [])
@@ -654,10 +695,10 @@ def _take(game: Any, action: PlayerAction, legal: list) -> tuple[bool, str]:
                 _close_window(cur)
                 return True, ""
             if ps.stack:
-                top = ps.stack.top()
+                top, since = ps.stack.top(), len(game.state.event_log)
                 for event in ps.stack.resolve_top():
                     ps._emit_event(event)
-                _happened("resolve", _source_of(top), item=top.id, by=stops.controller_of(top))
+                _happened("resolve", _source_of(top), item=top, since=since, by=stops.controller_of(top))
                 if game.state.turn_data.pop("end_the_turn", False):
                     _end_the_turn(game, top)
                     return True, ""
@@ -800,6 +841,8 @@ def _target_choices(game: Any, card: Any, seat: str, requirements: list) -> list
             if n == 0 and req.min_targets() > 0:
                 continue
             for group in itertools.combinations(legal, n):
+                if len(choices) >= MAX_LISTED:
+                    return
                 walk(index + 1, picks + [tuple(group)])
 
     walk(0, [])
@@ -905,8 +948,8 @@ def _cast_variants(game: Any, seat: str, card: Any, la: Any) -> list[tuple[Optio
         return [(None, modes, groups) for modes, groups in _spree_variants(game, seat, card)]
     requirements = list(getattr(card.card_def, "target_requirements", None) or [])
     groups_list = _target_choices(game, card, seat, requirements) if requirements else [()]
-    top = _max_x(game, seat, card, la.mana_cost)
-    xs = [None] if top is None else list(range(top + 1))
+    top = la.most_x or _max_x(game, seat, card, la.mana_cost)
+    xs = [None] if top is None else list(range(1 if la.most_x else 0, top + 1))
     return [(x, (), groups) for x in xs for groups in groups_list][:MAX_LISTED]
 
 
@@ -973,23 +1016,27 @@ def _attack_actions(game: Any, d: Decision) -> list[Action]:
 
 
 def _block_actions(game: Any, d: Decision) -> list[Action]:
+    """Every way to block, fewest blockers first, up to ``MAX_LISTED``. Only pairs that may meet are put together, and
+    the ways the rules refuse as a whole (a lone blocker before menace) count too: four flyers and a creature on the
+    ground against ten blockers have 1,024 ways among sixty million that try to block a flyer."""
     cm = game.combat_manager
-    attackers = _relevant_attackers(game, d.seat)
-    blockers = cm._get_legal_blockers(d.seat)
-    out = []
-    for n in range(len(blockers) + 1):
-        for chosen in itertools.combinations(blockers, n):
-            for aims in itertools.product(attackers, repeat=n):
-                decls = [BlockDeclaration(b, a) for b, a in zip(chosen, aims)]
-                _accepted, refused = cm.check_blocks(d.seat, decls)
-                if refused:
-                    continue
-                pairs = tuple(zip(chosen, aims))
-                label = ", ".join(f"{_name(game, b)} blocks {_name(game, a)}" for b, a in pairs) or "No blocks"
-                out.append(Action("block:" + ",".join(f"{b}>{a}" for b, a in pairs), label, "block", blocks=pairs))
-                if len(out) >= MAX_LISTED:
+    may_block: dict[str, list[str]] = {}
+    for blocker, attacker in _block_pairs(game, d.seat):
+        may_block.setdefault(blocker, []).append(attacker)
+    out: list[Action] = []
+    tried = 0
+    for n in range(len(may_block) + 1):
+        for chosen in itertools.combinations(may_block, n):
+            for aims in itertools.product(*(may_block[b] for b in chosen)):
+                if len(out) >= MAX_LISTED or tried >= MAX_TRIED:
                     CAPPED["block"] += 1
                     return out
+                tried += 1
+                pairs = tuple(zip(chosen, aims))
+                if cm.check_blocks(d.seat, [BlockDeclaration(b, a) for b, a in pairs])[1]:
+                    continue
+                label = ", ".join(f"{_name(game, b)} blocks {_name(game, a)}" for b, a in pairs) or "No blocks"
+                out.append(Action("block:" + ",".join(f"{b}>{a}" for b, a in pairs), label, "block", blocks=pairs))
     return out
 
 
@@ -1010,7 +1057,8 @@ def _option_label(game: Any, option: Any) -> str:
                 return str(option[key])
         option = option_id(option)
     if isinstance(option, bool):
-        return "Yes" if option else "No"
+        says = (game.state.pending_choice.callback_data or {}).get("says") if game.state.pending_choice else None
+        return (says or ("Yes", "No"))[not option]
     if isinstance(option, str):
         return _name(game, option)
     return str(option)
@@ -1029,17 +1077,25 @@ def choice_actions(game: Any, seat: str) -> list[Action]:
         if choice is None or choice.player != seat:
             return []
         options, fewest, most = list(choice.options), choice.min_choices, choice.max_choices
-    out = []
-    for n in range(max(fewest, 0), min(most, len(options)) + 1):
-        for pick in itertools.combinations(options, n):
-            ids = [option_id(o) for o in pick]
-            if choice is not None and not choice.validate_selection(ids)[0]:
-                continue
-            label = ", ".join(_option_label(game, o) for o in pick) or "None"
-            out.append(Action(chosen(ids), label, "choose"))
-            if len(out) >= MAX_LISTED:
-                CAPPED["choice"] += 1
-                return out
+    sizes = range(max(fewest, 0), min(most, len(options)) + 1)
+    out = _accepted(game, choice, options, sizes, MAX_LISTED)
+    # Evidence out of a graveyard of lands: none of the small ones will do, but everything together does.
+    return out or _accepted(game, choice, options, reversed(sizes), 1)
+
+
+def _accepted(game: Any, choice: Any, options: list, sizes: Iterable[int], most: int) -> list[Action]:
+    """The first ``most`` selections of these sizes that ``choice`` accepts, among the first ``MAX_TRIED``."""
+    out: list[Action] = []
+    picks = itertools.chain.from_iterable(itertools.combinations(options, n) for n in sizes)
+    for pick in itertools.islice(picks, MAX_TRIED):
+        if len(out) >= most:
+            break
+        ids = [option_id(o) for o in pick]
+        if choice is not None and not choice.validate_selection(ids)[0]:
+            continue
+        label = ", ".join(_option_label(game, o) for o in pick) or "None"
+        out.append(Action(chosen(ids), label, "choose"))
+    CAPPED["choice"] += len(out) >= MAX_LISTED
     return out
 
 
@@ -1092,13 +1148,14 @@ def encode(action: Optional[PlayerAction]) -> str:
                                   ("t", _groups_text(groups))])
 
 
-def _apply_priority(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
+def _apply_priority(game: Any, d: Decision, action_id: str, listed: Optional[list] = None) -> tuple[bool, str]:
+    """``listed``: the engine's legal list, from a caller that has just asked for it."""
     ps = game.priority_system
     if ps.priority_player != d.seat:
         return False, "Not your priority"
     # A Pass is always offered and _take reads no list for it, so it skips the engine's legal list, the most
     # costly call of a playout's pass (MTG-11 round 2).
-    legal = [] if action_id == "pass" else ps.get_legal_actions(d.seat)
+    legal = [] if action_id == "pass" else listed or ps.get_legal_actions(d.seat)
     try:
         action = player_action(game, d.seat, action_id, legal)
     except ValueError as refused:
@@ -1106,47 +1163,58 @@ def _apply_priority(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
     return _take(game, action, legal)
 
 
-def _apply_attack(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
-    cm = game.combat_manager
-    pairs = [p.split(">") for p in action_id.partition(":")[2].split(",") if p]
+def _paired(action_id: str) -> list[list[str]]:
+    return [p.split(">") for p in action_id.partition(":")[2].split(",") if p]
+
+
+def _attack_refused(game: Any, seat: str, pairs: list[list[str]]) -> str:
+    """Why these attackers may not be declared, or nothing."""
     if any(len(p) != 2 for p in pairs):
-        return False, f"Unknown attack {action_id!r}"
-    defenders = _defenders_of(game, d.seat)
-    seen = set()
+        return "Unknown attack"
+    cm, defenders, seen = game.combat_manager, _defenders_of(game, seat), set()
     for attacker, target in pairs:
         if attacker in seen:
-            return False, f"{_name(game, attacker)} can attack only once"
+            return f"{_name(game, attacker)} can attack only once"
         seen.add(attacker)
-        if not cm._can_attack(attacker, d.seat):
-            return False, f"{_name(game, attacker)} can't attack now"
+        if not cm._can_attack(attacker, seat):
+            return f"{_name(game, attacker)} can't attack now"
         if target not in defenders:
-            return False, f"{_name(game, attacker)} can't attack {_name(game, target)}"
+            return f"{_name(game, attacker)} can't attack {_name(game, target)}"
+    return ""
+
+
+def _apply_attack(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
+    pairs = _paired(action_id)
+    if refused := _attack_refused(game, d.seat, pairs):
+        return False, refused
     _decided(game)
     _attacks_declared(game, [AttackDeclaration(attacker_id=a, defending_player_id=t) for a, t in pairs])
     return True, ""
 
 
-def _apply_block(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
-    cm = game.combat_manager
-    pairs = [p.split(">") for p in action_id.partition(":")[2].split(",") if p]
+def _block_refused(game: Any, seat: str, pairs: list[list[str]]) -> str:
+    """Why these blockers may not be declared, or nothing."""
     if any(len(p) != 2 for p in pairs):
-        return False, f"Unknown blocks {action_id!r}"
+        return "Unknown blocks"
     blockers = [b for b, _ in pairs]
     if len(set(blockers)) != len(blockers):
-        return False, "A creature can block only one attacker"
-    legal = set(cm._get_legal_blockers(d.seat))
-    attackers = set(_relevant_attackers(game, d.seat))
+        return "A creature can block only one attacker"
+    legal, attackers = set(game.combat_manager._get_legal_blockers(seat)), set(_relevant_attackers(game, seat))
     for blocker, attacker in pairs:
         if blocker not in legal:
-            return False, f"{_name(game, blocker)} can't block"
+            return f"{_name(game, blocker)} can't block"
         if attacker not in attackers:
-            return False, f"{_name(game, attacker)} is not attacking you"
-    decls = [BlockDeclaration(b, a) for b, a in pairs]
-    _accepted, refused = cm.check_blocks(d.seat, decls)
-    if refused:
-        return False, refused[0][1]
+            return f"{_name(game, attacker)} is not attacking you"
+    refused = game.combat_manager.check_blocks(seat, [BlockDeclaration(b, a) for b, a in pairs])[1]
+    return refused[0][1] if refused else ""
+
+
+def _apply_block(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
+    pairs = _paired(action_id)
+    if refused := _block_refused(game, d.seat, pairs):
+        return False, refused
     _decided(game)
-    _blocks_declared(game, decls)
+    _blocks_declared(game, [BlockDeclaration(b, a) for b, a in pairs])
     return True, ""
 
 
@@ -1183,11 +1251,7 @@ def _apply_choice(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
     choice = game.state.pending_choice
     if choice is None or choice.player != d.seat:
         return False, "No choice is open"
-    ok, reason, _events = game.submit_choice(choice.id, d.seat, selected)
-    if ok:
-        _decided(game)
-        _did(game)
-    return ok, reason
+    return _answer(game, choice, selected)
 
 
 def _apply_mulligan(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
@@ -1218,19 +1282,26 @@ def _decided(game: Any) -> None:
 # ---------------------------------------------------------------------------
 
 _SHOWING = ("scry", "surveil", "library_search", "reveal", "look", "duress", "discard")
+_LOOKS = "You may look at the top card of your library any time."
 
 
 def _note_seen(game: Any, choice: Any) -> None:
-    """Record the cards a choice shows its chooser from a library or another player's hand:
-    [object id, zone key, place] (the place counts in a library only; a hand's order is open)."""
+    """Record the cards a choice shows its chooser from a library or another player's hand, and to both what an explore
+    revealed, whose choice names the card in words only."""
+    if choice.choice_type == "explore":
+        for seat in game.state.players:
+            _note(game, seat, game.state.zones[f"library_{choice.player}"].objects[:1])
+    _note(game, choice.player, [i for option in choice.options or [] if isinstance(i := option_id(option), str) and i in game.state.objects])
+
+
+def _note(game: Any, seat: str, idents: Iterable[str]) -> None:
+    """Record hidden cards ``seat`` is shown: [object id, zone key, place] (the place counts in a library only; a
+    hand's order is open)."""
     state, cur = game.state, _cursor(game)
-    seen = cur["seen"].setdefault(choice.player, [])
-    for option in choice.options or []:
-        ident = option_id(option)
-        if not isinstance(ident, str) or ident not in state.objects:
-            continue
+    seen = cur["seen"].setdefault(seat, [])
+    for ident in idents:
         where = _place(state, ident)
-        if where is None or where[0] == f"hand_{choice.player}" or not where[0].startswith(("library_", "hand_")):
+        if where is None or where[0] == f"hand_{seat}" or not where[0].startswith(("library_", "hand_")):
             continue
         entry = [ident, *where]
         if entry not in seen:
@@ -1247,6 +1318,17 @@ def _place(state: Any, oid: str) -> Optional[tuple[str, int]]:
 
 def _still_seen(state: Any, entry: list) -> bool:
     return _place(state, entry[0]) == (entry[1], entry[2])
+
+
+def known(game: Any, seat: str) -> list[list]:
+    """The hidden cards ``seat`` knows, as in ``seen``: what a choice showed it and lies where it lay, and the top card
+    of its library while a permanent lets it look there."""
+    state, where = game.state, f"library_{seat}"
+    out = [e for e in _cursor(game)["seen"].get(seat, []) if _still_seen(state, e)]
+    if any(_LOOKS in (obj.card_def.text or "") for oid in state.zones["battlefield"].objects
+           if (obj := state.objects[oid]).controller == seat and obj.card_def is not None):
+        out += [e for oid in state.zones[where].objects[:1] if (e := [oid, where, 0]) not in out]
+    return out
 
 
 def _forget_moved(game: Any) -> None:
@@ -1330,20 +1412,39 @@ class MTGPort:
             return [Action("keep", "Keep", "keep", chance=True), Action("mulligan", "Mulligan", "mulligan", chance=True)]
         return []
 
-    def apply(self, game: Any, a: Action) -> Result:
-        d = self.decision(game)
+    def named(self, game: Any, move_id: str) -> Optional[Action]:
+        """The move of this id, for one of the attacks, blocks and selections that ``legal`` leaves out: on a wide board
+        there are more than ``MAX_LISTED``."""
+        d, kind = self.decision(game), move_id.partition(":")[0]
+        if d is None:
+            return None
+        if kind == d.kind == "attack" and not _attack_refused(game, d.seat, pairs := _paired(move_id)):
+            return Action(move_id, "", "attack", attackers=tuple(a for a, _ in pairs), targets=tuple(t for _, t in pairs))
+        if kind == d.kind == "block" and not _block_refused(game, d.seat, pairs := _paired(move_id)):
+            return Action(move_id, "", "block", blocks=tuple((b, a) for b, a in pairs))
+        choice = game.state.pending_choice
+        if kind == "choose" and d.kind in ("choice", "target") and choice is not None and choice.validate_selection(selection(move_id))[0]:
+            return Action(move_id, "", "choose")
+        return None
+
+    def apply(self, game: Any, a: Action, listed: Optional[list] = None) -> Result:
+        """``listed``: what ``get_legal_actions`` has just said of this priority, where the caller holds it."""
+        d = MTGPort.decision(self, game)  # what the rules wait for, whatever ``HandPort`` calls it to the person
         if d is None:
             return Result(False, "The game is over")
         before, cur = len(game.state.event_log), _cursor(game)
         apply = {"main": _apply_priority, "respond": _apply_priority, "attack": _apply_attack,
                  "block": _apply_block, "choice": _apply_choice, "target": _apply_choice,
                  "mulligan": _apply_mulligan}[d.kind]
-        ok, reason = apply(game, d, a.id)
+        ok, reason = apply(game, d, a.id, listed) if apply is _apply_priority else apply(game, d, a.id)
         if not ok:
             return Result(False, reason or "refused")
         if d.kind in ("main", "respond"):
             _decided(game)
         _advance(game)
+        for e in game.state.event_log[before:]:
+            if e.type == EventType.LOOK_AT_HAND:
+                _note(game, e.payload["player"], game.state.zones[f"hand_{e.payload['target']}"].objects)
         if cur["rush"] is None:
             _forget_moved(game)
         return Result(True, "", tuple(e.type.name for e in game.state.event_log[before:]))
@@ -1367,7 +1468,7 @@ class MTGPort:
         lists: dict[str, list[str]] = {pid: [] for pid in game.state.players}
         for obj in game.state.objects.values():
             if obj.owner in lists and not obj.state.is_token and obj.card_def is not None:
-                lists[obj.owner].append(obj.name)
+                lists[obj.owner].append(obj.card_def.name)
         return {pid: sorted(names) for pid, names in lists.items()}
 
     def redeal(self, fork: Any, seat: str, rng: random.Random) -> None:
@@ -1377,7 +1478,7 @@ class MTGPort:
         state = fork.state
         opp = _other(fork, seat)
         _forget_moved(fork)
-        pinned = {entry[0] for entry in _cursor(fork)["seen"].get(seat, [])}
+        pinned = {entry[0] for entry in known(fork, seat)}
         exile = state.zones["exile"]
         hidden = [oid for oid in exile.objects if state.objects[oid].owner == opp and state.objects[oid].state.face_down]
         pools = [[f"library_{seat}"], [f"hand_{opp}", f"library_{opp}"]]
@@ -1390,6 +1491,8 @@ class MTGPort:
                 for oid in state.zones[zone].objects:
                     if oid not in pinned:
                         state.objects[oid].state.face_down = zone == "exile"
+        for oid in state.zones[f"hand_{opp}"].objects:      # or only the card that truly lies there could do what it does from a hand
+            enter_hand(state.objects[oid], state)
 
     def facts(self, game: Any) -> dict[str, Any]:
         return _facts(game)
@@ -1499,9 +1602,8 @@ def _view(game: Any, seat: str) -> dict[str, Any]:
     if choice is not None and choice.player == seat:
         mine = {"type": choice.choice_type, "prompt": choice.prompt, "min": choice.min_choices,
                 "max": choice.max_choices, "options": [_option_label(game, o) for o in choice.options or []]}
-    cur = getattr(state, CURSOR, None)
     seen = [[card_name(e[0]), "your library" if e[1] == f"library_{seat}" else "their " + e[1].split("_")[0], e[2]]
-            for e in (cur["seen"].get(seat, []) if cur else []) if _still_seen(state, e)]
+            for e in (known(game, seat) if getattr(state, CURSOR, None) else [])]
     return _plain({
         "me": index[seat], "turn": tm.turn_number, "phase": tm.phase.name, "step": tm.step.name,
         "active": index.get(tm.active_player), "priority": index.get(ps.priority_player),

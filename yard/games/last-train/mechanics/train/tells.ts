@@ -1,0 +1,121 @@
+// The log's line for each of the train's public events (the module's `tell`), by its `ev`.
+
+import type { MechEvent, Words } from "../../../../packages/core/src/index.ts";
+import { cinders } from "./say.ts";
+
+/** A carriage's number from an event's `about.block` (core's place, from 0), or null. */
+const flatcarOf = (ev: MechEvent): number | null => (ev.about?.block === undefined ? null : ev.about.block + 1);
+
+/** "Carriage 3" for an event about one, else "A carriage". */
+const carOf = (ev: MechEvent): string => {
+  const f = flatcarOf(ev);
+  return f === null ? "A carriage" : `Carriage ${f}`;
+};
+/** The same with its card, where the port gives its name: "Brace on carriage 2". */
+const cardOn = (ev: MechEvent, card?: string): string => (named(ev, card) ? `${card} on carriage ${flatcarOf(ev)}` : carOf(ev));
+const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriages`);
+
+/**
+ * The log's line for each event the train emits, by its `ev`; what `n` and `about` are, by event:
+ * - `couple`: a laid card couples on (`about` its card and carriage); `fire`: a carriage activates (`n` the damage it dealt).
+ * - `run`: the turn's pass (`n` the carriages that activated); `highball`: a Highball's pass (`n` the same); `wide`: the
+ *   whole train is set alight (`n` the carriages that were not alight yet), told before that pass.
+ * - `light`: a carriage is set alight; `burnUp`: its time is up and it is destroyed, its damage to each foe the chassis's lines after.
+ * - `cows`: cows climbed aboard (`n`) a carriage (`about`); `cab`: they went into the cab, no carriage standing.
+ * - `throw`: Cinders thrown by acts (`n`); `burned`: a Cinder burned; `held`: the Cinders that burned in the hand as the turn ended (`n`), which the ash bills.
+ * - `later`, `laterEnergy`: the cards and the energy the train gave as the turn ended (`n`), there next turn.
+ * - `boiler`: Runaway Boiler's clause (`n` the damage, which the chassis's line after it says).
+ * - `loose`, `uncouple`, `hook`, `pull`, `board`: a carriage taken off or boarded (`about` its card and carriage).
+ * - `drag`: Drag laid (`n`); `drop`: a hook falls (`n` the cards it dropped); `build`: the Company Town's next
+ *   model (`n` the models built); `sendOff`: a boss falls and what it brought goes with it (`n` how many).
+ * - `heat`: a card or a carriage made Heat (`n` the Heat added), about the card.
+ * - `swap`: two carriages change places (`about` the one nearer the locomotive, `n` the other's number).
+ * - `pickUp`: a carriage joins the train between fights (`n` the carriages after it, 0 at the cap, which pays money).
+ * - `lay`, `lift`: a card laid in the turn, or taken back; `rest`: a carriage misses its turn in the pass; `out`: a fire goes
+ *   out; `returned`: a card is back in the hand; `tuned`: a carriage works as if upgraded; `laterBlock`: Block promised; `eased`: Drag taken off (`n`).
+ * - `still`: no pass this turn. `tip`, `cut`, `kick`, `saved`: a carriage gone (`about` its card and carriage), and how.
+ *   `freeze`: one stopped for the next pass.
+ *   `halve`: Heat a foe let out (`n`). `turned`: the train is turned round. `off`: a foe thrown off a carriage. `prick`,
+ *   `stampede`: what costs her health next. `spared`: the cows that ride with her from now on (`n`).
+ * - `standsUp`: her health would have reached 0 and is `n`. `answered`: Mabel answers for Daisy, and the Devil's pull takes
+ *   nothing. `sitsOnIt`: the cow on the line is sitting on the brake he goes to throw. `noOne`: nobody builds the Town a model.
+ * - `collected`: the Devil takes the carriages his bills are on (`n`). `billed`: he nails one to a card.
+ * - `firing` (a carriage starting to activate), `aim` (the sight moved) and `gather` (cows on their way to one place) are the
+ *   screen's marks and say no line.
+ *
+ * `card`: the name of the card the event is about, where the port gives it (port.ts `emit`). Core's `tell`, which sees
+ * no card, says the line without it.
+ */
+export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, card?: string) => string>> = {
+  couple: (ev, _w, card) => `${card ?? "A card"} couples on ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}.`,
+  firing: () => "",
+  aim: () => "",
+  gather: () => "",
+  fire: (ev) => `${carOf(ev)} activates${ev.n > 0 ? `: ${ev.n} damage` : ""}.`,
+  run: (ev) => (ev.n === 0 ? "The train makes its pass, and no carriage activates." : `The train makes its pass: ${ev.n === 1 ? "1 carriage activates" : `${ev.n} carriages activate`}.`),
+  // Ask T7-early-highball-words: a highball played before any carriage coupled said "the whole train again, 0 carriages".
+  highball: (ev) => `Highball: ${ev.n === 0 ? "no carriage is coupled to make the pass" : `one more pass, ${carriages(ev.n)}`}, and the Drag is gone.`,
+  wide: (ev) => (ev.n === 0 ? "Wide open." : `Wide open: the whole train is set alight, ${carriages(ev.n)}.`),
+  light: (ev, _w, card) => `${cardOn(ev, card)} is set alight.`,
+  burnUp: (ev, _w, card) => `${cardOn(ev, card)} burns up.`,
+  cows: (ev, _w, card) => `${ev.n === 1 ? "A cow climbs" : `${ev.n} cows climb`} aboard ${named(ev, card) ? `${card} on carriage ${flatcarOf(ev)}` : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`}.`,
+  cab: (ev) => `${ev.n === 1 ? "A cow climbs" : `${ev.n} cows climb`} into the cab.`,
+  throw: (ev) => `${cinders(ev.n)} thrown onto your next draw.`,
+  burned: () => "A Cinder burns.",
+  // What they cost is the ash's to say, next.
+  held: (ev) => `You still held ${cinders(ev.n)} as your turn ended.`,
+  later: (ev) => `You draw ${ev.n === 1 ? "1 more card" : `${ev.n} more cards`} next turn.`,
+  laterEnergy: (ev) => `You have ${ev.n} more energy next turn.`,
+  // The health it takes is the chassis's next line (whistle.ts): this says only why.
+  boiler: () => "The Runaway Boiler burns you.",
+  loose: (ev, _w, card) => (named(ev, card) ? `Carriage ${flatcarOf(ev)} is destroyed, and ${card} goes to your discard pile.` : `${carOf(ev)} is destroyed.`),
+  uncouple: (ev, _w, card) => (named(ev, card) ? `${card} is uncoupled from carriage ${flatcarOf(ev)}.` : `${carOf(ev)} is uncoupled.`),
+  hook: (ev, _w, card) => (named(ev, card) ? `The hook takes ${card} from carriage ${flatcarOf(ev)}.` : `The hook takes ${flatcarOf(ev) === null ? "your back carriage" : `carriage ${flatcarOf(ev)}`}.`),
+  drop: (ev) => `The hook falls, and ${ev.n === 1 ? "its card drops" : `its ${ev.n} cards drop`} into your discard pile.`,
+  pull: (ev, _w, card) => (named(ev, card) ? `The Devil pulls ${card} off carriage ${flatcarOf(ev)}.` : `The Devil pulls ${flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} off the train.`),
+  board: (ev) => `A foe climbs onto ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}.`,
+  drag: (ev) => `${ev.n} more Drag on your train.`,
+  // T5 r1 finding 9: the first model was "another" beside core's "Model arrives".
+  build: (ev) => (ev.n <= 1 ? "The Company Town builds a model." : "The Company Town builds another model."),
+  // LN213: the train picks up the damned on the way. n: the carriages after it, 0 when the train was at its cap and the riders paid.
+  pickUp: (ev) => (ev.n === 0 ? "Your train has no room for another carriage, so you get money instead." : `One more carriage: your train has ${ev.n} now.`),
+  heat: (ev, _w, card) => `${card ?? (flatcarOf(ev) === null ? "A card" : carOf(ev))} makes ${ev.n} Heat.`,
+  swap: (ev) => (flatcarOf(ev) === null ? "Two carriages change places." : `Carriages ${flatcarOf(ev)} and ${ev.n} change places.`),
+  sendOff: (ev) => `The boss falls, and ${ev.n === 1 ? "the foe it brought goes" : `the ${ev.n} foes it brought go`} with it.`,
+  lay: (ev, _w, card) => `${card ?? "A card"} is laid on ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}, to couple as your turn ends.`,
+  lift: (_ev, _w, card) => `${card ?? "A card"} comes back to your hand.`,
+  out: (ev, _w, card) => `The fire on ${named(ev, card) ? `${card}, carriage ${flatcarOf(ev)},` : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} goes out.`,
+  rest: (ev, _w, card) => `${cardOn(ev, card)} sits out this pass.`,
+  returned: (_ev, _w, card) => `${card ?? "A card"} comes back to your hand.`,
+  laterBlock: (ev) => `You have ${ev.n} more Block next turn.`,
+  eased: (ev) => `${ev.n} Drag off your train.`,
+  tuned: (ev, _w, card) => `${cardOn(ev, card)} works as if upgraded for the rest of the fight.`,
+  still: () => "The train makes no pass this turn.",
+  tip: (ev, _w, card) => `${cardOn(ev, card)} is tipped off the rails and destroyed.`,
+  cut: (ev, _w, card) => `${cardOn(ev, card)} is cut off your train.`,
+  kick: (ev, _w, card) => `${cardOn(ev, card)} is kicked off your train.`,
+  freeze: (ev, _w, card) => `${cardOn(ev, card)} is frozen, and sits out the next pass.`,
+  saved: (ev, _w, card) => `${cardOn(ev, card)} takes the whole hit and is destroyed.`,
+  halve: (ev) => `Half your boiler is let out: ${ev.n} Heat gone.`,
+  turned: () => "The train is turned end for end.",
+  off: (ev) => `A foe is thrown off ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}.`,
+  // What each costs her is the chassis's next line.
+  prick: () => "It pricks you as you hit it.",
+  stampede: () => "It stampedes over you as it falls.",
+  standsUp: (ev) => `Daisy gets up again, with ${ev.n} health.`,
+  answered: () => "He calls number 904. \"Here,\" says Mabel, and he takes nothing.",
+  sitsOnIt: () => "He goes to throw the brake, and there's a cow sitting on it.",
+  noOne: () => "Nobody builds the Company Town a model.",
+  collected: (ev) => `${ev.n === 1 ? "The carriage with his bill on it lets" : `The ${ev.n} carriages with his bills on them let`} go and ${ev.n === 1 ? "rolls" : "roll"} away down the line.`,
+  billed: (_ev, _w, card) => `He nails a bill of sale to ${card ?? "a card of yours"}.`,
+  spared: (ev) => `You spared the cattle: ${ev.n === 1 ? "1 cow rides" : `${ev.n} cows ride`} with you from now on.`,
+};
+
+/** Whether a line can name the card: the port gave its name and the event says its carriage. */
+const named = (ev: MechEvent, card: string | undefined): card is string => card !== undefined && flatcarOf(ev) !== null;
+
+/** The log's words for one of the train's events, or null for the chassis's plain line. `card`: the name of the card it is about, where known. */
+export function trainTell(ev: MechEvent, words: Words, card?: string): string | null {
+  const tell = Object.hasOwn(TRAIN_TELLS, ev.ev) ? TRAIN_TELLS[ev.ev] : undefined;
+  return tell === undefined ? null : tell(ev, words, card);
+}

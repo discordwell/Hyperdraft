@@ -71,7 +71,7 @@ describe("Office Security", () => {
     expect([full, cards(inRoom("a2_nets")), guards(s)]).toEqual([5, 4, 0]);
     for (let turn = 2; turn <= 3; turn++) {
       s = act(s, "endTurn:press", game).state;
-      expect([cards(s), guards(s), Object.values(cageIn(s, game).foes ?? {})]).toEqual([full, 1, []]);
+      expect([cards(s), guards(s), Object.values(cageIn(s, game).foes ?? {}).filter((x) => x.ask === "security")]).toEqual([full, 1, []]);
     }
     expect(ruleOf("beast_a2_security").at(-1)).toBe("The guard O-5 calls to her lift is her own man, and brings no net.");
   });

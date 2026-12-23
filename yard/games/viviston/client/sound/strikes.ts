@@ -2,7 +2,7 @@
 // close and strike, nothing is shot; eleven weapons, each known with the eyes shut). A blow is said in three: her shield
 // gives (`dints`, mouth.ts), then the weapon, which is what is here and touches bone at 0, then her answer (`wound`).
 // How long each stays in is the board's to say (client/fight/blows.ts); the times below follow it.
-// The Melk are loud and dirty, the Bitaxi thin and quick, the Court heavy, square, and every time the same.
+// The Melk are loud and dirty, the Bitaxi thin and quick, the Court heavy, square, and never at another pitch.
 
 import type { People } from "../peoples.ts";
 import type { Takes, Weapon } from "../weapons.ts";
@@ -45,7 +45,7 @@ export const STRIKES = {
     },
   },
   "ram.court": {
-    bus: "effects", takes: 1, ms: 1200, level: -1,
+    bus: "effects", takes: 2, ms: 1200, level: -1,
     draw: (b, _take, out) => {
       const hard = b.strain(1.6, out);
       thud(b, 0, 98, 41, 0.6, 1, hard);
@@ -81,15 +81,15 @@ export const STRIKES = {
     },
   },
   "hammer.court": {
-    bus: "effects", takes: 1, ms: 900, level: 0,
-    draw: (b, _take, out) => {
+    bus: "effects", takes: 2, ms: 900, level: 0,
+    draw: (b, take, out) => {
       // Square: as loud at its end as at its beginning, and nothing after.
       const block = b.gain(0, b.strain(2.2, out));
       line(block.gain, [[0, 0], [0.003, 1], [0.24, 0.94], [0.25, 0]]);
-      for (const [f, l] of [[55, 0.5], [110, 0.5], [165, 0.4], [220, 0.26], [330, 0.16]] as const) b.osc("sine", f, 0, 0.26, b.gain(l, block));
-      thud(b, 0, 176, 55, 0.24, 1, out);
+      for (const [f, l] of [[55, 0.5], [110, 0.5], [165, [0.4, 0.16][take]!], [220, [0.26, 0.44][take]!], [330, [0.16, 0.05][take]!]] as const) b.osc("sine", f, 0, 0.26, b.gain(l, block));
+      thud(b, 0, [176, 138][take]!, 55, [0.24, 0.3][take]!, 1, out);
       shutters(b, 0.001, 0.9, out);
-      shutters(b, 0.25, 0.7, out);
+      shutters(b, [0.25, 0.31][take]!, 0.7, out);
     },
   },
   // A saw: it runs.
@@ -136,7 +136,7 @@ export const STRIKES = {
     },
   },
   "press.court": {
-    bus: "effects", takes: 1, ms: 1000, level: -1,
+    bus: "effects", takes: 2, ms: 1000, level: -1,
     draw: (b, _take, out) => {
       const g = near(b, 0.12, out), hard = b.strain(1.7, out);
       thud(b, 0, 112, 55, 0.22, 0.9, hard);
@@ -162,14 +162,14 @@ export const STRIKES = {
     },
   },
   "guillotine.court": {
-    bus: "effects", takes: 1, ms: 800, level: 0,
-    draw: (b, _take, out) => {
-      shutters(b, 0, 0.6, out);
-      chop(b, 0.004, 1.1, b.strain(2, out));
+    bus: "effects", takes: 2, ms: 800, level: 0,
+    draw: (b, take, out) => {
+      shutters(b, 0, [0.6, 0.2][take]!, out);
+      chop(b, [0.004, 0.02][take]!, 1.1, b.strain(2, out));
       const edge = b.gain(0, out);
       line(edge.gain, [[0.004, 0], [0.006, 0.5], [0.07, 0.3], [0.075, 0]]);
-      for (const [f, l] of [[880, 0.4], [1320, 0.3], [1760, 0.14]] as const) b.osc("sine", f, 0.004, 0.08, b.gain(l, edge));
-      shutters(b, 0.45, 0.8, out);
+      for (const [f, l] of [[880, [0.4, 0.26][take]!], [1320, [0.3, 0.42][take]!], [1760, 0.14]] as const) b.osc("sine", f, 0.004, 0.08, b.gain(l, edge));
+      shutters(b, [0.45, 0.35][take]!, 0.8, out);
     },
   },
   // A weight that swings: a blow with a chain behind it.
@@ -185,7 +185,7 @@ export const STRIKES = {
     },
   },
   "weight.court": {
-    bus: "effects", takes: 1, ms: 1500, level: -0.5,
+    bus: "effects", takes: 2, ms: 1500, level: -0.5,
     draw: (b, _take, out) => {
       const hard = b.strain(1.8, out);
       thud(b, 0, 82, 36, 0.7, 1.2, hard);
@@ -208,7 +208,7 @@ export const STRIKES = {
     },
   },
   "lance.court": {
-    bus: "effects", takes: 1, ms: 1000, level: -0.5,
+    bus: "effects", takes: 2, ms: 1000, level: -0.5,
     draw: (b, _take, out) => {
       const hard = b.strain(1.6, out);
       shutters(b, 0, 0.7, out);
@@ -257,7 +257,7 @@ export const STRIKES = {
     },
   },
   "blade.court": {
-    bus: "effects", takes: 1, ms: 900, level: -5,
+    bus: "effects", takes: 2, ms: 900, level: -5,
     draw: (b, _take, out) => {
       const g = near(b, 0.1, out), hard = b.strain(1.4, out);
       // One line, drawn with a ruler: up by a fifth from her one side to her other.

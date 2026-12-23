@@ -3,12 +3,14 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardKey } from "../content/keys.ts";
-import { hear, playCard } from "../mechanics/train/acts.ts";
+import { playCard } from "../mechanics/train/acts.ts";
 import { enemyOpApply } from "../mechanics/train/foes.ts";
-import { carAt, freshTurn, leave, runTrain, sitsOut } from "../mechanics/train/run.ts";
+import { happens } from "../mechanics/train/hear.ts";
+import { carAt, freshTurn, leave, newChain, runTrain, sitsOut } from "../mechanics/train/run.ts";
 import type { TrainCtx, TrainState, TrainTuning, Trouble } from "../mechanics/types.ts";
+import { countOf } from "../mechanics/types.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
-import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
+import { addCard, boltOn, fakeCtx, fakeFight, onFlatcar, repeats } from "./helpers/fake-port.ts";
 
 type Foe = { readonly key: string; readonly hp: number; readonly at: Trouble };
 type Run = (ctx: TrainCtx, how: "run" | "highball") => number;
@@ -47,7 +49,7 @@ function inOrder(run: Run): void {
   expect(fired(f)).toEqual([1, 2, 3, 4]);
   // The Mail Car's card, and the crew's for the hammer's hit, land in the hand about to be played.
   expect(f.hand).toEqual([50, 51]);
-  expect([ctx.s.heat, hp(f), ctx.s.turn.drawnPast]).toEqual([1, 75 - 16, 2]);
+  expect([ctx.s.heat, hp(f), countOf(ctx.s.turn, "drawnPast")]).toEqual([1, 75 - 16, 2]);
 }
 
 describe("promise 5: every coupled carriage activates once, from carriage 1 to the last, and a carriage's draw lands in this turn's hand", () => {
@@ -152,7 +154,7 @@ function chainsEnd(run: Run): void {
   // shovel) and fires the shovel but not the first rod. The first rod then fires the shovel again, in its own chain, and
   // its fire ends on flatcar 3, where the second rod moved it.
   expect(fired(rods.f)).toEqual([1, 2, 1, 2, 3, 4]);
-  expect([rods.ctx.s.cars, rods.ctx.s.heat, rods.ctx.s.run.repeats]).toEqual([{ 1: 3, 2: 1, 3: 2, 4: 4 }, 9, 2]);
+  expect([rods.ctx.s.cars, rods.ctx.s.heat, repeats(rods.ctx)]).toEqual([{ 1: 3, 2: 1, 3: 2, 4: 4 }, 9, 2]);
 
   const shifts = train([
     [1, "coal_shovel"],
@@ -162,7 +164,7 @@ function chainsEnd(run: Run): void {
   ]);
   run(shifts.ctx, "run");
   expect(fired(shifts.f)).toEqual([1, 1, 2, 3, 3, 4]);
-  expect([shifts.ctx.s.heat, hp(shifts.f), shifts.ctx.s.run.repeats]).toEqual([6, 71, 2]);
+  expect([shifts.ctx.s.heat, hp(shifts.f), repeats(shifts.ctx)]).toEqual([6, 71, 2]);
 
   const stacked = train([
     [1, "coal_shovel"],
@@ -171,7 +173,7 @@ function chainsEnd(run: Run): void {
   ]);
   run(stacked.ctx, "run");
   // The shovel in its turn, then in the first Double Shift's chain and again in the second's: 9 Heat, three repeat fires.
-  expect([stacked.ctx.s.heat, stacked.ctx.s.run.repeats]).toEqual([9, 3]);
+  expect([stacked.ctx.s.heat, repeats(stacked.ctx)]).toEqual([9, 3]);
 }
 
 describe("promise 7: an activation activates a carriage at once; in one chain a card sets a given carriage activating at most once, and a carriage a Coupling Rod activated activates no Coupling Rod", () => {
@@ -191,7 +193,7 @@ describe("promise 7: an activation activates a carriage at once; in one chain a 
       { chain: "none" },
     );
     runTrain(stacked.ctx, "run");
-    expect([stacked.ctx.s.heat, stacked.ctx.s.run.repeats]).toEqual([6, 2]);
+    expect([stacked.ctx.s.heat, repeats(stacked.ctx)]).toEqual([6, 2]);
   });
   it("under chain: loop a Double Shift behind a Double Shift adds, and every chain still ends", () => {
     const stacked = train(
@@ -206,7 +208,7 @@ describe("promise 7: an activation activates a carriage at once; in one chain a 
     );
     runTrain(stacked.ctx, "run");
     // The shovel fires in its turn and once in each Double Shift's chain: four times, 12 Heat, and six repeat fires.
-    expect([stacked.ctx.s.heat, stacked.ctx.s.run.repeats]).toEqual([12, 6]);
+    expect([stacked.ctx.s.heat, repeats(stacked.ctx)]).toEqual([12, 6]);
     // A Double Shift fired by an Open Her Up behind it would fire it again for ever but for the cap.
     const loop = train(
       [
@@ -304,7 +306,7 @@ function switchFires(off: Leave): void {
     ]);
     ctx.s.drag = 1;
     expect(off(ctx, 3, to)).toBe(3);
-    expect([to, ctx.s.heat, hp(f), ctx.s.run.repeats]).toEqual([to, 3, 73, 0]);
+    expect([to, ctx.s.heat, hp(f), repeats(ctx)]).toEqual([to, 3, 73, 0]);
     expect(to === "hook" ? ctx.s.hook : to === "hand" ? f.hand : f.discard).toEqual([3]);
   }
 }
@@ -354,11 +356,22 @@ describe("the run's locomotive, its last run and the carriage names", () => {
     ]);
     addCard(f, 9, "cinder");
     onFlatcar(ctx, f, 4, 9);
-    for (const fit of ["brass_bell", "pressure_gauge", "ash_pan"]) f.fittings.add(fit);
+    for (const fit of ["brass_bell", "pressure_gauge", "ash_pan"] as const) f.fittings.add(fit);
     expect(runTrain(ctx, "run")).toBe(3);
-    expect([fired(f), ctx.s.heat, f.energy, ctx.s.run.repeats]).toEqual([[1, 1, 2, 3], 3 + 3 + 2, 4, 1]);
+    expect([fired(f), ctx.s.heat, f.energy, repeats(ctx)]).toEqual([[1, 1, 2, 3], 3 + 3 + 2, 4, 1]);
   });
   // T4 r1 verifier, finding 8: paying at two paints passed every test.
+  it("a fitting that has the back carriage activate twice leaves a train of one alone: its back carriage is the front one", () => {
+    const twiceAtTheBack = (cars: readonly (readonly [number, CardKey])[]): number[] => {
+      const { f, ctx } = train(cars);
+      boltOn(f, { do: "while", what: "twice", who: "rear" });
+      runTrain(ctx, "run");
+      return fired(f);
+    };
+    expect(twiceAtTheBack([[1, "brace"], [3, "brace"]])).toEqual([1, 3, 3]);
+    expect(twiceAtTheBack([[3, "brace"]])).toEqual([3]);
+  });
+
   it("Pressure Gauge pays nothing for two paints", () => {
     const { f, ctx } = train([
       [1, "coal_shovel"],
@@ -419,7 +432,7 @@ describe("a carriage alight activates once more in its own turn of a pass", () =
     ]);
     ctx.s.alight = { 1: 2, 2: 2 };
     runTrain(ctx, "run");
-    expect([fired(f), ctx.s.heat, ctx.s.run.repeats]).toEqual([[1, 1, 2, 2], 6, 2]);
+    expect([fired(f), ctx.s.heat, repeats(ctx)]).toEqual([[1, 1, 2, 2], 6, 2]);
     expect(f.log.flatMap((e) => (e.e === "mech" && e.ev === "firing" ? [e.n] : []))).toEqual([0, 1, 0, 1]);
     f.log.length = 0;
     f.fittings.add("brass_bell");
@@ -470,7 +483,7 @@ describe("what a carriage leaves behind", () => {
     ]);
     ctx.s.cows = { 1: 2 };
     leave(ctx, 1, "hand");
-    expect([hp(f), ctx.s.cows]).toEqual([75 - 17, { 2: 2 }]);
+    expect([hp(f), ctx.s.cows]).toEqual([75 - 20, { 2: 2 }]);
   });
 
   it("its fire goes out: laid again, it is not alight", () => {
@@ -478,6 +491,19 @@ describe("what a carriage leaves behind", () => {
     ctx.s.alight = { 1: 2 };
     leave(ctx, 1, "hand");
     expect(ctx.s.alight).toEqual({});
+  });
+
+  it("the turn it was to sit out: laid again, it activates in the next pass, and one that stayed sits it out", () => {
+    const { f, ctx } = train([
+      [1, "brace"],
+      [2, "brace"],
+    ]);
+    ctx.s.resting = [1, 2];
+    leave(ctx, 1, "hand");
+    onFlatcar(ctx, f, 1, 1);
+    expect(runTrain(ctx, "run")).toBe(1);
+    expect(fired(f)).toEqual([1]);
+    expect(runTrain(ctx, "run")).toBe(2);
   });
 });
 
@@ -499,7 +525,7 @@ describe("what a pass remembers of a carriage goes with it when a Coupling Rod s
     const before = ctx.s.heat;
     // The shovel is knocked off the back, and Brace and Bellows activate: the Brace ahead has made no Heat.
     playCard(ctx, 9, null);
-    expect(ctx.s.heat - before).toBe(2);
+    expect(ctx.s.heat - before).toBe(4);
   });
 
   it("regression: the Devil pulls off the carriage that dealt the most, wherever a swap left it", () => {
@@ -520,11 +546,14 @@ describe("what a pass remembers of a carriage goes with it when a Coupling Rod s
       [1, "dining_car"],
       [3, "brace"],
     ]);
-    hear(ctx, "thirdDraw", null);
+    const draws = (n: number): void => {
+      for (let i = 0; i < n; i++) happens(ctx, "drawn", {}, newChain("hand"));
+    };
+    draws(3);
     addCard(f, 8, "coupling_rod");
     playCard(ctx, 8, null);
     expect(ctx.s.cars).toEqual({ 1: 2, 3: 1 });
-    hear(ctx, "thirdDraw", null);
+    draws(1);
     expect(f.energy).toBe(4);
   });
 });

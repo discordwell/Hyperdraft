@@ -1,0 +1,85 @@
+// What the theatre stands: every figure in its place, how it holds itself now, and the ground under them. The one reader
+// of the game's state for the stage; what the theatre is told is this and the beats.
+
+import type { DesignBox, StageFigure, StageScene } from "../../../../packages/shell/src/game.ts";
+import type { EncounterView, EnemyView } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import { beastsIn } from "../../mechanics/beasts.ts";
+import { viewOf } from "../../mechanics/moult.ts";
+import type { Model } from "../engine.tsx";
+import { HERO, began, encounterOf, enemyId, layoutOf, standing, weightOf } from "../table.tsx";
+import type { Layout } from "../table.tsx";
+import { beastOf } from "./beasts.ts";
+import { SUIT, lordOf, onKnees } from "./suit.ts";
+import { SAME, inPit, numbered, pitOf } from "./told.ts";
+
+/** The ground a fight is on, by the fight; else its act's own. What of it is painted is the leaf's to know (book/pictures.ts). */
+const GROUNDS: Readonly<Record<string, string>> = {
+  a1_antlion: "sand-pit", a1_stag: "fallen-oak", a1_hornet: "hollow-beech", a1_wallfish: "chalk-hole",
+  a2_men: "hasp-street", a2_beetles: "hasp-street", a2_drill: "hasp-street", a2_door: "hasp-street", a2_locks: "hasp-street",
+  a2_cellar: "hasp-kitchen", a2_tank: "hasp-kitchen", a2_thumb: "hasp-kitchen", a2_victualler: "hasp-kitchen",
+  a2_nine: "hasp-front", a2_robber: "hasp-front",
+  // Out on the King's back whatever lives there, and the Barber-Surgeon, who is as pale as the walls of the house.
+  a3_seam: "king-back", a3_coursers: "king-back", a3_kennels: "king-back", a3_vinegar: "king-back", a3_battery: "king-back", a3_stall: "king-back", a3_chair: "king-back", a3_back: "king-back",
+  a3_tongue: "king-door", a3_loy: "king-door",
+};
+const OF_ACT: Readonly<Record<string, string>> = { a1: "hanger-wood", a2: "hasp-stair", a3: "king-stairs" };
+/** Which fight has these foes, for the last page, which knows nothing else of it. */
+const fightOf = (foes: string): string => Object.values(game.content.cases).find((c) => c.enemies.map((e) => e.enemy).join() === foes)?.id ?? "";
+export function groundOf(enc: Pick<EncounterView, "enemies"> & Partial<Pick<EncounterView, "case">>): string {
+  const id: string = enc.case?.id ?? fightOf(enc.enemies.map((e) => e.enemy).join()), own = GROUNDS[id] ?? OF_ACT[id.slice(0, 2)] ?? "hanger-wood";
+  return `ground/${own}`;
+}
+
+/** The state of a beast that has a picture of its own, by the trait that says it is in it. */
+const STATES: Readonly<Record<string, readonly [trait: string, pose: string]>> = { squire: ["cast", "dressed"], ked: ["on", "on"], chinch: ["full", "full"], blackbeetle: ["headless", "headless"], doorhead: ["openDoor", "open"] };
+
+/** The picture a beast waits in: by the move it shows, and by what is left of it. */
+export function waits(e: EnemyView): string {
+  const live = (id: string): number | undefined => (e.traits ?? []).find((t) => t.id === id)?.n;
+  const own = e.intent === null ? undefined : beastOf(e.enemy as string).holds?.[e.intent.action as string];
+  if (e.enemy === "corpse_carrier") {
+    const left = live("bodiesLeft") ?? 0;
+    return left === 0 ? "bare" : left <= 2 ? "half" : "";
+  }
+  // It sheds as she does: the back half, and then the front.
+  if (e.enemy === "slater") return e.block === 0 ? "bare" : e.intent?.action === "front" ? "" : (e.intent?.action as string | undefined) === "lunge" ? SAME : "whole";
+  // Once they have hatched they are no longer under it.
+  if (e.enemy === "earwig" && live("eggs") === undefined) return "bare";
+  const state = STATES[e.enemy as string];
+  if (state !== undefined && (e.traits ?? []).some((t) => t.id === state[0])) return state[1];
+  if (e.intent?.action === "shut" && (e.enemy === "number_nine" || e.enemy === "loy_number_nine")) return "shut";
+  return own ?? "";
+}
+
+/** `framed`: the window the page stands in, for a game with a frame (fight.tsx `framedOf`). */
+export function sceneOf(m: Model, box: DesignBox, framed: { readonly window: Layout["window"]; readonly bar: number } | null): StageScene | null {
+  const o = m.shown ?? m.obs;
+  const enc = encounterOf(o);
+  if (o === null || enc === null) return null;
+  const v = m.view?.encounter ?? null;
+  const enemies = standing(enc, v);
+  const l = layoutOf(box, enc, enemies, framed);
+  const she = viewOf(enc);
+  const shell = v?.block ?? enc.block;
+  const loy = beastsIn(enc)?.loy, left = loy?.stands ?? null, next = loy?.runsFor ?? null;
+  const steps = pitOf(enemies);
+  const fight = numbered(`${o.run.act}:${o.run.day}:${enc.case.id}`);
+  return {
+    rect: l.stage,
+    backdrop: groundOf(enc),
+    figures: l.figures.map((f): StageFigure => {
+      const e = enemies.find((x) => enemyId(x.uid) === f.id);
+      const has = (id: string): number => ((e ?? v ?? enc).statuses as Readonly<Record<string, number>>)[id] ?? 0;
+      // The suit is as the lords in it are: on its knees with them, and Cracked where one is.
+      const lords = e?.enemy === SUIT ? enemies.filter((x) => lordOf(x.enemy as string) !== undefined) : [], kneels = lords.length > 0 && onKnees(enemies);
+      const states = { cracked: has("exposed") + lords.reduce((n, x) => n + x.statuses.exposed, 0), numb: has("shaken"), leaking: has("bleeding") };
+      const mood: Record<string, number> = e === undefined
+        ? { ...states, fight, full: shell / Math.max(1, she?.holds ?? 30), old: Math.min((she as { readonly old?: number } | null)?.old ?? shell, shell) / Math.max(1, she?.holds ?? 30), soft: shell === 0 && v !== null && v.turn > 0 ? 1 : 0, ...(steps === null ? {} : ((p) => ({ sunk: p.sunk, over: p.up * f.height }))(inPit(steps, box.form === "phone"))), moults: she?.moults ?? 0, lost: she?.lost ?? 0, cast: she?.cast ?? 0, stand: she?.stand?.hp ?? 0, red: enemies.reduce((n, x) => Math.max(n, (x.traits ?? []).find((t) => t.id === "red")?.n ?? 0), 0) }
+        : { ...states, health: (v?.enemies.find((x) => x.uid === e.uid)?.hp ?? e.hp) / Math.max(1, e.maxHp), ...(left !== null && (e.enemy as string).startsWith("loy") ? { stands: numbered(left) } : {}), ...((e.enemy as string).startsWith("loy_") && loy?.next != null ? { comes: numbered(loy.next) } : {}), ...((e.enemy as string) === "loy_open" && next !== null ? { runsFor: numbered(next.shell), left: e.hp / e.maxHp } : {}), pose: numbered(kneels ? "kneels" : waits(e)), kin: began(enc.case.id as string).filter((x) => x.enemy === e.enemy && x.uid < (e.uid as unknown as number)).length, shut: (e.traits ?? []).some((t) => t.id === "shutIn") ? 1 : 0, next: numbered(e.intent === null ? "-" : `${e.uid}:${e.intent.action as string}`) };
+      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: f.id === HERO ? "right" : "left", feet: { x: f.feet.x - l.stage.x, y: f.feet.y - l.stage.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, mood };
+    }),
+    acting: null,
+    bandTop: l.bandTop,
+  };
+}

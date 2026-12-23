@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { Browser, Page } from "@playwright/test";
-import { gameCache } from "../../../harness/checks/screen/facts.ts";
+import { gameCache } from "../../../loops/cache.ts";
 import { TARGETS } from "../../../harness/targets.ts";
 import { clientOf, readManifest } from "../../core/node/manifest.ts";
 import { FROZEN_PAGE, launch } from "./browser.ts";

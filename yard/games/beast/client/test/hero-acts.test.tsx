@@ -5,13 +5,25 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
-import { ACTS, CHASE, DOOR, actNamed, goesTo, keyOf } from "../skin/acts.ts";
+import { ACTS, CHASE, DOOR, FALLS, actNamed, goesTo, keyOf } from "../skin/acts.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
-import { ROOM } from "../skin/hero.ts";
-import { MOTIONS } from "../skin/motions.ts";
+import type { Room } from "../skin/places.ts";
+import { ROOM } from "../skin/places.ts";
+import { LANDS, MOTIONS } from "../skin/motions.ts";
 import { PROP_NAMES } from "../skin/props.ts";
-import { inFight } from "../skin/theatre.tsx";
+import { inFight, roomOf } from "../skin/theatre.tsx";
+import { isDark } from "../skin/flies.ts";
+import type { Shape } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
+import { Vector3 } from "three";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { ThingPut } from "../../test/helpers/foe-fight.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { DRESS } from "../dress.tsx";
+import client from "../index.tsx";
+import { sceneWith } from "../table.tsx";
 
 const CARDS = Object.keys(game.content.cards);
 const NAMES = [...CARDS, CHASE, DOOR];
@@ -89,11 +101,65 @@ describe("the Beast's acts", () => {
     expect(him.animate(2.1, 0, 0, null)).toEqual([0, 0]);
   });
 
+  it("goes down by the run's last blow and stays down, above the floor", () => {
+    const him = inFight(HERO), at3 = new Vector3();
+    const head = (at: number): number => {
+      him.animate(1 + at * 2.4, 0, 0, act(FALLS, at));
+      him.root.updateMatrixWorld(true);
+      return him.root.getObjectByName("head")!.getWorldPosition(at3).y;
+    };
+    const stood = head(0), lies: number[] = [];
+    for (let at = 0; at <= 1; at += 0.01) {
+      const y = head(at);
+      if (at > LANDS * 1.9) lies.push(y);
+    }
+    expect(Math.max(...lies)).toBeLessThan(stood - 0.4);
+    expect(Math.min(...lies)).toBeGreaterThan(-0.5);
+  });
+
   it("is asked for his cards alone: a pose that is no card's keeps the stage's own blow", () => {
     const { plays } = inFight(HERO) as { plays?: (name: string) => boolean | "goes" };
     expect(CARDS.map((id) => plays?.(id)).every((x) => x === "goes")).toBe(true);
     // Nor does a thing play one: its own acts are its rule's (foe-acts.ts).
     const { plays: thing } = inFight("enemy/beast_moth");
     expect([plays?.("attack"), plays?.("play"), ...["attack", "play", ...CARDS].map((x) => thing?.(x))].filter((x) => x !== false)).toEqual([]);
+  });
+
+  // Regression (a new player's picture, 2026-12-22): he stood in front of SCP-173 as its fright landed, so it was seen by
+  // nobody. He goes to a thing, stands by it and comes home behind everything out in the room.
+  it("covers nobody: from his first step to his last he is behind every thing he passes, and by the one he goes to", { timeout: 120_000 }, () => {
+    const inside = (key: string): ThingPut => ({ key, in: true });
+    const rooms: readonly (readonly ThingPut[])[] = [["scp_173"], ["bear"], [inside("moth"), "scp_173", "chair"], ["moth", "guard", "chair"], ["moth", "chair", "guard", "hands"]];
+    // One card for each way he goes there.
+    const ways = new Map(CARDS.filter((id) => goesTo(actNamed(id)!)).map((id) => { const row = actNamed(id)!, motion = MOTIONS[row.motion]; return [JSON.stringify([row.motion, row.stand ?? motion.stand, isDark(row.fly ?? motion.fly)]), id]; }));
+    const him = inFight(HERO), at3 = new Vector3(), wrong: string[] = [];
+    let began = 1000;
+    for (const [w, h] of [[1728, 934], [844, 390]] as const) for (const row of rooms) {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant" });
+      store.loadFixture(foeFight(row, [], { bars: 60 }).s as Shape["state"]);
+      store.settleNow();
+      const box = boxFor({ w, h }, h < 500 ? "phone" : "desk");
+      if (!box.ok) throw new Error(`no box at ${w} by ${h}`);
+      const room: Room = roomOf(sceneWith(DRESS)(store.getSnapshot().model, box.box)!);
+      const out = room.others!.filter((b) => b.who !== undefined);
+      expect(out.length, "things out in the room").toBe(row.filter((x) => typeof x === "string").length);
+      for (const name of ways.values()) for (const it of out) {
+        began += 10;
+        const to = { across: (it.from + it.to) / 2, up: 0, tall: it.tall, who: it.who! };
+        const says = `${name} at ${it.who!} of ${out.length}, ${w} wide`;
+        for (let k = 0; k <= 20; k++) {
+          const at = k / 20;
+          him.animate(began + at * 0.7, 0, 0, { name, began, at, to, blows: { landed: at >= 0.5 ? 1 : 0, of: 1, next: 0 } }, null, room);
+          him.root.updateMatrixWorld(true);
+          const head = him.root.getObjectByName("head")!.getWorldPosition(at3);
+          if (room.others!.some((b) => head.x + 0.25 > b.from && head.x - 0.25 < b.to) && head.z > -0.5) wrong.push(`${says}: before a thing at ${at}`);
+          // By the thing on the blow, unless the dark is his: then he may light it from his own place.
+          const past = [...out].sort((a, b) => a.to - b.to).at(-1)!, row1 = actNamed(name)!, goal = (row1.stand ?? MOTIONS[row1.motion].stand) === "end" ? past : it;
+          if (at === 0.5 && !isDark(row1.fly ?? MOTIONS[row1.motion].fly) && Math.max(goal.from - head.x, head.x - goal.to) > 1.25) wrong.push(`${says}: ${Math.max(goal.from - head.x, head.x - goal.to).toFixed(2)} from it`);
+        }
+      }
+    }
+    expect([...new Set(wrong)]).toEqual([]);
   });
 });

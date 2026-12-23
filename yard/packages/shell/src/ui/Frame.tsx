@@ -3,9 +3,9 @@
 // its lines, which the run's introduction uses and a game's own panel (an act's close) may. The inks are the skin's
 // (`ShellTokens.frame`); where and how round the window is, the game's. A game with no frame draws none of these.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { MotionLevel } from "../game.ts";
+import type { MotionLevel, Size } from "../game.ts";
 import type { Rect } from "../page.ts";
 import { ATTR } from "../page.ts";
 import { useForm } from "../app/box.ts";
@@ -56,8 +56,7 @@ export const inWindow = (target: EventTarget | null): boolean => target instance
 export type ScenePicture = { readonly picture: string | null; readonly lines: readonly Said[]; readonly front?: ReactNode };
 
 /** How long a picture of a scene takes to come in, by motion level; none at off (the intro's). */
-const SCENE_IN_MS: Readonly<Record<MotionLevel, number>> = { off: 0, light: 220, lively: 380 };
-const SCENE_KEYFRAMES = "@keyframes yard-scene-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }";
+export const SCENE_IN_MS: Readonly<Record<MotionLevel, number>> = { off: 0, light: 220, lively: 380 };
 
 /**
  * A scene the run plays as it comes to a row of its map (core content `MapRules.scenes`), drawn over the page in the
@@ -75,8 +74,7 @@ export function ScenePanel(props: { readonly at: WindowAt; readonly picture: Sce
   const ms = SCENE_IN_MS[props.level];
   return (
     <div data-region="scene-over" onClick={(e) => inWindow(e.target) && props.onGo()} style={{ position: "absolute", inset: 0 }}>
-      {ms > 0 && <style>{SCENE_KEYFRAMES}</style>}
-      <SceneWindow key={props.n} at={props.at} picture={props.picture.picture} over={props.picture.front} lines={props.picture.lines} words="story" by={{ words: "screen" }} {...(props.oneRow === true && props.at.rect.w >= ONE_ROW ? { oneRow: true as const } : {})} style={ms > 0 ? { animation: `yard-scene-in ${ms}ms ease-out both` } : undefined}>
+      <SceneWindow turn={{ n: props.n, ms }} at={props.at} picture={props.picture.picture} over={props.picture.front} lines={props.picture.lines} words="story" by={{ words: "screen" }} {...(props.oneRow === true && props.at.rect.w >= ONE_ROW ? { oneRow: true as const } : {})}>
         <div className="row" style={{ alignSelf: "stretch", justifyContent: props.of > 1 ? "space-between" : "flex-end", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
           {/* On the last picture CONTINUE leaves the scene, and SKIP keeps its place, unseen, so the dots stand still. */}
           {props.onSkip !== undefined && props.of > 1 && (
@@ -93,7 +91,7 @@ export function ScenePanel(props: { readonly at: WindowAt; readonly picture: Sce
               ))}
             </div>
           )}
-          <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: props.n < props.of - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), props.onGo())}>
+          <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: props.n < props.of - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" style={{ flex: "none" }} onClick={(e) => (e.stopPropagation(), props.onGo())}>
             CONTINUE
           </TipButton>
         </div>
@@ -108,7 +106,7 @@ export const PHONE_PICTURE = 0.58;
 export const PHONE_SCENE_SHARES = [PHONE_PICTURE, 0.5, 0.42, 0.34] as const;
 
 /** The least a scene's window is wide for its lines and what goes on from them to share a row, and the room each side of the lines keeps for the latter. */
-const ONE_ROW = 1300;
+export const ONE_ROW = 1300;
 const ROW_SIDE = 150;
 
 /** The lines' room a scene keeps on every page, in caption rows, so its picture stands still from page to page. */
@@ -116,6 +114,62 @@ export const SCENE_ROWS = 2;
 
 /** The height of `rows` caption rows (Caption.tsx: a row at --fs-lg and 1.3, its padding, the gap between rows). */
 const rowsRoom = (rows: number): string => `calc(${rows} * (var(--fs-lg) * 1.3 + 6px) + ${Math.max(0, rows - 1) * 6}px)`;
+
+/**
+ * How large a scene's picture's own place came out, and the ref that reads it: `told` until the page is laid out, and
+ * where it never is (a page made as text). A game that draws its picture at a size draws it at the size shown.
+ * Regression (a player's page, 2026-12-23): a picture was drawn for three quarters of the window's height, its place
+ * was wider than that, and what stood at the picture's head or its side was cut off.
+ */
+function usePlace(told: Size): readonly [RefObject<HTMLDivElement | null>, Size] {
+  const box = useRef<HTMLDivElement>(null);
+  const [laid, setLaid] = useState<Size | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (el === null || el.clientWidth === 0 || el.clientHeight === 0) return;
+    if (laid?.w !== el.clientWidth || laid.h !== el.clientHeight) setLaid({ w: el.clientWidth, h: el.clientHeight });
+  });
+  return [box, laid ?? { w: Math.round(told.w), h: Math.round(told.h) }];
+}
+
+/** Which picture of a scene the window shows, from 0, and how long it takes to come in, in ms (0: at once). */
+export type SceneTurn = { readonly n: number; readonly ms: number };
+
+/** The style of what comes in with a picture (theme/css.ts `yard-comes`). */
+const comes = (turn: SceneTurn | undefined): CSSProperties => (turn === undefined || turn.ms <= 0 ? {} : { animation: `yard-comes ${turn.ms}ms ease-out both` });
+
+/** One picture of a scene in its place, and what is pinned on it. */
+type Stood = { readonly n: number; readonly picture: string | null; readonly over?: ReactNode };
+/** The picture a scene shows, and the one before it while that still stands under it. */
+export type Pictured = { readonly now: Stood; readonly under: Stood | null };
+/** The scene goes on to `next`: the picture that stood stays under it while it comes in; with no time to come in, none does. */
+export const pictured = (was: Pictured, next: Stood, ms: number): Pictured => (was.now.n === next.n ? { ...was, now: next } : { now: next, under: ms > 0 ? was.now : null });
+
+/**
+ * The pictures of a scene in their place: the one it shows now comes in over the one before it, which stands whole under it
+ * until it is there, and the first over the window's own ground.
+ * Regression (2026-12-23, an introduction filmed): the window came in anew with every picture, so the page under the scene,
+ * the first fight, shone through between each two of them.
+ */
+function Pictures(props: { readonly picture: string | null; readonly over: ReactNode; readonly size: Size; readonly turn: SceneTurn | undefined }) {
+  const next: Stood = { n: props.turn?.n ?? 0, picture: props.picture, over: props.over };
+  const [was, setWas] = useState<Pictured>({ now: next, under: null });
+  const shown = pictured(was, next, props.turn?.ms ?? 0);
+  if (was.now.n !== next.n) setWas(shown);
+  return [shown.under, shown.now].map(
+    (p) =>
+      p !== null && (
+        <div
+          key={p.n}
+          {...(p === next ? { onAnimationEnd: (e) => e.target === e.currentTarget && setWas((s) => ({ ...s, under: null })) } : { "aria-hidden": true, "data-scene-under": "" })}
+          style={{ position: "absolute", inset: 0, ...(p === next ? comes(props.turn) : {}) }}
+        >
+          {p.picture !== null && <Art artKey={p.picture} {...props.size} fit="cover" />}
+          {p.over}
+        </div>
+      ),
+  );
+}
 
 /**
  * A scene in the window: its picture filling the window above its lines, drawn as captions, and what goes on from it
@@ -126,9 +180,10 @@ const rowsRoom = (rows: number): string => `calc(${rows} * (var(--fs-lg) * 1.3 +
  * Regression (ask T7-scene-steady, the third game's slice, 2026-12-11): the
  * picture took what the lines left, and jumped as the player went on through a scene.
  */
-export function SceneWindow(props: { readonly at: WindowAt; readonly picture: string | null; readonly lines: readonly Said[]; readonly words: "line" | "story"; readonly by?: Parameters<typeof Captions>[0]["by"]; readonly pictureRegion?: string; readonly oneRow?: true; readonly rows?: number; readonly children?: ReactNode; readonly over?: ReactNode; readonly style?: CSSProperties | undefined }) {
+export function SceneWindow(props: { readonly at: WindowAt; readonly picture: string | null; readonly lines: readonly Said[]; readonly words: "line" | "story"; readonly by?: Parameters<typeof Captions>[0]["by"]; readonly pictureRegion?: string; readonly oneRow?: true; readonly rows?: number; readonly children?: ReactNode; readonly over?: ReactNode; readonly style?: CSSProperties | undefined; /** Which picture of its scene this is, and how long it takes to come over the last one, in ms. Absent: a scene of one picture. */ readonly turn?: SceneTurn }) {
   const r = props.at.rect;
   const phone = useForm() === "phone";
+  const [box, size] = usePlace({ w: r.w, h: r.h * 0.75 });
   const lines = (
     <div data-scene-lines="" className="col" style={{ alignItems: "center", justifyContent: "center", alignSelf: "stretch", minHeight: rowsRoom(Math.max(SCENE_ROWS, props.rows ?? 0)) }}>
       <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />
@@ -142,19 +197,18 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
       data-region="scene"
       style={{ ...place(r), borderRadius: props.at.radius, overflow: "hidden", display: "flex", flexDirection: "column", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...props.style }}
     >
-      <div data-region={props.pictureRegion ?? "scene-picture"} style={{ flex: 1, minHeight: 0, position: "relative" }}>
-        {props.picture !== null && <Art artKey={props.picture} w={Math.round(r.w)} h={Math.round(r.h * 0.75)} fit="cover" />}
-        {props.over}
+      <div ref={box} data-region={props.pictureRegion ?? "scene-picture"} style={{ flex: 1, minHeight: 0, position: "relative" }}>
+        <Pictures picture={props.picture} over={props.over} size={size} turn={props.turn} />
       </div>
       {props.oneRow === true ? (
-        <div style={{ flex: "none", position: "relative", padding: `12px ${ROW_SIDE}px` }}>
+        <div key={props.turn?.n} style={{ flex: "none", position: "relative", padding: `12px ${ROW_SIDE}px`, ...comes(props.turn) }}>
           {lines}
           <div style={{ position: "absolute", left: 16, right: 16, top: 0, bottom: 0, display: "flex", alignItems: "center", pointerEvents: "none" }}>
             <div style={{ flex: 1, pointerEvents: "auto" }}>{props.children}</div>
           </div>
         </div>
       ) : (
-        <div className="col" style={{ flex: "none", alignItems: "center", gap: 10, padding: "12px 16px 14px" }}>
+        <div key={props.turn?.n} className="col" style={{ flex: "none", alignItems: "center", gap: 10, padding: "12px 16px 14px", ...comes(props.turn) }}>
           {lines}
           {props.children}
         </div>
@@ -165,36 +219,43 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
 
 /**
  * A scene in the window on a phone: the picture at its left, its full height, at the first share of the window's width
- * that leaves the words whole beside it (`PHONE_SCENE_SHARES`), and at its right the lines, in a column that scrolls,
+ * that leaves the words and the row under them whole beside it (`PHONE_SCENE_SHARES`), and at its right the lines, in a column that scrolls,
  * centred by auto margins so a finger scrolls to the first of lines too long for it, and what goes on from them
  * (`children`) under that column, never over a line.
  * Regression (shell-mend, 2026-12-20; a game's phone unit): the lines stood centred in a window that hides what
  * spills, so long lines ran off its top and bottom out of reach, and CONTINUE stood over the last line.
+ * Regression (2026-12-22, an introduction at 750 and 712 px wide): beside two short lines the picture kept its widest
+ * share, and SKIP, Rules, the dots and CONTINUE had no room in a row: CONTINUE ran out over its own button's side.
  */
 function PhoneScene(props: Parameters<typeof SceneWindow>[0]) {
   const r = props.at.rect;
-  const [n, setN] = useState(0);
+  // Each picture of a scene starts from the widest share, for its own words.
+  const at = props.turn?.n ?? 0;
+  const [step, setStep] = useState({ at, n: 0 });
+  const n = step.at === at ? step.n : 0;
   const share = PHONE_SCENE_SHARES[n]!;
   const column = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
+  const [box, size] = usePlace({ w: r.w * share, h: r.h });
   useLayoutEffect(() => {
     const el = column.current;
     if (el === null || el.clientHeight === 0) return;
-    if (el.scrollHeight > el.clientHeight + 1 && n < PHONE_SCENE_SHARES.length - 1) setN(n + 1);
+    const wide = foot.current !== null && foot.current.scrollWidth > foot.current.clientWidth + 1;
+    if ((wide || el.scrollHeight > el.clientHeight + 1) && n < PHONE_SCENE_SHARES.length - 1) setStep({ at, n: n + 1 });
   });
   return (
     <div data-region="scene" style={{ ...place(r), borderRadius: props.at.radius, overflow: "hidden", display: "flex", flexDirection: "row", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...props.style }}>
-      <div data-region={props.pictureRegion ?? "scene-picture"} data-scene-share={share} style={{ flex: `0 0 ${share * 100}%`, minWidth: 0, position: "relative" }}>
-        {props.picture !== null && <Art artKey={props.picture} w={Math.round(r.w * share)} h={Math.round(r.h)} fit="cover" />}
-        {props.over}
+      <div ref={box} data-region={props.pictureRegion ?? "scene-picture"} data-scene-share={share} style={{ flex: `0 0 ${share * 100}%`, minWidth: 0, position: "relative" }}>
+        <Pictures picture={props.picture} over={props.over} size={size} turn={props.turn} />
       </div>
-      <div className="col" style={{ flex: 1, minWidth: 0, alignItems: "stretch", gap: PHONE.gap, padding: PHONE.edge }}>
+      <div key={props.turn?.n} className="col" style={{ flex: 1, minWidth: 0, alignItems: "stretch", gap: PHONE.gap, padding: PHONE.edge, ...comes(props.turn) }}>
         <div ref={column} data-scene-scroll="" className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y" }}>
           <div data-scene-lines="" className="col" style={{ alignItems: "center", margin: "auto 0" }}>
             <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />
           </div>
         </div>
         {props.children !== undefined && (
-          <div className="col" style={{ flex: "none", alignItems: "center" }}>
+          <div ref={foot} className="col" style={{ flex: "none", alignItems: "center" }}>
             {props.children}
           </div>
         )}

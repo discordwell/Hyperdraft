@@ -3,51 +3,69 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { askFor } from "../../../packages/shell/src/art/coming.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import type { Borne } from "./bears.ts";
+import { Bears } from "./bears.ts";
+import { pictureGoes, takeOver } from "./first/first.tsx";
 import type { Body } from "./her.ts";
 import { partsOf, withMaybe } from "./her.ts";
 import { point, usePoint } from "./point.ts";
 import { tendon } from "./shapes.ts";
+import { breath, inSlices } from "../ship/slices.ts";
 import type { Her as Living, Mark, Part, View } from "./ship.ts";
 import { body as made } from "./ship.ts";
 
-/** The layers behind the page, which fill the window: the water, what a page draws on it, her arms that hold, and her. */
-export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElement; readonly hold: HTMLElement; readonly her: HTMLElement } {
+/** The layers behind the page, which fill the window: the water, what a page draws on it, her arms that hold, her, and those of her hands that come before her. */
+export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElement; readonly hold: HTMLElement; readonly her: HTMLElement; readonly front: HTMLElement } {
   let at = document.getElementById("hf-under");
+  // The build drew it into the page's first picture (`first/first.tsx`).
+  if (at !== null && at.parentElement !== document.body) takeOver(at);
   if (at === null) {
     at = document.createElement("div");
     at.id = "hf-under";
-    for (const name of ["water", "sheet", "hold", "her"]) at.append(Object.assign(document.createElement("div"), { className: `hf-${name}` }));
+    for (const name of ["water", "sheet", "hold", "her", "front"]) at.append(Object.assign(document.createElement("div"), { className: `hf-${name}` }));
     document.body.prepend(at);
   }
-  const [water, sheet, hold, her] = [...at.children] as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
-  return { water, sheet, hold, her };
+  const [water, sheet, hold, her, front] = [...at.children] as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+  return { water, sheet, hold, her, front };
 }
 
-/** Looked at close, one length of hers takes this many of the page's own pixels at the most: some twice what it takes when she stands there whole. */
-const NEAREST = 100;
+/** She is never cut off (asked for so, 2026-12-23): what is pointed at brings her this much nearer, and no nearer than her whole height has room for. */
+const LEAN = 1.14;
 /** Where she stands: the middle of the place and her length, in the page's own pixels. */
 export type Stand = {
   readonly x: number;
   readonly y: number;
   readonly w: number;
-  /** How large a part is when it is looked at close; 1 is ordinary. */
-  readonly near?: number;
   /** She is seen between these two heights only: what is written above and below never lies on her. */
   readonly band?: readonly [top: number, bottom: number];
 };
 /** Her place in a band across the window, as large as it holds. */
 export const within = (box: DesignBox, top: number, bottom: number, most = 0.94): Stand => ({ x: box.size.w / 2, y: (top + bottom) / 2, w: Math.min(box.size.w * most, (bottom - top) / made.high), band: [top, bottom] });
+/** How high her body is for her length, from the tips of her back to her belly: her arms hang lower. */
+const BODY = 0.264;
+/** The same, but what fits is her body only: her arms hang down behind what lies on the page under the band (asked for so, 2026-12-23). */
+export const reaching = (box: DesignBox, top: number, bottom: number, body = BODY): Stand => { const w = Math.min(box.size.w * 0.94, (bottom - top) / body), high = w * made.high; return { x: box.size.w / 2, y: top + high / 2, w, band: [top, top + high] }; };
 /** Late in a run she may stand higher than her arms hang: in a band she is then drawn a little smaller and lower, or she would be cut off. */
-const risen = (view: Stand, far = 0): Stand => {
+export const risen = (view: Stand, far = 0): Stand => {
   if (view.band === undefined) return view;
   const up = made.rise(far), w = Math.min(view.w, (view.band[1] - view.band[0]) / (made.high + up));
   return { ...view, w, y: view.y + up * w };
 };
+/** Nearer by as much as her place still holds. In a band as low as she is that is nothing, and only the part says it. */
+const nearer = (box: DesignBox, view: Stand, far = 0): Stand => {
+  if (view.band === undefined) return view;
+  const half = Math.min(view.y - view.band[0], view.band[1] - view.y), side = Math.min(view.x, box.size.w - view.x);
+  return { ...view, w: Math.max(view.w, Math.min(view.w * LEAN, (2 * half) / (made.high + 2 * made.rise(far)), 2 * side)) };
+};
 
-const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 let ship: Living | null = null;
 let seen = "";
+const bears = new Bears();
+/** Says what stays true of her until somebody says otherwise. */
+export const bear = (what: Borne): void => bears.say(what);
 /** The heights of the window between which she is seen. */
 let shown: readonly [top: number, bottom: number] = [0, Infinity];
 function theShip(): Living | null {
@@ -55,6 +73,7 @@ function theShip(): Living | null {
   try {
     ship = made.make(under().her, { still: calm(), quality: innerHeight < 500 || new URLSearchParams(location.search).has("low") ? "low" : "high" });
     (globalThis as { her?: Living }).her = ship;
+    bears.made(ship);
   } catch (e) {
     console.warn("she cannot be drawn here", e);
   }
@@ -64,26 +83,46 @@ export const her = (): Living | null => ship;
 
 /** Hurt past this a part is built anew as a scar (`ship/index.ts`), so what is only out of sight stays just under it. */
 const HIDDEN = 0.97;
-type Wish = { readonly key: string; readonly parts: Part[]; readonly then: () => void };
+/** While she is on her way the page is not at rest: what the shell and the game fetch and draw ahead waits for her (2026-12-23, measured: her first picture stood behind a hundred others). */
+let onHerWay: (() => void) | null = askFor("her");
+const waiting: (() => void)[] = [];
+/** Does this once she stands, or where she never will, when the page has nothing else to do. */
+export function afterHer(what: () => void): void { if (onHerWay === null) what(); else waiting.push(what); }
+function stands(): void { onHerWay?.(); onHerWay = null; for (const what of waiting.splice(0)) idle(what); }
+/** A moment in which the page has nothing else to do. */
+export const idle = (what: () => void): void => { if (window.requestIdleCallback === undefined) setTimeout(what, 60); else requestIdleCallback(what, { timeout: 1500 }); };
+/** She is made when the page she is on has been seen, and piece by piece: what makes her holds the page up. The page after it goes on where this one left off. */
+let pieces: Generator<void, void> | null = null;
+const seenFirst = (steps: readonly (() => void)[]): (() => void) => {
+  let on = true;
+  const go = async (): Promise<void> => {
+    await inSlices((pieces ??= made.preparing()), () => on);
+    for (const step of steps) { await breath(); if (!on) return; step(); }
+  };
+  const frame = requestAnimationFrame(() => void go());
+  return () => { on = false; cancelAnimationFrame(frame); };
+};
+
 let told = "";
 let growing = false;
-let next: Wish | null = null;
-/** Grows her into these parts, then does `then`. Only the newest wish waits: what was pointed at in passing is never grown. */
-function show(parts: Part[], then: () => void): void {
-  const wish: Wish = { key: JSON.stringify(parts), parts, then };
-  if (growing) return void (next = wish);
-  if (wish.key === told) return then();
+let next: Part[] | null = null;
+/** Grows her into these parts. Only the newest wish waits: what was pointed at in passing is never grown. */
+function show(parts: Part[]): void {
+  if (growing) return void (next = parts);
+  const key = JSON.stringify(parts);
+  if (key === told) return;
   const it = theShip();
-  if (it === null) return;
-  told = wish.key;
+  if (it === null) return stands();
+  told = key;
   growing = true;
   void it.tell({ parts }).catch((e: unknown) => console.warn("she could not grow", e)).then(() => {
     growing = false;
     under().her.dataset["here"] = "true";
+    pictureGoes();
+    stands();
     const later = next;
     next = null;
-    if (later === null) then();
-    else show(later.parts, later.then);
+    if (later !== null) show(later);
   });
 }
 const look = (view: View): void => {
@@ -95,8 +134,8 @@ const look = (view: View): void => {
 /** Puts her at a place of the page, whole. */
 export function standAt(box: DesignBox, stand: Stand): void { look({ is: "whole", at: inWindow(box, stand), long: stand.w * box.scale }); }
 const inWindow = (box: DesignBox, { x, y }: Stand): { x: number; y: number } => ({ x: x * box.scale + box.offset.x, y: y * box.scale + box.offset.y });
-/** A part's place in the window. */
-export const placeOf = (part: string): Mark | null => ship?.place(part) ?? null;
+/** A part's place in the window, on a page that she is on. */
+export const placeOf = (part: string): Mark | null => (ship === null || under().her.style.visibility === "hidden" ? null : ship.place(part));
 
 export type HerProps = Body & {
   /** The page she is on. */
@@ -104,13 +143,15 @@ export type HerProps = Body & {
   readonly view: Stand;
   /** She is not on this page. */
   readonly away?: boolean;
+  /** She has died: she lies as she went down, her wounds open. */
+  readonly dead?: boolean;
   /** What is pointed at is shown on her, close. */
   readonly preview?: boolean;
   /** Parts that are out of sight for now (a container that a hand has lifted), by id. She is not built again for it. */
   readonly hidden?: readonly string[];
 };
 /** Her, on this page: every way of drawing her goes through here (`ship.ts`). */
-export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, preview = true, hidden = [] }: HerProps): ReactNode {
+export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, dead = false, preview = true, hidden = [] }: HerProps): ReactNode {
   const { maybe, lit } = usePoint(), view = risen(asked, far);
   const body: Body = { deck, people, arms, containers, racks, ...(far === undefined ? {} : { far }) };
   const key = JSON.stringify([deck, people.map((p) => p.id), arms, containers, racks, far]);
@@ -119,29 +160,44 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
     const el = under().her;
     el.style.visibility = away ? "hidden" : "visible";
     shown = [(top ?? 0) * box.scale + box.offset.y, bottom === undefined ? Infinity : bottom * box.scale + box.offset.y];
-    const at = (y: number): string => `${Math.round(y * box.scale + box.offset.y)}px`;
-    const soft = 14 * box.scale;
-    el.style.maskImage = top === undefined || bottom === undefined ? "" : `linear-gradient(180deg, transparent ${at(top - 2)}, #000 calc(${at(top)} + ${soft}px), #000 calc(${at(bottom)} - ${soft}px), transparent ${at(bottom + 2)})`;
+    // The edges of the band go with her as she goes from page to page (`move/css.ts`): cut at once to the new one, she would be seen in half on the way.
+    const soft = 14 * box.scale, out = 2 * box.scale;
+    el.style.setProperty("--band-top", `${Math.round(top === undefined ? -100 : shown[0])}px`);
+    el.style.setProperty("--band-foot", `${Math.round(bottom === undefined ? innerHeight + 100 : shown[1])}px`);
+    el.style.maskImage = top === undefined || bottom === undefined ? "" : `linear-gradient(180deg, transparent calc(var(--band-top) - ${out}px), #000 calc(var(--band-top) + ${soft}px), #000 calc(var(--band-foot) - ${soft}px), transparent calc(var(--band-foot) + ${out}px)), radial-gradient(circle at var(--lit-x) var(--lit-y), #000 calc(var(--lit-r) * 1.3), rgb(0 0 0 / calc(1 - var(--lit) * .2)) calc(var(--lit-r) * 3))`;
   }, [away, top, bottom, box]);
   useLayoutEffect(() => {
     if (away) return;
-    let live = true;
-    const wait = setTimeout(() => {
+    const put = (): void => {
       const it = maybe === null ? null : withMaybe(body, maybe);
       const parts = it?.parts ?? partsOf(body);
-      // Who goes home is shown on all of her: near by there would be only what hangs round it. So is who comes aboard, who leaves a small sign on her or none.
-      const close = it !== null && preview && maybe?.is !== "home" && maybe?.is !== "person";
-      // The eye goes to her place at once, but to a part only when it is there to be looked at.
-      if (!close) standAt(box, view);
-      show(parts.map((p) => ({ ...p, ...(p.id === lit ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })), () => {
-        if (!live || !close) return;
-        look({ is: "close", part: it.look, near: view.near ?? 0.6, most: NEAREST * box.scale, at: inWindow(box, view) });
-      });
-    }, maybe === null ? 0 : 90);
-    return () => { live = false; clearTimeout(wait); };
+      standAt(box, it !== null && preview ? nearer(box, view, far) : view);
+      show(parts.map((p) => ({ ...p, ...(p.id === lit ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })));
+    };
+    if (ship === null) return seenFirst([theShip, () => standAt(box, view), put]);
+    const wait = setTimeout(put, maybe === null ? 0 : 90);
+    return () => clearTimeout(wait);
   }, [key, maybe, lit, box, view.x, view.y, view.w, preview, away, hidden.join()]);
+  useEffect(() => { if (!away) bear({ dead: dead ? "lies" : null }); }, [dead, away]);
+  // A light lies on the part that is pointed at (`move/css.ts`), and the rest of her is a little darker: whole as she is, it would be too small to be found.
+  const part = maybe !== null ? withMaybe(body, maybe).look : lit;
+  useEffect(() => {
+    if (away || !preview || part === null || view.band === undefined) return;
+    const { style } = under().her;
+    let frame = 0, last: Mark = { x: 0, y: 0, r: 0 };
+    const follow = (): void => {
+      frame = requestAnimationFrame(follow);
+      const at = placeOf(part);
+      if (at === null || Math.hypot(at.x - last.x, at.y - last.y) < 2) return;
+      last = at;
+      for (const [name, px] of [["--lit-x", at.x], ["--lit-y", at.y], ["--lit-r", Math.max(at.r, 34 * box.scale)]] as const) style.setProperty(name, `${Math.round(px)}px`);
+      style.setProperty("--lit", "1");
+    };
+    follow();
+    return () => { cancelAnimationFrame(frame); style.setProperty("--lit", "0"); };
+  }, [part, away, preview, view.band === undefined, box]);
   const open = wounds.join();
-  useEffect(() => { if (!away) void ship?.tell({ wounds: { ...wounds } }); }, [open, away]);
+  useEffect(() => { if (!away) bear({ wounds: { ...wounds } }); }, [open, away]);
   return null;
 }
 
@@ -169,10 +225,9 @@ export function useTouch(on: boolean): void {
 /** Whether a tendon goes up from here: its own edge is free, with no word over it and no row of cards above (it came out in pieces between two rows: players five and six, 2026-12-22), and the place is near enough that it does not lie across her. The part is lit in any case. */
 const reaches = (el: Element, r: DOMRect, x: number): boolean => el.querySelector(".hf-tag") === null && Math.abs(x - (r.left + r.right) / 2) < innerWidth * 0.22 && ![...(el.closest(".hf-many")?.querySelectorAll(".hf-take") ?? [])].some((q) => q !== el && q.getBoundingClientRect().bottom <= r.top + 12);
 /**
- * The tendon from what is pointed at to its place on her. It lies behind everything that is written, and ends where she
- * is seen: `band`, the heights between which that is, in the page's own pixels.
+ * The tendon from what is pointed at to its place on her. It lies behind everything that is written.
  */
-export function Tendon({ box, band }: { readonly box: DesignBox; readonly band?: Stand["band"] }): ReactNode {
+export function Tendon({ box }: { readonly box: DesignBox }): ReactNode {
   const { el, maybe, lit } = usePoint();
   const path = useRef<SVGPathElement>(null);
   const shade = useRef<SVGPathElement>(null);
@@ -183,11 +238,7 @@ export function Tendon({ box, band }: { readonly box: DesignBox; readonly band?:
     const t0 = performance.now();
     const draw = (): void => {
       frame = requestAnimationFrame(draw);
-      const found = part === null ? null : placeOf(part);
-      // Of a part looked at close, the place where it is rooted may be out of the picture: then its middle is meant.
-      const [top, bottom] = (band ?? [0, box.size.h]).map((y) => y * box.scale + box.offset.y) as [number, number];
-      const edge = (bottom - top) * 0.1;
-      const at = found === null || (found.y >= top + edge && found.y <= bottom - edge) ? found : { ...found, x: Math.max(innerWidth * 0.2, Math.min(innerWidth * 0.8, found.x)), y: (top + bottom) / 2 };
+      const at = part === null ? null : placeOf(part);
       const r = el.getBoundingClientRect();
       if (at === null || !el.isConnected || (at.y < r.top && !reaches(el, r, at.x))) return void [path, shade].forEach((p) => p.current?.setAttribute("d", ""));
       const grown = Math.min(1, (performance.now() - t0) / 260);
@@ -199,7 +250,7 @@ export function Tendon({ box, band }: { readonly box: DesignBox; readonly band?:
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [el, part, band?.[0], band?.[1], box]);
+  }, [el, part, box]);
   if (el === null || part === null) return null;
   // The page is drawn larger or smaller than the window: the tendon is reckoned in the window's pixels.
   return <svg className="hf-tendon" aria-hidden="true"><g transform={`scale(${1 / box.scale}) translate(${-box.offset.x} ${-box.offset.y})`}><path ref={shade} className="shade" /><path ref={path} className="cord" /></g></svg>;

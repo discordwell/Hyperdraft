@@ -12,6 +12,8 @@ from __future__ import annotations
 import hashlib
 import json
 import random
+import re
+from collections import Counter
 from dataclasses import replace
 from typing import Any, Optional
 
@@ -33,7 +35,8 @@ def cat_no(cid: str) -> int:
 def covered(h: E.House, me: int) -> bool:
     """Whether the cat on the floor is under the blanket for this side."""
     t = h.trick
-    return h.phase == E.ANSWER and h.leader != me and E.unseen(h, t.lead) and not h.seen[me] >> t.lead & 1
+    return (h.phase == E.ANSWER and h.leader != me and t.answer is None and E.unseen(h, t.lead)
+            and not h.seen[me] >> t.lead & 1)
 
 
 def shows_something(h: E.House, move: int) -> bool:
@@ -52,13 +55,32 @@ def shows_something(h: E.House, move: int) -> bool:
 
 
 def heard(h: E.House, a: Action) -> str:
-    """What the other side is told of a move taken in ``h``."""
+    """What the other side is told of a move taken in ``h``: to it, "their" couch is "your" couch."""
     if a.kind != "lead":
-        return a.label
+        return re.sub(r"\b(your|their)\b", lambda m: "your" if m[0] == "their" else "their", a.label)
     cat = cat_no(a.source)
     if not E.unseen(h, cat) or h.seen[1 - h.leader] >> cat & 1:
         return a.label
     return "Someone under a blanket" + ("" if h.cats[cat].power.hides_place else f", for the {a.placement}")
+
+
+def goes(h: E.House, place: int) -> str:
+    """Who of the two goes where once the winner has named the place: a cat too heavy to take walks home all the same."""
+    after, t, winner = h.copy(), h.trick, h.trick.winner
+    after.events = []
+    E.play(after, place)
+    at = {e["cat"]: e for e in after.events if e["kind"] in ("lies", "returns") or e["kind"] == "leaves" and e["place"] is None}
+    to = [(at[c]["kind"], at[c]["side"], at[c].get("place")) for c in (t.best, t.other)]
+    there = ("lies", winner, place)
+    if to == [there, there]:
+        return f"Both cats to the {E.PLACES[place]}"
+    says = []
+    for cat, (kind, side, where) in sorted(zip((t.best, t.other), to), key=lambda one: one[1][:2] != ("lies", winner)):
+        how = ("runs off" if kind == "leaves" else "goes back to the hand" if kind == "returns"
+               else f"to the {E.PLACES[where]}" if side == winner
+               else "goes home" if where == place else f"goes home to the {E.PLACES[where]}")
+        says.append(f"{h.cats[cat].name} {how}")
+    return ", ".join(says)
 
 
 def action(h: E.House, move: int) -> Action:
@@ -72,7 +94,7 @@ def action(h: E.House, move: int) -> Action:
         return Action(f"answer:{cat_id(cat)}", f"{h.cats[cat].name} answers", "answer", source=cat_id(cat), chance=chance)
     if phase == E.PLACE:
         place = E.PLACES[move]
-        return Action(f"place:{place}", f"Both cats to the {place}", "place", placement=place, chance=chance)
+        return Action(f"place:{place}", goes(h, move), "place", placement=place, chance=chance)
     best = h.trick.best
     choice, decline = h.cats[best].power.offers
     if move == E.PASS:
@@ -80,7 +102,9 @@ def action(h: E.House, move: int) -> Action:
     cat, to = move >> 2, E.PLACES[move & 3]
     _, place = h.where(cat)
     moves = "{to}" in choice
-    label = choice.format(cat=h.cats[cat].name, place=E.PLACES[place], to=to)
+    home = [c for c in (best, h.trick.other) if (h.where(c) or (None,))[0] == h.trick.winner]
+    label = choice.format(cat=h.cats[cat].name, place=E.PLACES[place], to=to,
+                          both="them" if len(home) == 2 else h.cats[cat].name)
     return Action(f"choose:{cat_id(cat)}" + (f":{to}" if moves else ""), label, "choose", source=cat_id(cat),
                   placement=to if moves else None, chance=chance)
 
@@ -99,8 +123,11 @@ def move_of(h: E.House, a: Action) -> Optional[int]:
     return move if wanted == h.phase and move in E.legal(h) else None
 
 
-def _whose(a: Action, side: int) -> str:
-    return "from your deck" if a.source and cat_no(a.source) // E.SIDE == side else "from their deck"
+def _told_apart(moves: list[Action], side: int) -> list[Action]:
+    """Two cats of one name, one from either deck, say which is which."""
+    many = Counter(m.label for m in moves)
+    return [m if many[m.label] == 1 else replace(m, label=f"{m.label}, the one from {'your' if cat_no(m.source) // E.SIDE == side else 'their'} deck")
+            for m in moves]
 
 
 class CatsPort:
@@ -112,10 +139,7 @@ class CatsPort:
         side = E.to_move(game)
         if side is None or SEATS[side] != d.seat:
             return []
-        moves = [action(game, m) for m in E.legal(game)]
-        if len({m.label for m in moves}) < len(moves):  # the same cat from both decks
-            moves = [replace(m, label=f"{m.label} ({_whose(m, side)})") for m in moves]
-        return moves
+        return _told_apart([action(game, m) for m in E.legal(game)], side)
 
     def apply(self, game: E.House, a: Action) -> Result:
         move = move_of(game, a)

@@ -165,7 +165,7 @@ def test_dealing_the_hidden_cards_again_changes_nothing_the_seat_can_see(seat):
     changed = 0
     for seed in range(40):
         game = played_to(seed, 20 + 2 * seed)
-        other = game.copy()
+        other = game.copied()
         redeal(other.site, SEATS.index(seat), random.Random(seed + 1))
         assert PORT.view(game, seat) == PORT.view(other, seat)
         changed += game.site.hand[1 - SEATS.index(seat)] != other.site.hand[1 - SEATS.index(seat)]
@@ -180,7 +180,7 @@ def test_a_bot_chooses_the_same_whatever_lies_hidden_from_it(seat):
         d = PORT.decision(game)
         if d is None or d.seat != seat:
             continue
-        other = game.copy()
+        other = game.copied()
         redeal(other.site, SEATS.index(seat), random.Random(seed + 1))
         moves = {Bot(seat, "regular", random.Random(4)).decide(g, d, PORT).id for g in (game, other)}
         assert len(moves) == 1
@@ -254,3 +254,195 @@ def test_a_door_of_an_anchored_site_lets_nobody_walk_on():
     s.do(("run", 1))
     s.do(("close",))
     assert ("take",) not in s.moves()
+
+
+def table(s: Site, side: int, key: str) -> int:
+    """A card of ``side``'s deck, already on the table."""
+    c = hold(s, side, lambda card: card.key == key)
+    s.hand[side].remove(c)
+    s.table[side].append(c)
+    return c
+
+
+def test_who_looks_at_the_portrait_burns_its_heat_and_the_director_draws():
+    s = site("blackfiles", "serpent")
+    portrait = hold(s, GUARDS, lambda card: card.key == "portrait")
+    laid(s, portrait, 1, 2)
+    files, hand = len(s.hand[GUARDS]), len(s.hand[THIEVES])
+    s.do(("use", next(c for c in s.table[THIEVES] if s.cards[c].key == "ilya"), 1))
+    assert len(s.hand[THIEVES]) == hand - 2 and len(s.hand[GUARDS]) == files + 1
+    assert s.cells[1].card == portrait  # looked at, not opened
+
+
+def test_in_the_aftercare_ward_what_was_stolen_warms_what_is_laid():
+    s = site("secondchance", "graves")
+    table(s, GUARDS, "ward")
+    is_monster = lambda card: card.kind == MONSTER  # noqa: E731
+    s.acts = 9
+    s.do(("lay", hold(s, GUARDS, is_monster), 1))
+    assert s.cells[1].heat == 0
+    lost = hold(s, GUARDS, is_monster)
+    s.hand[GUARDS].remove(lost)
+    s.score_up(THIEVES, lost)
+    s.do(("lay", hold(s, GUARDS, is_monster), 2))
+    assert s.cells[2].heat == 1
+
+
+@pytest.mark.parametrize(("money", "burned", "left"), [(7, 0, 1), (3, 2, 1), (1, 3, 1)])
+def test_the_benefactor_takes_money_before_a_lie_takes_cards(money, burned, left):
+    s = site("corridor", "wreckers")
+    laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 1, 2)  # burns three
+    table(s, THIEVES, "benefactor")
+    s.money[THIEVES], hand = money, len(s.hand[THIEVES])
+    assert s.lie_burns(-1, 2) == burned
+    s.do(("run", 1))
+    assert (hand - len(s.hand[THIEVES]), s.money[THIEVES]) == (burned, left)
+
+
+def test_a_bot_with_the_match_in_hand_wins_it_now():
+    """It used to see the same win at the end of every line and heat another card for turns on end."""
+    s = site()
+    saint = hold(s, GUARDS, lambda card: card.key == "saint")
+    s.hand[GUARDS].remove(saint)
+    s.cells[1].card, s.cells[1].laid, s.cells[1].heat = saint, s.turn - 2, 3
+    s.score[GUARDS] = C.TARGET[GUARDS] - 1
+    game = Game(s)
+    assert Bot("guards", "hard", random.Random(1)).decide(game, PORT.decision(game), PORT).kind == "lock"
+
+
+def test_what_the_other_side_hears_is_said_from_its_side():
+    """The guards read "1 of your cards burn" when it was the thieves' card (2026-12-22)."""
+    rng = random.Random(3)
+    heard = set()
+    for g, t in PAIRS:
+        s = site(g, t, seed=rng.randrange(999))
+        while s.over is None:
+            moves = s.moves()
+            heard |= {PORT.action(s, m).label for m in moves}
+            s.do(rng.choice(moves))
+    assert any("of their cards" in label for label in heard)
+    assert [label for label in heard if " your " in f" {label} " or " them " in f" {label} "] == []
+
+
+def test_guards_on_regular_have_a_card_behind_a_door_by_the_second_round():
+    """A first match, thieves against Regular, was won 11-0 without one door before a cell (2026-12-22)."""
+    guarded = 0
+    for n, pair in enumerate(PAIRS * 2):
+        match = registry.build_match(n, *pair, *(registry.BOTS[b](n, d) for b, d in zip(("regular", "quick"), pair)))
+        s = match.game.site
+        while s.over is None and s.turn < 4:
+            d = PORT.decision(match.game)
+            assert PORT.apply(match.game, match.bots[d.seat].decide(match.game, d, PORT)).ok
+        guarded += any(s.cells[p].doors for p in s.laid())
+    assert guarded >= 20, f"{guarded} of {2 * len(PAIRS)}"
+
+
+def test_hard_turns_back_when_a_lie_would_end_the_match_and_only_a_liar_would_have_closed_that_door():
+    """At 8 of 9 with three cards it walked past two alarms into a lie that burned five (2026-12-22)."""
+    s = site(seed=5)
+    s.turn, s.seat, s.acts, s.score, s.money = 16, THIEVES, 3, [4, 8], [7, 10]
+    named = lambda *keys: [hold(s, GUARDS, lambda card: card.key == k) for k in keys]  # noqa: E731, B023
+    for k in ("sato", "cross"):
+        c = hold(s, THIEVES, lambda card: card.key == k)  # noqa: B023
+        s.hand[THIEVES].remove(c)
+        s.table[THIEVES].append(c)
+    cell = s.cells[2]
+    cell.doors, s.cells[1].doors, (cell.card,) = named("choir", "theater", "team"), named("vault", "lastdoor"), named("hallway")
+    cell.laid, cell.heat = 15, 1
+    stay = {cell.card, *cell.doors, *s.cells[1].doors}
+    s.gone[GUARDS] += [c for c in s.hand[GUARDS] if c not in stay] + [s.deck[GUARDS].pop() for _ in range(8)]
+    s.gone[THIEVES] += s.hand[THIEVES][3:] + [s.deck[THIEVES].pop() for _ in range(12)]
+    s.hand[GUARDS], s.hand[THIEVES], s.seen = [], s.hand[THIEVES][:3], set(s.gone[GUARDS])
+    s.shut.add(cell.doors[1])
+    for m in (("run", 2), ("close",), ("take",)):
+        s.do(m)
+    assert s.lie_burns(-1, cell.heat) > len(s.hand[THIEVES]) and ("back",) in s.moves()
+    game = Game(s)
+    picks = [Bot("thieves", "hard", random.Random(n)).decide(game, PORT.decision(game), PORT).kind for n in range(4)]
+    assert picks == ["back"] * 4
+
+
+def test_a_fourth_door_is_refused_with_its_reason():
+    """It slid back to the hand without a word (2026-12-22)."""
+    s = site()
+    s.acts = 20
+    doors = [hold(s, GUARDS, lambda card: card.door) for _ in range(4)]
+    for d in doors[:3]:
+        s.do(("door", d, 2))
+    game = Game(s)
+    told = {a.placement: a.disabled_reason for a in HAND.legal(game, HAND.decision(game)) if a.source == f"k{doors[3]}" and a.kind == "door"}
+    assert told["door/2"] and told["door/1"] is None
+
+
+# The curtain said "If it is a lie: 1", it was The Answer Box and three cards went; with one card fewer that was the match (2026-12-23).
+@pytest.mark.parametrize("money", [0, 2, 9])
+def test_the_curtain_never_promises_less_than_a_lie_takes(money):
+    from src.table.games.scp import GAME, lies
+
+    s = site("blackfiles", "wreckers")
+    table(s, THIEVES, "benefactor")
+    box, post = hold(s, GUARDS, lambda card: card.key == "answerbox"), hold(s, GUARDS, lambda card: card.kind == "post")
+    laid(s, box, 1, 1)
+    s.money[THIEVES] = money
+    cell = GAME.board(Game(s), "thieves")["cells"][0]
+    assert cell["lies"] == lies(s, 1) and {x["burns"] for x in cell["lies"] if x["money"] == 0} <= {2, 4}
+    for c in (box, post):
+        s.cells[1].card = c
+        opened, name = s.clone(), s.cards[c].name
+        opened.do(("run", 1))
+        said = next((x for x in cell["lies"] if x.get("name") == name), cell["lies"][-1])
+        lost = len(s.hand[THIEVES]) - len(opened.hand[THIEVES]), money - opened.money[THIEVES]
+        assert lost == (said["burns"], said["money"]) and lost[0] <= cell["lie_burns"]
+
+
+def test_the_lies_a_curtain_may_hide_tell_nothing_of_where_a_card_lies():
+    from src.table.games.scp import GAME
+
+    for seed in range(40):
+        game = played_to(seed, 20 + 2 * seed)
+        said = [c.get("lies") for c in GAME.board(game, "thieves")["cells"]]
+        for n in range(3):
+            other = game.copied()
+            redeal(other.site, THIEVES, random.Random(n))
+            assert [c.get("lies") for c in GAME.board(other, "thieves")["cells"]] == said
+
+
+# The Burning Elevator named the hidden door it wrecked, and Undo gave card, money and action back: every "?" could be read for nothing (2026-12-23).
+def test_what_showed_something_hidden_cannot_be_taken_back():
+    """Every card of the game in one pair of decks, played on whatever is hidden: a move that leaves its side with another
+    board in another deal of what it cannot see has shown it something, and Undo must be closed."""
+    from src.table.games.scp import GAME
+
+    cards = [[c for c in C.BOOK.values() if c.side == side and c.kind != C.BOSS and c is not FRONT] for side in (GUARDS, THIEVES)]
+    bosses = [[d.boss for d in decks] for decks in (SITES, CREWS)]
+    tried: dict[tuple, int] = {}
+    for seed in range(40):
+        rng = random.Random(seed)
+        s = C.deal((bosses[0][seed % 4], cards[0]), (bosses[1][seed // 4 % 4], cards[1]), seed, FRONT)
+        for _ in range(120):
+            turn = s.to_move()
+            if turn is None:
+                break
+            s.money = [20, 20]
+            game, side = Game(s), turn[0]
+            moves = [a for a in HAND.legal(game, HAND.decision(game)) if not a.disabled_reason]
+            for a in moves:
+                key = s.cards[int(a.source[1:])].key if a.source and a.kind in ("play", "use") else turn[1]
+                what = a.kind, key, any("/" in t for t in a.targets), s.cards[s.table[side][0]].key  # some leaders draw when a card is shown
+                if tried.get(what, 0) >= 8:
+                    continue
+                tried[what] = tried.get(what, 0) + 1
+                after = []
+                for deal in range(4):
+                    world = game.copied()
+                    if deal:
+                        redeal(world.site, side, random.Random(deal))
+                    assert HAND.apply(world, a).ok
+                    after.append(world)
+                boards = [GAME.board(world, SEATS[side]) for world in after]
+                if any(b != boards[0] for b in boards):
+                    assert GAME.shows(game, after[0], SEATS[side], a), a.label
+            assert HAND.apply(game, rng.choice(moves)).ok
+            s = game.site
+    played = {key for kind, key, *_ in tried if kind in ("play", "use")}
+    assert played >= {c.key for side in cards for c in side if c.kind in (C.ORDER, C.JOB, C.POST, C.CREW, C.GEAR)}

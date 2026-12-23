@@ -10,7 +10,7 @@ import { tips } from "../../src/shared/ui/Tip.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
 import { enc, frameAt, s1, uidOf } from "./helpers.ts";
 
-type Doc = EventTarget & { visibilityState: string; querySelector: () => null };
+type Doc = EventTarget & { visibilityState: string; querySelector: () => null; querySelectorAll: () => readonly [] };
 const g = globalThis as unknown as { window: EventTarget | undefined; document: Doc | undefined; requestAnimationFrame: ((f: () => void) => number) | undefined; cancelAnimationFrame: ((n: number) => void) | undefined };
 const saved = { window: g.window, document: g.document, raf: g.requestAnimationFrame, caf: g.cancelAnimationFrame };
 
@@ -21,7 +21,7 @@ let win: EventTarget;
 let doc: Doc;
 beforeEach(() => {
   win = new EventTarget();
-  doc = Object.assign(new EventTarget(), { visibilityState: "visible", querySelector: () => null });
+  doc = Object.assign(new EventTarget(), { visibilityState: "visible", querySelector: () => null, querySelectorAll: () => [] as const });
   g.window = win;
   g.document = doc;
   g.requestAnimationFrame = (f) => (setTimeout(f, 0) as unknown as number);

@@ -27,8 +27,8 @@ export type FightLine = {
   readonly name: string;
   /** The act it was met in, for a game with acts; null otherwise. */
   readonly act: number | null;
-  /** "left": the run stopped in it (abandoned, or still in play). */
-  readonly result: "won" | "lost" | "left";
+  /** "away": the foe got away and the run went on. "left": the run stopped in it (abandoned, or still in play). */
+  readonly result: "won" | "lost" | "away" | "left";
   /** The hero's health as it began less as it ended; null for a fight left. */
   readonly hpLost: number | null;
   /** The turn it ended on; null for a fight left, or when the reader that read it did not count turns. */
@@ -205,7 +205,7 @@ export function shellDigest(run: ShellRun<GameShape>, file: string, marked: bool
         (decisions[kind] ??= []).push(Math.max(0, st.entry.ms - (st.entry.wait ?? 0)));
       }
   const last = fights?.at(-1);
-  const endedIn = fights === null ? null : last !== undefined && last.result !== "won" && run.result !== "won" ? last.name : "(between fights)";
+  const endedIn = fights === null ? null : (last?.result === "lost" || last?.result === "left") && run.result !== "won" ? last.name : "(between fights)";
   return {
     runId: h.runId,
     file,
@@ -257,6 +257,8 @@ export type FightRow = {
   readonly won: number;
   /** Deaths there: the fights lost. */
   readonly lost: number;
+  /** The foe got away. */
+  readonly away: number;
   /** Runs that stopped in it, abandoned or still in play. */
   readonly left: number;
   /** The runs that met it. */
@@ -311,7 +313,7 @@ export function corporaOf(ds: readonly SiteDigest[]): Corpus[] {
 function fightRows(ds: readonly SiteDigest[], names: Readonly<Record<string, string>>): { readonly rows: FightRow[]; readonly runs: number } {
   const idOf = new Map<string, string>();
   for (const d of ds) if (d.fights !== undefined) for (const f of d.fights ?? []) idOf.set(f.name, f.id);
-  type Acc = { id: string; name: string; act: number | null; met: number; won: number; lost: number; left: number; runs: Set<string>; hp: number[]; turns: number[]; played: Map<string, number>; playedRuns: Set<string> };
+  type Acc = { id: string; name: string; act: number | null; met: number; won: number; lost: number; away: number; left: number; runs: Set<string>; hp: number[]; turns: number[]; played: Map<string, number>; playedRuns: Set<string> };
   const rows = new Map<string, Acc>();
   let runs = 0;
   for (const d of ds) {
@@ -320,9 +322,9 @@ function fightRows(ds: readonly SiteDigest[], names: Readonly<Record<string, str
     runs++;
     for (const f of fights) {
       const id = f.id === f.name ? (idOf.get(f.name) ?? f.id) : f.id;
-      const r = rows.get(id) ?? { id, name: f.name, act: f.act, met: 0, won: 0, lost: 0, left: 0, runs: new Set<string>(), hp: [], turns: [], played: new Map<string, number>(), playedRuns: new Set<string>() };
+      const r = rows.get(id) ?? { id, name: f.name, act: f.act, met: 0, won: 0, lost: 0, away: 0, left: 0, runs: new Set<string>(), hp: [], turns: [], played: new Map<string, number>(), playedRuns: new Set<string>() };
       r.met++;
-      r[f.result === "won" ? "won" : f.result === "lost" ? "lost" : "left"]++;
+      r[f.result]++;
       r.runs.add(d.runId);
       if (r.act === null || (f.act !== null && f.act < r.act)) r.act = f.act;
       if (f.hpLost !== null) r.hp.push(f.hpLost);
@@ -342,6 +344,7 @@ function fightRows(ds: readonly SiteDigest[], names: Readonly<Record<string, str
       met: r.met,
       won: r.won,
       lost: r.lost,
+      away: r.away,
       left: r.left,
       runs: r.runs.size,
       hpLost: quartiles(r.hp, r.runs.size),
@@ -518,6 +521,8 @@ export function sections(c: Corpus, least: number): { readonly title: string; re
   const tallies = (m: Readonly<Record<string, Tally>>) => Object.entries(m).map(([k, t]) => [k, t.runs, t.won, t.lost, t.abandoned, t.unfinished, winText(t, least)]);
   const tallyHead = ["runs", "won", "lost", "abandoned", "in play", "win rate (of runs that ended)"];
   const playedText = (f: FightRow): string => (f.playedRuns === 0 ? "not counted" : f.played.length === 0 ? "none" : f.played.map((p) => `${p.name} ${p.n}`).join(", "));
+  // Only a game whose foes can get away has the column.
+  const away = c.fights.some((f) => f.away > 0);
   return [
     { title: "Runs by who played", head: ["who", ...tallyHead], rows: tallies(c.by.who) },
     { title: "Runs by build", head: ["build", ...tallyHead], rows: tallies(c.by.build) },
@@ -525,8 +530,8 @@ export function sections(c: Corpus, least: number): { readonly title: string; re
     { title: "Where runs end (lost or abandoned)", head: ["act", "where", "lost", "abandoned", "HP at the end", "day"], rows: c.ends.map((e) => [e.act ?? "–", e.where, e.lost, e.abandoned, quartText(e.hp, least, 0), quartText(e.day, least, 0)]) },
     {
       title: "Fights",
-      head: ["fight", "id", "act", "met", "won", "deaths there", "left in it", "health lost", "turns", "cards played most"],
-      rows: c.fights.map((f) => [f.name, f.id, f.act ?? "–", f.met, f.won, f.lost, f.left, quartText(f.hpLost, least, 0), quartText(f.turns, least, 0), playedText(f)]),
+      head: ["fight", "id", "act", "met", "won", "deaths there", ...(away ? ["got away"] : []), "left in it", "health lost", "turns", "cards played most"],
+      rows: c.fights.map((f) => [f.name, f.id, f.act ?? "–", f.met, f.won, f.lost, ...(away ? [f.away] : []), f.left, quartText(f.hpLost, least, 0), quartText(f.turns, least, 0), playedText(f)]),
       ...(c.fightRuns === 0 ? { note: "This game's engine marks no fights (the shell's Engine.marks), so its runs are counted with no table per fight." } : c.fightRuns < c.runs ? { note: `From ${c.fightRuns} of the ${c.runs} runs: the rest are of a build whose engine marks no fights.` } : {}),
     },
     {

@@ -4,14 +4,35 @@
 import type { ActDef, ActNo, BossDef, CaseDef, CaseId, EnemyId, LeadDef } from "../../../packages/core/src/index.ts";
 import { caseId, leadId } from "../../../packages/core/src/index.ts";
 import { cast, enemies } from "./foes.ts";
+import type { Bare, Room } from "../mechanics/foes.ts";
 
 export { enemies };
 export const fights: CaseDef[] = [];
 export const leads: LeadDef[] = [];
 
-type Fight = { readonly tier: CaseDef["tier"]; readonly key: string; readonly title: string; readonly foes: readonly EnemyId[] };
-const of = (tier: CaseDef["tier"]) => (key: string, title: string, foes: readonly EnemyId[]): Fight => ({ tier, key, title, foes });
+/**
+ * `more`: how much more health its foes have here than elsewhere, in hundredths. A foe that stands alone
+ * meets a whole turn alone. `then`: who comes once these have fallen (mechanics/foes.ts `Room`), picked to ask for something else than the first did.
+ */
+type Fight = { readonly tier: CaseDef["tier"]; readonly key: string; readonly title: string; readonly foes: readonly Stands[]; readonly more: number; readonly then: readonly EnemyId[] };
+/** One who stands there, or one who is that many of its moves further in: of two together one winds up while the other strikes, so the first turn is not the worst. */
+type Stands = EnemyId | readonly [foe: EnemyId, moved: number];
+const of = (tier: CaseDef["tier"]) => (key: string, title: string, foes: readonly Stands[], more = 0, ...then: readonly EnemyId[]): Fight => ({ tier, key, title, foes, more, then });
 const plain = of("normal"), hard = of("elite"), boss = of("boss");
+
+/**
+ * Flame each foe starts with while the lantern is dark (mechanics/wick.ts `darkRule`), by act: an ordinary one that
+ * stands alone, whom a whole hand meets, one in company, one of a hard fight, a boss.
+ */
+const DARK: Readonly<Partial<Record<ActNo, { readonly alone: number; readonly normal: number; readonly elite: number; readonly boss: number }>>> = {
+  2: { alone: 5, normal: 3, elite: 3, boss: 3 }, 3: { alone: 8, normal: 4, elite: 4, boss: 4 },
+};
+
+/** What to hold back as the first foes fall, by who comes after them. Those who fear the light come bare to 1 energy, as anyone does who is not named. */
+const BARE: Readonly<Partial<Record<EnemyId, Bare>>> = {
+  [cast[2].chorister]: { hold: "cards", n: 2 }, [cast[2].beadle]: { hold: "cards", n: 2 }, [cast[2].leech]: { hold: "block", n: 15 },
+  [cast[3].urchin]: { hold: "cards", n: 3 }, [cast[3].lamprey]: { hold: "cards", n: 3 }, [cast[3].pearl]: { hold: "block", n: 20 },
+};
 
 /** A coast and its fights: the road (content/road.ts) deals them by act and tier, the heavier half of the plain ones later. */
 function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
@@ -19,11 +40,14 @@ function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
   for (const f of list) {
     const id = caseId(`moth_${act}_${f.key}`);
     cases.set(f, id);
+    const dark = DARK[act]?.[f.tier === "normal" && f.foes.length === 1 && f.then.length < 2 ? "alone" : f.tier as "normal" | "elite" | "boss"] ?? 0;
     fights.push({
       id, name: f.title, act, tier: f.tier, street: false,
       place: { plate: `bg/district/moth_${act}_coast`, mirror: false, ways: [] }, opening: null, people: [],
-      enemies: f.foes.map((enemy) => ({ enemy, cast: null, ownStep: null })), waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null,
+      enemies: f.foes.map((at) => (typeof at === "string" ? { enemy: at, cast: null, ownStep: null } : { enemy: at[0], cast: null, ownStep: null, skip: at[1] })), waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null,
       onClose: [], followUps: [],
+      ...(dark === 0 && f.then.length === 0 ? {} : { mech: { foes: { dark, ...(f.then.length === 0 ? {} : { then: [f.then] }), ...(BARE[f.then[0]!] === undefined ? {} : { bare: BARE[f.then[0]!] }) } satisfies Room } }),
+      ...(f.more === 0 ? {} : { grows: { days: [1, 1], healthBps: [10_000 + 100 * f.more, 10_000 + 100 * f.more], everybody: true } }),
     });
   }
   const all = (tier: CaseDef["tier"]) => list.filter((f) => f.tier === tier).map((f) => cases.get(f)!) as [CaseId, ...CaseId[]];
@@ -42,56 +66,96 @@ const [a, b, c] = [cast[1], cast[2], cast[3]];
 
 export const acts = [
   coast(1, "Glass Harbour",
-    plain("shore", "Glass Harbour", [a.bottlecap]),
-    plain("slip", "The Slipway", [a.clam]),
+    plain("shore", "Glass Harbour", [a.bottlecap], 15),
+    plain("slip", "The Slipway", [a.clam], 35),
     plain("pier", "Broken Pier", [a.bollard, a.bottlecap]),
-    plain("mast", "Crow's Nest", [a.thief]),
-    plain("pool", "Tide Pools", [a.dewbell, a.dewbell]),
-    plain("nets", "Drying Nets", [a.sprat, a.sprat, a.sprat]),
-    plain("steps", "Harbour Steps", [a.seal]),
+    plain("mast", "Crow's Nest", [a.thief], 20),
+    plain("pool", "Tide Pools", [a.dewbell, a.dewbell], 25),
+    plain("nets", "Drying Nets", [a.sprat, a.sprat, a.sprat], 35),
+    plain("steps", "Harbour Steps", [a.seal], 15),
     plain("lock", "The Lock", [a.clam, a.dewbell]),
     plain("jetty", "Old Jetty", [a.bollard, a.thief]),
     plain("buoys", "Marker Buoys", [a.bellows, a.sprat, a.sprat]),
     plain("reef", "White Reef", [a.seal, a.dewbell]),
-    plain("shoal", "The Shoal", [a.bellows]),
+    plain("shoal", "The Shoal", [a.bellows], 35),
+    plain("market", "Fish Market", [a.thief, a.sprat, a.sprat]),
+    plain("dock", "Dry Dock", [a.bollard, a.bellows]),
+    plain("beds", "Oyster Beds", [a.clam, a.sprat], 15),
+    plain("gate", "Tide Gate", [a.bottlecap, a.dewbell]),
+    plain("rocks", "Seal Rocks", [a.seal, a.sprat], 10),
+    plain("walk", "Rope Walk", [a.bollard, a.clam]),
+    plain("fairway", "The Fairway", [a.bellows, a.dewbell]),
+    plain("bar", "Harbour Bar", [a.bottlecap, a.sprat, a.sprat]),
+    plain("loft", "Net Loft", [a.thief, a.dewbell]),
     hard("deep", "Deep Channel", [a.ray]),
     hard("lamps", "Harbour Mouth", [a.port, a.starboard]),
     hard("cellar", "Lamp Store", [a.snuffer]),
-    boss("beacon", "Strike the Match", [a.king])),
+    hard("roost", "Gulls' Roost", [a.thief, a.thief]),
+    hard("race", "The Tide Race", [a.bottlecap, a.seal], 15),
+    hard("yard", "The Boatyard", [a.wright]),
+    boss("beacon", "Harbour Light", [a.king]),
+    boss("quay", "The Master's Quay", [a.master]),
+    boss("fog", "The Fog Bank", [a.whiskers])),
   coast(2, "The Drowned Choir",
-    plain("shore", "The Drowned Choir", [b.barnacle]),
-    plain("porch", "The Porch", [b.gargoyle]),
-    plain("pier", "Fallen Arch", [b.barnacle, b.chime]),
-    plain("mast", "Weathercock", [b.gull]),
-    plain("pool", "Choir Stalls", [b.chorister, b.chorister, b.chorister]),
-    plain("font", "The Font", [b.leech, b.acolyte]),
-    plain("nave", "The Nave", [b.beadle, b.barnacle]),
+    plain("shore", "The Drowned Choir", [b.barnacle], 20, b.acolyte),
+    plain("porch", "The Porch", [b.gargoyle], 45, b.chorister, b.chorister),
+    plain("pier", "Fallen Arch", [b.barnacle, b.chime], 5),
+    plain("mast", "Weathercock", [b.gull], 5, b.leech),
+    plain("pool", "Choir Stalls", [b.chorister, b.chorister, b.chorister], 50),
+    plain("font", "The Font", [b.leech, b.acolyte], 10),
+    plain("nave", "The Nave", [b.beadle, b.barnacle], -8),
     plain("crypt", "The Crypt", [b.effigy, b.chime]),
-    plain("aisle", "Side Aisle", [b.acolyte, b.beadle]),
-    plain("jetty", "Bell Loft", [b.gull, b.chime]),
+    plain("aisle", "Side Aisle", [b.acolyte, b.beadle], -12),
+    plain("jetty", "Bell Loft", [b.gull, b.chime], 30),
     plain("reef", "The Tombs", [b.effigy, b.gargoyle]),
-    plain("shoal", "The Shoal", [b.leech]),
-    hard("deep", "Organ Pit", [b.ray]),
-    hard("window", "West Window", [b.window]),
-    hard("stalls", "First Rehearsal", [b.precentor, b.chorister, b.chorister]),
-    boss("beacon", "Wake the Choir", [b.mother]),
-    boss("organ", "All the Stops", [b.organ])),
+    plain("shoal", "The Cistern", [b.leech], 25, b.beadle),
+    plain("racks", "Candle Racks", [b.acolyte, b.acolyte], -14),
+    plain("vestry", "The Vestry", [b.leech, b.gargoyle]),
+    plain("rafters", "The Rafters", [[b.gargoyle, 1], b.chorister, b.chorister], -8),
+    plain("stair", "The Long Stair", [b.effigy], 5, b.gull),
+    plain("pulpit", "The Pulpit", [b.beadle, b.chime]),
+    plain("gate", "Lych Gate", [b.gull, b.barnacle]),
+    plain("stoup", "The Stoup", [b.leech, b.chime], 25),
+    plain("evensong", "Evensong", [b.acolyte, b.chorister, b.chorister], 20),
+    plain("bones", "The Reliquary", [b.effigy, b.leech]),
+    hard("deep", "Organ Pit", [b.ray], 15, b.gull),
+    hard("window", "West Window", [b.window], -10),
+    hard("stalls", "First Rehearsal", [b.precentor, b.chorister, b.chorister], -12, b.chorister, b.chorister, b.chorister),
+    hard("candles", "Candlemas", [b.acolyte, b.leech, b.acolyte], -15),
+    hard("under", "The Undercroft", [b.effigy, b.beadle, b.effigy], -15),
+    hard("doors", "Locked Doors", [b.verger]),
+    boss("beacon", "The Bell Tower", [b.mother]),
+    boss("organ", "The Organ Loft", [b.organ]),
+    boss("choirs", "The Two Choirs", [b.ebb, [b.flow, 2]], 0, b.abbot)),
   coast(3, "Midnight Sound",
-    plain("shore", "Midnight Sound", [c.pearl]),
-    plain("lure", "One Small Light", [c.angler]),
-    plain("pier", "Last Pier", [c.pearl, c.moon]),
-    plain("mast", "Dead Mast", [c.heron]),
-    plain("pool", "Moon Pools", [c.moon, c.moon]),
-    plain("lights", "Two Lights", [c.angler, c.gloam]),
-    plain("trench", "The Trench", [c.urchin, c.lamprey]),
-    plain("wreck", "The Wreck", [c.weight, c.urchin]),
-    plain("kelp", "Black Kelp", [c.lamprey, c.gloam]),
-    plain("jetty", "Cold Mooring", [c.heron, c.moon]),
-    plain("reef", "Anchor Ground", [c.weight, c.heron]),
-    plain("shoal", "The Shoal", [c.gloam]),
-    hard("deep", "Noon Hole", [c.ray]),
-    hard("compass", "The Still Point", [c.dial]),
-    hard("wake", "The Wake", [c.mourner, c.moon]),
-    boss("beacon", "Call Them Home", [c.eclipse]),
-    boss("light", "The Light That Walks", [c.lighthouse])),
+    plain("shore", "Midnight Sound", [c.pearl], 25, c.gloam),
+    plain("lure", "One Small Light", [c.angler], 50, c.lamprey),
+    plain("pier", "Last Pier", [[c.pearl, 1], [c.moon, 1]], 5),
+    plain("mast", "Dead Mast", [c.heron], 15, c.pearl),
+    plain("pool", "Moon Pools", [c.moon, c.moon], -14),
+    plain("lights", "Two Lights", [c.angler, c.gloam], -20),
+    plain("trench", "The Trench", [[c.urchin, 1], c.lamprey], -22),
+    plain("wreck", "The Wreck", [c.weight, c.urchin], -10),
+    plain("kelp", "Black Kelp", [c.lamprey, c.gloam], -12),
+    plain("jetty", "Cold Mooring", [[c.heron, 1], [c.pearl, 1]], -22),
+    plain("reef", "Anchor Ground", [c.weight, c.heron], -30),
+    plain("shoal", "Dark Shoal", [c.gloam], 25, c.urchin),
+    plain("drop", "The Drop", [c.weight], 0, c.gloam),
+    plain("glass", "Glass Shallows", [c.urchin, c.moon], -8),
+    plain("vent", "The Cold Vent", [c.lamprey], 25, c.pearl),
+    plain("line", "The Long Line", [c.angler, c.urchin]),
+    plain("rock", "Feather Rock", [c.heron], 0, c.urchin),
+    plain("bank", "Moonlit Bank", [c.angler, c.moon]),
+    plain("fall", "The Long Drop", [c.weight, c.lamprey], -22),
+    plain("pale", "Pale Water", [c.moon], 25, c.gloam),
+    plain("carrion", "Carrion Reef", [c.heron, c.lamprey], -25),
+    hard("deep", "Noon Hole", [c.ray], -25, c.urchin),
+    hard("compass", "The Still Point", [c.dial], 20),
+    hard("wake", "The Wake", [c.mourner, c.moon], 5),
+    hard("rookery", "The Rookery", [c.heron, c.heron], -12),
+    hard("sunk", "Sunken Moon", [c.weight, c.moon]),
+    hard("chambers", "Many Chambers", [c.nautilus]),
+    boss("beacon", "The Last Beacon", [c.eclipse]),
+    boss("light", "The Light That Walks", [c.lighthouse]),
+    boss("whale", "The Swallowed Lamp", [c.whale])),
 ] as const;

@@ -4,7 +4,8 @@
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Entry, Stop } from "../../wiki/pages.ts";
-import { ACTS, ENTRIES, actsOf, entryAt, holdsBack, lookUp, rankOf } from "../../wiki/pages.ts";
+import { ACTS, entries, entryAt, holdsBack, lookUp, rankOf } from "../../wiki/pages.ts";
+import { actsOf } from "../../wiki/source.ts";
 import type { Hers } from "../../wiki/hers.ts";
 import type { Shelf } from "../../wiki/words.ts";
 import { BOOK, SHIPS_SAY, TIP_SAY } from "../../wiki/words.ts";
@@ -42,7 +43,7 @@ const hidden = (e: Entry): boolean => e.kind === "foe" && holdsBack(bare(e.id)) 
 /** The things of a shelf in one narrow list beside an open page, so that the next one is a press away. */
 function Index({ of }: { readonly of: Entry }) {
   const here = useRef<HTMLElement>(null);
-  const list = useMemo(() => ENTRIES.filter((e) => e.kind === of.kind && !e.later).sort((a, b) => (of.kind === "foe" ? 0 : a.title.localeCompare(b.title))), [of.kind]);
+  const list = useMemo(() => entries().filter((e) => e.kind === of.kind && !e.later).sort((a, b) => (of.kind === "foe" ? 0 : a.title.localeCompare(b.title))), [of.kind]);
   useEffect(() => { here.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" }); }, [of]);
   const line = (e: Entry): ReactNode => <span key={e.id} aria-current={e.id === of.id ? "page" : undefined} data-rank={e.kind === "foe" ? rankOf(bare(e.id)) : undefined}><To to={e.id} quiet>{e.title}</To></span>;
   return (
@@ -65,15 +66,17 @@ export type BookProps = {
   /** Back to where it was before; none, and there is nowhere to go back to. */
   readonly back?: (() => void) | undefined;
   readonly close?: () => void;
+  /** Begins the lesson; none beside the game. */
+  readonly lesson?: () => void;
   /** What she has, inside a run. */
   readonly hers?: Hers | null;
 };
 
-export function Book({ at, go, back, close, hers = null }: BookProps) {
+export function Book({ at, go, back, close, lesson, hers = null }: BookProps) {
   const [shelf, setShelf] = useState<Shelf>(hers === null ? "how" : "parts");
   const [typed, setTyped] = useState("");
   const root = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
-  const page = at === null ? undefined : entryAt.get(at);
+  const page = at === null ? undefined : entryAt(at);
   const found = useMemo(() => lookUp(typed), [typed]);
   const looking = typed.trim() !== "", on = page === undefined ? shelf : page.shelf;
   const open = useCallback((id: string) => { setTyped(""); go(id); }, [go]);
@@ -100,7 +103,7 @@ export function Book({ at, go, back, close, hers = null }: BookProps) {
         <div ref={body} className="hb-body">
           {looking ? (found.length > 0 ? <Found of={found} /> : <p className="hb-nothing">{BOOK.nothing(typed.trim())}</p>)
             : page !== undefined ? <div className="hb-open"><Index of={page} /><PageOf key={page.id} e={page} /></div>
-            : <div className="hb-shelf"><Shown /></div>}
+            : <div className="hb-shelf">{on === "how" && lesson !== undefined && <p className="hb-lead"><button type="button" className="hb-press" data-control="lesson" onClick={lesson}>{BOOK.lesson}</button></p>}<Shown /></div>}
         </div>
       </div>
     </Hovers></HersNow.Provider>

@@ -4,12 +4,12 @@
 // is a fault of `course.check`, and the module reads only what parsed. Also here: the rules the Work reads (`WorkRules`)
 // and the row's view of the fight (`RowView`), both built from the encounter. Owned by the T4 unit "course".
 
-import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
 import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
-import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
+import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, HitFlag, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
 import { shutBy } from "./foes/index.ts";
-import { edgesApart } from "./deals.ts";
+import { edgesApart, firesRule, harmless, harmsNone, oneCard, passedDown, passesDown } from "./deals.ts";
 import { keptData } from "./keepsakes.ts";
 import { is, isSteps } from "./ops/family.ts";
 import { poolFields } from "./ops/index.ts";
@@ -44,13 +44,13 @@ const OP_FIELDS: Readonly<Record<TodayOp["op"], Readonly<Record<string, (v: Json
   hit: { who: (v) => one(WHO, v), size: is.size, overflow: is.opt(is.count), refires: is.opt((v) => v === true), perStatus: is.opt((v) => isObj(v) && one(STATUS_WORDS, v["status"]) && is.size(v["per"]) && Object.keys(v).length === 2) },
   hitStanding: { who: (v) => one(WHO, v), size: is.size, count: (v) => one(FEED_KINDS, v), base: (v) => isInt(v) && v >= 0 },
   // A3 r1 S15b: any count, and `per` a number or a Size.
-  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || is.size(v), after: (v) => v === undefined || v === true },
+  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || is.size(v), after: is.opt((v) => v === true), climbs: is.opt((v) => v === true), burns: is.opt((v) => v === true) },
   guard: { size: is.size },
   tier: { at: (v) => one(WHERE, v), n: is.whole },
   twice: { at: (v) => one(WHERE, v) },
   widen: { n: isInt },
   muffle: { at: (v) => one(WHERE, v) },
-  topple: { who: (v) => one(WHO, v), more: is.size },
+  topple: { who: (v) => one(WHO, v), again: is.whole },
   stone: { who: (v) => one(WHO, v), size: is.size },
   light: { n: is.opt((v) => is.whole(v) && !(isSteps(v) && (v as readonly number[]).includes(0))), fallen: (v) => v === undefined || v === true },
   edgeTier: { count: (v) => v === EDGES },
@@ -115,7 +115,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
     if (!built) out.push(`${where}.wall is on a card that does not stand (${String(kind)})`);
     if (!isObj(wall) || !is.size(wall["health"]) || !is.size(wall["mend"])) out.push(`${where}.wall has no proper health and mend`);
     else {
-      strays(wall, ["health", "mend", "fall", "bites", "guards", "healthPer"], `${where}.wall`, out);
+      strays(wall, ["health", "mend", "fall", "bites", "guards", "byWall", "healthPer"], `${where}.wall`, out);
       wallFields(wall, `${where}.wall`, out);
     }
   }
@@ -138,16 +138,13 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
 }
 
 /** The pool's card fields (A3 r1, types.ts `CourseCardData`), which `parseCardData` allows beside the course's own. */
-const POOL_CARD_FIELDS = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack", "body"] as const;
+const POOL_CARD_FIELDS = ["feedsAs", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack", "body"] as const;
 
 /** The pool's card fields parsed (A3 r1; each read by the family its type names). */
 function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: string[]): void {
   const feedsAs = v["feedsAs"];
   if (feedsAs !== undefined && !(isInt(feedsAs) && feedsAs >= 2) && !isSteps(feedsAs)) out.push(`${where}.feedsAs is a whole number from 2, its steps, or absent`);
   else if (feedsAs !== undefined && v["feeds"] === undefined) out.push(`${where}.feedsAs is on a card that feeds no kind`);
-  const footing = v["footing"];
-  if (footing !== undefined && !one(FEED_KINDS, footing)) out.push(`${where}.footing is not one of ${FEED_KINDS.join(", ")}`);
-  else if (footing !== undefined && kind !== "move") out.push(`${where}.footing is on a card that is not a move (${String(kind)}): a footing counts only for its Work`);
   for (const k of ["onBuild", "onFace"] as const) {
     const list = v[k];
     if (list === undefined) continue;
@@ -170,7 +167,7 @@ function wallFields(wall: Obj, where: string, out: string[]): void {
   if (wall["fall"] !== undefined && !one(["leaves", "flat"] as const, wall["fall"])) out.push(`${where}.fall is "leaves", "flat" or absent`);
   const bites = wall["bites"];
   if (bites !== undefined && !(isObj(bites) && one(STATUS_WORDS, bites["status"]) && is.size(bites["stacks"]) && Object.keys(bites).every((k) => k === "status" || k === "stacks"))) out.push(`${where}.bites has no proper status and stacks`);
-  if (wall["guards"] !== undefined && wall["guards"] !== true) out.push(`${where}.guards is true or absent`);
+  for (const f of ["guards", "byWall"]) if (wall[f] !== undefined && wall[f] !== true) out.push(`${where}.${f} is true or absent`);
   const per = wall["healthPer"];
   if (per !== undefined && !(isObj(per) && one(COUNTS, per["count"]) && is.size(per["per"]) && Object.keys(per).every((k) => k === "count" || k === "per"))) out.push(`${where}.healthPer has no proper count and per`);
 }
@@ -179,7 +176,7 @@ function wallFields(wall: Obj, where: string, out: string[]): void {
 export function parseCaseData(v: Json | undefined, where = "mech.course"): { readonly data: CourseCaseData | null; readonly problems: readonly string[] } {
   const out: string[] = [];
   if (!isObj(v)) return { data: null, problems: [`${where} is missing: a fight names its place`] };
-  strays(v, ["place", "seam", "litWhen", "over"], where, out);
+  strays(v, ["place", "seam", "litWhen", "over", "noHole", "asks"], where, out);
   if (!one(PLACES, v["place"])) out.push(`${where}.place is not one of ${PLACES.join(", ")}`);
   const seam = v["seam"];
   if (seam !== undefined) {
@@ -188,6 +185,9 @@ export function parseCaseData(v: Json | undefined, where = "mech.course"): { rea
   }
   if (v["litWhen"] !== undefined && typeof v["litWhen"] !== "string") out.push(`${where}.litWhen is not a flag`);
   if (v["over"] !== undefined && v["over"] !== "last") out.push(`${where}.over is not "last"`);
+  if (v["noHole"] !== undefined && v["noHole"] !== true) out.push(`${where}.noHole is not true`);
+  const asks = v["asks"];
+  if (asks !== undefined && !(isObj(asks) && Object.values(asks).every((k) => typeof k === "string"))) out.push(`${where}.asks does not name a question for each kind of foe`);
   return out.length === 0 ? { data: v as unknown as CourseCaseData, problems: [] } : { data: null, problems: out };
 }
 
@@ -209,14 +209,7 @@ export function snapsOf(game: Game, enemy: EnemyId): number {
   return parseFoeData(mechOf(game.content.enemies[enemy])).data?.snaps ?? 0;
 }
 
-/** A hit word's rime, as blocks (types.ts HitFlag): `rime` is 1, `rime:N` is N; null for any other word. */
-export function rimeOf(flag: string): number | null {
-  if (flag === "rime") return 1;
-  const m = /^rime:([1-9][0-9]?)$/.exec(flag);
-  return m === null ? null : Number(m[1]);
-}
-
-const HIT_WORDS = (flag: string): boolean => flag === "batter" || flag === "reach" || flag === "stretch" || rimeOf(flag) !== null;
+const HIT_WORDS: ReadonlySet<string> = new Set<HitFlag>(["batter", "reach", "stretch"]);
 
 // ---- reading the content ------------------------------------------------------------------------------------------
 
@@ -224,15 +217,23 @@ const mechOf = (def: { readonly mech?: Readonly<Record<string, Json>> } | undefi
 
 /** Parsed card data by card id, worked out once a content's cards. */
 const cardCache = new WeakMap<object, Map<string, CourseCardData | null>>();
+/** The same as a deal has it (deals.ts), kept apart: under Pass It Down a card's words reach the other way about, and under Stop Hitting Yourself it has no hit. */
+const passedCache = new WeakMap<object, Map<string, CourseCardData | null>>();
+const harmlessCache = new WeakMap<object, Map<string, CourseCardData | null>>();
 
-/** A card's course data, or null for one the course does not lay (junk, or data that does not parse). */
+/** A card's course data as this game plays it, or null for one the course does not lay (junk, or data that does not parse). */
 export function cardData(game: Game, card: CardId | string): CourseCardData | null {
-  let m = cardCache.get(game.content.cards);
-  if (m === undefined) cardCache.set(game.content.cards, (m = new Map()));
+  const passed = passesDown(game);
+  const none = harmsNone(game);
+  const cache = passed ? passedCache : none ? harmlessCache : cardCache;
+  let m = cache.get(game.content.cards);
+  if (m === undefined) cache.set(game.content.cards, (m = new Map()));
   let d = m.get(card);
   if (d === undefined) {
     const def = game.content.cards[card as CardId];
     d = def === undefined || def.type === "junk" ? null : parseCardData(mechOf(def)).data;
+    if (passed && d !== null) d = passedDown(d);
+    if (none && d !== null) d = harmless(d);
     m.set(card, d);
   }
   return d;
@@ -273,7 +274,7 @@ export const metalOf = (es: EncSim, uid: CardUid): Tier => (es.run.deck[uid]?.ti
 
 /** What the Work reads besides the state and the row (types.ts WorkRules). */
 export function workRules(game: Game, place: Place): WorkRules {
-  return { place, t: courseTuning(game), data: dataFn(game), starterTier: starterTier(game) };
+  return { place, t: courseTuning(game), data: dataFn(game), starterTier: starterTier(game), ...firesRule(game), ...(harmsNone(game) ? { noHits: true as const } : {}) };
 }
 
 /** The course's state in the fight on screen. */
@@ -285,14 +286,17 @@ export function courseOf(es: EncSim): CourseState {
 
 // ---- the row's view of the fight -----------------------------------------------------------------------------------
 
-/** A card's width on the course: its face's cost (section 11); a spike keeps the tuning's `spikeWidth`. */
+/** A width as a card's kind keeps it: a spike the tuning's `spikeWidth` at least (Light the Room's own is more, 2026-12-23). */
+const widthAs = (cost: number, data: CourseCardData | null, t: CourseTuning): number => (data?.kind === "spike" ? Math.max(cost, t.spikeWidth) : cost);
+
+/** A card's width on the course: its face's cost (section 11), as its kind keeps it. */
 export function widthOf(es: EncSim, uid: CardUid, data: CourseCardData, t: CourseTuning): number {
-  return data.kind === "spike" ? t.spikeWidth : (cardFaceOf(es.game, es.run, uid)?.cost ?? 1);
+  return widthAs(cardFaceOf(es.game, es.run, uid)?.cost ?? 1, data, t);
 }
 
 /** A card's width as its words say it: the same rule as `widthOf`, read from its definition (both faces cost the same). */
-export function cardWidth(def: CardDef, data: CourseCardData, t: CourseTuning): number {
-  return data.kind === "spike" ? t.spikeWidth : def.type === "junk" ? 1 : def.base.cost;
+export function cardWidth(def: CardDef, data: CourseCardData | null, t: CourseTuning): number {
+  return def.type === "junk" ? 1 : widthAs(def.base.cost, data, t);
 }
 
 /** The hand as the row sees it: the cards with course data, less the ones the tuning's `dead` names. */
@@ -311,7 +315,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
 /** What the row's rules read (row.ts): the blocks now, the face, and the hand. */
 export function rowView(es: EncSim, c: CourseState): RowView {
   const r = workRules(es.game, c.place);
-  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}) };
+  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}), ...(oneCard(es.game) ? { one: true as const } : {}) };
 }
 
 /** The places a card fits, as a person says them: "block 1, 3 or 4"; "blocks 2 and 3 or blocks 3 and 4". */
@@ -369,10 +373,19 @@ export function laidCards(es: EncSim, row: readonly Laid[], t: CourseTuning): La
 }
 
 /** The front foe: the first that stands in the line (2.8), or null for an empty line. One that hangs over a block stands in none (2026-12-22, types.ts `FoeState.hangs`). */
-export function frontOf(es: EncSim): EnemyUid | null {
+export const frontOf = (es: EncSim): EnemyUid | null => firstInLine(es, () => true);
+
+function firstInLine(es: EncSim, of: (e: EnemyState) => boolean): EnemyUid | null {
   const foes = (es.enc.mech?.[COURSE] as unknown as CourseState | undefined)?.foes;
-  return es.enc.enemies.find((e) => foes?.[e.uid]?.hangs !== true)?.uid ?? null;
+  return es.enc.enemies.find((e) => foes?.[e.uid]?.hangs !== true && of(e))?.uid ?? null;
 }
+
+/**
+ * Whether a foe stands in the light of Wren's lamp on the meadow: the front foe does, and the one that a foe just in has
+ * stepped in front of stays in it for that turn. Regression (2026-12-22): who sleeps by the seam steps in front as the
+ * Work that woke it ends, so the foe whose blow Wren had read and laid Guard against struck past it, out of the dark.
+ */
+export const inLamplight = (es: EncSim, foe: EnemyUid): boolean => foe === frontOf(es) || foe === firstInLine(es, (e) => !e.justIn);
 
 // ---- the check ----------------------------------------------------------------------------------------------------
 
@@ -407,7 +420,7 @@ export function courseFaults(game: Game): MechFault[] {
       for (const on of ["effect", "hardEffect"] as const)
         (a[on] ?? []).forEach((op, j) => {
           if (op.op !== "attack") return;
-          for (const f of op.flags ?? []) if (!HIT_WORDS(f)) out.push(fault("foe", `enemies.${def.id}.pattern.actions[${i}].${on}[${j}].flags`, `${def.name}'s hit word ${f} is not one the course reads (batter, reach, rime, rime:N)`));
+          for (const f of op.flags ?? []) if (!HIT_WORDS.has(f)) out.push(fault("foe", `enemies.${def.id}.pattern.actions[${i}].${on}[${j}].flags`, `${def.name}'s hit word ${f} is not one the course reads (batter, reach, stretch)`));
         });
     });
   }
@@ -437,8 +450,13 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   list("seamMetal", 3);
   list("seamOre", 3);
   list("forgeOre", 3);
-  list("harderOre", 3);
-  if (Array.isArray(t.harderOre) && t.harderOre.some((n) => !Number.isInteger(n) || n < 0)) at("harderOre", "harderOre is whole ore, 0 or more, for each place");
+  list("plainOre", 3);
+  list("digOnOre", 3);
+  if (Array.isArray(t.digOnOre) && t.digOnOre.some((n) => !Number.isInteger(n) || n < 0)) at("digOnOre", "digOnOre is whole ore, 0 or more, for each place");
+  list("digOnHealth", 3);
+  if (Array.isArray(t.digOnHealth) && t.digOnHealth.some((n) => !Number.isInteger(n) || n < 0)) at("digOnHealth", "digOnHealth is whole health, 0 or more, for each place: what a dig on adds for each noise of that fight");
+  if (!Number.isInteger(t.digOnMost) || t.digOnMost < 0) at("digOnMost", "digOnMost is a whole number, 0 or more: how many times she may dig on after a fight");
+  if (Array.isArray(t.plainOre) && t.plainOre.some((n) => !Number.isInteger(n) || n < 0)) at("plainOre", "plainOre is whole ore, 0 or more, for each place");
   // A3 r1 cap 1 (bold B8): `cap` 0 is no top.
   if (!(Number.isInteger(t.cap) && t.cap >= 0)) at("cap", "cap is 0 (no top) or the most blocks a course holds");
   if (t.lengths.some((n) => n < 1 || (t.cap > 0 && n > t.cap))) at("lengths", t.cap > 0 ? `a course is from 1 block to the cap (${t.cap})` : "a course is 1 block or more");
@@ -449,14 +467,20 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   if (!(t.firstHand >= 0)) at("firstHand", "firstHand is 0 or more");
   if (!(t.spikeWidth >= 1)) at("spikeWidth", "a spike keeps a block or more");
   if (!(t.batter >= 1)) at("batter", "batter is 1 or more");
+  list("behindFrom", 3);
+  if (Array.isArray(t.behindFrom) && t.behindFrom.some((n) => !Number.isInteger(n) || n < 0)) at("behindFrom", "behindFrom is a turn for each act, or 0 for never");
+  list("behindPart", 3);
+  if (Array.isArray(t.behindPart) && t.behindPart.some((n) => !(n >= 0 && n <= 1))) at("behindPart", "behindPart is the part of a blow that comes from behind, from 0 to 1, for each act");
+  if (!(Number.isInteger(t.wallOffers) && t.wallOffers >= 1)) at("wallOffers", "wallOffers is a whole number, 1 or more: 1 draws a wall as any other card of its rarity");
   // The roads' switches (forks mason-blow and temper-step; types.ts CourseTuning).
-  if (!["whole", "base", "none"].includes(t.foldFresh)) at("foldFresh", `foldFresh is "whole", "base" or "none"`);
   if (!["rising", "square"].includes(t.foldShape)) at("foldShape", `foldShape is "rising" or "square"`);
   if (!(t.toppleFold >= 0)) at("toppleFold", "toppleFold is 0 or more");
   if (!(t.temperPer > 0)) at("temperPer", "temperPer is more than 0: Temper has no top, and a step of nothing is no Temper");
   if (typeof t.temperRings !== "boolean") at("temperRings", "temperRings is true or false");
   if (!["every", "raised", "place"].includes(t.temperBar)) at("temperBar", `temperBar is "every", "raised" or "place"`);
   if (!["rising", "flat"].includes(t.temperShape)) at("temperShape", `temperShape is "rising" or "flat"`);
+  if (typeof t.temperGrows !== "boolean") at("temperGrows", "temperGrows is true or false");
+  if (!(Number.isInteger(t.temperFirst) && t.temperFirst > 0)) at("temperFirst", "temperFirst is a whole number above 0");
   if (!["fewer", "waits", "whole"].includes(t.temperSet)) at("temperSet", `temperSet is "fewer", "waits" or "whole"`);
   // A3 r1's switches (types.ts CourseTuning).
   if (!["add", "largest"].includes(t.temperCopies)) at("temperCopies", `temperCopies is "add" or "largest"`);

@@ -6,15 +6,18 @@
 
 import type { ActNo, ActDef, BossDef } from "../content.ts";
 import type { Game } from "../rules.ts";
-import type { CaseId, LeadId, Seed } from "../ids.ts";
+import type { CaseId, LeadId, RelicId, Seed } from "../ids.ts";
 import type { Deal, DealtPlaces, GameState, RunState } from "../state.ts";
 import type { Difficulty } from "../content.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollBelow } from "../rng.ts";
 import { leadDef } from "../engine/lookup.ts";
 
-/** When the player last met each case, as the number of the run it was met in (Profile `met`); a case not in it was never met. */
-export type MetCases = Readonly<Record<CaseId, number>>;
+/** When the player last met each case, each caller and each relic of a first choice, by id, as the number of the run it was in (Profile `met`); one not in it was never met. */
+export type MetCases = Readonly<Record<string, number>>;
+
+/** How many of an act's openings are on its first board. */
+export const OPENINGS = 2;
 
 /** Everyone who may be an act's boss, the one it lists first. */
 export const bossesOf = (act: ActDef): readonly BossDef[] => [act.boss, ...(act.others?.bosses ?? [])];
@@ -23,16 +26,23 @@ export const lateCasesOf = (act: ActDef): readonly CaseId[] => (act.lateCase ===
 /** Every case a boss is played as, whatever the flags choose. */
 export const casesOfBoss = (b: BossDef): readonly CaseId[] => [...b.variants.map((v) => v.case), b.fallback];
 
-function casesOfLead(game: Game, id: LeadId): readonly CaseId[] {
+export function casesOfLead(game: Game, id: LeadId): readonly CaseId[] {
   const t = leadDef(game.content, id).target;
   return t.kind === "case" ? [t.case] : t.routes.map((r) => r.case);
 }
 
+/** Every case a run of the game can deal, in any act. */
+export function casesDealt(game: Game): readonly CaseId[] {
+  const leads = (Object.keys(game.content.leads) as LeadId[]).flatMap((id) => casesOfLead(game, id));
+  const placed = game.content.acts.flatMap((a) => [...a.coldOpens, ...lateCasesOf(a), ...bossesOf(a).flatMap(casesOfBoss)]);
+  return [...new Set([...leads, ...placed])];
+}
+
 /** `all` with the one met longest ago first and, among those met alike, in an order the seed rolls. */
-function pile<T>(seed: Seed, act: ActNo, place: string, all: readonly T[], casesOf: (x: T) => readonly CaseId[], met: MetCases): T[] {
+function pile<T>(seed: Seed, act: ActNo, place: string, all: readonly T[], idsOf: (x: T) => readonly string[], met: MetCases): T[] {
   const key = rngKeys.deal(act, place);
   return all
-    .map((x, i) => ({ x, last: Math.max(0, ...casesOf(x).map((c) => met[c] ?? 0)), roll: rollBelow(seed, key, i, 1 << 30) }))
+    .map((x, i) => ({ x, last: Math.max(0, ...idsOf(x).map((c) => met[c] ?? 0)), roll: rollBelow(seed, key, i, 1 << 30) }))
     .sort((a, b) => a.last - b.last || a.roll - b.roll)
     .map((e) => e.x);
 }
@@ -49,38 +59,46 @@ export function dealFor(game: Game, setup: { readonly seed: Seed; readonly diffi
     // An act offers up to Hard's number of elites (leads.ts actElites): with more listed, the pile says which, and in what order.
     const offered = game.content.economy.hard.elites;
     const elites = act.elites.length > offered ? pile(setup.seed, act.act, "elites", act.elites, (l) => casesOfLead(game, l), met).slice(0, offered) : undefined;
-    if (boss === undefined && midpoint === undefined && late === undefined && elites === undefined) continue;
-    places[act.act] = { ...(boss === undefined ? {} : { boss }), ...(midpoint === undefined ? {} : { midpoint }), ...(late === undefined ? {} : { late }), ...(elites === undefined ? {} : { elites }) };
+    const openings = act.opensOn !== undefined && act.opensOn.length > OPENINGS ? pile(setup.seed, act.act, "openings", act.opensOn, (l) => casesOfLead(game, l), met).slice(0, OPENINGS) : undefined;
+    const calling = (game.content.callers?.list ?? []).filter((c) => c.act === act.act && c.on === undefined);
+    const callers = calling.length < 2 ? undefined : pile(setup.seed, act.act, "callers", calling, (c) => [c.id], met).map((c) => c.id);
+    if (boss === undefined && midpoint === undefined && late === undefined && elites === undefined && openings === undefined && callers === undefined) continue;
+    places[act.act] = { ...(boss === undefined ? {} : { boss }), ...(midpoint === undefined ? {} : { midpoint }), ...(late === undefined ? {} : { late }), ...(elites === undefined ? {} : { elites }), ...(openings === undefined ? {} : { openings }), ...(callers === undefined ? {} : { callers }) };
   }
   const runs = setup.runsPlayed ?? 0;
-  const last = runs === 0 ? [] : (Object.keys(met) as CaseId[]).filter((c) => met[c] === runs).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  return Object.keys(places).length === 0 && last.length === 0 ? undefined : { places, last };
+  const lastMet = runs === 0 ? [] : Object.keys(met).filter((c) => met[c] === runs).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const isRelic = (id: string): boolean => game.content.relics[id as RelicId] !== undefined;
+  const relics = lastMet.filter(isRelic) as RelicId[];
+  const last = lastMet.filter((id) => !isRelic(id)) as CaseId[];
+  return Object.keys(places).length === 0 && lastMet.length === 0 ? undefined : { places, last, ...(relics.length === 0 ? {} : { relics }) };
 }
 
-/** The cases this run met: each one closed, and the one it was lost in. */
-export function casesMet(state: GameState): readonly CaseId[] {
+/** The cases this run met, each one closed and the one it was lost in, the callers, and the relics of its first choice. */
+export function metIn(state: GameState): readonly string[] {
   const lost = state.screen.screen === "encounter" ? state.screen.enc.caseId : state.run.lastEncounter?.case;
-  return [...new Set([...state.run.closed, ...(lost === undefined ? [] : [lost])])];
+  return [...new Set([...state.run.closed, ...(lost === undefined ? [] : [lost]), ...(state.run.called ?? []).map((c) => c.id), ...(state.run.shown?.first ?? [])])];
 }
 
 const dealt = new WeakMap<ActDef, Map<string, ActDef>>();
 
-/** `act` as this run was dealt it: its boss, midpoint, late case and elites are the run's. */
+/** `act` as this run was dealt it: its boss, midpoint, late case, elites and openings are the run's. */
 export function dealtAct(act: ActDef, run: Pick<RunState, "deal">): ActDef {
   const p = run.deal?.places[act.act];
   if (p === undefined) return act;
-  const key = `${p.boss ?? ""}/${p.midpoint ?? ""}/${p.late ?? ""}/${(p.elites ?? []).join()}`;
+  const key = `${p.boss ?? ""}/${p.midpoint ?? ""}/${p.late ?? ""}/${(p.elites ?? []).join()}/${(p.openings ?? []).join()}`;
   let of = dealt.get(act);
   if (of === undefined) dealt.set(act, (of = new Map()));
   let out = of.get(key);
   if (out === undefined) {
     const [first, ...rest] = p.elites ?? [];
+    const [opening, ...others] = p.openings ?? [];
     out = {
       ...act,
       boss: bossesOf(act).find((b) => b.fallback === p.boss) ?? act.boss,
       midpoint: p.midpoint ?? act.midpoint,
       ...(p.late === undefined ? {} : { lateCase: p.late }),
       ...(first === undefined ? {} : { elites: [first, ...rest] }),
+      ...(opening === undefined ? {} : { opensOn: [opening, ...others] }),
     };
     of.set(key, out);
   }

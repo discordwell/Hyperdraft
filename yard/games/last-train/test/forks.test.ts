@@ -8,21 +8,22 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ActionKey, Game, GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { cloneState, contentAt, legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import { cloneState, contentAt, indexById, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { publicModel } from "../../../packages/sim/src/index.ts";
-import { parseSpec } from "../../../harness/cmd/job.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
+import { parseSpec } from "../../../packages/sim/src/forks-file.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
-import { CARD_KEYS, FIGHTS, FIGHT_KEYS, FITTING_KEYS } from "../content/keys.ts";
+import { BERTH_CARRIAGES, CARD_KEYS, FIGHTS, FIGHT_KEYS } from "../content/keys.ts";
 import type { CardKey } from "../content/keys.ts";
+import { RELICS } from "../content/relics.ts";
 import { CARD_DEFS, KINDS } from "../mechanics/train/cards.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import { ACT_DECKS, DECKS, DECK_NAMES, GUARDS, Highballer, PAYBACK, PAYBACK_CARDS, TrainOnly, pairOf } from "../players/decks.ts";
 import type { DeckName } from "../players/decks.ts";
 import type { Unit } from "../players/forks.ts";
-import { FORKS_FILE, FOUR_SEEDS, PAYBACK_FIGHTS, PLAIN_FIGHTS, POPULATIONS, ROUTES_FIGHTS, Seats, applySets, armGame, fightSeed, fourUnits, liftTableFor, loadPack, playUnit, readForks } from "../players/forks.ts";
+import { FORKS_FILE, FOUR_SEEDS, PAYBACK_FIGHTS, POPULATIONS, ROUTES_FIGHTS, Seats, applySets, armGame, fightSeed, fourUnits, liftTableFor, loadPack, playUnit, readForks } from "../players/forks.ts";
 import { fightStart, idleWins, readStep, trainOf } from "../players/record.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -33,12 +34,13 @@ const forks = readForks(raw);
 const SEEDS = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const noFiller = (): readonly CardKey[] => [];
 
-/** The content the contract states: the scaffold's chassis with the train's cards and both modules' tunings, as the pack states them. */
+/** The content the contract states: the scaffold's chassis with the train's cards, its fittings and both modules' tunings, as the pack states them. */
 const contract: Game = {
   ...scaffold,
   content: {
     ...scaffold.content,
     cards: Object.fromEntries(CARD_DEFS.map((d) => [d.id, d])) as unknown as Game["content"]["cards"],
+    relics: indexById(RELICS),
     tuning: { ...scaffold.content.tuning, mech: { train: TRAIN_TUNING, ash: ASH_TUNING } } as Game["content"]["tuning"],
   },
 };
@@ -129,7 +131,6 @@ describe("the populations", () => {
   it("read the routes measure's fights: every hard fight and boss", () => {
     expect(ROUTES_FIGHTS.map((k) => FIGHTS[k].tier).every((t) => t !== "normal")).toBe(true);
     expect(ROUTES_FIGHTS.length).toBe(FIGHT_KEYS.filter((k) => FIGHTS[k].tier !== "normal").length);
-    expect(PLAIN_FIGHTS).toHaveLength(9);
   });
 
   it("give the town fork the train-only player on the Act 2 deck and the reference player on the Act 2 decks", () => {
@@ -184,7 +185,7 @@ describe("the decks", () => {
   });
 
   it("stand a payback card's partners on Berths, never on its own carriage", () => {
-    const berths = new Set(FITTING_KEYS.filter((k) => k.startsWith("berth_")));
+    const berths = BERTH_CARRIAGES.map((n) => `berth_${n}`);
     for (const card of PAYBACK_CARDS) {
       const p = PAYBACK[card]!;
       for (const b of Object.keys(p.berths)) expect(berths).toContain(b);

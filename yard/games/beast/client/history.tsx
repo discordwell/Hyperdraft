@@ -235,7 +235,7 @@ const ENDED: Readonly<Record<PastVideo["result"], string>> = { won: "Won", lost:
 /** The tooltips of the drawers' controls (B5.4-tip-every-control). */
 export const HISTORY_TIPS = {
   video: (v: PastVideo) => ({ title: `Video #${v.n}`, line: `${ENDED[v.result]} on ${SETTING[v.difficulty]}${dealOf(v) === null ? "" : ` with ${dealOf(v)!.name}`}. Click to see the plans he chalked.` }),
-  list: { title: "All videos", line: "Back to the list of your past videos." },
+  list: { title: "All videos", line: "" },
   sheet: (act: number, place: string) => ({ title: `Act ${act}: ${place}`, line: `Show the plan he chalked in Act ${act}.` }),
 } as const;
 
@@ -257,7 +257,7 @@ export const doorShut = (s: MapStopFacts, plan: KeptPlan, result: PastVideo["res
 /** A room's tooltip on a past plan: its kind, and what became of it. */
 export function pastRoomLine(s: MapStopFacts, shut: boolean, endedHere: boolean): string {
   const named = s.name === undefined ? "" : /[.!?]$/.test(s.name) ? s.name : `${s.name}.`;
-  const what = endedHere ? "The video ends here." : shut ? "He went through and shut the door." : s.been === "passed" ? "Walked past." : "Not reached.";
+  const what = endedHere ? "The video ends here." : shut ? "He went through." : s.been === "passed" ? "Walked past." : "Not reached.";
   const left = s.left === undefined ? "" : "What was in it got out.";
   return [named, what, left].filter((x) => x !== "").join(" ");
 }
@@ -501,7 +501,8 @@ export type BookMove = { readonly name: string; readonly hit: number; readonly t
  * `enemyOpText`: "cuts 2 bars off the cage").
  */
 export function movesOf(e: EnemyDef): readonly BookMove[] {
-  return e.pattern.actions.map((a: ActionDef) => {
+  // A wind-up hits nobody and says the move after it, which is in the list (2026-12-22).
+  return e.pattern.actions.filter((a) => !a.effect.some((op) => op.op === "mech" && op.id === CAGE && (op.ev === "winds" || op.ev === "windsLong"))).map((a: ActionDef) => {
     const does = a.effect.flatMap((op) => (op.op === "mech" && op.id === CAGE ? [enemyOpText(op.ev, typeof op.n === "number" ? op.n : 0)] : []));
     const more = does.length === 0 ? {} : { does };
     const hit = a.effect.find((op): op is AttackOp => op.op === "attack");
@@ -524,7 +525,7 @@ const CLASS_WORD: Readonly<Record<ThingClass, string>> = { safe: "Safe", euclid:
 
 /** How a move's chip says it when pointed at. */
 export function moveLine(m: BookMove): string {
-  // Regression (G2 r2 p0, the looker-rules 2, 2026-12-17): Cut the Bars said "It hits for 9." and not the two bars it
+  // Regression (G2 r2 p0, the looker-rules 2, 2026-12-17): a move that cuts the bars said "It hits for 9." and not the bars it
   // cuts off the cage, which the fight's own intent says.
   const does = m.does ?? [];
   const hits = m.times === 0 ? null : m.times === 1 ? `It hits for ${m.hit}` : `It hits for ${m.hit}, ${m.times === 2 ? "twice" : `${m.times} times`}`;
@@ -566,7 +567,7 @@ function BookPage(props: { readonly enemy: EnemyDef; readonly fit: BookFit }) {
   const e = props.enemy;
   const f = props.fit;
   const cls = classOf(e);
-  const clsTip = useTip(cls === null ? { title: "No class", line: "The Site gives it no class." } : { title: CLASS_WORD[cls], line: CLASS_LINE[cls] });
+  const clsTip = useTip(cls === null ? { title: "No class", line: "" } : { title: CLASS_WORD[cls], line: CLASS_LINE[cls] });
   // On a phone the page is the one thing a finger reads: a tap opens its class and its moves together, as its marks are
   // too small to tap one by one (the YARD kit, beast stage 2).
   const phone = useForm() === "phone";

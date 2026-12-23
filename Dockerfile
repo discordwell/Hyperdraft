@@ -3,7 +3,8 @@
 # Hyperdraft production image.
 #
 # Stage 1 builds the React frontend (vite -> /build/frontend/dist).
-# Stage 2 is the python runtime that serves the API and the built SPA, plus the `claude` CLI used by the in-container
+# Stage 2 compiles the plain-data cores of the card games.
+# Stage 3 is the python runtime that serves the API and the built SPA, plus the `claude` CLI used by the in-container
 # ultra-agent / auto-repair / training features (Phase 2-4 of the Hosted Claude Code rollout).
 #
 # The roguelikes, card art, SCP art and YARD's art are intentionally NOT baked into the image;
@@ -21,7 +22,29 @@ COPY frontend/ ./
 RUN npm run build
 
 
-# === Stage 2: python runtime ===
+# === Stage 2: the card games' cores and their players, compiled: the same files, four times as fast ===
+# A game that does not compile here runs as plain Python in the image.
+FROM python:3.12-slim AS cores
+WORKDIR /build
+COPY scripts/compile_cores.py scripts/
+COPY src/engine/hearthstone_core.py src/engine/draft_core.py src/engine/yugioh_core.py src/engine/minecraft_core.py src/engine/finance_core.py src/engine/depths_core.py src/engine/kindling_core.py src/engine/pokemon_core.py src/engine/clankers_core.py src/engine/scp_core.py src/engine/
+COPY src/ai/hearthstone src/ai/hearthstone
+COPY src/ai/depths src/ai/depths
+COPY src/ai/draft src/ai/draft
+COPY src/ai/finance src/ai/finance
+COPY src/ai/kindling src/ai/kindling
+COPY src/ai/minecraft src/ai/minecraft
+COPY src/ai/mtg src/ai/mtg
+COPY src/ai/clankers src/ai/clankers
+COPY src/ai/pokemon src/ai/pokemon
+COPY src/ai/scp src/ai/scp
+COPY src/ai/yugioh src/ai/yugioh
+RUN mkdir -p /compiled && { apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && pip install --no-cache-dir mypy==2.5.0 setuptools && python scripts/compile_cores.py /compiled ; } \
+    || rm -rf /compiled/*
+
+
+# === Stage 3: python runtime ===
 FROM python:3.12-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -59,6 +82,9 @@ RUN pip install --no-cache-dir -r requirements-server.txt
 # node_modules, art-runs, data/raw, etc. — see that file for the full list.
 COPY . .
 
+COPY --from=cores /compiled/ ./
+RUN python scripts/compile_cores.py --try
+
 # Replace any host-built frontend/dist with the stage-1 fresh build.
 COPY --from=frontend-builder /build/frontend/dist ./frontend/dist
 
@@ -85,5 +111,7 @@ RUN echo __pycache__/ >> .git/info/exclude && python -m compileall -q src
 EXPOSE 8030
 
 # Shell form so Phase 3 can prepend a patch-apply step. ``exec`` lets SIGTERM
-# reach uvicorn instead of being trapped by the shell.
-CMD ["sh", "-c", "exec uvicorn src.server.main:socket_app --host 0.0.0.0 --port 8030"]
+# reach uvicorn instead of being trapped by the shell. A page waits up to 25 seconds
+# for the other side's next step; without the limit such a request holds the old
+# server up until Docker kills it. Every match is on the disk by then.
+CMD ["sh", "-c", "exec uvicorn src.server.main:socket_app --host 0.0.0.0 --port 8030 --timeout-graceful-shutdown 2"]

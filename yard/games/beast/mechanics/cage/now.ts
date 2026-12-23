@@ -11,7 +11,8 @@ import { CAGE } from "../types.ts";
 import type { PointCtx, WordNow } from "./ops/family.ts";
 import { acts, at, familyOf } from "./ops/index.ts";
 import { pointOf } from "./point.ts";
-import { panicIn, shareFloor } from "./rules.ts";
+import { beforeItsLoud } from "./ops/show.ts";
+import { loudOf, panicIn, shareFloor } from "./rules.ts";
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
@@ -31,7 +32,7 @@ const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => nu
   barsByNoise: (n, { s }) => n * s.noise,
   double: (_n, { s }) => s.bars,
   rattle: (n, { s }) => pct(s.bars, n),
-  behind: (n, { s }) => pct(s.bars, n),
+  blockByBars: (n, { s }) => Math.floor(s.bars / n),
   scareByPush: (n, { kit }) => Math.ceil((kit.cagePush() * n) / 100),
   barsByPush: (n, { kit }) => pct(kit.cagePush(), n),
   drawByHeads: (n, { kit }) => n * kit.heads(),
@@ -39,15 +40,18 @@ const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => nu
   // What the calm before it on the face took off; none where the calm comes after the card's noise, or took none.
   barsByCalm: (n, { s }) => (s.calming === undefined ? null : shareFloor(s.calming.taken, n)),
   drawByCalm: (n, { s }) => (s.calming === undefined || n <= 0 ? null : Math.floor(s.calming.taken / n)),
-  // The Loud its own count makes (Encore), where that is over the one printed.
-  loud: (n, { s }) => (s.loudAs !== undefined && s.loudAs > n ? s.loudAs : null),
+  // The Loud it would land with: its own count's (Encore) where that is over the one printed, and all that lifts or hushes it.
+  loud: (n, { s, ctx, port }) => {
+    const { loud, silent } = loudOf(beforeItsLoud(s, ctx), ctx, port.card(), Math.max(n, s.loudAs ?? 0));
+    return silent ? 0 : Math.max(0, loud);
+  },
 };
 
 /** The words that say their own floor in one clause ("draw a card, and 1 more for each ..."), and what it is: their number is said only past it. */
 const OWN_FLOOR: Partial<Readonly<Record<CageCardEv, (n: number) => number>>> = { drawByCells: () => 1 };
 
 /** The words that put up bars by a count, and their floor: a card's bars are lifted as they stand (rules.ts `addBars`: Deluxe Cage). */
-const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "barsByCalm", "barsByHeads", "barsByUsed", "barsByPlays", "barsByDrew", "barsByCaught", "barsByClean"]);
+export const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "barsByCalm", "barsByHeads", "barsByUsed", "barsByPlays", "barsByDrew", "barsByDrawn", "barsByOut", "barsByCaught", "barsByCaughtAgain", "barsByClean"]);
 
 /** The words that give Hype, and their floor: what a power adds to a card's Hype comes with the first of it (rules.ts `addHype`: Superfan's better face). */
 const GIVES_HYPE: ReadonlySet<string> = new Set(["hype", "doubleHype", "hypeByPanic", "hypeByNoise", "hypeByUsed", "hypeByHeads", "hypeByLoose", "hypeByCamera", "hypeByPush"]);
@@ -74,7 +78,8 @@ const floorOf = (op: Op | undefined): number => (op === undefined ? 0 : op.op ==
 export function amountsNow(face: CardFace, now: CardNow): (c: ClauseAt) => AmountNow | null {
   const { run, fight, inHand } = now;
   const parts = fight === null || inHand === null ? null : partsNow(fight, inHand);
-  const cells = [...((run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? []), ...(fight === null ? [] : (stateOf(fight)?.cells ?? []))];
+  const here = fight === null ? [] : (stateOf(fight)?.cells ?? []);
+  const cells = [...((run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? []), ...here];
   const fightAt = (op: number): PointCtx | null => {
     const es = parts?.(op);
     const s = es === undefined ? null : stateOf(es);
@@ -87,7 +92,7 @@ export function amountsNow(face: CardFace, now: CardNow): (c: ClauseAt) => Amoun
     const own = COUNTS[op.ev as CageCardEv];
     const family = familyOf(op.ev)?.now;
     if (own === undefined && family === undefined) return null;
-    const p: WordNow = { run, cells, fight: fightAt(i) };
+    const p: WordNow = { run, cells, shut: here.length, fight: fightAt(i) };
     const got = own === undefined ? family!(op.ev as PoolCardEv, op.n, p) : p.fight === null ? null : own(op.n, p.fight);
     if (got === null || (floor !== null && got === 0) || got === OWN_FLOOR[op.ev as CageCardEv]?.(op.n)) return null;
     return { op: i, floor, n: putBy(op, got, p.fight) + (floor === null ? 0 : putBy(face.effect[floor], floorOf(face.effect[floor]), fightAt(floor))) };

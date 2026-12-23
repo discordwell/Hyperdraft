@@ -129,10 +129,9 @@ const KINDS_HERE: readonly KindKey[] = ["last_to_leave", "bet_i_can", "double_da
 const withBars = (c: ReturnType<typeof cardDefOf>, n: number): ReturnType<typeof cardDefOf> => ({ ...c, upgraded: { ...c.base, effect: c.base.effect.map((o) => (o.op === "mech" && o.ev === "bars" ? { ...o, n } : o)) } });
 
 /** The trophies the dare reads (6; A3 r1 synthesis 6), by their ids; no passives, as the pack's. */
-const TROPHIES: Readonly<Partial<Record<TrophyKey, string>>> = { stunt_mat: "Stunt Mat", double: "Double or Nothing", prize_budget: "Prize Budget" };
+const TROPHIES: Readonly<Partial<Record<TrophyKey, string>>> = { stunt_mat: "Stunt Mat", prize_budget: "Prize Budget" };
 const RELICS: RelicDef[] = Object.entries(TROPHIES).map(([k, name]) => ({ id: trophyId(k as TrophyKey), name: name!, rarity: "common", passives: { triggers: [], statics: [] } }));
 export const STUNT_MAT = trophyId("stunt_mat");
-export const DOUBLE = trophyId("double");
 export const PRIZE_BUDGET = trophyId("prize_budget");
 
 /** Each case is won by clearing the room (it has no step): "first" holds one dummy, "pair" two, "last" three, "five" five. */

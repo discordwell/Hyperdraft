@@ -5,7 +5,7 @@ import type { Foe } from "./foe.ts";
 export const labRat: Foe = {
   says: () => "It learns: as your turn ends, a Lab Rat still loose forgets all its Fright.",
   more: [
-    "It forgets just before your door shuts, once anything typed at the end of your turn has landed. One in your cage forgets nothing.",
+    "It forgets once every card of your turn has landed. One in your cage forgets nothing.",
     "One that bursts out keeps the half it has until the end of your next turn.",
     "What you have put on it stays: Creeped Out, Spooked, Starstruck and the others.",
   ],

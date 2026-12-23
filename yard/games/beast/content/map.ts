@@ -13,7 +13,7 @@
 // boss, stands alone after the last row.
 
 import type { MapRules } from "../../../packages/core/src/index.ts";
-import { FOLLOWS, KINDS, LOOSE, OWN_ROWS, PEOPLE, SCENES } from "./fights.ts";
+import { FOLLOWS, KINDS, LOOSE, ONE_HAND, OWN_ROWS, PEOPLE, SCENES } from "./fights.ts";
 
 /** The scenes played as he comes to a row, and the people they show, as the three acts write them (content/fights.ts). */
 export { PEOPLE, SCENES };
@@ -38,7 +38,7 @@ export const PLAN: MapRules = {
     // 2026-12-12, beast LN125, the maintainer: "the Rest room is one map kind { does: 'either', of: ['rest', 'study'] } in
     // place of two kinds under one word".
     rest: { does: { does: "either", of: ["rest", "study"] }, word: "Rest", weight: 3 },
-    // Nan's hatch at the tray lift (story 6.4).
+    // The vending machine in the corridor (2026-12-23).
     shop: { does: { does: "fence" }, word: "Shop", weight: 3 },
     // The spine's rooms, each one stop every path runs through: the cold open, the middle room, the last guard post.
     open: { does: { does: "fight", tier: "normal", cases: KINDS.open }, word: "Fight", weight: 0 },
@@ -70,12 +70,24 @@ export const PLAN: MapRules = {
   scenes: SCENES,
   caseRows: OWN_ROWS,
   follows: FOLLOWS,
+  // 2026-12-22: about two in three of the Unknown rooms are one hand long: a run's first is, and so is the next after a
+  // fight (`apart`), and of the others every second one. They had been fights two times in three, and four runs in five
+  // opened two such in a row. A room of a kind the run has not met comes first, and none twice in an act.
+  some: { odd: { bps: 5000, apart: true, rooms: ONE_HAND } },
   // 2026-12-11, beast LN39: "Write the map's hard rooms as a count, counts: { hard: { least: 3, most: 3, ways: 2 } }":
   // three Hard rooms a floor, one for each of the act's Hard rooms, each reached by more than one way.
   // 2026-12-21, beast LN729 (the owner: "one elite before the midpoint choke / then 2 after"): one of the three before
   // the middle room's row (5, counted from 0), two after it. Each act's Hard room meant to stand before it has its own row
   // at 3 or 4 and its other two at 5 or more (`caseRows`), so the plan deals it there and the two after.
-  counts: { hard: { least: 3, most: 3, ways: 2, before: { row: 5, least: 1, most: 1 } } },
+  // 2026-12-22: from each Hard room some way on meets a Rest before the last guard post (row 9), so none stands right
+  // before it: three in four of the later ones led there with no Rest between, and whoever came hurt ended there. And no
+  // room leads to a Hard room alone: half the maps had one that did, and it is where most runs that One to One ended died.
+  // 2026-12-22, later: in Acts 2 and 3 a Rest stands before the middle room too, on more than one way. Two maps in five
+  // had none, and Act 3 wore the test runs down room by room, 66 health at its first room and 19 at its fifth. Act 1's maps stay as they were.
+  counts: {
+    hard: { least: 3, most: 3, ways: 2, before: { row: 5, least: 1, most: 1 }, then: { kind: "rest", before: 9 }, chosen: true },
+    rest: { ways: 2, before: { row: 5, least: 1 }, acts: [2, 3] },
+  },
   // LN676 (the Mac's browser check of the hosted build, 2026-12-20): with only one way on, the run walked into the next
   // room without showing the plan, twice in Act 1 (the middle room and the last guard post, each the one stop of its
   // row). Every stop that is the one way on waits for his press once he has stood in a room of the act, so the plan is

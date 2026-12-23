@@ -1,12 +1,16 @@
-// The 79 relics of bible part 4 section 8, by job.
+// The relics of bible part 4 section 8, by job, each met when later.ts says.
 
 import type { RelicDef } from "@yard/core";
-import { archetypeRelics } from "./archetype.ts";
-import { drinkingRelics } from "./drinking.ts";
-import { neutralRelics } from "./neutral.ts";
+import { archetypeRelics as ofArchetypes } from "./archetype.ts";
+import { drinkingRelics as ofDrinking } from "./drinking.ts";
+import { neutralRelics as ofNobody } from "./neutral.ts";
 import { fenceRelics } from "./fence.ts";
 import { bossRelics } from "./boss.ts";
+import { metInTime } from "./later.ts";
 
-export { archetypeRelics, drinkingRelics, neutralRelics, fenceRelics, bossRelics };
+export { fenceRelics, bossRelics };
+export const archetypeRelics = ofArchetypes.map(metInTime);
+export const drinkingRelics = ofDrinking.map(metInTime);
+export const neutralRelics = ofNobody.map(metInTime);
 
 export const relics: readonly RelicDef[] = [...archetypeRelics, ...drinkingRelics, ...neutralRelics, ...fenceRelics, ...bossRelics];

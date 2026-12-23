@@ -15,9 +15,9 @@ import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { lightsLit } from "../../mechanics/course/ops/counts.ts";
 import type { CourseCaseData, CourseFoeData, CourseState, Place, StatusWord } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
-import { courseIn, deckOf, edit, flat, read, work } from "./course-fixture.ts";
+import { courseIn, deckOf, edit, flat, noneSleeps, read, work } from "./course-fixture.ts";
 
-export type Foe = { readonly hp?: number; readonly hit?: number; readonly night?: boolean; readonly holds?: Partial<Record<StatusWord, number>> };
+export type Foe = { readonly hp?: number; readonly hit?: number; readonly night?: boolean; /** Its hit reaches past walls. */ readonly reach?: true; readonly holds?: Partial<Record<StatusWord, number>> };
 /** A card of the deck, at stone unless a tier is given. */
 export type Card = KindKey | readonly [KindKey, number];
 /** `game`: the pack with cards of a test's own. */
@@ -28,6 +28,8 @@ export type Setup = {
   readonly seam?: CourseCaseData["seam"];
   readonly relics?: readonly string[];
   readonly game?: Game;
+  /** One sleeps by the seam, as in the game; else no noise wakes anyone. */
+  readonly sleeps?: true;
 };
 
 export const HP = 500;
@@ -37,7 +39,7 @@ const keyOf = (c: Card): KindKey => (typeof c === "string" ? c : c[0]);
 const foeDef = (f: Foe, i: number): EnemyDef => {
   const move: ActionDef = {
     id: actionId(`pf_${i}`), name: "Move", how: "bite",
-    effect: [f.hit === undefined ? { op: "applyStatus", status: RISE, stacks: 1, target: { sel: "self" } } : { op: "attack", amount: f.hit, times: 1 }],
+    effect: [f.hit === undefined ? { op: "applyStatus", status: RISE, stacks: 1, target: { sel: "self" } } : { op: "attack", amount: f.hit, times: 1, ...(f.reach === true ? { flags: ["reach"] } : {}) }],
   };
   return {
     id: enemyId(`pf_${i}`), name: `Foe ${i + 1}`, acts: [1, 2, 3], role: "regular", hp: f.hp ?? 9999,
@@ -54,7 +56,7 @@ export class Fight {
   after: GameState | null = null;
   told: ReturnType<typeof flat> = [];
 
-  constructor(deck: readonly Card[], { place = "fell", foes = [{}, {}], wave, seam, relics = [], game: pack = PACK }: Setup = {}) {
+  constructor(deck: readonly Card[], { place = "fell", foes = [{}, {}], wave, seam, relics = [], game: pack = PACK, sleeps }: Setup = {}) {
     this.deck = deck;
     const defs = [...foes, ...(wave === undefined ? [] : [wave])].map(foeDef);
     const base = pack.content.cases[fightId(1)] as CaseDef;
@@ -67,6 +69,7 @@ export class Fight {
     this.game = { ...pack, content: { ...pack.content, enemies: { ...pack.content.enemies, ...Object.fromEntries(defs.map((d) => [d.id, d])) }, cases: { ...pack.content.cases, [own.id]: own } } };
     const s = encounterState(this.game, { caseId: own.id, difficulty: "regular", soured: false, deck: deck.map((c) => ({ card: kindId(keyOf(c)), upgraded: tierOf(c) > 0, tier: tierOf(c) })), relics: relics as never, flags: [], hp: HP }, 1);
     this.s = edit(s, (es) => {
+      if (sleeps !== true) noneSleeps(es.enc);
       for (const [i, f] of foes.entries()) for (const [w, n] of Object.entries(f.holds ?? {})) (es.enc.enemies[i]!.statuses as Record<string, number>)[STATUS_ID[w as StatusWord]] = n;
     }, this.game);
   }

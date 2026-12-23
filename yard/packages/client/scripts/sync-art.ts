@@ -29,10 +29,11 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir } from "@yard/content-noir";
 import type { ArtStatus } from "../src/shared/assets/catalog.ts";
-import { buildCatalog, catalogSource, parseManifest } from "../src/shared/assets/catalog.ts";
+import { FACE_NAME, SMALL_NAME } from "../src/shared/assets/carried.ts";
 import { skin } from "../src/shared/theme/skin.ts";
+import { writeArrived } from "./arrived.ts";
 import type { Named, Paintings } from "./paintings.ts";
-import { artCache, paintingsByContent, pointerOf, readPaintings, sha } from "./paintings.ts";
+import { artCache, paintingsByContent, plainFiles, plainName, pointerOf, readPaintings, sha } from "./paintings.ts";
 import type { Picture } from "./pictures.ts";
 import { lazyPress, placePictures, writeTables } from "./pictures.ts";
 
@@ -46,6 +47,8 @@ const IMAGE = /^(.*)\.(png|webp)$/;
 /** The paintings by their content, and the art folder's manifest as they were frozen with it. */
 const LIST = join(client, "art/paintings.json");
 const MANIFEST = join(client, "art/manifest.json");
+/** The paintings no art server has, by their content (paintings.ts). */
+const PLAIN = join(client, "art/plain");
 const list = readPaintings(LIST);
 
 function writeIfChanged(path: string, text: string): boolean {
@@ -65,6 +68,11 @@ function finalsDir(): string | null {
 /** The list as committed: a painting a line. */
 const listText = (p: Paintings): string => `{\n "folder": ${JSON.stringify(p.folder)},\n "files": {\n${Object.entries(p.files).map(([f, n]) => `  ${JSON.stringify(f)}: ${JSON.stringify(n)}`).join(",\n")}\n }\n}\n`;
 
+// Who is painted and who has a body is on disk before the catalog, which says who wears whose, is loaded.
+const finals = finalsDir();
+const wroteArrived = await writeArrived(finals);
+const { buildCatalog, catalogSource, parseManifest } = await import("../src/shared/assets/catalog.ts");
+const { HEADS } = await import("../src/shared/assets/heads.ts");
 const rows = buildCatalog(noir.content);
 const gen = join(client, "src/shared/assets/catalog.gen.ts");
 const wroteGen = writeIfChanged(gen, catalogSource(rows));
@@ -81,7 +89,6 @@ for (const dir of [locked, join(locked, "recolour")]) {
   }
 }
 
-const finals = finalsDir();
 const manifestFrom = finals === null ? MANIFEST : join(finals, "manifest.json");
 const manifest = existsSync(manifestFrom) ? parseManifest(JSON.parse(readFileSync(manifestFrom, "utf8"))) : null;
 // Every pose the finals' manifest lists for a painting the catalog draws, row or not: Augie's poses painted facing left
@@ -103,7 +110,7 @@ async function paintings(cache: string): Promise<{ readonly list: readonly Pictu
     const n = finals === null ? list!.files[f]! : pointerOf(readFileSync(join(finals, f)));
     if (n !== null) away.set(f, n);
   }
-  const by = away.size === 0 ? null : await paintingsByContent([...away.values()], cache);
+  const by = away.size === 0 ? null : await paintingsByContent([...away.values()], cache, PLAIN);
   if (by !== null && by.missing.length > 0) {
     console.error(`!! art: ${by.missing.length} of ${found.size} paintings could not be had, so THIS BUILD CARRIES NO PICTURES: the page asks its server for them, as before. Build again when the art server answers.`);
     return null;
@@ -118,7 +125,7 @@ let made: Readonly<Record<string, string>> = {};
 let pictures = "";
 if (got !== null) {
   const { press, close } = lazyPress();
-  const placed = await placePictures(got.list, out, cache, press);
+  const placed = await placePictures(got.list, out, cache, HEADS, press);
   const tables = await writeTables(got.list, join(client, "src/shared/assets"), press);
   await close();
   Object.assign(real, placed.files);
@@ -127,10 +134,18 @@ if (got !== null) {
   // The folder the list names is on disk: the list says what is in it now.
   if (finals !== null && list !== null && relative(repo, finals) === list.folder) {
     const files: Record<string, Named> = {};
+    const plain = plainFiles(finals);
+    const twice = new Set<string>();
+    mkdirSync(PLAIN, { recursive: true });
     for (const p of [...got.list].sort((a, b) => (a.file < b.file ? -1 : 1))) {
       const bytes = readFileSync(p.at);
-      files[p.file] = [sha(bytes), bytes.length];
+      const id = sha(bytes);
+      files[p.file] = [id, bytes.length];
+      if (!plain.has(p.file)) continue;
+      twice.add(plainName(id));
+      if (!existsSync(join(PLAIN, plainName(id)))) writeFileSync(join(PLAIN, plainName(id)), bytes);
     }
+    for (const f of readdirSync(PLAIN)) if (!twice.has(f)) rmSync(join(PLAIN, f));
     if (writeIfChanged(LIST, listText({ folder: list.folder, files })) ) pictures += "; art/paintings.json updated";
     if (manifest !== null) writeIfChanged(MANIFEST, readFileSync(manifestFrom, "utf8"));
   }
@@ -146,7 +161,7 @@ for (const f of readdirSync(join(out, "standin"))) if (!keepStandin.has(f)) rmSy
 
 const status: ArtStatus = { style, source: got === null ? null : finals === null ? list!.folder : relative(repo, finals), real, standins, made };
 writeFileSync(join(out, "status.json"), `${JSON.stringify(status, null, 1)}\n`);
-const counts = { real: Object.keys(real).length, standin: rows.filter((r) => real[r.file] === undefined && r.standin !== null && standins[r.standin] !== undefined).length };
+const counts = { real: Object.keys(real).filter((f) => ![SMALL_NAME, FACE_NAME].some((n) => f.endsWith(`.${n}`))).length, standin: rows.filter((r) => real[r.file] === undefined && r.standin !== null && standins[r.standin] !== undefined).length };
 console.log(
-  `art ${style}: ${rows.length} keys, ${counts.real} real from ${status.source ?? "nowhere"}${manifestOk ? " with its manifest" : ", no manifest"}, ${counts.standin} on stand-ins, ${rows.length - counts.real - counts.standin} drawn${wroteGen ? "; catalog.gen.ts updated" : ""}${pictures}`,
+  `art ${style}: ${rows.length} keys, ${counts.real} real from ${status.source ?? "nowhere"}${manifestOk ? " with its manifest" : ", no manifest"}, ${counts.standin} on stand-ins, ${rows.length - counts.real - counts.standin} drawn${wroteGen ? "; catalog.gen.ts updated" : ""}${wroteArrived ? "; arrived.gen.ts updated" : ""}${pictures}`,
 );

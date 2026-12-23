@@ -48,6 +48,14 @@ const CARDS: readonly CardDef[] = [...(Object.keys(KINDS) as KindKey[]).map(card
 /** Wren's health: the meadow's in the simulation (sim.ts `PLACES`). */
 const MAX_HP = 70;
 
+/**
+ * What a won fight gives back on Hard, act by act; Regular gives a quarter of her health in every act. 2026-12-23: it was
+ * 12 in each. The measuring player came to every boss whole, so what a room of Acts 2 and 3 cost it was nothing by the
+ * next door. With less given back a hard room is paid for on the way on, and Act 1 stays as it was.
+ */
+const HARD_HEALS = { 1: 12, 2: 8, 3: 6 } as const;
+const REGULAR_HEALS = Math.round(MAX_HP / 4);
+
 const economy: Economy = {
   maxHp: MAX_HP,
   startGold: 99,
@@ -59,8 +67,8 @@ const economy: Economy = {
   handCap: NO_TOP,
   playsPerTurn: { limit: NO_TOP, shownFrom: NO_TOP },
   // A quarter of Wren's health between fights, rounded as the simulation's acts in order heal (sim.ts `playAct`); each
-  // act opens whole.
-  healAfterCase: { regular: Math.round(MAX_HP / 4), hard: 12 },
+  // act opens whole. Acts 2 and 3 state their own (`acts` below).
+  healAfterCase: { regular: REGULAR_HEALS, hard: HARD_HEALS[1] },
   // Between acts (B5.14-seams: "the player heals fully or nearly"): all the health missing on Regular, nine tenths of it
   // on Hard, as the story's seams say (bible/story.ts `seams`). A4 r1 (the integrator, 2026-12-18): Hard was 7500, under
   // the story's 0.9; A6 tunes it.
@@ -88,7 +96,13 @@ const economy: Economy = {
   // ADDENDUM-15 item 3 (2026-12-20; the coordinator after the Mac's browser check of the hosted b5251c643: "let it stay
   // open until the player leaves"): her shop stays open after the last thing the gold reaches is bought, until Leave is
   // pressed (core `FenceDef.stays`). It closed by itself, on the map's rule that a page with one way on goes on.
-  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } }, stays: "open" },
+  // 2026-12-22 (BRIEF 5.103, own.md: this game's own way of selling): the trader's stall trades. A card of Wren's pays for one of hers
+  // of the same rarity, and it comes in the metal of the card given, so a raise is never lost by a trade and never got by
+  // one. A card of the first pack is worth less than a common: it pays for one with gold on top, as much as she takes to
+  // put a first card out (`removal.base`), so at her stall a card of the pack goes out for 75 or goes in for a common for
+  // 75. Four to trade for, was five to buy: nothing but a card of Wren's holds a player back from them. Her own two cards
+  // and her keepsakes are for gold, as they were, and so is taking a card out: without it only a rest makes a deck smaller.
+  fence: { cards: 4, relics: 3, halfPrice: 0, secondShelf: { cards: 2, price: { markup: 2000 } }, stays: "open", trade: { starter: 75 } },
   // A plain fight's offer leans common, a harder fight's uncommon with a rare one time in five; a boss's offer is rares
   // alone (core rewards.ts `offerSlots`: a boss's slots are "rare").
   offerOdds: { normal: { common: 5500, uncommon: 3700, rare: 800 }, elite: { common: 3000, uncommon: 5000, rare: 2000 } },
@@ -111,8 +125,12 @@ const economy: Economy = {
   offerTierByAct: { tier: [COURSE_TUNING.seamMetal[0]!, COURSE_TUNING.seamMetal[1]!, COURSE_TUNING.seamMetal[2]!], below: [10000, 5000, 5000] },
   // Three cards an offer; Pack Saddle adds one (core economy.ts `offerSize`, a keepsake's economy modifier).
   offerSize: 3,
-  // A harder fight offers one keepsake (common to rare) beside its card.
-  eliteRelicOffer: 1,
+  // A harder fight offers two keepsakes (common to rare) beside its card, and one of them is taken. One until 2026-12-23: of
+  // 58 offered in the runs played by then, 58 were taken.
+  eliteRelicOffer: 2,
+  // 2026-12-22 (a first-time player, whom the second boss offered the Mason's Plumb he had passed over at the first): a
+  // keepsake left comes again only when the others are too few.
+  leftLast: true,
   // The lead board's parts, which a run on the map does not read: the map's rows set an act's length (map.ts).
   daysPerAct: 6,
   // No day off: the house's rest, bench and trader are stops of the map (map.ts), and the forge is the only raise (4.2;
@@ -171,11 +189,11 @@ const content: Content = {
   relics: indexById(KEEPSAKES),
   enemies: indexById(ENEMIES),
   cases: indexById(CASES),
-  // A4 (2026-12-18): the bystanders act one stages, each in a fight's picture and never in the fight.
-  people: indexById(ACT_ONE.people),
+  // Nobody stands by in a fight: every figure in its picture is in it.
+  people: {},
   leads: indexById(LEADS),
   flags: indexById(KIT_FLAGS),
-  acts: ACTS,
+  acts: [ACTS[0], { ...ACTS[1], healAfterCase: { regular: REGULAR_HEALS, hard: HARD_HEALS[2] } }, { ...ACTS[2], healAfterCase: { regular: REGULAR_HEALS, hard: HARD_HEALS[3] } }],
   starterDeck: STARTER.map(kindId),
   hardJunk: RUBBLE.id,
   // The course's rule light.order (LN53; LN67, 2026-12-10; promise 27): the dark hides a foe's next move, never the
@@ -212,7 +230,8 @@ const content: Content = {
 export const game: Game = {
   content,
   rules: { ...rules, mechanics: { defining: course, risk: noise } },
-  tunings: withDeals(delveTunings(content), DEALS),
+  // A run lost in Act 3 on Hard lays a wager out too, one more each time (the coordinator, 2026-12-23).
+  tunings: withDeals(delveTunings(content), DEALS, { lostIn: 3 }),
   statuses: STATUSES,
   words,
   deckKinds: DECK_KINDS,

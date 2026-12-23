@@ -6,7 +6,7 @@
 import type { GameShape, TestClock } from "../game.ts";
 import { introFacts } from "../game.ts";
 import type { AudioProbe, GamePageFacts, Rect, ShellHooks, StageCueRecord } from "../page.ts";
-import { ATTR, DEALS_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, NAMES_TAG, STRUCK_POSES, introScreenOf, isPageKind } from "../page.ts";
+import { ATTR, INTRO_TAG, MOMENT_TAG, MOTION_TAG, NAMES_TAG, STRUCK_POSES, dealsDrawn, introScreenOf, isPageKind } from "../page.ts";
 import type { MotionSetting } from "../game.ts";
 import { pageKindOf } from "../app/App.tsx";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
@@ -15,7 +15,10 @@ import { sendOf } from "../app/store.ts";
 import { artErrors } from "../art/resolve.ts";
 import { glyphErrors } from "../ui/Glyph.tsx";
 import { gestureFor } from "../app/gesture.ts";
-import { allSettled } from "../ui/settle.ts";
+import { isGuarded, isGuarding } from "../ui/click.ts";
+import { handMoving } from "../ui/hand/moves.ts";
+import { numbersMoving } from "../ui/numbers.ts";
+import { allSettled, wouldTake } from "../ui/settle.ts";
 
 const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -47,10 +50,16 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
   });
   const send = sendOf(store);
   const game = store.game;
+  // Asked for as the hooks install, so that `ready()` waits for as little as it can.
+  const checksCome = store.wantChecks();
+  const checks = () => {
+    if (store.checks === null) throw new Error("the game's frames and facts are on their way: wait for ready()");
+    return store.checks;
+  };
 
   const idle = (): boolean => {
     const s = store.getSnapshot().shell;
-    return !s.busy && !s.inert;
+    return !s.busy && !s.inert && store.turning === null && !handMoving() && !numbersMoving() && store.fx.active().length === 0;
   };
   /** Waits for the page to be still: on a frozen clock nothing moves by waiting, so what plays is ended at once. */
   const untilIdle = async (): Promise<void> => {
@@ -104,8 +113,8 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
   const hooks: ShellHooks = {
     version: 2,
     gameId: game.id,
-    ready: () => ready().then(untilIdle),
-    frames: () => game.frames.scripted(store.pageVariantName()),
+    ready: () => Promise.all([ready(), checksCome]).then(untilIdle),
+    frames: () => checks().frames.scripted(store.pageVariantName()),
     loadSave: async (save) => {
       cues = [];
       since = { console: consoleErrors.length, store: store.errors.length, replay: store.replayer.errors.length, art: artErrors.length, glyph: glyphErrors.length };
@@ -118,7 +127,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       await untilIdle();
     },
     place: async (tags) => {
-      store.openDeals(tags.includes(DEALS_TAG));
+      store.openDeals(dealsDrawn(tags));
       const page = tagValue(tags, "page");
       if (page === "newRun") store.openNewRun();
       const drawer = tagValue(tags, "drawer");
@@ -137,7 +146,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
         if (setting === undefined) throw new Error(`${MOTION_TAG}:${level}: the levels are ${Object.keys(SETTING_OF).join(", ")}`);
         store.setSettings({ motion: setting });
       }
-      game.frames.place(tags, send);
+      checks().frames.place(tags, send);
       await untilIdle();
       // A step held at its moment of action: what plays is left playing, held where the blow lands.
       const moment = tagValue(tags, MOMENT_TAG);
@@ -152,16 +161,17 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       await frame();
     },
     facts: (): GamePageFacts => {
+      const { facts } = checks();
       const kind = pageKind();
       const obs = store.obs();
       // A fight's budget is the owner's, from the targets, never the game's. A drawer open over a page is read by its
       // own rules, not the page's (the first game's live checks did the same): none.
       const drawer = store.getSnapshot().shell.drawer !== null;
-      const budget = drawer || !isPageKind(kind) || kind === "fight" ? null : (game.facts.budgets[kind] ?? null);
+      const budget = drawer || !isPageKind(kind) || kind === "fight" ? null : (facts.budgets[kind] ?? null);
       const shell = store.getSnapshot().shell;
       const intro = shell.intro ? game.words.intro : undefined;
-      const staging = obs === null || kind !== "fight" ? null : (game.facts.staging?.(obs) ?? null);
-      const figures = obs === null || kind !== "fight" ? undefined : game.facts.figures?.(obs);
+      const staging = obs === null || kind !== "fight" ? null : (facts.staging?.(obs) ?? null);
+      const figures = obs === null || kind !== "fight" ? undefined : facts.figures?.(obs);
       // The act's map, on the run page of a run travelled on one and under a drawer open over any page (a map opened over
       // a fight): what the run view draws, from the one place it reads.
       const snap = store.getSnapshot();
@@ -170,10 +180,10 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       // What lies ahead on the lead board, on the run page alone, where the run view draws it.
       const ahead = kind === "run" && !drawer ? layer?.ahead : undefined;
       // The scenes the run plays now, on whatever page of the run the step left.
-      const scenes = obs === null || snap.shell.screen !== "game" ? [] : (game.facts.scenes?.(obs) ?? []);
+      const scenes = obs === null || snap.shell.screen !== "game" ? [] : (facts.scenes?.(obs) ?? []);
       // Where each card is, on a fight, as the state holds it: what a module stands on its board is held to be drawn there.
-      const where = obs === null || kind !== "fight" ? undefined : game.facts.where?.(obs);
-      return { budget, ...(game.facts.clockWords === undefined ? {} : { clockWords: game.facts.clockWords }), reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: introFacts(intro, shell.introAt, game.art) }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }), ...(map === undefined ? {} : { map }), ...(ahead === undefined ? {} : { ahead }), ...(scenes.length === 0 ? {} : { scenes }), ...(where === undefined ? {} : { where }) };
+      const where = obs === null || kind !== "fight" ? undefined : facts.where?.(obs);
+      return { budget, ...(facts.clockWords === undefined ? {} : { clockWords: facts.clockWords }), reach: facts.reach, truth: obs === null ? {} : facts.truth(obs), ...(intro === undefined ? {} : { intro: introFacts(intro, shell.introAt, game.art) }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }), ...(map === undefined ? {} : { map }), ...(ahead === undefined ? {} : { ahead }), ...(scenes.length === 0 ? {} : { scenes }), ...(where === undefined ? {} : { where }) };
     },
     legal: () => store.getSnapshot().legal.map((l) => ({ key: l.key as string, name: store.nameOf(l.key) })),
     // The shared look's answers are the shell's to make (ui/sort.ts), any order of its cards; the rest the game's.
@@ -196,7 +206,11 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
     revision: () => store.getSnapshot().shell.revision,
     act,
     idle,
-    pressable: () => store.settling === null || allSettled(store.settling, document, performance.now()),
+    pressable: (p) => {
+      const at = performance.now();
+      if (p === undefined) return !isGuarding(at) && (store.settling === null || allSettled(store.settling, document, at));
+      return !isGuarded({ ...p, at }) && (store.settling === null || wouldTake(store.settling, document.elementFromPoint(p.x, p.y), at));
+    },
     settle: async () => {
       store.settleNow();
       await untilIdle();

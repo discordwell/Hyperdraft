@@ -11,7 +11,8 @@
 // The stage table's `renderer` slot is art.tsx's, left open for the volumetric Theatre (LN328, LN368): the 2D stage and
 // the painted poses are the fallback the screen checks read.
 
-import type { GameClient } from "../../../packages/shell/src/game.ts";
+import { createElement } from "react";
+import type { GameClient, SkinSet } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { art, stage } from "./art.tsx";
@@ -28,8 +29,10 @@ import { nextPictures } from "./next.ts";
 import { runSaid } from "./ran.ts";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
-import { skins } from "./skin.tsx";
+import { nightLine } from "./skin.tsx";
 import { slice } from "./slice.tsx";
+import { BILL } from "./road.tsx";
+import { BillOn } from "./stop.tsx";
 import { PLACE_PX, TITLE_ENGINE, TITLE_PLACE } from "./title.tsx";
 import { views } from "./views.tsx";
 import { cardFace, thingPage, upgradesFor, why } from "./wiki.tsx";
@@ -39,6 +42,10 @@ import { terms } from "../wiki/terms.ts";
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the game's own id. */
 const id = env["VITE_YARD_GAME"] ?? "last-train";
+
+/** The skin with what is pinned on a card, which the game's own art draws (skin.tsx stands under the art). */
+const worn = { ...nightLine, card: { pinned: (what: string, h: number) => (what === BILL ? createElement(BillOn, { h, tips: false }) : null) } };
+const skin: SkinSet = { skins: [worn], pick: () => worn };
 
 export const client: GameClient<Shape> = {
   id,
@@ -57,7 +64,7 @@ export const client: GameClient<Shape> = {
     hard: hardLine(game.content.economy, game.content.cards[game.content.hardJunk]?.name ?? null),
   },
   engine,
-  skin: skins,
+  skin,
   art,
   glyphs,
   views,

@@ -2,7 +2,8 @@
 
 Two sides (0 and 1), each with a house of three places, a deck and a cat at the head of the house. Ten rounds. In each
 round one side LEADS a cat and names the PLACE at stake, the other ANSWERS with a cat, and the winner takes both cats
-home to that place on its own side. The lead alternates, unless a cat or a head says otherwise. Five cats to a hand; the second five come after round 5.
+home to that place on its own side. The lead alternates, unless a cat or a head says otherwise. Six cats to begin with, five
+more after round 5: one more than there are rounds, so that the last cat of a hand is still a choice.
 
     couch     every cat on it makes your cats 1 better
     sunbeam   2 points a cat
@@ -21,8 +22,11 @@ import random
 from dataclasses import dataclass
 from typing import Any, Iterator, Optional
 
+from src.engine import faults
+
 ROUNDS = 10
-HAND = 5
+HAND = 6  # cats dealt at the start
+HALF, MORE = 5, 5  # after this round so many more
 COUCH, SUNBEAM, BOWL = 0, 1, 2
 PLACES = ("couch", "sunbeam", "bowl")
 
@@ -67,6 +71,7 @@ class Power:
     """What one cat does. Every hook is optional; ``None`` on the class means the trick skips it."""
 
     text: str = ""
+    short: str = ""  # the same in a few words
     adds: Adds = Adds()
     picks = False  # when it wins, its side names the place after all
     leaves_with_winner = False  # when it loses, the cat that beat it runs off
@@ -79,11 +84,11 @@ class Power:
     won = None  # won(h, trick): before the cats lie down
     lost = None
     goes = None  # goes(h, trick, side, place, won) -> (side, place), or None: back to its owner's hand
-    brings = None  # brings(h, trick, side): it won, and both cats have lain down
-    lands = None  # lands(h, side, place, cat): it has just lain down there
+    brings = None  # brings(h, trick, side) -> the cat that came along or None: it won, and both cats have lain down
+    lands = None  # lands(h, side, place, cat): it lay down there, though another may have sent it on since
     asks = None  # asks(h, trick) -> [move]: what its winner may choose once the cats lie down; PASS among them
     chose = None  # chose(h, trick, move)
-    offers = ("", "")  # how a choice reads, with {cat}, {place} (where it lies) and {to}; and how PASS reads
+    offers = ("", "")  # how a choice reads, with {cat}, {place} (where it lies), {to} and {both} (cats of the trick); and how PASS reads
 
 
 _CATS: dict[str, "Cat"] = {}
@@ -110,6 +115,7 @@ class Cat:
     flavor: str = ""
 
     def __post_init__(self) -> None:
+        self._spare()
         a = self.power.adds
         mine, theirs = [], []
         for place in range(3):
@@ -128,6 +134,13 @@ class Cat:
         object.__setattr__(self, "theirs", tuple(theirs))
         _CATS[self.key] = self
 
+    def _spare(self) -> None:
+        """What its power does is skipped when its code trips (``faults``)."""
+        nothing = {"better": 0, "claims": False, "goes": lambda h, t, side, place, won: (side, place), "asks": lambda h, t: [PASS]}
+        for hook in ("better", "claims", "won", "lost", "goes", "brings", "lands", "asks", "chose"):
+            if (fn := getattr(self.power, hook)) is not None:
+                setattr(self.power, hook, faults.skips(fn, self.name, nothing.get(hook)))
+
     def __reduce__(self) -> tuple:
         return _cat, (self.key,)
 
@@ -136,6 +149,8 @@ class Head:
     """The cat at the head of a house: one rule, always on for its side."""
 
     text: str = ""
+    theirs: str = ""  # the same, told to the other side
+    short: str = ""
     room = 0  # the bowl holds this many more
     couch_gives = 1  # how much better each cat on the couch makes the others
     their_sun = 0  # the other side's sunbeam pays this much more a cat
@@ -153,18 +168,19 @@ class Head:
 
 
 class Trick:
-    """The cats on the floor. ``winner`` and the rest are set once it is answered."""
+    """The cats on the floor. ``winner`` and the rest are set once it is answered; ``parts``, what each number is made of,
+    only while events are kept."""
 
-    __slots__ = ("lead", "place", "answer", "winner", "best", "other", "numbers", "why")
+    __slots__ = ("lead", "place", "answer", "winner", "best", "other", "numbers", "why", "parts")
 
     def __init__(self) -> None:
         self.lead = self.answer = self.best = self.other = self.winner = self.place = None
-        self.numbers = self.why = None
+        self.numbers = self.why = self.parts = None
 
     def copy(self) -> "Trick":
         t = Trick.__new__(Trick)
         t.lead, t.place, t.answer, t.winner = self.lead, self.place, self.answer, self.winner
-        t.best, t.other, t.numbers, t.why = self.best, self.other, self.numbers, self.why
+        t.best, t.other, t.numbers, t.why, t.parts = self.best, self.other, self.numbers, self.why, self.parts
         return t
 
 
@@ -196,11 +212,16 @@ class House:
         return h
 
     def tell(self, kind: str, **what: Any) -> None:
+        """Note what happened, with the match as it stands after it (``then``)."""
         if self.events is not None:
-            self.events.append({"kind": kind, **what})
+            self.events.append({"kind": kind, **what, "then": self.copy()})
 
     # ---------------------------------------------------------------- lying down and leaving
     def lay(self, cat: int, side: int, place: int) -> None:
+        self.count(cat, side, place)
+        self.lie[side][place].append(cat)
+
+    def count(self, cat: int, side: int, place: int) -> None:
         spec = self.cats[cat]
         t = self.totals[side]
         for i, n in spec.mine[place]:
@@ -209,7 +230,6 @@ class House:
             t = self.totals[1 - side]
             for i, n in spec.theirs[place]:
                 t[i] += n
-        self.lie[side][place].append(cat)
 
     def lift(self, cat: int, side: int, place: int) -> None:
         self.lie[side][place].remove(cat)
@@ -248,12 +268,14 @@ class House:
         self.seen[1 - side] |= 1 << cat
         self.tell("returns", cat=cat, side=side)
 
-    def visit(self, side: int, place: int) -> None:
+    def visit(self, side: int, place: int) -> Optional[int]:
         """The next cat of the side's library lies down there."""
-        if self.library[side]:
-            cat = self.library[side].pop(0)
-            self.lay(cat, side, place)
-            self.tell("visits", cat=cat, side=side, place=place)
+        if not self.library[side]:
+            return None
+        cat = self.library[side].pop(0)
+        self.lay(cat, side, place)
+        self.tell("visits", cat=cat, side=side, place=place)
+        return cat
 
     def score_more(self, side: int, points: int, cat: Optional[int] = None) -> None:
         self.bonus[side] += points
@@ -357,6 +379,9 @@ def _answered(h: House) -> None:
     t.winner = h.leader if leads else 1 - h.leader
     t.best, t.other = (t.lead, t.answer) if leads else (t.answer, t.lead)
     if h.events is not None:
+        t.parts = ([], [])
+        number(h, t.lead, h.leader, t.place, True, t.answer, why=t.parts[0])
+        number(h, t.answer, 1 - h.leader, t.place, False, t.lead, why=t.parts[1])
         h.tell("fight", lead=t.lead, answer=t.answer, place=t.place, numbers=t.numbers, why=t.why, winner=t.winner,
                low=low_wins(h, t.lead), unseen=unseen(h, t.lead))
     if h.cats[t.best].power.picks and not h.cats[t.other].power.quiets:
@@ -389,7 +414,8 @@ def _home(h: House) -> None:
     else:
         h.lay(other, *at)
         h.tell("lies", cat=other, side=at[0], place=at[1])
-        lain.append((other, op, o_quiet, at))
+        if not o_quiet:
+            lain.append((other, at))
     if op.leaves_with_winner and not o_quiet:
         h.gone.append(best)
         h.tell("leaves", cat=best, side=winner, place=None)
@@ -399,12 +425,16 @@ def _home(h: House) -> None:
             at = bp.goes(h, t, winner, place, True)
         h.lay(best, *at)
         h.tell("lies", cat=best, side=at[0], place=at[1])
-        lain.append((best, bp, b_quiet, at))
+        if not b_quiet:
+            lain.append((best, at))
     if bp.brings is not None and not b_quiet:
-        bp.brings(h, t, winner)
-    for cat, power, still, (side, where) in lain:
-        if power.lands is not None and not still and cat in h.lie[side][where]:
-            power.lands(h, side, where, cat)
+        friend = bp.brings(h, t, winner)
+        if friend is not None:
+            lain.append((friend, (winner, place)))
+    for cat, (side, where) in lain:  # whoever lay down does what it does then, wherever the one before has sent it
+        lands = h.cats[cat].power.lands
+        if lands is not None:
+            lands(h, side, where, cat)
     if h.heads[loser].after_loss:
         h.next[loser] += h.heads[loser].after_loss
     if bp.again and not b_quiet:
@@ -440,9 +470,9 @@ def draw(h: House, side: int, n: int) -> None:
 
 
 def _round_over(h: House) -> None:
-    if h.round == HAND:
-        draw(h, 0, HAND)
-        draw(h, 1, HAND)
+    if h.round == HALF:
+        draw(h, 0, MORE)
+        draw(h, 1, MORE)
     _look(h)
     h.round += 1
     winner = h.trick.winner
@@ -525,7 +555,7 @@ def play(h: House, move: int) -> None:
 
 
 def deal(decks: tuple[tuple[Head, tuple[Cat, ...]], tuple[Head, tuple[Cat, ...]]], seed: int, first: int = 0) -> House:
-    """Both decks shuffled from ``seed``, five cats to a hand, ``first`` to lead."""
+    """Both decks shuffled from ``seed``, a hand dealt to each side, ``first`` to lead."""
     h = House()
     h.cats = {SIDE * side + i: cat for side, (_, cats) in enumerate(decks) for i, cat in enumerate(cats)}
     h.heads = (decks[0][0], decks[1][0])
@@ -544,6 +574,15 @@ def deal(decks: tuple[tuple[Head, tuple[Cat, ...]], tuple[Head, tuple[Cat, ...]]
         draw(h, side, HAND)
     _look(h)
     return h
+
+
+def add_up(h: House) -> None:
+    """What the cats that lie there add to their houses, counted anew: a match taken up again may find other numbers on them."""
+    h.totals = [[0] * 15, [0] * 15]
+    for side in (0, 1):
+        for place, cats in enumerate(h.lie[side]):
+            for cat in cats:
+                h.count(cat, side, place)
 
 
 def redeal(h: House, side: int, rng: random.Random) -> None:
@@ -568,6 +607,45 @@ def redeal(h: House, side: int, rng: random.Random) -> None:
     h.library[them] = pool[n:]
     h.library[side].sort()
     rng.shuffle(h.library[side])
+
+
+def unknown(h: House, side: int) -> list[int]:
+    """The other side's cats that ``side`` has not seen: in its hand, in its deck, and the one under the blanket."""
+    them, t = 1 - side, h.trick
+    out = [c for c in h.hand[them] if not h.seen[side] >> c & 1] + h.library[them]
+    if h.phase == ANSWER and h.leader == them and unseen(h, t.lead) and not h.seen[side] >> t.lead & 1:
+        out.append(t.lead)
+    return sorted(out)
+
+
+def covers(h: House, side: int) -> list[tuple[int, int]]:
+    """Every cat that may lie under the blanket ``side`` is to answer, with each place it may be led for."""
+    lead = h.trick.lead
+    secret = h.cats[lead].power.hides_place
+    return [(c, place) for c in unknown(h, side) if unseen(h, c) and h.cats[c].power.hides_place == secret
+            for place in ((0, 1, 2) if secret else (h.trick.place,))]
+
+
+def deals(h: House, side: int) -> list[House]:
+    """What ``side`` cannot see, laid out in every way its next move could tell apart: each cat that may lie under the
+    blanket at each place it may be led for, and every cat that may come next out of either deck. Where no cat brings
+    another one along, two orders of the decks are enough to show that they are not known."""
+    them, t = 1 - side, h.trick
+    covered = h.phase == ANSWER and h.leader == them and unseen(h, t.lead) and not h.seen[side] >> t.lead & 1
+    hidden, mine = unknown(h, side), sorted(h.library[side])
+    known = [c for c in h.hand[them] if h.seen[side] >> c & 1]
+    held = len(h.hand[them]) - len(known)
+    out = []
+    for lead, place in covers(h, side) if covered else [(t.lead, t.place)]:
+        pool = [c for c in hidden if c != lead]
+        friends = any(h.cats[c].power.brings is not None for c in (*h.hand[side], t.answer, lead) if c is not None)
+        for k in range(max(2, len(pool), len(mine)) if friends else 2):
+            w = h.copy()
+            w.trick.lead, w.trick.place = lead, place
+            order, own = (cats[k % len(cats):] + cats[:k % len(cats)] if cats else [] for cats in (pool, mine))
+            w.hand[them], w.library[them], w.library[side] = known + order[:held], order[held:], own
+            out.append(w)
+    return out
 
 
 def cats_at(h: House, side: int) -> Iterator[tuple[int, int]]:

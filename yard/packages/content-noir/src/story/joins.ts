@@ -12,8 +12,8 @@ export type Join = { readonly act: ActNo; readonly label: string; readonly passa
 /** Which act each case and lead belongs to (the content knows; the story does not). */
 export type Acts = { readonly cases: Readonly<Record<string, ActNo>>; readonly leads: Readonly<Record<string, ActNo>> };
 
-/** A passage as one paragraph: its lines, then a close's second speech. */
-export const prose = (p: Passage): string => [...p.lines, ...(p.answer?.lines ?? [])].join(" ");
+/** A passage as one paragraph. */
+export const prose = (p: Passage): string => p.lines.join(" ");
 
 const drawn = (lead: LeadId): Arrival => ({ lead, why: "drawn", soured: false });
 const flagsOf = (v: { readonly when: readonly { readonly flag: FlagId; readonly set: boolean }[] }): FlagId[] => v.when.filter((w) => w.set).map((w) => w.flag);

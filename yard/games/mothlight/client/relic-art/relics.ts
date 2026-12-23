@@ -1,9 +1,12 @@
-// Every relic by its id, but the lanterns (lanterns.ts). A new one: one shape big enough to know at 24 px, from the
-// kit's parts, standing on y 186 or hung in the middle.
+// Every relic by its id, but the lanterns (lanterns.ts). The rest are in lamps.ts, shore.ts and beacon.ts: a new one goes there, one
+// shape big enough to know at 24 px, from the kit's parts, standing on y 186 or hung in the middle.
 
 import { fires, stuff } from "../skin-sprites.ts";
 import type { Pen, Tone } from "./kit.ts";
 import { drawn, oval, slab } from "./kit.ts";
+import { beacon } from "./beacon.ts";
+import { lamps } from "./lamps.ts";
+import { shore } from "./shore.ts";
 
 const { brass, wood, rope, paper, coral, shell, pearl, slate, sea, night, hole, rim } = stuff;
 
@@ -140,4 +143,5 @@ export const relics: Readonly<Record<string, () => string>> = {
   moth_crown: () => drawn(coralCrown),
   moth_coat: () => drawn(stormGlass),
   moth_chart: () => drawn(starChart),
+  ...Object.fromEntries(Object.entries({ ...lamps, ...shore, ...beacon }).map(([key, paint]) => [`moth_${key}`, () => drawn(paint)])),
 };

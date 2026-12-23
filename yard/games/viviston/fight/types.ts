@@ -184,6 +184,8 @@ export type State = {
   rest: boolean;
   /** Foes' shots, as a share of what their records say. */
   readonly hits: number;
+  /** Foes' hull, as a share of what their records say. A fight saved before 23 December 2026 has none: 1. */
+  readonly hulls?: number;
   readonly begins: readonly string[];
   now: Now;
   last: Now;
@@ -510,6 +512,9 @@ export type Rule<N> = {
   /** What they ask for it: words and hooks, told right after `on`, once however many hands hold them, and not at all while a hand that `excuses` them holds them. */
   readonly asks?: { readonly text: string; readonly on: Hooks<N, null, null> };
 };
+/** Whether a ship was hurt by the squeeze of a hand on it, which no rule for what hurts a ship from outside means. */
+export const squeezed = (c: C, f: SeenFoe, by: string): boolean => by === "hands" || c.holders(f.id).some((a) => a.id === by);
+
 export const rule = <N extends Record<string, number>>(r: Rule<N>): Rule<any> => r;
 
 export type FoeOf<N> = {
@@ -555,6 +560,8 @@ export interface C {
   hand(id: string | null): Hand | undefined;
   /** The hands on this. */
   holders(id: string): readonly Hand[];
+  /** Every hand she has in this fight, wherever it lies: with her, still to come, spent, or let go this turn. */
+  hers(): readonly (Hand | Card)[];
   /** Everything a hand holds. */
   held(a: Hand): readonly string[];
   power(a: Hand): number;

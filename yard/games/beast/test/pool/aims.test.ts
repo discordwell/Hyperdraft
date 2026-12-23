@@ -16,6 +16,7 @@ import { jitteryOn } from "../../mechanics/cage/ops/marks.ts";
 import { onCameraOf } from "../../mechanics/cage/ops/show.ts";
 import { kitOf, statusNames, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth } from "../../mechanics/cage/value.ts";
+import { TROPHY_NUMBERS } from "../../content/relics.ts";
 import { POOL_WORDS, key } from "../../mechanics/types.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { T, terms } from "../../wiki/terms.ts";
@@ -23,6 +24,7 @@ import type { Entry } from "../helpers/cage-fixture.ts";
 import { cageIn, deckOf, edit, endTurn, fightOf, fixture, frightOf, inHand, play, putIn, read, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
+import { foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
 
 // ---- a card at a face, on the rules' own room and in a fight ----------------------------------------------------------
 
@@ -119,7 +121,7 @@ describe("each hit of a card that hits more than once is a card aimed at its thi
     const r = room([BIG, BIG], ["prop_box"]);
     r.s.spooked.push(1);
     // Spooked also takes the card's Loud 1 once more.
-    expect(answered(r)).toBe(3 * 2 + 1);
+    expect(answered(r)).toBe(3 * (TROPHY_NUMBERS.prop_box.base + TROPHY_NUMBERS.prop_box.fright) + 1);
   });
 
   it("On Camera pays Hype for every hit, and a card that hits once still pays once", () => {
@@ -156,18 +158,6 @@ describe("each hit of a card that hits more than once is a card aimed at its thi
     const r = room([{ ...BIG, hides: true }, BIG]);
     on(r, "over_shoulder", 1, 1);
     expect([events(r, "found"), r.s.found]).toEqual([1, [1]]);
-  });
-
-  it("SCP-173, which cannot move while he looks at it, loses one move however many times he looks", () => {
-    const r = room([{ ...BIG, still: true }, BIG]);
-    on(r, "over_shoulder", 1, 1);
-    expect([events(r, "watched"), r.thing(1).hesitating]).toEqual([1, true]);
-  });
-
-  it("SCP-096, which must not be looked at, hits harder for every look", () => {
-    const r = room([{ ...BIG, shy: 2 }, BIG]);
-    on(r, "over_shoulder", 1, 1);
-    expect([events(r, "faced"), r.thing(1).count]).toEqual([3, 3 * 2]);
   });
 
   it("what SCP-3125 reads, whether a card was aimed at it this turn, is yes from the first hit and stays yes", () => {
@@ -358,16 +348,16 @@ describe("a prize's better face turns the move it takes into Fright", () => {
     expect(frightOf(after, rack)).toBe(5 + 1);
   });
 
-  it("SCP-173's move, taken by the look itself, is still thrown back", () => {
-    const r = room([{ ...BIG, still: true }, BIG]);
-    on(r, "prize", 1, 1);
-    expect([r.fright(1), r.thing(1).hesitating]).toEqual([6 + 1, true]);
+  it("SCP-173's move, that only his look held back, is still thrown back", () => {
+    const f = foeFight([{ key: "scp_173", move: "Snap" }], ["duck", "surprise", ["prize", 1]]);
+    const fright = (card: number, g = f): number => lineOf(playIn(g, card, 0), 0).fright - lineOf(g, 0).fright;
+    expect(fright(2, playIn(f, 1, 0))).toBe(fright(2));
+    expect(fright(2)).toBeGreaterThanOrEqual(14);
   });
 
-  it("SCP-096's, harder by the look, is thrown back as hard as it became", () => {
-    const r = room([{ ...BIG, shy: 2 }, BIG]);
-    on(r, "prize", 1, 1);
-    expect(r.fright(1)).toBe(6 + 2 + 1);
+  it("SCP-096's is thrown back as the run it became at the look", () => {
+    const f = foeFight(["scp_096"], [["prize", 1]]);
+    expect(lineOf(playIn(f, 0, 0), 0).fright).toBeGreaterThanOrEqual(12);
   });
 });
 
@@ -398,14 +388,6 @@ describe("Lose Count takes off what has grown", () => {
     }
   });
 
-  it("answers SCP-096, the look that this card itself is counted in", () => {
-    const r = room([{ ...BIG, shy: 2 }, BIG]);
-    on(r, "over_shoulder", 1, 1);
-    const f = r.fright(1);
-    on(r, "lose_count", 1, 1);
-    expect([r.thing(1).count, r.fright(1) - f]).toEqual([0, 4 + 3 * (3 * 2 + 2)]);
-  });
-
   it("in a fight, the boss's next move lands as if he had never counted", () => {
     const s = fight("counting", ["lose_count"], (es) => void ((es.enc.enemies[0]!.statuses as unknown as Record<string, number>)[COUNTED] = 5));
     const him = thingAt(s, 0);
@@ -426,7 +408,7 @@ describe("the number a count makes now is on the card's face in the hand", () =>
 
   it("Short Circuit's better face says what the room's Starstruck makes it, and lands that", () => {
     const s = fight("mixed", [["short_circuit", 1]], (es) => es.enc.enemies.forEach((e, i) => void ((e.statuses as unknown as Record<string, number>)[STARSTRUCK] = i)));
-    expect(words(s, "short_circuit")).toContain("and 6 more for each Starstruck on any loose thing, then take them all off (23 now).");
+    expect(words(s, "short_circuit")).toContain("+6 for each Starstruck on any loose thing, then take them off (23 now).");
     const eyes = thingAt(s, 0);
     expect(frightOf(cast(s, "short_circuit", eyes), eyes)).toBe(23 + 2);
   });

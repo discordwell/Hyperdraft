@@ -1,0 +1,98 @@
+// The words the foes are written in. A foe is its moves, the order they come in, the lunge it makes when it smells a
+// moult (mechanics/moult.ts), and the one rule it has of its own (mechanics/beasts.ts).
+
+import type { ActionDef, CaseDef, CaseTier, EnemyDef, Json, Op, PatternDef, TraitDef } from "../../../../packages/core/src/index.ts";
+import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.ts";
+import type { BeastData, Rule } from "../../mechanics/beasts.ts";
+import { ASIDE, BANG, FALL, GUARDS, OVER, PAST, STAYS_DRAWN, does, drawsBack, traitsOf } from "../../mechanics/beasts.ts";
+import { MOULT } from "../../mechanics/kinds.ts";
+
+export const strikes = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
+/** Goes to health whatever she wears; `fall`: takes as much as the Shell she wears. */
+export const past = (amount: number, times = 1): Op => ({ op: "attack", amount, times, flags: [PAST] });
+export const fall = (): Op => ({ op: "attack", amount: 0, times: 1, flags: [FALL] });
+/** No cast takes it. `aside`: it comes beside what the foe is really doing, which is no attack. */
+export const over = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [OVER] });
+export const aside = (amount: number, ...flags: string[]): Op => ({ op: "attack", amount, times: 1, flags: [...flags, OVER, ASIDE] });
+/** The bang that follows a fist: double where the fist broke her Shell. */
+export const bang = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [BANG] });
+/** The guards, who come with its move when she has broken an order. */
+export const guards = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [GUARDS] });
+export const plates = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
+export const grows = (n: number): Op => ({ op: "applyStatus", status: "grit", stacks: n, target: { sel: "self" } });
+export const allGrow = (n: number): Op => ({ op: "applyStatus", status: "grit", stacks: n, target: { sel: "allEnemies" } });
+export const cracks = (n: number): Op => ({ op: "applyStatus", status: "exposed", stacks: n, target: { sel: "player" } });
+export const numbs = (n: number): Op => ({ op: "applyStatus", status: "shaken", stacks: n, target: { sel: "player" } });
+export const leaks = (n: number): Op => ({ op: "applyStatus", status: "bleeding", stacks: n, target: { sel: "player" } });
+/** A wind-up: it shows what the move behind it will hit for. */
+export const winds = (): Op => does("winds");
+export { does };
+
+/** `how` is the blow's shape for the page, null for a move that does not strike. */
+export const move = (id: string, name: string, how: ActionDef["how"] | null, ...effect: Op[]): ActionDef => ({ id: actionId(id), name, effect, ...(how === null || how === undefined ? {} : { how }) });
+
+type Order = { readonly opener?: readonly string[]; readonly cycle: readonly string[] };
+type Beast = {
+  readonly hp: number;
+  /** Its health on Regular, where that is not 85 in 100 of Hard's. */
+  readonly regular?: number;
+  readonly moves: readonly ActionDef[];
+  /** The order they come round in; absent, every move in turn. */
+  readonly order?: Order;
+  readonly lunge?: ActionDef;
+  /** Moves no order names: its rule puts them in. */
+  readonly put?: readonly ActionDef[];
+  readonly rules?: readonly Rule[];
+  /** What a move hits harder by each time it comes round. */
+  readonly grows?: Readonly<Record<string, number>>;
+  /** Moves in which it cannot smell her. */
+  readonly blind?: readonly string[];
+  readonly role?: EnemyDef["role"];
+  readonly acts?: EnemyDef["acts"];
+};
+
+/** What it does when it smells a moult, told of every beast that has a lunge. */
+function nose(b: Beast): TraitDef[] {
+  const op = b.lunge?.effect.find((o) => o.op === "attack");
+  if (b.lunge === undefined || op === undefined || op.op !== "attack") return [];
+  const times = typeof op.times === "number" && op.times > 1 ? (op.times === 2 ? ", twice" : `, ${op.times} times`) : "";
+  const more = b.grows?.["lunge"] !== undefined || b.rules?.some((r) => r.is === "waits" || r.is === "buries" || r.is === "loads") === true;
+  const past = op.flags?.includes(PAST) === true ? ", past Shell" : "";
+  return [{ id: "smells_moult", name: "Smells a moult", says: `If you moult while it is not attacking, it drops that and comes for you: ${b.lunge.name}, ${op.amount}${more ? " or more" : ""}${times}${past}.${b.moves.some(drawsBack) ? ` ${STAYS_DRAWN}` : ""}` }];
+}
+
+/** The lunge. That of a foe which draws a blow back shows the blow that is still to come: whatever else it does that is no attack, it cannot smell her in. */
+function lungeOf(id: string, b: Beast): readonly ActionDef[] {
+  if (b.lunge === undefined) return [];
+  const quiet = b.moves.filter((m) => !m.effect.some((o) => o.op === "attack" && o.flags?.includes(ASIDE) !== true) && b.blind?.includes(m.id) !== true), draws = quiet.filter(drawsBack);
+  if (draws.length > 0 && draws.length < quiet.length) throw new Error(`${id}: one that winds up has no other quiet move`);
+  return [{ ...b.lunge, id: actionId("lunge"), effect: [...b.lunge.effect, ...(draws.length > 0 ? [winds()] : [])] }];
+}
+
+/** A beast: its health is Hard's. */
+export function beast(id: string, name: string, b: Beast): EnemyDef {
+  const order: Order = b.order ?? { cycle: b.moves.map((m) => m.id) };
+  const pattern: PatternDef = {
+    actions: [...b.moves, ...(b.put ?? []), ...lungeOf(id, b)] as unknown as PatternDef["actions"],
+    opener: (order.opener ?? []).map((m) => actionId(m)) as unknown as PatternDef["opener"],
+    then: { kind: "cycle", order: order.cycle.map((m) => actionId(m)) as unknown as Extract<PatternDef["then"], { kind: "cycle" }>["order"] },
+    swaps: [],
+  };
+  const rules = b.rules ?? [], traits = [...traitsOf(rules), ...nose(b)];
+  const data: BeastData = { rules, grows: b.grows ?? {}, blind: b.blind ?? [] };
+  return {
+    id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: b.regular ?? Math.round(b.hp * 0.85), hardBaseHp: b.hp, triggers: [], pattern,
+    mech: { [MOULT]: data as unknown as Json }, ...(traits.length === 0 ? {} : { traits }),
+  };
+}
+
+/** A fight: who stands there; "ked" begins at the head of its order, "sexton@digs" at that move of it. */
+export const fight = (act: CaseDef["act"], id: string, name: string, tier: CaseTier, ...foes: string[]): CaseDef => ({
+  id: caseId(id), name, act, tier, street: false,
+  place: { plate: `bg/act/${act}`, mirror: false, ways: [] },
+  enemies: foes.map((f) => {
+    const [who, at] = f.split("@");
+    return { enemy: enemyId(who!), cast: null, ownStep: null, ...(at === undefined ? {} : { opensOn: actionId(at) }) };
+  }),
+  opening: null, people: [], waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null, onClose: [], followUps: [],
+});

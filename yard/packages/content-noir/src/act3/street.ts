@@ -6,15 +6,15 @@
 // own driver), so each is `once` (rule 122): it comes back only when no street case of the act is left unplayed (the
 // Her Mark 4c look, finding 3: the same truck went off the same pier on days 5 and 11).
 
-import type { CaseDef, EnemyId, EnemySlot, LeadDef, NonEmpty, Place } from "@yard/core";
-import { caseId, leadId, stepKey, wayId } from "@yard/core";
+import type { CardDef, CaseDef, EnemyId, EnemySlot, LeadDef, NonEmpty, Place } from "@yard/core";
+import { cardId, caseId, leadId, stepKey, wayId } from "@yard/core";
 import { DRIFTER, MOTORMAN, SUPER, TUESDAY } from "../act1/people.ts";
 import { LAUNDRY_DRIVER, MARKED_MAN } from "../act2/people.ts";
 import { SNEAKY_PETE } from "../act1/cards.ts";
-import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeCast, inOrder, later, player, rewrite, rewritten, step, summon, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, allEnemies, apply, chosen, cycle, damage, defeat, face, fleeCast, inOrder, later, player, says, self, step, summon, symbols, together, wave } from "../dsl.ts";
 import { SEWER_RAT } from "../act1/enemies.ts";
 import { LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
-import { CHORISTER, GUEST_FROM_BELOW, LAMPLIGHTER, MASKED_GUEST, PALE_CRAWLER, USHER } from "./enemies.ts";
+import { CART_PASSENGER, CHORISTER, GUEST_FROM_BELOW, LAMPLIGHTER, MASKED_GUEST, PALE_CRAWLER, USHER } from "./enemies.ts";
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const cast = (enemy: EnemyId, name: string): EnemySlot => ({ enemy, cast: { cast: "fixed", name }, ownStep: null });
@@ -60,7 +60,7 @@ const ratsUp = action("rats_up_the_chute", "Rats", [summon(SEWER_RAT, 1, 4)]);
 export const coalCellar3: CaseDef = {
   id: COAL_CELLAR_3, name: "Rats in the Coal Cellar", act: 3, tier: "normal", street: true, once: true,
   place: coalCellarPlace,
-  opening: { who: { by: "person", person: SUPER }, says: "I saw something long and white down there this morning. I ain't going back down." },
+  opening: null,
   people: [],
   enemies: [slot(SEWER_RAT), slot(SEWER_RAT), slot(SEWER_RAT), slot(PALE_CRAWLER), leagueFirst],
   waves: [tenantOut, wave([slot(PALE_CRAWLER), slot(PALE_CRAWLER), leagueLast], LAST_WAVE_TURN.normal, undefined, { via: COAL })],
@@ -107,7 +107,7 @@ const BIG_ONE = "the big one";
 export const twoDrunks3: CaseDef = {
   id: TWO_DRUNKS_3, name: "Two Drunks Swinging", act: 3, tier: "normal", street: true, once: true,
   place: { plate: "bg/case/two_drunks_swinging_act1", mirror: false, ways: [] },
-  opening: { who: { by: "enemy", enemy: USHER, cast: BIG_ONE }, says: "Buried a nobody today. Drinks on the League!" },
+  opening: null,
   people: [],
   enemies: [cast(USHER, BIG_ONE), cast(USHER, "the little one"), leagueFirst],
   waves: [tenantOut, wave([cast(USHER, "the undertaker's man"), slot(USHER), slot(LAMPLIGHTER), leagueLast], LAST_WAVE_TURN.normal)],
@@ -125,7 +125,7 @@ const WAGON = wayId("wagon");
 export const paddyWagon3: CaseDef = {
   id: PADDY_WAGON_3, name: "The Paddy Wagon", act: 3, tier: "normal", street: true, once: true,
   place: { plate: "bg/case/the_paddy_wagon_act1", mirror: false, ways: [{ id: WAGON, at: { x: 0.76, lift: 0.1 } }] },
-  opening: { who: { by: "person", person: DRIFTER }, says: "Sloane! They chalked my hand! Don't let 'em take me!" },
+  opening: null,
   people: [{ who: DRIFTER, at: 0.07 }],
   enemies: [cast(USHER, "the hearse man"), cast(LAMPLIGHTER, "the chalker"), leagueFirst],
   waves: [tenantOut, wave([slot(USHER), slot(USHER), leagueLast], LAST_WAVE_TURN.normal, undefined, { via: WAGON })],
@@ -139,21 +139,31 @@ export const paddyWagon3: CaseDef = {
 
 const CARTER = "the cart driver";
 
-/** Pick the right enemy: kill the carter and the undertaker steps in at once; a widow's husband is on the League's cart. */
+/** The last of those on the cart, in the picture. */
+const CART_TAIL = { x: 0.6, lift: 0.28 } as const;
+
+/** What a body pays, on Regular and on Hard alike, and how many are on the cart as it stops at the pier. */
+const A_BODY = 10;
+const ABOARD = 4;
+
+/**
+ * The League pays by the body, and the driver doesn't mind whose: while he is up, one of the dead gets off his cart every
+ * turn, and whoever you put down is loaded, never stands again and pays you. Put him down first and her husband is back
+ * sooner, nobody else gets off, and that is the end of the money.
+ */
 export const deadCart: CaseDef = {
-  id: DEAD_CART, name: "The Dead Cart", act: 3, tier: "normal", street: true, once: true,
-  place: { plate: "bg/case/the_ragmans_cart_act1", mirror: false, ways: [] },
-  opening: { who: { by: "enemy", enemy: LAMPLIGHTER, cast: CARTER }, says: "League pays a dollar a body. Finders keepers." },
+  id: DEAD_CART, name: "The Dead Cart", act: 3, tier: "normal", street: false,
+  mech: says(`While the driver is up, one gets off his cart every turn. Put anybody on it, and you get ${A_BODY} gold.`, `Back on the cart: ${A_BODY} gold`, { rule: { id: "cart", driver: { enemy: LAMPLIGHTER, cast: CARTER }, pays: A_BODY, off: CART_PASSENGER, aboard: ABOARD, from: CART_TAIL } }),
+  place: { plate: "bg/case/the_dead_cart_act3", mirror: false, ways: [] },
+  opening: { who: { by: "enemy", enemy: LAMPLIGHTER, cast: CARTER }, says: "The League pays a dollar a body." },
   people: [],
-  enemies: [cast(LAMPLIGHTER, CARTER), cast(MASKED_GUEST, "a masked gentleman"), leagueFirst],
-  // The Masked Guest keeps one Lamplighter now (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was
-  // one guy who was calling two dudes"), so the one he rang in on turn 1 comes in the turn-2 wave instead, at the same
-  // time (rule 177): the first three turns stay in lint 8's band (they fell to 6.7 of 10). The whole-run tune
-  // measures it.
-  waves: [wave([slot(LAMPLIGHTER), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2), wave([cast(USHER, "the undertaker"), slot(LAMPLIGHTER), leagueLast], LAST_WAVE_TURN.normal, undefined, { waits: 0.9 })],
+  enemies: [cast(LAMPLIGHTER, CARTER), cast(MASKED_GUEST, "a masked gentleman")],
+  // The gentleman rings for a Lamplighter of his own, so nobody else comes in on turn 2 (the owner, BRIEF 5.13: "It's more
+  // like there was one guy who was calling two dudes").
+  waves: [tenantOut, wave([cast(USHER, "the undertaker"), leagueFirst], LAST_WAVE_TURN.normal, undefined, { waits: 0.9 })],
   scene: { name: "Pier Nine", pattern: null },
   beats: inOrder(
-    step("which_body", "Find her husband", [symbols(4, "lens", "book")], { at: 0.28, pose: "look" }),
+    step("which_body", "Find her husband", [symbols(5, "lens", "book")], { at: 0.28, pose: "look" }),
     step("the_widows_man", "Get her husband back", [defeat({ cast: CARTER }), symbols(4, "lips", "book")], { at: 0.34, pose: "lips", names: { cast: CARTER } }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
@@ -180,30 +190,30 @@ export const jungleCoffee3: CaseDef = {
   find: { kind: "chalk", name: "Tuesday's chalk", picture: "piece/tuesday_chalk" },
 };
 
-const TROLLEY_DOOR = wayId("trolley_door");
+/** His hat, chalked: on one of them it draws the others, and still in your hand it draws them all. It is no use to the case. */
+const CHALKED_HAT = cardId("chalked_hat");
+const hat = face(2, [{ op: "mech", id: "case", ev: "hat", n: 1, target: chosen }], [], [apply("shaken", 2, self), apply("grit", 2, allEnemies)]);
+export const act3StreetCards: readonly CardDef[] = [
+  { id: CHALKED_HAT, name: "The Chalked Hat", rarity: "special", archetype: "neutral", type: "skill", symbols: [], oneForm: true, base: hat, upgraded: hat },
+];
 
 /**
- * A step that grows at a story stop: the passenger they mark is getting off at the Hill for good (ruling 27: people, not
- * a turn). Story v2 C9 (the split's ruling 14): the marked man stands at the front of the car, the chalk on his hat band,
+ * Everybody is on the car when you get on, and nobody gets on later. The marked man pushes his hat on you every turn, and
+ * they swing at whoever wears it. Story v2 C9 (the split's ruling 14): the marked man stands at the front of the car, the chalk on his hat band,
  * and Spot the marked man is worked on him.
  */
 export const lastCar: CaseDef = {
-  id: LAST_CAR, name: "The Last Car Up the Hill", act: 3, tier: "normal", street: true, once: true,
-  place: { plate: "bg/case/dips_on_the_trolley_act1", mirror: false, ways: [{ id: TROLLEY_DOOR, at: { x: 0.86, lift: 0.12 } }] },
+  id: LAST_CAR, name: "The Last Car Up the Hill", act: 3, tier: "normal", street: false,
+  mech: says("The marked man wants you to have his hat, every turn. They swing at whoever wears it.", "They swing at the hat", { rule: { id: "hat", hat: CHALKED_HAT } }),
+  place: { plate: "bg/case/dips_on_the_trolley_act1", mirror: false, ways: [] },
   opening: null,
   people: [{ who: MARKED_MAN, at: 0.08 }],
-  enemies: [cast(CHORISTER, "the hymn-singer"), slot(USHER), leagueFirst],
-  waves: [
-    tenantOut,
-    {
-      ...wave([slot(USHER), slot(USHER), leagueLast], LAST_WAVE_TURN.normal, undefined, { via: TROLLEY_DOOR }),
-      onIn: [rewrite("before_the_hill_stop", rewritten("Off at Crown Hill", [symbols(5, "key", "book")]))],
-    },
-  ],
+  enemies: [cast(CHORISTER, "the hymn-singer"), slot(USHER), slot(LAMPLIGHTER)],
+  waves: [tenantOut],
   scene: { name: "The Last Car", pattern: null },
   beats: inOrder(
-    step("spot_the_marked_man", "Spot the marked man", [symbols(4, "lens", "lips")], { at: 0.24, pose: "look", faces: "left", subject: { person: MARKED_MAN } }),
-    step("before_the_hill_stop", "Keep him on the car", [symbols(4, "key", "book")], { at: 0.3, pose: "key" }),
+    step("spot_the_marked_man", "Spot the marked man", [symbols(5, "lens", "lips")], { at: 0.24, pose: "look", faces: "left", subject: { person: MARKED_MAN } }),
+    step("before_the_hill_stop", "Keep him on the car", [symbols(5, "key", "book")], { at: 0.3, pose: "key" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
   find: { kind: "bell", name: "A trolley bell", picture: "piece/trolley_bell" },
@@ -215,13 +225,18 @@ const streetLead = (id: string, title: string, c: CaseDef["id"], reads: LeadDef[
   id: leadId(id), act: 3, kind: "street", title, lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: c }, reads,
 });
 
+/** Act 1 scenes with this act's people in them: what you walk into on the beat with the whole board gone, and at no other time. */
 export const act3StreetLeads: NonEmpty<LeadDef> = [
   streetLead("street_shell_game_act3", "The Shell Game", SHELL_GAME_3),
   streetLead("street_coal_cellar_act3", "Rats in the Coal Cellar", COAL_CELLAR_3),
   streetLead("street_truck_off_the_pier_act3", "A Truck Off Pier Nine", TRUCK_3, []),
   streetLead("street_two_drunks_act3", "Two Drunks Swinging", TWO_DRUNKS_3),
   streetLead("street_paddy_wagon_act3", "The Paddy Wagon", PADDY_WAGON_3),
-  streetLead("street_dead_cart_act3", "The Dead Cart", DEAD_CART),
   streetLead("street_jungle_coffee_act3", "Coffee in the Jungle", JUNGLE_COFFEE_3),
-  streetLead("street_last_car_act3", "The Last Car Up the Hill", LAST_CAR),
+];
+
+/** Two of them stayed, each a fight of its own in the act's pool (docs/yard/four-dollars/fights.md 6). */
+export const act3StayedLeads: readonly LeadDef[] = [
+  { ...streetLead("street_dead_cart_act3", "The Dead Cart", DEAD_CART), kind: "pool", lifespan: 4 },
+  { ...streetLead("street_last_car_act3", "The Last Car Up the Hill", LAST_CAR, [TENANTS_OUT]), kind: "pool", lifespan: 4 },
 ];

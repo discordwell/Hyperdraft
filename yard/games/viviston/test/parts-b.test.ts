@@ -61,14 +61,32 @@ describe("Nip", () => {
 });
 
 describe("Take This", () => {
-  it("throws a wound the turn it grabs it: both lose the smaller number", () => {
+  it("throws a wound the turn it grabs it, twice as hard, and closes it by what the ship loses", () => {
     const at = (h: number) => press(board({ hand: ["takeThis"], foes: [{ hull: h }, {}], wounds: { 2: 8 } }), "grab:a0:w2", "throw:w2:f1");
-    expect([hull(at(20)), wound(at(20), 2), arm(at(20), "a0")?.limp]).toEqual([12, 0, true]);
+    expect([hull(at(20)), wound(at(20), 2), arm(at(20), "a0")?.limp]).toEqual([4, 0, true]);
     expect([at(5).foes.length, wound(at(5), 2), held(at(5), "w2")]).toEqual([1, 3, []]);
   });
   it("And This: the wound stays as large as it was, and bleeds", () => {
     const s = press(board({ hand: ["takeThis+own"], foes: [{ hull: 20 }], wounds: { 2: 8 } }), "grab:a0:w2", "throw:w2:f1");
-    expect([hull(s), wound(s, 2), night(s).blood]).toEqual([12, 8, 62]);
+    expect([hull(s), wound(s, 2), night(s).blood]).toEqual([4, 8, 62]);
+  });
+  it("And This: what else is on the wound stays there: a Clot of last turn goes on keeping it, a Palm closing it, and only the Wound Lifter lets go", () => {
+    const at = (card: string, lifter = "takeThis+own") => press(board({ hand: [card, lifter], foes: [{ hull: 90 }], wounds: { 2: 10 }, on: { a0: "w2" }, turn: 2 }), "grab:a1:w2", "throw:w2:f1");
+    expect([hull(at("cork")), wound(at("cork"), 2), held(at("cork"), "w2"), arm(at("cork"), "a1")?.limp, night(at("cork")).blood]).toEqual([70, 10, ["a0"], true, 70]);
+    expect([held(at("palm"), "w2"), wound(night(at("palm")), 2), night(at("palm")).blood]).toEqual([["a0"], 7, 63]);
+    const both = at("cork", "takeThis+both");
+    expect([held(both, "w2"), both.foes[0]?.bleeds, night(both).blood]).toEqual([["a0"], 10, 70]);
+    // Turn after turn, and larger each time.
+    const next = press(end(at("cork+own")), "end");
+    expect([wound(next, 2), held(next, "w2"), next.blood]).toEqual([23, ["a0"], 70]);
+    // Really thrown away, it takes every hand with it.
+    expect([held(at("cork", "takeThis"), "w2"), wound(at("cork", "takeThis"), 2)]).toEqual([[], 0]);
+  });
+  it("is the hand that throws, though another that is on the wound has its act left; two of them throw it one after the other", () => {
+    const o = board({ hand: ["palm", "palm", "takeThis+own", "takeThis+own"], foes: [{ hull: 90 }], wounds: { 2: 10 }, on: { a0: "w2", a1: "w2" }, turn: 2 });
+    expect(allowed(o, "throw:w2:f1")).toBe(false);
+    const two = press(o, "grab:a2:w2", "grab:a3:w2", "throw:w2:f1", "throw:w2:f1");
+    expect([hull(two), held(two, "w2"), allowed(two, "throw:w2:f1"), arm(two, "a0")?.acted]).toEqual([50, ["a0", "a1"], false, false]);
   });
   it("Yours Now: it is closed on her and bleeds on the foe, while nobody holds that foe", () => {
     const s = press(board({ hand: ["takeThis+metal", "palm"], foes: [{ hull: 20 }], wounds: { 2: 8 } }), "grab:a0:w2", "throw:w2:f1");

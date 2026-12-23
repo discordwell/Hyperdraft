@@ -1,11 +1,11 @@
 """Three packs round a table of four: the rules of the draft itself, with no knowledge of how anybody chooses.
 
-A pod is its seed and the picks made at seat 0: the packs come from the seed, and the other three seats are drafters
-that answer the same way every time. So a draft is kept as a seed and a list of picks, and undone by leaving one off."""
+A pod is its packs and what every seat took at each pick. The packs come from a seed and the other three seats are
+drafters that answer the same way every time, for as long as neither the cube nor they change."""
 from __future__ import annotations
 
 import random
-from typing import Iterable, Protocol, Sequence
+from typing import Iterable, Optional, Protocol, Sequence
 
 SEATS, PACKS = 4, 3
 SIZE, TAKE = 14, 2      # cards in a pack, cards taken before it moves on
@@ -71,8 +71,9 @@ class Pod:
     def part(self) -> float:
         return (self.round * self.size + self.number * self.take) / (PACKS * self.size)
 
-    def pick(self, names: Sequence[str]) -> None:
-        """Seat 0 takes these; the others choose at the same time, and the packs move on."""
+    def pick(self, names: Sequence[str], theirs: Optional[Sequence[Sequence[str]]] = None) -> list[list[str]]:
+        """Seat 0 takes these; the others choose at the same time, and the packs move on. Returns what the others took:
+        ``theirs`` where that is known already, whatever they would choose today."""
         if self.done:
             raise ValueError("The draft is over.")
         due = min(self.take, len(self.pack))
@@ -80,6 +81,8 @@ class Pod:
             raise ValueError(f"Take {due} of the cards in the pack.")
         chosen = [list(names)] + [o.choose(self.front[k + 1], self.take, self.part, self.number)
                                   for k, o in enumerate(self.others)]
+        if theirs is not None:
+            chosen[1:] = [list(took) for took in theirs]
         for seat, got in enumerate(chosen):
             for name in got:
                 self.front[seat].remove(name)
@@ -90,3 +93,4 @@ class Pod:
         if not any(self.front):
             self.round, self.number = self.round + 1, 0
             self.front = self.packs[self.round * SEATS:(self.round + 1) * SEATS]
+        return chosen[1:]

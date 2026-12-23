@@ -19,8 +19,13 @@ import { summon } from "./summon.ts";
 import { flee } from "./flee.ts";
 import { takeAway } from "./takeAway.ts";
 import { getOut } from "./getOut.ts";
+import { nextEnergy } from "./nextEnergy.ts";
+import { playsYours } from "./playsYours.ts";
+import { tag, untag } from "./tag.ts";
+import { giveBack } from "./giveBack.ts";
 import { addJunk } from "./addJunk.ts";
 import { addCard } from "./addCard.ts";
+import { turnUp } from "./turnUp.ts";
 import { setFlag } from "./setFlag.ts";
 import { reward } from "./reward.ts";
 import { heal } from "./heal.ts";
@@ -28,14 +33,23 @@ import { swapAction } from "./swapAction.ts";
 import { call } from "./call.ts";
 import { tip } from "./tip.ts";
 import { ifOp } from "./if.ts";
+import { repeat } from "./repeat.ts";
 import { delay } from "./delay.ts";
 import { topdeck } from "./topdeck.ts";
 import { exhaustFromHand } from "./exhaustFromHand.ts";
 import { giveBoth } from "./giveBoth.ts";
 import { turnAround } from "./turnAround.ts";
+import { trade } from "./trade.ts";
 import { twice } from "./twice.ts";
 import { spread } from "./spread.ts";
 import { mech } from "./mech.ts";
+import { comeBack } from "./comeBack.ts";
+import { takeGrit } from "./takeGrit.ts";
+import { shakeOff } from "./shakeOff.ts";
+import { bleedNow } from "./bleedNow.ts";
+import { soberUp } from "./soberUp.ts";
+import { thisTurn } from "./thisTurn.ts";
+import { takeBack } from "./takeBack.ts";
 
 export const coreOps: CoreOps = {
   damage,
@@ -54,8 +68,14 @@ export const coreOps: CoreOps = {
   flee,
   takeAway,
   getOut,
+  nextEnergy,
+  playsYours,
+  tag,
+  untag,
+  giveBack,
   addJunk,
   addCard,
+  turnUp,
   setFlag,
   reward,
   heal,
@@ -63,13 +83,22 @@ export const coreOps: CoreOps = {
   call,
   tip,
   if: ifOp,
+  repeat,
   delay,
   topdeck,
   exhaustFromHand,
   giveBoth,
+  trade,
   twice,
   spread,
   turnAround,
   drawUntil,
   mech,
+  comeBack,
+  takeGrit,
+  shakeOff,
+  bleedNow,
+  soberUp,
+  thisTurn,
+  takeBack,
 };

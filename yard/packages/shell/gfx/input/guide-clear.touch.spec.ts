@@ -1,13 +1,13 @@
 // The first fight's guide stands over no control a player can press (wiki/Tutorial.tsx `guidePlace`), for a game that
-// gives a guide (skipped for one that gives none): at every step, a press at the centre of every live control (UNDO,
-// the hand, END TURN, the run bar) reaches that control and not the guide's SKIP, and the guide's flag holds; and UNDO,
-// pressed during the second step, undoes. By finger on a phone held landscape and by mouse on the desk, in both
-// browsers (the touch projects; the mouse describes turn touch off).
+// gives a guide (skipped for one that gives none): at its first two steps, a press at the centre of every live control
+// (UNDO, the hand, END TURN, the run bar) reaches that control and not the guide's SKIP, and the guide's flag holds; and
+// UNDO, pressed once a card is played, undoes it and leaves the guide at its step. By finger on a phone held landscape
+// and by mouse on the desk, in both browsers (the touch projects; the mouse describes turn touch off).
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Finger, Point, Win } from "./finger.ts";
-import { finger, opened } from "./finger.ts";
+import { centre, finger, opened, pressable, towardFight } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no run");
 
@@ -49,6 +49,7 @@ const centreOf = (page: Page, selector: string) =>
 async function firstFight(page: Page, way: Way): Promise<boolean> {
   for (const s of ['[data-control="new-run"]', '[data-setting="difficulty-regular"]', '[data-control="start"]']) {
     await page.waitForSelector(s);
+    await pressable(page);
     await press(page, way, (await centreOf(page, s))!);
   }
   for (let i = 0; i < 30; i++) {
@@ -59,10 +60,7 @@ async function firstFight(page: Page, way: Way): Promise<boolean> {
       continue;
     }
     if ((await page.evaluate(() => document.body.getAttribute("data-page-kind"))) === "fight") return true;
-    const ahead = await page.evaluate(() => (window as unknown as Win).__yard.ahead());
-    const go = ahead.find((a) => a.page === "fight") ?? ahead[0];
-    if (go === undefined) return false;
-    await page.evaluate((key) => (window as unknown as Win).__yard.press(key), go.key);
+    if (!(await towardFight(page))) return false;
   }
   return false;
 }
@@ -116,6 +114,36 @@ async function guideTakes(page: Page, way: Way): Promise<string[]> {
 
 const hand = (page: Page) => page.evaluate(() => document.querySelectorAll("[data-card-zone=hand][data-card-uid]").length);
 
+/**
+ * Plays the first card of the hand that the page takes, by the gesture the page names for it: a drag of the card to where
+ * it goes, or a press on the card and one in the middle of where it goes. False where no card can be played so.
+ */
+async function playFromHand(page: Page, way: Way): Promise<boolean> {
+  const g = await page.evaluate(() => {
+    const yard = (window as unknown as Win).__yard;
+    for (const { key } of yard.legal()) {
+      const g = yard.gesture(key);
+      const [card, to] = g?.kind === "drag" ? [g.from, g.to] : g?.kind === "click" && g.via?.length === 1 ? [g.via[0]!, g.at] : [null, ""];
+      if (card !== null && document.querySelector(card)?.matches("[data-card-zone=hand]")) return { drag: g!.kind === "drag", card, to };
+    }
+    return null;
+  });
+  if (g === null) return false;
+  const before = await hand(page);
+  await pressable(page);
+  if (g.drag) await drag(page, way, (await centreOf(page, g.card))!, await centre(page, g.to));
+  else {
+    // A card already up (UNDO gives one back as it was before its play) needs the second press alone.
+    if ((await page.locator(g.to).count()) === 0) await press(page, way, (await centreOf(page, g.card))!);
+    await page.waitForSelector(g.to);
+    await pressable(page);
+    await press(page, way, await centre(page, g.to));
+  }
+  await expect.poll(() => hand(page), { message: `the card is played (${g.card} to ${g.to})`, timeout: 20_000 }).not.toBe(before);
+  await page.evaluate(() => (window as unknown as Win).__yard.settled());
+  return true;
+}
+
 async function walk(page: Page, way: Way): Promise<void> {
   test.skip((await page.locator('[data-control="new-run"]').count()) === 0, "the game draws its own title");
   expect(await firstFight(page, way)).toBe(true);
@@ -127,14 +155,14 @@ async function walk(page: Page, way: Way): Promise<void> {
   expect(await guideTakes(page, way), `step ${step1}: no press meant for a control meets the guide`).toEqual([]);
   expect(await flagOf(page), "the guide's flag holds").toBe(flag1);
   expect(await stepOf(page)).toBe(step1);
-  // The first step's own gesture: a card laid on a slot (bench-wiki's "place"), by a drag of the way given.
-  const legal = await page.evaluate(() => (window as unknown as Win).__yard.legal().map((l) => l.key));
-  const key = legal.find((k) => k.startsWith("place"));
-  test.skip(key === undefined, "the guide's first step is not a card laid");
-  const g = await page.evaluate((k) => (window as unknown as Win).__yard.gesture(k), key!);
-  test.skip(g === null || g.kind !== "drag", "the first step's play is no drag");
-  const before = await hand(page);
-  if (g!.kind === "drag") await drag(page, way, (await centreOf(page, g!.from))!, (await centreOf(page, g!.to))!);
+  // The first step is done as a player does it: a card of the hand played, a second where the step asks for more than one.
+  let before = await hand(page);
+  for (let i = 0; i < 2 && (await stepOf(page)) === step1; i++) {
+    before = await hand(page);
+    const played = await playFromHand(page, way);
+    test.skip(!played && i === 0, "no card of the hand can be played");
+    if (!played) break;
+  }
   await expect.poll(() => stepOf(page), { message: "the guide moves on to its next step" }).not.toBe(step1);
   await page.evaluate(() => (window as unknown as Win).__yard.settled());
   await page.waitForTimeout(400);
@@ -153,7 +181,10 @@ async function walk(page: Page, way: Way): Promise<void> {
   await press(page, way, undo!);
   await expect.poll(() => hand(page), { message: "UNDO pressed at its centre gives the card back" }).toBe(before);
   expect(await flagOf(page), "a press on UNDO leaves the guide's flag as it was").toBe(flag2);
-  expect(await stepOf(page)).toBe(step2);
+  // The guide goes on where it was: a step whose words wait for a played card (a game's `when`) says them again with the next.
+  await page.waitForTimeout(400);
+  if ((await stepOf(page)) === null) await playFromHand(page, way);
+  await expect.poll(() => stepOf(page), { message: "the guide is still at its next step" }).toBe(step2);
 }
 
 for (const size of [

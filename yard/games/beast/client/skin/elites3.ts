@@ -269,17 +269,33 @@ function pictureTube(kit: Kit, tv: Piece) {
   glare.addColorStop(0, '#d0ffff70');
   glare.addColorStop(.39, '#83fff914');
   glare.addColorStop(.4, '#83fff900');
-  const lit = '#a1ffab', dark = '#082321';
-  const block = (x: number, y: number, w: number, h: number, color = lit) => {
+  const green = { lit: '#a1ffab', dark: '#082321' }, full = { lit: '#3b0d00', dark: '#ffb224' };
+  let { lit, dark } = green;
+  const block = (x: number, y: number, w: number, h: number, color: string = lit) => {
     ctx.fillStyle = color;
     ctx.fillRect(x * 8, y * 8, w * 8, h * 8);
   };
-  let last = -1;
+  // Its memory (2026-12-22; mechanics/cage/foes/scp_079.ts): three places for a card where its mouth would be, each filled
+  // from the bottom as he plays one. With all three full the picture turns to amber and its eyes go wide, for one card more
+  // is too many.
+  const memory = (kept: readonly number[], tick: number) => {
+    const [wide, high] = [11, 12], over = kept.every((k) => k > .5);
+    kept.forEach((k, i) => {
+      const x = 24 + (i - 1) * 13 - wide / 2, y = 18.5 - (i === 1 ? 0 : 1) + (over ? (tick + i) % 2 : 0);
+      block(x, y, wide, high);
+      block(x + 1, y + 1, wide - 2, high - 2, dark);
+      const up = Math.round(k * (high - 4));
+      block(x + 2, y + high - 2 - up, wide - 4, up, over ? lit : '#ffc83d');
+    });
+  };
+  let last = '';
   kit.move((time, attack, hit) => {
     const tick = Math.floor(time * 12), scream = Math.round(attack * 6);
-    const frame = tick * 32 + scream + (hit > .06 ? 16 : 0);
+    const kept = ([1, 2, 3] as const).map((n) => Math.round(kit.wears(`mem_${n}`, time) * 8) / 8), over = kept[2]! > .5;
+    const frame = [tick, scream, hit > .06, ...kept].join();
     if (frame === last) return;
     last = frame;
+    ({ lit, dark } = over ? full : green);
     block(0, 0, 48, 32, dark);
     if (hit > .06) {
       for (let i = 0; i < 260; i++) {
@@ -290,8 +306,8 @@ function pictureTube(kit: Kit, tv: Piece) {
         block(33 - i, 4 + i, 5, 1);
       }
     } else {
-      const glance = scream ? 0 : Math.round(2 * Math.tanh(5 * sin(tick * .17 - .9)));
-      const blink = !scream && tick % 37 > 34;
+      const glance = scream || over ? 0 : Math.round(2 * Math.tanh(5 * sin(tick * .17 - .9)));
+      const blink = !scream && !over && tick % 37 > 34;
       for (const s of sides) {
         const x = 24 + glance + s * (10 + Math.floor(scream / 2));
         for (let i = -6; i <= 6; i++) {
@@ -313,11 +329,7 @@ function pictureTube(kit: Kit, tv: Piece) {
           block(24 + i, 17 + h, 2, 2, dark);
         }
       } else {
-        for (let i = -11; i <= 11; i++) {
-          const y = 20 + Math.floor(i * i / 26);
-          block(24 + glance + i, y, 1, 5);
-          if (i % 3) block(24 + glance + i, y + 1, 1, 2, dark);
-        }
+        memory(kept, tick);
       }
     }
     for (let i = 0; i < 64; i++) block(0, i / 2, 48, .14, '#00281888');
@@ -654,11 +666,13 @@ const mask: Build = kit => {
   // The stage gives the Mask a short throw. Snap out of the collar early, then pay out the last length of ooze.
   move((time, amount, hit) => {
     const attack = throwMask(amount);
+    // Nobody wears it: the mask lies in front of its empty coat, its face up (foe-acts.ts `fell`).
+    const off = kit.stands('fell', time), on = 1 - off;
     body.rotation.z = .018 * attack - .025 * hit;
-    robe.rotation.z = -.09 - attack * .11 + .03 * sin(time) - hit * .08;
+    robe.rotation.z = -.09 - attack * .11 + .03 * sin(time) * on - hit * .08 + .24 * off;
     robe.position.y = 9 + .7 * sin(time * 2);
-    face.position.set(-6 - attack * 87, 78 - attack * 20 + sin(PI * attack) * 9, 14 + attack * 36);
-    face.rotation.set(-.1 + .13 * attack, -.11 + .13 * sin(time * 2), .29 * sin(time * 2 - .8) + hit * .46 + attack * .17);
+    face.position.set(-6 - attack * 87 - 26 * off, (78 - attack * 20 + sin(PI * attack) * 9) * on, 14 + attack * 36 + 26 * off);
+    face.rotation.set(-.1 + .13 * attack - 1.36 * off, (-.11 + .13 * sin(time * 2)) * on, (.29 * sin(time * 2 - .8) + hit * .46 + attack * .17) * on + .5 * off);
     face.scale.setScalar(1 + .32 * attack);
     target.copy(face.position).sub(neck.position);
     neck.scale.z = target.length() / 72;

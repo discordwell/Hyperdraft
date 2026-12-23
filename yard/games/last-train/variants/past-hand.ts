@@ -14,7 +14,7 @@ export const PAST_HAND_FILE: VariantFile = {
   title: "Dining Car Counts Extra Draws",
   about: "A coupled Dining Car gives its energy on the third card you draw past your hand in a turn.",
   sets: {
-    "cards.dining_car.mech.train.coupled.0.0.hears": "thirdPast",
-    "cards.dining_car.mech.train.coupled.1.0.hears": "thirdPast",
+    "cards.dining_car.mech.train.coupled.0.0.hears": "drawnPast",
+    "cards.dining_car.mech.train.coupled.1.0.hears": "drawnPast",
   },
 };

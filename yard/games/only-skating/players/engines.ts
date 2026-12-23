@@ -4,7 +4,8 @@
 // card that never fires is not done. For every deck: fights won, health lost, turns, the share of turns she rode, the
 // biggest landing's multiplier. The bare starter stands beside them.
 //
-//   node games/only-skating/players/engines.ts [--deck spin,hands2] [--seeds 6] [--fights a1-pilgrims,...|act2] [--eager] [--swing vertigo,wax]
+//   node games/only-skating/players/engines.ts [--deck spin,hands2] [--seeds 6] [--fights a1-pilgrims,...|act2|bosses] [--eager] [--swing vertigo,wax]
+//   `--deck plans`: every deck of `PLANS`, nine cards and two parts each.
 //
 // One process plays the decks it is given; run one process a kind for a table in minutes.
 
@@ -13,10 +14,11 @@ import type { CardUid, Game, GameState, LegalAction, LogEntry } from "../../../p
 import { SCHEMA, cardId, caseId, contentHash, createLog, defOf, initialRun, legalAction, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { makeBot, parseFlags, publicModel } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
-import type { CardKey } from "../content/keys.ts";
-import { FIGHTS, STARTER, fight } from "../content/keys.ts";
+import type { CardKey, PartKey } from "../content/keys.ts";
+import { FIGHTS, STARTER, fight, part } from "../content/keys.ts";
 import { LINE_EV } from "../mechanics/types.ts";
 import { playerFlags } from "./forks.ts";
+import { QUICK } from "./rows.ts";
 
 /** Six cards of a kind, twice over so each kind's ten are all played, each deck a plan a person would have by the end of Act 1. */
 export const ENGINES: Readonly<Record<string, readonly CardKey[]>> = {
@@ -29,6 +31,27 @@ export const ENGINES: Readonly<Record<string, readonly CardKey[]>> = {
   hands2: ["long_game", "yank", "crash_test", "hangtime", "death_grip", "take_the_hit"],
   flip: ["sticky_feet", "switch_up", "quick_feet", "flip_out", "double_take", "deja_vu"],
   flip2: ["clean_catch", "ghost_ride", "kitchen_sink", "everything_at_once", "sticky_feet", "quick_feet"],
+};
+
+/** Nine cards and two parts of a plan, as a run that found it holds them at Act 2's boss: each kind of trick, the long ride, and the pool page's own decks (docs/yard/only-skating/pool.md, "Nine decks"). */
+export const PLANS: Readonly<Record<string, { readonly cards: readonly CardKey[]; readonly parts: readonly PartKey[] }>> = {
+  spins: { cards: ["frontside_180", "three_sixty", "windmill", "blur", "overrotate", "big_spin", "vertigo", "red_mist", "storm_eye"], parts: ["bell_metal_bearings", "marble_bearings"] },
+  big: { cards: ["three_sixty", "overrotate", "carve", "kinetic", "cover_shot", "did_you_see_that", "blur", "where_am_i", "backspin"], parts: ["bell_metal_bearings", "marble_bearings"] },
+  flips: { cards: ["kickflip", "double_flip", "sticky_feet", "quick_feet", "showboat", "clean_catch", "double_take", "tre_flip", "nightmare_flip"], parts: ["bolts", "brass_kicktail"] },
+  grinds: { cards: ["handrail", "darkslide", "caveman", "jersey_barrier", "axle_stall", "layback", "bluntslide", "ledge_hog", "sparks"], parts: ["organ_trucks", "toe_caps"] },
+  grips: { cards: ["hang_on", "stalefish", "roast_beef", "break_a_leg", "hold_tight", "late_grab", "ambidextrous", "look_no_hands", "death_grip"], parts: ["grip_tape_halo", "slate_tape"] },
+  ride: { cards: ["let_it_ride", "long_way_round", "slow_grind", "handrail", "barricade", "hurricane", "chicken", "hangtime", "bomb_the_hill"], parts: ["long_ride_home", "pit_pass"] },
+  slam: { cards: ["slam_section", "loose_board", "hospital_flip", "hospital_flip", "drop_in", "disaster", "crash_test", "take_the_hit", "handplant"], parts: ["swellbow", "knee_pads"] },
+  purse: { cards: ["energy_drink", "put_money_on_it", "hush_money", "lunch_money", "photo_incentive", "cover_shot", "whiplash_claim", "money_talks", "double_flip"], parts: ["bail_money", "sponsors_sticker"] },
+  hand: { cards: ["show_off", "juggling_act", "hold_my_drink", "blindside", "call_it_a_night", "curl_up", "too_cool", "easy_come", "eat_it"], parts: ["cargo_shorts", "thin_soles"] },
+  twelve: { cards: ["victory_lap", "muscle_memory", "scout", "stalefish", "white_knuckles", "switch_up", "sweep_the_spot", "manual", "overrotate"], parts: ["razor_tail", "worn_in_deck"] },
+  quickfire: { cards: ["hair_trigger", "getting_warmer", "stomp", "cannonball", "big_spin", "on_a_roll", "broken_record", "kinetic", "kick_out"], parts: ["cleaver", "double_set"] },
+  endless: { cards: ["slow_grind", "hung_up", "no_comply", "backspin", "run_it_back", "broken_record", "bluntslide", "stunt_double", "not_yet"], parts: ["best_trick_medal", "long_ride_home"] },
+  burner: { cards: ["push", "shrapnel", "easy_come", "powerslide", "bank_it", "kitchen_sink", "too_easy", "everything_is_a_ledge", "overrotate"], parts: ["sawdust", "worn_in_deck"] },
+  never: { cards: ["noise_complaint", "rot", "rail_burn", "axle_stall", "hurricane", "shrapnel", "ledge_hog", "let_it_ride", "hangtime"], parts: ["pit_pass", "training_wheels"] },
+  crowd: { cards: ["say_yes", "crowd_surf", "tough_crowd", "barricade", "dominoes", "cannonball", "come_at_me", "duck", "when_in_rome"], parts: ["crossed_ledger", "pit_pass"] },
+  blood: { cards: ["seeing_stars", "primo", "break_a_leg", "sleep_when_youre_dead", "take_the_hit", "gravel_rash", "rail_burn", "where_am_i", "full_send"], parts: ["knee_pads", "blood_tape"] },
+  styles: { cards: ["steeze", "encore", "impossible", "windmill", "vertigo", "no_pads", "pop_out", "fingerflip", "say_your_prayers"], parts: ["pro_model", "worn_in_deck"] },
 };
 
 /** Act 1's fights but its boss. */
@@ -50,17 +73,18 @@ const flat = (es: readonly LogEntry[]): LogEntry[] => es.flatMap((x) => ("block"
 
 /** One deck through the fights on `seeds` shuffles. `eager`: she plays a Style (every one, or the one named) the moment she can pay for it; `never`: a card that is a Pebble in her deck, so it is drawn and does nothing. The two beside each other say what a Style is worth and whether the player is right to hold it. */
 export function measure(game: Game, name: string, fights: readonly string[], seeds: number, eager: boolean | string = false, never: string | null = null): DeckRead {
-  const added = ENGINES[name];
-  if (added === undefined) throw new Error(`no deck ${name}: ${Object.keys(ENGINES).join(", ")}`);
-  const bot = makeBot(game, parseFlags(["--game", "only-skating", ...playerFlags("reference")]).spec);
+  const added = ENGINES[name] ?? PLANS[name]?.cards;
+  if (added === undefined) throw new Error(`no deck ${name}: ${[...Object.keys(ENGINES), ...Object.keys(PLANS)].join(", ")}`);
+  const bot = makeBot(game, parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...(name in PLANS ? QUICK : [])]).spec);
   const cards: Record<string, Count> = Object.fromEntries(added.map((k) => [k, { hand: 0, fights: 0, plays: 0, fired: 0, firedFights: 0, sum: 0 }]));
   const all = { fights: 0, won: 0, lost: 0, turns: 0, rides: 0, plays: 0 };
   for (const f of fights) {
     for (let k = 1; k <= seeds; k++) {
       const run = initialRun(game, {
-        seed: seed(k * 7919 + f.length), difficulty: "hard", forced: {}, hp: game.content.economy.maxHp, gold: 99, relics: [], flags: [],
+        seed: seed(k * 7919 + f.length), difficulty: "hard", forced: {}, hp: game.content.economy.maxHp, gold: 99, relics: (PLANS[name]?.parts ?? []).map(part), flags: [],
         deck: [...STARTER, ...added].map((c) => ({ card: c === never ? game.content.hardJunk! : cardId(c), upgraded: false, tier: 0 })),
       });
+      run.act = FIGHTS[f]!.act;
       let state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
       startEncounter({ game, state, log: createLog(false) }, { caseId: caseId(fight(f) as string), soured: false, street: null });
       bot.reset();
@@ -126,14 +150,16 @@ export function tableOf(r: DeckRead): string {
 
 if (process.argv[1]?.endsWith("players/engines.ts") === true) {
   const arg = (name: string): string | undefined => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
-  const decks = arg("--deck")?.split(",") ?? Object.keys(ENGINES);
+  const named = arg("--deck");
+  const decks = named === "plans" ? Object.keys(PLANS) : (named?.split(",") ?? Object.keys(ENGINES));
   const seeds = Number(arg("--seeds") ?? 6);
   const swing = arg("--swing")?.split(",");
   const at = arg("--fights");
-  const fights = at === undefined ? ACT1 : /^act\d$/.test(at) ? Object.keys(FIGHTS).filter((k) => `act${FIGHTS[k]!.act}` === at) : at.split(",");
+  const fights = at === undefined ? ACT1 : at === "bosses" ? ["a1-boss", "a2-boss", "a3-boss"] : /^act\d$/.test(at) ? Object.keys(FIGHTS).filter((k) => `act${FIGHTS[k]!.act}` === at) : at.split(",");
   // Each card named: the same fights with it played at once, never, and as the player would.
   for (const k of swing ?? []) {
-    const deck = decks.find((d) => ENGINES[d]!.includes(k as CardKey)) ?? Object.keys(ENGINES).find((d) => ENGINES[d]!.includes(k as CardKey))!;
+    const has = (d: string): boolean => (ENGINES[d] ?? PLANS[d]!.cards).includes(k as CardKey);
+    const deck = decks.find(has) ?? [...Object.keys(ENGINES), ...Object.keys(PLANS)].find(has)!;
     const [now, no, own] = [measure(pack, deck, fights, seeds, k), measure(pack, deck, fights, seeds, false, k), measure(pack, deck, fights, seeds)];
     const read = (r: DeckRead): string => `${r.won}/${r.fights} won, ${r.lost.toFixed(1)} lost, ${r.turns.toFixed(1)} turns`;
     console.log(`${k.padEnd(14)} in ${deck.padEnd(7)} at once ${read(now)} | never ${read(no)} | hers ${read(own)}, played in ${own.cards[k]!.fights} of ${own.cards[k]!.hand}`);

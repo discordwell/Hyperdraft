@@ -3,7 +3,7 @@
 
 import type { Book } from "./book.ts";
 import type { Meeting } from "./fight-door.ts";
-import type { CardInDeck, Choice, Deal, Group, Known, Rank, Rules, RunState, Stop, StopKind, Thing } from "./types.ts";
+import type { CardInDeck, Choice, Deal, Difficulty, Group, Known, Rank, Rules, RunState, Stop, StopKind, Thing } from "./types.ts";
 import type { Look } from "./verbs.ts";
 
 export const lookOf = (book: Book, s: RunState): Look => ({
@@ -19,10 +19,16 @@ const ahead = (s: RunState, kind: StopKind): readonly string[] => s.chart.stops.
 /** The stops ahead in this act that she could be told of and has not been. */
 export const untold = (s: RunState, what: Exclude<Known, "weak">): readonly string[] => ahead(s, KIND[what]).filter((id) => !(id in s.told[TOLD[what]]));
 
+/** What a ship's blow is multiplied by in an act: by the difficulty, and by the act. */
+export const hitsIn = (book: Book, act: number, difficulty: Difficulty): number => book.numbers.foeHits[difficulty] * (book.numbers.strikes[act - 1] ?? 1);
+
+/** What a ship's hull is multiplied by in an act. */
+export const hullIn = (book: Book, act: number): number => book.numbers.hulls[act - 1] ?? 1;
+
 /** The run's numbers as her people, her arms and the difficulty bend them. */
 export function rulesOf(book: Book, s: RunState): Rules {
   const base = book.numbers.rules;
-  return book.tongue.rules({ ...base, foeHits: base.foeHits * book.numbers.foeHits[s.difficulty] }, s.people.map((p) => p.id), s.arms);
+  return book.tongue.rules({ ...base, foeHits: base.foeHits * hitsIn(book, s.act, s.difficulty), foeHull: base.foeHull * hullIn(book, s.act) }, s.people.map((p) => p.id), s.arms);
 }
 
 /** The parts that take a rack: all that joined her after the start. */
@@ -77,6 +83,9 @@ export function choiceNo(book: Book, s: RunState, c: Choice): "price" | "nothing
 
 /** What a deal costs now. */
 export const asked = (rules: Rules, d: Deal): number => Math.max(1, d.price + rules.price);
+
+/** Containers it costs to send a part home from a dock, now or once so many have `gone`: more for each that went, wherever that was. */
+export const homeFor = (book: Book, s: RunState, gone = s.tally.home): number => gone * book.numbers.port.home;
 
 /** The parts that can grow further now. In quiet water, with somebody aboard who knows how, those too that have grown one way. */
 export function furtherable(book: Book, s: RunState): readonly CardInDeck[] {

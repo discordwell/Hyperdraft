@@ -6,7 +6,7 @@
 import { useStore } from "./context.tsx";
 import { useViewport } from "./viewport.ts";
 import { resolveArt } from "../art/resolve.ts";
-import { Art } from "../ui/Art.tsx";
+import { Art, Picture } from "../ui/Art.tsx";
 import { QUIET } from "../ui/Again.tsx";
 import { StreakLine } from "../ui/Past.tsx";
 import { PHONE } from "../theme/css.ts";
@@ -46,7 +46,7 @@ function Cover() {
       <Art artKey={cover.ground} w={w} h={h} fit="cover" />
       {figure !== null && (
         <span style={{ position: "absolute", left: PHONE.edge, right: PHONE.edge, top: "14%", bottom: cover.stands === undefined ? FEET : `${(1 - cover.stands) * 100}%` }}>
-          <img src={figure} alt="" draggable={false} data-art={cover.figure} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", objectPosition: "50% 100%" }} />
+          <Picture url={figure} artKey={cover.figure} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", objectPosition: "50% 100%" }} />
         </span>
       )}
     </>

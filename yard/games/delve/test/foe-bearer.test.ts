@@ -1,6 +1,5 @@
-// The Shield-bearer (mechanics/course/foes/bearer.ts; 2026-12-22): "Once he has moved, his shield covers half your
-// course. Nothing under it does anything but dig. He turns it to the half that hurt more." Each turn is played as it was
-// shown (`asShown`), with his shield up on the right unless a test says otherwise.
+// The Shield-bearer (mechanics/course/foes/bearer.ts, his line in `says`; 2026-12-22). Each turn is played as it was shown
+// (`asShown`), with his shield up on the right unless a test says otherwise.
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, GameState } from "../../../packages/core/src/index.ts";
@@ -11,9 +10,9 @@ import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { digsAnywhere } from "../mechanics/course/ops/dig.ts";
 import { lightsLit } from "../mechanics/course/ops/counts.ts";
 import type { CourseState } from "../mechanics/types.ts";
-import { courseIn, read } from "./helpers/course-fixture.ts";
+import { courseIn, edit, read } from "./helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
-import { asShown, foeFight, press, stateOfFoe } from "./helpers/foe-fight.ts";
+import { asShown, foeFight, headOf, nextTurn, press, stateOfFoe } from "./helpers/foe-fight.ts";
 
 const BEARER: readonly FoePut[] = [{ key: "bearer" }, { key: "tender2" }];
 /** His shield up over a half of the course, as he has it once he has moved. */
@@ -37,7 +36,7 @@ describe("the Shield-bearer covers half the course", () => {
     expect(["Set the Shield", "Bash", "Shove"].map((move) => asShown(fight([], { hard, foes: [{ key: "bearer", move }] })).lost)).toEqual(blows);
   });
 
-  it("once he has moved: her first Work has the whole course, then it is over the half that did more harm, the right one if neither did, and nowhere while he has lost his move", () => {
+  it("her first Work has the whole course, then it is over the half that did more harm, the right one if neither did, and nowhere while he has lost his move", () => {
     expect([1, 2, 3, 4, 5, 6].map((b) => asShown(fight(at(b, "pick"), { over: "none" })).hits.length)).toEqual([1, 1, 1, 1, 1, 1]);
     for (const [row, on] of [[at(2, "pick"), [1, 3]], [at(5, "pick"), [4, 6]], [[], [4, 6]]] as const) {
       const f = fight(row, { over: "none" });
@@ -122,32 +121,48 @@ describe("the Shield-bearer covers half the course", () => {
     expect([first.hits.length, first.lost, wall(first.next, f), under(first.next, f)]).toEqual([1, 11, 90, [1, 3]]);
     const second = asShown({ ...f, s: first.next, payload: "" });
     expect(second.hits.length, "Struck Lode strikes").toBeGreaterThan(0);
-    expect(wall(second.next, f), "the wall mends 5, and his Bash of 21 batters it").toBe(53);
+    expect(wall(second.next, f), "the wall mends 5, and the 11 of his Bash of 21 that comes from in front batters it (behindFrom 2)").toBe(73);
     const felled = fight(row, { foes: [{ key: "bearer", hp: 5 }, { key: "tender2" }] });
     const turn = asShown(felled);
     expect(turn.hits.map(([foe]) => foe), "the Pick on him, then Struck Lode on the Mender").toEqual(felled.foes);
     expect(turn.signs.filter((x) => x.kind === "stops")).toEqual([]);
   });
 
-  it("he turns it after his move to the half that did more harm, to any foe, and leaves it where neither did or he has lost his move", () => {
+  it("he sets it over the half that did more harm, to any foe, lowers it with any other move, but on Hard with his Shove alone, and leaves it as it is while he has lost his move", () => {
     const f = fight(["pick"]);
     const turn = asShown(f);
     expect(turn.signs).toEqual([{ foe: f.foes[0], kind: "turns", on: { block: 0, to: 2 } }]);
     expect(under(turn.next, f)).toEqual([1, 3]);
-    expect(under(asShown(fight([])).next, f), "no harm").toEqual([4, 6]);
-    expect(under(asShown(fight(["pick"], { foes: [{ key: "bearer", stilled: true }] })).next, f), "no move").toEqual([4, 6]);
     const back = fight(at(5, "pick"), { over: "left" });
     expect(under(asShown(back).next, back)).toEqual([4, 6]);
+    for (const [move, hard, stays] of [["Bash", false, false], ["Shove", false, false], ["Bash", true, true], ["Shove", true, false]] as const) {
+      const g = fight(["pick"], { hard, foes: [{ key: "bearer", move }] });
+      const turn = asShown(g), him = `${move}, on Hard ${hard}`;
+      if (stays) expect([turn.signs.filter((x) => x.kind === "lowers"), under(turn.next, g)], him).toEqual([[], [4, 6]]);
+      else expect([turn.signs, stateOfFoe(turn.next, g.foes[0]!)!.from], him).toEqual([[{ foe: g.foes[0], kind: "lowers", on: { block: 3, to: 5 } }], undefined]);
+      const still = fight(["pick"], { hard, foes: [{ key: "bearer", move, stilled: true }] });
+      expect(under(asShown(still).next, still), `${him}, lost`).toEqual([4, 6]);
+    }
   });
 
-  // The design's own fight against him (its fight 18), turns 1 and 2.
-  it("36 dealt from the open left turns him to it, and a Work that strikes nothing keeps the shield there", () => {
+  // 2026-12-22: it was up from his first move to his fall, so a course filled on the first turn did half its work all fight.
+  // 2026-12-23, as asked for Hard: the Work before his Shove is under it too.
+  it.each([[false, false], [true, true]] as const)("on Hard %s: covers the Work before his Bash, the one before his Shove %s, and she sees each coming by his move", (hard, shove) => {
+    let f = fight([], { hard, over: "none", foes: [{ key: "bearer" }] });
+    const seen: unknown[] = [];
+    for (let turn = 0; turn < 6; turn++) {
+      seen.push([headOf(f, f.foes[0]!)!.name, stateOfFoe(f.s, f.foes[0]!)!.from !== undefined]);
+      f = nextTurn(f, edit(asShown(f).next, (es) => void (es.run.hp = 70), game), []);
+    }
+    const round = [["Set the Shield", false], ["Bash", true], ["Shove", shove]];
+    expect(seen).toEqual([...round, ...round]);
+  });
+
+  it("36 dealt from the open left turns him to it", () => {
     const first = fight([{ kind: "capstone", tier: 2 }, { kind: "drive", tier: 3 }, { kind: "pick", tier: 3 }, { kind: "wall", tier: 2 }, { kind: "brace", tier: 2 }]);
     const turn = asShown(first);
     expect(turn.hits.reduce((n, [, amount]) => n + amount, 0)).toBe(36);
     expect(under(turn.next, first)).toEqual([1, 3]);
-    const second = fight([{ stands: { kind: "capstone", tier: 2 } }, { kind: "cairn", tier: 2 }, { kind: "cairn", tier: 2 }, null, { kind: "brace", tier: 2 }], { over: "left" });
-    expect(under(asShown(second).next, second)).toEqual([1, 3]);
   });
 
   it("is gone the moment he falls: the rest of the row strikes", () => {

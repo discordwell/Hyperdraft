@@ -94,7 +94,7 @@ export default defineGame<Shape>({
     fight: styled(FightPage),
     reward: styled(OfferPage),
     rest: null,
-    services: { pick: styled(PickPage), shop: styled(ShopPage), dock: styled(DockPage), event: styled(StopPage), seam: styled(SeamPage) },
+    services: { pick: styled(PickPage), shop: styled(ShopPage), rest: styled(DockPage), event: styled(StopPage), seam: styled(SeamPage) },
     ending: styled(EndPage),
     drawers: {},
     route,

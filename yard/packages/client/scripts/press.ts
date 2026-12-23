@@ -9,6 +9,8 @@ import { chromium } from "@playwright/test";
 export type Press = {
   /** The picture `w` by `h`, as WebP at `quality` (0 to 1). */
   shrink(file: string, w: number, h: number, quality: number): Promise<Buffer>;
+  /** The square of the picture round (`x`, `y`), `side` of its pixels across, drawn `to` across, as WebP at `quality`. */
+  cut(file: string, x: number, y: number, side: number, to: number, quality: number): Promise<Buffer>;
   /** The picture's own size and the alpha of a copy of it, `w` by `h` as `size` says. */
   alpha(file: string, size: (w: number, h: number) => { readonly cw: number; readonly ch: number }): Promise<{ readonly w: number; readonly h: number; readonly alpha: Uint8Array }>;
   close(): Promise<void>;
@@ -75,6 +77,20 @@ export async function openPress(): Promise<Press | null> {
             return lib.text(await (await c.convertToBlob({ type: "image/webp", quality })).arrayBuffer());
           },
           [base64(file), w, h, quality] as const,
+        ),
+        "base64",
+      )),
+    cut: async (file, x, y, side, to, quality) =>
+      bare(Buffer.from(
+        await page.evaluate(
+          async ([src, x, y, side, to, quality]) => {
+            const lib = globalThis as unknown as { bytes(s: string): Blob; text(b: ArrayBuffer): Promise<string> };
+            const small = await createImageBitmap(lib.bytes(src), Math.round(x - side / 2), Math.round(y - side / 2), Math.round(side), Math.round(side), { resizeWidth: to, resizeHeight: to, resizeQuality: "high" });
+            const c = new OffscreenCanvas(to, to);
+            c.getContext("2d")!.drawImage(small, 0, 0);
+            return lib.text(await (await c.convertToBlob({ type: "image/webp", quality })).arrayBuffer());
+          },
+          [base64(file), x, y, side, to, quality] as const,
         ),
         "base64",
       )),

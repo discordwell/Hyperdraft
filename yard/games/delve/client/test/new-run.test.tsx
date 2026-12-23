@@ -11,6 +11,8 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import { DEALS } from "../../deals/index.ts";
+import { lostInAct3 } from "../facts.tsx";
 import client from "../index.tsx";
 import { INK } from "../skin.tsx";
 import { mineStyle } from "../skin/theatre.tsx";
@@ -34,12 +36,23 @@ function page(screen: "title" | "newRun", w: number, h: number): string {
 describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
   // The owner's fresh player, 2026-12-22: nothing said what Hard changes. The pack's own numbers say it.
   it("says what Hard does: the healing it takes and the card it adds, by the pack's own numbers", () => {
-    const heal = game.content.economy.healAfterCase;
     const said = page("newRun", 1440, 900).match(/aria-label="HARD: ([^"]*)"/)![1]!;
-    expect(said).toContain(`${heal.hard} health, not ${heal.regular}`);
+    // 2026-12-23: Acts 2 and 3 give back less than Act 1 (content/index.ts `HARD_HEALS`), and the page says each.
+    expect(said).toContain("A won fight gives back 12 health, 8 in Act two and 6 in Act three, not 18.");
     expect(said).toContain("Rubble");
     // Act one is on Hard as Regular has it (content/hard.ts), so the line may not say otherwise.
     expect(said).toContain("Foes hit harder from Act two on.");
+    // As asked, 2026-12-23, word for word (content/second.ts).
+    expect(said).toContain("In Acts 2 and 3 more come in on turn two, and the wall behind you opens.");
+  });
+
+  // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.
+  it("says in one small line what a win on Hard opens, and draws no mark of a wager not met", () => {
+    for (const [w, h] of SIZES) {
+      const m = page("newRun", w, h);
+      expect(m).toContain("Win on Hard and your next run can take a wager.");
+      expect(m).not.toContain("data-deal-mark");
+    }
   });
 
   it("stands in the title's voxel scene, with the choice of Regular or Hard over it", () => {
@@ -73,5 +86,30 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
     const over = [...new Set(fills)].filter((ink) => ink !== INK.coal.toUpperCase());
     expect(over.length).toBeGreaterThan(3);
     for (const ink of over) expect(nearBlack(ink) || redOrOrange(ink), ink).toBe(false);
+  });
+});
+
+// The coordinator, 2026-12-23: a run lost in Act 3 on Hard lays out one wager, beside the way to the next run with none.
+describe("the ending of a run lost in Act 3", () => {
+  const lost = lostInAct3();
+  const drawn = (difficulty: "regular" | "hard", w: number, h: number): string => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.loadFixture({ ...lost, inner: { ...lost.inner, run: { ...lost.inner.run, difficulty } } });
+    store.settleNow();
+    store.openDeals("lost");
+    const b = boxFor({ w, h });
+    if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+  };
+  const wagers = (m: string): string[] => [...m.matchAll(/data-control="(deal-[^"]*)"/g)].map((x) => x[1]!);
+
+  it("lays the first wager after the ways on, which say what they said", () => {
+    for (const [w, h] of SIZES) {
+      const m = drawn("hard", w, h);
+      expect(wagers(m)).toEqual([`deal-${Object.keys(DEALS)[0]!}`]);
+      expect(m.indexOf('data-control="again"')).toBeLessThan(m.indexOf('data-control="deal-'));
+      expect(m).toContain("Choose how hard");
+    }
+    expect(wagers(drawn("regular", 1440, 900))).toEqual([]);
   });
 });

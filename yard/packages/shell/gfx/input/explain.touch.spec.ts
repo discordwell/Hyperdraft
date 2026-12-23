@@ -10,7 +10,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Finger, Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, finger, handOfTabs, hold, opened, revision, tap } from "./finger.ts";
+import { ACT_MS, fightWhere, finger, handOfTabs, hold, opened, pressable, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -30,7 +30,9 @@ async function rewardPage(page: Page): Promise<boolean> {
   for (const save of saves) {
     await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
     await page.evaluate(() => (window as unknown as Win).__yard.settled());
-    if ((await page.locator("[data-pick]").count()) > 0) return true;
+    if ((await page.locator("[data-pick]").count()) === 0) continue;
+    await pressable(page);
+    return true;
   }
   return false;
 }
@@ -108,6 +110,7 @@ const strayLines = (page: Page) =>
   });
 
 async function tapOn(page: Page, f: Finger, sel: string): Promise<void> {
+  await pressable(page);
   await tap(f, await centreOf(page, sel));
   await page.waitForTimeout(250);
 }
@@ -212,7 +215,9 @@ for (const size of SIZES) {
       }));
       for (const l of touchLook) expect(l).toEqual({ callout: "none", select: "none" });
       // Three faces, then six: the explanation stays whole on the screen, each face at its size, its words 12 px or more;
-      // past three the faces scroll inside it.
+      // past three the faces scroll inside it. It is as wide as the faces the page drew need: where a card has one or two,
+      // the ones added here scroll too.
+      const drawn = await page.locator("[data-explain] [data-upgrade-faces] > [data-upgrade]").count();
       for (const n of [3, 6]) {
         const got = await page.evaluate(async (n) => {
           const row = document.querySelector<HTMLElement>("[data-explain] [data-upgrade-faces]")!;
@@ -229,7 +234,7 @@ for (const size of SIZES) {
         expect(got.sizes).toHaveLength(1);
         expect(got.small).toBe(0);
         if (n > 3) expect(got.scrolls).toBe(true);
-        if (n === 3) expect(got.scrolls, "three faces stand side by side").toBe(false);
+        if (n === 3 && drawn === 3) expect(got.scrolls, "three faces stand side by side").toBe(false);
       }
       // A tap outside closes it; a plain tap on the card takes it.
       await tap(f, { x: size.width - 8, y: 8 });
@@ -333,6 +338,7 @@ test.describe("a phone held landscape at 750 by 340, every card a page offers", 
     for (const save of saves) {
       await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x), save);
       await page.evaluate(() => (window as unknown as Win).__yard.settled());
+      if ((await page.locator("[data-pick]").count()) > 0) await pressable(page);
       for (let i = 0; i < (await page.locator("[data-pick]").count()); i++) {
         const card = await page.evaluate((n) => {
           const el = document.querySelectorAll<HTMLElement>("[data-pick]")[n]!;

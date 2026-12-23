@@ -7,10 +7,10 @@ import { runTurnStart } from "../../src/mechanic.ts";
 import { forecastTurn } from "../../src/engine/forecast.ts";
 import { runEnemyTurn } from "../../src/engine/enemy-turn.ts";
 import { addEnemy, arrivalOrigin, defeatEnemies, raiseFallen } from "../../src/engine/encounter.ts";
-import { showMove } from "../../src/ops/changeIntent.ts";
+import { hesitate, resume, showAgain, showMove } from "../../src/ops/changeIntent.ts";
 import { actionText } from "../../src/text/render.ts";
 import { coreOps } from "../../src/ops/index.ts";
-import { actionDef } from "../../src/engine/intents.ts";
+import { actionDef, showIntents } from "../../src/engine/intents.ts";
 import { enemyDef } from "../../src/engine/lookup.ts";
 import type { EnemyUid } from "../../src/ids.ts";
 import type { EncSim } from "../../src/rules.ts";
@@ -23,7 +23,10 @@ const was = drinkModule.hooks;
 afterEach(() => {
   drink.hooks = was;
   delete module.foes;
+  delete drink.foes;
   delete module.intentHidden;
+  delete module.hitWords;
+  delete module.beforeBlock;
 });
 
 const fight = (foes: FoeRules, over: Parameters<typeof sim>[0] = {}): EncSim => {
@@ -50,6 +53,26 @@ describe("a module's rules for its foes", () => {
     expect(asked).toBe(1);
   });
 
+  it("puts words of its own on an attack, which the hit carries as the move shown does", () => {
+    const es = fight({ attack: (_es, _s, _foe, as) => ({ amount: as.amount, times: as.times, flags: [...as.flags, "low"] }) });
+    module.hitWords = (_game, flag) => (flag === "low" ? "comes in low" : null);
+    const heard: (readonly string[])[] = [];
+    module.beforeBlock = (_es, _s, hit) => (heard.push(hit.flags), { pass: hit.amount, block: true });
+    const foe = es.enc.enemies[0]!;
+    const ctx = { source: { src: "enemy", enemy: foe.uid }, target: null, subject: null, paired: false } as const;
+    expect(actionText({ game: es.game, combat: { es, ctx } }, actionDef(enemyDef(es.game.content, foe.enemy).pattern, A.jab), "enemy")).toContain("(comes in low)");
+    runEnemyTurn(es);
+    expect(heard).toEqual([["low"]]);
+  });
+
+  it("leaves the 0 out where a module's words give a hit its size and there is no fight to count it in", () => {
+    module.hitWords = (_game, flag) => (flag === "thrown" ? "as much as you wear" : null);
+    const { game } = fight({});
+    const says = (more: { readonly flags?: readonly string[]; readonly sized?: true }) => actionText({ game, combat: null }, { ...actionDef(enemyDef(game.content, E.dummy).pattern, A.jab), name: "Throws you", effect: [{ op: "attack", amount: 0, times: 1, ...more }] }, "enemy");
+    // The last as Pelagic says a strike it has sized itself: its 0 is meant (red on the trunk for them, 2026-12-23).
+    expect([says({ flags: ["thrown"] }), says({}), says({ flags: ["thrown"], sized: true })]).toEqual(["Throws you: damage (as much as you wear)", "Throws you 0", "Throws you 0 (as much as you wear)"]);
+  });
+
   it("acts before its move, in its place, and after it; a foe that hesitates does none of it", () => {
     const did: string[] = [];
     const rules = (instead: boolean): FoeRules => ({ acts: () => (did.push("acts"), instead), acted: () => void did.push("acted") });
@@ -60,6 +83,21 @@ describe("a module's rules for its foes", () => {
     const still = fight(rules(false));
     still.enc.enemies[0]!.intent = { action: A.jab, hesitate: true };
     expect([hits(still).length, did]).toEqual([0, []]);
+  });
+
+  // Regression (a test player on Mothlight, 2026-12-23): Whalebone's Flame felled a foe that had just struck, and the game's next rule for it broke the run.
+  it("a foe that one module's rule fells after its move is no longer there for the next module's", () => {
+    const asked: string[] = [];
+    const fells = (by: string): FoeRules => ({
+      acted: (es, _s, uid) => {
+        asked.push(by);
+        defeatEnemies(es, [uid], "killed");
+      },
+    });
+    const es = fight(fells("one"), { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: null }] });
+    drink.foes = fells("other");
+    runEnemyTurn(es);
+    expect([asked.length, es.enc.enemies.length, es.enc.outcome]).toEqual([1, 1, null]);
   });
 
   it("a module may have a foe show another of its moves, which it then makes, with its pattern where it was", () => {
@@ -124,6 +162,17 @@ describe("a module's rules for its foes", () => {
     expect(foldEvents(before, [{ block: "play", label: "", children: block.filter((e) => "e" in e) }]).encounter!.enemies.map((e) => e.uid)).toEqual([first, second, third]);
   });
 
+  it("gets a fallen foe up with part of its health and the move it was about to make, which it makes that turn", () => {
+    const es = fight({ gone: (sim, _s, _foe, was) => raiseFallen(sim, was, { hp: 3, acts: true }) }, { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }] });
+    const uid = es.enc.enemies[0]!.uid;
+    const before = projectView(es.state);
+    const block = capture(es, () => defeatEnemies(es, [uid], "killed"));
+    expect(es.enc.enemies.map((e) => [e.uid, e.hp, e.intent?.action])).toEqual([[uid, 3, A.jab]]);
+    expect(es.enc.outcome).toBeNull();
+    expect(foldEvents(before, [{ block: "play", label: "", children: block.filter((e) => "e" in e) }]).encounter!.enemies.map((e) => [e.uid, e.hp])).toEqual([[uid, 3]]);
+    expect(labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:player")).length).toBe(1);
+  });
+
   it("a foe called to stand before its caller comes in right in front of it, and the view has it there", () => {
     const es = fight({}, { caseId: K.plain, enemies: [{ enemy: E.dummy }, { enemy: E.dummy }, { enemy: E.dummy }] });
     const [first, second, third] = es.enc.enemies.map((e) => e.uid);
@@ -156,6 +205,31 @@ describe("a module's rules for its foes", () => {
     foe.intent = { action: A.jab, hesitate: true };
     showMove(es, foe.uid, A.guard);
     expect(foe.intent).toEqual({ action: A.guard, hesitate: true });
+  });
+
+  it("a module gives a foe back the move it lost, the one it showed, and it makes it", () => {
+    const es = fight({});
+    const foe = es.enc.enemies[0]!;
+    const shown = { ...foe.intent! };
+    expect(resume(es, foe.uid)).toBe(false);
+    hesitate(es, foe.uid);
+    expect(labels(capture(es, () => resume(es, foe.uid)))).toEqual(["[play]", `intent:${foe.uid}:${shown.action}`]);
+    expect(foe.intent).toEqual(shown);
+    expect(labels(capture(es, () => runEnemyTurn(es))).some((l) => l.startsWith("hit:player:3"))).toBe(true);
+  });
+
+  it("a module has a foe show its lost move again next turn, and its order goes on after it", () => {
+    const es = fight({});
+    const foe = es.enc.enemies[0]!;
+    const shown = foe.intent!.action;
+    const other = fight({});
+    hesitate(es, foe.uid);
+    expect(showAgain(es, foe.uid)).toBe(true);
+    showIntents(es, 2);
+    expect(foe.intent).toEqual({ action: shown, hesitate: false });
+    showIntents(es, 3);
+    showIntents(other, 2);
+    expect(foe.intent).toEqual(other.enc.enemies[0]!.intent);
   });
 
   // Regression (2026-12-22): a foe the noise brought in as the turn started threw the L62 fault, since the course gave it

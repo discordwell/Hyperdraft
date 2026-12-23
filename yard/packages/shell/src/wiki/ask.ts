@@ -4,7 +4,7 @@
 // reply (an error, a limit, an old server's 405, no reply in `ASK_MS`) keeps the file's answer and says nothing. A
 // question of what one term is goes to no model: the file holds its author's own words for that (search.ts `meaningAsked`).
 
-import type { AskFile, AskPage, LaterPage } from "../../../wiki/src/registry.ts";
+import type { AskFile, AskPage, LaterPage, MetPage } from "../../../wiki/src/registry.ts";
 import { OTHER_WORDS, questionLine } from "../../../wiki/src/registry.ts";
 import type { WhyState } from "../game.ts";
 
@@ -41,13 +41,20 @@ function withQuestions(p: AskPage): AskPage {
 /** A page held back until a run has reached its act. One that names no act is dropped: nothing would say when it opens. */
 const isLater = (p: unknown): p is LaterPage => isPage(p) && typeof (p as Partial<LaterPage>).act === "number";
 
+/** A page held back until the foes it names have stood in front of the player. One that names none is dropped. */
+const isMet = (p: unknown): p is MetPage => {
+  const met = isPage(p) ? (p as Partial<MetPage>).met : undefined;
+  return Array.isArray(met) && met.length > 0 && met.every((id) => typeof id === "string");
+};
+
 /** Reads the file's JSON into its shape, dropping what is not a page; null for anything else. */
 export function parseAskFile(raw: unknown): AskFile | null {
   const o = raw as Partial<AskFile> | null;
   if (typeof o !== "object" || o === null || !Array.isArray(o.pages)) return null;
   const read = (p: AskPage): AskPage => withQuestions(withAsks(p));
-  const later = (Array.isArray(o.later) ? o.later : []).filter(isLater).map((p): LaterPage => ({ ...read(p), act: p.act }));
-  return { v: 1, game: String(o.game ?? ""), title: String(o.title ?? ""), build: String(o.build ?? ""), pages: o.pages.filter(isPage).map(read), ...(later.length === 0 ? {} : { later }) };
+  const later = (Array.isArray(o.later) ? o.later : []).filter(isLater).map((p): LaterPage => ({ ...read(p), act: p.act, ...(p.unsaid === true ? { unsaid: true } : {}) }));
+  const met = (Array.isArray(o.met) ? o.met : []).filter(isMet).map((p): MetPage => ({ ...read(p), met: p.met }));
+  return { v: 1, game: String(o.game ?? ""), title: String(o.title ?? ""), build: String(o.build ?? ""), pages: o.pages.filter(isPage).map(read), ...(later.length === 0 ? {} : { later }), ...(met.length === 0 ? {} : { met }) };
 }
 
 /**

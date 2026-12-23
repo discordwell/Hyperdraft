@@ -1,0 +1,17 @@
+// Written by tools/plates.mjs. Do not edit.
+
+/** The grounds that are painted, by the name the stage has for each. */
+export const PLACES: Readonly<Record<string, string>> = {
+  "ground/chalk-hole": new URL("./pic/chalk-hole.webp", import.meta.url).href,
+  "ground/fallen-oak": new URL("./pic/fallen-oak.webp", import.meta.url).href,
+  "ground/hanger-wood": new URL("./pic/hanger-wood.webp", import.meta.url).href,
+  "ground/hasp-front": new URL("./pic/hasp-front.webp", import.meta.url).href,
+  "ground/hasp-kitchen": new URL("./pic/hasp-kitchen.webp", import.meta.url).href,
+  "ground/hasp-stair": new URL("./pic/hasp-stair.webp", import.meta.url).href,
+  "ground/hasp-street": new URL("./pic/hasp-street.webp", import.meta.url).href,
+  "ground/hollow-beech": new URL("./pic/hollow-beech.webp", import.meta.url).href,
+  "ground/king-back": new URL("./pic/king-back.webp", import.meta.url).href,
+  "ground/king-door": new URL("./pic/king-door.webp", import.meta.url).href,
+  "ground/king-stairs": new URL("./pic/king-stairs.webp", import.meta.url).href,
+  "ground/sand-pit": new URL("./pic/sand-pit.webp", import.meta.url).href,
+};

@@ -9,10 +9,11 @@ import { bendTo, type Clipboard, doneBy, goal } from "./item.ts";
 import { answer, answers, bearing, blind, covers, inWake, PARTS, plot, tow } from "./plot.ts";
 import type { Block, Due, Ev, Fight, Foe, Gun, Item, Kind, Load, Mine, Plan, Wake } from "./state.ts";
 import { type AtFight, type Count, HELD, type Kit } from "./verbs.ts";
-import { pocket } from "../rules/fight-door.ts";
-import type { FightSetup } from "../rules/fight-door.ts";
-import type { Artifact, CardInDeck, Rank, Use } from "../rules/types.ts";
-import type { Tongue } from "../rules/verbs.ts";
+import { pocket } from "../../../packages/run/src/fight-door.ts";
+import type { FightSetup } from "../../../packages/run/src/fight-door.ts";
+import type { Begin } from "../content/types.ts";
+import type { Artifact, CardInDeck, Rank, Use } from "../../../packages/run/src/types.ts";
+import type { Tongue } from "../../../packages/run/src/verbs.ts";
 
 /** Where a driver of a group begins, or on which turn it comes in: x, y, heading, turn. A fight may mirror them all. */
 export type Place = readonly [number, number, number, number?];
@@ -107,9 +108,9 @@ export function rulesOf(book: FightBook) {
   /** What a card at the wheel, a card that honks and a souvenir act with. */
   const hands = (s: Fight): AtFight => ({
     ...pocket(s.earned, {
-      hull: (n) => void (s.hp = Math.max(0, Math.min(s.max, s.hp + n))),
-      hullMax: (n) => void ((s.max += n), (s.hp = Math.min(s.max, s.hp + Math.max(0, n)))),
-      repair: (share) => void (s.hp = Math.min(s.max, s.hp + Math.round(share * s.max))),
+      health: (n) => void (s.hp = Math.max(0, Math.min(s.max, s.hp + n))),
+      healthMax: (n) => void ((s.max += n), (s.hp = Math.min(s.max, s.hp + Math.max(0, n)))),
+      mend: (share) => void (s.hp = Math.min(s.max, s.hp + Math.round(share * s.max))),
     }),
     s,
     deal: (n) => deal(s, n),
@@ -1200,7 +1201,7 @@ export function rulesOf(book: FightBook) {
   // Beginning, acting, foretelling.
 
   /** The ship as the worth of things is reckoned for it. */
-  const lookOf = (s: Fight) => ({ act: s.act, hull: s.hp, hullMax: s.max, gold: 0, deck: Object.values(s.cards), artifacts: s.arts });
+  const lookOf = (s: Fight) => ({ act: s.act, acts: book.acts.length, health: s.hp, healthMax: s.max, gold: 0, deck: Object.values(s.cards), artifacts: s.arts });
   /** What is on the clipboard, for so many turns after `since`. */
   function clip(s: Fight, rank: Rank, since: number): Item {
     const look = lookOf(s);
@@ -1222,11 +1223,11 @@ export function rulesOf(book: FightBook) {
     return { id: `f${s.n++}`, kind, x: r3(x), y: r3(y), h: norm(h), len: k.chain ? 4.5 : k.run[0] + 1, hp: hull, max: hull, burn: 0, plan: { len: 0, turn: 0 }, mute: 0, open: k.parks ? 0 : 1 };
   }
 
-  function start(setup: FightSetup): Fight {
+  function start(setup: FightSetup<Begin>): Fight {
     const group = book.groups[setup.group];
     const tough = book.acts[setup.act - 1]?.hull ?? 1;
     const s: Fight = {
-      fight: setup.group, act: setup.act, turn: 1, rng: (Math.imul(setup.seed, 2654435761) ^ 0x51ed27) | 0, hp: setup.hull, max: setup.hullMax,
+      fight: setup.group, act: setup.act, turn: 1, rng: (Math.imul(setup.seed, 2654435761) ^ 0x51ed27) | 0, hp: setup.health, max: setup.healthMax,
       me: { x: -7, y: 0, h: 0, len: 5 }, plan: { len: 5, turn: 0, swing: 0 }, helm: { turn: 0, thrust: 0, n: 0, skid: 0, back: 0, went: [] },
       ports: { port: [], starboard: [], bow: [], stern: [] }, drill: 0, pile: 0, fade: 0, wrecks: 0, passes: 0, saved: 0, top: K.TOP, gas: 0, more: 0, skin: 0,
       cards: Object.fromEntries(setup.deck.map((c) => [c.uid, { ...c }])), draw: [], hand: [], gone: [], out: [],

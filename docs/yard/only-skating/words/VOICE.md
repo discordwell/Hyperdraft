@@ -19,9 +19,10 @@ aloud.
 2. **One thing a sentence.** Two clauses may share an "and" when that is how a person says it. A third clause is cut.
 3. **No saying.** No motto, moral, riddle or rule of life, and no turn tacked on the end of a line. "Everybody falls.
    You don't have to." is a motto. "I can make it so you never fall again, if you want." is a woman selling something.
-4. **Less, and the picture first.** A fight has one line on its way in, or none. Most ways out are pictures, so nobody
-   has the last word after every fight. A scene between fights holds three to five lines. If the screen works without
-   a line, there is no line.
+4. **Less, and the picture first.** Silence is the default. Nobody speaks at a fight, on its way in or out: who stands
+   there and what they do is on the page. (The one that does, New Boots, says why its two foes wait a turn.) A scene
+   between fights is a picture with two or three lines, one, or none. A line stays only where a player then knows
+   something true and useful that no picture shows. Why a thing is there is in `../story/reasons.md`, and nobody says it.
 5. **No line carries a rule.** What a player must know to play is on the screen, in the tooltip and in the wiki. Velvet
    says "something good, like a seven-twenty", and never which tricks count.
 
@@ -33,14 +34,12 @@ Wheels says one sharp thing an act. A trooper says one. Everyone else talks plai
 skating: her bag, her wheels, her knees on a stair, her wheel marks off a floor. Each says so in earnest.
 
 **On the dark gods,** who have watched every skater there ever was and are bored. They say little, and all of it in
-lower case. Since round 4 the joke stops at the offer: what they say to her is close, kind and about her, and it never
-names a price (LN577).
+lower case. They say nothing as they offer, or as a gift is taken or left: what it costs is the rule beside it. They
+speak when a trick lets a debt go, when they have seen one before, and at the end.
 
 - Right: "And I have an order for your booty, miss." "My what?" "He means your bag." (a sergeant who never jokes)
-- Right: "He said that last year." (a trooper, of the Colonel's promise)
-- Right: "This square has been acquired by Lord Alabaster, miss. Could you lift your feet a moment?" (an Attendant)
-- Right: "good for you. we haven't seen that in a while." (the dark gods, refused)
-- Right: "you're coming apart, scuff. let us hold you together." (the Scab, offering)
+- Right: "Madam Velvet never leaves any marks, miss. Please try to be more like her." (an Attendant)
+- Right: "we've seen that." (the dark gods, at a trick that pays nothing)
 - Wrong: "you're good. we can make you better, and you can pay us later." (a friendly shop, with its terms read out)
 - Wrong: anyone laughing at "booty", or saying it twice in a scene. The Levy mean loot. Scuff's "My what?" is the only
   reaction the game makes.
@@ -53,7 +52,7 @@ names a price (LN577).
 
 - **Scuff** is a woman in her twenties, small and slight (LN629). She says what she means in few words and asks the
   plain question. She shouts at the people chasing her and never makes a speech at them. Nobody calls her a kid, a
-  child or a young lady. "How are you doing that?" "Get your own!"
+  child or a young lady. "I'm not taking anything. I'm only skating it."
 - **Wheels** is old and sharp. She answers the question she was asked, flatly, and gives orders more than advice. "I
   asked the dark gods to make me fast. They took my legs for it."
 - **Velvet** is a woman (LN629), easy and warm, in the old skate talk ("nice line"). She never threatens and never
@@ -61,26 +60,22 @@ names a price (LN577).
   she is sorry. "I can make it so you never fall again, if you want."
 - **Nibs** is a young brute: slow, gentle, hungry and plain. He asks what everyone else is too polite to ask. "What
   happened to your legs?"
-- **Sergeant Tolley** talks like a man reading out an order. He says "miss", never jokes and never gives up. "The order
-  still stands, miss."
+- **Sergeant Tolley** talks like a man reading out an order. He says "miss", never jokes and never gives up. "Fall in,
+  lads. We're going after her."
 - **Colonel Grimshaw** shouts at his own men. Everything he says is about their pay.
 - **The Levy** talk like soldiers who have not been paid: back pay, drafted, by order, fall in.
-- **Suet the Cook and the Greedyguts** talk about dinner, cheerfully, and about nothing else. "Pot's boiling. In you
-  get."
+- **Suet the Cook and the Greedyguts** talk about dinner, cheerfully, and about nothing else. "Bring her here
+  and you can eat first."
 - **Lord Alabaster and his Attendants** are perfectly polite, like the keepers of a great museum. They say "miss",
   "madam" and "please". He never raises his voice. "Please get off. You're standing on my collection."
 - **The dark gods** are four, and old skaters gave each a skater's word for a name: the Carver, the Scab, the Kick and
-  the Catch. Each act has its god, the one its boss bought from, and that god makes the act's offers and answers an
-  offer left; a blessing taken is answered by its own god. On the screen each is "the dark gods". They speak from
+  the Catch. Each act has its god, the one its boss bought from. On the screen each is "the dark gods". They speak from
   somewhere dark, in lower case. They are bored and patient, they never chase, and they never say what a
   thing costs. Nobody in the story says a god's name aloud: the names are written in the zine and on the blessings.
-  "suit yourself. we'll be there when you fall."
+  "now you'll never fall."
 - **The Receiver,** the thing they keep in Velvet, speaks as they do, in lower case, and only of what it has come to
   take. "she's done selling. we'll take her back now."
-- **The zine** speaks in its old skaters' hands, a sentence or two from one skater to the next, and only where it has
-  a warning or a dare the picture cannot give. "Something under here eats concrete. Keep moving."
-- **The other parties** each say what they want of her, once, in their own trade's words: a Wright about her wheels, a
-  Sister about the stair, a privateer about his licence.
+- **The other parties** say nothing. What each wants of her is what it does in its fight.
 
 Wrong, in any mouth:
 

@@ -29,6 +29,12 @@ export const COURSE_TUNING: CourseTuning = {
   // T5 r1 closed fork walls on its arm guard-first: Guard takes a hit before the walls do.
   wallsFirst: false,
   batter: 2,
+  // 2026-12-23, as asked: "make the share A NUMBER PER ACT, from the fight's third turn, Hard only. Build Act 3 at a half
+  // and Act 2 at a half." A third in Act 2 added 1.5 health a fight there, too little to be felt; from the fourth turn is
+  // too late, for most fights are over by then. From turn two since later that day, with one more foe in each room
+  // (content/second.ts): the strongest decks had felled an ordinary room by turn three or four, and half of them cost nothing.
+  behindFrom: [0, 2, 2],
+  behindPart: [0, 1 / 2, 1 / 2],
   spikeWidth: 1,
   seamMetal: [2, 3, 4],
   seamOre: [4, 6, 8],
@@ -46,22 +52,28 @@ export const COURSE_TUNING: CourseTuning = {
   ravenous: 3,
   // T5 r1 closed fork dig-price on its arm forge-cheaper: a tier costs 3, 4 or 6 ore of the place's metal.
   forgeOre: [3, 4, 6],
-  // LN117 (2026-12-11, the maintainer; LN45 (3), the owner: "if you're fighting tougher enemies, you get something for
-  // it"): a harder fight pays ore worth about one working at the forge beyond what was dug, in its place's metal. A
-  // first number, each place's own forge price as it stands above; A2 tunes it.
-  harderOre: [3, 4, 6],
+  // 2026-12-23: a plain fight chosen on the map pays one raise at the forge beyond what was dug, each place's own price as
+  // it stands above. The harder fight paid it before (LN117, 2026-12-11), and pays its keepsake, its gold and its cards now
+  // (LN45 (3), the owner: "if you're fighting tougher enemies, you get something for it").
+  plainOre: [3, 4, 6],
+  // 2026-12-22 (dig on): about a third of the ore a plain fight's seam holds (`seamOre`), and at most three times a fight,
+  // about the whole seam again.
+  digOnOre: [1, 2, 3],
+  digOnMost: 3,
+  // 2026-12-23: for each noise of the fight, her digs there counted (digon.ts). The fights of the strongest players on Hard make 4 to
+  // 11 noise, most of them 9 in Act 1, and a dig's ore is worth about 20 of his health to their decks in Act 1, 45 in Act 2 and 100 in
+  // Act 3: so it is taken after a quiet fight, once or not at all after a common one, and left after a loud one.
+  // What his health costs (2026-12-22): at the Great Tor's door on Hard, eleven decks lost 9 more to one with 100 health more, 19 with
+  // 240, and half their runs with 600. In Act 2 half the decks fell the Mason before he who waits strikes, whatever he has, and the
+  // others lose far more; in Act 3 nothing under about 300 was felt. Health alone, and no harder hits: those grew unseen, and cost
+  // next to nothing until they cost the run.
+  // 2026-12-23, later: played three ways by the player free to choose its cards, on the same starts: never digging on won 20 of 42 runs,
+  // digging by its own reckoning 26 of 44, always digging 1 of the first 7. So it is a choice at this price.
+  digOnHealth: [2, 5, 8],
   dead: [],
+  wallOffers: 2,
   // The roads (T3 rounds 5 and 6, synthesis 6.1 and 16.4; the decided rule is synthesis/r6/rules/Y.json): each value is
   // the fork's as-decided arm. Forks mason-blow and temper-step (bible/forks.json) read every key below.
-  // T5 r8 closed fork mason-blow on its arm strike-base (bible/forks.json; the run's results/T5/r8/p1/fixer.md, on
-  // LN109's starter): a drystone wall built while the Fold stands strikes at once for its own mend alone (the mason 83.0%
-  // of Hard runs and 1.5 points over the cairn road's 81.5%, against 90.5% and 9.0 as round 6 had it, "whole").
-  // T5 r9 (2026-12-11, the fixer; looker-rules R1, LN90: a reading from a player that misses the plain play is not
-  // trusted until the play is mended) read it again with the mended player: strike-base leaves the mason at 79.0%, 13
-  // points under the cairn road's 92.0%, and "whole" at 90.0%, 2 under, with 30.9% of its Works at height laying no card
-  // against 28.1%. Neither holds clause (a); "whole" keeps the mason a rival road that wins (LN73) with the larger swing,
-  // so it is written back (the run's results/T5/r9/p0/fixer.md).
-  foldFresh: "whole",
   foldShape: "rising",
   toppleFold: 0,
   // T5 r8 closed fork temper-step on its arm two-a-step: Temper's steps are 2, 6 and 12 tiers (the smith 97.5% of Hard
@@ -76,7 +88,7 @@ export const COURSE_TUNING: CourseTuning = {
   // Measured on the measuring player's whole Hard runs from the starter with Temper (run/results/A3/r2/p0/revise.md):
   // with no card taken after it, 9 of 100 won at "card" and 2 (47 of 100 under the old bar at 1); taking cards as it
   // goes, 55 of 100 (32 of 100 under the old bar at 1).
-  temperPer: 2,
+  temperPer: 6,
   // A4 r2 (2026-12-18; LN456: "Every edge counting makes the count larger, so set the steps on measurement, down from
   // strong"): flat, so its steps are 2, 4 and 6 tiers, 2 for each edge to its right. Measured on the reference player's
   // whole Hard runs, 200 dev seeds an arm, Temper added as the run starts (run/results/A4/r2/p0/author-act-two.md): under
@@ -86,6 +98,13 @@ export const COURSE_TUNING: CourseTuning = {
   // the block it takes). On 200 confirm seeds 2, 4, 6 won 17.5% and A3's card bar at 2, 6, 12 18.0%: paired, -0.5
   // [-7.4, +6.4] points, so the count changed and the strength did not.
   temperShape: "flat",
+  // 2026-12-23: a tier in its first Work, and `temperPer` for each edge once more in each after (standing.ts `temperTiers`).
+  // Its decks ended 74 in 100 of Act 1's hard rooms on turn one with 2 for each edge at every Work, and were spent by Act
+  // 3. Counted 2026-12-23 on 35 of Act 1's hard rooms and 36 fights of Act 3 from doors of Edge decks with Temper, the
+  // reference player, Hard: turn-one wins in Act 1, health lost there, health lost in Act 3 and runs ended there: before 26,
+  // 3.6, 26.1, 8; a tier and then 4 an edge 1, 7.0, 29.9, 7; a tier and then 6 1, 5.5, 26.5, 6; 2 tiers first 10 turn-one wins.
+  temperGrows: true,
+  temperFirst: 1,
   temperRings: true,
   // A3 r2 (bold R1; LN297, LN301, LN302): a worked edge was one a card worked, and no metal worked one: the forge's
   // raises of the starter's own edges fed Temper for free, and the run was a cruise once they came (47 of 100 Hard runs
@@ -117,9 +136,14 @@ export const COURSE_TUNING: CourseTuning = {
   widthPerFound: 0,
 };
 
-/** The course's tuning in this game: the content's `tuning.mech.course` over the defaults. */
+const tunings = new WeakMap<Game, CourseTuning>();
+/** The course's tuning in this game: the content's `tuning.mech.course` over the defaults, put together once a game. */
 export function courseTuning(game: Game): CourseTuning {
+  const known = tunings.get(game);
+  if (known !== undefined) return known;
   const own = (game.content.tuning as Partial<DelveTuning>).mech?.["course"] as Partial<CourseTuning> | undefined;
-  const t = own === undefined ? COURSE_TUNING : { ...COURSE_TUNING, ...own };
-  return playsDeal(game, "you-broke-it") ? { ...t, toppleWalls: 1 } : t;
+  const base = own === undefined ? COURSE_TUNING : { ...COURSE_TUNING, ...own };
+  const t = playsDeal(game, "you-broke-it") ? { ...base, toppleWalls: 1 } : base;
+  tunings.set(game, t);
+  return t;
 }

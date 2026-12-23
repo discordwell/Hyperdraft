@@ -17,11 +17,13 @@ import { RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
 import { morning } from "../account.ts";
-import { CasePicture } from "../LeadCard.tsx";
+import { CasePicture, OpenDays } from "../LeadCard.tsx";
 import { Fact, PayCoin } from "../parts.tsx";
 import { LeadPop, TipMark } from "./CityMap.tsx";
 import { DayOffSign } from "./dayoff.tsx";
 import { figureOf } from "./parts.tsx";
+import { dayWayOn } from "./way-on.ts";
+import { WayPress } from "./WayPress.tsx";
 import type { Pin } from "./places.ts";
 import { harrow } from "./city.ts";
 import { buildingsOf, pinsOf } from "./places.ts";
@@ -85,7 +87,6 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
   const hook = leadHooks[l.lead] ?? l.title;
   const store = useStore();
   const tip = useTip({ title: l.title, line: hook, story: true, page: l.redPencil ? "t:elite" : "t:lead" });
-  const left = l.lastDay - props.day + 1;
   const pay = l.pays[0];
   const doorH = props.w * DOOR_ASPECT;
   const figure = figureOf(props.pin.contact);
@@ -116,11 +117,7 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
         <span data-hook="true">{hook}</span>
         <span className="facts">
           {l.routes.length === 0 && l.hints[0] !== undefined && <Fact sym={l.hints[0]} size={16} focusable={false} tip={{ title: `Hint: ${l.hints[0]}`, line: "The symbol its case asks for most." }} />}
-          <span className="day-pips" data-lead-days={left} data-last={left <= 1 ? "true" : undefined}>
-            {Array.from({ length: Math.max(1, Math.min(left, 6)) }, (_, i) => (
-              <span key={i} className="day-pip" />
-            ))}
-          </span>
+          <OpenDays lead={l} day={props.day} />
           {l.tip === true && <TipMark size={16} />}
           {pay !== undefined && <PayCoin pay={pay} size={16} focusable={false} />}
           {pay?.card === true && <Fact sym="gift" size={16} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
@@ -164,8 +161,11 @@ export function District(props: { readonly frame: Frame; readonly district: City
   const W = props.frame.size.w;
   const H = props.frame.size.h;
   const pins = pinsOf(obs.screen, store.game.content, harrow()).filter((p) => p.district === props.district);
-  const buildings = buildingsOf(act).filter((b) => b.id !== "office" && noirCity.buildings[b.id].district === props.district);
-  const n = pins.length + buildings.length;
+  const buildings = buildingsOf(act).filter((b) => snap.dayCase === null && b.id !== "office" && noirCity.buildings[b.id].district === props.district);
+  // The case the calendar has for today stands in its own district, the one door there is to go through.
+  const way = dayWayOn(obs, store.game.content, snap.dayCase);
+  const own = way?.to === "own" && way.case !== null && harrow().where[way.case]?.district === props.district ? way : null;
+  const n = pins.length + buildings.length + (own === null ? 0 : 1);
   const xs = stationXs(n);
   // The doorways stand on one line a little above the plate's floor line, their tags hung under them; on a phone high
   // enough that a tag (its words cut to two lines, hub/style.ts) ends over THE MAP (verify r1: a tag's facts ran past
@@ -194,6 +194,16 @@ export function District(props: { readonly frame: Frame; readonly district: City
         // A keeper who stands at a lead's doorway here already does not stand at their shop too (hub look, defect 11: Sorkin twice side by side).
         <BuildingStation key={b.id} id={b.id} offs={b.offs} x={xs[pins.length + i]! * W} feet={feet} w={w} act={act} keeperAway={pins.some((p) => p.contact !== null && p.contact === KEEPER[b.id])} />
       ))}
+      {own !== null && (
+        <WayPress way={own} className="station" style={{ left: xs[0]! * W, top: feet - w * DOOR_ASPECT }}>
+          <Doorway figure={null} w={w} h={w * DOOR_ASPECT} act={act}>
+            <span className="door" style={{ width: w, height: w * DOOR_ASPECT }}>
+              <CasePicture content={store.game.content} caseId={own.case!} act={act} />
+            </span>
+          </Doorway>
+          <span className="day-place-name">{own.name}</span>
+        </WayPress>
+      )}
       {quiet && (
         <div className="teaser" data-region="quiet">
           <Words text="No leads here today." />

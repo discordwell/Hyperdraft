@@ -1,6 +1,7 @@
 // The Lake Eel's question (2026-12-22, the foes' round): its Shock runs the longest unbroken stretch of her row.
 
 import { describe, expect, it } from "vitest";
+import { alone } from "./helpers/alone.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, press, stateOfFoe } from "./helpers/foe-fight.ts";
 import { edit, read, work } from "./helpers/course-fixture.ts";
@@ -44,12 +45,12 @@ describe("the Lake Eel's Shock", () => {
   });
 
   it("is each eel's own on the same stretch, and no eel's that Bites or has lost its move", () => {
-    expect(shock(["pick", "pick", null], {}, [EEL, EEL, BITE])).toEqual({ signs: [[0, 1, 16], [0, 1, 16]], lost: 16 + 16 + 21 });
+    expect(shock(["pick", "pick", null], {}, [EEL, EEL, BITE])).toEqual({ signs: [[0, 1, 16], [0, 1, 16]], lost: 16 + 16 + 17 });
     expect(shock(["pick", "pick", null], {}, [{ ...EEL, stilled: true }])).toEqual({ signs: [], lost: 0 });
   });
 
   it("asks in the design's words, 4 on Regular and 8 on Hard", () => {
-    expect([false, true].map((hard) => saysOf("delve_eel", hard))).toEqual([4, 8].map((n) => `Its shock runs the longest unbroken stretch of your row, ${n} for each block.`));
+    expect([false, true].map((hard) => saysOf("delve_eel", hard))).toEqual(["4 a block.", "8 a block, and 3 a block from the card that fells it."].map((n) => `Its shock runs your row's longest unbroken stretch, ${n}`));
   });
 
   it("goes Shock, Bite, Shock, Coil, and its next Shock is counted anew", () => {
@@ -63,15 +64,44 @@ describe("the Lake Eel's Shock", () => {
   });
 
   // The foes' critic, 2026-12-22: both shocked at once on the first turn, 66 of her health.
-  it("shocks one at a time where two open a fight together: the second opens on Bite", () => {
-    for (const id of ["delve_fight_8", "delve_a2_lake"] as const) {
-      let s = encounterState(game, { caseId: id as never, difficulty: "hard", soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1000027);
+  it("shocks one at a time where two open a fight together: the second opens on Bite, or on Coil Out of the Lake", () => {
+    for (const [id, shows] of [
+      ["delve_fight_8", [["Shock", "Coil"], ["Bite", "Shock"], ["Shock", "Bite"], ["Coil", "Shock"]]],
+      ["delve_a2_lake", [["Shock", "Bite"], ["Bite", "Shock"], ["Shock", "Coil"], ["Coil", "Shock"]]],
+    ] as const) {
+      let s = alone(encounterState(game, { caseId: id as never, difficulty: "hard", soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1000027));
       const turns = Array.from({ length: 4 }, () => {
         const shown = read(s, game).enc.enemies.map((e) => game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent!.action)!.name);
         s = edit(work(s, "", game).state, (es) => void (es.run.hp = 70), game);
         return shown;
       });
-      expect([id, turns]).toEqual([id, [["Shock", "Bite"], ["Bite", "Shock"], ["Shock", "Coil"], ["Coil", "Shock"]]]);
+      expect([id, turns]).toEqual([id, shows]);
     }
+  });
+});
+
+// 2026-12-22: on Hard most Eels fell in the Work they came in, so the stretch was asked of nobody.
+describe("the Lake Eel's last Shock, as it falls on Hard", () => {
+  const low = [{ ...EEL, hp: 5 }, { key: "hod", move: "Shore Up" }];
+  const last = (row: Row, opts: Parameters<typeof foeFight>[2] = {}, foes: readonly FoePut[] = low) => {
+    const t = asShown(foeFight(foes, row, { hard: true, lit: true, ...opts }));
+    return [t.signs.flatMap((s) => (s.kind === "runs" && "block" in s.on ? [[s.on.block + 1, s.on.to! + 1, s.n]] : [])), t.lost];
+  };
+
+  it("runs from the card that felled it back to the first empty block, 3 for each, and past that nothing", () => {
+    expect(last(["pick"])).toEqual([[[1, 1, 3]], 3]);
+    expect(last(["lamp", "lamp", "pick", "lamp"])).toEqual([[[1, 3, 9]], 9]);
+    expect(last(["lamp", null, "pick", "lamp"]), "the gap is before the card").toEqual([[[3, 3, 3]], 3]);
+    expect(last([{ stands: "cairn" }, "pick"]), "a thing that stands holds its block").toEqual([[[1, 2, 6]], 6]);
+    expect(last(["lamp", "pick"], { hard: false })).toEqual([[], 0]);
+  });
+
+  it("is met by Guard and by walls laid before the card", () => {
+    expect(last(["wall", "pick"])).toEqual([[[1, 2, 6]], 0]);
+    expect(Number(last(["brace", "pick"])[1])).toBeLessThan(6);
+  });
+
+  it("does not come from one felled from beside the course or with its move lost", () => {
+    expect(last(["pick"], {}, [{ ...low[0]!, stilled: true }, low[1]!])).toEqual([[], 0]);
   });
 });

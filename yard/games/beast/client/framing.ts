@@ -1,0 +1,134 @@
+// What must stay in a story picture, and how the picture is laid in its frame so that it does (the coordinator,
+// 2026-12-23): "a page says what must stay in the picture (a head, a hand), and the picture is laid so that it does, on
+// a desk of 1728 by 934, one of 1440 by 900, and a phone lying down. Where the painting itself is too short, draw what
+// is missing in code". Regression: on the opening's second page the Doorman's hat was outside the frame, on its third
+// the hand with the camera.
+//
+// Every page of the opening, of an act's close and opening and of the ending has its line here or, where the picture
+// stands painted figures in a room (art.tsx `panel`), its figures have theirs (`FIGURE_KEPT`). All of it is measured on
+// the pictures themselves. No import of the stage here: the first page draws from this.
+
+import type { Size } from "../../../packages/shell/src/game.ts";
+import { fine } from "./lines.ts";
+
+/** A box in a picture's own measure: its left, top, right and foot. */
+export type Box = readonly [x0: number, y0: number, x1: number, y1: number];
+/** What must stay in the picture, by what it is. */
+export type Kept = Readonly<Record<string, Box>>;
+/** The part of a picture its frame shows, in the picture's measure; it may reach past the picture's edge. */
+export type View = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+
+/** The room left round what must stay, in a painting's measure (1672 wide). */
+export const AIR = 30;
+
+const HIM_ON_HIS_BED: Kept = { "his head": [845, 122, 1240, 341], "his hand with the chalk": [1297, 250, 1450, 418] };
+const RUTH_AT_THE_DOOR: Kept = { "Ruth's head": [165, 252, 320, 380], "his breakfast": [260, 520, 447, 597] };
+const DOORMAN_ON_THE_BED: Kept = { "the Doorman under his cap": [420, 146, 586, 340], "his hand on the door": [130, 104, 192, 172] };
+
+/** What each page over a painting or a plate keeps, by its picture's key, in that painting's measure. */
+export const PAGE_KEPT: Readonly<Record<string, Kept | undefined>> = {
+  "panel/intro_1": { ...HIM_ON_HIS_BED, ...RUTH_AT_THE_DOOR },
+  "panel/intro_2": { "the Doorman under his hat": [420, 205, 560, 370], "the Beast's hand": [812, 385, 1000, 535], "the Beast's head": [1060, 178, 1370, 370] },
+  "panel/intro_3": { "the raised hand with the camera": [600, 10, 1160, 382], "his face": [250, 297, 520, 519], "the Doorman's head": [1176, 469, 1230, 540], "the Grey Man's head": [1376, 488, 1460, 548] },
+  "scene/a1-close": { "Ruth's head": [30, 505, 218, 660], "her book": [110, 710, 352, 860], "the Grey Man's head": [440, 414, 540, 482], "his head": [778, 303, 1068, 504], "his hand with the chalk": [650, 346, 778, 504], "his camera": [332, 210, 490, 278] },
+  "panel/loss": { "his head": [690, 312, 912, 560], "the lock": [1000, 432, 1200, 698], "his camera": [222, 832, 392, 926] },
+  "scene/a2-close": { "his hand with the camera": [85, 220, 315, 345], "his head": [180, 360, 415, 540], "his hand on the door": [500, 410, 640, 605], "Ruth's head": [835, 280, 970, 440], "O-5's face": [1340, 258, 1452, 442] },
+  "scene/a2-close-book": { "Ruth's head": [178, 180, 506, 480], "her book": [283, 575, 756, 880], "O-5's face": [1080, 116, 1298, 466], "her hands on the bars": [872, 548, 1505, 686] },
+  "scene/a3-open": { "his head": [100, 283, 345, 430], "his camera": [350, 250, 505, 355], "the first of them, down the road": [945, 418, 1165, 546], "the Doorman under his hat": [1388, 218, 1545, 400], "the hand that shows them out": [1182, 520, 1270, 600] },
+  "scene/a3-home": { "the Grey Man at his bars": [450, 258, 656, 470], "his head": [912, 200, 1295, 380], "his hand with the chalk": [735, 310, 885, 446], "the next door, shut": [114, 240, 240, 600] },
+  "scene/a3-end": { "his hand with the camera": [90, 195, 325, 335], "his head": [228, 340, 440, 555], "what is in the cage": [745, 440, 1090, 800], "the screens it is on": [1060, 75, 1412, 240] },
+  "scene/a3-end-room-open": { "his hand with the camera": [186, 188, 359, 356], "his head": [367, 212, 632, 378], "the fingers round the door": [1018, 297, 1134, 543], "the door's sign": [1319, 275, 1505, 425] },
+  "scene/a3-end-room-shut": { "his head": [411, 213, 660, 400], "his hand with the camera": [670, 186, 845, 372], "the door's sign": [1107, 259, 1292, 382], "the mark on the door": [1150, 407, 1181, 519] },
+  "scene/a3-end-kept": { "his raised hand": [292, 199, 458, 365], "his head": [440, 247, 684, 434], "what is in the cage": [873, 438, 1219, 740], "the door's sign": [1107, 259, 1287, 382] },
+  "scene/a3-end-gate": { "his raised hand": [250, 230, 404, 382], "his head": [393, 274, 620, 436], "the Doorman under his hat": [786, 138, 930, 313], "his hand on the bolt": [1004, 316, 1078, 415], "the bolt with its mark": [1086, 316, 1320, 420] },
+  "scene/a3-end-after-you": { "his raised hand": [326, 134, 550, 340], "his head": [519, 200, 828, 410], "his open hand": [884, 408, 1075, 562], "the Doorman under his cap": [1300, 186, 1448, 370], "the Doorman's hand": [1100, 484, 1192, 554] },
+  "scene/a3-end-inside": { ...HIM_ON_HIS_BED, ...DOORMAN_ON_THE_BED },
+  "scene/a3-end-waiting": { ...HIM_ON_HIS_BED, ...DOORMAN_ON_THE_BED },
+  "scene/a3-end-morning": { ...HIM_ON_HIS_BED, ...DOORMAN_ON_THE_BED, ...RUTH_AT_THE_DOOR },
+  "scene/a3-end-page": { "his picture": [255, 205, 716, 697], "what the page calls him": [890, 193, 1405, 487], "her pencil": [1158, 602, 1522, 712] },
+};
+
+/** A painted figure in its canvas: how far its drawing reaches to its left and its right, and what of it must stay. */
+type Figure = { readonly across: readonly [left: number, right: number]; readonly kept: Kept };
+export const FIGURE_KEPT: Readonly<Record<string, Figure | undefined>> = {
+  "player.host": { across: [66, 793], kept: { "his head": [130, 75, 525, 350], "his hand with the camera": [540, 40, 793, 310] } },
+  "player.idle": { across: [75, 904], kept: { "his head": [285, 115, 630, 350], "his raised hand": [75, 44, 325, 290], "his open hand": [700, 345, 904, 520] } },
+  "player.defeat": { across: [50, 616], kept: { "his head": [180, 268, 560, 540] } },
+  "player.camidle": { across: [24, 789], kept: { "his raised hand": [24, 17, 265, 222], "his head": [228, 108, 565, 350], "his hand with the camera": [570, 135, 789, 412] } },
+  "player.camhit": { across: [57, 710], kept: {} },
+  "player.camattack": { across: [4, 828], kept: {} },
+  "keeper.idle": { across: [4, 160], kept: { "Ruth's head": [8, 4, 138, 118] } },
+  "beast_guard.idle": { across: [117, 563], kept: { "the guard's head": [168, 50, 338, 208], "his net": [398, 4, 563, 228] } },
+};
+
+const between = (at: number, from: number, to: number): number => Math.max(from, Math.min(to, at));
+
+/** Where a length starts so that it holds from `from` to `to`, as near the middle of `all` as it can be, and inside `all` where it fits. */
+function start(length: number, all: number, from: number, to: number): number {
+  const middle = (all - length) / 2;
+  return between(middle, to - length, from);
+}
+
+/**
+ * The part of a picture its frame shows: as much of the picture as fills the frame, moved so that everything kept is
+ * in it with some air round it, and wider than the picture only where what is kept is too far apart for less.
+ */
+export function layIn(picture: Size, frame: Size, kept: Kept): View {
+  const boxes = Object.values(kept);
+  const cover = Math.min(picture.w / frame.w, picture.h / frame.h);
+  if (boxes.length === 0) return { x: (picture.w - frame.w * cover) / 2, y: (picture.h - frame.h * cover) / 2, w: frame.w * cover, h: frame.h * cover };
+  const x0 = Math.min(...boxes.map((b) => b[0])) - AIR;
+  const y0 = Math.min(...boxes.map((b) => b[1])) - AIR;
+  const x1 = Math.max(...boxes.map((b) => b[2])) + AIR;
+  const y1 = Math.max(...boxes.map((b) => b[3])) + AIR;
+  const k = Math.max(cover, (x1 - x0) / frame.w, (y1 - y0) / frame.h);
+  const w = frame.w * k;
+  const h = frame.h * k;
+  return { x: start(w, picture.w, x0, x1), y: start(h, picture.h, y0, y1), w, h };
+}
+
+/**
+ * A page's drawing with what its frame shows past the painting's edge: the ceiling over it, the floor under it and the
+ * walls beside it, each carried on from the painting's own last line.
+ */
+export function carriedOn(page: string, { w, h }: Size, view: View, frame: Size): string {
+  const left = Math.max(0, -view.x);
+  const over = Math.max(0, -view.y);
+  const right = Math.max(0, view.x + view.w - w);
+  const under = Math.max(0, view.y + view.h - h);
+  if (left + over + right + under < 0.5) return page;
+  const EDGE = 2;
+  // Each strip ends on a whole pixel of the frame, one past the pixel the painting's edge falls in. Ended inside a pixel, it
+  // let what is painted under its top coat through there, a thin line down the lost run's ending (2026-12-23).
+  const px = { w: view.w / frame.w, h: view.h / frame.h };
+  const leftTo = view.x + (Math.ceil(left / px.w) + 1) * px.w;
+  const rightFrom = view.x + (Math.floor((w - view.x) / px.w) - 1) * px.w;
+  const overTo = view.y + (Math.ceil(over / px.h) + 1) * px.h;
+  const underFrom = view.y + (Math.floor((h - view.y) / px.h) - 1) * px.h;
+  // `at`: where the strip lies; `of`: the edge of `what` it carries on.
+  const strip = (side: string, what: string, at: View, of: View): string =>
+    at.w <= 0 || at.h <= 0 ? "" : `<svg data-carried-on="${side}" x="${fine(at.x)}" y="${fine(at.y)}" width="${fine(at.w)}" height="${fine(at.h)}" viewBox="${fine(of.x)} ${fine(of.y)} ${fine(of.w)} ${fine(of.h)}" preserveAspectRatio="none"><use href="#${what}"/></svg>`;
+  // Its sides first, then its head and its foot as wide as it is with them, so that no corner is left bare.
+  const across = { x: -left, w: left + w + right };
+  return (
+    `<g id="the-page-wide"><g id="the-page">${page}</g>` +
+    strip("left", "the-page", { x: -left, y: 0, w: left && left + leftTo, h }, { x: 1, y: 0, w: EDGE, h }) +
+    strip("right", "the-page", { x: rightFrom, y: 0, w: right && w + right - rightFrom, h }, { x: w - EDGE - 1, y: 0, w: EDGE, h }) +
+    "</g>" +
+    strip("over", "the-page-wide", { ...across, y: -over, h: over && over + overTo }, { ...across, y: 1, h: EDGE }) +
+    strip("under", "the-page-wide", { ...across, y: underFrom, h: under && h + under - underFrom }, { ...across, y: h - EDGE - 1, h: EDGE })
+  );
+}
+
+/**
+ * Where a painted figure stands so that all of it is in a picture `w` wide: at `x`, or as near it as that leaves it.
+ * `k`: the picture's units to one of its canvas; `anchor`: its feet's middle in the canvas; `turned`: drawn the other way round.
+ */
+export function standIn(figure: string, x: number, w: number, k: number, anchor: number, turned: boolean): number {
+  const f = FIGURE_KEPT[figure];
+  if (f === undefined) return x;
+  const [a, b] = [(anchor - f.across[0]) * k, (f.across[1] - anchor) * k];
+  const [left, right] = turned ? [b, a] : [a, b];
+  const air = w * 0.01;
+  return left + right + 2 * air > w ? x : between(x, left + air, w - right - air);
+}

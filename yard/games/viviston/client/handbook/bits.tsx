@@ -72,7 +72,7 @@ export function Say({ text, own, inFight = false }: { readonly text: string; rea
 function TipOf({ tip, i, keep }: { readonly tip: Tip; readonly i: number; readonly keep: (depth: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<CSSProperties>({ visibility: "hidden", left: 0, top: 0 });
-  const e = entryAt.get(tip.to);
+  const e = entryAt(tip.to);
   useLayoutEffect(() => {
     const box = ref.current?.getBoundingClientRect();
     if (box === undefined) return;

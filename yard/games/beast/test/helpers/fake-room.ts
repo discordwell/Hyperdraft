@@ -4,6 +4,7 @@
 // proved on it first"). A thing's Fright reads as the real port reads it: its nerve less the nerve it has left, plus
 // its panic in the cage's state.
 
+import type { CardUid } from "../../../../packages/core/src/index.ts";
 import { applyCardEv, emptyCage } from "../../mechanics/cage/rules.ts";
 import { CAGE_TUNING } from "../../mechanics/cage/tuning.ts";
 import { KINDS } from "../../mechanics/cage/cards.ts";
@@ -20,9 +21,6 @@ export type ThingSpec = {
   readonly cls?: ThingClass;
   readonly hides?: boolean;
   readonly counts?: number;
-  /** SCP-173's and SCP-096's rules (types.ts `ThingData`). */
-  readonly still?: true;
-  readonly shy?: number;
   readonly hit?: number;
   readonly times?: number;
 };
@@ -37,8 +35,6 @@ export type FakeThing = {
   readonly cls: ThingClass;
   readonly hides: boolean;
   readonly counts: number;
-  readonly still: boolean;
-  readonly shy: number;
   /** Its shown hit: a test changes it to stand for a new intent. */
   hit: number;
   readonly times: number;
@@ -123,7 +119,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     if (fright > sp.nerve) s.panic[key(uid)] = fright - sp.nerve;
     return {
       uid, enemy: sp.enemy ?? `thing${uid}`, nerve: sp.nerve, left: sp.nerve - Math.min(fright, sp.nerve), push: sp.push,
-      cls: sp.cls ?? "safe", hides: sp.hides ?? false, counts: sp.counts ?? 0, still: sp.still ?? false, shy: sp.shy ?? 0, hit: sp.hit ?? 0, times: sp.times ?? 1,
+      cls: sp.cls ?? "safe", hides: sp.hides ?? false, counts: sp.counts ?? 0, hit: sp.hit ?? 0, times: sp.times ?? 1,
       cornered: 0, count: 0, star: false, stars: 0, hesitating: false,
     };
   });
@@ -156,11 +152,13 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     const x = thing(uid);
     return x.nerve - x.left + (s.panic[key(uid)] ?? 0);
   };
-  const view = (x: FakeThing): ThingView => ({
-    uid: x.uid, enemy: x.enemy, nerve: x.nerve, left: x.left, push: x.push, cls: x.cls, hides: x.hides, counts: x.counts,
-    hit: x.hit, times: x.times, blow: x.hesitating ? 0 : hits(x.uid) * x.times, bonus: x.cornered + x.count, star: x.star, stars: x.stars,
-    ...(x.still ? { still: true as const } : {}), ...(x.shy > 0 ? { shy: x.shy } : {}),
-  });
+  const view = (x: FakeThing): ThingView => {
+    const blow = x.hesitating ? 0 : hits(x.uid) * x.times;
+    return {
+      uid: x.uid, enemy: x.enemy, nerve: x.nerve, left: x.left, push: x.push, cls: x.cls, hides: x.hides, counts: x.counts,
+      hit: x.hit, times: x.times, blow: () => blow, bonus: x.cornered + x.count, star: x.star, stars: x.stars,
+    };
+  };
   const port: CagePort = {
     things: () => board.map(view),
     loseNerve: (uid: number, n: number) => {
@@ -190,6 +188,12 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       x.star = true;
       x.stars += 1;
     },
+    resume: (uid: number) => {
+      const x = onBoard(uid);
+      const lost = x.hesitating;
+      x.hesitating = false;
+      return lost;
+    },
     hesitate: (uid: number) => {
       const x = onBoard(uid);
       if (x.hesitating) return false;
@@ -208,6 +212,10 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     },
     hurt: (n: number) => {
       hero.health -= n;
+    },
+    heal: (n: number) => {
+      hero.health += n;
+      return n;
     },
     health: () => hero.health,
     row: () => opts.row ?? 0,
@@ -259,13 +267,21 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     askHand: (_ev, n: number) => {
       hero.hand -= Math.min(n, hero.hand);
     },
+    handToBox: (box) => {
+      box.push(...Array.from({ length: hero.hand }, (_, i) => (900 + i) as unknown as CardUid));
+      hero.hand = 0;
+    },
     fromBox: (uids) => {
       hero.hand += uids.length;
     },
     showMove: () => undefined,
+    showAgain: () => undefined,
+    calls: (round, pool) => pool[round % pool.length]!,
     cardName: (uid) => `card ${uid}`,
     hand: () => [],
+    deck: () => [],
     take: () => void (hero.hand -= 1),
+    remake: () => true,
     give: (cards) => void (hero.hand += cards.length),
     letOut: () => [],
   };

@@ -2,11 +2,13 @@
 // gets in and shuts the shell; what stands strikes it until then.
 
 import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { saysOf } from "../mechanics/course/foes/index.ts";
 import { edit, read } from "./helpers/course-fixture.ts";
+import { bareTurn, opening } from "./helpers/first-turn.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
-import { asShown, foeFight, press } from "./helpers/foe-fight.ts";
+import { asShown, foeFight, headOf, press, stateOfFoe } from "./helpers/foe-fight.ts";
 
 const SHELL: FoePut = { key: "shell", move: "Snap" };
 const turn = (row: Row, foes: readonly FoePut[] = [SHELL], opts: Parameters<typeof foeFight>[2] = {}) => {
@@ -51,9 +53,13 @@ describe("the Coiled Shell-Beast's shell", () => {
   });
 
   it("loses what rides on a stopped hit, and Cracks that need none bite through", () => {
-    expect(cracks(turn(["pick", "spalling"]))).toBe(0);
-    expect(cracks(turn(["spalling", "pick"]))).toBeGreaterThan(0);
+    const undermined = (t: ReturnType<typeof turn>): number => (t.foes[0]!.statuses as Record<string, number>)["exposed"] ?? 0;
+    expect(undermined(turn(["pick", "adze"]))).toBe(0);
+    expect(undermined(turn(["adze", "pick"]))).toBeGreaterThan(0);
     expect(cracks(turn(["pick", "wedge"]))).toBeGreaterThan(0);
+    // 2026-12-22: Spalling Hammer cracks before it hits.
+    const late = turn(["pick", "spalling"]);
+    expect([cracks(late) > 0, late.hits.length]).toEqual([true, 1]);
   });
 
   it("is open when the foes act, for every Buttress that hits back, and as her next turn starts", () => {
@@ -68,10 +74,59 @@ describe("the Coiled Shell-Beast's shell", () => {
     expect(press({ ...first.f, s: again }, `${first.f.uids[1]}@0,${first.f.uids[0]}@1`).hits.map(([, n]) => n)).toEqual([5]);
   });
 
+  // 2026-12-22 (the first turn): a Snap at once was 33 with nothing laid, in the dark.
+  it("uncoils as its two fights open, and Snaps from the turn after, 2 harder and with two rings on it", () => {
+    const shows = (s: GameState) => read(s).enc.enemies.map((e) => game.content.enemies[e.enemy]!.pattern.actions.find((x) => x.id === e.intent!.action)!.name);
+    for (const caseId of ["delve_fight_9", "delve_fight_12"] as const) {
+      const opens = opening(caseId as never, { deck: [], relics: [], flags: [] }, 1);
+      const second = bareTurn(opens);
+      // Alone in its room, it has another beside it from turn two on Hard (content/second.ts).
+      const joined = caseId === "delve_fight_9" ? ["Snap"] : [];
+      expect([caseId, shows(opens), shows(second)]).toEqual([caseId, ["Uncoil"], ["Snap", ...joined]]);
+      expect(opens.run.hp - second.run.hp).toBe(14 + 3);
+      if (joined.length === 0) expect(second.run.hp - bareTurn(second).run.hp).toBe(30 + 2 + 3 + 2 * 6);
+    }
+  });
+
   it("has the design's numbers and words", () => {
     const lost = (move: string, hard: boolean) => turn([null], [{ ...SHELL, move }], { hard }).lost;
     expect([lost("Snap", false), lost("Snap", true), lost("Spines", false), lost("Spines", true)]).toEqual([20, 30, 21, 30]);
     expect([game.content.enemies["delve_shell" as never]!.hp, game.content.enemies["delve_shell" as never]!.hardBaseHp]).toEqual([84, 134]);
-    expect(saysOf("delve_shell", true)).toBe("Of the cards you lay, only the first to strike it each Work gets in.");
+    const says = (n: number) => `Only the first card laid to strike it each Work gets in. Every other breaks a ring: ${n} off its blow.`;
+    expect([saysOf("delve_shell", false), saysOf("delve_shell", true)]).toEqual([says(3), says(6)]);
+  });
+
+  // 2026-12-22: one striker a Work and the rest of the row on Guard held it for five turns, and Shell and Eel cost 2.9
+  // health on Hard, in 10 fights of 18 none.
+  describe("its rings", () => {
+    const rings = (s: GameState): number => stateOfFoe(s, read(s).enc.enemies[0]!.uid)?.n ?? 0;
+    const ringed = (n: number, row: Row, hard = true) => foeFight([SHELL], row, { hard, lit: true, before: (_es, c) => void (c.foes = Object.fromEntries(_es.enc.enemies.map((e) => [e.uid, { ask: "shell", n }]))) });
+
+    it("two grow as its move is made, six at most, and none when it has lost it", () => {
+      const f = foeFight([SHELL], [], { hard: true, lit: true });
+      let s = f.s;
+      const seen = Array.from({ length: 4 }, () => {
+        s = edit(press({ ...f, s, payload: "" }).next, (es) => void (es.run.hp = 70), game);
+        return rings(s);
+      });
+      expect(seen).toEqual([2, 4, 6, 6]);
+      expect(rings(press(foeFight([{ ...SHELL, stilled: true }], [], { hard: true, lit: true })).next)).toBe(0);
+    });
+
+    it("each adds 6 to its blow on Hard and 3 on Regular, the blow of three hits too, and its head says the sum", () => {
+      const lost = (n: number, hard: boolean) => asShown(ringed(n, [], hard)).lost;
+      expect([lost(0, true), lost(2, true), lost(6, true), lost(2, false)]).toEqual([30, 42, 66, 26]);
+      expect(headOf(ringed(2, []))?.text).toBe("Snap 42");
+      const spines = edit(ringed(2, []).s, (es) => void (es.enc.enemies[0]!.intent = { ...es.enc.enemies[0]!.intent!, action: "shell_3" as never }), game);
+      expect(asShown({ ...ringed(2, []), s: spines }).lost).toBe(3 * 14);
+    });
+
+    it("every card the shut shell stops breaks one, once however often it strikes, and so does what stands", () => {
+      const t = asShown(ringed(3, ["pick", "chisel", { stands: "cairn" }, "drive"]));
+      const broke = t.signs.filter((s) => s.kind === "ring").map((s) => s.n);
+      expect([broke, t.lost]).toEqual([[6, 6], 30 + 6]);
+      expect(asShown(ringed(1, ["pick", "chisel", "hammer"])).signs.map((s) => s.kind), "with none left it only stops").toEqual(["ring", "stops"]);
+      expect(asShown(ringed(2, ["pick"])).lost, "the one that gets in breaks none").toBe(42);
+    });
   });
 });

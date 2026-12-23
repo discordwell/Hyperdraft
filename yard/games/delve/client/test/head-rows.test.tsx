@@ -5,6 +5,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { EnemyId } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, Size } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -13,8 +14,10 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { IntentRow, JOINED_GAP } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
+import type { CourseState } from "../../mechanics/types.ts";
+import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import { headMarks } from "../fight.tsx";
 import client from "../index.tsx";
 import type { HeadForm, HeadMark, HeadRow } from "../phone/fight.tsx";
@@ -23,15 +26,26 @@ import { glyphTitle } from "../phone/hand.tsx";
 import { PHONE_SIZES, TAP, TEXT_LEAST } from "../phone/rect.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { intentLine, intentOf } from "../table.tsx";
+import { script } from "./scripted.ts";
 
 /** The kit's four phones and the shell's smallest phone box; the desk's least size and two common ones. */
 const PHONES: readonly Size[] = [{ w: 712, h: 300 }, ...PHONE_SIZES];
 const DESKS: readonly Size[] = [{ w: 1024, h: 768 }, { w: 1280, h: 720 }, { w: 1440, h: 900 }];
 
-function page(state: DelveState, size: Size, form: HeadForm): string {
+/** The page's store on a state, loaded once for every size it is drawn at. */
+const stores = new WeakMap<DelveState, Store<Shape>>();
+function storeOf(state: DelveState): Store<Shape> {
+  const was = stores.get(state);
+  if (was !== undefined) return was;
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
+  stores.set(state, store);
+  return store;
+}
+
+function page(state: DelveState, size: Size, form: HeadForm): string {
+  const store = storeOf(state);
   const b = boxFor(size, form);
   if (!b.ok) throw new Error(`no ${form} box at ${size.w} by ${size.h}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
@@ -101,11 +115,23 @@ function kingsTurns(turns: number, hurtBy = 30): DelveState[] {
   return out;
 }
 
+/** The same page before his staff has cracked a block: the whole of his move is over his head. */
+function uncracked(state: DelveState): DelveState {
+  const s = structuredClone(state);
+  if (s.inner.screen.screen !== "encounter") throw new Error("not in the King's fight");
+  for (const f of Object.values((s.inner.screen.enc.mech![COURSE] as unknown as CourseState).foes ?? {})) delete (f as { at?: number }).at;
+  return s;
+}
+
 describe("the foes' intents beside each other", () => {
-  // Regression (2026-12-22): with a lamp lit, the King's marks (hurt, his Stand in the Dark has five: a hit, past walls,
+  // Regression (2026-12-22): with a lamp lit, the King's marks (hurt, his Stand in the Dark had five: a hit, past walls,
   // Guard, Rise and a mend) lay over the numbers of the miners beside him, on every phone and at a desk of 1024 by 768.
-  it("draws the King's longest moves clear of the miners beside him, at every phone's size and the desk's, for eight turns", () => {
-    const turns = kingsTurns(8);
+  // Three at most since 2026-12-23, as the first hit of each move stands on the block his staff cracked. With no crack in
+  // the course all four of a move's marks stand over his head, as they did: his four moves are tried so too.
+  it("draws each of the King's moves clear of the miners beside him, at every phone's size and the desk's, for eight turns", () => {
+    const eight = kingsTurns(8);
+    const turns = [...eight, ...eight.slice(0, 4).map(uncracked)];
+    const met = new Set<string>();
     let longest = 0;
     let joined = 0;
     for (const [form, sizes] of [["phone", PHONES], ["desk", DESKS]] as const)
@@ -113,8 +139,11 @@ describe("the foes' intents beside each other", () => {
         turns.forEach((s, t) => {
           const markup = page(s, size, form);
           const rows = drawn(markup);
-          expect(rows.length, `${size.w}x${size.h} turn ${t + 2}`).toBeGreaterThan(1);
-          expect(over(rows, form), `${form} ${size.w}x${size.h} turn ${t + 2}`).toEqual([]);
+          expect(rows.length, `${size.w}x${size.h} page ${t + 1}`).toBeGreaterThan(1);
+          const v = engine.observe(s).inner.screen;
+          const king = v.view === "encounter" ? v.enemies.find((e) => String(e.enemy) === "delve_stowe") : undefined;
+          met.add(king!.intent!.name);
+          expect(over(rows, form), `${form} ${size.w}x${size.h} page ${t + 1}`).toEqual([]);
           for (const r of rows) {
             longest = Math.max(longest, r.marks.length);
             // No number under a phone's least text.
@@ -129,8 +158,9 @@ describe("the foes' intents beside each other", () => {
             for (const g of r.glyphs) expect(lists, `${r.fig}'s ${g}`).toContain(glyphTitle(g));
           }
         });
-    // The test met the moves it is about.
-    expect(longest).toBe(5);
+    // The test met every move he has, and the longest row he can have.
+    expect(met).toEqual(new Set(game.content.enemies["delve_stowe" as EnemyId]!.pattern.actions.map((a) => a.name)));
+    expect(longest).toBe(4);
     expect(joined).toBeGreaterThan(0);
   });
 

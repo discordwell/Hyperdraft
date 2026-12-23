@@ -1,8 +1,8 @@
 // The row's examples (unit examples-row, A1): the course's laying, firing, standing, Guard and the face. Owed, by id:
 // work-order, width, next-empty, tier-stacks (played twice: two lifts on one card, then the next Work back at its own
-// tier), stands, beside, full-course, wall-falls, fold-flat, guard-first, face-dig, face-too-soft, face-covered, draw,
+// tier), stands, beside, full-course, wall-falls, fold-flat, guard-first, behind, face-dig, face-too-soft, face-covered, draw,
 // found-draw (A3 r1, B12), draw-shuffle (the draw across a shuffle), first-hand, first-hand-shuffle (the first hand from
-// a second shuffle's order), used-up, hand-stays, hand-fires, sand, stone, snap, snap-walled. Which rule each plays is bible/rules.json's.
+// a second shuffle's order), used-up, hand-stays, hand-fires, sand, stone, frozen, snap, snap-walled. Which rule each plays is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers: M is 5 at stone, 8
 // at bluesilver, 12 at lake-iron and 24 at roots-metal, then 10 more a tier; D is 2 at stone and 3 at bluesilver
@@ -52,7 +52,7 @@ const events = (...are: string[]) => ({ check: "events" as const, id: COURSE, ar
 const refused = (payload: string, is: string | null) => ({ check: "refused" as const, payload, is });
 
 const WOLF = { howl: moveOf("wolf", 3) };
-const STONE = { grind: moveOf("stone", 2), settle: moveOf("stone", 3) };
+const BREATH = moveOf("thaw", 1);
 
 export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.work-order -----------------------------------------------------------------------------------------
@@ -170,52 +170,74 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       work("{PickA}@0,{Lamp}@1,{BraceA}@2"),
       {
         expect: [
-          events("fired:1@0/PickA", "fired:1@1/Lamp", "built:1@1/Lamp", "fired:1@2/BraceA", "beside:1@1/Lamp"),
+          events("fired:1@0/PickA", "fired:1@1/Lamp", "built:1@1/Lamp", "fired:1@2/BraceA", "beside:1@1/Lamp", "sign:1@3", "sign:1@3"),
           seen("beside.0.name", "Lampstone"),
           seen("blocks.1.stands", null),
           seen("blocks.1.free", true),
           seen("foes.1.lit", true),
-          { check: "intent", actor: "DiggerB", is: "Two Blows 6x2" },
+          { check: "intent", actor: "DiggerB", is: "Two Blows 8x2" },
         ],
       },
       work("{PickA}@0,{PickB}@1,{BraceA}@2"),
-      { expect: [events("fired:1@-1/Lamp", "fired:1@0/PickA", "fired:1@1/PickB", "fired:1@2/BraceA"), seen("beside.0.name", "Lampstone")] },
+      { expect: [events("fired:1@-1/Lamp", "fired:1@0/PickA", "fired:1@1/PickB", "fired:1@2/BraceA", "sign:1@3", "sign:1@3"), seen("beside.0.name", "Lampstone")] },
     ],
   },
 
   // ---- course.full ------------------------------------------------------------------------------------------------
   {
     id: "full-course",
-    title: "With every block taken or frozen, a Pick is laid over a wall, and the wall goes to the discard pile as the Work starts",
+    title: "With a thing on every block, a Pick is laid over a wall, and the wall goes to the discard pile as the Work starts",
     teaches: [],
-    // Walking Rocks: the Risen Stone's Frost Grind leaves rime on the rightmost free block.
-    setup: fight(2, [card("WallA", "wall"), card("WallB", "wall"), card("Cairn", "cairn"), card("PickA", "pick"), card("BraceA", "brace")], {
-      shuffles: [["WallA", "WallB", "Cairn", "PickA", "BraceA"], ["PickA", "BraceA"], ["WallA", "PickA", "BraceA"]],
+    // The Ice Cave: Guard and four things stand between the Thaw's Breaths and Wren.
+    setup: fight(6, [card("WallA", "wall"), card("WallB", "wall"), card("Cairn", "cairn"), card("WallC", "wall", 2), card("PickA", "pick"), card("BraceA", "brace")], {
+      shuffles: [["WallA", "WallB", "Cairn", "WallC", "PickA", "BraceA"], ["PickA", "BraceA"], ["WallA", "PickA", "BraceA"]],
       picks: [
-        { actor: "Stone", turn: 1, action: STONE.grind },
-        { actor: "Stone", turn: 2, action: STONE.settle },
+        { actor: "Thaw", turn: 1, action: BREATH },
+        { actor: "Thaw", turn: 2, action: BREATH },
       ],
-      enemies: { Stone: 1 },
+      enemies: { Thaw: 1 },
     }),
     script: [
-      work("{WallA}@0,{WallB}@1,{Cairn}@2"),
-      {
-        expect: [
-          seen("blocks.3.rime", true),
-          seen("blocks.0.free", true),
-          refused("{PickA}@3", "block 4 is frozen"),
-          refused("{PickA}@0", null),
-        ],
-      },
+      work("{WallA}@0,{WallB}@1,{Cairn}@2,{WallC}@3"),
+      { expect: [seen("blocks.0.free", true), seen("blocks.3.free", true), refused("{PickA}@0", null)] },
       work("{PickA}@0"),
       {
         expect: [
-          events("cleared:1@0/WallA", "fired:1@0/PickA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/Cairn", "alone:0@2/Cairn"),
+          events("cleared:1@0/WallA", "fired:1@0/PickA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/Cairn", "fired:3@3/WallC", "mended:12@3/WallC", "walled:12@3/WallC"),
           seen("blocks.0.stands", null),
           // The wall went to the discard pile, so the next shuffle deals it.
           { check: "hand", is: ["WallA", "PickA", "BraceA"] },
         ],
       },
+    ],
+  },
+
+  // ---- course.frozen (2026-12-22) ---------------------------------------------------------------------------------
+  {
+    id: "frozen",
+    title: "The Thaw freezes the two blocks that struck it, and leaves the wall's; next turn a card goes on the one left open, and the ice is gone after",
+    teaches: [],
+    setup: fight(6, [card("WallA", "wall"), card("PickA", "pick"), card("PickB", "pick"), card("BraceA", "brace"), card("BraceB", "brace")], {
+      picks: [
+        { actor: "Thaw", turn: 1, action: BREATH },
+        { actor: "Thaw", turn: 2, action: BREATH },
+      ],
+      enemies: { Thaw: 1 },
+    }),
+    script: [
+      work("{WallA}@0,{PickA}@1,{PickB}@2,{BraceA}@3"),
+      {
+        expect: [
+          events("fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/PickA", "fired:1@2/PickB", "fired:1@3/BraceA", "sign:1@1", "sign:1@2", "walled:6@0/WallA"),
+          seen("blocks.0.rime", false),
+          seen("blocks.1.rime", true),
+          seen("blocks.2.rime", true),
+          refused("{BraceB}@1", "block 2 is frozen"),
+          refused("{BraceB}@3", null),
+        ],
+      },
+      work("{BraceB}@3"),
+      { expect: [seen("blocks.1.rime", false), seen("blocks.2.rime", false), seen("blocks.1.free", true)] },
     ],
   },
 
@@ -247,23 +269,25 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     teaches: [],
     setup: fight(4, [card("Fold", "fold"), card("PickA", "pick")], { enemies: { Bear: 1 } }),
     script: [
-      work("{Fold}@0,{PickA}@1"),
+      // The Pick is laid apart from the Fold, so it gives it nothing.
+      work("{Fold}@0,{PickA}@2"),
       {
         expect: [
-          events("fired:1@0/Fold", "built:1@0/Fold", "rang:1@0/Fold", "fired:1@1/PickA", "walled:10@0/Fold", "flat:1@0/Fold"),
+          events("fired:1@0/Fold", "built:1@0/Fold", "rang:1@0/Fold", "fired:1@2/PickA", "walled:10@0/Fold", "flat:1@0/Fold"),
           seen("blocks.0.stands.name", "Raise the Fold"),
           seen("blocks.0.stands.flat", true),
           seen("blocks.0.free", false),
-          { check: "hp", is: 63 },
+          // The Fold rings as it is built, so the Bear strikes twice.
+          { check: "hp", is: 46 },
         ],
       },
-      // It stands again with 5; the Swipe's first 9 lays it flat once more, and its second passes it whole.
-      work("{PickA}@1"),
+      // It stands again with 5; the first blow of 17 lays it flat once more, and the second passes it whole.
+      work("{PickA}@2"),
       {
         expect: [
-          events("fired:1@0/Fold", "rang:1@0/Fold", "stood:5@0/Fold", "fired:1@1/PickA", "walled:5@0/Fold", "flat:1@0/Fold"),
+          events("fired:1@0/Fold", "rang:1@0/Fold", "stood:5@0/Fold", "fired:1@2/PickA", "walled:5@0/Fold", "flat:1@0/Fold"),
           seen("blocks.0.stands.flat", true),
-          { check: "hp", is: 50 },
+          { check: "hp", is: 17 },
         ],
       },
     ],
@@ -274,26 +298,44 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "guard-first",
     title: "Each hit meets Guard first, then the wall nearer the foes, then Wren, while a reach passes the walls and a batter strikes them twice as hard",
     teaches: [],
-    // The Lamp-thief: Snatch (a reach of 8, once for each of the three lights in his sack), Cosh (a batter of 22), then Slip Away (a blow of 8).
+    // The Lamp-thief: Slip In (a blow of 8), then Snatch (a reach of 8, once for each of the three lights in his sack) and Cosh (a batter of 22).
     setup: fight(306, [card("WallA", "wall"), card("WallB", "wall"), card("BraceA", "brace")], { enemies: { Thief: 1 } }),
     script: [
-      // The Snatch's three reaches of 8: Guard 6 meets the first, and all pass the walls, which keep 10 each.
+      // The blow of 8 as he slips in: Guard 6, then 2 on WallB, the nearer the foes.
       work("{WallA}@0,{WallB}@1,{BraceA}@2"),
-      { expect: [{ check: "hp", is: 52 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 10)] },
-      // The walls mend to 15. The Cosh of 22, and no Guard: it batters WallB's 15 and WallA's 15 down at twice the strike
-      // (8 of it each), and 6 land on Wren.
+      { expect: [{ check: "hp", is: 70 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 8)] },
+      // The walls mend to 15 and 13. The Snatch's three reaches of 8: Guard 6 meets the first, and all pass the walls.
+      work("{BraceA}@2"),
+      { expect: [{ check: "hp", is: 52 }, seen("blocks.0.stands.health", 15), seen("blocks.1.stands.health", 13)] },
+      // The walls mend to 20 and 18. The Cosh of 22, and no Guard: it batters WallB's 18 down at twice the strike (9 of
+      // it) and WallA's 20 (10 of it), and 3 land on Wren.
       work(""),
       {
         expect: [
-          events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "walled:15@1/WallB", "broke:1@1/WallB", "walled:15@0/WallA", "broke:1@0/WallA"),
-          { check: "hp", is: 46 },
+          events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "walled:18@1/WallB", "broke:1@1/WallB", "walled:20@0/WallA", "broke:1@0/WallA"),
+          { check: "hp", is: 49 },
           seen("blocks.0.stands", null),
           seen("blocks.1.stands", null),
         ],
       },
-      // The walls built again. The blow of 8 as he slips away: Guard 6, then 2 on WallB.
-      work("{WallA}@0,{WallB}@1,{BraceA}@2"),
-      { expect: [{ check: "hp", is: 46 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 8)] },
+    ],
+  },
+
+  // ---- course.behind -----------------------------------------------------------------------------------------------
+  {
+    id: "behind",
+    title: "On Hard, from the second turn on, half of each blow comes from behind Wren: her Guard meets it, her wall takes the other half, and on turn one the wall took it all",
+    teaches: [],
+    // A Stair Watch in the caves: a Strike of 22, and then another.
+    setup: fight(11, [card("Wall", "wall", 4), card("Brace", "brace")], { difficulty: "hard", act: 2 }),
+    script: [
+      { expect: [seen("behind.boards", 1)] },
+      // Turn 1: 22 on the wall.
+      work("{Wall}@0"),
+      { expect: [{ check: "hp", is: 70 }, seen("behind.boards", 0)] },
+      // Turn 2: 11 of the 22 come from behind, 6 of them on her Guard; the other half is the wall's.
+      work("{Brace}@2"),
+      { expect: [{ check: "hp", is: 65 }, events("fired:4@0/Wall", "mended:24@0/Wall", "fired:1@2/Brace", "behind:11", "walled:11@0/Wall", "sign:1@2")] },
     ],
   },
 
@@ -309,7 +351,8 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       { expect: [events("fired:1@0/BraceA", "fired:1@3/PickA", "dug:2@3/PickA"), seen("dug", 2), seen("seam.ore", 2), { check: "enemyHp", enemy: "Bear", is: 47 }] },
       // A roots-metal Mattock hits 50.
       work("{Mattock}@0"),
-      { expect: [{ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore.2", is: 2 }] },
+      // The 2 dug, and the 3 a Fight chosen on the map pays (rule course.plain-pay).
+      { expect: [{ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore.2", is: 5 }] },
     ],
   },
   {

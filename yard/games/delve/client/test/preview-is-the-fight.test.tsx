@@ -10,8 +10,8 @@
 // card's face shows exactly the hits it deals.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, Game, GameEvent, GameState, LogEntry, RelicId, StatusStacks } from "../../../../packages/core/src/index.ts";
-import { dealsOf, deckCards, gameForRun, legalActions, newRun, observe, seed as runSeed, step } from "../../../../packages/core/src/index.ts";
+import type { CaseId, Game, GameEvent, GameState, LogEntry, Observation, RelicId, StatusStacks } from "../../../../packages/core/src/index.ts";
+import { dealsOf, deckCards, gameForRun, newRun, observe, seed as runSeed, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { OWN_STATUSES } from "../../content/statuses.ts";
@@ -39,9 +39,8 @@ function dealtByStep(s: GameState, payload: string, g: Game = game): number[] | 
   return end === undefined ? [] : flat(end.children).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [e.amount] : []));
 }
 
-/** Each laid card's face as the course draws it (course.tsx `LaidCard`), from the preview's own fires and hits. */
-function facesOf(s: GameState, payload: string, p: Preview, g: Game = game): { readonly name: string; readonly uid: number; readonly text: string; readonly ops: readonly CourseOp[] }[] {
-  const o = observe(g, s);
+/** Each laid card's face as the course draws it (course.tsx `LaidCard`), from the preview's own fires and hits, on the fight as `o` shows it. */
+function facesOf(o: Observation, payload: string, p: Preview, g: Game = game): { readonly name: string; readonly uid: number; readonly text: string; readonly ops: readonly CourseOp[] }[] {
   const dealt = dealtOf(p);
   return (rowOf(payload) ?? []).map((l) => {
     const c = o.run.deck.find((x) => (x.uid as unknown as number) === l.uid)!;
@@ -68,7 +67,8 @@ function sweep(t: Tally, label: string, deck: readonly KindKey[], tier: number, 
   const cards = deck.map((x) => ({ card: kindId(x) as never, upgraded: true, tier }));
   let s = encounterState(g, { caseId: caseId as CaseId, difficulty: "hard", soured: false, deck: cards, relics: relics as RelicId[], flags: [], hp: 90 }, seed);
   for (let turn = 0; turn < 3 && s.screen.screen === "encounter" && s.screen.enc.outcome === null; turn++) {
-    const pays = legalActions(g, s).flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [l.action.payload] : []));
+    const o = observe(g, s);
+    const pays = o.legal.flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [l.action.payload] : []));
     const picked = [...pays].sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).slice(0, 4);
     for (const payload of picked) {
       const p = preview(g, s, payload);
@@ -81,7 +81,7 @@ function sweep(t: Tally, label: string, deck: readonly KindKey[], tier: number, 
       t.rows++;
       if (JSON.stringify(p.dealt.map((d) => d.amount)) !== JSON.stringify(real)) t.wrong.push(`${where}: previewed ${p.dealt.map((d) => d.amount)}, dealt ${real}`);
       const dealt = dealtOf(p);
-      for (const f of facesOf(s, payload, p, g)) {
+      for (const f of facesOf(o, payload, p, g)) {
         const mine = strikes(dealt[f.uid] ?? [], f.ops);
         if (JSON.stringify(shown(f.text)) !== JSON.stringify(mine)) t.wrong.push(`${where}: ${f.name}'s face ${f.text} shows ${shown(f.text)}, it deals ${mine}`);
       }
@@ -136,7 +136,9 @@ describe("the damage preview is the fight (LN446, LN457)", () => {
     const cases = Object.values(game.content.cases).filter((c) => c.act === 1);
     for (let i = 0; i < deck.length; i += 3) sweep(t, id, [...deck.slice(i), ...deck].slice(0, 8), 1, [], cases[i % cases.length]!.id, 7000 + i, dealt);
     expect(t.wrong.slice(0, 12), `${t.wrong.length} wrong in ${t.rows} rows`).toEqual([]);
-    expect(t.hitRows).toBeGreaterThan(5);
+    // Under Stop Hitting Yourself no Work hits anything: what goes back does so in the foes' turn (test/deal-rules.test.ts).
+    if (id === "stop-hitting-yourself") expect(t.hitRows).toBe(0);
+    else expect(t.hitRows).toBeGreaterThan(5);
   });
 
   // The instance the owner names (LN445): an edge the smith's cards fire more than once. Before the mend its face showed
@@ -213,7 +215,8 @@ describe("a laid face shows every strike a fire makes on one foe (ADDENDUM 10 it
           if (s.screen.screen !== "encounter") continue;
           const uid = s.screen.enc.piles.hand.map((h) => h.uid as unknown as number).find((u) => s.run.deck[u as never]?.card === kindId(k));
           if (uid === undefined) continue;
-          const turn = [0, 1, 2, 3].map((at) => turnOf(game, s, [{ uid, at }])).find((x) => x !== null) ?? null;
+          let turn: ReturnType<typeof turnOf> = null;
+          for (let at = 0; at < 4 && turn === null; at++) turn = turnOf(game, s, [{ uid, at }]);
           if (turn === null) continue;
           laid++;
           const dealt = turn.dealt[uid] ?? [];
@@ -235,8 +238,10 @@ describe("a laid face shows every strike a fire makes on one foe (ADDENDUM 10 it
 });
 
 // The owner's fresh player, 2026-12-22: under Raise the Fold a laid Drystone Wall's face showed a hit of 5, and its words
-// never said it hits. Held for every wall the pool lays beside a Fold.
+// never said it hits. Held for every wall the pool lays beside a Fold, with a card laid just right of it, which has it hit
+// (the Fold's rule since 2026-12-23).
 describe("a wall that hits under a Fold", () => {
+  // The Brace laid just right of each has it hit.
   it("says so in its words, by the hit its face shows", () => {
     const first = Object.values(game.content.cases).find((c) => c.act === 1)!;
     const walls = (Object.keys(KINDS) as KindKey[]).filter((k) => k !== "fold" && game.content.cards[kindId(k)] !== undefined && cardData(game, kindId(k))?.wall !== undefined);
@@ -247,7 +252,9 @@ describe("a wall that hits under a Fold", () => {
       if (inner.screen.screen !== "encounter") throw new Error("no fight");
       const uidOf = (x: KindKey): number => inner.screen.screen === "encounter" ? (inner.screen.enc.piles.hand.find((h) => inner.run.deck[h.uid]?.card === kindId(x))!.uid as unknown as number) : -1;
       const uid = uidOf(k);
-      const o = engine.observe({ inner, row: [{ uid: uidOf("fold"), at: 0 }, { uid, at: 1 }] });
+      const wall = [{ uid: uidOf("fold"), at: 0 }, { uid, at: 1 }];
+      const width = engine.observe({ inner, row: wall }).turn!.widths[uid]!;
+      const o = engine.observe({ inner, row: [...wall, { uid: uidOf("brace"), at: 1 + width }] });
       const dealt = o.turn?.dealt[uid] ?? [];
       const face = rowFace(o, uid)!;
       const said = laidWords(o, uid, face.said).line;

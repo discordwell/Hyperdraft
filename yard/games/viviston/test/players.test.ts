@@ -6,6 +6,11 @@ import { NUMBERS } from "../content/numbers.ts";
 import { start } from "../fight/engine.ts";
 import { player, playOut, PLAYERS } from "../fight/players.ts";
 import type { State } from "../fight/types.ts";
+import { run } from "../content/index.ts";
+import { PARTS } from "../content/cards.ts";
+import { SAVES } from "../content/worths.ts";
+import { bestFurther, HABITS, worst } from "../players/captain.ts";
+import type { CardInDeck, Way } from "../rules/types.ts";
 import { board, K, press } from "./board.ts";
 
 const DECK = ["palm", "palm", "palm", "palm", "palm", "seam", "seam", "sling", "sling", "greatArm", "whip", "coatHooks", "hug"];
@@ -55,4 +60,29 @@ it("sees that somebody aboard gives what she lets go of to another hand, which t
     while (s.turn === 1 && s.over === null) s = press(s, play(s));
     expect(s.foes.length === 0).toBe(throws);
   }
+});
+
+// 2026-12-23: it sent a Suture home, which she misses more than one Palm of five.
+it.each(["known", "looks"] as const)("sends a Palm home before a Suture, unless a Paired one has a grip by it (%s)", (taste) => {
+  const card = (id: string, way: Way | null = null): CardInDeck => ({ uid: `${id}-${way}`, id, level: way ? 1 : 0, way, from: "start" });
+  const goes = (...deck: CardInDeck[]): string => worst({ deck }, { ...HABITS, taste }).uid;
+  expect(goes(card("greatArm"), card("seam"), card("palm"))).toBe("palm-null");
+  expect(goes(card("greatArm"), card("palm"), card("seam"), card("palm", "own"))).toBe("seam-null");
+});
+
+describe("the player who knows what every part saves", () => {
+  // 2026-12-23: it grew every Sling to Double Cast, whose number said several times what it saves in the fights of a run.
+  it.each([
+    ["sling", "metal"], ["bigLoudOne", "own"], ["letterbox", "own"], ["politeCough", "own"], ["oneWithButtons", "metal"], ["sorryGun", "own"], ["palm", "own"],
+  ] as const)("grows %s the way that was measured to save more: %s", (id, way) => {
+    const s = { ...run.newRun({ seed: 1, difficulty: "hard" }), deck: [{ uid: "a", id, level: 0, way: null, from: "start" }] satisfies CardInDeck[] };
+    expect(bestFurther(s, HABITS)).toMatchObject({ uid: "a", way });
+  });
+  it("has a number for every part that can be found, and none thinks less of a part grown further", () => {
+    for (const { id } of Object.values(PARTS).filter((p) => p.rarity !== "burden")) {
+      const [plain, own, metal] = SAVES[id] ?? expect.fail(`${id} was never measured`);
+      expect(Math.min(own, metal), id).toBeGreaterThanOrEqual(plain);
+    }
+    expect(Object.keys(SAVES).filter((id) => !(id in PARTS))).toEqual([]);
+  });
 });

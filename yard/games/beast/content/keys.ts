@@ -12,7 +12,7 @@ export { PREFIX };
 /**
  * The simulation's eight kinds of thing (synthesis 16.1), at Act 1's size, as the pack unit writes them in
  * `content/things.ts`: nerve and push a hall moth 8 and 4, a chair 8 and 3 (Safe); a night guard 14 and 5, drain hands
- * 10 and 4, a rat swarm 19 and 7 (Euclid); the thing with a thousand eyes 29 and 11, the Hall Monitor 34 and 13, the
+ * 10 and 4, a rat swarm 19 and 2 (Euclid); the thing with a thousand eyes 29 and 11, the Hall Monitor 34 and 13, the
  * boss 68 and 23 (Keter). Their hits are `sim.py`'s `FOES` (v0.5's less a fifth); the boss hits 6, 8, 4 twice and 14,
  * and counts 1 each move (`mech.cage.counts`). The boss was the Counting Man; since A4 r3 he is the Grey Man (LN701,
  * LN716: in his place, at his size), key `grey`.

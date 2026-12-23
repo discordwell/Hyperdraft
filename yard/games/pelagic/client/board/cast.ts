@@ -1,0 +1,451 @@
+// The animals of the fight, the game's own 3D ones (skin/cast.ts), drawn on a clear canvas over the painted water: each
+// at its place, turn, size and posture, one over another in the order the scene gives. Where a browser makes no WebGL2
+// they are the same animals' flat drawings, in the same places.
+
+import * as T from "three";
+import type { Act } from "../../skin/palette.ts";
+import { makeCast, subjectOf } from "../../skin/cast.ts";
+import type { Aim } from "../../skin/cephalopods.ts";
+import { ARMS } from "../../skin/cephalopods.ts";
+import type { Motion } from "../../skin/poses.ts";
+import { eyeOf, portrait, profile } from "../../skin/profile.ts";
+import { svg } from "../../skin/sea.ts";
+import { partAt } from "./end.ts";
+import type { Fore, Measure, Pt, Step } from "./measure.ts";
+import { FORE, SHUT, lerp } from "./measure.ts";
+import { WATER } from "./skin-paint.ts";
+
+/** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `roll` how far over it has rolled on its own length (1: belly up), `light` 0 to 1, `pale` 0 to 1; `glass` how clear it has gone, 0 to 1, and `dark` how dark it is inside that; `shape` how much of it is only its shape against the water, 0 to 1. */
+export type Figure = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly h: number; readonly rot: number; readonly f: number; readonly roll: number; readonly motion: Motion; readonly light: number; readonly pale: number; readonly glass?: number; readonly dark?: number; readonly shape?: number } & Shown;
+type Shown = {
+  /** It is inside another, that is drawn before it: so far from the middle of what that one's drawing names `maw`. */
+  readonly within?: { readonly of: string; readonly x: number; readonly y: number };
+  /** Only the parts of its drawing marked so (skin/hunters.ts), once more, over whoever was drawn since. */
+  readonly part?: string;
+  /** It has come apart (end.ts `partAt`): how far, how long it was, whether what is loose of it floats up, and how far each of it turns to lie `flat`. */
+  readonly apart?: { readonly k: number; readonly long: number; readonly up: boolean; readonly flat?: number };
+  /** What blows have left on it (blows.ts `Mark`): seen on the bodies drawn so far, and nowhere beside them. */
+  readonly sores?: readonly { readonly on: Spot; readonly look: readonly Dot[]; readonly alpha: number }[];
+  /** The page asks where its eye is (`marks`, `eye`). */
+  readonly eye?: boolean;
+  /** Whom its long arms reach for, and how much of the way there each has gone (skin/cephalopods.ts `Aim`). */
+  readonly aims?: readonly (Pt & { readonly way: number })[];
+};
+/** A place on an animal's own body, and which way the blow that found it went: it goes with that part of it, as it is drawn now. */
+export type Spot = () => Pt & { readonly rot: number };
+/** One round or long spot of a mark, in the stage's units. */
+export type Dot = Pt & { readonly rx: number; readonly ry: number; readonly rot: number; readonly col: string };
+export type Slice = Pt & { readonly foot: number };
+/** Where the part of an animal its drawing names `tip` is, and how big, where that is a round thing (`userData.r`). */
+export type Tip = Pt & { readonly r: number };
+
+export type Cast = {
+  size(w: number, h: number, ratio: number): void;
+  draw(list: readonly Figure[], m: Measure): void;
+  /** Where the part of an animal that its drawing names `tip` was drawn last (the Thresher's tail, the Swallower's belly, the Seal's nose), or null. */
+  tip(): Tip | null;
+  /** Where the end of each of its long arms was drawn last (`arm0`, `arm1`, ...), and the middle of its mouth (`maw`). */
+  marks(): ReadonlyMap<string, Pt>;
+  /** What an animal strikes with, measured on its drawing; of a school, with so many `of` it drawn. */
+  fore(art: string, of?: number): Fore;
+  /** Where a blow at `p` that goes the way (`dx`, `dy`) is on an animal's body, as it was drawn last: the nearest of it there is room on for a mark so large, and clear of those it has. Null where there is no body to find. */
+  spot(id: string, p: Pt & Pick<Step, "dx" | "dy">, r: number, taken: readonly Pt[]): Spot | null;
+  /** The middle and the foot of what the water shows of an animal, as it was drawn last, a share `u` of that behind its front. Null where there is no body to find. */
+  slice(id: string, u: number): Slice | null;
+  destroy(): void;
+};
+
+function release(root: T.Object3D): void {
+  root.traverse((node) => {
+    if (!(node instanceof T.Mesh)) return;
+    node.geometry.dispose();
+    for (const material of [node.material].flat()) material.dispose();
+  });
+  root.removeFromParent();
+}
+
+/** The view is five units high, as every stage of the skin's is: the ink round an animal is measured in it (skin/sculpt.ts `outlineHull`). */
+const HIGH = 5;
+
+/** A place on the part of it that has its near eye, so that it is found however it lies. */
+function eyeIn(art: string, model: ReturnType<typeof makeCast>): T.Object3D | null {
+  const subject = subjectOf(art);
+  const e = subject === null ? null : eyeOf(subject.id);
+  if (subject === null || e === null) return null;
+  const { w, h } = profile(subject.id, "blue", true);
+  const eye = new T.Object3D();
+  model.root.updateMatrixWorld(true);
+  const at = new T.Vector3(((subject.flip ? -1 : 1) * e.x * w) / h, -e.y, 0);
+  const seen = new T.Raycaster(new T.Vector3(at.x, at.y, 9), new T.Vector3(0, 0, -1)).intersectObject(model.root, true)[0];
+  const part = seen?.object.parent ?? model.body;
+  eye.position.copy(part.worldToLocal(seen?.point ?? at));
+  part.add(eye);
+  return eye;
+}
+
+const fores = new Map<string, Fore>();
+/** Measured once: the middle of what lies in the first few parts of its length as it strikes, and in the last few; and in the first as its jaws have shut. */
+function foremost(art: string, of?: number): Fore {
+  const id = `${art} ${of ?? ""}`;
+  const had = fores.get(id);
+  if (had !== undefined) return had;
+  const { root, hold } = makeCast(art);
+  const way = subjectOf(art)?.flip === false ? -1 : 1;
+  const at = new T.Vector3();
+  const ends = (strike: number): readonly [Pt, Pt] => {
+    hold({ t: 1, breath: 0, strike, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0, ...(of === undefined ? {} : { n: of }) }, 1, 0);
+    root.updateMatrixWorld(true);
+    const all: Pt[] = [];
+    root.traverseVisible((node) => {
+      if (!(node instanceof T.Mesh)) return;
+      const pts = node.geometry.getAttribute("position");
+      for (let i = 0; i < pts.count; i += 3) {
+        at.fromBufferAttribute(pts, i).applyMatrix4(node.matrixWorld);
+        all.push({ x: at.x * way, y: -at.y });
+      }
+    });
+    const [from, to] = all.reduce(([a, b], q) => [Math.min(a, q.x), Math.max(b, q.x)], [Infinity, -Infinity]);
+    const end = (x: number): Pt => {
+      const near = all.filter((q) => Math.abs(q.x - x) < (to - from) * 0.05);
+      return { x, y: near.reduce((y, q) => y + q.y, 0) / Math.max(1, near.length) };
+    };
+    return [end(from), end(to)];
+  };
+  const [front, tail] = ends(1);
+  const fore = { at: front, tail, shut: ends(SHUT)[0] };
+  fores.set(id, fore);
+  root.traverse((node) => {
+    if (!(node instanceof T.Mesh)) return;
+    node.geometry.dispose();
+    for (const material of [node.material].flat()) material.dispose();
+  });
+  return fore;
+}
+
+/** Its colour is laid on by how much there is under it: where nothing has been drawn it is not seen. */
+const soreInk = (): T.ShaderMaterial => new T.ShaderMaterial({
+  uniforms: { alpha: { value: 1 } },
+  vertexShader: "attribute vec3 tint; varying vec3 c; void main(){ c = tint; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+  fragmentShader: "uniform float alpha; varying vec3 c; void main(){ gl_FragColor = vec4(c*alpha, alpha); }",
+  depthTest: false, depthWrite: false, transparent: true, side: T.DoubleSide,
+  blending: T.CustomBlending, blendSrc: T.DstAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor,
+});
+function soreOf(look: readonly Dot[]): T.Mesh {
+  const ROUND = 14;
+  const [xyz, tint]: [number[], number[]] = [[], []];
+  for (const d of look) {
+    const col = new T.Color(d.col).convertLinearToSRGB();
+    const [c, s] = [Math.cos(d.rot), Math.sin(d.rot)];
+    const rim = (i: number): readonly [number, number] => {
+      const [x, y] = [d.rx * Math.cos((i / ROUND) * 2 * Math.PI), d.ry * Math.sin((i / ROUND) * 2 * Math.PI)];
+      return [d.x + x * c - y * s, d.y + x * s + y * c];
+    };
+    for (let i = 0; i < ROUND; i++) for (const [x, y] of [[d.x, d.y] as const, rim(i), rim(i + 1)]) {
+      xyz.push(x, y, 0);
+      tint.push(col.r, col.g, col.b);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));
+  g.setAttribute("tint", new T.Float32BufferAttribute(tint, 3));
+  return new T.Mesh(g, soreInk());
+}
+
+const NAMED: readonly string[] = ["lap", ...Array.from({ length: 8 }, (_, i) => [`elbow${i}`, `wrist${i}`, `root${i}`]).flat()];
+
+export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast {
+  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+  renderer.autoClear = false;
+  renderer.setClearColor(0x000000, 0);
+  const camera = new T.OrthographicCamera(-1, 1, HIGH / 2, -HIGH / 2, 0.01, 50);
+  camera.position.z = 10;
+  type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly eye: T.Object3D | null; readonly arms: readonly T.Object3D[]; /** What else of it the page asks the place of: Maren's wrists, the jelly in Mother Holdfast's lap, where her arms leave her. */ readonly named: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[]; /** Those of them that are not the ink round it. */ readonly skin: readonly T.Mesh[] };
+  const made = new Map<string, Made>();
+  const marks = new Map<string, Pt>();
+  const partOf = (node: T.Object3D | null): string | null => (node === null ? null : ((node.userData["part"] as string | undefined) ?? partOf(node.parent)));
+  let W = 0;
+  let H = 0;
+  let tip: Tip | null = null;
+  let last: Measure | null = null;
+  const sores = new Map<readonly Dot[], T.Mesh>();
+  const at = new T.Vector3();
+  const ray = new T.Raycaster(new T.Vector3(), new T.Vector3());
+  /** What of an animal is seen at a place of the view: a mirrored one shows its far side to a ray, so it is asked from both. */
+  const seenAt = (a: Made, x: number, y: number): T.Intersection | undefined => {
+    for (const z of [1, -1]) {
+      ray.ray.origin.set(x, y, 9 * z);
+      ray.ray.direction.set(0, 0, -z);
+      const hit = ray.intersectObjects([...a.skin], false)[0];
+      if (hit !== undefined) return hit;
+    }
+    return undefined;
+  };
+  return {
+    tip: () => tip,
+    marks: () => marks,
+    fore: foremost,
+    spot(id, p, r, taken) {
+      const a = made.get(id);
+      const m = last;
+      if (a === undefined || m === null) return null;
+      const unit = HIGH / m.H;
+      const view = (x: number, y: number): readonly [number, number] => [(x - m.W / 2) * unit, (m.H / 2 - y) * unit];
+      a.group.updateMatrixWorld(true);
+      const wide = new T.Box3().setFromObject(a.group).getSize(at).x / unit;
+      let best: { readonly cost: number; readonly x: number; readonly y: number } | null = null;
+      // Along the way it went, then beside that way, a little further each time.
+      for (let side = 0; side < 7; side++) for (const way of side === 0 ? [0] : [-1, 1]) for (let on = -r; on < wide; on += r * 0.5) {
+        const off = side * way * r * 0.8;
+        const cost = Math.max(0, on) + 1.6 * Math.abs(off);
+        if (best !== null && cost >= best.cost) break;
+        const [x, y] = [p.x + p.dx * on - p.dy * off, p.y + p.dy * on + p.dx * off];
+        if (taken.some((q) => Math.hypot(q.x - x, q.y - y) < r * 1.7) || seenAt(a, ...view(x, y)) === undefined) continue;
+        // On the end of an arm there is no room for it.
+        const room = [[0.7, 0], [-0.5, 0], [0, 0.6], [0, -0.6]].filter(([u, v]) => seenAt(a, ...view(x + r * (p.dx * u! - p.dy * v!), y + r * (p.dy * u! + p.dx * v!))) !== undefined).length;
+        if (room > 2) best = { cost, x, y };
+      }
+      const hit = best === null ? undefined : seenAt(a, ...view(best.x, best.y));
+      if (best === null || hit === undefined) return null;
+      const part = hit.object;
+      const here = part.worldToLocal(hit.point.clone());
+      const ahead = part.worldToLocal(hit.point.clone().add(at.set(p.dx, -p.dy, 0).multiplyScalar(20 * unit)));
+      return () => {
+        const q = part.localToWorld(at.copy(here));
+        const [x, y] = [q.x, q.y];
+        const to = part.localToWorld(at.copy(ahead));
+        return { x: x / unit + m.W / 2, y: m.H / 2 - y / unit, rot: Math.atan2(y - to.y, to.x - x) };
+      };
+    },
+    slice(id, u) {
+      const a = made.get(id);
+      const m = last;
+      if (a === undefined || m === null) return null;
+      a.group.updateMatrixWorld(true);
+      const unit = HIGH / m.H;
+      const pts: Pt[] = [];
+      for (const node of a.skin) {
+        const from = node.geometry.getAttribute("position");
+        for (let i = 0; i < from.count; i += 3) {
+          at.fromBufferAttribute(from, i).applyMatrix4(node.matrixWorld);
+          const p = { x: at.x / unit + m.W / 2, y: m.H / 2 - at.y / unit };
+          if (p.y > 6 && p.y < m.H - 6) pts.push(p);
+        }
+      }
+      if (pts.length === 0) return null;
+      const [l, r] = pts.reduce(([x0, x1], q) => [Math.min(x0, q.x), Math.max(x1, q.x)], [Infinity, -Infinity]);
+      const x = a.group.scale.x * a.flip > 0 ? lerp(r, l, u) : lerp(l, r, u);
+      const near = pts.filter((q) => Math.abs(q.x - x) < Math.max(4, (r - l) * 0.05));
+      if (near.length === 0) return null;
+      // The one in the middle: what floats off it does not count for more than there is of it.
+      const ys = near.map((q) => q.y).sort((p, q) => p - q);
+      return { x, y: ys[ys.length >> 1]!, foot: ys.at(-1)! };
+    },
+    size(w, h, ratio) {
+      const nw = Math.max(1, Math.round(w * ratio));
+      const nh = Math.max(1, Math.round(h * ratio));
+      if (nw === W && nh === H) return;
+      W = nw;
+      H = nh;
+      renderer.setSize(W, H, false);
+      camera.right = ((HIGH / 2) * W) / H;
+      camera.left = -camera.right;
+      camera.updateProjectionMatrix();
+    },
+    draw(list, m) {
+      const seen = new Set(list.map((x) => x.id));
+      for (const [id, x] of made) if (!seen.has(id)) {
+        release(x.group);
+        made.delete(id);
+      }
+      const seenOn = new Set(list.flatMap((x) => (x.sores ?? []).map((q) => q.look)));
+      for (const [look, sore] of sores) if (!seenOn.has(look)) {
+        release(sore);
+        sores.delete(look);
+      }
+      renderer.clear();
+      last = m;
+      tip = null;
+      marks.clear();
+      const unit = HIGH / m.H;
+      const onStage = (v: T.Vector3): Pt => ({ x: v.x / unit + m.W / 2, y: m.H / 2 - v.y / unit });
+      for (const x of list) {
+        let a = made.get(x.id);
+        if (a !== undefined && a.art !== x.art) {
+          release(a.group);
+          a = undefined;
+        }
+        if (a === undefined) {
+          const model = makeCast(x.art, act, torn);
+          const parts: (readonly [T.Mesh, string | null])[] = [];
+          model.root.traverse((node) => node instanceof T.Mesh && parts.push([node, partOf(node)]));
+          const group = new T.Group();
+          // It rolls on its own length first, then turns in the water.
+          group.rotation.order = "ZYX";
+          group.add(model.root);
+          a = { art: x.art, group, model, eye: eyeIn(x.art, model), flip: subjectOf(x.art)?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), named: NAMED.flatMap((name) => model.root.getObjectByName(name) ?? []), parts, skin: parts.flatMap(([mesh]) => (mesh.material instanceof T.Material && mesh.material.side === T.BackSide ? [] : [mesh])) };
+          made.set(x.id, a);
+        }
+        if (x.part !== undefined) {
+          for (const [mesh, part] of a.parts) mesh.visible = part === x.part || (x.part === "front" && part === "teeth");
+          a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark, x.shape);
+          renderer.clearDepth();
+          renderer.render(a.group, camera);
+          for (const [mesh] of a.parts) mesh.visible = true;
+          continue;
+        }
+        const k = x.h * unit;
+        // The model faces as its key says; turning about, it comes round toward the eye, head first (it stands a little
+        // toward the eye already, so it needs less than the quarter turn).
+        a.group.position.set((x.x - m.W / 2) * unit, (m.H / 2 - x.y) * unit, 0);
+        const host = x.within === undefined ? undefined : made.get(x.within.of);
+        if (host?.maw != null) {
+          host.maw.getWorldPosition(at);
+          a.group.position.set(at.x + x.within!.x * unit, at.y - x.within!.y * unit, 0);
+        }
+        // Rolling over it shows its back, round as it is, and comes up mirrored: the far side of it is never drawn.
+        const over = x.roll > 0.5;
+        const way = x.f < 0 ? -1 : 1;
+        a.group.scale.set(k * way * a.flip, over ? -k : k, k);
+        a.group.rotation.set(Math.PI * (over ? x.roll - 1 : x.roll), -way * 0.74 * Math.acos(Math.min(1, Math.abs(x.f))), -x.rot);
+        a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark, x.shape);
+        if (x.apart !== undefined) {
+          const { k: far, long, up, flat } = x.apart;
+          a.group.updateMatrixWorld(true);
+          a.model.parts((i, n, x, y) => {
+            const q = partAt(i, n, far, long, up, { x: x / unit, y: -y / unit }, flat);
+            return { x: q.x * unit, y: -q.y * unit, rot: q.rot, light: q.light };
+          });
+        }
+        if (x.eye === true && a.eye !== null) {
+          a.group.updateMatrixWorld(true);
+          marks.set("eye", onStage(a.eye.getWorldPosition(at)));
+        }
+        if (a.maw !== null) {
+          a.group.updateMatrixWorld(true);
+          marks.set("maw", onStage(a.maw.getWorldPosition(at)));
+        }
+        if (a.named.length > 0) {
+          a.group.updateMatrixWorld(true);
+          for (const node of a.named) marks.set(node.name, onStage(node.getWorldPosition(at)));
+        }
+        if (x.aims !== undefined && a.arms.length > 0) {
+          a.group.updateMatrixWorld(true);
+          x.aims.forEach((to, i) => {
+            const arm = a!.arms[i];
+            if (arm === undefined || to.way <= 0) return;
+            arm.parent!.worldToLocal(at.set((to.x - m.W / 2) * unit, (m.H / 2 - to.y) * unit, arm.getWorldPosition(new T.Vector3()).z)).sub(arm.position);
+            (arm.userData["aim"] as Aim)(at.x, at.y, to.way);
+            arm.updateMatrixWorld(true);
+            marks.set(arm.name, onStage(arm.children.at(-1)!.localToWorld(at.set(30, 0, 0))));
+          });
+        }
+        if (a.tip !== null) {
+          a.group.updateMatrixWorld(true);
+          a.tip.getWorldPosition(at);
+          const { x: tx, y: ty } = at;
+          tip = { x: tx / unit + m.W / 2, y: m.H / 2 - ty / unit, r: (Number(a.tip.userData["r"] ?? 0) * Math.abs(a.tip.getWorldScale(at).y)) / unit };
+        }
+        // Each over the one before it, whole: no fin of one runs through another.
+        renderer.clearDepth();
+        renderer.render(a.group, camera);
+        for (const q of x.sores ?? []) {
+          let sore = sores.get(q.look);
+          if (sore === undefined) sores.set(q.look, (sore = soreOf(q.look)));
+          const p = q.on();
+          sore.position.set((p.x - m.W / 2) * unit, (m.H / 2 - p.y) * unit, 0);
+          sore.rotation.z = -p.rot;
+          sore.scale.set(unit, -unit, 1);
+          (sore.material as T.ShaderMaterial).uniforms["alpha"]!.value = q.alpha;
+          renderer.render(sore, camera);
+        }
+      }
+    },
+    destroy() {
+      for (const x of made.values()) release(x.group);
+      for (const x of sores.values()) release(x);
+      made.clear();
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
+}
+
+// ---- flat drawings -------------------------------------------------------------------------------------------------------
+
+type Sheet = { readonly img: HTMLImageElement; readonly w: number; readonly h: number; ready: boolean };
+const sheets = new Map<string, Sheet>();
+let landed: () => void = () => {};
+/** Told when a flat drawing has loaded, so a page at rest is drawn again with it. */
+export const onSheet = (fn: () => void): void => void (landed = fn);
+
+/** An animal's flat drawing, or its shape alone in one ink, as a picture made once. */
+function sheet(art: string, act: Act, ink: string | undefined): Sheet | null {
+  const subject = subjectOf(art);
+  if (subject === null) return null;
+  const key = `${subject.id}/${act}/${ink ?? ""}`;
+  let s = sheets.get(key);
+  if (s === undefined) {
+    const d = profile(subject.id, act, true);
+    const h = 220;
+    const w = Math.ceil((h * d.w) / d.h);
+    const img = new Image();
+    s = { img, w, h, ready: false };
+    const at = s;
+    img.onload = () => {
+      at.ready = true;
+      landed();
+    };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg({ w, h }, w, h, portrait(subject.id, act, w / 2, h / 2, w, h, false, 0, ink, true), "xMidYMid meet"))}`;
+    sheets.set(key, s);
+  }
+  return s.ready ? s : null;
+}
+
+/** An animal's flat drawing at a place, in the pen's own units. */
+export function drawFlat(g: CanvasRenderingContext2D, x: Pick<Figure, "art" | "x" | "y" | "h" | "rot" | "f" | "roll">, act: Act, alpha: number, ink?: string): void {
+  const s = sheet(x.art, act, ink);
+  if (s === null || alpha < 0.02) return;
+  const w = (x.h * s.w) / s.h;
+  g.save();
+  g.globalAlpha *= alpha;
+  g.translate(x.x, x.y);
+  g.rotate(x.rot);
+  g.scale(x.f, Math.cos(Math.PI * x.roll));
+  g.drawImage(s.img, -w / 2, -x.h / 2, w, x.h);
+  g.restore();
+}
+
+export function castFlat(canvas: HTMLCanvasElement, act: Act): Cast {
+  const g = canvas.getContext("2d");
+  return {
+    tip: () => null,
+    marks: () => new Map(),
+    fore: () => FORE,
+    spot: () => null,
+    slice: () => null,
+    size(w, h, ratio) {
+      const W = Math.max(1, Math.round(w * ratio));
+      const H = Math.max(1, Math.round(h * ratio));
+      if (canvas.width !== W) canvas.width = W;
+      if (canvas.height !== H) canvas.height = H;
+    },
+    draw(list, m) {
+      if (g === null) return;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      const k = canvas.height / m.H;
+      g.setTransform(k, 0, 0, k, 0, 0);
+      for (const y of list) {
+        if (y.part !== undefined) continue;
+        const host = y.within === undefined ? undefined : list.find((q) => q.id === y.within!.of);
+        const x = host === undefined ? y : { ...y, x: host.x - host.h * 0.36 + y.within!.x, y: host.y + host.h * 0.06 + y.within!.y };
+        drawFlat(g, x, act, 1 - 0.62 * (x.glass ?? 0) * (1 - (x.dark ?? 0)));
+        if ((x.dark ?? 0) > 0.05) drawFlat(g, x, act, 0.8 * x.dark!, WATER.gloom);
+        if (x.pale > 0.05) drawFlat(g, x, act, 0.6 * x.pale, WATER.pale);
+        if ((x.shape ?? 0) > 0.05) drawFlat(g, x, act, x.shape!, WATER.shape);
+        if (x.light < 0.95) drawFlat(g, x, act, (1 - x.light) * 0.8, WATER.shaded);
+      }
+    },
+    destroy() {},
+  };
+}

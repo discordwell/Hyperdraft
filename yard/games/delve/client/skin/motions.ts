@@ -22,6 +22,8 @@ export type Motion<B = Body> = {
   readonly backs?: Partial<B>;
   /** It goes on round to its next blow, and is never drawn back. */
   readonly round?: true;
+  /** What it strikes with is down so far (0 to 1) from one landing to the next, where the blow has a way to go from there. */
+  readonly down?: number;
 };
 
 const HALF = .5;
@@ -34,7 +36,7 @@ export function poseAt<B extends Numbers<B>>(m: Motion<B>, at: number, next = 0,
   if (next <= 0) return body;
   if (m.round) return next < .7 ? track(m.keys, HALF+next*.55, from) : track(m.keys, .4+(next-.7)/3, from);
   const hit = track(m.keys, HALF, from), up = { ...track(m.keys, topOf(m), from), ...m.backs };
-  const f = next < .55 ? out(next/.55) : 1-fall((next-.55)/.45);
+  const u = Math.min(1, next/(m.down ?? 1)), f = u < .55 ? out(u/.55) : 1-fall((u-.55)/.45);
   return Object.fromEntries((Object.keys(from) as (keyof B & string)[]).map(k => [k, hit[k]+(up[k]-hit[k])*f])) as unknown as B;
 }
 type Numbers<B> = { readonly [K in keyof B]: number };

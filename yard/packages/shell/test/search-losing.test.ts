@@ -45,6 +45,6 @@ describe("a question of how a term is lost", () => {
   it("leaves a question of how to make it, and a losing word inside a thing's name, as they were", () => {
     expect(ask("how do I get cracks").answer).toContain("Made by Feather and Plug");
     expect(ask("how do I give a foe Cracks").answer).toContain("To give a foe Cracks, lay Wedge");
-    expect(ask("does Break Guard give guard").answer).toContain("Made by Brace");
+    expect(ask("does Break Guard give guard").answer.endsWith(short("t:guard"))).toBe(true);
   });
 });

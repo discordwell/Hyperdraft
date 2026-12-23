@@ -2,11 +2,20 @@
 // short-lived marks of a blow.
 
 import type { StageProbe } from "../../../../packages/shell/src/game.ts";
+import type { Painted } from "../../../../packages/shell/src/art/coming.ts";
 import type { Fx } from "../../../../packages/shell/src/stage/director.ts";
 import { INK as I, stageInk, type Lighting } from "../skin.tsx";
 import type { Stamp } from "./batch.ts";
 import { onGrid } from "./cast.ts";
 import { Raster, cached } from "./voxels.ts";
+
+/** The picture without its lowest `rows`: of one that stands so deep in the ground. */
+export function buried(r: Raster, rows: number): Raster {
+  if (rows <= 0) return r;
+  const top = new Raster(r.w, Math.max(1, r.h-rows));
+  for (let i = 0; i < top.pixels.length; i++) top.pixels[i] = r.pixels[i]!;
+  return top;
+}
 
 // The title and reward use these surfaces directly. The fight uploads
 // each distinct surface to the GPU once per sheet.
@@ -36,28 +45,87 @@ export function surface(r: Raster, light: Lighting = 0) {
   return canvas;
 }
 
+/** How far a body's Cracks have run on over it (0 to 1), and how wide they gape (0 to 1, and to 2 where they run together as one falls to them). */
+export type Cracked = { readonly run: number; readonly gape: number };
+/** Each crack from the middle of the breast: the way it goes, how far, of the figure's height, and what it bends by. */
+const CRACKS = [[.35, 1, .5, 1], [-.5, .9, .42, 2], [.9, -.45, .3, 3], [-.8, -.6, .34, 4], [.15, -1, .3, 5], [-1, .25, .26, 6], [1, .4, .28, 7]] as const;
+const crackedOf = new WeakMap<Raster, Map<string, Raster>>();
+/** The figure with its Cracks open: dark, with what is under the stone lit along one side of each as they gape. */
+export function cracked(r: Raster, { run, gape }: Cracked): Raster {
+  const far = Math.round(run*6), wide = Math.round(gape*3), key = `${far}:${wide}`;
+  if (far === 0) return r;
+  const made = crackedOf.get(r) ?? new Map<string, Raster>(), had = made.get(key);
+  if (had !== undefined) return had;
+  const out = new Raster(r.w, r.h);
+  for (let i = 0; i < r.pixels.length; i++) out.pixels[i] = r.pixels[i]!;
+  const put = (x: number, y: number, ink: string) => { const at = Math.round(y)*r.w+Math.round(x); if (x >= 0 && x < r.w && y >= 0 && y < r.h && r.pixels[at]) out.pixels[at] = ink; };
+  // All that is lit first, and the dark of them all over that, so that where two meet they are one.
+  for (const lit of [true, false]) for (const [dx, dy, reach, seed] of CRACKS) {
+    const long = reach*r.h, much = Math.max(1, r.h/70);
+    let x = r.w*.5, y = r.h*.5;
+    for (let i = 0; i < long*far/6; i++) {
+      const bend = Math.sin(Math.floor(i/(3*much))*2.4+seed*1.7)*.9;
+      x += dx*.8-dy*bend*.7;
+      y += dy*.8+dx*bend*.7;
+      const half = Math.round(wide*much*.6*(1-i/long)), edge = Math.round(Math.min(3, wide)*much*.5);
+      if (lit) for (let a = 1; a <= edge; a++) put(x+half+a, y, I.hit);
+      else for (let a = -half; a <= half; a++) put(x+a, y, I.coal);
+    }
+  }
+  made.set(key, out);
+  crackedOf.set(r, made);
+  return out;
+}
+
 export const solid = cached(12, ink => {
   const r = new Raster(1, 1);
   r.fill(0, 0, 1, 1, ink);
   return surface(r);
 });
 
-export const shadow = cached(24, key => {
+const underfoot = cached(24, key => {
   const span = Number(key);
   const r = new Raster(span+6, Math.ceil(span/4)+6, { x: 0, y: Math.ceil(span/4), cell: 0 });
   r.box(0,0,0,span,1,9,I.coal,"bed",-8);
-  return surface(r);
+  return r;
 });
+export const shadow = (key: string) => surface(underfoot(key));
+const SHADE = .54;
+
+/** A figure and the shadow it stands on, each a raster and its place: cells of `unit`, its foot at (x, y). */
+function standing(key: string, pose: string, x: number, y: number, height: number, unit: number, rise = 0, ground = y) {
+  const r = onGrid(key,pose,Math.max(1,Math.round(height/unit)));
+  const s = underfoot(String(Math.round(r.w*.64)));
+  return {
+    r, box: { x: Math.round(x/unit-r.w/2)*unit, y: Math.round((y-rise)/unit-r.h)*unit, w: r.w*unit, h: r.h*unit },
+    s, under: { x: Math.round(x/unit-s.w/2)*unit, y: Math.round(ground/unit-s.h*.7)*unit, w: s.w*unit, h: s.h*unit },
+  };
+}
 
 export function drawFigure(stamp: Stamp, key: string, pose: string, x: number, y: number, height: number, unit: number,
-  light: Lighting = 0, alpha = 1, rise = 0, ground = y) {
-  const r = onGrid(key,pose,Math.max(1,Math.round(height/unit)));
-  const w = r.w*unit, h = r.h*unit;
-  const box = { x: Math.round(x/unit-r.w/2)*unit, y: Math.round((y-rise)/unit-r.h)*unit, w, h };
-  const s = shadow(String(Math.round(r.w*.64)));
-  stamp(s, Math.round(x/unit-s.width/2)*unit, Math.round(ground/unit-s.height*.7)*unit, s.width*unit, s.height*unit, alpha*.54);
-  stamp(surface(r, light), box.x, box.y, w, h, alpha);
+  light: Lighting = 0, alpha = 1, rise = 0, ground = y, open: Cracked | null = null) {
+  const { r, box, s, under } = standing(key,pose,x,y,height,unit,rise,ground);
+  stamp(surface(s), under.x, under.y, under.w, under.h, alpha*SHADE);
+  stamp(surface(open === null ? r : cracked(r, open), light), box.x, box.y, box.w, box.h, alpha);
   return box;
+}
+
+/** A scene with a figure in it as `drawFigure` stands it there, a pixel to a cell, made with no canvas: the title's before the page's script (theatre.tsx `Descent`). */
+export function flat(scene: Raster, key: string, pose: string, x: number, y: number, height: number): Painted {
+  const rgb = new Uint8Array(3*scene.w*scene.h);
+  function lay(r: Raster, left: number, top: number, alpha: number) {
+    r.pixels.forEach((ink, i) => {
+      const px = left+i%r.w, py = top+Math.floor(i/r.w);
+      if (!ink || px < 0 || px >= scene.w || py < 0 || py >= scene.h) return;
+      const color = parseInt(ink.slice(1), 16), at = 3*(py*scene.w+px);
+      [color >>> 16, (color >>> 8) & 255, color & 255].forEach((c, k) => { rgb[at+k] = Math.round(rgb[at+k]!+(c-rgb[at+k]!)*alpha); });
+    });
+  }
+  lay(scene,0,0,1);
+  const { r, box, s, under } = standing(key,pose,x,y,height,1);
+  lay(s,under.x,under.y,SHADE);
+  lay(r,box.x,box.y,1);
+  return { w: scene.w, h: scene.h, rgb };
 }
 
 // Contact marks are short-lived clusters of square chips. Use the director's
@@ -69,19 +137,13 @@ export function contact(stamp: Stamp, figures: StageProbe["figures"], fx: readon
     if (!target?.box) continue;
     const unit = Math.max(2, Math.round(target.box.h / 30));
     const progress = (now - f.t0)/(f.t1 - f.t0);
-    if (f.kind === "guard" || f.kind === "impact") {
+    // A blow that goes home is chips.ts's to draw.
+    if (f.kind === "guard") {
       const x = Math.round(target.x - f.toward*target.box.w*.31);
       const y = Math.round(target.y - f.high*target.box.h);
-      if (f.kind === "guard") {
-        stamp(solid(I.guard),x-2*unit,y-4*unit,4*unit,3*unit);
-        stamp(solid(I.guard),x-5*unit,y,4*unit,3*unit);
-        stamp(solid(I.guard),x+unit,y,4*unit,3*unit);
-      } else {
-        const reach = Math.round((.15+progress)*f.size);
-        for (const i of [-1,1]) for (const j of [-1,1]) {
-          stamp(solid(j > 0 ? I.amber : I.lamp),x+i*reach,y+j*reach,unit,unit);
-        }
-      }
+      stamp(solid(I.guard),x-2*unit,y-4*unit,4*unit,3*unit);
+      stamp(solid(I.guard),x-5*unit,y,4*unit,3*unit);
+      stamp(solid(I.guard),x+unit,y,4*unit,3*unit);
     } else if (f.kind === "throw") {
       const to = figures.find(p => p.id === f.to);
       if (!to?.box) continue;

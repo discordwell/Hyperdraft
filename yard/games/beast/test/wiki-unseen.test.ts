@@ -1,5 +1,5 @@
 // The wiki's unseen makers (wiki/terms.ts `reading.unseen`; the YARD kit's design 2.6): cards and trophies a term lists as
-// making it, whose moment the engine's probe (harness/checks/wiki/makers-probe.ts) never reaches, played here on the real
+// making it, whose moment the engine's probe never reaches, played here on the real
 // game: a fight of the pack entered as core enters one, the card played through core's own steps (its asks answered),
 // the trophy held against the same fight without it. Each entry with a play here must leave the
 // term's count (or Block) higher, or the term's makes list is wrong; the entries with no play yet are counted below.
@@ -206,14 +206,6 @@ const PLAYS: Readonly<Record<string, Play>> = {
     const s = play(fight(["front_row", "turn_it_up", "duck"]), "front_row");
     return [readOf(s), readOf(play(s, "turn_it_up"))];
   },
-  // Nightmare Fuel: the door shuts on the front thing, and the loose ones are Creeped Out.
-  "card:nightmare_fuel": () => {
-    const s = edit(fight(["nightmare_fuel", "surprise", "duck"]), (es, c, [a]) => {
-      cageIt(es, c, a!);
-      c.bars = 99;
-    });
-    return [readOf(s), endTurn(play(s, "nightmare_fuel"), "press").between];
-  },
   // The Bullhorn: You Won a House! is Loud 6, not 4: more on the caged thing, and the third runs in.
   "trophy:bullhorn": trophy("bullhorn", (tr) => {
     const s = at(fight(["house", "duck"], tr), (es, c, [a, , t], n) => {
@@ -240,6 +232,14 @@ const PLAYS: Readonly<Record<string, Play>> = {
       c.spooked.push(t!);
     });
     return readOf(play(s, "surprise", thingsOf(s)[2]!));
+  }),
+  // Night-Vision Camera: a Duck's landing runs in a thing Creeped Out 3 that was 3 short of its nerve.
+  "trophy:night_vision": trophy("night_vision", (tr) => {
+    const s = at(fight(["duck", "surprise"], tr), (es, _c, [, , t], n) => {
+      setFright(es, t!, n - 3);
+      setCount(es, "cage.creeped", t!, 3);
+    });
+    return readOf(play(s, "duck"));
   }),
   // Blackout: the next turn's first card lands Creeped Out 3 twice on a Spooked thing, so it runs in.
   "trophy:blackout": trophy("blackout", (tr) => {
@@ -275,11 +275,25 @@ const PLAYS: Readonly<Record<string, Play>> = {
   }),
   "trophy:poker_chip": trophy("poker_chip", (tr) => readOf(play(fight(["double_dare", "duck"], tr), "double_dare"))),
   "trophy:pleaser": trophy("pleaser", (tr) => readOf(play(fight(["last_to_leave", "duck"], tr), "last_to_leave"))),
+  "trophy:double": trophy("double", (tr) => {
+    const s = at(fight(["turn_it_up", "duck"], tr), (_es, c) => {
+      c.hype = 12;
+    });
+    return readOf(play(s, "turn_it_up"));
+  }),
   "trophy:whistle": trophy("whistle", (tr) => {
     const s = fight(["house", "duck"], tr);
     return readOf(play(s, "house", thingsOf(s)[2]!));
   }),
+  "trophy:padded": trophy("padded", (tr) => {
+    const s = fight(["house", "duck"], tr);
+    return readOf(play(s, "house", thingsOf(s)[2]!));
+  }),
   "trophy:gift_bag": trophy("gift_bag", (tr) => {
+    const s = fight(["prize", "duck"], tr);
+    return readOf(play(s, "prize", thingsOf(s)[2]!));
+  }),
+  "trophy:gaffer": trophy("gaffer", (tr) => {
     const s = fight(["prize", "duck"], tr);
     return readOf(play(s, "prize", thingsOf(s)[2]!));
   }),
@@ -303,8 +317,9 @@ const PLAYS: Readonly<Record<string, Play>> = {
   }),
   "trophy:bedtime": trophy("bedtime", (tr) => readOf(play(fight(["cold_spot", "duck"], tr), "cold_spot"))),
   // Name Tags: Everybody Back In down, Peekaboo runs the second thing in, and its run-in frightens the third in after it.
+  // In the lab, since a Hall Moth would fly in behind the second whatever its Fright.
   "trophy:name_tags": trophy("name_tags", (tr) => {
-    const s = at(fight(["pile_in", "peekaboo", "duck"], tr), (es, _c, [, b, t], n) => {
+    const s = at(fight(["pile_in", "peekaboo", "duck"], tr, { caseKey: "a2_lab" }), (es, _c, [, b, t], n) => {
       setFright(es, b!, n - 1);
       setFright(es, t!, n - 2);
     });

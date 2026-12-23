@@ -1246,7 +1246,7 @@ describe("HG 4: the chassis's text on a game with its own words", () => {
     const told = screenOf(lastIn(1));
     expect(told.fightThrough).toEqual({ standing: told.enemies.length, coming: 1 });
     const text = renderObservation(observe(fixture, lastIn(1)));
-    expect(text).toContain(`Beat the ${told.enemies.length} standing to win the fight before the one told comes in.`);
+    expect(text).toContain(`Beat the ${told.enemies.length} standing to win the fight before one more comes in.`);
     expect(text).not.toContain("The last of them are in");
     // Nothing told: the line as it was, and the observation without the count.
     expect(screenOf(lastIn(0)).fightThrough).toEqual({ standing: told.enemies.length });

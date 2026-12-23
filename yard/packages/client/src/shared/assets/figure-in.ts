@@ -7,7 +7,7 @@ import { isReal } from "./resolve.ts";
  * section 4, W13; the art's people.ts `cases`), where content stands the same person in the same place: Dot's room's
  * landlady in her doorway caught mid-word (first-run.new.md 3). Presentation only: the content and its hash are the same.
  */
-const CASE_FIGURES: Readonly<Record<string, Readonly<Record<string, string>>>> = { somebodys_been_in_her_room: { landlady: "landlady_word" } };
+const CASE_FIGURES: Readonly<Record<string, Readonly<Record<string, string>>>> = { somebodys_been_in_her_room: { landlady: "landlady_word" }, the_midnight_incline: { tuesday: "tuesday_afoot" } };
 
 /** The figure a bystander is drawn as in a case: the one content names, else the case's own painting of them, else theirs. */
 export const figureIn = (caseId: string, p: { readonly who: string; readonly figure?: string }): string => {

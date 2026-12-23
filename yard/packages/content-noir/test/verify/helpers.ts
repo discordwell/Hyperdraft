@@ -140,6 +140,9 @@ export function gameWith(extra: { cases?: CaseDef[]; enemies?: EnemyDef[]; cards
 
 export type DeckEntry = string | { card: string; upgraded: boolean };
 
+/** A step or what comes of one as its file prints it, without the number the act's level gives it on Hard (src/level.ts). */
+export const printed = <T>(x: T): T => JSON.parse(JSON.stringify(x, (k, v: unknown) => (k === "hardCount" ? undefined : v))) as T;
+
 /**
  * Starts the case with the deck drawn in the listed order (card 1 on top), so
  * the first hand is the first five cards. Card uids are 1..n in deck order and

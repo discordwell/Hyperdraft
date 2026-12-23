@@ -84,7 +84,7 @@ describe("counts V1-V7", () => {
     expect(enc(play(G, s, 1)).player.block).toBe(2);
   });
 
-  it("V7: cards Exhausted this encounter", () => {
+  it("V7: cards Exhausted this case", () => {
     const s = play(G, play(G, begin("x_post", ["x_exh", "x_burn"]), 1), 2);
     expect(enc(s).player.block).toBe(1);
   });

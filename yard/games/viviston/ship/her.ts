@@ -1,30 +1,38 @@
 // The grown body behind the seam (`client/ship.ts`): what she is told and asked there, in the words of `index.ts`.
 import type { Answers, HerBody } from '../client/ship.ts';
 import { makeArms } from '../client/fight/arms.ts';
-import { createShip } from './index.ts';
+import { dims } from './dead.ts';
+import { createShip, preparing } from './index.ts';
 
 /** She takes this much of the window's width when she is seen whole at a zoom of 1. */
 const WHOLE = 0.86;
+
+/** What she is drawn on now: her arms grow out of what is seen there. */
+let drawn: HTMLCanvasElement | null = null;
 
 export const grown: HerBody = {
   high: 0.37,
   // Late in a run her fins stand higher than her arms hang.
   rise: (far) => 0.05 * Math.min(1, Math.max(0, (far - 0.35) / 0.25)),
-  arms: makeArms,
+  arms: (host) => makeArms(host, () => (drawn?.isConnected === true ? drawn : null)),
+  preparing,
   make(host, { still, quality }) {
-    const ship = createShip(host, { bare: true, still, quality }), canvas = host.lastElementChild as HTMLCanvasElement;
-    const place: Answers['place'] = (id) => { const at = ship.place(id); return at.r === 0 ? null : at; };
+    const ship = createShip(host, { bare: true, still, quality }), canvas = host.lastElementChild as HTMLCanvasElement; drawn = canvas;
+    const place: Answers['place'] = (id, level) => { const at = ship.place(id, level); return at.r === 0 ? null : at; };
     return {
       place, under: ship.under, pick: ship.pick, paint: ship.paint,
       coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
-      async tell({ parts, wounds, hang, view, struck }) {
+      async tell({ parts, wounds, hang, view, struck, beats, handled, dead }) {
         if (view !== undefined) {
           const x = view.at.x / innerWidth - 0.5, y = view.at.y / innerHeight - 0.5;
           ship.view(view.is === 'whole' ? { from: 'side', zoom: view.long / innerWidth / WHOLE, turn: 0, x, y } : { from: 'close', part: view.part, zoom: view.near, most: view.most, turn: 0, x, y });
         }
         for (const [rib, open] of Object.entries(wounds ?? {})) ship.wound(Number(rib), open);
         if (hang !== undefined) ship.arms(hang);
-        if (struck !== undefined) ship.hit(struck.at, struck.how);
+        if (beats === true) ship.beat();
+        if (handled !== undefined) ship.handle(handled.box, handled.out, handled.roll);
+        if (struck === null) ship.lies(); else if (struck !== undefined) ship.hit(struck.at, struck.harm, struck.room);
+        if (dead !== undefined) { ship.dies(dead); dims(canvas, dead, still); }
         if (parts !== undefined) await ship.set([...parts]);
       },
     };

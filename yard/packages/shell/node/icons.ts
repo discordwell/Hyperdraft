@@ -1,5 +1,5 @@
 // What a phone's home screen takes of a game (the YARD kit, DESIGN 1.1): its web manifest and its icons, written at build
-// time beside the page (vite.config.ts `homeScreen`). The icons are drawn here in code, from the game's skin's colours
+// time beside the page (home-screen.ts). The icons are drawn here in code, from the game's skin's colours
 // and its title's initial in a small block letter, and encoded as PNG over node:zlib: no picture is kept in the tree.
 // The icon is full-bleed (iOS rounds its own corners and fills transparency with black; Android masks it to a circle or
 // a squircle), with everything that says what it is inside the middle 68%, so any mask leaves it whole.

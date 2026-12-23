@@ -2,7 +2,8 @@
 // turn, and the judgement (self-starting, arranged, rides, dead; routes merged; shares of the strongest player's wins).
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, Game } from "@yard/core";
+import type { ActionCardDef, CardDef, CardFace, Game } from "@yard/core";
+import { cardId } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { touching } from "../src/scalers.ts";
 import type { HandRead, Reading, RoutesMeasured, ScalerRead } from "../src/index.ts";
@@ -29,7 +30,10 @@ describe("scalers, read from content as data", () => {
 
   it("calls nothing a scaler that grows with no count: a flat card, a one-time gain, a trigger a fight fires once", () => {
     expect(scalerOf("jab")).toBeNull();
-    expect(scalerOf("knuckle_up")).toBeNull();
+    // A card of the test's own: the first game's Knuckle Up gained a flat Grit until it came to read who is about to swing.
+    const jab = cards["jab"] as ActionCardDef;
+    const gain = (n: number): CardFace => ({ cost: 1, keywords: [], effect: [{ op: "gainGrit", n }] });
+    expect(cardScaler(noir, { ...jab, id: cardId("a_flat_gain"), type: "skill", base: gain(2), upgraded: gain(3) }, null)).toBeNull();
     const census = scalersOf(noir, Object.keys(cards));
     const relics = census.scalers.filter((s) => s.kind === "relic").map((s) => s.id);
     expect(relics).not.toContain("brass_knuckles");

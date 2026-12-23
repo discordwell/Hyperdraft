@@ -22,7 +22,7 @@
 // it doubles, and A Hundred Days draws a card (T5 r5 triage F4: no better face is its base).
 //
 // Keys carry no word of the title (LN12): Hello, Everybody! is `hello`, Everybody Back In is `pile_in`, Behind the
-// Bars is `behind`.
+// Bars is `blockByBars`.
 
 import type { ActionCardDef, CardFace, CardId, Keyword, Op } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
@@ -36,7 +36,7 @@ import { DARE_KINDS } from "./pool/dares.ts";
 import { DREAD_KINDS } from "./pool/dread.ts";
 import { GIVEAWAY_KINDS } from "./pool/giveaway.ts";
 import { MARKS_KINDS } from "./pool/marks.ts";
-import { NAN_KINDS } from "./pool/nan.ts";
+import { MACHINE_KINDS } from "./pool/nan.ts";
 import { PLAIN_KINDS } from "./pool/plain.ts";
 import { SHOW_KINDS } from "./pool/show.ts";
 import { STARTER_KINDS } from "./pool/starter.ts";
@@ -45,8 +45,8 @@ import { VOLUME_KINDS } from "./pool/volume.ts";
 export { PREFIX };
 export type { Kind, KindFace, KindOp };
 
-// Nan's own cards come last, so no card of a fight's pool moves in the order the pack deals by.
-const ALL = { ...STARTER_KINDS, ...PLAIN_KINDS, ...MARKS_KINDS, ...SHOW_KINDS, ...VOLUME_KINDS, ...DREAD_KINDS, ...CROWD_KINDS, ...BUILD_KINDS, ...GIVEAWAY_KINDS, ...DARE_KINDS, ...NAN_KINDS };
+// The Shop's own cards come last, so no card of a fight's pool moves in the order the pack deals by.
+const ALL = { ...STARTER_KINDS, ...PLAIN_KINDS, ...MARKS_KINDS, ...SHOW_KINDS, ...VOLUME_KINDS, ...DREAD_KINDS, ...CROWD_KINDS, ...BUILD_KINDS, ...GIVEAWAY_KINDS, ...DARE_KINDS, ...MACHINE_KINDS };
 
 /**
  * The probe's 53 kinds in the order its cards.ts listed them, which is the order the pack's cards are dealt and offered

@@ -1,5 +1,5 @@
 // P-dares's tests (A3 r1's contract, 2026-12-17; the run's results/A3/r1/p1/contract.md): the dares of synthesis 5.10 and
-// the dare's four trophies (Stunt Mat, Double or Nothing, Poker Chip, Prize Budget) on the pack, through the engine. The
+// the dare's three trophies (Stunt Mat, Poker Chip, Prize Budget) on the pack, through the engine. The
 // contract's three checks first; then each card's words and a played example of each at both faces; then each trophy's
 // rule where it acts and its words from data. The dare's own rules are test/dare.test.ts's, on its fixture.
 
@@ -8,7 +8,7 @@ import type { CardUid, EncSim, EventBlock, GameEvent, GameState, LogEntry } from
 import { cardTextAt, caseId, cloneState, createLog, encSim, legalAction, legalActions, moduleRelicText, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { TARGETS } from "../../../../harness/targets.ts";
-import { wordCount } from "../../../../harness/checks/content/card-words.check.ts";
+import { wordCount } from "../../../../packages/lint/src/card-words.ts";
 import { game as pack } from "../../content/index.ts";
 import { PREFIX, trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
@@ -122,11 +122,10 @@ describe("the dares' words (synthesis 5.10, 10; judge-true-text 6): each opens w
       for (const tier of TIERS) {
         const text = cardTextAt({ game: pack, combat: null }, pack.content.cards[kindId(k)]!, tier);
         const { bet, as, pays } = face(k, tier);
-        const door = as === "betTight" ? "shuts, not held, with 2 bars to spare or fewer" : as === "betClean" ? "shuts with no panic in the cage" : "catches ";
-        expect(text.startsWith(`Dare: next door ${door}`), text).toBe(true);
-        const more = as === "betAhead" ? `, and ${T.aheadBars} bars up as your next fight starts` : as === "betClean" && bet > 0 ? `, and ${bet} more for each head past the first` : "";
-        expect(text, "the stakes before it is played").toContain(`Won: ${pays} prize money${more}. Lost: ${T.forfeit} health.`);
-        expect(text).toContain("Used up.");
+        const door = as === "betTight" ? `${bet} or fewer bars spare` : as === "betClean" ? "shut without panic" : `catch ${bet} or more`;
+        
+        const more = as === "betAhead" ? `, +${T.aheadBars} bars next fight` : as === "betClean" && bet > 0 ? `, +${bet} a head past the first` : "";
+        expect(text.startsWith(`Dare ${T.forfeit} health for ${pays} prize money${more}: ${door}.`), text).toBe(true);
         expect([k, tier, wordCount(text) <= TARGETS["cards.words"].value]).toEqual([k, tier, true]);
       }
     });
@@ -277,16 +276,15 @@ describe("Double Dare: a door the bars hold with 2 to spare or fewer", () => {
 
 describe("Last to Leave's better face: 14 bars more, up as the next fight starts", () => {
   /** The run's dares after a fight cleared on three moths under the dare. */
-  const left = (tier: number, relics: readonly TrophyKey[] = []): { readonly run: DareRun; readonly ends: readonly string[]; readonly after: GameState } => {
-    const s = playKind(oneIn("last_to_leave", tier, 40, relics, 3), "last_to_leave").state;
+  const left = (tier: number): { readonly run: DareRun; readonly ends: readonly string[]; readonly after: GameState } => {
+    const s = playKind(oneIn("last_to_leave", tier, 40, [], 3), "last_to_leave").state;
     const r = act(s, "endTurn:press");
     return { run: r.state.run.mech![DARE] as unknown as DareRun, ends: won(r), after: r.state };
   };
 
-  it("won, it keeps the bars for the next fight, twice as many under Double or Nothing; the plain face keeps none", () => {
+  it("won, it keeps the bars for the next fight; the plain face keeps none", () => {
     expect([left(0).run, left(0).ends]).toEqual([{ owed: [], paid: 10 }, ["won:10"]]);
     expect([left(1).run, left(1).ends]).toEqual([{ owed: [], ahead: T.aheadBars, paid: 10 }, ["won:10", `ahead:${T.aheadBars}`]]);
-    expect(left(1, ["double"]).run.ahead).toBe(2 * T.aheadBars);
   });
 
   it("the run line says they wait, and a run saved before them reads as none", () => {
@@ -336,14 +334,13 @@ describe("the dare's trophies on the pack (synthesis 6; B1.4)", () => {
       const relic = pack.content.relics[trophyId(k)];
       return moduleRelicText(pack, relic ?? { id: trophyId(k), name: k, rarity: "common", passives: { triggers: [], statics: [] } });
     };
-    expect(text("stunt_mat")).toBe("Each dare you take has its forfeit halved, rounded down.");
-    expect(text("double")).toBe("A dare you win pays twice.");
-    expect(text("poker_chip")).toBe(`Each dare you take puts up ${CHIP_BARS} bars.`);
-    expect(text("prize_budget")).toBe(`Each prize that takes a move draws you a card. Price: every dare you take forfeits ${T.budgetPrice} more health.`);
+    expect(text("stunt_mat")).toBe("Each fight starts with 5 Block. Each dare you take has its forfeit halved, rounded down.");
+    expect(text("poker_chip")).toBe(`Each fight you win pays 3 prize money more. Each dare you take puts up ${CHIP_BARS} bars.`);
+    expect(text("prize_budget")).toBe(`Each fight you win pays 5 prize money more. Each prize that takes a move draws a card. Price: each dare forfeits ${T.budgetPrice} more health.`);
   });
 
   it("each trophy is worth more than nothing a fight, both modules' worths added (Prize Budget's price against its draw)", () => {
     const worth = (k: TrophyKey): number => [pack.rules.mechanics.defining, pack.rules.mechanics.risk!].reduce((n, m) => n + (m.relicWorth?.(pack, trophyId(k)) ?? 0), 0);
-    for (const k of ["stunt_mat", "double", "poker_chip", "prize_budget"] as const) expect([k, worth(k) > 0]).toEqual([k, true]);
+    for (const k of ["stunt_mat", "poker_chip", "prize_budget"] as const) expect([k, worth(k) > 0]).toEqual([k, true]);
   });
 });

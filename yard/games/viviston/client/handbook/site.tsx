@@ -15,7 +15,7 @@ import { BOOK_CSS } from "./css.ts";
 
 const here = (): string | null => {
   const id = decodeURIComponent(location.hash.slice(1));
-  return entryAt.has(id) ? id : null;
+  return entryAt(id) === undefined ? null : id;
 };
 
 function Site() {
@@ -25,7 +25,7 @@ function Site() {
     addEventListener("hashchange", turned);
     return () => removeEventListener("hashchange", turned);
   }, []);
-  useEffect(() => { document.title = `${at === null ? BOOK.title : entryAt.get(at)?.title} · ${TITLE}`; }, [at]);
+  useEffect(() => { document.title = `${at === null ? BOOK.title : entryAt(at)?.title} · ${TITLE}`; }, [at]);
   return <Book at={at} go={(page) => { location.hash = page ?? ""; }} />;
 }
 

@@ -3,20 +3,21 @@
 // order, then the other unseen cards sorted by name under ORDER UNKNOWN.
 
 import { useEffect, useRef, useState } from "react";
-import type { CardSymbol, CardType, CardView, LeadView } from "@yard/core";
+import type { CardSymbol, CardType, CardView, LeadView, RunView } from "@yard/core";
 import { TURN_RULE } from "@yard/protocol";
 import type { Told } from "@yard/content-noir";
-import { noirStory } from "@yard/content-noir";
+import { noirStory, witnessOf } from "@yard/content-noir";
 import type { DrawerKind } from "../../shared/app/store.ts";
-import { plainLine } from "../../shared/ui/flags.ts";
+import { inCasebook, plainLine } from "../../shared/ui/flags.ts";
 import { useSnap } from "../../shared/app/context.tsx";
 import { Drawer } from "../../shared/ui/Drawer.tsx";
 import { CardFace } from "../../shared/ui/CardFace.tsx";
+import { Portrait } from "../../shared/ui/Face.tsx";
 import { RelicTile } from "../../shared/ui/RelicTile.tsx";
 import { Settings } from "../Settings.tsx";
 import { Credits } from "../Credits.tsx";
 import { SYMBOL_ORDER } from "../parts.tsx";
-import { SpeakerFace, StoryLines } from "../hub/parts.tsx";
+import { Face, SpeakerFace, StoryLines } from "../hub/parts.tsx";
 import { useCardWords } from "../LeadCard.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
 
@@ -57,6 +58,7 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
   if (props.kind === "help") return <Help />;
   if (obs === null) return null;
   const act = obs.run.act;
+  const teller = witnessOf(obs.run.tuning?.name);
   const enc = snap.encounter;
   switch (props.kind) {
     case "deck":
@@ -77,7 +79,22 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
       return (
         <Drawer title={`RELICS ${obs.run.relics.length}`} kind="relics">
           <div className="col" style={{ gap: 8 }}>
-            {obs.run.relics.length === 0 ? (
+            {teller !== null && (
+              <div className="relic paper" data-teller={teller.id} style={{ display: "flex", gap: 8, padding: 8, border: "var(--stroke) solid var(--spot)", maxWidth: 320 }}>
+                <div style={{ width: 64, height: 64, flex: "none", border: "var(--stroke-hair) solid var(--ink)", overflow: "hidden" }}>
+                  <Portrait art={teller.face} act={act} />
+                </div>
+                <div className="col" style={{ gap: 2 }}>
+                  <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
+                    {teller.name}
+                  </span>
+                  <span data-words="rules" style={{ fontSize: "var(--fs-md)" }}>
+                    <Words text={obs.run.tuning?.deal ?? ""} />
+                  </span>
+                </div>
+              </div>
+            )}
+            {obs.run.relics.length === 0 ? teller === null && (
               <p className="serif">
                 <Words text="No relics yet. A case can pay one, and the shop sells them." />
               </p>
@@ -87,7 +104,7 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
       );
     case "casebook":
       return (
-        <Drawer title={`CASEBOOK ${obs.run.flags.length}`} kind="casebook">
+        <Drawer title={`CASEBOOK ${inCasebook(obs.run)}`} kind="casebook">
           {/* The open leads, each as its card says it (BUILD-WORDS W5: the same speech, never a longer one). */}
           {obs.screen.view === "board" && obs.screen.leads.length > 0 && (
             <div className="col" data-casebook-leads="true" style={{ gap: 12, marginBottom: 18 }}>
@@ -96,7 +113,14 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
               ))}
             </div>
           )}
-          {obs.run.flags.length === 0 ? (
+          {obs.run.promises !== undefined && (
+            <div className="col" data-casebook-promises="true" style={{ gap: 12, marginBottom: 18 }}>
+              {obs.run.promises.map((p, i) => (
+                <Promised key={i} promise={p} act={act} />
+              ))}
+            </div>
+          )}
+          {obs.run.flags.length === 0 ? obs.run.promises === undefined && (
             <p className="serif">
               <Words text="Nothing yet. When you learn something that changes a later case, it goes here." />
             </p>
@@ -187,7 +211,7 @@ function Log() {
  */
 /** An open lead in the Casebook: its title, and its card's one speech beside the face that says it (VOICE rule 1). */
 function CasebookLead(props: { readonly lead: LeadView; readonly act: number }) {
-  const words = useCardWords(props.lead.lead, props.act);
+  const words = useCardWords(props.lead.lead);
   return (
     <div data-casebook-lead={props.lead.lead} className="col" style={{ gap: 4 }}>
       <h3 style={{ fontSize: "var(--fs-lg)" }}>{props.lead.title}</h3>
@@ -203,11 +227,37 @@ function CasebookLead(props: { readonly lead: LeadView; readonly act: number }) 
   );
 }
 
+/**
+ * Somebody's promise: who made it, what you answered, what he said would come of it, and whether it has. Kept in the
+ * Casebook after it is kept (a player's log, 2026-12-22: 60 gold to Rosa on day 3, and nothing said so afterwards).
+ */
+function Promised(props: { readonly promise: NonNullable<RunView["promises"]>[number]; readonly act: number }) {
+  const { name, by, label, says, open, came } = props.promise;
+  return (
+    <div data-promise={open ? "open" : "kept"} className="row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
+      <Face art={by} act={props.act} className="face notebook-face" />
+      <div className="col" style={{ gap: 4, flex: 1, opacity: open ? 1 : 0.75 }}>
+        <h3 style={{ fontSize: "var(--fs-lg)" }}>
+          {name} · {open ? "OPEN" : "KEPT"}
+        </h3>
+        <p className="type" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
+          {/[.!?]"?$/.test(label) ? label : `${label}.`} {says}
+        </p>
+        {came.map((c) => (
+          <p key={`${c.act}-${c.day}`} className="type" data-promise-came={`${c.act}-${c.day}`} style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
+            Act {c.act}, day {c.day}: {[c.pays === "" ? "" : `you paid ${c.pays}`, c.gets].filter((x) => x !== "").join(", and ")}.
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Notebook(props: { readonly act: number }) {
   const snap = useSnap();
   const end = useRef<HTMLDivElement>(null);
   // A passage with no words (an arrival in the office, a day off's close: pictures since BUILD-WORDS W4) has nothing to read again.
-  const passagesOf = (t: Told) => [...(t.scene === null ? [] : [t.scene]), ...t.office].filter((p) => p.lines.length > 0 || (p.answer?.lines.length ?? 0) > 0);
+  const passagesOf = (t: Told) => [...(t.scene === null ? [] : [t.scene]), ...t.office].filter((p) => p.lines.length > 0);
   const days = snap.journal.flatMap((j, i) => (j.told === undefined ? [] : [{ k: i, act: j.act, day: j.day, passages: passagesOf(j.told) }]));
   // A run resumed from a save before the journal kept its tellings: today's, rebuilt from the state, still reads.
   const last = snap.journal.findLast((j) => j.told !== undefined)?.told;
@@ -236,7 +286,7 @@ function Notebook(props: { readonly act: number }) {
           <div className="display" style={{ fontSize: "var(--fs-md)" }}>
             ACT {d.act} · DAY {d.day}
           </div>
-          {d.passages.flatMap((p) => [{ where: p.where, speaker: p.speaker, lines: p.lines }, ...(p.answer === undefined ? [] : [{ where: p.where, ...p.answer }])]).filter((p) => p.lines.length > 0).map((p, n) => (
+          {d.passages.map((p, n) => (
             <div key={n} className="row" data-notebook-passage={p.where} style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
               <SpeakerFace speaker={p.speaker} act={props.act} className="face notebook-face" />
               <div className="serif" data-words="story" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.45, textTransform: "none", letterSpacing: "normal" }}>
@@ -269,7 +319,7 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["Board: 1 to 6, Enter", "focus a lead's FOLLOW, then press it; Left or Right moves between them"],
   ["R S F", "rest, study, the shop"],
   ["Reward: 1 to 3, Enter; N", "take a card or relic; skip"],
-  ["Study: 1 to 9, Enter", "focus an UPGRADE, then press it"],
+  ["Study: 1 to 9, Enter", "focus a card, pick it up; Enter again upgrades it"],
 ];
 
 function Help() {

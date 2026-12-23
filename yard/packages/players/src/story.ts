@@ -22,12 +22,11 @@ const plain = (s: string): string => s.replace(/\*/g, "");
 export function storyText(told: Told | null): string[] {
   if (told === null) return [];
   const out = ["The story:"];
-  // A close's speeches, each by its speaker (BUILD-WORDS W6: the school has two); the lead it hands on is on the board.
+  // A close's speech by its speaker; the lead it hands on is on the board.
   const sc = told.scene;
-  for (const sp of sc === null ? [] : [{ speaker: sc.speaker, lines: sc.lines }, ...(sc.answer === undefined ? [] : [sc.answer])]) {
-    if (sp.lines.length === 0) continue;
-    const who = speakerName(sp.speaker);
-    out.push(`  ${who === null ? "" : `${who}: `}${plain(sp.lines.join(" "))}`);
+  if (sc !== null && sc.lines.length > 0) {
+    const who = speakerName(sc.speaker);
+    out.push(`  ${who === null ? "" : `${who}: `}${plain(sc.lines.join(" "))}`);
   }
   // An arrival in the office is a picture with no words (BUILD-WORDS W4): only a line said there prints.
   for (const p of told.office) {

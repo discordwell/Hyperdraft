@@ -9,10 +9,20 @@ import { focusQuietly, tips } from "../ui/Tip.tsx";
 /** The page a run is planned from, as the panel's pages are named: `openWiki(PLAN_PAGE)` opens it for a game that has one. */
 export const PLAN_PAGE = "plan";
 
+/** The place in the panel where a refused action's Why is answered, its reason in the state beside it (`openWhy`). */
+export const WHY_PAGE = "why";
+
+const QUESTION = "q:";
+/** The question a place in the panel answers, or null for a page. */
+export const questionOf = (page: string | null): string | null => (page?.startsWith(QUESTION) === true ? page.slice(QUESTION.length) : null);
+
 /** A question the panel asks when it opens: a refused action's Why (`openWhy`). */
 export type WhyAsk = { readonly reason: string; readonly action: string | null };
 
-/** The panel open: its pages, the last the one drawn (null: the list of the game's words), and a Why it opened for. */
+/**
+ * The panel open: the places it has been to, which are the way back, the last the one drawn (null: the list of the game's
+ * words; `q:<question>`: the answer to one; `WHY_PAGE`), and a Why it opened for.
+ */
 export type WikiState = { readonly stack: readonly (string | null)[]; readonly why: WhyAsk | null };
 
 export class WikiStore {
@@ -35,6 +45,14 @@ export class WikiStore {
       this.state = { stack: [page], why };
     } else this.state = { stack: [...this.state.stack, page], why: why ?? this.state.why };
     this.emit();
+  }
+  /**
+   * Goes on to the answer to a question, a place of its own on the way back.
+   * Regression (2026-12-22): an answer stood over every page opened after it, so on a phone a press on a page under an
+   * answer showed the same answer again and the page out of sight beneath it.
+   */
+  ask(question: string): void {
+    this.open(`${QUESTION}${question}`);
   }
   /** Back a page; from the first, the panel closes. */
   back(): void {
@@ -70,4 +88,4 @@ export const wiki = new WikiStore();
 export const openWiki = (page: string | null = null): void => wiki.open(page);
 
 /** Opens the panel on a refused action's Why: the reason at once, and on the hosted page the model's answer to it. */
-export const openWhy = (reason: string, action: string | null = null): void => wiki.open(null, { reason, action });
+export const openWhy = (reason: string, action: string | null = null): void => wiki.open(WHY_PAGE, { reason, action });

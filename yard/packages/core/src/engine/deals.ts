@@ -14,6 +14,9 @@ function lend(es: EncSim, card: CardId): ReturnType<typeof createCard> {
   return uid;
 }
 
+/** One of the case's own cards comes to your hand now (a room's rule). */
+export const lendToHand = (es: EncSim, card: CardId): void => toHandOrDiscard(es, lend(es, card));
+
 /** How many he hands you as turn `turn` starts. */
 export function dealtOn(deals: NonNullable<EnemyDef["deals"]>, turn: number): number {
   return deals.more !== undefined && turn >= deals.more.from ? deals.more.n : 1;
@@ -23,7 +26,7 @@ export function dealtOn(deals: NonNullable<EnemyDef["deals"]>, turn: number): nu
 export function runDeals(es: EncSim): void {
   for (const e of es.enc.enemies) {
     const deals = enemyDef(es.game.content, e.enemy).deals;
-    if (deals === undefined) continue;
+    if (deals === undefined || (deals.beside !== undefined && (e.intent === null || !deals.beside.includes(e.intent.action)))) continue;
     for (let i = dealtOn(deals, es.enc.turn); i > 0; i--) toHandOrDiscard(es, lend(es, deals.card));
   }
 }

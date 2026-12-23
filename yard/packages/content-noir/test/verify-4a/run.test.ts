@@ -26,14 +26,16 @@ describe("Fence-only run relics", () => {
     giveRelic({ game: G, state: s, log: createLog(false) }, relicId("wanted_poster"));
     expect(s.run.leads.map((l) => l.lastDay)).toEqual([8, 9, 11]);
   });
-  it("Wanted Poster: a lead arriving later is open 1 day longer than its lifespan", () => {
-    const s = board(5, [{ lead: A1_1B, lastDay: 7 }]);
-    s.run.relics.push(relicId("wanted_poster"));
-    s.run.day = 6;
-    startDay({ game: G, state: s, log: createLog(false) });
-    const arrived = s.run.leads.find((l) => l.lead !== A1_1B)!;
-    const def = G.content.leads[arrived.lead]!;
-    expect(arrived.lastDay).toBe(6 + def.lifespan + 1 - 1);
+  it("Wanted Poster: a lead arriving later is open 1 day longer than without it", () => {
+    const arrives = (relics: readonly string[]) => {
+      const s = board(5, [{ lead: A1_1B, lastDay: 7 }]);
+      s.run.relics.push(...relics.map(relicId));
+      s.run.day = 6;
+      startDay({ game: G, state: s, log: createLog(false) });
+      return s.run.leads.find((l) => l.lead !== A1_1B && l.lead !== A1_MIDPOINT)!;
+    };
+    const plain = arrives([]);
+    expect(arrives(["wanted_poster"])).toEqual({ ...plain, lastDay: plain.lastDay + 1 });
   });
   // "Study upgrades 3 cards, not 2."
   it("Forged Library Card: Study opens with 3 upgrades", () => {
@@ -47,12 +49,13 @@ describe("Fence-only run relics", () => {
 
 describe("rule 101 after the Act 1 boss", () => {
   function closeBoss(): GameState {
-    let s = start(G, { case: "sorkins_vault", deck: ["jab", "jab", "jab", "jab", "jab", "jab"], hp: 30 });
+    let s = start(G, { case: "sorkins_vault", deck: Array<string>(6).fill("sweet_talk"), hp: 30 });
     s = JSON.parse(JSON.stringify(s));
     s.run.day = G.content.economy.daysPerAct; // the boss's day, so the act ends once its rewards are done
-    const enc = (s.screen as { enc: { progress: { beats: { steps: { filled: boolean; placed: number }[] }[] }; enemies: unknown[] } }).enc;
+    const enc = (s.screen as { enc: { progress: { beats: { steps: { key: string; filled: boolean; placed: number }[] }[] }; enemies: unknown[] } }).enc;
     enc.enemies = [];
-    enc.progress.beats.flatMap((b) => b.steps).forEach((st, i, all) => { if (i < all.length - 1) st.filled = true; else st.placed = 3; });
+    // Everything is done but the last of the debts, read out with the first card.
+    for (const st of enc.progress.beats.flatMap((b) => b.steps)) if (st.key === "read_the_debts") st.placed = 3; else st.filled = true;
     const r = step(G, s, spendAction([1 as never]));
     if (!r.ok) throw new Error(JSON.stringify(r.rejected));
     return r.state;

@@ -1,0 +1,203 @@
+/** What each thing that happens inside a move changes on the board there and then (`Kindling.beats` on the server tells them). */
+import type { Beat, Step, Who } from '../../types';
+import type { Card, KinBoard, Light, Told } from './types';
+
+/** The side a creature stands on, or null. */
+export function sideOf(board: KinBoard, id: string | null | undefined): Who | null {
+  if (!id) return null;
+  return (['you', 'foe'] as const).find((w) => board[w].front === id || board[w].bench.includes(id)) ?? null;
+}
+
+/** The newest of these lights goes, one for each. */
+function without(lights: Light[], lost: Light[]): Light[] {
+  const left = [...lights];
+  for (const l of lost) {
+    const i = left.lastIndexOf(l);
+    if (i >= 0) left.splice(i, 1);
+  }
+  return left;
+}
+
+/** Seen on the table where it happens, by whoever does it: no card is held up for it first, unless its words are new. (What a charm does is seen after the charm.) */
+const ACTS = new Set(['lay', 'front', 'feed', 'eat', 'grow', 'shrink', 'blow', 'swallow']);
+/** How long each stays, against a blow. A turn has about ten of these, and most are over at a glance. */
+const LASTS: Record<string, number> = { draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 0.8, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
+
+export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
+  const b = changed(raw, board, step);
+  return b && { ...b, lasts: LASTS[b.kind] ?? 1, ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
+}
+
+function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
+  const b = raw as unknown as Told;
+  const all = step.beats as unknown as Told[];
+  const at = all.indexOf(b);
+  const before = all[at - 1];
+  const after = all[at + 1];
+  const id = b.id;
+  const who = b.who ?? sideOf(board, id) ?? step.by ?? 'you';
+  const me = board[who];
+  const c = id ? board.cards[id] : undefined;
+  const set: Record<string, unknown> = {};
+  // Whoever falls of this very blow is not seen catching fire or falling asleep first.
+  if (/^(sleep|hold|burn|guard|rage)$/.test(b.kind) && all.some((x, i) => i > at && x.kind === 'fall' && x.id === id)) return null;
+  const later = id ? step.board.cards[id] : undefined;
+  // A card nobody could see until now is seen as it burns, or as it is played.
+  if (id && later && !c && /^(feed|charm|place)$/.test(b.kind)) set[`cards.${id}`] = later;
+  // Its cups on the wall fill with its own: what it is short of is read off how the move leaves it.
+  const filled = (being: string | undefined) => {
+    const then = being ? step.board.cards[being] : undefined;
+    if (then?.can_become && then.form === board.cards[being!]?.form) set[`${being}.can_become`] = then.can_become;
+  };
+  const known = (kind: Card['kind']): Card | undefined => (c?.kind === kind ? c : later?.kind === kind ? later : undefined);
+  const lit = after?.kind === 'light' && after.id === b.to ? (after.lights ?? []) : [];
+  const eater = b.to ? board.cards[b.to] : undefined;
+  const drop = (hand: Who) => {
+    if (id && board[hand].hand?.includes(id)) set[`${hand}.hand`] = board[hand].hand!.filter((h) => h !== id);
+    set[`${hand}.hand_size`] = Math.max(0, board[hand].hand_size - 1);
+  };
+  switch (b.kind) {
+    case 'draw':
+    case 'take':
+    case 'regain': {
+      // Cards drawn together come together.
+      if (after?.kind === b.kind && after.who === b.who) return null;
+      let first = at;
+      while (first > 0 && all[first - 1].kind === b.kind && all[first - 1].who === b.who) first--;
+      const came = all.slice(first, at + 1);
+      set[`${who}.hand_size`] = me.hand_size + came.length;
+      if (b.kind === 'draw') set[`${who}.deck`] = Math.max(0, me.deck - came.length);
+      if (who === 'you') {
+        const ids = came.map((d) => d.id!).filter((d) => d && !me.hand?.includes(d));
+        for (const d of ids) if (step.board.cards[d]) set[`cards.${d}`] = step.board.cards[d];
+        set['you.hand'] = [...(me.hand ?? []), ...ids.filter((d) => step.board.cards[d] || board.cards[d])];
+        if (b.kind === 'regain') set['you.used'] = me.used.filter((d) => !ids.includes(d));
+      }
+      return { ...raw, kind: b.kind, set };
+    }
+    case 'lay': {
+      if (!id || me.front === id || me.bench.includes(id)) return null; // it was told to come to the front already
+      if (step.kind === 'open' || step.kind === 'lay') drop(who);
+      const comes = later?.kind === 'creature' ? { ...later, lights: later.lights } : c;
+      if (comes) set[`cards.${id}`] = comes;
+      if (me.front || step.kind === 'lay' && step.placement !== 'front') set[`${who}.bench`] = [...me.bench.filter((x) => x !== id), id];
+      else set[`${who}.front`] = id;
+      return { ...raw, kind: 'lay', set };
+    }
+    case 'front': {
+      if (!id || me.front === id) return null;
+      set[`${who}.front`] = id;
+      if (step.source === id && (step.kind === 'open' || step.kind === 'lay')) { // straight from the hand: one thing stands in one place
+        drop(who);
+        if (later?.kind === 'creature') set[`cards.${id}`] = later;
+      }
+      const i = me.bench.indexOf(id);
+      if (i >= 0) set[`${who}.bench`] = me.front ? me.bench.map((x) => (x === id ? me.front! : x)) : me.bench.filter((x) => x !== id);
+      return { ...raw, kind: 'front', set };
+    }
+    case 'feed':
+      if (step.kind === 'feed') drop(who);
+      if (b.to && eater) set[`${b.to}.lights`] = [...(eater.lights ?? []), ...lit];
+      filled(b.to);
+      return { ...raw, kind: 'feed', lights: lit, set };
+    case 'eat': {
+      const whose = board.you.ghosts.includes(id ?? '') ? 'you' : 'foe';
+      set[`${whose}.ghosts`] = board[whose].ghosts.filter((g) => g !== id);
+      if (b.to && eater) set[`${b.to}.lights`] = [...(eater.lights ?? []), ...lit];
+      if (b.to && step.board.cards[b.to]?.haunts) set[`${b.to}.haunts`] = step.board.cards[b.to].haunts;
+      filled(b.to);
+      return { ...raw, kind: 'eat', lights: lit, whose, set };
+    }
+    case 'light':
+      if ((before?.kind === 'feed' || before?.kind === 'eat') && before.to === id) return null;
+      if (c?.lights) set[`${id}.lights`] = [...c.lights, ...(b.lights ?? [])];
+      filled(id);
+      return { ...raw, kind: 'light', set };
+    case 'unlight':
+      if (c?.lights) set[`${id}.lights`] = without(c.lights, b.lights ?? []);
+      filled(id);
+      return { ...raw, kind: 'unlight', set };
+    case 'dye':
+      if (c?.lights?.length && b.light) set[`${id}.lights`] = [...c.lights.slice(0, -1), b.light];
+      return { ...raw, kind: 'dye', set };
+    case 'grow':
+    case 'shrink': {
+      if (!id || !c) return null;
+      const form = b.form ? board.cards[b.form] ?? step.board.cards[b.form] : undefined;
+      const grown = later?.kind === 'creature' && later.form === b.form ? later : { ...c, ...form, kind: 'creature' as const, form: b.form! };
+      set[`cards.${id}`] = { ...grown, lights: c.lights };
+      return { ...raw, kind: b.kind, from: c.form, set };
+    }
+    case 'attack':
+      return { ...raw, kind: 'blow', name: c?.attacks?.[b.n ?? 0]?.name, form: c?.form, source: id, set };
+    case 'hurt':
+      if (c?.health !== undefined) set[`${id}.health`] = Math.max(0, c.health - (b.n ?? 0));
+      return { ...raw, kind: 'hurt', set };
+    case 'heal':
+      if (c?.health !== undefined) set[`${id}.health`] = Math.min(c.full_health ?? Infinity, c.health + (b.n ?? 0));
+      return { ...raw, kind: 'heal', good: true, set };
+    case 'candles':
+    case 'relight':
+      set[`${who}.candles`] = b.left;
+      return { ...raw, kind: b.kind, set };
+    case 'charm':
+      drop(who);
+      return { ...raw, kind: 'charm', set };
+    case 'place':
+      drop(who);
+      if (id && known('place')) {
+        set[`cards.${id}`] = known('place');
+        set.place = id;
+        set.place_laid_by = who;
+      }
+      return { ...raw, kind: 'place', set };
+    case 'fall': {
+      if (!id || !c) return null;
+      const side = sideOf(board, id) ?? who;
+      if (board[side].front === id) set[`${side}.front`] = null;
+      else set[`${side}.bench`] = board[side].bench.filter((x) => x !== id);
+      const form = b.form ? board.cards[b.form] ?? step.board.cards[b.form] : undefined;
+      set[`cards.${id}`] = known('ghost') ?? { ...c, kind: 'ghost', name: `Ghost of ${c.name}`, gives: c.ghost?.gives ?? form?.gives, haunt: undefined };
+      set[`${side}.ghosts`] = [...board[side].ghosts, id];
+      const home = !step.board[side].ghosts.includes(id) && !all.some((x, i) => i > at && x.id === id); // it leaves no ghost: its card "comes home"
+      return { ...raw, kind: 'fall', side, set, ...(home && { says: `${c.name} falls and comes back to ${side === 'you' ? 'your' : 'their'} hand` }) };
+    }
+    case 'back':
+    case 'gone': {
+      const whose = board.you.ghosts.includes(id ?? '') ? 'you' : 'foe';
+      set[`${whose}.ghosts`] = board[whose].ghosts.filter((g) => g !== id);
+      return { ...raw, kind: b.kind, set };
+    }
+    case 'swallow':
+    case 'home': {
+      const side = sideOf(board, id);
+      if (!side) return null;
+      if (board[side].front === id) set[`${side}.front`] = null;
+      else set[`${side}.bench`] = board[side].bench.filter((x) => x !== id);
+      if (b.kind === 'swallow') return { ...raw, kind: 'swallow', side, set };
+      set[`${side}.hand_size`] = board[side].hand_size + 1;
+      if (later && step.board[side].hand?.includes(id!)) Object.assign(set, { [`${side}.hand`]: [...board[side].hand!, id], [`cards.${id}`]: later });
+      return { ...raw, kind: 'home', side, set, says: `${c?.name ?? 'It'} goes back to ${side === 'you' ? 'your' : 'their'} hand` };
+    }
+    case 'sleep':
+      set[`${id}.asleep`] = true;
+      return { ...raw, kind: 'sleep', set };
+    case 'hold':
+      set[`${id}.held`] = true;
+      return { ...raw, kind: 'hold', set };
+    case 'burn':
+      set[`${id}.burns`] = (c?.burns ?? 0) + (b.n ?? 0);
+      return { ...raw, kind: 'burn', set };
+    case 'guard':
+      set[`${id}.guard`] = (c?.guard ?? 0) + (b.n ?? 0);
+      return { ...raw, kind: 'guard', good: true, set };
+    case 'rage':
+      set[`${id}.damage_up`] = (c?.damage_up ?? 0) + (b.n ?? 0);
+      return { ...raw, kind: 'rage', good: true, set };
+    case 'power':
+      return { ...raw, kind: 'power', source: id, set };
+    default:
+      return null;
+  }
+}
+

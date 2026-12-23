@@ -4,6 +4,7 @@
 // Regression (the beast-phone verifier, r1): in Chromium a hand card dragged off the bottom of the screen and let go
 // opened its sheet 450 ms after the press, as the tab never heard the finger move or lift.
 
+import { TIP_PRESS_MS, TIP_SLOP, tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { whenHeld } from "../../../../packages/shell/src/ui/hold.ts";
 
 /** The parts of a pointer event the hold reads. */
@@ -43,6 +44,25 @@ export function holdPress(on: EventTarget, at: PointerAt, slop: number, ms: numb
     hold();
   });
   return cancel;
+}
+
+/** The hold of a finger on a part of a page that is not dragged: `down` its press, `stop` as the part goes. */
+export type HoldOpens = { readonly down: (e: { readonly pointerType: string; readonly nativeEvent: PointerAt }) => void; readonly stop: () => void };
+
+/** A part whose hold does `open` in place of its tooltip, which the same press may have opened. A mouse holds nothing: it has its hover. */
+export function holdOpens(on: () => EventTarget, open: () => void): HoldOpens {
+  let unheld = (): void => {};
+  return {
+    down: (e) => {
+      unheld();
+      if (e.pointerType === "mouse") return;
+      unheld = holdPress(on(), e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, () => {
+        tips.clear();
+        open();
+      });
+    },
+    stop: () => unheld(),
+  };
 }
 
 /**

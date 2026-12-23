@@ -11,6 +11,7 @@ feed        a card in hand, or a ghost  ``mouth_<creature>``
 grow        a creature                  ``form_<card>``
 play        a charm or place in hand    ``place`` for a place                what it asks for
 power       a creature                                                       what it asks for
+            the ghost it eats           ``mouth_<creature>``
 step        the one who comes forward   ``front``
 attack      the front                   ``front_foe`` if nobody is there     the enemy in front, then what it asks for
 promote     a creature on the bench     ``front``
@@ -89,7 +90,7 @@ def _copy(alike: list[str], id: str) -> str:
 
 
 def _lights(xs: tuple[str, ...]) -> str:
-    return " and ".join(xs)
+    return " and ".join(f"{n} {x}" if (n := xs.count(x)) > 1 else x for x in dict.fromkeys(xs))
 
 
 def _toll(st: State, b: Being, n: int) -> str:
@@ -126,13 +127,13 @@ def words(st: State, m: Move) -> str:
     if kind == "attack":
         a = side.front.form.attacks[m.n]
         if foe.front is None:
-            return f"{called(st, side.front, me)}: {a.name}. Nobody stands in front: a candle goes out"
+            return f"{called(st, side.front, me)}: {a.name}. Their front is empty: a candle goes out"
         n = C.force(st, me, side.front, a)
         blow = _toll(st, foe.front, n * a.times) + (f", {a.times} times {n}" if a.times > 1 else "")
         return f"{called(st, side.front, me)}: {a.name}, {blow} to {called(st, foe.front, 1 - me)}" + (f", and at {said[0]}" if said else "")
     if kind == "power":
         _, b = st.find(m.source)
-        return f"{src}: {_verb(C.traits(st, b).once[m.n].does[0].op)} {' to '.join(said)}"
+        return f"{src}: {_done(C.traits(st, b).once[m.n].does[0].op, ' to '.join(said))}"
     line = f"Play {src}" + (f" on {' for '.join(said)}" if said else "")
     if m.form:
         line += f": it becomes {BOOK.cards[m.form].name}"
@@ -144,15 +145,15 @@ def words(st: State, m: Move) -> str:
 def heard(st: State, a: Action) -> str:
     """What the other side hears of a move: not which card was taken from the deck or put under it."""
     if a.kind == "take":
-        return "Takes a card from the top of the deck"
+        return "Take a card from the top of the deck"
     if a.kind == "power" and a.targets and any(a.targets[0] == i for i, _ in st.sides[C.to_move(st)[0]].hand):
-        return f"{_which(st, a.source, C.to_move(st)[0])}: puts a card from the hand under the deck"
+        return f"{_which(st, a.source, C.to_move(st)[0])}: put a card from the hand under the deck"
     return a.label
 
 
-def _verb(op: str) -> str:
-    return {"tuck": "put under the deck", "give": "pass the newest light from", "swallow": "swallow", "swap": "bring forward",
-            "eat ghost": "eat", "heal": "heal"}.get(op, op)
+def _done(op: str, to: str) -> str:
+    return {"tuck": f"put {to} under the deck", "give": f"pass the newest light from {to}", "swap": f"bring {to} forward",
+            "eat ghost": f"eat {to}"}.get(op, f"{op} {to}").strip()
 
 
 # ---------------------------------------------------------------- moves as actions
@@ -164,7 +165,7 @@ def move_id(m: Move) -> str:
 
 
 def _draws(does: tuple[C.Do, ...]) -> bool:
-    return any(d.op in ("draw", "seek", "fall", "reap", "gulp") for d in does)
+    return any(d.op in ("draw", "refill", "seek", "fall", "gulp") for d in does)
 
 
 def turns_up(st: State, m: Move) -> bool:
@@ -199,6 +200,8 @@ def action(st: State, m: Move, chance: bool) -> Action:
         placement, targets = (None, (foe.id, *m.targets)) if foe is not None else ("front_foe", m.targets)
     elif m.kind == "power":
         modes = (m.n,)
+        if C.traits(st, st.find(m.source)[1]).once[m.n].does[0].op == "eat ghost":  # brought to it, as when it is fed one
+            source, placement, targets = m.targets[0], f"mouth_{m.source}", ()
     elif m.kind == "play":
         if next(c for i, c in st.sides[me].hand if i == m.source).kind == C.PLACE:
             placement = "place"
@@ -231,8 +234,15 @@ def why_not(st: State, listed: list[Move]) -> list[Action]:
             out.append(Action(f"play:{id}", f"Play {name}", "play", source=id, disabled_reason=why))
         if ("feed", id) not in does:
             out.append(Action(f"feed:{id}", f"Feed {name}", "feed", source=id, placement="mouth",
-                              disabled_reason="You have fed this turn" if side.beings() else "You have no creature"))
+                              disabled_reason=_why_not_feed(side)))
+    for s in st.sides:
+        for g in s.ghosts:
+            if ("feed", g[0]) not in does:
+                out.append(Action(f"feed:{g[0]}", f"Feed {_which(st, g[0], me)}", "feed", source=g[0], placement="mouth", disabled_reason=_why_not_feed(side)))
+    stays = C.why_not_step(st, me) if side.front is not None else ""
     for b in side.beings():
+        if stays and b is not side.front:
+            continue  # brought to the front in vain, it is told what keeps it back; what it lacks to grow stands on the wall
         for form in C.forms(st, b):
             why = C.why_not_grow(st, b, form)
             if why:
@@ -242,15 +252,18 @@ def why_not(st: State, listed: list[Move]) -> list[Action]:
     if front is not None:
         for n, a in enumerate(front.form.attacks):
             if not any(m.kind == "attack" and m.n == n for m in listed):
-                why = ("The side that begins cannot attack in its first turn" if st.turn == 1 else "It is asleep" if front.asleep
-                       else f"It asks for {a.cost} light{'s' * (a.cost > 1)}. It holds {len(front.lights)}")
+                why = ("The side that begins cannot attack in its first turn" if st.turn == 1 else f"{front.form.name} is asleep" if front.asleep
+                       else f"It asks for {(n_lights := C.cost(st, me, a))} light{'s' * (n_lights > 1)}. It holds {len(front.lights)}")
                 out.append(Action(f"attack:{front.id}:{n}", f"{called(st, front, me)}: {a.name}", "attack", source=front.id,
                                   targets=(foe.id,) if foe else (), modes=(n,), disabled_reason=why))
-        why = C.why_not_step(st, me)
-        if why:
+        if stays:
             out += [Action(f"step:{front.id}:{b.id}", f"{called(st, b, me)} comes forward", "step", source=b.id,
-                           placement="front", disabled_reason=why) for b in side.bench]
+                           targets=(front.id,), disabled_reason=stays) for b in side.bench]  # said where it is let go: on the one in front
     return out
+
+
+def _why_not_feed(side: C.Side) -> str:
+    return "You have fed this turn" if side.beings() else "You have no creature"
 
 
 def _why_not_play(st: State, me: int, card: Card) -> str:
@@ -258,16 +271,22 @@ def _why_not_play(st: State, me: int, card: Card) -> str:
     for d in card.does:
         if d.op == "relight" and side.candles >= C.CANDLES:
             return "All your candles burn"
-        if d.op in ("draw", "seek", "gulp") and not side.deck:
+        if d.op in ("draw", "refill", "seek", "gulp") and not side.deck:
             return "Your deck is empty"
-        if d.op == "fast" and (side.fed or C.feeds(st, me) <= 0):
-            return "You have fed this turn"
+        if d.op == "refill" and side.deck:
+            return f"You hold {d.n} cards without it"
+        if d.op == "gather":
+            return "None on your bench holds a light" if side.front is not None else "Your front is empty"
         if d.op == "back" and len(side.bench) >= C.BENCH:
             return "The bench is full"
-        if d.op == "swap" and side.front is not None and side.front.stuck:
+        if d.op == "swap" and card.aim[0] == "bench" and C.held(st, me):
             return "Your creature in front is held fast"
+        if d.op == "swap" and card.aim[0] == "foe bench" and foe.front is not None and C.own(st, foe.front, "rooted"):
+            return f"Nothing pulls {foe.front.form.name} off the front"
         if d.who == "foe" and foe.front is None:
-            return "Nobody stands in front of you"
+            return "Their front is empty"
+        if d.who == "bench unlit":
+            return "Every creature on your bench holds a light" if side.bench else "Your bench is empty"
     return {"mine hurt": "None of your creatures is hurt", "bench": "Your bench is empty", "foe bench": "Their bench is empty",
             "foe lit": "No enemy holds a light", "ghost": "You have no ghost", "any ghost": "There is no ghost", "large": "Every creature is small",
             "mine lit": "None of your creatures holds a light", "foe": "They have no creature"}.get(

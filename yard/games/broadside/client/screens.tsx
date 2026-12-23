@@ -4,8 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { tongue } from "../content/game.ts";
 import { TITLE } from "../content/names.ts";
 import { BUTTONS, DOCK_PAGE, LOG_WORDS, OFFER_WORDS, PICK_WORDS, ROW_WORDS, SHOP_WORDS, TITLE_WORDS } from "../content/words.ts";
-import type { Page as RunPage } from "../rules/observe.ts";
-import type { CardOffer, Difficulty } from "../rules/types.ts";
+import type { CardOffer, Difficulty } from "../../../packages/run/src/types.ts";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
@@ -25,6 +24,7 @@ import { Pinned, Place, placeDoes, roadOf, spotOf } from "./place.tsx";
 import { JOBS, RACK, boardOf } from "./place/plan.js";
 import type { Row } from "./streak.ts";
 import { ink } from "./theme.ts";
+import type { Page as RunPage } from "../content/types.ts";
 
 type PageOf<K extends string> = Extract<RunPage, { readonly at: K }>;
 
@@ -304,22 +304,22 @@ const BERTH_PICTURE: Readonly<Record<string, PictureName>> = { repair: "hammer",
 /** Your ship is up on Sal's lift with every hole in her to be seen, and the jobs are pinned to the board beside it. */
 export function DockPage(props: Props) {
   const { box, model } = props;
-  const page = placeOf(props, "dock");
+  const page = placeOf(props, "rest");
   if (page === null || model.obs === null) return null;
   const { hull, hullMax } = model.purse;
   const phone = isPhone(box);
   const { x, y, w, h } = JOBS[phone ? "phone" : "desk"];
-  const mends = page.berths.find((b) => b.id === "repair")?.mends ?? 0;
+  const mends = page.offers.find((b) => b.id === "repair")?.mends ?? 0;
   return (
-    <Page {...props} at="dock" behind={<Place box={box} name="garage" road={roadOf(model.obs.act)} data={{ hurt: 1 - hull / hullMax, mends: mends / hullMax }} />} corner={<Go actionKey="leave" quiet>{BUTTONS.leave}</Go>}>
+    <Page {...props} at="rest" behind={<Place box={box} name="garage" road={roadOf(model.obs.act)} data={{ hurt: 1 - hull / hullMax, mends: mends / hullMax }} />} corner={<Go actionKey="leave" quiet>{BUTTONS.leave}</Go>}>
       <Pinned box={box} place="garage" at="sign" w={560} h={150}><div className="bs-sals"><h1>{DOCK_PAGE.title}</h1><p>{DOCK_PAGE.says}</p></div></Pinned>
       <div className="bs-jobs" style={{ left: x, top: y, width: w, height: h }}>
-        {page.berths.map((b) => {
+        {page.offers.map((b) => {
           const repair = b.id === "repair";
           const whole = repair && b.mends === 0 && hull === hullMax;
           return (
             <span key={b.id} className="bs-job" {...(repair ? { onPointerEnter: () => placeDoes("mend"), onPointerLeave: () => placeDoes("leave") } : {})}>
-              <Strip actionKey={`dock:${b.id}`} className="bs-strip-large" picture={<Picture name={BERTH_PICTURE[b.id] ?? "hammer"} size={phone ? 34 : 62} />} title={berthName(b.id)} tone={repair ? ink("mint") : ink("sky")} {...(repair && (b.mends > 0 || whole) ? { right: <b className="bs-mend bs-mend-big">{whole ? DOCK_PAGE.whole : DOCK_PAGE.mends(b.mends)}</b> } : {})}>
+              <Strip actionKey={`rest:${b.id}`} className="bs-strip-large" picture={<Picture name={BERTH_PICTURE[b.id] ?? "hammer"} size={phone ? 34 : 62} />} title={berthName(b.id)} tone={repair ? ink("mint") : ink("sky")} {...(repair && (b.mends > 0 || whole) ? { right: <b className="bs-mend bs-mend-big">{whole ? DOCK_PAGE.whole : DOCK_PAGE.mends(b.mends)}</b> } : {})}>
                 <span>{b.words}</span>
               </Strip>
             </span>

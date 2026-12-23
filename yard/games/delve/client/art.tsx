@@ -7,7 +7,7 @@ import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { LIES } from "./foe-looks.ts";
 import type { BlockLook, Look, Place } from "./shape.tsx";
-import { HOUSE_ART, RUN_ART } from "./shape.tsx";
+import { CRUSHER_ART, CRUSHER_SPENT_ART, CRUSHER_TURNS_ART, HOUSE_ART, RUN_ART } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 
 import { familyOf, figure, posesOf } from "./skin/cast.ts";
@@ -15,11 +15,14 @@ import { vignette } from "./skin/cards.ts";
 import { stillOf } from "./skin/stills.ts";
 import { panel } from "./skin/story.ts";
 import { host } from "./skin/portraits.ts";
+import { denDepth } from "./skin/den.ts";
 import { keepsake } from "./skin/keepsakes.ts";
 import { construction } from "./skin/equipment.ts";
+import { crusher, crusherTurns } from "./skin/stall.ts";
 import { cached } from "./skin/voxels.ts";
 import { Theatre } from "./skin/theatre.tsx";
 export { familyOf as standInFamily, figureAspect, ownLook } from "./skin/cast.ts";
+export { holeAt } from "./skin/hole.ts";
 
 export const HERO_ART = "player";
 
@@ -54,8 +57,8 @@ function courseBlock(b: BlockLook): Drawn {
   return size => courseStone(b).svg(size, "xMidYMax meet");
 }
 
-/** The keepsake an art key (`relic/<id>`) draws; a frame's stand-in (fixtures.ts) wears the picture of the one it is named for. */
-const keepsakeOf = (key: string) => keepsake(key.slice("relic/".length).replace(/^delve_(keepsake_)?/, ""));
+/** The keepsake an art key (`relic/<id>`) draws. */
+const keepsakeOf = (key: string) => keepsake(key.slice("relic/".length).replace(/^delve_/, ""));
 
 /** Anything else: a framed box with a diagonal, so a missing picture is plain to see. */
 const missing: Drawn = (size) => svg(size, rect(1, 1, size.w - 2, size.h - 2, INK.panelHi, ` stroke="${INK.key}" stroke-width="2"`) + `<path d="M0 0L${n(size.w)} ${n(size.h)}" stroke="${INK.key}" stroke-width="1"/>`);
@@ -71,6 +74,8 @@ export const art: ArtTable = {
   figure: (key, pose) => poseUrl(`${key}:${pose}`),
   hero: HERO_ART,
   standIn: (key) => {
+    // A card's still not drawn yet: nothing, over the ground its window has meanwhile (card.tsx `STILL_CSS`).
+    if (key.startsWith("card/")) return (size) => svg(size, "");
     if (key === "hero" || key.startsWith("enemy/")) return size => figure(key).svg(size, "xMidYMax meet");
     const place = placeOfKey(key);
     if (place !== null) return backdrop(place);
@@ -79,7 +84,9 @@ export const art: ArtTable = {
     if (key.startsWith("bust/")) return size => host(key.slice(5)).svg(size, "xMidYMax meet");
     if (key.startsWith("panel/")) return size => panel(key.slice(6)).svg(size,"xMidYMid slice");
     if (key.startsWith("relic/")) return size => keepsakeOf(key)?.svg(size, "xMidYMid meet") ?? missing(size);
-    if (key.startsWith("event/") || key.startsWith("night/")) return size => vignette(key).svg(size);
+    if (key === CRUSHER_ART || key === CRUSHER_SPENT_ART) return size => crusher(key === CRUSHER_ART).svg(size, "xMidYMax meet");
+    if (key === CRUSHER_TURNS_ART) return size => crusherTurns().svg(size, "xMidYMax meet");
+    if (key.startsWith("event/")) return size => vignette(key).svg(size);
     return missing;
   },
 };
@@ -122,6 +129,7 @@ export const look: Look = {
     }
     return svg(size, body, `0 0 ${n(size.w)} ${n(size.h)}`, "none");
   },
+  den: (d, depth) => (size) => denDepth(d, depth).svg(size, "xMinYMax meet"),
   figureArt: (enemy) => `enemy/${enemy}`,
   backdrop: (place) => PLATE[place].replaceAll(".", "/"),
   cardArt: (card) => stillOf(`card/${card}`) === null ? null : `card/${card}`,

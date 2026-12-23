@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from src.cards import ALL_CARDS
+from mtg_small_cards import CARDS
 from src.engine import Event, EventStatus, EventType, Game, ZoneType
 
 
@@ -13,7 +13,7 @@ def test_rest_in_peace_can_be_added_to_library() -> None:
     p1 = game.add_player("P1")
     game.add_player("P2")
 
-    rip = ALL_CARDS["Rest in Peace"]
+    rip = CARDS["Rest in Peace"]
     obj = game.add_card_to_library(p1.id, rip)
 
     assert obj.zone == ZoneType.LIBRARY
@@ -30,7 +30,7 @@ def test_while_on_battlefield_interceptors_are_gated_by_source_zone() -> None:
     p1 = game.add_player("P1")
     p2 = game.add_player("P2")
 
-    abolisher = ALL_CARDS["Grand Abolisher"]
+    abolisher = CARDS["Grand Abolisher"]
     obj = game.add_card_to_library(p1.id, abolisher)
 
     # Simulate it being P1's turn.

@@ -23,7 +23,7 @@ export type WalkPlayer = "greedy" | "random" | "first";
 /** One run to walk: `held`, the hero's health put back before every action. */
 export type WalkRun = { readonly arm: "real" | "held"; readonly player: WalkPlayer; readonly difficulty: Difficulty; readonly seed: number; readonly variant: string | null };
 
-/** The kinds a walk can find, of the harness's six (harness/checks/types.ts `UNPLAYABLE`). */
+/** The kinds a walk can find, of the harness's six (harness/run/playable.ts `UNPLAYABLE`). */
 export type WalkKind = "no-start" | "crash" | "refused" | "stuck" | "no-end";
 export type WalkFinding = { readonly kind: WalkKind; readonly run: WalkRun; readonly where: string; readonly what: string };
 /** How a run went: won, lost, cut short with no finding (and why), or stopped by a finding. */

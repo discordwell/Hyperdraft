@@ -2,7 +2,7 @@ import { INK as I } from "../skin.tsx";
 import { Model } from "./voxels.ts";
 
 export type Tool = "pick" | "maul" | "trowel" | "mattock" | "chisel" | "horn" | "shield" | "lamp" | "staff" | "spear"
-  | "adze" | "bar" | "hatchet" | "auger" | "rod" | "hammer" | "cudgel";
+  | "adze" | "bar" | "hatchet" | "auger" | "rod" | "hammer" | "cudgel" | "royal";
 
 // The hooked stone wedge has a short square counterweight, a bronze collar
 // and a white cutting tooth. Its long handle passes through the slip socket.
@@ -26,6 +26,15 @@ export function tool(m: Model, kind: Tool, iron: string = I.iron) {
     b(I.brass, -1,14,-1, 4,2,4, "steel");
     b(iron, -1,16,0, 4,4,2, "steel");
     b(I.rime, 0,20,0, 2,4,2, "steel");
+  } else if (kind === "royal") {
+    // The King's staff, as tall as he is: a shod foot, and a lamp of the hall in a crown of its own.
+    b(I.oak, 0,-11,0, 2,33,2, "grain");
+    b(iron, -1,-12,-1, 4,3,4, "steel");
+    for (const y of [2,16]) b(iron, -.5,y,-.5, 3,2,3, "steel");
+    b(I.flame, -1,22,-1, 4,6,4, "glass");
+    b(iron, -2,20,-2, 6,3,6, "steel");
+    for (const [x,z] of [[-2,-2],[2.5,-2],[-2,2.5],[2.5,2.5]] as const) b(iron, x,23,z, 1.5,6,1.5, "steel");
+    b(I.rootsMetal, 0,28,0, 2,3,2, "glass");
   } else if (kind === "cudgel") {
     // Thin where it is held and thick at its end, with two iron rings round that and a knot in the wood.
     b(I.wood, 0,-5,0, 3,8,3, "grain");

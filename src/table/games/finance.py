@@ -6,13 +6,17 @@ from typing import Any
 
 from src.ai.core.port import Action, Result
 from src.ai.finance import registry, search
-from src.ai.finance.port import PORT, SEATS, move_of, names
+from src.ai.finance.judge import JUDGE
+from src.ai.finance.port import PORT, SEATS, label, move_of, names
 from src.cards.finance.floor import DECK_FACE, DECK_LINE, DECKS
 from src.engine import finance_core as C
 from src.engine.finance_core import Card, Floor, Piece
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.telling import value
+
+
+AHEAD = 4           # turns a line is played on for before the judge says who stands better
 
 
 def drawing(card: Card) -> str:
@@ -30,12 +34,16 @@ def _printed(card: Card) -> dict[str, Any]:
 
 class Finance(TableGame):
     id, name, port = "finance", "Finance", PORT
+    passing = {"Floor.log": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(name, name, DECK_LINE[name], DECK_FACE[name]) for name in DECKS]
 
     def first_match(self) -> tuple[str, str]:
-        return "Bear Raid", "Quick Money"
+        return "Bull Run", "Vulture Fund"              # you borrow, as the introduction says; Regular wins 40 of 100 with theirs, 70 with Old Money
+
+    def printed(self) -> dict[str, Any]:
+        return C.CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
@@ -56,23 +64,24 @@ class Finance(TableGame):
         return PORT.apply(game, action), not unsure
 
     def play_out(self, game: Floor, seat: str, seed: int) -> float:
-        return search.play_out(game, SEATS.index(seat))
+        return search.carry_on(game, SEATS.index(seat), AHEAD, JUDGE)
 
     def heard(self, game: Floor, action: Action) -> str:
         move = move_of(action.id)
         if move[0] == "play" and next(card for cid, card in game.seats[C.to_move(game)].hand if cid == move[1]).kind == C.HIDDEN:
             return "Lays an order face down"
-        return {"swap": "Looks over the opening hand", "pick": "Takes a card"}.get(move[0], action.label)
+        seat = C.to_move(game)
+        return {"swap": "Keeps a card after all" if move[-1] in game.sent else "Swaps a card", "pick": "Takes a card"}.get(move[0]) or label(game, seat, move, names(game, seat, heard=True))
 
     def beats(self, before: Floor, after: Floor, action: Action, seat: str) -> list[dict[str, Any]]:
         """What happened inside the move, in order; ``id`` is a card of the board before or after, ``seat`` "you" or "foe".
 
         ``turn`` (turn, day, rate), ``draw`` and ``burn`` (a full hand drops the card), ``play`` (card, aims), ``lay`` (face
         down), ``come`` (a Trader takes the floor), ``wear`` (gear), ``use``, ``cash`` (n), ``debt`` (n, less than 0 when it
-        goes), ``capital`` (n, why: attack, rate, due, dry, gain or the card's name, by), ``grow`` for good and ``now`` for
+        goes), ``bill`` (rate: it is about to be paid), ``capital`` (n, why: attack, rate, due, dry, gain or the card's name, by), ``grow`` for good and ``now`` for
         this turn (attack, health), ``mark`` (n it holds), ``link`` (a bet, to), ``rate`` and ``tape`` (the Rate changes),
         ``attack`` (ids), ``clash`` (attacker, blocker, there and back: the damage), ``hurt`` (n, by), ``spring`` (a face-down
-        order: card, at), ``insured``, ``take`` (changes sides), ``leave`` (to: discard, hand; debt that fell due)."""
+        order: card, at), ``insured``, ``take`` (changes sides), ``leave`` (to: discard, hand; debt that fell due; into: the Trader it became one with)."""
         me = SEATS.index(seat)
         return [{**{k: v for k, v in e.items() if v is not None},
                  **({"seat": "you" if e["seat"] == me else "foe"} if "seat" in e else {})} for e in after.log or ()]
@@ -92,8 +101,9 @@ class Finance(TableGame):
                 card |= {"attack": f.attack(p), "health": f.health(p), "damage": p.damage,
                          "printed_attack": p.card.attack, "printed_health": p.card.health,
                          "debt": p.debt, "credit": p.credit, "can_borrow": f.room(p) if moving else 0,
-                         "can_repay": p.debt - p.fresh if moving else 0,
-                         "due_if_it_dies": 0 if C.DEFAULTS in p.words else p.debt,
+                         "can_repay": p.debt - p.fresh if moving else 0, "debt_taken_this_turn": p.fresh if moving else 0,
+                         "token": p.id[0] == "t",
+                         "due_if_it_dies": f.due(p.seat, p),
                          "keywords": sorted(w for w in C.KEYWORDS if f.has(p, w)),
                          "spent": p.spent, "just_came": p.new, "can_attack": f.can_attack(p),
                          "cannot_block_this_turn": "no block" in p.now_words,
@@ -116,12 +126,9 @@ class Finance(TableGame):
 
         def side(i: int) -> dict[str, Any]:
             s, own = f.seats[i], i == me
-            debt, day = s.debt, f.bill_day(i)
-            rate = f.rate(i, day)
-            return {"id": SEATS[i], "capital": s.capital, "cash": s.cash, "cash_each_turn": s.cash_most,
-                    "cash_next_turn": min(C.CASH_MOST, s.cash_most + 1),
-                    "debt": debt, "rate": rate, "bill": debt * rate, "bill_day": day + 1, "capital_after_bill": s.capital - debt * rate,
-                    "due_if_all_die": sum(p.debt for p in s.floor if C.DEFAULTS not in p.words),
+            return {"id": SEATS[i], "cash": s.cash, "cash_each_turn": s.cash_most,
+                    "cash_next_turn": min(C.CASH_MOST, s.cash_most + 1), **self._purse(f, i),
+                    "due_if_all_die": f.due(i),
                     "rate_paid_so_far": s.paid, "attack_in_all": sum(f.attack(p) for p in s.floor),
                     "orders_this_turn": s.orders,
                     "hand": [shown(cid, c, cost=f.cost(c, i), printed_cost=c.cost) for cid, c in s.hand] if own else [],
@@ -132,22 +139,40 @@ class Finance(TableGame):
 
         ask = f.ask if f.ask is not None and f.ask.seat == me else None
         return {"turn": f.day + 1, "active": who[f.active], "phase": "choice" if f.ask else f.phase,
-                "goes_first": who[f.first], "tape": [self._day(f, d, me) for d in range(f.day, f.day + C.TAPE_SHOWN)],
+                "goes_first": who[f.first], "tape": self._tape(f, me),
                 "you": side(me), "foe": side(foe), "attack": self._attack(f, me),
                 "swapping": list(f.sent) if f.phase == "deal" and f.active == me else [],
                 "ask": {"words": ask.words, "options": [shown(cid, c) for cid, c in ask.options]} if ask else None,
                 "cards": cards}
 
     @staticmethod
-    def _day(f: Floor, day: int, me: int) -> dict[str, Any]:
-        """A day of the tape: its Rate, and what each side would pay on it with the floor as it stands (None: it has
-        paid that day already)."""
-        yours, theirs = (f.rate(i, day) if day >= f.bill_day(i) else None for i in (me, 1 - me))
-        return {"day": day + 1, "rate": f.tape[day], "your_rate": yours, "their_rate": theirs}
+    def _purse(f: Floor, i: int) -> dict[str, Any]:
+        """A side's Capital, and what its next bill does to it if nobody does anything more: played on a copy."""
+        day = f.bill_day(i)
+        bill, after = C.reckon(f, i)
+        return {"capital": max(0, f.seats[i].capital), "debt": f.seats[i].debt, "rate": f.rate(i, day), "bill": bill,
+                "bill_day": day + 1, "capital_after_bill": after}
 
     @staticmethod
-    def _attack(f: Floor, me: int) -> dict[str, Any] | None:
-        """The attack lined up or being blocked, and how it ends as it stands (no face-down order springing)."""
+    def _tape(f: Floor, me: int) -> list[dict[str, Any]]:
+        """The days shown: the Rate of each, and each side's own Rate and bill on it with the floor as it stands (None: it
+        has paid that day already)."""
+        def pays(i: int, day: int) -> tuple[int | None, int | None]:
+            if day < f.bill_day(i):
+                return None, None
+            rate = f.rate(i, day)
+            stays = sum(p.debt for p in f.seats[i].floor if C.ONE_DAY not in p.words)
+            return rate, C.reckon(f, i)[0] if day == f.bill_day(i) else rate * stays
+
+        days = []
+        for day in range(f.day, f.day + C.TAPE_SHOWN):
+            (yours, you), (theirs, they) = pays(me, day), pays(1 - me, day)
+            days.append({"day": day + 1, "rate": f.tape[day], "your_rate": yours, "their_rate": theirs, "your_bill": you, "their_bill": they})
+        return days
+
+    def _attack(self, f: Floor, me: int) -> dict[str, Any] | None:
+        """The attack lined up or being blocked, and both sides as it leaves them if it stands so (no face-down order
+        springing)."""
         if f.phase not in ("main", "block"):
             return None
         end = C.forecast(f)
@@ -156,7 +181,7 @@ class Finance(TableGame):
         alive = {p.id for p in end.traders()}
         return {"done": False, "line": list(f.sent), "blocks": {b: a for a, b in f.blocks.items()},
                 "may_block": {a: [b.id for b in f.seats[1 - f.active].floor if f.can_block(b, f.find(a))] for a in f.sent},
-                "as_it_stands": {"your_capital": end.seats[me].capital, "their_capital": end.seats[1 - me].capital,
+                "as_it_stands": {"you": self._purse(end, me), "foe": self._purse(end, 1 - me), "tape": self._tape(end, me),
                                  "die": [p.id for p in f.traders() if p.id not in alive]}}
 
     # ---------------------------------------------------------------- the board in words
@@ -208,10 +233,11 @@ class Finance(TableGame):
             end = attack["as_it_stands"]
             lines.append("Attacking: " + ", ".join(called(c) for c in listed(attack["line"])) + "." + "".join(
                 f" {called(b)} blocks {called(a)}." for b, a in pairs.items() if b != "unsure"))
-            if isinstance(end, dict) and "your_capital" in end:
+            if isinstance(end, dict) and "die" in end:
                 dead = ", ".join(called(c) for c in listed(end["die"])) or "nobody"
-                lines.append(f"As it stands you end at {value(end['your_capital'])} Capital, they at "
-                             f"{value(end['their_capital'])}, and {dead} dies.")
+                then = [f"{value(end[k]['capital'])} Capital ({value(end[k]['capital_after_bill'])} after the next bill of "
+                        f"{value(end[k]['bill'])})" for k in ("you", "foe")]
+                lines.append(f"As it stands you end at {then[0]}, they at {then[1]}, and {dead} dies.")
         hand = []
         for cid in listed(you["hand"]):
             card = cards.get(cid) if isinstance(cid, str) else None

@@ -1,7 +1,7 @@
 // Thirty people, each somebody one would know again, with one change that was chosen (WORLD.md, "Us"). Twenty-eight have a rule
 // (content/people.ts) and can come aboard; Doreen Akintola and Nasrin Vahidi have none yet. A player reads the name and `was`, and nothing
 // else that stands here: `was` is their trade in six words at most, and by itself it explains what they do in the rules (asked for so,
-// 2026-12-23; the whole reason is in REASONS.md). `look` and `pic` are for whoever paints them. `great` are the five who come only from a
+// 2026-12-23; the whole reason is in REASONS.md). `look` and `pic` are for whoever paints them. `great` are the four who come only from a
 // boss or a signal.
 
 export type Person = {
@@ -86,13 +86,13 @@ export const PEOPLE = {
     look: "Two arms, two legs, knees: a single human body, and quite new.",
     pic: "Wilf Okafor, who was one of four hundred people in one single great body, and stepped out of it, and has gone back to being one man: thirty-one, slight, shy, dark brown skin, short hair, a very ordinary, very kind face. The one change is that he has none: two arms, two legs, ten fingers, the most ordinary human body there is, and quite new: he has one trouser leg rolled up and is looking at his own knee with quiet amazement, and then at us. A cardigan, a shirt buttoned one button wrong.",
   },
+
+  // In escape pods and at docks.
   maud: {
-    name: "Maud", was: "hired out arms, let none idle", from: "signal", great: true,
+    name: "Maud", was: "hired out arms, let none idle", from: "anywhere",
     look: "Her left arm is a young man's, out of her own stock.",
     pic: "Maud, who hires out arms, a frail, white-haired, very ladylike woman of seventy-five with pale papery skin and an absent smile. The one change: her left arm, which is somebody else's: a young, dark brown, splendidly muscled arm with a blue swallow tattooed on the forearm and a leather strap round the wrist, joined at the shoulder without a seam and worn as one wears a good handbag. A lilac dress with a lace collar and no sleeves, so that it can be seen, a string of pearls. The strong hand holds a tiny teacup very delicately.",
   },
-
-  // In escape pods and at docks.
   doreen: {
     name: "Doreen Akintola", was: "purser on the moon run", from: "anywhere",
     look: "Pearls grow in her plaits, and she counts on them.",

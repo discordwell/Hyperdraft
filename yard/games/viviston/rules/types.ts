@@ -20,7 +20,7 @@ export type Rules = Record<string, number> & {
   strip: number;
   /** What lying in quiet water heals, as a share of the usual. */
   heal: number;
-  /** Containers added to every price in a port (less than 0: cheaper; no price falls under 1). */
+  /** Containers added to the price of every deal in a port (less than 0: cheaper; no price falls under 1). */
   price: number;
   /** Grown parts to choose from in quiet water. */
   grown: number;
@@ -30,6 +30,8 @@ export type Rules = Record<string, number> & {
   bothWays: number;
   /** What foes' hits do, as a share of Hard's. */
   foeHits: number;
+  /** What foes' hull is multiplied by. */
+  foeHull: number;
 };
 
 // ---------------------------------------------------------------------------
@@ -63,7 +65,7 @@ export type Card = Face & {
   readonly both: Face | null;
 };
 
-/** `plain`: in lifeboats and ports. `ship`: locked up in the one ship that `frees` them. `signal`: only by the signal that names them. */
+/** `plain`: in lifeboats and ports, and by a signal that names them. `ship`: locked up in the one ship that `frees` them. `signal`: only by the signal that names them. */
 export type Tier = "plain" | "ship" | "signal";
 
 /** What somebody aboard can wait for between fights. `gained`: they come aboard themselves. */
@@ -181,6 +183,8 @@ export type Stop = {
 };
 
 export type Chart = { readonly stops: readonly Stop[] };
+/** A stop that was made, as it is remembered at the end. */
+export type Passed = { readonly act: number; readonly kind: StopKind; readonly group: string | null };
 
 // ---------------------------------------------------------------------------
 // The run.
@@ -248,7 +252,7 @@ export type Ask =
   | { readonly ask: "room"; readonly card: CardOffer | null; readonly from: string }
   /** Which part goes further: `pick:<uid>`, then `way:own` or `way:metal`. `back` while `back` is true: nothing is paid before the way is chosen. */
   | { readonly ask: "further"; uid: string | null; readonly back: boolean; readonly pays: { readonly days: number; readonly deal: number | null }; /** What comes once it is answered: a signal's gain, when this is its price. */ readonly then: readonly Use[] }
-  /** Who goes home: `home:<uid>`, `back` while `back` is true. */
+  /** Who goes home: `home:<uid>`, `back` while `back` is true. It is `back` at a dock, where it is paid for once it is said who. */
   | { readonly ask: "home"; readonly back: boolean; readonly then: readonly Use[] };
 
 /** Where she is. */
@@ -273,7 +277,8 @@ export type Place =
   | { readonly at: "signal"; readonly id: string }
   /** Between two acts. Key: `on`. */
   | { readonly at: "seam" }
-  | { readonly at: "end"; readonly won: boolean };
+  /** `wounds`: what she died with, bow to stern; none where she arrived. */
+  | { readonly at: "end"; readonly won: boolean; readonly wounds: readonly number[] };
 
 /** One line of what happened to her, for the last pages, the voices and the tables; the rules never read it. */
 export type Line = { readonly act: number; readonly day: number } & (
@@ -321,6 +326,8 @@ export type Tally = {
 
 export type RunState = {
   readonly difficulty: Difficulty;
+  /** The other way of setting out that it was begun with (content/starts.ts); none: the usual one. */
+  readonly start?: string;
   readonly dice: Dice;
   /** From 1. */
   act: number;
@@ -333,6 +340,8 @@ export type RunState = {
   at: string;
   /** The stops made in this act, in order, the gate first: they are open water now. */
   been: string[];
+  /** Every stop she has made, in order, through all the acts. A run saved before 2026-12-23 has only those made since. */
+  road?: Passed[];
   place: Place;
   asks: Ask[];
   blood: number;
@@ -357,7 +366,7 @@ export type RunState = {
   /** What was chosen at each signal, in order; null: passed by. */
   chosen: { readonly signal: string; readonly choice: string | null }[];
   /** What this run has shown already: signals, people, traders and arms never repeat, groups not within an act. */
-  shown: { signals: string[]; people: string[]; traders: string[]; arms: string[]; groups: string[]; /** Not again before all of it has been seen. */ salvage: string[] };
+  shown: { signals: string[]; people: string[]; traders: string[]; arms: string[]; groups: string[]; /** Not again before all of it has been seen. */ salvage: string[]; /** Parts she left lying on wrecks in this act, and how often. A run saved before 2026-12-23 has none. */ left?: Record<string, number> };
   story: Line[];
   /** The number of the next part to join. */
   nextUid: number;

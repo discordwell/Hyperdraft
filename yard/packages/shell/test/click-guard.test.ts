@@ -2,7 +2,7 @@
 // comes, and ends on the events that say no click is coming (a new press, the pointer taken, a key), never on a clock.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isAgain, swallowAgain, swallowReleaseClick } from "../src/ui/click.ts";
+import { isAgain, isGuarding, swallowAgain, swallowReleaseClick } from "../src/ui/click.ts";
 
 const click = (on: EventTarget): boolean => {
   const e = new Event("click", { cancelable: true });
@@ -73,6 +73,24 @@ describe("the second of two quick presses, once the first put another page under
     swallowAgain(FIRST, on);
     expect(clickAt(on, 604, 297, 5_180), "the second tap").toBe(true);
     expect(clickAt(on, 604, 297, 5_300), "only that one").toBe(false);
+  });
+
+  // Regression (the bunk's deck in WebKit at an iPhone's size, 2026-12-22): the deck stood 360 ms after the tap that opened
+  // it, and a second tap 440 ms after the first, for want of an answer, picked the card that had come to stand there.
+  it("is counted from when what the first brought was drawn, on a page that took its time", () => {
+    const on = new EventTarget();
+    swallowAgain(FIRST, on, (then) => then(5_360));
+    expect(clickAt(on, 604, 297, 5_440), "the second tap").toBe(true);
+    const later = new EventTarget();
+    swallowAgain(FIRST, later, (then) => then(5_360));
+    expect(clickAt(later, 604, 297, 5_800), "one made with the new page in sight").toBe(false);
+  });
+
+  // Regression (2026-12-22): a machine burned one card of a hand and at once pressed the next, which had come to its place.
+  // The press did nothing, and `pnpm yard playable` called Mothlight a game that refuses what it offers.
+  it("is known while it lasts to what presses without waiting, and is over in time", () => {
+    swallowAgain(FIRST, new EventTarget(), (then) => then(5_100));
+    expect([5_180, 5_440, 5_460].map(isGuarding)).toEqual([true, true, false]);
   });
 
   it("is told by how soon and how near it comes: a press on another card, a later one and a key's all count", () => {

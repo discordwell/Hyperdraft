@@ -4,7 +4,8 @@ export const boxPart = (i: number): string => `box:${i}`;
 /** Where along her a rack is, 0 the bow. She lies with her bow to the right, so the bar's first rack is her last. */
 export const along = (rack: number, racks: number): number => 0.83 - (0.66 * (rack + 0.5)) / racks;
 
-const SLOTS = 16;
+/** So many of them are drawn on her, and no more. */
+export const SLOTS = 16;
 /** Which of her sixteen berths each container lies in, and the colour of that berth: both as the ship has them (`racksOf`, `PAINT` and `PAINTS` in `ship/plan.ts`). */
 const BERTHS = ["#4d7fae", "#5f8a4e", "#a8403a", "#d8d2c2", "#5b8fb8", "#c9a63c", "#d8d2c2", "#4d7fae", "#5f8a4e", "#a8403a", "#5b8fb8", "#d8d2c2", "#c9a63c", "#4d7fae", "#a8403a", "#5f8a4e"] as const;
 /** Which of the six paints this is: the first six berths have one each. The picture of such a container is `art/box/<number>.webp`. */
@@ -12,7 +13,6 @@ export const paintNumber = (paint: string): number => BERTHS.findIndex((p) => p 
 /** The colour of the container in this rack, so that it has one colour on her side, in the bar and wherever else it is drawn. */
 export function boxPaint(rack: number, racks = SLOTS): string {
   const free = new Set(Array.from({ length: SLOTS }, (_, i) => i));
-  // More than sixteen are not drawn on her.
   let at = rack % SLOTS;
   for (let i = 0; i <= rack && rack < SLOTS; i++) {
     const want = Math.round(((along(i, racks) - 0.17) / 0.66) * SLOTS - 0.5);

@@ -1,0 +1,499 @@
+{
+ "how": "The first 13 are for five of Harrow's fights, each where the picture on the screen says something else than the game does. `what` is the thing, `where` is where it stands on the screen, `cut_out` says whether it stands on a transparent ground. `hand` is the key picture to send first, for the way it is painted; `same_person_as` is sent second and is the person himself. Figures are full length, one to a picture, with clear margins, arms and held things clear of the body: the game cuts them apart to move them. No text in any picture. Paint a person's first picture before the others: it is their reference. The seven still open of 2026-12-23.json come before these. The last 18, all dayoff.*, are the pages where somebody comes to the detective between fights: a whole scene each with the person at their work, exactly as dayoff.counter (Sorkin) and dayoff.shop.a3 (Rosa) are. Those two and Doc's are in the game since this morning, without a portrait over them, and they are the best pages of the kind the game has. Fights first, then these in their order.",
+ "cut_out_says": "Cut out: only the figure, on a fully transparent ground, no floor, no shadow, no light round it.",
+ "subjects": [
+  {
+   "key": "bg.case.ten_cards",
+   "what": "A grave cut open from the side, as a drawing of the ground shows it. At the bottom a long, low coffin of rough planks with its near side gone: its floor lies at 82% of the picture's height, its lid at 52%, and it is as wide as the picture, so a man can lie in it at full length and could not sit up. Bent nail points come through the lid. In the middle of the lid is one crack with cold white light in it and a thin fall of earth. Above the lid, from the left edge to the middle, packed earth with roots and stones up to the top edge. Above the lid from the middle to the right edge, the open grave: bare earth walls and a strip of pale sick-yellow night sky at the very top. The lid lies bare there, and somebody can sit on it.",
+   "where": "The whole screen, behind everybody. The detective lies in the coffin from 15% to 45% of the width. The man on the lid sits on the bare lid at about 65% of the width, his head at about 20% of the height. The coffin's inside is dark plum, darker than he is, with nothing bright behind him. The bottom 18% is under the cards: plain dark earth.",
+   "cut_out": false,
+   "hand": "bg.case.the_midnight_incline",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Ten Cards (Act 3): you are buried, and today's picture is a tall room with a man standing in it. It takes the old one's place."
+  },
+  {
+   "key": "char.man_on_the_lid.idle",
+   "what": "A heavy gravedigger of about fifty, sitting on a coffin lid as on a bench, seen from the side with his face toward screen-left: flat cap, a long wet coat of dull violet, clay to the knees, big hands resting on his thighs, a spade laid across his lap. He looks straight down between his boots, listening. He is patient and there is nothing in his face. Paint nothing under him.",
+   "where": "On the bare lid in the right half of the screen, above the detective.",
+   "cut_out": true,
+   "hand": "char.augie.idle",
+   "same_person_as": null,
+   "size": [
+    1024,
+    1024
+   ],
+   "drawn_height": 560,
+   "for": "Ten Cards; today an usher of the theatre stands in for him",
+   "note": "drawn_height is his height as he sits."
+  },
+  {
+   "key": "char.man_on_the_lid.attack",
+   "what": "The same man, sitting in the same place, bent far down with one long arm stretched below him to the full, the hand open and feeling about for something under him; his face still turned down, unhurried.",
+   "where": "The same place; the hand goes down through the crack in the lid to take a card.",
+   "cut_out": true,
+   "hand": "char.augie.idle",
+   "same_person_as": "char.man_on_the_lid.idle",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 560,
+   "for": "Ten Cards: he takes a card every turn"
+  },
+  {
+   "key": "char.man_on_the_lid.hit",
+   "what": "The same man, sitting, thrown a hand's breadth up off his seat by a kick from below: both hands flat down at his sides, the spade sliding off his lap, his eyes wide for the first time.",
+   "where": "The same place.",
+   "cut_out": true,
+   "hand": "char.augie.idle",
+   "same_person_as": "char.man_on_the_lid.idle",
+   "size": [
+    1024,
+    1024
+   ],
+   "drawn_height": 560,
+   "for": "Ten Cards"
+  },
+  {
+   "key": "char.augie_diver.idle",
+   "what": "The detective in a diving dress: heavy canvas suit of clear ochre yellow, brass collar, lead boots, a belt with weights, a brass helmet with a round window through which his own face is plainly seen, lit. The air hose goes up from the back of the helmet and ends cleanly at the top. He stands with his weight on both feet, facing screen-right, hands half raised.",
+   "where": "At the left of the screen, on the lake's floor, facing the other diver.",
+   "cut_out": true,
+   "hand": "char.augie.idle",
+   "same_person_as": "char.augie.idle",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 830,
+   "for": "Air (Act 3): today he walks the lake's floor in his raincoat with a helmet on"
+  },
+  {
+   "key": "char.augie_diver.attack",
+   "what": "The same man in the same dress, driving one gloved fist forward toward screen-right, slow and heavy, the other arm out behind him for balance.",
+   "where": "The same place.",
+   "cut_out": true,
+   "hand": "char.augie.idle",
+   "same_person_as": "char.augie_diver.idle",
+   "size": [
+    1536,
+    1024
+   ],
+   "drawn_height": 830,
+   "for": "Air"
+  },
+  {
+   "key": "char.augie_diver.hurt",
+   "what": "The same man in the same dress, bent back from a blow, both hands at the collar of the helmet, his face behind the glass turned aside.",
+   "where": "The same place.",
+   "cut_out": true,
+   "hand": "char.augie.idle",
+   "same_person_as": "char.augie_diver.idle",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 830,
+   "for": "Air"
+  },
+  {
+   "key": "char.augie.low",
+   "what": "The detective, seen from the side facing screen-right, bent deep from the hips with his knees bent, driving his right fist straight down at something that lies on the floor just before his shoes, as low as his ankles. The left hand holds his hat on.",
+   "where": "At the left of the screen, over a thing that crawls.",
+   "cut_out": true,
+   "hand": "char.augie.idle",
+   "same_person_as": "char.augie.idle",
+   "size": [
+    1024,
+    1024
+   ],
+   "drawn_height": 798,
+   "for": "Down Number Nine and Rats in the Coal Cellar: today his fist goes out at chest height over a creature lying on the floor",
+   "note": "drawn_height is his height standing: he is painted to the same scale as char.augie.idle and comes out shorter."
+  },
+  {
+   "key": "person.nell_asleep",
+   "what": "Nell Pacek, exactly as in the reference, asleep standing up: the eyes shut, the mouth a little open, the chin sunk on the chest, the shoulders fallen, both arms hanging straight down with empty hands.",
+   "where": "In a row along the back of a streetcar, behind the detective.",
+   "cut_out": true,
+   "hand": "char.augie.idle",
+   "same_person_as": "person.nell",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 798,
+   "for": "The Midnight Incline (Act 3): the five are asleep on their feet, and today their eyes are open"
+  },
+  {
+   "key": "person.doc_asleep",
+   "what": "Doc Hennessy, exactly as in the reference, asleep standing up: the eyes shut, the mouth a little open, the chin sunk on the chest, the shoulders fallen, both arms hanging straight down with empty hands.",
+   "where": "In a row along the back of a streetcar, behind the detective.",
+   "cut_out": true,
+   "hand": "char.augie.idle",
+   "same_person_as": "person.doc",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 798,
+   "for": "The Midnight Incline (Act 3): the five are asleep on their feet, and today their eyes are open"
+  },
+  {
+   "key": "person.rosa_asleep",
+   "what": "Rosa Quill, exactly as in the reference, asleep standing up: the eyes shut, the mouth a little open, the chin sunk on the chest, the shoulders fallen, both arms hanging straight down with empty hands.",
+   "where": "In a row along the back of a streetcar, behind the detective.",
+   "cut_out": true,
+   "hand": "char.augie.idle",
+   "same_person_as": "person.rosa",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 798,
+   "for": "The Midnight Incline (Act 3): the five are asleep on their feet, and today their eyes are open"
+  },
+  {
+   "key": "person.tuesday_asleep",
+   "what": "Old Tuesday, exactly as in the reference, asleep standing up: the eyes shut, the mouth a little open, the chin sunk on the chest, the shoulders fallen, both arms hanging straight down with empty hands.",
+   "where": "In a row along the back of a streetcar, behind the detective.",
+   "cut_out": true,
+   "hand": "char.augie.idle",
+   "same_person_as": "char.tuesday.idle",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 742,
+   "for": "The Midnight Incline (Act 3): the five are asleep on their feet, and today their eyes are open"
+  },
+  {
+   "key": "person.ida_asleep",
+   "what": "Ida Pruitt, exactly as in the reference, asleep standing up: the eyes shut, the mouth a little open, the chin sunk on the chest, the shoulders fallen, both arms hanging straight down with empty hands.",
+   "where": "In a row along the back of a streetcar, behind the detective.",
+   "cut_out": true,
+   "hand": "char.augie.idle",
+   "same_person_as": "person.ida",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 798,
+   "for": "The Midnight Incline (Act 3): the five are asleep on their feet, and today their eyes are open"
+  },
+  {
+   "key": "dayoff.doorstep",
+   "what": "A detective's office door, open, seen from inside at night. On the landing stands the telegram boy in his brown uniform and cap, holding out one sealed cream envelope with a red wax seal. Rain on his shoulders, a bicycle leaning on the banister behind him, one landing lamp.",
+   "where": "The whole screen. The boy stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the dark floor of the office, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.counter",
+   "same_person_as": "bust.telegram_boy",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "The Sealed Letter (Act 1): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.barber",
+   "what": "A barber's shop at night: one big chair, empty, turned toward us, a white cloth over its arm. Carmine stands behind it with his open razor raised, the other hand on the chair's back. A long mirror and a row of bottles behind him, one bright globe lamp.",
+   "where": "The whole screen. Carmine stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the chair's foot and the dark floor, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.counter",
+   "same_person_as": "bust.carmine",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "The Barber on Ninth (Act 1): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.precinct",
+   "what": "A police sergeant's high desk of dark wood, seen from a little below. The desk sergeant leans over it with a fat envelope in his fingers, holding it down toward us. Behind him a rack of keys, a green-shaded lamp on the desk, an empty stair.",
+   "where": "The whole screen. The sergeant stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the front of the desk, plain wood in shadow, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.counter",
+   "same_person_as": "bust.desk_sergeant",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Friday Money (Act 1): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.tattoos",
+   "what": "A narrow tattoo shop by the docks. Irma Krantz sits on a stool with her lamp on her forehead, the needle in her hand, and the empty chair for the customer beside her. The wall behind her is covered with drawings of anchors, birds and roses. A window with masts and night.",
+   "where": "The whole screen. Irma stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the dark plank floor, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.counter",
+   "same_person_as": "bust.irma_krantz",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Irma Krantz, Tattoos (Act 1): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.cobbler",
+   "what": "A cobbler's bench at night. Mr. Feld sits behind it with a hammer, a man's boot upside down on the last before him. Behind him shelves to the ceiling hold many pairs of old shoes, side by side, all with the toes to us, each with a paper tag. One hanging lamp.",
+   "where": "The whole screen. Feld stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the front of the bench in shadow, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.counter",
+   "same_person_as": "bust.cobbler",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Feld's Shelf (Act 1): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.sals_table",
+   "what": "The back room of a restaurant. Big Sal sits behind a round table with a white cloth, one hand flat on a thick envelope, a thin envelope beside it, his coat over his shoulders. One lamp hangs low over the table, dark red wallpaper, a closed door behind him.",
+   "where": "The whole screen. Sal stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the near edge of the tablecloth falling into the dark, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.counter",
+   "same_person_as": "bust.big_sal",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Big Sal's Terms (Act 1): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.dot_doorway",
+   "what": "The detective's office in the late morning. Dot stands in the open door with her coat on, leaning on the frame, one thumb pointing back at a filing cabinet with its drawers pulled out. A telephone on the corner of the desk beside her has its receiver jumping on the hook. Flat daylight through a blind.",
+   "where": "The whole screen. Dot stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the dark top of the desk in front of us, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.rest.a2",
+   "same_person_as": "bust.dot",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "The Morning After the Ragman (Act 2): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.coat_check",
+   "what": "The coat check of a nightclub: a half door with a counter, and behind it rows of dark coats on hangers. The girl in the white cloche and fur has laid one heavy man's overcoat over the counter and holds one of its sleeves up. A brass lamp above her.",
+   "where": "The whole screen. The girl stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the front of the counter, plain wood in shadow, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.rest.a2",
+   "same_person_as": "bust.nightbird",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Somebody Else's Coat (Act 2): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.strike_hat",
+   "what": "A factory gate at night, chained shut. The shift boss stands before it in his painted helmet and holds another man's cap out to us, upside down, a few coins and one note in it. Behind him five women and men of the shift stand round a burning barrel.",
+   "where": "The whole screen. The shift boss stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, wet dark cobbles, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.rest.a2",
+   "same_person_as": "bust.shift_boss",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "The Strike Fund (Act 2): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.toole_table",
+   "what": "A small table in a harbor bar at closing time, chairs up on the other tables. Miss Vera Toole sits across from us in her green cloche and camel coat, a fan of playing cards face down in one hand, and with the other pushes one card out over the table. Two glasses. A round window with the harbor.",
+   "where": "The whole screen. Miss Toole stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the near edge of the table in shadow, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.rest.a2",
+   "same_person_as": "bust.miss_vera_toole",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Miss Toole Proposes a Trade (Act 2): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.darkroom",
+   "what": "A photographer's darkroom in deep red light. Ostrow bends over a tray with tongs and lifts out a wet print: the same man's portrait twice, side by side. Other prints hang from a line behind him. Trays and brown bottles.",
+   "where": "The whole screen. Ostrow stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the front of the bench, nearly black, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.rest.a2",
+   "same_person_as": "bust.ostrow",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Ostrow's Studio (Act 2): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.tonic",
+   "what": "A table set up at a mine's gate at night. The company doctor in his white coat stands behind it and holds out one small brown bottle. On the table a crate of the same bottles and an open book with a pen for signing. Behind him a line of miners with lamps waits, their faces in shadow. The hems of his trousers and his shoes are wet.",
+   "where": "The whole screen. The doctor stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the front of the table, plain boards in the dark, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.rest.a2",
+   "same_person_as": "bust.company_doctor",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "The Company Doctor's Tonic (Act 2): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.newsroom",
+   "what": "A newspaper's newsroom at night, many empty desks. June Lacey sits on the edge of the nearest desk in her blue coat, a pencil over an open notebook, looking straight at us. A typewriter with a blank sheet beside her, a green-shaded lamp, big dark windows.",
+   "where": "The whole screen. June stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the front of the desk in shadow, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.rest.a2",
+   "same_person_as": "bust.june",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "The Headline (Act 2): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.mirrors",
+   "what": "A long hall in an apartment house, tall mirrors on both walls. In every mirror stands one grey man or woman in evening dress, looking out, though nobody is in the hall but Old Tuesday, who stands in the middle in the green coat with the eye patch, a black cloth over one arm and a piece of chalk in the other hand.",
+   "where": "The whole screen. Tuesday stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the dark carpet, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.shop.a3",
+   "same_person_as": "bust.tuesday",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "The Morning After (Act 3's first day) and The Mirror in the Hall (Act 3): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.rent_call",
+   "what": "Two rooms side by side in one picture, a dark wall between them. On the left the detective's desk with only his hand holding the receiver, no face. On the right Ezra Lott in his bowler, sitting very straight at a tiny desk with a telephone and a tall stack of tags on strings, reading from one tag.",
+   "where": "The whole screen. Ezra Lott stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the dark fronts of both desks, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.shop.a3",
+   "same_person_as": "bust.ezra_lott",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "The Rent (Act 3): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.sal_landing",
+   "what": "The landing of a tenement at night, seen from the detective's open door. Big Sal stands pressed against the wall beside the door in his coat, hat in both hands, frightened, looking up the stairwell. High on the stair's window, outside the glass, a small cold lamp shines in.",
+   "where": "The whole screen. Sal stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the dark boards of the landing, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.shop.a3",
+   "same_person_as": "bust.big_sal",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Big Sal on the Landing (Act 3): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.lit_window",
+   "what": "A dark airshaft between two buildings, seen from inside a dark room. Straight across is one lit window, and in it sits the other Mr. Sloane in the detective's hat and coat on a kitchen chair, hands on his knees, looking at us and smiling a little. All the other windows are dark.",
+   "where": "The whole screen. The other Mr. Sloane, in his window, stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, our own window sill and the dark below, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.shop.a3",
+   "same_person_as": "bust.other_mr_sloane",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "The Lit Window (Act 3): today the bust hangs before a plain street"
+  },
+  {
+   "key": "dayoff.dot_stairs",
+   "what": "The foot of a grand staircase in a dark mansion. Dot stands on the third step in her grey herringbone coat, looking back at us over her shoulder, her case of lock picks open in one hand and a lit candle in the other. The stairs go up behind her into the dark.",
+   "where": "The whole screen. Dot stands or sits in the upper two thirds, face and hands above 60% of the height. The bottom third is under the answers: plain and dark, the lowest steps in shadow, nothing to read there.",
+   "cut_out": false,
+   "hand": "dayoff.shop.a3",
+   "same_person_as": "bust.dot",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Dot Wants to Come Along (Act 3): today the bust hangs before a plain street"
+  }
+ ]
+}

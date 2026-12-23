@@ -14,14 +14,18 @@ export const lights = (n: number): string => s(n, "light");
 export const TITLE_WORDS = {
   // Who she is, what is to be done and what presses: two plain sentences, and no other opening (asked for so, 2026-12-23).
   hook: "You are a living freight ship, bringing containers to Viviston, a city under siege. One of its lights goes out each day.",
-  fresh: "New run",
+  /** On the page of another way to set out, in place of the hook. */
+  begins: (parts: readonly string[]): string => `She begins with ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)} beside her usual parts. A run from here counts in no row of wins.`,
+  /** Over the two that begin one: what Hard does is said without pointing at anything (asked for so, 2026-12-23). */
+  fresh: "New run. On Hard, ships strike at full strength; on Regular, for less.",
   regular: { title: "Regular", line: "Ships strike for less. All else is the same." },
   hard: { title: "Hard", line: "Ships strike at full strength." },
   go: { title: "Continue", line: "Go on with the run you left." },
-  waits: (hard: boolean, act: number, day: number): string => `${hard ? "Hard" : "Regular"}, act ${act}, day ${day}`,
+  /** `start`: the way it set out, unless it is the usual one. */
+  waits: (start: string | null, hard: boolean, act: number, day: number): string => `${start === null ? "" : `${start}: `}${hard ? "Hard" : "Regular"}, act ${act}, day ${day}`,
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
   settings: { title: "Settings", line: "Speed, motion and sound." },
-  sure: "You have a run under way. Start over?",
+  sure: (which: string): string => `You have a run under way${which === "" ? "" : ` (${which})`}. Start over?`,
   yes: "Start over",
   no: "Keep it",
 } as const;
@@ -154,16 +158,16 @@ export const FURTHER = {
   can: ["Can grow further into", "or into"],
   pays: (d: number, price: number): string => [d > 0 ? `It takes ${days(d)}` : "", price > 0 ? `${d > 0 ? "and costs" : "It costs"} ${boxes(price)}` : ""].filter((x) => x !== "").join(" ") + (d > 0 || price > 0 ? "." : ""),
 } as const;
-export const HOME = { title: "Which part goes home?", frees: "Only a part that joined on the way leaves a rack free.", bye: "Goes home" } as const;
+export const HOME = { title: "Which part goes home?", pays: (n: number): string => (n === 0 ? "" : `It costs ${boxes(n)}. `), frees: "Only a part that joined on the way leaves a rack free.", bye: "Goes home" } as const;
 export const PORT = {
   title: "A dock", leave: "Undock",
   // It stands under the trader's name and has no verb: some of them are one ("The Nerve Surgeon") and some are many ("The Volunteers").
   wants: (n: number, for_: DealKind): string => `${boxes(n)} for ${{ part: "a part", person: "a passage", surgery: "an operation", blood: "blood" }[for_]}`,
   /** What came of a deal that is done. */
   done: "Paid.",
-  home: { title: "A part goes home", wants: "for nothing", done: "Done.", name: "One part leaves for good", line: "If it had a rack, that is free again. Only one can go.", gone: { name: "One part went home", line: "No other can go from here." } },
-  surgery: "One part grows further", surgeryIs: "You choose which, and which of its two ways.", surgeryGone: "One part grew further",
-  blood: (n: number): string => (n > 0 ? `+${n} blood` : "Blood"), bloodIs: (to: number, most: number): string => `That makes ${to} of ${most}.`, bloodFull: (n: number): string => `Up to ${n}. We lack none.`, bloodGone: "None left.",
+  home: { title: "A part goes home", wants: (n: number): string => (n === 0 ? "for nothing" : `for ${boxes(n)}`), done: "Done.", name: "One part leaves for good", line: (next: number): string => `If it had a rack, that is free again. The next to go costs ${boxes(next)}.` },
+  surgery: "One part grows further", surgeryIs: "You choose which, and which of its two ways.",
+  blood: (n: number): string => (n > 0 ? `+${n} blood` : "Blood"), bloodIs: (to: number, most: number): string => `That makes ${to} of ${most}.`, bloodFull: (n: number): string => `Up to ${n}. We lack none.`,
 } as const;
 export const QUIET = {
   title: "The drift", costs: (d: number): string => `takes ${days(d)}`,

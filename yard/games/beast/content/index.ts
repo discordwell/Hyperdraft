@@ -18,10 +18,11 @@ import { dare } from "../mechanics/dare/index.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { BeastTuning } from "../mechanics/types.ts";
 import { ACT_DEFS, ACT_ENEMIES, CASES, FLAGS, LEADS } from "./fights.ts";
+import { HARD_PUSH } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { BAG, CORNERED, COUNTED, PREFIX, trophyId } from "./keys.ts";
 import { PEOPLE, PLAN } from "./map.ts";
-import { NAN_DRAWS, NAN_TEN, RELICS } from "./relics.ts";
+import { LOCKER_DRAWS, LOCKER_SURE, LOCKER_TEN, RELICS } from "./relics.ts";
 import { STARSTRUCK_BPS, STATUSES } from "./statuses.ts";
 import { ENEMIES } from "./things.ts";
 import { beastTunings } from "../variants/index.ts";
@@ -43,7 +44,7 @@ const BUFFERING: JunkCardDef = {
   name: "Buffering",
   rarity: "special",
   leaves: "never",
-  says: "The video is stuck and nothing happens: it takes a place in your hand.",
+  says: "Does nothing but take a place in your hand.",
 };
 
 const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
@@ -82,16 +83,21 @@ const economy: Economy = {
   cardPrice: { common: 10, uncommon: 15, rare: 30 },
   relicPrice: { common: 30, uncommon: 50, rare: 60 },
   removal: { base: 15, step: 5 },
-  // Nan's hatch sells cards and trophies and takes one off his hands (12.2: "Nan's stock: prize money"). Two trophies a
+  // The machine sells cards and trophies and takes one off his hands (12.2: prize money). Two trophies a
   // visit (T5 r2, looker-rules finding 5: with none, prize money bought too little; LN81); three since A5, as Spire's
   // shop holds three relics (LN541, 2026-12-19).
   // 2026-12-19, LN538 and LN541 (the owner: "Shops should offer more cards in general; a problem with these games is that
   // the shop selection is artifacts (good) ... but the card selection is just the same 3 cards you'd get after a fight
   // but you're also paying money"; "doing everything spirelike when it comes to eco is fine"): beside the five a fight
-  // could offer, a shelf of Nan's own, two of the cards only she sells (mechanics/cage/pool/nan.ts), at a fifth over a
-  // card's price as Spire's colourless shelf costs over its class cards (uncommon 18, rare 36). One of her five at half
+  // could offer, a shelf of its own, two of the cards only the machine sells (mechanics/cage/pool/nan.ts), at a fifth over a
+  // card's price as Spire's colourless shelf costs over its class cards (uncommon 18, rare 36). One of the five at half
   // price, as Spire's shop puts one card on sale (the same notes).
-  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } } },
+  // 2026-12-22 (the owner, BRIEF 5.103, that our games stop sharing one way of paying and selling; own.md): those
+  // lie on trays, two things on each, bought whole or not at all: each trophy, and each of the machine's own two, with one
+  // of the five beside it, never two cards of one kind of deck. The good thing comes with a card that takes room in the bag.
+  // 2026-12-22 (a first-time player, whom the shop put out on the map with 5 left and his second tray unseen): nothing
+  // ends the visit but LEAVE (core `FenceDef.stays`).
+  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } }, trays: { kinds: Object.fromEntries(DECK_KINDS.flatMap((k) => k.cards.map((c) => [c, k.id]))) }, stays: "open" },
   // A3 r1 (synthesis 12.4, draft-1 10): a fight offers 55, 38 and 7 in a hundred (common, uncommon, rare) and a Hard room
   // 35, 45 and 20, for a pool of 35, 53 and 30 that A3 took past the probe's 49 (LN247; LN364 read the probe's odds of 60,
   // 35 and 5 at 61, 36 and 16 percent of runs showing a given one). A boss offers rares only (B5.14-rarity-boss): core
@@ -105,6 +111,8 @@ const economy: Economy = {
   offerSize: 3,
   // A Hard fight pays a trophy among its reward (12.6): a choice of two, as the chassis's elite.
   eliteRelicOffer: 2,
+  // 2026-12-22: a trophy left comes again only when the others are too few.
+  leftLast: true,
   // The lead board's numbers: a run on the plan reads none of them (core run/map.ts).
   daysPerAct: 12,
   offDutyPerAct: 0,
@@ -144,7 +152,7 @@ const tuning: BeastTuning = {
   starterTier: 0,
   playedStaysOut: true,
   shakenBps: STARSTRUCK_BPS,
-  mech: { cage: CAGE_TUNING, dare: DARE_TUNING },
+  mech: { cage: { ...CAGE_TUNING, hardPush: HARD_PUSH }, dare: DARE_TUNING },
 };
 
 const content: Content = {
@@ -157,7 +165,7 @@ const content: Content = {
   enemies: indexById([...ENEMIES, ...ACT_ENEMIES]),
   // Every room of the three acts (content/fights.ts), each its own act's.
   cases: indexById(CASES),
-  // Those the acts show or give a line who are never in a fight: Ruth, Nan, Gus, the Director, the Porter and the rest.
+  // Those the acts show or give a line who are never in a fight: Ruth, Gus, the Director, the Porter and the rest.
   people: indexById(PEOPLE),
   leads: indexById(LEADS),
   flags: indexById(FLAGS),
@@ -167,13 +175,11 @@ const content: Content = {
   starterDeck: STARTER.map(kindId),
   hardJunk: BUFFERING.id,
   map: PLAN,
-  // Nan's things (8.4; LN125; ask T5-nan-take): her scene after the first fight ends "Take one.", and the run offers
-  // them there, after the first fight's own rewards, under `words.opening`. A3 r2 (LN340, LN364; ask A3-nan-draw): three
-  // of her ten, drawn by the run's key (core `FirstChoice.drawRelics`), so no run counts on a given one.
-  firstChoice: { at: "firstFight", relics: NAN_TEN.map(trophyId), drawRelics: NAN_DRAWS },
-  // Every trophy offer can be left, a Hard fight's as Nan's and the Stores' (T5 r7, looker-screen S7 and looker-first-timer
-  // F7; ask T5-trophy-leave, answered by core's `leaveRelics`; LN321, LN324: an offer a strong player sometimes refuses).
-  leaveRelics: "any",
+  // The low-security storeroom (8.4; LN125; 2026-12-23): three lockers standing open after the first fight's own rewards,
+  // a thing in each, one to take or none. Nobody is there and no scene plays. A3 r2 (LN340, LN364): three
+  // of the ten, drawn by the run's key (core `FirstChoice.drawRelics`), so no run counts on a given one.
+  // One of the three always does something for the starting deck (2026-12-22).
+  firstChoice: { at: "firstFight", relics: LOCKER_TEN.map(trophyId), drawRelics: LOCKER_DRAWS, sureRelics: LOCKER_SURE.map(trophyId) },
   // The run's introduction, the story's first two scenes, printed by the text game before the first screen (T5 r8,
   // looker-screen S2; ask T5-text-intro: a game whose intro lived only in its client moves it into its pack).
   intro: INTRO,
@@ -228,8 +234,8 @@ const words: Partial<Words> = {
   statusEnds: "ends",
   // LN161 (ask T5-clear-line): a fight is won only by clearing the room, so its goal is one line at every tier.
   goal: "one",
-  // LN161 (ask T7-junk-words): the hard setting's junk says why it is in the deck.
-  hardJunk: "Hard puts it in your deck, and Nan never takes it out.",
+  // LN161 (ask T7-junk-words): the hard setting's junk says it stays; that Hard puts it in, the new-run page says (client/hard.ts).
+  hardJunk: "It stays for good.",
   // LN229 (asks T5-status-count, T7-shaken-count): Cornered and the count are what they add. A3 r1 (synthesis 3, B6):
   // Starstruck stacks, read by Short Circuit and counted by Never Seen This Before, so its count is said as the chassis
   // says a count.
@@ -238,14 +244,12 @@ const words: Partial<Words> = {
   healthLost: "nerve",
   // T5 r5 triage F10: a burst lets a thing out at half its nerve, which read "Hall Moth 1 mends 4, to 4." as healing.
   foeRecovers: "gets back",
-  // Promise 14 (T5 r5, LN255): the shop keeps the last of each kept card, and her page says why.
-  keptWhy: "Nan keeps one of each in every deck, because every cage needs bars, a calm and a noise",
-  // LN229 (ask T5-close-speaker): a room's closing line is the Beast's, named as his way-in line is.
-  toldBy: "hero",
-  // LN229 (ask T7-unknown-ahead): every Unknown room of the three acts deals a fight (content/fights.ts, kind `odd`).
-  unknownHolds: "a fight",
-  // LN125: the line over Nan's three things, the run's first choice (`firstChoice`).
-  opening: "Nan has kept these for sixty years. Take one:",
+  // Promise 14 (T5 r5, LN255): the shop never takes the last of each kept card, and its page says why.
+  keptWhy: "one of each stays in every deck, because every cage needs bars, a calm and a noise",
+  // LN229 (ask T7-unknown-ahead): an Unknown room is one hand long or a fight (content/map.ts `PLAN.some`).
+  unknownHolds: "one hand to win something with, or a fight",
+  // LN125: what the run's first choice (`firstChoice`) is called in the text game and the wiki; the page draws the room.
+  opening: "Low security storeroom: take one",
   // 2026-12-13, beast LN356 (maintainer): "the words state exhaust 'Used up'": the pile line says it as every card does
   // (T5 r8, looker-rules 10, looker-screen S7, looker-first-timer F4; ask T5-used-up-pile, answered by Words.exhaust).
   exhaust: "Used up",
@@ -261,8 +265,11 @@ const words: Partial<Words> = {
  */
 export const game: Game = {
   content,
+  // A run saved on an earlier build goes on (client/engine.tsx `goesOn`): the game changes several times a day.
+  anyBuild: true,
   rules: { ...rules, mechanics: { defining: cage, risk: dare } },
-  tunings: withDeals(beastTunings(content), DEALS),
+  // A run lost in Act 3 on Hard lays a contract out too, one more each time (the coordinator, 2026-12-23).
+  tunings: withDeals(beastTunings(content), DEALS, { lostIn: 3 }),
   statuses: STATUSES,
   words,
   deckKinds: DECK_KINDS,

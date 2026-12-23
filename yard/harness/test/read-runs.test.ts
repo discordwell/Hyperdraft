@@ -18,9 +18,8 @@ import { testDir } from "../../packages/tmp/src/test.ts";
 import type { WatchOptions } from "../cmd/read-runs.ts";
 import { Watch, inCheckout, main, runsIn } from "../cmd/read-runs.ts";
 import "./own-lock.ts";
-import { run as git } from "./stage/scratch.ts";
-import { cloneBesideStranger } from "./stage/stranger.ts";
-import { YARD } from "./toy.ts";
+import { YARD, run as git } from "./git.ts";
+import { cloneBesideStranger } from "./stranger.ts";
 
 const MINUTE = 60_000;
 const T0 = Date.parse("2026-01-02T12:00:00.000Z");
@@ -62,7 +61,7 @@ function setUp(over: Partial<WatchOptions> = {}, factsOf: (run: string) => Parti
       for (const f of runs) {
         const h = f.log.header;
         read.push(h.runId);
-        const facts: RunFacts = { run: h.runId, game: "stub", title: "Stub", commit, seed: 1, difficulty: "regular", startedAt: h.startedAt, result: f.log.footer === null ? "unfinished" : "lost", actions: f.log.actions.length, packStart: true, playedMs: 3000, undos: 0, row: part, fightMs: [], relics: [], unplayed: [], held: {}, left: null, pauses: [], names: {}, problems: [], ...factsOf(h.runId) };
+        const facts: RunFacts = { run: h.runId, game: "stub", title: "Stub", commit, seed: 1, difficulty: "regular", tuning: null, startedAt: h.startedAt, result: f.log.footer === null ? "unfinished" : "lost", actions: f.log.actions.length, packStart: true, opening: null, starter: [], acts: 1, playedMs: 3000, undos: 0, row: part, fightMs: [], plays: [], relics: [], unplayed: [], held: {}, left: null, pauses: [], names: {}, problems: [], ...factsOf(h.runId) };
         onRead(f, { facts, commit });
       }
       return Promise.resolve();

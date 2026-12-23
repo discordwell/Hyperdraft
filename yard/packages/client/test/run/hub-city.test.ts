@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { newRun, seed } from "@yard/core";
+import { newRun, nobodyCalls, seed } from "@yard/core";
 import { A1_11, A1_9, DISTRICT_IDS, inside, noir, noirCity } from "@yard/content-noir";
 import { parseManifest } from "../../src/shared/assets/catalog.ts";
 import { officeLayout, paintedCity } from "../../src/run/hub/city.ts";
@@ -128,6 +128,7 @@ describe("the hot tip's elite between cases", () => {
       { lead: A1_11, lastDay: 8, soured: false },
     ];
     s.run.offered = [A1_9, A1_11];
+    nobodyCalls(noir, s.run);
     s.run.actLog = { followed: 2, lastOffDuty: 0 };
     const { store, clock } = testStore();
     store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
@@ -174,6 +175,7 @@ describe("the office's arrivals and days (BUILD-WORDS W4)", () => {
     s.run.day = day;
     s.run.leads = leads.map((lead) => ({ lead: lead as typeof A1_9, lastDay: Math.min(11, day + 2), soured: false }));
     s.run.offered = leads.map((l) => l as typeof A1_9);
+    nobodyCalls(noir, s.run);
     s.run.actLog = { followed: 2, lastOffDuty: 0 };
     const { store, clock } = testStore();
     store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
@@ -202,7 +204,7 @@ describe("the office's arrivals and days (BUILD-WORDS W4)", () => {
     const nine = officeOn(1, 9, []).markup;
     expect(has(nine, "data-region", "at-glass")).toBe(true);
     expect(has(nine, "data-speaker", "bust/road_kid")).toBe(true);
-    expect(nine).toContain("Old Tuesday sent me.");
+    expect(nine.replace(/&#x27;/g, "'")).toContain("The Ragman's men grabbed the girl you're after");
     expect(has(nine, "data-glass", "office/glass/road_kid")).toBe(true);
     expect(has(nine, "data-prop", "chalk_cage")).toBe(true);
     const ten = officeOn(1, 10, []).markup;

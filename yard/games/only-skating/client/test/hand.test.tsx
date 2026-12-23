@@ -31,7 +31,9 @@ import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight as fightKey } from "../../content/keys.ts";
 import { fightOf, read } from "../../test/helpers/fight.ts";
 import { AIMED_LOOK, AIM_LINE, RAISED, clickOnCard, playAt, playsOf } from "../fight.tsx";
+import { feedOf } from "../chipper.tsx";
 import { gestures } from "../gestures.tsx";
+import { tapPick } from "../phone/fight.tsx";
 import { DROP, SEL, ZONE } from "../shape.tsx";
 import { handUid, lay } from "./pack.tsx";
 
@@ -224,6 +226,38 @@ describe("a card that takes a foe, on a copy of the pack where Carve does", () =
   }
 
   it("is put back by Escape", () => {
-    expect(client.slice.cancel?.({ aim: 7, rest: null, scene: 0, said: null, answer: null })).toEqual({ aim: null, rest: null, scene: 0, said: null, answer: null });
+    expect(client.slice.cancel?.({ aim: 7, rest: null, scene: 0, said: null })).toEqual({ aim: null, rest: null, scene: 0, said: null });
+  });
+});
+
+// The Wood Chipper takes a card of the hand for good, so no click alone may feed it: the first picks the card up and lights
+// the machine, and only the machine's own control, or a drop on it, spends the card.
+describe("a card fed to the Wood Chipper", () => {
+  const withChipper = (): GameState => lay(fightOf(game, fightKey("a1-first-boots"), STARTER, { parts: ["wood_chipper"] }), ["ollie", "brace"], []);
+  const pageOf = (s: GameState, held: number | null): string => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(s as Shape["state"]);
+    store.settleNow();
+    if (held !== null) store.send({ kind: "local", msg: { t: "aim", card: held } });
+    const b = boxFor({ w: 1440, h: 900 });
+    if (!b.ok) throw new Error("no box");
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+  };
+
+  it("is picked up first, and only then has the machine a control that eats it", () => {
+    const s = withChipper();
+    const uid = handUid(s, "ollie");
+    const legal = client.engine.legal(client.engine.observe(s));
+    const feed = feedOf(legal, uid)!;
+    expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, feeds: true, plays: [] })).toEqual({ t: "pick" });
+    expect(tapPick([], null, uid, true)).toEqual({ t: "aim", card: uid });
+    expect(pageOf(s, null)).not.toContain(`data-action-key="${feed}"`);
+    expect(pageOf(s, uid)).toContain(`data-action-key="${feed}"`);
+    expect(gestures(legal.find((l) => l.key === feed)!, client.engine.observe(s))).toEqual({ kind: "click", at: SEL.action(feed), via: [SEL.handCard(uid)] });
+    const r = client.engine.step(s, feed);
+    if (!r.ok) throw new Error(r.reason);
+    expect(pageOf(r.state, null)).toContain('data-region="chipper" data-fed="true"');
+    expect(pageOf(r.state, null)).not.toContain(`data-drop="${DROP.chipper}"`);
   });
 });

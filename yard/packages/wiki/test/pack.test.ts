@@ -139,6 +139,12 @@ describe("a game's wiki module", () => {
     expect(md).toContain("You play the hero.");
     for (const name of FIRST_GAME_NAMES.filter((n) => n !== "Drunk")) expect(md, name).not.toContain(name);
   });
+
+  it("may cite a rule by its own id where it says how the game differs, as its terms do", () => {
+    const [first, second] = packBook(keep).rules;
+    const differ = { ...DIFFER!, different: [{ title: "The cairn", text: "Cards are stacked, not played.", rules: [first!.id!, second!.n, "no.such-rule"] }] };
+    expect(packSource({ title: "The Cairn", game: keep }, { differ }).wiki.differ.different[0]!.rules).toEqual([first!.n, second!.n]);
+  });
 });
 
 describe("the wiki's simulated fights", () => {

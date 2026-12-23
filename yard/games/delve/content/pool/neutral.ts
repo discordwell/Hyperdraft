@@ -7,8 +7,8 @@
 // Every number is the synthesis's draft, sized by M where a peer scales (cap 6); Undermined's stacks count turns, so
 // Sap's and Find the Grain's stay flat (the referee's finding 1, the contract's decision). A3 r2 (the critics B1 and R8,
 // LN359): Dig In, Counterweight and Break Guard come in as decided, on core's keepsBlock and loseBlock. Hook stays out:
-// core's moveEnemy moves a foe with no event, so a step's events no longer add up to its state (the fire census's Tier 0
-// invariant failed on 85 of 114 steps that laid it; ask A3-move-foe-event). Its op is built and tested.
+// core's moveEnemy moved a foe with no event, so a step's events did not add up to its state (ask A3-move-foe-event).
+// Core says `moved` since 2026-12-22 (the Standing Stones), so nothing holds Hook but the choice. Its op is built and tested.
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
 import { LIFT, LIFT_NEXT } from "../../mechanics/course/tiers.ts";

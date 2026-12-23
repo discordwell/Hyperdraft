@@ -10,13 +10,14 @@ import { describe, expect, it } from "vitest";
 import type { ActionDef, Game, GameState, LegalAction, Mechanic, RelicDef } from "../../../packages/core/src/index.ts";
 import { actionId, addEnemy, arrivalOrigin, cardId, cloneState, endTurnThroughEnemyTurn, legalActions, mechValue, mechWonValue, observe, relicId } from "../../../packages/core/src/index.ts";
 import { PRIOR_RATES, PRIOR_WEIGHTS, botOptions, dot, evaluate, makeBot, parseFlags, publicModel, relicFeatures, rewardFeatures } from "../../../packages/sim/src/index.ts";
-import contractCheck from "../../../harness/checks/mechanic/contract.check.ts";
-import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
+import contractCheck from "../../../packages/lint/src/mechanic/contract.ts";
+import type { Ctx, Verdict } from "../../../packages/lint/src/types.ts";
 import { plan } from "../bible/plan.ts";
 import { game as pack } from "../content/index.ts";
-import { PART_KEYS, STARTER as PACK_STARTER, card, part } from "../content/keys.ts";
+import { PART_KEYS, STARTER as PACK_STARTER, card, foe, part } from "../content/keys.ts";
 import { line } from "../mechanics/line/index.ts";
 import { deckOfNames, lineDeckWorth } from "../mechanics/line/deck.ts";
+import { landingOf } from "../mechanics/line/landing.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { BLOCK_HP, FOE_HP, dueAtStart, lineProgress, lineRelicWorth, lineValue, lineWonValue, nextHand } from "../mechanics/line/value.ts";
 import type { LineState } from "../mechanics/types.ts";
@@ -399,6 +400,55 @@ describe("promise 40: `progress` never falls", () => {
   });
 });
 
+// ---- foes still to come ----------------------------------------------------------------------------------------------------
+
+describe("who is still to come is counted as there already, so bringing them in is no loss", () => {
+  // Regression, 2026-12-22: with Velvet at 1 the test player saw 1200 health come in with a landing on her and rode on for
+  // ever behind her Block: 55 cards in the line by the tenth turn, and a search of 18 seconds a card.
+  it("a landing on Velvet at 1 brings the Receiver out and is worth more than riding on past her", () => {
+    const at1 = edit(pack, fightOf(pack, "a4_park", PACK_STARTER), (es) => {
+      es.enc.enemies = es.enc.enemies.filter((e) => e.enemy === foe("velvet")).map((e) => ({ ...e, hp: 1 }));
+      const l = es.enc.mech![LINE] as unknown as LineState;
+      l.cards = [{ uid: 1, key: "ollie", tier: 0, points: 5, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 0 } }];
+      l.trickPoints = 5;
+    });
+    const her = read(pack, at1).enc.enemies[0]!.uid as number;
+    const [landed, rode] = [`land:${her}`, "ride"].map((end) => endTurn(pack, at1, end).state);
+    expect(read(pack, landed!).enc.enemies.map((e) => e.enemy)).toEqual([foe("receiver")]);
+    expect(evaluate(read(pack, landed!))).toBeGreaterThan(evaluate(read(pack, rode!)) - 25);
+  });
+
+  // Regression, 2026-12-22: behind Block that grew faster than the foes hit, with a line that grew by itself, she rode on
+  // for ever: the line was worth all the foes' health together though one landing takes one foe's, and its worth never wore off.
+  it("a line's worth is what a landing takes off the foes, and it wears off as she rides on and on", () => {
+    const lined = (points: number, ridden: number): GameState =>
+      edit(pack, fightOf(pack, "a4_park", PACK_STARTER), (es) => {
+        const l = es.enc.mech![LINE] as unknown as LineState;
+        l.cards = [{ uid: 1, key: "ollie", tier: 0, points, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 0 } }];
+        Object.assign(l, { trickPoints: points, ridden });
+      });
+    const worth = (points: number, ridden = 0): number => evaluate(read(pack, lined(points, ridden)));
+    const es = read(pack, lined(900, 0));
+    const her = es.enc.enemies.find((e) => e.enemy === foe("velvet"))!;
+    // All that a landing of 900 takes off Velvet is what takes her to 1.
+    expect(landingOf(es, es.enc.mech![LINE] as unknown as LineState, her.uid as number).takes).toBe(her.hp - 1);
+    expect(worth(90, 9)).toBeLessThan(worth(90, 4));
+  });
+
+  it("clearing a room with somebody to step in is worth no less than leaving its last foe up", () => {
+    const s = fightOf(pack, "a2_larder", PACK_STARTER);
+    const one = (hp: number): GameState => edit(pack, s, (es) => void (es.enc.enemies = es.enc.enemies.slice(0, 1).map((e) => ({ ...e, hp }))));
+    const cleared = edit(pack, one(1), (es) => {
+      const l = es.enc.mech![LINE] as unknown as LineState;
+      l.cards = [{ uid: 1, key: "ollie", tier: 0, points: 5, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 0 } }];
+      l.trickPoints = 5;
+    });
+    const after = endTurn(pack, cleared, `land:${read(pack, cleared).enc.enemies[0]!.uid as number}`).state;
+    expect(read(pack, after).enc.waves.every((w) => w.came > 0)).toBe(true);
+    expect(evaluate(read(pack, after))).toBeGreaterThan(evaluate(read(pack, one(1))) - 25);
+  });
+});
+
 // ---- worth: the parts and the cards --------------------------------------------------------------------------------------
 
 describe("what the parts and the cards are worth to the run policy", () => {
@@ -426,9 +476,9 @@ describe("what the parts and the cards are worth to the run policy", () => {
   const GRINDS = ["feeble", "smith", "body_armour", "slow_grind"];
 
   it("a card is priced by the deck it joins", () => {
-    // What a Grip multiplies wants hands; what a grind strikes for wants grinds.
+    // What a Grip multiplies wants hands; what counts the spins past two wants spins.
     expect(beside(HANDS, "ambidextrous")).toBeGreaterThan(beside(SPINS, "ambidextrous") + 2);
-    expect(beside(GRINDS, "sparks")).toBeGreaterThan(beside(SPINS, "sparks"));
+    expect(beside(SPINS, "centrifuge")).toBeGreaterThan(beside(GRINDS, "centrifuge") + 1.5);
     // The same card is worth less where it is drawn in place of better ones.
     expect(beside(["deja_vu", "smith+", "smith+", "body_varial+", "dead_weight+", "white_knuckles+"], "feeble")).toBeLessThan(beside([], "feeble") / 2);
     // A fix is worth having.

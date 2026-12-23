@@ -2,7 +2,7 @@
 // sharper turn or more speed. `job` says what a card does that no other card does. The one tune-up of each changes what
 // it multiplies, or a condition of it.
 
-import type { Card } from "../rules/types.ts";
+import type { Card } from "../../../packages/run/src/types.ts";
 import type { AnyUse } from "./verbs.ts";
 
 type C = Card<AnyUse> & { readonly wheel?: "turn" | "thrust" };

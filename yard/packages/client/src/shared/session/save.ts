@@ -141,7 +141,7 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
   // records from here only what it can replay.
   const moved = env.contentHash === state.contentHash ? continueRetired(game, state) : null;
   if (moved !== null) {
-    const now = tuningOf(game);
+    const now = tuningOf(gameForRun(game, moved.run));
     return { kind: "ok", envelope: { v: 1, schema: SCHEMA, contentHash: moved.contentHash, state: moved, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(now === null ? {} : { variant: now }) } };
   }
   const played = savedGame(game, state);

@@ -9,7 +9,7 @@ export type Held = Tool | "stone" | "ore" | "wedge" | "whetstone" | "spade" | "d
   | "pail" | "bread" | "cloth" | "drill" | "iron" | "mallet" | "tally" | "sack" | "blade" | "coin" | "anvil" | "cart" | "hurdle" | "turf" | "spike" | "flask" | "slab" | "post" | "crest" | "plank" | "board" | "barrow" | "gap";
 export type Item = { readonly kind: Held; readonly size?: number; readonly ink?: string };
 
-const TOOLS: ReadonlySet<string> = new Set<Tool>(["pick","maul","trowel","mattock","chisel","horn","shield","lamp","staff","adze","bar","hatchet","rod","hammer"]);
+const TOOLS: ReadonlySet<string> = new Set<Tool>(["pick","maul","trowel","mattock","chisel","horn","shield","lamp","staff","spear","adze","bar","hatchet","rod","hammer"]);
 
 /** A light stands on her palm, so that it is over her hand and not before her face. */
 const UNDER: ReadonlySet<Held> = new Set<Held>(["lamp", "jar", "moonstone"]);

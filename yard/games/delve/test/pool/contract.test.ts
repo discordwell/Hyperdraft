@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
-import { authoredText } from "../../../../harness/checks/engine/text-from-data.check.ts";
+import { authoredText } from "../../../../packages/lint/src/text-from-data.ts";
 import { plan } from "../../bible/plan.ts";
 import { game } from "../../content/index.ts";
 import { PARTS, POOL, KEEPSAKE_POOL, ROAD_POOL, RUN_POOL, STARTER_DECK, STATUS_POOL } from "../../content/pool/skeleton.ts";
@@ -59,9 +59,10 @@ describe("the skeleton itself: the decided pool, whole and consistent", () => {
   // A3 r2 (bold R2): the Anvil, an uncommon, makes 101. A4 r2 (2026-12-18, LN452): a starter of Cracks at each rarity, 104.
   // A4 r3 (2026-12-19, LN465): Spalling Hammer, a common, 105. (LN467) Wedge Cairn, an uncommon bridge, 106.
   // 2026-12-22: three uncommons made common (Heaped Cairn, Hammer, Wedge Cairn) and six rares uncommon, now that a raise adds to every card.
-  it("holds the plan's counts: 106 reward cards (45 common, 45 uncommon, 16 rare), the starter's six kinds, 54 keepsakes, 5 statuses, 6 archetypes", () => {
+  // Raise a Course, an uncommon made common, which the mason had one fewer of than any other road.
+  it("holds the plan's counts: 106 reward cards (48 common, 42 uncommon, 16 rare), the starter's six kinds, 54 keepsakes, 5 statuses, 6 archetypes", () => {
     const by = (r: string) => REWARDS.filter(([, c]) => c.rarity === r).length;
-    expect([REWARDS.length, by("common"), by("uncommon"), by("rare")]).toEqual([plan.counts["cards"], 45, 45, 16]);
+    expect([REWARDS.length, by("common"), by("uncommon"), by("rare")]).toEqual([plan.counts["cards"], 48, 42, 16]);
     expect(CARDS.length - REWARDS.length - TRADER.length).toBe(6);
     expect(TRADER.length).toBe(plan.counts["traderCards"]);
     expect(Object.keys(KEEPSAKE_POOL)).toHaveLength(plan.counts["relics"]!);
@@ -172,8 +173,8 @@ describe("every card has a rarity and an archetype tag, and every written card i
         fields: [...(s.fields ?? [])].sort(),
         ops: s.shape.filter((op) => !(s.may ?? []).includes(op) || d.ops.some((o) => o.op === op)),
       };
-      const cardFields = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack"].filter((f) => (d as Record<string, unknown>)[f] !== undefined);
-      const wallFields = ["fall", "bites", "guards", "healthPer"].filter((f) => d.wall !== undefined && (d.wall as Record<string, unknown>)[f] !== undefined);
+      const cardFields = ["feedsAs", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack"].filter((f) => (d as Record<string, unknown>)[f] !== undefined);
+      const wallFields = ["fall", "bites", "guards", "byWall", "healthPer"].filter((f) => d.wall !== undefined && (d.wall as Record<string, unknown>)[f] !== undefined);
       const got = {
         name: def.name,
         width: def.base.cost,

@@ -38,6 +38,18 @@ export function patched<B extends Board>(board: B, set: Readonly<Record<string, 
   }, board) as B;
 }
 
+/** What two ways of making a move come to alike. Where they differ, the board stands as it does now. */
+export function agreed(now: Board, a: Board, b: Board): Board {
+  const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+  const merge = (was: unknown, x: unknown, y: unknown, deep: number): unknown => {
+    if (JSON.stringify(x) === JSON.stringify(y)) return x;
+    if (!deep || !record(was) || !record(x) || !record(y)) return was;
+    const all = [...new Set([...Object.keys(was), ...Object.keys(x)])].map((key) => [key, merge(was[key], x[key], y[key], deep - 1)]);
+    return Object.fromEntries(all.filter(([, v]) => v !== undefined));
+  };
+  return merge(now, a, b, 2) as Board; // a side's zones and a card count as wholes
+}
+
 export interface Change {
   from: Value;
   to: Value;
@@ -84,8 +96,11 @@ export interface Fate {
 }
 
 const GONE = /(^|\.)(\w*(graveyard|discard|trash|exile|banish|removed|scrap|gone|lost|dead|wreck)\w*)(\.|$)/i;
-const UNSEEN = /(^|\.)(\w*(hand|library|deck)\w*)(\.|$)/i;
+/** A zone whose cards the other side does not see. */
+export const UNSEEN = /(^|\.)(\w*(hand|library|deck)\w*)(\.|$)/i;
 
+/** Whether a card that goes from one zone to another (null: nowhere to be seen) has died; `card` is it as it stood. */
+export type Dies = (from: string, to: string | null, card: Board['cards'][string]) => boolean;
 export function diesByDefault(from: string, to: string | null): boolean {
   return !UNSEEN.test(from) && !GONE.test(from) && (to === null || GONE.test(to));
 }
@@ -100,7 +115,7 @@ function holdsUnsure(board: Board, path: string): boolean {
   return isUnsure(here) || (Array.isArray(here) && here.some(isUnsure));
 }
 
-export function fatesOf(before: Board, after: Board, dies: (from: string, to: string | null) => boolean = diesByDefault): Map<string, Fate> {
+export function fatesOf(before: Board, after: Board, dies: Dies = diesByDefault): Map<string, Fate> {
   const was = zonesOf(before);
   const is = zonesOf(after);
   const fates = new Map<string, Fate>();
@@ -108,7 +123,7 @@ export function fatesOf(before: Board, after: Board, dies: (from: string, to: st
     const to = is.get(id) ?? null;
     if (to === from) continue;
     if (to === null && holdsUnsure(after, from)) fates.set(id, { kind: 'perhaps', from, to });
-    else if (dies(from, to)) fates.set(id, { kind: 'dies', from, to });
+    else if (dies(from, to, before.cards[id])) fates.set(id, { kind: 'dies', from, to });
     else fates.set(id, { kind: to === null ? 'leaves' : 'moves', from, to });
   }
   for (const [id, to] of is) if (!was.has(id)) fates.set(id, { kind: 'comes', from: null, to });

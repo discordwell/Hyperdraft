@@ -1161,21 +1161,6 @@ export function scrawl(text: string, w: number, h: number): string {
   return pictureSvg(w, h, `<text x="${n(w * 0.12)}" y="${n(h * 0.74)}" transform="rotate(-9 ${n(w * 0.12)} ${n(h * 0.74)})" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" letter-spacing="1" font-size="${n(h * 0.2)}" fill="${P.chalk}" opacity="0.85">${text.replace(/'/g, "&#39;")}</text>`);
 }
 
-/** The share of the map's page its skyline's band takes, over the stops (grid.tsx keeps its stops under it). */
-export const MAP_SKY = 0.15;
-
-/**
- * The zine's double page an act is travelled on (RunMap's backdrop), drawn at the page's own size: the act's skyline
- * along the top at its own height, old pencil streets under it. Drawn at a fixed size and sliced to the page's shape,
- * the band was cut off a wide page (the map over the gods' offer) and flattened on the rest (the T7 verifier's finding
- * 12, 2026-12-15).
- */
-export function mapPage(act: number, w = 1600, h = 1000): string {
-  // The skyline is the act's place seen through the night's soot: a dim silhouette, never the page's brightest part (T7
-  // r6, looker-screen 5 and first-timer 5: at full strength its pale spires and green needles read as a flat cartoon).
-  return zinePage(w, h, `map-${act}`, `<g opacity="0.42">${skyline(act, w, h * MAP_SKY, `map-${act}`)}</g><rect width="${w}" height="${n(h * MAP_SKY)}" fill="${P.burn}" opacity="0.25"/>`);
-}
-
 /** A card's picture: Scuff doing the trick's kind over the act's inks. */
 function cardPicture(id: string): string {
   const w = 400;
@@ -1225,8 +1210,6 @@ export const standIn: StandIn = (art, pose) => {
   if (art === "panel/intro_zine") return introZine();
   if (art === "panel/intro_road") return introRoad();
   if (art.startsWith("panel/") || art.startsWith("scene/")) return scenePicture(actOf(art), art);
-  const map = /^map\/act([0-9]+)$/.exec(art);
-  if (map !== null) return mapPage(Number(map[1]));
   if (art.startsWith("card/")) return cardPicture(art.slice("card/".length));
   if (art.startsWith("relic/")) return partPicture(art.slice("relic/".length));
   return null;

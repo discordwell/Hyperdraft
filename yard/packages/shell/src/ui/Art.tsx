@@ -4,27 +4,48 @@
 
 import type { CSSProperties } from "react";
 import { useStore } from "../app/context.tsx";
+import { useComingPart } from "../app/later.ts";
 import { useHeld } from "../art/held.ts";
 import { resolveArt, standInUrl, standInWaits } from "../art/resolve.ts";
+import { svgUrl } from "../art/seed.ts";
 import { useComing } from "../art/use-coming.ts";
 
-export function Art(props: { readonly artKey: string; readonly w: number; readonly h: number; readonly alt?: string; readonly style?: CSSProperties; readonly fit?: "cover" | "contain" | "fill" }) {
+type Props = { readonly artKey: string; readonly w: number; readonly h: number; readonly alt?: string; readonly style?: CSSProperties; readonly fit?: "cover" | "contain" | "fill" };
+
+export function Art(props: Props) {
+  const art = useStore().game.art;
+  const coming = useComingPart(art.part ?? null);
+  if (coming && art.picture(props.artKey) === null) return <span data-art={props.artKey} data-art-status="coming" style={{ display: "block", width: "100%", height: "100%", ...props.style }} />;
+  return <Drawn {...props} />;
+}
+
+function Drawn(props: Props) {
   const art = useStore().game.art;
   const size = { w: props.w, h: props.h };
   const r = resolveArt(art, props.artKey, size);
   useHeld(r.status === "drawn" ? standInWaits(art, props.artKey, size) : []);
-  const c = useComing(r.url, () => standInUrl(art, props.artKey, size));
+  const at = props.style?.objectPosition;
+  const c = useComing(r.url, () => standInUrl(art, props.artKey, size), { across: props.w, fit: props.fit ?? "cover", ...(typeof at === "string" ? { at } : {}) });
   return (
     <img
       ref={c.ref}
-      src={r.url}
+      src={c.src}
       alt={props.alt ?? ""}
       draggable={false}
       data-art={props.artKey}
       data-art-status={r.status}
-      data-art-coming={c.coming ? "" : undefined}
+      data-art-coming={c.mark}
       onLoad={c.onLoad}
+      onError={c.onError}
       style={{ display: "block", width: "100%", height: "100%", objectFit: props.fit ?? "cover", ...props.style, ...c.style }}
     />
   );
+}
+
+const BARE = svgUrl('<svg xmlns="http://www.w3.org/2000/svg"/>');
+
+/** A picture by its file's address, in a place the page makes for it: nothing stands there until it is here, whole. */
+export function Picture(props: { readonly url: string; readonly style: CSSProperties; readonly artKey?: string | undefined }) {
+  const c = useComing(props.url, () => BARE);
+  return <img ref={c.ref} src={c.src} alt="" draggable={false} data-art={props.artKey} data-art-coming={c.mark} onLoad={c.onLoad} onError={c.onError} style={{ ...props.style, ...c.style }} />;
 }

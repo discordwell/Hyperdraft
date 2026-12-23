@@ -116,7 +116,7 @@ export class Pictures {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     this.pack ??= program(gl, "in vec2 at;void main(){gl_Position=vec4(at*2.-1.,0.,1.);}",
       "uniform sampler2D t;uniform ivec2 s;out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy);o=vec4(texelFetch(t,p,0).r,texelFetch(t,p+ivec2(s.x,0),0).r,texelFetch(t,p+ivec2(0,s.y),0).r,texelFetch(t,p+s,0).r);}");
-    const f = gl.createFramebuffer(), view = gl.getParameter(gl.VIEWPORT) as Int32Array, was = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+    const f = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, f);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, relief, 0);
     gl.viewport(0, 0, w, h);
@@ -128,8 +128,9 @@ export class Pictures {
     gl.uniform2i(this.pack.at("s"), w, h);
     gl.bindVertexArray(this.sheet.vao);
     gl.drawElements(gl.TRIANGLES, this.sheet.count, gl.UNSIGNED_INT, 0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, was);
-    gl.viewport(view[0] ?? 0, view[1] ?? 0, view[2] ?? 1, view[3] ?? 1);
+    // Whoever draws sets both for itself. To ask the graphics card what they were would hold the page up until it has done all it was told (2026-12-23).
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.deleteFramebuffer(f);
     gl.deleteTexture(tiles);
     settle(relief);
@@ -146,6 +147,8 @@ export class Sheet {
   constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; }
   /** Off the page: small and empty until it is drawn again. */
   rest(): void { this.canvas.width = this.canvas.height = 1; this.last = null; }
+  /** What lies under it is another: it is drawn once more, also where nothing on it has changed. */
+  again(): void { this.last = null; }
   size(w: number, h: number, dpr: number): void { this.w = Math.max(1, w); this.h = Math.max(1, h); this.dpr = dpr; }
   /** Whether this picture has to be drawn; the canvas has its size then. `busy`: something goes on besides `what`. */
   turn(what: readonly unknown[], busy: boolean, calm: boolean): boolean {

@@ -9,7 +9,7 @@ import { agreementOf, daysOffOf, deckAgainst } from "./runlog-compare.ts";
 import type { CardUse, DeckMove, DeckWork, DecisionKind, Reach, ReadRun, RunAccount, Shape } from "./runlog-read.ts";
 import { median, reachOf, runAccount, runBuildOf, tuningOfLog, whoName } from "./runlog-read.ts";
 
-const KINDS: readonly DecisionKind[] = ["play", "spend", "scry", "hand", "pick", "relic", "day", "fence", "study"];
+const KINDS: readonly DecisionKind[] = ["play", "act", "spend", "scry", "hand", "pick", "relic", "day", "fence", "study"];
 
 function cardName(game: Game, id: string): string {
   const up = id.endsWith("+");
@@ -145,7 +145,7 @@ export function turnsReport(run: ReadRun): string {
     const name = legal === null ? st.entry.key : (nameActions(g, st.before, [legal])[0]?.name ?? st.entry.key);
     const hp = st.after.run.hp === st.before.run.hp ? "" : ` · HP ${st.before.run.hp} → ${st.after.run.hp}`;
     out.push(`**${st.n}. ${name}**${hp}`, "");
-    for (const l of narrate(st.events, st.obs, observe(g, st.after), { turns: "number" })) out.push(`- ${l}`);
+    for (const l of narrate(st.events, st.obs, observe(g, st.after), { turns: "number", content: g.content })) out.push(`- ${l}`);
     out.push("");
   }
   return out.join("\n");

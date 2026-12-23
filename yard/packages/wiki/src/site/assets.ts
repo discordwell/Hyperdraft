@@ -255,6 +255,7 @@ ul.intents li { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; p
 .tile-case:hover { border-color: var(--yellow); color: var(--cream); }
 .tc-name { font: 23px/1.05 var(--display); text-transform: uppercase; color: var(--yellow); padding: 8px 10px 0; }
 .tc-meta { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 10px 10px; }
+.tc-foes { font-size: 15px; line-height: 1.35; padding: 0 10px 10px; font-variant-numeric: tabular-nums; }
 .place { border: 3px solid var(--slate-dark); box-shadow: 5px 5px 0 var(--charcoal); }
 .hero.hero-place { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); }
 
@@ -341,6 +342,16 @@ table.mini { border-collapse: collapse; margin: 8px 0 16px; font-size: 15px; }
 table.mini caption { text-align: left; font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding-bottom: 4px; }
 table.mini th, table.mini td { border: 1px solid var(--line); padding: 3px 12px; text-align: center; }
 table.mini th { background: var(--slate-dark); color: var(--cream); font: 16px var(--display); text-transform: uppercase; }
+/* A thing's chance by the end of each act, and how often each that can bring it has it (pages.ts \`comesFrom\`). */
+.odds-ends { display: flex; flex-wrap: wrap; gap: 4px 34px; margin: 4px 0 2px; }
+.odds-ends div { display: flex; align-items: baseline; gap: 8px; }
+.odds-ends dt { color: var(--muted); font-size: 15px; }
+.odds-ends dd { margin: 0; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+table.odds { border-collapse: collapse; margin: 10px 0 14px; font-size: 16px; font-variant-numeric: tabular-nums; }
+table.odds caption { text-align: left; color: var(--muted); padding-bottom: 2px; }
+table.odds th, table.odds td { text-align: left; font-weight: 400; padding: 4px 20px 4px 0; border-top: 1px solid var(--line); }
+table.odds thead th { border: 0; color: var(--muted); font-size: 14px; }
+table.odds .n { text-align: right; padding: 4px 0 4px 24px; }
 
 /* Tables. */
 .filter input { font: 15px var(--serif); padding: 6px 8px; border: 2px solid var(--slate-dark); background: var(--cream); }
@@ -598,7 +609,9 @@ export const JS = `
     if (stack[level] && stack[level].anchor === el) return;
     drop(level);
     var g = t.g && glyphs[t.g] ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + glyphs[t.g] + "</svg>" : "";
-    box.innerHTML = '<span class="tip-k">' + esc(t.k) + '</span><span class="tip-n">' + g + esc(t.n) + "</span><p>" + (t.h || esc(t.d)) + "</p>" + (t.f ? '<p class="tip-f">' + esc(t.f) + "</p>" : "");
+    // The page's sprite holds the glyphs of its own words, and may hold none of a tip's.
+    var said = t.h ? t.h.replace(/<use href="#g-([\\w-]+)"><\\/use>/g, function (_, name) { return glyphs[name] || ""; }) : esc(t.d);
+    box.innerHTML = '<span class="tip-k">' + esc(t.k) + '</span><span class="tip-n">' + g + esc(t.n) + "</span><p>" + said + "</p>" + (t.f ? '<p class="tip-f">' + esc(t.f) + "</p>" : "");
     // The table's links are from the site's root; this page may sit deeper.
     box.querySelectorAll("a[href]").forEach(function (a) { a.setAttribute("href", root + a.getAttribute("href")); });
     box.hidden = false;
@@ -698,7 +711,7 @@ export const JS = `
     var s = 0;
     for (var i = 0; i < terms.length; i++) {
       var t = terms[i], hit = false;
-      if (item.title === t) { s += 30; hit = true; }
+      if (item.title === t || item.title === "the " + t) { s += 30; hit = true; }
       else if (item.title.indexOf(t) === 0) { s += 15; hit = true; }
       else if (item.title.indexOf(t) > 0) { s += 8; hit = true; }
       for (var j = 0; j < item.words.length && !hit; j++) if (item.words[j].indexOf(t) === 0) { s += 2; hit = true; }

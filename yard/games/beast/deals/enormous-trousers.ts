@@ -9,7 +9,7 @@ import { kindId } from "../mechanics/cage/cards.ts";
  * Cards a turn: the number to turn, and the face says it. 5 at first: 10 of the careful player's 12 Hard runs ended in Act 1,
  * against 4 with no deal and 5 at 6 (2026-12-22). Too strong, 5.
  */
-const PLAYS = 6;
+export const PLAYS = 6;
 
 export const ENORMOUS_TROUSERS: DealFile = {
   name: "Enormous Trousers",

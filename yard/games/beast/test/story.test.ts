@@ -7,6 +7,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { HERO, type IntroLine } from "../../../packages/core/src/index.ts";
+import { everyRun } from "../../../packages/lint/src/story/runs.ts";
+import { fromBible } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import { UNLOCKED_SAYS } from "../content/act3/script.ts";
 import type { Foe, Piece } from "../content/act1/index.ts";
@@ -102,21 +104,14 @@ describe("the first boss", () => {
 });
 
 // Finding 5 (L14): after the first fight a run read two home scenes back to back before it could choose a door. Now it
-// reads one, and the keeper comes back after the first door.
+// reads none (2026-12-23: the first trophy lies in a storeroom, and nobody speaks there).
 describe("the stretch between the first fight and the first door", () => {
   const at = (s: (typeof story.scenes)[number]) => s.act * 100 + s.day;
   const first = Math.min(...story.scenes.filter((s) => s.slot === "cold-open").map(at));
 
-  it("holds one home scene", () => {
+  it("holds no scene", () => {
     const between = story.scenes.filter((s) => s.slot === "office" && at(s) > first && at(s) < first + 1);
-    expect(between.map((s) => s.key)).toHaveLength(1);
-  });
-
-  // A piece can play on any day from its own on, so one dated before her return may meet a run she is not yet in.
-  it("gives the keeper no line before she comes back", () => {
-    const back = story.scenes.filter((s) => at(s) > first && linesOf(s).some((l) => l.by === "keeper")).map(at);
-    const home = Math.min(...story.scenes.filter((s) => s.slot === "office" && linesOf(s).some((l) => l.by === "keeper")).map(at));
-    expect(back.filter((t) => t < home)).toEqual([]);
+    expect(between.map((s) => s.key)).toEqual([]);
   });
 });
 
@@ -129,7 +124,7 @@ describe("a way out", () => {
   // piece and the words its close once used for its step's deed.
   it("never says its optional step was done", () => {
     const deeds: readonly (readonly [string, RegExp])[] = [
-      ["a1-drains", /\bcount/i],
+      ["a1-gym", /\bcount/i],
       ["a2-overtime", /\bprize/i],
       ["a2-lab", /\b(bed|nicer)\b/i],
       // Round 3's referee left this one open: "It still has one day to go." is false for a run that took the step.
@@ -173,19 +168,19 @@ describe("a way out", () => {
 // the Coat Rack a coat rack over an Office Chair, the Gym "something doing push-ups" over rats and a guard, One Wish
 // "something very old" over one Drain Hands, and Cell Nine's scene "The Counting Man. Do not hide from it." over rats,
 // hands and a moth. Each thing the pack deals is named by its kind's word; a possessive names whose a place is. Act 1's
-// pieces are content/act1's (A4 r1, 2026-12-19), with the act's own six kinds' words: "three chairs" is the Third
-// Chair's, not two Office Chairs'.
+// pieces are content/act1's (A4 r1, 2026-12-19), with the act's own six kinds' words: "the third chair" is the Third
+// Chair's, not an Office Chair's.
 describe("a room's lines", () => {
   const WORD: Readonly<Record<Foe, RegExp>> = {
     moth: /\bmoths?\b/i,
-    chair: /\b(?<!three )chairs?\b/i,
+    chair: /\b(?<!three |third )chairs?\b/i,
     guard: /\bguards?\b/i,
     hands: /\bhands\b/i,
     rats: /\b(rats?|swarm)\b/i,
     eyes: /\beyes\b/i,
     monitor: /\bmonitor\b/i,
     grey: /\bGrey Man\b(?!'s)/,
-    third_chair: /\b(three chairs|third)\b/i,
+    third_chair: /\bthird chair\b/i,
     shoes: /\bshoes?\b/i,
     tapper: /\b(inside|in) the wall\b|\btapp(ing|ed)\b/i,
     gold: /\bgold\b/i,
@@ -202,6 +197,16 @@ describe("a room's lines", () => {
 
   it("name no kind of thing their room does not deal", () => {
     const wrong = PIECES.flatMap((p) => named(p).filter((k) => !dealt(p).includes(k)).map((k) => `${p.key}: names ${k}`));
+    expect(wrong).toEqual([]);
+  });
+
+  // Regression (a first-time player and the coordinator, 2026-12-22): clerks "in the filing cabinets" stood in the open, a
+  // guard "riding" a chair stood beside it, a clerk "under the one desk" had no desk, and a merge brought two of them back
+  // the same day. The stage stands every thing of a fight in one row on the floor, so a way in puts none of them in, on or
+  // under something. What stands behind another in that row may be said to.
+  it("put none of their things in, on or under something no picture draws", () => {
+    const PLACED = /\b(riding|hiding (in|under)|on the glass|in (both|the) doorways?|in the rafters|holding on to|at its desk|at the head of|over its head)\b/i;
+    const wrong = story.scenes.filter((s) => s.fight).flatMap((s) => (PLACED.exec(s.opening?.text ?? "") ?? []).slice(0, 1).map((w) => `${s.key}: ${w}`));
     expect(wrong).toEqual([]);
   });
 
@@ -227,11 +232,11 @@ describe("the intro and the first scenes", () => {
     expect(screens[0]!.lines.map(by)).toContain(keeper);
   });
 
-  it("name who shut Ruth out of the shelter", () => {
-    const shut = story.scenes.find((s) => s.key === "a1-shut-out")!;
-    const said = (shut.lines ?? []).filter((l) => l.by === "keeper" && /\bshelter\b/.test(l.text));
-    // LN702: the site director's name is O-5.
-    expect(said.map((l) => /\bO-5\b/.test(l.text))).toEqual([true]);
+  // 2026-12-23, the coordinator: "the Doorman says 'After you.', the Beast says 'No, after you.', and the Doorman walks off
+  // ahead. That is all of it". So the ending explains nothing.
+  it("send the Doorman ahead, and no line of the ending says why he cannot refuse", () => {
+    expect(screens[1]!.lines.map((l) => [by(l), typeof l === "string" ? l : l.text])).toEqual([["The Doorman", "After you."], ["The Beast", "No, after you."]]);
+    expect(story.scenes.find((s) => s.slot === "ending")!.lines!.filter((l) => /\bcan't say no\b/.test(l.text))).toEqual([]);
   });
 
   it("say the Beast's lines through the core's hero speaker", () => {
@@ -256,13 +261,13 @@ describe("the host", () => {
 });
 
 describe("the fear", () => {
-  const spine = story.scenes.filter((s) => s.group === undefined && ["intro", "call", "office", "midpoint", "late", "boss", "cutscene", "ending"].includes(s.slot));
   const runner = story.cast.find((p) => p.role === "recurring" && p.fear !== undefined && /\bBeast\b/.test(p.fear));
 
   it("has one thing that runs from him in every act, on scenes every run sees", () => {
     expect(runner).toBeDefined();
-    const acts = new Set(spine.filter((s) => linesOf(s).some((l) => l.by === runner!.id)).map((s) => s.act));
-    expect([...acts].sort()).toEqual([1, 2, 3]);
+    // Of a row's three rooms a run sees one, so all three have to have it.
+    const speaks = (s: (typeof story.scenes)[number]): boolean => linesOf(s).some((l) => l.by === runner!.id);
+    expect([1, 2, 3].filter((act) => everyRun(fromBible(story), speaks, (s) => s.act === act))).toEqual([1, 2, 3]);
   });
 
   // The Counting Man is caged at Act 1's end, not gone: it speaks again, so the cast must not mark it gone.
@@ -325,13 +330,12 @@ describe("the last boss", () => {
     expect(fight.close?.text).toMatch(/\bcage\b/);
   });
 
-  // As in Act 1's late scene, the keeper reads the boss's page on a scene every run sees, before the fight.
-  it("has its page read by the keeper before the fight, on a scene every run sees", () => {
+  // As in Act 1's late scene, the keeper reads the boss's page on a scene every run sees, before the fight: the last guard
+  // post, whichever of its three rooms stands there.
+  it("has its page read by the keeper before the fight, on a row every run comes through", () => {
     const met = story.scenes.filter((s) => (s.meets ?? []).some((m) => m.person === last.boss && m.by === "keeper"));
-    expect(met).toHaveLength(1);
-    expect(met[0]!.group).toBeUndefined();
-    expect(["late", "office", "midpoint"]).toContain(met[0]!.slot);
-    expect(at(met[0]!)).toBeLessThan(at(fight));
+    expect([...new Set(met.map((s) => `${s.act}/${s.day}/${s.slot}`))]).toEqual([`${lastAct}/10/late`]);
+    expect(everyRun(fromBible(story), (s) => met.includes(s), (s) => at(s) < at(fight))).toBe(true);
   });
 
   // LN198: "Act 1's villain and outline stay", and Act 2 only leads up to it.
@@ -339,6 +343,13 @@ describe("the last boss", () => {
     expect(story.scenes.filter((s) => s.act < lastAct && touches(s)).map((s) => s.key)).toEqual([]);
     expect(story.scenes.filter((s) => s.act === 1 && hints(s) > 0).map((s) => s.key)).toEqual([]);
     expect(story.scenes.filter((s) => s.act === 2).reduce((n, s) => n + hints(s), 0)).toBeGreaterThan(0);
+  });
+
+  // 2026-12-23, the coordinator: "The smudge on the lens is never mentioned again: not by him, by Ruth or by a tip."
+  it("sits on his lens from Act 2 on, and nobody speaks of it", () => {
+    const every = [...story.scenes.flatMap((s) => linesOf(s).map((l) => l.text)), ...(story.strings ?? []).map((s) => s.text)];
+    expect(every.filter((t) => /\bsmudge|\blens\b/i.test(t))).toEqual([]);
+    expect(story.scenes.filter((s) => (s.drawn ?? []).length > 0).map((s) => s.key)).toEqual(["a2-late", "a3-open", "a3-home"]);
   });
 
   // LN194: whatever the mechanic becomes, a thing that is beaten goes into a box. The last boss too.
@@ -353,7 +364,7 @@ describe("the last boss", () => {
     const lines = linesOf(ending);
     const video = lines.findIndex((l) => l.by === "player" && /\bEverybody\b/.test(l.text) && /at once/.test(l.text));
     const plea = lines.findIndex((l) => l.by === last.boss);
-    const gate = lines.findIndex((l) => /\bgate's shut\b/.test(l.text));
+    const gate = lines.findIndex((l) => /\bwalk you down\b/.test(l.text));
     expect(video).toBe(0);
     expect(plea).toBeGreaterThan(video);
     expect(gate).toBeGreaterThan(plea);
@@ -380,7 +391,7 @@ describe("the last boss", () => {
       const named = page.startsWith("scp-") ? `"${page.toUpperCase()}" \\("[^"]+"\\)` : `"[^"]+"`;
       expect([c.path, new RegExp(`^${named} by .+, from the SCP Wiki, page ${page}, licensed under CC BY-SA 3\\.0\\. `).test(c.text), c.story]).toEqual([c.path, true, false]);
     }
-    for (const page of ["scp-914", "scp-049", "scp-106", "scp-173", "scp-096", "scp-1048", "antimemetics-division-hub"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
+    for (const page of ["scp-914", "scp-049", "scp-106", "scp-173", "scp-096", "scp-1048", "scp-261", "antimemetics-division-hub"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
     // A4 r3, the act-three author (LN709): Act 3's three elites, and SCP-3125 under There Is No Antimemetics Division too.
     for (const page of ["scp-079", "scp-035", "scp-682", "scp-3125"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
     expect(credits.find((c) => c.path === "credits/entries/antimemetics-division-hub")?.text).toMatch(/SCP-3125/);

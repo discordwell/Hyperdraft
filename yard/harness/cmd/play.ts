@@ -93,7 +93,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     return no(e instanceof Error ? e.message : String(e), 1);
   }
   console.log(`\n${m.title}: ${s.url}${o.variant === undefined ? "" : `index.html?variant=${encodeURIComponent(o.variant)}`}`);
-  console.log(o.live ? "It shows the files as they stand: save one, and the page has it. An open run goes on, unless the cards or the numbers changed: then the page starts a new one and says so." : "It is this checkout as it was just now. Run the command again after a change, or with --live to see each change as you save it.");
+  console.log(o.live ? "It shows the files as they stand: save one, and the page has it. An open run goes on; where the changed files cannot play it any more, the page starts a new one and says so." : "It is this checkout as it was just now. Run the command again after a change, or with --live to see each change as you save it.");
   if (o.live) console.log(`A type error in a saved file is said over the page, and in ${logOf(servedFolder(YARD, m.id))}.`);
   console.log(`It stays up after this command. \`kill ${s.pid}\` stops it.`);
   return 0;

@@ -4,8 +4,8 @@
 import type { Rank } from "../../rules/types.ts";
 import { among, rarities, showsOf } from "../../wiki/odds.ts";
 import { SIEGE } from "../../rules/siege.ts";
-import { ACTS, actsOf, entryAt, groupsWith, holdsBack, onlyWith, rankOf } from "../../wiki/pages.ts";
-import { besideLast, book, calledBy, endOf, exactOf, nameOf, sheetOf } from "../../wiki/source.ts";
+import { ACTS, entryAt, groupsWith, holdsBack, onlyWith, rankOf } from "../../wiki/pages.ts";
+import { actsOf, besideLast, book, calledBy, elsewhere, endOf, exactOf, nameOf, sheetOf } from "../../wiki/source.ts";
 import { NEVER } from "../../wiki/shape.ts";
 import type { Sheet } from "../../wiki/shape.ts";
 import { standing } from "../../wiki/waters.ts";
@@ -32,8 +32,8 @@ function InRank({ act, rank }: { readonly act: number; readonly rank: Rank }) {
     <div className="hb-rank" data-rank={rank}>
       <h3>{rank === "boss" ? endOf(act) : SHIPS_SAY.ranks[rank]}</h3>
       <div>{ids.map((f) => {
-        const sheet = sheetOf(f), held = holdsBack(f), others = onlyWith(f);
-        if (held === "all") return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Mark name="gate" size={84} /><b>{entryAt.get(`e:${f}`)?.title}</b><span>{SHIPS_SAY.press}</span></To>;
+        const sheet = sheetOf(f, act), held = holdsBack(f), others = onlyWith(f);
+        if (held === "all") return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Mark name="gate" size={84} /><b>{entryAt(`e:${f}`)?.title}</b><span>{SHIPS_SAY.press}</span></To>;
         return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Craft id={f} w={rank === "fight" ? 168 : 214} /><b>{nameOf(f)}</b><small>{SHIPS_SAY.size(sheet.hull, holdable(f) ? sheet.pull : null, sheet.wreck)}</small>{firesOf(sheet) !== null && <small>{firesOf(sheet)}</small>}<span>{sheet.rule}</span>{others.length > 0 && <i>{SHIPS_SAY.onlyWith(others.map(nameOf))}</i>}</To>;
       })}</div>
     </div>
@@ -77,6 +77,7 @@ function Does({ id }: { readonly id: string }) {
       </div>
     ))}
     {sheet.fires !== null && <p><Say text={SHIPS_SAY.siege[sheet.fires.how](STEPS)} />{/\d+ (?:larger|harder)/.test(sheet.rule) && ` ${SHIPS_SAY.asOnHard}`}</p>}
+    {elsewhere(id).length > 0 && <p>{SHIPS_SAY.elsewhere(elsewhere(id).map((a) => ({ ...a, act: ACTS[a.act - 1] ?? "" })))}</p>}
     <Exactly line={undefined} more={exactOf(id)} own={own} />
   </>;
   return (
@@ -90,7 +91,7 @@ function Does({ id }: { readonly id: string }) {
 /** All of the last ship stands behind one press, its name and its picture too. */
 export function ShipPage({ id }: { readonly id: string }) {
   if (holdsBack(id) !== "all") return <WholeShip id={id} />;
-  return <article className="hb-page" data-kind="foe"><header><h1>{entryAt.get(`e:${id}`)?.title}</h1></header><Shut what={SHIPS_SAY.shut.all}><WholeShip id={id} /></Shut></article>;
+  return <article className="hb-page" data-kind="foe"><header><h1>{entryAt(`e:${id}`)?.title}</h1></header><Shut what={SHIPS_SAY.shut.all}><WholeShip id={id} /></Shut></article>;
 }
 
 function WholeShip({ id }: { readonly id: string }) {

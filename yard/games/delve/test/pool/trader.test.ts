@@ -41,14 +41,14 @@ describe("P-trader: Tansy's own cards, as the skeleton decides them", () => {
 
   it("each says at stone what it does, from its data", () => {
     expect(KEYS.map((k) => [k, text(k)])).toEqual([
-      ["throughstone", `Wall ${2 * M()}, +${M()} each fire. It counts as a Cairn. At 0 health it breaks. Width 1.`],
-      ["cairnhammer", `Edge. Hit the front foe for ${M()}. Hit the front foe once, for ${M()} for each Cairn standing on the course. Width 1.`],
-      ["claimcairn", "Stays on its block. At every Work it digs 2 ore from the seam, even with the face covered. It counts as a Cairn. Width 1."],
-      ["walling", `Edge. Hit the front foe for ${M()}. Every wall standing gains ${M()} health. Width 1.`],
-      ["shalewall", `Wall ${M() + 2}, +${M()} each fire. A foe that hits it gains ${M()} Cracks. At 0 health it breaks. Width 1.`],
-      ["mallet", `Edge. Hit the front foe for ${M()}. Every lit foe gains 1 Blinded. Width 1.`],
-      ["prospector", "It is a light: every foe is lit. While it stands, every card that digs digs 2 more. Leaves its block after its Work, still lit all fight. Width 1."],
-      ["flaws", `Every foe gains ${M()} Cracks for each light lit. Width 1.`],
+      ["throughstone", `Wall ${2 * M()}, +${M()} each fire. Cairn.`],
+      ["cairnhammer", `Edge. Hit the front foe for ${M()}, then for ${M()} per Cairn.`],
+      ["claimcairn", "Stays. Cairn. Dig 2 ore from the seam, even with its face covered."],
+      ["walling", `Edge. Hit the front foe for ${M()}. Every wall gains ${M()} health.`],
+      ["shalewall", `Wall ${M() + 2}, +${M()} each fire. A foe that hits it gains ${M()} Cracks.`],
+      ["mallet", `Edge. Hit the front foe for ${M()}. Every lit foe gains 1 Blinded.`],
+      ["prospector", "Light. Frees its block. Every card that digs digs 2 more."],
+      ["flaws", `Every foe gains ${M()} Cracks per light.`],
     ]);
   });
 
@@ -122,11 +122,10 @@ describe("P-trader: sold on her second shelf alone", () => {
           const base = game.content.economy.cardPrice[KINDS[(c.offer.card as string).slice(6) as KindKey].rarity as "uncommon" | "rare"];
           expect(c.price).toBe(base + base / 5);
         }
-        // The first shelf holds none of hers: five cards a fight would offer, one at half price.
-        expect(stock.cards).toHaveLength(5);
+        // The first shelf holds none of hers: four cards a fight would offer, traded for and so without a price.
+        expect(stock.cards.map((c) => c.price)).toEqual([0, 0, 0, 0]);
         for (const c of stock.cards) expect(ids).not.toContain(c.offer.card);
-        expect(stock.cards.filter((c) => c.price < game.content.economy.cardPrice[KINDS[(c.offer.card as string).slice(6) as KindKey].rarity as "common"]).length).toBe(1);
-        expect(cardsForSale(stock)).toHaveLength(7);
+        expect(cardsForSale(stock)).toHaveLength(6);
         pairs.add(second.map((c) => c.offer.card).sort().join());
       }
     expect(pairs.size).toBeGreaterThan(6);
