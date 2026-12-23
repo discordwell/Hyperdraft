@@ -7,7 +7,7 @@ export const INK = {
   him: '#a02c27', himToo: '#75201f', himDark: '#18080a', himEdge: '#ea7460', // he, the same
   foe: '#c23c33', foeToo: '#8f2b26', foeMark: '#ffb59c',
   does: '#8ff0c8', harm: '#ff2f45', told: '#ffe39a', // what hers do, and where they can go; what hits her, filled, the strongest thing there is; what is said of the guns
-  craft: '#3d759f', escort: '#5b6a79', ordnance: '#877033', order: '#6a6191', // her cards, by their trade: none of them is his red
+  craft: '#3a78a8', escort: '#2c5d86', ordnance: '#6d7682', order: '#74589e', // her cards, by their trade: what flies is blue, light or deep; what is loaded is steel; what is ordered is violet. None is his red, none is orange
   bay: '#4d4c49', lamp: '#fff4dc', fire: '#fff2d2', // the floor of an open bay and the lamps round it; an engine that burns, a shot
   hersShot: '#cfeaff', foeShot: '#ff8d79', // what they fire: the color of the side it comes from
   ice: '#93b2c6', rock: '#a39480', // rubble, and what drifts far off
