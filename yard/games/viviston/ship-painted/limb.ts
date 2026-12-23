@@ -108,10 +108,10 @@ void main(){vec2 her2=hers(spot,seat.z*.2);float on=her2.x*her2.y*foot.a;vec2 j=
  vec3 up=show(foot.rgb*(1.+2.*max(turn,0.)))-show(foot.rgb)+KEYC*pow(max(dot(n,normalize(KEY+vec3(0,0,1))),0.),40.)*.10*smoothstep(0.,.1,turn);float a=clamp(.55*max(-turn,0.)+.22*close,0.,.5);
  o=vec4(up*on*(1.-a),a*on);}`;
 const HAND_V = `${SCREEN}
-in vec2 at;uniform vec4 seat;/* the wrist x, y, pixels for one picture, turn */uniform vec4 wrists;/* open x, y, shut x, y */uniform float shut,flip,grow;uniform vec2 curl;uniform float palmY;out vec2 a,b;out float reach;out vec2 loc;
+in vec2 at;uniform vec4 seat;/* the wrist x, y, pixels for one picture, turn */uniform vec4 wrists;/* open x, y, shut x, y */uniform float shut,flip,grow,spread;uniform vec2 curl;uniform float palmY;out vec2 a,b;out float reach;out vec2 loc;
 void main(){vec2 l=vec2(at.x*1.5-.75,at.y*1.25-.12);loc=l;float f=clamp((l.y-palmY)/(.95-palmY),0.,1.);reach=f;
  /* the two pictures are drawn towards each other: the open fingers come in as the shut ones go out */
- vec2 lo=l,ls=l;float s=shut,t=1.-shut;lo.y=l.y;lo.y=palmY*min(1.,l.y/palmY)+max(0.,l.y-palmY)*(1.+.28*s*f);lo.x=l.x*(1.+.40*s*f);ls.y=palmY*min(1.,l.y/palmY)+max(0.,l.y-palmY)*(1.-.22*t*f);ls.x=l.x*(1.-.28*t*f);
+ vec2 lo=l,ls=l;float s=shut,t=1.-shut;lo.y=l.y;lo.y=palmY*min(1.,l.y/palmY)+max(0.,l.y-palmY)*(1.+.28*s*f);lo.x=l.x*(1.+.40*s*f+spread*(.10+.34*f));ls.y=palmY*min(1.,l.y/palmY)+max(0.,l.y-palmY)*(1.-.22*t*f);ls.x=l.x*(1.-.28*t*f+spread*(.10+.34*f));
  a=vec2(wrists.x+lo.x*flip,wrists.y-lo.y);b=vec2(wrists.z+ls.x*flip,wrists.w-ls.y);
  vec2 p=l;p.x+=curl.x*f*f*.5+curl.y*sin(f*3.)*.12;p*=grow;float c=cos(seat.w),z=sin(seat.w);p=vec2(c*p.x-z*p.y,z*p.x+c*p.y);gl_Position=onto(seat.xy+vec2(p.x,-p.y)*seat.z);}`;
 const HAND_F = `${NOISE}${LIGHT}${GROWN}
@@ -239,7 +239,7 @@ export class Limbs {
     const q = this.hand; const seat = (): void => {
       gl.useProgram(q.it); gl.uniform2f(q.at("field"), w, h); gl.uniform4f(q.at("seat"), sx, sy, px, turn); gl.uniform4f(q.at("wrists"), g(0), g(1), other[0] as number, other[1] as number);
       this.bind(q, "skinA", 0, open.skin); this.bind(q, "reliefA", 1, open.relief); this.bind(q, "skinB", 2, shutPic.skin); this.bind(q, "reliefB", 3, shutPic.relief); this.bind(q, "armSkin", 4, skin.skin);
-      gl.uniform1f(q.at("shut"), clamp(Math.max(m.shut, 0.22 * rest, 0.28 * a.limp) + 0.025 * Math.sin(now * 1.3 + seed * 8) * still * (1 - m.shut))); gl.uniform1f(q.at("flip"), side); gl.uniform1f(q.at("grow"), grow); gl.uniform1f(q.at("palmY"), palmUp); gl.uniform1f(q.at("tired"), a.tired); gl.uniform1f(q.at("lit1"), a.lit); gl.uniform1f(q.at("tone"), a.tone ?? 0); gl.uniform1f(q.at("seed"), seed); gl.uniform1f(q.at("now"), now); gl.uniform3f(q.at("signs"), a.chalk ? 1 : 0, m.light < 0.01 ? 0 : m.light, a.palmOut ? 1 : 0); tint(q);
+      gl.uniform1f(q.at("shut"), clamp(Math.max(m.shut, 0.22 * rest, 0.28 * a.limp) + 0.025 * Math.sin(now * 1.3 + seed * 8) * still * (1 - m.shut))); gl.uniform1f(q.at("spread"), clamp(a.spread ?? 0)); gl.uniform1f(q.at("flip"), side); gl.uniform1f(q.at("grow"), grow); gl.uniform1f(q.at("palmY"), palmUp); gl.uniform1f(q.at("tired"), a.tired); gl.uniform1f(q.at("lit1"), a.lit); gl.uniform1f(q.at("tone"), a.tone ?? 0); gl.uniform1f(q.at("seed"), seed); gl.uniform1f(q.at("now"), now); gl.uniform3f(q.at("signs"), a.chalk ? 1 : 0, m.light < 0.01 ? 0 : m.light, a.palmOut ? 1 : 0); tint(q);
       const cross = clamp((vx * Math.cos(turn) - vy * Math.sin(turn)) / 900, -0.5, 0.5); gl.uniform2f(q.at("curl"), -cross * still + a.limp * 0.35 * side, still * 0.5 * Math.sin(now * 0.9 + seed * 5) * (1 - a.shut));
     };
     if (pace.grain) { gl.uniform1f(p.at("fat"), a.size * 0.16 + 3); this.put(this.ribbon); seat(); gl.uniform1f(q.at("shadow"), 1); this.put(this.leaf); }
