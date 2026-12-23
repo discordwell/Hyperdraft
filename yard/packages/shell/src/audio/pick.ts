@@ -1,23 +1,38 @@
 // What a game's sound table asks for (game.ts `GameAudio`), read pure: the sounds a cue plays, the bed under a page, and
 // the mix with the first game's numbers where the game leaves a part out. The player (player.ts) plays what these say.
 
-import type { AudioMix, Beat, BedAt, Delivered, EventOf, GameAudio, GameShape, ObsOf, PageKind, SoundAsk, SoundBus } from "../game.ts";
+import type { AudioMix, Beat, BedAt, Delivered, EventOf, FallAhead, GameAudio, GameShape, ObsOf, PageKind, SoundAsk, SoundBus } from "../game.ts";
 
 /** A sound a cue asks for, and which rule named it: the event's own values, one of its beats, the page's turning, or the player's hand on it. */
 export type Asked = SoundAsk & { readonly from: "event" | "beat" | "page" | "touch" };
 
 /**
- * The sounds a delivered cue plays: every one its cue table asks for by a `sound` beat, as it asks; then the one `event`
- * names for an event's own values; where it names none (or the cue is a block's edge or a panel), the one `beat` names
- * for each of the cue's other beats, each once.
+ * The sounds a delivered cue plays: every one its cue table asks for by a `sound` beat, as it asks; then, unless one of
+ * those stands in their place (`instead`), the one `event` names for an event's own values; where it names none (or the
+ * cue is a block's edge or a panel), the one `beat` names for each of the cue's other beats, each once. A fall that went
+ * with the blow it is from is heard with it, as it begins.
  */
-export function soundsOf<G extends GameShape>(audio: GameAudio<G>, d: Delivered<EventOf<G>>): readonly Asked[] {
+export function soundsOf<G extends GameShape>(audio: GameAudio<G>, d: Pick<Delivered<EventOf<G>>, "cue" | "beats" | "falls" | "fell">): readonly Asked[] {
+  if (d.fell === true) return [];
+  if (d.falls === undefined) return soundsIn(audio, d);
+  return [...soundsIn(audio, { cue: d.cue, beats: d.beats.filter((b) => b.beat !== "defeat" || b.after === undefined) }), ...d.falls.flatMap((f) => soundsIn(audio, f).map((a) => asItFalls(a, f)))];
+}
+
+/** A sound of a fall's own cue, asked for with the blow: as much later as the figure begins to fall, or with its loudest as it is down. */
+function asItFalls({ lands, ...a }: Asked, f: FallAhead<EventOf<GameShape>>): Asked {
+  return { ...a, after: f.after + (lands === undefined ? (a.after ?? 0) : Math.max(0, f.dur - lands / (a.rate ?? 1))) };
+}
+
+function soundsIn<G extends GameShape>(audio: GameAudio<G>, d: Pick<Delivered<EventOf<G>>, "cue" | "beats">): readonly Asked[] {
   const out: Asked[] = [];
+  let own = true;
   for (const b of d.beats) {
     if (b.beat !== "sound") continue;
-    const { beat: _, ...ask } = b;
+    const { beat: _, instead, ...ask } = b;
     out.push({ ...ask, from: "beat" });
+    if (instead === true) own = false;
   }
+  if (!own) return out;
   if (d.cue.t === "event" && audio.event !== undefined) {
     const s = audio.event(d.cue.event);
     if (s !== null) return [...out, { sound: s, from: "event" }];
@@ -53,6 +68,7 @@ export type Mix = {
   readonly truePeak: number;
   readonly gain: Readonly<Record<"master" | "music" | "effects" | "ui", number>>;
   readonly crossfadeMs: number;
+  readonly riseMs: number;
   readonly groundUnder: number;
   readonly ringOn: boolean;
   readonly giveWay: number;
@@ -62,9 +78,12 @@ export type Mix = {
 export const MIX: Mix = {
   busPeak: { effects: -10, ui: -16 },
   momentaryUnderPeak: 12,
-  truePeak: -1,
-  gain: { master: -3, music: -6, effects: 0, ui: -4 },
+  // A whole turn is heard at some -21 LUFS, as loud as a game in a browser is played at; it stood 5 dB under that until
+  // 2026-12-23. The browser's limiter lets a little by in the first milliseconds of a blow, so the ceiling is at -2.
+  truePeak: -2,
+  gain: { master: 2, music: -6, effects: 0, ui: -4 },
   crossfadeMs: 700,
+  riseMs: 700,
   groundUnder: 0,
   ringOn: false,
   giveWay: 6,
@@ -79,6 +98,7 @@ export function mixOf(m: AudioMix | undefined): Mix {
     truePeak: m.truePeak ?? MIX.truePeak,
     gain: { ...MIX.gain, ...m.gain },
     crossfadeMs: m.crossfadeMs ?? MIX.crossfadeMs,
+    riseMs: m.riseMs ?? m.crossfadeMs ?? MIX.riseMs,
     groundUnder: m.groundUnder ?? MIX.groundUnder,
     ringOn: m.ringOn ?? MIX.ringOn,
     giveWay: m.giveWay ?? MIX.giveWay,

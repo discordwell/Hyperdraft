@@ -58,7 +58,7 @@ export function plan(t, f, left = new Map(), idle = new Map()) {
     const theirs = q.mine === false, burn = theirs && w.to === 'me' ? hurts.get(q.id) : 0, own = t.seen.ships?.find((p) => p.id === q.id), h = !own?.canTwice && heap(q) // one that can be told to work twice keeps its number, for the button is on it
     if (burn) { blaze(low, [a, b]); if (h) many(h, 'burns', burn, b); else t.tag(b, sc.UP, toll(burn, left.get(q.id)), 'burns'); continue }
     arrow(a, b, theirs && w.to === 'me' ? 1.8 : 4.5, theirs ? HARM : HERS, 0.95, { y: 1.1 }); if (h && w.n && w.how === 'hit') { many(h, `work${theirs ? ' theirs' : ''}`, w.n * w.times, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); continue }
-    if (w.n || w.how === 'shove') t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, `${['shove', 'pull'].includes(w.how) ? w.n ? `${w.how === 'pull' ? 'pulls' : 'pushes'} ${w.n} ${w.n === 1 ? 'space' : 'spaces'}` /* spaces, and no damage (the phone player, 2026-12-23) */ : 'no room to push' : w.how === 'board' ? (late(w) ? 'too late' : `boards ${w.n} of ${w.of}`) : w.n /* a number alone is what it hits for (a stranger, 2026-12-23: a Pusher's 2 beside a Corvette's 2) */}${w.times > 1 ? ` ×2${!theirs && own?.twice ? '<i>then rests</i>' : ''}` : ''}${!theirs && w === works[0] && own?.canTwice ? `<button data-key="twice:${q.id}">×2</button>` : ''}`, `work${theirs ? ' theirs' : ''}${late(w) ? ' none' : ''}`) }
+    if (w.n || w.how === 'shove') t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, `${['shove', 'pull'].includes(w.how) ? w.n ? `${w.how === 'pull' ? 'pulls' : 'pushes'} ${w.n} ${w.n === 1 ? 'space' : 'spaces'}` /* spaces, and no damage (the phone player, 2026-12-23) */ : 'no room to push' : w.how === 'board' ? (late(w) ? 'too late' : `boards ${w.n} of ${w.of}`) : w.n /* a number alone is what it hits for (a stranger, 2026-12-23: a Pusher's 2 beside a Corvette's 2) */}${w.times > 1 && !(!theirs && w === works[0] && own?.canTwice) /* while the button is pointed at it says so itself: nothing grows or moves under the pointer */ ? ` ×2${!theirs && own?.twice ? '<i>then rests</i>' : ''}` : ''}${!theirs && w === works[0] && own?.canTwice ? `<button data-key="twice:${q.id}">×2</button>` : ''}`, `work${theirs ? ' theirs' : ''}${late(w) ? ' none' : ''}`) }
   }
   for (const q of v.foes) { const to = turn.events.filter((e) => e.t === 'shove' && e.id === q.id).at(-1)?.at; if (to && !same(to, q.at)) arrow(at(q.at), at(to), 3, HERS, 0.8, { dash: 9 }) }
 
@@ -79,7 +79,7 @@ export function plan(t, f, left = new Map(), idle = new Map()) {
 
   // hers: what hits it, whether it is gone, the fuel that is left
   for (const q of ships) if (q.cell) {
-    const pips = q.fuel != null ? `<u class="${q.fuel < 2 ? 'low' : ''}">${'<s></s>'.repeat(Math.max(0, q.fuel))}</u>` : '', hurt = q.hull < q.of ? `<b>${q.hull} of ${q.of}</b>` : '', gone = q.ends === 'lost' || q.ends === 'fuel'
+    const gone = q.ends === 'lost' || q.ends === 'fuel', pips = q.fuel != null ? `<u class="${q.fuel < 2 ? 'low' : ''}">${'<s></s>'.repeat(Math.max(0, q.fuel))}</u>` : '', hurt = q.hull < q.of && !gone ? `<b>hull ${q.hull} of ${q.of}</b>` /* "1 of 2" between the two bows, and nobody knew of what (a fresh player, 2026-12-23) */ : ''
     if (q.ends === 'crushed') { const his = q.mine === false; low.poly(sc.poly(q.cell), his ? HERPANE : HISPANE, 0.6, 0.7); t.outline(low, [q.cell], his ? EDGE : HARM, 1, { w: 4.5, y: 1.2 }) } // it lies in the way of a great ship, hers or his
     const end = q.ends === 'fuel' && turn.gone.find((e) => e.id === q.id)?.at, wreck = end && turn.after.rubble?.some((c) => same(c, end)); if (wreck) { stones(sc, end); if (!same(end, q.cell)) low.line([at(q.cell), at(end)], 2, '#cfdeee', 0.7, { y: 1, dash: 6 }) }
     const rests = q.rests && !q.ends ? '<em class="rests">rests</em>' : '' // it worked twice the turn before: said beside it, for it is seen to lie there dark (the lead, 2026-12-23)
@@ -103,7 +103,7 @@ export function track(t, q, burn = 0, left = undefined) {
     const a = sc.face(q.face), [x, z] = at(end), r = 9; low.line([[x - Math.sin(a) * r, z + Math.cos(a) * r], [x + Math.sin(a) * r, z - Math.cos(a) * r]], 3, color, 0.8, { y: 0.9 }) // as far as it comes in that turn
   }
   const last = met ?? q.run.at(-1), n = last.in; if (!burn) low.tip(at(from), sc.face(q.face), 17, color, 1, 1)
-  if (!met) return
+  if (!met?.n) return // two torpedoes take each other out: no number
   if (burn) return void t.tag(at(from), sc.UP, toll(burn, left), 'burns')
   // A great ship: this turn its armor says what becomes of it, there; for a later one the armor on the side it comes to stands beside the number, so that one sees when it comes to nothing. (The lead, 2026-12-23: "what is swallowed without a trace".)
   const great = met.meets === 'me' ? t.seen.me : met.meets === 'him' ? t.seen.him : null, stops = great?.armor?.[sideFrom(great, q.face, sc.g.dirs)].armor

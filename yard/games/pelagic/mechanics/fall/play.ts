@@ -18,9 +18,11 @@ import { PULLEY, allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsM
 import type { Body, CardLine, CardRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
 import { CAST, costFree, costNow, pay, payProblem } from "./mana.ts";
+import { ownHears } from "./own.ts";
 import type { Named } from "./queue.ts";
 import { NOTHING_NAMED, THRICE, atOnce, firstId, happen, oneThing, tell } from "./queue.ts";
 import { castOnce } from "./run.ts";
+import { seen } from "./stand.ts";
 import { actWords, playWords } from "./say.ts";
 import { LOOKED, askLooks, costOf, dearest, handOf, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
 import { PLAYED } from "./verbs/index.ts";
@@ -265,6 +267,7 @@ function play(es: EncSim, s: FallState, uid: CardUid, target: EnemyUid | null, h
   s.playing = { card: uid, to: kind === "trick" ? "discard" : "exhausted" };
   castOnce(es, uid);
   if (kind !== "source") pay(es, s, uid, costNow(es, s, uid, way.way === "young"));
+  seen(es, s, null);
   if (kind === "trick" && s.flags[NEXT_FREE] !== undefined) {
     // One that costs nothing without it leaves it for the next.
     delete s.flags[NEXT_FREE];
@@ -503,6 +506,7 @@ function ink(es: EncSim, s: FallState, a: InkAct): void {
     toDiscard(es, card as CardUid);
   }
   const times = floorStatic(es, s, "ink_twice") > 0 ? 2 : 1;
+  ownHears(es, s, "inked", clouds.length * times);
   oneThing(es, s, () => {
     for (let i = 0; i < times; i++)
       for (const { card, colours } of clouds) {

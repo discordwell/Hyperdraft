@@ -115,6 +115,17 @@ async function goes(size, touch, fought) {
   await press('.tb-panel [data-road=new]', 'the last page'); assert.equal((await state()).at, 0)
   console.log(`${name}: holds, ${Math.round((Date.now() - began) / 1000)} s`); await page.context().close()
 }
+/** With everything that moves, which the walk above does without: a captain comes before her, and a press is the end of that. Then the fight stands there whole, and the box with his words lies on neither ship. (It lay over his bow in the film of 23 December.) */
+async function meets(size, touch) {
+  const page = await (await browser.newContext({ viewport: size, hasTouch: touch, isMobile: touch })).newPage(), errors = [], name = `${touch ? 'phone' : 'desk'}, a captain comes`; page.on('pageerror', (e) => errors.push(e.stack))
+  await page.goto(`file://${join(here, '../shadow/index.html')}?ship=block`); await page.waitForFunction(() => window.table?.road, null, { polling: 50 })
+  await page.evaluate(() => { document.querySelector('.tb-guide .skip')?.click(); document.querySelector('.tb-panel').hidden = true; const r = window.table.road, R = r.rules; let s = R.start(5, 'hard'), n = 5; const die = () => { n = (Math.imul(n, 1103515245) + 12345) >>> 0; return (n >>> 8) / 16777216 }
+    for (let i = 0; i < 900 && !s.end; i++) { if (s.place === 'fight') { s = R.stands(s, { ...structuredClone(s.fight), over: 'won' }, true); continue } const keys = R.legal(s).map((k) => k.key), go = keys.includes('sail'); if (go && s.chart.rows[s.at]?.[R.see(s).course.next]?.kind === 'captain') break; s = R.step(s, go ? 'sail' : keys[Math.floor(die() * keys.length)]).state }
+    r.state = s; r.act('sail') })
+  await page.waitForFunction(() => document.querySelector('.tb-comes'), null, { timeout: 60000, polling: 50 }); await page.waitForTimeout(300); await (touch ? page.touchscreen.tap(size.width / 2, size.height / 2) : page.mouse.click(size.width / 2, size.height / 2)); await page.waitForFunction(() => !window.table.busy && !document.querySelector('.tb').matches('.flies'), null, { timeout: 20000, polling: 50 })
+  assert.deepEqual(await page.evaluate(() => { const { scene } = window.table, b = [...document.querySelectorAll('.tb-info.wants')].find((e) => !e.hidden)?.getBoundingClientRect(); return { name: !!document.querySelector('.tb-comes'), cards: document.querySelectorAll('.tb-hand .card').length > 0, box: !!b, on: b ? ['me', 'him'].filter((id) => scene.hull(id).some(([x, y]) => x > b.left && x < b.right && y > b.top && y < b.bottom)) : [] } }), { name: false, cards: true, box: true, on: [] }, name)
+  assert.deepEqual(errors, [], name); await page.context().close()
+}
 const args = process.argv.slice(2), later = [] // what does not stand whole on the page: told at the end, with exit code 2, when everything has been walked. It advises and holds no build back
-try { for (const screen of ['desk', 'phone']) if (!args.includes(screen === 'desk' ? 'phone' : 'desk')) await goes(screen === 'desk' ? DESK : PHONE, screen === 'phone', args.includes('fought')) } finally { await browser.close() }
+try { for (const screen of ['desk', 'phone']) if (!args.includes(screen === 'desk' ? 'phone' : 'desk')) { const at = [screen === 'desk' ? DESK : PHONE, screen === 'phone']; await meets(...at); await goes(...at, args.includes('fought')) } } finally { await browser.close() }
 if (later.length) { console.error(later.join('\n')); process.exitCode = 2 }

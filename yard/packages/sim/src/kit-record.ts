@@ -8,11 +8,13 @@ import type { Action, EventBlock, Game, GameEvent, GameState, LegalAction, Obser
 import type { KitFight, KitRow } from "./kit-row.ts";
 
 /** The part of a row the run itself says. */
-export type RunPart = Pick<KitRow, "result" | "idle" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "deck" | "home" | "relics">;
+export type RunPart = Pick<KitRow, "result" | "idle" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "shelf" | "deck" | "home" | "relics">;
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 type Fight = Omit<Mutable<KitFight>, "ends" | "health"> & { ends?: NonNullable<KitFight["ends"]>[number][]; readonly health: Mutable<NonNullable<KitFight["health"]>> };
 type Gift = { readonly place: string; readonly fights: number; readonly act: number; readonly offered: string[]; readonly names: string[]; readonly took: string[] };
+
+type Shelf = { readonly act: number; readonly offered: readonly string[]; readonly could: string[]; readonly took: string[] };
 
 type Owned = GameState["run"]["deck"][keyof GameState["run"]["deck"]];
 
@@ -79,6 +81,9 @@ export class RunRecord {
   private readonly cards: KitRow["cards"][number][] = [];
   /** A visit to the shop that has bought no card yet: what was on sale as it began. */
   private shop: string[] | null = null;
+  /** The relics on the shop's shelf, a visit each, and the visit under way. */
+  private readonly shelf: Shelf[] = [];
+  private visit: Shelf | null = null;
   private readonly rests: { readonly place: string; readonly rest: KitRow["rests"][number] }[] = [];
   private readonly forks: KitRow["forks"][number][] = [];
   private readonly gifts: Gift[] = [];
@@ -116,7 +121,7 @@ export class RunRecord {
     if (this.fighting && last !== undefined) last.hpOut = run.hp;
     const result = screen.screen === "over" ? screen.result : "capped";
     const died = result === "lost" && last !== undefined && !last.won && last.hpOut === 0 ? last : null;
-    const named = (c: Owned): string => this.named(c);
+    const named = (c: Owned): string => cardName(this.game, c);
     // Cards a module keeps out of every fight are owned and not played: a build from before has no such thing.
     const out = (core as { readonly mechSitsOut?: typeof core.mechSitsOut }).mechSitsOut?.(this.game, run) ?? new Set();
     const owned = ownedOf(run);
@@ -132,6 +137,7 @@ export class RunRecord {
       rests: this.rests.map((r) => r.rest),
       forks: this.forks,
       gifts: this.gifts.map(({ act, offered, took, names }) => ({ act, offered, took, names })),
+      ...(this.shelf.length === 0 ? {} : { shelf: this.shelf }),
       deck: owned.filter((c) => !out.has(c.uid)).map(named),
       ...(home.length === 0 ? {} : { home: home.map(named) }),
       relics: [...run.relics],
@@ -151,14 +157,9 @@ export class RunRecord {
   private open(id: string, hp: number, at: GameState): void {
     const def = this.game.content.cases[id as keyof Game["content"]["cases"]];
     this.fighting = true;
-    const held = { gold: at.run.gold, relics: [...at.run.relics], deck: ownedOf(at.run).map((c) => this.named(c)) };
+    const held = { gold: at.run.gold, relics: [...at.run.relics], deck: ownedOf(at.run).map((c) => cardName(this.game, c)) };
     const health = { hits: 0, pastBlock: 0, healed: 0 };
     this.fights.push({ act: at.run.act, day: at.run.day, case: id, name: def?.name ?? id, tier: def?.tier ?? "normal", hpIn: hp, hpOut: hp, maxHp: at.run.maxHp, turns: 1, won: false, held, health });
-  }
-
-  /** A card as a row names it: its id, and a "+" after it for each tier it was raised above the one a run starts its cards at. */
-  private named(c: Owned): string {
-    return `${c.card}${"+".repeat(Math.max(0, tierOf(c) - (this.game.content.tuning.starterTier ?? 0)))}`;
   }
 
   private close(won: boolean, hp: number): void {
@@ -183,6 +184,10 @@ export class RunRecord {
     if (screen.view === "board") this.paid = false;
 
     if (screen.view === "fence") {
+      const relics = screen.relics.filter((r) => !r.sold).map((r) => r.relic as string);
+      if (this.visit === null && relics.length > 0) this.shelf.push((this.visit = { act, offered: relics, could: [], took: [] }));
+      for (const { action: a } of obs.legal) if (a.t === "buyRelic" && this.visit?.could.includes(a.relic) === false) this.visit.could.push(a.relic);
+      if (action.t === "buyRelic") this.visit?.took.push(action.relic);
       const onSale = [...screen.cards, ...(screen.secondShelf ?? [])].filter((c) => !c.sold).map((c) => c.card.card as string);
       if (action.t === "buyCard" || action.t === "tradeCard") {
         this.cards.push({ act, from: "shop", offered: onSale, took: action.card });
@@ -192,7 +197,7 @@ export class RunRecord {
         if (this.shop !== null) this.cards.push({ act, from: "shop", offered: this.shop, took: null });
         this.shop = null;
       }
-    } else this.shop = null;
+    } else this.shop = this.visit = null;
 
     const kindOf = (l: LegalAction): string => wayKind(this.game, obs, l);
     if (action.t === "offDuty") this.rest(place, { act, hp, maxHp, open: unique(obs.legal.flatMap((l) => (l.action.t === "offDuty" ? [l.action.what] : []))), chose: action.what });
@@ -294,4 +299,7 @@ function wayKind(game: Game, obs: Observation, { action }: LegalAction): string 
 }
 
 /** A card's tier; a build from before cards had tiers says only whether it is upgraded. */
+/** A card as a row names it: its id, and a "+" after it for each tier it was raised above the one a run starts its cards at. */
+export const cardName = (game: Game, c: { readonly card: string; readonly tier?: number; readonly upgraded?: boolean }): string => `${c.card}${"+".repeat(Math.max(0, tierOf(c) - (game.content.tuning.starterTier ?? 0)))}`;
+
 const tierOf = (c: { readonly tier?: number; readonly upgraded?: boolean }): number => c.tier ?? (c.upgraded === true ? 1 : 0);

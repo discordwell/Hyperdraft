@@ -309,6 +309,27 @@ test('her bow has a tube and his has one: one torpedo a turn and nothing else, s
   const s = at(2, false); them(s, () => shipIn(s, 'boat', cell(s.him, 5, 1))); s.him.ships[0].on = 'him'; s.him.ships[0].keep = [3, 2]; assert.equal(press(s, 'his:', 'card:torpedo:bow', 'end').tube, null, 'a Pod held the tube')
 })
 
+test('a drilled Torpedo runs on over what it breaks, hers and his, and ends at what holds; what is told of it is what comes', () => { // the lead, 2026-12-23: that it turned once was taken 4 of 81 times
+  for (const his of [false, true]) for (const [card, first, second, stand, hit] of [['torpedo2', 'corvette', 'frigate', 1, 2], ['torpedo2', 'frigate', 'corvette', 2, 1], ['torpedo', 'corvette', 'frigate', 1, 1]]) {
+    const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], waits: 1, still: 1 }); [s.him.x, s.him.y] = cell(s, 0, 16); Object.assign(s.him, { ships: [], hand: [], still: 1 })
+    const out = (q, id, n) => { shipIn(q, id, n); const p = q.ships.at(-1); p.on = 'here'; if (id === 'frigate') p.hull = p.of = 5; return p }, own = (f) => (his ? f(s) : them(s, () => f(s))), [from, one, two] = [5, 6, 8].map((n) => cell(s, 0, n))
+    own((q) => out(q, first, one)); own((q) => out(q, second, two)); const [x, y] = from, way = (s.face + 1) % 4; s.torps = [{ id: s.next++, kind: 'torpedo', card, mine: his ? 0 : 1, x, y, face: way, n: 4, run: 3, turns: 0, hull: 1 }]
+    const ready = press(s, 'his:'), told = rules.see(ready).small.find((q) => q.kind === 'torpedo').run[0], { state, events } = rules.step(ready, 'end'), stands = his ? state.ships : state.him.ships, hits = events.filter((e) => e.t === 'hit').map((e) => e.to)
+    assert.deepEqual([stands.length, hits.length], [stand, hit], `${card}, ${first} first`); assert.deepEqual([told.breaks ?? [], told.meets], [hits.slice(0, -1), hits.at(-1)]); assert.equal(state.torps.length, 0)
+  }
+})
+
+test('under Hold Fire each loaded gun stops one torpedo or small ship at its side, hers and his, and stays loaded', () => { // the lead, 2026-12-23: a card laid in 2 of 100 turns has to do something at once
+  const begin = () => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], torps: [], ships: [], hand: [{ uid: 'x', id: 'hold' }], waits: 1 }); [s.him.x, s.him.y] = cell(s, 0, 14); s.him.ships = []; s.him.hand = [{ uid: 'y', id: 'hold' }]; return s }
+  const gun = () => ({ card: 'gun', what: 'gun', hull: 1 }), arm = (s, own, mine) => { own.bays[3] = gun(); own.bays[4] = gun(); for (const t of [3, 0, -3]) { const [x, y] = cell(own, t, 4); s.torps.push({ id: s.next++, kind: 'torpedo', card: 'torpedo', mine, x, y, face: (own.face + 3) % 4, n: 4, run: 3, turns: 0, hull: 1 }) } }
+  const hits = (s, to) => rules.step(s, 'end').events.filter((e) => e.t === 'hit' && e.to === to).map((e) => e.bay)
+  const s = begin(); arm(s, s, 0); const now = press(s, 'his:'), held = press(now, 'card:x:me'); assert.deepEqual(hits(now, 'me'), [3, 4, 5]); assert.deepEqual(hits(held, 'me'), [5], 'two guns, two torpedoes')
+  const next = press(held, 'end'); assert.deepEqual([3, 4].map((b) => next.bays[b]?.what), ['gun', 'gun']); assert.ok(rules.stops(now).some((q) => q.by.some((d) => d.card === 'x' || d.keys[0] === 'card:x:me')), 'the board lights the card')
+  const h = begin(); arm(h, h.him, 1); assert.deepEqual(hits(press(h, 'his:'), 'him'), [3, 4, 5]); assert.deepEqual(hits(press(h, 'his:card:y:me'), 'him'), [5], 'his guns do it too')
+  const f = begin(); f.bays[1] = gun(); them(f, () => shipIn(f, 'fighters', cell(f.him, 0, -2))); const there = press(f, 'his:'), id = `s${there.him.ships[0].id}`; assert.deepEqual(hits(there, 'me'), [1]); const r = rules.step(press(there, 'card:x:me'), 'end'); assert.ok(r.events.some((e) => e.t === 'gone' && e.id === id)); assert.ok(!r.events.some((e) => e.t === 'hit' && e.to === 'me'))
+  const g = begin(); g.bays[1] = gun(); them(g, () => shipIn(g, 'frigate', cell(g.him, 0, -2))); const near = press(g, 'his:'), t = rules.step(press(near, 'card:x:me'), 'end'); assert.deepEqual(hits(near, 'me'), [1]); assert.ok(!t.events.some((e) => e.t === 'hit' && e.to === 'me'), 'a Frigate lives and does not strike'); assert.equal(t.state.him.ships[0].hull, CARDS.frigate.hull - CARDS.gun.brings)
+})
+
 test('a Close Gun goes off by itself at three spaces, not at four, stays loaded, and waits like every gun under Hold Fire', () => { // the lead, 2026-12-23: with a reach of one it was worth nothing
   const at = (off, ...keys) => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], hand: [{ uid: 'x', id: 'hold' }], waits: 1 }); s.him.face = s.face; [s.him.x, s.him.y] = cell(s, 0, off); s.him.speed = s.speed; s.him.hand = []; s.bays[4] = { card: 'close', what: 'gun', hull: 1 }; const r = rules.step(press(s, 'his:', ...keys), 'end'); return [r.events.filter((e) => e.t === 'hit' && e.to === 'him' && e.by === 'close').length, r.state.bays[4]?.card] }
   assert.deepEqual(at(5), [1, 'close']); assert.deepEqual(at(6), [0, 'close']); assert.deepEqual(at(5, 'card:x:me'), [0, 'close'])
@@ -409,4 +430,24 @@ test('a great ship that is lost, his or hers, is told as the last thing of the t
     const before = press(s, 'his'), { state, events } = rules.step(before, 'end'), told = acts(events, bodies(rules.see(before)))
     assert.equal(rules.over(state), who === 'him' ? 'won' : 'lost'); assert.deepEqual([told.at(-1).do, told.at(-1).id], ['dies', who]); assert.ok(bodies(rules.see(state)).some((q) => q.id === who && q.hull <= 0))
   }
+})
+test('what his ships that are out and his loaded guns bring next turn is never more than the most that is told', () => { // a fresh player, 2026-12-23: "next turn -1", and it was 7
+  const names = Object.keys(rules.CAPTAIN_OF), kinds = ['send', 'twice', 'fire', 'load']; let turns = 0, worse = 0
+  for (let seed = 1; turns < 200; seed++) {
+    const die = dice(seed * 31), deck = Array.from({ length: 14 }, () => ALL[Math.floor(die() * ALL.length)]), pick = (list) => list[Math.floor(die() * list.length)]
+    let s = rules.start(seed, names[seed % names.length], 'hard', { deck, parts: Object.keys(PARTS).filter(() => die() < 0.1) })
+    for (let i = 0; i < 120 && !rules.over(s); i++) {
+      if (s.waits) { s = press(s, `his:${hisKeys(s, die).join(';')}`); continue }
+      const { key } = pick(rules.legal(s)); if (key !== 'end') { s = press(s, key); continue }
+      const { sure, most } = rules.see(s).later ?? {}, next = press(s, 'end'); if (most === undefined || rules.over(next)) { s = next; continue }
+      turns++; assert.ok(most >= sure)
+      for (let j = 0; j < 6; j++) {
+        const keys = []; let t = rules.turned(next); for (let k = 0; k < 9; k++) { const may = rules.legal(t).filter((q) => kinds.includes(q.kind)); if (!may.length) break; const q = pick(may); keys.push(q.key); t = press(t, q.key) }
+        const { events } = rules.step(rules.afloat(press(next, `his:${keys.join(';')}`)), 'end'), n = events.reduce((a, e) => a + (e.t === 'hit' && e.to === 'me' ? e.dmg : e.t === 'ram' ? (e.to === 'him' ? e.cost : e.dmg) : 0), 0)
+        assert.ok(n <= most, `${seed}, turn ${s.turn}: told ${sure} to ${most}, came ${n} by ${keys.join(' ')}`); if (n > sure) worse++
+      }
+      s = next
+    }
+  }
+  assert.ok(worse > 40, `more than what was sure came ${worse} times`)
 })

@@ -160,19 +160,20 @@ function turnLines(key: FightKey): string[] {
 const TURNS: Readonly<Partial<Record<OwnWord, string>>> = {
   sword: "From the turn after his sword breaks he frenzies, whatever turn it is",
   mouth: "From the turn after her light goes out she frenzies, whatever turn it is, and no more kin come",
-  blood: "On the turn after he is down to that, two more Silkies come and he frenzies, whatever turn it is",
-  clasp: "From the turn after her fifth arm takes hold she lets go of Whisk and squeezes, whatever turn it is. No guard stops a squeeze",
+  blood: "On the turn after he is down to that, two more Silkies come and he frenzies, whatever turn it is. From then on he has bled in every turn, so his pack bites him in each",
+  clasp: "From the turn after her fifth arm takes hold she lets go of Whisk, frenzies and squeezes, whatever turn it is. No guard stops a squeeze, and it is one arm more",
   smallest: "From the turn after he falls and rises he has no frenzy, and no more kin come",
 };
 /** The turns that come once a boss's own rule has turned its hunt, from the first of them on, with what its strikes have grown by then. */
 function turnedLines(key: FightKey): string[] {
   const h = huntOf(key);
-  const { turns, frenzy } = h.turned!;
+  const { turns, frenzy, answers } = h.turned!;
   const start = h.turns[0].reduce((n, m) => n + (m.does === "grow" ? m.n : 0), 0);
   const said = turns.map((t, i) => turnSaid(t, start + i * (h.grows ?? 1), { each: null, allThrough: frenzy }));
   const more = `${h.grows ?? 1} stronger with each turn that passes`;
   const through = frenzy ? " All its strikes have Through." : "";
-  return [`${given(TURNS, h.own!.word)}. ${said.length === 1 ? `Every turn is ${said[0]}, ${more}.` : `The first of those turns is ${said[0]}, ${and(said.slice(1).map((x, i) => `the ${["second", "third", "fourth", "fifth"][i]} ${x}`))}, and it goes on so, ${more}.`}${through}`];
+  const dark = answers === undefined ? [] : [`On the turn her light goes out, all swim out and then she strikes on top of what that turn says: ${turnSaid(answers, start, { each: null, allThrough: true })}, all with Through.`];
+  return [...dark, `${given(TURNS, h.own!.word)}. ${said.length === 1 ? `Every turn is ${said[0]}, ${more}.` : `The first of those turns is ${said[0]}, ${and(said.slice(1).map((x, i) => `the ${["second", "third", "fourth", "fifth"][i]} ${x}`))}, and it goes on so, ${more}.`}${through}`];
 }
 
 /** Who comes to a hunt, and when. */
@@ -236,14 +237,16 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   if (own.word === "arms") return [`Each of those is a light strike for ${onRegular(own.each) + start}, or for ${own.each + start} on Hard, and grows with its others. One that strikes more than once still counts as one.`];
   if (tails) return ["One that its tail stuns stays tapped through your next turn: it strikes, eats and guards nothing then. The tail is no strike, so no guard stops it and Dazzling the hunter does not dim it."];
   if (own.word === "keeps") return ["One it has swallowed has not sunk, so it leaves no food. Only what hurts the hunter while it holds one counts, and the biggest it holds comes out first: it joins again, unhurt, with all it had grown.", `It has room for ${numberWord(own.most)}. While it is full, whoever it would swallow sinks as in any hunt. The cards of those inside are yours again when the fight is over.`];
-  if (own.word === "bites") return ["A guard stops one as it stops any strike, and hits it back: only the bite in it stays. With nobody on your floor they bite you.", "What is bitten out of a follower is power and toughness that it does not have again in this fight, and one with no toughness left sinks."];
+  if (own.word === "bites") return ["A guard stops one as it stops any strike, and hits it back: only the bite in it stays. With nobody on your floor they bite you.", "What is bitten out of a follower is power and toughness that it does not have again in this fight, whatever becomes of the shark. One with no toughness left sinks."];
   if (own.word === "cuts") return ["All of them strike with all they have, and are cut as each is done. One that a kin blocks, or whose strike takes nothing off it, is not cut but is counted. It is a hit and no strike: no guard stops it, and Shell makes it smaller."];
   if (own.word === "jets") return [jetMore("it")];
   if (own.word === "smallest") return [`${jetMore("he")} He is back for his own turn.`];
-  if (own.word === "races") return ["They go for the food as you end your turn, before any of yours eats or strikes. What sinks after that lies there for your next turn, and theirs. A meal does not tap them, so they may block that same turn, as big as it made them."];
+  if (own.word === "lamps") return [`Every card you ink with is a cloud, and an ink that happens twice makes two of each. Each lamp is a light strike for ${onRegular(own.each) + start}, or for ${own.each + start} on Hard, in its next turn and in no other.`, `It has no more than ${numberWord(own.most)} of them lit. What you ink with on the turn that wins costs nothing.`];
+  if (own.word === "cannibal") return ["A Squid that sinks leaves no food, whoever sank it.", `Each it has eaten is a light strike for ${onRegular(own.each) + start}, or for ${own.each + start} on Hard, every turn from then on.`];
+  if (own.word === "sleeps") return [`One hit that takes ${own.from} health off it wakes it, and it strikes in that same turn. Smaller hits do not, and it is awake on turn ${own.until} whatever you do.`, "The health it puts on is on top of all it came with."];
   if (own.word === "crowds") return ["They are counted once, as its turn begins: one that sank on a strike or left is not there, and one that sinks on guard was. A strike is that much stronger on a guard too."];
-  if (own.word === "lights") return ["A Lightfish strikes every turn, so your guards can bite it, and it blocks only on the turn it comes. One that is Dazzled does not shine. Tricks, Vents and Sting find the hunter as ever, and a kin that blocks is struck as ever."];
-  if (own.word === "barrels") return ["Its first strike each turn that takes health off you does it, at once: if your smallest was to guard a later strike, nobody guards that. The Pram is a 3/3 whatever it was, and leaves its food. While two of them stand it takes nobody. What reaches you of a kin's strike makes no Pram."];
+  if (own.word === "lights") return ["That is your strikes, Vents and tricks. Sting is on it already and goes on, and a kin that blocks is struck as ever.", "A Lightfish strikes every turn, so your guards can bite it, and it blocks only on the turn it comes. One that is Dazzled does not shine."];
+  if (own.word === "barrels") return ["It does it from turn 2 on, once every strike of the turn is done: whoever guards still guards. The one it takes sinks and leaves its food, and the Pram is a 3/3 whatever that one was.", "One Pram is with it as the fight opens. Sink one and it makes another, so two you leave alone are the last."];
   if (own.word === "buried") return ["Tricks, Vents and Sting find it as ever. It has to come out of the mud to strike, so one of yours that strikes back in its turn finds it too."];
   return [];
 }
