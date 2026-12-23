@@ -2,12 +2,12 @@
 // and a few lines that say when, and these are its verbs. The table itself, and where the line asks it, is spots.ts.
 
 import type { ActionId, CardUid, EffectSource, EncSim, EnemyId, EnemyUid, FoeAttack, FoeTrait, RewardGrant, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, resume } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, relicPool, resume, rngKeys, rollRelics } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
 import { bailiffsStanding, debtsOwed } from "../state.ts";
-import type { ActMark, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
+import type { ActMark, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { numberWord } from "./say.ts";
@@ -48,11 +48,28 @@ export type Rises = { readonly yet: readonly number[]; readonly whole: number; r
 export type BadNews = { readonly bad: string };
 export const bad = (says: string): BadNews => ({ bad: says });
 
+/** Two marks many rows have: he does not hit her, and the fight is over. */
+export const SPARES: SpotMark = { does: "spares" };
+export const OVER: SpotMark = { does: "over" };
+/** What it costs her, always with its minus; and what it hits them for. */
+export const costs = (n: number): SpotMark => ({ does: "costs", n: `\u2212${n}` });
+export const strikes = (n: number): SpotMark => ({ does: "strikes", n: `${n}` });
+/** Nobody else comes in. */
+export const NOBODY: SpotMark = { does: "nobody" };
+/** A place's sign: the number that counts, or null where its thing says it alone, and what it does. */
+export const figure = (n: string | number | null, marks: readonly SpotMark[] = [], more: Omit<SpotFigure, "n" | "marks"> = {}): SpotFigure => ({ ...(n === null ? {} : { n: `${n}` }), marks, ...more });
+
 export type SpotRow = {
   readonly says: Says;
   readonly rule: Says;
   readonly name: string;
   readonly thing: string;
+  /**
+   * What the place's small sign shows beside its thing: the number that counts and what the rule does, each number as it is
+   * now, from the same state as the rule. `at` is null on the map and in the wiki, where nobody is in the fight yet: what it
+   * opens with.
+   */
+  readonly sign: (hard: boolean, at: SpotAt | null) => SpotFigure;
   readonly pays: readonly SpotPay[];
   /** What it would pay her as the fight stands, where that hangs on what she owes: the board's; `pays` is the map's, where nobody knows yet. */
   readonly paysNow?: (at: SpotAt) => readonly SpotPay[];
@@ -182,6 +199,13 @@ export const TIP_PARTS = 1;
 const after = (grant: RewardGrant) => (es: EncSim): void => void es.enc.bonusRewards.push(grant);
 const work = (does: "upgrade" | "remove" | "copy", of: readonly number[] | undefined) => after({ grant: "deck", does, n: 1, ...(of === undefined ? {} : { of: of as readonly CardUid[] }) });
 
+/** A part, on a page of its own that she can leave: this one, or one drawn as after a hard fight. The owner, 2026-12-22: "it would be nice to be able to avoid taking them if we desire." */
+function offersPart(es: EncSim, k: PartKey | undefined): void {
+  const { run, enc, game } = es;
+  const relics = k !== undefined ? [part(k)] : rollRelics(game, run, rngKeys.bonus(enc.key, enc.bonusRewards.length + 1), relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0);
+  if (relics.length > 0) enc.bonusRewards.push({ grant: "relicOf", relics });
+}
+
 /** What one thing a trick pays is: its words, its worth and how it is given. */
 export function payOf(p: SpotPay): Paying {
   switch (p.pays) {
@@ -200,7 +224,7 @@ export function payOf(p: SpotPay): Paying {
     case "double":
       return { worth: 80, words: "a Double", gives: work("copy", p.of) };
     case "part":
-      return { worth: 100, words: p.part === undefined ? "a part" : partName(p.part), gives: after(p.part === undefined ? { grant: "relic", tier: "normal" } : { grant: "namedRelic", relic: part(p.part) }) };
+      return { worth: 100, words: p.part === undefined ? "a part" : partName(p.part), gives: (es) => offersPart(es, p.part) };
     case "most":
       return { worth: 6 * p.n, words: `${p.n} more health at the most`, gives: after({ grant: "maxHp", amount: p.n }) };
     case "tip":

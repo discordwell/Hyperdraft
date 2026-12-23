@@ -279,6 +279,10 @@ const nextTurn = (c: Clause): string => ((c.next === true || !NOW.has(c.on)) && 
 /** Puts symbols on the bar that no trick's print puts there: each hand trick gives its Grip, and the spot and her parts their Block, as ever. True where there were any. */
 function putMore(at: At, add: BarRead): boolean {
   for (const k of KINDS) at.s.bar[k] += add[k];
+  if (at.mine !== null && barSize(add) > 0) {
+    at.mine.also ??= emptyBar();
+    for (const k of KINDS) at.mine.also[k] += add[k];
+  }
   countFlips(at.s, add);
   at.s.grip += add.hands;
   addBlock(at.es, PLAYER, symbolBlock(at.es, at.s, add));
@@ -1030,7 +1034,7 @@ export const partGrips = (es: EncSim, s: LineState, by: PartKey): void => run(es
 
 /** The word a card asks her to pick cards of her hand by, to go back on top of the draw pile (`later`), and the energy each one pays. */
 const LATER_PICK = "later";
-const LATER_PAYS = 2;
+export const LATER_PAYS = 2;
 
 /** The cards she picks for it (core `handChoice`): each goes on top and pays its energy; the test player puts back what it cannot pay for, the dearest first. */
 export const lineHandChoice = {

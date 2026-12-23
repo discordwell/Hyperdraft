@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { forecastTurn, observe } from "../../../packages/core/src/index.ts";
+import { forecastTurn, legalActions, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, STARTER, fight, part } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
@@ -31,6 +31,14 @@ const turns = (s: GameState, n: number): (string | null)[][] => {
 /** Coin paid her in a step, whatever they took of it after. */
 const paid = (events: readonly EventBlock[]): number => flat(events as unknown as LogEntry[]).reduce((n, e) => n + (e.e === "gold" && e.delta > 0 ? e.delta : 0), 0);
 const grants = (s: GameState) => read(game, s).enc.bonusRewards;
+/** The parts on the page a won fight's trick pays, past its cards: she may take one, or leave it. */
+const partOffered = (won: GameState): readonly string[] => {
+  const s = act(game, won, "skipCard").state;
+  const legal = legalActions(game, s).map((l) => l.action);
+  expect(legal.some((a) => a.t === "leaveRelic"), "it can be left").toBe(true);
+  expect(act(game, s, "leaveRelic").state.run.relics).toEqual(won.run.relics);
+  return legal.flatMap((a) => (a.t === "takeRelic" ? [a.relic] : []));
+};
 const first = (s: GameState): number => standing(s)[0]!.uid;
 
 describe("the table", () => {
@@ -364,7 +372,7 @@ describe("The Crater", () => {
   const S = unhurt(withGrip(spotFight("a2-bowl"), 9));
   const ride = (s: GameState) => endTurn(game, lineFor(s, 20), "ride").state;
   it("pays the first landing for the rides before it: a card Fixed, a part, or both", () => {
-    for (const [rides, pays] of [[0, undefined], [1, ["upgraded"]], [2, ["relic"]], [3, ["upgraded", "relic"]]] as const) {
+    for (const [rides, pays] of [[0, undefined], [1, ["upgraded"]], [2, ["relicOf"]], [3, ["upgraded", "relicOf"]]] as const) {
       let s = S;
       for (let i = 0; i < rides; i++) s = ride(s);
       s = lineFor(s, 20);
@@ -375,6 +383,14 @@ describe("The Crater", () => {
       expect(trickNow(after)!.state).toBe(pays === undefined ? "gone" : "done");
       expect(grants(after).map((g) => g.grant)).toEqual(pays ?? []);
     }
+  });
+  // Regression (2026-12-23): the part went on her board as the fight closed, and nobody had asked her.
+  it("offers the part on a page of its own, and she can leave it", () => {
+    let s = S;
+    for (let i = 0; i < 2; i++) s = ride(s);
+    s = endTurn(game, lineFor(s, 20), `land:${first(s)}`).state;
+    while (s.screen.screen === "encounter") s = endTurn(game, lineFor(s, 900), `land:${first(s)}`).state;
+    expect(partOffered(s)).toHaveLength(1);
   });
   it("lifts her a link with each ride, and with each a third less of every hit reaches her, a Bailiff's too", () => {
     const hits = (s: GameState) => forecastTurn(read(game, edit(game, s, (es) => void (es.enc.player.block = 0))), { payload: "ride" }).hits;
@@ -555,7 +571,7 @@ describe("Acquired", () => {
     expect(price.trick?.ends).toBe(true);
     const out = endTurn(game, s, "ride").state;
     expect(over(out)).toBe(true);
-    expect(out.run.relics).toContain(part("velvet_rope"));
+    expect(partOffered(out)).toEqual([part("velvet_rope")]);
   });
   it("has the Attendant at the back: no landing reaches him while a Crawler stands", () => {
     const him = first(S);

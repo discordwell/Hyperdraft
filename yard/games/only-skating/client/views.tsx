@@ -54,7 +54,7 @@ import { ART, PLATE, TERM, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } 
 import type { ShelfCard, Size } from "./shop.tsx";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
-import { PartsForSale, Price, SHELF_WORDS, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
+import { PartsForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
 import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
 import { Barred } from "./barred.tsx";
 import { fitsOf } from "./fit.tsx";
@@ -485,10 +485,10 @@ function Shop(props: Props) {
   const seen = shop === null ? undefined : [...shop.offered, ...shop.only, ...shop.fixed].find((c) => c.uid === on && !c.sold);
   // She stands as high as the lowest shelf and the room round it: over that her head was before a price at 1366 by 768.
   const wheels = Math.min(props.box.size.h * 0.36, SHELF.label + size.h + SHELF.price + 2 * SHELF.gap, (props.box.size.w - 3 * size.w - SHELF.between - size.w) / 2 / 1.3);
-  /** A group of a shelf; nothing at all, its word included, where a run is sold none of them (deals/the-same-ten.ts). */
-  const cards = (of: readonly ShelfCard[], look: (name: string) => void, word?: string) =>
+  /** A group of a shelf; nothing at all, its sign included, where a run is sold none of them (deals/the-same-ten.ts). */
+  const cards = (of: readonly ShelfCard[], look: (name: string) => void, shelf: "offered" | "only" | "fixed") =>
     of.length > 0 && (
-      <ShelfGroup {...(word === undefined ? {} : { word })}>
+      <ShelfGroup shelf={shelf}>
         <Offered zone={ZONE.shop} size={size} onLook={look} onPoint={setOn} beside={size.beside > 0} cards={of.map((c) => ({ ...c, at: shelfName.card(c.face) }))} />
       </ShelfGroup>
     );
@@ -514,15 +514,15 @@ function Shop(props: Props) {
               <PartsForSale parts={shop.parts} h={SHELF.parts} onLook={look} />
               {shop.offered.length + shop.only.length > 0 && (
                 <Shelf>
-                  {cards(shop.offered, look)}
-                  {cards(shop.only, look, SHELF_WORDS.only)}
+                  {cards(shop.offered, look, "offered")}
+                  {cards(shop.only, look, "only")}
                 </Shelf>
               )}
               {(shop.fixed.length > 0 || shop.takesOut) && (
                 <Shelf>
-                  {cards(shop.fixed, look, SHELF_WORDS.fixed)}
+                  {cards(shop.fixed, look, "fixed")}
                   {shop.takesOut && (
-                    <ShelfGroup>
+                    <ShelfGroup shelf="out">
                       <TakeOutTile takeOut={shop.takeOut} size={size} onOpen={open} />
                     </ShelfGroup>
                   )}
@@ -560,11 +560,13 @@ function Shelf(props: { readonly children: ReactNode }) {
     </div>
   );
 }
-function ShelfGroup(props: { readonly word?: string; readonly children: ReactNode }) {
+function ShelfGroup(props: { readonly shelf: "offered" | "only" | "fixed" | "out"; readonly children: ReactNode }) {
+  const tip = useTip({ title: "Fixed", line: "These cards are Fixed already: you buy them as they are after a Fix." }, { focusable: false });
   return (
-    <div className="col" style={{ gap: 4, alignItems: "center" }}>
-      <span className="display" style={{ height: SHELF.label - 4, fontSize: "var(--fs-sm)", lineHeight: 1.2, whiteSpace: "nowrap" }}>
-        {props.word ?? ""}
+    <div className="col" data-shelf={props.shelf} style={{ gap: 4, alignItems: "center" }}>
+      {/* The wrench over those that come Fixed. */}
+      <span {...(props.shelf === "fixed" ? tip : {})} style={{ height: SHELF.label - 4, display: "inline-flex", alignItems: "center" }}>
+        {props.shelf === "fixed" && <Glyph name="upgrade" size={SHELF.label - 4} />}
       </span>
       {props.children}
     </div>

@@ -48,10 +48,10 @@ export const KERB = { iron: 32, stone: PHONE.tap } as const;
 /** How far over the iron the floor of a place stands: a figure's soles are drawn a little under it. */
 const FLOOR_OVER = 8;
 /**
- * The line's row on the iron (phone/line.tsx): one cell a thing, each a tap wide but the spot's and the points', which carry
+ * The line's row on the iron (phone/line.tsx): one cell a thing, each a tap wide but the points', which carries
  * more; and how far along the page it reaches, what she owes and her parts coming after it.
  */
-export const LINE_CELL = { spot: 40, points: 52, count: PHONE.tap } as const;
+export const LINE_CELL = { points: 52, count: PHONE.tap } as const;
 const LINE_TO = 0.72;
 /** What hangs from the top of the stage over Scuff, the spot's rule or a choice the hand has to answer, and what is said under it. */
 export const TOP = { edge: 8, foot: 48 } as const;

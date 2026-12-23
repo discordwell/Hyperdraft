@@ -244,6 +244,8 @@ const WORKS: Readonly<Record<string, SpotPay["pays"]>> = { upgrade: "fix", remov
 function hereOf(s: SkateObsLike["screen"], pays: readonly SpotPay[], cards: number): number | null {
   const at = (is: (p: SpotPay) => boolean, n = 0): number | null => pays.flatMap((p, i) => (is(p) ? [i] : []))[n] ?? null;
   if (s.view === "study") return at((p) => p.pays === WORKS[s.does ?? "upgrade"]);
+  // Of the fights whose trick pays a part none is a hard one, which has parts of its own.
+  if (s.choice?.choice === "eliteRelic") return at((p) => p.pays === "part");
   if (s.choice?.choice !== "card") return null;
   return s.choice.take != null ? at((p) => p.pays === "rare") : cards === 0 ? null : at((p) => p.pays === "card" || p.pays === "rare", cards - 1);
 }
@@ -270,8 +272,7 @@ export function placeOf(step: { readonly before: { readonly screen: SkateObsLike
   if (pays.length === 0 || place === undefined) return null;
   const coin = coinOf(pays), rest = pays.filter((p) => p.pays !== "coin");
   const all: readonly SpotPay[] = coin === 0 ? rest : [...rest, { pays: "coin", n: coin }];
-  const parts = a.view === "encounter" ? [] : evs.flatMap((e) => (e.e === "relic" ? [String(e.relic)] : [])).slice(0, all.filter((p) => p.pays === "part").length);
-  return { place, pays: all, parts, here: hereOf(a, all, 0), cards: 0 };
+  return { place, pays: all, here: hereOf(a, all, 0), cards: 0 };
 }
 
 /**
@@ -351,8 +352,8 @@ const kept = (raw: unknown, key: string): unknown => (typeof raw === "object" &&
 /** What a place paid as a save keeps it, each part checked, or null. */
 function placeRead(raw: unknown): PlacePaid | null {
   const x = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Record<keyof PlacePaid, unknown>>;
-  const ok = typeof x.place === "string" && Array.isArray(x.pays) && x.pays.every((p) => PAYS.has((p as { readonly pays?: unknown } | null)?.pays as string)) && Array.isArray(x.parts) && x.parts.every((p) => typeof p === "string") && typeof x.cards === "number";
-  return ok ? { place: x.place as string, pays: x.pays as readonly SpotPay[], parts: x.parts as readonly string[], cards: x.cards as number, here: typeof x.here === "number" ? x.here : null } : null;
+  const ok = typeof x.place === "string" && Array.isArray(x.pays) && x.pays.every((p) => PAYS.has((p as { readonly pays?: unknown } | null)?.pays as string)) && typeof x.cards === "number";
+  return ok ? { place: x.place as string, pays: x.pays as readonly SpotPay[], cards: x.cards as number, here: typeof x.here === "number" ? x.here : null } : null;
 }
 const PAYS: ReadonlySet<string> = new Set<SpotPay["pays"]>(["coin", "most", "card", "rare", "fixed", "tip", "fix", "throw", "double", "part", "better", "here"]);
 

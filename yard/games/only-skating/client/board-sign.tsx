@@ -22,12 +22,12 @@ function signOf(b: BoardView, empty: boolean, p: boolean): Says | null {
   const size = p ? 18 : 28;
   if (b.on === "hold-it") {
     const waits = b.held && !empty;
-    return { key: `hold:${waits}`, lit: waits, title: waits ? RIDE_FIRST : "Hold It", line: `Your line lands once you have ridden on it. Every ride makes it ${b.times} times what it was.`, shows: <><Glyph name="ride" size={size} />{waits ? RIDE_FIRST : `×${b.times} a ride`}</> };
+    return { key: `hold:${waits}`, lit: waits, title: waits ? RIDE_FIRST : "Hold It", line: `Your line lands once you have ridden on it. Every ride makes it ${b.times} times what it was.`, shows: <><Glyph name="ride" size={size} />{waits ? <>1 <Glyph name="no-land" size={size} /></> : `×${b.times}`}</> };
   }
-  if (b.on === "encore") return { key: `encore:${b.times}`, lit: b.times > 1, title: `Encore: ×${b.times}`, line: `Your next landing counts ×${b.times}, and each one after it double the one before.`, shows: <>Encore <b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>×{b.times}</b></> };
-  if (b.on === "all-the-skin") return { key: `skin:${b.out}`, lit: b.out, title: b.out ? NO_SKIN : `A trick costs ${b.takes} health`, line: b.out ? "No trick can take the last of it. Any other card still plays." : "Whatever it does. One that happens again costs no more.", shows: b.out ? <>No skin left</> : <><b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>{`\u2212${b.takes}`}</b> a trick</> };
-  if (b.on === "the-same-ten") return { key: "ten", lit: false, title: `${b.better} better each time`, line: "A trick you do is worth more the next time, for the rest of the run. Its card says how much.", shows: <>A trick done <b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>+{b.better}</b></> };
-  if (b.on === "one-trick-pony") return { key: `pony:${b.done}`, lit: !b.done, title: b.done ? ONE_A_TURN : `Your trick happens ${b.times} times`, line: b.done ? "You have done this turn's. Any other card still plays." : "Whichever you play first this turn, for its price once. Then no other.", shows: b.done ? <>No more tricks</> : <>One trick <b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>×{b.times}</b></> };
+  if (b.on === "encore") return { key: `encore:${b.times}`, lit: b.times > 1, title: `Encore: ×${b.times}`, line: `Your next landing counts ×${b.times}, and each one after it double the one before.`, shows: <><Glyph name="land" size={size} /> <b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>×{b.times}</b></> };
+  if (b.on === "all-the-skin") return { key: `skin:${b.out}`, lit: b.out, title: b.out ? NO_SKIN : `A trick costs ${b.takes} health`, line: b.out ? "No trick can take the last of it. Any other card still plays." : "Whatever it does. One that happens again costs no more.", shows: b.out ? <Glyph name="no-trick" size={size} /> : <><Glyph name="trick" size={size} /> <Glyph name="health" size={Math.round(size * 0.7)} /><b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>{`\u2212${b.takes}`}</b></> };
+  if (b.on === "the-same-ten") return { key: "ten", lit: false, title: `${b.better} better each time`, line: "A trick you do is worth more the next time, for the rest of the run. Its card says how much.", shows: <><Glyph name="trick" size={size} /> <b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>+{b.better}</b></> };
+  if (b.on === "one-trick-pony") return { key: `pony:${b.done}`, lit: !b.done, title: b.done ? ONE_A_TURN : `Your trick happens ${b.times} times`, line: b.done ? "You have done this turn's. Any other card still plays." : "Whichever you play first this turn, for its price once. Then no other.", shows: b.done ? <Glyph name="no-trick" size={size} /> : <><Glyph name="trick" size={size} /> <b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>×{b.times}</b></> };
   if (b.refused === null && b.next === null) return null;
   const no = b.refused === null ? null : KIND_NAME[b.refused].many;
   const next = b.next === null ? null : KIND_NAME[b.next].many;
@@ -39,7 +39,8 @@ function signOf(b: BoardView, empty: boolean, p: boolean): Says | null {
     shows: (
       <>
         {b.refused !== null && <Glyph name={`no-${b.refused}`} size={p ? 24 : 40} />}
-        {b.next !== null && <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-sm)", opacity: 0.8 }}>next <Glyph name={kindGlyph(b.next)} size={p ? 15 : 20} /></span>}
+        {/* The one he says it to next, faint until then. */}
+        {b.next !== null && <Glyph name={`no-${b.next}`} size={p ? 16 : 24} style={{ opacity: 0.45 }} />}
       </>
     ),
   };
@@ -74,7 +75,7 @@ export function noLanding(line: Pick<LineView, "unreached" | "notYet">, foe: num
   const why = line.unreached.find((x) => x.foe === foe);
   if (why !== undefined) return { signs: [{ glyph: "roped" }, ...(why.kind === undefined ? [] : [{ glyph: kindGlyph(why.kind) }]), ...(why.n === undefined ? [] : [{ glyph: "trick" as const, n: why.n }])], title: why.name, line: why.says };
   if (line.notYet === null) return null;
-  return line.notYet === RIDE_FIRST ? { signs: [{ glyph: "ride" }], title: RIDE_FIRST, line: "This board takes no landing before that." } : { signs: [{ glyph: "land" }], title: line.notYet, line: line.notYet === PLAY_FIRST ? "What stayed in your line doesn't land by itself." : "" };
+  return line.notYet === RIDE_FIRST ? { signs: [{ glyph: "no-land" }, { glyph: "ride", n: 1 }], title: RIDE_FIRST, line: "This board takes no landing before that." } : { signs: [{ glyph: "land" }], title: line.notYet, line: line.notYet === PLAY_FIRST ? "What stayed in your line doesn't land by itself." : "" };
 }
 
 /** That, drawn. `hp`: it lies over his health on a phone, so it says that itself. */

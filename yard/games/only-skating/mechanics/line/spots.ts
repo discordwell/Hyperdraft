@@ -17,7 +17,7 @@ import { settle } from "../feats.ts";
 import { arrives } from "./arrives.ts";
 import { barLanded, withFirst } from "./bar.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
-import type { CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
+import type { CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { KIND_WORD } from "./say.ts";
 import { SPOTS1 } from "./spots1.ts";
@@ -442,7 +442,14 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     chalked: open ? (row.chalked?.(at) ?? []) : [],
     asks: open ? (row.asks?.(at) ?? []) : [],
     who: open ? (row.who?.(at) ?? []) : [],
+    sign: open ? row.sign(isHard(es), at) : { marks: still === null ? [] : row.sign(isHard(es), at).marks.filter((m) => m.does === "costs") },
   };
+}
+
+/** A place's small sign as its fight opens: on the map's stop and in the wiki. */
+export function spotSign(key: string, hard: boolean): { readonly thing: string; readonly figure: SpotFigure; readonly pays: readonly SpotPay[] } | null {
+  const row = rowOf(key);
+  return row === null ? null : { thing: row.thing, figure: row.sign(hard, null), pays: row.pays };
 }
 
 /** A row's words and what it pays, at a difficulty: for the map and the wiki, where nobody is in the fight yet. */
