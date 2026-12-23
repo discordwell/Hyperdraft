@@ -16,15 +16,16 @@ const COMES_ON = 2;
 /** Where it stands until then: the far end of the room. */
 const AT_THE_DOOR: Way = { id: wayId("at_the_door"), at: { x: 0.95, lift: 0.06 } };
 
-type Room<K> = { readonly kind: string; readonly things: readonly [K, ...K[]]; readonly hardDoor?: true };
+type Room<K> = { readonly kind: string; readonly things: readonly [K, ...K[]]; readonly hardDoor?: true | K };
 
 /**
  * Who stands at the door of a room that has somebody there: a guard of the act, whose rule is about the cards or the bars
  * of a strong hand. Every run meets a middle room, and a second guard in Act 2's ended 11 Hard runs of 64, so there it is
- * one more of the room's own smallest kind. Null for a room with nobody at its door.
+ * one more of the room's own smallest kind. A room that names somebody has that one (2026-12-23: the rooms that share a row
+ * with the middle room or the last guard post weigh on Hard what those do). Null for a room with nobody at its door.
  */
 export function atTheDoor<K extends string>(p: Room<K>, guard: K, nerve: (key: K) => number): K | null {
-  if (p.hardDoor !== true) return null;
+  if (p.hardDoor !== true) return p.hardDoor ?? null;
   return p.kind === "middle" ? p.things.reduce((least, k) => (nerve(k) < nerve(least) ? k : least)) : guard;
 }
 

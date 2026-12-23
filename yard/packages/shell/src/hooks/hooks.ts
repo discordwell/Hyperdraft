@@ -57,7 +57,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
 
   const idle = (): boolean => {
     const s = store.getSnapshot().shell;
-    return !s.busy && !s.inert;
+    return !s.busy && !s.inert && store.turning === null;
   };
   /** Waits for the page to be still: on a frozen clock nothing moves by waiting, so what plays is ended at once. */
   const untilIdle = async (): Promise<void> => {

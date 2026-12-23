@@ -300,7 +300,7 @@ export class Part extends THREE.Group {
 
 /** What a foe's body can be told of the fight (tells.ts), each number eased on its way: its own rule's, and a few that are any foe's. */
 type Said =
-  | "guard" | "crust" | "hide" | "shut" | "swells" | "echoes" | "spines" | "heavy" | "flinches" | "counts" | "drinks" | "fears" | "dims" | "twin" | "rights" | "arms" | "splits" | "shoal" | "joins" | "learns" | "locks"
+  | "guard" | "crust" | "hide" | "shut" | "swells" | "echoes" | "spines" | "heavy" | "flinches" | "counts" | "drinks" | "fears" | "dims" | "twin" | "rights" | "arms" | "splits" | "shoal" | "joins" | "learns" | "locks" | "calls" | "hushed" | "withdraws" | "drawn"
   | "asleep" | "thief" | "mourns" | "leads" | "new" | "rising" | "down"
   /** The Block it stands behind. */
   | "block"
@@ -471,7 +471,8 @@ export function assemble(key: string, act: number, build: Build, options: { read
   build(kit);
   for (const part of parts) part.bake(skin.material);
   const animate: Model["animate"] = (time, attack, hit, move, tells = REST) => {
-    const { wind, strike, blow } = phase(move), tell = (name: Tell) => tells[name] ?? kit.rest[name] ?? 0;
+    // A fight tells every body its health, and leaves out a rule that is over.
+    const { wind, strike, blow } = phase(move), rest = tells.health === undefined ? kit.rest : REST, tell = (name: Tell) => tells[name] ?? rest[name] ?? 0;
     const now: Now = { time, wind, strike: max(attack, strike), blow, hit, move: move == null ? -1 : Number(/_(\d+)$/.exec(move.name)?.[1] ?? -1), tell };
     skin.lamps[0] = 1 + 0.15 * sin(time * 3) + now.strike * 1.6;
     skin.lamps[EYES] = (1 + 0.15 * sin(time * 3) + now.strike * 1.2) * (1 - tell("fallen"));

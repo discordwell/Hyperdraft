@@ -246,6 +246,20 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   "card.play": SHARED["card.play"],
   "card.discard": SHARED["card.discard"],
   "card.shuffle": SHARED["card.shuffle"],
+  // Handled, all under the plays: picked up off the table, its edge touching what it is held over, and laid back in its place.
+  "card.lift": fx(100, -12, (s) => {
+    s.burst({ at: 0, dur: 0.014, type: "bandpass", freq: s.vary(2600, 0.06), q: 1.4, attack: 0.0006 });
+    swish(s, 0.012, s.vary(0.06, 0.1), 2800, 5600, 0.8);
+  }),
+  "card.over": fx(70, -15, (s) => {
+    s.tone({ type: "sine", freq: s.vary(620, 0.03), at: 0, dur: 0.05, attack: 0.002 });
+    s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(1500, 0.06), q: 1.6, attack: 0.0006, peak: 0.5 });
+  }),
+  "card.back": fx(260, -11, (s) => {
+    swish(s, 0, 0.15, 2300, 700, 0.7);
+    s.burst({ at: 0.17, dur: 0.03, type: "bandpass", freq: s.vary(1000, 0.06), q: 1, attack: 0.0006 });
+    s.tone({ type: "sine", freq: 170, to: 120, at: 0.17, dur: 0.05, peak: 0.5, attack: 0.001 });
+  }),
   // Used up: screwed into a ball and tossed over his shoulder.
   "card.spent": fx(420, -6, (s) => {
     s.grains({ at: 0, span: 0.22, count: 40, dur: [0.004, 0.012], freq: [600, 3800], q: 1.4, db: [-14, -2], accel: 0.9 });
@@ -254,6 +268,12 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   }),
 
   // ---- His scare, and what it does to a thing
+  // He sets out for it: big feet, and the air going with him up to where he crouches.
+  "beast.leaps": fx(300, -8, (s) => {
+    s.tone({ type: "sine", freq: s.vary(120, 0.05), to: 62, at: 0, dur: 0.09, attack: 0.002 });
+    s.burst({ at: 0, dur: 0.03, type: "bandpass", freq: 700, q: 0.9, attack: 0.001, peak: 0.6 });
+    s.burst({ at: 0.04, dur: 0.22, type: "bandpass", freq: s.vary(520, 0.06), to: 1500, q: 0.9, attack: 0.13, peak: 0.8 });
+  }),
   // He scares: a clown's squeeze horn, twice, as a host would.
   "beast.honk": fx(360, -3, (s) => {
     const f = s.vary(330, 0.04);
@@ -637,4 +657,15 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     const o = s.osc("sawtooth", 233, 0, 0.3, 175);
     s.chain(o, s.filter("lowpass", 900, 2, { to: 350, at: 0, until: 0.3 }), s.env(0, 0.008, 0.3, 0.8));
   }, 1),
+  // A control's press, small and dry; and one that takes no press now, two dull knocks.
+  "ui.press": fx(60, -13, (s) => {
+    s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: s.vary(1700, 0.05), q: 1.6, attack: 0.0006 });
+    s.tone({ type: "sine", freq: s.vary(410, 0.03), to: 320, at: 0, dur: 0.04, attack: 0.001, peak: 0.5 });
+  }),
+  "ui.shut": fx(190, -12, (s) => {
+    for (const at of [0, 0.085]) {
+      s.burst({ at, dur: 0.03, type: "bandpass", freq: 480, q: 1.2, attack: 0.001 });
+      s.tone({ type: "triangle", freq: 150, to: 120, at, dur: 0.05, attack: 0.001, peak: 0.7 });
+    }
+  }),
 };
