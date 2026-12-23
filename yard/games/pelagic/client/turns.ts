@@ -42,9 +42,14 @@ export const moveOf = (from: string, to: string): Move | null => {
   return place(from) === place(to) && move !== "next" ? null : move;
 };
 
-/** A rule for every turn of one move: `part` is what follows the page's root in it. */
-const each = (move: Move, part: string, css: string): string =>
-  `${MOVES.filter(([, , m]) => m === move).flatMap(([f, t]) => f.flatMap((a) => t.map((b) => `html[data-turn-from^="${a}"][data-turn-to^="${b}"]${part}`))).join(",")}{${css}}`;
+/**
+ * A rule for every turn of one move: `part` is what follows the page's root in it. A name is for a piece of the page that
+ * goes, and stands there before that page's picture is taken, when the shell calls both ends `goes` (app/turn.ts).
+ */
+const each = (move: Move, part: string, css: string): string => {
+  const on = css.startsWith("view-transition-name:") ? "goes" : "turn";
+  return `${MOVES.filter(([, , m]) => m === move).flatMap(([f, t]) => f.flatMap((a) => t.map((b) => `html[data-${on}-from^="${a}"][data-${on}-to^="${b}"]${part}`))).join(",")}{${css}}`;
+};
 
 const OLD = "::view-transition-old(root)";
 /**

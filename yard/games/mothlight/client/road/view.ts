@@ -24,6 +24,8 @@ export type RoadView = {
   readonly drawn: { readonly seed: number; readonly ways: readonly (readonly [string, string])[] };
   readonly omens: readonly string[];
   readonly choice: ChoiceView | null;
+  /** The last answer given to such a choice, and the stop it was given at. */
+  readonly given: { readonly stop: string; readonly answer: string } | null;
   /** Who waits at each fight the run knows of, and who comes after, by stop: always the beacon's, the others by the lantern's light. */
   readonly foes: Readonly<Record<string, string>>;
   /** The choice at each dark stop the lantern has shown, by stop. */
@@ -59,6 +61,7 @@ export function roadView(game: Game, state: GameState): RoadView {
         ...(relic === undefined ? {} : { relic: relicView(game, relic as RelicId) }),
       })) })),
     },
+    given: roadOf(run).done.at(-1) ?? null,
     foes: Object.fromEntries((map?.stops ?? []).flatMap(stop => { const foes = waitingAt(game, run, r, stop); return foes === null ? [] : [[stop.id, foes]]; })),
     dark: Object.fromEntries((map?.stops ?? []).flatMap(stop => { const choice = stop.kind === "dark" && sees(game, run, r, stop) ? choiceAt(run, stop) : null; return choice === null ? [] : [[stop.id, choice.id]]; })),
     way: wayView(game, run), best: roadOf(run).best,
