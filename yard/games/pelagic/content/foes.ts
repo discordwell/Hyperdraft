@@ -304,7 +304,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // ---- Act 3, the Bottom
   // Who strikes and who eats, turn about: what struck it last turn is worth half of what a fresh one is until it has eaten.
   "a3-first-slime": { name: "Hagfish Knot", health: 104,
-    own: { word: "slimes", says: "Its slime halves your strikers' power until they eat." },
+    own: { word: "slimes", says: "Whoever strikes it comes back slimed: half power until they eat." },
     turns: [[grow(1)], [light(9), light(5)], [eat(2), heavy(14), light(7), light(4)], [light(9), light(8), light(5)], [heavy(14, "through"), light(7), light(5)]],
     frenzy: [[light(8), heavy(13), light(6)]], grows: 2 },
   // No small strikes: all of them in one turn, and the next one all on guard or at the food. Vents and tricks go on.
@@ -333,19 +333,19 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "wards", each: 2, kin: kinKey("kin-waver", 3), says: "Each Waver that stands takes 2 off every hit on it." },
     turns: [[grow(1)], [light(9), light(4)], [heavy(12), light(6)], [light(9), light(7)], [heavy(14), light(7)]],
     frenzy: [[light(9), heavy(11), light(4)]], grows: 2 },
-  // Many of one size, or one that has grown past the sponge.
+  // Two turns at a time: one to be rid of the sponge, whoever is sent at it, and the next for all she has.
   "a3-carrier": { name: "Carrier Crab", health: 95,
-    own: { word: "carries", kin: kinKey("kin-sponge", 3), says: "Its Sponge blocks your biggest striker that cannot sink it." },
+    own: { word: "carries", kin: kinKey("kin-sponge", 3), says: "Its Sponge blocks your biggest striker." },
     turns: [[grow(1)], [heavy(11), light(6)], [light(9), light(7), light(4)], [heavy(14), light(7), light(4)], [light(9), heavy(11), light(6)]],
     frenzy: [[light(9), heavy(12), light(6)]], grows: 2 },
   // Let nobody sink: guards thick enough to live, or none, where a thin one is what any other hunt wants there.
   "a3-unfed": { name: "The One That Hasn't Eaten", health: 115,
-    own: { word: "feeds", each: 8, says: "Each of yours it sinks gives it 8 health back." },
+    own: { word: "feeds", each: 8, says: "Each of yours it sinks gives it 8 health." },
     turns: [[grow(1)], [heavy(9, "gape"), light(5), light(3)], [heavy(12, "gape"), light(6), light(4)], [heavy(10, "gape"), heavy(8, "gape"), light(5)], [heavy(14, "gape"), light(7), light(5)], [heavy(11, "gape"), heavy(9, "gape"), light(6)]],
     frenzy: [[heavy(14, "gape"), light(7), light(5)]], grows: 2 },
-  // Who is to be big: food for one or two of them, and the rest on guard. A floor of small ones cannot so much as touch it.
+  // A race: who grows as fast as it does, and who goes with whom, since a crowd with Shoal reaches as high as one great one.
   "a3-spider": { name: "Long Legs", health: 110, how: "reach",
-    own: { word: "tall", at: 4, says: "Nobody with less than 4 power can reach it." },
+    own: { word: "tall", at: 2, each: 1, says: "It stands taller each turn, and only strong strikes reach it." },
     turns: [[grow(1)], [light(9), light(7), light(4)], [heavy(14), light(8), light(6)], [light(10), light(9), light(7), light(4)], [heavy(16), light(10), light(8)], [light(11), light(10), light(8), light(5)]],
     frenzy: [[heavy(14), light(10), light(8), light(5)]], grows: 2 },
   // Strike with those worth an arm, and guard with the rest.

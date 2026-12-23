@@ -37,6 +37,7 @@ import { game } from "../../content/index.ts";
 import type { EatView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
 import { BLOCK_WHY, TURNS_AS, eatSaid } from "../../mechanics/fall/observe.ts";
 import { ahead, putAt, sameOrder } from "../turn.tsx";
+import { countWhat } from "../../mechanics/fall/own.ts";
 import { STAGE_WORD } from "../../mechanics/fall/say.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { fallRules } from "../../mechanics/fall/words.ts";
@@ -1191,7 +1192,7 @@ function OwnRule(props: { readonly own: Own; readonly size: number; readonly wid
     const short = FOLDED(props.own) ?? [wakes === null ? props.own.now : "This wakes it", says].find((x) => x !== null && x.length <= 42) ?? "Its own rule";
     return (
       <span {...tip} data-region="own-rule" className="display" style={{ ...ROW, height: "1.7em", fontSize: props.size, fontWeight: 750, background: "var(--ink)", color: "var(--game-hunt)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-        {count === null || count.what === "health to go" ? short.replace(/\.$/, "") : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? count.what : `of ${count.of}`}`}
+        {count === null || count.what === "health to go" ? short.replace(/\.$/, "") : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}`}`}
       </span>
     );
   }
@@ -1207,7 +1208,7 @@ function OwnRule(props: { readonly own: Own; readonly size: number; readonly wid
           <span>
             <span data-own-count="">{count.n}</span>
             {then !== null && <span style={{ color: "var(--paper)" }}> → <span data-own-then="">{then}</span></span>}
-            {count.of === null ? ` ${count.what}` : ` of ${count.of}`}
+            {count.of === null ? ` ${countWhat({ ...count, n: then ?? count.n })}` : ` of ${count.of}`}
           </span>
         </span>
       )}

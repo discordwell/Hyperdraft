@@ -111,8 +111,9 @@ export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by:
   const e = enemyByUid(es, uid);
   if (e === null || e.hp <= 0 || es.enc.outcome !== null) return 0;
   const kin = isKin(es, e);
-  const whole = n - (o.stopped === false ? 0 : (foeData(es, e)?.shell ?? 0));
-  const lands = kin || whole <= 0 ? whole : ownTakes(es, s, whole);
+  const sting = o.stopped === false;
+  const whole = n - (sting ? 0 : (foeData(es, e)?.shell ?? 0));
+  const lands = kin || whole <= 0 ? whole : ownTakes(es, s, whole, sting);
   if (lands <= 0) return 0;
   const lost = dealHit(es, by, null, { unit: "enemy", uid }, lands, false);
   if (lost > 0) o.told?.(kin ? lost : lands);

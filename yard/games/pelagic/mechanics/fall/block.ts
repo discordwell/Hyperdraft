@@ -17,7 +17,7 @@ import { FALL_EV, payloadText } from "../types.ts";
 import { FALL_SOURCE, acts, fallFoeDeals, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
 import { anyStatic, biggest, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeOf, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
 import { countTurn } from "./ledger.ts";
-import { heldArms, ownBites, ownBitten, ownGoesAt, ownHears, ownHeeds } from "./own.ts";
+import { heldArms, ownBites, ownBitten, ownGoesAt, ownHears, ownHeeds, ownHoldsOut } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTurnEnd, setOut, strikersOf } from "./round.ts";
@@ -61,15 +61,15 @@ function othersStrike(es: EncSim, s: FallState, f: Follower): number {
   return who.size + (floorStatic(es, s, "shoal_dead") > 0 ? s.ledger.turn.sunk - (s.flags[STRUCK_SUNK] ?? 0) : 0);
 }
 
-/** A follower's strike as it stands now, by its parts: its power, then Shoal. */
-export function strikeParts(es: EncSim, s: FallState, f: Follower): readonly StrikePart[] {
-  const others = has(es, s, f, "shoal") ? othersStrike(es, s, f) : 0;
+/** A follower's strike as it stands now, by its parts: its power, then Shoal. `beside`: how many strike with it at the least, whatever her orders say. */
+export function strikeParts(es: EncSim, s: FallState, f: Follower, beside = 0): readonly StrikePart[] {
+  const others = has(es, s, f, "shoal") ? Math.max(beside, othersStrike(es, s, f)) : 0;
   const shoal = others > 0 ? others * Math.max(1, anyStatic(es, s, "shoal_each")) : 0;
   const first = firstAdds(es, s, f);
   const held = heldArms(s);
   return [{ by: "power", n: powerOf(es, s, f) }, ...(shoal > 0 ? [{ by: "shoal", n: shoal } as const] : []), ...(first > 0 ? [{ by: "first", n: first } as const] : []), ...(held > 0 ? [{ by: "held", n: held } as const] : [])];
 }
-export const strikePower = (es: EncSim, s: FallState, f: Follower): number => strikeParts(es, s, f).reduce((n, p) => n + p.n, 0);
+export const strikePower = (es: EncSim, s: FallState, f: Follower, beside = 0): number => strikeParts(es, s, f, beside).reduce((n, p) => n + p.n, 0);
 
 /** Whether no kin may step in front of it, `together` followers striking with it counted. */
 export function isClear(es: EncSim, s: FallState, f: Follower, together: number): boolean {
@@ -123,7 +123,13 @@ export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[
   // The biggest first; of two the same, the one that joined first.
   const open = all.filter((x) => x.times > 0 && !isClear(es, s, x.f, count)).sort((a, b) => sizeOf(es, s, b.f) - sizeOf(es, s, a.f) || a.f.joined - b.f.joined);
   const pairs: Pair[] = [];
+  const held = kin.filter((k) => ownHoldsOut(es, s, k));
   for (const k of kin) {
+    if (held.includes(k)) {
+      const [x] = open.splice(0, 1);
+      if (x !== undefined) pairs.push({ k, x, why: "held" });
+      continue;
+    }
     const bouts = open.map((x) => ({ x, b: bout(es, s, k, x) }));
     for (const { why, at } of LOOKS) {
       const x = bouts.find(({ b }) => at(b))?.x;
@@ -133,7 +139,7 @@ export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[
       break;
     }
   }
-  return saving(es, s, all.filter((x) => isClear(es, s, x.f, count)), all, kin, pairs).map(({ k, x, why }) => ({ kin: k.uid as number, striker: x.f.id, why }));
+  return saving(es, s, all.filter((x) => isClear(es, s, x.f, count)), all, kin.filter((k) => !held.includes(k)), pairs).map(({ k, x, why }) => ({ kin: k.uid as number, striker: x.f.id, why }));
 }
 
 /**
@@ -453,7 +459,8 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
     if (g === null || n <= 0) continue;
     n = meets(es, s, e, g, n, { through: word("through") ? throughLoss(tuning, met) : null, gape: word("gape"), threads, sword: word("sword") });
     met += 1;
-    if (es.enc.outcome !== null) return { pass: 0, block: true, amount };
+    // Bitten to death by the guard it struck, it has hit nobody: "is defeated" was followed by "hits for 7" (2026-12-23).
+    if (es.enc.outcome !== null) return { pass: 0, block: true, amount: 0 };
   }
   const prey = met === 0 && n > 0 && isKin(es, e) && ownBites(es, s) ? biggest(es, s) : null;
   if (prey !== null) {

@@ -226,13 +226,13 @@ function mealLines(key: FightKey): string[] {
 function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   const start = first.reduce((n, m) => n + (m.does === "grow" ? m.n : 0), 0);
   if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink, and what they stir up, counts from the turn after."];
-  if (own.word === "feeds") return [`It gets back no more than it has lost. What sinks by your own doing gives it nothing.`];
-  if (own.word === "wards") return ["Every hit is smaller: a strike, a guard's bite, a Vent, a trick. A hit of no more than they take off does nothing."];
+  if (own.word === "feeds") return ["At full health it gets them on top, so the first of yours counts as much as the last. What sinks by your own doing gives it nothing."];
+  if (own.word === "wards") return ["Every hit is smaller: a strike, a guard's bite, a Vent, a trick. A hit of no more than they take off does nothing. Its Sting is no hit, and does all it would."];
   if (own.word === "curls") return ["Only a strike that costs it health curls it up. A Vent, a trick or Sting does not, but while it is curled up they do nothing to it either."];
-  if (own.word === "tall") return [`It is its power as it strikes that counts, with all it has grown. One with less than ${own.at} can guard, eat and strike its kin as ever. A Vent, a trick and Sting reach it.`];
+  if (own.word === "tall") return [`On turn 1 it takes a strike of ${own.at}, and ${own.each} more on every turn after it. The strike counts as it comes, with Shoal and all, so small ones that strike together may reach where one alone does not. Anyone can guard and eat as ever. A Vent, a trick and Sting reach it.`];
   if (own.word === "hooks") return ["One that sinks on guard is not held, and neither is one that guards against its kin."];
   if (own.word === "slimes") return ["The strike itself is made with all its power. It eats by your order or with Gulp, and one bite is enough."];
-  if (own.word === "carries") return ["If it loses its Sponge it picks up another. You have one whole turn with nothing in the way, and the new one is there as the turn after that starts."];
+  if (own.word === "carries") return ["It is your biggest by power and toughness of those that something can block, whether or not it sinks the Sponge. A strike made in the middle of your turn meets it too, and it blocks once a turn.", "If it loses its Sponge it picks up another. You have one whole turn with nothing in the way, and the new one is there as the turn after that starts."];
   if (own.word === "arms") return [`Each of those is a light strike for ${onRegular(own.each) + start}, or for ${own.each + start} on Hard, and grows with its others. One that strikes more than once still counts as one.`];
   if (tails) return ["One that its tail stuns stays tapped through your next turn: it strikes, eats and guards nothing then. The tail is no strike, so no guard stops it and Dazzling the hunter does not dim it."];
   if (own.word === "keeps") return ["One it has swallowed has not sunk, so it leaves no food. Only what hurts the hunter while it holds one counts, and the biggest it holds comes out first: it joins again, unhurt, with all it had grown.", `It has room for ${numberWord(own.most)}. While it is full, whoever it would swallow sinks as in any hunt. The cards of those inside are yours again when the fight is over.`];
@@ -243,7 +243,7 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   if (own.word === "crowds") return ["They are counted once, as its turn begins: one that sank on a strike or left is not there, and one that sinks on guard was. A strike is that much stronger on a guard too."];
   if (own.word === "lights") return ["A Lightfish strikes every turn, so your guards can bite it, and it blocks only on the turn it comes. One that is Dazzled does not shine. Tricks, Vents and Sting find the hunter as ever, and a kin that blocks is struck as ever."];
   if (own.word === "barrels") return ["Its first strike each turn that takes health off you does it, at once: if your smallest was to guard a later strike, nobody guards that. The Pram is a 3/3 whatever it was, and leaves its food. While two of them stand it takes nobody. What reaches you of a kin's strike makes no Pram."];
-  if (own.word === "buried") return ["Tricks, Vents and Sting find it as ever."];
+  if (own.word === "buried") return ["Tricks, Vents and Sting find it as ever. It has to come out of the mud to strike, so one of yours that strikes back in its turn finds it too."];
   return [];
 }
 /** A mark on a hunter's health as it is on Regular. */

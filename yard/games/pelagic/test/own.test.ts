@@ -2,12 +2,12 @@
 
 import { describe, expect, it } from "vitest";
 import { enemyId, observe } from "../../../packages/core/src/index.ts";
-import { renderObservation } from "../../../packages/protocol/src/index.ts";
+import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS } from "../content/keys.ts";
-import { foeMark } from "../mechanics/fall/floor.ts";
-import { strikesOn } from "../mechanics/fall/block.ts";
-import { endAhead, fallView } from "../mechanics/fall/observe.ts";
+import { foeMark, powerOf } from "../mechanics/fall/floor.ts";
+import { kinBlocks, strikesOn } from "../mechanics/fall/block.ts";
+import { endAhead, fallNarrate, fallView } from "../mechanics/fall/observe.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
 import type { Order } from "../mechanics/types.ts";
 import { parsePayload } from "../mechanics/types.ts";
@@ -378,6 +378,23 @@ describe("the Carrier Crab", () => {
 });
 
 describe("the Sponge", () => {
+  // Regression (two players by hand, 2026-12-23): it blocked only whom it could live through, and four who could sink it were blocked by nobody.
+  it("is held before her biggest striker, one that sinks it too, and before nobody else", () => {
+    const w = new Water({ hunt: "a3-carrier", floor: ["krill", "sperm-whale^2", "wreckfish"] });
+    const { power } = w.follower("wreckfish");
+    const [krill, whale, wreck] = w.s.followers.map((f) => f.id);
+    expect(kinBlocks(w.es, w.s, parsed(`${krill}:s,${whale}:s,${wreck}:s`))).toEqual([{ kin: Number(w.foe("kin-sponge-3")), striker: whale, why: "held" }]);
+    w.end([["krill", "s"], ["sperm-whale", "s"], ["wreckfish", "s"]]);
+    expect([w.kin, w.dealt >= power, w.dealt < w.follower("sperm-whale").power + power]).toEqual([[], true, true]);
+  });
+
+  // It would else leave her biggest alone to stand before another, on the very turn she has counted out.
+  it("steps before nobody else to save the hunter", () => {
+    const w = new Water({ hunt: "a3-carrier", floor: ["sperm-whale", "wreckfish"], health: 4 });
+    const [whale, wreck] = w.s.followers.map((f) => f.id);
+    expect(kinBlocks(w.es, w.s, parsed(`${whale}:s,${wreck}:s`)).map((b) => b.striker)).toEqual([whale]);
+  });
+
   it("cannot be Dazzled, and blocks all the same", () => {
     const w = new Water({ hunt: "a3-carrier", floor: ["rockfish"], keepsakes: ["glims-rod"] });
     w.end();
@@ -398,13 +415,21 @@ describe("the Hairy Crab's Wavers", () => {
 });
 
 describe("The One That Hasn't Eaten", () => {
-  it("gets 8 health back for each of hers it sinks, and nothing for one who sinks by her own doing", () => {
+  it("gets 8 health for each of hers it sinks, and nothing for one who sinks by her own doing", () => {
     const w = new Water({ hunt: "a3-unfed", floor: ["krill", "goatfish", "ghost"], hand: ["krill", "krill", "krill", "krill"] });
     for (let i = 0; i < 4; i++) w.cast("krill");
     w.es.enc.enemies[0]!.hp -= 20;
-    expect([w.floor.length, w.dealt, own(w).count]).toMatchObject([6, 20, { n: 0, what: "health back" }]);
+    expect([w.floor.length, w.dealt, own(w).count]).toMatchObject([6, 20, { n: 0, what: "health gained" }]);
     const heard = saidAs(w, () => w.end([["goatfish", "g>h"], ["ghost", "g>h2"]]));
     expect([w.dealt, own(w).count!.n, own(w).figure, heard.filter((x) => /^The hunter eats (Whisk|Ghost) /.test(x)).length]).toEqual([4, 16, 2, 2]);
+  });
+
+  // Regression (two players by hand, 2026-12-23): at full health it was fed for nothing, so whoever sank early cost her nothing.
+  it("has them on top of all its health where it has lost none", () => {
+    const w = new Water({ hunt: "a3-unfed", floor: ["goatfish", "ghost"] });
+    const { hp, maxHp } = w.es.enc.enemies[0]!;
+    w.end([["goatfish", "g>h"], ["ghost", "g>h2"]]);
+    expect([w.es.enc.enemies[0], own(w).count!.n]).toMatchObject([{ hp: hp + 16, maxHp: maxHp + 16 }, 16]);
   });
 });
 
@@ -428,6 +453,52 @@ describe("the Hairy Crab", () => {
   });
 });
 
+describe("Sting", () => {
+  // Regression (a player by hand, 2026-12-23): a crab Stung 2 behind two Wavers lost nothing to it.
+  it("is no hit, so the Wavers take nothing off it", () => {
+    const w = new Water({ hunt: "a3-wavers", stung: 3 }).end();
+    expect(w.dealt).toBe(3);
+  });
+});
+
+describe("the Lizardfish", () => {
+  // Regression (a player by hand, 2026-12-23): Alarm Jelly's words were silent here, though the plate says that guards hit it back.
+  it("is found by whoever strikes it back in its own turn, and by nobody in hers", () => {
+    const w = new Water({ hunt: "a3-lizardfish", floor: ["alarm-jelly", "sperm-whale"] });
+    const back = powerOf(w.es, w.s, w.follower("alarm-jelly"));
+    const heard = saidAs(w, () => w.end([["alarm-jelly", "g>h"], ["sperm-whale", "s"]]));
+    expect([w.dealt, heard.filter((x) => x.includes("does not find")).length]).toEqual([back + w.follower("sperm-whale").power, 1]);
+  });
+
+  // Regression (a player by hand, 2026-12-23): the log said that it was defeated, and then that it hit for 7.
+  it("that a guard bites dead has hit nobody after it", () => {
+    const w = new Water({ hunt: "a3-lizardfish", floor: ["sperm-whale"], health: 3 });
+    const before = observe(w.game, w.state);
+    w.heard = [];
+    w.end([["sperm-whale", "g>h"]]);
+    const lines = narrate(w.heard as never, before, observe(w.game, w.state));
+    const dead = lines.findIndex((x) => x.includes("is defeated"));
+    expect([dead >= 0, lines.slice(dead).filter((x) => x.includes("hits for"))]).toEqual([true, []]);
+  });
+});
+
+describe("the Phantom Jelly", () => {
+  // Regression (a player by hand, 2026-12-23): the third strike was said to be guarded, and the Beckon of the second had taken that guard away.
+  it("says before the turn ends whom its Beckon pulls, and off which strike", () => {
+    const w = new Water({ hunt: "a3-phantom", floor: ["sperm-whale^30"] }).end([["sperm-whale", "g>h"]]);
+    // New, it can only guard, so the first orders have it stand before the first strike.
+    const { id } = Object.assign(w.follower("sperm-whale"), { isNew: true });
+    const view = fallView(w.es, w.s);
+    const [, second, third] = view.strikes;
+    expect([second!.flags.includes("beckon"), second!.pulls, endAhead(w.es, `${id}:g>${third!.ref}`)!.met.map((m) => m.ref)]).toEqual([true, id, [second!.ref]]);
+    // The words of it with her orders so: the ones shown are the game's own.
+    const told = { ...view, strikes: view.strikes.map((x) => ({ ...x, guards: x.ref === third!.ref ? [id] : [] })) };
+    const lines = fallNarrate(told as never, {} as never);
+    expect(lines.filter((x) => x.includes("Beckon pulls"))).toEqual([expect.stringMatching(/second strike: .*its Beckon pulls Sperm Whale \d+ in its way and off the hunter's third strike\.$/)]);
+    expect(lines.find((x) => x.startsWith("The hunter's third strike"))).toMatch(/nothing guards it\.$/);
+  });
+});
+
 describe("the Giant Isopod", () => {
   it("curls up once a strike has hurt it, and through her next turn nothing hurts it; a trick does not curl it up", () => {
     const w = alone(new Water({ hunt: "a3-first-shells", floor: ["grouper", "krill"], hand: ["nip", "nip", "nip"] }));
@@ -446,14 +517,32 @@ describe("the Giant Isopod", () => {
 });
 
 describe("Long Legs", () => {
-  it("is reached by nobody with less than 4 power, says how many reach it, and a trick reaches it as ever", () => {
-    const w = new Water({ hunt: "a3-spider", floor: ["wreckfish", "krill"], hand: ["nip"] });
-    expect([w.follower("wreckfish").power, own(w).now]).toEqual([4, "One of yours reaches it now."]);
+  /** Turn 2, and what a strike has to be to reach it in that turn. */
+  const high = (floor: readonly string[], hand: readonly string[] = []): readonly [Water, number] => {
+    const w = new Water({ hunt: "a3-spider", floor, hand });
+    return [w, Number(/strike of (\d+) now/.exec(own(w).now!)![1])];
+  };
+
+  it("is reached by strong strikes alone, by stronger ones every turn, and by a trick as ever", () => {
+    const [w, need] = high(["wreckfish", "goatfish"], ["nip"]);
+    const [strong, weak] = [w.follower("wreckfish").power, w.follower("goatfish").power];
+    expect([strong >= need, weak < need]).toEqual([true, true]);
     w.cast("nip", { at: "hunter" });
     const nip = w.dealt;
-    expect(nip).toBeGreaterThan(0);
-    const heard = saidAs(w, () => w.end([["wreckfish", "s"], ["krill", "s"]]));
-    expect([w.dealt - nip, heard.filter((x) => x.startsWith("Krill") && x.includes("does not reach"))]).toMatchObject([4, { length: 1 }]);
+    expect([nip > 0, endAhead(w.es, `${w.follower("goatfish").id}:s`)!.unfound]).toEqual([true, [w.follower("goatfish").id]]);
+    const heard = saidAs(w, () => w.end([["wreckfish", "s"], ["goatfish", "s"]]));
+    expect([w.dealt - nip, heard.filter((x) => x.startsWith("Whisk") && x.includes("does not reach"))]).toMatchObject([strong, { length: 1 }]);
+    expect(own(w).now).toContain(`strike of ${need + 1} now`);
+  });
+
+  it("is reached by a crowd whose Shoal makes each strike strong enough, and the first orders send it together", () => {
+    const [w, need] = high(["krill", "krill", "krill", "krill"]);
+    expect(w.follower("krill").power).toBeLessThan(need);
+    const first = parsed(fallView(w.es, w.s).proposed!);
+    expect(first.filter((o) => o.kind === "s")).toHaveLength(4);
+    expect(endAhead(w.es, `${first[0]!.follower}:s`)!.unfound).toEqual([first[0]!.follower]);
+    w.end([["krill", "s"], ["krill", "s"], ["krill", "s"], ["krill", "s"]]);
+    expect(w.dealt).toBeGreaterThanOrEqual(4 * need);
   });
 });
 
