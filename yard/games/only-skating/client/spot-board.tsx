@@ -21,8 +21,8 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { GOES_WITH_IT, HOLD } from "./beats.tsx";
-import { payMark } from "./place-marks.ts";
-import { BestLine, Claim, EdgeWord, LAND, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
+import { payMark, thingGlyph } from "./place-marks.ts";
+import { Claim, EdgeMarks, LAND, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
 import { Num, ON_PAPER, wayInk } from "./num.tsx";
 import { figure, whole } from "./sum.tsx";
 import type { End, FightLayout, GlyphName, Landed, LineTurn, LineView, Paid, PlacePaid, Share } from "./shape.tsx";
@@ -275,7 +275,7 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
   const under = UNDER_THE_RULE + (props.line.next.length > 0 ? NEXT_IN : 0);
   const p = props.phone === true ? { x: to.x, y: Math.min(Math.max(to.y, under), props.l.kerb.y - OVER_KERB) } : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
-  if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} then={props.then?.end} {...(props.phone === true ? { phone: true } : {})} />;
+  if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} thing={rowOf(props.line.spot.trick?.key ?? "")?.thing ?? ""} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} then={props.then?.end} {...(props.phone === true ? { phone: true } : {})} />;
   if (!drawn) return null;
   return (
     <>
@@ -304,7 +304,7 @@ const NEXT_IN = 27;
 const OVER_KERB = 24;
 
 /** The button that lands the line on the thing in the row that is no foe, and the place it is dropped on. */
-function ThingMark(props: { readonly end: End; readonly name: string; readonly at: Point; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly phone?: boolean; readonly then?: EndNumbers | null | undefined }) {
+function ThingMark(props: { readonly end: End; readonly name: string; /** The place's thing, as its glyph has it. */ readonly thing: string; readonly at: Point; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly phone?: boolean; readonly then?: EndNumbers | null | undefined }) {
   const e = props.end;
   const then = props.then == null ? undefined : written(props.then.deals ?? undefined);
   const p = props.phone === true;
@@ -325,14 +325,14 @@ function ThingMark(props: { readonly end: End; readonly name: string; readonly a
         <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: p ? 4 : 7, fontSize: p ? 12 : "var(--fs-md)", lineHeight: 1 }}>
           {LAND}
           <Num now={figure(e.deals ?? 0)} would={then} by={{ to: "over", size: 0.6 }} ink={wayInk(e.deals ?? 0, props.then?.deals ?? undefined, "less", ON_PAPER)} attrs={{ "data-value-of": VALUE.landsThing }} style={{ fontSize: p ? 15 : 26, lineHeight: 1 }} />
-          each
         </span>
-        <span className="display" style={{ fontSize: p ? 11 : "var(--fs-sm)", lineHeight: 1 }}>
-          on {props.name}
+        {/* The thing, and how many of them it goes over. */}
+        <span className="display" data-lands-on={props.thing} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: p ? 12 : 18, lineHeight: 1 }}>
+          <Glyph name={thingGlyph(props.thing)} size={p ? 14 : 22} />
+          {e.took.length > 0 && `×${e.took.length}`}
         </span>
         <LandHarm end={e} hp={props.hp} phone={p} wide={rect.w} then={props.then} />
-        {e.trick !== undefined && <EdgeWord word={e.trick.name} trick phone={p} />}
-        <BestLine end={e} then={props.then ?? null} over={e.trick === undefined ? 0 : 1} phone={p} />
+        <EdgeMarks end={e} then={props.then ?? null} phone={p} />
         {claimsOf(e).map((s, i) => (
           <Claim key={i} says={s} />
         ))}

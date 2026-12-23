@@ -143,7 +143,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const box = enemyByUid(at.es, wagonOf(at)! as EnemyUid)!;
       const down = n >= box.hp + box.block - (landing?.hurts[box.uid] ?? 0);
       const says = `${off.length === 1 ? "A plate comes" : `${numberWord(off.length).replace(/^./, (c) => c.toUpperCase())} plates come`} off the Pay Wagon: ${n}${down ? ", and down it goes" : ""}.`;
-      return { n, later: true, name: down ? "Down it goes" : off.length === 1 ? "A plate off" : `${off.length} plates off`, says };
+      return { n, later: true, name: down ? "Down it goes" : off.length === 1 ? "A plate off" : `${off.length} plates off`, says, mark: { does: "plate", n: `${n}` } };
     },
     hearsLandings: true,
     signs: (_, heard) => plates(heard).flatMap((h) => (h.foe === undefined ? [] : [{ foe: h.foe, does: "plate" as const, n: h.n, says: `Your Block stops him, so he tears a plate off the Pay Wagon: ${h.n}.` }])),

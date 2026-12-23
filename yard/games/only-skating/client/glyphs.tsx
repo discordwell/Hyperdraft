@@ -67,6 +67,7 @@ const godTitle = (k: keyof typeof gods): string => `${gods[k].name.charAt(0).toU
 const board = (y = 14, x0 = 4, x1 = 20): string => pen(`M${x0} ${y - 1.5}q1 1.5 3 1.5h10q2 0 3 -1.5`) + dot(x0 + 4, y + 2.6, 1.8) + dot(x1 - 4, y + 2.6, 1.8);
 
 /** The three a sign strikes out as well as shows. */
+const LANDS = board(12) + pen("M12 2.5v4.5M9.5 5l2.5 2.5L14.5 5", 2) + pen("M3 21l3-3M21 21l-3-3M12 21.5v-2.5", 1.6);
 const HIT = look("sword"), ARRIVE = pen("M3 12h12M10 6.5l5.5 5.5-5.5 5.5M20.5 4v16"), TRICK = board(13);
 
 const SHAPE: { readonly [K in GlyphName]: G } = {
@@ -108,11 +109,13 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   decay: { svg: pen("M3 7h18", 2.4) + dot(7, 12, 1.4) + dot(12, 14.5, 1.4) + dot(17, 12, 1.4) + dot(9.5, 18.5, 1.2) + dot(14.5, 20, 1.2), title: "Decay" },
   wipeout: { svg: pen("M5 7.5q1-1.5 3-1.5h8q2 0 3 1.5", 2) + dot(9, 3.6, 1.8) + dot(15, 3.6, 1.8) + fill("M12 11l1.4 3.4 3.4-1.2-1.8 3.1 3 2-3.6.3.4 3.4-2.8-2.2-2.8 2.2.4-3.4-3.6-.3 3-2-1.8-3.1 3.4 1.2Z"), title: "Wipe-out" },
   ultimate: { svg: fill("M12 1.5l2.5 7 7.5.5-6 4.6 2.2 7.4L12 16.8 5.8 21l2.2-7.4-6-4.6 7.5-.5Z"), title: "Ultimate" },
-  land: { svg: board(12) + pen("M12 2.5v4.5M9.5 5l2.5 2.5L14.5 5", 2) + pen("M3 21l3-3M21 21l-3-3M12 21.5v-2.5", 1.6), title: "Land" },
+  land: { svg: LANDS, title: "Land" },
+  "no-land": { svg: struck(LANDS), title: "No landing yet" },
   // Two sorts of card that hit her at the Last Park: one that comes down with the board, and those still in her hand.
   landed: { svg: pen("M7 2.500h10v12.500H7z") + pen("M12 5v6.500M9.300 9l2.700 2.700L14.700 9", 2) + board(18.5), title: "Cards you land" },
   inhand: { svg: pen("M9 6.500L3 8.500l3.500 11 3-1") + pen("M15 6.500l6 2-3.500 11-3-1") + pen("M8 4h8v14H8z"), title: "Cards in your hand" },
   ride: { svg: look("ride"), title: "Ride on" },
+  "no-ride": { svg: struck(look("ride")), title: "No riding on" },
   skate: { svg: board(9, 2, 14) + board(17, 10, 22), title: "Skate with her" },
   // The Last Park's crowd: three of them, arms up.
   crowd: { svg: dot(4.4, 12, 1.6) + dot(19.6, 12, 1.6) + dot(12, 8, 2) + pen("M1.2 7.6l1.6 6.6M7.6 7.6l-1.6 6.6M16.4 7.6l1.6 6.6M22.8 7.6l-1.6 6.6M8.1 2.7l2 8M15.9 2.7l-2 8", 1.5) + fill("M2.2 22V16q0 -1.8 1.8 -1.8h0.8q1.8 0 1.8 1.8V22ZM17.4 22V16q0 -1.8 1.8 -1.8h0.8q1.8 0 1.8 1.8V22ZM9.4 22V12.8q0 -2.2 2.2 -2.2h0.9q2.2 0 2.2 2.2V22Z"), title: "The crowd" },

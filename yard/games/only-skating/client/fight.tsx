@@ -78,7 +78,7 @@ import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { kerbFalls } from "./kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
-import { LINE_UID, LandComes, LandMark, Line, NextIn, SkateMark, Sticker, asksFirst, bibleWord, blockThen, landRect, landings, lineFace, offWords, skateEnd, speaksOfGrip, written } from "./line.tsx";
+import { LINE_UID, LandComes, LandMark, Line, NextIn, SkateMark, Sticker, asksFirst, bibleWord, blockThen, landRect, landings, lineFace, offSign, skateEnd, speaksOfGrip, written } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp } from "./line.tsx";
 import { godName } from "./offer.tsx";
@@ -236,10 +236,15 @@ export function OnceOff(props: { readonly line: LineView; readonly phone?: boole
   const phone = props.phone === true;
   return (
     <span {...tip} data-once="" className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, fontSize: phone ? 11 : "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
-      {first > 0 && <span>{phone ? "1st" : "First card"} −{first}</span>}
+      {/* A card, or a grind, with what the wheel then gives for it. */}
+      {first > 0 && (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+          <Glyph name="plain" size={phone ? 13 : 20} /> −{first}
+        </span>
+      )}
       {grind && (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-          {phone ? "1st" : "First"} <Glyph name="grind" size={phone ? 11 : 15} /> 0
+          <Glyph name="grind" size={phone ? 13 : 20} /> 0
         </span>
       )}
     </span>
@@ -288,7 +293,7 @@ export function WheelRim(props: { readonly n: number | null; readonly size: numb
   );
 }
 
-/** Energy as a skate wheel seen face-on (the packet's section 4): the count on its rose hub, the word under it. */
+/** Energy as a skate wheel seen face-on (the packet's section 4): the count on its rose hub. */
 function Wheel(props: { readonly n: number | null; readonly then?: N | undefined }) {
   const tip = useTip({ title: "Energy", line: "Pays for the cards you play this turn." });
   return (
@@ -298,9 +303,6 @@ function Wheel(props: { readonly n: number | null; readonly then?: N | undefined
         <span className="display" style={{ position: "relative", width: 36, height: 36, borderRadius: "50%", background: "var(--hot)", color: "var(--on-hot)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-xl)", lineHeight: 1 }}>
           {props.n === null ? null : <Num now={String(props.n)} would={written(props.then)} by={OFF_THE_WHEEL} ink="var(--on-hot)" takes={CLICKS} attrs={{ "data-value-of": VALUE.energy }} />}
         </span>
-      </span>
-      <span className="display" style={{ fontSize: "var(--fs-sm)" }}>
-        Energy
       </span>
     </span>
   );
@@ -810,7 +812,7 @@ export function Fight(props: Props) {
                   <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={1} />
                 </LosesTurn>
                 <PaysHere traits={e.traits} />
-                {debtOn(mech, uid) !== null && <Asks ways={debtOn(mech, uid)!.ways} then={would?.then.debts[String(debtOn(mech, uid)!.id)] ?? null} px={20} style={OVER_HIM} />}
+                {debtOn(mech, uid) !== null && <Asks ways={debtOn(mech, uid)!.ways} asks={debtOn(mech, uid)!.asks} then={would?.then.debts[String(debtOn(mech, uid)!.id)] ?? null} px={20} style={OVER_HIM} />}
                 <FallsMark falls={fallsWith(would, uid)} size={24} />
               </span>
             )}
@@ -957,7 +959,7 @@ export function Fight(props: Props) {
             // The newest turn's: the control is what is legal now. Drawn from the page's turn while a landing replays, it
             // stood disabled with no reason on the screen (screen.pending-choice, 110 faults; the fixer, 2026-12-15).
             <RideAsked onAsk={setAsksRide}>
-              <Sticker turn={m.obs?.turn ?? null} foes={foes.map((e) => ({ uid: e.uid as number, name: e.name, foe: String(e.enemy) }))} anyway={mech?.line.closing.anyway === true} then={m.obs?.turn?.sticker == null ? undefined : endThen(would, m.obs.turn.sticker)?.then} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offWords={offWords(mech?.line ?? null, enc.pending !== null)} choosing={enc.pending !== null} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={m.shell.replayKind === "other"} ready={ready} hp={m.obs?.run.hp ?? null} />
+              <Sticker turn={m.obs?.turn ?? null} foes={foes.map((e) => ({ uid: e.uid as number, name: e.name, foe: String(e.enemy) }))} anyway={mech?.line.closing.anyway === true} then={m.obs?.turn?.sticker == null ? undefined : endThen(would, m.obs.turn.sticker)?.then} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offSign={offSign(mech?.line ?? null, enc.pending !== null)} choosing={enc.pending !== null} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={m.shell.replayKind === "other"} ready={ready} hp={m.obs?.run.hp ?? null} />
             </RideAsked>
           )}
         </div>

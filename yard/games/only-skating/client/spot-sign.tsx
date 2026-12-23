@@ -17,6 +17,7 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotFigure, SpotMark, SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
+import { Or } from "./asks.tsx";
 import { KIND_NAME, LINE_LOOK, spotEaten, spotLine } from "./line.tsx";
 import { UNSURE, WORSE_INK, wouldCome } from "./num.tsx";
 import { markGlyph, payMark, signRows, thingGlyph } from "./place-marks.ts";
@@ -145,9 +146,6 @@ function Stamp(props: { readonly pays: readonly SpotPay[]; readonly either: bool
     </span>
   );
 }
-/** Between two things of which she gets one. */
-export const Or = (props: { readonly h: number }) => <span aria-hidden="true" data-or="" style={{ width: 0, height: props.h, borderLeft: "2px solid currentColor", opacity: 0.35, transform: "rotate(16deg)", flex: "none" }} />;
-
 const Stroke = (props: { readonly size: Size }) => <span aria-hidden="true" style={{ width: 1.5, height: Math.round(props.size.h * 0.55), background: "currentColor", opacity: 0.28, flex: "none" }} />;
 
 /** A kind that counts for more here, with what it gives. */

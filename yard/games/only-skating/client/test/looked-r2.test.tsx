@@ -44,7 +44,7 @@ import { script } from "../facts.tsx";
 import { Fight, lineChips, nextRoomAt } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
-import { LAND_TO_END, Sticker, afterLine, countsW, lotsIn, offWords, rowIn } from "../line.tsx";
+import { LAND_TO_END, Sticker, afterLine, countsW, lotsIn, offSign, rowIn } from "../line.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
@@ -224,9 +224,9 @@ describe("the words of the line and the turn", () => {
   // First-timer 7: Whistled with a line open, END TURN went grey and nothing said how to end the turn.
   it("say how the turn ends while she cannot ride", () => {
     const marks = { grabbedBy: null, roped: false, whistled: true, sand: 0, marked: false, heckled: false, lifted: [] };
-    expect(offWords({ marks })).toBe("Whistled: land the line");
+    expect(offSign({ marks })).toBe("whistled");
     const turn = { sticker: null, noRide: "You are Whistled: you can't ride on this turn.", ends: [] };
-    const m = wrap(storeOf(troopers()), createElement(Sticker, { turn: turn as never, open: true, offWords: offWords({ marks }) }));
+    const m = wrap(storeOf(troopers()), createElement(Sticker, { turn: turn as never, open: true, offSign: offSign({ marks }) }));
     expect(unescape(m)).toContain(LAND_TO_END);
   });
 });

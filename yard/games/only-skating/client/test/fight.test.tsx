@@ -42,7 +42,7 @@ import { SHEET } from "../sheet.ts";
 import type { FightPlace } from "../shape.tsx";
 import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, kindGlyph, mechOf, VALUE } from "../shape.tsx";
 import { KERB } from "../kerb.tsx";
-import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE } from "../line.tsx";
+import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { rowOf } from "../../mechanics/line/spots.ts";
@@ -619,20 +619,20 @@ describe("a landing mark", () => {
     }
   });
 
-  // LN509 (2026-12-19): a line that lands four tricks of one kind is an Ultimate, a named thing with its own word on screen.
-  it("wears the word Ultimate on a landing of four of a kind, and on no other", () => {
+  // LN509 (2026-12-19): a line that lands four tricks of one kind is an Ultimate, a named thing with its own star on the button.
+  it("wears the star of an Ultimate on a landing of four of a kind, and on no other", () => {
     const four = troopersFourSpins();
     expect((read(game, four).enc.mech!["line"] as { bar: { spin: number } }).bar.spin).toBeGreaterThanOrEqual(4);
     const lands = tagsWith(page(four), "data-land");
     expect(lands.length).toBeGreaterThan(0);
     for (const t of lands) expect(t.tag).toContain('data-ultimate="spin"');
-    expect(page(four)).toContain(`>${ULTIMATE}<`);
+    expect(page(four)).toContain('data-stars="1"');
     for (const t of tagsWith(page(troopersWithALine()), "data-land")) expect(t.tag).not.toContain("data-ultimate");
   });
 
   // Regression (2026-12-23, seen on film): four spins on a line of no points said ULTIMATE and LAND 0 in the colour of what is
   // worth doing; she spun in place, nothing was hit, and she was struck four times.
-  it("has no light and no word on a landing that does nothing to anybody", () => {
+  it("has no light and no star on a landing that does nothing to anybody", () => {
     const none = edit(game, troopersFourSpins(0), (es) => {
       es.enc.player.energy = 0;
     });
@@ -643,7 +643,7 @@ describe("a landing mark", () => {
       expect(t.tag).not.toContain("--hot");
       expect(t.tag).not.toContain("data-ready");
     }
-    expect(page(none)).not.toContain(`>${ULTIMATE}<`);
+    expect(page(none)).not.toContain("data-stars");
     expect(tagsWith(page(troopersFourSpins()), "data-idle")).toEqual([]);
   });
 });
@@ -737,12 +737,13 @@ describe("the sticker", () => {
 
   // The integrator, 2026-12-14: while Whistled the sticker was off with its reason only in its tooltip, which
   // screen.pending-choice fails (a disabled control that moves the turn on says why on the screen).
-  it("draws why it is off beside it, the words its aria-describedby names", () => {
+  it("draws why it is off beside it, on what its aria-describedby names", () => {
     const m = page(whistled());
     const id = /aria-describedby="([^"]+)"/.exec(sticker(m).tag)?.[1];
     expect(id).toBeDefined();
-    const said = new RegExp(`<span[^>]*\\sid="${id!.replace(/[:]/g, "\\:")}"[^>]*>([^<]*)<`).exec(m)?.[1];
-    expect(said).toBe("Whistled: land the line");
+    const why = new RegExp(`<span[^>]*\\sid="${id!.replace(/[:]/g, "\\:")}"[^>]*>`).exec(m)?.[0];
+    expect(why).toContain('data-off-sign="whistled"');
+    expect(why).toMatch(/aria-label="[^"]+"/);
     expect(sticker(page(troopersWithALine())).tag).not.toContain("aria-describedby");
   });
 });
