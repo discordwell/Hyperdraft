@@ -1,6 +1,6 @@
 /** What stands and lies in the hall: the robots with their numbers, the yard, the machines at the back, the two AIs. */
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Thing, usePlay } from '../../kit';
+import { Thing, useArrival, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { say } from '../../audio';
 import type { Who } from '../../types';
@@ -10,7 +10,7 @@ import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
 import { across, inPack, sizeOf, type Hall, type Lying, type Spot } from './layout';
 import { Chains, Cutout, Duo, Machine, Pips, Tags, Worn, partsOf, usePart } from './Machine';
-import { Digits, Live, Sign, useArrived } from './signs';
+import { Digits, Live, Sign } from './signs';
 import { isShot, moves, recoil, revs, settles, strike, thrown, walks } from './strike';
 import SAID from './said.json';
 import { bulkOf, hangs as hangsNow, isDead, isPart, shopOf, type Card, type Clankers, type Robot } from './types';
@@ -154,12 +154,16 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
   const blow = struck?.beat, hurt = blow?.side === who && !!blow.through;
   // The hit comes by way of a robot in between, or straight; only then is anything seen of it.
   const times = hurt ? struck!.clock : null, there = times ? (blow!.kind === 'clash' ? times.arrives : times.hits) : 0, late = times ? there + times.gives - times.hits : 0;
-  const left = useArrived(side.workshop, late), shown = useRolls(left), lost = useLoss(left), ai = useRef<HTMLSpanElement>(null);
+  const hit = useArrival(side.workshop, null, late), left = hit.came ? side.workshop : hit.now, lost = useLoss(left), ai = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const u = (hall.phone ? 0.24 : 0.36) * hall.s, plain = (frames: Keyframe[]) => frames.map(({ translate, rotate, scale, ...f }) => ({ ...f, transform: `translate(${String(translate).replace(' ', ', ')}) rotate(${rotate}) scale(${String(scale).replace(' ', ', ')})` }));
     if (blow?.thrown === side.core) moves(ai.current, plain(strike('gun', struck!.clock, { way: who === 'you' ? -1 : 1, go: 0, goY: 0, u: u * 1.3 })), { duration: struck!.clock.ends });
     if (!times) return;
     const frames = recoil(times, { way: who === 'you' ? 1 : -1, u, force: blow!.through ?? 0, from: there, gives: late });
+    if (blow!.press) { // under the press it is squeezed, and stands up again
+      const at = there / times.ends;
+      return moves(ai.current, [{ transform: 'none' }, { transform: 'none', offset: at }, { transform: 'scale(1.09, .78)', offset: at + 0.02 }, { transform: 'scale(1.06, .82)', offset: Math.min(0.9, late / times.ends + 0.2) }, { transform: 'none' }], { duration: times.ends + 420 });
+    }
     moves(ai.current, plain(frames), { duration: times.ends + (blow!.kind === 'clash' ? 160 : 0), composite: 'add' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [struck]);
@@ -179,7 +183,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
       </span>
       <span className="clk-front-box" style={{ height: deep * s }} />
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
-        <Live of={`${who}.workshop`} kind="nut" n={shown} next={next} gone={next === 0} side={who === 'you' ? 1 : -1} label="workshop" late={late} />
+        <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={next === 0} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
         {lost && <Lost key={lost.nth} n={lost.n} first={lost.nth === 1} />}
         {open && next !== undefined && <span className="clk-if"><small>{open}</small></span>}
       </span>
@@ -212,22 +216,6 @@ function useLoss(left: number): { n: number; nth: number } | null {
   }, [lost]);
   return lost;
 }
-/** A number that goes down runs down, in a few quick steps. */
-function useRolls(n: number): number {
-  const [at, setAt] = useState(n);
-  useLayoutEffect(() => {
-    if (n >= at || at - n < 2 || still()) return setAt(n);
-    let step = 0;
-    const from = at, steps = Math.min(6, from - n), timer = setInterval(() => {
-      setAt(++step >= steps ? n : Math.round(from + ((n - from) * step) / steps));
-      if (step >= steps) clearInterval(timer);
-    }, 42);
-    return () => clearInterval(timer);
-    // From wherever it is.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [n]);
-  return at;
-}
 
 /** Where a workshop's number stands. */
 export const coreAt = (hall: Hall, who: Who) =>
@@ -235,10 +223,14 @@ export const coreAt = (hall: Hall, who: Who) =>
 
 /** Where the `i`th machine of a side stands: the middle of its foot. */
 export const standsAt = (hall: Hall, who: Who, i: number) => ({ x: across(hall, who, hall.phone ? 76 - i * 36 : (520 - i * 128) * hall.k), y: hall.phone ? hall.wall + 6 : 322 });
+export function machineSize(card: Card, phone: boolean): { w: number; h: number } {
+  const cut = cutOf(card) ?? { w: 1, h: 1 }, w = Math.min(((phone ? 58 : 176) * cut.w) / cut.h, phone ? 60 : 190);
+  return { w, h: (w * cut.h) / cut.w };
+}
 export function MachineAt({ id, i, who, board, hall }: { id: string; i: number; who: Who; board: Clankers; hall: Hall }) {
   const card = board.cards[id], cut = card && cutOf(card);
   if (!card || !cut) return null;
-  const { s, phone } = hall, h = phone ? 58 : 176, w = Math.min((h * cut.w) / cut.h, phone ? 60 : 190), high = (w * cut.h) / cut.w;
+  const { s, phone } = hall, { w, h: high } = machineSize(card, phone);
   const { x, y } = standsAt(hall, who, i);
   return (
     <Thing id={id} className="clk-machine" style={{ left: (x - w / 2) * s, top: (y - high) * s, width: w * s, height: high * s, '--row': 290 - i } as CSSProperties}>

@@ -3,7 +3,7 @@ import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import { asItMoves, burst, flash, lands, moves, shakes, type Shape } from './act';
 import type { Bout } from './fight';
-import type { Layout } from './layout';
+import { ringOf, type Layout } from './layout';
 import { coatOf } from './paint/coats';
 import type { Breed, CatCard, PlaceName, Who } from './types';
 
@@ -22,12 +22,12 @@ const furOf = (key: string): string[] => {
 
 /** Everything of a fight but the two cats themselves: light, fur, the room that gives, and what is heard, all on its contacts; `decided` is called when the last hit lands. What comes back calls off what has not been heard. */
 export function fightScene(room: Element | null, bout: Bout, at: Layout, { best, other, winner, hard, decided: isDecided }: { best: CatCard; other: CatCard; winner: Who; hard: number; decided: () => void }): () => void {
-  const loser: Who = winner === 'you' ? 'foe' : 'you', layer = layerOf(room), px = at.k * at.s, breed: Breed = best.breed;
-  const from = at.stand[winner], to = at.stand[loser], way = Math.sign(to.x - from.x), mid = breed === 'scrappy' ? (from.x + to.x) / 2 : to.x, chest = to.y - 62 * at.standU * at.s;
+  const loser: Who = winner === 'you' ? 'foe' : 'you', layer = layerOf(room), breed: Breed = best.breed, ring = ringOf(at), px = at.k * at.s * ring.grow ** 0.6;
+  const [from, to] = [winner, loser].map((who) => ({ x: ring.mid + (who === 'you' ? ring.half : -ring.half), y: ring.y })), way = Math.sign(to.x - from.x), mid = breed === 'scrappy' ? ring.mid : to.x, chest = to.y - 62 * at.standU * at.s * ring.grow;
   const pan = panOf(mid, at), theirs = winner === 'foe';
   const on = still() ? 0.0004 : 0.001; // where nothing moves it is decided sooner, and is heard in the same order
   const heard: Parameters<typeof say>[] = [];
-  heard.push(['crouch', { pan: panOf(from.x, at), theirs }]);
+  heard.push(['crouch', { after: bout.met * on, pan: panOf(from.x, at), theirs }]);
   heard.push([breed === 'sneaky' ? 'slink' : 'swipe', { after: Math.max(0, bout.hits[0] * on - (breed === 'sneaky' ? 0.48 : 0.11)), pan, theirs, gain: -4 + 4 * hard }]);
   bout.hits.forEach((ms, i) => {
     const last = i === bout.hits.length - 1, much = last ? hard : 0.2 + 0.2 * hard;
@@ -37,8 +37,9 @@ export function fightScene(room: Element | null, bout: Bout, at: Layout, { best,
     if (last && hard > 0.3) burst(layer, { ...flies, shape: 'spark', n: Math.round(2 + 6 * hard), ink: ['#fff6d8', '#ffd978'], wide: 170, far: (110 + 130 * hard) * px, sinks: 10 * px, size: 0.55 * Math.max(0.6, px), ms: 420 });
     if (last && hard > 0.2) burst(layer, { x: to.x, y: to.y - 6 * px, way: -90, wide: 170, shape: 'puff', n: Math.round(2 + 4 * hard), ink: ['#fbf4e2', '#e6d6ba'], far: 80 * px, sinks: -12 * px, size: 0.8 * Math.max(0.6, px), ms: 620, after: ms + bout.hold + 250 });
     shakes(room, (last ? 1 + 8 * hard : 1.6) * Math.max(0.6, px), way, ms);
-    heard.push([breed === 'fluffy' ? 'flop' : 'hit', { after: ms * on, gain: last ? -5 + 5 * hard : -6.5, pan, theirs }]);
-    if (last && hard > 0.78) heard.push(['slam', { after: ms * on, gain: -6 + 6 * hard, pan, theirs }]);
+    const slams = last && hard > 0.78; // a slam is a whole blow by itself; only how a fluffy one strikes is heard with it
+    if (slams) heard.push(['slam', { after: ms * on, gain: -6 + 6 * hard, pan, theirs }]);
+    if (!slams || breed === 'fluffy') heard.push([breed === 'fluffy' ? 'flop' : 'hit', { after: ms * on, gain: last ? -5 + 5 * hard : -6.5, pan, theirs }]);
   });
   const decided = bout.hits[bout.hits.length - 1];
   heard.push([hard > 0.7 ? 'yowl' : 'mew', { after: decided * on + 0.05, pan: panOf(to.x, at), theirs, gain: -2 + 2 * hard }]);
@@ -120,6 +121,25 @@ export function outOfBasket(thing: HTMLElement, at: Layout): Animation | null {
   }), 330 + Math.abs(x) * 0.12, { delay, fill: 'backwards', easing: 'cubic-bezier(.35,.1,.6,1)' });
 }
 
+/** One of theirs looks over the hedge and jumps onto the sill, growing on the way; `springs` is called as it lets go of the hedge. */
+export function overHedge(thing: HTMLElement, at: Layout, ms: number, springs: () => void): Animation | null {
+  const { hedge, ears, stand: { foe }, standU, k, s } = at, [cx, cy] = [thing.offsetLeft + thing.offsetWidth / 2, thing.offsetTop + thing.offsetHeight / 2], small = (ears.u * 1.3) / standU, x = ears.x - ears.w * 0.3, LOOKS = 0.38;
+  /** With its feet there, and so large. */
+  const stands = (fx: number, fy: number, size: number, zIndex: number, more: Keyframe = {}): Keyframe => ({ translate: `${(fx - cx - size * (foe.x - cx)).toFixed(1)}px ${(fy - cy - size * (foe.y - cy)).toFixed(1)}px`, scale: size.toFixed(3), zIndex, ...more });
+  const up = hedge.y + hedge.h * 0.35, high = 70 * k * s;
+  const flight = moves(thing, [
+    stands(x, hedge.y + hedge.h + 30 * k * s, small, 6, { easing: 'cubic-bezier(.2,.8,.3,1.2)' }), stands(x, up, small, 6, { offset: 0.17 }), stands(x, up, small, 6, { offset: 0.28, easing: 'ease-in' }), stands(x, up + 9 * k * s, small, 6, { offset: LOOKS - 0.01 }),
+    ...Array.from({ length: 7 }, (_, i) => {
+      const t = i / 6;
+      return stands(x + (foe.x - x) * t, up + (foe.y - up) * t - high * 4 * t * (1 - t), small + (1 - small) * t, 40, { offset: LOOKS + (1 - LOOKS) * t });
+    }),
+  ], ms);
+  if (!flight) return null;
+  moves(thing.closest('.cats')?.querySelector('.cats-hedge'), [0, -4, 3, -1.5, 0].map((n) => ({ transform: `translateY(${n * k * s}px)` })), 260, { easing: 'ease-in-out' });
+  setTimeout(springs, ms * LOOKS);
+  return flight;
+}
+
 /** Whose turn it is stirs: your cats bob up one after another, or the ears behind the hedge do. */
 export function turnScene(room: Element | null, yours: boolean): void {
   say(yours ? 'turn' : 'theirs', { after: yours ? 0.18 : 0.32 }); // theirs once your cat has jumped
@@ -161,15 +181,25 @@ export function wellScene(room: Element | null, who: Who): void {
   homes(room, `${who}.bowl`).forEach((cat, i) => moves(actOf(cat), [{ transform: 'none' }, { transform: 'scale(1.08, .86)', offset: 0.25 }, { transform: 'translateY(-14%) scale(.96, 1.08)', offset: 0.55 }, { transform: 'scale(1.05, .92)', offset: 0.82 }, { transform: 'none' }], 460, { delay: i * 60, easing: 'ease-out' }));
 }
 
-/** The match is over: in the house that won they jump, on every place, and the points with them; in the other they lie low. The light goes out there (`cats-out`). */
-export function endScene(room: Element | null, winner: Who, at: Layout): void {
+/** The house that won wakes in so many waves, from the left to the right: who lies down there sits up. */
+export const WAVES = 5;
+export const waveOf = (x: number, wide: number) => Math.max(0, Math.min(WAVES - 1, Math.floor((x / wide) * WAVES)));
+const WAVE_MS = 120;
+
+/** The match is over: in the house that won everybody sits up, wherever they lie (`wakes` is told which wave of them does), and jumps for joy, the head of the house with them, and the points; in the other they lie low. The light goes out there (`cats-out`). What comes back calls off what has not come yet. */
+export function endScene(room: Element | null, winner: Who, at: Layout, wakes: (wave: number) => void): () => void {
   const loser: Who = winner === 'you' ? 'foe' : 'you', px = at.k * at.s * (winner === 'foe' ? 0.6 : 1), { you, foe } = at, house = winner === 'you' ? you : foe;
-  const jumps = [...homes(room, `${winner}.`)].sort((a, b) => a.offsetLeft - b.offsetLeft), gap = Math.min(70, 520 / Math.max(1, jumps.length));
   const hop = (high: number): Keyframe[] => [{ transform: 'none' }, { transform: 'scale(1.09, .84)', offset: 0.18, easing: 'ease-out' }, { transform: `translateY(${-high}px) scale(.96, 1.07)`, offset: 0.5, easing: 'ease-in' }, { transform: 'scale(1.1, .84)', offset: 0.78, easing: 'ease-out' }, { transform: 'none' }];
-  jumps.forEach((cat, i) => moves(actOf(cat), hop(46 * px), 430, { delay: 200 + i * gap, iterations: 2 }));
+  const timers = Array.from({ length: WAVES }, (_, wave) => setTimeout(() => {
+    wakes(wave + 1);
+    if (wave === 0) say('pad', { pan: panOf(house.couch.x, at), theirs: winner === 'foe' });
+    const all = [...homes(room, `${winner}.`), ...(room?.querySelectorAll<HTMLElement>(`[data-thing=${winner}_head]`) ?? [])];
+    all.filter((cat) => waveOf(cat.offsetLeft + cat.offsetWidth / 2, at.W) === wave).forEach((cat, i) => moves(actOf(cat), hop((44 + (i % 3) * 9) * px), 450 + (i % 3) * 30, { delay: (i % 3) * 30, iterations: 3 }));
+  }, still() ? 0 : 60 + wave * WAVE_MS));
   homes(room, `${loser}.`).forEach((cat, i) => moves(actOf(cat), [{ transform: 'none' }, { transform: 'scale(1.05, .86)', offset: 0.3 }, { transform: 'scale(1.03, .92)' }], 700, { delay: 100 + i * 20, easing: 'ease-out', fill: 'forwards' }));
   moves(room?.querySelector(`.cats-score[data-who=${winner}]`), [{ scale: '1' }, { scale: '1.4', rotate: '-4deg', offset: 0.3 }, { scale: '1.22', rotate: '3deg', offset: 0.55 }, { scale: '1.28' }], 620, { delay: 260, easing: 'ease-out', fill: 'forwards' });
   for (const [i, x] of [house.couch.x + house.couch.w / 2, house.bowl.x, (house.couch.x + house.bowl.x) / 2].entries()) {
     burst(layerOf(room), { shape: 'heart', n: 5, ink: ['#e04b72', '#f08ab0', '#ffd978'], x, y: house.couch.y - 40 * px, way: -90, wide: 110, far: 190 * px, sinks: -50 * px, size: 0.75 * Math.max(0.55, px), ms: 1300, after: 320 + i * 170 });
   }
+  return () => timers.forEach(clearTimeout);
 }
