@@ -6,6 +6,7 @@ import random
 import time
 from dataclasses import replace
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -125,6 +126,59 @@ def test_the_light_sinks_and_shows_what_lies_in_it():
     while s.round <= C.LIGHT_EVERY:
         C.do(s, Move("end"))
     assert s.light == PERISCOPE and s.seen(s.boats["Triton"])
+
+
+# On 2026-12-23 the sun said three rounds after a Nightfall in the first of them, and the light stood still for six.
+@pytest.mark.parametrize("shift", range(-2, 3))
+def test_the_sun_says_in_how_many_rounds_the_light_sinks(shift):
+    s = sea()
+    s.shift = shift
+    s.relight()
+    for _ in range(40):
+        said, was, then = board(DepthsGame(s), "p1")["light_sinks_in"], s.light, s.copy()
+        for _ in range(2 * (said or 20) - 1 - (s.active == 1)):
+            C.do(then, Move("end"))
+            assert then.light == was
+        C.do(then, Move("end"))
+        assert then.light == (was if said is None else was + 1)
+        C.do(s, Move("end"))
+
+
+def _launched(s: C.Sea, id_: str, depth: int) -> tuple[Any, Any]:
+    """A boat of the hand as it is shown over a depth, and as it lies there when it has been launched."""
+    shown, after = board(DepthsGame(s), "p1")["cards"][id_]["there"][depth], s.copy()
+    C.do(after, next(m for m in C.moves(after) if m.kind == "launch" and m.source == id_ and m.depth == depth))
+    if id_ not in after.boats:
+        return shown["left"], 0
+    lies = board(DepthsGame(after), "p1")["cards"][id_]
+    return (shown["power"], shown["left"], shown["loaded"]), (lies["power"], lies["left"], lies["loaded"])
+
+
+# On 2026-12-23 a Coastal Raider held over the Surface showed the 2 of its card, and lay there with 4.
+@pytest.mark.parametrize("name, powers", [
+    ("Coastal Raider", [2 + C.RAID, 2, None, None, None]), ("Deep Lurker", [1, 2, 3 + 1, 4, 5]), ("Snorkel Boat", [2, 2 + C.AMBUSH, 2 + C.AMBUSH + 1, 2 + C.AMBUSH, None]),
+    ("Hammerhead", [4, 4, 4 + 1, 4, None])])
+def test_a_boat_held_over_a_depth_shows_the_power_it_will_have_there(name, powers):
+    s = sea({"Pack Leader": MID}, hand=(name,))
+    assert [there and there["power"] for there in board(DepthsGame(s), "p1")["cards"][name]["there"]] == powers
+    for depth in (d for d in C.DEPTHS if powers[d] is not None):
+        shown, lies = _launched(s, name, depth)
+        assert shown == lies
+
+
+def test_every_boat_is_shown_over_each_depth_as_it_will_lie_there():
+    boats = [c for c in CARDS.values() if c.kind == C.BOAT and "token" not in c.keys and "flagship" not in c.keys]
+    for card in boats:
+        s = sea({"Pack Leader": MID, "Fleet Carrier": SURFACE}, {"Listening Post": PERISCOPE, "Hunter-Killer": SURFACE, "Jammer Boat": CRUSH, "Rubber Decoy": DEEP})
+        s.sides[0].hand = [Held("new", card)]
+        s.boats["Listening Post"].known, s.sides[0].shots = True, 1
+        s.sides[0].standing.append(Held("w", CARDS["Wolfpack Doctrine"]))
+        for depth in range(card.top, card.floor + 1):
+            shown, lies = _launched(s, "new", depth)
+            assert shown == lies, (card.name, depth)
+        s.boats["Listening Post"].known = False
+        told = board(DepthsGame(s), "p1")["cards"]["new"]["there"]
+        assert told[PERISCOPE] is None or told[PERISCOPE]["loaded"], "what nobody has found is not told"
 
 
 def test_a_sunk_flagship_ends_the_match():

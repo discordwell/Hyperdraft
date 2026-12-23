@@ -129,6 +129,20 @@ describe('the draft', () => {
     expect(seen).toEqual(['whole in its lane', 'down in its lane', 'gone']);
   });
 
+  // The critic, 2026-12-23: with Ephemerate the creature only slid to the end of its row.
+  it('who leaves and comes back at once comes down on the table again, once', async () => {
+    const down: string[] = [], lands = (e: HTMLElementEventMap['t-lands']) => void down.push(e.detail.id);
+    document.body.addEventListener('t-lands', lands);
+    const flash: Item = { id: 'eph', card: 'eph', name: 'Ephemerate', by: 'you', kind: 'spell', text: '', targets: ['seer'], x: null };
+    const cards = { ...board().cards, eph: card('Ephemerate', { types: ['Instant'], line: 'Instant', text: 'Exile target creature you control, then return it to the battlefield under its owner\'s control.', power: undefined, toughness: undefined, base: undefined }) };
+    await sit('draft', board({ active: 'you', ask: null, stack: [flash], cards }), [], 'foe');
+    now = { ...now, last: 1, steps: [{ n: 1, by: 'you', kind: 'resolve', label: 'Ephemerate happens', source: 'eph', targets: [], placement: null, undoes: null, beats: [{ kind: 'falls', source: 'eph', targets: ['seer'] }], board: board({ active: 'you', ask: null, stack: [], cards }) }] };
+    await waitFor(() => expect(down).toEqual(['seer']), { timeout: 6000 });
+    await new Promise((done) => { setTimeout(done, 500); });
+    expect(down).toEqual(['seer']);
+    document.body.removeEventListener('t-lands', lands);
+  });
+
   it('shows at your creature what their ability will do to it, for as long as you are asked', async () => {
     ahead = board({ stack: [], you: side('p1', { graveyard: ['seer'] }) });
     await sit('draft');

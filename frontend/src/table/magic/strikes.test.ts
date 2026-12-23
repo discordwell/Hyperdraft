@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Card, Item } from './shape';
-import { doesOf } from './strikes';
+import { blinks, doesOf } from './strikes';
 
 const does = (text: string, said = '') => doesOf({ text: said } as Item, { text } as Card);
 
@@ -14,4 +14,13 @@ it('what a spell does is read from what happens, not from its costs, its moment 
   expect(does('Counter target spell unless its controller pays {3}. If that spell is countered this way, exile it.')).toBe('stop');
   expect(does('', 'Sacrifice: 1 damage')).toBe('burn');
   expect(does('', 'Look at target opponent\'s hand. You may exile a nonland card from it until this creature leaves the battlefield.')).toBeNull();
+});
+
+it('only who comes back at once is seen to leave and come down again', () => {
+  const back = (text: string, targets = ['knight']) => blinks({ text: '', targets } as unknown as Item, { text } as Card);
+  expect(back('Exile target creature you control, then return it to the battlefield under its owner\'s control.\nRebound (If you cast this spell from your hand, exile it as it resolves.)')).toBe(true);
+  expect(back('When this creature enters, you may exile target non-Angel creature you control, then return that card to the battlefield under your control.')).toBe(true);
+  expect(back('When this creature enters, you may exile target non-Angel creature you control, then return that card to the battlefield under your control.', [])).toBe(false); // it goes for nobody
+  expect(back('When this creature enters, exile another target permanent. Return that card to the battlefield under its owner\'s control at the beginning of the next end step.')).toBe(false);
+  expect(back('Return target creature to its owner\'s hand.')).toBe(false);
 });

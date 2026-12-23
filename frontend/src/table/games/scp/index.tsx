@@ -48,7 +48,7 @@ export default defineGame<Scp>({
   Picture: DoorPicture,
   DeckFace: DeckPicture,
   terms: TERMS,
-  says: (card, where) => (where === 'hand' ? ['name'] : where === 'table' && card.hidden && card.laid ? ['line', 'text'] : []), // at a desk the curtain itself says what it could be
+  says: (_card, where) => (where === 'hand' ? ['name'] : []),
   plain: ['heat', 'lie', 'burn', 'burns', 'laid', 'locked up', 'lock it up', 'closed', 'wrecked', 'office'], // what the two pages are about, and what the house shows
   about: aboutCard,
   uses: (card) => usesOf(card).length > 0 && <Uses of={card} />,
