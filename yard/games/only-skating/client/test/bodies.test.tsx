@@ -10,7 +10,7 @@ import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { PATCHES } from "../../audio/patches.ts";
 import { game } from "../../content/index.ts";
 import type { Body, BodyId } from "../bodies.ts";
-import { BODIES, WHOSE, bodiesIn, hasLegs, standsIn } from "../bodies.ts";
+import { BODIES, WHOSE, bodiesAt, bodiesIn, hasLegs, standsIn } from "../bodies.ts";
 import { bodiesAhead } from "../sets-ahead.ts";
 
 const fileOf = (id: string): string => join(import.meta.dirname, `../skin/figures/${id}.glb`);
@@ -54,6 +54,7 @@ describe("the bodies out of files", () => {
     const stop = (id: string, name: string) => ({ id, kind: "fight", name }) as unknown as MapFacts["stops"][number];
     const larder = (game.content.cases as Readonly<Record<string, { readonly name: string }>>)["a2_larder"]!.name;
     expect(bodiesAhead([stop("s", larder)], { s: true }, 2)[0]).toBe("brute");
+    expect(bodiesAt("larder")).toEqual(["brute"]);
     // From Act 1 on, those of Act 2 come last.
     expect(bodiesAhead([], {}, 1)).toEqual(["trooper", "brute"]);
   });

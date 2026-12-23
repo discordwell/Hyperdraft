@@ -4,6 +4,8 @@
 
 import type { Falls, GoesBy } from "../../../packages/shell/src/cinema/figure/index.ts";
 import { game } from "../content/index.ts";
+import type { SpotId } from "./spots.ts";
+import { spotOf } from "./spots.ts";
 
 /** One that moves by itself: by the clips in its file, and by its bones where it has no clip. */
 type ByItself = {
@@ -95,6 +97,9 @@ export function bodiesIn(fight: string): readonly BodyId[] {
   KNOWN.set(fight, all);
   return all;
 }
+
+/** Those of the fights at a spot. */
+export const bodiesAt = (spot: SpotId): readonly BodyId[] => [...new Set(spotOf(spot).fights.flatMap((f) => bodiesIn(f.replace(/-/g, "_"))))];
 
 /** Those of a whole act, in the order its fights are written. */
 export const bodiesInAct = (act: number): readonly BodyId[] => [...new Set(Object.keys(CASES).filter((c) => CASES[c]!.act === act).flatMap(bodiesIn))];
