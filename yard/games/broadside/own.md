@@ -49,7 +49,7 @@ Space is empty, and some of it is not: here and there lie blocks of ice and rock
 - *Slow Torpedo*: one shot does not stop it, so it is the one that arrives. (+) turns once.
 - *Close Gun*: stays loaded. It keeps a side for the whole match, for one order; Guns are for one blow.
 - *Spread*: costs one order, not two.
-- *Hold Fire*: no Fire this turn, but each loaded gun takes out one torpedo or flight that strikes at its side, and stays loaded; next turn her guns reach eight spaces and bring 1 more each. (+) What fires then stays loaded. (Until 23 December what fired stayed loaded and no more: ordered in 2 of 100 turns in which it lay open. duel.md has the count.)
+- *Hold Fire*: no Fire this turn, but each loaded gun hits and stops one torpedo or small ship that strikes at its side, and stays loaded; next turn her guns reach eight spaces and bring 1 more each. (+) What fires then stays loaded. (Until 23 December what fired stayed loaded and no more: ordered in 2 of 100 turns in which it lay open. duel.md has the count.)
 (Swing Now does what Bow Thrusters do and is as little wanted. It stays until somebody misses its place in an offer.)
 
 ## What a match does that a fight does not

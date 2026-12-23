@@ -34,7 +34,7 @@ export const CARDS = {
   ahead: { cost: 1, order: 'me', go: 4 },
   over: { cost: 2, order: 'wheel' }, // once a fight
   seal: { cost: 1, order: 'me', armor: 3 }, // armor: so much more on every side of her this turn, and nothing leaves her bays
-  hold: { cost: 1, order: 'me', reach: 8, adds: 1 }, // no Fire this turn, but each loaded gun takes out one torpedo or flight at its side (core.mjs, parried); next turn every gun reaches so far and brings so much more. (Until 23 December what fired then stayed loaded: ordered in 2 of 100 turns in which it lay open, for he is seldom where her guns reach)
+  hold: { cost: 1, order: 'me', reach: 8, adds: 1 }, // no Fire this turn, but each loaded gun stops one torpedo or small ship at its side (core.mjs, parried); next turn every gun reaches so far and brings so much more. (Until 23 December what fired then stayed loaded: ordered in 2 of 100 turns in which it lay open, for he is seldom where her guns reach)
   jammed: { cost: 0, order: 'none' }, // a hold that was hit and does not open: it only lies in a hand (../../run/road.mjs)
 }
 /** The upgrade: the same card, and one new thing. `of`: the card it is in everything else. */
