@@ -50,7 +50,8 @@ import { ROOM_OPENS } from "./room-door.ts";
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
 import { ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
 import { scriptBeats } from "./script-stage.tsx";
-import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
+import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, FALLS, FALLS_MS, actNamed, goesTo, staying } from "./skin/acts.ts";
+import { LANDS } from "./skin/motions.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 
@@ -692,7 +693,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     return [...act, hold(HOLD.foe, at), ...stampOn(thingFigure("thing" in sign.on ? sign.on.thing : sign.foe), SIGN_GLYPH[sign.kind], at)];
   },
   // He leans on the door himself: a hit on him for its price, which Block does not stop (2.6). The door shuts after it.
-  held: (e) => (e.n > 0 ? [{ beat: "hit", who: HERO, amount: e.n, blocked: false, by: null }] : []),
+  held: (e, cue, at) => (e.n > 0 ? [{ beat: "hit", who: HERO, amount: e.n, blocked: false, by: null }, ...fallsBeats(cue, at)] : []),
   // He slams the door, by the card that does it or by his own act; the cell sits down in its cages on the caged events
   // after it (`cellBeats`), as the door lands.
   shut: (_e, cue, at) => (cue.within.some((b) => b.block === "play") || at.level === "off" ? [] : [{ beat: "pose", who: HERO, pose: DOOR, as: "attack", ms: ACT_MS }, { beat: "sound", sound: "beast.leaps" }, hold(ACT_LEAD, at)]),
@@ -936,6 +937,27 @@ function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
 /** A card's art slug: its picture's key (`card/<id>`, art.tsx) without `card/`. */
 const artSlug = (card: string): string => card;
 
+/** How long after the blow that ends the run he goes over (it is seen on him first), and how long after it he is on the floor. */
+const FALLS_AFTER = 140, FLOOR_AFTER = FALLS_AFTER + LANDS * FALLS_MS;
+
+/** Whether the blow a cue tells takes his last health: his next health in its block, before another blow on him. */
+function lastBlow(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue);
+  const mine = (x: BeastEvent): boolean => (x.e === "hp" && x.unit.unit === "player") || (x.e === "hit" && x.target.unit === "player");
+  const next = list.slice(i + 1).find(mine) ?? (cue.event.e === "hit" ? undefined : list.slice(0, i).findLast(mine));
+  return next?.e === "hp" && next.after <= 0;
+}
+
+/**
+ * The blow that ends the run, as the coordinator asked for it (2026-12-23): "the last blow, his fall, a breath, the
+ * page". He stood grinning at 0 health. All in the blow's own cue, so his health is gone on its frame; the breath, once
+ * he is down, is the shell's own after a last blow (stage/timeline.ts `LAST_BLOW_HOLD_MS`).
+ */
+const fallsBeats = (cue: EventCue, at: At): readonly Beat[] =>
+  at.level === "off" || !lastBlow(cue)
+    ? []
+    : [{ beat: "pose", who: HERO, pose: FALLS, as: "defeat", ms: FALLS_MS, after: FALLS_AFTER }, { beat: "sound", sound: "cell.sits", rate: 0.7, gain: 4, after: FLOOR_AFTER, dip: 8 }, hold(FLOOR_AFTER, at)];
+
 function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const e = cue.event;
   switch (e.e) {
@@ -946,7 +968,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       // What reached health pops; all of it taken by Block and a module's share is a blocked hit.
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
       const force = through > 0 && e.target.unit === "player" ? blowForce(through) : 0;
-      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(force === 0 ? {} : { force }) }];
+      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(force === 0 ? {} : { force }) }, ...(e.target.unit === "player" ? fallsBeats(cue, at) : [])];
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
